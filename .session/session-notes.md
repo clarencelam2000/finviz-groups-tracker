@@ -158,3 +158,10 @@ top/bottom-5 list; NEW is never shown when there is no prior session; picks badg
 tabs (no group filter in Picks yet → TAPE-4).
 
 **Next:** TAPE-4 (picks badge → filtered Picks); TAPE-1 / TAPE-2 unchanged.
+
+**Follow-up same day — Fading row A vs B (owner asked for data).** `analyze_signals.py`
+harness (scratch rules, nothing committed), 10 sessions fwd, excess vs the day's average group:
+A bottom-5 by regime −1.62pp / 33% hit (99 dates); B bottom-5 among groups behind SPY on 1mo
+−1.53 / 34%; the groups B would drop (fading but ahead of SPY on 1mo) −3.63 / 21% (24 dates,
+~1.5/day). Split at median SPY efficiency: dropped set chop −1.31 (n=10), trend −5.03 (n=9).
+Kept A. Owner flagged sparse count-based RS scores → RS-SPARSE.
