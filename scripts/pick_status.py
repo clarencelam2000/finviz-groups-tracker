@@ -234,8 +234,8 @@ def _reclaim_candidates(ref, reclaim_refs):
 def compute_atr_from_lod(price, low, atr):
     """Return (price - low) / atr, or None if atr is missing/zero or an input is missing.
 
-    An entry-quality read (display thresholds, owner-set 2026-08-08: <=0.8 clean
-    entry, >1.0 chasing, 0.8<x<=1.0 caution; live in docs/index.html +
+    An entry-quality read (display thresholds, owner-set 2026-08-08, clean line
+    lowered to 0.6 on 2026-12-02: <=0.6 clean entry, >1.0 chasing, 0.6<x<=1.0 caution; live in docs/index.html +
     docs/CLAUDE.md). Originally shown only on actionable states (ADR-013 Decision
     3); owner decision 2026-09-02 made `collect_morning.py` compute and the PWA
     show it on every status with a usable quote, same color bands throughout —

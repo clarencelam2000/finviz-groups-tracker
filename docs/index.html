@@ -790,7 +790,10 @@
     // WS3 morning "ATR from LoD" entry-quality bands (ADR-013 Decision 3; owner-set 2026-08-08).
     // (price − session low) / ATR, shown only on actionable morning cards (Triggered/Gapped-through).
     // Triple-documented: here, README § Configurable parameters, docs/CLAUDE.md threshold table.
-    const ATR_FROM_LOD_CLEAN = 0.8;  // <= this = clean entry (emerald, "ok to act")
+    // ATR_FROM_LOD_CLEAN lowered 0.8 → 0.6 (owner, 2026-12-02): it is ALSO the R3 low-of-day chase
+    // demotion line — under the Morning tab's Focus sort, a name above it drops below every name
+    // at/under it within its status bucket (sortMorningEntries). One line for color and rank.
+    const ATR_FROM_LOD_CLEAN = 0.6;  // <= this = clean entry (emerald, "ok to act"); > this = demoted in Focus sort
     const ATR_FROM_LOD_CHASE = 1.0;  // > this = chasing (red); between CLEAN and CHASE = caution (amber)
     // POWER_OF_3_ATR_MULT (B-5, issue #379): the "Pre-Power of 3" MA-bunching chip in the
     // Volatility & setup section fires when price, the 20MA and the 50MA all fit inside one band
@@ -823,6 +826,17 @@
     // 52-week high (ohMag, same quantity the Phase-1 Launch-ready chip already computes).
     const OVERHEAD_PENALTY_START = 8;    // ohMag (% below 52wk high) <= this => 0 haircut (near-high free zone; aligns with LAUNCH_NEAR_HIGH_PCT)
     const OVERHEAD_PENALTY_END   = 30;   // ohMag >= this => full haircut; ramp is linear across START..END. Calibrated to live pool p25 (~-28.6%).
+    // 3-up burst penalty (R2, owner's locked rule; knowledge/swing-style-rulings.md). 5th independent
+    // Focus haircut. Gate: the last BURST_UP_STREAK closes each rose. Ramp: burst_atr =
+    // (close[t] − close[t−BURST_UP_STREAK]) / ATR, 0 at BURST_PENALTY_START → BURST_PENALTY_MAX at
+    // BURST_PENALTY_END. Plain 3-up with a small net move gets NO penalty (owner's study: the streak
+    // alone is noise; the ATR magnitude is the signal). Reads the close_spark column (Yahoo closes,
+    // 2026-12-02); blank/short → 0. Owner-set 2026-12-02: 50% at 4 ATR. Demotion, never a veto.
+    // Mirrored in scripts/replay_picks.py burst_penalty_frac() + display_methodology.json v8.
+    const BURST_UP_STREAK     = 3;    // consecutive higher closes required (owner's rule: exactly 3)
+    const BURST_PENALTY_START = 2.0;  // burst_atr at/below this => 0 haircut (owner's ">2 ATR" line)
+    const BURST_PENALTY_END   = 4.0;  // burst_atr at/above this => full haircut; linear between
+    const BURST_PENALTY_MAX   = 0.5;  // max fraction shaved off focus_score (owner: 50% at 4 ATR)
     const OVERHEAD_PENALTY_MAX   = 0.20; // max fraction shaved off focus_score for deep overhead. Kept below ext(0.5)/earn(0.7) so overhead is a tiebreaker, not a veto (v1 conservative; may raise to 0.30 later).
     // Focus component weights — must sum to 1. Group strength, nearest-MA stop tightness, quiet bar.
     // Lowered FOCUS_W_GROUP 0.4->0.2 (2026-07-16): group/leader strength was overweighted relative
@@ -1020,7 +1034,7 @@
           detail: '1 when SMA50 > 0 (price above 50MA) AND SMA200 > SMA50 in % terms (equivalent to 50MA price > 200MA price). 0 otherwise. NaN when either MA is unavailable. Classic O\'Neil / IBD Stage-2 base condition (Phase 3a).' },
         { id: 'focus_score', label: 'Focus score', tabs: ['picks'],
           oneLiner: 'A blended 0–100 quality score ranking Focus picks by group strength, stop tightness, and quiet-bar tightness — discounted for extension, thin liquidity, and near-term earnings risk.',
-          detail: 'score = base × (1 − extension_penalty) × (1 − liquidity_penalty) × (1 − earnings_penalty). base = 40% group strength (grp_sum_mid_rank, inverted) + 40% stop tightness (nearest positive MA below price, inverted) + 20% quiet bar (range/ATR, inverted); all three use the same min–max ruler across today\'s Focus pool. Extension penalty ramps 0→50% from 2.5× to 4× (ATR_EXT_ACTIONABLE). Liquidity penalty ramps 0→30% from $60M avg $ volume down to the $30M Focus-membership floor (below the floor, a stock isn\'t a Focus candidate at all). Earnings penalty ramps 0→70% as the next known earnings date approaches from 10 days out to 3 days out, holds at 70% through day 0, then a small one-day carry-over (17.5%) the day after before decaying to 0. The three penalties are independent multiplicative haircuts, not weighted base components — they describe "can I trade this / is an event about to blow through my stop," not "how good is the setup." Score always ∈ [0, 1]. Shown as a debug breakdown inside the expandable risk panel while tuning (Phase 3b/3d).' },
+          detail: 'score = base × (1 − extension_penalty) × (1 − liquidity_penalty) × (1 − earnings_penalty). base = 40% group strength (grp_sum_mid_rank, inverted) + 40% stop tightness (nearest positive MA below price, inverted) + 20% quiet bar (range/ATR, inverted); all three use the same min–max ruler across today\'s Focus pool. Extension penalty ramps 0→50% from 2.5× to 4× (ATR_EXT_ACTIONABLE). Liquidity penalty ramps 0→30% from $60M avg $ volume down to the $30M Focus-membership floor (below the floor, a stock isn\'t a Focus candidate at all). Earnings penalty ramps 0→70% as the next known earnings date approaches from 10 days out to 3 days out, holds at 70% through day 0, then a small one-day carry-over (17.5%) the day after before decaying to 0. The three penalties are independent multiplicative haircuts, not weighted base components — they describe "can I trade this / is an event about to blow through my stop," not "how good is the setup." Score always ∈ [0, 1]. Shown as a debug breakdown inside the expandable risk panel while tuning (Phase 3b/3d). Since 2026-12-02 two more multiplicative haircuts apply: overhead supply (up to 20% when far below the 52-week high) and the 3-up burst (up to 50%, see that entry).' },
         { id: 'price_basis', label: 'Price basis (Last / HoD)', tabs: ['picks'],
           oneLiner: 'Switches the whole Picks tab between two measurement bases: Last (closing price, the default) and HoD (High of Day — the realistic breakout entry price for the next session).',
           detail: 'Last basis uses the closing price for all stop-distance metrics (atr_ext_50, atr_ext_20, risk_20ma_pct, risk_50ma_pct, $/sh risk). HoD basis substitutes the prior session\'s High as the entry price — the level a breakout buyer would actually fill. Only stop-distance metrics re-base; bar properties (range_atr, ATR%) and MA dollar levels stay on the close price regardless of basis. A global [ Last | HoD ] toggle at the top of the Picks tab re-derives every row before the Focus hard gate, Focus score, extension penalty, and sort — so the whole Focus list re-ranks off HoD, not just one card\'s display. HoD mode is systematically stricter (High ≥ Price always), so more names hit the extension penalty and hard-DQ under HoD — this is intended, not a bug. A per-card override inside an expanded panel still exists for peeking at one name on the other basis; it reverts to the global basis when the card collapses. In HoD mode the "trim" label becomes "extended" to signal stretch from the real entry, not a position-management instruction.' },
@@ -1033,6 +1047,9 @@
         { id: 'earnings_proximity', label: 'Earnings proximity', tabs: ['picks'],
           oneLiner: 'The stock\'s next known earnings date, color-flagged when it falls within the next 10 days — a binary event that adds risk regardless of the technical setup.',
           detail: 'Parsed from Finviz\'s Earnings column ("Mon DD" plus /b before-open or /a after-close). Amber within 10 days (EARNINGS_CAUTION_DAYS), red within 3 days (EARNINGS_IMMINENT_DAYS). A date in the past is shown neutrally, never flagged — Finviz doesn\'t always refresh a stale date immediately after a name reports, so an old date isn\'t upcoming risk, it\'s missing data (Phase 3c).' },
+        { id: 'burst_3up', label: '3-up burst', tabs: ['picks'],
+          oneLiner: 'Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut.',
+          detail: 'Owner\'s locked rule R2. Fires only when the last 3 closes each rose AND the 3-day net move (close today − close 3 sessions ago) divided by ATR(14) is above 2. The Focus score is then cut, ramping from 0% at 2 ATR to 50% at 4 ATR (BURST_PENALTY_START/END/MAX) — a demotion, never a removal. Three up closes with a small net move get no cut: the owner\'s study found the streak alone is noise (stop-outs 43% vs 42% baseline) while 3-up plus a >2 ATR burst raised −1 ATR stop-outs to 48% vs 41%, in 13 of 14 names. Closes come from the close_spark column (Yahoo daily closes, collected from 2026-12-02); if that fetch failed for a name, no cut is applied. The amber chip shows the burst size on the row whenever the cut applies.' },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
@@ -4597,7 +4614,8 @@
               expandable: true,
               ...(fs ? { showScore: true, score: fs.score, base: fs.base,
                          penaltyFrac: fs.penaltyFrac, liqPenaltyFrac: fs.liqPenaltyFrac,
-                         earnPenaltyFrac: fs.earnPenaltyFrac, group_n: fs.group_n,
+                         earnPenaltyFrac: fs.earnPenaltyFrac, overheadPenaltyFrac: fs.overheadPenaltyFrac,
+                         burstPenaltyFrac: fs.burstPenaltyFrac, group_n: fs.group_n,
                          tight_n: fs.tight_n, quiet_n: fs.quiet_n } : {}),
             });
           });
@@ -4817,6 +4835,30 @@
       if (isNaN(ohMag)) return 0;
       const t = (ohMag - OVERHEAD_PENALTY_START) / (OVERHEAD_PENALTY_END - OVERHEAD_PENALTY_START);
       return OVERHEAD_PENALTY_MAX * Math.max(0, Math.min(1, t));
+    }
+
+    // 3-up burst read (R2) from the close_spark column — raw Yahoo daily closes, pipe-joined
+    // oldest→newest, ending on the row's date. Returns null when there aren't enough closes or no
+    // ATR (rows before 2026-12-02, or a failed fetch): "no data" → no penalty, no chip.
+    // { upStreak: true if the last BURST_UP_STREAK closes each rose, burstAtr: net move over those
+    //   sessions in ATR(14) multiples (Finviz ATR column) }.
+    function burstInfo(r) {
+      const raw = r && r.close_spark;
+      if (!raw) return null;
+      const closes = String(raw).split('|').filter(x => x !== '').map(Number);
+      const atr = _pF(r.ATR);
+      if (closes.length < BURST_UP_STREAK + 1 || closes.some(isNaN) || isNaN(atr) || atr <= 0) return null;
+      const tail = closes.slice(-(BURST_UP_STREAK + 1));
+      let upStreak = true;
+      for (let i = 1; i < tail.length; i++) if (!(tail[i] > tail[i - 1])) upStreak = false;
+      return { upStreak, burstAtr: (tail[tail.length - 1] - tail[0]) / atr };
+    }
+
+    function burstPenaltyFrac(r) {
+      const b = burstInfo(r);
+      if (!b || !b.upStreak) return 0;
+      const t = (b.burstAtr - BURST_PENALTY_START) / (BURST_PENALTY_END - BURST_PENALTY_START);
+      return BURST_PENALTY_MAX * Math.max(0, Math.min(1, t));
     }
 
     // ── Ariel Hernandez swing-trader match (Picks tab, Phase 4) ─────────────────────────────
@@ -5319,6 +5361,13 @@
         ? `<span class="text-[0.55rem] px-1 rounded bg-amber-900/40 text-amber-400 font-bold ml-1" title="Ariel match — soft (near-miss on one or more gates)">~ Ariel</span>`
         : '';
 
+      // 3-up burst chip (R2) — shown whenever the burst penalty would fire (3-up streak AND burst
+      // above BURST_PENALTY_START), in All view too, so a name's Focus demotion is never a black box.
+      const bRow = burstInfo(r);
+      const burstRowBadge = (bRow && bRow.upStreak && bRow.burstAtr > BURST_PENALTY_START)
+        ? `<span class="text-[0.55rem] px-1 rounded bg-amber-900/40 text-amber-400 font-bold ml-1" title="3 up closes in a row, +${bRow.burstAtr.toFixed(1)} ATR over 3 days — Focus score cut ${Math.round(burstPenaltyFrac(r) * 100)}% (chasing risk)">3-up +${bRow.burstAtr.toFixed(1)} ATR</span>`
+        : '';
+
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
       // since both call renderPickRow().
@@ -5378,6 +5427,9 @@
           const pf     = isNaN(opts.penaltyFrac)    ? 0 : opts.penaltyFrac;
           const liqPf  = isNaN(opts.liqPenaltyFrac)  ? 0 : opts.liqPenaltyFrac;
           const earnPf = isNaN(opts.earnPenaltyFrac) ? 0 : opts.earnPenaltyFrac;
+          const ohPf    = (opts.overheadPenaltyFrac === undefined || isNaN(opts.overheadPenaltyFrac)) ? 0 : opts.overheadPenaltyFrac;
+          const burstPf = (opts.burstPenaltyFrac === undefined || isNaN(opts.burstPenaltyFrac)) ? 0 : opts.burstPenaltyFrac;
+          const bInfo   = burstInfo(r);
           const g   = isNaN(opts.group_n) ? 0 : opts.group_n;
           const t   = isNaN(opts.tight_n) ? 0 : opts.tight_n;
           const q   = isNaN(opts.quiet_n) ? 0 : opts.quiet_n;
@@ -5389,7 +5441,9 @@
               <div>Quiet&nbsp;&nbsp;${fn(q)} × ${FOCUS_W_QUIET.toFixed(2)} = ${(q * FOCUS_W_QUIET).toFixed(2)} → base ${fn(opts.base)}</div>
               <div>Ext&nbsp;&nbsp;&nbsp;&nbsp;${isNaN(csvAtrExt) ? '—' : csvAtrExt.toFixed(1) + '×'} → ×${(1 - pf).toFixed(2)}</div>
               <div>Liq&nbsp;&nbsp;&nbsp;&nbsp;×${(1 - liqPf).toFixed(2)}</div>
-              <div>Earn&nbsp;&nbsp;&nbsp;×${(1 - earnPf).toFixed(2)} → score ${fn(opts.score)}</div>
+              <div>Earn&nbsp;&nbsp;&nbsp;×${(1 - earnPf).toFixed(2)}</div>
+              <div>Ovhd&nbsp;&nbsp;&nbsp;×${(1 - ohPf).toFixed(2)}</div>
+              <div>Burst&nbsp;&nbsp;${bInfo ? (bInfo.upStreak ? '3-up ' : 'no 3-up ') + bInfo.burstAtr.toFixed(1) + ' ATR' : 'no data'} → ×${(1 - burstPf).toFixed(2)} → score ${fn(opts.score)}</div>
             </div>`;
         }
 
@@ -5472,7 +5526,7 @@
       return `<div>
         <div class="flex items-center gap-2 px-3 py-2 ${opts.showGroupSubtitle && r.group ? 'pb-0.5' : 'border-b border-slate-700/40 last:border-0'}" ${rowClick}>
           <div class="w-16 flex-shrink-0">
-            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}</div>
+            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}${burstRowBadge}</div>
             <div class="text-xs text-slate-400 truncate leading-tight">${company}</div>
           </div>
           <div class="w-12 flex-shrink-0 text-right">
@@ -5518,9 +5572,11 @@
         const liqPenaltyFrac  = liquidityPenaltyFrac(focusDollarVol(r));
         const earnPenaltyFrac = earningsPenaltyFrac(r);
         const overheadPf      = overheadPenaltyFrac(r);
-        const score = 1.0 * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPf);
+        const burstPf         = burstPenaltyFrac(r);
+        const score = 1.0 * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPf) * (1 - burstPf);
         return [{ r, score, base: 1.0, penaltyFrac: 0, liqPenaltyFrac, earnPenaltyFrac,
-                  overheadPenaltyFrac: overheadPf, group_n: 1.0, tight_n: 1.0, quiet_n: 1.0 }];
+                  overheadPenaltyFrac: overheadPf, burstPenaltyFrac: burstPf,
+                  group_n: 1.0, tight_n: 1.0, quiet_n: 1.0 }];
       }
 
       // Raw component values (lower = better for all three → use inverted normalization)
@@ -5577,11 +5633,13 @@
         const liqPenaltyFrac  = liquidityPenaltyFrac(focusDollarVol(r));
         const earnPenaltyFrac = earningsPenaltyFrac(r);
         const overheadPf      = overheadPenaltyFrac(r);
+        const burstPf         = burstPenaltyFrac(r);
 
-        const score = base * (1 - penaltyFrac) * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPf);  // always ∈ [0, 1]
+        const score = base * (1 - penaltyFrac) * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac)
+                    * (1 - overheadPf) * (1 - burstPf);  // always ∈ [0, 1]
 
         return { r, score, base, penaltyFrac, liqPenaltyFrac, earnPenaltyFrac,
-                 overheadPenaltyFrac: overheadPf,
+                 overheadPenaltyFrac: overheadPf, burstPenaltyFrac: burstPf,
                  group_n: normGroup[i], tight_n: normTight[i], quiet_n: normQuiet[i] };
       });
     }
@@ -5798,6 +5856,8 @@
             penaltyFrac: item.penaltyFrac,
             liqPenaltyFrac: item.liqPenaltyFrac,
             earnPenaltyFrac: item.earnPenaltyFrac,
+            overheadPenaltyFrac: item.overheadPenaltyFrac,
+            burstPenaltyFrac: item.burstPenaltyFrac,
             group_n: item.group_n,
             tight_n: item.tight_n,
             quiet_n: item.quiet_n,
@@ -5921,7 +5981,8 @@
               groupTierMap,
               ...(fs ? { showScore: true, score: fs.score, base: fs.base,
                          penaltyFrac: fs.penaltyFrac, liqPenaltyFrac: fs.liqPenaltyFrac,
-                         earnPenaltyFrac: fs.earnPenaltyFrac, group_n: fs.group_n,
+                         earnPenaltyFrac: fs.earnPenaltyFrac, overheadPenaltyFrac: fs.overheadPenaltyFrac,
+                         burstPenaltyFrac: fs.burstPenaltyFrac, group_n: fs.group_n,
                          tight_n: fs.tight_n, quiet_n: fs.quiet_n } : {}),
             });
           }
@@ -9502,7 +9563,14 @@
     function sortMorningEntries(entries, sortKey) {
       const byTicker = (a, b) => String(a.r.ticker).localeCompare(String(b.r.ticker));
       if (sortKey === 'focus') {
+        // R3 low-of-day chase demotion (owner's locked rule; line = ATR_FROM_LOD_CLEAN, 0.6 since
+        // 2026-12-02): a name more than that many ATRs off its session low sorts below every
+        // clean (or unknown-LoD) name in the bucket. Tier demotion, never a veto — it stays visible
+        // and keeps its Focus order among the other chasing names.
+        const chasing = e => e.atrLod !== null && e.atrLod !== undefined && e.atrLod > ATR_FROM_LOD_CLEAN;
         return [...entries].sort((a, b) => {
+          const ca = chasing(a), cb = chasing(b);
+          if (ca !== cb) return ca ? 1 : -1;
           if (a.focusScore === null && b.focusScore === null) return byTicker(a, b);
           if (a.focusScore === null) return 1;
           if (b.focusScore === null) return -1;

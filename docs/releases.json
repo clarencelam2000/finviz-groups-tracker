@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.02.5",
+  "current": "2026.12.02.6",
   "releases": [
+    {
+      "version": "2026.12.02.6",
+      "date": "2026-12-02",
+      "title": "Focus demotes short-term bursts; Morning demotes chasing",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "Focus now cuts the score of a stock that closed up three days in a row and rose more than 2 ATRs over those days — 0% at 2 ATR up to 50% at 4 ATR. These bursts get stopped out more often. Three small up days are not penalized. An amber \"3-up +X ATR\" chip shows on the row when this applies.",
+        "Morning tab, Focus sort: a stock more than 0.6 ATR above its low of the day now sorts below the names that aren't, within its status group. It stays on the list.",
+        "The green \"ok to act\" line for ATR from low of day moved from 0.8 to 0.6 to match. 0.6–1.0 is caution, above 1.0 is chase risk."
+      ]
+    },
     {
       "version": "2026.12.02.5",
       "date": "2026-12-02",
