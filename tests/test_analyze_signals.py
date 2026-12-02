@@ -135,7 +135,7 @@ def test_compute_streaks_labels_a_first_fire_as_bucket_one():
     out = ae.compute_streaks(deltas, snap, horizons=[1])
     assert list(out["cohort"]) == ["1"]
     # 'hot' is the only firing group and returns +2% on the single forward day.
-    assert out.iloc[0]["fwd_mean"] == pytest.approx(2.0, rel=0.02)
+    assert out.iloc[0]["fwd_mean"] == pytest.approx(2.0)
 
 
 def test_compute_streaks_excess_matches_the_spread_convention():
@@ -175,7 +175,7 @@ def test_spread_excludes_the_signal_day_itself():
                             horizons=[1])
     row = out.iloc[0]
     # Forward window is day 2 only. hot = +2%; day-1's +1% must not appear.
-    assert row["fwd_fire_mean"] == pytest.approx(2.0, rel=0.02)
+    assert row["fwd_fire_mean"] == pytest.approx(2.0)
 
 
 def test_spread_is_measured_against_the_full_cross_section():
