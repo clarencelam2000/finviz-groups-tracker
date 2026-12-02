@@ -202,3 +202,22 @@ deciding, **a worked numeric example for every concept**, and detail layered so 
 owner can stop reading at any point. Mental load is the binding constraint — when the
 owner says it is rising, that is a signal the answer is too long and too abstract, not
 that they need more caveats.
+
+### EMRG-15..18 (2026-12-02, owner delegated the calls)
+
+`--compare` now splits every rule by tape automatically (median SPY 10d efficiency ratio over
+the scored dates). 10 sessions, excess vs the average group:
+
+| rule | all | chop (41) | trend (46) |
+|---|---|---|---|
+| `rotation` / `top10_regime` | +1.34 / 68% | +0.54 | +1.91 |
+| `top14_regime` | +1.08 / 66% | +0.29 | +1.64 |
+| `emerging_regime_only` | +0.62 | +0.17 | +0.80 |
+| `emerging` (gate) | −0.57 | −1.25 | +0.07 |
+| `leaders` | −1.08 | +0.18 | −1.01 |
+| `accel` | −0.98 | −0.67 | −1.08 |
+| `rs_new_high` | −1.39 | −0.98 | −1.75 |
+
+Shipped as selector v5 (rotation 13, emerging 1). Regime ranks 11–14 are the weakest part of
+rotation: roughly +0.97 in trend, −0.34 in chop. That is a scheduling question for EMRG-19,
+not a reason to cut them. Leaders is slightly positive in chop and negative in trend.
