@@ -714,6 +714,10 @@
     // and the Today-tab breadth bar/drill-down (computeSectorBreadth() below).
     const BREADTH_TOP_HALF_FRACTION = 0.5;   // fraction of the universe considered "top half"
 
+    // Market tape rotation chips (Today tab): how many industries to list in each of the
+    // "Gaining strength vs own trend" (top by regime_short_long) and "Fading vs own trend"
+    // (bottom) rows. Display-only; larger = longer rows, more wrapping on a phone.
+    const TAPE_LEADERS_N = 5;
     // Market tape matrix (Today tab, renderMarketTape()). Two axes over SPY's last TAPE_WINDOW
     // sessions, both computed client-side from data/benchmark/snapshots.csv perf_day (no CSV column):
     //  - direction = |compounded net move| / sum(|daily moves|)  (0 = chop, 1 = straight line).
@@ -1018,7 +1022,7 @@
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
         { id: 'market_tape', label: 'Market tape (trend / chop / drift / quiet)', tabs: ['today'],
           oneLiner: 'What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles.',
-          detail: 'Direction = |net 10-session move| ÷ sum of the daily moves (0 = all motion, no progress; 1 = every day the same way); at or above TAPE_DIRECTIONAL_MIN (0.30) counts as moving one way. Swing size = that sum of daily moves ÷ its median over our SPY history; at or above TAPE_WIDE_MIN (1.0×) counts as wide. Breadth = share of industries whose 1-month return beats SPY. Leaders = top 5 industries by regime_short_long. If SPY data is missing inside the window, no state is called.' },
+          detail: 'Direction = |net 10-session move| ÷ sum of the daily moves (0 = all motion, no progress; 1 = every day the same way); at or above TAPE_DIRECTIONAL_MIN (0.30) counts as moving one way. Swing size = that sum of daily moves ÷ its median over our SPY history; at or above TAPE_WIDE_MIN (1.0×) counts as wide. Breadth = share of industries whose 1-month return beats SPY. Leaders = top 5 industries by regime_short_long; Fading = bottom 5. Each chip shows that score (peer rank among industries, not vs SPY — same score as the Momentum tab Emerging/Fading labels) and the 1-month return vs SPY; NEW = not on the same list the previous session, Nd = on it N sessions running. Tap a chip for the group card; the blue picks badge jumps to the Picks tab. If SPY data is missing inside the window, no state is called.' },
         { id: 'sector_breadth', label: 'Sector breadth', tabs: ['today'],
           oneLiner: "How many of a sector’s industries are in the top half of all industries by YTD rank — high breadth means the whole sector is participating, not just one or two names.",
           detail: 'Computed from the latest industry delta data + the sector→industry taxonomy map. "Top half" = rank ≤ n/2 by YTD rank (n = number of tracked industries; see BREADTH_TOP_HALF_FRACTION). Shown as a fill bar (N/M ↑) on each sector card. Tap a sector card to see all its industries ranked by YTD performance with their universe rank.' },
@@ -2079,6 +2083,67 @@
       quiet:    { label: 'Quiet',    desc: 'Tight, narrow, going nowhere.', color: 'violet' },
     };
 
+    // Tape rotation chips (Today tab, under the market tape). Leaders = top N industries
+    // by regime_short_long on the latest date; faders = bottom N. For each, `streak` =
+    // consecutive sessions (ending today) the group has been in that same top/bottom N,
+    // and `isNew` = streak === 1 (wasn't in yesterday's list). Pure: rows = full delta
+    // history (state.data.industries.deltaAll), any date order.
+    function computeTapeRotation(rows, n = TAPE_LEADERS_N) {
+      const byDate = new Map();
+      for (const r of rows || []) {
+        const v = pf(r.regime_short_long);
+        if (v === null || !r.date) continue;
+        if (!byDate.has(r.date)) byDate.set(r.date, []);
+        byDate.get(r.date).push({ row: r, v });
+      }
+      const dates = [...byDate.keys()].sort();
+      if (!dates.length) return { leaders: [], faders: [], hasPrior: false };
+      const lists = dates.map(d => {
+        const arr = byDate.get(d).slice().sort((a, b) => b.v - a.v);
+        return { up: arr.slice(0, n), down: arr.slice().reverse().slice(0, n) };
+      });
+      const sets = lists.map(l => ({ up: new Set(l.up.map(x => x.row.name)), down: new Set(l.down.map(x => x.row.name)) }));
+      const last = lists.length - 1;
+      const build = (side) => lists[last][side].map(({ row, v }) => {
+        let streak = 0;
+        for (let i = last; i >= 0 && sets[i][side].has(row.name); i--) streak++;
+        return { name: row.name, v, rs: pf(row.rs_month), streak, isNew: last > 0 && streak === 1 };
+      });
+      return { leaders: build('up'), faders: build('down'), hasPrior: last > 0 };
+    }
+
+
+    function tapeChipRowHtml(title, items, side) {
+      if (!items || !items.length) return '';
+      const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const sgn = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d);
+      const chip = (l) => {
+        const picks = picksFromGroupToday(l.name);
+        const tag = l.isNew
+          ? `<span class="text-[10px] font-bold px-1 rounded bg-sky-500/20 text-sky-300">NEW</span>`
+          : (l.streak > 1 ? `<span class="text-[10px] text-slate-400" title="${l.streak} sessions in a row on this list">${l.streak}d</span>` : '');
+        const rsCls = l.rs === null ? 'text-slate-500' : (l.rs > 0 ? 'text-emerald-400' : 'text-red-400');
+        const regCls = side === 'up' ? 'text-emerald-300' : 'text-red-300';
+        const picksBadge = picks > 0
+          ? `<button type="button" class="tape-chip-picks text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30" data-name="${esc(l.name)}">${picks} pick${picks === 1 ? '' : 's'}</button>`
+          : '';
+        return `<div class="flex items-center gap-1 rounded bg-slate-700/80 pr-1">
+          <button type="button" class="tape-chip text-left text-xs px-2 py-1 text-slate-100 active:bg-slate-600 rounded" data-name="${esc(l.name)}">
+            <span class="font-medium">${esc(l.name)}</span>
+            <span class="font-mono tabular-nums ${regCls} ml-1">${sgn(l.v, 2)}</span>
+            <span class="font-mono tabular-nums ${rsCls} ml-1">${l.rs === null ? 'RS —' : 'RS ' + sgn(l.rs, 1) + 'pp'}</span>
+          </button>${tag}${picksBadge}</div>`;
+      };
+      return `<div class="tape-rotation" data-side="${side}">
+        <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">${title}</div>
+        <div class="flex flex-wrap gap-1.5">${items.map(chip).join('')}</div>
+      </div>`;
+    }
+
+    // Exposed for tests/test_pwa_tape_chips.py.
+    window.computeTapeRotation = computeTapeRotation;
+    window.tapeChipRowHtml = tapeChipRowHtml;
+
     function renderMarketTape() {
       const el = document.getElementById('market-tape');
       if (!el) return;
@@ -2102,8 +2167,8 @@
       const ind = state.data.industries.delta || [];
       const rsVals = ind.map(r => pf(r.rs_month)).filter(v => v !== null);
       const breadth = rsVals.length ? Math.round(100 * rsVals.filter(v => v > 0).length / rsVals.length) : null;
-      const leaders = ind.map(r => ({ name: r.name, v: pf(r.regime_short_long) }))
-        .filter(r => r.v !== null).sort((a, b) => b.v - a.v).slice(0, 5);
+      const rot = computeTapeRotation(state.data.industries.deltaAll || [], TAPE_LEADERS_N);
+      const leaders = rot.leaders, faders = rot.faders;
 
       const head = q
         ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-${q.color}-500/20 text-${q.color}-300 border border-${q.color}-500/40">${q.label}</span>`
@@ -2131,11 +2196,9 @@
             ${stat(t.range !== null ? t.range.toFixed(1) + '×' : '—', 'Swing size vs normal')}
             ${stat(breadth !== null ? breadth + '%' : '—', 'Industries beating SPY (1mo)')}
           </div>
-          ${leaders.length ? `<div>
-            <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">Gaining strength vs own trend</div>
-            <div class="flex flex-wrap gap-1.5">${leaders.map(l =>
-              `<span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-200">${l.name}</span>`).join('')}</div>
-          </div>` : ''}
+          ${tapeChipRowHtml('Gaining strength vs own trend', leaders, 'up')}
+          ${tapeChipRowHtml('Fading vs own trend', faders, 'down')}
+          ${leaders.length ? `<p class="text-[10px] text-slate-500 leading-snug">First number = recent rank among industries (1wk + 1mo) minus longer-term rank (3mo + 6mo + 1yr), −1 to +1; negative = sliding down the leaderboard. RS = 1-month return vs SPY. <span class="text-sky-300">NEW</span> = not on the list last session; 3d = on it 3 sessions running. Tap a name for its card.</p>` : ''}
           <button class="why-link block text-xs text-sky-400 active:text-sky-300" onclick="__openHub('guide','market_tape')">ⓘ How is this measured? →</button>
         </div>`;
     }
@@ -10213,6 +10276,13 @@
     document.getElementById('update-banner-see').addEventListener('click', () => openHub('whatsnew'));
     document.getElementById('update-banner-x').addEventListener('click', clearUnseen);
     document.getElementById('ai-share-btn').addEventListener('click', shareAI);
+    // Delegated: market tape chips re-render on every renderToday() pass.
+    document.getElementById('market-tape').addEventListener('click', e => {
+      const pk = e.target.closest('.tape-chip-picks');
+      if (pk) { e.stopPropagation(); switchTab('picks'); return; }
+      const chip = e.target.closest('.tape-chip');
+      if (chip) openGroupPeek(chip.dataset.name, 'industries');
+    });
     document.getElementById('peek-close').addEventListener('click', closeGroupPeek);
     document.getElementById('peek-backdrop').addEventListener('click', closeGroupPeek);
     // Delegated: chips are re-rendered on every renderAI() call, so bind once on

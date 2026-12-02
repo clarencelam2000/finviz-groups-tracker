@@ -138,3 +138,30 @@ amber gap note. It clears on its own once 10 clean sessions exist after 11-20 (~
 Tracked as TAPE-1 (also distorts analyze_signals efficiency_series). Cutoff tuning: TAPE-2.
 
 **Next:** TAPE-1 root cause; TAPE-2 tuning after a few weeks of owner reads.
+
+---
+
+## 2026-12-02 — Market tape rotation chips (TAPE-3)
+
+**Status:** PR open; safe to close once merged.
+
+**Landed:** the "Gaining strength vs own trend" names on the Today-tab market tape are now
+tappable chips (open the group peek sheet). Each shows `regime_short_long` and `rs_month`
+(pp vs SPY), a blue "N picks" badge when the group has picks today (tap → Picks tab), and a
+NEW / Nd streak marker computed from the full delta history (`computeTapeRotation()`). Added a
+mirrored "Fading vs own trend" row (bottom 5). New constant `TAPE_LEADERS_N = 5` (3-places rule
+done). Tests: `tests/test_pwa_tape_chips.py` (Playwright, in CI ignore list). Release
+2026.12.02.2, sw cache v105.
+
+**Owner-facing decisions made (flagged in chat):** streak = consecutive sessions on the same
+top/bottom-5 list; NEW is never shown when there is no prior session; picks badge only switches
+tabs (no group filter in Picks yet → TAPE-4).
+
+**Next:** TAPE-4 (picks badge → filtered Picks); TAPE-1 / TAPE-2 unchanged.
+
+**Follow-up same day — Fading row A vs B (owner asked for data).** `analyze_signals.py`
+harness (scratch rules, nothing committed), 10 sessions fwd, excess vs the day's average group:
+A bottom-5 by regime −1.62pp / 33% hit (99 dates); B bottom-5 among groups behind SPY on 1mo
+−1.53 / 34%; the groups B would drop (fading but ahead of SPY on 1mo) −3.63 / 21% (24 dates,
+~1.5/day). Split at median SPY efficiency: dropped set chop −1.31 (n=10), trend −5.03 (n=9).
+Kept A. Owner flagged sparse count-based RS scores → RS-SPARSE.
