@@ -1898,6 +1898,14 @@ def test_serialize_rs_signals_reports_score_and_flags():
     assert "RS crosses" in out
 
 
+def test_serialize_rs_signals_describes_rs_score_as_six_timeframes():
+    """rs_score counts week..YTD (6, day excluded); the prompt said 7 (RS-SPARSE audit)."""
+    delta = pd.DataFrame({"name": ["Energy"], "rs_score": [0.5]})
+    out = generate_ai.serialize_rs_signals(delta)
+    assert "fraction of 6 timeframes" in out
+    assert "fraction of 7" not in out
+
+
 def test_serialize_rs_signals_no_benchmark():
     out = generate_ai.serialize_rs_signals(pd.DataFrame({"name": ["X"]}))
     assert "No benchmark" in out

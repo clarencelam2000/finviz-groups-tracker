@@ -640,7 +640,7 @@ def serialize_rs_signals(delta_df: pd.DataFrame, n: int = 6) -> str:
         cnt = sum(1 for c in beat_cols if pd.notna(r.get(c)) and float(r[c]) > 0)
         return f"{cnt}/{len(beat_cols)} timeframes"
 
-    lines = ["RELATIVE STRENGTH vs S&P (rs_score = fraction of 7 timeframes beating SPY; "
+    lines = ["RELATIVE STRENGTH vs S&P (rs_score = fraction of 6 timeframes, week to YTD, beating SPY; "
              "rs_confirmed gates that by directional consistency):"]
     leaders = valid.sort_values("rs_score", ascending=False).head(n)
     for _, r in leaders.iterrows():
