@@ -165,3 +165,29 @@ A bottom-5 by regime −1.62pp / 33% hit (99 dates); B bottom-5 among groups beh
 −1.53 / 34%; the groups B would drop (fading but ahead of SPY on 1mo) −3.63 / 21% (24 dates,
 ~1.5/day). Split at median SPY efficiency: dropped set chop −1.31 (n=10), trend −5.03 (n=9).
 Kept A. Owner flagged sparse count-based RS scores → RS-SPARSE.
+
+---
+
+## 2026-12-02 — RS-SPARSE step 1: continuous RS on the vs Mkt tab
+
+**Status:** PR open; safe to close once merged.
+
+**Landed (PWA only, no CSV/schema change):** vs Mkt "Emerging / Fading" (count-based
+`rs_regime_short_long`) replaced by **Leading / Emerging / Weakening / Lagging** from
+`rsQuadrant()`: each `rs_X` spread is scaled to one month (`rs_X × sqrt(21/days)`, `RS_TF_DAYS`),
+recent side = week+month, long-term = quarter+half+year, ahead when > 0. "RS Score" view →
+**RS strength** (`rsStrength()`, continuous pp, diverging bar `RS_STRENGTH_BAR_MAX = 10`). The
+Strength/Lookup "beats N/6" chip now shows the quadrant label (count kept in tooltip; falls back to
+"beats N/6" when only partial spreads exist). GUIDE: new `rs_strength`, `rs_quadrant`;
+`rs_regime_short_long` entry removed; `rs_score` retagged to picks. AI prompt fixed: rs_score is 6
+timeframes, not 7 (snapshots regenerated). Release 2026.12.02.3, sw cache v106.
+
+**Why:** 2026-12-01 had 60 industries labelled Fading; 25 of them were ahead of SPY on both
+recent and long-term sides (e.g. Discount Stores +7 to +21pp on mo/qtr/half/yr, −3pp on week).
+
+**Low-confidence calls (flagged to owner):** sqrt-of-time normaliser (assumption); YTD excluded;
+no dead band at zero; section order Emerging first; RS strength averages all 5 timeframes so a
+group can rank high while its recent side is negative (e.g. Oil & Gas Refining #8, Weakening).
+
+**Next:** RS-SPARSE-2 (picks gates, needs `--compare`), -3 (rs_accel), -4 (rs_confirmed in Lookup
+SIGNAL + AI), -5 (normaliser check). All in SPRINT.
