@@ -12,7 +12,10 @@ liquidity gate/penalty and earnings-proximity penalty; v3 (2026-07-16) rebalance
 Focus score weights; v4 (2026-08-12, Phase 2) adds an overhead-supply penalty based
 on % below the 52-week high; v6 (2026-09-02) adds the volatility floor gate
 (passesVolatilityFloor(), VOLATILITY_FLOOR_PCT) to both the base filter and the Focus
-DQ band. Still NOT modeled by any version: the opt-in Phase 4 Ariel-match filter (see
+DQ band; v8 (2026-12-02, EMRG-15) puts the Focus group component on an
+all-industry percentile read from data/industries/deltas.csv for the picks date
+(Rotation groups take max(mid, regime)), falling back to raw grp_sum_mid_rank when that
+date has no delta rows. Still NOT modeled by any version: the opt-in Phase 4 Ariel-match filter (see
 data/picks/ariel_match_config.json — documentation-only, no anti-drift guard, by
 design) and renderMorning's use of the same volatility-floor gate (that surface isn't
 governed by base_filter/focus_dq to begin with — see display_methodology.json v6's
@@ -39,6 +42,8 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).parent.parent
 PICKS_CSV = BASE_DIR / "data" / "picks" / "picks.csv"
+# v8 (EMRG-15) Focus group component reads industry deltas for the picks date.
+INDUSTRY_DELTAS_CSV = BASE_DIR / "data" / "industries" / "deltas.csv"
 METHODOLOGY_PATH = BASE_DIR / "data" / "picks" / "display_methodology.json"
 
 PICKS_PIPELINE_START_DATE = "2026-06-25"
@@ -321,7 +326,48 @@ def _replay_all(df: pd.DataFrame, p: dict) -> pd.DataFrame:
     )
 
 
-def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date) -> pd.DataFrame:
+def _pct_strictly_worse(values: pd.Series, higher_better: bool) -> pd.Series:
+    """Mirror of focusGroupPercentiles()'s pctOf in docs/index.html:
+    (count of valid values strictly worse) / (n - 1); NaN stays NaN; ties share."""
+    valid = values.dropna()
+    n = len(valid)
+
+    def _one(v):
+        if pd.isna(v) or n < 2:
+            return float("nan")
+        worse = (valid < v).sum() if higher_better else (valid > v).sum()
+        return worse / (n - 1)
+
+    return values.map(_one)
+
+
+def group_percentiles(deltas: pd.DataFrame) -> dict:
+    """v8 (EMRG-15): group name -> (pct_mid, pct_regime) among all industries on
+    one delta date. Returns {} when fewer than 2 rows (caller falls back to v7)."""
+    if deltas is None or len(deltas) < 2:
+        return {}
+    num = lambda c: pd.to_numeric(deltas[c], errors="coerce")
+    mid = num("rank_month") + num("rank_quarter") + num("rank_half")
+    reg = num("regime_short_long")
+    mid_p = _pct_strictly_worse(mid, higher_better=False)
+    reg_p = _pct_strictly_worse(reg, higher_better=True)
+    return {name: (m, r) for name, m, r in zip(deltas["name"], mid_p, reg_p)}
+
+
+def _load_industry_deltas(date: str) -> pd.DataFrame:
+    if not INDUSTRY_DELTAS_CSV.exists():
+        return None
+    d = pd.read_csv(INDUSTRY_DELTAS_CSV, dtype=str)
+    d = d[d["date"] == date]
+    return d if len(d) else None
+
+
+def _uses_group_percentile(p: dict) -> bool:
+    comp = p["focus_score"].get("components", {}).get("group", {})
+    return "industries/deltas.csv" in str(comp.get("source", ""))
+
+
+def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date, group_pct: dict = None) -> pd.DataFrame:
     # focus_dq is a flat {col, min_exclusive, max_inclusive} in v1, and a
     # {"atr": {...}, "liquidity": {...}} nested dict from v2 onward.
     focus_dq = p["focus_dq"]
@@ -375,6 +421,24 @@ def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date) -> pd.DataFrame:
         return focus_candidates
 
     raw_group = pd.to_numeric(focus_candidates["grp_sum_mid_rank"], errors="coerce")
+    if group_pct:
+        # v8 (EMRG-15): shared all-industry percentile; Rotation groups take the
+        # better of sustained-strength and regime percentile. Mirrors computeFocusScores.
+        rotation_groups = set(df.loc[df["list_category"] == "rotation", "group"])
+
+        def _g(group):
+            g = group_pct.get(group)
+            if g is None:
+                return float("nan")
+            m, r = g
+            if group in rotation_groups:
+                # JS Math.max propagates NaN; match it.
+                pct = float("nan") if pd.isna(m) or pd.isna(r) else max(m, r)
+            else:
+                pct = m
+            return float("nan") if pd.isna(pct) else 1 - pct
+
+        raw_group = focus_candidates["group"].map(_g).astype(float)
 
     r20 = pd.to_numeric(focus_candidates["risk_20ma_pct"], errors="coerce")
     r50 = pd.to_numeric(focus_candidates["risk_50ma_pct"], errors="coerce")
@@ -436,7 +500,10 @@ def replay(date: str = None, view: str = "all", methodology_version: str = None)
         cols = ["ticker", "group", "list_category", "atr_ext_50"]
     elif view == "focus":
         as_of = dt.datetime.strptime(date, "%Y-%m-%d").date()
-        out = _replay_focus(df, p, as_of)
+        # v8+: group component from industry deltas on the picks date; falls back to
+        # raw grp_sum_mid_rank (v7 rule) when that date has no delta rows, same as the PWA.
+        group_pct = group_percentiles(_load_industry_deltas(date)) if _uses_group_percentile(p) else None
+        out = _replay_focus(df, p, as_of, group_pct)
         cols = ["ticker", "group", "list_category", "atr_ext_50", "focus_score"]
     else:
         raise ValueError(f"view must be 'all' or 'focus', got {view!r}")

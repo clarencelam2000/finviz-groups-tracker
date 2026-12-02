@@ -420,3 +420,47 @@ class TestReplayV6Fixture:
 
     def teardown_method(self):
         rp.PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
+
+
+# --- v8 (EMRG-15) group percentile -------------------------------------------------
+
+def test_group_percentiles_mid_and_regime():
+    import pandas as pd
+    d = pd.DataFrame({
+        "name": ["A", "B", "C"],
+        "rank_month": ["1", "2", "3"], "rank_quarter": ["1", "2", "3"], "rank_half": ["1", "2", "3"],
+        "regime_short_long": ["-0.5", "0.0", "0.8"],
+    })
+    g = rp.group_percentiles(d)
+    assert g["A"] == (1.0, 0.0)   # best mid rank, worst regime
+    assert g["C"] == (0.0, 1.0)
+    assert g["B"] == (0.5, 0.5)
+
+
+def test_group_percentiles_too_few_rows_falls_back():
+    import pandas as pd
+    assert rp.group_percentiles(None) == {}
+    assert rp.group_percentiles(pd.DataFrame({"name": ["A"], "rank_month": ["1"], "rank_quarter": ["1"],
+                                              "rank_half": ["1"], "regime_short_long": ["0"]})) == {}
+
+
+def test_v8_rotation_group_takes_max_of_mid_and_regime():
+    import pandas as pd
+    p = rp.load_methodology("2026-12-02", override="v8")["params"]
+    assert rp._uses_group_percentile(p)
+    assert not rp._uses_group_percentile(rp.load_methodology("2026-12-02", override="v7")["params"])
+    rows = []
+    for t, grp, cat in [("ROT", "Comeback", "rotation"), ("LDR", "Leader", "leaders")]:
+        rows.append({"ticker": t, "group": grp, "list_category": cat, "atr_ext_50": "1.0",
+                     "grp_sum_mid_rank": "10", "risk_20ma_pct": "3", "risk_50ma_pct": "5",
+                     "range_atr": "1.0", "Price": "100", "Avg Volume": "10M", "ATR": "3",
+                     "Volatility W": "3.0% 3.0%", "Earnings": "", "52W High": "-5%"})
+    df = pd.DataFrame(rows)
+    # Comeback: weak mid (0.0) but top regime (1.0) -> max = 1.0, ties Leader's mid 1.0.
+    pct = {"Comeback": (0.0, 1.0), "Leader": (1.0, 0.0)}
+    out = rp._replay_focus(df, p, rp.dt.date(2026, 12, 2), pct).set_index("ticker")
+    assert out.loc["ROT", "focus_score"] == pytest.approx(out.loc["LDR", "focus_score"])
+    # Without the rotation tag the comeback group would rank on mid alone and lose.
+    df.loc[df.ticker == "ROT", "list_category"] = "leaders"
+    out2 = rp._replay_focus(df, p, rp.dt.date(2026, 12, 2), pct).set_index("ticker")
+    assert out2.loc["ROT", "focus_score"] < out2.loc["LDR", "focus_score"]
