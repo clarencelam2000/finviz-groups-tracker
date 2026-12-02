@@ -174,8 +174,38 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   SPY in every counted horizon; 0.0 = trailing in all. This is an absolute signal
   — a rising tide lifting all groups does not inflate the score (unlike
   `momentum_score`, which is a cross-sectional peer rank).
+- **PWA:** no longer displayed (replaced by `rs_strength` / `rs_quadrant`,
+  RS-SPARSE 2026-12-02). Still an entry test for the emerging / accel / rs_new_high
+  Picks buckets and fed to the AI prompt.
 - **User one-liner:** "How broadly this group beats the S&P 500 across every
   timeframe at once, from 0 to 100%."
+
+## rs_strength (PWA-computed, not a CSV column)
+- **Source:** `rsStrength()` in `docs/index.html` (RS-SPARSE, 2026-12-02). Each RS
+  spread `rs_X` is scaled to one month: `rs_X × sqrt(21 / trading days in X)` (week 5,
+  month 21, quarter 63, half 126, year 252 — `RS_TF_DAYS`), then averaged over the
+  available timeframes. YTD is excluded because its length changes through the year.
+  A pure single-row function of columns already in `deltas.csv`, so it is computed in
+  the app, not stored (`.claude/rules/data-pipeline.md` § Schema changes).
+- **Why:** `rs_score` counts timeframes beating SPY (7 possible values), so +11pp and
+  +0.1pp count the same. Ranking raw `rs_X` alone would just repeat the `perf_X` peer
+  order (SPY is the same number for every group); the point of the SPY anchor is the
+  zero line, which this keeps.
+- **Known gap:** the sqrt-of-time scaling is an assumption (spreads growing like a
+  random walk), not fitted to our data. Alternative: divide by each timeframe's
+  cross-sectional spread that day (needs all groups → would belong in the pipeline).
+- **User one-liner:** "How far this group is ahead of (+) or behind (−) the S&P 500, in percentage points, averaged across week to 1 year."
+
+## rs_quadrant (PWA-computed, not a CSV column)
+- **Source:** `rsQuadrant()` in `docs/index.html`. Recent side = mean month-scaled
+  spread over week + month (`RS_SHORT_TFS`); long-term side = over quarter + half +
+  year (`RS_LONG_TFS`). Leading = both > 0, Emerging = recent only, Weakening =
+  long-term only, Lagging = neither. Replaces the vs Mkt Emerging / Fading split on
+  `rs_regime_short_long`, which labelled about 25 groups a day as Fading while they
+  were ahead of SPY on both sides (2026-12-01: 60 "Fading", of which 25 Leading).
+- **Known gap:** pure sign at zero, no dead band, so a group sitting right on SPY can
+  flip label day to day. No data yet on how often that happens.
+- **User one-liner:** "Whether this group is ahead of the S&P 500 recently and long-term: Leading (both), Emerging (recent only), Weakening (long-term only), Lagging (neither)."
 
 ## rs_agreement
 - **Source:** `compute_rs_agreement` (`scripts/compute_deltas.py`). Sign consistency

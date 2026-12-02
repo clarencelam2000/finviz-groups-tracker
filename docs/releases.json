@@ -1,6 +1,19 @@
 {
-  "current": "2026.12.02.2",
+  "current": "2026.12.02.3",
   "releases": [
+    {
+      "version": "2026.12.02.3",
+      "date": "2026-12-02",
+      "title": "vs Mkt: Leading / Emerging / Weakening / Lagging",
+      "tag": "fix",
+      "tab": "vsmarket",
+      "notes": [
+        "Emerging / Fading is replaced by four labels: Leading (ahead of the S&P 500 recently and long-term), Emerging (recent only), Weakening (long-term only), Lagging (neither).",
+        "They now use how far a group is ahead of or behind the S&P 500, not just how many timeframes it beats it on. A group far ahead of the market is no longer called Fading because it trailed by a little on one timeframe.",
+        "RS Score is now RS strength: the gap vs the S&P 500 in percentage points, averaged across week to 1 year with each timeframe scaled to one month. No more 40-way ties.",
+        "The 'beats N/6' chip on Strength and Lookup cards now shows the same four labels."
+      ]
+    },
     {
       "version": "2026.12.02.2",
       "date": "2026-12-02",
