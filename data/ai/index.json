@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-01T22:04:22Z",
+  "updated_at": "2026-12-02T15:51:49Z",
   "entries": [
     {
       "date": "2026-12-01",
       "status": "complete",
       "model": "gemini-3.8-flash",
-      "generated_at": "2026-12-01T22:03:44Z",
+      "generated_at": "2026-12-02T15:51:06Z",
       "rotation_phase": "Defensive"
     },
     {
