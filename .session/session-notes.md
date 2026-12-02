@@ -230,3 +230,12 @@ for b in [0, 0.5, 1]:
 ```
 
 **Next:** RS-SPARSE-5 (hysteresis b≈1pp in the PWA), then RS-SPARSE-2 (`--compare` before touching picks gates).
+
+---
+
+## 2026-12-02 — Ticker watermark on TradingView chart panels
+
+- **Status:** safe to close once PR merges.
+- **Landed:** `tradingViewChartHtml()` in `docs/index.html` (shared by Lookup, Picks, Morning, Positions, Watchlist) now overlays the ticker as a faint centered watermark (`.chart-watermark`, `pointer-events:none`, alpha 0.08, font size = 30% of panel height). Release 2026.12.02.4 + `sw.js` cache v107.
+- **Not verified visually:** the TradingView iframe can't load from the cloud container; only the overlay markup was checked.
+- **Next / deferred:** company name under the ticker — needs a name source at each call site (callers pass only the symbol). Tracked as SPRINT task CHART-WM-NAME.
