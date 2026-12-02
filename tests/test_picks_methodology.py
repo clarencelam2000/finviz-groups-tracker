@@ -55,9 +55,17 @@ class TestDisplayMethodologyStructure:
         dates = [v["effective_date"] for v in self.meth["versions"]]
         assert dates == sorted(dates, reverse=True)
 
-    def test_current_is_v6_effective_2026_09_02(self):
-        assert self.meth["versions"][0]["version"] == "v6"
-        assert self.meth["versions"][0]["effective_date"] == "2026-09-02"
+    def test_current_is_v7_effective_2026_12_02(self):
+        assert self.meth["versions"][0]["version"] == "v7"
+        assert self.meth["versions"][0]["effective_date"] == "2026-12-02"
+
+    def test_v7_puts_rotation_first_in_category_order(self):
+        order = self.meth["versions"][0]["params"]["all_view_sort"]["category_order"]
+        assert order[0] == "rotation"
+
+    def test_v6_still_present_with_original_effective_date(self):
+        v6 = next(v for v in self.meth["versions"] if v["version"] == "v6")
+        assert v6["effective_date"] == "2026-09-02"
 
     def test_v5_still_present_with_original_effective_date(self):
         v5 = next(v for v in self.meth["versions"] if v["version"] == "v5")

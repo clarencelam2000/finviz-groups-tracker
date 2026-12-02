@@ -862,8 +862,9 @@
 
     // Display labels and chip colors for picks list_category bucket values.
     // Moved to module scope so renderLookupStage2() and renderPickRow() share one definition.
-    const CATEGORY_LABEL = { leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
+    const CATEGORY_LABEL = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
     const CATEGORY_CHIP_CLS = {
+      rotation:    'bg-teal-900/40 text-teal-300',
       leaders:     'bg-emerald-900/40 text-emerald-400',
       emerging:    'bg-blue-900/40 text-blue-400',
       accel:       'bg-amber-900/40 text-amber-400',
@@ -3328,6 +3329,32 @@
     // old groupScore()/groupReasons() pair which used different thresholds on different inputs.
     // A factor is omitted (weight excluded from the renormalized total) when its source column
     // is null, so missing data shrinks the weighted average instead of injecting a fake 0.5.
+    // Signal-card wording for a LOW momentum_confirmed / rs_confirmed (<= 0.3).
+    // Both scores are strength x cross-timeframe agreement, so a low value means
+    // EITHER genuinely weak OR strong-short / weak-long (a turnaround). The old
+    // labels ("weak confirmed momentum", "lagging S&P") read the second case as
+    // the first: Advertising Agencies on 2026-12-01 was +59pp vs S&P over the
+    // month and the card said "lagging S&P". Wording only — the scores and the
+    // SIGNAL_WEIGHTS composite are unchanged (issue tracked in SPRINT EMRG-14).
+    // RS timeframes are read from the row (whichever rs_* columns it carries),
+    // not a hardcoded count, so the "N of M" stays right if the set changes.
+    const SIGNAL_RS_TFS = ['week', 'month', 'quarter', 'half', 'year', 'ytd'];
+    function weakRsLabel(rc, delta) {
+      const vals = SIGNAL_RS_TFS.map(tf => pf(delta['rs_' + tf])).filter(v => v !== null);
+      if (!vals.length) return `weak vs S&P, confirmed (${(rc * 100).toFixed(0)}%)`;
+      const beats = vals.filter(v => v > 0).length;
+      if (beats === 0) return `lagging S&P on all ${vals.length} timeframes`;
+      return `mixed vs S&P (beating on ${beats} of ${vals.length} timeframes)`;
+    }
+    function weakMomentumLabel(mc, delta) {
+      // momentum_score is a mean peer percentile, so 0.5 = an average group by
+      // definition (not a tuned threshold). Above average strength with a low
+      // confirmed score means the timeframes disagree, not that it is weak.
+      const ms = pf(delta.momentum_score);
+      if (ms !== null && ms >= 0.5) return `strong but uneven momentum (timeframes disagree)`;
+      return `weak confirmed momentum ${(mc * 100).toFixed(0)}%`;
+    }
+
     function groupSignal(delta, snap, allSnaps, n) {
       if (!delta && !snap) return { score: null, quality: 'none', factors: [] };
       const factors = [];
@@ -3335,13 +3362,13 @@
       const mc = delta ? pf(delta.momentum_confirmed) : null;
       if (mc !== null) {
         factors.push({ id: 'momentumConfirmed', weight: SIGNAL_WEIGHTS.momentumConfirmed, val: mc,
-          label: mc >= 0.6 ? `confirmed momentum ${(mc * 100).toFixed(0)}%` : (mc <= 0.3 ? `weak confirmed momentum ${(mc * 100).toFixed(0)}%` : null) });
+          label: mc >= 0.6 ? `confirmed momentum ${(mc * 100).toFixed(0)}%` : (mc <= 0.3 ? weakMomentumLabel(mc, delta) : null) });
       }
 
       const rc = delta ? pf(delta.rs_confirmed) : null;
       if (rc !== null) {
         factors.push({ id: 'rsConfirmed', weight: SIGNAL_WEIGHTS.rsConfirmed, val: rc,
-          label: rc >= 0.6 ? `beating S&P, confirmed (${(rc * 100).toFixed(0)}%)` : (rc <= 0.3 ? `lagging S&P, confirmed (${(rc * 100).toFixed(0)}%)` : null) });
+          label: rc >= 0.6 ? `beating S&P, confirmed (${(rc * 100).toFixed(0)}%)` : (rc <= 0.3 ? weakRsLabel(rc, delta) : null) });
       }
 
       const rd = delta ? pf(delta[`rank_week_delta_${state.windows[0] || '5d'}`]) : null;
@@ -4284,8 +4311,8 @@
         const globalFocusScored = computeFocusScores(globalFocusCandidates);
         const lookupFocusMap = new Map(globalFocusScored.map(s => [s.r.ticker || s.r.Ticker || '', s]));
 
-        // Category chips — ordered leaders → emerging → accel → rs_new_high → all_green.
-        const catOrder = ['leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
+        // Category chips — ordered rotation → leaders → emerging → accel → rs_new_high → all_green (selector fill order, v4).
+        const catOrder = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
         const chips = catOrder
           .filter(c => groupCategories.has(c))
           .map(c => `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full ${CATEGORY_CHIP_CLS[c] || 'bg-slate-700/60 text-slate-300'}">${CATEGORY_LABEL[c] || c}</span>`)
@@ -5536,9 +5563,10 @@
       const focusScoreMap = new Map(allFocusScored.map(s => [s.r.ticker + '_' + (s.r.list_category || ''), s]));
 
       // Grouped: category → industry → stocks, sorted least-extended first within each group.
-      const CAT_ORDER  = ['leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
-      const CAT_LABELS = { leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
+      const CAT_ORDER  = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
+      const CAT_LABELS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
       const CAT_COLORS = {
+        rotation:   'bg-teal-900 text-teal-200',
         leaders:    'bg-sky-900 text-sky-200',
         emerging:   'bg-emerald-900 text-emerald-200',
         accel:      'bg-amber-900 text-amber-200',
@@ -5996,7 +6024,7 @@
       // is still appended at the end, never silently dropped — `order.filter()` alone would
       // have thrown away anything not in the array, which is the exact class of drift bug
       // this function exists to avoid.
-      const order = ['leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
+      const order = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
       const known = order.filter(c => cats.has(c));
       const unknown = [...cats].filter(c => !order.includes(c));
       return known.concat(unknown);

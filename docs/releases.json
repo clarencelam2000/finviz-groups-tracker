@@ -1,6 +1,18 @@
 {
-  "current": "2026.09.24",
+  "current": "2026.12.02",
   "releases": [
+    {
+      "version": "2026.12.02",
+      "date": "2026-12-02",
+      "title": "New Rotation bucket on Picks",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "New first section on Picks: Rotation. It shows the 10 industries strengthening fastest against their own longer trend, including groups turning up from a weak 6-12 month record that no other bucket could pick (Advertising Agencies, #1 by 1-month performance, was the trigger case).",
+        "To make room, Leaders is now 7 groups (was 13), and Accel and RS New High are 1 each (were 3). Emerging and All Green are unchanged.",
+        "Lookup Signal card: a group that is strong short-term but weak long-term no longer reads \"lagging S&P\". It now says how many timeframes it is beating the S&P on, and \"strong but uneven momentum\" instead of \"weak confirmed momentum\" when the group is above average."
+      ]
+    },
     {
       "version": "2026.09.24",
       "date": "2026-09-24",
