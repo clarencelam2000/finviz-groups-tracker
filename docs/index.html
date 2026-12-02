@@ -750,7 +750,8 @@
     // matching the 13-slot Rotation bucket. Measured on 2026-12-01: 6 verdicts change, all
     // top-10% regime groups (e.g. Advertising Agencies 0.39 MIXED → 0.66 FAVORABLE); at 0.15
     // regime instead of a percentile, 19 changed incl. mid-pack groups — too loose.
-    // Range 0–1; 1 disables the swap.
+    // Range 0–1 to enable; set above 1 (e.g. 1.01) to disable — the top group's
+    // percentile is exactly 1.0, so 1 itself still fires for it.
     const SIGNAL_ROTATION_PCTILE = 0.90;
     // SIGNAL_ROTATION_MIN_PEERS: the percentile is only meaningful across a real peer set;
     // below this many groups with a regime value the swap is skipped (11 sectors pass).
@@ -1594,8 +1595,17 @@
       return fetch(url).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
     }
 
-    async function loadGroup(group, force = false) {
-      if (!force && state.data[group].snap !== null) return; // already cached
+    // In-flight dedupe: loadAndRender and loadPicks both load industries in parallel;
+    // concurrent callers share one fetch instead of downloading the CSVs twice.
+    const _loadGroupInFlight = {};
+    function loadGroup(group, force = false) {
+      if (!force && state.data[group].snap !== null) return Promise.resolve(); // already cached
+      if (_loadGroupInFlight[group]) return _loadGroupInFlight[group];
+      const p = _loadGroupImpl(group, force).finally(() => { delete _loadGroupInFlight[group]; });
+      _loadGroupInFlight[group] = p;
+      return p;
+    }
+    async function _loadGroupImpl(group, force) {
       try {
         const [snapRes, deltaRes] = await Promise.all([
           fetchCSV(URLS[group].snap, force),
@@ -5302,7 +5312,14 @@
     // (count of groups strictly worse) / (n − 1), ties share a value. Returns null when
     // industry deltas aren't loaded, so callers keep the old pool-relative ruler.
     function focusGroupPercentiles() {
-      const rows = state.data && state.data.industries && state.data.industries.delta;
+      // Score on the PICKS date, not the latest delta date: the 15:50 pre-close run
+      // rewrites today's deltas hours before the new picks land. No rows for that date →
+      // null, so the caller falls back to stored grp_sum_mid_rank.
+      const ind = state.data && state.data.industries;
+      const picksDate = state.picksData && state.picksData[0] && state.picksData[0].date;
+      const rows = ind && (picksDate && ind.deltaAll
+        ? ind.deltaAll.filter(d => d.date === picksDate)
+        : ind.delta);
       if (!rows || rows.length < 2) return null;
       const mid = rows.map(d => _pF(d.rank_month) + _pF(d.rank_quarter) + _pF(d.rank_half));
       const reg = rows.map(d => _pF(d.regime_short_long));
@@ -5349,7 +5366,7 @@
       const rawGroup = candidates.map(r => {
         if (!grpPct) return _pF(r.grp_sum_mid_rank);
         const g = grpPct.get(r.group);
-        if (!g) return NaN;
+        if (!g) return NaN; // one group missing on a scored date: neutral, can't mix raw ranks into a 0–1 scale
         const pct = rotationGroups.has(r.group) ? Math.max(g.mid, g.regime) : g.mid;
         return isNaN(pct) ? NaN : 1 - pct;
       });
