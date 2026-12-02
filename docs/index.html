@@ -4238,12 +4238,12 @@
       };
       const src = `https://s.tradingview.com/embed-widget/advanced-chart/?locale=en#${encodeURIComponent(JSON.stringify(config))}`;
       return `
-        <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900" style="height:${height}px;">
+        <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900" style="height:${height}px;container-type:inline-size;">
           <iframe src="${src}" title="${escapeHtml(symbol)} chart" class="w-full h-full" style="border:0;" loading="lazy"></iframe>
           <!-- Ticker watermark so a screenshot of the chart stays identifiable. Sits above the
                cross-origin iframe (can't draw inside it); pointer-events:none keeps the chart
                fully interactive. Low alpha so candles stay readable underneath. -->
-          <div class="chart-watermark" aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-weight:800;letter-spacing:0.05em;font-size:${Math.round(height * 0.3)}px;line-height:1;color:rgba(255,255,255,0.08);user-select:none;">${escapeHtml(symbol)}</div>
+          <div class="chart-watermark" aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-weight:800;letter-spacing:0.05em;font-size:${Math.round(Math.min(90, 280 / Math.max(symbol.length, 1)))}px;font-size:min(${(104 / Math.max(symbol.length, 1)).toFixed(1)}cqw,24cqw);white-space:nowrap;line-height:1;color:rgba(255,255,255,0.08);user-select:none;">${escapeHtml(symbol)}</div>
         </div>`;
     }
 
