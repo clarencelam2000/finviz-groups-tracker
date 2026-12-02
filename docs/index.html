@@ -129,6 +129,7 @@
 
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
+      <div id="market-tape" class="mb-3"></div>
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-group="sectors">Sectors</button>
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-group="industries">Industries</button>
@@ -438,6 +439,8 @@
     // WS3 morning status (ADR-013). Provisional session store, keyed (date, ticker). Separate
     // from the settled EOD picks file — a 10:05 ET snapshot, never mixed into picks_latest.csv.
     const MORNING_URL   = `${BASE}/picks/sessions/morning_latest.csv`;
+    // Market tape banner (Today tab). One row per (date, ticker); filtered to SPY client-side.
+    const BENCH_URL     = `${BASE}/benchmark/snapshots.csv`;
     // WS3b pre-close status (issue #268). Same provisional store family as morning, keyed
     // (date, ticker), session=pre_close — a ~15:30 ET last-half-hour read of the same setups.
     const PRECLOSE_URL  = `${BASE}/picks/sessions/pre_close_latest.csv`;
@@ -499,6 +502,7 @@
     };
 
     const state = {
+      benchSpy: null,   // SPY rows from benchmark/snapshots.csv, date-ascending (market tape)
       tab: 'today',
       group: 'sectors',
       lookback: '5d',   // corrected to windows[0] after CSV load if needed
@@ -709,6 +713,23 @@
     // Sector breadth "top half" cutoff, shared by the Strength-tab breadth table
     // and the Today-tab breadth bar/drill-down (computeSectorBreadth() below).
     const BREADTH_TOP_HALF_FRACTION = 0.5;   // fraction of the universe considered "top half"
+
+    // Market tape matrix (Today tab, renderMarketTape()). Two axes over SPY's last TAPE_WINDOW
+    // sessions, both computed client-side from data/benchmark/snapshots.csv perf_day (no CSV column):
+    //  - direction = |compounded net move| / sum(|daily moves|)  (0 = chop, 1 = straight line).
+    //    Same formula as scripts/analyze_signals.py efficiency_ratio().
+    //  - range = sum(|daily moves|) / median of that sum over all prior gap-free windows
+    //    (self-scaling: 1.0 = a normal-sized 10 days for SPY in our history).
+    // TAPE_WINDOW mirrors analyze_signals.EFFICIENCY_WINDOW (10) - keep them equal.
+    const TAPE_WINDOW = 10;
+    // direction >= this -> "moving one way". The owner-labelled thrust (2026-07-28..08-14) scored
+    // ~0.51 vs 0.14-0.22 elsewhere; 0.30 sits in that gap.
+    const TAPE_DIRECTIONAL_MIN = 0.30;
+    // range >= this -> "wide swings"; below -> tight/narrow candles. 1.0 = SPY's own median.
+    const TAPE_WIDE_MIN = 1.0;
+    // A 10-session window normally spans ~14 calendar days (~16 with a holiday). If it spans more
+    // than this, sessions are missing from benchmark/snapshots.csv and the read is not called.
+    const TAPE_MAX_SPAN_DAYS = 20;
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket
@@ -995,6 +1016,9 @@
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
+        { id: 'market_tape', label: 'Market tape (trend / chop / drift / quiet)', tabs: ['today'],
+          oneLiner: 'What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles.',
+          detail: 'Direction = |net 10-session move| ÷ sum of the daily moves (0 = all motion, no progress; 1 = every day the same way); at or above TAPE_DIRECTIONAL_MIN (0.30) counts as moving one way. Swing size = that sum of daily moves ÷ its median over our SPY history; at or above TAPE_WIDE_MIN (1.0×) counts as wide. Breadth = share of industries whose 1-month return beats SPY. Leaders = top 5 industries by regime_short_long. If SPY data is missing inside the window, no state is called.' },
         { id: 'sector_breadth', label: 'Sector breadth', tabs: ['today'],
           oneLiner: "How many of a sector’s industries are in the top half of all industries by YTD rank — high breadth means the whole sector is participating, not just one or two names.",
           detail: 'Computed from the latest industry delta data + the sector→industry taxonomy map. "Top half" = rank ≤ n/2 by YTD rank (n = number of tracked industries; see BREADTH_TOP_HALF_FRACTION). Shown as a fill bar (N/M ↑) on each sector card. Tap a sector card to see all its industries ranked by YTD performance with their universe rank.' },
@@ -1997,7 +2021,127 @@
 
     // ── Render: Today ──────────────────────────────────────────────────────
 
+    // ── Market tape (trend / chop / drift / quiet) ─────────────────────────
+
+    async function loadBenchmark(force = false) {
+      if (!force && state.benchSpy !== null) return;
+      try {
+        const res = await fetchCSV(BENCH_URL, force);
+        state.benchSpy = (res.data || [])
+          .filter(r => r.ticker === 'SPY' && pf(r.perf_day) !== null)
+          .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      } catch (e) {
+        state.benchSpy = [];   // banner self-hides
+      }
+    }
+
+    function _dayDiff(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
+
+    // Pure: SPY rows (date-ascending, perf_day in %) -> tape read, or null if too little history.
+    function computeMarketTape(rows, win = TAPE_WINDOW) {
+      if (!rows || rows.length < win) return null;
+      const windowAt = (i) => {
+        const w = rows.slice(i - win + 1, i + 1);
+        const moves = w.map(r => pf(r.perf_day));
+        const path = moves.reduce((s, m) => s + Math.abs(m), 0);
+        const net = (moves.reduce((g, m) => g * (1 + m / 100), 1) - 1) * 100;
+        let gapFrom = null, gapTo = null, maxStep = 0;
+        for (let k = 1; k < w.length; k++) {
+          const d = _dayDiff(w[k - 1].date, w[k].date);
+          if (d > maxStep) { maxStep = d; gapFrom = w[k - 1].date; gapTo = w[k].date; }
+        }
+        const span = _dayDiff(w[0].date, w[w.length - 1].date);
+        return { path, net, span, gap: span > TAPE_MAX_SPAN_DAYS, gapFrom, gapTo,
+                 start: w[0].date, end: w[w.length - 1].date };
+      };
+      const hist = [];
+      for (let i = win - 1; i < rows.length; i++) hist.push(windowAt(i));
+      const cur = hist[hist.length - 1];
+      const normals = hist.filter(h => !h.gap).map(h => h.path).sort((a, b) => a - b);
+      const median = normals.length
+        ? (normals.length % 2 ? normals[(normals.length - 1) / 2]
+          : (normals[normals.length / 2 - 1] + normals[normals.length / 2]) / 2)
+        : null;
+      const direction = cur.path > 0 ? Math.abs(cur.net) / cur.path : null;
+      const range = median ? cur.path / median : null;
+      let quad = null;
+      if (!cur.gap && direction !== null && range !== null) {
+        const dir = direction >= TAPE_DIRECTIONAL_MIN, wide = range >= TAPE_WIDE_MIN;
+        quad = wide ? (dir ? 'trending' : 'choppy') : (dir ? 'drifting' : 'quiet');
+      }
+      return { ...cur, direction, range, median, quad };
+    }
+
+    const TAPE_QUADS = {
+      trending: { label: 'Trending', desc: 'Big moves, one direction.', color: 'emerald' },
+      choppy:   { label: 'Choppy',   desc: 'Big swings, no progress.', color: 'red' },
+      drifting: { label: 'Drifting', desc: 'Slow grind, small candles.', color: 'cyan' },
+      quiet:    { label: 'Quiet',    desc: 'Tight, narrow, going nowhere.', color: 'violet' },
+    };
+
+    function renderMarketTape() {
+      const el = document.getElementById('market-tape');
+      if (!el) return;
+      const t = computeMarketTape(state.benchSpy || []);
+      if (!t) { el.innerHTML = ''; return; }
+      const fmtD = (d) => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const q = t.quad ? TAPE_QUADS[t.quad] : null;
+
+      const cell = (key) => {
+        const m = TAPE_QUADS[key], on = t.quad === key;
+        const cls = on
+          ? `border-${m.color}-400 bg-${m.color}-500/15 ring-1 ring-${m.color}-400`
+          : 'border-slate-700 bg-slate-800/60 opacity-70';
+        return `<div class="rounded-lg border ${cls} p-2 min-w-0">
+          <div class="text-sm font-semibold text-${m.color}-300">${m.label}${on ? ' ●' : ''}</div>
+          <div class="text-[11px] text-slate-400 leading-snug">${m.desc}</div></div>`;
+      };
+      const ax = (txt) => `<div class="text-[10px] uppercase tracking-wide text-slate-500 flex items-center justify-center text-center px-1">${txt}</div>`;
+
+      // Breadth + rotation leaders from the already-loaded industries deltas.
+      const ind = state.data.industries.delta || [];
+      const rsVals = ind.map(r => pf(r.rs_month)).filter(v => v !== null);
+      const breadth = rsVals.length ? Math.round(100 * rsVals.filter(v => v > 0).length / rsVals.length) : null;
+      const leaders = ind.map(r => ({ name: r.name, v: pf(r.regime_short_long) }))
+        .filter(r => r.v !== null).sort((a, b) => b.v - a.v).slice(0, 5);
+
+      const head = q
+        ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-${q.color}-500/20 text-${q.color}-300 border border-${q.color}-500/40">${q.label}</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">No read</span>`;
+      const gapNote = t.gap
+        ? `<p class="text-xs text-amber-300/90">SPY data is missing between ${fmtD(t.gapFrom)} and ${fmtD(t.gapTo)}, so these 10 sessions stretch back to ${fmtD(t.start)}. State not called until the window is clean.</p>`
+        : '';
+      const stat = (v, lbl) => `<div class="min-w-0"><div class="font-mono text-base text-slate-100 tabular-nums">${v}</div><div class="text-[11px] text-slate-500 leading-tight">${lbl}</div></div>`;
+
+      el.innerHTML = `
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Market tape</span>
+            ${head}
+            <span class="text-[11px] text-slate-500 ml-auto">SPY · last 10 sessions · as of ${fmtD(t.end)}</span>
+          </div>
+          ${gapNote}
+          <div class="grid gap-1.5" style="grid-template-columns:auto 1fr 1fr">
+            <div></div>${ax('Moving one way')}${ax('Going nowhere')}
+            ${ax('Wide')}${cell('trending')}${cell('choppy')}
+            ${ax('Tight')}${cell('drifting')}${cell('quiet')}
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${stat(t.direction !== null ? t.direction.toFixed(2) : '—', 'Direction (0 chop → 1 trend)')}
+            ${stat(t.range !== null ? t.range.toFixed(1) + '×' : '—', 'Swing size vs normal')}
+            ${stat(breadth !== null ? breadth + '%' : '—', 'Industries beating SPY (1mo)')}
+          </div>
+          ${leaders.length ? `<div>
+            <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">Gaining strength vs own trend</div>
+            <div class="flex flex-wrap gap-1.5">${leaders.map(l =>
+              `<span class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-200">${l.name}</span>`).join('')}</div>
+          </div>` : ''}
+          <button class="why-link block text-xs text-sky-400 active:text-sky-300" onclick="__openHub('guide','market_tape')">ⓘ How is this measured? →</button>
+        </div>`;
+    }
+
     function renderToday() {
+      renderMarketTape();
       const snap  = state.data[state.group].snap  || [];
       const delta = state.data[state.group].delta || [];
       const container = document.getElementById('today-cards');
@@ -9357,6 +9501,7 @@
         loadPreClose(force), // WS3b (#268): the ~15:30 ET read for the Morning tab session toggle
         loadWatchlist(force).catch(() => {}), // WS5 §8b P3: best-effort, must not block the picks morning render
         loadSpend(force).catch(() => {}), // AI-WALLET-PWA: best-effort, must not block the render
+        loadBenchmark(force), // market tape banner; never throws
         new Promise(r => setTimeout(r, minMs)),
       ]);
       // AI JSON is keyed by the latest data date — derive it after CSVs are loaded

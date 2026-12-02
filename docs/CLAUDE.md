@@ -20,6 +20,10 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 
 | Constant | Default | Controls |
 |----------|---------|---------|
+| `TAPE_WINDOW` | `10` | Market tape matrix (Today tab): SPY sessions per read. Mirrors `analyze_signals.EFFICIENCY_WINDOW` — keep equal. |
+| `TAPE_DIRECTIONAL_MIN` | `0.30` | Market tape: efficiency ratio at/above this = "moving one way" (Trending/Drifting); below = "going nowhere" (Choppy/Quiet). Sits between the labelled thrust (~0.51) and the rest (0.14–0.22). |
+| `TAPE_WIDE_MIN` | `1.0` | Market tape: 10-session sum of SPY |daily moves| ÷ its historical median at/above this = wide swings; below = tight/narrow candles. |
+| `TAPE_MAX_SPAN_DAYS` | `20` | Market tape: if the 10-session window spans more calendar days than this, benchmark rows are missing and no state is called (amber gap note instead). |
 | `REGIME_THRESHOLD` | `0.15` | Boundary between Emerging / Established / Fading buckets in Rotation view. Also the card color cutoff — must stay consistent (uses `REGIME_THRESHOLD` in both places). |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for double-arrow (▲▲/▼▼) badge on Momentum cards. |
 | `ACCEL_SLIGHT` | `0.02` | `momentum_accel` threshold for single-arrow (▲/▼) badge. Within ±`ACCEL_SLIGHT` = neutral `~` glyph (steady); NaN/insufficient history = dimmed `—`. |

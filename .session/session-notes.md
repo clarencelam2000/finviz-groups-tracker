@@ -114,3 +114,27 @@ close it by hand if so (its commits are in default).
 - **Dry run on 2026-12-01 data:** 27 groups. 10 rotation (Ad Agencies, Utilities-Renewable, Internet Content, Entertainment, Metal Fabrication, Electronic Gaming, Solar, Other Precious Metals, Gold, Mortgage Finance). Dropped vs actual 12-01 list: Biotechnology, Insurance Brokers, Insurance-Diversified, Household & Personal Products, Industrial Distribution, Apparel Mfg, Consumer Electronics, Conglomerates.
 - **Not verified:** the PWA Picks tab wasn't rendered in a browser (JS syntax check + helper unit run only). The live scrape for rotation groups can't run from cloud (Cloudflare).
 - **Next steps:** after merge, check the first v4 `picks_latest.csv` has `rotation` rows and the Picks tab shows the Rotation section first. Owner decisions queued: EMRG-15 (Focus group component penalizes rotation stocks), EMRG-16 (SIGNAL composite still MIXED on turnarounds), EMRG-17 (is Emerging redundant now), EMRG-18 (regime labels for post-Sept dates).
+
+---
+
+## 2026-12-02 — Market tape matrix on the Today tab
+
+**Status:** safe to close once PR #445 is merged.
+
+**What landed (PR #445):**
+- Today tab now opens with a "Market tape" card: 2×2 matrix of SPY over the last 10 sessions
+  (Trending / Choppy / Drifting / Quiet), direction score, swing size vs normal, % of industries
+  beating SPY (1mo), and top-5 industries by `regime_short_long`. Owner asked for the matrix in
+  the UI and for no "provisional" labeling.
+- All client-side from `data/benchmark/snapshots.csv` (`computeMarketTape()` / `renderMarketTape()`);
+  no CSV schema change. Constants `TAPE_WINDOW`, `TAPE_DIRECTIONAL_MIN`, `TAPE_WIDE_MIN`,
+  `TAPE_MAX_SPAN_DAYS` documented in-code, README, docs/CLAUDE.md. GUIDE entry `market_tape` +
+  moaty-metrics.md. Release 2026.12.02.1, sw cache v104. Mock in `planning/mocks/market-tape-banner.html`.
+- Owner's question about tight candles is the reason for the second axis: the efficiency ratio
+  alone can't tell quiet-sideways from whipsaw-sideways.
+
+**Blocker found:** SPY has no rows 2026-11-03 → 11-20, so today the card shows "No read" with an
+amber gap note. It clears on its own once 10 clean sessions exist after 11-20 (~2026-12-04).
+Tracked as TAPE-1 (also distorts analyze_signals efficiency_series). Cutoff tuning: TAPE-2.
+
+**Next:** TAPE-1 root cause; TAPE-2 tuning after a few weeks of owner reads.

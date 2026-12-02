@@ -473,3 +473,14 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the top half is broadly participating; 2/13 means one or two names are carrying
   the sector while the rest lag. High breadth = durable move; low breadth = narrow.
 - **User one-liner:** "How many of a sector’s industries are in the top half of all industries by YTD rank — high breadth means the whole sector is participating, not just one or two names."
+
+## market_tape
+- **Source:** `computeMarketTape()` / `renderMarketTape()` (`docs/index.html` PWA, Today tab),
+  computed client-side from SPY `perf_day` in `data/benchmark/snapshots.csv`. No CSV column.
+- **Signals:** a 2×2 matrix. Direction (efficiency ratio over `TAPE_WINDOW` = 10 sessions, same
+  formula as `scripts/analyze_signals.py` `efficiency_ratio`) splits moving-one-way vs going-nowhere
+  at `TAPE_DIRECTIONAL_MIN` = 0.30. Swing size (sum of |daily moves| ÷ its median over gap-free
+  history) splits wide vs tight at `TAPE_WIDE_MIN` = 1.0. Quadrants: Trending, Choppy, Drifting,
+  Quiet. A window spanning more than `TAPE_MAX_SPAN_DAYS` (20) calendar days means benchmark rows
+  are missing, and no state is called.
+- **User one-liner:** "What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles."

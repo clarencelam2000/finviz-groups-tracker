@@ -1,0 +1,62 @@
+<title>Market Tape Banner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column, mock banner first, then the 2x2 state map that explains it */
+:root{--bg:#f3f5f8;--card:#fff;--fg:#0f172a;--mute:#5b6577;--line:#dde3ec;--accent:#2563eb;
+--trend:#16a34a;--chop:#dc2626;--quiet:#7c3aed;--drift:#0891b2;
+--disp:"Space Grotesk",Inter,system-ui,sans-serif;--body:Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1120;--card:#131c2e;--fg:#e2e8f0;--mute:#94a3b8;--line:#24314a;--accent:#60a5fa;--trend:#4ade80;--chop:#f87171;--quiet:#a78bfa;--drift:#22d3ee;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1120;--card:#131c2e;--fg:#e2e8f0;--mute:#94a3b8;--line:#24314a;--accent:#60a5fa;--trend:#4ade80;--chop:#f87171;--quiet:#a78bfa;--drift:#22d3ee;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.5}
+.wrap{max-width:760px;margin:0 auto;padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:28px}
+h1,h2{font-family:var(--disp);text-wrap:balance;margin:0}h1{font-size:1.6rem}h2{font-size:1.1rem}
+.eyebrow{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.banner{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--chop);border-radius:10px;padding:16px;display:grid;gap:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{font-family:var(--disp);font-weight:700;padding:3px 10px;border-radius:999px;color:#fff;background:var(--chop)}
+.tag{font-size:.75rem;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{min-width:0}.stat b{font-family:var(--mono);font-size:1.15rem;display:block;font-variant-numeric:tabular-nums}
+.stat span{font-size:.75rem;color:var(--mute)}
+.note{font-size:.88rem;color:var(--mute);margin:0}
+ol{margin:0;padding-left:1.2rem;font-size:.9rem}ol li span{font-family:var(--mono);color:var(--mute);font-size:.8rem}
+.grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:.85rem}
+.ax{color:var(--mute);font-size:.72rem;display:flex;align-items:center;justify-content:center;text-align:center;padding:4px}
+.cell{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;min-width:0}
+.cell strong{font-family:var(--disp);display:block}
+.cell.now{outline:2px solid var(--chop)}
+.t{color:var(--trend)}.c{color:var(--chop)}.q{color:var(--quiet)}.d{color:var(--drift)}
+p{max-width:65ch;margin:0}
+@media (max-width:480px){.stats{grid-template-columns:1fr 1fr}}
+</style>
+<div class="wrap">
+<header><div class="eyebrow">Mock · Today tab · not built yet</div><h1>Market tape banner</h1></header>
+
+<section class="banner" aria-label="Banner mock">
+  <div class="row"><span class="pill">Choppy · wide</span><span class="tag">provisional label</span><span class="tag">SPY · 10 sessions · as of Dec 1</span></div>
+  <div class="stats">
+    <div class="stat"><b>0.06</b><span>Direction (0 chop → 1 trend)</span></div>
+    <div class="stat"><b>2.6×</b><span>Range vs normal (14.4% vs 5.5%)</span></div>
+    <div class="stat"><b>63%</b><span>Groups beating SPY, 1 month</span></div>
+  </div>
+  <p class="note">Big swings, no net progress. In past chop, the rotation list still beat the average group, by about a third as much as in the thrust.</p>
+  <div><div class="eyebrow">Gaining strength vs market</div>
+  <ol><li>Utilities – Renewable <span>+0.75</span></li><li>Internet Content &amp; Info <span>+0.60</span></li><li>Entertainment <span>+0.59</span></li><li>Advertising Agencies <span>+0.59</span></li><li>Metal Fabrication <span>+0.53</span></li></ol></div>
+</section>
+
+<section style="display:grid;gap:10px">
+  <h2>Your question: what about tight, narrow candles?</h2>
+  <p>The direction score alone can't see it. It only compares net move to total path, so a quiet sideways week and a violent sideways week both score near 0. That's why the banner needs a second number, range vs normal. The two together give four states:</p>
+  <div class="grid">
+    <div></div><div class="ax">Directional (score high)</div><div class="ax">Sideways (score low)</div>
+    <div class="ax">Wide range</div>
+    <div class="cell"><strong class="t">Trending</strong>Thrust. Lean on rotation.</div>
+    <div class="cell now"><strong class="c">Choppy</strong>Whipsaw. Today is here.</div>
+    <div class="ax">Tight range</div>
+    <div class="cell"><strong class="d">Drifting</strong>Slow grind, small candles.</div>
+    <div class="cell"><strong class="q">Quiet</strong>Coiling. Tight, narrow, going nowhere.</div>
+  </div>
+  <p class="note">Range vs normal = SPY's summed daily moves over 10 sessions ÷ its own trailing median. It's self-scaling, so no fixed % cutoff. The quadrant cutoffs are a first guess. We don't yet have data on what Quiet leads to.</p>
+</section>
+</div>
