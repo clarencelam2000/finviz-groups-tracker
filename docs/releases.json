@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.02.1",
+  "current": "2026.12.02.2",
   "releases": [
+    {
+      "version": "2026.12.02.2",
+      "date": "2026-12-02",
+      "title": "Tappable rotation chips on the market tape",
+      "tag": "improvement",
+      "tab": "today",
+      "notes": [
+        "The 'Gaining strength vs own trend' names now open the group card when tapped.",
+        "Each chip shows its score and its 1-month return vs SPY, so you can see how far ahead #1 is.",
+        "A blue 'N picks' badge appears when that group has stocks in today's Picks; tap it to jump there.",
+        "New 'Fading vs own trend' row: the 5 groups losing strength fastest.",
+        "NEW marks a group that just joined the list; '3d' means it has been there 3 sessions running."
+      ]
+    },
     {
       "version": "2026.12.02.1",
       "date": "2026-12-02",
