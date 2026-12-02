@@ -1,6 +1,15 @@
 {
-  "current": "2026.12.02.3",
+  "current": "2026.12.02.4",
   "releases": [
+    {
+      "version": "2026.12.02.4",
+      "date": "2026-12-02",
+      "title": "Ticker watermark on charts",
+      "tag": "improvement",
+      "notes": [
+        "Every chart now shows the ticker (e.g. AAPL) faintly across the middle, so a screenshot still tells you which stock it was. It doesn't block taps or drags on the chart."
+      ]
+    },
     {
       "version": "2026.12.02.3",
       "date": "2026-12-02",

@@ -10,6 +10,8 @@
 
 > **Priority order (2026-09-27 triage):** see `planning/roadmap-triage-2026-09-27.md`. TL;DR: merge #425 → alpha-report rigor #401/#402/#403 → PICKS-4B #404 + #405 → WS5-7 #337 → #275 before the 2026-11-01 DST switch → AI-NEXT P2 → the rest.
 
+| CHART-WM-NAME | **Company name under chart ticker watermark** | `docs/index.html` (`tradingViewChartHtml`) | S | 🔴 Backlog (deferred from ticker-watermark PR, 2026-12-02, non-blocking). Watermark shows ticker only; callers pass just the symbol. Add an optional `name` arg and thread it from each call site (Lookup has it; Picks/Morning/Positions/Watchlist need a source). |
+
 #### Emerging-bucket alpha study (2026-09-08)
 
 Owner question: *is there alpha in the `emerging` picks bucket?* Methodology riff done this
