@@ -55,9 +55,17 @@ class TestDisplayMethodologyStructure:
         dates = [v["effective_date"] for v in self.meth["versions"]]
         assert dates == sorted(dates, reverse=True)
 
-    def test_current_is_v7_effective_2026_12_02(self):
-        assert self.meth["versions"][0]["version"] == "v7"
+    def test_current_is_v8_effective_2026_12_02(self):
+        assert self.meth["versions"][0]["version"] == "v8"
         assert self.meth["versions"][0]["effective_date"] == "2026-12-02"
+
+    def test_v8_group_component_uses_shared_percentile_scale(self):
+        g = self.meth["versions"][0]["params"]["focus_score"]["components"]["group"]
+        assert "max(pct_mid, pct_regime)" in g["formula"]
+
+    def test_v7_still_present_with_original_effective_date(self):
+        v7 = next(v for v in self.meth["versions"] if v["version"] == "v7")
+        assert v7["effective_date"] == "2026-12-02"
 
     def test_v7_puts_rotation_first_in_category_order(self):
         order = self.meth["versions"][0]["params"]["all_view_sort"]["category_order"]
