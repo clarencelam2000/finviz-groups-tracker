@@ -135,7 +135,7 @@ def test_compute_streaks_labels_a_first_fire_as_bucket_one():
     out = ae.compute_streaks(deltas, snap, horizons=[1])
     assert list(out["cohort"]) == ["1"]
     # 'hot' is the only firing group and returns +2% on the single forward day.
-    assert out.iloc[0]["fwd_mean"] == pytest.approx(2.0)
+    assert out.iloc[0]["fwd_mean"] == pytest.approx(2.0, rel=0.02)
 
 
 def test_compute_streaks_excess_matches_the_spread_convention():
@@ -175,7 +175,7 @@ def test_spread_excludes_the_signal_day_itself():
                             horizons=[1])
     row = out.iloc[0]
     # Forward window is day 2 only. hot = +2%; day-1's +1% must not appear.
-    assert row["fwd_fire_mean"] == pytest.approx(2.0)
+    assert row["fwd_fire_mean"] == pytest.approx(2.0, rel=0.02)
 
 
 def test_spread_is_measured_against_the_full_cross_section():
@@ -243,3 +243,35 @@ def test_rotation_rule_is_top_n_by_regime_with_no_floor():
         "rs_score": [0.0] * (n + 3) + [1.0],
     })
     assert ae.RULES["rotation"](day) == {f"G{i:02d}" for i in range(n)}
+
+
+def test_compare_rules_splits_by_tape(monkeypatch):
+    # EMRG-18: each date is labelled chop/trend at the median SPY efficiency
+    # ratio. The pick wins +2 on the choppy date and loses 2 on the trending
+    # one, so all = 0, chop = +2, trend = -2 (hand arithmetic, h=1).
+    dates = ["2026-01-02", "2026-01-05", "2026-01-06"]
+    snap = pd.DataFrame([
+        {"date": d, "name": n, "perf_day": p}
+        for d, row in zip(dates, [(0.0, 0.0), (2.0, -2.0), (-2.0, 2.0)])
+        for n, p in zip(["hot", "cold"], row)
+    ])
+    deltas = pd.DataFrame([
+        {"date": d, "name": n, "regime_short_long": r}
+        for d in dates[:2] for n, r in (("hot", 0.9), ("cold", -0.9))
+    ])
+    monkeypatch.setitem(ae.RULES, "top1", lambda day: {"hot"})
+    monkeypatch.setattr(ae, "efficiency_series",
+                        lambda b: pd.Series({dates[0]: 0.1, dates[1]: 0.9}))
+    out = ae.compare_rules(deltas, snap, ["top1"], [1],
+                           benchmark=pd.DataFrame({"date": dates, "perf_day": [0, 0, 0]}))
+    got = out.set_index("tape")["excess_mean"]
+    # Log-compounded day mean, so ±2 is approximate and "all" is ~0.
+    assert got["all"] == pytest.approx(0.0, abs=0.05)
+    assert got["chop"] == pytest.approx(2.0, rel=0.02)
+    assert got["trend"] == pytest.approx(-2.0, rel=0.02)
+
+
+def test_compare_rules_without_benchmark_reports_only_all():
+    deltas, snap = _fixture()
+    out = ae.compare_rules(deltas, snap, ["rotation"], [1])
+    assert set(out["tape"]) == {"all"}
