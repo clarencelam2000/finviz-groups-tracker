@@ -616,12 +616,14 @@ def serialize_rotation_pairs(snap_df: pd.DataFrame, delta_df: pd.DataFrame, n: i
 # benchmark snapshot lacks a row for the date — handled gracefully below.
 _RS_BEAT_COLS = ["beats_benchmark_week", "beats_benchmark_month",
                  "beats_benchmark_quarter", "beats_benchmark_half",
-                 "beats_benchmark_year", "beats_benchmark_ytd", "beats_benchmark_day"]
+                 "beats_benchmark_year", "beats_benchmark_ytd"]
+# beats_benchmark_day is deliberately excluded: rs_score counts these same 6
+# timeframes (day is too noisy), and the prompt header says "6 timeframes".
 
 
 def serialize_rs_signals(delta_df: pd.DataFrame, n: int = 6) -> str:
     """Absolute outperformance vs the S&P 500: rs_score AND rs_confirmed (breadth
-    gated by directional consistency), how many of the 7 timeframes each beats SPY
+    gated by directional consistency), how many of the 6 timeframes (week to YTD) each beats SPY
     on, plus fresh RS new-highs and RS crosses. A rising tide does NOT inflate these."""
     if delta_df.empty or "rs_score" not in delta_df.columns:
         return "RELATIVE STRENGTH vs S&P:\n  No benchmark (SPY) data available for this date."

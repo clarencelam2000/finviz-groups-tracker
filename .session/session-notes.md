@@ -191,3 +191,42 @@ group can rank high while its recent side is negative (e.g. Oil & Gas Refining #
 
 **Next:** RS-SPARSE-2 (picks gates, needs `--compare`), -3 (rs_accel), -4 (rs_confirmed in Lookup
 SIGNAL + AI), -5 (normaliser check). All in SPRINT.
+
+---
+
+## 2026-12-02 — PR #447 review (RS-SPARSE continuous quadrants): AI-prompt fix + churn measurement
+
+**Status:** safe to close once #447 is merged (owner asked the reviewer to merge).
+
+**What landed (on PR #447's branch):**
+- `scripts/generate_ai.py`: `_RS_BEAT_COLS` no longer includes `beats_benchmark_day`, so per-row "beats SPY on N/M" counts the same 6 timeframes the header now states (rows said N/7 under a "6 timeframes" header). Docstring fixed; risk_radar golden prompts regenerated; regression test `test_serialize_rs_signals_beat_count_excludes_day`.
+- Tests: 877 pass; 11 fail as pre-existing (`google-genai` not installed in the sandbox: `test_call_api_*`, `test_build_call_config_*`).
+
+**Review verdict:** right problem (count-based labels called 25/60 "Fading" industries Fading while ahead of SPY on both sides, per PR text — not re-verified), right solution shape. Open nits not fixed here: `rsBeatsChip` comment overstates the partial-data fallback; `rs_score` GUIDE tagged to the Picks tab but not shown there; stale "RS Score view"/"beats N/6" comments; `moaty-metrics.md` lacks a "no longer displayed" note on `rs_regime_short_long`; no Playwright assertion on quadrant section placement.
+
+**Churn measurement** (results in SPRINT § RS-SPARSE-5). Script to re-run:
+```python
+import pandas as pd, numpy as np
+df = pd.read_csv('data/industries/deltas.csv')
+D = {'week':5,'month':21,'quarter':63,'half':126,'year':252}
+for k,d in D.items(): df[k] = df['rs_'+k]*np.sqrt(21/d)
+df['s'] = df[['week','month']].mean(axis=1); df['l'] = df[['quarter','half','year']].mean(axis=1)
+dates = sorted(df.date.unique())[-40:]; df = df[df.date.isin(dates)].sort_values('date')
+def hyst(vals, b):                      # b=0 reproduces PR #447 flip-at-zero
+    st=None; out=[]
+    for v in vals:
+        if pd.isna(v): out.append(st); continue
+        if st is None: st = v > 0
+        elif st and v < -b: st = False
+        elif not st and v > b: st = True
+        out.append(st)
+    return out
+for b in [0, 0.5, 1]:
+    ch = 0
+    for _, g in df.groupby('name'):
+        q = list(zip(hyst(g.s.tolist(), b), hyst(g.l.tolist(), b)))
+        ch += sum(q[i] != q[i-1] for i in range(1, len(q)))
+    print(b, round(ch/(len(dates)-1), 1), 'label changes/day')
+```
+
+**Next:** RS-SPARSE-5 (hysteresis b≈1pp in the PWA), then RS-SPARSE-2 (`--compare` before touching picks gates).

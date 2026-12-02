@@ -1906,6 +1906,17 @@ def test_serialize_rs_signals_describes_rs_score_as_six_timeframes():
     assert "fraction of 7" not in out
 
 
+def test_serialize_rs_signals_beat_count_excludes_day():
+    """Per-row 'beats SPY on N/M' must count the same 6 timeframes as the header
+    (PR #447 review: rows said N/7 under a '6 timeframes' header)."""
+    tfs = ["week", "month", "quarter", "half", "year", "ytd", "day"]
+    row = {"name": ["Energy"], "rs_score": [1.0]}
+    row.update({f"beats_benchmark_{t}": [1] for t in tfs})
+    out = generate_ai.serialize_rs_signals(pd.DataFrame(row))
+    assert "beats SPY on 6/6 timeframes" in out
+    assert "/7" not in out
+
+
 def test_serialize_rs_signals_no_benchmark():
     out = generate_ai.serialize_rs_signals(pd.DataFrame({"name": ["X"]}))
     assert "No benchmark" in out
