@@ -4,7 +4,7 @@
 WHY THIS EXISTS
 ---------------
 External read-only agents (e.g. Muse) should NOT couple to our raw CSV schemas —
-`picks_latest.csv` alone is 118 columns and has migrated many times, and the delta
+`picks_latest.csv` alone is 119 columns and has migrated many times, and the delta
 schema is generated from `delta_config.delta_columns()`. If a consumer hard-codes
 column positions off today's CSVs, a routine internal schema change silently breaks it.
 
