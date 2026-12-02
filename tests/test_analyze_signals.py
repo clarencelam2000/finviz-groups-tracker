@@ -231,3 +231,15 @@ def test_compute_spread_handles_empty_inputs():
 def test_gradient_skips_days_thinner_than_the_bin_count():
     deltas, snap = _fixture()   # only 3 groups, GRADIENT_BINS = 5
     assert len(ae.compute_gradient(deltas, snap, horizons=[1])) == 0
+
+
+def test_rotation_rule_is_top_n_by_regime_with_no_floor():
+    # Deployed rotation bucket (selector v4): top ROTATION_SLOTS by
+    # regime_short_long, ignoring rs_score and long-horizon ranks entirely.
+    n = ae.ROTATION_SLOTS
+    day = pd.DataFrame({
+        "name": [f"G{i:02d}" for i in range(n + 3)] + ["NAN"],
+        "regime_short_long": [1.0 - i * 0.05 for i in range(n + 3)] + [np.nan],
+        "rs_score": [0.0] * (n + 3) + [1.0],
+    })
+    assert ae.RULES["rotation"](day) == {f"G{i:02d}" for i in range(n)}

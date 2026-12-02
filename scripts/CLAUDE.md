@@ -42,22 +42,28 @@ not a fabricated exact time, since the daily cron time is a known constant. The 
 (`renderPicks()` in `docs/index.html`) surfaces this via the same `freshnessLabel()` helper already
 used by Sectors/Industries, so a stale/blocked picks run shows the same red/amber/green badge.
 
-**Selector (ADR-007, VP-locked; dedup policy amended v2 2026-07-02; widened v3 2026-08-24):**
-five buckets filled in priority order to ≤ `DAILY_GROUP_CAP` (27) unique groups; a group
+**Selector (ADR-007, VP-locked; dedup policy amended v2 2026-07-02; widened v3 2026-08-24; rotation bucket v4 2026-12-02):**
+six buckets filled in priority order to ≤ `DAILY_GROUP_CAP` (27) unique groups; a group
 qualifying in multiple buckets is **scraped once but tagged per bucket** it naturally ranks in
 (attribution preserved). Since v2, a group already selected by a higher-priority bucket no longer
 eats one of a lower-priority bucket's N slots just by landing in that bucket's natural top-N —
-emerging/accel/rs_new_high/all_green backfill past rank N with the next NEW candidate so each
+rotation/emerging/accel/rs_new_high/all_green backfill past rank N with the next NEW candidate so each
 bucket's N slots still yield N distinct groups when the qualifying pool is deep enough
 (`add_bucket_with_backfill` in `collect_picks.py`). Leaders' own freshness-fill sub-bucket already
 excluded the core by construction (unchanged). A 0-group bucket is normal (e.g. `momentum_accel`
 is NaN until 11 sessions) — fill from the next priority, never error.
-1. **leaders** ≤13 — 11 by sustained strength (`rank_month+rank_quarter+rank_half` asc; raised
-   from 8 in v3) + 2 freshness fills (`momentum_confirmed` desc).
-2. **emerging** ≤4 — `regime_short_long > 0.15` AND `rs_score > 0.5`.
-3. **accel** ≤3 — `momentum_accel > 0.08` AND top-40% by `momentum_score` AND `rs_score > 0.5`.
-4. **rs_new_high** ≤3 — `rs_new_high == 1` AND `rs_score ≥ 0.6` AND top-40% by `momentum_score`.
-5. **all_green** ≤4 (v3, new; lowest priority — fills last) — `perf_week > 0` AND
+1. **rotation** ≤10 (`ROTATION_SLOTS`, v4, fills first) — top 10 by `regime_short_long` desc, **no
+   floor**. Owner sign-off 2026-12-02 (SPRINT EMRG-14) after `analyze_signals.py --compare` over 99
+   dates: top-10 regime +1.34pp vs the average group at 10 sessions (68% of days), every v3 bucket
+   negative. Exists because every other bucket needs the 6–12 month record to agree, so a group
+   turning up from the bottom (trigger case: Advertising Agencies, #1 by 1-month perf for 18
+   sessions, never picked under v3) was structurally invisible. `analyze_signals.py` rule `rotation`.
+2. **leaders** ≤7 — 6 by sustained strength (`rank_month+rank_quarter+rank_half` asc; 8 → 11 in v3
+   → 6 in v4) + 1 freshness fill (`momentum_confirmed` desc; 2 → 1 in v4).
+3. **emerging** ≤4 — `regime_short_long > 0.15` AND `rs_score > 0.5`.
+4. **accel** ≤1 (3 → 1 in v4) — `momentum_accel > 0.08` AND top-40% by `momentum_score` AND `rs_score > 0.5`.
+5. **rs_new_high** ≤1 (3 → 1 in v4) — `rs_new_high == 1` AND `rs_score ≥ 0.6` AND top-40% by `momentum_score`.
+6. **all_green** ≤4 (v3, new; lowest priority — fills last) — `perf_week > 0` AND
    `perf_month > 0` AND `perf_quarter > 0` AND `perf_half > 0` AND `perf_ytd > 0` (raw group perf,
    not vs. SPY — a pure cross-timeframe consistency screen, no rs/strength floor of its own), sort
    `momentum_score` desc. **Needs snapshots.csv, not just deltas.csv**: `deltas.csv` carries no raw
@@ -79,6 +85,8 @@ consistency directly.
 > new all_green bucket, but keep `GLOBAL_FETCH_CAP` at 50. On such a day the lowest-priority bucket
 > reached can be silently cut
 > short by the page cap even though its own slot cap wasn't hit.
+> Still true under v4 (the cap stayed 27); the difference is that the tail at risk is now
+> all_green and rs_new_high, since rotation scrapes first.
 
 **`grp_*` columns (19):** each pick row snapshots the selecting group's `deltas.csv` metrics at
 selection time (so Phase-4 attribution never re-derives them). Includes `grp_rank_basis`,

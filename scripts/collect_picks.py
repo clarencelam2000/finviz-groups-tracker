@@ -39,6 +39,7 @@ from picks_config import (
     SELECTOR_VERSION,
     DAILY_GROUP_CAP,
     LEADER_SS_SLOTS,
+    ROTATION_SLOTS,
     LEADER_MC_SLOTS,
     EMERGING_SLOTS,
     ACCEL_SLOTS,
@@ -159,6 +160,10 @@ def select_groups(deltas_df: pd.DataFrame) -> list:
     see ADR-007 amendment). Applies to emerging/accel/rs_new_high; leaders' own
     freshness-fill sub-bucket already excludes the core 11 by construction.
 
+    Priority order (v4): rotation -> leaders -> emerging -> accel ->
+    rs_new_high -> all_green. rotation (top ROTATION_SLOTS by
+    regime_short_long, no floor) fills first and uses the same backfill helper.
+
     Buckets are filled in priority order; a 0-group bucket is normal (e.g.
     momentum_accel is NaN until 11 sessions exist) — fill from the next priority,
     total unique groups stays ≤ DAILY_GROUP_CAP, never error.
@@ -231,7 +236,16 @@ def select_groups(deltas_df: pd.DataFrame) -> list:
                 else:
                     break  # DAILY_GROUP_CAP hit — no point scanning for more new
 
-    # ---- Priority 1: leaders (11 sustained_strength + 2 momentum_confirmed) ----
+    # ---- Priority 1: rotation (v4) — top ROTATION_SLOTS by regime_short_long,
+    # no floor. Fills first so the evidence-backed bucket is never squeezed out
+    # by the page budget; groups it takes are still tagged by leaders/emerging/
+    # etc. when they rank there (overlap = conviction, ADR-007 attribution).
+    rotation = latest.dropna(subset=["regime_short_long"]).sort_values(
+        "regime_short_long", ascending=False
+    )
+    add_bucket_with_backfill(list(rotation["name"]), "rotation", ROTATION_SLOTS)
+
+    # ---- Priority 2: leaders (LEADER_SS_SLOTS sustained_strength + LEADER_MC_SLOTS momentum_confirmed) ----
     latest["_sum_mid"] = (
         latest["rank_month"] + latest["rank_quarter"] + latest["rank_half"]
     )
@@ -240,21 +254,21 @@ def select_groups(deltas_df: pd.DataFrame) -> list:
     for i, name in enumerate(core_names, start=1):
         add(name, "leaders", "sustained_strength", i)
 
-    # Freshness fills: momentum_confirmed desc among groups NOT in the core 11.
+    # Freshness fills: momentum_confirmed desc among groups NOT in the leaders core.
     fresh_pool = latest[~latest["name"].isin(core_names)].dropna(
         subset=["momentum_confirmed"]
     ).sort_values("momentum_confirmed", ascending=False)
     for i, name in enumerate(list(fresh_pool["name"].head(LEADER_MC_SLOTS)), start=1):
         add(name, "leaders", "freshness_fill", i)
 
-    # ---- Priority 2: emerging ----
+    # ---- Priority 3: emerging ----
     emerging = latest[
         (latest["regime_short_long"] > EMERGING_REGIME_FLOOR)
         & (latest["rs_score"] > EMERGING_RS_FLOOR)
     ].sort_values("regime_short_long", ascending=False)
     add_bucket_with_backfill(list(emerging["name"]), "emerging", EMERGING_SLOTS)
 
-    # ---- Priority 3: accel ----
+    # ---- Priority 4: accel ----
     accel = latest[
         (latest["momentum_accel"] > ACCEL_THRESHOLD)
         & (latest["_mpctile"] >= _PCTILE_CUTOFF)
@@ -262,7 +276,7 @@ def select_groups(deltas_df: pd.DataFrame) -> list:
     ].sort_values("momentum_accel", ascending=False)
     add_bucket_with_backfill(list(accel["name"]), "accel", ACCEL_SLOTS)
 
-    # ---- Priority 4: rs_new_high ----
+    # ---- Priority 5: rs_new_high ----
     rs_nh = latest[
         (latest["rs_new_high"] == 1)
         & (latest["rs_score"] >= RS_NH_RS_FLOOR)
@@ -270,7 +284,7 @@ def select_groups(deltas_df: pd.DataFrame) -> list:
     ].sort_values("rs_slope", ascending=False)
     add_bucket_with_backfill(list(rs_nh["name"]), "rs_new_high", RS_NH_SLOTS)
 
-    # ---- Priority 5: all_green (perf positive on every ALL_GREEN_PERF_COLS
+    # ---- Priority 6: all_green (perf positive on every ALL_GREEN_PERF_COLS
     # timeframe — a pure consistency screen, no rs/strength floor of its own).
     # Lowest priority: fills last, so a group also qualifying for a
     # higher-priority bucket is claimed there first (intentional — higher-
@@ -291,7 +305,7 @@ def select_groups(deltas_df: pd.DataFrame) -> list:
 
 def selection_summary(selections: list) -> dict:
     """Per-bucket counts for the run summary (empty buckets are expected, G2)."""
-    counts = {"leaders": 0, "emerging": 0, "accel": 0, "rs_new_high": 0, "all_green": 0}
+    counts = {"rotation": 0, "leaders": 0, "emerging": 0, "accel": 0, "rs_new_high": 0, "all_green": 0}
     for s in selections:
         counts[s["list_category"]] = counts.get(s["list_category"], 0) + 1
     unique = len({s["group"] for s in selections})

@@ -100,6 +100,7 @@ STATUS_LABELS: dict[str, str] = {
 # Mirrors CATEGORY_LABEL in `docs/index.html` (~line 860), plus 'watchlist' which the PWA
 # renders through a separate branch rather than that map.
 CATEGORY_LABELS: dict[str, str] = {
+    "rotation":    "Rotation",
     "leaders":     "Leaders",
     "emerging":    "Emerging",
     "accel":       "Accel",

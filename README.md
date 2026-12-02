@@ -295,14 +295,15 @@ prepending an entry to `data/picks/selector_versions.json` (enforced by tests �
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
-| `SELECTOR_VERSION` | `"v3"` | Monotonic, immutable-once-published selector policy id stamped on every `picks.csv` row. Bump on any selection-logic/constant change. |
-| `DAILY_GROUP_CAP` | `27` | Max **unique** groups scraped per day. A group qualifying in multiple buckets counts once toward this cap but is tagged once per bucket it naturally ranks in (attribution) — a lower-priority bucket backfills past its natural top-N with the next new candidate so dedup doesn't shrink its effective slot yield (v2). Raised 20 -> 27 (v3) to match the exact worst-case sum of all 5 buckets' slots (11+2+4+3+3+4) so a fully-packed day never truncates a bucket. |
-| `LEADER_SS_SLOTS` | `11` | Leaders "core" slots ranked by sustained strength (lowest `rank_month+rank_quarter+rank_half`). Raised 8 -> 11 (v3). |
-| `LEADER_MC_SLOTS` | `2` | Leaders "freshness" slots ranked by `momentum_confirmed` desc among groups not in the core. |
+| `SELECTOR_VERSION` | `"v4"` | Monotonic, immutable-once-published selector policy id stamped on every `picks.csv` row. Bump on any selection-logic/constant change. |
+| `DAILY_GROUP_CAP` | `27` | Max **unique** groups scraped per day. A group qualifying in multiple buckets counts once toward this cap but is tagged once per bucket it naturally ranks in (attribution) — a lower-priority bucket backfills past its natural top-N with the next new candidate so dedup doesn't shrink its effective slot yield (v2). Raised 20 -> 27 (v3) to match the exact worst-case sum of all buckets' slots so a fully-packed day never truncates a bucket. Unchanged in v4: the rotation bucket's 10 slots were taken from leaders/accel/rs_new_high, so the sum is still 27 (10+6+1+4+1+1+4). |
+| `ROTATION_SLOTS` | `10` | **v4 (2026-12-02), priority 1 — fills first.** Top N groups by `regime_short_long` desc, no other floor. The only bucket that can pick a group turning up from a weak 6–12 month record. Chosen from `analyze_signals.py --compare` (99 dates): top-10 by regime +1.34pp vs the average group at 10 sessions, while every v3 bucket was negative. 0 disables it. |
+| `LEADER_SS_SLOTS` | `6` | Leaders "core" slots ranked by sustained strength (lowest `rank_month+rank_quarter+rank_half`). 8 -> 11 (v3) -> 6 (v4, funds rotation). |
+| `LEADER_MC_SLOTS` | `1` | Leaders "freshness" slots ranked by `momentum_confirmed` desc among groups not in the core. 2 -> 1 (v4). |
 | `EMERGING_SLOTS` | `4` | Max emerging-bucket groups. |
-| `ACCEL_SLOTS` | `3` | Max accel-bucket groups. |
-| `RS_NH_SLOTS` | `3` | Max rs_new_high-bucket groups. |
-| `ALL_GREEN_SLOTS` | `4` | Max all_green-bucket groups (v3, new). Lowest priority (5th) — fills last. |
+| `ACCEL_SLOTS` | `1` | Max accel-bucket groups. 3 -> 1 (v4, funds rotation). |
+| `RS_NH_SLOTS` | `1` | Max rs_new_high-bucket groups. 3 -> 1 (v4, funds rotation). |
+| `ALL_GREEN_SLOTS` | `4` | Max all_green-bucket groups (v3, new). Lowest priority (6th as of v4) — fills last. |
 | `ALL_GREEN_PERF_COLS` | `["perf_week","perf_month","perf_quarter","perf_half","perf_ytd"]` | Raw perf columns (from `snapshots.csv`, not `deltas.csv`) that must ALL be positive for a group to qualify for all_green. `select_groups()` requires the caller to have already merged these onto its input — `main()` does this from `snapshots.csv`; missing columns degrade to 0 all_green groups, not an error. |
 | `ANTIFLASH_PCTILE` | `0.40` | Anti-flash floor for accel/rs_new_high as a cross-sectional `momentum_score` percentile (top 40%). Invariant to formula rescaling. |
 | `EMERGING_REGIME_FLOOR` | `0.15` | Emerging primary gate on `regime_short_long` (mirrors PWA `REGIME_THRESHOLD`). |
@@ -311,7 +312,7 @@ prepending an entry to `data/picks/selector_versions.json` (enforced by tests �
 | `RS_NH_RS_FLOOR` | `0.6` | `rs_score` floor on rs_new_high (IBD "true leadership"). |
 | `PAGE_SIZE` | `20` | Rows per Finviz screener page (`v=151`); used to walk `&r=`. |
 | `PAGE_CAP` | `2` | Per-group hard page cap (40 names). Lowered from 15 after historical data showed only Biotechnology (a structurally oversized Finviz industry, ~100 names/day) ever exceeded 40 names. Screener sorts `-marketcap` desc, so the cap keeps the biggest/most-liquid names in an oversized group. |
-| `GLOBAL_FETCH_CAP` | `50` | **Hard global daily page cap (VP-set).** Job scrapes in priority order (leaders first) and stops at 50 pages. Revisit after live data. > **Known gap:** as of v3, `DAILY_GROUP_CAP` (27) x `PAGE_CAP` (2) = 54, which is 4 pages **over** this cap on a fully-packed day (owner decision 2026-08-24: raise `DAILY_GROUP_CAP` but not this one). On such a day the lowest-priority bucket reached (`all_green`) can be silently cut short by the page cap, not just its own slot cap. |
+| `GLOBAL_FETCH_CAP` | `50` | **Hard global daily page cap (VP-set).** Job scrapes in priority order (rotation first as of v4, then leaders) and stops at 50 pages. Revisit after live data. > **Known gap:** as of v3, `DAILY_GROUP_CAP` (27) x `PAGE_CAP` (2) = 54, which is 4 pages **over** this cap on a fully-packed day (owner decision 2026-08-24: raise `DAILY_GROUP_CAP` but not this one). On such a day the lowest-priority bucket reached (`all_green`) can be silently cut short by the page cap, not just its own slot cap. |
 | `PAGE_DELAY_S` | `3` | Polite inter-fetch delay (s). `PICKS_PAGE_DELAY=0` to skip during debugging. |
 | `TIGHT_RANGE_WINDOW` | `7` | Compression spine (B-2, `picks_config.py`): number of trailing **available** daily bars (incl. today) the `tight_range_7` fact is evaluated over — 1 when today's raw High−Low is the narrowest of them. picks.csv history is gappy per-ticker, so these are the last N sessions on file, not N guaranteed-consecutive days (the PWA labels it "last 7 bars", never "NR7"). A window, not a threshold — it selects which bars to compare, it doesn't gate a value. |
 | `SPARK_WINDOW` | `10` | Max points in the `range_atr_spark` / `atr_spark` / `relvol_spark` sparklines (trailing available bars, oldest→newest). Shown values, no cutoff. |
