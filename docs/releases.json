@@ -1,6 +1,15 @@
 {
-  "current": "2026.12.02.4",
+  "current": "2026.12.02.5",
   "releases": [
+    {
+      "version": "2026.12.02.5",
+      "date": "2026-12-02",
+      "title": "Chart ticker watermark fits the screen",
+      "tag": "fix",
+      "notes": [
+        "The ticker watermark on charts was too big on phones and got cut off (e.g. HTHT, ACGL). It now scales to the chart width so the whole symbol fits."
+      ]
+    },
     {
       "version": "2026.12.02.4",
       "date": "2026-12-02",

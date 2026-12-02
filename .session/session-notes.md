@@ -239,3 +239,12 @@ for b in [0, 0.5, 1]:
 - **Landed:** `tradingViewChartHtml()` in `docs/index.html` (shared by Lookup, Picks, Morning, Positions, Watchlist) now overlays the ticker as a faint centered watermark (`.chart-watermark`, `pointer-events:none`, alpha 0.08, font size = 30% of panel height). Release 2026.12.02.4 + `sw.js` cache v107.
 - **Not verified visually:** the TradingView iframe can't load from the cloud container; only the overlay markup was checked.
 - **Next / deferred:** company name under the ticker — needs a name source at each call site (callers pass only the symbol). Tracked as SPRINT task CHART-WM-NAME.
+
+---
+
+## 2026-12-02 — Chart watermark sizing fix (follow-up to #448)
+
+- **Status:** safe to close once PR merges.
+- **Problem:** watermark font was 30% of panel *height* (~168px), so 4-letter tickers (HTHT, ACGL) overflowed the ~350pt-wide phone panel. Fix: font-size from panel width via container query units (`container-type:inline-size` on the chart wrapper; `min(104/len cqw, 24cqw)`, px fallback first), `white-space:nowrap`. Release 2026.12.02.5, sw cache v108.
+- **Verified:** isolated render at 350px width for HTHT/ACGL/BRK-B fits. Not verified inside the live TradingView panel on device.
+- **Deferred:** CHART-WM-NAME (company name) still in SPRINT.
