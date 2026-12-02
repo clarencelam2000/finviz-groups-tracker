@@ -50,6 +50,7 @@ from picks_config import (  # noqa: E402
     EMERGING_REGIME_FLOOR,
     EMERGING_RS_FLOOR,
     LEADER_SS_SLOTS,
+    ROTATION_SLOTS,
     RS_NH_RS_FLOOR,
 )
 
@@ -261,6 +262,13 @@ def rule_leaders(day):
     return _top_n(d, "_sum_mid", LEADER_SS_SLOTS, ascending=True)
 
 
+def rule_rotation(day):
+    """DEPLOYED rotation bucket (selector v4): top ROTATION_SLOTS by
+    regime_short_long, no floor. Same cut as top10_regime while
+    ROTATION_SLOTS == 10; follows picks_config if the slot count changes."""
+    return _top_n(day, "regime_short_long", ROTATION_SLOTS)
+
+
 def rule_accel(day):
     """DEPLOYED accel gate: momentum_accel + anti-flash percentile + rs floor."""
     d = day.dropna(subset=["momentum_accel", "momentum_score", "rs_score"]).copy()
@@ -289,6 +297,7 @@ def _mk_top(col, n):
 
 RULES = {
     # deployed selector buckets
+    "rotation": rule_rotation,
     "emerging": rule_emerging,
     "leaders": rule_leaders,
     "accel": rule_accel,

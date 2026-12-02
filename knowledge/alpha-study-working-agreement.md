@@ -160,6 +160,40 @@ signs are consistent across both segments and both horizons, which is the part t
 **Do not treat this as settled product direction.** It is a measurement. Changing
 `picks_config.py` is a product change and needs the owner's explicit sign-off.
 
+### Re-run 2026-12-02 (99 dates) and what shipped
+
+Same harness, nearly twice the dates, same ordering. 10 sessions forward, excess vs the
+day's average group: `top10_regime` **+1.34pp / 68%**, `top14_regime` +1.08 / 66%,
+`emerging_regime_only` +0.62 / 69%, `emerging` −0.57 / 48%, `accel` −0.98 / 43%,
+`leaders` −1.38 / 37%, `rs_new_high` −1.39 / 44%, `top10_momentum` −2.11 / 40%. No
+thrust/chop split for the 45 post-September dates yet (SPRINT EMRG-18).
+
+The owner signed off on EMRG-14 the same day, triggered by Advertising Agencies: #1 of 144
+by 1-month performance for 18 sessions and never picked, because every v3 bucket needs the
+6–12 month record to agree. **Selector v4** adds a top-priority `rotation` bucket (top 10 by
+`regime_short_long`, no floor) and funds it from leaders (13 → 7), accel (3 → 1) and
+rs_new_high (3 → 1). The deployed bucket is rule `rotation` in `analyze_signals.py`.
+
+**Pre-merge check (2026-12-02, PR #443 review).** Full `select_groups` replayed per date
+(v3 vs v4 constants), 10 sessions forward, excess vs the day's average group; tape split at
+the median SPY efficiency ratio (43 chop / 44 trend dates, 16 unclassified):
+
+| set | all | chop | trend |
+|---|---|---|---|
+| v3 full selection | −1.07 / 38% | −0.57 | −1.05 |
+| v4 full selection | −0.26 / 52% | −0.15 | −0.06 |
+| v4 rotation only | +1.34 / 68% | +0.59 | +1.92 |
+| v4 leaders (7) | −1.23 / 44% | −0.07 | −1.23 |
+| v4 emerging, new groups only | −0.55 / 47% | −1.03 | −0.08 |
+| alt: rotation 14, emerging 0 | −0.10 / 54% | −0.05 | +0.14 |
+
+Rotation is positive in both tapes, so the v4 shift is not a trend-only artifact (partly
+answers EMRG-18). Because emerging sorts on the same `regime_short_long`, under v4 its
+natural top picks are already rotation and it backfills ranks ~11–14 — so v4 emerging rows
+are **not comparable** to v3 emerging rows on the scoreboard. Moving emerging's 4 slots to
+rotation scored +0.16pp better overall: within noise on ~100 overlapping-window dates, so not
+shipped; revisit with EMRG-18.
+
 ## Communication
 
 `.claude/skills/exec-brief` is mandatory and now carries the examples rule. The short

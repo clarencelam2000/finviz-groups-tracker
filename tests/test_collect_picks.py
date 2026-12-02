@@ -49,6 +49,8 @@ from picks_config import (
     DAILY_GROUP_CAP,
     LEADER_SS_SLOTS,
     LEADER_MC_SLOTS,
+    ACCEL_SLOTS,
+    ROTATION_SLOTS,
     ALL_GREEN_SLOTS,
     ALL_GREEN_PERF_COLS,
     PAGE_SIZE,
@@ -89,7 +91,7 @@ def _make_df(rows):
 
 class TestLeaders:
     def _leaders_df(self):
-        # 15 groups (LEADER_SS_SLOTS=11 core + LEADER_MC_SLOTS=2 fill + 2 spare);
+        # 15 groups (> LEADER_SS_SLOTS core + LEADER_MC_SLOTS fill, with spares);
         # sum_mid increases with index so ordering is deterministic.
         rows = []
         for i in range(15):
@@ -101,35 +103,35 @@ class TestLeaders:
             ))
         return _make_df(rows)
 
-    def test_picks_eleven_by_sum_of_ranks(self):
+    def test_picks_core_by_sum_of_ranks(self):
         sels = select_groups(self._leaders_df())
         ss = [s for s in sels if s["grp_rank_basis"] == "sustained_strength"]
         assert len(ss) == LEADER_SS_SLOTS
-        # Lowest sum-of-ranks first: G00..G10 (sums 3,6,9,...).
-        assert [s["group"] for s in ss] == [f"G{i:02d}" for i in range(11)]
-        # grp_category_rank is 1..11 in that order.
-        assert [s["grp_category_rank"] for s in ss] == list(range(1, 12))
+        # Lowest sum-of-ranks first: G00, G01, ... (sums 3,6,9,...).
+        assert [s["group"] for s in ss] == [f"G{i:02d}" for i in range(LEADER_SS_SLOTS)]
+        # grp_category_rank is 1..LEADER_SS_SLOTS in that order.
+        assert [s["grp_category_rank"] for s in ss] == list(range(1, LEADER_SS_SLOTS + 1))
         assert ss[0]["grp_sum_mid_rank"] == 3  # 1+1+1
 
-    def test_two_freshness_fills_not_in_core(self):
+    def test_freshness_fills_not_in_core(self):
         sels = select_groups(self._leaders_df())
         fills = [s for s in sels if s["grp_rank_basis"] == "freshness_fill"]
         assert len(fills) == LEADER_MC_SLOTS
         core = {s["group"] for s in sels if s["grp_rank_basis"] == "sustained_strength"}
         for f in fills:
             assert f["group"] not in core
-        # momentum_confirmed desc among the remaining (G11 highest of the rest).
-        assert fills[0]["group"] == "G11"
+        # momentum_confirmed desc among the remaining (first non-core is highest).
+        assert fills[0]["group"] == f"G{LEADER_SS_SLOTS:02d}"
         assert fills[0]["grp_category_rank"] == 1
 
     def test_no_hard_intersection_gate_degrades_gracefully(self):
-        # Only 3 groups are "top" on all timeframes, but sum-of-ranks still fills 11.
+        # No group is "top" on all timeframes, but sum-of-ranks still fills the core.
         rows = [_delta_row(f"H{i:02d}", rank_month=i + 1, rank_quarter=i + 1,
                            rank_half=i + 1, momentum_confirmed=0.5)
-                for i in range(11)]
+                for i in range(LEADER_SS_SLOTS)]
         sels = select_groups(_make_df(rows))
         ss = [s for s in sels if s["grp_rank_basis"] == "sustained_strength"]
-        assert len(ss) == 11  # not gated down to an intersection subset
+        assert len(ss) == LEADER_SS_SLOTS  # not gated down to an intersection subset
 
 
 # ---------------------------------------------------------------------------
@@ -234,7 +236,7 @@ class TestDedupAndCap:
         # so the 3 high-sum_mid ACC rows stay correctly excluded from the core.)
         rows = [_delta_row(f"L{i:02d}", rank_month=i + 2, rank_quarter=i + 2,
                            rank_half=i + 2, momentum_score=0.9, momentum_confirmed=0.5)
-                for i in range(10)]
+                for i in range(LEADER_SS_SLOTS - 1)]
         # This group is both a core leader (sum_mid=3, lowest) AND accel rank 1.
         rows.append(_delta_row("DUAL", rank_month=1, rank_quarter=1, rank_half=1,
                                momentum_score=0.99, momentum_accel=0.5, rs_score=0.8,
@@ -249,12 +251,75 @@ class TestDedupAndCap:
         accel_groups = [s["group"] for s in accel]
         # DUAL is tagged accel (attribution) at its natural rank (1)...
         assert "DUAL" in accel_groups
-        # ...but ACCEL_SLOTS (3) NEW groups still got in via backfill past rank 3.
-        assert {"ACC0", "ACC1", "ACC2"} <= set(accel_groups)
-        assert len(accel) == 4  # DUAL + 3 backfilled new
+        # ...but ACCEL_SLOTS NEW groups still got in via backfill, best first.
+        expected_new = [f"ACC{i}" for i in range(ACCEL_SLOTS)]
+        assert set(expected_new) <= set(accel_groups)
+        assert len(accel) == 1 + ACCEL_SLOTS  # DUAL + backfilled new
         # DUAL still counts once toward unique groups (already a leader).
         summ = selection_summary(sels)
         assert summ["unique_groups"] == len({s["group"] for s in sels})
+
+
+# ---------------------------------------------------------------------------
+# select_groups — rotation (v4, priority 1: top ROTATION_SLOTS by regime, no floor)
+# ---------------------------------------------------------------------------
+
+class TestRotation:
+    def test_top_n_by_regime_desc(self):
+        rows = [_delta_row(f"R{i:02d}", regime_short_long=0.9 - i * 0.05)
+                for i in range(ROTATION_SLOTS + 5)]
+        sels = select_groups(_make_df(rows))
+        rot = [s for s in sels if s["list_category"] == "rotation"]
+        assert [s["group"] for s in rot] == [f"R{i:02d}" for i in range(ROTATION_SLOTS)]
+        assert [s["grp_category_rank"] for s in rot] == list(range(1, ROTATION_SLOTS + 1))
+        assert all(s["grp_rank_basis"] == "rotation" for s in rot)
+
+    def test_nan_regime_never_selected(self):
+        rows = [_delta_row("HAS", regime_short_long=0.1), _delta_row("NONE")]
+        sels = select_groups(_make_df(rows))
+        assert [s["group"] for s in sels if s["list_category"] == "rotation"] == ["HAS"]
+
+    def test_turnaround_group_is_picked_despite_weak_long_record(self):
+        # Advertising Agencies on 2026-12-01: #1 by month and quarter, 124th by
+        # half, rs_score 0.5, momentum_confirmed dead last. Every v3 bucket
+        # rejected it; rotation has no long-horizon floor, so it gets in.
+        rows = [_delta_row(f"L{i:02d}", rank_month=i + 2, rank_quarter=i + 2,
+                           rank_half=i + 2, momentum_score=0.9,
+                           momentum_confirmed=0.5, regime_short_long=-0.1,
+                           rs_score=1.0)
+                for i in range(LEADER_SS_SLOTS + 3)]
+        rows.append(_delta_row("Advertising Agencies", rank_month=1, rank_quarter=1,
+                               rank_half=124, momentum_score=0.54,
+                               momentum_confirmed=0.076, regime_short_long=0.585,
+                               rs_score=0.5, rs_new_high=1, momentum_accel=0.009))
+        sels = select_groups(_make_df(rows))
+        tags = {s["list_category"] for s in sels if s["group"] == "Advertising Agencies"}
+        assert "rotation" in tags
+        assert "leaders" not in tags  # still not a leader — the long record is bad
+
+    def test_fills_first_and_survives_cap_pressure(self):
+        # Fill every other bucket's candidate pool far past the daily cap; the
+        # rotation groups must still all be selected, and they come first.
+        rows = [_delta_row(f"L{i:02d}", rank_month=i + 1, rank_quarter=i + 1,
+                           rank_half=i + 1, momentum_score=0.9,
+                           momentum_confirmed=0.5)
+                for i in range(DAILY_GROUP_CAP + 10)]
+        rows += [_delta_row(f"R{i:02d}", rank_month=200, rank_quarter=200,
+                            rank_half=200, regime_short_long=0.5 - i * 0.01)
+                 for i in range(ROTATION_SLOTS)]
+        sels = select_groups(_make_df(rows))
+        assert [s["list_category"] for s in sels[:ROTATION_SLOTS]] == ["rotation"] * ROTATION_SLOTS
+        assert selection_summary(sels)["unique_groups"] <= DAILY_GROUP_CAP
+
+    def test_overlap_with_leaders_tagged_both_counted_once(self):
+        rows = [_delta_row("BOTH", rank_month=1, rank_quarter=1, rank_half=1,
+                           momentum_score=0.9, momentum_confirmed=0.9,
+                           regime_short_long=0.8)]
+        sels = select_groups(_make_df(rows))
+        assert {s["list_category"] for s in sels if s["group"] == "BOTH"} == {"rotation", "leaders"}
+        summ = selection_summary(sels)
+        assert summ["unique_groups"] == 1
+        assert summ["by_category"]["rotation"] == 1
 
 
 # ---------------------------------------------------------------------------
@@ -322,7 +387,10 @@ class TestAllGreen:
         assert summ["unique_groups"] == len({s["group"] for s in sels})
 
     def test_cap_is_four(self):
-        rows = [self._green_row(f"G{i:02d}", momentum_score=1.0 - i * 0.01)
+        # NaN mid-horizon ranks keep these out of the leaders core, so the only
+        # bucket competing for them is all_green.
+        rows = [self._green_row(f"G{i:02d}", momentum_score=1.0 - i * 0.01,
+                                rank_month=float("nan"))
                 for i in range(10)]
         sels = select_groups(_make_df(rows))
         green = [s["group"] for s in sels if s["list_category"] == "all_green"]
@@ -647,6 +715,9 @@ class TestSelectorRegistry:
             # v2 frozen when v3 (leaders core 8->11, all_green bucket, cap 20->27)
             # became active 2026-08-24.
             "v2": "c3ce50a3624b16a0c67d46f27dfdfd1a6cbb88502ac7ab9e779f2cc290f8b92b",
+            # v3 frozen when v4 (rotation bucket; leaders/accel/rs_new_high
+            # slots cut to fund it) became active 2026-12-02.
+            "v3": "258082f12d831b9bbbc08913df0b81d065e249465649afba5624fbcfe86a0e5b",
         }
         for v in self._load()["versions"]:
             if v["version"] == SELECTOR_VERSION:

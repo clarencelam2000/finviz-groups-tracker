@@ -102,3 +102,15 @@ close it by hand if so (its commits are in default).
 - **Landed (PR):** scan all `.snapshot-table2` tables; regression test on trimmed real fixture `tests/fixtures/etf_quote_spy_2026-11.html`; `knowledge/investigations/etf-quote-multi-table-2026-11.md`. 915 tests pass.
 - **Data gap:** snapshots exist for every day; deltas missing 11-04..11-19 (recoverable, BENCH-QUOTE-FIX-4, owner decision); SPY/QQQ/IWM rows and picks for those dates are lost (live-only).
 - **Next steps:** merge, then dispatch `collect.yml` (or let the 17:00 ET run go) and confirm deltas for 2026-11-20 + picks + Monday morning status. Owner decisions pending: BENCH-QUOTE-FIX-3 (decouple benchmark failure from deltas) and -4 (backfill). BENCH-QUOTE-FIX-2 (picks job false green) is a straightforward fix.
+
+---
+
+## 2026-12-02 — Selector v4: Rotation bucket (Advertising Agencies audit → EMRG-14)
+
+- **Status:** PR open. Don't close until it is merged, ideally before the 17:00 ET picks run, so tonight's list is v4.
+- **Why:** Advertising Agencies has been #1 of 144 by 1-month perf for 18 sessions (+57% mo, +27% qtr) but 124th by half and 137th YTD. It was never picked: every v3 bucket needs the 6–12 month record to agree (leaders rank-sum, momentum_confirmed dead last, rs_score 0.50 vs >0.5 / ≥0.6 floors, all_green needs half/YTD > 0). Lookup SIGNAL card called it "lagging S&P" while it was +59pp vs S&P over the month.
+- **Evidence:** `analyze_signals.py --compare` re-run on 99 dates. 10 sessions, excess vs average group: top10_regime +1.34pp/68%; emerging −0.57, accel −0.98, leaders −1.38, rs_new_high −1.39. Same ordering as the 54-date September run.
+- **Landed (PR):** `SELECTOR_VERSION` v4. New `rotation` bucket = top `ROTATION_SLOTS` (10) by `regime_short_long`, no floor, priority 1. Leaders 11+2 → 6+1, accel 3 → 1, rs_new_high 3 → 1. `DAILY_GROUP_CAP` stays 27. Registry v4 (+ v3 hash pinned); `display_methodology` v7 (rotation first); PWA labels/colors/order; `analyze_signals` rule `rotation`; evidence_pack label + regenerated `pack_schema.json`; SIGNAL card wording (`weakRsLabel`/`weakMomentumLabel`, wording only); release 2026.12.02 + sw v103; README/scripts CLAUDE.md/docs CLAUDE.md.
+- **Dry run on 2026-12-01 data:** 27 groups. 10 rotation (Ad Agencies, Utilities-Renewable, Internet Content, Entertainment, Metal Fabrication, Electronic Gaming, Solar, Other Precious Metals, Gold, Mortgage Finance). Dropped vs actual 12-01 list: Biotechnology, Insurance Brokers, Insurance-Diversified, Household & Personal Products, Industrial Distribution, Apparel Mfg, Consumer Electronics, Conglomerates.
+- **Not verified:** the PWA Picks tab wasn't rendered in a browser (JS syntax check + helper unit run only). The live scrape for rotation groups can't run from cloud (Cloudflare).
+- **Next steps:** after merge, check the first v4 `picks_latest.csv` has `rotation` rows and the Picks tab shows the Rotation section first. Owner decisions queued: EMRG-15 (Focus group component penalizes rotation stocks), EMRG-16 (SIGNAL composite still MIXED on turnarounds), EMRG-17 (is Emerging redundant now), EMRG-18 (regime labels for post-Sept dates).

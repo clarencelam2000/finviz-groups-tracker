@@ -58,7 +58,20 @@ GOLDEN_HEADER_PATH = BASE_DIR / "tests" / "fixtures" / "probe_header_84col.txt"
 # to match (owner decision) — a fully-packed day (27 groups x up to 2 pages) can
 # need up to 54 pages, 4 over the 50-page ceiling, silently skipping the tail of
 # the lowest-priority bucket reached that day. Not an error, just worth knowing.
-SELECTOR_VERSION = "v3"
+#
+# v3 -> v4 (2026-12-02, owner sign-off on SPRINT EMRG-14): new top-priority
+# "rotation" bucket = the top ROTATION_SLOTS (10) groups by regime_short_long,
+# no other floor. Evidence: scripts/analyze_signals.py --compare over 99 dates
+# (2026-12-02 run) — top10_regime +1.34pp excess vs the average group at 10
+# sessions (68% of days) while leaders/accel/rs_new_high/emerging were all
+# negative. Trigger case: Advertising Agencies, #1 by 1-month perf for 18
+# sessions, never picked, because every v3 bucket requires the 6-12 month
+# record to agree. The 10 slots are funded from the three worst buckets so
+# DAILY_GROUP_CAP (27) and the page budget are unchanged: leaders core
+# 11 -> 6, leaders freshness 2 -> 1, accel 3 -> 1, rs_new_high 3 -> 1.
+# Emerging (4) and all_green (4) unchanged. New worst-case sum:
+# 10+6+1+4+1+1+4 = 27.
+SELECTOR_VERSION = "v4"
 
 # ---------------------------------------------------------------------------
 # Daily cap + per-bucket slot split (ADR-007, VP-locked 2026-06-24/25)
@@ -72,6 +85,9 @@ SELECTOR_VERSION = "v3"
 # slots (11+2+4+3+3+4), so a fully-packed day fills every bucket to its promised
 # size with no truncation. See GLOBAL_FETCH_CAP below for the page-budget tradeoff
 # this implies (owner chose not to raise it to match).
+# v4 (2026-12-02): unchanged at 27 — the new rotation bucket's 10 slots were
+# taken from leaders/accel/rs_new_high, so the worst-case sum is still exactly
+# 27 (10+6+1+4+1+1+4).
 DAILY_GROUP_CAP = 27
 
 # Leaders bucket is split into a stable core + a responsive freshness fill.
@@ -82,13 +98,31 @@ DAILY_GROUP_CAP = 27
 #   buckets to surface them.
 # LEADER_MC_SLOTS — freshness slots ranked by momentum_confirmed desc among
 #   groups NOT already in the core (catches fresh movers the stable core misses).
-LEADER_SS_SLOTS = 11
-LEADER_MC_SLOTS = 2
+#   v4 (2026-12-02): core 11 -> 6, freshness 2 -> 1, to fund the rotation
+#   bucket. Leaders scored -1.38pp vs the average group at 10 sessions over
+#   99 dates (analyze_signals.py --compare), the most slots for the worst result.
+LEADER_SS_SLOTS = 6
+LEADER_MC_SLOTS = 1
+
+# ROTATION_SLOTS — v4 (2026-12-02), PRIORITY 1 (fills first, before leaders).
+# The top N groups by regime_short_long desc (short-horizon percentile minus
+# long-horizon percentile; positive = strengthening vs its own longer trend).
+# No floor of any kind — deliberately the single-variable rule that won the
+# 2026-12-02 analyze_signals.py --compare (top10_regime). It is the only bucket
+# that can pick a group turning up from a bad 6-12 month record, since every
+# other bucket needs the long timeframes (rank_half, rs_score, perf_half/ytd,
+# momentum agreement) to agree. Valid range 0..DAILY_GROUP_CAP; 0 disables the
+# bucket. Raising it means lowering another bucket's slots or raising
+# DAILY_GROUP_CAP (which costs page budget, see GLOBAL_FETCH_CAP).
+ROTATION_SLOTS = 10
 
 # Smaller, earlier/riskier buckets get small allocations (ADR-007 table).
+# v4 (2026-12-02): accel 3 -> 1 and rs_new_high 3 -> 1 to fund the rotation
+# bucket (both negative vs the average group at 10 sessions over 99 dates).
+# Kept at 1 rather than 0 so their tags keep flowing for future evaluation.
 EMERGING_SLOTS = 4
-ACCEL_SLOTS = 3
-RS_NH_SLOTS = 3
+ACCEL_SLOTS = 1
+RS_NH_SLOTS = 1
 
 # ALL_GREEN_SLOTS — 5th bucket (2026-08-24, owner request), lowest priority
 # (fills last, after rs_new_high). A group qualifies if it is positive across

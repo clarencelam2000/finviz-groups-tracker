@@ -1,6 +1,38 @@
 {
-  "current": "v3",
+  "current": "v4",
   "versions": [
+    {
+      "version": "v4",
+      "effective_date": "2026-12-02",
+      "description": "Owner sign-off on SPRINT EMRG-14 (rebalance toward regime_short_long). New top-priority 'rotation' bucket: the top 10 groups by regime_short_long desc with no other floor — the single-variable rule that led scripts/analyze_signals.py --compare on 2026-12-02 (99 dates; +1.34pp excess vs the day's average industry group at 10 sessions, 68% of days, while leaders -1.38pp, rs_new_high -1.39pp, accel -0.98pp, emerging -0.57pp). Trigger case: Advertising Agencies, #1 of 144 by 1-month perf for 18 sessions and never selected, because every v3 bucket needs the 6-12 month record to agree. The 10 slots are funded from the three worst buckets so daily_group_cap (27) and the page budget are unchanged: leaders core 11 -> 6, leaders freshness 2 -> 1, accel 3 -> 1, rs_new_high 3 -> 1. Emerging and all_green unchanged (4 each). Fill order is now rotation -> leaders -> emerging -> accel -> rs_new_high -> all_green. Gate thresholds of the existing buckets are unchanged.",
+      "params": {
+        "daily_group_cap": 27,
+        "leader_ss_slots": 6,
+        "leader_mc_slots": 1,
+        "emerging_slots": 4,
+        "accel_slots": 1,
+        "rs_nh_slots": 1,
+        "all_green_slots": 4,
+        "antiflash_pctile": 0.40,
+        "emerging_regime_floor": 0.15,
+        "accel_threshold": 0.08,
+        "emerging_rs_floor": 0.5,
+        "accel_rs_floor": 0.5,
+        "rs_nh_rs_floor": 0.6,
+        "leaders_ss_metric": "sum(rank_month+rank_quarter+rank_half) asc",
+        "leaders_mc_metric": "momentum_confirmed desc",
+        "emerging_rank_metric": "regime_short_long desc",
+        "accel_rank_metric": "momentum_accel desc",
+        "rs_nh_rank_metric": "rs_slope desc",
+        "all_green_gate": "perf_week>0 AND perf_month>0 AND perf_quarter>0 AND perf_half>0 AND perf_ytd>0",
+        "all_green_rank_metric": "momentum_score desc",
+        "all_green_priority": "6 (lowest — fills last)",
+        "dedup_policy": "tag-in-place + backfill-past-N for rotation/emerging/accel/rs_new_high/all_green",
+        "rotation_slots": 10,
+        "rotation_rank_metric": "regime_short_long desc (no floor)",
+        "rotation_priority": "1 (highest — fills first)"
+      }
+    },
     {
       "version": "v3",
       "effective_date": "2026-08-24",
