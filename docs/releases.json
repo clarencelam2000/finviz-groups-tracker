@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.02",
+  "current": "2026.12.02.1",
   "releases": [
+    {
+      "version": "2026.12.02.1",
+      "date": "2026-12-02",
+      "title": "Market tape on Today",
+      "tag": "feature",
+      "tab": "today",
+      "notes": [
+        "New card at the top of Today: a 2x2 map of what kind of market SPY is in over the last 10 sessions. Trending (big moves, one way), Choppy (big swings, no progress), Drifting (slow grind, small candles) or Quiet (tight, narrow, going nowhere).",
+        "Below it: how many industries are beating SPY over the past month, and the 5 industries gaining strength fastest against their own trend.",
+        "If SPY data has a hole inside the 10 sessions, the card says so and doesn't call a state."
+      ]
+    },
     {
       "version": "2026.12.02",
       "date": "2026-12-02",
@@ -421,7 +433,7 @@
     },
     {
       "version": "2026.08.14",
-      "date": "2026-08-13",  
+      "date": "2026-08-13",
       "title": "Overhead-supply chip on Lookup and Morning",
       "tag": "improvement",
       "tab": "lookup",
