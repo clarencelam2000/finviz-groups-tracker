@@ -160,6 +160,20 @@ signs are consistent across both segments and both horizons, which is the part t
 **Do not treat this as settled product direction.** It is a measurement. Changing
 `picks_config.py` is a product change and needs the owner's explicit sign-off.
 
+### Re-run 2026-12-02 (99 dates) and what shipped
+
+Same harness, nearly twice the dates, same ordering. 10 sessions forward, excess vs the
+day's average group: `top10_regime` **+1.34pp / 68%**, `top14_regime` +1.08 / 66%,
+`emerging_regime_only` +0.62 / 69%, `emerging` −0.57 / 48%, `accel` −0.98 / 43%,
+`leaders` −1.38 / 37%, `rs_new_high` −1.39 / 44%, `top10_momentum` −2.11 / 40%. No
+thrust/chop split for the 45 post-September dates yet (SPRINT EMRG-18).
+
+The owner signed off on EMRG-14 the same day, triggered by Advertising Agencies: #1 of 144
+by 1-month performance for 18 sessions and never picked, because every v3 bucket needs the
+6–12 month record to agree. **Selector v4** adds a top-priority `rotation` bucket (top 10 by
+`regime_short_long`, no floor) and funds it from leaders (13 → 7), accel (3 → 1) and
+rs_new_high (3 → 1). The deployed bucket is rule `rotation` in `analyze_signals.py`.
+
 ## Communication
 
 `.claude/skills/exec-brief` is mandatory and now carries the examples rule. The short
