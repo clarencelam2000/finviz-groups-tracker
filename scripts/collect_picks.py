@@ -58,6 +58,7 @@ from picks_config import (
     PAGE_DELAY_S,
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
+from price_history import fetch_close_sparks
 # Inherit the pure scrape/url/parse helpers from the Phase-1 probe — no need to
 # rewrite them. They are import-safe (Playwright is imported inside probe main()).
 from probe_picks import slugify_industry, _build_url, _parse_table, SCREENER_READY_SELECTOR
@@ -833,6 +834,14 @@ def main():
             f"NOT writing picks.csv. sample: {sample}"
         )
         sys.exit(1)
+
+    # close_spark (R2 3-up burst rule, owner-approved 2026-12-02): fetch each ticker's last
+    # few daily closes from Yahoo. Runs AFTER every abort guard (no point fetching for a run
+    # we won't write) and is never fatal — a failed/stale fetch leaves "" and the PWA simply
+    # applies no burst penalty for that ticker. See scripts/price_history.py.
+    sparks = fetch_close_sparks([r["ticker"] for r in all_new_rows], date_str)
+    for r in all_new_rows:
+        r["close_spark"] = sparks.get(r["ticker"], "")
 
     appended, latest_count = write_picks(
         pc.PICKS_CSV, pc.PICKS_LATEST_CSV, all_new_rows, date_str, columns

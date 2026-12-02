@@ -248,3 +248,24 @@ for b in [0, 0.5, 1]:
 - **Problem:** watermark font was 30% of panel *height* (~168px), so 4-letter tickers (HTHT, ACGL) overflowed the ~350pt-wide phone panel. Fix: font-size from panel width via container query units (`container-type:inline-size` on the chart wrapper; `min(104/len cqw, 24cqw)`, px fallback first), `white-space:nowrap`. Release 2026.12.02.5, sw cache v108.
 - **Verified:** isolated render at 350px width for HTHT/ACGL/BRK-B fits. Not verified inside the live TradingView panel on device.
 - **Deferred:** CHART-WM-NAME (company name) still in SPRINT.
+
+---
+
+## 2026-12-02 — Owner swing rules ported from Muse spec (R2 burst + R3 LoD) + rulings doc
+
+**Status:** safe to close once the PR merges. Follow-up BURST-LIVE-CHECK must be done after the first live `collect_picks.yml` run.
+
+**Context:** owner shared a spec written by another AI (Muse) listing their swing rules. Checked it against the code: R1/R4 already match, R5 is already stricter (Focus excludes below-50MA), Muse's Focus formula omitted the overhead penalty. Owner rulings this session: Yahoo for closes (over a 5-day Perf Week shortcut), burst cut max **50% at 4 ATR**, R3 line **0.6 ATR** (stricter than 0.8), RSI 40–70 badge dropped.
+
+**What landed:**
+- `scripts/price_history.py` (new): Yahoo chart closes → `close_spark` (6 closes, oldest→newest, ending on the picks date). Never fatal; stale/failed → blank; circuit breaker after 5 straight failures. picks schema 118 → 119 (owner-approved). Live smoke test from cloud worked (NVDA, BRK-B).
+- PWA `docs/index.html`: `BURST_*` constants, `burstInfo()`/`burstPenaltyFrac()` as a 5th Focus haircut; amber "3-up +X ATR" row chip; Focus debug breakdown now also shows the overhead (was missing) and burst lines. `ATR_FROM_LOD_CLEAN` 0.8 → 0.6 and `sortMorningEntries` 'focus' demotes names above it within each bucket.
+- Parity: `replay_picks.burst_penalty_frac()` (drives the Morning scrape universe too), `display_methodology.json` v8, anti-drift test for `BURST_*`.
+- `knowledge/swing-style-rulings.md` (new): rulings, do-not-build list, open questions, corrections to Muse, the 5-day-shortcut measurement.
+- GUIDE `burst_3up` + moaty-metrics entry; release 2026.12.02.6; sw cache v109.
+
+**Measured this session:** 5-day Perf Week vs the real 3-day rule (80 tickers, 17,721 ticker-days): best 35% recall / 43% precision. picks.csv history covers 33% of tickers 3 sessions back. 95.3% of Focus-eligible rows already have RSI 40–70.
+
+**Tests:** CI-equivalent run 909 pass, 11 fail (pre-existing: `google-genai` not installed). Playwright: new `test_pwa_burst.py` (added to CI ignore list) + 3 R3 tests in `test_pwa_morning.py` pass; Focus/trade-ticket/watchlist suites pass. `test_pwa_positions.py` (6) + `test_pwa_preclose.py` (3) fail identically on the unchanged page: pre-existing, not touched here. Sandbox note: Python Playwright 1.63.0 + `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` matches the preinstalled Chromium (repo pins 1.44; not changed).
+
+**Next:** BURST-LIVE-CHECK (does Yahoo answer from GitHub Actions?), BURST-OUTCOME (measure once ~40 sessions of closes exist). Open questions for the owner are listed in the rulings doc (tag definition).

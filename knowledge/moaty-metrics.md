@@ -452,6 +452,19 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   independent of how clean the chart looks.
 - **User one-liner:** "The stock's next known earnings date, color-flagged when it falls within the next 10 days — a binary event that adds risk regardless of the technical setup."
 
+## burst_3up (3-up burst — PWA Picks tab, owner rule R2, 2026-12-02)
+- **Source:** PWA-computed (`burstInfo()` / `burstPenaltyFrac()` in `docs/index.html`; Python
+  mirror `burst_penalty_frac()` in `scripts/replay_picks.py`) from the `close_spark` column —
+  raw Yahoo daily closes fetched by `scripts/price_history.py` at picks write time — and the
+  Finviz `ATR` column. Thresholds are client-side constants, never stored.
+- **Rule:** last 3 closes each higher than the prior close AND
+  `burst_atr = (close[t] − close[t−3]) / ATR > 2`. Focus haircut ramps 0% at 2 ATR → 50% at
+  4 ATR (`BURST_PENALTY_START` / `BURST_PENALTY_END` / `BURST_PENALTY_MAX`). Demotion, never a veto.
+- **Signals:** a short-term burst right before entry raises the chance of a −1 ATR stop-out
+  (owner's study, Oct 2026: 48.1% vs 40.9% baseline, 13/14 names). A plain 3-up streak with a
+  small net move is noise and is deliberately not penalized.
+- **User one-liner:** "Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut."
+
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived
   from columns already in `picks_latest.csv` (`Price`, `Avg Volume`, `ATR`, `EPS YoY TTM`,

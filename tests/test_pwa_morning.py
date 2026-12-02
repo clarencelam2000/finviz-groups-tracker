@@ -420,3 +420,66 @@ def test_collapse_expand_and_mininav_force_expand(server):
         expanded_html = page.inner_html("#morning-list")
         assert expanded_html.count("border-l-4") == total, "mini-nav jump must force-expand a collapsed bucket"
         browser.close()
+
+
+# ── R3 low-of-day chase demotion (owner's locked rule; line = ATR_FROM_LOD_CLEAN, lowered
+#    0.8 → 0.6 on 2026-12-02 — knowledge/swing-style-rulings.md). Under the default Focus sort,
+#    a name more than 0.6 ATR off its session low drops below every clean name in its bucket. ──
+
+def _r3_morning_body(hot_lod: str) -> str:
+    return _B6_MORNING_HEADER + (
+        f"2026-09-03,morning,2026-09-03T14:05:00Z,AHOT,Group A,leaders,50,47,1.5,51,50,51.5,49.9,1.0,setting_up,{hot_lod},55,1.0%,1.0%,1.00,-3\n"
+        "2026-09-03,morning,2026-09-03T14:05:00Z,CALM,Group B,leaders,50,47,1.5,51,50,51.5,49.9,1.0,setting_up,0.2,55,1.0%,1.0%,1.00,-3\n"
+    )
+
+
+def _r3_picks_body() -> str:
+    # Two Focus candidates identical except group strength: AHOT (grp_sum_mid_rank 10) out-scores
+    # CALM (90), so under a plain Focus sort AHOT would list first.
+    header = ("date,list_category,Ticker,Price,ATR,SMA20,SMA50,SMA200,Market Cap,Earnings,"
+              "Avg Volume,atr_ext_50,risk_20ma_pct,risk_50ma_pct,range_atr,grp_sum_mid_rank,52W High\n")
+    return header + (
+        "2026-09-03,leaders,AHOT,51.00,1.5,2.00%,5.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,10,-5\n"
+        "2026-09-03,leaders,CALM,51.00,1.5,2.00%,5.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,90,-5\n"
+    )
+
+
+def _card_order(html, a, b):
+    return html.find(f">{a}<") < html.find(f">{b}<")
+
+
+def test_r3_focus_sort_demotes_name_chasing_off_low(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _open_morning_with_picks(page, _r3_morning_body("0.9"), _r3_picks_body())
+        html = page.inner_html("#morning-list")
+        assert _card_order(html, "CALM", "AHOT"), "AHOT is 0.9 ATR off its low → below CALM despite higher Focus"
+        assert "0.9 — caution" in html, "0.6 < 0.9 <= 1.0 → amber caution band"
+        browser.close()
+
+
+def test_r3_on_the_line_is_not_demoted(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _open_morning_with_picks(page, _r3_morning_body("0.6"), _r3_picks_body())
+        html = page.inner_html("#morning-list")
+        assert _card_order(html, "AHOT", "CALM"), "0.6 is on the line (<=) → clean, keeps Focus order"
+        assert "0.6 — ok to act" in html
+        browser.close()
+
+
+def test_r3_only_applies_to_focus_sort(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _open_morning_with_picks(page, _r3_morning_body("0.9"), _r3_picks_body())
+        page.click('button[onclick="__setMorningSort(\'az\')"]')
+        page.wait_for_timeout(300)
+        html = page.inner_html("#morning-list")
+        assert _card_order(html, "AHOT", "CALM"), "plain A–Z ignores the R3 demotion"
+        browser.close()
