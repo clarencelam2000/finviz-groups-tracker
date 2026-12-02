@@ -225,7 +225,7 @@
         </div>
       </div>
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','sustained_strength')">ⓘ What counts as "sustained"? →</button>
-      <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_score')">ⓘ What does the "beats N/7" chip mean? →</button>
+      <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_quadrant')">ⓘ What does the Leading / Lagging chip mean? →</button>
       <div id="strength-breadth" class="hidden"></div>
       <div id="strength-list" class="space-y-2"></div>
     </section>
@@ -236,13 +236,13 @@
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-group="sectors">Sectors</button>
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-group="industries">Industries</button>
       </div>
-      <!-- RS Score / Emerging-Fading sub-toggle -->
+      <!-- RS strength / Leading-Lagging sub-toggle (RS-SPARSE) -->
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
-        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-mview="score">RS Score</button>
-        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-mview="regime">Emerging / Fading</button>
+        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-mview="score">RS strength</button>
+        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-mview="regime">Leading / Lagging</button>
       </div>
-      <p id="vsmarket-tab-desc" class="text-xs text-slate-500 mb-3">How broadly this group beats the S&amp;P 500 across 6 timeframes (week → YTD). 100% = outperforming in every horizon.</p>
-      <button id="vsmarket-why-link" class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_score')">ⓘ What is RS Score? →</button>
+      <p id="vsmarket-tab-desc" class="text-xs text-slate-500 mb-3">How far this group is ahead of (+) or behind (−) the S&amp;P 500, averaged over week → 1 year with each timeframe scaled to one month.</p>
+      <button id="vsmarket-why-link" class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_strength')">ⓘ What is RS strength? →</button>
       <div id="vsmarket-list" class="space-y-2"></div>
     </section>
 
@@ -736,7 +736,7 @@
     const TAPE_MAX_SPAN_DAYS = 20;
 
     // Thresholds for the Rotation view (regime_short_long column).
-    const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket
+    const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
 
     // Thresholds for the momentum_accel badge on Momentum cards.
     const ACCEL_STRONG = 0.08;   // ▲▲ building / ▼▼ fading
@@ -751,6 +751,19 @@
     // Defaults chosen conservatively — adjust after observing live distributions.
     const RS_STRONG = 2.0;   // ≥ 2pp vs SPY → deep green / deep red badge
     const RS_SLIGHT = 0.5;   // ≥ 0.5pp → mild badge; within ±0.5pp → neutral
+
+    // RS strength + quadrant (RS-SPARSE, 2026-12-02). Continuous, SPY-anchored replacement for the
+    // count-based rs_score / rs_regime_short_long on the vs Mkt tab, Strength chip and Lookup chip.
+    // Those count timeframes beating SPY (7 / 11 possible values), so +11pp and +0.1pp both count
+    // as one "win". Here each rs_X spread (pp vs SPY, already in deltas.csv) is put on a one-month
+    // scale: rs_X × sqrt(21 / trading days in X). The sqrt assumes spreads grow like a random walk
+    // with time — a 1-year gap is ~3.5× a 1-month gap of the same "strength". YTD is left out: its
+    // length changes through the year (overlaps week in January, year in December).
+    // Pure single-row functions of columns already in the row → computed here, no CSV column.
+    const RS_TF_DAYS     = { week: 5, month: 21, quarter: 63, half: 126, year: 252 };
+    const RS_SHORT_TFS   = ['week', 'month'];              // "recent" side of the quadrant
+    const RS_LONG_TFS    = ['quarter', 'half', 'year'];    // "long-term" side
+    const RS_STRENGTH_BAR_MAX = 10;  // |month-scaled pp| at which the vs Mkt bar is full (~90th pct, Oct–Nov 2026); display only
 
     // Lookup tab SIGNAL card composite (groupSignal()). Each factor contributes up to its
     // weight to a 0-1 score; a factor is skipped (and the remaining weights renormalized,
@@ -957,9 +970,15 @@
         { id: 'ai_note', label: 'AI daily note', tabs: ['ai'],
           oneLiner: 'A plain-English summary the AI writes each day for sectors and industries, highlighting strength, movers, and divergences.',
           detail: 'Freeform briefing built from the computed signals — sustained strength, notable movers, momentum leaders and laggards, and divergences.' },
-        { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['vsmarket', 'strength', 'lookup'],
+        { id: 'rs_strength', label: 'RS strength (vs S&P 500)', tabs: ['vsmarket'],
+          oneLiner: 'How far this group is ahead of (+) or behind (−) the S&P 500, in percentage points, averaged across week to 1 year.',
+          detail: 'Each RS spread (group perf − SPY perf) is scaled to one month: spread × √(21 ÷ trading days in the timeframe), so a 1-year gap does not swamp a 1-week one. Then averaged over wk/mo/3mo/6mo/1yr (YTD left out — its length changes through the year). Sorts the vs Mkt RS strength view. Unlike the old RS Score it measures how far, not just how many timeframes.' },
+        { id: 'rs_quadrant', label: 'Leading / Emerging / Weakening / Lagging', tabs: ['vsmarket', 'strength', 'lookup'],
+          oneLiner: 'Whether this group is ahead of the S&P 500 recently and long-term: Leading (both), Emerging (recent only), Weakening (long-term only), Lagging (neither).',
+          detail: 'Recent = average month-scaled RS spread over week + month; long-term = over 3mo + 6mo + 1yr (see RS strength). Each side is ahead when above zero, i.e. above SPY. Replaces Emerging / Fading, which counted timeframes and could call a group Fading while it was well ahead of the market.' },
+        { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['picks'],
           oneLiner: 'How broadly this group beats the S&P 500 across every timeframe at once, from 0 to 100%.',
-          detail: 'Fraction of 6 timeframes (wk/mo/qtr/6mo/yr/ytd) where the group\'s RS spread (group perf − SPY perf) is positive. Day excluded as too noisy. 100% = outperforming in every horizon.' },
+          detail: 'Fraction of 6 timeframes (wk/mo/qtr/6mo/yr/ytd) where the group\'s RS spread (group perf − SPY perf) is positive. Day excluded as too noisy. 100% = outperforming in every horizon. No longer shown in the app (replaced by RS strength); still used as an entry test by three Picks buckets.' },
         { id: 'rs_confirmed', label: 'Confirmed RS', tabs: ['vsmarket', 'lookup'],
           oneLiner: 'Market-beating strength filtered by consistency — high only when the group beats SPY across timeframes AND those timeframes agree.',
           detail: 'rs_score × rs_agreement. Broad outperformance (many timeframes positive) discounted if short/medium/long horizons disagree on direction.' },
@@ -969,9 +988,6 @@
         { id: 'rs_accel', label: 'RS acceleration', tabs: ['vsmarket'],
           oneLiner: "How fast this group's advantage over the market is building (+) or fading (−) over the last 10 trading sessions.",
           detail: 'Change in rs_score over 10 sessions. Drives the ▲▲/▲/▼/▼▼ badges on vs-Market cards.' },
-        { id: 'rs_regime_short_long', label: 'RS regime (emerging / fading)', tabs: ['vsmarket'],
-          oneLiner: 'Whether this group is a new market-beater (+) or a long-established one (−) — positive means relative strength is freshly emerging.',
-          detail: 'Short-horizon RS breadth (fraction of wk+mo beats) minus long-horizon breadth (fraction of qtr+6mo+yr beats). Positive = beating SPY recently but not historically — a freshly emerging RS leader.' },
         { id: 'rs_spreads', label: 'RS spreads (day / wk / mo / …)', tabs: ['vsmarket', 'lookup'],
           oneLiner: 'How much this group beat or lagged the S&P 500 over each timeframe — positive means it outperformed the market.',
           detail: 'group_perf_X − SPY_perf_X per matching timeframe. Positive = outperforming; negative = lagging. NaN until the first SPY benchmark snapshot is collected.' },
@@ -1328,26 +1344,56 @@
       return beats + '/' + known.length;
     }
 
-    // Compact "vs SPY" chip for the Strength tab. Both Strength views measure ABSOLUTE
-    // strength (top-N ranks / all-green perf), which in a broad rally can flag rising-tide
-    // groups that still lag the market. This chip surfaces the existing RS signal inline so
-    // a true market-beater is distinguishable from a tide-riser without leaving the tab.
-    // Shows "beats N/7" (timeframes ahead of SPY via beatsCount) colored by rs_score.
-    // Returns '' when SPY data is absent (rs_score null / no beats_benchmark columns) so a
-    // group is never mislabeled as confirmed when the benchmark row is missing for that date.
+    // RS-SPARSE: one timeframe's spread vs SPY on a one-month scale (see RS_TF_DAYS). null if absent.
+    function rsScaled(row, tf) {
+      const v = pf(row['rs_' + tf]);
+      if (v === null || !RS_TF_DAYS[tf]) return null;
+      return v * Math.sqrt(21 / RS_TF_DAYS[tf]);
+    }
+    // Mean month-scaled spread over the listed timeframes that have data; null if none do.
+    function rsScaledMean(row, tfs) {
+      const vals = tfs.map(tf => rsScaled(row, tf)).filter(v => v !== null);
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    }
+    // Overall RS strength: mean month-scaled pp ahead of (+) / behind (−) SPY across wk→1yr.
+    function rsStrength(row) {
+      return row ? rsScaledMean(row, [...RS_SHORT_TFS, ...RS_LONG_TFS]) : null;
+    }
+    const RS_QUADRANT_META = {
+      leading:   { label: 'Leading',   cls: 'text-emerald-300 border-emerald-700', head: 'text-emerald-400', title: '🏆 Leading — ahead of the market recently and long-term' },
+      emerging:  { label: 'Emerging',  cls: 'text-green-300 border-green-700',     head: 'text-green-400',   title: '🌱 Emerging — ahead recently, behind long-term' },
+      weakening: { label: 'Weakening', cls: 'text-orange-300 border-orange-700',   head: 'text-orange-400',  title: '📉 Weakening — behind recently, ahead long-term' },
+      lagging:   { label: 'Lagging',   cls: 'text-red-300 border-red-700',         head: 'text-red-400',     title: '🔻 Lagging — behind the market recently and long-term' },
+    };
+    // Quadrant from the SIGN of the recent and long-term month-scaled spreads (zero = SPY).
+    // Returns { key, short, long } or null when either side has no data.
+    function rsQuadrant(row) {
+      if (!row) return null;
+      const short = rsScaledMean(row, RS_SHORT_TFS);
+      const long  = rsScaledMean(row, RS_LONG_TFS);
+      if (short === null || long === null) return null;
+      const key = short > 0 ? (long > 0 ? 'leading' : 'emerging') : (long > 0 ? 'weakening' : 'lagging');
+      return { key, short, long };
+    }
+
+    // Compact "vs SPY" chip for the Strength tab and Lookup cards. Both Strength views measure
+    // ABSOLUTE strength (top-N ranks / all-green perf), which in a broad rally can flag rising-tide
+    // groups that still lag the market. This chip shows the RS quadrant (Leading / Emerging /
+    // Weakening / Lagging — see rsQuadrant) so a true market-beater is distinguishable from a
+    // tide-riser without leaving the tab. Tooltip carries the plain "beats N/6" count.
+    // Falls back to the old "beats N/6" chip when only part of the spread columns exist (early
+    // history), and returns '' when SPY data is absent so a group is never mislabeled.
     function rsBeatsChip(deltaRow) {
       if (!deltaRow) return '';
       const bc = beatsCount(deltaRow);
-      if (bc === null) return '';
-      const score = pf(deltaRow.rs_score);
-      let color = 'text-slate-400 border-slate-600';
-      if (score !== null) {
-        if      (score >= 0.7) color = 'text-emerald-300 border-emerald-700';
-        else if (score >= 0.5) color = 'text-green-300 border-green-700';
-        else if (score <= 0.3) color = 'text-red-300 border-red-700';
-        else                   color = 'text-orange-300 border-orange-700';
+      const q  = rsQuadrant(deltaRow);
+      if (q) {
+        const m = RS_QUADRANT_META[q.key];
+        const tip = bc !== null ? ` title="beats SPY on ${bc} timeframes"` : '';
+        return `<span class="${m.cls} text-[0.6rem] font-semibold whitespace-nowrap border rounded px-1"${tip}>${m.label}</span>`;
       }
-      return `<span class="${color} text-[0.6rem] font-semibold whitespace-nowrap border rounded px-1">beats ${bc}</span>`;
+      if (bc === null) return '';
+      return `<span class="text-slate-400 border-slate-600 text-[0.6rem] font-semibold whitespace-nowrap border rounded px-1">beats ${bc}</span>`;
     }
 
     // Returns a small HTML glyph for rank_trend_slope (10-session LS slope of rank_ytd,
@@ -2819,20 +2865,38 @@
       }
 
       if (state.vsMarketView === 'regime') {
-        if (descEl) descEl.textContent = 'Short-horizon RS minus long-horizon RS. Positive = newly beating the market; negative = long-established RS leader or laggard.';
-        if (whyEl)  { whyEl.textContent = 'ⓘ What is the RS regime? →'; whyEl.onclick = () => __openHub('guide','rs_regime_short_long'); }
+        if (descEl) descEl.textContent = 'Ahead of or behind the S&P 500 recently (week + month) and long-term (3mo + 6mo + 1yr), sized by how far — not just how many timeframes.';
+        if (whyEl)  { whyEl.textContent = 'ⓘ What do Leading / Emerging / Weakening / Lagging mean? →'; whyEl.onclick = () => __openHub('guide','rs_quadrant'); }
         renderRsRegime(delta, container);
       } else {
-        if (descEl) descEl.textContent = 'How broadly this group beats the S&P 500 across 6 timeframes (week → YTD). 100% = outperforming in every horizon.';
-        if (whyEl)  { whyEl.textContent = 'ⓘ What is RS Score? →'; whyEl.onclick = () => __openHub('guide','rs_score'); }
+        if (descEl) descEl.textContent = 'How far this group is ahead of (+) or behind (−) the S&P 500, averaged over week → 1 year with each timeframe scaled to one month.';
+        if (whyEl)  { whyEl.textContent = 'ⓘ What is RS strength? →'; whyEl.onclick = () => __openHub('guide','rs_strength'); }
         renderRsScore(delta, container);
       }
     }
 
+    // Diverging bar centred on SPY (0): emerald right = ahead, red left = behind.
+    // Full at ±RS_STRENGTH_BAR_MAX month-scaled pp.
+    function rsDivergingBar(v) {
+      const pct  = Math.min(Math.abs(v) / RS_STRENGTH_BAR_MAX * 50, 50).toFixed(1);
+      const fill = v > 0
+        ? `<div class="absolute top-0 h-full bg-emerald-500" style="left:50%;width:${pct}%"></div>`
+        : `<div class="absolute top-0 h-full bg-red-500" style="right:50%;width:${pct}%"></div>`;
+      return `
+        <div class="relative w-full h-1.5 rounded-full bg-slate-700 overflow-hidden my-1">
+          <div class="absolute top-0 left-1/2 w-px h-full bg-slate-500"></div>
+          ${fill}
+        </div>`;
+    }
+    const fmtRsPp = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}pp`;
+
+    // RS strength view (RS-SPARSE): sorted by rsStrength(), a continuous month-scaled pp spread
+    // vs SPY — replaces the old 7-value rs_score sort, where 40+ groups could tie.
     function renderRsScore(delta, container) {
-      const sorted = [...delta]
-        .filter(r => r.rs_score !== '' && r.rs_score !== undefined && r.rs_score !== null)
-        .sort((a, b) => (pf(b.rs_score) ?? 0) - (pf(a.rs_score) ?? 0));
+      const sorted = delta
+        .map(r => ({ ...r, _rs_strength: rsStrength(r) }))
+        .filter(r => r._rs_strength !== null)
+        .sort((a, b) => b._rs_strength - a._rs_strength);
 
       if (sorted.length === 0) {
         container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No RS data yet.</p>';
@@ -2840,26 +2904,22 @@
       }
 
       container.innerHTML = sorted.map((row, i) => {
-        const score   = pf(row.rs_score) ?? 0;
-        const style   = momentumStyle(score);
-        const pct     = (score * 100).toFixed(0);
+        const v       = row._rs_strength;
+        const valCls  = v >= RS_SLIGHT ? 'text-emerald-400' : v <= -RS_SLIGHT ? 'text-red-400' : 'text-slate-400';
         const rsDay   = pf(row.rs_day);
         const rsMo    = pf(row.rs_month);
-        const accel     = pf(row.rs_accel);
-        const badge     = accelBadge(accel);
-        const slope     = pf(row.rs_slope);
-        const slopeHtml = slopeGlyph(slope);   // ↑↑/↑/~/↓/↓↓ — RS trend (10-session LS slope)
-        const nhBadge   = rsNewHighBadge(row.rs_new_high);
-        const crossBadge = rsCrossBadge(row.rs_cross);
-        const bc        = beatsCount(row);
-
+        // NOTE: rs_accel is still the change in the count-based rs_score — RS-SPARSE step 3.
+        const badge     = accelBadge(pf(row.rs_accel));
+        const slopeHtml = slopeGlyph(pf(row.rs_slope));   // ↑↑/↑/~/↓/↓↓ — RS trend (10-session LS slope)
+        const discreteBadges = [rsNewHighBadge(row.rs_new_high), rsCrossBadge(row.rs_cross)].filter(Boolean).join(' ');
+        const q   = rsQuadrant(row);
+        const bc  = beatsCount(row);
         const subParts = [
-          rsMo  !== null ? `Mo: ${rsMo  >= 0 ? '+' : ''}${rsMo.toFixed(1)}pp`  : null,
-          rsDay !== null ? `Day: ${rsDay >= 0 ? '+' : ''}${rsDay.toFixed(1)}pp` : null,
-          bc    !== null ? `beats ${bc}/6 tf` : null,
+          q     ? RS_QUADRANT_META[q.key].label : null,
+          rsMo  !== null ? `Mo: ${fmtRsPp(rsMo)}`   : null,
+          rsDay !== null ? `Day: ${fmtRsPp(rsDay)}` : null,
+          bc    !== null ? `beats ${bc} tf` : null,
         ].filter(Boolean).join(' · ');
-
-        const discreteBadges = [nhBadge, crossBadge].filter(Boolean).join(' ');
 
         return `
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 flex items-center gap-3 cursor-pointer active:opacity-75 select-none"
@@ -2872,78 +2932,60 @@
               </div>
               ${subParts ? `<div class="text-xs text-slate-400 mt-0.5">${subParts}</div>` : ''}
             </div>
-            <div class="flex-shrink-0 w-16 text-right">
-              <div class="text-sm font-bold ${style.text}">${pct}%</div>
-              <div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden">
-                <div class="h-full rounded-full ${style.bar}" style="width:${pct}%"></div>
-              </div>
+            <div class="flex-shrink-0 w-20 text-right">
+              <div class="text-sm font-bold ${valCls}">${fmtRsPp(v)}</div>
+              ${rsDivergingBar(v)}
               <div class="text-right"><span class="text-slate-600 text-xs">›</span></div>
             </div>
           </div>`;
       }).join('');
     }
 
+    // Leading / Emerging / Weakening / Lagging view (RS-SPARSE) — replaces Emerging / Established /
+    // Fading on rs_regime_short_long. That score subtracted a long-term beat COUNT from a recent one,
+    // so a group strong everywhere scored ≤ 0 and showed as "Fading". Quadrants use the sign of each
+    // side's month-scaled spread, so a strong leader stays Leading. Within a section, sorted by the
+    // recent spread (what a momentum trader acts on first).
     function renderRsRegime(delta, container) {
-      const withRegime = delta.map(r => ({ ...r, _rs_regime: pf(r.rs_regime_short_long) }));
-      const valid      = withRegime.filter(r => r._rs_regime !== null).sort((a, b) => b._rs_regime - a._rs_regime);
-      const invalid    = withRegime.filter(r => r._rs_regime === null);
-
-      const emerging    = valid.filter(r => r._rs_regime >  REGIME_THRESHOLD);
-      const established = valid.filter(r => r._rs_regime >= -REGIME_THRESHOLD && r._rs_regime <= REGIME_THRESHOLD);
-      const fading      = valid.filter(r => r._rs_regime <  -REGIME_THRESHOLD);
-
-      const rsBar = (v) => {
-        const pct  = Math.min(Math.abs(v) * 50, 50).toFixed(1);
-        const fill = v > 0
-          ? `<div class="absolute top-0 h-full bg-emerald-500" style="left:50%;width:${pct}%"></div>`
-          : `<div class="absolute top-0 h-full bg-red-500" style="right:50%;width:${pct}%"></div>`;
-        return `
-          <div class="relative w-full h-1.5 rounded-full bg-slate-700 overflow-hidden my-1">
-            <div class="absolute top-0 left-1/2 w-px h-full bg-slate-500"></div>
-            ${fill}
-          </div>`;
-      };
+      const withQ   = delta.map(r => ({ ...r, _q: rsQuadrant(r) }));
+      const valid   = withQ.filter(r => r._q !== null).sort((a, b) => b._q.short - a._q.short);
+      const invalid = withQ.filter(r => r._q === null);
 
       const renderCard = (row) => {
-        const regime    = row._rs_regime;
-        const rsMo      = pf(row.rs_month);
-        const rsHalf    = pf(row.rs_half);
-        const rsScore   = pf(row.rs_score);
-        const sign      = regime > 0 ? '+' : '';
-        const regimeColor = regime > REGIME_THRESHOLD ? 'text-emerald-400' : regime < -REGIME_THRESHOLD ? 'text-red-400' : 'text-slate-400';
-        const nhBadge   = rsNewHighBadge(row.rs_new_high);
-        const crossBadge = rsCrossBadge(row.rs_cross);
-        const discreteBadges = [nhBadge, crossBadge].filter(Boolean).join(' ');
+        const q = row._q;
+        const discreteBadges = [rsNewHighBadge(row.rs_new_high), rsCrossBadge(row.rs_cross)].filter(Boolean).join(' ');
+        const shortCls = q.short > 0 ? 'text-emerald-400' : 'text-red-400';
         const sub = [
-          rsMo    !== null ? `Short RS: Mo ${rsMo    >= 0 ? '+' : ''}${rsMo.toFixed(1)}pp`    : null,
-          rsHalf  !== null ? `Long RS: 6mo ${rsHalf  >= 0 ? '+' : ''}${rsHalf.toFixed(1)}pp`  : null,
-          rsScore !== null ? `RS Score ${(rsScore*100).toFixed(0)}%` : null,
+          `Recent ${fmtRsPp(q.short)}`,
+          `Long-term ${fmtRsPp(q.long)}`,
+          beatsCount(row) !== null ? `beats ${beatsCount(row)} tf` : null,
         ].filter(Boolean).join('  ·  ');
         return `
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 cursor-pointer active:opacity-75 select-none"
                data-group-name="${escapeHtml(row.name)}">
             <div class="flex items-center justify-between gap-1">
               <div class="text-sm font-medium text-white">${row.name}</div>
-              <div class="flex items-center gap-1 flex-shrink-0">${discreteBadges}<span class="text-xs font-mono ${regimeColor} ml-1">${sign}${regime.toFixed(2)}</span><span class="text-slate-600 text-xs ml-1">›</span></div>
+              <div class="flex items-center gap-1 flex-shrink-0">${discreteBadges}<span class="text-xs font-mono ${shortCls} ml-1">${fmtRsPp(q.short)}</span><span class="text-slate-600 text-xs ml-1">›</span></div>
             </div>
-            ${rsBar(regime)}
-            ${sub ? `<div class="text-xs text-slate-400">${sub}</div>` : ''}
+            ${rsDivergingBar(q.short)}
+            <div class="text-xs text-slate-400">${sub}</div>
           </div>`;
       };
 
-      const section = (rows, label, labelClass) => rows.length === 0 ? '' : `
-        <h3 class="text-xs font-semibold ${labelClass} uppercase tracking-wider mb-2 mt-4 first:mt-0">${label} (${rows.length})</h3>
-        <div class="space-y-2">${rows.map(renderCard).join('')}</div>`;
+      const section = (key) => {
+        const rows = valid.filter(r => r._q.key === key);
+        const m = RS_QUADRANT_META[key];
+        return rows.length === 0 ? '' : `
+          <h3 class="text-xs font-semibold ${m.head} uppercase tracking-wider mb-2 mt-4 first:mt-0">${m.title} (${rows.length})</h3>
+          <div class="space-y-2">${rows.map(renderCard).join('')}</div>`;
+      };
 
       const noHistory = invalid.length > 0
         ? `<p class="text-xs text-slate-600 text-center mt-4">Insufficient RS history for ${invalid.length} group${invalid.length > 1 ? 's' : ''}</p>`
         : '';
 
-      container.innerHTML =
-        section(emerging,    '🌱 Emerging — freshly beating the market',  'text-emerald-400') +
-        section(established, '→ Established — consistent RS vs market',   'text-slate-400') +
-        section(fading,      '📉 Fading — RS advantage narrowing',        'text-red-400') +
-        noHistory;
+      // Emerging first: it is the rotation read this view exists for.
+      container.innerHTML = ['emerging', 'leading', 'weakening', 'lagging'].map(section).join('') + noHistory;
     }
 
     // ── Render: AI Insights ────────────────────────────────────────────────
@@ -10055,8 +10097,9 @@
         row(`<span class="text-slate-400">+Xpp</span>`, `Grey — within ±${RS_SLIGHT}pp of market (neutral).`),
         row(`<span class="text-orange-400">−Xpp</span>`, `Orange — lagging by ${RS_SLIGHT}–${RS_STRONG}pp.`),
         row(`<span class="text-red-400">−Xpp</span>`, `Red — lagging by ≥${RS_STRONG}pp.`),
-        head('vs-Market Regime buckets'),
-        row('', `Emerging / Established / Fading split at rs_regime ±${REGIME_THRESHOLD} (same threshold as Rotation view).`),
+        head('vs-Market Leading / Lagging'),
+        row('', 'Recent = week + month, long-term = 3mo + 6mo + 1yr spread vs S&P, each scaled to one month. Ahead (+) or behind (−) on each side picks Leading / Emerging / Weakening / Lagging.'),
+        row(bar('bg-emerald-500'), `Bar — recent spread; full at ±${RS_STRENGTH_BAR_MAX}pp.`),
       ].join('');
     }
 
