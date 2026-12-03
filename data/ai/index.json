@@ -1,6 +1,13 @@
 {
-  "updated_at": "2026-12-03T20:23:19Z",
+  "updated_at": "2026-12-03T20:53:38Z",
   "entries": [
+    {
+      "date": "2026-12-03",
+      "status": "complete",
+      "model": "gemini-3.8-flash",
+      "generated_at": "2026-12-03T20:53:04Z",
+      "rotation_phase": "Defensive"
+    },
     {
       "date": "2026-12-02",
       "status": "complete",
@@ -623,13 +630,6 @@
       "model": "gemini-3.5-flash",
       "generated_at": "2026-07-10T20:57:49Z",
       "rotation_phase": "Mid Cycle"
-    },
-    {
-      "date": "2026-07-09",
-      "status": "complete",
-      "model": "gemini-3.5-flash",
-      "generated_at": "2026-07-10T14:32:52Z",
-      "rotation_phase": "Late Cycle"
     }
   ]
 }
