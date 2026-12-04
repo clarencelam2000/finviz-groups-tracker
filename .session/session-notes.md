@@ -326,3 +326,22 @@ for b in [0, 0.5, 1]:
 **Not verified:** Yahoo 6-month pulls and the `bars` push from GitHub Actions; the orphan-branch steps were rehearsed against a local bare remote only.
 
 **Next:** BARS-P2-FIRST (dispatch the archive once after merge with default inputs, or wait for Saturday; it backfills by itself), BARS-P1-LIVE (check the `ema21:` log line on the next 10:05 run). Not touched, per owner: the two Focus bugs and PICKS-SPLIT.
+
+---
+
+## 2026-12-04 — ATRP daily range regime (trader concept from TTWO discussion)
+
+**Status:** PR #457 open, safe to close once it merges.
+
+**Context:** owner brought a trader's ATRP idea (ATR as % of price vs its own 50-day average, "elevated ×21" streak) and said "let's do it" to: (A) a context chip + sizing note, (B) an outcome test.
+
+**Landed (PR #457):**
+- `price_history.py`: `ohlc_from_chart`, `atr_wilder`, `atrp_stats` (atrp, avg50, ratio, streak, base_pre = pre-streak normal), `fetch_price_reads` (one Yahoo request now feeds close_spark AND ATRP; `YAHOO_CHART_URL` 1mo → 1y), `write_atrp_json`. `collect_picks.py` writes DERIVED `data/picks/atrp_latest.json` (no CSV column).
+- PWA: "Daily range (ATRP)" row in the shared Volatility & setup section (Picks/Morning/Watch), amber "Wide-range regime · size down" chip at `ATRP_ELEVATED_RATIO` 1.2 (Claude-set), trade-ticket note. GUIDE `atrp_regime`. Release 2026.12.04.2, sw v112.
+- Study: `scripts/analyze_atrp.py` + `knowledge/atrp-regime-study-2026-12.md`.
+
+**Measured:** live TTWO read 4.93% vs 3.82% avg (1.29×), streak 21, pre-launch normal 3.42% (1.44×); matches the trader's numbers. Study (21,173 pick events, 89 dates, Jun–Dec 2026): 21+ streak → −3.2pp vs same-day pool at 10 sessions (both same-day and per-ticker averaging, 443 tickers); ratio ≥1.2 alone −1.1pp per ticker; no higher 1-ATR stop rate within 5 days (damage shows at 10 days, not early). "Mild elevation is best" did not survive per-ticker averaging.
+
+**Tests:** CI-equivalent 988 pass + new; 11 pre-existing fails (`google-genai` not installed). Playwright (1.63.0 + `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`): 48 pass incl. new `test_pwa_atrp.py` (in CI ignore list).
+
+**Next:** ATRP-LIVE (first live write from Actions), ATRP-FOCUS (owner decision: streak penalty in Focus?).
