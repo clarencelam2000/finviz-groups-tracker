@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.02.6",
+  "current": "2026.12.04",
   "releases": [
+    {
+      "version": "2026.12.04",
+      "date": "2026-12-04",
+      "title": "Comeback groups scored on recent strength",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "Focus: a Rotation group's strength is now judged on its recent strength (vs. all industries) instead of its 6-month record, which lags on a comeback by definition. Leader groups score the same as before.",
+        "Lookup Signal card: groups in the top 10% for recent strength are no longer marked down for a weak long-term record. Advertising Agencies goes from Mixed to Favorable.",
+        "Rotation now shows 13 industries (was 10); Emerging drops to 1. Emerging mostly picked the same kind of group as Rotation, but its extra picks did worse."
+      ]
+    },
     {
       "version": "2026.12.02.6",
       "date": "2026-12-02",

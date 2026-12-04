@@ -53,7 +53,7 @@ bucket's N slots still yield N distinct groups when the qualifying pool is deep 
 (`add_bucket_with_backfill` in `collect_picks.py`). Leaders' own freshness-fill sub-bucket already
 excluded the core by construction (unchanged). A 0-group bucket is normal (e.g. `momentum_accel`
 is NaN until 11 sessions) — fill from the next priority, never error.
-1. **rotation** ≤10 (`ROTATION_SLOTS`, v4, fills first) — top 10 by `regime_short_long` desc, **no
+1. **rotation** ≤13 (`ROTATION_SLOTS`, v4, fills first; 10 → 13 in v5) — top 13 by `regime_short_long` desc, **no
    floor**. Owner sign-off 2026-12-02 (SPRINT EMRG-14) after `analyze_signals.py --compare` over 99
    dates: top-10 regime +1.34pp vs the average group at 10 sessions (68% of days), every v3 bucket
    negative. Exists because every other bucket needs the 6–12 month record to agree, so a group
@@ -61,7 +61,9 @@ is NaN until 11 sessions) — fill from the next priority, never error.
    sessions, never picked under v3) was structurally invisible. `analyze_signals.py` rule `rotation`.
 2. **leaders** ≤7 — 6 by sustained strength (`rank_month+rank_quarter+rank_half` asc; 8 → 11 in v3
    → 6 in v4) + 1 freshness fill (`momentum_confirmed` desc; 2 → 1 in v4).
-3. **emerging** ≤4 — `regime_short_long > 0.15` AND `rs_score > 0.5`.
+3. **emerging** ≤1 (4 → 1 in v5, EMRG-17) — `regime_short_long > 0.15` AND `rs_score > 0.5`. Sorts on the
+   same column as rotation, so under v4 it only backfilled regime ranks ~11–14 and lost to plain
+   top-N in both tapes; kept at 1 so its tags keep flowing for evaluation.
 4. **accel** ≤1 (3 → 1 in v4) — `momentum_accel > 0.08` AND top-40% by `momentum_score` AND `rs_score > 0.5`.
 5. **rs_new_high** ≤1 (3 → 1 in v4) — `rs_new_high == 1` AND `rs_score ≥ 0.6` AND top-40% by `momentum_score`.
 6. **all_green** ≤4 (v3, new; lowest priority — fills last) — `perf_week > 0` AND

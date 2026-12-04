@@ -290,3 +290,40 @@ class TestLookupSignalCard:
             lookup_body=_lookup_response("MSFT", "Semiconductors", "Technology"),
             picks_body=_picks_csv("ANET"),
         )
+
+    def test_comeback_group_reads_recent_strength(self):
+        """EMRG-16: a top-decile regime group with weak confirmed momentum is scored on
+        recent strength, and the card says so. Needs >= SIGNAL_ROTATION_MIN_PEERS peers."""
+        comeback = dict(STRONG, momentum_confirmed=0.10, momentum_score=0.5, regime_short_long=0.60)
+        fillers = [(f"Filler {i:02d}", i + 2, dict(WEAK, regime_short_long=-0.3 + i * 0.01))
+                   for i in range(11)]
+
+        def check(page):
+            self._do_ticker_lookup(page, "AAPL")
+            result = page.locator("#lookup-result").inner_text()
+            assert "comeback: recent strength top" in result, result[:600]
+            assert "weak confirmed momentum" not in result
+
+        self._run(
+            check,
+            industries_rows=[("Semiconductors", 1, comeback)] + fillers,
+            sectors_rows=[("Technology", 1, STRONG), ("Energy", 2, WEAK)],
+            lookup_body=_lookup_response("AAPL", "Semiconductors", "Technology"),
+        )
+
+    def test_confirmed_leader_keeps_its_label_with_full_peer_set(self):
+        fillers = [(f"Filler {i:02d}", i + 2, dict(WEAK, regime_short_long=-0.3 + i * 0.01))
+                   for i in range(11)]
+
+        def check(page):
+            self._do_ticker_lookup(page, "AAPL")
+            result = page.locator("#lookup-result").inner_text()
+            assert "confirmed momentum" in result, result[:600]
+            assert "comeback" not in result
+
+        self._run(
+            check,
+            industries_rows=[("Semiconductors", 1, STRONG)] + fillers,
+            sectors_rows=[("Technology", 1, STRONG), ("Energy", 2, WEAK)],
+            lookup_body=_lookup_response("AAPL", "Semiconductors", "Technology"),
+        )

@@ -779,6 +779,21 @@
     // Verdict thresholds on the groupSignal() composite score (0-1).
     const SIGNAL_FAVORABLE = 0.65; // score >= this → FAVORABLE
     const SIGNAL_CAUTION   = 0.35; // score <= this → CAUTION; between = MIXED
+    // SIGNAL_ROTATION_PCTILE (EMRG-16, 2026-12-02): a group whose regime_short_long is in
+    // the top (1 − this) of its peers (industries or sectors) today is a comeback/rotation
+    // group. For those, the momentumConfirmed factor reads max(momentum_confirmed, that
+    // regime percentile) — momentum_confirmed collapses on a turnaround by construction
+    // (weak 6–12 month ranks), which marked the selector's own Rotation picks MIXED/CAUTION.
+    // max() means a steady Leader's score never changes. 0.90 ≈ the top 14 of 144 industries,
+    // matching the 13-slot Rotation bucket. Measured on 2026-12-01: 6 verdicts change, all
+    // top-10% regime groups (e.g. Advertising Agencies 0.39 MIXED → 0.66 FAVORABLE); at 0.15
+    // regime instead of a percentile, 19 changed incl. mid-pack groups — too loose.
+    // Range 0–1 to enable; set above 1 (e.g. 1.01) to disable — the top group's
+    // percentile is exactly 1.0, so 1 itself still fires for it.
+    const SIGNAL_ROTATION_PCTILE = 0.90;
+    // SIGNAL_ROTATION_MIN_PEERS: the percentile is only meaningful across a real peer set;
+    // below this many groups with a regime value the swap is skipped (11 sectors pass).
+    const SIGNAL_ROTATION_MIN_PEERS = 10;
 
     // Picks tab constants (Phase 3a, ADR-008). Triple-documented: here, README § Configurable
     // parameters, CLAUDE.md § PWA display thresholds.
@@ -1034,7 +1049,7 @@
           detail: '1 when SMA50 > 0 (price above 50MA) AND SMA200 > SMA50 in % terms (equivalent to 50MA price > 200MA price). 0 otherwise. NaN when either MA is unavailable. Classic O\'Neil / IBD Stage-2 base condition (Phase 3a).' },
         { id: 'focus_score', label: 'Focus score', tabs: ['picks'],
           oneLiner: 'A blended 0–100 quality score ranking Focus picks by group strength, stop tightness, and quiet-bar tightness — discounted for extension, thin liquidity, and near-term earnings risk.',
-          detail: 'score = base × (1 − extension_penalty) × (1 − liquidity_penalty) × (1 − earnings_penalty). base = 40% group strength (grp_sum_mid_rank, inverted) + 40% stop tightness (nearest positive MA below price, inverted) + 20% quiet bar (range/ATR, inverted); all three use the same min–max ruler across today\'s Focus pool. Extension penalty ramps 0→50% from 2.5× to 4× (ATR_EXT_ACTIONABLE). Liquidity penalty ramps 0→30% from $60M avg $ volume down to the $30M Focus-membership floor (below the floor, a stock isn\'t a Focus candidate at all). Earnings penalty ramps 0→70% as the next known earnings date approaches from 10 days out to 3 days out, holds at 70% through day 0, then a small one-day carry-over (17.5%) the day after before decaying to 0. The three penalties are independent multiplicative haircuts, not weighted base components — they describe "can I trade this / is an event about to blow through my stop," not "how good is the setup." Score always ∈ [0, 1]. Shown as a debug breakdown inside the expandable risk panel while tuning (Phase 3b/3d). Since 2026-12-02 two more multiplicative haircuts apply: overhead supply (up to 20% when far below the 52-week high) and the 3-up burst (up to 50%, see that entry).' },
+          detail: 'score = base × (1 − extension_penalty) × (1 − liquidity_penalty) × (1 − earnings_penalty). base = 20% group strength + 40% stop tightness (nearest positive MA below price, inverted) + 40% quiet bar (range/ATR, inverted). Group strength = the group percentile among all industries today on sustained strength (month+quarter+half ranks); Rotation groups use the better of that and their recent-vs-long-term percentile (EMRG-15); all three use the same min–max ruler across today\'s Focus pool. Extension penalty ramps 0→50% from 2.5× to 4× (ATR_EXT_ACTIONABLE). Liquidity penalty ramps 0→30% from $60M avg $ volume down to the $30M Focus-membership floor (below the floor, a stock isn\'t a Focus candidate at all). Earnings penalty ramps 0→70% as the next known earnings date approaches from 10 days out to 3 days out, holds at 70% through day 0, then a small one-day carry-over (17.5%) the day after before decaying to 0. The three penalties are independent multiplicative haircuts, not weighted base components — they describe "can I trade this / is an event about to blow through my stop," not "how good is the setup." Score always ∈ [0, 1]. Shown as a debug breakdown inside the expandable risk panel while tuning (Phase 3b/3d). Since 2026-12-02 two more multiplicative haircuts apply: overhead supply (up to 20% when far below the 52-week high) and the 3-up burst (up to 50%, see that entry).' },
         { id: 'price_basis', label: 'Price basis (Last / HoD)', tabs: ['picks'],
           oneLiner: 'Switches the whole Picks tab between two measurement bases: Last (closing price, the default) and HoD (High of Day — the realistic breakout entry price for the next session).',
           detail: 'Last basis uses the closing price for all stop-distance metrics (atr_ext_50, atr_ext_20, risk_20ma_pct, risk_50ma_pct, $/sh risk). HoD basis substitutes the prior session\'s High as the entry price — the level a breakout buyer would actually fill. Only stop-distance metrics re-base; bar properties (range_atr, ATR%) and MA dollar levels stay on the close price regardless of basis. A global [ Last | HoD ] toggle at the top of the Picks tab re-derives every row before the Focus hard gate, Focus score, extension penalty, and sort — so the whole Focus list re-ranks off HoD, not just one card\'s display. HoD mode is systematically stricter (High ≥ Price always), so more names hit the extension penalty and hard-DQ under HoD — this is intended, not a bug. A per-card override inside an expanded panel still exists for peeking at one name on the other basis; it reverts to the global basis when the card collapses. In HoD mode the "trim" label becomes "extended" to signal stretch from the real entry, not a position-management instruction.' },
@@ -1671,8 +1686,17 @@
       return fetch(url).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
     }
 
-    async function loadGroup(group, force = false) {
-      if (!force && state.data[group].snap !== null) return; // already cached
+    // In-flight dedupe: loadAndRender and loadPicks both load industries in parallel;
+    // concurrent callers share one fetch instead of downloading the CSVs twice.
+    const _loadGroupInFlight = {};
+    function loadGroup(group, force = false) {
+      if (!force && state.data[group].snap !== null) return Promise.resolve(); // already cached
+      if (_loadGroupInFlight[group]) return _loadGroupInFlight[group];
+      const p = _loadGroupImpl(group, force).finally(() => { delete _loadGroupInFlight[group]; });
+      _loadGroupInFlight[group] = p;
+      return p;
+    }
+    async function _loadGroupImpl(group, force) {
       try {
         const [snapRes, deltaRes] = await Promise.all([
           fetchCSV(URLS[group].snap, force),
@@ -1738,7 +1762,10 @@
     async function loadPicks(force = false) {
       if (!force && state.picksData !== null) return;
       try {
-        const res = await fetchCSV(PICKS_URL, force);
+        // EMRG-15: Focus scores group strength as a percentile among ALL industries,
+        // so it needs the industry deltas too (cached after first load; failure is
+        // swallowed inside loadGroup and Focus falls back to the old pool-relative ruler).
+        const [res] = await Promise.all([fetchCSV(PICKS_URL, force), loadGroup('industries', force)]);
         state.picksData = res.data || [];
       } catch (e) {
         state.picksData = [];
@@ -3488,6 +3515,7 @@
         delta:    deltas.find(r => r.name === name) || null,
         snap:     allSnaps.find(r => r.name === name) || null,
         allSnaps,
+        allDeltas: deltas,
         n: allSnaps.length || deltas.length,
       };
     }
@@ -3621,14 +3649,34 @@
       return `weak confirmed momentum ${(mc * 100).toFixed(0)}%`;
     }
 
-    function groupSignal(delta, snap, allSnaps, n) {
+    // Share of peers (same group type, latest date) with a strictly lower regime_short_long,
+    // over (n − 1). null when the row or peer set has no value. EMRG-16.
+    function regimePercentile(delta, allDeltas) {
+      const v = delta ? pf(delta.regime_short_long) : null;
+      if (v === null || !allDeltas || allDeltas.length < 2) return null;
+      const vals = allDeltas.map(d => pf(d.regime_short_long)).filter(x => x !== null);
+      if (vals.length < SIGNAL_ROTATION_MIN_PEERS) return null;
+      return vals.filter(x => x < v).length / (vals.length - 1);
+    }
+
+    function groupSignal(delta, snap, allSnaps, n, allDeltas) {
       if (!delta && !snap) return { score: null, quality: 'none', factors: [] };
       const factors = [];
 
       const mc = delta ? pf(delta.momentum_confirmed) : null;
       if (mc !== null) {
-        factors.push({ id: 'momentumConfirmed', weight: SIGNAL_WEIGHTS.momentumConfirmed, val: mc,
-          label: mc >= 0.6 ? `confirmed momentum ${(mc * 100).toFixed(0)}%` : (mc <= 0.3 ? weakMomentumLabel(mc, delta) : null) });
+        // EMRG-16: comeback groups (top-decile regime among peers) are scored on recent
+        // strength instead of the lagging confirmed-momentum read. See SIGNAL_ROTATION_PCTILE.
+        const rp = regimePercentile(delta, allDeltas);
+        // Only when momentum isn't already confirmed (< 0.6, the "confirmed momentum" label
+        // line): a group with confirmed momentum is a leader, not a comeback, and keeps its read.
+        if (rp !== null && rp >= SIGNAL_ROTATION_PCTILE && mc < 0.6) {
+          factors.push({ id: 'momentumConfirmed', weight: SIGNAL_WEIGHTS.momentumConfirmed, val: rp,
+            label: `comeback: recent strength top ${Math.max(1, Math.round((1 - rp) * 100))}% of groups` });
+        } else {
+          factors.push({ id: 'momentumConfirmed', weight: SIGNAL_WEIGHTS.momentumConfirmed, val: mc,
+            label: mc >= 0.6 ? `confirmed momentum ${(mc * 100).toFixed(0)}%` : (mc <= 0.3 ? weakMomentumLabel(mc, delta) : null) });
+        }
       }
 
       const rc = delta ? pf(delta.rs_confirmed) : null;
@@ -4154,8 +4202,8 @@
     function contextSignalCard(indName, secName, symbol) {
       const ind = findGroupData(indName, 'industries');
       const sec = findGroupData(secName, 'sectors');
-      const iSig = groupSignal(ind.delta, ind.snap, ind.allSnaps, ind.n);
-      const sSig = groupSignal(sec.delta, sec.snap, sec.allSnaps, sec.n);
+      const iSig = groupSignal(ind.delta, ind.snap, ind.allSnaps, ind.n, ind.allDeltas);
+      const sSig = groupSignal(sec.delta, sec.snap, sec.allSnaps, sec.n, sec.allDeltas);
 
       const tickerHtml = symbol ? tickerContextHtml(symbol) : '';
 
@@ -5564,6 +5612,39 @@
     // four independent multiplicative haircuts for four independent risk factors (price-location
     // extension, execution/liquidity, event risk, and overhead supply / distance below the
     // 52-week high), not four more weighted "quality" components.
+    // focusGroupPercentiles() — EMRG-15. Map group name → { mid, regime }, each a 0–1
+    // percentile among ALL industries on the latest delta date (1 = strongest). `mid` ranks
+    // rank_month+rank_quarter+rank_half ascending (sustained strength); `regime` ranks
+    // regime_short_long descending (recent strength vs own trend). Percentile =
+    // (count of groups strictly worse) / (n − 1), ties share a value. Returns null when
+    // industry deltas aren't loaded, so callers keep the old pool-relative ruler.
+    function focusGroupPercentiles() {
+      // Score on the PICKS date, not the latest delta date: the 15:50 pre-close run
+      // rewrites today's deltas hours before the new picks land. No rows for that date →
+      // null, so the caller falls back to stored grp_sum_mid_rank.
+      const ind = state.data && state.data.industries;
+      const picksDate = state.picksData && state.picksData[0] && state.picksData[0].date;
+      const rows = ind && (picksDate && ind.deltaAll
+        ? ind.deltaAll.filter(d => d.date === picksDate)
+        : ind.delta);
+      if (!rows || rows.length < 2) return null;
+      const mid = rows.map(d => _pF(d.rank_month) + _pF(d.rank_quarter) + _pF(d.rank_half));
+      const reg = rows.map(d => _pF(d.regime_short_long));
+      const pctOf = (arr, higherBetter) => {
+        const valid = arr.filter(v => !isNaN(v));
+        const n = valid.length;
+        return arr.map(v => {
+          if (isNaN(v) || n < 2) return NaN;
+          const worse = valid.filter(w => higherBetter ? w < v : w > v).length;
+          return worse / (n - 1);
+        });
+      };
+      const midP = pctOf(mid, false), regP = pctOf(reg, true);
+      const out = new Map();
+      rows.forEach((d, i) => out.set(d.name, { mid: midP[i], regime: regP[i] }));
+      return out;
+    }
+
     function computeFocusScores(candidates) {
       const n = candidates.length;
       if (n === 0) return [];
@@ -5580,7 +5661,24 @@
       }
 
       // Raw component values (lower = better for all three → use inverted normalization)
-      const rawGroup = candidates.map(r => _pF(r.grp_sum_mid_rank));
+      // Group strength (EMRG-15): when today's industry deltas are loaded, every row is put
+      // on ONE shared scale first — the group's percentile among all industries today — so
+      // two different clocks can be compared. Leaders/others: percentile of sustained
+      // strength (rank_month+quarter+half, the same thing grp_sum_mid_rank measures).
+      // Rotation-tagged groups: the better of that and their percentile on regime_short_long
+      // (recent strength vs their own longer trend) — a comeback group is weak on the 6-month
+      // clock by construction. max(), never a sum, so a doubly-tagged group can't count twice.
+      // Stored as (1 − pct) so the existing inverted min–max below still applies unchanged.
+      const grpPct = focusGroupPercentiles();
+      const rotationGroups = new Set((state.picksData || [])
+        .filter(r => r.list_category === 'rotation').map(r => r.group));
+      const rawGroup = candidates.map(r => {
+        if (!grpPct) return _pF(r.grp_sum_mid_rank);
+        const g = grpPct.get(r.group);
+        if (!g) return NaN; // one group missing on a scored date: neutral, can't mix raw ranks into a 0–1 scale
+        const pct = rotationGroups.has(r.group) ? Math.max(g.mid, g.regime) : g.mid;
+        return isNaN(pct) ? NaN : 1 - pct;
+      });
 
       // Nearest positive MA stop: only MAs below price (positive risk fraction) qualify as stops.
       // risk_50ma_pct is always positive for Focus members (price > 50MA is the Focus gate).

@@ -55,14 +55,23 @@ class TestDisplayMethodologyStructure:
         dates = [v["effective_date"] for v in self.meth["versions"]]
         assert dates == sorted(dates, reverse=True)
 
-    def test_current_is_v8_effective_2026_12_02(self):
-        assert self.meth["versions"][0]["version"] == "v8"
-        assert self.meth["versions"][0]["effective_date"] == "2026-12-02"
+    def test_current_is_v9_effective_2026_12_04(self):
+        assert self.meth["versions"][0]["version"] == "v9"
+        assert self.meth["versions"][0]["effective_date"] == "2026-12-04"
 
-    def test_v8_adds_burst_penalty(self):
+    def test_v9_group_component_uses_shared_percentile_scale(self):
+        g = self.meth["versions"][0]["params"]["focus_score"]["components"]["group"]
+        assert "max(pct_mid, pct_regime)" in g["formula"]
+
+    def test_v9_keeps_v8_burst_penalty(self):
         fs = self.meth["versions"][0]["params"]["focus_score"]
         assert "burst_penalty" in fs
         assert "burstPenaltyFrac" in fs["formula"]
+
+    def test_v8_adds_burst_penalty(self):
+        v8 = next(v for v in self.meth["versions"] if v["version"] == "v8")
+        assert "burst_penalty" in v8["params"]["focus_score"]
+        assert v8["params"]["focus_score"]["components"]["group"]["col"] == "grp_sum_mid_rank"
 
     def test_v7_still_present_without_burst_penalty(self):
         v7 = next(v for v in self.meth["versions"] if v["version"] == "v7")

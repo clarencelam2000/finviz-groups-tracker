@@ -117,6 +117,17 @@ close it by hand if so (its commits are in default).
 
 ---
 
+## 2026-12-02 — Comeback-group scoring + selector v5 (EMRG-15..18)
+
+- **Status:** PR open. Merge before the 17:00 ET picks run so tonight's list is v5. Safe to close after merge.
+- **Owner call:** "make the best decisions based on data", so all four were decided here.
+- **EMRG-18:** `compare_rules(..., benchmark=)` adds a `tape` column (all/chop/trend, median ER cut). Rotation positive in both tapes (+0.54 chop / +1.91 trend at 10 sessions).
+- **EMRG-17 → selector v5:** rotation 10 → 13, emerging 4 → 1 (kept at 1 for evaluation, same as accel/rs_new_high). Registry v5, v4 hash pinned. Dry run on 12-01: 27 unique groups, 13 rotation.
+- **EMRG-15:** Focus group component = percentile among all industries; rotation groups use max(sustained, regime) percentile. `loadPicks` now also loads industry deltas; falls back to the old rule if that fails. `display_methodology` v9 (was v8; renumbered when merged after the burst-penalty v8).
+- **EMRG-16:** SIGNAL card swaps the momentum factor for the regime percentile when the group is top-10% regime (≥10 peers) and `momentum_confirmed` < 0.6. A 0.15-regime gate was tried first and lifted 19 groups incl. mid-pack — too loose; the percentile gate changes 6, all rotation names.
+- **Tests:** 762 non-Playwright pass; Playwright: lookup_signal, focus_scoring, morning, picks_atr_earnings, picks_hod all green. New tests fail on the old code. Sandbox needed `ln -s chromium_headless_shell-1243 → -1255` (pip pulled a newer playwright).
+- **Next:** EMRG-19 (re-check rotation depth by tape after ~20 v5 sessions). After merge: confirm the first v5 `picks_latest.csv` has 13 rotation groups and Focus ranks rotation names sensibly.
+- **Review fixes (same PR):** `replay_picks.py` now models v8 (reads industry deltas for the picks date); PWA Focus group percentile scores on the picks date (not the pre-close delta date) and falls back to `grp_sum_mid_rank` when that date has no rows; `loadGroup` dedupes in-flight fetches; `SIGNAL_ROTATION_PCTILE` off value is >1 (1 still fires for the top group); v8 `known_gaps` rewritten; README `SELECTOR_VERSION` → v5; unrelated test tolerances restored.
 ## 2026-12-02 — Market tape matrix on the Today tab
 
 **Status:** safe to close once PR #445 is merged.

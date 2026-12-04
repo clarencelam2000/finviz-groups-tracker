@@ -71,7 +71,19 @@ GOLDEN_HEADER_PATH = BASE_DIR / "tests" / "fixtures" / "probe_header_84col.txt"
 # 11 -> 6, leaders freshness 2 -> 1, accel 3 -> 1, rs_new_high 3 -> 1.
 # Emerging (4) and all_green (4) unchanged. New worst-case sum:
 # 10+6+1+4+1+1+4 = 27.
-SELECTOR_VERSION = "v4"
+#
+# v4 -> v5 (2026-12-02, SPRINT EMRG-17, owner delegated the call): rotation
+# 10 -> 13, emerging 4 -> 1. Under v4 emerging sorts on the same
+# regime_short_long, so its natural top picks were already rotation and its 4
+# slots backfilled regime ranks ~11-14 behind an rs_score floor. Measured
+# (99 dates, 10 sessions, excess vs the average group, tape split at the median
+# SPY efficiency ratio): v4 emerging's new groups -0.55 all / -1.03 chop / -0.08
+# trend; the same slots spent on regime ranks 11-14 ~+0.43 / -0.34 / +0.97;
+# full selection with rotation 14 + emerging 0 beat v4 in both tapes (-0.05 vs
+# -0.15 chop, +0.14 vs -0.06 trend). Emerging kept at 1, not 0, for the same
+# reason accel/rs_new_high were kept at 1 in v4: its tags keep flowing for
+# evaluation. DAILY_GROUP_CAP unchanged: 13+6+1+1+1+1+4 = 27.
+SELECTOR_VERSION = "v5"
 
 # ---------------------------------------------------------------------------
 # Daily cap + per-bucket slot split (ADR-007, VP-locked 2026-06-24/25)
@@ -104,7 +116,7 @@ DAILY_GROUP_CAP = 27
 LEADER_SS_SLOTS = 6
 LEADER_MC_SLOTS = 1
 
-# ROTATION_SLOTS — v4 (2026-12-02), PRIORITY 1 (fills first, before leaders).
+# ROTATION_SLOTS — v4 (2026-12-02), PRIORITY 1; 10 -> 13 in v5 (EMRG-17) (fills first, before leaders).
 # The top N groups by regime_short_long desc (short-horizon percentile minus
 # long-horizon percentile; positive = strengthening vs its own longer trend).
 # No floor of any kind — deliberately the single-variable rule that won the
@@ -114,13 +126,15 @@ LEADER_MC_SLOTS = 1
 # momentum agreement) to agree. Valid range 0..DAILY_GROUP_CAP; 0 disables the
 # bucket. Raising it means lowering another bucket's slots or raising
 # DAILY_GROUP_CAP (which costs page budget, see GLOBAL_FETCH_CAP).
-ROTATION_SLOTS = 10
+ROTATION_SLOTS = 13
 
 # Smaller, earlier/riskier buckets get small allocations (ADR-007 table).
 # v4 (2026-12-02): accel 3 -> 1 and rs_new_high 3 -> 1 to fund the rotation
 # bucket (both negative vs the average group at 10 sessions over 99 dates).
 # Kept at 1 rather than 0 so their tags keep flowing for future evaluation.
-EMERGING_SLOTS = 4
+# v5 (2026-12-02, EMRG-17): emerging 4 -> 1, its slots moved to rotation
+# (emerging backfilled regime ranks ~11-14 and lost to plain top-N by regime).
+EMERGING_SLOTS = 1
 ACCEL_SLOTS = 1
 RS_NH_SLOTS = 1
 
