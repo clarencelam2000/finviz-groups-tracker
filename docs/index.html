@@ -6058,6 +6058,9 @@
       // does show up elsewhere.
       awaiting_first_read: { label: 'Pending read', order: 5, stripe: 'border-slate-700', pill: 'bg-slate-500/20 text-slate-400', actionable: false },
     };
+    // Which reclaim reference fired (morning store `reclaim_ref`) → card label. "ema21" is the
+    // 21-day EMA as of yesterday's close (BARS-P1, 2026-12-04; scripts/price_history.py).
+    const RECLAIM_REF_LABELS = { prior_low: 'prior low', sma50: '50MA', ema21: '21EMA' };
 
     // ATR-from-LoD → colored label. Bands owner-set 2026-08-08 (ADR-013 Decision 3):
     // <= CLEAN ok to act (emerald), > CHASE chasing (red), between = caution (amber).
@@ -6153,11 +6156,13 @@
           // Undercut-and-reclaim / failed breakdown (owner decision 2026-08-27): a pick
           // that dipped below a reference level and recovered above it. Actionable — same
           // ATR-from-LoD entry-quality row + trade ticket + "I took it" CTA as triggered/
-          // gapped. reclaim_ref names which level fired ("prior_low" | "sma50"); the 50MA
-          // value is DERIVED from picks_latest's stale %-distance SMA50 (see
-          // collect_morning._pick_reclaim_refs), so it's prefixed "~" as an approximation.
+          // gapped. reclaim_ref names which level fired ("prior_low" | "sma50" | "ema21"); the
+          // 50MA value is DERIVED from picks_latest's stale %-distance SMA50 (see
+          // collect_morning._pick_reclaim_refs), so it's prefixed "~" as an approximation. The
+          // 21EMA (BARS-P1, 2026-12-04) is computed from Yahoo daily closes as of yesterday's
+          // close (price_history.fetch_ema21), so it is shown without "~".
           const isMa = r.reclaim_ref === 'sma50';
-          const refLabel = isMa ? '50MA' : 'prior low';
+          const refLabel = RECLAIM_REF_LABELS[r.reclaim_ref] || 'prior low';
           const refValRaw = parseFloat(r.reclaim_ref_value);
           const refRow = isFinite(refValRaw)
             ? _mKv(`Reclaimed ${refLabel}`, `${isMa ? '~' : ''}${refValRaw.toFixed(2)}`)
@@ -9242,18 +9247,22 @@
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
         : '';
 
-      const useReclaim = pub.status === 'reclaim' && entry.sma50 != null;
+      // BARS-P1 (2026-12-04): a watch reclaim can now fire on the 21EMA as well as the 50MA;
+      // the morning row's reclaim_ref/reclaim_ref_value say which. Older rows (no
+      // reclaim_ref) keep the 50MA read from the watch entry, exactly as before.
+      const reclaimIsEma = pub.reclaim_ref === 'ema21' && isFinite(parseFloat(pub.reclaim_ref_value));
+      const useReclaim = pub.status === 'reclaim' && (reclaimIsEma || entry.sma50 != null);
       let body;
       if (useReclaim) {
         // Reclaim can trigger off yesterday's low alone (see watchYourLevel's reclaim
         // predicate below) — only badge today's low as "▼ under" when it actually breached ref.
-        const reclaimRef = parseFloat(entry.sma50);
+        const reclaimRef = reclaimIsEma ? parseFloat(pub.reclaim_ref_value) : parseFloat(entry.sma50);
         const todayLow = parseFloat(pub.low);
         const todayUnder = !isNaN(reclaimRef) && !isNaN(todayLow) && todayLow < reclaimRef;
         const lowLabel = todayUnder
           ? `${_mNum(pub.low)} <span class="text-red-400">▼ under</span>`
           : _mNum(pub.low);
-        body = _mKv('Ref (50MA)', _mNum(entry.sma50))
+        body = _mKv(reclaimIsEma ? 'Ref (21EMA)' : 'Ref (50MA)', _mNum(reclaimRef))
              + _mKv('Day low', lowLabel)
              + _mKv('Now', `<span class="text-emerald-400">${_mNum(pub.price)} — back above</span>`)
              + atrRow + rvolRow;
