@@ -1,6 +1,19 @@
 {
-  "current": "2026.12.04",
+  "current": "2026.12.04.1",
   "releases": [
+    {
+      "version": "2026.12.04.1",
+      "date": "2026-12-04",
+      "title": "21EMA undercut & reclaim on Morning and Pre-close",
+      "tag": "feature",
+      "tab": "morning",
+      "notes": [
+        "The 10:05 and 3:30 reads now flag an undercut & reclaim of the 21-day EMA, beside the prior low and the 50MA: today's or yesterday's low dipped below the 21EMA and price is back above it. The card says \"Reclaimed 21EMA\" with the level.",
+        "The 21EMA is as of yesterday's close, so the line doesn't move during the day. If a stock has fewer than 3 months of price history it gets no 21EMA check.",
+        "Watch cards show \"Ref (21EMA)\" when the 21EMA is the level that was reclaimed.",
+        "30-minute price bars for recent picks are now saved every week, so they can later be used to check how entries and stops played out."
+      ]
+    },
     {
       "version": "2026.12.04",
       "date": "2026-12-04",

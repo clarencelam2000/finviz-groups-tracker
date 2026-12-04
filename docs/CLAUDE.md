@@ -161,9 +161,11 @@ window, with an optional private "level of interest" overlay.
   path. On a successful `POST /positions`, the client also `DELETE`s the watch entry
   (`watchDeleteApi`, best-effort) so a graduated ticker drops off the watchlist.
 - **Reclaim status** (`pub.status === 'reclaim'`) uses the 50MA ref recovered from the private
-  feed (`entry.sma50`) — the system reclaim signal is fixed to the 50MA per P2; if `sma50` is
-  null (no EOD bar yet), the card falls back to the non-reclaim body rather than showing a ref
-  it doesn't have.
+  feed (`entry.sma50`); if `sma50` is null (no EOD bar yet), the card falls back to the
+  non-reclaim body rather than showing a ref it doesn't have. **BARS-P1 (2026-12-04):** when the
+  public row says `reclaim_ref === 'ema21'`, the card shows "Ref (21EMA)" with the row's
+  `reclaim_ref_value` instead (that level is in the public session CSV, so no private field is
+  needed).
 - Constants: see the display-thresholds table above (`WATCHLIST_TTL_SESSIONS`,
   `WATCHLIST_EXPIRING_AT`, `WATCHLIST_GAUGE_PAD`). The worker's `WATCHLIST_TTL_SESSIONS` (source
   of truth for the real countdown) and `WATCHLIST_PURGE_DAYS` are documented in
@@ -322,7 +324,8 @@ the empty state — a 404 is expected, never an error.
   part of the actionable/non-actionable split is unchanged. Picks emit `reclaim` (against
   their prior low OR a derived 50MA); the `reclaim` case in `morningCardBody` names the
   reclaimed level from the `reclaim_ref`/`reclaim_ref_value` CSV columns (50MA prefixed `~`
-  — a stale derived level). **`watchCardHtml`'s reclaim branch was a known inconsistency**
+  — a stale derived level; labels from `RECLAIM_REF_LABELS`, which gained `ema21: '21EMA'` in
+  BARS-P1). **`watchCardHtml`'s reclaim branch was a known inconsistency**
   (a separate hand-built body that predated the shared atrRow/rvolRow rows and never
   rendered them) — fixed here so all watch card states render the same rows; tracked as
   closed in `.session/SPRINT.md` (was open as a standardization gap).

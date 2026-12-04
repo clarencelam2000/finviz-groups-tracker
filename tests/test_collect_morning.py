@@ -831,3 +831,61 @@ def test_collect_morning_workflow_wires_positions_secrets():
     assert "secrets." in env["POSITIONS_WORKER_URL"]
     assert "POSITIONS_INGEST_TOKEN" in env
     assert "secrets." in env["POSITIONS_INGEST_TOKEN"]
+
+
+# ---------------------------------------------------------------------------
+# 21EMA reclaim reference (BARS-P1)
+# ---------------------------------------------------------------------------
+
+
+def test_attach_ema21_refs_appends_last_for_picks_and_converts_watch():
+    levels = [
+        {"ticker": "PICK", "reclaim_refs": [("prior_low", 8.0), ("sma50", 7.0)]},
+        {"ticker": "WATCH", "ref": 8.5},
+        {"ticker": "WATCHNOMA", "ref": None},
+        {"ticker": "NOEMA", "reclaim_refs": [("prior_low", 8.0)]},
+    ]
+    out = cm.attach_ema21_refs(levels, {"PICK": 7.5, "WATCH": 8.2, "WATCHNOMA": 9.0, "NOEMA": None})
+    by = {lvl["ticker"]: lvl for lvl in out}
+    assert by["PICK"]["reclaim_refs"] == [("prior_low", 8.0), ("sma50", 7.0), ("ema21", 7.5)]
+    assert by["WATCH"]["reclaim_refs"] == [("sma50", 8.5), ("ema21", 8.2)]
+    assert by["WATCHNOMA"]["reclaim_refs"] == [("ema21", 9.0)]
+    assert by["NOEMA"] is levels[3]                       # unchanged when no EMA
+    assert levels[0]["reclaim_refs"] == [("prior_low", 8.0), ("sma50", 7.0)]  # not mutated
+    assert "reclaim_refs" not in levels[1]
+
+
+def test_build_status_rows_reclaim_attributed_to_ema21():
+    # today_low 8.6 undercut the 21EMA (8.8) but stayed above the prior low (8.5) and the
+    # 50MA (7.0); price 9.0 back above the EMA, high never tagged trigger -> reclaim ema21.
+    levels = cm.attach_ema21_refs(
+        [{"ticker": "E", "group": "G", "list_category": "leaders", "trigger": 10.0,
+          "stop": 8.5, "atr": 1.0, "reclaim_refs": [("prior_low", 8.5), ("sma50", 7.0)]}],
+        {"E": 8.8})
+    quotes = [{"Ticker": "E", "Price": "9.0", "Open": "8.9", "High": "9.1", "Low": "8.6",
+               "Change": "0%"}]
+    r = cm.build_status_rows(levels, quotes, "2026-12-04T15:05:00Z", "2026-12-04")[0]
+    assert r["status"] == "reclaim"
+    assert r["reclaim_ref"] == "ema21"
+    assert float(r["reclaim_ref_value"]) == pytest.approx(8.8)
+
+
+def test_build_status_rows_prior_low_keeps_precedence_over_ema21():
+    levels = cm.attach_ema21_refs(
+        [{"ticker": "P", "group": "G", "list_category": "leaders", "trigger": 10.0,
+          "stop": 8.0, "atr": 1.0, "reclaim_refs": [("prior_low", 8.0)]}], {"P": 8.2})
+    quotes = [{"Ticker": "P", "Price": "9.0", "Open": "8.9", "High": "9.1", "Low": "7.5",
+               "Change": "0%"}]
+    r = cm.build_status_rows(levels, quotes, "2026-12-04T15:05:00Z", "2026-12-04")[0]
+    assert r["status"] == "reclaim" and r["reclaim_ref"] == "prior_low"
+
+
+def test_build_status_rows_watch_sma50_unchanged_with_ema21():
+    # Watch 50MA reclaim still attributes to sma50 after conversion to the list form.
+    levels = cm.attach_ema21_refs(
+        [{"ticker": "W", "group": "", "list_category": "watchlist", "trigger": 999.0,
+          "stop": 8.0, "atr": 2.0, "ref": 8.5}], {"W": 8.7})
+    quotes = [{"Ticker": "W", "Price": "9.0", "Open": "8.0", "High": "9.1", "Low": "7.5",
+               "Change": "0%"}]
+    r = cm.build_status_rows(levels, quotes, "2026-12-04T15:05:00Z", "2026-12-04")[0]
+    assert r["status"] == "reclaim" and r["reclaim_ref"] == "sma50"

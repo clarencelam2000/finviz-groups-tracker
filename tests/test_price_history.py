@@ -1,5 +1,7 @@
 """Tests for scripts/price_history.py (close_spark for the R2 3-up burst rule). No network."""
 import sys
+
+import pytest
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -113,3 +115,72 @@ class TestFetchCloseSparks:
     def test_yahoo_symbol(self):
         assert ph.yahoo_symbol("brk.b") == "BRK-B"
         assert ph.yahoo_symbol("BRK-B") == "BRK-B"
+
+
+# ---------------------------------------------------------------------------
+# 21EMA reclaim reference (BARS-P1)
+# ---------------------------------------------------------------------------
+
+class TestDailyClosesFromChart:
+    def test_excludes_before_date_and_later(self):
+        bars = [(d, 100 + i) for i, d in enumerate(DAYS)]
+        out = ph.daily_closes_from_chart(_payload(bars), "2026-12-01")
+        assert [d for d, _ in out] == DAYS[:-2]   # 12-01 (today's partial bar) and 12-02 dropped
+        assert out[-1] == ("2026-11-30", 105.0)
+
+    def test_null_closes_skipped_and_malformed_empty(self):
+        bars = [(DAYS[0], 1.0), (DAYS[1], None), (DAYS[2], 3.0)]
+        assert ph.daily_closes_from_chart(_payload(bars), "2026-12-31") == [
+            (DAYS[0], 1.0), (DAYS[2], 3.0)]
+        assert ph.daily_closes_from_chart({}, "2026-12-01") == []
+
+
+class TestEmaLast:
+    def test_matches_pandas_ewm_adjust_false(self):
+        import pandas as pd
+        closes = [100 + (i % 7) * 1.5 - i * 0.1 for i in range(130)]
+        want = pd.Series(closes).ewm(span=21, adjust=False).mean().iloc[-1]
+        assert abs(ph.ema_last(closes) - want) < 1e-9
+
+    def test_constant_series_is_constant(self):
+        assert ph.ema_last([50.0] * 70) == pytest.approx(50.0)
+
+    def test_too_few_bars_is_none(self):
+        assert ph.ema_last([1.0] * 62) is None          # EMA_MIN_BARS = 63
+        assert ph.ema_last([1.0] * 63) == pytest.approx(1.0)
+        assert ph.ema_last([]) is None
+
+
+class TestFetchEma21:
+    @staticmethod
+    def _long_payload(n=80, start="2026-08-01"):
+        from datetime import timedelta
+        d0 = datetime.strptime(start, "%Y-%m-%d")
+        bars = [((d0 + timedelta(days=i)).strftime("%Y-%m-%d"), 10.0) for i in range(n)]
+        return _payload(bars)
+
+    def test_fills_and_failure_is_none(self):
+        def fetch(sym):
+            if sym == "BAD":
+                raise OSError("boom")
+            return self._long_payload()
+
+        out = ph.fetch_ema21(["OK", "BAD", "OK"], "2026-12-31", fetch=fetch, delay_s=0)
+        assert out["OK"] == pytest.approx(10.0)
+        assert out["BAD"] is None
+
+    def test_short_series_is_none(self):
+        out = ph.fetch_ema21(["IPO"], "2026-12-31", fetch=lambda s: self._long_payload(n=30),
+                             delay_s=0)
+        assert out == {"IPO": None}
+
+    def test_circuit_breaker(self):
+        calls = []
+
+        def fetch(sym):
+            calls.append(sym)
+            raise OSError("blocked")
+
+        out = ph.fetch_ema21([f"T{i}" for i in range(8)], "2026-12-31", fetch=fetch,
+                             delay_s=0, max_consecutive_failures=3)
+        assert len(calls) == 3 and all(v is None for v in out.values())

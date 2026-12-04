@@ -83,8 +83,8 @@ def closes_from_chart(payload, date_str, n=CLOSE_SPARK_BARS, min_bars=CLOSE_SPAR
     return "|".join(f"{c:.4f}".rstrip("0").rstrip(".") for _, c in bars[-n:])
 
 
-def _default_fetch(sym):
-    req = urllib.request.Request(YAHOO_CHART_URL.format(sym=sym),
+def _default_fetch(sym, url_template=YAHOO_CHART_URL):
+    req = urllib.request.Request(url_template.format(sym=sym),
                                  headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=YAHOO_TIMEOUT_S) as resp:
         return json.load(resp)
@@ -119,4 +119,98 @@ def fetch_close_sparks(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DE
               f"Yahoo failures — burst penalty inactive for the remaining tickers today")
     filled = sum(1 for v in out.values() if v)
     print(f"  close_spark: {filled}/{len(unique)} tickers filled")
+    return out
+
+
+# ---------------------------------------------------------------------------
+# 21EMA reclaim reference (BARS-P1, 2026-12-04)
+# ---------------------------------------------------------------------------
+# The morning (10:05 ET) and pre-close (15:30 ET) status reads add the 21-day EMA as a
+# third undercut-and-reclaim reference beside the prior low and the 50MA. Finviz gives
+# no EMA, so the line is computed from Yahoo daily closes fetched LIVE by that run — no
+# bar store, no picks.csv column (design:
+# knowledge/decisions/ADR-015-price-bar-storage.md).
+#
+# EMA21_SPAN — the EMA period. 21 = the owner's "21EMA" line. Standard recursive EMA,
+# alpha = 2/(span+1), seeded with the first close (pandas ewm(adjust=False) equivalent).
+EMA21_SPAN = 21
+# EMA_CHART_URL — 6 months of daily bars (~126 sessions), one request per ticker, the
+# same cost as the 1-month close_spark request. Measured 2026-12-04 on 25 picks: an EMA21
+# seeded 22 bars back is off by a median 1.0% (max 2.8%) of price — too noisy for an
+# undercut test; 63 bars back is off by 0.014% (max 0.024%); 126 bars ≈ exact.
+EMA_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=6mo&interval=1d"
+# EMA_MIN_BARS — fewer usable closes than this → no 21EMA reference for that ticker
+# (e.g. a recent IPO). 63 ≈ 3 months, where the seeding error falls below ~0.03%.
+EMA_MIN_BARS = 63
+
+
+def daily_closes_from_chart(payload, before_date):
+    """PURE. Yahoo chart JSON → [(YYYY-MM-DD, close), ...] for bars dated STRICTLY
+    before `before_date`, oldest first. Null closes are skipped. Today's (partial,
+    in-session) bar is excluded by construction when `before_date` is today, so the line
+    is the EMA as of yesterday's close — fixed before the open, not drifting with price.
+    Returns [] on a malformed payload."""
+    try:
+        res = payload["chart"]["result"][0]
+        stamps = res.get("timestamp") or []
+        closes = res["indicators"]["quote"][0].get("close") or []
+        offset = int(res.get("meta", {}).get("gmtoffset") or 0)
+    except (KeyError, IndexError, TypeError, ValueError):
+        return []
+    out = []
+    for ts, c in zip(stamps, closes):
+        if c is None:
+            continue
+        d = (datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(seconds=offset)).strftime("%Y-%m-%d")
+        if d < before_date:
+            out.append((d, float(c)))
+    return out
+
+
+def ema_last(closes, span=EMA21_SPAN, min_bars=EMA_MIN_BARS):
+    """PURE. Last value of the recursive EMA over `closes` (oldest first), or None when
+    fewer than `min_bars` closes. alpha = 2/(span+1); seeded with the first close."""
+    vals = [float(c) for c in closes]
+    if len(vals) < max(1, min_bars):
+        return None
+    alpha = 2.0 / (span + 1)
+    ema = vals[0]
+    for c in vals[1:]:
+        ema = alpha * c + (1 - alpha) * ema
+    return ema
+
+
+def fetch_ema21(tickers, before_date, fetch=None, delay_s=YAHOO_DELAY_S,
+                max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES):
+    """Return {ticker: ema21 float or None} as of the last close before `before_date`.
+
+    Same contract as fetch_close_sparks: never fatal, injectable `fetch(sym)` for tests,
+    circuit breaker after N straight failures (Yahoo blocked/down → every remaining
+    ticker gets None, i.e. no 21EMA reference today; the 50MA/prior-low reads are
+    unaffected)."""
+    if fetch is None:
+        def fetch(sym):
+            return _default_fetch(sym, EMA_CHART_URL)
+    out = {}
+    consecutive = 0
+    unique = list(dict.fromkeys(t for t in tickers if t))
+    for i, t in enumerate(unique):
+        if consecutive >= max_consecutive_failures:
+            out[t] = None
+            continue
+        try:
+            closes = [c for _, c in daily_closes_from_chart(fetch(yahoo_symbol(t)), before_date)]
+            out[t] = ema_last(closes)
+            consecutive = 0
+        except Exception as exc:  # network/HTTP/JSON — never fatal to the status read
+            print(f"  [warn] ema21 fetch failed for {t}: {exc}")
+            out[t] = None
+            consecutive += 1
+        if delay_s and i < len(unique) - 1:
+            time.sleep(delay_s)
+    if consecutive >= max_consecutive_failures:
+        print(f"::warning::ema21: gave up after {max_consecutive_failures} consecutive "
+              f"Yahoo failures — no 21EMA reclaim reference for the remaining tickers")
+    filled = sum(1 for v in out.values() if v is not None)
+    print(f"  ema21: {filled}/{len(unique)} tickers filled")
     return out

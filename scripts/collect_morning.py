@@ -31,6 +31,7 @@ import probe_picks  # noqa: E402  (reuse _parse_table, PAGE_SIZE, SCREENER_READY
 import replay_picks  # noqa: E402  (reuse the server-side Focus reconstruction — issue #293)
 import session_config  # noqa: E402
 from collect import NYSE_HOLIDAYS, _is_trading_day  # noqa: E402  (reuse holiday table only — NOT trading_date's rollback)
+import price_history  # noqa: E402  (21EMA reclaim reference — BARS-P1)
 from pick_status import (  # noqa: E402
     compute_pick_status, compute_atr_from_lod, matched_reclaim_ref,
     STATUS_RECLAIM,
@@ -558,6 +559,39 @@ def _pick_reclaim_refs(row: dict, stop) -> list:
     return refs
 
 
+def attach_ema21_refs(levels: list, emas: dict) -> list:
+    """PURE. Append ("ema21", <value>) as the LAST reclaim candidate on every level that
+    has a 21EMA (BARS-P1, owner "Build both" 2026-12-04). Returns new dicts; inputs are
+    not mutated.
+
+    - Pick levels already carry `reclaim_refs` [prior_low, sma50]; ema21 goes after them,
+      so a name that reclaims the prior low or 50MA keeps today's attribution and only a
+      name that reclaims nothing else reads "Reclaimed 21EMA".
+    - Watch levels carry the scalar `ref` (the 50MA). They are converted to the list form
+      [("sma50", ref), ("ema21", v)] — `compute_pick_status` treats a one-item
+      [("sma50", ref)] list identically to the scalar, so the 50MA read is unchanged.
+    - A level with no 21EMA (fetch failed, recent IPO, Yahoo down) is returned unchanged:
+      byte-identical to the pre-21EMA behavior for that ticker.
+    """
+    out = []
+    for lvl in levels:
+        ema = emas.get(lvl.get("ticker"))
+        if ema is None or (isinstance(ema, float) and math.isnan(ema)):
+            out.append(lvl)
+            continue
+        new = dict(lvl)
+        if new.get("reclaim_refs") is not None:
+            refs = list(new["reclaim_refs"])
+        elif new.get("ref") is not None:
+            refs = [("sma50", new["ref"])]
+        else:
+            refs = []
+        refs.append(("ema21", float(ema)))
+        new["reclaim_refs"] = refs
+        out.append(new)
+    return out
+
+
 def build_status_rows(pick_levels: list, quotes: list, collected_at: str, date: str,
                        session: str = session_config.MORNING) -> list:
     """Join quotes to pick_levels by ticker and compute each row's status.
@@ -850,6 +884,12 @@ def main() -> None:
         sys.exit(0)
 
     config = json.loads(CONFIG_PATH.read_text())
+
+    # BARS-P1: 21EMA as of yesterday's close for every ticker in the universe, from a live
+    # Yahoo daily pull (never fatal — a ticker with no EMA just keeps its prior-low/50MA
+    # reclaim refs). Bars dated today are excluded, so the line is fixed before the open.
+    emas = price_history.fetch_ema21(tickers, today_str)
+    pick_levels = attach_ema21_refs(pick_levels, emas)
 
     print(f"Universe: {len(tickers)} tickers to scrape "
           f"({len(watch_levels)} from watchlist, rest Focus top {MORNING_FOCUS_TOP_N}/"
