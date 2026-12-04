@@ -3,6 +3,9 @@ on:
   push:
     branches-ignore:
       - 'claude/elegant-babbage-hlxnfy'
+      # `bars` is the orphan data branch written by archive_bars.yml (ADR-015): it holds
+      # only .csv.gz bar files, no code or tests, so a push there must not run the suite.
+      - 'bars'
   pull_request:
     branches:
       - 'claude/elegant-babbage-hlxnfy'

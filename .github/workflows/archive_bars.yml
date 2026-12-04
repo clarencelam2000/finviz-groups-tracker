@@ -1,0 +1,93 @@
+name: Archive 30m Bars
+# BARS-P2 (ADR-015): saves the last month of 30-minute bars for recent picks tickers
+# (plus SPY/QQQ/IWM) to the orphan branch `bars`, because Yahoo keeps 30-minute bars for
+# only ~60 days. Daily bars are NOT archived (Yahoo serves decades of them on demand).
+#
+# Writes ONLY to branch `bars`, never to the default branch, so it does not join the
+# `finviz-data-commit` concurrency group and can't collide with the data jobs on main.
+# Main's checkouts never download `bars`. tests.yml ignores pushes to `bars`.
+#
+# Schedule: GitHub `schedule:` cron is fine here even though it drifts by hours (see
+# root CLAUDE.md): each run fetches a full month and only appends bars newer than the
+# archive, so a late, skipped or failed week is recovered by the next run. Yahoo's
+# ~60-day retention leaves ~6 weeks of slack before anything is lost for good.
+# Saturday 14:00 UTC = Saturday morning ET, after the week's last session has closed.
+on:
+  schedule:
+    - cron: '0 14 * * 6'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Fetch and count bars without writing or pushing anything."
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  # issues: write lets the failure step below open an alert issue.
+  issues: write
+concurrency:
+  group: finviz-bars-commit
+  cancel-in-progress: false
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+jobs:
+  archive:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        # archive_bars.py needs only pandas (to read picks.csv) plus the stdlib.
+        run: pip install pandas==2.2.2
+      - name: Check out the bars branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          ARCHIVE="$RUNNER_TEMP/bars-archive"
+          echo "ARCHIVE=$ARCHIVE" >> "$GITHUB_ENV"
+          if git ls-remote --exit-code --heads origin bars >/dev/null; then
+            git fetch --depth=1 origin bars:refs/remotes/origin/bars
+            git worktree add -B bars "$ARCHIVE" origin/bars
+          else
+            # First run: create `bars` as an orphan branch (no shared history with main).
+            git worktree add --detach "$ARCHIVE"
+            cd "$ARCHIVE"
+            git checkout --orphan bars
+            git rm -rf --quiet .
+          fi
+      - name: Archive 30-minute bars
+        run: python scripts/archive_bars.py --archive-dir "$ARCHIVE" ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: Commit and push to bars
+        if: ${{ !inputs.dry_run }}
+        run: |
+          cd "$ARCHIVE"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+            exit 0
+          fi
+          git commit -m "data: 30m bars $(TZ=America/New_York date +%Y-%m-%d)"
+          for i in 1 2 3 4; do
+            git push -u origin bars && exit 0
+            sleep $((i * 10))
+            git pull --rebase origin bars || true
+          done
+          echo "Push to bars failed after retries" >&2
+          exit 1
+      - name: Open an alert issue on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="30m bar archive run failed $(TZ=America/New_York date +%Y-%m-%d)"
+          BODY="The weekly 30-minute bar archive failed, so this week's bars were not saved. The next weekly run re-fetches a month, so one miss loses nothing; two or more in a row start to. Run log: ${RUN_URL}"
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi
