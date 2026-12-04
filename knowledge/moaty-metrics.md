@@ -465,6 +465,19 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   small net move is noise and is deliberately not penalized.
 - **User one-liner:** "Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut."
 
+## atrp_regime (Daily range regime / ATRP — PWA Picks, Morning, Watch, trade ticket, 2026-12-04)
+- **Source:** `scripts/price_history.atrp_stats()` from Yahoo daily bars (the same 1-year pull
+  that feeds `close_spark`), written each EOD picks run to the DERIVED
+  `data/picks/atrp_latest.json`. The PWA applies `ATRP_ELEVATED_RATIO` (1.2) at render time.
+- **Definition:** ATRP = Wilder ATR(14) ÷ close × 100. Ratio = today's ATRP ÷ its 50-session
+  average. Streak = sessions in a row above that average. Pre-run normal = the 50-session
+  average that ended the day before the streak began (a long run pulls the rolling average up
+  and hides itself).
+- **Signals:** a regime flag for sizing and patience, not an entry signal (concept from a trader
+  discussing TTWO after the GTA VI launch). Wider normal range → wider stop → fewer shares for
+  the same dollar risk; tight entries tend to chop. No Focus score effect.
+- **User one-liner:** "How wide the stock's daily range is as a % of price, compared with its own 50-day average — when it runs well above normal, use a wider stop and a smaller position, and expect choppier entries."
+
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived
   from columns already in `picks_latest.csv` (`Price`, `Avg Volume`, `ATR`, `EPS YoY TTM`,
