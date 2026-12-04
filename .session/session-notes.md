@@ -294,3 +294,24 @@ for b in [0, 0.5, 1]:
 **Side effects checked:** the picks gate (`fetchEodRun`) only queries `event=workflow_dispatch` runs, so a skipped backstop run can't satisfy it. Skipped runs don't write `fetch_log.csv`, don't commit, don't ping healthchecks. The old ~14:48 ET daily intraday snapshot from the backstop goes away; the 15:50 Cloudflare pre-close collect still writes one.
 
 **Next:** after merge, confirm the next schedule-event `Daily Snapshot` run logs `SKIP:`.
+
+---
+
+## 2026-12-04 — Price bars: 21EMA reclaim + weekly 30-minute archive (ADR-015)
+
+**Status:** PR open, safe to close once it merges. Owner said "Build both" after a design pass (advisors: swing trader, data engineer, cost skeptic).
+
+**Decided (ADR-015):** no daily-bar store (Yahoo keeps daily bars for decades); 21EMA computed live from ~6 months of closes (measured: 63 bars within 0.02% of a 2-year EMA, a 1-month pull is ~1% off); only 30-minute bars are archived, because Yahoo drops them after ~60 days.
+
+**Landed:**
+- `price_history.fetch_ema21` / `ema_last` / `daily_closes_from_chart`: 21EMA as of yesterday's close, `None` below 63 closes, never fatal.
+- `collect_morning.attach_ema21_refs`: appends `("ema21", ema)` last to the reclaim refs (picks and watch), so prior low and 50MA keep precedence. No new columns: `reclaim_ref = ema21`.
+- PWA: `RECLAIM_REF_LABELS` (Morning card "Reclaimed 21EMA"); watch card "Ref (21EMA)" from the public row.
+- `scripts/archive_bars.py` + `.github/workflows/archive_bars.yml`: orphan `bars` branch, `30m/YYYY/YYYY-Www.csv.gz` write-once, picks over the last 10 sessions + SPY/QQQ/IWM, completed 09:30–15:30 ET bars only (DST-safe), high-water-mark dedupe. `tests.yml` ignores `bars`. Local end-to-end run: 5 tickers → 1,340 bars, 25 KB; re-run writes nothing.
+- Docs: ADR-015, README configurable params, CLAUDE.md, scripts/CLAUDE.md, docs/CLAUDE.md. Release 2026.12.04, sw v110.
+
+**Tests:** CI-equivalent run 975 pass. Playwright page tests could not run here (browser downloads are disabled in this sandbox); the page script passes `node --check`.
+
+**Not verified:** Yahoo 6-month pulls and the `bars` push from GitHub Actions; the orphan-branch steps were rehearsed against a local bare remote only.
+
+**Next:** BARS-P2-FIRST (dispatch the archive once after merge), BARS-P1-LIVE (check the `ema21:` log line on the next 10:05 run). Not touched, per owner: the two Focus bugs and PICKS-SPLIT.
