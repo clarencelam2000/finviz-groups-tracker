@@ -223,3 +223,62 @@ class TestFocusLiquidityAndEarningsScoring:
             assert noe_badge.count() == 0, "No known earnings should NOT show the collapsed-row badge"
 
             browser.close()
+
+
+@pytest.mark.functional
+class TestFocusRotationGroupStrength:
+    """EMRG-15: group strength is a percentile among ALL industries; a Rotation group
+    uses the better of its sustained-strength and regime percentiles, so a comeback
+    group's stock is no longer buried for its lagging 6-month ranks."""
+    PORT = 8186
+    server = TestFocusLiquidityAndEarningsScoring.server
+    _open_picks_focus = TestFocusLiquidityAndEarningsScoring._open_picks_focus
+
+    @staticmethod
+    def _industry_deltas():
+        # 12 industries. "Comeback Inc" is worst on month+quarter+half ranks but best on
+        # regime; "Steady Co" is 2nd-best on ranks with a middling regime.
+        rows = ["date,name,rank_month,rank_quarter,rank_half,regime_short_long"]
+        rows.append("2026-06-25,Comeback Inc,12,12,12,0.70")
+        rows.append("2026-06-25,Steady Co,2,2,2,0.00")
+        for i in range(10):
+            r = 3 + i if i < 9 else 1
+            rows.append(f"2026-06-25,Other {i},{r},{r},{r},{-0.5 + i * 0.05:.2f}")
+        return "\n".join(rows) + "\n"
+
+    def test_rotation_comeback_outscores_on_group_strength(self):
+        from playwright.sync_api import sync_playwright
+
+        body = _multi_row_csv([
+            {"ticker": "CMBK", "Ticker": "CMBK", "group": "Comeback Inc",
+             "list_category": "rotation", "grp_sum_mid_rank": "36"},
+            {"ticker": "STDY", "Ticker": "STDY", "group": "Steady Co",
+             "list_category": "leaders", "grp_sum_mid_rank": "6"},
+        ])
+        deltas = self._industry_deltas()
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            # Registered first; Playwright tries the most recently added route first, so the
+            # generic **/deltas.csv stub in _open_picks_focus would win — override after.
+            orig_route = page.route
+
+            def route(pattern, handler):
+                if pattern == "**/deltas.csv":
+                    handler = (lambda r: r.fulfill(body=deltas, content_type="text/plain")
+                               if "/industries/" in r.request.url
+                               else r.fulfill(body="date,name\n", content_type="text/plain"))
+                return orig_route(pattern, handler)
+            page.route = route
+            self._open_picks_focus(page, body)
+
+            def score_for(ticker):
+                row = page.locator(f"text={ticker}").locator(
+                    "xpath=ancestor::div[contains(@onclick,'__togglePickRow')]")
+                return int(row.locator(".text-indigo-300").inner_text().strip())
+
+            cmbk, stdy = score_for("CMBK"), score_for("STDY")
+            # Old rule (raw grp_sum_mid_rank) put CMBK at group 0 vs STDY at 1 → CMBK lower.
+            assert cmbk > stdy, f"Rotation comeback CMBK ({cmbk}) should outscore STDY ({stdy})"
+            browser.close()

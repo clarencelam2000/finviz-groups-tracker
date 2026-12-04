@@ -1,6 +1,184 @@
 {
-  "current": "v8",
+  "current": "v9",
   "versions": [
+    {
+      "version": "v9",
+      "effective_date": "2026-12-04",
+      "description": "EMRG-15 (on top of v8, which keeps the 3-up burst penalty): the Focus group-strength component is now on one shared scale — the group's percentile among ALL industries on the latest delta date — instead of raw grp_sum_mid_rank min-maxed within the Focus pool. Rotation-tagged groups use the better of their sustained-strength percentile and their regime_short_long percentile (a comeback group is weak on the 6-month clock by construction); max, never a sum. Weights, penalties, base filter and the inverted min-max step itself are unchanged. Falls back to the v8 rule (raw grp_sum_mid_rank) when industry deltas are not loaded.",
+      "params": {
+        "base_filter": {
+          "min_market_cap_b": 5,
+          "volatility_floor": {
+            "cols": [
+              "Volatility W",
+              "ATR",
+              "Price"
+            ],
+            "formula": "atr_pct = ATR / Price * 100",
+            "min_exclusive_pct": 1.0,
+            "logic": "or",
+            "note": "Row excluded if Volatility W % < 1.0 OR atr_pct < 1.0. NaN in either metric does not exclude — only a positively-measured low value does. Added 2026-09-02 (VOLATILITY_FLOOR_PCT); see docs/CLAUDE.md § PWA display thresholds."
+          },
+          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') — parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
+          "ma_positioning": {
+            "logic": "any",
+            "conditions": [
+              "SMA50 > 0",
+              "SMA200 > 0",
+              "SMA50 > SMA20"
+            ],
+            "columns": [
+              "SMA50",
+              "SMA200",
+              "SMA20"
+            ],
+            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') — strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
+          }
+        },
+        "all_view_sort": {
+          "primary": "list_category",
+          "category_order": [
+            "rotation",
+            "leaders",
+            "emerging",
+            "accel",
+            "rs_new_high",
+            "all_green"
+          ],
+          "secondary": "group",
+          "secondary_note": "Column name in picks.csv is 'group' (part of PICKS_LEAD_COLS). Within each category, groups appear alphabetically.",
+          "tertiary": {
+            "col": "atr_ext_50",
+            "direction": "asc",
+            "note": "Least-extended first within each group."
+          }
+        },
+        "focus_dq": {
+          "volatility_floor": {
+            "cols": [
+              "Volatility W",
+              "ATR",
+              "Price"
+            ],
+            "formula": "atr_pct = ATR / Price * 100",
+            "min_exclusive_pct": 1.0,
+            "logic": "or",
+            "note": "Same gate as base_filter.volatility_floor above, also enforced inside isFocusEligible() directly — two of the three isFocusEligible() call sites in docs/index.html don't also call passesPicksBaseFilter, so the gate is duplicated at the predicate level (passesVolatilityFloor()) to avoid drift, not duplicated logic."
+          },
+          "atr": {
+            "col": "atr_ext_50",
+            "min_exclusive": 0,
+            "max_inclusive": 4.0,
+            "note": "atr_ext_50 <= 0 means price is at or below the 50MA (not actionable). > ATR_EXT_ACTIONABLE means over-extended. Both are hard disqualifications."
+          },
+          "liquidity": {
+            "col": "avg_dollar_volume",
+            "formula": "Price * Avg Volume (both parsed from picks.csv Finviz-format strings; 'Avg Volume' uses K/M/B/T suffixes, not the market-cap suffix scale)",
+            "min_inclusive": 30000000,
+            "note": "Added in Phase 3d (FOCUS_MIN_DOLLAR_VOL). NaN in either input -> excluded. isFocusEligible() in docs/index.html requires this gate AND the atr gate AND the volatility floor above; a row failing any is not a Focus candidate."
+          }
+        },
+        "focus_score": {
+          "formula": "focus_score = base * (1 - extPenaltyFrac) * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPenaltyFrac) * (1 - burstPenaltyFrac)",
+          "base_formula": "FOCUS_W_GROUP * normGroup + FOCUS_W_TIGHT * normTight + FOCUS_W_QUIET * normQuiet",
+          "weights": {
+            "group": 0.2,
+            "tight": 0.4,
+            "quiet": 0.4
+          },
+          "components": {
+            "group": {
+              "col": "grp_sum_mid_rank (fallback only)",
+              "source": "industries/deltas.csv latest date: rank_month+rank_quarter+rank_half, regime_short_long",
+              "formula": "pct_mid = share of industries with a worse (higher) rank sum; pct_regime = share with a lower regime_short_long; group_pct = max(pct_mid, pct_regime) if the group has any list_category=='rotation' row else pct_mid; raw = 1 - group_pct",
+              "direction": "lower_is_better",
+              "note": "Percentile = (count strictly worse) / (n-1) over all industries with a value; ties share a value. Shared 0-1 scale so the two clocks are comparable before the existing inverted min-max. Fallback when industry deltas are missing: raw grp_sum_mid_rank (v8 behaviour)."
+            },
+            "tight": {
+              "cols": [
+                "risk_20ma_pct",
+                "risk_50ma_pct"
+              ],
+              "selection": "min of positive values only",
+              "direction": "lower_is_better",
+              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive → NaN (treated as 0.5 by normalization)."
+            },
+            "quiet": {
+              "col": "range_atr",
+              "direction": "lower_is_better",
+              "note": "Today's high-low range divided by ATR. Narrower = more orderly day."
+            }
+          },
+          "normalization": {
+            "method": "inverted_minmax",
+            "fallback_method": "rank_percentile",
+            "fallback_threshold_col": "FOCUS_MIN_POOL",
+            "fallback_threshold": 5,
+            "all_equal_default": 0.5,
+            "nan_default": 0.5,
+            "n1_default": 1.0,
+            "note": "Inverted: lower raw value → higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min–max to avoid jumpy scores. All-equal in a component → everyone gets 0.5. NaN → 0.5 (neutral contribution). n=1 candidate → JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
+          },
+          "extension_penalty": {
+            "col": "atr_ext_50",
+            "ramp_start": 2.5,
+            "ramp_end": 4.0,
+            "max_fraction": 0.5,
+            "formula": "extPenaltyT = clamp((atr_ext - 2.5) / (4.0 - 2.5), 0, 1); extPenaltyFrac = 0.5 * extPenaltyT",
+            "note": "0 penalty below 2.5×. Ramps linearly to 50% haircut at 4.0× (ATR_EXT_ACTIONABLE)."
+          },
+          "liquidity_penalty": {
+            "col": "avg_dollar_volume",
+            "ramp_start": 60000000,
+            "floor": 30000000,
+            "max_fraction": 0.3,
+            "formula": "liqPenaltyT = clamp((60_000_000 - dolVol) / (60_000_000 - 30_000_000), 0, 1); liqPenaltyFrac = 0.3 * liqPenaltyT",
+            "note": "Added in Phase 3d (LIQUIDITY_PENALTY_START / LIQUIDITY_PENALTY_MAX). 0 penalty at/above $60M avg $ volume; ramps to 30% haircut right above the $30M floor (below which the row is excluded entirely by focus_dq.liquidity, not penalized). NaN dollar volume -> 0 penalty in the raw formula, but is unreachable for actual Focus candidates since focus_dq.liquidity already excludes NaN."
+          },
+          "earnings_penalty": {
+            "caution_days": 10,
+            "imminent_days": 3,
+            "max_fraction": 0.7,
+            "post_earnings_carryover_days": 1,
+            "post_earnings_carryover_fraction": 0.25,
+            "formula": "d = daysUntil(Earnings column, as_of); if d == -1: 0.7 * 0.25; elif d < -1 or d >= 10: 0; elif d <= 3: 0.7 (flat max); else: 0.7 * (10 - d) / (10 - 3)",
+            "note": "Added in Phase 3d (EARNINGS_IMMINENT_DAYS / EARNINGS_CAUTION_DAYS / EARNINGS_PENALTY_MAX / POST_EARNINGS_PENALTY_FRAC). Parses the Finviz 'Earnings' column ('Mon DD' + optional /a after-close or /b before-open suffix; no year given, inferred from the reference date, rolling forward a year if >180 days in the past). CRITICAL for replay: docs/index.html always computes daysUntil relative to the VIEWER'S WALL-CLOCK 'now' at render time -- it is NOT a pure function of the stored row. scripts/replay_picks.py instead uses the replay --date as the 'as_of' reference, which reproduces what a viewer would have seen live on that date, not what re-running the parser today would produce for a past date. This is a deliberate, documented divergence, not a bug."
+          },
+          "overhead_penalty": {
+            "col": "52W High",
+            "ramp_start": 8,
+            "ramp_end": 30,
+            "max_fraction": 0.2,
+            "formula": "ohMag = -parse('52W High'); overheadPenaltyT = clamp((ohMag - 8) / (30 - 8), 0, 1); overheadPenaltyFrac = 0.20 * overheadPenaltyT",
+            "note": "Added Phase 2 (OVERHEAD_PENALTY_START / OVERHEAD_PENALTY_END / OVERHEAD_PENALTY_MAX). '52W High' is a signed % string like '-14.1%' (distance from the 52-week high, usually <= 0); ohMag = -parsed value = % below the 52-week high (positive). Finviz data can occasionally lag and report a positive '52W High' when a stock has already broken to a new high before the stored high catches up -- ohMag then goes negative, which the formula's clamp(...,0,1) already floors to 0 penalty, same as an ordinary near-high row; no special-casing needed (same graceful handling in the Phase-1 Launch-ready chip's ohMag <= LAUNCH_NEAR_HIGH_PCT checks). NaN/unparseable -> 0 penalty (isNaN->0, same convention as extension_penalty). 0 penalty at/below 8% below the high (near-high free zone, aligned with the Phase-1 Launch-ready chip's LAUNCH_NEAR_HIGH_PCT); ramps linearly to a 20% haircut at/above 30% below the high (calibrated to the live pool's ~p25 ohMag, ~28.6%). Deliberately kept below the extension(50%) and earnings(70%) penalty ceilings so overhead supply is a tiebreaker among Focus candidates, not a veto (v1 conservative; may raise MAX to 0.30 later)."
+          },
+          "burst_penalty": {
+            "cols": [
+              "close_spark",
+              "ATR"
+            ],
+            "up_streak": 3,
+            "ramp_start": 2.0,
+            "ramp_end": 4.0,
+            "max_fraction": 0.5,
+            "formula": "c = close_spark closes (oldest->newest); fires only if c[-1]>c[-2]>c[-3]>c[-4]; burst_atr = (c[-1] - c[-4]) / ATR; burstPenaltyT = clamp((burst_atr - 2.0) / (4.0 - 2.0), 0, 1); burstPenaltyFrac = 0.5 * burstPenaltyT",
+            "note": "Owner's locked R2 (Oct 8 2026, Muse study: 3-up + >2 ATR burst raised -1 ATR first-touch stop-outs 48.1% vs 40.9% baseline, 13/14 names). Plain 3-up closes with a small net move get NO penalty (the study found plain 3-up is noise) -- the up-streak is a gate, the ATR magnitude drives the ramp. Max 50% at 4 ATR set by the owner 2026-12-02. Demotion, never a veto (no DQ). ATR = Finviz ATR(14) column. Blank/short close_spark (Yahoo failed, stale bar, or rows before 2026-12-02) or missing ATR -> 0 penalty. Applies in the n=1 branch too, like the liquidity/earnings/overhead haircuts."
+          }
+        },
+        "focus_sort": {
+          "col": "focus_score",
+          "direction": "desc"
+        },
+        "atr_bands": {
+          "emerald_max": 4.0,
+          "amber_max": 8.0,
+          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0×); amber = caution (4.0–8.0×); red = trim candidate (≥ 8.0×). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald ≤5×' — the actual code cutoff is 4.0× (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
+        }
+      },
+      "known_gaps": {
+        "note": "v9 changes the focus_score group component (EMRG-15): an all-industry percentile from industries/deltas.csv on the picks date, max(mid, regime) for Rotation-tagged groups. The score now depends on industry deltas, not just picks.csv: the PWA and scripts/replay_picks.py both read the delta rows for the picks date and fall back to raw grp_sum_mid_rank (v8 rule) when that date has no rows; a group absent from that date's deltas gets NaN (neutral after normalization). Base filter, focus_dq (incl. the v6 volatility floor), weights and penalties are unchanged from v8 (including the 3-up burst penalty). Still NOT modeled: the opt-in Phase 4 Ariel-match filter, renderMorning's direct volatility-floor gate, and the earnings_penalty wall-clock-vs-replay-date divergence (see v2/v6 notes)."
+      }
+    },
     {
       "version": "v8",
       "effective_date": "2026-12-02",
@@ -507,11 +685,11 @@
     {
       "version": "v5",
       "effective_date": "2026-08-25",
-      "description": "Adds the new all_green bucket (selector v3, 2026-08-24) to the All-view category display order, appended last (lowest priority, matches selector fill order). No other param changed from v4 \u2014 weights, penalties, base filter, atr_bands are unchanged and repeated here for a self-contained entry.",
+      "description": "Adds the new all_green bucket (selector v3, 2026-08-24) to the All-view category display order, appended last (lowest priority, matches selector fill order). No other param changed from v4 — weights, penalties, base filter, atr_bands are unchanged and repeated here for a self-contained entry.",
       "params": {
         "base_filter": {
           "min_market_cap_b": 5,
-          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') \u2014 parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
+          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') — parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
           "ma_positioning": {
             "logic": "any",
             "conditions": [
@@ -524,7 +702,7 @@
               "SMA200",
               "SMA20"
             ],
-            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') \u2014 strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
+            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') — strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
           }
         },
         "all_view_sort": {
@@ -579,7 +757,7 @@
               ],
               "selection": "min of positive values only",
               "direction": "lower_is_better",
-              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive \u2192 NaN (treated as 0.5 by normalization)."
+              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive → NaN (treated as 0.5 by normalization)."
             },
             "quiet": {
               "col": "range_atr",
@@ -595,7 +773,7 @@
             "all_equal_default": 0.5,
             "nan_default": 0.5,
             "n1_default": 1.0,
-            "note": "Inverted: lower raw value \u2192 higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min\u2013max to avoid jumpy scores. All-equal in a component \u2192 everyone gets 0.5. NaN \u2192 0.5 (neutral contribution). n=1 candidate \u2192 JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
+            "note": "Inverted: lower raw value → higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min–max to avoid jumpy scores. All-equal in a component → everyone gets 0.5. NaN → 0.5 (neutral contribution). n=1 candidate → JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
           },
           "extension_penalty": {
             "col": "atr_ext_50",
@@ -603,7 +781,7 @@
             "ramp_end": 4.0,
             "max_fraction": 0.5,
             "formula": "extPenaltyT = clamp((atr_ext - 2.5) / (4.0 - 2.5), 0, 1); extPenaltyFrac = 0.5 * extPenaltyT",
-            "note": "0 penalty below 2.5\u00d7. Ramps linearly to 50% haircut at 4.0\u00d7 (ATR_EXT_ACTIONABLE)."
+            "note": "0 penalty below 2.5×. Ramps linearly to 50% haircut at 4.0× (ATR_EXT_ACTIONABLE)."
           },
           "liquidity_penalty": {
             "col": "avg_dollar_volume",
@@ -638,7 +816,7 @@
         "atr_bands": {
           "emerald_max": 4.0,
           "amber_max": 8.0,
-          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0\u00d7); amber = caution (4.0\u20138.0\u00d7); red = trim candidate (\u2265 8.0\u00d7). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald \u22645\u00d7' \u2014 the actual code cutoff is 4.0\u00d7 (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
+          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0×); amber = caution (4.0–8.0×); red = trim candidate (≥ 8.0×). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald ≤5×' — the actual code cutoff is 4.0× (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
         }
       },
       "known_gaps": {
@@ -652,7 +830,7 @@
       "params": {
         "base_filter": {
           "min_market_cap_b": 5,
-          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') \u2014 parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
+          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') — parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
           "ma_positioning": {
             "logic": "any",
             "conditions": [
@@ -665,7 +843,7 @@
               "SMA200",
               "SMA20"
             ],
-            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') \u2014 strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
+            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') — strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
           }
         },
         "all_view_sort": {
@@ -719,7 +897,7 @@
               ],
               "selection": "min of positive values only",
               "direction": "lower_is_better",
-              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive \u2192 NaN (treated as 0.5 by normalization)."
+              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive → NaN (treated as 0.5 by normalization)."
             },
             "quiet": {
               "col": "range_atr",
@@ -735,7 +913,7 @@
             "all_equal_default": 0.5,
             "nan_default": 0.5,
             "n1_default": 1.0,
-            "note": "Inverted: lower raw value \u2192 higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min\u2013max to avoid jumpy scores. All-equal in a component \u2192 everyone gets 0.5. NaN \u2192 0.5 (neutral contribution). n=1 candidate \u2192 JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
+            "note": "Inverted: lower raw value → higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min–max to avoid jumpy scores. All-equal in a component → everyone gets 0.5. NaN → 0.5 (neutral contribution). n=1 candidate → JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
           },
           "extension_penalty": {
             "col": "atr_ext_50",
@@ -743,7 +921,7 @@
             "ramp_end": 4.0,
             "max_fraction": 0.5,
             "formula": "extPenaltyT = clamp((atr_ext - 2.5) / (4.0 - 2.5), 0, 1); extPenaltyFrac = 0.5 * extPenaltyT",
-            "note": "0 penalty below 2.5\u00d7. Ramps linearly to 50% haircut at 4.0\u00d7 (ATR_EXT_ACTIONABLE)."
+            "note": "0 penalty below 2.5×. Ramps linearly to 50% haircut at 4.0× (ATR_EXT_ACTIONABLE)."
           },
           "liquidity_penalty": {
             "col": "avg_dollar_volume",
@@ -778,7 +956,7 @@
         "atr_bands": {
           "emerald_max": 4.0,
           "amber_max": 8.0,
-          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0\u00d7); amber = caution (4.0\u20138.0\u00d7); red = trim candidate (\u2265 8.0\u00d7). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald \u22645\u00d7' \u2014 the actual code cutoff is 4.0\u00d7 (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
+          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0×); amber = caution (4.0–8.0×); red = trim candidate (≥ 8.0×). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald ≤5×' — the actual code cutoff is 4.0× (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
         }
       },
       "known_gaps": {
@@ -792,7 +970,7 @@
       "params": {
         "base_filter": {
           "min_market_cap_b": 5,
-          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') \u2014 parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
+          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') — parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
           "ma_positioning": {
             "logic": "any",
             "conditions": [
@@ -805,7 +983,7 @@
               "SMA200",
               "SMA20"
             ],
-            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') \u2014 strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
+            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') — strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
           }
         },
         "all_view_sort": {
@@ -859,7 +1037,7 @@
               ],
               "selection": "min of positive values only",
               "direction": "lower_is_better",
-              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive \u2192 NaN (treated as 0.5 by normalization)."
+              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive → NaN (treated as 0.5 by normalization)."
             },
             "quiet": {
               "col": "range_atr",
@@ -875,7 +1053,7 @@
             "all_equal_default": 0.5,
             "nan_default": 0.5,
             "n1_default": 1.0,
-            "note": "Inverted: lower raw value \u2192 higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min\u2013max to avoid jumpy scores. All-equal in a component \u2192 everyone gets 0.5. NaN \u2192 0.5 (neutral contribution). n=1 candidate \u2192 JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
+            "note": "Inverted: lower raw value → higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min–max to avoid jumpy scores. All-equal in a component → everyone gets 0.5. NaN → 0.5 (neutral contribution). n=1 candidate → JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
           },
           "extension_penalty": {
             "col": "atr_ext_50",
@@ -883,7 +1061,7 @@
             "ramp_end": 4.0,
             "max_fraction": 0.5,
             "formula": "extPenaltyT = clamp((atr_ext - 2.5) / (4.0 - 2.5), 0, 1); extPenaltyFrac = 0.5 * extPenaltyT",
-            "note": "0 penalty below 2.5\u00d7. Ramps linearly to 50% haircut at 4.0\u00d7 (ATR_EXT_ACTIONABLE)."
+            "note": "0 penalty below 2.5×. Ramps linearly to 50% haircut at 4.0× (ATR_EXT_ACTIONABLE)."
           },
           "liquidity_penalty": {
             "col": "avg_dollar_volume",
@@ -910,7 +1088,7 @@
         "atr_bands": {
           "emerald_max": 4.0,
           "amber_max": 8.0,
-          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0\u00d7); amber = caution (4.0\u20138.0\u00d7); red = trim candidate (\u2265 8.0\u00d7). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald \u22645\u00d7' \u2014 the actual code cutoff is 4.0\u00d7 (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
+          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0×); amber = caution (4.0–8.0×); red = trim candidate (≥ 8.0×). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald ≤5×' — the actual code cutoff is 4.0× (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
         }
       },
       "known_gaps": {
@@ -920,11 +1098,11 @@
     {
       "version": "v2",
       "effective_date": "2026-07-01",
-      "description": "Adds Phase 3d Focus liquidity gate/penalty and earnings-proximity penalty on top of v1 (docs/index.html PR #224, merged 2026-07-01 11:49 -07:00 / commit dc64b90). Base filter, All-view sort, focus_sort, and atr_bands are unchanged from v1 (repeated here for a self-contained entry). The Phase 4 Ariel-match filter (PR #226, same day) is intentionally NOT modeled here \u2014 it's a separate, optional display layer versioned in data/picks/ariel_match_config.json (no anti-drift guard by design; see that file's header).",
+      "description": "Adds Phase 3d Focus liquidity gate/penalty and earnings-proximity penalty on top of v1 (docs/index.html PR #224, merged 2026-07-01 11:49 -07:00 / commit dc64b90). Base filter, All-view sort, focus_sort, and atr_bands are unchanged from v1 (repeated here for a self-contained entry). The Phase 4 Ariel-match filter (PR #226, same day) is intentionally NOT modeled here — it's a separate, optional display layer versioned in data/picks/ariel_match_config.json (no anti-drift guard by design; see that file's header).",
       "params": {
         "base_filter": {
           "min_market_cap_b": 5,
-          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') \u2014 parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
+          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') — parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
           "ma_positioning": {
             "logic": "any",
             "conditions": [
@@ -937,7 +1115,7 @@
               "SMA200",
               "SMA20"
             ],
-            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') \u2014 strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
+            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') — strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
           }
         },
         "all_view_sort": {
@@ -991,7 +1169,7 @@
               ],
               "selection": "min of positive values only",
               "direction": "lower_is_better",
-              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive \u2192 NaN (treated as 0.5 by normalization)."
+              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive → NaN (treated as 0.5 by normalization)."
             },
             "quiet": {
               "col": "range_atr",
@@ -1007,7 +1185,7 @@
             "all_equal_default": 0.5,
             "nan_default": 0.5,
             "n1_default": 1.0,
-            "note": "Inverted: lower raw value \u2192 higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min\u2013max to avoid jumpy scores. All-equal in a component \u2192 everyone gets 0.5. NaN \u2192 0.5 (neutral contribution). n=1 candidate \u2192 JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
+            "note": "Inverted: lower raw value → higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min–max to avoid jumpy scores. All-equal in a component → everyone gets 0.5. NaN → 0.5 (neutral contribution). n=1 candidate → JS short-circuits and assigns score 1.0 before normalization runs (no penalties applied)."
           },
           "extension_penalty": {
             "col": "atr_ext_50",
@@ -1015,7 +1193,7 @@
             "ramp_end": 4.0,
             "max_fraction": 0.5,
             "formula": "extPenaltyT = clamp((atr_ext - 2.5) / (4.0 - 2.5), 0, 1); extPenaltyFrac = 0.5 * extPenaltyT",
-            "note": "0 penalty below 2.5\u00d7. Ramps linearly to 50% haircut at 4.0\u00d7 (ATR_EXT_ACTIONABLE)."
+            "note": "0 penalty below 2.5×. Ramps linearly to 50% haircut at 4.0× (ATR_EXT_ACTIONABLE)."
           },
           "liquidity_penalty": {
             "col": "avg_dollar_volume",
@@ -1042,7 +1220,7 @@
         "atr_bands": {
           "emerald_max": 4.0,
           "amber_max": 8.0,
-          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0\u00d7); amber = caution (4.0\u20138.0\u00d7); red = trim candidate (\u2265 8.0\u00d7). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald \u22645\u00d7' \u2014 the actual code cutoff is 4.0\u00d7 (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
+          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0×); amber = caution (4.0–8.0×); red = trim candidate (≥ 8.0×). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald ≤5×' — the actual code cutoff is 4.0× (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
         }
       },
       "known_gaps": {
@@ -1056,7 +1234,7 @@
       "params": {
         "base_filter": {
           "min_market_cap_b": 5,
-          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') \u2014 parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
+          "note": "'Market Cap' column in picks.csv stores raw Finviz strings (e.g. '345.79B', '456M', '1.2T') — parse with a _parse_cap_b equivalent (strip B/M/T/K suffix, multiply by 1000/1/0.001/0.000001) before comparing to this float threshold. Row is excluded if parsed billions <= 5.",
           "ma_positioning": {
             "logic": "any",
             "conditions": [
@@ -1069,7 +1247,7 @@
               "SMA200",
               "SMA20"
             ],
-            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') \u2014 strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
+            "note": "SMA* columns are % distance from MA (e.g. 5.2 = price is 5.2% above that MA), stored as strings that may or may not include a '%' suffix (e.g. '8.33%' or '8.33') — strip '%' before parsing. SMA50 > SMA20 in % terms is equivalent to 20MA price > 50MA price (classic uptrend). A row passes if ANY condition holds. All three NaN = fails."
           }
         },
         "all_view_sort": {
@@ -1115,7 +1293,7 @@
               ],
               "selection": "min of positive values only",
               "direction": "lower_is_better",
-              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive \u2192 NaN (treated as 0.5 by normalization)."
+              "note": "Nearest MA stop below the price. risk_50ma_pct is always positive for Focus members (price > 50MA is the DQ gate). risk_20ma_pct only qualifies if > 0 (20MA is below price). Takes the smaller of the two qualifying values. If both are NaN or non-positive → NaN (treated as 0.5 by normalization)."
             },
             "quiet": {
               "col": "range_atr",
@@ -1131,7 +1309,7 @@
             "all_equal_default": 0.5,
             "nan_default": 0.5,
             "n1_default": 1.0,
-            "note": "Inverted: lower raw value \u2192 higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min\u2013max to avoid jumpy scores. All-equal in a component \u2192 everyone gets 0.5. NaN \u2192 0.5 (neutral contribution). n=1 candidate \u2192 JS short-circuits and assigns score 1.0 before normalization runs (no extension penalty applied)."
+            "note": "Inverted: lower raw value → higher normalized score (1.0 = best). When pool < 5, rank-based percentile replaces min–max to avoid jumpy scores. All-equal in a component → everyone gets 0.5. NaN → 0.5 (neutral contribution). n=1 candidate → JS short-circuits and assigns score 1.0 before normalization runs (no extension penalty applied)."
           },
           "extension_penalty": {
             "col": "atr_ext_50",
@@ -1139,7 +1317,7 @@
             "ramp_end": 4.0,
             "max_fraction": 0.5,
             "formula": "penaltyT = clamp((atr_ext - 2.5) / (4.0 - 2.5), 0, 1); penaltyFrac = 0.5 * penaltyT",
-            "note": "0 penalty below 2.5\u00d7. Ramps linearly to 50% haircut at 4.0\u00d7 (ATR_EXT_ACTIONABLE). focus_score is always in [0, 1]."
+            "note": "0 penalty below 2.5×. Ramps linearly to 50% haircut at 4.0× (ATR_EXT_ACTIONABLE). focus_score is always in [0, 1]."
           }
         },
         "focus_sort": {
@@ -1149,7 +1327,7 @@
         "atr_bands": {
           "emerald_max": 4.0,
           "amber_max": 8.0,
-          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0\u00d7); amber = caution (4.0\u20138.0\u00d7); red = trim candidate (\u2265 8.0\u00d7). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald \u22645\u00d7' \u2014 the actual code cutoff is 4.0\u00d7 (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
+          "note": "Display-only color bands on atr_ext_50. Emerald = actionable zone (< 4.0×); amber = caution (4.0–8.0×); red = trim candidate (≥ 8.0×). NOTE: the Guide tooltip in docs/index.html (near line 526) incorrectly says 'emerald ≤5×' — the actual code cutoff is 4.0× (ATR_EXT_ACTIONABLE). Do not 'fix' this JSON to say 5.0; the code is the source of truth. Fix the guide text separately."
         }
       },
       "known_gaps": {

@@ -314,8 +314,16 @@ RULES = {
 
 def compare_rules(deltas: pd.DataFrame, snapshots: pd.DataFrame,
                   rule_names: list[str] | None = None,
-                  horizons: list[int] = HORIZONS) -> pd.DataFrame:
+                  horizons: list[int] = HORIZONS,
+                  benchmark: pd.DataFrame | None = None) -> pd.DataFrame:
     """Score every named rule on the same dates and horizons.
+
+    With `benchmark` (EMRG-18), every date is also labelled by market tape —
+    "chop" at or below the median SPY efficiency ratio over the scored dates,
+    "trend" above it — and the result carries one extra row set per tape.
+    Dates without an efficiency ratio (warm-up, missing SPY) count only in
+    "all". The split is a median cut, so the two tapes are always ~equal size;
+    it says "choppier vs trendier half of this sample", not an absolute level.
 
     Returns one row per (rule, horizon): average selection size, mean excess
     return vs the day's full cross-section, and the share of days the selection
@@ -323,17 +331,26 @@ def compare_rules(deltas: pd.DataFrame, snapshots: pd.DataFrame,
     forward windows, so the numbers are directly comparable.
     """
     names = rule_names or list(RULES)
-    cols = ["rule", "horizon", "n_dates", "avg_picks", "excess_mean", "hit_rate"]
+    cols = ["tape", "rule", "horizon", "n_dates", "avg_picks", "excess_mean", "hit_rate"]
     if len(deltas) == 0 or len(snapshots) == 0:
         return pd.DataFrame(columns=cols)
     perf = perf_matrix(snapshots)
     dates = list(perf.index)
     pos = {d: i for i, d in enumerate(dates)}
 
+    tape_of: dict = {}
+    if benchmark is not None and len(benchmark):
+        eff = efficiency_series(benchmark)
+        scored = eff[eff.index.isin(set(deltas["date"]))].dropna()
+        if len(scored):
+            cut = float(scored.median())
+            tape_of = {d: ("chop" if v <= cut else "trend") for d, v in scored.items()}
+
     acc: dict = {(r, h): [] for r in names for h in horizons}
     for date, day in deltas.groupby("date", sort=True):
         if date not in pos:
             continue
+        tape = tape_of.get(date)
         picks = {r: RULES[r](day) for r in names}
         start = pos[date] + 1
         for h in horizons:
@@ -345,21 +362,24 @@ def compare_rules(deltas: pd.DataFrame, snapshots: pd.DataFrame,
                 v = fwd[fwd.index.isin(picks[r])]
                 if len(v) == 0:
                     continue
-                acc[(r, h)].append((len(v), log_to_pct(float(v.mean())) - day_mean))
+                acc[(r, h)].append((tape, len(v), log_to_pct(float(v.mean())) - day_mean))
 
     rows = []
-    for (r, h), vals in acc.items():
-        if not vals:
-            continue
-        exc = [e for _, e in vals]
-        rows.append({
-            "rule": r, "horizon": h, "n_dates": len(vals),
-            "avg_picks": float(np.mean([n for n, _ in vals])),
-            "excess_mean": float(np.mean(exc)),
-            "hit_rate": float(np.mean([e > 0 for e in exc])),
-        })
+    tapes = ["all"] + (["chop", "trend"] if tape_of else [])
+    for (r, h), allvals in acc.items():
+        for tp in tapes:
+          vals = [(n, e) for t, n, e in allvals if tp == "all" or t == tp]
+          if not vals:
+              continue
+          exc = [e for _, e in vals]
+          rows.append({
+              "tape": tp, "rule": r, "horizon": h, "n_dates": len(vals),
+              "avg_picks": float(np.mean([n for n, _ in vals])),
+              "excess_mean": float(np.mean(exc)),
+              "hit_rate": float(np.mean([e > 0 for e in exc])),
+          })
     return pd.DataFrame(rows, columns=cols).sort_values(
-        ["horizon", "excess_mean"], ascending=[True, False])
+        ["horizon", "tape", "excess_mean"], ascending=[True, True, False])
 
 
 def print_rule_comparison(cmp_df: pd.DataFrame, horizons: list[int] | None = None) -> None:
@@ -369,15 +389,17 @@ def print_rule_comparison(cmp_df: pd.DataFrame, horizons: list[int] | None = Non
         return
     print("\n== Which cut makes more money? (excess vs the day's average group) ==")
     print("  Every rule scored on identical dates and identical forward windows.")
+    tapes = [t for t in ("all", "chop", "trend") if t in set(cmp_df["tape"])]
     for h in (horizons or sorted(cmp_df["horizon"].unique())):
-        g = cmp_df[cmp_df["horizon"] == h]
-        if len(g) == 0:
-            continue
-        print(f"\n  --- {h} sessions forward ---")
-        print(f"  {'rule':<22} {'picks/day':>9} {'excess':>8} {'hit':>6}  {'dates':>5}")
-        for _, r in g.iterrows():
-            print(f"  {r['rule']:<22} {r['avg_picks']:>9.1f} {r['excess_mean']:>+8.2f}"
-                  f" {100 * r['hit_rate']:>5.0f}% {int(r['n_dates']):>6}")
+        for tp in tapes:
+          g = cmp_df[(cmp_df["horizon"] == h) & (cmp_df["tape"] == tp)]
+          if len(g) == 0:
+              continue
+          print(f"\n  --- {h} sessions forward, {tp} tape ---")
+          print(f"  {'rule':<22} {'picks/day':>9} {'excess':>8} {'hit':>6}  {'dates':>5}")
+          for _, r in g.iterrows():
+              print(f"  {r['rule']:<22} {r['avg_picks']:>9.1f} {r['excess_mean']:>+8.2f}"
+                    f" {100 * r['hit_rate']:>5.0f}% {int(r['n_dates']):>6}")
 
 
 def efficiency_ratio(daily_pct: np.ndarray) -> float:
@@ -722,7 +744,9 @@ def main() -> None:
             if unknown:
                 raise SystemExit(f"unknown rule(s): {', '.join(unknown)}. "
                                  f"Available: {', '.join(RULES)}")
-        cmp_df = compare_rules(deltas, snapshots, names, horizons)
+        benchmark = pd.read_csv(BENCHMARK_CSV, dtype={"date": str}) \
+            if BENCHMARK_CSV.exists() else None
+        cmp_df = compare_rules(deltas, snapshots, names, horizons, benchmark)
         cmp_df.round(4).to_csv(COMPARE_CSV, index=False)
         print(f"Wrote {len(cmp_df)} rows -> {COMPARE_CSV}")
         print_rule_comparison(cmp_df, horizons)

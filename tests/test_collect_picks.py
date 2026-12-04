@@ -718,6 +718,9 @@ class TestSelectorRegistry:
             # v3 frozen when v4 (rotation bucket; leaders/accel/rs_new_high
             # slots cut to fund it) became active 2026-12-02.
             "v3": "258082f12d831b9bbbc08913df0b81d065e249465649afba5624fbcfe86a0e5b",
+            # v4 frozen when v5 (rotation 10->13, emerging 4->1; EMRG-17)
+            # became active 2026-12-02.
+            "v4": "bb110a4657e7a9b465359c00d9f36e10f1968cae46eed790917b4e4beff5b615",
         }
         for v in self._load()["versions"]:
             if v["version"] == SELECTOR_VERSION:
