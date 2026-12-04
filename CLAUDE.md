@@ -286,12 +286,21 @@ All Playwright-in-cloud work should first read
     both flows fail silently. Per ADR-010, a single Cloudflare trigger is now a *stronger* single
     point of failure than the old 3 independent triggers were, so both GitHub `schedule:`
     backstops (`collect.yml` and `collect_picks.yml`) are kept, not removed, by this design.
+  - **GitHub cron delay is now many hours (2026-12):** the picks backstop fired 12.5h, 19h and
+    22.7h late on Dec 1–3. A fire that lands mid-session must not write today's picks, so
+    `collect_picks.py` refuses before 16:30 ET and the backstop (`--backstop`) only fills a date
+    the gated run missed. See `knowledge/investigations/preclose-missing-2026-12-02.md`.
   - **Why a separate scheduler:** GitHub's `schedule:` cron drifts hours and is dropped under
     load; `workflow_dispatch` is event-driven and prompt. See `planning/cloudflare-cron-scheduler.md`
     and `knowledge/decisions/` for the full rationale.
   - Config constants (tick interval, per-job ET target times, `DISPATCH_WINDOW_MINUTES`) are
     documented in-code in `worker-cron/src/routing.js` and in `worker-cron/README.md`
     § Configurable parameters, per this repo's 3-places rule.
+- **Backstop gate (GH-CRON-DRIFT, 2026-12-04):** GitHub's delay on both `schedule:` backstops reached
+  19–24h in Dec 2026. `collect.yml`'s backstop now runs `scripts/backstop_gate.py` first and skips
+  everything unless that trading date lacks a settled snapshot (collected ≥ `BACKSTOP_SETTLED_ET`
+  16:30 ET) and it isn't mid-session; it also resets to the branch tip first. The text below
+  describes the original same-time design.
 - **Backstop: one GitHub cron** (`48 19 * * 1-5`) remains in `collect.yml` as redundancy. It
   fires at the *same time* as the Cloudflare EOD trigger (not a delayed fallback — GitHub cron is
   too timing-unreliable for that). The expected double-run is harmless: last-write-wins per date.

@@ -33,7 +33,7 @@ INDUSTRIES_SNAP_HEADER = "date,collected_at,group_type,name,stocks,market_cap,pe
 DELTA_HEADER = (
     "date,name,rank_day,rank_week,rank_month,rank_quarter,rank_half,rank_year,rank_ytd,"
     "rank_week_delta_5d,rank_ytd_delta_5d,momentum_score,momentum_confirmed,rank_agreement,"
-    "momentum_accel,regime_short_long,rank_trend_slope,rs_month,rs_score,rs_confirmed,"
+    "momentum_accel,regime_short_long,rank_trend_slope,rs_week,rs_month,rs_quarter,rs_half,rs_year,rs_score,rs_confirmed,"
     "beats_benchmark_week,beats_benchmark_month,beats_benchmark_quarter,beats_benchmark_half,"
     "beats_benchmark_year,beats_benchmark_ytd"
 )
@@ -68,7 +68,8 @@ def _delta_row(name, rank, profile):
             f"{profile['rank_week_delta_5d']},{profile['rank_week_delta_5d']},"
             f"{profile['momentum_score']},{profile['momentum_confirmed']},{profile['rank_agreement']},"
             f"0.01,{profile['regime_short_long']},0.01,"
-            f"{profile['rs_month']},{profile['rs_score']},{profile['rs_confirmed']},"
+            f"{profile['rs_month']},{profile['rs_month']},{profile['rs_month']},{profile['rs_month']},{profile['rs_month']},"
+            f"{profile['rs_score']},{profile['rs_confirmed']},"
             f"{b},{b},{b},{b},{b},{b}")
 
 
@@ -223,14 +224,15 @@ class TestLookupSignalCard:
         )
 
     def test_rs_chip_appears_on_group_card(self):
-        """RS vs S&P (rs_month + 'beats' chip) now renders on the Lookup group cards —
-        previously computed but never shown here despite GUIDE tagging it for 'lookup'."""
+        """RS vs S&P (rs_month chip + RS quadrant chip) renders on the Lookup group cards.
+        RS-SPARSE: the chip shows Leading/Emerging/Weakening/Lagging (was "beats N/6")."""
         def check(page):
             self._do_ticker_lookup(page, "AAPL")
             result = page.locator("#lookup-result").inner_text()
             assert "vs S&P" in result
             assert "+3.5pp" in result
-            assert "beats 6/6" in result
+            assert "Leading" in result
+            assert "beats 6/6" not in result
         self._run(
             check,
             industries_rows=[("Semiconductors", 1, STRONG), ("Coal", 2, WEAK)],
@@ -239,14 +241,15 @@ class TestLookupSignalCard:
         )
 
     def test_glossary_includes_rs_metrics(self):
-        """lookupGlossary() is now generated from GUIDE.metrics — rs_score/rs_confirmed (already
-        tagged 'lookup' in GUIDE) must actually appear, closing the Guide-hub drift bug."""
+        """lookupGlossary() is generated from GUIDE.metrics — the RS entries tagged 'lookup' must
+        appear. RS-SPARSE: the Lookup chip now shows the RS quadrant, so its GUIDE entry replaces
+        RS Score (no longer displayed in the app) here."""
         def check(page):
             self._do_ticker_lookup(page, "AAPL")
             page.locator("#lookup-result summary", has_text="why this matters").click()
             page.wait_for_timeout(200)
             text = page.locator("#lookup-result details").inner_text()
-            assert "RS Score" in text
+            assert "Leading / Emerging / Weakening / Lagging" in text
             assert "Confirmed RS" in text
         self._run(
             check,

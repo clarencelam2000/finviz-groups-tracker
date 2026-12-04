@@ -12,7 +12,8 @@ liquidity gate/penalty and earnings-proximity penalty; v3 (2026-07-16) rebalance
 Focus score weights; v4 (2026-08-12, Phase 2) adds an overhead-supply penalty based
 on % below the 52-week high; v6 (2026-09-02) adds the volatility floor gate
 (passesVolatilityFloor(), VOLATILITY_FLOOR_PCT) to both the base filter and the Focus
-DQ band; v8 (2026-12-02, EMRG-15) puts the Focus group component on an
+DQ band; v8 (2026-12-02) adds the 3-up burst penalty (R2) read from the close_spark
+column (burst_penalty_frac()); v9 (2026-12-04, EMRG-15) puts the Focus group component on an
 all-industry percentile read from data/industries/deltas.csv for the picks date
 (Rotation groups take max(mid, regime)), falling back to raw grp_sum_mid_rank when that
 date has no delta rows. Still NOT modeled by any version: the opt-in Phase 4 Ariel-match filter (see
@@ -42,7 +43,7 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).parent.parent
 PICKS_CSV = BASE_DIR / "data" / "picks" / "picks.csv"
-# v8 (EMRG-15) Focus group component reads industry deltas for the picks date.
+# v9 (EMRG-15) Focus group component reads industry deltas for the picks date.
 INDUSTRY_DELTAS_CSV = BASE_DIR / "data" / "industries" / "deltas.csv"
 METHODOLOGY_PATH = BASE_DIR / "data" / "picks" / "display_methodology.json"
 
@@ -220,6 +221,33 @@ def overhead_penalty_frac(w52h_value, params: dict) -> float:
     return params["max_fraction"] * max(0.0, min(1.0, t))
 
 
+def burst_penalty_frac(close_spark, atr_value, params: dict) -> float:
+    """Mirrors JS burstPenaltyFrac() — the owner's locked 3-up burst down-rank (R2,
+    knowledge/swing-style-rulings.md). Fires only when the last `up_streak` closes each
+    rose (close > prior close) AND burst_atr = (close[t] - close[t-up_streak]) / ATR is
+    above ramp_start; ramps 0 -> max_fraction from ramp_start to ramp_end ATR.
+
+    A plain 3-up streak with a small net move is NOT penalized (the owner's study: plain
+    3-up is noise; the ATR magnitude is the signal). Missing/short close_spark or missing
+    ATR -> 0 penalty (close_spark is "" when Yahoo failed or for rows before 2026-12-02)."""
+    if close_spark is None or pd.isna(close_spark) or str(close_spark).strip() == "":
+        return 0.0
+    try:
+        closes = [float(x) for x in str(close_spark).split("|") if x != ""]
+        atr = float(str(atr_value).replace("%", ""))
+    except (ValueError, TypeError):
+        return 0.0
+    n = params["up_streak"]
+    if len(closes) < n + 1 or pd.isna(atr) or atr <= 0:
+        return 0.0
+    tail = closes[-(n + 1):]
+    if not all(tail[i] > tail[i - 1] for i in range(1, n + 1)):
+        return 0.0
+    burst_atr = (tail[-1] - tail[0]) / atr
+    t = (burst_atr - params["ramp_start"]) / (params["ramp_end"] - params["ramp_start"])
+    return params["max_fraction"] * max(0.0, min(1.0, t))
+
+
 def load_methodology(date: str, override: str = None) -> dict:
     """Return the methodology version entry in effect on `date` (or `override`).
 
@@ -342,7 +370,7 @@ def _pct_strictly_worse(values: pd.Series, higher_better: bool) -> pd.Series:
 
 
 def group_percentiles(deltas: pd.DataFrame) -> dict:
-    """v8 (EMRG-15): group name -> (pct_mid, pct_regime) among all industries on
+    """v9 (EMRG-15): group name -> (pct_mid, pct_regime) among all industries on
     one delta date. Returns {} when fewer than 2 rows (caller falls back to v7)."""
     if deltas is None or len(deltas) < 2:
         return {}
@@ -396,6 +424,7 @@ def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date, group_pct: dict = N
     liq_penalty_params = p["focus_score"].get("liquidity_penalty")
     earn_penalty_params = p["focus_score"].get("earnings_penalty")
     overhead_penalty_params = p["focus_score"].get("overhead_penalty")
+    burst_penalty_params = p["focus_score"].get("burst_penalty")  # v8+, absent before
 
     def _liq_earn_multiplier(rows: pd.DataFrame) -> pd.Series:
         """(1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPenaltyFrac), or 1.0
@@ -412,6 +441,13 @@ def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date, group_pct: dict = N
             mult *= 1 - rows["52W High"].map(
                 lambda v: overhead_penalty_frac(v, overhead_penalty_params)
             )
+        if (burst_penalty_params is not None and "close_spark" in rows.columns
+                and "ATR" in rows.columns):
+            mult *= 1 - pd.Series(
+                [burst_penalty_frac(cs, a, burst_penalty_params)
+                 for cs, a in zip(rows["close_spark"], rows["ATR"])],
+                index=rows.index,
+            )
         return mult
 
     if len(focus_candidates) == 1:
@@ -422,7 +458,7 @@ def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date, group_pct: dict = N
 
     raw_group = pd.to_numeric(focus_candidates["grp_sum_mid_rank"], errors="coerce")
     if group_pct:
-        # v8 (EMRG-15): shared all-industry percentile; Rotation groups take the
+        # v9 (EMRG-15): shared all-industry percentile; Rotation groups take the
         # better of sustained-strength and regime percentile. Mirrors computeFocusScores.
         rotation_groups = set(df.loc[df["list_category"] == "rotation", "group"])
 
@@ -500,7 +536,7 @@ def replay(date: str = None, view: str = "all", methodology_version: str = None)
         cols = ["ticker", "group", "list_category", "atr_ext_50"]
     elif view == "focus":
         as_of = dt.datetime.strptime(date, "%Y-%m-%d").date()
-        # v8+: group component from industry deltas on the picks date; falls back to
+        # v9+: group component from industry deltas on the picks date; falls back to
         # raw grp_sum_mid_rank (v7 rule) when that date has no delta rows, same as the PWA.
         group_pct = group_percentiles(_load_industry_deltas(date)) if _uses_group_percentile(p) else None
         out = _replay_focus(df, p, as_of, group_pct)

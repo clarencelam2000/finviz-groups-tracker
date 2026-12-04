@@ -422,7 +422,7 @@ class TestReplayV6Fixture:
         rp.PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
 
 
-# --- v8 (EMRG-15) group percentile -------------------------------------------------
+# --- v9 (EMRG-15) group percentile -------------------------------------------------
 
 def test_group_percentiles_mid_and_regime():
     import pandas as pd
@@ -444,11 +444,11 @@ def test_group_percentiles_too_few_rows_falls_back():
                                               "rank_half": ["1"], "regime_short_long": ["0"]})) == {}
 
 
-def test_v8_rotation_group_takes_max_of_mid_and_regime():
+def test_v9_rotation_group_takes_max_of_mid_and_regime():
     import pandas as pd
-    p = rp.load_methodology("2026-12-02", override="v8")["params"]
+    p = rp.load_methodology("2026-12-04", override="v9")["params"]
     assert rp._uses_group_percentile(p)
-    assert not rp._uses_group_percentile(rp.load_methodology("2026-12-02", override="v7")["params"])
+    assert not rp._uses_group_percentile(rp.load_methodology("2026-12-02", override="v8")["params"])
     rows = []
     for t, grp, cat in [("ROT", "Comeback", "rotation"), ("LDR", "Leader", "leaders")]:
         rows.append({"ticker": t, "group": grp, "list_category": cat, "atr_ext_50": "1.0",
@@ -464,3 +464,68 @@ def test_v8_rotation_group_takes_max_of_mid_and_regime():
     df.loc[df.ticker == "ROT", "list_category"] = "leaders"
     out2 = rp._replay_focus(df, p, rp.dt.date(2026, 12, 2), pct).set_index("ticker")
     assert out2.loc["ROT", "focus_score"] < out2.loc["LDR", "focus_score"]
+
+
+V8_BURST_PARAMS = {"up_streak": 3, "ramp_start": 2.0, "ramp_end": 4.0, "max_fraction": 0.5}
+
+
+class TestBurstPenaltyFrac:
+    """R2 3-up burst down-rank (methodology v8). ATR = 1.0 so closes read directly in ATRs."""
+
+    def test_plain_3up_small_move_no_penalty(self):
+        # Regression guard for the owner's ruling: plain 3 up closes are noise, never penalized.
+        assert rp.burst_penalty_frac("10|10.5|11|11.5", "1.0", V8_BURST_PARAMS) == 0.0
+
+    def test_burst_exactly_at_start_no_penalty(self):
+        assert rp.burst_penalty_frac("10|10.5|11|12", "1.0", V8_BURST_PARAMS) == 0.0
+
+    def test_mid_ramp(self):
+        # 3-day burst 3 ATR → halfway along 2..4 → 25%
+        assert math.isclose(rp.burst_penalty_frac("10|11|12|13", "1.0", V8_BURST_PARAMS), 0.25)
+
+    def test_caps_at_max_beyond_ramp_end(self):
+        assert math.isclose(rp.burst_penalty_frac("10|12|14|16", "1.0", V8_BURST_PARAMS), 0.5)
+
+    def test_big_move_without_3up_streak_no_penalty(self):
+        # +4 ATR over 3 days but one down close inside → streak broken → no penalty.
+        assert rp.burst_penalty_frac("10|13|12.5|14", "1.0", V8_BURST_PARAMS) == 0.0
+
+    def test_flat_close_breaks_streak(self):
+        assert rp.burst_penalty_frac("10|12|12|15", "1.0", V8_BURST_PARAMS) == 0.0
+
+    def test_uses_only_last_four_closes(self):
+        # Older bars (a dip 6 sessions back) don't matter.
+        assert math.isclose(rp.burst_penalty_frac("20|5|10|11|12|13", "1.0", V8_BURST_PARAMS), 0.25)
+
+    def test_atr_scales_the_burst(self):
+        # Same 3-point move with ATR 2 → 1.5 ATR → below start.
+        assert rp.burst_penalty_frac("10|11|12|13", "2.0", V8_BURST_PARAMS) == 0.0
+
+    @pytest.mark.parametrize("spark,atr", [("", "1.0"), (None, "1.0"), (float("nan"), "1.0"),
+                                           ("10|11|12", "1.0"), ("10|11|12|16", ""),
+                                           ("10|11|12|16", "0"), ("x|y|z|w", "1.0")])
+    def test_missing_or_bad_inputs_no_penalty(self, spark, atr):
+        assert rp.burst_penalty_frac(spark, atr, V8_BURST_PARAMS) == 0.0
+
+
+class TestReplayV8Burst:
+    def _rows(self):
+        base = {"atr_ext_50": "1.5", "Volatility W": "3%", "ATR": "1.0", "Price": "16",
+                "Avg Volume": "10M", "Earnings": "", "52W High": "-2%",
+                "grp_sum_mid_rank": "10", "risk_20ma_pct": "0.03", "risk_50ma_pct": "0.06",
+                "range_atr": "0.8"}
+        return pd.DataFrame([
+            base | {"ticker": "BURST", "close_spark": "10|12|14|16"},
+            base | {"ticker": "CALM", "close_spark": "10|10.5|11|11.5"},
+        ])
+
+    def test_burst_name_scores_half_of_identical_calm_name(self):
+        p = rp.load_methodology("2026-12-02")["params"]
+        assert "burst_penalty" in p["focus_score"]
+        out = rp._replay_focus(self._rows(), p, dt.date(2026, 12, 2)).set_index("ticker")
+        assert math.isclose(out.loc["BURST", "focus_score"], 0.5 * out.loc["CALM", "focus_score"])
+
+    def test_pre_v8_methodology_ignores_close_spark(self):
+        p = rp.load_methodology("2026-12-02", override="v7")["params"]
+        out = rp._replay_focus(self._rows(), p, dt.date(2026, 12, 2)).set_index("ticker")
+        assert math.isclose(out.loc["BURST", "focus_score"], out.loc["CALM", "focus_score"])

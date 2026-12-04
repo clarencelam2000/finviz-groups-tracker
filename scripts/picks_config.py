@@ -311,6 +311,21 @@ SPARK_WINDOW = 10
 # SPARK_MIN_BARS — minimum available bars before a sparkline is emitted at all; below this the
 # series column is "" (per-name graceful degradation, doc §3). A too-short line reads as noise.
 SPARK_MIN_BARS = 3
+# PRICE_HISTORY_COLS — raw daily-close history fetched from Yahoo per ticker at write time
+# (scripts/price_history.py), NOT derived from picks.csv (whose per-ticker history is too gappy:
+# ~33% of a day's tickers have a row 3 sessions back). Owner-approved schema addition
+# 2026-12-02 for the locked 3-up burst rule (R2, knowledge/swing-style-rulings.md).
+# Stores observed closes only; the burst thresholds are applied client-side (docs/index.html
+# BURST_* constants) so retuning them never needs a re-migration. Populated on each run's new
+# rows and kept on them afterwards (raw observed data, unlike TRAILING_COLS which are
+# max-date-only); rows written before 2026-12-02 stay "". "" also means "fetch failed/stale"
+# → the PWA applies no burst penalty. Triple-documented: here, README § Configurable
+# parameters, scripts/CLAUDE.md § Picks pipeline.
+PRICE_HISTORY_COLS = [
+    "close_spark",  # pipe-joined last ≤CLOSE_SPARK_BARS (6) daily closes, oldest→newest,
+                    #   ending on the row's date; "" if Yahoo failed or had no bar for that date
+]
+
 # NOTE: POWER_OF_3_ATR_MULT lives in the PWA (docs/index.html), NOT here. The Pre-Power of 3
 # MA-bunching chip is a pure single-row function of already-stored Price/ATR/SMA20/SMA50 and is
 # config-dependent, so it's computed client-side at render time — never persisted to picks.csv.
@@ -329,5 +344,6 @@ def finviz_cols(config: dict = None) -> list:
 
 def picks_columns(config: dict = None) -> list:
     """Full ordered picks.csv header: lead (6) + Finviz (84) + grp_* (19) + metrics (5)
-    + trailing (4) = 118."""
-    return PICKS_LEAD_COLS + finviz_cols(config) + PICKS_GRP_COLS + METRICS_COLS + TRAILING_COLS
+    + trailing (4) + price history (1) = 119."""
+    return (PICKS_LEAD_COLS + finviz_cols(config) + PICKS_GRP_COLS + METRICS_COLS
+            + TRAILING_COLS + PRICE_HISTORY_COLS)

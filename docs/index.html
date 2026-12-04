@@ -129,6 +129,7 @@
 
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
+      <div id="market-tape" class="mb-3"></div>
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-group="sectors">Sectors</button>
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-group="industries">Industries</button>
@@ -224,7 +225,7 @@
         </div>
       </div>
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','sustained_strength')">ⓘ What counts as "sustained"? →</button>
-      <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_score')">ⓘ What does the "beats N/7" chip mean? →</button>
+      <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_quadrant')">ⓘ What does the Leading / Lagging chip mean? →</button>
       <div id="strength-breadth" class="hidden"></div>
       <div id="strength-list" class="space-y-2"></div>
     </section>
@@ -235,13 +236,13 @@
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-group="sectors">Sectors</button>
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-group="industries">Industries</button>
       </div>
-      <!-- RS Score / Emerging-Fading sub-toggle -->
+      <!-- RS strength / Leading-Lagging sub-toggle (RS-SPARSE) -->
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
-        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-mview="score">RS Score</button>
-        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-mview="regime">Emerging / Fading</button>
+        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-mview="score">RS strength</button>
+        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-mview="regime">Leading / Lagging</button>
       </div>
-      <p id="vsmarket-tab-desc" class="text-xs text-slate-500 mb-3">How broadly this group beats the S&amp;P 500 across 6 timeframes (week → YTD). 100% = outperforming in every horizon.</p>
-      <button id="vsmarket-why-link" class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_score')">ⓘ What is RS Score? →</button>
+      <p id="vsmarket-tab-desc" class="text-xs text-slate-500 mb-3">How far this group is ahead of (+) or behind (−) the S&amp;P 500, averaged over week → 1 year with each timeframe scaled to one month.</p>
+      <button id="vsmarket-why-link" class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_strength')">ⓘ What is RS strength? →</button>
       <div id="vsmarket-list" class="space-y-2"></div>
     </section>
 
@@ -438,6 +439,8 @@
     // WS3 morning status (ADR-013). Provisional session store, keyed (date, ticker). Separate
     // from the settled EOD picks file — a 10:05 ET snapshot, never mixed into picks_latest.csv.
     const MORNING_URL   = `${BASE}/picks/sessions/morning_latest.csv`;
+    // Market tape banner (Today tab). One row per (date, ticker); filtered to SPY client-side.
+    const BENCH_URL     = `${BASE}/benchmark/snapshots.csv`;
     // WS3b pre-close status (issue #268). Same provisional store family as morning, keyed
     // (date, ticker), session=pre_close — a ~15:30 ET last-half-hour read of the same setups.
     const PRECLOSE_URL  = `${BASE}/picks/sessions/pre_close_latest.csv`;
@@ -499,6 +502,7 @@
     };
 
     const state = {
+      benchSpy: null,   // SPY rows from benchmark/snapshots.csv, date-ascending (market tape)
       tab: 'today',
       group: 'sectors',
       lookback: '5d',   // corrected to windows[0] after CSV load if needed
@@ -710,8 +714,29 @@
     // and the Today-tab breadth bar/drill-down (computeSectorBreadth() below).
     const BREADTH_TOP_HALF_FRACTION = 0.5;   // fraction of the universe considered "top half"
 
+    // Market tape rotation chips (Today tab): how many industries to list in each of the
+    // "Gaining strength vs own trend" (top by regime_short_long) and "Fading vs own trend"
+    // (bottom) rows. Display-only; larger = longer rows, more wrapping on a phone.
+    const TAPE_LEADERS_N = 5;
+    // Market tape matrix (Today tab, renderMarketTape()). Two axes over SPY's last TAPE_WINDOW
+    // sessions, both computed client-side from data/benchmark/snapshots.csv perf_day (no CSV column):
+    //  - direction = |compounded net move| / sum(|daily moves|)  (0 = chop, 1 = straight line).
+    //    Same formula as scripts/analyze_signals.py efficiency_ratio().
+    //  - range = sum(|daily moves|) / median of that sum over all prior gap-free windows
+    //    (self-scaling: 1.0 = a normal-sized 10 days for SPY in our history).
+    // TAPE_WINDOW mirrors analyze_signals.EFFICIENCY_WINDOW (10) - keep them equal.
+    const TAPE_WINDOW = 10;
+    // direction >= this -> "moving one way". The owner-labelled thrust (2026-07-28..08-14) scored
+    // ~0.51 vs 0.14-0.22 elsewhere; 0.30 sits in that gap.
+    const TAPE_DIRECTIONAL_MIN = 0.30;
+    // range >= this -> "wide swings"; below -> tight/narrow candles. 1.0 = SPY's own median.
+    const TAPE_WIDE_MIN = 1.0;
+    // A 10-session window normally spans ~14 calendar days (~16 with a holiday). If it spans more
+    // than this, sessions are missing from benchmark/snapshots.csv and the read is not called.
+    const TAPE_MAX_SPAN_DAYS = 20;
+
     // Thresholds for the Rotation view (regime_short_long column).
-    const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket
+    const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
 
     // Thresholds for the momentum_accel badge on Momentum cards.
     const ACCEL_STRONG = 0.08;   // ▲▲ building / ▼▼ fading
@@ -726,6 +751,19 @@
     // Defaults chosen conservatively — adjust after observing live distributions.
     const RS_STRONG = 2.0;   // ≥ 2pp vs SPY → deep green / deep red badge
     const RS_SLIGHT = 0.5;   // ≥ 0.5pp → mild badge; within ±0.5pp → neutral
+
+    // RS strength + quadrant (RS-SPARSE, 2026-12-02). Continuous, SPY-anchored replacement for the
+    // count-based rs_score / rs_regime_short_long on the vs Mkt tab, Strength chip and Lookup chip.
+    // Those count timeframes beating SPY (7 / 11 possible values), so +11pp and +0.1pp both count
+    // as one "win". Here each rs_X spread (pp vs SPY, already in deltas.csv) is put on a one-month
+    // scale: rs_X × sqrt(21 / trading days in X). The sqrt assumes spreads grow like a random walk
+    // with time — a 1-year gap is ~3.5× a 1-month gap of the same "strength". YTD is left out: its
+    // length changes through the year (overlaps week in January, year in December).
+    // Pure single-row functions of columns already in the row → computed here, no CSV column.
+    const RS_TF_DAYS     = { week: 5, month: 21, quarter: 63, half: 126, year: 252 };
+    const RS_SHORT_TFS   = ['week', 'month'];              // "recent" side of the quadrant
+    const RS_LONG_TFS    = ['quarter', 'half', 'year'];    // "long-term" side
+    const RS_STRENGTH_BAR_MAX = 10;  // |month-scaled pp| at which the vs Mkt bar is full (~90th pct, Oct–Nov 2026); display only
 
     // Lookup tab SIGNAL card composite (groupSignal()). Each factor contributes up to its
     // weight to a 0-1 score; a factor is skipped (and the remaining weights renormalized,
@@ -767,7 +805,10 @@
     // WS3 morning "ATR from LoD" entry-quality bands (ADR-013 Decision 3; owner-set 2026-08-08).
     // (price − session low) / ATR, shown only on actionable morning cards (Triggered/Gapped-through).
     // Triple-documented: here, README § Configurable parameters, docs/CLAUDE.md threshold table.
-    const ATR_FROM_LOD_CLEAN = 0.8;  // <= this = clean entry (emerald, "ok to act")
+    // ATR_FROM_LOD_CLEAN lowered 0.8 → 0.6 (owner, 2026-12-02): it is ALSO the R3 low-of-day chase
+    // demotion line — under the Morning tab's Focus sort, a name above it drops below every name
+    // at/under it within its status bucket (sortMorningEntries). One line for color and rank.
+    const ATR_FROM_LOD_CLEAN = 0.6;  // <= this = clean entry (emerald, "ok to act"); > this = demoted in Focus sort
     const ATR_FROM_LOD_CHASE = 1.0;  // > this = chasing (red); between CLEAN and CHASE = caution (amber)
     // POWER_OF_3_ATR_MULT (B-5, issue #379): the "Pre-Power of 3" MA-bunching chip in the
     // Volatility & setup section fires when price, the 20MA and the 50MA all fit inside one band
@@ -800,6 +841,17 @@
     // 52-week high (ohMag, same quantity the Phase-1 Launch-ready chip already computes).
     const OVERHEAD_PENALTY_START = 8;    // ohMag (% below 52wk high) <= this => 0 haircut (near-high free zone; aligns with LAUNCH_NEAR_HIGH_PCT)
     const OVERHEAD_PENALTY_END   = 30;   // ohMag >= this => full haircut; ramp is linear across START..END. Calibrated to live pool p25 (~-28.6%).
+    // 3-up burst penalty (R2, owner's locked rule; knowledge/swing-style-rulings.md). 5th independent
+    // Focus haircut. Gate: the last BURST_UP_STREAK closes each rose. Ramp: burst_atr =
+    // (close[t] − close[t−BURST_UP_STREAK]) / ATR, 0 at BURST_PENALTY_START → BURST_PENALTY_MAX at
+    // BURST_PENALTY_END. Plain 3-up with a small net move gets NO penalty (owner's study: the streak
+    // alone is noise; the ATR magnitude is the signal). Reads the close_spark column (Yahoo closes,
+    // 2026-12-02); blank/short → 0. Owner-set 2026-12-02: 50% at 4 ATR. Demotion, never a veto.
+    // Mirrored in scripts/replay_picks.py burst_penalty_frac() + display_methodology.json v8.
+    const BURST_UP_STREAK     = 3;    // consecutive higher closes required (owner's rule: exactly 3)
+    const BURST_PENALTY_START = 2.0;  // burst_atr at/below this => 0 haircut (owner's ">2 ATR" line)
+    const BURST_PENALTY_END   = 4.0;  // burst_atr at/above this => full haircut; linear between
+    const BURST_PENALTY_MAX   = 0.5;  // max fraction shaved off focus_score (owner: 50% at 4 ATR)
     const OVERHEAD_PENALTY_MAX   = 0.20; // max fraction shaved off focus_score for deep overhead. Kept below ext(0.5)/earn(0.7) so overhead is a tiebreaker, not a veto (v1 conservative; may raise to 0.30 later).
     // Focus component weights — must sum to 1. Group strength, nearest-MA stop tightness, quiet bar.
     // Lowered FOCUS_W_GROUP 0.4->0.2 (2026-07-16): group/leader strength was overweighted relative
@@ -947,9 +999,15 @@
         { id: 'ai_note', label: 'AI daily note', tabs: ['ai'],
           oneLiner: 'A plain-English summary the AI writes each day for sectors and industries, highlighting strength, movers, and divergences.',
           detail: 'Freeform briefing built from the computed signals — sustained strength, notable movers, momentum leaders and laggards, and divergences.' },
-        { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['vsmarket', 'strength', 'lookup'],
+        { id: 'rs_strength', label: 'RS strength (vs S&P 500)', tabs: ['vsmarket'],
+          oneLiner: 'How far this group is ahead of (+) or behind (−) the S&P 500, in percentage points, averaged across week to 1 year.',
+          detail: 'Each RS spread (group perf − SPY perf) is scaled to one month: spread × √(21 ÷ trading days in the timeframe), so a 1-year gap does not swamp a 1-week one. Then averaged over wk/mo/3mo/6mo/1yr (YTD left out — its length changes through the year). Sorts the vs Mkt RS strength view. Unlike the old RS Score it measures how far, not just how many timeframes.' },
+        { id: 'rs_quadrant', label: 'Leading / Emerging / Weakening / Lagging', tabs: ['vsmarket', 'strength', 'lookup'],
+          oneLiner: 'Whether this group is ahead of the S&P 500 recently and long-term: Leading (both), Emerging (recent only), Weakening (long-term only), Lagging (neither).',
+          detail: 'Recent = average month-scaled RS spread over week + month; long-term = over 3mo + 6mo + 1yr (see RS strength). Each side is ahead when above zero, i.e. above SPY. Replaces Emerging / Fading, which counted timeframes and could call a group Fading while it was well ahead of the market.' },
+        { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['picks'],
           oneLiner: 'How broadly this group beats the S&P 500 across every timeframe at once, from 0 to 100%.',
-          detail: 'Fraction of 6 timeframes (wk/mo/qtr/6mo/yr/ytd) where the group\'s RS spread (group perf − SPY perf) is positive. Day excluded as too noisy. 100% = outperforming in every horizon.' },
+          detail: 'Fraction of 6 timeframes (wk/mo/qtr/6mo/yr/ytd) where the group\'s RS spread (group perf − SPY perf) is positive. Day excluded as too noisy. 100% = outperforming in every horizon. No longer shown in the app (replaced by RS strength); still used as an entry test by three Picks buckets.' },
         { id: 'rs_confirmed', label: 'Confirmed RS', tabs: ['vsmarket', 'lookup'],
           oneLiner: 'Market-beating strength filtered by consistency — high only when the group beats SPY across timeframes AND those timeframes agree.',
           detail: 'rs_score × rs_agreement. Broad outperformance (many timeframes positive) discounted if short/medium/long horizons disagree on direction.' },
@@ -959,9 +1017,6 @@
         { id: 'rs_accel', label: 'RS acceleration', tabs: ['vsmarket'],
           oneLiner: "How fast this group's advantage over the market is building (+) or fading (−) over the last 10 trading sessions.",
           detail: 'Change in rs_score over 10 sessions. Drives the ▲▲/▲/▼/▼▼ badges on vs-Market cards.' },
-        { id: 'rs_regime_short_long', label: 'RS regime (emerging / fading)', tabs: ['vsmarket'],
-          oneLiner: 'Whether this group is a new market-beater (+) or a long-established one (−) — positive means relative strength is freshly emerging.',
-          detail: 'Short-horizon RS breadth (fraction of wk+mo beats) minus long-horizon breadth (fraction of qtr+6mo+yr beats). Positive = beating SPY recently but not historically — a freshly emerging RS leader.' },
         { id: 'rs_spreads', label: 'RS spreads (day / wk / mo / …)', tabs: ['vsmarket', 'lookup'],
           oneLiner: 'How much this group beat or lagged the S&P 500 over each timeframe — positive means it outperformed the market.',
           detail: 'group_perf_X − SPY_perf_X per matching timeframe. Positive = outperforming; negative = lagging. NaN until the first SPY benchmark snapshot is collected.' },
@@ -994,7 +1049,7 @@
           detail: '1 when SMA50 > 0 (price above 50MA) AND SMA200 > SMA50 in % terms (equivalent to 50MA price > 200MA price). 0 otherwise. NaN when either MA is unavailable. Classic O\'Neil / IBD Stage-2 base condition (Phase 3a).' },
         { id: 'focus_score', label: 'Focus score', tabs: ['picks'],
           oneLiner: 'A blended 0–100 quality score ranking Focus picks by group strength, stop tightness, and quiet-bar tightness — discounted for extension, thin liquidity, and near-term earnings risk.',
-          detail: 'score = base × (1 − extension_penalty) × (1 − liquidity_penalty) × (1 − earnings_penalty). base = 20% group strength + 40% stop tightness (nearest positive MA below price, inverted) + 40% quiet bar (range/ATR, inverted). Group strength = the group percentile among all industries today on sustained strength (month+quarter+half ranks); Rotation groups use the better of that and their recent-vs-long-term percentile (EMRG-15); all three use the same min–max ruler across today\'s Focus pool. Extension penalty ramps 0→50% from 2.5× to 4× (ATR_EXT_ACTIONABLE). Liquidity penalty ramps 0→30% from $60M avg $ volume down to the $30M Focus-membership floor (below the floor, a stock isn\'t a Focus candidate at all). Earnings penalty ramps 0→70% as the next known earnings date approaches from 10 days out to 3 days out, holds at 70% through day 0, then a small one-day carry-over (17.5%) the day after before decaying to 0. The three penalties are independent multiplicative haircuts, not weighted base components — they describe "can I trade this / is an event about to blow through my stop," not "how good is the setup." Score always ∈ [0, 1]. Shown as a debug breakdown inside the expandable risk panel while tuning (Phase 3b/3d).' },
+          detail: 'score = base × (1 − extension_penalty) × (1 − liquidity_penalty) × (1 − earnings_penalty). base = 20% group strength + 40% stop tightness (nearest positive MA below price, inverted) + 40% quiet bar (range/ATR, inverted). Group strength = the group percentile among all industries today on sustained strength (month+quarter+half ranks); Rotation groups use the better of that and their recent-vs-long-term percentile (EMRG-15); all three use the same min–max ruler across today\'s Focus pool. Extension penalty ramps 0→50% from 2.5× to 4× (ATR_EXT_ACTIONABLE). Liquidity penalty ramps 0→30% from $60M avg $ volume down to the $30M Focus-membership floor (below the floor, a stock isn\'t a Focus candidate at all). Earnings penalty ramps 0→70% as the next known earnings date approaches from 10 days out to 3 days out, holds at 70% through day 0, then a small one-day carry-over (17.5%) the day after before decaying to 0. The three penalties are independent multiplicative haircuts, not weighted base components — they describe "can I trade this / is an event about to blow through my stop," not "how good is the setup." Score always ∈ [0, 1]. Shown as a debug breakdown inside the expandable risk panel while tuning (Phase 3b/3d). Since 2026-12-02 two more multiplicative haircuts apply: overhead supply (up to 20% when far below the 52-week high) and the 3-up burst (up to 50%, see that entry).' },
         { id: 'price_basis', label: 'Price basis (Last / HoD)', tabs: ['picks'],
           oneLiner: 'Switches the whole Picks tab between two measurement bases: Last (closing price, the default) and HoD (High of Day — the realistic breakout entry price for the next session).',
           detail: 'Last basis uses the closing price for all stop-distance metrics (atr_ext_50, atr_ext_20, risk_20ma_pct, risk_50ma_pct, $/sh risk). HoD basis substitutes the prior session\'s High as the entry price — the level a breakout buyer would actually fill. Only stop-distance metrics re-base; bar properties (range_atr, ATR%) and MA dollar levels stay on the close price regardless of basis. A global [ Last | HoD ] toggle at the top of the Picks tab re-derives every row before the Focus hard gate, Focus score, extension penalty, and sort — so the whole Focus list re-ranks off HoD, not just one card\'s display. HoD mode is systematically stricter (High ≥ Price always), so more names hit the extension penalty and hard-DQ under HoD — this is intended, not a bug. A per-card override inside an expanded panel still exists for peeking at one name on the other basis; it reverts to the global basis when the card collapses. In HoD mode the "trim" label becomes "extended" to signal stretch from the real entry, not a position-management instruction.' },
@@ -1007,9 +1062,15 @@
         { id: 'earnings_proximity', label: 'Earnings proximity', tabs: ['picks'],
           oneLiner: 'The stock\'s next known earnings date, color-flagged when it falls within the next 10 days — a binary event that adds risk regardless of the technical setup.',
           detail: 'Parsed from Finviz\'s Earnings column ("Mon DD" plus /b before-open or /a after-close). Amber within 10 days (EARNINGS_CAUTION_DAYS), red within 3 days (EARNINGS_IMMINENT_DAYS). A date in the past is shown neutrally, never flagged — Finviz doesn\'t always refresh a stale date immediately after a name reports, so an old date isn\'t upcoming risk, it\'s missing data (Phase 3c).' },
+        { id: 'burst_3up', label: '3-up burst', tabs: ['picks'],
+          oneLiner: 'Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut.',
+          detail: 'Owner\'s locked rule R2. Fires only when the last 3 closes each rose AND the 3-day net move (close today − close 3 sessions ago) divided by ATR(14) is above 2. The Focus score is then cut, ramping from 0% at 2 ATR to 50% at 4 ATR (BURST_PENALTY_START/END/MAX) — a demotion, never a removal. Three up closes with a small net move get no cut: the owner\'s study found the streak alone is noise (stop-outs 43% vs 42% baseline) while 3-up plus a >2 ATR burst raised −1 ATR stop-outs to 48% vs 41%, in 13 of 14 names. Closes come from the close_spark column (Yahoo daily closes, collected from 2026-12-02); if that fetch failed for a name, no cut is applied. The amber chip shows the burst size on the row whenever the cut applies.' },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
+        { id: 'market_tape', label: 'Market tape (trend / chop / drift / quiet)', tabs: ['today'],
+          oneLiner: 'What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles.',
+          detail: 'Direction = |net 10-session move| ÷ sum of the daily moves (0 = all motion, no progress; 1 = every day the same way); at or above TAPE_DIRECTIONAL_MIN (0.30) counts as moving one way. Swing size = that sum of daily moves ÷ its median over our SPY history; at or above TAPE_WIDE_MIN (1.0×) counts as wide. Breadth = share of industries whose 1-month return beats SPY. Leaders = top 5 industries by regime_short_long; Fading = bottom 5. Each chip shows that score (peer rank among industries, not vs SPY — same score as the Momentum tab Emerging/Fading labels) and the 1-month return vs SPY; NEW = not on the same list the previous session, Nd = on it N sessions running. Tap a chip for the group card; the blue picks badge jumps to the Picks tab. If SPY data is missing inside the window, no state is called.' },
         { id: 'sector_breadth', label: 'Sector breadth', tabs: ['today'],
           oneLiner: "How many of a sector’s industries are in the top half of all industries by YTD rank — high breadth means the whole sector is participating, not just one or two names.",
           detail: 'Computed from the latest industry delta data + the sector→industry taxonomy map. "Top half" = rank ≤ n/2 by YTD rank (n = number of tracked industries; see BREADTH_TOP_HALF_FRACTION). Shown as a fill bar (N/M ↑) on each sector card. Tap a sector card to see all its industries ranked by YTD performance with their universe rank.' },
@@ -1315,26 +1376,56 @@
       return beats + '/' + known.length;
     }
 
-    // Compact "vs SPY" chip for the Strength tab. Both Strength views measure ABSOLUTE
-    // strength (top-N ranks / all-green perf), which in a broad rally can flag rising-tide
-    // groups that still lag the market. This chip surfaces the existing RS signal inline so
-    // a true market-beater is distinguishable from a tide-riser without leaving the tab.
-    // Shows "beats N/7" (timeframes ahead of SPY via beatsCount) colored by rs_score.
-    // Returns '' when SPY data is absent (rs_score null / no beats_benchmark columns) so a
-    // group is never mislabeled as confirmed when the benchmark row is missing for that date.
+    // RS-SPARSE: one timeframe's spread vs SPY on a one-month scale (see RS_TF_DAYS). null if absent.
+    function rsScaled(row, tf) {
+      const v = pf(row['rs_' + tf]);
+      if (v === null || !RS_TF_DAYS[tf]) return null;
+      return v * Math.sqrt(21 / RS_TF_DAYS[tf]);
+    }
+    // Mean month-scaled spread over the listed timeframes that have data; null if none do.
+    function rsScaledMean(row, tfs) {
+      const vals = tfs.map(tf => rsScaled(row, tf)).filter(v => v !== null);
+      return vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+    }
+    // Overall RS strength: mean month-scaled pp ahead of (+) / behind (−) SPY across wk→1yr.
+    function rsStrength(row) {
+      return row ? rsScaledMean(row, [...RS_SHORT_TFS, ...RS_LONG_TFS]) : null;
+    }
+    const RS_QUADRANT_META = {
+      leading:   { label: 'Leading',   cls: 'text-emerald-300 border-emerald-700', head: 'text-emerald-400', title: '🏆 Leading — ahead of the market recently and long-term' },
+      emerging:  { label: 'Emerging',  cls: 'text-green-300 border-green-700',     head: 'text-green-400',   title: '🌱 Emerging — ahead recently, behind long-term' },
+      weakening: { label: 'Weakening', cls: 'text-orange-300 border-orange-700',   head: 'text-orange-400',  title: '📉 Weakening — behind recently, ahead long-term' },
+      lagging:   { label: 'Lagging',   cls: 'text-red-300 border-red-700',         head: 'text-red-400',     title: '🔻 Lagging — behind the market recently and long-term' },
+    };
+    // Quadrant from the SIGN of the recent and long-term month-scaled spreads (zero = SPY).
+    // Returns { key, short, long } or null when either side has no data.
+    function rsQuadrant(row) {
+      if (!row) return null;
+      const short = rsScaledMean(row, RS_SHORT_TFS);
+      const long  = rsScaledMean(row, RS_LONG_TFS);
+      if (short === null || long === null) return null;
+      const key = short > 0 ? (long > 0 ? 'leading' : 'emerging') : (long > 0 ? 'weakening' : 'lagging');
+      return { key, short, long };
+    }
+
+    // Compact "vs SPY" chip for the Strength tab and Lookup cards. Both Strength views measure
+    // ABSOLUTE strength (top-N ranks / all-green perf), which in a broad rally can flag rising-tide
+    // groups that still lag the market. This chip shows the RS quadrant (Leading / Emerging /
+    // Weakening / Lagging — see rsQuadrant) so a true market-beater is distinguishable from a
+    // tide-riser without leaving the tab. Tooltip carries the plain "beats N/6" count.
+    // Falls back to the old "beats N/6" chip when only part of the spread columns exist (early
+    // history), and returns '' when SPY data is absent so a group is never mislabeled.
     function rsBeatsChip(deltaRow) {
       if (!deltaRow) return '';
       const bc = beatsCount(deltaRow);
-      if (bc === null) return '';
-      const score = pf(deltaRow.rs_score);
-      let color = 'text-slate-400 border-slate-600';
-      if (score !== null) {
-        if      (score >= 0.7) color = 'text-emerald-300 border-emerald-700';
-        else if (score >= 0.5) color = 'text-green-300 border-green-700';
-        else if (score <= 0.3) color = 'text-red-300 border-red-700';
-        else                   color = 'text-orange-300 border-orange-700';
+      const q  = rsQuadrant(deltaRow);
+      if (q) {
+        const m = RS_QUADRANT_META[q.key];
+        const tip = bc !== null ? ` title="beats SPY on ${bc} timeframes"` : '';
+        return `<span class="${m.cls} text-[0.6rem] font-semibold whitespace-nowrap border rounded px-1"${tip}>${m.label}</span>`;
       }
-      return `<span class="${color} text-[0.6rem] font-semibold whitespace-nowrap border rounded px-1">beats ${bc}</span>`;
+      if (bc === null) return '';
+      return `<span class="text-slate-400 border-slate-600 text-[0.6rem] font-semibold whitespace-nowrap border rounded px-1">beats ${bc}</span>`;
     }
 
     // Returns a small HTML glyph for rank_trend_slope (10-session LS slope of rank_ytd,
@@ -2024,7 +2115,186 @@
 
     // ── Render: Today ──────────────────────────────────────────────────────
 
+    // ── Market tape (trend / chop / drift / quiet) ─────────────────────────
+
+    async function loadBenchmark(force = false) {
+      if (!force && state.benchSpy !== null) return;
+      try {
+        const res = await fetchCSV(BENCH_URL, force);
+        state.benchSpy = (res.data || [])
+          .filter(r => r.ticker === 'SPY' && pf(r.perf_day) !== null)
+          .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+      } catch (e) {
+        state.benchSpy = [];   // banner self-hides
+      }
+    }
+
+    function _dayDiff(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
+
+    // Pure: SPY rows (date-ascending, perf_day in %) -> tape read, or null if too little history.
+    function computeMarketTape(rows, win = TAPE_WINDOW) {
+      if (!rows || rows.length < win) return null;
+      const windowAt = (i) => {
+        const w = rows.slice(i - win + 1, i + 1);
+        const moves = w.map(r => pf(r.perf_day));
+        const path = moves.reduce((s, m) => s + Math.abs(m), 0);
+        const net = (moves.reduce((g, m) => g * (1 + m / 100), 1) - 1) * 100;
+        let gapFrom = null, gapTo = null, maxStep = 0;
+        for (let k = 1; k < w.length; k++) {
+          const d = _dayDiff(w[k - 1].date, w[k].date);
+          if (d > maxStep) { maxStep = d; gapFrom = w[k - 1].date; gapTo = w[k].date; }
+        }
+        const span = _dayDiff(w[0].date, w[w.length - 1].date);
+        return { path, net, span, gap: span > TAPE_MAX_SPAN_DAYS, gapFrom, gapTo,
+                 start: w[0].date, end: w[w.length - 1].date };
+      };
+      const hist = [];
+      for (let i = win - 1; i < rows.length; i++) hist.push(windowAt(i));
+      const cur = hist[hist.length - 1];
+      const normals = hist.filter(h => !h.gap).map(h => h.path).sort((a, b) => a - b);
+      const median = normals.length
+        ? (normals.length % 2 ? normals[(normals.length - 1) / 2]
+          : (normals[normals.length / 2 - 1] + normals[normals.length / 2]) / 2)
+        : null;
+      const direction = cur.path > 0 ? Math.abs(cur.net) / cur.path : null;
+      const range = median ? cur.path / median : null;
+      let quad = null;
+      if (!cur.gap && direction !== null && range !== null) {
+        const dir = direction >= TAPE_DIRECTIONAL_MIN, wide = range >= TAPE_WIDE_MIN;
+        quad = wide ? (dir ? 'trending' : 'choppy') : (dir ? 'drifting' : 'quiet');
+      }
+      return { ...cur, direction, range, median, quad };
+    }
+
+    const TAPE_QUADS = {
+      trending: { label: 'Trending', desc: 'Big moves, one direction.', color: 'emerald' },
+      choppy:   { label: 'Choppy',   desc: 'Big swings, no progress.', color: 'red' },
+      drifting: { label: 'Drifting', desc: 'Slow grind, small candles.', color: 'cyan' },
+      quiet:    { label: 'Quiet',    desc: 'Tight, narrow, going nowhere.', color: 'violet' },
+    };
+
+    // Tape rotation chips (Today tab, under the market tape). Leaders = top N industries
+    // by regime_short_long on the latest date; faders = bottom N. For each, `streak` =
+    // consecutive sessions (ending today) the group has been in that same top/bottom N,
+    // and `isNew` = streak === 1 (wasn't in yesterday's list). Pure: rows = full delta
+    // history (state.data.industries.deltaAll), any date order.
+    function computeTapeRotation(rows, n = TAPE_LEADERS_N) {
+      const byDate = new Map();
+      for (const r of rows || []) {
+        const v = pf(r.regime_short_long);
+        if (v === null || !r.date) continue;
+        if (!byDate.has(r.date)) byDate.set(r.date, []);
+        byDate.get(r.date).push({ row: r, v });
+      }
+      const dates = [...byDate.keys()].sort();
+      if (!dates.length) return { leaders: [], faders: [], hasPrior: false };
+      const lists = dates.map(d => {
+        const arr = byDate.get(d).slice().sort((a, b) => b.v - a.v);
+        return { up: arr.slice(0, n), down: arr.slice().reverse().slice(0, n) };
+      });
+      const sets = lists.map(l => ({ up: new Set(l.up.map(x => x.row.name)), down: new Set(l.down.map(x => x.row.name)) }));
+      const last = lists.length - 1;
+      const build = (side) => lists[last][side].map(({ row, v }) => {
+        let streak = 0;
+        for (let i = last; i >= 0 && sets[i][side].has(row.name); i--) streak++;
+        return { name: row.name, v, rs: pf(row.rs_month), streak, isNew: last > 0 && streak === 1 };
+      });
+      return { leaders: build('up'), faders: build('down'), hasPrior: last > 0 };
+    }
+
+
+    function tapeChipRowHtml(title, items, side) {
+      if (!items || !items.length) return '';
+      const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const sgn = (x, d) => (x > 0 ? '+' : '') + x.toFixed(d);
+      const chip = (l) => {
+        const picks = picksFromGroupToday(l.name);
+        const tag = l.isNew
+          ? `<span class="text-[10px] font-bold px-1 rounded bg-sky-500/20 text-sky-300">NEW</span>`
+          : (l.streak > 1 ? `<span class="text-[10px] text-slate-400" title="${l.streak} sessions in a row on this list">${l.streak}d</span>` : '');
+        const rsCls = l.rs === null ? 'text-slate-500' : (l.rs > 0 ? 'text-emerald-400' : 'text-red-400');
+        const regCls = side === 'up' ? 'text-emerald-300' : 'text-red-300';
+        const picksBadge = picks > 0
+          ? `<button type="button" class="tape-chip-picks text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30" data-name="${esc(l.name)}">${picks} pick${picks === 1 ? '' : 's'}</button>`
+          : '';
+        return `<div class="flex items-center gap-1 rounded bg-slate-700/80 pr-1">
+          <button type="button" class="tape-chip text-left text-xs px-2 py-1 text-slate-100 active:bg-slate-600 rounded" data-name="${esc(l.name)}">
+            <span class="font-medium">${esc(l.name)}</span>
+            <span class="font-mono tabular-nums ${regCls} ml-1">${sgn(l.v, 2)}</span>
+            <span class="font-mono tabular-nums ${rsCls} ml-1">${l.rs === null ? 'RS —' : 'RS ' + sgn(l.rs, 1) + 'pp'}</span>
+          </button>${tag}${picksBadge}</div>`;
+      };
+      return `<div class="tape-rotation" data-side="${side}">
+        <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">${title}</div>
+        <div class="flex flex-wrap gap-1.5">${items.map(chip).join('')}</div>
+      </div>`;
+    }
+
+    // Exposed for tests/test_pwa_tape_chips.py.
+    window.computeTapeRotation = computeTapeRotation;
+    window.tapeChipRowHtml = tapeChipRowHtml;
+
+    function renderMarketTape() {
+      const el = document.getElementById('market-tape');
+      if (!el) return;
+      const t = computeMarketTape(state.benchSpy || []);
+      if (!t) { el.innerHTML = ''; return; }
+      const fmtD = (d) => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const q = t.quad ? TAPE_QUADS[t.quad] : null;
+
+      const cell = (key) => {
+        const m = TAPE_QUADS[key], on = t.quad === key;
+        const cls = on
+          ? `border-${m.color}-400 bg-${m.color}-500/15 ring-1 ring-${m.color}-400`
+          : 'border-slate-700 bg-slate-800/60 opacity-70';
+        return `<div class="rounded-lg border ${cls} p-2 min-w-0">
+          <div class="text-sm font-semibold text-${m.color}-300">${m.label}${on ? ' ●' : ''}</div>
+          <div class="text-[11px] text-slate-400 leading-snug">${m.desc}</div></div>`;
+      };
+      const ax = (txt) => `<div class="text-[10px] uppercase tracking-wide text-slate-500 flex items-center justify-center text-center px-1">${txt}</div>`;
+
+      // Breadth + rotation leaders from the already-loaded industries deltas.
+      const ind = state.data.industries.delta || [];
+      const rsVals = ind.map(r => pf(r.rs_month)).filter(v => v !== null);
+      const breadth = rsVals.length ? Math.round(100 * rsVals.filter(v => v > 0).length / rsVals.length) : null;
+      const rot = computeTapeRotation(state.data.industries.deltaAll || [], TAPE_LEADERS_N);
+      const leaders = rot.leaders, faders = rot.faders;
+
+      const head = q
+        ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-${q.color}-500/20 text-${q.color}-300 border border-${q.color}-500/40">${q.label}</span>`
+        : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-700 text-slate-300">No read</span>`;
+      const gapNote = t.gap
+        ? `<p class="text-xs text-amber-300/90">SPY data is missing between ${fmtD(t.gapFrom)} and ${fmtD(t.gapTo)}, so these 10 sessions stretch back to ${fmtD(t.start)}. State not called until the window is clean.</p>`
+        : '';
+      const stat = (v, lbl) => `<div class="min-w-0"><div class="font-mono text-base text-slate-100 tabular-nums">${v}</div><div class="text-[11px] text-slate-500 leading-tight">${lbl}</div></div>`;
+
+      el.innerHTML = `
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">Market tape</span>
+            ${head}
+            <span class="text-[11px] text-slate-500 ml-auto">SPY · last 10 sessions · as of ${fmtD(t.end)}</span>
+          </div>
+          ${gapNote}
+          <div class="grid gap-1.5" style="grid-template-columns:auto 1fr 1fr">
+            <div></div>${ax('Moving one way')}${ax('Going nowhere')}
+            ${ax('Wide')}${cell('trending')}${cell('choppy')}
+            ${ax('Tight')}${cell('drifting')}${cell('quiet')}
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            ${stat(t.direction !== null ? t.direction.toFixed(2) : '—', 'Direction (0 chop → 1 trend)')}
+            ${stat(t.range !== null ? t.range.toFixed(1) + '×' : '—', 'Swing size vs normal')}
+            ${stat(breadth !== null ? breadth + '%' : '—', 'Industries beating SPY (1mo)')}
+          </div>
+          ${tapeChipRowHtml('Gaining strength vs own trend', leaders, 'up')}
+          ${tapeChipRowHtml('Fading vs own trend', faders, 'down')}
+          ${leaders.length ? `<p class="text-[10px] text-slate-500 leading-snug">First number = recent rank among industries (1wk + 1mo) minus longer-term rank (3mo + 6mo + 1yr), −1 to +1; negative = sliding down the leaderboard. RS = 1-month return vs SPY. <span class="text-sky-300">NEW</span> = not on the list last session; 3d = on it 3 sessions running. Tap a name for its card.</p>` : ''}
+          <button class="why-link block text-xs text-sky-400 active:text-sky-300" onclick="__openHub('guide','market_tape')">ⓘ How is this measured? →</button>
+        </div>`;
+    }
+
     function renderToday() {
+      renderMarketTape();
       const snap  = state.data[state.group].snap  || [];
       const delta = state.data[state.group].delta || [];
       const container = document.getElementById('today-cards');
@@ -2639,20 +2909,38 @@
       }
 
       if (state.vsMarketView === 'regime') {
-        if (descEl) descEl.textContent = 'Short-horizon RS minus long-horizon RS. Positive = newly beating the market; negative = long-established RS leader or laggard.';
-        if (whyEl)  { whyEl.textContent = 'ⓘ What is the RS regime? →'; whyEl.onclick = () => __openHub('guide','rs_regime_short_long'); }
+        if (descEl) descEl.textContent = 'Ahead of or behind the S&P 500 recently (week + month) and long-term (3mo + 6mo + 1yr), sized by how far — not just how many timeframes.';
+        if (whyEl)  { whyEl.textContent = 'ⓘ What do Leading / Emerging / Weakening / Lagging mean? →'; whyEl.onclick = () => __openHub('guide','rs_quadrant'); }
         renderRsRegime(delta, container);
       } else {
-        if (descEl) descEl.textContent = 'How broadly this group beats the S&P 500 across 6 timeframes (week → YTD). 100% = outperforming in every horizon.';
-        if (whyEl)  { whyEl.textContent = 'ⓘ What is RS Score? →'; whyEl.onclick = () => __openHub('guide','rs_score'); }
+        if (descEl) descEl.textContent = 'How far this group is ahead of (+) or behind (−) the S&P 500, averaged over week → 1 year with each timeframe scaled to one month.';
+        if (whyEl)  { whyEl.textContent = 'ⓘ What is RS strength? →'; whyEl.onclick = () => __openHub('guide','rs_strength'); }
         renderRsScore(delta, container);
       }
     }
 
+    // Diverging bar centred on SPY (0): emerald right = ahead, red left = behind.
+    // Full at ±RS_STRENGTH_BAR_MAX month-scaled pp.
+    function rsDivergingBar(v) {
+      const pct  = Math.min(Math.abs(v) / RS_STRENGTH_BAR_MAX * 50, 50).toFixed(1);
+      const fill = v > 0
+        ? `<div class="absolute top-0 h-full bg-emerald-500" style="left:50%;width:${pct}%"></div>`
+        : `<div class="absolute top-0 h-full bg-red-500" style="right:50%;width:${pct}%"></div>`;
+      return `
+        <div class="relative w-full h-1.5 rounded-full bg-slate-700 overflow-hidden my-1">
+          <div class="absolute top-0 left-1/2 w-px h-full bg-slate-500"></div>
+          ${fill}
+        </div>`;
+    }
+    const fmtRsPp = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}pp`;
+
+    // RS strength view (RS-SPARSE): sorted by rsStrength(), a continuous month-scaled pp spread
+    // vs SPY — replaces the old 7-value rs_score sort, where 40+ groups could tie.
     function renderRsScore(delta, container) {
-      const sorted = [...delta]
-        .filter(r => r.rs_score !== '' && r.rs_score !== undefined && r.rs_score !== null)
-        .sort((a, b) => (pf(b.rs_score) ?? 0) - (pf(a.rs_score) ?? 0));
+      const sorted = delta
+        .map(r => ({ ...r, _rs_strength: rsStrength(r) }))
+        .filter(r => r._rs_strength !== null)
+        .sort((a, b) => b._rs_strength - a._rs_strength);
 
       if (sorted.length === 0) {
         container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No RS data yet.</p>';
@@ -2660,26 +2948,22 @@
       }
 
       container.innerHTML = sorted.map((row, i) => {
-        const score   = pf(row.rs_score) ?? 0;
-        const style   = momentumStyle(score);
-        const pct     = (score * 100).toFixed(0);
+        const v       = row._rs_strength;
+        const valCls  = v >= RS_SLIGHT ? 'text-emerald-400' : v <= -RS_SLIGHT ? 'text-red-400' : 'text-slate-400';
         const rsDay   = pf(row.rs_day);
         const rsMo    = pf(row.rs_month);
-        const accel     = pf(row.rs_accel);
-        const badge     = accelBadge(accel);
-        const slope     = pf(row.rs_slope);
-        const slopeHtml = slopeGlyph(slope);   // ↑↑/↑/~/↓/↓↓ — RS trend (10-session LS slope)
-        const nhBadge   = rsNewHighBadge(row.rs_new_high);
-        const crossBadge = rsCrossBadge(row.rs_cross);
-        const bc        = beatsCount(row);
-
+        // NOTE: rs_accel is still the change in the count-based rs_score — RS-SPARSE step 3.
+        const badge     = accelBadge(pf(row.rs_accel));
+        const slopeHtml = slopeGlyph(pf(row.rs_slope));   // ↑↑/↑/~/↓/↓↓ — RS trend (10-session LS slope)
+        const discreteBadges = [rsNewHighBadge(row.rs_new_high), rsCrossBadge(row.rs_cross)].filter(Boolean).join(' ');
+        const q   = rsQuadrant(row);
+        const bc  = beatsCount(row);
         const subParts = [
-          rsMo  !== null ? `Mo: ${rsMo  >= 0 ? '+' : ''}${rsMo.toFixed(1)}pp`  : null,
-          rsDay !== null ? `Day: ${rsDay >= 0 ? '+' : ''}${rsDay.toFixed(1)}pp` : null,
-          bc    !== null ? `beats ${bc}/6 tf` : null,
+          q     ? RS_QUADRANT_META[q.key].label : null,
+          rsMo  !== null ? `Mo: ${fmtRsPp(rsMo)}`   : null,
+          rsDay !== null ? `Day: ${fmtRsPp(rsDay)}` : null,
+          bc    !== null ? `beats ${bc} tf` : null,
         ].filter(Boolean).join(' · ');
-
-        const discreteBadges = [nhBadge, crossBadge].filter(Boolean).join(' ');
 
         return `
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 flex items-center gap-3 cursor-pointer active:opacity-75 select-none"
@@ -2692,78 +2976,60 @@
               </div>
               ${subParts ? `<div class="text-xs text-slate-400 mt-0.5">${subParts}</div>` : ''}
             </div>
-            <div class="flex-shrink-0 w-16 text-right">
-              <div class="text-sm font-bold ${style.text}">${pct}%</div>
-              <div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden">
-                <div class="h-full rounded-full ${style.bar}" style="width:${pct}%"></div>
-              </div>
+            <div class="flex-shrink-0 w-20 text-right">
+              <div class="text-sm font-bold ${valCls}">${fmtRsPp(v)}</div>
+              ${rsDivergingBar(v)}
               <div class="text-right"><span class="text-slate-600 text-xs">›</span></div>
             </div>
           </div>`;
       }).join('');
     }
 
+    // Leading / Emerging / Weakening / Lagging view (RS-SPARSE) — replaces Emerging / Established /
+    // Fading on rs_regime_short_long. That score subtracted a long-term beat COUNT from a recent one,
+    // so a group strong everywhere scored ≤ 0 and showed as "Fading". Quadrants use the sign of each
+    // side's month-scaled spread, so a strong leader stays Leading. Within a section, sorted by the
+    // recent spread (what a momentum trader acts on first).
     function renderRsRegime(delta, container) {
-      const withRegime = delta.map(r => ({ ...r, _rs_regime: pf(r.rs_regime_short_long) }));
-      const valid      = withRegime.filter(r => r._rs_regime !== null).sort((a, b) => b._rs_regime - a._rs_regime);
-      const invalid    = withRegime.filter(r => r._rs_regime === null);
-
-      const emerging    = valid.filter(r => r._rs_regime >  REGIME_THRESHOLD);
-      const established = valid.filter(r => r._rs_regime >= -REGIME_THRESHOLD && r._rs_regime <= REGIME_THRESHOLD);
-      const fading      = valid.filter(r => r._rs_regime <  -REGIME_THRESHOLD);
-
-      const rsBar = (v) => {
-        const pct  = Math.min(Math.abs(v) * 50, 50).toFixed(1);
-        const fill = v > 0
-          ? `<div class="absolute top-0 h-full bg-emerald-500" style="left:50%;width:${pct}%"></div>`
-          : `<div class="absolute top-0 h-full bg-red-500" style="right:50%;width:${pct}%"></div>`;
-        return `
-          <div class="relative w-full h-1.5 rounded-full bg-slate-700 overflow-hidden my-1">
-            <div class="absolute top-0 left-1/2 w-px h-full bg-slate-500"></div>
-            ${fill}
-          </div>`;
-      };
+      const withQ   = delta.map(r => ({ ...r, _q: rsQuadrant(r) }));
+      const valid   = withQ.filter(r => r._q !== null).sort((a, b) => b._q.short - a._q.short);
+      const invalid = withQ.filter(r => r._q === null);
 
       const renderCard = (row) => {
-        const regime    = row._rs_regime;
-        const rsMo      = pf(row.rs_month);
-        const rsHalf    = pf(row.rs_half);
-        const rsScore   = pf(row.rs_score);
-        const sign      = regime > 0 ? '+' : '';
-        const regimeColor = regime > REGIME_THRESHOLD ? 'text-emerald-400' : regime < -REGIME_THRESHOLD ? 'text-red-400' : 'text-slate-400';
-        const nhBadge   = rsNewHighBadge(row.rs_new_high);
-        const crossBadge = rsCrossBadge(row.rs_cross);
-        const discreteBadges = [nhBadge, crossBadge].filter(Boolean).join(' ');
+        const q = row._q;
+        const discreteBadges = [rsNewHighBadge(row.rs_new_high), rsCrossBadge(row.rs_cross)].filter(Boolean).join(' ');
+        const shortCls = q.short > 0 ? 'text-emerald-400' : 'text-red-400';
         const sub = [
-          rsMo    !== null ? `Short RS: Mo ${rsMo    >= 0 ? '+' : ''}${rsMo.toFixed(1)}pp`    : null,
-          rsHalf  !== null ? `Long RS: 6mo ${rsHalf  >= 0 ? '+' : ''}${rsHalf.toFixed(1)}pp`  : null,
-          rsScore !== null ? `RS Score ${(rsScore*100).toFixed(0)}%` : null,
+          `Recent ${fmtRsPp(q.short)}`,
+          `Long-term ${fmtRsPp(q.long)}`,
+          beatsCount(row) !== null ? `beats ${beatsCount(row)} tf` : null,
         ].filter(Boolean).join('  ·  ');
         return `
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 cursor-pointer active:opacity-75 select-none"
                data-group-name="${escapeHtml(row.name)}">
             <div class="flex items-center justify-between gap-1">
               <div class="text-sm font-medium text-white">${row.name}</div>
-              <div class="flex items-center gap-1 flex-shrink-0">${discreteBadges}<span class="text-xs font-mono ${regimeColor} ml-1">${sign}${regime.toFixed(2)}</span><span class="text-slate-600 text-xs ml-1">›</span></div>
+              <div class="flex items-center gap-1 flex-shrink-0">${discreteBadges}<span class="text-xs font-mono ${shortCls} ml-1">${fmtRsPp(q.short)}</span><span class="text-slate-600 text-xs ml-1">›</span></div>
             </div>
-            ${rsBar(regime)}
-            ${sub ? `<div class="text-xs text-slate-400">${sub}</div>` : ''}
+            ${rsDivergingBar(q.short)}
+            <div class="text-xs text-slate-400">${sub}</div>
           </div>`;
       };
 
-      const section = (rows, label, labelClass) => rows.length === 0 ? '' : `
-        <h3 class="text-xs font-semibold ${labelClass} uppercase tracking-wider mb-2 mt-4 first:mt-0">${label} (${rows.length})</h3>
-        <div class="space-y-2">${rows.map(renderCard).join('')}</div>`;
+      const section = (key) => {
+        const rows = valid.filter(r => r._q.key === key);
+        const m = RS_QUADRANT_META[key];
+        return rows.length === 0 ? '' : `
+          <h3 class="text-xs font-semibold ${m.head} uppercase tracking-wider mb-2 mt-4 first:mt-0">${m.title} (${rows.length})</h3>
+          <div class="space-y-2">${rows.map(renderCard).join('')}</div>`;
+      };
 
       const noHistory = invalid.length > 0
         ? `<p class="text-xs text-slate-600 text-center mt-4">Insufficient RS history for ${invalid.length} group${invalid.length > 1 ? 's' : ''}</p>`
         : '';
 
-      container.innerHTML =
-        section(emerging,    '🌱 Emerging — freshly beating the market',  'text-emerald-400') +
-        section(established, '→ Established — consistent RS vs market',   'text-slate-400') +
-        section(fading,      '📉 Fading — RS advantage narrowing',        'text-red-400') +
-        noHistory;
+      // Emerging first: it is the rotation read this view exists for.
+      container.innerHTML = ['emerging', 'leading', 'weakening', 'lagging'].map(section).join('') + noHistory;
     }
 
     // ── Render: AI Insights ────────────────────────────────────────────────
@@ -4037,8 +4303,12 @@
       };
       const src = `https://s.tradingview.com/embed-widget/advanced-chart/?locale=en#${encodeURIComponent(JSON.stringify(config))}`;
       return `
-        <div class="rounded-xl overflow-hidden border border-slate-700 bg-slate-900" style="height:${height}px;">
+        <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900" style="height:${height}px;container-type:inline-size;">
           <iframe src="${src}" title="${escapeHtml(symbol)} chart" class="w-full h-full" style="border:0;" loading="lazy"></iframe>
+          <!-- Ticker watermark so a screenshot of the chart stays identifiable. Sits above the
+               cross-origin iframe (can't draw inside it); pointer-events:none keeps the chart
+               fully interactive. Low alpha so candles stay readable underneath. -->
+          <div class="chart-watermark" aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-weight:800;letter-spacing:0.05em;font-size:${Math.round(Math.min(90, 280 / Math.max(symbol.length, 1)))}px;font-size:min(${(104 / Math.max(symbol.length, 1)).toFixed(1)}cqw,24cqw);white-space:nowrap;line-height:1;color:rgba(255,255,255,0.08);user-select:none;">${escapeHtml(symbol)}</div>
         </div>`;
     }
 
@@ -4392,7 +4662,8 @@
               expandable: true,
               ...(fs ? { showScore: true, score: fs.score, base: fs.base,
                          penaltyFrac: fs.penaltyFrac, liqPenaltyFrac: fs.liqPenaltyFrac,
-                         earnPenaltyFrac: fs.earnPenaltyFrac, group_n: fs.group_n,
+                         earnPenaltyFrac: fs.earnPenaltyFrac, overheadPenaltyFrac: fs.overheadPenaltyFrac,
+                         burstPenaltyFrac: fs.burstPenaltyFrac, group_n: fs.group_n,
                          tight_n: fs.tight_n, quiet_n: fs.quiet_n } : {}),
             });
           });
@@ -4612,6 +4883,30 @@
       if (isNaN(ohMag)) return 0;
       const t = (ohMag - OVERHEAD_PENALTY_START) / (OVERHEAD_PENALTY_END - OVERHEAD_PENALTY_START);
       return OVERHEAD_PENALTY_MAX * Math.max(0, Math.min(1, t));
+    }
+
+    // 3-up burst read (R2) from the close_spark column — raw Yahoo daily closes, pipe-joined
+    // oldest→newest, ending on the row's date. Returns null when there aren't enough closes or no
+    // ATR (rows before 2026-12-02, or a failed fetch): "no data" → no penalty, no chip.
+    // { upStreak: true if the last BURST_UP_STREAK closes each rose, burstAtr: net move over those
+    //   sessions in ATR(14) multiples (Finviz ATR column) }.
+    function burstInfo(r) {
+      const raw = r && r.close_spark;
+      if (!raw) return null;
+      const closes = String(raw).split('|').filter(x => x !== '').map(Number);
+      const atr = _pF(r.ATR);
+      if (closes.length < BURST_UP_STREAK + 1 || closes.some(isNaN) || isNaN(atr) || atr <= 0) return null;
+      const tail = closes.slice(-(BURST_UP_STREAK + 1));
+      let upStreak = true;
+      for (let i = 1; i < tail.length; i++) if (!(tail[i] > tail[i - 1])) upStreak = false;
+      return { upStreak, burstAtr: (tail[tail.length - 1] - tail[0]) / atr };
+    }
+
+    function burstPenaltyFrac(r) {
+      const b = burstInfo(r);
+      if (!b || !b.upStreak) return 0;
+      const t = (b.burstAtr - BURST_PENALTY_START) / (BURST_PENALTY_END - BURST_PENALTY_START);
+      return BURST_PENALTY_MAX * Math.max(0, Math.min(1, t));
     }
 
     // ── Ariel Hernandez swing-trader match (Picks tab, Phase 4) ─────────────────────────────
@@ -5114,6 +5409,13 @@
         ? `<span class="text-[0.55rem] px-1 rounded bg-amber-900/40 text-amber-400 font-bold ml-1" title="Ariel match — soft (near-miss on one or more gates)">~ Ariel</span>`
         : '';
 
+      // 3-up burst chip (R2) — shown whenever the burst penalty would fire (3-up streak AND burst
+      // above BURST_PENALTY_START), in All view too, so a name's Focus demotion is never a black box.
+      const bRow = burstInfo(r);
+      const burstRowBadge = (bRow && bRow.upStreak && bRow.burstAtr > BURST_PENALTY_START)
+        ? `<span class="text-[0.55rem] px-1 rounded bg-amber-900/40 text-amber-400 font-bold ml-1" title="3 up closes in a row, +${bRow.burstAtr.toFixed(1)} ATR over 3 days — Focus score cut ${Math.round(burstPenaltyFrac(r) * 100)}% (chasing risk)">3-up +${bRow.burstAtr.toFixed(1)} ATR</span>`
+        : '';
+
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
       // since both call renderPickRow().
@@ -5173,6 +5475,9 @@
           const pf     = isNaN(opts.penaltyFrac)    ? 0 : opts.penaltyFrac;
           const liqPf  = isNaN(opts.liqPenaltyFrac)  ? 0 : opts.liqPenaltyFrac;
           const earnPf = isNaN(opts.earnPenaltyFrac) ? 0 : opts.earnPenaltyFrac;
+          const ohPf    = (opts.overheadPenaltyFrac === undefined || isNaN(opts.overheadPenaltyFrac)) ? 0 : opts.overheadPenaltyFrac;
+          const burstPf = (opts.burstPenaltyFrac === undefined || isNaN(opts.burstPenaltyFrac)) ? 0 : opts.burstPenaltyFrac;
+          const bInfo   = burstInfo(r);
           const g   = isNaN(opts.group_n) ? 0 : opts.group_n;
           const t   = isNaN(opts.tight_n) ? 0 : opts.tight_n;
           const q   = isNaN(opts.quiet_n) ? 0 : opts.quiet_n;
@@ -5184,7 +5489,9 @@
               <div>Quiet&nbsp;&nbsp;${fn(q)} × ${FOCUS_W_QUIET.toFixed(2)} = ${(q * FOCUS_W_QUIET).toFixed(2)} → base ${fn(opts.base)}</div>
               <div>Ext&nbsp;&nbsp;&nbsp;&nbsp;${isNaN(csvAtrExt) ? '—' : csvAtrExt.toFixed(1) + '×'} → ×${(1 - pf).toFixed(2)}</div>
               <div>Liq&nbsp;&nbsp;&nbsp;&nbsp;×${(1 - liqPf).toFixed(2)}</div>
-              <div>Earn&nbsp;&nbsp;&nbsp;×${(1 - earnPf).toFixed(2)} → score ${fn(opts.score)}</div>
+              <div>Earn&nbsp;&nbsp;&nbsp;×${(1 - earnPf).toFixed(2)}</div>
+              <div>Ovhd&nbsp;&nbsp;&nbsp;×${(1 - ohPf).toFixed(2)}</div>
+              <div>Burst&nbsp;&nbsp;${bInfo ? (bInfo.upStreak ? '3-up ' : 'no 3-up ') + bInfo.burstAtr.toFixed(1) + ' ATR' : 'no data'} → ×${(1 - burstPf).toFixed(2)} → score ${fn(opts.score)}</div>
             </div>`;
         }
 
@@ -5267,7 +5574,7 @@
       return `<div>
         <div class="flex items-center gap-2 px-3 py-2 ${opts.showGroupSubtitle && r.group ? 'pb-0.5' : 'border-b border-slate-700/40 last:border-0'}" ${rowClick}>
           <div class="w-16 flex-shrink-0">
-            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}</div>
+            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}${burstRowBadge}</div>
             <div class="text-xs text-slate-400 truncate leading-tight">${company}</div>
           </div>
           <div class="w-12 flex-shrink-0 text-right">
@@ -5346,9 +5653,11 @@
         const liqPenaltyFrac  = liquidityPenaltyFrac(focusDollarVol(r));
         const earnPenaltyFrac = earningsPenaltyFrac(r);
         const overheadPf      = overheadPenaltyFrac(r);
-        const score = 1.0 * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPf);
+        const burstPf         = burstPenaltyFrac(r);
+        const score = 1.0 * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPf) * (1 - burstPf);
         return [{ r, score, base: 1.0, penaltyFrac: 0, liqPenaltyFrac, earnPenaltyFrac,
-                  overheadPenaltyFrac: overheadPf, group_n: 1.0, tight_n: 1.0, quiet_n: 1.0 }];
+                  overheadPenaltyFrac: overheadPf, burstPenaltyFrac: burstPf,
+                  group_n: 1.0, tight_n: 1.0, quiet_n: 1.0 }];
       }
 
       // Raw component values (lower = better for all three → use inverted normalization)
@@ -5422,11 +5731,13 @@
         const liqPenaltyFrac  = liquidityPenaltyFrac(focusDollarVol(r));
         const earnPenaltyFrac = earningsPenaltyFrac(r);
         const overheadPf      = overheadPenaltyFrac(r);
+        const burstPf         = burstPenaltyFrac(r);
 
-        const score = base * (1 - penaltyFrac) * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac) * (1 - overheadPf);  // always ∈ [0, 1]
+        const score = base * (1 - penaltyFrac) * (1 - liqPenaltyFrac) * (1 - earnPenaltyFrac)
+                    * (1 - overheadPf) * (1 - burstPf);  // always ∈ [0, 1]
 
         return { r, score, base, penaltyFrac, liqPenaltyFrac, earnPenaltyFrac,
-                 overheadPenaltyFrac: overheadPf,
+                 overheadPenaltyFrac: overheadPf, burstPenaltyFrac: burstPf,
                  group_n: normGroup[i], tight_n: normTight[i], quiet_n: normQuiet[i] };
       });
     }
@@ -5643,6 +5954,8 @@
             penaltyFrac: item.penaltyFrac,
             liqPenaltyFrac: item.liqPenaltyFrac,
             earnPenaltyFrac: item.earnPenaltyFrac,
+            overheadPenaltyFrac: item.overheadPenaltyFrac,
+            burstPenaltyFrac: item.burstPenaltyFrac,
             group_n: item.group_n,
             tight_n: item.tight_n,
             quiet_n: item.quiet_n,
@@ -5766,7 +6079,8 @@
               groupTierMap,
               ...(fs ? { showScore: true, score: fs.score, base: fs.base,
                          penaltyFrac: fs.penaltyFrac, liqPenaltyFrac: fs.liqPenaltyFrac,
-                         earnPenaltyFrac: fs.earnPenaltyFrac, group_n: fs.group_n,
+                         earnPenaltyFrac: fs.earnPenaltyFrac, overheadPenaltyFrac: fs.overheadPenaltyFrac,
+                         burstPenaltyFrac: fs.burstPenaltyFrac, group_n: fs.group_n,
                          tight_n: fs.tight_n, quiet_n: fs.quiet_n } : {}),
             });
           }
@@ -9347,7 +9661,14 @@
     function sortMorningEntries(entries, sortKey) {
       const byTicker = (a, b) => String(a.r.ticker).localeCompare(String(b.r.ticker));
       if (sortKey === 'focus') {
+        // R3 low-of-day chase demotion (owner's locked rule; line = ATR_FROM_LOD_CLEAN, 0.6 since
+        // 2026-12-02): a name more than that many ATRs off its session low sorts below every
+        // clean (or unknown-LoD) name in the bucket. Tier demotion, never a veto — it stays visible
+        // and keeps its Focus order among the other chasing names.
+        const chasing = e => e.atrLod !== null && e.atrLod !== undefined && e.atrLod > ATR_FROM_LOD_CLEAN;
         return [...entries].sort((a, b) => {
+          const ca = chasing(a), cb = chasing(b);
+          if (ca !== cb) return ca ? 1 : -1;
           if (a.focusScore === null && b.focusScore === null) return byTicker(a, b);
           if (a.focusScore === null) return 1;
           if (b.focusScore === null) return -1;
@@ -9455,6 +9776,7 @@
         loadPreClose(force), // WS3b (#268): the ~15:30 ET read for the Morning tab session toggle
         loadWatchlist(force).catch(() => {}), // WS5 §8b P3: best-effort, must not block the picks morning render
         loadSpend(force).catch(() => {}), // AI-WALLET-PWA: best-effort, must not block the render
+        loadBenchmark(force), // market tape banner; never throws
         new Promise(r => setTimeout(r, minMs)),
       ]);
       // AI JSON is keyed by the latest data date — derive it after CSVs are loaded
@@ -9945,8 +10267,9 @@
         row(`<span class="text-slate-400">+Xpp</span>`, `Grey — within ±${RS_SLIGHT}pp of market (neutral).`),
         row(`<span class="text-orange-400">−Xpp</span>`, `Orange — lagging by ${RS_SLIGHT}–${RS_STRONG}pp.`),
         row(`<span class="text-red-400">−Xpp</span>`, `Red — lagging by ≥${RS_STRONG}pp.`),
-        head('vs-Market Regime buckets'),
-        row('', `Emerging / Established / Fading split at rs_regime ±${REGIME_THRESHOLD} (same threshold as Rotation view).`),
+        head('vs-Market Leading / Lagging'),
+        row('', 'Recent = week + month, long-term = 3mo + 6mo + 1yr spread vs S&P, each scaled to one month. Ahead (+) or behind (−) on each side picks Leading / Emerging / Weakening / Lagging.'),
+        row(bar('bg-emerald-500'), `Bar — recent spread; full at ±${RS_STRENGTH_BAR_MAX}pp.`),
       ].join('');
     }
 
@@ -10166,6 +10489,13 @@
     document.getElementById('update-banner-see').addEventListener('click', () => openHub('whatsnew'));
     document.getElementById('update-banner-x').addEventListener('click', clearUnseen);
     document.getElementById('ai-share-btn').addEventListener('click', shareAI);
+    // Delegated: market tape chips re-render on every renderToday() pass.
+    document.getElementById('market-tape').addEventListener('click', e => {
+      const pk = e.target.closest('.tape-chip-picks');
+      if (pk) { e.stopPropagation(); switchTab('picks'); return; }
+      const chip = e.target.closest('.tape-chip');
+      if (chip) openGroupPeek(chip.dataset.name, 'industries');
+    });
     document.getElementById('peek-close').addEventListener('click', closeGroupPeek);
     document.getElementById('peek-backdrop').addEventListener('click', closeGroupPeek);
     // Delegated: chips are re-rendered on every renderAI() call, so bind once on

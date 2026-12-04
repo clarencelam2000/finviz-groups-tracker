@@ -945,6 +945,14 @@ def _deeplink_delta_csv() -> str:
         ("Energy",      "3", "0.15",  "0.30",  "-0.80", "0.14",  "-0.80"),
         ("Oil & Gas",   "4", "0.20",  "0.35",  "-0.40", "0.30",  "-0.40"),
     ]
+    # RS spreads (pp vs SPY) wk, mo, qtr, half, yr — drive the PWA's rsStrength()/rsQuadrant()
+    # (RS-SPARSE): Technology Emerging, Healthcare Leading, Energy Lagging, Oil & Gas Weakening.
+    spreads = {
+        "Technology": ("3", "5", "-2", "-4", "-6"),
+        "Healthcare": ("1", "2", "3", "4", "5"),
+        "Energy":     ("-2", "-3", "-5", "-8", "-10"),
+        "Oil & Gas":  ("-1", "-1", "2", "3", "4"),
+    }
     for name, rank, confirmed, score, regime, rs_score, rs_regime in entries:
         row = {c: "" for c in cols}
         row.update({
@@ -957,6 +965,7 @@ def _deeplink_delta_csv() -> str:
             "rs_score": rs_score, "rs_regime_short_long": rs_regime,
             f"rank_ytd_delta_{LOOKBACK_WINDOWS[0]}d": "2",
         })
+        row.update(dict(zip(["rs_week", "rs_month", "rs_quarter", "rs_half", "rs_year"], spreads[name])))
         w.writerow(row)
     return buf.getvalue()
 

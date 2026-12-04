@@ -123,8 +123,185 @@ close it by hand if so (its commits are in default).
 - **Owner call:** "make the best decisions based on data", so all four were decided here.
 - **EMRG-18:** `compare_rules(..., benchmark=)` adds a `tape` column (all/chop/trend, median ER cut). Rotation positive in both tapes (+0.54 chop / +1.91 trend at 10 sessions).
 - **EMRG-17 → selector v5:** rotation 10 → 13, emerging 4 → 1 (kept at 1 for evaluation, same as accel/rs_new_high). Registry v5, v4 hash pinned. Dry run on 12-01: 27 unique groups, 13 rotation.
-- **EMRG-15:** Focus group component = percentile among all industries; rotation groups use max(sustained, regime) percentile. `loadPicks` now also loads industry deltas; falls back to the old rule if that fails. `display_methodology` v8.
+- **EMRG-15:** Focus group component = percentile among all industries; rotation groups use max(sustained, regime) percentile. `loadPicks` now also loads industry deltas; falls back to the old rule if that fails. `display_methodology` v9 (was v8; renumbered when merged after the burst-penalty v8).
 - **EMRG-16:** SIGNAL card swaps the momentum factor for the regime percentile when the group is top-10% regime (≥10 peers) and `momentum_confirmed` < 0.6. A 0.15-regime gate was tried first and lifted 19 groups incl. mid-pack — too loose; the percentile gate changes 6, all rotation names.
 - **Tests:** 762 non-Playwright pass; Playwright: lookup_signal, focus_scoring, morning, picks_atr_earnings, picks_hod all green. New tests fail on the old code. Sandbox needed `ln -s chromium_headless_shell-1243 → -1255` (pip pulled a newer playwright).
 - **Next:** EMRG-19 (re-check rotation depth by tape after ~20 v5 sessions). After merge: confirm the first v5 `picks_latest.csv` has 13 rotation groups and Focus ranks rotation names sensibly.
 - **Review fixes (same PR):** `replay_picks.py` now models v8 (reads industry deltas for the picks date); PWA Focus group percentile scores on the picks date (not the pre-close delta date) and falls back to `grp_sum_mid_rank` when that date has no rows; `loadGroup` dedupes in-flight fetches; `SIGNAL_ROTATION_PCTILE` off value is >1 (1 still fires for the top group); v8 `known_gaps` rewritten; README `SELECTOR_VERSION` → v5; unrelated test tolerances restored.
+## 2026-12-02 — Market tape matrix on the Today tab
+
+**Status:** safe to close once PR #445 is merged.
+
+**What landed (PR #445):**
+- Today tab now opens with a "Market tape" card: 2×2 matrix of SPY over the last 10 sessions
+  (Trending / Choppy / Drifting / Quiet), direction score, swing size vs normal, % of industries
+  beating SPY (1mo), and top-5 industries by `regime_short_long`. Owner asked for the matrix in
+  the UI and for no "provisional" labeling.
+- All client-side from `data/benchmark/snapshots.csv` (`computeMarketTape()` / `renderMarketTape()`);
+  no CSV schema change. Constants `TAPE_WINDOW`, `TAPE_DIRECTIONAL_MIN`, `TAPE_WIDE_MIN`,
+  `TAPE_MAX_SPAN_DAYS` documented in-code, README, docs/CLAUDE.md. GUIDE entry `market_tape` +
+  moaty-metrics.md. Release 2026.12.02.1, sw cache v104. Mock in `planning/mocks/market-tape-banner.html`.
+- Owner's question about tight candles is the reason for the second axis: the efficiency ratio
+  alone can't tell quiet-sideways from whipsaw-sideways.
+
+**Blocker found:** SPY has no rows 2026-11-03 → 11-20, so today the card shows "No read" with an
+amber gap note. It clears on its own once 10 clean sessions exist after 11-20 (~2026-12-04).
+Tracked as TAPE-1 (also distorts analyze_signals efficiency_series). Cutoff tuning: TAPE-2.
+
+**Next:** TAPE-1 root cause; TAPE-2 tuning after a few weeks of owner reads.
+
+---
+
+## 2026-12-02 — Market tape rotation chips (TAPE-3)
+
+**Status:** PR open; safe to close once merged.
+
+**Landed:** the "Gaining strength vs own trend" names on the Today-tab market tape are now
+tappable chips (open the group peek sheet). Each shows `regime_short_long` and `rs_month`
+(pp vs SPY), a blue "N picks" badge when the group has picks today (tap → Picks tab), and a
+NEW / Nd streak marker computed from the full delta history (`computeTapeRotation()`). Added a
+mirrored "Fading vs own trend" row (bottom 5). New constant `TAPE_LEADERS_N = 5` (3-places rule
+done). Tests: `tests/test_pwa_tape_chips.py` (Playwright, in CI ignore list). Release
+2026.12.02.2, sw cache v105.
+
+**Owner-facing decisions made (flagged in chat):** streak = consecutive sessions on the same
+top/bottom-5 list; NEW is never shown when there is no prior session; picks badge only switches
+tabs (no group filter in Picks yet → TAPE-4).
+
+**Next:** TAPE-4 (picks badge → filtered Picks); TAPE-1 / TAPE-2 unchanged.
+
+**Follow-up same day — Fading row A vs B (owner asked for data).** `analyze_signals.py`
+harness (scratch rules, nothing committed), 10 sessions fwd, excess vs the day's average group:
+A bottom-5 by regime −1.62pp / 33% hit (99 dates); B bottom-5 among groups behind SPY on 1mo
+−1.53 / 34%; the groups B would drop (fading but ahead of SPY on 1mo) −3.63 / 21% (24 dates,
+~1.5/day). Split at median SPY efficiency: dropped set chop −1.31 (n=10), trend −5.03 (n=9).
+Kept A. Owner flagged sparse count-based RS scores → RS-SPARSE.
+
+---
+
+## 2026-12-02 — RS-SPARSE step 1: continuous RS on the vs Mkt tab
+
+**Status:** PR open; safe to close once merged.
+
+**Landed (PWA only, no CSV/schema change):** vs Mkt "Emerging / Fading" (count-based
+`rs_regime_short_long`) replaced by **Leading / Emerging / Weakening / Lagging** from
+`rsQuadrant()`: each `rs_X` spread is scaled to one month (`rs_X × sqrt(21/days)`, `RS_TF_DAYS`),
+recent side = week+month, long-term = quarter+half+year, ahead when > 0. "RS Score" view →
+**RS strength** (`rsStrength()`, continuous pp, diverging bar `RS_STRENGTH_BAR_MAX = 10`). The
+Strength/Lookup "beats N/6" chip now shows the quadrant label (count kept in tooltip; falls back to
+"beats N/6" when only partial spreads exist). GUIDE: new `rs_strength`, `rs_quadrant`;
+`rs_regime_short_long` entry removed; `rs_score` retagged to picks. AI prompt fixed: rs_score is 6
+timeframes, not 7 (snapshots regenerated). Release 2026.12.02.3, sw cache v106.
+
+**Why:** 2026-12-01 had 60 industries labelled Fading; 25 of them were ahead of SPY on both
+recent and long-term sides (e.g. Discount Stores +7 to +21pp on mo/qtr/half/yr, −3pp on week).
+
+**Low-confidence calls (flagged to owner):** sqrt-of-time normaliser (assumption); YTD excluded;
+no dead band at zero; section order Emerging first; RS strength averages all 5 timeframes so a
+group can rank high while its recent side is negative (e.g. Oil & Gas Refining #8, Weakening).
+
+**Next:** RS-SPARSE-2 (picks gates, needs `--compare`), -3 (rs_accel), -4 (rs_confirmed in Lookup
+SIGNAL + AI), -5 (normaliser check). All in SPRINT.
+
+---
+
+## 2026-12-02 — PR #447 review (RS-SPARSE continuous quadrants): AI-prompt fix + churn measurement
+
+**Status:** safe to close once #447 is merged (owner asked the reviewer to merge).
+
+**What landed (on PR #447's branch):**
+- `scripts/generate_ai.py`: `_RS_BEAT_COLS` no longer includes `beats_benchmark_day`, so per-row "beats SPY on N/M" counts the same 6 timeframes the header now states (rows said N/7 under a "6 timeframes" header). Docstring fixed; risk_radar golden prompts regenerated; regression test `test_serialize_rs_signals_beat_count_excludes_day`.
+- Tests: 877 pass; 11 fail as pre-existing (`google-genai` not installed in the sandbox: `test_call_api_*`, `test_build_call_config_*`).
+
+**Review verdict:** right problem (count-based labels called 25/60 "Fading" industries Fading while ahead of SPY on both sides, per PR text — not re-verified), right solution shape. Open nits not fixed here: `rsBeatsChip` comment overstates the partial-data fallback; `rs_score` GUIDE tagged to the Picks tab but not shown there; stale "RS Score view"/"beats N/6" comments; `moaty-metrics.md` lacks a "no longer displayed" note on `rs_regime_short_long`; no Playwright assertion on quadrant section placement.
+
+**Churn measurement** (results in SPRINT § RS-SPARSE-5). Script to re-run:
+```python
+import pandas as pd, numpy as np
+df = pd.read_csv('data/industries/deltas.csv')
+D = {'week':5,'month':21,'quarter':63,'half':126,'year':252}
+for k,d in D.items(): df[k] = df['rs_'+k]*np.sqrt(21/d)
+df['s'] = df[['week','month']].mean(axis=1); df['l'] = df[['quarter','half','year']].mean(axis=1)
+dates = sorted(df.date.unique())[-40:]; df = df[df.date.isin(dates)].sort_values('date')
+def hyst(vals, b):                      # b=0 reproduces PR #447 flip-at-zero
+    st=None; out=[]
+    for v in vals:
+        if pd.isna(v): out.append(st); continue
+        if st is None: st = v > 0
+        elif st and v < -b: st = False
+        elif not st and v > b: st = True
+        out.append(st)
+    return out
+for b in [0, 0.5, 1]:
+    ch = 0
+    for _, g in df.groupby('name'):
+        q = list(zip(hyst(g.s.tolist(), b), hyst(g.l.tolist(), b)))
+        ch += sum(q[i] != q[i-1] for i in range(1, len(q)))
+    print(b, round(ch/(len(dates)-1), 1), 'label changes/day')
+```
+
+**Next:** RS-SPARSE-5 (hysteresis b≈1pp in the PWA), then RS-SPARSE-2 (`--compare` before touching picks gates).
+
+---
+
+## 2026-12-02 — Ticker watermark on TradingView chart panels
+
+- **Status:** safe to close once PR merges.
+- **Landed:** `tradingViewChartHtml()` in `docs/index.html` (shared by Lookup, Picks, Morning, Positions, Watchlist) now overlays the ticker as a faint centered watermark (`.chart-watermark`, `pointer-events:none`, alpha 0.08, font size = 30% of panel height). Release 2026.12.02.4 + `sw.js` cache v107.
+- **Not verified visually:** the TradingView iframe can't load from the cloud container; only the overlay markup was checked.
+- **Next / deferred:** company name under the ticker — needs a name source at each call site (callers pass only the symbol). Tracked as SPRINT task CHART-WM-NAME.
+
+---
+
+## 2026-12-02 — Chart watermark sizing fix (follow-up to #448)
+
+- **Status:** safe to close once PR merges.
+- **Problem:** watermark font was 30% of panel *height* (~168px), so 4-letter tickers (HTHT, ACGL) overflowed the ~350pt-wide phone panel. Fix: font-size from panel width via container query units (`container-type:inline-size` on the chart wrapper; `min(104/len cqw, 24cqw)`, px fallback first), `white-space:nowrap`. Release 2026.12.02.5, sw cache v108.
+- **Verified:** isolated render at 350px width for HTHT/ACGL/BRK-B fits. Not verified inside the live TradingView panel on device.
+- **Deferred:** CHART-WM-NAME (company name) still in SPRINT.
+
+---
+
+## 2026-12-02 — Owner swing rules ported from Muse spec (R2 burst + R3 LoD) + rulings doc
+
+**Status:** safe to close once the PR merges. Follow-up BURST-LIVE-CHECK must be done after the first live `collect_picks.yml` run.
+
+**Context:** owner shared a spec written by another AI (Muse) listing their swing rules. Checked it against the code: R1/R4 already match, R5 is already stricter (Focus excludes below-50MA), Muse's Focus formula omitted the overhead penalty. Owner rulings this session: Yahoo for closes (over a 5-day Perf Week shortcut), burst cut max **50% at 4 ATR**, R3 line **0.6 ATR** (stricter than 0.8), RSI 40–70 badge dropped.
+
+**What landed:**
+- `scripts/price_history.py` (new): Yahoo chart closes → `close_spark` (6 closes, oldest→newest, ending on the picks date). Never fatal; stale/failed → blank; circuit breaker after 5 straight failures. picks schema 118 → 119 (owner-approved). Live smoke test from cloud worked (NVDA, BRK-B).
+- PWA `docs/index.html`: `BURST_*` constants, `burstInfo()`/`burstPenaltyFrac()` as a 5th Focus haircut; amber "3-up +X ATR" row chip; Focus debug breakdown now also shows the overhead (was missing) and burst lines. `ATR_FROM_LOD_CLEAN` 0.8 → 0.6 and `sortMorningEntries` 'focus' demotes names above it within each bucket.
+- Parity: `replay_picks.burst_penalty_frac()` (drives the Morning scrape universe too), `display_methodology.json` v8, anti-drift test for `BURST_*`.
+- `knowledge/swing-style-rulings.md` (new): rulings, do-not-build list, open questions, corrections to Muse, the 5-day-shortcut measurement.
+- GUIDE `burst_3up` + moaty-metrics entry; release 2026.12.02.6; sw cache v109.
+
+**Measured this session:** 5-day Perf Week vs the real 3-day rule (80 tickers, 17,721 ticker-days): best 35% recall / 43% precision. picks.csv history covers 33% of tickers 3 sessions back. 95.3% of Focus-eligible rows already have RSI 40–70.
+
+**Tests:** CI-equivalent run 909 pass, 11 fail (pre-existing: `google-genai` not installed). Playwright: new `test_pwa_burst.py` (added to CI ignore list) + 3 R3 tests in `test_pwa_morning.py` pass; Focus/trade-ticket/watchlist suites pass. `test_pwa_positions.py` (6) + `test_pwa_preclose.py` (3) fail identically on the unchanged page: pre-existing, not touched here. Sandbox note: Python Playwright 1.63.0 + `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` matches the preinstalled Chromium (repo pins 1.44; not changed).
+
+**Next:** BURST-LIVE-CHECK (does Yahoo answer from GitHub Actions?), BURST-OUTCOME (measure once ~40 sessions of closes exist). Open questions for the owner are listed in the rulings doc (tag definition).
+
+---
+
+## 2026-12-04 — RCA: missing 2026-12-02 pre-close status + PICKS-SESSION-GUARD
+
+- **Status:** PR open. Safe to close once it merges. Check after merge (SPRINT PICKS-SESSION-GUARD): next late backstop fire logs `SKIP`, every weekday gets a pre-close file.
+- **RCA:** `collect_picks.yml`'s 23:31 UTC GitHub schedule backstop (Dec 1's fire) ran ~19h late, at 13:21 ET on Dec 2 (run #197, `event: schedule`). `collect.yml`'s equally late backstop had written Dec 2 intraday deltas at 10:47 ET, so the stale-read guard passed and mid-session picks were written dated Dec 2. The 15:30 ET pre-close run then refused (`picks_latest.csv max date 2026-12-02 is not strictly before today`), exit 1, no alert. The 17:05 gated picks run rewrote Dec 2 correctly.
+- **Why first time:** backstop delay was 3.4–7.5h through Nov (always before 09:00 ET, so `trading_date()` rolled back to the prior day: harmless), then 12.5h, 18.8h, 22.7h on Dec 1–3. Dec 2 was the first fire inside market hours. Dec 3's fire (#200) checked out a stale queued commit and failed red on a rebase conflict.
+- **Landed (PR):** `PICKS_EARLIEST_ET` (16:30 ET) session-settled guard + `--backstop` gap-only mode in `collect_picks.py`; schedule runs reset to branch tip; `select_reference_picks()` fallback in `collect_morning.py` (tag against latest date before today from `picks.csv`); issue-on-failure alert in the morning and pre-close workflows; RCA doc `knowledge/investigations/preclose-missing-2026-12-02.md`; docs (README, scripts/CLAUDE.md, CLAUDE.md). New `tests/test_picks_session_guard.py`.
+- **Tests:** CI-equivalent run 930 pass (incl. 21 new), 11 fail (pre-existing: `google-genai` not installed locally).
+- **Not verified:** the issue-on-failure step and the schedule-path reset only run on Actions; not exercised live yet.
+- **Next:** GH-CRON-DRIFT (owner decision on the late backstops; `collect.yml` still writes intraday snapshots when late).
+
+
+---
+
+## 2026-12-04 — GH-CRON-DRIFT: gate collect.yml's late GitHub backstop
+
+**Status:** PR open, safe to close once merged.
+
+**Landed:** reviewed and merged #451 (PICKS-SESSION-GUARD). New PR: `scripts/backstop_gate.py` + `collect.yml` wiring. The GitHub `schedule:` backstop now resets to the branch tip, then skips every step unless its trading date has no snapshot collected at/after `BACKSTOP_SETTLED_ET` (16:30 ET) and it isn't mid-session. Cloudflare/manual runs are untouched. Decision (made on the owner's delegation): keep the backstops, don't drop them (ADR-010 single-trigger risk).
+
+**Side effects checked:** the picks gate (`fetchEodRun`) only queries `event=workflow_dispatch` runs, so a skipped backstop run can't satisfy it. Skipped runs don't write `fetch_log.csv`, don't commit, don't ping healthchecks. The old ~14:48 ET daily intraday snapshot from the backstop goes away; the 15:50 Cloudflare pre-close collect still writes one.
+
+**Next:** after merge, confirm the next schedule-event `Daily Snapshot` run logs `SKIP:`.

@@ -239,11 +239,11 @@ class TestFocusRotationGroupStrength:
         # 12 industries. "Comeback Inc" is worst on month+quarter+half ranks but best on
         # regime; "Steady Co" is 2nd-best on ranks with a middling regime.
         rows = ["date,name,rank_month,rank_quarter,rank_half,regime_short_long"]
-        rows.append("2026-07-01,Comeback Inc,12,12,12,0.70")
-        rows.append("2026-07-01,Steady Co,2,2,2,0.00")
+        rows.append("2026-06-25,Comeback Inc,12,12,12,0.70")
+        rows.append("2026-06-25,Steady Co,2,2,2,0.00")
         for i in range(10):
             r = 3 + i if i < 9 else 1
-            rows.append(f"2026-07-01,Other {i},{r},{r},{r},{-0.5 + i * 0.05:.2f}")
+            rows.append(f"2026-06-25,Other {i},{r},{r},{r},{-0.5 + i * 0.05:.2f}")
         return "\n".join(rows) + "\n"
 
     def test_rotation_comeback_outscores_on_group_strength(self):

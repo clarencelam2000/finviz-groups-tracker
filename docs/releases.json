@@ -1,9 +1,9 @@
 {
-  "current": "2026.12.02.1",
+  "current": "2026.12.04",
   "releases": [
     {
-      "version": "2026.12.02.1",
-      "date": "2026-12-02",
+      "version": "2026.12.04",
+      "date": "2026-12-04",
       "title": "Comeback groups scored on recent strength",
       "tag": "improvement",
       "tab": "picks",
@@ -11,6 +11,75 @@
         "Focus: a Rotation group's strength is now judged on its recent strength (vs. all industries) instead of its 6-month record, which lags on a comeback by definition. Leader groups score the same as before.",
         "Lookup Signal card: groups in the top 10% for recent strength are no longer marked down for a weak long-term record. Advertising Agencies goes from Mixed to Favorable.",
         "Rotation now shows 13 industries (was 10); Emerging drops to 1. Emerging mostly picked the same kind of group as Rotation, but its extra picks did worse."
+      ]
+    },
+    {
+      "version": "2026.12.02.6",
+      "date": "2026-12-02",
+      "title": "Focus demotes short-term bursts; Morning demotes chasing",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "Focus now cuts the score of a stock that closed up three days in a row and rose more than 2 ATRs over those days — 0% at 2 ATR up to 50% at 4 ATR. These bursts get stopped out more often. Three small up days are not penalized. An amber \"3-up +X ATR\" chip shows on the row when this applies.",
+        "Morning tab, Focus sort: a stock more than 0.6 ATR above its low of the day now sorts below the names that aren't, within its status group. It stays on the list.",
+        "The green \"ok to act\" line for ATR from low of day moved from 0.8 to 0.6 to match. 0.6–1.0 is caution, above 1.0 is chase risk."
+      ]
+    },
+    {
+      "version": "2026.12.02.5",
+      "date": "2026-12-02",
+      "title": "Chart ticker watermark fits the screen",
+      "tag": "fix",
+      "notes": [
+        "The ticker watermark on charts was too big on phones and got cut off (e.g. HTHT, ACGL). It now scales to the chart width so the whole symbol fits."
+      ]
+    },
+    {
+      "version": "2026.12.02.4",
+      "date": "2026-12-02",
+      "title": "Ticker watermark on charts",
+      "tag": "improvement",
+      "notes": [
+        "Every chart now shows the ticker (e.g. AAPL) faintly across the middle, so a screenshot still tells you which stock it was. It doesn't block taps or drags on the chart."
+      ]
+    },
+    {
+      "version": "2026.12.02.3",
+      "date": "2026-12-02",
+      "title": "vs Mkt: Leading / Emerging / Weakening / Lagging",
+      "tag": "fix",
+      "tab": "vsmarket",
+      "notes": [
+        "Emerging / Fading is replaced by four labels: Leading (ahead of the S&P 500 recently and long-term), Emerging (recent only), Weakening (long-term only), Lagging (neither).",
+        "They now use how far a group is ahead of or behind the S&P 500, not just how many timeframes it beats it on. A group far ahead of the market is no longer called Fading because it trailed by a little on one timeframe.",
+        "RS Score is now RS strength: the gap vs the S&P 500 in percentage points, averaged across week to 1 year with each timeframe scaled to one month. No more 40-way ties.",
+        "The 'beats N/6' chip on Strength and Lookup cards now shows the same four labels."
+      ]
+    },
+    {
+      "version": "2026.12.02.2",
+      "date": "2026-12-02",
+      "title": "Tappable rotation chips on the market tape",
+      "tag": "improvement",
+      "tab": "today",
+      "notes": [
+        "The 'Gaining strength vs own trend' names now open the group card when tapped.",
+        "Each chip shows its score and its 1-month return vs SPY, so you can see how far ahead #1 is.",
+        "A blue 'N picks' badge appears when that group has stocks in today's Picks; tap it to jump there.",
+        "New 'Fading vs own trend' row: the 5 groups losing strength fastest.",
+        "NEW marks a group that just joined the list; '3d' means it has been there 3 sessions running."
+      ]
+    },
+    {
+      "version": "2026.12.02.1",
+      "date": "2026-12-02",
+      "title": "Market tape on Today",
+      "tag": "feature",
+      "tab": "today",
+      "notes": [
+        "New card at the top of Today: a 2x2 map of what kind of market SPY is in over the last 10 sessions. Trending (big moves, one way), Choppy (big swings, no progress), Drifting (slow grind, small candles) or Quiet (tight, narrow, going nowhere).",
+        "Below it: how many industries are beating SPY over the past month, and the 5 industries gaining strength fastest against their own trend.",
+        "If SPY data has a hole inside the 10 sessions, the card says so and doesn't call a state."
       ]
     },
     {
@@ -433,7 +502,7 @@
     },
     {
       "version": "2026.08.14",
-      "date": "2026-08-13",  
+      "date": "2026-08-13",
       "title": "Overhead-supply chip on Lookup and Morning",
       "tag": "improvement",
       "tab": "lookup",

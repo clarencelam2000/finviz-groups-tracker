@@ -754,9 +754,12 @@ class TestSchema:
         # METRICS_COLS (Phase 3a) then TRAILING_COLS (B-2) are the two trailing blocks.
         metrics_start = grp_start + len(pc.PICKS_GRP_COLS)
         assert cols[metrics_start:metrics_start + len(pc.METRICS_COLS)] == pc.METRICS_COLS
-        assert cols[-len(pc.TRAILING_COLS):] == pc.TRAILING_COLS
-        assert len(cols) == (6 + 84 + len(pc.PICKS_GRP_COLS)
-                             + len(pc.METRICS_COLS) + len(pc.TRAILING_COLS))
+        trailing_start = metrics_start + len(pc.METRICS_COLS)
+        assert cols[trailing_start:trailing_start + len(pc.TRAILING_COLS)] == pc.TRAILING_COLS
+        # PRICE_HISTORY_COLS (close_spark, 2026-12-02) is the last block.
+        assert cols[-len(pc.PRICE_HISTORY_COLS):] == pc.PRICE_HISTORY_COLS
+        assert len(cols) == 119 == (6 + 84 + len(pc.PICKS_GRP_COLS) + len(pc.METRICS_COLS)
+                                    + len(pc.TRAILING_COLS) + len(pc.PRICE_HISTORY_COLS))
 
     def test_grp_cols_count_is_19(self):
         assert len(pc.PICKS_GRP_COLS) == 19
