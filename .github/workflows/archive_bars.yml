@@ -22,14 +22,14 @@ on:
         type: boolean
         default: false
       range:
-        description: "Yahoo range per ticker. 1mo = weekly default; 60d = everything Yahoo still keeps (one-time backfill)."
+        description: "Yahoo range per ticker. auto = 60d (59d if refused) on the first run, 1mo after; 60d = everything Yahoo still keeps."
         type: choice
-        options: ['1mo', '60d']
-        default: '1mo'
+        options: ['auto', '1mo', '60d', '59d']
+        default: 'auto'
       universe_sessions:
-        description: "Archive tickers seen in picks over this many sessions (0 = every ticker ever in picks)."
+        description: "Archive tickers seen in picks over this many sessions. Blank = auto (60 on the first run, 15 after); 0 = every ticker ever in picks."
         type: string
-        default: '10'
+        default: ''
 permissions:
   contents: write
   # issues: write lets the failure step below open an alert issue.
@@ -68,15 +68,20 @@ jobs:
             git rm -rf --quiet .
           fi
       - name: Archive 30-minute bars
-        # A scheduled run has no inputs, so the || fallbacks give the weekly defaults.
-        # universe_sessions is passed via env (it's a free-text input) and validated as an int.
+        # A scheduled run has no inputs, so nothing is passed and the script picks: first-run
+        # backfill (60d, 60 sessions) on an empty archive, weekly (1mo, 15 sessions) after.
+        # Inputs go via env (universe_sessions is free text) and are validated before use.
         env:
-          RANGE: ${{ inputs.range || '1mo' }}
-          UNIVERSE_SESSIONS: ${{ inputs.universe_sessions || '10' }}
+          RANGE: ${{ inputs.range || 'auto' }}
+          UNIVERSE_SESSIONS: ${{ inputs.universe_sessions || '' }}
         run: |
-          case "$UNIVERSE_SESSIONS" in ''|*[!0-9]*) echo "universe_sessions must be a whole number" >&2; exit 1;; esac
-          python scripts/archive_bars.py --archive-dir "$ARCHIVE" --range "$RANGE" \
-            --universe-sessions "$UNIVERSE_SESSIONS" ${{ inputs.dry_run && '--dry-run' || '' }}
+          args=(--archive-dir "$ARCHIVE")
+          case "$RANGE" in auto) ;; 1mo|60d|59d) args+=(--range "$RANGE");; *) echo "bad range" >&2; exit 1;; esac
+          if [ -n "$UNIVERSE_SESSIONS" ]; then
+            case "$UNIVERSE_SESSIONS" in *[!0-9]*) echo "universe_sessions must be a whole number" >&2; exit 1;; esac
+            args+=(--universe-sessions "$UNIVERSE_SESSIONS")
+          fi
+          python scripts/archive_bars.py "${args[@]}" ${{ inputs.dry_run && '--dry-run' || '' }}
       - name: Commit and push to bars
         if: ${{ !inputs.dry_run }}
         run: |

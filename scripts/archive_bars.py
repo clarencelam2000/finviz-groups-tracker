@@ -21,7 +21,8 @@ fetched_at. Prices are Yahoo's split-adjusted values as of fetched_at (not divid
 adjusted); a later file can carry a re-adjusted copy after a split and wins on dedupe.
 
 Universe: every ticker in data/picks/picks.csv over the trailing ARCHIVE_UNIVERSE_SESSIONS
-picks dates, plus the benchmark ETFs. Public data only — held/watch tickers are never
+(15) picks dates, plus the benchmark ETFs. The FIRST run (empty archive) instead backfills
+everything Yahoo still keeps (60d) for tickers picked in the last 60 picks dates. Public data only — held/watch tickers are never
 written here (this repo is public).
 
 Incremental: only bars newer than the latest one already archived for that ticker (read
@@ -38,6 +39,7 @@ import io
 import json
 import sys
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -61,10 +63,17 @@ ARCHIVE_RANGE = "1mo"
 ARCHIVE_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
                      "?range={range}&interval=" + ARCHIVE_INTERVAL)
 # ARCHIVE_UNIVERSE_SESSIONS — tickers in picks over this many trailing picks dates are
-# archived (~590 tickers as of 2026-12; ~29 MB/yr gzip). 10 covers the days AFTER a name
-# leaves the list, when an entry would actually be taken. Override per run with
-# --universe-sessions; 0 = every ticker ever seen in picks.csv (1,575 as of 2026-12).
-ARCHIVE_UNIVERSE_SESSIONS = 10
+# archived on each weekly run (owner call 2026-12-04: 15, so every pick gets at least 2 full
+# weeks of 30m bars after its last pick day; ~900 tickers as of 2026-12, ~45 MB/yr gzip).
+# Override per run with --universe-sessions; 0 = every ticker ever seen in picks.csv.
+ARCHIVE_UNIVERSE_SESSIONS = 15
+# First-run backfill (owner call 2026-12-04): when the archive is empty, fetch everything
+# Yahoo still keeps (ARCHIVE_BACKFILL_RANGE, ~60 sessions) for every ticker picked in the
+# last ARCHIVE_BACKFILL_UNIVERSE_SESSIONS picks dates (~1,350 tickers, ~16 MB once, 2026-12). If Yahoo refuses "60d" for a ticker
+# (HTTP 400/422), that ticker is retried once with ARCHIVE_BACKFILL_FALLBACK_RANGE.
+ARCHIVE_BACKFILL_RANGE = "60d"
+ARCHIVE_BACKFILL_FALLBACK_RANGE = "59d"
+ARCHIVE_BACKFILL_UNIVERSE_SESSIONS = 60
 # ARCHIVE_LOOKBACK_FILES — newest archive files read for the per-ticker high-water mark.
 # Must cover ARCHIVE_RANGE (8 weekly files ≈ 2 months > 1 month).
 ARCHIVE_LOOKBACK_FILES = 8
@@ -199,6 +208,35 @@ def _default_fetch(sym, range_=ARCHIVE_RANGE):
         return json.load(resp)
 
 
+def fetch_with_fallback(sym, ranges, fetch_one=_default_fetch):
+    """Try each range in order; move to the next only when Yahoo refuses the request itself
+    (HTTP 400/422, e.g. a range past its 30m retention). Other errors propagate."""
+    for i, rng in enumerate(ranges):
+        try:
+            return fetch_one(sym, rng)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (400, 422) or i == len(ranges) - 1:
+                raise
+            print(f"  [info] {sym}: range={rng} refused (HTTP {exc.code}); trying {ranges[i + 1]}")
+
+
+def resolve_run(archive_empty, range_arg=None, universe_arg=None):
+    """PURE. (ranges, universe_sessions, is_backfill) for this run. An empty archive gets the
+    first-run backfill unless a value was given explicitly; explicit values always win."""
+    backfill = archive_empty
+    if range_arg:
+        ranges = [range_arg]
+    elif backfill:
+        ranges = [ARCHIVE_BACKFILL_RANGE, ARCHIVE_BACKFILL_FALLBACK_RANGE]
+    else:
+        ranges = [ARCHIVE_RANGE]
+    if universe_arg is not None:
+        universe = universe_arg
+    else:
+        universe = ARCHIVE_BACKFILL_UNIVERSE_SESSIONS if backfill else ARCHIVE_UNIVERSE_SESSIONS
+    return ranges, universe, backfill
+
+
 def fetch_bars(tickers, now_et, fetch=_default_fetch, delay_s=ARCHIVE_DELAY_S,
                max_consecutive_failures=ARCHIVE_MAX_CONSECUTIVE_FAILURES):
     """Return (rows, n_ok, n_failed). Per-ticker failures are logged, never fatal; after
@@ -240,22 +278,26 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--archive-dir", required=True, help="Worktree of the `bars` branch.")
     ap.add_argument("--picks", default=str(PICKS_HISTORY_PATH))
-    ap.add_argument("--range", default=ARCHIVE_RANGE,
-                    help="Yahoo range per ticker (default %(default)s; 60d = all Yahoo keeps).")
-    ap.add_argument("--universe-sessions", type=int, default=ARCHIVE_UNIVERSE_SESSIONS,
-                    help="Picks dates to take tickers from (default %(default)s; 0 = all).")
+    ap.add_argument("--range", default=None,
+                    help=f"Yahoo range per ticker (default {ARCHIVE_RANGE}, or "
+                         f"{ARCHIVE_BACKFILL_RANGE} on the first run; 60d = all Yahoo keeps).")
+    ap.add_argument("--universe-sessions", type=int, default=None,
+                    help=f"Picks dates to take tickers from (default {ARCHIVE_UNIVERSE_SESSIONS}, "
+                         f"or {ARCHIVE_BACKFILL_UNIVERSE_SESSIONS} on the first run; 0 = all).")
     ap.add_argument("--dry-run", action="store_true", help="Fetch and count; write nothing.")
     args = ap.parse_args(argv)
 
     now_et = datetime.now(ET)
     fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    tickers = universe_from_picks(args.picks, n_sessions=args.universe_sessions)
-    scope = (f"last {args.universe_sessions} picks sessions" if args.universe_sessions
-             else "every ticker ever in picks")
-    print(f"30m archive: {len(tickers)} tickers ({scope} + benchmarks), range={args.range}")
+    ranges, universe, backfill = resolve_run(not archive_files(args.archive_dir),
+                                             args.range, args.universe_sessions)
+    tickers = universe_from_picks(args.picks, n_sessions=universe)
+    scope = f"last {universe} picks sessions" if universe else "every ticker ever in picks"
+    print(f"30m archive{' FIRST-RUN BACKFILL' if backfill else ''}: {len(tickers)} tickers "
+          f"({scope} + benchmarks), range={'/'.join(ranges)}")
 
     rows, ok, failed = fetch_bars(tickers, now_et,
-                                  fetch=lambda sym: _default_fetch(sym, args.range))
+                                  fetch=lambda sym: fetch_with_fallback(sym, ranges))
     print(f"  fetched {ok} tickers ok, {failed} failed, {len(rows)} completed bars")
     if ok == 0:
         print("No ticker fetched — Yahoo unreachable? Writing nothing.", file=sys.stderr)

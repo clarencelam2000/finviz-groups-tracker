@@ -144,3 +144,40 @@ class TestUniverseAndFetch:
                                          datetime(2026, 12, 4, tzinfo=ET), fetch=fetch,
                                          delay_s=0, max_consecutive_failures=3)
         assert len(calls) == 3 and ok == 0 and failed == 8 and rows == []
+
+
+class TestFirstRunBackfill:
+    def test_empty_archive_backfills_60d_over_60_sessions(self):
+        ranges, universe, backfill = ab.resolve_run(True)
+        assert ranges == ["60d", "59d"] and universe == 60 and backfill is True
+
+    def test_existing_archive_uses_weekly_defaults(self):
+        ranges, universe, backfill = ab.resolve_run(False)
+        assert ranges == ["1mo"] and universe == 15 and backfill is False
+
+    def test_explicit_values_win(self):
+        assert ab.resolve_run(True, "1mo", 5) == (["1mo"], 5, True)
+        assert ab.resolve_run(False, "60d", 0) == (["60d"], 0, False)
+
+    def test_fallback_to_59d_when_60d_refused(self):
+        import urllib.error
+        calls = []
+
+        def fetch_one(sym, rng):
+            calls.append(rng)
+            if rng == "60d":
+                raise urllib.error.HTTPError("u", 422, "Unprocessable", {}, None)
+            return {"ok": rng}
+
+        assert ab.fetch_with_fallback("AAA", ["60d", "59d"], fetch_one) == {"ok": "59d"}
+        assert calls == ["60d", "59d"]
+
+    def test_fallback_does_not_mask_other_errors(self):
+        import urllib.error
+        import pytest
+
+        def fetch_one(sym, rng):
+            raise urllib.error.HTTPError("u", 404, "Not Found", {}, None)
+
+        with pytest.raises(urllib.error.HTTPError):
+            ab.fetch_with_fallback("AAA", ["60d", "59d"], fetch_one)

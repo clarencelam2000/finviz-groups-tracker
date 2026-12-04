@@ -22,7 +22,7 @@ Facts measured 2026-12-04:
   (~3 months) 0.014% / 0.024%**; 126 bars ≈ 0. A year is unnecessary for a 21EMA.
 - One Yahoo request returns any range at the same cost, so 6 months costs no more than 1 month.
 - Gzip CSV ≈ 15 bytes per bar. Picks universe ≈ 242 tickers/day, ≈ 589 distinct over any 10
-  sessions → a 30-minute archive of that universe is ≈ 29 MB/year.
+  sessions (≈ 900 over 15, ≈ 1,350 over 60) → a 30-minute archive at 15 sessions is ≈ 45 MB/year.
 - Git history: append-only CSV delta-compresses well (picks.csv: 45 versions, 328 MB logical,
   12 MB packed). A compressed file **rewritten** on each append does not delta (each version costs
   its full size). **Write-once** files cost exactly their size.
@@ -46,9 +46,13 @@ Facts measured 2026-12-04:
    `30m/YYYY/YYYY-Www.csv.gz`, one write-once gzip CSV per ISO week of the run date (a same-week
    re-run gets a `-2` suffix, never rewrites). Columns `ticker, ts_et, open, high, low, close,
    volume, fetched_at`; readers de-duplicate on `(ticker, ts_et)`, latest `fetched_at` wins.
-   Universe: tickers in picks over the trailing 10 sessions plus SPY/QQQ/IWM (public data only).
-   Each run fetches `range=1mo` and appends only bars newer than the archive's per-ticker
-   high-water mark, and only completed regular-session bars.
+   Universe: tickers in picks over the trailing **15** sessions plus SPY/QQQ/IWM (public data
+   only), so every pick gets at least 2 full weeks of 30-minute bars after it was picked (owner
+   call 2026-12-04, raised from 10). Each weekly run fetches `range=1mo` and appends only bars
+   newer than the archive's per-ticker high-water mark, and only completed regular-session bars.
+4. **First run backfills.** When the archive is empty, the run fetches everything Yahoo still
+   keeps (`range=60d`; a ticker refused at 60d is retried at `59d`) for every ticker picked in
+   the trailing **60** sessions (~1,350 tickers, ~16 MB once). Owner call 2026-12-04.
 
 ## Why an orphan branch
 
@@ -81,7 +85,7 @@ retention leaves ~6 weeks of slack, so a late or failed run is recovered by the 
   (`close_spark` already does this on a small scale). A private R2 bucket avoids it if that ever
   matters.
 - **Cost:** ~250 extra Yahoo requests per 10:05/15:30 run (~1 min at the 0.2 s politeness delay);
-  ~590 requests per weekly archive run (~2–3 min).
+  ~900 requests per weekly archive run (~5 min); ~1,350 on the first-run backfill (~10 min).
 
 ## Follow-ups
 
