@@ -436,6 +436,9 @@
     const FETCH_LOG_URL = `${BASE}/fetch_log.csv`;
     const TAXONOMY_URL  = `${BASE}/finviz_sector_industry_map.json`;
     const PICKS_URL     = `${BASE}/picks/picks_latest.csv`;
+    // ATRP regime read (ATRP-REGIME, 2026-12-04): DERIVED per-ticker ATR% stats rebuilt by every
+    // EOD picks run (scripts/price_history.atrp_stats). Not a CSV column; missing file → no row.
+    const ATRP_URL      = `${BASE}/picks/atrp_latest.json`;
     // WS3 morning status (ADR-013). Provisional session store, keyed (date, ticker). Separate
     // from the settled EOD picks file — a 10:05 ET snapshot, never mixed into picks_latest.csv.
     const MORNING_URL   = `${BASE}/picks/sessions/morning_latest.csv`;
@@ -522,6 +525,7 @@
       taxonomy: null,  // { SectorName: [industry, ...] } from finviz_sector_industry_map.json
       aiData: null,
       picksData: null,   // rows from picks_latest.csv; null = not yet loaded
+      atrpData: null,    // atrp_latest.json {date, tickers:{T:{atrp,avg50,ratio,streak,base_pre}}}; null = not loaded/failed
       morningData: null, // rows from picks/sessions/morning_latest.csv (WS3); null = not yet loaded
       preCloseData: null, // rows from picks/sessions/pre_close_latest.csv (WS3b, #268); null = not loaded
       // WS3b (#268): which session read the Morning tab shows. Resolved to the freshest
@@ -818,6 +822,14 @@
     // single-row value belongs at render time; see .claude/rules/data-pipeline.md § Schema changes).
     // Triple-documented: here, README § Configurable parameters, docs/CLAUDE.md § PWA display thresholds.
     const POWER_OF_3_ATR_MULT = 1.5;
+    // ATRP_ELEVATED_RATIO (ATRP-REGIME, 2026-12-04): today's ATRP (ATR as % of price) divided by
+    // its own 50-session average at/above this = "wide-range regime": amber chip in Volatility &
+    // setup and a sizing note in the trade ticket. Display/context only, no Focus score effect.
+    // 1.2 = ranges running 20%+ wider than the stock's own normal (TTWO post-launch read 1.29).
+    // Set by Claude, not the owner; retune freely. Applied at render time to the derived
+    // data/picks/atrp_latest.json stats, never stored. Triple-documented: here, README §
+    // Configurable parameters, docs/CLAUDE.md § PWA display thresholds.
+    const ATRP_ELEVATED_RATIO = 1.2;
     // VOLATILITY_FLOOR_PCT (2026-09-02, owner call after the APGE false-"coiled" case): a hard
     // exclusion gate on Picks/Focus/Morning (system-selected surfaces) — a row is hidden when
     // its Volatility W % OR ATR/Price % is below this floor, i.e. it's provably near-dead
@@ -1065,6 +1077,9 @@
         { id: 'burst_3up', label: '3-up burst', tabs: ['picks'],
           oneLiner: 'Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut.',
           detail: 'Owner\'s locked rule R2. Fires only when the last 3 closes each rose AND the 3-day net move (close today − close 3 sessions ago) divided by ATR(14) is above 2. The Focus score is then cut, ramping from 0% at 2 ATR to 50% at 4 ATR (BURST_PENALTY_START/END/MAX) — a demotion, never a removal. Three up closes with a small net move get no cut: the owner\'s study found the streak alone is noise (stop-outs 43% vs 42% baseline) while 3-up plus a >2 ATR burst raised −1 ATR stop-outs to 48% vs 41%, in 13 of 14 names. Closes come from the close_spark column (Yahoo daily closes, collected from 2026-12-02); if that fetch failed for a name, no cut is applied. The amber chip shows the burst size on the row whenever the cut applies.' },
+        { id: 'atrp_regime', label: 'Daily range regime (ATRP)', tabs: ['picks'],
+          oneLiner: 'How wide the stock\'s daily range is as a % of price, compared with its own 50-day average — when it runs well above normal, use a wider stop and a smaller position, and expect choppier entries.',
+          detail: 'ATRP = ATR(14) ÷ close × 100, computed from Yahoo daily bars at each EOD picks run. The row shows today\'s ATRP, its ratio to its own 50-session average, how many sessions in a row it has been above that average, and, when it has, the ratio to the normal before this run began (a long run pulls the rolling average up and hides itself: TTWO read 1.29× its 50-day average but 1.44× its pre-launch normal). The amber "Wide-range regime" chip shows at ATRP_ELEVATED_RATIO (1.2×) or more. A sizing and patience flag, not a buy or sell signal: it never changes the Focus score. The trade ticket adds a note when it fires.' },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
@@ -1765,11 +1780,62 @@
         // EMRG-15: Focus scores group strength as a percentile among ALL industries,
         // so it needs the industry deltas too (cached after first load; failure is
         // swallowed inside loadGroup and Focus falls back to the old pool-relative ruler).
-        const [res] = await Promise.all([fetchCSV(PICKS_URL, force), loadGroup('industries', force)]);
+        const [res] = await Promise.all([fetchCSV(PICKS_URL, force), loadGroup('industries', force),
+                                         loadAtrp(force)]);
         state.picksData = res.data || [];
       } catch (e) {
         state.picksData = [];
       }
+    }
+
+    // ATRP regime read (ATRP-REGIME). Best-effort: any failure (404 before the first run,
+    // network) leaves state.atrpData null and every card simply omits the ATRP row.
+    async function loadAtrp(force = false) {
+      if (!force && state.atrpData !== null) return;
+      try {
+        const resp = await fetch(ATRP_URL + (force ? `?t=${Date.now()}` : ''), { cache: force ? 'no-store' : 'default' });
+        state.atrpData = resp.ok ? await resp.json() : null;
+      } catch (e) {
+        state.atrpData = null;
+      }
+    }
+
+    // atrpFor(ticker) → {atrp, avg50, ratio, streak, base_pre, date, elevated} or null.
+    // `elevated` is applied here from ATRP_ELEVATED_RATIO (a display threshold, never stored).
+    function atrpFor(ticker) {
+      const t = String(ticker || '').toUpperCase();
+      const s = state.atrpData && state.atrpData.tickers ? state.atrpData.tickers[t] : null;
+      if (!s || s.atrp == null) return null;
+      return Object.assign({}, s, {
+        date: state.atrpData.date,
+        elevated: s.ratio != null && s.ratio >= ATRP_ELEVATED_RATIO,
+      });
+    }
+
+    // ATRP row for the Volatility & setup section: one line of facts + an amber chip when
+    // elevated. `atrDollar` (the card's ATR $) shows what a 1-ATR stop costs per share.
+    function atrpBlockHtml(ticker, atrDollar, asOfHtml) {
+      const a = atrpFor(ticker);
+      if (!a) return '';
+      const ratioStr = a.ratio != null ? a.ratio.toFixed(2) + '× its 50-day avg' : '';
+      const streakStr = a.streak > 0
+        ? `above its average ${a.streak} session${a.streak === 1 ? '' : 's'} running`
+        : 'at or below its average';
+      const preStr = (a.base_pre != null && a.base_pre > 0)
+        ? ` · ${(a.atrp / a.base_pre).toFixed(2)}× the ${a.base_pre.toFixed(2)}% normal before this run` : '';
+      const stopStr = (!isNaN(atrDollar) && atrDollar > 0)
+        ? ` · 1-ATR stop = $${atrDollar.toFixed(2)}` : '';
+      const chip = a.elevated
+        ? '<span class="text-amber-400 text-[0.6rem] px-1.5 py-0.5 rounded bg-amber-500/10 font-medium">Wide-range regime · size down</span>' : '';
+      return `
+              <div class="mt-2 pt-2 border-t border-slate-700/40" data-atrp="${escapeHtml(String(ticker || '').toUpperCase())}">
+                <div class="flex items-center gap-2 mb-1 flex-wrap">
+                  <span class="text-slate-500">Daily range (ATRP)</span>${asOfHtml || ''}
+                  ${chip}
+                </div>
+                <div class="${a.elevated ? 'text-amber-300' : 'text-slate-300'}">${a.atrp.toFixed(2)}% a day${ratioStr ? ' · ' + ratioStr : ''}</div>
+                <div class="text-slate-500 text-[0.65rem]">${streakStr}${preStr}${stopStr}</div>
+              </div>`;
     }
 
     // WS3 morning status (ADR-013). Fetches the provisional 10:05 ET store. A 404 (file
@@ -5255,7 +5321,10 @@
       // with neither a fresh scrape nor a picks cross-ref). On a Picks card the raw B-1 cols are
       // always present, so this renders exactly as before.
       const hasB1 = !isNaN(volW) || !isNaN(volM) || !isNaN(relVol) || !isNaN(oh52);
-      if (!hasB1 && !hasTightening && !hasVolDryup && !hasPow3) return '';
+      // ATRP regime (ATRP-REGIME): EOD-derived, so it carries the same as-of caveat as the
+      // trailing blocks on Morning/Watch cards.
+      const atrpHtml = atrpBlockHtml(r['Ticker'] || r['ticker'], _atr, asOfHtml);
+      if (!hasB1 && !hasTightening && !hasVolDryup && !hasPow3 && !atrpHtml) return '';
 
       return `
             <div class="mt-2 pt-2 border-t border-slate-700/50">
@@ -5275,6 +5344,7 @@
                   <div class="text-slate-300">${oh52Str}</div>
                 </div>
               </div>
+              ${atrpHtml}
               ${hasTightening ? `
               <div class="mt-2 pt-2 border-t border-slate-700/40">
                 <div class="flex items-center gap-2 mb-1 flex-wrap">
@@ -6588,6 +6658,16 @@
         ? shares + ' sh · $' + positionDollars.toLocaleString(undefined, { maximumFractionDigits: 0 }) : '—';
     };
 
+    // ATRP-REGIME: sizing note in the trade ticket, only when the stock's daily ranges are in a
+    // wide regime. The stop/size math is unchanged (a wider stop already yields fewer shares);
+    // this says why the stop is wide and that tight entries tend to chop.
+    function ws4AtrpNoteHtml(ticker) {
+      const a = atrpFor(ticker);
+      if (!a || !a.elevated) return '';
+      const streak = a.streak > 0 ? ` for ${a.streak} session${a.streak === 1 ? '' : 's'}` : '';
+      return `<div class="text-[10.5px] text-amber-400 mt-1" data-atrp-note="1">Wide-range regime: ATRP ${a.atrp.toFixed(2)}%, ${a.ratio.toFixed(2)}× its normal${streak}. Use a wider stop and fewer shares for the same $ risk; tight entries tend to get chopped.</div>`;
+    }
+
     // Builds the expanded ticket panel markup (ADR-014 §Ticket contents & order). Degrades
     // gracefully with no picksRow match (ADR-014 §10-style honesty): shows what the morning
     // row alone supports, greys/omits join-only rows rather than hiding the ticket.
@@ -6691,6 +6771,7 @@
                 class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" />
             </div>
             <div class="flex justify-between text-xs mt-1"><span class="text-slate-400">ATR (14)</span><span class="text-slate-200 font-medium tabular-nums">${_mNum(r.atr)}</span></div>
+            ${ws4AtrpNoteHtml(ticker)}
             <div class="text-[10.5px] text-slate-500 mt-1.5">${escapeHtml(fresh.text)}. Checking later, or the chart's showing a lower low than this snapshot has? Type what you see for price and/or low — both gates and sizing recompute off your numbers.</div>
           </div>
 
