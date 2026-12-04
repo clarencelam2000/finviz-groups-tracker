@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-04T20:52:14Z",
+  "generated_at": "2026-12-04T22:02:31Z",
   "as_of": "2026-12-04",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -12,107 +12,107 @@
     {
       "group": "Utilities - Independent Power Producers",
       "rank_ytd": 136.0,
-      "regime_short_long": 0.7995,
-      "momentum_score": 0.4021,
+      "regime_short_long": 0.7949,
+      "momentum_score": 0.4044,
       "rs_score": 0.3333
     },
     {
       "group": "Utilities - Renewable",
       "rank_ytd": 82.0,
-      "regime_short_long": 0.6876,
-      "momentum_score": 0.5501,
+      "regime_short_long": 0.6888,
+      "momentum_score": 0.5524,
       "rs_score": 0.5
     },
     {
       "group": "Engineering & Construction",
       "rank_ytd": 58.0,
-      "regime_short_long": 0.6562,
-      "momentum_score": 0.5734,
+      "regime_short_long": 0.6538,
+      "momentum_score": 0.5688,
       "rs_score": 0.6667
     },
     {
       "group": "Metal Fabrication",
-      "rank_ytd": 57.0,
-      "regime_short_long": 0.5653,
-      "momentum_score": 0.6084,
+      "rank_ytd": 56.0,
+      "regime_short_long": 0.5664,
+      "momentum_score": 0.6119,
       "rs_score": 0.6667
     },
     {
       "group": "Electrical Equipment & Parts",
-      "rank_ytd": 29.0,
-      "regime_short_long": 0.5501,
-      "momentum_score": 0.535,
+      "rank_ytd": 30.0,
+      "regime_short_long": 0.5455,
+      "momentum_score": 0.5303,
       "rs_score": 0.6667
     },
     {
       "group": "Farm & Heavy Construction Machinery",
       "rank_ytd": 50.0,
-      "regime_short_long": 0.4732,
-      "momentum_score": 0.5082,
+      "regime_short_long": 0.451,
+      "momentum_score": 0.4988,
       "rs_score": 0.6667
     },
     {
       "group": "Internet Content & Information",
       "rank_ytd": 117.0,
-      "regime_short_long": 0.4476,
-      "momentum_score": 0.3438,
+      "regime_short_long": 0.4487,
+      "momentum_score": 0.3462,
       "rs_score": 0.3333
     },
     {
       "group": "Uranium",
       "rank_ytd": 142.0,
-      "regime_short_long": 0.4312,
-      "momentum_score": 0.1538,
+      "regime_short_long": 0.4382,
+      "momentum_score": 0.1562,
       "rs_score": 0.1667
     },
     {
       "group": "Communication Equipment",
       "rank_ytd": 8.0,
-      "regime_short_long": 0.4254,
-      "momentum_score": 0.7238,
+      "regime_short_long": 0.4289,
+      "momentum_score": 0.7249,
       "rs_score": 0.8333
-    },
-    {
-      "group": "Electronic Components",
-      "rank_ytd": 56.0,
-      "regime_short_long": 0.4184,
-      "momentum_score": 0.479,
-      "rs_score": 0.6667
-    },
-    {
-      "group": "Building Products & Equipment",
-      "rank_ytd": 74.0,
-      "regime_short_long": 0.4126,
-      "momentum_score": 0.5513,
-      "rs_score": 0.5
     },
     {
       "group": "Other Precious Metals & Mining",
       "rank_ytd": 135.0,
-      "regime_short_long": 0.4091,
-      "momentum_score": 0.2168,
+      "regime_short_long": 0.4161,
+      "momentum_score": 0.2191,
       "rs_score": 0.1667
     },
     {
-      "group": "Trucking",
-      "rank_ytd": 24.0,
-      "regime_short_long": 0.3858,
-      "momentum_score": 0.6434,
-      "rs_score": 0.8333
+      "group": "Building Products & Equipment",
+      "rank_ytd": 74.0,
+      "regime_short_long": 0.4091,
+      "momentum_score": 0.5501,
+      "rs_score": 0.5
     },
     {
-      "group": "Scientific & Technical Instruments",
-      "rank_ytd": 13.0,
-      "regime_short_long": 0.3846,
-      "momentum_score": 0.7296,
-      "rs_score": 0.8333
+      "group": "Electronic Components",
+      "rank_ytd": 57.0,
+      "regime_short_long": 0.4021,
+      "momentum_score": 0.4744,
+      "rs_score": 0.6667
     },
     {
       "group": "Aerospace & Defense",
       "rank_ytd": 104.0,
-      "regime_short_long": 0.3823,
-      "momentum_score": 0.4615,
+      "regime_short_long": 0.3869,
+      "momentum_score": 0.465,
       "rs_score": 0.5
+    },
+    {
+      "group": "Trucking",
+      "rank_ytd": 24.0,
+      "regime_short_long": 0.3823,
+      "momentum_score": 0.6422,
+      "rs_score": 0.8333
+    },
+    {
+      "group": "Scientific & Technical Instruments",
+      "rank_ytd": 14.0,
+      "regime_short_long": 0.3648,
+      "momentum_score": 0.7179,
+      "rs_score": 0.8333
     }
   ],
   "top_movers": [
@@ -129,15 +129,15 @@
       "rank_delta": 41.0
     },
     {
-      "group": "Electrical Equipment & Parts",
+      "group": "Metal Fabrication",
       "timeframe": "20d",
-      "to_rank": 29.0,
+      "to_rank": 56.0,
       "rank_delta": 36.0
     },
     {
-      "group": "Metal Fabrication",
+      "group": "Electrical Equipment & Parts",
       "timeframe": "20d",
-      "to_rank": 57.0,
+      "to_rank": 30.0,
       "rank_delta": 35.0
     },
     {
@@ -149,14 +149,14 @@
     {
       "group": "Electronic Components",
       "timeframe": "20d",
-      "to_rank": 56.0,
-      "rank_delta": 34.0
+      "to_rank": 57.0,
+      "rank_delta": 33.0
     },
     {
       "group": "Scientific & Technical Instruments",
       "timeframe": "20d",
-      "to_rank": 13.0,
-      "rank_delta": 34.0
+      "to_rank": 14.0,
+      "rank_delta": 33.0
     },
     {
       "group": "Pollution & Treatment Controls",
@@ -211,14 +211,14 @@
     {
       "group": "Beverages - Wineries & Distilleries",
       "timeframe": "20d",
-      "to_rank": 88.0,
-      "rank_delta": -49.0
+      "to_rank": 87.0,
+      "rank_delta": -48.0
     },
     {
       "group": "Financial Conglomerates",
       "timeframe": "20d",
-      "to_rank": 47.0,
-      "rank_delta": -33.0
+      "to_rank": 46.0,
+      "rank_delta": -32.0
     },
     {
       "group": "Copper",
@@ -253,14 +253,20 @@
     {
       "group": "Beverages - Brewers",
       "timeframe": "20d",
-      "to_rank": 42.0,
-      "rank_delta": -23.0
+      "to_rank": 41.0,
+      "rank_delta": -22.0
     },
     {
       "group": "Specialty Retail",
       "timeframe": "20d",
       "to_rank": 80.0,
       "rank_delta": -22.0
+    },
+    {
+      "group": "Medical Care Facilities",
+      "timeframe": "20d",
+      "to_rank": 47.0,
+      "rank_delta": -21.0
     },
     {
       "group": "REIT - Office",
@@ -283,14 +289,8 @@
     {
       "group": "Luxury Goods",
       "timeframe": "20d",
-      "to_rank": 93.0,
-      "rank_delta": -20.0
-    },
-    {
-      "group": "Medical Care Facilities",
-      "timeframe": "20d",
-      "to_rank": 46.0,
-      "rank_delta": -20.0
+      "to_rank": 92.0,
+      "rank_delta": -19.0
     },
     {
       "group": "Semiconductors",
