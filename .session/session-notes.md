@@ -282,3 +282,15 @@ for b in [0, 0.5, 1]:
 - **Not verified:** the issue-on-failure step and the schedule-path reset only run on Actions; not exercised live yet.
 - **Next:** GH-CRON-DRIFT (owner decision on the late backstops; `collect.yml` still writes intraday snapshots when late).
 
+
+---
+
+## 2026-12-04 — GH-CRON-DRIFT: gate collect.yml's late GitHub backstop
+
+**Status:** PR open, safe to close once merged.
+
+**Landed:** reviewed and merged #451 (PICKS-SESSION-GUARD). New PR: `scripts/backstop_gate.py` + `collect.yml` wiring. The GitHub `schedule:` backstop now resets to the branch tip, then skips every step unless its trading date has no snapshot collected at/after `BACKSTOP_SETTLED_ET` (16:30 ET) and it isn't mid-session. Cloudflare/manual runs are untouched. Decision (made on the owner's delegation): keep the backstops, don't drop them (ADR-010 single-trigger risk).
+
+**Side effects checked:** the picks gate (`fetchEodRun`) only queries `event=workflow_dispatch` runs, so a skipped backstop run can't satisfy it. Skipped runs don't write `fetch_log.csv`, don't commit, don't ping healthchecks. The old ~14:48 ET daily intraday snapshot from the backstop goes away; the 15:50 Cloudflare pre-close collect still writes one.
+
+**Next:** after merge, confirm the next schedule-event `Daily Snapshot` run logs `SKIP:`.

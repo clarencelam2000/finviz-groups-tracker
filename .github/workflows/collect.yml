@@ -36,6 +36,14 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: Sync to latest commit (schedule backstop only)
+        # GH-CRON-DRIFT: a schedule event checks out the commit from when GitHub
+        # QUEUED it (hours stale in Dec 2026). Reset to the branch tip so the gate
+        # below sees today's snapshot if the Cloudflare run already wrote it.
+        if: github.event_name == 'schedule'
+        run: |
+          git fetch --depth=1 origin "${GITHUB_REF_NAME}"
+          git reset --hard FETCH_HEAD
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -43,10 +51,19 @@ jobs:
         run: |
           pip install -r requirements.txt
           playwright install chromium --with-deps
+      - name: Backstop gate (schedule only)
+        # GH-CRON-DRIFT: the schedule backstop only fills a trading day with no
+        # settled (post-16:30 ET) snapshot, and never scrapes today mid-session.
+        # Cloudflare/manual dispatches skip this step (gate output empty = run).
+        id: gate
+        if: github.event_name == 'schedule'
+        run: python scripts/backstop_gate.py
       - name: Collect snapshot
         id: collect
+        if: steps.gate.outputs.skip != 'true'
         run: python scripts/collect.py
       - name: Verify row counts
+        if: steps.gate.outputs.skip != 'true'
         id: verify
         run: |
           python - <<'EOF'
@@ -103,6 +120,7 @@ jobs:
           sys.exit(1 if failed else 0)
           EOF
       - name: Compute deltas
+        if: steps.gate.outputs.skip != 'true'
         id: deltas
         run: python scripts/compute_deltas.py
       # PICKS-4: rebuild the picks alpha scoreboard from the freshly-computed
@@ -110,15 +128,17 @@ jobs:
       # this job's finviz-data-commit concurrency group and commit step —
       # deliberately avoiding a third independent data/ writer (AUD-4 class).
       - name: Evaluate picks scoreboard
+        if: steps.gate.outputs.skip != 'true'
         id: evalpicks
         run: python scripts/evaluate_picks.py
       - name: Build agent feed (manifest + latest_signals)
+        if: steps.gate.outputs.skip != 'true'
         # Intentionally NOT if: always() — on a failed scrape/deltas we must not
         # refresh the feed's generated_at against stale data (would look freshly
         # generated to a consumer trusting that field).
         run: python scripts/build_signals.py
       - name: Log fetch result
-        if: always()
+        if: always() && steps.gate.outputs.skip != 'true'
         env:
           COLLECT_OUTCOME: ${{ steps.collect.outcome }}
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
@@ -188,7 +208,7 @@ jobs:
           )
           EOF
       - name: Commit and push
-        if: always()
+        if: always() && steps.gate.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -199,7 +219,7 @@ jobs:
           git pull --rebase
           git push
       - name: Ping healthcheck
-        if: steps.collect.outcome == 'success' && steps.verify.outcome == 'success' && steps.deltas.outcome == 'success'
+        if: steps.gate.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.verify.outcome == 'success' && steps.deltas.outcome == 'success'
         env:
           HEALTHCHECK_URL: ${{ secrets.HEALTHCHECK_URL }}
         run: |
