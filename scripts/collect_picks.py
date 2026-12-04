@@ -58,7 +58,7 @@ from picks_config import (
     PAGE_DELAY_S,
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
-from price_history import fetch_close_sparks
+from price_history import ATRP_JSON_NAME, fetch_price_reads, write_atrp_json
 # Inherit the pure scrape/url/parse helpers from the Phase-1 probe — no need to
 # rewrite them. They are import-safe (Playwright is imported inside probe main()).
 from probe_picks import slugify_industry, _build_url, _parse_table, SCREENER_READY_SELECTOR
@@ -906,7 +906,9 @@ def main():
     # few daily closes from Yahoo. Runs AFTER every abort guard (no point fetching for a run
     # we won't write) and is never fatal — a failed/stale fetch leaves "" and the PWA simply
     # applies no burst penalty for that ticker. See scripts/price_history.py.
-    sparks = fetch_close_sparks([r["ticker"] for r in all_new_rows], date_str)
+    # The same single request per ticker also yields the ATRP regime read (ATRP-REGIME),
+    # written to the derived data/picks/atrp_latest.json below — no picks.csv column.
+    sparks, atrp = fetch_price_reads([r["ticker"] for r in all_new_rows], date_str)
     for r in all_new_rows:
         r["close_spark"] = sparks.get(r["ticker"], "")
 
@@ -914,6 +916,8 @@ def main():
         pc.PICKS_CSV, pc.PICKS_LATEST_CSV, all_new_rows, date_str, columns
     )
     flip_validated(pc.SLUGS_PATH, validated_groups)
+    n_atrp = write_atrp_json(pc.PICKS_LATEST_CSV.parent / ATRP_JSON_NAME, date_str, atrp)
+    print(f"  atrp_latest.json: {n_atrp} tickers")
 
     print(f"\n=== Scrape summary ===")
     print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")

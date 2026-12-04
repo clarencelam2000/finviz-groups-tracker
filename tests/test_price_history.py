@@ -184,3 +184,129 @@ class TestFetchEma21:
         out = ph.fetch_ema21([f"T{i}" for i in range(8)], "2026-12-31", fetch=fetch,
                              delay_s=0, max_consecutive_failures=3)
         assert len(calls) == 3 and all(v is None for v in out.values())
+
+
+# ---------------------------------------------------------------------------
+# ATRP regime read (ATRP-REGIME)
+# ---------------------------------------------------------------------------
+from datetime import timedelta  # noqa: E402
+import json  # noqa: E402
+
+
+def _trading_days(n, end="2026-12-04"):
+    """n consecutive weekday dates ending on `end` (holidays ignored — irrelevant here)."""
+    d = datetime.strptime(end, "%Y-%m-%d")
+    out = []
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d.strftime("%Y-%m-%d"))
+        d -= timedelta(days=1)
+    return out[::-1]
+
+
+def _ohlc_bars(n, wide_last=0, base_range=2.0, wide_range=4.0, close=100.0):
+    """Flat 100 close; each bar's high/low straddle it. Last `wide_last` bars are wider."""
+    days = _trading_days(n)
+    bars = []
+    for i, d in enumerate(days):
+        r = wide_range if i >= n - wide_last else base_range
+        bars.append((d, close + r / 2, close - r / 2, close))
+    return bars
+
+
+def _ohlc_payload(bars, offset=GMT_OFFSET_ET):
+    return {"chart": {"result": [{
+        "meta": {"gmtoffset": offset},
+        "timestamp": [_ts(d) for d, *_ in bars],
+        "indicators": {"quote": [{"high": [b[1] for b in bars], "low": [b[2] for b in bars],
+                                  "close": [b[3] for b in bars]}]},
+    }]}}
+
+
+class TestAtrWilder:
+    def test_seed_is_mean_of_first_period_trs_then_wilder(self):
+        bars = [("d%d" % i, 10 + i, 10, 10 + i) for i in range(16)]  # TRs grow
+        atr = ph.atr_wilder(bars, period=14)
+        assert atr[:13] == [None] * 13
+        trs = [bars[0][1] - bars[0][2]] + [
+            max(h - l, abs(h - bars[i - 1][3]), abs(l - bars[i - 1][3]))
+            for i, (_, h, l, _) in enumerate(bars) if i > 0]
+        assert atr[13] == pytest.approx(sum(trs[:14]) / 14)
+        assert atr[14] == pytest.approx((atr[13] * 13 + trs[14]) / 14)
+
+    def test_constant_range_gives_constant_atr(self):
+        atr = ph.atr_wilder(_ohlc_bars(30), period=14)
+        assert all(a == pytest.approx(2.0) for a in atr[13:])
+
+
+class TestAtrpStats:
+    def test_steady_volatility_has_no_streak(self):
+        s = ph.atrp_stats(_ohlc_bars(120), "2026-12-04")
+        assert s["atrp"] == pytest.approx(2.0)
+        assert s["ratio"] == pytest.approx(1.0)
+        assert s["streak"] == 0 and s["base_pre"] is None
+
+    def test_elevated_run_counts_streak_and_uncontaminated_baseline(self):
+        s = ph.atrp_stats(_ohlc_bars(160, wide_last=21), "2026-12-04")
+        assert s["streak"] == 21
+        assert s["ratio"] > 1.2
+        # pre-streak baseline is the old normal (2%), below the rolling avg the run inflates
+        assert s["base_pre"] == pytest.approx(2.0)
+        assert s["avg50"] > s["base_pre"]
+
+    def test_base_pre_none_without_a_full_window_before_streak(self):
+        # 112 bars = 42 warmup + 49 + 21: the streak starts on the first day the 50-session
+        # average exists, so there is no full window before it.
+        s = ph.atrp_stats(_ohlc_bars(112, wide_last=21), "2026-12-04")
+        assert s is not None and s["streak"] == 21 and s["base_pre"] is None
+
+    def test_streak_is_capped_by_available_history(self):
+        # the average only exists from the 50th post-warmup bar, so a run that began before
+        # then counts from there (a 1y pull leaves room for a ~159-session streak)
+        s = ph.atrp_stats(_ohlc_bars(100, wide_last=21), "2026-12-04")
+        assert s["streak"] == 9
+
+    def test_stale_or_short_series_is_none(self):
+        assert ph.atrp_stats(_ohlc_bars(120), "2026-12-07") is None
+        assert ph.atrp_stats(_ohlc_bars(80), "2026-12-04") is None  # 80-42 < 50
+        assert ph.atrp_stats([], "2026-12-04") is None
+
+
+class TestOhlcFromChart:
+    def test_drops_later_and_null_bars(self):
+        bars = _ohlc_bars(5)
+        p = _ohlc_payload(bars)
+        p["chart"]["result"][0]["indicators"]["quote"][0]["high"][1] = None
+        out = ph.ohlc_from_chart(p, bars[3][0])
+        assert [d for d, *_ in out] == [bars[0][0], bars[2][0], bars[3][0]]
+
+    def test_malformed_is_empty(self):
+        assert ph.ohlc_from_chart({}, "2026-12-04") == []
+
+
+class TestFetchPriceReads:
+    def test_one_fetch_feeds_both_reads(self):
+        calls = []
+
+        def fetch(sym):
+            calls.append(sym)
+            return _ohlc_payload(_ohlc_bars(160, wide_last=21))
+        sparks, atrp = ph.fetch_price_reads(["AAA"], "2026-12-04", fetch=fetch, delay_s=0)
+        assert calls == ["AAA"]
+        assert sparks["AAA"] == "100|100|100|100|100|100"
+        assert atrp["AAA"]["streak"] == 21
+
+    def test_failure_is_none(self):
+        def fetch(sym):
+            raise OSError("down")
+        sparks, atrp = ph.fetch_price_reads(["BAD"], "2026-12-04", fetch=fetch, delay_s=0)
+        assert sparks == {"BAD": ""} and atrp == {"BAD": None}
+
+
+def test_write_atrp_json_omits_missing(tmp_path):
+    path = tmp_path / "atrp_latest.json"
+    n = ph.write_atrp_json(path, "2026-12-04", {"A": {"atrp": 4.87, "streak": 21}, "B": None},
+                           generated_at="2026-12-04T22:00:00Z")
+    doc = json.loads(path.read_text())
+    assert n == 1 and list(doc["tickers"]) == ["A"]
+    assert doc["date"] == "2026-12-04" and doc["avg_window"] == ph.ATRP_AVG_WINDOW
