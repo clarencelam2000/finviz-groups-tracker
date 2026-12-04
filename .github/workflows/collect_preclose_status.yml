@@ -15,6 +15,7 @@ name: Pre-close Status
 # that is WS1's unrelated settled-data backstop for the #259 picks gate and
 # is untouched by this file.
 #
+# Failure alert: the last step opens a GitHub issue on failure (PICKS-SESSION-GUARD).
 # TODO(#268): add a healthchecks.io dead-man's-switch once a HEALTHCHECK_URL
 # secret is provisioned for this run (mirrors collect.yml's pattern) — left
 # out for now since it requires a secret/URL not available to this change.
@@ -27,6 +28,8 @@ on:
         default: false
 permissions:
   contents: write
+  # issues: write lets the failure step below open an alert issue (PICKS-SESSION-GUARD).
+  issues: write
 # Shared concurrency group with collect.yml/collect_picks.yml/collect_morning.yml
 # (ADR-008 / G1): all data-writing jobs commit to data/ on the same branch and
 # MUST serialize.
@@ -67,3 +70,21 @@ jobs:
           git diff --cached --quiet || git commit -m "data: pre-close status $(TZ=America/New_York date +%Y-%m-%d)"
           git pull --rebase
           git push
+      - name: Open an alert issue on failure
+        # PICKS-SESSION-GUARD: the 2026-12-02 pre-close run failed (exit 1) and nobody
+        # saw it until the next day's brief. A new issue notifies the repo owner by
+        # email/app with no extra secret. One issue per ET date; a repeat failure that
+        # day comments on it instead.
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Pre-close status run failed $(TZ=America/New_York date +%Y-%m-%d)"
+          BODY="The Pre-close status workflow failed, so its file for today was not written. Run log: ${RUN_URL}"
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi

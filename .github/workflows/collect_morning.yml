@@ -35,6 +35,8 @@ on:
         default: false
 permissions:
   contents: write
+  # issues: write lets the failure step below open an alert issue (PICKS-SESSION-GUARD).
+  issues: write
 # Shared concurrency group with collect.yml/collect_picks.yml (ADR-008 / G1): all three
 # jobs commit to data/ on the same branch and MUST serialize. A concurrency group only
 # serializes workflows that declare the SAME group name, so this identical block is
@@ -88,3 +90,21 @@ jobs:
           git diff --cached --quiet || git commit -m "data: morning status $(TZ=America/New_York date +%Y-%m-%d)"
           git pull --rebase
           git push
+      - name: Open an alert issue on failure
+        # PICKS-SESSION-GUARD: the 2026-12-02 pre-close run failed (exit 1) and nobody
+        # saw it until the next day's brief. A new issue notifies the repo owner by
+        # email/app with no extra secret. One issue per ET date; a repeat failure that
+        # day comments on it instead.
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Morning status run failed $(TZ=America/New_York date +%Y-%m-%d)"
+          BODY="The Morning status workflow failed, so its file for today was not written. Run log: ${RUN_URL}"
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi

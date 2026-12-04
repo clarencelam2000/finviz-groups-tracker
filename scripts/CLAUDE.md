@@ -98,12 +98,19 @@ head-to-head Phase-4 comparison. Renaming/removing one is one-way once data flow
 a two-way-door superset migration (`ensure_deltas_csv()` pattern).
 
 **Workflow & guards:**
-- `.github/workflows/collect_picks.yml` — separate workflow, `workflow_dispatch`-only (PICKS-2-CRON,
-  2026-07-19): fired by the Cloudflare `finviz-cron-dispatcher` at `31 22 * * 2-6` UTC (6:31 PM EDT,
-  90 min after the EOD `collect.yml` dispatch so deltas are pushed first). **No GitHub `schedule:`
-  backstop by design** — this scrape costs up to 50 pages and a drift-early fire loses the day's
-  list to the stale-read guard; the alert path is the healthchecks.io dead-man's-switch pinged on
-  success (`PICKS_HEALTHCHECK_URL` secret; skipped silently if unset).
+- `.github/workflows/collect_picks.yml` — primary trigger is the Cloudflare `finviz-cron-dispatcher`'s
+  dependency-gated `picks` job (17:00–19:00 ET window, `workflow_dispatch`). It also has the interim
+  GitHub `schedule:` backstop (`31 23 * * 1-5`, issue #252) — see root `CLAUDE.md`. The alert path
+  is the healthchecks.io dead-man's-switch pinged on success (`PICKS_HEALTHCHECK_URL` secret;
+  skipped silently if unset).
+- **Session-settled guard (PICKS-SESSION-GUARD, 2026-12-04):** an auto-dated run never writes picks
+  for the trading date it runs on before `PICKS_EARLIEST_ET` (16:30 ET), whatever triggered it —
+  a mid-session write dates a partial list today and blocks that day's pre-close status (the
+  2026-12-02 incident: the backstop fired ~19h late at 13:21 ET). `--date` overrides deliberately.
+- **Backstop only fills gaps:** schedule events pass `--backstop`, which skips when that trading
+  date's picks are already written; the workflow first resets a schedule run to the branch tip
+  (schedule events check out the commit from when GitHub queued them). RCA:
+  `knowledge/investigations/preclose-missing-2026-12-02.md`.
 - **Shared concurrency guard (G1):** both `collect_picks.yml` AND `collect.yml` declare
   `concurrency: { group: finviz-data-commit, cancel-in-progress: false }` — a group only serializes
   workflows sharing the name, so **both files must have it.** Rebase-before-push.
@@ -233,9 +240,14 @@ Failed-breakout / Invalidated / No-quote) at ~10:05 ET.
     `_is_trading_day` from `collect.py` but deliberately does **not** import `trading_date()`'s
     rollback logic — a weekend/holiday morning run exits 0 without writing (no live session to
     snapshot), it never re-stamps the prior day's data under today.
-  - **Stale-input guard:** `picks_latest.csv`'s max date must be strictly before today's ET date
+  - **Stale-input guard:** the reference picks must be dated strictly before today's ET date
     and no more than `MAX_STALE_SESSIONS` (5) trading sessions old, else `sys.exit(1)` loud,
-    no write.
+    no write. The reference is `picks_latest.csv`; if that is already dated today (a picks run
+    wrote mid-session), `select_reference_picks()` falls back to the latest earlier date in
+    `picks.csv` and logs a warning instead of refusing (PICKS-SESSION-GUARD).
+  - **Failure alert:** `collect_morning.yml` and `collect_preclose_status.yml` open (or comment
+    on) a GitHub issue titled "<session> run failed YYYY-MM-DD" when they fail
+    (`issues: write`, no extra secret).
   - **`--dry-run`:** scrapes + parses + prints row counts, skips `write_store()`. This is Phase
     B's `collect_morning.yml` first-slice hook (`workflow_dispatch` dry run before cron enable).
   - **P2 watchlist union (WS5 §8b build brief §3/§4c/§4d/§5):** after the Focus universe is

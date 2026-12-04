@@ -286,6 +286,10 @@ All Playwright-in-cloud work should first read
     both flows fail silently. Per ADR-010, a single Cloudflare trigger is now a *stronger* single
     point of failure than the old 3 independent triggers were, so both GitHub `schedule:`
     backstops (`collect.yml` and `collect_picks.yml`) are kept, not removed, by this design.
+  - **GitHub cron delay is now many hours (2026-12):** the picks backstop fired 12.5h, 19h and
+    22.7h late on Dec 1–3. A fire that lands mid-session must not write today's picks, so
+    `collect_picks.py` refuses before 16:30 ET and the backstop (`--backstop`) only fills a date
+    the gated run missed. See `knowledge/investigations/preclose-missing-2026-12-02.md`.
   - **Why a separate scheduler:** GitHub's `schedule:` cron drifts hours and is dropped under
     load; `workflow_dispatch` is event-driven and prompt. See `planning/cloudflare-cron-scheduler.md`
     and `knowledge/decisions/` for the full rationale.
