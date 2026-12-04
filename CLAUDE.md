@@ -296,6 +296,11 @@ All Playwright-in-cloud work should first read
   - Config constants (tick interval, per-job ET target times, `DISPATCH_WINDOW_MINUTES`) are
     documented in-code in `worker-cron/src/routing.js` and in `worker-cron/README.md`
     § Configurable parameters, per this repo's 3-places rule.
+- **Backstop gate (GH-CRON-DRIFT, 2026-12-04):** GitHub's delay on both `schedule:` backstops reached
+  19–24h in Dec 2026. `collect.yml`'s backstop now runs `scripts/backstop_gate.py` first and skips
+  everything unless that trading date lacks a settled snapshot (collected ≥ `BACKSTOP_SETTLED_ET`
+  16:30 ET) and it isn't mid-session; it also resets to the branch tip first. The text below
+  describes the original same-time design.
 - **Backstop: one GitHub cron** (`48 19 * * 1-5`) remains in `collect.yml` as redundancy. It
   fires at the *same time* as the Cloudflare EOD trigger (not a delayed fallback — GitHub cron is
   too timing-unreliable for that). The expected double-run is harmless: last-write-wins per date.
