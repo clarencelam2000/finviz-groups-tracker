@@ -118,6 +118,7 @@ class TestUniverseAndFetch:
         p.write_text("date,list_category,ticker\n"
                      "2026-12-01,a,OLD\n2026-12-02,a,AAA\n2026-12-03,a,BBB\n2026-12-03,b,AAA\n")
         assert ab.universe_from_picks(p, n_sessions=2, extra=["SPY"]) == ["AAA", "BBB", "SPY"]
+        assert ab.universe_from_picks(p, n_sessions=0, extra=[]) == ["AAA", "BBB", "OLD"]
 
     def test_fetch_bars_isolates_failures(self):
         stamps = [_ts(2026, 12, 3, 9, 30)]

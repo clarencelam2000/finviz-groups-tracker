@@ -55,12 +55,15 @@ ARCHIVE_INTERVAL = "30m"
 # ARCHIVE_RANGE — how far back each weekly fetch reaches. 1 month (~21 sessions) overlaps
 # the previous run by ~3 weeks, so a skipped or failed week is recovered by the next one;
 # Yahoo's ~60-day retention leaves ~6 weeks of total slack.
+# Override per run with --range (e.g. `--range 60d` for a one-time backfill of everything
+# Yahoo still holds: ~60 sessions; Yahoo rejects 30m requests beyond that).
 ARCHIVE_RANGE = "1mo"
 ARCHIVE_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
-                     "?range=" + ARCHIVE_RANGE + "&interval=" + ARCHIVE_INTERVAL)
+                     "?range={range}&interval=" + ARCHIVE_INTERVAL)
 # ARCHIVE_UNIVERSE_SESSIONS — tickers in picks over this many trailing picks dates are
 # archived (~590 tickers as of 2026-12; ~29 MB/yr gzip). 10 covers the days AFTER a name
-# leaves the list, when an entry would actually be taken.
+# leaves the list, when an entry would actually be taken. Override per run with
+# --universe-sessions; 0 = every ticker ever seen in picks.csv (1,575 as of 2026-12).
 ARCHIVE_UNIVERSE_SESSIONS = 10
 # ARCHIVE_LOOKBACK_FILES — newest archive files read for the per-ticker high-water mark.
 # Must cover ARCHIVE_RANGE (8 weekly files ≈ 2 months > 1 month).
@@ -77,12 +80,14 @@ SUBDIR = "30m"
 
 def universe_from_picks(picks_path=PICKS_HISTORY_PATH, n_sessions=ARCHIVE_UNIVERSE_SESSIONS,
                         extra=BENCH_TICKERS):
-    """Sorted tickers seen in picks over the last `n_sessions` distinct dates, plus `extra`.
-    Reads only the date/ticker columns of picks.csv."""
+    """Sorted tickers seen in picks over the last `n_sessions` distinct dates (0 or None =
+    every date), plus `extra`. Reads only the date/ticker columns of picks.csv."""
     import pandas as pd
     df = pd.read_csv(picks_path, usecols=["date", "ticker"], dtype=str)
     df = df.dropna()
-    dates = sorted(df["date"].unique())[-n_sessions:] if n_sessions > 0 else []
+    dates = sorted(df["date"].unique())
+    if n_sessions:
+        dates = dates[-n_sessions:]
     tickers = set(df.loc[df["date"].isin(dates), "ticker"].str.strip())
     tickers |= set(extra or [])
     return sorted(t for t in tickers if t)
@@ -187,8 +192,8 @@ def write_gz(path, rows):
             gz.write(buf.getvalue().encode("utf-8"))
 
 
-def _default_fetch(sym):
-    req = urllib.request.Request(ARCHIVE_CHART_URL.format(sym=sym),
+def _default_fetch(sym, range_=ARCHIVE_RANGE):
+    req = urllib.request.Request(ARCHIVE_CHART_URL.format(sym=sym, range=range_),
                                  headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=YAHOO_TIMEOUT_S) as resp:
         return json.load(resp)
@@ -235,16 +240,22 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--archive-dir", required=True, help="Worktree of the `bars` branch.")
     ap.add_argument("--picks", default=str(PICKS_HISTORY_PATH))
+    ap.add_argument("--range", default=ARCHIVE_RANGE,
+                    help="Yahoo range per ticker (default %(default)s; 60d = all Yahoo keeps).")
+    ap.add_argument("--universe-sessions", type=int, default=ARCHIVE_UNIVERSE_SESSIONS,
+                    help="Picks dates to take tickers from (default %(default)s; 0 = all).")
     ap.add_argument("--dry-run", action="store_true", help="Fetch and count; write nothing.")
     args = ap.parse_args(argv)
 
     now_et = datetime.now(ET)
     fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    tickers = universe_from_picks(args.picks)
-    print(f"30m archive: {len(tickers)} tickers (picks over last {ARCHIVE_UNIVERSE_SESSIONS} "
-          f"sessions + benchmarks), range={ARCHIVE_RANGE}")
+    tickers = universe_from_picks(args.picks, n_sessions=args.universe_sessions)
+    scope = (f"last {args.universe_sessions} picks sessions" if args.universe_sessions
+             else "every ticker ever in picks")
+    print(f"30m archive: {len(tickers)} tickers ({scope} + benchmarks), range={args.range}")
 
-    rows, ok, failed = fetch_bars(tickers, now_et)
+    rows, ok, failed = fetch_bars(tickers, now_et,
+                                  fetch=lambda sym: _default_fetch(sym, args.range))
     print(f"  fetched {ok} tickers ok, {failed} failed, {len(rows)} completed bars")
     if ok == 0:
         print("No ticker fetched — Yahoo unreachable? Writing nothing.", file=sys.stderr)

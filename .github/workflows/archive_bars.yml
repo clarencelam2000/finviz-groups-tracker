@@ -21,6 +21,15 @@ on:
         description: "Fetch and count bars without writing or pushing anything."
         type: boolean
         default: false
+      range:
+        description: "Yahoo range per ticker. 1mo = weekly default; 60d = everything Yahoo still keeps (one-time backfill)."
+        type: choice
+        options: ['1mo', '60d']
+        default: '1mo'
+      universe_sessions:
+        description: "Archive tickers seen in picks over this many sessions (0 = every ticker ever in picks)."
+        type: string
+        default: '10'
 permissions:
   contents: write
   # issues: write lets the failure step below open an alert issue.
@@ -59,7 +68,15 @@ jobs:
             git rm -rf --quiet .
           fi
       - name: Archive 30-minute bars
-        run: python scripts/archive_bars.py --archive-dir "$ARCHIVE" ${{ inputs.dry_run && '--dry-run' || '' }}
+        # A scheduled run has no inputs, so the || fallbacks give the weekly defaults.
+        # universe_sessions is passed via env (it's a free-text input) and validated as an int.
+        env:
+          RANGE: ${{ inputs.range || '1mo' }}
+          UNIVERSE_SESSIONS: ${{ inputs.universe_sessions || '10' }}
+        run: |
+          case "$UNIVERSE_SESSIONS" in ''|*[!0-9]*) echo "universe_sessions must be a whole number" >&2; exit 1;; esac
+          python scripts/archive_bars.py --archive-dir "$ARCHIVE" --range "$RANGE" \
+            --universe-sessions "$UNIVERSE_SESSIONS" ${{ inputs.dry_run && '--dry-run' || '' }}
       - name: Commit and push to bars
         if: ${{ !inputs.dry_run }}
         run: |
