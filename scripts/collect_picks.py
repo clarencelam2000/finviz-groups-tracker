@@ -655,6 +655,54 @@ def _write_csv(path, rows, columns):
 
 
 # ---------------------------------------------------------------------------
+# Run-timing guards (pure — PICKS-SESSION-GUARD, 2026-12-04 RCA)
+# ---------------------------------------------------------------------------
+
+# Earliest ET wall-clock time at which an auto-dated run may write picks for the
+# trading date it is running ON. Before this, the session is not settled: Finviz
+# shows intraday prices, and deltas.csv may already carry an intraday snapshot for
+# today (collect.yml's late GitHub backstop, or the 15:50 ET pre-close collect), so
+# the stale-read guard alone passes. Writing then stamps mid-session picks with
+# today's date, which (a) shows a partial list in the app until the 17:00 ET run
+# overwrites it and (b) makes collect_morning.py --session pre_close refuse to run
+# (it needs picks dated strictly before today). That is exactly what happened on
+# 2026-12-02: collect_picks.yml's 23:31 UTC GitHub schedule backstop fired ~19h late,
+# at 13:21 ET. 16:30 ET leaves a margin past the 16:00 close; the Cloudflare-gated
+# run fires at 17:00 ET or later. An explicit --date bypasses this guard (deliberate
+# override). 3-places documented: here + README § Configurable parameters
+# (Picks pipeline) + scripts/CLAUDE.md § Workflow & guards.
+PICKS_EARLIEST_ET = (16, 30)
+
+
+def session_not_settled(now_et: datetime, date_str: str) -> bool:
+    """True if an auto-dated run at `now_et` would write unsettled picks for today.
+
+    PURE. `date_str` is the trading date the run resolved (trading_date(now_et)).
+    Only a run whose trading date IS today's ET calendar date can be mid-session;
+    a pre-09:00 or weekend/holiday run resolves to an earlier date and is settled.
+    """
+    if date_str != now_et.strftime("%Y-%m-%d"):
+        return False
+    return (now_et.hour, now_et.minute) < PICKS_EARLIEST_ET
+
+
+def picks_already_written(picks_latest_path, date_str: str) -> bool:
+    """True if picks_latest.csv already holds rows for `date_str`.
+
+    PURE apart from the read. Used only for the GitHub `schedule:` backstop
+    (`--backstop`): the backstop exists to fill a day the Cloudflare-gated run
+    missed, so when that day's picks are already written it must not re-scrape and
+    overwrite them hours later (it used to, every night, and on 2026-12-03 its
+    stale pinned checkout also hit a rebase conflict and failed red).
+    """
+    path = Path(picks_latest_path)
+    if not path.exists():
+        return False
+    with open(path, newline="", encoding="utf-8") as f:
+        return any(r.get("date") == date_str for r in csv.DictReader(f))
+
+
+# ---------------------------------------------------------------------------
 # Main (network path — runs on GitHub Actions only)
 # ---------------------------------------------------------------------------
 
@@ -663,6 +711,9 @@ def main():
     parser.add_argument("--date", help="Override trading date (YYYY-MM-DD); default = today's trading date")
     parser.add_argument("--dry-run", action="store_true",
                         help="Run select_groups and print the plan; no Finviz scrape")
+    parser.add_argument("--backstop", action="store_true",
+                        help="GitHub schedule backstop run: skip if this trading date's "
+                             "picks are already written")
     args = parser.parse_args()
 
     # Phase-3a migration: backfill METRICS_COLS into any existing picks.csv that
@@ -684,12 +735,28 @@ def main():
     import pytz
     from collect import trading_date
     eastern = pytz.timezone("US/Eastern")
-    date_str = args.date or trading_date(datetime.now(eastern))
+    now_et = datetime.now(eastern)
+    date_str = args.date or trading_date(now_et)
 
     # Single run-wide UTC timestamp, captured once and stamped on every row this
     # run produces (mirrors collect.py's collected_at pattern) — not per-page,
     # so a run's rows all agree even though the scrape itself takes minutes.
     collected_at = datetime.now(pytz.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    # Session-settled guard (PICKS-SESSION-GUARD): never write today's picks before
+    # the close has settled, whoever fired the run (late GitHub cron, manual dispatch).
+    if not args.date and session_not_settled(now_et, date_str):
+        print(f"SKIP: {now_et:%H:%M} ET is before {PICKS_EARLIEST_ET[0]:02d}:"
+              f"{PICKS_EARLIEST_ET[1]:02d} ET on trading date {date_str} — the session "
+              f"isn't settled, and writing now would block today's pre-close status. "
+              f"Skipping picks scrape.")
+        sys.exit(0)
+
+    # Backstop dedupe: a GitHub schedule fire only fills a day the gated run missed.
+    if args.backstop and not args.date and picks_already_written(pc.PICKS_LATEST_CSV, date_str):
+        print(f"SKIP: picks for {date_str} are already written — backstop has nothing "
+              f"to fill. Skipping picks scrape.")
+        sys.exit(0)
 
     # Stale-read guard (D7/ADR-008): never select picks against yesterday's
     # rankings. If today's deltas aren't present, abort — cron drift, not a pick.

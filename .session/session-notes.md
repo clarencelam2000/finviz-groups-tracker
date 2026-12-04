@@ -269,3 +269,16 @@ for b in [0, 0.5, 1]:
 **Tests:** CI-equivalent run 909 pass, 11 fail (pre-existing: `google-genai` not installed). Playwright: new `test_pwa_burst.py` (added to CI ignore list) + 3 R3 tests in `test_pwa_morning.py` pass; Focus/trade-ticket/watchlist suites pass. `test_pwa_positions.py` (6) + `test_pwa_preclose.py` (3) fail identically on the unchanged page: pre-existing, not touched here. Sandbox note: Python Playwright 1.63.0 + `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers` matches the preinstalled Chromium (repo pins 1.44; not changed).
 
 **Next:** BURST-LIVE-CHECK (does Yahoo answer from GitHub Actions?), BURST-OUTCOME (measure once ~40 sessions of closes exist). Open questions for the owner are listed in the rulings doc (tag definition).
+
+---
+
+## 2026-12-04 — RCA: missing 2026-12-02 pre-close status + PICKS-SESSION-GUARD
+
+- **Status:** PR open. Safe to close once it merges. Check after merge (SPRINT PICKS-SESSION-GUARD): next late backstop fire logs `SKIP`, every weekday gets a pre-close file.
+- **RCA:** `collect_picks.yml`'s 23:31 UTC GitHub schedule backstop (Dec 1's fire) ran ~19h late, at 13:21 ET on Dec 2 (run #197, `event: schedule`). `collect.yml`'s equally late backstop had written Dec 2 intraday deltas at 10:47 ET, so the stale-read guard passed and mid-session picks were written dated Dec 2. The 15:30 ET pre-close run then refused (`picks_latest.csv max date 2026-12-02 is not strictly before today`), exit 1, no alert. The 17:05 gated picks run rewrote Dec 2 correctly.
+- **Why first time:** backstop delay was 3.4–7.5h through Nov (always before 09:00 ET, so `trading_date()` rolled back to the prior day: harmless), then 12.5h, 18.8h, 22.7h on Dec 1–3. Dec 2 was the first fire inside market hours. Dec 3's fire (#200) checked out a stale queued commit and failed red on a rebase conflict.
+- **Landed (PR):** `PICKS_EARLIEST_ET` (16:30 ET) session-settled guard + `--backstop` gap-only mode in `collect_picks.py`; schedule runs reset to branch tip; `select_reference_picks()` fallback in `collect_morning.py` (tag against latest date before today from `picks.csv`); issue-on-failure alert in the morning and pre-close workflows; RCA doc `knowledge/investigations/preclose-missing-2026-12-02.md`; docs (README, scripts/CLAUDE.md, CLAUDE.md). New `tests/test_picks_session_guard.py`.
+- **Tests:** CI-equivalent run 930 pass (incl. 21 new), 11 fail (pre-existing: `google-genai` not installed locally).
+- **Not verified:** the issue-on-failure step and the schedule-path reset only run on Actions; not exercised live yet.
+- **Next:** GH-CRON-DRIFT (owner decision on the late backstops; `collect.yml` still writes intraday snapshots when late).
+
