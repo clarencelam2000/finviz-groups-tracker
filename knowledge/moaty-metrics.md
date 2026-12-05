@@ -465,6 +465,18 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   small net move is noise and is deliberately not penalized.
 - **User one-liner:** "Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut."
 
+## opening_range (Opening range / first 30-min candle — PWA Morning + Watch cards, OR-FLAG, 2026-12-05)
+- **Source:** `scripts/price_history.fetch_opening_ranges()` pulls today's 30-minute Yahoo bars on
+  the 10:05 ET Morning read and the 15:30 ET pre-close read; the 09:30 bar's raw high/low are
+  stored as `or_high` / `or_low` in `data/picks/sessions/{morning,pre_close}*.csv`.
+- **Definition:** width = (or_high − or_low) ÷ ATR(14) at the prior close (the row's `atr`).
+  Tight = width ≤ `OR_TIGHT_ATR` (0.6, owner-set 2026-12-05). Break = day high > or_high, or day
+  low < or_low, by more than `OR_BREAK_TOL_ATR` (0.02 ATR; day high/low are Finviz, the candle is
+  Yahoo, and with no tolerance ~10% of rows show a false break). Thresholds are client-side only.
+- **Measured (59 sessions, 8,757 pick-next-day candles, 2026-12-04):** median width 0.53 ATR;
+  8% under 0.3, 37% 0.3–0.5, 18% 0.5–0.6, 37% wider. Kept here, not in the app.
+- **User one-liner:** "The first 30-minute candle's high and low (09:30–10:00 ET), its width in ATR, and where price sits against its high."
+
 ## atrp_regime (Daily range regime / ATRP — PWA Picks, Morning, Watch, trade ticket, 2026-12-04)
 - **Source:** `scripts/price_history.atrp_stats()` from Yahoo daily bars (the same 1-year pull
   that feeds `close_spark`), written each EOD picks run to the DERIVED

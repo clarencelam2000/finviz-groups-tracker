@@ -814,6 +814,20 @@
     // at/under it within its status bucket (sortMorningEntries). One line for color and rank.
     const ATR_FROM_LOD_CLEAN = 0.6;  // <= this = clean entry (emerald, "ok to act"); > this = demoted in Focus sort
     const ATR_FROM_LOD_CHASE = 1.0;  // > this = chasing (red); between CLEAN and CHASE = caution (amber)
+    // Opening-range (first 30-min candle) read on Morning/Watch cards (OR-FLAG, issue #453,
+    // owner yes 2026-12-05). Width = (or_high − or_low) / ATR from the morning store's raw Yahoo
+    // 09:30–10:00 ET candle; never persisted (data-pipeline rule). Triple-documented: here,
+    // README § Configurable parameters, docs/CLAUDE.md threshold table.
+    // OR_TIGHT_ATR — width at/under this = "tight" (emerald): buying the OR-high break with a stop
+    // at the OR low then risks no more than the R3 line. Owner set 0.6 (= ATR_FROM_LOD_CLEAN) but
+    // kept separate so the two can move independently. At 0.6 ~63% of picks read tight (59
+    // sessions measured 2026-12-04); 0.5 would be ~45%.
+    const OR_TIGHT_ATR = 0.6;
+    // OR_BREAK_TOL_ATR — the day's high must clear or_high (low undercut or_low) by more than
+    // this many ATR to count as a break. Day high/low come from Finviz, the candle from Yahoo;
+    // with no tolerance ~10% of rows show a false break from feed rounding, at 0.02 ~1.5%
+    // (measured 2026-12-04 against the 30-min archive).
+    const OR_BREAK_TOL_ATR = 0.02;
     // POWER_OF_3_ATR_MULT (B-5, issue #379): the "Pre-Power of 3" MA-bunching chip in the
     // Volatility & setup section fires when price, the 20MA and the 50MA all fit inside one band
     // this many ATRs wide. Owner-set band (domain authority per doc §4.0 — a fact, not an invented
@@ -1074,6 +1088,9 @@
         { id: 'burst_3up', label: '3-up burst', tabs: ['picks'],
           oneLiner: 'Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut.',
           detail: 'Owner\'s locked rule R2. Fires only when the last 3 closes each rose AND the 3-day net move (close today − close 3 sessions ago) divided by ATR(14) is above 2. The Focus score is then cut, ramping from 0% at 2 ATR to 50% at 4 ATR (BURST_PENALTY_START/END/MAX) — a demotion, never a removal. Three up closes with a small net move get no cut: the owner\'s study found the streak alone is noise (stop-outs 43% vs 42% baseline) while 3-up plus a >2 ATR burst raised −1 ATR stop-outs to 48% vs 41%, in 13 of 14 names. Closes come from the close_spark column (Yahoo daily closes, collected from 2026-12-02); if that fetch failed for a name, no cut is applied. The amber chip shows the burst size on the row whenever the cut applies.' },
+        { id: 'opening_range', label: 'Opening range (first 30-min candle)', tabs: ['picks'],
+          oneLiner: "The first 30-minute candle's high and low (09:30–10:00 ET), its width in ATR, and where price sits against its high.",
+          detail: 'Shown on Morning and Watch cards from the 10:05 ET read onward. The high and low come from Yahoo\'s 09:30–10:00 ET candle; width = (OR high − OR low) ÷ ATR(14) as of the prior close. Green "tight" = width at or under OR_TIGHT_ATR (0.6, the owner\'s line). The status line gives price\'s distance from the OR high in ATR, and says when the day\'s high has gone above the OR high or the day\'s low below the OR low (by more than 0.02 ATR, so feed rounding doesn\'t count as a break). On the 15:30 read that covers most of the session. No candle (Yahoo miss, halted at the open) → no rows.' },
         { id: 'atrp_regime', label: 'Daily range regime (ATRP)', tabs: ['picks'],
           oneLiner: 'How wide the stock\'s daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average.',
           detail: 'ATRP = ATR(14) ÷ close × 100, computed from Yahoo daily bars at each EOD picks run. The row shows four numbers: today\'s ATRP; its ratio to its own 50-session average (1.00× = a normal day for this stock); how many sessions in a row ATRP has been above that average; and, during such a run, today\'s ATRP against the 50-session average from just before the run began. That last one exists because a long run pulls the rolling average up with it: TTWO read 1.29× its 50-day average but 1.44× its pre-launch normal. Facts only: no threshold, no flag, and no effect on the Focus score.' },
@@ -6277,6 +6294,46 @@
       return { text: v.toFixed(1) + ' — caution', cls: 'text-amber-400' };
     }
 
+    // Opening-range rows for a Morning/Watch card (OR-FLAG, issue #453). `r` is a morning or
+    // pre-close store row: or_high/or_low (Yahoo 09:30 candle), atr (prior close), price and the
+    // day's high/low (Finviz, at read time). Returns '' when the candle is missing, so older rows
+    // and Yahoo misses render exactly as before. The break line uses the day's high/low, so at
+    // 10:05 it reads "below OR high" and by 15:30 it says whether the high broke or the low gave way.
+    function morningOrInfo(r) {
+      const orh = parseFloat(r.or_high), orl = parseFloat(r.or_low);
+      if (!isFinite(orh) || !isFinite(orl) || orh <= orl) return null;
+      const atr = parseFloat(r.atr);
+      const hasAtr = isFinite(atr) && atr > 0;
+      const width = hasAtr ? (orh - orl) / atr : null;
+      const tight = width !== null && width <= OR_TIGHT_ATR;
+      const tol = hasAtr ? OR_BREAK_TOL_ATR * atr : 0;
+      const hi = parseFloat(r.high), lo = parseFloat(r.low), px = parseFloat(r.price);
+      const brokeHigh = isFinite(hi) && hi > orh + tol;
+      const lostLow = isFinite(lo) && lo < orl - tol;
+      return { orh, orl, width, tight, brokeHigh, lostLow, px, atr: hasAtr ? atr : null };
+    }
+    function morningOrRows(r) {
+      const o = morningOrInfo(r);
+      if (!o) return '';
+      const range = `${o.orh.toFixed(2)}–${o.orl.toFixed(2)}`;
+      const wTxt = o.width === null ? '' : ` · ${o.width.toFixed(1)} ATR${o.tight ? ' tight' : ''}`;
+      const wCls = o.tight ? 'text-emerald-400' : 'text-slate-200';
+      let row = `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Opening range</span><span class="${wCls} font-medium tabular-nums">${range}${wTxt}</span></div>`;
+      // Break / distance line. Distance is in ATR from the OR high (needs ATR); without ATR
+      // only the break state shows.
+      // Plain facts, neutral colour (CLAUDE.md § The app shows facts, not advice): only the
+      // owner-set tight line gets a colour.
+      let txt = '';
+      const dist = (o.atr !== null && isFinite(o.px)) ? (o.px - o.orh) / o.atr : null;
+      const distTxt = dist === null ? '' : `now ${Math.abs(dist).toFixed(1)} ATR ${dist >= 0 ? 'above' : 'below'} OR high`;
+      if (o.brokeHigh && o.lostLow) txt = 'Broke OR high and lost OR low';
+      else if (o.lostLow) txt = 'Lost OR low';
+      else if (o.brokeHigh) txt = 'Broke OR high' + (distTxt ? ` · ${distTxt}` : '');
+      else if (distTxt) txt = distTxt.charAt(0).toUpperCase() + distTxt.slice(1);
+      if (txt) row += `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">OR status</span><span class="text-slate-200 font-medium tabular-nums">${txt}</span></div>`;
+      return row;
+    }
+
     // "I took it" is a LOCAL-STATE marker (Decision 5) — not a position engine (that's WS5).
     // Key shape `taken:<date>:<ticker>` is documented in docs/CLAUDE.md so WS5 can migrate it.
     function morningTakenKey(date, ticker) { return `taken:${date}:${ticker}`; }
@@ -6319,6 +6376,7 @@
       const atrRow = atr
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">ATR from LoD</span><span class="${atr.cls} font-medium tabular-nums">${atr.text}</span></div>`
         : '';
+      const orRows = morningOrRows(r);
       const rvol = _pF(r['Rel Volume']);
       const rvolRow = !isNaN(rvol)
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
@@ -6349,11 +6407,11 @@
       let body;
       switch (r.status) {
         case 'triggered':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
                + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
           break;
         case 'gapped_through':
-          body = _mKv('Trigger', _mNum(r.trigger)) + _mKv('Opened', `${_mNum(r.open)} · ${_mChange(r.change)} gap`) + atrRow + rvolRow + setupSection
+          body = _mKv('Trigger', _mNum(r.trigger)) + _mKv('Opened', `${_mNum(r.open)} · ${_mChange(r.change)} gap`) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Entry here has poor R vs the planned stop.')
                + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
           break;
@@ -6372,7 +6430,7 @@
           const refRow = isFinite(refValRaw)
             ? _mKv(`Reclaimed ${refLabel}`, `${isMa ? '~' : ''}${refValRaw.toFixed(2)}`)
             : '';
-          body = refRow + _mKv('Now', now) + atrRow + rvolRow + setupSection
+          body = refRow + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Undercut and reclaimed — failed breakdown. Confirm the recovery before entering.')
                + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
           break;
@@ -6382,15 +6440,15 @@
         // entry-quality rows (ATR-from-LoD + Rel volume) onto every card regardless, so
         // they render here identically to the actionable branches above.
         case 'failed_breakout':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', `${_mNum(r.price)} · below trigger`) + atrRow + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', `${_mNum(r.price)} · below trigger`) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Broke out and failed. Don\'t chase a re-break blindly.');
           break;
         case 'setting_up':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Below trigger. Nothing to do yet.');
           break;
         case 'invalidated':
-          body = _mKv('Planned stop (prior low)', _mNum(r.stop)) + _mKv('Now', `${_mNum(r.price)} — below stop`) + atrRow + rvolRow + setupSection
+          body = _mKv('Planned stop (prior low)', _mNum(r.stop)) + _mKv('Now', `${_mNum(r.price)} — below stop`) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Setup dead. Drop from watch.');
           break;
         default: // no_quote
@@ -9484,7 +9542,7 @@
              + atrRow + rvolRow;
       } else {
         const now = `${_mNum(pub.price)} · ${_mChange(pub.change)}`;
-        body = _mKv('Trigger (prior high)', _mNum(pub.trigger)) + _mKv('Now', now) + atrRow + rvolRow;
+        body = _mKv('Trigger (prior high)', _mNum(pub.trigger)) + _mKv('Now', now) + atrRow + morningOrRows(pub) + rvolRow;
       }
 
       // B-6: shared compression "Volatility & setup" section (A-2 seam). Watch tickers ride the
