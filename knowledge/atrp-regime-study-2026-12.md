@@ -1,5 +1,11 @@
 # ATRP vs own 50-day average: do elevated-ATRP picks fail more? (2026-12-04)
 
+> **Preliminary, superseded in part (2026-12-05).** The −3.2pp / −4.6% streak figures here weight
+> busy dates heavily. With one number per date the 21+ streak is −1.2pp, about zero since
+> September, and ratio ≥ 1.2 shows no edge. See `knowledge/atrp-sensitivity-2026-12.md`. The
+> "fade/skip flag" recommendation below was not adopted: the app shows facts only.
+
+
 ## Headline
 
 **Mostly yes at the 10-session hold, and it survives the ATR-unit view; it is a regime story at 5 sessions.**
