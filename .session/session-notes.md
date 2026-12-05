@@ -345,3 +345,24 @@ for b in [0, 0.5, 1]:
 **Tests:** CI-equivalent 988 pass + new; 11 pre-existing fails (`google-genai` not installed). Playwright (1.63.0 + `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`): 48 pass incl. new `test_pwa_atrp.py` (in CI ignore list).
 
 **Next:** ATRP-LIVE (first live write from Actions), ATRP-FOCUS (owner decision: streak penalty in Focus?).
+
+---
+
+## 2026-12-05 — ATRP review, sensitivity study, facts-only display + owner rules
+
+**Status:** new PR open (supersedes #457, which was closed unmerged so the chip version can't ship). Safe to close once it merges.
+
+**Owner directives recorded (CLAUDE.md § Session continuity + new AGENTS.md):**
+- *Don't ask questions the owner doesn't need to answer.* Mechanics (branch, PR shape, layout) are ours to decide: pick the side-effect-free option and say so in one line. Also added to the `restate-intent` skill.
+- *The app shows facts, not advice or preliminary conclusions.* No sizing/stop/entry advice in UI copy; study results stay in `knowledge/`.
+
+**Landed (this PR, on top of #457's commits):**
+- PWA: removed the 1.2× "Wide-range regime · size down" chip, `ATRP_ELEVATED_RATIO`, the ticket sizing note and the amber colour. The row shows ATRP, ratio (with the avg %), streak, and today vs the pre-run average as plain numbers; the ticket shows one neutral ATRP line. GUIDE, `moaty-metrics.md`, release 2026.12.04.2 notes, README/docs CLAUDE.md constant rows updated. `test_pwa_atrp.py` now asserts no advice words.
+- `price_history.fetch_price_reads`: an ATRP parse error no longer blanks `close_spark` or trips the circuit breaker (+ test).
+- Study: `knowledge/atrp-sensitivity-2026-12.md`, scripts in `knowledge/investigations/atrp-sensitivity/`, comparison page `planning/mocks/atrp-sensitivity-2026-12.html` (also a private Artifact). The #457 study doc is marked preliminary/superseded in part.
+
+**Measured (89 dates, 10-session hold, one number per date vs same-day picks):** streak ≥ 21 −1.2pp (−3.3pp per event), lags on 59% of dates, Jun–Aug −2.5 vs Sep–Dec +0.4; ratio ≥ 1.2 +0.5pp (no edge); random-flag band ±0.55. ATR14/avg50 are the best settings. Lead: top 20% 20-day return −1.6pp per date, 70% of dates, both halves; `atr_ext_50` misses most of it.
+
+**Tests:** price_history 33 pass; Playwright (pip `playwright` 1.65 + symlinks `/opt/pw-browsers/chromium{,_headless_shell}-1255 → -1243`): atrp + atr_earnings 14 pass, morning/watch/quick-watch/trade-ticket 45 pass.
+
+**Tracking:** ATRP-FOCUS closed (no). New: ATRP-FACTS (this PR), ATRP-RUN20 #458, ATRP-RECHECK #459, ATRP-REVIEW #460 (owner wants to revisit the page). ATRP-LIVE still open.
