@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.05.3",
+  "current": "2026.12.05.4",
   "releases": [
+    {
+      "version": "2026.12.05.4",
+      "date": "2026-12-05",
+      "title": "Opening range on Watch reclaim cards, and Friday filled in",
+      "tag": "fix",
+      "tab": "picks",
+      "notes": [
+        "Watch cards in the reclaim layout (21EMA/50MA reclaim) now show the opening-range rows too.",
+        "Friday 2026-12-04's morning and pre-close reads now include the opening range, filled in from Yahoo's 9:30–10:00 ET candles."
+      ]
+    },
     {
       "version": "2026.12.05.3",
       "date": "2026-12-05",
