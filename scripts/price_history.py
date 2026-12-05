@@ -37,8 +37,11 @@ from datetime import datetime, timedelta, timezone
 CLOSE_SPARK_BARS = 6
 # CLOSE_SPARK_MIN_BARS — fewer usable closes than this → "" (can't evaluate the rule).
 CLOSE_SPARK_MIN_BARS = 4
-# YAHOO_CHART_URL — public v8 chart endpoint; 1mo of daily bars is ~21 sessions, plenty.
-YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1mo&interval=1d"
+# YAHOO_CHART_URL — public v8 chart endpoint. 1y of daily bars (~250 sessions): close_spark
+# only needs the last 6, but the same single request per ticker also feeds the ATRP regime
+# read (ATRP-REGIME, 2026-12-04), which needs ATR warmup + a 50-session average + room for a
+# long streak and its pre-streak baseline. One request either way; only the payload grows.
+YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d"
 YAHOO_TIMEOUT_S = 10
 # YAHOO_DELAY_S — politeness pause between tickers (~200 tickers → ~40 s added to the run).
 YAHOO_DELAY_S = 0.2
@@ -94,32 +97,195 @@ def fetch_close_sparks(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DE
                        max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES):
     """Return {ticker: close_spark} for every ticker (missing/failed → "").
 
+    Thin wrapper over fetch_price_reads (kept for callers that only need the closes)."""
+    sparks, _ = fetch_price_reads(tickers, date_str, fetch=fetch, delay_s=delay_s,
+                                  max_consecutive_failures=max_consecutive_failures)
+    return sparks
+
+
+def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DELAY_S,
+                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES):
+    """One Yahoo request per ticker → ({ticker: close_spark}, {ticker: atrp_stats or None}).
+
     `fetch(sym)` is injectable so tests never touch the network. A ticker that fetched
     fine but came back stale/short counts as a success for the circuit breaker (the
-    endpoint is up; the data just isn't usable).
+    endpoint is up; the data just isn't usable). Never fatal.
     """
-    out = {}
+    sparks, atrp = {}, {}
     consecutive = 0
     unique = list(dict.fromkeys(t for t in tickers if t))
     for i, t in enumerate(unique):
         if consecutive >= max_consecutive_failures:
-            out[t] = ""
+            sparks[t], atrp[t] = "", None
             continue
         try:
-            out[t] = closes_from_chart(fetch(yahoo_symbol(t)), date_str)
+            payload = fetch(yahoo_symbol(t))
+            sparks[t] = closes_from_chart(payload, date_str)
             consecutive = 0
         except Exception as exc:  # network/HTTP/JSON — never fatal to picks
             print(f"  [warn] close_spark fetch failed for {t}: {exc}")
-            out[t] = ""
+            sparks[t], atrp[t] = "", None
             consecutive += 1
+        else:
+            # Separate guard: an ATRP parse error on an odd payload must not blank close_spark
+            # (which drives the burst penalty) or count as an endpoint failure.
+            try:
+                atrp[t] = atrp_stats(ohlc_from_chart(payload, date_str), date_str)
+            except Exception as exc:
+                print(f"  [warn] atrp read failed for {t}: {exc}")
+                atrp[t] = None
         if delay_s and i < len(unique) - 1:
             time.sleep(delay_s)
     if consecutive >= max_consecutive_failures:
         print(f"::warning::close_spark: gave up after {max_consecutive_failures} consecutive "
-              f"Yahoo failures — burst penalty inactive for the remaining tickers today")
-    filled = sum(1 for v in out.values() if v)
+              f"Yahoo failures — burst penalty and ATRP read inactive for the remaining tickers today")
+    filled = sum(1 for v in sparks.values() if v)
     print(f"  close_spark: {filled}/{len(unique)} tickers filled")
+    print(f"  atrp: {sum(1 for v in atrp.values() if v)}/{len(unique)} tickers filled")
+    return sparks, atrp
+
+
+# ---------------------------------------------------------------------------
+# ATRP regime read (ATRP-REGIME, 2026-12-04)
+# ---------------------------------------------------------------------------
+# ATRP = ATR as a % of price. Comparing it to its own 50-session average says whether a
+# stock's daily ranges are running wider than ITS normal, and the streak says for how long
+# (e.g. TTWO after a launch: ATRP 4.87% vs a 3.82% average, above it 21 sessions running).
+# It is a SIZING/CONTEXT read, not a buy signal: a wider normal range means a wider stop
+# and fewer shares for the same dollar risk.
+#
+# Storage contract: written to the DERIVED file data/picks/atrp_latest.json (rebuilt every
+# picks run, never appended, not a ground-truth CSV — no picks.csv column). It holds only
+# the definitional stats below. The PWA shows them as plain facts with no threshold or flag
+# (owner directive 2026-12-05: the app shows facts, not advice).
+#
+# ATRP_ATR_PERIOD — Wilder ATR period. 14 matches Finviz's ATR column, so the ATRP here
+# agrees with ATR/Price on the picks row.
+ATRP_ATR_PERIOD = 14
+# ATRP_WARMUP_BARS — ATR values discarded before ATRP is used: Wilder smoothing is seeded
+# with a simple mean and takes ~3 periods to forget the seed.
+ATRP_WARMUP_BARS = 42
+# ATRP_AVG_WINDOW — sessions in the ATRP average the streak is measured against (the
+# trader's "50-day average"). The average includes today, as charting tools show it.
+ATRP_AVG_WINDOW = 50
+# ATRP_JSON_NAME — file name of the derived artifact the PWA reads, under data/picks/.
+ATRP_JSON_NAME = "atrp_latest.json"
+
+
+def ohlc_from_chart(payload, date_str):
+    """PURE. Yahoo chart JSON → [(YYYY-MM-DD, high, low, close), ...] for bars dated
+    ON or before `date_str`, oldest first. Bars with any null field are skipped.
+    Returns [] on a malformed payload."""
+    try:
+        res = payload["chart"]["result"][0]
+        stamps = res.get("timestamp") or []
+        q = res["indicators"]["quote"][0]
+        highs, lows, closes = q.get("high") or [], q.get("low") or [], q.get("close") or []
+        offset = int(res.get("meta", {}).get("gmtoffset") or 0)
+    except (KeyError, IndexError, TypeError, ValueError):
+        return []
+    out = []
+    for ts, h, l, c in zip(stamps, highs, lows, closes):
+        if h is None or l is None or c is None:
+            continue
+        d = (datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(seconds=offset)).strftime("%Y-%m-%d")
+        if d <= date_str:
+            out.append((d, float(h), float(l), float(c)))
     return out
+
+
+def atr_wilder(bars, period=ATRP_ATR_PERIOD):
+    """PURE. [(d, h, l, c), ...] → list of ATR values aligned to bars (None until the
+    first `period` true ranges exist). TR uses the prior close; the first bar has no prior
+    close so its TR is just high − low. Seed = mean of the first `period` TRs, then
+    ATR = (prev × (period − 1) + TR) / period."""
+    out = [None] * len(bars)
+    trs = []
+    atr = None
+    for i, (_, h, l, c) in enumerate(bars):
+        if i == 0:
+            tr = h - l
+        else:
+            pc = bars[i - 1][3]
+            tr = max(h - l, abs(h - pc), abs(l - pc))
+        if atr is None:
+            trs.append(tr)
+            if len(trs) == period:
+                atr = sum(trs) / period
+                out[i] = atr
+        else:
+            atr = (atr * (period - 1) + tr) / period
+            out[i] = atr
+    return out
+
+
+def atrp_stats(bars, date_str, period=ATRP_ATR_PERIOD, warmup=ATRP_WARMUP_BARS,
+               window=ATRP_AVG_WINDOW):
+    """PURE. OHLC bars ending ON `date_str` → ATRP regime stats, or None.
+
+    Returns {"atrp", "avg50", "ratio", "streak", "base_pre"} where
+      atrp     = today's ATR(14) / close × 100
+      avg50    = mean ATRP over the last `window` sessions, today included
+      ratio    = atrp / avg50
+      streak   = consecutive sessions ending today with ATRP > that day's avg50
+                 (0 when today is at/below its average)
+      base_pre = mean ATRP over the `window` sessions that END the day before the streak
+                 began — the "normal" before this run, uncontaminated by it (a long streak
+                 pulls the rolling average up and hides itself). None when the streak is 0
+                 or there isn't a full window of history before it.
+    None when the last bar isn't `date_str` (stale) or there is less than one full average
+    window of post-warmup ATRP."""
+    if not bars or bars[-1][0] != date_str:
+        return None
+    atrs = atr_wilder(bars, period)
+    atrp = []
+    for i, (_, _, _, c) in enumerate(bars):
+        a = atrs[i]
+        if a is None or i < warmup or c <= 0:
+            continue
+        atrp.append(a / c * 100.0)
+    if len(atrp) < window:
+        return None
+    avgs = [None] * len(atrp)
+    run = sum(atrp[:window])
+    avgs[window - 1] = run / window
+    for j in range(window, len(atrp)):
+        run += atrp[j] - atrp[j - window]
+        avgs[j] = run / window
+    last = len(atrp) - 1
+    streak = 0
+    j = last
+    while j >= 0 and avgs[j] is not None and atrp[j] > avgs[j]:
+        streak += 1
+        j -= 1
+    base_pre = None
+    if streak:
+        end = last - streak  # index of the day before the streak began
+        if end - window + 1 >= 0:
+            base_pre = sum(atrp[end - window + 1:end + 1]) / window
+    r2 = lambda x: None if x is None else round(x, 3)
+    return {
+        "atrp": r2(atrp[last]),
+        "avg50": r2(avgs[last]),
+        "ratio": r2(atrp[last] / avgs[last]) if avgs[last] else None,
+        "streak": streak,
+        "base_pre": r2(base_pre),
+    }
+
+
+def write_atrp_json(path, date_str, stats, generated_at=None):
+    """Write the derived ATRP artifact (overwrites; never appended). Tickers with no
+    usable read are omitted — the PWA treats a missing ticker as "no ATRP read"."""
+    from pathlib import Path
+    doc = {
+        "date": date_str,
+        "generated_at": generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "atr_period": ATRP_ATR_PERIOD,
+        "avg_window": ATRP_AVG_WINDOW,
+        "tickers": {t: s for t, s in sorted(stats.items()) if s},
+    }
+    Path(path).write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+    return len(doc["tickers"])
 
 
 # ---------------------------------------------------------------------------

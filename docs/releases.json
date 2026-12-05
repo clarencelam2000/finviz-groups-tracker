@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.04.1",
+  "current": "2026.12.04.2",
   "releases": [
+    {
+      "version": "2026.12.04.2",
+      "date": "2026-12-04",
+      "title": "Daily range regime (ATRP) on every pick",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "The Volatility & setup section now shows ATRP: the stock's ATR as a % of price, how it compares with its own 50-day average, and how many sessions in a row it has run above that average.",
+        "During a run it also shows today's ATRP against the average from just before the run began, because a long run pulls the 50-day average up with it. The trade ticket shows the same numbers on one line.",
+        "Numbers only: no flag, and no change to the Focus score."
+      ]
+    },
     {
       "version": "2026.12.04.1",
       "date": "2026-12-04",

@@ -55,6 +55,9 @@ earns a longer restatement — but never pad.
 - Don't restate short, clear asks or every follow-up; it becomes a ritual that
   gets skimmed and stops catching misreads.
 - Don't ask questions you can answer by reading the repo or the docs.
+- Don't ask about mechanics (branch, PR shape, file layout, naming): decide, avoid side
+  effects, say what you chose. Ask only when the owner's answer changes the outcome in a way
+  only they can judge (root `CLAUDE.md` § Don't ask the owner questions, 2026-12-05).
 - Don't relitigate prior decisions here; just flag where the ask points
   a different way than a recorded decision, and say which you're following.
 - Don't bury the questions. If the owner reads only one part, it should be #6.

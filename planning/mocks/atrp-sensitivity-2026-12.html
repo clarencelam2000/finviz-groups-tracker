@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ATRP sensitivity study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clinical lab report for one trading decision; findings as headings.
+   IDEA: a scientific plate: one big measured figure with callouts, then the tables behind it.
+   PICTURE: bar chart of 10-session spread by streak band, with the random-noise band drawn as a grey strip.
+   COLOUR and TYPE: white, ink, carmine for lag, prussian for lead; Literata throughout.
+   LAYOUT: headline, decision, figure, then tables in order of importance. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e6e8ee);--mut:light-dark(#5b6170,#9aa1b0);--line:light-dark(#e3e5ea,#262b35);--neg:light-dark(#c1121f,#ff6b74);--pos:light-dark(#0b4f8a,#6fb1ec);--band:light-dark(#eef0f3,#1c212b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;font-weight:600;text-wrap:balance;margin:0 0 14px;max-width:24ch}
+h2{font-size:22px;line-height:1.2;font-weight:600;margin:40px 0 10px;text-wrap:balance}
+p,li{max-width:70ch}.mut{color:var(--mut);font-size:14px}
+.dec{border:1px solid var(--line);padding:16px 20px;margin:20px 0}
+.dec b{color:var(--pos)}
+.fig{position:relative;min-height:340px;margin:10px 0 4px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:8px 0}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;font-size:13px;color:var(--mut)}th:first-child,td:first-child{text-align:left;white-space:normal}
+.n{color:var(--neg)}.p{color:var(--pos)}tr.hl td{background:var(--band)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:13px}}
+</style></head><body>
+<div class="band">
+<p class="mut">ATRP regime (PR #457) · sensitivity study · 2026-12-04 · 21,167 picks, 89 dates (Jun 25 to Dec 3), 1,523 tickers</p>
+<h1>Flag the 21-session streak, not the 1.2× ratio, and don't put it in the Focus score</h1>
+<p>The streak is the only ATRP setting that holds up. Picks with ATRP above their own 50-day average for 21+ sessions lagged the same day's picks by <b class="n">1.2pp over 10 sessions</b> when each date counts once, and lagged on 59% of dates. That is less than the PR's −3.3pp headline. The 1.2× ratio flag the PR ships shows <b>no edge</b> (+0.5pp, inside the random-flag noise band). The streak effect also comes almost entirely from June to August: since September it is about zero.</p>
+<div class="dec"><b>Recommendation.</b> Fire the amber "wide-range regime" chip on <b>streak ≥ 21</b> (ATR14, 50-day average, as built) and show the ratio as a plain fact. Keep it a display flag: no Focus penalty (ATRP-FOCUS → no). Two-way door: a one-line PWA constant change, revertible in one commit.</div>
+
+<h2>Where the line sits: below ~20 sessions the streak is harmless, above it the picks lag</h2>
+<p class="mut">10-session spread vs same-day pick pool, one number per date, by streak band. Grey strip = what a random flag of the same size scores 90% of the time.</p>
+<div class="fig"><svg id="s" role="img" aria-label="Bar chart of spread by streak band"></svg></div>
+<p class="mut">How to read a bar, from the data: on a typical date the 21–30 band's picks returned about 1.3pp less over the next 10 sessions than all picks on that date. Positive means they beat the day's pool.</p>
+
+<h2>Every rule tested, 10-session hold</h2>
+<p>Worked example of why "per event" and "per date" differ: streak ≥ 21 is −3.3pp per event but −1.2pp per date. A few dates had 30+ flagged names that all fell together; per event those dates count 30 times, per date once. Per date is the fairer read.</p>
+<div class="scroll"><table id="t1"></table></div>
+<p class="mut">Spread = flagged picks' 10-session return minus all picks' on the same date (log returns, shown as %). Skip gain = how much the pool's return improves if you drop the flagged names, in basis points. Random-flag noise band per date: −0.53 to +0.56pp.</p>
+
+<h2>Tunable settings: the built defaults are the right ones</h2>
+<div class="scroll"><table id="t2"></table></div>
+
+<h2>The bigger lever is outside ATRP: sharp 20-day runs</h2>
+<p>Picks in the top 20% by 20-day return lagged on <b class="n">70% of dates</b>, by 1.6pp per date, in both halves of the window: the steadiest result in this study. Focus's existing extension penalty (<code>atr_ext_50</code>) catches little of it: among sharp runners Focus does <i>not</i> penalise (extension &lt; 2.5), the lag is −2.5pp per date. The streak names are a different group: their median extension is 0.45 vs 1.88 for the pool, so the streak isn't double-counting the existing penalty. This is a lead, not a recommendation: it needs the <code>analyze_signals.py --compare</code> treatment before it touches anything.</p>
+<div class="scroll"><table id="t3"></table></div>
+
+<h2>Limits, once</h2>
+<p class="mut">89 dates; 10-session windows overlap, so this is closer to 9 independent reads than 89. The whole pick pool lost money over this stretch. Direction probably real for the streak, size not; don't size on any of these numbers. 5-session results point the same way and are smaller (streak ≥ 21: −0.7pp per date; ratio ≥ 1.2: −0.05pp). An earnings-gap proxy (streak started with a ≥2 ATR gap) is only 63 events and does not drive the result. Bars: Yahoo daily, 2 years; 4 of 1,576 tickers failed to fetch.</p>
+</div>
+<script>{
+const R=[ // rule, prevalence%, per-event, per-ticker, per-date, lag% dates, Jun-Aug, Sep-Dec, skip gain bp, highlight
+["Ratio ≥ 1.2 (PR's chip trigger)",4.1,-2.08,-1.21,0.51,42,-1.27,2.76,15,0],
+["Ratio ≥ 1.3",1.9,-3.12,-1.69,-0.38,51,-1.84,1.96,10,0],
+["Ratio vs pre-run normal ≥ 1.3",3.9,-3.64,-3.12,0.09,54,-3.05,4.36,24,0],
+["Streak ≥ 10",10.4,-1.38,-1.93,0.04,50,-1.34,1.75,34,0],
+["Streak ≥ 15",7.3,-2.20,-2.45,0.20,48,-1.77,2.66,32,0],
+["Streak ≥ 21 (recommended)",4.6,-3.33,-3.40,-1.22,59,-2.51,0.38,27,1],
+["Streak ≥ 25",3.5,-4.24,-4.15,-1.57,59,-3.20,0.45,24,0],
+["Streak ≥ 30",2.4,-4.54,-3.98,-1.05,53,-3.34,2.09,15,0],
+["Streak ≥ 21 and ratio ≥ 1.2",1.7,-5.10,-4.12,-1.64,50,-2.77,2.47,14,0],
+["Streak ≥ 21 and pre-run ≥ 1.3",2.4,-5.51,-5.41,-2.90,62,-3.92,0.13,22,0],
+["Streak ≥ 21, counted at 1.05× avg",1.9,-4.33,-4.56,-2.37,62,-2.95,-0.19,14,0],
+["Streak ≥ 21 OR ratio ≥ 1.2",7.1,-2.15,-2.00,-0.30,51,-1.78,1.54,30,0]];
+const T2=[["Setting","Tested","Streak ≥ 21 (or equivalent), per date","Call"],
+["ATR period","10 / 14 / 20","−0.82 / −1.22 / −0.43","Keep 14 (matches Finviz)"],
+["Average window","20 / 50 / 100","+0.79 (≥8) / −1.22 / −2.22 (≥42)","Keep 50; 20 erases it"],
+["Streak count margin","ATRP > 1.00× / 1.05× avg","−1.22 / −2.37 (half the names)","Optional: sharper, flags 1.9% not 4.6%"],
+["Streak threshold","5 … 40","flat to 20, negative from 21","21; 20–25 all similar"],
+["Ratio threshold","1.0 … 1.5","no consistent sign","Show as a fact, don't flag"]];
+const T3=[["Filter","Share of picks","Per date","Lag % dates","Jun–Aug","Sep–Dec","Skip gain bp"],
+["Top 20% by 20-day return",20.2,-1.63,70,-1.30,-2.03,42],
+["…and Focus extension < 2.5 (not penalised today)",4.2,-2.51,56,-2.82,-2.14,14],
+["Top 7% absolute ATRP that day",7.2,-2.56,55,-3.65,-1.22,20],
+["Focus extension ≥ 4 (existing penalty zone)",17.1,-0.74,65,-0.03,-1.59,9],
+["Streak ≥ 21 (for comparison)",4.6,-1.22,59,-2.51,0.38,27]];
+const f=v=>`<span class="${v<0?'n':'p'}">${v>0?'+':''}${v.toFixed(2)}</span>`;
+document.getElementById('t1').innerHTML='<tr><th>Rule</th><th>Share of picks</th><th>Per event</th><th>Per ticker</th><th>Per date</th><th>Lag % dates</th><th>Jun–Aug</th><th>Sep–Dec</th><th>Skip gain bp</th></tr>'+
+R.map(r=>`<tr${r[9]?' class="hl"':''}><td>${r[0]}</td><td>${r[1].toFixed(1)}%</td><td>${f(r[2])}</td><td>${f(r[3])}</td><td><b>${f(r[4])}</b></td><td>${r[5]}%</td><td>${f(r[6])}</td><td>${f(r[7])}</td><td>${r[8]}</td></tr>`).join('');
+document.getElementById('t2').innerHTML=T2.map((r,i)=>`<tr>${r.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('');
+document.getElementById('t3').innerHTML='<tr>'+T3[0].map(c=>`<th>${c}</th>`).join('')+'</tr>'+T3.slice(1).map(r=>`<tr><td>${r[0]}</td><td>${r[1].toFixed(1)}%</td><td><b>${f(r[2])}</b></td><td>${r[3]}%</td><td>${f(r[4])}</td><td>${f(r[5])}</td><td>${r[6]}</td></tr>`).join('');
+const B=[["0",0.22],["1–5",1.49],["6–10",1.81],["11–15",1.04],["16–20",1.80],["21–30",-1.34],["31–45",-1.00],["46+",-3.35]];
+const s=document.getElementById('s');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,m={l:44,r:10,t:16,b:40},lo=-4,hi=2.5;
+const y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b),bw=(W-m.l-m.r)/B.length;
+let g=`<rect x="${m.l}" y="${y(0.56)}" width="${W-m.l-m.r}" height="${y(-0.53)-y(0.56)}" fill="var(--band)"/>`;
+[-4,-2,0,2].forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="var(--mut)">${v>0?'+':''}${v}</text>`);
+B.forEach(([k,v],i)=>{const x=m.l+i*bw+bw*0.18,w=bw*0.64,c=v<0?'var(--neg)':'var(--pos)';
+g+=`<rect x="${x}" y="${Math.min(y(v),y(0))}" width="${w}" height="${Math.abs(y(v)-y(0))}" fill="${c}"/>`+
+`<text x="${x+w/2}" y="${v<0?y(v)+15:y(v)-5}" text-anchor="middle" font-size="12" fill="${v<0?'var(--bg)':'var(--ink)'}">${W<520?'':(v>0?'+':'')+v.toFixed(1)}</text>`+
+`<text x="${x+w/2}" y="${H-m.b+18}" text-anchor="middle" font-size="12" fill="var(--mut)">${k}</text>`});
+g+=`<text x="${W/2}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mut)">sessions in a row with ATRP above its 50-day average</text>`;
+s.innerHTML=g};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}</script></body></html>

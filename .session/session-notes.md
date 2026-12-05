@@ -326,3 +326,43 @@ for b in [0, 0.5, 1]:
 **Not verified:** Yahoo 6-month pulls and the `bars` push from GitHub Actions; the orphan-branch steps were rehearsed against a local bare remote only.
 
 **Next:** BARS-P2-FIRST (dispatch the archive once after merge with default inputs, or wait for Saturday; it backfills by itself), BARS-P1-LIVE (check the `ema21:` log line on the next 10:05 run). Not touched, per owner: the two Focus bugs and PICKS-SPLIT.
+
+---
+
+## 2026-12-04 — ATRP daily range regime (trader concept from TTWO discussion)
+
+**Status:** PR #457 open, safe to close once it merges.
+
+**Context:** owner brought a trader's ATRP idea (ATR as % of price vs its own 50-day average, "elevated ×21" streak) and said "let's do it" to: (A) a context chip + sizing note, (B) an outcome test.
+
+**Landed (PR #457):**
+- `price_history.py`: `ohlc_from_chart`, `atr_wilder`, `atrp_stats` (atrp, avg50, ratio, streak, base_pre = pre-streak normal), `fetch_price_reads` (one Yahoo request now feeds close_spark AND ATRP; `YAHOO_CHART_URL` 1mo → 1y), `write_atrp_json`. `collect_picks.py` writes DERIVED `data/picks/atrp_latest.json` (no CSV column).
+- PWA: "Daily range (ATRP)" row in the shared Volatility & setup section (Picks/Morning/Watch), amber "Wide-range regime · size down" chip at `ATRP_ELEVATED_RATIO` 1.2 (Claude-set), trade-ticket note. GUIDE `atrp_regime`. Release 2026.12.04.2, sw v112.
+- Study: `scripts/analyze_atrp.py` + `knowledge/atrp-regime-study-2026-12.md`.
+
+**Measured:** live TTWO read 4.93% vs 3.82% avg (1.29×), streak 21, pre-launch normal 3.42% (1.44×); matches the trader's numbers. Study (21,173 pick events, 89 dates, Jun–Dec 2026): 21+ streak → −3.2pp vs same-day pool at 10 sessions (both same-day and per-ticker averaging, 443 tickers); ratio ≥1.2 alone −1.1pp per ticker; no higher 1-ATR stop rate within 5 days (damage shows at 10 days, not early). "Mild elevation is best" did not survive per-ticker averaging.
+
+**Tests:** CI-equivalent 988 pass + new; 11 pre-existing fails (`google-genai` not installed). Playwright (1.63.0 + `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`): 48 pass incl. new `test_pwa_atrp.py` (in CI ignore list).
+
+**Next:** ATRP-LIVE (first live write from Actions), ATRP-FOCUS (owner decision: streak penalty in Focus?).
+
+---
+
+## 2026-12-05 — ATRP review, sensitivity study, facts-only display + owner rules
+
+**Status:** new PR open (supersedes #457, which was closed unmerged so the chip version can't ship). Safe to close once it merges.
+
+**Owner directives recorded (CLAUDE.md § Session continuity + new AGENTS.md):**
+- *Don't ask questions the owner doesn't need to answer.* Mechanics (branch, PR shape, layout) are ours to decide: pick the side-effect-free option and say so in one line. Also added to the `restate-intent` skill.
+- *The app shows facts, not advice or preliminary conclusions.* No sizing/stop/entry advice in UI copy; study results stay in `knowledge/`.
+
+**Landed (this PR, on top of #457's commits):**
+- PWA: removed the 1.2× "Wide-range regime · size down" chip, `ATRP_ELEVATED_RATIO`, the ticket sizing note and the amber colour. The row shows ATRP, ratio (with the avg %), streak, and today vs the pre-run average as plain numbers; the ticket shows one neutral ATRP line. GUIDE, `moaty-metrics.md`, release 2026.12.04.2 notes, README/docs CLAUDE.md constant rows updated. `test_pwa_atrp.py` now asserts no advice words.
+- `price_history.fetch_price_reads`: an ATRP parse error no longer blanks `close_spark` or trips the circuit breaker (+ test).
+- Study: `knowledge/atrp-sensitivity-2026-12.md`, scripts in `knowledge/investigations/atrp-sensitivity/`, comparison page `planning/mocks/atrp-sensitivity-2026-12.html` (also a private Artifact). The #457 study doc is marked preliminary/superseded in part.
+
+**Measured (89 dates, 10-session hold, one number per date vs same-day picks):** streak ≥ 21 −1.2pp (−3.3pp per event), lags on 59% of dates, Jun–Aug −2.5 vs Sep–Dec +0.4; ratio ≥ 1.2 +0.5pp (no edge); random-flag band ±0.55. ATR14/avg50 are the best settings. Lead: top 20% 20-day return −1.6pp per date, 70% of dates, both halves; `atr_ext_50` misses most of it.
+
+**Tests:** price_history 33 pass; Playwright (pip `playwright` 1.65 + symlinks `/opt/pw-browsers/chromium{,_headless_shell}-1255 → -1243`): atrp + atr_earnings 14 pass, morning/watch/quick-watch/trade-ticket 45 pass.
+
+**Tracking:** ATRP-FOCUS closed (no). New: ATRP-FACTS (this PR), ATRP-RUN20 #458, ATRP-RECHECK #459, ATRP-REVIEW #460 (owner wants to revisit the page). ATRP-LIVE still open.

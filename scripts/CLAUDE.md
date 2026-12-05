@@ -495,3 +495,15 @@ pip install playwright
 python3 -m playwright install chromium --with-deps
 ```
 There is no need for a conditional or auto-detection — just run it when you need it.
+
+## ATRP regime read (ATRP-REGIME, 2026-12-04)
+
+`collect_picks.py` now calls `price_history.fetch_price_reads()` (one Yahoo `range=1y` daily
+request per ticker) instead of `fetch_close_sparks()`; the same payload yields `close_spark`
+and `atrp_stats()` (ATRP = Wilder ATR(14) ÷ close × 100; `avg50`, `ratio`, `streak`,
+`base_pre`). The stats go to the DERIVED `data/picks/atrp_latest.json` (overwritten each run,
+committed by `collect_picks.yml`'s `git add data/picks/`), never to a CSV column. Constants
+`ATRP_ATR_PERIOD` (14), `ATRP_WARMUP_BARS` (42), `ATRP_AVG_WINDOW` (50). The PWA shows these as
+plain facts with no threshold or flag (owner directive 2026-12-05). Outcome studies (research
+only, never app copy): `scripts/analyze_atrp.py` → `knowledge/atrp-regime-study-2026-12.md`,
+and the sensitivity follow-up `knowledge/atrp-sensitivity-2026-12.md`.
