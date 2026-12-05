@@ -4338,6 +4338,14 @@
     // see knowledge/ for eval notes). Only built when the user opens the panel (state.lookup.chartOpen)
     // so the iframe never loads on every lookup. StockCharts.com has no equivalent free embed, so it
     // stays an outbound link only (see the "TradingView ↗" / "Finviz ↗" links above).
+    // Indicators drawn on every embedded chart. Object form {id, inputs} is required to set a
+    // length: the "STD;EMA" string form only gives defaults (9). Verified live 2026-12-05.
+    // Public/community scripts ("PUB;<id>") are silently ignored by the free embed widget, and
+    // studies_overrides (line colors) made the studies disappear, so both lines use TV's default color.
+    const TV_CHART_STUDIES = [
+      { id: 'MAExp@tv-basicstudies', inputs: { length: 21 } },     // 21 EMA
+      { id: 'MASimple@tv-basicstudies', inputs: { length: 50 } },  // 50 SMA
+    ];
     function tradingViewChartHtml(symbol, height) {
       height = height || 360;
       const config = {
@@ -4350,8 +4358,9 @@
         toolbar_bg: '#0f172a',
         enable_publishing: false,
         hide_top_toolbar: false,
-        hide_legend: true,
+        hide_legend: false, // legend labels the indicator lines (EMA 21 / MA 50)
         save_image: false,
+        studies: TV_CHART_STUDIES,
         hide_side_toolbar: true,
         allow_symbol_change: false,
         support_host: 'https://www.tradingview.com',

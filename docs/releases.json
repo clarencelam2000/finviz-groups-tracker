@@ -1,6 +1,15 @@
 {
-  "current": "2026.12.04.2",
+  "current": "2026.12.05",
   "releases": [
+    {
+      "version": "2026.12.05",
+      "date": "2026-12-05",
+      "title": "21 EMA and 50 SMA on charts",
+      "tag": "improvement",
+      "notes": [
+        "Every TradingView chart in the app (Picks, Morning, Positions, Lookup) now shows the 21 EMA and 50 SMA, labelled in the chart legend."
+      ]
+    },
     {
       "version": "2026.12.04.2",
       "date": "2026-12-04",

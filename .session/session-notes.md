@@ -376,3 +376,13 @@ for b in [0, 0.5, 1]:
 - Reviewed PR #461 (ATRP facts-only + sensitivity study). No blocking bugs: facts-only rendering checked, `atrp_latest.json` is committed by `collect_picks.yml`'s `git add data/picks/`, the live `atrp_stats` and `analyze_atrp.atrp_series` give the same latest-day numbers on a 250-bar series. The owner asked to merge it; merged as `652ad38`.
 - Follow-up PR (ATRP-FIXUP): (1) `ATRP_WARMUP_BARS` docs said "42 ATR values discarded"; the code skips 42 leading bars (~29 ATR values). The code is unchanged and the docs now match it (price_history.py, README, scripts/CLAUDE.md). (2) `analyze_atrp.py` `CACHE_DEFAULT` pointed at a dead scratchpad path; it now defaults to gitignored `exports/atrp_yahoo_cache/`, with a regression test. Also removed a stale `ATRP_ELEVATED_RATIO` mention from the root CLAUDE.md scripts table.
 - Next: ATRP-LIVE still open: check the first EOD picks log for `atrp: N/M tickers filled`.
+
+---
+
+## 2026-12-05 — 21 EMA + 50 SMA on TradingView charts
+
+**Status:** safe to close once PR merges.
+
+- `docs/index.html` `TV_CHART_STUDIES` adds 21 EMA + 50 SMA to every embedded TradingView chart; legend un-hidden so lines are labelled. Release 2026.12.05, sw cache v113.
+- Verified live with Playwright against the free advanced-chart embed: object form `{id:'MAExp@tv-basicstudies', inputs:{length:21}}` sets lengths; string form `STD;EMA` only gives default 9.
+- **Not possible in the free embed:** public/community scripts (`PUB;<id>`) are silently ignored (tested with one id); `studies_overrides` for line colours made the studies disappear. Both lines use TV's default blue. Follow-up: SPRINT TV-CHART-IND.
