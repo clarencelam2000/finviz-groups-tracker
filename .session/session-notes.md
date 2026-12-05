@@ -386,3 +386,14 @@ for b in [0, 0.5, 1]:
 - `docs/index.html` `TV_CHART_STUDIES` adds 21 EMA + 50 SMA to every embedded TradingView chart; legend un-hidden so lines are labelled. Release 2026.12.05, sw cache v113.
 - Verified live with Playwright against the free advanced-chart embed: object form `{id:'MAExp@tv-basicstudies', inputs:{length:21}}` sets lengths; string form `STD;EMA` only gives default 9.
 - **Not possible in the free embed:** public/community scripts (`PUB;<id>`) are silently ignored (tested with one id); `studies_overrides` for line colours made the studies disappear. Both lines use TV's default blue. Follow-up: SPRINT TV-CHART-IND.
+
+---
+
+## 2026-12-05 — TradingView charts: RSI/MACD/ATR + Daily/Weekly toggle (TV-CHART-IND)
+
+**Status:** safe to close once the PR merges.
+
+- **What landed:** `TV_CHART_STUDIES` now holds 21 EMA, 50 SMA, RSI, MACD and ATR. A Daily/Weekly pill above every embedded chart is persisted in localStorage (`tvChartInterval`). Chart height is now `TV_CHART_HEIGHT` = 640 on every surface. Release `2026.12.05.2`, sw.js v114.
+- **Findings (verified live in Chromium):** the free embed renders at most 5 studies and silently drops a 6th, which is why the 200 SMA (owner's nice-to-have) is left out. RSI/MACD/ATR need the object form `{id}`, because the bare string form didn't render. Changing only the iframe src hash doesn't reload it, so the toggle swaps in a cloned iframe.
+- **Sprint:** TV-CHART-IND done; CHART-WM-NAME removed at the owner's request.
+- **Next:** none. If the owner wants the 200 SMA, another study has to come out first.
