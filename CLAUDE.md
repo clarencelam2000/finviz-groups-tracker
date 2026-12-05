@@ -362,6 +362,37 @@ them. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: 
 
 Only use these if the owner explicitly asks you to watch a PR. If they do ask, acknowledge the request and set it up. 
 
+### Don't ask the owner questions they don't need to answer (2026-12-05, owner directive)
+
+Before asking the owner anything, ask yourself: **does their answer change the outcome in a way
+only they can judge?** If not, don't ask. Decide yourself, do it well, avoid side effects, and
+say what you decided in one line. The owner's words: *"as long as the work gets done and done
+well with no side effects please just assess yourself and make the best decision"* and *"what's
+the point of asking me? If there is no point then don't ask me."*
+
+- Mechanics are yours to decide: which branch or PR shape, superseding vs stacking a PR,
+  file locations, naming, test layout, how to split commits. Pick the option with no side
+  effects (e.g. close a superseded PR so the old version can't be merged by accident) and move on.
+- Ask only for: the owner's trading judgment, taste on what the app shows, a one-way door
+  (ground-truth CSV schema change, production write, spending money), or a real fork where
+  two readings build materially different things. The `restate-intent` skill's "stop and
+  wait" applies to those cases only, not to mechanics.
+
+### The app shows facts, not advice or preliminary conclusions (2026-12-05, owner directive)
+
+The PWA and dashboard show **data the owner uses to decide**: values, ratios, streaks,
+baselines, as-of dates. They do **not** tell the owner how to trade:
+- **No sizing, stop or entry advice in UI copy.** No "size down", "use a wider stop", "fewer
+  shares", "skip", "tight entries get chopped". The owner called this "overreach". This covers
+  chips, tooltips, ticket notes, GUIDE entries and release notes.
+- **No study conclusions in the app.** Findings from our own outcome studies (a few months of
+  data, overlapping windows, preliminary methods) stay in `knowledge/`. They never become a
+  verdict chip, a colour that implies good or bad, or a sentence like "picks like this
+  underperform". Example: the ATRP study (`knowledge/atrp-sensitivity-2026-12.md`) found
+  21+ session streaks lagged, but the app only shows the streak count.
+- Existing rule-based flags the owner explicitly set (e.g. Focus penalties, extension bands)
+  are the owner's own rules and stay. Don't add new verdict-style flags without the owner's ask.
+
 ### Restate intent before acting on a long or multi-ask message (2026-09-29)
 
 When the owner's message is long, rambling, dictated, or bundles several asks, invoke the
