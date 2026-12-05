@@ -296,6 +296,17 @@ class TestFetchPriceReads:
         assert sparks["AAA"] == "100|100|100|100|100|100"
         assert atrp["AAA"]["streak"] == 21
 
+    def test_atrp_error_keeps_close_spark(self, monkeypatch):
+        def boom(*a, **k):
+            raise ValueError("odd payload")
+        monkeypatch.setattr(ph, "atrp_stats", boom)
+        sparks, atrp = ph.fetch_price_reads(
+            ["AAA", "BBB"], "2026-12-04", delay_s=0, max_consecutive_failures=1,
+            fetch=lambda sym: _ohlc_payload(_ohlc_bars(160)))
+        # close_spark survives, and an ATRP error doesn't trip the endpoint circuit breaker
+        assert sparks == {"AAA": "100|100|100|100|100|100", "BBB": "100|100|100|100|100|100"}
+        assert atrp == {"AAA": None, "BBB": None}
+
     def test_failure_is_none(self):
         def fetch(sym):
             raise OSError("down")

@@ -121,12 +121,19 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
         try:
             payload = fetch(yahoo_symbol(t))
             sparks[t] = closes_from_chart(payload, date_str)
-            atrp[t] = atrp_stats(ohlc_from_chart(payload, date_str), date_str)
             consecutive = 0
         except Exception as exc:  # network/HTTP/JSON — never fatal to picks
             print(f"  [warn] close_spark fetch failed for {t}: {exc}")
             sparks[t], atrp[t] = "", None
             consecutive += 1
+        else:
+            # Separate guard: an ATRP parse error on an odd payload must not blank close_spark
+            # (which drives the burst penalty) or count as an endpoint failure.
+            try:
+                atrp[t] = atrp_stats(ohlc_from_chart(payload, date_str), date_str)
+            except Exception as exc:
+                print(f"  [warn] atrp read failed for {t}: {exc}")
+                atrp[t] = None
         if delay_s and i < len(unique) - 1:
             time.sleep(delay_s)
     if consecutive >= max_consecutive_failures:
@@ -149,8 +156,8 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
 #
 # Storage contract: written to the DERIVED file data/picks/atrp_latest.json (rebuilt every
 # picks run, never appended, not a ground-truth CSV — no picks.csv column). It holds only
-# the definitional stats below; the "is this elevated enough to flag" display thresholds
-# live in docs/index.html (ATRP_ELEVATED_RATIO / ATRP_STREAK_MIN), applied at render time.
+# the definitional stats below. The PWA shows them as plain facts with no threshold or flag
+# (owner directive 2026-12-05: the app shows facts, not advice).
 #
 # ATRP_ATR_PERIOD — Wilder ATR period. 14 matches Finviz's ATR column, so the ATRP here
 # agrees with ATR/Price on the picks row.
