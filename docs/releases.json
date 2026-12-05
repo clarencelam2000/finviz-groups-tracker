@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.05",
+  "current": "2026.12.05.2",
   "releases": [
+    {
+      "version": "2026.12.05.2",
+      "date": "2026-12-05",
+      "title": "RSI, MACD, ATR and a Daily/Weekly switch on charts",
+      "tag": "improvement",
+      "notes": [
+        "Every chart now shows RSI (14), MACD (12/26/9) and ATR (14) in panes under price, alongside the 21 EMA and 50 SMA.",
+        "A Daily / Weekly switch above each chart flips the timeframe; your choice is remembered across charts.",
+        "Charts are a little taller to make room for the new panes."
+      ]
+    },
     {
       "version": "2026.12.05",
       "date": "2026-12-05",

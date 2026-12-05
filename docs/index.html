@@ -4341,16 +4341,32 @@
     // Indicators drawn on every embedded chart. Object form {id, inputs} is required to set a
     // length: the "STD;EMA" string form only gives defaults (9). Verified live 2026-12-05.
     // Public/community scripts ("PUB;<id>") are silently ignored by the free embed widget, and
-    // studies_overrides (line colors) made the studies disappear, so both lines use TV's default color.
+    // studies_overrides (line colors) made the studies disappear, so all lines use TV's default colors.
+    // RSI / MACD / ATR (TV-CHART-IND, 2026-12-05) each draw their own pane below price with TV's
+    // default inputs (RSI 14, MACD 12/26/9, ATR 14). Chart height went to 640 (TV_CHART_HEIGHT) so
+    // the price pane isn't squeezed by the three lower panes.
+    // The free embed renders at most 5 studies (volume not counted) — a 6th is silently dropped
+    // (verified live 2026-12-05: adding 200 SMA made ATR vanish). 200 SMA was the owner's
+    // nice-to-have, so it's the one left out; drop another study to fit it.
     const TV_CHART_STUDIES = [
       { id: 'MAExp@tv-basicstudies', inputs: { length: 21 } },     // 21 EMA
       { id: 'MASimple@tv-basicstudies', inputs: { length: 50 } },  // 50 SMA
+      { id: 'RSI@tv-basicstudies' },
+      { id: 'MACD@tv-basicstudies' },
+      { id: 'ATR@tv-basicstudies' },
     ];
-    function tradingViewChartHtml(symbol, height) {
-      height = height || 360;
+    // Daily/Weekly toggle shared by every embedded chart. 'D' | 'W' are TradingView interval
+    // codes. Persisted in localStorage (TV_CHART_INTERVAL_KEY) so the choice sticks across charts
+    // and reloads. The free embed has no live API, so switching swaps the iframe src (reload).
+    const TV_CHART_HEIGHT = 640;
+    const TV_CHART_INTERVAL_KEY = 'tvChartInterval';
+    function tvChartInterval() {
+      try { return localStorage.getItem(TV_CHART_INTERVAL_KEY) === 'W' ? 'W' : 'D'; } catch (_) { return 'D'; }
+    }
+    function tvChartSrc(symbol, interval) {
       const config = {
         symbol,
-        interval: 'D',
+        interval,
         theme: 'dark',
         style: '1',
         locale: 'en',
@@ -4365,14 +4381,37 @@
         allow_symbol_change: false,
         support_host: 'https://www.tradingview.com',
       };
-      const src = `https://s.tradingview.com/embed-widget/advanced-chart/?locale=en#${encodeURIComponent(JSON.stringify(config))}`;
+      return `https://s.tradingview.com/embed-widget/advanced-chart/?locale=en#${encodeURIComponent(JSON.stringify(config))}`;
+    }
+    window.__setTvChartInterval = function (btn, interval) {
+      try { localStorage.setItem(TV_CHART_INTERVAL_KEY, interval); } catch (_) {}
+      const box = btn.closest('.tv-chart-box');
+      if (!box) return;
+      const iframe = box.querySelector('iframe');
+      // Only the URL hash differs between D and W, and a hash-only src change doesn't reload the
+      // iframe — so swap in a fresh iframe element instead.
+      if (iframe) { const f = iframe.cloneNode(); f.src = tvChartSrc(box.dataset.symbol, interval); iframe.replaceWith(f); }
+      box.querySelectorAll('.tv-interval-btn').forEach(b => {
+        const on = b.dataset.interval === interval;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.className = 'tv-interval-btn px-2.5 py-1 rounded-md ' + (on ? 'bg-slate-600 text-slate-100' : 'text-slate-400');
+      });
+    };
+    function tradingViewChartHtml(symbol, height) {
+      height = height || TV_CHART_HEIGHT;
+      const interval = tvChartInterval();
+      const src = tvChartSrc(symbol, interval);
+      const btn = (iv, label) => `<button type="button" data-interval="${iv}" aria-pressed="${iv === interval}" onclick="event.stopPropagation();__setTvChartInterval(this,'${iv}')" class="tv-interval-btn px-2.5 py-1 rounded-md ${iv === interval ? 'bg-slate-600 text-slate-100' : 'text-slate-400'}">${label}</button>`;
       return `
+        <div class="tv-chart-box" data-symbol="${escapeHtml(symbol)}">
+        <div class="flex justify-end mb-1.5"><div class="inline-flex text-xs rounded-lg bg-slate-800 border border-slate-700 p-0.5" role="group" aria-label="Chart interval">${btn('D', 'Daily')}${btn('W', 'Weekly')}</div></div>
         <div class="relative rounded-xl overflow-hidden border border-slate-700 bg-slate-900" style="height:${height}px;container-type:inline-size;">
           <iframe src="${src}" title="${escapeHtml(symbol)} chart" class="w-full h-full" style="border:0;" loading="lazy"></iframe>
           <!-- Ticker watermark so a screenshot of the chart stays identifiable. Sits above the
                cross-origin iframe (can't draw inside it); pointer-events:none keeps the chart
                fully interactive. Low alpha so candles stay readable underneath. -->
           <div class="chart-watermark" aria-hidden="true" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-weight:800;letter-spacing:0.05em;font-size:${Math.round(Math.min(90, 280 / Math.max(symbol.length, 1)))}px;font-size:min(${(104 / Math.max(symbol.length, 1)).toFixed(1)}cqw,24cqw);white-space:nowrap;line-height:1;color:rgba(255,255,255,0.08);user-select:none;">${escapeHtml(symbol)}</div>
+        </div>
         </div>`;
     }
 
@@ -5624,7 +5663,7 @@
               'pick-chart-wrap-' + key, 'pick-chart-panel-' + key,
               `__togglePickChart('${key}','${expandKey.replace(/'/g, "\\'")}','${ticker.replace(/'/g, "\\'")}')`,
               state.picksChartOpen.has(expandKey),
-              state.picksChartOpen.has(expandKey) ? tradingViewChartHtml(ticker, 560) : '',
+              state.picksChartOpen.has(expandKey) ? tradingViewChartHtml(ticker) : '',
               'pick-chart-toggle',
               ` data-key="${key}" data-expand-key="${escapeHtml(expandKey)}" data-ticker="${escapeHtml(ticker)}"`
             )}
@@ -5846,7 +5885,7 @@
         panel.innerHTML = '';
       } else {
         state.picksChartOpen.add(expandKey);
-        panel.innerHTML = tradingViewChartHtml(ticker, 560);
+        panel.innerHTML = tradingViewChartHtml(ticker);
       }
       updateChartToggleFooterState('pick-chart-wrap-' + key, !isOpen);
     };
@@ -6374,7 +6413,7 @@
           ${chartToggleFooterHtml(
             'morning-chart-wrap-' + escapeHtml(ticker), 'morning-chart-panel-' + escapeHtml(ticker),
             `__toggleMorningChart('${tickerJs}')`, isOpen,
-            isOpen ? tradingViewChartHtml(ticker, 560) : '',
+            isOpen ? tradingViewChartHtml(ticker) : '',
             'morning-chart-toggle', ` data-ticker="${escapeHtml(ticker)}"`
           )}
           ${quickWatchButtonHtml(ticker, qwMountKey)}
@@ -6394,7 +6433,7 @@
         panel.innerHTML = '';
       } else {
         state.morningChartOpen.add(ticker);
-        panel.innerHTML = tradingViewChartHtml(ticker, 560);
+        panel.innerHTML = tradingViewChartHtml(ticker);
       }
       updateChartToggleFooterState('morning-chart-wrap-' + ticker, !isOpen);
     };
@@ -8243,7 +8282,7 @@
           ${chartToggleFooterHtml(
             'pos-chart-wrap-' + escapeHtml(tradeId), 'pos-chart-panel-' + escapeHtml(tradeId),
             `__togglePosChart('${tradeIdJs}','${tickerJs}')`, isOpen,
-            isOpen ? tradingViewChartHtml(ticker, 560) : '',
+            isOpen ? tradingViewChartHtml(ticker) : '',
             'pos-chart-toggle', ` data-trade-id="${escapeHtml(tradeId)}" data-ticker="${escapeHtml(ticker)}"`
           )}
         </div>`;
@@ -8258,7 +8297,7 @@
         panel.innerHTML = '';
       } else {
         state.posChartOpen.add(tradeId);
-        panel.innerHTML = tradingViewChartHtml(ticker, 560);
+        panel.innerHTML = tradingViewChartHtml(ticker);
       }
       updateChartToggleFooterState('pos-chart-wrap-' + tradeId, !isOpen);
     };
@@ -9197,7 +9236,7 @@
           ${chartToggleFooterHtml(
             'watch-chart-wrap-' + escapeHtml(ticker), 'watch-chart-panel-' + escapeHtml(ticker),
             `__toggleWatchChart('${tickerJs}')`, isOpen,
-            isOpen ? tradingViewChartHtml(ticker, 560) : '',
+            isOpen ? tradingViewChartHtml(ticker) : '',
             'watch-chart-toggle', ` data-ticker="${escapeHtml(ticker)}"`
           )}
         </div>`;
@@ -9212,7 +9251,7 @@
         panel.innerHTML = '';
       } else {
         state.watchChartOpen.add(ticker);
-        panel.innerHTML = tradingViewChartHtml(ticker, 560);
+        panel.innerHTML = tradingViewChartHtml(ticker);
       }
       updateChartToggleFooterState('watch-chart-wrap-' + ticker, !isOpen);
     };
