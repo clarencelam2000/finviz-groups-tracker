@@ -162,7 +162,10 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
 # ATRP_ATR_PERIOD — Wilder ATR period. 14 matches Finviz's ATR column, so the ATRP here
 # agrees with ATR/Price on the picks row.
 ATRP_ATR_PERIOD = 14
-# ATRP_WARMUP_BARS — ATR values discarded before ATRP is used: Wilder smoothing is seeded
+# ATRP_WARMUP_BARS — leading daily BARS (not ATR values) skipped before ATRP is used. ATR's
+# first value lands on bar ATRP_ATR_PERIOD-1, so 42 bars drops ~29 ATR values. (The
+# offline study scripts/analyze_atrp.py drops 42 ATR values instead; on a 1y pull both
+# give the same latest-day numbers.) Why skip at all: Wilder smoothing is seeded
 # with a simple mean and takes ~3 periods to forget the seed.
 ATRP_WARMUP_BARS = 42
 # ATRP_AVG_WINDOW — sessions in the ATRP average the streak is measured against (the

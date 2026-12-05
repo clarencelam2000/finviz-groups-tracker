@@ -47,7 +47,7 @@ What this changes:
 - 36 tickers failed to fetch from Yahoo (delisted/renamed/odd symbols, e.g. K, X, N, Y, QRVO, TECH). 21,173 events usable (enough bars for ratio and a SPY regime), 89 distinct dates.
 - Regime: 65 dates SPY above its 50d SMA, 24 below. Events: 16,370 above, 4,803 below.
 - Baseline = the whole pick pool on the same dates. ATR-unit return = forward % / ATRP (so a 1.0 means the stock moved one typical daily range per day-ATR of price).
-- Reproduce: `python3 scripts/analyze_atrp.py` (cached bars in the session scratchpad; free to rerun).
+- Reproduce: `python3 scripts/analyze_atrp.py` (bars cached in `exports/atrp_yahoo_cache/`, gitignored; override with `--cache`).
 
 ## By ratio (ATRP / its 50d average), all dates
 
