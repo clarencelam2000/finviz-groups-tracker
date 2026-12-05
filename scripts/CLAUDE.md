@@ -503,7 +503,7 @@ request per ticker) instead of `fetch_close_sparks()`; the same payload yields `
 and `atrp_stats()` (ATRP = Wilder ATR(14) ÷ close × 100; `avg50`, `ratio`, `streak`,
 `base_pre`). The stats go to the DERIVED `data/picks/atrp_latest.json` (overwritten each run,
 committed by `collect_picks.yml`'s `git add data/picks/`), never to a CSV column. Constants
-`ATRP_ATR_PERIOD` (14), `ATRP_WARMUP_BARS` (42), `ATRP_AVG_WINDOW` (50). The PWA shows these as
+`ATRP_ATR_PERIOD` (14), `ATRP_WARMUP_BARS` (42 leading bars, ~29 ATR values), `ATRP_AVG_WINDOW` (50). The PWA shows these as
 plain facts with no threshold or flag (owner directive 2026-12-05). Outcome studies (research
 only, never app copy): `scripts/analyze_atrp.py` → `knowledge/atrp-regime-study-2026-12.md`,
 and the sensitivity follow-up `knowledge/atrp-sensitivity-2026-12.md`.

@@ -51,3 +51,12 @@ def test_forward_stats_past_end_is_nan():
     c = np.array([100.0, 101])
     r = aa.forward_stats(c, c, np.full(2, 1.0), 0, horizons=(5,), mae_win=5)
     assert np.isnan(r["r5"]) and np.isnan(r["mae"])
+
+
+def test_cache_default_is_repo_local_and_gitignored():
+    # Regression: the default once pointed at a dead session-scratchpad path.
+    import analyze_atrp as aa
+    from pathlib import Path
+    p = Path(aa.CACHE_DEFAULT)
+    assert p.parts[-2:] == ("exports", "atrp_yahoo_cache")
+    assert p.parent.parent == Path(aa.ROOT)

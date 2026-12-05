@@ -18,7 +18,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CACHE_DEFAULT = "/tmp/claude-0/s/281178551419/scratchpad/yahoo_cache"
+# CACHE_DEFAULT — local Yahoo bar cache; under exports/ so it is gitignored and survives reruns.
+CACHE_DEFAULT = os.path.join(ROOT, "exports", "atrp_yahoo_cache")
 ATR_N = 14          # Wilder period
 WARMUP = 42         # ATR values discarded
 AVG_N = 50          # ATRP averaging window
