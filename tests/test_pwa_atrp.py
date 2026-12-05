@@ -3,8 +3,9 @@ Playwright functional tests for the ATRP regime row (ATRP-REGIME, 2026-12-04).
 
 The Picks card's "Volatility & setup" section reads the DERIVED data/picks/atrp_latest.json
 (scripts/price_history.atrp_stats) and shows ATRP, its ratio to its own 50-session average,
-the streak above that average and the pre-run normal. The amber "Wide-range regime" chip
-shows only at ATRP_ELEVATED_RATIO (1.2) or more. A missing file must not break the card.
+the streak above that average and the pre-run normal, as plain facts. Owner directive
+(2026-12-05, CLAUDE.md § The app shows facts, not advice): no chip, no sizing advice, no verdict
+colour. A missing file must not break the card.
 
 In CI's --ignore= list (Playwright needs a browser the `test` job doesn't install).
     python3 -m pytest tests/test_pwa_atrp.py -v -m functional
@@ -87,26 +88,28 @@ def _doc(stats):
             "atr_period": 14, "avg_window": 50, "tickers": {"ANET": stats}}
 
 
+ADVICE_WORDS = ("Wide-range", "size down", "wider stop", "fewer shares", "chopped")
+
+
 @pytest.mark.functional
-def test_elevated_shows_chip_streak_and_prerun_normal(server):
-    _, base = _anet_csv()
+def test_long_streak_shows_facts_only(server):
     text = _panel_text(_doc({"atrp": 4.93, "avg50": 3.823, "ratio": 1.289,
                              "streak": 21, "base_pre": 3.422}))
     assert "Daily range (ATRP)" in text, text
-    assert "4.93% a day · 1.29× its 50-day avg" in text, text
-    assert "above its average 21 sessions running" in text, text
-    assert "1.44× the 3.42% normal before this run" in text, text
-    assert f"1-ATR stop = ${float(base['ATR']):.2f}" in text, text
-    assert "Wide-range regime" in text, text
+    assert "4.93% a day · 1.29× its 50-day avg (3.82%)" in text, text
+    assert "above its 50-day avg 21 sessions in a row" in text, text
+    assert "1.44× the 3.42% avg before this run" in text, text
+    for w in ADVICE_WORDS:
+        assert w not in text, (w, text)
 
 
 @pytest.mark.functional
-def test_normal_range_has_row_but_no_chip(server):
+def test_no_streak_shows_row_without_prerun(server):
     text = _panel_text(_doc({"atrp": 3.1, "avg50": 3.26, "ratio": 0.951,
                              "streak": 0, "base_pre": None}))
-    assert "3.10% a day · 0.95× its 50-day avg" in text, text
-    assert "at or below its average" in text, text
-    assert "Wide-range regime" not in text and "normal before this run" not in text, text
+    assert "3.10% a day · 0.95× its 50-day avg (3.26%)" in text, text
+    assert "at or below its 50-day avg today" in text, text
+    assert "before this run" not in text, text
 
 
 @pytest.mark.functional

@@ -9,9 +9,8 @@
       "tab": "picks",
       "notes": [
         "The Volatility & setup section now shows ATRP: the stock's ATR as a % of price, how it compares with its own 50-day average, and how many sessions in a row it has run above that average.",
-        "When ranges run 1.2× normal or more, an amber \"Wide-range regime · size down\" chip appears, and the trade ticket notes that the stop needs to be wider and the position smaller for the same $ risk.",
-        "It also shows the ratio to the stock's normal before the current run began, because a long run pulls the 50-day average up and understates how wide ranges really are.",
-        "Sizing and patience context only. It does not change the Focus score."
+        "During a run it also shows today's ATRP against the average from just before the run began, because a long run pulls the 50-day average up with it. The trade ticket shows the same numbers on one line.",
+        "Numbers only: no flag, and no change to the Focus score."
       ]
     },
     {
