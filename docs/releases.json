@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.05.2",
+  "current": "2026.12.05.3",
   "releases": [
+    {
+      "version": "2026.12.05.3",
+      "date": "2026-12-05",
+      "title": "Opening range on Morning cards",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Morning and Watch cards now show the first 30-minute candle's high and low (9:30–10:00 ET) and its width in ATR.",
+        "A width of 0.6 ATR or less shows in green as \"tight\".",
+        "A status line shows how far price is from the opening-range high, and whether the day's high has broken it or the day's low has gone under the opening-range low."
+      ]
+    },
     {
       "version": "2026.12.05.2",
       "date": "2026-12-05",

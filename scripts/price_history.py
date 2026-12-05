@@ -383,3 +383,80 @@ def fetch_ema21(tickers, before_date, fetch=None, delay_s=YAHOO_DELAY_S,
     filled = sum(1 for v in out.values() if v is not None)
     print(f"  ema21: {filled}/{len(unique)} tickers filled")
     return out
+
+
+# ---------------------------------------------------------------------------
+# Opening range (first 30-minute candle) — OR-FLAG, issue #453 (owner yes 2026-12-05)
+# ---------------------------------------------------------------------------
+# The 10:05 ET Morning read (and the 15:30 pre-close read) store the RAW high/low of the
+# 09:30–10:00 ET candle as `or_high` / `or_low`. Width in ATR and the "tight" flag
+# (OR_TIGHT_ATR in docs/index.html) are computed client-side, never persisted — per
+# .claude/rules/data-pipeline.md a config-dependent flag must not be stored as ground truth.
+# Why Yahoo and not Finviz's own High/Low on the 10:07 row: measured 2026-12-04 over 3,724
+# rows, Finviz's range differs from the real candle by > 0.05 ATR on about 1 in 4 names.
+#
+# OR_CHART_URL — one day of 30-minute bars (today's session only). The first bar is the
+# opening range; later bars are ignored.
+OR_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1d&interval=30m"
+
+
+def opening_range_from_chart(payload, date_str, now_et):
+    """PURE. Yahoo 30-minute chart JSON → (or_high, or_low) of the 09:30 ET bar on
+    `date_str`, or None.
+
+    None when: the payload is malformed; there is no 09:30 bar for `date_str` (halted at
+    the open, no trades in the first half hour, Yahoo hasn't posted it); the bar hasn't
+    completed by `now_et` (a run started before 10:00 ET); or high <= low (a flat/no-trade
+    bar has no usable range). Bar-time and DST handling reuse archive_bars.bars_from_chart
+    so the archive and the live read can't disagree about which bar is the first one.
+    """
+    # Lazy import: archive_bars imports from this module at load time.
+    from archive_bars import bars_from_chart
+    for bar in bars_from_chart(payload, "", now_et):
+        if bar["ts_et"] != f"{date_str} 09:30":
+            continue
+        try:
+            hi, lo = float(bar["high"]), float(bar["low"])
+        except (TypeError, ValueError):
+            return None
+        return (hi, lo) if hi > lo else None
+    return None
+
+
+def fetch_opening_ranges(tickers, date_str, now_et=None, fetch=None, delay_s=YAHOO_DELAY_S,
+                         max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES):
+    """Return {ticker: (or_high, or_low) or None} for today's 09:30 ET candle.
+
+    Same contract as fetch_ema21: never fatal, injectable `fetch(sym)` for tests, circuit
+    breaker after N straight failures (Yahoo blocked/down → the rest get None, and the
+    Morning cards simply show no opening-range lines). `now_et` defaults to the current
+    New York time and is re-read per ticker so a slow run never treats a bar as incomplete
+    that has since closed."""
+    from zoneinfo import ZoneInfo
+    et = ZoneInfo("America/New_York")
+    if fetch is None:
+        def fetch(sym):
+            return _default_fetch(sym, OR_CHART_URL)
+    out = {}
+    consecutive = 0
+    unique = list(dict.fromkeys(t for t in tickers if t))
+    for i, t in enumerate(unique):
+        if consecutive >= max_consecutive_failures:
+            out[t] = None
+            continue
+        try:
+            when = now_et or datetime.now(et)
+            out[t] = opening_range_from_chart(fetch(yahoo_symbol(t)), date_str, when)
+            consecutive = 0
+        except Exception as exc:  # network/HTTP/JSON — never fatal to the status read
+            print(f"  [warn] opening-range fetch failed for {t}: {exc}")
+            out[t] = None
+            consecutive += 1
+        if delay_s and i < len(unique) - 1:
+            time.sleep(delay_s)
+    if consecutive >= max_consecutive_failures:
+        print(f"::warning::opening range: gave up after {max_consecutive_failures} "
+              f"consecutive Yahoo failures — no opening range for the remaining tickers")
+    filled = sum(1 for v in out.values() if v is not None)
+    print(f"  opening range: {filled}/{len(unique)} tickers filled")
+    return out

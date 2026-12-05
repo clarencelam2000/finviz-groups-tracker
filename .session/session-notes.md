@@ -397,3 +397,23 @@ for b in [0, 0.5, 1]:
 - **Findings (verified live in Chromium):** the free embed renders at most 5 studies and silently drops a 6th, which is why the 200 SMA (owner's nice-to-have) is left out. RSI/MACD/ATR need the object form `{id}`, because the bare string form didn't render. Changing only the iframe src hash doesn't reload it, so the toggle swaps in a cloned iframe.
 - **Sprint:** TV-CHART-IND done; CHART-WM-NAME removed at the owner's request.
 - **Next:** none. If the owner wants the 200 SMA, another study has to come out first.
+
+---
+
+## 2026-12-05 — Opening range (first 30-min candle) on Morning cards (OR-FLAG, issue #453)
+
+**Status:** PR open for the owner's merge. Safe to close once it merges.
+
+**Decided:** owner said "Yes proceed this is helpful and 0.6 is ok" (2026-12-05, main chat) to: two new store columns `or_high`/`or_low` (raw Yahoo 09:30 candle), width in ATR + distance from OR high on each card, green tight flag at 0.6 ATR, pre-close OR-high break / OR-low check.
+
+**Measured (2026-12-04, bars branch W49, 59 sessions, 8,757 pick-next-day candles):** median width 0.53 ATR; <0.3: 8%, 0.3–0.5: 37%, 0.5–0.6: 18%, wider: 37%. Finviz's 10:07 High/Low vs the real candle: > 0.05 ATR off on ~1 in 4 names (why Yahoo). Finviz day high/low vs Yahoo bars with zero tolerance: ~10% false breaks; at 0.02 ATR ~1.5% (`OR_BREAK_TOL_ATR`).
+
+**Landed:**
+- `price_history.opening_range_from_chart` / `fetch_opening_ranges` (`OR_CHART_URL` range=1d 30m; reuses `archive_bars.bars_from_chart`; never fatal, circuit breaker). Live smoke from cloud: NVDA, BRK-B, SPY filled.
+- `collect_morning`: `STORE_COLUMNS` + `or_high`, `or_low` (appended last, superset-additive); `build_status_rows(opening_ranges=...)`; fetched after the scrape on both sessions.
+- PWA: `OR_TIGHT_ATR` 0.6, `OR_BREAK_TOL_ATR` 0.02, `morningOrInfo()`/`morningOrRows()` on Morning cards (all statuses) and Watch cards. Only the tight width is coloured (facts-not-advice rule). GUIDE `opening_range` + moaty-metrics entry. Release 2026.12.05.3, sw v115.
+- Docs: README params, docs/CLAUDE.md table, scripts/CLAUDE.md.
+
+**Tests:** CI-equivalent run 1007 pass, 11 fail (pre-existing: `google-genai` not installed). New `tests/test_pwa_opening_range.py` runs the page's own functions under Node (no browser; skips without node) so it stays in CI. No Playwright run here (no browser in this sandbox).
+
+**Next:** OR-FLAG-LIVE (first live run after merge). Not touched: Focus bugs, picks.csv split.
