@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>This week in Finviz Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a release-notes spread, confident and plain; screenshots do the talking.
+   IDEA: the app's own Morning card, cut out and pinned to a light page like a clipping.
+   PICTURE: real screenshots from Friday 2026-12-04 data, framed as phone cards.
+   COLOUR and TYPE: white ground, ink #101418, warm yellow #ffd84a slab behind the lead story; Manrope.
+   LAYOUT: lead story first (opening range, before/after), then three shorter features in a grid. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#566170,#9aa6b4);--line:light-dark(#e3e7ec,#26303b);--slab:light-dark(#ffd84a,#4a3e0c);--card:light-dark(#f5f7f9,#161d25)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px;text-wrap:balance;font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 10px;text-wrap:balance}
+h3{font-size:19px;margin:0 0 6px}
+p{margin:0 0 12px;max-width:62ch}.mute{color:var(--mute)}.sm{font-size:14px}
+.lead{background:var(--slab);border-radius:22px;padding:clamp(20px,3vw,40px);display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:28px;align-items:center}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+figure{margin:0}figure img{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 10px 30px -12px rgba(0,0,0,.45)}
+figcaption{font-size:13px;margin-top:8px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:22px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.f img{margin-top:14px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.tag{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.lead .tag{background:rgba(255,255,255,.55);border-color:transparent;color:#101418}
+.note{border-left:3px solid var(--ink);padding:2px 0 2px 14px;margin-top:14px}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.next div{border-top:2px solid var(--ink);padding-top:10px}
+@media(max-width:900px){.lead{grid-template-columns:1fr}.grid,.next{grid-template-columns:1fr}}
+@media(max-width:420px){.pair{grid-template-columns:1fr}}
+</style></head><body>
+<div class="band">
+  <h1>Your Morning cards now show the opening range</h1>
+  <p class="mute">Shipped 2026-12-05. Every screenshot below is the real app running on Friday 2026-12-04's data, which we backfilled so you can see it today rather than Monday.</p>
+  <div class="tags"><span class="tag">Opening range</span><span class="tag">21EMA reclaim</span><span class="tag">RSI · MACD · ATR on charts</span><span class="tag">3-up burst chip</span></div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <div class="lead">
+    <div>
+      <h2>One ticker, two reads: J on Friday</h2>
+      <p><b>10:05.</b> J had triggered over its prior high. Its first 30-minute candle was 156.15–155.03, just 0.2 ATR wide, so it shows green "tight".</p>
+      <p><b>15:30.</b> The card had moved to Reclaimed: the day's low undercut the 21EMA (151.78) and price came back above it. The OR status line now reads "Broke OR high and lost OR low". The day went through both ends of the opening range.</p>
+      <p class="sm" style="margin:0">Width = (OR high − OR low) ÷ ATR. Green at 0.6 ATR or less, your line. The candle comes from Yahoo's 9:30 bar.</p>
+    </div>
+    <div class="pair">
+      <figure><img src="am_J.jpg" alt="J Morning card at 10:05: triggered, opening range 156.15 to 155.03, 0.2 ATR tight"><figcaption>10:05 Morning read</figcaption></figure>
+      <figure><img src="pc_J.jpg" alt="J Pre-close card at 15:30: reclaimed 21EMA 151.78, broke OR high and lost OR low"><figcaption>15:30 Pre-close read</figcaption></figure>
+    </div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <h2>The OR status line, three ways</h2>
+  <p class="mute">The same two rows on every card. Only the width gets a colour; the status line is plain fact.</p>
+  <div class="grid">
+    <div class="f"><h3>Held above</h3><p class="sm">TTEK broke its OR high and was 0.1 ATR above it at 15:30.</p><img src="pc_TTEK.jpg" alt="TTEK card: broke OR high, now 0.1 ATR above OR high" style="width:100%;border-radius:12px"></div>
+    <div class="f"><h3>Broke, then gave back</h3><p class="sm">MTCH cleared its OR high earlier, then sat 0.5 ATR under it by 15:30. The range was exactly 0.6 ATR wide, right on your line.</p><img src="pc_MTCH.jpg" alt="MTCH card: broke OR high, now 0.5 ATR below OR high, 0.6 ATR tight" style="width:100%;border-radius:12px"></div>
+    <div class="f"><h3>Both ends taken</h3><p class="sm">ATI's opening candle was 0.2 ATR wide. By 15:30 the day's high was 202.67, above the OR high, and the low 197.53, under the OR low.</p><img src="pc_ATI.jpg" alt="ATI reclaim card: broke OR high and lost OR low" style="width:100%;border-radius:12px"></div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <h2>Also new this week</h2>
+  <div class="grid">
+    <div class="f">
+      <h3>RSI, MACD and ATR on every chart</h3>
+      <p class="sm">Panes under price, alongside the 21 EMA and 50 SMA, plus a Daily / Weekly switch that sticks across charts. Shown: TTEK from its Morning card.</p>
+      <img src="chart.jpg" alt="TTEK chart with 21 EMA, 50 SMA, RSI 14, MACD 12 26 9 and ATR 14 panes, Daily and Weekly switch" style="width:100%;border-radius:12px">
+    </div>
+    <div class="f">
+      <h3>3-up burst chip in Picks</h3>
+      <p class="sm">Three higher closes and more than 2 ATR up over them: amber chip, and the Focus score is cut by your R2 rule. BAH shows +4.4 ATR.</p>
+      <img src="burst.jpg" alt="Picks rows with 3-up +2.3 ATR on DEO and 3-up +4.4 ATR on BAH" style="width:100%;border-radius:12px">
+      <p class="note sm"><b>Found while shooting this:</b> the chip wraps and runs into the extension number ("3-" over "4.7×" on DEO). I've logged it as a fix.</p>
+    </div>
+    <div class="f">
+      <h3>21EMA undercut &amp; reclaim</h3>
+      <p class="sm">The 10:05 and 15:30 reads flag a low that dipped under the 21EMA with price back above it, next to the prior-low and 50MA reclaims. J above is Friday's example: "Reclaimed 21EMA 151.78".</p>
+      <h3 style="margin-top:18px">ATRP on every pick</h3>
+      <p class="sm">Daily range as % of price vs its own 50-day average, and the streak above it. No screenshot yet: the code landed after Friday's EOD run, so the first ATRP numbers arrive with Monday's 17:00 picks run.</p>
+    </div>
+  </div>
+</div>
+
+<div class="band" style="padding-top:0">
+  <h2>What's next</h2>
+  <div class="next">
+    <div><h3>Monday 10:05</h3><p class="sm">First live opening-range run. The log should read "opening range: N/M tickers filled" with N close to M.</p></div>
+    <div><h3>Pictures in What's New</h3><p class="sm">Logged: screenshots like these could sit in What's New and the Guide. Tracked as a SPRINT item.</p></div>
+    <div><h3>Chip overlap fix</h3><p class="sm">Logged: the burst chip shouldn't run into the extension number on narrow rows.</p></div>
+  </div>
+</div>
+</body></html>
