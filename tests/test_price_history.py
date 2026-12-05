@@ -321,3 +321,82 @@ def test_write_atrp_json_omits_missing(tmp_path):
     doc = json.loads(path.read_text())
     assert n == 1 and list(doc["tickers"]) == ["A"]
     assert doc["date"] == "2026-12-04" and doc["avg_window"] == ph.ATRP_AVG_WINDOW
+
+
+# ---------------------------------------------------------------------------
+# Opening range (OR-FLAG, issue #453)
+# ---------------------------------------------------------------------------
+from zoneinfo import ZoneInfo  # noqa: E402
+
+_ET = ZoneInfo("America/New_York")
+
+
+def _ts_et(y, mo, d, h, mi):
+    return int(datetime(y, mo, d, h, mi, tzinfo=_ET).timestamp())
+
+
+def _or_payload(bars):
+    """bars: [(ts, high, low)] → Yahoo 30m chart JSON."""
+    return {"chart": {"result": [{
+        "meta": {"exchangeTimezoneName": "America/New_York"},
+        "timestamp": [b[0] for b in bars],
+        "indicators": {"quote": [{
+            "open": [b[2] for b in bars], "high": [b[1] for b in bars],
+            "low": [b[2] for b in bars], "close": [b[2] for b in bars],
+            "volume": [100 for _ in bars],
+        }]},
+    }]}}
+
+
+class TestOpeningRangeFromChart:
+    NOW = datetime(2026, 12, 4, 10, 6, tzinfo=_ET)
+
+    def test_returns_first_bar_high_low(self):
+        p = _or_payload([(_ts_et(2026, 12, 4, 9, 30), 52.1, 51.4),
+                         (_ts_et(2026, 12, 4, 10, 0), 53.0, 51.0)])
+        assert ph.opening_range_from_chart(p, "2026-12-04", self.NOW) == (52.1, 51.4)
+
+    def test_none_when_first_bar_not_finished(self):
+        p = _or_payload([(_ts_et(2026, 12, 4, 9, 30), 52.1, 51.4)])
+        early = datetime(2026, 12, 4, 9, 55, tzinfo=_ET)
+        assert ph.opening_range_from_chart(p, "2026-12-04", early) is None
+
+    def test_none_when_no_0930_bar_for_date(self):
+        # halted at the open: first bar Yahoo has is 10:00; and yesterday's bar is ignored
+        p = _or_payload([(_ts_et(2026, 12, 3, 9, 30), 50.0, 49.0),
+                         (_ts_et(2026, 12, 4, 10, 0), 53.0, 51.0)])
+        assert ph.opening_range_from_chart(p, "2026-12-04", self.NOW) is None
+
+    def test_none_when_flat_bar(self):
+        p = _or_payload([(_ts_et(2026, 12, 4, 9, 30), 51.4, 51.4)])
+        assert ph.opening_range_from_chart(p, "2026-12-04", self.NOW) is None
+
+    def test_none_on_malformed_payload(self):
+        assert ph.opening_range_from_chart({"chart": {}}, "2026-12-04", self.NOW) is None
+
+
+class TestFetchOpeningRanges:
+    NOW = datetime(2026, 12, 4, 10, 6, tzinfo=_ET)
+
+    def test_isolates_failures_and_dedupes(self):
+        good = _or_payload([(_ts_et(2026, 12, 4, 9, 30), 10.5, 10.0)])
+
+        def fetch(sym):
+            if sym == "BAD":
+                raise OSError("boom")
+            return good
+        out = ph.fetch_opening_ranges(["AAA", "BAD", "AAA", "BRK.B"], "2026-12-04",
+                                      now_et=self.NOW, fetch=fetch, delay_s=0)
+        assert out == {"AAA": (10.5, 10.0), "BAD": None, "BRK.B": (10.5, 10.0)}
+
+    def test_circuit_breaker(self):
+        calls = []
+
+        def fetch(sym):
+            calls.append(sym)
+            raise OSError("down")
+        out = ph.fetch_opening_ranges([f"T{i}" for i in range(8)], "2026-12-04",
+                                      now_et=self.NOW, fetch=fetch, delay_s=0,
+                                      max_consecutive_failures=3)
+        assert len(calls) == 3
+        assert all(v is None for v in out.values()) and len(out) == 8

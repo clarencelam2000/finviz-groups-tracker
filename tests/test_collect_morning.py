@@ -889,3 +889,22 @@ def test_build_status_rows_watch_sma50_unchanged_with_ema21():
                "Change": "0%"}]
     r = cm.build_status_rows(levels, quotes, "2026-12-04T15:05:00Z", "2026-12-04")[0]
     assert r["status"] == "reclaim" and r["reclaim_ref"] == "sma50"
+
+
+def test_build_status_rows_opening_range_columns():
+    """OR-FLAG (#453): or_high/or_low come from the opening_ranges map; a ticker with no
+    candle (None or absent) and a call without the map both leave them blank."""
+    lvl = {"group": "G", "list_category": "leaders", "trigger": 10.0, "stop": 8.0, "atr": 2.0}
+    pick_levels = [dict(lvl, ticker="HAS"), dict(lvl, ticker="NONE"), dict(lvl, ticker="MISSING")]
+    quotes = [{"Ticker": t, "Price": "9.0", "Open": "8.5", "High": "9.2", "Low": "8.4", "Change": "0%"}
+              for t in ("HAS", "NONE", "MISSING")]
+    rows = cm.build_status_rows(pick_levels, quotes, "2026-12-04T15:07:00Z", "2026-12-04",
+                                opening_ranges={"HAS": (9.1, 8.6), "NONE": None})
+    by = {r["ticker"]: r for r in rows}
+    assert (by["HAS"]["or_high"], by["HAS"]["or_low"]) == (9.1, 8.6)
+    for t in ("NONE", "MISSING"):
+        assert (by[t]["or_high"], by[t]["or_low"]) == ("", "")
+    assert "or_high" in cm.STORE_COLUMNS and "or_low" in cm.STORE_COLUMNS
+
+    plain = cm.build_status_rows(pick_levels, quotes, "2026-12-04T15:07:00Z", "2026-12-04")
+    assert all(r["or_high"] == "" and r["or_low"] == "" for r in plain)

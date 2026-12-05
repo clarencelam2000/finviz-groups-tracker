@@ -123,6 +123,11 @@ STORE_COLUMNS = [
     # A-1 (2026-09-01) volatility/setup wide columns — see SETUP_COLUMNS above. Same
     # superset-additive two-way-door pattern: blank-backfilled on pre-A-1 rows by write_store.
     *SETUP_COLUMNS,
+    # OR-FLAG (issue #453, owner yes 2026-12-05): raw high/low of today's 09:30–10:00 ET
+    # candle from Yahoo (price_history.fetch_opening_ranges). Width in ATR and the tight
+    # flag are computed client-side (OR_TIGHT_ATR in docs/index.html), never stored. Same
+    # superset-additive pattern: blank on pre-OR rows and whenever the candle is missing.
+    "or_high", "or_low",
 ]
 
 # URL-length safety: batch the scrape universe into chunks of <= 50 per `t=` screener
@@ -593,7 +598,8 @@ def attach_ema21_refs(levels: list, emas: dict) -> list:
 
 
 def build_status_rows(pick_levels: list, quotes: list, collected_at: str, date: str,
-                       session: str = session_config.MORNING) -> list:
+                       session: str = session_config.MORNING,
+                       opening_ranges: dict = None) -> list:
     """Join quotes to pick_levels by ticker and compute each row's status.
 
     PURE — the main in-cloud-tested function. `quotes` is the flat list returned
@@ -615,7 +621,12 @@ def build_status_rows(pick_levels: list, quotes: list, collected_at: str, date: 
     pick levels have no `has_history` key so `.get` returns None and
     compute_pick_status's missing-inputs gate always resolves to STATUS_NO_QUOTE for
     them, unchanged. Watch levels carry a real True/False from the Worker.
+
+    `opening_ranges` (OR-FLAG, issue #453): optional {ticker: (or_high, or_low) | None}
+    from price_history.fetch_opening_ranges. A ticker that is absent or None gets blank
+    or_high/or_low; omitting the argument leaves both columns blank on every row.
     """
+    opening_ranges = opening_ranges or {}
     quotes_by_ticker = {q.get("Ticker"): q for q in quotes if q.get("Ticker")}
 
     rows = []
@@ -674,6 +685,9 @@ def build_status_rows(pick_levels: list, quotes: list, collected_at: str, date: 
         # older 9-column fixture); the store schema is a superset so the column still exists.
         for col in SETUP_COLUMNS:
             row[col] = (q.get(col) if q else "") or ""
+        orng = opening_ranges.get(ticker)
+        row["or_high"] = _fmt(orng[0]) if orng else ""
+        row["or_low"] = _fmt(orng[1]) if orng else ""
         rows.append(row)
     return rows
 
@@ -917,7 +931,14 @@ def main() -> None:
         browser.close()
 
     collected_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    rows = build_status_rows(pick_levels, quotes, collected_at, today_str, session=session)
+
+    # OR-FLAG (issue #453): today's first 30-minute candle (09:30–10:00 ET) from Yahoo,
+    # fetched after the scrape so the bar has closed. Never fatal — a missing candle just
+    # leaves that row's or_high/or_low blank. Same candle on the 15:30 pre-close read, where
+    # the PWA checks the day's high/low against it.
+    opening_ranges = price_history.fetch_opening_ranges(tickers, today_str)
+    rows = build_status_rows(pick_levels, quotes, collected_at, today_str, session=session,
+                             opening_ranges=opening_ranges)
 
     print(f"Built {len(rows)} status rows from {len(quotes)} quote rows.")
 
