@@ -9539,7 +9539,7 @@
         body = _mKv(reclaimIsEma ? 'Ref (21EMA)' : 'Ref (50MA)', _mNum(reclaimRef))
              + _mKv('Day low', lowLabel)
              + _mKv('Now', `<span class="text-emerald-400">${_mNum(pub.price)} — back above</span>`)
-             + atrRow + rvolRow;
+             + atrRow + morningOrRows(pub) + rvolRow;
       } else {
         const now = `${_mNum(pub.price)} · ${_mChange(pub.change)}`;
         body = _mKv('Trigger (prior high)', _mNum(pub.trigger)) + _mKv('Now', now) + atrRow + morningOrRows(pub) + rvolRow;

@@ -87,3 +87,10 @@ def test_missing_candle_or_atr():
     assert out["blank"]["text"] == "" and out["flat"]["text"] == ""
     assert "52.10–51.40" in out["noatr"]["text"] and "ATR" not in out["noatr"]["text"]
     assert "Broke OR high" in out["noatr"]["text"]
+
+
+def test_watch_card_both_layouts_render_opening_range():
+    """Regression (follow-up to #465): the Watch card's reclaim layout and its trigger
+    layout must both include the opening-range rows, not only the trigger layout."""
+    s = INDEX.read_text(encoding="utf-8")
+    assert s.count("atrRow + morningOrRows(pub) + rvolRow") == 2

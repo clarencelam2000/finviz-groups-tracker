@@ -417,3 +417,13 @@ for b in [0, 0.5, 1]:
 **Tests:** CI-equivalent run 1007 pass, 11 fail (pre-existing: `google-genai` not installed). New `tests/test_pwa_opening_range.py` runs the page's own functions under Node (no browser; skips without node) so it stays in CI. No Playwright run here (no browser in this sandbox).
 
 **Next:** OR-FLAG-LIVE (first live run after merge). Not touched: Focus bugs, picks.csv split.
+
+---
+
+## 2026-12-05 — Opening range: Friday backfill + Watch reclaim card
+
+**Status:** safe to close once the follow-up PR merges.
+
+**Landed:** reviewed and merged #465 (OR-FLAG). Follow-up PR: (1) `morningOrRows(pub)` added to the Watch card's reclaim layout, which #465 missed (regression test in `tests/test_pwa_opening_range.py`); (2) owner-approved one-off backfill of `or_high`/`or_low` for 2026-12-04 in all four `data/picks/sessions/*.csv` files from Yahoo 30-min bars, written through `collect_morning.write_store` (78/78 filled on both reads; verified every other field unchanged, only 2026-12-04 rows filled). Release 2026.12.05.4, sw v116.
+
+**Next:** OR-FLAG-LIVE on Monday's 10:05 run.
