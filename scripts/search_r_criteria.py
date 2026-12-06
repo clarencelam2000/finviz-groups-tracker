@@ -10,13 +10,14 @@ that feature over all eligible picks, fixed before scoring.
 
 Guard against finding noise: dates are split in half chronologically and every rule is
 scored in each half separately on real (uncapped) R. Rules are ranked by their WORSE half
-(`floor`), so a rule only ranks high if it made money in both halves; `ex_top3` (the rule
-without its three biggest trades) shows whether a couple of monster winners carry it. `noise_floor` is the
+(`floor`), so a rule only ranks high if it made money in both halves (one monster winner
+lands in one half only, so it can't lift the floor by itself); `tail_n` / `tail_dates` show
+how many 10R+ trades a rule caught and on how many dates. `noise_floor` is the
 best floor the same search reaches after the outcomes are shuffled against the filters:
 with tens of thousands of rules tried, some look good by chance, and a rule that does not
 clear that line is indistinguishable from luck. Per-date averaging (each date counts
-once) as in the main study. R is the floored R (MIN_RISK_ATR); `cap` re-scores with each
-trade capped at CAP_R as a reference column only.
+once) as in the main study. R is real, uncapped R after slippage (SLIPPAGE_ATR). No trades are
+removed or capped (owner, 2026-12-06: the long tail is the point).
 
 Usage: python3 scripts/search_r_criteria.py [--top 25] [--min-trades 60] [--min-dates 15]
 Research only. Results: knowledge/r-expectancy-2026-12.md.
@@ -53,12 +54,10 @@ BOOL_FEATURES = ["red_prior", "tight", "focus", "trend_tape", "b_rotation", "b_l
 # MIN_TRADES / MIN_DATES — smallest subset a rule may select to be ranked. Picky is fine;
 # below this a rule's number is a handful of trades.
 MIN_TRADES, MIN_DATES = 60, 15
-CAP_R = 5.0   # reference column only (R capped at +5R per trade); ranking uses real R
 BIG_WIN_R = 3.0   # a "big winner" for the big_win share column (and analyze_r_winners.py)
 # TAIL_R — a "tail" trade (the 10R+ kind the owner hunts). `tail_n` counts them under a rule and
 # `tail_dates` counts distinct pick dates with at least one: a rule whose tail comes from many
-# dates is repeatable; one whose tail is 1-2 dates was luck. Added 2026-12-06 because ex_top3
-# alone penalises exactly the trades the owner wants.
+# dates is repeatable; one whose tail is 1-2 dates was luck.
 TAIL_R = 10.0
 
 
@@ -93,13 +92,9 @@ def conditions(t: pd.DataFrame, cuts: dict) -> list[tuple[str, str, np.ndarray]]
     return out
 
 
-def score(mask, r, rcap, atr, dcode, half, n_dates):
+def score(mask, r, atr, dcode, half, n_dates):
     """Per-date-averaged stats for one mask (numpy only, it runs ~10^5 times).
-
-    Ranking uses the REAL (uncapped) R: long winners are the point. `ex_top3` re-scores the
-    rule with its three biggest trades removed, and `top3_share` is their share of all
-    winning R — a rule that only works because of one or two monsters shows up there.
-    `cap` (R capped at CAP_R) is kept as a reference column only."""
+    Real, uncapped R throughout: long winners are the point."""
     n = int(mask.sum())
     if n == 0:
         return None
@@ -108,24 +103,15 @@ def score(mask, r, rcap, atr, dcode, half, n_dates):
     cnt = np.bincount(d, minlength=n_dates)
     have = cnt > 0
 
-    def dated(v, keep=None):
-        w = v[idx] if keep is None else np.where(keep, v[idx], 0.0)
-        c = cnt if keep is None else np.bincount(d, weights=keep.astype(float), minlength=n_dates)
-        s = np.bincount(d, weights=w, minlength=n_dates)
-        ok = c > 0
-        return s[ok] / c[ok], ok
+    def dated(v):
+        s = np.bincount(d, weights=v[idx], minlength=n_dates)
+        return s[have] / cnt[have]
 
-    per, _ = dated(r)
+    per = dated(r)
     h = half[have]
     rr = r[idx]
-    top = np.argsort(rr)[-3:]
-    keep = np.ones(len(rr), bool)
-    keep[top] = False
-    ex, _ = dated(r, keep) if n > 3 else (np.array([np.nan]), None)
-    pos = rr[rr > 0].sum()
-    out = {"n": n, "dates": int(have.sum()), "exp": per.mean(), "ex_top3": float(np.nanmean(ex)),
-           "top3_share": float(np.clip(rr[top], 0, None).sum() / pos) if pos > 0 else np.nan,
-           "cap": dated(rcap)[0].mean(), "atr": dated(atr)[0].mean(), "days_pos": (per > 0).mean(),
+    out = {"n": n, "dates": int(have.sum()), "exp": per.mean(), "atr": dated(atr).mean(),
+           "days_pos": (per > 0).mean(),
            "h1": per[~h].mean() if (~h).any() else np.nan, "h2": per[h].mean() if h.any() else np.nan,
            "win": float((rr > 0).mean()), "big_win": float((rr >= BIG_WIN_R).mean()),
            "tail_n": int((rr >= TAIL_R).sum()), "tail_dates": int(np.unique(d[rr >= TAIL_R]).size)}
@@ -153,17 +139,16 @@ def search(t: pd.DataFrame, cuts: dict, min_trades=MIN_TRADES, min_dates=MIN_DAT
             r = g["r"].to_numpy(dtype=float)
         if len(g) < min_trades:
             continue
-        rcap = np.minimum(r, CAP_R)
         atr = g["atr_ret"].to_numpy(dtype=float)
         dates = np.array(sorted(g["date"].unique()))
         dcode = np.searchsorted(dates, g["date"].to_numpy())
         half = np.arange(len(dates)) >= len(dates) // 2
-        base = score(np.ones(len(g), bool), r, rcap, atr, dcode, half, len(dates))
+        base = score(np.ones(len(g), bool), r, atr, dcode, half, len(dates))
         rows.append({"setup": setup, "exit": ex, "rule": "(all)", **base})
         conds = conditions(g, cuts)
         singles = []
         for f, lab, m in conds:
-            s = score(m, r, rcap, atr, dcode, half, len(dates))
+            s = score(m, r, atr, dcode, half, len(dates))
             if s and s["n"] >= min_trades and s["dates"] >= min_dates:
                 rows.append({"setup": setup, "exit": ex, "rule": lab, **s})
                 singles.append((f, lab, m))
@@ -173,7 +158,7 @@ def search(t: pd.DataFrame, cuts: dict, min_trades=MIN_TRADES, min_dates=MIN_DAT
             m = m1 & m2
             if m.sum() < min_trades:
                 continue
-            s = score(m, r, rcap, atr, dcode, half, len(dates))
+            s = score(m, r, atr, dcode, half, len(dates))
             if s["dates"] >= min_dates:
                 rows.append({"setup": setup, "exit": ex, "rule": f"{l1} & {l2}", **s})
     return pd.DataFrame(rows)
@@ -224,8 +209,8 @@ def main() -> None:
     res.to_csv(args.out, index=False)
     print(f"rules scored: {len(res)}  -> {args.out}")
     pd.set_option("display.width", 250)
-    cols = ["setup", "exit", "rule", "n", "dates", "exp", "ex_top3", "top3_share", "atr", "h1", "h2", "floor",
-            "noise_floor", "days_pos", "win", "big_win"]
+    cols = ["setup", "exit", "rule", "n", "dates", "exp", "atr", "h1", "h2", "floor",
+            "noise_floor", "days_pos", "win", "big_win", "tail_n", "tail_dates"]
     print("\nBaselines (all trades):")
     print(res[res["rule"] == "(all)"][cols].sort_values("exp", ascending=False).round(2).to_string(index=False))
     print(f"\nTop {args.top} rules by the worse half (both halves must earn):")

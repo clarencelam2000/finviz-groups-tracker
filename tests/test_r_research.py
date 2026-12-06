@@ -57,7 +57,7 @@ def _toy_trades(n_dates=20, per=10, seed=1):
     return pd.DataFrame(rows)
 
 
-def test_search_scores_both_halves_and_ex_top3():
+def test_search_scores_both_halves():
     t = _toy_trades()
     cuts = {"x": {0.8: 0.8}}
     sc.NUM_FEATURES, saved = ["x"], sc.NUM_FEATURES
@@ -66,7 +66,7 @@ def test_search_scores_both_halves_and_ex_top3():
     finally:
         sc.NUM_FEATURES = saved
     hi = res[res["rule"] == "x>=0.8"].iloc[0]
-    assert hi["exp"] > 1.5 and hi["floor"] > 1.0 and hi["ex_top3"] < hi["exp"]
+    assert hi["exp"] > 1.5 and hi["floor"] > 1.0 and "ex_top3" not in res
     base = res[res["rule"] == "(all)"].iloc[0]
     assert base["n"] == len(t)
 
@@ -84,7 +84,7 @@ def test_score_counts_tail_trades_and_their_dates():
     r = np.array([12.0, 15.0, 0.5, -1.0, 11.0, -1.0])
     dcode = np.array([0, 0, 1, 1, 2, 2])
     half = np.array([False, False, True])
-    out = sc.score(np.ones(6, bool), r, np.minimum(r, sc.CAP_R), r, dcode, half, 3)
+    out = sc.score(np.ones(6, bool), r, r, dcode, half, 3)
     assert out["tail_n"] == 3 and out["tail_dates"] == 2
 
 

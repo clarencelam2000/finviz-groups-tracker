@@ -31,6 +31,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analyze_r_expectancy import CACHE_DIR, TRADES_CSV  # noqa: E402
+from search_r_criteria import TAIL_R  # noqa: E402
 
 # BIG_WIN_R — a "big winner" is a trade that returned at least this many R (real, uncapped).
 BIG_WIN_R = 3.0
@@ -59,9 +60,8 @@ def feature_columns(t: pd.DataFrame) -> tuple[list[str], list[str]]:
 
 def _bucket_stats(g: pd.DataFrame) -> dict:
     r = g["r"].to_numpy()
-    top = np.sort(r)[:-3] if len(r) > 3 else r[:0]
     return {"n": len(g), "dates": g["date"].nunique(), "mean_r": float(r.mean()),
-            "ex_top3": float(top.mean()) if len(top) else np.nan,
+            "tail_n": int((r >= TAIL_R).sum()),
             "big_rate": float((r >= BIG_WIN_R).mean()), "win": float((r > 0).mean())}
 
 
@@ -119,7 +119,7 @@ def analyze_group(g: pd.DataFrame, num: list[str], cat: list[str], rng=None):
             summ.append({"feature": f, "kind": "num", "q_spread": spread, "rho_h1": rho1, "rho_h2": rho2,
                          "steady": steady, "best": rows[-1]["bucket"] if spread > 0 else rows[0]["bucket"],
                          "best_r": max(rows[-1]["mean_r"], rows[0]["mean_r"]),
-                         "best_ex_top3": rows[-1]["ex_top3"] if spread > 0 else rows[0]["ex_top3"],
+                         "best_tail_n": rows[-1]["tail_n"] if spread > 0 else rows[0]["tail_n"],
                          "best_big_rate": rows[-1]["big_rate"] if spread > 0 else rows[0]["big_rate"],
                          "best_n": rows[-1]["n"] if spread > 0 else rows[0]["n"]})
             buck.extend(rows)
@@ -137,7 +137,7 @@ def analyze_group(g: pd.DataFrame, num: list[str], cat: list[str], rng=None):
                 buck.append(st)
                 summ.append({"feature": f"{f}={lv}", "kind": "cat", "q_spread": st["mean_r"] - rest.mean(),
                              "rho_h1": d1, "rho_h2": d2, "steady": bool(np.sign(d1) == np.sign(d2)),
-                             "best": lv, "best_r": st["mean_r"], "best_ex_top3": st["ex_top3"],
+                             "best": lv, "best_r": st["mean_r"], "best_tail_n": st["tail_n"],
                              "best_big_rate": st["big_rate"], "best_n": st["n"]})
     return pd.DataFrame(prof), pd.DataFrame(buck), pd.DataFrame(summ)
 
@@ -190,11 +190,11 @@ def main() -> None:
     print("Numeric features where R moves steadily across quintiles (both halves), above the noise line:")
     print(num.sort_values("q_spread", key=abs, ascending=False).head(args.top)[
         ["setup", "exit", "feature", "q_spread", "noise", "rho_h1", "rho_h2", "best", "best_n", "best_r",
-         "best_ex_top3", "best_big_rate"]].round(2).to_string(index=False))
+         "best_tail_n", "best_big_rate"]].round(2).to_string(index=False))
     cat = summ[(summ["kind"] == "cat") & summ["steady"] & (summ["best_n"] >= 50)]
     print("\nCategories vs the rest (same sign both halves, n >= 50):")
     print(cat.sort_values("q_spread", key=abs, ascending=False).head(args.top)[
-        ["setup", "exit", "feature", "q_spread", "rho_h1", "rho_h2", "best_n", "best_r", "best_ex_top3",
+        ["setup", "exit", "feature", "q_spread", "rho_h1", "rho_h2", "best_n", "best_r", "best_tail_n",
          "best_big_rate"]].round(2).to_string(index=False))
 
 
