@@ -131,3 +131,13 @@ def test_migrate_legacy_refuses_when_both_exist(tmp_path):
     with pytest.raises(ValueError):
         ps.migrate_legacy(legacy, hist)
     assert legacy.exists()  # nothing deleted
+
+
+def test_bad_date_row_skipped_on_daily_path_but_raises_on_full_rewrite(tmp_path, capsys):
+    rows = [{"date": "", "list_category": "x", "ticker": "BAD", "Price": "1"},
+            _row("2026-12-01", "B")]
+    ps.write_history(tmp_path, rows, COLS, months={"2026-12"})
+    assert [r["ticker"] for r in ps.read_history_rows(tmp_path)] == ["B"]
+    assert "skipped 1 row" in capsys.readouterr().err
+    with pytest.raises(ValueError):
+        ps.write_history(tmp_path / "full", rows, COLS)

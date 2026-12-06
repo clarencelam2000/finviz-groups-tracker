@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import csv
 import re
+import sys
 from pathlib import Path
 
 # Filename pattern for a month's file: picks_YYYY-MM.csv. Changing it orphans every
@@ -162,6 +163,11 @@ def write_history(history_dir, rows, columns, months=None) -> list[Path]:
     every month present in `rows`. A named month with no rows is written header-only
     rather than deleted, so a month is never silently dropped. Rows are written in the
     order given.
+
+    A row whose `date` has no valid month can't be placed. With `months` given (the
+    daily path) it is skipped with a stderr warning, so one corrupt row in an old month
+    can't fail every daily run; that row stays on disk unless its month is rewritten.
+    With `months=None` (a full rewrite / migration) it raises, so nothing is lost.
     """
     hd = Path(history_dir)
     if hd.is_file() or hd.suffix == ".csv":
@@ -169,8 +175,19 @@ def write_history(history_dir, rows, columns, months=None) -> list[Path]:
         # *directory* named picks.csv. Writers take the history directory only.
         raise ValueError(f"picks_store.write_history expects a directory, got {hd}")
     by_month: dict[str, list] = {}
+    bad = 0
     for r in rows:
-        by_month.setdefault(month_of(r.get("date", "")), []).append(r)
+        try:
+            m = month_of(r.get("date", ""))
+        except ValueError:
+            if months is None:
+                raise
+            bad += 1
+            continue
+        by_month.setdefault(m, []).append(r)
+    if bad:
+        print(f"[warn] picks_store: skipped {bad} row(s) with no valid date",
+              file=sys.stderr)
     targets = sorted(by_month) if months is None else sorted(set(months))
     written = []
     for m in targets:
