@@ -137,3 +137,17 @@
 **Not verified here:** a live GitHub Actions run. **Side effect to know:** external agent-feed consumers halt on the 2.0 major bump until updated.
 
 **Next:** PICKS-SPLIT-LIVE (Monday's picks run). #404 (R-multiple expectancy) can run in a parallel session; it should read history via `picks_store.load_history_df()`.
+
+---
+
+## 2026-12-06 — Weekly entry scoreboard from 30m bars (BARS-SCOREBOARD)
+
+**Status:** PR open for owner merge; safe to close. Research only: no repo data writes, no PWA change.
+
+**Why:** owner picked a weekly scoreboard that reruns the 30-minute-bar entry study each week ("run autonomously, flag low-confidence calls", 2026-12-06).
+
+**Landed (PR):** `scripts/bars_scoreboard.py` (one job: bars branch + picks history + Yahoo daily → one JSON with edge vs the 10:00 basket, fixed A–D grade, 26-run history), `tests/test_bars_scoreboard.py` (13 tests), README § Entry scoreboard, CLAUDE.md key-scripts row, `knowledge/bars-entry-study-2026-12.md` (method, rubric, departures from the draft spec, Dec 5 and Dec 6 findings), SPRINT rows BARS-SCOREBOARD and BARS-SCOREBOARD-FILLS.
+
+**First run (bars through 2026-12-04, 29 scored days):** B for undercut & rally at the prior-day low (+0.11 ATR, 72% of days) and the new key-MA undercut & rally (+0.21, 76%). The 10:05 trigger is C under the shared stop rule (+0.56 without a stop). Written to the owner's cockpit page `scoreboard/latest` (version 2). Copy runnable from `/mnt/project-files/bars-study/scoreboard/`.
+
+**Next:** the weekly routine is set by the channel (not this PR). It should run after `archive_bars.yml` (Saturday 14:00 UTC, drifts), so Sunday HKT, not Saturday 10 AM HKT. BARS-SCOREBOARD-FILLS (owner's own fills vs the study) stays in backlog.
