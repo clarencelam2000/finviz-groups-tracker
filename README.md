@@ -401,6 +401,20 @@ for the full pipeline description. Unlike every other collector in this table, i
 > `collect.yml` right after `compute_deltas.py`. `python scripts/evaluate_picks.py --report`
 > prints the alpha roll-up (per-bucket stats + paired per-date selected-vs-non-selected test).
 
+### R-multiple expectancy study (`scripts/analyze_r_expectancy.py`, issue #404)
+
+Research only (manual run, nothing in CI, nothing the app reads). Scores every pick as a trade with
+the Morning ticket's plan — trigger = pick-day High, stop = pick-day Low, 1R = fill − stop — against
+Yahoo daily bars, and reports win rate, average winner/loser in R and expectancy per trade.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `ENTRY_WINDOW_SESSIONS` | `1` | Sessions after the pick date in which the trigger may fill. `1` = next session only, matching the Morning tab; raise it to score "buy if it breaks out within N days". |
+| `HORIZONS` | `[5, 10]` | Holding periods in sessions (entry session = 1). Exit = stop (or the open, on a gap through it) or the close of session H. |
+| `ENTRY_MODES` / `STOP_BASES` | `trigger, close` / `prior_low, 20ma, 50ma` | Entries and stops scored side by side. `close` = buy at the pick-day close; MA stops rebuilt from Finviz SMA% the PWA's way. |
+| `DAILY_CHART_URL` | Yahoo `range=2y&interval=1d` | Bar source; raw JSON cached under gitignored `exports/r_expectancy/`. |
+| `FOCUS_TOP_N` / `FOCUS_SCORE_FLOOR` | imported from `collect_morning` | The "focus (morning list)" slice: the same top-100 / score ≥ 0.3 universe the Morning scrape uses. |
+
 ### PWA display thresholds (`docs/index.html`)
 
 These constants control when visual indicators appear or change state. All are near the top of the `<script>` block.
