@@ -89,8 +89,26 @@ BARS_REF = "origin/bars"
 # ENTRY_WINDOW_SESSIONS — sessions after the pick date in which an entry may happen. Only 1
 # is implemented: the pick list rebuilds nightly, so a re-picked name gets its own test.
 ENTRY_WINDOW_SESSIONS = 1
-# EXIT_RULES — daily-close MA exits scored side by side (each also exits at the stop).
-EXIT_RULES = ["ema21", "sma50"]
+# EXIT_RULES — management rules scored side by side on every filled entry:
+#   "ema21" / "sma50": pass 1 — the stop, or the first daily close below that MA.
+#   "engine": pass 2 — the owner's real management, a line-for-line port of
+#             worker-positions/src/advance.js advance() with ENGINE_CONFIG defaults
+#             (trail 20SMA -> 50SMA once it is above entry, breakeven at +1R on the high,
+#             two closes below the 20SMA, close below the 50SMA, 3-ATR one-day drop, 10%
+#             trims at each whole ATR level >= 7 above the 50SMA).
+#   "ariel": pass 3 — Ariel-style (secondhand sources, knowledge/r-expectancy-2026-12.md):
+#            cut at the close of the session after entry if below the fill, trim
+#            ARIEL_TRIM_FRAC at the close of entry session + ARIEL_TRIM_AFTER if in profit
+#            (stop -> breakeven), trail the rest on a close below the 10SMA.
+EXIT_RULES = ["ema21", "sma50", "engine", "ariel"]
+# Engine constants mirror worker-positions ENGINE_CONFIG (keep in step if those change).
+ENGINE_BREAKEVEN_R = 1.0
+ENGINE_TRIM_START_ATR, ENGINE_TRIM_PCT = 7, 0.1
+ENGINE_TWO_CLOSE_EXIT = 2
+ENGINE_SEVERE_BREAKDOWN_ATR = 3.0
+ARIEL_TRIM_AFTER = 2       # sessions after the entry session (entry = 0): trim at the 3rd close
+ARIEL_TRIM_FRAC = 1 / 3
+ARIEL_TRAIL_SMA = 10
 EMA_SPAN = 21          # 21EMA, recursive, seeded with the first close (= price_history.ema_last)
 SMA_WINDOW = 50
 RSI_PERIOD = 3         # RSI(3), Wilder smoothing
@@ -140,15 +158,17 @@ def bars_from_chart(payload) -> pd.DataFrame:
         q = res["indicators"]["quote"][0]
         offset = int(res.get("meta", {}).get("gmtoffset") or 0)
         cols = [q.get(k) or [] for k in ("open", "high", "low", "close")]
+        vol = q.get("volume") or []
     except (KeyError, IndexError, TypeError, ValueError):
-        return pd.DataFrame(columns=["date", "open", "high", "low", "close"])
+        return pd.DataFrame(columns=["date", "open", "high", "low", "close", "volume"])
     rows = []
-    for ts, o, h, l, c in zip(stamps, *cols):
+    for i, (ts, o, h, l, c) in enumerate(zip(stamps, *cols)):
         if None in (o, h, l, c):
             continue
         d = (datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(seconds=offset)).strftime("%Y-%m-%d")
-        rows.append((d, float(o), float(h), float(l), float(c)))
-    df = pd.DataFrame(rows, columns=["date", "open", "high", "low", "close"])
+        v = vol[i] if i < len(vol) and vol[i] is not None else float("nan")
+        rows.append((d, float(o), float(h), float(l), float(c), float(v)))
+    df = pd.DataFrame(rows, columns=["date", "open", "high", "low", "close", "volume"])
     return df.drop_duplicates("date", keep="last").reset_index(drop=True)
 
 
@@ -187,6 +207,135 @@ def fetch_bars(tickers, cache_dir: Path = CACHE_DIR, fetch=None, delay_s=price_h
                 out[t] = b
         if (i + 1) % 200 == 0:
             print(f"  bars: {i + 1} tickers checked", flush=True)
+    return out
+
+
+# 5-minute bars (R-EXP-5M). Yahoo serves 5m bars for ~60 days only, so they are cached
+# raw (gzip JSON per symbol) under CACHE_DIR/bars5m. Not archived anywhere else yet.
+INTRADAY_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
+                      "?range=60d&interval=5m")
+INTRADAY_MINUTES = 5
+
+
+def intraday_from_chart(payload, minutes: int = INTRADAY_MINUTES) -> dict:
+    """PURE. Yahoo intraday chart JSON -> {date: DataFrame[time, open, high, low, close]}.
+    Regular-session bars on the `minutes` grid (09:30 .. 16:00 - minutes), exchange time
+    zone (DST-safe); null OHLC bars dropped. The last, possibly unfinished, bar of the
+    current session is the caller's problem (studies only read settled sessions)."""
+    from zoneinfo import ZoneInfo
+    try:
+        res = payload["chart"]["result"][0]
+        stamps = res.get("timestamp") or []
+        q = res["indicators"]["quote"][0]
+        tz = ZoneInfo((res.get("meta") or {}).get("exchangeTimezoneName") or "America/New_York")
+    except (KeyError, IndexError, TypeError, ValueError):
+        return {}
+    rows = []
+    last = 16 * 60 - minutes
+    for i, ts in enumerate(stamps):
+        vals = [(q.get(k) or [None] * (i + 1))[i] if i < len(q.get(k) or []) else None
+                for k in ("open", "high", "low", "close")]
+        if any(v is None for v in vals):
+            continue
+        t = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(tz)
+        m = t.hour * 60 + t.minute
+        if t.minute % minutes or not (9 * 60 + 30 <= m <= last):
+            continue
+        rows.append((t.strftime("%Y-%m-%d"), t.strftime("%H:%M"), *map(float, vals)))
+    if not rows:
+        return {}
+    df = pd.DataFrame(rows, columns=["date", "time", "open", "high", "low", "close"])
+    df = df.drop_duplicates(["date", "time"], keep="last")
+    return {d: g.drop(columns="date").reset_index(drop=True) for d, g in df.groupby("date")}
+
+
+def fetch_intraday(tickers, cache_dir: Path = CACHE_DIR, fetch=None, delay_s=price_history.YAHOO_DELAY_S) -> dict:
+    """{(ticker, date): 5-minute bars} from the gzip cache, fetching symbols not cached yet.
+    `fetch=False` = cache only. Failures are skipped (a ticker with no bars is no trade)."""
+    if fetch is None:
+        def fetch(sym):
+            return price_history._default_fetch(sym, INTRADAY_CHART_URL)
+    d5 = cache_dir / "bars5m"
+    d5.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for i, t in enumerate(sorted(set(tickers))):
+        sym = price_history.yahoo_symbol(t)
+        path = d5 / f"{sym}.json.gz"
+        payload = None
+        if path.exists():
+            payload = json.loads(gzip.decompress(path.read_bytes()))
+        elif fetch is not False:
+            try:
+                payload = fetch(sym)
+                path.write_bytes(gzip.compress(json.dumps(payload).encode()))
+            except Exception:
+                payload = None
+            if delay_s:
+                time.sleep(delay_s)
+        if payload is not None:
+            for d, g in intraday_from_chart(payload).items():
+                out[(t, d)] = g
+        if (i + 1) % 200 == 0:
+            print(f"  5m bars: {i + 1} tickers checked", flush=True)
+    return out
+
+
+# 1-minute bars (R-EXP-1M): Yahoo serves them ~30 days back, at most ~7 days per request.
+# Used only to settle the bar-ordering question on the most recent sessions.
+ONE_MIN_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
+                     "?interval=1m&period1={p1}&period2={p2}")
+
+
+def fetch_1m(ticker_dates, cache_dir: Path = CACHE_DIR, fetch=None, delay_s=price_history.YAHOO_DELAY_S) -> dict:
+    """{(ticker, date): 1-minute bars} for the given (ticker, date) pairs, one request per
+    ticker per Monday-start week, cached gzip under CACHE_DIR/bars1m. `fetch=False` = cache
+    only; `fetch(url)` is injectable."""
+    import calendar
+    if fetch is None:
+        def fetch(url):
+            req = __import__("urllib.request").request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with __import__("urllib.request").request.urlopen(req, timeout=price_history.YAHOO_TIMEOUT_S) as r:
+                return json.load(r)
+    d1 = cache_dir / "bars1m"
+    d1.mkdir(parents=True, exist_ok=True)
+    weeks = {}
+    for t, d in ticker_dates:
+        day = datetime.strptime(d, "%Y-%m-%d")
+        weeks.setdefault((t, (day - timedelta(days=day.weekday())).strftime("%Y-%m-%d")), set()).add(d)
+    out = {}
+    for i, ((t, wk), days_) in enumerate(sorted(weeks.items())):
+        sym = price_history.yahoo_symbol(t)
+        path = d1 / f"{sym}_{wk}.json.gz"
+        payload = None
+        if path.exists():
+            payload = json.loads(gzip.decompress(path.read_bytes()))
+        elif fetch is not False:
+            start = datetime.strptime(wk, "%Y-%m-%d")
+            p1 = calendar.timegm(start.timetuple())
+            p2 = calendar.timegm((start + timedelta(days=6)).timetuple())
+            try:
+                payload = fetch(ONE_MIN_CHART_URL.format(sym=sym, p1=p1, p2=p2))
+                path.write_bytes(gzip.compress(json.dumps(payload).encode()))
+            except Exception:
+                payload = None
+            if delay_s:
+                time.sleep(delay_s)
+        if payload is not None:
+            for d, g in intraday_from_chart(payload, 1).items():
+                if d in days_:
+                    out[(t, d)] = g
+        if (i + 1) % 100 == 0:
+            print(f"  1m bars: {i + 1} ticker-weeks checked", flush=True)
+    return out
+
+
+def _load_1m_cache(cache_dir: Path = CACHE_DIR) -> dict:
+    """Every cached 1-minute session (bars1m/*.json.gz), {(ticker, date): bars}."""
+    out = {}
+    for path in sorted((cache_dir / "bars1m").glob("*.json.gz")):
+        t = path.name.rsplit("_", 1)[0]
+        for d, g in intraday_from_chart(json.loads(gzip.decompress(path.read_bytes())), 1).items():
+            out[(t, d)] = g
     return out
 
 
@@ -235,6 +384,8 @@ def add_indicators(b: pd.DataFrame) -> pd.DataFrame:
     c, h, l = b["close"], b["high"], b["low"]
     b["ema21"] = c.ewm(span=EMA_SPAN, adjust=False).mean()
     b["sma50"] = c.rolling(SMA_WINDOW).mean()
+    b["sma20"] = c.rolling(20).mean()
+    b["sma10"] = c.rolling(ARIEL_TRAIL_SMA).mean()
     b["rsi3"] = rsi_wilder(c)
     pc = c.shift(1)
     tr = pd.concat([h - l, (h - pc).abs(), (l - pc).abs()], axis=1).max(axis=1)
@@ -328,6 +479,49 @@ def entry_orh30(ib):
     return None
 
 
+def entry_uar_5m(ib, level):
+    """Undercut and rally on 5-minute bars, bought on the cross back above the level (the
+    owner's entry). Fill at the level (or the bar open if it opened above it); stop = the
+    session low so far INCLUDING the cross bar (assumes the low came before the cross —
+    at 5 minutes the alternative order is a small effect, and the owner's call is that it
+    doesn't matter). A bar that dips under and closes back above in one go counts too."""
+    if _nan(level) or ib is None or len(ib) == 0:
+        return None
+    under, low_so_far = False, float("inf")
+    for k, r in enumerate(ib.itertuples(index=False)):
+        low_before, low_so_far = low_so_far, min(low_so_far, r.low)
+        if not under:
+            if r.low < level:
+                under = True
+                if r.close > level:
+                    return {"fill": float(level), "stop": low_so_far, "bar": k, "ambiguous": False,
+                            "void": None, "order_risk": True}
+            continue
+        if r.high > level:
+            # order_risk: this bar also made a new session low, so it may have crossed first
+            # and then broken the earlier low (a stop-out). The *_worst setups score it so.
+            return {"fill": float(max(r.open, level)), "stop": low_so_far, "bar": k, "ambiguous": False,
+                    "void": None, "order_risk": bool(r.low < low_before)}
+    return None
+
+
+def entry_orh5(ib, or_minutes: int = 30):
+    """Owner's ORH: opening range = 09:30-10:00 (from 5-minute bars); buy the first
+    5-minute CLOSE above the OR high, at that close; stop = OR low."""
+    if ib is None or len(ib) < 2 or ib["time"].iloc[0] != "09:30":
+        return None
+    end = f"{9 + (30 + or_minutes) // 60:02d}:{(30 + or_minutes) % 60:02d}"
+    orb = ib[ib["time"] < end]
+    if len(orb) < or_minutes // INTRADAY_MINUTES:
+        return None
+    orh, orl = orb["high"].max(), orb["low"].min()
+    for k in range(len(orb), len(ib)):
+        if ib["close"].iloc[k] > orh:
+            return {"fill": float(ib["close"].iloc[k]), "stop": float(orl), "bar": k,
+                    "ambiguous": False, "void": None}
+    return None
+
+
 def entry_pivot30(ib, min_red: int = PIVOT_MIN_RED):
     """Owner's V6b on 30-minute bars (see module docstring)."""
     reds, run_low = 0, float("inf")       # current consecutive red run
@@ -360,22 +554,25 @@ def entry_pivot30(ib, min_red: int = PIVOT_MIN_RED):
 
 def manage(entry: dict, days: pd.DataFrame, ib, exit_ma: str) -> dict | None:
     """Walk a filled trade forward. `days` = daily bars from the entry session onward (with
-    the MA columns); `ib` = the entry session's 30-minute bars or None.
+    the indicator columns); `ib` = the entry session's intraday bars or None. `exit_ma` is
+    one of EXIT_RULES.
 
-    Returns {r, mfe, hold, reason, open}; hold counts sessions incl. the entry session."""
+    Returns {r, mfe, hold, reason, open} with r on the raw stop distance (risk_units
+    re-floors it); hold counts sessions incl. the entry session. With trims, r is the
+    blended result of the whole position (trimmed pieces at their trim prices)."""
     fill, stop = entry["fill"], entry["stop"]
     risk = fill - stop
     if risk <= 0 or len(days) == 0:
         return None
     best = fill
 
-    def done(px, k, reason, is_open=False):
-        return {"r": (px - fill) / risk, "mfe": (best - fill) / risk, "hold": k + 1,
-                "reason": reason, "open": is_open}
+    def done(px, k, reason, is_open=False, sold=0.0, proceeds=0.0):
+        r = (proceeds + (1 - sold) * px - fill) / risk
+        return {"r": r, "mfe": (best - fill) / risk, "hold": k + 1, "reason": reason, "open": is_open}
 
     if entry["ambiguous"]:
         return done(stop, 0, "stop_ambiguous")
-    # Entry session after the fill.
+    # Entry session after the fill: the broker stop is live; the setup's void rule applies.
     if ib is not None and entry["bar"] is not None:
         for r in ib.iloc[entry["bar"] + 1:].itertuples(index=False):
             if r.open <= stop:
@@ -388,7 +585,12 @@ def manage(entry: dict, days: pd.DataFrame, ib, exit_ma: str) -> dict | None:
         best = max(best, ib["close"].iloc[-1])
     else:
         best = max(best, days["high"].iloc[0])
-    o, h, l, c = (days[k].to_numpy() for k in ("open", "high", "low", "close"))
+    col = {k: days[k].to_numpy() for k in ("open", "high", "low", "close")}
+    if exit_ma == "engine":
+        return _manage_engine(entry, days, col, best, done)
+    if exit_ma == "ariel":
+        return _manage_ariel(entry, days, col, best, done)
+    o, h, l, c = col["open"], col["high"], col["low"], col["close"]
     ma = days[exit_ma].to_numpy()
     if c[0] < ma[0]:
         return done(c[0], 0, exit_ma)
@@ -403,15 +605,92 @@ def manage(entry: dict, days: pd.DataFrame, ib, exit_ma: str) -> dict | None:
     return done(c[-1], len(c) - 1, "open", is_open=True)
 
 
+def _ok(x) -> bool:
+    return x is not None and not (isinstance(x, float) and math.isnan(x))
+
+
+def _manage_engine(entry, days, col, best, done):
+    """advance.js advance() folded over the bars after the entry session (the sweep never
+    advances the entry-day bar). Exit prices: stop (or the open on a gap), else the close."""
+    fill, stop0 = entry["fill"], entry["stop"]
+    risk = fill - stop0
+    o, h, l, c = col["open"], col["high"], col["low"], col["close"]
+    s20, s50, atr = (days[k].to_numpy() for k in ("sma20", "sma50", "atr14"))
+    cur, floor, basis, caution, top_trim = stop0, stop0, "20ma", 0, 0
+    qty, proceeds = 1.0, 0.0
+    for k in range(1, len(c)):
+        sold = 1 - qty
+        if l[k] <= cur:
+            gap = o[k] < cur
+            return {**done(o[k] if gap else cur, k, "gap_down_below_stop" if gap else "stop_hit",
+                           sold=sold, proceeds=proceeds), "mfe": (max(best, h[k]) - fill) / risk}
+        best = max(best, h[k])
+        if _ok(s50[k]) and c[k] < s50[k]:
+            return done(c[k], k, "close_below_50ma", sold=sold, proceeds=proceeds)
+        if _ok(atr[k]) and atr[k] > 0 and (c[k - 1] - c[k]) / atr[k] >= ENGINE_SEVERE_BREAKDOWN_ATR:
+            return done(c[k], k, "severe_breakdown", sold=sold, proceeds=proceeds)
+        if _ok(s20[k]) and c[k] < s20[k]:
+            caution += 1
+            if caution >= ENGINE_TWO_CLOSE_EXIT:
+                return done(c[k], k, "two_close_below_20ma", sold=sold, proceeds=proceeds)
+        elif _ok(s20[k]):
+            caution = 0
+        if (h[k] - fill) / risk >= ENGINE_BREAKEVEN_R:
+            floor = max(floor, fill)
+        want = "50ma" if _ok(s50[k]) and s50[k] > fill else "20ma"
+        trail = s50[k] if want == "50ma" else s20[k]
+        if _ok(trail):
+            if want != basis:
+                cur, basis = max(floor, trail), want
+            else:
+                cur = max(cur, trail, floor)
+        else:
+            cur = max(cur, floor)
+        if _ok(s50[k]) and _ok(atr[k]) and atr[k] > 0:
+            ext = (c[k] - s50[k]) / atr[k]
+            for m in range(ENGINE_TRIM_START_ATR, int(math.floor(ext)) + 1):
+                if m > top_trim:
+                    piece = qty * ENGINE_TRIM_PCT
+                    qty -= piece
+                    proceeds += piece * c[k]
+                    top_trim = m
+    return done(c[-1], len(c) - 1, "open", is_open=True, sold=1 - qty, proceeds=proceeds)
+
+
+def _manage_ariel(entry, days, col, best, done):
+    """Ariel-style pass (see EXIT_RULES). Day 0 = entry session (already handled)."""
+    fill, stop = entry["fill"], entry["stop"]
+    o, h, l, c = col["open"], col["high"], col["low"], col["close"]
+    sma = days[f"sma{ARIEL_TRAIL_SMA}"].to_numpy()
+    sold, proceeds = 0.0, 0.0
+    for k in range(1, len(c)):
+        if o[k] <= stop:
+            return done(o[k], k, "stop_gap", sold=sold, proceeds=proceeds)
+        if l[k] <= stop:
+            return done(stop, k, "stop", sold=sold, proceeds=proceeds)
+        best = max(best, h[k])
+        if k == 1 and c[k] < fill:
+            return done(c[k], k, "cut_day1", sold=sold, proceeds=proceeds)
+        if k == ARIEL_TRIM_AFTER and sold == 0 and c[k] > fill:
+            sold, proceeds = ARIEL_TRIM_FRAC, ARIEL_TRIM_FRAC * c[k]
+            stop = max(stop, fill)
+        if _ok(sma[k]) and c[k] < sma[k]:
+            return done(c[k], k, f"close_below_{ARIEL_TRAIL_SMA}sma", sold=sold, proceeds=proceeds)
+    return done(c[-1], len(c) - 1, "open", is_open=True, sold=sold, proceeds=proceeds)
+
+
 # ---------------------------------------------------------------------------
 # Building trades
 # ---------------------------------------------------------------------------
 
 SETUPS_30M = ["pdh", "orh30", "pivot30"] + [f"uar_{lv}" for lv in UAR_LEVELS]
 SETUPS_DAILY = [f"uar_{lv}_close" for lv in UAR_LEVELS]
+SETUPS_1M = ["pdh1"] + [f"uar1_{lv}" for lv in UAR_LEVELS]
+SETUPS_5M = (["pdh5", "orh5"] + [f"uar5_{lv}" for lv in UAR_LEVELS]
+             + [f"uar5_{lv}_worst" for lv in UAR_LEVELS])
 
 
-def pick_entries(p, b: pd.DataFrame, i: int, ib) -> dict:
+def pick_entries(p, b: pd.DataFrame, i: int, ib, ib5=None) -> dict:
     """All entries for one pick. `b` = indicator bars, `i` = index of the pick date in b
     (the entry session is i + 1), `ib` = entry-session 30-minute bars or None."""
     day = b.iloc[i + 1]
@@ -431,6 +710,14 @@ def pick_entries(p, b: pd.DataFrame, i: int, ib) -> dict:
     if ib is not None:
         out["orh30"] = entry_orh30(ib)
         out["pivot30"] = entry_pivot30(ib)
+    if ib5 is not None:
+        out["pdh5"] = entry_pdh_30m(ib5, p["High"], p["Low"])
+        out["orh5"] = entry_orh5(ib5)
+        for lv, x in levels.items():
+            e = entry_uar_5m(ib5, x)
+            out[f"uar5_{lv}"] = e
+            # Worst case: every bar that can't be ordered counts as a stop-out.
+            out[f"uar5_{lv}_worst"] = dict(e, ambiguous=e["order_risk"]) if e else None
     return out
 
 
@@ -447,15 +734,55 @@ def risk_units(entry: dict, res: dict, atr: float, min_risk_atr: float = MIN_RIS
             "risk_atr": risk / atr, "tiny": bool(risk < min_risk_atr * atr)}
 
 
-def build_trades(picks: pd.DataFrame, bars: dict, ib_map: dict, exits=EXIT_RULES) -> tuple[pd.DataFrame, pd.DataFrame]:
+def pick_features(b: pd.DataFrame, i: int) -> dict:
+    """PURE. Facts known at the pick-day close (plus the entry-session open gap), used as
+    filters in the criteria search. ATR-scaled where it is a distance."""
+    c, h, l, o = (b[k].to_numpy() for k in ("close", "high", "low", "open"))
+    atr = float(b["atr14"].iloc[i])
+    def safe(x):
+        return float(x) if np.isfinite(x) else float("nan")
+    vol = b["volume"].to_numpy() if "volume" in b else np.full(len(b), np.nan)
+    prior = vol[max(0, i - 50):i]
+    prior = prior[np.isfinite(prior)]
+    avg_vol = float(prior.mean()) if len(prior) else float("nan")
+    rng = h[i] - l[i]
+    return {
+        "ext21": safe((c[i] - b["ema21"].iloc[i]) / atr),
+        "ext20": safe((c[i] - b["sma20"].iloc[i]) / atr),
+        "ext50": safe((c[i] - b["sma50"].iloc[i]) / atr),
+        "clv": safe((c[i] - l[i]) / rng) if rng > 0 else float("nan"),
+        "range_atr": safe(rng / atr),
+        "ret5_atr": safe((c[i] - c[i - 5]) / atr) if i >= 5 else float("nan"),
+        "ret20_pct": safe((c[i] / c[i - 20] - 1) * 100) if i >= 20 else float("nan"),
+        "relvol": safe(vol[i] / avg_vol) if avg_vol and np.isfinite(avg_vol) else float("nan"),
+        "sma50_slope": safe((b["sma50"].iloc[i] / b["sma50"].iloc[i - 10] - 1) * 100) if i >= 10 else float("nan"),
+        "atrp": safe(atr / c[i] * 100),
+        "gap_atr": safe((o[i + 1] - c[i]) / atr) if i + 1 < len(c) else float("nan"),
+        # App's R2 burst read: 3 up closes in a row and the 3-day move in ATR.
+        "three_up": bool(i >= 3 and c[i] > c[i - 1] > c[i - 2] > c[i - 3]),
+        "burst3_atr": safe((c[i] - c[i - 3]) / atr) if i >= 3 else float("nan"),
+        "ext_pick_high_atr": safe((h[i] - c[i]) / atr),   # how far the close sits under the trigger
+    }
+
+
+def build_trades(picks: pd.DataFrame, bars: dict, ib_map: dict, exits=EXIT_RULES,
+                 ib5_map: dict | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(trades, eligibility). Picks are deduped on (date, ticker); bucket membership is kept
     as a pipe-joined `buckets` string. `eligibility` has one row per pick with the context
-    columns and whether 30-minute bars existed, so fill rates can be computed per setup."""
+    columns and whether intraday bars existed, so fill rates can be computed per setup.
+    `ib5_map` = {(ticker, date): 5-minute bars} for the 5m setups (optional)."""
     if len(picks) == 0:
         return pd.DataFrame(), pd.DataFrame()
+    ib5_map = ib5_map or {}
     buckets = picks.groupby(["date", "ticker"])["list_category"].agg(lambda s: "|".join(sorted(set(s))))
     uniq = picks.drop_duplicates(["date", "ticker"]).set_index(["date", "ticker"])
     uniq["buckets"] = buckets
+    # Consecutive prior pick dates per ticker (how many sessions in a row it was on the list).
+    all_dates = sorted(picks["date"].unique())
+    pos = {d: k for k, d in enumerate(all_dates)}
+    on = {}
+    for d, t in uniq.index:
+        on.setdefault(t, set()).add(pos[d])
     ind = {}
     trades, elig = [], []
     for (date, ticker), p in uniq.iterrows():
@@ -471,24 +798,33 @@ def build_trades(picks: pd.DataFrame, bars: dict, ib_map: dict, exits=EXIT_RULES
         i = int(hits[0])
         entry_date = b["date"].iloc[i + 1]
         ib = ib_map.get((ticker, entry_date))
+        ib5 = ib5_map.get((ticker, entry_date))
+        streak, k = 0, pos[date] - 1
+        while k >= 0 and k in on[ticker]:
+            streak, k = streak + 1, k - 1
         ctx = {"date": date, "ticker": ticker, "buckets": p["buckets"], "entry_date": entry_date,
-               "has_30m": ib is not None,
+               "has_30m": ib is not None, "has_5m": ib5 is not None,
                "red_prior": bool(i > 0 and b["close"].iloc[i] < b["close"].iloc[i - 1]),
                "rsi3": float(b["rsi3"].iloc[i]),
                "tight": bool(b["range_atr5"].iloc[i] < TIGHT_RANGE_ATR),
+               "streak": streak,
                # Yahoo-derived ATR(14): a few Finviz ATR cells are broken (one implied a 275-ATR stop).
-               "atr": float(b["atr14"].iloc[i])}
+               "atr": float(b["atr14"].iloc[i]),
+               **pick_features(b, i)}
         elig.append(ctx)
         days = b.iloc[i + 1:].reset_index(drop=True)
-        for setup, e in pick_entries(p, b, i, ib).items():
+        for setup, e in pick_entries(p, b, i, ib, ib5).items():
             if e is None:
                 continue
+            frame = ib5 if setup in SETUPS_5M else ib
+            fill_time = frame["time"].iloc[e["bar"]] if e["bar"] is not None and frame is not None else ""
             for ex in exits:
-                res = manage(e, days, ib if e["bar"] is not None else None, ex)
+                res = manage(e, days, frame if e["bar"] is not None else None, ex)
                 if res is None:
                     continue
                 trades.append({**ctx, "setup": setup, "exit": ex, "fill": e["fill"], "stop": e["stop"],
-                               "ambiguous": e["ambiguous"], **res, **risk_units(e, res, ctx["atr"])})
+                               "fill_time": fill_time, "ambiguous": e["ambiguous"], **res,
+                               **risk_units(e, res, ctx["atr"])})
     return pd.DataFrame(trades), pd.DataFrame(elig)
 
 
@@ -566,7 +902,7 @@ def slices(t: pd.DataFrame, setup: str, tape: dict, focus: set | None, window_st
         out.append(("focus (morning list)", pd.Series([k in focus for k in zip(t["date"], t["ticker"])], index=t.index)))
     for tp in ("chop", "trend"):
         out.append((f"tape={tp}", t["date"].map(tape) == tp))
-    if setup == "pdh":
+    if setup in ("pdh", "pdh5"):
         out.append(("red prior candle", t["red_prior"]))
         out.append(("green prior candle", ~t["red_prior"]))
         for cut in RSI_CUTS:
@@ -590,14 +926,16 @@ def _fmt(label: str, s: dict) -> str:
 def report(trades: pd.DataFrame, elig: pd.DataFrame, tape: dict, focus: set | None) -> None:
     window_start = elig.loc[elig["has_30m"], "entry_date"].min() if elig["has_30m"].any() else None
     n_all, n_30 = len(elig), int(elig["has_30m"].sum())
-    print(f"\neligible picks: {n_all} (30-minute bars on the entry session: {n_30}, from {window_start})")
-    for setup in SETUPS_30M + SETUPS_DAILY:
+    n_5 = int(elig["has_5m"].sum()) if "has_5m" in elig else 0
+    print(f"\neligible picks: {n_all} (30-minute bars on the entry session: {n_30}, from {window_start};"
+          f" 5-minute: {n_5})")
+    for setup in SETUPS_30M + SETUPS_5M + SETUPS_1M + SETUPS_DAILY:
         for ex in EXIT_RULES:
             t = trades[(trades["setup"] == setup) & (trades["exit"] == ex)]
             if len(t) == 0:
                 continue
-            base = n_30 if setup in SETUPS_30M and setup != "pdh" else n_all
-            print(f"\n== {setup}  exit=stop or close<{ex} ==")
+            base = n_5 if setup in SETUPS_5M else n_30 if setup in SETUPS_30M and setup != "pdh" else n_all
+            print(f"\n== {setup}  exit={ex} ==")
             for label, m in slices(t, setup, tape, focus, window_start):
                 print(_fmt(label, summarize(t[m], base if label == "all" else None)))
 
@@ -607,6 +945,8 @@ def main() -> None:
     ap.add_argument("--no-fetch", action="store_true", help="use cached daily bars only")
     ap.add_argument("--no-focus", action="store_true", help="skip the Focus-list slice")
     ap.add_argument("--bars-ref", default=BARS_REF, help="git ref of the 30-minute archive")
+    ap.add_argument("--fetch-5m", action="store_true",
+                    help="fetch missing 5-minute bars (Yahoo keeps ~60 days); default: cache only")
     args = ap.parse_args()
 
     picks = load_picks()
@@ -619,8 +959,25 @@ def main() -> None:
           + (f" (e.g. {', '.join(missing[:10])})" if missing else ""))
     ib_map = load_30m(args.bars_ref)
     print(f"30-minute sessions loaded: {len(ib_map)}")
+    recent = sorted(picks.loc[picks["date"] >= min(k[1] for k in ib_map) if ib_map else "", "ticker"].unique())
+    ib5_map = fetch_intraday(recent, fetch=None if args.fetch_5m else False)
+    print(f"5-minute sessions loaded: {len(ib5_map)}")
 
-    trades, elig = build_trades(picks, bars, ib_map)
+    trades, elig = build_trades(picks, bars, ib_map, ib5_map=ib5_map)
+    # 1-minute re-run (R-EXP-1M): the same 5m entry logic on 1-minute bars, for the sessions
+    # Yahoo still serves at 1m (cache only). Settles the bar-order question on those dates:
+    # uar1_* vs uar5_* / uar5_*_worst on the same fills.
+    ib1_map = _load_1m_cache()
+    if ib1_map:
+        first = min(k[1] for k in ib1_map)
+        sub = picks[picks["ticker"].isin({k[0] for k in ib1_map})]
+        t1, _ = build_trades(sub, bars, {}, ib5_map=ib1_map)
+        if len(t1):
+            t1 = t1[(t1["entry_date"] >= first) & t1["setup"].str.match(r"^(uar5_[a-z0-9_]+|pdh5)$")
+                    & ~t1["setup"].str.endswith("_worst")]
+            t1["setup"] = t1["setup"].str.replace("uar5_", "uar1_").str.replace("pdh5", "pdh1")
+            trades = pd.concat([trades, t1], ignore_index=True)
+        print(f"1-minute sessions loaded: {len(ib1_map)} (from {first}); 1m trades: {len(t1)}")
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     trades.to_csv(TRADES_CSV, index=False)
     print(f"trades written: {TRADES_CSV} ({len(trades)} rows)")

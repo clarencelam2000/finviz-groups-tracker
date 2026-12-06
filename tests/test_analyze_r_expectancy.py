@@ -260,3 +260,101 @@ def test_load_picks_reads_monthly_history(tmp_path):
     assert list(df.columns) == rx.PICK_COLS
     assert list(df["ticker"]) == ["AAA", "BBB"]
     assert df["High"].tolist() == [11.0, 21.0]
+
+
+# ---- 5-minute entries, management passes, features (R-EXP-5M / ENGINE / ARIEL) ----
+
+def ib5(rows):
+    return ib(rows).assign(time=[f"{(570 + 5 * i) // 60:02d}:{(570 + 5 * i) % 60:02d}" for i in range(len(rows))])
+
+
+def test_uar_5m_buys_the_cross():
+    bars = ib5([(10.0, 10.1, 9.7, 9.75), (9.75, 9.78, 9.5, 9.6), (9.6, 10.0, 9.55, 9.95)])
+    e = rx.entry_uar_5m(bars, 9.8)
+    assert e["bar"] == 2 and e["fill"] == 9.8 and e["stop"] == 9.5 and not e["order_risk"]
+    # A cross bar that also makes a new low can't be ordered -> order_risk.
+    assert rx.entry_uar_5m(ib5([(10.0, 10.1, 9.7, 9.75), (9.75, 9.9, 9.5, 9.85)]), 9.8)["order_risk"]
+    # Dip under and close back above inside one bar counts, stop = that bar's low.
+    e = rx.entry_uar_5m(ib5([(10.0, 10.1, 9.6, 9.9)]), 9.8)
+    assert e["bar"] == 0 and e["fill"] == 9.8 and e["stop"] == 9.6
+    assert rx.entry_uar_5m(ib5([(10, 10.2, 9.9, 10.1)]), 9.8) is None
+
+
+def test_orh5_uses_first_30_minutes_and_a_close():
+    rows = [(10, 10.5, 9.8, 10.2)] + [(10.2, 10.4, 10.0, 10.3)] * 5   # 09:30-09:55 range 9.8-10.5
+    rows += [(10.3, 10.7, 10.2, 10.45), (10.45, 10.8, 10.4, 10.6)]    # wick above, then a close above
+    e = rx.entry_orh5(ib5(rows))
+    assert e["bar"] == 7 and e["fill"] == 10.6 and e["stop"] == 9.8
+    assert rx.entry_orh5(ib5(rows[:4])) is None
+
+
+def test_intraday_from_chart_regular_session_only():
+    base = int(datetime(2026, 11, 2, 14, 30, tzinfo=timezone.utc).timestamp())   # 09:30 ET
+    ts = [base - 300, base, base + 300, base + 390 * 60]                          # 09:25, 09:30, 09:35, 16:00
+    q = {"open": [1, 2, 3, 4], "high": [1, 2, 3, 4], "low": [1, 2, 3, 4], "close": [1, 2, None, 4]}
+    out = rx.intraday_from_chart({"chart": {"result": [{"meta": {"exchangeTimezoneName": "America/New_York"},
+                                                        "timestamp": ts, "indicators": {"quote": [q]}}]}})
+    assert list(out) == ["2026-11-02"] and list(out["2026-11-02"]["time"]) == ["09:30"]
+    assert rx.intraday_from_chart({}) == {}
+
+
+def mdays(rows, sma20, sma50, atr=1.0, sma10=None):
+    d = pd.DataFrame(rows, columns=["open", "high", "low", "close"])
+    d["sma20"], d["sma50"], d["atr14"] = sma20, sma50, atr
+    d["sma10"] = sma10 if sma10 is not None else sma20
+    return d
+
+
+ENTRY = {"fill": 10.0, "stop": 9.0, "bar": None, "ambiguous": False, "void": None}
+
+
+def test_engine_trails_to_20sma_and_gaps():
+    d = mdays([(10, 10.2, 9.9, 10.1), (10.1, 10.2, 9.95, 10.0), (10.0, 10.1, 9.95, 9.98)],
+              sma20=10.05, sma50=8.0)
+    # Day 1 (first advanced bar) trails the stop up to the 20SMA (10.05); day 2 opens at
+    # 10.0, under it -> filled at the open (advance.js gap_down_below_stop).
+    res = rx.manage(ENTRY, d, None, "engine")
+    assert res["reason"] == "gap_down_below_stop" and res["hold"] == 3 and res["r"] == pytest.approx(0.0)
+
+
+def test_engine_two_closes_below_20sma():
+    # The stop trails to the 20SMA, so two closes below it only exit when the 20SMA rises
+    # faster than price: day 1 closes under 9.2 (caution, stop -> 9.2), day 2 holds 9.2 but
+    # closes under the risen 9.4.
+    d = mdays([(10, 10.2, 9.9, 10.1), (10.1, 10.2, 9.1, 9.15), (9.3, 9.4, 9.25, 9.3)], sma20=9.2, sma50=8.0)
+    d.loc[2, "sma20"] = 9.4
+    res = rx.manage(ENTRY, d, None, "engine")
+    assert res["reason"] == "two_close_below_20ma" and res["hold"] == 3 and res["r"] == pytest.approx(-0.7)
+
+
+def test_engine_breakeven_and_trim():
+    # +1R high on day 1 ratchets the floor to entry; 50SMA far below, ATR 0.1 -> ext >= 7 trims.
+    d = mdays([(10, 10.1, 9.9, 10.0), (10.0, 11.2, 9.95, 11.0), (11.0, 11.1, 9.5, 9.6)],
+              sma20=float("nan"), sma50=10.2, atr=0.1)
+    res = rx.manage(ENTRY, d, None, "engine")
+    # Day 1: (11.0 - 10.2)/0.1 = 8 ATR -> trims at 7 and 8 (10% then 10% of the rest) at 11.0.
+    # Day 2: stop = max(floor 10.0, 50SMA 10.2) = 10.2 is hit.
+    sold = 1 - 0.9 * 0.9
+    assert res["reason"] == "stop_hit"
+    assert res["r"] == pytest.approx((sold * 11.0 + (1 - sold) * 10.2 - 10.0) / 1.0)
+
+
+def test_ariel_cut_and_trim():
+    d = mdays([(10, 10.1, 9.9, 10.0), (10.0, 10.1, 9.5, 9.8)], sma20=5.0, sma50=5.0)
+    assert rx.manage(ENTRY, d, None, "ariel")["reason"] == "cut_day1"
+    d = mdays([(10, 10.1, 9.9, 10.0), (10.0, 10.6, 9.9, 10.5), (10.5, 11.1, 10.4, 11.0),
+               (11.0, 11.0, 9.95, 10.1)], sma20=5.0, sma50=5.0, sma10=5.0)
+    res = rx.manage(ENTRY, d, None, "ariel")
+    # Trim 1/3 at 11.0 on day 2, stop -> 10.0 (breakeven) is hit on day 3.
+    assert res["reason"] == "stop" and res["r"] == pytest.approx((11.0 / 3 + 2 / 3 * 10.0 - 10.0))
+
+
+def test_pick_features_basic():
+    n = 60
+    c = np.linspace(10, 16, n)
+    b = pd.DataFrame({"date": [f"d{i}" for i in range(n)], "open": c, "high": c + 0.5, "low": c - 0.5,
+                      "close": c, "volume": [100.0] * (n - 2) + [300.0, 100.0]})
+    b = rx.add_indicators(b)
+    f = rx.pick_features(b, n - 2)
+    assert f["relvol"] == pytest.approx(3.0)
+    assert f["clv"] == pytest.approx(0.5) and f["ext50"] > 0 and f["ret20_pct"] > 0
