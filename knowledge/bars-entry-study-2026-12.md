@@ -13,10 +13,19 @@ ranks or flags (facts-not-advice rule in CLAUDE.md).
 - **Universe:** every (pick date D, ticker) in the picks history whose next session E has bars.
   ATR = the picks row's Finviz ATR(14) on D. Prior low/close from the picks row and Yahoo daily.
 - **Daily bars:** Yahoo chart endpoint, 1y daily (forward 10 sessions; 21EMA/50SMA as of D).
+- **Bars per day:** only days whose bars are the session's slots in order from 09:30 (the 15:30
+  bar may be missing). A day with a missing slot is skipped, since trigger windows count bars.
+- **Levels:** the prior-day low and close come from Yahoo daily (split-adjusted, same basis as the
+  bars). The Finviz ATR is rescaled when Finviz's price on D and Yahoo's close differ by more than
+  `SPLIT_TOLERANCE` (a split after D).
 - **Path inside a bar:** green bar O-L-H-C, red bar O-H-L-C (assumed; 30-minute bars can't show
   the order). A stop or target crossed by a gap fills at the open (bug found by the skeptic
   review on 2026-12-05: filling at the stop on a gap-down made stopped exits ~0.04-0.05 ATR too
   good).
+- **Entry gaps:** an entry level crossed by a gap between bars fills at the next bar's open,
+  same rule as stops (fixed in v3; v2 filled at the level).
+- **10:05/15:30 reads:** the path is the read price, then the rest of the bar in progress
+  (its low, high, close), then later bars. v2 skipped the rest of the 10:00 bar.
 - **Paper trade:** stop = entry day's low up to the entry minus 0.1 ATR; exit after 10 sessions
   or at the stop (`paper10`, in ATR). `race` = +1 ATR reached before -1 ATR.
 - **Baseline ("basket"):** every pick bought at the 10:00 bar open on E with the same stop rule.
@@ -101,6 +110,13 @@ no 10-session result yet). SPY 764 → 690 → 728.
 
 Only one SPY phase ("up from 2026-09-21") has ≥ 5 scored days: the falling leg lost its days to
 the picks outages, so no entry can reach A yet.
+
+### v3 rerun, same day (PR 471 review fixes)
+
+Four fill fixes from Clarence's review of PR 471 (gap fills on entries, full bar sets only,
+split-safe levels, reads see the rest of their bar). Grades did not change. Edges moved by
+0.01-0.02 ATR (ur_pdl +0.10 on 69% of days, ur_ma +0.20 on 76%); the 10:05 trigger rose from 50%
+to 57% of days better, still C. Trades: 17,830 (was 17,933).
 
 ## Scoreboard runs
 

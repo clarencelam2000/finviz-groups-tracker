@@ -151,3 +151,5 @@
 **First run (bars through 2026-12-04, 29 scored days):** B for undercut & rally at the prior-day low (+0.11 ATR, 72% of days) and the new key-MA undercut & rally (+0.21, 76%). The 10:05 trigger is C under the shared stop rule (+0.56 without a stop). Written to the owner's cockpit page `scoreboard/latest` (version 2). Copy runnable from `/mnt/project-files/bars-study/scoreboard/`.
 
 **Next:** the weekly routine is set by the channel (not this PR). It should run after `archive_bars.yml` (Saturday 14:00 UTC, drifts), so Sunday HKT, not Saturday 10 AM HKT. BARS-SCOREBOARD-FILLS (owner's own fills vs the study) stays in backlog.
+
+**Review follow-up (same day):** Clarence's PR 471 review (4 important fill biases, 5 nits) all fixed in `STUDY_VERSION` 3, with 5 new tests; rerun gave the same grades (edges within 0.02 ATR) and replaced the Dec 6 history entry on the cockpit page (version 3). New constants `SPLIT_TOLERANCE`, `READ_PRICE_SLACK_ATR`. Weekly routine `Weekly entry scoreboard` set by the channel: Sundays 1:36 PM HKT.
