@@ -144,12 +144,22 @@ def test_manage_pivot_void_after_fill():
 def test_risk_units_floor():
     e = {"fill": 10.0, "stop": 9.95}            # 0.05 risk = 0.05 ATR
     res = {"r": 4.0, "mfe": 6.0}                # raw: +0.20 move
-    u = rx.risk_units(e, res, atr=1.0)
+    u = rx.risk_units(e, res, atr=1.0, min_risk_atr=0.25, slippage_atr=0.0)
     assert u["r_raw"] == 4.0 and u["tiny"]
     assert u["r"] == pytest.approx(0.20 / 0.25) and u["atr_ret"] == pytest.approx(0.20)
-    wide = rx.risk_units({"fill": 10.0, "stop": 9.0}, {"r": 1.0, "mfe": 1.0}, atr=1.0)
+    wide = rx.risk_units({"fill": 10.0, "stop": 9.0}, {"r": 1.0, "mfe": 1.0}, atr=1.0,
+                         min_risk_atr=0.25, slippage_atr=0.0)
     assert wide["r"] == 1.0 and not wide["tiny"]
     assert math.isnan(rx.risk_units(e, res, atr=float("nan"))["r"])
+
+
+def test_risk_units_slippage_keeps_tight_stops_large_but_finite():
+    e = {"fill": 10.0, "stop": 9.99}            # 0.01-ATR stop
+    res = {"r": 400.0, "mfe": 500.0}            # raw +4.0 move
+    u = rx.risk_units(e, res, atr=1.0, min_risk_atr=0.0, slippage_atr=0.02)
+    assert u["r"] == pytest.approx((4.0 - 0.04) / 0.03)   # ~132R, not 400R
+    stopped = rx.risk_units(e, {"r": -1.0, "mfe": 0.0}, atr=1.0, min_risk_atr=0.0, slippage_atr=0.02)
+    assert stopped["r"] == pytest.approx((-0.01 - 0.04) / 0.03)   # a stop-out costs > 1R
 
 
 # ---- indicators / loading --------------------------------------------------

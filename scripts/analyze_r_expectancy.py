@@ -119,12 +119,18 @@ SWING_WING = 2         # a swing low is lower than this many bars on each side
 SWING_LOOKBACK = 20    # how far back (sessions) to look for the latest swing low
 PIVOT_MIN_RED = 2      # red 30-minute bars needed to call it a pullback "string"
 UAR_LEVELS = ["prior_low", "ema21", "sma50", "swing_low"]
-# MIN_RISK_ATR — R is sized as if the stop were at least this many ATR below the fill. An
-# undercut-and-rally stop is often a few cents under the level (median ~0.15 ATR, a quarter
-# under 0.07 ATR), and dividing by a near-zero risk turns ordinary moves into +/-1000R. The
-# stop itself is NOT moved. `atr_ret` (exit - fill in ATR) carries no such assumption and is
-# the cross-setup comparison; `tiny` flags trades whose real stop was tighter than this.
-MIN_RISK_ATR = 0.25
+# SLIPPAGE_ATR — execution cost per side, in ATR, charged on every trade (2026-12-06, owner:
+# "tight U&R stops are a feature, 40R trades are what we look for"). R = (move - 2*slip) /
+# (stop distance + slip): the entry fills `slip` worse and the stop-out exits `slip` worse, so a
+# cents-wide stop still gives a large but finite R. This replaced the old 0.25-ATR risk floor,
+# which shrank a real 0.1-ATR-stop winner by ~2.5x. Result is sensitive to it on U&R (U&R 21EMA,
+# Ariel exit: 0 -> +34R noise, 0.02 -> +1.0R, 0.05 -> +0.07R), so it is a measured assumption to
+# replace with the owner's real fills when available. 0.02 ATR = 6 cents on a $3-ATR stock.
+SLIPPAGE_ATR = 0.02
+# MIN_RISK_ATR — optional floor on the risk used for R (stop itself not moved). 0 = off since
+# SLIPPAGE_ATR took over; pre-2026-12-06 runs used 0.25. `tiny` flags stops under TINY_STOP_ATR.
+MIN_RISK_ATR = 0.0
+TINY_STOP_ATR = 0.25
 
 try:  # the Focus slice = the Morning scrape universe; track the live constants
     from collect_morning import MORNING_FOCUS_SCORE_FLOOR as FOCUS_SCORE_FLOOR  # noqa: E402
@@ -721,17 +727,22 @@ def pick_entries(p, b: pd.DataFrame, i: int, ib, ib5=None) -> dict:
     return out
 
 
-def risk_units(entry: dict, res: dict, atr: float, min_risk_atr: float = MIN_RISK_ATR) -> dict:
-    """PURE. Re-express a managed trade (whose r/mfe use the raw stop distance) as:
-    r / mfe on a risk floored at `min_risk_atr` x ATR, atr_ret = move in ATR, and flags."""
+def risk_units(entry: dict, res: dict, atr: float, min_risk_atr: float = MIN_RISK_ATR,
+               slippage_atr: float = SLIPPAGE_ATR) -> dict:
+    """PURE. Re-express a managed trade (whose r/mfe use the raw stop distance) as R after
+    slippage: (move - 2*slip) / max(stop distance + slip, floor). atr_ret = raw move in ATR."""
     risk = entry["fill"] - entry["stop"]
     move, best = res["r"] * risk, res["mfe"] * risk
     if _nan(atr) or atr <= 0:
         return {"r": float("nan"), "mfe": float("nan"), "r_raw": res["r"], "atr_ret": float("nan"),
                 "risk_atr": float("nan"), "tiny": False}
-    denom = max(risk, min_risk_atr * atr)
-    return {"r": move / denom, "mfe": best / denom, "r_raw": res["r"], "atr_ret": move / atr,
-            "risk_atr": risk / atr, "tiny": bool(risk < min_risk_atr * atr)}
+    slip = slippage_atr * atr
+    denom = max(risk + slip, min_risk_atr * atr)
+    if denom <= 0:
+        return {"r": float("nan"), "mfe": float("nan"), "r_raw": res["r"], "atr_ret": move / atr,
+                "risk_atr": risk / atr, "tiny": True}
+    return {"r": (move - 2 * slip) / denom, "mfe": (best - slip) / denom, "r_raw": res["r"],
+            "atr_ret": move / atr, "risk_atr": risk / atr, "tiny": bool(risk < TINY_STOP_ATR * atr)}
 
 
 def pick_features(b: pd.DataFrame, i: int) -> dict:
