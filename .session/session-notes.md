@@ -445,3 +445,17 @@ for b in [0, 0.5, 1]:
 **Not verified here:** Playwright suites (`test_pwa_morning`, `test_pwa_watchlist`) need `playwright`, absent in this cloud session — all 107 failures are `ModuleNotFoundError`, identical before the change. Page JS syntax-checked and the new functions run under Node. Check CI.
 
 **Next:** none required. Optional: a ratio/range sparkline on the card if the owner wants tightening-over-time visible; revisit 1.0/0.9/0.5/1.0 cutoffs if the owner wants a different feel.
+
+---
+
+## 2026-12-06 — Position chips use live price on Morning/Watch (CHIP-LIVE, follow-up to #468)
+
+**Status:** safe to close once the PR merges.
+
+**Why:** review of #468 found the Morning/Watch chips read the stored picks_latest row (last EOD) while the card shows the live intraday quote; the owner asked to use the live price, especially on Morning.
+
+**Landed:** `renderMorning` and `watchCardHtml` build chips from `setupRowForCard(ticker, freshRow)` (fresh Price/ATR/SMA20/SMA50/52W High over the picks row). SMA200 is not in the morning store (`SETUP_COLUMNS`), so it comes from the picks row; only its sign gates Near 50MA. Picks and Lookup remain last-close by design. GUIDE `position_chips` now lists picks/lookup/morning and says live vs last close (synced to `knowledge/moaty-metrics.md`); `releases.json` 2026.12.06.1; `sw.js` v118. Test: fixed the misleading Coiled-window test, added a source guard that chips use the live-merged row.
+
+**Not verified here:** Playwright suites (no playwright in the cloud session); no browser check of the chips on a live Morning card.
+
+**Next:** none required.

@@ -327,7 +327,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   At 20MA: `|Price − 20MA| / ATR <= 0.5` and price above the 50MA. Near 50MA: `|Price − 50MA| / ATR
   <= 1.0` and price above the 200MA. Counts on the 2026-12-04 pool: 16 / 25 / 21 of 273.
 - **Signals:** where price sits relative to the high and the two swing MAs; neutral colour, no scoring.
-- **User one-liner:** "Where price sits right now: At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day."
+- **User one-liner:** "Where price sits (live on Morning and Watch cards, last close on Picks and Lookup): At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day."
 
 ## risk_20ma_pct (risk to 20MA — picks pipeline, Phase 3a)
 - **Source:** `compute_metrics_row` (`scripts/picks_metrics.py`). `(Price − sma20_price) / Price`

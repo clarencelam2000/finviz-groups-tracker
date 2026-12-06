@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.06",
+  "current": "2026.12.06.1",
   "releases": [
+    {
+      "version": "2026.12.06.1",
+      "date": "2026-12-06",
+      "title": "Position chips use the live price on Morning and Watch",
+      "tag": "fix",
+      "tab": "morning",
+      "notes": [
+        "At high, At 20MA and Near 50MA on Morning and Watch cards now read this morning's live price, ATR and moving-average distances instead of last night's close, so they match the price shown on the card.",
+        "Picks and Lookup still show them as of the last close."
+      ]
+    },
     {
       "version": "2026.12.06",
       "date": "2026-12-06",

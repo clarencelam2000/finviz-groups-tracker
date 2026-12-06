@@ -65,10 +65,15 @@ def test_coiled_needs_tight_range():
 
 
 def test_tight_uses_last_5_bars_and_ignores_zero_bars():
-    # old bars wide, last 5 narrow -> tight; a 0.00 (missing) bar must not drag the mean down
-    spark = "2.0|2.0|2.0|2.0|2.0|0.9|0.00|1.1|1.0|1.2"   # last-5 positive: 2.0,0.9,1.1,1.0,1.2 = 1.24
-    out = _run({"a": dict(BASE, range_atr_spark=spark)})
-    assert out["a"]["launch"] is None
+    # A 0.00 (missing) bar is dropped, so the window is the last 5 POSITIVE bars.
+    # last-5 positive = 0.8,0.9,0.7,1.0,1.1 -> mean 0.90 < 1.0 -> Coiled, even though the older
+    # bars are wide (full-series mean 1.38) and the raw last 5 incl. the zero would differ.
+    tight = "2.0|2.0|2.0|2.0|0.8|0.9|0.00|0.7|1.0|1.1"
+    # same shape but last-5 positive = 2.0,0.9,1.1,1.0,1.2 -> mean 1.24 -> not Coiled
+    wide = "2.0|2.0|2.0|2.0|2.0|0.9|0.00|1.1|1.0|1.2"
+    out = _run({"tight": dict(BASE, range_atr_spark=tight), "wide": dict(BASE, range_atr_spark=wide)})
+    assert out["tight"]["launch"] == "Coiled"
+    assert out["wide"]["launch"] is None
 
 
 def test_volatility_ratio_fallback_when_no_history():
@@ -135,3 +140,13 @@ def test_missing_atr_or_price_no_ma_chips():
     out = _run({"a": {"Price": "100", "SMA20": "0.1%", "SMA50": "1%", "SMA200": "5%"},
                 "b": {"Price": "100", "ATR": "0", "SMA20": "0.1%", "SMA50": "1%", "SMA200": "5%"}})
     assert out["a"]["chips"] == [] and out["b"]["chips"] == []
+
+
+def test_morning_and_watch_chips_use_live_merged_row():
+    # Morning/Watch cards must build chips from setupRowForCard (live this-morning Price/ATR/SMA/
+    # 52W High over the EOD picks row), not the stale picks_latest row. SMA200 is not in the
+    # morning store, so it still comes from the picks row (only its sign is used).
+    src = INDEX.read_text(encoding="utf-8")
+    assert "positionChipsHtml(setupRowForCard(ticker, pub))" in src        # watchCardHtml
+    assert "positionChipsHtml(setupRowForCard(r.ticker, r0))" in src       # renderMorning
+    assert "positionChipsHtml(picksRow)" not in src
