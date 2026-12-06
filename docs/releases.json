@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.06.1",
+  "current": "2026.12.06.2",
   "releases": [
+    {
+      "version": "2026.12.06.2",
+      "date": "2026-12-06",
+      "title": "Picks: RS New High bucket retired",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "Picks no longer reserves a slot for RS New High groups; that slot now goes to Rotation (14 groups instead of 13).",
+        "The NH chip on cards is unchanged for now."
+      ]
+    },
     {
       "version": "2026.12.06.1",
       "date": "2026-12-06",

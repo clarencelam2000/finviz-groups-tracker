@@ -221,3 +221,27 @@ the scored dates). 10 sessions, excess vs the average group:
 Shipped as selector v5 (rotation 13, emerging 1). Regime ranks 11–14 are the weakest part of
 rotation: roughly +0.97 in trend, −0.34 in chop. That is a scheduling question for EMRG-19,
 not a reason to cut them. Leaders is slightly positive in chop and negative in trend.
+
+### Rank new-high study + selector v6 (2026-12-06)
+
+Owner asked whether a "rank at its best in the last N sessions" flag earns alpha, for
+weekly and monthly rank. Ad-hoc rules on top of `compare_rules`, **scored on the same 54
+dates for every rule** (the first pass compared 84 dates vs 99 and overstated the weekly
+rule — always restrict to common dates). 10 sessions forward, excess vs the average group;
+`t` is the mean of the 10 non-overlapping subsample t-stats (overlapping windows otherwise
+inflate confidence ~10x):
+
+| rule | picks | excess | hit | t | 1st half | 2nd half |
+|---|---|---|---|---|---|---|
+| rotation | 13 | +0.95 | 67% | 1.07 | −0.64 | +2.53 |
+| rs_new_high | 9 | −1.25 | 49% | −0.68 | +0.75 | −3.16 |
+| random 10 (control) | 10 | −0.19 | 46% | −0.36 | | |
+| week rank at 20-session best | 12 | +0.61 | 59% | 0.64 | +0.67 | +0.54 |
+| same, minus rotation's picks | 9 | +0.35 | 67% | 0.53 | +1.01 | −0.32 |
+| month rank at 5/10/20/50-session best, also top 20 | 10/8/7/5 | −0.86/−1.13/−1.26/−1.93 | ~40% | −0.8 to −1.6 | | |
+
+Reading: month-rank new highs among top-20 groups mean-revert, worse with longer windows
+(same family as `top10_momentum` and `rs_new_high`). Weekly-rank new highs add nothing
+over rotation. Nothing here, rotation included, clears t≈2 yet. Owner rule: don't keep a
+strategy that loses money → **selector v6: `RS_NH_SLOTS` 1 → 0, `ROTATION_SLOTS` 13 → 14**
+(rs_new_high negative in all four runs: −1.36, −1.39, −1.39, −1.25).

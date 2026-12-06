@@ -52,6 +52,7 @@ from picks_config import (
     LEADER_MC_SLOTS,
     ACCEL_SLOTS,
     ROTATION_SLOTS,
+    RS_NH_SLOTS,
     ALL_GREEN_SLOTS,
     ALL_GREEN_PERF_COLS,
     PAGE_SIZE,
@@ -179,7 +180,7 @@ class TestBuckets:
         assert "ACC_ok" in accel
         assert "ACC_lowmom" not in accel
 
-    def test_rs_new_high_floor(self):
+    def _rnh_rows(self):
         rows = self._base_leaders()
         rows.append(_delta_row("RNH_ok", rank_month=70, rank_quarter=70, rank_half=70,
                                rs_new_high=1, rs_score=0.8, momentum_score=0.99,
@@ -187,10 +188,22 @@ class TestBuckets:
         rows.append(_delta_row("RNH_lowrs", rank_month=71, rank_quarter=71, rank_half=71,
                                rs_new_high=1, rs_score=0.5, momentum_score=0.99,
                                rs_slope=0.1))
-        sels = select_groups(_make_df(rows))
+        return rows
+
+    def test_rs_new_high_floor(self, monkeypatch):
+        # v6 sets RS_NH_SLOTS = 0; re-enable one slot to keep the floor covered.
+        import collect_picks
+        monkeypatch.setattr(collect_picks, "RS_NH_SLOTS", 1)
+        sels = select_groups(_make_df(self._rnh_rows()))
         rnh = [s["group"] for s in sels if s["list_category"] == "rs_new_high"]
         assert "RNH_ok" in rnh
         assert "RNH_lowrs" not in rnh  # rs_score < 0.6
+
+    def test_rs_new_high_disabled_in_v6(self):
+        # v6 (2026-12-06): RS_NH_SLOTS = 0 -> the bucket never selects.
+        assert RS_NH_SLOTS == 0
+        sels = select_groups(_make_df(self._rnh_rows()))
+        assert not [s for s in sels if s["list_category"] == "rs_new_high"]
 
 
 # ---------------------------------------------------------------------------
@@ -758,6 +771,9 @@ class TestSelectorRegistry:
             # v4 frozen when v5 (rotation 10->13, emerging 4->1; EMRG-17)
             # became active 2026-12-02.
             "v4": "bb110a4657e7a9b465359c00d9f36e10f1968cae46eed790917b4e4beff5b615",
+            # v5 frozen when v6 (rs_new_high 1->0, rotation 13->14) became
+            # active 2026-12-08.
+            "v5": "5c4df77dbcb4297c9065d86333c8d386b3aa3c9eb71d80737978cd0c05d46351",
         }
         for v in self._load()["versions"]:
             if v["version"] == SELECTOR_VERSION:

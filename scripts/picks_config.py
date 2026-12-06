@@ -88,7 +88,12 @@ GOLDEN_HEADER_PATH = BASE_DIR / "tests" / "fixtures" / "probe_header_84col.txt"
 # -0.15 chop, +0.14 vs -0.06 trend). Emerging kept at 1, not 0, for the same
 # reason accel/rs_new_high were kept at 1 in v4: its tags keep flowing for
 # evaluation. DAILY_GROUP_CAP unchanged: 13+6+1+1+1+1+4 = 27.
-SELECTOR_VERSION = "v5"
+# v6 (2026-12-06, owner sign-off): rs_new_high 1 -> 0, rotation 13 -> 14.
+# rs_new_high was negative vs the day's average group at 10 sessions in all
+# four analyze_signals.py --compare runs (-1.36, -1.39, -1.39, -1.25), never
+# positive. The column and the PWA chip are unchanged; only the bucket stops
+# selecting. DAILY_GROUP_CAP unchanged: 14+6+1+1+1+0+4 = 27.
+SELECTOR_VERSION = "v6"
 
 # ---------------------------------------------------------------------------
 # Daily cap + per-bucket slot split (ADR-007, VP-locked 2026-06-24/25)
@@ -131,7 +136,7 @@ LEADER_MC_SLOTS = 1
 # momentum agreement) to agree. Valid range 0..DAILY_GROUP_CAP; 0 disables the
 # bucket. Raising it means lowering another bucket's slots or raising
 # DAILY_GROUP_CAP (which costs page budget, see GLOBAL_FETCH_CAP).
-ROTATION_SLOTS = 13
+ROTATION_SLOTS = 14  # 13 -> 14 in v6 (rs_new_high's slot)
 
 # Smaller, earlier/riskier buckets get small allocations (ADR-007 table).
 # v4 (2026-12-02): accel 3 -> 1 and rs_new_high 3 -> 1 to fund the rotation
@@ -141,7 +146,7 @@ ROTATION_SLOTS = 13
 # (emerging backfilled regime ranks ~11-14 and lost to plain top-N by regime).
 EMERGING_SLOTS = 1
 ACCEL_SLOTS = 1
-RS_NH_SLOTS = 1
+RS_NH_SLOTS = 0  # 1 -> 0 in v6: never positive in 4 runs; 0 disables the bucket
 
 # ALL_GREEN_SLOTS — 5th bucket (2026-08-24, owner request), lowest priority
 # (fills last, after rs_new_high). A group qualifies if it is positive across
