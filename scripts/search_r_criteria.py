@@ -55,6 +55,11 @@ BOOL_FEATURES = ["red_prior", "tight", "focus", "trend_tape", "b_rotation", "b_l
 MIN_TRADES, MIN_DATES = 60, 15
 CAP_R = 5.0   # reference column only (R capped at +5R per trade); ranking uses real R
 BIG_WIN_R = 3.0   # a "big winner" for the big_win share column (and analyze_r_winners.py)
+# TAIL_R — a "tail" trade (the 10R+ kind the owner hunts). `tail_n` counts them under a rule and
+# `tail_dates` counts distinct pick dates with at least one: a rule whose tail comes from many
+# dates is repeatable; one whose tail is 1-2 dates was luck. Added 2026-12-06 because ex_top3
+# alone penalises exactly the trades the owner wants.
+TAIL_R = 10.0
 
 
 def add_flags(t: pd.DataFrame, tape: dict, focus: set | None) -> pd.DataFrame:
@@ -122,7 +127,8 @@ def score(mask, r, rcap, atr, dcode, half, n_dates):
            "top3_share": float(np.clip(rr[top], 0, None).sum() / pos) if pos > 0 else np.nan,
            "cap": dated(rcap)[0].mean(), "atr": dated(atr)[0].mean(), "days_pos": (per > 0).mean(),
            "h1": per[~h].mean() if (~h).any() else np.nan, "h2": per[h].mean() if h.any() else np.nan,
-           "win": float((rr > 0).mean()), "big_win": float((rr >= BIG_WIN_R).mean())}
+           "win": float((rr > 0).mean()), "big_win": float((rr >= BIG_WIN_R).mean()),
+           "tail_n": int((rr >= TAIL_R).sum()), "tail_dates": int(np.unique(d[rr >= TAIL_R]).size)}
     out["floor"] = np.nanmin([out["h1"], out["h2"]]) if (~h).any() and h.any() else np.nan
     return out
 

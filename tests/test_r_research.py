@@ -78,3 +78,27 @@ def test_winners_steady_feature_beats_shuffle():
     assert row["steady"] and row["q_spread"] > row["noise"]
     p = prof[prof["feature"] == "x"].iloc[0]
     assert p["big_pctile"] > p["loser_pctile"]
+
+
+def test_score_counts_tail_trades_and_their_dates():
+    r = np.array([12.0, 15.0, 0.5, -1.0, 11.0, -1.0])
+    dcode = np.array([0, 0, 1, 1, 2, 2])
+    half = np.array([False, False, True])
+    out = sc.score(np.ones(6, bool), r, np.minimum(r, sc.CAP_R), r, dcode, half, 3)
+    assert out["tail_n"] == 3 and out["tail_dates"] == 2
+
+
+def test_in_trade_day_facts():
+    import analyze_r_in_trade as it
+    bars = pd.DataFrame({"date": ["2026-10-01", "2026-10-02"], "open": [10.0, 10.5],
+                         "high": [11.0, 12.0], "low": [9.9, 10.2], "close": [10.5, 11.5]})
+    tr = {"entry_date": "2026-10-01", "fill": 10.0, "stop": 9.8, "atr": 1.0, "hold": 5, "reason": "stop_hit"}
+    f = it.day_facts(tr, bars, slippage_atr=0.0)
+    assert f["d1_r"] == pytest.approx(0.5 / 0.2) and f["d1_clv"] == pytest.approx(0.6 / 1.1)
+    assert f["d2_r"] == pytest.approx(1.5 / 0.2)
+    assert it.day_facts(dict(tr, hold=1, reason="stop"), bars) is None          # stopped day 1
+    ma_exit = it.day_facts(dict(tr, hold=1, reason="close_below_50ma"), bars, slippage_atr=0.0)
+    assert ma_exit["d1_r"] == pytest.approx(2.5) and np.isnan(ma_exit["d2_r"])  # close-based exit
+    # the U&R stop equals the day's low: still alive
+    assert it.day_facts(dict(tr, stop=9.9), bars, slippage_atr=0.0) is not None
+    assert it.day_facts(dict(tr, entry_date="2026-09-01"), bars) is None
