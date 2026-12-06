@@ -137,3 +137,75 @@ def test_spy_context_phases():
     assert phase["2026-01-25"].startswith("down")
     assert phase["2026-02-27"].startswith("up")
     assert set(tape.values()) <= {"chop", "trend"}
+
+
+# --- PR 471 review fixes ---------------------------------------------------
+
+def test_first_reach_up_gap_fills_at_open():
+    # 09:30 bar high 10.00 closes 9.95; 10:00 bar opens 10.20 -> a 10.01 break fills at 10.20
+    pts = sb.bar_points(9.9, 10.0, 9.8, 9.95) + sb.bar_points(10.2, 10.3, 10.1, 10.25)
+    assert sb.first_reach_up(pts, 3, 10.01) == (4, 10.2)
+    # inside a bar the fill is still at the level
+    assert sb.first_reach_up(pts, 0, 9.97) == (1, 9.97)
+
+
+def test_bars_ok_rejects_missing_slot():
+    full = np.array([[t, 1, 1, 1, 1, 1] for t in sb.TIMES], dtype=object)
+    assert sb.bars_ok(full)
+    assert sb.bars_ok(full[:12])                    # only 15:30 missing
+    assert not sb.bars_ok(np.delete(full, 1, 0))    # no 10:00 bar
+    assert not sb.bars_ok(full[:7])                 # half day
+
+
+def _bars_frame(ticker, day, rows):
+    return pd.DataFrame([dict(ticker=ticker, date=day, t=sb.TIMES[i], open=o, high=h, low=l, close=c, volume=1000)
+                         for i, (o, h, l, c) in enumerate(rows)])
+
+
+def _daily(dates, closes, lows=None):
+    df = pd.DataFrame({"o": closes, "h": [c + 1 for c in closes], "l": lows or [c - 1 for c in closes],
+                       "c": closes, "v": 1}, index=dates)
+    df["ema21"] = df["c"]
+    df["sma50"] = np.nan
+    return df
+
+
+def test_build_trades_uses_split_adjusted_levels():
+    D, E = "2026-01-02", "2026-01-05"
+    dates = [D, E] + [f"2026-01-{d:02d}" for d in range(6, 20)]
+    # Finviz on D (pre-split): price 200, low 196, ATR 8. Yahoo after a 2:1 split: close 100, low 98.
+    picks = pd.DataFrame([dict(date=D, ticker="X", ATR=8.0, Low=196.0, Price=200.0)])
+    rows = [(99.5, 100, 99, 99.6), (99.0, 99.2, 97.6, 98.6)] + [(98.6, 99, 98.5, 98.8)] * 11
+    bars = _bars_frame("X", E, rows)
+    daily = {"SPY": _daily(dates, [500.0] * len(dates)),
+             "X": _daily(dates, [100.0] * len(dates), lows=[98.0] + [97.0] * (len(dates) - 1))}
+    T = sb.build_trades(bars, picks, daily, log=lambda *_: None)
+    pdl = T[T["trig"] == "PDL2"]
+    assert len(pdl) == 1                      # dip 0.4 below the adjusted low of 98, ATR rescaled to 4
+    assert round(pdl.iloc[0]["risk_atr"], 3) == round((98.0 - (97.6 - 0.1 * 4)) / 4, 3)
+
+
+def test_build_status_sees_rest_of_read_bar(tmp_path):
+    # 10:05 read at 50.00, low so far 49.80 -> stop 49.80 - 0.1*1 = 49.70.
+    # The 10:00 bar later trades to 49.20, then the 10:30 bar opens 49.90: stopped at 49.70.
+    sess = tmp_path / "data" / "picks" / "sessions"
+    sess.mkdir(parents=True)
+    (sess / "morning.csv").write_text("date,ticker,atr,price,low,status\n2026-01-05,X,1.0,50.0,49.8,triggered\n")
+    rows = [(49.9, 50.1, 49.8, 50.0), (50.0, 50.2, 49.2, 49.5), (49.9, 50.5, 49.8, 50.4)] + [(50.4, 50.6, 50.3, 50.5)] * 10
+    arr = np.array([[sb.TIMES[i], o, h, l, c, 1000] for i, (o, h, l, c) in enumerate(rows)], dtype=object)
+    dates = ["2026-01-05"] + [f"2026-01-{d:02d}" for d in range(6, 20)]
+    daily = {"X": _daily(dates, [51.0] * len(dates))}
+    S = sb.build_status(tmp_path, {("X", "2026-01-05"): arr}, daily, {"2026-01-05"})
+    assert len(S) == 1
+    assert round(S.iloc[0]["mA10"], 2) == -0.30   # (49.70 - 50.00) / 1.0
+
+
+def test_headline_names_each_baseline():
+    es = [dict(key="ur_pdl", name="Undercut & rally at the prior-day low", grade="B"),
+          dict(key="pdh", name="Prior-high break at 10:05", grade="B"),
+          dict(key="orb", name="Opening range break", grade="C")]
+    h = sb.headline_for(es)
+    assert "beat a plain 10:00 buy: undercut & rally at the prior-day low" in h
+    assert "10:05 trigger beat the rest of that morning's names" in h
+    assert sb.headline_for([dict(key="pdh", name="x", grade="A")]).startswith("The 10:05 trigger")
+    assert sb.headline_for([]) == "No entry beat its baseline this run."

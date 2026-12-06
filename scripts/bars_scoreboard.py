@@ -46,6 +46,7 @@ import sys
 import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import numpy as np
@@ -55,9 +56,15 @@ import pandas as pd
 # Configurable constants. Changing any of these changes the grades: bump
 # STUDY_VERSION so the history array shows where the method moved.
 # ---------------------------------------------------------------------------
-STUDY_VERSION = 2          # 1 = hand-filled Dec 5 study; 2 = this job
+STUDY_VERSION = 3          # 1 = hand-filled Dec 5 study; 2 = first scripted run (Dec 6);
+                           # 3 = PR 471 review fixes: gap fills on entry, full bar sets only,
+                           # split-safe levels, 10:05/15:30 reads see the rest of the read bar
 HORIZON = 10               # sessions after the entry day for paper10 / race
 STOP_BUFFER_ATR = 0.1      # stop sits this far below the entry day's low so far
+SPLIT_TOLERANCE = 0.02     # Finviz price on D vs Yahoo close on D: a gap wider than this
+                           # (a split after D) rescales the Finviz ATR to Yahoo's adjusted prices
+READ_PRICE_SLACK_ATR = 0.5 # a 10:05/15:30 read price more than this outside its bar's range
+                           # (e.g. a split since) is skipped as inconsistent with the bars
 UNDERCUT_MAX_ATR = 1.0     # undercut entries: deepest allowed dip below the level, ATR
 UNDERCUT_BY_BAR = 3        # undercut must start by this bar index (3 = 11:00 bar, i.e. before 11:30)
 ORB_BY_BAR = 2             # opening-range break must fill by the end of this bar (2 = 10:30 bar)
@@ -149,8 +156,10 @@ def fetch_daily(tickers, cache_dir: Path, max_age_hours=20, log=print) -> dict:
     missing = [t for t in sorted(set(tickers)) if t not in data]
     if missing:
         log(f"fetching daily bars for {len(missing)} tickers")
+    failed = []
     for i, t in enumerate(missing):
         url = YAHOO_URL.format(sym=t.replace(".", "-"))
+        ok = False
         for _ in range(3):
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -165,12 +174,18 @@ def fetch_daily(tickers, cache_dir: Path, max_age_hours=20, log=print) -> dict:
                         continue
                     rows.append((datetime.fromtimestamp(ts, tz).date().isoformat(), *vals, q["volume"][k]))
                 data[t] = rows
+                ok = True
                 break
             except Exception:
                 time.sleep(2)
+        if not ok:
+            failed.append(t)
         time.sleep(0.15)
         if i and i % 200 == 0:
             log(f"  {i}/{len(missing)}")
+    if failed:
+        log(f"[warn] Yahoo daily bars failed for {len(failed)} tickers: {', '.join(failed[:20])}"
+            + (" ..." if len(failed) > 20 else ""))
     cache.write_bytes(pickle.dumps(data))
     out = {}
     for t, rows in data.items():
@@ -224,13 +239,20 @@ def walk(points, start_k, start_px, stop, target, gap_offset=0):
     return None, len(points) - 1, prev
 
 
-def first_reach_up(pts, k0, level):
-    """First segment at/after k0 where price reaches >= level -> (k, fill) or None."""
+def first_reach_up(pts, k0, level, gap_offset=0):
+    """First segment at/after k0 where price reaches >= level -> (k, fill) or None.
+
+    A segment ending at index k+1 with (k+1 - gap_offset) % 4 == 0 is a gap (one bar's
+    close to the next bar's open), so a level crossed there fills at that open, same
+    rule as walk().
+    """
     for k in range(k0, len(pts) - 1):
         a, b = pts[k], pts[k + 1]
         if a >= level:
             return k, a
         if a < level <= b:
+            if (k + 1 - gap_offset) % 4 == 0:
+                return k + 1, b
             return k, level
     return None
 
@@ -343,7 +365,22 @@ def find_triggers(o, h, l, c, v, dlow, yclose, ema21, sma50, ema_rising, atr):
 # ---------------------------------------------------------------------------
 # Building trade rows
 # ---------------------------------------------------------------------------
+def bars_ok(arr) -> bool:
+    """Bars must be the session's slots in order from 09:30 with none missing (only the
+    15:30 bar may be absent). Trigger rules index bars by position, so a missing 10:00
+    bar would silently shift every time label."""
+    t = [str(x) for x in arr[:, 0]]
+    return len(t) >= 12 and t == TIMES[:len(t)]
+
+
+def need_benchmark(daily):
+    if "SPY" not in daily:
+        raise SystemExit("SPY daily bars could not be fetched from Yahoo; the scoreboard needs them "
+                         "for session dates and the market tape. Nothing written.")
+
+
 def build_trades(bars, picks, daily, log=print):
+    need_benchmark(daily)
     spy = daily["SPY"]
     sessions = list(spy.index)
     nxt = {d: sessions[i + 1] for i, d in enumerate(sessions[:-1])}
@@ -358,20 +395,26 @@ def build_trades(bars, picks, daily, log=print):
     for rec in nd.itertuples(index=False):
         t, D, E, atr = rec.ticker, rec.date, rec.E, rec.atr
         arr = bars_by.get((t, E))
-        if arr is None or len(arr) < 12 or not (atr and atr > 0) or arr[0][0] != "09:30":
+        if arr is None or not (atr and atr > 0) or not bars_ok(arr):
             continue
         df = daily.get(t)
-        fwd, ema21, sma50, ema_rising, yclose = [], None, None, None, rec.close
+        fwd, ema21, sma50, ema_rising, yclose, dlow = [], None, None, None, rec.close, rec.dlow
         if df is not None and E in df.index:
             j = df.index.get_loc(E)
             fwd = [tuple(x) for x in df.iloc[j + 1:j + 1 + HORIZON][["o", "h", "l", "c"]].to_numpy()]
         if df is not None and D in df.index:
             i = df.index.get_loc(D)
             ema21, sma50, yclose = df["ema21"].iloc[i], df["sma50"].iloc[i], df["c"].iloc[i]
+            # Bars and Yahoo daily are split-adjusted as of fetch time; Finviz values are as
+            # of D. Take D's low from Yahoo and rescale ATR when a split came after D.
+            dlow = df["l"].iloc[i]
+            adj = yclose / rec.close if rec.close and rec.close > 0 else 1.0
+            if abs(adj - 1) > SPLIT_TOLERANCE:
+                atr = atr * adj
             ema_rising = bool(i >= 5 and df["ema21"].iloc[i] > df["ema21"].iloc[i - 5])
             sma50 = sma50 if np.isfinite(sma50) else None
         o, h, l, c, v = (arr[:, i].astype(float) for i in (1, 2, 3, 4, 5))
-        pts, trigs = find_triggers(o, h, l, c, v, rec.dlow, yclose, ema21, sma50, ema_rising, atr)
+        pts, trigs = find_triggers(o, h, l, c, v, dlow, yclose, ema21, sma50, ema_rising, atr)
         for trig, k, px in trigs:
             lod = min(pts[:k + 1])
             s = simulate(pts, fwd, k, px, lod - STOP_BUFFER_ATR * atr, atr)
@@ -383,7 +426,11 @@ def build_trades(bars, picks, daily, log=print):
 def build_status(repo: Path, bars_by, daily, arch_dates):
     """10:05 (morning) and 15:30 (pre_close) status reads as paper trades at the read price."""
     out = []
-    for sess, fname, first_bar in [("morning", "morning.csv", 2), ("pre_close", "pre_close.csv", 12)]:
+    # read_bar = the bar in progress at the read (10:00 bar at 10:05, 15:30 bar at 15:30).
+    # The path is the read price, then that bar's low/high/close, then later bars, so a
+    # stop or target touched after the read inside the same bar is seen. The read's own
+    # low already includes anything before the read, so the stop isn't hit by earlier prices.
+    for sess, fname, read_bar in [("morning", "morning.csv", 1), ("pre_close", "pre_close.csv", 12)]:
         f = repo / "data" / "picks" / "sessions" / fname
         if not f.exists():
             continue
@@ -392,11 +439,15 @@ def build_status(repo: Path, bars_by, daily, arch_dates):
         for r in m.itertuples(index=False):
             arr = bars_by.get((r.ticker, r.date))
             atr, px, lo = to_float(r.atr), to_float(r.price), to_float(r.low)
-            if arr is None or len(arr) <= first_bar or not atr > 0 or not px > 0:
+            if arr is None or len(arr) <= read_bar or not atr > 0 or not px > 0 or not bars_ok(arr):
                 continue
             o, h, l, c = (arr[:, i].astype(float) for i in (1, 2, 3, 4))
-            pts = [px]
-            for i in range(first_bar, len(arr)):
+            # A read price far outside its own bar means the bars were rescaled since
+            # (a split): skip rather than mix scales.
+            if not (l[read_bar] - READ_PRICE_SLACK_ATR * atr <= px <= h[read_bar] + READ_PRICE_SLACK_ATR * atr):
+                continue
+            pts = [px] + bar_points(o[read_bar], h[read_bar], l[read_bar], c[read_bar])[1:]
+            for i in range(read_bar + 1, len(arr)):
                 pts += bar_points(o[i], h[i], l[i], c[i])
             df = daily.get(r.ticker)
             fwd = []
@@ -404,7 +455,7 @@ def build_status(repo: Path, bars_by, daily, arch_dates):
                 j = df.index.get_loc(r.date)
                 fwd = [tuple(x) for x in df.iloc[j + 1:j + 1 + HORIZON][["o", "h", "l", "c"]].to_numpy()]
             stop = (lo - STOP_BUFFER_ATR * atr) if (lo == lo and lo < px) else px - atr
-            s = simulate(pts, fwd, 0, px, stop, atr, gap_offset=1)
+            s = simulate(pts, fwd, 0, px, stop, atr, gap_offset=0)
             out.append(dict(sess=sess, E=r.date, ticker=r.ticker, status=r.status, **s))
     return pd.DataFrame(out)
 
@@ -493,8 +544,9 @@ def score_entry(own: pd.DataFrame, basket: pd.DataFrame, tape: dict, phase: dict
     if same_names is not None and len(same_names):
         sn = same_names.dropna(subset=["mA10"])
         sn = sn[sn["E"].isin(od.index)].groupby("E")["mA10"].mean()
-        res["selection"] = float((sn - bk.loc[sn.index, "mA10"]).mean())
-        res["entry"] = float((od.loc[sn.index, "mA10"] - sn).mean())
+        if len(sn):
+            res["selection"] = float((sn - bk.loc[sn.index, "mA10"]).mean())
+            res["entry"] = float((od.loc[sn.index, "mA10"] - sn).mean())
     return res
 
 
@@ -554,6 +606,31 @@ def caveat(s: dict) -> str:
     return " ".join(notes)
 
 
+def _join(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + f" and {names[-1]}"
+
+
+def headline_for(entries) -> str:
+    """Headline naming each A/B entry against its own baseline: the 10:00 basket for
+    bar entries, the rest of that read's names for the 10:05/15:30 triggers."""
+    low = lambda n: n[:1].lower() + n[1:]
+    good = [e for e in entries if e["grade"] in ("A", "B")]
+    bars_ = [low(e["name"]) for e in good if e["key"] not in ("pdh", "pdh_late")]
+    reads = {"pdh": "the 10:05 trigger beat the rest of that morning's names",
+             "pdh_late": "the 3:30 trigger beat the rest of that afternoon's names"}
+    read_txt = [reads[e["key"]] for e in good if e["key"] in reads]
+    if not bars_ and not read_txt:
+        return "No entry beat its baseline this run."
+    words = {1: "One entry", 2: "Two entries", 3: "Three entries", 4: "Four entries"}
+    parts = []
+    if bars_:
+        parts.append(f"{words.get(len(bars_), f'{len(bars_)} entries')} beat a plain 10:00 buy: {_join(bars_)}")
+    if read_txt:
+        txt = _join(read_txt)
+        parts.append(txt[:1].upper() + txt[1:] if not parts else txt)
+    return "; ".join(parts) + "."
+
+
 def r2(x):
     return None if x is None or (isinstance(x, float) and not np.isfinite(x)) else round(float(x), 2)
 
@@ -587,7 +664,7 @@ def build_document(T: pd.DataFrame, S: pd.DataFrame, spy: pd.DataFrame, prev: di
         g = grade(s)
         entries.append({
             "key": key,
-            "name": prev_entries.get(key, {}).get("name", ENTRY_NAMES[key]),
+            "name": ENTRY_NAMES.get(key) or prev_entries.get(key, {}).get("name", key),
             "grade": g,
             "baseline": baselines.get(key, "same day's picks bought at 10:00"),
             "edge10": r2(s.get("edge10")), "race": r1(s.get("race")), "race_abs": r1(s.get("race_abs")),
@@ -601,14 +678,7 @@ def build_document(T: pd.DataFrame, S: pd.DataFrame, spy: pd.DataFrame, prev: di
             "verdict": verdict(key, s, g),
             "caveat": caveat(s),
         })
-    good = [e["name"][:1].lower() + e["name"][1:] for e in entries if e["grade"] in ("A", "B")]
-    if not good:
-        headline = "No entry beat a plain 10:00 buy of the same day's picks this run."
-    elif len(good) == 1:
-        headline = f"One entry beat a plain 10:00 buy: {good[0]}."
-    else:
-        words = {2: "Two", 3: "Three", 4: "Four"}.get(len(good), str(len(good)))
-        headline = f"{words} entries beat a plain 10:00 buy: " + ", ".join(good[:-1]) + f" and {good[-1]}."
+    headline = headline_for(entries)
     bk = basket.dropna(subset=["mA10"]).groupby("E")["mA10"].mean()
     spy_w = spy.loc[[d for d in spy.index if dates and dates[0] <= d <= dates[-1]], "c"]
     phase_days = pd.Series([phase.get(d) for d in bk.index]).value_counts()
@@ -669,6 +739,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     repo = Path(a.repo)
     bars = load_bars(repo, a.bars_ref, Path(a.bars_dir) if a.bars_dir else None)
+    if bars is None or len(bars) == 0:
+        raise SystemExit(f"No 30-minute bars found at {a.bars_dir or a.bars_ref}; nothing written.")
     print(f"bars: {len(bars)} rows, {bars['ticker'].nunique()} tickers, {bars['date'].min()}..{bars['date'].max()}")
     picks = load_picks(repo)
     daily = fetch_daily(list(bars["ticker"].unique()) + BENCH, Path(a.cache_dir))
@@ -680,7 +752,7 @@ def main(argv=None):
     if a.trades_out:
         pd.to_pickle({"T": T, "S": S}, a.trades_out)
     prev = json.loads(Path(a.prev).read_text()) if a.prev and Path(a.prev).exists() else None
-    as_of = a.as_of or datetime.now(timezone(timedelta(hours=-5))).date().isoformat()
+    as_of = a.as_of or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     doc = build_document(T, S, daily["SPY"], prev, as_of)
     doc["bars_through"] = str(bars["date"].max())
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
