@@ -41,8 +41,13 @@ from pathlib import Path
 
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import picks_store  # noqa: E402
+
 BASE_DIR = Path(__file__).parent.parent
-PICKS_CSV = BASE_DIR / "data" / "picks" / "picks.csv"
+# Monthly picks history dir (PICKS-CSV-SIZE, #455); read via picks_store, which also
+# accepts a single CSV file (tests monkeypatch this to one).
+PICKS_CSV = BASE_DIR / "data" / "picks" / "history"
 # v9 (EMRG-15) Focus group component reads industry deltas for the picks date.
 INDUSTRY_DELTAS_CSV = BASE_DIR / "data" / "industries" / "deltas.csv"
 METHODOLOGY_PATH = BASE_DIR / "data" / "picks" / "display_methodology.json"
@@ -297,8 +302,7 @@ def normalize_inv(series: pd.Series, min_pool: int) -> pd.Series:
 
 
 def _load_and_filter_to_date(target_date: str) -> pd.DataFrame:
-    df = pd.read_csv(PICKS_CSV, dtype=str)
-    df = df[df["date"] == target_date]
+    df = picks_store.load_date_df(PICKS_CSV, target_date)
     if len(df) == 0:
         if target_date < PICKS_PIPELINE_START_DATE:
             raise ValueError(
@@ -519,7 +523,7 @@ def replay(date: str = None, view: str = "all", methodology_version: str = None)
     Focus view adds focus_score.
     """
     if date is None:
-        all_dates = pd.read_csv(PICKS_CSV, usecols=["date"], dtype=str)["date"]
+        all_dates = picks_store.load_history_df(PICKS_CSV, usecols=["date"])["date"].dropna()
         if len(all_dates) == 0:
             raise ValueError("picks.csv has no rows to replay.")
         date = all_dates.max()

@@ -50,7 +50,8 @@ from delta_config import BENCH_TICKERS  # noqa: E402
 from price_history import yahoo_symbol, YAHOO_TIMEOUT_S  # noqa: E402
 
 BASE_DIR = Path(__file__).parent.parent
-PICKS_HISTORY_PATH = BASE_DIR / "data" / "picks" / "picks.csv"
+# Monthly picks history dir (PICKS-CSV-SIZE, #455); a single CSV file also works.
+PICKS_HISTORY_PATH = BASE_DIR / "data" / "picks" / "history"
 
 # ARCHIVE_INTERVAL — bar size archived. 30m = 13 bars per regular session.
 ARCHIVE_INTERVAL = "30m"
@@ -90,9 +91,10 @@ SUBDIR = "30m"
 def universe_from_picks(picks_path=PICKS_HISTORY_PATH, n_sessions=ARCHIVE_UNIVERSE_SESSIONS,
                         extra=BENCH_TICKERS):
     """Sorted tickers seen in picks over the last `n_sessions` distinct dates (0 or None =
-    every date), plus `extra`. Reads only the date/ticker columns of picks.csv."""
-    import pandas as pd
-    df = pd.read_csv(picks_path, usecols=["date", "ticker"], dtype=str)
+    every date), plus `extra`. Reads only the date/ticker columns of the picks history
+    (`picks_path` = the monthly history dir or a single CSV file)."""
+    import picks_store
+    df = picks_store.load_history_df(picks_path, usecols=["date", "ticker"])
     df = df.dropna()
     dates = sorted(df["date"].unique())
     if n_sessions:

@@ -241,7 +241,9 @@ def _make_old_csv(tmp_path, rows_data):
     config = pc.load_config()
     old_lead_cols = ["date", "list_category", "selector_version", "group", "ticker"]
     old_cols = old_lead_cols + pc.finviz_cols(config) + pc.PICKS_GRP_COLS
-    csv_path = tmp_path / "picks.csv"
+    hist = tmp_path / "history"
+    hist.mkdir()
+    csv_path = hist / "picks_2026-06.csv"  # monthly history file (PICKS-CSV-SIZE, #455)
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=old_cols, extrasaction="ignore")
         writer.writeheader()
@@ -263,7 +265,7 @@ def test_ensure_picks_csv_adds_metrics_cols(tmp_path):
     csv_path, old_cols = _make_old_csv(tmp_path, rows)
     latest_path = tmp_path / "picks_latest.csv"
 
-    ensure_picks_csv(csv_path, latest_path)
+    ensure_picks_csv(csv_path.parent, latest_path)
 
     with open(csv_path) as f:
         reader = csv.DictReader(f)
@@ -292,21 +294,23 @@ def test_ensure_picks_csv_noop_when_cols_present(tmp_path):
     """Second call is a pure no-op: no rewrite happens."""
     config = pc.load_config()
     all_cols = pc.picks_columns(config)
-    csv_path = tmp_path / "picks.csv"
+    hist = tmp_path / "history"
+    hist.mkdir()
+    csv_path = hist / "picks_2026-06.csv"
     with open(csv_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=all_cols)
         writer.writeheader()
-        writer.writerow({c: "" for c in all_cols})
+        writer.writerow({c: "" for c in all_cols} | {"date": "2026-06-25"})
 
     mtime_before = csv_path.stat().st_mtime
-    ensure_picks_csv(csv_path)
+    ensure_picks_csv(hist)
     mtime_after = csv_path.stat().st_mtime
     assert mtime_before == mtime_after, "ensure_picks_csv should be a no-op if cols present"
 
 
 def test_ensure_picks_csv_noop_on_missing_file(tmp_path):
     """Missing file → no crash."""
-    ensure_picks_csv(tmp_path / "nonexistent.csv")  # must not raise
+    ensure_picks_csv(tmp_path / "nonexistent")  # must not raise
 
 
 # ---------------------------------------------------------------------------

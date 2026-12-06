@@ -25,6 +25,7 @@ BASE_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(BASE_DIR / "scripts"))
 
 import picks_config as pc
+import picks_store
 from collect_picks import (
     select_groups,
     selection_summary,
@@ -531,7 +532,7 @@ class TestBuildRunRows:
         # before appending, so an empty batch silently erases a same-day capture
         # and reverts picks_latest to a prior date. The guard must prevent this
         # call from ever happening on an all-empty scrape.
-        picks = tmp_path / "picks.csv"
+        picks = tmp_path / "history"
         latest = tmp_path / "picks_latest.csv"
         cols = ["date", "list_category", "ticker", "Price"]
         good = {"date": "2026-06-24", "list_category": "leaders",
@@ -539,7 +540,7 @@ class TestBuildRunRows:
         write_picks(picks, latest, [good], "2026-06-24", cols)
         # Empty re-run for the same date wipes it (documents the hazard).
         write_picks(picks, latest, [], "2026-06-24", cols)
-        assert list(csv.DictReader(open(picks))) == []
+        assert picks_store.read_history_rows(picks) == []
         assert list(csv.DictReader(open(latest))) == []
 
 
@@ -611,7 +612,7 @@ class TestWritePicks:
         return {"date": date, "list_category": cat, "ticker": ticker, "Price": price}
 
     def test_latest_equals_max_date_slice(self, tmp_path):
-        picks = tmp_path / "picks.csv"
+        picks = tmp_path / "history"
         latest = tmp_path / "picks_latest.csv"
         cols = self._cols()
         write_picks(picks, latest, [self._row("2026-06-23", "leaders", "AAA")],
@@ -622,23 +623,23 @@ class TestWritePicks:
         assert all(r["date"] == "2026-06-24" for r in latest_rows)
         assert {r["ticker"] for r in latest_rows} == {"BBB"}
         # Full log keeps both dates.
-        all_rows = list(csv.DictReader(open(picks)))
+        all_rows = picks_store.read_history_rows(picks)
         assert {r["date"] for r in all_rows} == {"2026-06-23", "2026-06-24"}
 
     def test_rerun_same_date_last_write_wins(self, tmp_path):
-        picks = tmp_path / "picks.csv"
+        picks = tmp_path / "history"
         latest = tmp_path / "picks_latest.csv"
         cols = self._cols()
         write_picks(picks, latest, [self._row("2026-06-24", "leaders", "AAA", "1")],
                     "2026-06-24", cols)
         write_picks(picks, latest, [self._row("2026-06-24", "leaders", "AAA", "2")],
                     "2026-06-24", cols)
-        all_rows = list(csv.DictReader(open(picks)))
+        all_rows = picks_store.read_history_rows(picks)
         assert len(all_rows) == 1
         assert all_rows[0]["Price"] == "2"  # last write wins
 
     def test_migration_backfills_blank_for_new_column(self, tmp_path):
-        picks = tmp_path / "picks.csv"
+        picks = tmp_path / "history"
         latest = tmp_path / "picks_latest.csv"
         write_picks(picks, latest, [self._row("2026-06-23", "leaders", "AAA")],
                     "2026-06-23", ["date", "list_category", "ticker", "Price"])
@@ -648,10 +649,46 @@ class TestWritePicks:
                     [{"date": "2026-06-24", "list_category": "leaders",
                       "ticker": "BBB", "Price": "9", "NewCol": "x"}],
                     "2026-06-24", new_cols)
-        all_rows = list(csv.DictReader(open(picks)))
+        all_rows = picks_store.read_history_rows(picks)
         assert "NewCol" in all_rows[0]
         old = [r for r in all_rows if r["ticker"] == "AAA"][0]
         assert old["NewCol"] == ""  # backfilled blank
+
+
+# ---------------------------------------------------------------------------
+
+    def test_only_touched_month_is_rewritten(self, tmp_path):
+        # PICKS-CSV-SIZE (#455): a daily run rewrites only its own month's file.
+        picks = tmp_path / "history"
+        latest = tmp_path / "picks_latest.csv"
+        cols = self._cols()
+        write_picks(picks, latest, [self._row("2026-11-30", "leaders", "AAA")],
+                    "2026-11-30", cols)
+        nov = picks / "picks_2026-11.csv"
+        before = nov.read_bytes()
+        nov_mtime = nov.stat().st_mtime_ns
+        write_picks(picks, latest, [self._row("2026-12-01", "leaders", "BBB")],
+                    "2026-12-01", cols)
+        assert [f.name for f in picks_store.history_files(picks)] == [
+            "picks_2026-11.csv", "picks_2026-12.csv"]
+        assert nov.read_bytes() == before
+        assert nov.stat().st_mtime_ns == nov_mtime
+        assert {r["ticker"] for r in csv.DictReader(open(latest))} == {"BBB"}
+
+    def test_backfill_into_older_month_keeps_latest(self, tmp_path):
+        # A --date backfill for an older month rewrites that month (and the max-date
+        # month, for the trailing columns) and leaves picks_latest on the max date.
+        picks = tmp_path / "history"
+        latest = tmp_path / "picks_latest.csv"
+        cols = self._cols()
+        write_picks(picks, latest, [self._row("2026-12-01", "leaders", "BBB")],
+                    "2026-12-01", cols)
+        write_picks(picks, latest, [self._row("2026-11-28", "leaders", "OLD")],
+                    "2026-11-28", cols)
+        rows = picks_store.read_history_rows(picks)
+        assert [(r["date"], r["ticker"]) for r in rows] == [
+            ("2026-11-28", "OLD"), ("2026-12-01", "BBB")]
+        assert {r["date"] for r in csv.DictReader(open(latest))} == {"2026-12-01"}
 
 
 # ---------------------------------------------------------------------------
@@ -784,7 +821,9 @@ class TestEnsurePicksCsvCollectedAt:
 
     def test_backfills_collected_at_from_cron_time(self, tmp_path):
         old_cols = self._old_cols_no_collected_at()
-        csv_path = tmp_path / "picks.csv"
+        hist = tmp_path / "history"
+        hist.mkdir()
+        csv_path = hist / "picks_2026-06.csv"
         latest_path = tmp_path / "picks_latest.csv"
         with open(csv_path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=old_cols, extrasaction="ignore")
@@ -794,7 +833,7 @@ class TestEnsurePicksCsvCollectedAt:
                 "selector_version": "v1", "group": "G", "ticker": "AAA",
             })
 
-        ensure_picks_csv(csv_path, latest_path)
+        ensure_picks_csv(hist, latest_path)
 
         with open(csv_path) as f:
             reader = csv.DictReader(f)
@@ -808,14 +847,38 @@ class TestEnsurePicksCsvCollectedAt:
 
     def test_noop_when_collected_at_present(self, tmp_path):
         all_cols = pc.picks_columns()
-        csv_path = tmp_path / "picks.csv"
+        hist = tmp_path / "history"
+        hist.mkdir()
+        csv_path = hist / "picks_2026-06.csv"
         with open(csv_path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=all_cols)
             writer.writeheader()
-            writer.writerow({c: "" for c in all_cols})
+            writer.writerow({c: "" for c in all_cols} | {"date": "2026-06-25"})
         mtime_before = csv_path.stat().st_mtime
-        ensure_picks_csv(csv_path)
+        ensure_picks_csv(hist)
         assert csv_path.stat().st_mtime == mtime_before
+
+    def test_only_stale_months_rewritten(self, tmp_path):
+        # An older month written under an older schema is brought up to the current
+        # header; a month already on the current header is left untouched.
+        all_cols = pc.picks_columns()
+        old_cols = self._old_cols_no_collected_at()
+        hist = tmp_path / "history"
+        hist.mkdir()
+        old = hist / "picks_2026-06.csv"
+        cur = hist / "picks_2026-07.csv"
+        for path, cols, d in ((old, old_cols, "2026-06-25"), (cur, all_cols, "2026-07-01")):
+            with open(path, "w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+                w.writeheader()
+                w.writerow({c: "" for c in cols} | {"date": d, "ticker": "AAA",
+                                                    "collected_at": f"{d}T21:00:00Z"})
+        cur_before = cur.read_bytes()
+        ensure_picks_csv(hist)
+        assert picks_store.file_header(old) == all_cols
+        assert cur.read_bytes() == cur_before
+        row = picks_store.read_history_rows(old)[0]
+        assert row["collected_at"] == f"2026-06-25T{pc.COLLECTED_AT_CRON_UTC}Z"
 
 
 class TestHeaderDriftGuard:

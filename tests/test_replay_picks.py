@@ -181,7 +181,7 @@ class TestReplayFixture:
             rp.replay(date="2026-06-25", view="bogus")
 
     def teardown_method(self):
-        rp.PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
+        rp.PICKS_CSV = ROOT / "data" / "picks" / "history"
 
 
 # ---------------------------------------------------------------------------
@@ -339,7 +339,7 @@ class TestReplayV2Fixture:
         assert math.isclose(ratio, expected_ratio, rel_tol=1e-6)
 
     def teardown_method(self):
-        rp.PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
+        rp.PICKS_CSV = ROOT / "data" / "picks" / "history"
 
 
 # ---------------------------------------------------------------------------
@@ -374,7 +374,7 @@ class TestReplayV4Fixture:
         assert math.isclose(near, stale, rel_tol=1e-9)
 
     def teardown_method(self):
-        rp.PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
+        rp.PICKS_CSV = ROOT / "data" / "picks" / "history"
 
 
 # ---------------------------------------------------------------------------
@@ -419,7 +419,7 @@ class TestReplayV6Fixture:
         assert set(out["ticker"].values) == {"NORMAL", "NODATA"}
 
     def teardown_method(self):
-        rp.PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
+        rp.PICKS_CSV = ROOT / "data" / "picks" / "history"
 
 
 # --- v9 (EMRG-15) group percentile -------------------------------------------------

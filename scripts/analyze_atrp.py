@@ -155,7 +155,10 @@ def main():
     ap.add_argument("--no-fetch", action="store_true")
     a = ap.parse_args()
     os.makedirs(a.cache, exist_ok=True)
-    picks = pd.read_csv(os.path.join(ROOT, "data/picks/picks.csv"), usecols=["date", "ticker", "list_category"])
+    sys.path.insert(0, os.path.join(ROOT, "scripts"))
+    import picks_store
+    picks = picks_store.load_history_df(os.path.join(ROOT, "data/picks/history"),
+                                        usecols=["date", "ticker", "list_category"]).dropna(subset=["date", "ticker"])
     ndist = picks.drop_duplicates(["date", "ticker"]).shape[0]
     df, failed, ntick = build_events(picks, a.cache, not a.no_fetch)
     pd.set_option("display.width", 250, "display.max_columns", 30, "display.float_format", lambda x: f"{x:.2f}")

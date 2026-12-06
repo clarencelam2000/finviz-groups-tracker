@@ -8,7 +8,8 @@ Pipeline (Phase 2 of planning/stock-picks-from-leading-groups.md):
   2. For each selected group (priority order), paginate the Finviz screener
      (v=151 wide net, &r= walk) until an empty/short page or PAGE_CAP, stopping
      entirely at GLOBAL_FETCH_CAP pages.
-  3. Append one row per (stock × list_category) to data/picks/picks.csv
+  3. Append one row per (stock × list_category) to the monthly picks history
+     (data/picks/history/picks_YYYY-MM.csv, via scripts/picks_store.py)
      (dedup key (date, list_category, ticker); last-write-wins per date).
   4. Rewrite data/picks/picks_latest.csv (max-date slice → the PWA fetches this).
   5. Flip validated=true on groups that returned rows (G4).
@@ -35,6 +36,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
 import picks_config as pc
+import picks_store
 from picks_config import (
     SELECTOR_VERSION,
     DAILY_GROUP_CAP,
@@ -510,12 +512,17 @@ def _read_rows(csv_path):
         return list(csv.DictReader(f))
 
 
-def write_picks(picks_csv, latest_csv, new_rows, date_str, columns):
-    """Append new_rows to picks.csv (evicting existing rows for date_str first;
-    last-write-wins per (date, list_category, ticker)), then rewrite
-    picks_latest.csv with the max-date slice. Returns (appended, latest_count)."""
-    picks_csv.parent.mkdir(parents=True, exist_ok=True)
-    existing = _read_rows(picks_csv)
+def write_picks(history_dir, latest_csv, new_rows, date_str, columns):
+    """Add new_rows to the monthly picks history (evicting existing rows for date_str
+    first; last-write-wins per (date, list_category, ticker)), then rewrite
+    picks_latest.csv with the max-date slice. Returns (appended, latest_count).
+
+    The whole history is still READ (compute_trailing_setup needs each ticker's last
+    bars, which can sit in an earlier month), but only the month(s) that changed are
+    REWRITTEN: date_str's month, plus the max date's month if that differs (a --date
+    backfill into an older month). See scripts/picks_store.py (PICKS-CSV-SIZE, #455).
+    """
+    existing = picks_store.read_history_rows(history_dir)
     kept = [r for r in existing if r.get("date") != date_str]
 
     # Dedup the new batch on the uniqueness key (last-write-wins within batch).
@@ -528,7 +535,7 @@ def write_picks(picks_csv, latest_csv, new_rows, date_str, columns):
 
     # picks_latest.csv = max-date slice. Enrich the TRAILING_COLS on that slice from the
     # full log (B-2, issue #379) BEFORE writing either file — latest_rows are references
-    # into all_rows, so populating them here fills both picks.csv's max-date rows and
+    # into all_rows, so populating them here fills both the history's max-date rows and
     # picks_latest.csv in one pass. Older rows keep "" (they're never read by the PWA).
     max_date = max((r["date"] for r in all_rows), default=date_str)
     latest_rows = [r for r in all_rows if r.get("date") == max_date]
@@ -537,7 +544,9 @@ def write_picks(picks_csv, latest_csv, new_rows, date_str, columns):
                            spark_window=pc.SPARK_WINDOW,
                            spark_min=pc.SPARK_MIN_BARS)
 
-    _write_csv(picks_csv, all_rows, columns)
+    months = {picks_store.month_of(date_str), picks_store.month_of(max_date)}
+    picks_store.write_history(history_dir, all_rows, columns, months=months)
+    latest_csv.parent.mkdir(parents=True, exist_ok=True)
     _write_csv(latest_csv, latest_rows, columns)
 
     return len(deduped), len(latest_rows)
@@ -570,79 +579,68 @@ def flip_validated(slugs_path, validated_groups):
 # Migration guard (Phase 3a — superset schema append)
 # ---------------------------------------------------------------------------
 
-def ensure_picks_csv(picks_csv, latest_csv=None):
-    """Backfill any missing superset columns (METRICS_COLS, collected_at) into
-    picks.csv's header.
+def ensure_picks_csv(history_dir, latest_csv=None):
+    """Bring every monthly history file's header up to the current picks schema.
 
-    Pattern: analogue of ensure_deltas_csv() in compute_deltas.py. Each gap is
-    checked independently so this stays a no-op-per-gap as each one is closed,
-    but only ever rewrites the file once per call if ANY gap is found:
-    (a) METRICS_COLS missing → recompute the 5 derived columns for every row
-        from its already-stored Finviz columns (Phase 3a).
+    Pattern: analogue of ensure_deltas_csv() in compute_deltas.py. A month file whose
+    header differs from `picks_columns()` is rewritten with the current header (missing
+    columns written as ""), which is what the old single-file layout did implicitly on
+    every daily rewrite. Rows also get the historical one-time backfills:
+    (a) METRICS_COLS missing → recompute the 5 derived columns from the row's
+        already-stored Finviz columns (Phase 3a).
     (b) collected_at missing → backfill with date + COLLECTED_AT_CRON_UTC, an
         approximation of the collect_picks.yml cron fire time (worker-cron
-        `31 22 * * 1-5` UTC) rather than a blank — the daily cron time is a
-        known constant, so this is a reasonable estimate for historical rows;
-        it is never used for new rows, which get the real per-run timestamp
-        from main().
+        `31 22 * * 1-5` UTC) rather than a blank; never used for new rows, which get
+        the real per-run timestamp from main().
+    (c) TRAILING_COLS missing on the newest month → compute them on the max-date slice
+        (the only rows the PWA reads; older rows keep "").
 
-    This is a one-time auto-migration on the first run after each gap is
-    deployed — after that it is a pure no-op (header check is O(1)).
+    Only stale months are rewritten. Pure no-op when every header already matches
+    (one header-line read per month).
     """
-    if not picks_csv.exists():
+    files = picks_store.history_files(history_dir)
+    if not files:
         return
-    existing = _read_rows(picks_csv)
-    if not existing:
-        return
-    first_keys = set(existing[0].keys())
-    needs_metrics = not all(c in first_keys for c in METRICS_COLS)
-    needs_collected_at = "collected_at" not in first_keys
-    needs_trailing = not all(c in first_keys for c in pc.TRAILING_COLS)
-    if not needs_metrics and not needs_collected_at and not needs_trailing:
-        return  # already migrated
-
-    if needs_metrics:
-        print(f"ensure_picks_csv: backfilling {METRICS_COLS} into {picks_csv} "
-              f"({len(existing)} rows)…")
-    if needs_collected_at:
-        print(f"ensure_picks_csv: backfilling collected_at (approximated from "
-              f"cron time {pc.COLLECTED_AT_CRON_UTC}) into {picks_csv} "
-              f"({len(existing)} rows)…")
-    if needs_trailing:
-        print(f"ensure_picks_csv: backfilling {pc.TRAILING_COLS} onto the max-date "
-              f"slice of {picks_csv}…")
-
     config = pc.load_config()
     columns = pc.picks_columns(config)
+    stale = [f for f in files if picks_store.file_header(f) != columns]
+    if not stale:
+        return  # already migrated
+
+    print(f"ensure_picks_csv: updating header of {len(stale)} month file(s): "
+          f"{', '.join(f.name for f in stale)}")
+    existing = picks_store.read_history_rows(history_dir)
+    if not existing:
+        return
+    months = {f.stem[len(picks_store.HISTORY_FILE_PREFIX):] for f in stale}
 
     for r in existing:
-        if needs_metrics:
+        if any(c not in r for c in METRICS_COLS):
             m = compute_metrics_row(r)
             for col in METRICS_COLS:
                 r[col] = _f(m[col])
-        if needs_collected_at:
+        if "collected_at" not in r:
             r["collected_at"] = f"{r.get('date', '')}T{pc.COLLECTED_AT_CRON_UTC}Z"
 
     # TRAILING_COLS are trailing-window derived, populated only on the max-date slice the
     # PWA reads (older rows stay "" via _write_csv's r.get(col, "")). Compute after the
     # per-row backfills above so range_atr is present for the range_atr_spark series.
-    if needs_trailing and existing:
-        max_date = max(r.get("date", "") for r in existing)
-        latest_rows = [r for r in existing if r.get("date") == max_date]
+    max_date = max(r.get("date", "") for r in existing)
+    latest_rows = [r for r in existing if r.get("date") == max_date]
+    if latest_rows and any(c not in latest_rows[0] for c in pc.TRAILING_COLS):
+        print(f"ensure_picks_csv: backfilling {pc.TRAILING_COLS} onto {max_date}")
         compute_trailing_setup(latest_rows, existing,
                                window=pc.TIGHT_RANGE_WINDOW,
                                spark_window=pc.SPARK_WINDOW,
                                spark_min=pc.SPARK_MIN_BARS)
+        months.add(picks_store.month_of(max_date))
 
-    picks_csv.parent.mkdir(parents=True, exist_ok=True)
-    _write_csv(picks_csv, existing, columns)
+    picks_store.write_history(history_dir, existing, columns, months=months)
 
     # Rewrite latest_csv from the updated full log.
-    if latest_csv is not None and existing:
-        max_date = max(r.get("date", "") for r in existing)
-        latest_rows = [r for r in existing if r.get("date") == max_date]
+    if latest_csv is not None:
         _write_csv(latest_csv, latest_rows, columns)
-    print(f"ensure_picks_csv: done.")
+    print("ensure_picks_csv: done.")
 
 
 def _write_csv(path, rows, columns):
@@ -716,9 +714,14 @@ def main():
                              "picks are already written")
     args = parser.parse_args()
 
-    # Phase-3a migration: backfill METRICS_COLS into any existing picks.csv that
-    # predates the column addition. One-time auto-migration; pure no-op after day 1.
-    ensure_picks_csv(pc.PICKS_CSV, pc.PICKS_LATEST_CSV)
+    # PICKS-CSV-SIZE (#455): a stray legacy single-file picks.csv (e.g. restored from an
+    # old branch) is split into the monthly history first. Refuses loudly if both exist.
+    moved = picks_store.migrate_legacy(pc.PICKS_CSV, pc.PICKS_HISTORY_DIR)
+    if moved:
+        print(f"picks_store: split legacy {pc.PICKS_CSV} into monthly files ({moved} rows)")
+    # Header migration: bring any month file written under an older schema up to date.
+    # Pure no-op when every month header already matches.
+    ensure_picks_csv(pc.PICKS_HISTORY_DIR, pc.PICKS_LATEST_CSV)
 
     if not DELTAS_CSV.exists():
         print(f"FATAL: {DELTAS_CSV} not found — run collect.py + compute_deltas.py first")
@@ -854,7 +857,7 @@ def main():
         print(
             f"\nABORT: scraped {len(ordered_groups)} group(s) over {pages_used} page(s) "
             f"but got 0 rows total — likely a Cloudflare block or broken slugs. "
-            f"NOT writing picks.csv (would wipe any existing {date_str} capture). "
+            f"NOT writing the picks history (would wipe any existing {date_str} capture). "
             f"suspect slugs: {suspect_slugs}"
         )
         sys.exit(1)
@@ -868,7 +871,7 @@ def main():
         print(
             f"\nABORT: scraped header is missing {len(missing)}/{len(finviz_cols)} expected "
             f"Finviz labels — screener_config.json no longer matches the live screener "
-            f"table; the parse is untrustworthy. NOT writing picks.csv. "
+            f"table; the parse is untrustworthy. NOT writing the picks history. "
             f"missing: {missing}"
         )
         sys.exit(1)
@@ -884,7 +887,7 @@ def main():
             f"\nABORT: {dup_rate:.0%} of {len(all_new_rows)} scraped tickers have a "
             f"duplicated leading character (max allowed {TICKER_DUP_RATE_MAX:.0%}) — "
             f"likely a Finviz Ticker-cell markup change corrupting the parse. "
-            f"NOT writing picks.csv. sample: {sample}"
+            f"NOT writing the picks history. sample: {sample}"
         )
         sys.exit(1)
 
@@ -898,7 +901,7 @@ def main():
             f"\nABORT: {short_rate:.0%} of {len(all_new_rows)} scraped tickers are a "
             f"single character (max allowed {TICKER_SHORT_RATE_MAX:.0%}) — likely a "
             f"Finviz Ticker-cell markup change corrupting the parse (issue #252). "
-            f"NOT writing picks.csv. sample: {sample}"
+            f"NOT writing the picks history. sample: {sample}"
         )
         sys.exit(1)
 
@@ -913,7 +916,7 @@ def main():
         r["close_spark"] = sparks.get(r["ticker"], "")
 
     appended, latest_count = write_picks(
-        pc.PICKS_CSV, pc.PICKS_LATEST_CSV, all_new_rows, date_str, columns
+        pc.PICKS_HISTORY_DIR, pc.PICKS_LATEST_CSV, all_new_rows, date_str, columns
     )
     flip_validated(pc.SLUGS_PATH, validated_groups)
     n_atrp = write_atrp_json(pc.PICKS_LATEST_CSV.parent / ATRP_JSON_NAME, date_str, atrp)

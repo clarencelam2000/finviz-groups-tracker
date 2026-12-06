@@ -83,7 +83,22 @@ def test_manifest_index_and_config():
     m = bs.build_manifest(_industries(), _sectors(), _picks(), "b", "2026-09-14")
     assert m["signals_file"] == "data/api/latest_signals.json"
     assert m["row_counts"] == {"sectors": 1, "industries": 3, "picks": 2}
-    assert m["history"]["picks_history"] == "data/picks/picks.csv"
+    assert m["history"]["picks_history"] == "data/picks/history/"
+    assert m["history"]["picks_history_files"] == []
+
+
+def test_manifest_lists_monthly_picks_files(tmp_path):
+    d = tmp_path / "data" / "picks" / "history"
+    d.mkdir(parents=True)
+    for m in ("2026-12", "2026-11"):
+        (d / f"picks_{m}.csv").write_text("date\n")
+    (d / "notes.txt").write_text("x")
+    files = bs.picks_history_files(tmp_path)
+    assert files == ["data/picks/history/picks_2026-11.csv",
+                     "data/picks/history/picks_2026-12.csv"]
+    m = bs.build_manifest(_industries(), _sectors(), _picks(), "b", "2026-09-14",
+                          history_files=files)
+    assert m["history"]["picks_history_files"] == files
     assert m["config"]["atr_bands"] == {"actionable_max": 4.0, "trim_min": 8.0}
 
 

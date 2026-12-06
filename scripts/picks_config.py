@@ -19,6 +19,11 @@ from pathlib import Path
 BASE_DIR = Path(__file__).parent.parent
 PICKS_DIR = BASE_DIR / "data" / "picks"
 CONFIG_PATH = PICKS_DIR / "screener_config.json"
+# Picks history (PICKS-CSV-SIZE, issue #455): one CSV per month under PICKS_HISTORY_DIR,
+# e.g. data/picks/history/picks_2026-12.csv. Read/write it only via scripts/picks_store.py.
+# PICKS_CSV is the LEGACY single-file path (split and deleted 2026-12-06); kept only so
+# collect_picks.main() can auto-migrate a stray copy via picks_store.migrate_legacy().
+PICKS_HISTORY_DIR = PICKS_DIR / "history"
 PICKS_CSV = PICKS_DIR / "picks.csv"
 PICKS_LATEST_CSV = PICKS_DIR / "picks_latest.csv"
 SLUGS_PATH = PICKS_DIR / "finviz_industry_slugs.csv"

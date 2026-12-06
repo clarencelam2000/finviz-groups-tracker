@@ -103,7 +103,7 @@ def test_reference_falls_back_when_picks_latest_dated_today():
         {"date": "2026-12-02", "ticker": "MID"},
     ]
     rows, d, src = cm.select_reference_picks(latest, history, "2026-12-02")
-    assert (d, src) == ("2026-12-01", "picks.csv")
+    assert (d, src) == ("2026-12-01", "picks_history")
     assert [r["ticker"] for r in rows] == ["AAA", "BBB"]
 
 
@@ -112,7 +112,7 @@ def test_reference_fallback_reads_history_file(tmp_path):
     _write(hist, [{"date": "2026-12-01", "ticker": "AAA"}, {"date": "2026-12-02", "ticker": "MID"}])
     rows, d, src = cm.select_reference_picks([{"date": "2026-12-02", "ticker": "MID"}],
                                              hist, "2026-12-02")
-    assert (d, src, [r["ticker"] for r in rows]) == ("2026-12-01", "picks.csv", ["AAA"])
+    assert (d, src, [r["ticker"] for r in rows]) == ("2026-12-01", "picks_history", ["AAA"])
 
 
 def test_reference_empty_when_nothing_before_today():
