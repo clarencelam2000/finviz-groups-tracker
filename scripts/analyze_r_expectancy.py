@@ -217,7 +217,8 @@ def fetch_bars(tickers, cache_dir: Path = CACHE_DIR, fetch=None, delay_s=price_h
 
 
 # 5-minute bars (R-EXP-5M). Yahoo serves 5m bars for ~60 days only, so they are cached
-# raw (gzip JSON per symbol) under CACHE_DIR/bars5m. Not archived anywhere else yet.
+# raw (gzip JSON per symbol) under CACHE_DIR/bars5m, and archived weekly on the `bars` branch
+# (5m/, since 2026-12-06). main() reads the archive and fills gaps from this cache.
 INTRADAY_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
                       "?range=60d&interval=5m")
 INTRADAY_MINUTES = 5
@@ -286,6 +287,12 @@ def fetch_intraday(tickers, cache_dir: Path = CACHE_DIR, fetch=None, delay_s=pri
     return out
 
 
+def load_5m_archive(ref: str = BARS_REF, repo: Path = ROOT) -> dict:
+    """{(ticker, date): 5-minute bars} from the `bars` branch's 5m/ folder (R-EXP-5M-ARCHIVE,
+    seeded 2026-12-06 from 2026-09-11; weekly after). Same shape as fetch_intraday()."""
+    return load_30m(ref, repo, subdir="5m")
+
+
 # 1-minute bars (R-EXP-1M): Yahoo serves them ~30 days back, at most ~7 days per request.
 # Used only to settle the bar-ordering question on the most recent sessions.
 ONE_MIN_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
@@ -345,11 +352,13 @@ def _load_1m_cache(cache_dir: Path = CACHE_DIR) -> dict:
     return out
 
 
-def load_30m(ref: str = BARS_REF, repo: Path = ROOT) -> dict:
+def load_30m(ref: str = BARS_REF, repo: Path = ROOT, subdir: str = "30m") -> dict:
     """{(ticker, date): DataFrame[time, open, high, low, close]} from the bars branch.
 
-    Reads every 30m/*.csv.gz with `git show` (no checkout), dedupes on (ticker, ts_et)
-    keeping the last fetch, as the archive's README asks readers to. Missing branch -> {}."""
+    Reads every <subdir>/*.csv.gz (30m, or 5m via load_5m_archive) with `git show` (no
+    checkout), dedupes on (ticker, ts_et) keeping the last fetch, as the archive's README asks
+    readers to. Missing branch -> {}. Only files under `subdir/` are read: the branch holds
+    both 30m/ and 5m/ since 2026-12-06, and mixing them would corrupt the bars."""
     try:
         names = subprocess.run(["git", "ls-tree", "-r", "--name-only", ref], cwd=repo,
                                capture_output=True, text=True, check=True).stdout.split()
@@ -357,7 +366,7 @@ def load_30m(ref: str = BARS_REF, repo: Path = ROOT) -> dict:
         return {}
     frames = []
     for n in names:
-        if not n.endswith(".csv.gz"):
+        if not (n.startswith(subdir + "/") and n.endswith(".csv.gz")):
             continue
         raw = subprocess.run(["git", "show", f"{ref}:{n}"], cwd=repo, capture_output=True, check=True).stdout
         frames.append(pd.read_csv(io.BytesIO(gzip.decompress(raw))))
@@ -971,8 +980,11 @@ def main() -> None:
     ib_map = load_30m(args.bars_ref)
     print(f"30-minute sessions loaded: {len(ib_map)}")
     recent = sorted(picks.loc[picks["date"] >= min(k[1] for k in ib_map) if ib_map else "", "ticker"].unique())
-    ib5_map = fetch_intraday(recent, fetch=None if args.fetch_5m else False)
-    print(f"5-minute sessions loaded: {len(ib5_map)}")
+    ib5_map = load_5m_archive(args.bars_ref)
+    n_arch = len(ib5_map)
+    for k, v in fetch_intraday(recent, fetch=None if args.fetch_5m else False).items():
+        ib5_map.setdefault(k, v)
+    print(f"5-minute sessions loaded: {len(ib5_map)} ({n_arch} from the bars archive)")
 
     trades, elig = build_trades(picks, bars, ib_map, ib5_map=ib5_map)
     # 1-minute re-run (R-EXP-1M): the same 5m entry logic on 1-minute bars, for the sessions

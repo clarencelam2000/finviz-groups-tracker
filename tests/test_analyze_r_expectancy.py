@@ -368,3 +368,25 @@ def test_pick_features_basic():
     f = rx.pick_features(b, n - 2)
     assert f["relvol"] == pytest.approx(3.0)
     assert f["clv"] == pytest.approx(0.5) and f["ext50"] > 0 and f["ret20_pct"] > 0
+
+
+def test_archive_loaders_read_only_their_folder(tmp_path):
+    import gzip as _gz
+    import subprocess as sp
+
+    def put(rel, rows):
+        p = tmp_path / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        body = "ticker,ts_et,open,high,low,close,volume,fetched_at\n" + "".join(
+            f"A,{ts},1,2,0.5,1.5,10,2026-12-06T00:00:00Z\n" for ts in rows)
+        p.write_bytes(_gz.compress(body.encode()))
+
+    put("30m/2026/2026-W49.csv.gz", ["2026-12-03 09:30", "2026-12-03 10:00"])
+    put("5m/2026/2026-W49-seed.csv.gz", ["2026-12-03 09:30", "2026-12-03 09:35", "2026-12-03 09:40"])
+    for cmd in (["init", "-q"], ["add", "-A"],
+                ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "x"]):
+        sp.run(["git", *cmd], cwd=tmp_path, check=True)
+    m30 = rx.load_30m("HEAD", repo=tmp_path)
+    m5 = rx.load_5m_archive("HEAD", repo=tmp_path)
+    assert list(m30[("A", "2026-12-03")]["time"]) == ["09:30", "10:00"]
+    assert list(m5[("A", "2026-12-03")]["time"]) == ["09:30", "09:35", "09:40"]
