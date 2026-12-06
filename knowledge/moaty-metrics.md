@@ -297,21 +297,37 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   stretch: ≤5× is actionable, ≥8× is a trim candidate."
 
 ## launch_ready (launch-ready chip — picks pipeline, display-only)
-- **Source:** `computeLaunchReady()` in `docs/index.html` (pure display, no scoring impact).
-  `ohMag = -_pF(r['52W High'])` (% below the 52-week high; Finviz `52W High` is a signed %
-  distance, so negating it gives a positive "magnitude below high"). `ext = _pF(r.atr_ext_50)`.
+- **Source:** `computeLaunchReady()` + `launchIsTight()` in `docs/index.html` (pure display, no
+  scoring impact). `ohMag = -_pF(r['52W High'])` (% below the 52-week high; Finviz `52W High` is
+  a signed % distance, so negating it gives a positive "magnitude below high").
+  `ext = _pF(r.atr_ext_50)`.
 - **PWA thresholds:** `LAUNCH_NEAR_HIGH_PCT = 8`, `LAUNCH_CALM_EXT_MAX = 3`,
-  `LAUNCH_OVERHEAD_PCT = 20` in `docs/index.html`. Coiled: `ohMag <= 8` and `0 < ext <= 3`.
-  Extended: `ohMag <= 8` and `ext > 3`. Overhead: `ohMag > 20`. Otherwise no chip. NaN `ohMag`
-  (missing `52W High`) → no chip. Calibrated to the live picks pool on 2026-08-11
-  (dist-below-52wk-high median -14%, p75 -4.8%, p25 -28.6%; atr_ext_50 median 2.75); ~12% of
-  the pool lands in 'Coiled'.
+  `LAUNCH_OVERHEAD_PCT = 20`, `LAUNCH_TIGHT_RANGE_ATR = 1.0` (+ `LAUNCH_TIGHT_RANGE_BARS = 5`,
+  `LAUNCH_TIGHT_MIN_BARS = 3`), `LAUNCH_TIGHT_VOL_RATIO = 0.9` in `docs/index.html`.
+  Coiled: `ohMag <= 8`, `0 < ext <= 3` and tight. Tight = mean of the last 5 positive
+  `range_atr_spark` values `< 1.0`; with fewer than 3 such bars, Finviz `Volatility W / Volatility M
+  < 0.9`; neither readable = not Coiled. Near high, extended (was "Extended" until 2026-12-06):
+  `ohMag <= 8` and `ext > 3`. Overhead: `ohMag > 20`. Otherwise no chip. NaN `ohMag` (missing
+  `52W High`) → no chip. Near-high/ext cutoffs calibrated to the live picks pool on 2026-08-11
+  (dist-below-52wk-high median -14%, p75 -4.8%, p25 -28.6%; atr_ext_50 median 2.75). On the
+  2026-12-04 pool (273 picks) the old rule gave 31 Coiled; tightness keeps ~20 (range test) — the
+  1.0 / 0.9 values are new thresholds picked from that day's distribution, not from an outcome study.
 - **Signals:** overhead supply (how much stock is sitting above the current price waiting to be
-  sold as it recovers) vs. short-term extension. A stock near its high with low extension has
-  cleared that supply and hasn't yet run — the "launch-ready" setup.
+  sold as it recovers) vs. short-term extension, plus whether the range is contracting. A stock
+  near its high with low extension and a quiet range has cleared that supply and is coiling.
+  A stock extended away from its high gets no chip here — only the ATR-extension number's colour.
 - **User one-liner:** "Whether a stock is coiled just under its 52-week high (little overhead
-  supply) without being stretched — green Coiled is the sweet spot; amber Extended has run too
-  far; red Overhead has a wall of sellers above."
+  supply), not stretched, with a quiet recent range — green Coiled is the setup; amber Near high,
+  extended has already run; red Overhead has a wall of sellers above."
+
+## position_chips (At high / At 20MA / Near 50MA — display-only, 2026-12-06)
+- **Source:** `computePositionChips()` in `docs/index.html`; single-row functions of `Price`,
+  `ATR`, `52W High`, `SMA20/50/200` (Finviz % above each MA), so computed in the browser, not stored.
+- **PWA thresholds:** `CHIP_AT_20MA_ATR = 0.5`, `CHIP_NEAR_50MA_ATR = 1.0`. At high: `52W High >= 0`.
+  At 20MA: `|Price − 20MA| / ATR <= 0.5` and price above the 50MA. Near 50MA: `|Price − 50MA| / ATR
+  <= 1.0` and price above the 200MA. Counts on the 2026-12-04 pool: 16 / 25 / 21 of 273.
+- **Signals:** where price sits relative to the high and the two swing MAs; neutral colour, no scoring.
+- **User one-liner:** "Where price sits right now: At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day."
 
 ## risk_20ma_pct (risk to 20MA — picks pipeline, Phase 3a)
 - **Source:** `compute_metrics_row` (`scripts/picks_metrics.py`). `(Price − sma20_price) / Price`

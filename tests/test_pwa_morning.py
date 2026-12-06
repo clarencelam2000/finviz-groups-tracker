@@ -326,10 +326,10 @@ def _sort_picks_body() -> str:
     # AAA is the only picks_latest row, so it's the sole Focus candidate (computeFocusScores'
     # n==1 branch always yields a real, non-null score) and its 52W High (-5 -> 5% below high)
     # + atr_ext_50 (1.5) land it in the Coiled launch-ready band (LAUNCH_NEAR_HIGH_PCT=8,
-    # LAUNCH_CALM_EXT_MAX=3) — one fixture row exercising both the Focus chip and the filter.
+    # LAUNCH_CALM_EXT_MAX=3) with a tight range_atr_spark (Coiled also needs tightness since 2026-12-06) — one fixture row exercising both the Focus chip and the filter.
     header = ("date,list_category,Ticker,Price,ATR,SMA20,SMA50,SMA200,Market Cap,Earnings,"
-              "Avg Volume,atr_ext_50,risk_20ma_pct,risk_50ma_pct,range_atr,grp_sum_mid_rank,52W High\n")
-    row = "2026-09-03,leaders,AAA,51.00,1.5,2.00%,5.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,50,-5\n"
+              "Avg Volume,atr_ext_50,risk_20ma_pct,risk_50ma_pct,range_atr,grp_sum_mid_rank,52W High,range_atr_spark\n")
+    row = "2026-09-03,leaders,AAA,51.00,1.5,2.00%,5.00%,10.00%,10,,5000000,1.5,0.03,0.05,1.0,50,-5,0.8|0.7|0.9|0.8|0.7\n"
     return header + row
 
 

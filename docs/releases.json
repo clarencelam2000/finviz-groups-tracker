@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.05.4",
+  "current": "2026.12.06",
   "releases": [
+    {
+      "version": "2026.12.06",
+      "date": "2026-12-06",
+      "title": "Coiled needs a tight range; new position chips",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "The Coiled chip now also needs a quiet recent range: the last 5 days' average range is under 1 ATR (names with less history use weekly vs monthly volatility under 0.9).",
+        "The amber \"Extended\" chip is renamed \"Near high, extended\", since it only appears for stocks within 8% of their 52-week high.",
+        "New neutral chips: At high (at or above the 52-week high), At 20MA (within 0.5 ATR of the 20-day MA, above the 50-day) and Near 50MA (within 1 ATR of the 50-day MA, above the 200-day). They show on Picks, Lookup, Morning and Watch cards."
+      ]
+    },
     {
       "version": "2026.12.05.4",
       "date": "2026-12-05",

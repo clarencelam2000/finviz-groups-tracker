@@ -552,7 +552,7 @@
       // no mini-nav/collapse — "what's most active right now, regardless of status").
       morningSortScope: 'bucket', // 'bucket' | 'global'
       // Launch-ready filter (computeLaunchReady): 'all' or one of its labels ('Coiled' |
-      // 'Extended' | 'Overhead'). Independent axis from sort — narrows which rows render,
+      // 'Near high, extended' | 'Overhead'). Independent axis from sort — narrows which rows render,
       // then sort orders whatever's left. Session-only.
       morningLaunchFilter: 'all',
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
@@ -968,8 +968,28 @@
     // live picks pool on 2026-08-11: dist-below-52wk-high median -14%, p75 -4.8%, p25 -28.6%;
     // atr_ext_50 median 2.75. With these cutoffs ~12% of the pool lands in 'Coiled'.
     const LAUNCH_NEAR_HIGH_PCT = 8;   // ohMag <= this = "near the 52-week high" (little overhead supply)
-    const LAUNCH_CALM_EXT_MAX  = 3;   // ext <= this (and > 0) alongside near-high = 'Coiled'; ext > this = 'Extended'
+    const LAUNCH_CALM_EXT_MAX  = 3;   // ext <= this (and > 0) alongside near-high = 'Coiled'; ext > this = 'Near high, extended'
     const LAUNCH_OVERHEAD_PCT  = 20;  // ohMag > this = 'Overhead' (deep below high, heavy overhead supply)
+    // Coiled tightness test (owner 2026-12-06: "coiled by itself should mean it's tightening up").
+    // Coiled additionally needs a quiet recent range. Primary read: mean of the last
+    // LAUNCH_TIGHT_RANGE_BARS positive range_atr values (from range_atr_spark, which carries the
+    // prior days too) must be < LAUNCH_TIGHT_RANGE_ATR (1.0 = the "narrow-range day" line used in
+    // the Day range / ATR glossary entry). Needs >= LAUNCH_TIGHT_MIN_BARS valid bars. Fallback for
+    // names with no range history yet (every name has Finviz Volatility W/M): Volatility W / M
+    // < LAUNCH_TIGHT_VOL_RATIO. W<M alone is true for ~90% of the pool, so a ratio is needed;
+    // 0.9 was picked from the 2026-12-04 distribution (pool median 0.77), not from an outcome study.
+    // Neither readable => not Coiled (no chip). See knowledge/moaty-metrics.md § launch_ready.
+    const LAUNCH_TIGHT_RANGE_ATR  = 1.0;
+    const LAUNCH_TIGHT_RANGE_BARS = 5;
+    const LAUNCH_TIGHT_MIN_BARS   = 3;
+    const LAUNCH_TIGHT_VOL_RATIO  = 0.9;
+    // Position chips (display-only; computePositionChips()). Distances are in ATR so they scale
+    // with the stock's own volatility. At 20MA: |price - 20MA| <= CHIP_AT_20MA_ATR and price above
+    // the 50MA. Near 50MA: |price - 50MA| <= CHIP_NEAR_50MA_ATR and price above the 200MA.
+    // At high: 52-week-high distance >= 0 (no threshold). Values picked 2026-12-06 from the
+    // 2026-12-04 pool (25 / 21 / 16 of 273 names), not from an outcome study.
+    const CHIP_AT_20MA_ATR   = 0.5;
+    const CHIP_NEAR_50MA_ATR = 1.0;
 
     // ── Guide / Glossary content ───────────────────────────────────────────
     // The metric `oneLiner` strings are copied VERBATIM from the "User one-liner"
@@ -1056,8 +1076,11 @@
           oneLiner: "How many ATR multiples above its 50-day MA the stock is — the rubber-band stretch: ≤5× is actionable, ≥8× is a trim candidate.",
           detail: '(Price − 50MA_price) / ATR. Finviz SMA50 = % above 50MA; reconstruct 50MA_price = Price / (1 + SMA50/100). Color-banded: emerald ≤5×, amber 5–8×, red ≥8×. Formula from CEO / Ariel Hernandez (Phase 3a).' },
         { id: 'launch_ready', label: 'Launch-ready', tabs: ['picks'],
-          oneLiner: "Whether a stock is coiled just under its 52-week high (little overhead supply) without being stretched — green Coiled is the sweet spot; amber Extended has run too far; red Overhead has a wall of sellers above.",
-          detail: 'ohMag = % below the 52-week high (from Finviz \'52W High\'); ext = atr_ext_50. Coiled: ohMag ≤ 8% and 0 < ext ≤ 3×. Extended: ohMag ≤ 8% and ext > 3×. Overhead: ohMag > 20%. Otherwise no chip. Display-only — does not feed Focus scoring or sorting (LAUNCH_NEAR_HIGH_PCT / LAUNCH_CALM_EXT_MAX / LAUNCH_OVERHEAD_PCT).' },
+          oneLiner: "Whether a stock is coiled just under its 52-week high (little overhead supply), not stretched, with a quiet recent range — green Coiled is the setup; amber Near high, extended has already run; red Overhead has a wall of sellers above.",
+          detail: 'ohMag = % below the 52-week high (from Finviz \'52W High\'); ext = atr_ext_50. Coiled: ohMag ≤ 8%, 0 < ext ≤ 3×, and tight — the average of the last 5 days\' Day range / ATR is under 1.0 (or, for names with under 3 days of range history, Finviz weekly volatility ÷ monthly volatility is under 0.9). Near high, extended: ohMag ≤ 8% and ext > 3× (a stock extended but not near its high gets no chip here). Overhead: ohMag > 20%. Otherwise no chip. Display-only — does not feed Focus scoring or sorting (LAUNCH_NEAR_HIGH_PCT / LAUNCH_CALM_EXT_MAX / LAUNCH_OVERHEAD_PCT / LAUNCH_TIGHT_RANGE_ATR / LAUNCH_TIGHT_VOL_RATIO).' },
+        { id: 'position_chips', label: 'Position chips (At high / At 20MA / Near 50MA)', tabs: ['picks'],
+          oneLiner: "Where price sits right now: At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day.",
+          detail: 'Facts only, neutral colour, no scoring effect. At high: Finviz 52W High distance ≥ 0. At 20MA: |Price − 20MA| / ATR ≤ 0.5 and price above the 50MA. Near 50MA: |Price − 50MA| / ATR ≤ 1.0 and price above the 200MA. MA price = Price / (1 + SMA%/100). They can show next to the Launch-ready chip (CHIP_AT_20MA_ATR / CHIP_NEAR_50MA_ATR).' },
         { id: 'risk_20ma_pct', label: 'Risk to 20MA (%)', tabs: ['picks'],
           oneLiner: "What fraction of the current price you'd give back if stopped at the 20-day MA — shown as a % (e.g. 1.1% means a tight $1.82 stop on a $165 stock).",
           detail: '(Price − 20MA_price) / Price. Stored as a fraction (0.0115 = 1.15%); displayed as % in the PWA. Tighter = lower risk per share. The canonical near-term stop (Phase 3a / Phase 3b).' },
@@ -4234,6 +4257,7 @@
         earnings: parseEarningsInfo(row['Earnings']),
         focusScore: focus ? focus.score : null,
         launchReady: computeLaunchReady(row),
+        positionRow: row,
         // 2026-09-02: unlike Picks/Focus/Morning, a direct Lookup search is explicit user
         // intent, so a below-floor stock isn't hidden here — just flagged (see VOLATILITY_FLOOR_PCT).
         lowVolatility: !passesVolatilityFloor(row),
@@ -4248,12 +4272,13 @@
       const launchReadyChip = info.launchReady
         ? `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full font-bold ${info.launchReady.cls}" title="Launch-ready: overhead supply vs. 52-week high + short-term extension">${info.launchReady.label}</span>`
         : '';
+      const positionChips = positionChipsHtml(info.positionRow, 'lg');
       const lowVolChip = info.lowVolatility
         ? `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-400" title="Volatility W % or ATR/Price % is below ${VOLATILITY_FLOOR_PCT}% — hidden from Picks/Focus/Morning as likely near-dead (buyout-frozen, halted, or a preferred share), shown here because you searched it directly">Low volatility</span>`
         : '';
       const chips = info.categories
         .map(c => `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full ${CATEGORY_CHIP_CLS[c] || 'bg-slate-700/60 text-slate-300'}">${CATEGORY_LABEL[c] || c}</span>`)
-        .join('') + launchReadyChip + lowVolChip;
+        .join('') + launchReadyChip + positionChips + lowVolChip;
       const extHtml = !isNaN(info.ext)
         ? `<span class="${atrTextColor(info.ext)}">${info.ext.toFixed(1)}× ATR ext</span>` : '';
       const earnHtml = info.earnings && info.earnings.daysUntil !== null && info.earnings.daysUntil <= EARNINGS_CAUTION_DAYS
@@ -4832,8 +4857,11 @@
     // Classifies a pick by overhead supply (distance below 52-week high) and short-term
     // extension (atr_ext_50). Does NOT feed Focus scoring or sorting anywhere — it's a
     // pure at-a-glance label on the Picks row. First match wins:
-    //   Coiled   — near the high (little overhead supply) and not yet extended: launch setup.
-    //   Extended — near the high but has already run: chase risk.
+    //   Coiled   — near the high (little overhead supply), not extended, AND range is tight
+    //              (launchIsTight): launch setup.
+    //   Near high, extended — near the high but more than LAUNCH_CALM_EXT_MAX ATR above the 50MA.
+    //              (Renamed from 'Extended' 2026-12-06: it only fires near highs; a stock extended
+    //              away from its high gets no chip here, only the ATR-extension number's colour.)
     //   Overhead — far below the high: heavy overhead supply to chew through first.
     // NOTE: '52W High' is usually <= 0 (price at/below its 52wk high), but Finviz data can lag
     // and briefly report a *positive* value once a stock has already broken to a new high
@@ -4841,20 +4869,67 @@
     // makes ohMag negative here, which every `ohMag <= LAUNCH_NEAR_HIGH_PCT` check below already
     // treats as "near/at the high" — the correct read, since a stock already above its old high
     // has no overhead supply. No special-casing needed; the comparisons below are the handling.
+    // Tightness read for Coiled: true / false, or null when neither source is readable.
+    function launchIsTight(r) {
+      const bars = String(r.range_atr_spark || '').split('|').map(parseFloat)
+        .filter(v => !isNaN(v) && v > 0).slice(-LAUNCH_TIGHT_RANGE_BARS);   // 0.00 = missing bar
+      if (bars.length >= LAUNCH_TIGHT_MIN_BARS) {
+        return bars.reduce((a, b) => a + b, 0) / bars.length < LAUNCH_TIGHT_RANGE_ATR;
+      }
+      const vw = _pF(r['Volatility W']), vm = _pF(r['Volatility M']);
+      if (!isNaN(vw) && !isNaN(vm) && vm > 0) return vw / vm < LAUNCH_TIGHT_VOL_RATIO;
+      return null;
+    }
     function computeLaunchReady(r) {
       const ohMag = -_pF(r['52W High']); // % below 52-week high (positive = below); NaN if missing
       const ext = _pF(r.atr_ext_50);
       if (isNaN(ohMag)) return null;
-      if (ohMag <= LAUNCH_NEAR_HIGH_PCT && ext > 0 && ext <= LAUNCH_CALM_EXT_MAX) {
+      if (ohMag <= LAUNCH_NEAR_HIGH_PCT && ext > 0 && ext <= LAUNCH_CALM_EXT_MAX && launchIsTight(r) === true) {
         return { label: 'Coiled', cls: 'bg-emerald-900/40 text-emerald-400' };
       }
       if (ohMag <= LAUNCH_NEAR_HIGH_PCT && ext > LAUNCH_CALM_EXT_MAX) {
-        return { label: 'Extended', cls: 'bg-amber-900/40 text-amber-400' };
+        return { label: 'Near high, extended', cls: 'bg-amber-900/40 text-amber-400' };
       }
       if (ohMag > LAUNCH_OVERHEAD_PCT) {
         return { label: 'Overhead', cls: 'bg-rose-900/40 text-rose-400' };
       }
       return null;
+    }
+    // Position chips (2026-12-06, owner yes): plain facts about where price sits, independent of
+    // the single Launch-ready label (they can co-exist with it). Neutral colour on purpose — no
+    // good/bad implication, no entry advice. Single-row functions of columns already in the row,
+    // so computed here, not stored (data-pipeline rule: no CSV column for single-row derivations).
+    function computePositionChips(r) {
+      const out = [];
+      const cls = 'bg-sky-900/40 text-sky-400';
+      const px = _pF(r.Price), atr = _pF(r.ATR);
+      const oh = _pF(r['52W High']);                       // signed % from the 52-week high
+      if (!isNaN(oh) && oh >= 0) {
+        out.push({ label: 'At high', cls, title: 'Price is at or above its 52-week high (Finviz 52W High distance is 0 or positive)' });
+      }
+      if (isNaN(px) || isNaN(atr) || !(atr > 0)) return out;
+      const s20 = _pF(r.SMA20), s50 = _pF(r.SMA50), s200 = _pF(r.SMA200);   // % above each MA
+      if (!isNaN(s20) && !isNaN(s50) && s50 > 0) {
+        const d20 = (px - px / (1 + s20 / 100)) / atr;
+        if (Math.abs(d20) <= CHIP_AT_20MA_ATR) {
+          out.push({ label: 'At 20MA', cls, title: `Price is within ${CHIP_AT_20MA_ATR} ATR of the 20-day MA (${d20.toFixed(2)} ATR) and above the 50-day MA` });
+        }
+      }
+      if (!isNaN(s50) && !isNaN(s200) && s200 > 0) {
+        const d50 = (px - px / (1 + s50 / 100)) / atr;
+        if (Math.abs(d50) <= CHIP_NEAR_50MA_ATR) {
+          out.push({ label: 'Near 50MA', cls, title: `Price is within ${CHIP_NEAR_50MA_ATR} ATR of the 50-day MA (${d50.toFixed(2)} ATR) and above the 200-day MA` });
+        }
+      }
+      return out;
+    }
+    // sm = Picks/Morning/Watch card chip size; lg = Lookup pill size (matches launchReadyChip there).
+    function positionChipsHtml(r, size) {
+      if (!r) return '';
+      const base = size === 'lg' ? 'text-[0.6rem] px-1.5 py-0.5 rounded-full font-bold'
+                                 : 'text-[0.55rem] px-1 rounded font-bold ml-1';
+      return computePositionChips(r)
+        .map(c => `<span class="${base} ${c.cls}" title="${c.title}">${c.label}</span>`).join('');
     }
     function _pCapB(v) {
       if (!v || v === '-') return NaN;
@@ -5547,6 +5622,7 @@
       const launchReadyChip = launchReady
         ? `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 ${launchReady.cls}" title="Launch-ready: overhead supply vs. 52-week high + short-term extension">${launchReady.label}</span>`
         : '';
+      const positionChips = positionChipsHtml(r);
 
       // Stable identity for this row, independent of render position — used to persist
       // expand state across re-renders (state.picksExpanded). Unique DOM key adds rowIndex
@@ -5698,7 +5774,7 @@
       return `<div>
         <div class="flex items-center gap-2 px-3 py-2 ${opts.showGroupSubtitle && r.group ? 'pb-0.5' : 'border-b border-slate-700/40 last:border-0'}" ${rowClick}>
           <div class="w-16 flex-shrink-0">
-            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}${burstRowBadge}</div>
+            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}</div>
             <div class="text-xs text-slate-400 truncate leading-tight">${company}</div>
           </div>
           <div class="w-12 flex-shrink-0 text-right">
@@ -9459,6 +9535,7 @@
       const picksRow = ws4FindPicksRow(ticker);
       const lr = picksRow ? computeLaunchReady(picksRow) : null;
       const lrChip = lr ? `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 ${lr.cls}" title="Launch-ready: overhead supply vs. 52-week high + short-term extension">${lr.label}</span>` : '';
+      const lrPos = positionChipsHtml(picksRow);
       const grp = (pub && pub.group) ? `<span class="text-xs text-slate-500">· ${escapeHtml(pub.group)}</span>` : '';
       const fallbackPillLabel = awaitingFirstRead ? 'Pending read' : 'Adding';
       const pill = meta
@@ -9467,7 +9544,7 @@
 
       const header = `
         <div class="flex justify-between items-center">
-          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip} ${grp}</span>${pill}
+          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos} ${grp}</span>${pill}
         </div>`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
@@ -9741,6 +9818,7 @@
         const relVolRaw = _pF(r['Rel Volume']);
         return {
           r0, r, meta, launchReady, focusScore,
+          posChips: positionChipsHtml(picksRow),
           atrLod: isNaN(atrLodRaw) ? null : atrLodRaw,
           relVol: isNaN(relVolRaw) ? null : relVolRaw,
         };
@@ -9818,7 +9896,7 @@
     // renderMorning() so the bucket-grouped and flattened (global Rel-volume) render paths
     // share one card renderer.
     function morningCardHtml(e, deltaChip) {
-      const { r0, r, meta, launchReady, focusScore } = e;
+      const { r0, r, meta, launchReady, focusScore, posChips } = e;
       const grp = r.group ? `<span class="text-xs text-slate-500">· ${r.group}</span>` : '';
       const launchReadyChip = launchReady
         ? `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 ${launchReady.cls}" title="Launch-ready: overhead supply vs. 52-week high + short-term extension">${launchReady.label}</span>`
@@ -9832,7 +9910,7 @@
       return `
         <div class="bg-slate-800 border border-slate-700 border-l-4 ${meta.stripe} rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${focusChip}${deltaChip(r0)} ${grp}</span>
+            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${deltaChip(r0)} ${grp}</span>
             <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
           </div>
           ${morningCardBody(r)}
@@ -9883,14 +9961,14 @@
     // tab). Counts reflect the full enriched pool so a pill always previews what selecting it
     // would show, not what's currently visible under some OTHER already-active filter.
     function morningLaunchFilterHtml(enriched) {
-      const counts = { Coiled: 0, Extended: 0, Overhead: 0 };
+      const counts = { Coiled: 0, 'Near high, extended': 0, Overhead: 0 };
       enriched.forEach(e => { if (e.launchReady && counts[e.launchReady.label] !== undefined) counts[e.launchReady.label]++; });
       const opt = (v, label) => {
         const on = state.morningLaunchFilter === v;
         return `<button class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningLaunchFilter('${v}')">${label}</button>`;
       };
       const withCount = (label, n) => n > 0 ? `${label} (${n})` : label;
-      return `<div class="flex items-center gap-1 mb-2 flex-wrap"><span class="text-xs text-slate-500 mr-1">Setup:</span>${opt('all', 'All')}${opt('Coiled', withCount('Coiled', counts.Coiled))}${opt('Extended', withCount('Extended', counts.Extended))}${opt('Overhead', withCount('Overhead', counts.Overhead))}</div>`;
+      return `<div class="flex items-center gap-1 mb-2 flex-wrap"><span class="text-xs text-slate-500 mr-1">Setup:</span>${opt('all', 'All')}${opt('Coiled', withCount('Coiled', counts.Coiled))}${opt('Near high, extended', withCount('Near high, extended', counts['Near high, extended']))}${opt('Overhead', withCount('Overhead', counts.Overhead))}</div>`;
     }
 
     // Sort-mode pill row. The Rel-volume scope switch (In bucket / All) only renders when Rel

@@ -427,3 +427,21 @@ for b in [0, 0.5, 1]:
 **Landed:** reviewed and merged #465 (OR-FLAG). Follow-up PR: (1) `morningOrRows(pub)` added to the Watch card's reclaim layout, which #465 missed (regression test in `tests/test_pwa_opening_range.py`); (2) owner-approved one-off backfill of `or_high`/`or_low` for 2026-12-04 in all four `data/picks/sessions/*.csv` files from Yahoo 30-min bars, written through `collect_morning.write_store` (78/78 filled on both reads; verified every other field unchanged, only 2026-12-04 rows filled). Release 2026.12.05.4, sw v116.
 
 **Next:** OR-FLAG-LIVE on Monday's 10:05 run.
+
+---
+
+## 2026-12-06 — Launch-ready: Coiled tightness, "Near high, extended" rename, position chips (CHIP-TIGHT)
+
+**Status:** safe to close once the PR merges.
+
+**Why:** owner asked (1) why ORKA wasn't Coiled (answer: 9.02% below its 52-week high vs the 8% cutoff; ext 2.30 passed), (2) said the amber "Extended" chip really means *extended near highs* and Coiled should imply tightening, (3) asked for more chips of the same kind.
+
+**Decided (owner yes, main chat):** Coiled adds a tightness test; chip renamed; add At high / At 20MA / Near 50MA. Weekly-vs-monthly volatility was proposed by the owner as the all-names fallback — plain W<M is true for ~90% of the pool so a ratio (<0.9) is used.
+
+**Measured (2026-12-04 pool, 273 picks, one day — no outcome study):** old Coiled = 31; 5-day mean Range/ATR < 1.0 keeps 20; tight_range_7 keeps 2 (too strict); ATR-contracting keeps 9; vol W/M median 0.77 pool / 0.86 Coiled; 51 names have no spark history but all have vol W/M (only 2 were Coiled). Chip counts: At high 16, At 20MA 25, Near 50MA 21.
+
+**Landed:** `docs/index.html` (`launchIsTight`, `computePositionChips`, `positionChipsHtml`, constants `LAUNCH_TIGHT_*`, `CHIP_AT_20MA_ATR`, `CHIP_NEAR_50MA_ATR`; filter key renamed), GUIDE (`launch_ready` edited, `position_chips` added) + `knowledge/moaty-metrics.md`, README + `docs/CLAUDE.md` tables, `releases.json` 2026.12.06, `sw.js` v117, `tests/test_pwa_launch_chips.py` (Node harness, 8 tests), `tests/test_pwa_morning.py` AAA fixture got a tight `range_atr_spark`.
+
+**Not verified here:** Playwright suites (`test_pwa_morning`, `test_pwa_watchlist`) need `playwright`, absent in this cloud session — all 107 failures are `ModuleNotFoundError`, identical before the change. Page JS syntax-checked and the new functions run under Node. Check CI.
+
+**Next:** none required. Optional: a ratio/range sparkline on the card if the owner wants tightening-over-time visible; revisit 1.0/0.9/0.5/1.0 cutoffs if the owner wants a different feel.
