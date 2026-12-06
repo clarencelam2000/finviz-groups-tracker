@@ -249,6 +249,24 @@ Measures how consistently the medium-term timeframes (month, quarter, half-year)
 
 ---
 
+## Feature inventory: what the app computes
+
+Full list, one row per value with where it lives and when it is known:
+**[`knowledge/app-feature-inventory.md`](knowledge/app-feature-inventory.md)** (generated from source 2026-12-06; regenerate when columns change).
+
+| Family | What you get | Known at |
+|---|---|---|
+| Group rotation | Ranks per timeframe, rank change over 5/10/20/50 sessions, momentum score / confirmed / accel / regime, RS vs SPY per timeframe, RS breadth, RS slope, RS new high, RS cross | Pick-day close |
+| Selector buckets | Why a group made the list (leaders, emerging, rotation, RS new high, all-green, acceleration, sustained strength, freshness fill) plus the `grp_*` group facts on every pick | Pick-day close |
+| Stock trend facts | SMA20/50/200 distance, ATR extension, tight range, ATRP streak, Power of 3 / Pre-Power of 3, Coiled / Overhead chips, 21EMA reclaim | Pick-day close (some at render) |
+| Focus score | Group + tightness + quietness, with extension / liquidity / earnings / overhead / burst haircuts; top 100 = the Morning list | Pick-day close |
+| Ariel match | Opt-in gates (liquidity, trend, volatility) | Pick-day close |
+| Morning / pre-close reads | Status vs trigger and stop, ATRs from the low of day, reclaim reference, opening range | 10:05 / 15:30 ET |
+| Finviz fundamentals | ~85 columns per pick: ownership, float, short interest, earnings date, growth, valuation, analyst target | Pick-day close |
+| Positions engine | Stop trail, +1R breakeven, ATR-level trims, MA exits (private) | During the trade |
+| AI note and agent feed | Daily Gemini read of the deltas; versioned public signal summary | After the EOD run |
+| Research-only | R-study features (close location, 20-day return, extension, gap, streak, days to earnings, MA bunching, in-trade day-1 facts) | Varies; not in the app |
+
 ## Configurable parameters
 
 All pipeline parameters live in `scripts/delta_config.py`. Edit that file to change behavior — every consumer (`compute_deltas.py`, `export_db.py`, `dashboard/app.py`) derives its schema from there.
@@ -424,7 +442,9 @@ Results: `knowledge/r-expectancy-2026-12.md`.
 | `BIG_WIN_R` / `N_BUCKETS` / `MIN_BUCKET` (`analyze_r_winners.py`) | `3.0` / `5` / `25` | Winners study: R counted as a big win, quantile buckets per feature, smallest bucket reported. A feature is "steady" when bucket order lines up with mean R in both chronological halves and beats shuffled outcomes. |
 | `INDUSTRY_COLS` (`r_features.py`) | industry RS/momentum/rank-delta columns | Industry delta columns joined to each pick (via its group) for the R study. Add a `deltas.csv` column name to test it. |
 | `ONE_MIN_CHART_URL` (`analyze_r_expectancy.py`) | Yahoo `interval=1m`, ≤7-day windows | 1-minute bars (~30 days back) used to check whether the 5m U&R fill order overstates results. |
-| `MIN_RISK_ATR` | `0.25` | R is sized as if the stop were at least this far (in ATR) below the fill. Undercut-and-rally stops are often cents below the level, which would turn ordinary moves into ±1000R. The stop is not moved; `atr_ret` needs no such floor and is the cross-setup comparison. |
+| `SLIPPAGE_ATR` / `MIN_RISK_ATR` / `TINY_STOP_ATR` (`analyze_r_expectancy.py`) | `0.02` / `0.0` / `0.25` | R after execution cost: R = (move − 2×slip) / (stop distance + slip). A tight undercut-and-rally stop (median ~0.1 ATR) keeps its large R instead of being floored; slippage stops a cents-wide stop from producing ±1000R. U&R results are sensitive to it (0.05 ATR wipes out the U&R 21EMA edge), so replace it with real fill data when available. `MIN_RISK_ATR` is an optional risk floor (0.25 before 2026-12-06); `TINY_STOP_ATR` only sets the `tiny` flag. |
+| `TAIL_R` (`search_r_criteria.py`) | `10.0` | A "tail" trade. `tail_n` / `tail_dates` count them per rule and the distinct dates they came from, so a rule's long tail can be judged repeatable or lucky. |
+| `D1_R_EDGES` / `D1_CLV_EDGES` (`analyze_r_in_trade.py`) | R −0.5/0/1/3; range thirds | Buckets for the day-1 close (vs the fill, in R; and where it closed in its range) when testing what in-trade facts say about the rest of the trade. |
 | `RSI_PERIOD` / `RSI_CUTS` | `3` / `30, 50, 70` | Wilder RSI(3) at the pick-day close and the cutoffs reported for `pdh` (fixed before the first run). |
 | `TIGHT_BARS` / `TIGHT_RANGE_ATR` | `5` / `1.0` | The `tight` slice: 5-day mean range/ATR below 1.0, the app's Coiled tightness test. |
 | `SWING_WING` / `SWING_LOOKBACK` | `2` / `20` | A swing low is lower than 2 bars on each side; the latest one below the pick-day close within 20 sessions. |

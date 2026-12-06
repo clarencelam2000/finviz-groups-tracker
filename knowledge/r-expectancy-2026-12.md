@@ -23,7 +23,85 @@ Two things move the number on the prior-day-high entry:
 
 The Morning list (Focus top-100) beats the full list by ~0.1 ATR on most setups, still ≤ 0.
 
+## Round 3 (owner feedback, 2026-12-06): tight stops count, tail counts, in-trade facts
+
+Owner: "Undercut rally stops being a tenth of an ATR wide is a feature not a bug. 40R trades are
+what we look for." And: in-trade facts are fair game if they could go in the app later.
+
+### R without the 0.25-ATR floor; slippage instead
+
+The 0.25-ATR risk floor shrank a real 0.1-ATR-stop winner by ~2.5x. It is gone (`MIN_RISK_ATR`
+= 0). Without any floor a cents-wide stop gives ±6,000R (U&R prior low, no slippage), which is
+not a real result. So R now charges `SLIPPAGE_ATR` = 0.02 ATR per side (6 cents on a $3-ATR
+stock): the fill is 0.02 ATR worse and a stop-out exits 0.02 ATR worse.
+
+U&R results depend heavily on that number (Ariel exit, per-date mean R, 38 dates):
+
+| Setup | floor 0.25, no slip (old) | no floor, slip 0.02 (new default) | no floor, slip 0.05 |
+|---|---|---|---|
+| U&R 21EMA (5m) | +0.35 | **+1.01** | +0.07 |
+| U&R prior low (5m) | +0.23 | **+0.57** | −0.14 |
+| U&R 50SMA (5m) | +0.28 | **+0.85** | 0.00 |
+| U&R swing low (5m) | +0.15 | +0.19 | −0.36 |
+| PDH 5m / ORH 5m / pivot30 | −0.07 / −0.03 / −0.08 | −0.11 / −0.11 / −0.34 | −0.18 / −0.21 / −0.58 |
+
+**What we don't know:** the owner's real slippage on these fills. The edge holds at 2 cents per
+$1 of ATR and is gone at 5. The fills in the positions store would answer it (R-EXP-SLIPPAGE).
+
+### Tail trades (10R+) are repeatable on U&R, not one-offs
+
+New columns: `tail_n` (trades ≥ `TAIL_R` = 10R) and `tail_dates` (distinct pick dates they came
+from). Ariel exit: U&R prior low 145 tail trades from 126 names on 37 of 38 dates; U&R 21EMA 53
+from 45 names on 27 dates; U&R 50SMA 31 on 23 dates. PDH 5m has 5. With the floor gone, mean R
+is driven by the tail (a rule's top 3 trades are 70–90% of its winning R), so `tail_dates` is
+the better "is this repeatable" check than `ex_top3`, which removes exactly the trades wanted.
+
+### What separates winners, re-run on the new R
+
+Steady in both halves and above the shuffle line, ≥ 60 trades in the best bucket:
+- **Tighter stop = better on U&R.** The tightest fifth of stops (under ~0.03 ATR) is the best
+  bucket on U&R 21EMA (+3.2R) and prior low (+1.4R). This is partly built in: at 0.02 slippage a
+  tight stop multiplies the same move into more R. It is the owner's point, and the most
+  slippage-sensitive bucket.
+- **21EMA reclaim after a down month.** Perf Month ≤ −1.2% is the best fifth on the 5m U&R 21EMA
+  (+3.1R, ex-top-3 +1.0R) and on the 30m version (+1.0R). It held under the old R too.
+- **Weaker group on the swing-low and 50SMA reclaims.** Worse group mid-horizon rank and lower group
+  momentum are the better buckets.
+- The 2-feature rule search still finds nothing above the noise line on U&R 21EMA (noise 10.8R:
+  with tail-driven R, random rules reach high means). 22 rules clear it elsewhere, mostly U&R
+  prior low; each one is a single try out of 651k.
+
+### In-trade facts: day-1 close (`analyze_r_in_trade.py`, engine exit)
+
+The engine makes no decision at the day-1 close, so the rest of the trade is visible. Trades still
+on at the entry-day close, bucketed by that close vs the fill in R:
+
+| Setup | Day-1 close red — final R (below −0.5R / −0.5R to 0) · share of the setup's 10R+ trades | Day-1 close ≥ +3R — final R · share of 10R+ |
+|---|---|---|
+| U&R prior low | −0.95 / −0.55 · 2% | +8.1 · 91% |
+| U&R 21EMA | −1.03 / 0.00 · 6% | +9.2 · 83% |
+| U&R swing low | −1.73 / −0.55 · 0% | +7.4 · 87% |
+| PDH 5m | −0.71 / −0.28 · 8% | (4 trades) |
+| ORH 5m | −0.77 / −0.46 · 11% | (9 trades) |
+
+- A red day-1 close almost never became a 10R+ trade (0–11% of them), so a day-1 red cut (the
+  Ariel rule) costs little of the tail. That matches Ariel beating the engine.
+- On U&R, 83–91% of 10R+ winners were already ≥ +3R at the day-1 close. With a ~0.1-ATR stop,
+  +3R is about a 0.3-ATR close above the fill, so the tail shows itself on day 1.
+- Closing in the top third of the day's range on day 1: same direction on every setup.
+- Candidate app fact (not built): the day-1 close in R on a held position (R-EXP-DAY1-FACT).
+
+### Why 1-minute bars (and why 5-minute is enough to trade)
+
+1m bars were a one-time check, not a trading need. When a 5m bar both dips under the stop and
+crosses back over the level, the 5m data can't say which came first; the study assumes the cross
+came first. 1m bars over the 9 days Yahoo still has showed that assumption overstates U&R by about
+0.15–0.25R (old R). That calibrates the 5m numbers. Nothing needs 1m going forward, and only 5m is
+proposed for archiving (R-EXP-5M-ARCHIVE).
+
 ## Passes 2–3, 5m/1m entries, winners and rule search (added 2026-12-06, later the same day)
+
+> Numbers in this section use the old 0.25-ATR risk floor (see Round 3 above for the current R).
 
 Scripts: `analyze_r_expectancy.py` (adds `engine` and `ariel` exits, 5m and 1m entries),
 `r_features.py` (joins app features), `search_r_criteria.py --app` (2-feature rule search),
@@ -158,7 +236,7 @@ Morning list, +0.44R / 27% win (264 trades, 38 dates); U&R of the 50SMA / swing 
    bar (filling at the level showed +0.28R; at the bar close −0.10R). The owner buys the cross
    itself, which needs 5-minute bars (R-EXP-5M). So the 30m U&R numbers are a conservative read of
    the owner's entry.
-4. **R floor.** U&R stops are often cents under the level (median 0.15 ATR, a quarter under
+4. **R floor (replaced 2026-12-06 by `SLIPPAGE_ATR`, see Round 3).** U&R stops are often cents under the level (median 0.15 ATR, a quarter under
    0.07 ATR); unfloored R reached ±10,000R. `MIN_RISK_ATR` = 0.25 sizes R as if the stop were at
    least 0.25 ATR away; `atr_ret` needs no floor. Fills at the stop are exact, so tight-stop
    setups (pivot30: 81% of stops under 0.25 ATR) are flattered by ignoring slippage.

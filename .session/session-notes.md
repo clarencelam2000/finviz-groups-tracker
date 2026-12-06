@@ -179,3 +179,11 @@
 - R-EXP-5M-ARCHIVE: owner decision.
 - R-EXP-PICKS-GAP: picks history is missing 10-19→10-30 and 11-04→11-19.
 - R-EXP-SCOREBOARD: still waiting for a stable edge.
+
+### 2026-12-06 addendum — R study round 3 (owner feedback)
+
+- Replaced the 0.25-ATR R floor with `SLIPPAGE_ATR` = 0.02 per side. Tight U&R stops now keep their large R; U&R 21EMA Ariel is +1.01R, and is gone at 0.05 slippage (R-EXP-SLIPPAGE).
+- Added `tail_n` / `tail_dates` (10R+ trades and the dates they came from) to the rule search.
+- New `scripts/analyze_r_in_trade.py`: red day-1 closes almost never become 10R+ trades; 83–91% of U&R 10R+ winners were ≥ +3R at the day-1 close. Candidate app fact: R-EXP-DAY1-FACT.
+- Committed `knowledge/app-feature-inventory.md` and a README summary table.
+- 1m bars were a one-time calibration of the 5m fill order. Only 5m is proposed for archiving.
