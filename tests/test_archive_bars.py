@@ -181,3 +181,25 @@ class TestFirstRunBackfill:
 
         with pytest.raises(urllib.error.HTTPError):
             ab.fetch_with_fallback("AAA", ["60d", "59d"], fetch_one)
+
+
+class TestFiveMinute:
+    def test_5m_grid_keeps_1555_and_drops_off_grid_and_unfinished(self):
+        stamps = [_ts(2026, 12, 3, 9, 25), _ts(2026, 12, 3, 9, 35), _ts(2026, 12, 3, 9, 37),
+                  _ts(2026, 12, 3, 15, 55), _ts(2026, 12, 3, 16, 0)]
+        rows = ab.bars_from_chart(_payload(stamps), "AAPL", datetime(2026, 12, 4, 12, 0, tzinfo=ET), "5m")
+        assert [r["ts_et"] for r in rows] == ["2026-12-03 09:35", "2026-12-03 15:55"]
+        live = ab.bars_from_chart(_payload([_ts(2026, 12, 3, 10, 0)]), "AAPL",
+                                  datetime(2026, 12, 3, 10, 4, tzinfo=ET), "5m")
+        assert live == []                       # bar 10:00-10:05 not finished at 10:04
+
+    def test_5m_folder_is_separate_from_30m(self, tmp_path):
+        p5 = ab.target_path(tmp_path, datetime(2026, 12, 5).date(), "5m")
+        assert p5.relative_to(tmp_path).as_posix() == "5m/2026/2026-W49.csv.gz"
+        ab.write_gz(p5, [{"ticker": "A", "ts_et": "2026-12-03 09:35", "close": "1"}])
+        assert ab.archive_files(tmp_path, "5m") == [p5] and ab.archive_files(tmp_path) == []
+        assert ab.high_water_marks(tmp_path, interval="5m") == {"A": "2026-12-03 09:35"}
+        assert ab.high_water_marks(tmp_path) == {}
+
+    def test_5m_chart_url(self):
+        assert "interval=5m" in ab.ARCHIVE_CHART_URL.format(sym="A", range="1mo", interval="5m")
