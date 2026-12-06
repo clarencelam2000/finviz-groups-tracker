@@ -49,7 +49,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install dependencies
-        # archive_bars.py needs only pandas (to read picks.csv) plus the stdlib.
+        # archive_bars.py needs only pandas (to read the monthly picks history) plus the stdlib.
         run: pip install pandas==2.2.2
       - name: Check out the bars branch
         run: |

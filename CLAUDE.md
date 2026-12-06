@@ -70,6 +70,8 @@ data/
   finviz_sector_industry_map.json  # static; sector→industry containment tree; re-seed if Finviz restructures
   finviz_sector_industry_map.csv   # flat (finviz_sector, finviz_industry) pairs; for pandas joins
   picks/
+    history/picks_YYYY-MM.csv # append-only picks history, ONE FILE PER MONTH (PICKS-CSV-SIZE #455); read/write only via scripts/picks_store.py
+    picks_latest.csv          # max-date slice of the history — what the PWA reads
     display_methodology.json  # versioned display/scoring constants for Picks (All/Focus); see § Picks pipeline
     ariel_match_config.json   # documentation-only Ariel-match constants; no anti-drift guard (see § Picks pipeline)
     eval/group_scores.csv     # DERIVED (rebuilt daily, not append-only): picks alpha scoreboard; see scripts/evaluate_picks.py

@@ -1,7 +1,7 @@
 name: Daily Picks Scrape
 # Stage-2 stock-picks scraper (Phase 2 of planning/stock-picks-from-leading-groups.md).
 # Selects leading groups from data/industries/deltas.csv and logs individual stock
-# rows into data/picks/picks.csv. Runs on Azure IPs (GitHub Actions) — Cloudflare
+# rows into data/picks/history/picks_YYYY-MM.csv (monthly, PICKS-CSV-SIZE #455). Runs on Azure IPs (GitHub Actions) — Cloudflare
 # blocks the headless screener scrape from Google Cloud IPs.
 # PICKS-2-CRON: scheduled primarily via the Cloudflare `finviz-cron-dispatcher`
 # Worker (worker-cron/), which POSTs a workflow_dispatch once its dependency

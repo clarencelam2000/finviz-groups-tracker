@@ -36,6 +36,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -43,10 +44,15 @@ import pandas as pd
 
 # Bumped only by a human editing this file. Contract: additive-only within a major.
 # major.minor — consumers trust a minor bump blindly and must halt on a major bump.
-SCHEMA_VERSION = "1.0"
+# 2.0 (2026-12-06, PICKS-CSV-SIZE #455): the picks history moved from one file to monthly
+# files, so manifest history.picks_history now names a directory and the new
+# history.picks_history_files lists the month files. latest_signals.json is unchanged.
+SCHEMA_VERSION = "2.0"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "data" / "api"
+# Monthly picks history folder (PICKS-CSV-SIZE, #455), repo-relative.
+PICKS_HISTORY_REL = "data/picks/history"
 
 # Canonical ATR-extension band thresholds. SOURCE OF TRUTH is the PWA display
 # constants ATR_EXT_ACTIONABLE / ATR_EXT_TRIM (docs/CLAUDE.md § PWA display thresholds
@@ -167,8 +173,17 @@ def build_signals(industries: pd.DataFrame, sectors: pd.DataFrame,
     return out
 
 
+def picks_history_files(root: Path = REPO_ROOT) -> list[str]:
+    """Repo-relative paths of the monthly picks history files, oldest first."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import picks_store
+    return [f.relative_to(root).as_posix()
+            for f in picks_store.history_files(root / PICKS_HISTORY_REL)]
+
+
 def build_manifest(industries: pd.DataFrame, sectors: pd.DataFrame,
-                   picks: pd.DataFrame, branch: str, as_of: str | None) -> dict:
+                   picks: pd.DataFrame, branch: str, as_of: str | None,
+                   history_files: list[str] | None = None) -> dict:
     """Pure builder for manifest.json — the self-describing index + config."""
     return {
         "schema_version": SCHEMA_VERSION,
@@ -189,7 +204,10 @@ def build_manifest(industries: pd.DataFrame, sectors: pd.DataFrame,
             "industries_snapshots": "data/industries/snapshots.csv",
             "industries_deltas": "data/industries/deltas.csv",
             "benchmark_snapshots": "data/benchmark/snapshots.csv",
-            "picks_history": "data/picks/picks.csv",
+            # Directory of monthly CSVs (picks_YYYY-MM.csv); concatenate the files
+            # listed in picks_history_files for the full history.
+            "picks_history": PICKS_HISTORY_REL + "/",
+            "picks_history_files": list(history_files or []),
             "picks_latest": "data/picks/picks_latest.csv",
         },
         # Config constants a consumer needs to DERIVE display bands itself, so we never
@@ -221,7 +239,8 @@ def main() -> None:
 
     branch = _current_branch()
     signals = build_signals(industries, sectors, picks, branch)
-    manifest = build_manifest(industries, sectors, picks, branch, signals["as_of"])
+    manifest = build_manifest(industries, sectors, picks, branch, signals["as_of"],
+                              history_files=picks_history_files())
 
     (out_dir / "latest_signals.json").write_text(json.dumps(signals, indent=2) + "\n")
     (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

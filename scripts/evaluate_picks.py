@@ -39,9 +39,12 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from delta_config import RS_BENCHMARK_TICKER  # noqa: E402
+import picks_store  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
+# Monthly picks history (PICKS-CSV-SIZE, #455); read via picks_store, which also accepts
+# a single CSV file path (tests / legacy copies).
+PICKS_CSV = ROOT / "data" / "picks" / "history"
 INDUSTRY_SNAPSHOTS_CSV = ROOT / "data" / "industries" / "snapshots.csv"
 BENCHMARK_CSV = ROOT / "data" / "benchmark" / "snapshots.csv"
 SCORES_CSV = ROOT / "data" / "picks" / "eval" / "group_scores.csv"
@@ -73,12 +76,8 @@ def load_selected_groups(picks_csv: Path = PICKS_CSV) -> pd.DataFrame:
     Empty/headers-only picks.csv -> empty frame with those columns.
     """
     cols = ["pick_date", "group", "buckets", "selector_version"]
-    if not picks_csv.exists():
-        return pd.DataFrame(columns=cols)
-    df = pd.read_csv(
-        picks_csv, usecols=["date", "list_category", "selector_version", "group"],
-        dtype=str,
-    )
+    df = picks_store.load_history_df(
+        picks_csv, usecols=["date", "list_category", "selector_version", "group"])
     if len(df) == 0:
         return pd.DataFrame(columns=cols)
     grouped = (

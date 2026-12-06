@@ -1,6 +1,6 @@
 {
-  "schema_version": "1.0",
-  "generated_at": "2026-12-05T04:36:20Z",
+  "schema_version": "2.0",
+  "generated_at": "2026-12-06T17:42:26Z",
   "as_of": "2026-12-04",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -16,7 +16,16 @@
     "industries_snapshots": "data/industries/snapshots.csv",
     "industries_deltas": "data/industries/deltas.csv",
     "benchmark_snapshots": "data/benchmark/snapshots.csv",
-    "picks_history": "data/picks/picks.csv",
+    "picks_history": "data/picks/history/",
+    "picks_history_files": [
+      "data/picks/history/picks_2026-06.csv",
+      "data/picks/history/picks_2026-07.csv",
+      "data/picks/history/picks_2026-08.csv",
+      "data/picks/history/picks_2026-09.csv",
+      "data/picks/history/picks_2026-10.csv",
+      "data/picks/history/picks_2026-11.csv",
+      "data/picks/history/picks_2026-12.csv"
+    ],
     "picks_latest": "data/picks/picks_latest.csv"
   },
   "config": {

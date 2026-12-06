@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import probe_picks  # noqa: E402  (reuse _parse_table, PAGE_SIZE, SCREENER_READY_SELECTOR)
 import replay_picks  # noqa: E402  (reuse the server-side Focus reconstruction — issue #293)
 import session_config  # noqa: E402
+import picks_store  # noqa: E402  (monthly picks history — PICKS-CSV-SIZE, #455)
 from collect import NYSE_HOLIDAYS, _is_trading_day  # noqa: E402  (reuse holiday table only — NOT trading_date's rollback)
 import price_history  # noqa: E402  (21EMA reclaim reference — BARS-P1)
 from pick_status import (  # noqa: E402
@@ -56,7 +57,8 @@ CONFIG_PATH = PICKS_DIR / "screener_config.json"
 PICKS_LATEST_PATH = PICKS_DIR / "picks_latest.csv"
 # Full picks history (append-only, last-write-wins per date). Read only by
 # select_reference_picks()'s fallback when picks_latest.csv is already dated today.
-PICKS_HISTORY_PATH = PICKS_DIR / "picks.csv"
+# Monthly picks history dir (PICKS-CSV-SIZE, #455); read via picks_store.
+PICKS_HISTORY_PATH = PICKS_DIR / "history"
 
 # Provisional morning store (ADR-013 Decision 4). append-only history + latest-date slice.
 # Kept as module-level constants (rather than only a function) so existing callers/tests
@@ -459,8 +461,8 @@ def select_reference_picks(latest_rows: list, history_path, today_str: str) -> t
     (source "picks_latest"). If picks_latest is already dated today or later — a
     picks run wrote mid-session, as on 2026-12-02 when collect_picks.yml's GitHub
     schedule backstop fired ~19h late at 13:21 ET — the run falls back to the most
-    recent date strictly before today in the full history (source "picks.csv"),
-    which a same-day write never touches (picks.csv is last-write-wins per date).
+    recent date strictly before today in the full history (source "picks_history"),
+    which a same-day write never touches (the history is last-write-wins per date).
     Before this fallback the pre-close run refused and that day's read was lost.
 
     `rows` is [] and `picks_date` None when no date before today exists anywhere;
@@ -475,10 +477,7 @@ def select_reference_picks(latest_rows: list, history_path, today_str: str) -> t
 
     def _iter(src):
         if isinstance(src, (str, Path)):
-            if not Path(src).exists():
-                return
-            with open(src, newline="", encoding="utf-8") as f:
-                yield from csv.DictReader(f)
+            yield from picks_store.iter_history_rows(src)
         else:
             yield from src
 
@@ -491,7 +490,7 @@ def select_reference_picks(latest_rows: list, history_path, today_str: str) -> t
             best_date, best_rows = d, [r]
         elif d == best_date:
             best_rows.append(r)
-    return best_rows, best_date, "picks.csv"
+    return best_rows, best_date, "picks_history"
 
 
 def load_pick_levels(picks_latest) -> list:
@@ -819,7 +818,7 @@ def main() -> None:
         sys.exit(0)
 
     # Guard (b): the reference picks must be dated strictly before today (falling back
-    # to picks.csv if picks_latest is already dated today), and not stale by more than
+    # to the picks history if picks_latest is already dated today), and not stale by more than
     # MAX_STALE_SESSIONS trading sessions -> exit 1 LOUD, no write.
     today_str = today.strftime("%Y-%m-%d")
     with open(PICKS_LATEST_PATH, newline="", encoding="utf-8") as f:
@@ -829,18 +828,18 @@ def main() -> None:
         sys.exit(1)
 
     # PICKS-SESSION-GUARD fallback: if picks_latest is already dated today (a picks
-    # run wrote mid-session), tag against the latest date before today from picks.csv
+    # run wrote mid-session), tag against the latest date before today from the picks history
     # instead of refusing — the read is still meaningful, and a lost pre-close read
     # is what broke the 2026-12-02 brief.
     ref_rows, picks_max_date, ref_source = select_reference_picks(
         latest_rows, PICKS_HISTORY_PATH, today_str)
     if not ref_rows:
         print(f"No picks dated strictly before today {today_str} in picks_latest.csv or "
-              f"picks.csv — refusing to write.", file=sys.stderr)
+              f"the picks history — refusing to write.", file=sys.stderr)
         sys.exit(1)
     if ref_source != "picks_latest":
         print(f"WARNING: picks_latest.csv is already dated today ({today_str}) — a picks "
-              f"run wrote mid-session. Tagging against {picks_max_date} from picks.csv "
+              f"run wrote mid-session. Tagging against {picks_max_date} from the picks history "
               f"instead.")
     pick_levels = load_pick_levels(ref_rows)
     if not pick_levels:

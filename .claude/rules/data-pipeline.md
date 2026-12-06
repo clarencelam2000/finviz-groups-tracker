@@ -3,7 +3,7 @@
 ## CSV deduplication
 All append operations check for existing `(date, name)` before writing. The `date` column uses `YYYY-MM-DD` in US/Eastern timezone. `collected_at` is ISO 8601 UTC and is NOT part of the uniqueness key — re-running the scraper on the same day updates the timestamp but is treated as the same row.
 
-`data/picks/picks.csv` follows the same convention: its uniqueness key is `(date, list_category, ticker)`, and `collected_at` (added Phase 3e) is a single run-wide UTC timestamp stamped on every row, not part of that key — a same-day re-run of `collect_picks.py` just carries the newer timestamp forward.
+The picks history (`data/picks/history/picks_YYYY-MM.csv`, one file per month since 2026-12-06, read/written only via `scripts/picks_store.py`; formerly the single `data/picks/picks.csv`) follows the same convention: its uniqueness key is `(date, list_category, ticker)`, and `collected_at` (added Phase 3e) is a single run-wide UTC timestamp stamped on every row, not part of that key — a same-day re-run of `collect_picks.py` just carries the newer timestamp forward.
 
 ## Value conventions
 - `perf_*` columns: raw percentage floats (e.g., `2.34` means +2.34%). NOT stored as decimals.
@@ -75,7 +75,7 @@ All scripts must handle header-only CSVs (0 data rows) without crashing. Check `
 
 ## Schema changes to ground-truth CSVs — owner approval required, pure-function-first
 
-Ground-truth CSVs (`data/**/snapshots.csv`, `data/**/deltas.csv`, `data/picks/picks.csv`,
+Ground-truth CSVs (`data/**/snapshots.csv`, `data/**/deltas.csv`, `data/picks/history/picks_*.csv` (formerly `data/picks/picks.csv`),
 `data/picks/picks_latest.csv`, `data/benchmark/snapshots.csv`, `data/picks/sessions/*.csv`) are
 append-only historical records. Adding, removing, or renaming a column in one of these is a
 **high-cost, hard-to-reverse action** — even an "additive, backfilled, two-way-door" migration

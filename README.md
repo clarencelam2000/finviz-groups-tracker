@@ -278,7 +278,7 @@ the private position book is ever written here.
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
-| `SCHEMA_VERSION` | `"1.0"` | major.minor contract version. **Additive-only within a major**; bump the minor for additive fields, the major only for a breaking shape change. Consumers halt on a major bump. |
+| `SCHEMA_VERSION` | `"2.0"` | major.minor contract version. 2.0 (2026-12-06): manifest `history.picks_history` now names the monthly folder `data/picks/history/` and `history.picks_history_files` lists the month files (picks history split, #455); `latest_signals.json` shape unchanged. **Additive-only within a major**; bump the minor for additive fields, the major only for a breaking shape change. Consumers halt on a major bump. |
 | `TOP_N` | `15` | Rows per top-N signal list (emerging leaders / movers / fading). Keeps the file KBs, not MBs. |
 | `MOVERS_WINDOW` | `20` | Lookback (sessions) for the movers/fading `rank_ytd_delta_Nd` column. Must exist in `LOOKBACK_WINDOWS`. |
 | `ATR_BANDS` | `{actionable_max: 4.0, trim_min: 8.0}` | ATR-extension band thresholds **published (not applied)** in the manifest so a consumer derives the band itself. Source of truth is the PWA `ATR_EXT_ACTIONABLE` / `ATR_EXT_TRIM` (`docs/CLAUDE.md`); keep in sync in the same PR. |
@@ -295,6 +295,7 @@ prepending an entry to `data/picks/selector_versions.json` (enforced by tests �
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
+| `PICKS_HISTORY_DIR` | `data/picks/history` | `scripts/picks_config.py`: folder holding the picks history, one CSV per month (`picks_YYYY-MM.csv`, pattern `picks_store.HISTORY_FILE_GLOB`). Split from the single `picks.csv` on 2026-12-06 to stay under GitHub's 50/100 MB file limits (#455). Read/write only through `scripts/picks_store.py`. Renaming the folder or pattern orphans existing files: move them in the same commit. |
 | `SELECTOR_VERSION` | `"v5"` | Monotonic, immutable-once-published selector policy id stamped on every `picks.csv` row. Bump on any selection-logic/constant change. |
 | `DAILY_GROUP_CAP` | `27` | Max **unique** groups scraped per day. A group qualifying in multiple buckets counts once toward this cap but is tagged once per bucket it naturally ranks in (attribution) — a lower-priority bucket backfills past its natural top-N with the next new candidate so dedup doesn't shrink its effective slot yield (v2). Raised 20 -> 27 (v3) to match the exact worst-case sum of all buckets' slots so a fully-packed day never truncates a bucket. Unchanged in v4: the rotation bucket's 10 slots were taken from leaders/accel/rs_new_high, so the sum is still 27 (10+6+1+4+1+1+4). |
 | `ROTATION_SLOTS` | `13` | **v4 (2026-12-02), priority 1 — fills first; 10 → 13 in v5 (EMRG-17, emerging's slots folded in).** Top N groups by `regime_short_long` desc, no other floor. The only bucket that can pick a group turning up from a weak 6–12 month record. Chosen from `analyze_signals.py --compare` (99 dates): top-10 by regime +1.34pp vs the average group at 10 sessions, while every v3 bucket was negative. 0 disables it. |
