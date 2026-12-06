@@ -154,3 +154,28 @@
 
 **Next:** R-EXP-ENGINE (replay advance.js) is the obvious next step.
 
+
+---
+
+## 2026-12-06 — R expectancy passes 2–3, 5m/1m entries, winners + app-feature search (#404, cont.)
+
+**Status:** safe to close once PR #472 merges. Research only, no app change.
+
+**Landed (PR #472):**
+- `analyze_r_expectancy.py`: `engine` exit (line-for-line `advance.js` port, 382/382 parity vs node), `ariel` exit, 5m setups (`pdh5`, `orh5`, `uar5_*`, `_worst`), 1m reruns (`uar1_*`, `pdh1`).
+- New `r_features.py` (app-feature join), `search_r_criteria.py` (2-feature rules, real R + `ex_top3` / shuffle `noise_floor`), `analyze_r_winners.py` (quintile steadiness). Tests in `tests/test_r_research.py`.
+- Findings in `knowledge/r-expectancy-2026-12.md` § Passes 2–3.
+
+**Findings:**
+- U&R bought on the cross is positive at every level (21EMA +0.35R Ariel). Breakouts stay ≤ 0.
+- 1m check says the 5m fill overstates by ~0.15–0.25R.
+- Ariel management is best on 6 of 7 setups.
+- The top 5% of picks hold 57% of the move.
+- Only 8 of 651k rules beat the shuffle without leaning on their top 3 trades.
+
+**Caches:** Yahoo 5m/1m caches live only in gitignored `exports/r_expectancy/` and are perishable.
+
+**Next:**
+- R-EXP-5M-ARCHIVE: owner decision.
+- R-EXP-PICKS-GAP: picks history is missing 10-19→10-30 and 11-04→11-19.
+- R-EXP-SCOREBOARD: still waiting for a stable edge.

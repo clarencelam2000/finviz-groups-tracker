@@ -1,10 +1,10 @@
-# R-multiple expectancy by entry setup — pass 1 (2026-12-06, issue #404)
+# R-multiple expectancy by entry setup — passes 1–3 + winners (2026-12-06, issue #404)
 
 > Research only. Nothing here goes into the app as a verdict (2026-12-05 directive).
 > Script: `scripts/analyze_r_expectancy.py`. Re-run: `python3 scripts/analyze_r_expectancy.py`
 > (~12 min on first run to fetch Yahoo daily bars, ~90 s from cache).
 
-## Headline
+## Pass 1 headline (fixed MA exits)
 
 With a fixed exit (the stop, or a daily close below the 21EMA or 50SMA), **no entry setup makes
 money per trade on the picks list**. Results run from about 0 to −0.3R per trade. Winners do run
@@ -23,7 +23,93 @@ Two things move the number on the prior-day-high entry:
 
 The Morning list (Focus top-100) beats the full list by ~0.1 ATR on most setups, still ≤ 0.
 
-## Setup and data
+## Passes 2–3, 5m/1m entries, winners and rule search (added 2026-12-06, later the same day)
+
+Scripts: `analyze_r_expectancy.py` (adds `engine` and `ariel` exits, 5m and 1m entries),
+`r_features.py` (joins app features), `search_r_criteria.py --app` (2-feature rule search),
+`analyze_r_winners.py` (what separates winners, by quintile). Trades file:
+`exports/r_expectancy/r_trades.csv` (gitignored, 227k rows).
+
+### Headline
+
+1. **How you buy the U&R decides the sign.** Bought on the cross back over the level (5m bars),
+   every U&R level is positive with both real management styles: 21EMA **+0.35R** (Ariel) /
+   +0.21R (engine), 50SMA +0.28 / +0.17, prior low +0.23 / +0.11, swing low +0.15 / +0.17
+   (38 dates). Breakout entries stay slightly negative: PDH 5m −0.07 / −0.16, ORH 5m −0.03 / −0.16,
+   pivot30 −0.08 / −0.19.
+2. **Management matters about as much as the entry.** The Ariel exits (cut on day 1 if red, trim
+   1/3 after 2 days, trail the 10SMA) beat the engine on 6 of 7 setups and beat the pass-1 MA exits
+   everywhere (PDH: −0.27R → −0.07R).
+3. **The money is in a few names.** The top 5% of picks hold 57% of all positive move. The 30
+   biggest moves since 09-11 are mostly repeat names (CDNA, COTY, EXPO, PCOR, PGNY, GRAL, MTD),
+   picked several days running and won from several entry types, held 25–49 sessions, many still
+   open at the end of the data. Being in the right name mattered more than the entry trigger.
+4. **Rule-fishing finds mostly noise.** 651,406 two-feature rules were scored. Only 8 beat the
+   shuffle line (same search with outcomes shuffled within each date) without relying on their top
+   3 trades. The single rules that look best on uar5_ema21 (+2 to +3R) sit *below* that setup's
+   noise line (2.38R Ariel, 4.45R engine), so treat them as a theme, not a filter.
+
+### Does the 5m "best order" fill overstate the U&R?
+
+The owner buys the cross. On 5m bars a bar can dip under the session low and recover inside the
+bar, so the order is unknown (`order_risk`). Two checks:
+- **Worst case** (every `order_risk` fill scored a stop-out, `uar5_*_worst`): 21EMA −0.11R Ariel.
+  This is a floor, not a likely outcome.
+- **1-minute bars** (Yahoo keeps ~30 days, so 2026-11-23 → 12-04, 9 dates, `uar1_*`): 21EMA +0.20R,
+  prior low +0.19 / +0.22. The 5m numbers on the same 9 dates are about 0.15–0.25R higher. So the
+  true edge is roughly the 1m number: smaller, still positive. The owner's point ("filling at the
+  level is fine") holds for the cross-buy; the 30m-close fill in pass 1 was too conservative.
+
+### What separates winners (steady across both halves, above the shuffle line)
+
+The quintile test (`analyze_r_winners.py`) keeps a feature only when the quintile order
+lines up with mean R (Spearman ≥ 0.7, same sign) in both halves and the spread beats the shuffle.
+Facts only, preliminary, a few months of data:
+
+- **Pullback beats extension on the 21EMA reclaim.** Stock down over the last month (Finviz
+  Perf Month in the bottom quintile, ≤ −1.2%) → +0.80R vs ~0 at the top. Same for our own 20-day
+  return. The rule search keeps finding this too (`ret20_pct ≤ −2.6%` in most top uar5_ema21 rules).
+- **Weaker group momentum is not a negative.** Low group RS / momentum paired with a stock pullback
+  shows up in the top rules; PDH 5m's best industry-RS quintile is the *lowest*.
+- **Focus helps on the tight-stop entries.** pivot30: Focus rank 1–24 beats the rest in both
+  halves; uar5_ema21's top Focus-score quintile +0.62R.
+- **Close to the low of day at 10:05 is better** (Morning `atr_from_lod`, pivot30 and U&R prior
+  low). Fill after 10:05 only.
+- **Institutional ownership:** top quintile better on uar5_sma50.
+- **Sector:** Basic Materials worse on U&R (both halves); Consumer Cyclical better on U&R prior low.
+- **`rs_new_high` bucket:** worse on the 21EMA and swing-low U&R (a pullback setup on a name at a
+  new RS high is rare and failed here).
+
+### Rules that cleared the noise line and are not carried by 3 trades
+
+| Setup | Exit | Rule | Trades / dates | R / ex-top-3 |
+|---|---|---|---|---|
+| U&R 50SMA (5m) | engine | closed in the top 15% of the day's range, range ≥ 0.94 ATR | 60 / 21 | +1.58 / +0.69 |
+| U&R prior low (5m) | ariel | all-green bucket and any Ariel match | 129 / 26 | +1.59 / +0.39 |
+| ORH 5m | ariel | industry month rank up ≥ 34 in 5 days, dollar volume ≤ $55M | 134 / 34 | +1.14 / +0.36 |
+| ORH 5m | engine | strong close (CLV ≥ 0.85), Sales Q/Q ≤ 5% | 154 / 33 | +1.24 / +0.35 |
+
+Each is one of 651k tries. Watch them on new data before trusting any.
+
+### Why no capped R now
+
+Pass 1 ranked rules on R capped at +5R so one +100R trade (GMAB, a 0.25-ATR stop and a 26-ATR move)
+could not carry a rule. The owner wants the long tail, and capping hid it. Ranking now uses real R,
+with two guards instead: `ex_top3` (mean R without the 3 best trades) and `top3_share`. `cap` stays
+as a reference column only.
+
+### Data gap found
+
+The picks history has no rows for 2026-10-19 → 10-30 and 11-04 → 11-19 (tracked: R-EXP-PICKS-GAP).
+The 5m sample is 38 dates, not ~60.
+
+### 5-minute bars are perishable
+
+Yahoo serves 5m for ~60 days and 1m for ~30. They are cached only in gitignored
+`exports/r_expectancy/bars5m/` and `bars1m/`. Archiving them the way 30m bars are archived
+(ADR-015) is an owner decision (R-EXP-5M-ARCHIVE).
+
+## Pass 1 setup and data
 
 - 29,219 picks rows, 90 dates (2026-06-25 → 2026-12-04), 21,306 unique (date, ticker) with a next
   session. Yahoo daily bars for 1,577 of 1,587 tickers (10 return none: CNTA, CPRX, GTLS, HONIV, I,
@@ -99,7 +185,7 @@ No primary source was found for Ariel Hernandez or J Law; everything is secondha
 
 ## Next
 
-- **R-EXP-ENGINE** — replay the owner's real management (`advance.js`: trims, +1R breakeven, MA exits).
-- **R-EXP-ARIEL** — Ariel-style trims + MA trail as a third pass.
-- **R-EXP-5M** — 5-minute bars to score the U&R cross and 5-minute ORH close as actually traded.
+- Done 2026-12-06: R-EXP-ENGINE, R-EXP-ARIEL, R-EXP-5M, R-EXP-1M, R-EXP-FEATURES (above).
+- **R-EXP-5M-ARCHIVE** — owner decision: archive 5m bars to the `bars` branch before they expire.
+- **R-EXP-PICKS-GAP** — find out why picks history is missing two date ranges.
 - **R-EXP-SCOREBOARD** — `ticker_scores.csv` + a facts-only chip, only once something shows an edge.

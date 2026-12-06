@@ -406,13 +406,24 @@ for the full pipeline description. Unlike every other collector in this table, i
 Research only (manual run, nothing in CI, nothing the app reads). Scores every pick as a trade on
 the next session with each of the owner's entry setups: prior-day-high break (`pdh`), undercut and
 rally of four levels (`uar_*`), 30-minute opening-range-high break (`orh30`) and the 30-minute
-pivot (`pivot30`). Exit = the stop or a daily close below the 21EMA / 50SMA. Daily bars from Yahoo,
-30-minute bars from the `bars` branch. Results: `knowledge/r-expectancy-2026-12.md`.
+pivot (`pivot30`), plus the 5-minute versions (`pdh5`, `orh5`, `uar5_*`: the owner's actual
+cross / 5-minute-close triggers). Each fill is managed four ways: the stop or a daily close below
+the 21EMA / 50SMA (pass 1), the owner's real engine (`advance.js` port, pass 2) and Ariel-style
+rules (pass 3). Daily and 5-minute bars from Yahoo, 30-minute bars from the `bars` branch.
+`scripts/search_r_criteria.py` then scores every filter and filter pair on the trades file.
+Results: `knowledge/r-expectancy-2026-12.md`.
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
 | `ENTRY_WINDOW_SESSIONS` | `1` | Sessions after the pick date in which an entry may happen. Only 1 is implemented (the list rebuilds nightly). |
-| `EXIT_RULES` | `ema21, sma50` | Daily-close MA exits scored side by side; every trade also exits at its stop. |
+| `EXIT_RULES` | `ema21, sma50, engine, ariel` | Management rules scored side by side. `ema21`/`sma50`: the stop or the first daily close below that MA. `engine`: line-for-line port of `worker-positions/src/advance.js` (parity-checked against the JS on 382 random trades). `ariel`: see `ARIEL_*`. |
+| `ENGINE_BREAKEVEN_R` / `ENGINE_TRIM_START_ATR` / `ENGINE_TRIM_PCT` / `ENGINE_TWO_CLOSE_EXIT` / `ENGINE_SEVERE_BREAKDOWN_ATR` | `1.0` / `7` / `0.1` / `2` / `3.0` | Mirror `ENGINE_CONFIG` in `worker-positions/src/advance.js`; change both together. |
+| `ARIEL_TRIM_AFTER` / `ARIEL_TRIM_FRAC` / `ARIEL_TRAIL_SMA` | `2` / `1/3` / `10` | Ariel-style pass: exit at the close of the first session after entry if below the fill; at the close `ARIEL_TRIM_AFTER` sessions after entry, sell `ARIEL_TRIM_FRAC` if in profit and raise the stop to breakeven; the rest exits on a close below the 10SMA. Rules are from secondhand sources. |
+| `INTRADAY_CHART_URL` / `INTRADAY_MINUTES` | Yahoo `range=60d&interval=5m` / `5` | 5-minute bars for the `*5` setups, cached gzip under `exports/r_expectancy/bars5m/`. Yahoo serves only ~60 days, so these are perishable; `--fetch-5m` fetches missing symbols. |
+| `MIN_TRADES` / `MIN_DATES` / `CAP_R` / `QUANTILES` (`search_r_criteria.py`) | `60` / `15` / `5.0` / `0.2..0.8` | Criteria search: smallest subset a rule may select, a reference-only capped-R column (ranking uses real R with `ex_top3`/`top3_share` guards), and the quintile cuts used as thresholds. Rules rank by their worse chronological half. |
+| `BIG_WIN_R` / `N_BUCKETS` / `MIN_BUCKET` (`analyze_r_winners.py`) | `3.0` / `5` / `25` | Winners study: R counted as a big win, quantile buckets per feature, smallest bucket reported. A feature is "steady" when bucket order lines up with mean R in both chronological halves and beats shuffled outcomes. |
+| `INDUSTRY_COLS` (`r_features.py`) | industry RS/momentum/rank-delta columns | Industry delta columns joined to each pick (via its group) for the R study. Add a `deltas.csv` column name to test it. |
+| `ONE_MIN_CHART_URL` (`analyze_r_expectancy.py`) | Yahoo `interval=1m`, ≤7-day windows | 1-minute bars (~30 days back) used to check whether the 5m U&R fill order overstates results. |
 | `MIN_RISK_ATR` | `0.25` | R is sized as if the stop were at least this far (in ATR) below the fill. Undercut-and-rally stops are often cents below the level, which would turn ordinary moves into ±1000R. The stop is not moved; `atr_ret` needs no such floor and is the cross-setup comparison. |
 | `RSI_PERIOD` / `RSI_CUTS` | `3` / `30, 50, 70` | Wilder RSI(3) at the pick-day close and the cutoffs reported for `pdh` (fixed before the first run). |
 | `TIGHT_BARS` / `TIGHT_RANGE_ATR` | `5` / `1.0` | The `tight` slice: 5-day mean range/ATR below 1.0, the app's Coiled tightness test. |
