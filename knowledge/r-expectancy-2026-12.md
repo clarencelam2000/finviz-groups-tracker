@@ -45,6 +45,14 @@ U&R results depend heavily on that number (Ariel exit, per-date mean R, 38 dates
 | U&R swing low (5m) | +0.15 | +0.19 | −0.36 |
 | PDH 5m / ORH 5m / pivot30 | −0.07 / −0.03 / −0.08 | −0.11 / −0.11 / −0.34 | −0.18 / −0.21 / −0.58 |
 
+**Re-run on the 5m archive (same day):** the 5m bars feeding the trades are identical to the cache
+(checked session by session; the archive's extra sessions are for tickers with no pick in the
+window). Yet two back-to-back runs gave U&R 21EMA +1.01 → +1.02, 50SMA +0.85 → +0.84, prior low
++0.57 → **+0.43**, swing low +0.19 → **+0.46**, with trade counts moving ~0.5% (prior low 3,512 →
+3,496). The cause is not pinned down (a daily-bar refresh between runs is a guess, unverified;
+R-EXP-REPRO). A ~0.5% change in trades moving the average by 0.1–0.3R shows how tail-driven the
+per-trade average is; read the tail counts alongside it.
+
 **What we don't know:** the owner's real slippage on these fills. The edge holds at 2 cents per
 $1 of ATR and is gone at 5. The fills in the positions store would answer it (R-EXP-SLIPPAGE).
 
@@ -54,7 +62,8 @@ New columns: `tail_n` (trades ≥ `TAIL_R` = 10R) and `tail_dates` (distinct pic
 from). Ariel exit: U&R prior low 145 tail trades from 126 names on 37 of 38 dates; U&R 21EMA 53
 from 45 names on 27 dates; U&R 50SMA 31 on 23 dates. PDH 5m has 5. With the floor gone, mean R
 is driven by the tail (a rule's top 3 trades are 70–90% of its winning R), so `tail_dates` is
-the better "is this repeatable" check than `ex_top3`, which removes exactly the trades wanted.
+the better "is this repeatable" check than `ex_top3`, which removes exactly the trades wanted
+(`ex_top3` was dropped from the scripts for that reason).
 
 ### What separates winners, re-run on the new R
 
@@ -173,19 +182,22 @@ Each is one of 651k tries. Watch them on new data before trusting any.
 
 Pass 1 ranked rules on R capped at +5R so one +100R trade (GMAB, a 0.25-ATR stop and a 26-ATR move)
 could not carry a rule. The owner wants the long tail, and capping hid it. Ranking now uses real R,
-with two guards instead: `ex_top3` (mean R without the 3 best trades) and `top3_share`. `cap` stays
-as a reference column only.
+with two guards instead: `ex_top3` (mean R without the 3 best trades) and `top3_share`. Both
+(and the `cap` column) were removed later the same day at the owner's request: nothing ranked on
+them, and the worse-half `floor` already stops one monster trade from carrying a rule (it lands in
+one half only). `tail_n` / `tail_dates` now show how repeatable a rule's big winners are. The
+ex-top-3 figures quoted in this doc are from before that change.
 
 ### Data gap found
 
 The picks history has no rows for 2026-10-19 → 10-30 and 11-04 → 11-19 (tracked: R-EXP-PICKS-GAP).
 The 5m sample is 38 dates, not ~60.
 
-### 5-minute bars are perishable
+### 5-minute bars: archived since 2026-12-06
 
-Yahoo serves 5m for ~60 days and 1m for ~30. They are cached only in gitignored
-`exports/r_expectancy/bars5m/` and `bars1m/`. Archiving them the way 30m bars are archived
-(ADR-015) is an owner decision (R-EXP-5M-ARCHIVE).
+Yahoo serves 5m for ~60 days and 1m for ~30. 5m bars are now archived weekly on the `bars` branch
+(`5m/`, ADR-015 amendment), seeded back to 2026-09-11 from the local cache; the study reads them
+from there. 1m stays a cache-only, one-time check (`exports/r_expectancy/bars1m/`).
 
 ## Pass 1 setup and data
 

@@ -187,3 +187,10 @@
 - New `scripts/analyze_r_in_trade.py`: red day-1 closes almost never become 10R+ trades; 83–91% of U&R 10R+ winners were ≥ +3R at the day-1 close. Candidate app fact: R-EXP-DAY1-FACT.
 - Committed `knowledge/app-feature-inventory.md` and a README summary table.
 - 1m bars were a one-time calibration of the 5m fill order. Only 5m is proposed for archiving.
+
+### 2026-12-06 addendum 2: ex-top-3 removed, 5m archive live
+
+- Removed `ex_top3`, `top3_share` and the `cap` column from the search and winners scripts (owner: "I don't get it"). Nothing ranked on them; the worse-half `floor` and `tail_n`/`tail_dates` remain.
+- 5m bars are now archived. `archive_bars.py --interval 5m` runs weekly beside 30m. I seeded `bars` directly (commit ad60721e) with 13 weekly files covering 2026-09-11 → 12-04. Data before ~10-07 can no longer be fetched from Yahoo.
+- Fixed `load_30m`: it read every file on the branch and would have mixed in the 5m bars. The R study now reads 5m from the archive.
+- First scheduled 5m run: the Saturday after merge. Check the Actions log for "5m archive: … bars newer than the archive".
