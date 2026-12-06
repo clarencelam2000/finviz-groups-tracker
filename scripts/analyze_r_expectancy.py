@@ -69,10 +69,11 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import picks_store  # noqa: E402
 import price_history  # noqa: E402
+from picks_config import PICKS_HISTORY_DIR  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-PICKS_CSV = ROOT / "data" / "picks" / "picks.csv"
 BENCHMARK_CSV = ROOT / "data" / "benchmark" / "snapshots.csv"
 # CACHE_DIR — raw Yahoo daily chart JSON per symbol, the Focus-membership cache and the
 # trades output. Under the gitignored exports/: daily bars are re-fetchable (ADR-015).
@@ -121,13 +122,10 @@ except Exception:  # pragma: no cover
 PICK_COLS = ["date", "list_category", "ticker", "Price", "High", "Low", "ATR"]
 
 
-def load_picks(path: Path = PICKS_CSV) -> pd.DataFrame:
-    """Picks history, only the columns this study needs.
-
-    TODO(#455): switch to scripts/picks_store.load_picks_history() once that PR merges;
-    picks.csv is being split by month and this direct read will break then.
-    """
-    df = pd.read_csv(path, usecols=PICK_COLS, dtype=str)
+def load_picks(path: Path = PICKS_HISTORY_DIR) -> pd.DataFrame:
+    """Picks history (all monthly files, via picks_store), only the columns this study
+    needs. `path` may be the history folder or a single CSV file."""
+    df = picks_store.load_history_df(path, usecols=PICK_COLS)
     for c in ["Price", "High", "Low", "ATR"]:
         df[c] = pd.to_numeric(df[c], errors="coerce")
     return df

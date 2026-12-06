@@ -248,3 +248,15 @@ def test_summarize_collapses_to_dates():
     assert s["exp_pooled"] == pytest.approx(0.5) and s["exp_dated"] == pytest.approx(0.0)
     assert s["win_rate"] == pytest.approx(0.75) and s["stop_share"] == pytest.approx(0.25)
     assert rx.summarize(t.iloc[:0])["n"] == 0
+
+
+def test_load_picks_reads_monthly_history(tmp_path):
+    hist = tmp_path / "history"
+    hist.mkdir()
+    hdr = "date,list_category,ticker,Price,High,Low,ATR,extra\n"
+    (hist / "picks_2026-11.csv").write_text(hdr + "2026-11-30,a,AAA,10,11,9,0.5,x\n")
+    (hist / "picks_2026-12.csv").write_text(hdr + "2026-12-01,a,BBB,20,21,19,1.0,y\n")
+    df = rx.load_picks(hist)
+    assert list(df.columns) == rx.PICK_COLS
+    assert list(df["ticker"]) == ["AAA", "BBB"]
+    assert df["High"].tolist() == [11.0, 21.0]
