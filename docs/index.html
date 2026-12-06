@@ -1078,8 +1078,8 @@
         { id: 'launch_ready', label: 'Launch-ready', tabs: ['picks'],
           oneLiner: "Whether a stock is coiled just under its 52-week high (little overhead supply), not stretched, with a quiet recent range — green Coiled is the setup; amber Near high, extended has already run; red Overhead has a wall of sellers above.",
           detail: 'ohMag = % below the 52-week high (from Finviz \'52W High\'); ext = atr_ext_50. Coiled: ohMag ≤ 8%, 0 < ext ≤ 3×, and tight — the average of the last 5 days\' Day range / ATR is under 1.0 (or, for names with under 3 days of range history, Finviz weekly volatility ÷ monthly volatility is under 0.9). Near high, extended: ohMag ≤ 8% and ext > 3× (a stock extended but not near its high gets no chip here). Overhead: ohMag > 20%. Otherwise no chip. Display-only — does not feed Focus scoring or sorting (LAUNCH_NEAR_HIGH_PCT / LAUNCH_CALM_EXT_MAX / LAUNCH_OVERHEAD_PCT / LAUNCH_TIGHT_RANGE_ATR / LAUNCH_TIGHT_VOL_RATIO).' },
-        { id: 'position_chips', label: 'Position chips (At high / At 20MA / Near 50MA)', tabs: ['picks'],
-          oneLiner: "Where price sits right now: At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day.",
+        { id: 'position_chips', label: 'Position chips (At high / At 20MA / Near 50MA)', tabs: ['picks', 'lookup', 'morning'],
+          oneLiner: "Where price sits (live on Morning and Watch cards, last close on Picks and Lookup): At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day.",
           detail: 'Facts only, neutral colour, no scoring effect. At high: Finviz 52W High distance ≥ 0. At 20MA: |Price − 20MA| / ATR ≤ 0.5 and price above the 50MA. Near 50MA: |Price − 50MA| / ATR ≤ 1.0 and price above the 200MA. MA price = Price / (1 + SMA%/100). They can show next to the Launch-ready chip (CHIP_AT_20MA_ATR / CHIP_NEAR_50MA_ATR).' },
         { id: 'risk_20ma_pct', label: 'Risk to 20MA (%)', tabs: ['picks'],
           oneLiner: "What fraction of the current price you'd give back if stopped at the 20-day MA — shown as a % (e.g. 1.1% means a tight $1.82 stop on a $165 stock).",
@@ -9535,7 +9535,9 @@
       const picksRow = ws4FindPicksRow(ticker);
       const lr = picksRow ? computeLaunchReady(picksRow) : null;
       const lrChip = lr ? `<span class="text-[0.55rem] px-1 rounded font-bold ml-1 ${lr.cls}" title="Launch-ready: overhead supply vs. 52-week high + short-term extension">${lr.label}</span>` : '';
-      const lrPos = positionChipsHtml(picksRow);
+      // Live-merged row (this-morning's Price/ATR/SMA/52W High over the EOD picks row) so the chips
+      // match the intraday price the card shows, not last night's close.
+      const lrPos = positionChipsHtml(setupRowForCard(ticker, pub));
       const grp = (pub && pub.group) ? `<span class="text-xs text-slate-500">· ${escapeHtml(pub.group)}</span>` : '';
       const fallbackPillLabel = awaitingFirstRead ? 'Pending read' : 'Adding';
       const pill = meta
@@ -9818,7 +9820,7 @@
         const relVolRaw = _pF(r['Rel Volume']);
         return {
           r0, r, meta, launchReady, focusScore,
-          posChips: positionChipsHtml(picksRow),
+          posChips: positionChipsHtml(setupRowForCard(r.ticker, r0)),   // live-merged, see setupRowForCard
           atrLod: isNaN(atrLodRaw) ? null : atrLodRaw,
           relVol: isNaN(relVolRaw) ? null : relVolRaw,
         };
