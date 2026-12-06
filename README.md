@@ -403,16 +403,23 @@ for the full pipeline description. Unlike every other collector in this table, i
 
 ### R-multiple expectancy study (`scripts/analyze_r_expectancy.py`, issue #404)
 
-Research only (manual run, nothing in CI, nothing the app reads). Scores every pick as a trade with
-the Morning ticket's plan — trigger = pick-day High, stop = pick-day Low, 1R = fill − stop — against
-Yahoo daily bars, and reports win rate, average winner/loser in R and expectancy per trade.
+Research only (manual run, nothing in CI, nothing the app reads). Scores every pick as a trade on
+the next session with each of the owner's entry setups: prior-day-high break (`pdh`), undercut and
+rally of four levels (`uar_*`), 30-minute opening-range-high break (`orh30`) and the 30-minute
+pivot (`pivot30`). Exit = the stop or a daily close below the 21EMA / 50SMA. Daily bars from Yahoo,
+30-minute bars from the `bars` branch. Results: `knowledge/r-expectancy-2026-12.md`.
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
-| `ENTRY_WINDOW_SESSIONS` | `1` | Sessions after the pick date in which the trigger may fill. `1` = next session only, matching the Morning tab; raise it to score "buy if it breaks out within N days". |
-| `HORIZONS` | `[5, 10]` | Holding periods in sessions (entry session = 1). Exit = stop (or the open, on a gap through it) or the close of session H. |
-| `ENTRY_MODES` / `STOP_BASES` | `trigger, close` / `prior_low, 20ma, 50ma` | Entries and stops scored side by side. `close` = buy at the pick-day close; MA stops rebuilt from Finviz SMA% the PWA's way. |
-| `DAILY_CHART_URL` | Yahoo `range=2y&interval=1d` | Bar source; raw JSON cached under gitignored `exports/r_expectancy/`. |
+| `ENTRY_WINDOW_SESSIONS` | `1` | Sessions after the pick date in which an entry may happen. Only 1 is implemented (the list rebuilds nightly). |
+| `EXIT_RULES` | `ema21, sma50` | Daily-close MA exits scored side by side; every trade also exits at its stop. |
+| `MIN_RISK_ATR` | `0.25` | R is sized as if the stop were at least this far (in ATR) below the fill. Undercut-and-rally stops are often cents below the level, which would turn ordinary moves into ±1000R. The stop is not moved; `atr_ret` needs no such floor and is the cross-setup comparison. |
+| `RSI_PERIOD` / `RSI_CUTS` | `3` / `30, 50, 70` | Wilder RSI(3) at the pick-day close and the cutoffs reported for `pdh` (fixed before the first run). |
+| `TIGHT_BARS` / `TIGHT_RANGE_ATR` | `5` / `1.0` | The `tight` slice: 5-day mean range/ATR below 1.0, the app's Coiled tightness test. |
+| `SWING_WING` / `SWING_LOOKBACK` | `2` / `20` | A swing low is lower than 2 bars on each side; the latest one below the pick-day close within 20 sessions. |
+| `PIVOT_MIN_RED` | `2` | Red 30-minute bars needed before a green bar arms the pivot trigger. |
+| `EMA_SPAN` / `SMA_WINDOW` / `ATR_PERIOD` | `21` / `50` / `14` | MA levels for undercut-and-rally and the exits; ATR(14) from Yahoo bars normalises risk (some Finviz ATR cells are broken). |
+| `DAILY_CHART_URL` / `BARS_REF` | Yahoo `range=2y&interval=1d` / `origin/bars` | Bar sources. Daily JSON is cached under gitignored `exports/r_expectancy/`. |
 | `FOCUS_TOP_N` / `FOCUS_SCORE_FLOOR` | imported from `collect_morning` | The "focus (morning list)" slice: the same top-100 / score ≥ 0.3 universe the Morning scrape uses. |
 
 ### PWA display thresholds (`docs/index.html`)

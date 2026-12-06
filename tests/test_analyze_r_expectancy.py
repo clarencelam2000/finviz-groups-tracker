@@ -1,9 +1,10 @@
-"""Tests for scripts/analyze_r_expectancy.py (issue #404). No network."""
+"""Tests for scripts/analyze_r_expectancy.py (issue #404). No network, no git."""
 import math
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -11,95 +12,170 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 import analyze_r_expectancy as rx  # noqa: E402
 
 
-def bars(rows, start="2026-11-02"):
-    """rows = [(open, high, low, close), ...] on consecutive fake dates after `start`."""
-    dates = pd.bdate_range(start, periods=len(rows)).strftime("%Y-%m-%d")
-    return pd.DataFrame([(d, *r) for d, r in zip(dates, rows)],
-                        columns=["date", "open", "high", "low", "close"])
+def ib(rows, start="09:30"):
+    """30-minute bars: rows = [(open, high, low, close), ...] from 09:30."""
+    h, m = map(int, start.split(":"))
+    times = []
+    for i in range(len(rows)):
+        mins = h * 60 + m + 30 * i
+        times.append(f"{mins // 60:02d}:{mins % 60:02d}")
+    return pd.DataFrame([(t, *r) for t, r in zip(times, rows)],
+                        columns=["time", "open", "high", "low", "close"])
 
 
-# Pick day: High 10, Low 9, close 9.8 -> trigger 10, stop 9.
-
-def test_trigger_not_filled_is_no_trade():
-    fwd = bars([(9.7, 9.9, 9.5, 9.6)] + [(9.6, 9.9, 9.5, 9.7)] * 10)
-    assert rx.simulate(fwd, "trigger", 10, 9.8, 9) is None
-
-
-def test_trigger_fill_only_on_next_session():
-    # Breaks out on session 2: outside ENTRY_WINDOW_SESSIONS=1 -> no trade.
-    fwd = bars([(9.7, 9.9, 9.5, 9.6), (9.8, 10.5, 9.7, 10.4)] + [(10, 10, 10, 10)] * 10)
-    assert rx.simulate(fwd, "trigger", 10, 9.8, 9) is None
+def days(rows, ma=None):
+    """Daily bars from the entry session on; `ma` = constant MA level for both exit columns."""
+    d = pd.DataFrame(rows, columns=["open", "high", "low", "close"])
+    d["ema21"] = d["sma50"] = ma if ma is not None else 0.0
+    return d
 
 
-def test_trigger_winner_held_to_horizon():
-    fwd = bars([(9.9, 10.2, 9.8, 10.1)] + [(10.1, 10.6, 10.0, 10.5)] * 9 + [(11, 11.5, 10.9, 11)])
-    r = rx.simulate(fwd, "trigger", 10, 9.8, 9, horizons=[5, 10])
-    assert r["fill"] == 10 and r["risk"] == 1
-    assert r["r_5"] == pytest.approx(0.5) and not r["stopped_5"]
-    assert r["mfe_5"] == pytest.approx(0.6)
-    assert r["r_10"] == pytest.approx(0.5)  # session 10 is index 9, close 10.5
+DAY = {"open": 9.9, "high": 10.3, "low": 9.6, "close": 10.2}
 
 
-def test_gap_up_fill_at_open_widens_risk():
-    fwd = bars([(10.5, 10.8, 10.3, 10.6)] + [(10.6, 10.7, 10.5, 10.6)] * 10)
-    r = rx.simulate(fwd, "trigger", 10, 9.8, 9, horizons=[5])
-    assert r["fill"] == 10.5 and r["risk"] == pytest.approx(1.5)
-    assert r["r_5"] == pytest.approx(0.1 / 1.5)
+# ---- entries ---------------------------------------------------------------
+
+def test_pdh_daily_fill_and_gap():
+    e = rx.entry_pdh_daily(DAY, 10.0, 9.0)
+    assert e["fill"] == 10.0 and e["stop"] == 9.0 and not e["ambiguous"]
+    gap = dict(DAY, open=10.5, high=10.8)
+    assert rx.entry_pdh_daily(gap, 10.0, 9.0)["fill"] == 10.5
+    assert rx.entry_pdh_daily(dict(DAY, high=9.9), 10.0, 9.0) is None
+    assert rx.entry_pdh_daily(dict(DAY, low=8.9), 10.0, 9.0)["ambiguous"]
 
 
-def test_stop_hit_later_is_minus_one():
-    fwd = bars([(9.9, 10.2, 9.8, 10.1), (10.1, 10.3, 8.9, 9.0)] + [(9, 9, 9, 9)] * 10)
-    r = rx.simulate(fwd, "trigger", 10, 9.8, 9, horizons=[5])
-    assert r["r_5"] == pytest.approx(-1) and r["stopped_5"]
-    assert r["mfe_5"] == pytest.approx(0.3)
+def test_pdh_30m_orders_the_session():
+    # Breaks out in bar 2; the stop is never touched.
+    e = rx.entry_pdh_30m(ib([(9.8, 9.9, 9.5, 9.8), (9.8, 10.2, 9.7, 10.1)]), 10.0, 9.0)
+    assert e["bar"] == 1 and e["fill"] == 10.0 and not e["ambiguous"]
+    # Stop breaks first -> plan invalidated, no trade (even if it rallies later).
+    assert rx.entry_pdh_30m(ib([(9.5, 9.6, 8.9, 9.1), (9.1, 10.5, 9.1, 10.4)]), 10.0, 9.0) is None
 
 
-def test_gap_below_stop_exits_at_open_worse_than_minus_one():
-    fwd = bars([(9.9, 10.2, 9.8, 10.1), (8.5, 8.7, 8.2, 8.4)] + [(8, 8, 8, 8)] * 10)
-    r = rx.simulate(fwd, "trigger", 10, 9.8, 9, horizons=[5])
-    assert r["r_5"] == pytest.approx(-1.5)
+def test_uar_daily_buys_the_close():
+    e = rx.entry_uar_daily({"open": 10, "high": 10.4, "low": 9.4, "close": 10.2}, 9.8)
+    assert e["fill"] == 10.2 and e["stop"] == 9.4
+    assert rx.entry_uar_daily({"open": 10, "high": 10.4, "low": 9.9, "close": 10.2}, 9.8) is None  # no undercut
+    assert rx.entry_uar_daily({"open": 10, "high": 10.4, "low": 9.4, "close": 9.7}, 9.8) is None   # no reclaim
+    assert rx.entry_uar_daily({"open": 10, "high": 10.4, "low": 9.4, "close": 10.2}, float("nan")) is None
 
 
-def test_same_session_entry_and_stop_is_ambiguous_loss():
-    fwd = bars([(9.5, 10.2, 8.9, 10.0)] + [(10, 11, 10, 11)] * 10)
-    r = rx.simulate(fwd, "trigger", 10, 9.8, 9, horizons=[5])
-    assert r["ambiguous"] and r["stopped_5"] and r["r_5"] == pytest.approx(-1)
-    assert r["mfe_5"] == 0
+def test_uar_30m_first_close_back_above():
+    bars = ib([(10.0, 10.1, 9.7, 9.75), (9.75, 9.9, 9.5, 9.6), (9.6, 10.0, 9.55, 9.95), (9.95, 10.2, 9.9, 10.1)])
+    e = rx.entry_uar_30m(bars, 9.8)
+    assert e["bar"] == 2 and e["fill"] == 9.95 and e["stop"] == 9.5
+    assert rx.entry_uar_30m(ib([(10, 10.2, 9.9, 10.1)]), 9.8) is None
 
 
-def test_stop_before_breakout_invalidates():
-    # Session 1 never reaches the trigger but breaks the stop -> no trade.
-    fwd = bars([(9.5, 9.8, 8.8, 9.0)] + [(9, 9, 9, 9)] * 10)
-    assert rx.simulate(fwd, "trigger", 10, 9.8, 9) is None
+def test_orh30_close_above_range():
+    bars = ib([(10, 10.5, 9.8, 10.2), (10.2, 10.6, 10.1, 10.4), (10.4, 10.9, 10.3, 10.7)])
+    e = rx.entry_orh30(bars)
+    assert e["bar"] == 2 and e["fill"] == 10.7 and e["stop"] == 9.8
+    assert rx.entry_orh30(ib([(10, 10.5, 9.8, 10.2)], start="10:00")) is None
 
 
-def test_close_entry_uses_pick_close_and_checks_stop_from_session_one():
-    fwd = bars([(9.8, 9.9, 8.9, 9.1)] + [(9, 9, 9, 9)] * 10)
-    r = rx.simulate(fwd, "close", 10, 9.8, 9, horizons=[5])
-    assert r["fill"] == 9.8 and r["risk"] == pytest.approx(0.8)
-    assert r["r_5"] == pytest.approx(-1) and r["stopped_5"]
+def test_pivot30_triggers_on_green_high_and_redraws():
+    bars = ib([
+        (10.0, 10.1, 9.8, 9.85),   # red
+        (9.85, 9.9, 9.6, 9.65),    # red  -> string low 9.6
+        (9.65, 9.8, 9.62, 9.75),   # green -> trigger 9.8, stop 9.62
+        (9.75, 9.78, 9.63, 9.7),   # red (no trigger), string low stays 9.6
+        (9.7, 9.79, 9.66, 9.77),   # green -> trigger redraws to 9.79, stop 9.66
+        (9.77, 9.95, 9.75, 9.9),   # breaks 9.79
+    ])
+    e = rx.entry_pivot30(bars)
+    assert e["bar"] == 5 and e["fill"] == pytest.approx(9.79) and e["stop"] == pytest.approx(9.66)
+    assert e["void"] == pytest.approx(9.6)
 
 
-def test_incomplete_window_is_not_done():
-    fwd = bars([(9.9, 10.2, 9.8, 10.1), (10.1, 10.3, 10.0, 10.2)])
-    r = rx.simulate(fwd, "trigger", 10, 9.8, 9, horizons=[5])
-    assert not r["done_5"] and math.isnan(r["r_5"])
+def test_pivot30_void_kills_setup():
+    bars = ib([
+        (10.0, 10.1, 9.8, 9.85), (9.85, 9.9, 9.6, 9.65),  # two reds, low 9.6
+        (9.65, 9.8, 9.62, 9.75),                          # green, trigger 9.8
+        (9.75, 9.76, 9.4, 9.45),                          # close below 9.6 -> void
+        (9.45, 9.9, 9.45, 9.85),                          # would have broken 9.8
+    ])
+    assert rx.entry_pivot30(bars) is None
 
 
-def test_bad_levels_return_none():
-    fwd = bars([(10, 11, 10, 11)] * 6)
-    assert rx.simulate(fwd, "trigger", 9, 9.8, 9.5) is None       # stop above trigger
-    assert rx.simulate(fwd, "close", 10, 9.8, float("nan")) is None
-    assert rx.simulate(fwd.iloc[:0], "close", 10, 9.8, 9) is None
+def test_pivot30_needs_a_string():
+    bars = ib([(10, 10.1, 9.8, 9.85), (9.85, 9.95, 9.84, 9.9), (9.9, 10.2, 9.9, 10.1)])  # one red only
+    assert rx.entry_pivot30(bars) is None
 
 
-def test_ma_level_and_stop_for():
-    assert rx.ma_level(110, 10) == pytest.approx(100)
-    assert math.isnan(rx.ma_level(110, float("nan")))
-    row = {"Price": 110.0, "Low": 105.0, "SMA20": 10.0, "SMA50": 22.22222}
-    assert rx.stop_for(row, "prior_low") == 105
-    assert rx.stop_for(row, "20ma") == pytest.approx(100)
-    assert rx.stop_for(row, "50ma") == pytest.approx(90, rel=1e-4)
+# ---- exits -----------------------------------------------------------------
+
+E = {"fill": 10.0, "stop": 9.0, "bar": None, "ambiguous": False, "void": None}
+
+
+def test_manage_ma_exit_and_stop():
+    d = days([(10, 10.5, 9.8, 10.4), (10.4, 11.5, 10.3, 11.2), (11.2, 11.3, 10.5, 10.6)], ma=10.0)
+    d.loc[2, "ema21"] = 10.8  # close 10.6 < 10.8 on session 3
+    r = rx.manage(E, d, None, "ema21")
+    assert r["reason"] == "ema21" and r["r"] == pytest.approx(0.6) and r["hold"] == 3
+    assert r["mfe"] == pytest.approx(1.5)
+    s = rx.manage(E, days([(10, 10.5, 9.8, 10.4), (10.4, 10.5, 8.8, 9.0)], ma=5), None, "ema21")
+    assert s["reason"] == "stop" and s["r"] == -1
+    g = rx.manage(E, days([(10, 10.5, 9.8, 10.4), (8.5, 8.6, 8.2, 8.3)], ma=5), None, "ema21")
+    assert g["reason"] == "stop_gap" and g["r"] == pytest.approx(-1.5)
+
+
+def test_manage_ambiguous_and_open():
+    a = rx.manage(dict(E, ambiguous=True), days([(10, 11, 8.5, 10.5)]), None, "ema21")
+    assert a["reason"] == "stop_ambiguous" and a["r"] == -1
+    o = rx.manage(E, days([(10, 10.5, 9.8, 10.4), (10.4, 10.9, 10.3, 10.8)], ma=5), None, "sma50")
+    assert o["open"] and o["r"] == pytest.approx(0.8)
+
+
+def test_manage_intraday_stop_after_fill():
+    bars = ib([(9.9, 10.2, 9.8, 10.1), (10.1, 10.15, 8.95, 9.1)])
+    e = dict(E, bar=0)
+    r = rx.manage(e, days([(9.9, 10.2, 8.95, 9.1)], ma=5), bars, "ema21")
+    assert r["reason"] == "stop" and r["hold"] == 1
+
+
+def test_manage_pivot_void_after_fill():
+    bars = ib([(9.9, 10.2, 9.8, 10.1), (10.1, 10.15, 9.5, 9.55)])
+    e = {"fill": 10.0, "stop": 9.4, "bar": 0, "ambiguous": False, "void": 9.6}
+    r = rx.manage(e, days([(9.9, 10.2, 9.5, 9.55)], ma=5), bars, "ema21")
+    assert r["reason"] == "void" and r["r"] == pytest.approx(-0.45 / 0.6)
+
+
+def test_risk_units_floor():
+    e = {"fill": 10.0, "stop": 9.95}            # 0.05 risk = 0.05 ATR
+    res = {"r": 4.0, "mfe": 6.0}                # raw: +0.20 move
+    u = rx.risk_units(e, res, atr=1.0)
+    assert u["r_raw"] == 4.0 and u["tiny"]
+    assert u["r"] == pytest.approx(0.20 / 0.25) and u["atr_ret"] == pytest.approx(0.20)
+    wide = rx.risk_units({"fill": 10.0, "stop": 9.0}, {"r": 1.0, "mfe": 1.0}, atr=1.0)
+    assert wide["r"] == 1.0 and not wide["tiny"]
+    assert math.isnan(rx.risk_units(e, res, atr=float("nan"))["r"])
+
+
+# ---- indicators / loading --------------------------------------------------
+
+def test_rsi_wilder_bounds_and_flat():
+    c = pd.Series([10, 11, 12, 13, 14, 15, 14, 13], dtype=float)
+    r = rx.rsi_wilder(c, 3)
+    assert r.iloc[:3].isna().all()
+    assert r.iloc[5] == 100.0 and r.iloc[-1] < 50
+
+
+def test_add_indicators_columns():
+    n = 60
+    b = pd.DataFrame({"date": pd.bdate_range("2026-01-01", periods=n).strftime("%Y-%m-%d"),
+                      "open": np.linspace(10, 20, n), "high": np.linspace(10.5, 20.5, n),
+                      "low": np.linspace(9.5, 19.5, n), "close": np.linspace(10, 20, n)})
+    out = rx.add_indicators(b)
+    assert {"ema21", "sma50", "rsi3", "atr14", "range_atr5"} <= set(out.columns)
+    assert out["sma50"].iloc[48] != out["sma50"].iloc[48]  # NaN before 50 bars
+    assert out["sma50"].iloc[-1] == pytest.approx(b["close"].iloc[-50:].mean())
+
+
+def test_swing_low():
+    lows = np.array([10, 9.5, 9.0, 9.4, 9.6, 9.8, 9.9, 10.0])
+    assert rx.swing_low(lows, close_now=10.5, i=7) == 9.0
+    assert math.isnan(rx.swing_low(lows, close_now=8.5, i=7))  # pivot above the close
 
 
 def test_bars_from_chart_parses_and_skips_nulls():
@@ -107,44 +183,11 @@ def test_bars_from_chart_parses_and_skips_nulls():
     payload = {"chart": {"result": [{"meta": {"gmtoffset": -18000}, "timestamp": ts,
                "indicators": {"quote": [{"open": [1, None, 3], "high": [2, 2, 4],
                                          "low": [0.5, 1, 2], "close": [1.5, 1.5, 3.5]}]}}]}}
-    b = rx.bars_from_chart(payload)
-    assert list(b["date"]) == ["2026-11-02", "2026-11-04"]
+    assert list(rx.bars_from_chart(payload)["date"]) == ["2026-11-02", "2026-11-04"]
     assert rx.bars_from_chart({}).empty
 
 
-def test_build_trades_dedupes_and_keeps_buckets():
-    picks = pd.DataFrame([
-        {"date": "2026-11-02", "list_category": "rotation", "ticker": "AAA", "Price": 9.8,
-         "High": 10.0, "Low": 9.0, "ATR": 0.5, "SMA20": 5.0, "SMA50": 10.0},
-        {"date": "2026-11-02", "list_category": "leaders", "ticker": "AAA", "Price": 9.8,
-         "High": 10.0, "Low": 9.0, "ATR": 0.5, "SMA20": 5.0, "SMA50": 10.0},
-    ])
-    b = bars([(9, 9, 9, 9), (9.9, 10.2, 9.8, 10.1)] + [(10.1, 10.6, 10.0, 10.5)] * 10, start="2026-11-02")
-    t = rx.build_trades(picks, {"AAA": b}, stop_bases=["prior_low"], horizons=[5])
-    assert len(t) == 2  # one per entry mode, not per bucket
-    assert set(t["buckets"]) == {"leaders|rotation"}
-    trig = t[t["entry_mode"] == "trigger"].iloc[0]
-    assert trig["risk_atr"] == pytest.approx(2.0)
-    assert rx.build_trades(picks.iloc[:0], {}).empty
-
-
-def test_summarize_collapses_to_dates():
-    t = pd.DataFrame({
-        "date": ["d1", "d1", "d1", "d2"],
-        "r_5": [1.0, 1.0, 1.0, -1.0],
-        "mfe_5": [1.5, 1.5, 1.5, 0.2],
-        "done_5": [True] * 4, "stopped_5": [False, False, False, True],
-        "ambiguous": [False] * 4,
-    })
-    s = rx.summarize(t, 5)
-    assert s["exp_pooled"] == pytest.approx(0.5)
-    assert s["exp_dated"] == pytest.approx(0.0)  # busy d1 does not outvote d2
-    assert s["win_rate"] == pytest.approx(0.75)
-    assert s["avg_win_r"] == 1.0 and s["avg_loss_r"] == -1.0
-    assert rx.summarize(t.iloc[:0], 5)["n"] == 0
-
-
-def test_fetch_bars_uses_cache_and_injected_fetch(tmp_path):
+def test_fetch_bars_cache_and_injected_fetch(tmp_path):
     ts = [int(datetime(2026, 11, 2, 14, 30, tzinfo=timezone.utc).timestamp())]
     payload = {"chart": {"result": [{"meta": {"gmtoffset": -18000}, "timestamp": ts,
                "indicators": {"quote": [{"open": [1], "high": [2], "low": [0.5], "close": [1.5]}]}}]}}
@@ -156,7 +199,52 @@ def test_fetch_bars_uses_cache_and_injected_fetch(tmp_path):
             raise OSError("404")
         return payload
 
-    out = rx.fetch_bars(["AAA", "BAD"], cache_dir=tmp_path, fetch=fake, delay_s=0)
-    assert list(out) == ["AAA"] and calls == ["AAA", "BAD"]
-    out2 = rx.fetch_bars(["AAA"], cache_dir=tmp_path, fetch=False, delay_s=0)
-    assert list(out2) == ["AAA"] and calls == ["AAA", "BAD"]  # served from cache
+    assert list(rx.fetch_bars(["AAA", "BAD"], cache_dir=tmp_path, fetch=fake, delay_s=0)) == ["AAA"]
+    assert list(rx.fetch_bars(["AAA"], cache_dir=tmp_path, fetch=False, delay_s=0)) == ["AAA"]
+    assert calls == ["AAA", "BAD"]
+
+
+def test_load_30m_missing_ref_is_empty(tmp_path):
+    assert rx.load_30m("no-such-ref", repo=tmp_path) == {}
+
+
+# ---- end to end ------------------------------------------------------------
+
+def _daily(n=70, start="2026-08-03"):
+    c = np.linspace(50, 60, n)
+    return pd.DataFrame({"date": pd.bdate_range(start, periods=n).strftime("%Y-%m-%d"),
+                         "open": c - 0.1, "high": c + 0.5, "low": c - 0.5, "close": c})
+
+
+def test_build_trades_end_to_end_and_summary():
+    b = _daily()
+    pick_date = b["date"].iloc[60]
+    p = b.iloc[60]
+    picks = pd.DataFrame([
+        {"date": pick_date, "list_category": "rotation", "ticker": "AAA", "Price": p.close,
+         "High": p.high, "Low": p.low, "ATR": 1.0},
+        {"date": pick_date, "list_category": "leaders", "ticker": "AAA", "Price": p.close,
+         "High": p.high, "Low": p.low, "ATR": 1.0},
+    ])
+    trades, elig = rx.build_trades(picks, {"AAA": b}, {})
+    assert len(elig) == 1 and elig["buckets"].iloc[0] == "leaders|rotation"
+    pdh = trades[trades["setup"] == "pdh"]
+    assert set(pdh["exit"]) == set(rx.EXIT_RULES)   # one trade per exit, not per bucket
+    assert not elig["has_30m"].iloc[0]
+    assert "orh30" not in set(trades["setup"])      # needs 30-minute bars
+    s = rx.summarize(pdh[pdh["exit"] == "ema21"], eligible=1)
+    assert s["n"] == 1 and s["fill_rate"] == 1.0
+    empty_t, empty_e = rx.build_trades(picks.iloc[:0], {}, {})
+    assert empty_t.empty and empty_e.empty
+
+
+def test_summarize_collapses_to_dates():
+    t = pd.DataFrame({
+        "date": ["d1", "d1", "d1", "d2"], "r": [1.0, 1.0, 1.0, -1.0], "atr_ret": [1, 1, 1, -1],
+        "hold": [2, 2, 2, 1], "open": [False] * 4, "reason": ["ema21"] * 3 + ["stop"],
+        "ambiguous": [False] * 4, "risk_atr": [1.0] * 4, "tiny": [False] * 4,
+    })
+    s = rx.summarize(t)
+    assert s["exp_pooled"] == pytest.approx(0.5) and s["exp_dated"] == pytest.approx(0.0)
+    assert s["win_rate"] == pytest.approx(0.75) and s["stop_share"] == pytest.approx(0.25)
+    assert rx.summarize(t.iloc[:0])["n"] == 0
