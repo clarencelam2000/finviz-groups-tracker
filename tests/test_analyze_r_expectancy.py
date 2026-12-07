@@ -390,3 +390,17 @@ def test_archive_loaders_read_only_their_folder(tmp_path):
     m5 = rx.load_5m_archive("HEAD", repo=tmp_path)
     assert list(m30[("A", "2026-12-03")]["time"]) == ["09:30", "10:00"]
     assert list(m5[("A", "2026-12-03")]["time"]) == ["09:30", "09:35", "09:40"]
+
+
+def test_pdh_uses_yahoo_pick_day_bar_not_finviz_row():
+    # A split after the pick date: Yahoo bars are adjusted, the Finviz row is not (2x here).
+    # The trigger and stop must come from the Yahoo bar, or the trade is on the wrong scale.
+    b = _daily()
+    pick_date = b["date"].iloc[60]
+    p = b.iloc[60]
+    picks = pd.DataFrame([{"date": pick_date, "list_category": "rotation", "ticker": "AAA",
+                           "Price": p.close * 2, "High": p.high * 2, "Low": p.low * 2, "ATR": 2.0}])
+    trades, _ = rx.build_trades(picks, {"AAA": b}, {}, exits=["ema21"])
+    pdh = trades[trades["setup"] == "pdh"].iloc[0]
+    assert pdh["stop"] == pytest.approx(p.low)
+    assert pdh["fill"] == pytest.approx(max(b["open"].iloc[61], p.high))

@@ -710,14 +710,18 @@ def pick_entries(p, b: pd.DataFrame, i: int, ib, ib5=None) -> dict:
     (the entry session is i + 1), `ib` = entry-session 30-minute bars or None."""
     day = b.iloc[i + 1]
     close_d = b["close"].iloc[i]
+    # Pick-day High/Low come from the SAME Yahoo bars as the price path, not the picks row's
+    # Finviz High/Low: Yahoo bars are split-adjusted as of the fetch, Finviz's values are as of
+    # the pick date, so a split after the pick put the trigger and stop on the wrong scale.
+    pick_high, pick_low = float(b["high"].iloc[i]), float(b["low"].iloc[i])
     levels = {
-        "prior_low": p["Low"],
+        "prior_low": pick_low,
         "ema21": b["ema21"].iloc[i] if b["ema21"].iloc[i] < close_d else float("nan"),
         "sma50": b["sma50"].iloc[i] if b["sma50"].iloc[i] < close_d else float("nan"),
         "swing_low": swing_low(b["low"].to_numpy(), close_d, i),
     }
     out = {}
-    out["pdh"] = entry_pdh_30m(ib, p["High"], p["Low"]) if ib is not None else entry_pdh_daily(day, p["High"], p["Low"])
+    out["pdh"] = entry_pdh_30m(ib, pick_high, pick_low) if ib is not None else entry_pdh_daily(day, pick_high, pick_low)
     for lv, x in levels.items():
         out[f"uar_{lv}_close"] = entry_uar_daily(day, x)
         if ib is not None:
@@ -726,7 +730,7 @@ def pick_entries(p, b: pd.DataFrame, i: int, ib, ib5=None) -> dict:
         out["orh30"] = entry_orh30(ib)
         out["pivot30"] = entry_pivot30(ib)
     if ib5 is not None:
-        out["pdh5"] = entry_pdh_30m(ib5, p["High"], p["Low"])
+        out["pdh5"] = entry_pdh_30m(ib5, pick_high, pick_low)
         out["orh5"] = entry_orh5(ib5)
         for lv, x in levels.items():
             e = entry_uar_5m(ib5, x)
