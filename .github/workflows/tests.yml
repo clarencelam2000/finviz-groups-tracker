@@ -69,7 +69,9 @@ jobs:
     # The PWA browser tests (every tests/test_*.py that imports Playwright). Before CI-GATES these
     # never ran in CI because the test job installs no browser, so docs/index.html — the most
     # changed file — was only tested by hand. Run serially: several files share hard-coded ports.
-    runs-on: ubuntu-latest
+    # ubuntu-22.04 like collect.yml: the pinned playwright==1.44.0's --with-deps can't install
+    # its system libraries on ubuntu-latest (26.04: "libasound2 has no installation candidate").
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
