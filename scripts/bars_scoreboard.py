@@ -56,13 +56,19 @@ import pandas as pd
 # Configurable constants. Changing any of these changes the grades: bump
 # STUDY_VERSION so the history array shows where the method moved.
 # ---------------------------------------------------------------------------
-STUDY_VERSION = 3          # 1 = hand-filled Dec 5 study; 2 = first scripted run (Dec 6);
+STUDY_VERSION = 4          # 1 = hand-filled Dec 5 study; 2 = first scripted run (Dec 6);
                            # 3 = PR 471 review fixes: gap fills on entry, full bar sets only,
-                           # split-safe levels, 10:05/15:30 reads see the rest of the read bar
+                           # split-safe levels, 10:05/15:30 reads see the rest of the read bar;
+                           # 4 = daily prices rescaled to the archived bars (BAR_SCALE_TOLERANCE)
 HORIZON = 10               # sessions after the entry day for paper10 / race
 STOP_BUFFER_ATR = 0.1      # stop sits this far below the entry day's low so far
 SPLIT_TOLERANCE = 0.02     # Finviz price on D vs Yahoo close on D: a gap wider than this
                            # (a split after D) rescales the Finviz ATR to Yahoo's adjusted prices
+BAR_SCALE_TOLERANCE = 0.10 # archived bars' last close on a day vs Yahoo's daily close that day: a
+                           # gap wider than this means a split since the bars were archived (bars
+                           # are write-once, daily bars are re-fetched each run), so the daily
+                           # prices are rescaled to the bars. 10% sits above a normal last-30-min
+                           # move and below the smallest common split (5:4 = 20%).
 READ_PRICE_SLACK_ATR = 0.5 # a 10:05/15:30 read price more than this outside its bar's range
                            # (e.g. a split since) is skipped as inconsistent with the bars
 UNDERCUT_MAX_ATR = 1.0     # undercut entries: deepest allowed dip below the level, ATR
@@ -373,6 +379,23 @@ def bars_ok(arr) -> bool:
     return len(t) >= 12 and t == TIMES[:len(t)]
 
 
+def bar_scale(df, day, bar_close) -> float:
+    """Factor that puts Yahoo daily prices onto the archived bars' scale for `day`.
+
+    Archived 30m bars are split-adjusted as of their fetch and never rewritten; the daily
+    frame is re-fetched each run. A split in between leaves them on different scales, so
+    compare the bars' last close on `day` with Yahoo's close and return their ratio when the
+    gap exceeds BAR_SCALE_TOLERANCE (1.0 otherwise, or when `day` isn't in the frame).
+    """
+    if df is None or day not in df.index or not bar_close > 0:
+        return 1.0
+    yc = df.loc[day, "c"]
+    if not yc > 0:
+        return 1.0
+    ratio = bar_close / yc
+    return ratio if abs(ratio - 1) > BAR_SCALE_TOLERANCE else 1.0
+
+
 def need_benchmark(daily):
     if "SPY" not in daily:
         raise SystemExit("SPY daily bars could not be fetched from Yahoo; the scoreboard needs them "
@@ -398,16 +421,20 @@ def build_trades(bars, picks, daily, log=print):
         if arr is None or not (atr and atr > 0) or not bars_ok(arr):
             continue
         df = daily.get(t)
+        # Every Yahoo daily price below is put on the archived bars' scale (a split between
+        # the bar archive and this run would otherwise mix scales).
+        sc = bar_scale(df, E, float(arr[-1][4]))
         fwd, ema21, sma50, ema_rising, yclose, dlow = [], None, None, None, rec.close, rec.dlow
         if df is not None and E in df.index:
             j = df.index.get_loc(E)
-            fwd = [tuple(x) for x in df.iloc[j + 1:j + 1 + HORIZON][["o", "h", "l", "c"]].to_numpy()]
+            fwd = [tuple(x * sc for x in row)
+                   for row in df.iloc[j + 1:j + 1 + HORIZON][["o", "h", "l", "c"]].to_numpy()]
         if df is not None and D in df.index:
             i = df.index.get_loc(D)
-            ema21, sma50, yclose = df["ema21"].iloc[i], df["sma50"].iloc[i], df["c"].iloc[i]
-            # Bars and Yahoo daily are split-adjusted as of fetch time; Finviz values are as
-            # of D. Take D's low from Yahoo and rescale ATR when a split came after D.
-            dlow = df["l"].iloc[i]
+            ema21, sma50, yclose = df["ema21"].iloc[i] * sc, df["sma50"].iloc[i] * sc, df["c"].iloc[i] * sc
+            # Finviz values are as of D. Take D's low from Yahoo (on the bars' scale) and
+            # rescale ATR when a split came after D.
+            dlow = df["l"].iloc[i] * sc
             adj = yclose / rec.close if rec.close and rec.close > 0 else 1.0
             if abs(adj - 1) > SPLIT_TOLERANCE:
                 atr = atr * adj
@@ -450,10 +477,12 @@ def build_status(repo: Path, bars_by, daily, arch_dates):
             for i in range(read_bar + 1, len(arr)):
                 pts += bar_points(o[i], h[i], l[i], c[i])
             df = daily.get(r.ticker)
+            sc = bar_scale(df, r.date, c[-1])   # forward daily path on the bars' scale
             fwd = []
             if df is not None and r.date in df.index:
                 j = df.index.get_loc(r.date)
-                fwd = [tuple(x) for x in df.iloc[j + 1:j + 1 + HORIZON][["o", "h", "l", "c"]].to_numpy()]
+                fwd = [tuple(x * sc for x in row)
+                       for row in df.iloc[j + 1:j + 1 + HORIZON][["o", "h", "l", "c"]].to_numpy()]
             stop = (lo - STOP_BUFFER_ATR * atr) if (lo == lo and lo < px) else px - atr
             s = simulate(pts, fwd, 0, px, stop, atr, gap_offset=0)
             out.append(dict(sess=sess, E=r.date, ticker=r.ticker, status=r.status, **s))

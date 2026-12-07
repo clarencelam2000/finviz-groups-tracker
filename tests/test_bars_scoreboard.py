@@ -209,3 +209,30 @@ def test_headline_names_each_baseline():
     assert "10:05 trigger beat the rest of that morning's names" in h
     assert sb.headline_for([dict(key="pdh", name="x", grade="A")]).startswith("The 10:05 trigger")
     assert sb.headline_for([]) == "No entry beat its baseline this run."
+
+
+def test_bar_scale_only_on_split_sized_gaps():
+    df = _daily(["2026-01-05"], [100.0])
+    assert sb.bar_scale(df, "2026-01-05", 97.0) == 1.0        # normal last-bar drift
+    assert sb.bar_scale(df, "2026-01-05", 200.0) == 2.0       # 2:1 split since the archive
+    assert sb.bar_scale(df, "2026-01-06", 200.0) == 1.0       # day not in the daily frame
+    assert sb.bar_scale(None, "2026-01-05", 200.0) == 1.0
+
+
+def test_build_trades_rescales_daily_to_archived_bars():
+    # Bars archived before a 2:1 split (prices ~200); Yahoo daily re-fetched after it (~100).
+    # Without rescaling, the prior low (98) sits far below every bar and the forward path
+    # (~100) reads as a 50% loss.
+    D, E = "2026-01-02", "2026-01-05"
+    dates = [D, E] + [f"2026-01-{d:02d}" for d in range(6, 20)]
+    picks = pd.DataFrame([dict(date=D, ticker="X", ATR=8.0, Low=196.0, Price=200.0)])
+    rows = [(199, 200, 198, 199.2), (198.0, 198.4, 195.2, 197.2)] + [(197.2, 198, 197, 197.6)] * 11
+    bars = _bars_frame("X", E, rows)
+    daily = {"SPY": _daily(dates, [500.0] * len(dates)),
+             "X": _daily(dates, [100.0] * len(dates), lows=[98.0] + [97.0] * (len(dates) - 1))}
+    daily["X"].loc[E, "c"] = 98.8                              # E's close on Yahoo's (post-split) scale
+    T = sb.build_trades(bars, picks, daily, log=lambda *_: None)
+    pdl = T[T["trig"] == "PDL2"]
+    assert len(pdl) == 1                                       # prior low rescaled to 196, undercut seen
+    at10 = T[T["trig"] == "AT10"].iloc[0]
+    assert abs(at10["fwd10"]) < 1.0                            # no fake 50% loss on the forward path

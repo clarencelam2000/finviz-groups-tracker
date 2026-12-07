@@ -415,6 +415,7 @@ grade, so bump `STUDY_VERSION` with it.
 | `HORIZON` | `10` | Sessions after the entry day for the paper exit and the ±1 ATR race. |
 | `STOP_BUFFER_ATR` | `0.1` | Stop sits this many ATR under the entry day's low up to the entry. |
 | `SPLIT_TOLERANCE` | `0.02` | If Finviz's price on the pick day and Yahoo's split-adjusted close differ by more than this fraction (a split since), the Finviz ATR is rescaled to Yahoo's prices. The prior-day low always comes from Yahoo. |
+| `BAR_SCALE_TOLERANCE` | `0.10` | Archived 30m bars are write-once (split-adjusted as of their fetch) while Yahoo daily bars are re-fetched each run. If a day's last 30m close and Yahoo's daily close differ by more than this fraction (a split since the archive), the daily prices (prior low/close, 21EMA, 50SMA, 10-session forward path) are rescaled to the bars. Above a normal last-30-minute move, below the smallest common split (5:4). |
 | `READ_PRICE_SLACK_ATR` | `0.5` | A 10:05/15:30 read price more than this many ATR outside its own 30-minute bar is skipped as inconsistent with the bars. |
 | `UNDERCUT_MAX_ATR` / `UNDERCUT_BY_BAR` | `1.0` / `3` | Undercut-and-rally entries (prior-day low, key MA): deepest dip allowed, and the dip must start by the 11:00 bar. |
 | `ORB_BY_BAR` / `EMA_TAP_BEFORE_BAR` / `VWAP_RECLAIM_BY_BAR` | `2` / `9` / `5` | Latest bar for the opening-range break fill (10:30 bar), 21EMA tap entry (before 14:00) and VWAP reclaim (11:30 bar). |

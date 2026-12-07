@@ -18,6 +18,10 @@ ranks or flags (facts-not-advice rule in CLAUDE.md).
 - **Levels:** the prior-day low and close come from Yahoo daily (split-adjusted, same basis as the
   bars). The Finviz ATR is rescaled when Finviz's price on D and Yahoo's close differ by more than
   `SPLIT_TOLERANCE` (a split after D).
+- **Bars vs daily scale (`STUDY_VERSION` 4):** archived 30m bars are write-once, split-adjusted
+  as of their fetch; Yahoo daily is re-fetched every run. When a day's last 30m close and Yahoo's
+  close differ by more than `BAR_SCALE_TOLERANCE` (a split after the archive), every daily price
+  used (prior low/close, 21EMA, 50SMA, forward path) is rescaled to the bars before use.
 - **Path inside a bar:** green bar O-L-H-C, red bar O-H-L-C (assumed; 30-minute bars can't show
   the order). A stop or target crossed by a gap fills at the open (bug found by the skeptic
   review on 2026-12-05: filling at the stop on a gap-down made stopped exits ~0.04-0.05 ATR too
