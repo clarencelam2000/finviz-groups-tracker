@@ -401,6 +401,29 @@ for the full pipeline description. Unlike every other collector in this table, i
 > `collect.yml` right after `compute_deltas.py`. `python scripts/evaluate_picks.py --report`
 > prints the alpha roll-up (per-bucket stats + paired per-date selected-vs-non-selected test).
 
+### Entry scoreboard from 30m bars (`scripts/bars_scoreboard.py`)
+
+Weekly research job (BARS-SCOREBOARD): reruns the 30-minute bar entry study over every pick
+day in the `bars` archive and writes one JSON document (per entry type: 10-session paper
+result vs buying the same day's picks at 10:00, plus a fixed letter grade). Writes nothing in
+the repo; a Claude routine puts the JSON on the owner's cockpit page. Method and the Dec 2026
+findings: `knowledge/bars-entry-study-2026-12.md`. Changing any constant below changes every
+grade, so bump `STUDY_VERSION` with it.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `HORIZON` | `10` | Sessions after the entry day for the paper exit and the ±1 ATR race. |
+| `STOP_BUFFER_ATR` | `0.1` | Stop sits this many ATR under the entry day's low up to the entry. |
+| `SPLIT_TOLERANCE` | `0.02` | If Finviz's price on the pick day and Yahoo's split-adjusted close differ by more than this fraction (a split since), the Finviz ATR is rescaled to Yahoo's prices. The prior-day low always comes from Yahoo. |
+| `BAR_SCALE_TOLERANCE` | `0.10` | Archived 30m bars are write-once (split-adjusted as of their fetch) while Yahoo daily bars are re-fetched each run. If a day's last 30m close and Yahoo's daily close differ by more than this fraction (a split since the archive), the daily prices (prior low/close, 21EMA, 50SMA, 10-session forward path) are rescaled to the bars. Above a normal last-30-minute move, below the smallest common split (5:4). |
+| `READ_PRICE_SLACK_ATR` | `0.5` | A 10:05/15:30 read price more than this many ATR outside its own 30-minute bar is skipped as inconsistent with the bars. |
+| `UNDERCUT_MAX_ATR` / `UNDERCUT_BY_BAR` | `1.0` / `3` | Undercut-and-rally entries (prior-day low, key MA): deepest dip allowed, and the dip must start by the 11:00 bar. |
+| `ORB_BY_BAR` / `EMA_TAP_BEFORE_BAR` / `VWAP_RECLAIM_BY_BAR` | `2` / `9` / `5` | Latest bar for the opening-range break fill (10:30 bar), 21EMA tap entry (before 14:00) and VWAP reclaim (11:30 bar). |
+| `GRADE_MIN_DATES` / `GRADE_MIN_TRADES` | `10` / `50` | Below either, an entry is shown as `-` (too few to grade). |
+| `GRADE_DAYS_STRONG` / `GRADE_DAYS_WEAK` / `GRADE_FLAT_EDGE` | `60` / `45` / `0.05` | Rubric cut-offs: % of days beating the basket for A/B, below which is D, and the ATR edge treated as flat (C). |
+| `PHASE_MIN_SESSIONS` / `PHASE_LOOKBACK` / `PHASE_MIN_DATES` | `10` / `10` / `5` | A market phase is a run of ≥10 sessions where SPY's 10-session change keeps one sign; grade A needs the edge to hold in a rising and a falling phase with ≥5 entry days each. |
+| `TOP_N_TICKERS` / `HISTORY_KEEP` | `5` / `26` | Tickers removed for `ex_top`; weekly history entries kept. |
+
 ### PWA display thresholds (`docs/index.html`)
 
 These constants control when visual indicators appear or change state. All are near the top of the `<script>` block.
