@@ -102,3 +102,19 @@ def test_in_trade_day_facts():
     # the U&R stop equals the day's low: still alive
     assert it.day_facts(dict(tr, stop=9.9), bars, slippage_atr=0.0) is not None
     assert it.day_facts(dict(tr, entry_date="2026-09-01"), bars) is None
+
+
+def test_noise_line_pools_several_shuffles():
+    t = _toy_trades()
+    cuts = {"x": {0.8: 0.8}}
+    sc.NUM_FEATURES, saved = ["x"], sc.NUM_FEATURES
+    try:
+        one = sc.noise_line(t, cuts, min_trades=10, min_dates=5, runs=1)
+        many = sc.noise_line(t, cuts, min_trades=10, min_dates=5, runs=5)
+        real = sc.search(t, cuts, min_trades=10, min_dates=5)
+    finally:
+        sc.NUM_FEATURES = saved
+    assert one.name == "noise_floor" and len(many) == len(one) == 1
+    assert np.isfinite(many.iloc[0])
+    # The planted x>=0.8 rule earns in both halves; shuffled outcomes do not reach it.
+    assert real[real["rule"] == "x>=0.8"]["floor"].iloc[0] > many.iloc[0]
