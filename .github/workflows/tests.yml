@@ -1,8 +1,10 @@
 name: Tests
 on:
   push:
+    # Pushes to the default branch run too (CI-GATES): two PRs that each passed against an older
+    # base can break each other once both merge, and this is where that shows. Data commits from
+    # the Actions bot don't trigger it (GITHUB_TOKEN pushes never start workflows).
     branches-ignore:
-      - 'claude/elegant-babbage-hlxnfy'
       # `bars` is the orphan data branch written by archive_bars.yml (ADR-015): it holds
       # only .csv.gz bar files, no code or tests, so a push there must not run the suite.
       - 'bars'
@@ -20,36 +22,116 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # full history so validate_data.py can compare against the PR base (append-only check)
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Install dependencies
         run: pip install -r requirements-test.txt -r requirements-dev.txt
       - name: Run tests
+        # Browser (Playwright) test files run in the pwa-e2e job below. They are found by import,
+        # so a new browser test file no longer has to be added to an ignore list by hand.
         run: |
-          pytest tests/ -v \
-            --ignore=tests/test_collect_parsing.py \
-            --ignore=tests/test_functional_playwright.py \
-            --ignore=tests/test_pwa_picks_hod.py \
-            --ignore=tests/test_pwa_burst.py \
-            --ignore=tests/test_pwa_atrp.py \
-            --ignore=tests/test_pwa_picks_atr_earnings.py \
-            --ignore=tests/test_pwa_focus_scoring.py \
-            --ignore=tests/test_pwa_picks_chart.py \
-            --ignore=tests/test_pwa_lookup_signal.py \
-            --ignore=tests/test_pwa_ai_group_chips.py --ignore=tests/test_pwa_tape_chips.py \
-            --ignore=tests/test_pwa_morning.py \
-            --ignore=tests/test_pwa_trade_ticket.py \
-            --ignore=tests/test_pwa_positions.py \
-            --ignore=tests/test_pwa_manual_entry.py \
-            --ignore=tests/test_pwa_watchlist.py \
-            --ignore=tests/test_pwa_quick_watch.py \
-            --ignore=tests/test_pwa_preclose.py \
-            --ignore=tests/test_pwa_push.py \
-            --ignore=tests/test_pwa_volatility_gate.py \
-            --ignore=tests/test_pwa_ai_spend.py
+          IGNORES=$(grep -l "sync_playwright" tests/test_*.py | sed 's/^/--ignore=/' | tr '\n' ' ')
+          pytest tests/ -v $IGNORES
       - name: Run eval_ai guards on captured outputs (if any)
         run: python scripts/eval_ai.py --all
+      - name: Data contract (scripts/validate_data.py)
+        run: |
+          if [ -n "${{ github.base_ref }}" ]; then
+            python scripts/validate_data.py --base "origin/${{ github.base_ref }}"
+          else
+            python scripts/validate_data.py
+          fi
+
+  lint:
+    # Syntax-level checks only (CI-GATES): Python via ruff (ruff.toml), the PWA's inline
+    # JavaScript, sw.js and JSON via scripts/check_static.py. GitHub Pages serves docs/ on merge,
+    # so a JS syntax error would otherwise blank the app with every Python test green.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ruff
+        run: pip install ruff==0.16.9 && ruff check .
+      - name: PWA static checks
+        run: python scripts/check_static.py
+
+  pwa-e2e:
+    # The PWA browser tests (every tests/test_*.py that imports Playwright). Before CI-GATES these
+    # never ran in CI because the test job installs no browser, so docs/index.html — the most
+    # changed file — was only tested by hand. Run serially: several files share hard-coded ports.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements-test.txt -r requirements-dev.txt
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-test.txt') }}
+      - name: Install Chromium
+        run: python -m playwright install chromium --with-deps
+      - name: Run browser tests
+        run: pytest -v $(grep -l "sync_playwright" tests/test_*.py)
+
+  merge-tier:
+    # Labels the PR auto / watched / owner and posts one sticky comment saying why
+    # (scripts/merge_tier.py, OPS.md § Merge tiers). Informational in phase 1: it never fails.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Classify
+        run: |
+          python scripts/merge_tier.py --base "origin/${{ github.base_ref }}" \
+            --head "${{ github.event.pull_request.head.sha }}" --json tier.json --md tier.md
+      - name: Label and comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          TIER=$(python -c "import json;print(json.load(open('tier.json'))['tier'])")
+          for t in auto watched owner; do
+            gh api "repos/$REPO/labels" -f name="tier:$t" -f color="ededed" >/dev/null 2>&1 || true
+            if [ "$t" != "$TIER" ]; then
+              gh api -X DELETE "repos/$REPO/issues/$PR/labels/tier:$t" >/dev/null 2>&1 || true
+            fi
+          done
+          gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=tier:$TIER" >/dev/null
+          BODY=$(cat tier.md)
+          ID=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+                 --jq '[.[] | select(.body | contains("<!-- merge-tier -->"))][0].id // empty')
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -f body="$BODY" >/dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null
+          fi
+          echo "Merge tier: $TIER" >> "$GITHUB_STEP_SUMMARY"
 
   worker-test:
     runs-on: ubuntu-latest
