@@ -41,7 +41,9 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# The repo is the git checkout in the current directory, not this file's folder: CI runs the
+# base branch's copy of this script from a temp file so a PR can't relabel itself.
+ROOT = Path.cwd()
 
 TIERS = ["auto", "watched", "owner"]
 RANK = {t: i for i, t in enumerate(TIERS)}
@@ -51,18 +53,21 @@ RANK = {t: i for i, t in enumerate(TIERS)}
 PATH_RULES: list[tuple[str, str, str]] = [
     # --- the rules and checks the AI works under ---
     ("CLAUDE.md", "owner", "AI working rules"),
+    (".claude/*", "owner", "AI working rules"),
+    (".github/*", "owner", "CI, schedules or PR template"),
     # Subdirectory CLAUDE.md files mostly document constants (the 3-places rule), so they are
     # auto unless the diff removes rule wording (see classify_rules_doc).
     ("*/CLAUDE.md", "auto", "directory notes"),
     ("AGENTS.md", "owner", "AI working rules"),
     ("OPS.md", "owner", "ops runbook"),
-    (".claude/*", "owner", "AI working rules"),
-    (".github/*", "owner", "CI, schedules or PR template"),
     ("ruff.toml", "owner", "lint config"),
     ("pytest.ini", "owner", "test config"),
     ("requirements*.txt", "owner", "dependencies"),
     ("tests/conftest.py", "owner", "test harness"),
     ("tests/fixtures/data_contract/*", "owner", "ground-truth data contract"),
+    # Fixtures hold expected values (e.g. replay_picks_v*_fixture.csv): changing one can make a
+    # test pass without the code being right.
+    ("tests/fixtures/*", "owner", "test expected values"),
     ("scripts/validate_data.py", "owner", "a merge check itself"),
     ("scripts/check_static.py", "owner", "a merge check itself"),
     ("scripts/merge_tier.py", "owner", "a merge check itself"),
@@ -113,9 +118,19 @@ PATH_RULES: list[tuple[str, str, str]] = [
 # docs/index.html functions whose output is what the owner trades on. Editing inside one of
 # these (in base or head) makes the PR `owner`.
 SENSITIVE_JS_FUNCS = frozenset({
+    "deriveRiskMetrics", "ws4FocusScore",
     "burstPenaltyFrac", "computeFocusScores", "focusDollarVol", "focusGroupPercentiles",
     "focusScoreMapForPool", "isFocusEligible", "passesVolatilityFloor", "renderPicks",
     "sessionDisplayRow",
+})
+# Of those, the ones that compute a score or a yes/no. Every function they call (directly or
+# through other calls) counts as sensitive too, found from the source each run, so a new
+# penalty helper can't slip through. Render functions aren't expanded: they call dozens of
+# display helpers.
+SCORING_SEEDS = frozenset({
+    "deriveRiskMetrics", "ws4FocusScore",
+    "burstPenaltyFrac", "computeFocusScores", "focusDollarVol", "focusGroupPercentiles",
+    "focusScoreMapForPool", "isFocusEligible", "passesVolatilityFloor",
 })
 JS_FUNC_RE = re.compile(r"^\s*(?:async\s+)?function\s+([A-Za-z0-9_$]+)\s*\(")
 # Constants the owner set as display/scoring thresholds: the ones listed in the PWA thresholds
@@ -137,12 +152,15 @@ def threshold_constants(doc_text: str) -> set[str]:
 
 JS_CONST_RE = re.compile(r"^\s*(?:const|let|var)\s+([A-Z][A-Z0-9_]+)\s*=")
 
-TEST_SKIP_RE = re.compile(r"pytest\.mark\.(skip|xfail)|pytest\.skip\(|\.skip\(|\bxit\(|\.only\(")
+TEST_SKIP_RE = re.compile(r"pytest\.mark\.(skip|xfail)|pytest\.skip\(|\.skip\(|importorskip\(|\bxit\(|\.only\(")
 # A skip conditioned on a tool being installed (node, a browser) is not a weakening: CI has the
 # tool, so the test still runs there.
-TOOL_SKIP_OK_RE = re.compile(r"which\(|importorskip|find_spec\(")
+TOOL_SKIP_OK_RE = re.compile(
+    r"which\(|(importorskip|find_spec)\(\s*[\"'](streamlit|playwright)[\"']\s*\)")
 # Words that mark a rule. Removing a line containing one from a directory CLAUDE.md is `owner`.
 RULE_WORD_RE = re.compile(r"\b(never|must|always|do not|don't|required?|only)\b", re.I)
+# Adding a line with one of these to a directory CLAUDE.md writes a new rule for the AI.
+NEW_RULE_WORD_RE = re.compile(r"\b(never|must|always|do not|don't)\b", re.I)
 
 
 @dataclass
@@ -201,23 +219,78 @@ def changed_lines(diff: str) -> tuple[list[int], list[int], list[str], list[str]
     return old_nums, new_nums, removed, added
 
 
-def enclosing_functions(source: str, line_numbers: list[int]) -> set[str]:
-    """Names of top-level `function X(` declarations that most recently precede each line."""
-    starts = []
-    for i, text in enumerate(source.splitlines(), start=1):
+def function_spans(source: str) -> dict[str, list[tuple[int, int]]]:
+    """Line spans of every `function X(` declaration, nested ones included. A body ends at the
+    first later line that is a `}` at the declaration's own indent (the PWA's formatting)."""
+    lines = source.splitlines()
+    spans: dict[str, list[tuple[int, int]]] = {}
+    for i, text in enumerate(lines):
         m = JS_FUNC_RE.match(text)
-        if m:
-            starts.append((i, m.group(1)))
+        if not m:
+            continue
+        indent = text[: len(text) - len(text.lstrip())]
+        end = i
+        if not text.rstrip().endswith("}"):  # not a one-liner
+            for k in range(i + 1, len(lines)):
+                t = lines[k]
+                if t.startswith(indent + "}") and not t[len(indent)].isspace():
+                    end = k
+                    break
+            else:
+                end = len(lines) - 1
+        spans.setdefault(m.group(1), []).append((i + 1, end + 1))
+    return spans
+
+
+def enclosing_functions(source: str, line_numbers: list[int]) -> set[str]:
+    """Names of every function whose body contains one of the lines (outer and inner)."""
     names = set()
-    for n in line_numbers:
-        current = None
-        for start, name in starts:
-            if start > n:
-                break
-            current = name
-        if current:
-            names.add(current)
+    for name, ranges in function_spans(source).items():
+        if any(a <= n <= b for a, b in ranges for n in line_numbers):
+            names.add(name)
     return names
+
+
+CALL_RE = re.compile(r"\b([A-Za-z_$][A-Za-z0-9_$]*)\s*\(")
+
+
+def sensitive_functions(source: str) -> set[str]:
+    """SENSITIVE_JS_FUNCS plus every function the scoring seeds call, transitively."""
+    spans = function_spans(source)
+    lines = source.splitlines()
+    body = {name: "\n".join("\n".join(lines[a - 1:b]) for a, b in ranges)
+            for name, ranges in spans.items()}
+    out = set(SENSITIVE_JS_FUNCS)
+    todo = [f for f in SCORING_SEEDS if f in body]
+    seen = set(todo)
+    while todo:
+        f = todo.pop()
+        for callee in CALL_RE.findall(body[f]):
+            if callee in body and callee not in seen:
+                seen.add(callee)
+                todo.append(callee)
+    return out | seen
+
+
+def const_spans(source: str, names: set[str]) -> dict[str, tuple[int, int]]:
+    """Line spans of `const NAME = ...` declarations, following a multi-line object/array to
+    its closing bracket at the declaration's indent."""
+    lines = source.splitlines()
+    out = {}
+    for i, text in enumerate(lines):
+        m = JS_CONST_RE.match(text)
+        if not m or m.group(1) not in names:
+            continue
+        end = i
+        stripped = text.rstrip()
+        if stripped.endswith(("{", "[", "(")):
+            indent = text[: len(text) - len(text.lstrip())]
+            for k in range(i + 1, len(lines)):
+                if lines[k].startswith(indent) and lines[k][len(indent):].startswith(("}", "]", ")")):
+                    end = k
+                    break
+        out[m.group(1)] = (i + 1, end + 1)
+    return out
 
 
 def classify_index_html(diff: str, base_src: str, head_src: str,
@@ -226,11 +299,16 @@ def classify_index_html(diff: str, base_src: str, head_src: str,
     old_nums, new_nums, removed, added = changed_lines(diff)
     out = []
     touched = (enclosing_functions(base_src, old_nums) | enclosing_functions(head_src, new_nums))
-    hot = sorted(touched & SENSITIVE_JS_FUNCS)
+    hot = sorted(touched & (sensitive_functions(base_src) | sensitive_functions(head_src)))
     if hot:
-        out.append(("owner", f"changes trading-output logic in {', '.join(hot)}"))
-    consts = sorted({m.group(1) for t in removed + added if (m := JS_CONST_RE.match(t))})
-    owner_consts = [c for c in consts if thresholds is None or c in thresholds]
+        out.append(("owner", f"changes trading-output logic in {', '.join(hot[:6])}"))
+    consts = {m.group(1) for t in removed + added if (m := JS_CONST_RE.match(t))}
+    if thresholds is not None:
+        for src, nums in ((base_src, old_nums), (head_src, new_nums)):
+            for name, (a, b) in const_spans(src, thresholds).items():
+                if any(a <= n <= b for n in nums):
+                    consts.add(name)
+    owner_consts = sorted(c for c in consts if thresholds is None or c in thresholds)
     if owner_consts:
         out.append(("owner", f"changes your thresholds {', '.join(owner_consts[:6])}"))
     return out
@@ -269,10 +347,13 @@ def classify_test_diff(path: str, diff: str, status: str) -> list[tuple[str, str
 
 
 def classify_rules_doc(diff: str) -> list[tuple[str, str]]:
-    """Removing or rewording a rule line in a directory CLAUDE.md is `owner`."""
-    _, _, removed, _ = changed_lines(diff)
+    """Removing or rewording a rule line, or adding a new rule, in a directory CLAUDE.md is
+    `owner`."""
+    _, _, removed, added = changed_lines(diff)
     if any(RULE_WORD_RE.search(t) for t in removed):
         return [("owner", "removes or rewords a rule line")]
+    if any(NEW_RULE_WORD_RE.search(t) for t in added):
+        return [("owner", "adds a rule for the AI")]
     return []
 
 
@@ -335,16 +416,11 @@ def to_markdown(res: Result) -> str:
     deciding = [f for f in res.findings if f.tier == res.tier]
     if res.tier != "auto":
         lines.append("Why:")
-        seen = set()
-        for f in deciding:
-            key = (f.reason, f.path)
-            if key in seen:
-                continue
-            seen.add(key)
-            lines.append(f"- `{f.path}`: {f.reason}")
-            if len(seen) >= 12:
-                lines.append(f"- … and {len(deciding) - 12} more")
-                break
+        unique = list(dict.fromkeys((f.path, f.reason) for f in deciding))
+        for path, reason in unique[:12]:
+            lines.append(f"- `{path}`: {reason}")
+        if len(unique) > 12:
+            lines.append(f"- … and {len(unique) - 12} more")
         lines.append("")
     lines.append("_Phase 1: this label is informational. Nothing merges by itself until auto-merge "
                  "is turned on (OPS.md § Turning on auto-merge)._")

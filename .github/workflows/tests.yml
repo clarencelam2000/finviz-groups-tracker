@@ -41,7 +41,10 @@ jobs:
       - name: Data contract (scripts/validate_data.py)
         run: |
           if [ -n "${{ github.base_ref }}" ]; then
-            python scripts/validate_data.py --base "origin/${{ github.base_ref }}"
+            # HEAD is the PR merge commit; HEAD^1 is the base it was built on. Using the live
+            # base branch instead would false-alarm when a data job pushed after the merge
+            # commit was made ("dates removed vs base").
+            python scripts/validate_data.py --base HEAD^1
           else
             python scripts/validate_data.py
           fi
@@ -108,8 +111,16 @@ jobs:
         with:
           python-version: '3.12'
       - name: Classify
+        # Runs the BASE branch's copy of merge_tier.py, so a PR can't relabel itself by editing
+        # the rules. Falls back to the PR's copy only when the base doesn't have the script yet
+        # (the PR that adds it). Phase 2 moves this to pull_request_target (OPS.md § 4).
         run: |
-          python scripts/merge_tier.py --base "origin/${{ github.base_ref }}" \
+          if git show "origin/${{ github.base_ref }}:scripts/merge_tier.py" > "$RUNNER_TEMP/merge_tier.py" 2>/dev/null; then
+            SCRIPT="$RUNNER_TEMP/merge_tier.py"
+          else
+            SCRIPT=scripts/merge_tier.py
+          fi
+          python "$SCRIPT" --base "origin/${{ github.base_ref }}" \
             --head "${{ github.event.pull_request.head.sha }}" --json tier.json --md tier.md
       - name: Label and comment
         env:

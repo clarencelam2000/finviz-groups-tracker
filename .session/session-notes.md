@@ -168,7 +168,7 @@
 - `scripts/validate_data.py` + `validate_data.yml`: checks every committed CSV/JSON store (headers, keys, dates, rows per date, delta coverage, ranges, picks_latest slice, append-only vs base). Runs in the PR `test` job and as a `workflow_run` after each data job, never inside `collect.yml` (the picks gate needs that run green). Known Nov 4–19 delta hole whitelisted in `KNOWN_DELTA_GAPS` (BENCH-QUOTE-FIX-4).
 - `ruff.toml` (syntax/undefined names only) + `scripts/check_static.py` (`node --check` on the PWA script and sw.js, JSON parse): `lint` job.
 - `pwa-e2e` job runs every Playwright test on ubuntu-22.04; the `test` job's ignore list is now built automatically. New `tests/test_pwa_focus_parity.py`: app Focus list vs `replay_picks` for the newest 3 dates.
-- `scripts/merge_tier.py`: auto / watched / owner per PR, label + sticky comment (`merge-tier` job). Backtest on ~50 merged PRs: 15 auto, 3 watched, 32 owner.
+- `scripts/merge_tier.py`: auto / watched / owner per PR, label + sticky comment (`merge-tier` job). Backtest on the last 50 merged PRs: 14 auto, 2 watched, 33 owner (one unreadable). A reviewer subagent found 2 bugs (worker health check, nested JS functions hiding the Focus formula) and 7 gaps; all fixed with tests.
 - `scripts/smoke_live.py` + `smoke_live.yml`: after a merge or worker deploy, checks Pages serves the merged index.html, the live app renders Picks with no page errors, and the 3 workers' /health. Opens an issue on failure; no auto-revert yet.
 - `OPS.md` runbook; CLAUDE.md, AGENTS.md, PR template and branch-commit rules point to it. Reviewer-subagent comment required on every PR.
 - Fixed old browser tests that had never run in CI (broken route globs, intro overlay, live pre-close leak, streamlit not a CI dep).

@@ -12,7 +12,8 @@ Any agent opening a PR in this repo follows this file. `CLAUDE.md` and `AGENTS.m
 
 Every PR gets one tier, worked out by `scripts/merge_tier.py` from the files and lines it
 changes. The highest tier of any file wins, and a file no rule covers is **owner** (deny by
-default). The `merge-tier` CI job labels the PR `tier:auto`, `tier:watched` or `tier:owner`
+default). The `merge-tier` CI job runs the **base branch's** copy of the script (so a PR can't relabel
+itself), labels the PR `tier:auto`, `tier:watched` or `tier:owner`
 and keeps one sticky comment (marker `<!-- merge-tier -->`) listing each file's reason.
 
 | Tier | Meaning | Examples |
@@ -23,17 +24,22 @@ and keeps one sticky comment (marker `<!-- merge-tier -->`) listing each file's 
 
 Line-level rules inside a file (see `merge_tier.py` for the exact logic):
 - `docs/index.html`: owner if a changed line sits inside one of `SENSITIVE_JS_FUNCS` or touches a
-  constant from the threshold table in `docs/CLAUDE.md` (read from the base commit).
+  constant from the threshold table in `docs/CLAUDE.md` (read from the base commit; multi-line
+  constants like `SIGNAL_WEIGHTS` count over their whole body). Functions the scoring ones call
+  are found automatically, and nested helpers don't hide the outer function.
 - `docs/releases.json`: owner if it adds a release tagged anything but `fix`.
 - `tests/`: owner if a test file is deleted, tests or asserts are removed, or a skip is added
-  (a skip for a missing tool, like `shutil.which` or `importorskip`, is allowed).
-- `*/CLAUDE.md`: owner if a removed line carries rule wording (never, must, owner, approval...).
+  (a skip for a missing tool, `shutil.which` or `importorskip` of streamlit/playwright, is allowed).
+- `*/CLAUDE.md`: owner if a removed line carries rule wording, or an added line writes a new rule
+  (never, must, always, do not).
+- `tests/fixtures/`: owner (fixtures hold expected values).
 
 To change what a tier covers, edit `PATH_RULES` / `SENSITIVE_JS_FUNCS` in `scripts/merge_tier.py`
 and its tests. That edit is itself owner tier.
 
-Backtest on the last ~50 merged PRs: 15 auto, 3 watched, 32 owner. Most feature work stays
-owner because it puts something new on screen.
+Backtest on the last 50 merged PRs: 14 auto, 2 watched, 33 owner (one couldn't be read), so
+about a third would merge themselves. Most feature work stays owner because it puts something
+new on screen or changes scoring.
 
 ---
 
@@ -41,7 +47,7 @@ owner because it puts something new on screen.
 
 | Job | What it checks | Typical failure and fix |
 |-----|----------------|------------------------|
-| `test` | `pytest` on everything except browser tests (the ignore list is built from files that import `sync_playwright`, so no manual list), `eval_ai` regression, and `scripts/validate_data.py --base origin/<base>` | A real regression: fix the code. A data-check error: see § 5 |
+| `test` | `pytest` on everything except browser tests (the ignore list is built from files that import `sync_playwright`, so no manual list), `eval_ai` regression, and `scripts/validate_data.py --base HEAD^1` (the base the PR merge commit was built on) | A real regression: fix the code. A data-check error: see § 5 |
 | `lint` | `ruff` (`ruff.toml`: syntax errors and undefined names only, for now) and `scripts/check_static.py` (`node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json` and `manifest.json`) | A broken JS edit in `docs/index.html` is caught here before Pages serves it |
 | `pwa-e2e` | Every Playwright test, on ubuntu-22.04 (playwright 1.44 can't install deps on newer images), including `tests/test_pwa_focus_parity.py`: the app's Focus list for the latest 3 picks dates must match `scripts/replay_picks.py` | Parity failure: the JS and Python Focus rules drifted. Fix whichever side changed, never loosen the test |
 | `worker-test`, `worker-cron-test`, `worker-positions-test` | Each worker's own test suite | |
@@ -70,7 +76,7 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | Workflow | When | What it does |
 |----------|------|--------------|
 | `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
-| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis) | `scripts/validate_data.py` on the committed data: headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, ranges, `picks_latest` = newest slice of history, JSON parses |
+| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis) | `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, ranges, `picks_latest` = newest slice of history, JSON parses |
 | `deploy-workers.yml` | Push touching `worker*/` | Unchanged: tests then `wrangler deploy` |
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
@@ -94,6 +100,8 @@ Phase 1 (this setup) only labels. Nothing merges by itself yet.
    tick **Require branches to be up to date before merging**. Leave bypass for the owner.
 
 **Then phase 2 code** (SPRINT **CI-AUTOMERGE**), an owner-tier PR of its own:
+- Move the `merge-tier` job to `pull_request_target` (checkout of the base), so a PR can't edit
+  the workflow or the script to label itself auto.
 - `merge-tier` job enables auto-merge (squash) for `tier:auto` and `tier:watched` PRs and
   disables it if a later push raises the tier.
 - A merge made with the Actions token does not trigger push workflows, so `deploy-workers.yml`

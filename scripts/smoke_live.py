@@ -70,17 +70,25 @@ def check_pages_serves_checkout(wait: bool) -> list[str]:
         time.sleep(PAGES_POLL_SECONDS)
 
 
+def health_ok(status: int, body: str) -> bool:
+    """worker-positions answers {ok: true}; worker and worker-cron answer {status: 'ok', kv_ok}.
+    A KV read failure counts as down."""
+    if status != 200:
+        return False
+    try:
+        j = json.loads(body)
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(j, dict):
+        return False
+    return (j.get("ok") is True or j.get("status") == "ok") and j.get("kv_ok") is not False
+
+
 def check_workers() -> list[str]:
     errors = []
     for name, base in WORKERS.items():
         status, body = _get(f"{base}/health")
-        ok = False
-        if status == 200:
-            try:
-                ok = bool(json.loads(body).get("ok", False))
-            except (json.JSONDecodeError, AttributeError):
-                ok = False
-        if not ok:
+        if not health_ok(status, body):
             errors.append(f"worker {name}: /health returned HTTP {status} {body[:120]!r}")
     status, body = _get(f"{WORKERS['cron-dispatcher']}/last")
     if status != 200:

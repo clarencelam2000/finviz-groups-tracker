@@ -36,8 +36,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # the default-branch tip, i.e. what Pages should be serving
-          ref: ${{ github.event.repository.default_branch }}
+          # push: the pushed commit (a merge to the default branch). After a worker deploy: the
+          # default-branch tip. Either way, what Pages should be serving.
+          ref: ${{ github.event_name == 'push' && github.sha || github.event.repository.default_branch }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

@@ -20,7 +20,11 @@ class TestPathTier:
                   "scripts/pick_status.py", "worker-positions/src/advance.js",
                   "worker-cron/src/routing.js", "requirements.txt", "scripts/generate_ai.py",
                   "tests/fixtures/data_contract/picks_columns.json", "scripts/merge_tier.py",
-                  "knowledge/alpha-study-working-agreement.md"]:
+                  "knowledge/alpha-study-working-agreement.md",
+                  # dot-directory CLAUDE.md files must not fall into the */CLAUDE.md auto rule
+                  ".github/CLAUDE.md", ".claude/skills/x/CLAUDE.md",
+                  # fixtures hold expected values
+                  "tests/fixtures/replay_picks_v9_fixture.csv"]:
             assert mt.path_tier(p)[0] == "owner", p
 
     def test_specific_owner_rule_beats_broad_auto_rule(self):
@@ -94,8 +98,57 @@ class TestIndexHtml:
         assert any("FOCUS_W_GROUP" in r for _, r in out)
 
     def test_non_threshold_constant_is_not_owner(self):
+        base = "const TV_CHART_HEIGHT = 600;\nconst FOCUS_W_GROUP = 0.2;"
+        head = "const TV_CHART_HEIGHT = 640;\nconst FOCUS_W_GROUP = 0.2;"
         diff = "@@ -1 +1 @@\n-const TV_CHART_HEIGHT = 600;\n+const TV_CHART_HEIGHT = 640;\n"
-        assert mt.classify_index_html(diff, SRC, SRC, {"FOCUS_W_GROUP"}) == []
+        assert mt.classify_index_html(diff, base, head, {"FOCUS_W_GROUP"}) == []
+
+    def test_nested_function_still_counts_outer(self):
+        # Review finding: a helper declared inside computeFocusScores used to swallow every
+        # later line of the outer function, so the score formula read as display code.
+        src = "\n".join([
+            "    function computeFocusScores(r) {",   # 1
+            "      function normalizeInv(x) {",       # 2
+            "        return 1 - x;",                  # 3
+            "      }",                                # 4
+            "      const base = r * 2;",              # 5
+            "      return base;",                     # 6
+            "    }",                                  # 7
+            "    function renderChart(x) {",          # 8
+            "      return x;",                        # 9
+            "    }",                                  # 10
+        ])
+        assert mt.enclosing_functions(src, [5]) == {"computeFocusScores"}
+        assert mt.enclosing_functions(src, [3]) == {"computeFocusScores", "normalizeInv"}
+        assert mt.enclosing_functions(src, [9]) == {"renderChart"}
+
+    def test_callee_of_scoring_function_is_sensitive(self):
+        src = "\n".join([
+            "function earningsPenaltyFrac(r) {",   # 1
+            "  return r.e ? 0.5 : 1;",             # 2
+            "}",                                   # 3
+            "function computeFocusScores(r) {",    # 4
+            "  return earningsPenaltyFrac(r);",    # 5
+            "}",                                   # 6
+        ])
+        assert "earningsPenaltyFrac" in mt.sensitive_functions(src)
+        diff = "@@ -2 +2 @@\n-  return r.e ? 0.5 : 1;\n+  return r.e ? 0.7 : 1;\n"
+        out = mt.classify_index_html(diff, src, src, set())
+        assert out and out[0][0] == "owner" and "earningsPenaltyFrac" in out[0][1]
+
+    def test_multiline_threshold_constant_is_owner(self):
+        src = "\n".join([
+            "    const SIGNAL_WEIGHTS = {",           # 1
+            "      momentumConfirmed: 0.30,",         # 2
+            "      rs: 0.20,",                        # 3
+            "    };",                                 # 4
+            "    const OTHER = 1;",                   # 5
+        ])
+        diff = "@@ -2 +2 @@\n-      momentumConfirmed: 0.30,\n+      momentumConfirmed: 0.50,\n"
+        out = mt.classify_index_html(diff, src, src, {"SIGNAL_WEIGHTS"})
+        assert any("SIGNAL_WEIGHTS" in r for _, r in out)
+        diff5 = "@@ -5 +5 @@\n-    const OTHER = 1;\n+    const OTHER = 2;\n"
+        assert mt.classify_index_html(diff5, src, src, {"SIGNAL_WEIGHTS"}) == []
 
     def test_threshold_table_parse(self):
         doc = "| `A_ONE` / `B_TWO` | `0.6` | uses `NOT_THIS` |\n| other |"
@@ -138,6 +191,12 @@ class TestTestDiff:
         diff = '@@ -1 +1,2 @@\n+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="x")\n'
         assert mt.classify_test_diff("tests/t.py", diff, "M") == []
 
+    def test_importorskip_known_tool_ok_unknown_module_owner(self):
+        ok = '@@ -1 +1,2 @@\n+    pytest.importorskip("streamlit")\n'
+        assert mt.classify_test_diff("tests/t.py", ok, "M") == []
+        bad = '@@ -1 +1,2 @@\n+    pytest.importorskip("not_a_real_module")\n'
+        assert ("owner", "adds a test skip") in mt.classify_test_diff("tests/t.py", bad, "M")
+
     def test_deleted_file_is_owner(self):
         assert mt.classify_test_diff("tests/t.py", "", "D")[0][0] == "owner"
 
@@ -146,6 +205,21 @@ def test_rules_doc_rewording_is_owner():
     diff = "@@ -1 +1 @@\n-Never run collect.py in cloud.\n+Run collect.py anywhere.\n"
     assert mt.classify_rules_doc(diff)[0][0] == "owner"
     assert mt.classify_rules_doc("@@ -1 +1 @@\n-| `X` | 1 |\n+| `X` | 2 |\n") == []
+
+
+def test_rules_doc_new_rule_is_owner():
+    diff = "@@ -1,0 +2 @@\n+Never call the scraper from a test.\n"
+    assert mt.classify_rules_doc(diff) == [("owner", "adds a rule for the AI")]
+    assert mt.classify_rules_doc("@@ -1,0 +2 @@\n+| `NEW_CONST` | 5 | the window |\n") == []
+
+
+def test_markdown_more_line_only_past_twelve():
+    r = mt.Result()
+    for i in range(12):
+        r.add(f"data/f{i}.csv", "owner", "data")
+    assert "more" not in mt.to_markdown(r)
+    r.add("data/f12.csv", "owner", "data")
+    assert "and 1 more" in mt.to_markdown(r)
 
 
 def test_markdown_lists_reasons():
