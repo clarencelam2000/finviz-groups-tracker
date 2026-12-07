@@ -173,4 +173,6 @@
 - `OPS.md` runbook; CLAUDE.md, AGENTS.md, PR template and branch-commit rules point to it. Reviewer-subagent comment required on every PR.
 - Fixed old browser tests that had never run in CI (broken route globs, intro overlay, live pre-close leak, streamlit not a CI dep).
 
+- Failure-email noise (owner got ~8 failure emails 14:24-14:50 UTC Dec 7 while the old browser tests were fixed by pushing to CI): Tests now runs on push only for the default branch (PR branches via pull_request, one run per commit), newer PR pushes cancel older runs, OPS.md § 2 says to run browser tests in-session before pushing. smoke_live manual runs now check out the branch they start from.
+
 **Next:** owner merges, then turns on "Allow auto-merge" and a ruleset requiring the 6 checks + up-to-date branches. Then CI-AUTOMERGE (phase 2). Follow-ups in SPRINT: CI-AUTOMERGE, CI-LINT-2, CI-REVIEW-BOT, CI-PORTS.

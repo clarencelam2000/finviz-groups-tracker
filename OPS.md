@@ -57,6 +57,18 @@ new on screen or changes scoring.
 `worker-cron-test`, `worker-positions-test`, with "branches must be up to date". The up-to-date
 rule matters: two PRs that each pass alone can break each other once both land.
 
+### Failure emails: keep them for real breaks
+
+GitHub emails the owner for every failed run started from his account, and Claude sessions
+push as him. So:
+- Feature branches run once per commit (`pull_request` only; push runs only on the default
+  branch), and a newer commit on the same PR cancels the older run still in progress.
+- Before pushing a new or changed browser test, run it in the session first (harness in
+  `knowledge/investigations/playwright-cloud-session-testing.md`). Don't use CI as the place to
+  find out whether it works: each red push is an email (Dec 7: 8 in about 30 minutes on PR 475).
+- Don't add a temporary trigger that points an after-merge workflow at a feature branch.
+  Use `workflow_dispatch` with the branch as the ref instead.
+
 ### Review step (every PR, free)
 
 After opening a PR, the session that opened it starts a **fresh-context reviewer subagent**

@@ -1,17 +1,23 @@
 name: Tests
 on:
   push:
-    # Pushes to the default branch run too (CI-GATES): two PRs that each passed against an older
-    # base can break each other once both merge, and this is where that shows. Data commits from
-    # the Actions bot don't trigger it (GITHUB_TOKEN pushes never start workflows).
-    branches-ignore:
-      # `bars` is the orphan data branch written by archive_bars.yml (ADR-015): it holds
-      # only .csv.gz bar files, no code or tests, so a push there must not run the suite.
-      - 'bars'
+    # Only the default branch runs on push (CI-GATES): two PRs that each passed against an older
+    # base can break each other once both merge, and this is where that shows. Feature branches
+    # run through pull_request only, so each commit gets one run (and at most one failure email),
+    # not a push run plus a PR run. Data commits from the Actions bot don't trigger it
+    # (GITHUB_TOKEN pushes never start workflows). A branch with no PR yet can be run by hand
+    # with workflow_dispatch.
+    branches:
+      - 'claude/elegant-babbage-hlxnfy'
   pull_request:
     branches:
       - 'claude/elegant-babbage-hlxnfy'
   workflow_dispatch:
+# A newer push to the same PR cancels the older run still in progress, so a quick series of
+# fix-up commits doesn't send one failure email each. Default-branch runs are never cancelled.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 env:
