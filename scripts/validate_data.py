@@ -1,0 +1,363 @@
+"""
+validate_data.py — data-contract checks on the committed ground-truth data (CI-GATES).
+
+Why this exists: the daily data jobs push straight to the default branch and the PWA reads
+data/ from raw.githubusercontent.com, so a bad data push is live with no deploy step and no PR
+to review. This script asserts the invariants every consumer (compute_deltas, evaluate_picks,
+replay_picks, the PWA) silently relies on, so a broken scrape or a careless code change is caught
+loudly instead of discovered on the owner's phone.
+
+Where it runs (see OPS.md § Checks):
+  - PR CI (tests.yml `test` job) with --base origin/<default>, which adds the append-only check.
+  - .github/workflows/validate_data.yml after each data workflow completes. A failure there turns
+    that workflow red (GitHub emails the owner) but never blocks the data push itself, because
+    blocking would lose the day's data, and never touches collect.yml's own conclusion, which the
+    picks dependency gate reads.
+
+Usage:
+  python scripts/validate_data.py                 # contract checks on the working tree
+  python scripts/validate_data.py --base REF      # + append-only check against git REF
+
+Exit code 0 = all checks pass (warnings allowed), 1 = at least one error.
+
+Every check is a pure function over DataFrames/lists so tests can feed it fixtures
+(tests/test_validate_data.py) without touching real files.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import subprocess
+import sys
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from delta_config import BENCH_CSV_COLUMNS, SNAPSHOT_COLS, delta_columns  # noqa: E402
+
+# Frozen picks header. picks columns are not declared as a constant anywhere (collect_picks
+# writes whatever the scraped rows carry), so the contract lives in this fixture. Changing it is
+# a ground-truth schema change, which needs the owner's approval first
+# (.claude/rules/data-pipeline.md) — the merge-tier classifier routes this file to the owner.
+PICKS_HEADER_FILE = ROOT / "tests" / "fixtures" / "data_contract" / "picks_columns.json"
+
+# Snapshot dates that are known to have no delta rows. Each entry must name the tracked item
+# that explains it; anything else missing is an error. 2026-11-04..11-19: deltas were never
+# computed while the SPY quote scrape was broken (SPRINT BENCH-QUOTE-FIX-4).
+KNOWN_DELTA_GAPS = frozenset({
+    "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11",
+    "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18", "2026-11-19",
+})
+
+# Expected row counts per date. Sectors are fixed by Finviz's taxonomy (11). Industries vary
+# by one or two as Finviz adds/drops a group (143–145 seen), so only a floor is enforced: a
+# date far below it means a partial scrape.
+SECTORS_PER_DATE = 11
+INDUSTRIES_MIN_PER_DATE = 140
+
+# Ground-truth CSVs whose older dates must never disappear (append-only). Keyed by path ->
+# uniqueness key. Used both for duplicate checks and for the --base append-only check.
+APPEND_ONLY = {
+    "data/sectors/snapshots.csv": ["date", "name"],
+    "data/industries/snapshots.csv": ["date", "name"],
+    "data/sectors/deltas.csv": ["date", "name"],
+    "data/industries/deltas.csv": ["date", "name"],
+    "data/benchmark/snapshots.csv": ["date", "ticker"],
+    "data/picks/sessions/morning.csv": ["date", "session", "list_category", "ticker"],
+    "data/picks/sessions/pre_close.csv": ["date", "session", "list_category", "ticker"],
+}
+PICKS_KEY = ["date", "list_category", "ticker"]
+
+
+def _holidays() -> frozenset:
+    # collect.py imports playwright at module level; the holiday table is all we need, so fall
+    # back to weekend-only checks rather than fail if playwright isn't installed.
+    try:
+        from collect import NYSE_HOLIDAYS  # noqa: WPS433
+        return NYSE_HOLIDAYS
+    except Exception:  # pragma: no cover - only without playwright installed
+        return frozenset()
+
+
+# ---------------------------------------------------------------------------
+# Pure checks. Each returns a list of error strings (empty = pass).
+# ---------------------------------------------------------------------------
+
+def check_header(label: str, actual: list[str], expected: list[str]) -> list[str]:
+    if list(actual) == list(expected):
+        return []
+    missing = [c for c in expected if c not in actual]
+    extra = [c for c in actual if c not in expected]
+    detail = []
+    if missing:
+        detail.append(f"missing {missing[:5]}")
+    if extra:
+        detail.append(f"unexpected {extra[:5]}")
+    if not missing and not extra:
+        detail.append("same columns, different order")
+    return [f"{label}: header differs from contract ({'; '.join(detail)})"]
+
+
+def check_unique(label: str, df: pd.DataFrame, key: list[str]) -> list[str]:
+    if len(df) == 0:
+        return []
+    dups = df[df.duplicated(key, keep=False)]
+    if len(dups) == 0:
+        return []
+    sample = dups[key].head(3).to_dict("records")
+    return [f"{label}: {len(dups)} rows share a {tuple(key)} key, e.g. {sample}"]
+
+
+def check_dates(label: str, dates, holidays: frozenset) -> list[str]:
+    errors = []
+    for d in sorted(set(dates)):
+        try:
+            parsed = date.fromisoformat(str(d))
+        except ValueError:
+            errors.append(f"{label}: unparseable date {d!r}")
+            continue
+        if parsed.weekday() >= 5:
+            errors.append(f"{label}: weekend date {d}")
+        elif str(d) in holidays:
+            errors.append(f"{label}: NYSE holiday date {d}")
+    return errors
+
+
+def check_rows_per_date(label: str, df: pd.DataFrame, exact: int | None = None,
+                        minimum: int | None = None) -> list[str]:
+    if len(df) == 0:
+        return []
+    counts = df.groupby("date").size()
+    errors = []
+    if exact is not None:
+        bad = counts[counts != exact]
+        if len(bad):
+            errors.append(f"{label}: expected {exact} rows per date, got {bad.to_dict()}")
+    if minimum is not None:
+        bad = counts[counts < minimum]
+        if len(bad):
+            errors.append(f"{label}: fewer than {minimum} rows on {bad.to_dict()} (partial scrape?)")
+    return errors
+
+
+def check_delta_coverage(label: str, snap_dates, delta_dates, known_gaps=KNOWN_DELTA_GAPS) -> list[str]:
+    snap, delt = set(snap_dates), set(delta_dates)
+    errors = []
+    orphan = sorted(delt - snap)
+    if orphan:
+        errors.append(f"{label}: delta dates with no snapshot {orphan[:5]}")
+    missing = sorted(snap - delt - set(known_gaps))
+    if missing:
+        errors.append(f"{label}: snapshot dates with no delta rows {missing[:5]}")
+    return errors
+
+
+def check_unit_range(label: str, series: pd.Series, lo=0.0, hi=1.0) -> list[str]:
+    s = pd.to_numeric(series, errors="coerce").dropna()
+    bad = s[(s < lo - 1e-9) | (s > hi + 1e-9)]
+    if len(bad):
+        return [f"{label}: {len(bad)} values outside [{lo}, {hi}], e.g. {bad.head(3).tolist()}"]
+    return []
+
+
+def check_numeric(label: str, df: pd.DataFrame, cols: list[str]) -> list[str]:
+    errors = []
+    for c in cols:
+        if c not in df.columns:
+            continue
+        raw = df[c].astype(str).str.strip()
+        nonblank = raw[(raw != "") & (raw.str.lower() != "nan")]
+        bad = nonblank[pd.to_numeric(nonblank, errors="coerce").isna()]
+        if len(bad):
+            errors.append(f"{label}: {c} has {len(bad)} non-numeric values, e.g. {bad.head(3).tolist()}")
+    return errors
+
+
+def check_latest_slice(latest: pd.DataFrame, history: pd.DataFrame) -> list[str]:
+    """picks_latest.csv must be exactly the max-date slice of the history."""
+    if len(history) == 0:
+        return []
+    errors = []
+    latest_dates = sorted(set(latest["date"])) if len(latest) else []
+    hist_max = history["date"].max()
+    if latest_dates != [hist_max]:
+        errors.append(f"picks_latest: dates {latest_dates} != newest history date {hist_max}")
+        return errors
+    want = set(map(tuple, history[history["date"] == hist_max][PICKS_KEY].values))
+    got = set(map(tuple, latest[PICKS_KEY].values))
+    if want != got:
+        errors.append(
+            f"picks_latest: {len(got - want)} rows not in history, {len(want - got)} history rows missing"
+        )
+    return errors
+
+
+def check_append_only(label: str, base: pd.DataFrame, head: pd.DataFrame, key: list[str]) -> list[str]:
+    """No date present at the base may disappear, and no older date may lose rows.
+
+    The newest base date is exempt from the row-loss check because collect/compute_deltas are
+    last-write-wins on the latest trading date (a re-run may legitimately rewrite it). Edits to
+    values in older rows are allowed: deliberate backfills do that (e.g. the opening-range backfill).
+    """
+    if len(base) == 0:
+        return []
+    errors = []
+    lost_dates = sorted(set(base["date"]) - set(head["date"]))
+    if lost_dates:
+        errors.append(f"{label}: dates removed vs base {lost_dates[:5]}")
+    newest = base["date"].max()
+    older_base = base[base["date"] < newest]
+    base_keys = set(map(tuple, older_base[key].values))
+    head_keys = set(map(tuple, head[key].values))
+    lost = base_keys - head_keys
+    if lost and not lost_dates:
+        sample = sorted(lost)[:3]
+        errors.append(f"{label}: {len(lost)} rows removed from older dates vs base, e.g. {sample}")
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# I/O wrappers
+# ---------------------------------------------------------------------------
+
+def _read(path: Path) -> pd.DataFrame:
+    return pd.read_csv(path, dtype=str, keep_default_na=False)
+
+
+def _header(path: Path) -> list[str]:
+    with open(path, newline="") as f:
+        return next(csv.reader(f), [])
+
+
+def _git_show(ref: str, rel: str) -> pd.DataFrame | None:
+    try:
+        out = subprocess.run(["git", "show", f"{ref}:{rel}"], cwd=ROOT, capture_output=True,
+                             check=True).stdout
+    except subprocess.CalledProcessError:
+        return None  # file didn't exist at base: nothing to compare
+    return pd.read_csv(io.BytesIO(out), dtype=str, keep_default_na=False)
+
+
+def _git_picks_history(ref: str) -> pd.DataFrame | None:
+    try:
+        names = subprocess.run(["git", "ls-tree", "--name-only", f"{ref}:data/picks/history"],
+                               cwd=ROOT, capture_output=True, check=True, text=True).stdout.split()
+    except subprocess.CalledProcessError:
+        return None
+    frames = [_git_show(ref, f"data/picks/history/{n}") for n in names if n.endswith(".csv")]
+    frames = [f for f in frames if f is not None]
+    return pd.concat(frames, ignore_index=True) if frames else None
+
+
+def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str]]:
+    """Run every check. Returns (errors, notes)."""
+    from collect_morning import STORE_COLUMNS  # heavy import; only needed here
+
+    holidays = _holidays()
+    errors: list[str] = []
+    notes: list[str] = []
+    d = root / "data"
+
+    # --- group snapshots + deltas ---
+    for group, per_date in (("sectors", dict(exact=SECTORS_PER_DATE)),
+                            ("industries", dict(minimum=INDUSTRIES_MIN_PER_DATE))):
+        snap_p, delt_p = d / group / "snapshots.csv", d / group / "deltas.csv"
+        errors += check_header(f"{group}/snapshots", _header(snap_p), SNAPSHOT_COLS)
+        errors += check_header(f"{group}/deltas", _header(delt_p), delta_columns())
+        snap, delt = _read(snap_p), _read(delt_p)
+        errors += check_unique(f"{group}/snapshots", snap, ["date", "name"])
+        errors += check_unique(f"{group}/deltas", delt, ["date", "name"])
+        errors += check_dates(f"{group}/snapshots", snap["date"], holidays)
+        errors += check_rows_per_date(f"{group}/snapshots", snap, **per_date)
+        errors += check_delta_coverage(group, snap["date"], delt["date"])
+        errors += check_numeric(f"{group}/snapshots", snap, [c for c in SNAPSHOT_COLS if c.startswith("perf_")])
+        errors += check_unit_range(f"{group}/deltas momentum_score", delt["momentum_score"])
+        errors += check_unit_range(f"{group}/deltas rs_score", delt["rs_score"])
+
+    # --- benchmark ---
+    bench_p = d / "benchmark" / "snapshots.csv"
+    errors += check_header("benchmark/snapshots", _header(bench_p), BENCH_CSV_COLUMNS)
+    bench = _read(bench_p)
+    errors += check_unique("benchmark/snapshots", bench, ["date", "ticker"])
+    errors += check_dates("benchmark/snapshots", bench["date"], holidays)
+    errors += check_numeric("benchmark/snapshots", bench, [c for c in BENCH_CSV_COLUMNS if c.startswith("perf_")])
+
+    # --- picks history + latest ---
+    picks_header = json.loads(PICKS_HEADER_FILE.read_text())
+    hist_files = sorted((d / "picks" / "history").glob("picks_????-??.csv"))
+    frames = []
+    for f in hist_files:
+        errors += check_header(f"picks/history/{f.name}", _header(f), picks_header)
+        df = _read(f)
+        month = f.stem.replace("picks_", "")
+        off = sorted({x for x in df["date"] if not str(x).startswith(month)})
+        if off:
+            errors.append(f"picks/history/{f.name}: rows from another month {off[:3]}")
+        frames.append(df)
+    history = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=PICKS_KEY + ["date"])
+    latest_p = d / "picks" / "picks_latest.csv"
+    errors += check_header("picks/picks_latest", _header(latest_p), picks_header)
+    latest = _read(latest_p)
+    errors += check_unique("picks/history", history, PICKS_KEY)
+    errors += check_dates("picks/history", history["date"], holidays)
+    errors += check_latest_slice(latest, history)
+
+    # --- session stores ---
+    for name in ("morning", "pre_close", "morning_latest", "pre_close_latest"):
+        p = d / "picks" / "sessions" / f"{name}.csv"
+        if not p.exists():
+            continue
+        errors += check_header(f"sessions/{name}", _header(p), STORE_COLUMNS)
+        df = _read(p)
+        errors += check_unique(f"sessions/{name}", df, ["date", "session", "list_category", "ticker"])
+        errors += check_dates(f"sessions/{name}", df["date"], holidays)
+        if name.endswith("_latest") and df["date"].nunique() > 1:
+            errors.append(f"sessions/{name}: more than one date {sorted(set(df['date']))}")
+
+    # --- JSON files the PWA and agents parse ---
+    for p in sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json")):
+        try:
+            json.loads(p.read_text())
+        except json.JSONDecodeError as e:
+            errors.append(f"{p.relative_to(root)}: invalid JSON ({e})")
+
+    # --- append-only vs base ---
+    if base:
+        for rel, key in APPEND_ONLY.items():
+            base_df = _git_show(base, rel)
+            if base_df is not None and (root / rel).exists():
+                errors += check_append_only(rel, base_df, _read(root / rel), key)
+        base_hist = _git_picks_history(base)
+        if base_hist is not None:
+            errors += check_append_only("picks/history", base_hist, history, PICKS_KEY)
+        notes.append(f"append-only checked against {base}")
+
+    notes.append(
+        f"checked {len(hist_files)} picks history files, {history['date'].nunique()} picks dates, "
+        f"newest {history['date'].max() if len(history) else 'n/a'}"
+    )
+    return errors, notes
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
+    ap.add_argument("--base", help="git ref to compare against for the append-only check")
+    args = ap.parse_args(argv)
+    errors, notes = run(base=args.base)
+    for n in notes:
+        print(f"[note] {n}")
+    for e in errors:
+        print(f"::error::{e}")
+    print(f"validate_data: {'FAIL' if errors else 'OK'} ({len(errors)} errors)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
