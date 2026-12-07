@@ -155,3 +155,22 @@
 **Review follow-up (same day):** Clarence's PR 471 review (4 important fill biases, 5 nits) all fixed in `STUDY_VERSION` 3, with 5 new tests; rerun gave the same grades (edges within 0.02 ATR) and replaced the Dec 6 history entry on the cockpit page (version 3). New constants `SPLIT_TOLERANCE`, `READ_PRICE_SLACK_ATR`. Weekly routine `Weekly entry scoreboard` set by the channel: Sundays 1:36 PM HKT.
 
 **Second review pass (2026-12-07):** the v3 split fix still mixed scales when a split lands *after* the bars were archived (archived 30m bars are write-once; Yahoo daily is re-fetched every run). `STUDY_VERSION` 4 adds `bar_scale()` + `BAR_SCALE_TOLERANCE` (0.10): each day's last 30m close is compared with Yahoo's close and all daily prices (prior low/close, 21EMA, 50SMA, forward path) are rescaled to the bars. 2 new tests. The next weekly run writes a v4 history entry; no rerun was done in-session (Yahoo fetch needs the routine).
+
+---
+
+## 2026-12-07 — CI gates and merge tiers so PRs can merge without the owner (CI-GATES)
+
+**Status:** PR open for owner merge. Auto-merge is NOT on: that waits for his separate yes and two settings changes (OPS.md § 4).
+
+**Why:** owner, 2026-12-07: "Prefer things just run auto - what actually needs me and why?" and asked for linters, reviews and validating scripts, plus instructions so things run smoothly. Audit with advisor agents found: browser tests never ran in CI (20 files on a hand-kept ignore list), no lint or JS syntax check, no check on the data the jobs commit, no check after a merge, and the Focus rules live twice (JS in the app, Python in `replay_picks.py`) with nothing comparing them.
+
+**Landed (PR):**
+- `scripts/validate_data.py` + `validate_data.yml`: checks every committed CSV/JSON store (headers, keys, dates, rows per date, delta coverage, ranges, picks_latest slice, append-only vs base). Runs in the PR `test` job and as a `workflow_run` after each data job, never inside `collect.yml` (the picks gate needs that run green). Known Nov 4–19 delta hole whitelisted in `KNOWN_DELTA_GAPS` (BENCH-QUOTE-FIX-4).
+- `ruff.toml` (syntax/undefined names only) + `scripts/check_static.py` (`node --check` on the PWA script and sw.js, JSON parse): `lint` job.
+- `pwa-e2e` job runs every Playwright test on ubuntu-22.04; the `test` job's ignore list is now built automatically. New `tests/test_pwa_focus_parity.py`: app Focus list vs `replay_picks` for the newest 3 dates.
+- `scripts/merge_tier.py`: auto / watched / owner per PR, label + sticky comment (`merge-tier` job). Backtest on ~50 merged PRs: 15 auto, 3 watched, 32 owner.
+- `scripts/smoke_live.py` + `smoke_live.yml`: after a merge or worker deploy, checks Pages serves the merged index.html, the live app renders Picks with no page errors, and the 3 workers' /health. Opens an issue on failure; no auto-revert yet.
+- `OPS.md` runbook; CLAUDE.md, AGENTS.md, PR template and branch-commit rules point to it. Reviewer-subagent comment required on every PR.
+- Fixed old browser tests that had never run in CI (broken route globs, intro overlay, live pre-close leak, streamlit not a CI dep).
+
+**Next:** owner merges, then turns on "Allow auto-merge" and a ruleset requiring the 6 checks + up-to-date branches. Then CI-AUTOMERGE (phase 2). Follow-ups in SPRINT: CI-AUTOMERGE, CI-LINT-2, CI-REVIEW-BOT, CI-PORTS.

@@ -92,10 +92,7 @@ pass now. `executable_path` was *not* added to the committed file (Root cause 1 
 already have the matching pinned browser revision; that mismatch is a per-session sandbox fact, not
 a repo fact (see Root cause 1 above).
 
-**Still open**: `tests/test_functional_playwright.py` has the identical broken-glob pattern
-(`"**/raw.githubusercontent.com/**snapshots.csv"` etc., ~10 occurrences) and multiple
-`wait_until="networkidle"` calls, with no CDN stubs — same three root causes, much larger surface
-area (10+ test methods across ~1100 lines). Not fixed yet; flagged for whoever picks it up next.
+**Fixed 2026-12-07 (CI-GATES)**: `tests/test_functional_playwright.py`'s route globs now use the `"**/sectors/snapshots.csv"` / `"**/snapshots.csv"` form, and tests that aren't about the intro mark it seen (`SKIP_INTRO_JS`). Every Playwright test now runs in CI's `pwa-e2e` job (see `OPS.md` § 2), so a broken glob or a live-data leak shows up as a failure instead of passing silently. Some tests still load CDNs live (SPRINT CI-PORTS).
 
 ## A working minimal harness
 
