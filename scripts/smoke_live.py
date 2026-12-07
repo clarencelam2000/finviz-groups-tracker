@@ -96,6 +96,14 @@ def check_workers() -> list[str]:
     return errors
 
 
+def intro_key(index_html: str | None = None) -> str:
+    """INTRO_KEY from docs/index.html (the localStorage key for the Start Here carousel)."""
+    import re
+    src = index_html if index_html is not None else (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    m = re.search(r"const INTRO_KEY\s*=\s*'([^']+)'", src)
+    return m.group(1) if m else "fvt_intro_seen_v3"
+
+
 def check_browser() -> list[str]:
     from playwright.sync_api import sync_playwright
 
@@ -105,7 +113,8 @@ def check_browser() -> list[str]:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         page.on("pageerror", lambda e: page_errors.append(str(e)))
-        page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v1','true'); } catch(e){}")
+        # Mark the first-run carousel seen, or it covers the tabs. Key read from the app.
+        page.add_init_script(f"try {{ localStorage.setItem('{intro_key()}','true'); }} catch(e){{}}")
         page.goto(f"{PAGES_URL}?smoke={int(time.time())}", wait_until="domcontentloaded", timeout=60000)
         page.wait_for_timeout(5000)
         for tab in TABS:

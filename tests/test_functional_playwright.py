@@ -94,6 +94,20 @@ SNAPSHOT_COLS = [
 SKIP_INTRO_JS = "try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch (e) {}"
 
 
+def _guide_chip_count() -> int:
+    """Entries in docs/index.html's GUIDE_TAB_CHIPS."""
+    import re
+    src = (Path(__file__).parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
+    block = re.search(r"const GUIDE_TAB_CHIPS\s*=\s*\[(.*?)\];", src, re.S).group(1)
+    return len(re.findall(r"\{\s*id:", block))
+
+
+def _current_release() -> str:
+    """docs/releases.json `current`, the version the hub marks as seen."""
+    import json
+    return json.loads((Path(__file__).parent.parent / "docs" / "releases.json").read_text())["current"]
+
+
 def _snapshot_csv() -> str:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=SNAPSHOT_COLS)
@@ -723,12 +737,13 @@ class TestPWAHub:
                 self._wire_routes(page)
                 page.goto("http://localhost:8183/", wait_until="networkidle", timeout=15000)
 
-                # Open hub → Guide; the chip row has all 7 chips.
+                # Open hub → Guide; the chip row has one chip per GUIDE_TAB_CHIPS entry
+                # (read from the app, so adding a tab doesn't break this test).
                 page.locator("#hub-btn").click()
                 page.wait_for_timeout(300)
                 page.locator(".hub-section-btn[data-section='guide']").click()
                 page.wait_for_timeout(200)
-                assert page.locator(".guide-chip").count() == 7
+                assert page.locator(".guide-chip").count() == _guide_chip_count()
 
                 # Filter to Momentum: a momentum metric shows, a movers-only one hides.
                 page.locator(".guide-chip[data-chip='momentum']").click()
@@ -789,7 +804,7 @@ class TestPWAHub:
                 page.wait_for_timeout(300)
                 assert page.locator("#hub-dot.hidden").count() == 1
                 seen = page.evaluate("() => localStorage.getItem('fvt_seen_release_v1')")
-                assert seen == "2026.06.20", f"seen release not persisted: {seen!r}"
+                assert seen == _current_release(), f"seen release not persisted: {seen!r}"
 
                 browser.close()
         finally:

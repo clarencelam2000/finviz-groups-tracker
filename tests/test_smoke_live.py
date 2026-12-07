@@ -24,3 +24,8 @@ def test_bad_status_or_body_is_down():
     assert not sl.health_ok(200, "not json")
     assert not sl.health_ok(200, "[]")
     assert not sl.health_ok(200, '{"ok": false}')
+
+
+def test_intro_key_read_from_app():
+    assert sl.intro_key("const INTRO_KEY = 'fvt_intro_seen_v9';") == "fvt_intro_seen_v9"
+    assert sl.intro_key().startswith("fvt_intro_seen_")

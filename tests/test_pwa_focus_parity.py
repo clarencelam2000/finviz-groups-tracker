@@ -133,7 +133,10 @@ def test_focus_js_matches_replay(server, date):
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
+        # The app counts days to earnings from the browser's local date. Pin it to New York so
+        # the frozen 8 PM ET clock is still the pick date (CI runners are UTC, where it's the
+        # next day and every earnings penalty shifts by one).
+        page = browser.new_page(timezone_id="America/New_York")
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         js_rows = _js_focus_rows(page, date)
