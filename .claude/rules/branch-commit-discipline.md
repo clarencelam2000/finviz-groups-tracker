@@ -226,32 +226,13 @@ Every code change to `scripts/` must include a corresponding test change in `tes
 | `compute_deltas.compute_momentum` | Score 0.0–1.0; single-row → NaN; all-NaN column excluded |
 | `compute_deltas._fmt` | NaN → `""`, None → `""`, valid float passes through |
 
-### New Playwright test files must be added to the CI ignore list
+### Playwright tests run in their own CI job (CI-GATES, 2026-12-07)
 
-The `test` job in `.github/workflows/tests.yml` runs `pytest tests/ -v` with an explicit
-`--ignore=` list — it does **not** run `playwright install chromium`, so any test file that
-does `from playwright.sync_api import sync_playwright` will fail there with "Executable
-doesn't exist" (no browser binary), not with an assertion failure. As of this writing the
-ignored files are `test_collect_parsing.py`, `test_functional_playwright.py`,
-`test_pwa_picks_hod.py`, `test_pwa_picks_atr_earnings.py`, `test_pwa_focus_scoring.py`,
-`test_pwa_picks_chart.py`, `test_pwa_lookup_signal.py`, and `test_pwa_ai_group_chips.py`.
-The workflow file is the source of truth — this list is a snapshot and has drifted before
-(it was 4 entries stale as of the 2026-07-10 process audit).
-
-**Rule:** any *new* `tests/test_*.py` file that imports Playwright must be added to that
-same `--ignore=` list in the same PR that adds the file. This was missed once (PR #232 —
-`tests/test_pwa_picks_chart.py` shipped without the ignore line, CI job `test` went red,
-fixed in a same-day follow-up commit) — treat a red `test` job with a Playwright
-"executable doesn't exist" error as this exact failure mode, not a real regression.
-
-Locally this is invisible if you happen to have Chromium already installed (`pip install
-playwright && python3 -m playwright install chromium`), since the test then just runs and
-passes — the gap only shows up in CI. Verify before pushing:
-```bash
-grep -l "sync_playwright" tests/test_*.py
-grep "ignore=" .github/workflows/tests.yml
-# every file in the first list must appear in the second
-```
+The `test` job builds its `--ignore=` list automatically from every `tests/test_*.py` that
+imports `sync_playwright`, and the `pwa-e2e` job runs exactly those files with Chromium
+installed (on ubuntu-22.04). A new Playwright test file needs no workflow edit: it is picked up
+by `pwa-e2e` and skipped by `test` on its own. (Before this, a hand-kept ignore list drifted and
+once turned `test` red, PR #232.) See `OPS.md` § 2.
 
 > **Known gap (separate issue, don't confuse the two):** verifying a *new* Playwright test
 > inside a Claude Code cloud session hits a different problem — the pinned `playwright==1.44.0`

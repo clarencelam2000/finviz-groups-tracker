@@ -355,6 +355,15 @@ them. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: 
 
 > These are instructions for future Claude instances, not the user. The user runs Claude Code on the web (code.claude.com), not the CLI.
 
+### Merging, checks and ops: read OPS.md (CI-GATES, 2026-12-07)
+
+`OPS.md` is the runbook for getting a change to production: the merge tiers (auto / watched /
+owner, computed by `scripts/merge_tier.py` and labelled on every PR), the CI checks
+(`test`, `lint`, `pwa-e2e`, worker tests, `merge-tier`), the **reviewer-subagent comment every
+PR gets before it is called ready**, the after-merge live check (`smoke_live.yml`), the data
+check after every data job (`validate_data.yml`), and what to do when one fails. Read it
+before opening a PR. Auto-merge is not on yet; turning it on waits for the owner (OPS.md § 4).
+
 ### PR activity monitoring policy (token cost critical)
 
 **DO NOT use `subscribe_pr_activity`, or `send_later` tools to monitor PRs or schedule check-ins UNLESS the owner explicitly requests it.** These tools waste tokens and money. Specifically:

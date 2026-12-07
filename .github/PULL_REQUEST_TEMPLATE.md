@@ -51,7 +51,6 @@ Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
 - [ ] No change to schedules, workflows, or secrets — **or** the change is described here:
 - [ ] Data schema change? If deltas/snapshots/picks columns changed: migration/backfill story stated
 - [ ] Worker (`worker/` or `worker-cron/`) touched? Note that `deploy-workers.yml` auto-deploys on merge
-- [ ] New Playwright test file? It's added to the `--ignore=` list in `.github/workflows/tests.yml` (same PR)
 - [ ] Configurable constants added/renamed? Triple-documented: in-code comment + README § Configurable parameters + CLAUDE.md
 
 ## Product / UX check (PWA or dashboard changes)
@@ -60,6 +59,12 @@ Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
 - [ ] Exercised the changed flow in a real browser (not just unit tests)
 - [ ] Empty/missing-data states handled (no fake neutrals, no crashes on header-only CSVs)
 - [ ] Existing UI conventions followed (`↗` external / `›` internal nav, silence-is-no-signal, etc.)
+
+## Merge tier and review
+
+<!-- The merge-tier bot labels this PR and comments the tier (OPS.md § 1). -->
+- [ ] Reviewer-subagent comment posted on this PR, real findings fixed (OPS.md § 2)
+- [ ] Tier is owner? The TL;DR says what the owner is deciding
 
 ## Deferred / leftover items
 
