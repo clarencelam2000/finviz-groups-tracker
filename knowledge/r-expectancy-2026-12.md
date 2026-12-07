@@ -273,6 +273,34 @@ No primary source was found for Ariel Hernandez or J Law; everything is secondha
 - Neither the red-candle PDH gate nor an RSI(3) filter appears in any of these sources; both are
   the owner's own ideas.
 
+## Re-run after the PR #474 review fixes (2026-12-07)
+
+Trades rebuilt with PR #474's code (pick-day High/Low from the Yahoo bar), cache only
+(`--no-fetch`); rule search re-run on the same 7 setups × 2 exits with the app features.
+
+- **Split fix barely moves the results.** 15,200 trades got a different fill or stop, almost all
+  by rounding (Finviz vs Yahoo cents). 62 moved more than 0.1 ATR. Per-trade R is unchanged to two
+  decimals on every 5m setup (U&R 21EMA +1.02, 50SMA +0.84, prior low +0.43, swing low +0.46,
+  PDH 5m −0.11, ORH 5m −0.11, Ariel exit).
+- **Reproducibility (R-EXP-REPRO): settled.** Two back-to-back `--no-fetch` runs wrote
+  byte-identical trade files. The earlier drift came from runs that were allowed to refresh daily
+  bars from Yahoo. Use `--no-fetch` when comparing runs.
+- **20-shuffle noise line: no 2-feature rule survives.** Rules beating the noise line fell from
+  24 (one shuffle, same trades) to **1** of 652,134. The survivor (U&R prior low, engine exit:
+  picked ≤ 4 days running and its industry's month rank fell ≥ 3 places in 5 days; 239 trades,
+  33 dates) clears by 0.12R (6.07 vs 5.95). With 14 setup/exit pairs, one near-miss at the 95th
+  percentile is what chance alone gives. The single-shuffle line itself swung from 10.8R to 7.0R
+  on near-identical U&R 21EMA trades between two runs; the 20-run line is 15.5R. Tail-driven R
+  lets random filters reach very high averages, so a filter needs far more data than 38 dates to
+  show up.
+- **What stands:** the U&R setups as a whole (positive on every level, 10R+ trades on 16–37 of
+  38 dates), the steady quintile features from the winners study (its own 5-shuffle line,
+  unchanged by #474), and the in-trade day-1 findings.
+- **Data bug found:** the picks history for 2026-07-16 and 07-17 stores every ticker truncated to
+  its first letter ("C" = Canadian Imperial Bank, "O" = Omega Healthcare); 48 rows. Those picks
+  were matched to the wrong stock's bars. Both dates are before 09-11, so only the daily-bar
+  setups are touched (PICKS-TICKER-TRUNC).
+
 ## Next
 
 - Done 2026-12-06: R-EXP-ENGINE, R-EXP-ARIEL, R-EXP-5M, R-EXP-1M, R-EXP-FEATURES (above).
