@@ -9,7 +9,6 @@ on:
   push:
     branches:
       - 'claude/elegant-babbage-hlxnfy'
-      - 'claude/project-thread-yssq75'   # TEMP: verify this workflow before merge; remove
     # Data commits from the Actions bot never trigger push workflows (GITHUB_TOKEN), so this
     # runs on merges and direct human pushes only. Pure data/notes pushes can't break the app.
     paths-ignore:
