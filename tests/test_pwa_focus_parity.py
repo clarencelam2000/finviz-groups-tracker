@@ -57,7 +57,7 @@ FROZEN_CLOCK_JS = """
     static now() { return FIXED; }
   }
   window.Date = FrozenDate;
-  try { localStorage.setItem('fvt_intro_seen_v1', 'true'); } catch (e) {}
+  try { localStorage.setItem('fvt_intro_seen_v3', 'true'); } catch (e) {}
 })();
 """
 
@@ -117,7 +117,8 @@ def _js_focus_rows(page, date: str) -> list[tuple[str, str, int]]:
     )
     out = []
     for expand_key, score in rows:
-        ticker, _, cat = expand_key.rpartition("_")
+        # expandKey is ticker + '_' + list_category, and categories contain '_' (all_green)
+        ticker, _, cat = expand_key.partition("_")
         out.append((ticker, cat, int(score)))
     return out
 

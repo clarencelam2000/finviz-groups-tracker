@@ -64,6 +64,10 @@ def _base_routes(page):
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
     page.route("**/sessions/morning_latest.csv",
                lambda r: r.fulfill(body=MORNING_FIXTURE.read_text(encoding="utf-8"), content_type="text/plain"))
+    # The Morning tab can open on the pre-close read; without this stub it loads the live
+    # pre_close_latest.csv and the AXON fixture never renders (same gap as trade_ticket).
+    page.route("**/pre_close_latest.csv",
+               lambda r: r.fulfill(body="date,session,collected_at,ticker,group,list_category,trigger,stop,atr,price,open,high,low,change,status,atr_from_lod\n", content_type="text/plain"))
     page.route("**/picks_latest.csv",
                lambda r: r.fulfill(body="date,list_category,Ticker\n", content_type="text/plain"))
     page.route("**/snapshots.csv",

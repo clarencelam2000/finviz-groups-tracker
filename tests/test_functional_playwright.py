@@ -89,6 +89,11 @@ SNAPSHOT_COLS = [
     "perf_half", "perf_year", "perf_ytd", "avg_volume", "rel_volume", "change",
 ]
 
+# The first-run "Start Here" carousel (#intro-overlay) covers the page and swallows clicks.
+# Tests that aren't about the intro mark it as seen. Key: INTRO_KEY in docs/index.html.
+SKIP_INTRO_JS = "try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch (e) {}"
+
+
 def _snapshot_csv() -> str:
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=SNAPSHOT_COLS)
@@ -153,15 +158,16 @@ class TestPWALookbackWindows:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 page = browser.new_page()
+                page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
 
                 # Intercept CSV fetches and return fixture data.
-                page.route("**/raw.githubusercontent.com/**sectors/snapshots.csv",
+                page.route("**/sectors/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**sectors/deltas.csv",
+                page.route("**/sectors/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**industries/snapshots.csv",
+                page.route("**/industries/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**industries/deltas.csv",
+                page.route("**/industries/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 # Silence non-critical network calls.
                 page.route("**/data/fetch_log.csv",
@@ -245,10 +251,11 @@ class TestPWALookbackWindows:
                 browser = p.chromium.launch(headless=True)
                 ctx = browser.new_context()
                 page = ctx.new_page()
+                page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
 
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=custom_delta, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -303,10 +310,11 @@ class TestPWALookbackWindows:
                 # Fresh context — no saved localStorage from prior tests.
                 ctx = browser.new_context()
                 page = ctx.new_page()
+                page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
 
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -366,15 +374,15 @@ class TestPWAIntro:
             ctx.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
 
         for pattern in [
-            "**/raw.githubusercontent.com/**snapshots.csv",
-            "**/raw.githubusercontent.com/**sectors/snapshots.csv",
-            "**/raw.githubusercontent.com/**industries/snapshots.csv",
+            "**/snapshots.csv",
+            "**/sectors/snapshots.csv",
+            "**/industries/snapshots.csv",
         ]:
             page.route(pattern, lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
         for pattern in [
-            "**/raw.githubusercontent.com/**deltas.csv",
-            "**/raw.githubusercontent.com/**sectors/deltas.csv",
-            "**/raw.githubusercontent.com/**industries/deltas.csv",
+            "**/deltas.csv",
+            "**/sectors/deltas.csv",
+            "**/industries/deltas.csv",
         ]:
             page.route(pattern, lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
         page.route("**/data/fetch_log.csv",
@@ -559,6 +567,7 @@ class TestStreamlitLookbackSelector:
     """Verify the Streamlit dashboard's lookback selector shows 5/10/20/50."""
 
     def test_lookback_selectbox_options(self, tmp_path):
+        pytest.importorskip("streamlit")  # local dashboard; not in CI deps
         from playwright.sync_api import sync_playwright
 
         # Write fixture CSVs to a temp data dir so the dashboard loads without
@@ -654,9 +663,10 @@ class TestPWAHub:
 
     def _wire_routes(self, page):
         snap_body, delta_body = _snapshot_csv(), _delta_csv()
-        page.route("**/raw.githubusercontent.com/**snapshots.csv",
+        page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
+        page.route("**/snapshots.csv",
                    lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-        page.route("**/raw.githubusercontent.com/**deltas.csv",
+        page.route("**/deltas.csv",
                    lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
         page.route("**/data/fetch_log.csv",
                    lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -861,9 +871,9 @@ class TestPWAMomentum:
                 # Skip the first-run intro carousel so it doesn't intercept tab clicks.
                 context.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
                 page = context.new_page()
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -998,9 +1008,9 @@ class TestPWACardDeeplink:
                 ctx = browser.new_context(ignore_https_errors=True)
                 ctx.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
                 page = ctx.new_page()
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))
