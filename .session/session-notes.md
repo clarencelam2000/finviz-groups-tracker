@@ -155,3 +155,20 @@
 **Review follow-up (same day):** Clarence's PR 471 review (4 important fill biases, 5 nits) all fixed in `STUDY_VERSION` 3, with 5 new tests; rerun gave the same grades (edges within 0.02 ATR) and replaced the Dec 6 history entry on the cockpit page (version 3). New constants `SPLIT_TOLERANCE`, `READ_PRICE_SLACK_ATR`. Weekly routine `Weekly entry scoreboard` set by the channel: Sundays 1:36 PM HKT.
 
 **Second review pass (2026-12-07):** the v3 split fix still mixed scales when a split lands *after* the bars were archived (archived 30m bars are write-once; Yahoo daily is re-fetched every run). `STUDY_VERSION` 4 adds `bar_scale()` + `BAR_SCALE_TOLERANCE` (0.10): each day's last 30m close is compared with Yahoo's close and all daily prices (prior low/close, 21EMA, 50SMA, forward path) are rescaled to the bars. 2 new tests. The next weekly run writes a v4 history entry; no rerun was done in-session (Yahoo fetch needs the routine).
+
+---
+
+## 2026-12-08 — Chrome DevTools MCP for coding sessions (DEVTOOLS-MCP)
+
+**Status:** PR open for owner merge; safe to close. Blocked on one owner call (DEVTOOLS-ROOT).
+
+**Why:** owner said "Add it" to adding the official Chrome DevTools MCP server so cloud sessions can debug the live PWA in a real Chrome.
+
+**Landed (PR):** `.mcp.json` (`chrome-devtools-mcp@1.15.0`, `--headless --isolated --no-usage-statistics --no-performance-crux`, `--executablePath` = hook's symlink, no-stats + no-update-check env vars); `.claude/settings.json` (`enabledMcpjsonServers: ["chrome-devtools"]` + SessionStart hook); `.claude/hooks/install-chrome-for-devtools.sh` (cloud only, idempotent, ~5 s first run, ~0.02 s after); README § Chrome DevTools, CLAUDE.md section, SPRINT rows DEVTOOLS-MCP / DEVTOOLS-ROOT.
+
+**Verified in a cloud session:** the hook installs Chrome for Testing 158.0.8127.91 (no missing libraries); the server starts over stdio with the exact `.mcp.json` args, reports v1.15.0, confirms usage statistics off, and lists 33 tools. `claude mcp list` sees the server (shows "pending approval" in that non-interactive listing).
+
+**Not working yet:** every browser tool fails with "Chrome does not start as root" (cloud sessions run as root). The usual fix is `--chrome-arg=--no-sandbox`; not added because it turns off Chrome's own sandbox, so it's the owner's call (DEVTOOLS-ROOT). The live-app console test is still to do after that.
+
+**Not verified:** that a fresh web session auto-loads `.mcp.json` and runs the hook (only checkable by starting one after merge). Google Chrome proper can't be installed here: the cloud proxy blocks dl.google.com and googlechromelabs.github.io.
+
