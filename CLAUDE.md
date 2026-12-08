@@ -380,6 +380,11 @@ the point of asking me? If there is no point then don't ask me."*
   (ground-truth CSV schema change, production write, spending money), or a real fork where
   two readings build materially different things. The `restate-intent` skill's "stop and
   wait" applies to those cases only, not to mechanics.
+- **"Your call" always comes with what's needed to make it (owner directive 2026-12-08).** If
+  something is left to the owner, say in the same message: what each option does (with a
+  concrete example of what they'd see or get), what it costs, what you recommend and why, and
+  how strongly. "Your call" with no recommendation, or a recommendation with no reason, is not
+  allowed. If you'd build it either way, it isn't their call: decide.
 
 ### The app shows facts, not advice or preliminary conclusions (2026-12-05, owner directive)
 

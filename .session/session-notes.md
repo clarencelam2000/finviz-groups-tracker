@@ -242,3 +242,11 @@
 - R-EXP-PICKS-GAP.
 - First weekly 5m archive run after merge.
 - R-EXP-DAY1-FACT if the owner wants it.
+
+### 2026-12-08 addendum: owner follow-ups
+
+- **Knowledge doc § Owner follow-ups** now covers four things: the day-1 definition and examples, the four management styles compared, the owner's market-conditions caveat (with monthly and tape splits), and the decisions below.
+- **Slippage measurement dropped** (owner decision).
+- **July truncated tickers are recoverable:** 139 of 148 map to a full ticker via the Company name.
+- **New rule in CLAUDE.md and the exec-brief skill:** a "your call" item must carry options, examples, cost and a recommendation.
+- **New SPRINT row R-EXP-MGMT-ABLATE.** I checked the guess that "the breakeven rule hurts U&R" and it is wrong.

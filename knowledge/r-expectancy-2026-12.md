@@ -301,6 +301,77 @@ Trades rebuilt with PR #474's code (pick-day High/Low from the Yahoo bar), cache
   were matched to the wrong stock's bars. Both dates are before 09-11, so only the daily-bar
   setups are touched (PICKS-TICKER-TRUNC).
 
+## Owner follow-ups (2026-12-08)
+
+### Day-1 close: definition and examples
+
+**Red day-1 close** = the stock closes the entry day (the session you bought in) below your
+fill price. R is measured against your stop: (day-1 close − fill) ÷ (fill − stop, plus 0.02 ATR
+slippage). "≥ +3R at the first close" = the entry-day close is at least 3× the stop distance
+above the fill. With U&R stops a median 0.10 ATR wide, +3R is often only ~0.3–1 ATR in price.
+
+U&R, engine exit (no day-1 decision, so the whole trade is visible), trades still open at the
+entry-day close (2,345): 414 closed red on day 1. Those averaged −0.43R (median −1.0R), 21%
+won, and 4 of them became 10R+ trades: 2% of the 197 10R+ trades. Of the 197, 85% were ≥ +3R at
+the day-1 close (median +9.1R).
+
+| Ticker, pick date, level | Fill / stop | Day-1 close | Final |
+|---|---|---|---|
+| EXPO 10-02, 21EMA | 66.94 / 66.92 (2¢ stop) | 68.75 (+0.85 ATR, +27R) | ~94.04 (+12.7 ATR, +408R, 44 days, still open) |
+| ROP 10-16, prior low | 378.83 / 378.60 | 383.50 (+0.5 ATR, +11R) | ~463 (+9.1 ATR, +203R, 25 days) |
+| GMAB 09-14, prior low | 32.52 / 32.34 | 34.15 (+2.1 ATR, +8R) | ~52.48 (+26 ATR, +102R, 48 days) |
+| PGNY 10-16, 21EMA | 26.85 / 26.75 | 27.84 (+1.1 ATR, +8.5R) | ~37.84 (+11.9 ATR, +94R, 34 days, open) |
+| VEEV 11-02, 21EMA (red) | 305.41 / 299.02 | 303.21 (−0.3R) | +0.6R, 3 days |
+| HP 10-05, 21EMA (red) | 40.06 / 38.93 | 39.61 (−0.4R) | −0.4R, 2 days |
+| TDY 09-25, prior low (red) | 611.87 / 605.16 | 610.83 (−0.1R) | −1.0R (stop), 2 days |
+| GILD 10-12, 21EMA (red, the exception) | 148.04 / 147.26 | 147.92 (−0.1R) | +21.6R, 29 days |
+
+The largest R values sit on stops of a few cents (EXPO 2¢); the ATR column is the cross-check.
+
+### Management: the four styles compared (5m entries, since 09-11)
+
+| Setup | Exit | R/trade | Win % | Median win | Avg loss | 10R+ |
+|---|---|---|---|---|---|---|
+| U&R 21EMA | Ariel | **+1.02** | 19% | +3.8R | −1.45R | 54 |
+| | engine (`advance.js`) | +0.52 | 19% | +2.3R | −1.56R | 36 |
+| | close < 21EMA | +0.54 | 10% | +5.7R | −1.70R | 44 |
+| | close < 50SMA | +0.24 | 13% | +3.0R | −1.75R | 31 |
+| U&R prior low | Ariel | **+0.43** | 18% | +3.0R | −1.45R | 143 |
+| | engine | +0.08 | 15% | +2.7R | −1.44R | 103 |
+| U&R 50SMA | Ariel | **+0.84** | 17% | +2.8R | −1.41R | 31 |
+| | engine | +0.23 | 15% | +2.2R | −1.36R | 24 |
+| PDH 5m | Ariel | −0.11 | 33% | +0.5R | −0.70R | 4 |
+| | engine | −0.20 | 25% | +0.6R | −0.70R | 12 |
+
+- Most U&R trades end on day 1 (median hold 1 session: the stop is the day's low, cents away).
+  The edge is a minority of trades that run for weeks.
+- Ariel wins on the **size** of winners, not how often. A guess that the engine's +1R breakeven
+  rule hurts tight stops was checked and is **wrong**: both styles give back about the same share
+  of trades that reached +1R (73% vs 71% ended ≤ 0R). Which Ariel rule (day-1 cut, 1/3 trim at
+  day 2, 10SMA close trail) drives the difference is untested (R-EXP-MGMT-ABLATE).
+- Ariel exits: stop 5,672, 10SMA close 1,517, day-1 cut 1,345. Engine: stop/stop_hit 6,755,
+  gap below stop 1,194, close below 50MA 868.
+
+### Market conditions (owner caveat: "UnRs have been working better than breakouts also
+because of the market conditions these past couple months")
+
+Agreed, and the data can't rule it out: all 5m results come from one stretch (2026-09-11 →
+12-04, 38 dates). Per month (Ariel exit, per-trade R): U&R Sep +0.02, Oct +1.11, Nov +0.60,
+Dec +0.56; breakouts Sep −0.23, Oct +0.04, Nov −0.16, Dec −0.10. Split by SPY's 10-day trend
+efficiency (trend 15 dates / chop 23): U&R +0.64 / +0.50, breakouts −0.07 / −0.14. Breakouts
+did not win in either tape label, but one market period is one sample; this is the 5m archive's
+job to answer over time.
+
+### Decisions recorded
+
+- **Slippage measurement dropped** (owner: "I'm not running a HFT or algo trading fund").
+  `SLIPPAGE_ATR` stays an assumption (0.02 ATR); results at 0.05 are in Round 3.
+- **July truncated tickers are recoverable**, contrary to the first read: the Company column
+  survived, and 139 of the 148 truncated (date, company) rows match a company seen with its full
+  ticker on other dates (e.g. "Diversified Healthcare Trust" → DHC). 9 need a manual lookup.
+  Those two dates stored 75 and 81 rows vs ~229 on 07-15; whether rows were lost to the
+  collapsed ticker key is not known. Repair = editing ground-truth rows (owner approval).
+
 ## Next
 
 - Done 2026-12-06: R-EXP-ENGINE, R-EXP-ARIEL, R-EXP-5M, R-EXP-1M, R-EXP-FEATURES (above).
