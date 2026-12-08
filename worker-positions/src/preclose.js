@@ -34,8 +34,32 @@ export const PRECLOSE_SEVERITY = Object.freeze({
 });
 const DEFAULT_SEVERITY = "heads_up"; // unmapped exit reason (e.g. an override-only path) — never throw.
 
-// The only category v1 emits (WS5-8b will add "reclaim").
+// Exit-signal items (WS5-8b will add "reclaim").
 const CATEGORY_EXIT = "exit";
+// R-EXP-DAY1-FACT: a facts-only line for a position entered TODAY — provisional close vs fill, in
+// R and in ATR. Never a signal: it does not count toward n_flagged, carries no severity, and the
+// engine is not run on it (the entry-day bar is skipped for the reason given in the loop below).
+const CATEGORY_DAY1 = "day1";
+
+// day1Fact(pos, bar) — PURE. R = (close − fill) / (fill − initial_stop); ATR multiple =
+// (close − fill) / bar.atr. Each is null when its denominator is missing or not positive.
+// Returns null when there is no fill or no close to compare.
+export function day1Fact(pos, bar) {
+  const fill = pos && pos.entry_price;
+  const close = bar && bar.close;
+  if (typeof fill !== "number" || typeof close !== "number") return null;
+  const risk = typeof pos.initial_stop === "number" ? fill - pos.initial_stop : NaN;
+  const atr = bar.atr;
+  return {
+    trade_id: pos.trade_id,
+    ticker: pos.ticker,
+    category: CATEGORY_DAY1,
+    price: close,
+    fill,
+    r: risk > 0 ? (close - fill) / risk : null,
+    atr_mult: typeof atr === "number" && atr > 0 ? (close - fill) / atr : null,
+  };
+}
 
 function refLevelFor(reason, pos, bar) {
   switch (reason) {
@@ -81,7 +105,7 @@ export async function computePreCloseAdvisory(db, { quotes, trade_date, now = ne
 
   for (const pos of positions) {
     const userId = pos.user_id;
-    if (!byUser.has(userId)) byUser.set(userId, { checked: 0, items: [] });
+    if (!byUser.has(userId)) byUser.set(userId, { checked: 0, items: [], day1: [] });
     const bucket = byUser.get(userId);
     bucket.checked++; // every open/managing position counts toward "your book" (drives the receipt count)
 
@@ -93,6 +117,13 @@ export async function computePreCloseAdvisory(db, { quotes, trade_date, now = ne
     // never confirms, directly contradicting the 17:30 result. So mirror the same window here: still
     // count it in the book above, but never evaluate/flag it.
     const windowStart = barWindowStart(pos);
+    if (pos.entry_date === trade_date && windowStart === trade_date) {
+      // Entered today: no engine read, but report the day-1 close vs fill as a plain fact.
+      const q = byTicker.get((pos.ticker || "").toUpperCase());
+      const fact = q ? day1Fact(pos, normalizeBar({ ...q, trade_date })) : null;
+      if (fact) bucket.day1.push(fact);
+      continue;
+    }
     if (!windowStart || !(trade_date > windowStart)) continue;
 
     const quoteRow = byTicker.get((pos.ticker || "").toUpperCase());
@@ -133,7 +164,8 @@ export async function computePreCloseAdvisory(db, { quotes, trade_date, now = ne
          ON CONFLICT(user_id, trade_date) DO UPDATE SET
            ran_at=excluded.ran_at, n_checked=excluded.n_checked, n_flagged=excluded.n_flagged, items=excluded.items`
       )
-      .bind(userId, trade_date, ran_at, bucket.checked, bucket.items.length, JSON.stringify(bucket.items))
+      // day1 facts ride in the same items JSON (no new column); n_flagged counts exit items only.
+      .bind(userId, trade_date, ran_at, bucket.checked, bucket.items.length, JSON.stringify([...bucket.items, ...bucket.day1]))
       .run();
   }
 

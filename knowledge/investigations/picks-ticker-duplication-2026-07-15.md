@@ -73,3 +73,22 @@ PWA Focus tab showed every ticker with its leading character doubled — `C` (Ci
 - The `TICKER_DUP_RATE_MAX` guard will fire loudly (CI red, no write) on any future Finviz
   markup change with this signature, even if the anchor-text fix above turns out not to fully
   cover whatever Finviz changes next.
+
+## Data repair (2026-12-08)
+
+The fixed parser stopped the damage on 2026-07-17, but the rows already written for
+2026-07-16 and 2026-07-17 kept one-letter tickers. They were repaired with
+`scripts/repair_truncated_tickers.py` (owner approved, SPRINT PICKS-TICKER-TRUNC):
+
+- **156 rows repaired.** 147 rows got their ticker from the same `Company` seen with a full
+  ticker on other dates (the candidate must start with the stored letter and be unique). The
+  other 9 come from `MANUAL_TICKERS`.
+- **Checked against prices.** For 153 rows, the stored Price sits inside Yahoo's daily range
+  for that date. NSA and LXP are no longer served by Yahoo, so they rest on the exact company
+  name. VAL matches our own stored price on 2026-07-22.
+- **Only `ticker` and `Ticker` changed**, on those two dates only. Every other cell in the
+  file is byte-identical.
+- **Some rows are gone for good.** Those days have 75 and 81 rows against ~229 normally. The
+  uniqueness key `(date, list_category, ticker)` collapsed every category to one row per
+  first letter (at most 23 of 26 per category), so later rows overwrote earlier ones at write
+  time. The scraped HTML wasn't kept, so the overwritten rows can't be rebuilt.

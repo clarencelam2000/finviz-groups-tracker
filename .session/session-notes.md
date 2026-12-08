@@ -140,6 +140,119 @@
 
 ---
 
+## 2026-12-06 — R-multiple expectancy by entry setup (PICKS-4B pass 1, issue #404)
+
+**Status:** safe to close once the PR merges.
+
+**Landed:** `scripts/analyze_r_expectancy.py` (+ `tests/test_analyze_r_expectancy.py`, 21 tests), `knowledge/r-expectancy-2026-12.md`, README params table, CLAUDE.md / scripts/CLAUDE.md rows, SPRINT (PICKS-4B pass 1; new R-EXP-ENGINE, R-EXP-ARIEL, R-EXP-5M, R-EXP-SCOREBOARD).
+
+**Owner definitions (2026-12-06 chat):** U&R = undercut of prior low / 21EMA / 50SMA / swing low, buy the cross back above, stop = today's low. Red candle = close below prior close. 30m entries: ORH (5-min close above the 09:30–10:00 high, stop OR low) and V6b pivot (after a red 30m string, break of the latest green bar's high, stop its low, void on a 30m close below the string low). Exit pass 1 = stop or close below 21EMA / 50SMA; pass 2 = owner's real management; pass 3 = Ariel rules. `knowledge/swing-style-rulings.md` is the owner's rules doc.
+
+**Findings:** every setup ≈0 to −0.3R per trade with pass-1 exits. RSI(3) at the pick-day close splits PDH clearly (≥70: −0.37R, <50: −0.05R, since 09-11, 50SMA exit); red prior candle does not help. Four measurement traps found and fixed (see the knowledge doc § Measurement decisions): signal-close entry, same-bar ordering, U&R hindsight fill, near-zero stops (MIN_RISK_ATR = 0.25), broken Finviz ATR cells.
+
+**Data:** Yahoo daily bars cached in gitignored `exports/r_expectancy/` (re-fetch ~12 min, nothing perishable). 30m bars from the `bars` branch (2026-09-11 → 2026-12-04). Picks history read through `picks_store.load_history_df()` (#455 merged mid-session).
+
+**Next:** R-EXP-ENGINE (replay advance.js) is the obvious next step.
+
+
+---
+
+## 2026-12-06 — R expectancy passes 2–3, 5m/1m entries, winners + app-feature search (#404, cont.)
+
+**Status:** safe to close once PR #472 merges. Research only, no app change.
+
+**Landed (PR #472):**
+- `analyze_r_expectancy.py`: `engine` exit (line-for-line `advance.js` port, 382/382 parity vs node), `ariel` exit, 5m setups (`pdh5`, `orh5`, `uar5_*`, `_worst`), 1m reruns (`uar1_*`, `pdh1`).
+- New `r_features.py` (app-feature join), `search_r_criteria.py` (2-feature rules, real R + `ex_top3` / shuffle `noise_floor`), `analyze_r_winners.py` (quintile steadiness). Tests in `tests/test_r_research.py`.
+- Findings in `knowledge/r-expectancy-2026-12.md` § Passes 2–3.
+
+**Findings:**
+- U&R bought on the cross is positive at every level (21EMA +0.35R Ariel). Breakouts stay ≤ 0.
+- 1m check says the 5m fill overstates by ~0.15–0.25R.
+- Ariel management is best on 6 of 7 setups.
+- The top 5% of picks hold 57% of the move.
+- Only 8 of 651k rules beat the shuffle without leaning on their top 3 trades.
+
+**Caches:** Yahoo 5m/1m caches live only in gitignored `exports/r_expectancy/` and are perishable.
+
+**Next:**
+- R-EXP-5M-ARCHIVE: owner decision.
+- R-EXP-PICKS-GAP: picks history is missing 10-19→10-30 and 11-04→11-19.
+- R-EXP-SCOREBOARD: still waiting for a stable edge.
+
+### 2026-12-06 addendum — R study round 3 (owner feedback)
+
+- Replaced the 0.25-ATR R floor with `SLIPPAGE_ATR` = 0.02 per side. Tight U&R stops now keep their large R; U&R 21EMA Ariel is +1.01R, and is gone at 0.05 slippage (R-EXP-SLIPPAGE).
+- Added `tail_n` / `tail_dates` (10R+ trades and the dates they came from) to the rule search.
+- New `scripts/analyze_r_in_trade.py`: red day-1 closes almost never become 10R+ trades; 83–91% of U&R 10R+ winners were ≥ +3R at the day-1 close. Candidate app fact: R-EXP-DAY1-FACT.
+- Committed `knowledge/app-feature-inventory.md` and a README summary table.
+- 1m bars were a one-time calibration of the 5m fill order. Only 5m is proposed for archiving.
+
+### 2026-12-06 addendum 2: ex-top-3 removed, 5m archive live
+
+- Removed `ex_top3`, `top3_share` and the `cap` column from the search and winners scripts (owner: "I don't get it"). Nothing ranked on them; the worse-half `floor` and `tail_n`/`tail_dates` remain.
+- 5m bars are now archived. `archive_bars.py --interval 5m` runs weekly beside 30m. I seeded `bars` directly (commit ad60721e) with 13 weekly files covering 2026-09-11 → 12-04. Data before ~10-07 can no longer be fetched from Yahoo.
+- Fixed `load_30m`: it read every file on the branch and would have mixed in the 5m bars. The R study now reads 5m from the archive.
+- First scheduled 5m run: the Saturday after merge. Check the Actions log for "5m archive: … bars newer than the archive".
+
+---
+
+## 2026-12-07 — PR #472 review fixes (R study) + owner directive on trade independence
+
+**Status:** safe to close once the fixes PR (into #472's branch) is merged.
+
+**What landed (on top of #472):**
+- `archive_bars.yml`: the 5m step is `continue-on-error`, so a 5m failure can't stop the 30m
+  commit; a later step still warns, fails the job and opens the alert issue.
+- `analyze_r_expectancy.py`: pick-day High/Low (pdh trigger/stop, prior_low level) from the
+  Yahoo bar, not the Finviz picks row (split-adjustment mismatch). Test added.
+- `search_r_criteria.py`: noise line = 95th pct over `NOISE_SHUFFLES` = 20 shuffles
+  (`--noise-runs`). Test added. (`analyze_r_winners.py` already used 5 seeds — no change.)
+- `knowledge/alpha-study-working-agreement.md` §§ 6–7: the owner rejects "overlapping trades /
+  independence" objections (they add to positions, each trade has its own stop) and any
+  penalising of the long tail or low win rate.
+
+**Not changed:** the slippage sensitivity of U&R is not a code bug; it stays R-EXP-SLIPPAGE.
+
+**Next:** R-EXP-RERUN (refresh numbers in `knowledge/r-expectancy-2026-12.md`), then merge #472.
+
+---
+
+## 2026-12-07 — R study re-run after PR #474 review fixes (#404)
+
+**Status:** safe to close once PR #472 merges. Research only; the app is unchanged.
+
+**Landed:** PR #474 was merged into #472. It brought four changes:
+- The split fix: pick-day High/Low now come from Yahoo.
+- The noise line now pools 20 shuffles.
+- The archive workflow keeps the 30m commit if the 5m step fails.
+- Owner rules on re-triggers and tails.
+
+**Re-run results** (written up in `knowledge/r-expectancy-2026-12.md`):
+- The split fix leaves per-trade R unchanged.
+- With the 20-shuffle noise line, only 1 of 652k two-feature rules survives, and only barely. So no reliable filter exists yet.
+- The U&R setups as a whole still hold: 21EMA +1.02R and 50SMA +0.84R with Ariel management at 0.02-ATR slippage.
+- Cache-only runs reproduce byte for byte, which closes R-EXP-REPRO.
+
+**New issue:** PICKS-TICKER-TRUNC. Picks for 07-16 and 07-17 stored tickers truncated to their first letter (48 rows).
+
+**Next:**
+- R-EXP-SLIPPAGE: the owner's real fills. This is what decides whether the U&R edge is real.
+- PICKS-TICKER-TRUNC.
+- R-EXP-PICKS-GAP.
+- First weekly 5m archive run after merge.
+- R-EXP-DAY1-FACT if the owner wants it.
+
+### 2026-12-08 addendum: owner follow-ups
+
+- **Knowledge doc § Owner follow-ups** now covers four things: the day-1 definition and examples, the four management styles compared, the owner's market-conditions caveat (with monthly and tape splits), and the decisions below.
+- **Slippage measurement dropped** (owner decision).
+- **July truncated tickers are recoverable:** 139 of 148 map to a full ticker via the Company name.
+- **New rule in CLAUDE.md and the exec-brief skill:** a "your call" item must carry options, examples, cost and a recommendation.
+- **New SPRINT row R-EXP-MGMT-ABLATE.** I checked the guess that "the breakeven rule hurts U&R" and it is wrong.
+
+---
+
 ## 2026-12-06 — Weekly entry scoreboard from 30m bars (BARS-SCOREBOARD)
 
 **Status:** PR open for owner merge; safe to close. Research only: no repo data writes, no PWA change.
@@ -158,6 +271,38 @@
 
 ---
 
+## 2026-12-08 — July truncated-ticker repair (PICKS-TICKER-TRUNC)
+
+**Status:** safe to close once this PR merges.
+
+**What landed**
+- PR #472 merged (R study rounds 3–4, 5m bar archive, in-trade study, feature inventory, "your call" rule).
+- The owner said to go ahead with the recommendations that were high confidence. That covered the July repair. The day-1 R fact was a mild, conditional yes, so it was not built (SPRINT R-EXP-DAY1-FACT notes why).
+- New `scripts/repair_truncated_tickers.py` plus `tests/test_repair_truncated_tickers.py`. It repaired 156 rows on 2026-07-16/17 in `data/picks/history/picks_2026-07.csv`. Only the `ticker`/`Ticker` cells changed (verified with a cell-by-cell diff). 153 rows were checked against Yahoo's daily range for that date; NSA, LXP and VAL rest on name or our own prices.
+- The missing ~150 rows/day on those dates were overwritten by the collapsed key and can't be recovered. Written up in `knowledge/investigations/picks-ticker-duplication-2026-07-15.md` § Data repair.
+
+**Next:** R-EXP-MGMT-ABLATE (which Ariel rule drives the gap), R-EXP-PICKS-GAP, R-EXP-SCOREBOARD. The first weekly 5m archive run is Saturday 2026-12-12.
+
+**Addendum (2026-12-08, later):** PR #477 merged. The owner confirmed they use a day-1 cut, so R-EXP-DAY1-FACT is now Ready to build (see SPRINT for the shape). Recommended next session: build it on its own, in a fresh session.
+
+---
+## 2026-12-08 — R-EXP-DAY1-FACT: day-1 R on the 15:40 pre-close read
+
+**Status:** safe to close once the PR merges (worker auto-deploys on merge).
+
+**What landed:** `worker-positions/src/preclose.js` — `day1Fact(pos, bar)` (pure): for a position whose
+`entry_date` == the advisory's trade_date, R = (close − fill)/(fill − initial_stop), ATR = (close − fill)/bar.atr
+(null when a denominator is missing/≤0). Stored as `category:"day1"` items inside the existing `preclose_advisory.items`
+JSON — no migration, no new column, `n_flagged` still counts exit items only. The entry-day engine guard is unchanged
+(no false stop_hit). PWA `advisoryBandHtml` splits day1 items out and `posDay1FactsHtml` renders
+"TICKER Day 1: 303.21 vs fill 305.41 · −0.3R · −0.24 ATR" in neutral slate (facts only). releases 2026.12.08, sw v119.
+
+**Checks:** worker vitest 314/314. Python suite: 957 pass; 11 `test_generate_ai.py` failures + 5 Playwright-import
+collection errors are identical on the untouched base (container env), not from this change.
+
+**Next:** watch the first real 15:40 run on an entry day to see the line render live.
+
+---
 ## 2026-12-08 — Chrome DevTools MCP for coding sessions (DEVTOOLS-MCP)
 
 **Status:** PR open for owner merge; safe to close. Blocked on one owner call (DEVTOOLS-ROOT).

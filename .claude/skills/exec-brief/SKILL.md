@@ -226,3 +226,10 @@ a yes-man. But:
 - Is there exactly one thing I need from them, with a recommendation?
 - Did I say what happens if we do nothing?
 - Have I cut every sentence that shows my work rather than their answer?
+
+
+## "Your call" items (owner directive 2026-12-08)
+
+Never hand the owner a choice without the means to make it: each option's effect with a concrete
+example, the cost, your recommendation, the reason and how strongly you hold it. If you would do
+it either way, it is not their call; decide and say so in one line.
