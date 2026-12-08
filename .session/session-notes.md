@@ -268,3 +268,17 @@
 **Review follow-up (same day):** Clarence's PR 471 review (4 important fill biases, 5 nits) all fixed in `STUDY_VERSION` 3, with 5 new tests; rerun gave the same grades (edges within 0.02 ATR) and replaced the Dec 6 history entry on the cockpit page (version 3). New constants `SPLIT_TOLERANCE`, `READ_PRICE_SLACK_ATR`. Weekly routine `Weekly entry scoreboard` set by the channel: Sundays 1:36 PM HKT.
 
 **Second review pass (2026-12-07):** the v3 split fix still mixed scales when a split lands *after* the bars were archived (archived 30m bars are write-once; Yahoo daily is re-fetched every run). `STUDY_VERSION` 4 adds `bar_scale()` + `BAR_SCALE_TOLERANCE` (0.10): each day's last 30m close is compared with Yahoo's close and all daily prices (prior low/close, 21EMA, 50SMA, forward path) are rescaled to the bars. 2 new tests. The next weekly run writes a v4 history entry; no rerun was done in-session (Yahoo fetch needs the routine).
+
+---
+
+## 2026-12-08 — July truncated-ticker repair (PICKS-TICKER-TRUNC)
+
+**Status:** safe to close once this PR merges.
+
+**What landed**
+- PR #472 merged (R study rounds 3–4, 5m bar archive, in-trade study, feature inventory, "your call" rule).
+- The owner said to go ahead with the recommendations that were high confidence. That covered the July repair. The day-1 R fact was a mild, conditional yes, so it was not built (SPRINT R-EXP-DAY1-FACT notes why).
+- New `scripts/repair_truncated_tickers.py` plus `tests/test_repair_truncated_tickers.py`. It repaired 156 rows on 2026-07-16/17 in `data/picks/history/picks_2026-07.csv`. Only the `ticker`/`Ticker` cells changed (verified with a cell-by-cell diff). 153 rows were checked against Yahoo's daily range for that date; NSA, LXP and VAL rest on name or our own prices.
+- The missing ~150 rows/day on those dates were overwritten by the collapsed key and can't be recovered. Written up in `knowledge/investigations/picks-ticker-duplication-2026-07-15.md` § Data repair.
+
+**Next:** R-EXP-MGMT-ABLATE (which Ariel rule drives the gap), R-EXP-PICKS-GAP, R-EXP-SCOREBOARD. The first weekly 5m archive run is Saturday 2026-12-12.

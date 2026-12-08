@@ -396,3 +396,7 @@ them again (R-EXP-RERUN).**
 
 Not changed, by design: re-triggers on the same ticker stay separate trades (the owner adds
 to positions; see `alpha-study-working-agreement.md` § 6), and tails are never capped (§ 7).
+
+### Update 2026-12-08: July tickers repaired
+
+The 2026-07-16/17 picks rows now carry their real tickers (156 rows, `scripts/repair_truncated_tickers.py`). Results above were computed before the repair, but the 5-minute setups start 2026-09-11 and are unaffected. The daily and 30-minute setups would pick up those two dates' rows on the next run, which is 156 of the history's rows.
