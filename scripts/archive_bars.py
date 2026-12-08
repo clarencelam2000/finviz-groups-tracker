@@ -1,4 +1,10 @@
-"""archive_bars.py — weekly 30-minute bar archive (BARS-P2, ADR-015).
+"""archive_bars.py — weekly 30-minute and 5-minute bar archive (BARS-P2, ADR-015).
+
+`--interval 30m` (default) or `--interval 5m`. 5-minute bars were added 2026-12-06 (owner OK,
+R-EXP-5M-ARCHIVE): Yahoo keeps them ~60 days too, and the R study needs them to score the
+undercut-and-rally cross and the 5-minute opening-range break as traded. Everything below
+says "30m"; the 5m archive is identical except for the folder (`5m/`), the bar grid (every 5
+minutes, last bar 15:55 ET) and the Yahoo interval. See INTERVALS.
 
 Why this exists: Yahoo's chart API keeps 30-minute bars for only ~60 days. Daily bars can
 be re-fetched for decades, so they are NOT stored; 30-min bars are the one price series
@@ -55,6 +61,15 @@ PICKS_HISTORY_PATH = BASE_DIR / "data" / "picks" / "history"
 
 # ARCHIVE_INTERVAL — bar size archived. 30m = 13 bars per regular session.
 ARCHIVE_INTERVAL = "30m"
+# INTERVALS — per-interval settings: bar size in minutes, the last regular-session bar start
+# (bar ends at the 16:00 close) and the folder on the `bars` branch. Add an entry to archive
+# another interval Yahoo serves intraday (5m/15m/30m/60m keep ~60 days; 1m keeps ~30 and is
+# NOT archived — owner 2026-12-06: 5m is enough to trade from, 1m was a one-time check).
+# Size (2026-12, ~900 tickers over 15 sessions): 30m ≈ 45 MB/yr, 5m ≈ 6× that (see ADR-015).
+INTERVALS = {
+    "30m": {"minutes": 30, "last_bar": (15, 30), "subdir": "30m"},
+    "5m": {"minutes": 5, "last_bar": (15, 55), "subdir": "5m"},
+}
 # ARCHIVE_RANGE — how far back each weekly fetch reaches. 1 month (~21 sessions) overlaps
 # the previous run by ~3 weeks, so a skipped or failed week is recovered by the next one;
 # Yahoo's ~60-day retention leaves ~6 weeks of total slack.
@@ -62,7 +77,7 @@ ARCHIVE_INTERVAL = "30m"
 # Yahoo still holds: ~60 sessions; Yahoo rejects 30m requests beyond that).
 ARCHIVE_RANGE = "1mo"
 ARCHIVE_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
-                     "?range={range}&interval=" + ARCHIVE_INTERVAL)
+                     "?range={range}&interval={interval}")
 # ARCHIVE_UNIVERSE_SESSIONS — tickers in picks over this many trailing picks dates are
 # archived on each weekly run (owner call 2026-12-04: 15, so every pick gets at least 2 full
 # weeks of 30m bars after its last pick day; ~900 tickers as of 2026-12, ~45 MB/yr gzip).
@@ -80,12 +95,9 @@ ARCHIVE_BACKFILL_UNIVERSE_SESSIONS = 60
 ARCHIVE_LOOKBACK_FILES = 8
 ARCHIVE_DELAY_S = 0.2
 ARCHIVE_MAX_CONSECUTIVE_FAILURES = 5
-BAR_MINUTES = 30
-SESSION_FIRST_BAR = (9, 30)   # 09:30 ET
-SESSION_LAST_BAR = (15, 30)   # 15:30 ET (bar ends at the 16:00 close)
+SESSION_FIRST_BAR = (9, 30)   # 09:30 ET (last bar per interval: INTERVALS)
 ET = ZoneInfo("America/New_York")
 COLUMNS = ["ticker", "ts_et", "open", "high", "low", "close", "volume", "fetched_at"]
-SUBDIR = "30m"
 
 
 def universe_from_picks(picks_path=PICKS_HISTORY_PATH, n_sessions=ARCHIVE_UNIVERSE_SESSIONS,
@@ -104,15 +116,17 @@ def universe_from_picks(picks_path=PICKS_HISTORY_PATH, n_sessions=ARCHIVE_UNIVER
     return sorted(t for t in tickers if t)
 
 
-def bars_from_chart(payload, ticker, now_et):
+def bars_from_chart(payload, ticker, now_et, interval=ARCHIVE_INTERVAL):
     """PURE. Yahoo chart JSON → list of bar dicts for COMPLETED regular-session bars.
 
     Bar times are converted with the exchange's real time zone (not the response's single
     gmtoffset, which would shift every bar on the far side of a DST change by an hour).
-    Kept: bars starting on the 30-minute grid between 09:30 and 15:30 ET whose end
-    (start + 30 min) is at or before `now_et`; null closes are dropped. Returns [] on a
-    malformed payload.
+    Kept: bars starting on the interval's grid between 09:30 and its last bar (15:30 ET for
+    30m, 15:55 for 5m) whose end (start + bar length) is at or before `now_et`; null closes
+    are dropped. Returns [] on a malformed payload.
     """
+    cfg = INTERVALS[interval]
+    bar_minutes, last_bar = cfg["minutes"], cfg["last_bar"]
     try:
         res = payload["chart"]["result"][0]
         stamps = res.get("timestamp") or []
@@ -130,9 +144,9 @@ def bars_from_chart(payload, ticker, now_et):
             continue
         start = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(tz)
         hm = (start.hour, start.minute)
-        if start.minute % BAR_MINUTES or start.second or not (SESSION_FIRST_BAR <= hm <= SESSION_LAST_BAR):
+        if start.minute % bar_minutes or start.second or not (SESSION_FIRST_BAR <= hm <= last_bar):
             continue
-        if start + timedelta(minutes=BAR_MINUTES) > now_et:
+        if start + timedelta(minutes=bar_minutes) > now_et:
             continue
 
         def _num(arr):
@@ -149,9 +163,9 @@ def bars_from_chart(payload, ticker, now_et):
     return out
 
 
-def archive_files(archive_dir):
-    """All archive files under <archive_dir>/30m, oldest name first."""
-    root = Path(archive_dir) / SUBDIR
+def archive_files(archive_dir, interval=ARCHIVE_INTERVAL):
+    """All archive files under <archive_dir>/<subdir>, oldest name first."""
+    root = Path(archive_dir) / INTERVALS[interval]["subdir"]
     return sorted(root.glob("*/*.csv.gz")) if root.exists() else []
 
 
@@ -160,10 +174,10 @@ def read_rows(path):
         return list(csv.DictReader(f))
 
 
-def high_water_marks(archive_dir, lookback=ARCHIVE_LOOKBACK_FILES):
+def high_water_marks(archive_dir, lookback=ARCHIVE_LOOKBACK_FILES, interval=ARCHIVE_INTERVAL):
     """{ticker: latest ts_et already archived}, from the newest `lookback` files."""
     hw = {}
-    for p in archive_files(archive_dir)[-lookback:]:
+    for p in archive_files(archive_dir, interval)[-lookback:]:
         for r in read_rows(p):
             t, ts = r.get("ticker"), r.get("ts_et")
             if t and ts and ts > hw.get(t, ""):
@@ -176,11 +190,11 @@ def new_rows_only(rows, hw):
     return [r for r in rows if r["ts_et"] > hw.get(r["ticker"], "")]
 
 
-def target_path(archive_dir, run_date):
-    """30m/YYYY/YYYY-Www.csv.gz for the ISO week of run_date; never an existing file
+def target_path(archive_dir, run_date, interval=ARCHIVE_INTERVAL):
+    """<subdir>/YYYY/YYYY-Www.csv.gz for the ISO week of run_date; never an existing file
     (a same-week re-run gets -2, -3, ...)."""
     iso_year, iso_week, _ = run_date.isocalendar()
-    folder = Path(archive_dir) / SUBDIR / f"{iso_year}"
+    folder = Path(archive_dir) / INTERVALS[interval]["subdir"] / f"{iso_year}"
     base = f"{iso_year}-W{iso_week:02d}"
     p = folder / f"{base}.csv.gz"
     n = 2
@@ -203,8 +217,8 @@ def write_gz(path, rows):
             gz.write(buf.getvalue().encode("utf-8"))
 
 
-def _default_fetch(sym, range_=ARCHIVE_RANGE):
-    req = urllib.request.Request(ARCHIVE_CHART_URL.format(sym=sym, range=range_),
+def _default_fetch(sym, range_=ARCHIVE_RANGE, interval=ARCHIVE_INTERVAL):
+    req = urllib.request.Request(ARCHIVE_CHART_URL.format(sym=sym, range=range_, interval=interval),
                                  headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=YAHOO_TIMEOUT_S) as resp:
         return json.load(resp)
@@ -240,7 +254,7 @@ def resolve_run(archive_empty, range_arg=None, universe_arg=None):
 
 
 def fetch_bars(tickers, now_et, fetch=_default_fetch, delay_s=ARCHIVE_DELAY_S,
-               max_consecutive_failures=ARCHIVE_MAX_CONSECUTIVE_FAILURES):
+               max_consecutive_failures=ARCHIVE_MAX_CONSECUTIVE_FAILURES, interval=ARCHIVE_INTERVAL):
     """Return (rows, n_ok, n_failed). Per-ticker failures are logged, never fatal; after
     N straight failures the rest are skipped (Yahoo blocked/down)."""
     rows, ok, failed, consecutive = [], 0, 0, 0
@@ -249,17 +263,17 @@ def fetch_bars(tickers, now_et, fetch=_default_fetch, delay_s=ARCHIVE_DELAY_S,
             failed += 1
             continue
         try:
-            rows.extend(bars_from_chart(fetch(yahoo_symbol(t)), t, now_et))
+            rows.extend(bars_from_chart(fetch(yahoo_symbol(t)), t, now_et, interval))
             ok += 1
             consecutive = 0
         except Exception as exc:  # network/HTTP/JSON
-            print(f"  [warn] 30m fetch failed for {t}: {exc}")
+            print(f"  [warn] {interval} fetch failed for {t}: {exc}")
             failed += 1
             consecutive += 1
         if delay_s and i < len(tickers) - 1:
             time.sleep(delay_s)
     if consecutive >= max_consecutive_failures:
-        print(f"::warning::30m archive: gave up after {max_consecutive_failures} consecutive "
+        print(f"::warning::{interval} archive: gave up after {max_consecutive_failures} consecutive "
               f"Yahoo failures")
     return rows, ok, failed
 
@@ -270,6 +284,8 @@ Written by `.github/workflows/archive_bars.yml` / `scripts/archive_bars.py` on t
 branch. See knowledge/decisions/ADR-015-price-bar-storage.md there.
 
 - `30m/YYYY/YYYY-Www.csv.gz` — write-once weekly files of 30-minute regular-session bars.
+- `5m/YYYY/YYYY-Www.csv.gz` — the same for 5-minute bars (since 2026-12-06; `5m/2026/2026-W49-seed.csv.gz`
+  was seeded once from a local cache and reaches back to 2026-09-11).
 - Columns: ticker, ts_et (bar start, America/New_York), open, high, low, close, volume, fetched_at.
 - Read every file and de-duplicate on (ticker, ts_et), keeping the latest fetched_at.
 - Prices are Yahoo split-adjusted as of fetched_at. Do not edit or rewrite files here.
@@ -279,6 +295,8 @@ branch. See knowledge/decisions/ADR-015-price-bar-storage.md there.
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--archive-dir", required=True, help="Worktree of the `bars` branch.")
+    ap.add_argument("--interval", default=ARCHIVE_INTERVAL, choices=sorted(INTERVALS),
+                    help=f"Bar size to archive (default {ARCHIVE_INTERVAL}).")
     ap.add_argument("--picks", default=str(PICKS_HISTORY_PATH))
     ap.add_argument("--range", default=None,
                     help=f"Yahoo range per ticker (default {ARCHIVE_RANGE}, or "
@@ -291,21 +309,23 @@ def main(argv=None):
 
     now_et = datetime.now(ET)
     fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    ranges, universe, backfill = resolve_run(not archive_files(args.archive_dir),
+    iv = args.interval
+    ranges, universe, backfill = resolve_run(not archive_files(args.archive_dir, iv),
                                              args.range, args.universe_sessions)
     tickers = universe_from_picks(args.picks, n_sessions=universe)
     scope = f"last {universe} picks sessions" if universe else "every ticker ever in picks"
-    print(f"30m archive{' FIRST-RUN BACKFILL' if backfill else ''}: {len(tickers)} tickers "
+    print(f"{iv} archive{' FIRST-RUN BACKFILL' if backfill else ''}: {len(tickers)} tickers "
           f"({scope} + benchmarks), range={'/'.join(ranges)}")
 
-    rows, ok, failed = fetch_bars(tickers, now_et,
-                                  fetch=lambda sym: fetch_with_fallback(sym, ranges))
+    rows, ok, failed = fetch_bars(
+        tickers, now_et, interval=iv,
+        fetch=lambda sym: fetch_with_fallback(sym, ranges, lambda s, r: _default_fetch(s, r, iv)))
     print(f"  fetched {ok} tickers ok, {failed} failed, {len(rows)} completed bars")
     if ok == 0:
         print("No ticker fetched — Yahoo unreachable? Writing nothing.", file=sys.stderr)
         return 1
 
-    hw = high_water_marks(args.archive_dir)
+    hw = high_water_marks(args.archive_dir, interval=iv)
     fresh = new_rows_only(rows, hw)
     for r in fresh:
         r["fetched_at"] = fetched_at
@@ -320,7 +340,7 @@ def main(argv=None):
     if not fresh:
         print("Nothing new to archive.")
         return 0
-    path = target_path(args.archive_dir, now_et.date())
+    path = target_path(args.archive_dir, now_et.date(), iv)
     write_gz(path, fresh)
     print(f"Wrote {len(fresh)} bars to {path} ({path.stat().st_size / 1024:.0f} KB)")
     return 0

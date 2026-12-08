@@ -66,6 +66,34 @@ described as though it has market-moving power. A gate is a filter on a list.
 
 **Do instead:** describe what it selects and whether that selection outperforms.
 
+### 6. "Overlapping trades inflate the sample / trades aren't independent" (2026-12-07)
+
+Raised in the PR #472 review: a ticker picked several days running creates a trade per
+day, so "one price move gets counted several times". The owner rejected it:
+
+> *"If a trigger warrants an entry then it's a valid entry! What is this independence
+> requirement? It's not a stats experiment right? It's a trade tracker?"*
+
+The owner **adds to positions** on re-triggers and treats **every trade independently, with
+its own stop**. So each valid trigger is a real trade and is scored as one; repeated triggers
+on the same name are not double-counting.
+
+**Do instead:** score every valid trigger as its own trade. Don't flag trade counts as
+"overstating independent evidence", don't dedupe re-triggers, don't cluster by ticker.
+
+### 7. Penalising the long tail / low win rates (2026-12-07)
+
+The owner trades for the tail: *"Winners win. Ariel Hernandez has a win rate of 35% and he's a
+multi millionaire — because of the winners in the long tail."* Same position as the
+2026-12-06 calls already in the code (no R capping, no ex-top-3 trims, tight U&R stops keep
+their large R).
+
+**Do instead:** judge a setup on expectancy including its tail (and how many dates the tail
+came from, `tail_n`/`tail_dates`), not on win rate. Don't cap, trim or winsorise winners, and
+don't call a low win rate or a tail-driven mean a weakness in itself. What still matters:
+measurement errors that create fake tails (wrong prices, hindsight fills, slippage
+assumptions). Those are worth flagging.
+
 ## The h=1 mistake (worth its own entry)
 
 An adviser recommended trusting the **1-session-forward** result above all others,

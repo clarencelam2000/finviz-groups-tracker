@@ -249,6 +249,24 @@ Measures how consistently the medium-term timeframes (month, quarter, half-year)
 
 ---
 
+## Feature inventory: what the app computes
+
+Full list, one row per value with where it lives and when it is known:
+**[`knowledge/app-feature-inventory.md`](knowledge/app-feature-inventory.md)** (generated from source 2026-12-06; regenerate when columns change).
+
+| Family | What you get | Known at |
+|---|---|---|
+| Group rotation | Ranks per timeframe, rank change over 5/10/20/50 sessions, momentum score / confirmed / accel / regime, RS vs SPY per timeframe, RS breadth, RS slope, RS new high, RS cross | Pick-day close |
+| Selector buckets | Why a group made the list (leaders, emerging, rotation, RS new high, all-green, acceleration, sustained strength, freshness fill) plus the `grp_*` group facts on every pick | Pick-day close |
+| Stock trend facts | SMA20/50/200 distance, ATR extension, tight range, ATRP streak, Power of 3 / Pre-Power of 3, Coiled / Overhead chips, 21EMA reclaim | Pick-day close (some at render) |
+| Focus score | Group + tightness + quietness, with extension / liquidity / earnings / overhead / burst haircuts; top 100 = the Morning list | Pick-day close |
+| Ariel match | Opt-in gates (liquidity, trend, volatility) | Pick-day close |
+| Morning / pre-close reads | Status vs trigger and stop, ATRs from the low of day, reclaim reference, opening range | 10:05 / 15:30 ET |
+| Finviz fundamentals | ~85 columns per pick: ownership, float, short interest, earnings date, growth, valuation, analyst target | Pick-day close |
+| Positions engine | Stop trail, +1R breakeven, ATR-level trims, MA exits (private) | During the trade |
+| AI note and agent feed | Daily Gemini read of the deltas; versioned public signal summary | After the EOD run |
+| Research-only | R-study features (close location, 20-day return, extension, gap, streak, days to earnings, MA bunching, in-trade day-1 facts) | Varies; not in the app |
+
 ## Configurable parameters
 
 All pipeline parameters live in `scripts/delta_config.py`. Edit that file to change behavior — every consumer (`compute_deltas.py`, `export_db.py`, `dashboard/app.py`) derives its schema from there.
@@ -323,6 +341,7 @@ prepending an entry to `data/picks/selector_versions.json` (enforced by tests �
 | `OR_CHART_URL` | `range=1d&interval=30m` | `scripts/price_history.py` (OR-FLAG, issue #453): the 10:05 and 15:30 status reads pull today's 30-minute Yahoo bars and store the 09:30 bar's raw high/low as `or_high`/`or_low` in the session store. Missing candle (Yahoo miss, halted at the open, run before 10:00) → blank. Same politeness delay and circuit breaker as the 21EMA pull. |
 | `EMA21_SPAN` / `EMA_MIN_BARS` / `EMA_CHART_URL` | `21` / `63` / `range=6mo&interval=1d` | `scripts/price_history.py` (ADR-015): the 21EMA reclaim reference on the 10:05 and 15:30 status reads, computed live from ~6 months of Yahoo daily closes as of yesterday's close. Below 63 closes the ticker gets no 21EMA reference that day (63 bars are within 0.02% of a 2-year EMA; a 1-month pull is ~1% off). Nothing is stored. |
 | `ARCHIVE_INTERVAL` / `ARCHIVE_RANGE` / `ARCHIVE_UNIVERSE_SESSIONS` / `ARCHIVE_LOOKBACK_FILES` | `30m` / `1mo` / `15` / `8` | `scripts/archive_bars.py` (ADR-015): weekly 30-minute bar archive to the `bars` branch. Fetches a month per run (Yahoo keeps 30m bars ~60 days, so a missed week is recovered); archives tickers in picks over the last 15 sessions plus SPY/QQQ/IWM, so every pick gets at least 2 full weeks of bars after it was picked; reads the newest 8 weekly files to skip bars already saved. Raising the universe grows the archive (~45 MB/yr at 15). Both can be overridden per run (`--range`, `--universe-sessions`, 0 = every ticker ever in picks), also as inputs on a manual run of `archive_bars.yml`. |
+| `INTERVALS` (`archive_bars.py`) | `30m`, `5m` | Bar sizes the weekly archive saves (`--interval`; the workflow runs both). Each entry sets bar minutes, the last session bar (15:30 / 15:55 ET) and the folder on `bars` (`30m/`, `5m/`). 5m added 2026-12-06 for the R study (~250 MB/yr vs ~45 for 30m); 5m was seeded back to 2026-09-11 from a local cache. 1m is not archived. |
 | `ARCHIVE_BACKFILL_RANGE` / `ARCHIVE_BACKFILL_FALLBACK_RANGE` / `ARCHIVE_BACKFILL_UNIVERSE_SESSIONS` | `60d` / `59d` / `60` | `scripts/archive_bars.py`: the first run (empty archive) backfills everything Yahoo still keeps (60 days; a ticker refused at 60d is retried at 59d) for every ticker picked in the last 60 sessions (~1,350 tickers, ~16 MB once). Explicit `--range` / `--universe-sessions` override it. |
 | `YAHOO_DELAY_S` / `YAHOO_TIMEOUT_S` / `YAHOO_MAX_CONSECUTIVE_FAILURES` | `0.2` / `10` / `5` | `scripts/price_history.py`: pause between ticker fetches (~40 s per ~200 tickers), per-request timeout, and the circuit breaker that stops fetching after this many failures in a row (Yahoo blocked/down). Never fatal: failures leave `close_spark` blank and the burst penalty off for those names. |
 | `HEADER_MISSING_ABORT_FRAC` | `0.10` | Header-drift guard (`collect_picks.py`): if `Ticker` is missing from the scraped screener header, or more than this fraction of the config's 84 labels are missing, the run aborts **before** writing (parse untrustworthy). A smaller drift still writes the partial capture (affected columns blank) but exits 1 **after** the write so CI goes red and `screener_config.json` gets fixed before the next run. |
@@ -400,6 +419,41 @@ for the full pipeline description. Unlike every other collector in this table, i
 > Filter to `n_sessions_avail == horizon` for the settled scoreboard. Rebuilt daily by
 > `collect.yml` right after `compute_deltas.py`. `python scripts/evaluate_picks.py --report`
 > prints the alpha roll-up (per-bucket stats + paired per-date selected-vs-non-selected test).
+
+### R-multiple expectancy study (`scripts/analyze_r_expectancy.py`, issue #404)
+
+Research only (manual run, nothing in CI, nothing the app reads). Scores every pick as a trade on
+the next session with each of the owner's entry setups: prior-day-high break (`pdh`), undercut and
+rally of four levels (`uar_*`), 30-minute opening-range-high break (`orh30`) and the 30-minute
+pivot (`pivot30`), plus the 5-minute versions (`pdh5`, `orh5`, `uar5_*`: the owner's actual
+cross / 5-minute-close triggers). Each fill is managed four ways: the stop or a daily close below
+the 21EMA / 50SMA (pass 1), the owner's real engine (`advance.js` port, pass 2) and Ariel-style
+rules (pass 3). Daily and 5-minute bars from Yahoo, 30-minute bars from the `bars` branch.
+`scripts/search_r_criteria.py` then scores every filter and filter pair on the trades file.
+Results: `knowledge/r-expectancy-2026-12.md`.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `ENTRY_WINDOW_SESSIONS` | `1` | Sessions after the pick date in which an entry may happen. Only 1 is implemented (the list rebuilds nightly). |
+| `EXIT_RULES` | `ema21, sma50, engine, ariel` | Management rules scored side by side. `ema21`/`sma50`: the stop or the first daily close below that MA. `engine`: line-for-line port of `worker-positions/src/advance.js` (parity-checked against the JS on 382 random trades). `ariel`: see `ARIEL_*`. |
+| `ENGINE_BREAKEVEN_R` / `ENGINE_TRIM_START_ATR` / `ENGINE_TRIM_PCT` / `ENGINE_TWO_CLOSE_EXIT` / `ENGINE_SEVERE_BREAKDOWN_ATR` | `1.0` / `7` / `0.1` / `2` / `3.0` | Mirror `ENGINE_CONFIG` in `worker-positions/src/advance.js`; change both together. |
+| `ARIEL_TRIM_AFTER` / `ARIEL_TRIM_FRAC` / `ARIEL_TRAIL_SMA` | `2` / `1/3` / `10` | Ariel-style pass: exit at the close of the first session after entry if below the fill; at the close `ARIEL_TRIM_AFTER` sessions after entry, sell `ARIEL_TRIM_FRAC` if in profit and raise the stop to breakeven; the rest exits on a close below the 10SMA. Rules are from secondhand sources. |
+| `INTRADAY_CHART_URL` / `INTRADAY_MINUTES` | Yahoo `range=60d&interval=5m` / `5` | 5-minute bars for the `*5` setups, cached gzip under `exports/r_expectancy/bars5m/`. Yahoo serves only ~60 days, so these are perishable; `--fetch-5m` fetches missing symbols. |
+| `MIN_TRADES` / `MIN_DATES` / `QUANTILES` (`search_r_criteria.py`) | `60` / `15` / `0.2..0.8` | Criteria search: smallest subset a rule may select (real, uncapped R; no trades removed), and the quintile cuts used as thresholds. Rules rank by their worse chronological half. |
+| `BIG_WIN_R` / `N_BUCKETS` / `MIN_BUCKET` (`analyze_r_winners.py`) | `3.0` / `5` / `25` | Winners study: R counted as a big win, quantile buckets per feature, smallest bucket reported. A feature is "steady" when bucket order lines up with mean R in both chronological halves and beats shuffled outcomes. |
+| `INDUSTRY_COLS` (`r_features.py`) | industry RS/momentum/rank-delta columns | Industry delta columns joined to each pick (via its group) for the R study. Add a `deltas.csv` column name to test it. |
+| `ONE_MIN_CHART_URL` (`analyze_r_expectancy.py`) | Yahoo `interval=1m`, ≤7-day windows | 1-minute bars (~30 days back) used to check whether the 5m U&R fill order overstates results. |
+| `SLIPPAGE_ATR` / `MIN_RISK_ATR` / `TINY_STOP_ATR` (`analyze_r_expectancy.py`) | `0.02` / `0.0` / `0.25` | R after execution cost: R = (move − 2×slip) / (stop distance + slip). A tight undercut-and-rally stop (median ~0.1 ATR) keeps its large R instead of being floored; slippage stops a cents-wide stop from producing ±1000R. U&R results are sensitive to it (0.05 ATR wipes out the U&R 21EMA edge), so replace it with real fill data when available. `MIN_RISK_ATR` is an optional risk floor (0.25 before 2026-12-06); `TINY_STOP_ATR` only sets the `tiny` flag. |
+| `TAIL_R` (`search_r_criteria.py`) | `10.0` | A "tail" trade. `tail_n` / `tail_dates` count them per rule and the distinct dates they came from, so a rule's long tail can be judged repeatable or lucky. |
+| `NOISE_SHUFFLES` / `NOISE_PCTILE` (`search_r_criteria.py`) | `20` / `95` | Noise line for the rule search: the 95th percentile, over 20 shuffled-outcome runs, of the best rule floor each run reaches. Runtime scales with the run count; `--noise-runs N` lowers it for a quick look. |
+| `D1_R_EDGES` / `D1_CLV_EDGES` (`analyze_r_in_trade.py`) | R −0.5/0/1/3; range thirds | Buckets for the day-1 close (vs the fill, in R; and where it closed in its range) when testing what in-trade facts say about the rest of the trade. |
+| `RSI_PERIOD` / `RSI_CUTS` | `3` / `30, 50, 70` | Wilder RSI(3) at the pick-day close and the cutoffs reported for `pdh` (fixed before the first run). |
+| `TIGHT_BARS` / `TIGHT_RANGE_ATR` | `5` / `1.0` | The `tight` slice: 5-day mean range/ATR below 1.0, the app's Coiled tightness test. |
+| `SWING_WING` / `SWING_LOOKBACK` | `2` / `20` | A swing low is lower than 2 bars on each side; the latest one below the pick-day close within 20 sessions. |
+| `PIVOT_MIN_RED` | `2` | Red 30-minute bars needed before a green bar arms the pivot trigger. |
+| `EMA_SPAN` / `SMA_WINDOW` / `ATR_PERIOD` | `21` / `50` / `14` | MA levels for undercut-and-rally and the exits; ATR(14) from Yahoo bars normalises risk (some Finviz ATR cells are broken). |
+| `DAILY_CHART_URL` / `BARS_REF` | Yahoo `range=2y&interval=1d` / `origin/bars` | Bar sources. Daily JSON is cached under gitignored `exports/r_expectancy/`. |
+| `FOCUS_TOP_N` / `FOCUS_SCORE_FLOOR` | imported from `collect_morning` | The "focus (morning list)" slice: the same top-100 / score ≥ 0.3 universe the Morning scrape uses. |
 
 ### Entry scoreboard from 30m bars (`scripts/bars_scoreboard.py`)
 
@@ -597,6 +651,20 @@ Added 2026-09-10 to protect the shared monthly Gemini credit once free-trial cre
 **Dedupe:** a run whose input data is byte-identical to the already-committed output for that date skips regeneration (no API spend) — kills the EOD backstop's redundant 3rd run. `--force-ai` bypasses.
 
 **Preview mode:** `python scripts/generate_ai.py --preview [--task TASK] [--group TYPE] [--json]` — builds prompts from CSVs, writes Tier-1 provenance, no API calls, no credentials required.
+
+### Chrome DevTools in coding sessions (`.mcp.json`, `.claude/hooks/`)
+
+Gives Claude Code cloud sessions a headless Chrome for debugging the PWA (console, network, performance traces, screenshots) through the official [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) server. `.mcp.json` starts it through `.claude/hooks/chrome-devtools-mcp.sh`, which in a cloud session runs the server and Chrome as a plain user (`chromedev`), because Chrome won't start as root with its sandbox on. Chrome's sandbox stays on.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `chrome-devtools-mcp@1.15.0` (in `.mcp.json`) | `1.15.0` | Pinned server version. When you bump it, bump `CHROME_VERSION` to the Chrome its bundled Puppeteer pins. |
+| `--headless`, `--isolated` | on | No window; a throwaway profile per run, so it never sees a signed-in browser profile. |
+| `--no-usage-statistics`, `--no-performance-crux` (+ `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS`) | on | Turn off the two things that send data to Google by default: usage statistics and trace-URL lookups in the CrUX API. `CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS` also stops npm update checks. |
+| `CHROME_VERSION` (`install-chrome-for-devtools.sh`) | `158.0.8127.91` | Chrome for Testing build the SessionStart hook installs in cloud sessions (`CLAUDE_CODE_REMOTE=true` only; `FORCE=1` to run it elsewhere). As root: `/opt/chrome-devtools-mcp/`; otherwise `~/.cache/chrome-devtools-mcp-browser/`. Symlinked as `current-chrome`. |
+| `CHROME_USER` / `CHROME_USER_HOME` (both hook scripts) | `chromedev` / `/var/lib/chrome-devtools-mcp` | The plain user Chrome runs as in cloud sessions. Keep the two scripts in sync. The launcher copies the cloud proxy's CA into this user's Chrome certificate store on every start. |
+
+> **Known gap (DEVTOOLS-NET):** the cloud network blocks `clarencelam2000.github.io` (the live app) and the two script hosts the app loads (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`). `raw.githubusercontent.com` (the app's data) is allowed. So a cloud session can't open the live app itself; serving `docs/` on localhost loads the app's own code and data, but unstyled and without the CSV parser.
 
 ### Releases / "What's New" (`docs/releases.json`)
 

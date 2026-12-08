@@ -42,9 +42,10 @@ python scripts/export_db.py
 | `scripts/export_db.py` | Exports CSVs → SQLite (`finviz_groups.db`) + Parquet in `./exports/` (not committed) | ~150 |
 | `scripts/backfill.py` | Shows current date coverage; prints manual backfill instructions. Accepts `--status` | ~50 |
 | `scripts/evaluate_picks.py` | Picks alpha scoreboard: rebuilds `data/picks/eval/group_scores.csv` (forward group returns vs SPY + cross-sectional median + non-selected control, per bucket, horizons 1/3/5/10 sessions). `--report` prints the alpha roll-up with a sample-size guard. Derived artifact — fully rebuilt each run, not append-only. Runs in `collect.yml` after `compute_deltas.py`. | ~150 |
-| `scripts/archive_bars.py` | Weekly 30-minute bar archive (ADR-015) to the orphan branch **`bars`** (`30m/YYYY/YYYY-Www.csv.gz`, write-once gzip; readers dedupe on `(ticker, ts_et)`). Yahoo keeps 30m bars only ~60 days; daily bars are NOT stored (re-fetchable for decades). Constants `ARCHIVE_INTERVAL`/`ARCHIVE_RANGE`/`ARCHIVE_UNIVERSE_SESSIONS` (15)/`ARCHIVE_LOOKBACK_FILES`; the first run on an empty archive backfills `ARCHIVE_BACKFILL_RANGE` (60d, 59d fallback) for tickers picked in the last `ARCHIVE_BACKFILL_UNIVERSE_SESSIONS` (60). Workflow `archive_bars.yml` (Saturday + manual), own concurrency group; public picks tickers only. The 21EMA reclaim on the 10:05/15:30 reads is computed live in `price_history.fetch_ema21` (`EMA21_SPAN`=21, `EMA_MIN_BARS`=63, 6-month pull) — see `scripts/CLAUDE.md`. | ~150 |
+| `scripts/archive_bars.py` | Weekly 30-minute **and 5-minute** bar archive (ADR-015; 5m since 2026-12-06, `--interval 5m`, `INTERVALS`) to the orphan branch **`bars`** (`30m/YYYY/YYYY-Www.csv.gz`, `5m/YYYY/YYYY-Www.csv.gz`, write-once gzip; readers dedupe on `(ticker, ts_et)` and must read only their own folder). 5m seeded back to 2026-09-11 from the R-study cache. Yahoo keeps 30m bars only ~60 days; daily bars are NOT stored (re-fetchable for decades). Constants `ARCHIVE_INTERVAL`/`ARCHIVE_RANGE`/`ARCHIVE_UNIVERSE_SESSIONS` (15)/`ARCHIVE_LOOKBACK_FILES`; the first run on an empty archive backfills `ARCHIVE_BACKFILL_RANGE` (60d, 59d fallback) for tickers picked in the last `ARCHIVE_BACKFILL_UNIVERSE_SESSIONS` (60). Workflow `archive_bars.yml` (Saturday + manual), own concurrency group; public picks tickers only. The 21EMA reclaim on the 10:05/15:30 reads is computed live in `price_history.fetch_ema21` (`EMA21_SPAN`=21, `EMA_MIN_BARS`=63, 6-month pull) — see `scripts/CLAUDE.md`. | ~150 |
 | `scripts/build_signals.py` | Builds the **public agent feed** — `data/api/manifest.json` (freshness + self-describing file index + config constants) and `data/api/latest_signals.json` (versioned top-N signal summary). A stable read contract for external read-only agents so they don't couple to raw CSV schemas. Runs at the end of `collect.yml` and `collect_picks.yml`. **Public-only** — nothing from the private position book (worker-positions D1) is ever written here. `SCHEMA_VERSION` is major.minor, additive-only within a major. See README § Agent feed. | ~120 |
 | `scripts/analyze_atrp.py` | ATRP regime outcome study: do picks with elevated ATRP (ATR % of price vs its own 50-day average) do worse over 1/3/5/10 sessions, in % and in ATR units, by SPY regime? Live ATRP per ticker comes from `price_history.atrp_stats()` → DERIVED `data/picks/atrp_latest.json` each EOD picks run (constants `ATRP_ATR_PERIOD`/`ATRP_WARMUP_BARS`/`ATRP_AVG_WINDOW`; no PWA threshold: facts only). See `knowledge/atrp-regime-study-2026-12.md` and `knowledge/atrp-sensitivity-2026-12.md`. | ~150 |
+| `scripts/analyze_r_expectancy.py` | R-multiple expectancy per pick by entry setup (issue #404): prior-day-high break, undercut and rally (prior low / 21EMA / 50SMA / swing low), 30m opening-range-high break, 30m pivot (V6b); 5-minute versions (`pdh5`/`orh5`/`uar5_*`, Yahoo 5m cached in `exports/r_expectancy/bars5m/`, `INTRADAY_CHART_URL`, ~60 days only); management `EXIT_RULES` = stop or close below 21EMA / 50SMA, `engine` (port of `advance.js`, `ENGINE_*` mirror `ENGINE_CONFIG`), `ariel` (`ARIEL_*`). `scripts/search_r_criteria.py` scores every filter/filter pair, ranked by the worse chronological half (`MIN_TRADES`/`MIN_DATES`, tail counts at `TAIL_R` 10R; noise line = 95th pct of `NOISE_SHUFFLES` 20 shuffled runs). `scripts/analyze_r_in_trade.py` tests day-1/day-2 close facts against the rest of the trade (management, not entry). Yahoo daily bars cached in gitignored `exports/r_expectancy/`, 30m bars read from the `bars` branch. R is after `SLIPPAGE_ATR` (0.02 ATR per side; tight U&R stops keep their large R — owner 2026-12-06; replaced the 0.25-ATR `MIN_RISK_ATR` floor, now 0); `atr_ret` is the cross-setup number. App feature inventory: `knowledge/app-feature-inventory.md`. Research only; results in `knowledge/r-expectancy-2026-12.md`. | ~600 |
 | `scripts/bars_scoreboard.py` | Weekly entry scoreboard (BARS-SCOREBOARD): reruns the 30m-bar entry study (prior-low and key-MA undercut & rally, ORB, 21EMA tap, VWAP reclaim, pullback reversal, 10:05/15:30 triggers) over every pick day in the `bars` archive; writes one JSON (edge vs the 10:00 basket, fixed A–D grade, history). Research only: no repo writes; a Claude routine puts the JSON on the owner's cockpit page. Constants (`HORIZON`, `STOP_BUFFER_ATR`, `SPLIT_TOLERANCE`, `BAR_SCALE_TOLERANCE`, `READ_PRICE_SLACK_ATR`, `GRADE_*`, `PHASE_*`, `STUDY_VERSION`) are in-file and in README. See `knowledge/bars-entry-study-2026-12.md`. | ~400 |
 | `scripts/validate_data.py` | Data contract check (CI-GATES): headers, unique keys, no weekend/holiday dates, rows per date (`SECTORS_PER_DATE`, `INDUSTRIES_MIN_PER_DATE`), deltas for every snapshot date (`KNOWN_DELTA_GAPS`), ranges, `picks_latest` = newest history slice, JSON parses; `--base <ref>` adds the append-only check. Runs in the PR `test` job and after every data job (`validate_data.yml`). See `OPS.md`. | ~200 |
 | `scripts/merge_tier.py` | Labels each PR auto / watched / owner (`PATH_RULES`, `SENSITIVE_JS_FUNCS` + their callees, threshold constants from `docs/CLAUDE.md`, test-weakening checks). CI runs the base branch's copy. See `OPS.md` § 1. | ~250 |
@@ -393,6 +394,11 @@ the point of asking me? If there is no point then don't ask me."*
   (ground-truth CSV schema change, production write, spending money), or a real fork where
   two readings build materially different things. The `restate-intent` skill's "stop and
   wait" applies to those cases only, not to mechanics.
+- **"Your call" always comes with what's needed to make it (owner directive 2026-12-08).** If
+  something is left to the owner, say in the same message: what each option does (with a
+  concrete example of what they'd see or get), what it costs, what you recommend and why, and
+  how strongly. "Your call" with no recommendation, or a recommendation with no reason, is not
+  allowed. If you'd build it either way, it isn't their call: decide.
 
 ### The app shows facts, not advice or preliminary conclusions (2026-12-05, owner directive)
 
@@ -433,6 +439,23 @@ that turns on a flow, sequence or timeline (pipeline order, cron/job timing, wha
 changes downstream), publish an Artifact with a diagram or comparison table rather
 than a wall of chat text. Lead the reply with the conclusion; the page is backup.
 Skip it for simple answers.
+
+### Chrome DevTools MCP in cloud sessions (2026-12-08)
+
+`.mcp.json` registers the official `chrome-devtools-mcp` server (pinned `1.15.0`, headless,
+isolated profile, usage statistics and CrUX lookups off) so a session can open a page in a real
+Chrome and read console errors, network requests, performance traces and screenshots. It starts
+through `.claude/hooks/chrome-devtools-mcp.sh`: as root (cloud) it runs the server and Chrome as
+the plain user `chromedev` with **Chrome's sandbox on** (owner's choice, 2026-12-08: never add
+`--no-sandbox`), after copying the proxy CA into that user's NSS store. A SessionStart hook
+(`.claude/hooks/install-chrome-for-devtools.sh`, `CHROME_VERSION` = `158.0.8127.91`) installs
+Chrome for Testing to `/opt/chrome-devtools-mcp/` and creates the user; the launcher reruns it if
+needed (~8 s from nothing). The Google Chrome `.deb` host is blocked by the cloud proxy; Chrome
+for Testing's host isn't. Keep `CHROME_VERSION` equal to the Chrome pinned by the server's
+bundled Puppeteer when bumping the server. Tools need a `pageId` (call `list_pages` first);
+screenshots must be saved under `/tmp`. **Known gap (DEVTOOLS-NET):** the cloud network blocks
+the live app's host (`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`,
+`cdnjs.cloudflare.com`); serve `docs/` on `127.0.0.1` to test the app's code against live data.
 
 ### Cloudflare can be queried directly — no MCP/OAuth needed
 

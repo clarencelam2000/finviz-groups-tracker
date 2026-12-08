@@ -8022,11 +8022,16 @@
       if (!preclose || !preclose.ran_at) return '';
 
       const timeStr = posFmtPreclosetime(preclose.ran_at);
-      const items = preclose.items || [];
+      const allItems = preclose.items || [];
+      // R-EXP-DAY1-FACT: positions entered today come back as category 'day1' facts (close vs
+      // fill in R and ATR). They are not signals: kept out of the flagged list and shown as a
+      // plain neutral line, no colour that implies good or bad.
+      const items = allItems.filter(it => it.category !== 'day1');
+      const day1Html = posDay1FactsHtml(allItems.filter(it => it.category === 'day1'));
 
       if (items.length === 0) {
         const n = preclose.n_checked || 0;
-        return `<div class="mb-3 rounded-lg border border-emerald-500/28 bg-emerald-500/[.06] px-3 py-2.5 text-xs font-semibold text-emerald-400">
+        return day1Html + `<div class="mb-3 rounded-lg border border-emerald-500/28 bg-emerald-500/[.06] px-3 py-2.5 text-xs font-semibold text-emerald-400">
           ✓ Pre-close checked at ${timeStr} · ${n} position${n === 1 ? '' : 's'} · nothing to act on before the close
         </div>`;
       }
@@ -8056,7 +8061,21 @@
         bodyHtml = sorted.map(posPrecloseItemHtml).join('');
       }
 
-      return `<div class="mb-3 rounded-lg overflow-hidden border border-amber-500/40 bg-amber-500/[.05]">${headerHtml}${bodyHtml}</div>`;
+      return day1Html + `<div class="mb-3 rounded-lg overflow-hidden border border-amber-500/40 bg-amber-500/[.05]">${headerHtml}${bodyHtml}</div>`;
+    }
+
+    // "Day 1: 303.21 vs fill 305.41 · −0.3R · −0.24 ATR" — one plain line per position entered
+    // today. Signed numbers only; slate text regardless of sign (facts, not a verdict).
+    function posDay1FactsHtml(day1) {
+      if (!day1 || !day1.length) return '';
+      const sgn = (v, d) => (v < 0 ? '−' : '+') + Math.abs(v).toFixed(d);
+      const rows = day1.map(it => {
+        const parts = [`${Number(it.price).toFixed(2)} vs fill ${Number(it.fill).toFixed(2)}`];
+        if (typeof it.r === 'number') parts.push(sgn(it.r, 1) + 'R');
+        if (typeof it.atr_mult === 'number') parts.push(sgn(it.atr_mult, 2) + ' ATR');
+        return `<div><b class="text-slate-100">${escapeHtml(it.ticker || '')}</b> Day 1: ${parts.join(' · ')}</div>`;
+      }).join('');
+      return `<div class="mb-3 rounded-lg border border-slate-600/40 px-3 py-2 text-xs text-slate-300">${rows}<div class="text-[11px] text-slate-500 mt-0.5">Provisional pre-close price.</div></div>`;
     }
 
     window.posTogglePreclose = function () {
