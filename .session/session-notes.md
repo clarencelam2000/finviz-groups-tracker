@@ -282,3 +282,5 @@
 - The missing ~150 rows/day on those dates were overwritten by the collapsed key and can't be recovered. Written up in `knowledge/investigations/picks-ticker-duplication-2026-07-15.md` § Data repair.
 
 **Next:** R-EXP-MGMT-ABLATE (which Ariel rule drives the gap), R-EXP-PICKS-GAP, R-EXP-SCOREBOARD. The first weekly 5m archive run is Saturday 2026-12-12.
+
+**Addendum (2026-12-08, later):** PR #477 merged. The owner confirmed they use a day-1 cut, so R-EXP-DAY1-FACT is now Ready to build (see SPRINT for the shape). Recommended next session: build it on its own, in a fresh session.
