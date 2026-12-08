@@ -585,18 +585,19 @@ Added 2026-09-10 to protect the shared monthly Gemini credit once free-trial cre
 
 **Preview mode:** `python scripts/generate_ai.py --preview [--task TASK] [--group TYPE] [--json]` — builds prompts from CSVs, writes Tier-1 provenance, no API calls, no credentials required.
 
-### Chrome DevTools in coding sessions (`.mcp.json`, `.claude/hooks/install-chrome-for-devtools.sh`)
+### Chrome DevTools in coding sessions (`.mcp.json`, `.claude/hooks/`)
 
-Gives Claude Code cloud sessions a headless Chrome for debugging the live PWA (console, network, performance traces, screenshots) through the official [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) server.
+Gives Claude Code cloud sessions a headless Chrome for debugging the PWA (console, network, performance traces, screenshots) through the official [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) server. `.mcp.json` starts it through `.claude/hooks/chrome-devtools-mcp.sh`, which in a cloud session runs the server and Chrome as a plain user (`chromedev`), because Chrome won't start as root with its sandbox on. Chrome's sandbox stays on.
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
 | `chrome-devtools-mcp@1.15.0` (in `.mcp.json`) | `1.15.0` | Pinned server version. When you bump it, bump `CHROME_VERSION` to the Chrome its bundled Puppeteer pins. |
 | `--headless`, `--isolated` | on | No window; a throwaway profile per run, so it never sees a signed-in browser profile. |
 | `--no-usage-statistics`, `--no-performance-crux` (+ `CHROME_DEVTOOLS_MCP_NO_USAGE_STATISTICS`) | on | Turn off the two things that send data to Google by default: usage statistics and trace-URL lookups in the CrUX API. `CHROME_DEVTOOLS_MCP_NO_UPDATE_CHECKS` also stops npm update checks. |
-| `CHROME_VERSION` (hook script) | `158.0.8127.91` | Chrome for Testing build the SessionStart hook installs in cloud sessions (`CLAUDE_CODE_REMOTE=true` only; `FORCE=1` to run it elsewhere). Installed to `~/.cache/chrome-devtools-mcp-browser/`, symlinked as `current-chrome`. |
+| `CHROME_VERSION` (`install-chrome-for-devtools.sh`) | `158.0.8127.91` | Chrome for Testing build the SessionStart hook installs in cloud sessions (`CLAUDE_CODE_REMOTE=true` only; `FORCE=1` to run it elsewhere). As root: `/opt/chrome-devtools-mcp/`; otherwise `~/.cache/chrome-devtools-mcp-browser/`. Symlinked as `current-chrome`. |
+| `CHROME_USER` / `CHROME_USER_HOME` (both hook scripts) | `chromedev` / `/var/lib/chrome-devtools-mcp` | The plain user Chrome runs as in cloud sessions. Keep the two scripts in sync. The launcher copies the cloud proxy's CA into this user's Chrome certificate store on every start. |
 
-> **Known gap:** in the cloud container Claude Code runs as root, and Chrome refuses to start as root without its own sandbox turned off. See SPRINT § DEVTOOLS-ROOT.
+> **Known gap (DEVTOOLS-NET):** the cloud network blocks `clarencelam2000.github.io` (the live app) and the two script hosts the app loads (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`). `raw.githubusercontent.com` (the app's data) is allowed. So a cloud session can't open the live app itself; serving `docs/` on localhost loads the app's own code and data, but unstyled and without the CSV parser.
 
 ### Releases / "What's New" (`docs/releases.json`)
 
