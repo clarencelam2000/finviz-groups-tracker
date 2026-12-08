@@ -1,4 +1,4 @@
-# ADR-015 — Price-bar storage: fetch daily bars live, archive only 30-minute bars
+# ADR-015 — Price-bar storage: fetch daily bars live, archive only intraday (30-minute, and 5-minute since 2026-12-06) bars
 
 - **Status:** Accepted (owner green-light 2026-12-04: "Build both")
 - **Sprint IDs:** BARS-P1 (21EMA reclaim), BARS-P2 (30-minute archive), BARS-P3 (scoreboard,
@@ -61,6 +61,26 @@ Main's checkouts (Actions and local) never download it; its pushes don't race th
 trigger worker deploys or Pages. `tests.yml` ignores pushes to `bars`. The weekly GitHub
 `schedule:` cron is acceptable despite its drift: a month per fetch against ~60 days of Yahoo
 retention leaves ~6 weeks of slack, so a late or failed run is recovered by the next one.
+
+## Amendment 2026-12-06 — 5-minute bars too (R-EXP-5M-ARCHIVE, owner OK)
+
+- **Why:** the R-expectancy study (`knowledge/r-expectancy-2026-12.md`) needs 5-minute bars to
+  score the undercut-and-rally cross and the 5-minute opening-range break as the owner trades
+  them; 30-minute bars force a later, worse fill. Yahoo keeps 5m bars ~60 days, like 30m.
+- **What:** same script and workflow, `archive_bars.py --interval 5m`, folder `5m/YYYY/YYYY-Www.csv.gz`
+  on the same `bars` branch, same columns, universe (15 sessions), weekly range (1mo) and
+  first-run backfill rule. Bar grid every 5 minutes, last bar 15:55 ET (`INTERVALS`).
+- **Seed:** `5m/2026/YYYY-Www-seed.csv.gz` (13 files, one per ISO week of the bars, 77 MB, 5.69M
+  bars, 1,260 tickers) were written once on 2026-12-06 from the study's local Yahoo cache. They
+  reach back to 2026-09-11, about 4 weeks further than Yahoo still serves. Split by week because
+  one file was 76 MB (GitHub warns at 50 MB).
+- **Size:** ≈ 13.5 bytes per 5m bar → ≈ 4.5–6.5 MB a week at 900–1,260 tickers, ≈ 250 MB/year
+  (about 6× the 30m archive). The "revisit past ~1 GB" line below (R2) is about 4 years out at
+  this rate.
+- **Readers must read their own folder.** `load_30m` read every `*.csv.gz` on the branch and
+  would have mixed 5m bars into 30m sessions; it now takes `subdir` (fixed in the same change).
+- **1-minute bars are not archived** (owner 2026-12-06: 5m is enough to trade from; 1m was a
+  one-time check of the 5m fill-order assumption over the ~30 days Yahoo keeps).
 
 ## Alternatives rejected
 
