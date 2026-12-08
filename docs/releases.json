@@ -1,6 +1,16 @@
 {
-  "current": "2026.12.06.1",
+  "current": "2026.12.08",
   "releases": [
+    {
+      "version": "2026.12.08",
+      "date": "2026-12-08",
+      "title": "Day-1 R on the pre-close read",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "A position you entered today now shows its 3:40 PM price vs your fill, in R and in ATR, on the pre-close read (e.g. \"Day 1: 303.21 vs fill 305.41 · −0.3R · −0.24 ATR\")."
+      ]
+    },
     {
       "version": "2026.12.06.1",
       "date": "2026-12-06",

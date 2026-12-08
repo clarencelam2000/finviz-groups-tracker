@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { makeD1 } from "./helpers/d1.js";
 import { handleRequest } from "../src/index.js";
 import { mintToken } from "../src/auth.js";
-import { computePreCloseAdvisory, readPreCloseAdvisory, PRECLOSE_SEVERITY } from "../src/preclose.js";
+import { computePreCloseAdvisory, readPreCloseAdvisory, PRECLOSE_SEVERITY, day1Fact } from "../src/preclose.js";
 import { etDateStr } from "../src/time.js";
 
 // ── Fixture helpers (mirrors test/sweep.test.js's quoteRow/pctForLevel conventions) ─────────────
@@ -191,7 +191,9 @@ describe("computePreCloseAdvisory", () => {
     const row = await readPreCloseAdvisory(db, "owner", "2026-08-20");
     expect(row.n_checked).toBe(1);
     expect(row.n_flagged).toBe(0);
-    expect(row.items).toEqual([]);
+    // No exit item; only the R-EXP-DAY1-FACT plain fact (close vs fill) rides along.
+    expect(row.items.filter((i) => i.category !== "day1")).toEqual([]);
+    expect(row.items.map((i) => i.category)).toEqual(["day1"]);
   });
 
   it("8. tenancy: the WHERE clause keys on user_id (single-user harness — see auth.js SINGLE_USER_ID)", async () => {
@@ -297,5 +299,41 @@ describe("routes: POST /positions/preclose-advisory + GET /positions/preclose", 
       env
     );
     expect(res.status).toBe(400);
+  });
+});
+
+describe("R-EXP-DAY1-FACT: day-1 close vs fill", () => {
+  it("day1Fact computes R and ATR multiple from fill, initial stop and bar ATR", () => {
+    const f = day1Fact({ trade_id: "t", ticker: "X", entry_price: 100, initial_stop: 95 }, { close: 98.5, atr: 2 });
+    expect(f.r).toBeCloseTo(-0.3, 6);
+    expect(f.atr_mult).toBeCloseTo(-0.75, 6);
+    expect(f.fill).toBe(100);
+    expect(f.price).toBe(98.5);
+  });
+
+  it("day1Fact leaves R/ATR null when the denominator is missing or not positive", () => {
+    const f = day1Fact({ entry_price: 100, initial_stop: 100 }, { close: 101, atr: 0 });
+    expect(f.r).toBeNull();
+    expect(f.atr_mult).toBeNull();
+    expect(day1Fact({ entry_price: null }, { close: 1 })).toBeNull();
+  });
+
+  it("a position entered today gets a day1 item, is not flagged, and no engine signal fires", async () => {
+    const db = makeD1();
+    const today = "2026-12-08";
+    await seedPos(db, { entry_date: today, entry_price: 100, initial_stop: 90, current_stop: 90, profit_floor: 90 });
+    // low below the stop: would be a false stop_hit if the engine ran on the entry-day bar.
+    const res = await computePreCloseAdvisory(db, {
+      quotes: [quote({ close: 97, low: 85, atr: 4 })],
+      trade_date: today,
+      now: new Date("2026-12-08T20:40:00Z"),
+    });
+    expect(res.flagged).toBe(0);
+    const read = await readPreCloseAdvisory(db, "owner", today);
+    expect(read.n_flagged).toBe(0);
+    expect(read.items).toHaveLength(1);
+    expect(read.items[0]).toMatchObject({ category: "day1", ticker: "AAPL", fill: 100, price: 97 });
+    expect(read.items[0].r).toBeCloseTo(-0.3, 6);
+    expect(read.items[0].atr_mult).toBeCloseTo(-0.75, 6);
   });
 });
