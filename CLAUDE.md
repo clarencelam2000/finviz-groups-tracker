@@ -427,6 +427,23 @@ changes downstream), publish an Artifact with a diagram or comparison table rath
 than a wall of chat text. Lead the reply with the conclusion; the page is backup.
 Skip it for simple answers.
 
+### Chrome DevTools MCP in cloud sessions (2026-12-08)
+
+`.mcp.json` registers the official `chrome-devtools-mcp` server (pinned `1.15.0`, headless,
+isolated profile, usage statistics and CrUX lookups off) so a session can open a page in a real
+Chrome and read console errors, network requests, performance traces and screenshots. It starts
+through `.claude/hooks/chrome-devtools-mcp.sh`: as root (cloud) it runs the server and Chrome as
+the plain user `chromedev` with **Chrome's sandbox on** (owner's choice, 2026-12-08: never add
+`--no-sandbox`), after copying the proxy CA into that user's NSS store. A SessionStart hook
+(`.claude/hooks/install-chrome-for-devtools.sh`, `CHROME_VERSION` = `158.0.8127.91`) installs
+Chrome for Testing to `/opt/chrome-devtools-mcp/` and creates the user; the launcher reruns it if
+needed (~8 s from nothing). The Google Chrome `.deb` host is blocked by the cloud proxy; Chrome
+for Testing's host isn't. Keep `CHROME_VERSION` equal to the Chrome pinned by the server's
+bundled Puppeteer when bumping the server. Tools need a `pageId` (call `list_pages` first);
+screenshots must be saved under `/tmp`. **Known gap (DEVTOOLS-NET):** the cloud network blocks
+the live app's host (`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`,
+`cdnjs.cloudflare.com`); serve `docs/` on `127.0.0.1` to test the app's code against live data.
+
 ### Cloudflare can be queried directly — no MCP/OAuth needed
 
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are already present as env vars in the session environment.
