@@ -59,6 +59,13 @@ BIG_WIN_R = 3.0   # a "big winner" for the big_win share column (and analyze_r_w
 # `tail_dates` counts distinct pick dates with at least one: a rule whose tail comes from many
 # dates is repeatable; one whose tail is 1-2 dates was luck.
 TAIL_R = 10.0
+# NOISE_SHUFFLES / NOISE_PCTILE — the noise line is the NOISE_PCTILE percentile, over
+# NOISE_SHUFFLES shuffled runs, of the best rule floor each run reaches. A single shuffle (the
+# pre-2026-12-07 default) gives one draw of a noisy maximum, so "beats noise" could be luck
+# either way. Runtime scales linearly with NOISE_SHUFFLES; lower it with --noise-runs for a
+# quick look. Same idea as analyze_r_winners.py (5 seeds, 95th percentile).
+NOISE_SHUFFLES = 20
+NOISE_PCTILE = 95
 
 
 def add_flags(t: pd.DataFrame, tape: dict, focus: set | None) -> pd.DataFrame:
@@ -164,6 +171,23 @@ def search(t: pd.DataFrame, cuts: dict, min_trades=MIN_TRADES, min_dates=MIN_DAT
     return pd.DataFrame(rows)
 
 
+def noise_line(t: pd.DataFrame, cuts: dict, min_trades=MIN_TRADES, min_dates=MIN_DATES,
+               runs: int = NOISE_SHUFFLES, pctile: float = NOISE_PCTILE) -> pd.Series:
+    """noise_floor per (setup, exit): the `pctile` percentile, over `runs` shuffles (seeds
+    0..runs-1), of the best rule floor a shuffled search reaches."""
+    best = []
+    for seed in range(runs):
+        n = search(t, cuts, min_trades, min_dates, shuffle_seed=seed)
+        if len(n):
+            n = n[n["rule"] != "(all)"]
+            best.append(n.groupby(["setup", "exit"])["floor"].max())
+    if not best:
+        return pd.Series(dtype=float, name="noise_floor")
+    runs_df = pd.concat(best, axis=1)
+    return runs_df.apply(lambda r: np.nanpercentile(r.to_numpy(dtype=float), pctile)
+                         if r.notna().any() else np.nan, axis=1).rename("noise_floor")
+
+
 def feature_cuts(t: pd.DataFrame) -> dict:
     """Quintile cuts per numeric feature over one row per (date, ticker) pick (and per fill
     for fill_min), fixed before any scoring."""
@@ -184,6 +208,8 @@ def main() -> None:
     ap.add_argument("--out", default=str(CACHE_DIR / "r_search.csv"))
     ap.add_argument("--setups", default="", help="comma list to restrict setups (default all)")
     ap.add_argument("--exits", default="", help="comma list to restrict exits (default all)")
+    ap.add_argument("--noise-runs", type=int, default=NOISE_SHUFFLES,
+                    help=f"shuffled runs behind the noise line (default {NOISE_SHUFFLES})")
     ap.add_argument("--app", action="store_true", help="also score app features (r_features.py)")
     args = ap.parse_args()
     t = pd.read_csv(TRADES_CSV, dtype={"fill_time": str})
@@ -202,8 +228,7 @@ def main() -> None:
         BOOL_FEATURES.extend(APP_BOOL_FEATURES)
     t = add_flags(t, tape_labels(), focus_members(t["date"].unique()))
     cuts = feature_cuts(t)
-    noise = search(t, cuts, args.min_trades, args.min_dates, shuffle_seed=0)
-    noise = noise[noise["rule"] != "(all)"].groupby(["setup", "exit"])["floor"].max().rename("noise_floor")
+    noise = noise_line(t, cuts, args.min_trades, args.min_dates, runs=args.noise_runs)
     res = search(t, cuts, args.min_trades, args.min_dates)
     res = res.join(noise, on=["setup", "exit"])
     res.to_csv(args.out, index=False)

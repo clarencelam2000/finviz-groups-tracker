@@ -307,3 +307,21 @@ Trades rebuilt with PR #474's code (pick-day High/Low from the Yahoo bar), cache
 - **R-EXP-5M-ARCHIVE** — owner decision: archive 5m bars to the `bars` branch before they expire.
 - **R-EXP-PICKS-GAP** — find out why picks history is missing two date ranges.
 - **R-EXP-SCOREBOARD** — `ticker_scores.csv` + a facts-only chip, only once something shows an edge.
+
+## Review fixes (2026-12-07)
+
+Three fixes from the PR #472 review. **The numbers above predate them; re-run before quoting
+them again (R-EXP-RERUN).**
+
+1. **Pick-day High/Low now come from the Yahoo bar**, not the picks row. Finviz's High/Low
+   are as of the pick date, Yahoo bars are split-adjusted as of the fetch, so a split after a
+   pick put the `pdh`/`pdh5` trigger and stop, and the `prior_low` U&R level, on the wrong
+   price scale. Non-split names move only by vendor differences (cents).
+2. **The rule-search noise line pools 20 shuffles** (`NOISE_SHUFFLES`, 95th percentile of each
+   run's best floor) instead of one shuffle. "Only 8 rules beat noise" was measured against a
+   single draw and may move either way.
+3. **Archive workflow:** a failed 5m step no longer blocks committing the 30m bars
+   (`continue-on-error` + a later warning step that still fails the job and opens the alert).
+
+Not changed, by design: re-triggers on the same ticker stay separate trades (the owner adds
+to positions; see `alpha-study-working-agreement.md` § 6), and tails are never capped (§ 7).

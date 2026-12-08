@@ -86,6 +86,11 @@ jobs:
           python scripts/archive_bars.py "${args[@]}" ${{ inputs.dry_run && '--dry-run' || '' }}
       - name: Archive 5-minute bars
         # Same inputs, validated above. A first run on an empty 5m/ folder backfills 60d.
+        # continue-on-error: a 5m failure (e.g. Yahoo rate-limiting the second pass) must not
+        # stop the commit step below, or the 30m bars already written this run are lost too.
+        # The 5m miss is still alerted by the "5-minute step failed" step further down.
+        id: archive_5m
+        continue-on-error: true
         env:
           RANGE: ${{ inputs.range || 'auto' }}
           UNIVERSE_SESSIONS: ${{ inputs.universe_sessions || '' }}
@@ -113,6 +118,11 @@ jobs:
             git pull --rebase origin bars || true
           done
           echo "Push to bars failed after retries" >&2
+          exit 1
+      - name: Warn when the 5-minute step failed
+        if: ${{ steps.archive_5m.outcome == 'failure' }}
+        run: |
+          echo "::warning::5-minute archive step failed; 30m bars were still committed. See the step log."
           exit 1
       - name: Open an alert issue on failure
         if: failure()
