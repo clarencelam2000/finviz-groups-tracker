@@ -1,6 +1,38 @@
 {
-  "current": "v5",
+  "current": "v6",
   "versions": [
+    {
+      "version": "v6",
+      "effective_date": "2026-12-08",
+      "description": "Owner sign-off 2026-12-06: rs_new_high 1 -> 0, its slot moved to rotation (13 -> 14). rs_new_high was negative vs the day's average group at 10 sessions in all four runs of analyze_signals.py --compare (-1.36, -1.39, -1.39, -1.25; last run on 54 dates common to every rule, non-overlapping t -0.68). Not statistically significant, but never positive. Rotation ranks 11-14 are its weakest part (top14_regime +1.08 vs top10 +1.34). The rs_new_high column and chip are unchanged; only the bucket stops selecting. DAILY_GROUP_CAP unchanged: 14+6+1+1+1+0+4 = 27.",
+      "params": {
+        "daily_group_cap": 27,
+        "leader_ss_slots": 6,
+        "leader_mc_slots": 1,
+        "emerging_slots": 1,
+        "accel_slots": 1,
+        "rs_nh_slots": 0,
+        "all_green_slots": 4,
+        "antiflash_pctile": 0.4,
+        "emerging_regime_floor": 0.15,
+        "accel_threshold": 0.08,
+        "emerging_rs_floor": 0.5,
+        "accel_rs_floor": 0.5,
+        "rs_nh_rs_floor": 0.6,
+        "leaders_ss_metric": "sum(rank_month+rank_quarter+rank_half) asc",
+        "leaders_mc_metric": "momentum_confirmed desc",
+        "emerging_rank_metric": "regime_short_long desc",
+        "accel_rank_metric": "momentum_accel desc",
+        "rs_nh_rank_metric": "rs_slope desc",
+        "all_green_gate": "perf_week>0 AND perf_month>0 AND perf_quarter>0 AND perf_half>0 AND perf_ytd>0",
+        "all_green_rank_metric": "momentum_score desc",
+        "all_green_priority": "6 (lowest — fills last)",
+        "dedup_policy": "tag-in-place + backfill-past-N for rotation/emerging/accel/rs_new_high/all_green",
+        "rotation_slots": 14,
+        "rotation_rank_metric": "regime_short_long desc (no floor)",
+        "rotation_priority": "1 (highest — fills first)"
+      }
+    },
     {
       "version": "v5",
       "effective_date": "2026-12-02",

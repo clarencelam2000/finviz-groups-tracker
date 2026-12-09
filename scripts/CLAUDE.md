@@ -57,7 +57,7 @@ bucket's N slots still yield N distinct groups when the qualifying pool is deep 
 (`add_bucket_with_backfill` in `collect_picks.py`). Leaders' own freshness-fill sub-bucket already
 excluded the core by construction (unchanged). A 0-group bucket is normal (e.g. `momentum_accel`
 is NaN until 11 sessions) — fill from the next priority, never error.
-1. **rotation** ≤13 (`ROTATION_SLOTS`, v4, fills first; 10 → 13 in v5) — top 13 by `regime_short_long` desc, **no
+1. **rotation** ≤14 (`ROTATION_SLOTS`, v4, fills first; 10 → 13 in v5; 13 → 14 in v6) — top 14 by `regime_short_long` desc, **no
    floor**. Owner sign-off 2026-12-02 (SPRINT EMRG-14) after `analyze_signals.py --compare` over 99
    dates: top-10 regime +1.34pp vs the average group at 10 sessions (68% of days), every v3 bucket
    negative. Exists because every other bucket needs the 6–12 month record to agree, so a group
@@ -69,7 +69,7 @@ is NaN until 11 sessions) — fill from the next priority, never error.
    same column as rotation, so under v4 it only backfilled regime ranks ~11–14 and lost to plain
    top-N in both tapes; kept at 1 so its tags keep flowing for evaluation.
 4. **accel** ≤1 (3 → 1 in v4) — `momentum_accel > 0.08` AND top-40% by `momentum_score` AND `rs_score > 0.5`.
-5. **rs_new_high** ≤1 (3 → 1 in v4) — `rs_new_high == 1` AND `rs_score ≥ 0.6` AND top-40% by `momentum_score`.
+5. **rs_new_high** 0 — disabled in v6 (2026-12-06, owner sign-off; 3 → 1 in v4 → 0): never positive in 4 `analyze_signals.py --compare` runs (−1.36, −1.39, −1.39, −1.25pp at 10 sessions). Gate kept in code: — `rs_new_high == 1` AND `rs_score ≥ 0.6` AND top-40% by `momentum_score`.
 6. **all_green** ≤4 (v3, new; lowest priority — fills last) — `perf_week > 0` AND
    `perf_month > 0` AND `perf_quarter > 0` AND `perf_half > 0` AND `perf_ytd > 0` (raw group perf,
    not vs. SPY — a pure cross-timeframe consistency screen, no rs/strength floor of its own), sort
