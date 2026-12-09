@@ -5729,6 +5729,16 @@
 
         riskHtml = `
           <div id="risk-panel-${key}" class="${startExpanded ? '' : 'hidden '}px-3 pb-3 pt-1 bg-slate-800/40 border-t border-slate-700/30 text-xs" data-row-json='${rowDataJson}'>
+            <div class="pb-1.5 mb-2 border-b border-slate-700/30">
+            ${chartToggleFooterHtml(
+              'pick-chart-wrap-' + key, 'pick-chart-panel-' + key,
+              `__togglePickChart('${key}','${expandKey.replace(/'/g, "\\'")}','${ticker.replace(/'/g, "\\'")}')`,
+              state.picksChartOpen.has(expandKey),
+              state.picksChartOpen.has(expandKey) ? tradingViewChartHtml(ticker) : '',
+              'pick-chart-toggle',
+              ` data-key="${key}" data-expand-key="${escapeHtml(expandKey)}" data-ticker="${escapeHtml(ticker)}"`
+            )}
+            </div>
             <div class="flex flex-wrap gap-x-4 gap-y-1 pb-1.5 mb-2 border-b border-slate-700/30">
               <div><span class="text-slate-500">Avg $ Vol</span> <span class="text-slate-300 font-medium">${fmtDollarVol(avgDolVol)}</span></div>
               <div><span class="text-slate-500">Earnings</span> <span class="${earningsColorCls} font-medium">${earningsStr}</span></div>
@@ -5752,14 +5762,6 @@
               ${r.group ? `<a href="${escapeHtml(buildScreenerUrl('ind', slugifyGroup(r.group)))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Peers in group ↗</a>` : ''}
               ${quickWatchButtonHtml(ticker, 'qw_pick_' + key)}
             </div>
-            ${chartToggleFooterHtml(
-              'pick-chart-wrap-' + key, 'pick-chart-panel-' + key,
-              `__togglePickChart('${key}','${expandKey.replace(/'/g, "\\'")}','${ticker.replace(/'/g, "\\'")}')`,
-              state.picksChartOpen.has(expandKey),
-              state.picksChartOpen.has(expandKey) ? tradingViewChartHtml(ticker) : '',
-              'pick-chart-toggle',
-              ` data-key="${key}" data-expand-key="${escapeHtml(expandKey)}" data-ticker="${escapeHtml(ticker)}"`
-            )}
             <div id="quickwatch-panel-qw_pick_${key}">${quickWatchPanelHtml(ticker, 'qw_pick_' + key)}</div>
           </div>`;
       }
@@ -6530,7 +6532,8 @@
         default: // no_quote
           return _mNote('Morning feed missed this ticker — shown explicitly, never silently dropped.');
       }
-      return body + morningChartAffordance(r.ticker);
+      // Chart sits first, right under the card header (owner ask 2026-12-09); Watch stays last.
+      return morningChartAffordance(r.ticker) + body + morningWatchAffordance(r.ticker);
     }
 
     // Chart toggle + lazy-load panel for a Morning card, reusing the same TradingView
@@ -6541,15 +6544,22 @@
     function morningChartAffordance(ticker) {
       const isOpen = state.morningChartOpen.has(ticker);
       const tickerJs = ticker.replace(/'/g, "\\'");
-      const qwMountKey = 'qw_morning_' + ticker;
       return `
-        <div class="mt-2 pt-2 border-t border-slate-700/50">
+        <div class="mb-2 pb-2 border-b border-slate-700/50">
           ${chartToggleFooterHtml(
             'morning-chart-wrap-' + escapeHtml(ticker), 'morning-chart-panel-' + escapeHtml(ticker),
             `__toggleMorningChart('${tickerJs}')`, isOpen,
             isOpen ? tradingViewChartHtml(ticker) : '',
             'morning-chart-toggle', ` data-ticker="${escapeHtml(ticker)}"`
           )}
+        </div>`;
+    }
+
+    // Watch button + panel for a Morning card — stays at the bottom while the chart moved up.
+    function morningWatchAffordance(ticker) {
+      const qwMountKey = 'qw_morning_' + ticker;
+      return `
+        <div class="mt-2 pt-2 border-t border-slate-700/50">
           ${quickWatchButtonHtml(ticker, qwMountKey)}
           <div id="quickwatch-panel-${escapeHtml(qwMountKey)}">${quickWatchPanelHtml(ticker, qwMountKey)}</div>
         </div>`;

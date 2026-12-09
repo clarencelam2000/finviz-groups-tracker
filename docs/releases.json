@@ -1,6 +1,16 @@
 {
-  "current": "2026.12.09",
+  "current": "2026.12.09.2",
   "releases": [
+    {
+      "version": "2026.12.09.2",
+      "date": "2026-12-09",
+      "title": "Chart moved to the top of expanded cards",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "On Picks and Morning, the Show chart toggle now sits right under the ticker header when you expand a card, instead of at the bottom."
+      ]
+    },
     {
       "version": "2026.12.09",
       "date": "2026-12-09",
