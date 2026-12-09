@@ -1,15 +1,25 @@
 {
-  "current": "2026.12.06.2",
+  "current": "2026.12.09",
   "releases": [
     {
-      "version": "2026.12.06.2",
-      "date": "2026-12-06",
+      "version": "2026.12.09",
+      "date": "2026-12-09",
       "title": "Picks: RS New High bucket retired",
       "tag": "improvement",
       "tab": "picks",
       "notes": [
         "Picks no longer reserves a slot for RS New High groups; that slot now goes to Rotation (14 groups instead of 13).",
         "The NH chip on cards is unchanged for now."
+      ]
+    },
+    {
+      "version": "2026.12.08",
+      "date": "2026-12-08",
+      "title": "Day-1 R on the pre-close read",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "A position you entered today now shows its 3:40 PM price vs your fill, in R and in ATR, on the pre-close read (e.g. \"Day 1: 303.21 vs fill 305.41 · −0.3R · −0.24 ATR\")."
       ]
     },
     {

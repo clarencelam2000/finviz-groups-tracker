@@ -1,4 +1,6 @@
 name: Archive 30m Bars
+# (Also archives 5-minute bars since 2026-12-06, R-EXP-5M-ARCHIVE: same script, --interval 5m,
+# folder 5m/ on the same branch, same universe and schedule.)
 # BARS-P2 (ADR-015): saves the last month of 30-minute bars for recent picks tickers
 # (plus SPY/QQQ/IWM) to the orphan branch `bars`, because Yahoo keeps 30-minute bars for
 # only ~60 days. Daily bars are NOT archived (Yahoo serves decades of them on demand).
@@ -42,7 +44,7 @@ env:
 jobs:
   archive:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -82,6 +84,24 @@ jobs:
             args+=(--universe-sessions "$UNIVERSE_SESSIONS")
           fi
           python scripts/archive_bars.py "${args[@]}" ${{ inputs.dry_run && '--dry-run' || '' }}
+      - name: Archive 5-minute bars
+        # Same inputs, validated above. A first run on an empty 5m/ folder backfills 60d.
+        # continue-on-error: a 5m failure (e.g. Yahoo rate-limiting the second pass) must not
+        # stop the commit step below, or the 30m bars already written this run are lost too.
+        # The 5m miss is still alerted by the "5-minute step failed" step further down.
+        id: archive_5m
+        continue-on-error: true
+        env:
+          RANGE: ${{ inputs.range || 'auto' }}
+          UNIVERSE_SESSIONS: ${{ inputs.universe_sessions || '' }}
+        run: |
+          args=(--archive-dir "$ARCHIVE" --interval 5m)
+          case "$RANGE" in auto) ;; 1mo|60d|59d) args+=(--range "$RANGE");; *) echo "bad range" >&2; exit 1;; esac
+          if [ -n "$UNIVERSE_SESSIONS" ]; then
+            case "$UNIVERSE_SESSIONS" in *[!0-9]*) echo "universe_sessions must be a whole number" >&2; exit 1;; esac
+            args+=(--universe-sessions "$UNIVERSE_SESSIONS")
+          fi
+          python scripts/archive_bars.py "${args[@]}" ${{ inputs.dry_run && '--dry-run' || '' }}
       - name: Commit and push to bars
         if: ${{ !inputs.dry_run }}
         run: |
@@ -91,7 +111,7 @@ jobs:
             echo "Nothing new to commit."
             exit 0
           fi
-          git commit -m "data: 30m bars $(TZ=America/New_York date +%Y-%m-%d)"
+          git commit -m "data: 30m + 5m bars $(TZ=America/New_York date +%Y-%m-%d)"
           for i in 1 2 3 4; do
             git push -u origin bars && exit 0
             sleep $((i * 10))
@@ -99,14 +119,19 @@ jobs:
           done
           echo "Push to bars failed after retries" >&2
           exit 1
+      - name: Warn when the 5-minute step failed
+        if: ${{ steps.archive_5m.outcome == 'failure' }}
+        run: |
+          echo "::warning::5-minute archive step failed; 30m bars were still committed. See the step log."
+          exit 1
       - name: Open an alert issue on failure
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          TITLE="30m bar archive run failed $(TZ=America/New_York date +%Y-%m-%d)"
-          BODY="The weekly 30-minute bar archive failed, so this week's bars were not saved. The next weekly run re-fetches a month, so one miss loses nothing; two or more in a row start to. Run log: ${RUN_URL}"
+          TITLE="30m/5m bar archive run failed $(TZ=America/New_York date +%Y-%m-%d)"
+          BODY="The weekly 30-minute / 5-minute bar archive failed, so this week's bars were not saved. The next weekly run re-fetches a month, so one miss loses nothing; two or more in a row start to. Run log: ${RUN_URL}"
           NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
           if [ -n "$NUM" ]; then
             gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
