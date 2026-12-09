@@ -335,3 +335,10 @@ collection errors are identical on the untouched base (container env), not from 
 
 **Console test:** the cloud network refuses `clarencelam2000.github.io` (HTTP 403 from the egress proxy, root too), so the live URL can't load in a cloud session. Served `docs/` from the default branch on `127.0.0.1:8765`: page loaded, live data from raw.githubusercontent.com returned 200 (proves the proxy CA works for the plain user), console showed 2 load failures = `cdn.tailwindcss.com` and `cdnjs.cloudflare.com` (also blocked by the network), a 404 for `/favicon.ico` (local server root, not the app) and one deprecation warning (`apple-mobile-web-app-capable`). Without PapaParse the tabs show "No data available". Tracked as DEVTOOLS-NET.
 
+
+---
+## 2026-12-09 — Chart toggle moved under card header (Picks + Morning)
+
+**Status:** safe to close. PR #480 merged.
+**Landed:** expanded Picks cards render the TradingView chart toggle first in the risk panel; Morning cards render `morningChartAffordance` (chart only) before the status body, with Watch split into new `morningWatchAffordance` at the bottom. Still tap-to-open (owner confirmed). Release 2026.12.09.2, sw cache v121. Mock: `planning/mocks/chart-under-header.html`. Positions/Watch tab charts untouched.
+**Next:** none. 11 pre-existing test failures in cloud env (generate_ai etc.) unrelated.
