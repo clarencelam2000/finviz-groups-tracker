@@ -336,6 +336,8 @@
                 onclick="__setPicksArielFilter('both')">Full+Soft</button>
         <button class="text-xs text-slate-500 hover:text-slate-300 underline ml-1" onclick="__openHub('guide','ariel_match')">?</button>
       </div>
+      <!-- Pick filters (PICK-FILTERS) — filled by renderPicks() via pickFiltersBarHtml(). -->
+      <div id="picks-filters"></div>
       <div id="picks-list" class="space-y-1"></div>
     </section>
 
@@ -551,10 +553,13 @@
       // 'global' flattens ALL buckets into one Rel-volume-ranked list (no section headers,
       // no mini-nav/collapse — "what's most active right now, regardless of status").
       morningSortScope: 'bucket', // 'bucket' | 'global'
-      // Launch-ready filter (computeLaunchReady): 'all' or one of its labels ('Coiled' |
-      // 'Near high, extended' | 'Overhead'). Independent axis from sort — narrows which rows render,
-      // then sort orders whatever's left. Session-only.
-      morningLaunchFilter: 'all',
+      // (morningLaunchFilter retired 2026-12-09 — its Coiled / Near high, extended / Overhead
+      // single-select folded into the shared multi-select chip group of state.pickFilters below.)
+      // Pick filters (PICK-FILTERS, owner yes 2026-12-09): one filter set shared by the Picks and
+      // Morning tabs, persisted in localStorage (PICK_FILTERS_KEY). AND between groups, OR within
+      // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
+      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, chips: [] },
+      pickFiltersOpen: false,   // panel expanded? session-only
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
       // expanded, matching pre-existing behavior) — the user collapses buckets manually via
       // the bucket header or the mini-nav jump (which force-expands the target). Module-level
@@ -4957,6 +4962,126 @@
       return '$' + v.toFixed(0);
     }
 
+    // ── Pick filters (PICK-FILTERS, owner yes 2026-12-09) ──────────────────────────────────
+    // User-entered filters at the top of Picks and Morning. Facts only: the owner types their
+    // own criteria, the app applies them. AND between groups (dollar volume, ADR %, chips), OR
+    // within the chip group (a row passes if it carries ANY selected chip). Empty group = off.
+    // Missing data FAILS an active numeric filter (can't confirm the name meets the floor).
+    // ADR % = Finviz 'Volatility M' (average daily high-low range over the month, in %).
+    // Single-row functions of columns already in the row, so computed here, no CSV column.
+    const PICK_FILTERS_KEY = 'fvt_pick_filters_v1';
+    // Chip vocabulary = computePositionChips() labels + computeLaunchReady() labels.
+    const PICK_FILTER_CHIPS = ['At high', 'At 20MA', 'Near 50MA', 'Coiled', 'Near high, extended', 'Overhead'];
+    function normalizePickFilters(p) {
+      const num = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
+      p = p || {};
+      return {
+        minDolVolM: num(p.minDolVolM), adrMin: num(p.adrMin), adrMax: num(p.adrMax),
+        chips: Array.isArray(p.chips) ? p.chips.filter(c => PICK_FILTER_CHIPS.includes(c)) : [],
+      };
+    }
+    function pickFiltersActiveCount(f) {
+      return (f.minDolVolM != null ? 1 : 0) + (f.adrMin != null || f.adrMax != null ? 1 : 0) + (f.chips.length ? 1 : 0);
+    }
+    // r: the row as the card shows it (Picks: basis-derived display row; Morning: the
+    // live-merged setupRowForCard row). launchLabel: the Launch-ready label the card shows —
+    // passed in because Morning computes it off the EOD row, not the merged one; undefined =
+    // compute from r.
+    function passesPickFilters(r, f, launchLabel) {
+      if (!r) return pickFiltersActiveCount(f) === 0;
+      if (f.minDolVolM != null) {
+        const dv = focusDollarVol(r);
+        if (isNaN(dv) || dv < f.minDolVolM * 1e6) return false;
+      }
+      if (f.adrMin != null || f.adrMax != null) {
+        const adr = _pPct(r['Volatility M']);
+        if (isNaN(adr)) return false;
+        if (f.adrMin != null && adr < f.adrMin) return false;
+        if (f.adrMax != null && adr > f.adrMax) return false;
+      }
+      if (f.chips.length) {
+        const labels = computePositionChips(r).map(c => c.label);
+        const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(r) || {}).label;
+        if (lr) labels.push(lr);
+        if (!f.chips.some(c => labels.includes(c))) return false;
+      }
+      return true;
+    }
+    function loadPickFilters() {
+      try { state.pickFilters = normalizePickFilters(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}')); } catch (e) {}
+    }
+    function savePickFilters() {
+      try { localStorage.setItem(PICK_FILTERS_KEY, JSON.stringify(state.pickFilters)); } catch (e) {}
+    }
+    function rerenderPickFilterTabs() {
+      // Only the visible tab; the other re-reads state.pickFilters on its next render.
+      if (state.tab === 'morning') renderMorning(); else renderPicks();
+    }
+    window.__setPickFilter = function (key, value) {
+      const f = Object.assign({}, state.pickFilters);
+      f[key] = value === '' ? null : value;
+      state.pickFilters = normalizePickFilters(f);
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    window.__togglePickFilterChip = function (label) {
+      const chips = state.pickFilters.chips.includes(label)
+        ? state.pickFilters.chips.filter(c => c !== label)
+        : state.pickFilters.chips.concat([label]);
+      state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { chips }));
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    window.__clearPickFilters = function () {
+      state.pickFilters = normalizePickFilters({});
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    window.__togglePickFiltersOpen = function () {
+      state.pickFiltersOpen = !state.pickFiltersOpen;
+      rerenderPickFilterTabs();
+    };
+    // Filter bar. shown/total = rows after/before these filters (total = what the tab would show
+    // with no user filters). chipCounts: label -> rows in the unfiltered pool carrying it.
+    function pickFiltersBarHtml(shown, total, chipCounts) {
+      const f = state.pickFilters;
+      const n = pickFiltersActiveCount(f);
+      const open = state.pickFiltersOpen;
+      const v = x => (x == null ? '' : x);
+      const inp = 'w-14 bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200 tabular-nums';
+      const head = `<div class="flex items-center gap-2 text-xs">
+          <button class="px-3 py-1 rounded-full font-medium ${n ? 'bg-indigo-900/60 text-indigo-200' : 'bg-slate-700 text-slate-400'}" onclick="__togglePickFiltersOpen()">Filters${n ? ` · ${n} on` : ''} ${open ? '▴' : '▾'}</button>
+          ${n ? `<span class="text-slate-400 tabular-nums">${shown} of ${total} shown</span>
+          <button class="text-slate-500 hover:text-slate-300 underline" onclick="__clearPickFilters()">Clear</button>` : ''}
+        </div>`;
+      if (!open) return `<div class="mb-2">${head}</div>`;
+      const chipBtn = label => {
+        const on = f.chips.includes(label);
+        const c = chipCounts && chipCounts[label] ? ` (${chipCounts[label]})` : '';
+        return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" onclick="__togglePickFilterChip('${label}')">${label}${c}</button>`;
+      };
+      return `<div class="mb-2">${head}
+        <div class="mt-2 p-2 bg-slate-800/60 border border-slate-700 rounded-lg space-y-2 text-xs text-slate-400">
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="flex items-center gap-1">$ vol ≥ $<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.minDolVolM)}" placeholder="—" onchange="__setPickFilter('minDolVolM', this.value)">M</label>
+            <label class="flex items-center gap-1">ADR % <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.adrMin)}" placeholder="min" onchange="__setPickFilter('adrMin', this.value)">–<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.adrMax)}" placeholder="max" onchange="__setPickFilter('adrMax', this.value)"></label>
+          </div>
+          <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
+          <div class="text-[10px] text-slate-500">$ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · groups combine with AND, chips with OR · names missing a value are hidden while that filter is on</div>
+        </div></div>`;
+    }
+    function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
+      const out = {};
+      items.forEach(({ row, launchLabel }) => {
+        if (!row) return;
+        const labels = computePositionChips(row).map(c => c.label);
+        const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(row) || {}).label;
+        if (lr) labels.push(lr);
+        labels.forEach(l => { out[l] = (out[l] || 0) + 1; });
+      });
+      return out;
+    }
+
     // Finviz "Earnings" column: "Mon DD", optionally suffixed "/a" (after close) or "/b"
     // (before open); "-" when none known. No year given — infer the nearest occurrence by
     // assuming the current year, then rolling forward one year if that lands more than 180
@@ -6076,7 +6201,13 @@
       // back to Last just re-derives fresh spreads on the next renderPicks() call. Only
       // atr_ext_50/atr_ext_20/risk_20ma_pct/risk_50ma_pct/sma20Price/sma50Price/risk*DolPerSh/P
       // are overridden; range_atr, grp_*, stage2, RSI, perf columns etc. pass through as-is (§3).
-      const displayRows = displayRowsRaw.map(r => ({ ...r, ...deriveRiskMetrics(r, state.picksBasis) }));
+      const displayRowsAll = displayRowsRaw.map(r => ({ ...r, ...deriveRiskMetrics(r, state.picksBasis) }));
+      // Pick filters (PICK-FILTERS) — user's own criteria, applied after the basis overlay so
+      // chips match what each card shows. Applies in both All and Focus.
+      const displayRows = displayRowsAll.filter(r => passesPickFilters(r, state.pickFilters));
+      const filtersEl = document.getElementById('picks-filters');
+      if (filtersEl) filtersEl.innerHTML = pickFiltersBarHtml(displayRows.length, displayRowsAll.length,
+        pickFilterChipCounts(displayRowsAll.map(r => ({ row: r }))));
 
       // Sync toggle button appearance
       const isAll = state.picksView !== 'focus';
@@ -6105,6 +6236,10 @@
         }
       });
 
+      if (displayRows.length === 0 && displayRowsAll.length > 0) {
+        el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>';
+        return;
+      }
       if (displayRows.length === 0) {
         el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No Ariel matches in today\'s picks — not unusual, it\'s a narrow cut of an already-curated list.</p>';
         return;
@@ -9847,9 +9982,11 @@
         const focusScore = _morningFocusMap.has(r.ticker) ? _morningFocusMap.get(r.ticker) : null;
         const atrLodRaw = parseFloat(r.atr_from_lod);
         const relVolRaw = _pF(r['Rel Volume']);
+        const setupRow = setupRowForCard(r.ticker, r0);
         return {
           r0, r, meta, launchReady, focusScore,
-          posChips: positionChipsHtml(setupRowForCard(r.ticker, r0)),   // live-merged, see setupRowForCard
+          setupRow,
+          posChips: positionChipsHtml(setupRow),   // live-merged, see setupRowForCard
           atrLod: isNaN(atrLodRaw) ? null : atrLodRaw,
           relVol: isNaN(relVolRaw) ? null : relVolRaw,
         };
@@ -9858,17 +9995,21 @@
       // Launch-ready filter — independent axis from sort (docs/CLAUDE.md § Morning tab).
       // Counts on the filter pills themselves are computed off `enriched` (the unfiltered
       // pool), not `filtered`, so a pill always shows how many rows selecting it would show.
-      const filterVal = state.morningLaunchFilter;
-      const filtered = filterVal === 'all'
-        ? enriched
-        : enriched.filter(e => e.launchReady && e.launchReady.label === filterVal);
-
-      const launchFilterBar = morningLaunchFilterHtml(enriched);
+      // Pick filters (PICK-FILTERS, shared with the Picks tab) — replaced the single-select
+      // launch-ready "Setup:" row 2026-12-09 (its labels are now multi-select chips here).
+      // Rows are tested on the live-merged setupRow (what the card's chips show); the launch
+      // label is the EOD one the card shows. A row with no picks history and no fresh scrape
+      // (setupRow empty) fails any active filter.
+      const pf = state.pickFilters;
+      const pfItems = enriched.map(e => ({ row: Object.keys(e.setupRow).length ? e.setupRow : null,
+                                           launchLabel: e.launchReady ? e.launchReady.label : null }));
+      const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel));
+      const launchFilterBar = pickFiltersBarHtml(filtered.length, enriched.length, pickFilterChipCounts(pfItems));
       const sortBar = morningSortBarHtml();
 
       if (filtered.length === 0) {
         el.innerHTML = toggle + header + launchFilterBar + sortBar +
-          `<p class="text-slate-400 text-sm text-center py-8">No ${escapeHtml(filterVal)} setups right now — try All.</p>`;
+          `<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>`;
         return;
       }
 
@@ -9988,20 +10129,6 @@
       return [...entries].sort(byTicker); // 'az'
     }
 
-    // Launch-ready filter pill row (independent axis from sort — see docs/CLAUDE.md § Morning
-    // tab). Counts reflect the full enriched pool so a pill always previews what selecting it
-    // would show, not what's currently visible under some OTHER already-active filter.
-    function morningLaunchFilterHtml(enriched) {
-      const counts = { Coiled: 0, 'Near high, extended': 0, Overhead: 0 };
-      enriched.forEach(e => { if (e.launchReady && counts[e.launchReady.label] !== undefined) counts[e.launchReady.label]++; });
-      const opt = (v, label) => {
-        const on = state.morningLaunchFilter === v;
-        return `<button class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningLaunchFilter('${v}')">${label}</button>`;
-      };
-      const withCount = (label, n) => n > 0 ? `${label} (${n})` : label;
-      return `<div class="flex items-center gap-1 mb-2 flex-wrap"><span class="text-xs text-slate-500 mr-1">Setup:</span>${opt('all', 'All')}${opt('Coiled', withCount('Coiled', counts.Coiled))}${opt('Near high, extended', withCount('Near high, extended', counts['Near high, extended']))}${opt('Overhead', withCount('Overhead', counts.Overhead))}</div>`;
-    }
-
     // Sort-mode pill row. The Rel-volume scope switch (In bucket / All) only renders when Rel
     // volume is the active sort — keeping the primary row at a constant 4 pills on a tab that's
     // already stacking the Read toggle + subtabs + this filter row above the first card.
@@ -10037,10 +10164,6 @@
     };
     window.__setMorningSortScope = function (v) {
       state.morningSortScope = v;
-      renderMorning();
-    };
-    window.__setMorningLaunchFilter = function (v) {
-      state.morningLaunchFilter = v;
       renderMorning();
     };
     window.__toggleMorningBucket = function (status) {
@@ -10978,6 +11101,7 @@
     // ── Boot ───────────────────────────────────────────────────────────────
 
     loadPrefs();
+    loadPickFilters();
     initUIFromState();
     loadAndRender();
     updateTabBarPosition();

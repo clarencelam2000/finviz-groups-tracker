@@ -1,6 +1,19 @@
 {
-  "current": "2026.12.09.2",
+  "current": "2026.12.09.3",
   "releases": [
+    {
+      "version": "2026.12.09.3",
+      "date": "2026-12-09",
+      "title": "Filters on Picks and Morning",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "New Filters button at the top of Picks and Morning: set a minimum $ volume (in $M), an ADR % range, and pick chips (At high, At 20MA, Near 50MA, Coiled, Near high extended, Overhead).",
+        "Different filters combine with AND; chips combine with OR (a name needs any one of the chips you pick). Names missing a value are hidden while that filter is on.",
+        "ADR % is Finviz's monthly Volatility (average daily high-low range). Your filters are saved on this device and apply to both tabs.",
+        "Morning's Setup row is now part of the chip filter, so you can pick more than one."
+      ]
+    },
     {
       "version": "2026.12.09.2",
       "date": "2026-12-09",
