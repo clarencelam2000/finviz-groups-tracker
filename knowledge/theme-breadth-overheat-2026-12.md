@@ -206,3 +206,37 @@ average day.
 **Revised takeaway:** on themes the owner trades, breadth is not a buy signal by itself. What it
 adds is a participation fact that holds up better than short-term price ranking in weak tapes.
 Baskets need roughly 35+ names for the reading to be stable.
+
+## Why the first thrust result looked good: two Aprils, not basket size (same day)
+
+The basket-size explanation given earlier was wrong. Tests:
+
+| Test | Thrusts | Median 20-session return after thrust | Average day |
+|---|---|---|---|
+| Original 9 themes, full baskets | 50 | +6.0% | +1.8% |
+| Same, excluding April 2025 and April 2026 | 34 | +1.9% | +1.8% |
+| Same 9 themes, random 12-name subsets (10 draws) | ~60 | +4.1% (range 1.6–5.1) | +1.5% |
+| Current themes merged into 6 broad baskets (25–73 names) | 44 | +1.7% | +1.8% |
+| Current narrow themes, excluding the two Aprils | 159 | −0.3% | +1.5% |
+| Current narrow themes, April thrusts only | 35 | +8.9% | — |
+
+16 of the 50 original thrusts fell in April 2025 (post-tariff rebound) and April 2026. Shrinking
+the baskets kept most of the edge; removing the Aprils removed all of it. The thrust is really
+the whole market rebounding from a washout, seen inside each theme. Outside those episodes a
+theme thrust carried no edge. (Consistent with the earlier finding that thrusts did better with
+SPY below its 50 SMA.)
+
+## Finviz screener themes (looked at 2026-12-10)
+
+Finviz's screener has a Theme filter (41 themes) and a Sub-theme filter (269), e.g.
+"AI - Power & Energy Solutions", "Semis - Memory & Storage", "Defense - Drones & Anti-Drone
+Systems". URL: `finviz.com/screener/stocks?v=111&f=theme_<value>` or `f=subtheme_<value>`
+(values in the page's filter JSON, e.g. `theme_cybersecurity`, `subtheme_cybersecuritycloud`).
+Theme sizes: 20 (Cybersecurity, Social Media) to 88 (Artificial Intelligence). Lists are curated
+and include mega-caps (Cybersecurity = AMZN AVGO CHKP CRWD CSCO ESTC FFIV FTNT GOOGL IBM MSFT
+NET OKTA PANW QLYS RPD S SAIL TENB ZS).
+
+**Note:** this new `screener/stocks` path returned HTTP 200 with data from the Claude Code cloud
+container on 2026-12-10 (the old `screener.ashx` 301-redirects to it). CLAUDE.md records Finviz as
+Cloudflare-blocked from cloud; that was for the groups page and may have changed. Not re-tested
+for `groups`.
