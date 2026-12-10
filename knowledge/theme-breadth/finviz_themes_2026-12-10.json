@@ -1,0 +1,5992 @@
+{
+"fetched": "2026-12-10",
+"source": "https://finviz.com/screener/stocks?v=111&f=<theme|subtheme>_<value>",
+"theme": {
+"agingpopulationlongevity": {
+"label": "Aging Population & Longevity",
+"total": 31,
+"tickers": [
+"ABT",
+"BAX",
+"BIIB",
+"BKD",
+"BMY",
+"BODI",
+"BSX",
+"CELH",
+"CHD",
+"CRSP",
+"DXCM",
+"EHC",
+"ENSG",
+"GEHC",
+"GERN",
+"HIMS",
+"JNJ",
+"LLY",
+"MDT",
+"MRK",
+"NHI",
+"NUS",
+"NVO",
+"OHI",
+"PFE",
+"SBRA",
+"SFM",
+"SYK",
+"VTR",
+"WELL",
+"ZBH"
+]
+},
+"agriculturefoodtech": {
+"label": "Agriculture & FoodTech",
+"total": 34,
+"tickers": [
+"ACB",
+"ADM",
+"AGCO",
+"ANDE",
+"BG",
+"BIOX",
+"BYND",
+"CBUS",
+"CF",
+"CNH",
+"CTVA",
+"DAR",
+"DE",
+"DNA",
+"FMC",
+"GRWG",
+"INGR",
+"LNN",
+"MOS",
+"NTR",
+"OTLY",
+"PFGC",
+"PPC",
+"ROCK",
+"STKH",
+"SYY",
+"TRMB",
+"TSN",
+"UAN",
+"UAVS",
+"UNFI",
+"USFD",
+"VFF",
+"VYLR"
+]
+},
+"artificialintelligence": {
+"label": "Artificial Intelligence",
+"total": 88,
+"tickers": [
+"AAPL",
+"ADBE",
+"AES",
+"AI",
+"AMAT",
+"AMBA",
+"AMD",
+"AMZN",
+"ANET",
+"ANT",
+"APP",
+"ARM",
+"ASML",
+"AVAV",
+"AVGO",
+"BABA",
+"BBAI",
+"BIDU",
+"CBRS",
+"CEVA",
+"CGNX",
+"CHKP",
+"CRM",
+"CRNC",
+"CRWD",
+"CSCO",
+"D",
+"DDOG",
+"DELL",
+"DLR",
+"DV",
+"EQIX",
+"FTNT",
+"GOOGL",
+"HON",
+"HPE",
+"IBM",
+"INOD",
+"INTC",
+"INTU",
+"ISRG",
+"KLAC",
+"LRCX",
+"LSCC",
+"MDB",
+"META",
+"MGNI",
+"MRVL",
+"MSFT",
+"MU",
+"NET",
+"NOW",
+"NVDA",
+"NXPI",
+"OKLO",
+"OKTA",
+"ORCL",
+"PANW",
+"PATH",
+"PINS",
+"PLTR",
+"PUBM",
+"PWR",
+"QCOM",
+"ROK",
+"RXRX",
+"S",
+"SAP",
+"SKHY",
+"SMCI",
+"SMR",
+"SNAP",
+"SNDK",
+"SNOW",
+"SOUN",
+"SPCX",
+"SYM",
+"SYNA",
+"TER",
+"TLN",
+"TSLA",
+"TSM",
+"TTD",
+"UPST",
+"VRT",
+"WDAY",
+"ZBRA",
+"ZS"
+]
+},
+"autonomoussystems": {
+"label": "Autonomous Systems",
+"total": 43,
+"tickers": [
+"AEVA",
+"AGCO",
+"AMBA",
+"AMD",
+"AMZN",
+"AUR",
+"AVAV",
+"BBAI",
+"CAT",
+"CGNX",
+"DE",
+"EMR",
+"GM",
+"GOOGL",
+"HON",
+"INVZ",
+"KTOS",
+"KVHI",
+"LHX",
+"LMT",
+"MANH",
+"MBLY",
+"MSFT",
+"NOC",
+"NVDA",
+"OII",
+"ON",
+"ORCL",
+"OUST",
+"PATH",
+"PLTR",
+"QCOM",
+"RCAT",
+"ROK",
+"RTX",
+"SYM",
+"TDY",
+"TER",
+"TRMB",
+"TSLA",
+"TXT",
+"UBER",
+"ZBRA"
+]
+},
+"bigdata": {
+"label": "Big Data",
+"total": 41,
+"tickers": [
+"AI",
+"AMD",
+"AMZN",
+"CRM",
+"CSCO",
+"CSGP",
+"DDOG",
+"DELL",
+"DLR",
+"EFX",
+"EQIX",
+"ESTC",
+"FDS",
+"GOOGL",
+"HPE",
+"IBM",
+"ICE",
+"IQV",
+"MCO",
+"MDB",
+"MSCI",
+"MSFT",
+"NICE",
+"NOW",
+"NTAP",
+"NVDA",
+"ORCL",
+"P",
+"PLTR",
+"RELX",
+"SAP",
+"SMCI",
+"SNDK",
+"SNOW",
+"SPGI",
+"STX",
+"TDC",
+"TRI",
+"TRU",
+"VRSK",
+"WDC"
+]
+},
+"biometrics": {
+"label": "Biometrics",
+"total": 26,
+"tickers": [
+"AAPL",
+"ACN",
+"AUID",
+"AWRE",
+"BBAI",
+"BKYI",
+"CGNX",
+"EVLV",
+"GOOGL",
+"GRMN",
+"IDN",
+"LDOS",
+"LHX",
+"LMT",
+"META",
+"MITK",
+"MSFT",
+"NOC",
+"NVDA",
+"OKTA",
+"PLTR",
+"PSN",
+"QCOM",
+"SPCB",
+"SYNA",
+"YOU"
+]
+},
+"cloudcomputing": {
+"label": "Cloud Computing",
+"total": 59,
+"tickers": [
+"ADBE",
+"AKAM",
+"AMD",
+"AMZN",
+"ANET",
+"ASAN",
+"AVGO",
+"BABA",
+"CRM",
+"CRWD",
+"CRWV",
+"CSCO",
+"CSQR",
+"DBX",
+"DDOG",
+"DELL",
+"DLR",
+"DOCN",
+"DOCU",
+"DT",
+"EQIX",
+"ESTC",
+"FFIV",
+"FROG",
+"FSLY",
+"FTNT",
+"GOOGL",
+"GTLB",
+"HPE",
+"HUBS",
+"IBM",
+"INTC",
+"INTU",
+"IRM",
+"MDB",
+"MNDY",
+"MRVL",
+"MSFT",
+"NET",
+"NOW",
+"NTNX",
+"NVDA",
+"OKTA",
+"ORCL",
+"PANW",
+"PD",
+"PLTR",
+"RXT",
+"S",
+"SHOP",
+"SMCI",
+"SNOW",
+"TDC",
+"TEAM",
+"TWLO",
+"VRT",
+"WDAY",
+"ZM",
+"ZS"
+]
+},
+"commoditiesagriculture": {
+"label": "Commodities - Agriculture",
+"total": 26,
+"tickers": [
+"ADM",
+"AGRO",
+"AMTX",
+"ANDE",
+"AVO",
+"BG",
+"CALM",
+"CF",
+"CTVA",
+"DAR",
+"DMC",
+"DOLE",
+"FF",
+"FMC",
+"GEVO",
+"GPRE",
+"HRL",
+"JBS",
+"MOS",
+"NTR",
+"PPC",
+"REX",
+"TSN",
+"VLO",
+"VYLR",
+"WEST"
+]
+},
+"commoditiesenergy": {
+"label": "Commodities - Energy",
+"total": 41,
+"tickers": [
+"AMTX",
+"AR",
+"BP",
+"BWXT",
+"CCJ",
+"CLMT",
+"CLNE",
+"CNX",
+"COP",
+"CQP",
+"CRK",
+"CVX",
+"DAR",
+"DNN",
+"DVN",
+"EOG",
+"EQT",
+"ET",
+"EXE",
+"FANG",
+"GEVO",
+"KMI",
+"LEU",
+"LNG",
+"MNTK",
+"MPC",
+"NEXT",
+"NXE",
+"OKE",
+"OPAL",
+"OXY",
+"SHEL",
+"SMR",
+"SRE",
+"UEC",
+"URG",
+"UUUU",
+"VG",
+"VLO",
+"WMB",
+"XOM"
+]
+},
+"commoditiesmetals": {
+"label": "Commodities - Metals",
+"total": 54,
+"tickers": [
+"AA",
+"ABAT",
+"AEM",
+"AG",
+"ALB",
+"ALM",
+"AREC",
+"ASM",
+"ATLX",
+"AU",
+"B",
+"BHP",
+"BVN",
+"CDE",
+"CENX",
+"CLF",
+"CMC",
+"CRML",
+"ERO",
+"EXK",
+"FCX",
+"FNV",
+"GFI",
+"HL",
+"IPX",
+"KGC",
+"LAC",
+"LAR",
+"LKQ",
+"MP",
+"MTA",
+"NB",
+"NEM",
+"NMG",
+"NUE",
+"PAAS",
+"RGLD",
+"RIO",
+"SBSW",
+"SCCO",
+"SCZM",
+"SGML",
+"SQM",
+"STLD",
+"SVM",
+"TECK",
+"TFPM",
+"UAMY",
+"USAR",
+"USAS",
+"UUUU",
+"VALE",
+"WPM",
+"WWR"
+]
+},
+"consumergoods": {
+"label": "Consumer Goods",
+"total": 53,
+"tickers": [
+"ABNB",
+"ADM",
+"ALRM",
+"AMZN",
+"ANF",
+"AVO",
+"BYND",
+"CALM",
+"CELH",
+"CPRI",
+"CPRT",
+"CVNA",
+"DECK",
+"DMC",
+"DOLE",
+"EBAY",
+"EL",
+"ETSY",
+"GIS",
+"HAIN",
+"HD",
+"HON",
+"KO",
+"LEVI",
+"LULU",
+"LUXE",
+"MDLZ",
+"MNST",
+"NGVC",
+"NKE",
+"PEP",
+"RACE",
+"REAL",
+"RENT",
+"REZI",
+"RH",
+"RL",
+"SFIX",
+"SFM",
+"SHOP",
+"SIG",
+"SN",
+"SONO",
+"TDUP",
+"TPR",
+"TSLA",
+"UAA",
+"UBER",
+"UNFI",
+"VFC",
+"VITL",
+"W",
+"WHR"
+]
+},
+"cryptoblockchain": {
+"label": "Crypto & Blockchain",
+"total": 27,
+"tickers": [
+"ACN",
+"AMZN",
+"BKKT",
+"BLK",
+"BTDR",
+"CIFR",
+"CLSK",
+"COIN",
+"CORZ",
+"CRM",
+"HOOD",
+"HUT",
+"IBM",
+"IREN",
+"JPM",
+"MA",
+"MARA",
+"MSFT",
+"NDAQ",
+"ORCL",
+"PYPL",
+"RIOT",
+"TROW",
+"V",
+"WMT",
+"WT",
+"XYZ"
+]
+},
+"cybersecurity": {
+"label": "Cybersecurity",
+"total": 20,
+"tickers": [
+"AMZN",
+"AVGO",
+"CHKP",
+"CRWD",
+"CSCO",
+"ESTC",
+"FFIV",
+"FTNT",
+"GOOGL",
+"IBM",
+"MSFT",
+"NET",
+"OKTA",
+"PANW",
+"QLYS",
+"RPD",
+"S",
+"SAIL",
+"TENB",
+"ZS"
+]
+},
+"defenseaerospace": {
+"label": "Defense & Aerospace",
+"total": 38,
+"tickers": [
+"AMZN",
+"ARXS",
+"ATI",
+"AVAV",
+"BA",
+"BAH",
+"BKSY",
+"BWXT",
+"CACI",
+"CRS",
+"CW",
+"GD",
+"GE",
+"HEI",
+"HONA",
+"HWM",
+"HXL",
+"IRDM",
+"KTOS",
+"LDOS",
+"LHX",
+"LMT",
+"MP",
+"MRCY",
+"NOC",
+"OLN",
+"ONDS",
+"PL",
+"PLTR",
+"PSN",
+"RCAT",
+"RKLB",
+"RTX",
+"SPCX",
+"SPIR",
+"TDG",
+"TXT",
+"VSAT"
+]
+},
+"digitalentertainment": {
+"label": "Digital Entertainment",
+"total": 41,
+"tickers": [
+"AAPL",
+"AKAM",
+"AMD",
+"AMZN",
+"ANET",
+"AVGO",
+"BALY",
+"BYD",
+"CHDN",
+"CMCSA",
+"CZR",
+"DDI",
+"DIS",
+"DKNG",
+"FLUT",
+"FOXA",
+"GENI",
+"GOOGL",
+"ICE",
+"INSE",
+"INTC",
+"MGM",
+"MSFT",
+"NET",
+"NFLX",
+"NTES",
+"NVDA",
+"PENN",
+"PLTK",
+"RBLX",
+"RSI",
+"SGHC",
+"SIRI",
+"SKYD",
+"SONY",
+"SPOT",
+"SRAD",
+"TME",
+"TTWO",
+"U",
+"WMG"
+]
+},
+"ecommerce": {
+"label": "E-commerce",
+"total": 51,
+"tickers": [
+"ACI",
+"ADBE",
+"AMZN",
+"BBY",
+"BIRD",
+"CART",
+"CHWY",
+"COST",
+"CPNG",
+"CRM",
+"CRTO",
+"DASH",
+"EBAY",
+"EL",
+"ETSY",
+"FDX",
+"GOOGL",
+"GXO",
+"HD",
+"HIMS",
+"HON",
+"KR",
+"LEVI",
+"LSPD",
+"LULU",
+"M",
+"MANH",
+"MELI",
+"META",
+"MGNI",
+"NKE",
+"PDD",
+"PINS",
+"PLD",
+"PUBM",
+"REAL",
+"SFM",
+"SHOP",
+"SNAP",
+"SYM",
+"TDUP",
+"TGT",
+"TRMB",
+"TTD",
+"UBER",
+"UPS",
+"VTEX",
+"WIX",
+"WMT",
+"WRBY",
+"XYZ"
+]
+},
+"educationtechnology": {
+"label": "Education Technology",
+"total": 24,
+"tickers": [
+"ADBE",
+"APEI",
+"BLKB",
+"BNED",
+"COUR",
+"CVSA",
+"DCBO",
+"DUOL",
+"GHC",
+"GOOGL",
+"GOTU",
+"HSTM",
+"LINC",
+"LOPE",
+"LRN",
+"MH",
+"MSFT",
+"PRDO",
+"PSO",
+"STRA",
+"TAL",
+"UTI",
+"WLY",
+"ZM"
+]
+},
+"electricvehicles": {
+"label": "Electric Vehicles",
+"total": 55,
+"tickers": [
+"ABAT",
+"AIOT",
+"ALB",
+"AMBA",
+"APTV",
+"AUR",
+"BEEM",
+"BLNK",
+"BWA",
+"CHPT",
+"DAN",
+"ENVX",
+"ETN",
+"EVGO",
+"F",
+"GM",
+"GOOGL",
+"HSAI",
+"INVZ",
+"IOT",
+"ITRN",
+"KARO",
+"LAC",
+"LCID",
+"LEA",
+"LI",
+"LYFT",
+"MBLY",
+"MGA",
+"MP",
+"MVST",
+"NEE",
+"NIO",
+"NVDA",
+"NVTS",
+"NXPI",
+"ON",
+"PSNY",
+"QCOM",
+"QS",
+"RIVN",
+"SES",
+"SLDP",
+"SQM",
+"STM",
+"TE",
+"THRM",
+"TRMB",
+"TSLA",
+"TXN",
+"UBER",
+"VZ",
+"WBX",
+"WOLF",
+"XPEV"
+]
+},
+"energyrenewable": {
+"label": "Energy - Renewable",
+"total": 68,
+"tickers": [
+"AEP",
+"AES",
+"ALB",
+"AMSC",
+"AMTX",
+"APD",
+"BE",
+"BEP",
+"BHP",
+"BLDP",
+"BRK-B",
+"CDLR",
+"CEG",
+"CLMT",
+"CLNE",
+"CSIQ",
+"CVX",
+"CWEN",
+"D",
+"DAR",
+"DQ",
+"DUK",
+"ENB",
+"ENLT",
+"ENPH",
+"ENS",
+"EOSE",
+"ETN",
+"EXC",
+"FCEL",
+"FCX",
+"FLNC",
+"FSLR",
+"GEV",
+"GEVO",
+"GNRC",
+"GPRE",
+"HUBB",
+"ITRI",
+"JKS",
+"LAC",
+"LIN",
+"MNTK",
+"MP",
+"MPWR",
+"NEE",
+"NGG",
+"NRGV",
+"NXT",
+"OPAL",
+"ORA",
+"PEG",
+"PLUG",
+"PPL",
+"PWR",
+"RIO",
+"RUN",
+"SCCO",
+"SEDG",
+"SLB",
+"SO",
+"SPWR",
+"SQM",
+"TSLA",
+"VLO",
+"VST",
+"XEL",
+"XIFR"
+]
+},
+"energytraditional": {
+"label": "Energy - Traditional",
+"total": 57,
+"tickers": [
+"AEP",
+"AMR",
+"APA",
+"ARLP",
+"BKR",
+"BP",
+"BTU",
+"BWXT",
+"CCJ",
+"CEG",
+"CNR",
+"COP",
+"CVX",
+"D",
+"DINO",
+"DTE",
+"DUK",
+"DVN",
+"E",
+"ENB",
+"EOG",
+"EPD",
+"EQNR",
+"ET",
+"ETR",
+"FANG",
+"FTI",
+"GEV",
+"HAL",
+"HCC",
+"HNRG",
+"KMI",
+"LEU",
+"METC",
+"MPC",
+"NEE",
+"NOV",
+"NRG",
+"OII",
+"OKE",
+"OKLO",
+"OXY",
+"PAA",
+"PSX",
+"PTEN",
+"SHEL",
+"SLB",
+"SMR",
+"SO",
+"SRE",
+"TTE",
+"UEC",
+"VLO",
+"VST",
+"WMB",
+"XEL",
+"XOM"
+]
+},
+"environmentalsustainability": {
+"label": "Environmental Sustainability",
+"total": 45,
+"tickers": [
+"AGCO",
+"AME",
+"AOS",
+"ATMU",
+"AWK",
+"AWR",
+"BKR",
+"BW",
+"CECO",
+"CLH",
+"CMI",
+"CNH",
+"CTVA",
+"CWCO",
+"CWST",
+"CWT",
+"DAR",
+"DCI",
+"DE",
+"ECL",
+"FCEL",
+"FTEK",
+"GFL",
+"HON",
+"ICL",
+"JCI",
+"LIN",
+"LNN",
+"MSEX",
+"NTR",
+"NVRI",
+"OC",
+"OXY",
+"PCT",
+"PNR",
+"RSG",
+"SLB",
+"TT",
+"VMI",
+"VYLR",
+"WCN",
+"WM",
+"WTRG",
+"WTS",
+"XYL"
+]
+},
+"fintech": {
+"label": "FinTech",
+"total": 47,
+"tickers": [
+"ACIW",
+"AFRM",
+"ALLY",
+"AXP",
+"CBOE",
+"CLSK",
+"CME",
+"COIN",
+"DAVE",
+"DLO",
+"ENVA",
+"ETOR",
+"EVER",
+"FISV",
+"FOUR",
+"GPN",
+"GWRE",
+"HAPN",
+"HIPO",
+"HOOD",
+"IBKR",
+"ICE",
+"KLAR",
+"LMND",
+"MA",
+"MARA",
+"MKTX",
+"MQ",
+"MSTR",
+"NDAQ",
+"NU",
+"NVDA",
+"ORLY",
+"OSCR",
+"PYPL",
+"RIOT",
+"ROOT",
+"SCHW",
+"SLQT",
+"SOFI",
+"TOST",
+"TRUP",
+"TW",
+"UPST",
+"V",
+"VIRT",
+"XYZ"
+]
+},
+"hardware": {
+"label": "Hardware",
+"total": 74,
+"tickers": [
+"AAPL",
+"ADI",
+"ADTN",
+"AMD",
+"AME",
+"ANET",
+"APH",
+"ASML",
+"AVAV",
+"AVGO",
+"BDC",
+"CGNX",
+"CIEN",
+"CRSR",
+"CSCO",
+"DDD",
+"DELL",
+"EMR",
+"ERIC",
+"ETN",
+"EXTR",
+"GRMN",
+"HPE",
+"HPQ",
+"IBM",
+"IMMR",
+"INTC",
+"IONQ",
+"IOT",
+"ISRG",
+"KTOS",
+"LITE",
+"LOGI",
+"MBLY",
+"MCHP",
+"META",
+"MOD",
+"MRVL",
+"MSFT",
+"MSI",
+"MTLS",
+"MU",
+"NNDM",
+"NOK",
+"NOVT",
+"NTAP",
+"NVDA",
+"NVT",
+"P",
+"PI",
+"QBTS",
+"QCOM",
+"RGTI",
+"ROK",
+"SIMO",
+"SKHY",
+"SMCI",
+"SNDK",
+"SONY",
+"SSYS",
+"STX",
+"TBCH",
+"TDY",
+"TEL",
+"TRMB",
+"TSLA",
+"TSM",
+"TXN",
+"UI",
+"VIAV",
+"VRT",
+"WDC",
+"XRX",
+"ZBRA"
+]
+},
+"healthcarebiotech": {
+"label": "Healthcare & Biotech",
+"total": 82,
+"tickers": [
+"AAPL",
+"ABBV",
+"ABT",
+"ALNY",
+"ALT",
+"AMGN",
+"AMWL",
+"AMZN",
+"AZN",
+"BDX",
+"BEAM",
+"BIO",
+"BMY",
+"BNTX",
+"BSX",
+"CDNA",
+"CGC",
+"CMPS",
+"CRON",
+"CRSP",
+"DFTX",
+"DGX",
+"DHR",
+"DOCS",
+"DXCM",
+"EVH",
+"EW",
+"EXEL",
+"FATE",
+"GDRX",
+"GEHC",
+"GH",
+"GHRS",
+"GILD",
+"GPCR",
+"GRAL",
+"HCAT",
+"HELP",
+"HIMS",
+"HQY",
+"ILMN",
+"IQV",
+"IRTC",
+"ISRG",
+"JAZZ",
+"JNJ",
+"LFST",
+"LH",
+"LLY",
+"MDLN",
+"MDT",
+"MESO",
+"MRK",
+"MRNA",
+"NTLA",
+"NTRA",
+"NVO",
+"OMCL",
+"ORCL",
+"OSCR",
+"PACB",
+"PFE",
+"PHR",
+"PRVA",
+"QDEL",
+"REGN",
+"RMD",
+"SANA",
+"SEER",
+"SYK",
+"TDOC",
+"TEM",
+"TLRY",
+"TMO",
+"TNGX",
+"TWST",
+"TXG",
+"UNH",
+"VEEV",
+"VKTX",
+"VRTX",
+"WAY"
+]
+},
+"healthyfoodnutrition": {
+"label": "Healthy Food & Nutrition",
+"total": 23,
+"tickers": [
+"ACI",
+"ADM",
+"AMZN",
+"BRBR",
+"BYND",
+"CELH",
+"CHD",
+"COST",
+"DASH",
+"HLF",
+"HLN",
+"INGR",
+"KR",
+"LSF",
+"NATR",
+"NGVC",
+"NUS",
+"OTLY",
+"SFM",
+"SMPL",
+"UBER",
+"UNFI",
+"WMT"
+]
+},
+"industrialautomation": {
+"label": "Industrial Automation",
+"total": 43,
+"tickers": [
+"ADSK",
+"AMBA",
+"AME",
+"AMZN",
+"BSY",
+"CDNS",
+"CGNX",
+"CRS",
+"CSCO",
+"DDD",
+"DGII",
+"EMR",
+"ETN",
+"FDX",
+"FTNT",
+"GE",
+"GXO",
+"HON",
+"IOT",
+"MANH",
+"MSFT",
+"MTLS",
+"NNDM",
+"NOVT",
+"NVDA",
+"ON",
+"ORCL",
+"OUST",
+"PANW",
+"PRLB",
+"PTC",
+"ROK",
+"RRX",
+"SNPS",
+"SSYS",
+"ST",
+"SYM",
+"TDY",
+"TER",
+"TXN",
+"UPS",
+"XMTR",
+"ZBRA"
+]
+},
+"internetofthings": {
+"label": "Internet of Things",
+"total": 44,
+"tickers": [
+"ADI",
+"AI",
+"AMD",
+"AMZN",
+"BB",
+"CAT",
+"CRWD",
+"CSCO",
+"DDOG",
+"DGII",
+"EMR",
+"FTNT",
+"GE",
+"GOOGL",
+"GRMN",
+"GSAT",
+"HON",
+"IBM",
+"INTC",
+"IOT",
+"IRDM",
+"LSCC",
+"MCHP",
+"MSFT",
+"NET",
+"NVDA",
+"NXPI",
+"OKTA",
+"ORCL",
+"PANW",
+"PI",
+"PLTR",
+"PTC",
+"QCOM",
+"ROK",
+"SMCI",
+"SMTC",
+"SNDK",
+"T",
+"TENB",
+"TMUS",
+"TXN",
+"VSAT",
+"VZ"
+]
+},
+"nanotechnology": {
+"label": "Nanotechnology",
+"total": 46,
+"tickers": [
+"A",
+"ABT",
+"AMAT",
+"AMD",
+"ARCT",
+"ASML",
+"ASPN",
+"ATOM",
+"BMY",
+"BRKR",
+"CL",
+"CLNN",
+"DD",
+"DHR",
+"ECL",
+"EL",
+"ENPH",
+"FSLR",
+"HON",
+"INTC",
+"JNJ",
+"KEYS",
+"KLAC",
+"LQDA",
+"LRCX",
+"MMM",
+"MRK",
+"MRNA",
+"NBTX",
+"NKE",
+"NNDM",
+"NVDA",
+"NVEC",
+"ONTO",
+"PFE",
+"PG",
+"PLUG",
+"PPG",
+"QS",
+"REGN",
+"SLDP",
+"TMO",
+"TSLA",
+"TSM",
+"VECO",
+"XYL"
+]
+},
+"quantumcomputing": {
+"label": "Quantum Computing",
+"total": 21,
+"tickers": [
+"AMD",
+"AMZN",
+"ARQQ",
+"GOOGL",
+"HQ",
+"IBM",
+"INFQ",
+"INTC",
+"IONQ",
+"IQMX",
+"KEYS",
+"LAES",
+"MSFT",
+"NET",
+"NVDA",
+"PSQL",
+"QBTS",
+"QNT",
+"QUBT",
+"RGTI",
+"XNDU"
+]
+},
+"realestatereits": {
+"label": "Real Estate & REITs",
+"total": 62,
+"tickers": [
+"ADC",
+"AMH",
+"AMT",
+"ARE",
+"BRX",
+"BXP",
+"CCI",
+"COLD",
+"CPT",
+"CUZ",
+"DLR",
+"DOC",
+"EGP",
+"ELS",
+"EPRT",
+"EQIX",
+"ESS",
+"FCPT",
+"FRT",
+"GLPI",
+"HIW",
+"HLT",
+"HR",
+"HST",
+"INVH",
+"IRM",
+"IRT",
+"KIM",
+"KRC",
+"KRG",
+"LVS",
+"MAA",
+"MAC",
+"MAR",
+"MPT",
+"NNN",
+"O",
+"OHI",
+"PEB",
+"PECO",
+"PK",
+"PLD",
+"REG",
+"REXR",
+"RHP",
+"SBAC",
+"SBRA",
+"SKT",
+"SLG",
+"SPG",
+"STAG",
+"SUI",
+"TRNO",
+"UDR",
+"UE",
+"UMH",
+"UNIT",
+"VICI",
+"VMRK",
+"VNO",
+"VTR",
+"WELL"
+]
+},
+"robotics": {
+"label": "Robotics",
+"total": 34,
+"tickers": [
+"AMBA",
+"AMZN",
+"APTV",
+"ARAY",
+"AUR",
+"CGNX",
+"EMR",
+"GMED",
+"GOOGL",
+"HON",
+"INVZ",
+"ISRG",
+"JNJ",
+"LITE",
+"LSCC",
+"MBLY",
+"MDT",
+"NVDA",
+"ON",
+"OUST",
+"PRCT",
+"QCOM",
+"ROK",
+"RR",
+"SERV",
+"SONY",
+"SYK",
+"SYM",
+"TDY",
+"TER",
+"TNC",
+"TSLA",
+"ZBH",
+"ZBRA"
+]
+},
+"semiconductors": {
+"label": "Semiconductors",
+"total": 48,
+"tickers": [
+"ACLS",
+"ADI",
+"AMAT",
+"AMD",
+"AMKR",
+"ARM",
+"ASML",
+"ASX",
+"AVGO",
+"CAMT",
+"CDNS",
+"COHU",
+"FORM",
+"GFS",
+"INTC",
+"IONQ",
+"KEYS",
+"KLAC",
+"LRCX",
+"LSCC",
+"MCHP",
+"MPWR",
+"MRAM",
+"MRVL",
+"MU",
+"NVDA",
+"NVEC",
+"NVTS",
+"NXPI",
+"ON",
+"PDFS",
+"POWI",
+"QCOM",
+"RMBS",
+"SIMO",
+"SKHY",
+"SNDK",
+"SNPS",
+"STM",
+"STX",
+"SWKS",
+"SYNA",
+"TER",
+"TSM",
+"TXN",
+"UMC",
+"WDC",
+"WOLF"
+]
+},
+"smarthome": {
+"label": "Smart Home",
+"total": 29,
+"tickers": [
+"AAPL",
+"ADT",
+"AEIS",
+"ALLE",
+"ALRM",
+"AMZN",
+"ARLO",
+"AVGO",
+"CARR",
+"CHTR",
+"CMCSA",
+"ENPH",
+"ETN",
+"GNRC",
+"GOOGL",
+"HON",
+"ITRI",
+"JCI",
+"MSFT",
+"NRG",
+"NTGR",
+"QCOM",
+"REZI",
+"SEDG",
+"SONO",
+"SOUN",
+"STEM",
+"UI",
+"WHR"
+]
+},
+"socialmedia": {
+"label": "Social Media",
+"total": 20,
+"tickers": [
+"AMZN",
+"APP",
+"BMBL",
+"CRTO",
+"DSP",
+"DV",
+"GOOGL",
+"META",
+"MGNI",
+"MSFT",
+"MTCH",
+"PINS",
+"RBLX",
+"RDDT",
+"SNAP",
+"SONY",
+"SPCX",
+"TTD",
+"TTWO",
+"U"
+]
+},
+"software": {
+"label": "Software",
+"total": 76,
+"tickers": [
+"AAPL",
+"ADBE",
+"ADSK",
+"AMZN",
+"APPF",
+"AVGO",
+"BABA",
+"BLKB",
+"BRZE",
+"BSY",
+"CDNS",
+"CHKP",
+"COUR",
+"CPNG",
+"CRM",
+"CRWD",
+"CSCO",
+"DDOG",
+"DOCS",
+"DOCU",
+"DT",
+"EBAY",
+"ESTC",
+"ETSY",
+"FIG",
+"FROG",
+"FRSH",
+"FTNT",
+"GOOGL",
+"GTLB",
+"GWRE",
+"HUBS",
+"IBM",
+"INTU",
+"JD",
+"MDB",
+"MELI",
+"MSFT",
+"MSTR",
+"NET",
+"NOW",
+"NTES",
+"OKTA",
+"ORCL",
+"PANW",
+"PCOR",
+"PD",
+"PDD",
+"PLTK",
+"PLTR",
+"PTC",
+"QLYS",
+"RBLX",
+"RNG",
+"ROP",
+"S",
+"SAP",
+"SHOP",
+"SNOW",
+"SNPS",
+"SONY",
+"TDC",
+"TEAM",
+"TENB",
+"TOST",
+"TRMB",
+"TTWO",
+"TWLO",
+"TYL",
+"U",
+"VEEV",
+"WDAY",
+"WMT",
+"XYZ",
+"ZM",
+"ZS"
+]
+},
+"spacetech": {
+"label": "Space Tech",
+"total": 24,
+"tickers": [
+"ASTS",
+"BA",
+"BKSY",
+"FLY",
+"GD",
+"GSAT",
+"IRDM",
+"KTOS",
+"LDOS",
+"LHX",
+"LMT",
+"LUNR",
+"MNTS",
+"NOC",
+"PL",
+"RDW",
+"RKLB",
+"RTX",
+"SATS",
+"SPCE",
+"SPCX",
+"SPIR",
+"TSAT",
+"VSAT"
+]
+},
+"telecommunications": {
+"label": "Telecommunications",
+"total": 40,
+"tickers": [
+"ADI",
+"AKAM",
+"AMT",
+"AMZN",
+"ANET",
+"ASTS",
+"AVGO",
+"CCI",
+"CHTR",
+"CIEN",
+"CMCSA",
+"CSCO",
+"CXDO",
+"EGHT",
+"EQIX",
+"FSLY",
+"GLW",
+"GOOGL",
+"GSAT",
+"INTC",
+"IRDM",
+"MRVL",
+"MSFT",
+"MSI",
+"MTSI",
+"NET",
+"QCOM",
+"RNG",
+"SATS",
+"SBAC",
+"SPCX",
+"SWKS",
+"T",
+"TMUS",
+"TSAT",
+"TWLO",
+"VISN",
+"VSAT",
+"VZ",
+"ZM"
+]
+},
+"transportationlogistics": {
+"label": "Transportation & Logistics",
+"total": 64,
+"tickers": [
+"AAL",
+"ACHR",
+"ALGT",
+"ALK",
+"APTV",
+"ARCB",
+"AUR",
+"CAT",
+"CHRW",
+"CLNE",
+"CMI",
+"CNI",
+"COLD",
+"CP",
+"CSX",
+"DAC",
+"DAL",
+"DE",
+"EXPD",
+"FDX",
+"FWRD",
+"GE",
+"GM",
+"GNK",
+"GOOGL",
+"GSL",
+"GXO",
+"HUBG",
+"JBHT",
+"JOBY",
+"KEX",
+"KNX",
+"LCID",
+"LI",
+"LSTR",
+"LUV",
+"LYFT",
+"MANH",
+"MATX",
+"MBLY",
+"NSC",
+"NVDA",
+"ODFL",
+"OSK",
+"PCAR",
+"R",
+"RIVN",
+"SAIA",
+"SBLK",
+"SERV",
+"SNDR",
+"TFII",
+"TRMB",
+"TSLA",
+"TXT",
+"UAL",
+"UBER",
+"UNP",
+"UPS",
+"WAB",
+"WERN",
+"WNC",
+"XPO",
+"ZIM"
+]
+},
+"virtualaugmentedreality": {
+"label": "Virtual & Augmented Reality",
+"total": 23,
+"tickers": [
+"AAPL",
+"ADBE",
+"ADSK",
+"AMD",
+"AMZN",
+"AXON",
+"COHR",
+"FSLY",
+"GOOGL",
+"HPQ",
+"KOPN",
+"LITE",
+"META",
+"MSFT",
+"NVDA",
+"PTC",
+"QCOM",
+"RBLX",
+"SNAP",
+"SONY",
+"TRMB",
+"U",
+"VUZI"
+]
+},
+"wearables": {
+"label": "Wearables",
+"total": 25,
+"tickers": [
+"AAPL",
+"ABT",
+"ADI",
+"AVGO",
+"DXCM",
+"GEHC",
+"GOOGL",
+"GRMN",
+"IRTC",
+"LULU",
+"MCHP",
+"META",
+"MMED",
+"NKE",
+"NXPI",
+"ON",
+"PODD",
+"PTON",
+"QCOM",
+"SENS",
+"STM",
+"SYNA",
+"TNDM",
+"TXN",
+"UAA"
+]
+}
+},
+"subtheme": {
+"agriculturealtprotein": {
+"label": "Agriculture - Alternative Proteins",
+"total": 7,
+"tickers": [
+"ADM",
+"BG",
+"BYND",
+"DNA",
+"INGR",
+"OTLY",
+"STKH"
+]
+},
+"agriculturecropinputs": {
+"label": "Agriculture - Agricultural Inputs & Crop Science",
+"total": 9,
+"tickers": [
+"BIOX",
+"CBUS",
+"CF",
+"CTVA",
+"FMC",
+"MOS",
+"NTR",
+"UAN",
+"VYLR"
+]
+},
+"agricultureindoorfarming": {
+"label": "Agriculture - Controlled Environment Agriculture",
+"total": 4,
+"tickers": [
+"ACB",
+"GRWG",
+"ROCK",
+"VFF"
+]
+},
+"agricultureprocessing": {
+"label": "Agriculture - Agri-Food Processing & Distribution",
+"total": 10,
+"tickers": [
+"ADM",
+"ANDE",
+"BG",
+"DAR",
+"PFGC",
+"PPC",
+"SYY",
+"TSN",
+"UNFI",
+"USFD"
+]
+},
+"agriculturesmartfarming": {
+"label": "Agriculture - Precision Agriculture & Farm Automation",
+"total": 6,
+"tickers": [
+"AGCO",
+"CNH",
+"DE",
+"LNN",
+"TRMB",
+"UAVS"
+]
+},
+"aiadssearch": {
+"label": "AI - Ads, Search & Recommendations",
+"total": 12,
+"tickers": [
+"AMZN",
+"APP",
+"BIDU",
+"DV",
+"GOOGL",
+"META",
+"MGNI",
+"MSFT",
+"PINS",
+"PUBM",
+"SNAP",
+"TTD"
+]
+},
+"aiagi": {
+"label": "AI - AGI, general intelligence",
+"total": 8,
+"tickers": [
+"AMD",
+"AMZN",
+"ANT",
+"GOOGL",
+"IBM",
+"META",
+"MSFT",
+"NVDA"
+]
+},
+"aiapplications": {
+"label": "AI - Apps, Domain-Specific AI",
+"total": 10,
+"tickers": [
+"AI",
+"ANT",
+"BBAI",
+"CGNX",
+"CRNC",
+"PLTR",
+"RXRX",
+"SOUN",
+"TSLA",
+"UPST"
+]
+},
+"aicloud": {
+"label": "AI - Cloud & Infrastructure",
+"total": 12,
+"tickers": [
+"AMZN",
+"DELL",
+"DLR",
+"EQIX",
+"GOOGL",
+"HPE",
+"IBM",
+"MSFT",
+"ORCL",
+"SMCI",
+"SPCX",
+"VRT"
+]
+},
+"aicompute": {
+"label": "AI - Compute & Acceleration",
+"total": 18,
+"tickers": [
+"AMAT",
+"AMD",
+"ANET",
+"ARM",
+"ASML",
+"AVGO",
+"CBRS",
+"GOOGL",
+"INTC",
+"KLAC",
+"LRCX",
+"MRVL",
+"MSFT",
+"MU",
+"NVDA",
+"SKHY",
+"SMCI",
+"TSM"
+]
+},
+"aidata": {
+"label": "AI - Data Infrastructure & Enablement",
+"total": 14,
+"tickers": [
+"AI",
+"AMZN",
+"CRM",
+"DDOG",
+"GOOGL",
+"INOD",
+"MDB",
+"MSFT",
+"NOW",
+"NVDA",
+"PLTR",
+"SAP",
+"SNDK",
+"SNOW"
+]
+},
+"aiedge": {
+"label": "AI - Edge & Embedded Systems",
+"total": 11,
+"tickers": [
+"AAPL",
+"AMBA",
+"AMD",
+"ARM",
+"CEVA",
+"INTC",
+"LSCC",
+"NVDA",
+"NXPI",
+"QCOM",
+"SYNA"
+]
+},
+"aienergy": {
+"label": "AI - Power & Energy Solutions",
+"total": 13,
+"tickers": [
+"AES",
+"AMZN",
+"BABA",
+"D",
+"GOOGL",
+"IBM",
+"MSFT",
+"OKLO",
+"ORCL",
+"PWR",
+"SMR",
+"TLN",
+"TSLA"
+]
+},
+"aienterprise": {
+"label": "AI - Enterprise Productivity & Software Integration",
+"total": 11,
+"tickers": [
+"ADBE",
+"ANT",
+"CRM",
+"GOOGL",
+"INTU",
+"MSFT",
+"NOW",
+"ORCL",
+"PATH",
+"SAP",
+"WDAY"
+]
+},
+"aimodels": {
+"label": "AI - Foundation Models & Platforms",
+"total": 11,
+"tickers": [
+"AI",
+"AMZN",
+"ANT",
+"BIDU",
+"GOOGL",
+"IBM",
+"META",
+"MSFT",
+"NVDA",
+"PLTR",
+"SPCX"
+]
+},
+"ainetworking": {
+"label": "AI - Networking & Systems Optimization",
+"total": 10,
+"tickers": [
+"ANET",
+"AVGO",
+"CSCO",
+"HPE",
+"IBM",
+"MRVL",
+"MSFT",
+"NET",
+"NVDA",
+"SMCI"
+]
+},
+"airobotics": {
+"label": "AI - Robotics & Automation",
+"total": 12,
+"tickers": [
+"AMBA",
+"AVAV",
+"CGNX",
+"HON",
+"ISRG",
+"NVDA",
+"PATH",
+"ROK",
+"SYM",
+"TER",
+"TSLA",
+"ZBRA"
+]
+},
+"aisecurity": {
+"label": "AI - Cybersecurity",
+"total": 9,
+"tickers": [
+"CHKP",
+"CRWD",
+"CSCO",
+"FTNT",
+"MSFT",
+"OKTA",
+"PANW",
+"S",
+"ZS"
+]
+},
+"automationautomation": {
+"label": "Automation - Factory & Process Automation Systems",
+"total": 6,
+"tickers": [
+"EMR",
+"ETN",
+"HON",
+"NOVT",
+"ROK",
+"RRX"
+]
+},
+"automationdprinting": {
+"label": "Automation - Additive Manufacturing, 3D Printing",
+"total": 8,
+"tickers": [
+"CRS",
+"DDD",
+"GE",
+"MTLS",
+"NNDM",
+"PRLB",
+"SSYS",
+"XMTR"
+]
+},
+"automationiot": {
+"label": "Automation - Industrial IoT, Connectivity",
+"total": 11,
+"tickers": [
+"CSCO",
+"DGII",
+"EMR",
+"FTNT",
+"HON",
+"IOT",
+"MSFT",
+"PANW",
+"PTC",
+"ROK",
+"ZBRA"
+]
+},
+"automationlogistics": {
+"label": "Automation - Smart Logistics & Warehouse Automation",
+"total": 11,
+"tickers": [
+"AMZN",
+"CGNX",
+"FDX",
+"GXO",
+"HON",
+"MANH",
+"ORCL",
+"ROK",
+"SYM",
+"UPS",
+"ZBRA"
+]
+},
+"automationmachinevision": {
+"label": "Automation - Industrial Sensors & Machine Vision",
+"total": 10,
+"tickers": [
+"AMBA",
+"AME",
+"CGNX",
+"NOVT",
+"ON",
+"OUST",
+"ST",
+"TDY",
+"TXN",
+"ZBRA"
+]
+},
+"automationrobotics": {
+"label": "Automation - Industrial Robotics & Autonomous Systems",
+"total": 6,
+"tickers": [
+"NOVT",
+"NVDA",
+"ROK",
+"SYM",
+"TER",
+"ZBRA"
+]
+},
+"automationsoftware": {
+"label": "Automation - Industrial Software & Digital Twin",
+"total": 7,
+"tickers": [
+"ADSK",
+"BSY",
+"CDNS",
+"MSFT",
+"NVDA",
+"PTC",
+"SNPS"
+]
+},
+"autonomousavmobility": {
+"label": "Autonomous  - Vehicles & Mobility",
+"total": 7,
+"tickers": [
+"AUR",
+"GM",
+"GOOGL",
+"MBLY",
+"NVDA",
+"TSLA",
+"UBER"
+]
+},
+"autonomousdefense": {
+"label": "Autonomous  - Aerospace, Defense & Drones",
+"total": 9,
+"tickers": [
+"AVAV",
+"BBAI",
+"KTOS",
+"LHX",
+"LMT",
+"NOC",
+"PLTR",
+"RCAT",
+"RTX"
+]
+},
+"autonomousindustrial": {
+"label": "Autonomous  - Industrial & Logistics Automation",
+"total": 10,
+"tickers": [
+"AMZN",
+"DE",
+"EMR",
+"HON",
+"MANH",
+"PATH",
+"ROK",
+"SYM",
+"TER",
+"ZBRA"
+]
+},
+"autonomousmachinevision": {
+"label": "Autonomous  - Sensors & Perception Systems",
+"total": 10,
+"tickers": [
+"AEVA",
+"AMBA",
+"AMD",
+"CGNX",
+"INVZ",
+"MBLY",
+"NVDA",
+"ON",
+"OUST",
+"QCOM"
+]
+},
+"autonomoussoftware": {
+"label": "Autonomous  - Software & Cloud Infrastructure",
+"total": 10,
+"tickers": [
+"AMBA",
+"AMZN",
+"AUR",
+"GOOGL",
+"MBLY",
+"MSFT",
+"NVDA",
+"ORCL",
+"PLTR",
+"QCOM"
+]
+},
+"autonomousspecialized": {
+"label": "Autonomous  - Maritime, Agriculture & Specialized Autonomy",
+"total": 8,
+"tickers": [
+"AGCO",
+"CAT",
+"DE",
+"KVHI",
+"OII",
+"TDY",
+"TRMB",
+"TXT"
+]
+},
+"bigdataaiplatforms": {
+"label": "Big Data - AI Platforms & Predictive Analytics",
+"total": 11,
+"tickers": [
+"AI",
+"AMD",
+"AMZN",
+"CRM",
+"GOOGL",
+"MSFT",
+"NICE",
+"NOW",
+"NVDA",
+"PLTR",
+"SAP"
+]
+},
+"bigdataanalyticsbi": {
+"label": "Big Data - Analytics & Business Intelligence",
+"total": 11,
+"tickers": [
+"CRM",
+"CSCO",
+"DDOG",
+"ESTC",
+"IBM",
+"MSFT",
+"ORCL",
+"PLTR",
+"SAP",
+"SNOW",
+"TDC"
+]
+},
+"bigdatainfrastructure": {
+"label": "Big Data - Infrastructure & Storage",
+"total": 17,
+"tickers": [
+"AMZN",
+"DELL",
+"DLR",
+"EQIX",
+"GOOGL",
+"HPE",
+"MDB",
+"MSFT",
+"NTAP",
+"NVDA",
+"ORCL",
+"P",
+"SMCI",
+"SNDK",
+"SNOW",
+"STX",
+"WDC"
+]
+},
+"bigdataproviders": {
+"label": "Big Data - Data Generation, Sourcing & Providers",
+"total": 12,
+"tickers": [
+"CSGP",
+"EFX",
+"FDS",
+"ICE",
+"IQV",
+"MCO",
+"MSCI",
+"RELX",
+"SPGI",
+"TRI",
+"TRU",
+"VRSK"
+]
+},
+"biometricsgovdefense": {
+"label": "Biometrics - Government, Defense & Public Security",
+"total": 12,
+"tickers": [
+"ACN",
+"AUID",
+"AWRE",
+"BKYI",
+"IDN",
+"LDOS",
+"LHX",
+"LMT",
+"MITK",
+"NOC",
+"PSN",
+"SPCB"
+]
+},
+"biometricshardware": {
+"label": "Biometrics - Biometric Sensors & Hardware",
+"total": 8,
+"tickers": [
+"AAPL",
+"AWRE",
+"BKYI",
+"CGNX",
+"EVLV",
+"GRMN",
+"QCOM",
+"SYNA"
+]
+},
+"biometricsidentity": {
+"label": "Biometrics - Identity Verification & Security",
+"total": 9,
+"tickers": [
+"AAPL",
+"AUID",
+"AWRE",
+"BKYI",
+"IDN",
+"MITK",
+"MSFT",
+"OKTA",
+"YOU"
+]
+},
+"biometricssoftware": {
+"label": "Biometrics - Recognition & Analytics",
+"total": 10,
+"tickers": [
+"AUID",
+"AWRE",
+"BBAI",
+"GOOGL",
+"IDN",
+"META",
+"MITK",
+"MSFT",
+"NVDA",
+"PLTR"
+]
+},
+"blockchainenterprise": {
+"label": "Blockchain - Enterprise Blockchain Solutions",
+"total": 7,
+"tickers": [
+"ACN",
+"AMZN",
+"CRM",
+"IBM",
+"MSFT",
+"ORCL",
+"WMT"
+]
+},
+"blockchaininfrastructure": {
+"label": "Blockchain - Blockchain Infrastructure",
+"total": 4,
+"tickers": [
+"AMZN",
+"COIN",
+"IBM",
+"XYZ"
+]
+},
+"blockchainmining": {
+"label": "Blockchain - Cryptocurrency Mining & Staking",
+"total": 9,
+"tickers": [
+"BTDR",
+"CIFR",
+"CLSK",
+"COIN",
+"CORZ",
+"HUT",
+"IREN",
+"MARA",
+"RIOT"
+]
+},
+"blockchainpayments": {
+"label": "Blockchain - Financial Services & Payments",
+"total": 6,
+"tickers": [
+"COIN",
+"JPM",
+"MA",
+"PYPL",
+"V",
+"XYZ"
+]
+},
+"blockchainplatforms": {
+"label": "Blockchain - Cryptocurrency Platforms",
+"total": 5,
+"tickers": [
+"BKKT",
+"COIN",
+"HOOD",
+"PYPL",
+"XYZ"
+]
+},
+"blockchaintokenization": {
+"label": "Blockchain - Tokenization & Digital Assets",
+"total": 8,
+"tickers": [
+"BLK",
+"COIN",
+"IBM",
+"MSFT",
+"NDAQ",
+"TROW",
+"WT",
+"XYZ"
+]
+},
+"clouddatabases": {
+"label": "Cloud - Data Platforms & Databases",
+"total": 10,
+"tickers": [
+"AMZN",
+"ESTC",
+"GOOGL",
+"IBM",
+"MDB",
+"MSFT",
+"ORCL",
+"PLTR",
+"SNOW",
+"TDC"
+]
+},
+"clouddatacenters": {
+"label": "Cloud - Data Centers",
+"total": 7,
+"tickers": [
+"ANET",
+"CRWV",
+"CSQR",
+"DLR",
+"EQIX",
+"IRM",
+"VRT"
+]
+},
+"clouddevops": {
+"label": "Cloud - DevOps, Observability",
+"total": 12,
+"tickers": [
+"AMZN",
+"CSCO",
+"DDOG",
+"DT",
+"ESTC",
+"FROG",
+"GOOGL",
+"GTLB",
+"IBM",
+"MSFT",
+"ORCL",
+"PD"
+]
+},
+"cloudedge": {
+"label": "Cloud - Edge, CDN, Zero-Trust Networking",
+"total": 9,
+"tickers": [
+"AKAM",
+"AMZN",
+"FSLY",
+"FTNT",
+"GOOGL",
+"MSFT",
+"NET",
+"PANW",
+"ZS"
+]
+},
+"cloudhardware": {
+"label": "Cloud - Hardware, Networking & OEM",
+"total": 11,
+"tickers": [
+"AMD",
+"ANET",
+"AVGO",
+"CSCO",
+"DELL",
+"HPE",
+"INTC",
+"MRVL",
+"NVDA",
+"SMCI",
+"VRT"
+]
+},
+"cloudhsaas": {
+"label": "Cloud - Horizontal SaaS & Cloud Applications",
+"total": 15,
+"tickers": [
+"ADBE",
+"ASAN",
+"CRM",
+"DBX",
+"DOCU",
+"GOOGL",
+"HUBS",
+"INTU",
+"MNDY",
+"MSFT",
+"NOW",
+"SHOP",
+"TEAM",
+"WDAY",
+"ZM"
+]
+},
+"cloudhybridcloud": {
+"label": "Cloud - Hybrid Cloud",
+"total": 8,
+"tickers": [
+"AMZN",
+"AVGO",
+"DELL",
+"GOOGL",
+"HPE",
+"IBM",
+"MSFT",
+"ORCL"
+]
+},
+"cloudhyperscalers": {
+"label": "Cloud - Hyperscalers",
+"total": 6,
+"tickers": [
+"AMZN",
+"BABA",
+"GOOGL",
+"IBM",
+"MSFT",
+"ORCL"
+]
+},
+"cloudmulticloud": {
+"label": "Cloud - Multi-Cloud Management",
+"total": 10,
+"tickers": [
+"DDOG",
+"FFIV",
+"IBM",
+"MSFT",
+"NET",
+"NOW",
+"NTNX",
+"ORCL",
+"RXT",
+"ZS"
+]
+},
+"cloudpaas": {
+"label": "Cloud - Platforms & Services, PaaS",
+"total": 9,
+"tickers": [
+"AMZN",
+"CRM",
+"DOCN",
+"GOOGL",
+"IBM",
+"MSFT",
+"ORCL",
+"TEAM",
+"TWLO"
+]
+},
+"cloudsecurity": {
+"label": "Cloud - Security",
+"total": 10,
+"tickers": [
+"AMZN",
+"CRWD",
+"FTNT",
+"GOOGL",
+"MSFT",
+"NET",
+"OKTA",
+"PANW",
+"S",
+"ZS"
+]
+},
+"cloudserverless": {
+"label": "Cloud - Serverless Computing",
+"total": 7,
+"tickers": [
+"AMZN",
+"BABA",
+"FSLY",
+"GOOGL",
+"IBM",
+"MSFT",
+"NET"
+]
+},
+"commagribiofuels": {
+"label": "Comm Agri - Renewable Fuels & Biofuels",
+"total": 9,
+"tickers": [
+"ADM",
+"AMTX",
+"ANDE",
+"DAR",
+"FF",
+"GEVO",
+"GPRE",
+"REX",
+"VLO"
+]
+},
+"commagrifertilizers": {
+"label": "Comm Agri - Fertilizers, Crop Inputs & Seeds",
+"total": 6,
+"tickers": [
+"CF",
+"CTVA",
+"FMC",
+"MOS",
+"NTR",
+"VYLR"
+]
+},
+"commagrigrains": {
+"label": "Comm Agri - Grains & Oilseeds",
+"total": 4,
+"tickers": [
+"ADM",
+"AGRO",
+"ANDE",
+"BG"
+]
+},
+"commagrilivestock": {
+"label": "Comm Agri - Livestock & Animal Protein",
+"total": 5,
+"tickers": [
+"CALM",
+"HRL",
+"JBS",
+"PPC",
+"TSN"
+]
+},
+"commagrisofts": {
+"label": "Comm Agri - Softs & Plantation Crops",
+"total": 5,
+"tickers": [
+"AGRO",
+"AVO",
+"DMC",
+"DOLE",
+"WEST"
+]
+},
+"commenergybiofuels": {
+"label": "Comm Energy - Biofuels & Renewable Fuels",
+"total": 8,
+"tickers": [
+"AMTX",
+"CLMT",
+"CLNE",
+"DAR",
+"GEVO",
+"MNTK",
+"OPAL",
+"VLO"
+]
+},
+"commenergygaslng": {
+"label": "Comm Energy - Natural Gas & LNG",
+"total": 14,
+"tickers": [
+"AR",
+"CNX",
+"CQP",
+"CRK",
+"EQT",
+"ET",
+"EXE",
+"KMI",
+"LNG",
+"NEXT",
+"OKE",
+"SRE",
+"VG",
+"WMB"
+]
+},
+"commenergyoil": {
+"label": "Comm Energy - Crude Oil",
+"total": 10,
+"tickers": [
+"BP",
+"COP",
+"CVX",
+"DVN",
+"EOG",
+"FANG",
+"MPC",
+"OXY",
+"SHEL",
+"XOM"
+]
+},
+"commenergyuranium": {
+"label": "Comm Energy - Uranium & Nuclear Fuels",
+"total": 9,
+"tickers": [
+"BWXT",
+"CCJ",
+"DNN",
+"LEU",
+"NXE",
+"SMR",
+"UEC",
+"URG",
+"UUUU"
+]
+},
+"commmetalsbattery": {
+"label": "Comm Metals - Battery & Energy Transition Metals",
+"total": 11,
+"tickers": [
+"ALB",
+"ATLX",
+"LAC",
+"LAR",
+"MP",
+"NMG",
+"SGML",
+"SQM",
+"TECK",
+"VALE",
+"WWR"
+]
+},
+"commmetalsgold": {
+"label": "Comm Metals - Gold",
+"total": 11,
+"tickers": [
+"AEM",
+"AU",
+"B",
+"CDE",
+"FNV",
+"GFI",
+"KGC",
+"NEM",
+"PAAS",
+"RGLD",
+"WPM"
+]
+},
+"commmetalsindustrial": {
+"label": "Comm Metals - Industrial & Base Metals",
+"total": 12,
+"tickers": [
+"AA",
+"BHP",
+"CENX",
+"CLF",
+"CMC",
+"ERO",
+"FCX",
+"NUE",
+"RIO",
+"SCCO",
+"STLD",
+"VALE"
+]
+},
+"commmetalsprecious": {
+"label": "Comm Metals - Precious Metals",
+"total": 12,
+"tickers": [
+"AEM",
+"B",
+"BVN",
+"FNV",
+"HL",
+"MTA",
+"NEM",
+"PAAS",
+"RGLD",
+"SBSW",
+"TFPM",
+"WPM"
+]
+},
+"commmetalsrareearth": {
+"label": "Comm Metals - Rare Earth & Strategic Materials",
+"total": 9,
+"tickers": [
+"ALM",
+"AREC",
+"CRML",
+"IPX",
+"MP",
+"NB",
+"UAMY",
+"USAR",
+"UUUU"
+]
+},
+"commmetalsrecycling": {
+"label": "Comm Metals - Recycling & Circular Materials",
+"total": 5,
+"tickers": [
+"ABAT",
+"CMC",
+"LKQ",
+"NUE",
+"STLD"
+]
+},
+"commmetalssilver": {
+"label": "Comm Metals - Silver",
+"total": 9,
+"tickers": [
+"AG",
+"ASM",
+"EXK",
+"HL",
+"PAAS",
+"SCZM",
+"SVM",
+"USAS",
+"WPM"
+]
+},
+"consumerapparel": {
+"label": "Consumer - Apparel & E-Commerce Retail",
+"total": 11,
+"tickers": [
+"AMZN",
+"ANF",
+"DECK",
+"ETSY",
+"LEVI",
+"LULU",
+"NKE",
+"SFIX",
+"SHOP",
+"UAA",
+"VFC"
+]
+},
+"consumerfarmdirect": {
+"label": "Consumer - Farming & Direct Marketplaces",
+"total": 8,
+"tickers": [
+"AVO",
+"CALM",
+"DMC",
+"DOLE",
+"NGVC",
+"SFM",
+"UNFI",
+"VITL"
+]
+},
+"consumerfood": {
+"label": "Consumer - Health, Food & Beverages",
+"total": 12,
+"tickers": [
+"ADM",
+"BYND",
+"CELH",
+"GIS",
+"HAIN",
+"KO",
+"MDLZ",
+"MNST",
+"PEP",
+"SFM",
+"UNFI",
+"VITL"
+]
+},
+"consumerhousehold": {
+"label": "Consumer - Smart Homes & Household Products",
+"total": 10,
+"tickers": [
+"ALRM",
+"AMZN",
+"HD",
+"HON",
+"REZI",
+"SN",
+"SONO",
+"TSLA",
+"W",
+"WHR"
+]
+},
+"consumerluxury": {
+"label": "Consumer - Modern Luxury & Lifestyle",
+"total": 10,
+"tickers": [
+"CPRI",
+"EL",
+"LUXE",
+"RACE",
+"REAL",
+"RH",
+"RL",
+"SIG",
+"TPR",
+"VFC"
+]
+},
+"consumersecondhand": {
+"label": "Consumer - Resale & Sharing Platforms",
+"total": 9,
+"tickers": [
+"ABNB",
+"CPRT",
+"CVNA",
+"EBAY",
+"ETSY",
+"REAL",
+"RENT",
+"TDUP",
+"UBER"
+]
+},
+"cybersecurityappsecurity": {
+"label": "Cybersecurity - Application Security",
+"total": 8,
+"tickers": [
+"CRWD",
+"FFIV",
+"FTNT",
+"NET",
+"PANW",
+"QLYS",
+"RPD",
+"ZS"
+]
+},
+"cybersecuritycloud": {
+"label": "Cybersecurity - Cloud Security",
+"total": 11,
+"tickers": [
+"AMZN",
+"CHKP",
+"CRWD",
+"GOOGL",
+"MSFT",
+"NET",
+"PANW",
+"QLYS",
+"S",
+"TENB",
+"ZS"
+]
+},
+"cybersecurityendpoint": {
+"label": "Cybersecurity - Endpoint Security",
+"total": 6,
+"tickers": [
+"CHKP",
+"CRWD",
+"FTNT",
+"MSFT",
+"PANW",
+"S"
+]
+},
+"cybersecurityidentityiam": {
+"label": "Cybersecurity - Identity & Access Management",
+"total": 6,
+"tickers": [
+"AVGO",
+"CSCO",
+"MSFT",
+"OKTA",
+"PANW",
+"SAIL"
+]
+},
+"cybersecuritynetwork": {
+"label": "Cybersecurity - Network Security",
+"total": 4,
+"tickers": [
+"CHKP",
+"CSCO",
+"FTNT",
+"PANW"
+]
+},
+"cybersecuritysiem": {
+"label": "Cybersecurity - Security Information & Event Management",
+"total": 7,
+"tickers": [
+"CRWD",
+"CSCO",
+"FTNT",
+"IBM",
+"MSFT",
+"PANW",
+"RPD"
+]
+},
+"cybersecuritythreatops": {
+"label": "Cybersecurity - Threat Intelligence",
+"total": 6,
+"tickers": [
+"CRWD",
+"ESTC",
+"FTNT",
+"NET",
+"PANW",
+"RPD"
+]
+},
+"cybersecurityzerotrust": {
+"label": "Cybersecurity - Zero Trust",
+"total": 8,
+"tickers": [
+"CRWD",
+"CSCO",
+"FTNT",
+"MSFT",
+"NET",
+"OKTA",
+"PANW",
+"ZS"
+]
+},
+"defenseaviation": {
+"label": "Defense - Next-Generation Aircraft & Maintenance",
+"total": 9,
+"tickers": [
+"BA",
+"GE",
+"HEI",
+"HONA",
+"LMT",
+"NOC",
+"RTX",
+"TDG",
+"TXT"
+]
+},
+"defensecyberdefense": {
+"label": "Defense - Cyber Defense & Electronic Warfare",
+"total": 11,
+"tickers": [
+"BAH",
+"CACI",
+"GD",
+"LDOS",
+"LHX",
+"LMT",
+"MRCY",
+"NOC",
+"PLTR",
+"PSN",
+"RTX"
+]
+},
+"defensedrones": {
+"label": "Defense - Drones & Anti-Drone Systems",
+"total": 10,
+"tickers": [
+"AVAV",
+"BA",
+"KTOS",
+"LHX",
+"LMT",
+"NOC",
+"ONDS",
+"RCAT",
+"RTX",
+"TXT"
+]
+},
+"defensemanufacturing": {
+"label": "Defense - Secure Defense Supply Chains",
+"total": 15,
+"tickers": [
+"ARXS",
+"ATI",
+"BWXT",
+"CRS",
+"CW",
+"GD",
+"GE",
+"HEI",
+"HWM",
+"HXL",
+"LMT",
+"MP",
+"NOC",
+"RTX",
+"TDG"
+]
+},
+"defensemissiles": {
+"label": "Defense - Missile Defense & Long-Range Weapons",
+"total": 7,
+"tickers": [
+"BA",
+"BWXT",
+"GD",
+"LHX",
+"LMT",
+"NOC",
+"RTX"
+]
+},
+"defensespacetech": {
+"label": "Defense - Space Technology & Satellite Services",
+"total": 12,
+"tickers": [
+"AMZN",
+"BKSY",
+"IRDM",
+"LHX",
+"LMT",
+"NOC",
+"PL",
+"RKLB",
+"RTX",
+"SPCX",
+"SPIR",
+"VSAT"
+]
+},
+"defenseweapons": {
+"label": "Defense - Precision Weapons & Ammunition Resupply",
+"total": 8,
+"tickers": [
+"AVAV",
+"BA",
+"GD",
+"LHX",
+"LMT",
+"NOC",
+"OLN",
+"RTX"
+]
+},
+"ecommerceadsmedia": {
+"label": "E-commerce - Retail Media & Advertising",
+"total": 14,
+"tickers": [
+"AMZN",
+"BBY",
+"CART",
+"CRTO",
+"DASH",
+"EBAY",
+"ETSY",
+"GOOGL",
+"KR",
+"MGNI",
+"PUBM",
+"TGT",
+"TTD",
+"WMT"
+]
+},
+"ecommercedtc": {
+"label": "E-commerce - Direct-to-Consumer",
+"total": 8,
+"tickers": [
+"BIRD",
+"CHWY",
+"EL",
+"HIMS",
+"LEVI",
+"LULU",
+"NKE",
+"WRBY"
+]
+},
+"ecommercegrocery": {
+"label": "E-commerce - Grocery & Local Commerce Platforms",
+"total": 10,
+"tickers": [
+"ACI",
+"AMZN",
+"CART",
+"CPNG",
+"DASH",
+"KR",
+"SFM",
+"TGT",
+"UBER",
+"WMT"
+]
+},
+"ecommercelogistics": {
+"label": "E-commerce - Logistics & Delivery",
+"total": 11,
+"tickers": [
+"AMZN",
+"DASH",
+"FDX",
+"GXO",
+"HON",
+"MANH",
+"PLD",
+"SYM",
+"TRMB",
+"UBER",
+"UPS"
+]
+},
+"ecommercemarketplaces": {
+"label": "E-commerce - Online Marketplaces",
+"total": 7,
+"tickers": [
+"AMZN",
+"EBAY",
+"ETSY",
+"MELI",
+"SHOP",
+"TGT",
+"WMT"
+]
+},
+"ecommerceomnichannel": {
+"label": "E-commerce - Omnichannel Retailers, Online & Physical Stores",
+"total": 9,
+"tickers": [
+"BBY",
+"COST",
+"HD",
+"KR",
+"LULU",
+"M",
+"SHOP",
+"TGT",
+"WMT"
+]
+},
+"ecommerceplatforms": {
+"label": "E-commerce - Platforms",
+"total": 8,
+"tickers": [
+"ADBE",
+"CRM",
+"LSPD",
+"PDD",
+"SHOP",
+"VTEX",
+"WIX",
+"XYZ"
+]
+},
+"ecommercesecondhand": {
+"label": "E-commerce - Recommerce, Secondhand Marketplaces",
+"total": 4,
+"tickers": [
+"EBAY",
+"ETSY",
+"REAL",
+"TDUP"
+]
+},
+"ecommercesocial": {
+"label": "E-commerce - Social & Influencer Commerce",
+"total": 7,
+"tickers": [
+"AMZN",
+"ETSY",
+"GOOGL",
+"META",
+"PINS",
+"SHOP",
+"SNAP"
+]
+},
+"educationcurriculum": {
+"label": "Education - Digital Curriculum",
+"total": 9,
+"tickers": [
+"BNED",
+"COUR",
+"DUOL",
+"GHC",
+"LRN",
+"MH",
+"PSO",
+"TAL",
+"WLY"
+]
+},
+"educationinfrastructure": {
+"label": "Education - Infrastructure",
+"total": 9,
+"tickers": [
+"ADBE",
+"BLKB",
+"DCBO",
+"GOOGL",
+"HSTM",
+"LOPE",
+"LRN",
+"MSFT",
+"ZM"
+]
+},
+"educationplatforms": {
+"label": "Education - Online Learning Platforms",
+"total": 6,
+"tickers": [
+"COUR",
+"DUOL",
+"GOTU",
+"LRN",
+"PSO",
+"TAL"
+]
+},
+"educationworkforce": {
+"label": "Education - Workforce Training",
+"total": 9,
+"tickers": [
+"APEI",
+"COUR",
+"CVSA",
+"DCBO",
+"LINC",
+"LRN",
+"PRDO",
+"STRA",
+"UTI"
+]
+},
+"energybasemajors": {
+"label": "Energy Base - Integrated Energy Majors",
+"total": 7,
+"tickers": [
+"BP",
+"CVX",
+"E",
+"EQNR",
+"SHEL",
+"TTE",
+"XOM"
+]
+},
+"energybasenuclear": {
+"label": "Energy Base - Nuclear Power & Advanced Reactors",
+"total": 10,
+"tickers": [
+"BWXT",
+"CCJ",
+"CEG",
+"GEV",
+"LEU",
+"NEE",
+"OKLO",
+"SMR",
+"UEC",
+"VST"
+]
+},
+"energybaseoilproduction": {
+"label": "Energy Base - Oil & Gas Exploration & Production",
+"total": 10,
+"tickers": [
+"APA",
+"COP",
+"CVX",
+"DVN",
+"EOG",
+"FANG",
+"OXY",
+"SHEL",
+"TTE",
+"XOM"
+]
+},
+"energybaseoilrefining": {
+"label": "Energy Base - Refining & Midstream Infrastructure",
+"total": 11,
+"tickers": [
+"DINO",
+"ENB",
+"EPD",
+"ET",
+"KMI",
+"MPC",
+"OKE",
+"PAA",
+"PSX",
+"VLO",
+"WMB"
+]
+},
+"energybaseoilservices": {
+"label": "Energy Base - Oilfield Services & Equipment",
+"total": 7,
+"tickers": [
+"BKR",
+"FTI",
+"HAL",
+"NOV",
+"OII",
+"PTEN",
+"SLB"
+]
+},
+"energybasethermal": {
+"label": "Energy Base - Coal & Thermal Power Generation",
+"total": 11,
+"tickers": [
+"AEP",
+"AMR",
+"ARLP",
+"BTU",
+"CNR",
+"DTE",
+"DUK",
+"HCC",
+"HNRG",
+"METC",
+"NRG"
+]
+},
+"energybaseutilities": {
+"label": "Energy Base - Utilities & Conventional Power Operators",
+"total": 9,
+"tickers": [
+"AEP",
+"CEG",
+"D",
+"DUK",
+"ETR",
+"SO",
+"SRE",
+"VST",
+"XEL"
+]
+},
+"energycleanbatteries": {
+"label": "Energy Clean - Batteries & Storage",
+"total": 10,
+"tickers": [
+"ENPH",
+"ENS",
+"EOSE",
+"FLNC",
+"GEV",
+"GNRC",
+"NEE",
+"NRGV",
+"RUN",
+"TSLA"
+]
+},
+"energycleanbiofuels": {
+"label": "Energy Clean - Fuels & Bioenergy",
+"total": 10,
+"tickers": [
+"AMTX",
+"CLMT",
+"CLNE",
+"CVX",
+"DAR",
+"GEVO",
+"GPRE",
+"MNTK",
+"OPAL",
+"VLO"
+]
+},
+"energycleangeothermal": {
+"label": "Energy Clean - Geothermal",
+"total": 4,
+"tickers": [
+"BRK-B",
+"CEG",
+"ORA",
+"SLB"
+]
+},
+"energycleanhydrogen": {
+"label": "Energy Clean - Hydrogen & Fuel Cells",
+"total": 6,
+"tickers": [
+"APD",
+"BE",
+"BLDP",
+"FCEL",
+"LIN",
+"PLUG"
+]
+},
+"energycleanmaterials": {
+"label": "Energy Clean - Materials & Critical Metals",
+"total": 8,
+"tickers": [
+"ALB",
+"BHP",
+"FCX",
+"LAC",
+"MP",
+"RIO",
+"SCCO",
+"SQM"
+]
+},
+"energycleansmartgrid": {
+"label": "Energy Clean - Smart Grid & Electrification",
+"total": 9,
+"tickers": [
+"ETN",
+"EXC",
+"GEV",
+"HUBB",
+"ITRI",
+"MPWR",
+"NEE",
+"NGG",
+"PWR"
+]
+},
+"energycleansolar": {
+"label": "Energy Clean - Solar",
+"total": 11,
+"tickers": [
+"BEP",
+"CSIQ",
+"DQ",
+"ENPH",
+"FSLR",
+"JKS",
+"NEE",
+"NXT",
+"RUN",
+"SEDG",
+"SPWR"
+]
+},
+"energycleanutilities": {
+"label": "Energy Clean - Utilities & Clean Power Operators",
+"total": 11,
+"tickers": [
+"AEP",
+"CEG",
+"CWEN",
+"DUK",
+"EXC",
+"NEE",
+"PEG",
+"PPL",
+"SO",
+"VST",
+"XEL"
+]
+},
+"energycleanwind": {
+"label": "Energy Clean - Wind",
+"total": 11,
+"tickers": [
+"AES",
+"AMSC",
+"BEP",
+"CDLR",
+"CWEN",
+"D",
+"ENB",
+"ENLT",
+"GEV",
+"NEE",
+"XIFR"
+]
+},
+"entertainmentbetting": {
+"label": "Entertainment - Sports Betting, Wagering & Prediction Markets",
+"total": 9,
+"tickers": [
+"CZR",
+"DKNG",
+"FLUT",
+"GENI",
+"ICE",
+"MGM",
+"PENN",
+"RSI",
+"SRAD"
+]
+},
+"entertainmentgambling": {
+"label": "Entertainment - iGaming & Online Gambling",
+"total": 12,
+"tickers": [
+"BALY",
+"BYD",
+"CHDN",
+"CZR",
+"DKNG",
+"FLUT",
+"INSE",
+"MGM",
+"PENN",
+"RSI",
+"SGHC",
+"SRAD"
+]
+},
+"entertainmentgaming": {
+"label": "Entertainment - Game Publishers & Developers",
+"total": 8,
+"tickers": [
+"DDI",
+"MSFT",
+"NTES",
+"PLTK",
+"RBLX",
+"SONY",
+"TTWO",
+"U"
+]
+},
+"entertainmentinfrastructure": {
+"label": "Entertainment - Streaming & Gaming Infrastructure",
+"total": 11,
+"tickers": [
+"AKAM",
+"AMD",
+"AMZN",
+"ANET",
+"AVGO",
+"GOOGL",
+"INTC",
+"MSFT",
+"NET",
+"NVDA",
+"U"
+]
+},
+"entertainmentmusic": {
+"label": "Entertainment - Music & Audio Streaming",
+"total": 8,
+"tickers": [
+"AAPL",
+"AMZN",
+"GOOGL",
+"SIRI",
+"SONY",
+"SPOT",
+"TME",
+"WMG"
+]
+},
+"entertainmentvideo": {
+"label": "Entertainment - Video Streaming",
+"total": 7,
+"tickers": [
+"AMZN",
+"CMCSA",
+"DIS",
+"FOXA",
+"GOOGL",
+"NFLX",
+"SKYD"
+]
+},
+"environmentalagriculture": {
+"label": "Environmental - Sustainable Agriculture & Resource Management",
+"total": 9,
+"tickers": [
+"AGCO",
+"CNH",
+"CTVA",
+"DE",
+"ICL",
+"LNN",
+"NTR",
+"VMI",
+"VYLR"
+]
+},
+"environmentalairquality": {
+"label": "Environmental - Clean Technologies & Pollution Control",
+"total": 8,
+"tickers": [
+"AME",
+"ATMU",
+"BW",
+"CECO",
+"CMI",
+"DCI",
+"FTEK",
+"HON"
+]
+},
+"environmentalclimate": {
+"label": "Environmental - Climate Technologies & Carbon Solutions",
+"total": 9,
+"tickers": [
+"BKR",
+"FCEL",
+"HON",
+"JCI",
+"LIN",
+"OC",
+"OXY",
+"SLB",
+"TT"
+]
+},
+"environmentalwaste": {
+"label": "Environmental - Waste Management & Recycling",
+"total": 9,
+"tickers": [
+"CLH",
+"CWST",
+"DAR",
+"GFL",
+"NVRI",
+"PCT",
+"RSG",
+"WCN",
+"WM"
+]
+},
+"environmentalwater": {
+"label": "Environmental - Water Infrastructure & Treatment",
+"total": 11,
+"tickers": [
+"AOS",
+"AWK",
+"AWR",
+"CWCO",
+"CWT",
+"ECL",
+"MSEX",
+"PNR",
+"WTRG",
+"WTS",
+"XYL"
+]
+},
+"evsbatteries": {
+"label": "EVs - Batteries & Materials",
+"total": 11,
+"tickers": [
+"ABAT",
+"ALB",
+"ENVX",
+"LAC",
+"MP",
+"MVST",
+"QS",
+"SES",
+"SLDP",
+"SQM",
+"TE"
+]
+},
+"evscharging": {
+"label": "EVs - Charging & Infrastructure",
+"total": 8,
+"tickers": [
+"BEEM",
+"BLNK",
+"CHPT",
+"ETN",
+"EVGO",
+"NEE",
+"TSLA",
+"WBX"
+]
+},
+"evschips": {
+"label": "EVs - Auto Semiconductors & Power Electronics",
+"total": 8,
+"tickers": [
+"NVDA",
+"NVTS",
+"NXPI",
+"ON",
+"QCOM",
+"STM",
+"TXN",
+"WOLF"
+]
+},
+"evsfleets": {
+"label": "EVs - Fleet Management & Telematics",
+"total": 8,
+"tickers": [
+"AIOT",
+"IOT",
+"ITRN",
+"KARO",
+"LYFT",
+"TRMB",
+"UBER",
+"VZ"
+]
+},
+"evsmanufacturers": {
+"label": "EVs - Manufacturers",
+"total": 9,
+"tickers": [
+"F",
+"GM",
+"LCID",
+"LI",
+"NIO",
+"PSNY",
+"RIVN",
+"TSLA",
+"XPEV"
+]
+},
+"evsselfdriving": {
+"label": "EVs - Autonomous Driving",
+"total": 9,
+"tickers": [
+"APTV",
+"AUR",
+"GOOGL",
+"HSAI",
+"INVZ",
+"MBLY",
+"NVDA",
+"QCOM",
+"TSLA"
+]
+},
+"evssuppliers": {
+"label": "EVs - Key Suppliers & Autonomy Tech",
+"total": 12,
+"tickers": [
+"AMBA",
+"APTV",
+"BWA",
+"DAN",
+"INVZ",
+"LEA",
+"MBLY",
+"MGA",
+"NVDA",
+"NXPI",
+"QCOM",
+"THRM"
+]
+},
+"fintechblockchain": {
+"label": "FinTech - Crypto, Blockchain & Tokenization",
+"total": 7,
+"tickers": [
+"CLSK",
+"COIN",
+"MARA",
+"MSTR",
+"NVDA",
+"RIOT",
+"XYZ"
+]
+},
+"fintechexchanges": {
+"label": "FinTech - Exchanges & Market Infrastructure",
+"total": 7,
+"tickers": [
+"CBOE",
+"CME",
+"COIN",
+"ICE",
+"MKTX",
+"NDAQ",
+"TW"
+]
+},
+"fintechinsurance": {
+"label": "FinTech - InsurTech & Embedded Insurance",
+"total": 8,
+"tickers": [
+"EVER",
+"GWRE",
+"HIPO",
+"LMND",
+"OSCR",
+"ROOT",
+"SLQT",
+"TRUP"
+]
+},
+"fintechlending": {
+"label": "FinTech - Lending, Credit & BNPL",
+"total": 8,
+"tickers": [
+"AFRM",
+"ENVA",
+"HAPN",
+"KLAR",
+"PYPL",
+"SOFI",
+"UPST",
+"XYZ"
+]
+},
+"fintechneobanks": {
+"label": "FinTech - Digital Banking & Neobanks",
+"total": 6,
+"tickers": [
+"ALLY",
+"DAVE",
+"MQ",
+"NU",
+"SOFI",
+"XYZ"
+]
+},
+"fintechpayments": {
+"label": "FinTech - Digital Payments & Merchant Infrastructure",
+"total": 12,
+"tickers": [
+"ACIW",
+"AFRM",
+"AXP",
+"DLO",
+"FISV",
+"FOUR",
+"GPN",
+"MA",
+"PYPL",
+"TOST",
+"V",
+"XYZ"
+]
+},
+"fintechtrading": {
+"label": "FinTech - Trading Platforms & WealthTech",
+"total": 7,
+"tickers": [
+"ETOR",
+"HOOD",
+"IBKR",
+"ORLY",
+"SCHW",
+"SOFI",
+"VIRT"
+]
+},
+"hardwaredatacenters": {
+"label": "Hardware - Data Center Infrastructure",
+"total": 7,
+"tickers": [
+"DELL",
+"ETN",
+"MOD",
+"NVT",
+"SMCI",
+"SNDK",
+"VRT"
+]
+},
+"hardwareelectronics": {
+"label": "Hardware - Consumer Electronics, Gaming PCs & Consoles",
+"total": 8,
+"tickers": [
+"AAPL",
+"DELL",
+"GRMN",
+"HPQ",
+"LOGI",
+"MSFT",
+"SNDK",
+"SONY"
+]
+},
+"hardwaregaming": {
+"label": "Hardware - Gaming & Immersive Pheriperals",
+"total": 8,
+"tickers": [
+"AAPL",
+"CRSR",
+"HPQ",
+"IMMR",
+"LOGI",
+"META",
+"SONY",
+"TBCH"
+]
+},
+"hardwareindustrialiot": {
+"label": "Hardware - Industrial & IoT",
+"total": 15,
+"tickers": [
+"ADI",
+"AME",
+"BDC",
+"CGNX",
+"EMR",
+"IOT",
+"MCHP",
+"NOVT",
+"PI",
+"ROK",
+"TDY",
+"TEL",
+"TRMB",
+"TXN",
+"ZBRA"
+]
+},
+"hardwarenetworking": {
+"label": "Hardware - Networking Equipment",
+"total": 7,
+"tickers": [
+"ANET",
+"AVGO",
+"CSCO",
+"EXTR",
+"HPE",
+"MRVL",
+"UI"
+]
+},
+"hardwarenextgen": {
+"label": "Hardware - Next-Gen & Specialty",
+"total": 15,
+"tickers": [
+"AAPL",
+"AMD",
+"ASML",
+"AVAV",
+"DDD",
+"IONQ",
+"ISRG",
+"KTOS",
+"MBLY",
+"NVDA",
+"QBTS",
+"RGTI",
+"SSYS",
+"TSLA",
+"TSM"
+]
+},
+"hardwarepcsdevices": {
+"label": "Hardware - Personal Computing & Devices",
+"total": 11,
+"tickers": [
+"AAPL",
+"AMD",
+"DELL",
+"HPQ",
+"INTC",
+"LOGI",
+"MSFT",
+"NVDA",
+"QCOM",
+"SNDK",
+"STX"
+]
+},
+"hardwareprinting": {
+"label": "Hardware - Printing & Imaging",
+"total": 6,
+"tickers": [
+"DDD",
+"HPQ",
+"MTLS",
+"NNDM",
+"SSYS",
+"XRX"
+]
+},
+"hardwareservers": {
+"label": "Hardware - Servers, OEMs & Enterprise Systems",
+"total": 7,
+"tickers": [
+"ANET",
+"CSCO",
+"DELL",
+"HPE",
+"IBM",
+"NTAP",
+"SMCI"
+]
+},
+"hardwarestorage": {
+"label": "Hardware - Storage",
+"total": 11,
+"tickers": [
+"DELL",
+"HPE",
+"MU",
+"NTAP",
+"P",
+"SIMO",
+"SKHY",
+"SMCI",
+"SNDK",
+"STX",
+"WDC"
+]
+},
+"hardwaretelecom": {
+"label": "Hardware - Communications & Telecom",
+"total": 11,
+"tickers": [
+"ADTN",
+"ANET",
+"APH",
+"CIEN",
+"CSCO",
+"ERIC",
+"HPE",
+"LITE",
+"MSI",
+"NOK",
+"VIAV"
+]
+},
+"healthcaredevices": {
+"label": "Healthcare - Medical Devices & HealthTech Hardware",
+"total": 11,
+"tickers": [
+"ABT",
+"BDX",
+"BSX",
+"DXCM",
+"EW",
+"GEHC",
+"ISRG",
+"MDLN",
+"MDT",
+"RMD",
+"SYK"
+]
+},
+"healthcarediagnostics": {
+"label": "Healthcare - Diagnostics, Biomarkers & Liquid Biopsy",
+"total": 14,
+"tickers": [
+"ABT",
+"BIO",
+"DGX",
+"DHR",
+"GH",
+"GRAL",
+"ILMN",
+"LH",
+"NTRA",
+"PACB",
+"QDEL",
+"TEM",
+"TMO",
+"TXG"
+]
+},
+"healthcaregenomics": {
+"label": "Healthcare - Genomics & Personalized Medicine",
+"total": 12,
+"tickers": [
+"CDNA",
+"CRSP",
+"GH",
+"ILMN",
+"NTLA",
+"PACB",
+"SEER",
+"TEM",
+"TMO",
+"TWST",
+"TXG",
+"VRTX"
+]
+},
+"healthcareitdata": {
+"label": "Healthcare - IT, Services & Data Infrastructure",
+"total": 12,
+"tickers": [
+"DOCS",
+"EVH",
+"GDRX",
+"HCAT",
+"HQY",
+"IQV",
+"OMCL",
+"ORCL",
+"PHR",
+"UNH",
+"VEEV",
+"WAY"
+]
+},
+"healthcaremetabolic": {
+"label": "Healthcare - Metabolic & Cardiometabolic",
+"total": 8,
+"tickers": [
+"ALT",
+"AMGN",
+"GPCR",
+"LLY",
+"MRK",
+"NVO",
+"PFE",
+"VKTX"
+]
+},
+"healthcarenextgen": {
+"label": "Healthcare - Next-Gen Biotech Platforms",
+"total": 8,
+"tickers": [
+"ALNY",
+"BEAM",
+"BNTX",
+"CRSP",
+"MRNA",
+"NTLA",
+"REGN",
+"VRTX"
+]
+},
+"healthcareoncology": {
+"label": "Healthcare - Oncology & Precision Cancer Therapeutics",
+"total": 13,
+"tickers": [
+"ABBV",
+"AMGN",
+"AZN",
+"BMY",
+"BNTX",
+"EXEL",
+"GH",
+"GILD",
+"ILMN",
+"JNJ",
+"MRK",
+"PFE",
+"TNGX"
+]
+},
+"healthcaretelemedicine": {
+"label": "Healthcare - Digital Health, Telemedicine & Remote Care",
+"total": 13,
+"tickers": [
+"AAPL",
+"ABT",
+"AMWL",
+"AMZN",
+"DOCS",
+"DXCM",
+"HIMS",
+"IRTC",
+"LFST",
+"MDT",
+"OSCR",
+"PRVA",
+"TDOC"
+]
+},
+"healthcaretherapeutics": {
+"label": "Healthcare - Regenerative Medicine, Psychedelics, Cannabis",
+"total": 13,
+"tickers": [
+"CGC",
+"CMPS",
+"CRON",
+"CRSP",
+"DFTX",
+"FATE",
+"GHRS",
+"GILD",
+"HELP",
+"JAZZ",
+"MESO",
+"SANA",
+"TLRY"
+]
+},
+"iotedgedevices": {
+"label": "IoT - Connected Devices & Sensors",
+"total": 12,
+"tickers": [
+"ADI",
+"CSCO",
+"GRMN",
+"HON",
+"INTC",
+"LSCC",
+"MCHP",
+"NXPI",
+"PI",
+"QCOM",
+"SMTC",
+"TXN"
+]
+},
+"iotenterprise": {
+"label": "IoT - Industrial & Enterprise IoT",
+"total": 10,
+"tickers": [
+"AI",
+"CAT",
+"CSCO",
+"DGII",
+"EMR",
+"GE",
+"HON",
+"IOT",
+"PTC",
+"ROK"
+]
+},
+"iothardware": {
+"label": "IoT - Edge Computing & Hardware Infrastructure",
+"total": 8,
+"tickers": [
+"AMD",
+"CSCO",
+"INTC",
+"NVDA",
+"NXPI",
+"QCOM",
+"SMCI",
+"SNDK"
+]
+},
+"iotnetworking": {
+"label": "IoT - Connectivity & Networks",
+"total": 9,
+"tickers": [
+"CSCO",
+"GSAT",
+"IRDM",
+"QCOM",
+"SMTC",
+"T",
+"TMUS",
+"VSAT",
+"VZ"
+]
+},
+"iotsecurity": {
+"label": "IoT - Security & Data Management",
+"total": 9,
+"tickers": [
+"BB",
+"CRWD",
+"CSCO",
+"FTNT",
+"MSFT",
+"NET",
+"OKTA",
+"PANW",
+"TENB"
+]
+},
+"iotsoftware": {
+"label": "IoT - Platforms, Software & Analytics",
+"total": 10,
+"tickers": [
+"AMZN",
+"CSCO",
+"DDOG",
+"GOOGL",
+"IBM",
+"IOT",
+"MSFT",
+"ORCL",
+"PLTR",
+"PTC"
+]
+},
+"longevityagingpharma": {
+"label": "Longevity - Age-Related Pharmaceuticals & Biotech",
+"total": 9,
+"tickers": [
+"BIIB",
+"BMY",
+"CRSP",
+"GERN",
+"JNJ",
+"LLY",
+"MRK",
+"NVO",
+"PFE"
+]
+},
+"longevityhealthcare": {
+"label": "Longevity - Healthcare & Medical Devices",
+"total": 8,
+"tickers": [
+"ABT",
+"BAX",
+"BSX",
+"DXCM",
+"GEHC",
+"MDT",
+"SYK",
+"ZBH"
+]
+},
+"longevityhealthyaging": {
+"label": "Longevity - Healthy Aging & Nutrition",
+"total": 8,
+"tickers": [
+"ABT",
+"BODI",
+"CELH",
+"CHD",
+"DXCM",
+"HIMS",
+"NUS",
+"SFM"
+]
+},
+"longevityseniorliving": {
+"label": "Longevity - Senior Living & Assisted Care",
+"total": 8,
+"tickers": [
+"BKD",
+"EHC",
+"ENSG",
+"NHI",
+"OHI",
+"SBRA",
+"VTR",
+"WELL"
+]
+},
+"nanotechelectronics": {
+"label": "NanoTech - Nanoelectronics & Semiconductors",
+"total": 9,
+"tickers": [
+"AMAT",
+"AMD",
+"ASML",
+"ATOM",
+"INTC",
+"KLAC",
+"LRCX",
+"NVDA",
+"TSM"
+]
+},
+"nanotechenergy": {
+"label": "NanoTech - Energy & Environment",
+"total": 11,
+"tickers": [
+"AMAT",
+"ASPN",
+"DD",
+"ECL",
+"ENPH",
+"FSLR",
+"PLUG",
+"QS",
+"SLDP",
+"TSLA",
+"XYL"
+]
+},
+"nanotechmaterials": {
+"label": "NanoTech - Nanomaterials & Manufacturing",
+"total": 6,
+"tickers": [
+"DD",
+"HON",
+"MMM",
+"NNDM",
+"NVEC",
+"PPG"
+]
+},
+"nanotechmedicine": {
+"label": "NanoTech - Nanomedicine & Drug Delivery",
+"total": 12,
+"tickers": [
+"ABT",
+"ARCT",
+"BMY",
+"CLNN",
+"JNJ",
+"LQDA",
+"MRK",
+"MRNA",
+"NBTX",
+"PFE",
+"REGN",
+"TMO"
+]
+},
+"nanotechproducts": {
+"label": "NanoTech - Consumer & Industrial Products",
+"total": 6,
+"tickers": [
+"CL",
+"DD",
+"EL",
+"MMM",
+"NKE",
+"PG"
+]
+},
+"nanotechresearchtools": {
+"label": "NanoTech - Research Tools & Advanced Instruments",
+"total": 9,
+"tickers": [
+"A",
+"AMAT",
+"BRKR",
+"DHR",
+"KEYS",
+"KLAC",
+"ONTO",
+"TMO",
+"VECO"
+]
+},
+"nutritionaltprotein": {
+"label": "Nutrition - Plant-Based Foods & Meat Alternatives",
+"total": 6,
+"tickers": [
+"ADM",
+"BYND",
+"INGR",
+"LSF",
+"OTLY",
+"SFM"
+]
+},
+"nutritionmealdelivery": {
+"label": "Nutrition - Food Delivery & Meal Kits",
+"total": 6,
+"tickers": [
+"AMZN",
+"DASH",
+"KR",
+"SFM",
+"UBER",
+"WMT"
+]
+},
+"nutritionretailers": {
+"label": "Nutrition - Organic & Natural Food Retailers",
+"total": 8,
+"tickers": [
+"ACI",
+"AMZN",
+"COST",
+"KR",
+"NGVC",
+"SFM",
+"UNFI",
+"WMT"
+]
+},
+"nutritionsupplements": {
+"label": "Nutrition - Functional & Nutritional Supplements",
+"total": 8,
+"tickers": [
+"BRBR",
+"CELH",
+"CHD",
+"HLF",
+"HLN",
+"NATR",
+"NUS",
+"SMPL"
+]
+},
+"quantumapplications": {
+"label": "Quantum  - Applications",
+"total": 9,
+"tickers": [
+"AMZN",
+"GOOGL",
+"IBM",
+"IONQ",
+"MSFT",
+"NVDA",
+"PSQL",
+"QBTS",
+"QNT"
+]
+},
+"quantumcloud": {
+"label": "Quantum  - Cloud Ecosystems",
+"total": 10,
+"tickers": [
+"AMZN",
+"GOOGL",
+"IBM",
+"IONQ",
+"MSFT",
+"NVDA",
+"PSQL",
+"QBTS",
+"QNT",
+"RGTI"
+]
+},
+"quantumenablingtech": {
+"label": "Quantum  - Enabling Technologies",
+"total": 6,
+"tickers": [
+"AMD",
+"INTC",
+"KEYS",
+"NVDA",
+"QNT",
+"RGTI"
+]
+},
+"quantumhardware": {
+"label": "Quantum  - Hardware Platforms",
+"total": 10,
+"tickers": [
+"GOOGL",
+"IBM",
+"INFQ",
+"IONQ",
+"IQMX",
+"PSQL",
+"QBTS",
+"QNT",
+"QUBT",
+"RGTI"
+]
+},
+"quantumnetworking": {
+"label": "Quantum  - Networking & Security",
+"total": 7,
+"tickers": [
+"AMZN",
+"ARQQ",
+"IBM",
+"LAES",
+"MSFT",
+"NET",
+"QNT"
+]
+},
+"quantumsoftware": {
+"label": "Quantum  - Software & Tools",
+"total": 11,
+"tickers": [
+"GOOGL",
+"HQ",
+"IBM",
+"IONQ",
+"MSFT",
+"NVDA",
+"PSQL",
+"QBTS",
+"QNT",
+"QUBT",
+"XNDU"
+]
+},
+"realestatehealthcare": {
+"label": "Real Estate - Healthcare & Senior Living",
+"total": 7,
+"tickers": [
+"DOC",
+"HR",
+"MPT",
+"OHI",
+"SBRA",
+"VTR",
+"WELL"
+]
+},
+"realestatehousing": {
+"label": "Real Estate - Housing, Urban Living & Demographics",
+"total": 11,
+"tickers": [
+"AMH",
+"CPT",
+"ELS",
+"ESS",
+"INVH",
+"IRT",
+"MAA",
+"SUI",
+"UDR",
+"UMH",
+"VMRK"
+]
+},
+"realestateittelecom": {
+"label": "Real Estate - Digital Infrastructure",
+"total": 7,
+"tickers": [
+"AMT",
+"CCI",
+"DLR",
+"EQIX",
+"IRM",
+"SBAC",
+"UNIT"
+]
+},
+"realestateoffice": {
+"label": "Real Estate - Office & Commercial Workspaces",
+"total": 7,
+"tickers": [
+"ARE",
+"BXP",
+"CUZ",
+"HIW",
+"KRC",
+"SLG",
+"VNO"
+]
+},
+"realestateretail": {
+"label": "Real Estate - Retail & Consumer Real Estate",
+"total": 15,
+"tickers": [
+"ADC",
+"BRX",
+"EPRT",
+"FCPT",
+"FRT",
+"KIM",
+"KRG",
+"MAC",
+"NNN",
+"O",
+"PECO",
+"REG",
+"SKT",
+"SPG",
+"UE"
+]
+},
+"realestatetourism": {
+"label": "Real Estate - Travel, Leisure & Entertainment Properties",
+"total": 9,
+"tickers": [
+"GLPI",
+"HLT",
+"HST",
+"LVS",
+"MAR",
+"PEB",
+"PK",
+"RHP",
+"VICI"
+]
+},
+"realestatewarehousing": {
+"label": "Real Estate - E-Commerce, Warehousing & Logistics",
+"total": 6,
+"tickers": [
+"COLD",
+"EGP",
+"PLD",
+"REXR",
+"STAG",
+"TRNO"
+]
+},
+"roboticsautomation": {
+"label": "Robotics - Industrial Automation",
+"total": 8,
+"tickers": [
+"CGNX",
+"EMR",
+"HON",
+"NVDA",
+"ROK",
+"SYM",
+"TER",
+"ZBRA"
+]
+},
+"roboticsavmobility": {
+"label": "Robotics - Autonomous Vehicles & Mobility",
+"total": 7,
+"tickers": [
+"APTV",
+"AUR",
+"GOOGL",
+"MBLY",
+"NVDA",
+"QCOM",
+"TSLA"
+]
+},
+"roboticsconsumer": {
+"label": "Robotics - Service & Consumer Robotics",
+"total": 6,
+"tickers": [
+"AMZN",
+"RR",
+"SERV",
+"SONY",
+"TNC",
+"TSLA"
+]
+},
+"roboticslogistics": {
+"label": "Robotics - Logistics & Warehouse Robotics",
+"total": 7,
+"tickers": [
+"AMZN",
+"CGNX",
+"HON",
+"ROK",
+"SYM",
+"TER",
+"ZBRA"
+]
+},
+"roboticsmachinevision": {
+"label": "Robotics - Sensors & Vision Systems",
+"total": 11,
+"tickers": [
+"AMBA",
+"CGNX",
+"INVZ",
+"LITE",
+"LSCC",
+"NVDA",
+"ON",
+"OUST",
+"QCOM",
+"TDY",
+"ZBRA"
+]
+},
+"roboticsmedical": {
+"label": "Robotics - Medical & Surgical Robotics",
+"total": 8,
+"tickers": [
+"ARAY",
+"GMED",
+"ISRG",
+"JNJ",
+"MDT",
+"PRCT",
+"SYK",
+"ZBH"
+]
+},
+"semisanalog": {
+"label": "Semis - Analog, Mixed-Signal & Power Management",
+"total": 7,
+"tickers": [
+"ADI",
+"MCHP",
+"MPWR",
+"NXPI",
+"ON",
+"STM",
+"TXN"
+]
+},
+"semiscompute": {
+"label": "Semis - Logic & CPUs, GPUs, Accelerators",
+"total": 8,
+"tickers": [
+"AMD",
+"ARM",
+"AVGO",
+"INTC",
+"MRVL",
+"NVDA",
+"QCOM",
+"TSM"
+]
+},
+"semisdesigntools": {
+"label": "Semis - EDA Tools & Design Software",
+"total": 6,
+"tickers": [
+"ARM",
+"CDNS",
+"KEYS",
+"PDFS",
+"RMBS",
+"SNPS"
+]
+},
+"semisfoundries": {
+"label": "Semis - Foundries & Manufacturing",
+"total": 4,
+"tickers": [
+"GFS",
+"INTC",
+"TSM",
+"UMC"
+]
+},
+"semislithography": {
+"label": "Semis - Equipment, Lithography & Deposition",
+"total": 5,
+"tickers": [
+"ACLS",
+"AMAT",
+"ASML",
+"KLAC",
+"LRCX"
+]
+},
+"semismemory": {
+"label": "Semis - Memory & Storage",
+"total": 6,
+"tickers": [
+"MU",
+"RMBS",
+"SKHY",
+"SNDK",
+"STX",
+"WDC"
+]
+},
+"semisnextgen": {
+"label": "Semis - Emerging Technologies",
+"total": 14,
+"tickers": [
+"AMD",
+"INTC",
+"IONQ",
+"LSCC",
+"MRAM",
+"MRVL",
+"NVDA",
+"NVEC",
+"NVTS",
+"ON",
+"POWI",
+"SIMO",
+"STM",
+"WOLF"
+]
+},
+"semispackaging": {
+"label": "Semis - Testing, Packaging & Assembly",
+"total": 6,
+"tickers": [
+"AMKR",
+"ASX",
+"CAMT",
+"COHU",
+"FORM",
+"TER"
+]
+},
+"semiswireless": {
+"label": "Semis - Wireless & Connectivity",
+"total": 7,
+"tickers": [
+"AVGO",
+"MRVL",
+"NXPI",
+"QCOM",
+"SWKS",
+"SYNA",
+"TXN"
+]
+},
+"smarthomeautomation": {
+"label": "Smart Home - Automation & Control Systems",
+"total": 10,
+"tickers": [
+"AAPL",
+"ADT",
+"ALLE",
+"ALRM",
+"AMZN",
+"CARR",
+"GOOGL",
+"HON",
+"NRG",
+"REZI"
+]
+},
+"smarthomedevices": {
+"label": "Smart Home - Connected Devices & Appliances",
+"total": 9,
+"tickers": [
+"AAPL",
+"ADT",
+"AMZN",
+"ARLO",
+"GOOGL",
+"HON",
+"REZI",
+"SONO",
+"WHR"
+]
+},
+"smarthomeenergy": {
+"label": "Smart Home - Energy & Utilities",
+"total": 8,
+"tickers": [
+"AEIS",
+"ENPH",
+"ETN",
+"GNRC",
+"HON",
+"ITRI",
+"SEDG",
+"STEM"
+]
+},
+"smarthomenetworking": {
+"label": "Smart Home - Connectivity & Networking",
+"total": 7,
+"tickers": [
+"AMZN",
+"AVGO",
+"CHTR",
+"CMCSA",
+"NTGR",
+"QCOM",
+"UI"
+]
+},
+"smarthomesecurity": {
+"label": "Smart Home - Security & Monitoring",
+"total": 8,
+"tickers": [
+"AAPL",
+"ADT",
+"ALLE",
+"ALRM",
+"AMZN",
+"ARLO",
+"JCI",
+"REZI"
+]
+},
+"smarthomevoiceai": {
+"label": "Smart Home - Voice Assistants & AI Integration",
+"total": 5,
+"tickers": [
+"AAPL",
+"AMZN",
+"GOOGL",
+"MSFT",
+"SOUN"
+]
+},
+"socialadvertising": {
+"label": "Social - Advertising Platforms",
+"total": 11,
+"tickers": [
+"APP",
+"CRTO",
+"DSP",
+"DV",
+"GOOGL",
+"META",
+"MGNI",
+"PINS",
+"RDDT",
+"SNAP",
+"TTD"
+]
+},
+"socialgaming": {
+"label": "Social - Gaming Platforms",
+"total": 7,
+"tickers": [
+"AMZN",
+"META",
+"MSFT",
+"RBLX",
+"SONY",
+"TTWO",
+"U"
+]
+},
+"socialnetworks": {
+"label": "Social - Networks & Communication Platforms",
+"total": 7,
+"tickers": [
+"GOOGL",
+"META",
+"MSFT",
+"PINS",
+"RDDT",
+"SNAP",
+"SPCX"
+]
+},
+"socialniche": {
+"label": "Social - Niche Platforms",
+"total": 4,
+"tickers": [
+"BMBL",
+"MSFT",
+"MTCH",
+"RDDT"
+]
+},
+"socialvisualcontent": {
+"label": "Social - Image & Video Content Platforms",
+"total": 5,
+"tickers": [
+"AMZN",
+"GOOGL",
+"META",
+"PINS",
+"SNAP"
+]
+},
+"softwarecollaboration": {
+"label": "Software - Collaboration & Communications",
+"total": 9,
+"tickers": [
+"CRM",
+"CSCO",
+"DOCU",
+"GOOGL",
+"MSFT",
+"RNG",
+"TEAM",
+"TWLO",
+"ZM"
+]
+},
+"softwarecrm": {
+"label": "Software - Customer Relationship Management & Marketing",
+"total": 10,
+"tickers": [
+"ADBE",
+"BRZE",
+"CRM",
+"FRSH",
+"HUBS",
+"INTU",
+"MSFT",
+"ORCL",
+"SAP",
+"TWLO"
+]
+},
+"softwaredataanalytics": {
+"label": "Software - Data & Analytics",
+"total": 14,
+"tickers": [
+"AMZN",
+"CRM",
+"CSCO",
+"DDOG",
+"ESTC",
+"GOOGL",
+"IBM",
+"MDB",
+"MSFT",
+"MSTR",
+"ORCL",
+"PLTR",
+"SNOW",
+"TDC"
+]
+},
+"softwaredesign": {
+"label": "Software - Design, Creativity & Engineering",
+"total": 9,
+"tickers": [
+"ADBE",
+"ADSK",
+"BSY",
+"CDNS",
+"FIG",
+"PTC",
+"SNPS",
+"TRMB",
+"U"
+]
+},
+"softwaredevops": {
+"label": "Software - DevOps, Management & Observability",
+"total": 12,
+"tickers": [
+"AMZN",
+"CSCO",
+"DDOG",
+"DT",
+"ESTC",
+"FROG",
+"GOOGL",
+"GTLB",
+"MSFT",
+"NOW",
+"PD",
+"TEAM"
+]
+},
+"softwareecommerce": {
+"label": "Software - E-Commerce & Digital Platforms",
+"total": 11,
+"tickers": [
+"AMZN",
+"BABA",
+"CPNG",
+"EBAY",
+"ETSY",
+"JD",
+"MELI",
+"PDD",
+"SHOP",
+"WMT",
+"XYZ"
+]
+},
+"softwareenterprise": {
+"label": "Software - Enterprise Resource Planning & Management",
+"total": 7,
+"tickers": [
+"CRM",
+"INTU",
+"MSFT",
+"ORCL",
+"ROP",
+"SAP",
+"WDAY"
+]
+},
+"softwaregaming": {
+"label": "Software - Gaming & Platforms",
+"total": 7,
+"tickers": [
+"MSFT",
+"NTES",
+"PLTK",
+"RBLX",
+"SONY",
+"TTWO",
+"U"
+]
+},
+"softwarehsaas": {
+"label": "Software - Horizontal SaaS Platforms",
+"total": 14,
+"tickers": [
+"ADBE",
+"CRM",
+"DOCU",
+"GOOGL",
+"HUBS",
+"INTU",
+"MSFT",
+"NOW",
+"ORCL",
+"SAP",
+"SHOP",
+"TEAM",
+"WDAY",
+"ZM"
+]
+},
+"softwareos": {
+"label": "Software - Operating Systems",
+"total": 3,
+"tickers": [
+"AAPL",
+"GOOGL",
+"MSFT"
+]
+},
+"softwaresecurity": {
+"label": "Software - Cybersecurity",
+"total": 14,
+"tickers": [
+"AVGO",
+"CHKP",
+"CRWD",
+"CSCO",
+"FTNT",
+"IBM",
+"MSFT",
+"NET",
+"OKTA",
+"PANW",
+"QLYS",
+"S",
+"TENB",
+"ZS"
+]
+},
+"softwarevsaas": {
+"label": "Software - Vertical SaaS Platforms",
+"total": 10,
+"tickers": [
+"APPF",
+"BLKB",
+"COUR",
+"DOCS",
+"GWRE",
+"PCOR",
+"PTC",
+"TOST",
+"TYL",
+"VEEV"
+]
+},
+"spacedataanalytics": {
+"label": "Space - Data Analytics & Earth Observation",
+"total": 6,
+"tickers": [
+"BKSY",
+"LDOS",
+"PL",
+"RDW",
+"RKLB",
+"SPIR"
+]
+},
+"spacedefense": {
+"label": "Space - Defense & Cybersecurity",
+"total": 7,
+"tickers": [
+"GD",
+"KTOS",
+"LHX",
+"LMT",
+"NOC",
+"RKLB",
+"RTX"
+]
+},
+"spaceinfrastructure": {
+"label": "Space - Infrastructure & Exploration",
+"total": 6,
+"tickers": [
+"BA",
+"LUNR",
+"RDW",
+"RKLB",
+"SPCE",
+"SPCX"
+]
+},
+"spacelaunch": {
+"label": "Space - Logistics & Launch Services",
+"total": 10,
+"tickers": [
+"BA",
+"FLY",
+"LMT",
+"LUNR",
+"MNTS",
+"NOC",
+"RKLB",
+"SPCE",
+"SPCX",
+"VSAT"
+]
+},
+"spacesatellites": {
+"label": "Space - Satellite Networks & Connectivity",
+"total": 7,
+"tickers": [
+"ASTS",
+"GSAT",
+"IRDM",
+"SATS",
+"SPCX",
+"TSAT",
+"VSAT"
+]
+},
+"telecomcloudedge": {
+"label": "Telecom - Cloud & Edge Connectivity",
+"total": 10,
+"tickers": [
+"AKAM",
+"AMZN",
+"ANET",
+"EQIX",
+"FSLY",
+"GOOGL",
+"MSFT",
+"NET",
+"T",
+"VZ"
+]
+},
+"telecomenterprise": {
+"label": "Telecom - Enterprise & Unified Communications",
+"total": 8,
+"tickers": [
+"CSCO",
+"CXDO",
+"EGHT",
+"MSFT",
+"RNG",
+"TWLO",
+"VZ",
+"ZM"
+]
+},
+"telecomg": {
+"label": "Telecom - 5G Technology & Semiconductors",
+"total": 7,
+"tickers": [
+"ADI",
+"AVGO",
+"INTC",
+"MRVL",
+"MTSI",
+"QCOM",
+"SWKS"
+]
+},
+"telecominfrastructure": {
+"label": "Telecom - Infrastructure & Equipment",
+"total": 8,
+"tickers": [
+"AMT",
+"CCI",
+"CIEN",
+"CSCO",
+"GLW",
+"MSI",
+"SBAC",
+"VISN"
+]
+},
+"telecomsatcom": {
+"label": "Telecom - Satellite & Space Communication",
+"total": 8,
+"tickers": [
+"AMZN",
+"ASTS",
+"GSAT",
+"IRDM",
+"SATS",
+"SPCX",
+"TSAT",
+"VSAT"
+]
+},
+"telecomwireless": {
+"label": "Telecom - Wireless Networks & Carriers",
+"total": 5,
+"tickers": [
+"CHTR",
+"CMCSA",
+"T",
+"TMUS",
+"VZ"
+]
+},
+"transportationaircargo": {
+"label": "Transportation - Air Freight & Express Delivery",
+"total": 4,
+"tickers": [
+"FDX",
+"FWRD",
+"UAL",
+"UPS"
+]
+},
+"transportationairtravel": {
+"label": "Transportation - Air Travel & Passenger Transportation",
+"total": 8,
+"tickers": [
+"AAL",
+"ACHR",
+"ALGT",
+"ALK",
+"DAL",
+"JOBY",
+"LUV",
+"UAL"
+]
+},
+"transportationinfrastructure": {
+"label": "Transportation - Infrastructure & Equipment",
+"total": 16,
+"tickers": [
+"APTV",
+"CAT",
+"CLNE",
+"CMI",
+"CSX",
+"DE",
+"FDX",
+"GE",
+"MANH",
+"OSK",
+"PCAR",
+"TRMB",
+"TXT",
+"UNP",
+"UPS",
+"WNC"
+]
+},
+"transportationmaritime": {
+"label": "Transportation - Marine Shipping & Ports",
+"total": 7,
+"tickers": [
+"DAC",
+"GNK",
+"GSL",
+"KEX",
+"MATX",
+"SBLK",
+"ZIM"
+]
+},
+"transportationnextgen": {
+"label": "Transportation - Urban Mobility & Emerging Transport Tech",
+"total": 13,
+"tickers": [
+"AUR",
+"GM",
+"GOOGL",
+"JOBY",
+"LCID",
+"LI",
+"LYFT",
+"MBLY",
+"NVDA",
+"RIVN",
+"SERV",
+"TSLA",
+"UBER"
+]
+},
+"transportationrail": {
+"label": "Transportation - Freight Rail & Infrastructure",
+"total": 6,
+"tickers": [
+"CNI",
+"CP",
+"CSX",
+"NSC",
+"UNP",
+"WAB"
+]
+},
+"transportationtrucking": {
+"label": "Transportation - Trucking, LTL & Ground Freight",
+"total": 12,
+"tickers": [
+"ARCB",
+"FDX",
+"JBHT",
+"KNX",
+"LSTR",
+"ODFL",
+"SAIA",
+"SNDR",
+"TFII",
+"UPS",
+"WERN",
+"XPO"
+]
+},
+"transportationwarehousing": {
+"label": "Transportation - Logistics, Warehousing & Supply Chain Solutions",
+"total": 9,
+"tickers": [
+"CHRW",
+"COLD",
+"EXPD",
+"FWRD",
+"GXO",
+"HUBG",
+"MANH",
+"R",
+"UPS"
+]
+},
+"varealityapplications": {
+"label": "V/A Reality - Content & Applications",
+"total": 10,
+"tickers": [
+"AAPL",
+"ADBE",
+"ADSK",
+"AXON",
+"META",
+"PTC",
+"RBLX",
+"SNAP",
+"SONY",
+"U"
+]
+},
+"varealityenterprise": {
+"label": "V/A Reality - Enterprise & Industrial Solutions",
+"total": 8,
+"tickers": [
+"ADSK",
+"AXON",
+"MSFT",
+"NVDA",
+"PTC",
+"TRMB",
+"U",
+"VUZI"
+]
+},
+"varealityhardware": {
+"label": "V/A Reality - Headsets & Hardware",
+"total": 11,
+"tickers": [
+"AAPL",
+"AMD",
+"COHR",
+"HPQ",
+"KOPN",
+"LITE",
+"META",
+"MSFT",
+"NVDA",
+"QCOM",
+"VUZI"
+]
+},
+"varealityinfrastructure": {
+"label": "V/A Reality - Infrastructure & Cloud Rendering",
+"total": 7,
+"tickers": [
+"AMZN",
+"FSLY",
+"GOOGL",
+"MSFT",
+"NVDA",
+"QCOM",
+"U"
+]
+},
+"varealitysoftware": {
+"label": "V/A Reality - Software Platforms & Operating Systems",
+"total": 7,
+"tickers": [
+"AAPL",
+"GOOGL",
+"META",
+"MSFT",
+"SNAP",
+"SONY",
+"U"
+]
+},
+"wearablesimmersive": {
+"label": "Wearables - Audio-Visual Immersive Devices",
+"total": 9,
+"tickers": [
+"ADI",
+"AVGO",
+"MCHP",
+"NXPI",
+"ON",
+"QCOM",
+"STM",
+"SYNA",
+"TXN"
+]
+},
+"wearablesmedical": {
+"label": "Wearables - Health Monitoring & Medical Devices",
+"total": 10,
+"tickers": [
+"AAPL",
+"ABT",
+"DXCM",
+"GEHC",
+"GOOGL",
+"IRTC",
+"MMED",
+"PODD",
+"SENS",
+"TNDM"
+]
+},
+"wearablessmartwatches": {
+"label": "Wearables - Smartwatches & Fitness Devices",
+"total": 3,
+"tickers": [
+"AAPL",
+"GOOGL",
+"GRMN"
+]
+},
+"wearablessoftware": {
+"label": "Wearables - Software & Ecosystems",
+"total": 5,
+"tickers": [
+"AAPL",
+"GOOGL",
+"GRMN",
+"META",
+"QCOM"
+]
+},
+"wearablessport": {
+"label": "Wearables - Sports, Fitness & Lifestyle Applications",
+"total": 7,
+"tickers": [
+"AAPL",
+"GOOGL",
+"GRMN",
+"LULU",
+"NKE",
+"PTON",
+"UAA"
+]
+}
+}
+}

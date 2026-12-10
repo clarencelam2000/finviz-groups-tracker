@@ -265,3 +265,50 @@ groups to fish in when it happens.
 
 8 episodes; don't size on it. It matches the owner's hunch: in a broad move, the groups that
 thrust first lead.
+
+## Finviz themes and sub-themes: early-thruster test (2026-12-10, autonomous run)
+
+All 41 Finviz themes and 268 sub-themes pulled (953 unique tickers; every list matched Finviz's
+count). Code + snapshot: `knowledge/theme-breadth/`. Episodes: the 10 broad episodes from the 55
+industries (now including 2025-01-27 and the live one, 2026-12-01). Early = thrusted within 21
+days up to the confirmation day; returns from that day, excess vs all baskets in the set.
+
+| Basket set | Baskets | Avg pairwise corr | Early, 20 sessions | Early, 40 sessions |
+|---|---|---|---|---|
+| Finviz themes as-is | 40 | 0.62 | −0.7pp (4/9) | −0.4pp (5/8) |
+| Finviz themes, names in ≥ 4 themes removed | 39 | 0.56 | **+1.4pp (9/9)** | +1.3pp (6/8) |
+| …cutoff 3 / 2 | 33 / 26 | | +1.0 (7/9) / +2.5 (8/9) | +1.4 (6/8) / +4.0 (7/8) |
+| …cutoff 5 / 6 / 8 | 40 | | −0.2 (5/9) / −0.2 (5/9) / +0.1 (7/9) | ≈ 0 |
+| Finviz sub-themes (≥ 8 names) as-is | 180 | 0.43 | +0.7 (6/9) | +0.7 (4/8) |
+| Sub-themes, names in ≥ 4 sub-themes removed | 49 | 0.30 | +1.0 (7/9) | +1.8 (7/8) |
+| Hand themes (earlier) | 19 | 0.41 | +1.3 (7/8) | +1.5 (5/7) |
+| Industries (earlier) | 55 | 0.43 | +0.7 (6/8) | +1.1 (4/7) |
+
+Why Finviz themes fail as-is: they share mega-caps (AMZN in 21 of 41, GOOGL 20, MSFT 18, NVDA
+17; 172 of 953 names sit in 3+ themes), so the theme indices are near-copies and "early vs rest"
+compares like with like. The cutoff was chosen after seeing the failure; the sweep shows the
+edge whenever baskets are distinct (cutoff 2–4) and gone once they overlap (5+), with a sharp
+step between 4 and 5. Medium confidence.
+
+Plain thrust (vs the basket's own average day) stays a coin flip on Finviz themes (21/40) and
+sub-themes (101/180).
+
+**Consolidated finding:** across every set of distinct baskets (hand themes, industries,
+de-duplicated Finviz themes and sub-themes), the groups that thrust by the day a broad episode
+is confirmed beat the rest over the next 20 sessions in 6–9 of 9 episodes (+0.7 to +2.5pp).
+**Build implication:** baskets must not share names; Finviz themes need de-duplication;
+sub-themes are small (most 5–14 names).
+
+**Live (episode confirmed 2026-12-01; "now" = % above 21 EMA at the 12-09 close):**
+- Industries, 18 of 55 early: Aerospace & Defense (91%), Rental & Leasing (100%), Real Estate
+  Services (83%), Communication Equipment (76%), Oil & Gas Midstream (76%), Drug Manufacturers
+  (73%), Specialty Industrial Machinery (72%), Biotechnology (70%), Engineering & Construction
+  (70%), IT Services (67%), Building Products (62%), Residential Construction (40%), Electronic
+  Components (29%), Packaging (29%), REIT-Residential (25%), Specialty Retail (20%),
+  Semiconductors (18%), Insurance-Life (7%).
+- Finviz themes (de-duplicated), 9 of 39: Defense & Aerospace (73%), Digital Entertainment (68%),
+  Environmental Sustainability (61%), Hardware (61%), Aging Population (57%), Real Estate (53%),
+  Transportation (46%), IoT (45%), Semiconductors (35%).
+- Hand themes, 3 of 21: Cybersecurity (95%), Data center buildout (39%), Homebuilders (25%).
+Several early thrusters have already given most of it back (Semis, Specialty Retail). Not tested
+yet: whether early thrusters that *hold* their breadth do better than ones that fade.
