@@ -92,7 +92,7 @@ pass now. `executable_path` was *not* added to the committed file (Root cause 1 
 already have the matching pinned browser revision; that mismatch is a per-session sandbox fact, not
 a repo fact (see Root cause 1 above).
 
-**Still open**: `tests/test_functional_playwright.py` has the identical broken-glob pattern
+**Fixed 2026-12-10 (PW-CI)**: the globs below now use `"**/snapshots.csv"`-style patterns and the file passes on 1.44. Original note: `tests/test_functional_playwright.py` had the identical broken-glob pattern
 (`"**/raw.githubusercontent.com/**snapshots.csv"` etc., ~10 occurrences) and multiple
 `wait_until="networkidle"` calls, with no CDN stubs — same three root causes, much larger surface
 area (10+ test methods across ~1100 lines). Not fixed yet; flagged for whoever picks it up next.
@@ -196,3 +196,8 @@ Local run recipe: `pip install playwright` (any version), then symlink the prein
 to the revision it wants, e.g.
 `ln -sfn /opt/pw-browsers/chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1255`.
 Files share ports (8191: preclose + manual_entry; 8184), so don't run them in parallel.
+
+**Testing under CI's exact pins (1.44 + Python 3.12) in a cloud session (2026-12-10):**
+`uv venv -p /usr/bin/python3.12 V && VIRTUAL_ENV=V uv pip install -r requirements-test.txt -r requirements-dev.txt`,
+then give 1.44 its browser path: `mkdir -p /opt/pw-browsers/chromium-1117 && ln -s /opt/pw-browsers/chromium-1243/chrome-linux64 /opt/pw-browsers/chromium-1117/chrome-linux`.
+(Python 3.13 can't build 1.44's pinned greenlet.)
