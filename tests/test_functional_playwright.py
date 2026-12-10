@@ -157,13 +157,13 @@ class TestPWALookbackWindows:
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
                 # Intercept CSV fetches and return fixture data.
-                page.route("**/raw.githubusercontent.com/**sectors/snapshots.csv",
+                page.route("**/sectors/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**sectors/deltas.csv",
+                page.route("**/sectors/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**industries/snapshots.csv",
+                page.route("**/industries/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**industries/deltas.csv",
+                page.route("**/industries/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 # Silence non-critical network calls.
                 page.route("**/data/fetch_log.csv",
@@ -249,9 +249,9 @@ class TestPWALookbackWindows:
                 page = ctx.new_page()
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=custom_delta, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -308,9 +308,9 @@ class TestPWALookbackWindows:
                 page = ctx.new_page()
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -370,15 +370,15 @@ class TestPWAIntro:
             ctx.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
 
         for pattern in [
-            "**/raw.githubusercontent.com/**snapshots.csv",
-            "**/raw.githubusercontent.com/**sectors/snapshots.csv",
-            "**/raw.githubusercontent.com/**industries/snapshots.csv",
+            "**/snapshots.csv",
+            "**/sectors/snapshots.csv",
+            "**/industries/snapshots.csv",
         ]:
             page.route(pattern, lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
         for pattern in [
-            "**/raw.githubusercontent.com/**deltas.csv",
-            "**/raw.githubusercontent.com/**sectors/deltas.csv",
-            "**/raw.githubusercontent.com/**industries/deltas.csv",
+            "**/deltas.csv",
+            "**/sectors/deltas.csv",
+            "**/industries/deltas.csv",
         ]:
             page.route(pattern, lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
         page.route("**/data/fetch_log.csv",
@@ -658,9 +658,9 @@ class TestPWAHub:
 
     def _wire_routes(self, page):
         snap_body, delta_body = _snapshot_csv(), _delta_csv()
-        page.route("**/raw.githubusercontent.com/**snapshots.csv",
+        page.route("**/snapshots.csv",
                    lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-        page.route("**/raw.githubusercontent.com/**deltas.csv",
+        page.route("**/deltas.csv",
                    lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
         page.route("**/data/fetch_log.csv",
                    lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -874,9 +874,9 @@ class TestPWAMomentum:
                 # Skip the first-run intro carousel so it doesn't intercept tab clicks.
                 context.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
                 page = context.new_page()
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))
@@ -1011,9 +1011,9 @@ class TestPWACardDeeplink:
                 ctx = browser.new_context(ignore_https_errors=True)
                 ctx.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
                 page = ctx.new_page()
-                page.route("**/raw.githubusercontent.com/**snapshots.csv",
+                page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
-                page.route("**/raw.githubusercontent.com/**deltas.csv",
+                page.route("**/deltas.csv",
                            lambda r: r.fulfill(body=delta_body, content_type="text/plain"))
                 page.route("**/data/fetch_log.csv",
                            lambda r: r.fulfill(body="", content_type="text/plain"))

@@ -226,32 +226,23 @@ Every code change to `scripts/` must include a corresponding test change in `tes
 | `compute_deltas.compute_momentum` | Score 0.0–1.0; single-row → NaN; all-NaN column excluded |
 | `compute_deltas._fmt` | NaN → `""`, None → `""`, valid float passes through |
 
-### New Playwright test files must be added to the CI ignore list
+### Playwright tests run in their own CI job (PW-CI, 2026-12-10)
 
-The `test` job in `.github/workflows/tests.yml` runs `pytest tests/ -v` with an explicit
-`--ignore=` list — it does **not** run `playwright install chromium`, so any test file that
-does `from playwright.sync_api import sync_playwright` will fail there with "Executable
-doesn't exist" (no browser binary), not with an assertion failure. As of this writing the
-ignored files are `test_collect_parsing.py`, `test_functional_playwright.py`,
-`test_pwa_picks_hod.py`, `test_pwa_picks_atr_earnings.py`, `test_pwa_focus_scoring.py`,
-`test_pwa_picks_chart.py`, `test_pwa_lookup_signal.py`, and `test_pwa_ai_group_chips.py`.
-The workflow file is the source of truth — this list is a snapshot and has drifted before
-(it was 4 entries stale as of the 2026-07-10 process audit).
+`.github/workflows/tests.yml` finds browser tests by grep: any `tests/test_*.py` with a line
+starting `from playwright` is skipped by the `test` job and run by the `playwright-test` job
+(which installs Chromium). **No hand-kept `--ignore=` list any more** — a new browser test file
+needs no workflow edit. The old list drifted twice (PR #232; the 2026-07-10 audit) and, because
+CI never ran those files, 17 failures sat unnoticed until 2026-12-10.
 
-**Rule:** any *new* `tests/test_*.py` file that imports Playwright must be added to that
-same `--ignore=` list in the same PR that adds the file. This was missed once (PR #232 —
-`tests/test_pwa_picks_chart.py` shipped without the ignore line, CI job `test` went red,
-fixed in a same-day follow-up commit) — treat a red `test` job with a Playwright
-"executable doesn't exist" error as this exact failure mode, not a real regression.
-
-Locally this is invisible if you happen to have Chromium already installed (`pip install
-playwright && python3 -m playwright install chromium`), since the test then just runs and
-passes — the gap only shows up in CI. Verify before pushing:
-```bash
-grep -l "sync_playwright" tests/test_*.py
-grep "ignore=" .github/workflows/tests.yml
-# every file in the first list must appear in the second
-```
+Rules for a new browser test so it passes in CI and stays deterministic:
+- Import Playwright as `from playwright.sync_api import ...` (that's what the grep keys on).
+- Use a port no other test file uses (files run one after another, but a shared port is a trap
+  when someone runs them in parallel locally).
+- Stub every data file the tab reads (e.g. `pre_close_latest.csv` and `atrp_latest.json`, not
+  just `morning_latest.csv`), set `fvt_intro_seen_v3`, and register broad route globs **before**
+  specific ones — Playwright runs the last-registered match first.
+- Glob patterns: `"**/picks_latest.csv"` works on the pinned 1.44; `"**/host/**picks_latest.csv"`
+  silently never matches there.
 
 > **Known gap (separate issue, don't confuse the two):** verifying a *new* Playwright test
 > inside a Claude Code cloud session hits a different problem — the pinned `playwright==1.44.0`

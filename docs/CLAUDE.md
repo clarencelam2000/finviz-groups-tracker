@@ -217,7 +217,7 @@ there is no resolve step and no ticker input in this UI at all.
   `state.watchlistData`.
 - Signed-out tap opens the panel showing a sign-in nudge only ("Session expired — sign in on
   the Positions tab…") — no add attempted, same wording convention as `watchAddErrorText`.
-- Tests: `tests/test_pwa_quick_watch.py` (Playwright — in the CI `--ignore=` list).
+- Tests: `tests/test_pwa_quick_watch.py` (Playwright — runs in CI's `playwright-test` job).
 
 ## AI tab — spend card (AI-WALLET-PWA, 2026-09-11)
 
@@ -238,9 +238,8 @@ reset-on-`__refresh()` convention as the rest of the AI tab's data (`loadAI`/`st
 - **Budget bar is a display ceiling, not an enforcement mechanism** — mirrors
   `SPEND_SOFT_BUDGET_USD`'s own doc note (scripts/CLAUDE.md, root CLAUDE.md § AI spend
   controls): going over it shows a red bar + explicit "nothing is blocked" copy rather than
-  implying a hard stop. Tested in `tests/test_pwa_ai_spend.py` (Playwright — in the CI
-  `--ignore=` list, see `.claude/rules/branch-commit-discipline.md` § New Playwright test
-  files).
+  implying a hard stop. Tested in `tests/test_pwa_ai_spend.py` (Playwright — runs in CI's
+  `playwright-test` job, see `.claude/rules/branch-commit-discipline.md` § Playwright tests).
 
 ## Morning tab (WS3, ADR-013)
 
@@ -610,8 +609,8 @@ toggles) and freeze-confirms exactly like the Morning "I took it" flow (`manualC
   the already-fetched lookup data, no extra network call) and calls `switchTab('positions')`. If not
   signed in, the Positions tab's own sign-in gate handles it — the form only renders under the
   signed-in branch.
-- Tests: `tests/test_pwa_manual_entry.py` (Playwright — in the CI `--ignore=` list, see
-  `.claude/rules/branch-commit-discipline.md` § New Playwright test files).
+- Tests: `tests/test_pwa_manual_entry.py` (Playwright — runs in CI's `playwright-test`
+  job, see `.claude/rules/branch-commit-discipline.md` § Playwright tests).
 
 ## Cutting a release ("What's New") — 3 steps, always together
 
