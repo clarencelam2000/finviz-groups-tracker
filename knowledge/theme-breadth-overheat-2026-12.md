@@ -113,3 +113,39 @@ it: after a breadth rollover they made new highs faster than on an average day.
 **Not yet measured:** constituent-level max gain/loss (the names actually traded); R outcomes of
 breakouts taken in hot vs cool themes (R-expectancy harness); length/peak of the hot zone as a
 predictor of base length; price-new-high-on-lower-breadth divergence.
+
+## Per theme, plus zone length, divergence and lead time (owner ask, same day)
+
+Owner: don't pool the 9 themes. Each theme vs its own average day. Rollover = 10 SMA line falls
+below 75% within 5 sessions of a hot day (both ≥ 85%); zone high = highest close since the zone
+started. "Days" = sessions to a close above the zone high; "drop" = % of events with a ≥5% low
+before that.
+
+| Theme | 2y rollover n | 2y days / drop | 2y all-days days / drop | 2026 n | 2026 days / drop | 2026 all-days |
+|---|---|---|---|---|---|---|
+| Cybersecurity | 9 | 23 / 44% | 16 / 46% | 6 | **24 / 67%** | 14 / 44% |
+| Cloud | 8 | 10.5 / 25% | 14 / 46% | 5 | 13 / 40% | 16 / 53% |
+| Internet | 2 | 3.5 / 0% | 13 / 46% | 1 | 6 / 0% | 13 / 44% |
+| Clean energy | 7 | 4 / 43% | 13.5 / 53% | 1 | 60 / 100% | 30.5 / 68% |
+| Grid | 8 | 2.5 / 13% | 7.5 / 37% | 3 | 2 / 0% | 8.5 / 53% |
+| Semis | 18 | 2 / 17% | 6 / 41% | 10 | 2 / 20% | 5.5 / 50% |
+| 5G/networks | 5 | 3 / 0% | 5 / 30% | 1 | 2 / 0% | 5 / 39% |
+| Industrial | 10 | 2.5 / 10% | 7.5 / 40% | 3 | 1 / 0% | 15.5 / 57% |
+| Autos/EV | 6 | 6.5 / 17% | 7 / 39% | 2 | 32 / 50% | 8.5 / 51% |
+
+Only cybersecurity shows the base (2026 clearly, 2y mildly). Elsewhere a rollover was followed by
+a faster new high and fewer 5% drops than the theme's average day. Counts per theme are small
+(1–18); don't size on single-theme numbers.
+
+**Zone length / peak (idea 10):** no relationship with base length (Spearman ≈ 0 for hot days,
+span and peak vs sessions to new high). Zones of 2+ hot days were if anything milder (3 sessions,
+17% drop) than 1-day zones (6, 26%).
+
+**Divergence (idea 11):** ETF new 20-day closing high while the 21 EMA line is ≥15 pts below its
+prior-20-session peak (which was ≥ 80%). 44 events over 9 themes; new high again in 1–2.5
+sessions median, max 10d loss −0.6% to −1.7% in most themes. Not a warning sign in this data.
+
+**Lead time (idea 12):** sessions from breadth rollover to the ETF's first close below its 10 SMA.
+Median 1 (cyber, 5G) to 5 (semis, grid); price almost never broke first (0–12.5%). Breadth
+rolls over first, which is also why the price-only rollover reads worse than breadth in most
+themes: it fires later, after more of the drop.
