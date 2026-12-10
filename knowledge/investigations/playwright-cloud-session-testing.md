@@ -176,3 +176,23 @@ third-party content can't be visually confirmed in this sandbox — only the sur
 (does the iframe get inserted with the right `src`, does it lazy-load, does the toggle work) — actual
 visual rendering needs a check in a real browser outside the sandbox (e.g. after deploying to GitHub
 Pages).
+
+## 2026-12-10 — Two more traps that hid 17 failing PWA tests (PW-HERMETIC)
+
+CI skips every Playwright file, so these sat red for weeks. None were app bugs.
+
+1. **Route order is last-registered-first.** Playwright runs the matching handlers in the
+   *reverse* of registration order. Several tests registered a specific stub
+   (`**/positions/preclose`, `**/positions/*/ack-stop`, ...) *before* the broad
+   `**/positions**`, with a comment claiming that was the safe order. It is the wrong order: the
+   broad handler swallowed the specific calls. Register broad globs first, specific stubs last.
+2. **Stub every live data file the tab reads.** The Morning tab defaults to whichever of
+   `morning_latest.csv` / `pre_close_latest.csv` has the newer `collected_at`, and cards read
+   `atrp_latest.json`. A test that stubs only the morning file shows live pre-close data after
+   ~15:30 ET (time-of-day flaky); an unstubbed ATRP file adds rows when the fixture ticker is in
+   today's live file. Also set `fvt_intro_seen_v3` or the first-visit intro overlay eats clicks.
+
+Local run recipe: `pip install playwright` (any version), then symlink the preinstalled browser
+to the revision it wants, e.g.
+`ln -sfn /opt/pw-browsers/chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1255`.
+Files share ports (8191: preclose + manual_entry; 8184), so don't run them in parallel.

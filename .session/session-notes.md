@@ -378,3 +378,16 @@ Status: PR open, safe to close after merge.
 - Tests: `tests/test_pwa_pick_filters.py` 12/12 (3 new). Real-data browser run, no page errors. `test_generate_ai.py` 11 failures here are pre-existing (missing AI lib in this container).
 - Open for the owner: tape jump keeps other saved filters on; group filter persists until cleared. OVERHEAD-6 sort half still open.
 - Review follow-up (same PR #484): `group` filter is now session-only (stripped in save/load), badge-count note qualified to "when your other filters are off". Test `test_group_filter_is_session_only`.
+
+---
+## 2026-12-10 — Playwright PWA tests: 17 silent failures fixed (PW-HERMETIC)
+
+**Status:** PR open for owner merge; safe to close. Tests only, no app or data change.
+**Why:** asked for the highest-value autonomous work. CI ignores all 21 Playwright files, so the Positions/pre-close/Morning UI had no working safety net.
+**Found and fixed (all test bugs, none in the app):**
+- Route order: Playwright runs matching routes last-registered-first; `**/positions**` was registered last and swallowed `/positions/preclose`, `ack-stop`, `confirm-exit`, `still-holding` (4 preclose + 4 positions tests).
+- Live-data leaks: 4 files didn't stub `pre_close_latest.csv`, so after 15:30 ET the live pre-close read replaced the fixture (2 take-it tests); `test_pwa_morning` didn't stub `atrp_latest.json` (closes TEST-MORNING-VOLSETUP).
+- `test_functional_playwright.py`: 6 PWA tests blocked by the first-visit intro overlay; 2 pinned stale values (Guide chip count 7, seen-release 2026.06.20) now derived.
+**Checks:** every Playwright file passes locally (21 files, run with the symlink recipe in `knowledge/investigations/playwright-cloud-session-testing.md`). Regular suite: 1118 pass, 11 `test_generate_ai.py` failures pre-existing (container lacks the AI lib).
+**Next:** PW-CI (run the Playwright files in CI so this can't recur) — fits CI-GATES #475.
+
