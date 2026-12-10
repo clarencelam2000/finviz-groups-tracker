@@ -102,6 +102,9 @@ ENTRY_WINDOW_SESSIONS = 1
 #            (stop -> breakeven), trail the rest on a close below the 10SMA.
 EXIT_RULES = ["ema21", "sma50", "engine", "ariel"]
 # Engine constants mirror worker-positions ENGINE_CONFIG (keep in step if those change).
+# Guarded by tests/test_engine_parity.py (REPO-GUARDS-2): the constants are compared with
+# advance.js, and _manage_engine is run on the shared fixture tests/fixtures/engine_parity.json
+# that advance.js generates (worker-positions/test/parity/gen_engine_parity.mjs).
 ENGINE_BREAKEVEN_R = 1.0
 ENGINE_TRIM_START_ATR, ENGINE_TRIM_PCT = 7, 0.1
 ENGINE_TWO_CLOSE_EXIT = 2
