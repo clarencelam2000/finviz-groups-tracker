@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.10.5",
+  "current": "2026.12.10.6",
   "releases": [
     {
-      "version": "2026.12.10.5",
+      "version": "2026.12.10.6",
       "date": "2026-12-10",
       "title": "Picks rows: chips no longer cover the numbers",
       "tag": "fix",
@@ -10,6 +10,17 @@
       "notes": [
         "On a phone, chips like Overhead, Near high, extended and 3-up +X ATR used to spill over the extension number next to the ticker. They now sit on their own line under the ticker and company name.",
         "The Focus score and the earnings E badge stay next to the ticker."
+      ]
+    },
+    {
+      "version": "2026.12.10.5",
+      "date": "2026-12-10",
+      "title": "Participation: choose the minimum stocks per industry",
+      "tag": "improvement",
+      "tab": "strength",
+      "notes": [
+        "New Min stocks pills (8 / 15 / 25 / 35) on the Participation view. The choice hides industries with fewer stocks from the list and sets which industries count toward a broad thrust. It is remembered between visits.",
+        "The broad-thrust card now reads 'X of Y industries with M+ stocks' and 'Thrust in the 21 days up to <date>'."
       ]
     },
     {
