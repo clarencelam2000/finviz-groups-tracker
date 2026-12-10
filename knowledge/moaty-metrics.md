@@ -149,6 +149,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   `breadth_recent.json` (PWA). Per Finviz industry: members = up to 40 largest stocks worth
   $1B+ (screener, weekly refresh); `pct_above_21ema` = % closing above EMA(21),
   `pct_above_10sma` = % above SMA(10).
+- **Themes (THEME-BREADTH-THEMES):** the same columns for Finviz themes (`basket_type`
+  `theme`, members in `theme_members.json`, PWA file `breadth_recent_theme.json`). A stock in
+  more than `THEME_MAX_SHARED` (3) themes is dropped from all of them before computing.
 - **Thrust / broad thrust:** computed in the PWA (`PART_*` constants), never stored. Research:
   `knowledge/theme-breadth-overheat-2026-12.md`.
 - **User one-liner:** "How many of an industry's biggest stocks are trading above their 21-day

@@ -50,7 +50,7 @@ jobs:
         run: |
           pip install -r requirements.txt
           playwright install chromium --with-deps
-      - name: Compute industry breadth
+      - name: Compute industry and theme breadth
         env:
           REFRESH: ${{ inputs.refresh_members && '--refresh-members' || '' }}
           BACKFILL: ${{ inputs.backfill && '--backfill' || '' }}

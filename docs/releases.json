@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.11.1",
+  "current": "2026.12.11.2",
   "releases": [
+    {
+      "version": "2026.12.11.2",
+      "date": "2026-12-11",
+      "title": "Participation: themes",
+      "tag": "feature",
+      "tab": "strength",
+      "notes": [
+        "New Industries / Themes toggle on Strength → Participation.",
+        "Themes are Finviz's 40 themes. Stocks that sit in 4 or more themes are removed, so a mega-cap doesn't count in every theme.",
+        "The broad-thrust line still comes from industries; in Themes it lists the themes that thrust in the 21 days up to it."
+      ]
+    },
     {
       "version": "2026.12.11.1",
       "date": "2026-12-11",
