@@ -714,7 +714,10 @@
       currentAiDate: null,
       participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
       participationSort: 'b21',
-      participationMin: PART_MIN_STOCKS_DEFAULT,
+      // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
+      // that const here: it is declared below `state`, so referencing it threw a TDZ
+      // ReferenceError at startup and stopped the whole app (PART-TDZ, 2026-12-10).
+      participationMin: null,
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
       loading: false,
       expandedName: null,
