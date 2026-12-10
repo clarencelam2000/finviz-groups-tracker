@@ -327,3 +327,16 @@ Real-time split: LAG sessions after the confirmation day, early thrusters with %
 
 Read: early thrusters that still hold their breadth a week later keep leading. A fade is not a
 reliable negative on its own.
+
+---
+
+## Build (2026-12-10): what shipped
+
+- `scripts/theme_breadth.py` + `theme_breadth.yml` (after Daily Picks), `data/themes/`
+  (`breadth.csv`, `breadth_recent.json`, `industry_members.json`). PWA: Strength tab → Participation.
+- Fresh members from the Finviz screener: 144 industries, 2,083 slots; 95 reach 8+ names, 46 reach
+  15+ (the episode set). Finviz started returning HTTP 429 after ~200 quick requests; the script
+  backs off 30/90 s and keeps going.
+- On the fresh members the broad-thrust dates (n ≥ 15) are 2025-04-24, 2025-10-24, 2025-11-26,
+  2026-01-06, 2026-04-08, 2026-06-15, 2026-08-04, 2026-12-01. The 12/1 one counts 18 of 46
+  (13 of 46 on the stale fasiha lists). Backfill uses today's members for past dates (survivorship).
