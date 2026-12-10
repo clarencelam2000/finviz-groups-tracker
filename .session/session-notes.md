@@ -368,3 +368,11 @@ collection errors are identical on the untouched base (container env), not from 
 Status: safe to close.
 - Reviewed #482 (earnings / MA-distance / Focus ≥ filters). Checked: `parseEarningsInfo` always returns a numeric `daysUntil` (no null>=0 trap), Focus is scored once on the pre-filter pool and reused by the filter, badges and ranking, Morning re-derives distances on the live row. CI green. Squash-merged.
 - SPRINT: PICK-FILTERS-MORE → Done; new PICK-FILTERS-NEXT backlog lists next filter candidates (group/sector, overhead, price, bucket), waiting on the owner's pick.
+
+---
+## 2026-12-10 — Theme breadth "overheat" replication (THEME-BREADTH research)
+
+**Status:** PR open (docs only); safe to close.
+**Why:** owner shared a TSF post (cyber theme tops when most names are above 10 SMA + 21 EMA) and asked to replicate and test for any theme.
+**Landed:** `knowledge/theme-breadth-overheat-2026-12.md`; SPRINT row THEME-BREADTH. Rebuilt the measure from CIBR holdings + Yahoo bars (83/80% vs their 83/85% on 12-09). Tested 9 First Trust themes, 55 events: no top over 10–20 sessions (+1.4pp vs SPY at 20d, new high in median 2 sessions); small 5d pause, worse with SPY below its 50 SMA (11 events).
+**Next:** owner decides whether to build theme breadth into the app (THEME-BREADTH). Scratch code lived in the session scratchpad only.
