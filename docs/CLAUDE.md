@@ -56,7 +56,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `LAUNCH_TIGHT_RANGE_ATR` / `LAUNCH_TIGHT_RANGE_BARS` / `LAUNCH_TIGHT_MIN_BARS` | `1.0` / `5` / `3` | Coiled tightness test (2026-12-06): mean of the last 5 positive `range_atr_spark` values must be `<` 1.0 (needs >= 3 valid bars). Names with less history fall back to `LAUNCH_TIGHT_VOL_RATIO`. Display-only. Picked from the 2026-12-04 pool, no outcome study. |
 | `LAUNCH_TIGHT_VOL_RATIO` | `0.9` | Coiled tightness fallback: Finviz `Volatility W / Volatility M` `<` this when there is no range history. Plain W<M is true for ~90% of the pool, so a ratio is needed (pool median 0.77). Display-only. |
 | `CHIP_AT_20MA_ATR` / `CHIP_NEAR_50MA_ATR` | `0.5` / `1.0` | Position chips (`computePositionChips()`): "At 20MA" = within this many ATR of the 20MA and above the 50MA; "Near 50MA" = within this many ATR of the 50MA and above the 200MA. "At high" has no constant (52W High distance >= 0). Neutral colour, display-only. |
-| `PICK_FILTERS_KEY` / `PICK_FILTER_CHIPS` | `'fvt_pick_filters_v1'` / 6 labels | Pick filters (PICK-FILTERS, 2026-12-09): localStorage key for the user's saved filters, and the chip vocabulary (position chips + launch-ready labels). No numeric threshold: the owner types their own $ volume / ADR % values. See § Pick filters. |
+| `PICK_FILTERS_KEY` / `PICK_FILTER_CHIPS` / `PICK_FILTER_BUCKETS` | `'fvt_pick_filters_v1'` / 6 labels / 6 buckets | Pick filters (PICK-FILTERS, 2026-12-09): localStorage key for the user's saved filters, and the chip vocabulary (position chips + launch-ready labels). No numeric threshold: the owner types their own $ volume / ADR % values. See § Pick filters. |
 | `ATR_EXT_PENALTY_START` | `2.5` | Focus-score extension penalty ramp start; 0 penalty below this, ramps to `PENALTY_MAX` at `ATR_EXT_ACTIONABLE`. |
 | `PENALTY_MAX` | `0.5` | Max Focus extension-discount fraction (50% haircut at 4×). `score = base × (1 − penalty_fraction)`, always ∈ [0, 1]. |
 | `FOCUS_W_GROUP` | `0.2` | Focus score weight for the group-strength component. Since EMRG-15 (`display_methodology.json` v9) the component is the group's percentile among ALL industries today (`focusGroupPercentiles()`, needs industry deltas — `loadPicks` now loads them): sustained strength (rank_month+quarter+half), or for Rotation-tagged groups the better of that and its `regime_short_long` percentile. Falls back to raw `grp_sum_mid_rank` if industry deltas fail to load. Lowered from `0.4` on 2026-07-16 (`display_methodology.json` v3); freed weight moved to `FOCUS_W_QUIET`. |
@@ -368,7 +368,7 @@ the empty state — a 404 is expected, never an error.
 
 A collapsible **Filters** bar at the top of Picks (`#picks-filters`, filled by `renderPicks()`)
 and Morning (inside `#morning-list`, built by `renderMorning()`). One filter set,
-`state.pickFilters = {minDolVolM, adrMin, adrMax, earnDays, maxExt20, maxExt50, minFocus, chips[]}`, shared by both tabs and saved to
+`state.pickFilters = {minDolVolM, adrMin, adrMax, earnDays, maxExt20, maxExt50, minFocus, priceMin, priceMax, maxOffHigh, sectors[], group, buckets[], chips[]}`, shared by both tabs and saved to
 localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/closed is session-only.
 
 - **Logic (`passesPickFilters(row, f, launchLabel, focusScore)`): AND between groups, OR within the chip
@@ -386,6 +386,22 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
     Picks scores the **pre-filter** pool once (`preFilterScored`) and the filter, All-view badges
     and Focus ranking all read it, so a user filter never re-scores the names it keeps (before
     2026-12-10 Focus view re-scored the filtered pool). Morning uses `_morningFocusMap` (same).
+- **Added 2026-12-10 (PICK-FILTERS-NEXT):**
+  - `priceMin` / `priceMax`: the row's `Price` (Morning: live). Missing is hidden.
+  - `maxOffHigh` N: within N% of the 52-week high (`-52W High`). At/above the high passes. A
+    finer, numeric version of the `Overhead` chip (> `LAUNCH_OVERHEAD_PCT` 20% below the high).
+  - `sectors[]` (OR within): `pickRowSector()` maps the row's group through `state.taxonomy`
+    (`finviz_sector_industry_map.json`, loaded by the bar on first open). Unknown sector is hidden.
+  - `group`: one industry group (`pickRowGroup()` = `group` column, falls back to `Industry`).
+    Dropdown lists the groups in the pool with counts. **Session-only:** `savePickFilters()` and
+    `loadPickFilters()` both drop `group`, so it never survives an app reopen (owner 2026-12-10).
+  - `buckets[]` (OR within): `list_category`, labels in `PICK_FILTER_BUCKETS`. Morning tests the
+    Morning row's own `list_category`/`group`, not the joined EOD row's.
+  - **TAPE-4:** the Today tape's "N picks" badge and the group card's "View →" call
+    `showPicksForGroup(name)`: sets only `group` (other saved filters stay) and opens Picks.
+    `picksFromGroupToday()` now counts rows passing `passesPicksBaseFilter`, so the badge number
+    matches the list it opens when no other filters are on (before, it counted raw rows, e.g. 3
+    vs 2 shown). It does not apply the Ariel-match or user filters, which stay on after the tap.
 - Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
   card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
 - Facts only: the owner enters their own values; no defaults, no advice copy.

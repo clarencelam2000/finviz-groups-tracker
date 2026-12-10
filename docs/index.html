@@ -558,7 +558,8 @@
       // Pick filters (PICK-FILTERS, owner yes 2026-12-09): one filter set shared by the Picks and
       // Morning tabs, persisted in localStorage (PICK_FILTERS_KEY). AND between groups, OR within
       // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
-      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, maxExt20: null, maxExt50: null, minFocus: null, chips: [] },
+      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, maxExt20: null, maxExt50: null, minFocus: null,
+                     priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [] },
       pickFiltersOpen: false,   // panel expanded? session-only
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
       // expanded, matching pre-existing behavior) — the user collapses buckets manually via
@@ -4972,20 +4973,46 @@
     const PICK_FILTERS_KEY = 'fvt_pick_filters_v1';
     // Chip vocabulary = computePositionChips() labels + computeLaunchReady() labels.
     const PICK_FILTER_CHIPS = ['At high', 'At 20MA', 'Near 50MA', 'Coiled', 'Near high, extended', 'Overhead'];
+    // Pick bucket (list_category) vocabulary + display names, in the Picks All-view order.
+    // PICK-FILTERS-NEXT (owner yes 2026-12-10). Not tunable — mirrors the selector's buckets.
+    const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
     function normalizePickFilters(p) {
       const num = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
+      const strs = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : [];
       p = p || {};
       return {
         minDolVolM: num(p.minDolVolM), adrMin: num(p.adrMin), adrMax: num(p.adrMax),
         earnDays: num(p.earnDays), maxExt20: num(p.maxExt20), maxExt50: num(p.maxExt50),
         minFocus: num(p.minFocus),
+        priceMin: num(p.priceMin), priceMax: num(p.priceMax), maxOffHigh: num(p.maxOffHigh),
+        sectors: strs(p.sectors),   // not checked against the taxonomy: it may not be loaded yet
+        group: typeof p.group === 'string' && p.group ? p.group : null,
+        buckets: strs(p.buckets).filter(b => b in PICK_FILTER_BUCKETS),
         chips: Array.isArray(p.chips) ? p.chips.filter(c => PICK_FILTER_CHIPS.includes(c)) : [],
       };
     }
     function pickFiltersActiveCount(f) {
       return (f.minDolVolM != null ? 1 : 0) + (f.adrMin != null || f.adrMax != null ? 1 : 0)
         + (f.earnDays != null ? 1 : 0) + (f.maxExt20 != null || f.maxExt50 != null ? 1 : 0)
-        + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0);
+        + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0)
+        + (f.priceMin != null || f.priceMax != null ? 1 : 0) + (f.maxOffHigh != null ? 1 : 0)
+        + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0);
+    }
+    // A pick's industry group = its `group` column (the industry the selector picked it from;
+    // equals Finviz `Industry` on every row today), falling back to `Industry`.
+    function pickRowGroup(r) { return (r && (r.group || r.Industry)) || ''; }
+    // Sector from finviz_sector_industry_map.json (state.taxonomy, loaded on demand by the bar).
+    // '' while the taxonomy isn't loaded or the industry isn't in it.
+    let _pfSectorIdx = null, _pfSectorIdxFor = null;
+    function pickRowSector(r) {
+      const tax = (typeof state !== 'undefined' && state.taxonomy) || null;
+      if (!tax) return '';
+      if (_pfSectorIdxFor !== tax) {
+        _pfSectorIdx = {};
+        Object.entries(tax).forEach(([sec, inds]) => (inds || []).forEach(i => { _pfSectorIdx[i] = sec; }));
+        _pfSectorIdxFor = tax;
+      }
+      return _pfSectorIdx[pickRowGroup(r)] || '';
     }
     // r: the row as the card shows it (Picks: basis-derived display row; Morning: the
     // live-merged setupRowForCard row). launchLabel: the Launch-ready label the card shows —
@@ -4999,6 +5026,13 @@
     //                 basis computes them). Missing = hidden; below the MA (negative) passes.
     //   minFocus    — Focus score ≥ N (entered 0–100, like the card's "Focus 72%"). Names that
     //                 aren't Focus candidates have no score and are hidden.
+    // PICK-FILTERS-NEXT (owner yes 2026-12-10):
+    //   priceMin/Max — the row's Price (Morning: the live price). Missing = hidden.
+    //   maxOffHigh N — within N% of the 52-week high (Finviz '52W High', e.g. -12% = 12% below).
+    //                  At/above the high passes. A finer version of the 'Overhead' chip (> 20%).
+    //   sectors[]    — OR within; sector via pickRowSector(). Unknown sector = hidden.
+    //   group        — one industry group (pickRowGroup). Set by the tape "N picks" badge too.
+    //   buckets[]    — OR within; the row's list_category (Rotation, Leaders, ...).
     function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
       if (f.minDolVolM != null) {
@@ -5025,6 +5059,19 @@
       if (f.minFocus != null) {
         if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;
       }
+      if (f.priceMin != null || f.priceMax != null) {
+        const px = _pF(r.Price);
+        if (isNaN(px)) return false;
+        if (f.priceMin != null && px < f.priceMin) return false;
+        if (f.priceMax != null && px > f.priceMax) return false;
+      }
+      if (f.maxOffHigh != null) {
+        const off = -_pF(r['52W High']);   // % below the 52-week high; ≤ 0 = at/above it
+        if (isNaN(off) || off > f.maxOffHigh) return false;
+      }
+      if (f.sectors.length && !f.sectors.includes(pickRowSector(r))) return false;
+      if (f.group != null && pickRowGroup(r) !== f.group) return false;
+      if (f.buckets.length && !f.buckets.includes(r.list_category)) return false;
       if (f.chips.length) {
         const labels = computePositionChips(r).map(c => c.label);
         const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(r) || {}).label;
@@ -5034,10 +5081,12 @@
       return true;
     }
     function loadPickFilters() {
-      try { state.pickFilters = normalizePickFilters(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}')); } catch (e) {}
+      try { state.pickFilters = normalizePickFilters(Object.assign(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}'), { group: null })); } catch (e) {}
     }
     function savePickFilters() {
-      try { localStorage.setItem(PICK_FILTERS_KEY, JSON.stringify(state.pickFilters)); } catch (e) {}
+      // `group` is session-only (owner 2026-12-10): a tape-badge tap must not leave Picks narrowed
+      // to one group on the next visit. Stripped here and on load.
+      try { localStorage.setItem(PICK_FILTERS_KEY, JSON.stringify(Object.assign({}, state.pickFilters, { group: null }))); } catch (e) {}
     }
     function rerenderPickFilterTabs() {
       // Only the visible tab; the other re-reads state.pickFilters on its next render.
@@ -5058,6 +5107,21 @@
       savePickFilters();
       rerenderPickFilterTabs();
     };
+    window.__togglePickFilterList = function (key, value) {   // key: 'sectors' | 'buckets'
+      const cur = state.pickFilters[key] || [];
+      const next = cur.includes(value) ? cur.filter(x => x !== value) : cur.concat([value]);
+      state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { [key]: next }));
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    // TAPE-4: the tape's "N picks" badge and the group card's "View →" land on Picks filtered to
+    // that one group. Only the group filter changes; the owner's other saved filters stay. The group
+    // filter is session-only (not saved), so it's gone on the next app open.
+    function showPicksForGroup(name) {
+      state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { group: name }));
+      savePickFilters();
+      switchTab('picks');
+    }
     window.__clearPickFilters = function () {
       state.pickFilters = normalizePickFilters({});
       savePickFilters();
@@ -5081,6 +5145,22 @@
           <button class="text-slate-500 hover:text-slate-300 underline" onclick="__clearPickFilters()">Clear</button>` : ''}
         </div>`;
       if (!open) return `<div class="mb-2">${head}</div>`;
+      if (state.taxonomy === null && !_pfTaxLoading) {   // sector chips need the taxonomy
+        _pfTaxLoading = true;
+        loadTaxonomy().then(() => { _pfTaxLoading = false; rerenderPickFilterTabs(); });
+      }
+      const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const cnt = chipCounts || {};
+      const listBtn = (key, value, label, n) => {
+        const on = f[key].includes(value);
+        return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" data-v="${esc(value)}" onclick="__togglePickFilterList('${key}', this.dataset.v)">${esc(label)}${n ? ` (${n})` : ''}</button>`;
+      };
+      const secCounts = cnt._sector || {}, grpCounts = cnt._group || {}, bktCounts = cnt._bucket || {};
+      const secList = [...new Set(Object.keys(secCounts).concat(f.sectors))].filter(Boolean).sort();
+      const bktList = Object.keys(PICK_FILTER_BUCKETS).filter(b => bktCounts[b] || f.buckets.includes(b));
+      const grpList = [...new Set(Object.keys(grpCounts).concat(f.group ? [f.group] : []))].filter(Boolean).sort();
+      const grpSel = `<select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200 max-w-[16rem]" onchange="__setPickFilter('group', this.value)">
+            <option value="">All groups</option>${grpList.map(g => `<option value="${esc(g)}"${g === f.group ? ' selected' : ''}>${esc(g)}${grpCounts[g] ? ` (${grpCounts[g]})` : ''}</option>`).join('')}</select>`;
       const chipBtn = label => {
         const on = f.chips.includes(label);
         const c = chipCounts && chipCounts[label] ? ` (${chipCounts[label]})` : '';
@@ -5098,14 +5178,28 @@
             <label class="flex items-center gap-1">50MA ≤ <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxExt50)}" placeholder="—" onchange="__setPickFilter('maxExt50', this.value)"></label>
             <label class="flex items-center gap-1">Hide earnings within <input type="number" min="0" step="1" inputmode="numeric" class="${inp}" value="${v(f.earnDays)}" placeholder="—" onchange="__setPickFilter('earnDays', this.value)">days</label>
           </div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="flex items-center gap-1">Price $<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.priceMin)}" placeholder="min" onchange="__setPickFilter('priceMin', this.value)">–<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.priceMax)}" placeholder="max" onchange="__setPickFilter('priceMax', this.value)"></label>
+            <label class="flex items-center gap-1">Within <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxOffHigh)}" placeholder="—" onchange="__setPickFilter('maxOffHigh', this.value)">% of 52W high</label>
+            <label class="flex items-center gap-1">Group ${grpSel}</label>
+          </div>
+          ${bktList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Bucket (any):</span>${bktList.map(b => listBtn('buckets', b, PICK_FILTER_BUCKETS[b], bktCounts[b])).join('')}</div>` : ''}
+          ${secList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Sector (any):</span>${secList.map(sc => listBtn('sectors', sc, sc, secCounts[sc])).join('')}</div>` : ''}
           <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
-          <div class="text-[10px] text-slate-500">$ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · groups combine with AND, chips with OR · names missing a value are hidden while that filter is on</div>
+          <div class="text-[10px] text-slate-500">$ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
         </div></div>`;
     }
+    let _pfTaxLoading = false;
+    // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
+    // sector chips, group dropdown and bucket chips. Labels never start with '_'.
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
-      const out = {};
+      const out = { _sector: {}, _group: {}, _bucket: {} };
+      const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
       items.forEach(({ row, launchLabel }) => {
         if (!row) return;
+        bump(out._sector, pickRowSector(row));
+        bump(out._group, pickRowGroup(row));
+        bump(out._bucket, row.list_category);
         const labels = computePositionChips(row).map(c => c.label);
         const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(row) || {}).label;
         if (lr) labels.push(lr);
@@ -10045,7 +10139,10 @@
       // Distances are re-derived on the live-merged row (fresh Price/SMA%), on the Last basis.
       const pfItems = enriched.map(e => {
         const row = Object.keys(e.setupRow).length ? e.setupRow : null;
-        return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last') } : null,
+        // list_category/group from the Morning row itself (the joined EOD row may be another bucket's).
+        return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last'),
+                              list_category: e.r0.list_category || row.list_category,
+                              group: e.r0.group || row.group } : null,
                  launchLabel: e.launchReady ? e.launchReady.label : null };
       });
       const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel, e.focusScore));
@@ -10433,8 +10530,10 @@
     // filter needed — and `group` is the plain lead column holding the selecting
     // group's name (not one of the frozen grp_* attribution columns).
     function picksFromGroupToday(name) {
+      // Count what the Picks tab will show for this group (base filter applied), so the tape
+      // badge / group card number matches the list it jumps to (TAPE-4).
       const rows = state.picksData || [];
-      return rows.filter(r => r.group === name).length;
+      return rows.filter(r => r.group === name && passesPicksBaseFilter(r)).length;
     }
 
     function renderGroupPeekBody(name, groupKey) {
@@ -10471,7 +10570,7 @@
       const picksLink = document.getElementById('peek-picks-link');
       if (picksLink) picksLink.addEventListener('click', () => {
         closeGroupPeek();
-        switchTab('picks');
+        showPicksForGroup(name);
       });
     }
 
@@ -10954,7 +11053,7 @@
     // Delegated: market tape chips re-render on every renderToday() pass.
     document.getElementById('market-tape').addEventListener('click', e => {
       const pk = e.target.closest('.tape-chip-picks');
-      if (pk) { e.stopPropagation(); switchTab('picks'); return; }
+      if (pk) { e.stopPropagation(); showPicksForGroup(pk.dataset.name); return; }
       const chip = e.target.closest('.tape-chip');
       if (chip) openGroupPeek(chip.dataset.name, 'industries');
     });
