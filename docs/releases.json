@@ -10,7 +10,8 @@
       "notes": [
         "New Participation view on the Strength tab: for each industry, the % of its biggest stocks (up to 40, worth $1B+) closing above the 21-day EMA and the 10-day SMA, with a 40-day line.",
         "A thrust is an industry going from 30% or less to 70%+ above the 21EMA within 10 sessions. When a quarter of industries thrust within 5 sessions, the view shows that broad thrust's date and which industries thrust first, with where each stands now.",
-        "Sort by 21EMA, 10SMA or name. Updated each evening after Picks."
+        "Sort by 21EMA, 10SMA or name. Updated each evening after Picks.",
+        "If an industry has no reading for the latest session, its row shows the date of its last reading."
       ]
     },
     {

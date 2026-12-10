@@ -22,16 +22,18 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const [thr, eps, last] = eval(
+const [thr, eps, last, lastIdx] = eval(
     grab('const PART_THRUST_LO', '    // Thresholds for the Rotation view')
   + grab('function partThrustIdx', '    async function loadParticipation')
-  + ';[partThrustIdx, partEpisodes, partLast]');
+  + ';[partThrustIdx, partEpisodes, partLast, partLastIdx]');
 const inp = JSON.parse(process.argv[2]);
 const out = {};
 for (const [k, v] of Object.entries(inp.thrust || {})) out[k] = thr(v);
 if (inp.data) out.episodes = eps(inp.data).episodes;
 out.last = last([1, null, 3, null]);
 out.lastNone = last([null]);
+out.lastIdx = lastIdx([1, null, 3, null]);
+out.lastIdxNone = lastIdx([null]);
 console.log(JSON.stringify(out));
 """
 
@@ -73,6 +75,8 @@ def test_thrust_skips_null_rows():
 def test_part_last():
     out = _run({"thrust": {}})
     assert out["last"] == 3 and out["lastNone"] is None
+    # A row whose newest value is older than the newest date must show its own as-of date.
+    assert out["lastIdx"] == 2 and out["lastIdxNone"] == -1
 
 
 def test_broad_episode_and_early_thrusters():
