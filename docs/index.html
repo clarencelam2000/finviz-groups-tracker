@@ -458,6 +458,8 @@
     // THEME-BREADTH: per-industry % of members above 10SMA / 21EMA, last ~130 sessions
     // (scripts/theme_breadth.py → data/themes/breadth_recent.json). Strength tab → Participation.
     const PARTICIPATION_URL = `${BASE}/themes/breadth_recent.json`;
+    // THEME-BREADTH-THEMES: the same shape for Finviz themes (names in 4+ themes removed).
+    const PARTICIPATION_THEME_URL = `${BASE}/themes/breadth_recent_theme.json`;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
     // WS5 phase 1 (#309): finviz-positions worker (D1-backed trade lifecycle store, auth
     // via bearer token — see worker-positions/README.md). Endpoint + localStorage key, not
@@ -718,6 +720,8 @@
       // that const here: it is declared below `state`, so referencing it threw a TDZ
       // ReferenceError at startup and stopped the whole app (PART-TDZ, 2026-12-10).
       participationMin: null,
+      participationKind: 'industry',  // 'industry' | 'theme' (session-only)
+      participationThemeData: null,   // breadth_recent_theme.json (null = not loaded, false = failed)
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
       loading: false,
       expandedName: null,
@@ -780,6 +784,9 @@
     //  - "Thrust first": industries whose thrust fell within PART_EARLY_LOOKBACK_DAYS calendar days
     //    up to and including the broad-thrust date.
     const PART_EARLY_LOOKBACK_DAYS = 21;
+    //  - Label only: mirrors scripts/theme_breadth.py THEME_MAX_SHARED (3) — a stock in more than
+    //    this many Finviz themes is left out of every theme basket. Keep the two equal.
+    const PART_THEME_MAX_SHARED = 3;
     //  - The broad-thrust line shows while the latest one is at most PART_EPISODE_SHOW_SESSIONS old.
     const PART_EPISODE_SHOW_SESSIONS = 40;
     //  - Sparkline length (sessions) on each industry row.
@@ -2912,6 +2919,21 @@
       return -1;
     }
 
+    // partThrustFirst(data, epDate, minNames): baskets in another set (themes) with >= minNames
+    // stocks whose thrust fell within PART_EARLY_LOOKBACK_DAYS calendar days up to epDate. The
+    // broad-thrust date itself always comes from industries (the research defined it there).
+    function partThrustFirst(data, epDate, minNames = PART_MIN_STOCKS_DEFAULT) {
+      const dates = (data && data.dates) || [];
+      const day = _partDay(epDate);
+      return Object.entries((data && data.baskets) || {})
+        .filter(([, b]) => (b.n || 0) >= minNames)
+        .filter(([, b]) => partThrustIdx(b.b21 || []).some(t => {
+          const d = _partDay(dates[t]);
+          return d <= day && day - d <= PART_EARLY_LOOKBACK_DAYS;
+        }))
+        .map(([name]) => name).sort();
+    }
+
     async function loadParticipation(force = false) {
       if (!force && state.participationData !== null) return;
       try {
@@ -2919,6 +2941,16 @@
         state.participationData = res.ok ? await res.json() : false;
       } catch {
         state.participationData = false;
+      }
+    }
+
+    async function loadParticipationThemes(force = false) {
+      if (!force && state.participationThemeData !== null) return;
+      try {
+        const res = await fetch(`${PARTICIPATION_THEME_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.participationThemeData = res.ok ? await res.json() : false;
+      } catch {
+        state.participationThemeData = false;
       }
     }
 
@@ -2943,14 +2975,26 @@
     }
 
     function renderParticipation(container) {
-      const data = state.participationData;
-      if (data === null) {
+      const isTheme = state.participationKind === 'theme';
+      const indData = state.participationData;
+      const themeData = state.participationThemeData;
+      if (indData === null || (isTheme && themeData === null)) {
         container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading participation…</p>';
-        loadParticipation().then(() => { if (state.tab === 'strength' && state.strengthView === 'participation') renderStrength(); });
+        Promise.all([loadParticipation(), isTheme ? loadParticipationThemes() : null])
+          .then(() => { if (state.tab === 'strength' && state.strengthView === 'participation') renderStrength(); });
         return;
       }
-      if (!data || !(data.dates || []).length) {
-        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Participation data didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button></p>';
+      // Industries always load: they define the broad-thrust date in both views.
+      const data = isTheme ? themeData : indData;
+      const kindBtn = (k, label) => `<button class="part-kind-btn flex-1 py-1 rounded-md text-xs font-medium ${state.participationKind === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-kind="${k}">${label}</button>`;
+      const kindBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${kindBtn('industry', 'Industries')}${kindBtn('theme', 'Themes')}</div>`;
+      const wireKind = () => container.querySelectorAll('.part-kind-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationKind = btn.dataset.kind;
+        renderStrength();
+      }));
+      if (!indData || !(indData.dates || []).length || !data || !(data.dates || []).length) {
+        container.innerHTML = kindBar + '<p class="text-slate-500 text-sm text-center py-8">Participation data didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button></p>';
+        wireKind();
         return;
       }
       const dates = data.dates;
@@ -2960,9 +3004,12 @@
       try { const v = +localStorage.getItem(PART_MIN_STOCKS_KEY); if (PART_MIN_STOCKS_CHOICES.includes(v)) minN = v; } catch (_) {}
       if (!PART_MIN_STOCKS_CHOICES.includes(minN)) minN = PART_MIN_STOCKS_DEFAULT;
       state.participationMin = minN;
-      const { episodes, thrusts } = partEpisodes(data, minN);
+      const { episodes, thrusts: indThrusts } = partEpisodes(indData, minN);
+      const indDates = indData.dates;
       const latest = episodes.length ? episodes[episodes.length - 1] : null;
-      const recentEp = latest && (dates.length - 1 - latest.idx) <= PART_EPISODE_SHOW_SESSIONS ? latest : null;
+      const recentEp = latest && (indDates.length - 1 - latest.idx) <= PART_EPISODE_SHOW_SESSIONS ? latest : null;
+      const thrusts = isTheme ? {} : indThrusts;
+      const firstNames = !recentEp ? [] : isTheme ? partThrustFirst(themeData, recentEp.date, minN) : recentEp.early;
 
       const rows = Object.entries(data.baskets).map(([name, b]) => {
         const idx = thrusts[name] || partThrustIdx(b.b21 || []);
@@ -2973,20 +3020,20 @@
         return { name, n: b.n, b21: i21 < 0 ? null : b.b21[i21], b10: b10v === undefined ? null : b10v, b21s: b.b21,
                  staleDate: i21 >= 0 && i21 < dates.length - 1 ? dates[i21] : null,
                  lastThrust: idx.length ? dates[idx[idx.length - 1]] : null,
-                 early: recentEp ? recentEp.early.includes(name) : false };
+                 early: firstNames.includes(name) };
       }).filter(r => r.b21 !== null && (r.n || 0) >= minN);
       const sortKey = state.participationSort;
       rows.sort((a, b) => sortKey === 'name' ? a.name.localeCompare(b.name) : (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
 
       let epHtml;
       if (recentEp) {
-        const firsts = recentEp.early.map(n => {
+        const firsts = firstNames.map(n => {
           const r = rows.find(x => x.name === n);
           return `<span class="inline-block mr-2 whitespace-nowrap">${n} <span class="text-slate-400">${r && r.b21 !== null ? Math.round(r.b21) + '%' : '—'}</span></span>`;
         }).join('');
         epHtml = `<div class="rounded-xl bg-slate-800 border border-sky-700/50 p-3 mb-3">
             <p class="text-xs text-sky-300 font-semibold mb-1">Broad thrust ${fmtD(recentEp.date)}: ${recentEp.hit} of ${recentEp.eligible} industries with ${minN}+ stocks</p>
-            <p class="text-[11px] text-slate-500 mb-1.5">Thrust in the ${PART_EARLY_LOOKBACK_DAYS} days up to ${fmtD(recentEp.date)} · % above 21EMA now:</p>
+            <p class="text-[11px] text-slate-500 mb-1.5">${isTheme ? 'Themes that thrust' : 'Thrust'} in the ${PART_EARLY_LOOKBACK_DAYS} days up to ${fmtD(recentEp.date)} · % above 21EMA now:</p>
             <p class="text-xs text-slate-200 leading-relaxed">${firsts || '—'}</p>
           </div>`;
       } else {
@@ -2999,7 +3046,7 @@
       const list = rows.map(r => `
           <div class="flex items-center gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
             <div class="flex-1 min-w-0">
-              <div class="text-xs text-slate-200 truncate">${r.early ? '<span class="text-sky-400" title="Thrust first in the latest broad thrust">●</span> ' : ''}${r.name}</div>
+              <div class="text-xs text-slate-200 truncate">${r.early ? `<span class="text-sky-400" title="Thrust in the ${PART_EARLY_LOOKBACK_DAYS} days up to the latest broad thrust">●</span> ` : ''}${r.name}</div>
               <div class="text-[10px] text-slate-500">${r.n} names${r.lastThrust ? ` · thrust ${fmtD(r.lastThrust)}` : ''}${r.staleDate ? ` · <span class="text-amber-400">as of ${fmtD(r.staleDate)}</span>` : ''}</div>
             </div>
             ${partSpark(r.b21s)}
@@ -3007,7 +3054,10 @@
             <div class="w-10 text-right text-xs ${pctCls(r.b10)}">${fmtP(r.b10)}</div>
           </div>`).join('');
       container.innerHTML = `
-        <div class="text-[11px] text-slate-500 mb-2">Industries (largest ≤40 stocks worth $1B+, ${minN}+ per industry) · as of ${fmtD(asOf)} close</div>
+        ${kindBar}
+        <div class="text-[11px] text-slate-500 mb-2">${isTheme
+          ? `Finviz themes (stocks in ${PART_THEME_MAX_SHARED + 1}+ themes removed, ${minN}+ per theme)`
+          : `Industries (largest ≤40 stocks worth $1B+, ${minN}+ per industry)`} · as of ${fmtD(asOf)} close</div>
         <div class="flex items-center gap-1 mb-2"><span class="text-[10px] text-slate-500 mr-1">Min stocks:</span>${PART_MIN_STOCKS_CHOICES.map(minBtn).join('')}</div>
         ${epHtml}
         <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
@@ -3017,6 +3067,7 @@
           </div>
           ${list}
         </div>`;
+      wireKind();
       container.querySelectorAll('.part-min-btn').forEach(btn => btn.addEventListener('click', () => {
         state.participationMin = +btn.dataset.min;
         try { localStorage.setItem(PART_MIN_STOCKS_KEY, String(state.participationMin)); } catch (_) {}
@@ -11229,6 +11280,7 @@
       state.currentAiDate = null;
       state.spendData = null;
       state.participationData = null;
+      state.participationThemeData = null;
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];
       const nav = document.getElementById('ai-date-nav');

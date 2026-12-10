@@ -22,14 +22,15 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const [thr, eps, last, lastIdx] = eval(
+const [thr, eps, last, lastIdx, first] = eval(
     grab('const PART_THRUST_LO', '    // Thresholds for the Rotation view')
   + grab('function partThrustIdx', '    async function loadParticipation')
-  + ';[partThrustIdx, partEpisodes, partLast, partLastIdx]');
+  + ';[partThrustIdx, partEpisodes, partLast, partLastIdx, partThrustFirst]');
 const inp = JSON.parse(process.argv[2]);
 const out = {};
 for (const [k, v] of Object.entries(inp.thrust || {})) out[k] = thr(v);
 if (inp.data) out.episodes = inp.min === undefined ? eps(inp.data).episodes : eps(inp.data, inp.min).episodes;
+if (inp.first) out.first = first(inp.first.data, inp.first.date, inp.first.min);
 out.last = last([1, null, 3, null]);
 out.lastNone = last([null]);
 out.lastIdx = lastIdx([1, null, 3, null]);
@@ -130,3 +131,23 @@ def test_eligibility_follows_passed_min():
     assert len(ep) == 1 and ep[0]["hit"] == 1 and ep[0]["eligible"] == 4 and ep[0]["early"] == ["T"]
     assert _run({"data": d, "min": 15})["episodes"] == []
     assert _run({"data": d})["episodes"] == []
+
+
+def test_thrust_first_for_themes_uses_window_and_min():
+    n = 40
+    dates = _dates(n)
+    flat = [50] * n
+    early = [50] * 20 + [20] + [50] * 3 + [80] * 16     # thrust at index 24
+    old = [20] + [80] * 39                               # thrust at index 10 (> 21 days before 31)
+    after = [50] * 34 + [20] + [80] * 5                  # thrust at index 35 (after the date)
+    data = {"dates": dates, "baskets": {
+        "Early": {"n": 20, "b10": flat, "b21": early},
+        "Old": {"n": 20, "b10": flat, "b21": old},
+        "After": {"n": 20, "b10": flat, "b21": after},
+        "Thin": {"n": 9, "b10": flat, "b21": early},
+        "Flat": {"n": 20, "b10": flat, "b21": flat}}}
+    out = _run({"first": {"data": data, "date": dates[31], "min": 15}})
+    assert out["first"] == ["Early"]
+    out8 = _run({"first": {"data": data, "date": dates[31], "min": 8}})
+    assert out8["first"] == ["Early", "Thin"]
+    assert _run({"first": {"data": {"dates": [], "baskets": {}}, "date": dates[0], "min": 8}})["first"] == []
