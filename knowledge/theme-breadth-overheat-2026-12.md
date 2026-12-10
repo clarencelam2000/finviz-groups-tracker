@@ -240,3 +240,28 @@ NET OKTA PANW QLYS RPD S SAIL TENB ZS).
 container on 2026-12-10 (the old `screener.ashx` 301-redirects to it). CLAUDE.md records Finviz as
 Cloudflare-blocked from cloud; that was for the groups page and may have changed. Not re-tested
 for `groups`.
+
+## Broad thrust episodes and the early thrusters (owner ask, same day)
+
+Owner's point, accepted: the April thrusts were still real buy signals; a market-wide signal is
+a signal. The question becomes whether a broad move can be recognised in real time and which
+groups to fish in when it happens.
+
+- **Broad episode** = ≥ 25% of the 55 industries thrusted within the last 5 sessions (first such
+  day, 30-day gap between episodes). 8 episodes: 2025-04-24, 08-14, 10-23, 11-25, 2026-01-06,
+  04-08, 06-15, 10-15. SPY 20 sessions later: +6.4, +1.9, −2.9, +2.5, −0.8, +8.2, +0.3, −1.9%.
+  The two big ones (the Aprils) followed crashes; as a market signal alone it is 2 strong cases.
+- Thrusts during a broad episode: industries median 20-session +2.3% (66% up, 10d max loss
+  −1.1%) vs +0.6% on an average day. Themes did not show this (+0.7%).
+- **Early thrusters (real-time version):** baskets that had already thrusted by the day the
+  episode is confirmed, measured from that day, excess vs all baskets:
+  - Themes: **+1.3pp over 20 sessions, positive in 7 of 8 episodes**; +1.5pp over 40 (5/7).
+    The rest: −0.6pp (1/8).
+  - Industries: +0.7pp over 20 (6/8); +1.1pp over 40 (4/7). The rest: −0.5pp (2/8).
+- Hindsight version (first third of all thrusters in ±21 days, each measured from its own
+  thrust date): themes +4.9pp / 20 (6/8), +8.3pp / 40 (7/8); industries +1.5 / +2.6pp; late
+  thrusters lagged (1/8). Not tradable as-is (you only know the order afterwards); the real-time
+  numbers above are the ones to use.
+
+8 episodes; don't size on it. It matches the owner's hunch: in a broad move, the groups that
+thrust first lead.
