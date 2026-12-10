@@ -22,6 +22,7 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
+const state = { taxonomy: JSON.parse(process.argv[2]).taxonomy || null };
 const [passes, norm, count] = eval(
     grab('function _pPct', 'function _pCapB').replace(/\n    function _pCapB[\s\S]*/, '')
   + grab('const LAUNCH_NEAR_HIGH_PCT', '// ── Guide')
@@ -115,7 +116,8 @@ def test_groups_combine_with_and():
 def test_normalize_drops_bad_values_and_unknown_chips():
     n = _run({}, {})["__norm"]
     assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "maxExt20": None,
-                 "maxExt50": None, "minFocus": None, "chips": ["At 20MA"]}
+                 "maxExt50": None, "minFocus": None, "priceMin": None, "priceMax": None,
+                 "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"]}
 
 
 def _earn_in(days):
@@ -162,3 +164,119 @@ def test_min_focus_score():
     }, f)
     assert out["above"]["pass"] and out["edge"]["pass"]
     assert not out["below"]["pass"] and not out["not_candidate"]["pass"]
+
+
+# PICK-FILTERS-NEXT (owner yes 2026-12-10): price, % off 52W high, sector, group, bucket.
+TAX = {"Technology": ["Semiconductors", "Software - Application"], "Healthcare": ["Biotechnology"]}
+
+
+def _run_tax(cases, filters):
+    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX),
+                          json.dumps({"cases": cases, "filters": filters, "taxonomy": TAX})],
+                         capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
+def test_price_band():
+    f = {"band": {"priceMin": 50, "priceMax": 150}, "lo": {"priceMin": 120}, "hi": {"priceMax": 80}}
+    out = _run({
+        "in": {"row": ROW, "f": "band"},
+        "below": {"row": ROW, "f": "lo"},
+        "above": {"row": ROW, "f": "hi"},
+        "missing": {"row": dict(ROW, Price=""), "f": "band"},
+    }, f)
+    assert out["in"]["pass"] and out["in"]["active"] == 1, "min+max count as one group"
+    assert not out["below"]["pass"] and not out["above"]["pass"]
+    assert not out["missing"]["pass"]
+
+
+def test_within_pct_of_52w_high():
+    f = {"10": {"maxOffHigh": 10}, "3": {"maxOffHigh": 3}}
+    out = _run({
+        "near": {"row": ROW, "f": "10"},                                    # 5% below
+        "far": {"row": ROW, "f": "3"},
+        "above": {"row": dict(ROW, **{"52W High": "2.00%"}), "f": "3"},     # new high
+        "missing": {"row": dict(ROW, **{"52W High": ""}), "f": "10"},
+    }, f)
+    assert out["near"]["pass"] and not out["far"]["pass"]
+    assert out["above"]["pass"], "at/above the 52W high has no overhead -> passes"
+    assert not out["missing"]["pass"]
+
+
+def test_sector_group_bucket():
+    semi = dict(ROW, group="Semiconductors", Industry="Semiconductors", list_category="leaders")
+    bio = dict(ROW, group="Biotechnology", Industry="Biotechnology", list_category="rotation")
+    unknown = dict(ROW, group="Not An Industry", list_category="leaders")
+    f = {"tech": {"sectors": ["Technology"]},
+         "tech_or_hc": {"sectors": ["Technology", "Healthcare"]},
+         "grp": {"group": "Semiconductors"},
+         "bkt": {"buckets": ["rotation", "accel", "bogus"]},
+         "all3": {"sectors": ["Technology"], "group": "Semiconductors", "buckets": ["leaders"]}}
+    out = _run_tax({
+        "semi_tech": {"row": semi, "f": "tech"},
+        "bio_tech": {"row": bio, "f": "tech"},
+        "bio_or": {"row": bio, "f": "tech_or_hc"},
+        "unknown_tech": {"row": unknown, "f": "tech"},
+        "semi_grp": {"row": semi, "f": "grp"},
+        "bio_grp": {"row": bio, "f": "grp"},
+        "semi_bkt": {"row": semi, "f": "bkt"},
+        "bio_bkt": {"row": bio, "f": "bkt"},
+        "semi_all3": {"row": semi, "f": "all3"},
+    }, f)
+    assert out["semi_tech"]["pass"] and not out["bio_tech"]["pass"]
+    assert out["bio_or"]["pass"], "sectors combine with OR"
+    assert not out["unknown_tech"]["pass"], "industry missing from the taxonomy -> hidden"
+    assert out["semi_grp"]["pass"] and not out["bio_grp"]["pass"]
+    assert out["bio_bkt"]["pass"] and not out["semi_bkt"]["pass"]
+    assert out["semi_all3"] == {"pass": True, "active": 3}
+
+
+_PERSIST_HARNESS = r"""
+const fs = require('fs');
+const s = fs.readFileSync(process.argv[1], 'utf8');
+const grab = (start, end) => { const i = s.indexOf(start); const j = s.indexOf(end, i); if (i < 0 || j < 0) throw new Error(start); return s.slice(i, j); };
+const store = {};
+const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+const state = { taxonomy: null, pickFilters: null };
+eval(grab('const PICK_FILTERS_KEY', '    function rerenderPickFilterTabs')
+     + ';globalThis.__api = { norm: normalizePickFilters, load: loadPickFilters, save: savePickFilters, KEY: PICK_FILTERS_KEY };');
+const { norm, load, save, KEY } = globalThis.__api;
+state.pickFilters = norm({ group: 'Semiconductors', priceMin: 20 });
+save();
+const saved = JSON.parse(store[KEY]);
+store[KEY] = JSON.stringify({ group: 'Gambling', priceMin: 30 });   // older save that still has a group
+load();
+console.log(JSON.stringify({ saved, loaded: state.pickFilters, live: true }));
+"""
+
+
+def test_group_filter_is_session_only():
+    res = subprocess.run(["node", "-e", _PERSIST_HARNESS, str(INDEX)], capture_output=True, text=True, check=True)
+    out = json.loads(res.stdout)
+    assert out["saved"]["group"] is None and out["saved"]["priceMin"] == 20, "group is not written to storage"
+    assert out["loaded"]["group"] is None and out["loaded"]["priceMin"] == 30, "a stored group is ignored on load"
+
+
+# PICK-FILTERS-COUNTS (owner yes 2026-12-10): section headers read "X of Y names" while any
+# filter is on, plain "Y names" otherwise.
+_COUNT_HARNESS = r"""
+const fs = require('fs');
+const s = fs.readFileSync(process.argv[1], 'utf8');
+const grab = (a, b) => { const i = s.indexOf(a); const j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error(a); return s.slice(i, j); };
+const state = { pickFilters: null };
+const [norm, label] = eval(grab('const PICK_FILTER_CHIPS', '    // A pick\'s industry group')
+  + grab('function pickSectionCount', '    function pickFilterChipCounts')
+  + ';[normalizePickFilters, pickSectionCount]');
+const out = [];
+state.pickFilters = norm({});
+out.push(label(2, 2, ['name', 'names']), label(1, 1, ['name', 'names']), label(7, 7, null));
+state.pickFilters = norm({ priceMin: 20 });
+out.push(label(1, 2, ['name', 'names']), label(2, 2, ['name', 'names']), label(0, 1, ['name', 'names']), label(3, 7, null));
+console.log(JSON.stringify(out));
+"""
+
+
+def test_section_count_label():
+    res = subprocess.run(["node", "-e", _COUNT_HARNESS, str(INDEX)], capture_output=True, text=True, check=True)
+    assert json.loads(res.stdout) == ["2 names", "1 name", "7",
+                                      "1 of 2 names", "2 of 2 names", "0 of 1 name", "3 of 7"]

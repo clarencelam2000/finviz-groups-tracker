@@ -1,6 +1,30 @@
 {
-  "current": "2026.12.10",
+  "current": "2026.12.10.3",
   "releases": [
+    {
+      "version": "2026.12.10.3",
+      "date": "2026-12-10",
+      "title": "Section counts show what your filters hide",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "With any filter on, section headers on Picks and Morning read \"X of Y\": X shown, Y before your filters. Example: Gambling › 1 of 2 names; Setting up (17 of 18).",
+        "With no filters on, headers show the plain count as before."
+      ]
+    },
+    {
+      "version": "2026.12.10.2",
+      "date": "2026-12-10",
+      "title": "Filters: price, 52-week high, sector, group, bucket",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Filters on Picks and Morning gain: a price range, \"within N% of the 52-week high\", sector chips, a group dropdown, and bucket chips (Rotation, Leaders, ...).",
+        "Sectors and buckets combine with OR, like the other chips. Names at or above their 52-week high pass the 52-week filter.",
+        "The blue \"N picks\" badge on the Today tape, and View → on a group card, now open Picks filtered to that group. Your other filters stay on. The group filter clears when you close the app.",
+        "That badge now counts the picks the Picks tab actually shows, so the number matches the list when your other filters are off."
+      ]
+    },
     {
       "version": "2026.12.10",
       "date": "2026-12-10",
