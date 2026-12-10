@@ -149,3 +149,23 @@ sessions median, max 10d loss −0.6% to −1.7% in most themes. Not a warning s
 Median 1 (cyber, 5G) to 5 (semis, grid); price almost never broke first (0–12.5%). Breadth
 rolls over first, which is also why the price-only rollover reads worse than breadth in most
 themes: it fires later, after more of the drop.
+
+## Bullish uses of breadth (owner ask, same day)
+
+Same 9 themes, 2 years, ETF path from the signal day's close.
+
+- **Thrust** = % above 21 EMA goes from ≤30% to ≥70% within 10 sessions (15-session cooldown).
+  50 events: next 20 sessions median **+5.4%** (theme average day +1.8%), up 76% of the time,
+  10-day max gain +5.3% / max loss −1.8% (average day +3.4% / −3.0%). The thrust's median 20-day
+  return beat that theme's own average day in **9 of 9 themes** (narrowly in semis and grid);
+  3–8 events per theme.
+- **Washout reclaim** (≤20% then back above 50% within 20 sessions): mixed by theme, no edge.
+- **Breadth level:** days with 80–100% above the 21 EMA were followed by +2.2pp over 20
+  sessions vs the theme's own average (8 of 9 themes positive; cyber ≈ flat). 20–60% was worst.
+- **Rotation across themes** (each day hold the top 1 or 3 by breadth, excess vs the 9-theme
+  mean, log returns, one number per date, 451 dates): top-1 by breadth level +1.14pp over 20
+  sessions, 56% of days; about the same as top-1 by 10-day ETF return (+1.17pp). Both only work
+  with SPY above its 50 SMA. Ranking by breadth *change* earned nothing.
+
+Takeaway: the thrust is the one bullish signal that held in every theme. For picking which group
+to fish in, breadth level is about as good as plain price momentum, not better.
