@@ -29,7 +29,7 @@ const [thr, eps, last, lastIdx] = eval(
 const inp = JSON.parse(process.argv[2]);
 const out = {};
 for (const [k, v] of Object.entries(inp.thrust || {})) out[k] = thr(v);
-if (inp.data) out.episodes = eps(inp.data).episodes;
+if (inp.data) out.episodes = inp.min === undefined ? eps(inp.data).episodes : eps(inp.data, inp.min).episodes;
 out.last = last([1, null, 3, null]);
 out.lastNone = last([null]);
 out.lastIdx = lastIdx([1, null, 3, null]);
@@ -94,7 +94,7 @@ def test_broad_episode_and_early_thrusters():
         "F": {"n": 20, "b10": flat, "b21": flat},
         "G": {"n": 20, "b10": flat, "b21": flat},
         "H": {"n": 20, "b10": flat, "b21": flat},
-        "Thin": {"n": 9, "b10": flat, "b21": thrusting},  # below PART_EPISODE_MIN_NAMES
+        "Thin": {"n": 9, "b10": flat, "b21": thrusting},  # below the default Min stocks (15)
     }
     ep = _run({"data": {"dates": dates, "baskets": baskets}})["episodes"]
     # 2 of 8 eligible (25%) thrust on index 24 → one episode; C's later thrust is within the gap.
@@ -115,3 +115,18 @@ def test_no_episode_below_share():
 
 def test_empty_data():
     assert _run({"data": {"dates": [], "baskets": {}}})["episodes"] == []
+
+
+def test_eligibility_follows_passed_min():
+    n = 40
+    dates = _dates(n)
+    flat = [50] * n
+    thrusting = [50] * 20 + [20] + [50] * 3 + [80] * 16  # thrust at index 24
+    baskets = {"T": {"n": 10, "b10": flat, "b21": thrusting}}
+    baskets.update({f"L{i}": {"n": 20, "b10": flat, "b21": flat} for i in range(3)})
+    d = {"dates": dates, "baskets": baskets}
+    # min 8: T counts -> 1 of 4 (25%) = an episode. min 15 (and the default): T is excluded.
+    ep = _run({"data": d, "min": 8})["episodes"]
+    assert len(ep) == 1 and ep[0]["hit"] == 1 and ep[0]["eligible"] == 4 and ep[0]["early"] == ["T"]
+    assert _run({"data": d, "min": 15})["episodes"] == []
+    assert _run({"data": d})["episodes"] == []

@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.10.4",
+  "current": "2026.12.10.5",
   "releases": [
+    {
+      "version": "2026.12.10.5",
+      "date": "2026-12-10",
+      "title": "Participation: choose the minimum stocks per industry",
+      "tag": "improvement",
+      "tab": "strength",
+      "notes": [
+        "New Min stocks pills (8 / 15 / 25 / 35) on the Participation view. The choice hides industries with fewer stocks from the list and sets which industries count toward a broad thrust. It is remembered between visits.",
+        "The broad-thrust card now reads 'X of Y industries with M+ stocks' and 'Thrust in the 21 days up to <date>'."
+      ]
+    },
     {
       "version": "2026.12.10.4",
       "date": "2026-12-10",
