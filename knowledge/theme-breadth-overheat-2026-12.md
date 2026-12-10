@@ -312,3 +312,18 @@ sub-themes are small (most 5–14 names).
 - Hand themes, 3 of 21: Cybersecurity (95%), Data center buildout (39%), Homebuilders (25%).
 Several early thrusters have already given most of it back (Semis, Specialty Retail). Not tested
 yet: whether early thrusters that *hold* their breadth do better than ones that fade.
+
+### Early thrusters that hold vs fade
+
+Real-time split: LAG sessions after the confirmation day, early thrusters with % above 21 EMA
+≥ HOLD vs below; forward 20 sessions from that day, excess vs all baskets in the set. Swept LAG
+3/5/10 × HOLD 50/60/70 on four distinct basket sets (episodes 2025-01 → 2026-10, 9 of them).
+
+- **Held:** positive in all 36 combinations (+0.4 to +5.2pp), usually 6–9 of 9 episodes.
+  E.g. LAG 5 / HOLD 60: industries +1.0 (6/9), Finviz themes de-dup +2.3 (7/8), sub-themes
+  de-dup +3.5 (9/9), hand themes +1.8 (5/9).
+- **Faded:** mixed. Clearly negative in industries and sub-themes at LAG 5–10 (−1.2 to −3.7pp),
+  but positive in Finviz themes and hand themes in most cells. LAG 3 is too early to tell.
+
+Read: early thrusters that still hold their breadth a week later keep leading. A fade is not a
+reliable negative on its own.
