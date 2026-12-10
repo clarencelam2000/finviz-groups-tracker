@@ -452,3 +452,13 @@ Status: PR open, safe to close after merge.
 **Landed:** PR #485 (Participation view) merged with the stale-row fix. This PR adds the "Min stocks" pills (8/15/25/35, default 15, localStorage `fvt_part_min_stocks_v1`) on Strength -> Participation: one choice filters the industry list and sets `partEpisodes(data, minNames)` eligibility (replaces `PART_EPISODE_MIN_NAMES`). Card wording now "X of Y industries with M+ stocks" / "Thrust in the 21 days up to <date>". Release 2026.12.10.5, sw v127.
 **Found:** 10SMA gap bug measured: 23% of basket-days differ, 3.6% differ by >= 5pp. Fix pending owner decision on whether to backfill history (THEME-BREADTH-SMA-GAP).
 **Deferred (tracked in SPRINT):** THEME-BREADTH-SMA-GAP, THEME-BREADTH-REFRESH-BACKOFF (retry/backoff on Finviz member refresh).
+
+---
+
+## 2026-12-10 — THEME-BREADTH 10SMA gap fix + 2-year backfill
+
+**Status:** PR open for the owner to merge (safe to close once merged).
+**Landed:** #497 merged (Min stocks setting). `basket_breadth` now takes each name's SMA over its own closes, so a missing bar skips that one day instead of dropping the name from the 10SMA count for 10 sessions. Regression test `test_basket_breadth_gap_skips_one_day_only` (fails on the old code). Owner approved a rewrite of history: `--backfill` reran, and `breadth.csv` keeps the same rows and keys (41,188, 2025-03-14 → 2026-12-09, 0 duplicates).
+**What moved:** 10SMA on 4,661 rows (860 by >= 5pp, max 17.5). The fresh Yahoo pull also changed 21EMA on 1,217 rows (165 by >= 5pp, max 12.5) and `n` on 1,041 (max 3). Those rows are spread evenly over all months and sit mostly in 8-name baskets, where one name is 12.5pp: the new spark data is missing different days than the original backfill's source. Broad-thrust dates at min 8/15/35 are identical before and after.
+**Next:** THEME-BREADTH-REFRESH-BACKOFF (backlog, low priority).
+
