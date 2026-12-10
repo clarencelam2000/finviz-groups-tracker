@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.09.3",
+  "current": "2026.12.10",
   "releases": [
+    {
+      "version": "2026.12.10",
+      "date": "2026-12-10",
+      "title": "More filters: earnings, distance from MAs, Focus score",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Filters on Picks and Morning gain three fields: hide names reporting earnings within N days, a max number of ATRs above the 20MA and the 50MA, and a minimum Focus score.",
+        "Earnings: names with no known upcoming date stay in. Distance and Focus: names missing a value are hidden while that filter is on.",
+        "Focus scores no longer change when you filter: they are always scored against the full list, so a card shows the same number with or without filters."
+      ]
+    },
     {
       "version": "2026.12.09.3",
       "date": "2026-12-09",
