@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.10.3",
+  "current": "2026.12.10.4",
   "releases": [
+    {
+      "version": "2026.12.10.4",
+      "date": "2026-12-10",
+      "title": "Lookup picks list explains itself",
+      "tag": "improvement",
+      "tab": "lookup",
+      "notes": [
+        "The Lookup group section is now headed \"Today's picks in this group\" (was \"Stage-2 names\"), and the screener button reads \"Strict screener\".",
+        "New ⓘ next to the header opens \"How these differ\": what the list and Charts include, what the screener includes, and why the screener can show different names."
+      ]
+    },
     {
       "version": "2026.12.10.3",
       "date": "2026-12-10",

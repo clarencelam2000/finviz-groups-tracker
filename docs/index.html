@@ -4716,7 +4716,21 @@
       return `https://finviz.com/screener?v=211&ft=3&t=${uniq.map(encodeURIComponent).join(',')}&o=tickersfilter`;
     }
 
-    // Render the Stage-2 section for the Lookup tab (3c).
+    // ⓘ drawer on the Lookup picks header: explains why the list/Charts and the strict
+    // screener differ. Pure show/hide (no re-render), so the open state resets on re-render.
+    // The two filter definitions it describes live in renderLookupStage2 (list) and
+    // screener_config.json button.base_filters (screener); tests/test_pwa_lookup_stage2_copy.py
+    // fails if the screener filters change without this copy being revisited.
+    window.__toggleStage2Info = () => {
+      const panel = document.getElementById('stage2-info');
+      const btn = document.getElementById('stage2-info-btn');
+      if (!panel || !btn) return;
+      const open = panel.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.classList.toggle('bg-slate-600', open);
+    };
+
+    // Render the picks section for the Lookup tab (3c; was "Stage-2 names").
     // industryName: the resolved Finviz industry name, or null.
     // sectorName: the resolved Finviz sector name, or null (shows a sec_<slug> button only).
     function renderLookupStage2(industryName, sectorName) {
@@ -4727,7 +4741,7 @@
         const indUrl  = buildScreenerUrl('ind', indSlug);
         const btnHtml = `<a href="${escapeHtml(indUrl)}" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 whitespace-nowrap shrink-0">
-          Stage-2 screener ↗</a>`;
+          Strict screener ↗</a>`;
 
         const allPicks = state.picksData;
         let industryPicks = [];
@@ -4795,12 +4809,20 @@
 
         html += `<div class="mt-4">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-medium text-slate-300">Stage-2 names in this group</span>
+            <span class="inline-flex items-center gap-1 min-w-0 text-xs font-medium text-slate-300">Today's picks in this group
+              <button type="button" id="stage2-info-btn" onclick="__toggleStage2Info()" aria-expanded="false" aria-controls="stage2-info"
+                aria-label="How the list and the screener differ"
+                class="relative shrink-0 w-6 h-6 p-0 rounded-full border border-slate-600 bg-slate-800 text-slate-200 text-xs leading-none hover:bg-slate-700 after:absolute after:-inset-2 after:content-['']">ⓘ</button></span>
             <div class="flex items-center gap-1.5 flex-shrink-0">${chartsBtnHtml}${btnHtml}</div>
           </div>
           <div class="flex items-center gap-1 mb-2 flex-wrap">
             ${chips ? `<div class="flex items-center gap-1">${chips}</div>` : ''}
-            <span class="ml-auto text-[0.6rem] text-slate-500 whitespace-nowrap shrink-0">today's picks · >$5B cap · screener shows all sizes</span>
+            <span class="ml-auto text-right text-[0.6rem] text-slate-500">&gt;$${MIN_MARKET_CAP_B}B · price above 50d or 200d MA, or 20d above 50d</span>
+          </div>
+          <div id="stage2-info" class="hidden mb-2 rounded-lg border border-slate-700 bg-slate-900/70 p-3 space-y-2 text-[0.7rem] leading-relaxed text-slate-300">
+            <div class="font-semibold text-slate-200">How these differ</div>
+            <div><span class="font-semibold text-slate-100">List and Charts:</span> today's picks in this group with market cap over $${MIN_MARKET_CAP_B}B. A name stays if price is above its 50-day or 200-day average, or the 20-day average is above the 50-day.</div>
+            <div><span class="font-semibold text-slate-100">Strict screener:</span> every mid-cap and larger name in the group with price above the 50-day <em>and</em> the 20-day above the 50-day. It can show names that were not picks, and it drops picks that miss either test.</div>
           </div>`;
 
         if (industryPicks.length > 0) {
