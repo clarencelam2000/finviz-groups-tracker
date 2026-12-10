@@ -23,8 +23,9 @@ Status: proposal, waiting on owner decisions (2026-12-10). Research:
 | Finviz sub-themes (268) | mostly 5–14 | Mostly; small baskets are noisy | Weekly |
 | Owner's own ticker lists | any | Owner's call | Manual |
 
-Not yet verified: the industry screener filter `f=ind_<x>` (themes/sub-themes verified; the
-industry filter is the same mechanism, untested).
+Verified 2026-12-10: the screener's industry filter works and combines with cap filters, e.g.
+`f=ind_semiconductors` = 67 names, `f=ind_semiconductors,cap_midover` ($2B+) = 40. 148 industry
+values are embedded in the page's filter JSON. This replaces the stale fasiha map as a member source.
 
 ## Pipeline sketch
 
