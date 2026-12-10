@@ -402,6 +402,11 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
     `picksFromGroupToday()` now counts rows passing `passesPicksBaseFilter`, so the badge number
     matches the list it opens when no other filters are on (before, it counted raw rows, e.g. 3
     vs 2 shown). It does not apply the Ariel-match or user filters, which stay on after the tap.
+- **Section counts (PICK-FILTERS-COUNTS, 2026-12-10):** `pickSectionCount(shown, total, noun)`.
+  With any filter on, Picks bucket + group headers read "1 of 2 names" and Morning status headers
+  "(17 of 18)": total = the section's size before the Filters panel (Picks: `displayRowsAll`,
+  i.e. after base + Ariel filters; Morning: `enriched`). No filter on → plain "2 names" / "(18)".
+  The Morning mini-nav keeps the shown count only (compact).
 - Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
   card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
 - Facts only: the owner enters their own values; no defaults, no advice copy.

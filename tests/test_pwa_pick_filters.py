@@ -255,3 +255,28 @@ def test_group_filter_is_session_only():
     out = json.loads(res.stdout)
     assert out["saved"]["group"] is None and out["saved"]["priceMin"] == 20, "group is not written to storage"
     assert out["loaded"]["group"] is None and out["loaded"]["priceMin"] == 30, "a stored group is ignored on load"
+
+
+# PICK-FILTERS-COUNTS (owner yes 2026-12-10): section headers read "X of Y names" while any
+# filter is on, plain "Y names" otherwise.
+_COUNT_HARNESS = r"""
+const fs = require('fs');
+const s = fs.readFileSync(process.argv[1], 'utf8');
+const grab = (a, b) => { const i = s.indexOf(a); const j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error(a); return s.slice(i, j); };
+const state = { pickFilters: null };
+const [norm, label] = eval(grab('const PICK_FILTER_CHIPS', '    // A pick\'s industry group')
+  + grab('function pickSectionCount', '    function pickFilterChipCounts')
+  + ';[normalizePickFilters, pickSectionCount]');
+const out = [];
+state.pickFilters = norm({});
+out.push(label(2, 2, ['name', 'names']), label(1, 1, ['name', 'names']), label(7, 7, null));
+state.pickFilters = norm({ priceMin: 20 });
+out.push(label(1, 2, ['name', 'names']), label(2, 2, ['name', 'names']), label(0, 1, ['name', 'names']), label(3, 7, null));
+console.log(JSON.stringify(out));
+"""
+
+
+def test_section_count_label():
+    res = subprocess.run(["node", "-e", _COUNT_HARNESS, str(INDEX)], capture_output=True, text=True, check=True)
+    assert json.loads(res.stdout) == ["2 names", "1 name", "7",
+                                      "1 of 2 names", "2 of 2 names", "0 of 1 name", "3 of 7"]
