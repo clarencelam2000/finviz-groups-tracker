@@ -287,6 +287,7 @@ All pipeline parameters live in `scripts/delta_config.py`. Edit that file to cha
 | `BENCH_TICKERS` | `["SPY","QQQ","IWM"]` | ETFs whose Finviz quote page `collect.py` scrapes into `data/benchmark/snapshots.csv` (one row per date per ticker, ~5–10s each). Add a ticker to start collecting it; history starts from that run. |
 | `RS_BENCHMARK_TICKER` | `"SPY"` | The benchmark row RS (`rs_*`) and picks alpha are measured against. Must be in `BENCH_TICKERS`. Changing it changes the meaning of every `rs_*` value going forward (history is not recomputed). |
 | `RS_BEAT_TIMEFRAMES` | `["day","week","month","quarter","half","year","ytd"]` | Timeframe suffixes that get a `beats_benchmark_X` boolean column. Changing this adds or removes columns from the delta schema; auto-migrated by `ensure_deltas_csv()`. |
+| `EXPECTED_ROWS` (`scripts/pipeline_checks.py`) | sector 10–12, industry 130–160 | REPO-GUARDS-4: rows per date `collect.py` and `compute_deltas.py` accept before writing; outside the band the run fails and nothing is written. Real data is 11 / 143–144. Widen it only for a real Finviz taxonomy change. |
 
 ### Agent feed (`scripts/build_signals.py`)
 
