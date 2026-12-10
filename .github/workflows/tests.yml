@@ -40,7 +40,9 @@ jobs:
   # its own fixed localhost port and stubs the data files it needs, so the files run one
   # after another (some share a port). ~10 min.
   playwright-test:
-    runs-on: ubuntu-latest
+    # ubuntu-22.04, same as collect*.yml: the pinned playwright==1.44.0's `--with-deps` asks
+    # for apt names (e.g. libasound2) that newer ubuntu-latest images no longer carry.
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
