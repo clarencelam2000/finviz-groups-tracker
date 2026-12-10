@@ -56,6 +56,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `LAUNCH_TIGHT_RANGE_ATR` / `LAUNCH_TIGHT_RANGE_BARS` / `LAUNCH_TIGHT_MIN_BARS` | `1.0` / `5` / `3` | Coiled tightness test (2026-12-06): mean of the last 5 positive `range_atr_spark` values must be `<` 1.0 (needs >= 3 valid bars). Names with less history fall back to `LAUNCH_TIGHT_VOL_RATIO`. Display-only. Picked from the 2026-12-04 pool, no outcome study. |
 | `LAUNCH_TIGHT_VOL_RATIO` | `0.9` | Coiled tightness fallback: Finviz `Volatility W / Volatility M` `<` this when there is no range history. Plain W<M is true for ~90% of the pool, so a ratio is needed (pool median 0.77). Display-only. |
 | `CHIP_AT_20MA_ATR` / `CHIP_NEAR_50MA_ATR` | `0.5` / `1.0` | Position chips (`computePositionChips()`): "At 20MA" = within this many ATR of the 20MA and above the 50MA; "Near 50MA" = within this many ATR of the 50MA and above the 200MA. "At high" has no constant (52W High distance >= 0). Neutral colour, display-only. |
+| `PICK_FILTERS_KEY` / `PICK_FILTER_CHIPS` | `'fvt_pick_filters_v1'` / 6 labels | Pick filters (PICK-FILTERS, 2026-12-09): localStorage key for the user's saved filters, and the chip vocabulary (position chips + launch-ready labels). No numeric threshold: the owner types their own $ volume / ADR % values. See § Pick filters. |
 | `ATR_EXT_PENALTY_START` | `2.5` | Focus-score extension penalty ramp start; 0 penalty below this, ramps to `PENALTY_MAX` at `ATR_EXT_ACTIONABLE`. |
 | `PENALTY_MAX` | `0.5` | Max Focus extension-discount fraction (50% haircut at 4×). `score = base × (1 − penalty_fraction)`, always ∈ [0, 1]. |
 | `FOCUS_W_GROUP` | `0.2` | Focus score weight for the group-strength component. Since EMRG-15 (`display_methodology.json` v9) the component is the group's percentile among ALL industries today (`focusGroupPercentiles()`, needs industry deltas — `loadPicks` now loads them): sustained strength (rank_month+quarter+half), or for Rotation-tagged groups the better of that and its `regime_short_long` percentile. Falls back to raw `grp_sum_mid_rank` if industry deltas fail to load. Lowered from `0.4` on 2026-07-16 (`display_methodology.json` v3); freed weight moved to `FOCUS_W_QUIET`. |
@@ -297,13 +298,11 @@ the empty state — a 404 is expected, never an error.
     pass) all read that one map — never three separate `computeFocusScores()` passes that could
     disagree on a ticker's score within one render. A future change to the Focus formula or its
     candidate pool updates the chip, the sort, and the footnote for free.
-  - **Launch-ready filter** (`morningLaunchFilterHtml()`, `state.morningLaunchFilter`): `All` /
-    `Coiled` / `Extended` / `Overhead`, filtering on the SAME `computeLaunchReady()` label
-    already shown as a card chip. Independent axis from sort — narrows the pool, then sort
-    orders whatever's left. Pill counts are computed off the full (unfiltered) enriched pool so
-    a pill always previews what selecting it would show. A filter that empties every bucket
-    shows filter-specific "No `<X>` setups right now — try All" copy, not the generic
-    no-picks-today empty state.
+  - **Pick filters** (replaced the single-select launch-ready "Setup:" row 2026-12-09): the
+    shared `pickFiltersBarHtml()` bar — see § Pick filters below. Rows are tested on the
+    live-merged `setupRowForCard` row (`e.setupRow`, what the card's chips show) with the EOD
+    launch label the card shows. Narrows the pool, then sort orders whatever's left; a filter
+    that empties every bucket shows "No picks match your filters" + Clear.
   - **Bucket collapse + sticky mini-nav** (`state.morningCollapsed`, a `Set` of status keys;
     `morningMiniNavHtml()`): each non-empty bucket header is a toggle button
     (`__toggleMorningBucket`) showing its label + count; `state.morningCollapsed` starts EMPTY
@@ -313,8 +312,8 @@ the empty state — a 404 is expected, never an error.
     its count; `__jumpToMorningBucket()` force-expands the target bucket before scrolling to it
     — landing on a collapsed header with nothing visible underneath would look like a broken
     jump, not a successful one.
-  - All four pieces of state (`morningSort`, `morningSortScope`, `morningLaunchFilter`,
-    `morningCollapsed`) are session-only, same convention as `morningView`/`morningSubtab` —
+  - The three pieces of state (`morningSort`, `morningSortScope`, `morningCollapsed`) are
+    session-only (the pick filters are not — they persist, see § Pick filters), same convention as `morningView`/`morningSubtab` —
     they reset to their defaults on reload, never persisted.
 - **`atr_from_lod` + Rel volume render on every status (owner decision 2026-09-02); the "I
   took it" button stays actionable-only.** Originally `atr_from_lod` was computed and shown
@@ -364,6 +363,24 @@ the empty state — a 404 is expected, never an error.
   localStorage marker is **kept, additively** — it still drives the card's "✓ Logged" state, but is
   now written only after a confirmed 201 (see `ws5ConfirmTakeIt`). `window.__morningTookIt` was
   removed; the writer is now `window.ws5TakeIt` → `ws5ConfirmTakeIt`.
+
+## Pick filters (PICK-FILTERS, owner yes 2026-12-09)
+
+A collapsible **Filters** bar at the top of Picks (`#picks-filters`, filled by `renderPicks()`)
+and Morning (inside `#morning-list`, built by `renderMorning()`). One filter set,
+`state.pickFilters = {minDolVolM, adrMin, adrMax, chips[]}`, shared by both tabs and saved to
+localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/closed is session-only.
+
+- **Logic (`passesPickFilters(row, f, launchLabel)`): AND between groups, OR within the chip
+  group.** $ vol = `focusDollarVol()` (Price × Avg Volume) ≥ `minDolVolM` × 1e6. ADR % = Finviz
+  `Volatility M` (average daily high-low range, month) within `[adrMin, adrMax]`. Chips: the
+  row carries ANY selected label from `computePositionChips()` + the launch-ready label. An empty
+  group is off. **Missing data fails an active numeric filter** (unknown can't confirm the floor).
+- Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
+  card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
+- Facts only: the owner enters their own values; no defaults, no advice copy.
+- Computed client-side from columns already in the row — no CSV column.
+- Tests: `tests/test_pwa_pick_filters.py` (Node, no browser), `tests/test_pwa_morning.py::test_pick_filter_chips_narrow_and_show_empty_state` (Playwright).
 
 ## Positions tab (WS5-7 managing-card overhaul, issue #337)
 
