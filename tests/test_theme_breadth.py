@@ -192,3 +192,69 @@ def test_recent_payload_wide_layout():
 def test_recent_payload_empty():
     p = tb.recent_payload(pd.DataFrame(columns=tb.BREADTH_COLUMNS))
     assert p["dates"] == [] and p["baskets"] == {}
+
+
+# ── Themes (THEME-BREADTH-THEMES) ───────────────────────────────────────────
+THEME_FIXTURE = Path(__file__).parent / "fixtures" / "finviz_screener_theme_sample.html"
+
+
+def test_parse_theme_options():
+    opts = dict(tb.parse_theme_options(THEME_FIXTURE.read_text()))
+    assert "artificialintelligence" in opts and "" not in opts
+    assert opts["artificialintelligence"] == "Artificial Intelligence"
+    assert tb.parse_theme_options("<html></html>") == []
+
+
+def test_dedupe_themes_drops_widely_shared_names():
+    themes = {"A": ["MEGA", "a1", "SHARED3"], "B": ["MEGA", "b1", "SHARED3"],
+              "C": ["MEGA", "c1", "SHARED3"], "D": ["MEGA", "d1"]}
+    out = tb.dedupe_themes(themes, max_shared=3)
+    assert out == {"A": ["a1", "SHARED3"], "B": ["b1", "SHARED3"], "C": ["c1", "SHARED3"], "D": ["d1"]}
+    assert tb.dedupe_themes(themes, max_shared=2)["A"] == ["a1"]
+    # a ticker listed twice in one theme counts once
+    assert tb.dedupe_themes({"A": ["X", "X"], "B": ["X"]}, max_shared=2) == {"A": ["X", "X"], "B": ["X"]}
+    assert tb.dedupe_themes({}) == {}
+
+
+def test_fetch_theme_lists_paginates_until_short_page():
+    page = THEME_FIXTURE.read_text()  # 3 rows per page → one page per theme
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        if "theme_autonomoussystems" in url:
+            raise OSError("boom")
+        return page
+
+    out, failed = tb.fetch_theme_lists(get, sleep=lambda s: None)
+    assert failed == ["Autonomous Systems"]
+    assert out["Artificial Intelligence"] == ["GOOGL", "MSFT", "AMZN"]
+    assert not any("r=21" in u for u in calls)
+
+
+def test_fetch_theme_lists_stops_when_page_repeats():
+    page = THEME_FIXTURE.read_text()
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        return page
+
+    # Pretend the page size is 3 so a full page continues, then stops when no new names come back.
+    orig = tb.SCREENER_PAGE_SIZE
+    tb.SCREENER_PAGE_SIZE = 3
+    try:
+        out, _ = tb.fetch_theme_lists(get, sleep=lambda s: None)
+    finally:
+        tb.SCREENER_PAGE_SIZE = orig
+    assert out["Artificial Intelligence"] == ["GOOGL", "MSFT", "AMZN"]
+    assert sum("theme_artificialintelligence" in u for u in calls) == 2
+
+
+def test_breadth_rows_and_recent_payload_by_basket_type():
+    C = _closes(n_names=10)
+    rows = tb.breadth_rows({"T": [f"T{i}" for i in range(10)]}, C, C.index[-2:], basket_type="theme")
+    assert {r["basket_type"] for r in rows} == {"theme"}
+    df = pd.DataFrame(rows, columns=tb.BREADTH_COLUMNS)
+    assert list(tb.recent_payload(df, basket_type="theme")["baskets"]) == ["T"]
+    assert tb.recent_payload(df)["baskets"] == {}  # default industry view ignores theme rows
