@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.10.4",
+  "current": "2026.12.10.5",
   "releases": [
+    {
+      "version": "2026.12.10.5",
+      "date": "2026-12-10",
+      "title": "Picks rows: chips no longer cover the numbers",
+      "tag": "fix",
+      "tab": "picks",
+      "notes": [
+        "On a phone, chips like Overhead, Near high, extended and 3-up +X ATR used to spill over the extension number next to the ticker. They now sit on their own line under the ticker and company name.",
+        "The Focus score and the earnings E badge stay next to the ticker."
+      ]
+    },
     {
       "version": "2026.12.10.4",
       "date": "2026-12-10",

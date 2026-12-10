@@ -131,3 +131,37 @@ def test_row_chip_only_when_penalty_fires(server):
     }))
     assert "3-up +3.0 ATR" in text
     assert text.count("3-up +") == 1, text
+
+
+@pytest.mark.functional
+def test_row_chips_render_outside_ticker_column(server):
+    """BURST-CHIP-WRAP (2026-12-10): wide row chips must not sit inside the fixed-width (w-16)
+    ticker column, where they overflowed onto the ATR-extension number on phones (DEO
+    "3-up +2.3 ATR" drawn over "4.7×"). Structural check, so it holds with Tailwind stubbed."""
+    from playwright.sync_api import sync_playwright
+    _, base = _anet()
+    atr = float(base["ATR"])
+    body = _body({"HOTCO": _spark(atr, [1.0, 1.0, 1.0])})
+    papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        page = b.new_page()
+        page.route("**/cdn.tailwindcss.com/**",
+                   lambda r: r.fulfill(body="/* stub */", content_type="application/javascript"))
+        page.route("**/cdnjs.cloudflare.com/**",
+                   lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+        page.route("**/picks_latest.csv", lambda r: r.fulfill(body=body, content_type="text/plain"))
+        page.route("**/snapshots.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+        page.route("**/deltas.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+        page.route("**/releases.json",
+                   lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
+        page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
+        page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
+        page.wait_for_timeout(1000)
+        page.click("[data-tab='picks']")
+        page.wait_for_timeout(500)
+        chip = page.locator("#tab-picks span", has_text="3-up +3.0 ATR").first
+        assert chip.count() == 1
+        inside = chip.evaluate("el => !!el.closest('.w-16')")
+        b.close()
+    assert not inside, "3-up chip is inside the w-16 ticker column again"
