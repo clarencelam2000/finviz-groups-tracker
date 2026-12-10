@@ -69,3 +69,47 @@ SPY below (11 events): 5d −2.26, 10d −1.64, 20d −0.11pp. 11 events, don't 
   is Cloudflare-blocked from cloud but works from GitHub Actions).
 
 Build follow-up: SPRINT `THEME-BREADTH`.
+
+## Re-measure after owner pushback (same day)
+
+The owner said the 2026 cyber chart clearly fits the claim, and that the first pass was measuring
+the wrong thing. They were right, for three reasons:
+
+1. **Wrong trigger timing.** The first pass measured from the *first* hot day. That day is
+   usually early in the run (cyber 2026-05-21: +15% more max gain before the top). The claim
+   is about what happens *after* the hot zone ends.
+2. **Wrong yardstick.** Average 20-day return vs SPY hides the path. A base is a path
+   (drawdown, time to a new high), and the average was moved mostly by two big October events.
+3. **Inconsistent call-outs.** 2025-07-03 was also a correct top (−5.8% over 20 sessions; 49
+   sessions to a new high) and wasn't highlighted.
+
+**New measures** (on the theme ETF, intraday highs/lows): max gain and max loss over 10/20
+sessions, sessions until a close above the high of the hot zone, % of events with a ≥5% drop
+before that new high.
+
+**Triggers:** `first_hot`; `every_hot`; `rollover` = first day the 10 SMA line falls below 75%
+within 5 sessions of a hot day (known in real time); `price_rollover` = ETF closes below its
+own 10 SMA within 5 sessions of a 20-day closing high (price-only control); TSF's own dates
+(hindsight, not tradable); all days.
+
+| Cyber 2026 | n | max gain 10d | max loss 10d | sessions to new high | ≥5% drop first |
+|---|---|---|---|---|---|
+| Breadth rollover | 6 | +1.5% | −7.2% | 24 | 67% |
+| Price-only rollover | 5 | +3.3% | −5.5% | 24 | 80% |
+| TSF dates (hindsight) | 7 | +0.6% | −10.8% | 26 | 71% |
+| All days | 216 | +4.7% | −3.7% | 14.5 | 44% |
+
+| All 9 themes, 2 years | n | max gain 10d | max loss 10d | sessions to new high | ≥5% drop first |
+|---|---|---|---|---|---|
+| Breadth rollover | 79 | +4.4% | −2.2% | 5 | 22% |
+| Price-only rollover | 134 | +3.5% | −2.3% | 10 | 40% |
+| All days | 4,149 | +3.4% | −3.0% | 9 | 41% |
+
+**Revised findings.** In cyber 2026 the pattern is real: after breadth rolls over, a multi-week
+base with a sizeable shakeout was the norm. The ETF's own chart (losing its 10 SMA right after a
+high) gave the same read, usually 1–3 days later. Cyber 2025 and the other 8 themes do not show
+it: after a breadth rollover they made new highs faster than on an average day.
+
+**Not yet measured:** constituent-level max gain/loss (the names actually traded); R outcomes of
+breakouts taken in hot vs cool themes (R-expectancy harness); length/peak of the hot zone as a
+predictor of base length; price-new-high-on-lower-breadth divergence.
