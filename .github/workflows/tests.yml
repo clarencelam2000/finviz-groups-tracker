@@ -9,6 +9,8 @@ on:
   pull_request:
     branches:
       - 'claude/elegant-babbage-hlxnfy'
+    # labeled/unlabeled so adding a waiver label (no-release, schema-approved) re-runs pr-guards.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,6 +52,26 @@ jobs:
             --ignore=tests/test_pwa_ai_spend.py
       - name: Run eval_ai guards on captured outputs (if any)
         run: python scripts/eval_ai.py --all
+
+  # REPO-GUARDS: diff-based rules from CLAUDE.md enforced on every PR (scripts/check_pr_guards.py):
+  # release surface (index.html needs releases.json + sw.js, waiver label `no-release`) and
+  # ground-truth CSV header changes (waiver label `schema-approved`, owner approval first).
+  pr-guards:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check PR guards
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python scripts/check_pr_guards.py --base "origin/$BASE_REF" --labels "$PR_LABELS"
 
   worker-test:
     runs-on: ubuntu-latest

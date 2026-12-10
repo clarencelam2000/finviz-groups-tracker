@@ -90,8 +90,9 @@ three together, or the unseen-update dot and cache will desync:
 2. Set top-level `current` to the new `version`.
 3. Bump `CACHE` in `docs/sw.js`.
 
-**Pre-commit check**: if your diff touches `docs/index.html` with a user-facing change, confirm
-`docs/releases.json` and `docs/sw.js` are also staged before committing.
+**Enforced by the `pr-guards` CI job** (`scripts/check_pr_guards.py`): a PR touching
+`docs/index.html` fails unless it also changes `docs/releases.json` and `docs/sw.js`. For a
+change with nothing user-facing, add the `no-release` label to the PR.
 
 Glossary copy: the `GUIDE` constant in `docs/index.html` is kept **verbatim-synced** with the
 User one-liners in `knowledge/moaty-metrics.md`. Adding a metric ⇒ add its `GUIDE` entry.
@@ -228,30 +229,10 @@ Every code change to `scripts/` must include a corresponding test change in `tes
 
 ### New Playwright test files must be added to the CI ignore list
 
-The `test` job in `.github/workflows/tests.yml` runs `pytest tests/ -v` with an explicit
-`--ignore=` list — it does **not** run `playwright install chromium`, so any test file that
-does `from playwright.sync_api import sync_playwright` will fail there with "Executable
-doesn't exist" (no browser binary), not with an assertion failure. As of this writing the
-ignored files are `test_collect_parsing.py`, `test_functional_playwright.py`,
-`test_pwa_picks_hod.py`, `test_pwa_picks_atr_earnings.py`, `test_pwa_focus_scoring.py`,
-`test_pwa_picks_chart.py`, `test_pwa_lookup_signal.py`, and `test_pwa_ai_group_chips.py`.
-The workflow file is the source of truth — this list is a snapshot and has drifted before
-(it was 4 entries stale as of the 2026-07-10 process audit).
-
-**Rule:** any *new* `tests/test_*.py` file that imports Playwright must be added to that
-same `--ignore=` list in the same PR that adds the file. This was missed once (PR #232 —
-`tests/test_pwa_picks_chart.py` shipped without the ignore line, CI job `test` went red,
-fixed in a same-day follow-up commit) — treat a red `test` job with a Playwright
-"executable doesn't exist" error as this exact failure mode, not a real regression.
-
-Locally this is invisible if you happen to have Chromium already installed (`pip install
-playwright && python3 -m playwright install chromium`), since the test then just runs and
-passes — the gap only shows up in CI. Verify before pushing:
-```bash
-grep -l "sync_playwright" tests/test_*.py
-grep "ignore=" .github/workflows/tests.yml
-# every file in the first list must appear in the second
-```
+CI's `test` job has no browser binary, so a test file that imports the Playwright sync API
+must be in the `--ignore=` list in `.github/workflows/tests.yml`. **Enforced by
+`tests/test_repo_guards.py::test_playwright_tests_are_ignored_in_ci`** (REPO-GUARDS): the
+suite fails and names the missing file.
 
 > **Known gap (separate issue, don't confuse the two):** verifying a *new* Playwright test
 > inside a Claude Code cloud session hits a different problem — the pinned `playwright==1.44.0`
