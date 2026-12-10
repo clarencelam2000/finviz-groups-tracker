@@ -1,0 +1,549 @@
+"""theme_breadth.py — industry participation breadth (THEME-BREADTH, owner yes 2026-12-10).
+
+For each Finviz industry, what share of its largest stocks closes above its 10-day simple
+moving average and above its 21-day exponential moving average. Research and rationale:
+`knowledge/theme-breadth-overheat-2026-12.md`; build plan: `planning/theme-breadth-build.md`.
+
+Two steps per run:
+
+1. Members (weekly). For every Finviz industry, the screener
+   `screener/stocks?v=111&f=cap_smallover,industry_<value>&o=-marketcap` lists its stocks by
+   market cap. We keep names worth >= MEMBER_MIN_CAP_M ($1B), the MEMBER_TOP_N (40) largest.
+   Saved to data/themes/industry_members.json with the fetch date; refreshed when older than
+   MEMBERS_MAX_AGE_DAYS. Plain HTTP is tried first (works from cloud sessions as of
+   2026-12-10), then headless Chromium (what collect_picks.py uses on GitHub Actions). If both
+   fail, the old file is kept and a ::warning:: is printed — breadth still runs on it.
+
+2. Breadth (daily). Daily closes for the union of members come from Yahoo's batch spark
+   endpoint (SPARK_BATCH symbols per request). Per industry and session:
+   pct_above_10sma, pct_above_21ema (EMA span 21, adjust=False), n = names with a valid EMA.
+   Rows with n < MIN_NAMES are not written. Upserted into data/themes/breadth.csv,
+   last-write-wins on (date, basket_type, basket). A daily run rewrites the last
+   WRITE_SESSIONS sessions, so a missed day is filled by the next run.
+
+Also writes the DERIVED data/themes/breadth_recent.json (last RECENT_SESSIONS sessions, wide
+layout) for the PWA. Thrust / broad-episode logic is NOT stored: it depends on tunable
+constants, so the PWA computes it from the raw percentages (data-pipeline rules).
+
+Known gap: --backfill uses TODAY's members for every past date (survivorship). A stock that
+left the industry or fell under $1B is missing from old dates. Fine for a participation read;
+do not treat the backfilled history as point-in-time.
+
+Usage:
+    python scripts/theme_breadth.py                 # daily: refresh members if stale, upsert
+    python scripts/theme_breadth.py --refresh-members
+    python scripts/theme_breadth.py --backfill [--bars-cache DIR] [--cache-before YYYY-MM-DD]
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import html as htmllib
+import json
+import math
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from price_history import yahoo_symbol  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+THEMES_DIR = ROOT / "data" / "themes"
+BREADTH_CSV = THEMES_DIR / "breadth.csv"
+RECENT_JSON = THEMES_DIR / "breadth_recent.json"
+MEMBERS_JSON = THEMES_DIR / "industry_members.json"
+
+BREADTH_COLUMNS = ["date", "basket_type", "basket", "pct_above_10sma", "pct_above_21ema", "n"]
+BASKET_TYPE_INDUSTRY = "industry"
+
+# ── Membership ──────────────────────────────────────────────────────────────
+# SCREENER_URL — Finviz screener, one industry, cap >= $300M ("smallover"), largest first.
+# The industry filter key is `industry_` (the old `ind_` form 302-redirects to it).
+SCREENER_URL = ("https://finviz.com/screener/stocks?v=111&f=cap_smallover,industry_{value}"
+                "&o=-marketcap&r={offset}")
+# SCREENER_PAGE_SIZE — rows per screener page (Finviz default view).
+SCREENER_PAGE_SIZE = 20
+# MEMBER_MIN_CAP_M — members must be worth at least this many $ millions ($1B). Owner-approved
+# basket rule 2026-12-10. Lower = more small, noisy names; higher = fewer industries reach MIN_NAMES.
+MEMBER_MIN_CAP_M = 1000
+# MEMBER_TOP_N — at most this many members per industry (the largest by market cap). Caps the
+# mega-industries (Biotech, Banks) so one basket isn't 200 names. Owner-approved 2026-12-10.
+MEMBER_TOP_N = 40
+# MEMBERS_MAX_AGE_DAYS — refresh the member file when it is older than this (calendar days).
+MEMBERS_MAX_AGE_DAYS = 7
+# FINVIZ_DELAY_S — pause between screener requests (~160 requests per refresh, ~5 minutes).
+FINVIZ_DELAY_S = 1.5
+# FINVIZ_429_BACKOFF_S — waits before retrying a page that got HTTP 429 (rate limit). Finviz
+# returned 429 after ~200 quick requests from a cloud session on 2026-12-10.
+FINVIZ_429_BACKOFF_S = (30, 90)
+# FINVIZ_MAX_FAILED_INDUSTRIES — if more industries than this fail to load, the refresh is
+# treated as blocked and the old member file is kept.
+FINVIZ_MAX_FAILED_INDUSTRIES = 10
+# SKIP_INDUSTRY_VALUES — screener options that are not real industries.
+SKIP_INDUSTRY_VALUES = {"", "modal", "stocksexshell", "shellcompanies", "exchangetradedfund"}
+HTTP_TIMEOUT_S = 30
+UA = {"User-Agent": "Mozilla/5.0"}
+
+# ── Prices ──────────────────────────────────────────────────────────────────
+# SPARK_URL — Yahoo batch close endpoint: timestamp + close per symbol, many symbols per call.
+SPARK_URL = "https://query1.finance.yahoo.com/v8/finance/spark?symbols={syms}&range={rng}&interval=1d"
+# SPARK_BATCH — symbols per spark request (20 verified 2026-12-10).
+SPARK_BATCH = 20
+# SPARK_RANGE_DAILY / SPARK_RANGE_BACKFILL — history pulled per run. 6 months gives the
+# 21 EMA ~100 sessions to settle before the WRITE_SESSIONS we keep.
+SPARK_RANGE_DAILY = "6mo"
+SPARK_RANGE_BACKFILL = "2y"
+SPARK_DELAY_S = 0.5
+# SETTLED_ET — a bar dated today (ET) is used only at/after this ET time; before it, Yahoo's
+# last bar is an intraday partial and is dropped.
+SETTLED_ET = (16, 15)
+
+# ── Breadth ─────────────────────────────────────────────────────────────────
+SMA_WINDOW = 10   # pct_above_10sma: close > simple average of the last 10 closes
+EMA_SPAN = 21     # pct_above_21ema: close > EMA(21), pandas ewm(span=21, adjust=False)
+# EMA_WARMUP_BARS — sessions after the first close before a row is written: by then the
+# EMA's seed weight is (20/22)^63 ≈ 0.25%, so a 6-month and a 2-year pull agree.
+EMA_WARMUP_BARS = 63
+# MIN_NAMES — an industry/session row is written only with at least this many names that
+# have a valid 21 EMA. Matches the research's MIN_NAMES.
+MIN_NAMES = 8
+# WRITE_SESSIONS — a daily run rewrites this many most recent sessions (self-heal for a
+# missed day or a late Yahoo correction).
+WRITE_SESSIONS = 5
+# RECENT_SESSIONS — sessions kept in breadth_recent.json for the PWA (~6 months): enough
+# for its thrust (10-session) and broad-episode (5 + 21 + 30 day) look-backs.
+RECENT_SESSIONS = 130
+
+
+# ── Finviz parsing (pure) ───────────────────────────────────────────────────
+def _embedded_object(page: str, marker: str):
+    """Return the JSON object that starts at `marker` in the page, or None."""
+    i = page.find(marker)
+    if i < 0:
+        return None
+    depth = 0
+    in_str = esc = False
+    for j in range(i, len(page)):
+        ch = page[j]
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                try:
+                    return json.loads(page[i:j + 1])
+                except ValueError:
+                    return None
+    return None
+
+
+def parse_industry_options(page: str) -> list[tuple[str, str]]:
+    """Screener page → [(filter value, industry label)], shells/ETFs skipped."""
+    obj = _embedded_object(page, '{"key":"industry"')
+    if not obj:
+        return []
+    return [(o["value"], htmllib.unescape(o["label"])) for o in obj.get("options", [])
+            if o.get("value") not in SKIP_INDUSTRY_VALUES]
+
+
+def parse_screener_rows(page: str) -> list[dict]:
+    """Screener page → [{ticker, industry, market_cap_m}] from the embedded rows JSON."""
+    i = page.find('"rows":[')
+    if i < 0:
+        return []
+    out = []
+    for m in re.finditer(r'\{"text":\{', page[i:]):
+        obj = _embedded_object(page[i + m.start():], '{"text":')
+        if not obj:
+            continue
+        t, n = obj.get("text", {}), obj.get("numbers", {})
+        if t.get("type", "stock") != "stock" or not t.get("ticker"):
+            continue
+        cap = n.get("marketCap")
+        out.append({"ticker": t["ticker"], "industry": t.get("industry"),
+                    "market_cap_m": float(cap) if isinstance(cap, (int, float)) else None})
+    return out
+
+
+def select_members(rows: list[dict], min_cap_m=MEMBER_MIN_CAP_M, top_n=MEMBER_TOP_N) -> list[str]:
+    """Largest `top_n` tickers worth >= min_cap_m, de-duplicated, largest first."""
+    seen, keep = set(), []
+    for r in sorted((r for r in rows if r["market_cap_m"] is not None
+                     and r["market_cap_m"] >= min_cap_m),
+                    key=lambda r: -r["market_cap_m"]):
+        if r["ticker"] not in seen:
+            seen.add(r["ticker"])
+            keep.append(r["ticker"])
+    return keep[:top_n]
+
+
+def members_stale(members: dict | None, today: date, max_age_days=MEMBERS_MAX_AGE_DAYS) -> bool:
+    if not members or not members.get("industries"):
+        return True
+    try:
+        fetched = date.fromisoformat(members["fetched"])
+    except (KeyError, ValueError):
+        return True
+    return (today - fetched).days > max_age_days
+
+
+# ── Finviz fetching (I/O) ───────────────────────────────────────────────────
+class PageFetcher:
+    """Plain HTTP first; on a block, switch to headless Chromium for the rest of the run."""
+
+    def __init__(self):
+        self._pw = self._browser = self._page = None
+        self.mode = "http"
+
+    def get(self, url: str) -> str:
+        if self.mode == "blocked":
+            raise RuntimeError("Finviz unreachable this run")
+        if self.mode == "http":
+            err = None
+            for attempt in range(len(FINVIZ_429_BACKOFF_S) + 1):
+                try:
+                    req = urllib.request.Request(url, headers=UA)
+                    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as r:
+                        page = r.read().decode("utf-8", "ignore")
+                    if '"key":"industry"' in page:
+                        return page
+                    err = "no screener content (likely a bot challenge)"
+                    break
+                except urllib.error.HTTPError as e:
+                    err = e
+                    if e.code != 429 or attempt == len(FINVIZ_429_BACKOFF_S):
+                        break
+                    print(f"[info] Finviz 429, waiting {FINVIZ_429_BACKOFF_S[attempt]}s")
+                    time.sleep(FINVIZ_429_BACKOFF_S[attempt])
+                except Exception as e:  # noqa: BLE001 — network error → browser
+                    err = e
+                    break
+            if isinstance(err, urllib.error.HTTPError) and err.code == 429:
+                # Rate limit, not a bot wall: a browser would be limited too. Stop here.
+                self.mode = "blocked"
+                raise RuntimeError(f"Finviz rate limit persisted ({err})")
+            print(f"[info] plain HTTP to Finviz failed ({err}); switching to headless Chromium")
+            self.mode = "browser"
+        try:
+            return self._browser_get(url)
+        except Exception:
+            if self._page is None:  # the browser never started: give up for this run
+                self.mode = "blocked"
+            raise
+
+    def _browser_get(self, url: str) -> str:
+        if self._page is None:
+            from playwright.sync_api import sync_playwright  # lazy: optional dependency
+            self._pw = sync_playwright().start()
+            try:
+                self._browser = self._pw.chromium.launch(headless=True)
+                self._page = self._browser.new_context(ignore_https_errors=True).new_page()
+            except Exception:
+                self._pw.stop()
+                self._pw = None
+                raise
+        self._page.goto(url, wait_until="domcontentloaded", timeout=45_000)
+        return self._page.content()
+
+    def close(self):
+        if self._browser:
+            self._browser.close()
+        if self._pw:
+            self._pw.stop()
+
+
+def fetch_members(get, delay_s=FINVIZ_DELAY_S, sleep=time.sleep) -> tuple[dict, list[str]]:
+    """Fetch every industry's members. Returns ({label: [tickers]}, [failed labels])."""
+    options = parse_industry_options(get(SCREENER_URL.format(value="semiconductors", offset=1)))
+    if not options:
+        raise RuntimeError("no industry filter options found on the screener page")
+    out, failed = {}, []
+    for value, label in options:
+        rows = []
+        try:
+            for offset in range(1, MEMBER_TOP_N + 1, SCREENER_PAGE_SIZE):
+                sleep(delay_s)
+                page_rows = parse_screener_rows(get(SCREENER_URL.format(value=value, offset=offset)))
+                rows += page_rows
+                # Sorted by cap: stop once a page is short or dips under the cap floor.
+                if (len(page_rows) < SCREENER_PAGE_SIZE
+                        or any((r["market_cap_m"] or 0) < MEMBER_MIN_CAP_M for r in page_rows)):
+                    break
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] {label}: {str(e).splitlines()[0]}")
+            failed.append(label)
+            if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
+                break  # blocked: don't hammer the rest
+            continue
+        out[label] = select_members(rows)
+    return out, failed
+
+
+# ── Prices (pure parsing) ───────────────────────────────────────────────────
+def _et_dates(timestamps) -> pd.DatetimeIndex:
+    ts = pd.to_datetime(pd.Series(timestamps, dtype="int64"), unit="s", utc=True)
+    return pd.DatetimeIndex(ts.dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize())
+
+
+def _series(timestamps, closes) -> pd.Series | None:
+    if not timestamps or not closes or len(timestamps) != len(closes):
+        return None
+    s = pd.Series([np.nan if c is None else float(c) for c in closes], index=_et_dates(timestamps))
+    s = s[~s.index.duplicated(keep="last")].dropna()
+    return s if len(s) else None
+
+
+def closes_from_spark(payload: dict) -> dict[str, pd.Series]:
+    """Spark payload → {symbol: close series indexed by ET session date}."""
+    out = {}
+    for sym, d in (payload or {}).items():
+        if isinstance(d, dict):
+            s = _series(d.get("timestamp"), d.get("close"))
+            if s is not None:
+                out[sym] = s
+    return out
+
+
+def closes_from_chart(payload: dict) -> pd.Series | None:
+    """v8 chart payload (as cached by the research) → close series, or None."""
+    try:
+        res = payload["chart"]["result"][0]
+        return _series(res.get("timestamp"), res["indicators"]["quote"][0].get("close"))
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
+def drop_unsettled(closes: pd.DataFrame, now_et: datetime) -> pd.DataFrame:
+    """Drop today's bar when it is still an intraday partial (before SETTLED_ET)."""
+    today = pd.Timestamp(now_et.date())
+    if (now_et.hour, now_et.minute) < SETTLED_ET and today in closes.index:
+        return closes.drop(index=today)
+    return closes
+
+
+# ── Prices (I/O) ────────────────────────────────────────────────────────────
+def _get_json(url: str):
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT_S) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch_closes(symbols: list[str], rng: str, get_json=_get_json, delay_s=SPARK_DELAY_S,
+                 sleep=time.sleep) -> dict[str, pd.Series]:
+    out = {}
+    for i in range(0, len(symbols), SPARK_BATCH):
+        batch = symbols[i:i + SPARK_BATCH]
+        for attempt in range(3):
+            try:
+                out.update(closes_from_spark(get_json(SPARK_URL.format(syms=",".join(batch), rng=rng))))
+                break
+            except Exception as e:  # noqa: BLE001
+                if attempt == 2:
+                    print(f"[warn] spark batch {batch[0]}..: {e}")
+                sleep(2 * (attempt + 1))
+        sleep(delay_s)
+    return out
+
+
+def load_bars_cache(cache_dir: Path, symbols: list[str], before: pd.Timestamp) -> dict[str, pd.Series]:
+    """Research cache ({SYM}.json v8 chart payloads) → closes dated before `before`."""
+    out = {}
+    for sym in symbols:
+        p = cache_dir / f"{sym}.json"
+        if p.exists():
+            try:
+                s = closes_from_chart(json.loads(p.read_text()))
+            except ValueError:
+                s = None
+            if s is not None:
+                s = s[s.index < before]
+                if len(s):
+                    out[sym] = s
+    return out
+
+
+# ── Breadth (pure) ──────────────────────────────────────────────────────────
+def basket_breadth(C: pd.DataFrame) -> pd.DataFrame:
+    """C: sessions × tickers closes → DataFrame[b10, b21, n] per session.
+
+    A name counts toward a line only once that line's average exists for it (10 closes for
+    the SMA, 21 for the EMA); a session with no valid name is NaN.
+    """
+    sma = C.rolling(SMA_WINDOW, min_periods=SMA_WINDOW).mean()
+    ema = C.ewm(span=EMA_SPAN, adjust=False, min_periods=EMA_SPAN).mean()
+    v10 = sma.notna() & C.notna()
+    v21 = ema.notna() & C.notna()
+    n10, n21 = v10.sum(axis=1), v21.sum(axis=1)
+    b10 = ((C > sma) & v10).sum(axis=1) / n10.replace(0, np.nan) * 100
+    b21 = ((C > ema) & v21).sum(axis=1) / n21.replace(0, np.nan) * 100
+    return pd.DataFrame({"b10": b10, "b21": b21, "n": n21})
+
+
+def breadth_rows(members: dict[str, list[str]], closes: pd.DataFrame, dates=None,
+                 min_names=MIN_NAMES) -> list[dict]:
+    """Long rows for breadth.csv for the given session dates (default: all after warmup)."""
+    if closes.empty:
+        return []
+    if dates is None:
+        dates = closes.index[EMA_WARMUP_BARS:]
+    dates = pd.DatetimeIndex(dates)
+    rows = []
+    for basket, tickers in sorted(members.items()):
+        cols = [yahoo_symbol(t) for t in tickers if yahoo_symbol(t) in closes.columns]
+        if len(cols) < min_names:
+            continue
+        b = basket_breadth(closes[cols]).reindex(dates)
+        for d, r in b.iterrows():
+            if pd.isna(r.b21) or pd.isna(r.b10) or r.n < min_names:
+                continue
+            rows.append({"date": d.strftime("%Y-%m-%d"), "basket_type": BASKET_TYPE_INDUSTRY,
+                         "basket": basket, "pct_above_10sma": round(float(r.b10), 1),
+                         "pct_above_21ema": round(float(r.b21), 1), "n": int(r.n)})
+    return rows
+
+
+def read_breadth(path: Path) -> pd.DataFrame:
+    if not path.exists() or path.stat().st_size == 0:
+        return pd.DataFrame(columns=BREADTH_COLUMNS)
+    return pd.read_csv(path, dtype={"date": str, "basket_type": str, "basket": str})
+
+
+def upsert_breadth(path: Path, new_rows: list[dict]) -> pd.DataFrame:
+    """Last-write-wins on (date, basket_type, basket); file sorted by date, type, basket."""
+    old = read_breadth(path)
+    new = pd.DataFrame(new_rows, columns=BREADTH_COLUMNS)
+    if len(old) == 0:
+        df = new
+    elif len(new) == 0:
+        df = old
+    else:
+        df = pd.concat([old, new], ignore_index=True)
+    key = ["date", "basket_type", "basket"]
+    df = df.drop_duplicates(subset=key, keep="last").sort_values(key).reset_index(drop=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    df[BREADTH_COLUMNS].to_csv(path, index=False, quoting=csv.QUOTE_MINIMAL)
+    return df
+
+
+def recent_payload(df: pd.DataFrame, sessions=RECENT_SESSIONS, generated_at: str | None = None) -> dict:
+    """Wide, compact view of the last `sessions` dates for the PWA."""
+    df = df[df.basket_type == BASKET_TYPE_INDUSTRY]
+    dates = sorted(df.date.unique())[-sessions:]
+    df = df[df.date.isin(dates)]
+    idx = {d: i for i, d in enumerate(dates)}
+    baskets = {}
+    for name, g in df.groupby("basket"):
+        b10 = [None] * len(dates)
+        b21 = [None] * len(dates)
+        for d, x10, x21 in zip(g.date, g.pct_above_10sma, g.pct_above_21ema):
+            b10[idx[d]] = None if pd.isna(x10) else float(x10)
+            b21[idx[d]] = None if pd.isna(x21) else float(x21)
+        last = g.sort_values("date").iloc[-1]
+        baskets[name] = {"n": int(last.n), "b10": b10, "b21": b21}
+    return {"schema": 1, "generated_at": generated_at, "basket_type": BASKET_TYPE_INDUSTRY,
+            "dates": list(dates), "baskets": baskets}
+
+
+# ── Driver ──────────────────────────────────────────────────────────────────
+def _now_et() -> datetime:
+    import zoneinfo
+    return datetime.now(zoneinfo.ZoneInfo("America/New_York")).replace(tzinfo=None)
+
+
+def refresh_members(path: Path, today: date) -> dict | None:
+    """Fetch fresh members; on a block keep the old file. Returns the members dict in use."""
+    old = json.loads(path.read_text()) if path.exists() else None
+    fetcher = PageFetcher()
+    try:
+        inds, failed = fetch_members(fetcher.get)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::theme_breadth: Finviz member refresh failed ({e}); keeping the old member file")
+        return old
+    finally:
+        fetcher.close()
+    if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
+        print(f"::warning::theme_breadth: {len(failed)} industries failed to load; keeping the old member file")
+        return old
+    if old and failed:  # keep last week's list for an industry that failed this time
+        for label in failed:
+            if label in old.get("industries", {}):
+                inds[label] = old["industries"][label]
+    members = {"fetched": today.isoformat(), "source": SCREENER_URL.split("&r=")[0],
+               "rule": {"min_cap_m": MEMBER_MIN_CAP_M, "top_n": MEMBER_TOP_N},
+               "fetch_mode": fetcher.mode, "industries": dict(sorted(inds.items()))}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(members, indent=1) + "\n")
+    print(f"members: {len(inds)} industries via {fetcher.mode}, "
+          f"{sum(len(v) for v in inds.values())} slots, {len(failed)} failed")
+    return members
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--refresh-members", action="store_true", help="refetch members even if fresh")
+    ap.add_argument("--backfill", action="store_true", help=f"pull {SPARK_RANGE_BACKFILL} and write every session")
+    ap.add_argument("--bars-cache", type=Path, help="dir of cached v8 chart JSONs ({SYM}.json) to reuse in --backfill")
+    ap.add_argument("--cache-before", default=None, help="use cached bars only before this date (YYYY-MM-DD)")
+    ap.add_argument("--dry-run", action="store_true", help="compute and print, write nothing")
+    args = ap.parse_args(argv)
+
+    now = _now_et()
+    members = json.loads(MEMBERS_JSON.read_text()) if MEMBERS_JSON.exists() else None
+    if args.refresh_members or members_stale(members, now.date()):
+        members = refresh_members(MEMBERS_JSON, now.date()) if not args.dry_run else members
+    if not members or not members.get("industries"):
+        print("::warning::theme_breadth: no member file and no fresh members; nothing to do")
+        return 0
+    inds = members["industries"]
+    symbols = sorted({yahoo_symbol(t) for v in inds.values() for t in v})
+
+    series = {}
+    if args.backfill and args.bars_cache:
+        before = pd.Timestamp(args.cache_before or now.date().isoformat())
+        series.update(load_bars_cache(args.bars_cache, symbols, before))
+        print(f"cache: {len(series)} of {len(symbols)} symbols")
+    fresh = fetch_closes(symbols, SPARK_RANGE_BACKFILL if args.backfill and not args.bars_cache
+                         else SPARK_RANGE_DAILY)
+    for sym, s in fresh.items():  # fresh bars win on overlap with the cache
+        series[sym] = s if sym not in series else s.combine_first(series[sym])
+    missing = len(symbols) - len(series)
+    print(f"prices: {len(series)} of {len(symbols)} symbols ({missing} missing)")
+    if len(series) < 0.5 * len(symbols):
+        print("::warning::theme_breadth: Yahoo returned under half the symbols; not writing")
+        return 0
+    closes = drop_unsettled(pd.DataFrame(series).sort_index(), now)
+
+    dates = None if args.backfill else closes.index[-WRITE_SESSIONS:]
+    rows = breadth_rows(inds, closes, dates)
+    print(f"rows: {len(rows)} across {len({r['date'] for r in rows})} sessions")
+    if args.dry_run:
+        for r in rows[-5:]:
+            print(r)
+        return 0
+    df = upsert_breadth(BREADTH_CSV, rows)
+    stamp = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    RECENT_JSON.write_text(json.dumps(recent_payload(df, generated_at=stamp), separators=(",", ":")) + "\n")
+    print(f"breadth.csv: {len(df)} rows; latest {df.date.max() if len(df) else '-'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
