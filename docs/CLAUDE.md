@@ -368,14 +368,24 @@ the empty state — a 404 is expected, never an error.
 
 A collapsible **Filters** bar at the top of Picks (`#picks-filters`, filled by `renderPicks()`)
 and Morning (inside `#morning-list`, built by `renderMorning()`). One filter set,
-`state.pickFilters = {minDolVolM, adrMin, adrMax, chips[]}`, shared by both tabs and saved to
+`state.pickFilters = {minDolVolM, adrMin, adrMax, earnDays, maxExt20, maxExt50, minFocus, chips[]}`, shared by both tabs and saved to
 localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/closed is session-only.
 
-- **Logic (`passesPickFilters(row, f, launchLabel)`): AND between groups, OR within the chip
+- **Logic (`passesPickFilters(row, f, launchLabel, focusScore)`): AND between groups, OR within the chip
   group.** $ vol = `focusDollarVol()` (Price × Avg Volume) ≥ `minDolVolM` × 1e6. ADR % = Finviz
   `Volatility M` (average daily high-low range, month) within `[adrMin, adrMax]`. Chips: the
   row carries ANY selected label from `computePositionChips()` + the launch-ready label. An empty
   group is off. **Missing data fails an active numeric filter** (unknown can't confirm the floor).
+- **Added 2026-12-10 (PICK-FILTERS-MORE):**
+  - `earnDays` N: hides names whose next known earnings (`parseEarningsInfo`) is 0..N days away.
+    No known date, or a past/stale one, passes (it isn't "within N days"), unlike other fields.
+  - `maxExt20` / `maxExt50`: max ATRs above the 20MA / 50MA. Picks uses the row's `atr_ext_*`
+    on the active Last/HoD basis; Morning re-derives them (`deriveRiskMetrics(row,'last')`) on the
+    live-merged row. Below the MA (negative) passes; missing is hidden.
+  - `minFocus` (0–100): the card's Focus score ≥ N. Non-Focus-candidates (no score) are hidden.
+    Picks scores the **pre-filter** pool once (`preFilterScored`) and the filter, All-view badges
+    and Focus ranking all read it, so a user filter never re-scores the names it keeps (before
+    2026-12-10 Focus view re-scored the filtered pool). Morning uses `_morningFocusMap` (same).
 - Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
   card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
 - Facts only: the owner enters their own values; no defaults, no advice copy.

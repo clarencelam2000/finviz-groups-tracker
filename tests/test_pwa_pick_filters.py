@@ -28,13 +28,15 @@ const [passes, norm, count] = eval(
   + grab('function launchIsTight', '    function _pCapB')
   + grab('function _pVolRaw', '    function fmtDollarVol')
   + grab('function focusDollarVol', '    // ATR as % of price')
+  + grab('const EARNINGS_MONTH_ABBR', '    // Color only upcoming dates')
+  + grab('function deriveRiskMetrics', '    // __buildRiskBasisContent')
   + grab('const PICK_FILTERS_KEY', '    function loadPickFilters')
   + ';[passesPickFilters, normalizePickFilters, pickFiltersActiveCount]');
 const { cases, filters } = JSON.parse(process.argv[2]);
 const out = {};
 for (const [k, c] of Object.entries(cases)) {
   const f = norm(filters[c.f]);
-  out[k] = { pass: passes(c.row, f, c.launch), active: count(f) };
+  out[k] = { pass: passes(c.row, f, c.launch, c.focus), active: count(f) };
 }
 out.__norm = norm({ minDolVolM: '-5', adrMin: 'abc', adrMax: '8', chips: ['At 20MA', 'Bogus'] });
 console.log(JSON.stringify(out));
@@ -112,4 +114,51 @@ def test_groups_combine_with_and():
 
 def test_normalize_drops_bad_values_and_unknown_chips():
     n = _run({}, {})["__norm"]
-    assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "chips": ["At 20MA"]}
+    assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "maxExt20": None,
+                 "maxExt50": None, "minFocus": None, "chips": ["At 20MA"]}
+
+
+def _earn_in(days):
+    import datetime as dt
+    d = dt.date.today() + dt.timedelta(days=days)
+    return d.strftime("%b ") + str(d.day) + "/a"
+
+
+def test_earnings_hides_names_reporting_within_n_days():
+    f = {"5": {"earnDays": 5}, "0": {"earnDays": 0}}
+    out = _run({
+        "in3": {"row": dict(ROW, Earnings=_earn_in(3)), "f": "5"},
+        "today": {"row": dict(ROW, Earnings=_earn_in(0)), "f": "0"},
+        "in9": {"row": dict(ROW, Earnings=_earn_in(9)), "f": "5"},
+        "past": {"row": dict(ROW, Earnings=_earn_in(-20)), "f": "5"},
+        "none": {"row": dict(ROW, Earnings="-"), "f": "5"},
+    }, f)
+    assert not out["in3"]["pass"] and not out["today"]["pass"]
+    assert out["in9"]["pass"], "earnings beyond N days passes"
+    assert out["past"]["pass"] and out["none"]["pass"], "no upcoming date isn't 'within N days'"
+
+
+def test_max_atr_distance_from_20ma_and_50ma():
+    # Raw row (no overlay): derived from Price/SMA%/ATR. 20MA ext ~0.2, 50MA ext ~1.6.
+    f = {"20ok": {"maxExt20": 1}, "20tight": {"maxExt20": 0.1}, "50ok": {"maxExt50": 2},
+         "50tight": {"maxExt50": 1.5}}
+    out = _run({k: {"row": ROW, "f": k} for k in f}, f)
+    assert out["20ok"]["pass"] and out["50ok"]["pass"]
+    assert not out["20tight"]["pass"] and not out["50tight"]["pass"]
+    # Overlaid row (Picks basis / Morning live merge): its atr_ext_* values win.
+    hod = dict(ROW, atr_ext_20="2.5", atr_ext_50="3.9")
+    out = _run({"hod": {"row": hod, "f": "20ok"}, "missing": {"row": {"Price": "10"}, "f": "50ok"}}, f)
+    assert not out["hod"]["pass"]
+    assert not out["missing"]["pass"], "unknown distance can't confirm the cap -> hidden"
+
+
+def test_min_focus_score():
+    f = {"60": {"minFocus": 60}}
+    out = _run({
+        "above": {"row": ROW, "f": "60", "focus": 0.72},
+        "edge": {"row": ROW, "f": "60", "focus": 0.6},
+        "below": {"row": ROW, "f": "60", "focus": 0.41},
+        "not_candidate": {"row": ROW, "f": "60", "focus": None},
+    }, f)
+    assert out["above"]["pass"] and out["edge"]["pass"]
+    assert not out["below"]["pass"] and not out["not_candidate"]["pass"]

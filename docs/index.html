@@ -558,7 +558,7 @@
       // Pick filters (PICK-FILTERS, owner yes 2026-12-09): one filter set shared by the Picks and
       // Morning tabs, persisted in localStorage (PICK_FILTERS_KEY). AND between groups, OR within
       // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
-      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, chips: [] },
+      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, maxExt20: null, maxExt50: null, minFocus: null, chips: [] },
       pickFiltersOpen: false,   // panel expanded? session-only
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
       // expanded, matching pre-existing behavior) — the user collapses buckets manually via
@@ -4977,17 +4977,29 @@
       p = p || {};
       return {
         minDolVolM: num(p.minDolVolM), adrMin: num(p.adrMin), adrMax: num(p.adrMax),
+        earnDays: num(p.earnDays), maxExt20: num(p.maxExt20), maxExt50: num(p.maxExt50),
+        minFocus: num(p.minFocus),
         chips: Array.isArray(p.chips) ? p.chips.filter(c => PICK_FILTER_CHIPS.includes(c)) : [],
       };
     }
     function pickFiltersActiveCount(f) {
-      return (f.minDolVolM != null ? 1 : 0) + (f.adrMin != null || f.adrMax != null ? 1 : 0) + (f.chips.length ? 1 : 0);
+      return (f.minDolVolM != null ? 1 : 0) + (f.adrMin != null || f.adrMax != null ? 1 : 0)
+        + (f.earnDays != null ? 1 : 0) + (f.maxExt20 != null || f.maxExt50 != null ? 1 : 0)
+        + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0);
     }
     // r: the row as the card shows it (Picks: basis-derived display row; Morning: the
     // live-merged setupRowForCard row). launchLabel: the Launch-ready label the card shows —
     // passed in because Morning computes it off the EOD row, not the merged one; undefined =
-    // compute from r.
-    function passesPickFilters(r, f, launchLabel) {
+    // compute from r. focusScore (0–1, or null = not a Focus candidate) comes from the caller's
+    // Focus map, scored on the pool BEFORE these filters so filtering never re-scores names.
+    // PICK-FILTERS-MORE (owner yes 2026-12-10):
+    //   earnDays N  — hide names whose next known earnings is 0..N days away. No known date
+    //                 (or a past/stale one) passes: it isn't "within N days" (see parseEarningsInfo).
+    //   maxExt20/50 — max ATRs above the 20MA / 50MA (atr_ext_20 / atr_ext_50 as the card's
+    //                 basis computes them). Missing = hidden; below the MA (negative) passes.
+    //   minFocus    — Focus score ≥ N (entered 0–100, like the card's "Focus 72%"). Names that
+    //                 aren't Focus candidates have no score and are hidden.
+    function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
       if (f.minDolVolM != null) {
         const dv = focusDollarVol(r);
@@ -4998,6 +5010,20 @@
         if (isNaN(adr)) return false;
         if (f.adrMin != null && adr < f.adrMin) return false;
         if (f.adrMax != null && adr > f.adrMax) return false;
+      }
+      if (f.earnDays != null) {
+        const e = parseEarningsInfo(r['Earnings']);
+        if (e && e.daysUntil >= 0 && e.daysUntil <= f.earnDays) return false;
+      }
+      if (f.maxExt20 != null || f.maxExt50 != null) {
+        const dm = deriveRiskMetrics(r, 'last');
+        const e20 = r.atr_ext_20 !== undefined ? _pF(r.atr_ext_20) : dm.atr_ext_20;
+        const e50 = r.atr_ext_20 !== undefined ? _pF(r.atr_ext_50) : dm.atr_ext_50;   // overlaid row → use its basis values
+        if (f.maxExt20 != null && (isNaN(e20) || e20 > f.maxExt20)) return false;
+        if (f.maxExt50 != null && (isNaN(e50) || e50 > f.maxExt50)) return false;
+      }
+      if (f.minFocus != null) {
+        if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;
       }
       if (f.chips.length) {
         const labels = computePositionChips(r).map(c => c.label);
@@ -5065,9 +5091,15 @@
           <div class="flex items-center gap-3 flex-wrap">
             <label class="flex items-center gap-1">$ vol ≥ $<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.minDolVolM)}" placeholder="—" onchange="__setPickFilter('minDolVolM', this.value)">M</label>
             <label class="flex items-center gap-1">ADR % <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.adrMin)}" placeholder="min" onchange="__setPickFilter('adrMin', this.value)">–<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.adrMax)}" placeholder="max" onchange="__setPickFilter('adrMax', this.value)"></label>
+            <label class="flex items-center gap-1">Focus ≥ <input type="number" min="0" max="100" step="any" inputmode="decimal" class="${inp}" value="${v(f.minFocus)}" placeholder="—" onchange="__setPickFilter('minFocus', this.value)">%</label>
+          </div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="flex items-center gap-1">ATRs above 20MA ≤ <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxExt20)}" placeholder="—" onchange="__setPickFilter('maxExt20', this.value)"></label>
+            <label class="flex items-center gap-1">50MA ≤ <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxExt50)}" placeholder="—" onchange="__setPickFilter('maxExt50', this.value)"></label>
+            <label class="flex items-center gap-1">Hide earnings within <input type="number" min="0" step="1" inputmode="numeric" class="${inp}" value="${v(f.earnDays)}" placeholder="—" onchange="__setPickFilter('earnDays', this.value)">days</label>
           </div>
           <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
-          <div class="text-[10px] text-slate-500">$ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · groups combine with AND, chips with OR · names missing a value are hidden while that filter is on</div>
+          <div class="text-[10px] text-slate-500">$ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · groups combine with AND, chips with OR · names missing a value are hidden while that filter is on</div>
         </div></div>`;
     }
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
@@ -6204,7 +6236,16 @@
       const displayRowsAll = displayRowsRaw.map(r => ({ ...r, ...deriveRiskMetrics(r, state.picksBasis) }));
       // Pick filters (PICK-FILTERS) — user's own criteria, applied after the basis overlay so
       // chips match what each card shows. Applies in both All and Focus.
-      const displayRows = displayRowsAll.filter(r => passesPickFilters(r, state.pickFilters));
+      // Focus scores are computed on the PRE-filter pool (displayRowsAll) so a user filter never
+      // re-scores the names it keeps; the Focus ≥ filter, All-view badges and Focus ranking all
+      // read this one map (key = ticker_category, same as the All-view badge lookup).
+      const pfKey = r => (r.ticker || r.Ticker || '') + '_' + (r.list_category || '');
+      const preFilterScored = computeFocusScores(displayRowsAll.filter(isFocusEligible));
+      const preFilterFocus = new Map(preFilterScored.map(s => [pfKey(s.r), s]));
+      const displayRows = displayRowsAll.filter(r => {
+        const s = preFilterFocus.get(pfKey(r));
+        return passesPickFilters(r, state.pickFilters, undefined, s ? s.score : null);
+      });
       const filtersEl = document.getElementById('picks-filters');
       if (filtersEl) filtersEl.innerHTML = pickFiltersBarHtml(displayRows.length, displayRowsAll.length,
         pickFilterChipCounts(displayRowsAll.map(r => ({ row: r }))));
@@ -6265,7 +6306,8 @@
           return;
         }
 
-        const scored = computeFocusScores(candidates);
+        const keep = new Set(candidates.map(pfKey));
+        const scored = preFilterScored.filter(s => keep.has(pfKey(s.r)));
         scored.sort((a, b) => b.score - a.score);
 
         const focusNote = `<div class="mb-4 px-3 py-2.5 bg-indigo-950/50 border border-indigo-800/40 rounded-lg text-xs text-indigo-200/80 leading-relaxed">
@@ -6307,8 +6349,7 @@
       // ── All view ───────────────────────────────────────────────────────────
       // Pre-compute Focus scores for qualifying stocks so All view can show score badges.
       const allFocusCandidates = displayRows.filter(isFocusEligible);
-      const allFocusScored = computeFocusScores(allFocusCandidates);
-      const focusScoreMap = new Map(allFocusScored.map(s => [s.r.ticker + '_' + (s.r.list_category || ''), s]));
+      const focusScoreMap = new Map(allFocusCandidates.map(r => [r.ticker + '_' + (r.list_category || ''), preFilterFocus.get(pfKey(r))]).filter(([, s]) => s));
 
       // Grouped: category → industry → stocks, sorted least-extended first within each group.
       const CAT_ORDER  = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
@@ -10001,9 +10042,13 @@
       // label is the EOD one the card shows. A row with no picks history and no fresh scrape
       // (setupRow empty) fails any active filter.
       const pf = state.pickFilters;
-      const pfItems = enriched.map(e => ({ row: Object.keys(e.setupRow).length ? e.setupRow : null,
-                                           launchLabel: e.launchReady ? e.launchReady.label : null }));
-      const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel));
+      // Distances are re-derived on the live-merged row (fresh Price/SMA%), on the Last basis.
+      const pfItems = enriched.map(e => {
+        const row = Object.keys(e.setupRow).length ? e.setupRow : null;
+        return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last') } : null,
+                 launchLabel: e.launchReady ? e.launchReady.label : null };
+      });
+      const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel, e.focusScore));
       const launchFilterBar = pickFiltersBarHtml(filtered.length, enriched.length, pickFilterChipCounts(pfItems));
       const sortBar = morningSortBarHtml();
 
