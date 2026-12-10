@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "generated_at": "2026-12-10T20:52:21Z",
+  "generated_at": "2026-12-10T22:02:35Z",
   "as_of": "2026-12-10",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -11,8 +11,8 @@
   "emerging_leaders": [
     {
       "group": "Entertainment",
-      "rank_ytd": 115.0,
-      "regime_short_long": 0.5828,
+      "rank_ytd": 116.0,
+      "regime_short_long": 0.5804,
       "momentum_score": 0.5466,
       "rs_score": 0.6667
     },
@@ -26,92 +26,92 @@
     {
       "group": "REIT - Mortgage",
       "rank_ytd": 135.0,
-      "regime_short_long": 0.4953,
-      "momentum_score": 0.2436,
+      "regime_short_long": 0.4848,
+      "momentum_score": 0.2401,
       "rs_score": 0.1667
-    },
-    {
-      "group": "Telecom Services",
-      "rank_ytd": 94.0,
-      "regime_short_long": 0.472,
-      "momentum_score": 0.5594,
-      "rs_score": 0.5
     },
     {
       "group": "Utilities - Diversified",
       "rank_ytd": 102.0,
-      "regime_short_long": 0.4685,
-      "momentum_score": 0.5023,
+      "regime_short_long": 0.4814,
+      "momentum_score": 0.5047,
       "rs_score": 0.5
     },
     {
       "group": "Advertising Agencies",
       "rank_ytd": 134.0,
-      "regime_short_long": 0.465,
+      "regime_short_long": 0.4709,
       "momentum_score": 0.6096,
+      "rs_score": 0.6667
+    },
+    {
+      "group": "Telecom Services",
+      "rank_ytd": 93.0,
+      "regime_short_long": 0.4709,
+      "momentum_score": 0.5641,
+      "rs_score": 0.5
+    },
+    {
+      "group": "Auto & Truck Dealerships",
+      "rank_ytd": 103.0,
+      "regime_short_long": 0.4196,
+      "momentum_score": 0.5781,
       "rs_score": 0.6667
     },
     {
       "group": "Communication Equipment",
       "rank_ytd": 6.0,
-      "regime_short_long": 0.4184,
-      "momentum_score": 0.7121,
+      "regime_short_long": 0.4103,
+      "momentum_score": 0.7075,
       "rs_score": 0.6667
     },
     {
-      "group": "Auto & Truck Dealerships",
-      "rank_ytd": 103.0,
-      "regime_short_long": 0.4044,
-      "momentum_score": 0.5711,
-      "rs_score": 0.6667
-    },
-    {
-      "group": "Oil & Gas Drilling",
-      "rank_ytd": 8.0,
-      "regime_short_long": 0.3928,
-      "momentum_score": 0.6643,
+      "group": "Mortgage Finance",
+      "rank_ytd": 137.0,
+      "regime_short_long": 0.373,
+      "momentum_score": 0.5443,
       "rs_score": 0.6667
     },
     {
       "group": "REIT - Diversified",
       "rank_ytd": 108.0,
-      "regime_short_long": 0.373,
-      "momentum_score": 0.4091,
+      "regime_short_long": 0.3648,
+      "momentum_score": 0.4044,
       "rs_score": 0.5
     },
     {
       "group": "Electronic Gaming & Multimedia",
-      "rank_ytd": 123.0,
-      "regime_short_long": 0.3671,
-      "momentum_score": 0.6072,
+      "rank_ytd": 124.0,
+      "regime_short_long": 0.3613,
+      "momentum_score": 0.6002,
       "rs_score": 0.6667
     },
     {
       "group": "Aerospace & Defense",
-      "rank_ytd": 93.0,
-      "regime_short_long": 0.366,
-      "momentum_score": 0.5233,
+      "rank_ytd": 94.0,
+      "regime_short_long": 0.359,
+      "momentum_score": 0.5198,
       "rs_score": 0.6667
-    },
-    {
-      "group": "Mortgage Finance",
-      "rank_ytd": 138.0,
-      "regime_short_long": 0.3473,
-      "momentum_score": 0.5268,
-      "rs_score": 0.6667
-    },
-    {
-      "group": "Education & Training Services",
-      "rank_ytd": 124.0,
-      "regime_short_long": 0.3438,
-      "momentum_score": 0.2855,
-      "rs_score": 0.3333
     },
     {
       "group": "Real Estate Services",
       "rank_ytd": 129.0,
+      "regime_short_long": 0.352,
+      "momentum_score": 0.465,
+      "rs_score": 0.6667
+    },
+    {
+      "group": "Education & Training Services",
+      "rank_ytd": 123.0,
+      "regime_short_long": 0.3485,
+      "momentum_score": 0.2902,
+      "rs_score": 0.3333
+    },
+    {
+      "group": "Oil & Gas Drilling",
+      "rank_ytd": 8.0,
       "regime_short_long": 0.3357,
-      "momentum_score": 0.4615,
+      "momentum_score": 0.6434,
       "rs_score": 0.6667
     }
   ],
@@ -119,8 +119,8 @@
     {
       "group": "Utilities - Regulated Water",
       "timeframe": "20d",
-      "to_rank": 32.0,
-      "rank_delta": 29.0
+      "to_rank": 33.0,
+      "rank_delta": 28.0
     },
     {
       "group": "Restaurants",
@@ -147,10 +147,10 @@
       "rank_delta": 22.0
     },
     {
-      "group": "Metal Fabrication",
+      "group": "Shell Companies",
       "timeframe": "20d",
-      "to_rank": 49.0,
-      "rank_delta": 21.0
+      "to_rank": 72.0,
+      "rank_delta": 22.0
     },
     {
       "group": "Biotechnology",
@@ -165,9 +165,9 @@
       "rank_delta": 20.0
     },
     {
-      "group": "Shell Companies",
+      "group": "Metal Fabrication",
       "timeframe": "20d",
-      "to_rank": 74.0,
+      "to_rank": 50.0,
       "rank_delta": 20.0
     },
     {
@@ -183,21 +183,21 @@
       "rank_delta": 19.0
     },
     {
+      "group": "Pollution & Treatment Controls",
+      "timeframe": "20d",
+      "to_rank": 64.0,
+      "rank_delta": 19.0
+    },
+    {
       "group": "Food Distribution",
       "timeframe": "20d",
-      "to_rank": 18.0,
-      "rank_delta": 19.0
+      "to_rank": 19.0,
+      "rank_delta": 18.0
     },
     {
       "group": "Oil & Gas Midstream",
       "timeframe": "20d",
-      "to_rank": 17.0,
-      "rank_delta": 19.0
-    },
-    {
-      "group": "Pollution & Treatment Controls",
-      "timeframe": "20d",
-      "to_rank": 65.0,
+      "to_rank": 18.0,
       "rank_delta": 18.0
     },
     {
@@ -211,8 +211,8 @@
     {
       "group": "Semiconductors",
       "timeframe": "20d",
-      "to_rank": 85.0,
-      "rank_delta": -51.0
+      "to_rank": 88.0,
+      "rank_delta": -54.0
     },
     {
       "group": "Silver",
@@ -241,8 +241,8 @@
     {
       "group": "Semiconductor Equipment & Materials",
       "timeframe": "20d",
-      "to_rank": 41.0,
-      "rank_delta": -35.0
+      "to_rank": 42.0,
+      "rank_delta": -36.0
     },
     {
       "group": "Chemicals",
@@ -265,8 +265,8 @@
     {
       "group": "Banks - Diversified",
       "timeframe": "20d",
-      "to_rank": 86.0,
-      "rank_delta": -23.0
+      "to_rank": 85.0,
+      "rank_delta": -22.0
     },
     {
       "group": "Luxury Goods",
@@ -283,8 +283,8 @@
     {
       "group": "Health Information Services",
       "timeframe": "20d",
-      "to_rank": 30.0,
-      "rank_delta": -19.0
+      "to_rank": 29.0,
+      "rank_delta": -18.0
     },
     {
       "group": "Real Estate - Diversified",
