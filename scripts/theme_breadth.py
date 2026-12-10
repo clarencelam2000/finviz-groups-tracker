@@ -46,7 +46,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -520,8 +520,13 @@ def main(argv=None) -> int:
         before = pd.Timestamp(args.cache_before or now.date().isoformat())
         series.update(load_bars_cache(args.bars_cache, symbols, before))
         print(f"cache: {len(series)} of {len(symbols)} symbols")
-    fresh = fetch_closes(symbols, SPARK_RANGE_BACKFILL if args.backfill and not args.bars_cache
-                         else SPARK_RANGE_DAILY)
+    if args.backfill:
+        # Cached symbols only need recent bars; the rest need the full backfill range.
+        uncached = [x for x in symbols if x not in series]
+        fresh = fetch_closes(uncached, SPARK_RANGE_BACKFILL)
+        fresh.update(fetch_closes([x for x in symbols if x in series], SPARK_RANGE_DAILY))
+    else:
+        fresh = fetch_closes(symbols, SPARK_RANGE_DAILY)
     for sym, s in fresh.items():  # fresh bars win on overlap with the cache
         series[sym] = s if sym not in series else s.combine_first(series[sym])
     missing = len(symbols) - len(series)
@@ -539,7 +544,7 @@ def main(argv=None) -> int:
             print(r)
         return 0
     df = upsert_breadth(BREADTH_CSV, rows)
-    stamp = datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     RECENT_JSON.write_text(json.dumps(recent_payload(df, generated_at=stamp), separators=(",", ":")) + "\n")
     print(f"breadth.csv: {len(df)} rows; latest {df.date.max() if len(df) else '-'}")
     return 0
