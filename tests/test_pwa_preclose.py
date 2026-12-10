@@ -80,6 +80,10 @@ def _base_routes(page):
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
     page.route("**/sessions/morning_latest.csv",
                lambda r: r.fulfill(body=MORNING_FIXTURE.read_text(encoding="utf-8"), content_type="text/plain"))
+    # Stub the pre-close read too: freshestSessionView() shows whichever session file has the
+    # newer collected_at, so an unstubbed live pre_close_latest.csv would replace the fixture.
+    page.route("**/sessions/pre_close_latest.csv",
+               lambda r: r.fulfill(body="date,session,collected_at,ticker,group,list_category,trigger,stop,atr,price,open,high,low,change,status,atr_from_lod\n", content_type="text/plain"))
     page.route("**/picks_latest.csv",
                lambda r: r.fulfill(body="date,list_category,Ticker\n", content_type="text/plain"))
     page.route("**/snapshots.csv",
@@ -95,9 +99,10 @@ def _base_routes(page):
 
 def _mock_worker(page, preclose_payload, positions_rows=None):
     """Intercept auth/login, GET /positions/preclose, and GET /positions. The preclose route
-    MUST be registered before the broader "**/positions**" glob (Playwright matches routes in
-    registration order — same discipline as test_pwa_positions.py's ack/confirm/still-holding
-    stubs) or the plain positions handler would swallow it."""
+    MUST be registered AFTER the broader "**/positions**" glob: Playwright runs matching routes
+    in the REVERSE of registration order (last registered wins), and "**/positions**" also
+    matches /positions/preclose, so registering it last let the plain positions handler swallow
+    the preclose fetch (precloseData had no ran_at -> no band; TEST-PRECLOSE-BAND)."""
     if positions_rows is None:
         positions_rows = []
 
@@ -114,8 +119,8 @@ def _mock_worker(page, preclose_payload, positions_rows=None):
             route.fulfill(status=200, body=json.dumps({"positions": positions_rows}), content_type="application/json")
 
     page.route("**/auth/login", handle_login)
-    page.route("**/positions/preclose", lambda r: handle_preclose(r))
     page.route("**/positions**", lambda r: handle_positions(r, r.request))
+    page.route("**/positions/preclose", lambda r: handle_preclose(r))
 
 
 def _boot(page):

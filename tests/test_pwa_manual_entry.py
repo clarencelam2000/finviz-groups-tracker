@@ -55,6 +55,10 @@ def _base_routes(page):
     page.route("**/cdnjs.cloudflare.com/**",
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
     page.route("**/sessions/morning_latest.csv", lambda r: r.fulfill(status=404))
+    # Stub the pre-close read too: freshestSessionView() shows whichever session file has the
+    # newer collected_at, so an unstubbed live pre_close_latest.csv would replace the fixture.
+    page.route("**/sessions/pre_close_latest.csv",
+               lambda r: r.fulfill(body="date,session,collected_at,ticker,group,list_category,trigger,stop,atr,price,open,high,low,change,status,atr_from_lod\n", content_type="text/plain"))
     page.route("**/picks_latest.csv",
                lambda r: r.fulfill(body="date,list_category,Ticker\n", content_type="text/plain"))
     page.route("**/snapshots.csv",
