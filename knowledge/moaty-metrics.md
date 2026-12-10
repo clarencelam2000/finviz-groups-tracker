@@ -29,6 +29,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 | Sustained Strength | derived view | top-N in rank_month AND rank_quarter AND rank_half |
 | All Green / Breadth | derived view | perf positive across the checked timeframes |
 | **Rank Floor** | client-side (Phase 1) | worst rank across month/quarter/half |
+| Participation | data/themes/breadth_recent.json | % of an industry's largest $1B+ stocks above 21EMA / 10SMA; thrust + broad thrust computed client-side |
 
 ---
 
@@ -142,6 +143,16 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   intentional and flagged for possible reconciliation.
 - **User one-liner:** "Whether the group is positive across the major
   timeframes — all green means everything's trending up."
+
+## Participation (THEME-BREADTH, 2026-12-10)
+- **Source:** `scripts/theme_breadth.py` → `data/themes/breadth.csv` (history) and
+  `breadth_recent.json` (PWA). Per Finviz industry: members = up to 40 largest stocks worth
+  $1B+ (screener, weekly refresh); `pct_above_21ema` = % closing above EMA(21),
+  `pct_above_10sma` = % above SMA(10).
+- **Thrust / broad thrust:** computed in the PWA (`PART_*` constants), never stored. Research:
+  `knowledge/theme-breadth-overheat-2026-12.md`.
+- **User one-liner:** "How many of an industry's biggest stocks are trading above their 21-day
+  and 10-day averages right now, as a percent."
 
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
