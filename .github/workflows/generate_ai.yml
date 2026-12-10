@@ -39,7 +39,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # Branch tip, NOT workflow_run.head_sha (AI-STALE-SHA, 2026-12-10). head_sha is
+          # the commit collect.yml STARTED from — before it pushed the new snapshot — so
+          # checking it out made every AI run analyse the previous snapshot (the 17:00 EOD
+          # run read the 15:50 pre-close data; only the next-morning backstop run saw EOD
+          # data, at full API cost). The tip after the triggering run is the commit it
+          # pushed (writers share the finviz-data-commit concurrency group); a later data
+          # commit landing first only makes the input newer, never wrong.
+          # Guarded by tests/test_repo_guards.py::test_workflow_run_checkouts_use_branch_tip.
+          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
 
       - uses: actions/setup-python@v5
         with:
