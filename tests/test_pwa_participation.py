@@ -1,0 +1,113 @@
+"""
+Participation view (THEME-BREADTH): thrust and broad-thrust detection in docs/index.html.
+
+Runs the page's own partThrustIdx() / partEpisodes() / partLast() under Node, extracted verbatim
+(same approach as test_pwa_pick_filters.py), so no browser is needed. Skipped without `node`.
+"""
+
+import json
+import shutil
+import subprocess
+from datetime import date, timedelta
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+INDEX = ROOT / "docs" / "index.html"
+
+pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node not installed")
+
+_HARNESS = r"""
+const fs = require('fs');
+const s = fs.readFileSync(process.argv[1], 'utf8');
+const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
+const [thr, eps, last] = eval(
+    grab('const PART_THRUST_LO', '    // Thresholds for the Rotation view')
+  + grab('function partThrustIdx', '    async function loadParticipation')
+  + ';[partThrustIdx, partEpisodes, partLast]');
+const inp = JSON.parse(process.argv[2]);
+const out = {};
+for (const [k, v] of Object.entries(inp.thrust || {})) out[k] = thr(v);
+if (inp.data) out.episodes = eps(inp.data).episodes;
+out.last = last([1, null, 3, null]);
+out.lastNone = last([null]);
+console.log(JSON.stringify(out));
+"""
+
+
+def _run(inp):
+    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps(inp)],
+                         capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
+def _dates(n, start=date(2026, 6, 1)):
+    out, d = [], start
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d.isoformat())
+        d += timedelta(days=1)
+    return out
+
+
+def test_thrust_low_then_high_fires_once_with_cooldown():
+    series = [50] * 10 + [25] + [50] * 5 + [75] + [80] * 5 + [20] + [75]
+    out = _run({"thrust": {"a": series}})
+    # fires at index 16; the second low→high at index 23 is inside the 15-row cooldown
+    assert out["a"] == [16]
+
+
+def test_thrust_needs_recent_low():
+    # Low was 12 rows earlier: outside the 10-row look-back → no thrust
+    series = [25] + [50] * 11 + [75] + [50] * 3
+    assert _run({"thrust": {"a": series}})["a"] == []
+
+
+def test_thrust_skips_null_rows():
+    # Nulls are skipped, not counted: positions are over the non-null rows.
+    series = [50] * 10 + [25, None, None, 75]
+    assert _run({"thrust": {"a": series}})["a"] == [13]
+
+
+def test_part_last():
+    out = _run({"thrust": {}})
+    assert out["last"] == 3 and out["lastNone"] is None
+
+
+def test_broad_episode_and_early_thrusters():
+    n = 40
+    dates = _dates(n)
+    flat = [50] * n
+    thrusting = [50] * 20 + [20] + [50] * 3 + [80] * 16  # thrust at index 24
+    late = [50] * 30 + [20] + [80] * 9                    # thrust at index 31
+    baskets = {
+        "A": {"n": 20, "b10": flat, "b21": thrusting},
+        "B": {"n": 20, "b10": flat, "b21": thrusting},
+        "C": {"n": 20, "b10": flat, "b21": late},
+        "D": {"n": 20, "b10": flat, "b21": flat},
+        "E": {"n": 20, "b10": flat, "b21": flat},
+        "F": {"n": 20, "b10": flat, "b21": flat},
+        "G": {"n": 20, "b10": flat, "b21": flat},
+        "H": {"n": 20, "b10": flat, "b21": flat},
+        "Thin": {"n": 9, "b10": flat, "b21": thrusting},  # below PART_EPISODE_MIN_NAMES
+    }
+    ep = _run({"data": {"dates": dates, "baskets": baskets}})["episodes"]
+    # 2 of 8 eligible (25%) thrust on index 24 → one episode; C's later thrust is within the gap.
+    assert len(ep) == 1
+    assert ep[0]["idx"] == 24 and ep[0]["hit"] == 2 and ep[0]["eligible"] == 8
+    assert ep[0]["early"] == ["A", "B"]
+
+
+def test_no_episode_below_share():
+    n = 40
+    dates = _dates(n)
+    flat = [50] * n
+    thrusting = [50] * 20 + [20] + [50] * 3 + [80] * 16
+    baskets = {"A": {"n": 20, "b10": flat, "b21": thrusting}}
+    baskets.update({f"F{i}": {"n": 20, "b10": flat, "b21": flat} for i in range(9)})
+    assert _run({"data": {"dates": dates, "baskets": baskets}})["episodes"] == []
+
+
+def test_empty_data():
+    assert _run({"data": {"dates": [], "baskets": {}}})["episodes"] == []
