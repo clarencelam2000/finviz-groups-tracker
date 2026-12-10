@@ -376,3 +376,5 @@ Status: safe to close.
 **Why:** owner shared a TSF post (cyber theme tops when most names are above 10 SMA + 21 EMA) and asked to replicate and test for any theme.
 **Landed:** `knowledge/theme-breadth-overheat-2026-12.md`; SPRINT row THEME-BREADTH. Rebuilt the measure from CIBR holdings + Yahoo bars (83/80% vs their 83/85% on 12-09). Tested 9 First Trust themes, 55 events: no top over 10–20 sessions (+1.4pp vs SPY at 20d, new high in median 2 sessions); small 5d pause, worse with SPY below its 50 SMA (11 events).
 **Next:** owner decides whether to build theme breadth into the app (THEME-BREADTH). Scratch code lived in the session scratchpad only.
+
+**Update (same session):** re-tested on 21 current pure-play themes + 55 Finviz industries (members from the fasiha map, stale). Thrust edge disappears on current themes (11/19), small on industries (29/54); it held only on the broad First Trust baskets (~40 names). Breadth-level ranking ≈ 10-day price ranking overall but held up better with SPY below its 50 SMA. Owner leans go on building breadth as a fact; SPRINT THEME-BREADTH updated with design constraints.

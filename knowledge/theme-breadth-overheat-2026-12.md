@@ -169,3 +169,40 @@ Same 9 themes, 2 years, ETF path from the signal day's close.
 
 Takeaway: the thrust is the one bullish signal that held in every theme. For picking which group
 to fish in, breadth level is about as good as plain price momentum, not better.
+
+## Re-test on current themes and on our own industries (owner ask, same day)
+
+Owner: the 9 First Trust themes were picked for download convenience (5G, autos/EV are stale).
+Re-ran on 21 hand-built pure-play baskets for current themes (AI chips, semicap, optical, data
+center buildout, BTC miners/AI hosting, nuclear, AI power, space, defense, cyber, AI software, gold,
+silver, critical minerals, brokers/crypto, homebuilders, betting/casinos, oil services, China
+internet; quantum and memory dropped, < 8 names with history) and on 55 Finviz industries.
+Industry members come from `fasiha/finviz-git-scraper` `map-sec_all.json` (5,550 tickers with
+Finviz industry + market cap; members ≥ $1B, top 40 by cap, industries with ≥ 15 such names).
+The map is stale: 77 of its tickers are delisted on Yahoo, so a production build needs a fresh
+membership source. Price = equal-weight index of the basket (closes); each basket vs its own
+average day.
+
+**Thrust (≤30% → ≥70% above 21 EMA within 10 sessions):**
+- Current themes: 194 thrusts, median 20-session return +1.5% vs +1.5% on an average day;
+  beat own average in 11 of 19. No edge. Biggest positives: BTC miners/AI hosting, silver,
+  betting; biggest negatives: data center buildout, AI chips, defense.
+- Industries: 471 thrusts, +1.2% vs +0.6%; beat own average in 29 of 54. Small edge at best.
+- Original 9 themes with the same equal-weight method: still +6.0% vs +1.8%. So the change is
+  the baskets, not the method.
+- By basket size (all 83 baskets): 36+ names median edge +1.9pp (69% positive); 8–35 names
+  ≈ 0. Most 36+ baskets are the First Trust 9, so size and theme can't be separated here.
+  Narrow baskets thrust ~10 times in 2 years; one name moves breadth 5–12 points.
+- By tape: thrusts did better with SPY below its 50 SMA (themes +3.0% vs +0.8%; industries
+  +1.2% vs 0.0%) than above it (themes +1.1% vs +1.6%).
+
+**Rotation (hold top 1/3/5 baskets each day, excess vs the cross-section, ~440 dates):**
+- Breadth level and 10-day return are about equal overall (themes top-5 20d: +0.65 vs +0.75pp;
+  industries top-1: −0.05 vs +1.11pp, top-5: +0.51 vs +0.45pp).
+- With SPY below its 50 SMA, ranking by 10-day return lost (themes top-1 −1.2 to −1.9pp;
+  industries top-1 −2.0 to −3.2pp) while ranking by breadth level stayed near zero.
+- Ranking by breadth change: no edge anywhere.
+
+**Revised takeaway:** on themes the owner trades, breadth is not a buy signal by itself. What it
+adds is a participation fact that holds up better than short-term price ranking in weak tapes.
+Baskets need roughly 35+ names for the reading to be stable.
