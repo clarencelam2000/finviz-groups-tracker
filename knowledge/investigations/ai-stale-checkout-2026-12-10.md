@@ -34,9 +34,11 @@ push. `theme_breadth.yml` already did this. Guard:
 
 ## Expected effect
 
-- EOD AI note reflects closing data the same evening.
-- The backstop-triggered AI run now finds identical inputs and dedupe-skips (no API cost),
-  as AI-WALLET intended.
+- The 15:50 pre-close AI run now analyses the pre-close snapshot (it used to see the prior
+  EOD and dedupe-skip), and the 17:00 run analyses the close the same evening.
+- The next-morning backstop AI run finds identical inputs and dedupe-skips.
+- Spend is unchanged at about two paid runs per trading day (~$0.017 each); the paid run moves
+  from the morning backstop to 15:50. The gain is correctness, not cost.
 
 ## To verify after merge (SPRINT AI-STALE-SHA)
 
