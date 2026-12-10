@@ -401,3 +401,15 @@ Status: PR open, safe to close after merge.
 - Result: Python and JS agree on all 240 (exit bar, reason, blended R to 1e-7). Mutation check on the port: trail-widen, breakeven-on-close, trim-of-initial bugs fail 7 / 4 / 136 cases.
 - Env note: this container needed `pip install -r requirements.txt` + `playwright` (pytz/playwright missing) before the full suite would collect.
 - Next: REPO-GUARDS-3 (cron property test over 2027 ticks), then -5 (golden deltas), -4, -6.
+
+---
+
+## 2026-12-10 — REPO-GUARDS-2 merge + REPO-GUARDS-3 (cron year property test)
+
+**Status:** safe to close once the REPO-GUARDS-3 PR merges.
+
+- Reviewed and merged PR #488 (REPO-GUARDS-2, Python engine port pinned to advance.js). CI green, no blocking issues.
+- REPO-GUARDS-3: `worker-cron/test/routing_year.test.js` runs every 5-minute tick of 2027 through `computeEtNow` → `jobsInWindow` → `jobsForTick` with dispatch recording. Every job fires exactly once per weekday at its exact ET target across both DST switches, never on weekends, never outside its window; self-heal after a dropped tick checked. Holiday list is read from `scripts/collect.py` so it can't drift. Mutation-checked.
+- **Finding:** the dispatcher has no holiday calendar and fires on NYSE holidays (downstream rolls the date back). Pinned in the test, opened REPO-GUARDS-7 to decide.
+
+**Next:** REPO-GUARDS-4 (runtime assertions in collect/compute_deltas), then 5, 6, 7.
