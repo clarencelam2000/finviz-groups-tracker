@@ -288,6 +288,27 @@ All pipeline parameters live in `scripts/delta_config.py`. Edit that file to cha
 | `RS_BENCHMARK_TICKER` | `"SPY"` | The benchmark row RS (`rs_*`) and picks alpha are measured against. Must be in `BENCH_TICKERS`. Changing it changes the meaning of every `rs_*` value going forward (history is not recomputed). |
 | `RS_BEAT_TIMEFRAMES` | `["day","week","month","quarter","half","year","ytd"]` | Timeframe suffixes that get a `beats_benchmark_X` boolean column. Changing this adds or removes columns from the delta schema; auto-migrated by `ensure_deltas_csv()`. |
 
+### Industry breadth (`scripts/theme_breadth.py`, THEME-BREADTH)
+
+Daily % of each Finviz industry's largest stocks above their 10-day SMA and 21-day EMA →
+`data/themes/breadth.csv` (`date, basket_type, basket, pct_above_10sma, pct_above_21ema, n`,
+upsert on `(date, basket_type, basket)`) + derived `breadth_recent.json` for the PWA. Members
+in `industry_members.json`. Workflow `theme_breadth.yml` (after Daily Picks succeeds + manual).
+Backfilled history uses today's members for past dates (survivorship) — not point-in-time.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `MEMBER_MIN_CAP_M` / `MEMBER_TOP_N` | `1000` / `40` | Basket rule: members worth ≥ $1B ($ millions), at most the 40 largest. Owner-approved 2026-12-10. |
+| `MEMBERS_MAX_AGE_DAYS` | `7` | Refetch members from the Finviz screener when the file is older than this. |
+| `FINVIZ_DELAY_S` / `FINVIZ_429_BACKOFF_S` / `FINVIZ_MAX_FAILED_INDUSTRIES` | `1.5` / `(30, 90)` / `10` | Screener politeness pause, waits after an HTTP 429, and how many failed industries count as "blocked" (old member file kept, `::warning::`). |
+| `SPARK_BATCH` / `SPARK_RANGE_DAILY` / `SPARK_RANGE_BACKFILL` | `20` / `6mo` / `2y` | Yahoo batch close fetch: symbols per request and history pulled per run. |
+| `SETTLED_ET` | `16:15` | A bar dated today is used only after this ET time (before it, Yahoo's last bar is intraday). |
+| `SMA_WINDOW` / `EMA_SPAN` | `10` / `21` | The two averages. EMA is `ewm(span=21, adjust=False)`. |
+| `EMA_WARMUP_BARS` | `63` | Sessions after the first close before a row is written (EMA seed weight ≈ 0.25%). |
+| `MIN_NAMES` | `8` | Fewest names with a valid 21 EMA for an industry/session row to be written. |
+| `WRITE_SESSIONS` | `5` | A daily run rewrites this many recent sessions (fills a missed day). |
+| `RECENT_SESSIONS` | `130` | Sessions kept in `breadth_recent.json`. |
+
 ### Agent feed (`scripts/build_signals.py`)
 
 Publishes `data/api/manifest.json` + `data/api/latest_signals.json` — a small, versioned,
@@ -489,6 +510,9 @@ These constants control when visual indicators appear or change state. All are n
 | `TAPE_DIRECTIONAL_MIN` | `0.30` | Market tape: efficiency ratio at/above this = "moving one way" (Trending/Drifting); below = "going nowhere" (Choppy/Quiet). Sits between the labelled thrust (~0.51) and the rest (0.14–0.22). |
 | `TAPE_WIDE_MIN` | `1.0` | Market tape: 10-session sum of SPY |daily moves| ÷ its historical median at/above this = wide swings; below = tight/narrow candles. |
 | `TAPE_MAX_SPAN_DAYS` | `20` | Market tape: if the 10-session window spans more calendar days than this, benchmark rows are missing and no state is called (amber gap note instead). |
+| `PART_THRUST_LO` / `PART_THRUST_HI` / `PART_THRUST_WINDOW` / `PART_THRUST_COOLDOWN` | `30` / `70` / `10` / `15` | Strength tab → Participation (THEME-BREADTH): a thrust = an industry's % above 21EMA reaching 70 after being ≤ 30 within the prior 10 of its sessions; no new thrust for 15 sessions after. Mirrors `knowledge/theme-breadth/tb_core.py`. Client-side, not stored. |
+| `PART_BROAD_SHARE` / `PART_BROAD_DAYS` / `PART_BROAD_GAP_DAYS` / `PART_EPISODE_MIN_NAMES` | `25` / `5` / `30` / `15` | Participation: a broad thrust = ≥ 25% of industries with ≥ 15 names thrusting within 5 sessions; a new one needs > 30 calendar days since the last. |
+| `PART_EARLY_LOOKBACK_DAYS` / `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `21` / `40` / `40` | Participation: "thrust first" = thrust within 21 calendar days up to the broad thrust; the broad-thrust line shows while ≤ 40 sessions old; row sparkline length. |
 | `TAPE_LEADERS_N` | `5` | Market tape rotation chips: how many industries in each of the "Gaining strength vs own trend" (top by `regime_short_long`) and "Fading vs own trend" (bottom) rows. Display-only. NEW / Nd streak badges compare against the same N on prior sessions. |
 | `REGIME_THRESHOLD` | `0.15` | Boundary between Emerging/Established/Fading buckets in Rotation view. Groups with `\|regime\| > 0.15` get a colored section header and card color; within ±0.15 = Established. |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for the double-arrow badge (▲▲ building / ▼▼ fading). |
