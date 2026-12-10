@@ -348,7 +348,7 @@ All Playwright-in-cloud work should first read
 
 **Hard rule:** shipping a user-facing change requires updating `docs/releases.json` +
 bumping `docs/sw.js`'s cache version **in the same PR** as the code change — never split
-them. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
+them. CI enforces it (`pr-guards` job; `no-release` label for non-user-facing edits). Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
 **`docs/CLAUDE.md`** (this only loads when touching `docs/`, where all three live).
 
 ---
@@ -596,6 +596,7 @@ window sizes, weights, etc.) **must** appear in **all three** of these places:
    columns, momentum score formula) so future Claude instances see it in their initial context.
 
 **Rule:** If you add or rename a configurable constant, update all three before committing.
+For `scripts/delta_config.py` the README row is enforced by `tests/test_repo_guards.py`.
 If a constant is only used internally and has no meaningful user-facing effect, it still needs
 an in-code comment but may skip the README table.
 
@@ -620,7 +621,8 @@ three specific situations:
 
 **3. TODOs — always reference a SPRINT.md task ID or a GitHub issue**
 
-   Never write a bare `# TODO: fix this`. Always tie it to something trackable:
+   Never write a bare `# TODO: fix this` (enforced by `tests/test_repo_guards.py` across
+   scripts, dashboard, tests, docs and the worker sources). Always tie it to something trackable:
    ```python
    # TODO(LB-FF1): derive window buttons from CSV header; see SPRINT.md § LB-FF1
    # TODO(#123): handle the case where prior_date == target_date for same-day reruns

@@ -111,6 +111,11 @@ present in every row) gated by a tunable ATR-multiple constant. It could have be
 client-side JS with zero migration. Instead it bumped the picks schema 118→119 columns, backfilled
 13,395 historical rows, touched two pipeline files, and produced a merge-conflict-prone diff.
 
+**Enforcement:** the `pr-guards` CI job (`scripts/check_pr_guards.py`) fails any PR that
+changes a ground-truth CSV header (a new monthly picks file is compared with the previous
+month) until the PR carries the `schema-approved` label. Add the label only after the owner
+has said yes.
+
 **Rule:** before implementing any schema change to a ground-truth CSV, write out — and get the
 owner's explicit approval for, *before* implementing — why the value can't be a pure function
 computed where it's consumed. This applies even to a migration that looks "safe" because it's

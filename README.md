@@ -274,6 +274,7 @@ All pipeline parameters live in `scripts/delta_config.py`. Edit that file to cha
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
 | `LOOKBACK_WINDOWS` | `[5, 10, 20, 50]` | Trading-session lookback windows for rank/perf deltas. Edit to add/remove windows — column names update automatically everywhere. |
+| `LOOKBACK_BASIS` | `"trading"` | Label only: records that `LOOKBACK_WINDOWS` counts trading sessions, not calendar days. No code reads it, so changing it changes nothing; the session counting lives in `find_trading_date_back()`. |
 | `RANK_DELTA_METRICS` | `["rank_week", "rank_month", "rank_ytd"]` | Which rank metrics get a per-window delta column. |
 | `PERF_DELTA_METRICS` | `["perf_week", "perf_month", "perf_ytd"]` | Which perf metrics get a per-window delta column. |
 | `ACCEL_WINDOW` | `10` | Sessions lookback for `momentum_accel` (change in `momentum_score`). Best kept equal to a value already in `LOOKBACK_WINDOWS` (currently `LOOKBACK_WINDOWS[1]`) to avoid an extra `compute_ranks` pass. |
