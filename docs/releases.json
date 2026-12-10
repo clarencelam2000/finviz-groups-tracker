@@ -10,8 +10,8 @@
       "notes": [
         "Filters on Picks and Morning gain: a price range, \"within N% of the 52-week high\", sector chips, a group dropdown, and bucket chips (Rotation, Leaders, ...).",
         "Sectors and buckets combine with OR, like the other chips. Names at or above their 52-week high pass the 52-week filter.",
-        "The blue \"N picks\" badge on the Today tape, and View → on a group card, now open Picks filtered to that group. Your other filters stay on.",
-        "That badge now counts the picks the Picks tab actually shows, so the number matches the list."
+        "The blue \"N picks\" badge on the Today tape, and View → on a group card, now open Picks filtered to that group. Your other filters stay on. The group filter clears when you close the app.",
+        "That badge now counts the picks the Picks tab actually shows, so the number matches the list when your other filters are off."
       ]
     },
     {

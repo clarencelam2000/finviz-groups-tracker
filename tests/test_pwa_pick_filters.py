@@ -229,3 +229,29 @@ def test_sector_group_bucket():
     assert out["semi_grp"]["pass"] and not out["bio_grp"]["pass"]
     assert out["bio_bkt"]["pass"] and not out["semi_bkt"]["pass"]
     assert out["semi_all3"] == {"pass": True, "active": 3}
+
+
+_PERSIST_HARNESS = r"""
+const fs = require('fs');
+const s = fs.readFileSync(process.argv[1], 'utf8');
+const grab = (start, end) => { const i = s.indexOf(start); const j = s.indexOf(end, i); if (i < 0 || j < 0) throw new Error(start); return s.slice(i, j); };
+const store = {};
+const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+const state = { taxonomy: null, pickFilters: null };
+eval(grab('const PICK_FILTERS_KEY', '    function rerenderPickFilterTabs')
+     + ';globalThis.__api = { norm: normalizePickFilters, load: loadPickFilters, save: savePickFilters, KEY: PICK_FILTERS_KEY };');
+const { norm, load, save, KEY } = globalThis.__api;
+state.pickFilters = norm({ group: 'Semiconductors', priceMin: 20 });
+save();
+const saved = JSON.parse(store[KEY]);
+store[KEY] = JSON.stringify({ group: 'Gambling', priceMin: 30 });   // older save that still has a group
+load();
+console.log(JSON.stringify({ saved, loaded: state.pickFilters, live: true }));
+"""
+
+
+def test_group_filter_is_session_only():
+    res = subprocess.run(["node", "-e", _PERSIST_HARNESS, str(INDEX)], capture_output=True, text=True, check=True)
+    out = json.loads(res.stdout)
+    assert out["saved"]["group"] is None and out["saved"]["priceMin"] == 20, "group is not written to storage"
+    assert out["loaded"]["group"] is None and out["loaded"]["priceMin"] == 30, "a stored group is ignored on load"

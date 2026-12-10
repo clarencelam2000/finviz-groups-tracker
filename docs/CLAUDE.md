@@ -393,13 +393,15 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
   - `sectors[]` (OR within): `pickRowSector()` maps the row's group through `state.taxonomy`
     (`finviz_sector_industry_map.json`, loaded by the bar on first open). Unknown sector is hidden.
   - `group`: one industry group (`pickRowGroup()` = `group` column, falls back to `Industry`).
-    Dropdown lists the groups in the pool with counts.
+    Dropdown lists the groups in the pool with counts. **Session-only:** `savePickFilters()` and
+    `loadPickFilters()` both drop `group`, so it never survives an app reopen (owner 2026-12-10).
   - `buckets[]` (OR within): `list_category`, labels in `PICK_FILTER_BUCKETS`. Morning tests the
     Morning row's own `list_category`/`group`, not the joined EOD row's.
   - **TAPE-4:** the Today tape's "N picks" badge and the group card's "View →" call
     `showPicksForGroup(name)`: sets only `group` (other saved filters stay) and opens Picks.
     `picksFromGroupToday()` now counts rows passing `passesPicksBaseFilter`, so the badge number
-    matches the list it opens (before, it counted raw rows, e.g. 3 vs 2 shown).
+    matches the list it opens when no other filters are on (before, it counted raw rows, e.g. 3
+    vs 2 shown). It does not apply the Ariel-match or user filters, which stay on after the tap.
 - Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
   card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
 - Facts only: the owner enters their own values; no defaults, no advice copy.

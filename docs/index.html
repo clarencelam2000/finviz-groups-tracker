@@ -5081,10 +5081,12 @@
       return true;
     }
     function loadPickFilters() {
-      try { state.pickFilters = normalizePickFilters(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}')); } catch (e) {}
+      try { state.pickFilters = normalizePickFilters(Object.assign(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}'), { group: null })); } catch (e) {}
     }
     function savePickFilters() {
-      try { localStorage.setItem(PICK_FILTERS_KEY, JSON.stringify(state.pickFilters)); } catch (e) {}
+      // `group` is session-only (owner 2026-12-10): a tape-badge tap must not leave Picks narrowed
+      // to one group on the next visit. Stripped here and on load.
+      try { localStorage.setItem(PICK_FILTERS_KEY, JSON.stringify(Object.assign({}, state.pickFilters, { group: null }))); } catch (e) {}
     }
     function rerenderPickFilterTabs() {
       // Only the visible tab; the other re-reads state.pickFilters on its next render.
@@ -5113,7 +5115,8 @@
       rerenderPickFilterTabs();
     };
     // TAPE-4: the tape's "N picks" badge and the group card's "View →" land on Picks filtered to
-    // that one group. Only the group filter changes; the owner's other saved filters stay.
+    // that one group. Only the group filter changes; the owner's other saved filters stay. The group
+    // filter is session-only (not saved), so it's gone on the next app open.
     function showPicksForGroup(name) {
       state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { group: name }));
       savePickFilters();
