@@ -374,3 +374,30 @@ def test_lookup_open_position_prefills_form(server):
         ticker_val = page.input_value("#manual-ticker")
         assert ticker_val == "AAPL"
         browser.close()
+
+
+def test_failed_watchlist_fetch_does_not_loop(server):
+    """WATCH-LOOP regression: a failed /watchlist fetch re-rendered Lookup, which fetched
+    again — a loop of ~9 req/s that also detached Lookup's buttons before a click landed."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page)
+        _mock_ticker_lookup(page)
+        hits = []
+
+        def fail_watchlist(route):
+            hits.append(route.request.url)
+            route.fulfill(status=500, body="{}", content_type="application/json")
+        page.route("**/watchlist*", fail_watchlist)
+        _boot(page, signed_in=True)
+
+        page.click("[data-tab='lookup']")
+        page.fill("#ticker-input", "AAPL")
+        page.locator("#ticker-submit").click()
+        page.wait_for_timeout(2000)
+
+        assert len(hits) <= 2, f"/watchlist fetched {len(hits)} times in 2 s"
+        browser.close()

@@ -1,6 +1,16 @@
 {
-  "current": "2026.12.11.6",
+  "current": "2026.12.11.7",
   "releases": [
+    {
+      "version": "2026.12.11.7",
+      "date": "2026-12-11",
+      "title": "Watchlist no longer re-fetches in a loop when it can't load",
+      "tag": "fix",
+      "tab": "lookup",
+      "notes": [
+        "When the watchlist couldn't load, the Lookup and Picks tabs kept asking for it several times a second, which also made buttons on the Lookup card hard to tap. It now asks once; the watchlist's \"Try again\" button (Positions tab) still retries."
+      ]
+    },
     {
       "version": "2026.12.11.6",
       "date": "2026-12-11",

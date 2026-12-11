@@ -611,6 +611,8 @@ Status: PR open, safe to close after merge.
 1. **PR #489** conflict resolution pushed to `claude/laughing-brown-26vqrf` (merge with default, both CI jobs kept in tests.yml, SPRINT/notes unioned, `test_collect_parsing.py` updated for REPO-GUARDS-4's raise, ATRP stub fix in the morning test, REPO-GUARDS test switched to `test_playwright_tests_are_found_by_the_ci_grep`).
 2. **SPY backfill:** new `scripts/backfill_bench_perf.py` (+ tests) wrote 12 SPY rows 11-04 → 11-19, perf_* only, from Yahoo daily closes (Finviz windows measured: 1/5/21/63/126 sessions, year = 365 calendar days, ytd vs prior-year close; matches existing rows to 0.02pp). Reran `compute_deltas.py` 11-04 → 12-10. Those 12 dates had no delta rows at all (snapshots were backfilled in #468 without deltas), so +132 sector / +1,728 industry rows; existing rows changed only in rs_slope/rs_accel/rs_new_high/rs_cross on 11-20 → 12-09.
 
+3. **WATCH-LOOP (app bug, found via #489's CI):** a failed `/watchlist` fetch made Lookup/Picks re-render and refetch in a loop (~9 req/s, detaching Lookup's buttons). Fixed in #507 with a regression test (fails on old code); release 2026.12.11.7, sw v136. #489's one CI failure (`test_lookup_open_position_prefills_form`) is this loop; it should go green once #507 merges and #489 merges default (trivial tests.yml conflict expected).
+
 **Needs owner:** TAPE-2: the existing 2026-11-30 SPY row is a pre-market Dec 1 quote (collected 04:07 ET; perf_day 0.29 vs ~0.63 true). Rewrite it from Yahoo? BENCH-GAP-2: QQQ/IWM are missing 10-01 → 11-19 (nothing reads them yet).
 
 **Note:** once #489 merges, the `--ignore=tests/test_pwa_focus_parity.py` line this PR adds goes away with the grep switch. Whichever PR merges second resolves one trivial conflict in tests.yml.
