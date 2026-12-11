@@ -340,7 +340,7 @@ def compare_rules(deltas: pd.DataFrame, snapshots: pd.DataFrame,
 
     tape_of: dict = {}
     if benchmark is not None and len(benchmark):
-        eff = efficiency_series(benchmark)
+        eff = efficiency_series(benchmark, sessions=dates)
         scored = eff[eff.index.isin(set(deltas["date"]))].dropna()
         if len(scored):
             cut = float(scored.median())
@@ -419,11 +419,20 @@ def efficiency_ratio(daily_pct: np.ndarray) -> float:
 
 
 def efficiency_series(benchmark: pd.DataFrame,
-                      window: int = EFFICIENCY_WINDOW) -> pd.Series:
+                      window: int = EFFICIENCY_WINDOW,
+                      sessions: list | None = None) -> pd.Series:
     """Trailing efficiency ratio per benchmark date, indexed by date.
 
     The value at date t uses the `window` sessions ENDING at t (inclusive), so
     it is knowable on t and carries no lookahead into the forward window.
+
+    `sessions` (TAPE-1): the full trading-session calendar, e.g. the industry
+    snapshot dates. When given, SPY is laid onto that calendar and a session
+    with no SPY row is NaN, so any window containing it is NaN. Without it the
+    window counts SPY *rows*: across the 2026-11-04..11-19 SPY gap (12
+    sessions) a "10-session" window silently spanned ~22 sessions. Callers that
+    have the calendar should pass it; the no-calendar form is kept for callers
+    with only the benchmark file.
     """
     if len(benchmark) == 0:
         return pd.Series(dtype=float)
@@ -435,6 +444,9 @@ def efficiency_series(benchmark: pd.DataFrame,
     b = benchmark[["date", "perf_day"]].copy()
     b["perf_day"] = pd.to_numeric(b["perf_day"], errors="coerce")
     b = b.drop_duplicates("date", keep="last").sort_values("date")
+    if sessions is not None:
+        cal = sorted(set(sessions) | set(b["date"]))
+        b = b.set_index("date").reindex(cal).rename_axis("date").reset_index()
     vals, out = b["perf_day"].to_numpy(), {}
     for i, d in enumerate(b["date"]):
         if i + 1 < window:
@@ -476,7 +488,7 @@ def compute_spread(deltas: pd.DataFrame, snapshots: pd.DataFrame,
     perf = perf_matrix(snapshots)
     dates = list(perf.index)
     pos = {d: i for i, d in enumerate(dates)}
-    eff = efficiency_series(benchmark)
+    eff = efficiency_series(benchmark, sessions=dates)
     rng = np.random.default_rng(seed)
 
     rows = []
@@ -611,7 +623,7 @@ def compute_streaks(deltas: pd.DataFrame, snapshots: pd.DataFrame,
     dates = list(perf.index)
     pos = {d: i for i, d in enumerate(dates)}
     streaks = firing_streaks(deltas)
-    eff = efficiency_series(benchmark) if benchmark is not None and len(benchmark) \
+    eff = efficiency_series(benchmark, sessions=dates) if benchmark is not None and len(benchmark) \
         else pd.Series(dtype=float)
 
     rows = []
