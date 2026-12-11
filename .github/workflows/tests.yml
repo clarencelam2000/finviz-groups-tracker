@@ -36,6 +36,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
       - name: Install dependencies
         run: pip install -r requirements-test.txt -r requirements-dev.txt
       - name: Run tests
@@ -146,8 +147,30 @@ jobs:
       - name: Install dependencies
         # requirements.txt too: the dashboard test starts Streamlit.
         run: pip install -r requirements.txt -r requirements-test.txt -r requirements-dev.txt
+      # CI-FAST-CHROMIUM (2026-12-11): `--with-deps` ran apt-get on every shard, and the apt
+      # mirror sometimes crawls (~50 kB/s): in 3 of 4 browser-test runs on 2026-12-11 one shard
+      # spent 3.5-6.5 min there while the others took ~25 s, so the PR waited ~10 min, not ~4.
+      # The runner image already ships the system libraries Chromium needs (it carries Google
+      # Chrome), so the browser is cached and apt runs only if a test launch fails.
+      - name: Cache Chromium
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-chromium-ubuntu-22.04-${{ hashFiles('requirements-test.txt') }}
       - name: Install Chromium
-        run: python -m playwright install chromium --with-deps
+        run: |
+          python -m playwright install chromium
+          if ! python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              b.new_page().set_content("<p>ok</p>")
+              b.close()
+          PY
+          then
+            echo "::warning::Chromium launch failed; installing system libraries with apt"
+            python -m playwright install-deps chromium
+          fi
       - name: Run this shard's browser tests
         env:
           SHARD: ${{ matrix.shard }}

@@ -44,9 +44,17 @@ jobs:
         with:
           node-version: '22'
       - name: Install Playwright + Chromium
+        # apt only when a launch fails (CI-FAST-CHROMIUM, see tests.yml): the runner image
+        # already has Chromium's system libraries, and the apt mirror sometimes takes minutes.
+        env:
+          NODE_PATH: /tmp/pw/node_modules
         run: |
           npm install --no-save --prefix /tmp/pw playwright@1.63.0
-          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+          /tmp/pw/node_modules/.bin/playwright install chromium
+          if ! node -e "require('playwright').chromium.launch().then(b => b.close())"; then
+            echo "::warning::Chromium launch failed; installing system libraries with apt"
+            /tmp/pw/node_modules/.bin/playwright install-deps chromium
+          fi
       - name: Smoke check (PR code on localhost)
         if: github.event_name == 'pull_request'
         env:

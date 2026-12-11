@@ -688,3 +688,15 @@ Status: PR #475 updated by merging the default branch in (no force-push); waits 
 - Local: 1448 non-browser tests pass, ruff/check_static/validate_data OK.
 - Second merge after #507 landed: took #507's fixture-based `test_pwa_focus_parity.py` (#475's live-data version failed in CI on an empty score). #514 resolved by this.
 - Follow-ups filed: #508 (required checks, owner), #509 /watchlist stub, #510 shard-regex guard, #511 stale --ignore docs, #512 ports/CDNs, #513 CI-AUTOMERGE.
+
+---
+
+## 2026-12-11 — CI turnaround: Chromium install tail
+
+**Status:** PR open; safe to close once its CI is green (the PR touches `tests.yml`, so the browser shards run and test the new step).
+
+- **Measured** (last ~40 PR runs via the Actions API): the non-browser `test` job is ~40 s (suite is 18 s locally, 1,588 tests); worker jobs ~20 s; browser shards ~3.5 min each when healthy. The tail: in 3 of 4 browser-test runs today one shard spent 212 / 368 / 398 s in `playwright install chromium --with-deps`, all of it `apt-get` downloading 19 MB at ~51 kB/s. That shard set the PR's wall time (~10 min instead of ~4).
+- **CI-FAST-CHROMIUM (this PR):** shards cache `~/.cache/ms-playwright` and install the browser without `--with-deps`; a one-line launch check runs `playwright install-deps` only if Chromium won't start (runner image already has the libs). Same for `pwa_smoke.yml` (Node). `test` job gets `cache: pip`. Fallback path dry-run locally (launch fails → apt branch → exit 0).
+- **Already done by #475 (CI-GATES), merged today:** PR-only runs on feature branches, cancel-in-progress, post-merge browser backstop, ruff/static lint.
+- **Not worth it:** pytest-xdist (whole suite 18 s); data workflows are 1–3 min apart from the Finviz scrape itself (one 15 min manual picks run was `Collect picks`, not CI).
+- **Next:** CI-FAST-PIPELINE-CHROMIUM (same fix in 8 data workflows, after a few green runs here); CI-FAST-WAITS (~290 fixed sleeps in browser tests, after #516 merges). Check after merge: first default-branch push run shows `Install Chromium` under ~30 s on all 4 shards and no `::warning::Chromium launch failed`.
