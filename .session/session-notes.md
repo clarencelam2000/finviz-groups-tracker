@@ -562,3 +562,6 @@ Status: PR open, safe to close after merge.
 **Env note:** full `pytest` here has 22 failures + 6 collection errors on the default branch too (lxml/greenlet won't build, so not all requirements install); unrelated to this PR.
 
 **Next:** after merge, run `node scripts/dev/pwa_smoke.js` on the live app (expect all clear, release 2026.12.11.5), and confirm in a fresh session that the chrome-devtools MCP connects on its own.
+
+**Follow-up (same day, enforcement):** PR #502 merged. Added `.github/workflows/pwa_smoke.yml` (runs the smoke script on every `docs/` PR against the PR's code, and after every Pages deploy against the live app; JS errors / bad text / overflow fail, request 404s only warn) and the `pwa-check` skill. The chrome-devtools MCP reconnected later in this session after the race fix, so DEVTOOLS-RACE is confirmed live. **Next:** check the first `PWA smoke` run after the next Pages deploy went green; if the `workflow_run` trigger on "pages build and deployment" doesn't fire, switch it to a `schedule:` after EOD.
+

@@ -13,6 +13,10 @@ const DEVICE = 'iPhone 13';          // Playwright device preset; the owner uses
 const TAB_SETTLE_MS = 1500;          // wait after each tab click before reading the page
 const OUT_DIR = process.env.OUT_DIR || '/tmp/pwa_smoke';
 const BAD_TEXT = /NaN|undefined|Invalid Date/;
+// SMOKE_REQUESTS_FAIL=0 (used by CI): failed/4xx requests are printed but don't fail the run,
+// so a missing data file or a CDN blip doesn't block a code PR. JS errors, bad text and
+// overflow still fail. Default 1 (manual runs: every problem fails).
+const REQUESTS_FAIL = process.env.SMOKE_REQUESTS_FAIL !== '0';
 
 const { chromium, devices } = require('playwright');
 const fs = require('fs');
@@ -35,6 +39,10 @@ const fs = require('fs');
   await p.getByText('Skip', { exact: true }).click({ timeout: 3000 }).catch(() => {});
   const rel = await p.request.get(new URL('releases.json', url).href).then(r => r.json()).catch(() => ({}));
   console.log(`url ${url}\nrelease ${rel.current || '?'}`);
+  // EXPECT_RELEASE (set by CI after a Pages deploy): fail if the app serves another release,
+  // so a stale deploy can't pass the check against old code.
+  const want = process.env.EXPECT_RELEASE;
+  if (want && rel.current !== want) { console.log(`stale: expected release ${want}`); problems++; }
   for (const t of await p.$$eval('.tab-btn', bs => bs.map(x => x.dataset.tab))) {
     const before = errs.length;
     await p.click(`.tab-btn[data-tab="${t}"]`);
@@ -50,7 +58,7 @@ const fs = require('fs');
   }
   errs.forEach(e => console.log('console: ' + e));
   [...bad].forEach(e => console.log('request: ' + e));
-  problems += errs.length + bad.size;
+  problems += errs.length + (REQUESTS_FAIL ? bad.size : 0);
   console.log(`screenshots in ${OUT_DIR}\n${problems ? problems + ' problem(s)' : 'all clear'}`);
   await b.close();
   process.exit(problems ? 1 : 0);

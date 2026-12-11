@@ -681,6 +681,9 @@ Opens the app on a phone viewport (live by default, or a URL you pass such as a 
 | `DEVICE` | `iPhone 13` | Playwright device preset (viewport, touch, user agent) |
 | `TAB_SETTLE_MS` | `1500` | Wait after each tab click before reading the page; raise it if slow tabs show as empty |
 | `OUT_DIR` (env) | `/tmp/pwa_smoke` | Where the per-tab screenshots go |
+| `SMOKE_REQUESTS_FAIL` (env) | `1` | `0` = failed/4xx requests are printed but don't fail the run (CI uses `0` so a missing data file or CDN blip doesn't block a code PR) |
+
+Enforced by `.github/workflows/pwa_smoke.yml`: on every PR touching `docs/` (the PR's code on localhost, blocks the merge) and after every GitHub Pages deploy (the live app; a failure emails like any failed workflow). Screenshots are uploaded as a run artifact. The `pwa-check` skill (`.claude/skills/pwa-check/`) tells Claude Code when to run it and how to read it.
 
 ### Chrome DevTools in coding sessions (`.mcp.json`, `.claude/hooks/`)
 
