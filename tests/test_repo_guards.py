@@ -14,18 +14,28 @@ PLAYWRIGHT_RE = re.compile(r"^\s*(from playwright\.sync_api import|import playwr
                            re.M)
 
 
-def test_playwright_tests_are_ignored_in_ci():
-    """branch-commit-discipline.md § New Playwright test files must be added to the CI ignore list.
+# tests.yml finds browser tests with this grep (PW-CI): the `test` job skips them and the
+# `playwright-test` job runs them. Kept in sync with the workflow by the test below.
+CI_BROWSER_GREP = 'grep -l "^\\s*from playwright" tests/test_*.py'
+CI_BROWSER_RE = re.compile(r"^\s*from playwright", re.M)
 
-    CI's `test` job has no browser binary, so such a file fails there with "Executable doesn't
-    exist" (missed once in PR #232).
+
+def test_playwright_tests_are_found_by_the_ci_grep():
+    """branch-commit-discipline.md § Playwright tests run in their own CI job.
+
+    CI's `test` job has no browser binary, so a browser test it doesn't skip fails there with
+    "Executable doesn't exist" (missed once in PR #232). The skip list is a grep, so the rule
+    is: the grep must be in both jobs, and every file that needs a browser must match it
+    (e.g. `import playwright` alone would slip past it).
     """
     workflow = WORKFLOW.read_text()
-    missing = [
+    assert workflow.count(CI_BROWSER_GREP) >= 2, (
+        f"{WORKFLOW.name}: expected `{CI_BROWSER_GREP}` in both the test and playwright-test jobs")
+    missed = [
         f"tests/{p.name}" for p in sorted((ROOT / "tests").glob("test_*.py"))
-        if PLAYWRIGHT_RE.search(p.read_text()) and f"--ignore=tests/{p.name}" not in workflow
+        if PLAYWRIGHT_RE.search(p.read_text()) and not CI_BROWSER_RE.search(p.read_text())
     ]
-    assert not missing, f"add --ignore= lines to {WORKFLOW.name} for: {missing}"
+    assert not missed, f"use `from playwright.sync_api import ...` so CI's grep finds: {missed}"
 
 
 # Bare TODOs are banned: each must cite a SPRINT.md task ID or GitHub issue, e.g. TODO(LB-FF1).

@@ -7851,7 +7851,11 @@
     // Picks would see "+ Watch" on every row even for tickers already watched. Best-effort,
     // non-blocking; onLoaded (optional) re-renders the calling view once the fetch lands.
     function ensureWatchlistLoaded(onLoaded) {
-      if (!posIsSignedIn() || state.watchlistData !== null || state.watchlistLoading) return;
+      // WATCHLIST-LOOP (2026-12-11): stop after a failed load. loadWatchlist() leaves
+      // watchlistData null on error, so without the watchlistError check every re-render
+      // re-fetched and re-rendered again, forever (Lookup buttons were rebuilt mid-click).
+      // The watchlist's "Try again" button and __refresh() clear the flag to retry.
+      if (!posIsSignedIn() || state.watchlistData !== null || state.watchlistLoading || state.watchlistError) return;
       state.watchlistLoading = true;
       loadWatchlist().finally(() => {
         state.watchlistLoading = false;
@@ -8199,6 +8203,7 @@
       if (ok) {
         state.positionsData = null;
         state.watchlistData = null;
+        state.watchlistError = false;
         state.precloseData = null;
         renderPositions();
       } else if (errEl) {
@@ -11358,6 +11363,7 @@
       state.spendData = null;
       state.participationData = null;
       state.participationThemeData = null;
+      state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];
       const nav = document.getElementById('ai-date-nav');
