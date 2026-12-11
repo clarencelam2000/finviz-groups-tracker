@@ -387,7 +387,12 @@ def basket_breadth(C: pd.DataFrame) -> pd.DataFrame:
     A name counts toward a line only once that line's average exists for it (10 closes for
     the SMA, 21 for the EMA); a session with no valid name is NaN.
     """
-    sma = C.rolling(SMA_WINDOW, min_periods=SMA_WINDOW).mean()
+    # SMA over each name's own closes: a missing bar (halt, Yahoo gap) skips that one day only.
+    # A rolling window over the shared date index would make the SMA NaN for the next 10
+    # sessions and drop the name from the 10SMA count (THEME-BREADTH-SMA-GAP: 23% of
+    # basket-days were off, 3.6% by 5+ points). The EMA already skips NaN the same way.
+    sma = pd.DataFrame({c: C[c].dropna().rolling(SMA_WINDOW, min_periods=SMA_WINDOW).mean()
+                        for c in C.columns}, index=C.index, columns=C.columns)
     ema = C.ewm(span=EMA_SPAN, adjust=False, min_periods=EMA_SPAN).mean()
     v10 = sma.notna() & C.notna()
     v21 = ema.notna() & C.notna()

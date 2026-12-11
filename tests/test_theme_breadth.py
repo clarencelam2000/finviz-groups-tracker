@@ -138,6 +138,17 @@ def test_basket_breadth_partial_coverage():
     assert b.n.iloc[-1] == 9 and b.b21.iloc[-1] == 100
 
 
+def test_basket_breadth_gap_skips_one_day_only():
+    # THEME-BREADTH-SMA-GAP: a missing bar 5 sessions ago must not drop the name from the
+    # 10SMA count for the following sessions (it did with a shared-index rolling window).
+    C = _closes()
+    C.loc[C.index[-5], "T0"] = np.nan
+    b = tb.basket_breadth(C)
+    assert b.b10.iloc[-1] == 100 and b.b21.iloc[-1] == 100
+    sma = tb.basket_breadth(C.drop(columns=[c for c in C.columns if c != "T0"]))
+    assert sma.b10.iloc[-4:].notna().all()  # T0 counted again right after its gap day
+
+
 def test_breadth_rows_min_names_and_warmup():
     C = _closes(n_names=10)
     members = {"Big": [f"T{i}" for i in range(10)], "Small": ["T0", "T1"]}
