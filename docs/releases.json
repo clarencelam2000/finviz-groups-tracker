@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.11.3",
+  "current": "2026.12.11.4",
   "releases": [
     {
-      "version": "2026.12.11.3",
+      "version": "2026.12.11.4",
       "date": "2026-12-11",
       "title": "Lookup picks list explains itself",
       "tag": "improvement",
@@ -10,6 +10,17 @@
       "notes": [
         "The Lookup group section is now headed \"Today's picks in this group\" (was \"Stage-2 names\"), and the screener button reads \"Strict screener\".",
         "New ⓘ next to the header opens \"How these differ\": what the list and Charts include, what the screener includes, and why the screener can show different names."
+      ]
+    },
+    {
+      "version": "2026.12.11.3",
+      "date": "2026-12-11",
+      "title": "Movers show Rotation rank; NH chip is now RS 20d high",
+      "tag": "improvement",
+      "tab": "movers",
+      "notes": [
+        "Movers cards show \"Rotation #N\" when the group is in today's top 14 by regime (recent strength vs its own longer trend), the same groups the Rotation picks bucket takes. Example: Rotation #3.",
+        "The NH chip is renamed \"RS 20d high\" and is now plain grey. It means the 1-month RS vs S&P is at its highest of the last 20 sessions. It no longer appears on Movers."
       ]
     },
     {

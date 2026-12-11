@@ -1122,8 +1122,8 @@
         { id: 'beats_benchmark', label: 'Beats SPY count', tabs: ['vsmarket'],
           oneLiner: 'How many of the 6 standard timeframes (week → YTD) this group is currently outperforming the S&P 500 on — shown as "beats N/6 tf" on cards.',
           detail: '1 per timeframe where rs_X > 0 (group perf exceeded SPY). Counts week through YTD only; day is stored but excluded as too noisy. 6/6 = outperforming across every horizon; 0/6 = lagging everywhere.' },
-        { id: 'rs_new_high', label: 'RS new high (NH)', tabs: ['vsmarket'],
-          oneLiner: 'The group\'s RS spread vs SPY is at its highest point in the last 20 sessions — a classic IBD-style leadership signal.',
+        { id: 'rs_new_high', label: 'RS 20d high', tabs: ['vsmarket'],
+          oneLiner: 'The group\'s 1-month RS spread vs SPY is at its highest point in the last 20 sessions.',
           detail: '1 when today\'s rs_month (1-month RS spread) equals or exceeds its maximum over the trailing 20 trading sessions. Based on rs_month as the canonical mid-frequency RS line. NaN until 2+ sessions of SPY data exist.' },
         { id: 'rs_cross', label: 'RS cross (↑ cross)', tabs: ['vsmarket'],
           oneLiner: 'This group\'s RS spread just flipped from lagging to beating the market within the last 5 sessions — a rotation trigger.',
@@ -1461,12 +1461,36 @@
 
     // Tier 5 RS discrete-flag helpers ----------------------------------------
 
-    // "NH" chip when rs_new_high == 1 (group's RS at its 20-session high).
+    // "RS 20d high" chip when rs_new_high == 1 (rs_month at its 20-session high).
+    // NH-CHIP-1 (2026-12-10): neutral grey, no "leadership" wording. A fact, not a
+    // verdict: the rs_new_high picks bucket was never positive in 4 outcome runs
+    // (selector v6 retired it), so the chip must not look like a highlight.
     function rsNewHighBadge(v) {
       if (v === null || v === undefined || v === '' || isNaN(+v)) return '';
       return +v === 1
-        ? '<span class="text-amber-400 text-xs font-semibold whitespace-nowrap border border-amber-600 rounded px-1">NH</span>'
+        ? '<span class="text-slate-300 text-xs whitespace-nowrap border border-slate-500 rounded px-1" title="1-month RS vs S&amp;P is at its highest of the last 20 sessions">RS 20d high</span>'
         : '';
+    }
+
+    // ROTATION_CHIP_TOP (NH-CHIP-1, 2026-12-10): Movers cards show "Rotation #N" when a
+    // group ranks N-th by regime_short_long among its peers today and N <= this.
+    // Mirrors ROTATION_SLOTS (14, scripts/picks_config.py) so the chip marks the same
+    // groups the Rotation picks bucket takes. Only shown when there are more peers than
+    // this (industries; with 11 sectors every sector would qualify). 0 hides the chip.
+    const ROTATION_CHIP_TOP = 14;
+
+    // name -> 1-based rank by regime_short_long desc (rows without a value are skipped).
+    function rotationRanks(rows) {
+      const vals = rows.map(r => ({ n: r.name, v: pf(r.regime_short_long) })).filter(x => x.v !== null);
+      const out = {};
+      if (vals.length <= ROTATION_CHIP_TOP) return out;
+      vals.sort((a, b) => b.v - a.v).forEach((x, i) => { out[x.n] = i + 1; });
+      return out;
+    }
+
+    function rotationChip(rank) {
+      if (!rank || rank > ROTATION_CHIP_TOP) return '';
+      return `<span class="bg-teal-900/40 text-teal-300 text-xs whitespace-nowrap rounded px-1" title="Rank ${rank} by regime (recent vs long-term strength) among peers today">Rotation #${rank}</span>`;
     }
 
     // "↑ cross" chip when rs_cross == 1 (rs_month just crossed from ≤ 0 to > 0).
@@ -2624,6 +2648,7 @@
         .map(r => ({ ...r, _delta: pf(r[col]) }))
         .sort((a, b) => b._delta - a._delta);
 
+      const rotRank = rotationRanks(delta);
       const gainers = withData.slice(0, 10);
       const losers  = [...withData].reverse().slice(0, 10);
 
@@ -2640,10 +2665,10 @@
           mom  !== null ? `Mom ${(mom*100).toFixed(0)}%` : null,
         ].filter(Boolean).join(' · ');
 
-        // RS signal badges — only on gainers; NH wins over cross (stronger signal)
-        const nh    = isGainer ? rsNewHighBadge(row.rs_new_high) : '';
-        const cross = isGainer && !nh ? rsCrossBadge(row.rs_cross) : '';
-        const rsBadges = nh || cross;
+        // NH-CHIP-1: Rotation #N (regime rank) replaces the NH chip on Movers, on
+        // gainers and losers alike (it is a rank, not a verdict). ↑ cross stays, gainers only.
+        const rsBadges = [rotationChip(rotRank[row.name]),
+                          isGainer ? rsCrossBadge(row.rs_cross) : ''].filter(Boolean).join(' ');
 
         return `
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 border-l-4 ${border} flex items-center gap-3 cursor-pointer active:opacity-75 select-none"
