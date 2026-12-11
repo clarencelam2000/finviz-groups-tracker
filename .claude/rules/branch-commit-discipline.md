@@ -234,14 +234,15 @@ starting `from playwright` is skipped by the `test` job and run by the `playwrig
 (which installs Chromium). **No hand-kept `--ignore=` list any more** — a new browser test file
 needs no workflow edit.
 
-**When they run (PW-CI-FAST, 2026-12-11):** only on pull requests whose diff touches `docs/`,
-`dashboard/`, a browser test file, `tests/fixtures/`, `requirements*.txt` or `tests.yml`, split
-across 4 parallel machines (`playwright-shard`, ~3 min). Any other PR, and every branch push,
-skips them; the summary check `playwright-test` then passes in seconds, so waiting for all-green
+**When they run (PW-CI-FAST, 2026-12-11; CI-GATES):** on every push to the default branch (a
+merge; post-merge backstop), and on pull requests whose diff touches `docs/`, `dashboard/`, a
+browser test file, `tests/fixtures/`, `tests/conftest.py`, `scripts/delta_config.py`,
+`requirements*.txt` or `tests.yml`, split across 4 parallel machines (`playwright-shard`, ~3
+min). Any other PR skips them; the summary check `playwright-test` then passes in seconds, so waiting for all-green
 costs nothing on a script- or notes-only PR. `playwright-test` is the one name to make required. The old list drifted twice (PR #232; the 2026-07-10 audit) and, because
 CI never ran those files, 17 failures sat unnoticed until 2026-12-10.
 Guarded by `tests/test_repo_guards.py::test_playwright_tests_are_found_by_the_ci_grep`
-(the grep must be in both jobs, and a file that needs a browser must match it).
+(the grep must be in both jobs, and a file that needs a browser must match it). See `OPS.md` § 2.
 
 Rules for a new browser test so it passes in CI and stays deterministic:
 - Import Playwright as `from playwright.sync_api import ...` (that's what the grep keys on).

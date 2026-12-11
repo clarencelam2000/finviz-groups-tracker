@@ -4,7 +4,9 @@ Instructions for any coding agent (Claude or otherwise) working in this repo.
 
 **Read `CLAUDE.md` first: it is the source of truth.** Subdirectory `CLAUDE.md` files
 (`scripts/`, `docs/`, `worker*/`) apply when you touch those directories, and
-`.claude/rules/` holds the branch, commit and data-pipeline rules.
+`.claude/rules/` holds the branch, commit and data-pipeline rules. **`OPS.md`** says which PRs
+need the owner (merge tiers), the checks every PR runs, the review step, and what to do when a
+check fails.
 
 Owner directives that apply to every task (full text in `CLAUDE.md` § Session continuity):
 

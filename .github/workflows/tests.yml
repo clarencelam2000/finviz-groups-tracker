@@ -1,17 +1,25 @@
 name: Tests
 on:
   push:
-    branches-ignore:
+    # Only the default branch runs on push (CI-GATES): two PRs that each passed against an older
+    # base can break each other once both merge, and this is where that shows. Feature branches
+    # run through pull_request only, so each commit gets one run (and at most one failure email),
+    # not a push run plus a PR run. Data commits from the Actions bot don't trigger it
+    # (GITHUB_TOKEN pushes never start workflows), and the `bars` data branch is not listed.
+    # A branch with no PR yet can be run by hand with workflow_dispatch.
+    branches:
       - 'claude/elegant-babbage-hlxnfy'
-      # `bars` is the orphan data branch written by archive_bars.yml (ADR-015): it holds
-      # only .csv.gz bar files, no code or tests, so a push there must not run the suite.
-      - 'bars'
   pull_request:
     branches:
       - 'claude/elegant-babbage-hlxnfy'
     # labeled/unlabeled so adding a waiver label (no-release, schema-approved) re-runs pr-guards.
     types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
+# A newer push to the same PR cancels the older run still in progress, so a quick series of
+# fix-up commits doesn't send one failure email each. Default-branch runs are never cancelled.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 env:
@@ -22,6 +30,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # full history so validate_data.py can compare against the PR base (append-only check)
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -37,15 +48,45 @@ jobs:
           pytest tests/ -v $IGNORES
       - name: Run eval_ai guards on captured outputs (if any)
         run: python scripts/eval_ai.py --all
+      - name: Data contract (scripts/validate_data.py)
+        run: |
+          if [ -n "${{ github.base_ref }}" ]; then
+            # HEAD is the PR merge commit; HEAD^1 is the base it was built on. Using the live
+            # base branch instead would false-alarm when a data job pushed after the merge
+            # commit was made ("dates removed vs base").
+            python scripts/validate_data.py --base HEAD^1
+          else
+            python scripts/validate_data.py
+          fi
+
+  lint:
+    # Syntax-level checks only (CI-GATES): Python via ruff (ruff.toml), the PWA's inline
+    # JavaScript, sw.js and JSON via scripts/check_static.py. GitHub Pages serves docs/ on merge,
+    # so a JS syntax error would otherwise blank the app with every Python test green.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ruff
+        run: pip install ruff==0.16.9 && ruff check .
+      - name: PWA static checks
+        run: python scripts/check_static.py
 
   # Browser tests (PW-CI, PW-CI-FAST 2026-12-11). Three jobs:
   #   playwright-changes  decides whether this run needs them at all (a few seconds);
   #   playwright-shard    runs them split across PW_SHARDS machines in parallel (~3 min);
   #   playwright-test     one stable check name that sums the shards up, so the check can be
   #                       made required (#475) without naming every shard.
-  # They run only on pull requests (and manual runs) whose diff touches what they test:
+  # They run on every push to the default branch (post-merge backstop), on manual runs, and on
+  # pull requests whose diff touches what they test:
   # docs/, dashboard/, a browser test file, tests/fixtures/, requirements*.txt or this
-  # workflow. Every other PR and every branch push skips them and `playwright-test` passes in
+  # workflow. Every other PR skips them and `playwright-test` passes in
   # seconds. A skip is a job-level `if:`, not a workflow `paths:` filter, on purpose: a
   # workflow-level filter leaves a required check stuck at "waiting" forever.
   playwright-changes:
@@ -64,6 +105,10 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Push to the default branch (a merge): always run, as the post-merge backstop. Two
+          # PRs can each pass alone and break the browser tests together, and a PR whose files
+          # weren't in the list below never ran them at all.
+          if [ "$EVENT" = "push" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [ "$EVENT" != "pull_request" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           BROWSER_TESTS=$(grep -l "^\s*from playwright" tests/test_*.py)
           CHANGED=$(git diff --name-only "$BASE...$HEAD")
@@ -159,6 +204,59 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: python scripts/check_pr_guards.py --base "origin/$BASE_REF" --labels "$PR_LABELS"
+
+  merge-tier:
+    # Labels the PR auto / watched / owner and posts one sticky comment saying why
+    # (scripts/merge_tier.py, OPS.md § Merge tiers). Informational in phase 1: it never fails.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Classify
+        # Runs the BASE branch's copy of merge_tier.py, so a PR can't relabel itself by editing
+        # the rules. Falls back to the PR's copy only when the base doesn't have the script yet
+        # (the PR that adds it). Phase 2 moves this to pull_request_target (OPS.md § 4).
+        run: |
+          if git show "origin/${{ github.base_ref }}:scripts/merge_tier.py" > "$RUNNER_TEMP/merge_tier.py" 2>/dev/null; then
+            SCRIPT="$RUNNER_TEMP/merge_tier.py"
+          else
+            SCRIPT=scripts/merge_tier.py
+          fi
+          python "$SCRIPT" --base "origin/${{ github.base_ref }}" \
+            --head "${{ github.event.pull_request.head.sha }}" --json tier.json --md tier.md
+      - name: Label and comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          TIER=$(python -c "import json;print(json.load(open('tier.json'))['tier'])")
+          for t in auto watched owner; do
+            gh api "repos/$REPO/labels" -f name="tier:$t" -f color="ededed" >/dev/null 2>&1 || true
+            if [ "$t" != "$TIER" ]; then
+              gh api -X DELETE "repos/$REPO/issues/$PR/labels/tier:$t" >/dev/null 2>&1 || true
+            fi
+          done
+          gh api "repos/$REPO/issues/$PR/labels" -f "labels[]=tier:$TIER" >/dev/null
+          BODY=$(cat tier.md)
+          ID=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+                 --jq '[.[] | select(.body | contains("<!-- merge-tier -->"))][0].id // empty')
+          if [ -n "$ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$ID" -f body="$BODY" >/dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -f body="$BODY" >/dev/null
+          fi
+          echo "Merge tier: $TIER" >> "$GITHUB_STEP_SUMMARY"
 
   worker-test:
     runs-on: ubuntu-latest

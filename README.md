@@ -504,6 +504,19 @@ grade, so bump `STUDY_VERSION` with it.
 | `PHASE_MIN_SESSIONS` / `PHASE_LOOKBACK` / `PHASE_MIN_DATES` | `10` / `10` / `5` | A market phase is a run of ≥10 sessions where SPY's 10-session change keeps one sign; grade A needs the edge to hold in a rising and a falling phase with ≥5 entry days each. |
 | `TOP_N_TICKERS` / `HISTORY_KEEP` | `5` / `26` | Tickers removed for `ex_top`; weekly history entries kept. |
 
+### Merge checks (`scripts/validate_data.py`, `scripts/merge_tier.py`, `scripts/smoke_live.py`)
+
+CI-GATES: the checks every PR and every data job runs, and the tier that decides which PRs need
+the owner. Full runbook: `OPS.md`. Changing any of these files is itself owner tier.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `SECTORS_PER_DATE` / `INDUSTRIES_MIN_PER_DATE` | `11` / `140` | `validate_data.py`: rows expected per date in the sector and industry snapshot/delta files. Finviz has 11 sectors and ~145 industries; lower the industry floor only if Finviz restructures its taxonomy. |
+| `KNOWN_DELTA_GAPS` | 12 dates, 2026-11-04 to 11-19 | `validate_data.py`: snapshot dates allowed to have no delta rows (the Nov 2026 hole, SPRINT BENCH-QUOTE-FIX-4). Remove a date once it is backfilled; never add one without a SPRINT item. |
+| `PATH_RULES` | see file | `merge_tier.py`: ordered (pattern, tier, reason) list, first match wins; a path no rule covers is owner. |
+| `SENSITIVE_JS_FUNCS` / `SCORING_SEEDS` | see file | `merge_tier.py`: `docs/index.html` functions whose edits are owner tier. Functions the scoring seeds call are added automatically each run. Threshold constants come from the table below (read from the base commit). |
+| `PAGES_WAIT_SECONDS` / `PAGES_POLL_SECONDS` | `600` / `20` | `smoke_live.py`: how long the after-merge check waits for GitHub Pages to serve the merged `docs/index.html`, and how often it looks. |
+
 ### PWA display thresholds (`docs/index.html`)
 
 These constants control when visual indicators appear or change state. All are near the top of the `<script>` block.

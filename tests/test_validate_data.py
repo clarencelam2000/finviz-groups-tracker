@@ -1,0 +1,125 @@
+"""Tests for scripts/validate_data.py — the committed-data contract checks (CI-GATES)."""
+import pandas as pd
+
+from scripts import validate_data as vd
+
+
+def df(rows, cols):
+    return pd.DataFrame(rows, columns=cols, dtype=str)
+
+
+class TestHeader:
+    def test_match(self):
+        assert vd.check_header("x", ["a", "b"], ["a", "b"]) == []
+
+    def test_missing_and_extra(self):
+        err = vd.check_header("x", ["a", "c"], ["a", "b"])
+        assert len(err) == 1 and "missing ['b']" in err[0] and "unexpected ['c']" in err[0]
+
+    def test_reordered(self):
+        err = vd.check_header("x", ["b", "a"], ["a", "b"])
+        assert "different order" in err[0]
+
+
+class TestUnique:
+    def test_duplicate_key_flagged(self):
+        d = df([["2026-12-01", "Tech"], ["2026-12-01", "Tech"]], ["date", "name"])
+        assert vd.check_unique("s", d, ["date", "name"])
+
+    def test_empty_ok(self):
+        assert vd.check_unique("s", df([], ["date", "name"]), ["date", "name"]) == []
+
+
+class TestDates:
+    def test_weekend_and_holiday_and_garbage(self):
+        err = vd.check_dates("s", ["2026-12-05", "2026-11-26", "nope", "2026-12-04"],
+                             frozenset({"2026-11-26"}))
+        assert any("weekend date 2026-12-05" in e for e in err)
+        assert any("holiday date 2026-11-26" in e for e in err)
+        assert any("unparseable" in e for e in err)
+        assert not any("2026-12-04" in e for e in err)
+
+
+class TestRowsPerDate:
+    def test_exact(self):
+        d = df([["2026-12-01"]] * 11 + [["2026-12-02"]] * 10, ["date"])
+        err = vd.check_rows_per_date("sectors", d, exact=11)
+        assert len(err) == 1 and "2026-12-02" in err[0]
+
+    def test_minimum(self):
+        d = df([["2026-12-01"]] * 3, ["date"])
+        assert vd.check_rows_per_date("ind", d, minimum=140)
+        assert vd.check_rows_per_date("ind", d, minimum=3) == []
+
+
+class TestDeltaCoverage:
+    def test_missing_delta_date_flagged(self):
+        err = vd.check_delta_coverage("g", ["2026-12-01", "2026-12-02"], ["2026-12-01"], known_gaps=set())
+        assert any("no delta rows" in e for e in err)
+
+    def test_known_gap_allowed(self):
+        assert vd.check_delta_coverage("g", ["2026-12-01", "2026-12-02"], ["2026-12-01"],
+                                       known_gaps={"2026-12-02"}) == []
+
+    def test_orphan_delta_flagged(self):
+        assert vd.check_delta_coverage("g", ["2026-12-01"], ["2026-12-01", "2026-12-02"], known_gaps=set())
+
+
+class TestRanges:
+    def test_unit_range(self):
+        assert vd.check_unit_range("m", pd.Series(["0", "0.5", "1", ""])) == []
+        assert vd.check_unit_range("m", pd.Series(["1.2"]))
+
+    def test_numeric(self):
+        d = df([["1.5"], [""], ["abc"]], ["perf_week"])
+        err = vd.check_numeric("s", d, ["perf_week"])
+        assert len(err) == 1 and "abc" in err[0]
+
+
+class TestLatestSlice:
+    cols = ["date", "list_category", "ticker"]
+
+    def test_matches(self):
+        hist = df([["2026-12-03", "a", "X"], ["2026-12-04", "a", "Y"]], self.cols)
+        latest = df([["2026-12-04", "a", "Y"]], self.cols)
+        assert vd.check_latest_slice(latest, hist) == []
+
+    def test_stale_latest(self):
+        hist = df([["2026-12-03", "a", "X"], ["2026-12-04", "a", "Y"]], self.cols)
+        latest = df([["2026-12-03", "a", "X"]], self.cols)
+        assert vd.check_latest_slice(latest, hist)
+
+    def test_row_mismatch(self):
+        hist = df([["2026-12-04", "a", "Y"], ["2026-12-04", "a", "Z"]], self.cols)
+        latest = df([["2026-12-04", "a", "Y"]], self.cols)
+        assert "missing" in vd.check_latest_slice(latest, hist)[0]
+
+
+class TestAppendOnly:
+    key = ["date", "name"]
+
+    def base(self):
+        return df([["2026-12-01", "A"], ["2026-12-01", "B"], ["2026-12-02", "A"]], self.key)
+
+    def test_append_ok(self):
+        head = pd.concat([self.base(), df([["2026-12-03", "A"]], self.key)])
+        assert vd.check_append_only("s", self.base(), head, self.key) == []
+
+    def test_newest_date_rewrite_ok(self):
+        # last-write-wins: the newest base date may be rewritten with different rows
+        head = df([["2026-12-01", "A"], ["2026-12-01", "B"], ["2026-12-02", "C"]], self.key)
+        assert vd.check_append_only("s", self.base(), head, self.key) == []
+
+    def test_lost_date(self):
+        head = df([["2026-12-02", "A"]], self.key)
+        assert "dates removed" in vd.check_append_only("s", self.base(), head, self.key)[0]
+
+    def test_lost_older_row(self):
+        head = df([["2026-12-01", "A"], ["2026-12-02", "A"]], self.key)
+        assert "rows removed" in vd.check_append_only("s", self.base(), head, self.key)[0]
+
+
+def test_committed_data_passes():
+    """The real data/ tree in this commit satisfies the contract (keeps CI honest both ways)."""
+    errors, _ = vd.run()
+    assert errors == []

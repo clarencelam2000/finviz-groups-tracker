@@ -61,6 +61,12 @@ Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
 - [ ] Empty/missing-data states handled (no fake neutrals, no crashes on header-only CSVs)
 - [ ] Existing UI conventions followed (`↗` external / `›` internal nav, silence-is-no-signal, etc.)
 
+## Merge tier and review
+
+<!-- The merge-tier bot labels this PR and comments the tier (OPS.md § 1). -->
+- [ ] Reviewer-subagent comment posted on this PR, real findings fixed (OPS.md § 2)
+- [ ] Tier is owner? The TL;DR says what the owner is deciding
+
 ## Deferred / leftover items
 
 <!-- Anything discussed but intentionally NOT done here. Each item must be tracked

@@ -285,6 +285,26 @@
 
 ---
 
+## 2026-12-07 — CI gates and merge tiers so PRs can merge without the owner (CI-GATES)
+
+**Status:** PR open for owner merge. Auto-merge is NOT on: that waits for his separate yes and two settings changes (OPS.md § 4).
+
+**Why:** owner, 2026-12-07: "Prefer things just run auto - what actually needs me and why?" and asked for linters, reviews and validating scripts, plus instructions so things run smoothly. Audit with advisor agents found: browser tests never ran in CI (20 files on a hand-kept ignore list), no lint or JS syntax check, no check on the data the jobs commit, no check after a merge, and the Focus rules live twice (JS in the app, Python in `replay_picks.py`) with nothing comparing them.
+
+**Landed (PR):**
+- `scripts/validate_data.py` + `validate_data.yml`: checks every committed CSV/JSON store (headers, keys, dates, rows per date, delta coverage, ranges, picks_latest slice, append-only vs base). Runs in the PR `test` job and as a `workflow_run` after each data job, never inside `collect.yml` (the picks gate needs that run green). Known Nov 4–19 delta hole whitelisted in `KNOWN_DELTA_GAPS` (BENCH-QUOTE-FIX-4).
+- `ruff.toml` (syntax/undefined names only) + `scripts/check_static.py` (`node --check` on the PWA script and sw.js, JSON parse): `lint` job.
+- `pwa-e2e` job runs every Playwright test on ubuntu-22.04; the `test` job's ignore list is now built automatically. New `tests/test_pwa_focus_parity.py`: app Focus list vs `replay_picks` for the newest 3 dates.
+- `scripts/merge_tier.py`: auto / watched / owner per PR, label + sticky comment (`merge-tier` job). Backtest on the last 50 merged PRs: 14 auto, 2 watched, 33 owner (one unreadable). A reviewer subagent found 2 bugs (worker health check, nested JS functions hiding the Focus formula) and 7 gaps; all fixed with tests.
+- `scripts/smoke_live.py` + `smoke_live.yml`: after a merge or worker deploy, checks Pages serves the merged index.html, the live app renders Picks with no page errors, and the 3 workers' /health. Opens an issue on failure; no auto-revert yet.
+- `OPS.md` runbook; CLAUDE.md, AGENTS.md, PR template and branch-commit rules point to it. Reviewer-subagent comment required on every PR.
+- Fixed old browser tests that had never run in CI (broken route globs, intro overlay, live pre-close leak, streamlit not a CI dep).
+
+- Failure-email noise (owner got ~8 failure emails 14:24-14:50 UTC Dec 7 while the old browser tests were fixed by pushing to CI): Tests now runs on push only for the default branch (PR branches via pull_request, one run per commit), newer PR pushes cancel older runs, OPS.md § 2 says to run browser tests in-session before pushing. smoke_live manual runs now check out the branch they start from.
+
+**Next:** owner merges, then turns on "Allow auto-merge" and a ruleset requiring the 6 checks + up-to-date branches. Then CI-AUTOMERGE (phase 2). Follow-ups in SPRINT: CI-AUTOMERGE, CI-LINT-2, CI-REVIEW-BOT, CI-PORTS.
+
+---
 ## 2026-12-08 — July truncated-ticker repair (PICKS-TICKER-TRUNC)
 
 **Status:** safe to close once this PR merges.
@@ -650,7 +670,6 @@ Status: merged, safe to close.
 **Next:** today's live checks from the previous sweep still apply: the EOD AI run uses the fresh snapshot (AI-STALE-SHA), the 10:05 morning log shows no 30 s waits (FINVIZ-GRID-WAIT), and the first scheduled PWA smoke fires around 01:17 UTC. EMRG-19: re-run around 2026-12-16, when live v5/v6 rows settle.
 
 ---
-
 ## 2026-12-11 — PR #507 review + merge, fast follows
 
 **Status:** safe to close once the fast-follow PR merges.
@@ -659,3 +678,13 @@ Status: merged, safe to close.
 - **Fast follows (this PR):** (1) Focus score badge in `docs/index.html` gets `data-focus-ticker` / `data-focus-score`; `test_pwa_focus_parity.py` reads those instead of the `text-indigo-300` class and the "strip trailing digits" ticker parse. No visible change (`no-release`). (2) Agent feed: manifest `notes` from `build_signals.HISTORY_NOTES` (benchmark backfill caveat), `SCHEMA_VERSION` 2.0 → 2.1 (additive), README/CLAUDE.md rows, test.
 - **SPRINT:** BENCH-QUOTE-FIX-4 (done by #507) and BENCH-ETF-3 (done here) closed.
 - **Live checks still open:** tonight's EOD deltas for 12-11 have `rs_*` filled; tomorrow's 10:05 morning run uses `as_of=today` (only names with earnings 3–10 days out should move); the next `build_signals` run writes `notes` + `schema_version` 2.1 to `data/api/manifest.json`. EMRG-19 re-run ~2026-12-16. Merged branch `claude/affectionate-noether-ecxj2x` could not be deleted from here (proxy 403); delete in the GitHub UI.
+
+---
+## 2026-12-11 — CI-GATES (#475) brought up to date with PW-CI (#489)
+
+Status: PR #475 updated by merging the default branch in (no force-push); waits on owner merge (owner tier).
+- `tests.yml`: kept #489's sharded browser tests (`playwright-changes/-shard/-test`) and dropped #475's own `pwa-e2e` job; kept #475's `lint`, `merge-tier`, data-contract step, concurrency, and push-to-default-only trigger. New: every push to the default branch runs the browser tests (post-merge backstop, PW-CI-FOLLOWUPS item 5).
+- Test fixes: took #489's versions of `test_functional_playwright.py` / `test_pwa_positions.py` (CI-verified there). `pwa-e2e` → `playwright-test` in OPS.md, CLAUDE.md, SPRINT, focus-parity docstring. Required-check list in OPS.md now names `playwright-test`.
+- Local: 1448 non-browser tests pass, ruff/check_static/validate_data OK.
+- Second merge after #507 landed: took #507's fixture-based `test_pwa_focus_parity.py` (#475's live-data version failed in CI on an empty score). #514 resolved by this.
+- Follow-ups filed: #508 (required checks, owner), #509 /watchlist stub, #510 shard-regex guard, #511 stale --ignore docs, #512 ports/CDNs, #513 CI-AUTOMERGE.
