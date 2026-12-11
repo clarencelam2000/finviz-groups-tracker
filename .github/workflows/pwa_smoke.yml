@@ -1,0 +1,62 @@
+name: PWA smoke
+# DEV-SMOKE enforcement (2026-12-11). Runs scripts/dev/pwa_smoke.js, which opens the app on a
+# phone viewport, clicks every tab and fails on JS errors, NaN/undefined/Invalid Date text or
+# sideways overflow. Two triggers:
+#   - pull_request touching docs/: the PR's own docs/ served on localhost (with live data), so
+#     a broken tab blocks the merge.
+#   - after every GitHub Pages deploy (code merges AND data commits): the live app, so a
+#     data-driven break or a bad deploy emails the owner like any failed workflow.
+# Failed/4xx requests are reported but don't fail the run (SMOKE_REQUESTS_FAIL=0): a missing
+# data file or CDN blip is not a code defect. Screenshots are uploaded as an artifact.
+on:
+  pull_request:
+    branches: ['claude/elegant-babbage-hlxnfy']
+    paths: ['docs/**', 'scripts/dev/pwa_smoke.js', '.github/workflows/pwa_smoke.yml']
+  workflow_run:
+    workflows: ['pages build and deployment']
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pwa-smoke-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  SMOKE_REQUESTS_FAIL: '0'
+  OUT_DIR: /tmp/pwa_smoke
+jobs:
+  smoke:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright + Chromium
+        run: |
+          npm install --no-save --prefix /tmp/pw playwright@1.63.0
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: Smoke check (PR code on localhost)
+        if: github.event_name == 'pull_request'
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          python3 -m http.server 8000 --directory docs >/dev/null 2>&1 &
+          sleep 1
+          node scripts/dev/pwa_smoke.js http://127.0.0.1:8000/
+      - name: Smoke check (live app)
+        if: github.event_name != 'pull_request'
+        env:
+          NODE_PATH: /tmp/pw/node_modules
+        run: |
+          sleep 60   # Pages CDN can serve the previous build for a minute after deploy
+          node scripts/dev/pwa_smoke.js || { echo "retrying once"; sleep 30; node scripts/dev/pwa_smoke.js; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pwa-smoke-screenshots
+          path: /tmp/pwa_smoke
+          retention-days: 7
