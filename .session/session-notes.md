@@ -599,7 +599,7 @@ Status: PR open, safe to close after merge.
 
 ## 2026-12-11 — Autonomous sweep: tape split fix, rotation depth re-check, Focus parity, #489 unblock
 
-**Status:** PR #507 open for owner merge; safe to close once it merges. The #489 conflict resolution is ready but NOT pushed (see "Needs owner").
+**Status:** PR #507 open for owner merge; safe to close once it merges. Owner said yes to both asks below: #489 resolution pushed, SPY backfill done (in #507).
 
 **What landed (PR #507, branch `claude/affectionate-noether-ecxj2x`):**
 - **TAPE-1 (bug):** `analyze_signals.efficiency_series` counted SPY rows as sessions, so the "10-session" tape window on 11-20 → 12-03 spanned ~22 sessions across the Nov SPY gap. It now takes the snapshot calendar (`sessions=`); `compare_rules`/`compute_spread`/`compute_streaks`/`analyze_r_expectancy.tape_labels` pass it. 9 dates lose their tape label, 1 flips. Test fails on old code.
@@ -607,9 +607,11 @@ Status: PR open, safe to close after merge.
 - **PICKS-3B-FOCUSTEST:** `tests/test_pwa_focus_parity.py` (Playwright, real 2026-12-10 pool in `tests/fixtures/focus_parity/`, clock pinned) checks that the PWA Focus list matches `replay_picks` (same names, score ±1 on the ×100 badge). Mutation-checked. The only gap: the app counts days-to-earnings from today, the replay from the picks date (HEI 25 vs 31). `replay(..., as_of=)` was added, and `collect_morning` now passes today, so the 10:05 scrape universe matches what the app shows.
 - SPRINT: stale 🟡 rows closed (PART-TDZ, AI-STALE-SHA, BURST-CHIP-WRAP, THEME-BREADTH). CHORE-1 re-checked: `Infrastructure Operations` is still a live Finviz filter with no members, so it is not stale; suggest closing.
 
-**Needs owner:**
-1. **PR #489 (Playwright CI job, 17 test fixes)** conflicts with default. I resolved it locally: a merge commit plus 2 fixes. (a) `test_collect_parsing.py` had 2 tests go stale after REPO-GUARDS-4 made a short scrape fail instead of warn; #489 moves that file into CI, so it would have gone red. (b) Morning setup-card test: ATRP is now stubbed with the fixture ticker, so the expected count of 3 is deterministic. Also replaced the REPO-GUARDS ignore-list test with `test_playwright_tests_are_found_by_the_ci_grep`. Full browser suite on the merged tree: 177 passed; the only failure is the Streamlit test, because streamlit isn't installed here. Not pushed: the branch belongs to another session's PR. If the owner says yes, push `a920dee2..cafb0c0f` to `claude/laughing-brown-26vqrf`. If this container is gone, redo it: merge default, take both jobs in tests.yml, union SPRINT/notes (drop the first copy of the 14 duplicated rows), then apply the same 3 test fixes.
-2. **TAPE-1 remainder:** backfill SPY `perf_day` for the 12 missing Nov sessions from Yahoo? That is a ground-truth write, so it needs a yes.
+**Owner said yes (both done):**
+1. **PR #489** conflict resolution pushed to `claude/laughing-brown-26vqrf` (merge with default, both CI jobs kept in tests.yml, SPRINT/notes unioned, `test_collect_parsing.py` updated for REPO-GUARDS-4's raise, ATRP stub fix in the morning test, REPO-GUARDS test switched to `test_playwright_tests_are_found_by_the_ci_grep`).
+2. **SPY backfill:** new `scripts/backfill_bench_perf.py` (+ tests) wrote 12 SPY rows 11-04 → 11-19, perf_* only, from Yahoo daily closes (Finviz windows measured: 1/5/21/63/126 sessions, year = 365 calendar days, ytd vs prior-year close; matches existing rows to 0.02pp). Reran `compute_deltas.py` 11-04 → 12-10. Those 12 dates had no delta rows at all (snapshots were backfilled in #468 without deltas), so +132 sector / +1,728 industry rows; existing rows changed only in rs_slope/rs_accel/rs_new_high/rs_cross on 11-20 → 12-09.
+
+**Needs owner:** TAPE-2: the existing 2026-11-30 SPY row is a pre-market Dec 1 quote (collected 04:07 ET; perf_day 0.29 vs ~0.63 true). Rewrite it from Yahoo? BENCH-GAP-2: QQQ/IWM are missing 10-01 → 11-19 (nothing reads them yet).
 
 **Note:** once #489 merges, the `--ignore=tests/test_pwa_focus_parity.py` line this PR adds goes away with the grep switch. Whichever PR merges second resolves one trivial conflict in tests.yml.
 
