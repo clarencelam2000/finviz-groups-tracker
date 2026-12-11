@@ -885,12 +885,21 @@ def summarize(t: pd.DataFrame, eligible: int | None = None) -> dict:
     }
 
 
-def tape_labels(benchmark_csv: Path = BENCHMARK_CSV) -> dict:
-    """{date: 'chop'|'trend'} split at the median SPY efficiency ratio (analyze_signals)."""
+def tape_labels(benchmark_csv: Path = BENCHMARK_CSV,
+                sessions_csv: Path = ROOT / "data" / "industries" / "snapshots.csv") -> dict:
+    """{date: 'chop'|'trend'} split at the median SPY efficiency ratio (analyze_signals).
+
+    The industry snapshot dates are the session calendar (TAPE-1), so a window
+    over a SPY gap is NaN instead of silently spanning extra sessions.
+    """
     from analyze_signals import efficiency_series
     if not benchmark_csv.exists():
         return {}
-    eff = efficiency_series(pd.read_csv(benchmark_csv)).dropna()
+    sessions = None
+    if sessions_csv.exists():
+        sessions = pd.read_csv(sessions_csv, usecols=["date"], dtype={"date": str})["date"].unique().tolist()
+    eff = efficiency_series(pd.read_csv(benchmark_csv, dtype={"date": str}),
+                            sessions=sessions).dropna()
     if len(eff) == 0:
         return {}
     med = eff.median()

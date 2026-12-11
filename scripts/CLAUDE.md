@@ -232,7 +232,7 @@ Failed-breakout / Invalidated / No-quote) at ~10:05 ET.
     `picks_latest.csv` (75–375 tickers/day — too large to scrape or act on). It reconstructs
     the Focus view server-side via `replay_picks.replay(picks_max_date, "focus")` and scrapes
     only `select_focus_universe()`'s output: the top `MORNING_FOCUS_TOP_N` (100) tickers by
-    `focus_score`, keeping only those `>= MORNING_FOCUS_SCORE_FLOOR` (0.3). The floor lets thin
+    `focus_score`, keeping only those `>= MORNING_FOCUS_SCORE_FLOOR` (0.3). `replay(..., as_of=today)` counts days-to-earnings from the run date, as the app does (2026-12-11; the replay default counts from the picks date). JS/Python Focus parity is pinned by `tests/test_pwa_focus_parity.py` on the real 2026-12-10 pool. The floor lets thin
     days self-trim (sample: min 22 / median 95 / max 100 names/day) instead of padding down to
     low-conviction setups. The Focus set is a subset of `picks_latest`'s tickers by construction,
     so trigger/stop/atr still come from `picks_latest`; `pick_levels` is reordered best-first so a

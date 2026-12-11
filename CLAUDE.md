@@ -127,6 +127,7 @@ then the full ETF quote-page field set, appended after `perf_ytd`:
 - The first 10 columns (through `perf_ytd`) are unchanged in name and order — `compute_deltas.py`'s RS computation reads them as before.
 - `perf_*` are parsed floats; all other fields are raw Finviz text as shown on the quote page (e.g. `range_52w` = `"593.21 - 712.80"`, `volatility` = `"1.24% 1.87%"`, `dist_52w_high` = `"-4.12%"` = % below the 52-week high).
 - Schema is append-only and backfill-safe: rows collected before 2026-09-20 leave the new columns blank (Finviz has no historical quote endpoint, so those days are unrecoverable).
+- **Backfilled rows:** SPY 2026-11-04 → 11-19 and QQQ/IWM 2026-09-28 → 11-19 (missed during the ETF quote-parser outage; QQQ/IWM had never been collected before 11-20) were written by `scripts/backfill_bench_perf.py` from Yahoo daily closes: `perf_*` only, every quote-page field blank, `collected_at` = the backfill time (2026-12-11). The SPY 2026-11-30 row was rewritten the same way (`--replace`, BENCH-1130): the original was scraped at 04:07 ET on Dec 1, so it held a Dec 1 pre-market quote. Finviz perf windows it reproduces: day/week/month/quarter/half = 1/5/21/63/126 sessions, year = last close ≤ date − 365 days, ytd = vs the prior year's last close (matches collected rows to 0.02pp).
 - Unknown quote-page labels are captured under a normalized name and logged as `[warn]` in the collect run, so a future Finviz label change is CI-visible instead of silently dropped.
 
 ### deltas.csv columns
