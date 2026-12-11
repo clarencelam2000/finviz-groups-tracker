@@ -6283,7 +6283,9 @@
       // Score badge shown in Focus view (next to ticker)
       let scoreBadge = '';
       if (opts.showScore && !isNaN(opts.score)) {
-        scoreBadge = `<span class="text-xs font-mono text-indigo-300 ml-1">${Math.round(opts.score * 100)}</span>`;
+        // data-focus-ticker / data-focus-score: stable hooks for tests (test_pwa_focus_parity.py),
+        // so a restyle of the badge can't break them.
+        scoreBadge = `<span class="text-xs font-mono text-indigo-300 ml-1" data-focus-ticker="${ticker}" data-focus-score="${Math.round(opts.score * 100)}">${Math.round(opts.score * 100)}</span>`;
       }
 
       // Expandable chevron
