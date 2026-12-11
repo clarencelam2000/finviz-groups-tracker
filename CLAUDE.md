@@ -49,6 +49,7 @@ python scripts/export_db.py
 | `scripts/analyze_r_expectancy.py` | R-multiple expectancy per pick by entry setup (issue #404): prior-day-high break, undercut and rally (prior low / 21EMA / 50SMA / swing low), 30m opening-range-high break, 30m pivot (V6b); 5-minute versions (`pdh5`/`orh5`/`uar5_*`, Yahoo 5m cached in `exports/r_expectancy/bars5m/`, `INTRADAY_CHART_URL`, ~60 days only); management `EXIT_RULES` = stop or close below 21EMA / 50SMA, `engine` (port of `advance.js`, `ENGINE_*` mirror `ENGINE_CONFIG`), `ariel` (`ARIEL_*`). `scripts/search_r_criteria.py` scores every filter/filter pair, ranked by the worse chronological half (`MIN_TRADES`/`MIN_DATES`, tail counts at `TAIL_R` 10R; noise line = 95th pct of `NOISE_SHUFFLES` 20 shuffled runs). `scripts/analyze_r_in_trade.py` tests day-1/day-2 close facts against the rest of the trade (management, not entry). Yahoo daily bars cached in gitignored `exports/r_expectancy/`, 30m bars read from the `bars` branch. R is after `SLIPPAGE_ATR` (0.02 ATR per side; tight U&R stops keep their large R — owner 2026-12-06; replaced the 0.25-ATR `MIN_RISK_ATR` floor, now 0); `atr_ret` is the cross-setup number. App feature inventory: `knowledge/app-feature-inventory.md`. Research only; results in `knowledge/r-expectancy-2026-12.md`. | ~600 |
 | `scripts/bars_scoreboard.py` | Weekly entry scoreboard (BARS-SCOREBOARD): reruns the 30m-bar entry study (prior-low and key-MA undercut & rally, ORB, 21EMA tap, VWAP reclaim, pullback reversal, 10:05/15:30 triggers) over every pick day in the `bars` archive; writes one JSON (edge vs the 10:00 basket, fixed A–D grade, history). Research only: no repo writes; a Claude routine puts the JSON on the owner's cockpit page. Constants (`HORIZON`, `STOP_BUFFER_ATR`, `SPLIT_TOLERANCE`, `BAR_SCALE_TOLERANCE`, `READ_PRICE_SLACK_ATR`, `GRADE_*`, `PHASE_*`, `STUDY_VERSION`) are in-file and in README. See `knowledge/bars-entry-study-2026-12.md`. | ~400 |
 | `scripts/theme_breadth.py` | Industry participation (THEME-BREADTH, owner yes 2026-12-10): % of each Finviz industry's largest stocks (≥ `MEMBER_MIN_CAP_M` $1B, top `MEMBER_TOP_N` 40) closing above SMA(10) / EMA(21). Members from the Finviz screener weekly (`MEMBERS_MAX_AGE_DAYS` 7; plain HTTP, then Chromium, else keep old file), closes from Yahoo spark (`SPARK_BATCH` 20). Upserts `data/themes/breadth.csv`, writes DERIVED `breadth_recent.json` (`RECENT_SESSIONS` 130). Daily run rewrites last `WRITE_SESSIONS` (5). Rows start `EMA_WARMUP_BARS` (63) sessions after a name's first close; a member refresh with more than `FINVIZ_MAX_FAILED_INDUSTRIES` (10) failed industries counts as blocked (old file kept). `--backfill [--bars-cache DIR]`. Workflow `theme_breadth.yml` (after Daily Picks). Themes (THEME-BREADTH-THEMES): same read for Finviz's 40 themes (`f=theme_<value>`, up to `THEME_MAX_PAGES` 10 pages), stocks in more than `THEME_MAX_SHARED` (3) themes dropped at compute time; `--types industry,theme`; a run refreshes at most one member file. Thrust/broad-thrust logic is client-side (`PART_*` in `docs/index.html`). Research: `knowledge/theme-breadth-overheat-2026-12.md`. | ~350 |
+| `scripts/dev/pwa_smoke.js` | PWA smoke check (DEV-SMOKE): phone viewport, clicks every tab, reports console errors / NaN text / overflow / failed requests, screenshots; live URL by default or a local `docs/` server. Run before a `docs/` PR and after merge. Constants `DEFAULT_URL`, `DEVICE`, `TAB_SETTLE_MS`, `OUT_DIR`. | ~80 |
 | `scripts/seed_taxonomy.py` | Seeds `data/finviz_sector_industry_map.{json,csv}` by parsing fasiha/finviz-git-scraper's `map-sec_all.json` (plain HTTP — no Playwright, no Cloudflare). Run once; re-run only after Finviz restructures taxonomy. Validates against snapshot CSVs automatically. | ~80 |
 | `dashboard/app.py` | Streamlit dashboard: Snapshot, Top Movers, Time Series, Momentum tabs | ~100 |
 
@@ -219,7 +220,7 @@ Details: `knowledge/investigations/finviz-cloud-access-2026-12-10.md`, `knowledg
 | fasiha `map-sec_all.json` (raw.githubusercontent.com) | ✅ | Stale (77 delisted names in Dec 2026). |
 | iShares / Global X / stockanalysis / Amplify holdings | ❌ | 403 / 429 / 403 / 403. |
 | GitHub API for other repos | ❌ | Session is scoped to this repo. |
-| `clarencelam2000.github.io`, `cdn.tailwindcss.com`, `cdnjs.cloudflare.com` | ❌ | Serve `docs/` on 127.0.0.1 to test the PWA (see Chrome DevTools note below). |
+| `clarencelam2000.github.io`, `cdn.tailwindcss.com`, `cdnjs.cloudflare.com` | ✅ (2026-12-11) | Blocked on 2026-12-08, HTTP 200 on 2026-12-11. Headless Chromium (Node `require('playwright')`) loaded the live app fully: styled, live data, no console errors. Route-stubbing CDNs is no longer needed. |
 
 Saved research data (reuse instead of refetching): `knowledge/theme-breadth/finviz_themes_2026-12-10.json`
 (all theme/sub-theme member lists), `hand_themes_2026-12-10.json`, `industry_members_fasiha_stale.json`,
@@ -471,9 +472,10 @@ Chrome for Testing to `/opt/chrome-devtools-mcp/` and creates the user; the laun
 needed (~8 s from nothing). The Google Chrome `.deb` host is blocked by the cloud proxy; Chrome
 for Testing's host isn't. Keep `CHROME_VERSION` equal to the Chrome pinned by the server's
 bundled Puppeteer when bumping the server. Tools need a `pageId` (call `list_pages` first);
-screenshots must be saved under `/tmp`. **Known gap (DEVTOOLS-NET):** the cloud network blocks
-the live app's host (`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`,
-`cdnjs.cloudflare.com`); serve `docs/` on `127.0.0.1` to test the app's code against live data.
+screenshots must be saved under `/tmp`. **DEVTOOLS-NET (resolved 2026-12-11):** the live app's host
+(`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`)
+were blocked on 2026-12-08 but return HTTP 200 as of 2026-12-11. Serving `docs/` on `127.0.0.1`
+is still the way to test unmerged app code.
 
 ### Cloudflare can be queried directly — no MCP/OAuth needed
 
