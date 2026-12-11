@@ -437,7 +437,7 @@ for the full pipeline description. Unlike every other collector in this table, i
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
 | `HORIZONS` | `[1, 3, 5, 10]` | Forward horizons in **trading sessions** for the group scoreboard (`data/picks/eval/group_scores.csv`). Adding one is safe (the file is fully rebuilt each run); removing one drops its rows on the next rebuild. |
-| `MIN_POWERED_DATES` | `40` | Distinct settled pick dates below which `--report` prints the "NOT YET POWERED" caveat. Dates (not rows) are the effective N — forward windows overlap heavily. Don't tune the selector below this. |
+| `MIN_POWERED_DATES` | `40` | Distinct settled pick dates below which `--report` prints a one-line "only N settled dates — don't size on this" caveat. Dates (not rows) are the count that matters — forward windows overlap. `--report` leads with exMED/exNONSEL and prints the SPY-vs-median-group gap per horizon; exSPY is last because it carries that cap-weighting gap (#403). |
 
 > `group_scores.csv` is a **derived artifact, fully rebuilt on every run** (not append-only):
 > partial-horizon rows (`n_sessions_avail < horizon`) self-correct as new sessions arrive.

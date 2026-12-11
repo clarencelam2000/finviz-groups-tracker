@@ -22,6 +22,13 @@ for the methodology this automates):
   honest number, could not be computed from the scoreboard alone.
 - No ticker_scores.csv yet: the internal price chain is survivorship-biased
   (spec Part 3.1); stock-level scoring waits for real OHLC (PICKS-4B).
+- ``--report`` leads with exMED / exNONSEL, not exSPY (#403). SPY is
+  cap-weighted and our industry groups are not, so in a mega-cap-led stretch
+  exSPY mostly measures the weighting gap, not the selector. exMED and exNONSEL
+  compare picked groups with other groups measured the same way over the same
+  window. exSPY stays in the CSV and in the report's last column, and the
+  report prints the per-horizon "SPY − median group" gap so its size is
+  visible every run (exSPY = exMED − that gap).
 
 Reads only committed CSVs; no network. Run daily after compute_deltas.py
 (wired as a step in collect.yml — NOT a separate workflow, so it rides the
@@ -55,10 +62,10 @@ SCORES_CSV = ROOT / "data" / "picks" / "eval" / "group_scores.csv"
 # rebuild); removing one silently drops its rows on the next run.
 HORIZONS = [1, 3, 5, 10]
 
-# Below this many distinct settled pick dates the report prints a
-# "not yet powered" caveat — per the assessment's statistical-discipline rule
-# (forward windows overlap heavily; rows are not independent, dates are the
-# effective N). Don't tune the selector below this threshold.
+# Below this many distinct settled pick dates the report prints a one-line
+# "only N settled dates — don't size on this" caveat (forward windows overlap,
+# so dates, not rows, are the count that matters). Wording follows
+# knowledge/alpha-study-working-agreement.md: state the limit once, plainly.
 MIN_POWERED_DATES = 40
 
 SCORE_COLUMNS = [
@@ -193,6 +200,27 @@ def _fmt(x: float) -> str:
     return "   NaN" if pd.isna(x) else f"{x:+6.2f}"
 
 
+def benchmark_gap(settled: pd.DataFrame) -> pd.DataFrame:
+    """Per horizon: mean over pick dates of SPY's and the median group's forward
+    return over the same windows, and the gap between them (#403).
+
+    One value per pick date (the window is shared by every pick that day), so a
+    busy day doesn't count more than a quiet one. exSPY = exMED − gap, so this
+    is how much of exSPY is the cap-weighting difference rather than selection.
+    """
+    cols = ["horizon", "n_dates", "spy", "median_group", "gap"]
+    if len(settled) == 0:
+        return pd.DataFrame(columns=cols)
+    per_date = (settled.groupby(["horizon", "pick_date"])[["fwd_ret_spy", "fwd_ret_median"]]
+                .first().dropna())
+    rows = []
+    for h, g in per_date.groupby(level="horizon"):
+        spy, med = g["fwd_ret_spy"].mean(), g["fwd_ret_median"].mean()
+        rows.append({"horizon": h, "n_dates": len(g), "spy": spy,
+                     "median_group": med, "gap": spy - med})
+    return pd.DataFrame(rows, columns=cols)
+
+
 def print_report(scores: pd.DataFrame, min_powered: int = MIN_POWERED_DATES) -> None:
     """Roll-up over SETTLED rows only (n_sessions_avail == horizon)."""
     settled = scores[scores["n_sessions_avail"] == scores["horizon"]]
@@ -203,11 +231,17 @@ def print_report(scores: pd.DataFrame, min_powered: int = MIN_POWERED_DATES) -> 
     n_dates = settled["pick_date"].nunique()
     print(f"Picks alpha scoreboard — {n_dates} distinct settled pick dates")
     if n_dates < min_powered:
-        print(f"⚠  NOT YET POWERED (< {min_powered} dates) — treat every number as "
-              "directional only; do not tune the selector on this.")
+        print(f"⚠  Only {n_dates} settled dates (< {min_powered}) — don't size on this.")
+
+    print("\n== Benchmark gap: SPY vs the median group, same windows (mean per pick date) ==")
+    print("  exSPY = exMED − gap. A positive gap means SPY (cap-weighted) beat the typical")
+    print("  group, so exSPY looks worse than the selector really did. Lead with exMED.")
+    print("  h  dates |    SPY  medGrp    gap")
+    for r in benchmark_gap(settled).itertuples():
+        print(f"  {r.horizon:>2} {r.n_dates:>5} | {_fmt(r.spy)} {_fmt(r.median_group)} {_fmt(r.gap)}")
 
     print("\n== Overall (settled rows), by horizon ==")
-    print("  h    N  dates | exSPY mean/med  hit | exMED mean/med  hit | exNONSEL mean")
+    print("  h    N  dates | exMED mean/med  hit | exNONSEL mean | exSPY* mean/med  hit")
     for h, g in settled.groupby("horizon"):
         v = g.dropna(subset=["excess_spy"])
         m = g.dropna(subset=["excess_median"])
@@ -215,20 +249,21 @@ def print_report(scores: pd.DataFrame, min_powered: int = MIN_POWERED_DATES) -> 
         hit_spy = (v["excess_spy"] > 0).mean() * 100 if len(v) else float("nan")
         hit_med = (m["excess_median"] > 0).mean() * 100 if len(m) else float("nan")
         print(f"  {h:>2} {len(g):>4} {g['pick_date'].nunique():>5} |"
-              f" {_fmt(v['excess_spy'].mean())}/{_fmt(v['excess_spy'].median())} {hit_spy:3.0f}% |"
               f" {_fmt(m['excess_median'].mean())}/{_fmt(m['excess_median'].median())} {hit_med:3.0f}% |"
-              f" {_fmt(p['excess_nonsel'].mean())}")
+              f"        {_fmt(p['excess_nonsel'].mean())} |"
+              f" {_fmt(v['excess_spy'].mean())}/{_fmt(v['excess_spy'].median())} {hit_spy:3.0f}%")
+    print("  * exSPY includes the cap-weighting gap above; not the selector's number on its own.")
 
     print("\n== By bucket (a group can carry multiple tags), by horizon ==")
     exploded = settled.assign(bucket=settled["buckets"].str.split("|")).explode("bucket")
-    print("  bucket        h    N | exSPY mean  hit | exMED mean  hit")
+    print("  bucket        h    N | exMED mean  hit | exSPY* mean  hit")
     for (b, h), g in exploded.groupby(["bucket", "horizon"]):
         v = g.dropna(subset=["excess_spy"])
         m = g.dropna(subset=["excess_median"])
         hit_spy = (v["excess_spy"] > 0).mean() * 100 if len(v) else float("nan")
         hit_med = (m["excess_median"] > 0).mean() * 100 if len(m) else float("nan")
-        print(f"  {b:<12} {h:>2} {len(g):>4} | {_fmt(v['excess_spy'].mean())} {hit_spy:5.0f}% |"
-              f" {_fmt(m['excess_median'].mean())} {hit_med:5.0f}%")
+        print(f"  {b:<12} {h:>2} {len(g):>4} | {_fmt(m['excess_median'].mean())} {hit_med:5.0f}% |"
+              f"  {_fmt(v['excess_spy'].mean())} {hit_spy:5.0f}%")
 
     print("\n== Paired per-date test (mean selected fwd_ret − mean non-selected, same window) ==")
     print("  The most honest number: cancels the market factor date by date.")
