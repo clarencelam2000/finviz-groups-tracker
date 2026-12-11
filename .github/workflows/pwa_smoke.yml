@@ -52,6 +52,7 @@ jobs:
         env:
           NODE_PATH: /tmp/pw/node_modules
         run: |
+          export EXPECT_RELEASE=$(python3 -c "import json;print(json.load(open('docs/releases.json'))['current'])")
           sleep 60   # Pages CDN can serve the previous build for a minute after deploy
           node scripts/dev/pwa_smoke.js || { echo "retrying once"; sleep 30; node scripts/dev/pwa_smoke.js; }
       - uses: actions/upload-artifact@v4

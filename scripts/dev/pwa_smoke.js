@@ -39,6 +39,10 @@ const fs = require('fs');
   await p.getByText('Skip', { exact: true }).click({ timeout: 3000 }).catch(() => {});
   const rel = await p.request.get(new URL('releases.json', url).href).then(r => r.json()).catch(() => ({}));
   console.log(`url ${url}\nrelease ${rel.current || '?'}`);
+  // EXPECT_RELEASE (set by CI after a Pages deploy): fail if the app serves another release,
+  // so a stale deploy can't pass the check against old code.
+  const want = process.env.EXPECT_RELEASE;
+  if (want && rel.current !== want) { console.log(`stale: expected release ${want}`); problems++; }
   for (const t of await p.$$eval('.tab-btn', bs => bs.map(x => x.dataset.tab))) {
     const before = errs.length;
     await p.click(`.tab-btn[data-tab="${t}"]`);
