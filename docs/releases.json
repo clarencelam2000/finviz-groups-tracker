@@ -1,6 +1,40 @@
 {
-  "current": "2026.12.10.5",
+  "current": "2026.12.11.1",
   "releases": [
+    {
+      "version": "2026.12.11.1",
+      "date": "2026-12-11",
+      "title": "Picks: 1mo run chip only on the top 20%",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "The '1mo run top N%' chip now appears only on picks in the top 20% of today's list by 1-month return, so 'top 90%' no longer shows up.",
+        "Its Guide entry is shorter."
+      ]
+    },
+    {
+      "version": "2026.12.11",
+      "date": "2026-12-11",
+      "title": "Picks: where each pick's 1-month return ranks in today's list",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Each pick row now has a grey chip, for example '1mo run top 12%'. It shows where that pick's 1-month return (Finviz Perf Month) ranks among all of today's picks. Top 5% means it ran more than 95% of them.",
+        "Tap the chip to open its Guide entry: how it is counted and what our Jun-Dec 2026 study found so far. The findings are preliminary (short sample, overlapping windows) and the chip itself is only the number."
+      ]
+    },
+    {
+      "version": "2026.12.10.6",
+      "date": "2026-12-10",
+      "title": "Fix: app loads again after the last update; Picks chips no longer cover the numbers",
+      "tag": "fix",
+      "tab": "picks",
+      "notes": [
+        "The previous update (Participation Min stocks) stopped the app from loading its data on every tab. Fixed.",
+        "On a phone, chips like Overhead, Near high, extended and 3-up +X ATR used to spill over the extension number next to the ticker. They now sit on their own line under the ticker and company name.",
+        "The Focus score and the earnings E badge stay next to the ticker."
+      ]
+    },
     {
       "version": "2026.12.10.5",
       "date": "2026-12-10",

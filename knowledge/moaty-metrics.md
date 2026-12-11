@@ -518,6 +518,16 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   Preliminary outcome study: `knowledge/atrp-sensitivity-2026-12.md` (research only, not app copy).
 - **User one-liner:** "How wide the stock's daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average."
 
+## run_rank (1mo run rank — PWA Picks tab chip, ATRP-RUN20-UI, 2026-12-11)
+- **Source:** PWA-computed (`runRankPct()` in `docs/index.html`) from Finviz `Perf Month` (~21
+  sessions) of every row in `picks_latest.csv` (all list categories, one value per ticker). No CSV
+  column, no threshold, no effect on any score. A stand-in for the 20-session return the study used.
+- **Definition:** pct = share of today's picks with a strictly lower Perf Month; chip shows
+  "1mo run top N%", N = ceil((1 - pct) * 100), at least 1; shown only when N <= `RUN_RANK_SHOW_TOP_PCT` (20).
+- **Signals:** none for trading. The GUIDE entry reports preliminary research (`knowledge/atrp-run20-2026-12.md`):
+  top-20% runners lagged the same-day pool, -1.55 points over 10 sessions. Facts only, no advice.
+- **User one-liner:** "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks."
+
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived
   from columns already in `picks_latest.csv` (`Price`, `Avg Volume`, `ATR`, `EPS YoY TTM`,
