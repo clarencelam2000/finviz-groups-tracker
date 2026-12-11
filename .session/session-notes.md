@@ -544,3 +544,15 @@ Status: PR open, safe to close after merge.
 - `tests/test_pwa_lookup_stage2_copy.py` pins the copy to the real filters (fails if `screener_config.json` button filters or the list filter change).
 - Follow-up tracked: LOOKUP-STAGE2-MARKER (per-row "fails strict screen" tag).
 
+
+---
+
+## 2026-12-11 — Re-test of cloud network blocks (DEVTOOLS-NET)
+
+**Status:** safe to close once this PR merges.
+
+**What landed:** `curl` from a cloud session got HTTP 200 from `clarencelam2000.github.io/finviz-groups-tracker/` (696 KB), `cdn.tailwindcss.com` (302 → 200, 407 KB) and a `cdnjs.cloudflare.com` script. The 2026-12-08 "blocked" note was stale. Updated CLAUDE.md (data-access table + DevTools note), README DEVTOOLS-NET callout, SPRINT (DEVTOOLS-NET → Done). Not changed: `knowledge/investigations/playwright-cloud-session-testing.md` route-stub pattern (still useful for offline/deterministic tests).
+
+**Not checked:** the chrome-devtools MCP server failed to connect this session ("Connection closed"), so a real-browser load of the live app wasn't tried.
+
+**Next:** none.

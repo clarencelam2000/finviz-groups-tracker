@@ -219,7 +219,7 @@ Details: `knowledge/investigations/finviz-cloud-access-2026-12-10.md`, `knowledg
 | fasiha `map-sec_all.json` (raw.githubusercontent.com) | ✅ | Stale (77 delisted names in Dec 2026). |
 | iShares / Global X / stockanalysis / Amplify holdings | ❌ | 403 / 429 / 403 / 403. |
 | GitHub API for other repos | ❌ | Session is scoped to this repo. |
-| `clarencelam2000.github.io`, `cdn.tailwindcss.com`, `cdnjs.cloudflare.com` | ❌ | Serve `docs/` on 127.0.0.1 to test the PWA (see Chrome DevTools note below). |
+| `clarencelam2000.github.io`, `cdn.tailwindcss.com`, `cdnjs.cloudflare.com` | ✅ (2026-12-11) | Blocked on 2026-12-08, HTTP 200 on 2026-12-11. The live app can be opened directly. |
 
 Saved research data (reuse instead of refetching): `knowledge/theme-breadth/finviz_themes_2026-12-10.json`
 (all theme/sub-theme member lists), `hand_themes_2026-12-10.json`, `industry_members_fasiha_stale.json`,
@@ -471,9 +471,10 @@ Chrome for Testing to `/opt/chrome-devtools-mcp/` and creates the user; the laun
 needed (~8 s from nothing). The Google Chrome `.deb` host is blocked by the cloud proxy; Chrome
 for Testing's host isn't. Keep `CHROME_VERSION` equal to the Chrome pinned by the server's
 bundled Puppeteer when bumping the server. Tools need a `pageId` (call `list_pages` first);
-screenshots must be saved under `/tmp`. **Known gap (DEVTOOLS-NET):** the cloud network blocks
-the live app's host (`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`,
-`cdnjs.cloudflare.com`); serve `docs/` on `127.0.0.1` to test the app's code against live data.
+screenshots must be saved under `/tmp`. **DEVTOOLS-NET (resolved 2026-12-11):** the live app's host
+(`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`)
+were blocked on 2026-12-08 but return HTTP 200 as of 2026-12-11. Serving `docs/` on `127.0.0.1`
+is still the way to test unmerged app code.
 
 ### Cloudflare can be queried directly — no MCP/OAuth needed
 

@@ -683,7 +683,7 @@ Gives Claude Code cloud sessions a headless Chrome for debugging the PWA (consol
 | `CHROME_VERSION` (`install-chrome-for-devtools.sh`) | `158.0.8127.91` | Chrome for Testing build the SessionStart hook installs in cloud sessions (`CLAUDE_CODE_REMOTE=true` only; `FORCE=1` to run it elsewhere). As root: `/opt/chrome-devtools-mcp/`; otherwise `~/.cache/chrome-devtools-mcp-browser/`. Symlinked as `current-chrome`. |
 | `CHROME_USER` / `CHROME_USER_HOME` (both hook scripts) | `chromedev` / `/var/lib/chrome-devtools-mcp` | The plain user Chrome runs as in cloud sessions. Keep the two scripts in sync. The launcher copies the cloud proxy's CA into this user's Chrome certificate store on every start. |
 
-> **Known gap (DEVTOOLS-NET):** the cloud network blocks `clarencelam2000.github.io` (the live app) and the two script hosts the app loads (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`). `raw.githubusercontent.com` (the app's data) is allowed. So a cloud session can't open the live app itself; serving `docs/` on localhost loads the app's own code and data, but unstyled and without the CSV parser.
+> **DEVTOOLS-NET (resolved 2026-12-11):** `clarencelam2000.github.io` (the live app) and its script hosts (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`) were blocked from cloud sessions on 2026-12-08 but return HTTP 200 as of 2026-12-11, so a cloud session can open the live app. Serve `docs/` on localhost to test unmerged code.
 
 ### Releases / "What's New" (`docs/releases.json`)
 
