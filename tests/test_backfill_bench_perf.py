@@ -68,3 +68,19 @@ def test_closes_from_chart_uses_exchange_date():
         "indicators": {"quote": [{"close": [10.0, None]}]},
     }]}}
     assert bb.closes_from_chart(payload) == {"2026-07-01": 10.0}
+
+
+def test_replaced_rows_rewrites_only_the_range_and_blanks_quote_fields():
+    from backfill_bench_perf import replaced_rows, BENCH_CSV_COLUMNS
+    closes = {f"2026-11-{d:02d}": 100.0 + d for d in range(2, 31)}
+    def row(d, t="SPY"):
+        r = {c: "x" for c in BENCH_CSV_COLUMNS}
+        r.update(date=d, ticker=t, collected_at="old", perf_day="9.99")
+        return r
+    existing = [row("2026-11-27"), row("2026-11-30"), row("2026-11-30", "QQQ")]
+    out, n = replaced_rows(existing, "SPY", "2026-11-30", "2026-11-30", closes, "now")
+    assert n == 1 and len(out) == 3
+    assert out[0] is existing[0] and out[2] is existing[2]
+    new = out[1]
+    assert new["collected_at"] == "now" and new["price"] == "" and new["volume"] == ""
+    assert new["perf_day"] == round((130 / 129 - 1) * 100, 2)

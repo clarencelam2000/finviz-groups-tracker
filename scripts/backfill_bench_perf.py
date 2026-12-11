@@ -89,12 +89,36 @@ def missing_rows(existing: list, sessions: list, ticker: str, start: str, end: s
     return rows
 
 
+def replaced_rows(existing: list, ticker: str, start: str, end: str, closes: dict,
+                  collected_at: str) -> tuple:
+    """(new row list, replaced count): existing (date, ticker) rows in [start, end] rebuilt
+    like missing_rows: perf_* from Yahoo, every quote-page field blank, collected_at = now.
+
+    For rows whose capture is known bad (BENCH-1130: the 2026-11-30 SPY row was scraped at
+    04:07 ET on Dec 1, so its quote fields are a Dec 1 pre-market read, not Nov 30's).
+    """
+    out, n = [], 0
+    for r in existing:
+        if r["ticker"] == ticker and start <= r["date"] <= end and r["date"] in closes:
+            row = {col: "" for col in BENCH_CSV_COLUMNS}
+            row.update({"date": r["date"], "collected_at": collected_at, "ticker": ticker})
+            for col, v in perf_from_closes(closes, r["date"]).items():
+                row[col] = "" if v is None else v
+            out.append(row)
+            n += 1
+        else:
+            out.append(r)
+    return out, n
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--ticker", default="SPY")
     ap.add_argument("--start", required=True)
     ap.add_argument("--end", required=True)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--replace", action="store_true",
+                    help="rewrite EXISTING rows in the range instead of adding missing ones")
     a = ap.parse_args()
 
     req = urllib.request.Request(CHART_URL.format(sym=a.ticker), headers={"User-Agent": "Mozilla/5.0"})
@@ -105,20 +129,25 @@ def main() -> None:
     with SESSIONS_CSV.open(newline="") as f:
         sessions = sorted({r["date"] for r in csv.DictReader(f)})
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    new = missing_rows(existing, sessions, a.ticker, a.start, a.end, closes, now)
+    if a.replace:
+        rows, n = replaced_rows(existing, a.ticker, a.start, a.end, closes, now)
+        new = [r for r in rows if r["collected_at"] == now]
+    else:
+        new = missing_rows(existing, sessions, a.ticker, a.start, a.end, closes, now)
+        rows = existing + new
     for r in new:
         print(r["date"], {k: r[k] for k in ["perf_day", "perf_week", "perf_month", "perf_ytd"]})
     if a.dry_run or not new:
         print(f"{len(new)} rows {'(dry run, not written)' if a.dry_run else ''}")
         return
     # Keep the file in date order (it is today; readers don't depend on it, people do).
-    rows = sorted(existing + new, key=lambda r: r["date"])
+    rows = sorted(rows, key=lambda r: r["date"])
     with BENCH_CSV.open("w", newline="") as f:
         # Default CRLF line endings, same as collect.py writes this file.
         w = csv.DictWriter(f, fieldnames=BENCH_CSV_COLUMNS)
         w.writeheader()
         w.writerows(rows)
-    print(f"wrote {len(new)} rows -> {BENCH_CSV}")
+    print(f"{'replaced' if a.replace else 'wrote'} {len(new)} rows -> {BENCH_CSV}")
 
 
 if __name__ == "__main__":
