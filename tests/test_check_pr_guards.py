@@ -28,10 +28,11 @@ def test_release_surface_waived_by_label():
 def test_ground_truth_patterns():
     for p in ["data/sectors/snapshots.csv", "data/industries/deltas.csv",
               "data/benchmark/snapshots.csv", "data/picks/history/picks_2026-12.csv",
-              "data/picks/picks_latest.csv", "data/picks/sessions/morning.csv"]:
+              "data/picks/picks_latest.csv", "data/picks/sessions/morning.csv",
+              "data/themes/breadth.csv"]:
         assert g.is_ground_truth(p), p
     for p in ["data/picks/eval/group_scores.csv", "data/etf_overrides.csv",
-              "data/finviz_sector_industry_map.csv"]:
+              "data/finviz_sector_industry_map.csv", "data/themes/breadth_recent.json"]:
         assert not g.is_ground_truth(p), p
 
 

@@ -76,7 +76,8 @@ All scripts must handle header-only CSVs (0 data rows) without crashing. Check `
 ## Schema changes to ground-truth CSVs — owner approval required, pure-function-first
 
 Ground-truth CSVs (`data/**/snapshots.csv`, `data/**/deltas.csv`, `data/picks/history/picks_*.csv` (formerly `data/picks/picks.csv`),
-`data/picks/picks_latest.csv`, `data/benchmark/snapshots.csv`, `data/picks/sessions/*.csv`) are
+`data/picks/picks_latest.csv`, `data/benchmark/snapshots.csv`, `data/picks/sessions/*.csv`,
+`data/themes/breadth.csv`) are
 append-only historical records. Adding, removing, or renaming a column in one of these is a
 **high-cost, hard-to-reverse action** — even an "additive, backfilled, two-way-door" migration
 still means touching every historical row, permanently growing the file, and coupling every

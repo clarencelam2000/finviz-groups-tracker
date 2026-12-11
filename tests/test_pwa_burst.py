@@ -131,3 +131,92 @@ def test_row_chip_only_when_penalty_fires(server):
     }))
     assert "3-up +3.0 ATR" in text
     assert text.count("3-up +") == 1, text
+
+
+@pytest.mark.functional
+def test_row_chips_render_outside_ticker_column(server):
+    """BURST-CHIP-WRAP (2026-12-10): wide row chips must not sit inside the fixed-width (w-16)
+    ticker column, where they overflowed onto the ATR-extension number on phones (DEO
+    "3-up +2.3 ATR" drawn over "4.7×"). Structural check, so it holds with Tailwind stubbed."""
+    from playwright.sync_api import sync_playwright
+    _, base = _anet()
+    atr = float(base["ATR"])
+    body = _body({"HOTCO": _spark(atr, [1.0, 1.0, 1.0])})
+    papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        page = b.new_page()
+        page.route("**/cdn.tailwindcss.com/**",
+                   lambda r: r.fulfill(body="/* stub */", content_type="application/javascript"))
+        page.route("**/cdnjs.cloudflare.com/**",
+                   lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+        page.route("**/picks_latest.csv", lambda r: r.fulfill(body=body, content_type="text/plain"))
+        page.route("**/snapshots.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+        page.route("**/deltas.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+        page.route("**/releases.json",
+                   lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
+        page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
+        page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
+        page.wait_for_timeout(1000)
+        page.click("[data-tab='picks']")
+        page.wait_for_timeout(500)
+        chip = page.locator("#tab-picks span", has_text="3-up +3.0 ATR").first
+        assert chip.count() == 1
+        inside = chip.evaluate("el => !!el.closest('.w-16')")
+        b.close()
+    assert not inside, "3-up chip is inside the w-16 ticker column again"
+
+
+# ── ATRP-RUN20-UI (2026-12-11): "1mo run top N%" chip + Guide deep link ─────────────────────
+@pytest.mark.functional
+def test_run_rank_chip_renders_and_opens_guide(server):
+    """Chip shows each pick's Perf Month rank within the whole picks pool (ceil((1-pct)*100),
+    min 1), a blank Perf Month gets no chip, and tapping the chip opens the Guide at the
+    `run_rank` entry (expanded) without toggling the row."""
+    from playwright.sync_api import sync_playwright
+    cols, base = _anet()
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=cols)
+    w.writeheader()
+    # 10 tickers with Perf Month 1%..10%; strictly-lower share = 0.0 … 0.9
+    for i in range(1, 11):
+        w.writerow(dict(base, ticker=f"RR{i:02d}", Ticker=f"RR{i:02d}", **{"Perf Month": f"{i}.00%"}))
+    # same ticker again under another list category must not change the pool (dedupe by ticker)
+    w.writerow(dict(base, ticker="RR10", Ticker="RR10", list_category="emerging", **{"Perf Month": "10.00%"}))
+    w.writerow(dict(base, ticker="RRBLNK", Ticker="RRBLNK", **{"Perf Month": ""}))
+    body = buf.getvalue()
+    papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=True)
+        page = b.new_page(viewport={"width": 430, "height": 900})
+        page.route("**/cdn.tailwindcss.com/**",
+                   lambda r: r.fulfill(body="/* stub */", content_type="application/javascript"))
+        page.route("**/cdnjs.cloudflare.com/**",
+                   lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+        page.route("**/picks_latest.csv", lambda r: r.fulfill(body=body, content_type="text/plain"))
+        page.route("**/snapshots.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+        page.route("**/deltas.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+        page.route("**/releases.json",
+                   lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
+        page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
+        page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
+        page.wait_for_timeout(1000)
+        page.click("[data-tab='picks']")
+        page.wait_for_timeout(500)
+        chips = page.locator("#tab-picks .run-rank-chip")
+        texts = chips.all_inner_texts()
+        # only the top 20% (RUN_RANK_SHOW_TOP_PCT) carry a chip; the blank one never does
+        assert sorted(set(texts)) == ["1mo run top 10%", "1mo run top 20%"], texts
+        top = page.locator("#tab-picks .run-rank-chip[data-run-rank='10']").first
+        assert top.inner_text() == "1mo run top 10%"
+        expanded_before = page.locator("[id^='risk-panel-']:not(.hidden)").count()
+        top.click()
+        page.wait_for_timeout(600)
+        entry = page.locator("#guide-run_rank")
+        assert entry.count() == 1
+        assert entry.evaluate("el => el.open") is True
+        guide_text = entry.inner_text()
+        b.close()
+    assert expanded_before == 0
+    assert "top 20%" in guide_text
+    assert "preliminary" in guide_text.lower()

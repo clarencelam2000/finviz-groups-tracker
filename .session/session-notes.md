@@ -414,6 +414,116 @@ Status: PR open, safe to close after merge.
 
 **Next:** REPO-GUARDS-4 (runtime assertions in collect/compute_deltas), then 5, 6, 7.
 - **Same session, later:** merged #492 (REPO-GUARDS-3). REPO-GUARDS-4 shipped: `scripts/pipeline_checks.py` called by collect.py and compute_deltas.py before any write. Found and fixed that `collect()` evicted today's snapshot rows before the fetch (a failed/bad scrape erased the earlier capture). Validated against all 128 historical dates. Next: REPO-GUARDS-5 (golden compute_deltas test), 6, 7.
+- Merged #493 (REPO-GUARDS-4). REPO-GUARDS-5 golden test: current code reproduces production sector deltas for 12/07–12/09 exactly; fixture is those real rows.
+- REPO-GUARDS-6 banned-phrase lint added (`tests/test_ui_copy_lint.py`); app copy clean today. Remaining: REPO-GUARDS-7 (owner decision on holiday dispatch).
+## 2026-12-10 — Theme breadth "overheat" replication (THEME-BREADTH research)
+
+**Status:** PR open (docs only); safe to close.
+**Why:** owner shared a TSF post (cyber theme tops when most names are above 10 SMA + 21 EMA) and asked to replicate and test for any theme.
+**Landed:** `knowledge/theme-breadth-overheat-2026-12.md`; SPRINT row THEME-BREADTH. Rebuilt the measure from CIBR holdings + Yahoo bars (83/80% vs their 83/85% on 12-09). Tested 9 First Trust themes, 55 events: no top over 10–20 sessions (+1.4pp vs SPY at 20d, new high in median 2 sessions); small 5d pause, worse with SPY below its 50 SMA (11 events).
+**Next:** owner decides whether to build theme breadth into the app (THEME-BREADTH). Scratch code lived in the session scratchpad only.
+
+**Update (same session):** re-tested on 21 current pure-play themes + 55 Finviz industries (members from the fasiha map, stale). Thrust edge disappears on current themes (11/19), small on industries (29/54); it held only on the broad First Trust baskets (~40 names). Breadth-level ranking ≈ 10-day price ranking overall but held up better with SPY below its 50 SMA. Owner leans go on building breadth as a fact; SPRINT THEME-BREADTH updated with design constraints.
+
+**Update 2 (same session):** owner accepted "market signal is a signal". Broad thrust episodes (≥25% of industries thrusting in 5 sessions, 8 since 2025-04): groups that had thrust by the confirmation day beat the rest over 20 sessions in 7/8 episodes (themes, +1.3pp) and 6/8 (industries, +0.7pp). Finviz groups/screener/stock pages loaded via plain curl from cloud (FINVIZ-CLOUD row, CLAUDE.md note); screener has 41 themes / 269 sub-themes.
+
+**Update 3 (same session, autonomous run):** pulled all Finviz themes (41) and sub-themes (268), 953 tickers; snapshot + research code in `knowledge/theme-breadth/`. Early-thruster edge holds on every distinct basket set (6–9 of 9 episodes) but fails on Finviz themes as-is (shared mega-caps, corr 0.62); de-duplicating fixes it (cutoff sweep, medium confidence). Early thrusters still ≥60% a week later: positive in all 36 setting combos. `collect.py` ran end to end from cloud (Playwright, throwaway copy); FINVIZ-CLOUD still needs a re-test on another day. Live: broad episode confirmed 2026-12-01. Build proposal `planning/theme-breadth-build.md` waits on 3 owner decisions.
+- **Update 4 (build):** owner approved the build. Shipped in PR #485: `scripts/theme_breadth.py`
+  (weekly Finviz screener members ≥ $1B top 40 → `data/themes/industry_members.json`; Yahoo spark
+  closes; upsert `data/themes/breadth.csv`; derived `breadth_recent.json`), `theme_breadth.yml`
+  (workflow_run after Daily Picks, `finviz-data-commit` group), Strength tab → **Participation**
+  view (thrust / broad thrust / "thrust first" computed client-side, `PART_*`), GUIDE +
+  moaty-metrics + release 2026.12.10.4 + sw v126, `breadth.csv` added to pr-guards ground truth,
+  root CLAUDE.md § "Data access from cloud sessions". 2y history seeded from this session (95
+  industries, 2025-03-14 → 2026-12-09). Broad thrusts on fresh members: 8 dates, latest 2026-12-01
+  (18 of 46).
+  - **Watch on first Actions run:** whether Finviz plain HTTP (or the Chromium fallback) works from
+    Azure for the weekly member refresh. Next refresh is due 2026-12-18; if it fails, the old file is
+    kept and the run shows a `::warning::`.
+  - Finviz from cloud returned HTTP 429 after ~200 fast requests today; pace ≥ 1.5 s.
+  - Follow-ups: THEME-BREADTH-THEMES (de-duplicated Finviz themes), THEME-BREADTH-PIT (point-in-time
+    members), FINVIZ-CLOUD (re-test another day).
+  - Status: safe to close once PR #485 is merged (owner merges).
+
+---
+## 2026-12-10 — Participation min-stocks filter + PR #485 review follow-ups
+
+**Status:** PR open; safe to close once merged.
+**Landed:** PR #485 (Participation view) merged with the stale-row fix. This PR adds the "Min stocks" pills (8/15/25/35, default 15, localStorage `fvt_part_min_stocks_v1`) on Strength -> Participation: one choice filters the industry list and sets `partEpisodes(data, minNames)` eligibility (replaces `PART_EPISODE_MIN_NAMES`). Card wording now "X of Y industries with M+ stocks" / "Thrust in the 21 days up to <date>". Release 2026.12.10.6, sw v128.
+**Found:** 10SMA gap bug measured: 23% of basket-days differ, 3.6% differ by >= 5pp. Fix pending owner decision on whether to backfill history (THEME-BREADTH-SMA-GAP).
+**Deferred (tracked in SPRINT):** THEME-BREADTH-SMA-GAP, THEME-BREADTH-REFRESH-BACKOFF (retry/backoff on Finviz member refresh).
+
+---
+
+## 2026-12-10 — THEME-BREADTH 10SMA gap fix + 2-year backfill
+
+**Status:** PR open for the owner to merge (safe to close once merged).
+**Landed:** #497 merged (Min stocks setting). `basket_breadth` now takes each name's SMA over its own closes, so a missing bar skips that one day instead of dropping the name from the 10SMA count for 10 sessions. Regression test `test_basket_breadth_gap_skips_one_day_only` (fails on the old code). Owner approved a rewrite of history: `--backfill` reran, and `breadth.csv` keeps the same rows and keys (41,188, 2025-03-14 → 2026-12-09, 0 duplicates).
+**What moved:** 10SMA on 4,661 rows (860 by >= 5pp, max 17.5). The fresh Yahoo pull also changed 21EMA on 1,217 rows (165 by >= 5pp, max 12.5) and `n` on 1,041 (max 3). Those rows are spread evenly over all months and sit mostly in 8-name baskets, where one name is 12.5pp: the new spark data is missing different days than the original backfill's source. Broad-thrust dates at min 8/15/35 are identical before and after.
+**Next:** THEME-BREADTH-REFRESH-BACKOFF (backlog, low priority).
+
+
+---
+
+## 2026-12-10 — Overnight autonomous sweep: AI stale data, chip overlap, screener waits, ATRP-RUN20
+
+**Status:** PR #496 open for owner merge (all commits on `claude/gifted-darwin-hkmhpe`); safe to close.
+
+**What landed (PR #496):**
+- **PART-TDZ (urgent):** #497 merged ~19:00 UTC with `participationMin: PART_MIN_STOCKS_DEFAULT` in `state`, a const declared later → TDZ crash at boot, app blank. Fixed (`null`, resolved on render) + `tests/test_pwa_boot_order.py` static guard. Owner should merge #496 first thing.
+- **AI-STALE-SHA (bug):** `generate_ai.yml` checked out `workflow_run.head_sha` = the commit collect.yml *started* from, so the 17:00 AI note analysed the 15:50 pre-close data and the close-data note only came from the next-morning backstop. Now checks out `head_branch`; repo guard `test_workflow_run_checkouts_use_branch_tip`. Write-up `knowledge/investigations/ai-stale-checkout-2026-12-10.md`. Spend unchanged (~2 paid runs/day; the 15:50 run now pays instead of the morning backstop).
+- **FINVIZ-GRID-WAIT (bug):** Finviz grid rows are never "visible" to headless Chromium, so every morning / pre-close / held screener page waited the full 30 s (3 min on the 12-10 10:05 run). `SCREENER_READY_STATE = "attached"` in `probe_picks.py`, used by morning/picks/probe. Live check from cloud: 5 tickers in 1.8 s, all rows.
+- **BURST-CHIP-WRAP (UI fix):** every wide Picks row chip sat inside the fixed `w-16` ticker column; on 12-09 data at 430 px, 101 chips overlapped the ext number (0 after). Chips now on their own line. Release 2026.12.10.6, sw v128. Shots in `planning/mocks/burst-chip-wrap/`.
+- **#389 test:** `TestEnsurePicksCsvTrailingMigration` pins literal trailing values (mutation-checked).
+- **ATRP-RUN20 research:** `knowledge/atrp-run20-2026-12.md`. Top-20% 20-day runners lag the same-day pool −1.55pp/date at h=10 (30% of dates positive), −0.85 at h=5, both tapes and halves; same tail-winner share, more of the worst 10%. Owner decides if anything changes.
+- **SPRINT cleanup with live evidence:** closed PICKS-SPLIT-LIVE, PICKS-SESSION-GUARD, GH-CRON-DRIFT, BURST-LIVE-CHECK, ATRP-FACTS, ATRP-LIVE, OR-FLAG-LIVE, BARS-P1-LIVE, BARS-P2-FIRST, DEVTOOLS-MCP, BARS-SCOREBOARD, REPO-GUARDS-7 (holiday runs: 0 data commits on Thanksgiving; no dispatcher change). New: AI-STALE-SHA, PICKS-SPLIT-JAN.
+
+**Checked, no action:** theme_breadth.py `--dry-run` from cloud (2,083 symbols, 0 missing; drops intraday bars) ahead of its first Actions run tonight; `Utilities - Diversified` "suspect slug" is a genuinely empty filtered group.
+
+**Not done, on purpose:** #401/#402 (bootstrap CI / "underpowered" marker) conflict with `knowledge/alpha-study-working-agreement.md` §4; recommend closing them. #265 (taxonomy drift job) needs the owner's alert-path choice and a production worker change.
+
+**Heads-up:** open PRs #490 and #491 both claim release 2026.12.10.4 / sw v126, which the default branch already has (from #485); #497 has since merged as .5 / v127, so #496 moved to .6 / v128. #490/#491 need re-bumps.
+
+**Env note:** I pip-upgraded playwright here; Playwright tests then need `ln -s chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1255`.
+
+**Next:** after merge, verify on the next trading day: EOD AI run fetches the `data: snapshot` commit; morning log has no `not found after 30s` warnings; first `theme_breadth.yml` run green.
+
+---
+## 2026-12-11 — ATRP-RUN20 1mo run rank chip
+
+**Status:** committed locally on `claude/funny-heisenberg-et09ix`, not pushed (owner reviews first). Safe to close after push + PR.
+
+**What landed:** Picks rows get a neutral slate chip "1mo run top N%" (`runRankPct()` / `runRankTopN()` / `runRankChipHtml()` in `docs/index.html`): percentile of `Perf Month` among every row of `picks_latest.csv`, one value per ticker, N = ceil((1 - pct) * 100), min 1. Client-side only: no CSV column, no threshold, no scoring effect. Tap (stopPropagation, row does not toggle) opens Guide entry `run_rank` (preliminary study findings, caveats; verbatim one-liner in `knowledge/moaty-metrics.md`). GUIDE `detail` now accepts an array of paragraphs. Release 2026.12.11, sw `finviz-v129`. Tests: `tests/test_pwa_run_rank.py` (Node, pure maths) and a Playwright case in `tests/test_pwa_burst.py`. Mocks at 430 px: `planning/mocks/run-rank-chip/`.
+
+**Notes:** Perf Month (~21 sessions) is a stand-in for the study's 20-session return, stated in the Guide caveats. Playwright here needed `ln -s chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1259` after `pip install playwright`.
+
+**Next:** owner review. ATRP-RECHECK re-run later; refresh the GUIDE numbers if they move.
+
+---
+## 2026-12-11 — 1mo run chip: top 20% only + shorter Guide
+
+**Status:** safe to close once the PR merges.
+- Owner: "top 90%" on every row was confusing, and the Guide was too long. The chip now shows only when the pick is in the top `RUN_RANK_SHOW_TOP_PCT` (20)% of the day's pool. The Guide entry is cut to a one-liner plus 2 short lines. Release 2026.12.11.1, sw v130.
+- Next: nothing pending on this.
+
+---
+
+## 2026-12-11 — THEME-BREADTH-THEMES (Participation themes), rebased onto the SMA-gap fix
+
+**Status:** PR #499 merged after rebase; safe to close.
+- Rebased #499 onto #498 (10SMA gap fix). Dropped its own PART-TDZ hotfix commit: the same fix
+  had already landed via #496 (release 2026.12.10.6, `tests/test_pwa_boot_order.py`).
+- `theme_breadth.py`: `basket_type="theme"`, `fetch_theme_lists` (screener `f=theme_<value>`, full
+  lists, no cap filter, <= `THEME_MAX_PAGES` 10 pages), `dedupe_themes` (drop names in >
+  `THEME_MAX_SHARED` 3 themes, at compute time), `--types`. A run refreshes at most one member file.
+- Data: `theme_members.json` seeded from `knowledge/theme-breadth/finviz_themes_2026-12-10.json`.
+  Theme history in `breadth.csv` was re-backfilled (`--backfill --types theme`) with the fixed
+  10SMA code, so both basket types share the same method. `breadth_recent_theme.json` added.
+- PWA: Industries/Themes toggle on Strength -> Participation; broad-thrust date stays from
+  industries, Themes lists `partThrustFirst(themes, date, minN)`. Fixed a tooltip that showed a
+  literal `${PART_EARLY_LOOKBACK_DAYS}`. Release 2026.12.11.2, sw v131.
+- **Next:** confirm the first scheduled `theme_breadth.yml` run writes theme rows (and refreshes
+  theme members on the first day industries don't refresh).
 
 ---
 
