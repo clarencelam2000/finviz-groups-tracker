@@ -219,7 +219,7 @@ Details: `knowledge/investigations/finviz-cloud-access-2026-12-10.md`, `knowledg
 | fasiha `map-sec_all.json` (raw.githubusercontent.com) | ✅ | Stale (77 delisted names in Dec 2026). |
 | iShares / Global X / stockanalysis / Amplify holdings | ❌ | 403 / 429 / 403 / 403. |
 | GitHub API for other repos | ❌ | Session is scoped to this repo. |
-| `clarencelam2000.github.io`, `cdn.tailwindcss.com`, `cdnjs.cloudflare.com` | ✅ (2026-12-11) | Blocked on 2026-12-08, HTTP 200 on 2026-12-11. The live app can be opened directly. |
+| `clarencelam2000.github.io`, `cdn.tailwindcss.com`, `cdnjs.cloudflare.com` | ✅ (2026-12-11) | Blocked on 2026-12-08, HTTP 200 on 2026-12-11. Headless Chromium (Node `require('playwright')`) loaded the live app fully: styled, live data, no console errors. Route-stubbing CDNs is no longer needed. |
 
 Saved research data (reuse instead of refetching): `knowledge/theme-breadth/finviz_themes_2026-12-10.json`
 (all theme/sub-theme member lists), `hand_themes_2026-12-10.json`, `industry_members_fasiha_stale.json`,

@@ -553,6 +553,8 @@ Status: PR open, safe to close after merge.
 
 **What landed:** `curl` from a cloud session got HTTP 200 from `clarencelam2000.github.io/finviz-groups-tracker/` (696 KB), `cdn.tailwindcss.com` (302 → 200, 407 KB) and a `cdnjs.cloudflare.com` script. The 2026-12-08 "blocked" note was stale. Updated CLAUDE.md (data-access table + DevTools note), README DEVTOOLS-NET callout, SPRINT (DEVTOOLS-NET → Done). Not changed: `knowledge/investigations/playwright-cloud-session-testing.md` route-stub pattern (still useful for offline/deterministic tests).
 
-**Not checked:** the chrome-devtools MCP server failed to connect this session ("Connection closed"), so a real-browser load of the live app wasn't tried.
+**Real browser:** headless Chromium (Node Playwright, no proxy options) loaded the live app fully: Tailwind + PapaParse present, live Dec 10 data, no console errors, no failed requests. So the "Chromium can't reach the internet, stub the CDNs" finding in `knowledge/investigations/playwright-cloud-session-testing.md` is stale; added an update block there and in `docs/CLAUDE.md`. Python `playwright` isn't preinstalled; Chromium is now rev 1243.
 
-**Next:** none.
+**DevTools MCP failure (DEVTOOLS-RACE), fixed:** not transient. The SessionStart hook and the MCP launcher both ran the installer at 07:37:23; parallel `useradd` left the Chrome user's home owned by the wrong uid, launcher `mkdir` failed, server died. Would recur whenever the MCP starts before the hook finishes. Added `flock` in the installer and an owner repair in the launcher; server now answers `initialize`.
+
+**Next:** in a fresh session after merge, confirm the chrome-devtools MCP connects on its own and can open the live URL.

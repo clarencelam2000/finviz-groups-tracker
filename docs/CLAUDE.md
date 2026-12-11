@@ -694,6 +694,13 @@ to GitHub Pages and without live data. Before running this in a Claude Code clou
 read `knowledge/investigations/playwright-cloud-session-testing.md` for cloud-specific gotchas
 (Chromium revision mismatch, CDN/raw.githubusercontent.com route-stubbing, glob boundary bug).
 
+> **Since 2026-12-11** a cloud session's Chromium reaches the live app, its CDNs and
+> `raw.githubusercontent.com` directly. To check what's **deployed**, just open
+> `https://clarencelam2000.github.io/finviz-groups-tracker/` (Node: `require('playwright')`,
+> `chromium.launch()`, no options; or the chrome-devtools MCP). For **unmerged** code, serve
+> `docs/` on `127.0.0.1`: it now loads styled, with live data. Fixture interception is only
+> needed when a test must control the data.
+
 ```python
 # Pattern: serve the PWA locally, intercept GitHub raw CSV fetches
 import subprocess, time
