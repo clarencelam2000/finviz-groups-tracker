@@ -1,7 +1,8 @@
 import sys,numpy as np,pandas as pd
 exec(open(__import__("os").path.join(__import__("os").path.dirname(__file__),"score.py")).read().split("K=\"p14w50\"")[0])
 H=int(sys.argv[2])
-p=pd.read_csv("data/picks/picks.csv",usecols=["date","ticker","atr_ext_50"],low_memory=False)
+sys.path.insert(0,"scripts"); import picks_store
+p=picks_store.load_history_df("data/picks/history",usecols=["date","ticker","atr_ext_50"])
 p["atr_ext_50"]=pd.to_numeric(p.atr_ext_50,errors="coerce"); p=p.groupby(["date","ticker"]).atr_ext_50.first().reset_index()
 df2=df.merge(p,on=["date","ticker"],how="left"); df.loc[:,"ext"]=df2.atr_ext_50.values
 print("ext coverage %.0f%%"%(100*df.ext.notna().mean()))

@@ -234,7 +234,8 @@ def fetch_ticker_quotes(page, tickers: list, config: dict, block: str = "morning
             url = build_ticker_url(config, batch, offset=offset, block=block)
             page.goto(url, wait_until="domcontentloaded", timeout=30_000)
             try:
-                page.wait_for_selector(probe_picks.SCREENER_READY_SELECTOR, timeout=30_000)
+                page.wait_for_selector(probe_picks.SCREENER_READY_SELECTOR,
+                                       state=probe_picks.SCREENER_READY_STATE, timeout=30_000)
             except Exception as exc:
                 # An out-of-range/empty result page may not render the table shell.
                 # Mirror probe_picks._scrape_group: fall through to parse (0 rows ->

@@ -1,7 +1,8 @@
 import sys,os,json,urllib.request,pandas as pd
+sys.path.insert(0,'scripts'); import picks_store
 from concurrent.futures import ThreadPoolExecutor
 S=sys.argv[1]
-t=sorted(pd.read_csv('data/picks/picks.csv',usecols=['ticker']).ticker.dropna().unique())+['SPY']
+t=sorted(picks_store.load_history_df('data/picks/history',usecols=['ticker']).ticker.dropna().unique())+['SPY']
 def f(sym):
     s=sym.replace('.','-');p=f"{S}/yc/{s}.json"
     if os.path.exists(p):return

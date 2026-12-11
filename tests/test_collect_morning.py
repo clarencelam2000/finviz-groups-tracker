@@ -95,8 +95,8 @@ class _FakePage:
             return
         self._last_html = _table_html([self._rows_for_ticker[t] for t in tickers if t in self._rows_for_ticker])
 
-    def wait_for_selector(self, selector, timeout=None):
-        pass
+    def wait_for_selector(self, selector, timeout=None, state=None):
+        self.wait_states = getattr(self, "wait_states", []) + [state]
 
     def content(self):
         return self._last_html
@@ -140,6 +140,16 @@ def test_fetch_ticker_quotes_batches_at_50():
     assert len(t_lists) == 3
 
 
+def test_fetch_ticker_quotes_waits_for_attached_not_visible():
+    # FINVIZ-GRID-WAIT: the virtualized grid rows are never "visible" to headless Chromium,
+    # so the default visible-wait burned the full 30 s timeout on every page.
+    rows = {"AAA": {"t": "AAA", "pc": "1", "o": "1", "h": "1", "l": "1", "p": "1", "c": "0%",
+                    "atr": "1", "v": "1"}}
+    page = _FakePage(rows)
+    cm.fetch_ticker_quotes(page, ["AAA"], MORNING_CONFIG)
+    assert page.wait_states and set(page.wait_states) == {"attached"}
+
+
 class _RaisingPage(_FakePage):
     """_FakePage whose wait_for_selector raises for any batch whose t= list contains
     `raise_on_ticker` — simulates a Cloudflare/timeout stall on one batch."""
@@ -148,7 +158,7 @@ class _RaisingPage(_FakePage):
         super().__init__(rows_for_ticker)
         self._raise_on = raise_on_ticker
 
-    def wait_for_selector(self, selector, timeout=None):
+    def wait_for_selector(self, selector, timeout=None, state=None):
         if not self.urls:
             return
         import urllib.parse

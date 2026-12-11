@@ -64,3 +64,20 @@ def test_delta_config_constants_documented_in_readme():
     assert names, "no constants found; did delta_config.py move?"
     missing = [n for n in names if n not in CONFIG_README_EXEMPT and f"`{n}`" not in readme]
     assert not missing, f"add README § Configurable parameters rows for: {missing}"
+
+
+def test_workflow_run_checkouts_use_branch_tip():
+    """AI-STALE-SHA (2026-12-10): a workflow triggered by `workflow_run` must not check out
+    `github.event.workflow_run.head_sha`.
+
+    That sha is the commit the triggering run STARTED from, before it pushed its data, so a
+    downstream job pinned to it reads the previous snapshot. generate_ai.yml did this and
+    analysed the 15:50 pre-close data on every 17:00 EOD run. Check out the branch tip
+    (`workflow_run.head_branch`) instead.
+    """
+    bad = [
+        p.name for p in sorted((ROOT / ".github/workflows").glob("*.yml"))
+        if "workflow_run:" in p.read_text()
+        and re.search(r"ref:\s*\$\{\{\s*github\.event\.workflow_run\.head_sha", p.read_text())
+    ]
+    assert not bad, f"check out workflow_run.head_branch, not head_sha, in: {bad}"
