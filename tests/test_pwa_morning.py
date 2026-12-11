@@ -261,7 +261,7 @@ def test_volatility_setup_section_on_morning_card(server):
     # A triggered morning card whose fresh scrape-wide setup cols say Vol W (1.7%) < Vol M (2.5%)
     # → the section shows the raw values + a "contracting" fact tint, and the picks cross-ref
     # (dated 2026-09-01) supplies the renamed "Volume over last 10 sessions" + range sparklines,
-    # each carrying an "as of last close 9/1" caveat (owner decision 2026-09-02) since that block
+    # each (plus the ATRP block, #471) carrying an "as of last close 9/1" caveat (owner decision 2026-09-02) since that block
     # alone is a session behind the fresh B-1 values above it.
     from playwright.sync_api import sync_playwright
     morning = _B6_MORNING_HEADER + (
@@ -281,7 +281,7 @@ def test_volatility_setup_section_on_morning_card(server):
         assert "0.31×" in html, "Rel volume shown"
         assert "Volume over last 10 sessions" in html, "B-3 sub-block from the picks cross-ref, renamed 2026-09-02"
         assert "Range over last 10 sessions" in html, "B-2 sub-block from the picks cross-ref, renamed 2026-09-02"
-        assert html.count("as of last close 9/1") == 2, "both stale sub-blocks name the picks-row date"
+        assert html.count("as of last close 9/1") == 3, "Range, Volume and ATRP sub-blocks each name the picks-row date"
         assert "<polyline" in html, "at least one sparkline rendered"
         browser.close()
 
