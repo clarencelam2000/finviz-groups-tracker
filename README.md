@@ -321,7 +321,8 @@ the private position book is ever written here.
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
-| `SCHEMA_VERSION` | `"2.0"` | major.minor contract version. 2.0 (2026-12-06): manifest `history.picks_history` now names the monthly folder `data/picks/history/` and `history.picks_history_files` lists the month files (picks history split, #455); `latest_signals.json` shape unchanged. **Additive-only within a major**; bump the minor for additive fields, the major only for a breaking shape change. Consumers halt on a major bump. |
+| `SCHEMA_VERSION` | `"2.1"` | major.minor contract version. 2.1 (2026-12-11): manifest gains `notes`, plain-text caveats keyed like `history` (see `HISTORY_NOTES`). 2.0 (2026-12-06): manifest `history.picks_history` now names the monthly folder `data/picks/history/` and `history.picks_history_files` lists the month files (picks history split, #455); `latest_signals.json` shape unchanged. **Additive-only within a major**; bump the minor for additive fields, the major only for a breaking shape change. Consumers halt on a major bump. |
+| `HISTORY_NOTES` | benchmark backfill note | Plain-text caveats published as manifest `notes`, keyed like `history` (e.g. which benchmark rows are Yahoo backfills with only `perf_*` filled). Facts only; edit when a history file gains a known gap or backfill. |
 | `TOP_N` | `15` | Rows per top-N signal list (emerging leaders / movers / fading). Keeps the file KBs, not MBs. |
 | `MOVERS_WINDOW` | `20` | Lookback (sessions) for the movers/fading `rank_ytd_delta_Nd` column. Must exist in `LOOKBACK_WINDOWS`. |
 | `ATR_BANDS` | `{actionable_max: 4.0, trim_min: 8.0}` | ATR-extension band thresholds **published (not applied)** in the manifest so a consumer derives the band itself. Source of truth is the PWA `ATR_EXT_ACTIONABLE` / `ATR_EXT_TRIM` (`docs/CLAUDE.md`); keep in sync in the same PR. |
