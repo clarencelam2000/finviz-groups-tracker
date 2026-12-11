@@ -140,6 +140,20 @@
 
 ---
 
+## 2026-12-06 — NH badge alpha check + selector v6
+
+**Status:** safe to close once the PR merges. NH-CHIP-1 waits on the owner's choice.
+
+**What landed (one PR):**
+- Selector v6: `RS_NH_SLOTS` 1 → 0, `ROTATION_SLOTS` 13 → 14 (owner sign-off: "don't keep a strat that loses money"). v5 frozen + hash pinned in `tests/test_collect_picks.py`. Floor test now monkeypatches one slot back on; new test asserts the bucket is off.
+- Study: week-rank and month-rank "at best of last N sessions" (N = 5/10/20/50) scored on the same 54 dates, non-overlapping t-stats, random-pick control ≈ 0. Month-rank NH among top 20 loses −0.86 to −1.93. Weekly +0.61, adds nothing over rotation. Nothing clears t≈2, rotation included (rotation was −0.64 in the first half of the sample). Written up in `knowledge/alpha-study-working-agreement.md`.
+- Methodology catch: my first pass scored rules on different date sets (84 vs 99) and overstated the weekly rule. Always restrict to common dates.
+- Release 2026.12.06.2, sw v119.
+
+**Next:** NH-CHIP-1. Recommended: neutral chip copy that drops the "leadership signal" claim, and a Movers-tab rework. Owner to pick.
+
+---
+
 ## 2026-12-06 — R-multiple expectancy by entry setup (PICKS-4B pass 1, issue #404)
 
 **Status:** safe to close once the PR merges.
@@ -341,3 +355,302 @@ collection errors are identical on the untouched base (container env), not from 
 
 **Console test:** the cloud network refuses `clarencelam2000.github.io` (HTTP 403 from the egress proxy, root too), so the live URL can't load in a cloud session. Served `docs/` from the default branch on `127.0.0.1:8765`: page loaded, live data from raw.githubusercontent.com returned 200 (proves the proxy CA works for the plain user), console showed 2 load failures = `cdn.tailwindcss.com` and `cdnjs.cloudflare.com` (also blocked by the network), a 404 for `/favicon.ico` (local server root, not the app) and one deprecation warning (`apple-mobile-web-app-capable`). Without PapaParse the tabs show "No data available". Tracked as DEVTOOLS-NET.
 
+
+---
+## 2026-12-09 — Chart toggle moved under card header (Picks + Morning)
+
+**Status:** safe to close. PR #480 merged.
+**Landed:** expanded Picks cards render the TradingView chart toggle first in the risk panel; Morning cards render `morningChartAffordance` (chart only) before the status body, with Watch split into new `morningWatchAffordance` at the bottom. Still tap-to-open (owner confirmed). Release 2026.12.09.2, sw cache v121. Mock: `planning/mocks/chart-under-header.html`. Positions/Watch tab charts untouched.
+**Next:** none. 11 pre-existing test failures in cloud env (generate_ai etc.) unrelated.
+
+---
+## 2026-12-09 — Filters on Picks + Morning (PICK-FILTERS)
+
+**Status:** PR open for owner merge; safe to close.
+**Why:** owner asked for filters at the top of Picks/Morning: own $ volume floor, a volatility measure, and the existing chips. Agreed: AND between groups, OR within the chip group.
+**Landed:** `passesPickFilters()` + `pickFiltersBarHtml()` in `docs/index.html`; one filter set (`state.pickFilters`) shared by both tabs, saved in localStorage `fvt_pick_filters_v1`. Fields: $ vol ≥ $M (Price × Avg Volume), ADR % min–max (= Finviz Volatility M; ATR % left out as it tracks it closely), chips (At high / At 20MA / Near 50MA / Coiled / Near high, extended / Overhead). Missing value fails an active numeric filter. Morning's single-select "Setup:" row removed (folded into the chips). Release 2026.12.09.3, sw v122. docs/CLAUDE.md § Pick filters.
+**Checks:** new `tests/test_pwa_pick_filters.py` (Node) 6/6. Playwright run locally (pip playwright + symlinked browser revision): Morning 16/17, picks_hod/volatility_gate/focus_scoring/quick_watch pass. Real-data run: Picks 183 → 19 with $100M + ADR 3–8 + 20MA/50MA chips; Morning 10 of 93; persists across reload; no page errors.
+**Pre-existing failures (not from this PR):** TEST-MORNING-VOLSETUP, TEST-PRECLOSE-BAND in SPRINT.
+**Next:** PICK-FILTERS-MORE if the owner wants more fields.
+
+
+---
+## 2026-12-10 — PR #481 merged; more pick filters (PICK-FILTERS-MORE)
+
+**Status:** PR open for owner merge; safe to close.
+**Landed:** reviewed and merged PR #481 (PICK-FILTERS; CI green, clean merge, release surface in sync). Then added three filter fields the owner picked: hide earnings within N days (no known/past date passes), max ATRs above 20MA / 50MA (Picks: active Last/HoD basis; Morning: re-derived on the live-merged row), Focus ≥ N. Owner corrected me: Focus score exists in both Picks views and in Morning. Picks now scores Focus once on the pre-filter pool (`preFilterScored`); Focus view, All-view badges and the filter read that, so filtering no longer re-scores names (Focus view used to re-score the filtered pool after #481). Release 2026.12.10, sw v123.
+**Checks:** `tests/test_pwa_pick_filters.py` 9/9 (3 new). Playwright focus_scoring/picks_hod/morning/quick_watch: 38/39, the one failure is pre-existing TEST-MORNING-VOLSETUP. Real data: Picks 149 → 56 (Focus ≥ 60), 92 (20MA ≤ 1.5), 90 (50MA ≤ 3); earnings ≤ 5 days, checked with the clock set to 2026-10-31: 149 → 92; Morning 93 → 28 combined. No page errors.
+**Next:** none queued. Price filter offered, not picked.
+
+---
+## 2026-12-10 — PR #482 review + merge (PICK-FILTERS-MORE)
+
+Status: safe to close.
+- Reviewed #482 (earnings / MA-distance / Focus ≥ filters). Checked: `parseEarningsInfo` always returns a numeric `daysUntil` (no null>=0 trap), Focus is scored once on the pre-filter pool and reused by the filter, badges and ranking, Morning re-derives distances on the live row. CI green. Squash-merged.
+- SPRINT: PICK-FILTERS-MORE → Done; new PICK-FILTERS-NEXT backlog lists next filter candidates (group/sector, overhead, price, bucket), waiting on the owner's pick.
+
+---
+## 2026-12-10 — PICK-FILTERS-NEXT: price, 52W high, sector, group, bucket filters + tape jump
+
+Status: PR open, safe to close after merge.
+- `passesPickFilters` gains priceMin/Max, maxOffHigh, sectors[], group, buckets[]; UI rows in `pickFiltersBarHtml` (sector chips need `state.taxonomy`, loaded on first open of the bar).
+- TAPE-4 done: tape "N picks" badge + group card "View →" → `showPicksForGroup()` (sets group only). `picksFromGroupToday` now applies `passesPicksBaseFilter` so the badge number matches the list (was 3 vs 2 for Gambling).
+- Tests: `tests/test_pwa_pick_filters.py` 12/12 (3 new). Real-data browser run, no page errors. `test_generate_ai.py` 11 failures here are pre-existing (missing AI lib in this container).
+- Open for the owner: tape jump keeps other saved filters on; group filter persists until cleared. OVERHEAD-6 sort half still open.
+- Review follow-up (same PR #484): `group` filter is now session-only (stripped in save/load), badge-count note qualified to "when your other filters are off". Test `test_group_filter_is_session_only`.
+- Follow-up (same day): PICK-FILTERS-COUNTS — section headers show "X of Y names" / "(X of Y)" while any filter is on (`pickSectionCount`). Wording chosen: "1 of 2 names". Release 2026.12.10.3, sw v125.
+
+---
+## 2026-12-10 — Playwright PWA tests: 17 silent failures fixed (PW-HERMETIC)
+
+**Status:** PR open for owner merge; safe to close. Tests only, no app or data change.
+**Why:** asked for the highest-value autonomous work. CI ignores all 21 Playwright files, so the Positions/pre-close/Morning UI had no working safety net.
+**Found and fixed (all test bugs, none in the app):**
+- Route order: Playwright runs matching routes last-registered-first; `**/positions**` was registered last and swallowed `/positions/preclose`, `ack-stop`, `confirm-exit`, `still-holding` (4 preclose + 4 positions tests).
+- Live-data leaks: 4 files didn't stub `pre_close_latest.csv`, so after 15:30 ET the live pre-close read replaced the fixture (2 take-it tests); `test_pwa_morning` didn't stub `atrp_latest.json` (closes TEST-MORNING-VOLSETUP).
+- `test_functional_playwright.py`: 6 PWA tests blocked by the first-visit intro overlay; 2 pinned stale values (Guide chip count 7, seen-release 2026.06.20) now derived.
+**Checks:** every Playwright file passes locally (21 files, run with the symlink recipe in `knowledge/investigations/playwright-cloud-session-testing.md`). Regular suite: 1118 pass, 11 `test_generate_ai.py` failures pre-existing (container lacks the AI lib).
+**Next:** PW-CI (run the Playwright files in CI so this can't recur) — fits CI-GATES #475.
+**Addendum (same session, owner: "keep going") — PW-CI done in the same PR:** `tests.yml` gains a `playwright-test` job; both jobs find browser tests by grepping `from playwright`, so no ignore list to maintain (rule rewritten in `branch-commit-discipline.md`, PR template, docs/CLAUDE.md). Under CI's pins (Playwright 1.44, Python 3.12, via `uv` — recipe in the knowledge doc) `test_functional_playwright.py` still failed 6 tests on the old `**/raw.githubusercontent.com/**x.csv` globs; fixed. Result under CI pins: 228 browser + 1180 regular tests pass (the 11 `generate_ai` failures were only this container's Python 3.13). **Check after merge:** the PR's `playwright-test` job is green. First CI run failed: `ubuntu-latest` is now 26.04, where 1.44's `--with-deps` can't find `libasound2`; pinned the job to `ubuntu-22.04` like `collect*.yml`. All 5 jobs green after. Also verified and closed 7 live-check SPRINT rows (PICKS-SPLIT-LIVE, BURST-LIVE-CHECK, ATRP-LIVE, OR-FLAG-LIVE, BARS-P1-LIVE, BARS-P2-FIRST, GH-CRON-DRIFT) from real run logs. **Next:** ATRP-RUN20 (#458) in a fresh session. Note: it is ticker-level, so `analyze_signals.py --compare` (group-level rules) may need a picks-pool variant.
+
+---
+## 2026-12-10 — REPO-GUARDS: CLAUDE.md prose rules turned into CI checks
+
+Status: PR open, safe to close after merge.
+- Owner shared a post on pushing agent judgment into deterministic checks; agreed to a first PR.
+- New `tests/test_repo_guards.py` (Playwright ignore-list sync, TODOs must cite an ID, `delta_config.py` tunables need a README row) and `scripts/check_pr_guards.py` run by a new `pr-guards` job in `tests.yml` (index.html → releases.json + sw.js, waiver label `no-release`; ground-truth CSV header change → label `schema-approved`). PR trigger now also fires on labeled/unlabeled.
+- Fixed the two existing violations: README row for `LOOKBACK_BASIS` (label only, no code reads it), one bare "TODO" in a test docstring.
+- Backtest over 27 merged PRs: only hit was #466 (owner-approved `or_high`/`or_low`), i.e. a true positive.
+- Trimmed matching prose in CLAUDE.md and `.claude/rules/` to point at the checks.
+- Next: REPO-GUARDS-2..6 in SPRINT (engine differential test, cron property test, runtime assertions, golden deltas test, banned-phrase lint).
+
+---
+## 2026-12-10 — REPO-GUARDS review/merge + REPO-GUARDS-2 engine parity test
+
+Status: PR open, safe to close after merge.
+- Reviewed #487 (REPO-GUARDS). No code issues; only blocker was a session-notes merge conflict with #486, resolved on its branch. CI all green incl. the new `pr-guards` job; merged (squash, 7984f4cb).
+- Picked REPO-GUARDS-2 next (agreed with the implementer): a wrong engine port silently skews every "engine"-exit R study, the costliest silent failure of the five.
+- Built: `worker-positions/test/parity/{gen_engine_parity.mjs,fold.mjs}` folds the real `advance()` over 240 seeded bar paths (regimes trend/stall/chop/fade/crash, young listings with no SMA50, feed-gap bars) into `tests/fixtures/engine_parity.json` (320 KB, one case per line). `engine_parity.test.js` (vitest) pins JS; `tests/test_engine_parity.py` pins `_manage_engine` and checks `ENGINE_*` == `ENGINE_CONFIG` defaults.
+- Result: Python and JS agree on all 240 (exit bar, reason, blended R to 1e-7). Mutation check on the port: trail-widen, breakeven-on-close, trim-of-initial bugs fail 7 / 4 / 136 cases.
+- Env note: this container needed `pip install -r requirements.txt` + `playwright` (pytz/playwright missing) before the full suite would collect.
+- Next: REPO-GUARDS-3 (cron property test over 2027 ticks), then -5 (golden deltas), -4, -6.
+
+---
+
+## 2026-12-10 — REPO-GUARDS-2 merge + REPO-GUARDS-3 (cron year property test)
+
+**Status:** safe to close once the REPO-GUARDS-3 PR merges.
+
+- Reviewed and merged PR #488 (REPO-GUARDS-2, Python engine port pinned to advance.js). CI green, no blocking issues.
+- REPO-GUARDS-3: `worker-cron/test/routing_year.test.js` runs every 5-minute tick of 2027 through `computeEtNow` → `jobsInWindow` → `jobsForTick` with dispatch recording. Every job fires exactly once per weekday at its exact ET target across both DST switches, never on weekends, never outside its window; self-heal after a dropped tick checked. Holiday list is read from `scripts/collect.py` so it can't drift. Mutation-checked.
+- **Finding:** the dispatcher has no holiday calendar and fires on NYSE holidays (downstream rolls the date back). Pinned in the test, opened REPO-GUARDS-7 to decide.
+
+**Next:** REPO-GUARDS-4 (runtime assertions in collect/compute_deltas), then 5, 6, 7.
+- **Same session, later:** merged #492 (REPO-GUARDS-3). REPO-GUARDS-4 shipped: `scripts/pipeline_checks.py` called by collect.py and compute_deltas.py before any write. Found and fixed that `collect()` evicted today's snapshot rows before the fetch (a failed/bad scrape erased the earlier capture). Validated against all 128 historical dates. Next: REPO-GUARDS-5 (golden compute_deltas test), 6, 7.
+- Merged #493 (REPO-GUARDS-4). REPO-GUARDS-5 golden test: current code reproduces production sector deltas for 12/07–12/09 exactly; fixture is those real rows.
+- REPO-GUARDS-6 banned-phrase lint added (`tests/test_ui_copy_lint.py`); app copy clean today. Remaining: REPO-GUARDS-7 (owner decision on holiday dispatch).
+## 2026-12-10 — Theme breadth "overheat" replication (THEME-BREADTH research)
+
+**Status:** PR open (docs only); safe to close.
+**Why:** owner shared a TSF post (cyber theme tops when most names are above 10 SMA + 21 EMA) and asked to replicate and test for any theme.
+**Landed:** `knowledge/theme-breadth-overheat-2026-12.md`; SPRINT row THEME-BREADTH. Rebuilt the measure from CIBR holdings + Yahoo bars (83/80% vs their 83/85% on 12-09). Tested 9 First Trust themes, 55 events: no top over 10–20 sessions (+1.4pp vs SPY at 20d, new high in median 2 sessions); small 5d pause, worse with SPY below its 50 SMA (11 events).
+**Next:** owner decides whether to build theme breadth into the app (THEME-BREADTH). Scratch code lived in the session scratchpad only.
+
+**Update (same session):** re-tested on 21 current pure-play themes + 55 Finviz industries (members from the fasiha map, stale). Thrust edge disappears on current themes (11/19), small on industries (29/54); it held only on the broad First Trust baskets (~40 names). Breadth-level ranking ≈ 10-day price ranking overall but held up better with SPY below its 50 SMA. Owner leans go on building breadth as a fact; SPRINT THEME-BREADTH updated with design constraints.
+
+**Update 2 (same session):** owner accepted "market signal is a signal". Broad thrust episodes (≥25% of industries thrusting in 5 sessions, 8 since 2025-04): groups that had thrust by the confirmation day beat the rest over 20 sessions in 7/8 episodes (themes, +1.3pp) and 6/8 (industries, +0.7pp). Finviz groups/screener/stock pages loaded via plain curl from cloud (FINVIZ-CLOUD row, CLAUDE.md note); screener has 41 themes / 269 sub-themes.
+
+**Update 3 (same session, autonomous run):** pulled all Finviz themes (41) and sub-themes (268), 953 tickers; snapshot + research code in `knowledge/theme-breadth/`. Early-thruster edge holds on every distinct basket set (6–9 of 9 episodes) but fails on Finviz themes as-is (shared mega-caps, corr 0.62); de-duplicating fixes it (cutoff sweep, medium confidence). Early thrusters still ≥60% a week later: positive in all 36 setting combos. `collect.py` ran end to end from cloud (Playwright, throwaway copy); FINVIZ-CLOUD still needs a re-test on another day. Live: broad episode confirmed 2026-12-01. Build proposal `planning/theme-breadth-build.md` waits on 3 owner decisions.
+- **Update 4 (build):** owner approved the build. Shipped in PR #485: `scripts/theme_breadth.py`
+  (weekly Finviz screener members ≥ $1B top 40 → `data/themes/industry_members.json`; Yahoo spark
+  closes; upsert `data/themes/breadth.csv`; derived `breadth_recent.json`), `theme_breadth.yml`
+  (workflow_run after Daily Picks, `finviz-data-commit` group), Strength tab → **Participation**
+  view (thrust / broad thrust / "thrust first" computed client-side, `PART_*`), GUIDE +
+  moaty-metrics + release 2026.12.10.4 + sw v126, `breadth.csv` added to pr-guards ground truth,
+  root CLAUDE.md § "Data access from cloud sessions". 2y history seeded from this session (95
+  industries, 2025-03-14 → 2026-12-09). Broad thrusts on fresh members: 8 dates, latest 2026-12-01
+  (18 of 46).
+  - **Watch on first Actions run:** whether Finviz plain HTTP (or the Chromium fallback) works from
+    Azure for the weekly member refresh. Next refresh is due 2026-12-18; if it fails, the old file is
+    kept and the run shows a `::warning::`.
+  - Finviz from cloud returned HTTP 429 after ~200 fast requests today; pace ≥ 1.5 s.
+  - Follow-ups: THEME-BREADTH-THEMES (de-duplicated Finviz themes), THEME-BREADTH-PIT (point-in-time
+    members), FINVIZ-CLOUD (re-test another day).
+  - Status: safe to close once PR #485 is merged (owner merges).
+
+---
+## 2026-12-10 — Participation min-stocks filter + PR #485 review follow-ups
+
+**Status:** PR open; safe to close once merged.
+**Landed:** PR #485 (Participation view) merged with the stale-row fix. This PR adds the "Min stocks" pills (8/15/25/35, default 15, localStorage `fvt_part_min_stocks_v1`) on Strength -> Participation: one choice filters the industry list and sets `partEpisodes(data, minNames)` eligibility (replaces `PART_EPISODE_MIN_NAMES`). Card wording now "X of Y industries with M+ stocks" / "Thrust in the 21 days up to <date>". Release 2026.12.10.6, sw v128.
+**Found:** 10SMA gap bug measured: 23% of basket-days differ, 3.6% differ by >= 5pp. Fix pending owner decision on whether to backfill history (THEME-BREADTH-SMA-GAP).
+**Deferred (tracked in SPRINT):** THEME-BREADTH-SMA-GAP, THEME-BREADTH-REFRESH-BACKOFF (retry/backoff on Finviz member refresh).
+
+---
+
+## 2026-12-10 — THEME-BREADTH 10SMA gap fix + 2-year backfill
+
+**Status:** PR open for the owner to merge (safe to close once merged).
+**Landed:** #497 merged (Min stocks setting). `basket_breadth` now takes each name's SMA over its own closes, so a missing bar skips that one day instead of dropping the name from the 10SMA count for 10 sessions. Regression test `test_basket_breadth_gap_skips_one_day_only` (fails on the old code). Owner approved a rewrite of history: `--backfill` reran, and `breadth.csv` keeps the same rows and keys (41,188, 2025-03-14 → 2026-12-09, 0 duplicates).
+**What moved:** 10SMA on 4,661 rows (860 by >= 5pp, max 17.5). The fresh Yahoo pull also changed 21EMA on 1,217 rows (165 by >= 5pp, max 12.5) and `n` on 1,041 (max 3). Those rows are spread evenly over all months and sit mostly in 8-name baskets, where one name is 12.5pp: the new spark data is missing different days than the original backfill's source. Broad-thrust dates at min 8/15/35 are identical before and after.
+**Next:** THEME-BREADTH-REFRESH-BACKOFF (backlog, low priority).
+
+
+---
+
+## 2026-12-10 — Overnight autonomous sweep: AI stale data, chip overlap, screener waits, ATRP-RUN20
+
+**Status:** PR #496 open for owner merge (all commits on `claude/gifted-darwin-hkmhpe`); safe to close.
+
+**What landed (PR #496):**
+- **PART-TDZ (urgent):** #497 merged ~19:00 UTC with `participationMin: PART_MIN_STOCKS_DEFAULT` in `state`, a const declared later → TDZ crash at boot, app blank. Fixed (`null`, resolved on render) + `tests/test_pwa_boot_order.py` static guard. Owner should merge #496 first thing.
+- **AI-STALE-SHA (bug):** `generate_ai.yml` checked out `workflow_run.head_sha` = the commit collect.yml *started* from, so the 17:00 AI note analysed the 15:50 pre-close data and the close-data note only came from the next-morning backstop. Now checks out `head_branch`; repo guard `test_workflow_run_checkouts_use_branch_tip`. Write-up `knowledge/investigations/ai-stale-checkout-2026-12-10.md`. Spend unchanged (~2 paid runs/day; the 15:50 run now pays instead of the morning backstop).
+- **FINVIZ-GRID-WAIT (bug):** Finviz grid rows are never "visible" to headless Chromium, so every morning / pre-close / held screener page waited the full 30 s (3 min on the 12-10 10:05 run). `SCREENER_READY_STATE = "attached"` in `probe_picks.py`, used by morning/picks/probe. Live check from cloud: 5 tickers in 1.8 s, all rows.
+- **BURST-CHIP-WRAP (UI fix):** every wide Picks row chip sat inside the fixed `w-16` ticker column; on 12-09 data at 430 px, 101 chips overlapped the ext number (0 after). Chips now on their own line. Release 2026.12.10.6, sw v128. Shots in `planning/mocks/burst-chip-wrap/`.
+- **#389 test:** `TestEnsurePicksCsvTrailingMigration` pins literal trailing values (mutation-checked).
+- **ATRP-RUN20 research:** `knowledge/atrp-run20-2026-12.md`. Top-20% 20-day runners lag the same-day pool −1.55pp/date at h=10 (30% of dates positive), −0.85 at h=5, both tapes and halves; same tail-winner share, more of the worst 10%. Owner decides if anything changes.
+- **SPRINT cleanup with live evidence:** closed PICKS-SPLIT-LIVE, PICKS-SESSION-GUARD, GH-CRON-DRIFT, BURST-LIVE-CHECK, ATRP-FACTS, ATRP-LIVE, OR-FLAG-LIVE, BARS-P1-LIVE, BARS-P2-FIRST, DEVTOOLS-MCP, BARS-SCOREBOARD, REPO-GUARDS-7 (holiday runs: 0 data commits on Thanksgiving; no dispatcher change). New: AI-STALE-SHA, PICKS-SPLIT-JAN.
+
+**Checked, no action:** theme_breadth.py `--dry-run` from cloud (2,083 symbols, 0 missing; drops intraday bars) ahead of its first Actions run tonight; `Utilities - Diversified` "suspect slug" is a genuinely empty filtered group.
+
+**Not done, on purpose:** #401/#402 (bootstrap CI / "underpowered" marker) conflict with `knowledge/alpha-study-working-agreement.md` §4; recommend closing them. #265 (taxonomy drift job) needs the owner's alert-path choice and a production worker change.
+
+**Heads-up:** open PRs #490 and #491 both claim release 2026.12.10.4 / sw v126, which the default branch already has (from #485); #497 has since merged as .5 / v127, so #496 moved to .6 / v128. #490/#491 need re-bumps.
+
+**Env note:** I pip-upgraded playwright here; Playwright tests then need `ln -s chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1255`.
+
+**Next:** after merge, verify on the next trading day: EOD AI run fetches the `data: snapshot` commit; morning log has no `not found after 30s` warnings; first `theme_breadth.yml` run green.
+
+---
+## 2026-12-11 — ATRP-RUN20 1mo run rank chip
+
+**Status:** committed locally on `claude/funny-heisenberg-et09ix`, not pushed (owner reviews first). Safe to close after push + PR.
+
+**What landed:** Picks rows get a neutral slate chip "1mo run top N%" (`runRankPct()` / `runRankTopN()` / `runRankChipHtml()` in `docs/index.html`): percentile of `Perf Month` among every row of `picks_latest.csv`, one value per ticker, N = ceil((1 - pct) * 100), min 1. Client-side only: no CSV column, no threshold, no scoring effect. Tap (stopPropagation, row does not toggle) opens Guide entry `run_rank` (preliminary study findings, caveats; verbatim one-liner in `knowledge/moaty-metrics.md`). GUIDE `detail` now accepts an array of paragraphs. Release 2026.12.11, sw `finviz-v129`. Tests: `tests/test_pwa_run_rank.py` (Node, pure maths) and a Playwright case in `tests/test_pwa_burst.py`. Mocks at 430 px: `planning/mocks/run-rank-chip/`.
+
+**Notes:** Perf Month (~21 sessions) is a stand-in for the study's 20-session return, stated in the Guide caveats. Playwright here needed `ln -s chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1259` after `pip install playwright`.
+
+**Next:** owner review. ATRP-RECHECK re-run later; refresh the GUIDE numbers if they move.
+
+---
+## 2026-12-11 — 1mo run chip: top 20% only + shorter Guide
+
+**Status:** safe to close once the PR merges.
+- Owner: "top 90%" on every row was confusing, and the Guide was too long. The chip now shows only when the pick is in the top `RUN_RANK_SHOW_TOP_PCT` (20)% of the day's pool. The Guide entry is cut to a one-liner plus 2 short lines. Release 2026.12.11.1, sw v130.
+- Next: nothing pending on this.
+
+---
+
+## 2026-12-11 — THEME-BREADTH-THEMES (Participation themes), rebased onto the SMA-gap fix
+
+**Status:** PR #499 merged after rebase; safe to close.
+- Rebased #499 onto #498 (10SMA gap fix). Dropped its own PART-TDZ hotfix commit: the same fix
+  had already landed via #496 (release 2026.12.10.6, `tests/test_pwa_boot_order.py`).
+- `theme_breadth.py`: `basket_type="theme"`, `fetch_theme_lists` (screener `f=theme_<value>`, full
+  lists, no cap filter, <= `THEME_MAX_PAGES` 10 pages), `dedupe_themes` (drop names in >
+  `THEME_MAX_SHARED` 3 themes, at compute time), `--types`. A run refreshes at most one member file.
+- Data: `theme_members.json` seeded from `knowledge/theme-breadth/finviz_themes_2026-12-10.json`.
+  Theme history in `breadth.csv` was re-backfilled (`--backfill --types theme`) with the fixed
+  10SMA code, so both basket types share the same method. `breadth_recent_theme.json` added.
+- PWA: Industries/Themes toggle on Strength -> Participation; broad-thrust date stays from
+  industries, Themes lists `partThrustFirst(themes, date, minN)`. Fixed a tooltip that showed a
+  literal `${PART_EARLY_LOOKBACK_DAYS}`. Release 2026.12.11.2, sw v131.
+- **Next:** confirm the first scheduled `theme_breadth.yml` run writes theme rows (and refreshes
+  theme members on the first day industries don't refresh).
+
+## 2026-12-10 — NH chip rework + Movers Rotation chip (NH-CHIP-1)
+
+**Status:** safe to close once the PR merges.
+
+**What landed:** PR #473 (selector v6) had already merged, so this is a new PR from latest default. The NH chip is now a grey "RS 20d high" with fact-only GUIDE and moaty copy. Movers cards show teal "Rotation #N" when the group is top 14 by `regime_short_long` among peers (`ROTATION_CHIP_TOP`, mirrors `ROTATION_SLOTS`; hidden for sectors). The owner rejected "Rot" as sounding bad. NH is off Movers; ↑ cross is kept on gainers. Verified in Playwright against real data, Industries/Week/5d: Gambling Rotation #2, Resorts & Casinos Rotation #4, which matches the CSV. Release 2026.12.10.4, sw v126.
+
+**Open (owner taste, not blocking):** whether vs-Market keeps the neutral chip or drops it. The chip is mostly redundant with the RS value + slope arrow already on those cards.
+---
+
+## 2026-12-10 — Lookup picks header: why the list and the screener differ
+
+**Status:** PR #491 open (mock + build), safe to close once it merges.
+
+- Owner asked why the Lookup "Stage-2 screener" link shows fewer names than the list and Charts link. Cause: different filters. The list keeps a pick if market cap > `MIN_MARKET_CAP_B` and (price > 50d OR price > 200d OR 20d > 50d); the screener link (`BUTTON_BASE_FILTERS`: `cap_midover`, `ta_sma20_sa50`, `ta_sma50_pa`) needs price > 50d AND 20d > 50d, and covers every mid-cap+ name, not just picks.
+- Shipped (owner approved the Artifact mock): header "Today's picks in this group", button "Strict screener", gray line ">$5B · price above 50d or 200d MA, or 20d above 50d", and an ⓘ "How these differ" drawer (closed by default, `window.__toggleStage2Info`). Mock source: `planning/mocks/lookup-picks-header.dc.html`. Release 2026.12.10.4, sw cache v126.
+- Owner questioned the first gray-line wording "some trend support" (vague); replaced with the exact three conditions.
+- `tests/test_pwa_lookup_stage2_copy.py` pins the copy to the real filters (fails if `screener_config.json` button filters or the list filter change).
+- Follow-up tracked: LOOKUP-STAGE2-MARKER (per-row "fails strict screen" tag).
+
+
+---
+
+## 2026-12-11 — Re-test of cloud network blocks (DEVTOOLS-NET)
+
+**Status:** safe to close once this PR merges.
+
+**What landed:** `curl` from a cloud session got HTTP 200 from `clarencelam2000.github.io/finviz-groups-tracker/` (696 KB), `cdn.tailwindcss.com` (302 → 200, 407 KB) and a `cdnjs.cloudflare.com` script. The 2026-12-08 "blocked" note was stale. Updated CLAUDE.md (data-access table + DevTools note), README DEVTOOLS-NET callout, SPRINT (DEVTOOLS-NET → Done). Not changed: `knowledge/investigations/playwright-cloud-session-testing.md` route-stub pattern (still useful for offline/deterministic tests).
+
+**Real browser:** headless Chromium (Node Playwright, no proxy options) loaded the live app fully: Tailwind + PapaParse present, live Dec 10 data, no console errors, no failed requests. So the "Chromium can't reach the internet, stub the CDNs" finding in `knowledge/investigations/playwright-cloud-session-testing.md` is stale; added an update block there and in `docs/CLAUDE.md`. Python `playwright` isn't preinstalled; Chromium is now rev 1243.
+
+**DevTools MCP failure (DEVTOOLS-RACE), fixed:** not transient. The SessionStart hook and the MCP launcher both ran the installer at 07:37:23; parallel `useradd` left the Chrome user's home owned by the wrong uid, launcher `mkdir` failed, server died. Would recur whenever the MCP starts before the hook finishes. Added `flock` in the installer and an owner repair in the launcher; server now answers `initialize`.
+
+**Smoke check (DEV-SMOKE):** added `scripts/dev/pwa_smoke.js` (every tab, phone viewport, errors/NaN/overflow/4xx, screenshots) and put it in the session-end checklist. First run on the live app found 16 404s on the AI tab: `loadPhaseHistory` guessed 30 calendar days instead of reading `ai/index.json`, and walked oldest-first with a 14 cap, so the 15th file in the window (today's, due 2026-12-11 EOD) would have pushed today off the strip. Fixed + release 2026.12.11.5 + sw v134 + `tests/test_pwa_phase_history.py` (3 of 4 fail on old code). Local smoke run on the fix: all clear.
+
+**Env note:** full `pytest` here has 22 failures + 6 collection errors on the default branch too (lxml/greenlet won't build, so not all requirements install); unrelated to this PR.
+
+**Next:** after merge, run `node scripts/dev/pwa_smoke.js` on the live app (expect all clear, release 2026.12.11.5), and confirm in a fresh session that the chrome-devtools MCP connects on its own.
+
+**Follow-up (same day, enforcement):** PR #502 merged. Added `.github/workflows/pwa_smoke.yml` (runs the smoke script on every `docs/` PR against the PR's code, and after every Pages deploy against the live app; JS errors / bad text / overflow fail, request 404s only warn) and the `pwa-check` skill. The chrome-devtools MCP reconnected later in this session after the race fix, so DEVTOOLS-RACE is confirmed live. **Next:** check the first `PWA smoke` run after the next Pages deploy went green; if the `workflow_run` trigger on "pages build and deployment" doesn't fire, switch it to a `schedule:` after EOD.
+
+
+---
+
+## 2026-12-11 — Cloud test deps (google-genai missing every session)
+
+**Status:** safe to close.
+- Root cause: cloud containers never installed requirements; `pip install -r requirements.txt` fails on Python 3.13 (old lxml/pandas pins). 11 `test_generate_ai.py` failures + 7 collection errors (pytz, playwright).
+- Fix: added a setup script to the cloud environment that pip-installs the test deps unpinned. In-session: full suite (CI ignore list) 1462 passed. Unproven until the next fresh container.
+- CLAUDE.md quick start now documents this and the manual fallback. CI (Python 3.12) unaffected, last 10 runs green.
+- Next: confirm a fresh session runs `test_generate_ai.py` green with no manual install.
+
+---
+
+## 2026-12-11 — Autonomous sweep: smoke trigger, dead Positions links, stale backlog
+
+**Status:** PR open for owner merge; safe to close once it merges.
+
+**What landed (branch `claude/amazing-dirac-npcg2p`):**
+- **SMOKE-TRIGGER (ops):** the PWA smoke `workflow_run` on "pages build and deployment" never fired (2 Pages deploys after #502 merged, 0 smoke runs). Now `push` on `docs/**` to default (waits up to ~6 min until Pages serves that release, then smokes live) + weekday `schedule` 01:17 UTC for data commits (those are GITHUB_TOKEN pushes, which start no workflows).
+- **INLINE-HANDLER-SCOPE / WS5-WATCHADD-FIX (bug):** the app runs inside an IIFE, but inline `onclick` runs globally. Four "Positions tab" links called closure-private `switchTab` (tap did nothing, ReferenceError), and the watchlist "Try again" button touched `state` directly. Fixed with `window.switchTab` and `window.watchlistRetryLoad`; verified in headless Chromium (Positions opens, no page errors). Guard `tests/test_pwa_inline_handlers.py` checks every inline handler (fails on old code). Release 2026.12.11.6, sw v135. Local smoke: all clear.
+- **THEME-BREADTH-REFRESH-BACKOFF:** already implemented (pacing 1.5 s, 429 backoff 30/90 s, no Chromium fallback on a rate limit); added the missing tests, closed.
+- **FINVIZ-CLOUD:** Finviz plain HTTP reachable again on a second day (groups / screener / stock all 200 with data). Docs updated, closed.
+- **Board cleanup:** PICKS-FIX-A/B (done long ago), WS5-HELD-TIMEOUT (60 straight green held runs).
+
+**Checked, no action:** every pipeline workflow green on 2026-12-10; first `theme_breadth.yml` run wrote 472 rows (5 sessions, latest 12-10). AI-STALE-SHA and FINVIZ-GRID-WAIT fixes (#496) merged after the 12-10 runs, so tonight's (12-11) EOD AI run and tomorrow's 10:05 morning log are their first live checks.
+
+**Needs owner:** PR #489 (17 Playwright fixes + CI job) now conflicts with default in `tests.yml`, branch-commit-discipline.md, SPRINT and session-notes. Not my branch to push; it needs a rebase in its own session.
+
+**Next:** after merge, check the first `PWA smoke` push run is green with release 2026.12.11.6; check the first scheduled smoke run fires (~01:17 UTC Tue).
+
+---
+
+## 2026-12-11 — PR #489 follow-up: faster browser-test CI + watchlist reload loop
+
+**Status:** pushed to #489's branch; safe to close once CI is green.
+
+- Owner worry: #489 made every PR wait ~10 min (all-green rule makes a non-required check block in practice).
+- `tests.yml`: `playwright-changes` (diff check) → `playwright-shard` x4 (weighted by test count) → `playwright-test` summary. Skips on branch pushes and on PRs that touch nothing browser-tested. Job-level `if`, not workflow `paths:`, so the check can be required later (#475).
+- #489's red run (`test_lookup_open_position_prefills_form`) was a real app bug: `ensureWatchlistLoaded()` re-fetched after every failed (non-401) watchlist load and redrew Lookup each time, forever. Guarded on `state.watchlistError`; cleared on refresh and sign-in. Regression test fails without the fix.
+- Next: owner decides whether to make `playwright-test` required (#475).
+
+---
+## 2026-12-11 — PR #489 high review + merge
+
+Status: merged, safe to close.
+- Review fixes pushed before merge: `playwright-changes` filter also triggers on `tests/conftest.py` and `scripts/delta_config.py` (browser tests import it); watchlist-loop test asserts ≥1 fetch so it can't pass vacuously; PICK-FILTERS-COUNTS bullet moved back under its own entry.
+- Open nits tracked as SPRINT PW-CI-FOLLOWUPS: browser tests still hit the live worker's `/watchlist` (stub it in every `_mock_worker`); repo guard doesn't check the shard regex; stale "--ignore= list" references (planning/ai-evidence-pack-schema.md, SPRINT AI-NEXT-P0b/REPO-GUARDS rows, test_pwa_atrp/burst docstrings); shared ports (8191 etc.) despite the "unique port" rule; no push/schedule backstop run of the browser tests.
+
+---
+## 2026-12-11 — CI-GATES (#475) brought up to date with PW-CI (#489)
+
+Status: PR #475 updated by merging the default branch in (no force-push); waits on owner merge (owner tier).
+- `tests.yml`: kept #489's sharded browser tests (`playwright-changes/-shard/-test`) and dropped #475's own `pwa-e2e` job; kept #475's `lint`, `merge-tier`, data-contract step, concurrency, and push-to-default-only trigger. New: every push to the default branch runs the browser tests (post-merge backstop, PW-CI-FOLLOWUPS item 5).
+- Test fixes: took #489's versions of `test_functional_playwright.py` / `test_pwa_positions.py` (CI-verified there). `pwa-e2e` → `playwright-test` in OPS.md, CLAUDE.md, SPRINT, focus-parity docstring. Required-check list in OPS.md now names `playwright-test`.
+- Local: 1448 non-browser tests pass, ruff/check_static/validate_data OK.
+- Follow-ups filed as GitHub issues (see SPRINT PW-CI-FOLLOWUPS row for numbers).

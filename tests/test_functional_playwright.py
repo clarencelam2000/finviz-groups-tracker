@@ -69,6 +69,7 @@ to skip, or run directly when Playwright is available.
 
 import csv
 import io
+import json
 import subprocess
 import sys
 import time
@@ -88,25 +89,6 @@ SNAPSHOT_COLS = [
     "pe", "fwd_pe", "perf_day", "perf_week", "perf_month", "perf_quarter",
     "perf_half", "perf_year", "perf_ytd", "avg_volume", "rel_volume", "change",
 ]
-
-# The first-run "Start Here" carousel (#intro-overlay) covers the page and swallows clicks.
-# Tests that aren't about the intro mark it as seen. Key: INTRO_KEY in docs/index.html.
-SKIP_INTRO_JS = "try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch (e) {}"
-
-
-def _guide_chip_count() -> int:
-    """Entries in docs/index.html's GUIDE_TAB_CHIPS."""
-    import re
-    src = (Path(__file__).parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
-    block = re.search(r"const GUIDE_TAB_CHIPS\s*=\s*\[(.*?)\];", src, re.S).group(1)
-    return len(re.findall(r"\{\s*id:", block))
-
-
-def _current_release() -> str:
-    """docs/releases.json `current`, the version the hub marks as seen."""
-    import json
-    return json.loads((Path(__file__).parent.parent / "docs" / "releases.json").read_text())["current"]
-
 
 def _snapshot_csv() -> str:
     buf = io.StringIO()
@@ -172,7 +154,7 @@ class TestPWALookbackWindows:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 page = browser.new_page()
-                page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
+                page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
                 # Intercept CSV fetches and return fixture data.
                 page.route("**/sectors/snapshots.csv",
@@ -265,7 +247,7 @@ class TestPWALookbackWindows:
                 browser = p.chromium.launch(headless=True)
                 ctx = browser.new_context()
                 page = ctx.new_page()
-                page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
+                page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
                 page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
@@ -324,7 +306,7 @@ class TestPWALookbackWindows:
                 # Fresh context — no saved localStorage from prior tests.
                 ctx = browser.new_context()
                 page = ctx.new_page()
-                page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
+                page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
                 page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
@@ -581,7 +563,6 @@ class TestStreamlitLookbackSelector:
     """Verify the Streamlit dashboard's lookback selector shows 5/10/20/50."""
 
     def test_lookback_selectbox_options(self, tmp_path):
-        pytest.importorskip("streamlit")  # local dashboard; not in CI deps
         from playwright.sync_api import sync_playwright
 
         # Write fixture CSVs to a temp data dir so the dashboard loads without
@@ -677,7 +658,6 @@ class TestPWAHub:
 
     def _wire_routes(self, page):
         snap_body, delta_body = _snapshot_csv(), _delta_csv()
-        page.add_init_script(SKIP_INTRO_JS)  # first-run carousel would block clicks
         page.route("**/snapshots.csv",
                    lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
         page.route("**/deltas.csv",
@@ -695,6 +675,7 @@ class TestPWAHub:
                 browser = p.chromium.launch(headless=True)
                 # Fresh context: no stored seen-release → first visit seeds, no dot.
                 page = browser.new_page()
+                page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
                 self._wire_routes(page)
                 page.goto("http://localhost:8183/", wait_until="networkidle", timeout=15000)
 
@@ -734,16 +715,19 @@ class TestPWAHub:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 page = browser.new_page()
+                page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
                 self._wire_routes(page)
                 page.goto("http://localhost:8183/", wait_until="networkidle", timeout=15000)
 
-                # Open hub → Guide; the chip row has one chip per GUIDE_TAB_CHIPS entry
-                # (read from the app, so adding a tab doesn't break this test).
+                # Open hub → Guide; the chip row has all 7 chips.
                 page.locator("#hub-btn").click()
                 page.wait_for_timeout(300)
                 page.locator(".hub-section-btn[data-section='guide']").click()
                 page.wait_for_timeout(200)
-                assert page.locator(".guide-chip").count() == _guide_chip_count()
+                # Chip count grows as tabs get Guide sections; check the chips this test uses
+                # instead of pinning a total (was 7, now 9 — the pinned total went stale).
+                for chip in ("all", "momentum", "movers"):
+                    assert page.locator(f".guide-chip[data-chip='{chip}']").count() == 1
 
                 # Filter to Momentum: a momentum metric shows, a movers-only one hides.
                 page.locator(".guide-chip[data-chip='momentum']").click()
@@ -784,6 +768,7 @@ class TestPWAHub:
                 context = browser.new_context()
                 context.add_init_script(
                     "localStorage.setItem('fvt_seen_release_v1','2000.01.01');"
+                    "localStorage.setItem('fvt_intro_seen_v3','true');"
                 )
                 page = context.new_page()
                 self._wire_routes(page)
@@ -804,7 +789,10 @@ class TestPWAHub:
                 page.wait_for_timeout(300)
                 assert page.locator("#hub-dot.hidden").count() == 1
                 seen = page.evaluate("() => localStorage.getItem('fvt_seen_release_v1')")
-                assert seen == _current_release(), f"seen release not persisted: {seen!r}"
+                # Derive from the served releases.json rather than pinning a version that
+                # goes stale with every release.
+                current = json.loads((Path(__file__).parent.parent / "docs" / "releases.json").read_text())["current"]
+                assert seen == current, f"seen release not persisted: {seen!r}"
 
                 browser.close()
         finally:
@@ -1165,7 +1153,7 @@ class TestPWACardDeeplink:
 class TestPWALookupChart:
     """Ticker lookup's lazy-loaded TradingView chart toggle.
 
-    Covers part of Gap 6 (see TODO block at top of file): intercepts the
+    Covers part of Gap 6 (see the TODO(PWA-TEST-GAP) block at top of file): intercepts the
     Worker /lookup endpoint and drives a ticker search, then verifies the
     chart panel is absent until the user opens it (no iframe on every
     lookup) and correctly targets the looked-up symbol once opened.

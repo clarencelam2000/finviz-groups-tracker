@@ -245,6 +245,11 @@ def _open_morning_with_picks(page, morning_body: str, picks_body: str):
                lambda r: r.fulfill(body="date,collected_at,group_type,name,stocks,market_cap,pe,fwd_pe,perf_day,perf_week,perf_month,perf_quarter,perf_half,perf_year,perf_ytd,avg_volume,rel_volume,change\n", content_type="text/plain"))
     page.route("**/deltas.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
     page.route("**/picks_latest.csv", lambda r: r.fulfill(body=picks_body, content_type="text/plain"))
+    # Hermetic ATRP: the live atrp_latest.json made the "as of last close" count depend on
+    # whether the fixture ticker was in today's file. Stub CAH so the ATRP (Daily range) block
+    # always renders: Range + Volume + ATRP = 3 caveats.
+    page.route("**/picks/atrp_latest.json",
+               lambda r: r.fulfill(body='{"date":"2026-09-01","tickers":{"CAH":{"atrp":2.1,"avg50":2.0,"ratio":1.05,"streak":3,"base_pre":1.9}}}', content_type="application/json"))
     page.route("**/fetch_log.csv", lambda r: r.fulfill(body="", content_type="text/plain"))
     page.route("**/releases.json",
                lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
@@ -261,7 +266,7 @@ def test_volatility_setup_section_on_morning_card(server):
     # A triggered morning card whose fresh scrape-wide setup cols say Vol W (1.7%) < Vol M (2.5%)
     # → the section shows the raw values + a "contracting" fact tint, and the picks cross-ref
     # (dated 2026-09-01) supplies the renamed "Volume over last 10 sessions" + range sparklines,
-    # each carrying an "as of last close 9/1" caveat (owner decision 2026-09-02) since that block
+    # each (plus the ATRP block, #471) carrying an "as of last close 9/1" caveat (owner decision 2026-09-02) since that block
     # alone is a session behind the fresh B-1 values above it.
     from playwright.sync_api import sync_playwright
     morning = _B6_MORNING_HEADER + (
@@ -281,7 +286,7 @@ def test_volatility_setup_section_on_morning_card(server):
         assert "0.31×" in html, "Rel volume shown"
         assert "Volume over last 10 sessions" in html, "B-3 sub-block from the picks cross-ref, renamed 2026-09-02"
         assert "Range over last 10 sessions" in html, "B-2 sub-block from the picks cross-ref, renamed 2026-09-02"
-        assert html.count("as of last close 9/1") == 2, "both stale sub-blocks name the picks-row date"
+        assert html.count("as of last close 9/1") == 3, "Range, Volume and ATRP sub-blocks each name the picks-row date"
         assert "<polyline" in html, "at least one sparkline rendered"
         browser.close()
 
@@ -341,7 +346,7 @@ def test_default_sort_is_focus_with_chip_and_sort_bar(server):
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
         html = page.inner_html("#morning-list")
-        assert "Sort:" in html and "Setup:" in html, "sort + launch-filter bars should render"
+        assert "Sort:" in html and "Filters" in html, "sort + pick-filter bars should render"
         assert re.search(r"Focus \d+%", html), "AAA's real Focus score should render as a card chip"
         browser.close()
 
@@ -381,22 +386,36 @@ def test_rel_volume_scope_toggle_and_global_flatten(server):
         browser.close()
 
 
-def test_launch_ready_filter_narrows_and_shows_empty_state(server):
+def test_pick_filter_chips_narrow_and_show_empty_state(server):
+    # PICK-FILTERS (2026-12-09) replaced the single-select launch-ready "Setup:" row with the
+    # shared multi-select chip group (OR within). Selecting Coiled alone = the old behaviour.
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
-        page.click('button[onclick="__setMorningLaunchFilter(\'Coiled\')"]')
+        page.click('button[onclick="__togglePickFiltersOpen()"]')
+        page.wait_for_timeout(300)
+        page.click('button[onclick="__togglePickFilterChip(\'Coiled\')"]')
         page.wait_for_timeout(300)
         html = page.inner_html("#morning-list")
         assert html.count("border-l-4") == 1, "only AAA (Coiled) should remain"
-        assert "AAA" in html
+        assert "AAA" in html and "1 of 4 shown" in html
 
-        page.click('button[onclick="__setMorningLaunchFilter(\'Overhead\')"]')
+        # OR within the chip group: adding Overhead (nobody) keeps AAA.
+        page.click('button[onclick="__togglePickFilterChip(\'Overhead\')"]')
+        page.wait_for_timeout(300)
+        assert page.inner_html("#morning-list").count("border-l-4") == 1
+
+        # AND across groups: a $ volume floor AAA can't meet empties the list.
+        page.fill('input[onchange="__setPickFilter(\'minDolVolM\', this.value)"]', "100000")
+        page.dispatch_event('input[onchange="__setPickFilter(\'minDolVolM\', this.value)"]', "change")
         page.wait_for_timeout(300)
         html2 = page.inner_html("#morning-list")
-        assert "try All" in html2, "no Overhead setups today -> filter empty-state copy"
+        assert "No picks match your filters" in html2
+        page.click('button[onclick="__clearPickFilters()"]')
+        page.wait_for_timeout(300)
+        assert page.inner_html("#morning-list").count("border-l-4") == 4
         browser.close()
 
 

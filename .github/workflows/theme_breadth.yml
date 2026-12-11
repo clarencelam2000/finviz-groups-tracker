@@ -1,0 +1,65 @@
+name: Industry Breadth
+# THEME-BREADTH (owner yes 2026-12-10): % of each Finviz industry's largest stocks
+# (>= $1B, top 40 by market cap) closing above their 10-day SMA and 21-day EMA.
+# scripts/theme_breadth.py → data/themes/breadth.csv (+ derived breadth_recent.json for the PWA,
+# + weekly-refreshed industry_members.json). See planning/theme-breadth-build.md.
+#
+# Runs AFTER Daily Picks finishes, never inside collect.yml: collect.yml gates the picks
+# dispatch (worker-cron picksGate), so adding ~2 minutes of Yahoo fetches there would delay
+# picks. Prices come from Yahoo (re-fetchable), so a skipped day is filled by the next run
+# (it rewrites the last 5 sessions). The weekly member refresh tries plain HTTP to Finviz,
+# then headless Chromium; if both are blocked it keeps last week's members (::warning::).
+on:
+  workflow_run:
+    workflows: ["Daily Picks Scrape"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      refresh_members:
+        description: "Refetch industry members from the Finviz screener even if fresh."
+        type: boolean
+        default: false
+      backfill:
+        description: "Pull 2 years of prices and rewrite every session (slow, ~3 min)."
+        type: boolean
+        default: false
+permissions:
+  contents: write
+# Same group as collect.yml / collect_picks.yml: all three commit to data/ on the same branch.
+concurrency:
+  group: finviz-data-commit
+  cancel-in-progress: false
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+jobs:
+  breadth:
+    # On workflow_run, only after a successful picks run (a failed one means a bad data day).
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        # Chromium only matters on the weekly member refresh when plain HTTP is blocked;
+        # installing it every run keeps that fallback available (~40 s).
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+      - name: Compute industry and theme breadth
+        env:
+          REFRESH: ${{ inputs.refresh_members && '--refresh-members' || '' }}
+          BACKFILL: ${{ inputs.backfill && '--backfill' || '' }}
+        run: python scripts/theme_breadth.py $REFRESH $BACKFILL
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/themes/
+          git diff --cached --quiet || git commit -m "data: industry breadth $(TZ=America/New_York date +%Y-%m-%d)"
+          git pull --rebase
+          git push

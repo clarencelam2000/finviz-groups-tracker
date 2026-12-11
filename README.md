@@ -274,6 +274,7 @@ All pipeline parameters live in `scripts/delta_config.py`. Edit that file to cha
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
 | `LOOKBACK_WINDOWS` | `[5, 10, 20, 50]` | Trading-session lookback windows for rank/perf deltas. Edit to add/remove windows — column names update automatically everywhere. |
+| `LOOKBACK_BASIS` | `"trading"` | Label only: records that `LOOKBACK_WINDOWS` counts trading sessions, not calendar days. No code reads it, so changing it changes nothing; the session counting lives in `find_trading_date_back()`. |
 | `RANK_DELTA_METRICS` | `["rank_week", "rank_month", "rank_ytd"]` | Which rank metrics get a per-window delta column. |
 | `PERF_DELTA_METRICS` | `["perf_week", "perf_month", "perf_ytd"]` | Which perf metrics get a per-window delta column. |
 | `ACCEL_WINDOW` | `10` | Sessions lookback for `momentum_accel` (change in `momentum_score`). Best kept equal to a value already in `LOOKBACK_WINDOWS` (currently `LOOKBACK_WINDOWS[1]`) to avoid an extra `compute_ranks` pass. |
@@ -286,6 +287,30 @@ All pipeline parameters live in `scripts/delta_config.py`. Edit that file to cha
 | `BENCH_TICKERS` | `["SPY","QQQ","IWM"]` | ETFs whose Finviz quote page `collect.py` scrapes into `data/benchmark/snapshots.csv` (one row per date per ticker, ~5–10s each). Add a ticker to start collecting it; history starts from that run. |
 | `RS_BENCHMARK_TICKER` | `"SPY"` | The benchmark row RS (`rs_*`) and picks alpha are measured against. Must be in `BENCH_TICKERS`. Changing it changes the meaning of every `rs_*` value going forward (history is not recomputed). |
 | `RS_BEAT_TIMEFRAMES` | `["day","week","month","quarter","half","year","ytd"]` | Timeframe suffixes that get a `beats_benchmark_X` boolean column. Changing this adds or removes columns from the delta schema; auto-migrated by `ensure_deltas_csv()`. |
+| `EXPECTED_ROWS` (`scripts/pipeline_checks.py`) | sector 10–12, industry 130–160 | REPO-GUARDS-4: rows per date `collect.py` and `compute_deltas.py` accept before writing; outside the band the run fails and nothing is written. Real data is 11 / 143–144. Widen it only for a real Finviz taxonomy change. |
+
+### Industry breadth (`scripts/theme_breadth.py`, THEME-BREADTH)
+
+Daily % of each Finviz industry's largest stocks above their 10-day SMA and 21-day EMA →
+`data/themes/breadth.csv` (`date, basket_type, basket, pct_above_10sma, pct_above_21ema, n`,
+upsert on `(date, basket_type, basket)`) + derived `breadth_recent.json` for the PWA. Members
+in `industry_members.json`; theme baskets (`basket_type` `theme`) in `theme_members.json` → `breadth_recent_theme.json`. One run refreshes at most one member file from Finviz. Workflow `theme_breadth.yml` (after Daily Picks succeeds + manual).
+Backfilled history uses today's members for past dates (survivorship) — not point-in-time.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `MEMBER_MIN_CAP_M` / `MEMBER_TOP_N` | `1000` / `40` | Basket rule: members worth ≥ $1B ($ millions), at most the 40 largest. Owner-approved 2026-12-10. |
+| `MEMBERS_MAX_AGE_DAYS` | `7` | Refetch members from the Finviz screener when the file is older than this. |
+| `FINVIZ_DELAY_S` / `FINVIZ_429_BACKOFF_S` / `FINVIZ_MAX_FAILED_INDUSTRIES` | `1.5` / `(30, 90)` / `10` | Screener politeness pause, waits after an HTTP 429, and how many failed industries count as "blocked" (old member file kept, `::warning::`). |
+| `SPARK_BATCH` / `SPARK_RANGE_DAILY` / `SPARK_RANGE_BACKFILL` | `20` / `6mo` / `2y` | Yahoo batch close fetch: symbols per request and history pulled per run. |
+| `SETTLED_ET` | `16:15` | A bar dated today is used only after this ET time (before it, Yahoo's last bar is intraday). |
+| `SMA_WINDOW` / `EMA_SPAN` | `10` / `21` | The two averages. EMA is `ewm(span=21, adjust=False)`. |
+| `EMA_WARMUP_BARS` | `63` | Sessions after the first close before a row is written (EMA seed weight ≈ 0.25%). |
+| `MIN_NAMES` | `8` | Fewest names with a valid 21 EMA for an industry/session row to be written. |
+| `WRITE_SESSIONS` | `5` | A daily run rewrites this many recent sessions (fills a missed day). |
+| `THEME_MAX_SHARED` | `3` | Themes (THEME-BREADTH-THEMES): a stock in more than this many Finviz themes is dropped from all of them before computing (the mega-caps sit in up to 15). Raw lists are kept in `theme_members.json`; the drop is applied at compute time, so changing it needs only a `--backfill`. |
+| `THEME_MAX_PAGES` | `10` | Themes: most screener pages (20 rows each) read per theme. Stops early on a short page or a page with no new tickers. |
+| `RECENT_SESSIONS` | `130` | Sessions kept in `breadth_recent.json`. |
 
 ### Agent feed (`scripts/build_signals.py`)
 
@@ -316,12 +341,12 @@ prepending an entry to `data/picks/selector_versions.json` (enforced by tests �
 | `PICKS_HISTORY_DIR` | `data/picks/history` | `scripts/picks_config.py`: folder holding the picks history, one CSV per month (`picks_YYYY-MM.csv`, pattern `picks_store.HISTORY_FILE_GLOB`). Split from the single `picks.csv` on 2026-12-06 to stay under GitHub's 50/100 MB file limits (#455). Read/write only through `scripts/picks_store.py`. Renaming the folder or pattern orphans existing files: move them in the same commit. |
 | `SELECTOR_VERSION` | `"v5"` | Monotonic, immutable-once-published selector policy id stamped on every `picks.csv` row. Bump on any selection-logic/constant change. |
 | `DAILY_GROUP_CAP` | `27` | Max **unique** groups scraped per day. A group qualifying in multiple buckets counts once toward this cap but is tagged once per bucket it naturally ranks in (attribution) — a lower-priority bucket backfills past its natural top-N with the next new candidate so dedup doesn't shrink its effective slot yield (v2). Raised 20 -> 27 (v3) to match the exact worst-case sum of all buckets' slots so a fully-packed day never truncates a bucket. Unchanged in v4: the rotation bucket's 10 slots were taken from leaders/accel/rs_new_high, so the sum is still 27 (10+6+1+4+1+1+4). |
-| `ROTATION_SLOTS` | `13` | **v4 (2026-12-02), priority 1 — fills first; 10 → 13 in v5 (EMRG-17, emerging's slots folded in).** Top N groups by `regime_short_long` desc, no other floor. The only bucket that can pick a group turning up from a weak 6–12 month record. Chosen from `analyze_signals.py --compare` (99 dates): top-10 by regime +1.34pp vs the average group at 10 sessions, while every v3 bucket was negative. 0 disables it. |
+| `ROTATION_SLOTS` | `14` | **v4 (2026-12-02), priority 1 — fills first; 10 → 13 in v5 (EMRG-17, emerging's slots folded in); 13 → 14 in v6 (rs_new_high's slot).** Top N groups by `regime_short_long` desc, no other floor. The only bucket that can pick a group turning up from a weak 6–12 month record. Chosen from `analyze_signals.py --compare` (99 dates): top-10 by regime +1.34pp vs the average group at 10 sessions, while every v3 bucket was negative. 0 disables it. |
 | `LEADER_SS_SLOTS` | `6` | Leaders "core" slots ranked by sustained strength (lowest `rank_month+rank_quarter+rank_half`). 8 -> 11 (v3) -> 6 (v4, funds rotation). |
 | `LEADER_MC_SLOTS` | `1` | Leaders "freshness" slots ranked by `momentum_confirmed` desc among groups not in the core. 2 -> 1 (v4). |
 | `EMERGING_SLOTS` | `1` | Max emerging-bucket groups. 4 → 1 in v5 (EMRG-17): under v4 it only backfilled regime ranks ~11–14 behind an rs floor and lost to plain top-N by regime in both tapes. Kept at 1 so its tags keep flowing for evaluation. |
 | `ACCEL_SLOTS` | `1` | Max accel-bucket groups. 3 -> 1 (v4, funds rotation). |
-| `RS_NH_SLOTS` | `1` | Max rs_new_high-bucket groups. 3 -> 1 (v4, funds rotation). |
+| `RS_NH_SLOTS` | `0` | Max rs_new_high-bucket groups. 3 -> 1 (v4) -> 0 (v6, 2026-12-06): negative vs the average group in all 4 `--compare` runs, never positive. 0 disables the bucket; the `rs_new_high` column is unchanged. |
 | `ALL_GREEN_SLOTS` | `4` | Max all_green-bucket groups (v3, new). Lowest priority (6th as of v4) — fills last. |
 | `ALL_GREEN_PERF_COLS` | `["perf_week","perf_month","perf_quarter","perf_half","perf_ytd"]` | Raw perf columns (from `snapshots.csv`, not `deltas.csv`) that must ALL be positive for a group to qualify for all_green. `select_groups()` requires the caller to have already merged these onto its input — `main()` does this from `snapshots.csv`; missing columns degrade to 0 all_green groups, not an error. |
 | `ANTIFLASH_PCTILE` | `0.40` | Anti-flash floor for accel/rs_new_high as a cross-sectional `momentum_score` percentile (top 40%). Invariant to formula rescaling. |
@@ -501,6 +526,12 @@ These constants control when visual indicators appear or change state. All are n
 | `TAPE_DIRECTIONAL_MIN` | `0.30` | Market tape: efficiency ratio at/above this = "moving one way" (Trending/Drifting); below = "going nowhere" (Choppy/Quiet). Sits between the labelled thrust (~0.51) and the rest (0.14–0.22). |
 | `TAPE_WIDE_MIN` | `1.0` | Market tape: 10-session sum of SPY |daily moves| ÷ its historical median at/above this = wide swings; below = tight/narrow candles. |
 | `TAPE_MAX_SPAN_DAYS` | `20` | Market tape: if the 10-session window spans more calendar days than this, benchmark rows are missing and no state is called (amber gap note instead). |
+| `PART_THRUST_LO` / `PART_THRUST_HI` / `PART_THRUST_WINDOW` / `PART_THRUST_COOLDOWN` | `30` / `70` / `10` / `15` | Strength tab → Participation (THEME-BREADTH): a thrust = an industry's % above 21EMA reaching 70 after being ≤ 30 within the prior 10 of its sessions; no new thrust for 15 sessions after. Mirrors `knowledge/theme-breadth/tb_core.py`. Client-side, not stored. |
+| `PART_BROAD_SHARE` / `PART_BROAD_DAYS` / `PART_BROAD_GAP_DAYS` | `25` / `5` / `30` | Participation: a broad thrust = ≥ 25% of eligible industries thrusting within 5 sessions; a new one needs > 30 calendar days since the last. |
+| `PART_MIN_STOCKS_CHOICES` / `PART_MIN_STOCKS_DEFAULT` | `[8,15,25,35]` / `15` | Participation "Min stocks" pills (replaces `PART_EPISODE_MIN_NAMES`): hides industries with fewer stocks and sets which industries count toward broad thrusts; choice persists in localStorage (`fvt_part_min_stocks_v1`). |
+| `RUN_RANK_SHOW_TOP_PCT` | `20` | Picks "1mo run top N%" chip (`docs/index.html`) appears only when the pick is in the top N% of today's picks by Perf Month. 100 = every row. |
+| `PART_EARLY_LOOKBACK_DAYS` / `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `21` / `40` / `40` | Participation: "thrust first" = thrust within 21 calendar days up to the broad thrust; the broad-thrust line shows while ≤ 40 sessions old; row sparkline length. |
+| `PART_THEME_MAX_SHARED` | `3` | Participation Themes toggle: label-only mirror of `THEME_MAX_SHARED` ("stocks in 4+ themes removed"). Keep equal. |
 | `TAPE_LEADERS_N` | `5` | Market tape rotation chips: how many industries in each of the "Gaining strength vs own trend" (top by `regime_short_long`) and "Fading vs own trend" (bottom) rows. Display-only. NEW / Nd streak badges compare against the same N on prior sessions. |
 | `REGIME_THRESHOLD` | `0.15` | Boundary between Emerging/Established/Fading buckets in Rotation view. Groups with `\|regime\| > 0.15` get a colored section header and card color; within ±0.15 = Established. |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for the double-arrow badge (▲▲ building / ▼▼ fading). |
@@ -514,6 +545,7 @@ These constants control when visual indicators appear or change state. All are n
 | `RS_STRENGTH_BAR_MAX` | `10` | Display only: month-scaled pp at which the vs Mkt diverging bar is full (~90th percentile of recent spreads, Oct–Nov 2026). |
 | `BREADTH_GATE_TFS` | `{month, quarter, half, ytd}` | Lookup card "Raw Perf" dot row: which of the 6 displayed timeframes (`week, month, quarter, half, ytd, year`) count toward the "All green" verdict. Week and year render as dots but don't gate — see `knowledge/decisions/ADR-003-breadth-excludes-week.md`. |
 | `SIGNAL_WEIGHTS` | see code | Lookup tab SIGNAL card (`groupSignal()`) per-factor weights: `momentumConfirmed 0.30`, `rsConfirmed 0.30`, `rankDeltaShort 0.15`, `regime 0.15`, `breadth 0.10`. A factor is skipped (weight renormalized away) when its source column is null, so missing data never fabricates a fake neutral score. |
+| `ROTATION_CHIP_TOP` | `14` | Movers cards (NH-CHIP-1, 2026-12-10): show a teal "Rotation #N" chip when the group ranks N-th by `regime_short_long` among its peers today and N ≤ this. Mirrors `ROTATION_SLOTS` (14) so it marks the groups the Rotation picks bucket takes; keep the two equal. Hidden when there are ≤ this many peers (sectors). 0 hides the chip. Replaced the NH chip on Movers. |
 | `SIGNAL_ROTATION_PCTILE` | `0.90` | Lookup SIGNAL card (EMRG-16): a group whose `regime_short_long` is in the top 10% of its peers today (≥ `SIGNAL_ROTATION_MIN_PEERS`=10 peers with a value) and `momentum_confirmed` < 0.6 has its momentumConfirmed factor read as max(`momentum_confirmed`, regime percentile), so a comeback group isn't marked down for its lagging 6–12 month record. Leaders unchanged (max). Set above 1 (e.g. 1.01) to disable — 1 still fires for the top group. |
 | `SIGNAL_FAVORABLE` / `SIGNAL_CAUTION` | `0.65` / `0.35` | Lookup tab SIGNAL card verdict thresholds on the `groupSignal()` composite. `>=` favorable, `<=` caution, between = mixed, no data either side = no signal. |
 | `BREADTH_TOP_HALF_FRACTION` | `0.5` | "Top half" cutoff shared by `computeSectorBreadth()` — powers both the Strength-tab sector breadth table and the Today-tab sector card breadth bar / drill-down (via the `computeSectorTopHalfCounts()` wrapper). A single threshold, two render targets. |
@@ -652,6 +684,20 @@ Added 2026-09-10 to protect the shared monthly Gemini credit once free-trial cre
 
 **Preview mode:** `python scripts/generate_ai.py --preview [--task TASK] [--group TYPE] [--json]` — builds prompts from CSVs, writes Tier-1 provenance, no API calls, no credentials required.
 
+### PWA smoke check (`scripts/dev/pwa_smoke.js`, DEV-SMOKE)
+
+Opens the app on a phone viewport (live by default, or a URL you pass such as a local `docs/` server), skips the first-visit intro, clicks every tab, and prints per tab: console errors, `NaN`/`undefined`/`Invalid Date` in the text, sideways overflow, plus every failed or 4xx request. It saves a screenshot per tab and exits 1 on any problem. Needs Node Playwright (pre-installed in cloud sessions).
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `DEFAULT_URL` | live GitHub Pages URL | Page opened when no URL argument is given |
+| `DEVICE` | `iPhone 13` | Playwright device preset (viewport, touch, user agent) |
+| `TAB_SETTLE_MS` | `1500` | Wait after each tab click before reading the page; raise it if slow tabs show as empty |
+| `OUT_DIR` (env) | `/tmp/pwa_smoke` | Where the per-tab screenshots go |
+| `SMOKE_REQUESTS_FAIL` (env) | `1` | `0` = failed/4xx requests are printed but don't fail the run (CI uses `0` so a missing data file or CDN blip doesn't block a code PR) |
+
+Enforced by `.github/workflows/pwa_smoke.yml`: on every PR touching `docs/` (the PR's code on localhost, blocks the merge) and on the live app after every `docs/` push to the default branch plus each weekday evening after the EOD data commits (a failure emails like any failed workflow; SMOKE-TRIGGER: `workflow_run` on the GitHub-managed Pages workflow never fires). Screenshots are uploaded as a run artifact. The `pwa-check` skill (`.claude/skills/pwa-check/`) tells Claude Code when to run it and how to read it.
+
 ### Chrome DevTools in coding sessions (`.mcp.json`, `.claude/hooks/`)
 
 Gives Claude Code cloud sessions a headless Chrome for debugging the PWA (console, network, performance traces, screenshots) through the official [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) server. `.mcp.json` starts it through `.claude/hooks/chrome-devtools-mcp.sh`, which in a cloud session runs the server and Chrome as a plain user (`chromedev`), because Chrome won't start as root with its sandbox on. Chrome's sandbox stays on.
@@ -664,7 +710,7 @@ Gives Claude Code cloud sessions a headless Chrome for debugging the PWA (consol
 | `CHROME_VERSION` (`install-chrome-for-devtools.sh`) | `158.0.8127.91` | Chrome for Testing build the SessionStart hook installs in cloud sessions (`CLAUDE_CODE_REMOTE=true` only; `FORCE=1` to run it elsewhere). As root: `/opt/chrome-devtools-mcp/`; otherwise `~/.cache/chrome-devtools-mcp-browser/`. Symlinked as `current-chrome`. |
 | `CHROME_USER` / `CHROME_USER_HOME` (both hook scripts) | `chromedev` / `/var/lib/chrome-devtools-mcp` | The plain user Chrome runs as in cloud sessions. Keep the two scripts in sync. The launcher copies the cloud proxy's CA into this user's Chrome certificate store on every start. |
 
-> **Known gap (DEVTOOLS-NET):** the cloud network blocks `clarencelam2000.github.io` (the live app) and the two script hosts the app loads (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`). `raw.githubusercontent.com` (the app's data) is allowed. So a cloud session can't open the live app itself; serving `docs/` on localhost loads the app's own code and data, but unstyled and without the CSV parser.
+> **DEVTOOLS-NET (resolved 2026-12-11):** `clarencelam2000.github.io` (the live app) and its script hosts (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`) were blocked from cloud sessions on 2026-12-08 but return HTTP 200 as of 2026-12-11, so a cloud session can open the live app. Serve `docs/` on localhost to test unmerged code.
 
 ### Releases / "What's New" (`docs/releases.json`)
 

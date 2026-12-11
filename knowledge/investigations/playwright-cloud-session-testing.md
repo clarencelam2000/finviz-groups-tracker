@@ -5,6 +5,15 @@
 `tests/test_functional_playwright.py`) to actually run in this Claude Code cloud session — distinct from
 CI or a developer's local machine, where the same tests are expected to just work.
 
+> **Update 2026-12-11 (read first):** root cause 2 below no longer reproduces. A plain
+> `chromium.launch()` from Node's pre-installed Playwright (`require('playwright')`, no proxy
+> options) loaded the live app at `clarencelam2000.github.io`, Tailwind, PapaParse and the
+> `raw.githubusercontent.com` CSVs with no console errors and no failed requests. Route-stubbing
+> the CDNs is now optional: keep it for deterministic fixture tests, skip it for ad hoc checks.
+> The pre-installed browser is now revision **1243** (`/opt/pw-browsers/chromium` still symlinks
+> to it), and Python's `playwright` package is **not** installed by default (`pip install
+> playwright==1.44.0`, then use the `executable_path` fix below). Root cause 1 still applies.
+
 ## Symptom
 
 `python3 -m pytest tests/ -m functional` reported all Playwright tests failing with:
@@ -92,7 +101,10 @@ pass now. `executable_path` was *not* added to the committed file (Root cause 1 
 already have the matching pinned browser revision; that mismatch is a per-session sandbox fact, not
 a repo fact (see Root cause 1 above).
 
-**Fixed 2026-12-07 (CI-GATES)**: `tests/test_functional_playwright.py`'s route globs now use the `"**/sectors/snapshots.csv"` / `"**/snapshots.csv"` form, and tests that aren't about the intro mark it seen (`SKIP_INTRO_JS`). Every Playwright test now runs in CI's `pwa-e2e` job (see `OPS.md` § 2), so a broken glob or a live-data leak shows up as a failure instead of passing silently. Some tests still load CDNs live (SPRINT CI-PORTS).
+**Fixed 2026-12-10 (PW-CI)**: the globs below now use `"**/snapshots.csv"`-style patterns and the file passes on 1.44. Original note: `tests/test_functional_playwright.py` had the identical broken-glob pattern
+(`"**/raw.githubusercontent.com/**snapshots.csv"` etc., ~10 occurrences) and multiple
+`wait_until="networkidle"` calls, with no CDN stubs — same three root causes, much larger surface
+area (10+ test methods across ~1100 lines). Not fixed yet; flagged for whoever picks it up next.
 
 ## A working minimal harness
 
@@ -173,3 +185,28 @@ third-party content can't be visually confirmed in this sandbox — only the sur
 (does the iframe get inserted with the right `src`, does it lazy-load, does the toggle work) — actual
 visual rendering needs a check in a real browser outside the sandbox (e.g. after deploying to GitHub
 Pages).
+
+## 2026-12-10 — Two more traps that hid 17 failing PWA tests (PW-HERMETIC)
+
+CI skips every Playwright file, so these sat red for weeks. None were app bugs.
+
+1. **Route order is last-registered-first.** Playwright runs the matching handlers in the
+   *reverse* of registration order. Several tests registered a specific stub
+   (`**/positions/preclose`, `**/positions/*/ack-stop`, ...) *before* the broad
+   `**/positions**`, with a comment claiming that was the safe order. It is the wrong order: the
+   broad handler swallowed the specific calls. Register broad globs first, specific stubs last.
+2. **Stub every live data file the tab reads.** The Morning tab defaults to whichever of
+   `morning_latest.csv` / `pre_close_latest.csv` has the newer `collected_at`, and cards read
+   `atrp_latest.json`. A test that stubs only the morning file shows live pre-close data after
+   ~15:30 ET (time-of-day flaky); an unstubbed ATRP file adds rows when the fixture ticker is in
+   today's live file. Also set `fvt_intro_seen_v3` or the first-visit intro overlay eats clicks.
+
+Local run recipe: `pip install playwright` (any version), then symlink the preinstalled browser
+to the revision it wants, e.g.
+`ln -sfn /opt/pw-browsers/chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1255`.
+Files share ports (8191: preclose + manual_entry; 8184), so don't run them in parallel.
+
+**Testing under CI's exact pins (1.44 + Python 3.12) in a cloud session (2026-12-10):**
+`uv venv -p /usr/bin/python3.12 V && VIRTUAL_ENV=V uv pip install -r requirements-test.txt -r requirements-dev.txt`,
+then give 1.44 its browser path: `mkdir -p /opt/pw-browsers/chromium-1117 && ln -s /opt/pw-browsers/chromium-1243/chrome-linux64 /opt/pw-browsers/chromium-1117/chrome-linux`.
+(Python 3.13 can't build 1.44's pinned greenlet.)

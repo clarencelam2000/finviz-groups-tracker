@@ -16,7 +16,7 @@ Compared per date: the multiset of (ticker, bucket) rows and each row's displaye
 The browser clock is frozen to the picks date's evening (US/Eastern) because the earnings
 penalty is measured from "now" in JS and from the replay date in Python.
 
-Runs in the pwa-e2e CI job (needs Chromium).
+Runs in the playwright-test CI job (needs Chromium).
 """
 
 import json

@@ -47,13 +47,13 @@ new on screen or changes scoring.
 
 | Job | What it checks | Typical failure and fix |
 |-----|----------------|------------------------|
-| `test` | `pytest` on everything except browser tests (the ignore list is built from files that import `sync_playwright`, so no manual list), `eval_ai` regression, and `scripts/validate_data.py --base HEAD^1` (the base the PR merge commit was built on) | A real regression: fix the code. A data-check error: see § 5 |
+| `test` | `pytest` on everything except browser tests (browser tests, any file with a line starting `from playwright`, are skipped by grep, so no manual list), `eval_ai` regression, and `scripts/validate_data.py --base HEAD^1` (the base the PR merge commit was built on) | A real regression: fix the code. A data-check error: see § 5 |
 | `lint` | `ruff` (`ruff.toml`: syntax errors and undefined names only, for now) and `scripts/check_static.py` (`node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json` and `manifest.json`) | A broken JS edit in `docs/index.html` is caught here before Pages serves it |
-| `pwa-e2e` | Every Playwright test, on ubuntu-22.04 (playwright 1.44 can't install deps on newer images), including `tests/test_pwa_focus_parity.py`: the app's Focus list for the latest 3 picks dates must match `scripts/replay_picks.py` | Parity failure: the JS and Python Focus rules drifted. Fix whichever side changed, never loosen the test |
+| `playwright-changes` → `playwright-shard` (4 machines) → `playwright-test` | Every Playwright test, on ubuntu-22.04 (playwright 1.44 can't install deps on newer images), split over 4 shards (~3 min). Runs on every merge to the default branch and on PRs touching `docs/`, `dashboard/`, a browser test, `tests/fixtures/`, `tests/conftest.py`, `scripts/delta_config.py`, `requirements*.txt` or `tests.yml`; otherwise skipped and `playwright-test` passes in seconds. Includes `tests/test_pwa_focus_parity.py`: the app's Focus list for the latest 3 picks dates must match `scripts/replay_picks.py` | Parity failure: the JS and Python Focus rules drifted. Fix whichever side changed, never loosen the test |
 | `worker-test`, `worker-cron-test`, `worker-positions-test` | Each worker's own test suite | |
 | `merge-tier` | Labels and comments the tier (§ 1). PRs only | Never fails on a tier; fails only on a script error |
 
-**Required before merge** (set by the owner, § 4): `test`, `lint`, `pwa-e2e`, `worker-test`,
+**Required before merge** (set by the owner, § 4): `test`, `lint`, `playwright-test`, `worker-test`,
 `worker-cron-test`, `worker-positions-test`, with "branches must be up to date". The up-to-date
 rule matters: two PRs that each pass alone can break each other once both land.
 
@@ -108,7 +108,8 @@ Phase 1 (this setup) only labels. Nothing merges by itself yet.
 **Owner's settings steps** (GitHub, repo Settings):
 1. **General → Pull Requests → Allow auto-merge**: on.
 2. **Rules → Rulesets → New branch ruleset** on the default branch: require status checks
-   `test`, `lint`, `pwa-e2e`, `worker-test`, `worker-cron-test`, `worker-positions-test`;
+   `test`, `lint`, `playwright-test`, `worker-test`, `worker-cron-test`, `worker-positions-test`
+   (`playwright-test`, never a `playwright-shard (N)` name: the shards are skipped on most PRs);
    tick **Require branches to be up to date before merging**. Leave bypass for the owner.
 
 **Then phase 2 code** (SPRINT **CI-AUTOMERGE**), an owner-tier PR of its own:

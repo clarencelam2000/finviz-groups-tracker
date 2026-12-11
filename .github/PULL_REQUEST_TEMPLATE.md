@@ -51,6 +51,7 @@ Append a phase in parens if relevant, e.g. "feat: ... (Phase 3d)".
 - [ ] No change to schedules, workflows, or secrets — **or** the change is described here:
 - [ ] Data schema change? If deltas/snapshots/picks columns changed: migration/backfill story stated
 - [ ] Worker (`worker/` or `worker-cron/`) touched? Note that `deploy-workers.yml` auto-deploys on merge
+- [ ] New Playwright test file? It runs in CI's `playwright-test` job automatically; it stubs every data file it reads (see `.claude/rules/branch-commit-discipline.md` § Playwright tests)
 - [ ] Configurable constants added/renamed? Triple-documented: in-code comment + README § Configurable parameters + CLAUDE.md
 
 ## Product / UX check (PWA or dashboard changes)

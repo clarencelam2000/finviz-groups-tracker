@@ -90,8 +90,9 @@ three together, or the unseen-update dot and cache will desync:
 2. Set top-level `current` to the new `version`.
 3. Bump `CACHE` in `docs/sw.js`.
 
-**Pre-commit check**: if your diff touches `docs/index.html` with a user-facing change, confirm
-`docs/releases.json` and `docs/sw.js` are also staged before committing.
+**Enforced by the `pr-guards` CI job** (`scripts/check_pr_guards.py`): a PR touching
+`docs/index.html` fails unless it also changes `docs/releases.json` and `docs/sw.js`. For a
+change with nothing user-facing, add the `no-release` label to the PR.
 
 Glossary copy: the `GUIDE` constant in `docs/index.html` is kept **verbatim-synced** with the
 User one-liners in `knowledge/moaty-metrics.md`. Adding a metric ⇒ add its `GUIDE` entry.
@@ -226,13 +227,32 @@ Every code change to `scripts/` must include a corresponding test change in `tes
 | `compute_deltas.compute_momentum` | Score 0.0–1.0; single-row → NaN; all-NaN column excluded |
 | `compute_deltas._fmt` | NaN → `""`, None → `""`, valid float passes through |
 
-### Playwright tests run in their own CI job (CI-GATES, 2026-12-07)
+### Playwright tests run in their own CI job (PW-CI, 2026-12-10)
 
-The `test` job builds its `--ignore=` list automatically from every `tests/test_*.py` that
-imports `sync_playwright`, and the `pwa-e2e` job runs exactly those files with Chromium
-installed (on ubuntu-22.04). A new Playwright test file needs no workflow edit: it is picked up
-by `pwa-e2e` and skipped by `test` on its own. (Before this, a hand-kept ignore list drifted and
-once turned `test` red, PR #232.) See `OPS.md` § 2.
+`.github/workflows/tests.yml` finds browser tests by grep: any `tests/test_*.py` with a line
+starting `from playwright` is skipped by the `test` job and run by the `playwright-test` job
+(which installs Chromium). **No hand-kept `--ignore=` list any more** — a new browser test file
+needs no workflow edit.
+
+**When they run (PW-CI-FAST, 2026-12-11; CI-GATES):** on every push to the default branch (a
+merge; post-merge backstop), and on pull requests whose diff touches `docs/`, `dashboard/`, a
+browser test file, `tests/fixtures/`, `tests/conftest.py`, `scripts/delta_config.py`,
+`requirements*.txt` or `tests.yml`, split across 4 parallel machines (`playwright-shard`, ~3
+min). Any other PR skips them; the summary check `playwright-test` then passes in seconds, so waiting for all-green
+costs nothing on a script- or notes-only PR. `playwright-test` is the one name to make required. The old list drifted twice (PR #232; the 2026-07-10 audit) and, because
+CI never ran those files, 17 failures sat unnoticed until 2026-12-10.
+Guarded by `tests/test_repo_guards.py::test_playwright_tests_are_found_by_the_ci_grep`
+(the grep must be in both jobs, and a file that needs a browser must match it). See `OPS.md` § 2.
+
+Rules for a new browser test so it passes in CI and stays deterministic:
+- Import Playwright as `from playwright.sync_api import ...` (that's what the grep keys on).
+- Use a port no other test file uses (files run one after another, but a shared port is a trap
+  when someone runs them in parallel locally).
+- Stub every data file the tab reads (e.g. `pre_close_latest.csv` and `atrp_latest.json`, not
+  just `morning_latest.csv`), set `fvt_intro_seen_v3`, and register broad route globs **before**
+  specific ones — Playwright runs the last-registered match first.
+- Glob patterns: `"**/picks_latest.csv"` works on the pinned 1.44; `"**/host/**picks_latest.csv"`
+  silently never matches there.
 
 > **Known gap (separate issue, don't confuse the two):** verifying a *new* Playwright test
 > inside a Claude Code cloud session hits a different problem — the pinned `playwright==1.44.0`
@@ -268,6 +288,14 @@ A working block ends when you push a commit, finish a feature slice, or are abou
 - [ ] **Post-merge spot-check**: for each PR merged this session, verify a key identifier from the change is visible in default — catches the "amended after merge" failure mode before it compounds:
   ```bash
   git show origin/claude/elegant-babbage-hlxnfy:docs/index.html | grep "key_identifier"
+  ```
+- [ ] **PWA smoke check** (DEV-SMOKE; `pwa-check` skill; CI `pwa_smoke.yml` enforces it on `docs/` PRs, `docs/` pushes to default and weekday evenings) — before opening a PR that touches `docs/`, run it on your
+  local copy; after it merges and Pages redeploys (~1–2 min), run it on the live app and check
+  `release` matches `docs/releases.json` `current`. Look at the screenshot of the tab you changed.
+  ```bash
+  python3 -m http.server 8000 --directory docs &   # unmerged code
+  node scripts/dev/pwa_smoke.js http://127.0.0.1:8000/
+  node scripts/dev/pwa_smoke.js                    # live app, after merge
   ```
 
 ### Session-notes commit ordering trap

@@ -25,7 +25,13 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `TAPE_WIDE_MIN` | `1.0` | Market tape: 10-session sum of SPY |daily moves| ÷ its historical median at/above this = wide swings; below = tight/narrow candles. |
 | `TAPE_MAX_SPAN_DAYS` | `20` | Market tape: if the 10-session window spans more calendar days than this, benchmark rows are missing and no state is called (amber gap note instead). |
 | `TAPE_LEADERS_N` | `5` | Market tape rotation chips: how many industries in each of the "Gaining strength vs own trend" (top by `regime_short_long`) and "Fading vs own trend" (bottom) rows. Display-only. NEW / Nd streak badges compare against the same N on prior sessions. |
+| `ROTATION_CHIP_TOP` | `14` | Movers cards (NH-CHIP-1, 2026-12-10): show a teal "Rotation #N" chip when the group ranks N-th by `regime_short_long` among its peers today and N ≤ this. Mirrors `ROTATION_SLOTS` (14) so it marks the groups the Rotation picks bucket takes; keep the two equal. Hidden when there are ≤ this many peers (sectors). 0 hides the chip. Replaced the NH chip on Movers. |
 | `REGIME_THRESHOLD` | `0.15` | Boundary between Emerging / Established / Fading buckets in the Momentum tab's Rotation view (peer-rank `regime_short_long`). Also the card color cutoff — must stay consistent (uses `REGIME_THRESHOLD` in both places). No longer used by the vs Mkt tab since RS-SPARSE (2026-12-02) — see `RS_TF_DAYS`. |
+| `PART_THRUST_LO` / `PART_THRUST_HI` / `PART_THRUST_WINDOW` / `PART_THRUST_COOLDOWN` | `30` / `70` / `10` / `15` | Strength tab → Participation (THEME-BREADTH, 2026-12-10; `partThrustIdx()`): thrust = % above 21EMA ≥ 70 after ≤ 30 within the prior 10 of the industry's own non-null rows; 15-row cooldown. Must mirror `knowledge/theme-breadth/tb_core.py`. Reads `data/themes/breadth_recent.json` (`PARTICIPATION_URL`, lazy-loaded on first open). Not stored. Tests: `tests/test_pwa_participation.py` (Node). |
+| `PART_BROAD_SHARE` / `PART_BROAD_DAYS` / `PART_BROAD_GAP_DAYS` / `PART_EARLY_LOOKBACK_DAYS` | `25` / `5` / `30` / `21` | Participation `partEpisodes(data, minNames)`: broad thrust = ≥ 25% of eligible industries (n ≥ the Min stocks choice) thrusting within 5 sessions, > 30 calendar days apart; "thrust first" = thrust within 21 calendar days up to that date. Facts only (date, counts, names, % now) — no verdict copy. |
+| `PART_THEME_MAX_SHARED` | `3` | Participation Industries/Themes toggle (THEME-BREADTH-THEMES, `state.participationKind`, session-only): label-only mirror of `scripts/theme_breadth.py` `THEME_MAX_SHARED`. Themes read `breadth_recent_theme.json` (`PARTICIPATION_THEME_URL`, `loadParticipationThemes()`). The broad-thrust date always comes from industries; in Themes the "thrust first" list is `partThrustFirst(themeData, date, minN)` (themes thrusting in the `PART_EARLY_LOOKBACK_DAYS` up to it). |
+| `PART_MIN_STOCKS_CHOICES` / `PART_MIN_STOCKS_DEFAULT` / `PART_MIN_STOCKS_KEY` | `[8,15,25,35]` / `15` / `fvt_part_min_stocks_v1` | Participation "Min stocks" pills (replaces `PART_EPISODE_MIN_NAMES`): one choice that both hides industries with fewer stocks (`b.n`) from the list and sets `partEpisodes` eligibility (passed in as a parameter; the function stays pure). Persisted in localStorage. |
+| `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `40` / `40` | Participation: show the broad-thrust line while it is ≤ 40 sessions old; sparkline length (fixed 0–100 scale, dashed guides at 30/70). |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for double-arrow (▲▲/▼▼) badge on Momentum cards. |
 | `ACCEL_SLIGHT` | `0.02` | `momentum_accel` threshold for single-arrow (▲/▼) badge. Within ±`ACCEL_SLIGHT` = neutral `~` glyph (steady); NaN/insufficient history = dimmed `—`. |
 | `SLOPE_STRONG` | `0.05` | `rank_trend_slope` threshold for double-arrow (↑↑/↓↓) glyph on Today cards. |
@@ -47,6 +53,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `ATR_EXT_TRIM` | `8.0` | ATR-extension red band start; flags a held position as a trim-10% candidate. |
 | `ATR_FROM_LOD_CLEAN` / `ATR_FROM_LOD_CHASE` | `0.6` / `1.0` | Morning tab (WS3, ADR-013) entry-quality bands on `atr_from_lod` = (price − session low) / ATR, shown on every Morning/Watch card status (owner decision 2026-09-02 dropped the original actionable-only gate — see below). `<= 0.6` clean entry (emerald "ok to act"), `> 1.0` chasing (red), between = caution (amber), same bands regardless of status. Owner-set 2026-08-08; CLEAN lowered 0.8 → 0.6 on 2026-12-02 when it became the **R3 chase-demotion line**: under the Morning Focus sort, `sortMorningEntries` puts every name above it below every clean/unknown-LoD name in the same status bucket (tier demotion, never hidden; other sort modes unaffected). |
 | `OR_TIGHT_ATR` / `OR_BREAK_TOL_ATR` | `0.6` / `0.02` | Morning/Watch card opening-range rows (OR-FLAG, issue #453, owner yes 2026-12-05; `morningOrInfo()`/`morningOrRows()`). Width = (`or_high` − `or_low`) / `atr` from the session store's raw Yahoo 09:30 candle. `<= OR_TIGHT_ATR` → green "tight" (the only coloured part). Status line: distance from OR high in ATR, or "Broke OR high" / "Lost OR low" when the day's Finviz high/low clears the candle by more than `OR_BREAK_TOL_ATR` × ATR (0 tolerance gave ~10% false breaks from feed rounding; 0.02 gives ~1.5%). Blank `or_high`/`or_low` → no rows. |
+| `RUN_RANK_SHOW_TOP_PCT` (+ `runRankPct()` / `runRankTopN()`) | 20 | Picks row "1mo run top N%" chip (ATRP-RUN20-UI, #458, owner yes 2026-12-11): percentile of `Perf Month` (~21 sessions, stand-in for the study's 20-session return) among every row of `picks_latest.csv`, deduped by ticker; N = ceil((1 − pct) × 100), min 1. Neutral slate chip, shown only when N ≤ `RUN_RANK_SHOW_TOP_PCT` (owner 2026-12-11; 100 = every row), no scoring effect, no CSV column. Tap → Guide entry `run_rank` (preliminary study findings; copy mirrors `knowledge/moaty-metrics.md`). GUIDE `detail` may be a string or an array of paragraphs. Tests: `tests/test_pwa_run_rank.py` (Node), `tests/test_pwa_burst.py` (Playwright). |
 | `BURST_UP_STREAK` / `BURST_PENALTY_START` / `BURST_PENALTY_END` / `BURST_PENALTY_MAX` | `3` / `2.0` / `4.0` / `0.5` | Focus scoring, 5th multiplicative haircut (owner rule R2, 2026-12-02; `burstInfo()`/`burstPenaltyFrac()`): last 3 closes each higher AND `burst_atr = (close[t] − close[t−3]) / ATR` → cut ramps 0% at 2 ATR to 50% at 4 ATR. Plain 3-up with a small net move is never cut. Reads the `close_spark` column (raw Yahoo closes); blank → no cut. Amber "3-up +X ATR" row chip when it fires; Focus debug breakdown shows Ovhd + Burst lines. Tracked by `display_methodology.json` v8 + mirrored in `replay_picks.burst_penalty_frac()`. |
 | `LAUNCH_NEAR_HIGH_PCT` | `8` | Launch-ready chip (Picks tab, Phase 1, `computeLaunchReady()`): `ohMag` (% below 52-week high) `<=` this = "near the high" (little overhead supply). Display-only, no scoring effect. |
 | `POWER_OF_3_ATR_MULT` | `1.5` | "Pre-Power of 3" MA-bunching chip (B-5, issue #379) in the Volatility & setup section (`volSetupSectionHtml`): fires when price, the 20MA and the 50MA all fit inside one band this many ATRs wide. Owner-set band (a fact, doc §4.0 — not an invented cutoff); larger = looser. **Computed client-side from the raw Price/ATR/SMA20/SMA50 columns — deliberately NOT a stored CSV column** (a config-dependent pure single-row value belongs at render time — see `.claude/rules/data-pipeline.md` § Schema changes to ground-truth CSVs). Real-time on Morning/Watch because those four are in `_SETUP_FRESH_COLS`. Not tracked by `display_methodology.json` (a display fact, not part of the All/Focus scoring). |
@@ -56,6 +63,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `LAUNCH_TIGHT_RANGE_ATR` / `LAUNCH_TIGHT_RANGE_BARS` / `LAUNCH_TIGHT_MIN_BARS` | `1.0` / `5` / `3` | Coiled tightness test (2026-12-06): mean of the last 5 positive `range_atr_spark` values must be `<` 1.0 (needs >= 3 valid bars). Names with less history fall back to `LAUNCH_TIGHT_VOL_RATIO`. Display-only. Picked from the 2026-12-04 pool, no outcome study. |
 | `LAUNCH_TIGHT_VOL_RATIO` | `0.9` | Coiled tightness fallback: Finviz `Volatility W / Volatility M` `<` this when there is no range history. Plain W<M is true for ~90% of the pool, so a ratio is needed (pool median 0.77). Display-only. |
 | `CHIP_AT_20MA_ATR` / `CHIP_NEAR_50MA_ATR` | `0.5` / `1.0` | Position chips (`computePositionChips()`): "At 20MA" = within this many ATR of the 20MA and above the 50MA; "Near 50MA" = within this many ATR of the 50MA and above the 200MA. "At high" has no constant (52W High distance >= 0). Neutral colour, display-only. |
+| `PICK_FILTERS_KEY` / `PICK_FILTER_CHIPS` / `PICK_FILTER_BUCKETS` | `'fvt_pick_filters_v1'` / 6 labels / 6 buckets | Pick filters (PICK-FILTERS, 2026-12-09): localStorage key for the user's saved filters, and the chip vocabulary (position chips + launch-ready labels). No numeric threshold: the owner types their own $ volume / ADR % values. See § Pick filters. |
 | `ATR_EXT_PENALTY_START` | `2.5` | Focus-score extension penalty ramp start; 0 penalty below this, ramps to `PENALTY_MAX` at `ATR_EXT_ACTIONABLE`. |
 | `PENALTY_MAX` | `0.5` | Max Focus extension-discount fraction (50% haircut at 4×). `score = base × (1 − penalty_fraction)`, always ∈ [0, 1]. |
 | `FOCUS_W_GROUP` | `0.2` | Focus score weight for the group-strength component. Since EMRG-15 (`display_methodology.json` v9) the component is the group's percentile among ALL industries today (`focusGroupPercentiles()`, needs industry deltas — `loadPicks` now loads them): sustained strength (rank_month+quarter+half), or for Rotation-tagged groups the better of that and its `regime_short_long` percentile. Falls back to raw `grp_sum_mid_rank` if industry deltas fail to load. Lowered from `0.4` on 2026-07-16 (`display_methodology.json` v3); freed weight moved to `FOCUS_W_QUIET`. |
@@ -216,7 +224,7 @@ there is no resolve step and no ticker input in this UI at all.
   `state.watchlistData`.
 - Signed-out tap opens the panel showing a sign-in nudge only ("Session expired — sign in on
   the Positions tab…") — no add attempted, same wording convention as `watchAddErrorText`.
-- Tests: `tests/test_pwa_quick_watch.py` (Playwright — in the CI `--ignore=` list).
+- Tests: `tests/test_pwa_quick_watch.py` (Playwright — runs in CI's `playwright-test` job).
 
 ## AI tab — spend card (AI-WALLET-PWA, 2026-09-11)
 
@@ -237,9 +245,8 @@ reset-on-`__refresh()` convention as the rest of the AI tab's data (`loadAI`/`st
 - **Budget bar is a display ceiling, not an enforcement mechanism** — mirrors
   `SPEND_SOFT_BUDGET_USD`'s own doc note (scripts/CLAUDE.md, root CLAUDE.md § AI spend
   controls): going over it shows a red bar + explicit "nothing is blocked" copy rather than
-  implying a hard stop. Tested in `tests/test_pwa_ai_spend.py` (Playwright — in the CI
-  `--ignore=` list, see `.claude/rules/branch-commit-discipline.md` § New Playwright test
-  files).
+  implying a hard stop. Tested in `tests/test_pwa_ai_spend.py` (Playwright — runs in CI's
+  `playwright-test` job, see `.claude/rules/branch-commit-discipline.md` § Playwright tests).
 
 ## Morning tab (WS3, ADR-013)
 
@@ -297,13 +304,11 @@ the empty state — a 404 is expected, never an error.
     pass) all read that one map — never three separate `computeFocusScores()` passes that could
     disagree on a ticker's score within one render. A future change to the Focus formula or its
     candidate pool updates the chip, the sort, and the footnote for free.
-  - **Launch-ready filter** (`morningLaunchFilterHtml()`, `state.morningLaunchFilter`): `All` /
-    `Coiled` / `Extended` / `Overhead`, filtering on the SAME `computeLaunchReady()` label
-    already shown as a card chip. Independent axis from sort — narrows the pool, then sort
-    orders whatever's left. Pill counts are computed off the full (unfiltered) enriched pool so
-    a pill always previews what selecting it would show. A filter that empties every bucket
-    shows filter-specific "No `<X>` setups right now — try All" copy, not the generic
-    no-picks-today empty state.
+  - **Pick filters** (replaced the single-select launch-ready "Setup:" row 2026-12-09): the
+    shared `pickFiltersBarHtml()` bar — see § Pick filters below. Rows are tested on the
+    live-merged `setupRowForCard` row (`e.setupRow`, what the card's chips show) with the EOD
+    launch label the card shows. Narrows the pool, then sort orders whatever's left; a filter
+    that empties every bucket shows "No picks match your filters" + Clear.
   - **Bucket collapse + sticky mini-nav** (`state.morningCollapsed`, a `Set` of status keys;
     `morningMiniNavHtml()`): each non-empty bucket header is a toggle button
     (`__toggleMorningBucket`) showing its label + count; `state.morningCollapsed` starts EMPTY
@@ -313,8 +318,8 @@ the empty state — a 404 is expected, never an error.
     its count; `__jumpToMorningBucket()` force-expands the target bucket before scrolling to it
     — landing on a collapsed header with nothing visible underneath would look like a broken
     jump, not a successful one.
-  - All four pieces of state (`morningSort`, `morningSortScope`, `morningLaunchFilter`,
-    `morningCollapsed`) are session-only, same convention as `morningView`/`morningSubtab` —
+  - The three pieces of state (`morningSort`, `morningSortScope`, `morningCollapsed`) are
+    session-only (the pick filters are not — they persist, see § Pick filters), same convention as `morningView`/`morningSubtab` —
     they reset to their defaults on reload, never persisted.
 - **`atr_from_lod` + Rel volume render on every status (owner decision 2026-09-02); the "I
   took it" button stays actionable-only.** Originally `atr_from_lod` was computed and shown
@@ -364,6 +369,55 @@ the empty state — a 404 is expected, never an error.
   localStorage marker is **kept, additively** — it still drives the card's "✓ Logged" state, but is
   now written only after a confirmed 201 (see `ws5ConfirmTakeIt`). `window.__morningTookIt` was
   removed; the writer is now `window.ws5TakeIt` → `ws5ConfirmTakeIt`.
+
+## Pick filters (PICK-FILTERS, owner yes 2026-12-09)
+
+A collapsible **Filters** bar at the top of Picks (`#picks-filters`, filled by `renderPicks()`)
+and Morning (inside `#morning-list`, built by `renderMorning()`). One filter set,
+`state.pickFilters = {minDolVolM, adrMin, adrMax, earnDays, maxExt20, maxExt50, minFocus, priceMin, priceMax, maxOffHigh, sectors[], group, buckets[], chips[]}`, shared by both tabs and saved to
+localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/closed is session-only.
+
+- **Logic (`passesPickFilters(row, f, launchLabel, focusScore)`): AND between groups, OR within the chip
+  group.** $ vol = `focusDollarVol()` (Price × Avg Volume) ≥ `minDolVolM` × 1e6. ADR % = Finviz
+  `Volatility M` (average daily high-low range, month) within `[adrMin, adrMax]`. Chips: the
+  row carries ANY selected label from `computePositionChips()` + the launch-ready label. An empty
+  group is off. **Missing data fails an active numeric filter** (unknown can't confirm the floor).
+- **Added 2026-12-10 (PICK-FILTERS-MORE):**
+  - `earnDays` N: hides names whose next known earnings (`parseEarningsInfo`) is 0..N days away.
+    No known date, or a past/stale one, passes (it isn't "within N days"), unlike other fields.
+  - `maxExt20` / `maxExt50`: max ATRs above the 20MA / 50MA. Picks uses the row's `atr_ext_*`
+    on the active Last/HoD basis; Morning re-derives them (`deriveRiskMetrics(row,'last')`) on the
+    live-merged row. Below the MA (negative) passes; missing is hidden.
+  - `minFocus` (0–100): the card's Focus score ≥ N. Non-Focus-candidates (no score) are hidden.
+    Picks scores the **pre-filter** pool once (`preFilterScored`) and the filter, All-view badges
+    and Focus ranking all read it, so a user filter never re-scores the names it keeps (before
+    2026-12-10 Focus view re-scored the filtered pool). Morning uses `_morningFocusMap` (same).
+- **Added 2026-12-10 (PICK-FILTERS-NEXT):**
+  - `priceMin` / `priceMax`: the row's `Price` (Morning: live). Missing is hidden.
+  - `maxOffHigh` N: within N% of the 52-week high (`-52W High`). At/above the high passes. A
+    finer, numeric version of the `Overhead` chip (> `LAUNCH_OVERHEAD_PCT` 20% below the high).
+  - `sectors[]` (OR within): `pickRowSector()` maps the row's group through `state.taxonomy`
+    (`finviz_sector_industry_map.json`, loaded by the bar on first open). Unknown sector is hidden.
+  - `group`: one industry group (`pickRowGroup()` = `group` column, falls back to `Industry`).
+    Dropdown lists the groups in the pool with counts. **Session-only:** `savePickFilters()` and
+    `loadPickFilters()` both drop `group`, so it never survives an app reopen (owner 2026-12-10).
+  - `buckets[]` (OR within): `list_category`, labels in `PICK_FILTER_BUCKETS`. Morning tests the
+    Morning row's own `list_category`/`group`, not the joined EOD row's.
+  - **TAPE-4:** the Today tape's "N picks" badge and the group card's "View →" call
+    `showPicksForGroup(name)`: sets only `group` (other saved filters stay) and opens Picks.
+    `picksFromGroupToday()` now counts rows passing `passesPicksBaseFilter`, so the badge number
+    matches the list it opens when no other filters are on (before, it counted raw rows, e.g. 3
+    vs 2 shown). It does not apply the Ariel-match or user filters, which stay on after the tap.
+- **Section counts (PICK-FILTERS-COUNTS, 2026-12-10):** `pickSectionCount(shown, total, noun)`.
+  With any filter on, Picks bucket + group headers read "1 of 2 names" and Morning status headers
+  "(17 of 18)": total = the section's size before the Filters panel (Picks: `displayRowsAll`,
+  i.e. after base + Ariel filters; Morning: `enriched`). No filter on → plain "2 names" / "(18)".
+  The Morning mini-nav keeps the shown count only (compact).
+- Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
+  card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
+- Facts only: the owner enters their own values; no defaults, no advice copy.
+- Computed client-side from columns already in the row — no CSV column.
+- Tests: `tests/test_pwa_pick_filters.py` (Node, no browser), `tests/test_pwa_morning.py::test_pick_filter_chips_narrow_and_show_empty_state` (Playwright).
 
 ## Positions tab (WS5-7 managing-card overhaul, issue #337)
 
@@ -567,8 +621,8 @@ toggles) and freeze-confirms exactly like the Morning "I took it" flow (`manualC
   the already-fetched lookup data, no extra network call) and calls `switchTab('positions')`. If not
   signed in, the Positions tab's own sign-in gate handles it — the form only renders under the
   signed-in branch.
-- Tests: `tests/test_pwa_manual_entry.py` (Playwright — in the CI `--ignore=` list, see
-  `.claude/rules/branch-commit-discipline.md` § New Playwright test files).
+- Tests: `tests/test_pwa_manual_entry.py` (Playwright — runs in CI's `playwright-test`
+  job, see `.claude/rules/branch-commit-discipline.md` § Playwright tests).
 
 ## Cutting a release ("What's New") — 3 steps, always together
 
@@ -638,6 +692,17 @@ requests** and return local fixture CSV data, so the full UI can be tested witho
 to GitHub Pages and without live data. Before running this in a Claude Code cloud session,
 read `knowledge/investigations/playwright-cloud-session-testing.md` for cloud-specific gotchas
 (Chromium revision mismatch, CDN/raw.githubusercontent.com route-stubbing, glob boundary bug).
+
+> **Since 2026-12-11** a cloud session's Chromium reaches the live app, its CDNs and
+> `raw.githubusercontent.com` directly. To check what's **deployed**, just open
+> `https://clarencelam2000.github.io/finviz-groups-tracker/` (Node: `require('playwright')`,
+> `chromium.launch()`, no options; or the chrome-devtools MCP). For **unmerged** code, serve
+> `docs/` on `127.0.0.1`: it now loads styled, with live data. Fixture interception is only
+> needed when a test must control the data.
+>
+> **Smoke check:** `node scripts/dev/pwa_smoke.js [url]` clicks every tab on a phone viewport and
+> reports console errors, NaN/undefined text, overflow and failed requests, with screenshots.
+> Run it before a `docs/` PR (local) and after merge (live). See `.claude/rules/branch-commit-discipline.md`.
 
 ```python
 # Pattern: serve the PWA locally, intercept GitHub raw CSV fetches

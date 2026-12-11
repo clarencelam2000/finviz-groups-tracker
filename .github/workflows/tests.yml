@@ -5,13 +5,15 @@ on:
     # base can break each other once both merge, and this is where that shows. Feature branches
     # run through pull_request only, so each commit gets one run (and at most one failure email),
     # not a push run plus a PR run. Data commits from the Actions bot don't trigger it
-    # (GITHUB_TOKEN pushes never start workflows). A branch with no PR yet can be run by hand
-    # with workflow_dispatch.
+    # (GITHUB_TOKEN pushes never start workflows), and the `bars` data branch is not listed.
+    # A branch with no PR yet can be run by hand with workflow_dispatch.
     branches:
       - 'claude/elegant-babbage-hlxnfy'
   pull_request:
     branches:
       - 'claude/elegant-babbage-hlxnfy'
+    # labeled/unlabeled so adding a waiver label (no-release, schema-approved) re-runs pr-guards.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   workflow_dispatch:
 # A newer push to the same PR cancels the older run still in progress, so a quick series of
 # fix-up commits doesn't send one failure email each. Default-branch runs are never cancelled.
@@ -37,10 +39,12 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements-test.txt -r requirements-dev.txt
       - name: Run tests
-        # Browser (Playwright) test files run in the pwa-e2e job below. They are found by import,
-        # so a new browser test file no longer has to be added to an ignore list by hand.
+        # Browser tests run in the `playwright-test` job below. Every test file that imports
+        # Playwright (`from playwright ...`) is skipped here, found by grep, so a new browser
+        # test needs no hand-kept --ignore line (PW-CI, 2026-12-10).
         run: |
-          IGNORES=$(grep -l "sync_playwright" tests/test_*.py | sed 's/^/--ignore=/' | tr '\n' ' ')
+          IGNORES=$(grep -l "^\s*from playwright" tests/test_*.py | sed 's/^/--ignore=/')
+          echo "Skipping browser tests (run in playwright-test): $IGNORES"
           pytest tests/ -v $IGNORES
       - name: Run eval_ai guards on captured outputs (if any)
         run: python scripts/eval_ai.py --all
@@ -74,30 +78,132 @@ jobs:
       - name: PWA static checks
         run: python scripts/check_static.py
 
-  pwa-e2e:
-    # The PWA browser tests (every tests/test_*.py that imports Playwright). Before CI-GATES these
-    # never ran in CI because the test job installs no browser, so docs/index.html — the most
-    # changed file — was only tested by hand. Run serially: several files share hard-coded ports.
-    # ubuntu-22.04 like collect.yml: the pinned playwright==1.44.0's --with-deps can't install
-    # its system libraries on ubuntu-latest (26.04: "libasound2 has no installation candidate").
+  # Browser tests (PW-CI, PW-CI-FAST 2026-12-11). Three jobs:
+  #   playwright-changes  decides whether this run needs them at all (a few seconds);
+  #   playwright-shard    runs them split across PW_SHARDS machines in parallel (~3 min);
+  #   playwright-test     one stable check name that sums the shards up, so the check can be
+  #                       made required (#475) without naming every shard.
+  # They run on every push to the default branch (post-merge backstop), on manual runs, and on
+  # pull requests whose diff touches what they test:
+  # docs/, dashboard/, a browser test file, tests/fixtures/, requirements*.txt or this
+  # workflow. Every other PR skips them and `playwright-test` passes in
+  # seconds. A skip is a job-level `if:`, not a workflow `paths:` filter, on purpose: a
+  # workflow-level filter leaves a required check stuck at "waiting" forever.
+  playwright-changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.diff.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Push to the default branch (a merge): always run, as the post-merge backstop. Two
+          # PRs can each pass alone and break the browser tests together, and a PR whose files
+          # weren't in the list below never ran them at all.
+          if [ "$EVENT" = "push" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$EVENT" != "pull_request" ]; then echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          BROWSER_TESTS=$(grep -l "^\s*from playwright" tests/test_*.py)
+          CHANGED=$(git diff --name-only "$BASE...$HEAD")
+          echo "Changed files:"; echo "$CHANGED"
+          RUN=false
+          for f in $CHANGED; do
+            case "$f" in
+              docs/*|dashboard/*|tests/fixtures/*|tests/conftest.py|scripts/delta_config.py|requirements*.txt|.github/workflows/tests.yml) RUN=true ;;
+            esac
+            if echo "$BROWSER_TESTS" | grep -qx "$f"; then RUN=true; fi
+          done
+          echo "run=$RUN" | tee -a "$GITHUB_OUTPUT"
+
+  playwright-shard:
+    needs: playwright-changes
+    if: needs.playwright-changes.outputs.run == 'true'
+    # ubuntu-22.04, same as collect*.yml: the pinned playwright==1.44.0's `--with-deps` asks
+    # for apt names (e.g. libasound2) that newer ubuntu-latest images no longer carry.
     runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # PW_SHARDS: how many machines share the browser tests. 4 took one ~10 min run down
+        # to ~3 min each (about 1 min of that is setup). Change the list and PW_SHARDS together.
+        shard: [0, 1, 2, 3]
+    env:
+      PW_SHARDS: 4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+          cache: pip
       - name: Install dependencies
-        run: pip install -r requirements-test.txt -r requirements-dev.txt
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('requirements-test.txt') }}
+        # requirements.txt too: the dashboard test starts Streamlit.
+        run: pip install -r requirements.txt -r requirements-test.txt -r requirements-dev.txt
       - name: Install Chromium
         run: python -m playwright install chromium --with-deps
-      - name: Run browser tests
-        run: pytest -v $(grep -l "sync_playwright" tests/test_*.py)
+      - name: Run this shard's browser tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        # Files are dealt out by test count (largest first, each to the lightest shard) so the
+        # shards finish close together. Every file serves docs/ on its own fixed port; shards
+        # are separate machines, so no port clash.
+        run: |
+          FILES=$(python3 - <<'PY'
+          import os, re, glob
+          n, me = int(os.environ["PW_SHARDS"]), int(os.environ["SHARD"])
+          files = [f for f in sorted(glob.glob("tests/test_*.py"))
+                   if re.search(r"^\s*from playwright", open(f).read(), re.M)]
+          weight = {f: len(re.findall(r"^\s*def test_", open(f).read(), re.M)) for f in files}
+          load, mine = [0] * n, {i: [] for i in range(n)}
+          for f in sorted(files, key=lambda f: -weight[f]):
+              i = load.index(min(load)); load[i] += weight[f]; mine[i].append(f)
+          print(" ".join(mine[me]))
+          PY
+          )
+          echo "Shard $SHARD of $PW_SHARDS: $FILES"
+          if [ -n "$FILES" ]; then pytest -v $FILES; fi
+
+  playwright-test:
+    needs: [playwright-changes, playwright-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CHANGES: ${{ needs.playwright-changes.result }}
+          SHARDS: ${{ needs.playwright-shard.result }}
+        run: |
+          echo "changes=$CHANGES shards=$SHARDS"
+          if [ "$CHANGES" != "success" ]; then echo "change check failed"; exit 1; fi
+          if [ "$SHARDS" = "success" ] || [ "$SHARDS" = "skipped" ]; then exit 0; fi
+          echo "a browser-test shard failed"; exit 1
+
+  # REPO-GUARDS: diff-based rules from CLAUDE.md enforced on every PR (scripts/check_pr_guards.py):
+  # release surface (index.html needs releases.json + sw.js, waiver label `no-release`) and
+  # ground-truth CSV header changes (waiver label `schema-approved`, owner approval first).
+  pr-guards:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check PR guards
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python scripts/check_pr_guards.py --base "origin/$BASE_REF" --labels "$PR_LABELS"
 
   merge-tier:
     # Labels the PR auto / watched / owner and posts one sticky comment saying why

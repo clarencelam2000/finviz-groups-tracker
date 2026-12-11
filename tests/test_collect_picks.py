@@ -52,6 +52,7 @@ from picks_config import (
     LEADER_MC_SLOTS,
     ACCEL_SLOTS,
     ROTATION_SLOTS,
+    RS_NH_SLOTS,
     ALL_GREEN_SLOTS,
     ALL_GREEN_PERF_COLS,
     PAGE_SIZE,
@@ -179,7 +180,7 @@ class TestBuckets:
         assert "ACC_ok" in accel
         assert "ACC_lowmom" not in accel
 
-    def test_rs_new_high_floor(self):
+    def _rnh_rows(self):
         rows = self._base_leaders()
         rows.append(_delta_row("RNH_ok", rank_month=70, rank_quarter=70, rank_half=70,
                                rs_new_high=1, rs_score=0.8, momentum_score=0.99,
@@ -187,10 +188,22 @@ class TestBuckets:
         rows.append(_delta_row("RNH_lowrs", rank_month=71, rank_quarter=71, rank_half=71,
                                rs_new_high=1, rs_score=0.5, momentum_score=0.99,
                                rs_slope=0.1))
-        sels = select_groups(_make_df(rows))
+        return rows
+
+    def test_rs_new_high_floor(self, monkeypatch):
+        # v6 sets RS_NH_SLOTS = 0; re-enable one slot to keep the floor covered.
+        import collect_picks
+        monkeypatch.setattr(collect_picks, "RS_NH_SLOTS", 1)
+        sels = select_groups(_make_df(self._rnh_rows()))
         rnh = [s["group"] for s in sels if s["list_category"] == "rs_new_high"]
         assert "RNH_ok" in rnh
         assert "RNH_lowrs" not in rnh  # rs_score < 0.6
+
+    def test_rs_new_high_disabled_in_v6(self):
+        # v6 (2026-12-06): RS_NH_SLOTS = 0 -> the bucket never selects.
+        assert RS_NH_SLOTS == 0
+        sels = select_groups(_make_df(self._rnh_rows()))
+        assert not [s for s in sels if s["list_category"] == "rs_new_high"]
 
 
 # ---------------------------------------------------------------------------
@@ -758,6 +771,9 @@ class TestSelectorRegistry:
             # v4 frozen when v5 (rotation 10->13, emerging 4->1; EMRG-17)
             # became active 2026-12-02.
             "v4": "bb110a4657e7a9b465359c00d9f36e10f1968cae46eed790917b4e4beff5b615",
+            # v5 frozen when v6 (rs_new_high 1->0, rotation 13->14) became
+            # active 2026-12-08.
+            "v5": "5c4df77dbcb4297c9065d86333c8d386b3aa3c9eb71d80737978cd0c05d46351",
         }
         for v in self._load()["versions"]:
             if v["version"] == SELECTOR_VERSION:
@@ -879,6 +895,70 @@ class TestEnsurePicksCsvCollectedAt:
         assert cur.read_bytes() == cur_before
         row = picks_store.read_history_rows(old)[0]
         assert row["collected_at"] == f"2026-06-25T{pc.COLLECTED_AT_CRON_UTC}Z"
+
+
+class TestEnsurePicksCsvTrailingMigration:
+    """Issue #389: when TRAILING_COLS grows, ensure_picks_csv recomputes ALL trailing columns
+    on the max-date slice. The pre-existing ones must come out byte-identical and only the
+    new column should change, or a migration silently rewrites live values."""
+
+    def _rows(self, n_days=12):
+        cols = pc.picks_columns()
+        rows = []
+        for i in range(n_days):
+            d = f"2026-06-{i + 1:02d}"
+            high, low, atr = 50 + i * 0.7, 48 + i * 0.5, 2.0 + (i % 4) * 0.13
+            rows.append({c: "" for c in cols} | {
+                "date": d, "list_category": "leaders", "selector_version": "v1",
+                "group": "G", "ticker": "AAA", "collected_at": f"{d}T21:00:00Z",
+                "High": f"{high:.2f}", "Low": f"{low:.2f}", "ATR": f"{atr:.2f}",
+                "range_atr": f"{(high - low) / atr:.4f}",
+                "Rel Volume": f"{0.6 + (i % 5) * 0.21:.2f}",
+            })
+        # Values the trailing computation produced for this fixture when the test was written
+        # (2026-12-10). Literals on purpose: a later change to how an EXISTING trailing column
+        # is computed must fail here, not be recomputed into the expectation.
+        expected = {
+            "tight_range_7": "0",
+            "range_atr_spark": "1.06|1.09|1.40|1.41|1.42|1.42|1.80|1.78|1.77|1.76",
+            "atr_spark": "2.26|2.39|2.00|2.13|2.26|2.39|2.00|2.13|2.26|2.39",
+            "relvol_spark": "1.02|1.23|1.44|0.60|0.81|1.02|1.23|1.44|0.60|0.81",
+        }
+        assert set(expected) == set(pc.TRAILING_COLS), "update this fixture for the new column"
+        # Production state before the migration: older trailing columns already populated
+        # on the max-date row only.
+        old_trailing = pc.TRAILING_COLS[:-1]
+        for c in old_trailing:
+            rows[-1][c] = expected[c]
+        return cols, rows, expected, old_trailing
+
+    def test_new_trailing_column_backfilled_old_ones_unchanged(self, tmp_path):
+        cols, rows, expected_latest, old_trailing = self._rows()
+        new_col = pc.TRAILING_COLS[-1]
+        old_cols = [c for c in cols if c != new_col]
+        hist = tmp_path / "history"
+        hist.mkdir()
+        latest_path = tmp_path / "picks_latest.csv"
+        with open(hist / "picks_2026-06.csv", "w", newline="", encoding="utf-8") as f:
+            w = csv.DictWriter(f, fieldnames=old_cols, extrasaction="ignore")
+            w.writeheader()
+            w.writerows(rows)
+        before = {c: str(rows[-1][c]) for c in old_trailing}
+        assert all(v != "" for v in before.values()), before  # fixture must exercise real values
+
+        ensure_picks_csv(hist, latest_path)
+
+        out = picks_store.read_history_rows(hist)
+        latest = [r for r in out if r["date"] == "2026-06-12"][0]
+        for c in old_trailing:
+            assert latest[c] == before[c], c
+        assert latest[new_col] == expected_latest[new_col]
+        # Older rows keep blank trailing columns (only the max-date slice is enriched).
+        assert all(r[c] == "" for r in out if r["date"] != "2026-06-12"
+                   for c in pc.TRAILING_COLS)
+        with open(latest_path) as f:
+            latest_csv = list(csv.DictReader(f))
+        assert latest_csv[0][new_col] == latest[new_col]
 
 
 class TestHeaderDriftGuard:

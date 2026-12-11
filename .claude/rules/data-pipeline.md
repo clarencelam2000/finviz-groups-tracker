@@ -76,7 +76,8 @@ All scripts must handle header-only CSVs (0 data rows) without crashing. Check `
 ## Schema changes to ground-truth CSVs — owner approval required, pure-function-first
 
 Ground-truth CSVs (`data/**/snapshots.csv`, `data/**/deltas.csv`, `data/picks/history/picks_*.csv` (formerly `data/picks/picks.csv`),
-`data/picks/picks_latest.csv`, `data/benchmark/snapshots.csv`, `data/picks/sessions/*.csv`) are
+`data/picks/picks_latest.csv`, `data/benchmark/snapshots.csv`, `data/picks/sessions/*.csv`,
+`data/themes/breadth.csv`) are
 append-only historical records. Adding, removing, or renaming a column in one of these is a
 **high-cost, hard-to-reverse action** — even an "additive, backfilled, two-way-door" migration
 still means touching every historical row, permanently growing the file, and coupling every
@@ -110,6 +111,11 @@ PWA's existing display-threshold constants (see `docs/CLAUDE.md` § PWA display 
 present in every row) gated by a tunable ATR-multiple constant. It could have been a few lines of
 client-side JS with zero migration. Instead it bumped the picks schema 118→119 columns, backfilled
 13,395 historical rows, touched two pipeline files, and produced a merge-conflict-prone diff.
+
+**Enforcement:** the `pr-guards` CI job (`scripts/check_pr_guards.py`) fails any PR that
+changes a ground-truth CSV header (a new monthly picks file is compared with the previous
+month) until the PR carries the `schema-approved` label. Add the label only after the owner
+has said yes.
 
 **Rule:** before implementing any schema change to a ground-truth CSV, write out — and get the
 owner's explicit approval for, *before* implementing — why the value can't be a pure function

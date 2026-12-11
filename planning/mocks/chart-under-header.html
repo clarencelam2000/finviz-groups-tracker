@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chart under header</title>
+<meta name="claude:search" content="Rough before-and-after mock of a stock card in a dark trading app. Shows the chart moving from the bottom of the expanded card to just under the ticker header, for the Picks and Morning tabs.">
+<style>
+/* VOICE rough wireframe, app-native
+   IDEA before/after phone cards
+   PICTURE the cards themselves
+   COLOUR app slate dark, indigo chart, amber highlight on what moved
+   TYPE system sans, LAYOUT 2x2 grid stacking on phones */
+:root{color-scheme:dark;--bg:#0f172a;--card:#1e293b;--line:#334155;--ink:#e2e8f0;--mut:#94a3b8;--hi:#f59e0b}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+.band{padding:24px max(4vw,14px);max-width:1100px;margin:auto}h1{font-size:28px;line-height:1.1;margin:0 0 6px}
+p{color:var(--mut);margin:0 0 18px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+h2{font-size:16px;margin:18px 0 8px}h3{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.c{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.hd{display:flex;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line)}
+.tk{font-weight:700;font-size:15px}.chip{background:#334155;border-radius:4px;padding:1px 6px;font-size:11px;color:#cbd5e1}
+.sec{padding:7px 12px;border-bottom:1px solid #33415588;color:var(--mut)}.sec b{color:var(--ink);font-weight:500}
+.ch{margin:8px 12px;height:150px;border-radius:6px;background:linear-gradient(#131c2e,#0b1220);position:relative;border:1px solid #1e3a5f}
+.ch svg{position:absolute;inset:0;width:100%;height:100%}.ch span{position:absolute;left:8px;top:6px;font-size:11px;color:#64748b}
+.moved{outline:2px dashed var(--hi);outline-offset:2px}.tg{padding:6px 12px;color:#818cf8;font-size:12px}
+.note{font-size:12px;color:var(--hi);padding:4px 12px 8px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style></head><body><div class="band">
+<h1>Chart moves to the top of the expanded card</h1>
+<p>Rough mock. Left = today (chart is the last thing, after risk/score/Ariel/links). Right = proposed (chart toggle + chart sit right under the ticker header). Dashed amber = what moved.</p>
+<div id="app"></div></div>
+<script>{
+const chart=`<div class="ch"><span>TradingView · daily</span><svg viewBox="0 0 300 150" preserveAspectRatio="none"><polyline fill="none" stroke="#818cf8" stroke-width="2" points="0,120 30,110 60,115 90,95 120,100 150,80 180,70 210,78 240,55 270,45 300,35"/><polyline fill="none" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3" points="0,125 60,118 120,105 180,85 240,68 300,52"/></svg></div>`;
+const tog=(o,cls='')=>`<div class="${cls}"><div class="tg">${o?'▾ Hide chart':'▸ Chart'}</div>${o?chart:''}</div>`;
+const picksBody=['<div class="sec">Avg $ Vol <b>$412M</b> · Earnings <b>Feb 3</b></div>','<div class="sec">Risk basis: <b>Last</b> / HoD · stop, R, size table…</div>','<div class="sec">Vol setup · Score debug</div>','<div class="sec">✓ Ariel full match — 5 gate rows</div>','<div class="sec">Finviz ↗ · TradingView ↗ · Peers ↗ · ☆ Watch</div>'];
+const morBody=['<div class="sec">Status: <b>Holding above ORH</b> · 10:05 read</div>','<div class="sec">Open / High / Low vs prior close, gap %, 21EMA</div>','<div class="sec">Ticket notes · WS4 actions</div>','<div class="sec">☆ Watch</div>'];
+const hd=(t,c)=>`<div class="hd"><span class="tk">${t}</span><span class="chip">${c}</span><span style="margin-left:auto;color:#34d399">+2.4%</span></div>`;
+const card=(t,c,body,top)=>`<div class="c">${hd(t,c)}${top?tog(true,'moved'):''}${body.join('')}${top?'':tog(true)}</div>`;
+const sec=(name,t,c,b)=>`<h2>${name} tab</h2><div class="grid"><div><h3>Today</h3>${card(t,c,b,false)}</div><div><h3>Proposed</h3>${card(t,c,b,true)}</div></div>`;
+document.getElementById('app').innerHTML=sec('Picks','NVDA','Semis · Leaders',picksBody)+sec('Morning','CRDO','Morning watch',morBody);
+}</script></body></html>

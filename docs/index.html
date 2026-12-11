@@ -214,6 +214,7 @@
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-view="sustained">Sustained</button>
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="allgreen">All Green</button>
+        <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="participation">Participation</button>
       </div>
       <!-- Sustained: top-N threshold picker -->
       <div id="strength-threshold-row" class="flex items-center justify-between mb-3">
@@ -226,6 +227,7 @@
       </div>
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','sustained_strength')">ⓘ What counts as "sustained"? →</button>
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_quadrant')">ⓘ What does the Leading / Lagging chip mean? →</button>
+      <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','participation')">ⓘ What is participation? →</button>
       <div id="strength-breadth" class="hidden"></div>
       <div id="strength-list" class="space-y-2"></div>
     </section>
@@ -336,6 +338,8 @@
                 onclick="__setPicksArielFilter('both')">Full+Soft</button>
         <button class="text-xs text-slate-500 hover:text-slate-300 underline ml-1" onclick="__openHub('guide','ariel_match')">?</button>
       </div>
+      <!-- Pick filters (PICK-FILTERS) — filled by renderPicks() via pickFiltersBarHtml(). -->
+      <div id="picks-filters"></div>
       <div id="picks-list" class="space-y-1"></div>
     </section>
 
@@ -451,6 +455,11 @@
     // ai_run_log.jsonl (see scripts/CLAUDE.md § AI spend controls). Not date-keyed like the AI
     // JSON above — one file, always current-month, refreshed on pull-to-refresh only.
     const SPEND_URL      = `${BASE}/ai/spend.json`;
+    // THEME-BREADTH: per-industry % of members above 10SMA / 21EMA, last ~130 sessions
+    // (scripts/theme_breadth.py → data/themes/breadth_recent.json). Strength tab → Participation.
+    const PARTICIPATION_URL = `${BASE}/themes/breadth_recent.json`;
+    // THEME-BREADTH-THEMES: the same shape for Finviz themes (names in 4+ themes removed).
+    const PARTICIPATION_THEME_URL = `${BASE}/themes/breadth_recent_theme.json`;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
     // WS5 phase 1 (#309): finviz-positions worker (D1-backed trade lifecycle store, auth
     // via bearer token — see worker-positions/README.md). Endpoint + localStorage key, not
@@ -551,10 +560,14 @@
       // 'global' flattens ALL buckets into one Rel-volume-ranked list (no section headers,
       // no mini-nav/collapse — "what's most active right now, regardless of status").
       morningSortScope: 'bucket', // 'bucket' | 'global'
-      // Launch-ready filter (computeLaunchReady): 'all' or one of its labels ('Coiled' |
-      // 'Near high, extended' | 'Overhead'). Independent axis from sort — narrows which rows render,
-      // then sort orders whatever's left. Session-only.
-      morningLaunchFilter: 'all',
+      // (morningLaunchFilter retired 2026-12-09 — its Coiled / Near high, extended / Overhead
+      // single-select folded into the shared multi-select chip group of state.pickFilters below.)
+      // Pick filters (PICK-FILTERS, owner yes 2026-12-09): one filter set shared by the Picks and
+      // Morning tabs, persisted in localStorage (PICK_FILTERS_KEY). AND between groups, OR within
+      // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
+      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, maxExt20: null, maxExt50: null, minFocus: null,
+                     priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [] },
+      pickFiltersOpen: false,   // panel expanded? session-only
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
       // expanded, matching pre-existing behavior) — the user collapses buckets manually via
       // the bucket header or the mini-nav jump (which force-expands the target). Module-level
@@ -701,6 +714,14 @@
       latestAiDate: null,
       latestSnapshotDate: null,
       currentAiDate: null,
+      participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
+      participationSort: 'b21',
+      // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
+      // that const here: it is declared below `state`, so referencing it threw a TDZ
+      // ReferenceError at startup and stopped the whole app (PART-TDZ, 2026-12-10).
+      participationMin: null,
+      participationKind: 'industry',  // 'industry' | 'theme' (session-only)
+      participationThemeData: null,   // breadth_recent_theme.json (null = not loaded, false = failed)
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
       loading: false,
       expandedName: null,
@@ -738,6 +759,38 @@
     // A 10-session window normally spans ~14 calendar days (~16 with a holiday). If it spans more
     // than this, sessions are missing from benchmark/snapshots.csv and the read is not called.
     const TAPE_MAX_SPAN_DAYS = 20;
+
+    // Participation view (Strength tab, THEME-BREADTH, owner yes 2026-12-10). All computed here from
+    // the raw % columns in breadth_recent.json; nothing below is stored. Values mirror the research
+    // (knowledge/theme-breadth/tb_core.py) — change both together or the app stops matching it.
+    //  - Thrust: an industry's % above 21EMA reaches PART_THRUST_HI after being at/below
+    //    PART_THRUST_LO within the prior PART_THRUST_WINDOW sessions (own rows only). After a
+    //    thrust, the next can't fire for PART_THRUST_COOLDOWN sessions.
+    const PART_THRUST_LO = 30;
+    const PART_THRUST_HI = 70;
+    const PART_THRUST_WINDOW = 10;
+    const PART_THRUST_COOLDOWN = 15;
+    //  - Broad thrust: on a day when >= PART_BROAD_SHARE % of eligible industries thrusted within
+    //    the last PART_BROAD_DAYS sessions. A new one needs > PART_BROAD_GAP_DAYS calendar days
+    //    since the last. Eligible = basket n >= the chosen "Min stocks" (thin baskets swing on 1 name).
+    const PART_BROAD_SHARE = 25;
+    const PART_BROAD_DAYS = 5;
+    const PART_BROAD_GAP_DAYS = 30;
+    //  - "Min stocks" selector: one choice that both hides industries with fewer stocks from the list
+    //    and sets which industries count toward broad thrusts. Persisted in localStorage.
+    const PART_MIN_STOCKS_CHOICES = [8, 15, 25, 35];
+    const PART_MIN_STOCKS_DEFAULT = 15;
+    const PART_MIN_STOCKS_KEY = 'fvt_part_min_stocks_v1';
+    //  - "Thrust first": industries whose thrust fell within PART_EARLY_LOOKBACK_DAYS calendar days
+    //    up to and including the broad-thrust date.
+    const PART_EARLY_LOOKBACK_DAYS = 21;
+    //  - Label only: mirrors scripts/theme_breadth.py THEME_MAX_SHARED (3) — a stock in more than
+    //    this many Finviz themes is left out of every theme basket. Keep the two equal.
+    const PART_THEME_MAX_SHARED = 3;
+    //  - The broad-thrust line shows while the latest one is at most PART_EPISODE_SHOW_SESSIONS old.
+    const PART_EPISODE_SHOW_SESSIONS = 40;
+    //  - Sparkline length (sessions) on each industry row.
+    const PART_SPARK_SESSIONS = 40;
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1033,6 +1086,9 @@
         { id: 'breadth', label: 'All green / breadth', tabs: ['strength', 'lookup'],
           oneLiner: "Whether the group is positive across the major timeframes — all green means everything's trending up.",
           detail: 'Gates on month/quarter/half/YTD; the day & week dots show context but do not gate the verdict.' },
+        { id: 'participation', label: 'Participation (% above 21EMA / 10SMA)', tabs: ['strength'],
+          oneLiner: "How many of an industry's biggest stocks are trading above their 21-day and 10-day averages right now, as a percent.",
+          detail: 'Each industry = its largest stocks worth $1B+ (up to 40), from the Finviz screener, refreshed weekly. A thrust = the 21EMA share reaching 70%+ within 10 sessions of being at 30% or less. A broad thrust = 25%+ of industries (those with at least the chosen Min stocks, 15 by default) thrusting within 5 sessions; the industries that thrust in the 21 days up to it are listed as "thrust first". Themes toggle: the same read for Finviz themes, after removing stocks that sit in 4+ themes; the broad-thrust date still comes from industries, and the list shows which themes thrust in the 21 days up to it.' },
         { id: 'rank_floor', label: 'Rank floor', tabs: ['lookup'],
           oneLiner: "The lowest this group's ranking has dropped to across 1, 3, and 6 months — its floor.",
           detail: 'Worst (numerically highest) rank across rank_month / quarter / half. "Never worse than #N."' },
@@ -1066,8 +1122,8 @@
         { id: 'beats_benchmark', label: 'Beats SPY count', tabs: ['vsmarket'],
           oneLiner: 'How many of the 6 standard timeframes (week → YTD) this group is currently outperforming the S&P 500 on — shown as "beats N/6 tf" on cards.',
           detail: '1 per timeframe where rs_X > 0 (group perf exceeded SPY). Counts week through YTD only; day is stored but excluded as too noisy. 6/6 = outperforming across every horizon; 0/6 = lagging everywhere.' },
-        { id: 'rs_new_high', label: 'RS new high (NH)', tabs: ['vsmarket'],
-          oneLiner: 'The group\'s RS spread vs SPY is at its highest point in the last 20 sessions — a classic IBD-style leadership signal.',
+        { id: 'rs_new_high', label: 'RS 20d high', tabs: ['vsmarket'],
+          oneLiner: 'The group\'s 1-month RS spread vs SPY is at its highest point in the last 20 sessions.',
           detail: '1 when today\'s rs_month (1-month RS spread) equals or exceeds its maximum over the trailing 20 trading sessions. Based on rs_month as the canonical mid-frequency RS line. NaN until 2+ sessions of SPY data exist.' },
         { id: 'rs_cross', label: 'RS cross (↑ cross)', tabs: ['vsmarket'],
           oneLiner: 'This group\'s RS spread just flipped from lagging to beating the market within the last 5 sessions — a rotation trigger.',
@@ -1117,6 +1173,12 @@
         { id: 'atrp_regime', label: 'Daily range regime (ATRP)', tabs: ['picks'],
           oneLiner: 'How wide the stock\'s daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average.',
           detail: 'ATRP = ATR(14) ÷ close × 100, computed from Yahoo daily bars at each EOD picks run. The row shows four numbers: today\'s ATRP; its ratio to its own 50-session average (1.00× = a normal day for this stock); how many sessions in a row ATRP has been above that average; and, during such a run, today\'s ATRP against the 50-session average from just before the run began. That last one exists because a long run pulls the rolling average up with it: TTWO read 1.29× its 50-day average but 1.44× its pre-launch normal. Facts only: no threshold, no flag, and no effect on the Focus score.' },
+        { id: 'run_rank', label: '1mo run rank', tabs: ['picks'],
+          oneLiner: "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks.",
+          detail: [
+            "Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (lagged on 70% of days). They had the same share of big winners, but more of the big losers.",
+            "Preliminary: short sample, falling market. Full study: knowledge/atrp-run20-2026-12.md."
+          ] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
@@ -1399,12 +1461,36 @@
 
     // Tier 5 RS discrete-flag helpers ----------------------------------------
 
-    // "NH" chip when rs_new_high == 1 (group's RS at its 20-session high).
+    // "RS 20d high" chip when rs_new_high == 1 (rs_month at its 20-session high).
+    // NH-CHIP-1 (2026-12-10): neutral grey, no "leadership" wording. A fact, not a
+    // verdict: the rs_new_high picks bucket was never positive in 4 outcome runs
+    // (selector v6 retired it), so the chip must not look like a highlight.
     function rsNewHighBadge(v) {
       if (v === null || v === undefined || v === '' || isNaN(+v)) return '';
       return +v === 1
-        ? '<span class="text-amber-400 text-xs font-semibold whitespace-nowrap border border-amber-600 rounded px-1">NH</span>'
+        ? '<span class="text-slate-300 text-xs whitespace-nowrap border border-slate-500 rounded px-1" title="1-month RS vs S&amp;P is at its highest of the last 20 sessions">RS 20d high</span>'
         : '';
+    }
+
+    // ROTATION_CHIP_TOP (NH-CHIP-1, 2026-12-10): Movers cards show "Rotation #N" when a
+    // group ranks N-th by regime_short_long among its peers today and N <= this.
+    // Mirrors ROTATION_SLOTS (14, scripts/picks_config.py) so the chip marks the same
+    // groups the Rotation picks bucket takes. Only shown when there are more peers than
+    // this (industries; with 11 sectors every sector would qualify). 0 hides the chip.
+    const ROTATION_CHIP_TOP = 14;
+
+    // name -> 1-based rank by regime_short_long desc (rows without a value are skipped).
+    function rotationRanks(rows) {
+      const vals = rows.map(r => ({ n: r.name, v: pf(r.regime_short_long) })).filter(x => x.v !== null);
+      const out = {};
+      if (vals.length <= ROTATION_CHIP_TOP) return out;
+      vals.sort((a, b) => b.v - a.v).forEach((x, i) => { out[x.n] = i + 1; });
+      return out;
+    }
+
+    function rotationChip(rank) {
+      if (!rank || rank > ROTATION_CHIP_TOP) return '';
+      return `<span class="bg-teal-900/40 text-teal-300 text-xs whitespace-nowrap rounded px-1" title="Rank ${rank} by regime (recent vs long-term strength) among peers today">Rotation #${rank}</span>`;
     }
 
     // "↑ cross" chip when rs_cross == 1 (rs_month just crossed from ≤ 0 to > 0).
@@ -2048,23 +2134,39 @@
       const container = document.getElementById('ai-phase-history');
       if (!container) return;
 
-      const dates = [];
-      const base = new Date(latestDateStr + 'T12:00:00Z');
-      for (let i = 0; i < 30; i++) {
-        const d = new Date(base);
-        d.setUTCDate(d.getUTCDate() - i);
-        dates.push(d.toISOString().slice(0, 10));
+      // Dates newest-first. Use ai/index.json's complete entries so we only fetch files
+      // that exist (guessing 30 calendar days 404'd on every weekend/holiday/skipped day,
+      // found by the live smoke check 2026-12-11); fall back to calendar days if it fails.
+      let dates = [];
+      try {
+        const idxRes = await fetch(`${BASE}/ai/index.json`);
+        if (idxRes.ok) {
+          const idx = await idxRes.json();
+          dates = (idx.entries || []).filter(e => e.status === 'complete' && e.date <= latestDateStr)
+            .map(e => e.date).sort().reverse().slice(0, 30);
+        }
+      } catch (_) { /* fall through to calendar days */ }
+      if (!dates.length) {
+        const base = new Date(latestDateStr + 'T12:00:00Z');
+        for (let i = 0; i < 30; i++) {
+          const d = new Date(base);
+          d.setUTCDate(d.getUTCDate() - i);
+          dates.push(d.toISOString().slice(0, 10));
+        }
       }
 
       const settled = await Promise.allSettled(dates.map(d => fetchAIForDate(d)));
 
+      // Collect the NEWEST 14 (walking newest-first), then show them oldest -> newest.
+      // The old loop walked oldest-first and stopped at 14, so once 15+ files fell in the
+      // window it dropped the most recent days, including today.
       const pills = [];
-      for (let i = settled.length - 1; i >= 0; i--) {
+      for (let i = 0; i < settled.length && pills.length < 14; i++) {
         if (settled[i].status !== 'fulfilled' || !settled[i].value) continue;
         const label = settled[i].value?.sectors?.rotation_phase?.label;
-        if (label && label !== 'Unknown') pills.push({ date: dates[i], label, isToday: i === 0 });
-        if (pills.length >= 14) break;
+        if (label && label !== 'Unknown') pills.push({ date: dates[i], label, isToday: dates[i] === latestDateStr });
       }
+      pills.reverse();
 
       if (pills.length < 2) { container.innerHTML = ''; return; }
 
@@ -2562,6 +2664,7 @@
         .map(r => ({ ...r, _delta: pf(r[col]) }))
         .sort((a, b) => b._delta - a._delta);
 
+      const rotRank = rotationRanks(delta);
       const gainers = withData.slice(0, 10);
       const losers  = [...withData].reverse().slice(0, 10);
 
@@ -2578,10 +2681,10 @@
           mom  !== null ? `Mom ${(mom*100).toFixed(0)}%` : null,
         ].filter(Boolean).join(' · ');
 
-        // RS signal badges — only on gainers; NH wins over cross (stronger signal)
-        const nh    = isGainer ? rsNewHighBadge(row.rs_new_high) : '';
-        const cross = isGainer && !nh ? rsCrossBadge(row.rs_cross) : '';
-        const rsBadges = nh || cross;
+        // NH-CHIP-1: Rotation #N (regime rank) replaces the NH chip on Movers, on
+        // gainers and losers alike (it is a rank, not a verdict). ↑ cross stays, gainers only.
+        const rsBadges = [rotationChip(rotRank[row.name]),
+                          isGainer ? rsCrossBadge(row.rs_cross) : ''].filter(Boolean).join(' ');
 
         return `
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 border-l-4 ${border} flex items-center gap-3 cursor-pointer active:opacity-75 select-none"
@@ -2801,12 +2904,236 @@
       return rows.sort((a, b) => b.pct - a.pct);
     }
 
+    // ── Participation (THEME-BREADTH) ───────────────────────────────────────
+    // Pure helpers first (unit-tested under Node by tests/test_pwa_participation.py), then I/O + render.
+    // partThrustIdx: indexes into `dates` where this industry's thrust fired. Runs over the
+    // industry's own non-null rows (a day it had too few names is skipped, not counted as 0).
+    function partThrustIdx(b21) {
+      const rows = [];
+      b21.forEach((v, i) => { if (v !== null && v !== undefined && !Number.isNaN(v)) rows.push([i, v]); });
+      const out = [];
+      let last = -999;
+      for (let j = PART_THRUST_WINDOW; j < rows.length; j++) {
+        if (rows[j][1] < PART_THRUST_HI || j - last <= PART_THRUST_COOLDOWN) continue;
+        let lo = Infinity;
+        for (let k = j - PART_THRUST_WINDOW; k < j; k++) lo = Math.min(lo, rows[k][1]);
+        if (lo <= PART_THRUST_LO) { out.push(rows[j][0]); last = j; }
+      }
+      return out;
+    }
+    const _partDay = d => Date.parse(d + 'T00:00:00Z') / 86400000;
+    // partEpisodes(data, minNames): broad-thrust dates + who thrust first, from breadth_recent.json's shape
+    // { dates:[...], baskets:{ name:{ n, b10:[...], b21:[...] } } }.
+    function partEpisodes(data, minNames = PART_MIN_STOCKS_DEFAULT) {
+      const dates = (data && data.dates) || [];
+      const eligible = Object.entries((data && data.baskets) || {})
+        .filter(([, b]) => (b.n || 0) >= minNames);
+      const thrusts = {};  // name → [date index]
+      for (const [name, b] of eligible) thrusts[name] = partThrustIdx(b.b21 || []);
+      const nElig = eligible.length;
+      const episodes = [];
+      let lastDay = null;
+      for (let i = 0; i < dates.length && nElig > 0; i++) {
+        let hit = 0;
+        for (const idx of Object.values(thrusts)) if (idx.some(t => t <= i && t > i - PART_BROAD_DAYS)) hit++;
+        const share = hit / nElig * 100;
+        const day = _partDay(dates[i]);
+        if (share >= PART_BROAD_SHARE && (lastDay === null || day - lastDay > PART_BROAD_GAP_DAYS)) {
+          const early = Object.entries(thrusts)
+            .filter(([, idx]) => idx.some(t => t <= i && day - _partDay(dates[t]) <= PART_EARLY_LOOKBACK_DAYS))
+            .map(([name]) => name).sort();
+          episodes.push({ idx: i, date: dates[i], hit, eligible: nElig, early });
+          lastDay = day;
+        }
+      }
+      return { episodes, thrusts };
+    }
+    // Last non-null value of an array (or null).
+    function partLast(arr) {
+      const i = partLastIdx(arr);
+      return i < 0 ? null : arr[i];
+    }
+    // Index of the last non-null value (or -1). A row whose last value is before the newest date
+    // shows its own as-of date, so an old % never sits under the header's "as of <latest>".
+    function partLastIdx(arr) {
+      for (let i = (arr || []).length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] !== undefined) return i;
+      return -1;
+    }
+
+    // partThrustFirst(data, epDate, minNames): baskets in another set (themes) with >= minNames
+    // stocks whose thrust fell within PART_EARLY_LOOKBACK_DAYS calendar days up to epDate. The
+    // broad-thrust date itself always comes from industries (the research defined it there).
+    function partThrustFirst(data, epDate, minNames = PART_MIN_STOCKS_DEFAULT) {
+      const dates = (data && data.dates) || [];
+      const day = _partDay(epDate);
+      return Object.entries((data && data.baskets) || {})
+        .filter(([, b]) => (b.n || 0) >= minNames)
+        .filter(([, b]) => partThrustIdx(b.b21 || []).some(t => {
+          const d = _partDay(dates[t]);
+          return d <= day && day - d <= PART_EARLY_LOOKBACK_DAYS;
+        }))
+        .map(([name]) => name).sort();
+    }
+
+    async function loadParticipation(force = false) {
+      if (!force && state.participationData !== null) return;
+      try {
+        const res = await fetch(`${PARTICIPATION_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.participationData = res.ok ? await res.json() : false;
+      } catch {
+        state.participationData = false;
+      }
+    }
+
+    async function loadParticipationThemes(force = false) {
+      if (!force && state.participationThemeData !== null) return;
+      try {
+        const res = await fetch(`${PARTICIPATION_THEME_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.participationThemeData = res.ok ? await res.json() : false;
+      } catch {
+        state.participationThemeData = false;
+      }
+    }
+
+    function partSpark(arr) {
+      const vals = (arr || []).slice(-PART_SPARK_SESSIONS);
+      const w = 64, h = 18, pad = 1;
+      const pts = [];
+      vals.forEach((v, i) => {
+        if (v === null || v === undefined) return;
+        const x = pad + (i / Math.max(vals.length - 1, 1)) * (w - 2 * pad);
+        const y = pad + (1 - v / 100) * (h - 2 * pad);
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      });
+      if (pts.length < 2) return '';
+      // Fixed 0–100 scale (not min–max), so two rows' lines can be compared by eye. Dashed guides
+      // at the thrust levels show where the low and high marks sit.
+      const yLo = pad + (1 - PART_THRUST_LO / 100) * (h - 2 * pad), yHi = pad + (1 - PART_THRUST_HI / 100) * (h - 2 * pad);
+      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" class="inline-block align-middle overflow-visible text-sky-400" aria-hidden="true">`
+        + `<line x1="0" x2="${w}" y1="${yHi}" y2="${yHi}" stroke="#475569" stroke-width="0.5" stroke-dasharray="2 2"/>`
+        + `<line x1="0" x2="${w}" y1="${yLo}" y2="${yLo}" stroke="#475569" stroke-width="0.5" stroke-dasharray="2 2"/>`
+        + `<polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    }
+
+    function renderParticipation(container) {
+      const isTheme = state.participationKind === 'theme';
+      const indData = state.participationData;
+      const themeData = state.participationThemeData;
+      if (indData === null || (isTheme && themeData === null)) {
+        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading participation…</p>';
+        Promise.all([loadParticipation(), isTheme ? loadParticipationThemes() : null])
+          .then(() => { if (state.tab === 'strength' && state.strengthView === 'participation') renderStrength(); });
+        return;
+      }
+      // Industries always load: they define the broad-thrust date in both views.
+      const data = isTheme ? themeData : indData;
+      const kindBtn = (k, label) => `<button class="part-kind-btn flex-1 py-1 rounded-md text-xs font-medium ${state.participationKind === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-kind="${k}">${label}</button>`;
+      const kindBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${kindBtn('industry', 'Industries')}${kindBtn('theme', 'Themes')}</div>`;
+      const wireKind = () => container.querySelectorAll('.part-kind-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationKind = btn.dataset.kind;
+        renderStrength();
+      }));
+      if (!indData || !(indData.dates || []).length || !data || !(data.dates || []).length) {
+        container.innerHTML = kindBar + '<p class="text-slate-500 text-sm text-center py-8">Participation data didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button></p>';
+        wireKind();
+        return;
+      }
+      const dates = data.dates;
+      const asOf = dates[dates.length - 1];
+      const fmtD = d => { const [y, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      let minN = state.participationMin;
+      try { const v = +localStorage.getItem(PART_MIN_STOCKS_KEY); if (PART_MIN_STOCKS_CHOICES.includes(v)) minN = v; } catch (_) {}
+      if (!PART_MIN_STOCKS_CHOICES.includes(minN)) minN = PART_MIN_STOCKS_DEFAULT;
+      state.participationMin = minN;
+      const { episodes, thrusts: indThrusts } = partEpisodes(indData, minN);
+      const indDates = indData.dates;
+      const latest = episodes.length ? episodes[episodes.length - 1] : null;
+      const recentEp = latest && (indDates.length - 1 - latest.idx) <= PART_EPISODE_SHOW_SESSIONS ? latest : null;
+      const thrusts = isTheme ? {} : indThrusts;
+      const firstNames = !recentEp ? [] : isTheme ? partThrustFirst(themeData, recentEp.date, minN) : recentEp.early;
+
+      const rows = Object.entries(data.baskets).map(([name, b]) => {
+        const idx = thrusts[name] || partThrustIdx(b.b21 || []);
+        // Both columns read from the same session as the 21EMA value; staleDate is set when that
+        // session is not the newest one (basket dropped below MIN_NAMES or lost prices).
+        const i21 = partLastIdx(b.b21);
+        const b10v = i21 < 0 ? null : (b.b10 || [])[i21];
+        return { name, n: b.n, b21: i21 < 0 ? null : b.b21[i21], b10: b10v === undefined ? null : b10v, b21s: b.b21,
+                 staleDate: i21 >= 0 && i21 < dates.length - 1 ? dates[i21] : null,
+                 lastThrust: idx.length ? dates[idx[idx.length - 1]] : null,
+                 early: firstNames.includes(name) };
+      }).filter(r => r.b21 !== null && (r.n || 0) >= minN);
+      const sortKey = state.participationSort;
+      rows.sort((a, b) => sortKey === 'name' ? a.name.localeCompare(b.name) : (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
+
+      let epHtml;
+      if (recentEp) {
+        const firsts = firstNames.map(n => {
+          const r = rows.find(x => x.name === n);
+          return `<span class="inline-block mr-2 whitespace-nowrap">${n} <span class="text-slate-400">${r && r.b21 !== null ? Math.round(r.b21) + '%' : '—'}</span></span>`;
+        }).join('');
+        epHtml = `<div class="rounded-xl bg-slate-800 border border-sky-700/50 p-3 mb-3">
+            <p class="text-xs text-sky-300 font-semibold mb-1">Broad thrust ${fmtD(recentEp.date)}: ${recentEp.hit} of ${recentEp.eligible} industries with ${minN}+ stocks</p>
+            <p class="text-[11px] text-slate-500 mb-1.5">${isTheme ? 'Themes that thrust' : 'Thrust'} in the ${PART_EARLY_LOOKBACK_DAYS} days up to ${fmtD(recentEp.date)} · % above 21EMA now:</p>
+            <p class="text-xs text-slate-200 leading-relaxed">${firsts || '—'}</p>
+          </div>`;
+      } else {
+        epHtml = `<p class="text-[11px] text-slate-500 mb-3">No broad thrust in the last ${PART_EPISODE_SHOW_SESSIONS} sessions${latest ? ` (last one ${fmtD(latest.date)})` : ''}.</p>`;
+      }
+      const sortBtn = (k, label) => `<button class="part-sort-btn px-2 py-0.5 rounded text-[10px] font-medium ${sortKey === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-sort="${k}">${label}</button>`;
+      const minBtn = n => `<button class="part-min-btn px-2 py-0.5 rounded text-[10px] font-medium ${minN === n ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-min="${n}">${n}</button>`;
+      const pctCls = v => v === null ? 'text-slate-500' : v >= PART_THRUST_HI ? 'text-emerald-400' : v <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-200';
+      const fmtP = v => v === null ? '—' : Math.round(v) + '%';
+      const list = rows.map(r => `
+          <div class="flex items-center gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
+            <div class="flex-1 min-w-0">
+              <div class="text-xs text-slate-200 truncate">${r.early ? `<span class="text-sky-400" title="Thrust in the ${PART_EARLY_LOOKBACK_DAYS} days up to the latest broad thrust">●</span> ` : ''}${r.name}</div>
+              <div class="text-[10px] text-slate-500">${r.n} names${r.lastThrust ? ` · thrust ${fmtD(r.lastThrust)}` : ''}${r.staleDate ? ` · <span class="text-amber-400">as of ${fmtD(r.staleDate)}</span>` : ''}</div>
+            </div>
+            ${partSpark(r.b21s)}
+            <div class="w-10 text-right text-xs font-medium ${pctCls(r.b21)}">${fmtP(r.b21)}</div>
+            <div class="w-10 text-right text-xs ${pctCls(r.b10)}">${fmtP(r.b10)}</div>
+          </div>`).join('');
+      container.innerHTML = `
+        ${kindBar}
+        <div class="text-[11px] text-slate-500 mb-2">${isTheme
+          ? `Finviz themes (stocks in ${PART_THEME_MAX_SHARED + 1}+ themes removed, ${minN}+ per theme)`
+          : `Industries (largest ≤40 stocks worth $1B+, ${minN}+ per industry)`} · as of ${fmtD(asOf)} close</div>
+        <div class="flex items-center gap-1 mb-2"><span class="text-[10px] text-slate-500 mr-1">Min stocks:</span>${PART_MIN_STOCKS_CHOICES.map(minBtn).join('')}</div>
+        ${epHtml}
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex gap-1">${sortBtn('b21', '21EMA')}${sortBtn('b10', '10SMA')}${sortBtn('name', 'A–Z')}</div>
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide"><span class="w-16 text-center">21EMA ${PART_SPARK_SESSIONS}d</span><span class="w-10 text-right">&gt;21E</span><span class="w-10 text-right">&gt;10S</span></div>
+          </div>
+          ${list}
+        </div>`;
+      wireKind();
+      container.querySelectorAll('.part-min-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationMin = +btn.dataset.min;
+        try { localStorage.setItem(PART_MIN_STOCKS_KEY, String(state.participationMin)); } catch (_) {}
+        renderStrength();
+      }));
+      container.querySelectorAll('.part-sort-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationSort = btn.dataset.sort;
+        renderStrength();
+      }));
+    }
+
     function renderStrength() {
       const delta = state.data[state.group].delta || [];
       const snap  = state.data[state.group].snap  || [];
       const container = document.getElementById('strength-list');
       const threshRow = document.getElementById('strength-threshold-row');
       const breadthEl = document.getElementById('strength-breadth');
+
+      if (state.strengthView === 'participation') {
+        // Industry baskets regardless of the Sectors/Industries toggle; no top-N or sector table.
+        threshRow.classList.add('hidden');
+        if (breadthEl) breadthEl.classList.add('hidden');
+        renderParticipation(container);
+        return;
+      }
 
       if (delta.length === 0 || snap.length === 0) {
         container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No data available.</p>';
@@ -4710,7 +5037,21 @@
       return `https://finviz.com/screener?v=211&ft=3&t=${uniq.map(encodeURIComponent).join(',')}&o=tickersfilter`;
     }
 
-    // Render the Stage-2 section for the Lookup tab (3c).
+    // ⓘ drawer on the Lookup picks header: explains why the list/Charts and the strict
+    // screener differ. Pure show/hide (no re-render), so the open state resets on re-render.
+    // The two filter definitions it describes live in renderLookupStage2 (list) and
+    // screener_config.json button.base_filters (screener); tests/test_pwa_lookup_stage2_copy.py
+    // fails if the screener filters change without this copy being revisited.
+    window.__toggleStage2Info = () => {
+      const panel = document.getElementById('stage2-info');
+      const btn = document.getElementById('stage2-info-btn');
+      if (!panel || !btn) return;
+      const open = panel.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.classList.toggle('bg-slate-600', open);
+    };
+
+    // Render the picks section for the Lookup tab (3c; was "Stage-2 names").
     // industryName: the resolved Finviz industry name, or null.
     // sectorName: the resolved Finviz sector name, or null (shows a sec_<slug> button only).
     function renderLookupStage2(industryName, sectorName) {
@@ -4721,7 +5062,7 @@
         const indUrl  = buildScreenerUrl('ind', indSlug);
         const btnHtml = `<a href="${escapeHtml(indUrl)}" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 whitespace-nowrap shrink-0">
-          Stage-2 screener ↗</a>`;
+          Strict screener ↗</a>`;
 
         const allPicks = state.picksData;
         let industryPicks = [];
@@ -4789,12 +5130,20 @@
 
         html += `<div class="mt-4">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-medium text-slate-300">Stage-2 names in this group</span>
+            <span class="inline-flex items-center gap-1 min-w-0 text-xs font-medium text-slate-300">Today's picks in this group
+              <button type="button" id="stage2-info-btn" onclick="__toggleStage2Info()" aria-expanded="false" aria-controls="stage2-info"
+                aria-label="How the list and the screener differ"
+                class="relative shrink-0 w-6 h-6 p-0 rounded-full border border-slate-600 bg-slate-800 text-slate-200 text-xs leading-none hover:bg-slate-700 after:absolute after:-inset-2 after:content-['']">ⓘ</button></span>
             <div class="flex items-center gap-1.5 flex-shrink-0">${chartsBtnHtml}${btnHtml}</div>
           </div>
           <div class="flex items-center gap-1 mb-2 flex-wrap">
             ${chips ? `<div class="flex items-center gap-1">${chips}</div>` : ''}
-            <span class="ml-auto text-[0.6rem] text-slate-500 whitespace-nowrap shrink-0">today's picks · >$5B cap · screener shows all sizes</span>
+            <span class="ml-auto text-right text-[0.6rem] text-slate-500">&gt;$${MIN_MARKET_CAP_B}B · price above 50d or 200d MA, or 20d above 50d</span>
+          </div>
+          <div id="stage2-info" class="hidden mb-2 rounded-lg border border-slate-700 bg-slate-900/70 p-3 space-y-2 text-[0.7rem] leading-relaxed text-slate-300">
+            <div class="font-semibold text-slate-200">How these differ</div>
+            <div><span class="font-semibold text-slate-100">List and Charts:</span> today's picks in this group with market cap over $${MIN_MARKET_CAP_B}B. A name stays if price is above its 50-day or 200-day average, or the 20-day average is above the 50-day.</div>
+            <div><span class="font-semibold text-slate-100">Strict screener:</span> every mid-cap and larger name in the group with price above the 50-day <em>and</em> the 20-day above the 50-day. It can show names that were not picks, and it drops picks that miss either test.</div>
           </div>`;
 
         if (industryPicks.length > 0) {
@@ -4844,6 +5193,53 @@
     function _pF(v) {
       if (!v || v === '-') return NaN;
       return parseFloat(String(v).replace(/,/g, ''));
+    }
+
+    // ── "1mo run" rank chip (ATRP-RUN20-UI, issue #458, owner yes 2026-12-11) ──────────────
+    // Fact only: where a pick's Perf Month ranks among ALL rows of the picks dataset on that date
+    // (every list category, one value per ticker). Pure + client-side: no CSV column, no
+    // threshold, no scoring effect. The study (knowledge/atrp-run20-2026-12.md) used the 20-session
+    // return; Perf Month (~21 sessions) is the closest field already in every row, a stand-in.
+    // pct = share of the pool whose Perf Month is strictly lower, so ties share a rank and
+    // "top 5%" = ran more than 95% of the pool. Returns Map<TICKER, pct 0..1>; tickers with no
+    // Perf Month get no entry (chip omitted).
+    // RUN_RANK_SHOW_TOP_PCT — the chip appears only when the pick is in the top N% of today's pool by
+    // Perf Month (owner 2026-12-11: "top 90%" on every row was confusing). 20 = the study's
+    // top-quintile cut. Range 1–100; 100 shows it on every row. Also in docs/CLAUDE.md + README.
+    const RUN_RANK_SHOW_TOP_PCT = 20;
+    function runRankPct(rows) {
+      const val = new Map();
+      for (const r of (rows || [])) {
+        const t = String((r && (r.ticker || r.Ticker)) || '').toUpperCase();
+        if (!t || val.has(t)) continue;                 // dedupe by ticker (first row wins)
+        const raw = r['Perf Month'];
+        const v = (!raw || raw === '-') ? NaN : parseFloat(String(raw).replace('%', ''));
+        if (!isNaN(v)) val.set(t, v);
+      }
+      const sorted = Array.from(val.values()).sort((a, b) => a - b);
+      const n = sorted.length;
+      const out = new Map();
+      for (const [t, v] of val) {
+        // count of values strictly below v (lower bound via binary search)
+        let lo = 0, hi = n;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] < v) lo = mid + 1; else hi = mid; }
+        out.set(t, lo / n);
+      }
+      return out;
+    }
+    // "top N%" label from a pct: N = ceil((1 - pct) * 100), at least 1.
+    function runRankTopN(pct) { return Math.max(1, Math.ceil((1 - pct) * 100 - 1e-9)); }
+    // Cached per loaded dataset (keyed on the array identity of state.picksData).
+    const _runRankCache = { rows: null, map: null };
+    function runRankChipHtml(r) {
+      const rows = state.picksData;
+      if (!rows || !rows.length) return '';
+      if (_runRankCache.rows !== rows) { _runRankCache.rows = rows; _runRankCache.map = runRankPct(rows); }
+      const pct = _runRankCache.map.get(String(r.ticker || r.Ticker || '').toUpperCase());
+      if (pct === undefined) return '';
+      const n = runRankTopN(pct);
+      if (n > RUN_RANK_SHOW_TOP_PCT) return '';   // only the top slice gets a chip
+      return `<button type="button" class="run-rank-chip text-[0.55rem] px-1 rounded bg-slate-700/60 text-slate-300 font-bold ml-1" data-run-rank="${n}" title="Where this pick's 1-month return ranks among all of today's picks. Tap for the explanation." onclick="event.stopPropagation();__openHub('guide','run_rank')">1mo run top ${n}%</button>`;
     }
     // 'YYYY-MM-DD' -> 'M/D' (e.g. '2026-08-31' -> '8/31'). '' on anything unparseable —
     // caller omits the whole caveat clause rather than printing a garbled date.
@@ -4955,6 +5351,258 @@
       if (v >= 1e6) return '$' + (v / 1e6).toFixed(1) + 'M';
       if (v >= 1e3) return '$' + (v / 1e3).toFixed(0) + 'K';
       return '$' + v.toFixed(0);
+    }
+
+    // ── Pick filters (PICK-FILTERS, owner yes 2026-12-09) ──────────────────────────────────
+    // User-entered filters at the top of Picks and Morning. Facts only: the owner types their
+    // own criteria, the app applies them. AND between groups (dollar volume, ADR %, chips), OR
+    // within the chip group (a row passes if it carries ANY selected chip). Empty group = off.
+    // Missing data FAILS an active numeric filter (can't confirm the name meets the floor).
+    // ADR % = Finviz 'Volatility M' (average daily high-low range over the month, in %).
+    // Single-row functions of columns already in the row, so computed here, no CSV column.
+    const PICK_FILTERS_KEY = 'fvt_pick_filters_v1';
+    // Chip vocabulary = computePositionChips() labels + computeLaunchReady() labels.
+    const PICK_FILTER_CHIPS = ['At high', 'At 20MA', 'Near 50MA', 'Coiled', 'Near high, extended', 'Overhead'];
+    // Pick bucket (list_category) vocabulary + display names, in the Picks All-view order.
+    // PICK-FILTERS-NEXT (owner yes 2026-12-10). Not tunable — mirrors the selector's buckets.
+    const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
+    function normalizePickFilters(p) {
+      const num = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
+      const strs = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : [];
+      p = p || {};
+      return {
+        minDolVolM: num(p.minDolVolM), adrMin: num(p.adrMin), adrMax: num(p.adrMax),
+        earnDays: num(p.earnDays), maxExt20: num(p.maxExt20), maxExt50: num(p.maxExt50),
+        minFocus: num(p.minFocus),
+        priceMin: num(p.priceMin), priceMax: num(p.priceMax), maxOffHigh: num(p.maxOffHigh),
+        sectors: strs(p.sectors),   // not checked against the taxonomy: it may not be loaded yet
+        group: typeof p.group === 'string' && p.group ? p.group : null,
+        buckets: strs(p.buckets).filter(b => b in PICK_FILTER_BUCKETS),
+        chips: Array.isArray(p.chips) ? p.chips.filter(c => PICK_FILTER_CHIPS.includes(c)) : [],
+      };
+    }
+    function pickFiltersActiveCount(f) {
+      return (f.minDolVolM != null ? 1 : 0) + (f.adrMin != null || f.adrMax != null ? 1 : 0)
+        + (f.earnDays != null ? 1 : 0) + (f.maxExt20 != null || f.maxExt50 != null ? 1 : 0)
+        + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0)
+        + (f.priceMin != null || f.priceMax != null ? 1 : 0) + (f.maxOffHigh != null ? 1 : 0)
+        + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0);
+    }
+    // A pick's industry group = its `group` column (the industry the selector picked it from;
+    // equals Finviz `Industry` on every row today), falling back to `Industry`.
+    function pickRowGroup(r) { return (r && (r.group || r.Industry)) || ''; }
+    // Sector from finviz_sector_industry_map.json (state.taxonomy, loaded on demand by the bar).
+    // '' while the taxonomy isn't loaded or the industry isn't in it.
+    let _pfSectorIdx = null, _pfSectorIdxFor = null;
+    function pickRowSector(r) {
+      const tax = (typeof state !== 'undefined' && state.taxonomy) || null;
+      if (!tax) return '';
+      if (_pfSectorIdxFor !== tax) {
+        _pfSectorIdx = {};
+        Object.entries(tax).forEach(([sec, inds]) => (inds || []).forEach(i => { _pfSectorIdx[i] = sec; }));
+        _pfSectorIdxFor = tax;
+      }
+      return _pfSectorIdx[pickRowGroup(r)] || '';
+    }
+    // r: the row as the card shows it (Picks: basis-derived display row; Morning: the
+    // live-merged setupRowForCard row). launchLabel: the Launch-ready label the card shows —
+    // passed in because Morning computes it off the EOD row, not the merged one; undefined =
+    // compute from r. focusScore (0–1, or null = not a Focus candidate) comes from the caller's
+    // Focus map, scored on the pool BEFORE these filters so filtering never re-scores names.
+    // PICK-FILTERS-MORE (owner yes 2026-12-10):
+    //   earnDays N  — hide names whose next known earnings is 0..N days away. No known date
+    //                 (or a past/stale one) passes: it isn't "within N days" (see parseEarningsInfo).
+    //   maxExt20/50 — max ATRs above the 20MA / 50MA (atr_ext_20 / atr_ext_50 as the card's
+    //                 basis computes them). Missing = hidden; below the MA (negative) passes.
+    //   minFocus    — Focus score ≥ N (entered 0–100, like the card's "Focus 72%"). Names that
+    //                 aren't Focus candidates have no score and are hidden.
+    // PICK-FILTERS-NEXT (owner yes 2026-12-10):
+    //   priceMin/Max — the row's Price (Morning: the live price). Missing = hidden.
+    //   maxOffHigh N — within N% of the 52-week high (Finviz '52W High', e.g. -12% = 12% below).
+    //                  At/above the high passes. A finer version of the 'Overhead' chip (> 20%).
+    //   sectors[]    — OR within; sector via pickRowSector(). Unknown sector = hidden.
+    //   group        — one industry group (pickRowGroup). Set by the tape "N picks" badge too.
+    //   buckets[]    — OR within; the row's list_category (Rotation, Leaders, ...).
+    function passesPickFilters(r, f, launchLabel, focusScore) {
+      if (!r) return pickFiltersActiveCount(f) === 0;
+      if (f.minDolVolM != null) {
+        const dv = focusDollarVol(r);
+        if (isNaN(dv) || dv < f.minDolVolM * 1e6) return false;
+      }
+      if (f.adrMin != null || f.adrMax != null) {
+        const adr = _pPct(r['Volatility M']);
+        if (isNaN(adr)) return false;
+        if (f.adrMin != null && adr < f.adrMin) return false;
+        if (f.adrMax != null && adr > f.adrMax) return false;
+      }
+      if (f.earnDays != null) {
+        const e = parseEarningsInfo(r['Earnings']);
+        if (e && e.daysUntil >= 0 && e.daysUntil <= f.earnDays) return false;
+      }
+      if (f.maxExt20 != null || f.maxExt50 != null) {
+        const dm = deriveRiskMetrics(r, 'last');
+        const e20 = r.atr_ext_20 !== undefined ? _pF(r.atr_ext_20) : dm.atr_ext_20;
+        const e50 = r.atr_ext_20 !== undefined ? _pF(r.atr_ext_50) : dm.atr_ext_50;   // overlaid row → use its basis values
+        if (f.maxExt20 != null && (isNaN(e20) || e20 > f.maxExt20)) return false;
+        if (f.maxExt50 != null && (isNaN(e50) || e50 > f.maxExt50)) return false;
+      }
+      if (f.minFocus != null) {
+        if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;
+      }
+      if (f.priceMin != null || f.priceMax != null) {
+        const px = _pF(r.Price);
+        if (isNaN(px)) return false;
+        if (f.priceMin != null && px < f.priceMin) return false;
+        if (f.priceMax != null && px > f.priceMax) return false;
+      }
+      if (f.maxOffHigh != null) {
+        const off = -_pF(r['52W High']);   // % below the 52-week high; ≤ 0 = at/above it
+        if (isNaN(off) || off > f.maxOffHigh) return false;
+      }
+      if (f.sectors.length && !f.sectors.includes(pickRowSector(r))) return false;
+      if (f.group != null && pickRowGroup(r) !== f.group) return false;
+      if (f.buckets.length && !f.buckets.includes(r.list_category)) return false;
+      if (f.chips.length) {
+        const labels = computePositionChips(r).map(c => c.label);
+        const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(r) || {}).label;
+        if (lr) labels.push(lr);
+        if (!f.chips.some(c => labels.includes(c))) return false;
+      }
+      return true;
+    }
+    function loadPickFilters() {
+      try { state.pickFilters = normalizePickFilters(Object.assign(JSON.parse(localStorage.getItem(PICK_FILTERS_KEY) || '{}'), { group: null })); } catch (e) {}
+    }
+    function savePickFilters() {
+      // `group` is session-only (owner 2026-12-10): a tape-badge tap must not leave Picks narrowed
+      // to one group on the next visit. Stripped here and on load.
+      try { localStorage.setItem(PICK_FILTERS_KEY, JSON.stringify(Object.assign({}, state.pickFilters, { group: null }))); } catch (e) {}
+    }
+    function rerenderPickFilterTabs() {
+      // Only the visible tab; the other re-reads state.pickFilters on its next render.
+      if (state.tab === 'morning') renderMorning(); else renderPicks();
+    }
+    window.__setPickFilter = function (key, value) {
+      const f = Object.assign({}, state.pickFilters);
+      f[key] = value === '' ? null : value;
+      state.pickFilters = normalizePickFilters(f);
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    window.__togglePickFilterChip = function (label) {
+      const chips = state.pickFilters.chips.includes(label)
+        ? state.pickFilters.chips.filter(c => c !== label)
+        : state.pickFilters.chips.concat([label]);
+      state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { chips }));
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    window.__togglePickFilterList = function (key, value) {   // key: 'sectors' | 'buckets'
+      const cur = state.pickFilters[key] || [];
+      const next = cur.includes(value) ? cur.filter(x => x !== value) : cur.concat([value]);
+      state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { [key]: next }));
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    // TAPE-4: the tape's "N picks" badge and the group card's "View →" land on Picks filtered to
+    // that one group. Only the group filter changes; the owner's other saved filters stay. The group
+    // filter is session-only (not saved), so it's gone on the next app open.
+    function showPicksForGroup(name) {
+      state.pickFilters = normalizePickFilters(Object.assign({}, state.pickFilters, { group: name }));
+      savePickFilters();
+      switchTab('picks');
+    }
+    window.__clearPickFilters = function () {
+      state.pickFilters = normalizePickFilters({});
+      savePickFilters();
+      rerenderPickFilterTabs();
+    };
+    window.__togglePickFiltersOpen = function () {
+      state.pickFiltersOpen = !state.pickFiltersOpen;
+      rerenderPickFilterTabs();
+    };
+    // Filter bar. shown/total = rows after/before these filters (total = what the tab would show
+    // with no user filters). chipCounts: label -> rows in the unfiltered pool carrying it.
+    function pickFiltersBarHtml(shown, total, chipCounts) {
+      const f = state.pickFilters;
+      const n = pickFiltersActiveCount(f);
+      const open = state.pickFiltersOpen;
+      const v = x => (x == null ? '' : x);
+      const inp = 'w-14 bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200 tabular-nums';
+      const head = `<div class="flex items-center gap-2 text-xs">
+          <button class="px-3 py-1 rounded-full font-medium ${n ? 'bg-indigo-900/60 text-indigo-200' : 'bg-slate-700 text-slate-400'}" onclick="__togglePickFiltersOpen()">Filters${n ? ` · ${n} on` : ''} ${open ? '▴' : '▾'}</button>
+          ${n ? `<span class="text-slate-400 tabular-nums">${shown} of ${total} shown</span>
+          <button class="text-slate-500 hover:text-slate-300 underline" onclick="__clearPickFilters()">Clear</button>` : ''}
+        </div>`;
+      if (!open) return `<div class="mb-2">${head}</div>`;
+      if (state.taxonomy === null && !_pfTaxLoading) {   // sector chips need the taxonomy
+        _pfTaxLoading = true;
+        loadTaxonomy().then(() => { _pfTaxLoading = false; rerenderPickFilterTabs(); });
+      }
+      const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const cnt = chipCounts || {};
+      const listBtn = (key, value, label, n) => {
+        const on = f[key].includes(value);
+        return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" data-v="${esc(value)}" onclick="__togglePickFilterList('${key}', this.dataset.v)">${esc(label)}${n ? ` (${n})` : ''}</button>`;
+      };
+      const secCounts = cnt._sector || {}, grpCounts = cnt._group || {}, bktCounts = cnt._bucket || {};
+      const secList = [...new Set(Object.keys(secCounts).concat(f.sectors))].filter(Boolean).sort();
+      const bktList = Object.keys(PICK_FILTER_BUCKETS).filter(b => bktCounts[b] || f.buckets.includes(b));
+      const grpList = [...new Set(Object.keys(grpCounts).concat(f.group ? [f.group] : []))].filter(Boolean).sort();
+      const grpSel = `<select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200 max-w-[16rem]" onchange="__setPickFilter('group', this.value)">
+            <option value="">All groups</option>${grpList.map(g => `<option value="${esc(g)}"${g === f.group ? ' selected' : ''}>${esc(g)}${grpCounts[g] ? ` (${grpCounts[g]})` : ''}</option>`).join('')}</select>`;
+      const chipBtn = label => {
+        const on = f.chips.includes(label);
+        const c = chipCounts && chipCounts[label] ? ` (${chipCounts[label]})` : '';
+        return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" onclick="__togglePickFilterChip('${label}')">${label}${c}</button>`;
+      };
+      return `<div class="mb-2">${head}
+        <div class="mt-2 p-2 bg-slate-800/60 border border-slate-700 rounded-lg space-y-2 text-xs text-slate-400">
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="flex items-center gap-1">$ vol ≥ $<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.minDolVolM)}" placeholder="—" onchange="__setPickFilter('minDolVolM', this.value)">M</label>
+            <label class="flex items-center gap-1">ADR % <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.adrMin)}" placeholder="min" onchange="__setPickFilter('adrMin', this.value)">–<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.adrMax)}" placeholder="max" onchange="__setPickFilter('adrMax', this.value)"></label>
+            <label class="flex items-center gap-1">Focus ≥ <input type="number" min="0" max="100" step="any" inputmode="decimal" class="${inp}" value="${v(f.minFocus)}" placeholder="—" onchange="__setPickFilter('minFocus', this.value)">%</label>
+          </div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="flex items-center gap-1">ATRs above 20MA ≤ <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxExt20)}" placeholder="—" onchange="__setPickFilter('maxExt20', this.value)"></label>
+            <label class="flex items-center gap-1">50MA ≤ <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxExt50)}" placeholder="—" onchange="__setPickFilter('maxExt50', this.value)"></label>
+            <label class="flex items-center gap-1">Hide earnings within <input type="number" min="0" step="1" inputmode="numeric" class="${inp}" value="${v(f.earnDays)}" placeholder="—" onchange="__setPickFilter('earnDays', this.value)">days</label>
+          </div>
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="flex items-center gap-1">Price $<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.priceMin)}" placeholder="min" onchange="__setPickFilter('priceMin', this.value)">–<input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.priceMax)}" placeholder="max" onchange="__setPickFilter('priceMax', this.value)"></label>
+            <label class="flex items-center gap-1">Within <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxOffHigh)}" placeholder="—" onchange="__setPickFilter('maxOffHigh', this.value)">% of 52W high</label>
+            <label class="flex items-center gap-1">Group ${grpSel}</label>
+          </div>
+          ${bktList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Bucket (any):</span>${bktList.map(b => listBtn('buckets', b, PICK_FILTER_BUCKETS[b], bktCounts[b])).join('')}</div>` : ''}
+          ${secList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Sector (any):</span>${secList.map(sc => listBtn('sectors', sc, sc, secCounts[sc])).join('')}</div>` : ''}
+          <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
+          <div class="text-[10px] text-slate-500">$ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
+        </div></div>`;
+    }
+    let _pfTaxLoading = false;
+    // Section-header count (PICK-FILTERS-COUNTS, owner yes 2026-12-10): with any pick filter on,
+    // "1 of 2 names" (shown / before your filters) so you see how much the filters cut each
+    // section; with none on, just "2 names" as before. noun = [singular, plural] or null.
+    function pickSectionCount(shown, total, noun) {
+      const word = noun ? ' ' + (((pickFiltersActiveCount(state.pickFilters) ? total : shown) === 1) ? noun[0] : noun[1]) : '';
+      return pickFiltersActiveCount(state.pickFilters) ? `${shown} of ${total}${word}` : `${shown}${word}`;
+    }
+    // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
+    // sector chips, group dropdown and bucket chips. Labels never start with '_'.
+    function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
+      const out = { _sector: {}, _group: {}, _bucket: {} };
+      const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
+      items.forEach(({ row, launchLabel }) => {
+        if (!row) return;
+        bump(out._sector, pickRowSector(row));
+        bump(out._group, pickRowGroup(row));
+        bump(out._bucket, row.list_category);
+        const labels = computePositionChips(row).map(c => c.label);
+        const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(row) || {}).label;
+        if (lr) labels.push(lr);
+        labels.forEach(l => { out[l] = (out[l] || 0) + 1; });
+      });
+      return out;
     }
 
     // Finviz "Earnings" column: "Mon DD", optionally suffixed "/a" (after close) or "/b"
@@ -5729,6 +6377,16 @@
 
         riskHtml = `
           <div id="risk-panel-${key}" class="${startExpanded ? '' : 'hidden '}px-3 pb-3 pt-1 bg-slate-800/40 border-t border-slate-700/30 text-xs" data-row-json='${rowDataJson}'>
+            <div class="pb-1.5 mb-2 border-b border-slate-700/30">
+            ${chartToggleFooterHtml(
+              'pick-chart-wrap-' + key, 'pick-chart-panel-' + key,
+              `__togglePickChart('${key}','${expandKey.replace(/'/g, "\\'")}','${ticker.replace(/'/g, "\\'")}')`,
+              state.picksChartOpen.has(expandKey),
+              state.picksChartOpen.has(expandKey) ? tradingViewChartHtml(ticker) : '',
+              'pick-chart-toggle',
+              ` data-key="${key}" data-expand-key="${escapeHtml(expandKey)}" data-ticker="${escapeHtml(ticker)}"`
+            )}
+            </div>
             <div class="flex flex-wrap gap-x-4 gap-y-1 pb-1.5 mb-2 border-b border-slate-700/30">
               <div><span class="text-slate-500">Avg $ Vol</span> <span class="text-slate-300 font-medium">${fmtDollarVol(avgDolVol)}</span></div>
               <div><span class="text-slate-500">Earnings</span> <span class="${earningsColorCls} font-medium">${earningsStr}</span></div>
@@ -5752,17 +6410,16 @@
               ${r.group ? `<a href="${escapeHtml(buildScreenerUrl('ind', slugifyGroup(r.group)))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Peers in group ↗</a>` : ''}
               ${quickWatchButtonHtml(ticker, 'qw_pick_' + key)}
             </div>
-            ${chartToggleFooterHtml(
-              'pick-chart-wrap-' + key, 'pick-chart-panel-' + key,
-              `__togglePickChart('${key}','${expandKey.replace(/'/g, "\\'")}','${ticker.replace(/'/g, "\\'")}')`,
-              state.picksChartOpen.has(expandKey),
-              state.picksChartOpen.has(expandKey) ? tradingViewChartHtml(ticker) : '',
-              'pick-chart-toggle',
-              ` data-key="${key}" data-expand-key="${escapeHtml(expandKey)}" data-ticker="${escapeHtml(ticker)}"`
-            )}
             <div id="quickwatch-panel-qw_pick_${key}">${quickWatchPanelHtml(ticker, 'qw_pick_' + key)}</div>
           </div>`;
       }
+
+      // BURST-CHIP-WRAP (2026-12-10): the wide chips (Ariel, launch-ready, position, 3-up burst)
+      // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
+      // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
+      // "4.7×"). The short Focus score and E badges stay beside the ticker.
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${runRankChipHtml(r)}`;
+      const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
 
@@ -5772,9 +6429,9 @@
         </div>` : '';
 
       return `<div>
-        <div class="flex items-center gap-2 px-3 py-2 ${opts.showGroupSubtitle && r.group ? 'pb-0.5' : 'border-b border-slate-700/40 last:border-0'}" ${rowClick}>
+        <div class="flex items-center gap-2 px-3 py-2 ${(opts.showGroupSubtitle && r.group) || rowChipsHtml ? 'pb-0.5' : rowBorderCls}" ${rowClick}>
           <div class="w-16 flex-shrink-0">
-            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}</div>
+            <div class="text-xs font-bold text-white leading-tight whitespace-nowrap">${ticker}${scoreBadge}${earningsRowBadge}</div>
             <div class="text-xs text-slate-400 truncate leading-tight">${company}</div>
           </div>
           <div class="w-12 flex-shrink-0 text-right">
@@ -5801,6 +6458,7 @@
           </div>
           ${chevronHtml}
         </div>
+        ${rowChipsHtml ? `<div class="flex flex-wrap items-center gap-y-0.5 -ml-1 pl-3 pr-3 pb-1.5 ${opts.showGroupSubtitle && r.group ? '' : rowBorderCls}" ${rowClick}>${rowChipsHtml}</div>` : ''}
         ${groupSubtitleHtml}
         ${riskHtml}
       </div>`;
@@ -6074,7 +6732,22 @@
       // back to Last just re-derives fresh spreads on the next renderPicks() call. Only
       // atr_ext_50/atr_ext_20/risk_20ma_pct/risk_50ma_pct/sma20Price/sma50Price/risk*DolPerSh/P
       // are overridden; range_atr, grp_*, stage2, RSI, perf columns etc. pass through as-is (§3).
-      const displayRows = displayRowsRaw.map(r => ({ ...r, ...deriveRiskMetrics(r, state.picksBasis) }));
+      const displayRowsAll = displayRowsRaw.map(r => ({ ...r, ...deriveRiskMetrics(r, state.picksBasis) }));
+      // Pick filters (PICK-FILTERS) — user's own criteria, applied after the basis overlay so
+      // chips match what each card shows. Applies in both All and Focus.
+      // Focus scores are computed on the PRE-filter pool (displayRowsAll) so a user filter never
+      // re-scores the names it keeps; the Focus ≥ filter, All-view badges and Focus ranking all
+      // read this one map (key = ticker_category, same as the All-view badge lookup).
+      const pfKey = r => (r.ticker || r.Ticker || '') + '_' + (r.list_category || '');
+      const preFilterScored = computeFocusScores(displayRowsAll.filter(isFocusEligible));
+      const preFilterFocus = new Map(preFilterScored.map(s => [pfKey(s.r), s]));
+      const displayRows = displayRowsAll.filter(r => {
+        const s = preFilterFocus.get(pfKey(r));
+        return passesPickFilters(r, state.pickFilters, undefined, s ? s.score : null);
+      });
+      const filtersEl = document.getElementById('picks-filters');
+      if (filtersEl) filtersEl.innerHTML = pickFiltersBarHtml(displayRows.length, displayRowsAll.length,
+        pickFilterChipCounts(displayRowsAll.map(r => ({ row: r }))));
 
       // Sync toggle button appearance
       const isAll = state.picksView !== 'focus';
@@ -6103,6 +6776,10 @@
         }
       });
 
+      if (displayRows.length === 0 && displayRowsAll.length > 0) {
+        el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>';
+        return;
+      }
       if (displayRows.length === 0) {
         el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No Ariel matches in today\'s picks — not unusual, it\'s a narrow cut of an already-curated list.</p>';
         return;
@@ -6128,7 +6805,8 @@
           return;
         }
 
-        const scored = computeFocusScores(candidates);
+        const keep = new Set(candidates.map(pfKey));
+        const scored = preFilterScored.filter(s => keep.has(pfKey(s.r)));
         scored.sort((a, b) => b.score - a.score);
 
         const focusNote = `<div class="mb-4 px-3 py-2.5 bg-indigo-950/50 border border-indigo-800/40 rounded-lg text-xs text-indigo-200/80 leading-relaxed">
@@ -6170,8 +6848,7 @@
       // ── All view ───────────────────────────────────────────────────────────
       // Pre-compute Focus scores for qualifying stocks so All view can show score badges.
       const allFocusCandidates = displayRows.filter(isFocusEligible);
-      const allFocusScored = computeFocusScores(allFocusCandidates);
-      const focusScoreMap = new Map(allFocusScored.map(s => [s.r.ticker + '_' + (s.r.list_category || ''), s]));
+      const focusScoreMap = new Map(allFocusCandidates.map(r => [r.ticker + '_' + (r.list_category || ''), preFilterFocus.get(pfKey(r))]).filter(([, s]) => s));
 
       // Grouped: category → industry → stocks, sorted least-extended first within each group.
       const CAT_ORDER  = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
@@ -6185,6 +6862,13 @@
         all_green:  'bg-green-900 text-green-200',
       };
 
+      // Pre-filter section sizes (before the Filters panel) for the "X of Y names" headers.
+      const preCat = {}, preGrp = {};
+      for (const r of displayRowsAll) {
+        const c = r.list_category || 'unknown', g = r.group || 'Unknown';
+        preCat[c] = (preCat[c] || 0) + 1;
+        preGrp[c + '|' + g] = (preGrp[c + '|' + g] || 0) + 1;
+      }
       const catMap = {};
       for (const r of displayRows) {
         const cat = r.list_category || 'unknown';
@@ -6251,7 +6935,7 @@
         html += `<div class="mb-5">
           <div class="flex items-center gap-2 mb-2 px-1">
             <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${catColor}">${catLabel}</span>
-            <span class="text-xs text-slate-500">${totalStocks} name${totalStocks !== 1 ? 's' : ''}</span>
+            <span class="text-xs text-slate-500 tabular-nums">${pickSectionCount(totalStocks, preCat[cat] || totalStocks, ['name', 'names'])}</span>
           </div>`;
 
         for (const grp of Object.keys(groups).sort()) {
@@ -6266,7 +6950,7 @@
             <div class="px-3 py-2 bg-slate-800 border-b border-slate-700">
               <div class="flex items-center justify-between">
                 <button data-pick-group-lookup="${escapeHtml(grp)}" class="text-xs font-medium text-slate-200 truncate hover:text-indigo-300 transition-colors text-left">${escapeHtml(grp)} ›</button>
-                <span class="text-xs text-slate-500 ml-2 flex-shrink-0 whitespace-nowrap">${stocks.length} name${stocks.length !== 1 ? 's' : ''} · <a href="${escapeHtml(grpChartsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors" onclick="event.stopPropagation()">Charts ↗</a></span>
+                <span class="text-xs text-slate-500 ml-2 flex-shrink-0 whitespace-nowrap tabular-nums">${pickSectionCount(stocks.length, preGrp[cat + '|' + grp] || stocks.length, ['name', 'names'])} · <a href="${escapeHtml(grpChartsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors" onclick="event.stopPropagation()">Charts ↗</a></span>
               </div>
               ${grpChips ? `<div class="flex items-center gap-1 flex-wrap mt-1">${grpChips}</div>` : ''}
             </div>`;
@@ -6530,7 +7214,8 @@
         default: // no_quote
           return _mNote('Morning feed missed this ticker — shown explicitly, never silently dropped.');
       }
-      return body + morningChartAffordance(r.ticker);
+      // Chart sits first, right under the card header (owner ask 2026-12-09); Watch stays last.
+      return morningChartAffordance(r.ticker) + body + morningWatchAffordance(r.ticker);
     }
 
     // Chart toggle + lazy-load panel for a Morning card, reusing the same TradingView
@@ -6541,15 +7226,22 @@
     function morningChartAffordance(ticker) {
       const isOpen = state.morningChartOpen.has(ticker);
       const tickerJs = ticker.replace(/'/g, "\\'");
-      const qwMountKey = 'qw_morning_' + ticker;
       return `
-        <div class="mt-2 pt-2 border-t border-slate-700/50">
+        <div class="mb-2 pb-2 border-b border-slate-700/50">
           ${chartToggleFooterHtml(
             'morning-chart-wrap-' + escapeHtml(ticker), 'morning-chart-panel-' + escapeHtml(ticker),
             `__toggleMorningChart('${tickerJs}')`, isOpen,
             isOpen ? tradingViewChartHtml(ticker) : '',
             'morning-chart-toggle', ` data-ticker="${escapeHtml(ticker)}"`
           )}
+        </div>`;
+    }
+
+    // Watch button + panel for a Morning card — stays at the bottom while the chart moved up.
+    function morningWatchAffordance(ticker) {
+      const qwMountKey = 'qw_morning_' + ticker;
+      return `
+        <div class="mt-2 pt-2 border-t border-slate-700/50">
           ${quickWatchButtonHtml(ticker, qwMountKey)}
           <div id="quickwatch-panel-${escapeHtml(qwMountKey)}">${quickWatchPanelHtml(ticker, qwMountKey)}</div>
         </div>`;
@@ -7159,7 +7851,11 @@
     // Picks would see "+ Watch" on every row even for tickers already watched. Best-effort,
     // non-blocking; onLoaded (optional) re-renders the calling view once the fetch lands.
     function ensureWatchlistLoaded(onLoaded) {
-      if (!posIsSignedIn() || state.watchlistData !== null || state.watchlistLoading) return;
+      // WATCHLIST-LOOP (2026-12-11): stop after a failed load. loadWatchlist() leaves
+      // watchlistData null on error, so without the watchlistError check every re-render
+      // re-fetched and re-rendered again, forever (Lookup buttons were rebuilt mid-click).
+      // The watchlist's "Try again" button and __refresh() clear the flag to retry.
+      if (!posIsSignedIn() || state.watchlistData !== null || state.watchlistLoading || state.watchlistError) return;
       state.watchlistLoading = true;
       loadWatchlist().finally(() => {
         state.watchlistLoading = false;
@@ -7507,6 +8203,7 @@
       if (ok) {
         state.positionsData = null;
         state.watchlistData = null;
+        state.watchlistError = false;
         state.precloseData = null;
         renderPositions();
       } else if (errEl) {
@@ -7521,6 +8218,15 @@
       state.watchlistData = null;
       state.precloseData = null;
       renderPositions();
+    };
+
+    // WS5-WATCHADD-FIX: the watchlist "Try again" button used to inline `state.…` and call
+    // IIFE-scoped loadWatchlist/renderWatchlistSection; inline handlers run in global scope, so
+    // it threw ReferenceError. Route through window like every other inline handler.
+    window.watchlistRetryLoad = function () {
+      state.watchlistData = null;
+      state.watchlistError = false;
+      loadWatchlist(true).then(renderWatchlistSection);
     };
 
     window.posRetryLoad = function () {
@@ -9184,7 +9890,7 @@
         el.innerHTML = head + `
           <div class="text-center py-4">
             <p class="text-slate-400 text-xs">Couldn't load your watchlist.</p>
-            <button onclick="state.watchlistData=null;state.watchlistError=false;loadWatchlist(true).then(renderWatchlistSection);" class="mt-1 text-xs text-sky-400 underline">Try again</button>
+            <button onclick="watchlistRetryLoad()" class="mt-1 text-xs text-sky-400 underline">Try again</button>
           </div>`;
         return;
       }
@@ -9837,9 +10543,11 @@
         const focusScore = _morningFocusMap.has(r.ticker) ? _morningFocusMap.get(r.ticker) : null;
         const atrLodRaw = parseFloat(r.atr_from_lod);
         const relVolRaw = _pF(r['Rel Volume']);
+        const setupRow = setupRowForCard(r.ticker, r0);
         return {
           r0, r, meta, launchReady, focusScore,
-          posChips: positionChipsHtml(setupRowForCard(r.ticker, r0)),   // live-merged, see setupRowForCard
+          setupRow,
+          posChips: positionChipsHtml(setupRow),   // live-merged, see setupRowForCard
           atrLod: isNaN(atrLodRaw) ? null : atrLodRaw,
           relVol: isNaN(relVolRaw) ? null : relVolRaw,
         };
@@ -9848,17 +10556,28 @@
       // Launch-ready filter — independent axis from sort (docs/CLAUDE.md § Morning tab).
       // Counts on the filter pills themselves are computed off `enriched` (the unfiltered
       // pool), not `filtered`, so a pill always shows how many rows selecting it would show.
-      const filterVal = state.morningLaunchFilter;
-      const filtered = filterVal === 'all'
-        ? enriched
-        : enriched.filter(e => e.launchReady && e.launchReady.label === filterVal);
-
-      const launchFilterBar = morningLaunchFilterHtml(enriched);
+      // Pick filters (PICK-FILTERS, shared with the Picks tab) — replaced the single-select
+      // launch-ready "Setup:" row 2026-12-09 (its labels are now multi-select chips here).
+      // Rows are tested on the live-merged setupRow (what the card's chips show); the launch
+      // label is the EOD one the card shows. A row with no picks history and no fresh scrape
+      // (setupRow empty) fails any active filter.
+      const pf = state.pickFilters;
+      // Distances are re-derived on the live-merged row (fresh Price/SMA%), on the Last basis.
+      const pfItems = enriched.map(e => {
+        const row = Object.keys(e.setupRow).length ? e.setupRow : null;
+        // list_category/group from the Morning row itself (the joined EOD row may be another bucket's).
+        return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last'),
+                              list_category: e.r0.list_category || row.list_category,
+                              group: e.r0.group || row.group } : null,
+                 launchLabel: e.launchReady ? e.launchReady.label : null };
+      });
+      const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel, e.focusScore));
+      const launchFilterBar = pickFiltersBarHtml(filtered.length, enriched.length, pickFilterChipCounts(pfItems));
       const sortBar = morningSortBarHtml();
 
       if (filtered.length === 0) {
         el.innerHTML = toggle + header + launchFilterBar + sortBar +
-          `<p class="text-slate-400 text-sm text-center py-8">No ${escapeHtml(filterVal)} setups right now — try All.</p>`;
+          `<p class="text-slate-400 text-sm text-center py-8">No picks match your filters. <button class="underline" onclick="__clearPickFilters()">Clear filters</button></p>`;
         return;
       }
 
@@ -9894,6 +10613,8 @@
           return oa - ob || a.localeCompare(b);
         });
 
+        const preStatus = {};   // pre-filter bucket sizes for the "(X of Y)" headers
+        enriched.forEach(e => { preStatus[e.r.status] = (preStatus[e.r.status] || 0) + 1; });
         const miniNav = morningMiniNavHtml(bucketOrder, buckets);
         bodyHtml = miniNav + bucketOrder.map(status => {
           const entries = sortMorningEntries(buckets.get(status), state.morningSort);
@@ -9902,7 +10623,7 @@
           return `
             <div id="morning-bucket-${status}" class="mb-2">
               <button onclick="__toggleMorningBucket('${status}')" class="w-full flex items-center justify-between px-1 py-1.5 text-xs font-semibold text-slate-300">
-                <span>${meta.label} <span class="text-slate-500 font-normal tabular-nums">(${entries.length})</span></span>
+                <span>${meta.label} <span class="text-slate-500 font-normal tabular-nums">(${pickSectionCount(entries.length, preStatus[status] || entries.length, null)})</span></span>
                 <span class="text-slate-500">${collapsed ? '▸' : '▾'}</span>
               </button>
               ${collapsed ? '' : `<div class="space-y-2">${entries.map(e => morningCardHtml(e, deltaChip)).join('')}</div>`}
@@ -9978,20 +10699,6 @@
       return [...entries].sort(byTicker); // 'az'
     }
 
-    // Launch-ready filter pill row (independent axis from sort — see docs/CLAUDE.md § Morning
-    // tab). Counts reflect the full enriched pool so a pill always previews what selecting it
-    // would show, not what's currently visible under some OTHER already-active filter.
-    function morningLaunchFilterHtml(enriched) {
-      const counts = { Coiled: 0, 'Near high, extended': 0, Overhead: 0 };
-      enriched.forEach(e => { if (e.launchReady && counts[e.launchReady.label] !== undefined) counts[e.launchReady.label]++; });
-      const opt = (v, label) => {
-        const on = state.morningLaunchFilter === v;
-        return `<button class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningLaunchFilter('${v}')">${label}</button>`;
-      };
-      const withCount = (label, n) => n > 0 ? `${label} (${n})` : label;
-      return `<div class="flex items-center gap-1 mb-2 flex-wrap"><span class="text-xs text-slate-500 mr-1">Setup:</span>${opt('all', 'All')}${opt('Coiled', withCount('Coiled', counts.Coiled))}${opt('Near high, extended', withCount('Near high, extended', counts['Near high, extended']))}${opt('Overhead', withCount('Overhead', counts.Overhead))}</div>`;
-    }
-
     // Sort-mode pill row. The Rel-volume scope switch (In bucket / All) only renders when Rel
     // volume is the active sort — keeping the primary row at a constant 4 pills on a tab that's
     // already stacking the Read toggle + subtabs + this filter row above the first card.
@@ -10027,10 +10734,6 @@
     };
     window.__setMorningSortScope = function (v) {
       state.morningSortScope = v;
-      renderMorning();
-    };
-    window.__setMorningLaunchFilter = function (v) {
-      state.morningLaunchFilter = v;
       renderMorning();
     };
     window.__toggleMorningBucket = function (status) {
@@ -10083,6 +10786,11 @@
     }
 
     // ── UI wiring ──────────────────────────────────────────────────────────
+
+    // INLINE-HANDLER-SCOPE (2026-12-11): four "Positions tab" links call switchTab() from an
+    // inline onclick, which runs in global scope; switchTab lives inside this closure, so those
+    // links threw ReferenceError. Expose it (function declarations hoist, so this is safe here).
+    window.switchTab = switchTab;
 
     function switchTab(tab) {
       // Save the outgoing tab's scroll position so it can be restored on return.
@@ -10255,8 +10963,10 @@
     // filter needed — and `group` is the plain lead column holding the selecting
     // group's name (not one of the frozen grp_* attribution columns).
     function picksFromGroupToday(name) {
+      // Count what the Picks tab will show for this group (base filter applied), so the tape
+      // badge / group card number matches the list it jumps to (TAPE-4).
       const rows = state.picksData || [];
-      return rows.filter(r => r.group === name).length;
+      return rows.filter(r => r.group === name && passesPicksBaseFilter(r)).length;
     }
 
     function renderGroupPeekBody(name, groupKey) {
@@ -10293,7 +11003,7 @@
       const picksLink = document.getElementById('peek-picks-link');
       if (picksLink) picksLink.addEventListener('click', () => {
         closeGroupPeek();
-        switchTab('picks');
+        showPicksForGroup(name);
       });
     }
 
@@ -10570,14 +11280,14 @@
       const metrics = GUIDE.metrics.map(m => `
         <details id="guide-${m.id}" class="guide-entry rounded-xl bg-slate-800/60 border border-slate-700 mb-1.5"
                  data-tabs="${escapeHtml((m.tabs || []).join(' '))}"
-                 data-text="${escapeHtml((m.label + ' ' + m.oneLiner + ' ' + m.detail).toLowerCase())}">
+                 data-text="${escapeHtml((m.label + ' ' + m.oneLiner + ' ' + [].concat(m.detail).join(' ')).toLowerCase())}">
           <summary class="text-sm px-3 py-2.5 flex items-center justify-between">
             <span class="text-slate-200 font-medium">${escapeHtml(m.label)}</span>
             <span class="glossary-chevron text-slate-500">›</span>
           </summary>
           <div class="px-3 pb-3 space-y-1.5">
             <p class="text-sm text-slate-300">${escapeHtml(m.oneLiner)}</p>
-            <p class="text-xs text-slate-500">${escapeHtml(m.detail)}</p>
+            ${[].concat(m.detail).map(d => `<p class="text-xs text-slate-500">${escapeHtml(d)}</p>`).join('')}
           </div>
         </details>`).join('');
       const howto = GUIDE.howto.map(s =>
@@ -10651,6 +11361,9 @@
       state.latestSnapshotDate = null;
       state.currentAiDate = null;
       state.spendData = null;
+      state.participationData = null;
+      state.participationThemeData = null;
+      state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];
       const nav = document.getElementById('ai-date-nav');
@@ -10776,7 +11489,7 @@
     // Delegated: market tape chips re-render on every renderToday() pass.
     document.getElementById('market-tape').addEventListener('click', e => {
       const pk = e.target.closest('.tape-chip-picks');
-      if (pk) { e.stopPropagation(); switchTab('picks'); return; }
+      if (pk) { e.stopPropagation(); showPicksForGroup(pk.dataset.name); return; }
       const chip = e.target.closest('.tape-chip');
       if (chip) openGroupPeek(chip.dataset.name, 'industries');
     });
@@ -10968,6 +11681,7 @@
     // ── Boot ───────────────────────────────────────────────────────────────
 
     loadPrefs();
+    loadPickFilters();
     initUIFromState();
     loadAndRender();
     updateTabBarPosition();

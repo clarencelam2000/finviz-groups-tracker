@@ -15,6 +15,13 @@ The core idea: track *changes* in sector/industry rankings over time (5/10/20/50
 pip install -r requirements.txt
 playwright install chromium
 
+# Cloud sessions: the environment setup script (2026-12-11) pip-installs the test deps
+# (google-genai, pytz, pyyaml, playwright, lxml, ...) unpinned, because the pinned
+# lxml/pandas in requirements.txt don't build on the container's Python 3.13. If
+# test_generate_ai.py fails with "No module named google.genai", the script didn't run:
+#   pip install "google-genai>=2.8.0,<3.0.0" pytz pyyaml beautifulsoup4 lxml requests playwright
+# CI (tests.yml) uses Python 3.12 + requirements-test.txt and is unaffected.
+
 # Daily manual run
 python scripts/collect.py          # ~2-4 min; appends to data/*/snapshots.csv
 python scripts/compute_deltas.py   # ~5 sec; appends to data/*/deltas.csv
@@ -37,6 +44,7 @@ python scripts/export_db.py
 |--------|-------------|----------------|
 | `scripts/collect.py` | Playwright scraper; appends to snapshot CSVs; deduplicates on `(date, name)` | ~200–250 |
 | `scripts/compute_deltas.py` | Computes ranks, trading-day deltas (5/10/20/50), and momentum variants; appends to delta CSVs. Accepts `--date YYYY-MM-DD` | ~300–400 |
+| `scripts/pipeline_checks.py` | REPO-GUARDS-4 fail-loud checks run by `collect.py` (before evicting today's rows) and `compute_deltas.py` (before touching deltas.csv): date is a trading day, row count inside `EXPECTED_ROWS` (sector 10–12, industry 130–160), no duplicate/blank names, perf_day not all empty, ranks in 1..n. A failing check raises, so the step goes red and earlier rows stay. | ~60 |
 | `scripts/generate_ai.py` | Gemini AI analysis from latest deltas; writes `data/ai/YYYY-MM-DD.json`. Model `gemini-3.8-flash` at `THINKING_LEVEL="low"`. Auth: Vertex express key (GOOGLE_API_KEY) > Vertex ADC > AI Studio (GEMINI_API_KEY). Supports `--preview` (no API), `--capture` (Tier-2 debug). **Spend controls (AI-WALLET):** `AI_DISABLED=1` kill switch, `MAX_API_CALLS_PER_RUN` runaway guard, input-diff dedupe of redundant runs, and per-run actual-cost logging → `data/ai/spend.json`. See `scripts/CLAUDE.md` § AI spend controls. | ~1300 |
 | `scripts/ai_cost.py` | Reusable cost meter: date-aware Gemini pricing (`price_for`, handles the 2027-01-01 intro-price cliff) + `cost_of_usage`. Shared by `generate_ai.py` now and the AI-NEXT workstream later. | ~60 |
 | `scripts/export_db.py` | Exports CSVs → SQLite (`finviz_groups.db`) + Parquet in `./exports/` (not committed) | ~150 |
@@ -47,6 +55,8 @@ python scripts/export_db.py
 | `scripts/analyze_atrp.py` | ATRP regime outcome study: do picks with elevated ATRP (ATR % of price vs its own 50-day average) do worse over 1/3/5/10 sessions, in % and in ATR units, by SPY regime? Live ATRP per ticker comes from `price_history.atrp_stats()` → DERIVED `data/picks/atrp_latest.json` each EOD picks run (constants `ATRP_ATR_PERIOD`/`ATRP_WARMUP_BARS`/`ATRP_AVG_WINDOW`; no PWA threshold: facts only). See `knowledge/atrp-regime-study-2026-12.md` and `knowledge/atrp-sensitivity-2026-12.md`. | ~150 |
 | `scripts/analyze_r_expectancy.py` | R-multiple expectancy per pick by entry setup (issue #404): prior-day-high break, undercut and rally (prior low / 21EMA / 50SMA / swing low), 30m opening-range-high break, 30m pivot (V6b); 5-minute versions (`pdh5`/`orh5`/`uar5_*`, Yahoo 5m cached in `exports/r_expectancy/bars5m/`, `INTRADAY_CHART_URL`, ~60 days only); management `EXIT_RULES` = stop or close below 21EMA / 50SMA, `engine` (port of `advance.js`, `ENGINE_*` mirror `ENGINE_CONFIG`), `ariel` (`ARIEL_*`). `scripts/search_r_criteria.py` scores every filter/filter pair, ranked by the worse chronological half (`MIN_TRADES`/`MIN_DATES`, tail counts at `TAIL_R` 10R; noise line = 95th pct of `NOISE_SHUFFLES` 20 shuffled runs). `scripts/analyze_r_in_trade.py` tests day-1/day-2 close facts against the rest of the trade (management, not entry). Yahoo daily bars cached in gitignored `exports/r_expectancy/`, 30m bars read from the `bars` branch. R is after `SLIPPAGE_ATR` (0.02 ATR per side; tight U&R stops keep their large R — owner 2026-12-06; replaced the 0.25-ATR `MIN_RISK_ATR` floor, now 0); `atr_ret` is the cross-setup number. App feature inventory: `knowledge/app-feature-inventory.md`. Research only; results in `knowledge/r-expectancy-2026-12.md`. | ~600 |
 | `scripts/bars_scoreboard.py` | Weekly entry scoreboard (BARS-SCOREBOARD): reruns the 30m-bar entry study (prior-low and key-MA undercut & rally, ORB, 21EMA tap, VWAP reclaim, pullback reversal, 10:05/15:30 triggers) over every pick day in the `bars` archive; writes one JSON (edge vs the 10:00 basket, fixed A–D grade, history). Research only: no repo writes; a Claude routine puts the JSON on the owner's cockpit page. Constants (`HORIZON`, `STOP_BUFFER_ATR`, `SPLIT_TOLERANCE`, `BAR_SCALE_TOLERANCE`, `READ_PRICE_SLACK_ATR`, `GRADE_*`, `PHASE_*`, `STUDY_VERSION`) are in-file and in README. See `knowledge/bars-entry-study-2026-12.md`. | ~400 |
+| `scripts/theme_breadth.py` | Industry participation (THEME-BREADTH, owner yes 2026-12-10): % of each Finviz industry's largest stocks (≥ `MEMBER_MIN_CAP_M` $1B, top `MEMBER_TOP_N` 40) closing above SMA(10) / EMA(21). Members from the Finviz screener weekly (`MEMBERS_MAX_AGE_DAYS` 7; plain HTTP, then Chromium, else keep old file), closes from Yahoo spark (`SPARK_BATCH` 20). Upserts `data/themes/breadth.csv`, writes DERIVED `breadth_recent.json` (`RECENT_SESSIONS` 130). Daily run rewrites last `WRITE_SESSIONS` (5). Rows start `EMA_WARMUP_BARS` (63) sessions after a name's first close; a member refresh with more than `FINVIZ_MAX_FAILED_INDUSTRIES` (10) failed industries counts as blocked (old file kept). `--backfill [--bars-cache DIR]`. Workflow `theme_breadth.yml` (after Daily Picks). Themes (THEME-BREADTH-THEMES): same read for Finviz's 40 themes (`f=theme_<value>`, up to `THEME_MAX_PAGES` 10 pages), stocks in more than `THEME_MAX_SHARED` (3) themes dropped at compute time; `--types industry,theme`; a run refreshes at most one member file. Thrust/broad-thrust logic is client-side (`PART_*` in `docs/index.html`). Research: `knowledge/theme-breadth-overheat-2026-12.md`. | ~350 |
+| `scripts/dev/pwa_smoke.js` | PWA smoke check (DEV-SMOKE): phone viewport, clicks every tab, reports console errors / NaN text / overflow / failed requests, screenshots; live URL by default or a local `docs/` server. Run before a `docs/` PR and after merge (`pwa-check` skill). CI `pwa_smoke.yml` runs it on `docs/` PRs, on `docs/` pushes to default (live, waits for the deploy) and weekday evenings (live, after EOD data). Constants `DEFAULT_URL`, `DEVICE`, `TAB_SETTLE_MS`, `OUT_DIR`, `SMOKE_REQUESTS_FAIL`. | ~80 |
 | `scripts/validate_data.py` | Data contract check (CI-GATES): headers, unique keys, no weekend/holiday dates, rows per date (`SECTORS_PER_DATE`, `INDUSTRIES_MIN_PER_DATE`), deltas for every snapshot date (`KNOWN_DELTA_GAPS`), ranges, `picks_latest` = newest history slice, JSON parses; `--base <ref>` adds the append-only check. Runs in the PR `test` job and after every data job (`validate_data.yml`). See `OPS.md`. | ~200 |
 | `scripts/merge_tier.py` | Labels each PR auto / watched / owner (`PATH_RULES`, `SENSITIVE_JS_FUNCS` + their callees, threshold constants from `docs/CLAUDE.md`, test-weakening checks). CI runs the base branch's copy. See `OPS.md` § 1. | ~250 |
 | `scripts/check_static.py` | `node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json`/`manifest.json` (`lint` job). | ~60 |
@@ -75,6 +85,12 @@ data/
     snapshots.csv    # append-only; one row per (date, ticker) for BENCH_TICKERS (SPY/QQQ/IWM); raw perf_* (never spread-only) + full quote-page field set (issue #419)
   finviz_sector_industry_map.json  # static; sector→industry containment tree; re-seed if Finviz restructures
   finviz_sector_industry_map.csv   # flat (finviz_sector, finviz_industry) pairs; for pandas joins
+  themes/
+    breadth.csv               # upsert on (date, basket_type, basket): pct_above_10sma, pct_above_21ema, n (basket_type "industry" or "theme"; history backfilled with TODAY's members = survivorship)
+    breadth_recent.json       # DERIVED: last 130 sessions, wide layout, read by the PWA Participation view
+    industry_members.json     # weekly: per industry, up to 40 largest $1B+ tickers from the Finviz screener + fetch date
+    theme_members.json        # weekly: per Finviz theme, ALL $1B+ members by market cap (raw, before the 4+-theme de-dup) + fetch date
+    breadth_recent_theme.json # DERIVED: same layout as breadth_recent.json for theme baskets (after de-dup)
   picks/
     history/picks_YYYY-MM.csv # append-only picks history, ONE FILE PER MONTH (PICKS-CSV-SIZE #455); read/write only via scripts/picks_store.py
     picks_latest.csv          # max-date slice of the history — what the PWA reads
@@ -186,6 +202,7 @@ python scripts/export_db.py
 
 - **Playwright CDN works in Claude Code cloud** — Chromium downloads fine (~175MB). `playwright install chromium --with-deps` succeeds in the cloud container (verified 2026-06-16).
 - **collect.py still cannot scrape Finviz from Claude Code cloud** — but the reason is Cloudflare bot detection, NOT a network block. Our outbound IP is on Google Cloud (AS396982, `136.113.40.206`); Cloudflare returns HTTP 403 with `cf-mitigated: challenge` and serves a Turnstile JS challenge that headless Chromium fails because `navigator.webdriver=true` is detectable. GitHub Actions runs on Microsoft Azure IPs which Cloudflare treats differently (lower bot-score baseline). Run `collect.py` locally or via GitHub Actions.
+  > **Update 2026-12-10 (FINVIZ-CLOUD):** Finviz was reachable from a cloud session: plain `curl` got HTTP 200 + data from the `groups`, `screener/stocks` and `stock` pages, and `collect.py` itself (Playwright) ran end to end in a throwaway copy (11 sectors, 144 industries, benchmarks). Seen again on 2026-12-11 (plain HTTP; Playwright not re-run); how-to and details in `knowledge/investigations/finviz-cloud-access-2026-12-10.md`. The screener also has Theme (41) / Sub-theme (268) filters, `f=theme_<value>` / `f=subtheme_<value>` (`knowledge/theme-breadth/`). Scheduled collection stays on GitHub Actions regardless.
 - **compute_deltas.py, export_db.py, dashboard, and tests all run fine in cloud** — no Finviz network dependency.
 - Finviz blocks plain HTTP — Playwright (headless Chromium) is required.
 - CSS selector: **`.groups_table`** (not `.table-groups` — verified live).
@@ -197,6 +214,28 @@ python scripts/export_db.py
 - Finviz URL pattern: `https://finviz.com/groups?g={sector|industry}&v=152&o=name&c=0,1,2,3,4,5,15,16,17,18,19,20,22,24,25,26`
 
 ---
+
+## Data access from cloud sessions (checked 2026-12-10)
+
+What a Claude Code cloud session could and could not reach. Re-test before relying on a "blocked" row.
+Details: `knowledge/investigations/finviz-cloud-access-2026-12-10.md`, `knowledge/theme-breadth/README.md`.
+
+| Source | From cloud | Notes |
+|--------|-----------|-------|
+| Finviz `groups`, `screener/stocks`, `stock` pages (plain HTTP) | ✅ | `curl -A "Mozilla/5.0"`. Old `.ashx` URLs 301 here. **Rate limit:** HTTP 429 after ~300 quick requests in a day — pace ≥ 1.5 s and back off. |
+| Finviz via `collect.py` (Playwright) | ✅ once | Ran end to end 2026-12-10 (pip playwright + symlinked browser dir). Scheduled runs stay on GitHub Actions. |
+| Finviz screener filters | ✅ | Definitions are JSON embedded in the page (`{"key":"industry"\|"theme"\|"subtheme"\|"cap"...,"options":[...]}`): 41 themes, 268 sub-themes, 145 industries. Industry filter is `industry_<value>` (`ind_` 302s to it). Rows are embedded JSON `"rows":[{"text":{"ticker",...},"numbers":{"marketCap" ($M)...}}]`, 20 per page, `&r=1,21,...`, sort `o=-marketcap`. |
+| Yahoo chart v8 (`query1.finance.yahoo.com/v8/finance/chart/{sym}`) | ✅ | Daily for decades; 30m/5m ~60 days. Last bar during market hours is intraday. |
+| Yahoo spark batch (`/v8/finance/spark?symbols=A,B,...&range=6mo&interval=1d`) | ✅ | 20 symbols per call; timestamp + close only. A bad symbol comes back with no `close` key. |
+| First Trust ETF holdings (`ftportfolios.com/Retail/Etf/EtfHoldings.aspx?Ticker=X`) | ✅ | |
+| fasiha `map-sec_all.json` (raw.githubusercontent.com) | ✅ | Stale (77 delisted names in Dec 2026). |
+| iShares / Global X / stockanalysis / Amplify holdings | ❌ | 403 / 429 / 403 / 403. |
+| GitHub API for other repos | ❌ | Session is scoped to this repo. |
+| `clarencelam2000.github.io`, `cdn.tailwindcss.com`, `cdnjs.cloudflare.com` | ✅ (2026-12-11) | Blocked on 2026-12-08, HTTP 200 on 2026-12-11. Headless Chromium (Node `require('playwright')`) loaded the live app fully: styled, live data, no console errors. Route-stubbing CDNs is no longer needed. |
+
+Saved research data (reuse instead of refetching): `knowledge/theme-breadth/finviz_themes_2026-12-10.json`
+(all theme/sub-theme member lists), `hand_themes_2026-12-10.json`, `industry_members_fasiha_stale.json`,
+`data/themes/` (industry members + 2y breadth history). Daily bars are not stored (re-fetchable).
 
 ## ETF override layer, Picks pipeline, Playwright PWA/dashboard testing
 
@@ -351,7 +390,7 @@ All Playwright-in-cloud work should first read
 
 **Hard rule:** shipping a user-facing change requires updating `docs/releases.json` +
 bumping `docs/sw.js`'s cache version **in the same PR** as the code change — never split
-them. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
+them. CI enforces it (`pr-guards` job; `no-release` label for non-user-facing edits). Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
 **`docs/CLAUDE.md`** (this only loads when touching `docs/`, where all three live).
 
 ---
@@ -364,7 +403,7 @@ them. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: 
 
 `OPS.md` is the runbook for getting a change to production: the merge tiers (auto / watched /
 owner, computed by `scripts/merge_tier.py` and labelled on every PR), the CI checks
-(`test`, `lint`, `pwa-e2e`, worker tests, `merge-tier`), the **reviewer-subagent comment every
+(`test`, `lint`, `playwright-test`, worker tests, `merge-tier`), the **reviewer-subagent comment every
 PR gets before it is called ready**, the after-merge live check (`smoke_live.yml`), the data
 check after every data job (`validate_data.yml`), and what to do when one fails. Read it
 before opening a PR. Auto-merge is not on yet; turning it on waits for the owner (OPS.md § 4).
@@ -453,9 +492,10 @@ Chrome for Testing to `/opt/chrome-devtools-mcp/` and creates the user; the laun
 needed (~8 s from nothing). The Google Chrome `.deb` host is blocked by the cloud proxy; Chrome
 for Testing's host isn't. Keep `CHROME_VERSION` equal to the Chrome pinned by the server's
 bundled Puppeteer when bumping the server. Tools need a `pageId` (call `list_pages` first);
-screenshots must be saved under `/tmp`. **Known gap (DEVTOOLS-NET):** the cloud network blocks
-the live app's host (`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`,
-`cdnjs.cloudflare.com`); serve `docs/` on `127.0.0.1` to test the app's code against live data.
+screenshots must be saved under `/tmp`. **DEVTOOLS-NET (resolved 2026-12-11):** the live app's host
+(`clarencelam2000.github.io`) and its script CDNs (`cdn.tailwindcss.com`, `cdnjs.cloudflare.com`)
+were blocked on 2026-12-08 but return HTTP 200 as of 2026-12-11. Serving `docs/` on `127.0.0.1`
+is still the way to test unmerged app code.
 
 ### Cloudflare can be queried directly — no MCP/OAuth needed
 
@@ -555,7 +595,7 @@ hardcoding":
 - **Ending a session**: Before the user closes, **append** a new `---` delimited block to `.session/session-notes.md`. Header format: `## YYYY-MM-DD — <workstream description>` (date + what you worked on, not the branch name — branches are ephemeral). Include: status, what landed, any blockers, and next steps. Be specific — vague notes are useless next session. Do NOT replace existing entries; append only.
 - **Session-notes window**: The file keeps the last 4 session entries. A human reviewer periodically moves older entries to `.session/archive/session-notes-archive.md`. You do not need to manage the archive.
 - **Work log**: `.session/WORK_LOG.md` is retired — do not update it. Milestone context belongs in your session-notes entry.
-- **Cannot run collect.py here**: Playwright installs fine in cloud, but Cloudflare blocks headless Chromium on Google Cloud IPs (AS396982). `collect.py` must run **locally** or via **GitHub Actions** (Azure IPs pass Cloudflare). Everything else — `compute_deltas.py`, tests, dashboard, PWA functional tests — runs fine in cloud. See § ETF override layer/Picks pipeline/Playwright testing above for pointers to `docs/CLAUDE.md` and `scripts/CLAUDE.md`.
+- **collect.py from cloud** (FINVIZ-CLOUD: Finviz reachable on 2026-12-10 and 12-11; the text below is the older finding and can come back any day): Playwright installs fine in cloud, but Cloudflare blocked headless Chromium on Google Cloud IPs (AS396982). `collect.py` must run **locally** or via **GitHub Actions** (Azure IPs pass Cloudflare). Everything else — `compute_deltas.py`, tests, dashboard, PWA functional tests — runs fine in cloud. See § ETF override layer/Picks pipeline/Playwright testing above for pointers to `docs/CLAUDE.md` and `scripts/CLAUDE.md`.
 - **Subagents for analysis**: Use subagents (Agent tool) for exploratory pandas/data work to avoid bloating the main context window.
 - **Context pressure**: Use `/compact` when nearing limits. Prioritize keeping INITIAL_SPEC.md decisions and script logic in context; data rows are expendable.
 - **Save research before it's lost**: If a session involved substantial research (API evaluation, debugging a non-obvious root cause, evaluating architectural trade-offs), write a summary to `knowledge/` before ending. A future Claude — or a human reading the code — should not have to rediscover it. Research logs go in `knowledge/` as free-form `.md` files; architectural decisions (and the alternatives rejected) go in `knowledge/decisions/` as ADRs. See `knowledge/README.md` for templates.
@@ -608,6 +648,7 @@ window sizes, weights, etc.) **must** appear in **all three** of these places:
    columns, momentum score formula) so future Claude instances see it in their initial context.
 
 **Rule:** If you add or rename a configurable constant, update all three before committing.
+For `scripts/delta_config.py` the README row is enforced by `tests/test_repo_guards.py`.
 If a constant is only used internally and has no meaningful user-facing effect, it still needs
 an in-code comment but may skip the README table.
 
@@ -632,7 +673,8 @@ three specific situations:
 
 **3. TODOs — always reference a SPRINT.md task ID or a GitHub issue**
 
-   Never write a bare `# TODO: fix this`. Always tie it to something trackable:
+   Never write a bare `# TODO: fix this` (enforced by `tests/test_repo_guards.py` across
+   scripts, dashboard, tests, docs and the worker sources). Always tie it to something trackable:
    ```python
    # TODO(LB-FF1): derive window buttons from CSV header; see SPRINT.md § LB-FF1
    # TODO(#123): handle the case where prior_date == target_date for same-day reruns
