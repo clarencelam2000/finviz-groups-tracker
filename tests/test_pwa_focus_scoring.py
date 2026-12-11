@@ -22,23 +22,20 @@ Run with Playwright installed:
 
 import csv
 import io
-import subprocess
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "picks_latest.csv"
 
 
-def _launch_server(port: int):
+def _launch_server():
     docs_dir = ROOT / "docs"
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(docs_dir)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    return start_static_server(docs_dir)
 
 
 def _multi_row_csv(rows_overrides: list) -> str:
@@ -75,11 +72,12 @@ def _finviz_earnings_str(days_from_today: int, session: str = "b") -> str:
 
 @pytest.mark.functional
 class TestFocusLiquidityAndEarningsScoring:
-    PORT = 8185
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = _launch_server(self.PORT)
+        proc = _launch_server()
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()
@@ -230,7 +228,7 @@ class TestFocusRotationGroupStrength:
     """EMRG-15: group strength is a percentile among ALL industries; a Rotation group
     uses the better of its sustained-strength and regime percentiles, so a comeback
     group's stock is no longer buried for its lagging 6-month ranks."""
-    PORT = 8186
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
     server = TestFocusLiquidityAndEarningsScoring.server
     _open_picks_focus = TestFocusLiquidityAndEarningsScoring._open_picks_focus
 

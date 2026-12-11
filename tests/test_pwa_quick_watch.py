@@ -36,14 +36,14 @@ Run with Playwright installed:
 import csv
 import io
 import json
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 8193  # unique port to avoid colliding with other PWA test suites
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 FIXTURE = ROOT / "tests" / "fixtures" / "picks_latest.csv"
 
 FAKE_TOKEN = "fake-qw-token-def456"
@@ -84,11 +84,8 @@ def _single_row_picks_csv() -> str:
     return buf.getvalue()
 
 
-def _launch_server(port: int):
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+def _launch_server():
+    return start_static_server(ROOT / "docs")
 
 
 def _base_routes(page, morning_csv=None):
@@ -153,7 +150,9 @@ def _boot(page, signed_in=False):
 
 @pytest.fixture(scope="module")
 def server():
-    proc = _launch_server(PORT)
+    global PORT
+    proc = _launch_server()
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()

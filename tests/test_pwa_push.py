@@ -24,14 +24,14 @@ Run with Playwright installed:
 """
 
 import json
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
-PORT = 8192  # unique port to avoid colliding with other PWA test suites
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
 FAKE_TOKEN = "fake-push-token-def456"
 
@@ -41,11 +41,8 @@ FAKE_SUBSCRIPTION_JSON = {
 }
 
 
-def _launch_server(port: int):
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+def _launch_server():
+    return start_static_server(ROOT / "docs")
 
 
 def _base_routes(page):
@@ -114,7 +111,9 @@ def _boot(page, signed_in=False):
 
 @pytest.fixture(scope="module")
 def server():
-    proc = _launch_server(PORT)
+    global PORT
+    proc = _launch_server()
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()

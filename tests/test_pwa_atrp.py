@@ -15,15 +15,16 @@ so there is no `--ignore=` list to maintain (#489).
 import csv
 import io
 import json
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "picks_latest.csv"
-PORT = 8193
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
+
 
 
 def _anet_csv():
@@ -40,10 +41,9 @@ def _anet_csv():
 
 @pytest.fixture(scope="module")
 def server():
-    proc = subprocess.Popen(
-        ["python3", "-m", "http.server", str(PORT), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    global PORT
+    proc = start_static_server(ROOT / "docs")
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()

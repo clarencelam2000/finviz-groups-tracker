@@ -21,15 +21,15 @@ Run with Playwright installed:
 """
 
 import json
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 MORNING_FIXTURE = ROOT / "tests" / "fixtures" / "ws4_morning.csv"
-PORT = 8191  # unique port — avoid colliding with test_pwa_positions.py's 8190
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
 FAKE_TOKEN = "fake-pos-token-abc123"
 
@@ -63,11 +63,8 @@ ONE_POSITION = [{
 }]
 
 
-def _launch_server(port: int):
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+def _launch_server():
+    return start_static_server(ROOT / "docs")
 
 
 def _base_routes(page):
@@ -139,7 +136,9 @@ def _boot(page):
 
 @pytest.fixture(scope="module")
 def server():
-    proc = _launch_server(PORT)
+    global PORT
+    proc = _launch_server()
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()
