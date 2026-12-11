@@ -232,7 +232,13 @@ Every code change to `scripts/` must include a corresponding test change in `tes
 `.github/workflows/tests.yml` finds browser tests by grep: any `tests/test_*.py` with a line
 starting `from playwright` is skipped by the `test` job and run by the `playwright-test` job
 (which installs Chromium). **No hand-kept `--ignore=` list any more** — a new browser test file
-needs no workflow edit. The old list drifted twice (PR #232; the 2026-07-10 audit) and, because
+needs no workflow edit.
+
+**When they run (PW-CI-FAST, 2026-12-11):** only on pull requests whose diff touches `docs/`,
+`dashboard/`, a browser test file, `tests/fixtures/`, `requirements*.txt` or `tests.yml`, split
+across 4 parallel machines (`playwright-shard`, ~3 min). Any other PR, and every branch push,
+skips them; the summary check `playwright-test` then passes in seconds, so waiting for all-green
+costs nothing on a script- or notes-only PR. `playwright-test` is the one name to make required. The old list drifted twice (PR #232; the 2026-07-10 audit) and, because
 CI never ran those files, 17 failures sat unnoticed until 2026-12-10.
 Guarded by `tests/test_repo_guards.py::test_playwright_tests_are_found_by_the_ci_grep`
 (the grep must be in both jobs, and a file that needs a browser must match it).
