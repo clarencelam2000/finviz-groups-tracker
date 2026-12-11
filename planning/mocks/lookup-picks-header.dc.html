@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lookup picks header</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+button{font-family:inherit}
+button:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:1300px;box-sizing:border-box;padding:32px 40px 40px;background:#020617;color:#cbd5e1;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;gap:24px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:28px;font-weight:600;color:#f1f5f9">Lookup tab: picks section header</h1>
+<div style="font-size:14px;color:#94a3b8;max-width:820px;line-height:1.5">Same group, same three rows in every column. Only the header, the gray line, the screener button name and the ⓘ drawer change. The middle column is live: tap ⓘ.</div>
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px;align-items:start">
+
+<!-- COLUMN 1: today -->
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#94a3b8">Today</div>
+<div style="background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="font-size:12px;font-weight:500;color:#cbd5e1">Stage-2 names in this group</span>
+<div style="display:flex;gap:6px">
+<span style="font-size:10.5px;padding:5px 8px;border-radius:6px;background:#334155;color:#cbd5e1;white-space:nowrap">Charts ↗</span>
+<span style="font-size:10.5px;padding:5px 8px;border-radius:6px;background:#334155;color:#cbd5e1;white-space:nowrap">Stage-2 screener ↗</span>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<span style="font-size:10px;padding:2px 8px;border-radius:999px;background:#134e4a;color:#5eead4">Rotation</span>
+<span style="font-size:10px;color:#7c8ba1;margin-left:auto">today's picks · &gt;$5B cap · screener shows all sizes</span>
+</div>
+<div style="background:#1e293b99;border:1px solid #33415580;border-radius:10px;overflow:hidden">
+<div style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #334155"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">BTG</div><div style="font-size:11px;color:#94a3b8">B2gold Corp</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 -0.0%<br><span style="color:#4ade80">Wk +11.4% Mo +6.2%</span></div></div>
+<div style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #334155"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">OGC</div><div style="font-size:11px;color:#94a3b8">OceanaGold</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 +1.9%<br><span style="color:#4ade80">Wk +8.1% Mo +13.2%</span></div></div>
+<div style="display:flex;justify-content:space-between;padding:10px 12px"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">FNV</div><div style="font-size:11px;color:#94a3b8">Franco-Nevada</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 +8.0%<br><span style="color:#4ade80">Wk +7.2% Mo +16.1%</span></div></div>
+</div>
+</div>
+<div style="font-size:12px;color:#94a3b8;line-height:1.5">"Stage-2" promises a strict test the list does not apply. Nothing says why the screener shows a different set.</div>
+</div>
+
+<!-- COLUMN 2: proposed, live -->
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#38bdf8">Proposed · tap ⓘ</div>
+<div style="background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#cbd5e1">Today's picks in this group
+<button type="button" onClick="{{toggle}}" aria-expanded="{{ariaOpen}}" aria-label="How the list and the screener differ" style="width:24px;height:24px;border-radius:999px;border:1px solid #475569;background:{{infoBg}};color:#e2e8f0;font-size:12px;line-height:1;cursor:pointer;padding:0">ⓘ</button></span>
+<div style="display:flex;gap:6px">
+<span style="font-size:10.5px;padding:5px 8px;border-radius:6px;background:#334155;color:#cbd5e1;white-space:nowrap">Charts ↗</span>
+<span style="font-size:10.5px;padding:5px 8px;border-radius:6px;background:#334155;color:#cbd5e1;white-space:nowrap">Strict screener ↗</span>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<span style="font-size:10px;padding:2px 8px;border-radius:999px;background:#134e4a;color:#5eead4">Rotation</span>
+<span style="font-size:10px;color:#7c8ba1;margin-left:auto">&gt;$5B · some trend support</span>
+</div>
+<sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+<div style="background:#0b1324;border:1px solid #334155;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:11px;font-weight:600;color:#e2e8f0">How these differ</div>
+<div style="font-size:11px;line-height:1.5;color:#cbd5e1"><b style="color:#f1f5f9">List and Charts:</b> today's picks in this group over $5B. A name stays if price is above its 50-day or 200-day average, or the 20-day is above the 50-day.</div>
+<div style="font-size:11px;line-height:1.5;color:#cbd5e1"><b style="color:#f1f5f9">Strict screener:</b> every mid-cap and larger name in the group with price above the 50-day <i>and</i> the 20-day above the 50-day. It can show names that were not picks and drops picks that miss either test.</div>
+</div>
+</sc-if>
+<div style="background:#1e293b99;border:1px solid #33415580;border-radius:10px;overflow:hidden">
+<div style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #334155"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">BTG</div><div style="font-size:11px;color:#94a3b8">B2gold Corp</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 -0.0%<br><span style="color:#4ade80">Wk +11.4% Mo +6.2%</span></div></div>
+<div style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #334155"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">OGC</div><div style="font-size:11px;color:#94a3b8">OceanaGold</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 +1.9%<br><span style="color:#4ade80">Wk +8.1% Mo +13.2%</span></div></div>
+<div style="display:flex;justify-content:space-between;padding:10px 12px"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">FNV</div><div style="font-size:11px;color:#94a3b8">Franco-Nevada</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 +8.0%<br><span style="color:#4ade80">Wk +7.2% Mo +16.1%</span></div></div>
+</div>
+</div>
+<div style="font-size:12px;color:#94a3b8;line-height:1.5">Header says what the list is. ⓘ is sized for a thumb (24px visible, tappable area padded in the build). Gray line is shorter and no longer needs the "screener shows all sizes" tail.</div>
+</div>
+
+<!-- COLUMN 3: proposed, drawer open (static) -->
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="font-size:12px;font-weight:600;letter-spacing:0.04em;text-transform:uppercase;color:#38bdf8">Proposed · drawer open</div>
+<div style="background:#0f172a;border:1px solid #1e293b;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;color:#cbd5e1">Today's picks in this group
+<span aria-hidden="true" style="width:24px;height:24px;border-radius:999px;border:1px solid #475569;background:#334155;color:#e2e8f0;font-size:12px;display:inline-flex;align-items:center;justify-content:center">ⓘ</span></span>
+<div style="display:flex;gap:6px">
+<span style="font-size:10.5px;padding:5px 8px;border-radius:6px;background:#334155;color:#cbd5e1;white-space:nowrap">Charts ↗</span>
+<span style="font-size:10.5px;padding:5px 8px;border-radius:6px;background:#334155;color:#cbd5e1;white-space:nowrap">Strict screener ↗</span>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+<span style="font-size:10px;padding:2px 8px;border-radius:999px;background:#134e4a;color:#5eead4">Rotation</span>
+<span style="font-size:10px;color:#7c8ba1;margin-left:auto">&gt;$5B · some trend support</span>
+</div>
+<div style="background:#0b1324;border:1px solid #334155;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:11px;font-weight:600;color:#e2e8f0">How these differ</div>
+<div style="font-size:11px;line-height:1.5;color:#cbd5e1"><b style="color:#f1f5f9">List and Charts:</b> today's picks in this group over $5B. A name stays if price is above its 50-day or 200-day average, or the 20-day is above the 50-day.</div>
+<div style="font-size:11px;line-height:1.5;color:#cbd5e1"><b style="color:#f1f5f9">Strict screener:</b> every mid-cap and larger name in the group with price above the 50-day <i>and</i> the 20-day above the 50-day. It can show names that were not picks and drops picks that miss either test.</div>
+</div>
+<div style="background:#1e293b99;border:1px solid #33415580;border-radius:10px;overflow:hidden">
+<div style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #334155"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">BTG</div><div style="font-size:11px;color:#94a3b8">B2gold Corp</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 -0.0%<br><span style="color:#4ade80">Wk +11.4% Mo +6.2%</span></div></div>
+<div style="display:flex;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #334155"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">OGC</div><div style="font-size:11px;color:#94a3b8">OceanaGold</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 +1.9%<br><span style="color:#4ade80">Wk +8.1% Mo +13.2%</span></div></div>
+<div style="display:flex;justify-content:space-between;padding:10px 12px"><div><div style="font-size:13px;font-weight:700;color:#f1f5f9">FNV</div><div style="font-size:11px;color:#94a3b8">Franco-Nevada</div></div><div style="text-align:right;font-size:11px;color:#94a3b8">%&gt;50 +8.0%<br><span style="color:#4ade80">Wk +7.2% Mo +16.1%</span></div></div>
+</div>
+</div>
+<div style="font-size:12px;color:#94a3b8;line-height:1.5">The drawer pushes the list down while open and is closed by default, so the first screen looks like the middle column.</div>
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1300,"height":800}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { open: false };
+  }
+  renderVals() {
+    const open = !!this.state.open;
+    return {
+      open: open,
+      ariaOpen: open ? 'true' : 'false',
+      infoBg: open ? '#475569' : '#1e293b',
+      toggle: () => this.setState({ open: !this.state.open })
+    };
+  }
+}
+</script>
+</body>
+</html>
