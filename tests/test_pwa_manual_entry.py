@@ -404,5 +404,6 @@ def test_failed_watchlist_load_does_not_refetch_in_a_loop(server):
         page.fill("#ticker-input", "AAPL")
         page.locator("#ticker-submit").click()
         page.wait_for_timeout(2000)
+        assert len(calls) >= 1, "Lookup never fetched /watchlist, so this test proves nothing"
         assert len(calls) <= 2, f"watchlist fetched {len(calls)} times after one failure"
         browser.close()

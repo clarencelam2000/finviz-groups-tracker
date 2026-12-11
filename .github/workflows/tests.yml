@@ -71,7 +71,7 @@ jobs:
           RUN=false
           for f in $CHANGED; do
             case "$f" in
-              docs/*|dashboard/*|tests/fixtures/*|requirements*.txt|.github/workflows/tests.yml) RUN=true ;;
+              docs/*|dashboard/*|tests/fixtures/*|tests/conftest.py|scripts/delta_config.py|requirements*.txt|.github/workflows/tests.yml) RUN=true ;;
             esac
             if echo "$BROWSER_TESTS" | grep -qx "$f"; then RUN=true; fi
           done

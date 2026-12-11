@@ -378,6 +378,7 @@ Status: PR open, safe to close after merge.
 - Tests: `tests/test_pwa_pick_filters.py` 12/12 (3 new). Real-data browser run, no page errors. `test_generate_ai.py` 11 failures here are pre-existing (missing AI lib in this container).
 - Open for the owner: tape jump keeps other saved filters on; group filter persists until cleared. OVERHEAD-6 sort half still open.
 - Review follow-up (same PR #484): `group` filter is now session-only (stripped in save/load), badge-count note qualified to "when your other filters are off". Test `test_group_filter_is_session_only`.
+- Follow-up (same day): PICK-FILTERS-COUNTS — section headers show "X of Y names" / "(X of Y)" while any filter is on (`pickSectionCount`). Wording chosen: "1 of 2 names". Release 2026.12.10.3, sw v125.
 
 ---
 ## 2026-12-10 — Playwright PWA tests: 17 silent failures fixed (PW-HERMETIC)
@@ -391,7 +392,6 @@ Status: PR open, safe to close after merge.
 **Checks:** every Playwright file passes locally (21 files, run with the symlink recipe in `knowledge/investigations/playwright-cloud-session-testing.md`). Regular suite: 1118 pass, 11 `test_generate_ai.py` failures pre-existing (container lacks the AI lib).
 **Next:** PW-CI (run the Playwright files in CI so this can't recur) — fits CI-GATES #475.
 **Addendum (same session, owner: "keep going") — PW-CI done in the same PR:** `tests.yml` gains a `playwright-test` job; both jobs find browser tests by grepping `from playwright`, so no ignore list to maintain (rule rewritten in `branch-commit-discipline.md`, PR template, docs/CLAUDE.md). Under CI's pins (Playwright 1.44, Python 3.12, via `uv` — recipe in the knowledge doc) `test_functional_playwright.py` still failed 6 tests on the old `**/raw.githubusercontent.com/**x.csv` globs; fixed. Result under CI pins: 228 browser + 1180 regular tests pass (the 11 `generate_ai` failures were only this container's Python 3.13). **Check after merge:** the PR's `playwright-test` job is green. First CI run failed: `ubuntu-latest` is now 26.04, where 1.44's `--with-deps` can't find `libasound2`; pinned the job to `ubuntu-22.04` like `collect*.yml`. All 5 jobs green after. Also verified and closed 7 live-check SPRINT rows (PICKS-SPLIT-LIVE, BURST-LIVE-CHECK, ATRP-LIVE, OR-FLAG-LIVE, BARS-P1-LIVE, BARS-P2-FIRST, GH-CRON-DRIFT) from real run logs. **Next:** ATRP-RUN20 (#458) in a fresh session. Note: it is ticker-level, so `analyze_signals.py --compare` (group-level rules) may need a picks-pool variant.
-- Follow-up (same day): PICK-FILTERS-COUNTS — section headers show "X of Y names" / "(X of Y)" while any filter is on (`pickSectionCount`). Wording chosen: "1 of 2 names". Release 2026.12.10.3, sw v125.
 
 ---
 ## 2026-12-10 — REPO-GUARDS: CLAUDE.md prose rules turned into CI checks
@@ -618,3 +618,10 @@ Status: PR open, safe to close after merge.
 - `tests.yml`: `playwright-changes` (diff check) → `playwright-shard` x4 (weighted by test count) → `playwright-test` summary. Skips on branch pushes and on PRs that touch nothing browser-tested. Job-level `if`, not workflow `paths:`, so the check can be required later (#475).
 - #489's red run (`test_lookup_open_position_prefills_form`) was a real app bug: `ensureWatchlistLoaded()` re-fetched after every failed (non-401) watchlist load and redrew Lookup each time, forever. Guarded on `state.watchlistError`; cleared on refresh and sign-in. Regression test fails without the fix.
 - Next: owner decides whether to make `playwright-test` required (#475).
+
+---
+## 2026-12-11 — PR #489 high review + merge
+
+Status: merged, safe to close.
+- Review fixes pushed before merge: `playwright-changes` filter also triggers on `tests/conftest.py` and `scripts/delta_config.py` (browser tests import it); watchlist-loop test asserts ≥1 fetch so it can't pass vacuously; PICK-FILTERS-COUNTS bullet moved back under its own entry.
+- Open nits tracked as SPRINT PW-CI-FOLLOWUPS: browser tests still hit the live worker's `/watchlist` (stub it in every `_mock_worker`); repo guard doesn't check the shard regex; stale "--ignore= list" references (planning/ai-evidence-pack-schema.md, SPRINT AI-NEXT-P0b/REPO-GUARDS rows, test_pwa_atrp/burst docstrings); shared ports (8191 etc.) despite the "unique port" rule; no push/schedule backstop run of the browser tests.
