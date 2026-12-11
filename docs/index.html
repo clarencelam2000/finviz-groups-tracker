@@ -1166,6 +1166,14 @@
         { id: 'atrp_regime', label: 'Daily range regime (ATRP)', tabs: ['picks'],
           oneLiner: 'How wide the stock\'s daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average.',
           detail: 'ATRP = ATR(14) ÷ close × 100, computed from Yahoo daily bars at each EOD picks run. The row shows four numbers: today\'s ATRP; its ratio to its own 50-session average (1.00× = a normal day for this stock); how many sessions in a row ATRP has been above that average; and, during such a run, today\'s ATRP against the 50-session average from just before the run began. That last one exists because a long run pulls the rolling average up with it: TTWO read 1.29× its 50-day average but 1.44× its pre-launch normal. Facts only: no threshold, no flag, and no effect on the Focus score.' },
+        { id: 'run_rank', label: '1mo run rank', tabs: ['picks'],
+          oneLiner: "Where this pick's 1-month return ranks among every pick in today's list. Top 5% means it ran more than 95% of today's picks.",
+          detail: [
+            "Uses Finviz Perf Month (about 21 trading sessions) for every pick in today's data, all lists together, each ticker counted once. Ties share a rank.",
+            "Why it is here: our study (Jun–Dec 2026, about 85 pick days) found that the picks which had run the most over the prior 20 trading days did worse afterwards than the rest of that same day's picks.",
+            "Findings so far (preliminary). 10-session hold: the top 20% of runners came in −1.55 points versus the same-day pool, and lagged it on 70% of days, in both choppy markets (−1.96) and trending markets (−1.15). 5-session hold: about half the size, −0.85. From lowest to highest 1-month run, in fifths of the pool, the 10-session result was +0.84, +0.78, +0.45, −0.47, −1.57. Runners made up 20% of the pool and 20% of the top-10% winners, but 31% of the worst-10% losers. Runners with extension below 2.5 ATR, which the Focus extension penalty does not touch, were weakest at −2.48.",
+            "Caveats: short sample, overlapping windows, and the whole pool fell during it, so \"worse\" is relative to the pool, not a loss rate. The study used the 20-session return; the app uses Perf Month (about 21 sessions) as a stand-in. Source: knowledge/atrp-run20-2026-12.md."
+          ] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
@@ -5074,6 +5082,48 @@
       if (!v || v === '-') return NaN;
       return parseFloat(String(v).replace(/,/g, ''));
     }
+
+    // ── "1mo run" rank chip (ATRP-RUN20-UI, issue #458, owner yes 2026-12-11) ──────────────
+    // Fact only: where a pick's Perf Month ranks among ALL rows of the picks dataset on that date
+    // (every list category, one value per ticker). Pure + client-side: no CSV column, no
+    // threshold, no scoring effect. The study (knowledge/atrp-run20-2026-12.md) used the 20-session
+    // return; Perf Month (~21 sessions) is the closest field already in every row, a stand-in.
+    // pct = share of the pool whose Perf Month is strictly lower, so ties share a rank and
+    // "top 5%" = ran more than 95% of the pool. Returns Map<TICKER, pct 0..1>; tickers with no
+    // Perf Month get no entry (chip omitted).
+    function runRankPct(rows) {
+      const val = new Map();
+      for (const r of (rows || [])) {
+        const t = String((r && (r.ticker || r.Ticker)) || '').toUpperCase();
+        if (!t || val.has(t)) continue;                 // dedupe by ticker (first row wins)
+        const raw = r['Perf Month'];
+        const v = (!raw || raw === '-') ? NaN : parseFloat(String(raw).replace('%', ''));
+        if (!isNaN(v)) val.set(t, v);
+      }
+      const sorted = Array.from(val.values()).sort((a, b) => a - b);
+      const n = sorted.length;
+      const out = new Map();
+      for (const [t, v] of val) {
+        // count of values strictly below v (lower bound via binary search)
+        let lo = 0, hi = n;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] < v) lo = mid + 1; else hi = mid; }
+        out.set(t, lo / n);
+      }
+      return out;
+    }
+    // "top N%" label from a pct: N = ceil((1 - pct) * 100), at least 1.
+    function runRankTopN(pct) { return Math.max(1, Math.ceil((1 - pct) * 100 - 1e-9)); }
+    // Cached per loaded dataset (keyed on the array identity of state.picksData).
+    const _runRankCache = { rows: null, map: null };
+    function runRankChipHtml(r) {
+      const rows = state.picksData;
+      if (!rows || !rows.length) return '';
+      if (_runRankCache.rows !== rows) { _runRankCache.rows = rows; _runRankCache.map = runRankPct(rows); }
+      const pct = _runRankCache.map.get(String(r.ticker || r.Ticker || '').toUpperCase());
+      if (pct === undefined) return '';
+      const n = runRankTopN(pct);
+      return `<button type="button" class="run-rank-chip text-[0.55rem] px-1 rounded bg-slate-700/60 text-slate-300 font-bold ml-1" data-run-rank="${n}" title="Where this pick's 1-month return ranks among all of today's picks. Tap for the explanation." onclick="event.stopPropagation();__openHub('guide','run_rank')">1mo run top ${n}%</button>`;
+    }
     // 'YYYY-MM-DD' -> 'M/D' (e.g. '2026-08-31' -> '8/31'). '' on anything unparseable —
     // caller omits the whole caveat clause rather than printing a garbled date.
     function _mdDate(dateStr) {
@@ -6251,7 +6301,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -11094,14 +11144,14 @@
       const metrics = GUIDE.metrics.map(m => `
         <details id="guide-${m.id}" class="guide-entry rounded-xl bg-slate-800/60 border border-slate-700 mb-1.5"
                  data-tabs="${escapeHtml((m.tabs || []).join(' '))}"
-                 data-text="${escapeHtml((m.label + ' ' + m.oneLiner + ' ' + m.detail).toLowerCase())}">
+                 data-text="${escapeHtml((m.label + ' ' + m.oneLiner + ' ' + [].concat(m.detail).join(' ')).toLowerCase())}">
           <summary class="text-sm px-3 py-2.5 flex items-center justify-between">
             <span class="text-slate-200 font-medium">${escapeHtml(m.label)}</span>
             <span class="glossary-chevron text-slate-500">›</span>
           </summary>
           <div class="px-3 pb-3 space-y-1.5">
             <p class="text-sm text-slate-300">${escapeHtml(m.oneLiner)}</p>
-            <p class="text-xs text-slate-500">${escapeHtml(m.detail)}</p>
+            ${[].concat(m.detail).map(d => `<p class="text-xs text-slate-500">${escapeHtml(d)}</p>`).join('')}
           </div>
         </details>`).join('');
       const howto = GUIDE.howto.map(s =>

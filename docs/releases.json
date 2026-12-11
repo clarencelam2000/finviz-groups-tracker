@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.10.6",
+  "current": "2026.12.11",
   "releases": [
+    {
+      "version": "2026.12.11",
+      "date": "2026-12-11",
+      "title": "Picks: where each pick's 1-month return ranks in today's list",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Each pick row now has a grey chip, for example '1mo run top 12%'. It shows where that pick's 1-month return (Finviz Perf Month) ranks among all of today's picks. Top 5% means it ran more than 95% of them.",
+        "Tap the chip to open its Guide entry: how it is counted and what our Jun-Dec 2026 study found so far. The findings are preliminary (short sample, overlapping windows) and the chip itself is only the number."
+      ]
+    },
     {
       "version": "2026.12.10.6",
       "date": "2026-12-10",
