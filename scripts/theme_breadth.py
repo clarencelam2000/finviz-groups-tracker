@@ -14,6 +14,12 @@ Two steps per run:
    2026-12-10), then headless Chromium (what collect_picks.py uses on GitHub Actions). If both
    fail, the old file is kept and a ::warning:: is printed — breadth still runs on it.
 
+   Themes (THEME-BREADTH-THEMES, owner-approved 2026-12-10): every Finviz screener theme's full
+   list (`f=theme_<value>`, no cap filter), saved raw to data/themes/theme_members.json on the
+   same weekly clock. At compute time a stock that sits in more than THEME_MAX_SHARED (3) themes
+   is dropped from every theme (shared mega-caps made theme indices near-copies). A run refreshes
+   at most one member set, so industries and themes don't hit Finviz on the same day.
+
 2. Breadth (daily). Daily closes for the union of members come from Yahoo's batch spark
    endpoint (SPARK_BATCH symbols per request). Per industry and session:
    pct_above_10sma, pct_above_21ema (EMA span 21, adjust=False), n = names with a valid EMA.
@@ -21,8 +27,9 @@ Two steps per run:
    last-write-wins on (date, basket_type, basket). A daily run rewrites the last
    WRITE_SESSIONS sessions, so a missed day is filled by the next run.
 
-Also writes the DERIVED data/themes/breadth_recent.json (last RECENT_SESSIONS sessions, wide
-layout) for the PWA. Thrust / broad-episode logic is NOT stored: it depends on tunable
+Also writes the DERIVED data/themes/breadth_recent.json (industries) and
+breadth_recent_theme.json (themes), last RECENT_SESSIONS sessions, wide layout, for the PWA.
+Rows carry basket_type "industry" or "theme". Thrust / broad-episode logic is NOT stored: it depends on tunable
 constants, so the PWA computes it from the raw percentages (data-pipeline rules).
 
 Known gap: --backfill uses TODAY's members for every past date (survivorship). A stock that
@@ -60,9 +67,15 @@ THEMES_DIR = ROOT / "data" / "themes"
 BREADTH_CSV = THEMES_DIR / "breadth.csv"
 RECENT_JSON = THEMES_DIR / "breadth_recent.json"
 MEMBERS_JSON = THEMES_DIR / "industry_members.json"
+# THEME-BREADTH-THEMES: raw Finviz theme lists (every name, before de-duplication) and the PWA
+# view of theme breadth. De-duplication is applied at compute time (THEME_MAX_SHARED), so the
+# raw lists stay reusable if the cutoff changes.
+THEME_MEMBERS_JSON = THEMES_DIR / "theme_members.json"
+RECENT_THEME_JSON = THEMES_DIR / "breadth_recent_theme.json"
 
 BREADTH_COLUMNS = ["date", "basket_type", "basket", "pct_above_10sma", "pct_above_21ema", "n"]
 BASKET_TYPE_INDUSTRY = "industry"
+BASKET_TYPE_THEME = "theme"
 
 # ── Membership ──────────────────────────────────────────────────────────────
 # SCREENER_URL — Finviz screener, one industry, cap >= $300M ("smallover"), largest first.
@@ -71,6 +84,17 @@ SCREENER_URL = ("https://finviz.com/screener/stocks?v=111&f=cap_smallover,indust
                 "&o=-marketcap&r={offset}")
 # SCREENER_PAGE_SIZE — rows per screener page (Finviz default view).
 SCREENER_PAGE_SIZE = 20
+# THEME_SCREENER_URL — Finviz screener, one theme, every listed stock (no cap filter: the
+# research used the full theme lists), largest first.
+THEME_SCREENER_URL = "https://finviz.com/screener/stocks?v=111&f=theme_{value}&o=-marketcap&r={offset}"
+# THEME_MAX_SHARED — a stock is kept in a theme basket only if it sits in at most this many
+# Finviz themes. Finviz themes share mega-caps (AMZN in 21 of 41, GOOGL 20, MSFT 18, NVDA 17),
+# which makes theme indices near-copies. Research (knowledge/theme-breadth-overheat-2026-12.md):
+# dropping names in >= 4 themes (= keep <= 3) gave distinct baskets; the result held at 2-4 and
+# vanished at 5+. Owner-approved 2026-12-10. Lower = fewer, purer names per theme.
+THEME_MAX_SHARED = 3
+# THEME_MAX_PAGES — pagination safety cap per theme (largest theme had 88 names = 5 pages).
+THEME_MAX_PAGES = 10
 # MEMBER_MIN_CAP_M — members must be worth at least this many $ millions ($1B). Owner-approved
 # basket rule 2026-12-10. Lower = more small, noisy names; higher = fewer industries reach MIN_NAMES.
 MEMBER_MIN_CAP_M = 1000
@@ -157,7 +181,17 @@ def _embedded_object(page: str, marker: str):
 
 def parse_industry_options(page: str) -> list[tuple[str, str]]:
     """Screener page → [(filter value, industry label)], shells/ETFs skipped."""
-    obj = _embedded_object(page, '{"key":"industry"')
+    return parse_filter_options(page, "industry")
+
+
+def parse_theme_options(page: str) -> list[tuple[str, str]]:
+    """Screener page → [(filter value, theme label)]."""
+    return parse_filter_options(page, "theme")
+
+
+def parse_filter_options(page: str, key: str) -> list[tuple[str, str]]:
+    """Screener page → [(value, label)] for one embedded filter definition (`{"key":"<key>"...}`)."""
+    obj = _embedded_object(page, '{"key":"%s"' % key)
     if not obj:
         return []
     return [(o["value"], htmllib.unescape(o["label"])) for o in obj.get("options", [])
@@ -203,6 +237,15 @@ def members_stale(members: dict | None, today: date, max_age_days=MEMBERS_MAX_AG
     except (KeyError, ValueError):
         return True
     return (today - fetched).days > max_age_days
+
+
+def dedupe_themes(themes: dict[str, list[str]], max_shared=THEME_MAX_SHARED) -> dict[str, list[str]]:
+    """Drop every ticker that appears in more than `max_shared` themes (order kept)."""
+    count: dict[str, int] = {}
+    for tickers in themes.values():
+        for t in set(tickers):
+            count[t] = count.get(t, 0) + 1
+    return {k: [t for t in v if count[t] <= max_shared] for k, v in themes.items()}
 
 
 # ── Finviz fetching (I/O) ───────────────────────────────────────────────────
@@ -294,6 +337,33 @@ def fetch_members(get, delay_s=FINVIZ_DELAY_S, sleep=time.sleep) -> tuple[dict, 
                 break  # blocked: don't hammer the rest
             continue
         out[label] = select_members(rows)
+    return out, failed
+
+
+def fetch_theme_lists(get, delay_s=FINVIZ_DELAY_S, sleep=time.sleep) -> tuple[dict, list[str]]:
+    """Fetch every Finviz theme's full ticker list. Returns ({label: [tickers]}, [failed labels])."""
+    options = parse_theme_options(get(THEME_SCREENER_URL.format(value="cybersecurity", offset=1)))
+    if not options:
+        raise RuntimeError("no theme filter options found on the screener page")
+    out, failed = {}, []
+    for value, label in options:
+        tickers: list[str] = []
+        try:
+            for page_no in range(THEME_MAX_PAGES):
+                sleep(delay_s)
+                rows = parse_screener_rows(get(THEME_SCREENER_URL.format(
+                    value=value, offset=1 + page_no * SCREENER_PAGE_SIZE)))
+                new = [r["ticker"] for r in rows if r["ticker"] not in tickers]
+                tickers += new
+                if len(rows) < SCREENER_PAGE_SIZE or not new:
+                    break
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] theme {label}: {str(e).splitlines()[0]}")
+            failed.append(label)
+            if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
+                break
+            continue
+        out[label] = tickers
     return out, failed
 
 
@@ -403,7 +473,7 @@ def basket_breadth(C: pd.DataFrame) -> pd.DataFrame:
 
 
 def breadth_rows(members: dict[str, list[str]], closes: pd.DataFrame, dates=None,
-                 min_names=MIN_NAMES) -> list[dict]:
+                 min_names=MIN_NAMES, basket_type=BASKET_TYPE_INDUSTRY) -> list[dict]:
     """Long rows for breadth.csv for the given session dates (default: all after warmup)."""
     if closes.empty:
         return []
@@ -419,7 +489,7 @@ def breadth_rows(members: dict[str, list[str]], closes: pd.DataFrame, dates=None
         for d, r in b.iterrows():
             if pd.isna(r.b21) or pd.isna(r.b10) or r.n < min_names:
                 continue
-            rows.append({"date": d.strftime("%Y-%m-%d"), "basket_type": BASKET_TYPE_INDUSTRY,
+            rows.append({"date": d.strftime("%Y-%m-%d"), "basket_type": basket_type,
                          "basket": basket, "pct_above_10sma": round(float(r.b10), 1),
                          "pct_above_21ema": round(float(r.b21), 1), "n": int(r.n)})
     return rows
@@ -448,9 +518,10 @@ def upsert_breadth(path: Path, new_rows: list[dict]) -> pd.DataFrame:
     return df
 
 
-def recent_payload(df: pd.DataFrame, sessions=RECENT_SESSIONS, generated_at: str | None = None) -> dict:
+def recent_payload(df: pd.DataFrame, sessions=RECENT_SESSIONS, generated_at: str | None = None,
+                   basket_type=BASKET_TYPE_INDUSTRY) -> dict:
     """Wide, compact view of the last `sessions` dates for the PWA."""
-    df = df[df.basket_type == BASKET_TYPE_INDUSTRY]
+    df = df[df.basket_type == basket_type]
     dates = sorted(df.date.unique())[-sessions:]
     df = df[df.date.isin(dates)]
     idx = {d: i for i, d in enumerate(dates)}
@@ -463,7 +534,7 @@ def recent_payload(df: pd.DataFrame, sessions=RECENT_SESSIONS, generated_at: str
             b21[idx[d]] = None if pd.isna(x21) else float(x21)
         last = g.sort_values("date").iloc[-1]
         baskets[name] = {"n": int(last.n), "b10": b10, "b21": b21}
-    return {"schema": 1, "generated_at": generated_at, "basket_type": BASKET_TYPE_INDUSTRY,
+    return {"schema": 1, "generated_at": generated_at, "basket_type": basket_type,
             "dates": list(dates), "baskets": baskets}
 
 
@@ -501,24 +572,77 @@ def refresh_members(path: Path, today: date) -> dict | None:
     return members
 
 
+def refresh_theme_members(path: Path, today: date) -> dict | None:
+    """Fetch fresh raw theme lists; on a block keep the old file. Returns the dict in use."""
+    old = json.loads(path.read_text()) if path.exists() else None
+    fetcher = PageFetcher()
+    try:
+        themes, failed = fetch_theme_lists(fetcher.get)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::theme_breadth: Finviz theme refresh failed ({e}); keeping the old theme file")
+        return old
+    finally:
+        fetcher.close()
+    if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
+        print(f"::warning::theme_breadth: {len(failed)} themes failed to load; keeping the old theme file")
+        return old
+    if old and failed:
+        for label in failed:
+            if label in old.get("themes", {}):
+                themes[label] = old["themes"][label]
+    members = {"fetched": today.isoformat(), "source": THEME_SCREENER_URL.split("&r=")[0],
+               "rule": "raw lists; names in more than THEME_MAX_SHARED themes are dropped at compute time",
+               "fetch_mode": fetcher.mode, "themes": dict(sorted(themes.items()))}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(members, indent=1) + "\n")
+    print(f"theme members: {len(themes)} themes via {fetcher.mode}, {len(failed)} failed")
+    return members
+
+
+def _load_json(path: Path):
+    return json.loads(path.read_text()) if path.exists() else None
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--refresh-members", action="store_true", help="refetch members even if fresh")
     ap.add_argument("--backfill", action="store_true", help=f"pull {SPARK_RANGE_BACKFILL} and write every session")
     ap.add_argument("--bars-cache", type=Path, help="dir of cached v8 chart JSONs ({SYM}.json) to reuse in --backfill")
     ap.add_argument("--cache-before", default=None, help="use cached bars only before this date (YYYY-MM-DD)")
+    ap.add_argument("--types", default=f"{BASKET_TYPE_INDUSTRY},{BASKET_TYPE_THEME}",
+                    help="comma-separated basket types to compute and write (industry, theme)")
     ap.add_argument("--dry-run", action="store_true", help="compute and print, write nothing")
     args = ap.parse_args(argv)
+    types = [t.strip() for t in args.types.split(",") if t.strip()]
 
     now = _now_et()
-    members = json.loads(MEMBERS_JSON.read_text()) if MEMBERS_JSON.exists() else None
-    if args.refresh_members or members_stale(members, now.date()):
-        members = refresh_members(MEMBERS_JSON, now.date()) if not args.dry_run else members
-    if not members or not members.get("industries"):
-        print("::warning::theme_breadth: no member file and no fresh members; nothing to do")
+    refreshed_industries = False
+    baskets: dict[str, dict[str, list[str]]] = {}
+    if BASKET_TYPE_INDUSTRY in types:
+        members = _load_json(MEMBERS_JSON)
+        if (args.refresh_members or members_stale(members, now.date())) and not args.dry_run:
+            members = refresh_members(MEMBERS_JSON, now.date())
+            refreshed_industries = True
+        if members and members.get("industries"):
+            baskets[BASKET_TYPE_INDUSTRY] = members["industries"]
+        else:
+            print("::warning::theme_breadth: no industry member file; industries skipped")
+    if BASKET_TYPE_THEME in types:
+        theme_members = _load_json(THEME_MEMBERS_JSON)
+        fresh_enough = theme_members and not members_stale(
+            {"fetched": theme_members.get("fetched"), "industries": theme_members.get("themes")}, now.date())
+        # One member refresh per run at most (~160 industry + ~110 theme pages on one day drew
+        # HTTP 429 from Finviz): if industries just refreshed, themes wait for the next run.
+        if (args.refresh_members or (not fresh_enough and not refreshed_industries)) and not args.dry_run:
+            theme_members = refresh_theme_members(THEME_MEMBERS_JSON, now.date())
+        if theme_members and theme_members.get("themes"):
+            baskets[BASKET_TYPE_THEME] = dedupe_themes(theme_members["themes"])
+        else:
+            print("::warning::theme_breadth: no theme member file; themes skipped")
+    if not baskets:
+        print("::warning::theme_breadth: no member files; nothing to do")
         return 0
-    inds = members["industries"]
-    symbols = sorted({yahoo_symbol(t) for v in inds.values() for t in v})
+    symbols = sorted({yahoo_symbol(t) for b in baskets.values() for v in b.values() for t in v})
 
     series = {}
     if args.backfill and args.bars_cache:
@@ -542,15 +666,22 @@ def main(argv=None) -> int:
     closes = drop_unsettled(pd.DataFrame(series).sort_index(), now)
 
     dates = None if args.backfill else closes.index[-WRITE_SESSIONS:]
-    rows = breadth_rows(inds, closes, dates)
-    print(f"rows: {len(rows)} across {len({r['date'] for r in rows})} sessions")
+    rows = []
+    for btype, members_of in baskets.items():
+        r = breadth_rows(members_of, closes, dates, basket_type=btype)
+        print(f"{btype} rows: {len(r)} across {len({x['date'] for x in r})} sessions, "
+              f"{len({x['basket'] for x in r})} baskets")
+        rows += r
     if args.dry_run:
         for r in rows[-5:]:
             print(r)
         return 0
     df = upsert_breadth(BREADTH_CSV, rows)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    RECENT_JSON.write_text(json.dumps(recent_payload(df, generated_at=stamp), separators=(",", ":")) + "\n")
+    for btype, path in ((BASKET_TYPE_INDUSTRY, RECENT_JSON), (BASKET_TYPE_THEME, RECENT_THEME_JSON)):
+        if btype in baskets:
+            payload = recent_payload(df, generated_at=stamp, basket_type=btype)
+            path.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     print(f"breadth.csv: {len(df)} rows; latest {df.date.max() if len(df) else '-'}")
     return 0
 

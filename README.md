@@ -294,7 +294,7 @@ All pipeline parameters live in `scripts/delta_config.py`. Edit that file to cha
 Daily % of each Finviz industry's largest stocks above their 10-day SMA and 21-day EMA →
 `data/themes/breadth.csv` (`date, basket_type, basket, pct_above_10sma, pct_above_21ema, n`,
 upsert on `(date, basket_type, basket)`) + derived `breadth_recent.json` for the PWA. Members
-in `industry_members.json`. Workflow `theme_breadth.yml` (after Daily Picks succeeds + manual).
+in `industry_members.json`; theme baskets (`basket_type` `theme`) in `theme_members.json` → `breadth_recent_theme.json`. One run refreshes at most one member file from Finviz. Workflow `theme_breadth.yml` (after Daily Picks succeeds + manual).
 Backfilled history uses today's members for past dates (survivorship) — not point-in-time.
 
 | Parameter | Default | What it controls |
@@ -308,6 +308,8 @@ Backfilled history uses today's members for past dates (survivorship) — not po
 | `EMA_WARMUP_BARS` | `63` | Sessions after the first close before a row is written (EMA seed weight ≈ 0.25%). |
 | `MIN_NAMES` | `8` | Fewest names with a valid 21 EMA for an industry/session row to be written. |
 | `WRITE_SESSIONS` | `5` | A daily run rewrites this many recent sessions (fills a missed day). |
+| `THEME_MAX_SHARED` | `3` | Themes (THEME-BREADTH-THEMES): a stock in more than this many Finviz themes is dropped from all of them before computing (the mega-caps sit in up to 15). Raw lists are kept in `theme_members.json`; the drop is applied at compute time, so changing it needs only a `--backfill`. |
+| `THEME_MAX_PAGES` | `10` | Themes: most screener pages (20 rows each) read per theme. Stops early on a short page or a page with no new tickers. |
 | `RECENT_SESSIONS` | `130` | Sessions kept in `breadth_recent.json`. |
 
 ### Agent feed (`scripts/build_signals.py`)
@@ -516,6 +518,7 @@ These constants control when visual indicators appear or change state. All are n
 | `PART_MIN_STOCKS_CHOICES` / `PART_MIN_STOCKS_DEFAULT` | `[8,15,25,35]` / `15` | Participation "Min stocks" pills (replaces `PART_EPISODE_MIN_NAMES`): hides industries with fewer stocks and sets which industries count toward broad thrusts; choice persists in localStorage (`fvt_part_min_stocks_v1`). |
 | `RUN_RANK_SHOW_TOP_PCT` | `20` | Picks "1mo run top N%" chip (`docs/index.html`) appears only when the pick is in the top N% of today's picks by Perf Month. 100 = every row. |
 | `PART_EARLY_LOOKBACK_DAYS` / `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `21` / `40` / `40` | Participation: "thrust first" = thrust within 21 calendar days up to the broad thrust; the broad-thrust line shows while ≤ 40 sessions old; row sparkline length. |
+| `PART_THEME_MAX_SHARED` | `3` | Participation Themes toggle: label-only mirror of `THEME_MAX_SHARED` ("stocks in 4+ themes removed"). Keep equal. |
 | `TAPE_LEADERS_N` | `5` | Market tape rotation chips: how many industries in each of the "Gaining strength vs own trend" (top by `regime_short_long`) and "Fading vs own trend" (bottom) rows. Display-only. NEW / Nd streak badges compare against the same N on prior sessions. |
 | `REGIME_THRESHOLD` | `0.15` | Boundary between Emerging/Established/Fading buckets in Rotation view. Groups with `\|regime\| > 0.15` get a colored section header and card color; within ±0.15 = Established. |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for the double-arrow badge (▲▲ building / ▼▼ fading). |
