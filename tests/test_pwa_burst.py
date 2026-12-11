@@ -205,9 +205,8 @@ def test_run_rank_chip_renders_and_opens_guide(server):
         page.wait_for_timeout(500)
         chips = page.locator("#tab-picks .run-rank-chip")
         texts = chips.all_inner_texts()
-        # 10 distinct tickers carry a chip (the blank one doesn't); duplicates collapse to 1 row each
-        assert sorted(set(texts)) == sorted(
-            f"1mo run top {n}%" for n in (100, 90, 80, 70, 60, 50, 40, 30, 20, 10)), texts
+        # only the top 20% (RUN_RANK_SHOW_TOP_PCT) carry a chip; the blank one never does
+        assert sorted(set(texts)) == ["1mo run top 10%", "1mo run top 20%"], texts
         top = page.locator("#tab-picks .run-rank-chip[data-run-rank='10']").first
         assert top.inner_text() == "1mo run top 10%"
         expanded_before = page.locator("[id^='risk-panel-']:not(.hidden)").count()
@@ -219,6 +218,5 @@ def test_run_rank_chip_renders_and_opens_guide(server):
         guide_text = entry.inner_text()
         b.close()
     assert expanded_before == 0
-    assert "ranks among every pick" in guide_text
+    assert "top 20%" in guide_text
     assert "preliminary" in guide_text.lower()
-    assert "−1.55" in guide_text

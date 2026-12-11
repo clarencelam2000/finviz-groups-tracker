@@ -1167,12 +1167,10 @@
           oneLiner: 'How wide the stock\'s daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average.',
           detail: 'ATRP = ATR(14) ÷ close × 100, computed from Yahoo daily bars at each EOD picks run. The row shows four numbers: today\'s ATRP; its ratio to its own 50-session average (1.00× = a normal day for this stock); how many sessions in a row ATRP has been above that average; and, during such a run, today\'s ATRP against the 50-session average from just before the run began. That last one exists because a long run pulls the rolling average up with it: TTWO read 1.29× its 50-day average but 1.44× its pre-launch normal. Facts only: no threshold, no flag, and no effect on the Focus score.' },
         { id: 'run_rank', label: '1mo run rank', tabs: ['picks'],
-          oneLiner: "Where this pick's 1-month return ranks among every pick in today's list. Top 5% means it ran more than 95% of today's picks.",
+          oneLiner: "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks.",
           detail: [
-            "Uses Finviz Perf Month (about 21 trading sessions) for every pick in today's data, all lists together, each ticker counted once. Ties share a rank.",
-            "Why it is here: our study (Jun–Dec 2026, about 85 pick days) found that the picks which had run the most over the prior 20 trading days did worse afterwards than the rest of that same day's picks.",
-            "Findings so far (preliminary). 10-session hold: the top 20% of runners came in −1.55 points versus the same-day pool, and lagged it on 70% of days, in both choppy markets (−1.96) and trending markets (−1.15). 5-session hold: about half the size, −0.85. From lowest to highest 1-month run, in fifths of the pool, the 10-session result was +0.84, +0.78, +0.45, −0.47, −1.57. Runners made up 20% of the pool and 20% of the top-10% winners, but 31% of the worst-10% losers. Runners with extension below 2.5 ATR, which the Focus extension penalty does not touch, were weakest at −2.48.",
-            "Caveats: short sample, overlapping windows, and the whole pool fell during it, so \"worse\" is relative to the pool, not a loss rate. The study used the 20-session return; the app uses Perf Month (about 21 sessions) as a stand-in. Source: knowledge/atrp-run20-2026-12.md."
+            "Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (lagged on 70% of days). They had the same share of big winners, but more of the big losers.",
+            "Preliminary: short sample, falling market. Full study: knowledge/atrp-run20-2026-12.md."
           ] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
@@ -5091,6 +5089,10 @@
     // pct = share of the pool whose Perf Month is strictly lower, so ties share a rank and
     // "top 5%" = ran more than 95% of the pool. Returns Map<TICKER, pct 0..1>; tickers with no
     // Perf Month get no entry (chip omitted).
+    // RUN_RANK_SHOW_TOP_PCT — the chip appears only when the pick is in the top N% of today's pool by
+    // Perf Month (owner 2026-12-11: "top 90%" on every row was confusing). 20 = the study's
+    // top-quintile cut. Range 1–100; 100 shows it on every row. Also in docs/CLAUDE.md + README.
+    const RUN_RANK_SHOW_TOP_PCT = 20;
     function runRankPct(rows) {
       const val = new Map();
       for (const r of (rows || [])) {
@@ -5122,6 +5124,7 @@
       const pct = _runRankCache.map.get(String(r.ticker || r.Ticker || '').toUpperCase());
       if (pct === undefined) return '';
       const n = runRankTopN(pct);
+      if (n > RUN_RANK_SHOW_TOP_PCT) return '';   // only the top slice gets a chip
       return `<button type="button" class="run-rank-chip text-[0.55rem] px-1 rounded bg-slate-700/60 text-slate-300 font-bold ml-1" data-run-rank="${n}" title="Where this pick's 1-month return ranks among all of today's picks. Tap for the explanation." onclick="event.stopPropagation();__openHub('guide','run_rank')">1mo run top ${n}%</button>`;
     }
     // 'YYYY-MM-DD' -> 'M/D' (e.g. '2026-08-31' -> '8/31'). '' on anything unparseable —
