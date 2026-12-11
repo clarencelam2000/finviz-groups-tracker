@@ -15,6 +15,13 @@ The core idea: track *changes* in sector/industry rankings over time (5/10/20/50
 pip install -r requirements.txt
 playwright install chromium
 
+# Cloud sessions: the environment setup script (2026-12-11) pip-installs the test deps
+# (google-genai, pytz, pyyaml, playwright, lxml, ...) unpinned, because the pinned
+# lxml/pandas in requirements.txt don't build on the container's Python 3.13. If
+# test_generate_ai.py fails with "No module named google.genai", the script didn't run:
+#   pip install "google-genai>=2.8.0,<3.0.0" pytz pyyaml beautifulsoup4 lxml requests playwright
+# CI (tests.yml) uses Python 3.12 + requirements-test.txt and is unaffected.
+
 # Daily manual run
 python scripts/collect.py          # ~2-4 min; appends to data/*/snapshots.csv
 python scripts/compute_deltas.py   # ~5 sec; appends to data/*/deltas.csv

@@ -565,3 +565,13 @@ Status: PR open, safe to close after merge.
 
 **Follow-up (same day, enforcement):** PR #502 merged. Added `.github/workflows/pwa_smoke.yml` (runs the smoke script on every `docs/` PR against the PR's code, and after every Pages deploy against the live app; JS errors / bad text / overflow fail, request 404s only warn) and the `pwa-check` skill. The chrome-devtools MCP reconnected later in this session after the race fix, so DEVTOOLS-RACE is confirmed live. **Next:** check the first `PWA smoke` run after the next Pages deploy went green; if the `workflow_run` trigger on "pages build and deployment" doesn't fire, switch it to a `schedule:` after EOD.
 
+
+---
+
+## 2026-12-11 — Cloud test deps (google-genai missing every session)
+
+**Status:** safe to close.
+- Root cause: cloud containers never installed requirements; `pip install -r requirements.txt` fails on Python 3.13 (old lxml/pandas pins). 11 `test_generate_ai.py` failures + 7 collection errors (pytz, playwright).
+- Fix: added a setup script to the cloud environment that pip-installs the test deps unpinned. In-session: full suite (CI ignore list) 1462 passed. Unproven until the next fresh container.
+- CLAUDE.md quick start now documents this and the manual fallback. CI (Python 3.12) unaffected, last 10 runs green.
+- Next: confirm a fresh session runs `test_generate_ai.py` green with no manual install.
