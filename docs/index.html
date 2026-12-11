@@ -7850,13 +7850,8 @@
     // do — see loadWatchlist call sites), so without this a signed-in user landing straight on
     // Picks would see "+ Watch" on every row even for tickers already watched. Best-effort,
     // non-blocking; onLoaded (optional) re-renders the calling view once the fetch lands.
-    // A failed fetch leaves watchlistData null, and onLoaded re-renders the view, which calls
-    // this again: without the watchlistError check that is a fetch loop (~9 req/s while the
-    // worker is down, WATCH-LOOP 2026-12-11). Retry stays explicit: loadWatchlist(true) from the
-    // Positions tab or the watchlist's "Try again" clears watchlistError.
     function ensureWatchlistLoaded(onLoaded) {
-      if (!posIsSignedIn() || state.watchlistData !== null || state.watchlistLoading
-          || state.watchlistError) return;
+      if (!posIsSignedIn() || state.watchlistData !== null || state.watchlistLoading) return;
       state.watchlistLoading = true;
       loadWatchlist().finally(() => {
         state.watchlistLoading = false;
