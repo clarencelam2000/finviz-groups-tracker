@@ -594,3 +594,23 @@ Status: PR open, safe to close after merge.
 **Needs owner:** PR #489 (17 Playwright fixes + CI job) now conflicts with default in `tests.yml`, branch-commit-discipline.md, SPRINT and session-notes. Not my branch to push; it needs a rebase in its own session.
 
 **Next:** after merge, check the first `PWA smoke` push run is green with release 2026.12.11.6; check the first scheduled smoke run fires (~01:17 UTC Tue).
+
+---
+
+## 2026-12-11 — Autonomous sweep: tape split fix, rotation depth re-check, Focus parity, #489 unblock
+
+**Status:** PR #507 open for owner merge; safe to close once it merges. The #489 conflict resolution is ready but NOT pushed (see "Needs owner").
+
+**What landed (PR #507, branch `claude/affectionate-noether-ecxj2x`):**
+- **TAPE-1 (bug):** `analyze_signals.efficiency_series` counted SPY rows as sessions, so the "10-session" tape window on 11-20 → 12-03 spanned ~22 sessions across the Nov SPY gap. It now takes the snapshot calendar (`sessions=`); `compare_rules`/`compute_spread`/`compute_streaks`/`analyze_r_expectancy.tape_labels` pass it. 9 dates lose their tape label, 1 flips. Test fails on old code.
+- **EMRG-4 / EMRG-19 research:** `knowledge/rotation-depth-recheck-2026-12-11.md`. 103 dates, 10 sessions: regime ranks 1–10 +1.25pp vs the average group, ranks 11–14 +0.34 (−0.17 chop), ranks 15–40 a flat ~+0.3; deployed rotation (14) +0.98. The decile gradient is a staircase overall but reverses in Sep and Nov. No selector change proposed.
+- **PICKS-3B-FOCUSTEST:** `tests/test_pwa_focus_parity.py` (Playwright, real 2026-12-10 pool in `tests/fixtures/focus_parity/`, clock pinned) checks that the PWA Focus list matches `replay_picks` (same names, score ±1 on the ×100 badge). Mutation-checked. The only gap: the app counts days-to-earnings from today, the replay from the picks date (HEI 25 vs 31). `replay(..., as_of=)` was added, and `collect_morning` now passes today, so the 10:05 scrape universe matches what the app shows.
+- SPRINT: stale 🟡 rows closed (PART-TDZ, AI-STALE-SHA, BURST-CHIP-WRAP, THEME-BREADTH). CHORE-1 re-checked: `Infrastructure Operations` is still a live Finviz filter with no members, so it is not stale; suggest closing.
+
+**Needs owner:**
+1. **PR #489 (Playwright CI job, 17 test fixes)** conflicts with default. I resolved it locally: a merge commit plus 2 fixes. (a) `test_collect_parsing.py` had 2 tests go stale after REPO-GUARDS-4 made a short scrape fail instead of warn; #489 moves that file into CI, so it would have gone red. (b) Morning setup-card test: ATRP is now stubbed with the fixture ticker, so the expected count of 3 is deterministic. Also replaced the REPO-GUARDS ignore-list test with `test_playwright_tests_are_found_by_the_ci_grep`. Full browser suite on the merged tree: 177 passed; the only failure is the Streamlit test, because streamlit isn't installed here. Not pushed: the branch belongs to another session's PR. If the owner says yes, push `a920dee2..cafb0c0f` to `claude/laughing-brown-26vqrf`. If this container is gone, redo it: merge default, take both jobs in tests.yml, union SPRINT/notes (drop the first copy of the 14 duplicated rows), then apply the same 3 test fixes.
+2. **TAPE-1 remainder:** backfill SPY `perf_day` for the 12 missing Nov sessions from Yahoo? That is a ground-truth write, so it needs a yes.
+
+**Note:** once #489 merges, the `--ignore=tests/test_pwa_focus_parity.py` line this PR adds goes away with the grep switch. Whichever PR merges second resolves one trivial conflict in tests.yml.
+
+**Next:** today's live checks from the previous sweep still apply: the EOD AI run uses the fresh snapshot (AI-STALE-SHA), the 10:05 morning log shows no 30 s waits (FINVIZ-GRID-WAIT), and the first scheduled PWA smoke fires around 01:17 UTC. EMRG-19: re-run around 2026-12-16, when live v5/v6 rows settle.
