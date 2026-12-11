@@ -172,6 +172,11 @@ def _mock_worker(page, login_ok=True, positions_rows=None, capture=None,
     # Path-based globs: only the finviz-positions worker uses these paths, and a "**/host.*/exact"
     # glob does not reliably match a multi-label workers.dev host (the trailing-`**` positions
     # pattern did, the exact /auth/login one did not). Path-only is unambiguous here.
+    # loadAndRender() -> loadWatchlist() runs at boot when signed in; stub it so the test never
+    # reaches the live finviz-positions worker (#509). Registered first: a later, more specific
+    # route (a test's own /watchlist stub) wins.
+    page.route("**/watchlist*", lambda r: r.fulfill(
+        status=200, body=json.dumps({"watchlist": []}), content_type="application/json"))
     page.route("**/auth/login", handle_login)
     # WS5-7/WS5-4a: the more specific action stubs MUST be registered AFTER the broader
     # "**/positions**" glob — Playwright runs matching routes in the REVERSE of registration

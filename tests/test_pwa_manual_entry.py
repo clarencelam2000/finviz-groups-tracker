@@ -97,6 +97,11 @@ def _mock_worker(page, login_ok=True, positions_rows=None, capture=None):
                           content_type="application/json")
 
     # Path-based globs (not host-based) — see test_pwa_positions.py's comment for why.
+    # loadAndRender() -> loadWatchlist() runs at boot when signed in; stub it so the test never
+    # reaches the live finviz-positions worker (#509). Registered first: a later, more specific
+    # route (a test's own /watchlist stub) wins.
+    page.route("**/watchlist*", lambda r: r.fulfill(
+        status=200, body=json.dumps({"watchlist": []}), content_type="application/json"))
     page.route("**/auth/login", handle_login)
     page.route("**/positions**", lambda r: handle_positions(r, r.request))
 

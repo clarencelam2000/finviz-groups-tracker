@@ -118,6 +118,11 @@ def _mock_worker(page, preclose_payload, positions_rows=None):
         else:
             route.fulfill(status=200, body=json.dumps({"positions": positions_rows}), content_type="application/json")
 
+    # loadAndRender() -> loadWatchlist() runs at boot when signed in; stub it so the test never
+    # reaches the live finviz-positions worker (#509). Registered first: a later, more specific
+    # route (a test's own /watchlist stub) wins.
+    page.route("**/watchlist*", lambda r: r.fulfill(
+        status=200, body=json.dumps({"watchlist": []}), content_type="application/json"))
     page.route("**/auth/login", handle_login)
     page.route("**/positions**", lambda r: handle_positions(r, r.request))
     page.route("**/positions/preclose", lambda r: handle_preclose(r))

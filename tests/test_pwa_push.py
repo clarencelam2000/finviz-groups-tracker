@@ -91,6 +91,11 @@ def _mock_worker(page, subscribe_capture=None, unsubscribe_capture=None):
             unsubscribe_capture.append(json.loads(request.post_data or "{}"))
         route.fulfill(status=200, body=json.dumps({"ok": True}), content_type="application/json")
 
+    # loadAndRender() -> loadWatchlist() runs at boot when signed in; stub it so the test never
+    # reaches the live finviz-positions worker (#509). Registered first: a later, more specific
+    # route (a test's own /watchlist stub) wins.
+    page.route("**/watchlist*", lambda r: r.fulfill(
+        status=200, body=json.dumps({"watchlist": []}), content_type="application/json"))
     page.route("**/auth/login", handle_login)
     page.route("**/push/subscribe", lambda r: handle_subscribe(r, r.request))
     page.route("**/push/unsubscribe", lambda r: handle_unsubscribe(r, r.request))
