@@ -613,7 +613,7 @@ Status: PR open, safe to close after merge.
 
 3. **WATCH-LOOP (app bug, found via #489's CI):** a failed `/watchlist` fetch made Lookup/Picks re-render and refetch in a loop (~9 req/s, detaching Lookup's buttons). Fixed in #507 with a regression test (fails on old code); release 2026.12.11.7, sw v136. #489's one CI failure (`test_lookup_open_position_prefills_form`) is this loop; it should go green once #507 merges and #489 merges default (trivial tests.yml conflict expected).
 
-**Needs owner:** TAPE-2: the existing 2026-11-30 SPY row is a pre-market Dec 1 quote (collected 04:07 ET; perf_day 0.29 vs ~0.63 true). Rewrite it from Yahoo? BENCH-GAP-2: QQQ/IWM are missing 10-01 → 11-19 (nothing reads them yet).
+4. **BENCH-1130 / BENCH-GAP-2 (owner yes):** SPY 2026-11-30 row rewritten from Yahoo via new `--replace` mode (it was a Dec 1 pre-market scrape: perf_day 0.29 → 0.63); deltas rerun 11-30 → 12-10 (RS columns only). QQQ/IWM filled 09-28 → 11-19 (they had never been collected before 11-20). After this, every benchmark ticker has a row on every session since 09-28.
 
 **Note:** once #489 merges, the `--ignore=tests/test_pwa_focus_parity.py` line this PR adds goes away with the grep switch. Whichever PR merges second resolves one trivial conflict in tests.yml.
 
