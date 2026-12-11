@@ -378,3 +378,31 @@ def test_lookup_open_position_prefills_form(server):
         ticker_val = page.input_value("#manual-ticker")
         assert ticker_val == "AAPL"
         browser.close()
+
+
+def test_failed_watchlist_load_does_not_refetch_in_a_loop(server):
+    """WATCHLIST-LOOP regression: a failed (non-401) watchlist load used to leave
+    watchlistData null, so ensureWatchlistLoaded() re-fetched and re-rendered the Lookup card
+    on every render, forever. The "Open a position" button was rebuilt mid-click (the CI
+    failure of test_lookup_open_position_prefills_form). Now it stops after one failed try."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page)
+        _mock_ticker_lookup(page)
+        calls = []
+
+        def handle_watchlist(route):
+            calls.append(route.request.url)
+            route.fulfill(status=500, body="{}", content_type="application/json")
+
+        page.route("**/watchlist*", handle_watchlist)  # registered last, so it wins
+        _boot(page, signed_in=True)
+        page.click("[data-tab='lookup']")
+        page.fill("#ticker-input", "AAPL")
+        page.locator("#ticker-submit").click()
+        page.wait_for_timeout(2000)
+        assert len(calls) <= 2, f"watchlist fetched {len(calls)} times after one failure"
+        browser.close()
