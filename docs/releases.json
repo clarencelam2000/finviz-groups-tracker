@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.11",
+  "current": "2026.12.11.1",
   "releases": [
+    {
+      "version": "2026.12.11.1",
+      "date": "2026-12-11",
+      "title": "Picks: 1mo run chip only on the top 20%",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "The '1mo run top N%' chip now appears only on picks in the top 20% of today's list by 1-month return, so 'top 90%' no longer shows up.",
+        "Its Guide entry is shorter."
+      ]
+    },
     {
       "version": "2026.12.11",
       "date": "2026-12-11",
