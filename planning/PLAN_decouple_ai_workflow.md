@@ -112,6 +112,8 @@ Rejected: doesn't enable independent triggering; doesn't solve "test AI without 
 **Checkout uses `head_sha`, not `head_branch`.**  
 `github.event.workflow_run.head_sha` pins to the exact commit `collect.yml` produced. Using `head_branch` is a race condition: a second push between `collect.yml`'s commit and this workflow's checkout would cause the AI to run against the wrong data.
 
+> **Superseded 2026-12-10 (AI-STALE-SHA):** this premise was wrong. `workflow_run.head_sha` is the commit `collect.yml` *started* from, not the one it pushed, so every AI run analysed the previous snapshot. The workflow now checks out `head_branch`. See `knowledge/investigations/ai-stale-checkout-2026-12-10.md`.
+
 **`concurrency:` group to prevent parallel run conflicts.**  
 A `workflow_dispatch` and a `workflow_run` could fire close together. Both write to `data/ai/YYYY-MM-DD.json` and then push. Without a concurrency group the second push fails or overwrites the first. Use `cancel-in-progress: false` to queue rather than kill.
 

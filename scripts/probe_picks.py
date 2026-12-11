@@ -111,6 +111,13 @@ SCREENER_TABLE_SELECTOR = "table.screener_table"
 # grid). Parsing does NOT use the grid DOM (only ~22 of 84 cells are rendered);
 # _parse_table reads the server-rendered JSON in <script data-ssr-props> instead.
 SCREENER_READY_SELECTOR = "table.screener_table, div.fv-table_row[data-row-key]"
+# SCREENER_READY_STATE — wait for the selector to be ATTACHED, not visible (FINVIZ-GRID-WAIT,
+# 2026-12-10). The grid rows are virtualized and report zero size to headless Chromium, so
+# Playwright's default state="visible" never resolves: every morning / pre-close / held page
+# waited the full 30 s timeout (6 pages = 3 min on the 2026-12-10 10:05 run) and then parsed
+# fine anyway. Parsing reads the embedded JSON, so presence in the DOM is the real readiness
+# signal. Verified live 2026-12-10: attached in 0.1 s, visible never.
+SCREENER_READY_STATE = "attached"
 
 # Where raw page HTML is dumped on a parse failure, for upload as a CI artifact.
 # probe_picks.yml has an `if: failure()` upload step pointed here. Inspect these
@@ -400,7 +407,7 @@ def _scrape_group(page, config: dict, ind_slug: str) -> tuple[list[str], list[di
         # for .groups_table. Without this wait the probe sees 0 rows / 0 cols
         # even though the URL renders fine in a real browser.
         try:
-            page.wait_for_selector(SCREENER_READY_SELECTOR, timeout=30_000)
+            page.wait_for_selector(SCREENER_READY_SELECTOR, state=SCREENER_READY_STATE, timeout=30_000)
         except Exception as exc:
             # Selector never appeared — dump diagnostics so the failure is
             # debuggable from CI logs (Cloudflare challenge vs. wrong selector

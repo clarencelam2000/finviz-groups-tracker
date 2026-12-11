@@ -714,7 +714,10 @@
       currentAiDate: null,
       participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
       participationSort: 'b21',
-      participationMin: PART_MIN_STOCKS_DEFAULT,
+      // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
+      // that const here: it is declared below `state`, so referencing it threw a TDZ
+      // ReferenceError at startup and stopped the whole app (PART-TDZ, 2026-12-10).
+      participationMin: null,
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
       loading: false,
       expandedName: null,
@@ -6244,6 +6247,13 @@
           </div>`;
       }
 
+      // BURST-CHIP-WRAP (2026-12-10): the wide chips (Ariel, launch-ready, position, 3-up burst)
+      // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
+      // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
+      // "4.7×"). The short Focus score and E badges stay beside the ticker.
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}`;
+      const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
+
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
 
       const groupSubtitleHtml = opts.showGroupSubtitle && r.group ? `
@@ -6252,9 +6262,9 @@
         </div>` : '';
 
       return `<div>
-        <div class="flex items-center gap-2 px-3 py-2 ${opts.showGroupSubtitle && r.group ? 'pb-0.5' : 'border-b border-slate-700/40 last:border-0'}" ${rowClick}>
+        <div class="flex items-center gap-2 px-3 py-2 ${(opts.showGroupSubtitle && r.group) || rowChipsHtml ? 'pb-0.5' : rowBorderCls}" ${rowClick}>
           <div class="w-16 flex-shrink-0">
-            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}</div>
+            <div class="text-xs font-bold text-white leading-tight whitespace-nowrap">${ticker}${scoreBadge}${earningsRowBadge}</div>
             <div class="text-xs text-slate-400 truncate leading-tight">${company}</div>
           </div>
           <div class="w-12 flex-shrink-0 text-right">
@@ -6281,6 +6291,7 @@
           </div>
           ${chevronHtml}
         </div>
+        ${rowChipsHtml ? `<div class="flex flex-wrap items-center gap-y-0.5 -ml-1 pl-3 pr-3 pb-1.5 ${opts.showGroupSubtitle && r.group ? '' : rowBorderCls}" ${rowClick}>${rowChipsHtml}</div>` : ''}
         ${groupSubtitleHtml}
         ${riskHtml}
       </div>`;

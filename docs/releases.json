@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.10.5",
+  "current": "2026.12.10.6",
   "releases": [
+    {
+      "version": "2026.12.10.6",
+      "date": "2026-12-10",
+      "title": "Fix: app loads again after the last update; Picks chips no longer cover the numbers",
+      "tag": "fix",
+      "tab": "picks",
+      "notes": [
+        "The previous update (Participation Min stocks) stopped the app from loading its data on every tab. Fixed.",
+        "On a phone, chips like Overhead, Near high, extended and 3-up +X ATR used to spill over the extension number next to the ticker. They now sit on their own line under the ticker and company name.",
+        "The Focus score and the earnings E badge stay next to the ticker."
+      ]
+    },
     {
       "version": "2026.12.10.5",
       "date": "2026-12-10",
