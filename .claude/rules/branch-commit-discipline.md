@@ -227,12 +227,31 @@ Every code change to `scripts/` must include a corresponding test change in `tes
 | `compute_deltas.compute_momentum` | Score 0.0–1.0; single-row → NaN; all-NaN column excluded |
 | `compute_deltas._fmt` | NaN → `""`, None → `""`, valid float passes through |
 
-### New Playwright test files must be added to the CI ignore list
+### Playwright tests run in their own CI job (PW-CI, 2026-12-10)
 
-CI's `test` job has no browser binary, so a test file that imports the Playwright sync API
-must be in the `--ignore=` list in `.github/workflows/tests.yml`. **Enforced by
-`tests/test_repo_guards.py::test_playwright_tests_are_ignored_in_ci`** (REPO-GUARDS): the
-suite fails and names the missing file.
+`.github/workflows/tests.yml` finds browser tests by grep: any `tests/test_*.py` with a line
+starting `from playwright` is skipped by the `test` job and run by the `playwright-test` job
+(which installs Chromium). **No hand-kept `--ignore=` list any more** — a new browser test file
+needs no workflow edit.
+
+**When they run (PW-CI-FAST, 2026-12-11):** only on pull requests whose diff touches `docs/`,
+`dashboard/`, a browser test file, `tests/fixtures/`, `requirements*.txt` or `tests.yml`, split
+across 4 parallel machines (`playwright-shard`, ~3 min). Any other PR, and every branch push,
+skips them; the summary check `playwright-test` then passes in seconds, so waiting for all-green
+costs nothing on a script- or notes-only PR. `playwright-test` is the one name to make required. The old list drifted twice (PR #232; the 2026-07-10 audit) and, because
+CI never ran those files, 17 failures sat unnoticed until 2026-12-10.
+Guarded by `tests/test_repo_guards.py::test_playwright_tests_are_found_by_the_ci_grep`
+(the grep must be in both jobs, and a file that needs a browser must match it).
+
+Rules for a new browser test so it passes in CI and stays deterministic:
+- Import Playwright as `from playwright.sync_api import ...` (that's what the grep keys on).
+- Use a port no other test file uses (files run one after another, but a shared port is a trap
+  when someone runs them in parallel locally).
+- Stub every data file the tab reads (e.g. `pre_close_latest.csv` and `atrp_latest.json`, not
+  just `morning_latest.csv`), set `fvt_intro_seen_v3`, and register broad route globs **before**
+  specific ones — Playwright runs the last-registered match first.
+- Glob patterns: `"**/picks_latest.csv"` works on the pinned 1.44; `"**/host/**picks_latest.csv"`
+  silently never matches there.
 
 > **Known gap (separate issue, don't confuse the two):** verifying a *new* Playwright test
 > inside a Claude Code cloud session hits a different problem — the pinned `playwright==1.44.0`

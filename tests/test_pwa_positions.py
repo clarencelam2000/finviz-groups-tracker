@@ -64,6 +64,10 @@ def _base_routes(page):
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
     page.route("**/sessions/morning_latest.csv",
                lambda r: r.fulfill(body=MORNING_FIXTURE.read_text(encoding="utf-8"), content_type="text/plain"))
+    # Stub the pre-close read too: freshestSessionView() shows whichever session file has the
+    # newer collected_at, so an unstubbed live pre_close_latest.csv would replace the fixture.
+    page.route("**/sessions/pre_close_latest.csv",
+               lambda r: r.fulfill(body="date,session,collected_at,ticker,group,list_category,trigger,stop,atr,price,open,high,low,change,status,atr_from_lod\n", content_type="text/plain"))
     page.route("**/picks_latest.csv",
                lambda r: r.fulfill(body="date,list_category,Ticker\n", content_type="text/plain"))
     page.route("**/snapshots.csv",
@@ -169,14 +173,14 @@ def _mock_worker(page, login_ok=True, positions_rows=None, capture=None,
     # glob does not reliably match a multi-label workers.dev host (the trailing-`**` positions
     # pattern did, the exact /auth/login one did not). Path-only is unambiguous here.
     page.route("**/auth/login", handle_login)
-    # WS5-7/WS5-4a: the more specific action stubs MUST be registered BEFORE the broader
-    # "**/positions**" glob below — Playwright matches routes in registration order, and the
-    # positions glob would otherwise swallow these POSTs into handle_positions (which only knows
-    # about the plain POST /positions "create" shape).
+    # WS5-7/WS5-4a: the more specific action stubs MUST be registered AFTER the broader
+    # "**/positions**" glob — Playwright runs matching routes in the REVERSE of registration
+    # order (last registered wins), and the positions glob would otherwise swallow these POSTs
+    # into handle_positions (which only knows the plain POST /positions "create" shape).
+    page.route("**/positions**", lambda r: handle_positions(r, r.request))
     page.route("**/positions/*/ack-stop", lambda r: handle_ack(r, r.request))
     page.route("**/positions/*/confirm-exit", lambda r: handle_confirm(r, r.request))
     page.route("**/positions/*/still-holding", lambda r: handle_still(r, r.request))
-    page.route("**/positions**", lambda r: handle_positions(r, r.request))
 
 
 def _boot(page, signed_in=False):

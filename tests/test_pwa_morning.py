@@ -245,6 +245,11 @@ def _open_morning_with_picks(page, morning_body: str, picks_body: str):
                lambda r: r.fulfill(body="date,collected_at,group_type,name,stocks,market_cap,pe,fwd_pe,perf_day,perf_week,perf_month,perf_quarter,perf_half,perf_year,perf_ytd,avg_volume,rel_volume,change\n", content_type="text/plain"))
     page.route("**/deltas.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
     page.route("**/picks_latest.csv", lambda r: r.fulfill(body=picks_body, content_type="text/plain"))
+    # Hermetic ATRP: the live atrp_latest.json made the "as of last close" count depend on
+    # whether the fixture ticker was in today's file. Stub CAH so the ATRP (Daily range) block
+    # always renders: Range + Volume + ATRP = 3 caveats.
+    page.route("**/picks/atrp_latest.json",
+               lambda r: r.fulfill(body='{"date":"2026-09-01","tickers":{"CAH":{"atrp":2.1,"avg50":2.0,"ratio":1.05,"streak":3,"base_pre":1.9}}}', content_type="application/json"))
     page.route("**/fetch_log.csv", lambda r: r.fulfill(body="", content_type="text/plain"))
     page.route("**/releases.json",
                lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))

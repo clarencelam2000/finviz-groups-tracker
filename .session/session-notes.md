@@ -381,6 +381,19 @@ Status: PR open, safe to close after merge.
 - Follow-up (same day): PICK-FILTERS-COUNTS — section headers show "X of Y names" / "(X of Y)" while any filter is on (`pickSectionCount`). Wording chosen: "1 of 2 names". Release 2026.12.10.3, sw v125.
 
 ---
+## 2026-12-10 — Playwright PWA tests: 17 silent failures fixed (PW-HERMETIC)
+
+**Status:** PR open for owner merge; safe to close. Tests only, no app or data change.
+**Why:** asked for the highest-value autonomous work. CI ignores all 21 Playwright files, so the Positions/pre-close/Morning UI had no working safety net.
+**Found and fixed (all test bugs, none in the app):**
+- Route order: Playwright runs matching routes last-registered-first; `**/positions**` was registered last and swallowed `/positions/preclose`, `ack-stop`, `confirm-exit`, `still-holding` (4 preclose + 4 positions tests).
+- Live-data leaks: 4 files didn't stub `pre_close_latest.csv`, so after 15:30 ET the live pre-close read replaced the fixture (2 take-it tests); `test_pwa_morning` didn't stub `atrp_latest.json` (closes TEST-MORNING-VOLSETUP).
+- `test_functional_playwright.py`: 6 PWA tests blocked by the first-visit intro overlay; 2 pinned stale values (Guide chip count 7, seen-release 2026.06.20) now derived.
+**Checks:** every Playwright file passes locally (21 files, run with the symlink recipe in `knowledge/investigations/playwright-cloud-session-testing.md`). Regular suite: 1118 pass, 11 `test_generate_ai.py` failures pre-existing (container lacks the AI lib).
+**Next:** PW-CI (run the Playwright files in CI so this can't recur) — fits CI-GATES #475.
+**Addendum (same session, owner: "keep going") — PW-CI done in the same PR:** `tests.yml` gains a `playwright-test` job; both jobs find browser tests by grepping `from playwright`, so no ignore list to maintain (rule rewritten in `branch-commit-discipline.md`, PR template, docs/CLAUDE.md). Under CI's pins (Playwright 1.44, Python 3.12, via `uv` — recipe in the knowledge doc) `test_functional_playwright.py` still failed 6 tests on the old `**/raw.githubusercontent.com/**x.csv` globs; fixed. Result under CI pins: 228 browser + 1180 regular tests pass (the 11 `generate_ai` failures were only this container's Python 3.13). **Check after merge:** the PR's `playwright-test` job is green. First CI run failed: `ubuntu-latest` is now 26.04, where 1.44's `--with-deps` can't find `libasound2`; pinned the job to `ubuntu-22.04` like `collect*.yml`. All 5 jobs green after. Also verified and closed 7 live-check SPRINT rows (PICKS-SPLIT-LIVE, BURST-LIVE-CHECK, ATRP-LIVE, OR-FLAG-LIVE, BARS-P1-LIVE, BARS-P2-FIRST, GH-CRON-DRIFT) from real run logs. **Next:** ATRP-RUN20 (#458) in a fresh session. Note: it is ticker-level, so `analyze_signals.py --compare` (group-level rules) may need a picks-pool variant.
+
+---
 ## 2026-12-10 — REPO-GUARDS: CLAUDE.md prose rules turned into CI checks
 
 Status: PR open, safe to close after merge.
@@ -594,6 +607,24 @@ Status: PR open, safe to close after merge.
 **Needs owner:** PR #489 (17 Playwright fixes + CI job) now conflicts with default in `tests.yml`, branch-commit-discipline.md, SPRINT and session-notes. Not my branch to push; it needs a rebase in its own session.
 
 **Next:** after merge, check the first `PWA smoke` push run is green with release 2026.12.11.6; check the first scheduled smoke run fires (~01:17 UTC Tue).
+
+---
+
+## 2026-12-11 — PR #489 follow-up: faster browser-test CI + watchlist reload loop
+
+**Status:** pushed to #489's branch; safe to close once CI is green.
+
+- Owner worry: #489 made every PR wait ~10 min (all-green rule makes a non-required check block in practice).
+- `tests.yml`: `playwright-changes` (diff check) → `playwright-shard` x4 (weighted by test count) → `playwright-test` summary. Skips on branch pushes and on PRs that touch nothing browser-tested. Job-level `if`, not workflow `paths:`, so the check can be required later (#475).
+- #489's red run (`test_lookup_open_position_prefills_form`) was a real app bug: `ensureWatchlistLoaded()` re-fetched after every failed (non-401) watchlist load and redrew Lookup each time, forever. Guarded on `state.watchlistError`; cleared on refresh and sign-in. Regression test fails without the fix.
+- Next: owner decides whether to make `playwright-test` required (#475).
+
+---
+## 2026-12-11 — PR #489 high review + merge
+
+Status: merged, safe to close.
+- Review fixes pushed before merge: `playwright-changes` filter also triggers on `tests/conftest.py` and `scripts/delta_config.py` (browser tests import it); watchlist-loop test asserts ≥1 fetch so it can't pass vacuously; PICK-FILTERS-COUNTS bullet moved back under its own entry.
+- Open nits tracked as SPRINT PW-CI-FOLLOWUPS: browser tests still hit the live worker's `/watchlist` (stub it in every `_mock_worker`); repo guard doesn't check the shard regex; stale "--ignore= list" references (planning/ai-evidence-pack-schema.md, SPRINT AI-NEXT-P0b/REPO-GUARDS rows, test_pwa_atrp/burst docstrings); shared ports (8191 etc.) despite the "unique port" rule; no push/schedule backstop run of the browser tests.
 
 ---
 
