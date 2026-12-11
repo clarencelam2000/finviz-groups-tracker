@@ -99,10 +99,9 @@ def _js_scores() -> dict:
             page.evaluate("window.switchTab('picks')")
             page.wait_for_selector("#picks-list", state="attached")
             page.evaluate("window.__setPicksView('focus')")
-            page.wait_for_selector("span.font-mono.text-indigo-300", timeout=15000)
-            rows = page.evaluate("""() => [...document.querySelectorAll('span.font-mono.text-indigo-300')]
-                .map(s => [s.parentElement.innerText.trim().split(/\\s+/)[0].replace(/\\d+$/, ''),
-                           Number(s.innerText)])""")
+            page.wait_for_selector("[data-focus-score]", timeout=15000)
+            rows = page.evaluate("""() => [...document.querySelectorAll('[data-focus-score]')]
+                .map(s => [s.dataset.focusTicker, Number(s.dataset.focusScore)])""")
             browser.close()
     finally:
         server.terminate()

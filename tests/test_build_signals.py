@@ -125,3 +125,14 @@ def test_main_writes_both_files(tmp_path):
     signals = json.loads((tmp_path / "latest_signals.json").read_text())
     assert manifest["schema_version"] == bs.SCHEMA_VERSION
     assert signals["schema_version"] == bs.SCHEMA_VERSION
+
+
+def test_manifest_notes_keyed_like_history_and_name_the_backfill():
+    # BENCH-ETF-3 (2026-12-11): every note names a real history file, and the benchmark
+    # note tells agents which rows are Yahoo backfills with only perf_* filled.
+    m = bs.build_manifest(_industries(), _sectors(), _picks(), "b", "2026-09-14")
+    assert m["notes"] and set(m["notes"]) <= set(m["history"])
+    bench = m["notes"]["benchmark_snapshots"]
+    assert "perf_*" in bench and "2026-11-04" in bench and "QQQ/IWM" in bench
+    m["notes"]["benchmark_snapshots"] = "mutated"
+    assert bs.HISTORY_NOTES["benchmark_snapshots"] != "mutated"  # copy, not the constant

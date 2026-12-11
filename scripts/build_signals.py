@@ -47,7 +47,21 @@ import pandas as pd
 # 2.0 (2026-12-06, PICKS-CSV-SIZE #455): the picks history moved from one file to monthly
 # files, so manifest history.picks_history now names a directory and the new
 # history.picks_history_files lists the month files. latest_signals.json is unchanged.
-SCHEMA_VERSION = "2.0"
+# 2.1 (2026-12-11, BENCH-ETF-3): manifest gains `notes` (plain-text caveats per history
+# file; first one: backfilled benchmark rows carry perf_* only). Additive.
+SCHEMA_VERSION = "2.1"
+
+# Caveats an external agent needs before reading a history file. Keyed like `history`.
+# Plain text, facts only. Edit here when a file gains a known gap or backfill.
+HISTORY_NOTES = {
+    "benchmark_snapshots": (
+        "One row per (date, ticker) for SPY/QQQ/IWM; filter ticker == 'SPY' for the RS "
+        "benchmark. Rows backfilled from Yahoo daily closes have perf_* only and every "
+        "quote-page field blank: SPY 2026-11-04..2026-11-19 and 2026-11-30, QQQ/IWM "
+        "2026-09-28..2026-11-19 (collected_at = the 2026-12-11 backfill time). Rows "
+        "before 2026-09-20 also leave the quote-page fields blank."
+    ),
+}
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "data" / "api"
@@ -210,6 +224,8 @@ def build_manifest(industries: pd.DataFrame, sectors: pd.DataFrame,
             "picks_history_files": list(history_files or []),
             "picks_latest": "data/picks/picks_latest.csv",
         },
+        # Known gaps/backfills per history file (keys match `history`). Read before use.
+        "notes": dict(HISTORY_NOTES),
         # Config constants a consumer needs to DERIVE display bands itself, so we never
         # persist a config-dependent label (see module docstring + data-pipeline.md).
         "config": {
