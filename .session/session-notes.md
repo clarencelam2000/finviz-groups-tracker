@@ -557,4 +557,8 @@ Status: PR open, safe to close after merge.
 
 **DevTools MCP failure (DEVTOOLS-RACE), fixed:** not transient. The SessionStart hook and the MCP launcher both ran the installer at 07:37:23; parallel `useradd` left the Chrome user's home owned by the wrong uid, launcher `mkdir` failed, server died. Would recur whenever the MCP starts before the hook finishes. Added `flock` in the installer and an owner repair in the launcher; server now answers `initialize`.
 
-**Next:** in a fresh session after merge, confirm the chrome-devtools MCP connects on its own and can open the live URL.
+**Smoke check (DEV-SMOKE):** added `scripts/dev/pwa_smoke.js` (every tab, phone viewport, errors/NaN/overflow/4xx, screenshots) and put it in the session-end checklist. First run on the live app found 16 404s on the AI tab: `loadPhaseHistory` guessed 30 calendar days instead of reading `ai/index.json`, and walked oldest-first with a 14 cap, so the 15th file in the window (today's, due 2026-12-11 EOD) would have pushed today off the strip. Fixed + release 2026.12.11.5 + sw v134 + `tests/test_pwa_phase_history.py` (3 of 4 fail on old code). Local smoke run on the fix: all clear.
+
+**Env note:** full `pytest` here has 22 failures + 6 collection errors on the default branch too (lxml/greenlet won't build, so not all requirements install); unrelated to this PR.
+
+**Next:** after merge, run `node scripts/dev/pwa_smoke.js` on the live app (expect all clear, release 2026.12.11.5), and confirm in a fresh session that the chrome-devtools MCP connects on its own.

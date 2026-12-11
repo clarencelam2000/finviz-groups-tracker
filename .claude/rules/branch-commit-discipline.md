@@ -269,6 +269,14 @@ A working block ends when you push a commit, finish a feature slice, or are abou
   ```bash
   git show origin/claude/elegant-babbage-hlxnfy:docs/index.html | grep "key_identifier"
   ```
+- [ ] **PWA smoke check** (DEV-SMOKE) — before opening a PR that touches `docs/`, run it on your
+  local copy; after it merges and Pages redeploys (~1–2 min), run it on the live app and check
+  `release` matches `docs/releases.json` `current`. Look at the screenshot of the tab you changed.
+  ```bash
+  python3 -m http.server 8000 --directory docs &   # unmerged code
+  node scripts/dev/pwa_smoke.js http://127.0.0.1:8000/
+  node scripts/dev/pwa_smoke.js                    # live app, after merge
+  ```
 
 ### Session-notes commit ordering trap
 

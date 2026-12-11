@@ -671,6 +671,17 @@ Added 2026-09-10 to protect the shared monthly Gemini credit once free-trial cre
 
 **Preview mode:** `python scripts/generate_ai.py --preview [--task TASK] [--group TYPE] [--json]` — builds prompts from CSVs, writes Tier-1 provenance, no API calls, no credentials required.
 
+### PWA smoke check (`scripts/dev/pwa_smoke.js`, DEV-SMOKE)
+
+Opens the app on a phone viewport (live by default, or a URL you pass such as a local `docs/` server), skips the first-visit intro, clicks every tab, and prints per tab: console errors, `NaN`/`undefined`/`Invalid Date` in the text, sideways overflow, plus every failed or 4xx request. It saves a screenshot per tab and exits 1 on any problem. Needs Node Playwright (pre-installed in cloud sessions).
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `DEFAULT_URL` | live GitHub Pages URL | Page opened when no URL argument is given |
+| `DEVICE` | `iPhone 13` | Playwright device preset (viewport, touch, user agent) |
+| `TAB_SETTLE_MS` | `1500` | Wait after each tab click before reading the page; raise it if slow tabs show as empty |
+| `OUT_DIR` (env) | `/tmp/pwa_smoke` | Where the per-tab screenshots go |
+
 ### Chrome DevTools in coding sessions (`.mcp.json`, `.claude/hooks/`)
 
 Gives Claude Code cloud sessions a headless Chrome for debugging the PWA (console, network, performance traces, screenshots) through the official [chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) server. `.mcp.json` starts it through `.claude/hooks/chrome-devtools-mcp.sh`, which in a cloud session runs the server and Chrome as a plain user (`chromedev`), because Chrome won't start as root with its sandbox on. Chrome's sandbox stays on.

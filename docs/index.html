@@ -2134,23 +2134,39 @@
       const container = document.getElementById('ai-phase-history');
       if (!container) return;
 
-      const dates = [];
-      const base = new Date(latestDateStr + 'T12:00:00Z');
-      for (let i = 0; i < 30; i++) {
-        const d = new Date(base);
-        d.setUTCDate(d.getUTCDate() - i);
-        dates.push(d.toISOString().slice(0, 10));
+      // Dates newest-first. Use ai/index.json's complete entries so we only fetch files
+      // that exist (guessing 30 calendar days 404'd on every weekend/holiday/skipped day,
+      // found by the live smoke check 2026-12-11); fall back to calendar days if it fails.
+      let dates = [];
+      try {
+        const idxRes = await fetch(`${BASE}/ai/index.json`);
+        if (idxRes.ok) {
+          const idx = await idxRes.json();
+          dates = (idx.entries || []).filter(e => e.status === 'complete' && e.date <= latestDateStr)
+            .map(e => e.date).sort().reverse().slice(0, 30);
+        }
+      } catch (_) { /* fall through to calendar days */ }
+      if (!dates.length) {
+        const base = new Date(latestDateStr + 'T12:00:00Z');
+        for (let i = 0; i < 30; i++) {
+          const d = new Date(base);
+          d.setUTCDate(d.getUTCDate() - i);
+          dates.push(d.toISOString().slice(0, 10));
+        }
       }
 
       const settled = await Promise.allSettled(dates.map(d => fetchAIForDate(d)));
 
+      // Collect the NEWEST 14 (walking newest-first), then show them oldest -> newest.
+      // The old loop walked oldest-first and stopped at 14, so once 15+ files fell in the
+      // window it dropped the most recent days, including today.
       const pills = [];
-      for (let i = settled.length - 1; i >= 0; i--) {
+      for (let i = 0; i < settled.length && pills.length < 14; i++) {
         if (settled[i].status !== 'fulfilled' || !settled[i].value) continue;
         const label = settled[i].value?.sectors?.rotation_phase?.label;
-        if (label && label !== 'Unknown') pills.push({ date: dates[i], label, isToday: i === 0 });
-        if (pills.length >= 14) break;
+        if (label && label !== 'Unknown') pills.push({ date: dates[i], label, isToday: dates[i] === latestDateStr });
       }
+      pills.reverse();
 
       if (pills.length < 2) { container.innerHTML = ''; return; }
 
