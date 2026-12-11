@@ -61,8 +61,8 @@ call, lower-churn wins; whichever is chosen, the morning workflow reference must
 - **`session_config.py`:** change `pre_close` `capture_et` from `15:50` → **`15:30`**. Triple-document the
   constant (in-code comment + README § Configurable parameters + CLAUDE.md § Automation), per the 3-places rule.
 - **Tests:** clone the morning-writer tests for the pre_close session (status classification, provisional
-  guard, store dedup on `(date, session, ticker)`). If any imports Playwright, add it to the
-  `--ignore=` list in `.github/workflows/tests.yml` (same PR).
+  guard, store dedup on `(date, session, ticker)`). If any imports Playwright (`from playwright.sync_api import ...`), CI's grep
+  picks it up automatically; no `tests.yml` edit.
 
 ## 5. Phase B — Dispatch: one more gated run at 15:30 ET (senior)
 

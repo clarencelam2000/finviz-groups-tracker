@@ -95,7 +95,7 @@ standard ECDSA P-256 pair; generation is a local crypto op, not a Cloudflare API
    and **iOS (needs install-to-home-screen before push works — surface that instruction on iOS Safari)**.
    Reuse `posApi` for the authed calls.
 3. Release triplet (releases.json + sw.js CACHE + docs/CLAUDE.md) — user-facing feature.
-4. Tests: `tests/test_pwa_positions.py` (or a new `test_pwa_push.py` ADDED to `tests.yml --ignore`) for
+4. Tests: `tests/test_pwa_positions.py` (or a new `test_pwa_push.py` using `from playwright.sync_api import ...`, which CI's grep picks up; no `tests.yml` edit) for
    the subscribe-button flow (mock `pushManager`/`Notification`); worker `test/push.test.js` for
    subscribe/unsubscribe routes + the stale-410 cleanup + Tier-1-once gating.
 

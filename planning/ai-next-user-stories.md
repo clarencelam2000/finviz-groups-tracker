@@ -85,7 +85,7 @@ like the chip next to it, and I want "ⓘ Behind this" to show only what the sen
 3. `low` confidence renders the agreed marker (variant per owner); `medium` / `high` render
    nothing.
 4. No surface is wired yet; no `releases.json` entry (nothing user-visible).
-5. New Playwright test file is added to the `tests.yml` `--ignore=` list in the same PR.
+5. New Playwright test file uses `from playwright.sync_api import ...` so CI's grep routes it to the browser job (no `tests.yml` edit).
 
 ## US-P2a — Morning pipeline
 

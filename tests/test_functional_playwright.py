@@ -7,9 +7,8 @@ in both UIs. Run manually (needs Playwright + Chromium installed):
     python3 -m playwright install chromium
     python3 -m pytest tests/test_functional_playwright.py -v
 
-These tests are excluded from the default CI run (test_collect_parsing exclusion
-list) because they require Playwright. Add --ignore=tests/test_functional_playwright.py
-to skip, or run directly when Playwright is available.
+CI's `test` job skips this file (it greps for `from playwright`) and the `playwright-test`
+job runs it; there is no hand-kept --ignore= list (#489).
 """
 
 # TODO(PWA-TEST-GAP): The tests below cover only the Movers tab lookback buttons

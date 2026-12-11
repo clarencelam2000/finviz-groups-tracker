@@ -11,7 +11,8 @@ The page script is an IIFE (no globals), so everything is asserted through the r
 all rows share ANET's fixture inputs, so their base scores are identical and the rendered
 Focus score badges differ only by the burst haircut.
 
-In CI's --ignore= list (Playwright needs a browser the `test` job doesn't install).
+Run by CI's `playwright-test` job: browser tests are found by grepping for `from playwright`,
+so there is no `--ignore=` list to maintain (#489).
     python3 -m pytest tests/test_pwa_burst.py -v -m functional
 """
 

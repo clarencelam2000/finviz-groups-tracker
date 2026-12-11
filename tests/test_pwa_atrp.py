@@ -7,7 +7,8 @@ the streak above that average and the pre-run normal, as plain facts. Owner dire
 (2026-12-05, CLAUDE.md § The app shows facts, not advice): no chip, no sizing advice, no verdict
 colour. A missing file must not break the card.
 
-In CI's --ignore= list (Playwright needs a browser the `test` job doesn't install).
+Run by CI's `playwright-test` job: browser tests are found by grepping for `from playwright`,
+so there is no `--ignore=` list to maintain (#489).
     python3 -m pytest tests/test_pwa_atrp.py -v -m functional
 """
 

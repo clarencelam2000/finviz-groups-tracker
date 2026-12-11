@@ -452,7 +452,7 @@ renderer, `P0c` the structured-output spike.
 | Canonical | same input → identical bytes and `pack_hash` across two calls; float rounding | same |
 | Validator | one test per rule (4), plus: lexicon strips `20MA`; `slots` into `context:` rejected; unknown `kind` dropped; per-surface caps; `catch` missing → card dropped; retry-once wiring with a fake client | same |
 | Confidence | null-cited field forces `low` regardless of model value | same |
-| Renderer | `renderStatements()` fills slots by unit (`usd`, `pct`, `atr`, `x`, `sessions` plural), shows `d` for enums, `—` for null; drawer renders only cited fields + block labels, never full context; `low` marker present/absent | `tests/test_pwa_ai_statements.py` (Playwright — **add to the `tests.yml` ignore list in the same PR**) |
+| Renderer | `renderStatements()` fills slots by unit (`usd`, `pct`, `atr`, `x`, `sessions` plural), shows `d` for enums, `—` for null; drawer renders only cited fields + block labels, never full context; `low` marker present/absent | `tests/test_pwa_ai_statements.py` (Playwright — no workflow edit needed: CI finds browser tests by grepping for `from playwright`) |
 | Capture | rejected statements land in Tier 2 and `index.json` counters | `tests/test_generate_ai.py` |
 
 ## 9. Staff review log (2026-09-06)
