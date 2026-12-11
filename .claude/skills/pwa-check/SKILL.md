@@ -18,8 +18,8 @@ missed on its first run (AI phase history dropping today, 2026-12-11).
 | Owner says "X looks wrong" | same, live | reproduce before reading code |
 | Need to poke at one element | chrome-devtools MCP (`list_pages` → `new_page` → `take_snapshot` / `list_console_messages` / `evaluate_script`) | interactive debugging the script doesn't do |
 
-CI runs the same script (`.github/workflows/pwa_smoke.yml`) on every `docs/` PR and after every
-Pages deploy, so a red check there means the same thing: run it locally to see the details.
+CI runs the same script (`.github/workflows/pwa_smoke.yml`) on every `docs/` PR, on the live app
+after every `docs/` push to the default branch, and each weekday evening after the EOD data, so a red check there means the same thing: run it locally to see the details.
 
 ## Reading the output
 
