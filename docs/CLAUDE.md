@@ -25,7 +25,13 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `TAPE_WIDE_MIN` | `1.0` | Market tape: 10-session sum of SPY |daily moves| ÷ its historical median at/above this = wide swings; below = tight/narrow candles. |
 | `TAPE_MAX_SPAN_DAYS` | `20` | Market tape: if the 10-session window spans more calendar days than this, benchmark rows are missing and no state is called (amber gap note instead). |
 | `TAPE_LEADERS_N` | `5` | Market tape rotation chips: how many industries in each of the "Gaining strength vs own trend" (top by `regime_short_long`) and "Fading vs own trend" (bottom) rows. Display-only. NEW / Nd streak badges compare against the same N on prior sessions. |
+| `ROTATION_CHIP_TOP` | `14` | Movers cards (NH-CHIP-1, 2026-12-10): show a teal "Rotation #N" chip when the group ranks N-th by `regime_short_long` among its peers today and N ≤ this. Mirrors `ROTATION_SLOTS` (14) so it marks the groups the Rotation picks bucket takes; keep the two equal. Hidden when there are ≤ this many peers (sectors). 0 hides the chip. Replaced the NH chip on Movers. |
 | `REGIME_THRESHOLD` | `0.15` | Boundary between Emerging / Established / Fading buckets in the Momentum tab's Rotation view (peer-rank `regime_short_long`). Also the card color cutoff — must stay consistent (uses `REGIME_THRESHOLD` in both places). No longer used by the vs Mkt tab since RS-SPARSE (2026-12-02) — see `RS_TF_DAYS`. |
+| `PART_THRUST_LO` / `PART_THRUST_HI` / `PART_THRUST_WINDOW` / `PART_THRUST_COOLDOWN` | `30` / `70` / `10` / `15` | Strength tab → Participation (THEME-BREADTH, 2026-12-10; `partThrustIdx()`): thrust = % above 21EMA ≥ 70 after ≤ 30 within the prior 10 of the industry's own non-null rows; 15-row cooldown. Must mirror `knowledge/theme-breadth/tb_core.py`. Reads `data/themes/breadth_recent.json` (`PARTICIPATION_URL`, lazy-loaded on first open). Not stored. Tests: `tests/test_pwa_participation.py` (Node). |
+| `PART_BROAD_SHARE` / `PART_BROAD_DAYS` / `PART_BROAD_GAP_DAYS` / `PART_EARLY_LOOKBACK_DAYS` | `25` / `5` / `30` / `21` | Participation `partEpisodes(data, minNames)`: broad thrust = ≥ 25% of eligible industries (n ≥ the Min stocks choice) thrusting within 5 sessions, > 30 calendar days apart; "thrust first" = thrust within 21 calendar days up to that date. Facts only (date, counts, names, % now) — no verdict copy. |
+| `PART_THEME_MAX_SHARED` | `3` | Participation Industries/Themes toggle (THEME-BREADTH-THEMES, `state.participationKind`, session-only): label-only mirror of `scripts/theme_breadth.py` `THEME_MAX_SHARED`. Themes read `breadth_recent_theme.json` (`PARTICIPATION_THEME_URL`, `loadParticipationThemes()`). The broad-thrust date always comes from industries; in Themes the "thrust first" list is `partThrustFirst(themeData, date, minN)` (themes thrusting in the `PART_EARLY_LOOKBACK_DAYS` up to it). |
+| `PART_MIN_STOCKS_CHOICES` / `PART_MIN_STOCKS_DEFAULT` / `PART_MIN_STOCKS_KEY` | `[8,15,25,35]` / `15` / `fvt_part_min_stocks_v1` | Participation "Min stocks" pills (replaces `PART_EPISODE_MIN_NAMES`): one choice that both hides industries with fewer stocks (`b.n`) from the list and sets `partEpisodes` eligibility (passed in as a parameter; the function stays pure). Persisted in localStorage. |
+| `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `40` / `40` | Participation: show the broad-thrust line while it is ≤ 40 sessions old; sparkline length (fixed 0–100 scale, dashed guides at 30/70). |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for double-arrow (▲▲/▼▼) badge on Momentum cards. |
 | `ACCEL_SLIGHT` | `0.02` | `momentum_accel` threshold for single-arrow (▲/▼) badge. Within ±`ACCEL_SLIGHT` = neutral `~` glyph (steady); NaN/insufficient history = dimmed `—`. |
 | `SLOPE_STRONG` | `0.05` | `rank_trend_slope` threshold for double-arrow (↑↑/↓↓) glyph on Today cards. |
@@ -47,6 +53,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `ATR_EXT_TRIM` | `8.0` | ATR-extension red band start; flags a held position as a trim-10% candidate. |
 | `ATR_FROM_LOD_CLEAN` / `ATR_FROM_LOD_CHASE` | `0.6` / `1.0` | Morning tab (WS3, ADR-013) entry-quality bands on `atr_from_lod` = (price − session low) / ATR, shown on every Morning/Watch card status (owner decision 2026-09-02 dropped the original actionable-only gate — see below). `<= 0.6` clean entry (emerald "ok to act"), `> 1.0` chasing (red), between = caution (amber), same bands regardless of status. Owner-set 2026-08-08; CLEAN lowered 0.8 → 0.6 on 2026-12-02 when it became the **R3 chase-demotion line**: under the Morning Focus sort, `sortMorningEntries` puts every name above it below every clean/unknown-LoD name in the same status bucket (tier demotion, never hidden; other sort modes unaffected). |
 | `OR_TIGHT_ATR` / `OR_BREAK_TOL_ATR` | `0.6` / `0.02` | Morning/Watch card opening-range rows (OR-FLAG, issue #453, owner yes 2026-12-05; `morningOrInfo()`/`morningOrRows()`). Width = (`or_high` − `or_low`) / `atr` from the session store's raw Yahoo 09:30 candle. `<= OR_TIGHT_ATR` → green "tight" (the only coloured part). Status line: distance from OR high in ATR, or "Broke OR high" / "Lost OR low" when the day's Finviz high/low clears the candle by more than `OR_BREAK_TOL_ATR` × ATR (0 tolerance gave ~10% false breaks from feed rounding; 0.02 gives ~1.5%). Blank `or_high`/`or_low` → no rows. |
+| `RUN_RANK_SHOW_TOP_PCT` (+ `runRankPct()` / `runRankTopN()`) | 20 | Picks row "1mo run top N%" chip (ATRP-RUN20-UI, #458, owner yes 2026-12-11): percentile of `Perf Month` (~21 sessions, stand-in for the study's 20-session return) among every row of `picks_latest.csv`, deduped by ticker; N = ceil((1 − pct) × 100), min 1. Neutral slate chip, shown only when N ≤ `RUN_RANK_SHOW_TOP_PCT` (owner 2026-12-11; 100 = every row), no scoring effect, no CSV column. Tap → Guide entry `run_rank` (preliminary study findings; copy mirrors `knowledge/moaty-metrics.md`). GUIDE `detail` may be a string or an array of paragraphs. Tests: `tests/test_pwa_run_rank.py` (Node), `tests/test_pwa_burst.py` (Playwright). |
 | `BURST_UP_STREAK` / `BURST_PENALTY_START` / `BURST_PENALTY_END` / `BURST_PENALTY_MAX` | `3` / `2.0` / `4.0` / `0.5` | Focus scoring, 5th multiplicative haircut (owner rule R2, 2026-12-02; `burstInfo()`/`burstPenaltyFrac()`): last 3 closes each higher AND `burst_atr = (close[t] − close[t−3]) / ATR` → cut ramps 0% at 2 ATR to 50% at 4 ATR. Plain 3-up with a small net move is never cut. Reads the `close_spark` column (raw Yahoo closes); blank → no cut. Amber "3-up +X ATR" row chip when it fires; Focus debug breakdown shows Ovhd + Burst lines. Tracked by `display_methodology.json` v8 + mirrored in `replay_picks.burst_penalty_frac()`. |
 | `LAUNCH_NEAR_HIGH_PCT` | `8` | Launch-ready chip (Picks tab, Phase 1, `computeLaunchReady()`): `ohMag` (% below 52-week high) `<=` this = "near the high" (little overhead supply). Display-only, no scoring effect. |
 | `POWER_OF_3_ATR_MULT` | `1.5` | "Pre-Power of 3" MA-bunching chip (B-5, issue #379) in the Volatility & setup section (`volSetupSectionHtml`): fires when price, the 20MA and the 50MA all fit inside one band this many ATRs wide. Owner-set band (a fact, doc §4.0 — not an invented cutoff); larger = looser. **Computed client-side from the raw Price/ATR/SMA20/SMA50 columns — deliberately NOT a stored CSV column** (a config-dependent pure single-row value belongs at render time — see `.claude/rules/data-pipeline.md` § Schema changes to ground-truth CSVs). Real-time on Morning/Watch because those four are in `_SETUP_FRESH_COLS`. Not tracked by `display_methodology.json` (a display fact, not part of the All/Focus scoring). |
@@ -401,6 +408,11 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
     `picksFromGroupToday()` now counts rows passing `passesPicksBaseFilter`, so the badge number
     matches the list it opens when no other filters are on (before, it counted raw rows, e.g. 3
     vs 2 shown). It does not apply the Ariel-match or user filters, which stay on after the tap.
+- **Section counts (PICK-FILTERS-COUNTS, 2026-12-10):** `pickSectionCount(shown, total, noun)`.
+  With any filter on, Picks bucket + group headers read "1 of 2 names" and Morning status headers
+  "(17 of 18)": total = the section's size before the Filters panel (Picks: `displayRowsAll`,
+  i.e. after base + Ariel filters; Morning: `enriched`). No filter on → plain "2 names" / "(18)".
+  The Morning mini-nav keeps the shown count only (compact).
 - Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
   card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
 - Facts only: the owner enters their own values; no defaults, no advice copy.
@@ -680,6 +692,17 @@ requests** and return local fixture CSV data, so the full UI can be tested witho
 to GitHub Pages and without live data. Before running this in a Claude Code cloud session,
 read `knowledge/investigations/playwright-cloud-session-testing.md` for cloud-specific gotchas
 (Chromium revision mismatch, CDN/raw.githubusercontent.com route-stubbing, glob boundary bug).
+
+> **Since 2026-12-11** a cloud session's Chromium reaches the live app, its CDNs and
+> `raw.githubusercontent.com` directly. To check what's **deployed**, just open
+> `https://clarencelam2000.github.io/finviz-groups-tracker/` (Node: `require('playwright')`,
+> `chromium.launch()`, no options; or the chrome-devtools MCP). For **unmerged** code, serve
+> `docs/` on `127.0.0.1`: it now loads styled, with live data. Fixture interception is only
+> needed when a test must control the data.
+>
+> **Smoke check:** `node scripts/dev/pwa_smoke.js [url]` clicks every tab on a phone viewport and
+> reports console errors, NaN/undefined text, overflow and failed requests, with screenshots.
+> Run it before a `docs/` PR (local) and after merge (live). See `.claude/rules/branch-commit-discipline.md`.
 
 ```python
 # Pattern: serve the PWA locally, intercept GitHub raw CSV fetches

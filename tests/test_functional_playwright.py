@@ -1153,7 +1153,7 @@ class TestPWACardDeeplink:
 class TestPWALookupChart:
     """Ticker lookup's lazy-loaded TradingView chart toggle.
 
-    Covers part of Gap 6 (see TODO block at top of file): intercepts the
+    Covers part of Gap 6 (see the TODO(PWA-TEST-GAP) block at top of file): intercepts the
     Worker /lookup endpoint and drives a ticker search, then verifies the
     chart panel is absent until the user opens it (no iframe on every
     lookup) and correctly targets the looked-up symbol once opened.

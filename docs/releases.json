@@ -1,6 +1,130 @@
 {
-  "current": "2026.12.10.2",
+  "current": "2026.12.11.6",
   "releases": [
+    {
+      "version": "2026.12.11.6",
+      "date": "2026-12-11",
+      "title": "Positions links and watchlist retry work again",
+      "tag": "fix",
+      "tab": "positions",
+      "notes": [
+        "The \"view in Positions\" and \"sign in on the Positions tab\" links (after logging a trade, on the watchlist sign-in note, and on the trade ticket) did nothing when tapped. They now open the Positions tab.",
+        "The watchlist's \"Try again\" button, shown when the watchlist fails to load, now retries instead of doing nothing."
+      ]
+    },
+    {
+      "version": "2026.12.11.5",
+      "date": "2026-12-11",
+      "title": "AI tab phase history keeps the latest days",
+      "tag": "fix",
+      "tab": "ai",
+      "notes": [
+        "The rotation-phase strip on the AI tab now always shows the most recent 14 days, ending today. Before, once more than 14 days of AI reads existed in the last month, it showed the oldest 14 and left out the latest days."
+      ]
+    },
+    {
+      "version": "2026.12.11.4",
+      "date": "2026-12-11",
+      "title": "Lookup picks list explains itself",
+      "tag": "improvement",
+      "tab": "lookup",
+      "notes": [
+        "The Lookup group section is now headed \"Today's picks in this group\" (was \"Stage-2 names\"), and the screener button reads \"Strict screener\".",
+        "New ⓘ next to the header opens \"How these differ\": what the list and Charts include, what the screener includes, and why the screener can show different names."
+      ]
+    },
+    {
+      "version": "2026.12.11.3",
+      "date": "2026-12-11",
+      "title": "Movers show Rotation rank; NH chip is now RS 20d high",
+      "tag": "improvement",
+      "tab": "movers",
+      "notes": [
+        "Movers cards show \"Rotation #N\" when the group is in today's top 14 by regime (recent strength vs its own longer trend), the same groups the Rotation picks bucket takes. Example: Rotation #3.",
+        "The NH chip is renamed \"RS 20d high\" and is now plain grey. It means the 1-month RS vs S&P is at its highest of the last 20 sessions. It no longer appears on Movers."
+      ]
+    },
+    {
+      "version": "2026.12.11.2",
+      "date": "2026-12-11",
+      "title": "Participation: themes",
+      "tag": "feature",
+      "tab": "strength",
+      "notes": [
+        "New Industries / Themes toggle on Strength → Participation.",
+        "Themes are Finviz's 40 themes. Stocks that sit in 4 or more themes are removed, so a mega-cap doesn't count in every theme.",
+        "The broad-thrust line still comes from industries; in Themes it lists the themes that thrust in the 21 days up to it."
+      ]
+    },
+    {
+      "version": "2026.12.11.1",
+      "date": "2026-12-11",
+      "title": "Picks: 1mo run chip only on the top 20%",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "The '1mo run top N%' chip now appears only on picks in the top 20% of today's list by 1-month return, so 'top 90%' no longer shows up.",
+        "Its Guide entry is shorter."
+      ]
+    },
+    {
+      "version": "2026.12.11",
+      "date": "2026-12-11",
+      "title": "Picks: where each pick's 1-month return ranks in today's list",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Each pick row now has a grey chip, for example '1mo run top 12%'. It shows where that pick's 1-month return (Finviz Perf Month) ranks among all of today's picks. Top 5% means it ran more than 95% of them.",
+        "Tap the chip to open its Guide entry: how it is counted and what our Jun-Dec 2026 study found so far. The findings are preliminary (short sample, overlapping windows) and the chip itself is only the number."
+      ]
+    },
+    {
+      "version": "2026.12.10.6",
+      "date": "2026-12-10",
+      "title": "Fix: app loads again after the last update; Picks chips no longer cover the numbers",
+      "tag": "fix",
+      "tab": "picks",
+      "notes": [
+        "The previous update (Participation Min stocks) stopped the app from loading its data on every tab. Fixed.",
+        "On a phone, chips like Overhead, Near high, extended and 3-up +X ATR used to spill over the extension number next to the ticker. They now sit on their own line under the ticker and company name.",
+        "The Focus score and the earnings E badge stay next to the ticker."
+      ]
+    },
+    {
+      "version": "2026.12.10.5",
+      "date": "2026-12-10",
+      "title": "Participation: choose the minimum stocks per industry",
+      "tag": "improvement",
+      "tab": "strength",
+      "notes": [
+        "New Min stocks pills (8 / 15 / 25 / 35) on the Participation view. The choice hides industries with fewer stocks from the list and sets which industries count toward a broad thrust. It is remembered between visits.",
+        "The broad-thrust card now reads 'X of Y industries with M+ stocks' and 'Thrust in the 21 days up to <date>'."
+      ]
+    },
+    {
+      "version": "2026.12.10.4",
+      "date": "2026-12-10",
+      "title": "Participation: how many stocks in each industry are above their averages",
+      "tag": "feature",
+      "tab": "strength",
+      "notes": [
+        "New Participation view on the Strength tab: for each industry, the % of its biggest stocks (up to 40, worth $1B+) closing above the 21-day EMA and the 10-day SMA, with a 40-day line.",
+        "A thrust is an industry going from 30% or less to 70%+ above the 21EMA within 10 sessions. When a quarter of industries thrust within 5 sessions, the view shows that broad thrust's date and which industries thrust first, with where each stands now.",
+        "Sort by 21EMA, 10SMA or name. Updated each evening after Picks.",
+        "If an industry has no reading for the latest session, its row shows the date of its last reading."
+      ]
+    },
+    {
+      "version": "2026.12.10.3",
+      "date": "2026-12-10",
+      "title": "Section counts show what your filters hide",
+      "tag": "improvement",
+      "tab": "picks",
+      "notes": [
+        "With any filter on, section headers on Picks and Morning read \"X of Y\": X shown, Y before your filters. Example: Gambling › 1 of 2 names; Setting up (17 of 18).",
+        "With no filters on, headers show the plain count as before."
+      ]
+    },
     {
       "version": "2026.12.10.2",
       "date": "2026-12-10",

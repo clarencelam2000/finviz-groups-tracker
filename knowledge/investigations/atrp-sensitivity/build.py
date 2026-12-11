@@ -28,7 +28,8 @@ def variant(b,P,W,warm=42,margin=1.0):
     for i in range(len(c)):
         if st[i]>0 and i-st[i]>=0: pre[i]=avgn[i-st[i]]
     return a,atrp.to_numpy(),avgn,st,pre,tr
-picks=pd.read_csv(f"{ROOT}/data/picks/picks.csv",usecols=["date","ticker"]).dropna().drop_duplicates()
+sys.path.insert(0,f"{ROOT}/scripts"); import picks_store
+picks=picks_store.load_history_df(f"{ROOT}/data/picks/history",usecols=["date","ticker"]).dropna().drop_duplicates()
 spy=load("SPY"); spy["sma50"]=spy.c.rolling(50).mean()
 reg={d:("up" if c>s else "down") for d,c,s in zip(spy.date,spy.c,spy.sma50) if not np.isnan(s)}
 VARS=[(14,50),(10,50),(20,50),(14,20),(14,100)]

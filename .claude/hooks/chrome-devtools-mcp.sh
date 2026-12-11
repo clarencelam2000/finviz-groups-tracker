@@ -43,6 +43,15 @@ if [[ ! -x "${ROOT_INSTALL_DIR}/current-chrome" ]] || ! id "${CHROME_USER}" >/de
   CLAUDE_CODE_REMOTE=true "${HERE}/install-chrome-for-devtools.sh" >&2 || true
 fi
 
+# Repair the home dir owner if it doesn't match the user (DEVTOOLS-RACE: a past
+# parallel useradd left it owned by another uid; every as_user step then fails).
+if id "${CHROME_USER}" >/dev/null 2>&1; then
+  mkdir -p "${CHROME_USER_HOME}"
+  if [[ "$(stat -c %u "${CHROME_USER_HOME}")" != "$(id -u "${CHROME_USER}")" ]]; then
+    chown -R "${CHROME_USER}:$(id -g "${CHROME_USER}")" "${CHROME_USER_HOME}"
+  fi
+fi
+
 as_user() { setpriv --reuid="${CHROME_USER}" --regid="${CHROME_USER}" --init-groups \
   env HOME="${CHROME_USER_HOME}" "$@"; }
 

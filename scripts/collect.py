@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).parent))
+from pipeline_checks import check_snapshot_records, raise_if
 from delta_config import (
     BENCH_CSV_COLUMNS, BENCH_PERF_COLS, BENCH_TICKERS, RS_BENCHMARK_TICKER, SNAPSHOT_COLS,
 )
@@ -670,11 +671,6 @@ def collect(group_type: str):
     collected_at = now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     ensure_csv(csv_path)
-    evicted = evict_today_rows(csv_path, snapshot_date)
-    if evicted:
-        print(f"  Evicted {evicted} existing rows for {snapshot_date} (last-write-wins).")
-    existing_keys = load_existing_keys(csv_path)
-
     print(f"\n[{group_type}] snapshot_date={snapshot_date}")
 
     url = URLS[group_type]
@@ -685,20 +681,19 @@ def collect(group_type: str):
     records = parse_table(html, group_type, snapshot_date, collected_at)
     print(f"  Parsed {len(records)} rows from HTML.")
 
-    _EXPECTED_MIN_ROWS = {"sector": 8, "industry": 100}
-    min_expected = _EXPECTED_MIN_ROWS.get(group_type, 1)
     if len(records) == 0:
         raise RuntimeError(
             f"[{group_type}] parse_table returned 0 rows — "
             "possible page structure change or block."
         )
-    if len(records) < min_expected:
-        print(
-            f"  [warn] Only {len(records)} rows for {group_type}; "
-            f"expected at least {min_expected}. Proceeding but this may indicate a problem.",
-            file=sys.stderr,
-        )
+    # REPO-GUARDS-4: check BEFORE evicting today's rows, so a bad scrape leaves the
+    # earlier same-day capture in place instead of replacing it with garbage.
+    raise_if(check_snapshot_records(records, group_type, snapshot_date), f"collect {group_type}")
 
+    evicted = evict_today_rows(csv_path, snapshot_date)
+    if evicted:
+        print(f"  Evicted {evicted} existing rows for {snapshot_date} (last-write-wins).")
+    existing_keys = load_existing_keys(csv_path)
     n_written = append_records(csv_path, records, existing_keys)
     if n_written == 0:
         raise RuntimeError(

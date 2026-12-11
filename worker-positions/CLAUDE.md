@@ -68,6 +68,14 @@ Config constants (`ENGINE_CONFIG`) are triple-documented: in-code comments here,
 Configurable parameters › Engine constants table, and this file. To change a default, edit
 `ENGINE_CONFIG` — nothing reads the raw values directly.
 
+**Python port parity (REPO-GUARDS-2).** `scripts/analyze_r_expectancy.py` `_manage_engine` is a
+hand port of `advance()` used by the R-multiple studies. `test/parity/gen_engine_parity.mjs` folds
+`advance()` over 240 seeded bar paths (every exit reason + trims) into
+`tests/fixtures/engine_parity.json`; `test/engine_parity.test.js` pins advance.js to it and
+`tests/test_engine_parity.py` pins the Python port (plus `ENGINE_*` vs `ENGINE_CONFIG`). If you
+change advance() on purpose: `node test/parity/gen_engine_parity.mjs`, then port the change into
+`_manage_engine` until pytest passes. Never hand-edit the fixture.
+
 ## The wiring: `src/sweep.js` (phase 3b-i)
 
 `sweep()` is the engine's only caller. It is a **catch-up fold**: per position, load every

@@ -90,8 +90,9 @@ three together, or the unseen-update dot and cache will desync:
 2. Set top-level `current` to the new `version`.
 3. Bump `CACHE` in `docs/sw.js`.
 
-**Pre-commit check**: if your diff touches `docs/index.html` with a user-facing change, confirm
-`docs/releases.json` and `docs/sw.js` are also staged before committing.
+**Enforced by the `pr-guards` CI job** (`scripts/check_pr_guards.py`): a PR touching
+`docs/index.html` fails unless it also changes `docs/releases.json` and `docs/sw.js`. For a
+change with nothing user-facing, add the `no-release` label to the PR.
 
 Glossary copy: the `GUIDE` constant in `docs/index.html` is kept **verbatim-synced** with the
 User one-liners in `knowledge/moaty-metrics.md`. Adding a metric ⇒ add its `GUIDE` entry.
@@ -233,6 +234,8 @@ starting `from playwright` is skipped by the `test` job and run by the `playwrig
 (which installs Chromium). **No hand-kept `--ignore=` list any more** — a new browser test file
 needs no workflow edit. The old list drifted twice (PR #232; the 2026-07-10 audit) and, because
 CI never ran those files, 17 failures sat unnoticed until 2026-12-10.
+Guarded by `tests/test_repo_guards.py::test_playwright_tests_are_found_by_the_ci_grep`
+(the grep must be in both jobs, and a file that needs a browser must match it).
 
 Rules for a new browser test so it passes in CI and stays deterministic:
 - Import Playwright as `from playwright.sync_api import ...` (that's what the grep keys on).
@@ -278,6 +281,14 @@ A working block ends when you push a commit, finish a feature slice, or are abou
 - [ ] **Post-merge spot-check**: for each PR merged this session, verify a key identifier from the change is visible in default — catches the "amended after merge" failure mode before it compounds:
   ```bash
   git show origin/claude/elegant-babbage-hlxnfy:docs/index.html | grep "key_identifier"
+  ```
+- [ ] **PWA smoke check** (DEV-SMOKE; `pwa-check` skill; CI `pwa_smoke.yml` enforces it on `docs/` PRs, `docs/` pushes to default and weekday evenings) — before opening a PR that touches `docs/`, run it on your
+  local copy; after it merges and Pages redeploys (~1–2 min), run it on the live app and check
+  `release` matches `docs/releases.json` `current`. Look at the screenshot of the tab you changed.
+  ```bash
+  python3 -m http.server 8000 --directory docs &   # unmerged code
+  node scripts/dev/pwa_smoke.js http://127.0.0.1:8000/
+  node scripts/dev/pwa_smoke.js                    # live app, after merge
   ```
 
 ### Session-notes commit ordering trap

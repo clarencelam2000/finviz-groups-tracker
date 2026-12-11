@@ -5,6 +5,15 @@
 `tests/test_functional_playwright.py`) to actually run in this Claude Code cloud session — distinct from
 CI or a developer's local machine, where the same tests are expected to just work.
 
+> **Update 2026-12-11 (read first):** root cause 2 below no longer reproduces. A plain
+> `chromium.launch()` from Node's pre-installed Playwright (`require('playwright')`, no proxy
+> options) loaded the live app at `clarencelam2000.github.io`, Tailwind, PapaParse and the
+> `raw.githubusercontent.com` CSVs with no console errors and no failed requests. Route-stubbing
+> the CDNs is now optional: keep it for deterministic fixture tests, skip it for ad hoc checks.
+> The pre-installed browser is now revision **1243** (`/opt/pw-browsers/chromium` still symlinks
+> to it), and Python's `playwright` package is **not** installed by default (`pip install
+> playwright==1.44.0`, then use the `executable_path` fix below). Root cause 1 still applies.
+
 ## Symptom
 
 `python3 -m pytest tests/ -m functional` reported all Playwright tests failing with:

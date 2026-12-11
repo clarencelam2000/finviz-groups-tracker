@@ -13,6 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
+from pipeline_checks import EXPECTED_ROWS, check_ranks, check_row_count, check_trading_date, raise_if
 from delta_config import (
     ACCEL_WINDOW,
     BENCH_CSV_COLUMNS,
@@ -620,6 +621,7 @@ def compute_for_group(group_type: str, target_date_str: str = None,
                       snap_path: Path = None, delta_path: Path = None,
                       bench_df: pd.DataFrame = None):
     subdir = "sectors" if group_type == "sector" else "industries"
+    real_data = snap_path is None  # row-count band applies only to the committed CSVs
     if snap_path is None:
         snap_path = DATA_DIR / subdir / "snapshots.csv"
     if delta_path is None:
@@ -654,9 +656,15 @@ def compute_for_group(group_type: str, target_date_str: str = None,
     # (e.g. end-of-day) run recomputes them from the freshest snapshot instead
     # of locking in the first run's intraday ranks. Done after the emptiness
     # check above so we never wipe good rows when today's snapshot is missing.
-    _evict_date_rows(delta_path, str(target_date))
-
     df_today = compute_ranks(df_today)
+    # REPO-GUARDS-4: refuse before touching deltas.csv. Row-count band only for real
+    # data (tests pass small fixture frames through compute_for_group).
+    problems = check_trading_date(target_date) + check_ranks(df_today)
+    if real_data and group_type in EXPECTED_ROWS:
+        problems += check_row_count(len(df_today), group_type)
+    raise_if(problems, f"compute_deltas {group_type}")
+
+    _evict_date_rows(delta_path, str(target_date))
     df_today["momentum_score"] = compute_momentum(df_today)
     df_today["rank_agreement"] = compute_rank_agreement(df_today)
     # Confirmed momentum: broad strength (momentum_score) gated by cross-timeframe

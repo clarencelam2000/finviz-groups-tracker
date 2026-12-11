@@ -75,6 +75,11 @@ if ! { [[ -x "${LINK}" ]] && "${LINK}" --version 2>/dev/null | grep -q "${CHROME
 fi
 
 # 2. Plain user for Chrome (only when we are root, i.e. the cloud container).
+# NOTE (DEVTOOLS-RACE, 2026-12-11): the SessionStart hook and the MCP launcher can
+# run this script at the same moment. Two parallel useradd calls left the home dir
+# owned by a different uid than the final user, so the launcher's mkdir failed and
+# the MCP server died ("Connection closed"). flock serialises the user creation.
+if [[ "$(id -u)" == "0" ]]; then exec 9>/run/chrome-devtools-install.lock; flock -w 120 9 || true; fi
 if [[ "$(id -u)" == "0" ]] && ! id "${CHROME_USER}" >/dev/null 2>&1; then
   useradd --system --create-home --home-dir "${CHROME_USER_HOME}" \
     --shell /usr/sbin/nologin "${CHROME_USER}" || { warn "could not create ${CHROME_USER}"; exit 0; }

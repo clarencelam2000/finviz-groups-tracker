@@ -214,6 +214,7 @@
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-view="sustained">Sustained</button>
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="allgreen">All Green</button>
+        <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="participation">Participation</button>
       </div>
       <!-- Sustained: top-N threshold picker -->
       <div id="strength-threshold-row" class="flex items-center justify-between mb-3">
@@ -226,6 +227,7 @@
       </div>
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','sustained_strength')">ⓘ What counts as "sustained"? →</button>
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_quadrant')">ⓘ What does the Leading / Lagging chip mean? →</button>
+      <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','participation')">ⓘ What is participation? →</button>
       <div id="strength-breadth" class="hidden"></div>
       <div id="strength-list" class="space-y-2"></div>
     </section>
@@ -453,6 +455,11 @@
     // ai_run_log.jsonl (see scripts/CLAUDE.md § AI spend controls). Not date-keyed like the AI
     // JSON above — one file, always current-month, refreshed on pull-to-refresh only.
     const SPEND_URL      = `${BASE}/ai/spend.json`;
+    // THEME-BREADTH: per-industry % of members above 10SMA / 21EMA, last ~130 sessions
+    // (scripts/theme_breadth.py → data/themes/breadth_recent.json). Strength tab → Participation.
+    const PARTICIPATION_URL = `${BASE}/themes/breadth_recent.json`;
+    // THEME-BREADTH-THEMES: the same shape for Finviz themes (names in 4+ themes removed).
+    const PARTICIPATION_THEME_URL = `${BASE}/themes/breadth_recent_theme.json`;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
     // WS5 phase 1 (#309): finviz-positions worker (D1-backed trade lifecycle store, auth
     // via bearer token — see worker-positions/README.md). Endpoint + localStorage key, not
@@ -707,6 +714,14 @@
       latestAiDate: null,
       latestSnapshotDate: null,
       currentAiDate: null,
+      participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
+      participationSort: 'b21',
+      // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
+      // that const here: it is declared below `state`, so referencing it threw a TDZ
+      // ReferenceError at startup and stopped the whole app (PART-TDZ, 2026-12-10).
+      participationMin: null,
+      participationKind: 'industry',  // 'industry' | 'theme' (session-only)
+      participationThemeData: null,   // breadth_recent_theme.json (null = not loaded, false = failed)
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
       loading: false,
       expandedName: null,
@@ -744,6 +759,38 @@
     // A 10-session window normally spans ~14 calendar days (~16 with a holiday). If it spans more
     // than this, sessions are missing from benchmark/snapshots.csv and the read is not called.
     const TAPE_MAX_SPAN_DAYS = 20;
+
+    // Participation view (Strength tab, THEME-BREADTH, owner yes 2026-12-10). All computed here from
+    // the raw % columns in breadth_recent.json; nothing below is stored. Values mirror the research
+    // (knowledge/theme-breadth/tb_core.py) — change both together or the app stops matching it.
+    //  - Thrust: an industry's % above 21EMA reaches PART_THRUST_HI after being at/below
+    //    PART_THRUST_LO within the prior PART_THRUST_WINDOW sessions (own rows only). After a
+    //    thrust, the next can't fire for PART_THRUST_COOLDOWN sessions.
+    const PART_THRUST_LO = 30;
+    const PART_THRUST_HI = 70;
+    const PART_THRUST_WINDOW = 10;
+    const PART_THRUST_COOLDOWN = 15;
+    //  - Broad thrust: on a day when >= PART_BROAD_SHARE % of eligible industries thrusted within
+    //    the last PART_BROAD_DAYS sessions. A new one needs > PART_BROAD_GAP_DAYS calendar days
+    //    since the last. Eligible = basket n >= the chosen "Min stocks" (thin baskets swing on 1 name).
+    const PART_BROAD_SHARE = 25;
+    const PART_BROAD_DAYS = 5;
+    const PART_BROAD_GAP_DAYS = 30;
+    //  - "Min stocks" selector: one choice that both hides industries with fewer stocks from the list
+    //    and sets which industries count toward broad thrusts. Persisted in localStorage.
+    const PART_MIN_STOCKS_CHOICES = [8, 15, 25, 35];
+    const PART_MIN_STOCKS_DEFAULT = 15;
+    const PART_MIN_STOCKS_KEY = 'fvt_part_min_stocks_v1';
+    //  - "Thrust first": industries whose thrust fell within PART_EARLY_LOOKBACK_DAYS calendar days
+    //    up to and including the broad-thrust date.
+    const PART_EARLY_LOOKBACK_DAYS = 21;
+    //  - Label only: mirrors scripts/theme_breadth.py THEME_MAX_SHARED (3) — a stock in more than
+    //    this many Finviz themes is left out of every theme basket. Keep the two equal.
+    const PART_THEME_MAX_SHARED = 3;
+    //  - The broad-thrust line shows while the latest one is at most PART_EPISODE_SHOW_SESSIONS old.
+    const PART_EPISODE_SHOW_SESSIONS = 40;
+    //  - Sparkline length (sessions) on each industry row.
+    const PART_SPARK_SESSIONS = 40;
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1039,6 +1086,9 @@
         { id: 'breadth', label: 'All green / breadth', tabs: ['strength', 'lookup'],
           oneLiner: "Whether the group is positive across the major timeframes — all green means everything's trending up.",
           detail: 'Gates on month/quarter/half/YTD; the day & week dots show context but do not gate the verdict.' },
+        { id: 'participation', label: 'Participation (% above 21EMA / 10SMA)', tabs: ['strength'],
+          oneLiner: "How many of an industry's biggest stocks are trading above their 21-day and 10-day averages right now, as a percent.",
+          detail: 'Each industry = its largest stocks worth $1B+ (up to 40), from the Finviz screener, refreshed weekly. A thrust = the 21EMA share reaching 70%+ within 10 sessions of being at 30% or less. A broad thrust = 25%+ of industries (those with at least the chosen Min stocks, 15 by default) thrusting within 5 sessions; the industries that thrust in the 21 days up to it are listed as "thrust first". Themes toggle: the same read for Finviz themes, after removing stocks that sit in 4+ themes; the broad-thrust date still comes from industries, and the list shows which themes thrust in the 21 days up to it.' },
         { id: 'rank_floor', label: 'Rank floor', tabs: ['lookup'],
           oneLiner: "The lowest this group's ranking has dropped to across 1, 3, and 6 months — its floor.",
           detail: 'Worst (numerically highest) rank across rank_month / quarter / half. "Never worse than #N."' },
@@ -1072,8 +1122,8 @@
         { id: 'beats_benchmark', label: 'Beats SPY count', tabs: ['vsmarket'],
           oneLiner: 'How many of the 6 standard timeframes (week → YTD) this group is currently outperforming the S&P 500 on — shown as "beats N/6 tf" on cards.',
           detail: '1 per timeframe where rs_X > 0 (group perf exceeded SPY). Counts week through YTD only; day is stored but excluded as too noisy. 6/6 = outperforming across every horizon; 0/6 = lagging everywhere.' },
-        { id: 'rs_new_high', label: 'RS new high (NH)', tabs: ['vsmarket'],
-          oneLiner: 'The group\'s RS spread vs SPY is at its highest point in the last 20 sessions — a classic IBD-style leadership signal.',
+        { id: 'rs_new_high', label: 'RS 20d high', tabs: ['vsmarket'],
+          oneLiner: 'The group\'s 1-month RS spread vs SPY is at its highest point in the last 20 sessions.',
           detail: '1 when today\'s rs_month (1-month RS spread) equals or exceeds its maximum over the trailing 20 trading sessions. Based on rs_month as the canonical mid-frequency RS line. NaN until 2+ sessions of SPY data exist.' },
         { id: 'rs_cross', label: 'RS cross (↑ cross)', tabs: ['vsmarket'],
           oneLiner: 'This group\'s RS spread just flipped from lagging to beating the market within the last 5 sessions — a rotation trigger.',
@@ -1123,6 +1173,12 @@
         { id: 'atrp_regime', label: 'Daily range regime (ATRP)', tabs: ['picks'],
           oneLiner: 'How wide the stock\'s daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average.',
           detail: 'ATRP = ATR(14) ÷ close × 100, computed from Yahoo daily bars at each EOD picks run. The row shows four numbers: today\'s ATRP; its ratio to its own 50-session average (1.00× = a normal day for this stock); how many sessions in a row ATRP has been above that average; and, during such a run, today\'s ATRP against the 50-session average from just before the run began. That last one exists because a long run pulls the rolling average up with it: TTWO read 1.29× its 50-day average but 1.44× its pre-launch normal. Facts only: no threshold, no flag, and no effect on the Focus score.' },
+        { id: 'run_rank', label: '1mo run rank', tabs: ['picks'],
+          oneLiner: "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks.",
+          detail: [
+            "Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (lagged on 70% of days). They had the same share of big winners, but more of the big losers.",
+            "Preliminary: short sample, falling market. Full study: knowledge/atrp-run20-2026-12.md."
+          ] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
           detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
@@ -1405,12 +1461,36 @@
 
     // Tier 5 RS discrete-flag helpers ----------------------------------------
 
-    // "NH" chip when rs_new_high == 1 (group's RS at its 20-session high).
+    // "RS 20d high" chip when rs_new_high == 1 (rs_month at its 20-session high).
+    // NH-CHIP-1 (2026-12-10): neutral grey, no "leadership" wording. A fact, not a
+    // verdict: the rs_new_high picks bucket was never positive in 4 outcome runs
+    // (selector v6 retired it), so the chip must not look like a highlight.
     function rsNewHighBadge(v) {
       if (v === null || v === undefined || v === '' || isNaN(+v)) return '';
       return +v === 1
-        ? '<span class="text-amber-400 text-xs font-semibold whitespace-nowrap border border-amber-600 rounded px-1">NH</span>'
+        ? '<span class="text-slate-300 text-xs whitespace-nowrap border border-slate-500 rounded px-1" title="1-month RS vs S&amp;P is at its highest of the last 20 sessions">RS 20d high</span>'
         : '';
+    }
+
+    // ROTATION_CHIP_TOP (NH-CHIP-1, 2026-12-10): Movers cards show "Rotation #N" when a
+    // group ranks N-th by regime_short_long among its peers today and N <= this.
+    // Mirrors ROTATION_SLOTS (14, scripts/picks_config.py) so the chip marks the same
+    // groups the Rotation picks bucket takes. Only shown when there are more peers than
+    // this (industries; with 11 sectors every sector would qualify). 0 hides the chip.
+    const ROTATION_CHIP_TOP = 14;
+
+    // name -> 1-based rank by regime_short_long desc (rows without a value are skipped).
+    function rotationRanks(rows) {
+      const vals = rows.map(r => ({ n: r.name, v: pf(r.regime_short_long) })).filter(x => x.v !== null);
+      const out = {};
+      if (vals.length <= ROTATION_CHIP_TOP) return out;
+      vals.sort((a, b) => b.v - a.v).forEach((x, i) => { out[x.n] = i + 1; });
+      return out;
+    }
+
+    function rotationChip(rank) {
+      if (!rank || rank > ROTATION_CHIP_TOP) return '';
+      return `<span class="bg-teal-900/40 text-teal-300 text-xs whitespace-nowrap rounded px-1" title="Rank ${rank} by regime (recent vs long-term strength) among peers today">Rotation #${rank}</span>`;
     }
 
     // "↑ cross" chip when rs_cross == 1 (rs_month just crossed from ≤ 0 to > 0).
@@ -2054,23 +2134,39 @@
       const container = document.getElementById('ai-phase-history');
       if (!container) return;
 
-      const dates = [];
-      const base = new Date(latestDateStr + 'T12:00:00Z');
-      for (let i = 0; i < 30; i++) {
-        const d = new Date(base);
-        d.setUTCDate(d.getUTCDate() - i);
-        dates.push(d.toISOString().slice(0, 10));
+      // Dates newest-first. Use ai/index.json's complete entries so we only fetch files
+      // that exist (guessing 30 calendar days 404'd on every weekend/holiday/skipped day,
+      // found by the live smoke check 2026-12-11); fall back to calendar days if it fails.
+      let dates = [];
+      try {
+        const idxRes = await fetch(`${BASE}/ai/index.json`);
+        if (idxRes.ok) {
+          const idx = await idxRes.json();
+          dates = (idx.entries || []).filter(e => e.status === 'complete' && e.date <= latestDateStr)
+            .map(e => e.date).sort().reverse().slice(0, 30);
+        }
+      } catch (_) { /* fall through to calendar days */ }
+      if (!dates.length) {
+        const base = new Date(latestDateStr + 'T12:00:00Z');
+        for (let i = 0; i < 30; i++) {
+          const d = new Date(base);
+          d.setUTCDate(d.getUTCDate() - i);
+          dates.push(d.toISOString().slice(0, 10));
+        }
       }
 
       const settled = await Promise.allSettled(dates.map(d => fetchAIForDate(d)));
 
+      // Collect the NEWEST 14 (walking newest-first), then show them oldest -> newest.
+      // The old loop walked oldest-first and stopped at 14, so once 15+ files fell in the
+      // window it dropped the most recent days, including today.
       const pills = [];
-      for (let i = settled.length - 1; i >= 0; i--) {
+      for (let i = 0; i < settled.length && pills.length < 14; i++) {
         if (settled[i].status !== 'fulfilled' || !settled[i].value) continue;
         const label = settled[i].value?.sectors?.rotation_phase?.label;
-        if (label && label !== 'Unknown') pills.push({ date: dates[i], label, isToday: i === 0 });
-        if (pills.length >= 14) break;
+        if (label && label !== 'Unknown') pills.push({ date: dates[i], label, isToday: dates[i] === latestDateStr });
       }
+      pills.reverse();
 
       if (pills.length < 2) { container.innerHTML = ''; return; }
 
@@ -2568,6 +2664,7 @@
         .map(r => ({ ...r, _delta: pf(r[col]) }))
         .sort((a, b) => b._delta - a._delta);
 
+      const rotRank = rotationRanks(delta);
       const gainers = withData.slice(0, 10);
       const losers  = [...withData].reverse().slice(0, 10);
 
@@ -2584,10 +2681,10 @@
           mom  !== null ? `Mom ${(mom*100).toFixed(0)}%` : null,
         ].filter(Boolean).join(' · ');
 
-        // RS signal badges — only on gainers; NH wins over cross (stronger signal)
-        const nh    = isGainer ? rsNewHighBadge(row.rs_new_high) : '';
-        const cross = isGainer && !nh ? rsCrossBadge(row.rs_cross) : '';
-        const rsBadges = nh || cross;
+        // NH-CHIP-1: Rotation #N (regime rank) replaces the NH chip on Movers, on
+        // gainers and losers alike (it is a rank, not a verdict). ↑ cross stays, gainers only.
+        const rsBadges = [rotationChip(rotRank[row.name]),
+                          isGainer ? rsCrossBadge(row.rs_cross) : ''].filter(Boolean).join(' ');
 
         return `
           <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 border-l-4 ${border} flex items-center gap-3 cursor-pointer active:opacity-75 select-none"
@@ -2807,12 +2904,236 @@
       return rows.sort((a, b) => b.pct - a.pct);
     }
 
+    // ── Participation (THEME-BREADTH) ───────────────────────────────────────
+    // Pure helpers first (unit-tested under Node by tests/test_pwa_participation.py), then I/O + render.
+    // partThrustIdx: indexes into `dates` where this industry's thrust fired. Runs over the
+    // industry's own non-null rows (a day it had too few names is skipped, not counted as 0).
+    function partThrustIdx(b21) {
+      const rows = [];
+      b21.forEach((v, i) => { if (v !== null && v !== undefined && !Number.isNaN(v)) rows.push([i, v]); });
+      const out = [];
+      let last = -999;
+      for (let j = PART_THRUST_WINDOW; j < rows.length; j++) {
+        if (rows[j][1] < PART_THRUST_HI || j - last <= PART_THRUST_COOLDOWN) continue;
+        let lo = Infinity;
+        for (let k = j - PART_THRUST_WINDOW; k < j; k++) lo = Math.min(lo, rows[k][1]);
+        if (lo <= PART_THRUST_LO) { out.push(rows[j][0]); last = j; }
+      }
+      return out;
+    }
+    const _partDay = d => Date.parse(d + 'T00:00:00Z') / 86400000;
+    // partEpisodes(data, minNames): broad-thrust dates + who thrust first, from breadth_recent.json's shape
+    // { dates:[...], baskets:{ name:{ n, b10:[...], b21:[...] } } }.
+    function partEpisodes(data, minNames = PART_MIN_STOCKS_DEFAULT) {
+      const dates = (data && data.dates) || [];
+      const eligible = Object.entries((data && data.baskets) || {})
+        .filter(([, b]) => (b.n || 0) >= minNames);
+      const thrusts = {};  // name → [date index]
+      for (const [name, b] of eligible) thrusts[name] = partThrustIdx(b.b21 || []);
+      const nElig = eligible.length;
+      const episodes = [];
+      let lastDay = null;
+      for (let i = 0; i < dates.length && nElig > 0; i++) {
+        let hit = 0;
+        for (const idx of Object.values(thrusts)) if (idx.some(t => t <= i && t > i - PART_BROAD_DAYS)) hit++;
+        const share = hit / nElig * 100;
+        const day = _partDay(dates[i]);
+        if (share >= PART_BROAD_SHARE && (lastDay === null || day - lastDay > PART_BROAD_GAP_DAYS)) {
+          const early = Object.entries(thrusts)
+            .filter(([, idx]) => idx.some(t => t <= i && day - _partDay(dates[t]) <= PART_EARLY_LOOKBACK_DAYS))
+            .map(([name]) => name).sort();
+          episodes.push({ idx: i, date: dates[i], hit, eligible: nElig, early });
+          lastDay = day;
+        }
+      }
+      return { episodes, thrusts };
+    }
+    // Last non-null value of an array (or null).
+    function partLast(arr) {
+      const i = partLastIdx(arr);
+      return i < 0 ? null : arr[i];
+    }
+    // Index of the last non-null value (or -1). A row whose last value is before the newest date
+    // shows its own as-of date, so an old % never sits under the header's "as of <latest>".
+    function partLastIdx(arr) {
+      for (let i = (arr || []).length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] !== undefined) return i;
+      return -1;
+    }
+
+    // partThrustFirst(data, epDate, minNames): baskets in another set (themes) with >= minNames
+    // stocks whose thrust fell within PART_EARLY_LOOKBACK_DAYS calendar days up to epDate. The
+    // broad-thrust date itself always comes from industries (the research defined it there).
+    function partThrustFirst(data, epDate, minNames = PART_MIN_STOCKS_DEFAULT) {
+      const dates = (data && data.dates) || [];
+      const day = _partDay(epDate);
+      return Object.entries((data && data.baskets) || {})
+        .filter(([, b]) => (b.n || 0) >= minNames)
+        .filter(([, b]) => partThrustIdx(b.b21 || []).some(t => {
+          const d = _partDay(dates[t]);
+          return d <= day && day - d <= PART_EARLY_LOOKBACK_DAYS;
+        }))
+        .map(([name]) => name).sort();
+    }
+
+    async function loadParticipation(force = false) {
+      if (!force && state.participationData !== null) return;
+      try {
+        const res = await fetch(`${PARTICIPATION_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.participationData = res.ok ? await res.json() : false;
+      } catch {
+        state.participationData = false;
+      }
+    }
+
+    async function loadParticipationThemes(force = false) {
+      if (!force && state.participationThemeData !== null) return;
+      try {
+        const res = await fetch(`${PARTICIPATION_THEME_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.participationThemeData = res.ok ? await res.json() : false;
+      } catch {
+        state.participationThemeData = false;
+      }
+    }
+
+    function partSpark(arr) {
+      const vals = (arr || []).slice(-PART_SPARK_SESSIONS);
+      const w = 64, h = 18, pad = 1;
+      const pts = [];
+      vals.forEach((v, i) => {
+        if (v === null || v === undefined) return;
+        const x = pad + (i / Math.max(vals.length - 1, 1)) * (w - 2 * pad);
+        const y = pad + (1 - v / 100) * (h - 2 * pad);
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      });
+      if (pts.length < 2) return '';
+      // Fixed 0–100 scale (not min–max), so two rows' lines can be compared by eye. Dashed guides
+      // at the thrust levels show where the low and high marks sit.
+      const yLo = pad + (1 - PART_THRUST_LO / 100) * (h - 2 * pad), yHi = pad + (1 - PART_THRUST_HI / 100) * (h - 2 * pad);
+      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" class="inline-block align-middle overflow-visible text-sky-400" aria-hidden="true">`
+        + `<line x1="0" x2="${w}" y1="${yHi}" y2="${yHi}" stroke="#475569" stroke-width="0.5" stroke-dasharray="2 2"/>`
+        + `<line x1="0" x2="${w}" y1="${yLo}" y2="${yLo}" stroke="#475569" stroke-width="0.5" stroke-dasharray="2 2"/>`
+        + `<polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    }
+
+    function renderParticipation(container) {
+      const isTheme = state.participationKind === 'theme';
+      const indData = state.participationData;
+      const themeData = state.participationThemeData;
+      if (indData === null || (isTheme && themeData === null)) {
+        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading participation…</p>';
+        Promise.all([loadParticipation(), isTheme ? loadParticipationThemes() : null])
+          .then(() => { if (state.tab === 'strength' && state.strengthView === 'participation') renderStrength(); });
+        return;
+      }
+      // Industries always load: they define the broad-thrust date in both views.
+      const data = isTheme ? themeData : indData;
+      const kindBtn = (k, label) => `<button class="part-kind-btn flex-1 py-1 rounded-md text-xs font-medium ${state.participationKind === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-kind="${k}">${label}</button>`;
+      const kindBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${kindBtn('industry', 'Industries')}${kindBtn('theme', 'Themes')}</div>`;
+      const wireKind = () => container.querySelectorAll('.part-kind-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationKind = btn.dataset.kind;
+        renderStrength();
+      }));
+      if (!indData || !(indData.dates || []).length || !data || !(data.dates || []).length) {
+        container.innerHTML = kindBar + '<p class="text-slate-500 text-sm text-center py-8">Participation data didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button></p>';
+        wireKind();
+        return;
+      }
+      const dates = data.dates;
+      const asOf = dates[dates.length - 1];
+      const fmtD = d => { const [y, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      let minN = state.participationMin;
+      try { const v = +localStorage.getItem(PART_MIN_STOCKS_KEY); if (PART_MIN_STOCKS_CHOICES.includes(v)) minN = v; } catch (_) {}
+      if (!PART_MIN_STOCKS_CHOICES.includes(minN)) minN = PART_MIN_STOCKS_DEFAULT;
+      state.participationMin = minN;
+      const { episodes, thrusts: indThrusts } = partEpisodes(indData, minN);
+      const indDates = indData.dates;
+      const latest = episodes.length ? episodes[episodes.length - 1] : null;
+      const recentEp = latest && (indDates.length - 1 - latest.idx) <= PART_EPISODE_SHOW_SESSIONS ? latest : null;
+      const thrusts = isTheme ? {} : indThrusts;
+      const firstNames = !recentEp ? [] : isTheme ? partThrustFirst(themeData, recentEp.date, minN) : recentEp.early;
+
+      const rows = Object.entries(data.baskets).map(([name, b]) => {
+        const idx = thrusts[name] || partThrustIdx(b.b21 || []);
+        // Both columns read from the same session as the 21EMA value; staleDate is set when that
+        // session is not the newest one (basket dropped below MIN_NAMES or lost prices).
+        const i21 = partLastIdx(b.b21);
+        const b10v = i21 < 0 ? null : (b.b10 || [])[i21];
+        return { name, n: b.n, b21: i21 < 0 ? null : b.b21[i21], b10: b10v === undefined ? null : b10v, b21s: b.b21,
+                 staleDate: i21 >= 0 && i21 < dates.length - 1 ? dates[i21] : null,
+                 lastThrust: idx.length ? dates[idx[idx.length - 1]] : null,
+                 early: firstNames.includes(name) };
+      }).filter(r => r.b21 !== null && (r.n || 0) >= minN);
+      const sortKey = state.participationSort;
+      rows.sort((a, b) => sortKey === 'name' ? a.name.localeCompare(b.name) : (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
+
+      let epHtml;
+      if (recentEp) {
+        const firsts = firstNames.map(n => {
+          const r = rows.find(x => x.name === n);
+          return `<span class="inline-block mr-2 whitespace-nowrap">${n} <span class="text-slate-400">${r && r.b21 !== null ? Math.round(r.b21) + '%' : '—'}</span></span>`;
+        }).join('');
+        epHtml = `<div class="rounded-xl bg-slate-800 border border-sky-700/50 p-3 mb-3">
+            <p class="text-xs text-sky-300 font-semibold mb-1">Broad thrust ${fmtD(recentEp.date)}: ${recentEp.hit} of ${recentEp.eligible} industries with ${minN}+ stocks</p>
+            <p class="text-[11px] text-slate-500 mb-1.5">${isTheme ? 'Themes that thrust' : 'Thrust'} in the ${PART_EARLY_LOOKBACK_DAYS} days up to ${fmtD(recentEp.date)} · % above 21EMA now:</p>
+            <p class="text-xs text-slate-200 leading-relaxed">${firsts || '—'}</p>
+          </div>`;
+      } else {
+        epHtml = `<p class="text-[11px] text-slate-500 mb-3">No broad thrust in the last ${PART_EPISODE_SHOW_SESSIONS} sessions${latest ? ` (last one ${fmtD(latest.date)})` : ''}.</p>`;
+      }
+      const sortBtn = (k, label) => `<button class="part-sort-btn px-2 py-0.5 rounded text-[10px] font-medium ${sortKey === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-sort="${k}">${label}</button>`;
+      const minBtn = n => `<button class="part-min-btn px-2 py-0.5 rounded text-[10px] font-medium ${minN === n ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-min="${n}">${n}</button>`;
+      const pctCls = v => v === null ? 'text-slate-500' : v >= PART_THRUST_HI ? 'text-emerald-400' : v <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-200';
+      const fmtP = v => v === null ? '—' : Math.round(v) + '%';
+      const list = rows.map(r => `
+          <div class="flex items-center gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
+            <div class="flex-1 min-w-0">
+              <div class="text-xs text-slate-200 truncate">${r.early ? `<span class="text-sky-400" title="Thrust in the ${PART_EARLY_LOOKBACK_DAYS} days up to the latest broad thrust">●</span> ` : ''}${r.name}</div>
+              <div class="text-[10px] text-slate-500">${r.n} names${r.lastThrust ? ` · thrust ${fmtD(r.lastThrust)}` : ''}${r.staleDate ? ` · <span class="text-amber-400">as of ${fmtD(r.staleDate)}</span>` : ''}</div>
+            </div>
+            ${partSpark(r.b21s)}
+            <div class="w-10 text-right text-xs font-medium ${pctCls(r.b21)}">${fmtP(r.b21)}</div>
+            <div class="w-10 text-right text-xs ${pctCls(r.b10)}">${fmtP(r.b10)}</div>
+          </div>`).join('');
+      container.innerHTML = `
+        ${kindBar}
+        <div class="text-[11px] text-slate-500 mb-2">${isTheme
+          ? `Finviz themes (stocks in ${PART_THEME_MAX_SHARED + 1}+ themes removed, ${minN}+ per theme)`
+          : `Industries (largest ≤40 stocks worth $1B+, ${minN}+ per industry)`} · as of ${fmtD(asOf)} close</div>
+        <div class="flex items-center gap-1 mb-2"><span class="text-[10px] text-slate-500 mr-1">Min stocks:</span>${PART_MIN_STOCKS_CHOICES.map(minBtn).join('')}</div>
+        ${epHtml}
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex gap-1">${sortBtn('b21', '21EMA')}${sortBtn('b10', '10SMA')}${sortBtn('name', 'A–Z')}</div>
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide"><span class="w-16 text-center">21EMA ${PART_SPARK_SESSIONS}d</span><span class="w-10 text-right">&gt;21E</span><span class="w-10 text-right">&gt;10S</span></div>
+          </div>
+          ${list}
+        </div>`;
+      wireKind();
+      container.querySelectorAll('.part-min-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationMin = +btn.dataset.min;
+        try { localStorage.setItem(PART_MIN_STOCKS_KEY, String(state.participationMin)); } catch (_) {}
+        renderStrength();
+      }));
+      container.querySelectorAll('.part-sort-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationSort = btn.dataset.sort;
+        renderStrength();
+      }));
+    }
+
     function renderStrength() {
       const delta = state.data[state.group].delta || [];
       const snap  = state.data[state.group].snap  || [];
       const container = document.getElementById('strength-list');
       const threshRow = document.getElementById('strength-threshold-row');
       const breadthEl = document.getElementById('strength-breadth');
+
+      if (state.strengthView === 'participation') {
+        // Industry baskets regardless of the Sectors/Industries toggle; no top-N or sector table.
+        threshRow.classList.add('hidden');
+        if (breadthEl) breadthEl.classList.add('hidden');
+        renderParticipation(container);
+        return;
+      }
 
       if (delta.length === 0 || snap.length === 0) {
         container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No data available.</p>';
@@ -4716,7 +5037,21 @@
       return `https://finviz.com/screener?v=211&ft=3&t=${uniq.map(encodeURIComponent).join(',')}&o=tickersfilter`;
     }
 
-    // Render the Stage-2 section for the Lookup tab (3c).
+    // ⓘ drawer on the Lookup picks header: explains why the list/Charts and the strict
+    // screener differ. Pure show/hide (no re-render), so the open state resets on re-render.
+    // The two filter definitions it describes live in renderLookupStage2 (list) and
+    // screener_config.json button.base_filters (screener); tests/test_pwa_lookup_stage2_copy.py
+    // fails if the screener filters change without this copy being revisited.
+    window.__toggleStage2Info = () => {
+      const panel = document.getElementById('stage2-info');
+      const btn = document.getElementById('stage2-info-btn');
+      if (!panel || !btn) return;
+      const open = panel.classList.toggle('hidden') === false;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btn.classList.toggle('bg-slate-600', open);
+    };
+
+    // Render the picks section for the Lookup tab (3c; was "Stage-2 names").
     // industryName: the resolved Finviz industry name, or null.
     // sectorName: the resolved Finviz sector name, or null (shows a sec_<slug> button only).
     function renderLookupStage2(industryName, sectorName) {
@@ -4727,7 +5062,7 @@
         const indUrl  = buildScreenerUrl('ind', indSlug);
         const btnHtml = `<a href="${escapeHtml(indUrl)}" target="_blank" rel="noopener noreferrer"
           class="inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 whitespace-nowrap shrink-0">
-          Stage-2 screener ↗</a>`;
+          Strict screener ↗</a>`;
 
         const allPicks = state.picksData;
         let industryPicks = [];
@@ -4795,12 +5130,20 @@
 
         html += `<div class="mt-4">
           <div class="flex items-center justify-between gap-2 mb-1">
-            <span class="text-xs font-medium text-slate-300">Stage-2 names in this group</span>
+            <span class="inline-flex items-center gap-1 min-w-0 text-xs font-medium text-slate-300">Today's picks in this group
+              <button type="button" id="stage2-info-btn" onclick="__toggleStage2Info()" aria-expanded="false" aria-controls="stage2-info"
+                aria-label="How the list and the screener differ"
+                class="relative shrink-0 w-6 h-6 p-0 rounded-full border border-slate-600 bg-slate-800 text-slate-200 text-xs leading-none hover:bg-slate-700 after:absolute after:-inset-2 after:content-['']">ⓘ</button></span>
             <div class="flex items-center gap-1.5 flex-shrink-0">${chartsBtnHtml}${btnHtml}</div>
           </div>
           <div class="flex items-center gap-1 mb-2 flex-wrap">
             ${chips ? `<div class="flex items-center gap-1">${chips}</div>` : ''}
-            <span class="ml-auto text-[0.6rem] text-slate-500 whitespace-nowrap shrink-0">today's picks · >$5B cap · screener shows all sizes</span>
+            <span class="ml-auto text-right text-[0.6rem] text-slate-500">&gt;$${MIN_MARKET_CAP_B}B · price above 50d or 200d MA, or 20d above 50d</span>
+          </div>
+          <div id="stage2-info" class="hidden mb-2 rounded-lg border border-slate-700 bg-slate-900/70 p-3 space-y-2 text-[0.7rem] leading-relaxed text-slate-300">
+            <div class="font-semibold text-slate-200">How these differ</div>
+            <div><span class="font-semibold text-slate-100">List and Charts:</span> today's picks in this group with market cap over $${MIN_MARKET_CAP_B}B. A name stays if price is above its 50-day or 200-day average, or the 20-day average is above the 50-day.</div>
+            <div><span class="font-semibold text-slate-100">Strict screener:</span> every mid-cap and larger name in the group with price above the 50-day <em>and</em> the 20-day above the 50-day. It can show names that were not picks, and it drops picks that miss either test.</div>
           </div>`;
 
         if (industryPicks.length > 0) {
@@ -4850,6 +5193,53 @@
     function _pF(v) {
       if (!v || v === '-') return NaN;
       return parseFloat(String(v).replace(/,/g, ''));
+    }
+
+    // ── "1mo run" rank chip (ATRP-RUN20-UI, issue #458, owner yes 2026-12-11) ──────────────
+    // Fact only: where a pick's Perf Month ranks among ALL rows of the picks dataset on that date
+    // (every list category, one value per ticker). Pure + client-side: no CSV column, no
+    // threshold, no scoring effect. The study (knowledge/atrp-run20-2026-12.md) used the 20-session
+    // return; Perf Month (~21 sessions) is the closest field already in every row, a stand-in.
+    // pct = share of the pool whose Perf Month is strictly lower, so ties share a rank and
+    // "top 5%" = ran more than 95% of the pool. Returns Map<TICKER, pct 0..1>; tickers with no
+    // Perf Month get no entry (chip omitted).
+    // RUN_RANK_SHOW_TOP_PCT — the chip appears only when the pick is in the top N% of today's pool by
+    // Perf Month (owner 2026-12-11: "top 90%" on every row was confusing). 20 = the study's
+    // top-quintile cut. Range 1–100; 100 shows it on every row. Also in docs/CLAUDE.md + README.
+    const RUN_RANK_SHOW_TOP_PCT = 20;
+    function runRankPct(rows) {
+      const val = new Map();
+      for (const r of (rows || [])) {
+        const t = String((r && (r.ticker || r.Ticker)) || '').toUpperCase();
+        if (!t || val.has(t)) continue;                 // dedupe by ticker (first row wins)
+        const raw = r['Perf Month'];
+        const v = (!raw || raw === '-') ? NaN : parseFloat(String(raw).replace('%', ''));
+        if (!isNaN(v)) val.set(t, v);
+      }
+      const sorted = Array.from(val.values()).sort((a, b) => a - b);
+      const n = sorted.length;
+      const out = new Map();
+      for (const [t, v] of val) {
+        // count of values strictly below v (lower bound via binary search)
+        let lo = 0, hi = n;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] < v) lo = mid + 1; else hi = mid; }
+        out.set(t, lo / n);
+      }
+      return out;
+    }
+    // "top N%" label from a pct: N = ceil((1 - pct) * 100), at least 1.
+    function runRankTopN(pct) { return Math.max(1, Math.ceil((1 - pct) * 100 - 1e-9)); }
+    // Cached per loaded dataset (keyed on the array identity of state.picksData).
+    const _runRankCache = { rows: null, map: null };
+    function runRankChipHtml(r) {
+      const rows = state.picksData;
+      if (!rows || !rows.length) return '';
+      if (_runRankCache.rows !== rows) { _runRankCache.rows = rows; _runRankCache.map = runRankPct(rows); }
+      const pct = _runRankCache.map.get(String(r.ticker || r.Ticker || '').toUpperCase());
+      if (pct === undefined) return '';
+      const n = runRankTopN(pct);
+      if (n > RUN_RANK_SHOW_TOP_PCT) return '';   // only the top slice gets a chip
+      return `<button type="button" class="run-rank-chip text-[0.55rem] px-1 rounded bg-slate-700/60 text-slate-300 font-bold ml-1" data-run-rank="${n}" title="Where this pick's 1-month return ranks among all of today's picks. Tap for the explanation." onclick="event.stopPropagation();__openHub('guide','run_rank')">1mo run top ${n}%</button>`;
     }
     // 'YYYY-MM-DD' -> 'M/D' (e.g. '2026-08-31' -> '8/31'). '' on anything unparseable —
     // caller omits the whole caveat clause rather than printing a garbled date.
@@ -5190,6 +5580,13 @@
         </div></div>`;
     }
     let _pfTaxLoading = false;
+    // Section-header count (PICK-FILTERS-COUNTS, owner yes 2026-12-10): with any pick filter on,
+    // "1 of 2 names" (shown / before your filters) so you see how much the filters cut each
+    // section; with none on, just "2 names" as before. noun = [singular, plural] or null.
+    function pickSectionCount(shown, total, noun) {
+      const word = noun ? ' ' + (((pickFiltersActiveCount(state.pickFilters) ? total : shown) === 1) ? noun[0] : noun[1]) : '';
+      return pickFiltersActiveCount(state.pickFilters) ? `${shown} of ${total}${word}` : `${shown}${word}`;
+    }
     // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
     // sector chips, group dropdown and bucket chips. Labels never start with '_'.
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
@@ -6017,6 +6414,13 @@
           </div>`;
       }
 
+      // BURST-CHIP-WRAP (2026-12-10): the wide chips (Ariel, launch-ready, position, 3-up burst)
+      // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
+      // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
+      // "4.7×"). The short Focus score and E badges stay beside the ticker.
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${runRankChipHtml(r)}`;
+      const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
+
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
 
       const groupSubtitleHtml = opts.showGroupSubtitle && r.group ? `
@@ -6025,9 +6429,9 @@
         </div>` : '';
 
       return `<div>
-        <div class="flex items-center gap-2 px-3 py-2 ${opts.showGroupSubtitle && r.group ? 'pb-0.5' : 'border-b border-slate-700/40 last:border-0'}" ${rowClick}>
+        <div class="flex items-center gap-2 px-3 py-2 ${(opts.showGroupSubtitle && r.group) || rowChipsHtml ? 'pb-0.5' : rowBorderCls}" ${rowClick}>
           <div class="w-16 flex-shrink-0">
-            <div class="text-xs font-bold text-white leading-tight">${ticker}${scoreBadge}${earningsRowBadge}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}</div>
+            <div class="text-xs font-bold text-white leading-tight whitespace-nowrap">${ticker}${scoreBadge}${earningsRowBadge}</div>
             <div class="text-xs text-slate-400 truncate leading-tight">${company}</div>
           </div>
           <div class="w-12 flex-shrink-0 text-right">
@@ -6054,6 +6458,7 @@
           </div>
           ${chevronHtml}
         </div>
+        ${rowChipsHtml ? `<div class="flex flex-wrap items-center gap-y-0.5 -ml-1 pl-3 pr-3 pb-1.5 ${opts.showGroupSubtitle && r.group ? '' : rowBorderCls}" ${rowClick}>${rowChipsHtml}</div>` : ''}
         ${groupSubtitleHtml}
         ${riskHtml}
       </div>`;
@@ -6457,6 +6862,13 @@
         all_green:  'bg-green-900 text-green-200',
       };
 
+      // Pre-filter section sizes (before the Filters panel) for the "X of Y names" headers.
+      const preCat = {}, preGrp = {};
+      for (const r of displayRowsAll) {
+        const c = r.list_category || 'unknown', g = r.group || 'Unknown';
+        preCat[c] = (preCat[c] || 0) + 1;
+        preGrp[c + '|' + g] = (preGrp[c + '|' + g] || 0) + 1;
+      }
       const catMap = {};
       for (const r of displayRows) {
         const cat = r.list_category || 'unknown';
@@ -6523,7 +6935,7 @@
         html += `<div class="mb-5">
           <div class="flex items-center gap-2 mb-2 px-1">
             <span class="text-xs font-semibold px-2 py-0.5 rounded-full ${catColor}">${catLabel}</span>
-            <span class="text-xs text-slate-500">${totalStocks} name${totalStocks !== 1 ? 's' : ''}</span>
+            <span class="text-xs text-slate-500 tabular-nums">${pickSectionCount(totalStocks, preCat[cat] || totalStocks, ['name', 'names'])}</span>
           </div>`;
 
         for (const grp of Object.keys(groups).sort()) {
@@ -6538,7 +6950,7 @@
             <div class="px-3 py-2 bg-slate-800 border-b border-slate-700">
               <div class="flex items-center justify-between">
                 <button data-pick-group-lookup="${escapeHtml(grp)}" class="text-xs font-medium text-slate-200 truncate hover:text-indigo-300 transition-colors text-left">${escapeHtml(grp)} ›</button>
-                <span class="text-xs text-slate-500 ml-2 flex-shrink-0 whitespace-nowrap">${stocks.length} name${stocks.length !== 1 ? 's' : ''} · <a href="${escapeHtml(grpChartsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors" onclick="event.stopPropagation()">Charts ↗</a></span>
+                <span class="text-xs text-slate-500 ml-2 flex-shrink-0 whitespace-nowrap tabular-nums">${pickSectionCount(stocks.length, preGrp[cat + '|' + grp] || stocks.length, ['name', 'names'])} · <a href="${escapeHtml(grpChartsUrl)}" target="_blank" rel="noopener noreferrer" class="hover:text-slate-300 transition-colors" onclick="event.stopPropagation()">Charts ↗</a></span>
               </div>
               ${grpChips ? `<div class="flex items-center gap-1 flex-wrap mt-1">${grpChips}</div>` : ''}
             </div>`;
@@ -7801,6 +8213,15 @@
       state.watchlistData = null;
       state.precloseData = null;
       renderPositions();
+    };
+
+    // WS5-WATCHADD-FIX: the watchlist "Try again" button used to inline `state.…` and call
+    // IIFE-scoped loadWatchlist/renderWatchlistSection; inline handlers run in global scope, so
+    // it threw ReferenceError. Route through window like every other inline handler.
+    window.watchlistRetryLoad = function () {
+      state.watchlistData = null;
+      state.watchlistError = false;
+      loadWatchlist(true).then(renderWatchlistSection);
     };
 
     window.posRetryLoad = function () {
@@ -9464,7 +9885,7 @@
         el.innerHTML = head + `
           <div class="text-center py-4">
             <p class="text-slate-400 text-xs">Couldn't load your watchlist.</p>
-            <button onclick="state.watchlistData=null;state.watchlistError=false;loadWatchlist(true).then(renderWatchlistSection);" class="mt-1 text-xs text-sky-400 underline">Try again</button>
+            <button onclick="watchlistRetryLoad()" class="mt-1 text-xs text-sky-400 underline">Try again</button>
           </div>`;
         return;
       }
@@ -10187,6 +10608,8 @@
           return oa - ob || a.localeCompare(b);
         });
 
+        const preStatus = {};   // pre-filter bucket sizes for the "(X of Y)" headers
+        enriched.forEach(e => { preStatus[e.r.status] = (preStatus[e.r.status] || 0) + 1; });
         const miniNav = morningMiniNavHtml(bucketOrder, buckets);
         bodyHtml = miniNav + bucketOrder.map(status => {
           const entries = sortMorningEntries(buckets.get(status), state.morningSort);
@@ -10195,7 +10618,7 @@
           return `
             <div id="morning-bucket-${status}" class="mb-2">
               <button onclick="__toggleMorningBucket('${status}')" class="w-full flex items-center justify-between px-1 py-1.5 text-xs font-semibold text-slate-300">
-                <span>${meta.label} <span class="text-slate-500 font-normal tabular-nums">(${entries.length})</span></span>
+                <span>${meta.label} <span class="text-slate-500 font-normal tabular-nums">(${pickSectionCount(entries.length, preStatus[status] || entries.length, null)})</span></span>
                 <span class="text-slate-500">${collapsed ? '▸' : '▾'}</span>
               </button>
               ${collapsed ? '' : `<div class="space-y-2">${entries.map(e => morningCardHtml(e, deltaChip)).join('')}</div>`}
@@ -10358,6 +10781,11 @@
     }
 
     // ── UI wiring ──────────────────────────────────────────────────────────
+
+    // INLINE-HANDLER-SCOPE (2026-12-11): four "Positions tab" links call switchTab() from an
+    // inline onclick, which runs in global scope; switchTab lives inside this closure, so those
+    // links threw ReferenceError. Expose it (function declarations hoist, so this is safe here).
+    window.switchTab = switchTab;
 
     function switchTab(tab) {
       // Save the outgoing tab's scroll position so it can be restored on return.
@@ -10847,14 +11275,14 @@
       const metrics = GUIDE.metrics.map(m => `
         <details id="guide-${m.id}" class="guide-entry rounded-xl bg-slate-800/60 border border-slate-700 mb-1.5"
                  data-tabs="${escapeHtml((m.tabs || []).join(' '))}"
-                 data-text="${escapeHtml((m.label + ' ' + m.oneLiner + ' ' + m.detail).toLowerCase())}">
+                 data-text="${escapeHtml((m.label + ' ' + m.oneLiner + ' ' + [].concat(m.detail).join(' ')).toLowerCase())}">
           <summary class="text-sm px-3 py-2.5 flex items-center justify-between">
             <span class="text-slate-200 font-medium">${escapeHtml(m.label)}</span>
             <span class="glossary-chevron text-slate-500">›</span>
           </summary>
           <div class="px-3 pb-3 space-y-1.5">
             <p class="text-sm text-slate-300">${escapeHtml(m.oneLiner)}</p>
-            <p class="text-xs text-slate-500">${escapeHtml(m.detail)}</p>
+            ${[].concat(m.detail).map(d => `<p class="text-xs text-slate-500">${escapeHtml(d)}</p>`).join('')}
           </div>
         </details>`).join('');
       const howto = GUIDE.howto.map(s =>
@@ -10928,6 +11356,8 @@
       state.latestSnapshotDate = null;
       state.currentAiDate = null;
       state.spendData = null;
+      state.participationData = null;
+      state.participationThemeData = null;
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];
       const nav = document.getElementById('ai-date-nav');
