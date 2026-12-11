@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.11.5",
+  "current": "2026.12.11.6",
   "releases": [
+    {
+      "version": "2026.12.11.6",
+      "date": "2026-12-11",
+      "title": "Positions links and watchlist retry work again",
+      "tag": "fix",
+      "tab": "positions",
+      "notes": [
+        "The \"view in Positions\" and \"sign in on the Positions tab\" links (after logging a trade, on the watchlist sign-in note, and on the trade ticket) did nothing when tapped. They now open the Positions tab.",
+        "The watchlist's \"Try again\" button, shown when the watchlist fails to load, now retries instead of doing nothing."
+      ]
+    },
     {
       "version": "2026.12.11.5",
       "date": "2026-12-11",

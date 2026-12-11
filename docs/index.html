@@ -8215,6 +8215,15 @@
       renderPositions();
     };
 
+    // WS5-WATCHADD-FIX: the watchlist "Try again" button used to inline `state.…` and call
+    // IIFE-scoped loadWatchlist/renderWatchlistSection; inline handlers run in global scope, so
+    // it threw ReferenceError. Route through window like every other inline handler.
+    window.watchlistRetryLoad = function () {
+      state.watchlistData = null;
+      state.watchlistError = false;
+      loadWatchlist(true).then(renderWatchlistSection);
+    };
+
     window.posRetryLoad = function () {
       state.positionsError = false;
       state.positionsData = null;
@@ -9876,7 +9885,7 @@
         el.innerHTML = head + `
           <div class="text-center py-4">
             <p class="text-slate-400 text-xs">Couldn't load your watchlist.</p>
-            <button onclick="state.watchlistData=null;state.watchlistError=false;loadWatchlist(true).then(renderWatchlistSection);" class="mt-1 text-xs text-sky-400 underline">Try again</button>
+            <button onclick="watchlistRetryLoad()" class="mt-1 text-xs text-sky-400 underline">Try again</button>
           </div>`;
         return;
       }
@@ -10772,6 +10781,11 @@
     }
 
     // ── UI wiring ──────────────────────────────────────────────────────────
+
+    // INLINE-HANDLER-SCOPE (2026-12-11): four "Positions tab" links call switchTab() from an
+    // inline onclick, which runs in global scope; switchTab lives inside this closure, so those
+    // links threw ReferenceError. Expose it (function declarations hoist, so this is safe here).
+    window.switchTab = switchTab;
 
     function switchTab(tab) {
       // Save the outgoing tab's scroll position so it can be restored on return.
