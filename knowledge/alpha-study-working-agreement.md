@@ -273,3 +273,12 @@ Reading: month-rank new highs among top-20 groups mean-revert, worse with longer
 over rotation. Nothing here, rotation included, clears t≈2 yet. Owner rule: don't keep a
 strategy that loses money → **selector v6: `RS_NH_SLOTS` 1 → 0, `ROTATION_SLOTS` 13 → 14**
 (rs_new_high negative in all four runs: −1.36, −1.39, −1.39, −1.25).
+
+### Re-check 2026-12-11 (103 dates, fixed tape split)
+
+`efficiency_series` now counts sessions, not SPY rows (TAPE-1), so the November SPY gap no
+longer stretches a 10-session window. 10 sessions, excess vs the average group: ranks 1–10
+by `regime_short_long` +1.25pp (chop +0.59 / trend +1.92), ranks 11–14 +0.34 (−0.17 / +0.95),
+ranks 15–40 a flat ~+0.3. Deployed `rotation` (14) +0.98. Decile gradient is a staircase
+overall but reverses in September and November. Details:
+`knowledge/rotation-depth-recheck-2026-12-11.md`.
