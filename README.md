@@ -683,7 +683,7 @@ Opens the app on a phone viewport (live by default, or a URL you pass such as a 
 | `OUT_DIR` (env) | `/tmp/pwa_smoke` | Where the per-tab screenshots go |
 | `SMOKE_REQUESTS_FAIL` (env) | `1` | `0` = failed/4xx requests are printed but don't fail the run (CI uses `0` so a missing data file or CDN blip doesn't block a code PR) |
 
-Enforced by `.github/workflows/pwa_smoke.yml`: on every PR touching `docs/` (the PR's code on localhost, blocks the merge) and after every GitHub Pages deploy (the live app; a failure emails like any failed workflow). Screenshots are uploaded as a run artifact. The `pwa-check` skill (`.claude/skills/pwa-check/`) tells Claude Code when to run it and how to read it.
+Enforced by `.github/workflows/pwa_smoke.yml`: on every PR touching `docs/` (the PR's code on localhost, blocks the merge) and on the live app after every `docs/` push to the default branch plus each weekday evening after the EOD data commits (a failure emails like any failed workflow; SMOKE-TRIGGER: `workflow_run` on the GitHub-managed Pages workflow never fires). Screenshots are uploaded as a run artifact. The `pwa-check` skill (`.claude/skills/pwa-check/`) tells Claude Code when to run it and how to read it.
 
 ### Chrome DevTools in coding sessions (`.mcp.json`, `.claude/hooks/`)
 

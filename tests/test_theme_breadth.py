@@ -258,3 +258,54 @@ def test_breadth_rows_and_recent_payload_by_basket_type():
     df = pd.DataFrame(rows, columns=tb.BREADTH_COLUMNS)
     assert list(tb.recent_payload(df, basket_type="theme")["baskets"]) == ["T"]
     assert tb.recent_payload(df)["baskets"] == {}  # default industry view ignores theme rows
+
+
+# --- THEME-BREADTH-REFRESH-BACKOFF (2026-12-11): pin the 429 retry/backoff in PageFetcher.get ---
+
+class _Resp:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return self.body.encode()
+
+
+def _http429(url):
+    import urllib.error
+    return urllib.error.HTTPError(url, 429, "Too Many Requests", {}, None)
+
+
+def test_page_fetcher_retries_429_with_backoff_then_succeeds(monkeypatch):
+    calls, waits = [], []
+    def fake_urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        if len(calls) < 3:
+            raise _http429(req.full_url)
+        return _Resp('{"key":"industry","options":[]}')
+    monkeypatch.setattr(tb.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(tb.time, "sleep", waits.append)
+    f = tb.PageFetcher()
+    assert '"key":"industry"' in f.get("https://finviz.com/screener")
+    assert waits == list(tb.FINVIZ_429_BACKOFF_S)
+    assert f.mode == "http"
+
+
+def test_page_fetcher_persistent_429_blocks_run_without_browser(monkeypatch):
+    def fake_urlopen(req, timeout=None):
+        raise _http429(req.full_url)
+    monkeypatch.setattr(tb.urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr(tb.time, "sleep", lambda s: None)
+    monkeypatch.setattr(tb.PageFetcher, "_browser_get",
+                        lambda self, url: pytest.fail("a rate limit must not fall back to Chromium"))
+    f = tb.PageFetcher()
+    with pytest.raises(RuntimeError, match="rate limit"):
+        f.get("https://finviz.com/screener")
+    assert f.mode == "blocked"
+    with pytest.raises(RuntimeError, match="unreachable"):
+        f.get("https://finviz.com/screener")

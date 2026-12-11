@@ -4,17 +4,26 @@ name: PWA smoke
 # sideways overflow. Two triggers:
 #   - pull_request touching docs/: the PR's own docs/ served on localhost (with live data), so
 #     a broken tab blocks the merge.
-#   - after every GitHub Pages deploy (code merges AND data commits): the live app, so a
-#     data-driven break or a bad deploy emails the owner like any failed workflow.
+#   - the live app, so a data-driven break or a bad deploy emails the owner like any failed
+#     workflow: on every push to the default branch that touches docs/ (waits until Pages serves
+#     that push's release), and once each weekday evening after the EOD data commits.
+#     NOTE (SMOKE-TRIGGER, 2026-12-11): the first design used `workflow_run` on "pages build and
+#     deployment". It never fired (2 Pages deploys on 2026-12-11 after #502, 0 smoke runs): that
+#     Pages workflow is GitHub-managed, so it can't trigger workflow_run. Data commits are pushed
+#     with GITHUB_TOKEN, which starts no push workflows, hence the schedule.
 # Failed/4xx requests are reported but don't fail the run (SMOKE_REQUESTS_FAIL=0): a missing
 # data file or CDN blip is not a code defect. Screenshots are uploaded as an artifact.
 on:
   pull_request:
     branches: ['claude/elegant-babbage-hlxnfy']
     paths: ['docs/**', 'scripts/dev/pwa_smoke.js', '.github/workflows/pwa_smoke.yml']
-  workflow_run:
-    workflows: ['pages build and deployment']
-    types: [completed]
+  push:
+    branches: ['claude/elegant-babbage-hlxnfy']
+    paths: ['docs/**']
+  schedule:
+    # 01:17 UTC Tue-Sat = 20:17 ET (EST) / 21:17 ET (EDT) Mon-Fri, after the EOD + picks commits.
+    # GitHub cron can run hours late; for a smoke check that is fine.
+    - cron: '17 1 * * 2-6'
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,7 +36,6 @@ env:
   OUT_DIR: /tmp/pwa_smoke
 jobs:
   smoke:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -53,7 +61,14 @@ jobs:
           NODE_PATH: /tmp/pw/node_modules
         run: |
           export EXPECT_RELEASE=$(python3 -c "import json;print(json.load(open('docs/releases.json'))['current'])")
-          sleep 60   # Pages CDN can serve the previous build for a minute after deploy
+          # Wait (max ~6 min) until Pages serves this release: a push run starts before the
+          # Pages build finishes, and the CDN can serve the previous build for a minute after.
+          LIVE=https://clarencelam2000.github.io/finviz-groups-tracker/releases.json
+          for i in $(seq 1 24); do
+            cur=$(curl -fsS "$LIVE?t=$(date +%s)" | python3 -c "import json,sys;print(json.load(sys.stdin).get('current',''))" || true)
+            [ "$cur" = "$EXPECT_RELEASE" ] && break
+            echo "live release '$cur', waiting for $EXPECT_RELEASE"; sleep 15
+          done
           node scripts/dev/pwa_smoke.js || { echo "retrying once"; sleep 30; node scripts/dev/pwa_smoke.js; }
       - uses: actions/upload-artifact@v4
         if: always()

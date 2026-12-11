@@ -1,6 +1,6 @@
 # Finviz is reachable from Claude Code cloud sessions (observed 2026-12-10)
 
-**Status:** observed on one day only. Re-test on another day before relying on it (SPRINT FINVIZ-CLOUD).
+**Status:** observed on 2026-12-10 and again on 2026-12-11 (plain `curl -sL -A "Mozilla/5.0"`: `groups` 200 with `groups_table`, `screener/stocks` 200 with embedded filter JSON + rows, `stock?t=SPY` 200; old `.ashx` URLs 301 to the new paths, so use `-L`). Playwright `collect.py` was only run on 12-10. Cloudflare can change this any day; scheduled collection stays on GitHub Actions.
 
 ## What was seen
 
