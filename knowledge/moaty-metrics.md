@@ -284,9 +284,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   `rs_month` (canonical RS line, `RS_SLOPE_COL`) equals or exceeds its maximum over
   the trailing `RS_NEW_HIGH_WINDOW = 20` trading sessions; 0 otherwise. NaN when fewer
   than 2 sessions of overlapping SPY + group data exist in the window.
-- **Signals:** classic IBD-style RS-new-high flag. A group posting a new RS high while
-  its absolute trend is still rising is among the strongest leadership signals.
-- **User one-liner:** "The group's RS spread vs SPY is at its highest point in the last 20 sessions — a classic IBD-style leadership signal."
+- **Signals:** IBD-style RS-new-high flag. **Our outcome runs never found it positive**
+  (−1.25 to −1.39pp vs the average group at 10 sessions, 4 runs), so selector v6 retired
+  the picks bucket and the PWA shows it as a neutral "RS 20d high" chip (NH-CHIP-1).
+- **User one-liner:** "The group's 1-month RS spread vs SPY is at its highest point in the last 20 sessions."
 
 ## rs_cross
 - **Source:** `compute_rs_cross` (`scripts/compute_deltas.py`). 1 when `rs_month`
