@@ -31,6 +31,12 @@ def test_playwright_tests_are_found_by_the_ci_grep():
     workflow = WORKFLOW.read_text()
     assert workflow.count(CI_BROWSER_GREP) >= 2, (
         f"{WORKFLOW.name}: expected `{CI_BROWSER_GREP}` in both the test and playwright-test jobs")
+    # The `playwright-shard` job selects files with a Python regex in a heredoc, not the grep;
+    # that regex is what actually decides which files run (#510), so it must match too.
+    shard_selectors = re.findall(r're\.search\(r"([^"]*from playwright[^"]*)"', workflow)
+    assert shard_selectors, f"{WORKFLOW.name}: no `re.search(r\"...from playwright...\")` shard selector found"
+    assert all(sel == CI_BROWSER_RE.pattern for sel in shard_selectors), (
+        f"{WORKFLOW.name}: shard selector {shard_selectors} != {CI_BROWSER_RE.pattern!r}")
     missed = [
         f"tests/{p.name}" for p in sorted((ROOT / "tests").glob("test_*.py"))
         if PLAYWRIGHT_RE.search(p.read_text()) and not CI_BROWSER_RE.search(p.read_text())
