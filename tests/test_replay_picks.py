@@ -529,3 +529,27 @@ class TestReplayV8Burst:
         p = rp.load_methodology("2026-12-02", override="v7")["params"]
         out = rp._replay_focus(self._rows(), p, dt.date(2026, 12, 2)).set_index("ticker")
         assert math.isclose(out.loc["BURST", "focus_score"], out.loc["CALM", "focus_score"])
+
+
+class TestReplayAsOf:
+    """as_of moves the earnings clock only (PICKS-3B-FOCUSTEST, 2026-12-11)."""
+
+    FIX = Path(__file__).resolve().parent / "fixtures" / "focus_parity"
+
+    def _focus(self, monkeypatch, **kw):
+        monkeypatch.setattr(rp, "PICKS_CSV", self.FIX / "picks_2026-12-10.csv")
+        monkeypatch.setattr(rp, "INDUSTRY_DELTAS_CSV", self.FIX / "industries_deltas_2026-12-10.csv")
+        df = rp.replay("2026-12-10", "focus", **kw)
+        return dict(zip(df["ticker"], df["focus_score"]))
+
+    def test_default_counts_from_the_picks_date(self, monkeypatch):
+        assert self._focus(monkeypatch) == self._focus(monkeypatch, as_of="2026-12-10")
+
+    def test_next_day_earnings_one_day_closer(self, monkeypatch):
+        base = self._focus(monkeypatch)
+        nxt = self._focus(monkeypatch, as_of="2026-12-11")
+        # HEI reports 2026-12-15: 5 days out -> 0.5 haircut, 4 days -> 0.6.
+        assert round(base["HEI"] * 100) == 31 and round(nxt["HEI"] * 100) == 25
+        assert nxt["HEI"] == pytest.approx(base["HEI"] * 0.4 / 0.5)
+        moved = {t for t in base if abs(base[t] - nxt.get(t, -1)) > 1e-12}
+        assert "HEI" in moved and len(moved) < 10

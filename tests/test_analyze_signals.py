@@ -81,6 +81,24 @@ def test_efficiency_series_uses_only_the_rs_benchmark_ticker():
     assert s["2026-01-03"] == pytest.approx(
         ae.efficiency_ratio(np.array([1.0, 1.0, 1.0])))  # SPY rows only
 
+def test_efficiency_series_with_calendar_blanks_windows_over_a_spy_gap():
+    # TAPE-1: SPY missing on 01-03 and 01-04. Counting rows, the window ending
+    # 01-06 would reach back to 01-01 (5 sessions for a 3-session window).
+    cal = [f"2026-01-{i:02d}" for i in range(1, 9)]
+    have = ["2026-01-01", "2026-01-02", "2026-01-05", "2026-01-06",
+            "2026-01-07", "2026-01-08"]
+    bench = pd.DataFrame({"date": have, "perf_day": [1.0, 1.0, 1.0, -1.0, 1.0, 1.0]})
+    rows = ae.efficiency_series(bench, window=3)
+    assert not math.isnan(rows["2026-01-06"])  # the old, row-counting reading
+    s = ae.efficiency_series(bench, window=3, sessions=cal)
+    for d in ("2026-01-03", "2026-01-04", "2026-01-05", "2026-01-06"):
+        assert math.isnan(s[d]), d
+    assert s["2026-01-07"] == pytest.approx(
+        ae.efficiency_ratio(np.array([1.0, -1.0, 1.0])))
+    assert s["2026-01-08"] == pytest.approx(
+        ae.efficiency_ratio(np.array([-1.0, 1.0, 1.0])))
+
+
 # ------------------------------------------------------------------- the gate
 
 def _deltas(rows):
@@ -261,7 +279,7 @@ def test_compare_rules_splits_by_tape(monkeypatch):
     ])
     monkeypatch.setitem(ae.RULES, "top1", lambda day: {"hot"})
     monkeypatch.setattr(ae, "efficiency_series",
-                        lambda b: pd.Series({dates[0]: 0.1, dates[1]: 0.9}))
+                        lambda b, **kw: pd.Series({dates[0]: 0.1, dates[1]: 0.9}))
     out = ae.compare_rules(deltas, snap, ["top1"], [1],
                            benchmark=pd.DataFrame({"date": dates, "perf_day": [0, 0, 0]}))
     got = out.set_index("tape")["excess_mean"]

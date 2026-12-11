@@ -516,11 +516,19 @@ def _replay_focus(df: pd.DataFrame, p: dict, as_of: dt.date, group_pct: dict = N
     return focus_candidates.sort_values("focus_score", ascending=False).reset_index(drop=True)
 
 
-def replay(date: str = None, view: str = "all", methodology_version: str = None) -> pd.DataFrame:
+def replay(date: str = None, view: str = "all", methodology_version: str = None,
+           as_of: str = None) -> pd.DataFrame:
     """Return picks in display order for the given date and view.
 
     Minimum output columns: ticker, group, list_category, atr_ext_50;
     Focus view adds focus_score.
+
+    `as_of` (YYYY-MM-DD, default = `date`) is the day days-to-earnings is counted from.
+    The PWA counts from the reader's clock, so the Focus list the owner sees at 10:05 on
+    the next session scores earnings one day closer than a replay of the picks date
+    (found 2026-12-11: HEI 25 in the app vs 31 replayed). `collect_morning` passes its
+    run date so the scrape universe matches the app; the default reproduces what the app
+    showed on the picks evening.
     """
     if date is None:
         all_dates = picks_store.load_history_df(PICKS_CSV, usecols=["date"])["date"].dropna()
@@ -539,7 +547,7 @@ def replay(date: str = None, view: str = "all", methodology_version: str = None)
         out = _replay_all(df, p)
         cols = ["ticker", "group", "list_category", "atr_ext_50"]
     elif view == "focus":
-        as_of = dt.datetime.strptime(date, "%Y-%m-%d").date()
+        as_of = dt.datetime.strptime(as_of or date, "%Y-%m-%d").date()
         # v9+: group component from industry deltas on the picks date; falls back to
         # raw grp_sum_mid_rank (v7 rule) when that date has no delta rows, same as the PWA.
         group_pct = group_percentiles(_load_industry_deltas(date)) if _uses_group_percentile(p) else None

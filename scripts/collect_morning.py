@@ -861,7 +861,8 @@ def main() -> None:
     # pick_levels to Focus order also intersects — trigger/stop/atr still come from
     # picks_latest. replay failure is a LOUD exit (never silently scrape the full list).
     try:
-        focus_df = replay_picks.replay(date=picks_max_date, view="focus")
+        # as_of=today: count days-to-earnings from the run date, like the app does.
+        focus_df = replay_picks.replay(date=picks_max_date, view="focus", as_of=today_str)
     except Exception as exc:
         print(f"replay_picks.replay failed for {picks_max_date}: {exc} — refusing to "
               f"fall back to the full picks list.", file=sys.stderr)
