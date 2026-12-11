@@ -319,6 +319,9 @@ class TestAppendRecords:
             append_records(snap_path, [rec], set())
 
         monkeypatch.setattr(collect_module, "evict_today_rows", lambda path, date: 0)
+        # 2 rows would fail the REPO-GUARDS-4 row-count check first; bypass it so this test
+        # still reaches the "0 rows written" guard it is about.
+        monkeypatch.setattr(collect_module, "check_snapshot_records", lambda *a, **kw: [])
         monkeypatch.setattr(collect_module, "trading_date", lambda _: "2026-06-09")
         monkeypatch.setattr(collect_module, "fetch_html", lambda url: MINIMAL_HTML)
         monkeypatch.setattr(collect_module, "DATA_DIR", tmp_path)
@@ -423,16 +426,19 @@ class TestCollectRowCountGuard:
         with pytest.raises(RuntimeError, match="0 rows"):
             collect_module.collect("sector")
 
-    def test_warns_when_below_floor(self, monkeypatch, tmp_path, capsys):
+    def test_raises_when_below_floor_and_writes_nothing(self, monkeypatch, tmp_path):
+        # Was a warning; REPO-GUARDS-4 (pipeline_checks.EXPECTED_ROWS, sector 10-12) made a
+        # short scrape fail loud before anything is evicted or written.
         monkeypatch.setattr(collect_module, "DATA_DIR", tmp_path)
         monkeypatch.setattr(collect_module, "fetch_html", lambda url: "<html/>")
-        # 3 rows: above 0, below sector floor of 8
         monkeypatch.setattr(
             collect_module, "parse_table",
             lambda *a, **kw: [_fake_record(f"G{i}") for i in range(3)],
         )
-        collect_module.collect("sector")  # must not raise
-        assert "warn" in capsys.readouterr().err.lower()
+        with pytest.raises(RuntimeError, match="sanity check failed"):
+            collect_module.collect("sector")
+        with open(tmp_path / "sectors" / "snapshots.csv") as f:
+            assert list(csv.DictReader(f)) == []
 
     def test_no_warning_at_or_above_floor(self, monkeypatch, tmp_path, capsys):
         monkeypatch.setattr(collect_module, "DATA_DIR", tmp_path)
