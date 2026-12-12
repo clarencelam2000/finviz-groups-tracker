@@ -24,16 +24,16 @@ Run with Playwright installed:
 """
 
 import json
-import subprocess
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 MORNING_FIXTURE = ROOT / "tests" / "fixtures" / "ws4_morning.csv"
-PORT = 8190  # unique port to avoid colliding with other PWA test suites
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
 FAKE_TOKEN = "fake-pos-token-abc123"
 
@@ -45,11 +45,8 @@ EXPECTED_QTY = 29
 EXPECTED_RISK = 487
 
 
-def _launch_server(port: int):
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+def _launch_server():
+    return start_static_server(ROOT / "docs")
 
 
 def _base_routes(page):
@@ -172,6 +169,11 @@ def _mock_worker(page, login_ok=True, positions_rows=None, capture=None,
     # Path-based globs: only the finviz-positions worker uses these paths, and a "**/host.*/exact"
     # glob does not reliably match a multi-label workers.dev host (the trailing-`**` positions
     # pattern did, the exact /auth/login one did not). Path-only is unambiguous here.
+    # loadAndRender() -> loadWatchlist() runs at boot when signed in; stub it so the test never
+    # reaches the live finviz-positions worker (#509). Registered first: a later, more specific
+    # route (a test's own /watchlist stub) wins.
+    page.route("**/watchlist*", lambda r: r.fulfill(
+        status=200, body=json.dumps({"watchlist": []}), content_type="application/json"))
     page.route("**/auth/login", handle_login)
     # WS5-7/WS5-4a: the more specific action stubs MUST be registered AFTER the broader
     # "**/positions**" glob — Playwright runs matching routes in the REVERSE of registration
@@ -195,7 +197,9 @@ def _boot(page, signed_in=False):
 
 @pytest.fixture(scope="module")
 def server():
-    proc = _launch_server(PORT)
+    global PORT
+    proc = _launch_server()
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()

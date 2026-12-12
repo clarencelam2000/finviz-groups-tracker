@@ -10,25 +10,23 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_tape_chips.py -v -m functional
 """
 
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.mark.functional
 class TestTapeChips:
-    PORT = 8197
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = subprocess.Popen(
-            ["python3", "-m", "http.server", str(self.PORT), "--directory", str(ROOT / "docs")],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        proc = start_static_server(ROOT / "docs")
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()

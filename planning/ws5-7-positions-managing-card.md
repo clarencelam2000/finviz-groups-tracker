@@ -349,7 +349,7 @@ fact. Rejected alternative: always-show-while-moved (option C) — nags forever.
 
 ## 7. Testing
 
-- **`tests/test_pwa_positions.py` (Playwright, in `tests.yml --ignore`)** — extend the existing
+- **`tests/test_pwa_positions.py` (Playwright; picked up by CI's `from playwright` grep)** — extend the existing
   mock. New fixtures for each hero state: risk-free+locked (EOG-like), risk-free-at-entry
   (OUST-like), up-stop-below-entry, underwater, closing, and no-last-bar (US-7). Assert: no
   negative risk text anywhere; risk-free chip present when stop≥entry; stop-moved banner + ack;

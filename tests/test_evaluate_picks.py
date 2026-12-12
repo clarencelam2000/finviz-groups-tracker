@@ -8,6 +8,7 @@ from scripts.evaluate_picks import (
     HORIZONS,
     SCORE_COLUMNS,
     _compound,
+    benchmark_gap,
     compute_scores,
     load_selected_groups,
     print_report,
@@ -180,9 +181,42 @@ class TestWriteAndReport:
         scores = compute_scores(picks, snapshots, bench, horizons=HORIZONS)
         print_report(scores)
         text = capsys.readouterr().out
-        assert "NOT YET POWERED" in text
+        assert "Only 1 settled dates" in text and "don't size on this" in text
         assert "leaders" in text and "accel" in text  # bucket explode
         assert "Paired per-date" in text
+        # #403: exMED leads the overall table, exSPY is last and flagged.
+        header = next(line for line in text.splitlines() if line.strip().startswith("h    N  dates"))
+        assert header.index("exMED") < header.index("exNONSEL") < header.index("exSPY*")
+        assert "Benchmark gap" in text
+
+    def test_benchmark_gap_one_value_per_date(self):
+        # Two picks on day 1 share one window; one pick on day 2. The gap must
+        # weight days equally (not rows), and exSPY == exMED − gap per row.
+        dates = ["2026-01-05", "2026-01-06", "2026-01-07"]
+        snapshots = pd.concat([
+            snap([(d, "A", p) for d, p in zip(dates, [0, 2, 4])]),
+            snap([(d, "B", p) for d, p in zip(dates, [0, 1, 1])]),
+            snap([(d, "C", p) for d, p in zip(dates, [0, 0, 0])]),
+        ])
+        bench = pd.DataFrame({"date": dates, "perf_day": [0, 3, 1]})
+        picks = picks_frame([
+            ("2026-01-05", "A", "leaders", "v2"),
+            ("2026-01-05", "B", "leaders", "v2"),
+            ("2026-01-06", "A", "leaders", "v2"),
+        ])
+        scores = compute_scores(picks, snapshots, bench, horizons=[1])
+        gap = benchmark_gap(scores)
+        assert list(gap["horizon"]) == [1] and gap["n_dates"].iloc[0] == 2
+        # day 1 window = 01-06: SPY 3, median(2,1,0)=1 -> gap 2
+        # day 2 window = 01-07: SPY 1, median(4,1,0)=1 -> gap 0
+        assert gap["spy"].iloc[0] == pytest.approx(2.0)
+        assert gap["median_group"].iloc[0] == pytest.approx(1.0)
+        assert gap["gap"].iloc[0] == pytest.approx(1.0)
+        row_gap = scores["fwd_ret_spy"] - scores["fwd_ret_median"]
+        assert np.allclose(scores["excess_spy"], scores["excess_median"] - row_gap)
+
+    def test_benchmark_gap_empty(self):
+        assert len(benchmark_gap(pd.DataFrame(columns=SCORE_COLUMNS))) == 0
 
     def test_report_no_settled_rows(self, capsys):
         print_report(pd.DataFrame(columns=SCORE_COLUMNS))

@@ -21,15 +21,15 @@ Run with Playwright installed:
 """
 
 import datetime
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 MORNING_FIXTURE = ROOT / "tests" / "fixtures" / "ws4_morning.csv"
-PORT = 8189  # unique port to avoid colliding with other PWA test suites
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
@@ -69,11 +69,8 @@ def _picks_body() -> str:
     return header + row1 + row2
 
 
-def _launch_server(port: int):
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+def _launch_server():
+    return start_static_server(ROOT / "docs")
 
 
 def _open_morning_tab(page, picks_body=None, clear_storage=True):
@@ -122,7 +119,9 @@ def _open_morning_tab(page, picks_body=None, clear_storage=True):
 
 @pytest.fixture(scope="module")
 def server():
-    proc = _launch_server(PORT)
+    global PORT
+    proc = _launch_server()
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()

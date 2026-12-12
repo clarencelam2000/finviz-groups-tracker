@@ -20,12 +20,12 @@ Run with Playwright installed:
 
 import csv
 import io
-import subprocess
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -114,16 +114,14 @@ def _lookup_response(symbol, industry, sector):
 
 @pytest.mark.functional
 class TestLookupSignalCard:
-    PORT = 8189
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     def _run(self, fn, industries_rows, sectors_rows, lookup_body, picks_body="date,list_category,ticker,Ticker\n"):
         from playwright.sync_api import sync_playwright
 
         docs_dir = ROOT / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", str(self.PORT), "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
+        self.PORT = server.port
         time.sleep(1)
         ind_snap, ind_delta = _group_csvs(industries_rows, "industries")
         sec_snap, sec_delta = _group_csvs(sectors_rows, "sectors")

@@ -20,21 +20,18 @@ Run with Playwright installed:
 
 import csv
 import io
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 PICKS_FIXTURE = ROOT / "tests" / "fixtures" / "picks_latest.csv"
 
 
-def _launch_server(port: int):
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+def _launch_server():
+    return start_static_server(ROOT / "docs")
 
 
 def _multi_row_picks_csv(rows_overrides: list) -> str:
@@ -96,11 +93,12 @@ def _open_picks(page, port, picks_body: str, focus: bool = False):
 
 @pytest.mark.functional
 class TestVolatilityGatePicksAndFocus:
-    PORT = 8189
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = _launch_server(self.PORT)
+        proc = _launch_server()
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()
@@ -184,11 +182,12 @@ def _morning_row(ticker, status, vol_w, atr, price, group="Biotechnology", list_
 
 @pytest.mark.functional
 class TestVolatilityGateMorning:
-    PORT = 8190
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = _launch_server(self.PORT)
+        proc = _launch_server()
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()
@@ -242,11 +241,12 @@ class TestVolatilityGateMorning:
 
 @pytest.mark.functional
 class TestVolatilityGateLookup:
-    PORT = 8191
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = _launch_server(self.PORT)
+        proc = _launch_server()
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()
