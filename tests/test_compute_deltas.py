@@ -1074,3 +1074,46 @@ class TestBeatsAndDiscreteInComputeForGroup:
         assert rows["Alpha"]["beats_benchmark_month"] == ""
         assert rows["Alpha"]["rs_new_high"] == ""
         assert rows["Alpha"]["rs_cross"] == ""
+
+
+class TestYtdResetAtYearBoundary:
+    """YTD-RESET (2026-12-12): Finviz's YTD restarts in January, so YTD deltas and the
+    rank_ytd slope must not compare against a prior-year session."""
+
+    _snap = TestMomentumAccelIntegration._snap
+
+    @staticmethod
+    def _sessions():
+        # 6 Dec sessions then 6 Jan sessions (weekdays, no NYSE holidays).
+        dec = ["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-28", "2026-12-29", "2026-12-30"]
+        jan = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-11"]
+        return dec, jan
+
+    def _run(self, tmp_path, target):
+        dec, jan = self._sessions()
+        perfs = {d: {"A": 5.0 + i, "B": 0.0, "C": -5.0 + i} for i, d in enumerate(dec + jan)}
+        snap = tmp_path / "snapshots.csv"
+        self._snap(snap, perfs)
+        delta = tmp_path / "deltas.csv"
+        cd.compute_for_group("sector", target_date_str=target, snap_path=snap, delta_path=delta)
+        return {r["name"]: r for r in csv.DictReader(open(delta)) if r["date"] == target}
+
+    def test_ytd_deltas_blank_across_jan_1_others_kept(self, tmp_path):
+        rows = self._run(tmp_path, "2027-01-08")   # 5 sessions back = 2026-12-30
+        a = rows["A"]
+        assert a["rank_ytd_delta_5d"] == "" and a["perf_ytd_delta_5d"] == ""
+        assert a["rank_week_delta_5d"] != "" and a["perf_month_delta_5d"] != ""
+
+    def test_ytd_deltas_kept_within_the_year(self, tmp_path):
+        rows = self._run(tmp_path, "2027-01-11")   # 5 sessions back = 2027-01-04
+        assert rows["A"]["perf_ytd_delta_5d"] != "" and rows["A"]["rank_ytd_delta_5d"] != ""
+        assert rows["A"]["rank_ytd_delta_10d"] == ""   # 10 back = 2026-12-23
+
+    def test_rank_trend_slope_uses_only_this_years_sessions(self):
+        dates = [date(2026, 12, 30), date(2026, 12, 31), date(2027, 1, 4)]
+        df = TestRankTrendSlope._hist(None, {dates[0]: 10.0, dates[1]: 10.0, dates[2]: -9.0})
+        # Only one 2027 session → not enough history, not a huge fake rank drop.
+        assert cd.compute_rank_trend_slope(df, dates, dates[-1]).empty
+        dates.append(date(2027, 1, 5))
+        df = TestRankTrendSlope._hist(None, {d: v for d, v in zip(dates, [10.0, 10.0, -9.0, 9.0])})
+        assert cd.compute_rank_trend_slope(df, dates, dates[-1])["A"] > 0  # Jan 4 → Jan 5 improved
