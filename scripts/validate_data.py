@@ -160,6 +160,21 @@ def check_delta_coverage(label: str, snap_dates, delta_dates, known_gaps=KNOWN_D
     return errors
 
 
+def check_taxonomy(label: str, df: pd.DataFrame, known: set) -> list[str]:
+    """Every group name on the newest date must be in the sector->industry map (TAXONOMY-DRIFT,
+    #265). A name Finviz renamed or added is otherwise silently dropped from the PWA's sector
+    breadth and drill-down, and any etf_overrides.csv row naming it fails the worker build.
+    Only the newest date is checked: older dates keep the names Finviz used at the time."""
+    if len(df) == 0 or not known:
+        return []
+    newest = df["date"].max()
+    unknown = sorted(set(df.loc[df["date"] == newest, "name"]) - known)
+    if not unknown:
+        return []
+    return [f"{label}: {newest} has names not in data/finviz_sector_industry_map.json {unknown[:5]}"
+            " (Finviz renamed or added a group; re-run scripts/seed_taxonomy.py)"]
+
+
 def check_unit_range(label: str, series: pd.Series, lo=0.0, hi=1.0) -> list[str]:
     s = pd.to_numeric(series, errors="coerce").dropna()
     bad = s[(s < lo - 1e-9) | (s > hi + 1e-9)]
@@ -266,6 +281,10 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
     notes: list[str] = []
     d = root / "data"
 
+    tax_p = d / "finviz_sector_industry_map.json"
+    tax = json.loads(tax_p.read_text())["sectors"] if tax_p.exists() else {}
+    known_names = {"sectors": set(tax), "industries": {i for v in tax.values() for i in v}}
+
     # --- group snapshots + deltas ---
     for group, per_date in (("sectors", dict(exact=SECTORS_PER_DATE)),
                             ("industries", dict(minimum=INDUSTRIES_MIN_PER_DATE))):
@@ -278,6 +297,7 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
         errors += check_dates(f"{group}/snapshots", snap["date"], holidays)
         errors += check_rows_per_date(f"{group}/snapshots", snap, **per_date)
         errors += check_delta_coverage(group, snap["date"], delt["date"])
+        errors += check_taxonomy(f"{group}/snapshots", snap, known_names[group])
         errors += check_numeric(f"{group}/snapshots", snap, [c for c in SNAPSHOT_COLS if c.startswith("perf_")])
         errors += check_unit_range(f"{group}/deltas momentum_score", delt["momentum_score"])
         errors += check_unit_range(f"{group}/deltas rs_score", delt["rs_score"])
