@@ -271,6 +271,18 @@ def compute_regime(df_day: pd.DataFrame) -> pd.Series:
     return pct[short_cols].mean(axis=1) - pct[long_cols].mean(axis=1)
 
 
+def _same_year(a, b) -> bool:
+    """True when two dates (date objects or 'YYYY-MM-DD' strings) share a calendar year."""
+    return str(a)[:4] == str(b)[:4]
+
+
+# Delta metrics measured from the start of the calendar year. Finviz's YTD restarts on
+# the first session of January, so their deltas against a prior-year date compare two
+# different things (last year's full-year number vs a few days of this year's) and are
+# left blank, same as "not enough history". YTD-RESET, 2026-12-12.
+YTD_DELTA_METRICS = frozenset({"rank_ytd", "perf_ytd"})
+
+
 def compute_rank_trend_slope(df_hist: pd.DataFrame, available_dates: list,
                              target_date, window: int = SLOPE_WINDOW) -> pd.Series:
     """Least-squares slope of each group's rank_ytd over the last `window` sessions.
@@ -285,7 +297,10 @@ def compute_rank_trend_slope(df_hist: pd.DataFrame, available_dates: list,
         return pd.Series(dtype=float)
     end = available_dates.index(target_date)
     start = max(0, end - window + 1)
-    sessions = available_dates[start:end + 1]
+    # rank_ytd restarts every January (Finviz YTD is measured from the prior year's last
+    # close), so a slope across Jan 1 mixes last year's full-year rank with this year's
+    # few-day rank. Keep only this calendar year's sessions (YTD-RESET, 2026-12-12).
+    sessions = [d for d in available_dates[start:end + 1] if _same_year(d, target_date)]
     if len(sessions) < 2:
         return pd.Series(dtype=float)
 
@@ -680,14 +695,17 @@ def compute_for_group(group_type: str, target_date_str: str = None,
 
     # Pre-load lookback snapshots, indexed by trading-session offset.
     lookback_frames = {}
+    lookback_cross_year = {}  # n_sessions -> prior date is in an earlier calendar year
     for n_sessions in LOOKBACK_WINDOWS:
         prior_date = find_trading_date_back(available_dates, target_date, n_sessions)
         if prior_date and prior_date != target_date:
             df_prior = df[df["date"] == prior_date].copy()
             df_prior = compute_ranks(df_prior)
             lookback_frames[n_sessions] = df_prior.set_index("name")
+            lookback_cross_year[n_sessions] = not _same_year(prior_date, target_date)
         else:
             lookback_frames[n_sessions] = None
+            lookback_cross_year[n_sessions] = False
 
     # Momentum acceleration: today's momentum_score minus its value ACCEL_WINDOW
     # sessions ago. Positive = broad momentum is building.
@@ -795,9 +813,12 @@ def compute_for_group(group_type: str, target_date_str: str = None,
             name = row["name"]
 
             # Rank deltas: rank_prior - rank_today (positive = improved = moved up)
+            ytd_blank = lookback_cross_year[n_sessions]
             for rank_col in RANK_DELTA_METRICS:
                 delta_col = f"{rank_col}_delta_{n_sessions}d"
-                if prior_df is not None and name in prior_df.index:
+                if ytd_blank and rank_col in YTD_DELTA_METRICS:
+                    val = float("nan")
+                elif prior_df is not None and name in prior_df.index:
                     prior_rank = prior_df.loc[name, rank_col] if rank_col in prior_df.columns else float("nan")
                     today_rank = row.get(rank_col, float("nan"))
                     try:
@@ -811,7 +832,9 @@ def compute_for_group(group_type: str, target_date_str: str = None,
             # Perf deltas: today - prior (positive = perf improved over window)
             for perf_col in PERF_DELTA_METRICS:
                 delta_col = f"{perf_col}_delta_{n_sessions}d"
-                if prior_df is not None and name in prior_df.index and perf_col in prior_df.columns:
+                if ytd_blank and perf_col in YTD_DELTA_METRICS:
+                    val = float("nan")
+                elif prior_df is not None and name in prior_df.index and perf_col in prior_df.columns:
                     prior_val = prior_df.loc[name, perf_col]
                     today_val = row.get(perf_col, float("nan"))
                     try:
