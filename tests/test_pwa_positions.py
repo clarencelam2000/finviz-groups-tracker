@@ -24,11 +24,11 @@ Run with Playwright installed:
 """
 
 import json
-import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html, wait_until
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -192,7 +192,7 @@ def _boot(page, signed_in=False):
         + " } catch(e){}"
     )
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
 
 
 @pytest.fixture(scope="module")
@@ -200,7 +200,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -215,7 +214,7 @@ def test_signed_out_positions_tab_shows_signin(server):
         _mock_worker(page)
         _boot(page, signed_in=False)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Track your positions")
         html = page.inner_html("#positions-content")
         assert "Track your positions" in html
         assert "pos-passphrase" in html
@@ -232,10 +231,10 @@ def test_signed_out_take_it_shows_signin_note_no_post(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=False)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "Sign in on the Positions tab to log trades")
         html = page.inner_html("#morning-list")
         assert "Sign in on the Positions tab to log trades" in html
         assert capture == [], "must not POST /positions while signed out"
@@ -257,11 +256,11 @@ def test_signin_success_renders_open_positions(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=False)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Track your positions")
 
         page.fill("#pos-passphrase", "correct-horse")
         page.locator("button:has-text('Sign in')").dispatch_event("click")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Open positions")
 
         html = page.inner_html("#positions-content")
         assert "Open positions" in html
@@ -301,7 +300,7 @@ def test_managing_and_closing_positions_still_render(server):
         _mock_worker(page, positions_rows=rows)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "AXON")
 
         html = page.inner_html("#positions-content")
         assert "NVDA" in html, "a 'managing' position must still render"
@@ -319,11 +318,11 @@ def test_signin_wrong_passphrase_shows_error(server):
         _mock_worker(page, login_ok=False)
         _boot(page, signed_in=False)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Track your positions")
 
         page.fill("#pos-passphrase", "wrong-guess")
         page.locator("button:has-text('Sign in')").dispatch_event("click")
-        page.wait_for_timeout(500)
+        page.locator("#pos-login-error").get_by_text("Wrong passphrase").wait_for()
 
         assert page.inner_text("#pos-login-error") == "Wrong passphrase"
         # Must stay on the sign-in card, not flip to the open-positions view.
@@ -341,10 +340,10 @@ def test_signed_in_take_it_confirm_flow_posts_correct_payload(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "Confirm — log it")
         html = page.inner_html("#morning-list")
         assert f"entry ${EXPECTED_ENTRY:.2f}" in html
         assert f"stop ${EXPECTED_STOP:.2f}" in html
@@ -354,7 +353,8 @@ def test_signed_in_take_it_confirm_flow_posts_correct_payload(server):
         assert "Confirm — log it" in html
 
         page.click("text=Confirm — log it")
-        page.wait_for_timeout(500)
+        wait_until(page, lambda: len(capture) >= 1)
+        wait_html(page, "#morning-list", "✓ Logged")
 
         assert len(capture) == 1, "expected exactly one POST /positions"
         payload = capture[0]
@@ -381,13 +381,15 @@ def test_cancel_reverts_to_button(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "Confirm — log it")
         assert "Confirm — log it" in page.inner_html("#morning-list")
 
         page.click("text=Cancel")
+        page.wait_for_function("() => !document.querySelector('#morning-list').innerHTML.includes('Confirm — log it')")
+        # negative check: give a second POST time to show up
         page.wait_for_timeout(300)
         html = page.inner_html("#morning-list")
         assert "Confirm — log it" not in html
@@ -409,15 +411,17 @@ def test_confirm_double_submit_guard_posts_once(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "Confirm — log it")
         assert "Confirm — log it" in page.inner_html("#morning-list")
 
         # Fire confirm twice synchronously — simulates a double-tap before the first resolves.
         page.evaluate("() => { window.ws5ConfirmTakeIt('AXON'); window.ws5ConfirmTakeIt('AXON'); }")
-        page.wait_for_timeout(500)
+        wait_html(page, "#morning-list", "✓ Logged")
+        # negative check: give a second POST time to show up
+        page.wait_for_timeout(300)
 
         assert len(capture) == 1, f"double-submit guard failed: {len(capture)} POSTs"
         assert "✓ Logged" in page.inner_html("#morning-list")
@@ -438,7 +442,7 @@ def test_positions_load_error_shows_retry(server):
             status=500, body=json.dumps({"error": "boom"}), content_type="application/json"))
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(600)
+        wait_html(page, "#positions-content", "Couldn't load positions")
 
         html = page.inner_html("#positions-content")
         assert "Couldn't load positions" in html
@@ -486,7 +490,7 @@ def test_risk_free_locked_pending_ack(server):
         _mock_worker(page, positions_rows=[row], ack_capture=ack_capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Stop raised")
 
         html = page.inner_html("#positions-content")
         assert "Risk-free" in html
@@ -497,7 +501,7 @@ def test_risk_free_locked_pending_ack(server):
         assert "-$" not in html and "−$" not in html, "no card may render negative risk"
 
         page.click("button:has-text('✓ Updated')")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: ack_capture == ["t1"])
         assert ack_capture == ["t1"], "the ✓ Updated button must POST /positions/t1/ack-stop"
         browser.close()
 
@@ -520,7 +524,7 @@ def test_risk_free_locked_acked(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "locked +$3.60")
 
         html = page.inner_html("#positions-content")
         # (142.90 - 142.78) * 30 = 3.60. NOTE: the WS5-7 mock's head-to-head example shows
@@ -550,7 +554,7 @@ def test_up_stop_below_entry_pnl_hero(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "unrealized")
 
         html = page.inner_html("#positions-content")
         assert "+$400 unrealized" in html
@@ -574,7 +578,7 @@ def test_underwater_no_false_stop_moved_banner(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "unrealized")
 
         html = page.inner_html("#positions-content")
         assert "unrealized" in html
@@ -605,7 +609,7 @@ def test_closing_position_shows_in_strip_not_as_card(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Needs your confirmation")
 
         html = page.inner_html("#positions-content")
         assert "Needs your confirmation" in html
@@ -636,7 +640,7 @@ def test_confirm_strip_collapsed_with_two_items_summary(server):
         _mock_worker(page, positions_rows=rows)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Needs your confirmation")
 
         html = page.inner_html("#positions-content")
         assert "Needs your confirmation" in html
@@ -657,7 +661,7 @@ def test_confirm_strip_absent_with_zero_closing(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "AXON")
 
         html = page.inner_html("#positions-content")
         assert "Needs your confirmation" not in html
@@ -681,10 +685,10 @@ def test_confirm_strip_expanded_item_shows_full_detail(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Needs your confirmation")
 
         page.click("text=Needs your confirmation")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Confirm this fill")
 
         html = page.inner_html("#positions-content")
         assert "stop hit" in html
@@ -714,14 +718,14 @@ def test_confirm_exit_edited_fill_sent_as_exit_price(server):
         _mock_worker(page, positions_rows=[row], confirm_capture=confirm_capture, get_capture=get_capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Needs your confirmation")
         page.click("text=Needs your confirmation")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Confirm this fill")
 
         page.fill("#pos-fill-t1", "165.10")
         gets_before = len(get_capture)
         page.click("button:has-text('Confirm this fill')")
-        page.wait_for_timeout(500)
+        wait_until(page, lambda: len(confirm_capture) >= 1 and len(get_capture) > gets_before)
 
         assert len(confirm_capture) == 1
         trade_id, body = confirm_capture[0]
@@ -747,12 +751,12 @@ def test_confirm_exit_unedited_omits_exit_price(server):
         _mock_worker(page, positions_rows=[row], confirm_capture=confirm_capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Needs your confirmation")
         page.click("text=Needs your confirmation")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Confirm this fill")
 
         page.click("button:has-text('Confirm this fill')")
-        page.wait_for_timeout(500)
+        wait_until(page, lambda: len(confirm_capture) >= 1)
 
         assert len(confirm_capture) == 1
         trade_id, body = confirm_capture[0]
@@ -776,12 +780,12 @@ def test_still_holding_posts_to_still_holding_route(server):
         _mock_worker(page, positions_rows=[row], still_capture=still_capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Needs your confirmation")
         page.click("text=Needs your confirmation")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Still holding")
 
         page.click("button:has-text('Still holding')")
-        page.wait_for_timeout(500)
+        wait_until(page, lambda: len(still_capture) >= 1)
 
         assert still_capture == ["t1"], "Still holding must POST /positions/t1/still-holding"
         browser.close()
@@ -801,7 +805,7 @@ def test_no_last_bar_planned_risk_hero(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Planned risk")
 
         html = page.inner_html("#positions-content")
         assert "Planned risk $69" in html
@@ -827,7 +831,7 @@ def test_trimmed_overlay_shows_n_of_m(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "20 of 30")
 
         html = page.inner_html("#positions-content")
         assert "20 of 30" in html
@@ -849,7 +853,7 @@ def test_caution_overlay_shows(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "closes below the 20MA")
 
         html = page.inner_html("#positions-content")
         assert "1 of 2 closes below the 20MA" in html
@@ -870,7 +874,7 @@ def test_earnings_overlay_shows_within_caution_window(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Earnings in 4 days")
 
         html = page.inner_html("#positions-content")
         assert "Earnings in 4 days" in html
@@ -893,7 +897,7 @@ def test_earnings_overlay_hidden_for_past_earnings_date(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "ANET")
 
         html = page.inner_html("#positions-content")
         assert "📅" not in html
@@ -940,7 +944,7 @@ def test_closed_within_grace_shows_live_beyond_grace_hidden(server):
         _mock_worker(page, positions_rows=[grace_row, beyond_row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Recently closed")
 
         html = page.inner_html("#positions-content")
         assert "ZM" in html
@@ -964,14 +968,16 @@ def test_closed_section_collapsed_no_fetch_until_expanded(server):
         _mock_worker(page, positions_rows=[], get_capture=get_capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Closed")
 
         assert "Closed" in page.inner_html("#positions-content")
         assert not any("closed_within_sessions=60" in u for u in get_capture), \
             "the Closed-section 60-session fetch must not fire before the user expands it"
 
         page.click("[onclick='posToggleClosed()']")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: any("state=closed" in u and "closed_within_sessions=60" in u for u in get_capture))
+        # negative check: give a second POST time to show up
+        page.wait_for_timeout(300)
 
         matches = [u for u in get_capture if "state=closed" in u and "closed_within_sessions=60" in u]
         assert len(matches) == 1, f"expected exactly one Closed-section fetch on expand, got {len(matches)}"
@@ -991,7 +997,7 @@ def test_closed_section_excludes_grace_rows_no_dupes(server):
         _mock_worker(page, positions_rows=[grace_row, hist_row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "GRC1")
 
         # GRC1 (within grace) renders once, live-only; HIST1 (beyond grace) is absent pre-expand.
         html = page.inner_html("#positions-content")
@@ -999,7 +1005,7 @@ def test_closed_section_excludes_grace_rows_no_dupes(server):
         assert "HIST1" not in html
 
         page.click("[onclick='posToggleClosed()']")
-        page.wait_for_timeout(400)
+        wait_html(page, "#positions-content", "HIST1")
 
         html = page.inner_html("#positions-content")
         assert "HIST1" in html
@@ -1023,7 +1029,7 @@ def test_closed_card_outcome_math_and_auto_cue(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "AUTX")
 
         html = page.inner_html("#positions-content")
         assert "AUTX" in html
@@ -1046,10 +1052,10 @@ def test_closed_section_empty_history_shows_muted_line(server):
         _mock_worker(page, positions_rows=[row])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "AXON")
 
         page.click("[onclick='posToggleClosed()']")
-        page.wait_for_timeout(400)
+        wait_html(page, "#positions-content", "No closed trades")
 
         html = page.inner_html("#positions-content")
         assert "No closed trades in the last ~3 months." in html
