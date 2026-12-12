@@ -632,6 +632,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 
 | # | Task | Date |
 |---|------|------|
+| TAXONOMY-DRIFT (#265) | **Taxonomy drift caught daily, no new cron** — `validate_data.check_taxonomy`: every sector/industry name on the newest snapshot date must be in `data/finviz_sector_industry_map.json`, else `validate_data.yml` goes red after the data job with "re-run seed_taxonomy.py". Replaces the planned gated Sunday worker job (#265): same signal, same day, no worker change. Row-count bands (`pipeline_checks`, `validate_data`) already catch a count change. | 2026-12-12 |
 | CI-FAST-PIPELINE-CHROMIUM | **Data workflows + smoke_live: apt only if Chromium won't launch** (same step as CI-FAST-CHROMIUM, which ran 6–11 s on all 4 shards of #517 with no apt). 8 collect/picks/breadth workflows + `smoke_live.yml`. Check: tonight's runs show no `Chromium launch failed` warning. | 2026-12-12 |
 | PICKS-REPORT-EXMED (#403) | **`evaluate_picks.py --report` leads with exMED / exNONSEL** and prints the per-horizon SPY-vs-median-group gap; exSPY moved last and flagged (at h=10, +0.45 of exSPY's −0.99 is that gap). Caveat reworded to "Only N settled dates — don't size on this". #401/#402 (bootstrap, underpowered marker) closed not-planned per the alpha working agreement. | 2026-12-11 |
 | PLAN-1 | **Smart regeneration + force flag** — already built: `_has_new_delta_data()` + `--force-ai` in `generate_ai.py`, `force_ai` input in `generate_ai.yml` (AI-WALLET). Row was stale in Ready; closed 2026-12-11. | 2026-12-11 |

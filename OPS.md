@@ -88,7 +88,7 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | Workflow | When | What it does |
 |----------|------|--------------|
 | `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
-| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis) | `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, ranges, `picks_latest` = newest slice of history, JSON parses |
+| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis) | `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
 | `deploy-workers.yml` | Push touching `worker*/` | Unchanged: tests then `wrangler deploy` |
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
