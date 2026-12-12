@@ -214,7 +214,7 @@ def compute_trailing_setup(latest_rows, history_rows,
 
         # *_spark (SHOWN values, doc §4.0): last ≤`spark_window` available values,
         # oldest→newest, pipe-joined. "" when fewer than `spark_min` valid points.
-        def _series(col):
+        def _series(col, bars=bars):  # bind this iteration's bars (B023)
             vals = [_float(b.get(col)) for b in bars[-spark_window:]]
             vals = [v for v in vals if not _isnan(v)]
             if len(vals) < spark_min:
