@@ -24,10 +24,10 @@ Run with Playwright installed:
 """
 
 import json
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html, wait_until
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -106,7 +106,7 @@ def _boot(page, signed_in=False):
         + " } catch(e){}"
     )
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
 
 
 @pytest.fixture(scope="module")
@@ -114,7 +114,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -144,7 +143,7 @@ def test_signed_in_empty_positions_shows_enable_alerts_affordance(server):
         )
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(700)
+        wait_html(page, "#pos-alerts", "Turn on exit alerts")
 
         html = page.inner_html("#pos-alerts")
         assert "Turn on exit alerts" in html
@@ -189,11 +188,13 @@ def test_enable_alerts_click_posts_subscribe_with_endpoint_and_keys(server):
 
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(700)
+        wait_html(page, "#pos-alerts", "Turn on exit alerts")
 
         assert "Turn on exit alerts" in page.inner_html("#pos-alerts")
         page.click("button:has-text('Turn on exit alerts')")
-        page.wait_for_timeout(500)
+        wait_until(page, lambda: len(capture) >= 1)
+        # negative check: a duplicate POST would land shortly after the first
+        page.wait_for_timeout(300)
 
         assert len(capture) == 1, "expected exactly one POST /push/subscribe"
         body = capture[0]
@@ -225,7 +226,7 @@ def test_ios_non_standalone_without_push_support_shows_home_screen_guidance(serv
 
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(700)
+        wait_html(page, "#pos-alerts", "Add to Home Screen")
 
         html = page.inner_html("#pos-alerts")
         assert "Add to Home Screen" in html

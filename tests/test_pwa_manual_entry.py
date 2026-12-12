@@ -26,10 +26,10 @@ Run with Playwright installed:
 """
 
 import json
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html, wait_until
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -124,7 +124,7 @@ def _boot(page, signed_in=False):
         + " } catch(e){}"
     )
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
 
 
 @pytest.fixture(scope="module")
@@ -132,7 +132,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -140,9 +139,8 @@ def server():
 
 def _open_form(page):
     page.click("[data-tab='positions']")
-    page.wait_for_timeout(300)
     page.locator("text=＋ Log a position manually").dispatch_event("click")
-    page.wait_for_timeout(200)
+    page.wait_for_selector("#manual-ticker")
 
 
 def _fill_price_stop_risk(page, ticker="NVDA", entry="120", stop="110", risk="500"):
@@ -150,7 +148,6 @@ def _fill_price_stop_risk(page, ticker="NVDA", entry="120", stop="110", risk="50
     page.fill("#manual-entry", entry)
     page.fill("#manual-stopprice", stop)
     page.fill("#manual-risk", risk)
-    page.wait_for_timeout(100)
 
 
 def test_signed_out_no_manual_form(server):
@@ -163,7 +160,7 @@ def test_signed_out_no_manual_form(server):
         _mock_ticker_lookup(page)
         _boot(page, signed_in=False)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Track your positions")
         html = page.inner_html("#positions-content")
         assert "Log a position manually" not in html
         browser.close()
@@ -179,7 +176,7 @@ def test_signed_in_expander_present_and_collapsed(server):
         _mock_ticker_lookup(page)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "＋ Log a position manually")
         html = page.inner_html("#positions-content")
         assert "＋ Log a position manually" in html
         assert "manual-ticker" not in html  # form itself not yet mounted
@@ -200,11 +197,13 @@ def test_manual_entry_risk_sizing_posts_correct_payload(server):
 
         _fill_price_stop_risk(page, ticker="nvda", entry="120", stop="110", risk="500")
         # riskShare = 10, qty = floor(500/10) = 50
+        page.wait_for_function(
+            "() => document.querySelector('#manual-position').innerText.includes('50 sh')")
         readout = page.inner_text("#manual-position")
         assert "50 sh" in readout
 
         page.click("text=I took it →")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Log NVDA")
         html = page.inner_html("#positions-content")
         assert "Log NVDA" in html
         assert "entry $120.00" in html
@@ -213,7 +212,10 @@ def test_manual_entry_risk_sizing_posts_correct_payload(server):
         assert "50 sh" in html
 
         page.click("text=Confirm — log it")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) >= 1)
+        wait_html(page, "#positions-content", "＋ Log a position manually")
+        # negative check: a duplicate POST would land shortly after the first
+        page.wait_for_timeout(300)
 
         assert len(capture) == 1, "expected exactly one POST /positions"
         payload = capture[0]
@@ -246,19 +248,20 @@ def test_shares_sizing_derives_risk(server):
         page.fill("#manual-entry", "400")
         page.fill("#manual-stopprice", "380")
         page.locator("text=Shares").dispatch_event("click")
-        page.wait_for_timeout(150)
+        page.wait_for_selector("#manual-qty")
         page.fill("#manual-qty", "25")
-        page.wait_for_timeout(100)
 
         # riskShare=20, qty=25 -> total risk = 500
         page.click("text=I took it →")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "risk $500")
         html = page.inner_html("#positions-content")
         assert "25 sh" in html
         assert "risk $500" in html
 
         page.click("text=Confirm — log it")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) >= 1)
+        # negative check: a duplicate POST would land shortly after the first
+        page.wait_for_timeout(300)
         assert len(capture) == 1
         payload = capture[0]
         assert payload["ticker"] == "MSFT"
@@ -282,20 +285,21 @@ def test_pct_stop_mode_computes_stop_price(server):
         page.fill("#manual-ticker", "AMD")
         page.fill("#manual-entry", "200")
         page.locator("text=% below").dispatch_event("click")
-        page.wait_for_timeout(150)
+        page.wait_for_selector("#manual-stoppct")
         page.fill("#manual-stoppct", "10")
         page.fill("#manual-risk", "200")
-        page.wait_for_timeout(100)
 
         # stop = 200 * (1 - 0.10) = 180; riskShare = 20; qty = floor(200/20) = 10
         page.click("text=I took it →")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "stop $180.00")
         html = page.inner_html("#positions-content")
         assert "stop $180.00" in html
         assert "10 sh" in html
 
         page.click("text=Confirm — log it")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) >= 1)
+        # negative check: a duplicate POST would land shortly after the first
+        page.wait_for_timeout(300)
         assert len(capture) == 1
         payload = capture[0]
         assert payload["initial_stop"] == pytest.approx(180.0)
@@ -318,12 +322,13 @@ def test_backdate_and_earnings_appear_in_payload(server):
         _fill_price_stop_risk(page, ticker="TSLA", entry="250", stop="230", risk="400")
         page.fill("#manual-entrydate", "2026-08-10")
         page.fill("#manual-earningsdays", "4")
-        page.wait_for_timeout(100)
 
         page.click("text=I took it →")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Log TSLA")
         page.click("text=Confirm — log it")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) >= 1)
+        # negative check: a duplicate POST would land shortly after the first
+        page.wait_for_timeout(300)
 
         assert len(capture) == 1
         payload = capture[0]
@@ -346,9 +351,11 @@ def test_backdate_and_earnings_omitted_when_blank(server):
 
         _fill_price_stop_risk(page, ticker="TSLA", entry="250", stop="230", risk="400")
         page.click("text=I took it →")
-        page.wait_for_timeout(300)
+        wait_html(page, "#positions-content", "Log TSLA")
         page.click("text=Confirm — log it")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) >= 1)
+        # negative check: a duplicate POST would land shortly after the first
+        page.wait_for_timeout(300)
 
         assert len(capture) == 1
         payload = capture[0]
@@ -370,10 +377,9 @@ def test_lookup_open_position_prefills_form(server):
         page.click("[data-tab='lookup']")
         page.fill("#ticker-input", "AAPL")
         page.locator("#ticker-submit").click()
-        page.wait_for_timeout(800)
 
         page.click("text=Open a position on AAPL →")
-        page.wait_for_timeout(300)
+        page.wait_for_selector("#manual-ticker")
 
         # Redirected to the Positions tab with the form open and ticker prefilled.
         assert page.locator("[data-tab='positions']").get_attribute("class") is not None
@@ -407,7 +413,10 @@ def test_failed_watchlist_load_does_not_refetch_in_a_loop(server):
         page.click("[data-tab='lookup']")
         page.fill("#ticker-input", "AAPL")
         page.locator("#ticker-submit").click()
-        page.wait_for_timeout(2000)
+        wait_until(page, lambda: len(calls) >= 1)
+        # negative check: give a refetch loop time to show up (kept at 1 s: this guards the
+        # WATCHLIST-LOOP bug, and a loop with a short retry timer could slip past 300 ms)
+        page.wait_for_timeout(1000)
         assert len(calls) >= 1, "Lookup never fetched /watchlist, so this test proves nothing"
         assert len(calls) <= 2, f"watchlist fetched {len(calls)} times after one failure"
         browser.close()
