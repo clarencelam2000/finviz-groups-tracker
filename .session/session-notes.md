@@ -695,3 +695,13 @@ Status: merged, safe to close.
 **Needs owner:** #405 / ADR-007 slot caps — leaders hold 13 of ~27 daily slots and lag the average group (−0.89 at 10 sessions on 103 dates) while regime ranks 1–10 lead (+1.25). Trading call, not mechanics.
 
 **Next:** after #475 merges: reword the port rule in branch-commit-discipline.md to point at `tests/static_server.py`, convert `test_pwa_focus_parity.py`. Tonight: AI-STALE-SHA first live check (EOD AI run uses the fresh snapshot).
+
+---
+
+## 2026-12-12 — PR #516 merged; PW-CI-FOLLOWUPS closed
+
+**Status:** PR open; safe to close once CI is green and it merges.
+
+- Merged #516 (free-port browser tests, picks report leads with exMED) after resolving notes-only conflicts with the default branch; all 13 checks green.
+- This PR: `test_pwa_focus_parity.py` now uses `tests/static_server.py` (no browser test uses a fixed port any more); the rule in `branch-commit-discipline.md` says to use that server instead of "a port no other file uses". PW-CI-FOLLOWUPS marked done.
+- Next: CI-FAST-WAITS (replace fixed sleeps in browser tests) is now unblocked.

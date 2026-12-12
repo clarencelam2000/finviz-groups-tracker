@@ -18,13 +18,13 @@ Browser test: runs in CI's playwright-test job (skipped by the `test` job's grep
     python3 -m pytest tests/test_pwa_focus_parity.py -v
 """
 
-import subprocess
 import sys
-import time
 from pathlib import Path
 
 import pytest
 from playwright.sync_api import sync_playwright
+
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -35,7 +35,6 @@ FIX = ROOT / "tests" / "fixtures" / "focus_parity"
 PICKS = FIX / "picks_2026-12-10.csv"
 DELTAS = FIX / "industries_deltas_2026-12-10.csv"
 DATE = "2026-12-10"
-PORT = 8198
 
 SNAP_HEADER = ("date,collected_at,group_type,name,stocks,market_cap,pe,fwd_pe,perf_day,"
                "perf_week,perf_month,perf_quarter,perf_half,perf_year,perf_ytd,avg_volume,"
@@ -67,11 +66,8 @@ def _py_scores() -> dict:
 
 
 def _js_scores() -> dict:
-    server = subprocess.Popen([sys.executable, "-m", "http.server", str(PORT),
-                               "--directory", str(ROOT / "docs")],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    server = start_static_server(ROOT / "docs")
     try:
-        time.sleep(1)
         papaparse = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
         with sync_playwright() as p:
             browser = p.chromium.launch()
@@ -95,7 +91,7 @@ def _js_scores() -> dict:
                 body=DELTAS.read_text(encoding="utf-8"), content_type="text/plain"))
             page.route("**/picks_latest.csv", lambda r: r.fulfill(
                 body=PICKS.read_text(encoding="utf-8"), content_type="text/plain"))
-            page.goto(f"http://127.0.0.1:{PORT}/", wait_until="networkidle")
+            page.goto(server.url, wait_until="networkidle")
             page.evaluate("window.switchTab('picks')")
             page.wait_for_selector("#picks-list", state="attached")
             page.evaluate("window.__setPicksView('focus')")
