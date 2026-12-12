@@ -83,7 +83,11 @@ def _mock_worker(page, login_ok=True, positions_rows=None, capture=None):
             route.fulfill(status=401, body=json.dumps({"error": "invalid passphrase"}),
                           content_type="application/json")
 
+    hits = page._fv_worker_hits = {"positions": 0, "preclose": 0, "watchlist": 0}
+
     def handle_positions(route, request):
+        if request.method == "GET":
+            hits["preclose" if "/positions/preclose" in request.url else "positions"] += 1
         if request.method == "POST":
             if capture is not None:
                 capture.append(json.loads(request.post_data or "{}"))
@@ -97,8 +101,12 @@ def _mock_worker(page, login_ok=True, positions_rows=None, capture=None):
     # loadAndRender() -> loadWatchlist() runs at boot when signed in; stub it so the test never
     # reaches the live finviz-positions worker (#509). Registered first: a later, more specific
     # route (a test's own /watchlist stub) wins.
-    page.route("**/watchlist*", lambda r: r.fulfill(
-        status=200, body=json.dumps({"watchlist": []}), content_type="application/json"))
+    def handle_watchlist(route):
+        hits["watchlist"] += 1
+        route.fulfill(status=200, body=json.dumps({"watchlist": []}),
+                      content_type="application/json")
+
+    page.route("**/watchlist*", handle_watchlist)
     page.route("**/auth/login", handle_login)
     page.route("**/positions**", lambda r: handle_positions(r, r.request))
 
@@ -140,9 +148,15 @@ def server():
 # The Positions tab re-renders when each background load lands (positions, pre-close read,
 # watchlist). A re-render in the middle of a later click or fill can drop it, which made
 # test_shares_sizing_derives_risk flake in CI once the fixed sleeps went (PR #524's run).
-# So before driving the form: wait for the positions list to load, then for the tab's HTML
-# to stop changing (3 identical reads 100 ms apart). `state` is not reachable from the page.
+# So before driving the form: wait until the mocked worker has served the positions list,
+# the pre-close read and the watchlist (counted in _mock_worker), then for the tab's HTML to
+# stop changing (3 identical reads 100 ms apart). `state` is not reachable from the page.
 def _wait_positions_settled(page, timeout=10000):
+    hits = getattr(page, "_fv_worker_hits", None)
+    waited = 0
+    while hits and min(hits.values()) < 1 and waited < timeout:
+        page.wait_for_timeout(25)
+        waited += 25
     page.wait_for_function(
         "() => { const e = document.querySelector('#positions-content');"
         " return !!e && !e.innerHTML.includes('Loading positions'); }", timeout=timeout)
