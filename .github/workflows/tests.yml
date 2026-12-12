@@ -117,7 +117,7 @@ jobs:
           RUN=false
           for f in $CHANGED; do
             case "$f" in
-              docs/*|dashboard/*|tests/fixtures/*|tests/conftest.py|scripts/delta_config.py|requirements*.txt|.github/workflows/tests.yml) RUN=true ;;
+              docs/*|dashboard/*|tests/fixtures/*|tests/conftest.py|tests/pw_shared.py|tests/browser_test_times.json|scripts/delta_config.py|requirements*.txt|.github/workflows/tests.yml) RUN=true ;;
             esac
             if echo "$BROWSER_TESTS" | grep -qx "$f"; then RUN=true; fi
           done
@@ -138,6 +138,8 @@ jobs:
         shard: [0, 1, 2, 3]
     env:
       PW_SHARDS: 4
+      # The browser test that starts the Streamlit dashboard; its shard installs streamlit.
+      DASHBOARD_TEST: tests/test_functional_playwright.py
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -145,8 +147,11 @@ jobs:
           python-version: '3.12'
           cache: pip
       - name: Install dependencies
-        # requirements.txt too: the dashboard test starts Streamlit.
-        run: pip install -r requirements.txt -r requirements-test.txt -r requirements-dev.txt
+        # CI-FAST-DEPS (2026-12-12): only the test packages, not all of requirements.txt
+        # (notebook, ipykernel, streamlit, plotly, pyarrow took ~45 s per shard). The one
+        # browser test that starts Streamlit (DASHBOARD_TEST below) gets streamlit/plotly/pyarrow
+        # at the versions requirements.txt pins, on the shard that runs it only.
+        run: pip install -r requirements-test.txt -r requirements-dev.txt
       # CI-FAST-CHROMIUM (2026-12-11): `--with-deps` ran apt-get on every shard, and the apt
       # mirror sometimes crawls (~50 kB/s): in 3 of 4 browser-test runs on 2026-12-11 one shard
       # spent 3.5-6.5 min there while the others took ~25 s, so the PR waited ~10 min, not ~4.
@@ -171,19 +176,26 @@ jobs:
             echo "::warning::Chromium launch failed; installing system libraries with apt"
             python -m playwright install-deps chromium
           fi
-      - name: Run this shard's browser tests
+      - name: Pick this shard's files
+        id: pick
         env:
           SHARD: ${{ matrix.shard }}
-        # Files are dealt out by test count (largest first, each to the lightest shard) so the
-        # shards finish close together. Every file serves docs/ on its own fixed port; shards
-        # are separate machines, so no port clash.
+        # Files are dealt out by measured run time (tests/browser_test_times.json; a file not
+        # listed there counts SECONDS_PER_TEST per test), largest first, each to the lightest
+        # shard, so the shards finish close together. Every file serves docs/ on its own port;
+        # shards are separate machines, so no port clash.
         run: |
           FILES=$(python3 - <<'PY'
-          import os, re, glob
+          import os, re, glob, json
           n, me = int(os.environ["PW_SHARDS"]), int(os.environ["SHARD"])
+          # SECONDS_PER_TEST: fallback estimate for a file missing from the timings table
+          # (2026-12-12 median was ~2.5 s per browser test).
+          SECONDS_PER_TEST = 2.5
+          known = json.load(open("tests/browser_test_times.json"))["seconds"]
           files = [f for f in sorted(glob.glob("tests/test_*.py"))
                    if re.search(r"^\s*from playwright", open(f).read(), re.M)]
-          weight = {f: len(re.findall(r"^\s*def test_", open(f).read(), re.M)) for f in files}
+          weight = {f: known.get(f) or SECONDS_PER_TEST * len(re.findall(r"^\s*def test_", open(f).read(), re.M))
+                    for f in files}
           load, mine = [0] * n, {i: [] for i in range(n)}
           for f in sorted(files, key=lambda f: -weight[f]):
               i = load.index(min(load)); load[i] += weight[f]; mine[i].append(f)
@@ -191,7 +203,15 @@ jobs:
           PY
           )
           echo "Shard $SHARD of $PW_SHARDS: $FILES"
-          if [ -n "$FILES" ]; then pytest -v $FILES; fi
+          echo "files=$FILES" >> "$GITHUB_OUTPUT"
+          case " $FILES " in *" $DASHBOARD_TEST "*) echo "dashboard=true" >> "$GITHUB_OUTPUT";; esac
+      - name: Install dashboard dependencies
+        if: steps.pick.outputs.dashboard == 'true'
+        run: pip install $(grep -E '^(streamlit|plotly|pyarrow)==' requirements.txt)
+      - name: Run this shard's browser tests
+        env:
+          FILES: ${{ steps.pick.outputs.files }}
+        run: if [ -n "$FILES" ]; then pytest -v --durations=15 $FILES; fi
 
   playwright-test:
     needs: [playwright-changes, playwright-shard]
