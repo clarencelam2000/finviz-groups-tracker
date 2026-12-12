@@ -149,7 +149,7 @@ def bars_from_chart(payload, ticker, now_et, interval=ARCHIVE_INTERVAL):
         if start + timedelta(minutes=bar_minutes) > now_et:
             continue
 
-        def _num(arr):
+        def _num(arr, i=i):  # bind this iteration's index (B023)
             v = arr[i] if i < len(arr) else None
             return "" if v is None else f"{float(v):.4f}".rstrip("0").rstrip(".")
 

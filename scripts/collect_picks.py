@@ -924,7 +924,7 @@ def main():
     n_atrp = write_atrp_json(pc.PICKS_LATEST_CSV.parent / ATRP_JSON_NAME, date_str, atrp)
     print(f"  atrp_latest.json: {n_atrp} tickers")
 
-    print(f"\n=== Scrape summary ===")
+    print("\n=== Scrape summary ===")
     print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
     print(f"  groups scraped with rows: {len(validated_groups)}")
     print(f"  picks rows appended: {appended}  picks_latest rows: {latest_count}")

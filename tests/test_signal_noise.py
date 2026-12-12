@@ -85,7 +85,6 @@ class TestRollingChurn:
 
     def test_nan_momentum_score_rows_excluded(self):
         # NaN momentum_score on one date should not propagate to adjacent deltas
-        dates = ["2026-06-09", "2026-06-10", "2026-06-11"]
         df = pd.DataFrame([
             {"date": "2026-06-09", "name": "A", "momentum_score": 0.5},
             {"date": "2026-06-10", "name": "A", "momentum_score": float("nan")},
