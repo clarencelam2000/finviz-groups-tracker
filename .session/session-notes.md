@@ -780,3 +780,10 @@ import, add that package to `requirements-test.txt`.
 - **Filed #523 HALF-DAY-PRECLOSE:** on 13:00-close days the 15:30/15:40 pre-close reads run after the close (labels only). Needs owner call.
 
 **Live checks:** 2026-12-28 header says "Holiday · data from Dec 24" in grey. 2027-01-04..08 YTD 5d deltas blank, filled from 01-11; Movers YTD shows the "restarted" message.
+
+**Same sweep, other PRs (each independent, owner merges):**
+- **#525** (tier auto): fixes the `test_pwa_manual_entry` CI flake (form opened before the three worker fetches settled and re-rendered it). It hit #524 shard 3 and #527 shard 3; reruns passed.
+- **#526** TAXONOMY-DRIFT (#265): `validate_data.py` now fails when the newest date has a sector/industry name missing from `finviz_sector_industry_map.json` (fix: re-run `seed_taxonomy.py`).
+- **#527** CI-LINT-2: ruff now also checks F401/F541/F841/B023; 35 findings fixed (two real late-binding closures in `archive_bars.py`/`picks_metrics.py`, both made explicit).
+- **#528** (#274): picks gate window 120 min confirmed sufficient from 79 EOD runs (finish p95 5.3 min after 17:00, longest run 11.7 min). Docs only.
+- **Not touched, owner's call:** 12 stale open PRs (#362 #361 #358 #357 #278 #277 #172 #148 #146 #95 #76 #55); #357/#358 (WS5-4b) hold real unmerged work.
