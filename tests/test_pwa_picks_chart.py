@@ -10,10 +10,10 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_picks_chart.py -v -m functional
 """
 
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,7 +35,6 @@ class TestPicksChartToggle:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -59,14 +58,14 @@ class TestPicksChartToggle:
 
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v1','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(400)
+        page.locator("[onclick*='__togglePickRow']").first.wait_for()
 
     def _expand_first_card(self, page):
         card = page.locator("[onclick*='__togglePickRow']").first
         card.click()
-        page.wait_for_timeout(300)
+        page.locator(".pick-chart-toggle").first.wait_for()
 
     def test_chart_hidden_until_toggled_open(self):
         from playwright.sync_api import sync_playwright
@@ -97,7 +96,7 @@ class TestPicksChartToggle:
             assert row_ticker, "Expected data-ticker on the chart toggle button"
 
             page.locator(".pick-chart-toggle").first.click()
-            page.wait_for_timeout(200)
+            page.wait_for_selector("[id^='risk-panel-'] iframe")
             iframe = page.locator("[id^='risk-panel-'] iframe").first
             assert iframe.count() == 1
             src = iframe.get_attribute("src")
@@ -106,7 +105,7 @@ class TestPicksChartToggle:
             assert "Hide chart" in page.locator(".pick-chart-toggle").first.inner_text()
 
             page.locator(".pick-chart-toggle").first.click()
-            page.wait_for_timeout(200)
+            page.wait_for_selector("[id^='risk-panel-'] iframe", state="detached")
             assert page.locator("[id^='risk-panel-'] iframe").count() == 0
             assert "Show chart" in page.locator(".pick-chart-toggle").first.inner_text()
             browser.close()
@@ -121,14 +120,13 @@ class TestPicksChartToggle:
             self._open_picks_tab(page)
             self._expand_first_card(page)
             page.locator(".pick-chart-toggle").first.click()
-            page.wait_for_timeout(200)
+            page.wait_for_selector("[id^='risk-panel-'] iframe")
             assert page.locator("[id^='risk-panel-'] iframe").count() == 1
 
             # Switch to Focus view and back to All — forces renderPicks() to rebuild the DOM.
             page.locator("[onclick*=\"__setPicksView('focus')\"]").first.click()
-            page.wait_for_timeout(300)
+            # __setPicksView re-renders synchronously, so the click returns after the DOM swap.
             page.locator("[onclick*=\"__setPicksView('all')\"]").first.click()
-            page.wait_for_timeout(300)
 
             self._expand_first_card(page)
             assert page.locator("[id^='risk-panel-'] iframe").count() == 1, \

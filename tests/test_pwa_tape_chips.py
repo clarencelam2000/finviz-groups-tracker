@@ -10,7 +10,6 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_tape_chips.py -v -m functional
 """
 
-import time
 from pathlib import Path
 
 import pytest
@@ -27,7 +26,6 @@ class TestTapeChips:
     def server(self):
         proc = start_static_server(ROOT / "docs")
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -73,7 +71,7 @@ class TestTapeChips:
             assert "RS" in first and "+" in first
             name = page.locator("#market-tape .tape-chip").first.get_attribute("data-name")
             page.locator("#market-tape .tape-chip").first.click()
-            page.wait_for_timeout(500)
+            page.locator("#peek-overlay").wait_for(state="visible")
             assert not page.locator("#peek-overlay").is_hidden()
             assert name in page.locator("#peek-body").inner_text()
             b.close()
@@ -117,6 +115,7 @@ class TestTapeChips:
             badge = page.locator("#market-tape .tape-chip-picks")
             assert badge.count() == 1 and "pick" in badge.inner_text()
             badge.click()
-            page.wait_for_timeout(500)
+            page.wait_for_function(
+                "() => document.querySelector('.tab-btn.tab-active')?.dataset.tab === 'picks'")
             assert page.evaluate("document.querySelector('.tab-btn.tab-active')?.dataset.tab") == "picks"
             b.close()

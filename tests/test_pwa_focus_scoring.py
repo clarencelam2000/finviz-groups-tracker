@@ -22,11 +22,11 @@ Run with Playwright installed:
 
 import csv
 import io
-import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -78,7 +78,6 @@ class TestFocusLiquidityAndEarningsScoring:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -100,11 +99,12 @@ class TestFocusLiquidityAndEarningsScoring:
 
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v1','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(300)
         page.click("#picks-toggle-focus")
-        page.wait_for_timeout(300)
+        # Focus view rendered: the Focus toggle shows as active (render() syncs its class).
+        page.wait_for_function(
+            "() => document.querySelector('#picks-toggle-focus').className.includes('bg-slate-600')")
 
     def test_liquidity_gate_excludes_thin_stock(self):
         """A stock below FOCUS_MIN_DOLLAR_VOL ($30M) never appears in the Focus list."""

@@ -33,10 +33,10 @@ Run with Playwright installed:
 """
 
 import json
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html, wait_until
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -154,7 +154,7 @@ def _boot(page, signed_in=False):
         + " } catch(e){}"
     )
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
 
 
 @pytest.fixture(scope="module")
@@ -162,7 +162,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -177,7 +176,7 @@ def test_signed_out_watchlist_section_shows_signin_no_cards(server):
         _mock_worker(page)
         _boot(page, signed_in=False)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#watchlist-section", "Sign in on the")
 
         html = page.inner_html("#watchlist-section")
         assert "Your watchlist" in html
@@ -196,7 +195,7 @@ def test_signed_in_watch_card_shows_ticker_pill_and_your_level(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#watchlist-section", "now above")
 
         html = page.inner_html("#watchlist-section")
         assert "AXON" in html
@@ -228,7 +227,7 @@ def test_watch_card_shows_volatility_setup_section(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#watchlist-section", "as of last close 8/14")
 
         html = page.inner_html("#watchlist-section")
         assert "Volatility &amp; setup" in html, "section renders on the watch card"
@@ -256,7 +255,7 @@ def test_signed_in_watch_card_shows_awaiting_first_read_not_no_quote(server):
         _mock_worker(page, watchlist_rows=[entry])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#watchlist-section", "Reference bar captured")
 
         html = page.inner_html("#watchlist-section")
         assert "SMCI" in html
@@ -286,7 +285,7 @@ def test_watch_card_finds_real_status_under_a_picks_bucket_tag(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#watchlist-section", "Aerospace &amp; Defense")
 
         html = page.inner_html("#watchlist-section")
         assert "AXON" in html
@@ -307,18 +306,18 @@ def test_add_to_watchlist_flow_posts_correct_payload(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        page.wait_for_selector("text=＋ Add to watchlist")
 
         page.locator("text=＋ Add to watchlist").dispatch_event("click")
-        page.wait_for_timeout(300)
+        page.wait_for_selector("#watch-ticker")
 
         page.fill("#watch-ticker", "msft")
         page.locator("button:has-text('Above')").dispatch_event("click")
-        page.wait_for_timeout(200)
+        page.wait_for_selector("#watch-levelvalue")
         page.fill("#watch-levelvalue", "410.5")
 
         page.locator("button:has-text('Watch')").dispatch_event("click")
-        page.wait_for_timeout(500)
+        wait_until(page, lambda: len(capture) == 1)
 
         assert len(capture) == 1, "expected exactly one POST /watchlist"
         payload = capture[0]
@@ -339,7 +338,7 @@ def test_gauge_toggle_hides_panel_and_flips_label(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        page.wait_for_selector("#watch-gauge-toggle-AXON")
 
         toggle = page.locator("#watch-gauge-toggle-AXON")
         assert toggle.count() == 1, "gauge toggle should render (prior_high/prior_low both present)"
@@ -348,7 +347,8 @@ def test_gauge_toggle_hides_panel_and_flips_label(server):
         assert panel_html.strip() == "", "panel should be empty by default (levels hidden)"
 
         toggle.dispatch_event("click")
-        page.wait_for_timeout(200)
+        page.wait_for_function(
+            "() => document.querySelector('#watch-gauge-toggle-AXON').innerText === '▾ Hide levels'")
 
         assert toggle.inner_text() == "▾ Hide levels"
         panel_html = page.inner_html("#watch-gauge-panel-AXON")
@@ -369,7 +369,7 @@ def test_removed_entry_renders_in_collapsed_recently_removed_bin(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY, removed_entry])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#watchlist-section", "Recently removed (1)")
 
         html = page.inner_html("#watchlist-section")
         assert "Recently removed (1)" in html
@@ -378,7 +378,8 @@ def test_removed_entry_renders_in_collapsed_recently_removed_bin(server):
         assert "hidden" in (bin_el.get_attribute("class") or ""), "recently-removed bin should start collapsed"
 
         page.locator("text=Recently removed (1)").dispatch_event("click")
-        page.wait_for_timeout(200)
+        page.wait_for_function(
+            "() => !document.querySelector('#watch-removed-bin').classList.contains('hidden')")
 
         assert "hidden" not in (bin_el.get_attribute("class") or "")
         bin_html = page.inner_html("#watch-removed-bin")
@@ -399,12 +400,11 @@ def test_remove_sends_patch_not_delete(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY], patch_capture=patch_capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#watchlist-section", "AXON")
 
         page.locator("text=⋯").first.dispatch_event("click")
-        page.wait_for_timeout(200)
-        page.locator("text=Remove").first.dispatch_event("click")
-        page.wait_for_timeout(300)
+        page.locator("text=Remove").first.dispatch_event("click")  # auto-waits for the menu item
+        wait_until(page, lambda: len(patch_capture) == 1)
 
         assert len(patch_capture) == 1, "expected exactly one PATCH /watchlist/<id>"
         item_id, body = patch_capture[0]
@@ -422,7 +422,7 @@ def test_morning_subtabs_default_picks_switch_to_watchlist(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY])
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
+        page.wait_for_selector("#morning-subtab-picks:not(.hidden)")
 
         picks_pane = page.locator("#morning-subtab-picks")
         watch_pane = page.locator("#morning-subtab-watchlist")
@@ -430,7 +430,7 @@ def test_morning_subtabs_default_picks_switch_to_watchlist(server):
         assert "hidden" in (watch_pane.get_attribute("class") or "")
 
         page.locator("#morning-subtab-btn-watchlist").dispatch_event("click")
-        page.wait_for_timeout(200)
+        page.wait_for_selector("#morning-subtab-watchlist:not(.hidden)")
 
         assert "hidden" in (picks_pane.get_attribute("class") or "")
         assert "hidden" not in (watch_pane.get_attribute("class") or "")

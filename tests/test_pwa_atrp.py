@@ -15,10 +15,10 @@ so there is no `--ignore=` list to maintain (#489).
 import csv
 import io
 import json
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -44,7 +44,6 @@ def server():
     global PORT
     proc = start_static_server(ROOT / "docs")
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -74,11 +73,11 @@ def _panel_text(atrp_doc):
                    lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(400)
+        page.locator("[onclick*='__togglePickRow']").first.wait_for()
         page.locator("[onclick*='__togglePickRow']").first.click()
-        page.wait_for_timeout(300)
+        page.locator("[id^='risk-panel-']").first.wait_for()
         text = page.locator("[id^='risk-panel-']").first.inner_text()
         b.close()
     return text

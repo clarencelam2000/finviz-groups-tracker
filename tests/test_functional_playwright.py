@@ -72,6 +72,7 @@ import json
 import subprocess
 import sys
 import time
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -97,6 +98,7 @@ def _stub_cdns(page):
                lambda r: r.fulfill(body=_TAILWIND_SHIM_JS, content_type="application/javascript"))
     page.route("**/cdnjs.cloudflare.com/**",
                lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+from tests.pw_waits import wait_app_ready, wait_html, wait_until
 from tests.static_server import start_static_server
 
 # ---------------------------------------------------------------------------
@@ -161,7 +163,6 @@ class TestPWALookbackWindows:
 
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
-        time.sleep(1)
 
         snap_body = _snapshot_csv()
         delta_body = _delta_csv()
@@ -189,12 +190,13 @@ class TestPWALookbackWindows:
 
                 page.goto(server.url, wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
 
                 # Navigate to Movers tab.
                 movers_tab = page.locator("[data-tab='movers'], button:has-text('Movers')")
                 if movers_tab.count() > 0:
                     movers_tab.first.click()
-                    page.wait_for_timeout(500)
+                    page.wait_for_selector("button[data-window]", state="attached")
 
                 # Assert lookback buttons show the new trading-day windows.
                 expected = [f"{w}d" for w in LOOKBACK_WINDOWS]   # ["5d","10d","20d","50d"]
@@ -254,7 +256,6 @@ class TestPWALookbackWindows:
 
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
-        time.sleep(1)
 
         try:
             with sync_playwright() as p:
@@ -274,11 +275,12 @@ class TestPWALookbackWindows:
 
                 page.goto(server.url, wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
 
                 movers_tab = page.locator("[data-tab='movers'], button:has-text('Movers')")
                 if movers_tab.count() > 0:
                     movers_tab.first.click()
-                    page.wait_for_timeout(500)
+                    page.wait_for_selector("button[data-window]", state="attached")
 
                 # Derived buttons should match the custom CSV header.
                 for win in custom_windows:
@@ -307,7 +309,6 @@ class TestPWALookbackWindows:
 
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
-        time.sleep(1)
 
         snap_body = _snapshot_csv()
         delta_body = _delta_csv()
@@ -331,12 +332,13 @@ class TestPWALookbackWindows:
 
                 page.goto(server.url, wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
 
                 # Navigate to Movers tab.
                 movers_tab = page.locator("[data-tab='movers'], button:has-text('Movers')")
                 if movers_tab.count() > 0:
                     movers_tab.first.click()
-                    page.wait_for_timeout(500)
+                    page.wait_for_selector("button[data-window]", state="attached")
 
                 # The active (highlighted) lookback button should be 5d.
                 active_btn = page.locator("button[data-window='5d'].bg-slate-600")
@@ -370,7 +372,6 @@ class TestPWAIntro:
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
         self.PORT = server.port
-        time.sleep(1)
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context()
         page = ctx.new_page()
@@ -412,6 +413,7 @@ class TestPWAIntro:
                 )
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
                 overlay = page.locator("#intro-overlay")
                 assert overlay.count() > 0, "#intro-overlay element missing"
                 # Should be visible (flex, not hidden)
@@ -436,8 +438,9 @@ class TestPWAIntro:
                 )
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
                 page.locator("#intro-skip").click()
-                page.wait_for_timeout(200)
+                page.locator("#intro-overlay").wait_for(state="hidden")
                 overlay = page.locator("#intro-overlay")
                 assert not overlay.is_visible(), "carousel should be hidden after Skip"
                 ctx.close()
@@ -460,11 +463,13 @@ class TestPWAIntro:
                 )
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
                 page.locator("#intro-skip").click()
-                page.wait_for_timeout(200)
+                page.locator("#intro-overlay").wait_for(state="hidden")
                 # Reload the page in the same context (localStorage persists).
                 page.reload(wait_until="networkidle", timeout=15000)
-                page.wait_for_timeout(500)
+                wait_app_ready(page)
+                page.wait_for_timeout(300)  # negative check: overlay must NOT reappear after the app finished rendering
                 overlay = page.locator("#intro-overlay")
                 assert not overlay.is_visible(), (
                     "carousel should stay hidden after reload when localStorage is set"
@@ -489,7 +494,8 @@ class TestPWAIntro:
                 )
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="networkidle",
                           timeout=15000)
-                page.wait_for_timeout(300)
+                wait_app_ready(page)
+                page.wait_for_timeout(300)  # negative check: overlay must NOT auto-open after the app finished rendering
                 overlay = page.locator("#intro-overlay")
                 assert not overlay.is_visible(), (
                     "carousel must not auto-open when fvt_intro_seen_v3 is already set"
@@ -514,12 +520,15 @@ class TestPWAIntro:
                 )
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
                 # Open the hub via the ⓘ button
                 page.locator("#hub-btn").click()
-                page.wait_for_timeout(400)
+                page.wait_for_selector("#hub-overlay:not(.hidden)", state="attached")
                 # Click "Start Here"
                 page.locator(".hub-section-btn[data-section='welcome']").click()
-                page.wait_for_timeout(200)
+                page.wait_for_function(
+                    "() => /Welcome to Finviz Tracker|Why groups matter/.test("
+                    "(document.querySelector('#hub-body') || {}).innerText || '')")
                 hub_body = page.locator("#hub-body")
                 # Should contain at least one slide title
                 assert "Welcome to Finviz Tracker" in hub_body.inner_text() or \
@@ -546,14 +555,14 @@ class TestPWAIntro:
                 )
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
                 # Open hub → Start Here
                 page.locator("#hub-btn").click()
-                page.wait_for_timeout(400)
+                page.wait_for_selector("#hub-overlay:not(.hidden)", state="attached")
                 page.locator(".hub-section-btn[data-section='welcome']").click()
-                page.wait_for_timeout(200)
-                # Click Replay intro
+                # Click Replay intro (click auto-waits for the button to render)
                 page.locator("#hub-body button:has-text('Replay intro')").click()
-                page.wait_for_timeout(300)
+                page.locator("#intro-overlay").wait_for(state="visible")
                 overlay = page.locator("#intro-overlay")
                 assert overlay.is_visible(), (
                     "clicking 'Replay intro' in the hub should re-open the intro carousel"
@@ -608,7 +617,16 @@ class TestStreamlitLookbackSelector:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        time.sleep(4)
+        # Poll Streamlit's health endpoint instead of a fixed 4 s sleep.
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            try:
+                with urllib.request.urlopen("http://localhost:8503/_stcore/health", timeout=2) as resp:
+                    if resp.status == 200:
+                        break
+            except OSError:
+                pass
+            time.sleep(0.2)
 
         try:
             with sync_playwright() as p:
@@ -621,7 +639,9 @@ class TestStreamlitLookbackSelector:
                 movers = page.locator("button:has-text('Top Movers'), [data-baseweb='tab']:has-text('Top Movers')")
                 if movers.count() > 0:
                     movers.first.click()
-                    page.wait_for_timeout(1500)
+                    # Wait for the Lookback selectbox (rendered after the tab switch).
+                    wait_until(page, lambda: page.locator("[data-testid='stSelectbox']").filter(
+                        has_text="Lookback").count() > 0)
 
                 # The selectbox for lookback window should have 5d/10d/20d/50d options.
                 # Streamlit selectbox shows the current value in a div; open it to see options.
@@ -634,7 +654,7 @@ class TestStreamlitLookbackSelector:
 
                 if selectbox.count() > 0:
                     selectbox.click()
-                    page.wait_for_timeout(500)
+                    page.wait_for_selector("[role='option']", state="attached")
                     # All expected window values should appear as listbox options.
                     expected = [f"{w}d" for w in LOOKBACK_WINDOWS]
                     options_text = page.locator("[role='option']").all_text_contents()
@@ -662,7 +682,6 @@ class TestPWAHub:
     def _serve(self):
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
-        time.sleep(1)
         return server
 
     def _wire_routes(self, page):
@@ -688,28 +707,29 @@ class TestPWAHub:
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
                 self._wire_routes(page)
                 page.goto(server.url, wait_until="networkidle", timeout=15000)
+                wait_app_ready(page)
 
                 # First visit: dot is hidden (seeded to current).
                 assert page.locator("#hub-dot.hidden").count() == 1
 
                 # ℹ️ opens the hub on What's New, listing release entries.
                 page.locator("#hub-btn").click()
-                page.wait_for_timeout(400)
+                page.wait_for_selector("#hub-overlay:not(.hidden)", state="attached")
                 assert page.locator("#hub-overlay:not(.hidden)").count() == 1
                 assert "Guide & What's New" in page.locator("#hub-body").inner_text() or \
                        page.locator("#hub-body").inner_text().strip() != ""
 
                 # Switch to Guide; accordions present.
                 page.locator(".hub-section-btn[data-section='guide']").click()
-                page.wait_for_timeout(200)
+                page.wait_for_selector("#guide-momentum_score", state="attached")
                 assert page.locator("#guide-momentum_score").count() == 1
 
                 # Contextual deep-link from Today opens hub scrolled to momentum_score.
                 page.locator("#hub-close").click()
-                page.wait_for_timeout(400)
+                page.wait_for_selector("#hub-overlay.hidden", state="attached")
                 page.locator("[data-tab='today']").click()
                 page.locator("#tab-today .why-link").first.click()
-                page.wait_for_timeout(300)
+                page.wait_for_selector("#guide-momentum_score[open]", state="attached")
                 assert page.locator("#guide-momentum_score[open]").count() == 1
 
                 browser.close()
@@ -729,12 +749,13 @@ class TestPWAHub:
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
                 self._wire_routes(page)
                 page.goto(server.url, wait_until="networkidle", timeout=15000)
+                wait_app_ready(page)
 
                 # Open hub → Guide; the chip row has all 7 chips.
                 page.locator("#hub-btn").click()
-                page.wait_for_timeout(300)
+                page.wait_for_selector("#hub-overlay:not(.hidden)", state="attached")
                 page.locator(".hub-section-btn[data-section='guide']").click()
-                page.wait_for_timeout(200)
+                page.wait_for_selector(".guide-chip[data-chip='all']", state="attached")
                 # Chip count grows as tabs get Guide sections; check the chips this test uses
                 # instead of pinning a total (was 7, now 9 — the pinned total went stale).
                 for chip in ("all", "momentum", "movers"):
@@ -742,24 +763,24 @@ class TestPWAHub:
 
                 # Filter to Momentum: a momentum metric shows, a movers-only one hides.
                 page.locator(".guide-chip[data-chip='momentum']").click()
-                page.wait_for_timeout(150)
+                page.wait_for_selector("#guide-rank_delta.hidden", state="attached")
                 assert page.locator("#guide-regime_short_long:not(.hidden)").count() == 1
                 assert page.locator("#guide-rank_delta.hidden").count() == 1
 
                 # 'All' restores the movers-only metric.
                 page.locator(".guide-chip[data-chip='all']").click()
-                page.wait_for_timeout(150)
+                page.wait_for_selector("#guide-rank_delta:not(.hidden)", state="attached")
                 assert page.locator("#guide-rank_delta:not(.hidden)").count() == 1
 
                 # Smart default: from the Movers tab, opening the Guide scopes to movers.
                 page.locator("#hub-close").click()
-                page.wait_for_timeout(300)
+                page.wait_for_selector("#hub-overlay.hidden", state="attached")
                 page.locator("[data-tab='movers']").click()
-                page.wait_for_timeout(150)
+                page.wait_for_selector("#tab-movers:not(.hidden)", state="attached")
                 page.locator("#hub-btn").click()
-                page.wait_for_timeout(200)
+                page.wait_for_selector("#hub-overlay:not(.hidden)", state="attached")
                 page.locator(".hub-section-btn[data-section='guide']").click()
-                page.wait_for_timeout(200)
+                page.wait_for_selector(".guide-chip[data-chip='movers'].bg-sky-600", state="attached")
                 assert page.locator(".guide-chip[data-chip='movers'].bg-sky-600").count() == 1
                 assert page.locator("#guide-rank_delta:not(.hidden)").count() == 1
                 assert page.locator("#guide-regime_short_long.hidden").count() == 1
@@ -785,7 +806,8 @@ class TestPWAHub:
                 _stub_cdns(page)
                 self._wire_routes(page)
                 page.goto(server.url, wait_until="networkidle", timeout=15000)
-                page.wait_for_timeout(400)
+                wait_app_ready(page)
+                page.wait_for_selector("#hub-dot:not(.hidden)", state="attached")
 
                 # Stale stored version → dot visible + banner shown.
                 assert page.locator("#hub-dot:not(.hidden)").count() == 1
@@ -796,9 +818,9 @@ class TestPWAHub:
                 # the stored value rather than reloading, because add_init_script
                 # re-seeds the stale value on every navigation including reload.
                 page.locator("#hub-btn").click()
-                page.wait_for_timeout(300)
+                page.wait_for_selector("#hub-overlay:not(.hidden)", state="attached")
                 page.locator("#hub-close").click()
-                page.wait_for_timeout(300)
+                page.wait_for_selector("#hub-dot.hidden", state="attached")
                 assert page.locator("#hub-dot.hidden").count() == 1
                 seen = page.evaluate("() => localStorage.getItem('fvt_seen_release_v1')")
                 # Derive from the served releases.json rather than pinning a version that
@@ -873,7 +895,6 @@ class TestPWAMomentum:
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
         port = server.port
-        time.sleep(1)
         snap_body, delta_body = _momentum_snapshot_csv(), _momentum_delta_csv()
         try:
             with sync_playwright() as p:
@@ -893,8 +914,9 @@ class TestPWAMomentum:
                            lambda r: r.fulfill(body="", content_type="text/plain"))
                 page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
                 page.goto(f"http://localhost:{port}/", wait_until="networkidle", timeout=15000)
+                wait_app_ready(page)
                 page.locator("[data-tab='momentum']").click()
-                page.wait_for_timeout(400)
+                wait_html(page, "#momentum-list", "Technology")
                 fn(page)
                 browser.close()
         finally:
@@ -914,7 +936,7 @@ class TestPWAMomentum:
     def test_rotation_shows_percentile_evidence(self):
         def check(page):
             page.locator(".momentum-view-btn[data-mview='rotation']").click()
-            page.wait_for_timeout(300)
+            wait_html(page, "#momentum-list", "pctile")
             txt = page.locator("#momentum-list").inner_text()
             # Percentile evidence replaces the old raw-% "Short: Wk +X%" line.
             assert "pctile" in txt, txt
@@ -1011,7 +1033,6 @@ class TestPWACardDeeplink:
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
         self.PORT = server.port
-        time.sleep(1)
         snap_body = _deeplink_snapshot_csv()
         delta_body = _deeplink_delta_csv()
         try:
@@ -1030,6 +1051,7 @@ class TestPWACardDeeplink:
                 page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="networkidle",
                           timeout=15000)
+                wait_app_ready(page)
                 fn(page)
                 ctx.close()
                 browser.close()
@@ -1044,7 +1066,7 @@ class TestPWACardDeeplink:
         assert card.count() > 0, \
             f"No card with data-group-name='{group_name}' in #{container_id}"
         card.click()
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: group_name in page.locator("#lookup-result").inner_text())
         result = page.locator("#lookup-result").inner_text()
         assert group_name in result, \
             f"Expected '{group_name}' in lookup result, got: {result[:200]}"
@@ -1053,7 +1075,7 @@ class TestPWACardDeeplink:
         """Click a Momentum card; assert Lookup tab becomes active and shows that group."""
         def check(page):
             page.locator("[data-tab='momentum']").click()
-            page.wait_for_timeout(400)
+            wait_html(page, "#momentum-list", "data-group-name")
             self._click_card_assert_lookup(page, "momentum-list", "Technology")
         self._run(check)
 
@@ -1061,9 +1083,9 @@ class TestPWACardDeeplink:
         """Switch to Rotation view on Momentum tab; click a card; assert Lookup opens."""
         def check(page):
             page.locator("[data-tab='momentum']").click()
-            page.wait_for_timeout(400)
+            wait_html(page, "#momentum-list", "data-group-name")
             page.locator(".momentum-view-btn[data-mview='rotation']").click()
-            page.wait_for_timeout(300)
+            wait_html(page, "#momentum-list", "pctile")
             self._click_card_assert_lookup(page, "momentum-list", "Technology")
         self._run(check)
 
@@ -1071,7 +1093,7 @@ class TestPWACardDeeplink:
         """Click a Sustained Strength card; assert Lookup tab opens."""
         def check(page):
             page.locator("[data-tab='strength']").click()
-            page.wait_for_timeout(400)
+            wait_html(page, "#strength-list", "data-group-name")
             self._click_card_assert_lookup(page, "strength-list", "Technology")
         self._run(check)
 
@@ -1079,9 +1101,8 @@ class TestPWACardDeeplink:
         """Switch to All Green view on Strength tab; click a card; assert Lookup opens."""
         def check(page):
             page.locator("[data-tab='strength']").click()
-            page.wait_for_timeout(400)
+            wait_html(page, "#strength-list", "data-group-name")
             page.locator(".strength-view-btn[data-view='allgreen']").click()
-            page.wait_for_timeout(300)
             self._click_card_assert_lookup(page, "strength-list", "Technology")
         self._run(check)
 
@@ -1089,7 +1110,7 @@ class TestPWACardDeeplink:
         """Click an RS Score card on vs Market tab; assert Lookup tab opens."""
         def check(page):
             page.locator("[data-tab='vsmarket']").click()
-            page.wait_for_timeout(400)
+            wait_html(page, "#vsmarket-list", "data-group-name")
             self._click_card_assert_lookup(page, "vsmarket-list", "Technology")
         self._run(check)
 
@@ -1097,9 +1118,8 @@ class TestPWACardDeeplink:
         """Switch to RS Regime view; click a card; assert Lookup tab opens."""
         def check(page):
             page.locator("[data-tab='vsmarket']").click()
-            page.wait_for_timeout(400)
+            wait_html(page, "#vsmarket-list", "data-group-name")
             page.locator(".vsmarket-view-btn[data-mview='regime']").click()
-            page.wait_for_timeout(300)
             self._click_card_assert_lookup(page, "vsmarket-list", "Technology")
         self._run(check)
 
@@ -1110,7 +1130,7 @@ class TestPWACardDeeplink:
             btn = page.locator("[data-today-lookup='Technology']").first
             assert btn.count() > 0, "Expected Today card lookup button for Technology"
             btn.click()
-            page.wait_for_timeout(400)
+            wait_until(page, lambda: "Technology" in page.locator("#lookup-result").inner_text())
             # Lookup tab is now active.
             result = page.locator("#lookup-result").inner_text()
             assert "Technology" in result, \
@@ -1132,11 +1152,12 @@ class TestPWACardDeeplink:
         """
         def check(page):
             page.locator("[data-tab='momentum']").click()
-            page.wait_for_timeout(400)
+            wait_html(page, "#momentum-list", "data-group-name")
             # Switch to Industries so cards with '&' in their names appear.
             page.locator("#tab-momentum .group-toggle-btn[data-group='industries']").click()
             page.wait_for_load_state("networkidle", timeout=20000)
-            page.wait_for_timeout(500)
+            wait_until(page, lambda: page.locator("#momentum-list [data-group-name]").filter(
+                has_text="&").count() > 0)
             container = page.locator("#momentum-list")
             # Find the first industry card with '&' in its name.
             card = container.locator("[data-group-name]").filter(has_text="&").first
@@ -1150,7 +1171,7 @@ class TestPWACardDeeplink:
             assert "&amp;" not in attr_val, \
                 f"data-group-name should not contain HTML entity, got: {attr_val!r}"
             card.click()
-            page.wait_for_timeout(400)
+            wait_until(page, lambda: attr_val in page.locator("#lookup-result").inner_text())
             result = page.locator("#lookup-result").inner_text()
             assert attr_val in result, \
                 f"Expected {attr_val!r} in lookup result: {result[:200]}"
@@ -1177,7 +1198,6 @@ class TestPWALookupChart:
         docs_dir = Path(__file__).parent.parent / "docs"
         server = start_static_server(docs_dir)
         self.PORT = server.port
-        time.sleep(1)
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
@@ -1196,7 +1216,7 @@ class TestPWALookupChart:
                                 content_type="application/json"))
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded",
                           timeout=15000)
-                page.wait_for_timeout(500)
+                wait_app_ready(page)
                 fn(page)
                 ctx.close()
                 browser.close()
@@ -1210,7 +1230,8 @@ class TestPWALookupChart:
             page.locator("[data-tab='lookup']").click()
             page.fill("#ticker-input", "AAPL")
             page.locator("#ticker-submit").click()
-            page.wait_for_timeout(800)
+            page.wait_for_selector(".lookup-chart-toggle", state="attached")
+            page.wait_for_timeout(200)  # negative check: iframe must NOT appear after the toggle rendered
             assert page.locator("#lookup-result iframe").count() == 0, \
                 "Chart iframe must not load until the user opens the panel"
             toggle = page.locator(".lookup-chart-toggle")
@@ -1224,10 +1245,10 @@ class TestPWALookupChart:
             page.locator("[data-tab='lookup']").click()
             page.fill("#ticker-input", "AAPL")
             page.locator("#ticker-submit").click()
-            page.wait_for_timeout(800)
+            page.wait_for_selector(".lookup-chart-toggle", state="attached")
 
             page.locator(".lookup-chart-toggle").click()
-            page.wait_for_timeout(200)
+            page.wait_for_selector("#lookup-result iframe", state="attached")
             iframe = page.locator("#lookup-result iframe")
             assert iframe.count() == 1
             src = iframe.get_attribute("src")
@@ -1236,7 +1257,7 @@ class TestPWALookupChart:
             assert "Hide chart" in page.locator(".lookup-chart-toggle").inner_text()
 
             page.locator(".lookup-chart-toggle").click()
-            page.wait_for_timeout(200)
+            page.wait_for_selector("#lookup-result iframe", state="detached")
             assert page.locator("#lookup-result iframe").count() == 0
             assert "Show chart" in page.locator(".lookup-chart-toggle").inner_text()
         self._run(check)

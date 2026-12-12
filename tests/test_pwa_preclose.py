@@ -21,10 +21,10 @@ Run with Playwright installed:
 """
 
 import json
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -131,7 +131,7 @@ def _boot(page):
         f" localStorage.setItem('fv_pos_token','{FAKE_TOKEN}'); }} catch(e){{}}"
     )
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
 
 
 @pytest.fixture(scope="module")
@@ -139,7 +139,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -154,10 +153,10 @@ def test_band_renders_act_and_heads_up_rows(server):
         _mock_worker(page, ITEMS_PAYLOAD, positions_rows=ONE_POSITION)
         _boot(page)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Pre-close read")
         # Expand the band (collapsed by default) to see the per-item rows.
         page.click("text=Pre-close read")
-        page.wait_for_timeout(200)
+        wait_html(page, "#positions-content", "Act now")
         html = page.inner_html("#positions-content")
         assert "Pre-close read" in html
         assert "border-amber-500/40" in html
@@ -179,7 +178,7 @@ def test_receipt_renders_when_calm_day(server):
         _mock_worker(page, RECEIPT_PAYLOAD, positions_rows=ONE_POSITION)
         _boot(page)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "Pre-close checked")
         html = page.inner_html("#positions-content")
         assert "Pre-close checked" in html
         assert "nothing to act on before the close" in html
@@ -198,7 +197,8 @@ def test_band_and_receipt_absent_when_ran_at_null(server):
         _mock_worker(page, ABSENT_PAYLOAD, positions_rows=ONE_POSITION)
         _boot(page)
         page.click("[data-tab='positions']")
-        page.wait_for_timeout(500)
+        wait_html(page, "#positions-content", "AVGO")  # positive: positions list rendered
+        page.wait_for_timeout(300)  # negative check: give a (wrongly) rendered band time to appear
         html = page.inner_html("#positions-content")
         assert "Pre-close read" not in html
         assert "Pre-close checked" not in html
@@ -216,7 +216,7 @@ def test_band_is_read_only_no_confirm_buttons(server):
         page.click("[data-tab='positions']")
         page.wait_for_timeout(500)
         page.click("text=Pre-close read")
-        page.wait_for_timeout(200)
+        wait_html(page, "#positions-content", "Act now")
         band = page.query_selector("text=Pre-close read >> xpath=ancestor::div[contains(@class,'border-amber-500/40')]")
         assert band is not None
         band_html = band.inner_html()

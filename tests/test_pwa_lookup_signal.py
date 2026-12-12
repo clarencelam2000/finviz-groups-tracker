@@ -20,11 +20,11 @@ Run with Playwright installed:
 
 import csv
 import io
-import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,7 +122,6 @@ class TestLookupSignalCard:
         docs_dir = ROOT / "docs"
         server = start_static_server(docs_dir)
         self.PORT = server.port
-        time.sleep(1)
         ind_snap, ind_delta = _group_csvs(industries_rows, "industries")
         sec_snap, sec_delta = _group_csvs(sectors_rows, "sectors")
         try:
@@ -148,7 +147,7 @@ class TestLookupSignalCard:
                             lambda r: r.fulfill(body=lookup_body, content_type="application/json"))
 
                 page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded", timeout=15000)
-                page.wait_for_timeout(800)
+                wait_app_ready(page)
                 fn(page)
                 ctx.close()
                 browser.close()
@@ -160,7 +159,7 @@ class TestLookupSignalCard:
         page.locator("[data-tab='lookup']").click()
         page.fill("#ticker-input", symbol)
         page.locator("#ticker-submit").click()
-        page.wait_for_timeout(800)
+        wait_html(page, "#lookup-result", "SIGNAL:")
 
     def test_favorable_verdict_with_matching_evidence(self):
         """Both groups strong (confirmed momentum + RS) -> FAVORABLE, evidence names the drivers."""
@@ -245,7 +244,7 @@ class TestLookupSignalCard:
         def check(page):
             self._do_ticker_lookup(page, "AAPL")
             page.locator("#lookup-result summary", has_text="why this matters").click()
-            page.wait_for_timeout(200)
+            page.wait_for_function("() => document.querySelector('#lookup-result details').open")
             text = page.locator("#lookup-result details").inner_text()
             assert "Leading / Emerging / Weakening / Lagging" in text
             assert "Confirmed RS" in text

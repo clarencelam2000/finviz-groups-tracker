@@ -10,10 +10,10 @@ Run with Playwright installed:
 """
 
 import json
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,7 +54,6 @@ class TestAiSpendCard:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -110,9 +109,9 @@ class TestAiSpendCard:
 
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='ai']")
-        page.wait_for_timeout(600)
+        page.wait_for_selector("#ai-content", state="visible")
 
     def test_spend_card_renders_at_bottom_of_ai_tab(self):
         """The card shows month-to-date cost, budget, run count, last-run outcome,

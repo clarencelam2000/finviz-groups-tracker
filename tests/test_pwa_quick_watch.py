@@ -36,10 +36,10 @@ Run with Playwright installed:
 import csv
 import io
 import json
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html, wait_until
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -145,7 +145,7 @@ def _boot(page, signed_in=False):
         + " } catch(e){}"
     )
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
 
 
 @pytest.fixture(scope="module")
@@ -153,7 +153,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -161,10 +160,10 @@ def server():
 
 def _open_picks_tab_and_expand(page):
     page.click("[data-tab='picks']")
-    page.wait_for_timeout(400)
     card = page.locator("[onclick*='__togglePickRow']").first
+    card.wait_for()
     card.click()
-    page.wait_for_timeout(300)
+    page.wait_for_selector("button:has-text('＋ Watch'), button:has-text('✓ Watching')")
 
 
 def test_picks_row_signed_out_opens_signin_nudge(server):
@@ -181,7 +180,8 @@ def test_picks_row_signed_out_opens_signin_nudge(server):
         btn = page.locator("button:has-text('＋ Watch')").first
         assert btn.count() == 1
         btn.dispatch_event("click")
-        page.wait_for_timeout(300)
+        wait_html(page, "#picks-list", "sign in on the Positions tab")
+        page.wait_for_timeout(200)  # negative check: no POST fires after the nudge shows
 
         html = page.inner_html("#picks-list")
         assert "sign in on the Positions tab" in html
@@ -201,7 +201,9 @@ def test_picks_row_instant_add_posts_ticker_only(server):
         _open_picks_tab_and_expand(page)
 
         page.locator("button:has-text('＋ Watch')").first.dispatch_event("click")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) == 1)
+        wait_html(page, "#picks-list", "Added to your watchlist")
+        page.wait_for_timeout(200)  # negative check: no second POST follows the first
 
         assert len(capture) == 1, "the tap alone must persist the add — no second tap required"
         assert capture[0] == {"ticker": "ANET"}, "instant add carries no level"
@@ -224,14 +226,15 @@ def test_picks_row_save_level_is_a_separate_post(server):
         _open_picks_tab_and_expand(page)
 
         page.locator("button:has-text('＋ Watch')").first.dispatch_event("click")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) == 1)
         assert len(capture) == 1
 
-        page.locator("button:has-text('Above')").first.dispatch_event("click")
-        page.wait_for_timeout(150)
+        above = page.locator("button:has-text('Above')").first
+        above.wait_for()
+        above.dispatch_event("click")
         page.locator("input[placeholder='Price']").first.fill("175.5")
         page.locator("button:has-text('Save level')").first.dispatch_event("click")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) == 2)
 
         assert len(capture) == 2, "the level save is a second, independent POST"
         assert capture[1]["ticker"] == "ANET"
@@ -251,12 +254,13 @@ def test_picks_row_already_watched_shows_watching_no_repost(server):
         _boot(page, signed_in=True)
         _open_picks_tab_and_expand(page)
         # Proactive fetch (ensureWatchlistLoaded) needs a moment to land before re-render.
-        page.wait_for_timeout(400)
+        page.wait_for_selector("button:has-text('✓ Watching')")
 
         btn = page.locator("button:has-text('✓ Watching')").first
         assert btn.count() == 1, "already-watched ticker must not offer a plain + Watch button"
         btn.dispatch_event("click")
-        page.wait_for_timeout(300)
+        wait_html(page, "#picks-list", "Below")
+        page.wait_for_timeout(200)  # negative check: opening the editor posts nothing
 
         assert len(capture) == 0, "opening the editor for an already-watched ticker must not re-POST"
         html = page.inner_html("#picks-list")
@@ -284,12 +288,13 @@ def test_lookup_ticker_result_has_working_watch_button(server):
         page.click("[data-tab='lookup']")
         page.fill("#ticker-input", "AAPL")
         page.locator("#ticker-submit").click()
-        page.wait_for_timeout(800)
+        page.wait_for_selector("button:has-text('＋ Watch')")
 
         btn = page.locator("button:has-text('＋ Watch')").first
         assert btn.count() == 1
         btn.dispatch_event("click")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) == 1)
+        wait_html(page, "#lookup-result", "Added to your watchlist")
 
         assert len(capture) == 1
         assert capture[0] == {"ticker": "AAPL"}
@@ -307,14 +312,17 @@ def test_watchlist_edit_level_stays_inline_no_tab_switch(server):
         _mock_worker(page, watchlist_rows=[WATCH_ENTRY], capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(500)
-        page.locator("#morning-subtab-btn-watchlist").dispatch_event("click")
-        page.wait_for_timeout(200)
+        sub = page.locator("#morning-subtab-btn-watchlist")
+        sub.wait_for()
+        sub.dispatch_event("click")
 
-        page.locator("text=⋯").first.dispatch_event("click")
-        page.wait_for_timeout(150)
-        page.locator("text=Edit level").first.dispatch_event("click")
-        page.wait_for_timeout(300)
+        kebab = page.locator("text=⋯").first
+        kebab.wait_for()
+        kebab.dispatch_event("click")
+        edit = page.locator("text=Edit level").first
+        edit.wait_for()
+        edit.dispatch_event("click")
+        wait_html(page, "#watchlist-section", "Level of interest")
 
         # Still on the Morning tab — the whole point of this fix (was switchTab('positions')).
         morning_content = page.locator("#morning-content, [data-tab-content='morning']")
@@ -325,7 +333,7 @@ def test_watchlist_edit_level_stays_inline_no_tab_switch(server):
         assert len(capture) == 0, "opening the editor must not itself post anything"
 
         page.locator("button:has-text('Save level')").first.dispatch_event("click")
-        page.wait_for_timeout(400)
+        wait_until(page, lambda: len(capture) == 1)
         assert len(capture) == 1
         assert capture[0]["ticker"] == "ANET"
         assert capture[0]["level_type"] == "below"

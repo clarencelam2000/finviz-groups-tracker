@@ -18,10 +18,10 @@ Run with Playwright installed:
 import csv
 import io
 import sys
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -94,7 +94,6 @@ class TestPicksHodToggle:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -131,16 +130,16 @@ class TestPicksHodToggle:
 
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v1','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         # Click the Picks tab
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(400)
+        page.wait_for_selector("#picks-list [onclick*='__togglePickRow']")
 
     def _expand_first_card(self, page):
         """Click the first expandable pick card to open the risk panel."""
         card = page.locator("[onclick*='__togglePickRow']").first
         card.click()
-        page.wait_for_timeout(300)
+        page.wait_for_selector("[id^='basis-btn-hod-']")
 
     def test_regression_anchor_last_matches_csv(self):
         """deriveRiskMetrics(row, 'last') must reproduce stored atr_ext_50 = 0.67 for ANET."""
@@ -187,7 +186,7 @@ class TestPicksHodToggle:
             # Click HoD button
             hod_btn = page.locator("[id^='basis-btn-hod-']").first
             hod_btn.click()
-            page.wait_for_timeout(200)
+            page.wait_for_function("() => (document.querySelector(\"[id^='basis-btn-hod-']\").className || '').includes('bg-slate-600')")
 
             hod_text = content_el.inner_text()
             assert last_text != hod_text, "HoD mode must change the risk panel content"
@@ -227,7 +226,7 @@ class TestPicksHodToggle:
 
             hod_btn = page.locator("[id^='basis-btn-hod-']").first
             hod_btn.click()
-            page.wait_for_timeout(200)
+            page.wait_for_function("() => (document.querySelector(\"[id^='basis-btn-hod-']\").className || '').includes('bg-slate-600')")
 
             hod_text = content_el.inner_text()
             range_hod = _extract_range_atr(hod_text)
@@ -252,20 +251,20 @@ class TestPicksHodToggle:
 
             card = page.locator("[onclick*='__togglePickRow']").first
             card.click()
-            page.wait_for_timeout(300)
+            page.wait_for_selector("[id^='basis-btn-hod-']")
 
             # Switch to HoD
             hod_btn = page.locator("[id^='basis-btn-hod-']").first
             hod_btn.click()
-            page.wait_for_timeout(200)
+            page.wait_for_function("() => (document.querySelector(\"[id^='basis-btn-hod-']\").className || '').includes('bg-slate-600')")
 
             # Collapse (same click target)
             card.click()
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => document.querySelector(\"[id^='risk-panel-']\").classList.contains('hidden')")
 
             # Re-expand
             card.click()
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => !document.querySelector(\"[id^='risk-panel-']\").classList.contains('hidden')")
 
             # Last button must now be active again
             last_btn = page.locator("[id^='basis-btn-last-']").first
@@ -308,7 +307,7 @@ class TestPicksHodToggle:
             # Switch to HoD: atr_ext_50 ≈ 20.2, which is >> ATR_EXT_TRIM (8.0)
             hod_btn = page.locator("[id^='basis-btn-hod-']").first
             hod_btn.click()
-            page.wait_for_timeout(200)
+            page.wait_for_function("() => (document.querySelector(\"[id^='basis-btn-hod-']\").className || '').includes('bg-slate-600')")
 
             hod_text = content_el.inner_text()
             assert "extended" in hod_text.lower(), \
@@ -333,7 +332,6 @@ class TestPicksBasisToggleGlobal:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -358,9 +356,9 @@ class TestPicksBasisToggleGlobal:
 
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v1','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(400)
+        page.wait_for_selector("#picks-list [onclick*='__togglePickRow']")
 
     def test_global_toggle_buttons_render_last_active_by_default(self):
         """The [ Last | HoD ] header toggle renders and defaults to Last active."""
@@ -402,14 +400,14 @@ class TestPicksBasisToggleGlobal:
 
             # Last mode: switch to Focus view, the name should be present (single-candidate pool).
             page.click("#picks-toggle-focus")
-            page.wait_for_timeout(300)
+            wait_html(page, "#picks-list", "ANET")
             focus_text_last = page.locator("#picks-list").inner_text()
             assert "ANET" in focus_text_last, \
                 f"Expected ANET in Focus under Last (tight atr_ext_50); got:\n{focus_text_last}"
 
             # Flip global basis to HoD — the same name must now fail the Focus hard gate.
             page.click("#picks-toggle-basis-hod")
-            page.wait_for_timeout(300)
+            wait_html(page, "#picks-list", "No Focus candidates")
             focus_text_hod = page.locator("#picks-list").inner_text()
             assert "No Focus candidates" in focus_text_hod, \
                 f"Expected empty Focus state under global HoD (over-extended); got:\n{focus_text_hod}"
@@ -437,7 +435,7 @@ class TestPicksBasisToggleGlobal:
                 f"Expected Last-basis collapsed badge ~0.2×; got:\n{row_text_last}"
 
             page.click("#picks-toggle-basis-hod")
-            page.wait_for_timeout(300)
+            wait_html(page, "#picks-list", "20.2×")
 
             row_text_hod = page.locator("#picks-list").inner_text()
             assert "20.2×" in row_text_hod, \
@@ -459,11 +457,11 @@ class TestPicksBasisToggleGlobal:
 
             # Flip global basis to HoD before ever expanding a card.
             page.click("#picks-toggle-basis-hod")
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => document.querySelector('#picks-toggle-basis-hod').className.includes('bg-slate-600')")
 
             card = page.locator("[onclick*='__togglePickRow']").first
             card.click()
-            page.wait_for_timeout(300)
+            page.wait_for_selector("[id^='basis-btn-hod-']")
 
             hod_btn = page.locator("[id^='basis-btn-hod-']").first
             assert "bg-slate-600" in (hod_btn.get_attribute("class") or ""), \
@@ -485,22 +483,22 @@ class TestPicksBasisToggleGlobal:
 
             # Global basis = HoD; card opens in HoD by default (per prior test).
             page.click("#picks-toggle-basis-hod")
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => document.querySelector('#picks-toggle-basis-hod').className.includes('bg-slate-600')")
 
             card = page.locator("[onclick*='__togglePickRow']").first
             card.click()
-            page.wait_for_timeout(300)
+            page.wait_for_selector("[id^='basis-btn-last-']")
 
             # Local override to Last (peeking at the close-basis numbers for this one card).
             last_btn = page.locator("[id^='basis-btn-last-']").first
             last_btn.click()
-            page.wait_for_timeout(200)
+            page.wait_for_function("() => document.querySelector(\"[id^='basis-btn-last-']\").className.includes('bg-slate-600')")
 
             # Collapse then re-expand.
             card.click()
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => document.querySelector(\"[id^='risk-panel-']\").classList.contains('hidden')")
             card.click()
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => !document.querySelector(\"[id^='risk-panel-']\").classList.contains('hidden')")
 
             # Should have reverted to the global basis (HoD), not hardcoded Last.
             hod_btn = page.locator("[id^='basis-btn-hod-']").first
@@ -545,7 +543,9 @@ class TestPicksBasisToggleGlobal:
                 f"Expected TESTWIDE before TESTTIGHT under Last basis; got:\n{list_text_last}"
 
             page.click("#picks-toggle-basis-hod")
-            page.wait_for_timeout(300)
+            page.wait_for_function(
+                "() => { const t = document.querySelector('#picks-list').innerText;"
+                " return t.indexOf('TESTTIGHT') !== -1 && t.indexOf('TESTTIGHT') < t.indexOf('TESTWIDE'); }")
 
             # HoD mode: TESTWIDE's atr_ext_50 blows out (~20.2) past TESTTIGHT's (~1.15),
             # so the ascending sort now puts TESTTIGHT first.

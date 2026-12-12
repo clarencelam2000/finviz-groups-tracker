@@ -20,10 +20,10 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_morning.py -v
 """
 
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +34,13 @@ PORT = None  # set by the `server` fixture to a free port (tests/static_server.p
 
 def _launch_server():
     return start_static_server(ROOT / "docs")
+
+
+def _wait_morning_rendered(page):
+    """Wait until #morning-list shows cards (left severity stripe) or the empty state."""
+    page.wait_for_function(
+        "() => { const e = document.querySelector('#morning-list');"
+        " return !!e && (e.innerHTML.includes('border-l-4') || e.innerHTML.includes('No morning check yet')); }")
 
 
 def _open_morning_tab(page, morning_body: str):
@@ -69,9 +76,9 @@ def _open_morning_tab(page, morning_body: str):
 
     page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
     page.click("[data-tab='morning']")
-    page.wait_for_timeout(1000)
+    _wait_morning_rendered(page)
 
 
 @pytest.fixture(scope="module")
@@ -79,7 +86,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -160,7 +166,7 @@ def test_i_took_it_requires_signin_when_signed_out(server):
         page = browser.new_page()
         _open_morning_tab(page, _morning_body())
         page.click("text=I took it →")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "Sign in on the Positions tab to log trades")
         html = page.inner_html("#morning-list")
         assert "Sign in on the Positions tab to log trades" in html, "signed-out tap should show the sign-in note"
         assert "✓ Taken" not in html, "no marker flip when signed out"
@@ -257,9 +263,9 @@ def _open_morning_with_picks(page, morning_body: str, picks_body: str):
                lambda r: r.fulfill(body='{"sectors":{}}', content_type="application/json"))
     page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
     page.click("[data-tab='morning']")
-    page.wait_for_timeout(1000)
+    _wait_morning_rendered(page)
 
 
 def test_volatility_setup_section_on_morning_card(server):
@@ -358,7 +364,9 @@ def test_atr_lod_sort_reorders_within_bucket(server):
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
         page.click('button[onclick="__setMorningSort(\'atr_lod\')"]')
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => { const h = document.querySelector('#morning-list').innerHTML;"
+            " return h.indexOf('CCC') < h.indexOf('AAA') && h.indexOf('CCC') >= 0; }")
         html = page.inner_html("#morning-list")
         # Ascending ATR-from-LoD within the setting_up bucket: CCC(0.2) < AAA(0.5) < BBB(0.9).
         assert html.find("CCC") < html.find("AAA") < html.find("BBB"), "expected CCC, AAA, BBB order"
@@ -372,12 +380,13 @@ def test_rel_volume_scope_toggle_and_global_flatten(server):
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
         page.click('button[onclick="__setMorningSort(\'rel_volume\')"]')
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "In bucket")
         html = page.inner_html("#morning-list")
         assert "In bucket" in html, "scope switch should appear only for the Rel volume sort"
 
         page.click('button[onclick="__setMorningSortScope(\'global\')"]')
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => !document.querySelector('#morning-list').innerHTML.includes('__toggleMorningBucket')")
         html2 = page.inner_html("#morning-list")
         assert "__toggleMorningBucket" not in html2, "global scope flattens — no bucket headers/mini-nav"
         assert html2.count("border-l-4") == 4, "all 4 cards still render, just unbucketed"
@@ -395,26 +404,28 @@ def test_pick_filter_chips_narrow_and_show_empty_state(server):
         page = browser.new_page()
         _open_morning_with_picks(page, _sort_morning_body(), _sort_picks_body())
         page.click('button[onclick="__togglePickFiltersOpen()"]')
-        page.wait_for_timeout(300)
+        page.wait_for_selector('button[onclick="__togglePickFilterChip(\'Coiled\')"]')
         page.click('button[onclick="__togglePickFilterChip(\'Coiled\')"]')
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "1 of 4 shown")
         html = page.inner_html("#morning-list")
         assert html.count("border-l-4") == 1, "only AAA (Coiled) should remain"
         assert "AAA" in html and "1 of 4 shown" in html
 
         # OR within the chip group: adding Overhead (nobody) keeps AAA.
         page.click('button[onclick="__togglePickFilterChip(\'Overhead\')"]')
+        # Nobody is Overhead, so the list does not change: no DOM signal to wait on.
         page.wait_for_timeout(300)
         assert page.inner_html("#morning-list").count("border-l-4") == 1
 
         # AND across groups: a $ volume floor AAA can't meet empties the list.
         page.fill('input[onchange="__setPickFilter(\'minDolVolM\', this.value)"]', "100000")
         page.dispatch_event('input[onchange="__setPickFilter(\'minDolVolM\', this.value)"]', "change")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", "No picks match your filters")
         html2 = page.inner_html("#morning-list")
         assert "No picks match your filters" in html2
         page.click('button[onclick="__clearPickFilters()"]')
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => document.querySelector('#morning-list').innerHTML.split('border-l-4').length - 1 === 4")
         assert page.inner_html("#morning-list").count("border-l-4") == 4
         browser.close()
 
@@ -429,13 +440,17 @@ def test_collapse_expand_and_mininav_force_expand(server):
         assert total == 4
 
         page.click('button[onclick="__toggleMorningBucket(\'setting_up\')"]')
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "(n) => document.querySelector('#morning-list').innerHTML.split('border-l-4').length - 1 === n",
+            arg=total - 3)
         collapsed_html = page.inner_html("#morning-list")
         assert collapsed_html.count("border-l-4") == total - 3, "collapsing setting_up hides its 3 cards"
 
         # Jumping via the mini-nav must force-expand the collapsed bucket back.
         page.click('button[onclick="__jumpToMorningBucket(\'setting_up\')"]')
-        page.wait_for_timeout(400)
+        page.wait_for_function(
+            "(n) => document.querySelector('#morning-list').innerHTML.split('border-l-4').length - 1 === n",
+            arg=total)
         expanded_html = page.inner_html("#morning-list")
         assert expanded_html.count("border-l-4") == total, "mini-nav jump must force-expand a collapsed bucket"
         browser.close()
@@ -498,7 +513,9 @@ def test_r3_only_applies_to_focus_sort(server):
         page = browser.new_page()
         _open_morning_with_picks(page, _r3_morning_body("0.9"), _r3_picks_body())
         page.click('button[onclick="__setMorningSort(\'az\')"]')
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => { const h = document.querySelector('#morning-list').innerHTML;"
+            " return h.indexOf('>AHOT<') >= 0 && h.indexOf('>AHOT<') < h.indexOf('>CALM<'); }")
         html = page.inner_html("#morning-list")
         assert _card_order(html, "AHOT", "CALM"), "plain A–Z ignores the R3 demotion"
         browser.close()

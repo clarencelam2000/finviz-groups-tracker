@@ -20,10 +20,10 @@ Run with Playwright installed:
 
 import csv
 import io
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,12 +83,10 @@ def _open_picks(page, port, picks_body: str, focus: bool = False):
 
     page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
     page.goto(f"http://localhost:{port}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
     page.click("[data-tab='picks']")
-    page.wait_for_timeout(300)
     if focus:
         page.click("#picks-toggle-focus")
-        page.wait_for_timeout(300)
 
 
 @pytest.mark.functional
@@ -99,7 +97,6 @@ class TestVolatilityGatePicksAndFocus:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -117,6 +114,7 @@ class TestVolatilityGatePicksAndFocus:
             page = browser.new_page()
             _open_picks(page, self.PORT, body, focus=False)
 
+            wait_html(page, "#picks-list", "LIVECO")
             text = page.locator("#tab-picks").inner_text()
             assert "DEADCO" not in text, f"Below-floor stock should be hidden from Picks All; got:\n{text}"
             assert "LIVECO" in text, f"Normal-volatility stock should still appear; got:\n{text}"
@@ -136,6 +134,7 @@ class TestVolatilityGatePicksAndFocus:
             page = browser.new_page()
             _open_picks(page, self.PORT, body, focus=True)
 
+            wait_html(page, "#picks-list", "LIVECO")
             text = page.locator("#tab-picks").inner_text()
             assert "DEADCO" not in text, f"Below-floor stock should be hidden from Focus; got:\n{text}"
             assert "LIVECO" in text, f"Otherwise-eligible stock should still appear in Focus; got:\n{text}"
@@ -158,6 +157,7 @@ class TestVolatilityGatePicksAndFocus:
             page = browser.new_page()
             _open_picks(page, self.PORT, body, focus=False)
 
+            wait_html(page, "#picks-list", "LIVECO")
             text = page.locator("#tab-picks").inner_text()
             assert "QUIETATR" not in text, f"Low ATR/Price alone should exclude the row; got:\n{text}"
             assert "LIVECO" in text
@@ -188,7 +188,6 @@ class TestVolatilityGateMorning:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -215,9 +214,8 @@ class TestVolatilityGateMorning:
 
         page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(1000)
 
     def test_below_floor_card_excluded_from_morning(self):
         from playwright.sync_api import sync_playwright
@@ -232,6 +230,7 @@ class TestVolatilityGateMorning:
             page = browser.new_page()
             self._open_morning(page, body)
 
+            wait_html(page, "#morning-list", "LIVECO")
             html = page.inner_html("#morning-list")
             assert "DEADCO" not in html, f"Below-floor morning card should be hidden; got:\n{html}"
             assert "LIVECO" in html, f"Normal-volatility morning card should still render; got:\n{html}"
@@ -247,7 +246,6 @@ class TestVolatilityGateLookup:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -280,12 +278,10 @@ class TestVolatilityGateLookup:
 
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(800)
+        wait_app_ready(page)
         page.click("[data-tab='lookup']")
-        page.wait_for_timeout(300)
         page.fill("#ticker-input", symbol)
         page.locator("#ticker-submit").click()
-        page.wait_for_timeout(800)
 
     def test_lookup_shows_warning_chip_not_hidden(self):
         """A direct Lookup search for a below-floor ticker still shows the stock (explicit
@@ -300,6 +296,7 @@ class TestVolatilityGateLookup:
             page = ctx.new_page()
             self._open_lookup(page, body, "DEADCO")
 
+            wait_html(page, "#lookup-result", "Low volatility")
             text = page.locator("#lookup-result").inner_text()
             assert "Low volatility" in text, f"Expected the low-volatility warning chip; got:\n{text}"
 
