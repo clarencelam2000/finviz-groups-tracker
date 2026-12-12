@@ -175,9 +175,15 @@
       </div>
       <div id="movers-placeholder" class="rounded-xl bg-slate-800 border border-slate-700 p-6 text-center hidden">
         <div class="text-4xl mb-3">📅</div>
-        <p class="text-white font-semibold mb-1">Data accumulating…</p>
-        <p class="text-slate-400 text-sm mb-2">Rank changes appear after <span id="movers-date-short" class="text-slate-200 font-medium">June 16</span>.</p>
-        <p class="text-slate-500 text-xs">GitHub Actions collects data weekdays at 10pm UTC.</p>
+        <div id="movers-ph-default">
+          <p class="text-white font-semibold mb-1">Data accumulating…</p>
+          <p class="text-slate-400 text-sm mb-2">Rank changes appear after <span id="movers-date-short" class="text-slate-200 font-medium">June 16</span>.</p>
+          <p class="text-slate-500 text-xs">GitHub Actions collects data weekdays at 10pm UTC.</p>
+        </div>
+        <div id="movers-ph-ytd" class="hidden">
+          <p class="text-white font-semibold mb-1">YTD restarted with the new year</p>
+          <p class="text-slate-400 text-sm mb-2">YTD rank changes over <span id="movers-ph-ytd-win" class="text-slate-200 font-medium">5d</span> need that many sessions of this year's data. Week and Month rank changes are available now.</p>
+        </div>
       </div>
       <div id="movers-content" class="hidden">
         <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rank_delta')">ⓘ How is rank change measured? →</button>
@@ -2679,6 +2685,12 @@
       const col     = `rank_${rankDim}_delta_${win}`;
 
       if (!hasMoversData(delta, win, rankDim)) {
+        // YTD-RESET: the pipeline leaves YTD deltas blank when the window reaches back
+        // into last year (Finviz YTD restarts in January). Say so instead of "accumulating".
+        const ytdReset = rankDim === 'ytd' && hasMoversData(delta, win, 'month');
+        document.getElementById('movers-ph-default').classList.toggle('hidden', ytdReset);
+        document.getElementById('movers-ph-ytd').classList.toggle('hidden', !ytdReset);
+        document.getElementById('movers-ph-ytd-win').textContent = win;
         placeholder.classList.remove('hidden');
         content.classList.add('hidden');
         return;
