@@ -11,22 +11,24 @@ The page script is an IIFE (no globals), so everything is asserted through the r
 all rows share ANET's fixture inputs, so their base scores are identical and the rendered
 Focus score badges differ only by the burst haircut.
 
-In CI's --ignore= list (Playwright needs a browser the `test` job doesn't install).
+Run by CI's `playwright-test` job: browser tests are found by grepping for `from playwright`,
+so there is no `--ignore=` list to maintain (#489).
     python3 -m pytest tests/test_pwa_burst.py -v -m functional
 """
 
 import csv
 import io
 import re
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "picks_latest.csv"
-PORT = 8191
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
+
 
 
 def _anet():
@@ -59,10 +61,9 @@ def _body(cases):
 
 @pytest.fixture(scope="module")
 def server():
-    proc = subprocess.Popen(
-        ["python3", "-m", "http.server", str(PORT), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    global PORT
+    proc = start_static_server(ROOT / "docs")
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()

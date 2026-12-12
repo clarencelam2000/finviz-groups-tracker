@@ -611,6 +611,9 @@ Status: PR open, safe to close after merge.
 
 ---
 
+
+---
+
 ## 2026-12-11 — Autonomous sweep: smoke trigger, dead Positions links, stale backlog
 
 **Status:** PR open for owner merge; safe to close once it merges.
@@ -678,25 +681,17 @@ Status: merged, safe to close.
 - **Fast follows (this PR):** (1) Focus score badge in `docs/index.html` gets `data-focus-ticker` / `data-focus-score`; `test_pwa_focus_parity.py` reads those instead of the `text-indigo-300` class and the "strip trailing digits" ticker parse. No visible change (`no-release`). (2) Agent feed: manifest `notes` from `build_signals.HISTORY_NOTES` (benchmark backfill caveat), `SCHEMA_VERSION` 2.0 → 2.1 (additive), README/CLAUDE.md rows, test.
 - **SPRINT:** BENCH-QUOTE-FIX-4 (done by #507) and BENCH-ETF-3 (done here) closed.
 - **Live checks still open:** tonight's EOD deltas for 12-11 have `rs_*` filled; tomorrow's 10:05 morning run uses `as_of=today` (only names with earnings 3–10 days out should move); the next `build_signals` run writes `notes` + `schema_version` 2.1 to `data/api/manifest.json`. EMRG-19 re-run ~2026-12-16. Merged branch `claude/affectionate-noether-ecxj2x` could not be deleted from here (proxy 403); delete in the GitHub UI.
+## 2026-12-11 — Autonomous sweep: picks report headline, browser-test hygiene, issue triage
 
----
-## 2026-12-11 — CI-GATES (#475) brought up to date with PW-CI (#489)
+**Status:** PR open on `claude/focused-turing-yl093v`; safe to close once CI is green and it merges.
 
-Status: PR #475 updated by merging the default branch in (no force-push); waits on owner merge (owner tier).
-- `tests.yml`: kept #489's sharded browser tests (`playwright-changes/-shard/-test`) and dropped #475's own `pwa-e2e` job; kept #475's `lint`, `merge-tier`, data-contract step, concurrency, and push-to-default-only trigger. New: every push to the default branch runs the browser tests (post-merge backstop, PW-CI-FOLLOWUPS item 5).
-- Test fixes: took #489's versions of `test_functional_playwright.py` / `test_pwa_positions.py` (CI-verified there). `pwa-e2e` → `playwright-test` in OPS.md, CLAUDE.md, SPRINT, focus-parity docstring. Required-check list in OPS.md now names `playwright-test`.
-- Local: 1448 non-browser tests pass, ruff/check_static/validate_data OK.
-- Second merge after #507 landed: took #507's fixture-based `test_pwa_focus_parity.py` (#475's live-data version failed in CI on an empty score). #514 resolved by this.
-- Follow-ups filed: #508 (required checks, owner), #509 /watchlist stub, #510 shard-regex guard, #511 stale --ignore docs, #512 ports/CDNs, #513 CI-AUTOMERGE.
+**What landed:**
+- **#403 (picks report):** `evaluate_picks.py --report` now leads with exMED / exNONSEL, prints a per-horizon "SPY vs median group" gap table (`benchmark_gap()`), and puts exSPY last with a flag. Real data: at h=10 exSPY −0.99, of which +0.45 is SPY beating the median group; exMED −0.42. Low-sample caveat reworded to the owner's language. README row updated.
+- **PW-CI-FOLLOWUPS (1)–(4), #509–#512** (done by a subagent, reviewed here): `/watchlist` stubbed in every signed-in `_mock_worker`; repo guard checks the shard regex; stale `--ignore=` advice removed from planning docs/docstrings; new `tests/static_server.py` free-port server in every browser test except `test_pwa_focus_parity.py` (#475 touches it); Tailwind/PapaParse CDNs stubbed in `test_functional_playwright.py` (Tailwind stub = a `.hidden` rule, the intro tests need it). Verified here: 80 browser tests across 5 converted files pass; the Streamlit selector test can't start in the sandbox (fails on base too).
+- **Issues:** closed #389 (test exists), #414 (capture aged out, `eval_ai --all` green), #406 (both parts resolved); closed #401/#402 not-planned (working agreement rejects intervals / "underpowered" framing); #405 got the 103-date update (emerging's edge didn't hold; leaders still 13 of ~27 slots and lag).
+- **SPRINT:** stale PLAN-1, BENCH-ETF-1, AI-EVAL-EXCLUDE, WS5-2 rows moved to Done (each re-checked live).
+- **Live check:** FINVIZ-GRID-WAIT fix confirmed — today's 10:05 morning run scraped 77 tickers in ~56 s.
 
----
+**Needs owner:** #405 / ADR-007 slot caps — leaders hold 13 of ~27 daily slots and lag the average group (−0.89 at 10 sessions on 103 dates) while regime ranks 1–10 lead (+1.25). Trading call, not mechanics.
 
-## 2026-12-11 — CI turnaround: Chromium install tail
-
-**Status:** PR open; safe to close once its CI is green (the PR touches `tests.yml`, so the browser shards run and test the new step).
-
-- **Measured** (last ~40 PR runs via the Actions API): the non-browser `test` job is ~40 s (suite is 18 s locally, 1,588 tests); worker jobs ~20 s; browser shards ~3.5 min each when healthy. The tail: in 3 of 4 browser-test runs today one shard spent 212 / 368 / 398 s in `playwright install chromium --with-deps`, all of it `apt-get` downloading 19 MB at ~51 kB/s. That shard set the PR's wall time (~10 min instead of ~4).
-- **CI-FAST-CHROMIUM (this PR):** shards cache `~/.cache/ms-playwright` and install the browser without `--with-deps`; a one-line launch check runs `playwright install-deps` only if Chromium won't start (runner image already has the libs). Same for `pwa_smoke.yml` (Node). `test` job gets `cache: pip`. Fallback path dry-run locally (launch fails → apt branch → exit 0).
-- **Already done by #475 (CI-GATES), merged today:** PR-only runs on feature branches, cancel-in-progress, post-merge browser backstop, ruff/static lint.
-- **Not worth it:** pytest-xdist (whole suite 18 s); data workflows are 1–3 min apart from the Finviz scrape itself (one 15 min manual picks run was `Collect picks`, not CI).
-- **Next:** CI-FAST-PIPELINE-CHROMIUM (same fix in 8 data workflows, after a few green runs here); CI-FAST-WAITS (~290 fixed sleeps in browser tests, after #516 merges). Check after merge: first default-branch push run shows `Install Chromium` under ~30 s on all 4 shards and no `::warning::Chromium launch failed`.
+**Next:** after #475 merges: reword the port rule in branch-commit-discipline.md to point at `tests/static_server.py`, convert `test_pwa_focus_parity.py`. Tonight: AI-STALE-SHA first live check (EOD AI run uses the fresh snapshot).

@@ -7,22 +7,24 @@ the streak above that average and the pre-run normal, as plain facts. Owner dire
 (2026-12-05, CLAUDE.md § The app shows facts, not advice): no chip, no sizing advice, no verdict
 colour. A missing file must not break the card.
 
-In CI's --ignore= list (Playwright needs a browser the `test` job doesn't install).
+Run by CI's `playwright-test` job: browser tests are found by grepping for `from playwright`,
+so there is no `--ignore=` list to maintain (#489).
     python3 -m pytest tests/test_pwa_atrp.py -v -m functional
 """
 
 import csv
 import io
 import json
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "picks_latest.csv"
-PORT = 8193
+PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
+
 
 
 def _anet_csv():
@@ -39,10 +41,9 @@ def _anet_csv():
 
 @pytest.fixture(scope="module")
 def server():
-    proc = subprocess.Popen(
-        ["python3", "-m", "http.server", str(PORT), "--directory", str(ROOT / "docs")],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    global PORT
+    proc = start_static_server(ROOT / "docs")
+    PORT = proc.port
     time.sleep(1)
     yield proc
     proc.terminate()

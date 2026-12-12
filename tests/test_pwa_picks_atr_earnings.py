@@ -17,23 +17,20 @@ Run with Playwright installed:
 
 import csv
 import io
-import subprocess
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "picks_latest.csv"
 
 
-def _launch_server(port: int):
+def _launch_server():
     docs_dir = ROOT / "docs"
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(docs_dir)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    return start_static_server(docs_dir)
 
 
 def _single_row_csv(overrides: dict) -> str:
@@ -62,11 +59,12 @@ def _finviz_earnings_str(days_from_today: int, session: str = "b") -> str:
 
 @pytest.mark.functional
 class TestPicksAtrRowAndEarnings:
-    PORT = 8184
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = _launch_server(self.PORT)
+        proc = _launch_server()
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()

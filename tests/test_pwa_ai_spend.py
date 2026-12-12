@@ -10,11 +10,11 @@ Run with Playwright installed:
 """
 
 import json
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,21 +41,19 @@ SPEND = {
 SPEND_OVER_BUDGET = dict(SPEND, month_to_date_usd=12.5)
 
 
-def _launch_server(port: int):
+def _launch_server():
     docs_dir = ROOT / "docs"
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(docs_dir)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    return start_static_server(docs_dir)
 
 
 @pytest.mark.functional
 class TestAiSpendCard:
-    PORT = 8191
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = _launch_server(self.PORT)
+        proc = _launch_server()
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()

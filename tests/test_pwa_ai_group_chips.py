@@ -16,30 +16,28 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_ai_group_chips.py -v -m functional
 """
 
-import subprocess
 import time
 from pathlib import Path
 
 import pytest
+from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def _launch_server(port: int):
+def _launch_server():
     docs_dir = ROOT / "docs"
-    return subprocess.Popen(
-        ["python3", "-m", "http.server", str(port), "--directory", str(docs_dir)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
+    return start_static_server(docs_dir)
 
 
 @pytest.mark.functional
 class TestAiGroupChips:
-    PORT = 8190
+    PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
     @pytest.fixture(autouse=True, scope="class")
     def server(self):
-        proc = _launch_server(self.PORT)
+        proc = _launch_server()
+        type(self).PORT = proc.port
         time.sleep(1)
         yield proc
         proc.terminate()

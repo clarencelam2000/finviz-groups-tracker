@@ -218,8 +218,8 @@ token (`fv_pos_token`) — writes require sign-in.
 bump `current`, bump `docs/sw.js` CACHE. Update `docs/CLAUDE.md` (new watchlist surface + any display
 constants). See root `CLAUDE.md` § Cutting a release.
 
-**Playwright:** new `tests/test_pwa_watchlist.py` → add to the `tests.yml` `--ignore=` list in the
-same PR (see `.claude/rules/branch-commit-discipline.md`).
+**Playwright:** new `tests/test_pwa_watchlist.py` (CI finds it by grepping for `from playwright`; no `tests.yml` edit. See
+`.claude/rules/branch-commit-discipline.md`).
 
 ---
 
@@ -277,8 +277,8 @@ very next morning after its first EOD held-feed scrape (one bar). Before that fi
 - Every `scripts/` change ships a `tests/` change (project rule). `pytest tests/ -q` green before commit.
 - Worker: `npm test` in `worker-positions/` (vitest) — routes, cross-auth isolation, tick idempotency,
   purge boundary.
-- New Playwright test → `tests.yml --ignore=` list, same PR (else CI `test` job goes red with
-  "executable doesn't exist"). Verify locally via the chromium symlink harness
+- New Playwright test → import it as `from playwright.sync_api import ...` so CI's grep routes it to the
+  browser job (else the `test` job goes red with "executable doesn't exist"). Verify locally via the chromium symlink harness
   (`knowledge/investigations/playwright-cloud-session-testing.md`).
 - Non-fatal watchlist fetch in `collect_morning` (picks run must survive a worker hiccup).
 

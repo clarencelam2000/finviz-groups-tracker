@@ -57,3 +57,21 @@ def tmp_snapshot_csv(tmp_path, minimal_snapshot_df):
     path = tmp_path / "snapshots.csv"
     minimal_snapshot_df.to_csv(path, index=False)
     return path
+
+
+@pytest.fixture
+def static_server():
+    """Factory for a free-port static server (#512): `srv = static_server(dir)`; `srv.url` is the
+    base URL. Servers are stopped at teardown. See tests/static_server.py."""
+    from tests.static_server import start_static_server
+
+    started = []
+
+    def _start(directory):
+        srv = start_static_server(directory)
+        started.append(srv)
+        return srv
+
+    yield _start
+    for srv in started:
+        srv.terminate()

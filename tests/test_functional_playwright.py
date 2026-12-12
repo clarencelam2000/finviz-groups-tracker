@@ -7,9 +7,8 @@ in both UIs. Run manually (needs Playwright + Chromium installed):
     python3 -m playwright install chromium
     python3 -m pytest tests/test_functional_playwright.py -v
 
-These tests are excluded from the default CI run (test_collect_parsing exclusion
-list) because they require Playwright. Add --ignore=tests/test_functional_playwright.py
-to skip, or run directly when Playwright is available.
+CI's `test` job skips this file (it greps for `from playwright`) and the `playwright-test`
+job runs it; there is no hand-kept --ignore= list (#489).
 """
 
 # TODO(PWA-TEST-GAP): The tests below cover only the Movers tab lookback buttons
@@ -80,6 +79,26 @@ import pytest
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
 from delta_config import LOOKBACK_WINDOWS, delta_columns
 
+
+_TAILWIND_SHIM_JS = (
+    "document.head.appendChild(Object.assign(document.createElement('style'),"
+    "{textContent:'.hidden{display:none !important}'}));"
+)
+
+
+def _stub_cdns(page):
+    """Serve the app's script CDNs locally (#512): a Tailwind/PapaParse CDN outage must not fail
+    CI. Tailwind is replaced by a one-rule shim, `.hidden{display:none}`: the intro-carousel
+    tests assert `is_visible()`, which depends on Tailwind's `hidden` utility (a fully empty stub
+    made them fail). Any test needing more Tailwind than that must add its own CSS here.
+    PapaParse is the vendored copy in tests/fixtures. Register before the test's own routes."""
+    papaparse_js = (Path(__file__).parent / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
+    page.route("**/cdn.tailwindcss.com/**",
+               lambda r: r.fulfill(body=_TAILWIND_SHIM_JS, content_type="application/javascript"))
+    page.route("**/cdnjs.cloudflare.com/**",
+               lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+from tests.static_server import start_static_server
+
 # ---------------------------------------------------------------------------
 # Fixture data builders
 # ---------------------------------------------------------------------------
@@ -141,10 +160,7 @@ class TestPWALookbackWindows:
         from playwright.sync_api import sync_playwright
 
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", "8181", "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
         time.sleep(1)
 
         snap_body = _snapshot_csv()
@@ -154,6 +170,7 @@ class TestPWALookbackWindows:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 page = browser.new_page()
+                _stub_cdns(page)
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
                 # Intercept CSV fetches and return fixture data.
@@ -170,7 +187,7 @@ class TestPWALookbackWindows:
                            lambda r: r.fulfill(body="", content_type="text/plain"))
                 page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
 
-                page.goto("http://localhost:8181/", wait_until="networkidle",
+                page.goto(server.url, wait_until="networkidle",
                           timeout=15000)
 
                 # Navigate to Movers tab.
@@ -236,10 +253,7 @@ class TestPWALookbackWindows:
         snap_body = _snapshot_csv()
 
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", "8183", "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
         time.sleep(1)
 
         try:
@@ -247,6 +261,7 @@ class TestPWALookbackWindows:
                 browser = p.chromium.launch(headless=True)
                 ctx = browser.new_context()
                 page = ctx.new_page()
+                _stub_cdns(page)
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
                 page.route("**/snapshots.csv",
@@ -257,7 +272,7 @@ class TestPWALookbackWindows:
                            lambda r: r.fulfill(body="", content_type="text/plain"))
                 page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
 
-                page.goto("http://localhost:8183/", wait_until="networkidle",
+                page.goto(server.url, wait_until="networkidle",
                           timeout=15000)
 
                 movers_tab = page.locator("[data-tab='movers'], button:has-text('Movers')")
@@ -291,10 +306,7 @@ class TestPWALookbackWindows:
         from playwright.sync_api import sync_playwright
 
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", "8182", "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
         time.sleep(1)
 
         snap_body = _snapshot_csv()
@@ -306,6 +318,7 @@ class TestPWALookbackWindows:
                 # Fresh context — no saved localStorage from prior tests.
                 ctx = browser.new_context()
                 page = ctx.new_page()
+                _stub_cdns(page)
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
 
                 page.route("**/snapshots.csv",
@@ -316,7 +329,7 @@ class TestPWALookbackWindows:
                            lambda r: r.fulfill(body="", content_type="text/plain"))
                 page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
 
-                page.goto("http://localhost:8182/", wait_until="networkidle",
+                page.goto(server.url, wait_until="networkidle",
                           timeout=15000)
 
                 # Navigate to Movers tab.
@@ -350,19 +363,18 @@ class TestPWAIntro:
     "What Playwright in cloud unlocks". Port 8184 to avoid conflicts.
     """
 
-    PORT = 8184
+    PORT = None  # set to a free port when the test starts its server (tests/static_server.py)
 
     def _make_page(self, p, snap_body, delta_body, *, clear_intro=True):
         """Return a configured Playwright page with CSV routes mocked."""
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", str(self.PORT), "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
+        self.PORT = server.port
         time.sleep(1)
         browser = p.chromium.launch(headless=True)
         ctx = browser.new_context()
         page = ctx.new_page()
+        _stub_cdns(page)
 
         # Pre-set or clear the intro localStorage key before the page loads.
         # We intercept the first about:blank load to inject storage state.
@@ -649,10 +661,7 @@ class TestPWAHub:
 
     def _serve(self):
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", "8183", "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
         time.sleep(1)
         return server
 
@@ -675,9 +684,10 @@ class TestPWAHub:
                 browser = p.chromium.launch(headless=True)
                 # Fresh context: no stored seen-release → first visit seeds, no dot.
                 page = browser.new_page()
+                _stub_cdns(page)
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
                 self._wire_routes(page)
-                page.goto("http://localhost:8183/", wait_until="networkidle", timeout=15000)
+                page.goto(server.url, wait_until="networkidle", timeout=15000)
 
                 # First visit: dot is hidden (seeded to current).
                 assert page.locator("#hub-dot.hidden").count() == 1
@@ -715,9 +725,10 @@ class TestPWAHub:
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 page = browser.new_page()
+                _stub_cdns(page)
                 page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")  # skip the first-visit intro overlay
                 self._wire_routes(page)
-                page.goto("http://localhost:8183/", wait_until="networkidle", timeout=15000)
+                page.goto(server.url, wait_until="networkidle", timeout=15000)
 
                 # Open hub → Guide; the chip row has all 7 chips.
                 page.locator("#hub-btn").click()
@@ -771,8 +782,9 @@ class TestPWAHub:
                     "localStorage.setItem('fvt_intro_seen_v3','true');"
                 )
                 page = context.new_page()
+                _stub_cdns(page)
                 self._wire_routes(page)
-                page.goto("http://localhost:8183/", wait_until="networkidle", timeout=15000)
+                page.goto(server.url, wait_until="networkidle", timeout=15000)
                 page.wait_for_timeout(400)
 
                 # Stale stored version → dot visible + banner shown.
@@ -855,14 +867,12 @@ class TestPWAMomentum:
     """Verify the Momentum tab headlines momentum_confirmed and shows percentile
     evidence in the Rotation view (PR: Momentum tab improvements A/B/C/D)."""
 
-    def _run(self, port, fn):
+    def _run(self, fn):
         from playwright.sync_api import sync_playwright
 
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", str(port), "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
+        port = server.port
         time.sleep(1)
         snap_body, delta_body = _momentum_snapshot_csv(), _momentum_delta_csv()
         try:
@@ -874,6 +884,7 @@ class TestPWAMomentum:
                 # Skip the first-run intro carousel so it doesn't intercept tab clicks.
                 context.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
                 page = context.new_page()
+                _stub_cdns(page)
                 page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
                 page.route("**/deltas.csv",
@@ -898,7 +909,7 @@ class TestPWAMomentum:
             assert "Score 80%" in txt, txt
             # Tab description reflects the confirmed framing, not the old "100% = top".
             assert "Confirmed momentum" in page.locator("#momentum-tab-desc").inner_text()
-        self._run(8184, check)
+        self._run(check)
 
     def test_rotation_shows_percentile_evidence(self):
         def check(page):
@@ -911,7 +922,7 @@ class TestPWAMomentum:
             assert "Short 100th" in txt, txt
             # Buckets render with their headers (CSS uppercases them).
             assert "EMERGING" in txt.upper() and "FADING" in txt.upper(), txt
-        self._run(8185, check)
+        self._run(check)
 
 
 # ---------------------------------------------------------------------------
@@ -992,16 +1003,14 @@ class TestPWACardDeeplink:
     #lookup-result (i.e., doGroupLookup was called and renderLookup rendered it).
     """
 
-    PORT = 8185
+    PORT = None  # set to a free port when the test starts its server (tests/static_server.py)
 
     def _run(self, fn):
         from playwright.sync_api import sync_playwright
 
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", str(self.PORT), "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
+        self.PORT = server.port
         time.sleep(1)
         snap_body = _deeplink_snapshot_csv()
         delta_body = _deeplink_delta_csv()
@@ -1011,6 +1020,7 @@ class TestPWACardDeeplink:
                 ctx = browser.new_context(ignore_https_errors=True)
                 ctx.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
                 page = ctx.new_page()
+                _stub_cdns(page)
                 page.route("**/snapshots.csv",
                            lambda r: r.fulfill(body=snap_body, content_type="text/plain"))
                 page.route("**/deltas.csv",
@@ -1159,16 +1169,14 @@ class TestPWALookupChart:
     lookup) and correctly targets the looked-up symbol once opened.
     """
 
-    PORT = 8187
+    PORT = None  # set to a free port when the test starts its server (tests/static_server.py)
 
     def _run(self, fn):
         from playwright.sync_api import sync_playwright
 
         docs_dir = Path(__file__).parent.parent / "docs"
-        server = subprocess.Popen(
-            ["python3", "-m", "http.server", str(self.PORT), "--directory", str(docs_dir)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
+        server = start_static_server(docs_dir)
+        self.PORT = server.port
         time.sleep(1)
         try:
             with sync_playwright() as p:
@@ -1176,6 +1184,7 @@ class TestPWALookupChart:
                 ctx = browser.new_context(ignore_https_errors=True)
                 ctx.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
                 page = ctx.new_page()
+                _stub_cdns(page)
                 page.route("**/raw.githubusercontent.com/**", lambda r: r.fulfill(status=404))
                 page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/lookup*",
                             lambda r: r.fulfill(
