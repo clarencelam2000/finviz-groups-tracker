@@ -19,10 +19,10 @@ so there is no `--ignore=` list to maintain (#489).
 import csv
 import io
 import re
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,7 +64,6 @@ def server():
     global PORT
     proc = start_static_server(ROOT / "docs")
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -87,11 +86,9 @@ def _focus_text(picks_body):
                    lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(300)
-        page.click("#picks-toggle-focus")
-        page.wait_for_timeout(300)
+        page.click("#picks-toggle-focus")  # sync re-render: DOM is updated when the click returns
         text = page.locator("#tab-picks").inner_text()
         b.close()
     return text
@@ -158,9 +155,9 @@ def test_row_chips_render_outside_ticker_column(server):
                    lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(500)
+        page.wait_for_selector("#tab-picks span:has-text('3-up +3.0 ATR')")
         chip = page.locator("#tab-picks span", has_text="3-up +3.0 ATR").first
         assert chip.count() == 1
         inside = chip.evaluate("el => !!el.closest('.w-16')")
@@ -201,9 +198,9 @@ def test_run_rank_chip_renders_and_opens_guide(server):
                    lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='picks']")
-        page.wait_for_timeout(500)
+        page.wait_for_selector("#tab-picks .run-rank-chip")
         chips = page.locator("#tab-picks .run-rank-chip")
         texts = chips.all_inner_texts()
         # only the top 20% (RUN_RANK_SHOW_TOP_PCT) carry a chip; the blank one never does
@@ -212,8 +209,9 @@ def test_run_rank_chip_renders_and_opens_guide(server):
         assert top.inner_text() == "1mo run top 10%"
         expanded_before = page.locator("[id^='risk-panel-']:not(.hidden)").count()
         top.click()
-        page.wait_for_timeout(600)
         entry = page.locator("#guide-run_rank")
+        entry.wait_for(state="attached")
+        page.wait_for_function("() => document.querySelector('#guide-run_rank')?.open === true")
         assert entry.count() == 1
         assert entry.evaluate("el => el.open") is True
         guide_text = entry.inner_text()
