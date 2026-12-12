@@ -1,6 +1,12 @@
 import pandas as pd
 import pytest
 
+from tests import pw_shared
+
+# One Chromium for the whole run; each test still gets its own browser context.
+# See tests/pw_shared.py (CI-FAST-SHARED-BROWSER). PW_SHARED_BROWSER=0 turns it off.
+pw_shared.install()
+
 
 def pytest_addoption(parser):
     parser.addoption(
@@ -75,3 +81,9 @@ def static_server():
     yield _start
     for srv in started:
         srv.terminate()
+
+
+def pytest_sessionfinish(session, exitstatus):
+    # Close the shared Chromium (tests/pw_shared.py) while pytest is still running; the
+    # atexit hook there is only a fallback.
+    pw_shared._shutdown()
