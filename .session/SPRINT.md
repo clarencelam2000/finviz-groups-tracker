@@ -632,6 +632,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 
 | # | Task | Date |
 |---|------|------|
+| PICKS-GATE-WINDOW (#274) | **`PICKS_GATE_WINDOW_MINUTES` = 120 confirmed sufficient** from 79 EOD `collect.yml` runs (finish p95 5.3 min after 17:00 ET, longest run 11.7 min; design bound ≈ 42 min). No code change. `knowledge/investigations/picks-gate-window-2026-12-12.md`. PR #528. | 2026-12-12 |
 | CI-FAST-PIPELINE-CHROMIUM | **Data workflows + smoke_live: apt only if Chromium won't launch** (same step as CI-FAST-CHROMIUM, which ran 6–11 s on all 4 shards of #517 with no apt). 8 collect/picks/breadth workflows + `smoke_live.yml`. Check: tonight's runs show no `Chromium launch failed` warning. | 2026-12-12 |
 | PICKS-REPORT-EXMED (#403) | **`evaluate_picks.py --report` leads with exMED / exNONSEL** and prints the per-horizon SPY-vs-median-group gap; exSPY moved last and flagged (at h=10, +0.45 of exSPY's −0.99 is that gap). Caveat reworded to "Only N settled dates — don't size on this". #401/#402 (bootstrap, underpowered marker) closed not-planned per the alpha working agreement. | 2026-12-11 |
 | PLAN-1 | **Smart regeneration + force flag** — already built: `_has_new_delta_data()` + `--force-ai` in `generate_ai.py`, `force_ai` input in `generate_ai.yml` (AI-WALLET). Row was stale in Ready; closed 2026-12-11. | 2026-12-11 |
