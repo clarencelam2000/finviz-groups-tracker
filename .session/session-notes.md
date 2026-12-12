@@ -611,6 +611,9 @@ Status: PR open, safe to close after merge.
 
 ---
 
+
+---
+
 ## 2026-12-11 — Autonomous sweep: smoke trigger, dead Positions links, stale backlog
 
 **Status:** PR open for owner merge; safe to close once it merges.
