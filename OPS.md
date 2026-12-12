@@ -1,0 +1,160 @@
+# OPS.md: how changes get checked, merged and watched
+
+The runbook for getting a change from a branch to production without the owner having to
+read code. It covers which PRs need the owner, the checks every PR runs, what happens after
+a merge, and what to do when a check fails. Task ID: **CI-GATES** (`.session/SPRINT.md`).
+
+Any agent opening a PR in this repo follows this file. `CLAUDE.md` and `AGENTS.md` point here.
+
+---
+
+## 1. Merge tiers: what needs the owner
+
+Every PR gets one tier, worked out by `scripts/merge_tier.py` from the files and lines it
+changes. The highest tier of any file wins, and a file no rule covers is **owner** (deny by
+default). The `merge-tier` CI job runs the **base branch's** copy of the script (so a PR can't relabel
+itself), labels the PR `tier:auto`, `tier:watched` or `tier:owner`
+and keeps one sticky comment (marker `<!-- merge-tier -->`) listing each file's reason.
+
+| Tier | Meaning | Examples |
+|------|---------|----------|
+| **auto** | Can't change what the owner sees or trades on. Merges itself once checks pass (after phase 2, § 4). | Session notes, SPRINT, planning, knowledge notes, offline analysis scripts, tests that add coverage, fix-tagged release notes, display-only PWA edits outside the Focus/status code |
+| **watched** | Ships to the live app or the ticker-lookup worker, where the after-merge live check (§ 3) can see it break. Merges itself, then is watched. | Most `docs/` PWA changes, `worker/` |
+| **owner** | Changes what gets picked, ranked, flagged, scheduled, stored or spent, or the rules and checks the AI itself works under. Waits for the owner's merge. | Selection, Focus scoring, 10:05/3:30 status rules, any constant in `docs/CLAUDE.md`'s threshold table, a new feature or improvement release, `data/` and CSV schema, `worker-positions/` (D1), `worker-cron/`, scrapers, `generate_ai.py` (spends money), `CLAUDE.md`, `AGENTS.md`, this file, `.claude/`, `.github/`, requirements, the merge-check scripts themselves |
+
+Line-level rules inside a file (see `merge_tier.py` for the exact logic):
+- `docs/index.html`: owner if a changed line sits inside one of `SENSITIVE_JS_FUNCS` or touches a
+  constant from the threshold table in `docs/CLAUDE.md` (read from the base commit; multi-line
+  constants like `SIGNAL_WEIGHTS` count over their whole body). Functions the scoring ones call
+  are found automatically, and nested helpers don't hide the outer function.
+- `docs/releases.json`: owner if it adds a release tagged anything but `fix`.
+- `tests/`: owner if a test file is deleted, tests or asserts are removed, or a skip is added
+  (a skip for a missing tool, `shutil.which` or `importorskip` of streamlit/playwright, is allowed).
+- `*/CLAUDE.md`: owner if a removed line carries rule wording, or an added line writes a new rule
+  (never, must, always, do not).
+- `tests/fixtures/`: owner (fixtures hold expected values).
+
+To change what a tier covers, edit `PATH_RULES` / `SENSITIVE_JS_FUNCS` in `scripts/merge_tier.py`
+and its tests. That edit is itself owner tier.
+
+Backtest on the last 50 merged PRs: 14 auto, 2 watched, 33 owner (one couldn't be read), so
+about a third would merge themselves. Most feature work stays owner because it puts something
+new on screen or changes scoring.
+
+---
+
+## 2. Checks every PR runs (`.github/workflows/tests.yml`)
+
+| Job | What it checks | Typical failure and fix |
+|-----|----------------|------------------------|
+| `test` | `pytest` on everything except browser tests (browser tests, any file with a line starting `from playwright`, are skipped by grep, so no manual list), `eval_ai` regression, and `scripts/validate_data.py --base HEAD^1` (the base the PR merge commit was built on) | A real regression: fix the code. A data-check error: see § 5 |
+| `lint` | `ruff` (`ruff.toml`: syntax errors and undefined names only, for now) and `scripts/check_static.py` (`node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json` and `manifest.json`) | A broken JS edit in `docs/index.html` is caught here before Pages serves it |
+| `playwright-changes` → `playwright-shard` (4 machines) → `playwright-test` | Every Playwright test, on ubuntu-22.04 (playwright 1.44 can't install deps on newer images), split over 4 shards (~3 min). Runs on every merge to the default branch and on PRs touching `docs/`, `dashboard/`, a browser test, `tests/fixtures/`, `tests/conftest.py`, `scripts/delta_config.py`, `requirements*.txt` or `tests.yml`; otherwise skipped and `playwright-test` passes in seconds. Includes `tests/test_pwa_focus_parity.py`: the app's Focus list for the fixture day in `tests/fixtures/focus_parity/` (2026-12-10) must match `scripts/replay_picks.py` | Parity failure: the JS and Python Focus rules drifted. Fix whichever side changed, never loosen the test |
+| `worker-test`, `worker-cron-test`, `worker-positions-test` | Each worker's own test suite | |
+| `merge-tier` | Labels and comments the tier (§ 1). PRs only | Never fails on a tier; fails only on a script error |
+
+**Required before merge** (set by the owner, § 4): `test`, `lint`, `playwright-test`, `worker-test`,
+`worker-cron-test`, `worker-positions-test`, with "branches must be up to date". The up-to-date
+rule matters: two PRs that each pass alone can break each other once both land.
+
+### Failure emails: keep them for real breaks
+
+GitHub emails the owner for every failed run started from his account, and Claude sessions
+push as him. So:
+- Feature branches run once per commit (`pull_request` only; push runs only on the default
+  branch), and a newer commit on the same PR cancels the older run still in progress.
+- Before pushing a new or changed browser test, run it in the session first (harness in
+  `knowledge/investigations/playwright-cloud-session-testing.md`). Don't use CI as the place to
+  find out whether it works: each red push is an email (Dec 7: 8 in about 30 minutes on PR 475).
+- Don't add a temporary trigger that points an after-merge workflow at a feature branch.
+  Use `workflow_dispatch` with the branch as the ref instead.
+
+### Review step (every PR, free)
+
+After opening a PR, the session that opened it starts a **fresh-context reviewer subagent**
+(the `code-review` skill or a general agent) on the PR diff, with the PR's goal and this file.
+It looks for correctness bugs and for anything that should have raised the tier. Post its
+findings as one PR comment (footer per the GitHub rules), fix what is real, and say in the
+comment what was fixed and what was judged not a bug. An owner-tier PR is not "ready for the
+owner" until this comment exists.
+
+A GitHub Action reviewer that runs without a session needs a paid API key. That is the owner's
+call and is not set up (SPRINT **CI-REVIEW-BOT**).
+
+---
+
+## 3. After a merge
+
+| Workflow | When | What it does |
+|----------|------|--------------|
+| `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
+| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis) | `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, ranges, `picks_latest` = newest slice of history, JSON parses |
+| `deploy-workers.yml` | Push touching `worker*/` | Unchanged: tests then `wrangler deploy` |
+
+Data jobs push with the Actions token, which never triggers push workflows, so the data check
+runs as a `workflow_run` follow-up instead. It does not run inside `collect.yml`, because the
+picks gate in `worker-cron` waits for that workflow to succeed, and a data-check failure must
+never stop the day's picks.
+
+On failure each workflow opens (or comments on) one issue per day: **"Live check failed
+YYYY-MM-DD"** or **"Data check failed YYYY-MM-DD"**, with the error lines and the run link.
+
+---
+
+## 4. Turning on auto-merge (phase 2, needs the owner's yes)
+
+Phase 1 (this setup) only labels. Nothing merges by itself yet.
+
+**Owner's settings steps** (GitHub, repo Settings):
+1. **General → Pull Requests → Allow auto-merge**: on.
+2. **Rules → Rulesets → New branch ruleset** on the default branch: require status checks
+   `test`, `lint`, `playwright-test`, `worker-test`, `worker-cron-test`, `worker-positions-test`
+   (`playwright-test`, never a `playwright-shard (N)` name: the shards are skipped on most PRs);
+   tick **Require branches to be up to date before merging**. Leave bypass for the owner.
+
+**Then phase 2 code** (SPRINT **CI-AUTOMERGE**), an owner-tier PR of its own:
+- Move the `merge-tier` job to `pull_request_target` (checkout of the base), so a PR can't edit
+  the workflow or the script to label itself auto.
+- `merge-tier` job enables auto-merge (squash) for `tier:auto` and `tier:watched` PRs and
+  disables it if a later push raises the tier.
+- A merge made with the Actions token does not trigger push workflows, so `deploy-workers.yml`
+  and `smoke_live.yml` must be dispatched explicitly after an auto-merge (or the merge done with
+  a GitHub App token).
+- Auto-revert on a failed live check: `wrangler rollback` for a worker deploy; `git revert` PR
+  only when the merge touched `docs/` alone; anything touching data or D1 opens an issue only,
+  because reverting code doesn't undo data already written.
+
+---
+
+## 5. When a check fails
+
+1. **Read the run log** (the issue links it). Decide: real break, or a flaky/external cause
+   (CDN down, Finviz/Yahoo outage, GitHub incident).
+2. **Live check failed**
+   - Pages not serving the merged file after 10 min: usually a slow Pages build. Re-run the
+     workflow once; if still stale, check the Pages build in Actions.
+   - Page errors / no Picks rows: open a fix PR at once. If the cause is a just-merged `docs/`
+     change and the fix isn't obvious, revert that merge with a PR (owner merges it).
+   - A worker `/health` failing: check its last deploy run; `npx wrangler rollback` in that
+     worker's folder restores the previous version (production action: tell the owner).
+3. **Data check failed**
+   - Find the job that wrote the bad rows (issue run link → triggering workflow). Fix the
+     writer first, then repair the data in a separate PR. Repairs to ground-truth CSVs are
+     owner tier and follow `.claude/rules/data-pipeline.md`.
+   - Known holes are listed in `KNOWN_DELTA_GAPS` in `scripts/validate_data.py` (12 November
+     dates, SPRINT **BENCH-QUOTE-FIX-4**). Remove an entry once that date is backfilled. Never
+     add an entry just to make a check pass without a SPRINT item explaining the hole.
+4. **PR check failed**: fix on the branch. Never skip, delete or loosen a test to go green; the
+   tier script turns that into owner tier anyway.
+5. Close the alert issue with one line on the cause and the fix.
+
+---
+
+## 6. Keeping this current
+
+- Add a CI job → add it to § 2 and to the required list in § 4.
+- Add a data store → add it to `validate_data.run()` and its test.
+- Add a worker → add it to `WORKERS` in `scripts/smoke_live.py`.
+- Add a sensitive JS function or a threshold constant → `SENSITIVE_JS_FUNCS` in
+  `merge_tier.py`, or the threshold table in `docs/CLAUDE.md` (read automatically).
+- Change any of the above → update this file in the same PR.

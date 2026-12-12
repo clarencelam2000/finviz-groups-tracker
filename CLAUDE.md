@@ -57,6 +57,10 @@ python scripts/export_db.py
 | `scripts/bars_scoreboard.py` | Weekly entry scoreboard (BARS-SCOREBOARD): reruns the 30m-bar entry study (prior-low and key-MA undercut & rally, ORB, 21EMA tap, VWAP reclaim, pullback reversal, 10:05/15:30 triggers) over every pick day in the `bars` archive; writes one JSON (edge vs the 10:00 basket, fixed A–D grade, history). Research only: no repo writes; a Claude routine puts the JSON on the owner's cockpit page. Constants (`HORIZON`, `STOP_BUFFER_ATR`, `SPLIT_TOLERANCE`, `BAR_SCALE_TOLERANCE`, `READ_PRICE_SLACK_ATR`, `GRADE_*`, `PHASE_*`, `STUDY_VERSION`) are in-file and in README. See `knowledge/bars-entry-study-2026-12.md`. | ~400 |
 | `scripts/theme_breadth.py` | Industry participation (THEME-BREADTH, owner yes 2026-12-10): % of each Finviz industry's largest stocks (≥ `MEMBER_MIN_CAP_M` $1B, top `MEMBER_TOP_N` 40) closing above SMA(10) / EMA(21). Members from the Finviz screener weekly (`MEMBERS_MAX_AGE_DAYS` 7; plain HTTP, then Chromium, else keep old file), closes from Yahoo spark (`SPARK_BATCH` 20). Upserts `data/themes/breadth.csv`, writes DERIVED `breadth_recent.json` (`RECENT_SESSIONS` 130). Daily run rewrites last `WRITE_SESSIONS` (5). Rows start `EMA_WARMUP_BARS` (63) sessions after a name's first close; a member refresh with more than `FINVIZ_MAX_FAILED_INDUSTRIES` (10) failed industries counts as blocked (old file kept). `--backfill [--bars-cache DIR]`. Workflow `theme_breadth.yml` (after Daily Picks). Themes (THEME-BREADTH-THEMES): same read for Finviz's 40 themes (`f=theme_<value>`, up to `THEME_MAX_PAGES` 10 pages), stocks in more than `THEME_MAX_SHARED` (3) themes dropped at compute time; `--types industry,theme`; a run refreshes at most one member file. Thrust/broad-thrust logic is client-side (`PART_*` in `docs/index.html`). Research: `knowledge/theme-breadth-overheat-2026-12.md`. | ~350 |
 | `scripts/dev/pwa_smoke.js` | PWA smoke check (DEV-SMOKE): phone viewport, clicks every tab, reports console errors / NaN text / overflow / failed requests, screenshots; live URL by default or a local `docs/` server. Run before a `docs/` PR and after merge (`pwa-check` skill). CI `pwa_smoke.yml` runs it on `docs/` PRs, on `docs/` pushes to default (live, waits for the deploy) and weekday evenings (live, after EOD data). Constants `DEFAULT_URL`, `DEVICE`, `TAB_SETTLE_MS`, `OUT_DIR`, `SMOKE_REQUESTS_FAIL`. | ~80 |
+| `scripts/validate_data.py` | Data contract check (CI-GATES): headers, unique keys, no weekend/holiday dates, rows per date (`SECTORS_PER_DATE`, `INDUSTRIES_MIN_PER_DATE`), deltas for every snapshot date (`KNOWN_DELTA_GAPS`), ranges, `picks_latest` = newest history slice, JSON parses; `--base <ref>` adds the append-only check. Runs in the PR `test` job and after every data job (`validate_data.yml`). See `OPS.md`. | ~200 |
+| `scripts/merge_tier.py` | Labels each PR auto / watched / owner (`PATH_RULES`, `SENSITIVE_JS_FUNCS` + their callees, threshold constants from `docs/CLAUDE.md`, test-weakening checks). CI runs the base branch's copy. See `OPS.md` § 1. | ~250 |
+| `scripts/check_static.py` | `node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json`/`manifest.json` (`lint` job). | ~60 |
+| `scripts/smoke_live.py` | After a merge or worker deploy: Pages serves the merged `index.html` (`PAGES_WAIT_SECONDS`), the live app renders Picks with no page errors, all three workers' `/health`. `smoke_live.yml` opens an issue on failure. | ~120 |
 | `scripts/seed_taxonomy.py` | Seeds `data/finviz_sector_industry_map.{json,csv}` by parsing fasiha/finviz-git-scraper's `map-sec_all.json` (plain HTTP — no Playwright, no Cloudflare). Run once; re-run only after Finviz restructures taxonomy. Validates against snapshot CSVs automatically. | ~80 |
 | `dashboard/app.py` | Streamlit dashboard: Snapshot, Top Movers, Time Series, Momentum tabs | ~100 |
 
@@ -395,6 +399,15 @@ them. CI enforces it (`pr-guards` job; `no-release` label for non-user-facing ed
 ## Session continuity (Claude Code web)
 
 > These are instructions for future Claude instances, not the user. The user runs Claude Code on the web (code.claude.com), not the CLI.
+
+### Merging, checks and ops: read OPS.md (CI-GATES, 2026-12-07)
+
+`OPS.md` is the runbook for getting a change to production: the merge tiers (auto / watched /
+owner, computed by `scripts/merge_tier.py` and labelled on every PR), the CI checks
+(`test`, `lint`, `playwright-test`, worker tests, `merge-tier`), the **reviewer-subagent comment every
+PR gets before it is called ready**, the after-merge live check (`smoke_live.yml`), the data
+check after every data job (`validate_data.yml`), and what to do when one fails. Read it
+before opening a PR. Auto-merge is not on yet; turning it on waits for the owner (OPS.md § 4).
 
 ### PR activity monitoring policy (token cost critical)
 

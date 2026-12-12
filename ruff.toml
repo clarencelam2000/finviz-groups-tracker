@@ -1,0 +1,9 @@
+# Lint config (CI-GATES). Starts with the rules that catch real breakage only (syntax errors,
+# undefined names, broken comparisons) so it is green on day one without a cleanup diff.
+# Phase 2 (SPRINT CI-LINT-2): add F401/F541/F841 (unused imports/f-strings/locals) and B023.
+# knowledge/ holds throwaway investigation scripts and is not linted.
+target-version = "py312"
+extend-exclude = ["knowledge", "planning", "exports"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82"]

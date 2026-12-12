@@ -1,0 +1,73 @@
+name: Live Smoke Check
+# CI-GATES: after something merges, check what is actually live (scripts/smoke_live.py):
+# Pages serves the merged index.html, the app loads with no page errors and renders Picks,
+# and each Cloudflare Worker's /health answers. Also runs after a worker deploy.
+#
+# On failure it opens an alert issue (OPS.md § When a check fails). Phase 1 does not revert
+# anything automatically; auto-revert arrives with auto-merge (OPS.md § Turning on auto-merge).
+on:
+  push:
+    branches:
+      - 'claude/elegant-babbage-hlxnfy'
+    # Data commits from the Actions bot never trigger push workflows (GITHUB_TOKEN), so this
+    # runs on merges and direct human pushes only. Pure data/notes pushes can't break the app.
+    paths-ignore:
+      - '.session/**'
+      - 'planning/**'
+      - 'knowledge/**'
+  workflow_run:
+    workflows: ["Deploy Cloudflare Workers"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: smoke-live
+  cancel-in-progress: true
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+jobs:
+  smoke:
+    # ubuntu-22.04: playwright==1.44.0 --with-deps can't install on ubuntu-latest (26.04).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # push: the pushed commit (a merge to the default branch). After a worker deploy: the
+          # default-branch tip. Manual run: the commit of the branch it was started on.
+          ref: ${{ github.event_name == 'workflow_run' && github.event.repository.default_branch || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: pip install -r requirements-test.txt
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-2204-${{ hashFiles('requirements-test.txt') }}
+      - name: Install Chromium
+        run: python -m playwright install chromium --with-deps
+      - name: Check the live app and workers
+        run: |
+          set -o pipefail
+          python scripts/smoke_live.py | tee smoke.log
+      - name: Open an alert issue on failure
+        # Only alert for the live default branch (a test run from a feature branch stays quiet).
+        if: failure() && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          TITLE="Live check failed $(TZ=America/New_York date +%Y-%m-%d)"
+          ERRS=$(grep '::error::' smoke.log 2>/dev/null | sed 's/::error:://' | head -10)
+          BODY=$(printf 'After commit %s the live app or a worker failed its check.\n\n```\n%s\n```\n\nRun log: %s\nRunbook: OPS.md § When a check fails' "${SHA:0:7}" "$ERRS" "$RUN_URL")
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi
