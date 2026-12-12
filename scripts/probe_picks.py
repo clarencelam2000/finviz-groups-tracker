@@ -485,7 +485,7 @@ def main() -> None:
 
     # --------------- Validation -------------------------------------------
 
-    print(f"\n=== Results ===")
+    print("\n=== Results ===")
     print(f"  Group:         {args.group!r}")
     print(f"  Slug:          ind_{ind_slug}")
     print(f"  Total rows:    {len(all_rows)}")
@@ -511,7 +511,7 @@ def main() -> None:
 
     # 3. At least some rows returned
     if len(all_rows) == 0:
-        print(f"  FAIL: 0 rows — wrong slug or Cloudflare block")
+        print("  FAIL: 0 rows — wrong slug or Cloudflare block")
         ok = False
     else:
         print(f"  PASS: {len(all_rows)} rows captured")
@@ -523,7 +523,7 @@ def main() -> None:
     if header:
         col_ids = [c["id"] for c in config["wide"]["columns"]]
         config_labels = [c["label"] for c in config["wide"]["columns"]]
-        print(f"\n=== Column map (pos, c_id, scraped, config) ===")
+        print("\n=== Column map (pos, c_id, scraped, config) ===")
         print(f"  {'pos':>3}  {'c_id':<5}  {'':5}  {'scraped':<35}  config")
         drifted = 0
         for i, (scraped, cid, cfglabel) in enumerate(zip(header, col_ids, config_labels)):
@@ -540,20 +540,20 @@ def main() -> None:
 
     # --------------- Fetch-budget projection ------------------------------
 
-    print(f"\n=== Fetch-budget projection ===")
+    print("\n=== Fetch-budget projection ===")
     if len(all_rows) > 0:
         import math
         pages_for_group = math.ceil(len(all_rows) / PAGE_SIZE)
         # ~20 groups/day; scale by the Semis ratio vs a "median" group (~40 rows / 2 pages)
         # We report the actual Semis page count and ask VP to extrapolate
         print(f"  {args.group}: {len(all_rows)} rows → {pages_for_group} page(s)")
-        print(f"  Median-group estimate: ~40 rows → 2 pages")
+        print("  Median-group estimate: ~40 rows → 2 pages")
         print(f"  20-group daily cap extrapolation (if all were Semis-sized): "
               f"{pages_for_group * 20} fetches/day")
         print(f"  20-group daily cap extrapolation (mixed, ~15 avg-sized + 5 large): "
               f"{2 * 15 + pages_for_group * 5} fetches/day")
-        print(f"\n  >>> VP: please review the row count above and sign off on the "
-              f"daily fetch volume before the daily job (Phase 2) turns on. <<<")
+        print("\n  >>> VP: please review the row count above and sign off on the "
+              "daily fetch volume before the daily job (Phase 2) turns on. <<<")
 
     # --------------- Golden-header fixture --------------------------------
 
@@ -561,7 +561,7 @@ def main() -> None:
         GOLDEN_HEADER_PATH.parent.mkdir(parents=True, exist_ok=True)
         GOLDEN_HEADER_PATH.write_text("\n".join(header) + "\n")
         print(f"\n  Golden header written to {GOLDEN_HEADER_PATH}")
-        print(f"  Commit this file; the schema test will guard against future drift.")
+        print("  Commit this file; the schema test will guard against future drift.")
 
     # --------------- Exit -------------------------------------------------
 
