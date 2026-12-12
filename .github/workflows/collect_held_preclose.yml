@@ -45,7 +45,13 @@ jobs:
       - name: Install dependencies
         run: |
           pip install -r requirements.txt
-          playwright install chromium --with-deps
+          # CI-FAST-CHROMIUM: apt (--with-deps) only if Chromium won't launch; the runner
+          # image already has its libraries and the apt mirror sometimes takes 6+ min.
+          playwright install chromium
+          if ! python -c "from playwright.sync_api import sync_playwright as s; p = s().start(); p.chromium.launch().close(); p.stop()"; then
+            echo "::warning::Chromium launch failed; installing system libraries with apt"
+            playwright install-deps chromium
+          fi
       - name: Collect held-tickers pre-close advisory scrape
         # Same inputs.dry_run ternary pattern as collect_held.yml: a worker-cron
         # dispatch sends no inputs, so GitHub Actions defaults the unset boolean to
