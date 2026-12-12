@@ -632,6 +632,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 
 | # | Task | Date |
 |---|------|------|
+| FRESH-HOLIDAY | **Freshness label knows NYSE holidays** — `freshnessLabel()` said red "Stale · 4d" on the Monday after Christmas / New Year's and the Tuesday after a Monday holiday. Now "Holiday · data from …" when no session was missed; a missed session is still red (also fixes Sunday-with-Thursday-data reading "Weekend"). JS `NYSE_HOLIDAYS` mirrors `collect.py`, drift-guarded by `tests/test_pwa_freshness.py`. Release 2026.12.12 / sw v137. | 2026-12-12 |
 | CI-FAST-PIPELINE-CHROMIUM | **Data workflows + smoke_live: apt only if Chromium won't launch** (same step as CI-FAST-CHROMIUM, which ran 6–11 s on all 4 shards of #517 with no apt). 8 collect/picks/breadth workflows + `smoke_live.yml`. Check: tonight's runs show no `Chromium launch failed` warning. | 2026-12-12 |
 | PICKS-REPORT-EXMED (#403) | **`evaluate_picks.py --report` leads with exMED / exNONSEL** and prints the per-horizon SPY-vs-median-group gap; exSPY moved last and flagged (at h=10, +0.45 of exSPY's −0.99 is that gap). Caveat reworded to "Only N settled dates — don't size on this". #401/#402 (bootstrap, underpowered marker) closed not-planned per the alpha working agreement. | 2026-12-11 |
 | PLAN-1 | **Smart regeneration + force flag** — already built: `_has_new_delta_data()` + `--force-ai` in `generate_ai.py`, `force_ai` input in `generate_ai.yml` (AI-WALLET). Row was stale in Ready; closed 2026-12-11. | 2026-12-11 |

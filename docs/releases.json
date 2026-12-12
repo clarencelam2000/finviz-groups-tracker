@@ -1,6 +1,15 @@
 {
-  "current": "2026.12.11.7",
+  "current": "2026.12.12",
   "releases": [
+    {
+      "version": "2026.12.12",
+      "date": "2026-12-12",
+      "title": "No false \"Stale\" warning after market holidays",
+      "tag": "fix",
+      "notes": [
+        "The data date under the title knew weekends but not market holidays, so the Monday after Christmas or New Year's (or the Tuesday after a Monday holiday) showed a red \"Stale · 4d\" even though no trading day was missed. It now says \"Holiday · data from …\" in grey. A missed trading day still shows red."
+      ]
+    },
     {
       "version": "2026.12.11.7",
       "date": "2026-12-11",
