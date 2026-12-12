@@ -172,7 +172,8 @@ def check_taxonomy(label: str, df: pd.DataFrame, known: set) -> list[str]:
     if not unknown:
         return []
     return [f"{label}: {newest} has names not in data/finviz_sector_industry_map.json {unknown[:5]}"
-            " (Finviz renamed or added a group; re-run scripts/seed_taxonomy.py)"]
+            " (Finviz renamed or added a group: re-run scripts/seed_taxonomy.py, or add the name"
+            " to the map by hand if the seed source does not have it yet)"]
 
 
 def check_unit_range(label: str, series: pd.Series, lo=0.0, hi=1.0) -> list[str]:
