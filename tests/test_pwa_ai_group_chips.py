@@ -16,10 +16,10 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_ai_group_chips.py -v -m functional
 """
 
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -38,7 +38,6 @@ class TestAiGroupChips:
     def server(self):
         proc = _launch_server()
         type(self).PORT = proc.port
-        time.sleep(1)
         yield proc
         proc.terminate()
         proc.wait()
@@ -84,14 +83,15 @@ class TestAiGroupChips:
 
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='ai']")
-        page.wait_for_timeout(400)
+        page.wait_for_selector("#tab-ai .group-toggle-btn[data-group='industries']")
         # AI tab defaults to the Sectors note; this feature's key test cases
         # (the collisions, the two-different-names-for-one-group case) are all
         # in the Industries note.
         page.click("#tab-ai .group-toggle-btn[data-group='industries']")
-        page.wait_for_timeout(800)
+        # Biotechnology is an industry name, so this waits for the Industries note (not the Sectors default).
+        page.wait_for_selector("#tab-ai .group-chip[data-name='Biotechnology']")
 
     def test_group_names_become_chips_without_truncation(self):
         """Every collision-prone canonical name renders fully — not truncated to
@@ -132,7 +132,9 @@ class TestAiGroupChips:
 
             chip = page.locator(".group-chip", has_text="Biotechnology").first
             chip.click()
-            page.wait_for_timeout(400)
+            page.wait_for_function(
+                "() => !document.querySelector('#peek-overlay').classList.contains('hidden')"
+                " && document.querySelector('#peek-body').innerText.includes('Biotechnology')")
 
             visible = page.eval_on_selector("#peek-overlay", "el => !el.classList.contains('hidden')")
             assert visible, "Peek overlay should be visible after clicking a chip"
@@ -155,13 +157,15 @@ class TestAiGroupChips:
             self._open_ai_industries_note(page)
 
             page.locator(".group-chip", has_text="Biotechnology").first.click()
-            page.wait_for_timeout(400)
+            page.wait_for_function(
+                "() => !document.querySelector('#peek-overlay').classList.contains('hidden')"
+                " && document.querySelector('#peek-body').innerText.includes('Biotechnology')")
 
             compact_text = page.inner_text("#peek-body")
             assert "All ranks" not in compact_text, "Compact peek should not show the full breakdown by default"
 
             page.click("#peek-more-toggle")
-            page.wait_for_timeout(300)
+            page.wait_for_function("() => document.querySelector('#peek-body').innerText.includes('All ranks')")
             expanded_text = page.inner_text("#peek-body")
             assert "All ranks" in expanded_text
             assert "Momentum deep dive" in expanded_text
@@ -179,9 +183,14 @@ class TestAiGroupChips:
             self._open_ai_industries_note(page)
 
             page.locator(".group-chip", has_text="Biotechnology").first.click()
-            page.wait_for_timeout(400)
+            page.wait_for_function(
+                "() => !document.querySelector('#peek-overlay').classList.contains('hidden')"
+                " && document.querySelector('#peek-body').innerText.includes('Biotechnology')")
             page.click("#peek-full-lookup")
-            page.wait_for_timeout(500)
+            page.wait_for_function(
+                "() => document.querySelector('#lookup-result')?.innerText.includes('Biotechnology')"
+                " && document.querySelector('.tab-btn.tab-active')?.dataset.tab === 'lookup'"
+                " && document.querySelector('#peek-overlay').classList.contains('hidden')")
 
             active_tab = page.evaluate("document.querySelector('.tab-btn.tab-active')?.dataset.tab")
             assert active_tab == "lookup"
@@ -203,9 +212,11 @@ class TestAiGroupChips:
             self._open_ai_industries_note(page)
 
             page.locator(".group-chip", has_text="Biotechnology").first.click()
-            page.wait_for_timeout(400)
+            page.wait_for_function(
+                "() => !document.querySelector('#peek-overlay').classList.contains('hidden')"
+                " && document.querySelector('#peek-body').innerText.includes('Biotechnology')")
             page.eval_on_selector("#peek-backdrop", "el => el.click()")
-            page.wait_for_timeout(400)
+            page.wait_for_function("() => document.querySelector('#peek-overlay').classList.contains('hidden')")
 
             overlay_hidden = page.eval_on_selector("#peek-overlay", "el => el.classList.contains('hidden')")
             assert overlay_hidden

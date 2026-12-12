@@ -21,10 +21,10 @@ Run with Playwright installed:
 """
 
 import datetime
-import time
 from pathlib import Path
 
 import pytest
+from tests.pw_waits import wait_app_ready, wait_html
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -112,9 +112,9 @@ def _open_morning_tab(page, picks_body=None, clear_storage=True):
     _clear = "localStorage.clear(); " if clear_storage else ""
     page.add_init_script("try { %slocalStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}" % _clear)
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
-    page.wait_for_timeout(1000)
+    wait_app_ready(page)
     page.click("[data-tab='morning']")
-    page.wait_for_timeout(1000)
+    wait_html(page, "#morning-list", "Trade ticket")
 
 
 @pytest.fixture(scope="module")
@@ -122,7 +122,6 @@ def server():
     global PORT
     proc = _launch_server()
     PORT = proc.port
-    time.sleep(1)
     yield proc
     proc.terminate()
     proc.wait()
@@ -139,7 +138,7 @@ def test_ticket_expands_on_actionable_card(server):
         assert "ws4-price-AXON" not in html  # not yet expanded
 
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "id=\"ws4-price-AXON\"" in html
         assert "Don't-chase gates" in html
@@ -159,7 +158,7 @@ def test_price_snapshot_label_reflects_actual_collected_at(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "10:05 read" not in html
         assert "As of the 10:05 ET snapshot" not in html
@@ -176,13 +175,14 @@ def test_stop_basis_change_recomputes_shares(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         position_before = page.inner_text("#ws4-position-AXON")
         assert "29 sh" in position_before  # $500 / (613.90-597.10) = floor(29.76) = 29
 
         page.click("button:has-text('Today low')")
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => document.querySelector('#ws4-position-AXON').innerText.includes('555 sh')")
         position_after = page.inner_text("#ws4-position-AXON")
         assert position_after != position_before
         assert "555 sh" in position_after  # $500 / (613.90-613.00) = floor(555.5) = 555
@@ -196,13 +196,14 @@ def test_price_edit_recomputes_atr_from_lod_label(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         label_before = page.inner_text("#ws4-atrlod-AXON")
         assert "ok to act" in label_before
 
         page.fill("#ws4-price-AXON", "630")
-        page.wait_for_timeout(200)
+        page.wait_for_function(
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
         label_after = page.inner_text("#ws4-atrlod-AXON")
         assert "chase risk" in label_after
         browser.close()
@@ -219,7 +220,7 @@ def test_low_edit_recomputes_atr_from_lod_label(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         label_before = page.inner_text("#ws4-atrlod-AXON")
         assert "ok to act" in label_before
@@ -227,7 +228,8 @@ def test_low_edit_recomputes_atr_from_lod_label(server):
         # AXON: price=613.90, atr=14.20. A lower observed low (590) widens the distance
         # from price to (613.90-590)/14.20 = 1.68 -> chase risk (threshold is 1.0).
         page.fill("#ws4-low-AXON", "590")
-        page.wait_for_timeout(200)
+        page.wait_for_function(
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
         label_after = page.inner_text("#ws4-atrlod-AXON")
         assert "chase risk" in label_after
         browser.close()
@@ -244,13 +246,15 @@ def test_low_override_flows_to_today_low_stop_and_sizing(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         # AXON: price=613.90, risk $ default=500. Correct the low, then select Today low.
         page.fill("#ws4-low-AXON", "590")
-        page.wait_for_timeout(200)
+        page.wait_for_function(
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
         page.click("button:has-text('Today low')")
-        page.wait_for_timeout(300)
+        page.wait_for_function(
+            "() => document.querySelector('#ws4-position-AXON').innerText.includes('20 sh')")
 
         # today_low now = corrected 590, not the raw 613.00. risk/share = 613.90-590 = 23.90;
         # shares = floor(500/23.90) = 20 (the raw-low path would have shown 555 sh).
@@ -270,16 +274,19 @@ def test_low_override_persists_across_reload(server):
         page = browser.new_page()
         _open_morning_tab(page, clear_storage=False)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         page.fill("#ws4-low-AXON", "590")
-        page.wait_for_timeout(300)  # oninput -> ws4SaveLowOverride
+        # oninput -> ws4SaveLowOverride (sync localStorage write) then recompute; the chase-risk
+        # label shows the handler finished.
+        page.wait_for_function(
+            "() => document.querySelector('#ws4-atrlod-AXON').innerText.includes('chase risk')")
 
         page.reload(wait_until="domcontentloaded")
-        page.wait_for_timeout(1000)
+        wait_app_ready(page)
         page.click("[data-tab='morning']")
-        page.wait_for_timeout(1000)
+        wait_html(page, "#morning-list", "Trade ticket")
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
 
         assert page.input_value("#ws4-low-AXON") == "590"
         assert "chase risk" in page.inner_text("#ws4-atrlod-AXON")
@@ -293,7 +300,7 @@ def test_earnings_guardrail_renders(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "Earnings in 2 days" in html
         assert "earnings gamble, not a swing setup" in html
@@ -311,7 +318,7 @@ def test_pick_reason_line_lists_every_real_category(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "from Picks · leaders · also accel" in html
         browser.close()
@@ -336,7 +343,7 @@ def test_pick_reason_line_surfaces_unrecognized_category(server):
         page = browser.new_page()
         _open_morning_tab(page, picks_body=picks_body)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "from Picks · breakout" in html
         browser.close()
@@ -356,7 +363,7 @@ def test_focus_score_shown_in_footnote(server):
         page = browser.new_page()
         _open_morning_tab(page)
         page.click("text=▾ Trade ticket >> nth=0")
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
         html = page.inner_html("#morning-list")
         assert "Focus score: 30" in html
         assert "pool-relative" in html
@@ -375,7 +382,7 @@ def test_no_eod_match_degrades_without_crash(server):
         toggles = page.locator("text=▾ Trade ticket")
         assert toggles.count() == 2
         toggles.nth(1).click()  # VRT is the second actionable card (gapped_through, order 1)
-        page.wait_for_timeout(300)
+        wait_html(page, "#morning-list", 'id="ws4-price-VRT"')
         html = page.inner_html("#morning-list")
         assert "no EOD match" in html
         assert "id=\"ws4-price-VRT\"" in html
