@@ -246,8 +246,9 @@ Guarded by `tests/test_repo_guards.py::test_playwright_tests_are_found_by_the_ci
 
 Rules for a new browser test so it passes in CI and stays deterministic:
 - Import Playwright as `from playwright.sync_api import ...` (that's what the grep keys on).
-- Use a port no other test file uses (files run one after another, but a shared port is a trap
-  when someone runs them in parallel locally).
+- Serve `docs/` with `tests/static_server.py` (`start_static_server(dir)` or the
+  `static_server` fixture in `conftest.py`): it binds an OS-chosen free port, so files never
+  collide. Don't start `python3 -m http.server <fixed port>`.
 - Stub every data file the tab reads (e.g. `pre_close_latest.csv` and `atrp_latest.json`, not
   just `morning_latest.csv`), set `fvt_intro_seen_v3`, and register broad route globs **before**
   specific ones — Playwright runs the last-registered match first.
