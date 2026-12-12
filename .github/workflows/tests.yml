@@ -196,6 +196,11 @@ jobs:
                    if re.search(r"^\s*from playwright", open(f).read(), re.M)]
           weight = {f: known.get(f) or SECONDS_PER_TEST * len(re.findall(r"^\s*def test_", open(f).read(), re.M))
                     for f in files}
+          # DASHBOARD_INSTALL_SECONDS: the dashboard test's shard also pip-installs streamlit
+          # (~18 s on 2026-12-12), so that file carries the install time in its weight.
+          DASHBOARD_INSTALL_SECONDS = 18
+          if os.environ["DASHBOARD_TEST"] in weight:
+              weight[os.environ["DASHBOARD_TEST"]] += DASHBOARD_INSTALL_SECONDS
           load, mine = [0] * n, {i: [] for i in range(n)}
           for f in sorted(files, key=lambda f: -weight[f]):
               i = load.index(min(load)); load[i] += weight[f]; mine[i].append(f)
