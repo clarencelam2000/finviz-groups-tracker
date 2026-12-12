@@ -137,8 +137,27 @@ def server():
     proc.wait()
 
 
+# The Positions tab re-renders when each background load lands (positions, pre-close read,
+# watchlist). A re-render in the middle of a later click or fill can drop it, which made
+# test_shares_sizing_derives_risk flake in CI once the fixed sleeps went (PR #524's run).
+# So before driving the form: wait for the positions list to load, then for the tab's HTML
+# to stop changing (3 identical reads 100 ms apart). `state` is not reachable from the page.
+def _wait_positions_settled(page, timeout=10000):
+    page.wait_for_function(
+        "() => { const e = document.querySelector('#positions-content');"
+        " return !!e && !e.innerHTML.includes('Loading positions'); }", timeout=timeout)
+    last, same, waited = None, 0, 0
+    while same < 3 and waited < timeout:
+        html = page.inner_html("#positions-content")
+        same = same + 1 if html == last else 0
+        last = html
+        page.wait_for_timeout(100)
+        waited += 100
+
+
 def _open_form(page):
     page.click("[data-tab='positions']")
+    _wait_positions_settled(page)
     page.locator("text=＋ Log a position manually").dispatch_event("click")
     page.wait_for_selector("#manual-ticker")
 
