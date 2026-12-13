@@ -123,3 +123,22 @@ def test_committed_data_passes():
     """The real data/ tree in this commit satisfies the contract (keeps CI honest both ways)."""
     errors, _ = vd.run()
     assert errors == []
+
+
+class TestTaxonomy:
+    """TAXONOMY-DRIFT (#265): newest-date group names must be in the taxonomy map."""
+
+    def _df(self):
+        return pd.DataFrame({"date": ["2026-12-10", "2026-12-10", "2026-12-11", "2026-12-11"],
+                             "name": ["Old Name", "Gold", "Gold", "Silver"]})
+
+    def test_all_known_ok(self):
+        assert vd.check_taxonomy("x", self._df(), {"Gold", "Silver"}) == []
+
+    def test_unknown_on_newest_date_flagged(self):
+        errs = vd.check_taxonomy("x", self._df(), {"Gold"})
+        assert len(errs) == 1 and "Silver" in errs[0] and "seed_taxonomy" in errs[0]
+
+    def test_older_dates_and_missing_map_ignored(self):
+        assert vd.check_taxonomy("x", self._df(), {"Gold", "Silver"}) == []   # "Old Name" is older
+        assert vd.check_taxonomy("x", self._df(), set()) == []                # no map file
