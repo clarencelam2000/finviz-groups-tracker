@@ -144,6 +144,7 @@ then the RS discrete flags: `beats_benchmark_day, beats_benchmark_week, beats_be
 
 - `rank_*` values: rank 1 = best performer. Derived from `perf_*` values, never scraped.
 - `rank_*_delta_Wd`: positive = improved (rose in ranking). E.g., `+6` means 6 spots better than W trading sessions ago.
+- **YTD reset (YTD-RESET, 2026-12-12):** `rank_ytd_delta_Wd`/`perf_ytd_delta_Wd` are blank when the lookback date is in an earlier calendar year (Finviz YTD restarts in January), and `rank_trend_slope` fits only this year's sessions. `compute_deltas.YTD_DELTA_METRICS`. The PWA Movers tab says "YTD restarted with the new year" instead of "accumulating" while YTD is blank but Month has data.
 - `momentum_score`: 0–1 float; average percentile rank across 6 perf timeframes (week → YTD; day excluded as too noisy). Higher = stronger broad momentum.
 - `momentum_confirmed`: `momentum_score × rank_agreement` (strength gated by cross-timeframe consistency).
 - `momentum_weighted_mid` / `_fast`: percentile means weighted toward 1mo/3mo / week respectively (day excluded from both; `_fast` leans on week to catch fresh rotation).
