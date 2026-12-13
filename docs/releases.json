@@ -1,6 +1,16 @@
 {
-  "current": "2026.12.11.7",
+  "current": "2026.12.12",
   "releases": [
+    {
+      "version": "2026.12.12",
+      "date": "2026-12-12",
+      "title": "Year-end: no false \"Stale\" after holidays, no YTD noise in January",
+      "tag": "fix",
+      "notes": [
+        "The data date under the title knew weekends but not market holidays, so the Monday after Christmas or New Year's (or the Tuesday after a Monday holiday) showed a red \"Stale · 4d\" even though no trading day was missed. It now says \"Holiday · data from …\" in grey. A missed trading day still shows red.",
+        "YTD performance restarts every January. From the first session of 2027 (Jan 4), a YTD rank change that reaches back into last year (for example \"YTD rank, 5d\" before Jan 11) is left blank instead of showing a big jump that isn't real; it fills in once the window is all inside the new year. The trend arrows on Today cards use only the new year's days too. Movers says \"YTD restarted with the new year\" while YTD is blank; Week and Month rank changes are unaffected."
+      ]
+    },
     {
       "version": "2026.12.11.7",
       "date": "2026-12-11",

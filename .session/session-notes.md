@@ -4,121 +4,121 @@
 >
 > **Format:** Append a new `---` delimited block per session. Header = date + workstream description. Keep the last 4 sessions here; a human will periodically move older entries to `.session/archive/session-notes-archive.md`. Do NOT replace existing entries — append only.
 
-## 2026-12-05 — ATRP review, sensitivity study, facts-only display + owner rules
+## 2026-12-11 — Autonomous sweep: tape split fix, rotation depth re-check, Focus parity, #489 unblock
 
-**Status:** new PR open (supersedes #457, which was closed unmerged so the chip version can't ship). Safe to close once it merges.
+**Status:** PR #507 open for owner merge; safe to close once it merges. Owner said yes to both asks below: #489 resolution pushed, SPY backfill done (in #507).
 
-**Owner directives recorded (CLAUDE.md § Session continuity + new AGENTS.md):**
-- *Don't ask questions the owner doesn't need to answer.* Mechanics (branch, PR shape, layout) are ours to decide: pick the side-effect-free option and say so in one line. Also added to the `restate-intent` skill.
-- *The app shows facts, not advice or preliminary conclusions.* No sizing/stop/entry advice in UI copy; study results stay in `knowledge/`.
+**What landed (PR #507, branch `claude/affectionate-noether-ecxj2x`):**
+- **TAPE-1 (bug):** `analyze_signals.efficiency_series` counted SPY rows as sessions, so the "10-session" tape window on 11-20 → 12-03 spanned ~22 sessions across the Nov SPY gap. It now takes the snapshot calendar (`sessions=`); `compare_rules`/`compute_spread`/`compute_streaks`/`analyze_r_expectancy.tape_labels` pass it. 9 dates lose their tape label, 1 flips. Test fails on old code.
+- **EMRG-4 / EMRG-19 research:** `knowledge/rotation-depth-recheck-2026-12-11.md`. 103 dates, 10 sessions: regime ranks 1–10 +1.25pp vs the average group, ranks 11–14 +0.34 (−0.17 chop), ranks 15–40 a flat ~+0.3; deployed rotation (14) +0.98. The decile gradient is a staircase overall but reverses in Sep and Nov. No selector change proposed.
+- **PICKS-3B-FOCUSTEST:** `tests/test_pwa_focus_parity.py` (Playwright, real 2026-12-10 pool in `tests/fixtures/focus_parity/`, clock pinned) checks that the PWA Focus list matches `replay_picks` (same names, score ±1 on the ×100 badge). Mutation-checked. The only gap: the app counts days-to-earnings from today, the replay from the picks date (HEI 25 vs 31). `replay(..., as_of=)` was added, and `collect_morning` now passes today, so the 10:05 scrape universe matches what the app shows.
+- SPRINT: stale 🟡 rows closed (PART-TDZ, AI-STALE-SHA, BURST-CHIP-WRAP, THEME-BREADTH). CHORE-1 re-checked: `Infrastructure Operations` is still a live Finviz filter with no members, so it is not stale; suggest closing.
 
-**Landed (this PR, on top of #457's commits):**
-- PWA: removed the 1.2× "Wide-range regime · size down" chip, `ATRP_ELEVATED_RATIO`, the ticket sizing note and the amber colour. The row shows ATRP, ratio (with the avg %), streak, and today vs the pre-run average as plain numbers; the ticket shows one neutral ATRP line. GUIDE, `moaty-metrics.md`, release 2026.12.04.2 notes, README/docs CLAUDE.md constant rows updated. `test_pwa_atrp.py` now asserts no advice words.
-- `price_history.fetch_price_reads`: an ATRP parse error no longer blanks `close_spark` or trips the circuit breaker (+ test).
-- Study: `knowledge/atrp-sensitivity-2026-12.md`, scripts in `knowledge/investigations/atrp-sensitivity/`, comparison page `planning/mocks/atrp-sensitivity-2026-12.html` (also a private Artifact). The #457 study doc is marked preliminary/superseded in part.
+**Owner said yes (both done):**
+1. **PR #489** conflict resolution pushed to `claude/laughing-brown-26vqrf` (merge with default, both CI jobs kept in tests.yml, SPRINT/notes unioned, `test_collect_parsing.py` updated for REPO-GUARDS-4's raise, ATRP stub fix in the morning test, REPO-GUARDS test switched to `test_playwright_tests_are_found_by_the_ci_grep`).
+2. **SPY backfill:** new `scripts/backfill_bench_perf.py` (+ tests) wrote 12 SPY rows 11-04 → 11-19, perf_* only, from Yahoo daily closes (Finviz windows measured: 1/5/21/63/126 sessions, year = 365 calendar days, ytd vs prior-year close; matches existing rows to 0.02pp). Reran `compute_deltas.py` 11-04 → 12-10. Those 12 dates had no delta rows at all (snapshots were backfilled in #468 without deltas), so +132 sector / +1,728 industry rows; existing rows changed only in rs_slope/rs_accel/rs_new_high/rs_cross on 11-20 → 12-09.
 
-**Measured (89 dates, 10-session hold, one number per date vs same-day picks):** streak ≥ 21 −1.2pp (−3.3pp per event), lags on 59% of dates, Jun–Aug −2.5 vs Sep–Dec +0.4; ratio ≥ 1.2 +0.5pp (no edge); random-flag band ±0.55. ATR14/avg50 are the best settings. Lead: top 20% 20-day return −1.6pp per date, 70% of dates, both halves; `atr_ext_50` misses most of it.
+3. **Watchlist fetch loop (app bug, found via #489's CI):** a failed `/watchlist` fetch made Lookup/Picks re-render and refetch forever. I fixed it here first, then found #489's session fixed it too (WATCHLIST-LOOP, more complete: also clears the flag on sign-in/refresh; same release number 2026.12.11.7). Dropped my copy so the two PRs don't collide; #489 carries the fix.
+4. **BENCH-1130 / BENCH-GAP-2 (owner yes):** SPY 2026-11-30 row rewritten from Yahoo via new `--replace` mode (it was a Dec 1 pre-market scrape: perf_day 0.29 → 0.63); deltas rerun 11-30 → 12-10 (RS columns only). QQQ/IWM filled 09-28 → 11-19 (they had never been collected before 11-20). After this, every benchmark ticker has a row on every session since 09-28.
 
-**Tests:** price_history 33 pass; Playwright (pip `playwright` 1.65 + symlinks `/opt/pw-browsers/chromium{,_headless_shell}-1255 → -1243`): atrp + atr_earnings 14 pass, morning/watch/quick-watch/trade-ticket 45 pass.
+**Note:** once #489 merges, the `--ignore=tests/test_pwa_focus_parity.py` line this PR adds goes away with the grep switch. Whichever PR merges second resolves one trivial conflict in tests.yml.
 
-**Tracking:** ATRP-FOCUS closed (no). New: ATRP-FACTS (this PR), ATRP-RUN20 #458, ATRP-RECHECK #459, ATRP-REVIEW #460 (owner wants to revisit the page). ATRP-LIVE still open.
+**Next:** today's live checks from the previous sweep still apply: the EOD AI run uses the fresh snapshot (AI-STALE-SHA), the 10:05 morning log shows no 30 s waits (FINVIZ-GRID-WAIT), and the first scheduled PWA smoke fires around 01:17 UTC. EMRG-19: re-run around 2026-12-16, when live v5/v6 rows settle.
+
+---
+## 2026-12-11 — PR #507 review + merge, fast follows
+
+**Status:** safe to close once the fast-follow PR merges.
+
+- **PR #507 merged** (squash `2f89e36d`) after resolving conflicts with #489 (tests.yml took the grep-based browser-test discovery; SPRINT/notes unioned). CI fully green incl. the 4 Playwright shards; 1,526 non-browser tests pass locally. Data checked: headers unchanged, no dup keys, SPY/QQQ/IWM have a row on every session since 09-28.
+- **Fast follows (this PR):** (1) Focus score badge in `docs/index.html` gets `data-focus-ticker` / `data-focus-score`; `test_pwa_focus_parity.py` reads those instead of the `text-indigo-300` class and the "strip trailing digits" ticker parse. No visible change (`no-release`). (2) Agent feed: manifest `notes` from `build_signals.HISTORY_NOTES` (benchmark backfill caveat), `SCHEMA_VERSION` 2.0 → 2.1 (additive), README/CLAUDE.md rows, test.
+- **SPRINT:** BENCH-QUOTE-FIX-4 (done by #507) and BENCH-ETF-3 (done here) closed.
+- **Live checks still open:** tonight's EOD deltas for 12-11 have `rs_*` filled; tomorrow's 10:05 morning run uses `as_of=today` (only names with earnings 3–10 days out should move); the next `build_signals` run writes `notes` + `schema_version` 2.1 to `data/api/manifest.json`. EMRG-19 re-run ~2026-12-16. Merged branch `claude/affectionate-noether-ecxj2x` could not be deleted from here (proxy 403); delete in the GitHub UI.
+
+---
+## 2026-12-11 — Autonomous sweep: picks report headline, browser-test hygiene, issue triage
+
+**Status:** PR open on `claude/focused-turing-yl093v`; safe to close once CI is green and it merges.
+
+**What landed:**
+- **#403 (picks report):** `evaluate_picks.py --report` now leads with exMED / exNONSEL, prints a per-horizon "SPY vs median group" gap table (`benchmark_gap()`), and puts exSPY last with a flag. Real data: at h=10 exSPY −0.99, of which +0.45 is SPY beating the median group; exMED −0.42. Low-sample caveat reworded to the owner's language. README row updated.
+- **PW-CI-FOLLOWUPS (1)–(4), #509–#512** (done by a subagent, reviewed here): `/watchlist` stubbed in every signed-in `_mock_worker`; repo guard checks the shard regex; stale `--ignore=` advice removed from planning docs/docstrings; new `tests/static_server.py` free-port server in every browser test except `test_pwa_focus_parity.py` (#475 touches it); Tailwind/PapaParse CDNs stubbed in `test_functional_playwright.py` (Tailwind stub = a `.hidden` rule, the intro tests need it). Verified here: 80 browser tests across 5 converted files pass; the Streamlit selector test can't start in the sandbox (fails on base too).
+- **Issues:** closed #389 (test exists), #414 (capture aged out, `eval_ai --all` green), #406 (both parts resolved); closed #401/#402 not-planned (working agreement rejects intervals / "underpowered" framing); #405 got the 103-date update (emerging's edge didn't hold; leaders still 13 of ~27 slots and lag).
+- **SPRINT:** stale PLAN-1, BENCH-ETF-1, AI-EVAL-EXCLUDE, WS5-2 rows moved to Done (each re-checked live).
+- **Live check:** FINVIZ-GRID-WAIT fix confirmed — today's 10:05 morning run scraped 77 tickers in ~56 s.
+
+**Needs owner:** #405 / ADR-007 slot caps — leaders hold 13 of ~27 daily slots and lag the average group (−0.89 at 10 sessions on 103 dates) while regime ranks 1–10 lead (+1.25). Trading call, not mechanics.
+
+**Next:** after #475 merges: reword the port rule in branch-commit-discipline.md to point at `tests/static_server.py`, convert `test_pwa_focus_parity.py`. Tonight: AI-STALE-SHA first live check (EOD AI run uses the fresh snapshot).
 
 ---
 
-## 2026-12-05 — PR #461 review + ATRP follow-up fixes
+## 2026-12-12 — PR #516 merged; PW-CI-FOLLOWUPS closed
 
-**Status:** safe to close once the follow-up PR merges.
+**Status:** PR open; safe to close once CI is green and it merges.
 
-- Reviewed PR #461 (ATRP facts-only + sensitivity study). No blocking bugs: facts-only rendering checked, `atrp_latest.json` is committed by `collect_picks.yml`'s `git add data/picks/`, the live `atrp_stats` and `analyze_atrp.atrp_series` give the same latest-day numbers on a 250-bar series. The owner asked to merge it; merged as `652ad38`.
-- Follow-up PR (ATRP-FIXUP): (1) `ATRP_WARMUP_BARS` docs said "42 ATR values discarded"; the code skips 42 leading bars (~29 ATR values). The code is unchanged and the docs now match it (price_history.py, README, scripts/CLAUDE.md). (2) `analyze_atrp.py` `CACHE_DEFAULT` pointed at a dead scratchpad path; it now defaults to gitignored `exports/atrp_yahoo_cache/`, with a regression test. Also removed a stale `ATRP_ELEVATED_RATIO` mention from the root CLAUDE.md scripts table.
-- Next: ATRP-LIVE still open: check the first EOD picks log for `atrp: N/M tickers filled`.
-
----
-
-## 2026-12-05 — 21 EMA + 50 SMA on TradingView charts
-
-**Status:** safe to close once PR merges.
-
-- `docs/index.html` `TV_CHART_STUDIES` adds 21 EMA + 50 SMA to every embedded TradingView chart; legend un-hidden so lines are labelled. Release 2026.12.05, sw cache v113.
-- Verified live with Playwright against the free advanced-chart embed: object form `{id:'MAExp@tv-basicstudies', inputs:{length:21}}` sets lengths; string form `STD;EMA` only gives default 9.
-- **Not possible in the free embed:** public/community scripts (`PUB;<id>`) are silently ignored (tested with one id); `studies_overrides` for line colours made the studies disappear. Both lines use TV's default blue. Follow-up: SPRINT TV-CHART-IND.
+- Merged #516 (free-port browser tests, picks report leads with exMED) after resolving notes-only conflicts with the default branch; all 13 checks green.
+- This PR: `test_pwa_focus_parity.py` now uses `tests/static_server.py` (no browser test uses a fixed port any more); the rule in `branch-commit-discipline.md` says to use that server instead of "a port no other file uses". PW-CI-FOLLOWUPS marked done.
+- Next: CI-FAST-WAITS (replace fixed sleeps in browser tests) is now unblocked.
 
 ---
 
-## 2026-12-05 — TradingView charts: RSI/MACD/ATR + Daily/Weekly toggle (TV-CHART-IND)
+## 2026-12-12 — CI-FAST-PIPELINE-CHROMIUM
 
-**Status:** safe to close once the PR merges.
+**Status:** PR open; safe to close after merge.
+- #517 merged (shard Chromium install 6–11 s, no apt on any shard). #508 closed: owner set the ruleset (6 required checks; "up to date" left off on purpose, data bots push several times a day).
+- Same launch-check-then-apt step now in the 8 data workflows (collect, collect_held, collect_held_preclose, collect_morning, collect_picks, collect_preclose_status, probe_picks, theme_breadth) and `smoke_live.yml`. Same runner (ubuntu-22.04) and Playwright pin (1.44.0) as the proven shards; on a failed launch it falls back to the old apt install, so worst case is the old speed.
+- **Check:** next 10:05 morning run and tonight's EOD/picks logs: `Install dependencies` shorter, no `::warning::Chromium launch failed`.
+- Still open: CI-FAST-WAITS.
 
-- **What landed:** `TV_CHART_STUDIES` now holds 21 EMA, 50 SMA, RSI, MACD and ATR. A Daily/Weekly pill above every embedded chart is persisted in localStorage (`tvChartInterval`). Chart height is now `TV_CHART_HEIGHT` = 640 on every surface. Release `2026.12.05.2`, sw.js v114.
-- **Findings (verified live in Chromium):** the free embed renders at most 5 studies and silently drops a 6th, which is why the 200 SMA (owner's nice-to-have) is left out. RSI/MACD/ATR need the object form `{id}`, because the bare string form didn't render. Changing only the iframe src hash doesn't reload it, so the toggle swaps in a cloned iframe.
-- **Sprint:** TV-CHART-IND done; CHART-WM-NAME removed at the owner's request.
-- **Next:** none. If the owner wants the 200 SMA, another study has to come out first.
+---
+## 2026-12-12 — CI speed: faster browser-test shards (CI-FAST)
+
+**Status:** PR open; safe to close once CI is green and it merges.
+
+**Measured first (CI, last 40 PR runs):** PRs that skip browser tests already finish in ~1 min.
+PRs touching `docs/`/dashboard take ~3.5–4 min, almost all of it the 4 browser shards
+(~45 s pip install + 125–150 s tests each).
+
+**Landed (one PR):**
+- `tests/pw_shared.py` + `tests/conftest.py`: one Chromium for the whole pytest run; every
+  `browser.new_page()`/`new_context()` is a fresh context, closed on `browser.close()` or at the
+  end of the `with sync_playwright()` block. No test file edited. Local browser suite 524 s → 452 s,
+  same results. `PW_SHARED_BROWSER=0` turns it off. Test: `tests/test_pw_shared.py`.
+- `tests.yml`: shards install `requirements-test.txt` + dev only; the shard holding
+  `tests/test_functional_playwright.py` (Streamlit) also installs streamlit/plotly/pyarrow at the
+  `requirements.txt` pins. Files dealt by measured time (`tests/browser_test_times.json`,
+  fallback 2.5 s per test). `--durations=15` in the shard log for the next tuning pass.
+
+**Not done, tracked:** CI-FAST-WAITS (285 fixed sleeps ≈ 2 min of suite; needs per-wait conditions).
+Auto-merge for the auto tier still waits on the owner (OPS.md § 4).
+
+**Next:** compare the PR's shard times with the ~200 s baseline; if a shard shows a missing
+import, add that package to `requirements-test.txt`.
 
 ---
 
-## 2026-12-05 — Opening range (first 30-min candle) on Morning cards (OR-FLAG, issue #453)
+## 2026-12-12 — Merge PR #520 (CI-FAST); branch ruleset blocked data pushes
 
-**Status:** PR open for the owner's merge. Safe to close once it merges.
+**Status:** safe to close.
 
-**Decided:** owner said "Yes proceed this is helpful and 0.6 is ok" (2026-12-05, main chat) to: two new store columns `or_high`/`or_low` (raw Yahoo 09:30 candle), width in ATR + distance from OR high on each card, green tight flag at 0.6 ATR, pre-close OR-high break / OR-low check.
+- Merged #520 (shared Chromium for browser tests, slimmer shards). All 13 checks were green.
+- **Incident:** the owner turned on the "Dec 2026 CI" ruleset (06:24 UTC today) on the default branch, with required status checks and an empty bypass list. That rejected the Daily Picks backstop's `data/api/` push (GH013). Every data workflow pushes straight to the branch, so Monday's collection would have failed too. GitHub Actions can't be added as a bypass actor on this personal-account repo. Fix: the owner removed **only** "Require status checks to pass" and kept "Restrict deletions" and "Block force pushes". The failed backstop run was rerun after the change.
+- **Rule for later:** don't re-add required status checks on the default branch unless the data workflows push with a token that can bypass the rule (see CI-AUTOMERGE).
+- Sprint: closed CI-PORTS (done in #516) and removed the duplicate CI-FAST-WAITS row.
 
-**Measured (2026-12-04, bars branch W49, 59 sessions, 8,757 pick-next-day candles):** median width 0.53 ATR; <0.3: 8%, 0.3–0.5: 37%, 0.5–0.6: 18%, wider: 37%. Finviz's 10:07 High/Low vs the real candle: > 0.05 ATR off on ~1 in 4 names (why Yahoo). Finviz day high/low vs Yahoo bars with zero tolerance: ~10% false breaks; at 0.02 ATR ~1.5% (`OR_BREAK_TOL_ATR`).
-
-**Landed:**
-- `price_history.opening_range_from_chart` / `fetch_opening_ranges` (`OR_CHART_URL` range=1d 30m; reuses `archive_bars.bars_from_chart`; never fatal, circuit breaker). Live smoke from cloud: NVDA, BRK-B, SPY filled.
-- `collect_morning`: `STORE_COLUMNS` + `or_high`, `or_low` (appended last, superset-additive); `build_status_rows(opening_ranges=...)`; fetched after the scrape on both sessions.
-- PWA: `OR_TIGHT_ATR` 0.6, `OR_BREAK_TOL_ATR` 0.02, `morningOrInfo()`/`morningOrRows()` on Morning cards (all statuses) and Watch cards. Only the tight width is coloured (facts-not-advice rule). GUIDE `opening_range` + moaty-metrics entry. Release 2026.12.05.3, sw v115.
-- Docs: README params, docs/CLAUDE.md table, scripts/CLAUDE.md.
-
-**Tests:** CI-equivalent run 1007 pass, 11 fail (pre-existing: `google-genai` not installed). New `tests/test_pwa_opening_range.py` runs the page's own functions under Node (no browser; skips without node) so it stays in CI. No Playwright run here (no browser in this sandbox).
-
-**Next:** OR-FLAG-LIVE (first live run after merge). Not touched: Focus bugs, picks.csv split.
+**Next:** CI-FAST-WAITS, file by file, starting with `test_pwa_positions.py` (51 sleeps). Each sleep needs a real wait condition, and each file needs a local browser run before its PR.
 
 ---
+## 2026-12-12 — CI-FAST-WAITS: real waits in browser tests
 
-## 2026-12-05 — Opening range: Friday backfill + Watch reclaim card
+**Status:** PR open; safe to close once CI is green and it merges.
 
-**Status:** safe to close once the follow-up PR merges.
-
-**Landed:** reviewed and merged #465 (OR-FLAG). Follow-up PR: (1) `morningOrRows(pub)` added to the Watch card's reclaim layout, which #465 missed (regression test in `tests/test_pwa_opening_range.py`); (2) owner-approved one-off backfill of `or_high`/`or_low` for 2026-12-04 in all four `data/picks/sessions/*.csv` files from Yahoo 30-min bars, written through `collect_morning.write_store` (78/78 filled on both reads; verified every other field unchanged, only 2026-12-04 rows filled). Release 2026.12.05.4, sw v116.
-
-**Next:** OR-FLAG-LIVE on Monday's 10:05 run.
-
----
-
-## 2026-12-06 — Launch-ready: Coiled tightness, "Near high, extended" rename, position chips (CHIP-TIGHT)
-
-**Status:** safe to close once the PR merges.
-
-**Why:** owner asked (1) why ORKA wasn't Coiled (answer: 9.02% below its 52-week high vs the 8% cutoff; ext 2.30 passed), (2) said the amber "Extended" chip really means *extended near highs* and Coiled should imply tightening, (3) asked for more chips of the same kind.
-
-**Decided (owner yes, main chat):** Coiled adds a tightness test; chip renamed; add At high / At 20MA / Near 50MA. Weekly-vs-monthly volatility was proposed by the owner as the all-names fallback — plain W<M is true for ~90% of the pool so a ratio (<0.9) is used.
-
-**Measured (2026-12-04 pool, 273 picks, one day — no outcome study):** old Coiled = 31; 5-day mean Range/ATR < 1.0 keeps 20; tight_range_7 keeps 2 (too strict); ATR-contracting keeps 9; vol W/M median 0.77 pool / 0.86 Coiled; 51 names have no spark history but all have vol W/M (only 2 were Coiled). Chip counts: At high 16, At 20MA 25, Near 50MA 21.
-
-**Landed:** `docs/index.html` (`launchIsTight`, `computePositionChips`, `positionChipsHtml`, constants `LAUNCH_TIGHT_*`, `CHIP_AT_20MA_ATR`, `CHIP_NEAR_50MA_ATR`; filter key renamed), GUIDE (`launch_ready` edited, `position_chips` added) + `knowledge/moaty-metrics.md`, README + `docs/CLAUDE.md` tables, `releases.json` 2026.12.06, `sw.js` v117, `tests/test_pwa_launch_chips.py` (Node harness, 8 tests), `tests/test_pwa_morning.py` AAA fixture got a tight `range_atr_spark`.
-
-**Not verified here:** Playwright suites (`test_pwa_morning`, `test_pwa_watchlist`) need `playwright`, absent in this cloud session — all 107 failures are `ModuleNotFoundError`, identical before the change. Page JS syntax-checked and the new functions run under Node. Check CI.
-
-**Next:** none required. Optional: a ratio/range sparkline on the card if the owner wants tightening-over-time visible; revisit 1.0/0.9/0.5/1.0 cutoffs if the owner wants a different feel.
-
----
-
-## 2026-12-06 — Position chips use live price on Morning/Watch (CHIP-LIVE, follow-up to #468)
-
-**Status:** safe to close once the PR merges.
-
-**Why:** review of #468 found the Morning/Watch chips read the stored picks_latest row (last EOD) while the card shows the live intraday quote; the owner asked to use the live price, especially on Morning.
-
-**Landed:** `renderMorning` and `watchCardHtml` build chips from `setupRowForCard(ticker, freshRow)` (fresh Price/ATR/SMA20/SMA50/52W High over the picks row). SMA200 is not in the morning store (`SETUP_COLUMNS`), so it comes from the picks row; only its sign gates Near 50MA. Picks and Lookup remain last-close by design. GUIDE `position_chips` now lists picks/lookup/morning and says live vs last close (synced to `knowledge/moaty-metrics.md`); `releases.json` 2026.12.06.1; `sw.js` v118. Test: fixed the misleading Coiled-window test, added a source guard that chips use the live-merged row.
-
-**Not verified here:** Playwright suites (no playwright in the cloud session); no browser check of the chips on a live Morning card.
-
-**Next:** none required.
-
----
-
-## 2026-12-06 — Picks history split into monthly files (PICKS-CSV-SIZE, #455)
+- Earlier in this session: merged #475 (CI-GATES) after resolving a notes-only conflict; all 13 checks green. My advice to the owner to turn on "require status checks" caused the ruleset incident logged above (data workflows push straight to the default branch). Lesson: check who pushes to a branch before recommending a branch rule.
+- This PR: every browser test now waits for what its assertion reads instead of sleeping. New `tests/pw_waits.py` (`wait_app_ready` = first `loadAndRender()` finished: `#refresh-btn svg` not `.spinning` + `ws5ConfirmTakeIt` defined; `wait_html`; `wait_until` for captured requests; `WAIT_MS` 10 s). Short fixed waits remain only behind negative checks, each commented; the WATCHLIST-LOOP regression test keeps 1 s.
+- Local: browser suite 452 s → 111 s, 186/186 on 3 full runs; each file also passed 4–5 runs alone. `tests/browser_test_times.json` refreshed so shards stay balanced.
+- Local browser runs need `ln -s /opt/pw-browsers/chromium_headless_shell-1243 /opt/pw-browsers/chromium_headless_shell-1259` (pip playwright now expects rev 1259; session-only).
+- Gotcha: Tailwind is stubbed in some tests, so `hidden` has no CSS; wait on `classList.contains('hidden')`, not Playwright `state="hidden"`.
 
 **Status:** PR open for the owner's merge. Safe to close once it merges, ideally before Monday's 17:00 ET picks run.
 
@@ -766,3 +766,24 @@ import, add that package to `requirements-test.txt`.
 - Gotcha: Tailwind is stubbed in some tests, so `hidden` has no CSS; wait on `classList.contains('hidden')`, not Playwright `state="hidden"`.
 
 **Next:** watch the PR's shard times (expect ~1 min of tests per shard). If a shard flakes on a `wait_*` timeout, raise that one wait's condition, don't put the sleep back.
+
+---
+
+## 2026-12-12 — Autonomous sweep: year-end rollover audit (holiday label, YTD reset)
+
+**Status:** PR open (owner merges). Safe to close once it merges; should merge before 2026-12-28.
+
+- **Checked first:** live app smoke clean on all tabs, `validate_data` OK, pipeline green since 11-20 (the 12-12 10:20 UTC AI failure was the ruleset GH013; 12-11 AI already landed). Closed #509–#512 (done in #516) and #256 (Gemini 2.5 no longer used).
+- **FRESH-HOLIDAY:** `freshnessLabel()` knew weekends only, so the Monday after Christmas/New Year's and the Tuesday after a Monday holiday read red "Stale · 4d". Now counts sessions in the gap with a JS `NYSE_HOLIDAYS` (drift-guarded vs `collect.py` by `tests/test_pwa_freshness.py`). Also fixed: Sunday with Thursday data said "Weekend" (Friday missed).
+- **YTD-RESET:** Finviz YTD restarts in January; YTD rank deltas across Jan 1 would be median 49 places vs 4 (measured on 12-11 data). `compute_deltas` now blanks `rank_ytd_delta_Wd`/`perf_ytd_delta_Wd` when the lookback date is last year, `rank_trend_slope` uses this year's sessions only; Movers placeholder explains it. Rerunning 12-11: no diff.
+- **Checked, no bug:** `archive_bars` ISO week 53 (uses iso_year for folder and name); holiday guards in collect/morning/held/picks; NYSE 2027 table (fixed a wrong comment about 2027-12-31).
+- **Filed #523 HALF-DAY-PRECLOSE:** on 13:00-close days the 15:30/15:40 pre-close reads run after the close (labels only). Needs owner call.
+
+**Live checks:** 2026-12-28 header says "Holiday · data from Dec 24" in grey. 2027-01-04..08 YTD 5d deltas blank, filled from 01-11; Movers YTD shows the "restarted" message.
+
+**Same sweep, other PRs (each independent, owner merges):**
+- **#525** (tier auto): fixes the `test_pwa_manual_entry` CI flake (form opened before the three worker fetches settled and re-rendered it). It hit #524 shard 3 and #527 shard 3; reruns passed.
+- **#526** TAXONOMY-DRIFT (#265): `validate_data.py` now fails when the newest date has a sector/industry name missing from `finviz_sector_industry_map.json` (fix: re-run `seed_taxonomy.py`).
+- **#527** CI-LINT-2: ruff now also checks F401/F541/F841/B023; 35 findings fixed (two real late-binding closures in `archive_bars.py`/`picks_metrics.py`, both made explicit).
+- **#528** (#274): picks gate window 120 min confirmed sufficient from 79 EOD runs (finish p95 5.3 min after 17:00, longest run 11.7 min). Docs only.
+- **Not touched, owner's call:** 12 stale open PRs (#362 #361 #358 #357 #278 #277 #172 #148 #146 #95 #76 #55); #357/#358 (WS5-4b) hold real unmerged work.
