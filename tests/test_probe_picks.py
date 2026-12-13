@@ -10,16 +10,13 @@ Covers:
 """
 
 import csv
-import io
 import json
 from pathlib import Path
 
-import pytest
 
 # ---------------------------------------------------------------------------
 # Import the module under test (Playwright is NOT imported at module level)
 # ---------------------------------------------------------------------------
-import importlib
 import sys
 
 # probe_picks imports playwright inside main() only — safe to import here.
@@ -32,7 +29,6 @@ from probe_picks import (
     SCREENER_TABLE_SELECTOR,
     EXPECTED_COL_COUNT,
     EXPECTED_COL_0,
-    GOLDEN_HEADER_PATH,
     HEADER_LABEL_ALIASES,
 )
 

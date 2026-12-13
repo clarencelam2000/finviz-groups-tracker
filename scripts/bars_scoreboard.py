@@ -45,7 +45,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -503,7 +503,6 @@ def spy_context(spy: pd.DataFrame, dates):
         path = np.abs(w).sum()
         eff[spy.index[i]] = abs(np.prod(1 + w) - 1) / path if path else np.nan
     chg = np.sign(spy["c"] - spy["c"].shift(PHASE_LOOKBACK))
-    runs, cur, start = {}, None, None
     idx = list(spy.index)
     labels = {}
     counts = {"up": 0, "down": 0}

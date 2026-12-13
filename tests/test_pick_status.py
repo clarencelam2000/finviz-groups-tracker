@@ -4,7 +4,6 @@ No I/O, no playwright import — safe to run everywhere including CI's default
 `pytest tests/` invocation (not on the Playwright ignore list).
 """
 
-import math
 import sys
 from pathlib import Path
 

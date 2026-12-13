@@ -19,7 +19,6 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 BASE_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(BASE_DIR / "scripts"))
@@ -43,7 +42,6 @@ from collect_picks import (
     TICKER_DUP_RATE_MAX,
     TICKER_SHORT_RATE_MAX,
     HEADER_MISSING_ABORT_FRAC,
-    _PCTILE_CUTOFF,
 )
 from picks_config import (
     SELECTOR_VERSION,

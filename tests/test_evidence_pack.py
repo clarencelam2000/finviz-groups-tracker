@@ -21,7 +21,6 @@ from evidence_pack import (  # noqa: E402
     build_morning_card,
     build_morning_triage,
     canonical,
-    pack_hash,
     prompt_parts,
     validate,
     validate_with_retry,

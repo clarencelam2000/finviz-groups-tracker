@@ -325,7 +325,6 @@ def test_watchlist_edit_level_stays_inline_no_tab_switch(server):
         wait_html(page, "#watchlist-section", "Level of interest")
 
         # Still on the Morning tab — the whole point of this fix (was switchTab('positions')).
-        morning_content = page.locator("#morning-content, [data-tab-content='morning']")
         assert page.locator("#watchlist-section").is_visible()
         html = page.inner_html("#watchlist-section")
         assert 'id="quickwatch-panel-qw_watch_ANET"' in html

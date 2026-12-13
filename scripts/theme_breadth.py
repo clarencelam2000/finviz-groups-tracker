@@ -47,13 +47,12 @@ import argparse
 import csv
 import html as htmllib
 import json
-import math
 import re
 import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import numpy as np

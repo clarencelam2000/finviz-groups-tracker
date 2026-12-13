@@ -205,17 +205,17 @@ class TestFocusLiquidityAndEarningsScoring:
                 return row.locator("span:has-text('E')").count()
 
             assert badge_count_for("IMMCO") >= 1, "Imminent earnings should show the collapsed-row badge"
-            imm_badge = page.locator(f"text=IMMCO").locator(
+            imm_badge = page.locator("text=IMMCO").locator(
                 "xpath=ancestor::div[contains(@onclick,'__togglePickRow')]//span[contains(@class,'bg-red-900')]"
             )
             assert imm_badge.count() >= 1, "Expected a red earnings badge on the imminent-earnings row"
 
-            cauc_badge = page.locator(f"text=CAUTCO").locator(
+            cauc_badge = page.locator("text=CAUTCO").locator(
                 "xpath=ancestor::div[contains(@onclick,'__togglePickRow')]//span[contains(@class,'bg-red-900')]"
             )
             assert cauc_badge.count() == 0, "Caution-tier earnings should NOT show the collapsed-row badge"
 
-            noe_badge = page.locator(f"text=NOECO").locator(
+            noe_badge = page.locator("text=NOECO").locator(
                 "xpath=ancestor::div[contains(@onclick,'__togglePickRow')]//span[contains(@class,'bg-red-900')]"
             )
             assert noe_badge.count() == 0, "No known earnings should NOT show the collapsed-row badge"

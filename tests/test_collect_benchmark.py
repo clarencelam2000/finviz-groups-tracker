@@ -12,7 +12,6 @@ import scripts.collect as collect_module
 from scripts.collect import (
     BENCH_CSV_COLUMNS,
     BENCH_FIELD_MAP,
-    BENCH_LABEL_MAP,
     _evict_bench_row,
     _migrate_bench_header,
     _normalize_bench_label,

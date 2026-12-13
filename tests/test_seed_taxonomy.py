@@ -1,7 +1,5 @@
 """Tests for scripts/seed_taxonomy.py — parse_sector_industry_map and cross_validate."""
 
-import csv
-import json
 import pytest
 from pathlib import Path
 
