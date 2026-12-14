@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemini model audit</title>
+<meta name="claude:search" content="A one-page audit comparing four Gemini models for an app's daily AI summaries: cost per run, monthly cost, speed and answer accuracy from a live side-by-side test. Bar charts and a recommendation, like a short decision memo.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--soft:light-dark(#b9dde9,#123f52);--hot:#ff2e7e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:32px 18px 60px}
+h1,h2{font-family:'Space Grotesk',sans-serif;font-weight:500;line-height:1.05}
+h1{font-size:clamp(32px,6vw,50px);margin:0 0 14px}h2{font-size:26px;margin:40px 0 12px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:24px 0}
+.big div{background:var(--soft);padding:16px}.big b{display:block;font:500 34px 'Space Grotesk'}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 80px;gap:10px;align-items:center;margin:6px 0}
+.bar{height:22px;background:var(--ink)}.bar.h{background:var(--hot)}
+table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid var(--soft);text-align:left}
+.scroll{overflow-x:auto}small{opacity:.8}
+</style></head><body><main>
+<h1>Stay on Gemini 3.8 Flash. Hydrogen costs about 2.2× as much for answers that read the same.</h1>
+<p>On 2026-12-14 I sent all 10 of the app's daily AI prompts, with the 2026-12-11 data, to four models through the same Vertex key and code the job uses. All four answered with correct numbers and passed the brief's checks. The difference is cost: at the same <code>low</code> thinking setting, Hydrogen spent about 10× as many hidden "thinking" tokens as 3.8 Flash (6,625 vs 665).</p>
+<div class="big"><div><b>$0.75</b>a month now (3.8 Flash, intro price)</div><div><b>$1.50</b>a month from Jan 1 (price doubles; already in the cost meter)</div><div><b>$3.35</b>a month if we moved to Hydrogen</div></div>
+<h2>Monthly cost from Jan 2027, at today's run rate</h2>
+<div id="bars"></div>
+<small>From the full 10-call test run, scaled to December's real spend ($0.32 over 24 runs). The $10 monthly credit is shared with other projects.</small>
+<h2>Test results</h2>
+<div class="scroll"><table><tr><th>Model</th><th>Cost per full run (Jan)</th><th>Thinking tokens</th><th>Time for 10 calls</th><th>Numbers not in input</th><th>Brief</th></tr>
+<tr><td>3.8 Flash (now)</td><td>$0.037</td><td>665</td><td>103 s</td><td>1 of 193</td><td>Good</td></tr>
+<tr><td>4 Hydrogen</td><td>$0.083</td><td>6,625</td><td>127 s</td><td>1 of 246</td><td>Good; adds counts per group</td></tr>
+<tr><td>3.5 Flash-Lite</td><td>$0.012</td><td>1,861</td><td>54 s</td><td>0 of 160</td><td>Weaker: missed the main sector story, awkward Watch line</td></tr>
+<tr><td>4 Carbon</td><td>$0.089</td><td>not reported</td><td>142 s</td><td>0 of 246</td><td>Good; 1 call dropped</td></tr></table></div>
+<p><small>"Numbers not in input" counts figures in the answer that the input doesn't contain. Each model ran once, on one day's data: this shows cost and fit, not a ranking of quality.</small></p>
+<h2>What would change this</h2>
+<p>Switching only pays off if you want richer prose and accept about +$1.85 a month. The bigger saving is the Flex tier, which Google lists at half price for 3.8 Flash. The job isn't time-critical, but I haven't confirmed that Vertex offers Flex, so it's a follow-up. Gemini 4 Argon shuts down on Dec 15; we don't use it.</p>
+</main><script>{const d=[["3.8 Flash",1.5],["4 Hydrogen",3.35,1],["3.5 Flash-Lite",.5],["4 Carbon",3.6]];document.getElementById('bars').innerHTML=d.map(([n,v,h])=>`<div class="row"><span>${n}</span><div class="bar${h?' h':''}" style="width:${v/3.6*100}%"></div><span>$${v.toFixed(2)}</span></div>`).join('')}</script></body></html>

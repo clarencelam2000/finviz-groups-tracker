@@ -181,6 +181,8 @@ shipped 2026-09-17. Remaining fast-follow items:
 
 #### AI spend controls (AI-WALLET, 2026-09-10)
 
+- [ ] **AI-FLEX** (2026-12-14, from AI-MODEL-AUDIT): check whether Vertex offers Gemini's Flex/Batch tier for `gemini-3.8-flash` (half price on AI Studio). If it does, try it on the daily job, which isn't latency-sensitive: saves ~$0.75/mo after the 2027-01-01 price rise. See `knowledge/ai-model-audit-2026-12.md`.
+
 Protect the shared $10/mo Gemini credit now that the $300 free-trial credits are expiring.
 Wallet core shipped on `claude/amazing-wozniak-vc8hwi` (see session notes 2026-09-10). Two
 user-facing PWA items deferred here because they need a real-browser check not reliable in a
