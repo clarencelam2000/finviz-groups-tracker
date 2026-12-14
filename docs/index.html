@@ -111,18 +111,22 @@
   </div>
 
   <!-- Tab bar -->
-  <nav id="tab-bar" class="sticky z-20 flex bg-slate-800 border-b border-slate-700 text-xs font-medium"
+  <!-- TAB-SCROLL (2026-12-14): 10 tabs don't fit a 390px phone at flex-1 (39px each), so labels
+       ran together, "vs Mkt" wrapped and "Positions" was cut off. Tabs now keep their natural
+       width (px-3, nowrap) and the bar scrolls sideways; on a wide screen flex-auto still fills
+       the row. switchTab() scrolls the active tab into view (scrollActiveTabIntoView). -->
+  <nav id="tab-bar" class="sticky z-20 flex overflow-x-auto scrollbar-none bg-slate-800 border-b border-slate-700 text-xs font-medium"
        style="top: calc(env(safe-area-inset-top) + 58px)">
-    <button class="tab-btn flex-1 py-2.5 tab-active" data-tab="today">Today</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="movers">Movers</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="momentum">Momentum</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="strength">Strength</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="vsmarket">vs Mkt</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="ai">AI</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="lookup">Lookup</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="picks">Picks</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="morning">Morning</button>
-    <button class="tab-btn flex-1 py-2.5 text-slate-400" data-tab="positions">Positions</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap tab-active" data-tab="today">Today</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="movers">Movers</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="momentum">Momentum</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="strength">Strength</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="vsmarket">vs Mkt</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="ai">AI</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lookup">Lookup</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="picks">Picks</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="morning">Morning</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="positions">Positions</button>
   </nav>
 
   <main>
@@ -246,8 +250,9 @@
       </div>
       <!-- RS strength / Leading-Lagging sub-toggle (RS-SPARSE) -->
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
-        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-mview="score">RS strength</button>
-        <button class="vsmarket-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-mview="regime">Leading / Lagging</button>
+        <button class="vsmarket-view-btn flex-auto px-2 py-2 rounded-md text-sm font-medium whitespace-nowrap bg-slate-600 text-white transition-colors" data-mview="score">RS strength</button>
+        <button class="vsmarket-view-btn flex-auto px-2 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400 transition-colors" data-mview="regime">Leading / Lagging</button>
+        <button class="vsmarket-view-btn flex-auto px-2 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400 transition-colors" data-mview="map">Map</button>
       </div>
       <p id="vsmarket-tab-desc" class="text-xs text-slate-500 mb-3">How far this group is ahead of (+) or behind (−) the S&amp;P 500, averaged over week → 1 year with each timeframe scaled to one month.</p>
       <button id="vsmarket-why-link" class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_strength')">ⓘ What is RS strength? →</button>
@@ -530,6 +535,9 @@
       breadthTimeframe: 'week',  // 'week' | 'month' | 'quarter' | 'half'
       momentumView: 'momentum',
       vsMarketView: 'score',
+      rotmapTrail: 10,      // ROTMAP trail length in sessions (key of ROTMAP_TRAILS)
+      rotmapSector: 'All',  // ROTMAP industries sector filter ('All' = dots only, no trails)
+      rotmapFocus: null,    // ROTMAP group whose trail is highlighted (tap a dot; tap again to clear)
       moversRankDim: 'ytd',  // 'ytd' | 'month' | 'week' — which rank column movers tracks
       topN: 20,
       data: {
@@ -1110,6 +1118,9 @@
         { id: 'rs_quadrant', label: 'Leading / Emerging / Weakening / Lagging', tabs: ['vsmarket', 'strength', 'lookup'],
           oneLiner: 'Whether this group is ahead of the S&P 500 recently and long-term: Leading (both), Emerging (recent only), Weakening (long-term only), Lagging (neither).',
           detail: 'Recent = average month-scaled RS spread over week + month; long-term = over 3mo + 6mo + 1yr (see RS strength). Each side is ahead when above zero, i.e. above SPY. Replaces Emerging / Fading, which counted timeframes and could call a group Fading while it was well ahead of the market.' },
+        { id: 'rotation_map', label: 'Rotation map', tabs: ['vsmarket'],
+          oneLiner: 'Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions.',
+          detail: 'Same two numbers as Leading / Lagging: recent = average month-scaled RS spread over week + month (y), long-term = over 3mo + 6mo + 1yr (x); the centre lines are SPY. The four corners are the four labels. The trail joins where the group sat over the last 5, 10 or 20 sessions (longer trails plot every 2nd or 4th session), newest = the big dot. A full turn runs Lagging → Emerging → Leading → Weakening, i.e. clockwise. Axes zoom to fit most groups; a hollow dot is beyond the edge. Tap a dot to highlight its trail (tap again to clear); the strip under the chart opens Lookup. Industries: pick a sector to see trails and names. The list under the chart shows which groups changed quadrant between the start of the trail and today. Computed in the app from deltas.csv, nothing stored.' },
         { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['picks'],
           oneLiner: 'How broadly this group beats the S&P 500 across every timeframe at once, from 0 to 100%.',
           detail: 'Fraction of 6 timeframes (wk/mo/qtr/6mo/yr/ytd) where the group\'s RS spread (group perf − SPY perf) is positive. Day excluded as too noisy. 100% = outperforming in every horizon. No longer shown in the app (replaced by RS strength); still used as an entry test by three Picks buckets.' },
@@ -1135,8 +1146,8 @@
           oneLiner: 'This group\'s RS spread just flipped from lagging to beating the market within the last 5 sessions — a rotation trigger.',
           detail: '1 when rs_month crossed from ≤ 0 to > 0 within the last 5 trading sessions. Today must be positive; at least one prior session in the window must have been ≤ 0. 0 if the group has been above 0 throughout, or if today\'s RS is non-positive.' },
         { id: 'atr_ext_50', label: 'ATR extension (×50MA)', tabs: ['picks'],
-          oneLiner: "How many ATR multiples above its 50-day MA the stock is — the rubber-band stretch: ≤5× is actionable, ≥8× is a trim candidate.",
-          detail: '(Price − 50MA_price) / ATR. Finviz SMA50 = % above 50MA; reconstruct 50MA_price = Price / (1 + SMA50/100). Color-banded: emerald ≤5×, amber 5–8×, red ≥8×. Formula from CEO / Ariel Hernandez (Phase 3a).' },
+          oneLiner: "How many ATR multiples above its 50-day MA the stock is — the rubber-band stretch: ≤4× is actionable, ≥8× is a trim candidate.",
+          detail: '(Price − 50MA_price) / ATR. Finviz SMA50 = % above 50MA; reconstruct 50MA_price = Price / (1 + SMA50/100). Color-banded: emerald ≤4×, amber 4–8×, red ≥8× (ATR_EXT_ACTIONABLE / ATR_EXT_TRIM). Formula from CEO / Ariel Hernandez (Phase 3a).' },
         { id: 'launch_ready', label: 'Launch-ready', tabs: ['picks'],
           oneLiner: "Whether a stock is coiled just under its 52-week high (little overhead supply), not stretched, with a quiet recent range — green Coiled is the setup; amber Near high, extended has already run; red Overhead has a wall of sellers above.",
           detail: 'ohMag = % below the 52-week high (from Finviz \'52W High\'); ext = atr_ext_50. Coiled: ohMag ≤ 8%, 0 < ext ≤ 3×, and tight — the average of the last 5 days\' Day range / ATR is under 1.0 (or, for names with under 3 days of range history, Finviz weekly volatility ÷ monthly volatility is under 0.9). Near high, extended: ohMag ≤ 8% and ext > 3× (a stock extended but not near its high gets no chip here). Overhead: ohMag > 20%. Otherwise no chip. Display-only — does not feed Focus scoring or sorting (LAUNCH_NEAR_HIGH_PCT / LAUNCH_CALM_EXT_MAX / LAUNCH_OVERHEAD_PCT / LAUNCH_TIGHT_RANGE_ATR / LAUNCH_TIGHT_VOL_RATIO).' },
@@ -1302,7 +1313,7 @@
         // Accept any Nd pattern; corrected against actual windows after CSV loads.
         if (p.lookback && /^\d+d$/.test(p.lookback)) state.lookback = p.lookback;
         if (['momentum','rotation'].includes(p.momentumView)) state.momentumView = p.momentumView;
-        if (['score','regime'].includes(p.vsMarketView)) state.vsMarketView = p.vsMarketView;
+        if (['score','regime','map'].includes(p.vsMarketView)) state.vsMarketView = p.vsMarketView;
       } catch(e) {}
     }
 
@@ -3385,7 +3396,11 @@
         return;
       }
 
-      if (state.vsMarketView === 'regime') {
+      if (state.vsMarketView === 'map') {
+        if (descEl) descEl.textContent = 'Every group placed by how far it is ahead of (+) or behind (−) the S&P 500 recently (up) and long-term (right), with a trail of where it was. A full turn runs Lagging → Emerging → Leading → Weakening (clockwise).';
+        if (whyEl)  { whyEl.textContent = 'ⓘ How to read the rotation map →'; whyEl.onclick = () => __openHub('guide','rotation_map'); }
+        renderRotationMap(state.data[state.group].deltaAll || delta, container);
+      } else if (state.vsMarketView === 'regime') {
         if (descEl) descEl.textContent = 'Ahead of or behind the S&P 500 recently (week + month) and long-term (3mo + 6mo + 1yr), sized by how far — not just how many timeframes.';
         if (whyEl)  { whyEl.textContent = 'ⓘ What do Leading / Emerging / Weakening / Lagging mean? →'; whyEl.onclick = () => __openHub('guide','rs_quadrant'); }
         renderRsRegime(delta, container);
@@ -3507,6 +3522,210 @@
 
       // Emerging first: it is the rotation read this view exists for.
       container.innerHTML = ['emerging', 'leading', 'weakening', 'lagging'].map(section).join('') + noHistory;
+    }
+
+    // ── Rotation map (ROTMAP, 2026-12-14) ─────────────────────────────────
+    // Relative-rotation-style scatter of every group vs the S&P 500 on the same two axes as
+    // rsQuadrant(): x = long-term month-scaled RS (3mo + 6mo + 1yr), y = recent (wk + mo). The
+    // quadrants are exactly the Leading / Emerging / Weakening / Lagging labels. Each group carries
+    // a trail of where it sat over the last ROTMAP trail sessions, so a turn (e.g. Lagging →
+    // Emerging) is visible as movement, not just a label flip. Facts only: positions, trails and
+    // the list of quadrant changes — no verdicts. Pure client-side from industries/sectors
+    // deltaAll (rs_* columns already in deltas.csv); nothing stored.
+    //
+    // ROTMAP_TRAILS: trail length (sessions) → plot every Nth session. The recent side is
+    // week-heavy and moves a lot day to day, so longer trails are thinned to ~6 points to stay
+    // readable. Display only.
+    const ROTMAP_TRAILS = { 5: 1, 10: 2, 20: 4 };
+    const ROTMAP_DEFAULT_TRAIL = 10;
+    // Axis half-width = this quantile of |value| across the plotted points (× ROTMAP_AXIS_PAD),
+    // so one outlier can't squash everything into the centre. Points beyond it are pinned to the
+    // edge and drawn hollow. Display only.
+    const ROTMAP_AXIS_QUANTILE = 0.95;
+    const ROTMAP_AXIS_PAD = 1.15;
+    const ROTMAP_AXIS_MIN = 2;          // pp; floor so a quiet day doesn't zoom into noise
+    const ROTMAP_LABEL_MAX = 16;        // chars of a group name shown beside its dot
+    const ROTMAP_MOVED_SHOWN = 10;      // "changed quadrant" rows shown before "Show all N"; display only
+    const ROTMAP_FILL = { leading: '#10b981', emerging: '#22c55e', weakening: '#f97316', lagging: '#ef4444' };
+
+    // Points for each group over the trail: [{ date, x, y }] oldest → newest, newest = latest date.
+    // Dates come from the delta history itself (sessions with any RS data), stepping back by
+    // `step`, so gaps in one group's rows don't shift the others.
+    function rotmapSeries(deltaAll, trail, step) {
+      const byDate = new Map();
+      (deltaAll || []).forEach(r => {
+        if (!r || !r.date) return;
+        if (!byDate.has(r.date)) byDate.set(r.date, []);
+        byDate.get(r.date).push(r);
+      });
+      const dates = [...byDate.keys()].sort()
+        .filter(d => byDate.get(d).some(r => rsQuadrant(r) !== null));
+      if (!dates.length) return { dates: [], series: {} };
+      const picked = [];
+      for (let i = dates.length - 1; i >= 0 && dates.length - 1 - i <= trail; i -= step) picked.unshift(dates[i]);
+      const series = {};
+      picked.forEach(d => byDate.get(d).forEach(r => {
+        const q = rsQuadrant(r);
+        if (!q) return;
+        (series[r.name] = series[r.name] || []).push({ date: d, x: q.long, y: q.short, key: q.key });
+      }));
+      const last = picked[picked.length - 1];
+      Object.keys(series).forEach(n => {   // a group must be on the newest date to be drawn
+        const pts = series[n];
+        if (pts[pts.length - 1].date !== last) delete series[n];
+      });
+      return { dates: picked, series };
+    }
+
+    function rotmapAxisLimit(values) {
+      const abs = values.map(Math.abs).filter(Number.isFinite).sort((a, b) => a - b);
+      if (!abs.length) return ROTMAP_AXIS_MIN;
+      const q = abs[Math.min(abs.length - 1, Math.floor(ROTMAP_AXIS_QUANTILE * (abs.length - 1)))];
+      return Math.max(ROTMAP_AXIS_MIN, q * ROTMAP_AXIS_PAD);
+    }
+
+    function rotmapSvg(series, { trails, labels, focus }) {
+      const W = 340, H = 340, P = 14;
+      const names = Object.keys(series);
+      const all = names.flatMap(n => series[n]);
+      const lim = Math.max(rotmapAxisLimit(all.map(p => p.x)), rotmapAxisLimit(all.map(p => p.y)));
+      const sx = v => P + (Math.max(-lim, Math.min(lim, v)) + lim) / (2 * lim) * (W - 2 * P);
+      const sy = v => H - P - (Math.max(-lim, Math.min(lim, v)) + lim) / (2 * lim) * (H - 2 * P);
+      const out = v => Math.abs(v) > lim;
+      const cx = sx(0), cy = sy(0);
+      const quad = (x, y, w, h, key) =>
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${ROTMAP_FILL[key]}" fill-opacity="0.07"/>`;
+      const corner = (x, y, anchor, key) =>
+        `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="${ROTMAP_FILL[key]}" fill-opacity="0.8">${RS_QUADRANT_META[key].label}</text>`;
+      const order = focus && names.includes(focus) ? [...names.filter(n => n !== focus), focus] : names;
+      const groups = order.map(n => {
+        const pts = series[n];
+        const head = pts[pts.length - 1];
+        const col = ROTMAP_FILL[head.key];
+        const hx = sx(head.x), hy = sy(head.y);
+        const isFocus = focus === n;
+        const showTrail = trails || isFocus;
+        let g = '';
+        if (showTrail && pts.length > 1) {
+          g += `<polyline points="${pts.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-opacity="${isFocus ? 0.95 : 0.4}" stroke-width="${isFocus ? 2.5 : 1.25}" stroke-linejoin="round"/>`;
+          g += pts.slice(0, -1).map((p, i) =>
+            `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2" fill="${col}" fill-opacity="${(0.2 + 0.5 * i / pts.length).toFixed(2)}"/>`).join('');
+        }
+        const pinned = out(head.x) || out(head.y);
+        g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${isFocus ? 6 : trails ? 4.5 : 3.5}" ${pinned ? `fill="#0f172a" stroke="${col}" stroke-width="1.5"` : `fill="${col}"`}/>`;
+        g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="11" fill="transparent"/>`;  // tap target
+        if (labels || isFocus) {
+          const short = n.length > ROTMAP_LABEL_MAX ? n.slice(0, ROTMAP_LABEL_MAX - 1) + '…' : n;
+          const right = hx < W - 90;
+          g += `<text x="${(hx + (right ? 7 : -7)).toFixed(1)}" y="${(hy + 3.5).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}" font-size="10" fill="#e2e8f0" paint-order="stroke" stroke="#0f172a" stroke-width="3">${escapeHtml(short)}</text>`;
+        }
+        // Tap = highlight this trail (renderRotationMap); the info strip under the chart links to Lookup.
+        const dim = focus && !isFocus ? ' opacity="0.18"' : '';
+        return `<g class="rotmap-group" data-rotmap-name="${escapeHtml(n)}"${dim} style="cursor:pointer"><title>${escapeHtml(n)} · recent ${fmtRsPp(head.y)} · long-term ${fmtRsPp(head.x)}</title>${g}</g>`;
+      }).join('');
+      return `
+        <svg id="rotmap-svg" viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none" role="img" aria-label="Rotation map vs the S&amp;P 500">
+          ${quad(cx, P, W - P - cx, cy - P, 'leading')}${quad(P, P, cx - P, cy - P, 'emerging')}
+          ${quad(cx, cy, W - P - cx, H - P - cy, 'weakening')}${quad(P, cy, cx - P, H - P - cy, 'lagging')}
+          <line x1="${P}" y1="${cy}" x2="${W - P}" y2="${cy}" stroke="#64748b" stroke-width="1"/>
+          <line x1="${cx}" y1="${P}" x2="${cx}" y2="${H - P}" stroke="#64748b" stroke-width="1"/>
+          ${corner(W - P - 4, P + 13, 'end', 'leading')}${corner(P + 4, P + 13, 'start', 'emerging')}
+          ${corner(W - P - 4, H - P - 6, 'end', 'weakening')}${corner(P + 4, H - P - 6, 'start', 'lagging')}
+          <text x="${cx + 4}" y="${cy - 4}" font-size="9" fill="#94a3b8">SPY</text>
+          ${groups}
+        </svg>
+        <div class="flex justify-between text-[0.65rem] text-slate-500 mt-1 px-1">
+          <span>↑ ahead recently (wk + mo)</span><span>ahead long-term (3mo–1yr) →</span>
+        </div>
+        <p class="text-[0.65rem] text-slate-600 text-center mt-0.5">Axes ±${lim.toFixed(1)}pp month-scaled vs SPY · hollow dot = beyond the edge</p>`;
+    }
+
+    function renderRotationMap(deltaAll, container) {
+      const trail = ROTMAP_TRAILS[state.rotmapTrail] ? state.rotmapTrail : ROTMAP_DEFAULT_TRAIL;
+      const { dates, series } = rotmapSeries(deltaAll, trail, ROTMAP_TRAILS[trail]);
+      const isInd = state.group === 'industries';
+      const tax = state.taxonomy;
+      if (isInd && tax === null) {   // sector chips need the taxonomy; load once, then redraw
+        loadTaxonomy().then(() => { if (state.tab === 'vsmarket' && state.vsMarketView === 'map') renderVsMarket(); });
+      }
+      const sectors = isInd && tax ? Object.keys(tax).sort() : [];
+      const sector = isInd && sectors.includes(state.rotmapSector) ? state.rotmapSector : 'All';
+      let shown = series;
+      if (isInd && sector !== 'All') {
+        const keep = new Set(tax[sector] || []);
+        shown = Object.fromEntries(Object.entries(series).filter(([n]) => keep.has(n)));
+      }
+      const names = Object.keys(shown);
+      if (!dates.length || !names.length) {
+        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No RS history to plot yet.</p>';
+        return;
+      }
+      // Industries with no sector picked: 140+ trails are unreadable, so dots only.
+      const crowded = isInd && sector === 'All';
+      const focus = names.includes(state.rotmapFocus) ? state.rotmapFocus : null;
+      let focusHtml = '';
+      if (focus) {
+        const pts = shown[focus], h = pts[pts.length - 1], f = pts[0];
+        focusHtml = `
+          <div id="rotmap-focus" class="flex items-center justify-between gap-2 mt-2 rounded-lg px-3 py-2 bg-slate-800 border border-slate-600 cursor-pointer active:opacity-75" data-group-name="${escapeHtml(focus)}">
+            <div class="min-w-0">
+              <div class="text-sm font-medium text-white truncate">${escapeHtml(focus)}</div>
+              <div class="text-xs text-slate-400">Recent ${fmtRsPp(h.y)} · Long-term ${fmtRsPp(h.x)} · <span class="${RS_QUADRANT_META[f.key].head}">${RS_QUADRANT_META[f.key].label}</span> → <span class="${RS_QUADRANT_META[h.key].head}">${RS_QUADRANT_META[h.key].label}</span></div>
+            </div>
+            <span class="text-xs text-sky-400 whitespace-nowrap">Look up ›</span>
+          </div>`;
+      }
+      const chip = (attr, val, label, active) =>
+        `<button class="rotmap-chip px-2.5 py-1 rounded-full text-xs whitespace-nowrap ${active ? 'bg-slate-600 text-white' : 'bg-slate-800 text-slate-400'}" ${attr}="${escapeHtml(String(val))}">${escapeHtml(label)}</button>`;
+      const trailChips = Object.keys(ROTMAP_TRAILS).map(Number)
+        .map(t => chip('data-rotmap-trail', t, `${t} sessions`, t === trail)).join('');
+      const sectorChips = isInd && sectors.length
+        ? `<div class="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 mb-2">${['All', ...sectors].map(s => chip('data-rotmap-sector', s, s, s === sector)).join('')}</div>`
+        : '';
+      const fmtD = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+      // Quadrant changes over the trail (first plotted point → today).
+      const ORDER = ['leading', 'emerging', 'weakening', 'lagging'];   // list order of the destination
+      const moved = names.map(n => ({ n, from: shown[n][0].key, to: shown[n][shown[n].length - 1].key, y: shown[n][shown[n].length - 1].y }))
+        .filter(m => m.from !== m.to)
+        .sort((a, b) => ORDER.indexOf(a.to) - ORDER.indexOf(b.to) || b.y - a.y);
+      // Long lists (All industries can be 60+) show the first ROTMAP_MOVED_SHOWN with a "show all".
+      const movedRow = m => `
+            <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-700/60 last:border-0 cursor-pointer active:opacity-75" data-group-name="${escapeHtml(m.n)}">
+              <span class="text-sm text-white truncate">${escapeHtml(m.n)}</span>
+              <span class="text-xs whitespace-nowrap"><span class="${RS_QUADRANT_META[m.from].head}">${RS_QUADRANT_META[m.from].label}</span><span class="text-slate-500"> → </span><span class="${RS_QUADRANT_META[m.to].head} font-semibold">${RS_QUADRANT_META[m.to].label}</span><span class="text-slate-600 ml-1">›</span></span>
+            </div>`;
+      const movedHtml = !moved.length
+        ? '<p class="text-xs text-slate-500 py-1">No group changed quadrant over this trail.</p>'
+        : moved.length <= ROTMAP_MOVED_SHOWN
+          ? moved.map(movedRow).join('')
+          : moved.slice(0, ROTMAP_MOVED_SHOWN).map(movedRow).join('')
+            + `<details><summary class="text-xs text-sky-400 py-2">Show all ${moved.length}</summary>${moved.slice(ROTMAP_MOVED_SHOWN).map(movedRow).join('')}</details>`;
+      container.innerHTML = `
+        <div class="flex items-center gap-1.5 mb-2"><span class="text-xs text-slate-500 mr-1">Trail</span>${trailChips}</div>
+        ${sectorChips}
+        <div id="rotmap" class="rounded-xl p-2 bg-slate-900 border border-slate-700">
+          ${rotmapSvg(shown, { trails: !crowded, labels: !crowded, focus })}
+        </div>
+        ${focusHtml}
+        <p class="text-xs text-slate-500 mt-2">${names.length} ${isInd ? 'industries' : 'sectors'} · trail ${fmtD(dates[0])} → ${fmtD(dates[dates.length - 1])}${ROTMAP_TRAILS[trail] > 1 ? `, a dot every ${ROTMAP_TRAILS[trail]} sessions` : ''}${crowded ? ' · pick a sector to see trails and names' : ''} · tap a dot to highlight its trail</p>
+        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-4 mb-1">Changed quadrant since ${fmtD(dates[0])} (${moved.length})</h3>
+        <div id="rotmap-moved" class="rounded-xl px-3 py-1 bg-slate-800 border border-slate-700">${movedHtml}</div>`;
+      const svgEl = container.querySelector('#rotmap-svg');
+      if (svgEl) svgEl.addEventListener('click', e => {
+        const g = e.target.closest('[data-rotmap-name]');
+        state.rotmapFocus = g && g.dataset.rotmapName !== state.rotmapFocus ? g.dataset.rotmapName : null;
+        renderVsMarket();
+      });
+      container.querySelectorAll('[data-rotmap-trail]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        state.rotmapTrail = Number(b.dataset.rotmapTrail);
+        renderVsMarket();
+      }));
+      container.querySelectorAll('[data-rotmap-sector]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        state.rotmapSector = b.dataset.rotmapSector;
+        renderVsMarket();
+      }));
     }
 
     // ── Render: AI Insights ────────────────────────────────────────────────
@@ -6948,7 +7167,7 @@
       }
 
       const allNote = `<div class="mb-4 px-3 py-2.5 bg-slate-800/60 border border-slate-700/40 rounded-lg text-xs text-slate-400 leading-relaxed">
-        Stocks from today's leading and emerging industry groups — sectors showing sustained relative strength vs. the S&P 500. Every name is above its 50-day moving average. Browse the full universe here by group, or switch to <strong class="text-white">Focus ★</strong> for today's highest-conviction setups ranked by quality score.
+        Stocks from today's leading and emerging industry groups — sectors showing sustained relative strength vs. the S&P 500. Each group's names are mid-cap and up, trade 100K+ shares a day and sit more than 20% above their 52-week low; some are below their 50-day average (the row shows it). Browse the full universe here by group, or switch to <strong class="text-white">Focus ★</strong> for today's highest-conviction setups ranked by quality score.
       </div>`;
 
       // Reason chips per group header — same CATEGORY_LABEL/CATEGORY_CHIP_CLS chips
@@ -10849,6 +11068,23 @@
     // links threw ReferenceError. Expose it (function declarations hoist, so this is safe here).
     window.switchTab = switchTab;
 
+    // TAB-SCROLL: the tab bar scrolls sideways on a phone. Bring the active tab fully into view
+    // (with a little margin so the next tab peeks out). Only the bar's own scrollLeft moves —
+    // never the page (scrollIntoView could also scroll the window vertically).
+    const TAB_SCROLL_MARGIN_PX = 24;  // space left beside the active tab after scrolling; display only
+    function scrollActiveTabIntoView() {
+      const bar = document.getElementById('tab-bar');
+      const btn = bar && bar.querySelector('.tab-btn.tab-active');
+      if (!bar || !btn || bar.scrollWidth <= bar.clientWidth) return;
+      const bRect = btn.getBoundingClientRect(), barRect = bar.getBoundingClientRect();
+      const left = bRect.left - barRect.left + bar.scrollLeft, right = left + bRect.width;
+      if (left < bar.scrollLeft + TAB_SCROLL_MARGIN_PX) {
+        bar.scrollLeft = Math.max(0, left - TAB_SCROLL_MARGIN_PX);
+      } else if (right > bar.scrollLeft + bar.clientWidth - TAB_SCROLL_MARGIN_PX) {
+        bar.scrollLeft = right - bar.clientWidth + TAB_SCROLL_MARGIN_PX;
+      }
+    }
+
     function switchTab(tab) {
       // Save the outgoing tab's scroll position so it can be restored on return.
       // picksView now persists across tab switches (A4 reversed, see state.picksView
@@ -10861,6 +11097,7 @@
         btn.classList.toggle('tab-active', active);
         btn.classList.toggle('text-slate-400', !active);
       });
+      scrollActiveTabIntoView();
       document.querySelectorAll('main section').forEach(s => {
         s.classList.toggle('hidden', s.id !== `tab-${tab}`);
       });
