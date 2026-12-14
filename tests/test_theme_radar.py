@@ -118,7 +118,16 @@ def test_basket_counts_and_index():
     assert out["burst"] == [0, 0, 0, 0, 2]
     assert out["n"] == [3] * 5
     idx = tr.basket_index(C, ["A", "B", "C"], dates)
-    assert idx[0] == 100.0 and idx[-1] == pytest.approx(103.3, abs=0.05)
+    # Median of each day's moves: A and B up, C flat → the index follows A/B (100 → 105).
+    assert idx[0] == 100.0 and idx[-1] == pytest.approx(105.0, abs=0.05)
+
+
+def test_basket_index_ignores_one_bad_bar():
+    """An unadjusted reverse split (×43 overnight, as SPWR on 2026-11-18) must not move the basket."""
+    C, _ = _frame(["A", "B", "C", "D", "E"])
+    C.loc[C.index[-1], "E"] = 100.0 * 43
+    idx = tr.basket_index(C, list("ABCDE"), C.index[-5:])
+    assert idx[-1] == 100.0
 
 
 def test_build_payload_shape_and_min_names():
