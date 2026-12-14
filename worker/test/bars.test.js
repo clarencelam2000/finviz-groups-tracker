@@ -1,0 +1,58 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { handleRequest, barsFromChart } from '../src/index.js';
+
+function chart(closes, { off = -18000 } = {}) {
+  // Two trading days, 16:00 ET closes (21:00 UTC).
+  const ts = [Date.UTC(2026, 11, 10, 21) / 1000, Date.UTC(2026, 11, 11, 21) / 1000];
+  return { chart: { result: [{ meta: { gmtoffset: off }, timestamp: ts.slice(0, closes.length),
+    indicators: { quote: [{ open: [1, 2], high: [3, 4], low: [0.5, 1.5], close: closes, volume: [100, 200] }] } }] } };
+}
+const env = { LOOKUP_CACHE: {}, FMP_API_KEY: 'k' };
+const req = (p) => new Request(`https://w.example.dev${p}`);
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('barsFromChart', () => {
+  it('maps to exchange-local dates, oldest first', () => {
+    const b = barsFromChart(chart([10, 11]));
+    expect(b.d).toEqual(['2026-12-10', '2026-12-11']);
+    expect(b.c).toEqual([10, 11]);
+    expect(b.v).toEqual([100, 200]);
+  });
+  it('drops bars with a null close', () => {
+    const b = barsFromChart(chart([10, null]));
+    expect(b.d).toEqual(['2026-12-10']);
+  });
+  it('returns null on a malformed payload', () => {
+    expect(barsFromChart({})).toBeNull();
+    expect(barsFromChart({ chart: { result: [] } })).toBeNull();
+  });
+});
+
+describe('GET /bars', () => {
+  it('rejects a bad symbol without calling upstream', async () => {
+    const f = vi.fn();
+    vi.stubGlobal('fetch', f);
+    const r = await (await handleRequest(req('/bars?t=../x'), env)).json();
+    expect(r.error).toBe('bad_symbol');
+    expect(f).not.toHaveBeenCalled();
+  });
+  it('proxies Yahoo and maps share classes to the dash form', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify(chart([10, 11])), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const resp = await handleRequest(req('/bars?t=brk.b'), env);
+    expect(resp.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    const r = await resp.json();
+    expect(r.symbol).toBe('BRK.B');
+    expect(r.bars.c).toEqual([10, 11]);
+    expect(f.mock.calls[0][0]).toContain('/BRK-B?range=1y&interval=1d');
+  });
+  it('reports upstream errors as JSON, never throws', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 429 })));
+    expect((await (await handleRequest(req('/bars?t=NVDA'), env)).json()).error).toBe('rate_limited');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('x', { status: 404 })));
+    expect((await (await handleRequest(req('/bars?t=NVDA'), env)).json()).error).toBe('ticker_not_found');
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('t'); }));
+    expect((await (await handleRequest(req('/bars?t=NVDA'), env)).json()).error).toBe('upstream_timeout');
+  });
+});

@@ -476,6 +476,11 @@
     const PARTICIPATION_URL = `${BASE}/themes/breadth_recent.json`;
     // THEME-BREADTH-THEMES: the same shape for Finviz themes (names in 4+ themes removed).
     const PARTICIPATION_THEME_URL = `${BASE}/themes/breadth_recent_theme.json`;
+    // LOOKUP-INSIDE (2026-12-14): per industry, up to 40 largest $1B+ tickers by market cap
+    // (scripts/theme_breadth.py, refreshed weekly). Lookup → "Inside this group" member chips.
+    const MEMBERS_URL = `${BASE}/themes/industry_members.json`;
+    // Display only: member chips shown before "Show all N" on a Lookup industry/ticker result.
+    const LOOKUP_MEMBERS_SHOWN = 12;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
     // WS5 phase 1 (#309): finviz-positions worker (D1-backed trade lifecycle store, auth
     // via bearer token — see worker-positions/README.md). Endpoint + localStorage key, not
@@ -736,6 +741,7 @@
       latestSnapshotDate: null,
       currentAiDate: null,
       participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
+      membersData: null,        // LOOKUP-INSIDE: industry_members.json industries map (null = not loaded, false = failed)
       participationSort: 'b21',
       // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
       // that const here: it is declared below `state`, so referencing it threw a TDZ
@@ -1115,12 +1121,12 @@
         { id: 'breadth', label: 'All green / breadth', tabs: ['strength', 'lookup'],
           oneLiner: "Whether the group is positive across the major timeframes — all green means everything's trending up.",
           detail: ["Month, 3mo, 6mo and YTD decide the verdict. Day and week dots are shown for context only."] },
-        { id: 'participation', label: 'Participation (% above 21EMA / 10SMA)', tabs: ['strength'],
+        { id: 'participation', label: 'Participation (% above 21EMA / 10SMA)', tabs: ['strength', 'lookup'],
           oneLiner: "How many of an industry's biggest stocks are trading above their 21-day and 10-day averages right now, as a percent.",
           detail: ["Each industry = its largest $1B+ stocks (up to 40), refreshed weekly.","Thrust: % above the 21EMA goes from 30% or less to 70%+ within 10 sessions. Broad thrust: 25%+ of industries (with at least your Min stocks) thrust within 5 sessions.","Themes: the same read for Finviz themes; stocks in 4+ themes are left out."] },
-        { id: 'rank_floor', label: 'Rank floor', tabs: ['lookup'],
-          oneLiner: "The lowest this group's ranking has dropped to across 1, 3, and 6 months — its floor.",
-          detail: ["The worst of the month, 3mo and 6mo ranks: \"never worse than #N\"."] },
+        { id: 'rank_floor', label: '1/3/6mo ranks (rank floor)', tabs: ['lookup'],
+          oneLiner: "The best and worst of this group's 1-, 3- and 6-month ranks today. The worse one is its floor: low means strong on all three, not just one.",
+          detail: ["Shown as #best–#worst. Ranks are by return over each window, #1 = best of all groups."] },
         { id: 'rotation_phase', label: 'Rotation phase (AI)', tabs: ['ai'],
           oneLiner: "An AI read of where the market is in its cycle — Early, Mid, or Late Cycle, or Defensive — based on which sectors are leading.",
           detail: ["Written each night from the sector numbers. The strip shows the last 14 days."] },
@@ -2160,7 +2166,7 @@
       return `<div class="border-t border-slate-700 px-3 pt-2 pb-3">
         <div class="text-xs text-slate-500 mb-1 flex justify-between">
           <span>${escapeHtml(sectorName)} industries</span>
-          <span class="text-slate-600">YTD · univ</span>
+          <span class="text-slate-600">YTD % · rank of all</span>
         </div>
         ${rows.length ? leaderLaggardHtml(rows) : ''}
         ${rows.length ? industryRowsHtml(rows) : '<div class="text-xs text-slate-500 italic">No data</div>'}
@@ -2195,7 +2201,7 @@
       return `<div class="border-t border-slate-700 pt-2 mt-0.5">
         <div class="text-xs text-slate-500 mb-1 flex justify-between">
           <span>Industries</span>
-          <span class="text-slate-600">YTD · univ</span>
+          <span class="text-slate-600">YTD % · rank of all</span>
         </div>
         ${rows.length ? leaderLaggardHtml(rows) : ''}
         ${rows.length ? industryRowsHtml(rows) : '<div class="text-xs text-slate-500 italic">No data</div>'}
@@ -4836,7 +4842,7 @@
       const rd = delta ? pf(delta[`rank_week_delta_${state.windows[0] || '5d'}`]) : null;
       if (rd !== null) {
         factors.push({ id: 'rankDeltaShort', weight: SIGNAL_WEIGHTS.rankDeltaShort, val: rd > 0 ? 1 : rd < 0 ? 0 : 0.5,
-          label: Math.abs(rd) >= 3 ? `${rd > 0 ? '▲' : '▼'}${Math.abs(rd)} rank this wk` : null });
+          label: Math.abs(rd) >= 3 ? `week rank ${rd > 0 ? '▲' : '▼'}${Math.abs(rd)} in ${state.windows[0] || '5d'}` : null });
       }
 
       const rg = delta ? pf(delta.regime_short_long) : null;
@@ -4920,7 +4926,7 @@
       return `
         <div class="pt-0.5">
           <div class="flex justify-between items-baseline mb-0.5">
-            <span class="text-[0.6rem] uppercase tracking-wider text-slate-500">Weekly rank · ${span}</span>
+            <span class="text-[0.6rem] uppercase tracking-wider text-slate-500">Week rank · ${span}</span>
             <span class="text-[0.6rem] text-slate-500">${n ? `of ${n}` : ''}</span>
           </div>
           <!-- py-2 -my-2: enlarges the pointer/touch hit area to ~64px tall (48px SVG + 8px
@@ -5063,7 +5069,7 @@
         : '';
       return `
         <div class="flex justify-between items-center pt-0.5">
-          <span class="text-[0.6rem] text-slate-500 self-center">Raw Perf</span>
+          <span class="text-[0.6rem] text-slate-500 self-center">Return above 0${guideInfoBtn('breadth')}</span>
           <span class="flex gap-2 items-start">${dots}</span>
           ${badge}
         </div>`;
@@ -5092,9 +5098,15 @@
           </span>`;
       }).join('');
       return `
-        <div class="flex justify-end items-center pt-0.5">
+        <div class="flex justify-between items-center pt-0.5">
+          <span class="text-[0.6rem] text-slate-500 self-center">Beat S&P</span>
           <span class="flex gap-2 items-start">${dots}</span>
         </div>`;
+    }
+
+    // LOOKUP-LABELS: small ⓘ after a row label that opens that metric's Guide entry.
+    function guideInfoBtn(id) {
+      return `<button type="button" class="guide-info ml-1 text-[0.6rem] text-sky-500/80 hover:text-sky-300 align-middle" onclick="__openHub('guide', '${id}')" aria-label="What is this?">ⓘ</button>`;
     }
 
     function groupPerfCard(name, groupKey, label, expanded = false) {
@@ -5128,14 +5140,16 @@
       const perfYtd     = snap ? pf(snap.perf_ytd) : null;
 
       const rankStr = rank !== null ? `#${rank} of ${n}` : '—';
+      // LOOKUP-LABELS (2026-12-14): both moves read "▲N in Wd" (spots up/down vs W sessions
+      // ago); before, the short one said "this wk" and the long one "over 50d".
       let deltaHtml = '';
-      if (rankDeltaShort !== null && rankDeltaShort > 0)  deltaHtml = `<span class="text-emerald-400 ml-1">▲ +${rankDeltaShort} this wk</span>`;
-      else if (rankDeltaShort !== null && rankDeltaShort < 0) deltaHtml = `<span class="text-red-400 ml-1">▼ ${rankDeltaShort} this wk</span>`;
-      else if (rankDeltaShort === 0) deltaHtml = `<span class="text-slate-500 ml-1">= 0 this wk</span>`;
+      if (rankDeltaShort !== null && rankDeltaShort > 0)  deltaHtml = `<span class="text-emerald-400 ml-1">▲${rankDeltaShort} in ${shortWin}</span>`;
+      else if (rankDeltaShort !== null && rankDeltaShort < 0) deltaHtml = `<span class="text-red-400 ml-1">▼${Math.abs(rankDeltaShort)} in ${shortWin}</span>`;
+      else if (rankDeltaShort === 0) deltaHtml = `<span class="text-slate-500 ml-1">=0 in ${shortWin}</span>`;
       let deltaLongHtml = '';
       if (rankDeltaLong !== null && rankDeltaLong !== 0) {
         const clsLong = rankDeltaLong > 0 ? 'text-emerald-400' : 'text-red-400';
-        deltaLongHtml = `<span class="${clsLong} ml-1">${rankDeltaLong > 0 ? '▲' : '▼'}${Math.abs(rankDeltaLong)} over ${longWin}</span>`;
+        deltaLongHtml = `<span class="${clsLong} ml-1">${rankDeltaLong > 0 ? '▲' : '▼'}${Math.abs(rankDeltaLong)} in ${longWin}</span>`;
       }
 
       const momPct = score !== null ? (score * 100).toFixed(0) : null;
@@ -5152,7 +5166,7 @@
       const rsMonthChip = delta ? rsChip(pf(delta.rs_month), 'month') : '';
       const rsBeats      = delta ? rsBeatsChip(delta) : '';
       const rsHtml = (rsMonthChip || rsBeats)
-        ? `<div class="flex justify-between items-center text-xs"><span class="text-slate-400">vs S&P</span><span class="flex items-center gap-1.5">${rsMonthChip}${rsBeats}</span></div>`
+        ? `<div class="flex justify-between items-center text-xs"><span class="text-slate-400">vs S&P${guideInfoBtn('rs_spreads')}</span><span class="flex items-center gap-1.5">${rsMonthChip}${rsBeats}</span></div>`
         : '';
 
       const spark = rankSparkline(groupRankHistory(name, groupKey), n);
@@ -5164,7 +5178,7 @@
         ? (best !== null && best !== floor ? `#${best}–#${floor}` : `#${floor}`) + (n ? ` of ${n}` : '')
         : null;
       const floorHtml = floorRangeStr !== null
-        ? `<div class="flex justify-between items-center text-xs"><span class="text-slate-400">Rank floor</span><span class="text-slate-200">${floorRangeStr} across 1/3/6mo</span></div>`
+        ? `<div class="flex justify-between items-center text-xs"><span class="text-slate-400">1/3/6mo ranks${guideInfoBtn('rank_floor')}</span><span class="text-slate-200">${floorRangeStr}</span></div>`
         : '';
 
       // ── Expanded section (Idea 3) ──────────────────────────────────────────
@@ -5224,25 +5238,25 @@
         expandedHtml = `
           <div class="border-t border-slate-700 pt-2 mt-0.5 space-y-2.5">
             <div>
-              <div class="text-[0.6rem] uppercase tracking-wider text-slate-500 mb-1.5">All ranks</div>
+              <div class="text-[0.6rem] uppercase tracking-wider text-slate-500 mb-1.5">Rank by timeframe${guideInfoBtn('rank')}</div>
               <div class="grid grid-cols-4 gap-y-2">${rankCells}</div>
             </div>
             <div>
-              <div class="text-[0.6rem] uppercase tracking-wider text-slate-500 mb-1.5">Performance</div>
+              <div class="text-[0.6rem] uppercase tracking-wider text-slate-500 mb-1.5">Return by timeframe</div>
               <div class="grid grid-cols-4 gap-y-2">${perfCells}</div>
             </div>
             ${state.windows.length > 0 ? `
             <div>
-              <div class="text-[0.6rem] uppercase tracking-wider text-slate-500 mb-1.5">YTD rank delta (trading days ago)</div>
+              <div class="text-[0.6rem] uppercase tracking-wider text-slate-500 mb-1.5">YTD rank change · spots moved in N sessions${guideInfoBtn('rank_delta')}</div>
               <div class="grid grid-cols-4 gap-y-2">${deltaCells}</div>
             </div>` : ''}
             <div>
               <div class="text-[0.6rem] uppercase tracking-wider text-slate-500 mb-1.5">Momentum deep dive</div>
               <div class="space-y-1">
-                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Confirmed</span><span>${fmtConfirmed}</span></div>
-                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Acceleration</span><span>${fmtAccel}</span></div>
-                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Regime</span><span>${fmtRegime}</span></div>
-                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Rank trend</span><span>${fmtSlope}</span></div>
+                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Confirmed momentum${guideInfoBtn('momentum_confirmed')}</span><span>${fmtConfirmed}</span></div>
+                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Acceleration (10 sessions)${guideInfoBtn('momentum_accel')}</span><span>${fmtAccel}</span></div>
+                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Regime (short vs long trend)${guideInfoBtn('regime_short_long')}</span><span>${fmtRegime}</span></div>
+                <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Rank trend (YTD)${guideInfoBtn('rank_trend_slope')}</span><span>${fmtSlope}</span></div>
               </div>
             </div>
           </div>`;
@@ -5252,9 +5266,9 @@
         <div class="rounded-xl p-3 bg-slate-800 border border-slate-700 space-y-1.5">
           <div class="flex justify-between items-center"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">${label}</span>${chipHtml}</div>
           <div class="text-sm font-medium text-white">${escapeHtml(name)}</div>
-          <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Rank (wk)</span><span class="text-slate-200">${rankStr}${deltaHtml}${deltaLongHtml}</span></div>
+          <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Week rank${guideInfoBtn('rank')}</span><span class="text-slate-200">${rankStr}${deltaHtml}${deltaLongHtml}</span></div>
           ${floorHtml}
-          <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Momentum</span><span>${momHtml}</span></div>
+          <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Momentum${guideInfoBtn('momentum_score')}</span><span>${momHtml}</span></div>
           <div class="flex justify-between items-center text-xs"><span class="text-slate-400">Perf</span><span class="text-slate-300">Wk ${fmtPct(perfWeek)} · Mo ${fmtPct(perfMonth)} · YTD ${fmtPct(perfYtd)}</span></div>
           ${rsHtml}
           ${rsBreadthStrip(delta)}
@@ -5347,6 +5361,371 @@
           </div>
           ${parts ? `<div class="text-slate-300">${parts}</div>` : ''}
         </div>`;
+    }
+
+    // ── Lookup: "This stock" setup card (LOOKUP-SETUP, 2026-12-14) ──────────────
+    // Any ticker's own setup from one year of daily bars (ticker-lookup worker GET /bars,
+    // a Yahoo proxy), not only stocks in today's picks. Pure math below (Node-tested in
+    // tests/test_pwa_lookup_setup.py); MAs/ATR follow scripts/price_history.py: Wilder
+    // ATR(14), 21EMA recursive with alpha 2/22 seeded on the first close, needing
+    // SETUP_EMA_MIN_BARS closes. Facts only; colours reuse the owner's ATR-extension bands.
+    // SETUP_EMA_MIN_BARS — fewer closes → no 21EMA (mirrors price_history.EMA_MIN_BARS).
+    // SETUP_RS_SESSIONS — return windows for the "vs SPY" rows: 1 month / 3 months.
+    // SETUP_SPARK_SESSIONS — sessions in the price sparkline (with its 21EMA / 50MA lines).
+    const SETUP_EMA_MIN_BARS = 63;
+    const SETUP_RS_SESSIONS = [{ n: 21, label: '1mo' }, { n: 63, label: '3mo' }];
+    const SETUP_SPARK_SESSIONS = 120;
+
+    const _setupFmtD = d => { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; };
+
+    function _setupSma(c, k, end) {
+      if (end + 1 < k) return null;
+      let s = 0;
+      for (let i = end - k + 1; i <= end; i++) s += c[i];
+      return s / k;
+    }
+    // EMA series aligned to c (alpha 2/(span+1), seeded with c[0]); null before minBars.
+    function _setupEmaSeries(c, span, minBars) {
+      const a = 2 / (span + 1), out = new Array(c.length).fill(null);
+      let e = null;
+      c.forEach((v, i) => { e = e === null ? v : a * v + (1 - a) * e; if (i + 1 >= minBars) out[i] = e; });
+      return out;
+    }
+    function _setupAtr(h, l, c, period = 14) {
+      let atr = null; const trs = [];
+      for (let i = 0; i < c.length; i++) {
+        const hi = h[i] ?? c[i], lo = l[i] ?? c[i];
+        const tr = i === 0 ? hi - lo : Math.max(hi - lo, Math.abs(hi - c[i - 1]), Math.abs(lo - c[i - 1]));
+        if (atr === null) { trs.push(tr); if (trs.length === period) atr = trs.reduce((x, y) => x + y, 0) / period; }
+        else atr = (atr * (period - 1) + tr) / period;
+      }
+      return atr;
+    }
+
+    // computeStockSetup(bars, spyBars): bars = { d, o, h, l, c, v } oldest first (worker
+    // /bars shape). Returns null with fewer than 22 bars. Every field null when its input
+    // is short (e.g. a recent IPO has no 200MA).
+    function computeStockSetup(bars, spyBars = null) {
+      const c = (bars && bars.c) || [];
+      const n = c.length;
+      if (n < 22) return null;
+      const h = bars.h || [], l = bars.l || [], v = bars.v || [], d = bars.d || [];
+      const last = n - 1, close = c[last];
+      const atr = _setupAtr(h, l, c);
+      const ema = _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS);
+      const ma = { ema21: ema[last], sma20: _setupSma(c, 20, last), sma50: _setupSma(c, 50, last), sma200: _setupSma(c, 200, last) };
+      const vsMa = {};
+      for (const [k, m] of Object.entries(ma)) {
+        vsMa[k] = m === null ? null : { level: m, pct: (close / m - 1) * 100, atr: atr ? (close - m) / atr : null };
+      }
+      const from = Math.max(0, n - 252);
+      let hi = -Infinity;
+      for (let i = from; i < n; i++) hi = Math.max(hi, h[i] ?? c[i]);
+      const vols = v.slice(Math.max(0, last - 50), last).filter(x => x > 0);
+      const avgVol = vols.length >= 20 ? vols.reduce((x, y) => x + y, 0) / vols.length : null;
+      const spyIdx = {};
+      ((spyBars && spyBars.d) || []).forEach((dd, i) => { spyIdx[dd] = i; });
+      const returns = SETUP_RS_SESSIONS.map(({ n: k, label }) => {
+        if (last - k < 0) return { label, ret: null, spy: null, vs: null };
+        const ret = (close / c[last - k] - 1) * 100;
+        const a = spyIdx[d[last - k]], b = spyIdx[d[last]];
+        const spy = a !== undefined && b !== undefined ? (spyBars.c[b] / spyBars.c[a] - 1) * 100 : null;
+        return { label, ret, spy, vs: spy === null ? null : ret - spy };
+      });
+      const sparkFrom = Math.max(0, n - SETUP_SPARK_SESSIONS);
+      return {
+        date: d[last] || null, close,
+        dayPct: n >= 2 ? (close / c[last - 1] - 1) * 100 : null,
+        atr, atrPct: atr ? atr / close * 100 : null,
+        vsMa,
+        ext50: vsMa.sma50 ? vsMa.sma50.atr : null,
+        offHigh: hi > 0 ? (close / hi - 1) * 100 : null, high52: hi > 0 ? hi : null,
+        relVol: avgVol && v[last] > 0 ? v[last] / avgVol : null,
+        stage2: ma.sma50 !== null && ma.sma200 !== null ? close > ma.sma50 && ma.sma50 > ma.sma200 : null,
+        returns,
+        spark: { c: c.slice(sparkFrom), ema21: ema.slice(sparkFrom), sma50: c.slice(sparkFrom).map((_, j) => _setupSma(c, 50, sparkFrom + j)) },
+      };
+    }
+
+    // Finviz-shaped row from a setup so the shared position chips (At high / At 20MA / Near
+    // 50MA) read the same way they do on Picks. SMA columns are % above each MA, like Finviz.
+    function setupAsFinvizRow(s) {
+      const p = x => (x ? `${x.pct.toFixed(2)}%` : '');
+      return { Price: String(s.close), ATR: s.atr ? String(s.atr) : '', SMA20: p(s.vsMa.sma20), SMA50: p(s.vsMa.sma50),
+        SMA200: p(s.vsMa.sma200), '52W High': s.offHigh === null ? '' : `${s.offHigh.toFixed(2)}%` };
+    }
+
+    // bars cache: symbol → { status: 'loading' | 'ok' | 'error', bars, error }. Session-only.
+    const _barsCache = {};
+    async function loadBars(symbol) {
+      const cur = _barsCache[symbol];
+      if (cur && cur.status === 'loading' && cur.p) return cur.p;  // share the in-flight fetch
+      if (cur && cur.status !== 'error') return cur;
+      const entry = { status: 'loading' };
+      _barsCache[symbol] = entry;
+      entry.p = (async () => {
+      try {
+        const r = await fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(symbol)}`);
+        const j = r.ok ? await r.json() : { error: `http_${r.status}` };
+        _barsCache[symbol] = j && j.bars ? { status: 'ok', bars: j.bars } : { status: 'error', error: (j && j.error) || 'no_bars' };
+      } catch (e) {
+        _barsCache[symbol] = { status: 'error', error: 'network_error' };
+      }
+      return _barsCache[symbol];
+      })();
+      return entry.p;
+    }
+    function ensureSetupBars(symbol) {
+      if (!symbol || _barsCache[symbol]) return;
+      Promise.all([loadBars(symbol), loadBars('SPY')]).then(() => {
+        if (state.tab === 'lookup' && state.lookup.data && state.lookup.data.symbol === symbol) {
+          const el = document.getElementById('lookup-setup');
+          if (el) el.outerHTML = stockSetupHtml(symbol);
+        }
+      });
+    }
+
+    function setupSparkSvg(sp) {
+      const all = [...sp.c, ...sp.ema21, ...sp.sma50].filter(x => x !== null && x !== undefined);
+      if (sp.c.length < 2 || !all.length) return '';
+      const w = 300, hgt = 56, lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+      const line = (arr, cls, dash) => {
+        const pts = [];
+        arr.forEach((y, i) => { if (y !== null && y !== undefined) pts.push(`${(i / (arr.length - 1) * w).toFixed(1)},${(2 + (1 - (y - lo) / span) * (hgt - 4)).toFixed(1)}`); });
+        return pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" class="${cls}" stroke="currentColor" stroke-width="${dash ? 1 : 1.5}"${dash ? ' stroke-dasharray="3 2"' : ''} vector-effect="non-scaling-stroke"/>` : '';
+      };
+      return `<svg viewBox="0 0 ${w} ${hgt}" preserveAspectRatio="none" class="w-full h-14 mt-1" aria-hidden="true">
+        ${line(sp.sma50, 'text-amber-400/70', true)}${line(sp.ema21, 'text-sky-400/70', true)}${line(sp.c, 'text-slate-200', false)}</svg>`;
+    }
+
+    function stockSetupHtml(symbol) {
+      const entry = _barsCache[symbol];
+      const wrap = inner => `<div id="lookup-setup" class="rounded-xl p-3 bg-slate-800 border border-slate-700 space-y-1.5">
+        <div class="flex items-center justify-between"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">This stock</span>
+        ${entry && entry.status === 'ok' && entry.bars.d ? `<span class="text-[0.6rem] text-slate-500">daily bars to ${_setupFmtD(entry.bars.d[entry.bars.d.length - 1])}</span>` : ''}</div>${inner}</div>`;
+      if (!entry || entry.status === 'loading') return wrap('<div class="text-xs text-slate-500">Loading price history…</div>');
+      if (entry.status === 'error') {
+        return wrap(`<div class="text-xs text-slate-500">${entry.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Price history didn\'t load.'} <button class="text-sky-400" data-sym="${escapeHtml(symbol)}" onclick="__retrySetup(this.dataset.sym)">Retry</button></div>`);
+      }
+      const spy = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
+      const s = computeStockSetup(entry.bars, spy);
+      if (!s) return wrap('<div class="text-xs text-slate-500">Not enough price history yet (under a month).</div>');
+      const sign = x => (x > 0 ? '+' : '');
+      const row = (label, val, info) => `<div class="flex justify-between items-center text-xs gap-2"><span class="text-slate-400 shrink-0">${label}${info ? guideInfoBtn(info) : ''}</span><span class="text-right">${val}</span></div>`;
+      const maVal = (m, colorAtr) => m === null ? '<span class="text-slate-600">—</span>'
+        : `<span class="text-slate-500">$${m.level.toFixed(2)}</span> <span class="${perfColor(m.pct)}">${sign(m.pct)}${m.pct.toFixed(1)}%</span>`
+          + (m.atr === null ? '' : ` <span class="${colorAtr ? atrTextColor(m.atr) : 'text-slate-300'}">${sign(m.atr)}${m.atr.toFixed(1)} ATR</span>`);
+      const chips = [
+        s.stage2 === true ? '<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full font-bold bg-emerald-900/40 text-emerald-300">Stage 2</span>' : '',
+        positionChipsHtml(setupAsFinvizRow(s), 'lg'),
+      ].join('');
+      const rets = s.returns.map(r => r.ret === null ? '' :
+        `<span class="whitespace-nowrap">${r.label} <span class="${perfColor(r.ret)}">${sign(r.ret)}${r.ret.toFixed(1)}%</span>${r.vs === null ? '' : ` <span class="text-slate-500">(${sign(r.vs)}${r.vs.toFixed(1)}pp vs SPY)</span>`}</span>`)
+        .filter(Boolean).join(' · ');
+      return wrap(`
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-lg font-semibold text-white">$${s.close.toFixed(2)} ${s.dayPct === null ? '' : `<span class="text-xs ${perfColor(s.dayPct)}">${sign(s.dayPct)}${s.dayPct.toFixed(2)}%</span>`}</span>
+          ${chips ? `<span class="flex flex-wrap gap-1 justify-end">${chips}</span>` : ''}
+        </div>
+        ${setupSparkSvg(s.spark)}
+        <div class="flex gap-3 text-[0.6rem] text-slate-500 -mt-0.5"><span>— price</span><span class="text-sky-400/80">- - 21EMA</span><span class="text-amber-400/80">- - 50MA</span><span class="ml-auto">${s.spark.c.length} sessions</span></div>
+        ${row('vs 21EMA', maVal(s.vsMa.ema21, false))}
+        ${row('vs 50MA', maVal(s.vsMa.sma50, true), 'atr_ext_50')}
+        ${row('vs 200MA', maVal(s.vsMa.sma200, false))}
+        ${row('ATR (14)', s.atr ? `$${s.atr.toFixed(2)} <span class="text-slate-500">· ${s.atrPct.toFixed(1)}% of price</span>` : '—')}
+        ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
+        ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
+        ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
+        <div class="text-[0.6rem] text-slate-600">From Yahoo daily bars, so it can differ slightly from Finviz. Last bar may be today's, still trading.</div>`);
+    }
+
+    window.__retrySetup = function (symbol) {
+      delete _barsCache[symbol];
+      if (_barsCache.SPY && _barsCache.SPY.status === 'error') delete _barsCache.SPY;
+      ensureSetupBars(symbol);
+      const el = document.getElementById('lookup-setup');
+      if (el) el.outerHTML = stockSetupHtml(symbol);
+    };
+
+    // ── Lookup: "Inside this group" (LOOKUP-INSIDE, 2026-12-14) ─────────────────
+    // Packages Strength → Participation and the weekly member list into Lookup, so a group or
+    // ticker result shows how many of the group's own stocks are in uptrends and which stocks
+    // make up the group. Facts only: %, counts, dates, tickers. Pure helpers first (unit-tested
+    // under Node by tests/test_pwa_lookup_inside.py), then I/O + render.
+
+    // groupParticipation(data, names): % above 21EMA / 10SMA for one industry, or several
+    // (a sector = its industries), from breadth_recent.json's shape. Several industries are
+    // member-weighted like computeParticipationTotals (industries share no stocks). Reads the
+    // newest session with a value; `stale` = that session isn't the file's newest date.
+    // `prev21` = the value TAPE_PART_CHANGE_SESSIONS sessions before it. Thrust fields only
+    // for a single industry (a thrust is defined per industry: partThrustIdx).
+    function groupParticipation(data, names, changeSessions = TAPE_PART_CHANGE_SESSIONS) {
+      const dates = (data && data.dates) || [];
+      const all = (data && data.baskets) || {};
+      const bks = (names || []).map(n => all[n]).filter(Boolean);
+      if (!dates.length || !bks.length) return null;
+      const ok = v => v !== null && v !== undefined && !Number.isNaN(v);
+      const series = key => dates.map((_, i) => {
+        let s = 0, w = 0;
+        for (const b of bks) { const v = (b[key] || [])[i]; if (ok(v)) { s += v * (b.n || 0); w += (b.n || 0); } }
+        return w ? s / w : null;
+      });
+      const s21 = series('b21'), s10 = series('b10');
+      const i = partLastIdx(s21);
+      if (i < 0) return null;
+      const thr = bks.length === 1 ? partThrustIdx(bks[0].b21 || []) : [];
+      const t = thr.length ? thr[thr.length - 1] : null;
+      return {
+        asOf: dates[i], stale: i < dates.length - 1,
+        now21: s21[i], now10: ok(s10[i]) ? s10[i] : null,
+        prev21: i - changeSessions >= 0 && ok(s21[i - changeSessions]) ? s21[i - changeSessions] : null,
+        series21: s21.slice(0, i + 1),
+        n: bks.reduce((a, b) => a + (b.n || 0), 0),
+        lastThrust: t === null ? null : dates[t],
+        thrustAgo: t === null ? null : i - t,
+      };
+    }
+
+    // groupMembersInfo(members, symbol, pickTickers): the industry's member list (largest first)
+    // with each ticker's market-cap position, whether it is in today's picks, and where `symbol`
+    // sits (1-based, null = not among the members).
+    function groupMembersInfo(members, symbol, pickTickers) {
+      const list = (members || []).map((t, i) => ({ ticker: t, pos: i + 1, pick: !!(pickTickers && pickTickers.has(t)) }));
+      const hit = symbol ? list.find(m => m.ticker === symbol) : null;
+      return { list, total: list.length, symbolPos: hit ? hit.pos : null, picks: list.filter(m => m.pick).length };
+    }
+
+    async function loadIndustryMembers(force = false) {
+      if (!force && state.membersData !== null) return;
+      try {
+        const res = await fetch(`${MEMBERS_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.membersData = res.ok ? ((await res.json()).industries || {}) : false;
+      } catch {
+        state.membersData = false;
+      }
+    }
+
+    // Lazy-load both files the first time a Lookup result needs them, then re-render once.
+    let _insideLoading = false;
+    function ensureInsideData() {
+      if (_insideLoading || (state.participationData !== null && state.membersData !== null)) return;
+      _insideLoading = true;
+      Promise.all([loadParticipation(), loadIndustryMembers()]).then(() => {
+        _insideLoading = false;
+        if (state.tab === 'lookup' && (state.lookup.data || state.lookup.groupResult)) renderLookup();
+      });
+    }
+
+    window.__lookupSym = function (sym) {
+      switchTab('lookup');
+      const input = document.getElementById('ticker-input');
+      if (!input) return;
+      input.value = sym;
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0; // iOS Safari
+      doLookup();
+    };
+
+    // industryName: one industry (members + its own participation). sectorName with no
+    // industry: the sector's industries' participation combined (no member list — too many).
+    // symbol: the looked-up ticker, highlighted among the members.
+    // Sector result: each industry's own % above the 21EMA, highest first (tap → its Lookup).
+    function sectorIndustryPartHtml(names, pct, pctCls) {
+      const rows = names.map(n => ({ n, p: groupParticipation(state.participationData, [n]) }))
+        .filter(r => r.p).sort((a, b) => b.p.now21 - a.p.now21);
+      if (rows.length < 2) return '';
+      return `<div class="mt-2 space-y-0.5">${rows.map(r => `
+        <button class="w-full flex items-center justify-between text-[0.7rem] py-0.5 text-left" data-g="${escapeHtml(r.n)}" onclick="__lookupGroup(this.dataset.g,'industries')">
+          <span class="text-slate-300 truncate">${escapeHtml(r.n)} <span class="text-slate-600">${r.p.n}</span></span>
+          <span class="${pctCls(r.p.now21)} font-medium">${pct(r.p.now21)}</span></button>`).join('')}</div>`;
+    }
+
+    window.__lookupGroup = function (name, groupKey) {
+      switchTab('lookup');
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0; // iOS Safari
+      doGroupLookup(name, groupKey);
+    };
+
+    function lookupInsideHtml(industryName, sectorName, symbol) {
+      if (!industryName && !sectorName) return '';
+      ensureInsideData();
+      const loading = state.participationData === null || state.membersData === null;
+      const title = industryName ? `Inside ${escapeHtml(industryName)}` : `Inside ${escapeHtml(sectorName)}`;
+      const info = `<button class="text-[0.65rem] text-sky-400" onclick="__openHub('guide','participation')" aria-label="What is participation?">ⓘ</button>`;
+      const head = `<div class="flex items-center justify-between mb-1.5"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">${title}</span>${info}</div>`;
+      if (loading) {
+        return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}<div class="text-xs text-slate-500">Loading the group's stocks…</div></div>`;
+      }
+      const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const pct = v => v === null ? '—' : Math.round(v) + '%';
+      const pctCls = v => v === null ? 'text-slate-500' : v >= PART_THRUST_HI ? 'text-emerald-400' : v <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-200';
+
+      // Participation
+      const names = industryName ? [industryName] : ((state.taxonomy || {})[sectorName] || []);
+      const p = state.participationData ? groupParticipation(state.participationData, names) : null;
+      const tot = state.participationData ? computeParticipationTotals(state.participationData) : null;
+      const totI = tot ? partLastIdx(tot.p21) : -1;
+      let partHtml;
+      if (!p) {
+        partHtml = `<div class="text-xs text-slate-500">${state.participationData === false
+          ? 'Participation didn\'t load.'
+          : 'No participation read: too few stocks worth $1B+ in this group.'}</div>`;
+      } else {
+        const chg = p.prev21 !== null ? Math.round(p.now21) - Math.round(p.prev21) : null;
+        const chgHtml = chg === null ? '' : `<span class="${chg > 0 ? 'text-emerald-400' : chg < 0 ? 'text-red-400' : 'text-slate-500'}">${chg > 0 ? '▲' : chg < 0 ? '▼' : '='}${Math.abs(chg)} in ${TAPE_PART_CHANGE_SESSIONS} sessions</span>`;
+        const thrustHtml = p.lastThrust && p.thrustAgo <= PART_EPISODE_SHOW_SESSIONS
+          ? `<div class="text-[0.7rem] text-sky-300 mt-1">Thrust ${fmtD(p.lastThrust)}: ≤${PART_THRUST_LO}% → ${PART_THRUST_HI}%+ above the 21EMA within ${PART_THRUST_WINDOW} sessions</div>` : '';
+        const allHtml = totI >= 0 ? ` · all industries ${pct(tot.p21[totI])}` : '';
+        partHtml = `
+          <div class="flex items-center gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="text-xs text-slate-300"><span class="text-base font-semibold ${pctCls(p.now21)}">${pct(p.now21)}</span> ${industryName ? `of its ${p.n} largest stocks` : `of ${p.n} stocks in its industries`} above the 21EMA</div>
+              <div class="text-[0.7rem] text-slate-400 mt-0.5">${pct(p.now10)} above the 10SMA${chgHtml ? ' · ' + chgHtml : ''}${allHtml}</div>
+            </div>
+            <span class="text-slate-400">${partSpark(p.series21)}</span>
+          </div>
+          ${thrustHtml}
+          ${industryName ? '' : sectorIndustryPartHtml(names, pct, pctCls)}
+          <div class="text-[0.6rem] text-slate-600 mt-1">${p.stale ? `<span class="text-amber-400">as of ${fmtD(p.asOf)}</span>` : `as of ${fmtD(p.asOf)} close`}${industryName ? '' : ` · industries with a read, largest 40 each`}</div>`;
+      }
+
+      // Members (industry only)
+      let memHtml = '';
+      if (industryName) {
+        const members = state.membersData ? state.membersData[industryName] : null;
+        if (members && members.length) {
+          const pickSet = new Set((state.picksData || []).map(r => r.ticker || r.Ticker || '').filter(Boolean));
+          const m = groupMembersInfo(members, symbol, pickSet);
+          const chip = x => {
+            const me = x.ticker === symbol;
+            const cls = me ? 'bg-sky-600 text-white border-sky-500'
+              : x.pick ? 'bg-slate-700 text-sky-200 border-sky-600/70' : 'bg-slate-800 text-slate-300 border-slate-600';
+            return `<button class="lookup-member font-mono text-[0.7rem] px-2 py-1 rounded border ${cls}" data-sym="${escapeHtml(x.ticker)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(x.ticker)}${x.pick ? '<span class="text-sky-400 ml-0.5">•</span>' : ''}</button>`;
+          };
+          const first = m.list.slice(0, LOOKUP_MEMBERS_SHOWN);
+          // Keep the looked-up ticker visible even when it is further down the list.
+          if (m.symbolPos && m.symbolPos > LOOKUP_MEMBERS_SHOWN) first.push(m.list[m.symbolPos - 1]);
+          const rest = m.list.filter(x => !first.includes(x));
+          const posLine = symbol
+            ? (m.symbolPos ? `${escapeHtml(symbol)} is #${m.symbolPos} by market cap of the ${m.total} largest.` : `${escapeHtml(symbol)} isn't among its ${m.total} largest $1B+ stocks.`)
+            : '';
+          const chartsUrl = buildChartsUrl(m.list.map(x => x.ticker));
+          memHtml = `
+            <div class="border-t border-slate-700 mt-2.5 pt-2">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Largest stocks</span>
+                <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a>
+              </div>
+              <div class="flex flex-wrap gap-1.5">${first.map(chip).join('')}</div>
+              ${rest.length ? `<details class="mt-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">Show all ${m.total}</summary><div class="flex flex-wrap gap-1.5 mt-1.5">${rest.map(chip).join('')}</div></details>` : ''}
+              <div class="text-[0.65rem] text-slate-500 mt-1.5">Largest first · tap one to look it up${m.picks ? ` · <span class="text-sky-400">•</span> = in today's picks (${m.picks})` : ''}${posLine ? ` · ${posLine}` : ''}</div>
+            </div>`;
+        } else if (state.membersData !== false) {
+          memHtml = `<div class="border-t border-slate-700 mt-2.5 pt-2 text-xs text-slate-500">No member list for this industry.</div>`;
+        }
+      }
+      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${memHtml}</div>`;
     }
 
     function contextSignalCard(indName, secName, symbol) {
@@ -5585,7 +5964,8 @@
         const stage2 = groupKey === 'industries'
           ? renderLookupStage2(name, null)
           : renderLookupStage2(null, name);
-        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary();
+        const inside = groupKey === 'industries' ? lookupInsideHtml(name, null, null) : lookupInsideHtml(null, name, null);
+        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + inside + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary();
         renderLookupChips();
         return;
       }
@@ -5676,6 +6056,9 @@
           </div>
         </div>`;
 
+      ensureSetupBars(data.symbol);
+      html += stockSetupHtml(data.symbol);
+
       if (etfKind === 'diversified') {
         // No single rotation group — show an informational card instead of empty group cards.
         html += `<div class="rounded-xl p-3 mt-3 bg-slate-800/60 border border-slate-600 text-sm text-slate-300">
@@ -5686,6 +6069,8 @@
         if (data.finviz_industry) html += groupPerfCard(data.finviz_industry, 'industries', 'Industry', true);
         if (data.finviz_sector)   html += groupPerfCard(data.finviz_sector, 'sectors', 'Sector', true);
         html += contextSignalCard(data.finviz_industry, data.finviz_sector, data.symbol);
+        if (data.finviz_industry && etfKind !== 'sector') html += lookupInsideHtml(data.finviz_industry, null, data.symbol);
+        else if (data.finviz_sector) html += lookupInsideHtml(null, data.finviz_sector, data.symbol);
         // 3c: Stage-2 section — industry names list + ind_<slug> button; sec_<slug> button for the sector.
         html += renderLookupStage2(data.finviz_industry || null, data.finviz_sector || null);
       }
@@ -12277,6 +12662,7 @@
       state.spendData = null;
       state.participationData = null;
       state.participationThemeData = null;
+      state.membersData = null;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];

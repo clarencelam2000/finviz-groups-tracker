@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lookup upgrade preview</title>
+<meta name="claude:search" content="Preview of an upgraded stock and industry lookup screen in a phone trading app. Four phone screenshots show a stock's own setup card, a group's participation and largest stocks, a sector breakdown and relabelled ranking rows, each with a short caption.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#eee);--mute:light-dark(#555,#aaa);--plane:light-dark(#d8d8d4,#2a2a28);--acc:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:500;margin:0 0 12px;max-width:22ch}
+.lede{max-width:66ch;color:var(--mute);margin:0 0 28px}
+.lede b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:28px;align-items:start}
+figure{margin:0;background:var(--plane);padding:14px;border-radius:4px}
+figure img{width:100%;height:auto;display:block;border-radius:10px}
+figcaption{margin-top:12px;font-size:15px}
+figcaption b{display:block;font-size:17px;margin-bottom:2px}
+.mark{background:var(--acc);color:#111;padding:0 4px}
+section{margin-top:40px;max-width:70ch}
+h2{font-size:22px;font-weight:700;margin:0 0 8px}
+li{margin-bottom:6px}
+small{color:var(--mute)}
+</style></head><body><main>
+<h1>Lookup now shows the stock itself, and what's inside its group</h1>
+<p class="lede">Before, a ticker lookup showed only the stock's exchange and market cap, then two long group cards. The Signal card said "lean on the stock's own setup" but showed none. Now <b>every ticker</b> gets its own setup card, every group shows <b>how many of its stocks are in uptrends</b> and <b>which stocks they are</b>, and each row label has an ⓘ that opens its Guide entry.</p>
+<div class="grid" id="g"></div>
+<section>
+<h2>One thing to check after merge</h2>
+<p>The setup card reads one year of daily bars through a new endpoint on the ticker-lookup worker, because Yahoo blocks direct browser calls. Whether Yahoo answers Cloudflare's servers couldn't be tested before deploy. If it doesn't, the card shows <span class="mark">Price history didn't load · Retry</span> and nothing else changes.</p>
+<h2>Numbers checked</h2>
+<ul><li>SPY on 12/11 computed from the bars: 20MA −2.76%, 50MA −5.83%, 200MA −4.09%, 9.77% below the $781.62 high, 1-month −7.18%, 3-month −7.31%. Finviz's own SPY row matches every figure to 0.01.</li>
+<li>ATR is Wilder ATR(14) and the 21EMA is seeded the same way as the morning scrape (<code>price_history.py</code>), so the ATR figures read like the Picks tab's.</li></ul>
+<small>Screenshots: local build, iPhone 13 size, live data from 12/11 (bars stubbed with real Yahoo data).</small>
+</section>
+</main>
+<script>{
+const shots=[
+ ['1_top.jpg','This stock (any ticker)','Price and day %, 120-session line with the 21EMA and 50MA, each MA in % and ATR (50MA coloured with your ATR bands), ATR %, 52-week high, volume vs its 50-day average, 1mo/3mo return vs SPY, Stage 2 and position chips.'],
+ ['2_inside.jpg','Inside its industry','% of the industry\'s largest stocks above the 21EMA and 10SMA, the 5-session change, the all-industries figure and the last thrust. Below: the largest stocks as chips. Tap one to look it up; • marks today\'s picks. "Charts of all 40" opens the Finviz chart grid.'],
+ ['3_sector.jpg','Sector lookups','A sector combines its industries, then lists each industry\'s % above the 21EMA. Tap one to open it. Energy here: 6%, down 32 points in 5 sessions.'],
+ ['4_labels.jpg','Clearer rows','"Rank (wk)" → Week rank ▲12 in 5d · ▼36 in 50d. "Rank floor" → 1/3/6mo ranks. The unlabelled dot rows are now "Beat S&P" and "Return above 0". Each has an ⓘ to its Guide entry. The Guide\'s rank-floor line was also wrong ("lowest it has dropped to"); it is today\'s worst of the three ranks.'],
+];
+document.getElementById('g').innerHTML=shots.map(([f,t,c])=>`<figure><img src="${f}" alt="${t}" loading="lazy"><figcaption><b>${t}</b>${c}</figcaption></figure>`).join('');
+}</script>
+</body></html>

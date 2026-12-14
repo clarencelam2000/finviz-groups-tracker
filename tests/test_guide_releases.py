@@ -71,6 +71,8 @@ def test_every_guide_metric_has_valid_tabs():
 def test_why_links_target_existing_guide_ids():
     html = _index_html()
     linked = set(re.findall(r"__openHub\('guide','([^']+)'\)", html))
+    # LOOKUP-LABELS: guideInfoBtn('<id>') ⓘ buttons on the Lookup card open the same entries.
+    linked |= set(re.findall(r"guideInfoBtn\('([^']+)'\)", html))
     assert linked, "expected at least one contextual 'why this matters' link"
     guide_ids = set(_guide_metric_ids())
     missing = linked - guide_ids

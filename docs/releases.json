@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.14.3",
+  "current": "2026.12.14.4",
   "releases": [
+    {
+      "version": "2026.12.14.4",
+      "date": "2026-12-14",
+      "title": "Lookup shows any stock's setup; Rotation map",
+      "tag": "feature",
+      "tab": "lookup",
+      "notes": [
+        "Lookup: any stock's price vs its 21EMA, 50MA and 200MA (in % and ATR), ATR %, 52-week high, volume and return vs SPY.",
+        "Lookup: Inside each group: % of its largest stocks above the 21EMA, and those stocks as chips. Tap one to look it up.",
+        "Lookup: clearer rows (Week rank, 1/3/6mo ranks, Beat S&P), each with an ⓘ that opens its Guide entry.",
+        "vs Mkt: new Map view, every group on one chart with 5–20 session trails; a list names groups that changed quadrant.",
+        "Movers: gainers list only groups that moved up, losers only groups that moved down. The tab bar scrolls sideways on phones.",
+        "Fixes: Picks intro (not every name is above its 50MA), ATR extension line (4×, not 5×)."
+      ]
+    },
     {
       "version": "2026.12.14.3",
       "date": "2026-12-14",
@@ -14,20 +29,6 @@
         "Today: SPY and QQQ vs their 20/50/200 MAs and 52-week high, and % of large caps above the 21EMA.",
         "What's New is one short row per update, NEW marks what's changed; Guide entries read without tapping.",
         "Start Here lists all 10 tabs, including Morning and Positions."
-      ]
-    },
-    {
-      "version": "2026.12.14",
-      "date": "2026-12-14",
-      "title": "Rotation map on vs Mkt",
-      "tag": "feature",
-      "tab": "vsmarket",
-      "notes": [
-        "vs Mkt: new Map view. Every group on one chart: up = ahead of the S&P recently, right = ahead long-term.",
-        "Trails show the last 5–20 sessions; the list under the chart names groups that changed quadrant.",
-        "The tab bar scrolls sideways on phones instead of squeezing ten tabs.",
-        "Movers: gainers list only groups that moved up, losers only groups that moved down.",
-        "Fixed two wrong lines: Picks intro (not every name is above its 50MA) and ATR extension (4×, not 5×)."
       ]
     },
     {

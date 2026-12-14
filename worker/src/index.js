@@ -5,6 +5,7 @@
  *   - KV cache (30d TTL) keyed by uppercased symbol.
  *   - On miss, calls FMP `stable/profile` (see knowledge/fmp-api-findings.md:
  *     the plan's legacy /api/v3/profile/ endpoint is dead for new free keys).
+ * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card.
  * GET /health → liveness + KV ping.
  * OPTIONS    → CORS preflight.
  *
@@ -49,6 +50,9 @@ export async function handleRequest(request, env) {
   }
   if (url.pathname === '/lookup') {
     return handleLookup(url, env);
+  }
+  if (url.pathname === '/bars') {
+    return handleBars(url, request);
   }
   if (url.pathname === '/stats') {
     return handleStats(env);
@@ -238,6 +242,83 @@ async function handleCacheBust(url, env) {
   }
   await env.LOOKUP_CACHE.delete(sym);
   return jsonResponse({ deleted: sym });
+}
+
+// ── GET /bars?t=NVDA (LOOKUP-SETUP, 2026-12-14) ─────────────────────────────
+// One year of daily OHLCV from Yahoo's public chart endpoint (no key), so the PWA's
+// Lookup tab can show any ticker's own setup (MA distances, ATR extension, RS vs SPY).
+// Yahoo sends no CORS header, so the browser can't call it directly. All math is done
+// client-side (docs/index.html computeStockSetup); this only proxies and normalizes.
+// Cached in the edge Cache API (not KV: KV's free plan allows 1,000 writes/day).
+// BARS_CACHE_SECONDS — how long one ticker's bars are reused. 900 = 15 min: fresh enough
+// for an intraday glance, cheap on Yahoo. BARS_RANGE — 1y covers the 200-day MA and the
+// 52-week high. BARS_TIMEOUT_MS — Yahoo fetch timeout.
+export const YAHOO_CHART_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/';
+export const BARS_RANGE = '1y';
+export const BARS_CACHE_SECONDS = 900;
+const BARS_TIMEOUT_MS = 6000;
+const BARS_SYMBOL_RE = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
+
+// PURE. Yahoo chart JSON → { d:[YYYY-MM-DD], o, h, l, c, v } oldest first, exchange-local
+// dates (timestamp + gmtoffset), bars with a null close dropped. null on a malformed payload.
+export function barsFromChart(payload) {
+  let res;
+  try { res = payload.chart.result[0]; } catch (_) { return null; }
+  if (!res || !Array.isArray(res.timestamp)) return null;
+  const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
+  const off = Number((res.meta && res.meta.gmtoffset) || 0);
+  const out = { d: [], o: [], h: [], l: [], c: [], v: [] };
+  res.timestamp.forEach((ts, i) => {
+    const c = q.close ? q.close[i] : null;
+    if (c === null || c === undefined) return;
+    out.d.push(new Date((ts + off) * 1000).toISOString().slice(0, 10));
+    out.o.push(q.open ? q.open[i] : null);
+    out.h.push(q.high ? q.high[i] : null);
+    out.l.push(q.low ? q.low[i] : null);
+    out.c.push(c);
+    out.v.push(q.volume ? q.volume[i] : null);
+  });
+  return out.d.length ? out : null;
+}
+
+async function handleBars(url, request) {
+  const symbol = (url.searchParams.get('t') || '').trim().toUpperCase();
+  if (!BARS_SYMBOL_RE.test(symbol)) return jsonResponse({ error: 'bad_symbol' });
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}`);
+  if (cache) {
+    try {
+      const hit = await cache.match(cacheKey);
+      if (hit) return hit;
+    } catch (_) { /* cache is best-effort */ }
+  }
+  const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
+  let resp;
+  try {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=${BARS_RANGE}&interval=1d`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
+    });
+  } catch (e) {
+    log({ symbol, level: 'error', message: `bars fetch failed: ${e && e.name}` });
+    return jsonResponse({ error: 'upstream_timeout' });
+  }
+  if (resp.status === 404) return jsonResponse({ error: 'ticker_not_found' });
+  if (!resp.ok) {
+    log({ symbol, level: 'error', message: `bars upstream ${resp.status}` });
+    return jsonResponse({ error: resp.status === 429 ? 'rate_limited' : 'upstream_unavailable' });
+  }
+  let bars;
+  try { bars = barsFromChart(await resp.json()); } catch (_) { bars = null; }
+  if (!bars) return jsonResponse({ error: 'no_bars' });
+  const out = new Response(JSON.stringify({ symbol, bars, fetched_at: new Date().toISOString() }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${BARS_CACHE_SECONDS}`, ...CORS_HEADERS },
+  });
+  if (cache) {
+    try { await cache.put(cacheKey, out.clone()); } catch (_) { /* best-effort */ }
+  }
+  return out;
 }
 
 export default {
