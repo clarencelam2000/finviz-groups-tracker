@@ -4079,9 +4079,15 @@
       ['watchlist', 'Watchlist'], ['risk_radar.relative_strength', 'vs S&P'], ['risk_radar.risks', 'Risks'],
     ];
     const AI_MENTIONS_MAX = 4;
-    function aiMentions(aiData, name, groupKey) {
+    // `longer`: other group names that contain `name` ("Information Technology Services"
+    // for the sector "Technology"). They are blanked out before matching, so a sector
+    // lookup doesn't count a sentence that only names one of those industries.
+    function aiMentions(aiData, name, groupKey, longer) {
       if (!aiData || !name) return [];
       const re = new RegExp('(?<![A-Za-z0-9])' + escapeRegex(name) + '(?![A-Za-z0-9])');
+      const others = (longer || []).filter(n => n && n !== name && n.includes(name))
+        .sort((a, b) => b.length - a.length);
+      const strip = (u) => others.reduce((t, n) => t.split(n).join(' '), u);
       const out = [], seen = new Set();
       const blocks = [];
       for (const [path, label] of AI_MENTION_SOURCES) {
@@ -4097,7 +4103,7 @@
           // A bullet is one unit; a paragraph splits into sentences.
           const units = /^\*\*[^*]+\*\*/.test(l) || line.trim().match(/^[-*]\s/) ? [l] : l.split(/(?<=[.!?])\s+(?=[A-Z*])/);
           for (const u of units) {
-            if (!re.test(u) || seen.has(u)) continue;
+            if (!re.test(strip(u)) || seen.has(u)) continue;
             seen.add(u);
             out.push({ source: label, text: u });
           }
@@ -4109,7 +4115,8 @@
     function aiMentionsHtml(name, groupKey) {
       const data = state.aiData;
       if (!data || data._noData) return '';
-      const hits = aiMentions(data, name, groupKey);
+      const allNames = ['industries', 'sectors'].flatMap(k => ((state.data[k] && state.data[k].snap) || []).map(r => r.name));
+      const hits = aiMentions(data, name, groupKey, allNames);
       if (!hits.length) return '';
       const fmtD = (d) => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch (_) { return d; } };
       const rows = hits.slice(0, AI_MENTIONS_MAX).map(h => `

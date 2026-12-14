@@ -2281,3 +2281,39 @@ def test_resumed_field_keeps_its_capture_and_gains_a_check(monkeypatch, tmp_path
                                             existing=existing, prior_captures=captures)
     assert generate_ai._capture_log["industries.note"]["input_blocks"] == "ib"
     assert result["checks"]["note"] == {"figures": 1, "unmatched": []}
+
+
+def test_run_cost_skips_reused_captures(tmp_path, monkeypatch):
+    """PR #533 review: a reused/kept field carries its earlier capture (with usage) for
+    provenance; that spend was logged by the run that made the call, so it must not be
+    counted again in this run's tokens/cost."""
+    monkeypatch.setattr(generate_ai, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(generate_ai, "GEMINI_MODEL", "gemini-3.8-flash")
+    generate_ai._reset_tracking()
+    generate_ai._capture_log["industries.brief"] = {
+        "usage": {"prompt_tokens": 100, "output_tokens": 50, "total_tokens": 150}}
+    generate_ai._capture_log["industries.note"] = {
+        "reused": True,
+        "usage": {"prompt_tokens": 9000, "output_tokens": 9000, "total_tokens": 18000}}
+    generate_ai._write_run_artifacts("complete", False, 1.0, "2026-10-05")
+    entry = json.loads((tmp_path / "ai_run_log.jsonl").read_text().strip().splitlines()[-1])
+    assert entry["tokens"]["prompt_tokens"] == 100
+    assert entry["tokens"]["output_tokens"] == 50
+
+
+def test_resumed_field_with_changed_inputs_is_regenerated(monkeypatch, tmp_path):
+    """PR #533 review: a partial file (brief missing) resumed after its inputs changed must
+    not keep a field whose stored prompt signature no longer matches."""
+    _industry_fixture(monkeypatch, tmp_path)
+    routes = ([(_BRIEF_MARK, _GOOD_BRIEF), (_NOTE_MARK, "**TL;DR:** Trucking leads.")]
+              + _BRIEFING_ROUTES)
+    first = generate_ai.generate_for_group(_make_routed_client(routes), "industry", "2026-06-11")
+    partial = {k: v for k, v in first.items() if k != "brief"}
+    partial["signatures"] = dict(first["signatures"], note="stale")
+    generate_ai._reset_tracking()
+    client = _make_routed_client(routes)
+    result = generate_ai.generate_for_group(client, "industry", "2026-06-11", existing=partial)
+    assert client.models.generate_content.call_count == 2  # brief + the stale note
+    assert generate_ai._field_log["industries.note"]["status"] == "ok"
+    assert generate_ai._field_log["industries.watchlist"]["status"] == "skipped"
+    assert result["signatures"]["note"] == first["signatures"]["note"]

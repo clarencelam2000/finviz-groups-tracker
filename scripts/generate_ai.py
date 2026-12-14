@@ -1287,6 +1287,17 @@ def generate_for_group(client, group_type: str, date_str: str, existing=None,
 
     for spec in applicable:
         fkey = f"{key_prefix}.{spec['name']}"
+        input_blocks = _build_input_blocks(spec, group_type, snap_df, delta_df)
+        prompt = _build_prompt(spec, group_type, snap_df, delta_df, date_str)
+        sig = _prompt_signature(prompt)
+        kept_sig = sigs.get(spec["name"])
+        if spec["name"] in result and kept_sig and kept_sig != sig:
+            # A resumed (partial) file kept from an earlier run whose inputs have since
+            # changed (e.g. the brief failed at EOD and picks landed before this rerun):
+            # regenerate rather than keep a stale answer (PR #533 review).
+            print(f"  [{group_type}] {spec['name']}: inputs changed since the partial run — regenerating.")
+            del result[spec["name"]]
+            checks.pop(spec["name"], None)
         if spec["name"] in result:
             _record_field(fkey, "skipped", was_new=False)
             # Keep the kept field's capture in today's provenance/debug files: before
@@ -1299,9 +1310,6 @@ def generate_for_group(client, group_type: str, date_str: str, existing=None,
                     checks[spec["name"]] = ai_brief.figure_check(
                         _text_of(result[spec["name"]]), cap["prompt"])
             continue
-        input_blocks = _build_input_blocks(spec, group_type, snap_df, delta_df)
-        prompt = _build_prompt(spec, group_type, snap_df, delta_df, date_str)
-        sig = _prompt_signature(prompt)
         prior_sigs = prior.get("signatures") or {}
         if spec["name"] in prior and prior.get(spec["name"]) and prior_sigs.get(spec["name"]) == sig:
             print(f"  [{group_type}] {spec['name']}: inputs unchanged — reusing (no API call).")
@@ -1397,7 +1405,10 @@ def _write_run_artifacts(outcome: str, was_incremental: bool,
     run's market date, so it stays correct across the 2027-01-01 intro-price cliff.
     """
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    run_usage = ai_cost.sum_usage(e.get("usage") for e in _capture_log.values())
+    # Reused/kept fields carry their earlier capture (and its usage) for provenance; that
+    # spend was logged by the run that made the call, so count only this run's calls.
+    run_usage = ai_cost.sum_usage(e.get("usage") for e in _capture_log.values()
+                                  if not e.get("reused"))
     run_cost = ai_cost.cost_of_usage(GEMINI_MODEL, run_usage, date_str)
     log_entry = {
         "timestamp": timestamp,

@@ -98,6 +98,24 @@ def test_ai_mentions_whole_name_bullets_and_sentences():
 
 
 @needs_node
+def test_ai_mentions_sector_skips_industries_containing_its_name():
+    # Review finding (PR #533): "Technology" matched inside "Information Technology
+    # Services" and "Utilities" inside "Utilities - Regulated Electric".
+    ai = {"industries": {"brief": "- **Leadership:** Information Technology Services and "
+                                  "Utilities - Regulated Electric lead.\n- **Picks:** Semiconductors "
+                                  "(Technology) has 4 names."},
+          "sectors": {"note": "Utilities held up."}}
+    names = ["Technology", "Information Technology Services", "Utilities",
+             "Utilities - Regulated Electric", "Semiconductors"]
+    out = _node({"tech": ["aiMentions", ai, "Technology", "sectors", names],
+                 "util": ["aiMentions", ai, "Utilities", "sectors", names],
+                 "ind": ["aiMentions", ai, "Information Technology Services", "industries", names]})
+    assert [m["text"] for m in out["tech"]] == ["**Picks:** Semiconductors (Technology) has 4 names."]
+    assert [m["text"] for m in out["util"]] == ["Utilities held up."]
+    assert len(out["ind"]) == 1
+
+
+@needs_node
 def test_figure_check_chip_states():
     out = _node({"ok": ["aiFigureCheckHtml", {"figures": 5, "unmatched": []}],
                  "bad": ["aiFigureCheckHtml", {"figures": 5, "unmatched": ["0.467"]}],
