@@ -20,8 +20,12 @@ is the first in a while (RADAR_QUIET_SESSIONS); those are display rules, so they
 
 Prices: Yahoo's per-symbol chart endpoint (OHLCV; the batch spark endpoint has no volume), RANGE
 of history so the 150-day EMA is settled for every session written. FETCH_WORKERS requests in
-parallel. Writes the DERIVED data/themes/radar_recent.json (rebuilt in full every run; nothing
-appended). If Yahoo returns under MIN_SYMBOL_SHARE of the symbols the old file is kept.
+parallel, spaced by MIN_REQUEST_GAP_S; a 429/403 makes every worker wait (Retry-After or
+RATE_LIMIT_COOLDOWN_S) and after RATE_LIMIT_ABORT of them the run stops asking (RADAR-YAHOO).
+Writes the DERIVED data/themes/radar_recent.json (rebuilt in full every run; nothing appended) and
+the small data/themes/radar_waves.json (burst counts only, for the Today line). If Yahoo returns
+under MIN_SYMBOL_SHARE of the symbols, both old files are kept and the script exits 1 so the
+workflow step shows red; the PWA shows how far behind the file is.
 
 Known gap (same as breadth): members are TODAY's lists for every past session (survivorship).
 
@@ -34,8 +38,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -52,7 +59,10 @@ from theme_breadth import (  # noqa: E402
 )
 
 RADAR_JSON = THEMES_DIR / "radar_recent.json"
-SCHEMA = 1
+# RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
+# waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
+RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
+SCHEMA = 2  # 2: + coverage {symbols, priced}
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -66,7 +76,21 @@ FETCH_WORKERS = 4
 # FETCH_RETRIES — tries per symbol (with a short backoff) before it is left out.
 FETCH_RETRIES = 3
 # MIN_SYMBOL_SHARE — write nothing (keep the old file) if fewer than this share of symbols load.
-MIN_SYMBOL_SHARE = 0.5
+# 0.9: a basket missing a tenth of its names reads as fewer bursts for its whole history, so a
+# labelled stale file beats a quietly thinner one.
+MIN_SYMBOL_SHARE = 0.9
+# ── Yahoo politeness (RADAR-YAHOO) ──
+# MIN_REQUEST_GAP_S — least time between any two request starts, across all workers (plus up to
+# REQUEST_JITTER_S random). 0.12 s caps the run at ~8 requests/s; ~2,300 symbols ≈ 5 min at most.
+MIN_REQUEST_GAP_S = 0.12
+REQUEST_JITTER_S = 0.05
+# RATE_LIMIT_COOLDOWN_S — on HTTP 429/403 every worker pauses this long (or the server's
+# Retry-After, capped at RATE_LIMIT_MAX_WAIT_S) before the next request.
+RATE_LIMIT_COOLDOWN_S = 30
+RATE_LIMIT_MAX_WAIT_S = 120
+# RATE_LIMIT_ABORT — after this many 429/403 answers in one run, stop asking Yahoo; the remaining
+# symbols count as not loaded (so the run usually keeps the old file instead of pushing on).
+RATE_LIMIT_ABORT = 5
 HTTP_TIMEOUT_S = 20
 UA = {"User-Agent": "Mozilla/5.0"}
 
@@ -120,9 +144,49 @@ def _get_json(url: str):
         return json.loads(r.read().decode("utf-8"))
 
 
+class Throttle:
+    """Shared by all fetch workers: spaces request starts, pauses everyone after a rate limit,
+    and gives up for the run after RATE_LIMIT_ABORT of them. `clock`/`sleep` are injectable."""
+
+    def __init__(self, gap=MIN_REQUEST_GAP_S, jitter=REQUEST_JITTER_S, clock=time.monotonic,
+                 sleep=time.sleep, rand=random.random):
+        self.gap, self.jitter, self.clock, self.sleep, self.rand = gap, jitter, clock, sleep, rand
+        self.lock = threading.Lock()
+        self.next_at = 0.0
+        self.limited = 0
+        self.not_found = 0
+
+    @property
+    def aborted(self) -> bool:
+        return self.limited >= RATE_LIMIT_ABORT
+
+    def wait(self):
+        with self.lock:
+            now = self.clock()
+            at = max(now, self.next_at)
+            self.next_at = at + self.gap + self.jitter * self.rand()
+        if at > now:
+            self.sleep(at - now)
+
+    def rate_limited(self, retry_after: str | None):
+        try:
+            wait = float(retry_after) if retry_after else RATE_LIMIT_COOLDOWN_S
+        except ValueError:
+            wait = RATE_LIMIT_COOLDOWN_S
+        wait = min(max(wait, 1.0), RATE_LIMIT_MAX_WAIT_S)
+        with self.lock:
+            self.limited += 1
+            self.next_at = max(self.next_at, self.clock() + wait)
+            n = self.limited
+        print(f"::warning::theme_radar: Yahoo rate limit #{n} (waiting {wait:.0f}s"
+              + ("; stopping requests for this run)" if n >= RATE_LIMIT_ABORT else ")"))
+
+
 def fetch_one(sym: str, rng=RANGE, get_json=_get_json, cache_dir: Path | None = None,
-              sleep=time.sleep):
-    """One symbol's chart payload (from cache_dir when present), or None after retries."""
+              sleep=time.sleep, throttle: Throttle | None = None):
+    """One symbol's chart payload (from cache_dir when present), or None after retries.
+
+    404 (unknown/delisted symbol) is not retried. 429/403 goes to the shared throttle."""
     if cache_dir is not None:
         p = cache_dir / f"{sym}.json"
         if p.exists():
@@ -130,24 +194,39 @@ def fetch_one(sym: str, rng=RANGE, get_json=_get_json, cache_dir: Path | None = 
                 return json.loads(p.read_text())
             except ValueError:
                 pass
+    throttle = throttle or Throttle(gap=0, jitter=0, sleep=sleep)
     for attempt in range(FETCH_RETRIES):
+        if throttle.aborted:
+            return None
+        throttle.wait()
         try:
             payload = get_json(CHART_URL.format(sym=sym, rng=rng))
             if cache_dir is not None:
                 cache_dir.mkdir(parents=True, exist_ok=True)
                 (cache_dir / f"{sym}.json").write_text(json.dumps(payload))
             return payload
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                with throttle.lock:
+                    throttle.not_found += 1
+                return None
+            if e.code in (429, 403):
+                throttle.rate_limited(e.headers.get("Retry-After") if e.headers else None)
+                continue
+            sleep(1.5 * (attempt + 1))
         except Exception:  # noqa: BLE001
             sleep(1.5 * (attempt + 1))
     return None
 
 
 def fetch_bars(symbols: list[str], cache_dir: Path | None = None, workers=FETCH_WORKERS,
-               get_json=_get_json) -> dict[str, pd.DataFrame]:
+               get_json=_get_json, throttle: Throttle | None = None) -> dict[str, pd.DataFrame]:
+    throttle = throttle or Throttle()
     out = {}
     with ThreadPoolExecutor(max_workers=workers) as ex:
         for sym, payload in zip(symbols, ex.map(
-                lambda s: fetch_one(s, get_json=get_json, cache_dir=cache_dir), symbols)):
+                lambda s: fetch_one(s, get_json=get_json, cache_dir=cache_dir, throttle=throttle),
+                symbols)):
             df = bars_from_chart(payload) if payload else None
             if df is not None:
                 out[sym] = df
@@ -246,13 +325,16 @@ NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge"
 
 
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
-                  sessions=RADAR_SESSIONS, generated_at: str | None = None) -> dict:
+                  sessions=RADAR_SESSIONS, generated_at: str | None = None,
+                  symbols_total: int | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict."""
     C = pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index()
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     flags = name_flags(C, V)
     dates = C.index[-sessions:]
     payload = {"schema": SCHEMA, "generated_at": generated_at,
+               "coverage": {"symbols": int(symbols_total if symbols_total is not None else len(bars)),
+                            "priced": len(bars)},
                "dates": [d.strftime("%Y-%m-%d") for d in dates],
                "rules": {"burst_pct": BURST_PCT, "burst_sessions": BURST_SESSIONS,
                          "burst_ema": BURST_EMA_SPAN, "liquid_dollar_vol_m": LIQUID_DOLLAR_VOL_M,
@@ -275,6 +357,15 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
     if len(dates):
         payload["names"] = name_rows(flags, dates[-1])
     return payload
+
+
+def waves_payload(payload: dict) -> dict:
+    """PURE. The Today line's slice of the radar: dates, coverage and each basket's burst counts,
+    shaped like radar_recent.json so the PWA's radarFacts() reads either file."""
+    return {"schema": payload["schema"], "generated_at": payload["generated_at"],
+            "coverage": payload.get("coverage"), "dates": payload["dates"],
+            "baskets": {bt: {k: {"burst": v["burst"]} for k, v in bs.items()}
+                        for bt, bs in payload["baskets"].items()}}
 
 
 # ── Driver ──────────────────────────────────────────────────────────────────
@@ -301,15 +392,18 @@ def main(argv=None) -> int:
         return 0
     symbols = sorted({yahoo_symbol(t) for b in baskets.values() for v in b.values() for t in v})
     t0 = time.time()
-    bars = fetch_bars(symbols, cache_dir=args.bars_cache)
-    print(f"prices: {len(bars)} of {len(symbols)} symbols in {time.time() - t0:.0f}s")
+    throttle = Throttle()
+    bars = fetch_bars(symbols, cache_dir=args.bars_cache, throttle=throttle)
+    print(f"prices: {len(bars)} of {len(symbols)} symbols in {time.time() - t0:.0f}s "
+          f"({throttle.not_found} not found, {throttle.limited} rate limits)")
     if len(bars) < MIN_SYMBOL_SHARE * len(symbols):
-        print("::warning::theme_radar: Yahoo returned under half the symbols; keeping the old file")
-        return 0
+        print(f"::error::theme_radar: only {len(bars)} of {len(symbols)} symbols loaded "
+              f"(need {MIN_SYMBOL_SHARE:.0%}); keeping the old radar files, the app shows them as behind")
+        return 1
     now = _now_et()
     bars = {s: drop_unsettled(b, now) for s, b in bars.items()}
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    payload = build_payload(baskets, bars, generated_at=stamp)
+    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols))
     latest = payload["dates"][-1] if payload["dates"] else "-"
     for btype, bs in payload["baskets"].items():
         hot = sorted(((v["burst"][-1], k) for k, v in bs.items()), reverse=True)[:5]
@@ -318,6 +412,7 @@ def main(argv=None) -> int:
     if args.dry_run:
         return 0
     RADAR_JSON.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
+    RADAR_WAVES_JSON.write_text(json.dumps(waves_payload(payload), separators=(",", ":")) + "\n")
     print(f"wrote {RADAR_JSON.relative_to(THEMES_DIR.parent.parent)} ({RADAR_JSON.stat().st_size // 1024} KB)")
     return 0
 

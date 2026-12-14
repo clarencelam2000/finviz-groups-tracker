@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.14.5",
+  "current": "2026.12.14.6",
   "releases": [
     {
-      "version": "2026.12.14.5",
+      "version": "2026.12.14.6",
       "date": "2026-12-14",
       "title": "Themes tab with Radar; Lookup shows any stock's setup",
       "tag": "feature",
@@ -10,7 +10,7 @@
       "notes": [
         "Themes: new tab. Radar counts stocks per group bursting +4% in 3 days, surging on volume, up 15% and Leading/Lagging, with a chart.",
         "Themes: pick a trader (Martin Luk, Kell, Bonde, Minervini) to see only their read. Participation moved here from Strength.",
-        "Today: a line names groups that just started a burst wave; tap one to open it on Themes.",
+        "Today: a line names groups that just started a burst wave (dated when the radar is behind); tap one to open it on Themes.",
         "Lookup: any stock vs its 21EMA, 50MA and 200MA (% and ATR), ATR %, 52-week high, volume, vs SPY, and its group above the 21EMA.",
         "vs Mkt: new Map view, every group on one chart with 5–20 session trails; a list names groups that changed quadrant.",
         "Fixes: Movers gainers/losers split by direction, Picks intro (not every name is above its 50MA), ATR extension line (4×, not 5×)."

@@ -317,7 +317,7 @@ Backfilled history uses today's members for past dates (survivorship) — not po
 ### Theme radar (`scripts/theme_radar.py`, THEME-RADAR)
 
 Daily counts per Finviz industry and theme (same members as breadth) for the theme scans top
-swing traders describe. Writes the DERIVED `data/themes/radar_recent.json` (rebuilt each run,
+swing traders describe. Writes the DERIVED `data/themes/radar_recent.json` and the small `radar_waves.json` (burst counts only, for the Today line; RADAR-TODAY-SIZE) (rebuilt each run,
 step in `theme_breadth.yml`). Study on our data: `knowledge/theme-radar-study-2026-12.md`
 (`scripts/analyze_theme_radar.py`, research only).
 
@@ -330,7 +330,9 @@ step in `theme_breadth.yml`). Study on our data: `knowledge/theme-radar-study-20
 | `VOL_SURGE_X` / `VOL_AVG_WINDOW` | `2.0` / `50` | Volume surge: volume ≥ 2× the prior 50-session average on an up close (Oliver Kell's clue). |
 | `RADAR_SESSIONS` | `130` | Sessions of counts written for the PWA. |
 | `MIN_BASKET_NAMES` | `3` | A basket is written only with this many priced names (a burst day needs 3). |
-| `RANGE` / `FETCH_WORKERS` / `FETCH_RETRIES` / `MIN_SYMBOL_SHARE` | `2y` / `4` / `3` / `0.5` | Yahoo chart history per symbol (2y settles the 150 EMA), parallel requests (~2,300 symbols in ~1.5 min), tries per symbol, and the share that must load or the old file is kept. |
+| `RANGE` / `FETCH_WORKERS` / `FETCH_RETRIES` / `MIN_SYMBOL_SHARE` | `2y` / `4` / `3` / `0.9` | Yahoo chart history per symbol (2y settles the 150 EMA), parallel requests, tries per symbol (a 404 is not retried), and the share that must load or both old radar files are kept and the step exits 1 (raised from 0.5: a thinner universe quietly lowers every count). |
+| `MIN_REQUEST_GAP_S` / `REQUEST_JITTER_S` | `0.12` / `0.05` | RADAR-YAHOO: least seconds between any two request starts across all workers, plus random jitter. Caps the run at ~8 requests/s (~2,300 symbols in ≤ ~5 min). Lower only if Yahoo stays quiet. |
+| `RATE_LIMIT_COOLDOWN_S` / `RATE_LIMIT_MAX_WAIT_S` / `RATE_LIMIT_ABORT` | `30` / `120` / `5` | On HTTP 429/403 every worker pauses (Yahoo's Retry-After if sent, capped at 120 s, else 30 s); after 5 such answers the run stops asking Yahoo, so it keeps yesterday's files rather than pushing on. |
 
 ### Agent feed (`scripts/build_signals.py`)
 

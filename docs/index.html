@@ -493,6 +493,9 @@
     // (50/150 EMA), +15%/10d names and volume surges, plus today's per-name facts
     // (scripts/theme_radar.py → data/themes/radar_recent.json). Themes tab → Radar.
     const RADAR_URL = `${BASE}/themes/radar_recent.json`;
+    // RADAR-TODAY-SIZE: burst counts only (~50 KB vs ~630 KB), so the Today line doesn't pull
+    // the full radar file. Same shape for radarFacts(); written by the same script run.
+    const RADAR_WAVES_URL = `${BASE}/themes/radar_waves.json`;
     // Display only: member chips shown before "Show all N" on a Lookup industry/ticker result.
     const LOOKUP_MEMBERS_SHOWN = 12;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
@@ -764,6 +767,7 @@
       participationKind: 'industry',  // 'industry' | 'theme' (session-only)
       participationThemeData: null,   // breadth_recent_theme.json (null = not loaded, false = failed)
       radarData: null,          // THEME-RADAR: radar_recent.json (null = not loaded, false = failed)
+      radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'name' (saved, RADAR_PREFS_KEY)
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
@@ -3541,6 +3545,46 @@
       return _radarLoading;
     }
 
+    let _radarWavesLoading = null;
+    function loadRadarWaves() {
+      if (state.radarWaves !== null) return Promise.resolve();
+      if (_radarWavesLoading) return _radarWavesLoading;
+      _radarWavesLoading = (async () => {
+        try {
+          const res = await fetch(RADAR_WAVES_URL);
+          state.radarWaves = res.ok ? await res.json() : false;
+        } catch {
+          state.radarWaves = false;
+        }
+      })().finally(() => { _radarWavesLoading = null; });
+      return _radarWavesLoading;
+    }
+
+    // RADAR-STALE: pure. The radar's last price date vs the newest group data date. Returns
+    // {last, newest, behind} (behind = the radar stops before the newest data), or null when
+    // either date is unknown. Facts only: the caller shows dates, not a verdict.
+    function radarFreshness(data, newestDate) {
+      const dates = (data && data.dates) || [];
+      if (!dates.length || !newestDate) return null;
+      const last = dates[dates.length - 1];
+      return { last, newest: newestDate, behind: last < newestDate };
+    }
+
+    // Radar view line under the header: stocks priced (schema 2+) and, when the radar stops
+    // before the newest group data, an amber line naming both dates. '' when there's neither.
+    function radarAsOfHtml(data, newestDate) {
+      const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const fr = radarFreshness(data, newestDate);
+      const dates = (data && data.dates) || [];
+      if (!dates.length) return '';
+      const cov = data.coverage && data.coverage.symbols
+        ? `${data.coverage.priced.toLocaleString()} of ${data.coverage.symbols.toLocaleString()} stocks priced` : '';
+      if (fr && fr.behind) {
+        return `<p class="radar-asof radar-behind text-[11px] text-amber-300 mb-2">Radar prices stop at ${fmtD(fr.last)}; the newest group data is ${fmtD(fr.newest)}${cov ? ` · ${cov}` : ''}</p>`;
+      }
+      return cov ? `<p class="radar-asof text-[11px] text-slate-500 mb-2">${cov}</p>` : '';
+    }
+
     // radarFacts(b, minNames, quiet): pure. b = one basket of radar_recent.json (arrays over
     // `dates`). A burst day = b.burst[i] >= minNames. A wave = burst days less than `quiet`
     // sessions apart; it is over once `quiet` sessions pass with none. Returns today's counts
@@ -3766,6 +3810,7 @@
         ${trader ? `<div class="radar-trader-note text-[11px] text-slate-300 bg-slate-800/60 rounded-lg px-2 py-1.5 mb-2"><span class="text-sky-300 font-medium">${escapeHtml(trader.name)}</span>: ${escapeHtml(trader.what)}</div>` : ''}
         <div class="text-[11px] text-slate-500 mb-2">${kind === 'theme' ? 'Finviz themes (stocks in 4+ themes removed)' : 'Industries (largest ≤40 stocks worth $1B+)'} · as of ${fmtD(dates[L])} close · tap a row for its chart and stocks
           <button class="text-sky-400 ml-1" onclick="__openHub('guide','theme_radar')" aria-label="What is the radar?">ⓘ</button></div>
+        ${radarAsOfHtml(data, state.latestSnapshotDate)}
         <div class="radar-legend text-[10px] text-slate-400 mb-2 leading-snug">${legend}</div>
         ${waveHtml}
         <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
@@ -3852,19 +3897,24 @@
     function renderTodayRadarLine() {
       const el = document.getElementById('today-radar-line');
       if (!el) return;
-      if (state.radarData === null) {
+      // The full radar file if Themes already loaded it, else the small waves file.
+      const data = state.radarData || state.radarWaves;
+      if (!data) {
         el.innerHTML = '';
-        loadRadar().then(() => { if (state.tab === 'today') renderTodayRadarLine(); });
+        if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') renderTodayRadarLine(); });
         return;
       }
-      const waves = [...radarNewWaves(state.radarData, 'industry').map(w => ({ ...w, kind: 'industry' })),
-                     ...radarNewWaves(state.radarData, 'theme').map(w => ({ ...w, kind: 'theme' }))];
+      const waves = [...radarNewWaves(data, 'industry').map(w => ({ ...w, kind: 'industry' })),
+                     ...radarNewWaves(data, 'theme').map(w => ({ ...w, kind: 'theme' }))];
       if (!waves.length) { el.innerHTML = ''; return; }
       const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      // RADAR-STALE: "new" is relative to the radar's last date; say which date when it's behind.
+      const fr = radarFreshness(data, state.latestSnapshotDate);
+      const asOf = fr && fr.behind ? `<span class="today-radar-behind text-[0.7rem] text-amber-300">as of ${fmtD(fr.last)}</span>` : '';
       const shown = waves.slice(0, TODAY_RADAR_MAX);
       const more = waves.length - shown.length;
       el.innerHTML = `<div class="rounded-xl bg-slate-800 border border-amber-600/40 px-3 py-2 mb-3 flex flex-wrap items-center gap-1.5">
-          <span class="text-xs text-amber-300 font-semibold mr-1">New burst waves</span>
+          <span class="text-xs text-amber-300 font-semibold mr-1">New burst waves</span>${asOf}
           ${shown.map(w => `<button class="today-wave-chip text-[0.7rem] px-2 py-0.5 rounded bg-slate-700 text-slate-200" data-name="${escapeHtml(w.name)}" data-kind="${w.kind}">${escapeHtml(w.name)} <span class="text-slate-400">${fmtD(w.start)}</span></button>`).join('')}
           ${more > 0 ? `<span class="text-[0.7rem] text-slate-500">+${more} more</span>` : ''}
           <button class="today-wave-open text-[0.7rem] text-sky-400 ml-auto">Themes ›</button>
@@ -13104,6 +13154,7 @@
       state.participationData = null;
       state.participationThemeData = null;
       state.radarData = null;
+      state.radarWaves = null;
       state.membersData = null;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.

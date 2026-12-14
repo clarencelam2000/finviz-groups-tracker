@@ -125,7 +125,8 @@ def test_build_payload_shape_and_min_names():
     C, V = _frame(["A", "B", "C", "D"])
     bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
     baskets = {"industry": {"Big": ["A", "B", "C"], "Tiny": ["D"]}, "theme": {"T": ["A", "B", "C", "ZZZ"]}}
-    p = tr.build_payload(baskets, bars, sessions=20, generated_at="x")
+    p = tr.build_payload(baskets, bars, sessions=20, generated_at="x", symbols_total=5)
+    assert p["coverage"] == {"symbols": 5, "priced": len(bars)}
     assert p["schema"] == tr.SCHEMA and len(p["dates"]) == 20
     assert set(p["baskets"]["industry"]) == {"Big"}          # Tiny has < MIN_BASKET_NAMES
     assert p["baskets"]["theme"]["T"]["members"] == ["A", "B", "C"]
@@ -153,3 +154,97 @@ def test_fetch_one_uses_cache_and_retries(tmp_path):
 
 def test_fetch_one_gives_up():
     assert tr.fetch_one("ABC", get_json=lambda u: 1 / 0, sleep=lambda s: None) is None
+
+
+# ── RADAR-YAHOO: polite fetching ────────────────────────────────────────────
+import urllib.error  # noqa: E402
+
+
+def _http_err(code, retry_after=None):
+    hdrs = {"Retry-After": retry_after} if retry_after else {}
+    return urllib.error.HTTPError("u", code, "x", hdrs, None)
+
+
+class _FakeClock:
+    def __init__(self):
+        self.t = 0.0
+        self.slept = []
+
+    def clock(self):
+        return self.t
+
+    def sleep(self, s):
+        self.slept.append(s)
+        self.t += s
+
+
+def test_throttle_spaces_requests():
+    fc = _FakeClock()
+    th = tr.Throttle(gap=0.5, jitter=0, clock=fc.clock, sleep=fc.sleep)
+    for _ in range(3):
+        th.wait()
+    assert fc.slept == [0.5, 0.5]
+
+
+def test_fetch_one_does_not_retry_404():
+    calls = []
+
+    def gone(url):
+        calls.append(url)
+        raise _http_err(404)
+
+    th = tr.Throttle(gap=0, jitter=0, sleep=lambda s: None)
+    assert tr.fetch_one("OLD", get_json=gone, throttle=th, sleep=lambda s: None) is None
+    assert len(calls) == 1 and th.not_found == 1 and th.limited == 0
+
+
+def test_rate_limit_pauses_everyone_with_retry_after():
+    fc = _FakeClock()
+    th = tr.Throttle(gap=0, jitter=0, clock=fc.clock, sleep=fc.sleep)
+    calls = []
+
+    def limited_once(url):
+        calls.append(url)
+        if len(calls) == 1:
+            raise _http_err(429, retry_after="7")
+        return {"ok": 1}
+
+    assert tr.fetch_one("A", get_json=limited_once, throttle=th, sleep=fc.sleep) == {"ok": 1}
+    assert th.limited == 1 and fc.slept == [7.0]
+
+
+def test_rate_limit_abort_stops_all_requests():
+    th = tr.Throttle(gap=0, jitter=0, sleep=lambda s: None)
+    calls = []
+
+    def always_429(url):
+        calls.append(url)
+        raise _http_err(429, retry_after="1")
+
+    for sym in ("A", "B", "C", "D"):
+        tr.fetch_one(sym, get_json=always_429, throttle=th, sleep=lambda s: None)
+    assert th.aborted and len(calls) == tr.RATE_LIMIT_ABORT
+    calls.clear()
+    assert tr.fetch_one("E", get_json=always_429, throttle=th) is None and calls == []
+
+
+def test_waves_payload_keeps_only_burst_counts():
+    p = {"schema": 2, "generated_at": "g", "coverage": {"symbols": 10, "priced": 9},
+         "dates": ["2026-12-10", "2026-12-11"],
+         "baskets": {"industry": {"X": {"burst": [0, 3], "lead": [1, 1], "idx": [100, 101],
+                                        "members": ["A"]}}},
+         "names": {"A": [1]}}
+    w = tr.waves_payload(p)
+    assert w["baskets"] == {"industry": {"X": {"burst": [0, 3]}}}
+    assert w["coverage"] == {"symbols": 10, "priced": 9} and "names" not in w
+
+
+def test_main_keeps_old_files_and_fails_on_low_coverage(tmp_path, monkeypatch):
+    monkeypatch.setattr(tr, "load_baskets", lambda: {"industry": {"X": ["A", "B", "C", "D"]}})
+    monkeypatch.setattr(tr, "fetch_bars", lambda syms, cache_dir=None, throttle=None: {})
+    out = tmp_path / "r.json"
+    out.write_text("old")
+    monkeypatch.setattr(tr, "RADAR_JSON", out)
+    monkeypatch.setattr(tr, "RADAR_WAVES_JSON", tmp_path / "w.json")
+    assert tr.main([]) == 1
+    assert out.read_text() == "old" and not (tmp_path / "w.json").exists()
