@@ -663,3 +663,18 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   some number in the model's input rounds to it at the precision printed (0.72 matches 0.717).
   "S&P 500" is ignored. Sign is ignored. Numbers written as words are not counted.
 - **User one-liner:** "Every number in the AI text was looked up in the data the AI was given. Green means all were found; amber lists the ones that weren't."
+
+
+## Finviz themes on Lookup (LOOKUP-THEMES, 2026-12-14, client-side)
+- **Source:** `data/themes/theme_members.json` (theme → $1B+ tickers, weekly) inverted to ticker →
+  themes (`invertThemeMembers` / `stockThemes` / `lookupThemesHtml` in `docs/index.html`); % above the
+  21EMA from `breadth_recent_theme.json` (last non-null `b21`).
+- **Display:** smallest theme first; ≤ `LOOKUP_THEMES_OPEN` (3) open, more behind "In N Finviz themes".
+  3 = `THEME_MAX_SHARED` in `scripts/theme_breadth.py` (stocks in 4+ themes are dropped from theme breadth).
+- **User one-liner:** "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today."
+
+## ⚡ wave chip on Picks (THEME-RADAR-PICKS, 2026-12-14, client-side)
+- **Source:** `radar_waves.json` (or `radar_recent.json`), `radarNewWaves()`: the stock's own
+  Industry had its first burst day after `RADAR_QUIET_SESSIONS` (20) quiet ones within the last
+  `RADAR_NEW_WAVE_SESSIONS` (5). Display only; not a Focus score input.
+- Study context (stays here, not in the app): `knowledge/theme-radar-study-2026-12.md` § Picks split.

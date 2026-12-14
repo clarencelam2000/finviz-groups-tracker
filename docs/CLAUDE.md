@@ -279,6 +279,19 @@ there is no resolve step and no ticker input in this UI at all.
   (uses `state.radarData`, which Lookup already lazy-loads, else `state.radarWaves`). Amber strip
   cell = burst day, ⚡ + faint vertical line on the plot = new wave (same rule as `radarFacts`).
   Tip shows "N bursting", drag shows burst days in the range. Sectors and themes: no row.
+- **Finviz themes on Lookup (LOOKUP-THEMES, 2026-12-14):** `loadThemeMembers()` inverts
+  `theme_members.json` to ticker → themes; pure `stockThemes()` sorts smallest theme first with
+  each theme's last `b21` from `breadth_recent_theme.json`; `lookupThemesHtml()` lists ≤
+  `LOOKUP_THEMES_OPEN` (3, = `THEME_MAX_SHARED`) open, more behind a `<details>`. Chips open the
+  theme on Radar (`__openRadar(name,'theme')`). Both files load in `ensureInsideData()`.
+  Tests: `tests/test_pwa_lookup_themes.py`.
+- **Rank line on Movers / Momentum cards (CARD-RANK-SPARK, 2026-12-14):** `cardRankSpark()` +
+  pure `rankPathPoints()` (fixed 1..n, rank 1 on top), history from `rankHistoryIndex()` (name →
+  rows, cached per `deltaAll`). Movers: the chosen rank over the window; Momentum: month rank,
+  `CARD_SPARK_SESSIONS` (week rank zigzagged too much at 56px). Tests: `tests/test_pwa_card_spark.py`.
+- **⚡ wave chip on Picks rows (THEME-RADAR-PICKS, owner yes 2026-12-14):** `pickWaveStart(r.Industry)`
+  maps `radarNewWaves(data,'industry')` (cached per radar file); `renderPicks()` lazy-loads
+  `radar_waves.json`. Display only, never a Focus input. Test: `tests/test_pwa_pick_wave_chip.py`.
 - **Side-file fetch limit (PART-STUCK, 2026-12-14):** `fetchSide()` adds
   `AbortSignal.timeout(SIDE_FETCH_TIMEOUT_MS)` (20 s) to the participation, members and radar
   JSON loads so a hung fetch ends in the "didn't load + Retry" state.

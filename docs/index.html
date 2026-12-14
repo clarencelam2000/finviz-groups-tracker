@@ -198,6 +198,7 @@
       </div>
       <div id="movers-content" class="hidden">
         <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rank_delta')">ⓘ How is rank change measured? →</button>
+        <p id="movers-spark-note" class="text-[0.7rem] text-slate-500 mb-2"></p>
         <h3 id="gainers-header" class="text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Top Gainers — YTD Rank</h3>
         <div id="gainers-list" class="space-y-2 mb-5"></div>
         <h3 id="losers-header" class="text-xs font-semibold text-red-400 uppercase tracking-wider mb-2">Top Losers — YTD Rank</h3>
@@ -498,6 +499,13 @@
     const RADAR_WAVES_URL = `${BASE}/themes/radar_waves.json`;
     // Display only: member chips shown before "Show all N" on a Lookup industry/ticker result.
     const LOOKUP_MEMBERS_SHOWN = 12;
+    const THEME_MEMBERS_URL = `${BASE}/themes/theme_members.json`;
+    // LOOKUP-THEMES (2026-12-14): a stock in up to this many Finviz themes has them listed open
+    // on Lookup; more go behind "In N Finviz themes". Matches THEME_MAX_SHARED (3) in
+    // scripts/theme_breadth.py: a stock in more themes is left out of every theme's breadth
+    // count, which the block says. 91% of the 953 $1B+ theme stocks are in 1–3 (Dec 2026);
+    // mega caps sit in 8–21 (NVDA 17, MSFT 18). Guarded equal by tests/test_pwa_lookup_themes.py.
+    const LOOKUP_THEMES_OPEN = 3;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
     // WS5 phase 1 (#309): finviz-positions worker (D1-backed trade lifecycle store, auth
     // via bearer token — see worker-positions/README.md). Endpoint + localStorage key, not
@@ -758,6 +766,7 @@
       latestSnapshotDate: null,
       currentAiDate: null,
       participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
+      themeMembersData: null,   // LOOKUP-THEMES: ticker → [themes] from theme_members.json (null = not loaded, false = failed)
       membersData: null,        // LOOKUP-INSIDE: industry_members.json industries map (null = not loaded, false = failed)
       participationSort: 'b21',
       // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
@@ -1188,6 +1197,9 @@
         { id: 'theme_radar', label: 'Theme radar (bursts, volume, Leading lists)', tabs: ['themes', 'lookup'],
           oneLiner: "How many of a group's largest stocks are moving together today: 3-day bursts, volume surges and 15% runs, and how many sit above their 50 and 150 EMAs.",
           detail: ["Burst: $100M+/day traded, up 4%+ in 3 sessions, closing above the 21EMA. 3+ bursting stocks = a burst day; burst days under 20 sessions apart = one wave.", "◆ = volume 2× its 50-day average on an up day. ★ = up 15%+ in 10 sessions. Leading = above the 50 and 150 EMA, Lagging = below both.", "Same stocks as Participation; past days use today's lists. Chart: bars = Leading count, line = the group's stocks equal-weighted."] },
+        { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
+          oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
+          detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth leaves such stocks out so one name can't move many themes at once."] },
         { id: 'rank_floor', label: '1/3/6mo ranks (rank floor)', tabs: ['lookup'],
           oneLiner: "The best and worst of this group's 1-, 3- and 6-month ranks today. The worse one is its floor: low means strong on all three, not just one.",
           detail: ["Shown as #best–#worst. Ranks are by return over each window, #1 = best of all groups."] },
@@ -3018,6 +3030,47 @@
 
     const MOVERS_LIST_MAX = 10;  // max rows in each Movers list (Top Gainers / Top Losers); display only
 
+    // CARD-RANK-SPARK (2026-12-14): a small rank path on Movers and Momentum cards, so "+30
+    // spots" reads as a steady climb or a one-day jump without opening Lookup. Fixed 1..n scale
+    // (rank 1 at top, same as the Lookup chart), faint top-quarter band, dot on today.
+    // CARD_SPARK_W/H: size in px. Momentum cards use CARD_SPARK_SESSIONS of month rank (week rank zigzags too much at this size); Movers
+    // cards use the chosen rank over exactly the Movers window (e.g. 20d → 21 points).
+    const CARD_SPARK_W = 56, CARD_SPARK_H = 20, CARD_SPARK_SESSIONS = 21;
+    let _rankIdx = { ref: null, map: null };
+    function rankHistoryIndex(groupKey) {
+      const all = (state.data[groupKey] && state.data[groupKey].deltaAll) || [];
+      if (_rankIdx.ref === all) return _rankIdx.map;
+      const map = {};
+      for (const r of all) if (r.name && r.date) (map[r.name] ||= []).push(r);
+      for (const k in map) map[k].sort((a, b) => a.date.localeCompare(b.date));
+      _rankIdx = { ref: all, map };
+      return map;
+    }
+    // Pure: SVG points for the last `points` values (nulls skipped, x keeps their slot) on a
+    // fixed 1..n scale. Returns null when fewer than 2 values.
+    function rankPathPoints(vals, n, points, w, h) {
+      const v = (vals || []).slice(-points);
+      const known = v.filter(x => x !== null && x !== undefined);
+      if (known.length < 2) return null;
+      const N = Math.max(2, n || 0, ...known);
+      const pad = 2;
+      const y = r => pad + ((r - 1) / (N - 1)) * (h - 2 * pad);
+      const pts = [];
+      v.forEach((r, i) => { if (r !== null && r !== undefined) pts.push([+(pad + (i / Math.max(v.length - 1, 1)) * (w - 2 * pad)).toFixed(1), +y(r).toFixed(1)]); });
+      return { pts, N, yTopCut: +y(Math.max(1, Math.ceil(N * RANK_CHART_TOP_FRACTION)) + 0.5).toFixed(1), first: known[0], last: known[known.length - 1] };
+    }
+    function cardRankSpark(name, groupKey, col, points, n) {
+      const rows = rankHistoryIndex(groupKey)[name] || [];
+      const m = rankPathPoints(rows.map(r => pf(r[col])), n, points, CARD_SPARK_W, CARD_SPARK_H);
+      if (!m) return '';
+      const stroke = m.last < m.first ? '#34d399' : m.last > m.first ? '#f87171' : '#94a3b8';
+      const lastPt = m.pts[m.pts.length - 1];
+      return `<svg viewBox="0 0 ${CARD_SPARK_W} ${CARD_SPARK_H}" width="${CARD_SPARK_W}" height="${CARD_SPARK_H}" class="card-rank-spark inline-block align-middle overflow-visible flex-shrink-0" aria-label="${escapeHtml(col.replace('rank_', ''))} rank path, #${m.first} to #${m.last}">`
+        + `<rect x="0" y="0" width="${CARD_SPARK_W}" height="${m.yTopCut}" fill="#2dd4bf" fill-opacity="0.08"/>`
+        + `<polyline fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="${m.pts.map(p => p.join(',')).join(' ')}"/>`
+        + `<circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="2" fill="${stroke}"/></svg>`;
+    }
+
     function renderMovers() {
       const delta = state.data[state.group].delta || [];
       const placeholder = document.getElementById('movers-placeholder');
@@ -3061,6 +3114,8 @@
       const dimLabel  = dimLabels[rankDim] || 'YTD';
       const rankShort = { ytd: 'YTD', month: 'Mo', week: 'Wk' };
       document.getElementById('gainers-header').textContent = `Top Gainers — ${dimLabel} Rank`;
+      const sparkNote = document.getElementById('movers-spark-note');
+      if (sparkNote) sparkNote.textContent = `Line = ${dimLabel.toLowerCase()} rank over the ${win} window, higher = better; shaded = top quarter.`;
       document.getElementById('losers-header').textContent  = `Top Losers — ${dimLabel} Rank`;
 
       const withData = delta
@@ -3100,6 +3155,7 @@
               <div class="text-sm font-medium text-white truncate">${row.name}${rsBadges ? ' ' + rsBadges : ''}</div>
               <div class="text-xs text-slate-400 mt-0.5">${subline}</div>
             </div>
+            ${cardRankSpark(row.name, state.group, `rank_${rankDim}`, (parseInt(win, 10) || 5) + 1, delta.length)}
             <div class="text-right flex-shrink-0">
               <div class="text-base font-bold ${color}">${sign}${spots} ${Math.abs(spots) === 1 ? 'spot' : 'spots'}</div>
               <div class="text-xs text-slate-500">vs ${win} ago <span class="text-slate-600">›</span></div>
@@ -3135,7 +3191,7 @@
         if (whyEl) { whyEl.textContent = 'ⓘ What does regime mean? →'; whyEl.onclick = () => __openHub('guide','regime_short_long'); }
         renderRotation(delta, container);
       } else {
-        descEl.textContent = 'Confirmed momentum: breadth across 6 timeframes (week → YTD), gated by cross-timeframe agreement. Raw score shown below each name.';
+        descEl.textContent = 'Confirmed momentum: breadth across 6 timeframes (week → YTD), gated by cross-timeframe agreement. Raw score shown below each name. Line = month rank over the last 21 sessions, higher = better.';
         if (whyEl) { whyEl.textContent = 'ⓘ What do the badges mean? →'; whyEl.onclick = () => __openHub('guide','momentum_accel'); }
         renderMomentumCards(delta, container);
       }
@@ -3178,6 +3234,7 @@
               </div>
               ${subParts ? `<div class="text-xs text-slate-400 mt-0.5">${subParts}</div>` : ''}
             </div>
+            ${cardRankSpark(row.name, state.group, 'rank_month', CARD_SPARK_SESSIONS, delta.length)}
             <div class="flex-shrink-0 w-16 text-right">
               <div class="text-sm font-bold ${style.text}">${pct}%</div>
               <div class="h-1.5 rounded-full bg-slate-700 mt-1 overflow-hidden">
@@ -6234,12 +6291,66 @@
       }
     }
 
+    // theme_members.json is theme → [tickers]; Lookup needs ticker → [themes].
+    async function loadThemeMembers(force = false) {
+      if (!force && state.themeMembersData !== null) return;
+      try {
+        const res = await fetchSide(`${THEME_MEMBERS_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.themeMembersData = res.ok ? invertThemeMembers((await res.json()).themes || {}) : false;
+      } catch {
+        state.themeMembersData = false;
+      }
+    }
+    function invertThemeMembers(themes) {
+      const out = {};
+      for (const [theme, tickers] of Object.entries(themes || {})) {
+        for (const t of tickers || []) (out[String(t).toUpperCase()] ||= []).push({ theme, size: tickers.length });
+      }
+      return out;
+    }
+
+    // Pure: the Finviz themes a ticker is in, smallest (most specific) theme first, each with
+    // today's % of the theme's stocks above the 21EMA from breadth_recent_theme.json (null
+    // when the theme has no read). counted = false when the stock is in more than
+    // LOOKUP_THEMES_OPEN themes (theme breadth leaves it out).
+    function stockThemes(byTicker, partTheme, sym) {
+      const key = String(sym || '').toUpperCase().replace(/-/g, '.');
+      const list = (byTicker && (byTicker[key] || byTicker[key.replace(/\./g, '-')])) || [];
+      const baskets = (partTheme && partTheme.baskets) || {};
+      const dates = (partTheme && partTheme.dates) || [];
+      const counted = list.length <= LOOKUP_THEMES_OPEN;
+      return list.map(({ theme, size }) => {
+        const b = baskets[theme];
+        let pct21 = null;
+        if (b && b.b21) for (let i = b.b21.length - 1; i >= 0; i--) if (b.b21[i] !== null && b.b21[i] !== undefined) { pct21 = b.b21[i]; break; }
+        return { theme, size, pct21, n: b ? b.n : null, asOf: dates[dates.length - 1] || null, counted };
+      }).sort((a, z) => a.size - z.size || a.theme.localeCompare(z.theme));
+    }
+
+    function lookupThemesHtml(symbol, pctCls) {
+      if (!symbol || state.themeMembersData === null) return '';
+      if (state.themeMembersData === false) return '';
+      const rows = stockThemes(state.themeMembersData, state.participationThemeData || null, symbol);
+      const head = `<span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Finviz themes${guideInfoBtn('lookup_themes')}</span>`;
+      if (!rows.length) {
+        return `<div class="border-t border-slate-700 mt-2.5 pt-2">${head}<div class="text-[0.7rem] text-slate-500 mt-1">${escapeHtml(symbol)} isn't in a Finviz theme list ($1B+ stocks).</div></div>`;
+      }
+      const chip = r => `<button class="lookup-theme text-[0.7rem] px-2 py-1 rounded border bg-slate-800 border-slate-600 text-slate-300" data-t="${escapeHtml(r.theme)}" onclick="__openRadar(this.dataset.t,'theme')">${escapeHtml(r.theme)} <span class="${pctCls(r.pct21)}">${r.pct21 === null ? '—' : Math.round(r.pct21) + '%'}</span></button>`;
+      const chips = rows.map(chip).join('');
+      const note = `<div class="text-[0.65rem] text-slate-500 mt-1.5">% = the theme's stocks above the 21EMA · smallest theme first · tap for its Radar${rows[0].counted ? '' : ` · theme breadth leaves out stocks in more than ${LOOKUP_THEMES_OPEN} themes, so ${escapeHtml(symbol)} isn't counted in these %`}</div>`;
+      const body = rows.length <= LOOKUP_THEMES_OPEN
+        ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${chips}</div>`
+        : `<details class="mt-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">In ${rows.length} Finviz themes</summary><div class="flex flex-wrap gap-1.5 mt-1.5">${chips}</div></details>`;
+      return `<div class="border-t border-slate-700 mt-2.5 pt-2">${head}${body}${note}</div>`;
+    }
+
     // Lazy-load both files the first time a Lookup result needs them, then re-render once.
     let _insideLoading = false;
     function ensureInsideData() {
-      if (_insideLoading || (state.participationData !== null && state.membersData !== null && state.radarData !== null)) return;
+      if (_insideLoading || (state.participationData !== null && state.membersData !== null && state.radarData !== null
+        && state.themeMembersData !== null && state.participationThemeData !== null)) return;
       _insideLoading = true;
-      Promise.all([loadParticipation(), loadIndustryMembers(), loadRadar()]).then(() => {
+      Promise.all([loadParticipation(), loadIndustryMembers(), loadRadar(), loadThemeMembers(), loadParticipationThemes()]).then(() => {
         _insideLoading = false;
         if (state.tab === 'lookup' && (state.lookup.data || state.lookup.groupResult)) renderLookup();
       });
@@ -6354,7 +6465,7 @@
           memHtml = `<div class="border-t border-slate-700 mt-2.5 pt-2 text-xs text-slate-500">No member list for this industry.</div>`;
         }
       }
-      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${radarLookupHtml(industryName, symbol)}${memHtml}</div>`;
+      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${radarLookupHtml(industryName, symbol)}${lookupThemesHtml(symbol, pctCls)}${memHtml}</div>`;
     }
 
     // THEME-RADAR on Lookup: today's radar counts for one industry, and the looked-up stock's
@@ -8039,6 +8150,14 @@
         ? `<span class="text-[0.55rem] px-1 rounded bg-amber-900/40 text-amber-400 font-bold ml-1" title="3 up closes in a row, +${bRow.burstAtr.toFixed(1)} ATR over 3 days — Focus score cut ${Math.round(burstPenaltyFrac(r) * 100)}% (chasing risk)">3-up +${bRow.burstAtr.toFixed(1)} ATR</span>`
         : '';
 
+      // THEME-RADAR-PICKS (owner yes 2026-12-14): display-only chip when the stock's own industry
+      // started a new burst wave in the radar's last RADAR_NEW_WAVE_SESSIONS sessions (same rule
+      // as the Today line and the Radar view). A fact, not a score input.
+      const waveStart = pickWaveStart(r.Industry);
+      const waveChip = waveStart
+        ? `<span class="pick-wave-chip text-[0.55rem] px-1 rounded bg-amber-900/30 text-amber-300 font-bold ml-1" title="${escapeHtml(r.Industry)}: new burst wave since ${posFmtDate(waveStart)} (${RADAR_MIN_NAMES}+ of its largest stocks up 4%+ in 3 sessions, after ${RADAR_QUIET_SESSIONS} quiet sessions)">⚡ wave ${(() => { const [, m, d] = waveStart.split('-'); return `${+m}/${+d}`; })()}</span>`
+        : '';
+
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
       // since both call renderPickRow().
@@ -8196,7 +8315,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -8474,9 +8593,24 @@
       return false;
     }
 
+    // Industry → new-wave start date from the radar (radarNewWaves), cached per radar file.
+    let _pickWaves = { ref: null, map: {} };
+    function pickWaveStart(industry) {
+      const data = state.radarData || state.radarWaves;
+      if (!data || !industry) return null;
+      if (_pickWaves.ref !== data) {
+        const map = {};
+        for (const w of radarNewWaves(data, 'industry')) map[w.name] = w.start;
+        _pickWaves = { ref: data, map };
+      }
+      return _pickWaves.map[industry] || null;
+    }
+
     function renderPicks() {
       const el = document.getElementById('picks-list');
       if (!el) return;
+      // THEME-RADAR-PICKS: the small radar_waves.json feeds the ⚡ wave chip; re-render once it lands.
+      if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(() => { if (state.tab === 'picks') renderPicks(); });
 
       // Best-effort — so a row's quick-add button (renderPickRow) knows whether a ticker is
       // already watched instead of always showing "+ Watch". See ensureWatchlistLoaded().
@@ -13331,6 +13465,7 @@
       state.radarData = null;
       state.radarWaves = null;
       state.membersData = null;
+      state.themeMembersData = null;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];

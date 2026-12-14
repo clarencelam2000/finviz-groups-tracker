@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.14.8",
+  "current": "2026.12.14.9",
   "releases": [
     {
-      "version": "2026.12.14.8",
+      "version": "2026.12.14.9",
       "date": "2026-12-14",
       "title": "Themes tab with Radar; Lookup setup and rank chart",
       "tag": "feature",
@@ -10,10 +10,10 @@
       "notes": [
         "Themes: new tab. Radar counts stocks per group bursting +4% in 3 days, surging on volume, up 15% and Leading/Lagging, with a chart.",
         "Themes: pick a trader (Martin Luk, Kell, Bonde, Minervini) to see only their read. Participation moved here from Strength.",
-        "Today: a line names groups that just started a burst wave (dated when the radar is behind); tap one to open it on Themes.",
-        "Lookup: any stock vs its 21EMA, 50MA and 200MA (% and ATR), ATR %, 52-week high, volume, vs SPY, and its group above the 21EMA.",
-        "Lookup: taller week-rank chart (1M/3M/6M), beat-S&P strip and, for industries, radar burst days with ⚡ new waves. Tap or drag to measure.",
-        "vs Mkt: new Map view with 5–20 session trails. Fixes: Movers split by direction, Picks intro, ATR extension line (4×, not 5×)."
+        "Today and Picks: ⚡ marks groups that just started a burst wave; on Picks it sits on the stock's row. Tap a group to open it on Themes.",
+        "Lookup: any stock vs its 21EMA, 50MA and 200MA, ATR %, 52-week high, vs SPY, its group above the 21EMA and its Finviz themes.",
+        "Lookup: taller week-rank chart (1M/3M/6M), beat-S&P strip and, for industries, radar burst days with ⚡ new waves. Tap or drag.",
+        "Movers and Momentum cards show a small rank line. vs Mkt: new Map view. Fixes: Movers split by direction, ATR extension line 4×."
       ]
     },
     {
