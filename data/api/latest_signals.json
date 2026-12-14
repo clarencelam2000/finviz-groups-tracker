@@ -1,6 +1,6 @@
 {
   "schema_version": "2.2",
-  "generated_at": "2026-12-14T22:02:21Z",
+  "generated_at": "2026-12-14T22:11:05Z",
   "as_of": "2026-12-14",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -302,326 +302,109 @@
   "picks": {
     "accel": [
       {
-        "ticker": "SPCX",
-        "group": "Aerospace & Defense",
+        "ticker": "CSCO",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.14
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.79
       },
       {
-        "ticker": "GE",
-        "group": "Aerospace & Defense",
+        "ticker": "MSI",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.75
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.16
       },
       {
-        "ticker": "RTX",
-        "group": "Aerospace & Defense",
+        "ticker": "HPE",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.54
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -3.33
       },
       {
-        "ticker": "LMT",
-        "group": "Aerospace & Defense",
+        "ticker": "LITE",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.95
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -2.54
       },
       {
-        "ticker": "GD",
-        "group": "Aerospace & Defense",
+        "ticker": "NOK",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.45
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -2.54
       },
       {
-        "ticker": "HWM",
-        "group": "Aerospace & Defense",
+        "ticker": "CIEN",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.12
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -2.57
       },
       {
-        "ticker": "NOC",
-        "group": "Aerospace & Defense",
+        "ticker": "ZBRA",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.35
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -3.46
       },
       {
-        "ticker": "TDG",
-        "group": "Aerospace & Defense",
+        "ticker": "VSAT",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.34
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.99
       },
       {
-        "ticker": "HEI",
-        "group": "Aerospace & Defense",
+        "ticker": "VIAV",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.72
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.81
       },
       {
-        "ticker": "HEI-A",
-        "group": "Aerospace & Defense",
+        "ticker": "EXTR",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.75
-      },
-      {
-        "ticker": "RKLB",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.34
-      },
-      {
-        "ticker": "AXON",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.83
-      },
-      {
-        "ticker": "ARXS",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.74
-      },
-      {
-        "ticker": "WWD",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.42
-      },
-      {
-        "ticker": "FTAI",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.58
-      },
-      {
-        "ticker": "CRS",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.11
-      },
-      {
-        "ticker": "EMBJ",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.23
-      },
-      {
-        "ticker": "HII",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.11
-      },
-      {
-        "ticker": "MOG-A",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -1.24
-      },
-      {
-        "ticker": "SARO",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.44
-      },
-      {
-        "ticker": "CAE",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.03
-      },
-      {
-        "ticker": "LOAR",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.92
-      },
-      {
-        "ticker": "AVAV",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
+        "signal_date": "2026-12-14",
         "atr_ext_50": 1.96
       },
       {
-        "ticker": "KTOS",
-        "group": "Aerospace & Defense",
+        "ticker": "AAOI",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.03
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -5.84
       },
       {
-        "ticker": "MRCY",
-        "group": "Aerospace & Defense",
+        "ticker": "DGII",
+        "group": "Communication Equipment",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.89
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.82
       },
       {
-        "ticker": "VSEC",
-        "group": "Aerospace & Defense",
+        "ticker": "NYT",
+        "group": "Publishing",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.01
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.98
       },
       {
-        "ticker": "DPC",
-        "group": "Aerospace & Defense",
+        "ticker": "PSO",
+        "group": "Publishing",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.63
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.5
       },
       {
-        "ticker": "MDA",
-        "group": "Aerospace & Defense",
+        "ticker": "WLY",
+        "group": "Publishing",
         "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.27
-      },
-      {
-        "ticker": "KRMN",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.2
-      },
-      {
-        "ticker": "AIR",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.15
-      },
-      {
-        "ticker": "PL",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -1.57
-      },
-      {
-        "ticker": "BETA",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.53
-      },
-      {
-        "ticker": "FLY",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.12
-      },
-      {
-        "ticker": "ATRO",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.7
-      },
-      {
-        "ticker": "VVX",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.73
-      },
-      {
-        "ticker": "DCO",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.92
-      },
-      {
-        "ticker": "AVEX",
-        "group": "Aerospace & Defense",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.83
-      },
-      {
-        "ticker": "ABNB",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.35
-      },
-      {
-        "ticker": "RCL",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.04
-      },
-      {
-        "ticker": "VIK",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.19
-      },
-      {
-        "ticker": "CCL",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.26
-      },
-      {
-        "ticker": "EXPE",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.86
-      },
-      {
-        "ticker": "NCLH",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.67
-      },
-      {
-        "ticker": "MMYT",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.93
-      },
-      {
-        "ticker": "TNL",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.06
-      },
-      {
-        "ticker": "LIND",
-        "group": "Travel Services",
-        "list_category": "accel",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.84
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.83
       }
     ],
     "emerging": [
@@ -629,402 +412,542 @@
         "ticker": "DIS",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.51
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 5.65
       },
       {
         "ticker": "LYV",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.94
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.24
       },
       {
         "ticker": "TKO",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.13
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.63
       },
       {
-        "ticker": "FOX",
+        "ticker": "SKYD",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.35
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.57
       },
       {
         "ticker": "FOXA",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.15
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.69
       },
       {
-        "ticker": "FWONA",
+        "ticker": "FOX",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.66
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.83
       },
       {
         "ticker": "FWONK",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.04
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.33
+      },
+      {
+        "ticker": "FWONA",
+        "group": "Entertainment",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.72
       },
       {
         "ticker": "WMG",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.59
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.98
       },
       {
         "ticker": "SIRI",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.9
-      },
-      {
-        "ticker": "LLYVA",
-        "group": "Entertainment",
-        "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.41
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.8
       },
       {
         "ticker": "LLYVK",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.54
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.2
+      },
+      {
+        "ticker": "LLYVA",
+        "group": "Entertainment",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.77
       },
       {
         "ticker": "MSGK",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.75
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.21
       },
       {
         "ticker": "SPHR",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.17
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.93
       },
       {
         "ticker": "VSNT",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.77
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.19
       },
       {
         "ticker": "CNK",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.03
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.26
       },
       {
         "ticker": "MANU",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.52
-      },
-      {
-        "ticker": "MSGE",
-        "group": "Entertainment",
-        "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.87
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.79
       },
       {
         "ticker": "LION",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.87
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.01
+      },
+      {
+        "ticker": "MSGE",
+        "group": "Entertainment",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.23
       },
       {
         "ticker": "BATRK",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.42
-      },
-      {
-        "ticker": "MSGR",
-        "group": "Entertainment",
-        "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.64
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.67
       },
       {
         "ticker": "AMC",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.63
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.81
+      },
+      {
+        "ticker": "MSGR",
+        "group": "Entertainment",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.01
       },
       {
         "ticker": "IMAX",
         "group": "Entertainment",
         "list_category": "emerging",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.67
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.01
+      },
+      {
+        "ticker": "VZ",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.49
+      },
+      {
+        "ticker": "CMCSA",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.68
+      },
+      {
+        "ticker": "AMX",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.87
+      },
+      {
+        "ticker": "CHT",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.78
+      },
+      {
+        "ticker": "VOD",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.28
+      },
+      {
+        "ticker": "CHTR",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 5.26
+      },
+      {
+        "ticker": "RCI",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.97
+      },
+      {
+        "ticker": "TU",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.07
+      },
+      {
+        "ticker": "TIGO",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.28
+      },
+      {
+        "ticker": "SKM",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.83
+      },
+      {
+        "ticker": "GSAT",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.21
+      },
+      {
+        "ticker": "VEON",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.55
+      },
+      {
+        "ticker": "IRDM",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.65
+      },
+      {
+        "ticker": "LUMN",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.28
+      },
+      {
+        "ticker": "LBTYA",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.9
+      },
+      {
+        "ticker": "LBTYK",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 5.16
+      },
+      {
+        "ticker": "AD",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.15
+      },
+      {
+        "ticker": "KYIV",
+        "group": "Telecom Services",
+        "list_category": "emerging",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.25
       }
     ],
     "leaders": [
       {
+        "ticker": "RKT",
+        "group": "Mortgage Finance",
+        "list_category": "leaders",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.48
+      },
+      {
         "ticker": "VRSK",
         "group": "Consulting Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.24
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.26
       },
       {
         "ticker": "EFX",
         "group": "Consulting Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.23
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.58
       },
       {
         "ticker": "BAH",
         "group": "Consulting Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 6.05
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 5.59
       },
       {
         "ticker": "FCN",
         "group": "Consulting Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.47
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 5.01
       },
       {
         "ticker": "HURN",
         "group": "Consulting Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
+        "signal_date": "2026-12-14",
         "atr_ext_50": 0.77
       },
       {
         "ticker": "SN",
         "group": "Furnishings, Fixtures & Appliances",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.7
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.36
       },
       {
         "ticker": "MHK",
         "group": "Furnishings, Fixtures & Appliances",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.75
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.28
       },
       {
         "ticker": "ALH",
         "group": "Furnishings, Fixtures & Appliances",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.14
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.17
       },
       {
         "ticker": "HNI",
         "group": "Furnishings, Fixtures & Appliances",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.24
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.0
       },
       {
         "ticker": "ALLE",
         "group": "Security & Protection Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.83
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.85
       },
       {
         "ticker": "ADT",
         "group": "Security & Protection Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 17.92
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 19.85
       },
       {
         "ticker": "BCO",
         "group": "Security & Protection Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.07
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.33
       },
       {
         "ticker": "GEO",
         "group": "Security & Protection Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.26
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.41
       },
       {
         "ticker": "CXW",
         "group": "Security & Protection Services",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.02
-      },
-      {
-        "ticker": "MCK",
-        "group": "Medical Distribution",
-        "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.99
-      },
-      {
-        "ticker": "COR",
-        "group": "Medical Distribution",
-        "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.46
-      },
-      {
-        "ticker": "CAH",
-        "group": "Medical Distribution",
-        "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.08
-      },
-      {
-        "ticker": "HSIC",
-        "group": "Medical Distribution",
-        "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.51
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.22
       },
       {
         "ticker": "PG",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.19
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.88
+      },
+      {
+        "ticker": "UL",
+        "group": "Household & Personal Products",
+        "list_category": "leaders",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.75
       },
       {
         "ticker": "CL",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.56
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.09
       },
       {
         "ticker": "EL",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.56
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.34
       },
       {
         "ticker": "CHD",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.79
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.89
       },
       {
         "ticker": "CLX",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.09
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.05
       },
       {
         "ticker": "ELF",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.28
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.07
       },
       {
         "ticker": "IPAR",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.71
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.61
       },
       {
         "ticker": "COTY",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.11
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.43
       },
       {
         "ticker": "NWL",
         "group": "Household & Personal Products",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.4
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.52
       },
       {
-        "ticker": "RKT",
-        "group": "Mortgage Finance",
+        "ticker": "MCK",
+        "group": "Medical Distribution",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.3
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.1
       },
       {
-        "ticker": "HST",
-        "group": "REIT - Hotel & Motel",
+        "ticker": "COR",
+        "group": "Medical Distribution",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.59
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.89
       },
       {
-        "ticker": "RHP",
-        "group": "REIT - Hotel & Motel",
+        "ticker": "CAH",
+        "group": "Medical Distribution",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.72
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.57
       },
       {
-        "ticker": "APLE",
-        "group": "REIT - Hotel & Motel",
+        "ticker": "HSIC",
+        "group": "Medical Distribution",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.81
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.05
       },
       {
-        "ticker": "PK",
-        "group": "REIT - Hotel & Motel",
+        "ticker": "WELL",
+        "group": "REIT - Healthcare Facilities",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.43
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.66
       },
       {
-        "ticker": "DRH",
-        "group": "REIT - Hotel & Motel",
+        "ticker": "VTR",
+        "group": "REIT - Healthcare Facilities",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.59
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.64
       },
       {
-        "ticker": "PEB",
-        "group": "REIT - Hotel & Motel",
+        "ticker": "AHR",
+        "group": "REIT - Healthcare Facilities",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.22
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.56
       },
       {
-        "ticker": "SHO",
-        "group": "REIT - Hotel & Motel",
+        "ticker": "DOC",
+        "group": "REIT - Healthcare Facilities",
         "list_category": "leaders",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.15
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.83
+      },
+      {
+        "ticker": "HR",
+        "group": "REIT - Healthcare Facilities",
+        "list_category": "leaders",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.43
+      },
+      {
+        "ticker": "SBRA",
+        "group": "REIT - Healthcare Facilities",
+        "list_category": "leaders",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.08
+      },
+      {
+        "ticker": "LTC",
+        "group": "REIT - Healthcare Facilities",
+        "list_category": "leaders",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.37
       }
     ],
     "rotation": [
@@ -1032,946 +955,750 @@
         "ticker": "MGM",
         "group": "Resorts & Casinos",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.78
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.36
       },
       {
         "ticker": "CZR",
         "group": "Resorts & Casinos",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.62
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.86
       },
       {
         "ticker": "VAC",
         "group": "Resorts & Casinos",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.26
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.81
       },
       {
         "ticker": "HGV",
         "group": "Resorts & Casinos",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.7
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.9
       },
       {
         "ticker": "PENN",
         "group": "Resorts & Casinos",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.99
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.76
       },
       {
         "ticker": "DIS",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.51
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 5.65
       },
       {
         "ticker": "LYV",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.94
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.24
       },
       {
         "ticker": "TKO",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.13
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.63
       },
       {
-        "ticker": "FOX",
+        "ticker": "SKYD",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.35
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.57
       },
       {
         "ticker": "FOXA",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.15
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.69
       },
       {
-        "ticker": "FWONA",
+        "ticker": "FOX",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.66
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.83
       },
       {
         "ticker": "FWONK",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.04
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.33
+      },
+      {
+        "ticker": "FWONA",
+        "group": "Entertainment",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.72
       },
       {
         "ticker": "WMG",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.59
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.98
       },
       {
         "ticker": "SIRI",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.9
-      },
-      {
-        "ticker": "LLYVA",
-        "group": "Entertainment",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.41
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.8
       },
       {
         "ticker": "LLYVK",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.54
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.2
+      },
+      {
+        "ticker": "LLYVA",
+        "group": "Entertainment",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.77
       },
       {
         "ticker": "MSGK",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.75
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.21
       },
       {
         "ticker": "SPHR",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.17
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.93
       },
       {
         "ticker": "VSNT",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.77
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.19
       },
       {
         "ticker": "CNK",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.03
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.26
       },
       {
         "ticker": "MANU",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.52
-      },
-      {
-        "ticker": "MSGE",
-        "group": "Entertainment",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.87
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.79
       },
       {
         "ticker": "LION",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.87
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.01
+      },
+      {
+        "ticker": "MSGE",
+        "group": "Entertainment",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.23
       },
       {
         "ticker": "BATRK",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.42
-      },
-      {
-        "ticker": "MSGR",
-        "group": "Entertainment",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.64
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.67
       },
       {
         "ticker": "AMC",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.63
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.81
+      },
+      {
+        "ticker": "MSGR",
+        "group": "Entertainment",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.01
       },
       {
         "ticker": "IMAX",
         "group": "Entertainment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.67
-      },
-      {
-        "ticker": "META",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.27
-      },
-      {
-        "ticker": "SPOT",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.78
-      },
-      {
-        "ticker": "TME",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.36
-      },
-      {
-        "ticker": "PINS",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.22
-      },
-      {
-        "ticker": "MTCH",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.21
-      },
-      {
-        "ticker": "SNAP",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.63
-      },
-      {
-        "ticker": "BZ",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.69
-      },
-      {
-        "ticker": "BILI",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.78
-      },
-      {
-        "ticker": "JOYY",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.64
-      },
-      {
-        "ticker": "PPLI",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.79
-      },
-      {
-        "ticker": "CARG",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.94
-      },
-      {
-        "ticker": "ATHM",
-        "group": "Internet Content & Information",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.93
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.01
       },
       {
         "ticker": "APP",
         "group": "Advertising Agencies",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.48
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.63
       },
       {
         "ticker": "OMC",
         "group": "Advertising Agencies",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.07
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.9
       },
       {
         "ticker": "TTD",
         "group": "Advertising Agencies",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.4
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.08
       },
       {
         "ticker": "WPP",
         "group": "Advertising Agencies",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.65
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.9
       },
       {
         "ticker": "LFTO",
         "group": "Advertising Agencies",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.2
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.68
       },
       {
         "ticker": "MGNI",
         "group": "Advertising Agencies",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.3
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.61
       },
       {
         "ticker": "STGW",
         "group": "Advertising Agencies",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.37
-      },
-      {
-        "ticker": "DV",
-        "group": "Advertising Agencies",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.33
-      },
-      {
-        "ticker": "VZ",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.95
-      },
-      {
-        "ticker": "CMCSA",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.08
-      },
-      {
-        "ticker": "AMX",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.54
-      },
-      {
-        "ticker": "CHT",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.73
-      },
-      {
-        "ticker": "CHTR",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.37
-      },
-      {
-        "ticker": "RCI",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.48
-      },
-      {
-        "ticker": "TU",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.93
-      },
-      {
-        "ticker": "TIGO",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.01
-      },
-      {
-        "ticker": "SKM",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.82
-      },
-      {
-        "ticker": "GSAT",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.72
-      },
-      {
-        "ticker": "VEON",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.9
-      },
-      {
-        "ticker": "IRDM",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.31
-      },
-      {
-        "ticker": "LUMN",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.69
-      },
-      {
-        "ticker": "LBTYA",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.35
-      },
-      {
-        "ticker": "LBTYK",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.77
-      },
-      {
-        "ticker": "AD",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.2
-      },
-      {
-        "ticker": "KYIV",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -1.74
-      },
-      {
-        "ticker": "ATEX",
-        "group": "Telecom Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.08
-      },
-      {
-        "ticker": "SPCX",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.14
-      },
-      {
-        "ticker": "GE",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.75
-      },
-      {
-        "ticker": "RTX",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.54
-      },
-      {
-        "ticker": "LMT",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.95
-      },
-      {
-        "ticker": "GD",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.45
-      },
-      {
-        "ticker": "HWM",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.12
-      },
-      {
-        "ticker": "NOC",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.35
-      },
-      {
-        "ticker": "TDG",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.34
-      },
-      {
-        "ticker": "HEI",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.72
-      },
-      {
-        "ticker": "HEI-A",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.75
-      },
-      {
-        "ticker": "RKLB",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.34
-      },
-      {
-        "ticker": "AXON",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.83
-      },
-      {
-        "ticker": "ARXS",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.74
-      },
-      {
-        "ticker": "WWD",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.42
-      },
-      {
-        "ticker": "FTAI",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.58
-      },
-      {
-        "ticker": "CRS",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.11
-      },
-      {
-        "ticker": "EMBJ",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.23
-      },
-      {
-        "ticker": "HII",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.11
-      },
-      {
-        "ticker": "MOG-A",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -1.24
-      },
-      {
-        "ticker": "SARO",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.44
-      },
-      {
-        "ticker": "CAE",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 4.03
-      },
-      {
-        "ticker": "LOAR",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.92
-      },
-      {
-        "ticker": "AVAV",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.96
-      },
-      {
-        "ticker": "KTOS",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.03
-      },
-      {
-        "ticker": "MRCY",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.89
-      },
-      {
-        "ticker": "VSEC",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.01
-      },
-      {
-        "ticker": "DPC",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.63
-      },
-      {
-        "ticker": "MDA",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.27
-      },
-      {
-        "ticker": "KRMN",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.2
-      },
-      {
-        "ticker": "AIR",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.15
-      },
-      {
-        "ticker": "PL",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -1.57
-      },
-      {
-        "ticker": "BETA",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.53
-      },
-      {
-        "ticker": "FLY",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.12
-      },
-      {
-        "ticker": "ATRO",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.7
-      },
-      {
-        "ticker": "VVX",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.73
-      },
-      {
-        "ticker": "DCO",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.92
-      },
-      {
-        "ticker": "AVEX",
-        "group": "Aerospace & Defense",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.83
-      },
-      {
-        "ticker": "BEKE",
-        "group": "Real Estate Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.54
-      },
-      {
-        "ticker": "JLL",
-        "group": "Real Estate Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.58
-      },
-      {
-        "ticker": "CSGP",
-        "group": "Real Estate Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.86
-      },
-      {
-        "ticker": "COMP",
-        "group": "Real Estate Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.44
-      },
-      {
-        "ticker": "FSV",
-        "group": "Real Estate Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.81
-      },
-      {
-        "ticker": "CWK",
-        "group": "Real Estate Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.65
-      },
-      {
-        "ticker": "IHS",
-        "group": "Real Estate Services",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.86
-      },
-      {
-        "ticker": "VNO",
-        "group": "REIT - Diversified",
-        "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.85
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.98
       },
       {
         "ticker": "CVSA",
         "group": "Education & Training Services",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.14
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.87
       },
       {
         "ticker": "LRN",
         "group": "Education & Training Services",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 0.47
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.21
+      },
+      {
+        "ticker": "XXI",
+        "group": "Education & Training Services",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -3.68
       },
       {
         "ticker": "MH",
         "group": "Education & Training Services",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.13
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.18
+      },
+      {
+        "ticker": "VNO",
+        "group": "REIT - Diversified",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.64
+      },
+      {
+        "ticker": "SPCX",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.46
+      },
+      {
+        "ticker": "GE",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.93
+      },
+      {
+        "ticker": "RTX",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.28
+      },
+      {
+        "ticker": "LMT",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.83
+      },
+      {
+        "ticker": "GD",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.48
+      },
+      {
+        "ticker": "HWM",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.49
+      },
+      {
+        "ticker": "NOC",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.68
+      },
+      {
+        "ticker": "HEI",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.78
+      },
+      {
+        "ticker": "HEI-A",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.58
+      },
+      {
+        "ticker": "RKLB",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.01
+      },
+      {
+        "ticker": "AXON",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.76
+      },
+      {
+        "ticker": "ARXS",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.87
+      },
+      {
+        "ticker": "WWD",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.05
+      },
+      {
+        "ticker": "FTAI",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.89
+      },
+      {
+        "ticker": "CRS",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.19
+      },
+      {
+        "ticker": "EMBJ",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.93
+      },
+      {
+        "ticker": "MOG-A",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.19
+      },
+      {
+        "ticker": "SARO",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.74
+      },
+      {
+        "ticker": "CAE",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.66
+      },
+      {
+        "ticker": "LOAR",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.02
+      },
+      {
+        "ticker": "AVAV",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.38
+      },
+      {
+        "ticker": "KTOS",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.85
+      },
+      {
+        "ticker": "MRCY",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.34
+      },
+      {
+        "ticker": "VSEC",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.33
+      },
+      {
+        "ticker": "DPC",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.88
+      },
+      {
+        "ticker": "MDA",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.6
+      },
+      {
+        "ticker": "KRMN",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.28
+      },
+      {
+        "ticker": "PL",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.48
+      },
+      {
+        "ticker": "AIR",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.41
+      },
+      {
+        "ticker": "FLY",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.38
+      },
+      {
+        "ticker": "ATRO",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.45
+      },
+      {
+        "ticker": "VVX",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.04
+      },
+      {
+        "ticker": "DCO",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.45
+      },
+      {
+        "ticker": "AVEX",
+        "group": "Aerospace & Defense",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.76
+      },
+      {
+        "ticker": "BEP",
+        "group": "Utilities - Renewable",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.51
+      },
+      {
+        "ticker": "ENLT",
+        "group": "Utilities - Renewable",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.08
+      },
+      {
+        "ticker": "BEPC",
+        "group": "Utilities - Renewable",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.13
+      },
+      {
+        "ticker": "MWH",
+        "group": "Utilities - Renewable",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.36
+      },
+      {
+        "ticker": "FRVO",
+        "group": "Utilities - Renewable",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.81
+      },
+      {
+        "ticker": "RNW",
+        "group": "Utilities - Renewable",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.1
+      },
+      {
+        "ticker": "RKT",
+        "group": "Mortgage Finance",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.48
       },
       {
         "ticker": "CVNA",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.84
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.94
       },
       {
         "ticker": "PAG",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.67
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 3.38
       },
       {
         "ticker": "KMX",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.25
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.81
       },
       {
         "ticker": "LAD",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.1
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.01
       },
       {
         "ticker": "RUSHA",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.23
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.14
       },
       {
         "ticker": "VVV",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.97
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.19
       },
       {
         "ticker": "OPLN",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -1.04
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.18
       },
       {
         "ticker": "ABG",
         "group": "Auto & Truck Dealerships",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.48
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.95
       },
       {
         "ticker": "CSCO",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.61
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 2.79
       },
       {
         "ticker": "MSI",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 3.81
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.16
       },
       {
         "ticker": "HPE",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -3.24
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -3.33
       },
       {
         "ticker": "LITE",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.7
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -2.54
       },
       {
         "ticker": "NOK",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.76
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -2.54
       },
       {
         "ticker": "CIEN",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -3.02
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -2.57
       },
       {
         "ticker": "ZBRA",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -3.19
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -3.46
       },
       {
         "ticker": "VSAT",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.69
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.99
       },
       {
         "ticker": "VIAV",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -0.8
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.81
       },
       {
         "ticker": "EXTR",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 2.38
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 1.96
       },
       {
         "ticker": "AAOI",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -5.67
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -5.84
       },
       {
         "ticker": "DGII",
         "group": "Communication Equipment",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": -2.53
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.82
       },
       {
         "ticker": "RBLX",
         "group": "Electronic Gaming & Multimedia",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 5.38
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 4.87
       },
       {
-        "ticker": "TTWO",
-        "group": "Electronic Gaming & Multimedia",
+        "ticker": "BXP",
+        "group": "REIT - Office",
         "list_category": "rotation",
-        "signal_date": "2026-12-11",
-        "atr_ext_50": 1.65
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.21
+      },
+      {
+        "ticker": "CUZ",
+        "group": "REIT - Office",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": 0.65
+      },
+      {
+        "ticker": "KRC",
+        "group": "REIT - Office",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -1.33
+      },
+      {
+        "ticker": "SLG",
+        "group": "REIT - Office",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -0.12
+      },
+      {
+        "ticker": "HIW",
+        "group": "REIT - Office",
+        "list_category": "rotation",
+        "signal_date": "2026-12-14",
+        "atr_ext_50": -2.03
       }
     ]
   }
