@@ -504,7 +504,9 @@
     // on Lookup; more go behind "In N Finviz themes". Matches THEME_MAX_SHARED (3) in
     // scripts/theme_breadth.py: a stock in more themes is left out of every theme's breadth
     // count, which the block says. 91% of the 953 $1B+ theme stocks are in 1–3 (Dec 2026);
-    // mega caps sit in 8–21 (NVDA 17, MSFT 18). Guarded equal by tests/test_pwa_lookup_themes.py.
+    // mega caps sit in 8–21 (NVDA 17, MSFT 18). Same value as PART_THEME_MAX_SHARED (the
+    // Participation label, declared further down so not referenced here); tests/test_pwa_lookup_themes.py
+    // guards both against theme_breadth.py.
     const LOOKUP_THEMES_OPEN = 3;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
     // WS5 phase 1 (#309): finviz-positions worker (D1-backed trade lifecycle store, auth
@@ -1205,7 +1207,7 @@
           detail: ["Shown as #best–#worst. Ranks are by return over each window, #1 = best of all groups."] },
         { id: 'rank_chart', label: 'Week rank chart', tabs: ['lookup'],
           oneLiner: "Where this group's 1-week return has ranked among all groups each session. Higher on the chart is better; the shaded band is the top quarter.",
-          detail: ["Solid: week rank. Dashed: month rank. Pills pick 1, 3 or 6 months.","Strip: green = the group's 1-month return beat the S&P 500 that session. Tall = that gap was its best in 20 sessions.","Industries: amber = burst day (3+ stocks up 4% in 3 sessions), ⚡ = new wave. Tap a day; drag between two days to measure the move."] },
+          detail: ["Solid: week rank. Dashed: month rank. Pills pick 1, 3 or 6 months. Strip: green = 1-month return beat the S&P 500; tall = best gap in 20 sessions.", "Blue panel: % of the group's largest stocks above the 21EMA. ▲ = thrust, industries only (30% or less to 70%+ within 10 sessions).", "Industries: amber = burst day (3+ stocks up 4% in 3 sessions), ⚡ = new wave. Tap a day; drag to measure."] },
         { id: 'rotation_phase', label: 'Rotation phase (AI)', tabs: ['ai'],
           oneLiner: "An AI read of where the market is in its cycle — Early, Mid, or Late Cycle, or Defensive — based on which sectors are leading.",
           detail: ["Written each night from the sector numbers. The strip shows the last 14 days."] },
@@ -3071,6 +3073,30 @@
         + `<circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="2" fill="${stroke}"/></svg>`;
     }
 
+    // CARD-PART (2026-12-14): today's % of the group's largest stocks above the 21EMA, for the
+    // Movers / Momentum card sublines. Industry = its own basket; sector = its industries,
+    // member-weighted (groupParticipation). null until breadth_recent.json loads or with no read.
+    function cardPart(name, groupKey) {
+      const data = state.participationData;
+      if (!data) return null;
+      const names = groupKey === 'industries' ? [name] : ((state.taxonomy || {})[name] || []);
+      const g = groupParticipation(data, names);
+      return g ? { v: Math.round(g.now21), asOf: g.stale ? g.asOf : null } : null;
+    }
+    // "NN% >21EMA", with the date when the breadth file is behind its own newest session.
+    function cardPartText(name, groupKey) {
+      const g = cardPart(name, groupKey);
+      if (!g) return null;
+      return `${g.v}% >21EMA${g.asOf ? ` (${+g.asOf.slice(5, 7)}/${+g.asOf.slice(8, 10)})` : ''}`;
+    }
+    // Load participation once for the card sublines, then re-render the tab that asked.
+    let _cardPartLoading = false;
+    function ensureCardPart(rerender) {
+      if (state.participationData !== null || _cardPartLoading) return;
+      _cardPartLoading = true;
+      loadParticipation().then(() => { _cardPartLoading = false; if (state.participationData) rerender(); });
+    }
+
     function renderMovers() {
       const delta = state.data[state.group].delta || [];
       const placeholder = document.getElementById('movers-placeholder');
@@ -3082,6 +3108,7 @@
         return;
       }
 
+      ensureCardPart(renderMovers);
       const win     = state.lookback;
       const rankDim = state.moversRankDim;  // 'ytd' | 'month' | 'week'
       const col     = `rank_${rankDim}_delta_${win}`;
@@ -3141,6 +3168,7 @@
         const subline = [
           rank !== null ? `${rankLabel} #${rank}` : null,
           mom  !== null ? `Mom ${(mom*100).toFixed(0)}%` : null,
+          cardPartText(row.name, state.group),
         ].filter(Boolean).join(' · ');
 
         // NH-CHIP-1: Rotation #N (regime rank) replaces the NH chip on Movers, on
@@ -3193,6 +3221,7 @@
       } else {
         descEl.textContent = 'Confirmed momentum: breadth across 6 timeframes (week → YTD), gated by cross-timeframe agreement. Raw score shown below each name. Line = month rank over the last 21 sessions, higher = better.';
         if (whyEl) { whyEl.textContent = 'ⓘ What do the badges mean? →'; whyEl.onclick = () => __openHub('guide','momentum_accel'); }
+        ensureCardPart(renderMomentum);
         renderMomentumCards(delta, container);
       }
     }
@@ -3220,6 +3249,7 @@
           rankYtd  !== null ? `YTD #${rankYtd}`  : null,
           rankWeek !== null ? `Week #${rankWeek}` : null,
           score    !== null ? `Score ${(score*100).toFixed(0)}%` : null,
+          cardPartText(row.name, state.group),
         ].filter(Boolean).join(' · ');
         const badge = accelBadge(pf(row.momentum_accel));
 
@@ -5404,6 +5434,8 @@
     const RANK_CHART_RANGE_KEY = 'fvt_rank_chart_range_v1';
     const RANK_CHART_TOP_FRACTION = 0.25;
     const RANK_CHART_PLOT_PX = 120;
+    // RANK-CHART-PART: height (px) of the participation panel under the rank chart (% above 21EMA).
+    const RANK_CHART_PART_PX = 36;
 
     // Daily history for one group, oldest→newest, from the retained full delta history
     // (deltaAll): week rank (the line), month rank (dashed line), rs_month (1-month return
@@ -5468,6 +5500,22 @@
       return out;
     }
 
+    // RANK-CHART-PART (2026-12-14): participation for the rank chart, keyed by date. data =
+    // breadth_recent.json; names = [industry] or a sector's industries (member-weighted, via
+    // groupParticipation). Returns {date: {p21, th}}: p21 = % of the group's largest stocks above
+    // the 21EMA, th = a thrust fired that session (single industry only, partThrustIdx: ≤
+    // PART_THRUST_LO% → PART_THRUST_HI%+ within PART_THRUST_WINDOW sessions). {} when no read.
+    function rankChartParticipation(data, names, thrust = true) {
+      const g = data ? groupParticipation(data, names) : null;
+      if (!g) return {};
+      const dates = data.dates || [];
+      const thr = new Set();
+      if (thrust && names.length === 1 && data.baskets && data.baskets[names[0]]) for (const i of partThrustIdx(data.baskets[names[0]].b21 || [])) thr.add(dates[i]);
+      const out = {};
+      g.series21.forEach((v, i) => { if (v !== null && v !== undefined) out[dates[i]] = { p21: +v.toFixed(1), th: thr.has(dates[i]) }; });
+      return out;
+    }
+
     function rankChartRangeKey() {
       try { const v = localStorage.getItem(RANK_CHART_RANGE_KEY); if (RANK_CHART_RANGES.some(r => r.key === v)) return v; } catch (_) {}
       return RANK_CHART_DEFAULT;
@@ -5479,9 +5527,13 @@
       const range = RANK_CHART_RANGES.find(r => r.key === rangeKey) || RANK_CHART_RANGES[1];
       const radar = groupKey === 'industries' ? (state.radarData || state.radarWaves) : null;
       const bursts = radar ? rankChartBursts(radar, name, RADAR_MIN_NAMES, RADAR_QUIET_SESSIONS) : {};
+      const partNames = groupKey === 'industries' ? [name] : ((state.taxonomy || {})[name] || []);
+      const part = state.participationData ? rankChartParticipation(state.participationData, partNames, groupKey === 'industries') : {};
       const rows = groupRankRows(name, groupKey).map(r => {
-        const b = bursts[r.date];
-        return b ? { ...r, bu: b.bu, ws: b.start } : r;
+        const b = bursts[r.date], q = part[r.date];
+        let o = b ? { ...r, bu: b.bu, ws: b.start } : r;
+        if (q) o = { ...o, p21: q.p21, th: q.th };
+        return o;
       });
       const m = rankChartModel(rows, n, range.sessions);
       if (!m) return '';
@@ -5531,7 +5583,31 @@
       }).join('');
       const waveHtml = waveStarts.map(p => `<span class="absolute text-[0.6rem] leading-none pointer-events-none" style="left:${p.x}%;top:0;transform:translate(-50%,-2px)" title="new burst wave">⚡</span>`
         + `<span class="absolute top-0 bottom-0 w-px bg-amber-400/40 pointer-events-none" style="left:${p.x}%"></span>`).join('');
-      const pointsAttr = escapeHtml(JSON.stringify(pts.map(p => ({ d: p.date, w: p.wk, m: p.mo, rs: p.rs, hi: p.hi ? 1 : 0, bu: p.bu ?? null, ws: p.ws ? 1 : 0, x: p.x, y: p.y }))));
+      // Participation panel: % of the group's largest stocks above the 21EMA on a fixed 0–100
+      // scale, dashed lines at the thrust levels, ▲ on thrust days. Shown when any session in
+      // range has a read (breadth_recent.json covers ~130 sessions).
+      const partPts = pts.filter(p => p.p21 !== undefined && p.p21 !== null);
+      const PART_PX = RANK_CHART_PART_PX;
+      const py = v => (100 - v);
+      const partLine = partPts.length >= 2 ? partPts.map(p => `${p.x},${py(p.p21).toFixed(1)}`).join(' ') : '';
+      const partArea = partLine ? `${partPts[0].x},100 ${partLine} ${partPts[partPts.length - 1].x},100` : '';
+      const lastPart = partPts.length ? partPts[partPts.length - 1] : null;
+      const thrustPts = partPts.filter(p => p.th);
+      const thrustHtml = thrustPts.map(p => `<span class="absolute text-[0.55rem] leading-none text-sky-300 pointer-events-none" style="left:${p.x}%;bottom:0;transform:translate(-50%,2px)" title="thrust">▲</span>`).join('');
+      const partPanel = partLine ? `
+            <div class="rc-part flex gap-1.5 mt-1.5">
+              <div class="relative flex-1" style="height:${PART_PX}px">
+                <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full overflow-visible" preserveAspectRatio="none" aria-hidden="true">
+                  <line x1="0" x2="100" y1="${py(PART_THRUST_HI)}" y2="${py(PART_THRUST_HI)}" stroke="#334155" stroke-width="1" stroke-dasharray="2,3" vector-effect="non-scaling-stroke" />
+                  <line x1="0" x2="100" y1="${py(PART_THRUST_LO)}" y2="${py(PART_THRUST_LO)}" stroke="#334155" stroke-width="1" stroke-dasharray="2,3" vector-effect="non-scaling-stroke" />
+                  <polygon fill="#38bdf8" fill-opacity="0.12" points="${partArea}" />
+                  <polyline fill="none" stroke="#38bdf8" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${partLine}" />
+                </svg>
+                ${thrustHtml}
+              </div>
+              <div class="relative w-9 shrink-0 text-[0.55rem] leading-[0.65rem] text-slate-500" style="height:${PART_PX}px"><span class="font-semibold text-sky-300">${Math.round(lastPart.p21)}%</span><br>&gt;21EMA</div>
+            </div>` : '';
+      const pointsAttr = escapeHtml(JSON.stringify(pts.map(p => ({ d: p.date, w: p.wk, m: p.mo, rs: p.rs, hi: p.hi ? 1 : 0, bu: p.bu ?? null, ws: p.ws ? 1 : 0, p21: p.p21 ?? null, th: p.th ? 1 : 0, x: p.x, y: p.y }))));
       const chg = m.change;
       const chgHtml = chg === 0 ? '<span class="text-slate-400">unchanged</span>'
         : `<span class="${chg > 0 ? 'text-emerald-400' : 'text-red-400'}">${chg > 0 ? '▲' : '▼'}${Math.abs(chg)}</span>`;
@@ -5575,6 +5651,7 @@
               <div class="relative w-9 shrink-0" style="height:${RANK_CHART_PLOT_PX}px">${gutter}</div>
             </div>
             ${m.rsDays ? `<div class="flex gap-1.5 mt-1.5"><svg viewBox="0 0 100 100" class="flex-1 h-2.5" preserveAspectRatio="none" aria-hidden="true">${cells}</svg><div class="w-9 shrink-0 text-[0.55rem] leading-[0.625rem] text-slate-500">vs S&P</div></div>` : ''}
+            ${partPanel}
             ${radarPts.length ? `<div class="rc-bursts flex gap-1.5 mt-1"><svg viewBox="0 0 100 100" class="flex-1 h-2" preserveAspectRatio="none" aria-hidden="true">${burstCells}</svg><div class="w-9 shrink-0 text-[0.55rem] leading-[0.5rem] text-slate-500">bursts</div></div>` : ''}
             <div class="flex gap-1.5 mt-1"><div class="flex-1 flex justify-between text-[0.6rem] text-slate-500"><span>${posFmtDate(first.date)}</span><span>${posFmtDate(midPt.date)}</span><span>${posFmtDate(last.date)}</span></div><div class="w-9 shrink-0"></div></div>
           </div>
@@ -5583,6 +5660,7 @@
             <span><span class="text-teal-300/40">▮</span> top ¼ (#1–#${topCut})</span>
             ${moLine ? '<span><span class="text-slate-400">┅</span> Month rank</span>' : ''}
             ${m.rsDays ? '<span><span class="text-emerald-600">▮</span>/<span class="text-red-800">▮</span> beat S&P (1mo)</span><span>tall = 1mo RS at 20-session high</span>' : ''}
+            ${partLine ? `<span><span class="text-sky-400">━</span> % of its stocks above the 21EMA (dashed ${PART_THRUST_LO}/${PART_THRUST_HI}%)</span>${thrustPts.length ? '<span><span class="text-sky-300">▲</span> thrust</span>' : ''}` : ''}
             ${radarPts.length ? `<span><span class="text-amber-600">▮</span> burst day (${RADAR_MIN_NAMES}+ stocks +4% in 3d)</span>${waveStarts.length ? '<span>⚡ new wave</span>' : ''}` : ''}
           </div>
           <div class="text-[0.6rem] text-slate-500 mt-0.5">Sessions in top ¼ ${m.daysInTop}/${pts.length}${rsLine ? ` · ${rsLine}` : ''}${radarPts.length ? ` · burst days ${burstDays}/${radarPts.length}` : ''}</div>
@@ -5642,14 +5720,18 @@
         const rsMv = a.rs !== null && a.rs !== undefined && z.rs !== null && z.rs !== undefined
           ? `<div class="text-slate-400">vs S&P (1mo) ${a.rs > 0 ? '+' : ''}${a.rs.toFixed(1)} → ${z.rs > 0 ? '+' : ''}${z.rs.toFixed(1)}pp</div>` : '';
         const seg = pts.slice(Math.min(startIdx, idx), Math.max(startIdx, idx) + 1).filter(p => p.bu !== null && p.bu !== undefined);
+        const pMv = a.p21 !== null && a.p21 !== undefined && z.p21 !== null && z.p21 !== undefined
+          ? `<div class="text-slate-400">above 21EMA ${Math.round(a.p21)}% → ${Math.round(z.p21)}%</div>` : '';
         const bdMv = seg.length ? `<div class="text-slate-400">burst days ${seg.filter(p => p.bu >= RADAR_MIN_NAMES).length}/${seg.length}</div>` : '';
         tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(a.d)} → ${posFmtDate(z.d)}</span> · ${Math.abs(idx - startIdx)} sessions</div>`
-          + `<div><span class="text-white font-medium">Wk #${a.w} → #${z.w}</span> ${mvHtml}</div>${rsMv}${bdMv}`;
+          + `<div><span class="text-white font-medium">Wk #${a.w} → #${z.w}</span> ${mvHtml}</div>${rsMv}${pMv}${bdMv}`;
       } else {
         rangeEl?.classList.add('hidden');
         const bu = nearest.bu === null || nearest.bu === undefined ? ''
           : `<div class="text-slate-400">${nearest.ws ? '<span class="text-amber-300">⚡ new wave</span> · ' : ''}<span class="${nearest.bu >= RADAR_MIN_NAMES ? 'text-amber-400' : ''}">${nearest.bu} bursting</span></div>`;
-        tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(nearest.d)}</span> · <span class="text-white font-medium">Wk #${nearest.w}</span>${n ? `<span class="text-slate-500"> of ${n}</span>` : ''}${chg}${nearest.m !== null && nearest.m !== undefined ? ` · <span class="text-slate-300">Mo #${nearest.m}</span>` : ''}</div>${rs}${bu}`;
+        const pp = nearest.p21 === null || nearest.p21 === undefined ? ''
+          : `<div class="text-slate-400"><span class="text-sky-300">${Math.round(nearest.p21)}%</span> above the 21EMA${nearest.th ? ' · <span class="text-sky-300">▲ thrust</span>' : ''}</div>`;
+        tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(nearest.d)}</span> · <span class="text-white font-medium">Wk #${nearest.w}</span>${n ? `<span class="text-slate-500"> of ${n}</span>` : ''}${chg}${nearest.m !== null && nearest.m !== undefined ? ` · <span class="text-slate-300">Mo #${nearest.m}</span>` : ''}</div>${rs}${pp}${bu}`;
       }
       tip.classList.remove('hidden'); // measure after un-hiding (a hidden tip has width 0)
       // Clamp so the centred tip never runs off either edge of the plot.

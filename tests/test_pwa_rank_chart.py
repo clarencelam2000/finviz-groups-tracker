@@ -147,7 +147,7 @@ def _history_csv(single_csv, name, sessions):
     return out.getvalue()
 
 
-def _run(fn, radar=None):
+def _run(fn, radar=None, part=None):
     server = start_static_server(ROOT / "docs")
     ind_snap, ind_delta = _group_csvs([("Semiconductors", 1, STRONG), ("Coal", 2, WEAK)], "industries")
     sec_snap, sec_delta = _group_csvs([("Technology", 1, STRONG), ("Energy", 2, WEAK)], "sectors")
@@ -176,6 +176,9 @@ def _run(fn, radar=None):
             if radar is not None:
                 page.route("**/themes/radar_recent.json",
                            lambda r: r.fulfill(body=json.dumps(radar(last_date)), content_type="application/json"))
+            if part is not None:
+                page.route("**/themes/breadth_recent.json",
+                           lambda r: r.fulfill(body=json.dumps(part(last_date)), content_type="application/json"))
             page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded", timeout=15000)
             wait_app_ready(page)
             page.evaluate("window.__lookupGroup('Semiconductors', 'industries')")
@@ -265,4 +268,42 @@ def test_no_radar_row_without_radar_data():
     def check(page):
         assert page.locator(".rc-card .rc-bursts").count() == 0
         assert "burst days" not in page.locator(".rc-card").first.inner_text()
+    _run(check)
+
+
+def _part_stub(last_date):
+    # 40 weekdays ending on the chart's last session: 20% for 20 sessions, then 80% → one thrust.
+    d, days = date.fromisoformat(last_date), []
+    while len(days) < 40:
+        if d.weekday() < 5:
+            days.append(d.isoformat())
+        d -= timedelta(days=1)
+    days.reverse()
+    b21 = [20.0] * 20 + [80.0] * 20
+    return {"dates": days, "baskets": {"Semiconductors": {"n": 25, "b21": b21, "b10": b21}}}
+
+
+def test_participation_panel_and_thrust_on_industry_chart():
+    def check(page):
+        page.wait_for_selector(".rc-card .rc-part", timeout=10000)
+        card = page.locator(".rc-card").first
+        text = card.inner_text()
+        assert ">21EMA" in text and "thrust" in text
+        pts = json.loads(card.locator(".rc-wrap").get_attribute("data-points"))
+        assert sum(p["th"] for p in pts) == 1
+        assert pts[-1]["p21"] == 80
+        thrust = next(p for p in pts if p["th"])
+        plot = page.locator(".rc-plot").first
+        plot.scroll_into_view_if_needed()
+        box = plot.bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] * thrust["x"] / 100, box["y"] + box["height"] * 0.5)
+        tip = page.locator(".rc-card .spark-tip").first.inner_text()
+        assert "80% above the 21EMA" in tip and "thrust" in tip
+    _run(check, part=_part_stub)
+
+
+def test_no_participation_panel_without_breadth_data():
+    def check(page):
+        assert page.locator(".rc-card .rc-part").count() == 0
+        assert ">21EMA" not in page.locator(".rc-card").first.inner_text()
     _run(check)

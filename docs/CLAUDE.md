@@ -289,6 +289,13 @@ there is no resolve step and no ticker input in this UI at all.
   pure `rankPathPoints()` (fixed 1..n, rank 1 on top), history from `rankHistoryIndex()` (name →
   rows, cached per `deltaAll`). Movers: the chosen rank over the window; Momentum: month rank,
   `CARD_SPARK_SESSIONS` (week rank zigzagged too much at 56px). Tests: `tests/test_pwa_card_spark.py`.
+- **Participation on the rank chart and cards (RANK-CHART-PART / CARD-PART, 2026-12-14):**
+  `rankChartParticipation(data, names)` → `{date:{p21,th}}` from `groupParticipation` (sector = its
+  industries from `state.taxonomy`, member-weighted) + `partThrustIdx` (single industry only).
+  `rankSparkline()` draws a `.rc-part` panel (`RANK_CHART_PART_PX` 36, 0–100, dashed 30/70, ▲ thrust);
+  tip and drag read it. Cards: `cardPartText()` appends "NN% >21EMA" to Movers/Momentum sublines;
+  adds "(M/D)" when the breadth file is behind; `ensureCardPart(rerender)` loads `breadth_recent.json` once. Tests: `tests/test_pwa_rank_chart_part.py`,
+  `tests/test_pwa_rank_chart.py` (panel).
 - **⚡ wave chip on Picks rows (THEME-RADAR-PICKS, owner yes 2026-12-14):** `pickWaveStart(r.Industry)`
   maps `radarNewWaves(data,'industry')` (cached per radar file); `renderPicks()` lazy-loads
   `radar_waves.json`. Display only, never a Focus input. Test: `tests/test_pwa_pick_wave_chip.py`.

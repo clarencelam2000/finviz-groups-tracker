@@ -198,6 +198,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Radar row (RANK-CHART-RADAR, 2026-12-14):** industries only, from `radar_recent.json` /
   `radar_waves.json` (`rankChartBursts`): amber = burst day (`RADAR_MIN_NAMES` 3+ stocks bursting),
   ⚡ = first burst day after `RADAR_QUIET_SESSIONS` (20) quiet ones, same wave rule as the Radar view.
+- **Participation panel (RANK-CHART-PART, 2026-12-14):** `breadth_recent.json` b21 via
+  `groupParticipation` (`rankChartParticipation`): industry = its own basket, sector = member-weighted
+  across its industries. Fixed 0–100, dashed `PART_THRUST_LO`/`HI` (30/70), ▲ = thrust day
+  (industries only). Panel height `RANK_CHART_PART_PX` (36). Movers/Momentum cards show the newest
+  value as "NN% >21EMA" (`cardPartText`).
 - **User one-liner:** "Where this group's 1-week return has ranked among all groups each session. Higher on the chart is better; the shaded band is the top quarter."
 
 ## rs_day / rs_week / rs_month / rs_quarter / rs_half / rs_year / rs_ytd
