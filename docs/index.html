@@ -2609,11 +2609,11 @@
         const dirn = h.quad === 'trending' || h.quad === 'drifting' ? (h.net < 0 ? '▼' : '▲') : '';
         return `<button type="button" class="tape-cell flex-1 h-4 rounded-sm ${bg} ${on ? 'ring-2 ring-white' : ''} text-[8px] leading-4 text-white/90 text-center overflow-hidden" data-date="${h.end}" aria-label="${fmtD(h.end)} ${tapeLabel(h)}">${dirn}</button>`;
       }).join('');
-      // SPY path: compounded daily moves of each cell's last session, min–max scaled.
-      const spyRows = state.benchSpy || [];
-      const idx = new Map(spyRows.map((r, i) => [r.date, i]));
-      const lv = []; let g = 1;
-      sl.forEach((h, k) => { const r = spyRows[idx.get(h.end)]; if (k > 0 && r) g *= 1 + pf(r.perf_day) / 100; lv.push(g); });
+      // SPY path: level compounded over every SPY row (so a session between two cells still
+      // counts), read at each cell's date, min–max scaled.
+      const level = new Map(); let g = 1;
+      for (const r of state.benchSpy || []) { g *= 1 + pf(r.perf_day) / 100; level.set(r.date, g); }
+      const lv = sl.map(h => level.get(h.end) ?? 1);
       const lo = Math.min(...lv), hi = Math.max(...lv);
       const H = 40, x = k => ((k + 0.5) / n * 100).toFixed(2);
       const ySpy = v => (2 + (1 - (hi > lo ? (v - lo) / (hi - lo) : 0.5)) * (H - 4)).toFixed(1);
@@ -2704,6 +2704,7 @@
         </div>`;
     }
 
+    let _tapePartLoading = false;
     function renderMarketTape() {
       const el = document.getElementById('market-tape');
       if (!el) return;
@@ -2711,8 +2712,9 @@
       const t = series.length ? series[series.length - 1] : null;
       if (!t) { el.innerHTML = ''; return; }
       // Participation (packaged from Strength → Participation): lazy-load, then re-render once.
-      if (state.participationData === null) {
-        loadParticipation().then(() => { if (state.tab === 'today') renderMarketTape(); });
+      if (state.participationData === null && !_tapePartLoading) {
+        _tapePartLoading = true;   // one fetch in flight, however many renders happen meanwhile
+        loadParticipation().then(() => { _tapePartLoading = false; if (state.tab === 'today') renderMarketTape(); });
       }
       const part = state.participationData ? computeParticipationTotals(state.participationData) : null;
       const fmtD = (d) => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
