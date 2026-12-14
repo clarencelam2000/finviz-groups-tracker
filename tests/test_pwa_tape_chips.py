@@ -159,6 +159,6 @@ class TestTapeChips:
             assert "above 21EMA" in tape.locator(".tape-participation").inner_text()
             tape.locator(".tape-open-part").click()
             page.wait_for_function(
-                "() => document.querySelector('.tab-btn.tab-active')?.dataset.tab === 'strength'")
-            page.wait_for_selector("#strength-list >> text=Min stocks", timeout=10000)
+                "() => document.querySelector('.tab-btn.tab-active')?.dataset.tab === 'themes'")
+            page.wait_for_selector("#themes-list >> text=Min stocks", timeout=10000)
             b.close()

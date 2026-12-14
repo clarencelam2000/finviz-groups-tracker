@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme radar</title>
+<meta name="claude:search" content="Preview of a new Radar view for a stock-group tracker app, with the outcome study behind it. Shows phone screenshots of groups ranked by how many of their stocks burst, surge on volume or run 15%, plus tables comparing how each scan did afterwards. A research note and feature preview in one page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#eee);--mute:light-dark(#555,#aaa);--plane:light-dark(#d8d8d4,#2a2a28);--acc:#ffe600;--pos:light-dark(#0a7a3d,#4ade80);--neg:light-dark(#b42318,#f87171)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 64px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:700;margin:8px 0 14px;max-width:22ch}
+h2{font-size:24px;line-height:1.15;margin:48px 0 12px}
+p{max-width:70ch;margin:0 0 12px}
+.lede{font-size:18px}
+.ask{background:var(--acc);color:#111;padding:18px 20px;margin:20px 0 8px;max-width:860px}
+.ask b{display:block;font-size:18px;margin-bottom:4px}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;background:var(--plane);padding:20px;margin:24px -20px}
+.hero figure{margin:0}.hero img{width:100%;display:block;border-radius:6px}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+.bars{max-width:860px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4.5em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--plane)}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.track{position:relative;height:14px}
+.track i{position:absolute;top:0;height:14px}
+.track:before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--mute)}
+.key{font-size:14px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;max-width:860px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--plane);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:14px}
+td.n{text-align:right}
+.hl td{font-weight:700}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row{grid-template-columns:minmax(0,9em) minmax(0,1fr) 4em;font-size:14px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<p class="key">Theme radar · preview · data to the 12/11 close</p>
+<h1>Picks in a group that just started a burst wave did +2.1pp better over two weeks</h1>
+<p class="lede">I built the article's scans for every Finviz industry and theme, tested each against the average group, then split our own Picks by them. The scan the article leads with (3 stocks up 4% in 3 days) doesn't hold up by itself. Two related reads did: a <b>new</b> burst wave in a pick's group, and a cluster of 5+ stocks surging on twice their normal volume. The new Radar view on Strength shows all of it as plain counts, with no verdicts.</p>
+
+<div class="ask"><b>One decision for you: should the Radar list open sorted by ◆ volume surge instead of ⚡ burst?</b>
+I recommend yes, mildly. Surge clusters were the only scan positive in all three samples (+1.1 to +1.5pp at 10 sessions). Burst counts are high on lots of groups every day (about 15 industries a session), so sorting by them buries the rarer signal. If you say nothing it stays on ⚡, which costs nothing. You can tap ◆ any time.</div>
+
+<section class="hero">
+<figure><img src="list.jpg" alt="Radar list on a phone: New burst waves strip with Airlines, then groups ranked by burst, surge and 15% counts with a Leading/Mediocre/Lagging bar"><figcaption>Strength → Radar. The yellow strip lists groups whose first burst day in 20+ sessions came this week.</figcaption></figure>
+<figure><img src="open.jpg" alt="Semiconductors expanded: chart of names on the Leading list, basket line and burst days, then member chips grouped Leading, Mediocre, Lagging"><figcaption>Tap a group: Leading count over time, the basket, burst days, and every stock by list (⚡ ◆ ★ on the chip).</figcaption></figure>
+</section>
+
+<h2>Our picks, split by their group's radar that day</h2>
+<p>21,400 pick rows over 89 dates (Jun 25 to Dec 11). Stock return over the next 10 sessions minus the average pick that day, averaged per date.</p>
+<div class="bars" id="picks"></div>
+<p class="key">Bar centre = the average pick. Scale ±2.5pp. Surge 5+ has only 8 dates.</p>
+
+<table class="stack">
+<thead><tr><th>Bucket</th><th>Dates</th><th>10 sessions</th><th>SPY above 50MA</th><th>SPY below</th></tr></thead>
+<tbody id="pt"></tbody>
+</table>
+
+<h2>Groups vs the average group, 10 sessions</h2>
+<p>Each scan run on all industries and themes. Members over 2 years, the same since June, and Finviz's own industry returns, which use the real members on each date (the check against using today's members for the past).</p>
+<table class="stack">
+<thead><tr><th>Scan</th><th>Members 2y</th><th>Since June</th><th>Finviz industries</th></tr></thead>
+<tbody id="bt"></tbody>
+</table>
+<p>How early: in 6 of the 8 biggest industry runs, the first burst day came with under 10% of the move done (Semiconductor Equipment: 3.8% done, 3.5× still to come). The catch is that the same burst also fires on many runs that never happen.</p>
+
+<h2>What I left out on purpose</h2>
+<table class="stack">
+<thead><tr><th>From the article</th><th>Why not</th></tr></thead>
+<tbody id="dt"></tbody>
+</table>
+<p class="key">Limits: one market (Jun to Dec 2026), overlapping 10-session windows, member lists from today. Full study: knowledge/theme-radar-study-2026-12.md.</p>
+</main>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const picks=[
+ ["Group new burst wave (≤5 sessions)",43,2.06,1.91,2.52,1],
+ ["Group surge 5+",8,1.98,2.11,1.77,1],
+ ["Stock surge + group surge 3+",24,1.58,2.48,0.10,0],
+ ["Group surge 3+",24,0.69,0.48,1.05,0],
+ ["All picks",84,0.00,0.00,0.00,0],
+ ["Stock on Leading list",84,0.03,0.12,-0.27,0],
+ ["Group burst day (any)",81,-0.21,-0.34,0.30,0],
+ ["Stock's own burst",83,-0.63,-0.65,-0.56,0]];
+const f=v=>(v>0?'+':'')+v.toFixed(2);
+document.getElementById('picks').innerHTML=picks.map(([n,,v])=>{
+ const w=Math.min(Math.abs(v)/2.5*50,50),l=v>=0?50:50-w;
+ return `<div class="row"><span>${esc(n)}</span><span class="track"><i style="left:${l}%;width:${w}%;background:${v>=0?'var(--pos)':'var(--neg)'}"></i></span><span>${f(v)}</span></div>`}).join('');
+document.getElementById('pt').innerHTML=picks.map(([n,d,v,u,dn,h])=>`<tr${h?' class="hl"':''}><td>${esc(n)}</td><td class="n">${d}</td><td class="n">${f(v)}</td><td class="n">${f(u)}</td><td class="n">${f(dn)}</td></tr>`).join('');
+const basket=[
+ ["3 stocks burst (the fast scan)",.37,-.20,-.57],
+ ["First burst in 20 sessions",.11,-.15,.32],
+ ["Half the group turns Leading (slow scan)",-.17,.32,.11],
+ ["3+ stocks up 15% in 10 days",.66,.19,-.21],
+ ["3+ volume surges",.98,.60,.21],
+ ["5+ volume surges",1.45,1.38,1.13,1],
+ ["Burst and 3+ surges",1.43,.72,.33],
+ ["Top 5 by 10-day return (baseline)",.30,-.89,-.67],
+ ["5 random groups (control)",-.13,-.22,-.10]];
+document.getElementById('bt').innerHTML=basket.map(([n,a,b,c,h])=>`<tr${h?' class="hl"':''}><td>${esc(n)}</td><td class="n">${f(a)}</td><td class="n">${f(b)}</td><td class="n">${f(c)}</td></tr>`).join('');
+const def=[
+ ["Martin Luk's four lists (Longs, Shorts, Focus, Tracking)","Picks Focus, Watchlist and Positions already cover the long side"],
+ ["Shorts list and short setups","You trade long only"],
+ ["0.2–0.3% risk per trade, tight stops","Sizing advice stays out of the app"],
+ ["A Picks chip or Focus boost for a new wave","Your call on what Picks shows; logged as THEME-RADAR-PICKS"],
+ ["Radar facts in the AI brief","Next step once you've seen the view (THEME-RADAR-AI)"]];
+document.getElementById('dt').innerHTML=def.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('');
+}
+</script>
+</body>
+</html>
