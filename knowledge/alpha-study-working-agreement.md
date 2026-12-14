@@ -94,6 +94,21 @@ don't call a low win rate or a tail-driven mean a weakness in itself. What still
 measurement errors that create fake tails (wrong prices, hindsight fills, slippage
 assumptions). Those are worth flagging.
 
+### 8. Testing a trader's scan with a pp buy-and-hold (2026-12-14)
+
+THEME-RADAR tested the article's fast scan as "average return over a fixed 5/10/20 sessions, no
+stop" and called it mixed. The traders run it as cheap probes with tight stops that let winners
+run, so the owner caught it: *"swing trading is a game of long tails… even a win rate of 35% can
+result in big portfolio gains where losses are kept small."* A managed R test (stop + trailing
+exit) ranked the same triggers differently (fresh burst first, not volume surges).
+
+**Do instead:** for any scan, setup or trigger a trader uses to *enter*, measure a managed trade
+in R (stop, trailing exit, slippage) next to the pp view, and report win %, average win and
+loss, expectancy, the ≥5R/≥10R count and how many years it held. Use more than one market (10
+years of Yahoo daily bars is cheap), and say the survivorship of today's member lists. A rule
+we reject this way goes on a revisit list, with why our test may be wrong, not in the bin.
+See `knowledge/theme-radar-study-2026-12.md` § Follow-up.
+
 ## The h=1 mistake (worth its own entry)
 
 An adviser recommended trusting the **1-session-forward** result above all others,
