@@ -5458,8 +5458,12 @@
     // bars cache: symbol → { status: 'loading' | 'ok' | 'error', bars, error }. Session-only.
     const _barsCache = {};
     async function loadBars(symbol) {
-      if (_barsCache[symbol] && _barsCache[symbol].status !== 'error') return _barsCache[symbol];
-      _barsCache[symbol] = { status: 'loading' };
+      const cur = _barsCache[symbol];
+      if (cur && cur.status === 'loading' && cur.p) return cur.p;  // share the in-flight fetch
+      if (cur && cur.status !== 'error') return cur;
+      const entry = { status: 'loading' };
+      _barsCache[symbol] = entry;
+      entry.p = (async () => {
       try {
         const r = await fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(symbol)}`);
         const j = r.ok ? await r.json() : { error: `http_${r.status}` };
@@ -5468,6 +5472,8 @@
         _barsCache[symbol] = { status: 'error', error: 'network_error' };
       }
       return _barsCache[symbol];
+      })();
+      return entry.p;
     }
     function ensureSetupBars(symbol) {
       if (!symbol || _barsCache[symbol]) return;
@@ -5499,7 +5505,7 @@
         ${entry && entry.status === 'ok' && entry.bars.d ? `<span class="text-[0.6rem] text-slate-500">daily bars to ${_setupFmtD(entry.bars.d[entry.bars.d.length - 1])}</span>` : ''}</div>${inner}</div>`;
       if (!entry || entry.status === 'loading') return wrap('<div class="text-xs text-slate-500">Loading price history…</div>');
       if (entry.status === 'error') {
-        return wrap(`<div class="text-xs text-slate-500">${entry.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Price history didn\'t load.'} <button class="text-sky-400" onclick="__retrySetup('${escapeHtml(symbol)}')">Retry</button></div>`);
+        return wrap(`<div class="text-xs text-slate-500">${entry.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Price history didn\'t load.'} <button class="text-sky-400" data-sym="${escapeHtml(symbol)}" onclick="__retrySetup(this.dataset.sym)">Retry</button></div>`);
       }
       const spy = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
       const s = computeStockSetup(entry.bars, spy);
@@ -5527,7 +5533,7 @@
         ${row('vs 50MA', maVal(s.vsMa.sma50, true), 'atr_ext_50')}
         ${row('vs 200MA', maVal(s.vsMa.sma200, false))}
         ${row('ATR (14)', s.atr ? `$${s.atr.toFixed(2)} <span class="text-slate-500">· ${s.atrPct.toFixed(1)}% of price</span>` : '—')}
-        ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= -0.05 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= -0.05 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(1)}% below`}</span>`)}
+        ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">From Yahoo daily bars, so it can differ slightly from Finviz. Last bar may be today's, still trading.</div>`);
