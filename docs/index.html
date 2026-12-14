@@ -1193,7 +1193,7 @@
           detail: ["Shown as #best–#worst. Ranks are by return over each window, #1 = best of all groups."] },
         { id: 'rank_chart', label: 'Week rank chart', tabs: ['lookup'],
           oneLiner: "Where this group's 1-week return has ranked among all groups each session. Higher on the chart is better; the shaded band is the top quarter.",
-          detail: ["Solid line: week rank. Dashed: month rank, which moves slower. Pills pick 1, 3 or 6 months.","Strip under it: green when the group's 1-month return beat the S&P 500 that session, red when not. A tall cell = that gap was its best in 20 sessions.","Tap a day to read it. Drag from one day to another to see how far the rank moved between them."] },
+          detail: ["Solid: week rank. Dashed: month rank. Pills pick 1, 3 or 6 months.","Strip: green = the group's 1-month return beat the S&P 500 that session. Tall = that gap was its best in 20 sessions.","Industries: amber = burst day (3+ stocks up 4% in 3 sessions), ⚡ = new wave. Tap a day; drag between two days to measure the move."] },
         { id: 'rotation_phase', label: 'Rotation phase (AI)', tabs: ['ai'],
           oneLiner: "An AI read of where the market is in its cycle — Early, Mid, or Late Cycle, or Defensive — based on which sectors are leading.",
           detail: ["Written each night from the sector numbers. The strip shows the last 14 days."] },
@@ -3387,10 +3387,21 @@
         .map(([name]) => name).sort();
     }
 
+    // PART-STUCK (2026-12-14): side-file JSON loads (participation, members, radar) get a time
+    // limit, so a fetch that never settles shows the view's "didn't load + Retry" state instead
+    // of "Loading…" forever. The limit also covers reading the body. Browsers without
+    // AbortSignal.timeout (iOS < 16) fetch with no limit, as before.
+    const SIDE_FETCH_TIMEOUT_MS = 20000;
+    function fetchSide(url) {
+      const opts = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout)
+        ? { signal: AbortSignal.timeout(SIDE_FETCH_TIMEOUT_MS) } : {};
+      return fetch(url, opts);
+    }
+
     async function loadParticipation(force = false) {
       if (!force && state.participationData !== null) return;
       try {
-        const res = await fetch(`${PARTICIPATION_URL}${force ? `?_=${Date.now()}` : ''}`);
+        const res = await fetchSide(`${PARTICIPATION_URL}${force ? `?_=${Date.now()}` : ''}`);
         state.participationData = res.ok ? await res.json() : false;
       } catch {
         state.participationData = false;
@@ -3400,7 +3411,7 @@
     async function loadParticipationThemes(force = false) {
       if (!force && state.participationThemeData !== null) return;
       try {
-        const res = await fetch(`${PARTICIPATION_THEME_URL}${force ? `?_=${Date.now()}` : ''}`);
+        const res = await fetchSide(`${PARTICIPATION_THEME_URL}${force ? `?_=${Date.now()}` : ''}`);
         state.participationThemeData = res.ok ? await res.json() : false;
       } catch {
         state.participationThemeData = false;
@@ -3539,7 +3550,7 @@
       if (!force && _radarLoading) return _radarLoading;
       _radarLoading = (async () => {
         try {
-          const res = await fetch(`${RADAR_URL}${force ? `?_=${Date.now()}` : ''}`);
+          const res = await fetchSide(`${RADAR_URL}${force ? `?_=${Date.now()}` : ''}`);
           state.radarData = res.ok ? await res.json() : false;
         } catch {
           state.radarData = false;
@@ -3554,7 +3565,7 @@
       if (_radarWavesLoading) return _radarWavesLoading;
       _radarWavesLoading = (async () => {
         try {
-          const res = await fetch(RADAR_WAVES_URL);
+          const res = await fetchSide(RADAR_WAVES_URL);
           state.radarWaves = res.ok ? await res.json() : false;
         } catch {
           state.radarWaves = false;
@@ -5379,6 +5390,27 @@
       };
     }
 
+    // RANK-CHART-RADAR (2026-12-14): pure. Theme-radar burst counts for one industry, keyed by
+    // date. radar = radar_waves.json or radar_recent.json ({dates, baskets.industry[name].burst}).
+    // Returns {date: {bu, start}} where bu = stocks bursting that session and start = the first
+    // burst day (bu >= minNames) after `quiet` sessions with none, the same wave rule as
+    // radarFacts(). A start in the first `quiet` sessions of the file is not marked (the wave
+    // may have begun before it). {} when the group has no radar basket.
+    function rankChartBursts(radar, name, minNames, quiet) {
+      const dates = (radar && radar.dates) || [];
+      const b = radar && radar.baskets && radar.baskets.industry ? radar.baskets.industry[name] : null;
+      if (!b || !b.burst || !dates.length) return {};
+      const out = {};
+      let lastBurst = -Infinity;
+      dates.forEach((d, i) => {
+        const bu = b.burst[i] ?? null;
+        const isBurst = bu !== null && bu >= minNames;
+        out[d] = { bu, start: isBurst && i - lastBurst >= quiet && i >= quiet };
+        if (isBurst) lastBurst = i;
+      });
+      return out;
+    }
+
     function rankChartRangeKey() {
       try { const v = localStorage.getItem(RANK_CHART_RANGE_KEY); if (RANK_CHART_RANGES.some(r => r.key === v)) return v; } catch (_) {}
       return RANK_CHART_DEFAULT;
@@ -5388,7 +5420,12 @@
     function rankSparkline(name, groupKey, n, rangeKey) {
       rangeKey = rangeKey || rankChartRangeKey();
       const range = RANK_CHART_RANGES.find(r => r.key === rangeKey) || RANK_CHART_RANGES[1];
-      const rows = groupRankRows(name, groupKey);
+      const radar = groupKey === 'industries' ? (state.radarData || state.radarWaves) : null;
+      const bursts = radar ? rankChartBursts(radar, name, RADAR_MIN_NAMES, RADAR_QUIET_SESSIONS) : {};
+      const rows = groupRankRows(name, groupKey).map(r => {
+        const b = bursts[r.date];
+        return b ? { ...r, bu: b.bu, ws: b.start } : r;
+      });
       const m = rankChartModel(rows, n, range.sessions);
       if (!m) return '';
       const { pts, N, topCut, first, last, best } = m;
@@ -5423,7 +5460,21 @@
         const h = p.hi ? 100 : 60;
         return `<rect x="${(p.x - cw * 0.43).toFixed(3)}" y="${100 - h}" width="${(cw * 0.86).toFixed(3)}" height="${h}" fill="${fill}" />`;
       }).join('');
-      const pointsAttr = escapeHtml(JSON.stringify(pts.map(p => ({ d: p.date, w: p.wk, m: p.mo, rs: p.rs, hi: p.hi ? 1 : 0, x: p.x, y: p.y }))));
+      // Radar row (industries only): amber cell on burst days (RADAR_MIN_NAMES+ stocks up 4%+
+      // in 3 sessions), a ⚡ on the plot where a new wave started. Shown only when the radar
+      // covers at least one session in range.
+      const radarPts = pts.filter(p => p.bu !== undefined && p.bu !== null);
+      const burstDays = radarPts.filter(p => p.bu >= RADAR_MIN_NAMES).length;
+      const waveStarts = pts.filter(p => p.ws);
+      const burstCells = pts.map(p => {
+        if (p.bu === undefined || p.bu === null) return '';
+        const fill = p.bu >= RADAR_MIN_NAMES ? (p.ws ? '#fbbf24' : '#b45309') : '#1e293b';
+        const h = p.bu >= RADAR_MIN_NAMES ? 100 : 40;
+        return `<rect x="${(p.x - cw * 0.43).toFixed(3)}" y="${100 - h}" width="${(cw * 0.86).toFixed(3)}" height="${h}" fill="${fill}" />`;
+      }).join('');
+      const waveHtml = waveStarts.map(p => `<span class="absolute text-[0.6rem] leading-none pointer-events-none" style="left:${p.x}%;top:0;transform:translate(-50%,-2px)" title="new burst wave">⚡</span>`
+        + `<span class="absolute top-0 bottom-0 w-px bg-amber-400/40 pointer-events-none" style="left:${p.x}%"></span>`).join('');
+      const pointsAttr = escapeHtml(JSON.stringify(pts.map(p => ({ d: p.date, w: p.wk, m: p.mo, rs: p.rs, hi: p.hi ? 1 : 0, bu: p.bu ?? null, ws: p.ws ? 1 : 0, x: p.x, y: p.y }))));
       const chg = m.change;
       const chgHtml = chg === 0 ? '<span class="text-slate-400">unchanged</span>'
         : `<span class="${chg > 0 ? 'text-emerald-400' : 'text-red-400'}">${chg > 0 ? '▲' : '▼'}${Math.abs(chg)}</span>`;
@@ -5456,6 +5507,7 @@
                   ${moLine ? `<polyline fill="none" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="3,3" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${moLine}" />` : ''}
                   <polyline fill="none" stroke="${stroke}" stroke-width="2.25" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" points="${line}" />
                 </svg>
+                ${waveHtml}
                 ${bestHtml}
                 ${dot(last, 'w-2.5 h-2.5 ring-2 ring-slate-800', `background:${stroke}`)}
                 <div class="spark-range hidden absolute top-0 bottom-0 bg-slate-300/10 border-x border-slate-400/40 pointer-events-none"></div>
@@ -5466,6 +5518,7 @@
               <div class="relative w-9 shrink-0" style="height:${RANK_CHART_PLOT_PX}px">${gutter}</div>
             </div>
             ${m.rsDays ? `<div class="flex gap-1.5 mt-1.5"><svg viewBox="0 0 100 100" class="flex-1 h-2.5" preserveAspectRatio="none" aria-hidden="true">${cells}</svg><div class="w-9 shrink-0 text-[0.55rem] leading-[0.625rem] text-slate-500">vs S&P</div></div>` : ''}
+            ${radarPts.length ? `<div class="rc-bursts flex gap-1.5 mt-1"><svg viewBox="0 0 100 100" class="flex-1 h-2" preserveAspectRatio="none" aria-hidden="true">${burstCells}</svg><div class="w-9 shrink-0 text-[0.55rem] leading-[0.5rem] text-slate-500">bursts</div></div>` : ''}
             <div class="flex gap-1.5 mt-1"><div class="flex-1 flex justify-between text-[0.6rem] text-slate-500"><span>${posFmtDate(first.date)}</span><span>${posFmtDate(midPt.date)}</span><span>${posFmtDate(last.date)}</span></div><div class="w-9 shrink-0"></div></div>
           </div>
           <div class="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[0.6rem] text-slate-500">
@@ -5473,8 +5526,9 @@
             <span><span class="text-teal-300/40">▮</span> top ¼ (#1–#${topCut})</span>
             ${moLine ? '<span><span class="text-slate-400">┅</span> Month rank</span>' : ''}
             ${m.rsDays ? '<span><span class="text-emerald-600">▮</span>/<span class="text-red-800">▮</span> beat S&P (1mo)</span><span>tall = 1mo RS at 20-session high</span>' : ''}
+            ${radarPts.length ? `<span><span class="text-amber-600">▮</span> burst day (${RADAR_MIN_NAMES}+ stocks +4% in 3d)</span>${waveStarts.length ? '<span>⚡ new wave</span>' : ''}` : ''}
           </div>
-          <div class="text-[0.6rem] text-slate-500 mt-0.5">Sessions in top ¼ ${m.daysInTop}/${pts.length}${rsLine ? ` · ${rsLine}` : ''}</div>
+          <div class="text-[0.6rem] text-slate-500 mt-0.5">Sessions in top ¼ ${m.daysInTop}/${pts.length}${rsLine ? ` · ${rsLine}` : ''}${radarPts.length ? ` · burst days ${burstDays}/${radarPts.length}` : ''}</div>
           <div class="text-[0.6rem] text-slate-600">${span} · tap a day, or drag to measure a move</div>
         </div>`;
     }
@@ -5530,11 +5584,15 @@
           : `<span class="${mv > 0 ? 'text-emerald-400' : 'text-red-400'} font-medium">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</span>`;
         const rsMv = a.rs !== null && a.rs !== undefined && z.rs !== null && z.rs !== undefined
           ? `<div class="text-slate-400">vs S&P (1mo) ${a.rs > 0 ? '+' : ''}${a.rs.toFixed(1)} → ${z.rs > 0 ? '+' : ''}${z.rs.toFixed(1)}pp</div>` : '';
+        const seg = pts.slice(Math.min(startIdx, idx), Math.max(startIdx, idx) + 1).filter(p => p.bu !== null && p.bu !== undefined);
+        const bdMv = seg.length ? `<div class="text-slate-400">burst days ${seg.filter(p => p.bu >= RADAR_MIN_NAMES).length}/${seg.length}</div>` : '';
         tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(a.d)} → ${posFmtDate(z.d)}</span> · ${Math.abs(idx - startIdx)} sessions</div>`
-          + `<div><span class="text-white font-medium">Wk #${a.w} → #${z.w}</span> ${mvHtml}</div>${rsMv}`;
+          + `<div><span class="text-white font-medium">Wk #${a.w} → #${z.w}</span> ${mvHtml}</div>${rsMv}${bdMv}`;
       } else {
         rangeEl?.classList.add('hidden');
-        tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(nearest.d)}</span> · <span class="text-white font-medium">Wk #${nearest.w}</span>${n ? `<span class="text-slate-500"> of ${n}</span>` : ''}${chg}${nearest.m !== null && nearest.m !== undefined ? ` · <span class="text-slate-300">Mo #${nearest.m}</span>` : ''}</div>${rs}`;
+        const bu = nearest.bu === null || nearest.bu === undefined ? ''
+          : `<div class="text-slate-400">${nearest.ws ? '<span class="text-amber-300">⚡ new wave</span> · ' : ''}<span class="${nearest.bu >= RADAR_MIN_NAMES ? 'text-amber-400' : ''}">${nearest.bu} bursting</span></div>`;
+        tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(nearest.d)}</span> · <span class="text-white font-medium">Wk #${nearest.w}</span>${n ? `<span class="text-slate-500"> of ${n}</span>` : ''}${chg}${nearest.m !== null && nearest.m !== undefined ? ` · <span class="text-slate-300">Mo #${nearest.m}</span>` : ''}</div>${rs}${bu}`;
       }
       tip.classList.remove('hidden'); // measure after un-hiding (a hidden tip has width 0)
       // Clamp so the centred tip never runs off either edge of the plot.
@@ -6169,7 +6227,7 @@
     async function loadIndustryMembers(force = false) {
       if (!force && state.membersData !== null) return;
       try {
-        const res = await fetch(`${MEMBERS_URL}${force ? `?_=${Date.now()}` : ''}`);
+        const res = await fetchSide(`${MEMBERS_URL}${force ? `?_=${Date.now()}` : ''}`);
         state.membersData = res.ok ? ((await res.json()).industries || {}) : false;
       } catch {
         state.membersData = false;
