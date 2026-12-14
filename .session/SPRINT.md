@@ -635,6 +635,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 | # | Task | Date |
 |---|------|------|
 | ROTMAP | **Rotation map on vs Mkt** — third view (Map): each group at (long-term, recent) month-scaled RS vs SPY, the same axes as `rsQuadrant()`, with a 5/10/20-session trail, sector chips for industries, tap-to-highlight, and a "changed quadrant" list. Client-side from `deltaAll`, nothing stored. `tests/test_pwa_rotation_map.py`. | 2026-12-14 |
+| MOVERS-SPLIT | **Movers gainers/losers overlapped** — top-10/bottom-10 of 11 sectors put the same sector in both lists and 0-change sectors under Top Gainers. Now moved-up / moved-down only, unchanged count, singular "spot". `tests/test_pwa_movers_split.py`. | 2026-12-14 |
 | TAB-SCROLL | **Phone tab bar** — 10 `flex-1` tabs on a 390px phone ran together, "vs Mkt" wrapped, "Positions" was cut off. Natural-width tabs, bar scrolls sideways, active tab scrolled into view. | 2026-12-14 |
 | COPY-PICKS-50MA | **Picks intro said every name is above the 50MA** (43 of 238 weren't on 12-11; the wide screener dropped `ta_sma50_pa` on 2026-06-24). Also Guide/moaty `atr_ext_50` said ≤5× actionable; app uses 4×. | 2026-12-14 |
 | CI-LINT-2 | **Widen ruff rules** — F401 (20 unused imports), F541 (12), F841 (5 unused locals), B023 (3; all called within the same iteration, now bound as default args, no behaviour change) fixed one rule per commit, then enabled in `ruff.toml`. | 2026-12-12 |

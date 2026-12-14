@@ -2680,6 +2680,8 @@
 
     // ── Render: Movers ─────────────────────────────────────────────────────
 
+    const MOVERS_LIST_MAX = 10;  // max rows in each Movers list (Top Gainers / Top Losers); display only
+
     function renderMovers() {
       const delta = state.data[state.group].delta || [];
       const placeholder = document.getElementById('movers-placeholder');
@@ -2731,8 +2733,11 @@
         .sort((a, b) => b._delta - a._delta);
 
       const rotRank = rotationRanks(delta);
-      const gainers = withData.slice(0, 10);
-      const losers  = [...withData].reverse().slice(0, 10);
+      // MOVERS-SPLIT (2026-12-14): only groups that actually moved. Slicing the top and bottom
+      // 10 of 11 sectors put the same sector in both lists, and 0-change groups under "Top Gainers".
+      const gainers = withData.filter(r => r._delta > 0).slice(0, MOVERS_LIST_MAX);
+      const losers  = [...withData].reverse().filter(r => r._delta < 0).slice(0, MOVERS_LIST_MAX);
+      const unchanged = withData.filter(r => r._delta === 0).length;
 
       function moverCard(row, isGainer) {
         const spots = row._delta;
@@ -2760,14 +2765,19 @@
               <div class="text-xs text-slate-400 mt-0.5">${subline}</div>
             </div>
             <div class="text-right flex-shrink-0">
-              <div class="text-base font-bold ${color}">${sign}${spots} spots</div>
+              <div class="text-base font-bold ${color}">${sign}${spots} ${Math.abs(spots) === 1 ? 'spot' : 'spots'}</div>
               <div class="text-xs text-slate-500">vs ${win} ago <span class="text-slate-600">›</span></div>
             </div>
           </div>`;
       }
 
-      document.getElementById('gainers-list').innerHTML = gainers.map(r => moverCard(r, true)).join('');
-      document.getElementById('losers-list').innerHTML  = losers.map(r => moverCard(r, false)).join('');
+      const groupWord = state.group === 'sectors' ? 'sector' : 'industry';
+      const none = (dir) => `<p class="text-xs text-slate-500 py-2">No ${groupWord} moved ${dir} over ${win}.</p>`;
+      const unchangedNote = unchanged
+        ? `<p id="movers-unchanged" class="text-xs text-slate-500 pt-1">${unchanged} ${unchanged === 1 ? groupWord : (groupWord === 'industry' ? 'industries' : 'sectors')} unchanged over ${win}.</p>`
+        : '';
+      document.getElementById('gainers-list').innerHTML = gainers.length ? gainers.map(r => moverCard(r, true)).join('') : none('up');
+      document.getElementById('losers-list').innerHTML  = (losers.length ? losers.map(r => moverCard(r, false)).join('') : none('down')) + unchangedNote;
     }
 
     // ── Render: Momentum ───────────────────────────────────────────────────

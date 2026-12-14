@@ -11,6 +11,7 @@
         "New Map view on vs Mkt: every group on one chart. Up = ahead of the S&P 500 recently (week + month), right = ahead long-term (3 months to a year), so the four corners are the Leading / Emerging / Weakening / Lagging labels you already know. Each group has a trail showing where it sat over the last 5, 10 or 20 sessions, so you can see a group turning, not just its label. A full turn runs clockwise: Lagging → Emerging → Leading → Weakening.",
         "Under the chart: the groups that changed quadrant over the trail (for example Lagging → Emerging). Tap any dot or row to look the group up. On Industries, pick a sector to see its trails and names.",
         "The tab bar no longer squeezes ten tabs into a phone screen (labels ran together, \"vs Mkt\" wrapped, \"Positions\" was cut off). Tabs keep their full names and the bar scrolls sideways; the tab you open slides into view.",
+        "Movers: Top Gainers now lists only groups that moved up and Top Losers only groups that moved down. With 11 sectors the old lists overlapped (the same sector showed green under gainers and red under losers, and sectors with no change sat under gainers). Unchanged groups are counted under the lists, and \"1 spot\" is no longer \"1 spots\".",
         "Fixed two wrong lines of text: the Picks intro said every name is above its 50-day average (about 1 in 5 isn't; the row shows it), and the Guide's ATR extension entry said ≤5× is actionable while the app uses 4×."
       ]
     },
