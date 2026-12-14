@@ -227,6 +227,7 @@
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-tview="radar">Radar</button>
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="participation">Participation</button>
+        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="ranks">Ranks</button>
       </div>
       <div id="themes-intro"></div>
       <div id="themes-list" class="space-y-2"></div>
@@ -782,7 +783,8 @@
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'name' (saved, RADAR_PREFS_KEY)
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
-      themesView: 'radar',      // Themes tab: 'radar' | 'participation' (saved, RADAR_PREFS_KEY)
+      themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' (saved, RADAR_PREFS_KEY)
+      themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
@@ -895,6 +897,23 @@
       { id: 'minervini', name: 'Mark Minervini', cols: ['burst', 'surge', 'bonde', 'lead'], sort: 'burst',
         what: 'Counting at all: watch the stocks first; when several in one group move together, the group shows itself.' },
     ];
+    // THEME-RANKS (2026-12-14): Themes → Ranks. Finviz ranks its industries but not its 40 themes,
+    // so this ranks every radar basket (Finviz theme or industry) by its basket-index return, the
+    // way the rest of the app ranks Finviz groups, and shows how far each rank has moved.
+    //  - THEME_RANK_WINDOWS: return windows (sessions) behind the 1W / 1M / 3M pills.
+    //  - THEME_RANK_BACKS: "rank change vs N sessions ago" choices (positive = moved up).
+    //  - THEME_RANK_SPARK_SESSIONS: length of the rank line on each row.
+    //  - THEME_RANK_MIN_NAMES: baskets priced on fewer stocks than this today are left out
+    //    (a 3-stock basket's rank swings on one name).
+    //  - THEME_RANK_PREFS_KEY: saved {kind, win, back, sort}.
+    const THEME_RANK_WINDOWS = [{ key: '1w', label: '1W', n: 5 }, { key: '1m', label: '1M', n: 21 }, { key: '3m', label: '3M', n: 63 }];
+    const THEME_RANK_BACKS = [5, 10, 20];
+    const THEME_RANK_SPARK_SESSIONS = 40;
+    const THEME_RANK_MIN_NAMES = 5;
+    const THEME_RANK_PREFS_KEY = 'fvt_theme_rank_prefs_v1';
+    //  - THEME_RANK_MIN_SCHEMA: radar files before schema 3 built `idx` from the MEAN daily move,
+    //    which one unadjusted split could swing +67% in a day; Ranks waits for a schema-3 file.
+    const THEME_RANK_MIN_SCHEMA = 3;
     const RADAR_PREFS_KEY = 'fvt_radar_prefs_v1';     // {sort, trader, view}
     const THEMES_INTRO_KEY = 'fvt_themes_intro_v1';   // 'closed' once the intro is collapsed
     const TODAY_RADAR_MAX = 6;                        // Today line: new-wave chips before "+N more"
@@ -1198,7 +1217,10 @@
           detail: ["Each industry = its largest $1B+ stocks (up to 40), refreshed weekly.","Thrust: % above the 21EMA goes from 30% or less to 70%+ within 10 sessions. Broad thrust: 25%+ of industries (with at least your Min stocks) thrust within 5 sessions.","Themes: the same read for Finviz themes; stocks in 4+ themes are left out."] },
         { id: 'theme_radar', label: 'Theme radar (bursts, volume, Leading lists)', tabs: ['themes', 'lookup'],
           oneLiner: "How many of a group's largest stocks are moving together today: 3-day bursts, volume surges and 15% runs, and how many sit above their 50 and 150 EMAs.",
-          detail: ["Burst: $100M+/day traded, up 4%+ in 3 sessions, closing above the 21EMA. 3+ bursting stocks = a burst day; burst days under 20 sessions apart = one wave.", "◆ = volume 2× its 50-day average on an up day. ★ = up 15%+ in 10 sessions. Leading = above the 50 and 150 EMA, Lagging = below both.", "Same stocks as Participation; past days use today's lists. Chart: bars = Leading count, line = the group's stocks equal-weighted."] },
+          detail: ["Burst: $100M+/day traded, up 4%+ in 3 sessions, closing above the 21EMA. 3+ bursting stocks = a burst day; burst days under 20 sessions apart = one wave.", "◆ = volume 2× its 50-day average on an up day. ★ = up 15%+ in 10 sessions. Leading = above the 50 and 150 EMA, Lagging = below both.", "Same stocks as Participation; past days use today's lists. Chart: bars = Leading count, line = the median stock's move."] },
+        { id: 'theme_ranks', label: 'Theme ranks', tabs: ['themes'],
+          oneLiner: "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes.",
+          detail: ["Return = an equal-weight basket of the group's $1B+ stocks, compounding the median stock's daily move, so one bad price or unadjusted split can't swing it. Rank 1 = best.", "Change = rank now vs 5, 10 or 20 sessions ago; ▲ = moved up. Past days use today's member lists."] },
         { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
           oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
           detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth leaves such stocks out so one name can't move many themes at once."] },
@@ -3874,7 +3896,7 @@
         const detail = isOpen ? `
           <div class="pt-2 pb-1">
             ${radarChart(r.b, dates)}
-            <div class="text-[0.62rem] text-slate-500 mt-1"><span class="inline-block w-2 h-2 bg-slate-600 align-middle"></span> names on the Leading list · <span class="text-slate-200">—</span> equal-weight basket · <span class="text-amber-400">▬</span> burst days${f.leadPeak !== null ? ` · Leading peak ${f.leadPeak} of ${f.leadN} on ${fmtD(dates[f.leadPeakIdx])}` : ''}</div>
+            <div class="text-[0.62rem] text-slate-500 mt-1"><span class="inline-block w-2 h-2 bg-slate-600 align-middle"></span> names on the Leading list · <span class="text-slate-200">—</span> basket (median stock) · <span class="text-amber-400">▬</span> burst days${f.leadPeak !== null ? ` · Leading peak ${f.leadPeak} of ${f.leadN} on ${fmtD(dates[f.leadPeakIdx])}` : ''}</div>
             ${radarMembersHtml(data, r.b)}
             <div class="text-[0.6rem] text-slate-500 mt-1.5">3-day % on each chip · largest $ volume first · bright = $${RADAR_LIQUID_M}M+/day · tap to look up</div>
           </div>` : '';
@@ -3932,7 +3954,7 @@
         const p = JSON.parse(localStorage.getItem(RADAR_PREFS_KEY) || '{}');
         if (['burst', 'surge', 'bonde', 'lead', 'name'].includes(p.sort)) state.radarSort = p.sort;
         if (p.trader === 'all' || RADAR_TRADERS.some(t => t.id === p.trader)) state.radarTrader = p.trader;
-        if (['radar', 'participation'].includes(p.view)) state.themesView = p.view;
+        if (['radar', 'participation', 'ranks'].includes(p.view)) state.themesView = p.view;
       } catch (_) {}
     }
     function saveRadarPrefs() {
@@ -3954,8 +3976,139 @@
         .map(r => ({ name: r.name, start: dates[r.f.waveStart], burst: r.f.burst }));
     }
 
+    // ── Theme ranks (THEME-RANKS, 2026-12-14) ─────────────────────────────────
+    // Pure: rank every basket of one kind by its basket-index return over `win` sessions, on
+    // every session that has a full window. Rank 1 = best, ties share the better rank (same as
+    // the pipeline's rank_*). Baskets priced on fewer than minNames stocks today are left out.
+    // → { dates, names, ranks: {name: [rank|null per date]}, rets: {name: [% | null]}, n }
+    function basketRankSeries(data, kind, win, minNames = THEME_RANK_MIN_NAMES) {
+      const baskets = data && data.baskets ? data.baskets[kind] : null;
+      const dates = (data && data.dates) || [];
+      const out = { dates, names: [], ranks: {}, rets: {}, n: 0 };
+      if (!baskets || dates.length <= win) return out;
+      const L = dates.length - 1;
+      out.names = Object.keys(baskets).filter(k => {
+        const b = baskets[k];
+        return (b.n || [])[L] >= minNames && (b.idx || []).length === dates.length;
+      }).sort();
+      out.names.forEach(k => { out.ranks[k] = dates.map(() => null); out.rets[k] = dates.map(() => null); });
+      for (let i = win; i <= L; i++) {
+        const vals = [];
+        out.names.forEach(k => {
+          const x = baskets[k].idx, a = x[i], z = x[i - win];
+          if (a !== null && a !== undefined && z) { const r = (a / z - 1) * 100; out.rets[k][i] = r; vals.push([k, r]); }
+        });
+        vals.sort((p, q) => q[1] - p[1]);
+        vals.forEach(([k, r], j) => { out.ranks[k][i] = j > 0 && r === vals[j - 1][1] ? out.ranks[vals[j - 1][0]][i] : j + 1; });
+      }
+      out.n = out.names.length;
+      return out;
+    }
+
+    // Pure: today's rows from a basketRankSeries → [{name, rank, ret, prev, delta}], rank order.
+    // delta = prev − rank (positive = moved up), null when there was no rank `back` sessions ago.
+    function basketRankRows(series, back) {
+      const L = series.dates.length - 1;
+      return series.names.map(name => {
+        const r = series.ranks[name], rank = r[L], prev = L - back >= 0 ? r[L - back] : null;
+        return { name, rank, ret: series.rets[name][L], prev, delta: rank !== null && prev !== null ? prev - rank : null };
+      }).filter(x => x.rank !== null).sort((a, z) => a.rank - z.rank || a.name.localeCompare(z.name));
+    }
+
+    function loadThemeRankPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(THEME_RANK_PREFS_KEY) || '{}');
+        if (['theme', 'industry'].includes(p.kind)) state.themeRank.kind = p.kind;
+        if (THEME_RANK_WINDOWS.some(w => w.key === p.win)) state.themeRank.win = p.win;
+        if (THEME_RANK_BACKS.includes(p.back)) state.themeRank.back = p.back;
+        if (['rank', 'up', 'down'].includes(p.sort)) state.themeRank.sort = p.sort;
+      } catch (_) {}
+    }
+    function saveThemeRankPrefs() {
+      try { localStorage.setItem(THEME_RANK_PREFS_KEY, JSON.stringify(state.themeRank)); } catch (_) {}
+    }
+
+    function rankSparkSvg(vals, n, points) {
+      const m = rankPathPoints(vals, n, points, CARD_SPARK_W, CARD_SPARK_H);
+      if (!m) return '';
+      const stroke = m.last < m.first ? '#34d399' : m.last > m.first ? '#f87171' : '#94a3b8';
+      const lastPt = m.pts[m.pts.length - 1];
+      return `<svg viewBox="0 0 ${CARD_SPARK_W} ${CARD_SPARK_H}" width="${CARD_SPARK_W}" height="${CARD_SPARK_H}" class="theme-rank-spark inline-block align-middle overflow-visible flex-shrink-0" aria-label="rank path, #${m.first} to #${m.last}">`
+        + `<rect x="0" y="0" width="${CARD_SPARK_W}" height="${m.yTopCut}" fill="#2dd4bf" fill-opacity="0.08"/>`
+        + `<polyline fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" points="${m.pts.map(p => p.join(',')).join(' ')}"/>`
+        + `<circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="2" fill="${stroke}"/></svg>`;
+    }
+
+    function renderThemeRanks(container) {
+      const data = state.radarData;
+      if (data === null) {
+        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading ranks…</p>';
+        loadRadar().then(() => { if (state.tab === 'themes' && state.themesView === 'ranks') renderThemes(); });
+        return;
+      }
+      const st = state.themeRank;
+      const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
+      const kindBtn = (k, label) => `<button class="rank-kind-btn flex-1 py-1 rounded-md text-xs font-medium ${st.kind === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-kind="${k}">${label}</button>`;
+      const kindBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${kindBtn('theme', 'Finviz themes')}${kindBtn('industry', 'Industries')}</div>`;
+      const wire = () => {
+        const set = (sel, key, conv = v => v) => container.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => {
+          st[key] = conv(b.dataset[key]); saveThemeRankPrefs(); renderThemes();
+        }));
+        set('.rank-kind-btn', 'kind'); set('.rank-win-btn', 'win'); set('.rank-back-btn', 'back', Number); set('.rank-sort-btn', 'sort');
+        container.querySelectorAll('.theme-rank-row').forEach(b => b.addEventListener('click', () => __openRadar(b.dataset.name, st.kind)));
+      };
+      if (data && (data.schema || 0) < THEME_RANK_MIN_SCHEMA) {
+        container.innerHTML = kindBar + '<p class="theme-rank-wait text-slate-500 text-sm text-center py-8">Ranks start with the next radar update (after tonight\'s close data).</p>';
+        wire();
+        return;
+      }
+      const win = THEME_RANK_WINDOWS.find(w => w.key === st.win) || THEME_RANK_WINDOWS[1];
+      const series = basketRankSeries(data, st.kind, win.n);
+      if (!series.n) {
+        container.innerHTML = kindBar + `<p class="text-slate-500 text-sm text-center py-8">${data === false ? 'Radar data didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button>' : 'Not enough history for this window yet.'}</p>`;
+        wire();
+        return;
+      }
+      let rows = basketRankRows(series, st.back);
+      if (st.sort === 'up') rows = rows.filter(r => r.delta !== null).sort((a, z) => z.delta - a.delta || a.rank - z.rank);
+      if (st.sort === 'down') rows = rows.filter(r => r.delta !== null).sort((a, z) => a.delta - z.delta || a.rank - z.rank);
+      const dates = series.dates, L = dates.length - 1;
+      const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const waves = new Set(radarNewWaves(data, st.kind).map(w => w.name));
+      const list = rows.map(r => {
+        const d = r.delta;
+        const dHtml = d === null ? '<span class="text-slate-600">new</span>'
+          : d > 0 ? `<span class="text-emerald-400">▲${d}</span>` : d < 0 ? `<span class="text-red-400">▼${-d}</span>` : '<span class="text-slate-500">=</span>';
+        const ret = r.ret === null ? '—' : `${r.ret > 0 ? '+' : ''}${r.ret.toFixed(1)}%`;
+        return `<button class="theme-rank-row w-full flex items-center gap-2 py-1.5 text-left border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}">
+            <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
+            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate">${escapeHtml(r.name)}${waves.has(r.name) ? ' <span class="text-amber-400" title="new burst wave">⚡</span>' : ''}</span>
+              <span class="block text-[10px] text-slate-500">${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks</span></span>
+            ${rankSparkSvg(series.ranks[r.name], series.n, THEME_RANK_SPARK_SESSIONS)}
+            <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${ret}</span>
+            <span class="w-9 text-right text-xs font-medium">${dHtml}</span>
+          </button>`;
+      }).join('');
+      container.innerHTML = `
+        ${kindBar}
+        <div class="text-[11px] text-slate-500 mb-2">${st.kind === 'theme' ? 'Finviz themes' : 'Industries'} ranked by the return of an equal-weight basket of their largest $1B+ stocks (median stock's daily move) · ${series.n} ranked · as of ${fmtD(dates[L])} close · tap for its Radar
+          <button class="text-sky-400 ml-1" onclick="__openHub('guide','theme_ranks')" aria-label="How are theme ranks worked out?">ⓘ</button></div>
+        ${radarAsOfHtml(data, state.latestSnapshotDate)}
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('rank-win-btn', 'win', w.key, w.label, w.key === win.key)).join('')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('rank-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('rank-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('rank-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('rank-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>
+          </div>
+          <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>
+          ${list}
+          <div class="text-[0.6rem] text-slate-500 mt-2">Members are today's lists over the whole window (a stock that dropped out isn't in the past). ⚡ = new burst wave. Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>
+        </div>`;
+      wire();
+    }
+
     function openThemesView(view) {
-      state.themesView = view === 'participation' ? 'participation' : 'radar';
+      state.themesView = ['participation', 'ranks'].includes(view) ? view : 'radar';
       saveRadarPrefs();
       switchTab('themes');
     }
@@ -3966,7 +4119,7 @@
       const rows = RADAR_TRADERS.map(t => `<li><span class="text-slate-200 font-medium">${escapeHtml(t.name)}</span>: ${escapeHtml(t.what)}</li>`).join('');
       return `<details id="themes-intro-box" class="rounded-xl bg-slate-800 border border-sky-700/40 p-3 mb-3" ${closed ? '' : 'open'}>
         <summary class="text-sm font-semibold text-sky-300 cursor-pointer">What's inside each group</summary>
-        <p class="text-xs text-slate-300 mt-2">Two looks at the stocks inside each industry and Finviz theme. <span class="text-slate-100">Radar</span> counts how many of a group's largest stocks are moving hard today and how many are in an uptrend, with a chart and every stock by list. <span class="text-slate-100">Participation</span> shows the share above their 21EMA and 10SMA, and breadth thrusts.</p>
+        <p class="text-xs text-slate-300 mt-2">Three looks at the stocks inside each industry and Finviz theme. <span class="text-slate-100">Radar</span> counts how many of a group's largest stocks are moving hard today and how many are in an uptrend, with a chart and every stock by list. <span class="text-slate-100">Participation</span> shows the share above their 21EMA and 10SMA, and breadth thrusts. <span class="text-slate-100">Ranks</span> ranks every theme by how its stocks have done, like Finviz does for industries, and how far each rank moved.</p>
         <p class="text-[0.7rem] text-slate-400 mt-2 mb-1">Where each Radar read comes from:</p>
         <ul class="text-[0.7rem] text-slate-400 space-y-1 list-disc pl-4">${rows}</ul>
         <p class="text-[0.7rem] text-slate-500 mt-2">Pick a trader above the list to see only their reads. <button class="text-sky-400" onclick="__openHub('guide','theme_radar')">How each is worked out ›</button></p>
@@ -3991,6 +4144,7 @@
       const container = document.getElementById('themes-list');
       if (!container) return;
       if (state.themesView === 'participation') renderParticipation(container);
+      else if (state.themesView === 'ranks') renderThemeRanks(container);
       else renderRadar(container);
     }
 
@@ -13882,6 +14036,7 @@
 
     loadPrefs();
     loadRadarPrefs();
+    loadThemeRankPrefs();
     loadPickFilters();
     initUIFromState();
     loadAndRender();
