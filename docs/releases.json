@@ -1,18 +1,18 @@
 {
-  "current": "2026.12.14.2",
+  "current": "2026.12.14.3",
   "releases": [
     {
-      "version": "2026.12.14.2",
+      "version": "2026.12.14.3",
       "date": "2026-12-14",
-      "title": "Market tape upgrade, easier What's New",
+      "title": "Market tape, AI daily brief, easier What's New",
       "tag": "feature",
       "tab": "today",
       "notes": [
+        "AI: Daily brief on top (tape, participation, leaders, Focus clusters), every figure checked. Lookup: what the AI said about a group.",
         "Today: the market tape says which way SPY went (e.g. Trending down ▼) and how many sessions it has held.",
         "Today: tap any of the last 30 sessions for that day's tape read, with SPY and breadth lines underneath.",
         "Today: SPY and QQQ vs their 20/50/200 MAs and 52-week high, and % of large caps above the 21EMA.",
-        "What's New is one short row per update; NEW marks what changed since you last looked.",
-        "Guide: each entry says what it means without tapping; a tab's chip shows that tab's colours and symbols.",
+        "What's New is one short row per update, NEW marks what's changed; Guide entries read without tapping.",
         "Start Here lists all 10 tabs, including Morning and Positions."
       ]
     },

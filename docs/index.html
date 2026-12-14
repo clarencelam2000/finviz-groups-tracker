@@ -1124,6 +1124,12 @@
         { id: 'rotation_phase', label: 'Rotation phase (AI)', tabs: ['ai'],
           oneLiner: "An AI read of where the market is in its cycle — Early, Mid, or Late Cycle, or Defensive — based on which sectors are leading.",
           detail: ["Written each night from the sector numbers. The strip shows the last 14 days."] },
+        { id: 'ai_brief', label: 'Daily brief (AI)', tabs: ['ai'],
+          oneLiner: "Five lines the AI writes after each close: the tape, participation, which groups lead, where your Focus names cluster, and what to keep an eye on.",
+          detail: ["Built from what Today, Strength, Momentum and Picks show: the tape read, % above the 21EMA, the Rotation and leader groups, and the Focus ranking.","Facts only. If it names a figure that isn't in its data or slips into advice, it is rewritten once.","Tap a label to open the tab the facts come from. The picks date is named when the list is from the session before."] },
+        { id: 'ai_figure_check', label: 'Figure check (AI)', tabs: ['ai'],
+          oneLiner: "Every number in the AI text was looked up in the data the AI was given. Green means all were found; amber lists the ones that weren't.",
+          detail: ["A number counts as found when a number in the data rounds to it (0.72 matches 0.717).","Numbers written as words and the 500 in S&P 500 are not counted. Older notes have no check."] },
         { id: 'ai_note', label: 'AI daily note', tabs: ['ai'],
           oneLiner: "A plain-English summary the AI writes each day for sectors and industries, highlighting strength, movers, and divergences.",
           detail: ["Built from the computed numbers: sustained strength, big movers, momentum leaders and laggards, and where they disagree."] },
@@ -1735,7 +1741,9 @@
       _groupChipIndex = index;
       const names = [...index.keys()].sort((a, b) => b.length - a.length);
       _groupChipRegex = names.length
-        ? new RegExp(names.map(escapeRegex).join('|'), 'g')
+        // Letter/digit boundaries so "Financial" doesn't match inside "Financials"
+        // (rendered "Financial ›s" on the live AI tab, 2026-12-14).
+        ? new RegExp('(?<![A-Za-z0-9])(?:' + names.map(escapeRegex).join('|') + ')(?![A-Za-z0-9])', 'g')
         : null;
     }
 
@@ -1827,7 +1835,14 @@
       const groupLabel = state.group === 'sectors' ? 'Sectors' : 'Industries';
       const dateStr = data.date || new Date().toISOString().slice(0, 10);
 
-      const lines = [`Finviz AI Note — ${dateStr} (${groupLabel})`];
+      const lines = [];
+      // AI-BRIEF: the daily brief is market-wide and short, so it leads the share text.
+      const brief = (data.industries || {}).brief;
+      if (brief && typeof brief === 'string') {
+        lines.push(`Finviz AI daily brief — ${dateStr}`);
+        lines.push(brief.replace(/\*\*/g, '').trim(), '');
+      }
+      lines.push(`Finviz AI Note — ${dateStr} (${groupLabel})`);
       const noteText = group.note || '';
       if (noteText) {
         const snippet = noteText.length > 600 ? noteText.slice(0, 600) + '…' : noteText;
@@ -4055,6 +4070,159 @@
         </div>`;
     }
 
+    // ── Lookup: what the AI said about this group (AI-MENTIONS, 2026-12-14) ──
+    // Pure: every bullet/sentence in the loaded AI file that names the group, in the order
+    // brief → note → rotation map → watchlist → RS → risks. Whole-name match with letter
+    // boundaries ("Financial" doesn't match "Financials"). No new AI call.
+    const AI_MENTION_SOURCES = [
+      ['brief', 'Brief'], ['note', 'Daily note'], ['rotation_map', 'Rotation map'],
+      ['watchlist', 'Watchlist'], ['risk_radar.relative_strength', 'vs S&P'], ['risk_radar.risks', 'Risks'],
+    ];
+    const AI_MENTIONS_MAX = 4;
+    function aiMentions(aiData, name, groupKey) {
+      if (!aiData || !name) return [];
+      const re = new RegExp('(?<![A-Za-z0-9])' + escapeRegex(name) + '(?![A-Za-z0-9])');
+      const out = [], seen = new Set();
+      const blocks = [];
+      for (const [path, label] of AI_MENTION_SOURCES) {
+        // The brief is market-wide (stored under industries) — search it for sectors too.
+        const g = path === 'brief' ? aiData.industries : aiData[groupKey];
+        const v = path.split('.').reduce((o, k) => (o && typeof o === 'object') ? o[k] : undefined, g);
+        if (typeof v === 'string' && v.trim()) blocks.push([label, v]);
+      }
+      for (const [label, text] of blocks) {
+        for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
+          const l = line.trim().replace(/^#{1,4}\s+.*$/, '').replace(/^[-*]\s+/, '');
+          if (!l) continue;
+          // A bullet is one unit; a paragraph splits into sentences.
+          const units = /^\*\*[^*]+\*\*/.test(l) || line.trim().match(/^[-*]\s/) ? [l] : l.split(/(?<=[.!?])\s+(?=[A-Z*])/);
+          for (const u of units) {
+            if (!re.test(u) || seen.has(u)) continue;
+            seen.add(u);
+            out.push({ source: label, text: u });
+          }
+        }
+      }
+      return out;
+    }
+
+    function aiMentionsHtml(name, groupKey) {
+      const data = state.aiData;
+      if (!data || data._noData) return '';
+      const hits = aiMentions(data, name, groupKey);
+      if (!hits.length) return '';
+      const fmtD = (d) => { try { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }); } catch (_) { return d; } };
+      const rows = hits.slice(0, AI_MENTIONS_MAX).map(h => `
+          <div class="ai-mention">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500">${escapeHtml(h.source)}</div>
+            ${renderMarkdown(h.text)}
+          </div>`).join('');
+      const more = hits.length > AI_MENTIONS_MAX ? `<span class="text-slate-500"> · ${hits.length - AI_MENTIONS_MAX} more</span>` : '';
+      return `<div id="lookup-ai-mentions" class="rounded-xl p-4 bg-slate-800 border border-slate-700 mt-3">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="text-xs font-semibold text-violet-300 uppercase tracking-wider">In the AI notes${data.date ? ' · ' + escapeHtml(fmtD(data.date)) : ''}</div>
+            <button type="button" class="ml-auto text-xs text-sky-400 active:text-sky-300" onclick="switchTab('ai')">AI tab ›</button>
+          </div>
+          <div class="space-y-2.5">${rows}</div>
+          <div class="text-[11px] mt-2 text-slate-500">${hits.length} mention${hits.length === 1 ? '' : 's'}${more}</div>
+        </div>`;
+    }
+
+    // ── AI tab: Today's brief + figure check (AI-BRIEF, 2026-12-14) ─────────
+    // The brief is five labelled bullets written by generate_ai.py's `brief` task
+    // (data/ai/<date>.json → industries.brief). Each label opens the tab its facts come from.
+    const AI_BRIEF_SECTIONS = [
+      { label: 'Tape',          tab: 'today' },
+      { label: 'Participation', tab: 'strength', view: 'participation' },
+      { label: 'Leadership',    tab: 'momentum' },
+      { label: 'Picks',         tab: 'picks' },
+      { label: 'Watch',         tab: 'picks' },
+    ];
+
+    // Pure: brief markdown → [{label, text}] in AI_BRIEF_SECTIONS order, or null when the
+    // text doesn't carry the labels (then the card renders it as plain markdown).
+    function parseAiBrief(md) {
+      if (!md || typeof md !== 'string') return null;
+      const labels = AI_BRIEF_SECTIONS.map(x => x.label);
+      const re = new RegExp('\\*\\*(' + labels.join('|') + '):?\\*\\*:?', 'g');
+      const hits = [];
+      let m;
+      while ((m = re.exec(md)) !== null) hits.push({ label: m[1], start: m.index, end: re.lastIndex });
+      if (hits.length < 2) return null;
+      const out = [];
+      hits.forEach((h, i) => {
+        const text = md.slice(h.end, i + 1 < hits.length ? hits[i + 1].start : md.length)
+          .replace(/^\s*[-*]\s*$/gm, '').replace(/\s+/g, ' ').replace(/\s*[-*]\s*$/, '').trim();
+        if (text && !out.some(o => o.label === h.label)) out.push({ label: h.label, text });
+      });
+      return out.length ? out : null;
+    }
+
+    window.__aiBriefOpen = function (label) {
+      const sec = AI_BRIEF_SECTIONS.find(x => x.label === label);
+      if (!sec) return;
+      switchTab(sec.tab);
+      if (sec.view) {
+        const btn = document.querySelector(`.strength-view-btn[data-view="${sec.view}"]`);
+        if (btn) btn.click();
+      }
+    };
+
+    // Brief tickers → Lookup. Only the Picks and Watch lines name stocks; any other
+    // all-caps word there that isn't a ticker is in this stoplist.
+    const AI_BRIEF_NOT_TICKERS = new Set(['SPY', 'QQQ', 'IWM', 'ATR', 'EMA', 'SMA', 'MA', 'YTD', 'AI', 'ETF', 'US', 'TL', 'DR', 'RS', 'IPO', 'EPS', 'REIT', 'NOTE']);
+    function aiBriefTickerLinks(html) {
+      // Runs on already-escaped HTML text between tags only.
+      return html.replace(/(>[^<]*)/g, seg => seg.replace(/\b([A-Z]{2,5}(?:\.[A-Z])?)\b/g, (m, t) =>
+        AI_BRIEF_NOT_TICKERS.has(t) ? m :
+          `<button type="button" class="ai-brief-ticker font-mono text-sky-300 border-b border-dotted border-sky-400/50" onclick="__aiBriefTicker('${t}')">${t}</button>`));
+    }
+    window.__aiBriefTicker = function (sym) {
+      switchTab('lookup');
+      const input = document.getElementById('ticker-input');
+      if (!input) return;
+      input.value = sym;
+      doLookup();
+    };
+
+    // Pure: {figures, unmatched[]} (written per AI field by generate_ai.py) → chip HTML.
+    // Every number in the AI text was looked up in the data it was given, at the
+    // precision printed. Old files without `checks` render nothing.
+    function aiFigureCheckHtml(check) {
+      if (!check || typeof check.figures !== 'number' || check.figures <= 0) return '';
+      const bad = Array.isArray(check.unmatched) ? check.unmatched : [];
+      const guide = `<button class="why-link text-sky-400 ml-1" onclick="__openHub('guide','ai_figure_check')" title="What is this?">ⓘ</button>`;
+      if (!bad.length) {
+        return `<div class="ai-figure-check mt-2 text-[11px] text-emerald-400/90">✓ All ${check.figures} figures found in the data${guide}</div>`;
+      }
+      const shown = bad.slice(0, 4).map(escapeHtml).join(', ') + (bad.length > 4 ? ', …' : '');
+      return `<div class="ai-figure-check mt-2 text-[11px] text-amber-400">${check.figures - bad.length} of ${check.figures} figures found in the data · not found: ${shown}${guide}</div>`;
+    }
+
+    function aiBriefCardHtml(brief, check, behind) {
+      if (!brief || typeof brief !== 'string' || !brief.trim()) return '';
+      const parts = parseAiBrief(brief);
+      let body;
+      if (parts) {
+        body = `<div class="space-y-2.5">` + parts.map(p => `
+          <div class="ai-brief-row">
+            <button type="button" class="ai-brief-label text-[11px] font-semibold uppercase tracking-wider text-sky-300 active:text-sky-200" onclick="__aiBriefOpen('${p.label}')">${p.label} ›</button>
+            <div class="text-sm text-slate-200 leading-relaxed">${(t => (p.label === 'Picks' || p.label === 'Watch') ? aiBriefTickerLinks(t) : t)(renderMarkdown(p.text).replace(/^<div class="space-y-2.5"><p class="text-sm text-slate-300 leading-relaxed">|<\/p><\/div>$/g, ''))}</div>
+          </div>`).join('') + `</div>`;
+      } else {
+        body = renderMarkdown(brief);
+      }
+      return `<div id="ai-brief" class="rounded-xl p-4 bg-slate-800 border border-sky-700/50 mb-3">
+          <div class="flex items-center gap-2 mb-2">
+            <div class="text-xs font-semibold text-sky-300 uppercase tracking-wider">Daily brief</div>
+            <button class="why-link ml-auto text-xs text-sky-400 active:text-sky-300" onclick="__openHub('guide','ai_brief')" title="What is this?">ⓘ</button>
+          </div>
+          ${body}
+          ${aiFigureCheckHtml(check)}
+          ${behind || ''}
+        </div>`;
+    }
+
     function renderAI() {
       const container = document.getElementById('ai-content');
 
@@ -4090,14 +4258,15 @@
       const activeGroup = state.group === 'sectors' ? sectors : industries;
       const groupPrefix = state.group === 'sectors' ? 'sectors' : 'industries';
       const prov = state.provenanceData;
+      const checks = activeGroup.checks || {};
 
       // Render an expandable "Behind this" drawer showing the raw input data
       // block that was fed to the model. Only appears when Tier-1 provenance is
       // available (i.e. data/ai/provenance/{date}.json exists). Absent for dates
       // before Phase 4 landed (2026-06-22). Uses <details> — no JS toggle needed.
-      function behindThis(taskName) {
+      function behindThis(taskName, prefix = groupPrefix) {
         if (!prov) return '';
-        const entry = prov[`${groupPrefix}.${taskName}`];
+        const entry = prov[`${prefix}.${taskName}`];
         if (!entry || !entry.input_blocks) return '';
         return `<details class="mt-2">
           <summary class="text-xs text-slate-500 cursor-pointer hover:text-slate-400 select-none inline-flex items-center gap-1">ⓘ Behind this</summary>
@@ -4129,6 +4298,9 @@
       // Enable share button now that we have data
       const shareBtn = document.getElementById('ai-share-btn');
       if (shareBtn) shareBtn.disabled = false;
+
+      // Today's brief (AI-BRIEF) — market-wide, so shown under both Sectors and Industries.
+      html += aiBriefCardHtml(industries.brief, (industries.checks || {}).brief, behindThis('brief', 'industries'));
 
       // Rotation phase — sectors only. Skip empty / "Unknown" labels.
       const phase = activeGroup.rotation_phase;
@@ -4164,6 +4336,7 @@
       if (note && typeof note === 'string' && note.trim()) {
         html += `<div class="rounded-xl p-4 bg-slate-800 border border-slate-700">
           ${renderMarkdown(note)}
+          ${aiFigureCheckHtml(checks.note)}
           ${behindThis('note')}
         </div>`;
       } else {
@@ -4183,8 +4356,9 @@
       const briefingCard = (body, label, accent, taskName = null) => {
         if (!body || typeof body !== 'string' || !body.trim()) return;
         const behind = taskName ? behindThis(taskName) : '';
+        const chip = taskName ? aiFigureCheckHtml(checks[taskName]) : '';
         html += `<div class="text-xs font-semibold ${accent} uppercase tracking-wider mt-4 mb-2">${label}</div>
-          <div class="rounded-xl p-4 bg-slate-800 border border-slate-700">${renderMarkdown(body)}${behind}</div>`;
+          <div class="rounded-xl p-4 bg-slate-800 border border-slate-700">${renderMarkdown(body)}${chip}${behind}</div>`;
       };
       briefingCard(activeGroup.rotation_map, 'Rotation Map — From → To', 'text-violet-300', 'rotation_map');
       briefingCard(activeGroup.watchlist, 'Watchlist', 'text-sky-300', 'watchlist');
@@ -5404,7 +5578,7 @@
         const stage2 = groupKey === 'industries'
           ? renderLookupStage2(name, null)
           : renderLookupStage2(null, name);
-        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + stage2 + lookupGlossary();
+        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary();
         renderLookupChips();
         return;
       }
