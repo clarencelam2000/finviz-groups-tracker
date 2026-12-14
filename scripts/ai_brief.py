@@ -339,7 +339,7 @@ def serialize_leadership(snap_df: pd.DataFrame, delta_df: pd.DataFrame,
     mid = _col("rank_month") + _col("rank_quarter") + _col("rank_half")
     if mid.notna().any():
         lead = d.assign(_m=mid).dropna(subset=["_m"]).sort_values("_m")
-        lines.append(f"  Sustained leaders (best combined 1mo + 3mo + 6mo rank):")
+        lines.append("  Sustained leaders (best combined 1mo + 3mo + 6mo rank):")
         for k, (_, r) in enumerate(lead.head(BRIEF_LEADERS_N).iterrows(), 1):
             lines.append(f"    {k}. " + _group_line(r, snap_perf, n, sector_map, pick_counts))
     return "\n".join(lines)
