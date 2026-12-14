@@ -498,6 +498,13 @@
     const RADAR_WAVES_URL = `${BASE}/themes/radar_waves.json`;
     // Display only: member chips shown before "Show all N" on a Lookup industry/ticker result.
     const LOOKUP_MEMBERS_SHOWN = 12;
+    const THEME_MEMBERS_URL = `${BASE}/themes/theme_members.json`;
+    // LOOKUP-THEMES (2026-12-14): a stock in up to this many Finviz themes has them listed open
+    // on Lookup; more go behind "In N Finviz themes". Matches THEME_MAX_SHARED (3) in
+    // scripts/theme_breadth.py: a stock in more themes is left out of every theme's breadth
+    // count, which the block says. 91% of the 953 $1B+ theme stocks are in 1–3 (Dec 2026);
+    // mega caps sit in 8–21 (NVDA 17, MSFT 18). Guarded equal by tests/test_pwa_lookup_themes.py.
+    const LOOKUP_THEMES_OPEN = 3;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
     // WS5 phase 1 (#309): finviz-positions worker (D1-backed trade lifecycle store, auth
     // via bearer token — see worker-positions/README.md). Endpoint + localStorage key, not
@@ -758,6 +765,7 @@
       latestSnapshotDate: null,
       currentAiDate: null,
       participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
+      themeMembersData: null,   // LOOKUP-THEMES: ticker → [themes] from theme_members.json (null = not loaded, false = failed)
       membersData: null,        // LOOKUP-INSIDE: industry_members.json industries map (null = not loaded, false = failed)
       participationSort: 'b21',
       // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
@@ -1188,6 +1196,9 @@
         { id: 'theme_radar', label: 'Theme radar (bursts, volume, Leading lists)', tabs: ['themes', 'lookup'],
           oneLiner: "How many of a group's largest stocks are moving together today: 3-day bursts, volume surges and 15% runs, and how many sit above their 50 and 150 EMAs.",
           detail: ["Burst: $100M+/day traded, up 4%+ in 3 sessions, closing above the 21EMA. 3+ bursting stocks = a burst day; burst days under 20 sessions apart = one wave.", "◆ = volume 2× its 50-day average on an up day. ★ = up 15%+ in 10 sessions. Leading = above the 50 and 150 EMA, Lagging = below both.", "Same stocks as Participation; past days use today's lists. Chart: bars = Leading count, line = the group's stocks equal-weighted."] },
+        { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
+          oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
+          detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth leaves such stocks out so one name can't move many themes at once."] },
         { id: 'rank_floor', label: '1/3/6mo ranks (rank floor)', tabs: ['lookup'],
           oneLiner: "The best and worst of this group's 1-, 3- and 6-month ranks today. The worse one is its floor: low means strong on all three, not just one.",
           detail: ["Shown as #best–#worst. Ranks are by return over each window, #1 = best of all groups."] },
@@ -6234,12 +6245,66 @@
       }
     }
 
+    // theme_members.json is theme → [tickers]; Lookup needs ticker → [themes].
+    async function loadThemeMembers(force = false) {
+      if (!force && state.themeMembersData !== null) return;
+      try {
+        const res = await fetchSide(`${THEME_MEMBERS_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.themeMembersData = res.ok ? invertThemeMembers((await res.json()).themes || {}) : false;
+      } catch {
+        state.themeMembersData = false;
+      }
+    }
+    function invertThemeMembers(themes) {
+      const out = {};
+      for (const [theme, tickers] of Object.entries(themes || {})) {
+        for (const t of tickers || []) (out[String(t).toUpperCase()] ||= []).push({ theme, size: tickers.length });
+      }
+      return out;
+    }
+
+    // Pure: the Finviz themes a ticker is in, smallest (most specific) theme first, each with
+    // today's % of the theme's stocks above the 21EMA from breadth_recent_theme.json (null
+    // when the theme has no read). counted = false when the stock is in more than
+    // LOOKUP_THEMES_OPEN themes (theme breadth leaves it out).
+    function stockThemes(byTicker, partTheme, sym) {
+      const key = String(sym || '').toUpperCase().replace(/-/g, '.');
+      const list = (byTicker && (byTicker[key] || byTicker[key.replace(/\./g, '-')])) || [];
+      const baskets = (partTheme && partTheme.baskets) || {};
+      const dates = (partTheme && partTheme.dates) || [];
+      const counted = list.length <= LOOKUP_THEMES_OPEN;
+      return list.map(({ theme, size }) => {
+        const b = baskets[theme];
+        let pct21 = null;
+        if (b && b.b21) for (let i = b.b21.length - 1; i >= 0; i--) if (b.b21[i] !== null && b.b21[i] !== undefined) { pct21 = b.b21[i]; break; }
+        return { theme, size, pct21, n: b ? b.n : null, asOf: dates[dates.length - 1] || null, counted };
+      }).sort((a, z) => a.size - z.size || a.theme.localeCompare(z.theme));
+    }
+
+    function lookupThemesHtml(symbol, pctCls) {
+      if (!symbol || state.themeMembersData === null) return '';
+      if (state.themeMembersData === false) return '';
+      const rows = stockThemes(state.themeMembersData, state.participationThemeData || null, symbol);
+      const head = `<span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Finviz themes${guideInfoBtn('lookup_themes')}</span>`;
+      if (!rows.length) {
+        return `<div class="border-t border-slate-700 mt-2.5 pt-2">${head}<div class="text-[0.7rem] text-slate-500 mt-1">${escapeHtml(symbol)} isn't in a Finviz theme list ($1B+ stocks).</div></div>`;
+      }
+      const chip = r => `<button class="lookup-theme text-[0.7rem] px-2 py-1 rounded border bg-slate-800 border-slate-600 text-slate-300" data-t="${escapeHtml(r.theme)}" onclick="__openRadar(this.dataset.t,'theme')">${escapeHtml(r.theme)} <span class="${pctCls(r.pct21)}">${r.pct21 === null ? '—' : Math.round(r.pct21) + '%'}</span></button>`;
+      const chips = rows.map(chip).join('');
+      const note = `<div class="text-[0.65rem] text-slate-500 mt-1.5">% = the theme's stocks above the 21EMA · smallest theme first · tap for its Radar${rows[0].counted ? '' : ` · theme breadth leaves out stocks in more than ${LOOKUP_THEMES_OPEN} themes, so ${escapeHtml(symbol)} isn't counted in these %`}</div>`;
+      const body = rows.length <= LOOKUP_THEMES_OPEN
+        ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${chips}</div>`
+        : `<details class="mt-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">In ${rows.length} Finviz themes</summary><div class="flex flex-wrap gap-1.5 mt-1.5">${chips}</div></details>`;
+      return `<div class="border-t border-slate-700 mt-2.5 pt-2">${head}${body}${note}</div>`;
+    }
+
     // Lazy-load both files the first time a Lookup result needs them, then re-render once.
     let _insideLoading = false;
     function ensureInsideData() {
-      if (_insideLoading || (state.participationData !== null && state.membersData !== null && state.radarData !== null)) return;
+      if (_insideLoading || (state.participationData !== null && state.membersData !== null && state.radarData !== null
+        && state.themeMembersData !== null && state.participationThemeData !== null)) return;
       _insideLoading = true;
-      Promise.all([loadParticipation(), loadIndustryMembers(), loadRadar()]).then(() => {
+      Promise.all([loadParticipation(), loadIndustryMembers(), loadRadar(), loadThemeMembers(), loadParticipationThemes()]).then(() => {
         _insideLoading = false;
         if (state.tab === 'lookup' && (state.lookup.data || state.lookup.groupResult)) renderLookup();
       });
@@ -6354,7 +6419,7 @@
           memHtml = `<div class="border-t border-slate-700 mt-2.5 pt-2 text-xs text-slate-500">No member list for this industry.</div>`;
         }
       }
-      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${radarLookupHtml(industryName, symbol)}${memHtml}</div>`;
+      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${radarLookupHtml(industryName, symbol)}${lookupThemesHtml(symbol, pctCls)}${memHtml}</div>`;
     }
 
     // THEME-RADAR on Lookup: today's radar counts for one industry, and the looked-up stock's
