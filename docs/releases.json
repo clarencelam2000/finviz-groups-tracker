@@ -1,16 +1,18 @@
 {
-  "current": "2026.12.14.1",
+  "current": "2026.12.14.2",
   "releases": [
     {
-      "version": "2026.12.14.1",
+      "version": "2026.12.14.2",
       "date": "2026-12-14",
-      "title": "What's New and Guide, easier to read",
-      "tag": "improvement",
+      "title": "Market tape upgrade, easier What's New",
+      "tag": "feature",
+      "tab": "today",
       "notes": [
-        "Updates are one short row each; tap to open. Small changes are grouped by week or month.",
-        "NEW marks what changed since you last looked.",
-        "Guide: each entry says what it means without tapping; tap for how it's worked out and which tabs show it.",
-        "Guide: a tab's chip also shows that tab's colours and symbols. Morning has its own chip.",
+        "Today: the market tape says which way SPY went (e.g. Trending down ▼) and how many sessions it has held.",
+        "Today: tap any of the last 30 sessions for that day's tape read, with SPY and breadth lines underneath.",
+        "Today: SPY and QQQ vs their 20/50/200 MAs and 52-week high, and % of large caps above the 21EMA.",
+        "What's New is one short row per update; NEW marks what changed since you last looked.",
+        "Guide: each entry says what it means without tapping; a tab's chip shows that tab's colours and symbols.",
         "Start Here lists all 10 tabs, including Morning and Positions."
       ]
     },
