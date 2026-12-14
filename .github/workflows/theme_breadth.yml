@@ -61,6 +61,12 @@ jobs:
           REFRESH: ${{ inputs.refresh_members && '--refresh-members' || '' }}
           BACKFILL: ${{ inputs.backfill && '--backfill' || '' }}
         run: python scripts/theme_breadth.py $REFRESH $BACKFILL
+      - name: Theme radar
+        # THEME-RADAR: per-basket counts of 3-day bursts, Leading/Lagging (50/150 EMA), 15%/10d
+        # movers and volume surges → derived data/themes/radar_recent.json (~2,300 Yahoo chart
+        # requests, ~2 min). Never blocks the breadth commit: a failure keeps yesterday's file.
+        continue-on-error: true
+        run: python scripts/theme_radar.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
