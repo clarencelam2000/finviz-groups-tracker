@@ -608,4 +608,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   history) splits wide vs tight at `TAPE_WIDE_MIN` = 1.0. Quadrants: Trending, Choppy, Drifting,
   Quiet. A window spanning more than `TAPE_MAX_SPAN_DAYS` (20) calendar days means benchmark rows
   are missing, and no state is called.
+- **TAPE-5 (2026-12-14):** Trending/Drifting name the direction ("Trending down", from the sign of
+  the compounded 10-session net move). Before, the label was "Trending" in green on 12/11 while
+  SPY fell 3.2% over the window. History strip: `computeTapeSeries()`, one read per session using
+  only windows up to that day (the median is point-in-time), last `TAPE_HISTORY_SESSIONS` (30)
+  shown; `tapeStreak()` gives "N sessions in this state (before: X M)". Index rows
+  (`TAPE_INDEX_TICKERS`): raw Finviz quote text, price vs SMA20/50/200 and % below the 52-week
+  high. Participation: member-weighted mean of every industry's % above 21EMA / 10SMA from
+  `data/themes/breadth_recent.json` (survivorship: today's members over past days).
 - **User one-liner:** "What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles."

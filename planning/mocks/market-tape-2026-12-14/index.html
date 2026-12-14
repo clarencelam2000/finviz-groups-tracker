@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Market tape upgrade</title>
+<meta name="claude:search" content="Before and after screenshots of a trading app's market tape card on a phone. The new version names the direction of the market, shows a 30-session history strip, index moving-average distances and stock participation. A side-by-side comparison page.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8eaee);--mut:light-dark(#555,#9aa3b0);--red:#e6261f;--blue:#0a5cff;--line:light-dark(#e4e6ea,#262b33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
+h1{font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 12px}
+p.lead{max-width:68ch;margin:0 0 24px}
+.key{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0 0 28px;padding:16px 0;border-block:4px solid var(--red)}
+.key div{flex:1 1 200px}.key b{display:block;font-size:30px;font-weight:800;line-height:1.1}.key span{color:var(--mut);font-size:14px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;align-items:start}
+figure{margin:0}figure img{width:100%;max-width:420px;display:block;border-radius:12px;border:1px solid var(--line)}
+figcaption{font-weight:600;margin:0 0 8px}figcaption.after{color:var(--blue)}
+h2{font-size:22px;margin:36px 0 8px}
+ul{max-width:70ch;padding-left:20px}li{margin:6px 0}
+.note{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>The tape said “Trending” while SPY fell 3%</h1>
+<p class="lead">The tape measures how one-way the last 10 sessions were, but not which way. On 12/11 it showed <b>Trending</b> in green with SPY down 3.2% and under its 200MA. It now says <b>Trending down ▼</b>, shows the last 30 sessions, where SPY and QQQ sit against their moving averages, and how many stocks are above their 21EMA.</p>
+<div class="key">
+  <div><b>5 of 6</b><span>Trending days in the last 30 sessions that were SPY falling, all shown green before</span></div>
+  <div><b>−4.1%</b><span>SPY vs its 200MA on 12/11 (QQQ −6.6%)</span></div>
+  <div><b>31%</b><span>of ~1,850 large caps above their 21EMA, down from 59% five sessions earlier</span></div>
+</div>
+<div class="pair">
+  <figure><figcaption>Before (live app)</figcaption><img src="before.jpg" alt="Old market tape card: Trending highlighted, no direction or history"></figure>
+  <figure><figcaption class="after">After (11/25 tapped in the history strip)</figcaption><img src="after.jpg" alt="New market tape card: Trending down label, 30-session strip, index table and participation"></figure>
+</div>
+<h2>What’s new on the card</h2>
+<ul>
+  <li><b>Direction:</b> Trending and Drifting say up or down, and a line gives SPY’s 10-session % and how long the state has held (“1 session in this state, before: Choppy 3”).</li>
+  <li><b>History strip:</b> the last 30 sessions as coloured squares (▲/▼ on one-way days). Each square is what the tape said that day, using only data up to then. Tap one for its read. SPY’s path and % of stocks above the 21EMA are drawn underneath.</li>
+  <li><b>SPY and QQQ:</b> day, week, price vs the 20/50/200MA and % below the 52-week high.</li>
+  <li><b>Participation:</b> moved up from Strength. % of large caps above the 21EMA and 10SMA, the last broad thrust, and a link to the per-industry list.</li>
+</ul>
+<p class="note">All computed in the app from files it already loads; nothing new is stored. IWM is collected but left off the index rows. One open question for later: the card is now about 2.5 phone screens long, so it may be worth collapsing part of it.</p>
+</main>
+</body>
+</html>

@@ -52,12 +52,18 @@ class TestTapeChips:
         page.route("**/picks/picks_latest.csv",
                    lambda r: r.fulfill(path=str(ROOT / "data" / "picks" / "picks_latest.csv"),
                                        content_type="text/plain"))
+        # TAPE-5: the tape lazy-loads participation and re-renders once it lands; serve it locally
+        # and wait for it, so later innerHTML swaps in a test aren't overwritten by that re-render.
+        page.route("**/themes/breadth_recent.json",
+                   lambda r: r.fulfill(path=str(ROOT / "data" / "themes" / "breadth_recent.json"),
+                                       content_type="application/json"))
         page.route("**/ai/**", lambda r: r.abort())
         page.route("**/releases.json",
                    lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
         page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
         page.goto(f"http://localhost:{self.PORT}/", wait_until="domcontentloaded")
         page.wait_for_selector("#market-tape .tape-chip", timeout=15000)
+        page.wait_for_selector("#market-tape .tape-participation", timeout=15000)
 
     def test_rows_numbers_and_tap(self):
         from playwright.sync_api import sync_playwright
@@ -118,4 +124,41 @@ class TestTapeChips:
             page.wait_for_function(
                 "() => document.querySelector('.tab-btn.tab-active')?.dataset.tab === 'picks'")
             assert page.evaluate("document.querySelector('.tab-btn.tab-active')?.dataset.tab") == "picks"
+            b.close()
+
+    def test_history_strip_index_rows_and_participation(self):
+        """TAPE-5: direction in the label, tap a past session for its read, SPY/QQQ rows."""
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            page = b.new_page()
+            self._open(page)
+            tape = page.locator("#market-tape")
+            cells = tape.locator(".tape-cell")
+            assert cells.count() == 30
+            # Directional states say which way SPY went.
+            # The last cell's label (e.g. "12/11 Trending down") is the headline read.
+            label = cells.last.get_attribute("aria-label").split(" ", 1)[1]
+            head = tape.inner_text()
+            assert label in head
+            if label.startswith(("Trending", "Drifting")):
+                assert label.endswith((" up", " down"))
+            assert "over the 10 sessions" in head
+            # Tap the first cell: readout for that date; tap "Today" clears it.
+            d = cells.first.get_attribute("data-date")
+            cells.first.click()
+            ro = tape.locator(".tape-readout")
+            assert ro.count() == 1 and "in 10 sessions" in ro.inner_text()
+            m, dd = d.split("-")[1:]
+            assert f"{int(m)}/{int(dd)}" in ro.inner_text()
+            tape.locator(".tape-cell-clear").click()
+            assert tape.locator(".tape-readout").count() == 0
+            # Index rows and participation.
+            assert tape.locator(".tape-index tbody tr").count() == 2
+            assert "SPY" in tape.locator(".tape-index").inner_text()
+            assert "above 21EMA" in tape.locator(".tape-participation").inner_text()
+            tape.locator(".tape-open-part").click()
+            page.wait_for_function(
+                "() => document.querySelector('.tab-btn.tab-active')?.dataset.tab === 'strength'")
+            page.wait_for_selector("#strength-list >> text=Min stocks", timeout=10000)
             b.close()
