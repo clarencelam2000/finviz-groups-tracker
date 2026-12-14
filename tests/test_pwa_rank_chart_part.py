@@ -87,7 +87,17 @@ def test_card_text_for_industry_and_sector():
     assert out["ind"] == "75% >21EMA"
     assert out["sec"] == "75% >21EMA"
     assert out["miss"] is None
-    assert out["val"] == 50                            # last value B has
+    assert out["val"] == {"v": 50, "asOf": "2026-11-24"}   # B's newest value is a session old
+
+
+def test_card_text_names_the_date_when_stale():
+    out = _run({"t": ["cardPartText", "B", "industries"]}, {"participationData": _breadth()})
+    assert out["t"] == "50% >21EMA (11/24)"
+
+
+def test_sector_with_one_industry_gets_no_thrust_when_asked():
+    p = _run({"p": ["rankChartParticipation", _breadth(), ["A"], False]})["p"]
+    assert not any(v["th"] for v in p.values())
 
 
 def test_card_text_none_before_load_or_after_failed_load():

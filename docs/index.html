@@ -3081,11 +3081,13 @@
       if (!data) return null;
       const names = groupKey === 'industries' ? [name] : ((state.taxonomy || {})[name] || []);
       const g = groupParticipation(data, names);
-      return g ? Math.round(g.now21) : null;
+      return g ? { v: Math.round(g.now21), asOf: g.stale ? g.asOf : null } : null;
     }
+    // "NN% >21EMA", with the date when the breadth file is behind its own newest session.
     function cardPartText(name, groupKey) {
-      const v = cardPart(name, groupKey);
-      return v === null ? null : `${v}% >21EMA`;
+      const g = cardPart(name, groupKey);
+      if (!g) return null;
+      return `${g.v}% >21EMA${g.asOf ? ` (${+g.asOf.slice(5, 7)}/${+g.asOf.slice(8, 10)})` : ''}`;
     }
     // Load participation once for the card sublines, then re-render the tab that asked.
     let _cardPartLoading = false;
@@ -5503,12 +5505,12 @@
     // groupParticipation). Returns {date: {p21, th}}: p21 = % of the group's largest stocks above
     // the 21EMA, th = a thrust fired that session (single industry only, partThrustIdx: ≤
     // PART_THRUST_LO% → PART_THRUST_HI%+ within PART_THRUST_WINDOW sessions). {} when no read.
-    function rankChartParticipation(data, names) {
+    function rankChartParticipation(data, names, thrust = true) {
       const g = data ? groupParticipation(data, names) : null;
       if (!g) return {};
       const dates = data.dates || [];
       const thr = new Set();
-      if (names.length === 1 && data.baskets && data.baskets[names[0]]) for (const i of partThrustIdx(data.baskets[names[0]].b21 || [])) thr.add(dates[i]);
+      if (thrust && names.length === 1 && data.baskets && data.baskets[names[0]]) for (const i of partThrustIdx(data.baskets[names[0]].b21 || [])) thr.add(dates[i]);
       const out = {};
       g.series21.forEach((v, i) => { if (v !== null && v !== undefined) out[dates[i]] = { p21: +v.toFixed(1), th: thr.has(dates[i]) }; });
       return out;
@@ -5526,7 +5528,7 @@
       const radar = groupKey === 'industries' ? (state.radarData || state.radarWaves) : null;
       const bursts = radar ? rankChartBursts(radar, name, RADAR_MIN_NAMES, RADAR_QUIET_SESSIONS) : {};
       const partNames = groupKey === 'industries' ? [name] : ((state.taxonomy || {})[name] || []);
-      const part = state.participationData ? rankChartParticipation(state.participationData, partNames) : {};
+      const part = state.participationData ? rankChartParticipation(state.participationData, partNames, groupKey === 'industries') : {};
       const rows = groupRankRows(name, groupKey).map(r => {
         const b = bursts[r.date], q = part[r.date];
         let o = b ? { ...r, bu: b.bu, ws: b.start } : r;

@@ -294,7 +294,7 @@ there is no resolve step and no ticker input in this UI at all.
   industries from `state.taxonomy`, member-weighted) + `partThrustIdx` (single industry only).
   `rankSparkline()` draws a `.rc-part` panel (`RANK_CHART_PART_PX` 36, 0–100, dashed 30/70, ▲ thrust);
   tip and drag read it. Cards: `cardPartText()` appends "NN% >21EMA" to Movers/Momentum sublines;
-  `ensureCardPart(rerender)` loads `breadth_recent.json` once. Tests: `tests/test_pwa_rank_chart_part.py`,
+  adds "(M/D)" when the breadth file is behind; `ensureCardPart(rerender)` loads `breadth_recent.json` once. Tests: `tests/test_pwa_rank_chart_part.py`,
   `tests/test_pwa_rank_chart.py` (panel).
 - **⚡ wave chip on Picks rows (THEME-RADAR-PICKS, owner yes 2026-12-14):** `pickWaveStart(r.Industry)`
   maps `radarNewWaves(data,'industry')` (cached per radar file); `renderPicks()` lazy-loads
