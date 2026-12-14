@@ -392,7 +392,7 @@ All Playwright-in-cloud work should first read
 
 **Hard rule:** shipping a user-facing change requires updating `docs/releases.json` +
 bumping `docs/sw.js`'s cache version **in the same PR** as the code change — never split
-them. CI enforces it (`pr-guards` job; `no-release` label for non-user-facing edits). Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
+them. CI enforces it (`pr-guards` job; `no-release` label for non-user-facing edits). **Keep it short (HUB-READ, 2026-12-14):** small changes fold into the newest entry as one bullet; a new entry only for something a user would notice as new. Caps (title 60, 6 bullets × 140 chars, Guide detail 3 bullets × 420 chars) are tested; rules in `docs/CLAUDE.md` § Writing What's New and Guide copy. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
 **`docs/CLAUDE.md`** (this only loads when touching `docs/`, where all three live).
 
 ---

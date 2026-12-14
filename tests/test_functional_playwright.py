@@ -790,6 +790,78 @@ class TestPWAHub:
             server.terminate()
             server.wait()
 
+    def _open_hub(self, page, seen=None):
+        _stub_cdns(page)
+        init = "localStorage.setItem('fvt_intro_seen_v3','true');"
+        if seen:
+            init += f"localStorage.setItem('fvt_seen_release_v1','{seen}');"
+        page.add_init_script(init)
+        self._wire_routes(page)
+        page.goto(self._server.url, wait_until="networkidle", timeout=15000)
+        wait_app_ready(page)
+        page.locator("#hub-btn").click()
+        page.wait_for_selector("#hub-overlay:not(.hidden)", state="attached")
+
+    def test_whats_new_marks_new_and_links_tabs(self):
+        """HUB-READ: entries newer than the stored seen version get NEW; only the newest
+        entry starts open; a note starting with a tab name is a chip that opens that tab."""
+        from playwright.sync_api import sync_playwright
+        rels = json.loads((Path(__file__).parent.parent / "docs" / "releases.json").read_text())["releases"]
+        assert len(rels) >= 3
+        seen = rels[2]["version"]  # two entries are newer than this
+        self._server = self._serve()
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                page = browser.new_page()
+                self._open_hub(page, seen=seen)
+                page.wait_for_selector(".wn-entry", state="attached")
+                assert page.locator(".wn-entry").count() == len(rels)
+                assert page.locator(".wn-entry span:text-is('NEW')").count() == 2
+                assert page.locator(".wn-entry[open]").count() == 1
+                assert page.locator(".wn-entry").first.get_attribute("open") is not None
+                assert "2 updates since you last looked" in page.locator("#hub-body").inner_text()
+                # A tab-name chip inside a note opens that tab.
+                ver = next(r["version"] for r in rels if any(n.startswith("vs Mkt: ") for n in r["notes"]))
+                entry = page.locator(f".wn-entry[data-version='{ver}']")
+                if entry.get_attribute("open") is None:
+                    entry.locator("summary").click()
+                entry.locator("button:text-is('vs Mkt')").first.click()
+                page.wait_for_selector("#tab-vsmarket:not(.hidden)", state="attached")
+                browser.close()
+        finally:
+            self._server.terminate()
+            self._server.wait()
+
+    def test_guide_today_line_and_legend_follow_the_chip(self):
+        """GUIDE-LIVE: a group metric names today's highest and lowest group from the loaded
+        deltas. HUB-READ: legend sections follow the tab chip."""
+        from playwright.sync_api import sync_playwright
+        self._server = self._serve()
+        try:
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                page = browser.new_page()
+                self._open_hub(page)
+                page.locator(".hub-section-btn[data-section='guide']").click()
+                page.wait_for_selector("#guide-momentum_score", state="attached")
+                page.locator(".guide-chip[data-chip='all']").click()
+                line = page.locator("#guide-momentum_score [data-guide-group]")
+                # Fixture: Technology 0.80 is the highest momentum score, Energy 0.35 the lowest.
+                assert line.all_text_contents() == ["Technology", "Energy"]
+                # Legend: Today has the card-edge section, Movers has no legend at all.
+                page.locator(".guide-chip[data-chip='today']").click()
+                assert page.locator("#guide-legend-card-edge:not(.hidden)").count() == 1
+                assert page.locator("#guide-legend-rs-quadrant.hidden").count() == 1
+                page.locator(".guide-chip[data-chip='movers']").click()
+                assert page.locator("#guide-legend-wrap.hidden").count() == 1
+                # The tab intro line follows the chip too.
+                assert "Movers" in page.locator("#guide-tab-intro").inner_text()
+                browser.close()
+        finally:
+            self._server.terminate()
+            self._server.wait()
+
     def test_unseen_dot_when_stored_release_is_stale(self):
         from playwright.sync_api import sync_playwright
 
