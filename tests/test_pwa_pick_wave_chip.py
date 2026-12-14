@@ -9,7 +9,6 @@ import io
 import json
 from pathlib import Path
 
-import pytest
 from playwright.sync_api import sync_playwright
 
 from tests.pw_waits import wait_app_ready
