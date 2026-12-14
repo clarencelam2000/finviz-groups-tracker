@@ -42,7 +42,7 @@ WORKERS = {
 PAGES_WAIT_SECONDS = 600
 PAGES_POLL_SECONDS = 20
 # Tabs clicked in the browser check (data-tab values in docs/index.html).
-TABS = ["today", "picks", "morning", "lookup", "vsmarket", "strength", "momentum", "movers",
+TABS = ["today", "themes", "picks", "morning", "lookup", "vsmarket", "strength", "momentum", "movers",
         "positions", "ai"]
 
 

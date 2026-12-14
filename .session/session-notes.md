@@ -907,6 +907,54 @@ Preview for the owner: https://claude.ai/artifact/P4yyc6MNzVx91AQSVELCt1 (source
 **Next:** BARS-NEGCACHE (now worth doing per its own note), LOOKUP-THEMES (owner taste), PART-STUCK.
 
 ---
+## 2026-12-14 — Theme radar from the Martin Luk / Qullamaggie article (THEME-RADAR)
+
+**Status:** PR open (owner merges). Safe to close once it merges; then do THEME-RADAR-LIVE.
+
+**Owner ask:** read 8 screenshots of an X article on how themes unfold (Martin Luk, Qullamaggie, Minervini, Bonde, Kell), experiment, implement what's worth it autonomously, write down what was deferred.
+
+**Landed (one PR, no CSV schema change, new DERIVED JSON only):**
+- `scripts/theme_radar.py` → `data/themes/radar_recent.json` (136 industries + 40 themes, 130 sessions, 139 KB gz): per group counts of bursts ($100M+/day, +4% in 3, above 21EMA), Leading/Lagging (50 & 150 EMA), +15% in 10, 2× volume up-day surges; basket index; per-name facts today. Step in `theme_breadth.yml` (`continue-on-error`, ~1.5 min Yahoo).
+- PWA Strength → Radar view (`renderRadar`, `radarFacts`, `radarWaveText`), "New burst waves" strip, sort pills, expand = chart + members by list. Lookup Inside card gets "Radar today" + the stock's own list + "Radar ›". Guide `theme_radar`. Release 2026.12.14.5, sw v143.
+- Study `scripts/analyze_theme_radar.py` (+ `--picks`) → `knowledge/theme-radar-study-2026-12.md`. Headlines: 5+ volume surges beat the average group +1.1 to +1.5pp at 10 sessions in all three samples; the article's fast scan alone does not; picks whose group started a burst wave ≤5 sessions ago +2.06pp at 10 sessions (43 dates, both regimes); a stock's own burst −0.63pp.
+- Tests: `test_theme_radar.py` (13), `test_analyze_theme_radar.py` (3), `test_pwa_theme_radar.py` (7, Node + Playwright).
+- Owner preview: https://claude.ai/artifact/WbwPM1cuRiw5C9c3iPNbJ4 (source `planning/mocks/theme-radar-2026-12-14/`).
+
+**Checks:** 1,817 non-browser tests pass; radar/participation/lookup/guide browser tests pass; smoke clean on all tabs. `test_functional_playwright.py::test_lookback_selectbox_options` (Streamlit) fails in this sandbox on the base commit too, not from this PR.
+
+**Open question for owner:** default Radar sort ◆ surge instead of ⚡ burst (recommended, mild).
+
+**Next:** THEME-RADAR-LIVE (first Actions run), THEME-RADAR-PICKS (owner yes needed), THEME-RADAR-AI, THEME-RADAR-FEED, THEME-RADAR-PIT.
+
+**Follow-up in the same PR (owner "Sure yes", 2026-12-14):** Themes tab after Today (Radar + Participation moved off Strength; Strength keeps Sustained / All Green), intro card with trader attribution, trader pills (picking one shows only that trader's columns and sort; burst-wave strip only where ⚡ shows), saved sort/trader/sub-view (`RADAR_PREFS_KEY`), a Today "New burst waves" line (`radarNewWaves()`, nothing when none). Default sort stays ⚡ (R test ranked fresh bursts above surges). Kind toggle now reads "Industries / Finviz themes" so "Themes" isn't used twice. Tour says 11 tabs; `smoke_live.py` TABS gained `themes`. Today now lazy-loads `radar_recent.json` (~630 KB) for the line.
+
+---
+
+## 2026-12-14 — Review of PR #538 (theme radar) + follow-up: Today file size, Yahoo politeness, stale radar
+
+**Status:** follow-up PR open, safe to close once it merges.
+
+**Review of #538 (merged):** sound overall; no ground-truth CSV, facts-only UI. Issues found: (1) Today
+pulled the full 630 KB radar file; (2) the file is rewritten and committed daily (~150 MB/yr of history);
+(3) the "+2.1pp" headline in the PR rests on few dates with overlapping windows and flips sign in
+2018/2020/2022 of the 10-year rerun (evidence for THEME-RADAR-PICKS, not enough to change scoring);
+(4) the radar step had never run on Actions; ~2,300 unpaced Yahoo calls, and a failed fetch kept the old
+file silently (exit 0, no stale marker in the app). Minor: `basket_index` drops the return across a
+member's missing bar.
+
+**Follow-up PR (this branch):**
+- RADAR-TODAY-SIZE: `radar_waves.json` (burst counts only, ~54 KB) written by the same run; Today reads it.
+- RADAR-YAHOO: shared `Throttle` (gap 0.12 s + jitter across workers), 429/403 → all workers pause
+  (Retry-After, ≤120 s), stop after 5; 404 not retried; `MIN_SYMBOL_SHARE` 0.9; exit 1 when the old
+  files are kept so the step shows red.
+- RADAR-STALE: `coverage {symbols, priced}` in the file (schema 2); Themes shows stocks priced and an
+  amber line when the radar's last date is before the newest snapshot date; Today line adds "as of M/D".
+- The existing `radar_recent.json` was left as-is (no invented coverage); `radar_waves.json` derived from it.
+
+**Next:** THEME-RADAR-LIVE (check tonight's run: step green, `generated_at`, `coverage`); RADAR-FILE-SIZE;
+RADAR-INCREMENTAL only if Yahoo starts limiting.
+
+---
 ## 2026-12-14 — Lookup week-rank chart (LOOKUP-CHART)
 
 **Status:** PR open (owner merges). Safe to close once it merges; then LOOKUP-CHART-LIVE.

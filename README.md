@@ -314,6 +314,26 @@ Backfilled history uses today's members for past dates (survivorship) — not po
 | `THEME_MAX_PAGES` | `10` | Themes: most screener pages (20 rows each) read per theme. Stops early on a short page or a page with no new tickers. |
 | `RECENT_SESSIONS` | `130` | Sessions kept in `breadth_recent.json`. |
 
+### Theme radar (`scripts/theme_radar.py`, THEME-RADAR)
+
+Daily counts per Finviz industry and theme (same members as breadth) for the theme scans top
+swing traders describe. Writes the DERIVED `data/themes/radar_recent.json` and the small `radar_waves.json` (burst counts only, for the Today line; RADAR-TODAY-SIZE) (rebuilt each run,
+step in `theme_breadth.yml`). Study on our data: `knowledge/theme-radar-study-2026-12.md`
+(`scripts/analyze_theme_radar.py`, research only).
+
+| Parameter | Default | Controls |
+|-----------|---------|----------|
+| `BURST_PCT` / `BURST_SESSIONS` / `BURST_EMA_SPAN` | `4.0` / `3` / `21` | Burst ("fast scan"): close ≥ 4% above the close 3 sessions back and above its 21 EMA. |
+| `LIQUID_DOLLAR_VOL_M` / `DOLLAR_VOL_WINDOW` | `100` / `20` | Burst liquidity floor: average close × volume ≥ $100M/day over 20 sessions. |
+| `LEAD_FAST_SPAN` / `LEAD_SLOW_SPAN` | `50` / `150` | Leading (above both EMAs) / Lagging (below both) / Mediocre (rest), Martin Luk's lists. |
+| `BONDE_PCT` / `BONDE_SESSIONS` | `15.0` / `10` | Names up ≥ 15% over 10 sessions (Pradeep Bonde's scan). |
+| `VOL_SURGE_X` / `VOL_AVG_WINDOW` | `2.0` / `50` | Volume surge: volume ≥ 2× the prior 50-session average on an up close (Oliver Kell's clue). |
+| `RADAR_SESSIONS` | `130` | Sessions of counts written for the PWA. |
+| `MIN_BASKET_NAMES` | `3` | A basket is written only with this many priced names (a burst day needs 3). |
+| `RANGE` / `FETCH_WORKERS` / `FETCH_RETRIES` / `MIN_SYMBOL_SHARE` | `2y` / `4` / `3` / `0.9` | Yahoo chart history per symbol (2y settles the 150 EMA), parallel requests, tries per symbol (a 404 is not retried), and the share that must load or both old radar files are kept and the step exits 1 (raised from 0.5: a thinner universe quietly lowers every count). |
+| `MIN_REQUEST_GAP_S` / `REQUEST_JITTER_S` | `0.12` / `0.05` | RADAR-YAHOO: least seconds between any two request starts across all workers, plus random jitter. Caps the run at ~8 requests/s (~2,300 symbols in ≤ ~5 min). Lower only if Yahoo stays quiet. |
+| `RATE_LIMIT_COOLDOWN_S` / `RATE_LIMIT_MAX_WAIT_S` / `RATE_LIMIT_ABORT` | `30` / `120` / `5` | On HTTP 429/403 every worker pauses (Yahoo's Retry-After if sent, capped at 120 s, else 30 s); after 5 such answers the run stops asking Yahoo, so it keeps yesterday's files rather than pushing on. |
+
 ### Agent feed (`scripts/build_signals.py`)
 
 Publishes `data/api/manifest.json` + `data/api/latest_signals.json` — a small, versioned,
@@ -532,7 +552,7 @@ These constants control when visual indicators appear or change state. All are n
 | `TAPE_HISTORY_SESSIONS` | `30` | Market tape history strip (TAPE-5): past sessions shown as coloured cells (one tape read each, computed with only data up to that day, `computeTapeSeries()`); tap one for its read. ▲/▼ on Trending/Drifting cells. Display-only. |
 | `TAPE_INDEX_TICKERS` | `['SPY','QQQ']` | Market tape index rows (TAPE-5, `computeIndexRows()`): day/week %, price vs 20/50/200MA and % below the 52-week high from the newest `benchmark/snapshots.csv` row per ticker. Each must be in `BENCH_TICKERS`. IWM left out (owner: not their process). |
 | `TAPE_PART_CHANGE_SESSIONS` | `5` | Market tape participation line (TAPE-5, `computeParticipationTotals()`): "N% above 21EMA N sessions ago". The all-industries % is the member-weighted mean of `breadth_recent.json` (industries share no stocks); weights are today's member counts. |
-| `PART_THRUST_LO` / `PART_THRUST_HI` / `PART_THRUST_WINDOW` / `PART_THRUST_COOLDOWN` | `30` / `70` / `10` / `15` | Strength tab → Participation (THEME-BREADTH): a thrust = an industry's % above 21EMA reaching 70 after being ≤ 30 within the prior 10 of its sessions; no new thrust for 15 sessions after. Mirrors `knowledge/theme-breadth/tb_core.py`. Client-side, not stored. |
+| `PART_THRUST_LO` / `PART_THRUST_HI` / `PART_THRUST_WINDOW` / `PART_THRUST_COOLDOWN` | `30` / `70` / `10` / `15` | Themes tab → Participation (moved from Strength 2026-12-14; THEME-BREADTH): a thrust = an industry's % above 21EMA reaching 70 after being ≤ 30 within the prior 10 of its sessions; no new thrust for 15 sessions after. Mirrors `knowledge/theme-breadth/tb_core.py`. Client-side, not stored. |
 | `PART_BROAD_SHARE` / `PART_BROAD_DAYS` / `PART_BROAD_GAP_DAYS` | `25` / `5` / `30` | Participation: a broad thrust = ≥ 25% of eligible industries thrusting within 5 sessions; a new one needs > 30 calendar days since the last. |
 | `PART_MIN_STOCKS_CHOICES` / `PART_MIN_STOCKS_DEFAULT` | `[8,15,25,35]` / `15` | Participation "Min stocks" pills (replaces `PART_EPISODE_MIN_NAMES`): hides industries with fewer stocks and sets which industries count toward broad thrusts; choice persists in localStorage (`fvt_part_min_stocks_v1`). |
 | `RUN_RANK_SHOW_TOP_PCT` | `20` | Picks "1mo run top N%" chip (`docs/index.html`) appears only when the pick is in the top N% of today's picks by Perf Month. 100 = every row. |
@@ -542,6 +562,9 @@ These constants control when visual indicators appear or change state. All are n
 | `BARS_CACHE_SECONDS` / `BARS_RANGE` (worker/src/index.js) | `900` / `'1y'` | Ticker-lookup worker `GET /bars?t=X`: Yahoo daily bars proxied for the Lookup card, edge-cached (Cache API, not KV) for 15 minutes. 1y covers the 200MA and 52-week high. |
 | `PART_EARLY_LOOKBACK_DAYS` / `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `21` / `40` / `40` | Participation: "thrust first" = thrust within 21 calendar days up to the broad thrust; the broad-thrust line shows while ≤ 40 sessions old; row sparkline length. |
 | `PART_THEME_MAX_SHARED` | `3` | Participation Themes toggle: label-only mirror of `THEME_MAX_SHARED` ("stocks in 4+ themes removed"). Keep equal. |
+| `RADAR_MIN_NAMES` / `RADAR_QUIET_SESSIONS` / `RADAR_NEW_WAVE_SESSIONS` | `3` / `20` / `5` | Themes → Radar (THEME-RADAR, `radarFacts()`): a burst day = 3+ bursting names in a group; burst days under 20 sessions apart are one wave; the "New burst waves" strip lists waves that started in the last 5 sessions. Client-side, not stored. |
+| `RADAR_TRADERS` / `RADAR_PREFS_KEY` / `THEMES_INTRO_KEY` / `TODAY_RADAR_MAX` | 5 traders / `fvt_radar_prefs_v1` / `fvt_themes_intro_v1` / `6` | Themes tab (`docs/index.html`): which trader each Radar read is attributed to (and which columns/sort a trader pick shows), localStorage keys for the saved sort/trader/sub-view and the intro card, and how many new-wave chips the Today line shows. Display-only. |
+| `RADAR_LIST_MAX` / `RADAR_LIQUID_M` | `25` / `500` | Radar rows before "Show all"; member chips with $500M+/day average volume are drawn brighter. Display only. |
 | `TAPE_LEADERS_N` | `5` | Market tape rotation chips: how many industries in each of the "Gaining strength vs own trend" (top by `regime_short_long`) and "Fading vs own trend" (bottom) rows. Display-only. NEW / Nd streak badges compare against the same N on prior sessions. |
 | `REGIME_THRESHOLD` | `0.15` | Boundary between Emerging/Established/Fading buckets in Rotation view. Groups with `\|regime\| > 0.15` get a colored section header and card color; within ±0.15 = Established. |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for the double-arrow badge (▲▲ building / ▼▼ fading). |

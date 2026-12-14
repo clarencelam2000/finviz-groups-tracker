@@ -192,10 +192,10 @@ def test_brief_card_links_chip_and_note_check(server):
         # Tickers only on Picks/Watch lines
         tickers = page.eval_on_selector_all(".ai-brief-ticker", "els => els.map(e => e.textContent)")
         assert tickers == ["AMX", "VZ", "CAH"]
-        # Participation label opens Strength → Participation
+        # Participation label opens Themes → Participation
         page.click("#ai-brief .ai-brief-label:has-text('Participation')")
-        page.wait_for_function("() => document.querySelector('.tab-btn.tab-active').dataset.tab === 'strength'")
-        assert page.eval_on_selector(".strength-view-btn.bg-slate-600", "e => e.dataset.view") == "participation"
+        page.wait_for_function("() => document.querySelector('.tab-btn.tab-active').dataset.tab === 'themes'")
+        assert page.eval_on_selector(".themes-view-btn.bg-slate-600", "e => e.dataset.tview") == "participation"
         # A ticker opens Lookup with that symbol
         page.click("[data-tab='ai']")
         page.click(".ai-brief-ticker:has-text('VZ')")

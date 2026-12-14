@@ -61,6 +61,14 @@ jobs:
           REFRESH: ${{ inputs.refresh_members && '--refresh-members' || '' }}
           BACKFILL: ${{ inputs.backfill && '--backfill' || '' }}
         run: python scripts/theme_breadth.py $REFRESH $BACKFILL
+      - name: Theme radar
+        # THEME-RADAR: per-basket counts of 3-day bursts, Leading/Lagging (50/150 EMA), 15%/10d
+        # movers and volume surges → derived data/themes/radar_recent.json (~2,300 Yahoo chart
+        # requests, spaced and backing off on 429/403, ≤ ~5 min) + the small radar_waves.json.
+        # Never blocks the breadth commit: under 90% of symbols loaded it keeps yesterday's files
+        # and exits 1 (this step shows red, the job continues); the app shows the radar's date.
+        continue-on-error: true
+        run: python scripts/theme_radar.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
