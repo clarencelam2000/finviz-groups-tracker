@@ -38,7 +38,7 @@
         "Strength: Participation view. % of each industry's biggest stocks above the 21EMA and 10SMA, thrusts, and an Industries / Themes toggle.",
         "Picks: Filters on Picks and Morning: $ volume, ADR %, price, earnings, distance from MAs, Focus score, sector, group, bucket and chips.",
         "Picks: '1mo run top N%' chip on the top 20% by 1-month return. RS New High bucket retired; Rotation takes 14 groups.",
-        "Movers: 'Rotation #N' chip. The NH chip is now 'RS 20d high'.",
+        "Movers: new 'Rotation #N' chip, replacing the NH chip (now 'RS 20d high', shown elsewhere).",
         "Positions: day-1 R and ATR on the pre-close read.",
         "Fixes: no false 'Stale' after holidays, YTD changes blank across New Year, Positions links and watchlist retry work."
       ]

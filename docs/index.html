@@ -1107,7 +1107,7 @@
           detail: ["Month, 3mo, 6mo and YTD decide the verdict. Day and week dots are shown for context only."] },
         { id: 'participation', label: 'Participation (% above 21EMA / 10SMA)', tabs: ['strength'],
           oneLiner: "How many of an industry's biggest stocks are trading above their 21-day and 10-day averages right now, as a percent.",
-          detail: ["Each industry = its largest $1B+ stocks (up to 40), refreshed weekly.","Thrust: % above the 21EMA goes from 30% or less to 70%+ within 10 sessions. Broad thrust: 25%+ of industries thrust within 5 sessions.","Themes: the same read for Finviz themes; stocks in 4+ themes are left out."] },
+          detail: ["Each industry = its largest $1B+ stocks (up to 40), refreshed weekly.","Thrust: % above the 21EMA goes from 30% or less to 70%+ within 10 sessions. Broad thrust: 25%+ of industries (with at least your Min stocks) thrust within 5 sessions.","Themes: the same read for Finviz themes; stocks in 4+ themes are left out."] },
         { id: 'rank_floor', label: 'Rank floor', tabs: ['lookup'],
           oneLiner: "The lowest this group's ranking has dropped to across 1, 3, and 6 months — its floor.",
           detail: ["The worst of the month, 3mo and 6mo ranks: \"never worse than #N\"."] },
@@ -1293,8 +1293,9 @@
     // Active Guide chip. Reset on each hub open from context (see setHubSection):
     // the metric you deep-linked to, or the tab you opened the hub from.
     let guideTabFilter = 'all';
-    // What's New: the seen-release version as it was when the hub opened, captured before
-    // clearUnseen() overwrites it, so entries newer than it can be marked NEW.
+    // What's New: the seen-release version as stored when this page loaded (set in
+    // applyUnseenIndicator, before clearUnseen() can overwrite it), so entries newer than it
+    // stay marked NEW for the rest of the visit.
     let hubSeenBefore = null;
 
     const ALL_METRICS = [
@@ -11223,6 +11224,8 @@
       const dot = document.getElementById('hub-dot');
       if (!RELEASES || !RELEASES.current) { if (dot) dot.classList.add('hidden'); return; }
       const seen = getSeenRelease();
+      // Once per page load: NEW badges survive a why-link open or a banner dismissal.
+      if (hubSeenBefore === null) hubSeenBefore = seen;
       if (seen === null) {
         // First visit: seed to current so brand-new users don't get a backlog "new!" nag.
         setSeenRelease(RELEASES.current);
@@ -11247,7 +11250,6 @@
       if (!overlay) return;
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
-      hubSeenBefore = getSeenRelease();
       clearUnseen(); // the dot clears on open (not a forced dismiss)
       setHubSection(section || 'whatsnew', anchorId);
     }
@@ -11683,8 +11685,10 @@
     };
     function guideLiveFmt(v, fmt) {
       if (fmt === 'pct') return Math.round(v * 100) + '%';
-      if (fmt === 'pp') return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + 'pp';
-      return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+      const digits = fmt === 'pp' ? 1 : 2;
+      const abs = Math.abs(v).toFixed(digits);
+      const sign = Number(abs) === 0 ? '' : (v > 0 ? '+' : '−'); // no "+0.00" vs "−0.00"
+      return sign + abs + (fmt === 'pp' ? 'pp' : '');
     }
     function guideLiveHtml(id) {
       const rows = (state.data && state.data.industries && state.data.industries.delta) || [];
@@ -11769,7 +11773,7 @@
       const legend = guideLegendSections().map(sec => `
         <details id="guide-legend-${sec.id}" class="guide-legend hub-acc rounded-xl bg-slate-800/40 border border-slate-700/70 mb-1.5"
                  data-tabs="${escapeHtml(sec.tabs.join(' '))}"
-                 data-text="${escapeHtml((sec.title + ' ' + sec.rows.join(' ').replace(/<[^>]+>/g, ' ')).toLowerCase())}">
+                 data-text="${escapeHtml((sec.title + ' ' + sec.rows.join(' ').replace(/<[^>]+>/g, ' ').replace(/&[#a-z0-9]+;/gi, ' ')).toLowerCase())}">
           <summary class="px-3 py-2 flex items-center justify-between text-sm text-slate-300">
             <span>${escapeHtml(sec.title)}</span><span class="glossary-chevron text-slate-500">›</span>
           </summary>
