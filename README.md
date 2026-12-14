@@ -334,6 +334,67 @@ step in `theme_breadth.yml`). Study on our data: `knowledge/theme-radar-study-20
 | `MIN_REQUEST_GAP_S` / `REQUEST_JITTER_S` | `0.12` / `0.05` | RADAR-YAHOO: least seconds between any two request starts across all workers, plus random jitter. Caps the run at ~8 requests/s (~2,300 symbols in ≤ ~5 min). Lower only if Yahoo stays quiet. |
 | `RATE_LIMIT_COOLDOWN_S` / `RATE_LIMIT_MAX_WAIT_S` / `RATE_LIMIT_ABORT` | `30` / `120` / `5` | On HTTP 429/403 every worker pauses (Yahoo's Retry-After if sent, capped at 120 s, else 30 s); after 5 such answers the run stops asking Yahoo, so it keeps yesterday's files rather than pushing on. |
 
+Tail / R-multiple study (`scripts/analyze_radar_tails.py`, THEME-RADAR-TAILS, research only;
+results in the study doc). Change a value and re-run; nothing in the app reads these.
+
+| Parameter | Default | Controls |
+|-----------|---------|----------|
+| `MAX_HOLD` / `EXIT_EMA_SPAN` | `60` / `21` | A trade exits on the first close below the 21 EMA, or at the close after 60 sessions. |
+| `STOP_ATR` / `ATR_PERIOD` | `1.0` / `14` | `atr` stop mode: stop = entry − 1 × ATR(14). `lod` mode (primary since 2026-12-14) = low of the entry session, unclamped. |
+| `SLIPPAGE_ATR` | `0.02` | Cost per side in ATR (same as `analyze_r_expectancy.py`). |
+| `TAIL_R` / `BIG_R` | `10` / `5` | Tail lines reported (share of trades at 10R+ / 5R+, and how many dates the 10R+ trades came from). |
+| `TINY_STOP_ATR` | `0.25` | Stops tighter than this are counted (`tiny_pct`), not dropped. |
+| `NEW_WAVE_SESSIONS` | `5` | "New wave" = a fresh burst day in the group within the last 5 sessions. |
+| `RUN_MIN_GAIN` / `EARLY_SHARE` | `0.25` / `0.25` | Tail capture: a big run = basket beats the average basket by 25%+; "caught early" = scan fired from 20 sessions before the trough until a quarter of the run was done. |
+
+Three-stage study (`scripts/analyze_radar_stages.py`, THEME-RADAR-STAGES, research only; flags as
+"where to look", then which stock and which setup; `--bars-cache` with a 10-year Yahoo cache):
+
+| Constant | Default | What it controls |
+|---|---|---|
+| `WINDOW` | `20` | Sessions after a flag in which an entry counts as inside it (stage 1 and the flag tags). |
+| `MAX_HOLD` | `120` | Longest hold in sessions. |
+| `EXITS` | `ema10`, `ema21`, `sma50` | Each trade is scored on a close below each of these. |
+| `SLIPPAGE_ATR` | `0.02` | Per side, in ATR; R is uncapped. |
+| `MIN_DOLLAR_VOL_M` | `15` | Trade universe: 20-day average $ volume ($M/day); the article's low end for wide-stop names. |
+| `FOLLOW_SESSIONS` | `20` | Follow-through: burst days in the group over the last N sessions (`gbursts20`). |
+| `CUT_FEATURES` / `CUT_QUANTILES` | see the module / `0.2,0.4,0.6,0.8` | Feature cuts: each feature at the pool's quintiles, plus fixed bands (0–1 ATR above / up to 1 ATR under an MA, $15–50M, $50–200M, $1B+, #1 / top 3 in group, breadth on, SPY > 50 SMA, setup, follow-through). |
+| `CUT_MIN_TRADES` / `CUT_MIN_DATES` / `CUT_MIN_YEAR_TRADES` | `2000` / `200` / `100` | Smallest rule that is ranked; a year counts in `years_beat` only with this many trades. |
+| `NOISE_SHUFFLES` / `NOISE_PCTILE` / `CUT_TOP` | `10` / `95` / `30` | Noise line = 95th percentile of the best pair floor over 10 runs with R shuffled within each year; top 30 pairs kept. |
+| `DV_TIERS` / `MA_BANDS` / `CONTRACT_BANDS` | `15,50,200,500,1000` / `-1,-0.5,0,0.5,1,2` / `0.6,0.8,1.0` | Stage-2 bins: $M/day, (close − MA)/ATR including under the MA, ATR(3)/ATR(14). |
+| `R_LINES` / `BIG_R` / `OPP_R` | `1,2,3,5,10,20` / `5` / `3,5` | R curve lines; "share of gains from BIG_R+ trades"; stage-1 thresholds. |
+| `SETUPS` / `FLAGS` | see the module | Setups: prior-day-high break, U&R of prior-day low / 10 EMA / 21 EMA / 50 SMA. Flags: fresh burst, burst day, 5+ surges, slow trigger, Bonde 3+. |
+
+Probe-then-add position study (`scripts/analyze_radar_position.py`, THEME-RADAR-POSITION, research only):
+
+| Constant | Default | What it controls |
+|---|---|---|
+| `PROBE_WINDOW` / `PROBE_SIZE` | `5` / `0.5` | The probe: first setup trigger within N sessions of the wave day, at this fraction of a full lot's risk. |
+| `CUT_SESSION` / `FT_MIN` | `10` / `3` | At the close of session N, everything is sold unless the group has had FT_MIN burst days since the wave (wave day counted). |
+| `ADD_WINDOW` / `ADD_SIZE` / `MAX_ADDS` | `30` / `1.0` / `2` | Adds: later triggers up to session N once follow-through is in, each its own stop. |
+| `MAX_HOLD` / `EXITS` | `120` / `ema21`, `sma50` | Whole position sold on the first close below the trailing average or after N sessions. |
+| `TRIGGER_PRIORITY` | U&R 21 EMA, 10 EMA, prior low, 50 SMA, PDH | Which setup wins when several fire the same day. |
+| `VARIANTS` | single, probe_cut, probe_add, playbook, add_only | Pieces of the playbook switched on/off on the same waves; compare `r_per_unit`. |
+
+Participation, follow-through and orderliness measures (`scripts/radar_measures.py` definitions, `scripts/analyze_radar_measures.py` study; THEME-RADAR-MEASURES, research only; definitions in `knowledge/theme-radar-study-2026-12.md` § Definitions):
+
+| Constant | Default | What it controls |
+|---|---|---|
+| `CHOP_N` | `14` | Choppiness Index window. |
+| `LINE_N` | `20` | Window of the least-squares trend line behind `line_slope` (speed, ATR/session) and `line_dev` (closes' scatter around it, ATR). |
+| `BAR_N` | `20` | Window of the bar measures: `tr_cv`, `big_bar`, `gappiness`, `above10_share`, `ll_breaks`, `down_up_range`, `down_up_vol`. |
+| `CROSS_N` | `40` | Window for counting 21 EMA crossings (`ema_cross40`). |
+| `LL_LOOKBACK` | `5` | A support break = a low under the lowest low of the prior N sessions. |
+| `PULLBACK_N` | `40` | Window for the deepest close below its running 20-session high (`pullback_atr`). |
+| `ORDERLY_PARTS` / `ORDERLY_MIN_PARTS` | 9 measures / `7` | The composite `orderly` = mean of the parts' daily cross-sectional percentiles (equal weights, fixed before any result); a name needs this many parts that day. |
+| `PART_CHG_N` | `10` | Participation change window (`p21_chg10`). |
+| `GROUP_RET_N` / `FLOW_N` | `20` / `20` | Basket return / RS window; up-volume share window. |
+| `DVOL_SHORT` / `DVOL_LONG` | `10` / `50` | Group dollar-volume ratio windows. |
+| `FT_THRESHOLDS` / `FT_FLAGS` | see the module | Follow-through gates (three thresholds each, to tell a plateau from a spike): burst days, basket return, basket vs SPY, participation change, participation level, up-volume share, stock up X ATR; flags: basket held its 21 EMA, stock made a new 20-day closing high. |
+| `GROUP_MEASURES` / `ORDERLY_MEASURES` | see the study | Which measures the study tests. |
+| `N_QUINT` / `P21_BANDS` | `5` / `30, 50, 70` | Quintiles for the cross-sectional reads; fixed participation bands for the level read. |
+| `CUT_EXTREMES` / `OLD_KEY_FEATURES` | `0.2, 0.8` / x10s, x21, range5, rs20_gap, lin20, gbursts20 | The pair search uses only q20/q80 cuts of the new measures plus these earlier features (runtime). |
+
 ### Agent feed (`scripts/build_signals.py`)
 
 Publishes `data/api/manifest.json` + `data/api/latest_signals.json` — a small, versioned,
@@ -565,7 +626,7 @@ These constants control when visual indicators appear or change state. All are n
 | `BARS_CACHE_SECONDS` / `BARS_RANGE` (worker/src/index.js) | `900` / `'1y'` | Ticker-lookup worker `GET /bars?t=X`: Yahoo daily bars proxied for the Lookup card, edge-cached (Cache API, not KV) for 15 minutes. 1y covers the 200MA and 52-week high. |
 | `PART_EARLY_LOOKBACK_DAYS` / `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `21` / `40` / `40` | Participation: "thrust first" = thrust within 21 calendar days up to the broad thrust; the broad-thrust line shows while ≤ 40 sessions old; row sparkline length. |
 | `PART_THEME_MAX_SHARED` | `3` | Participation Themes toggle: label-only mirror of `THEME_MAX_SHARED` ("stocks in 4+ themes removed"). Keep equal. |
-| `RADAR_MIN_NAMES` / `RADAR_QUIET_SESSIONS` / `RADAR_NEW_WAVE_SESSIONS` | `3` / `20` / `5` | Themes → Radar (THEME-RADAR, `radarFacts()`): a burst day = 3+ bursting names in a group; burst days under 20 sessions apart are one wave; the "New burst waves" strip lists waves that started in the last 5 sessions. Client-side, not stored. |
+| `RADAR_MIN_NAMES` / `RADAR_QUIET_SESSIONS` / `RADAR_NEW_WAVE_SESSIONS` | `3` / `20` / `5` | Themes → Radar (THEME-RADAR, `radarFacts()`): a burst day = 3+ bursting names in a group; burst days under 20 sessions apart are one wave; the "New burst waves" strip lists waves that started in the last 5 sessions. Client-side, not stored. Picks rows show "⚡ wave M/D" when the pick's industry is in a new wave (THEME-RADAR-PICKS, display-only). |
 | `RADAR_TRADERS` / `RADAR_PREFS_KEY` / `THEMES_INTRO_KEY` / `TODAY_RADAR_MAX` | 5 traders / `fvt_radar_prefs_v1` / `fvt_themes_intro_v1` / `6` | Themes tab (`docs/index.html`): which trader each Radar read is attributed to (and which columns/sort a trader pick shows), localStorage keys for the saved sort/trader/sub-view and the intro card, and how many new-wave chips the Today line shows. Display-only. |
 | `RADAR_LIST_MAX` / `RADAR_LIQUID_M` | `25` / `500` | Radar rows before "Show all"; member chips with $500M+/day average volume are drawn brighter. Display only. |
 | `TAPE_LEADERS_N` | `5` | Market tape rotation chips: how many industries in each of the "Gaining strength vs own trend" (top by `regime_short_long`) and "Fading vs own trend" (bottom) rows. Display-only. NEW / Nd streak badges compare against the same N on prior sessions. |
