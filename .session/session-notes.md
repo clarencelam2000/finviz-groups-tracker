@@ -844,4 +844,6 @@ Preview for the owner: https://claude.ai/artifact/LapCjVq1pEaZEW8Y8kb5Ve (source
 - Tests: `tests/test_pwa_tape_history.py` (Node, 5), new Playwright test in `test_pwa_tape_chips.py`; that file now stubs `breadth_recent.json` and waits for it (the lazy re-render would otherwise overwrite injected HTML). 1806 pass; Streamlit lookback test still can't start in the sandbox (same on base).
 - ID note: TAPE-2 was already taken (cutoff tuning), so this is TAPE-5. TAPE-6 opened (card length, owner taste).
 
+Preview for the owner: https://claude.ai/artifact/RLLHgkiHYgXPn573zXrtQK (source `planning/mocks/market-tape-2026-12-14/`).
+
 **Next:** after merge, `node scripts/dev/pwa_smoke.js` on live (release 2026.12.14.2) and look at Today on the phone.
