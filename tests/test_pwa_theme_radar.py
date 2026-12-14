@@ -21,16 +21,18 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const [facts, wave, nm, newWaves] = eval(
+const [facts, wave, nm, newWaves, fresh] = eval(
     grab('const RADAR_MIN_NAMES', '    // Thresholds for the Rotation view')
   + grab('function radarFacts', '    // "How the theme unfolds" chart')
   + grab('    function radarNewWaves', '    function openThemesView')
-  + ';[radarFacts, radarWaveText, radarName, radarNewWaves]');
+  + grab('    function radarFreshness', '    // Radar view line')
+  + ';[radarFacts, radarWaveText, radarName, radarNewWaves, radarFreshness]');
 const inp = JSON.parse(process.argv[2]);
 const out = {};
 if (inp.b) { out.f = facts(inp.b); out.text = wave(out.f, inp.dates); }
 if (inp.names) out.name = nm(inp.names, inp.sym);
 if (inp.data) out.waves = newWaves(inp.data, inp.kind);
+if (inp.fresh) out.fresh = fresh(inp.fresh.data, inp.fresh.newest);
 console.log(JSON.stringify(out));
 """
 
@@ -161,20 +163,46 @@ def test_themes_radar_view_renders_and_expands(static_server):
         b.close()
 
 
+@node_only
+def test_radar_freshness_names_both_dates():
+    d = {"dates": ["2026-12-10", "2026-12-11"]}
+    assert _run({"fresh": {"data": d, "newest": "2026-12-14"}})["fresh"] == \
+        {"last": "2026-12-11", "newest": "2026-12-14", "behind": True}
+    assert _run({"fresh": {"data": d, "newest": "2026-12-11"}})["fresh"]["behind"] is False
+    assert _run({"fresh": {"data": {"dates": []}, "newest": "2026-12-11"}})["fresh"] is None
+    assert _run({"fresh": {"data": d, "newest": None}})["fresh"] is None
+
+
+@node_only
+def test_waves_file_shape_gives_the_same_new_waves():
+    full = _payload()
+    small = {"dates": full["dates"], "baskets": {k: {n: {"burst": b["burst"]} for n, b in bs.items()}
+                                                 for k, bs in full["baskets"].items()}}
+    for kind in ("industry", "theme"):
+        assert _run({"data": small, "kind": kind})["waves"] == _run({"data": full, "kind": kind})["waves"]
+
+
 def test_trader_filter_sort_and_prefs_persist(static_server):
-    body = json.dumps(_payload())
+    full = _payload()
+    body = json.dumps(full)
+    waves_body = json.dumps({"dates": full["dates"], "baskets": {
+        k: {n: {"burst": b["burst"]} for n, b in bs.items()} for k, bs in full["baskets"].items()}})
+    full_requests = []
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 390, "height": 844})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true')")
-        page.route("**/radar_recent.json", lambda r: r.fulfill(body=body, content_type="application/json"))
+        page.route("**/radar_recent.json", lambda r: (full_requests.append(r.request.url),
+                                                      r.fulfill(body=body, content_type="application/json")))
+        page.route("**/radar_waves.json", lambda r: r.fulfill(body=waves_body, content_type="application/json"))
         url = static_server(ROOT / "docs").url
         page.goto(url, wait_until="domcontentloaded")
-        # Today: one line naming the new wave; tapping it opens Themes with the row open
+        # Today: one line naming the new wave, from the small waves file only (RADAR-TODAY-SIZE)
         page.wait_for_selector("#today-radar-line .today-wave-chip")
         assert "Semiconductors" in page.inner_text("#today-radar-line")
+        assert full_requests == []
         page.click("#today-radar-line .today-wave-chip")
         page.wait_for_function("() => document.querySelector('.tab-btn.tab-active').dataset.tab === 'themes'")
         page.wait_for_selector('.radar-row[data-name="Semiconductors"] .radar-member')
