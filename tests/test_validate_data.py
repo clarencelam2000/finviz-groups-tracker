@@ -157,3 +157,8 @@ def test_radar_shape_flags_short_series_and_bad_dates():
     assert errs and "theme/B.surge has 1 values for 2 dates" in errs[0]
     assert vd.check_radar_shape("r", {"dates": []}) == ["r: no dates"]
     assert vd.check_radar_shape("r", {"dates": ["2026-12-11", "2026-12-10"]}) == ["r: dates not ascending"]
+
+
+def test_radar_shape_bad_baskets_fail_cleanly():
+    assert "baskets is not" in vd.check_radar_shape("r", {"dates": ["a"], "baskets": []})[0]
+    assert "is not an object" in vd.check_radar_shape("r", {"dates": ["a"], "baskets": {"industry": {"A": [1]}}})[0]

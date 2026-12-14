@@ -231,8 +231,14 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
     if dates != sorted(dates):
         return [f"{label}: dates not ascending"]
     errs = []
-    for kind, baskets in (obj.get("baskets") or {}).items():
+    all_baskets = obj.get("baskets") or {}
+    if not isinstance(all_baskets, dict) or not all(isinstance(v, dict) for v in all_baskets.values()):
+        return [f"{label}: baskets is not {{kind: {{name: series}}}}"]
+    for kind, baskets in all_baskets.items():
         for name, b in baskets.items():
+            if not isinstance(b, dict):
+                errs.append(f"{label}: {kind}/{name} is not an object")
+                continue
             for key, arr in b.items():
                 if key in RADAR_SERIES_KEYS and isinstance(arr, list) and len(arr) != len(dates):
                     errs.append(f"{label}: {kind}/{name}.{key} has {len(arr)} values for {len(dates)} dates")
