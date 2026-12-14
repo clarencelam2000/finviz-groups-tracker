@@ -230,6 +230,7 @@
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-view="sustained">Sustained</button>
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="allgreen">All Green</button>
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="participation">Participation</button>
+        <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="radar">Radar</button>
       </div>
       <!-- Sustained: top-N threshold picker -->
       <div id="strength-threshold-row" class="flex items-center justify-between mb-3">
@@ -479,6 +480,10 @@
     // LOOKUP-INSIDE (2026-12-14): per industry, up to 40 largest $1B+ tickers by market cap
     // (scripts/theme_breadth.py, refreshed weekly). Lookup → "Inside this group" member chips.
     const MEMBERS_URL = `${BASE}/themes/industry_members.json`;
+    // THEME-RADAR (2026-12-14): per industry/theme daily counts of 3-day bursts, Leading/Lagging
+    // (50/150 EMA), +15%/10d names and volume surges, plus today's per-name facts
+    // (scripts/theme_radar.py → data/themes/radar_recent.json). Strength tab → Radar.
+    const RADAR_URL = `${BASE}/themes/radar_recent.json`;
     // Display only: member chips shown before "Show all N" on a Lookup industry/ticker result.
     const LOOKUP_MEMBERS_SHOWN = 12;
     const WORKER_URL = 'https://finviz-ticker-lookup.salmonbaby8.workers.dev';
@@ -749,6 +754,11 @@
       participationMin: null,
       participationKind: 'industry',  // 'industry' | 'theme' (session-only)
       participationThemeData: null,   // breadth_recent_theme.json (null = not loaded, false = failed)
+      radarData: null,          // THEME-RADAR: radar_recent.json (null = not loaded, false = failed)
+      radarKind: 'industry',    // 'industry' | 'theme' (session-only)
+      radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'name'
+      radarOpen: [],            // expanded basket names (session-only)
+      radarShowAll: false,
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
       loading: false,
       expandedName: null,
@@ -826,6 +836,24 @@
     const PART_EPISODE_SHOW_SESSIONS = 40;
     //  - Sparkline length (sessions) on each industry row.
     const PART_SPARK_SESSIONS = 40;
+
+    // THEME-RADAR display rules (Strength tab → Radar, `radarFacts()`). The per-name scans
+    // (+4% in 3 sessions, $100M/day, 21/50/150 EMA, +15% in 10, 2x volume) live in
+    // scripts/theme_radar.py; these decide what the app calls a burst day and a wave:
+    //  - RADAR_MIN_NAMES: a basket has a burst day when at least this many of its names burst
+    //    (the "3-stock burst"). Also the line for the volume-surge and 15%/10d counts' colour.
+    //  - RADAR_QUIET_SESSIONS: burst days closer together than this belong to one wave; a burst
+    //    day after this many quiet sessions starts a new wave.
+    //  - RADAR_NEW_WAVE_SESSIONS: the "New burst waves" strip lists waves that started within
+    //    this many sessions.
+    //  - RADAR_LIST_MAX: rows shown before "Show all".
+    //  - RADAR_LIQUID_M: member chips with at least this average $ volume (millions/day) are
+    //    drawn brighter (Martin Luk keeps $500M+ names at the top of his lists).
+    const RADAR_MIN_NAMES = 3;
+    const RADAR_QUIET_SESSIONS = 20;
+    const RADAR_NEW_WAVE_SESSIONS = 5;
+    const RADAR_LIST_MAX = 25;
+    const RADAR_LIQUID_M = 500;
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1124,6 +1152,9 @@
         { id: 'participation', label: 'Participation (% above 21EMA / 10SMA)', tabs: ['strength', 'lookup'],
           oneLiner: "How many of an industry's biggest stocks are trading above their 21-day and 10-day averages right now, as a percent.",
           detail: ["Each industry = its largest $1B+ stocks (up to 40), refreshed weekly.","Thrust: % above the 21EMA goes from 30% or less to 70%+ within 10 sessions. Broad thrust: 25%+ of industries (with at least your Min stocks) thrust within 5 sessions.","Themes: the same read for Finviz themes; stocks in 4+ themes are left out."] },
+        { id: 'theme_radar', label: 'Theme radar (bursts, volume, Leading lists)', tabs: ['strength', 'lookup'],
+          oneLiner: "How many of a group's largest stocks are moving together today: 3-day bursts, volume surges and 15% runs, and how many sit above their 50 and 150 EMAs.",
+          detail: ["Burst: $100M+/day traded, up 4%+ in 3 sessions, closing above the 21EMA. 3+ bursting stocks = a burst day; burst days under 20 sessions apart = one wave.", "◆ = volume 2× its 50-day average on an up day. ★ = up 15%+ in 10 sessions. Leading = above the 50 and 150 EMA, Lagging = below both.", "Same stocks as Participation; past days use today's lists. Chart: bars = Leading count, line = the group's stocks equal-weighted."] },
         { id: 'rank_floor', label: '1/3/6mo ranks (rank floor)', tabs: ['lookup'],
           oneLiner: "The best and worst of this group's 1-, 3- and 6-month ranks today. The worse one is its floor: low means strong on all three, not just one.",
           detail: ["Shown as #best–#worst. Ranks are by return over each window, #1 = best of all groups."] },
@@ -3462,6 +3493,234 @@
       }));
     }
 
+    // ── THEME-RADAR (2026-12-14): Strength tab → Radar ──────────────────────
+    async function loadRadar(force = false) {
+      if (!force && state.radarData !== null) return;
+      try {
+        const res = await fetch(`${RADAR_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.radarData = res.ok ? await res.json() : false;
+      } catch {
+        state.radarData = false;
+      }
+    }
+
+    // radarFacts(b, minNames, quiet): pure. b = one basket of radar_recent.json (arrays over
+    // `dates`). A burst day = b.burst[i] >= minNames. A wave = burst days less than `quiet`
+    // sessions apart; it is over once `quiet` sessions pass with none. Returns today's counts
+    // and the latest wave: waveStart (index), waveDays (burst days in it), sinceLast (sessions
+    // since its last burst day), waveOpen (sinceLast < quiet), waveFromStart (false when the
+    // wave may have begun before the first date in the file), plus the Leading-count peak.
+    function radarFacts(b, minNames = RADAR_MIN_NAMES, quiet = RADAR_QUIET_SESSIONS) {
+      const L = (b.burst || []).length - 1;
+      const at = (k, i = L) => ((b[k] || [])[i] ?? null);
+      const out = {
+        n: at('n'), burst: at('burst'), surge: at('surge'), bonde: at('bonde'),
+        lead: at('lead'), lag: at('lag'), leadN: at('lead_n'),
+        mid: at('lead_n') === null ? null : Math.max(0, at('lead_n') - at('lead') - at('lag')),
+        waveStart: null, waveDays: 0, sinceLast: null, waveOpen: false, waveFromStart: true,
+        leadPeak: null, leadPeakIdx: null,
+      };
+      (b.lead || []).forEach((v, i) => { if (v !== null && (out.leadPeak === null || v > out.leadPeak)) { out.leadPeak = v; out.leadPeakIdx = i; } });
+      let last = -1;
+      for (let i = L; i >= 0; i--) if ((b.burst[i] ?? 0) >= minNames) { last = i; break; }
+      if (last < 0) return out;
+      let start = last, days = 1;
+      for (let j = last - 1; j >= 0 && start - j < quiet; j--) {
+        if ((b.burst[j] ?? 0) >= minNames) { start = j; days++; }
+      }
+      out.waveStart = start;
+      out.waveDays = days;
+      out.sinceLast = L - last;
+      out.waveOpen = out.sinceLast < quiet;
+      out.waveFromStart = start >= quiet;
+      return out;
+    }
+
+    // One line about a basket's burst days, for the Radar row and Lookup. A wave whose start is
+    // before the file's first date (a big basket that never went quiet) reads as a count instead.
+    function radarWaveText(f, dates) {
+      const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const L = dates.length - 1;
+      if (f.waveStart === null) return `no burst day since ${fmtD(dates[0])}`;
+      if (!f.waveOpen) return `last burst day ${fmtD(dates[L - f.sinceLast])}`;
+      const when = f.sinceLast ? `last ${f.sinceLast}d ago` : 'one today';
+      if (!f.waveFromStart) return `burst days on ${f.waveDays} of ${dates.length} sessions · ${when}`;
+      return `wave since ${fmtD(dates[f.waveStart])} · ${f.waveDays} burst day${f.waveDays === 1 ? '' : 's'} · ${when}`;
+    }
+
+    // Name facts for today from radar_recent.json's positional `names` table.
+    function radarName(data, sym) {
+      const row = (data.names || {})[sym];
+      if (!row) return null;
+      const o = {};
+      (data.name_fields || []).forEach((k, i) => { o[k] = row[i]; });
+      return o;
+    }
+
+    // "How the theme unfolds" chart: bars = names on the Leading list (above 50 & 150 EMA),
+    // line = equal-weight basket index, amber ticks = burst days.
+    function radarChart(b, dates, minNames = RADAR_MIN_NAMES) {
+      const w = 320, h = 96, padB = 8, top = 4;
+      const n = (b.lead || []).length;
+      if (n < 2) return '';
+      const maxN = Math.max(1, ...(b.lead_n || [1]).filter(v => v !== null));
+      const bw = w / n;
+      const plotH = h - padB - top;
+      const bars = b.lead.map((v, i) => {
+        const bh = (v || 0) / maxN * plotH;
+        return bh > 0 ? `<rect x="${(i * bw).toFixed(1)}" y="${(top + plotH - bh).toFixed(1)}" width="${Math.max(bw - 0.4, 0.6).toFixed(1)}" height="${bh.toFixed(1)}" fill="#334155"/>` : '';
+      }).join('');
+      const ticks = b.burst.map((v, i) => (v ?? 0) >= minNames
+        ? `<rect x="${(i * bw).toFixed(1)}" y="${h - padB + 2}" width="${Math.max(bw, 1.2).toFixed(1)}" height="5" fill="#f59e0b"/>` : '').join('');
+      const idx = (b.idx || []).filter(v => v !== null);
+      let line = '';
+      if (idx.length > 1) {
+        const lo = Math.min(...idx), hi = Math.max(...idx), span = hi - lo || 1;
+        line = `<polyline fill="none" stroke="#e2e8f0" stroke-width="1.3" stroke-linejoin="round" points="${b.idx.map((v, i) =>
+          v === null ? '' : `${(i * bw + bw / 2).toFixed(1)},${(top + (1 - (v - lo) / span) * plotH).toFixed(1)}`).filter(Boolean).join(' ')}"/>`;
+      }
+      const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" class="block" role="img" aria-label="Leading-list count, basket index and burst days">${bars}${line}${ticks}</svg>
+        <div class="flex justify-between text-[0.6rem] text-slate-500 mt-0.5"><span>${fmtD(dates[0])}</span><span>${fmtD(dates[dates.length - 1])}</span></div>`;
+    }
+
+    function radarMembersHtml(data, b) {
+      const groups = { L: [], M: [], G: [], '': [] };
+      (b.members || []).forEach(sym => {
+        const f = radarName(data, sym);
+        if (f) groups[f.list || ''].push({ sym, f });
+      });
+      const chip = ({ sym, f }) => {
+        const liquid = (f.dv ?? 0) >= RADAR_LIQUID_M;
+        const r3 = f.r3 === null ? '' : ` <span class="${f.r3 > 0 ? 'text-emerald-400' : f.r3 < 0 ? 'text-red-400' : 'text-slate-500'}">${f.r3 > 0 ? '+' : ''}${f.r3.toFixed(1)}%</span>`;
+        const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
+        return `<button class="radar-member font-mono text-[0.68rem] px-1.5 py-0.5 rounded border ${f.burst ? 'border-amber-500/70' : 'border-slate-600'} ${liquid ? 'text-slate-100 bg-slate-700' : 'text-slate-400 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)}${r3}${tags}</button>`;
+      };
+      const section = (key, label, cls) => {
+        const list = groups[key].sort((a, b2) => (b2.f.dv ?? -1) - (a.f.dv ?? -1));
+        if (!list.length) return '';
+        return `<div class="mt-2"><div class="text-[0.62rem] uppercase tracking-wider ${cls} mb-1">${label} · ${list.length}</div><div class="flex flex-wrap gap-1">${list.map(chip).join('')}</div></div>`;
+      };
+      return section('L', 'Leading (above 50 & 150 EMA)', 'text-emerald-400')
+        + section('M', 'Mediocre (between them)', 'text-slate-400')
+        + section('G', 'Lagging (below both)', 'text-red-400')
+        + section('', 'Too new for a 150 EMA', 'text-slate-500');
+    }
+
+    function renderRadar(container) {
+      const data = state.radarData;
+      if (data === null) {
+        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading radar…</p>';
+        loadRadar().then(() => { if (state.tab === 'strength' && state.strengthView === 'radar') renderStrength(); });
+        return;
+      }
+      const kind = state.radarKind;
+      const kindBtn = (k, label) => `<button class="radar-kind-btn flex-1 py-1 rounded-md text-xs font-medium ${kind === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-kind="${k}">${label}</button>`;
+      const kindBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${kindBtn('industry', 'Industries')}${kindBtn('theme', 'Themes')}</div>`;
+      const wire = () => {
+        container.querySelectorAll('.radar-kind-btn').forEach(btn => btn.addEventListener('click', () => {
+          state.radarKind = btn.dataset.kind; state.radarShowAll = false; renderStrength();
+        }));
+        container.querySelectorAll('.radar-sort-btn').forEach(btn => btn.addEventListener('click', () => {
+          state.radarSort = btn.dataset.sort; renderStrength();
+        }));
+        container.querySelectorAll('.radar-row-btn, .radar-wave-chip').forEach(btn => btn.addEventListener('click', () => {
+          const name = btn.dataset.name;
+          const open = new Set(state.radarOpen);
+          if (open.has(name) && btn.classList.contains('radar-row-btn')) open.delete(name); else open.add(name);
+          state.radarOpen = [...open];
+          if (btn.classList.contains('radar-wave-chip')) state.radarShowAll = true;
+          renderStrength();
+          if (btn.classList.contains('radar-wave-chip')) {
+            const el = [...container.querySelectorAll('.radar-row')].find(x => x.dataset.name === name);
+            if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          }
+        }));
+        const more = container.querySelector('.radar-more-btn');
+        if (more) more.addEventListener('click', () => { state.radarShowAll = true; renderStrength(); });
+      };
+      const baskets = data && data.baskets ? data.baskets[kind] : null;
+      const dates = (data && data.dates) || [];
+      if (!baskets || !dates.length) {
+        container.innerHTML = kindBar + '<p class="text-slate-500 text-sm text-center py-8">Radar data didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button></p>';
+        wire();
+        return;
+      }
+      const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const L = dates.length - 1;
+      const rows = Object.entries(baskets).map(([name, b]) => ({ name, b, f: radarFacts(b) }));
+      const sortKey = state.radarSort;
+      const val = r => sortKey === 'lead' ? (r.f.leadN ? r.f.lead / r.f.leadN : -1) : (r.f[sortKey] ?? -1);
+      rows.sort((a, c) => sortKey === 'name' ? a.name.localeCompare(c.name)
+        : (val(c) - val(a)) || ((c.f.surge ?? 0) - (a.f.surge ?? 0)) || a.name.localeCompare(c.name));
+
+      // New waves: first burst day within RADAR_NEW_WAVE_SESSIONS, after a quiet stretch.
+      const waves = rows.filter(r => r.f.waveStart !== null && r.f.waveFromStart && L - r.f.waveStart < RADAR_NEW_WAVE_SESSIONS)
+        .sort((a, c) => c.f.waveStart - a.f.waveStart || (c.f.burst ?? 0) - (a.f.burst ?? 0));
+      const waveHtml = waves.length
+        ? `<div class="rounded-xl bg-slate-800 border border-amber-600/40 p-3 mb-3">
+            <p class="text-xs text-amber-300 font-semibold mb-1">New burst waves (first burst day in ${RADAR_QUIET_SESSIONS}+ sessions)</p>
+            <div class="flex flex-wrap gap-1.5">${waves.map(r => `<button class="radar-wave-chip text-[0.7rem] px-2 py-1 rounded bg-slate-700 text-slate-200" data-name="${escapeHtml(r.name)}">${escapeHtml(r.name)} <span class="text-slate-400">${fmtD(dates[r.f.waveStart])}</span></button>`).join('')}</div>
+          </div>`
+        : `<p class="text-[11px] text-slate-500 mb-3">No new burst wave in the last ${RADAR_NEW_WAVE_SESSIONS} sessions.</p>`;
+
+      const shown = state.radarShowAll ? rows : rows.slice(0, RADAR_LIST_MAX);
+      const open = new Set(state.radarOpen);
+      const numCls = (v, accent) => v === null ? 'text-slate-600' : v >= RADAR_MIN_NAMES ? accent : v > 0 ? 'text-slate-300' : 'text-slate-600';
+      const fmtN = v => v === null ? '—' : String(v);
+      const lmgBar = f => {
+        if (!f.leadN) return '<span class="w-12 text-center text-[10px] text-slate-600">—</span>';
+        const pc = v => (v / f.leadN * 100).toFixed(1);
+        return `<span class="w-12 flex h-2 rounded overflow-hidden bg-slate-700" title="Leading ${f.lead} · Mediocre ${f.mid} · Lagging ${f.lag}"><span class="bg-emerald-500" style="width:${pc(f.lead)}%"></span><span class="bg-slate-500" style="width:${pc(f.mid)}%"></span><span class="bg-red-500/80" style="width:${pc(f.lag)}%"></span></span>`;
+      };
+      const waveLine = f => radarWaveText(f, dates);
+      const list = shown.map(r => {
+        const f = r.f, isOpen = open.has(r.name);
+        const detail = isOpen ? `
+          <div class="pt-2 pb-1">
+            ${radarChart(r.b, dates)}
+            <div class="text-[0.62rem] text-slate-500 mt-1"><span class="inline-block w-2 h-2 bg-slate-600 align-middle"></span> names on the Leading list · <span class="text-slate-200">—</span> equal-weight basket · <span class="text-amber-400">▬</span> burst days${f.leadPeak !== null ? ` · Leading peak ${f.leadPeak} of ${f.leadN} on ${fmtD(dates[f.leadPeakIdx])}` : ''}</div>
+            ${radarMembersHtml(data, r.b)}
+            <div class="text-[0.6rem] text-slate-500 mt-1.5">3-day % on each chip · largest $ volume first · bright = $${RADAR_LIQUID_M}M+/day · tap to look up</div>
+          </div>` : '';
+        return `
+          <div class="radar-row border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}">
+            <button class="radar-row-btn w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${isOpen}">
+              <div class="flex-1 min-w-0">
+                <div class="text-xs text-slate-200 truncate">${escapeHtml(r.name)}</div>
+                <div class="text-[10px] ${f.waveOpen ? 'text-amber-300/80' : 'text-slate-500'} truncate">${f.n} names · ${waveLine(f)}</div>
+              </div>
+              <span class="w-7 text-right text-xs font-medium ${numCls(f.burst, 'text-amber-400')}">${fmtN(f.burst)}</span>
+              <span class="w-7 text-right text-xs font-medium ${numCls(f.surge, 'text-sky-400')}">${fmtN(f.surge)}</span>
+              <span class="w-7 text-right text-xs font-medium ${numCls(f.bonde, 'text-fuchsia-400')}">${fmtN(f.bonde)}</span>
+              ${lmgBar(f)}
+            </button>
+            ${detail}
+          </div>`;
+      }).join('');
+      const sortBtn = (k, label) => `<button class="radar-sort-btn px-2 py-0.5 rounded text-[10px] font-medium ${sortKey === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-sort="${k}">${label}</button>`;
+      const rules = data.rules || {};
+      container.innerHTML = `
+        ${kindBar}
+        <div class="text-[11px] text-slate-500 mb-2">${kind === 'theme' ? 'Finviz themes (stocks in 4+ themes removed)' : 'Industries (largest ≤40 stocks worth $1B+)'} · as of ${fmtD(dates[L])} close · tap a row for its chart and stocks
+          <button class="text-sky-400 ml-1" onclick="__openHub('guide','theme_radar')" aria-label="What is the radar?">ⓘ</button></div>
+        <div class="text-[10px] text-slate-400 mb-2 leading-snug">
+          <span class="text-amber-400">⚡ Burst</span>: $${rules.liquid_dollar_vol_m ?? 100}M+/day, +${rules.burst_pct ?? 4}% in ${rules.burst_sessions ?? 3} sessions, above the 21EMA ·
+          <span class="text-sky-400">◆ Vol</span>: volume ${rules.vol_surge_x ?? 2}×+ its ${rules.vol_avg_window ?? 50}-day average on an up day ·
+          <span class="text-fuchsia-400">★ 15%</span>: +${rules.bonde_pct ?? 15}% in ${rules.bonde_sessions ?? 10} sessions ·
+          bar = <span class="text-emerald-400">Leading</span> / Mediocre / <span class="text-red-400">Lagging</span> by the 50 & 150 EMA</div>
+        ${waveHtml}
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
+          <div class="flex items-center justify-between mb-1">
+            <div class="flex flex-wrap gap-1">${sortBtn('burst', '⚡')}${sortBtn('surge', '◆')}${sortBtn('bonde', '★')}${sortBtn('lead', 'Leading %')}${sortBtn('name', 'A–Z')}</div>
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide"><span class="w-7 text-right">⚡</span><span class="w-7 text-right">◆</span><span class="w-7 text-right">★</span><span class="w-12 text-center">L/M/G</span></div>
+          </div>
+          ${list}
+          ${shown.length < rows.length ? `<button class="radar-more-btn w-full text-xs text-sky-400 pt-2">Show all ${rows.length}</button>` : ''}
+        </div>`;
+      wire();
+    }
+
     function renderStrength() {
       const delta = state.data[state.group].delta || [];
       const snap  = state.data[state.group].snap  || [];
@@ -3469,11 +3728,12 @@
       const threshRow = document.getElementById('strength-threshold-row');
       const breadthEl = document.getElementById('strength-breadth');
 
-      if (state.strengthView === 'participation') {
+      if (state.strengthView === 'participation' || state.strengthView === 'radar') {
         // Industry baskets regardless of the Sectors/Industries toggle; no top-N or sector table.
         threshRow.classList.add('hidden');
         if (breadthEl) breadthEl.classList.add('hidden');
-        renderParticipation(container);
+        if (state.strengthView === 'radar') renderRadar(container);
+        else renderParticipation(container);
         return;
       }
 
@@ -5608,9 +5868,9 @@
     // Lazy-load both files the first time a Lookup result needs them, then re-render once.
     let _insideLoading = false;
     function ensureInsideData() {
-      if (_insideLoading || (state.participationData !== null && state.membersData !== null)) return;
+      if (_insideLoading || (state.participationData !== null && state.membersData !== null && state.radarData !== null)) return;
       _insideLoading = true;
-      Promise.all([loadParticipation(), loadIndustryMembers()]).then(() => {
+      Promise.all([loadParticipation(), loadIndustryMembers(), loadRadar()]).then(() => {
         _insideLoading = false;
         if (state.tab === 'lookup' && (state.lookup.data || state.lookup.groupResult)) renderLookup();
       });
@@ -5725,8 +5985,50 @@
           memHtml = `<div class="border-t border-slate-700 mt-2.5 pt-2 text-xs text-slate-500">No member list for this industry.</div>`;
         }
       }
-      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${memHtml}</div>`;
+      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${radarLookupHtml(industryName, symbol)}${memHtml}</div>`;
     }
+
+    // THEME-RADAR on Lookup: today's radar counts for one industry, and the looked-up stock's
+    // own list (Leading / Mediocre / Lagging) and flags. Empty until radar_recent.json loads.
+    function radarLookupHtml(industryName, symbol) {
+      const data = state.radarData;
+      const b = industryName && data && data.baskets && data.baskets.industry ? data.baskets.industry[industryName] : null;
+      if (!b) return '';
+      const f = radarFacts(b);
+      const dates = data.dates || [];
+      const wave = f.waveStart !== null ? ` · ${radarWaveText(f, dates)}` : '';
+      const me = symbol ? radarName(data, symbol) : null;
+      const listLbl = { L: '<span class="text-emerald-400">Leading</span> (above 50 & 150 EMA)', M: 'Mediocre (between the 50 & 150 EMA)', G: '<span class="text-red-400">Lagging</span> (below 50 & 150 EMA)' };
+      const meLine = me && me.list ? `<div class="text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: ${listLbl[me.list]}${me.burst ? ' · <span class="text-amber-400">⚡ burst</span>' : ''}${me.surge ? ' · <span class="text-sky-400">◆ volume surge</span>' : ''}${me.bonde ? ' · <span class="text-fuchsia-400">★ +15% in 10d</span>' : ''}</div>` : '';
+      return `
+        <div class="border-t border-slate-700 mt-2.5 pt-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Radar today ${guideInfoBtn('theme_radar')}</span>
+            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" onclick="__openRadar(this.dataset.g)">Radar ›</button>
+          </div>
+          <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst}</span> bursting · <span class="text-sky-400">◆ ${f.surge}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde}</span> +15% in 10d</div>
+          <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead} · Mediocre ${f.mid} · Lagging ${f.lag}${wave}</div>
+          ${meLine}
+        </div>`;
+    }
+
+    window.__openRadar = function (name) {
+      state.radarKind = 'industry';
+      state.radarShowAll = true;
+      state.radarOpen = [...new Set([...state.radarOpen, name])];
+      state.strengthView = 'radar';
+      document.querySelectorAll('.strength-view-btn').forEach(b => {
+        const active = b.dataset.view === 'radar';
+        b.classList.toggle('bg-slate-600', active);
+        b.classList.toggle('text-white', active);
+        b.classList.toggle('text-slate-400', !active);
+      });
+      switchTab('strength');
+      setTimeout(() => {
+        const el = [...document.querySelectorAll('.radar-row')].find(x => x.dataset.name === name);
+        if (el) el.scrollIntoView({ block: 'start' });
+      }, 60);
+    };
 
     function contextSignalCard(indName, secName, symbol) {
       const ind = findGroupData(indName, 'industries');
@@ -12662,6 +12964,7 @@
       state.spendData = null;
       state.participationData = null;
       state.participationThemeData = null;
+      state.radarData = null;
       state.membersData = null;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.

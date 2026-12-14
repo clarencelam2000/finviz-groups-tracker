@@ -30,6 +30,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 | All Green / Breadth | derived view | perf positive across the checked timeframes |
 | **Rank Floor** | client-side (Phase 1) | worst rank across month/quarter/half |
 | Participation | data/themes/breadth_recent.json | % of an industry's largest $1B+ stocks above 21EMA / 10SMA; thrust + broad thrust computed client-side |
+| Theme radar | data/themes/radar_recent.json | per industry/theme: 3-day bursts, volume surges, +15%/10d names, Leading/Mediocre/Lagging by 50/150 EMA; waves computed client-side |
 
 ---
 
@@ -156,6 +157,21 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   `knowledge/theme-breadth-overheat-2026-12.md`.
 - **User one-liner:** "How many of an industry's biggest stocks are trading above their 21-day
   and 10-day averages right now, as a percent."
+
+## Theme radar (THEME-RADAR, 2026-12-14)
+- **Source:** `scripts/theme_radar.py` → DERIVED `data/themes/radar_recent.json` (rebuilt each
+  run, last 130 sessions). Same baskets as Participation. Per basket and session, counts of
+  members that: **burst** (avg $ volume ≥ $100M/day over 20 sessions, +4% or more vs the close 3
+  sessions back, close above EMA(21)); **surge** (volume ≥ 2× the prior 50-session average, up
+  close); **bonde** (+15% or more over 10 sessions); **lead** / **lag** (close above / below both
+  EMA(50) and EMA(150); mediocre = the rest). Plus an equal-weight basket index and today's
+  per-name facts.
+- **Waves:** computed in the PWA (`RADAR_*`, `radarFacts()`): a burst day = 3+ bursting names;
+  burst days under 20 sessions apart are one wave. Never stored.
+- **Origin:** the "fast scan" (3+ liquid names +4% in 3 days above the 21-day MA), Martin Luk's
+  Leading/Mediocre/Lagging lists, Pradeep Bonde's 15%-in-10-days scan and Oliver Kell's volume
+  clustering. Our own measurements: `knowledge/theme-radar-study-2026-12.md` (research only).
+- **User one-liner:** "How many of a group's largest stocks are moving together today: 3-day bursts, volume surges and 15% runs, and how many sit above their 50 and 150 EMAs."
 
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
