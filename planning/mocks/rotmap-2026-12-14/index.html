@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotation map preview</title>
+<meta name="claude:search" content="Preview of a new Map view for a sector rotation tracker app: phone screenshots of a relative-rotation scatter chart with trails, plus a short list of the fixes shipped alongside it. Similar to a relative rotation graph (RRG).">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#e8ecf1);--mute:light-dark(#555,#9aa4b2);--line:light-dark(#e3e6ea,#262c35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:28px 16px 48px}
+h1{font-weight:800;font-size:clamp(30px,5vw,46px);line-height:1.08;margin:0 0 12px}
+.lede{color:var(--mute);max-width:68ch;margin:0 0 26px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;align-items:start}
+figure{margin:0}figure img{width:100%;border-radius:22px;border:6px solid #0e1116;display:block}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+h2{font-size:22px;margin:38px 0 10px;font-weight:800}
+ul{padding-left:20px;max-width:75ch}li{margin:6px 0}
+.line{height:6px;background:#0a5cff;border-radius:3px;width:120px;margin:0 0 18px}
+b{font-weight:600}
+</style></head><body><main>
+<div class="line"></div>
+<h1>Aerospace &amp; Defense went from Lagging to Leading in 10 sessions, and you can now watch it happen</h1>
+<p class="lede">New <b>Map</b> view on the vs Mkt tab (PR #530). Every group is placed by how far it is ahead of the S&amp;P 500: up = recently (week + month), right = long-term (3 months to a year). The four corners are the Leading / Emerging / Weakening / Lagging labels you already use. A trail shows where the group sat over the last 5, 10 or 20 sessions. Real data from Dec 11, phone size.</p>
+<div class="shots">
+<figure><img src="sectors.png" alt="Rotation map of 11 sectors with trails"><figcaption>Sectors, 10-session trail. Under the chart: which groups changed quadrant (e.g. Industrials Emerging → Leading).</figcaption></figure>
+<figure><img src="industrials.png" alt="Industrials industries with Aerospace and Defense highlighted"><figcaption>Industries → Industrials, Aerospace &amp; Defense tapped: its trail is bold and the rest dim. A blue ring marks groups with stocks in today's picks; "46 picks →" opens Picks filtered to that group.</figcaption></figure>
+</div>
+<h2>Also in the same PR</h2>
+<ul>
+<li><b>Tab bar on your phone.</b> The 10 tabs were squeezed into 390px: the labels ran together, "vs Mkt" wrapped onto two lines and "Positions" was cut off. Tabs now keep their names and the bar scrolls sideways.</li>
+<li><b>Movers lists overlapped.</b> With 11 sectors, the "top 10 gainers" and "top 10 losers" lists shared most of their sectors, so one sector could show green and red at once. Now only groups that moved up are listed as gainers, and only groups that moved down as losers.</li>
+<li><b>Two wrong lines of text.</b> The Picks intro said every name is above its 50-day average; 43 of 238 weren't on Dec 11. The Guide said ATR extension ≤5× is actionable, but the app uses 4×.</li>
+</ul>
+<h2>Your call, only if it bugs you</h2>
+<ul>
+<li>The recent side is week-heavy, so daily trails zig-zag. I thinned the longer trails (one dot every 2nd or 4th session) instead of smoothing them, so every dot is a real position. If the trails read noisy, the options are a 3-session average or the 20-session trail as the default. Tracked as ROTMAP-LIVE.</li>
+</ul>
+</main></body></html>

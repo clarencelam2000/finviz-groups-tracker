@@ -221,6 +221,25 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   flip label day to day. No data yet on how often that happens.
 - **User one-liner:** "Whether this group is ahead of the S&P 500 recently and long-term: Leading (both), Emerging (recent only), Weakening (long-term only), Lagging (neither)."
 
+## rotation_map (PWA-computed, not a CSV column)
+- **Source:** `renderRotationMap()` / `rotmapSeries()` in `docs/index.html` (ROTMAP,
+  2026-12-14), vs Mkt tab → Map. Plots each group at (long-term, recent) month-scaled RS
+  from `rsQuadrant()`, so the four corners are exactly the Leading / Emerging / Weakening /
+  Lagging labels. Trail = the same point on earlier sessions from `deltaAll`:
+  `ROTMAP_TRAILS` {5: every session, 10: every 2nd, 20: every 4th} (default
+  `ROTMAP_DEFAULT_TRAIL` 10). Axis half-width = 95th percentile of |value|
+  (`ROTMAP_AXIS_QUANTILE`) × 1.15 (`ROTMAP_AXIS_PAD`), floor 2pp (`ROTMAP_AXIS_MIN`);
+  points beyond it are pinned to the edge, hollow. Industries "All" = dots only; a sector
+  chip (from `finviz_sector_industry_map.json`) shows trails + names. Below the chart: groups
+  whose quadrant on the first trail point differs from today's (first `ROTMAP_MOVED_SHOWN`
+  10, then "Show all"). Tapping a dot highlights its trail (`state.rotmapFocus`), dims the
+  rest, and shows a strip that opens Lookup. Industries: a sky ring marks groups with
+  `picksFromGroupToday()` > 0 (ROTMAP-PICKS); the strip's "N picks →" calls
+  `showPicksForGroup()`. Display only.
+- **Known gap:** the recent side is week-heavy, so daily trails zig-zag; longer trails are
+  thinned rather than smoothed (smoothing would show positions the group never had).
+- **User one-liner:** "Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions."
+
 ## rs_agreement
 - **Source:** `compute_rs_agreement` (`scripts/compute_deltas.py`). Sign consistency
   of RS spreads across `rs_month`, `rs_quarter`, `rs_half`. Computed as |mean(sign)|
@@ -304,12 +323,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Source:** `compute_metrics_row` (`scripts/picks_metrics.py`). `(Price − sma50_price) / ATR`
   where `sma50_price = Price / (1 + SMA50/100)`. Finviz `SMA50` = "% above 50MA"; we reconstruct
   the MA price level. NaN when ATR or SMA50 is blank.
-- **PWA thresholds:** `ATR_EXT_ACTIONABLE = 5.0` and `ATR_EXT_TRIM = 8.0` in `docs/index.html`.
-  ≤5× = emerald (actionable); 5–8× = amber (caution); ≥8× = red with "trim" tag.
+- **PWA thresholds:** `ATR_EXT_ACTIONABLE = 4.0` and `ATR_EXT_TRIM = 8.0` in `docs/index.html`.
+  ≤4× = emerald (actionable); 4–8× = amber (caution); ≥8× = red with "trim" tag.
 - **Signals:** the CEO "rubber-band stretch". Over-extension from the 50MA increases mean-reversion
-  risk; entries above 5× carry a poor risk-reward profile even in strong groups.
+  risk; entries above 4× carry a poor risk-reward profile even in strong groups.
 - **User one-liner:** "How many ATR multiples above its 50-day MA the stock is — the rubber-band
-  stretch: ≤5× is actionable, ≥8× is a trim candidate."
+  stretch: ≤4× is actionable, ≥8× is a trim candidate."
 
 ## launch_ready (launch-ready chip — picks pipeline, display-only)
 - **Source:** `computeLaunchReady()` + `launchIsTight()` in `docs/index.html` (pure display, no
