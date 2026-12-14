@@ -460,7 +460,7 @@ Thinking bills at the output rate, so it was ~85% of the bill — on `gemini-3.5
 | `GEMINI_MODEL` | `gemini-3.8-flash` | Switched 3.5→3.8 (durably cheaper output; much cheaper during the intro window through 2026-12-31). Same `thinking_level` API; we never set the `minimal` level 3.8 dropped. |
 | `THINKING_LEVEL` | `"low"` | **The cost lever.** Reasoning effort (`low`/`medium`/`high`/`None`). MEDIUM = model default = the ~21k thinking tokens above. Applied to every call in `_build_call_config`; a `TASK_SPEC`'s `generation_config` may override `thinking_level`. Built defensively: an SDK that rejects the level degrades to the model default (warn, not outage). |
 | `DEFAULT_MAX_OUTPUT_TOKENS` | `2048` | Anti-truncation ceiling on *visible* output, every call. NOT a cost lever (thinking is governed by `THINKING_LEVEL`). Generous on purpose — too low with thinking on can exhaust the budget before any visible text (empty-response error path). |
-| `MAX_API_CALLS_PER_RUN` | `25` | Runaway/loop guard. Expected 11/run; exceeding it raises `RunawayGuardError` → run aborts loud (exit 1), partial output saved. |
+| `MAX_API_CALLS_PER_RUN` | `25` | Runaway/loop guard. Expected 10/run (11 with a brief retry); exceeding it raises `RunawayGuardError` → run aborts loud (exit 1), partial output saved. |
 | `AI_DISABLED` (env) | unset | Kill switch — `1`/`true` exits 0 before any backend setup. The documented "stop spending now" toggle; checked after `--preview`, before the new-delta/dedupe gates. |
 | `SPEND_SOFT_BUDGET_USD` | `10.0` | Display-only; the **shared** Gemini credit (other projects draw on it). A ceiling, not a target. Nothing enforces it. |
 | `data/ai/spend.json` (`SPEND_SUMMARY_NAME`) | `spend.json` | Month-to-date actual cost, rebuilt each run from `ai_run_log.jsonl`'s per-run `cost_usd`. Written DATA_DIR-relative (honors the monkeypatch tests use for the run log). The PWA AI tab reads it. |
@@ -481,6 +481,45 @@ it on the output and skips a re-trigger whose inputs match the committed, comple
 that date (kills the EOD backstop's redundant 3rd run; also covers non-trading-day re-fires).
 `--force-ai` bypasses. No separate trading-day guard — it would be unreachable (the run date is
 the snapshot date, always a trading day).
+
+## AI daily brief + answer checks (`scripts/ai_brief.py`, AI-BRIEF 2026-12-14)
+
+The first `TASK_SPECS` entry, `brief` (industry only, stored as `industries.brief`), writes
+five labelled bullets — **Tape, Participation, Leadership, Picks, Watch** — for a long-only
+momentum swing trader. Before it the AI saw only group metrics; it now also gets what the
+app's Today / Strength / vs Mkt / Picks tabs show:
+
+- **Tape:** `tape_series()` is a port of the PWA's `computeTapeSeries()` (constants
+  `TAPE_*` must equal the PWA's; `tests/test_ai_brief.py` runs both on the real benchmark
+  file and compares), plus SPY/QQQ rows (`BRIEF_INDEX_TICKERS`).
+- **Participation:** member-weighted % above 21EMA/10SMA from `breadth_recent.json`
+  (port of `computeParticipationTotals()`), now vs `BRIEF_PART_CHANGE_SESSIONS` earlier.
+- **Leadership:** Rotation top `BRIEF_ROTATION_N` by `regime_short_long` (= the picks
+  rotation bucket) and sustained leaders top `BRIEF_LEADERS_N`, each with sector and
+  pick count.
+- **Picks:** Focus view via `replay_picks.replay(picks_date, "focus", as_of=run date)`
+  (same call as `collect_morning`), clusters by group, top `BRIEF_FOCUS_TOP_N`; Watch facts
+  (earnings ≤ `BRIEF_EARNINGS_DAYS`, > `BRIEF_EXTENDED_ATR` ATR above the 50MA) from the
+  top `BRIEF_FOCUS_SCAN_N`. Earnings / 52W High come from the picks rows (replay returns
+  only score columns). A NOTE line says when the picks date differs from the snapshot date.
+
+**Checks (every field, every run):** `ai_brief.figure_check(answer, prompt)` →
+`{figures, unmatched}` stored under `<group>.checks.<field>` and shown on the AI tab as a
+chip. Figures match at printed precision, sign ignored; "S&P 500" is not a figure. The
+brief's spec also has `check=ai_brief.brief_problems` (5 labelled bullets, figures in the
+data, no advice words — `advice_phrases`): a failing answer is retried **once** with the
+problems listed and the answer with fewer problems is kept.
+
+**Per-field reuse:** each field stores `signatures.<field>` = sha256[:16] of its prompt.
+A rerun for the same date reuses any field whose prompt is unchanged (no API call; the
+Tier-2 capture is copied with `reused: true`). So the extra run that `generate_ai.yml` now
+gets after **Daily Picks Scrape** (picks land after the EOD AI run) regenerates only
+`brief`, about $0.001. Resumed (kept) fields now keep their provenance/capture — before,
+a resumed run overwrote provenance with only the new fields.
+
+Tests: `tests/test_ai_brief.py`, `tests/test_generate_ai.py` (reuse, retry, checks),
+`tests/test_prompt_snapshots.py` (golden `brief_industry.txt`, reads the frozen
+`tests/fixtures/ai/brief_data/` and stubs the Focus replay so it never drifts).
 
 ## Playwright scraping dev workflow
 
