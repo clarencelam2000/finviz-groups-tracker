@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What's New and Guide, before and after</title>
+<meta name="claude:search" content="A before-and-after comparison of a stock-tracking app's What's New and Guide screens on a phone. Three pairs of phone screenshots side by side, with a short summary of what changed and the numbers behind it. Like a design review or redesign changelog.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e6eef2);--soft:light-dark(#4b5c66,#9fb3bd);--line:light-dark(#d9d6c4,#24404d);--acc:#d6127e;--sea:light-dark(#bfe3ee,#123542)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sea);padding:40px 16px 28px}
+.w{max-width:1100px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 12px}
+header p{max-width:66ch;margin:0;color:var(--ink)}
+.nums{display:flex;flex-wrap:wrap;gap:12px 32px;margin-top:20px}
+.nums div{font-size:14px;color:var(--soft)}.nums b{display:block;font-size:28px;color:var(--ink);font-weight:800}
+.nums b i{font-style:normal;color:var(--acc)}
+section{padding:32px 16px;border-top:1px solid var(--line)}
+h2{font-size:22px;margin:0 0 6px;font-weight:800}
+section>.w>p{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+figure{margin:0}figure img{width:100%;max-width:390px;display:block;border-radius:18px;border:1px solid var(--line)}
+figcaption{font-size:14px;font-weight:700;margin-bottom:8px}figcaption.a{color:var(--acc)}
+ul{margin:0;padding-left:20px;max-width:70ch}li{margin:4px 0}
+footer{padding:24px 16px 40px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+</style></head><body>
+<header><div class="w">
+<h1>What's New and Guide now read in a glance</h1>
+<p>Same app, same data (Dec 11 close), iPhone 13 screen. Left is the live app today, right is PR #531. Opened as someone who last looked on Dec 11.</p>
+<div class="nums" id="nums"></div>
+</div></header>
+<main id="pairs"></main>
+<section><div class="w"><h2>Rules so it stays short</h2><ul>
+<li>A new entry only for something you'd notice as new; fixes and tweaks fold into the latest entry as one bullet.</li>
+<li>Titles ≤ 60 characters, ≤ 6 bullets of ≤ 140; Guide details ≤ 3 bullets. Tests fail if copy grows past that.</li>
+<li>Entries older than ~4 weeks roll up into a week or month. The full old history is kept in the repo.</li>
+</ul></div></section>
+<footer><div class="w">Screenshots from the live app and a local build of the PR. Source: planning/mocks/hub-read-2026-12-14/.</div></footer>
+<script>{
+const nums=[['135 → <i>8</i>','What\'s New entries'],['59k → <i>3.7k</i>','characters of release notes'],['20.7k → <i>11.6k</i>','characters in the Guide'],['8 → <i>10</i>','tabs in the Start Here tour']];
+document.getElementById('nums').innerHTML=nums.map(([b,t])=>`<div><b>${b}</b>${t}</div>`).join('');
+const pairs=[
+ ['1-whatsnew','What\'s New','One row per update, grouped by month. NEW marks what changed since your last look; only the newest is open. A bullet that starts with a tab name is a button to that tab.'],
+ ['2-guide','Guide, vs Mkt chip','Each row says what the number means before you tap. A line at the top says what the tab is for, with a button to open it.'],
+ ['3-entry','Guide entry, opened','How it\'s worked out in two short bullets, then today\'s real highest and lowest group for that number. Tap a name to open it in Lookup.'],
+];
+document.getElementById('pairs').innerHTML=pairs.map(([f,h,p])=>`<section><div class="w"><h2>${h}</h2><p>${p}</p><div class="pair">
+<figure><figcaption>Before</figcaption><img src="before-${f}.png" alt="${h} before" loading="lazy"></figure>
+<figure><figcaption class="a">After</figcaption><img src="after-${f}.png" alt="${h} after" loading="lazy"></figure></div></div></section>`).join('');
+}</script></body></html>

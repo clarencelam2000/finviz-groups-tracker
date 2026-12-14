@@ -822,4 +822,6 @@ import, add that package to `requirements-test.txt`.
 
 **Tests:** 1787 non-browser + browser files pass locally; the Streamlit lookback test still can't start in the sandbox (same on base).
 
+Preview for the owner: https://claude.ai/artifact/LapCjVq1pEaZEW8Y8kb5Ve (source `planning/mocks/hub-read-2026-12-14/`).
+
 **Next:** after merge, `node scripts/dev/pwa_smoke.js` on live, release should read 2026.12.14.1; open ⓘ on the phone. Each later release: fold small changes (see the new rules).
