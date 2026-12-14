@@ -37,6 +37,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `40` / `40` | Participation: show the broad-thrust line while it is ≤ 40 sessions old; sparkline length (fixed 0–100 scale, dashed guides at 30/70). |
 | `LOOKUP_MEMBERS_SHOWN` | `12` | Lookup "Inside <industry>" member chips before "Show all N" (LOOKUP-INSIDE). See § Lookup additions. |
 | `SETUP_EMA_MIN_BARS` / `SETUP_RS_SESSIONS` / `SETUP_SPARK_SESSIONS` | `63` / 21 & 63 / `120` | Lookup "This stock" card (LOOKUP-SETUP, `computeStockSetup()`): 21EMA needs 63 closes (mirrors `price_history.EMA_MIN_BARS`); 1mo/3mo return windows vs SPY; sparkline length. See § Lookup additions. |
+| `RANK_CHART_RANGES` / `RANK_CHART_DEFAULT` / `RANK_CHART_RANGE_KEY` / `RANK_CHART_TOP_FRACTION` / `RANK_CHART_PLOT_PX` | 21/63/126 / `3M` / `fvt_rank_chart_range_v1` / `0.25` / `120` | Lookup week-rank chart (LOOKUP-CHART). See § Lookup additions. |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for double-arrow (▲▲/▼▼) badge on Momentum cards. |
 | `ACCEL_SLIGHT` | `0.02` | `momentum_accel` threshold for single-arrow (▲/▼) badge. Within ±`ACCEL_SLIGHT` = neutral `~` glyph (steady); NaN/insufficient history = dimmed `—`. |
 | `SLOPE_STRONG` | `0.05` | `rank_trend_slope` threshold for double-arrow (↑↑/↓↓) glyph on Today cards. |
@@ -261,6 +262,16 @@ there is no resolve step and no ticker input in this UI at all.
   The Guide `rank_floor` one-liner now says it is today's worst of the three ranks.
 - Tests: `tests/test_pwa_lookup_inside.py` (Node), `tests/test_pwa_lookup_setup.py` (Playwright),
   `worker/test/bars.test.js`.
+- **Week-rank chart (LOOKUP-CHART, 2026-12-14)** replaced the 48px "Week rank · last 30d"
+  sparkline: `groupRankRows()` (deltaAll history) → pure `rankChartModel(rows, n, sessions)`
+  (0–100 coords, fixed 1..n scale, change/best/top-¼/beat-S&P counts) → `rankSparkline(name,
+  groupKey, n, rangeKey)`. Dots, labels, cursor and tip are HTML overlays in % (the SVG uses
+  `preserveAspectRatio="none"`, which would squash circles/text). Range pills re-render only
+  the `.rc-card` (`__rankChartRange`). Scrub: `touch-action:pan-y` so a sideways drag scrubs
+  and an up/down swipe scrolls; on touch the reading stays after lift, a tap elsewhere
+  (document `pointerdown`) clears it; pointerdown anchors drag-to-measure (rank move between
+  two sessions). Strip: tall cell = `rs_new_high`, which can be true while still behind S&P.
+  Tests: `tests/test_pwa_rank_chart.py` (Node + Playwright).
 
 ## AI tab — daily brief, figure check, Lookup mentions (AI-BRIEF, 2026-12-14)
 
