@@ -167,8 +167,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Status:** computed client-side in `docs/index.html` from existing columns;
   candidate for promotion to a `compute_deltas.py` column later. See
   `knowledge/decisions/ADR-002-rank-floor-metric.md`.
-- **User one-liner:** "The lowest this group's ranking has dropped to across 1,
-  3, and 6 months — its floor."
+- **User one-liner:** "The best and worst of this group's 1-, 3- and 6-month
+  ranks today. The worse one is its floor: low means strong on all three, not just one."
+- **Display (LOOKUP-LABELS, 2026-12-14):** Lookup row "1/3/6mo ranks #best–#worst of N".
+  The old one-liner said "the lowest it has dropped to", which read as a low point over
+  time; it is today's worst of the three windows.
 
 ## rs_day / rs_week / rs_month / rs_quarter / rs_half / rs_year / rs_ytd
 - **Source:** `compute_for_group` (`scripts/compute_deltas.py`). Raw RS spreads:

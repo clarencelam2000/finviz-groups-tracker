@@ -35,6 +35,8 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `PART_THEME_MAX_SHARED` | `3` | Participation Industries/Themes toggle (THEME-BREADTH-THEMES, `state.participationKind`, session-only): label-only mirror of `scripts/theme_breadth.py` `THEME_MAX_SHARED`. Themes read `breadth_recent_theme.json` (`PARTICIPATION_THEME_URL`, `loadParticipationThemes()`). The broad-thrust date always comes from industries; in Themes the "thrust first" list is `partThrustFirst(themeData, date, minN)` (themes thrusting in the `PART_EARLY_LOOKBACK_DAYS` up to it). |
 | `PART_MIN_STOCKS_CHOICES` / `PART_MIN_STOCKS_DEFAULT` / `PART_MIN_STOCKS_KEY` | `[8,15,25,35]` / `15` / `fvt_part_min_stocks_v1` | Participation "Min stocks" pills (replaces `PART_EPISODE_MIN_NAMES`): one choice that both hides industries with fewer stocks (`b.n`) from the list and sets `partEpisodes` eligibility (passed in as a parameter; the function stays pure). Persisted in localStorage. |
 | `PART_EPISODE_SHOW_SESSIONS` / `PART_SPARK_SESSIONS` | `40` / `40` | Participation: show the broad-thrust line while it is ≤ 40 sessions old; sparkline length (fixed 0–100 scale, dashed guides at 30/70). |
+| `LOOKUP_MEMBERS_SHOWN` | `12` | Lookup "Inside <industry>" member chips before "Show all N" (LOOKUP-INSIDE). See § Lookup additions. |
+| `SETUP_EMA_MIN_BARS` / `SETUP_RS_SESSIONS` / `SETUP_SPARK_SESSIONS` | `63` / 21 & 63 / `120` | Lookup "This stock" card (LOOKUP-SETUP, `computeStockSetup()`): 21EMA needs 63 closes (mirrors `price_history.EMA_MIN_BARS`); 1mo/3mo return windows vs SPY; sparkline length. See § Lookup additions. |
 | `ACCEL_STRONG` | `0.08` | `momentum_accel` threshold for double-arrow (▲▲/▼▼) badge on Momentum cards. |
 | `ACCEL_SLIGHT` | `0.02` | `momentum_accel` threshold for single-arrow (▲/▼) badge. Within ±`ACCEL_SLIGHT` = neutral `~` glyph (steady); NaN/insufficient history = dimmed `—`. |
 | `SLOPE_STRONG` | `0.05` | `rank_trend_slope` threshold for double-arrow (↑↑/↓↓) glyph on Today cards. |
@@ -233,6 +235,32 @@ there is no resolve step and no ticker input in this UI at all.
 - Signed-out tap opens the panel showing a sign-in nudge only ("Session expired — sign in on
   the Positions tab…") — no add attempted, same wording convention as `watchAddErrorText`.
 - Tests: `tests/test_pwa_quick_watch.py` (Playwright — runs in CI's `playwright-test` job).
+
+## Lookup additions (LOOKUP-SETUP / LOOKUP-INSIDE / LOOKUP-LABELS, 2026-12-14)
+
+- **"This stock" card** (`#lookup-setup`, `stockSetupHtml()`), first after a ticker's header,
+  for every ticker (ETFs too), not only ones in today's picks. Bars come from the ticker-lookup
+  worker's `GET /bars?t=X` (Yahoo 1y daily, edge-cached 15 min; Yahoo has no CORS header, so
+  the browser can't call it). `loadBars()` keeps a session cache (`_barsCache`) and also loads
+  SPY for the "vs SPY" returns. `computeStockSetup()` is pure: price, day %, vs 21EMA/50MA/200MA
+  in % and ATR (50MA ATR coloured with the owner's `ATR_EXT_*` bands), Wilder ATR(14) and ATR %,
+  52-week high, volume ÷ 50-day average, 1mo/3mo return and vs SPY, Stage 2, and the shared
+  position chips via `setupAsFinvizRow()`. Bars that fail to load show one line + Retry. Picked
+  stocks still get the "in today's Stage-2 picks" block in the Signal area.
+- **"Inside <group>" card** (`#lookup-inside`, `lookupInsideHtml()`), after the Signal card on a
+  ticker and after the group card on a group result: `groupParticipation()` (pure) reads
+  `breadth_recent.json` (% above 21EMA/10SMA, change over `TAPE_PART_CHANGE_SESSIONS`, sparkline,
+  thrust date within `PART_EPISODE_SHOW_SESSIONS`), plus the all-industries %. Industries also
+  list members from `industry_members.json` (`MEMBERS_URL`, `loadIndustryMembers()`) as chips
+  (largest first, `•` = in today's picks, tap → `__lookupSym`) and a Finviz charts-grid link. A
+  sector combines its industries (member-weighted) and lists each industry's % (tap → its Lookup).
+  Both files lazy-load once (`ensureInsideData()`), then Lookup re-renders.
+- **Labels:** group card rows renamed (Week rank "▲N in 5d · ▼N in 50d", "1/3/6mo ranks",
+  "Beat S&P" / "Return above 0" dot rows, "Rank by timeframe", "Return by timeframe", "YTD rank
+  change") and given `guideInfoBtn(id)` ⓘ buttons; `tests/test_guide_releases.py` checks their ids.
+  The Guide `rank_floor` one-liner now says it is today's worst of the three ranks.
+- Tests: `tests/test_pwa_lookup_inside.py` (Node), `tests/test_pwa_lookup_setup.py` (Playwright),
+  `worker/test/bars.test.js`.
 
 ## AI tab — daily brief, figure check, Lookup mentions (AI-BRIEF, 2026-12-14)
 

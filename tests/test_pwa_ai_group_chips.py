@@ -142,7 +142,7 @@ class TestAiGroupChips:
             body_text = page.inner_text("#peek-body")
             assert "Biotechnology" in body_text
             assert "Momentum" in body_text
-            assert "Rank" in body_text
+            assert "Week rank" in body_text
 
             browser.close()
 
@@ -162,12 +162,12 @@ class TestAiGroupChips:
                 " && document.querySelector('#peek-body').innerText.includes('Biotechnology')")
 
             compact_text = page.inner_text("#peek-body")
-            assert "All ranks" not in compact_text, "Compact peek should not show the full breakdown by default"
+            assert "Rank by timeframe" not in compact_text, "Compact peek should not show the full breakdown by default"
 
             page.click("#peek-more-toggle")
-            page.wait_for_function("() => document.querySelector('#peek-body').innerText.includes('All ranks')")
+            page.wait_for_function("() => document.querySelector('#peek-body').innerText.includes('Rank by timeframe')")
             expanded_text = page.inner_text("#peek-body")
-            assert "All ranks" in expanded_text
+            assert "Rank by timeframe" in expanded_text
             assert "Momentum deep dive" in expanded_text
 
             browser.close()
