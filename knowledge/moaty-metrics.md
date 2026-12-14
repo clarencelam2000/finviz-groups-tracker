@@ -233,7 +233,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   chip (from `finviz_sector_industry_map.json`) shows trails + names. Below the chart: groups
   whose quadrant on the first trail point differs from today's (first `ROTMAP_MOVED_SHOWN`
   10, then "Show all"). Tapping a dot highlights its trail (`state.rotmapFocus`), dims the
-  rest, and shows a strip that opens Lookup. Display only.
+  rest, and shows a strip that opens Lookup. Industries: a sky ring marks groups with
+  `picksFromGroupToday()` > 0 (ROTMAP-PICKS); the strip's "N picks →" calls
+  `showPicksForGroup()`. Display only.
 - **Known gap:** the recent side is week-heavy, so daily trails zig-zag; longer trails are
   thinned rather than smoothed (smoothing would show positions the group never had).
 - **User one-liner:** "Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions."

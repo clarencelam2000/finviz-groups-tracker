@@ -1120,7 +1120,7 @@
           detail: 'Recent = average month-scaled RS spread over week + month; long-term = over 3mo + 6mo + 1yr (see RS strength). Each side is ahead when above zero, i.e. above SPY. Replaces Emerging / Fading, which counted timeframes and could call a group Fading while it was well ahead of the market.' },
         { id: 'rotation_map', label: 'Rotation map', tabs: ['vsmarket'],
           oneLiner: 'Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions.',
-          detail: 'Same two numbers as Leading / Lagging: recent = average month-scaled RS spread over week + month (y), long-term = over 3mo + 6mo + 1yr (x); the centre lines are SPY. The four corners are the four labels. The trail joins where the group sat over the last 5, 10 or 20 sessions (longer trails plot every 2nd or 4th session), newest = the big dot. A full turn runs Lagging → Emerging → Leading → Weakening, i.e. clockwise. Axes zoom to fit most groups; a hollow dot is beyond the edge. Tap a dot to highlight its trail (tap again to clear); the strip under the chart opens Lookup. Industries: pick a sector to see trails and names. The list under the chart shows which groups changed quadrant between the start of the trail and today. Computed in the app from deltas.csv, nothing stored.' },
+          detail: 'Same two numbers as Leading / Lagging: recent = average month-scaled RS spread over week + month (y), long-term = over 3mo + 6mo + 1yr (x); the centre lines are SPY. The four corners are the four labels. The trail joins where the group sat over the last 5, 10 or 20 sessions (longer trails plot every 2nd or 4th session), newest = the big dot. A full turn runs Lagging → Emerging → Leading → Weakening, i.e. clockwise. Axes zoom to fit most groups; a hollow dot is beyond the edge. Tap a dot to highlight its trail (tap again to clear); the strip under the chart opens Lookup. On Industries, a blue ring marks groups with stocks in today's picks (same count as the Today tab badge); the strip's "N picks →" opens Picks filtered to that group. Industries: pick a sector to see trails and names. The list under the chart shows which groups changed quadrant between the start of the trail and today. Computed in the app from deltas.csv, nothing stored.' },
         { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['picks'],
           oneLiner: 'How broadly this group beats the S&P 500 across every timeframe at once, from 0 to 100%.',
           detail: 'Fraction of 6 timeframes (wk/mo/qtr/6mo/yr/ytd) where the group\'s RS spread (group perf − SPY perf) is positive. Day excluded as too noisy. 100% = outperforming in every horizon. No longer shown in the app (replaced by RS strength); still used as an entry test by three Picks buckets.' },
@@ -3594,7 +3594,7 @@
       return Math.max(ROTMAP_AXIS_MIN, q * ROTMAP_AXIS_PAD);
     }
 
-    function rotmapSvg(series, { trails, labels, focus }) {
+    function rotmapSvg(series, { trails, labels, focus, picks }) {
       const W = 340, H = 340, P = 14;
       const names = Object.keys(series);
       const all = names.flatMap(n => series[n]);
@@ -3623,6 +3623,8 @@
         }
         const pinned = out(head.x) || out(head.y);
         g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${isFocus ? 6 : trails ? 4.5 : 3.5}" ${pinned ? `fill="#0f172a" stroke="${col}" stroke-width="1.5"` : `fill="${col}"`}/>`;
+        // ROTMAP-PICKS: sky ring = this group has stocks in today's picks (same count as the tape badge).
+        if (picks && picks[n]) g += `<circle class="rotmap-picks-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${isFocus ? 9 : 7.5}" fill="none" stroke="#38bdf8" stroke-width="1.5"/>`;
         g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="11" fill="transparent"/>`;  // tap target
         if (labels || isFocus) {
           const short = n.length > ROTMAP_LABEL_MAX ? n.slice(0, ROTMAP_LABEL_MAX - 1) + '…' : n;
@@ -3673,6 +3675,10 @@
       // Industries with no sector picked: 140+ trails are unreadable, so dots only.
       const crowded = isInd && sector === 'All';
       const focus = names.includes(state.rotmapFocus) ? state.rotmapFocus : null;
+      // Picks are selected from industries, so only the industries map rings groups.
+      const picks = {};
+      if (isInd && state.picksData) names.forEach(n => { const c = picksFromGroupToday(n); if (c) picks[n] = c; });
+      const nPicked = Object.keys(picks).length;
       let focusHtml = '';
       if (focus) {
         const pts = shown[focus], h = pts[pts.length - 1], f = pts[0];
@@ -3682,7 +3688,10 @@
               <div class="text-sm font-medium text-white truncate">${escapeHtml(focus)}</div>
               <div class="text-xs text-slate-400">Recent ${fmtRsPp(h.y)} · Long-term ${fmtRsPp(h.x)} · <span class="${RS_QUADRANT_META[f.key].head}">${RS_QUADRANT_META[f.key].label}</span> → <span class="${RS_QUADRANT_META[h.key].head}">${RS_QUADRANT_META[h.key].label}</span></div>
             </div>
-            <span class="text-xs text-sky-400 whitespace-nowrap">Look up ›</span>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              ${picks[focus] ? `<button id="rotmap-focus-picks" class="text-xs px-2 py-0.5 rounded border border-sky-400/40 bg-sky-400/10 text-sky-300 whitespace-nowrap">${picks[focus]} pick${picks[focus] === 1 ? '' : 's'} →</button>` : ''}
+              <span class="text-xs text-sky-400 whitespace-nowrap">Look up ›</span>
+            </div>
           </div>`;
       }
       const chip = (attr, val, label, active) =>
@@ -3715,16 +3724,18 @@
         <div class="flex items-center gap-1.5 mb-2"><span class="text-xs text-slate-500 mr-1">Trail</span>${trailChips}</div>
         ${sectorChips}
         <div id="rotmap" class="rounded-xl p-2 bg-slate-900 border border-slate-700">
-          ${rotmapSvg(shown, { trails: !crowded, labels: !crowded, focus })}
+          ${rotmapSvg(shown, { trails: !crowded, labels: !crowded, focus, picks })}
         </div>
         ${focusHtml}
-        <p class="text-xs text-slate-500 mt-2">${names.length} ${isInd ? 'industries' : 'sectors'} · trail ${fmtD(dates[0])} → ${fmtD(dates[dates.length - 1])}${ROTMAP_TRAILS[trail] > 1 ? `, a dot every ${ROTMAP_TRAILS[trail]} sessions` : ''}${crowded ? ' · pick a sector to see trails and names' : ''} · tap a dot to highlight its trail</p>
+        <p class="text-xs text-slate-500 mt-2">${names.length} ${isInd ? 'industries' : 'sectors'} · trail ${fmtD(dates[0])} → ${fmtD(dates[dates.length - 1])}${ROTMAP_TRAILS[trail] > 1 ? `, a dot every ${ROTMAP_TRAILS[trail]} sessions` : ''}${crowded ? ' · pick a sector to see trails and names' : ''} · tap a dot to highlight its trail${nPicked ? ` · <span class="text-sky-400">ringed</span> = ${nPicked} with stocks in today's picks` : ''}</p>
         <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-4 mb-1">Changed quadrant since ${fmtD(dates[0])} (${moved.length})</h3>
         <div id="rotmap-moved" class="rounded-xl px-3 py-1 bg-slate-800 border border-slate-700">${movedHtml}</div>`;
       // Re-render rebuilds the chip row at scrollLeft 0; bring the chosen sector back into view.
       const secRow = container.querySelector('#rotmap-sectors');
       const secOn  = secRow && secRow.querySelector('.bg-slate-600');
       if (secRow && secOn) secRow.scrollLeft = Math.max(0, secOn.offsetLeft - secRow.offsetLeft - TAB_SCROLL_MARGIN_PX);
+      const picksBtn = container.querySelector('#rotmap-focus-picks');
+      if (picksBtn) picksBtn.addEventListener('click', e => { e.stopPropagation(); showPicksForGroup(focus); });
       const svgEl = container.querySelector('#rotmap-svg');
       if (svgEl) svgEl.addEventListener('click', e => {
         const g = e.target.closest('[data-rotmap-name]');
