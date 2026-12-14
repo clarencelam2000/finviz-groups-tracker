@@ -401,6 +401,10 @@ _WATCH_MARK = "WATCHLIST CANDIDATES"
 _RISK_MARK = "risk-aware markets analyst"
 _PHASE_MARK = "Classic phases"
 _NOTE_MARK = "concise daily note"
+_BRIEF_MARK = "morning-after brief"
+_GOOD_BRIEF = ("- **Tape:** SPY is drifting.\n- **Participation:** Narrow.\n"
+               "- **Leadership:** Trucking leads.\n- **Picks:** None listed.\n"
+               "- **Watch:** Nothing flagged.")
 
 _BRIEFING_ROUTES = [
     (_ROTMAP_MARK, "- OUT: Utilities -> IN: Energy - momentum handoff"),
@@ -479,15 +483,18 @@ def test_generate_for_group_industry_note_only(monkeypatch):
     monkeypatch.setattr(generate_ai, "load_latest_snapshot", lambda _: snap)
     monkeypatch.setattr(generate_ai, "load_latest_delta", lambda _: delta)
 
-    routes = [(_NOTE_MARK, "**TL;DR:** Trucking leads industries.")] + _BRIEFING_ROUTES
+    routes = ([(_BRIEF_MARK, _GOOD_BRIEF), (_NOTE_MARK, "**TL;DR:** Trucking leads industries.")]
+              + _BRIEFING_ROUTES)
     client = _make_routed_client(routes)
     result = generate_ai.generate_for_group(client, "industry", "2026-06-11")
 
     assert result["note"].startswith("**TL;DR:**")
     assert "rotation_phase" not in result  # sectors-only
     assert "rotation_map" in result and "watchlist" in result and "risk_radar" in result
-    # note + rotation_map + watchlist + risk_radar = 4 calls (no phase)
-    assert client.models.generate_content.call_count == 4
+    assert result["brief"] == _GOOD_BRIEF
+    # note + rotation_map + watchlist + risk_radar + brief = 5 calls (no phase; brief
+    # passes its check, so no retry)
+    assert client.models.generate_content.call_count == 5
 
 
 # ---------------------------------------------------------------------------
@@ -497,7 +504,7 @@ def test_generate_for_group_industry_note_only(monkeypatch):
 def test_task_specs_has_expected_names():
     names = {s["name"] for s in generate_ai.TASK_SPECS}
     assert names == {"note", "rotation_phase", "rotation_map",
-                     "watchlist", "risk_radar"}
+                     "watchlist", "risk_radar", "brief"}
 
 
 def test_task_specs_focused_briefing_tasks_cover_both_groups():
@@ -536,7 +543,7 @@ def test_expected_fields_includes_focused_briefing_for_both_groups():
         "sectors.note", "sectors.rotation_phase",
         "sectors.rotation_map", "sectors.watchlist", "sectors.risk_radar",
         "industries.note", "industries.rotation_map",
-        "industries.watchlist", "industries.risk_radar",
+        "industries.watchlist", "industries.risk_radar", "industries.brief",
     }
 
 
@@ -1028,7 +1035,7 @@ def test_is_complete_returns_true_for_full_data():
             "rotation_phase": {"label": "Defensive", "reasoning": "..."},
             **_briefing,
         },
-        "industries": {"note": "Industry note", **_briefing},
+        "industries": {"note": "Industry note", "brief": "b", **_briefing},
     }
     assert generate_ai._is_complete(data) is True
 
@@ -1070,7 +1077,7 @@ def test_missing_fields_empty_data():
         "sectors.note", "sectors.rotation_phase",
         "sectors.rotation_map", "sectors.watchlist", "sectors.risk_radar",
         "industries.note", "industries.rotation_map",
-        "industries.watchlist", "industries.risk_radar",
+        "industries.watchlist", "industries.risk_radar", "industries.brief",
     }
 
 
@@ -1094,7 +1101,7 @@ def test_missing_fields_complete_data():
             "rotation_phase": {"label": "Defensive", "reasoning": "..."},
             **_briefing,
         },
-        "industries": {"note": "text", **_briefing},
+        "industries": {"note": "text", "brief": "b", **_briefing},
     }
     assert generate_ai._missing_fields(data) == []
 
@@ -1170,7 +1177,7 @@ def test_main_completes_partial_file(monkeypatch, tmp_path):
         json.dump(partial, f)
 
     call_log = []
-    def fake_generate(client, group_type, date_str, existing=None):
+    def fake_generate(client, group_type, date_str, existing=None, **_kw):
         call_log.append((group_type, list(existing.keys()) if existing else []))
         _b = {"rotation_map": "r",
               "watchlist": "w", "risk_radar": {"risks": "k"}}
@@ -1180,7 +1187,7 @@ def test_main_completes_partial_file(monkeypatch, tmp_path):
                 "rotation_phase": {"label": "Defensive", "reasoning": "test"},
                 **_b,
             }
-        return {"note": "Industry note", **_b}
+        return {"note": "Industry note", "brief": "b", **_b}
 
     monkeypatch.setattr(generate_ai, "generate_for_group", fake_generate)
     mock_genai = MagicMock()
@@ -1249,7 +1256,7 @@ def test_main_force_regenerates_complete_file(monkeypatch, tmp_path):
                 **_b,
             }
         else:  # industry call
-            return {"note": "Industry content", **_b}
+            return {"note": "Industry content", "brief": "b", **_b}
     monkeypatch.setattr(generate_ai, "generate_for_group", mock_generate)
     # Mock both parent and child so import succeeds even without google-genai installed.
     mock_genai = MagicMock()
@@ -1391,7 +1398,7 @@ def test_main_force_flag_bypasses_skip(monkeypatch, tmp_path):
     monkeypatch.setattr(generate_ai, "_has_new_delta_data", lambda _: False)
 
     generate_called = []
-    def fake_generate(client, group_type, date_str, existing=None):
+    def fake_generate(client, group_type, date_str, existing=None, **_kw):
         generate_called.append(group_type)
         if group_type == "sector":
             return {
@@ -1434,7 +1441,7 @@ def test_main_force_env_var_bypasses_skip(monkeypatch, tmp_path):
     monkeypatch.setattr(generate_ai, "_has_new_delta_data", lambda _: False)
 
     generate_called = []
-    def fake_generate(client, group_type, date_str, existing=None):
+    def fake_generate(client, group_type, date_str, existing=None, **_kw):
         generate_called.append(group_type)
         if group_type == "sector":
             return {
@@ -1482,12 +1489,12 @@ def test_main_regenerates_complete_file_fresh(monkeypatch, tmp_path):
     complete = {
         "date": today,
         "sectors": {"note": "old", "rotation_phase": {"label": "Defensive", "reasoning": "x"}, **_b},
-        "industries": {"note": "old", **_b},
+        "industries": {"note": "old", "brief": "old", **_b},
     }
     (tmp_path / "ai" / f"{today}.json").write_text(json.dumps(complete))
 
     call_log = []
-    def fake_generate(client, group_type, date_str, existing=None):
+    def fake_generate(client, group_type, date_str, existing=None, **_kw):
         call_log.append((group_type, dict(existing or {})))
         if group_type == "sector":
             return {"note": "fresh", "rotation_phase": {"label": "Early Cycle", "reasoning": "x"}}
@@ -1524,7 +1531,7 @@ def test_main_partial_file_corrupt_json_falls_back_to_full_generation(monkeypatc
     (tmp_path / "ai" / f"{today}.json").write_text("NOT VALID JSON {{{")
 
     call_log = []
-    def fake_generate(client, group_type, date_str, existing=None):
+    def fake_generate(client, group_type, date_str, existing=None, **_kw):
         call_log.append((group_type, dict(existing or {})))
         if group_type == "sector":
             return {"briefing": "text", "rotation_phase": {"label": "Defensive", "reasoning": "x"},
@@ -1639,7 +1646,7 @@ def test_main_saves_partial_and_aborts_on_daily_quota(monkeypatch, tmp_path):
     (tmp_path / "ai").mkdir(parents=True)
 
     call_count = {"n": 0}
-    def fake_generate(client, group_type, date_str, existing=None):
+    def fake_generate(client, group_type, date_str, existing=None, **_kw):
         call_count["n"] += 1
         if call_count["n"] == 1:
             # First call (sector): succeeds partially
@@ -1685,7 +1692,7 @@ def test_main_no_partial_file_written_when_quota_hits_on_first_field(monkeypatch
     today = _dt.date.today().isoformat()
     (tmp_path / "ai").mkdir(parents=True)
 
-    def fake_generate(client, group_type, date_str, existing=None):
+    def fake_generate(client, group_type, date_str, existing=None, **_kw):
         raise generate_ai.DailyQuotaExhaustedError("quota on first call")
 
     monkeypatch.setattr(generate_ai, "generate_for_group", fake_generate)
@@ -2181,3 +2188,96 @@ def test_backend_value_is_vertex_express_when_express_key_used(monkeypatch, tmp_
 
     _run_main_capture_client(monkeypatch, tmp_path)
     assert generate_ai._backend == "vertex_express"
+
+
+# ---------------------------------------------------------------------------
+# AI-BRIEF: per-field reuse, brief check + retry, figure checks, resume captures
+# ---------------------------------------------------------------------------
+
+def _industry_fixture(monkeypatch, tmp_path):
+    monkeypatch.setattr(generate_ai, "_last_api_call", 0.0)
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    monkeypatch.setattr(generate_ai, "DATA_DIR", tmp_path)  # brief inputs read nothing real
+    generate_ai._reset_tracking()
+    snap = pd.DataFrame({"date": [pd.Timestamp("2026-06-11").date()], "name": ["Trucking"],
+                         "perf_week": [2.0], "perf_month": [3.0], "perf_ytd": [5.0]})
+    delta = pd.DataFrame({"date": [pd.Timestamp("2026-06-11").date()], "name": ["Trucking"],
+                          "rank_ytd": [1.0], "rank_ytd_delta_5d": [2.0], "momentum_score": [0.8]})
+    monkeypatch.setattr(generate_ai, "load_latest_snapshot", lambda _: snap)
+    monkeypatch.setattr(generate_ai, "load_latest_delta", lambda _: delta)
+
+
+def test_generate_for_group_stores_signatures_and_figure_checks(monkeypatch, tmp_path):
+    _industry_fixture(monkeypatch, tmp_path)
+    routes = ([(_BRIEF_MARK, _GOOD_BRIEF), (_NOTE_MARK, "**TL;DR:** Trucking up 99.9%.")]
+              + _BRIEFING_ROUTES)
+    result = generate_ai.generate_for_group(_make_routed_client(routes), "industry", "2026-06-11")
+    assert set(result["signatures"]) == {"note", "rotation_map", "watchlist", "risk_radar", "brief"}
+    assert result["checks"]["note"]["unmatched"] == ["99.9"]
+    assert result["checks"]["brief"] == {"figures": 0, "unmatched": []}
+
+
+def test_unchanged_prompt_reuses_prior_field_without_a_call(monkeypatch, tmp_path):
+    _industry_fixture(monkeypatch, tmp_path)
+    routes = ([(_BRIEF_MARK, _GOOD_BRIEF), (_NOTE_MARK, "**TL;DR:** Trucking leads.")]
+              + _BRIEFING_ROUTES)
+    first = generate_ai.generate_for_group(_make_routed_client(routes), "industry", "2026-06-11")
+    generate_ai._reset_tracking()
+    client = _make_routed_client(routes)
+    captures = {"industries.note": {"input_blocks": "ib", "prompt": "p", "raw_response": "r"}}
+    second = generate_ai.generate_for_group(client, "industry", "2026-06-11",
+                                            prior=first, prior_captures=captures)
+    assert client.models.generate_content.call_count == 0
+    assert second["note"] == first["note"] and second["signatures"] == first["signatures"]
+    assert generate_ai._field_log["industries.note"]["status"] == "reused"
+    assert generate_ai._capture_log["industries.note"]["raw_response"] == "r"
+    assert generate_ai._capture_log["industries.note"]["reused"] is True
+
+
+def test_changed_prompt_regenerates_only_that_field(monkeypatch, tmp_path):
+    _industry_fixture(monkeypatch, tmp_path)
+    routes = ([(_BRIEF_MARK, _GOOD_BRIEF), (_NOTE_MARK, "**TL;DR:** Trucking leads.")]
+              + _BRIEFING_ROUTES)
+    first = generate_ai.generate_for_group(_make_routed_client(routes), "industry", "2026-06-11")
+    first["signatures"]["brief"] = "stale"
+    generate_ai._reset_tracking()
+    client = _make_routed_client(routes)
+    generate_ai.generate_for_group(client, "industry", "2026-06-11", prior=first)
+    assert client.models.generate_content.call_count == 1
+    assert generate_ai._field_log["industries.brief"]["status"] == "ok"
+
+
+def test_brief_failing_its_check_is_retried_once_and_the_better_answer_kept(monkeypatch, tmp_path):
+    _industry_fixture(monkeypatch, tmp_path)
+    from unittest.mock import MagicMock
+    answers = iter(["- **Tape:** You should buy.", _GOOD_BRIEF])
+    prompts = []
+
+    def _gen(**kw):
+        prompt = kw["contents"]
+        prompts.append(prompt)
+        r = MagicMock()
+        if _BRIEF_MARK in prompt:
+            r.text = next(answers)
+        else:
+            r.text = next(resp for mark, resp in
+                          [(_NOTE_MARK, "**TL;DR:** ok")] + _BRIEFING_ROUTES if mark in prompt)
+        return r
+
+    client = MagicMock()
+    client.models.generate_content.side_effect = _gen
+    result = generate_ai.generate_for_group(client, "industry", "2026-06-11")
+    assert result["brief"] == _GOOD_BRIEF
+    retry = [p for p in prompts if "YOUR PREVIOUS ANSWER" in p]
+    assert len(retry) == 1 and "should" in retry[0] and "exactly 5 bullets" in retry[0]
+
+
+def test_resumed_field_keeps_its_capture_and_gains_a_check(monkeypatch, tmp_path):
+    _industry_fixture(monkeypatch, tmp_path)
+    routes = [(_BRIEF_MARK, _GOOD_BRIEF)] + _BRIEFING_ROUTES
+    existing = {"note": "Trucking up 5.0%"}
+    captures = {"industries.note": {"input_blocks": "ib", "prompt": "perf 5.0", "raw_response": "x"}}
+    result = generate_ai.generate_for_group(_make_routed_client(routes), "industry", "2026-06-11",
+                                            existing=existing, prior_captures=captures)
+    assert generate_ai._capture_log["industries.note"]["input_blocks"] == "ib"
+    assert result["checks"]["note"] == {"figures": 1, "unmatched": []}

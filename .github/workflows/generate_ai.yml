@@ -1,7 +1,10 @@
 name: Generate AI Analysis
 on:
   workflow_run:
-    workflows: ["Daily Snapshot"]
+    # "Daily Picks Scrape" (AI-BRIEF, 2026-12-14): the brief reads picks_latest.csv, which
+    # lands AFTER the EOD snapshot's AI run. The picks run re-triggers this workflow; per-field
+    # prompt signatures make it regenerate only `brief` (1 call), everything else is reused.
+    workflows: ["Daily Snapshot", "Daily Picks Scrape"]
     types: [completed]
   workflow_dispatch:
     inputs:

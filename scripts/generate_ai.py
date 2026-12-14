@@ -27,6 +27,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).parent))
 from delta_config import LOOKBACK_WINDOWS
 import ai_cost  # AI-WALLET: date-aware pricing + actual-cost accounting (reused by AI-NEXT)
+import ai_brief  # AI-BRIEF: Today's brief inputs + figure/advice checks
 
 BASE_DIR = Path(__file__).parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -959,6 +960,42 @@ def _input_risk_radar(group_type: str, snap_df: pd.DataFrame, delta_df: pd.DataF
     return "\n\n".join(p for p in parts if p)
 
 
+def _snap_date(snap_df: pd.DataFrame) -> str:
+    d = snap_df["date"].max() if snap_df is not None and not snap_df.empty else None
+    return d.isoformat() if d is not None and pd.notna(d) else date.today().isoformat()
+
+
+def _input_brief(group_type: str, snap_df: pd.DataFrame, delta_df: pd.DataFrame) -> str:
+    """AI-BRIEF: tape + participation + group leadership + picks/Focus (scripts/ai_brief.py)."""
+    # DATA_DIR (not ai_brief's own) so tests that monkeypatch it stay off the real repo data.
+    return ai_brief.build_brief_inputs(snap_df, delta_df, _snap_date(snap_df), data_dir=DATA_DIR)
+
+
+def build_brief_prompt(group_type: str, snap_df: pd.DataFrame,
+                       delta_df: pd.DataFrame, date_str: str) -> str:
+    """Today's brief (AI-BRIEF, 2026-12-14): five labelled fact bullets for a momentum
+    swing trader, built from what the app's Today, Strength, vs Mkt and Picks tabs show.
+    Checked by ai_brief.brief_problems (figures in the data, no advice, 5 labels) and
+    retried once with the problems listed."""
+    data = _input_brief(group_type, snap_df, delta_df)
+    labels = ", ".join(f"**{s}:**" for s in ai_brief.BRIEF_SECTIONS)
+    return f"""You write the morning-after brief for a long-only momentum swing trader (holds about two weeks; buys leading stocks in leading industry groups) for {date_str}.
+
+Use ONLY the data below. Every number you write must appear in the data. Do not invent tickers, groups or numbers.
+
+Write exactly 5 Markdown bullets, in this order, each starting with its bold label: {labels}
+- **Tape:** the market tape state and what SPY and QQQ did (10-session move, where price sits vs its moving averages).
+- **Participation:** how many of the largest stocks are above their 21EMA now vs 5 sessions earlier.
+- **Leadership:** which industries lead, naming 2-4 from the Rotation and Sustained lists and their sector, and any theme they share (e.g. several from one sector).
+- **Picks:** where the Focus names cluster (industries with several names) and the top 2-3 Focus tickers. Name the picks date only if the data has a NOTE line about it.
+- **Watch:** facts a trader would want flagged: earnings within 10 days, names more than 3 ATR above the 50MA, or a group whose 1-week move runs against its 1-month move. If there is nothing, say so in a few words.
+
+Rules: plain English, the trader's words (Rotation, Focus, 21EMA, 50MA, ATR), no column names. At most 25 words per bullet. State facts only: never tell the reader to buy, sell, avoid, wait, size, trim or set stops, and never say "should" or "consider". No header, no preamble, no closing line.
+
+DATA:
+{data}"""
+
+
 def _build_input_blocks(spec: dict, group_type: str, snap_df, delta_df) -> str:
     """Return the serialized data block for a task — what the model sees, sans instructions."""
     fn = spec.get("input_fn")
@@ -984,7 +1021,13 @@ def _build_prompt(spec: dict, group_type: str, snap_df, delta_df, date_str: str)
 #   rotation_map   × 2                     = 2 calls
 #   watchlist      × 2                     = 2 calls
 #   risk_radar     × 2                     = 2 calls
-#                                  TOTAL   = 9 calls/run × 3 runs/day = ~27/day
+#   brief          × 1 (industry only)     = 1 call (+1 retry if its check fails)
+#                                  TOTAL   = 10-11 calls/run
+#
+# Per-field reuse (AI-BRIEF): a field whose full prompt hashes the same as the one stored
+# in the day's file (`signatures`) is copied, not regenerated. So the extra run the
+# "Daily Picks Scrape" trigger causes regenerates only `brief` (the one field that reads
+# picks), and an unchanged re-trigger costs nothing.
 #
 # The "pulse" task (headline + conviction) was removed 2026-09-23 — not useful
 # display-wise and it was 2 calls/run of pure AI spend for no benefit.  See git
@@ -998,6 +1041,18 @@ def _build_prompt(spec: dict, group_type: str, snap_df, delta_df, date_str: str)
 # collapsed back into one call by merging their prompts and re-adding a combined
 # parser — see git history for the pre-refactor design.
 TASK_SPECS = [
+    {
+        # AI-BRIEF (2026-12-14): top-of-tab "Today's brief". Industries only (one call):
+        # its inputs are market-wide (tape, participation, picks) plus industry leadership.
+        # "check" -> problems list; any problem triggers ONE retry with the list.
+        "name": "brief",
+        "group_types": ("industry",),
+        "build_prompt": build_brief_prompt,
+        "input_fn": _input_brief,
+        "pass_group_type": True,
+        "check": ai_brief.brief_problems,
+        "generation_config": {"temperature": 0.3},
+    },
     {
         "name": "note",
         "group_types": ("sector", "industry"),
@@ -1178,8 +1233,43 @@ def _call_api(client, prompt: str, max_retries: int = 3,
 # Generation
 # ---------------------------------------------------------------------------
 
-def generate_for_group(client, group_type: str, date_str: str, existing=None) -> dict:
+def _prompt_signature(prompt: str) -> str:
+    """Short hash of a field's full prompt (data + instructions). Same prompt -> the field
+    can be reused instead of paying for it again (AI-BRIEF per-field reuse)."""
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()[:16]
+
+
+def _text_of(value) -> str:
+    """The model text a stored field came from (risk_radar is a dict of sections)."""
+    if isinstance(value, dict):
+        return "\n".join(str(v) for v in value.values() if v)
+    return str(value or "")
+
+
+def _retry_prompt(prompt: str, raw: str, problems: list) -> str:
+    return (prompt + "\n\nYOUR PREVIOUS ANSWER:\n" + raw +
+            "\n\nIt had these problems:\n" + "\n".join(f"- {p}" for p in problems) +
+            "\n\nWrite the whole answer again with those fixed, same format.")
+
+
+def generate_for_group(client, group_type: str, date_str: str, existing=None,
+                       prior=None, prior_captures=None) -> dict:
+    """Generate every task for one group type.
+
+    existing: a PARTIAL file being resumed — any field present is kept as-is (legacy
+        resume behaviour, no signature check).
+    prior: the day's last COMPLETE output for this group. A field is copied from it when
+        its stored prompt signature equals today's (inputs and instructions unchanged),
+        so it isn't paid for twice. prior_captures carries that field's Tier-2 capture
+        entry across so the day's provenance/debug files keep it.
+    Adds two bookkeeping keys to the result: `signatures` {task: prompt hash} and
+    `checks` {task: {figures, unmatched}} (ai_brief.figure_check against the prompt).
+    """
     result = dict(existing or {})
+    prior = prior or {}
+    prior_captures = prior_captures or {}
+    sigs = dict(result.get("signatures") or {})
+    checks = dict(result.get("checks") or {})
     key_prefix = "sectors" if group_type == "sector" else "industries"
     snap_df = load_latest_snapshot(group_type)
     delta_df = load_latest_delta(group_type)
@@ -1199,17 +1289,54 @@ def generate_for_group(client, group_type: str, date_str: str, existing=None) ->
         fkey = f"{key_prefix}.{spec['name']}"
         if spec["name"] in result:
             _record_field(fkey, "skipped", was_new=False)
+            # Keep the kept field's capture in today's provenance/debug files: before
+            # AI-BRIEF a resumed run rewrote them with only the new fields, so every kept
+            # card lost its "Behind this" drawer.
+            cap = prior_captures.get(fkey)
+            if cap:
+                _capture_log[fkey] = dict(cap, reused=True)
+                if spec["name"] not in checks and cap.get("prompt"):
+                    checks[spec["name"]] = ai_brief.figure_check(
+                        _text_of(result[spec["name"]]), cap["prompt"])
+            continue
+        input_blocks = _build_input_blocks(spec, group_type, snap_df, delta_df)
+        prompt = _build_prompt(spec, group_type, snap_df, delta_df, date_str)
+        sig = _prompt_signature(prompt)
+        prior_sigs = prior.get("signatures") or {}
+        if spec["name"] in prior and prior.get(spec["name"]) and prior_sigs.get(spec["name"]) == sig:
+            print(f"  [{group_type}] {spec['name']}: inputs unchanged — reusing (no API call).")
+            result[spec["name"]] = prior[spec["name"]]
+            sigs[spec["name"]] = sig
+            if (prior.get("checks") or {}).get(spec["name"]):
+                checks[spec["name"]] = prior["checks"][spec["name"]]
+            _record_field(fkey, "reused", was_new=False)
+            cap = dict(prior_captures.get(fkey) or {"input_blocks": input_blocks, "status": "reused"})
+            cap["reused"] = True
+            _capture_log[fkey] = cap
             continue
         print(f"  [{group_type}] Generating {spec['name']}...")
         t0 = time.monotonic()
-        input_blocks = _build_input_blocks(spec, group_type, snap_df, delta_df)
-        prompt = _build_prompt(spec, group_type, snap_df, delta_df, date_str)
         try:
             call_result = _call_api(
                 client, prompt,
                 generation_config=spec.get("generation_config"),
             )
             raw = call_result.text
+            usages = [call_result.usage]
+            latency = call_result.latency
+            check = spec.get("check")
+            if check:
+                problems = check(raw, input_blocks)
+                if problems:
+                    print(f"  [{group_type}] {spec['name']}: check failed ({'; '.join(problems)}) — retrying once.")
+                    retry = _call_api(client, _retry_prompt(prompt, raw, problems),
+                                      generation_config=spec.get("generation_config"))
+                    usages.append(retry.usage)
+                    latency += retry.latency
+                    # Keep whichever answer has fewer problems (the retry, on a tie).
+                    if len(check(retry.text, input_blocks)) <= len(problems):
+                        raw = retry.text
+            usage = ai_cost.sum_usage(u for u in usages if u) if len(usages) > 1 else usages[0]
             parsed_data = None
             if spec["name"] == "rotation_phase":
                 parsed_data = parse_phase_response(raw)
@@ -1222,13 +1349,15 @@ def generate_for_group(client, group_type: str, date_str: str, existing=None) ->
                 if not parsed_data:
                     raise ValueError(f"{spec['name']} response parsed to no sections")
                 result[spec["name"]] = parsed_data
-            else:  # freeform markdown (note, rotation_map, watchlist) — stored verbatim
+            else:  # freeform markdown (note, rotation_map, watchlist, brief) — stored verbatim
                 result[spec["name"]] = raw.strip()
+            sigs[spec["name"]] = sig
+            checks[spec["name"]] = ai_brief.figure_check(_text_of(result[spec["name"]]), prompt)
             _record_field(fkey, "ok", was_new=True, elapsed=time.monotonic() - t0)
             _record_capture(fkey, input_blocks=input_blocks, prompt=prompt,
                             generation_config=spec.get("generation_config"),
-                            raw=raw, parsed=parsed_data, usage=call_result.usage,
-                            latency=call_result.latency, status="ok")
+                            raw=raw, parsed=parsed_data, usage=usage,
+                            latency=latency, status="ok")
         except DailyQuotaExhaustedError:
             _record_field(fkey, "quota_exhausted", was_new=True, elapsed=time.monotonic() - t0)
             _record_capture(fkey, input_blocks=input_blocks, prompt=prompt,
@@ -1247,6 +1376,10 @@ def generate_for_group(client, group_type: str, date_str: str, existing=None) ->
                             generation_config=spec.get("generation_config"),
                             status="error", latency=time.monotonic() - t0)
 
+    if sigs:
+        result["signatures"] = sigs
+    if checks:
+        result["checks"] = checks
     return result
 
 
@@ -1661,12 +1794,23 @@ def main():
 
     was_incremental = False
     existing_output = {}
+    prior_output = {}
+    prior_captures = {}
+    try:
+        prior_captures = json.loads((CAPTURE_DIR / f"{today}.json").read_text(
+            encoding="utf-8")).get("calls", {})
+    except (OSError, json.JSONDecodeError, AttributeError):
+        prior_captures = {}
 
     if output_path.exists():
         try:
             with open(output_path, encoding="utf-8") as f:
                 candidate = json.load(f)
-            if not _is_complete(candidate):
+            if _is_complete(candidate):
+                # Complete file: regenerate, but let unchanged fields be reused by
+                # prompt signature (AI-BRIEF) instead of paying for them again.
+                prior_output = candidate
+            else:
                 missing = _missing_fields(candidate)
                 print(
                     f"Partial file found ({len(missing)} field(s) missing: {', '.join(missing)})"
@@ -1674,7 +1818,6 @@ def main():
                 )
                 existing_output = candidate
                 was_incremental = True
-            # Complete file: regenerate fresh (always produce up-to-date insights)
         except Exception:
             pass  # existing_output stays {}
 
@@ -1696,7 +1839,8 @@ def main():
         for group_type in ("sector", "industry"):
             key = "sectors" if group_type == "sector" else "industries"
             output[key] = generate_for_group(
-                client, group_type, today, existing=existing_output.get(key, {})
+                client, group_type, today, existing=existing_output.get(key, {}),
+                prior=prior_output.get(key, {}), prior_captures=prior_captures,
             )
 
     except DailyQuotaExhaustedError:
