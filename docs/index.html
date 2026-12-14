@@ -8150,6 +8150,14 @@
         ? `<span class="text-[0.55rem] px-1 rounded bg-amber-900/40 text-amber-400 font-bold ml-1" title="3 up closes in a row, +${bRow.burstAtr.toFixed(1)} ATR over 3 days — Focus score cut ${Math.round(burstPenaltyFrac(r) * 100)}% (chasing risk)">3-up +${bRow.burstAtr.toFixed(1)} ATR</span>`
         : '';
 
+      // THEME-RADAR-PICKS (owner yes 2026-12-14): display-only chip when the stock's own industry
+      // started a new burst wave in the radar's last RADAR_NEW_WAVE_SESSIONS sessions (same rule
+      // as the Today line and the Radar view). A fact, not a score input.
+      const waveStart = pickWaveStart(r.Industry);
+      const waveChip = waveStart
+        ? `<span class="pick-wave-chip text-[0.55rem] px-1 rounded bg-amber-900/30 text-amber-300 font-bold ml-1" title="${escapeHtml(r.Industry)}: new burst wave since ${posFmtDate(waveStart)} (${RADAR_MIN_NAMES}+ of its largest stocks up 4%+ in 3 sessions, after ${RADAR_QUIET_SESSIONS} quiet sessions)">⚡ wave ${(() => { const [, m, d] = waveStart.split('-'); return `${+m}/${+d}`; })()}</span>`
+        : '';
+
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
       // since both call renderPickRow().
@@ -8307,7 +8315,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -8585,9 +8593,24 @@
       return false;
     }
 
+    // Industry → new-wave start date from the radar (radarNewWaves), cached per radar file.
+    let _pickWaves = { ref: null, map: {} };
+    function pickWaveStart(industry) {
+      const data = state.radarData || state.radarWaves;
+      if (!data || !industry) return null;
+      if (_pickWaves.ref !== data) {
+        const map = {};
+        for (const w of radarNewWaves(data, 'industry')) map[w.name] = w.start;
+        _pickWaves = { ref: data, map };
+      }
+      return _pickWaves.map[industry] || null;
+    }
+
     function renderPicks() {
       const el = document.getElementById('picks-list');
       if (!el) return;
+      // THEME-RADAR-PICKS: the small radar_waves.json feeds the ⚡ wave chip; re-render once it lands.
+      if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(() => { if (state.tab === 'picks') renderPicks(); });
 
       // Best-effort — so a row's quick-add button (renderPickRow) knows whether a ticker is
       // already watched instead of always showing "+ Watch". See ensureWatchlistLoaded().

@@ -672,3 +672,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** smallest theme first; ≤ `LOOKUP_THEMES_OPEN` (3) open, more behind "In N Finviz themes".
   3 = `THEME_MAX_SHARED` in `scripts/theme_breadth.py` (stocks in 4+ themes are dropped from theme breadth).
 - **User one-liner:** "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today."
+
+## ⚡ wave chip on Picks (THEME-RADAR-PICKS, 2026-12-14, client-side)
+- **Source:** `radar_waves.json` (or `radar_recent.json`), `radarNewWaves()`: the stock's own
+  Industry had its first burst day after `RADAR_QUIET_SESSIONS` (20) quiet ones within the last
+  `RADAR_NEW_WAVE_SESSIONS` (5). Display only; not a Focus score input.
+- Study context (stays here, not in the app): `knowledge/theme-radar-study-2026-12.md` § Picks split.
