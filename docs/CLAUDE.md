@@ -636,10 +636,12 @@ The PWA's **What's New** hub reads `docs/releases.json`. Release versions use th
 releases on the same calendar day, append `.N` (e.g. `2026.06.21.1`, `2026.06.21.2`).
 When you ship a user-facing change, do **all three** of these in the same PR:
 
-1. **Prepend** a new entry to `releases.json` `releases[]` (newest-first): `version`
+1. **Prepend** a new entry to `releases.json` `releases[]` (newest-first) **or fold into the
+   newest one** (see § Writing What's New and Guide copy below): `version`
    (`YYYY.MM.DD` or `YYYY.MM.DD.N` for same-day releases), `date`, `title`, `tag`
    (`feature|fix|data|improvement`), optional
-   `tab` (deep-links the entry to a tab), and a short user-facing `notes[]`.
+   `tab` (deep-links the entry to a tab), and a short user-facing `notes[]`. Folding = add a
+   bullet to the newest entry and give it the new `version`/`date`, so the dot still fires.
 2. **Update** the top-level `current` to the new `version` (this drives the unseen-update
    dot). `tests/test_guide_releases.py` asserts `current === releases[0].version`.
 3. **Bump** `CACHE` in `docs/sw.js` (e.g. `finviz-v10` → `v11`) so the new shell +
@@ -661,6 +663,48 @@ When you ship a user-facing change, do **all three** of these in the same PR:
 > drift. If you add a metric, add its `GUIDE` entry too — the anti-drift test enforces that
 > every "why this matters" link targets a real `GUIDE` id.
 
+## Writing What's New and Guide copy (HUB-READ, owner 2026-12-14)
+
+The owner stopped reading both: 135 release entries (8 on Dec 11 alone) and Guide details up
+to 1,400 characters. Copy is for a trader glancing at a phone, not a changelog for engineers.
+`tests/test_guide_releases.py` enforces the numbers below (constants at the bottom of the file).
+
+**What's New: one entry per thing a user would notice.**
+- **New entry** only for a new view, tab, chip, filter, bucket or alert, or a change to how a
+  number is computed or what a label means. Everything else (fixes, renames, layout, copy,
+  a moved button) **folds into the newest entry** if it's from the last 7 days: add one bullet,
+  set that entry's `version`/`date` to today. Max 2 entries per date (test).
+- **Title** ≤ 60 chars, names the thing: "Rotation map on vs Mkt", not "Improvements".
+- **Bullets** ≤ 6 per entry, ≤ 140 chars each (test). One fact per bullet: what you'll see and
+  where. Start with a tab name and colon (`"Picks: ..."`, labels in `RELEASE_NOTE_TABS`) and
+  the app turns it into a button that opens the tab.
+- **Leave out:** the why behind a bug ("the previous update stopped..."), internal names
+  (`regime_short_long`, constants, phase/issue ids), exact thresholds unless the user sets or
+  reads them, and examples longer than a few words. If it takes a paragraph, it belongs in the
+  Guide entry, and the bullet can say "see Guide".
+- **Fixes:** one bullet per entry, comma-separated: "Fixes: no false Stale after holidays, ...".
+- **Roll-up:** once entries are older than ~4 weeks, merge a week (or a month, once a month is
+  over) into one entry titled "Week of Dec 7: ..." (or just the theme, under its month header),
+  keeping the last `version` of that span. Full pre-rewrite history:
+  `knowledge/changelog/releases-full-2026-06-09_to_2026-12-14.json`.
+- Notes stay plain strings (an old app shell escapes them as text).
+
+**Guide: closed row = what it means; open = how it's worked out.**
+- `oneLiner` ≤ 170 chars (shown on the closed row, clamped to 2 lines): what the number tells
+  you, in words. Still copied verbatim from `knowledge/moaty-metrics.md`.
+- `detail` = 1–3 bullets, ≤ 420 chars total (test): the formula in plain words and the limits
+  that change how you read it. No column names, constants, phase tags or history ("replaces
+  the old ..."); those live in `knowledge/moaty-metrics.md`.
+- Each entry's `tabs[]` sets the chips it appears under and the "On [tab]" buttons. Metrics
+  shown only on Morning cards go under `morning`.
+- Facts only (root CLAUDE.md § The app shows facts): no advice. Study findings only where the
+  owner said yes (run_rank, burst_3up).
+- Legend: `guideLegendSections()`, one accordion per visual, tagged with its tabs. Thresholds
+  read the live constants.
+- **Today line (GUIDE-LIVE):** `GUIDE_LIVE` maps a metric to a getter over the latest
+  industries delta rows; the opened entry shows today's highest and lowest industry (ties
+  counted, not named). Add a row there when a new group-level number gets a Guide entry.
+
 ## "Start Here" intro — `WELCOME` constant and first-run carousel
 
 The **Start Here** hub section and the first-run full-screen carousel both draw from the
@@ -680,7 +724,8 @@ intro.
 **`INTRO_KEY` versioning (currently `fvt_intro_seen_v3`, `docs/index.html`):** bump the
 suffix only when the intro content changes substantially enough that existing users
 should see it again (e.g. a new tab added, a new slide, a major rewrite — v2 added the
-Picks tab, v3 added the vs Mkt tab + the Focus-picks slide). Minor copy edits do **not**
+Picks tab, v3 added the vs Mkt tab + the Focus-picks slide). Adding Morning and Positions
+to the tour (2026-12-14) did not bump it: both tabs were already in use. Minor copy edits do **not**
 warrant a bump — they don't justify re-nagging users who already dismissed it. Record
 any bump as a `feat:` commit with an explicit rationale; do not bump silently. Keep this
 note's version number current — it drifted out of sync with the code once already.
