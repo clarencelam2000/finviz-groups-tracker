@@ -142,3 +142,23 @@ class TestTaxonomy:
     def test_older_dates_and_missing_map_ignored(self):
         assert vd.check_taxonomy("x", self._df(), {"Gold", "Silver"}) == []   # "Old Name" is older
         assert vd.check_taxonomy("x", self._df(), set()) == []                # no map file
+
+
+# THEME-RADAR-FEED: radar arrays must line up with `dates` (the PWA indexes by position).
+def test_radar_shape_ok_and_members_ignored():
+    obj = {"dates": ["2026-12-10", "2026-12-11"],
+           "baskets": {"industry": {"A": {"burst": [1, 2], "idx": [100, 101], "members": ["X", "Y", "Z"]}}}}
+    assert vd.check_radar_shape("r", obj) == []
+
+
+def test_radar_shape_flags_short_series_and_bad_dates():
+    obj = {"dates": ["2026-12-10", "2026-12-11"], "baskets": {"theme": {"B": {"surge": [1]}}}}
+    errs = vd.check_radar_shape("r", obj)
+    assert errs and "theme/B.surge has 1 values for 2 dates" in errs[0]
+    assert vd.check_radar_shape("r", {"dates": []}) == ["r: no dates"]
+    assert vd.check_radar_shape("r", {"dates": ["2026-12-11", "2026-12-10"]}) == ["r: dates not ascending"]
+
+
+def test_radar_shape_bad_baskets_fail_cleanly():
+    assert "baskets is not" in vd.check_radar_shape("r", {"dates": ["a"], "baskets": []})[0]
+    assert "is not an object" in vd.check_radar_shape("r", {"dates": ["a"], "baskets": {"industry": {"A": [1]}}})[0]

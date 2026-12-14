@@ -216,6 +216,36 @@ def check_latest_slice(latest: pd.DataFrame, history: pd.DataFrame) -> list[str]
     return errors
 
 
+# Per-session arrays in radar_recent.json / radar_waves.json (scripts/theme_radar.py COUNT_KEYS
+# + n, lead_n, idx). Add a key here when theme_radar.py adds a dated series.
+RADAR_SERIES_KEYS = ("n", "lead_n", "burst", "lead", "lag", "bonde", "surge", "idx")
+
+
+def check_radar_shape(label: str, obj: dict) -> list[str]:
+    """THEME-RADAR-FEED: every per-basket array lines up with `dates` (the PWA indexes them
+    by position, so a short array silently shifts every reading). `members` is a ticker list,
+    not a series, so only RADAR_SERIES_KEYS are checked."""
+    dates = obj.get("dates") if isinstance(obj, dict) else None
+    if not isinstance(dates, list) or not dates:
+        return [f"{label}: no dates"]
+    if dates != sorted(dates):
+        return [f"{label}: dates not ascending"]
+    errs = []
+    all_baskets = obj.get("baskets", {})
+    all_baskets = {} if all_baskets is None else all_baskets
+    if not isinstance(all_baskets, dict) or not all(isinstance(v, dict) for v in all_baskets.values()):
+        return [f"{label}: baskets is not {{kind: {{name: series}}}}"]
+    for kind, baskets in all_baskets.items():
+        for name, b in baskets.items():
+            if not isinstance(b, dict):
+                errs.append(f"{label}: {kind}/{name} is not an object")
+                continue
+            for key, arr in b.items():
+                if key in RADAR_SERIES_KEYS and isinstance(arr, list) and len(arr) != len(dates):
+                    errs.append(f"{label}: {kind}/{name}.{key} has {len(arr)} values for {len(dates)} dates")
+    return errs[:10]
+
+
 def check_append_only(label: str, base: pd.DataFrame, head: pd.DataFrame, key: list[str]) -> list[str]:
     """No date present at the base may disappear, and no older date may lose rows.
 
@@ -344,11 +374,15 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
             errors.append(f"sessions/{name}: more than one date {sorted(set(df['date']))}")
 
     # --- JSON files the PWA and agents parse ---
-    for p in sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json")):
+    for p in (sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json"))
+              + sorted((d / "themes").glob("*.json"))):
         try:
-            json.loads(p.read_text())
+            obj = json.loads(p.read_text())
         except json.JSONDecodeError as e:
             errors.append(f"{p.relative_to(root)}: invalid JSON ({e})")
+            continue
+        if p.name in ("radar_recent.json", "radar_waves.json"):
+            errors += check_radar_shape(str(p.relative_to(root)), obj)
 
     # --- append-only vs base ---
     if base:
