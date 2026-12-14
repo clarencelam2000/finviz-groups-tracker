@@ -1191,6 +1191,9 @@
         { id: 'rank_floor', label: '1/3/6mo ranks (rank floor)', tabs: ['lookup'],
           oneLiner: "The best and worst of this group's 1-, 3- and 6-month ranks today. The worse one is its floor: low means strong on all three, not just one.",
           detail: ["Shown as #best–#worst. Ranks are by return over each window, #1 = best of all groups."] },
+        { id: 'rank_chart', label: 'Week rank chart', tabs: ['lookup'],
+          oneLiner: "Where this group's 1-week return has ranked among all groups each session. Higher on the chart is better; the shaded band is the top quarter.",
+          detail: ["Solid line: week rank. Dashed: month rank, which moves slower. Pills pick 1, 3 or 6 months.","Strip under it: green when the group's 1-month return beat the S&P 500 that session, red when not. A tall cell = that gap was its best in 20 sessions.","Tap a day to read it. Drag from one day to another to see how far the rank moved between them."] },
         { id: 'rotation_phase', label: 'Rotation phase (AI)', tabs: ['ai'],
           oneLiner: "An AI read of where the market is in its cycle — Early, Mid, or Late Cycle, or Defensive — based on which sectors are leading.",
           detail: ["Written each night from the sector numbers. The strip shows the last 14 days."] },
@@ -5320,127 +5323,241 @@
       return { score, quality, factors };
     }
 
-    // Weekly-rank history for one group, oldest→newest, capped at the last
-    // `cap` trading days. Reads the retained full delta history (deltaAll).
-    function groupRankHistory(name, groupKey, cap = 30) {
+    // ── Lookup rank chart (LOOKUP-CHART, 2026-12-14) ─────────────────────────────
+    // Replaced the 48px "Week rank · last 30d" sparkline. Display-only constants:
+    //  - RANK_CHART_RANGES: range pills, in trading sessions (1M = 21, 3M = 63, 6M = 126).
+    //  - RANK_CHART_DEFAULT: range on first open; the user's last pick is saved under
+    //    RANK_CHART_RANGE_KEY (localStorage) and applies to every Lookup chart.
+    //  - RANK_CHART_TOP_FRACTION: the shaded band = top quarter of the pack
+    //    (rank <= ceil(n × 0.25), e.g. #1–#36 of 144, #1–#3 of 11). A position fact, no verdict.
+    //  - RANK_CHART_PLOT_PX: plot height in CSS px (the old sparkline was 48).
+    const RANK_CHART_RANGES = [{ key: '1M', sessions: 21 }, { key: '3M', sessions: 63 }, { key: '6M', sessions: 126 }];
+    const RANK_CHART_DEFAULT = '3M';
+    const RANK_CHART_RANGE_KEY = 'fvt_rank_chart_range_v1';
+    const RANK_CHART_TOP_FRACTION = 0.25;
+    const RANK_CHART_PLOT_PX = 120;
+
+    // Daily history for one group, oldest→newest, from the retained full delta history
+    // (deltaAll): week rank (the line), month rank (dashed line), rs_month (1-month return
+    // minus SPY's, the strip under the chart) and rs_new_high (rs_month at its 20-session high).
+    function groupRankRows(name, groupKey) {
       if (!name) return [];
       const all = (state.data[groupKey] && state.data[groupKey].deltaAll) || [];
-      const pts = all
+      return all
         .filter(r => r.name === name && r.date)
-        .map(r => ({ date: r.date, rank: pf(r.rank_week) }))
-        .filter(p => p.rank !== null)
+        .map(r => ({ date: r.date, wk: pf(r.rank_week), mo: pf(r.rank_month), rs: pf(r.rs_month), hi: pf(r.rs_new_high) === 1 }))
+        .filter(p => p.wk !== null)
         .sort((a, b) => a.date.localeCompare(b.date));
-      return pts.slice(-cap);
     }
 
-    // Inline SVG sparkline of weekly rank over time. Y is inverted so a rising
-    // line = improving rank (rank 1 is best). Returns '' when too few points.
-    // padRight is wider than padX/padY so the #lo/#hi range labels get clear
-    // space instead of crowding the plotted line at the right edge.
-    let sparkIdSeq = 0;
-    function rankSparkline(points, n) {
-      if (!points || points.length < 2) return '';
-      const W = 168, H = 48, padX = 2, padRight = 20, padY = 6;
-      const plotW = W - padX - padRight;
-      const ranks = points.map(p => p.rank);
-      let lo = Math.min(...ranks), hi = Math.max(...ranks);
-      if (hi === lo) { hi += 1; lo -= 1; } // flat series → centered line
-      const x = i => padX + (i * plotW) / (points.length - 1);
-      // invert: best rank (low number) → top of the chart
-      const y = r => padY + ((r - lo) / (hi - lo)) * (H - 2 * padY);
-      const coords = points.map((p, i) => `${x(i).toFixed(1)},${y(p.rank).toFixed(1)}`);
-      const last = points[points.length - 1];
-      const first = points[0];
-      const improving = last.rank <= first.rank; // lower (better) or equal
+    // Pure: chart geometry + facts for the last `sessions` rows. Coordinates are 0–100
+    // (percent of the plot box) so the SVG (preserveAspectRatio="none") and the HTML
+    // overlays (dots, labels, scrub cursor) share one space. Y is a FIXED 1..n scale (not
+    // auto-ranged) so the line shows where the group sits in the whole pack; rank 1 at top.
+    function rankChartModel(rows, n, sessions) {
+      const pts = (rows || []).slice(-sessions);
+      if (pts.length < 2) return null;
+      const maxRank = Math.max(n || 0, ...pts.map(p => p.wk), ...pts.map(p => p.mo || 0));
+      const N = Math.max(2, maxRank);
+      const PAD = 5;
+      const y = r => PAD + ((r - 1) / (N - 1)) * (100 - 2 * PAD);
+      const x = i => (i * 100) / (pts.length - 1);
+      const out = pts.map((p, i) => ({ ...p, x: +x(i).toFixed(2), y: +y(p.wk).toFixed(2), ym: p.mo === null ? null : +y(p.mo).toFixed(2) }));
+      const first = out[0], last = out[out.length - 1];
+      let best = out[0], worst = out[0];
+      for (const p of out) { if (p.wk < best.wk) best = p; if (p.wk > worst.wk) worst = p; }
+      const topCut = Math.max(1, Math.ceil(N * RANK_CHART_TOP_FRACTION));
+      const daysInTop = out.filter(p => p.wk <= topCut).length;
+      const rsKnown = out.filter(p => p.rs !== null);
+      return {
+        pts: out, N, topCut, first, last, best, worst, y,
+        change: first.wk - last.wk,          // + = moved up (rank 1 is best)
+        daysInTop,
+        beatDays: rsKnown.filter(p => p.rs > 0).length,
+        rsDays: rsKnown.length,
+        highDays: out.filter(p => p.hi).length,
+      };
+    }
+
+    function rankChartRangeKey() {
+      try { const v = localStorage.getItem(RANK_CHART_RANGE_KEY); if (RANK_CHART_RANGES.some(r => r.key === v)) return v; } catch (_) {}
+      return RANK_CHART_DEFAULT;
+    }
+
+    // Rank chart block for a Lookup group card. Returns '' when < 2 sessions of history.
+    function rankSparkline(name, groupKey, n, rangeKey) {
+      rangeKey = rangeKey || rankChartRangeKey();
+      const range = RANK_CHART_RANGES.find(r => r.key === rangeKey) || RANK_CHART_RANGES[1];
+      const rows = groupRankRows(name, groupKey);
+      const m = rankChartModel(rows, n, range.sessions);
+      if (!m) return '';
+      const { pts, N, topCut, first, last, best } = m;
+      const improving = last.wk <= first.wk;
       const stroke = improving ? '#34d399' : '#f87171';
-      const span = `last ${points.length}d`;
-      // Range labels: #lo (best, top) and #hi (worst, bottom). Rendered as HTML overlay
-      // text, NOT inside the SVG — the SVG uses preserveAspectRatio="none" so its viewBox
-      // scales width/height independently (height 1:1 via h-12, width stretched ~2-3x to
-      // fill the card); an in-SVG <text> gets stretched along with everything else and
-      // reads as squashed/distorted. Plain HTML text in the reserved padRight gutter is
-      // real CSS pixels, immune to that distortion. Omit on flat series since lo/hi are
-      // synthetic ±1 values.
-      const isFlat = Math.max(...points.map(p => p.rank)) === Math.min(...points.map(p => p.rank));
-      // top-2/bottom-2 (not top-0/bottom-0): the wrapper carries py-2 padding to enlarge
-      // the touch/scrub hit area (see the enlarged-hit-area comment below), which pushes
-      // the SVG's visual top/bottom edges in by 8px — these labels align to those edges,
-      // not the padding box's outer edge.
-      const rangeLabelsHtml = isFlat ? '' :
-        `<span class="absolute top-2 right-0 text-[0.55rem] leading-none text-slate-600">#${lo}</span>` +
-        `<span class="absolute bottom-2 right-0 text-[0.55rem] leading-none text-slate-600">#${hi}</span>`;
-
-      // Scrub/tooltip support (`window.sparkScrub`/`window.sparkEnd` below):
-      // each point's pixel position + raw date/rank travels with the markup
-      // via a data attribute so the touch handler needs no extra lookup.
-      const sparkId = `spark-${++sparkIdSeq}`;
-      const scrubPoints = points.map((p, i) => ({ d: p.date, r: p.rank, x: +x(i).toFixed(2), y: +y(p.rank).toFixed(2) }));
-      const pointsAttr = JSON.stringify(scrubPoints).replace(/"/g, '&quot;');
-
+      const line = pts.map(p => `${p.x},${p.y}`).join(' ');
+      const moPts = pts.filter(p => p.ym !== null);
+      const moLine = moPts.length >= 2 ? moPts.map(p => `${p.x},${p.ym}`).join(' ') : '';
+      const yTop = m.y(1), yCut = m.y(topCut + 0.5);
+      const mid = Math.round((N + 1) / 2);
+      const grid = [1, topCut, mid, N].filter((v, i, a) => a.indexOf(v) === i);
+      const gridLines = grid.map(r => `<line x1="0" x2="100" y1="${m.y(r).toFixed(2)}" y2="${m.y(r).toFixed(2)}" stroke="#334155" stroke-width="1" stroke-dasharray="2,3" vector-effect="non-scaling-stroke" />`).join('');
+      // Gutter labels; a grid label too close to the last-value pill is dropped.
+      const gutter = grid
+        .filter(r => Math.abs(m.y(r) - last.y) > 11)
+        .map(r => `<span class="absolute right-0 text-[0.6rem] leading-none text-slate-500" style="top:${m.y(r).toFixed(1)}%;transform:translateY(-50%)">#${r}</span>`).join('')
+        + `<span class="absolute right-0 text-[0.65rem] leading-none font-semibold px-1 py-0.5 rounded text-slate-900" style="top:${last.y}%;transform:translateY(-50%);background:${stroke}">#${last.wk}</span>`;
+      const dot = (p, cls, extra = '') => `<span class="absolute rounded-full pointer-events-none ${cls}" style="left:${p.x}%;top:${p.y}%;transform:translate(-50%,-50%);${extra}"></span>`;
+      // Best-in-window marker, only when today isn't (tied for) the best.
+      const bestHtml = best.wk < last.wk
+        ? dot(best, 'w-2 h-2 border border-slate-200 bg-slate-900')
+          + `<span class="absolute text-[0.55rem] leading-none text-slate-300 bg-slate-800/80 px-0.5 rounded pointer-events-none whitespace-nowrap" style="left:${best.x}%;top:${best.y}%;transform:translate(${best.x > 70 ? 'calc(-100% - 7px)' : '7px'},-50%)">best #${best.wk}</span>`
+        : '';
+      // Strip: one cell per session, rs_month > 0 (beat S&P over 1mo) green, ≤ 0 red,
+      // unknown grey. Days with rs_new_high (rs_month at its 20-session high) are drawn full
+      // height and a shade brighter. That can happen while still behind S&P (a tall red cell:
+      // the gap is the narrowest in 20 sessions).
+      // Each cell is centred on its session's x so it lines up with the line above it.
+      const cw = 100 / (pts.length - 1);
+      const cells = pts.map((p, i) => {
+        const fill = p.rs === null ? '#334155' : p.rs > 0 ? (p.hi ? '#34d399' : '#047857') : (p.hi ? '#dc2626' : '#7f1d1d');
+        const h = p.hi ? 100 : 60;
+        return `<rect x="${(p.x - cw * 0.43).toFixed(3)}" y="${100 - h}" width="${(cw * 0.86).toFixed(3)}" height="${h}" fill="${fill}" />`;
+      }).join('');
+      const pointsAttr = escapeHtml(JSON.stringify(pts.map(p => ({ d: p.date, w: p.wk, m: p.mo, rs: p.rs, hi: p.hi ? 1 : 0, x: p.x, y: p.y }))));
+      const chg = m.change;
+      const chgHtml = chg === 0 ? '<span class="text-slate-400">unchanged</span>'
+        : `<span class="${chg > 0 ? 'text-emerald-400' : 'text-red-400'}">${chg > 0 ? '▲' : '▼'}${Math.abs(chg)}</span>`;
+      const pills = RANK_CHART_RANGES.map(r => {
+        const on = r.key === range.key;
+        return `<button type="button" class="rc-range min-w-[2.5rem] px-2 py-1.5 rounded-md text-[0.65rem] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-slate-200'}" aria-pressed="${on}" onclick="window.__rankChartRange(this,'${r.key}')">${r.key}</button>`;
+      }).join('');
+      const span = pts.length < range.sessions ? `${pts.length} sessions (all history)` : `${pts.length} sessions`;
+      const midPt = pts[Math.floor((pts.length - 1) / 2)];
+      const rsLine = m.rsDays
+        ? `beat S&P ${m.beatDays}/${m.rsDays}${m.highDays ? ` · RS 20-session high ${m.highDays}` : ''}`
+        : '';
       return `
-        <div class="pt-0.5">
-          <div class="flex justify-between items-baseline mb-0.5">
-            <span class="text-[0.6rem] uppercase tracking-wider text-slate-500">Week rank · ${span}</span>
-            <span class="text-[0.6rem] text-slate-500">${n ? `of ${n}` : ''}</span>
+        <div class="rc-card pt-1" data-name="${escapeHtml(encodeURIComponent(name))}" data-group="${groupKey}" data-n="${n || ''}">
+          <div class="flex justify-between items-center gap-2">
+            <div class="min-w-0">
+              <div class="text-[0.6rem] uppercase tracking-wider text-slate-500">Week rank${guideInfoBtn('rank_chart')}</div>
+              <div class="text-xs text-slate-300 whitespace-nowrap">#${first.wk} → #${last.wk} ${chgHtml} <span class="text-slate-500">over ${range.key}</span></div>
+            </div>
+            <div class="flex gap-0.5 bg-slate-900/60 rounded-lg p-0.5 shrink-0" role="group" aria-label="Chart range">${pills}</div>
           </div>
-          <!-- py-2 -my-2: enlarges the pointer/touch hit area to ~64px tall (48px SVG + 8px
-               top/bottom) without adding visible layout height — the negative margin cancels
-               the padding's contribution to the surrounding flow. The scrub logic only reads
-               x-position, so a taller-than-the-line hit target is safe and improves drag
-               reliability on touch. Neighboring rows have no click handlers of their own, so
-               the small overlap doesn't steal taps from anything. -->
-          <div class="relative select-none py-2 -my-2" id="${sparkId}" data-points="${pointsAttr}" data-w="${W}" data-h="${H}" data-n="${n || ''}"
+          <div class="rc-wrap relative select-none mt-1.5 cursor-crosshair" style="touch-action:pan-y" data-points="${pointsAttr}" data-n="${n || ''}"
             onpointerdown="window.sparkScrub(event, this)" onpointermove="window.sparkScrub(event, this)"
-            onpointerup="window.sparkEnd(this)" onpointerleave="window.sparkEnd(this)" onpointercancel="window.sparkEnd(this)">
-            <div class="spark-tip hidden absolute px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-[0.6rem] whitespace-nowrap pointer-events-none z-10" style="top:-2px; transform:translate(-50%,-100%)"></div>
-            ${rangeLabelsHtml}
-            <svg viewBox="0 0 ${W} ${H}" class="w-full h-12" preserveAspectRatio="none" aria-hidden="true">
-              <line class="spark-guide hidden" y1="0" y2="${H}" stroke="#64748b" stroke-width="0.75" stroke-dasharray="1.5,1.5" vector-effect="non-scaling-stroke" />
-              <polyline fill="none" stroke="${stroke}" stroke-width="1.5"
-                stroke-linejoin="round" stroke-linecap="round" points="${coords.join(' ')}" />
-              <circle class="spark-last" cx="${x(points.length - 1).toFixed(1)}" cy="${y(last.rank).toFixed(1)}" r="2" fill="${stroke}" />
-              <circle class="spark-cursor hidden" r="2.5" fill="#e2e8f0" stroke="${stroke}" stroke-width="1.2" />
-            </svg>
+            onpointerup="window.sparkEnd(this, event)" onpointerleave="window.sparkEnd(this, event)" onpointercancel="window.sparkEnd(this, event)">
+            <div class="flex gap-1.5">
+              <div class="rc-plot relative flex-1" style="height:${RANK_CHART_PLOT_PX}px">
+                <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full overflow-visible" preserveAspectRatio="none" aria-hidden="true">
+                  <rect x="0" y="${(yTop - 3).toFixed(2)}" width="100" height="${(yCut - yTop + 3).toFixed(2)}" fill="#2dd4bf" fill-opacity="0.07" />
+                  ${gridLines}
+                  ${moLine ? `<polyline fill="none" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1.25" stroke-dasharray="3,3" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${moLine}" />` : ''}
+                  <polyline fill="none" stroke="${stroke}" stroke-width="2.25" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round" points="${line}" />
+                </svg>
+                ${bestHtml}
+                ${dot(last, 'w-2.5 h-2.5 ring-2 ring-slate-800', `background:${stroke}`)}
+                <div class="spark-range hidden absolute top-0 bottom-0 bg-slate-300/10 border-x border-slate-400/40 pointer-events-none"></div>
+                <div class="spark-guide hidden absolute top-0 bottom-0 w-px bg-slate-400/70 pointer-events-none"></div>
+                <span class="spark-cursor hidden absolute w-3 h-3 rounded-full bg-slate-100 pointer-events-none" style="transform:translate(-50%,-50%);border:2px solid ${stroke}"></span>
+                <div class="spark-tip hidden absolute top-0 px-2 py-1 rounded-md bg-slate-900/95 border border-slate-600 text-[0.65rem] leading-snug whitespace-nowrap pointer-events-none z-10 shadow-lg" style="transform:translate(-50%,-105%)"></div>
+              </div>
+              <div class="relative w-9 shrink-0" style="height:${RANK_CHART_PLOT_PX}px">${gutter}</div>
+            </div>
+            ${m.rsDays ? `<div class="flex gap-1.5 mt-1.5"><svg viewBox="0 0 100 100" class="flex-1 h-2.5" preserveAspectRatio="none" aria-hidden="true">${cells}</svg><div class="w-9 shrink-0 text-[0.55rem] leading-[0.625rem] text-slate-500">vs S&P</div></div>` : ''}
+            <div class="flex gap-1.5 mt-1"><div class="flex-1 flex justify-between text-[0.6rem] text-slate-500"><span>${posFmtDate(first.date)}</span><span>${posFmtDate(midPt.date)}</span><span>${posFmtDate(last.date)}</span></div><div class="w-9 shrink-0"></div></div>
           </div>
+          <div class="flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5 text-[0.6rem] text-slate-500">
+            <span><span style="color:${stroke}">━</span> Week rank</span>
+            <span><span class="text-teal-300/40">▮</span> top ¼ (#1–#${topCut})</span>
+            ${moLine ? '<span><span class="text-slate-400">┅</span> Month rank</span>' : ''}
+            ${m.rsDays ? '<span><span class="text-emerald-600">▮</span>/<span class="text-red-800">▮</span> beat S&P (1mo)</span><span>tall = 1mo RS at 20-session high</span>' : ''}
+          </div>
+          <div class="text-[0.6rem] text-slate-500 mt-0.5">Sessions in top ¼ ${m.daysInTop}/${pts.length}${rsLine ? ` · ${rsLine}` : ''}</div>
+          <div class="text-[0.6rem] text-slate-600">${span} · tap a day, or drag to measure a move</div>
         </div>`;
     }
 
-    // Touch/drag scrub for the rank sparkline above, mirroring the iOS Stocks
-    // app: dragging along the line snaps a cursor + vertical guide to the
-    // nearest data point and shows its date/rank in a floating tip. Pointer
-    // events (not touch-only) so mouse hover on desktop works the same way.
+    // Range pill: re-render only this chart block (no full Lookup re-render) and save the pick.
+    window.__rankChartRange = function (btn, key) {
+      const card = btn.closest('.rc-card');
+      if (!card) return;
+      try { localStorage.setItem(RANK_CHART_RANGE_KEY, key); } catch (_) {}
+      const html = rankSparkline(decodeURIComponent(card.dataset.name), card.dataset.group, +card.dataset.n || null, key);
+      if (html) card.outerHTML = html;
+    };
+
+    // Touch/drag scrub, like the iOS Stocks app: the cursor snaps to the nearest session and
+    // a tip shows its week/month rank and 1mo return vs S&P. touch-action:pan-y on the
+    // wrapper lets a sideways drag scrub while an up/down swipe still scrolls the page (the
+    // old sparkline had no touch-action, so iOS took any drag as a scroll and cancelled the
+    // scrub). On touch the tip stays after the finger lifts, so a plain tap reads a day; a
+    // tap anywhere else clears it. Mouse: hover shows it, leaving hides it.
     function sparkScrub(evt, wrapper) {
-      evt.preventDefault();
-      const pts = JSON.parse(wrapper.dataset.points.replace(/&quot;/g, '"'));
+      const plot = wrapper.querySelector('.rc-plot');
+      if (!plot) return;
+      if (!wrapper._pts) wrapper._pts = JSON.parse(wrapper.dataset.points);
+      const pts = wrapper._pts;
       if (!pts.length) return;
-      const W = +wrapper.dataset.w, n = wrapper.dataset.n;
-      const rect = wrapper.getBoundingClientRect();
-      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
-      const svgX = ((clientX - rect.left) / rect.width) * W;
-      // Nearest point by x distance in SVG-unit space.
-      let nearest = pts[0], bestDist = Infinity;
-      for (const p of pts) {
-        const d = Math.abs(p.x - svgX);
-        if (d < bestDist) { bestDist = d; nearest = p; }
-      }
+      if (evt.type === 'pointermove' && evt.pointerType !== 'mouse' && !wrapper._down) return;
+      if (evt.type === 'pointerdown') { wrapper._down = true; wrapper._startIdx = null; }
+      const rect = plot.getBoundingClientRect();
+      const xPct = Math.min(100, Math.max(0, ((evt.clientX - rect.left) / rect.width) * 100));
+      let nearest = pts[0], bestDist = Infinity, idx = 0;
+      pts.forEach((p, i) => { const d = Math.abs(p.x - xPct); if (d < bestDist) { bestDist = d; nearest = p; idx = i; } });
+      const prev = idx > 0 ? pts[idx - 1] : null;
+      // Drag-to-measure: the session under the finger at pointerdown anchors a range; once the
+      // drag reaches another session the tip shows the rank move between the two.
+      if (evt.type === 'pointerdown') wrapper._startIdx = idx;
+      const startIdx = wrapper._down && wrapper._startIdx !== null && wrapper._startIdx !== undefined ? wrapper._startIdx : null;
+      const rangeEl = wrapper.querySelector('.spark-range');
+      const n = wrapper.dataset.n;
       const guide = wrapper.querySelector('.spark-guide');
       const cursor = wrapper.querySelector('.spark-cursor');
       const tip = wrapper.querySelector('.spark-tip');
-      guide.setAttribute('x1', nearest.x); guide.setAttribute('x2', nearest.x);
-      guide.classList.remove('hidden');
-      cursor.setAttribute('cx', nearest.x); cursor.setAttribute('cy', nearest.y);
-      cursor.classList.remove('hidden');
-      tip.textContent = `${posFmtDate(nearest.d)} · #${nearest.r}${n ? ` of ${n}` : ''}`;
-      // Clamp so the centered tip (translate -50%) never clips past either edge.
-      const leftPct = Math.min(90, Math.max(10, (nearest.x / W) * 100));
-      tip.style.left = `${leftPct}%`;
-      tip.classList.remove('hidden');
+      guide.style.left = `${nearest.x}%`; guide.classList.remove('hidden');
+      cursor.style.left = `${nearest.x}%`; cursor.style.top = `${nearest.y}%`; cursor.classList.remove('hidden');
+      const dayChg = prev ? prev.w - nearest.w : 0;
+      const chg = dayChg ? ` <span class="${dayChg > 0 ? 'text-emerald-400' : 'text-red-400'}">${dayChg > 0 ? '▲' : '▼'}${Math.abs(dayChg)}</span>` : '';
+      const rs = nearest.rs === null || nearest.rs === undefined ? ''
+        : `<div class="text-slate-400">vs S&P (1mo) <span class="${nearest.rs > 0 ? 'text-emerald-400' : 'text-red-400'}">${nearest.rs > 0 ? '+' : ''}${nearest.rs.toFixed(1)}pp</span>${nearest.hi ? ' · <span class="text-emerald-300">20-session high</span>' : ''}</div>`;
+      if (startIdx !== null && startIdx !== idx) {
+        const a = pts[Math.min(startIdx, idx)], z = pts[Math.max(startIdx, idx)];
+        const mv = a.w - z.w;
+        rangeEl.style.left = `${a.x}%`; rangeEl.style.width = `${z.x - a.x}%`; rangeEl.classList.remove('hidden');
+        const mvHtml = mv === 0 ? '<span class="text-slate-300">no change</span>'
+          : `<span class="${mv > 0 ? 'text-emerald-400' : 'text-red-400'} font-medium">${mv > 0 ? '▲' : '▼'}${Math.abs(mv)}</span>`;
+        const rsMv = a.rs !== null && a.rs !== undefined && z.rs !== null && z.rs !== undefined
+          ? `<div class="text-slate-400">vs S&P (1mo) ${a.rs > 0 ? '+' : ''}${a.rs.toFixed(1)} → ${z.rs > 0 ? '+' : ''}${z.rs.toFixed(1)}pp</div>` : '';
+        tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(a.d)} → ${posFmtDate(z.d)}</span> · ${Math.abs(idx - startIdx)} sessions</div>`
+          + `<div><span class="text-white font-medium">Wk #${a.w} → #${z.w}</span> ${mvHtml}</div>${rsMv}`;
+      } else {
+        rangeEl?.classList.add('hidden');
+        tip.innerHTML = `<div><span class="text-slate-400">${posFmtDate(nearest.d)}</span> · <span class="text-white font-medium">Wk #${nearest.w}</span>${n ? `<span class="text-slate-500"> of ${n}</span>` : ''}${chg}${nearest.m !== null && nearest.m !== undefined ? ` · <span class="text-slate-300">Mo #${nearest.m}</span>` : ''}</div>${rs}`;
+      }
+      tip.classList.remove('hidden'); // measure after un-hiding (a hidden tip has width 0)
+      // Clamp so the centred tip never runs off either edge of the plot.
+      const halfPct = rect.width ? Math.min(50, ((tip.offsetWidth / 2 + 2) / rect.width) * 100) : 20;
+      tip.style.left = `${Math.min(100 - halfPct, Math.max(halfPct, nearest.x))}%`;
+      wrapper.classList.add('rc-active');
     }
-    function sparkEnd(wrapper) {
+    function sparkHide(wrapper) {
       wrapper.querySelector('.spark-guide')?.classList.add('hidden');
       wrapper.querySelector('.spark-cursor')?.classList.add('hidden');
       wrapper.querySelector('.spark-tip')?.classList.add('hidden');
+      wrapper.querySelector('.spark-range')?.classList.add('hidden');
+      wrapper.classList.remove('rc-active');
     }
+    function sparkEnd(wrapper, evt) {
+      wrapper._down = false;
+      // Hide when the mouse leaves, or when a touch turned into a page scroll (pointercancel).
+      // Touch pointerleave fires right after a lift, so it must not hide the tip.
+      if (evt && (evt.type === 'pointercancel' || (evt.pointerType === 'mouse' && evt.type === 'pointerleave'))) sparkHide(wrapper);
+    }
+    document.addEventListener('pointerdown', e => {
+      document.querySelectorAll('.rc-wrap.rc-active').forEach(w => { if (!w.contains(e.target)) sparkHide(w); });
+    });
     window.sparkScrub = sparkScrub;
     window.sparkEnd = sparkEnd;
 
@@ -5623,7 +5740,7 @@
         ? `<div class="flex justify-between items-center text-xs"><span class="text-slate-400">vs S&P${guideInfoBtn('rs_spreads')}</span><span class="flex items-center gap-1.5">${rsMonthChip}${rsBeats}</span></div>`
         : '';
 
-      const spark = rankSparkline(groupRankHistory(name, groupKey), n);
+      const spark = rankSparkline(name, groupKey, n);
       const { floor, best, chip } = convictionInfo(delta, n, snap, allSnaps);
       const chipHtml = chip
         ? `<span class="text-[0.6rem] px-1.5 py-0.5 rounded border ${chip.cls}">${chip.text}</span>`

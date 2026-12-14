@@ -189,6 +189,14 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   The old one-liner said "the lowest it has dropped to", which read as a low point over
   time; it is today's worst of the three windows.
 
+## Week rank chart (Lookup, LOOKUP-CHART 2026-12-14, client-side)
+- **Source:** `rank_week`, `rank_month`, `rs_month`, `rs_new_high` from the full
+  `deltas.csv` history (`groupRankRows` / `rankChartModel` / `rankSparkline` in `docs/index.html`).
+- **Display:** fixed 1..n scale (rank 1 at top), shaded top quarter
+  (`RANK_CHART_TOP_FRACTION` 0.25), 1M/3M/6M pills (21/63/126 sessions, choice saved),
+  daily beat-S&P strip, tap to read a day, drag to measure the move between two days.
+- **User one-liner:** "Where this group's 1-week return has ranked among all groups each session. Higher on the chart is better; the shaded band is the top quarter."
+
 ## rs_day / rs_week / rs_month / rs_quarter / rs_half / rs_year / rs_ytd
 - **Source:** `compute_for_group` (`scripts/compute_deltas.py`). Raw RS spreads:
   `group_perf_X − SPY_perf_X` per matching timeframe. SPY data from
