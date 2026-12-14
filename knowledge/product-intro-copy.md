@@ -50,11 +50,12 @@ Added 2026-07-03: Picks/Focus has become the product's flagship surface (group s
 
 ---
 
-## Slide 5 — Your 10 tabs
+## Slide 5 — Your 11 tabs
 
 | Tab | Description |
 |-----|-------------|
 | Today | Every group ranked by current strength. |
+| Themes | Inside each group: how many of its stocks are bursting, surging on volume or trending, and what share is above its averages. |
 | Movers | Biggest rank climbers and fallers. |
 | Momentum | Broad strength scores and the Rotation view. |
 | Strength | Proven, sustained leaders. |
@@ -64,6 +65,8 @@ Added 2026-07-03: Picks/Focus has become the product's flagship surface (group s
 | Picks | Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first. |
 | Morning | How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET. |
 | Positions | Your logged trades: stop, risk and P&L, updated each evening. Sign-in required. |
+
+Themes added 2026-12-14 (THEME-RADAR-TAB): Radar and Participation moved off Strength into their own tab.
 
 Morning and Positions added 2026-12-14 (HUB-READ): both tabs shipped in Aug 2026 but the tour still said 8 tabs.
 

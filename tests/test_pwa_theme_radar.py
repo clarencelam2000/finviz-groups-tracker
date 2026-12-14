@@ -21,14 +21,16 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const [facts, wave, nm] = eval(
+const [facts, wave, nm, newWaves] = eval(
     grab('const RADAR_MIN_NAMES', '    // Thresholds for the Rotation view')
   + grab('function radarFacts', '    // "How the theme unfolds" chart')
-  + ';[radarFacts, radarWaveText, radarName]');
+  + grab('    function radarNewWaves', '    function openThemesView')
+  + ';[radarFacts, radarWaveText, radarName, radarNewWaves]');
 const inp = JSON.parse(process.argv[2]);
 const out = {};
 if (inp.b) { out.f = facts(inp.b); out.text = wave(out.f, inp.dates); }
 if (inp.names) out.name = nm(inp.names, inp.sym);
+if (inp.data) out.waves = newWaves(inp.data, inp.kind);
 console.log(JSON.stringify(out));
 """
 
@@ -120,7 +122,16 @@ def _payload():
             "baskets": {"industry": {"Semiconductors": hot, "Gold": cold}, "theme": {"Robotics": cold}}}
 
 
-def test_strength_radar_view_renders_and_expands(static_server):
+@node_only
+def test_new_waves_lists_fresh_waves_only():
+    data = _payload()
+    out = _run({"data": data, "kind": "industry"})
+    assert out["waves"] == [{"name": "Semiconductors", "start": data["dates"][-1], "burst": 3}]
+    assert _run({"data": data, "kind": "theme"})["waves"] == []
+    assert _run({"data": {"dates": [], "baskets": {}}, "kind": "industry"})["waves"] == []
+
+
+def test_themes_radar_view_renders_and_expands(static_server):
     body = json.dumps(_payload())
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -130,12 +141,13 @@ def test_strength_radar_view_renders_and_expands(static_server):
         page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true')")
         page.route("**/radar_recent.json", lambda r: r.fulfill(body=body, content_type="application/json"))
         page.goto(static_server(ROOT / "docs").url, wait_until="domcontentloaded")
-        page.evaluate("switchTab('strength')")
-        page.click('.strength-view-btn[data-view="radar"]')
+        page.click('.tab-btn[data-tab="themes"]')
         page.wait_for_selector(".radar-row")
+        assert page.locator("#themes-intro-box").count() == 1
+        assert page.locator('.strength-view-btn[data-view="radar"]').count() == 0
         rows = page.locator(".radar-row")
         assert rows.first.get_attribute("data-name") == "Semiconductors"  # most bursting first
-        text = page.inner_text("#strength-list")
+        text = page.inner_text("#themes-list")
         assert "New burst waves" in text and "NaN" not in text and "undefined" not in text
         page.click('.radar-row-btn[data-name="Semiconductors"]')
         page.wait_for_selector(".radar-member")
@@ -145,5 +157,45 @@ def test_strength_radar_view_renders_and_expands(static_server):
         assert "leading" in detail and "lagging" in detail
         page.click('.radar-kind-btn[data-kind="theme"]')
         page.wait_for_selector('.radar-row[data-name="Robotics"]')
+        assert not errors, errors
+        b.close()
+
+
+def test_trader_filter_sort_and_prefs_persist(static_server):
+    body = json.dumps(_payload())
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        page = b.new_page(viewport={"width": 390, "height": 844})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true')")
+        page.route("**/radar_recent.json", lambda r: r.fulfill(body=body, content_type="application/json"))
+        url = static_server(ROOT / "docs").url
+        page.goto(url, wait_until="domcontentloaded")
+        # Today: one line naming the new wave; tapping it opens Themes with the row open
+        page.wait_for_selector("#today-radar-line .today-wave-chip")
+        assert "Semiconductors" in page.inner_text("#today-radar-line")
+        page.click("#today-radar-line .today-wave-chip")
+        page.wait_for_function("() => document.querySelector('.tab-btn.tab-active').dataset.tab === 'themes'")
+        page.wait_for_selector('.radar-row[data-name="Semiconductors"] .radar-member')
+        # Martin Luk: only the Leading/Lagging read, sorted by Leading %, no burst waves strip
+        page.click('.radar-trader-btn[data-trader="luk"]')
+        sorts = page.eval_on_selector_all(".radar-sort-btn", "els => els.map(e => e.dataset.sort)")
+        assert sorts == ["lead", "name"]
+        assert page.eval_on_selector(".radar-sort-btn.bg-slate-600", "e => e.dataset.sort") == "lead"
+        assert page.locator(".radar-wave-chip").count() == 0
+        assert "Martin Luk" in page.inner_text(".radar-trader-note")
+        assert "Burst" not in page.inner_text(".radar-legend")
+        # Saved: survives a reload
+        page.reload(wait_until="domcontentloaded")
+        page.click('.tab-btn[data-tab="themes"]')
+        page.wait_for_selector(".radar-row")
+        assert page.eval_on_selector(".radar-trader-btn.bg-sky-600", "e => e.dataset.trader") == "luk"
+        # Back to All: every column and the waves strip return
+        page.click('.radar-trader-btn[data-trader="all"]')
+        assert page.locator(".radar-wave-chip").count() == 1
+        # Participation sub-view lives on Themes too
+        page.click('.themes-view-btn[data-tview="participation"]')
+        assert page.eval_on_selector(".themes-view-btn.bg-slate-600", "e => e.dataset.tview") == "participation"
         assert not errors, errors
         b.close()

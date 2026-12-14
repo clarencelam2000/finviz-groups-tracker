@@ -925,3 +925,6 @@ Preview for the owner: https://claude.ai/artifact/P4yyc6MNzVx91AQSVELCt1 (source
 **Open question for owner:** default Radar sort ◆ surge instead of ⚡ burst (recommended, mild).
 
 **Next:** THEME-RADAR-LIVE (first Actions run), THEME-RADAR-PICKS (owner yes needed), THEME-RADAR-AI, THEME-RADAR-FEED, THEME-RADAR-PIT.
+
+**Follow-up in the same PR (owner "Sure yes", 2026-12-14):** Themes tab after Today (Radar + Participation moved off Strength; Strength keeps Sustained / All Green), intro card with trader attribution, trader pills (picking one shows only that trader's columns and sort; burst-wave strip only where ⚡ shows), saved sort/trader/sub-view (`RADAR_PREFS_KEY`), a Today "New burst waves" line (`radarNewWaves()`, nothing when none). Default sort stays ⚡ (R test ranked fresh bursts above surges). Kind toggle now reads "Industries / Finviz themes" so "Themes" isn't used twice. Tour says 11 tabs; `smoke_live.py` TABS gained `themes`. Today now lazy-loads `radar_recent.json` (~630 KB) for the line.
+
