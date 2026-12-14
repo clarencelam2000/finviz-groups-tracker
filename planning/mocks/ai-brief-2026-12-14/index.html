@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI daily brief preview</title>
+<meta name="claude:search" content="Preview of a new AI daily brief for a stock market tracking app: five short fact bullets on the market tape, participation, leading industry groups, stock picks and things to watch. Shows phone screenshots of the AI tab and the Lookup tab, a sample brief and how every number the AI writes is checked against its data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--band:#0b1f4b;--ink:light-dark(#111827,#e5e9f2);--mute:light-dark(#4b5563,#9aa6bf);--panel:light-dark(#f3f5f9,#0e1a3a);--line:light-dark(#dfe3ea,#1d2b52);--acc:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:24px;margin-bottom:12px}
+header{background:var(--band);color:#fff;padding:36px 16px 32px}
+header p{color:#c9d3ea;max-width:68ch;margin:12px 0 0}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+header .w{padding:0}
+section{padding:32px 0;border-bottom:1px solid var(--line)}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:start}
+figure{margin:0;background:var(--panel);border-radius:14px;padding:12px}
+figure img{width:100%;height:auto;border-radius:8px;display:block}
+figcaption{font-size:14px;color:var(--mute);margin-top:8px}
+.brief{background:var(--panel);border-radius:14px;padding:16px 18px;max-width:72ch}
+.brief p{margin:0 0 10px}.brief b{color:var(--acc)}
+.nums{display:flex;flex-wrap:wrap;gap:24px;margin:8px 0 16px}
+.nums div{font-size:14px;color:var(--mute)}
+.nums strong{display:block;font:700 36px/1.1 "Red Hat Display",sans-serif;color:var(--ink)}
+.nums .a strong{color:var(--acc)}
+ul{padding-left:20px;max-width:72ch}li{margin:6px 0}
+.small{font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div class="w">
+<h1>The AI tab now opens with a five-line daily brief, and every number is checked</h1>
+<p>Tape, participation, leading groups, where the Focus picks cluster, and what to watch. Before this, the AI saw only group metrics: no SPY, no breadth, no picks.</p>
+</div></header>
+
+<div class="w">
+<section>
+<h2>What it looks like (phone, Dec 11 data)</h2>
+<div class="shots">
+<figure><img src="brief.jpg" alt="AI tab with the Daily brief card: Tape, Participation and Leadership bullets"><figcaption>AI tab. Each label opens the tab its facts come from; group names open Lookup.</figcaption></figure>
+<figure><img src="lookup.jpg" alt="Lookup tab for a group showing an In the AI notes card"><figcaption>Lookup: a group now shows what the AI wrote about it that day.</figcaption></figure>
+</div>
+<p class="small">Screenshots from a local copy of the app with a brief generated on Dec 11 data. The live app gets its first brief after the next evening run.</p>
+</section>
+
+<section>
+<h2>The brief, as Gemini wrote it</h2>
+<div class="brief">
+<p><b>Tape:</b> The tape is Trending down. SPY dropped 3.2% over 10 sessions, sitting 2.8% below its 20MA, 5.8% below its 50MA, and 4.1% below its 200MA. QQQ sits 7.0% below its 50MA.</p>
+<p><b>Participation:</b> 31% of the largest stocks trade above their 21EMA, compared to 59% five sessions earlier. Only 23% hold above their 10SMA.</p>
+<p><b>Leadership:</b> Communication Services dominates Rotation with Entertainment and Advertising Agencies. Industrials feature via Aerospace &amp; Defense in Rotation and Consulting Services in Sustained leaders.</p>
+<p><b>Picks:</b> Top 25 Focus names cluster in Aerospace &amp; Defense (5), Medical Distribution (4), Entertainment (3) and Telecom Services (3). Top three: AMX, VZ, CAH.</p>
+<p><b>Watch:</b> No top 25 Focus names report earnings within 10 days or trade over 3 ATR above their 50MA. Resorts &amp; Casinos gained 2.6% on the week despite a 3.5% monthly drop.</p>
+</div>
+<p class="small">Lightly trimmed for this page. Under the card: "✓ All 30 figures found in the data".</p>
+</section>
+
+<section>
+<h2>Every figure is checked against the data the AI was given</h2>
+<div class="nums">
+<div class="a"><strong>30 / 30</strong>figures in this brief found</div>
+<div><strong>1,940</strong>figures checked in the last 10 days of AI notes</div>
+<div><strong>1</strong>real miss among them (0.467 on Dec 2)</div>
+</div>
+<ul>
+<li>Each AI card gets a small chip: green "all N figures found", or amber with the numbers it couldn't find.</li>
+<li>The brief is also checked for advice words (buy, avoid, size, stops…) and its five labels. A failing answer is retried once.</li>
+</ul>
+</section>
+
+<section>
+<h2>Cost</h2>
+<ul>
+<li>One more call per evening run (about $0.001), plus a rerun after the picks land: only the brief regenerates, everything else is reused for free.</li>
+<li>Reruns on unchanged data now cost nothing per card, not just for whole runs.</li>
+<li>Testing this today spent about $0.02 of Gemini credit.</li>
+</ul>
+</section>
+</div>
+</body>
+</html>
