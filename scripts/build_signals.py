@@ -49,7 +49,24 @@ import pandas as pd
 # history.picks_history_files lists the month files. latest_signals.json is unchanged.
 # 2.1 (2026-12-11, BENCH-ETF-3): manifest gains `notes` (plain-text caveats per history
 # file; first one: backfilled benchmark rows carry perf_* only). Additive.
-SCHEMA_VERSION = "2.1"
+SCHEMA_VERSION = "2.2"
+
+# Theme files for the manifest's `themes` block (THEME-RADAR-FEED). Paths are repo-relative.
+THEMES_FILES = {
+    "breadth": "data/themes/breadth.csv",
+    "breadth_recent_industry": "data/themes/breadth_recent.json",
+    "breadth_recent_theme": "data/themes/breadth_recent_theme.json",
+    "radar_recent": "data/themes/radar_recent.json",
+    "radar_waves": "data/themes/radar_waves.json",
+    "industry_members": "data/themes/industry_members.json",
+    "theme_members": "data/themes/theme_members.json",
+}
+THEMES_NOTE = (
+    "Per industry and Finviz theme: % of the largest members above SMA(10)/EMA(21) (breadth) and "
+    "daily counts of bursting, Leading/Lagging, +15% in 10 sessions and volume-surge members "
+    "(radar, last 130 sessions, arrays aligned with `dates`). Past days use today's member lists "
+    "(survivorship). radar_recent.json `coverage` gives the share of members priced."
+)
 
 # Caveats an external agent needs before reading a history file. Keyed like `history`.
 # Plain text, facts only. Edit here when a file gains a known gap or backfill.
@@ -224,6 +241,11 @@ def build_manifest(industries: pd.DataFrame, sectors: pd.DataFrame,
             "picks_history_files": list(history_files or []),
             "picks_latest": "data/picks/picks_latest.csv",
         },
+        # THEME-RADAR-FEED (2.2): stock-level reads per industry / Finviz theme. DERIVED files
+        # (rewritten each run, not append-only) except breadth.csv (upsert). Members are today's
+        # lists applied to past days (survivorship), see THEMES_NOTE.
+        "themes": dict(THEMES_FILES),
+        "themes_note": THEMES_NOTE,
         # Known gaps/backfills per history file (keys match `history`). Read before use.
         "notes": dict(HISTORY_NOTES),
         # Config constants a consumer needs to DERIVE display bands itself, so we never

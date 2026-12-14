@@ -135,3 +135,13 @@ def test_manifest_notes_keyed_like_history_and_name_the_backfill():
     assert "perf_*" in bench and "2026-11-04" in bench and "QQQ/IWM" in bench
     m["notes"]["benchmark_snapshots"] = "mutated"
     assert bs.HISTORY_NOTES["benchmark_snapshots"] != "mutated"  # copy, not the constant
+
+
+def test_manifest_themes_block_points_at_real_files():
+    # THEME-RADAR-FEED (schema 2.2): every themes path exists in the repo.
+    root = Path(__file__).resolve().parent.parent
+    m = bs.build_manifest(pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), "b", None)
+    assert m["themes"]["radar_recent"] == "data/themes/radar_recent.json"
+    assert "survivorship" in m["themes_note"]
+    for rel in m["themes"].values():
+        assert (root / rel).exists(), rel
