@@ -6,6 +6,7 @@ sector/industry classification plus profile metadata, so both the PWA and the
 Streamlit dashboard can join it to the performance CSVs.
 
 ```
+GET /bars?t=AAPL   → { symbol, bars: { d, o, h, l, c, v }, fetched_at }   (1y daily, Yahoo)
 GET /lookup?t=AAPL → { symbol, company_name, finviz_sector, finviz_industry,
                        industry_confidence, market_cap_b, exchange, image, ... }
 GET /health        → { status, timestamp, kv_ok }
@@ -199,6 +200,23 @@ done
 ```
 
 ---
+
+## `GET /bars?t=TICKER` — daily bars for the Lookup setup card (LOOKUP-SETUP, 2026-12-14)
+
+Proxies Yahoo's public chart endpoint (`range=1y&interval=1d`, no key) because Yahoo sends no
+CORS header. Returns `{ symbol, bars: { d:[YYYY-MM-DD], o, h, l, c, v }, fetched_at }`, oldest
+first, exchange-local dates, null-close bars dropped (`barsFromChart`). Cached in the edge
+Cache API for `BARS_CACHE_SECONDS` (900); not KV, whose free plan allows 1,000 writes a day.
+Errors come back as HTTP 200 JSON like `/lookup`: `bad_symbol`, `ticker_not_found`,
+`rate_limited`, `upstream_unavailable`, `upstream_timeout`, `no_bars`. Share classes map to
+Yahoo's dash form (`BRK.B` → `BRK-B`). All math is client-side (`computeStockSetup` in
+`docs/index.html`).
+
+> **Known gap:** whether Yahoo serves Cloudflare's egress IPs wasn't testable before deploy
+> (no remote preview from a cloud session). Check after the deploy:
+> `curl "https://finviz-ticker-lookup.salmonbaby8.workers.dev/bars?t=SPY" | head -c 300`.
+> If it returns `rate_limited`/`upstream_unavailable`, the Lookup card shows "Price history
+> didn't load" + Retry and nothing else breaks (SPRINT LOOKUP-SETUP-LIVE).
 
 ## Operational endpoints (TICKER-4 / Phase 5)
 
