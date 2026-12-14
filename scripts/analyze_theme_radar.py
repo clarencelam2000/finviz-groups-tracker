@@ -22,8 +22,13 @@ Rules (all known at the signal close):
   random5         control: 5 random baskets per date (seeded)
   crowd_<a>-<b>   leading share in [a, b)% (crowding curve)
 
+Picks mode (--picks): every (date, ticker) in our picks history, its forward return from the
+close of the session after the pick, minus the mean of that day's picks (per-date first, then
+across dates), split by its industry's radar counts that day and by the stock's own flags.
+
 Usage:
     python scripts/analyze_theme_radar.py --bars-cache DIR [--json OUT] [--since YYYY-MM-DD]
+    python scripts/analyze_theme_radar.py --bars-cache DIR --picks
 """
 from __future__ import annotations
 
@@ -155,11 +160,82 @@ def finviz_industry_excess(h: int) -> pd.DataFrame:
     return forward_excess(P.sort_index() / 100, h)
 
 
+def picks_study(C, V, flags, baskets, cache_dir, regime=None, horizons=(5, 10)) -> dict:
+    """Picks split by their industry's radar state and their own flags (see module doc)."""
+    import picks_store
+    df = picks_store.load_history_df(ROOT / "data/picks/history", usecols=["date", "ticker", "group"])
+    df = df.drop_duplicates(["date", "ticker"])
+    extra = sorted({yahoo_symbol(t) for t in df.ticker.unique()} - set(C.columns))
+    add = {}
+    for s_ in extra:
+        pl = fetch_one(s_, cache_dir=cache_dir)
+        b = bars_from_chart(pl) if pl else None
+        if b is not None:
+            add[s_] = b
+    if add:
+        C = C.join(pd.DataFrame({k: b["close"] for k, b in add.items()}), how="left")
+        V = V.join(pd.DataFrame({k: b["volume"] for k, b in add.items()}), how="left")
+        flags = name_flags(C, V)
+    ind = baskets["industry"]
+    mem = {b: [c for c in dict.fromkeys(yahoo_symbol(t) for t in v) if c in C.columns] for b, v in ind.items()}
+    cnt = {k: pd.DataFrame({b: flags[k][c].sum(axis=1) for b, c in mem.items() if c}) for k in ("burst", "surge")}
+    bd = cnt["burst"] >= MIN_NAMES
+    wave_start = bd & ~bd.shift(1).rolling(QUIET, min_periods=1).max().fillna(0).astype(bool)
+    new_wave = wave_start.rolling(5, min_periods=1).max().fillna(0).astype(bool)
+    L = np.log1p(C.pct_change(fill_method=None))
+    out = {}
+    rows = []
+    for d, t, g in zip(pd.to_datetime(df.date), df.ticker, df.group):
+        sym = yahoo_symbol(t)
+        if sym not in C.columns or d not in C.index or g not in cnt["burst"].columns:
+            continue
+        i = C.index.get_loc(d)
+        rec = {"date": d, "sym": sym,
+               "g_surge": int(cnt["surge"].at[d, g]), "g_burst": int(cnt["burst"].at[d, g]),
+               "g_new_wave": bool(new_wave.at[d, g]),
+               "s_burst": bool(flags["burst"].at[d, sym]), "s_surge": bool(flags["surge"].at[d, sym]),
+               "s_lead": bool(flags["lead"].at[d, sym]), "s_lag": bool(flags["lag"].at[d, sym])}
+        for h in horizons:
+            w = L[sym].iloc[i + 2:i + 2 + h]
+            rec[f"f{h}"] = float(w.sum()) if len(w) == h and w.notna().all() else np.nan
+        rows.append(rec)
+    R = pd.DataFrame(rows)
+    buckets = {
+        "all": R.index == R.index,
+        "group surge 3+": R.g_surge >= 3, "group surge 5+": R.g_surge >= 5, "group surge 0": R.g_surge == 0,
+        "group burst day": R.g_burst >= MIN_NAMES, "group no burst": R.g_burst < MIN_NAMES,
+        "group new wave (5d)": R.g_new_wave,
+        "stock burst": R.s_burst, "stock surge": R.s_surge,
+        "stock Leading": R.s_lead, "stock Lagging": R.s_lag, "stock Mediocre": ~R.s_lead & ~R.s_lag,
+        "stock burst + group burst day": R.s_burst & (R.g_burst >= MIN_NAMES),
+        "stock surge + group surge 3+": R.s_surge & (R.g_surge >= 3),
+    }
+    for h in horizons:
+        col = f"f{h}"
+        ex = R[col] - R.groupby("date")[col].transform("mean")
+        res = {}
+        for name, m in buckets.items():
+            sub = pd.DataFrame({"date": R.date[m], "ex": ex[m]}).dropna()
+            pdm = sub.groupby("date").ex.mean()
+            r_ = {"rows": int(len(sub)), "dates": int(len(pdm)),
+                  "mean_pp": round(float(np.expm1(pdm.mean()) * 100), 2) if len(pdm) else None,
+                  "pos_dates": round(float((pdm > 0).mean() * 100)) if len(pdm) else None}
+            if regime is not None and len(pdm):
+                up = regime.reindex(pdm.index).fillna(False).astype(bool)
+                for lab, mk in (("up", up), ("down", ~up)):
+                    r_[lab] = (round(float(np.expm1(pdm[mk].mean()) * 100), 2) if mk.any() else None, int(mk.sum()))
+            res[name] = r_
+        out[h] = res
+    out["span"] = [str(R.date.min().date()), str(R.date.max().date())]
+    return out
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--bars-cache", type=Path, required=True)
     ap.add_argument("--json", type=Path)
     ap.add_argument("--since", default=None, help="score only signal dates on/after this date")
+    ap.add_argument("--picks", action="store_true", help="split our picks by their group's radar state")
     args = ap.parse_args(argv)
 
     baskets = load_baskets()
@@ -176,6 +252,16 @@ def main(argv=None) -> int:
     V = V.drop(columns="SPY")
     regime = (spy > spy.rolling(50).mean())
     flags = name_flags(C, V)
+    if args.picks:
+        res = picks_study(C, V, flags, baskets, args.bars_cache, regime)
+        print(f"picks {res['span']}: forward return minus the mean of that day's picks (pp)")
+        for h in (5, 10):
+            print(f"-- {h} sessions")
+            for k, r in res[h].items():
+                print(f"  {k:32s} rows {r['rows']:6d} dates {r['dates']:4d}  mean {r['mean_pp']!s:>6}pp  pos-dates {r['pos_dates']}%  up {r.get('up')} down {r.get('down')}")
+        if args.json:
+            args.json.write_text(json.dumps(res, indent=1, default=str))
+        return 0
     dates = C.index[WARMUP:]
     if args.since:
         dates = dates[dates >= pd.Timestamp(args.since)]
