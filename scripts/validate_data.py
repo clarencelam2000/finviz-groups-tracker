@@ -231,7 +231,8 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
     if dates != sorted(dates):
         return [f"{label}: dates not ascending"]
     errs = []
-    all_baskets = obj.get("baskets") or {}
+    all_baskets = obj.get("baskets", {})
+    all_baskets = {} if all_baskets is None else all_baskets
     if not isinstance(all_baskets, dict) or not all(isinstance(v, dict) for v in all_baskets.values()):
         return [f"{label}: baskets is not {{kind: {{name: series}}}}"]
     for kind, baskets in all_baskets.items():
