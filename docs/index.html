@@ -3690,13 +3690,14 @@
       const trailChips = Object.keys(ROTMAP_TRAILS).map(Number)
         .map(t => chip('data-rotmap-trail', t, `${t} sessions`, t === trail)).join('');
       const sectorChips = isInd && sectors.length
-        ? `<div class="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 mb-2">${['All', ...sectors].map(s => chip('data-rotmap-sector', s, s, s === sector)).join('')}</div>`
+        ? `<div id="rotmap-sectors" class="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 mb-2">${['All', ...sectors].map(s => chip('data-rotmap-sector', s, s, s === sector)).join('')}</div>`
         : '';
       const fmtD = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
       // Quadrant changes over the trail (first plotted point → today).
       const ORDER = ['leading', 'emerging', 'weakening', 'lagging'];   // list order of the destination
       const moved = names.map(n => ({ n, from: shown[n][0].key, to: shown[n][shown[n].length - 1].key, y: shown[n][shown[n].length - 1].y }))
-        .filter(m => m.from !== m.to)
+        // Only groups present at the start of the trail, so "since <date>" is true for every row.
+        .filter(m => m.from !== m.to && shown[m.n][0].date === dates[0])
         .sort((a, b) => ORDER.indexOf(a.to) - ORDER.indexOf(b.to) || b.y - a.y);
       // Long lists (All industries can be 60+) show the first ROTMAP_MOVED_SHOWN with a "show all".
       const movedRow = m => `
@@ -3720,6 +3721,10 @@
         <p class="text-xs text-slate-500 mt-2">${names.length} ${isInd ? 'industries' : 'sectors'} · trail ${fmtD(dates[0])} → ${fmtD(dates[dates.length - 1])}${ROTMAP_TRAILS[trail] > 1 ? `, a dot every ${ROTMAP_TRAILS[trail]} sessions` : ''}${crowded ? ' · pick a sector to see trails and names' : ''} · tap a dot to highlight its trail</p>
         <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-4 mb-1">Changed quadrant since ${fmtD(dates[0])} (${moved.length})</h3>
         <div id="rotmap-moved" class="rounded-xl px-3 py-1 bg-slate-800 border border-slate-700">${movedHtml}</div>`;
+      // Re-render rebuilds the chip row at scrollLeft 0; bring the chosen sector back into view.
+      const secRow = container.querySelector('#rotmap-sectors');
+      const secOn  = secRow && secRow.querySelector('.bg-slate-600');
+      if (secRow && secOn) secRow.scrollLeft = Math.max(0, secOn.offsetLeft - secRow.offsetLeft - TAB_SCROLL_MARGIN_PX);
       const svgEl = container.querySelector('#rotmap-svg');
       if (svgEl) svgEl.addEventListener('click', e => {
         const g = e.target.closest('[data-rotmap-name]');
