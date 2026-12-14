@@ -3550,7 +3550,9 @@
 
     // Name facts for today from radar_recent.json's positional `names` table.
     function radarName(data, sym) {
-      const row = (data.names || {})[sym];
+      // names are keyed by the Yahoo symbol (BRK.B → BRK-B)
+      const key = String(sym || '').toUpperCase().replace(/\./g, '-');
+      const row = (data.names || {})[key];
       if (!row) return null;
       const o = {};
       (data.name_fields || []).forEach((k, i) => { o[k] = row[i]; });
@@ -3671,7 +3673,7 @@
       const lmgBar = f => {
         if (!f.leadN) return '<span class="w-12 text-center text-[10px] text-slate-600">—</span>';
         const pc = v => (v / f.leadN * 100).toFixed(1);
-        return `<span class="w-12 flex h-2 rounded overflow-hidden bg-slate-700" title="Leading ${f.lead} · Mediocre ${f.mid} · Lagging ${f.lag}"><span class="bg-emerald-500" style="width:${pc(f.lead)}%"></span><span class="bg-slate-500" style="width:${pc(f.mid)}%"></span><span class="bg-red-500/80" style="width:${pc(f.lag)}%"></span></span>`;
+        return `<span class="w-12 flex h-2 rounded overflow-hidden bg-slate-700" title="Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}"><span class="bg-emerald-500" style="width:${pc(f.lead)}%"></span><span class="bg-slate-500" style="width:${pc(f.mid)}%"></span><span class="bg-red-500/80" style="width:${pc(f.lag)}%"></span></span>`;
       };
       const waveLine = f => radarWaveText(f, dates);
       const list = shown.map(r => {
@@ -6006,8 +6008,8 @@
             <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Radar today ${guideInfoBtn('theme_radar')}</span>
             <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" onclick="__openRadar(this.dataset.g)">Radar ›</button>
           </div>
-          <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst}</span> bursting · <span class="text-sky-400">◆ ${f.surge}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde}</span> +15% in 10d</div>
-          <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead} · Mediocre ${f.mid} · Lagging ${f.lag}${wave}</div>
+          <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst ?? '—'}</span> bursting · <span class="text-sky-400">◆ ${f.surge ?? '—'}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde ?? '—'}</span> +15% in 10d</div>
+          <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}${wave}</div>
           ${meLine}
         </div>`;
     }
