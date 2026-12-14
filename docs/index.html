@@ -4962,11 +4962,12 @@
       // unknown grey. Days with rs_new_high (rs_month at its 20-session high) are drawn full
       // height and a shade brighter. That can happen while still behind S&P (a tall red cell:
       // the gap is the narrowest in 20 sessions).
-      const cw = 100 / pts.length;
+      // Each cell is centred on its session's x so it lines up with the line above it.
+      const cw = 100 / (pts.length - 1);
       const cells = pts.map((p, i) => {
         const fill = p.rs === null ? '#334155' : p.rs > 0 ? (p.hi ? '#34d399' : '#047857') : (p.hi ? '#dc2626' : '#7f1d1d');
         const h = p.hi ? 100 : 60;
-        return `<rect x="${(i * cw).toFixed(3)}" y="${100 - h}" width="${(cw * 0.86).toFixed(3)}" height="${h}" fill="${fill}" />`;
+        return `<rect x="${(p.x - cw * 0.43).toFixed(3)}" y="${100 - h}" width="${(cw * 0.86).toFixed(3)}" height="${h}" fill="${fill}" />`;
       }).join('');
       const pointsAttr = escapeHtml(JSON.stringify(pts.map(p => ({ d: p.date, w: p.wk, m: p.mo, rs: p.rs, hi: p.hi ? 1 : 0, x: p.x, y: p.y }))));
       const chg = m.change;
