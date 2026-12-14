@@ -32,20 +32,27 @@ const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new 
 const fns = eval(
     grab('    const RANK_CHART_RANGES', '    // Daily history for one group')
   + grab('    function rankChartModel(', '    function rankChartRangeKey(')
-  + ';({rankChartModel})');
-const [rows, n, sessions] = JSON.parse(process.argv[2]);
+  + ';({rankChartModel, rankChartBursts})');
+const args = JSON.parse(process.argv[2]);
+if (args[0] === 'bursts') { console.log(JSON.stringify(fns.rankChartBursts(...args.slice(1)))); process.exit(0); }
+const [rows, n, sessions] = args;
 const m = fns.rankChartModel(rows, n, sessions);
 if (m) delete m.y;
 console.log(JSON.stringify(m));
 """
 
 
-def _model(rows, n, sessions):
+def _model(rows, n, sessions, extra=None):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([rows, n, sessions])],
+    args = ["bursts", *extra] if rows == "bursts" else [rows, n, sessions]
+    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps(args)],
                          capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
+
+
+def _bursts(radar, name, min_names=3, quiet=20):
+    return _model("bursts", None, None, extra=[radar, name, min_names, quiet])
 
 
 def _row(i, wk, mo=None, rs=None, hi=False):
@@ -82,6 +89,39 @@ def test_model_takes_last_sessions_and_widens_scale():
     assert m["change"] == -3
 
 
+def test_bursts_mark_days_and_new_waves():
+    dates = [f"d{i:03d}" for i in range(60)]
+    burst = [0] * 60
+    for i in (5, 25, 26, 50):          # 5: too early to call a start; 25: start; 26: same wave; 50: 24 quiet → start
+        burst[i] = 4
+    burst[30] = 2                      # below the 3-stock line: counted, not a burst day
+    burst[40] = None
+    radar = {"dates": dates, "baskets": {"industry": {"Airlines": {"burst": burst}}}}
+    b = _bursts(radar, "Airlines")
+    assert b["d025"] == {"bu": 4, "start": True}
+    assert b["d026"] == {"bu": 4, "start": False}
+    assert b["d005"] == {"bu": 4, "start": False}
+    assert b["d050"]["start"] is True
+    assert b["d030"] == {"bu": 2, "start": False}
+    assert b["d040"] == {"bu": None, "start": False}
+
+
+def test_bursts_quiet_gap_counts_from_last_burst_day():
+    dates = [f"d{i:03d}" for i in range(60)]
+    burst = [0] * 60
+    burst[21] = 3
+    burst[35] = 3                      # 14 sessions after 21: same wave, not a start
+    burst[55] = 3                      # 20 after 35: new wave
+    radar = {"dates": dates, "baskets": {"industry": {"X": {"burst": burst}}}}
+    b = _bursts(radar, "X")
+    assert [d for d, v in b.items() if v["start"]] == ["d021", "d055"]
+
+
+def test_bursts_empty_when_no_basket():
+    assert _bursts({"dates": ["a"], "baskets": {"industry": {}}}, "Nope") == {}
+    assert _bursts(None, "Nope") == {}
+
+
 # ── browser ──────────────────────────────────────────────────────────────────
 
 def _history_csv(single_csv, name, sessions):
@@ -107,7 +147,7 @@ def _history_csv(single_csv, name, sessions):
     return out.getvalue()
 
 
-def _run(fn):
+def _run(fn, radar=None):
     server = start_static_server(ROOT / "docs")
     ind_snap, ind_delta = _group_csvs([("Semiconductors", 1, STRONG), ("Coal", 2, WEAK)], "industries")
     sec_snap, sec_delta = _group_csvs([("Technology", 1, STRONG), ("Energy", 2, WEAK)], "sectors")
@@ -133,6 +173,9 @@ def _run(fn):
             page.route("**/industries/deltas.csv", lambda r: r.fulfill(body=ind_hist, content_type="text/plain"))
             page.route("**/sectors/snapshots.csv", lambda r: r.fulfill(body=sec_snap, content_type="text/plain"))
             page.route("**/sectors/deltas.csv", lambda r: r.fulfill(body=sec_delta, content_type="text/plain"))
+            if radar is not None:
+                page.route("**/themes/radar_recent.json",
+                           lambda r: r.fulfill(body=json.dumps(radar(last_date)), content_type="application/json"))
             page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded", timeout=15000)
             wait_app_ready(page)
             page.evaluate("window.__lookupGroup('Semiconductors', 'industries')")
@@ -179,4 +222,47 @@ def test_range_pill_rerenders_and_saves():
         assert "21 sessions" in card.inner_text()
         assert card.locator(".rc-range[aria-pressed='true']").inner_text() == "1M"
         assert page.evaluate("localStorage.getItem('fvt_rank_chart_range_v1')") == "1M"
+    _run(check)
+
+
+def _radar_stub(last_date):
+    # 40 weekdays ending on the chart's last session; a new wave 10 sessions before the end.
+    d, days = date.fromisoformat(last_date), []
+    while len(days) < 40:
+        if d.weekday() < 5:
+            days.append(d.isoformat())
+        d -= timedelta(days=1)
+    days.reverse()
+    burst = [0] * 40
+    burst[29] = 5
+    burst[30] = 4
+    return {"dates": days, "names": {}, "name_fields": [],
+            "baskets": {"industry": {"Semiconductors": {"burst": burst, "surge": [0] * 40}}}}
+
+
+def test_radar_row_and_wave_marker_on_industry_chart():
+    def check(page):
+        card = page.locator(".rc-card").first
+        page.wait_for_selector(".rc-card .rc-bursts", timeout=10000)
+        text = card.inner_text()
+        assert "burst days 2/40" in text
+        assert "new wave" in text
+        pts = json.loads(card.locator(".rc-wrap").get_attribute("data-points"))
+        assert sum(p["ws"] for p in pts) == 1
+        start = next(i for i, p in enumerate(pts) if p["ws"])
+        assert pts[start]["bu"] == 5
+        # Tap the wave day: the tip names it.
+        plot = page.locator(".rc-plot").first
+        plot.scroll_into_view_if_needed()
+        box = plot.bounding_box()
+        page.touchscreen.tap(box["x"] + box["width"] * pts[start]["x"] / 100, box["y"] + box["height"] * 0.5)
+        tip = page.locator(".rc-card .spark-tip").first.inner_text()
+        assert "new wave" in tip and "5 bursting" in tip
+    _run(check, radar=_radar_stub)
+
+
+def test_no_radar_row_without_radar_data():
+    def check(page):
+        assert page.locator(".rc-card .rc-bursts").count() == 0
+        assert "burst days" not in page.locator(".rc-card").first.inner_text()
     _run(check)

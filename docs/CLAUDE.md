@@ -274,6 +274,14 @@ there is no resolve step and no ticker input in this UI at all.
   (document `pointerdown`) clears it; pointerdown anchors drag-to-measure (rank move between
   two sessions). Strip: tall cell = `rs_new_high`, which can be true while still behind S&P.
   Tests: `tests/test_pwa_rank_chart.py` (Node + Playwright).
+- **Radar row on the rank chart (RANK-CHART-RADAR, 2026-12-14):** for industries, pure
+  `rankChartBursts(radar, name, minNames, quiet)` maps the radar's burst counts onto chart dates
+  (uses `state.radarData`, which Lookup already lazy-loads, else `state.radarWaves`). Amber strip
+  cell = burst day, ⚡ + faint vertical line on the plot = new wave (same rule as `radarFacts`).
+  Tip shows "N bursting", drag shows burst days in the range. Sectors and themes: no row.
+- **Side-file fetch limit (PART-STUCK, 2026-12-14):** `fetchSide()` adds
+  `AbortSignal.timeout(SIDE_FETCH_TIMEOUT_MS)` (20 s) to the participation, members and radar
+  JSON loads so a hung fetch ends in the "didn't load + Retry" state.
 
 ## AI tab — daily brief, figure check, Lookup mentions (AI-BRIEF, 2026-12-14)
 

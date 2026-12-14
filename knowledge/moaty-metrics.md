@@ -195,6 +195,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** fixed 1..n scale (rank 1 at top), shaded top quarter
   (`RANK_CHART_TOP_FRACTION` 0.25), 1M/3M/6M pills (21/63/126 sessions, choice saved),
   daily beat-S&P strip, tap to read a day, drag to measure the move between two days.
+- **Radar row (RANK-CHART-RADAR, 2026-12-14):** industries only, from `radar_recent.json` /
+  `radar_waves.json` (`rankChartBursts`): amber = burst day (`RADAR_MIN_NAMES` 3+ stocks bursting),
+  ⚡ = first burst day after `RADAR_QUIET_SESSIONS` (20) quiet ones, same wave rule as the Radar view.
 - **User one-liner:** "Where this group's 1-week return has ranked among all groups each session. Higher on the chart is better; the shaded band is the top quarter."
 
 ## rs_day / rs_week / rs_month / rs_quarter / rs_half / rs_year / rs_ytd
