@@ -3764,7 +3764,7 @@
     }
 
     // "How the theme unfolds" chart: bars = names on the Leading list (above 50 & 150 EMA),
-    // line = equal-weight basket index, amber ticks = burst days.
+    // line = basket index (median stock's daily move, compounded), amber ticks = burst days.
     function radarChart(b, dates, minNames = RADAR_MIN_NAMES) {
       const w = 320, h = 96, padB = 8, top = 4;
       const n = (b.lead || []).length;
@@ -4058,7 +4058,7 @@
         container.querySelectorAll('.theme-rank-row').forEach(b => b.addEventListener('click', () => __openRadar(b.dataset.name, st.kind)));
       };
       if (data && (data.schema || 0) < THEME_RANK_MIN_SCHEMA) {
-        container.innerHTML = kindBar + '<p class="theme-rank-wait text-slate-500 text-sm text-center py-8">Ranks start with the next radar update (after tonight\'s close data).</p>';
+        container.innerHTML = kindBar + '<p class="theme-rank-wait text-slate-500 text-sm text-center py-8">Ranks start with the next radar update (an end-of-day run).</p>';
         wire();
         return;
       }
