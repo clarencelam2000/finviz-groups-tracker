@@ -57,7 +57,9 @@ def test_welcome_tab_ids_are_valid():
     A renamed or removed tab would otherwise silently break the tour deep-links."""
     ids = _welcome_tab_ids()
     assert ids, "expected at least one tab id in WELCOME items"
-    assert len(ids) == 8, f"expected exactly 8 tab ids in the tour, got {ids}"
+    # Every tab once (HUB-READ: the tour said "8 tabs" for months after Morning and
+    # Positions shipped; a pinned count hid that).
+    assert sorted(ids) == sorted(VALID_TAB_IDS), f"tour must list every tab exactly once, got {ids}"
     bad = set(ids) - VALID_TAB_IDS
     assert not bad, f"WELCOME items contain unknown tab ids: {bad}"
 
@@ -68,7 +70,8 @@ def test_intro_release_entry_valid():
     releases = data.get("releases", [])
     # The intro release must exist somewhere in the list (newest entry at index 0).
     intro = next(
-        (r for r in releases if "Start Here" in r.get("title", "")),
+        # Title or a note: since HUB-READ (2026-12-14) old releases are monthly digests.
+        (r for r in releases if "Start Here" in r.get("title", "") + " ".join(r.get("notes", []))),
         None,
     )
     assert intro is not None, (

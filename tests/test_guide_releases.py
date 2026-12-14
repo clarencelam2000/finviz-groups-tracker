@@ -123,3 +123,80 @@ def test_guide_one_liners_match_metrics_md():
         text = next(g for g in grp if g)
         text = text.replace("\\'", "'").replace('\\"', '"')
         assert text in md_norm, f"GUIDE one-liner not found verbatim in moaty-metrics.md: {text!r}"
+
+
+# ── HUB-READ (2026-12-14): keep What's New and the Guide short ─────────────────
+# The owner stopped reading both: 135 release entries (8 on one day), Guide details up to
+# 1,400 characters. These caps keep new copy at "read it in a glance". Rules and examples:
+# docs/CLAUDE.md § Writing What's New and Guide copy. Raise a cap only with a reason there.
+RELEASE_TITLE_MAX = 60       # chars; one line on a phone
+RELEASE_NOTES_MAX = 6        # bullets per entry
+RELEASE_NOTE_MAX = 140       # chars per bullet; about two lines on a phone
+RELEASES_PER_DATE_MAX = 2    # same-day changes fold into one entry (2 = a feature + a fix-up)
+GUIDE_ONELINER_MAX = 170     # chars; shown on the closed row, clamped to 2 lines
+GUIDE_DETAIL_ITEMS_MAX = 3   # bullets in an opened Guide entry
+GUIDE_DETAIL_CHARS_MAX = 420 # chars across those bullets
+
+
+def _releases():
+    return json.loads(RELEASES.read_text(encoding="utf-8"))["releases"]
+
+
+def test_release_entries_stay_short():
+    for r in _releases():
+        v = r["version"]
+        assert len(r["title"]) <= RELEASE_TITLE_MAX, f"{v}: title over {RELEASE_TITLE_MAX} chars"
+        assert len(r["notes"]) <= RELEASE_NOTES_MAX, f"{v}: more than {RELEASE_NOTES_MAX} notes"
+        for n in r["notes"]:
+            assert isinstance(n, str), f"{v}: notes must be strings (old app shells escape them)"
+            assert len(n) <= RELEASE_NOTE_MAX, f"{v}: note over {RELEASE_NOTE_MAX} chars: {n[:60]}…"
+
+
+def test_same_day_changes_share_an_entry():
+    from collections import Counter
+    per_date = Counter(r["date"] for r in _releases())
+    over = {d: c for d, c in per_date.items() if c > RELEASES_PER_DATE_MAX}
+    assert not over, f"fold same-day changes into one entry (add a bullet, bump its version): {over}"
+
+
+# Lead words that are deliberately not tabs (render as plain text). Add here when needed.
+NON_TAB_NOTE_LEADS = {"Fixes", "Charts", "Guide", "iPhone fixes"}
+
+
+def test_release_note_tab_prefixes_are_real_tabs():
+    """A note may start with a tab label ('Picks: ...'); the app turns it into a tab link.
+    A near-miss like 'vs Market:' would silently render as plain text."""
+    html = _index_html()
+    m = re.search(r"const RELEASE_NOTE_TABS = \{([^}]*)\}", html)
+    assert m, "RELEASE_NOTE_TABS not found in index.html"
+    labels = dict(re.findall(r"'([^']+)':\s*'([^']+)'", m.group(1)))
+    assert set(labels.values()) <= VALID_GUIDE_TABS | {"positions"}
+    for r in _releases():
+        if r.get("tab"):
+            assert r["tab"] in labels.values(), f"{r['version']}: unknown tab {r['tab']}"
+        for n in r["notes"]:
+            lead = re.match(r"^([A-Za-z ]{2,12}): ", n)
+            if lead and lead.group(1) not in labels and lead.group(1) not in NON_TAB_NOTE_LEADS:
+                raise AssertionError(f"{r['version']}: note starts with unknown tab label {lead.group(1)!r}")
+
+
+def _guide_entries():
+    """(id, oneLiner, detail list) for each GUIDE metric; detail is a JSON-style array."""
+    html = _index_html()
+    start = html.index("const GUIDE = {")
+    block = html[start:html.index("howto:", start)]
+    out = []
+    for mid, one, det in re.findall(
+            r"\{ id: '([^']+)',[^\n]*\n\s*oneLiner: (\"(?:[^\"\\]|\\.)*\"),\n\s*detail: (\[.*?\]) \},", block):
+        out.append((mid, json.loads(one), json.loads(det)))
+    return out
+
+
+def test_guide_entries_stay_short():
+    entries = _guide_entries()
+    assert len(entries) == len(_guide_metric_ids()), (
+        "every GUIDE entry must use the generated layout: oneLiner \"...\" and detail [\"...\"] on their own lines")
+    for mid, one, det in entries:
+        assert len(one) <= GUIDE_ONELINER_MAX, f"{mid}: oneLiner over {GUIDE_ONELINER_MAX} chars"
+        assert 1 <= len(det) <= GUIDE_DETAIL_ITEMS_MAX, f"{mid}: 1–{GUIDE_DETAIL_ITEMS_MAX} detail bullets"
+        assert sum(map(len, det)) <= GUIDE_DETAIL_CHARS_MAX, f"{mid}: detail over {GUIDE_DETAIL_CHARS_MAX} chars"

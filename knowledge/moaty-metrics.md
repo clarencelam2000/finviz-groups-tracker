@@ -350,9 +350,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   sold as it recovers) vs. short-term extension, plus whether the range is contracting. A stock
   near its high with low extension and a quiet range has cleared that supply and is coiling.
   A stock extended away from its high gets no chip here — only the ATR-extension number's colour.
-- **User one-liner:** "Whether a stock is coiled just under its 52-week high (little overhead
-  supply), not stretched, with a quiet recent range — green Coiled is the setup; amber Near high,
-  extended has already run; red Overhead has a wall of sellers above."
+- **User one-liner:** "Coiled (green) = just under the 52-week high, not stretched, quiet range. Near high, extended (amber) = already ran. Overhead (red) = far below the high."
 
 ## position_chips (At high / At 20MA / Near 50MA — display-only, 2026-12-06)
 - **Source:** `computePositionChips()` in `docs/index.html`; single-row functions of `Price`,
@@ -361,7 +359,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   At 20MA: `|Price − 20MA| / ATR <= 0.5` and price above the 50MA. Near 50MA: `|Price − 50MA| / ATR
   <= 1.0` and price above the 200MA. Counts on the 2026-12-04 pool: 16 / 25 / 21 of 273.
 - **Signals:** where price sits relative to the high and the two swing MAs; neutral colour, no scoring.
-- **User one-liner:** "Where price sits (live on Morning and Watch cards, last close on Picks and Lookup): At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day."
+- **User one-liner:** "Where price sits now: At high (at or above the 52-week high), At 20MA (within 0.5 ATR, above the 50MA) or Near 50MA (within 1 ATR, above the 200MA)."
 
 ## risk_20ma_pct (risk to 20MA — picks pipeline, Phase 3a)
 - **Source:** `compute_metrics_row` (`scripts/picks_metrics.py`). `(Price − sma20_price) / Price`
@@ -433,7 +431,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   ATR_EXT_ACTIONABLE` (not over-extended) AND avg $ volume ≥ `FOCUS_MIN_DOLLAR_VOL` ($30M — Phase 3d;
   can't build/exit a position without moving the tape below this). No RSI gate; no Stage-2 gate (3b
   decision — revisit via PICKS-3B-FOCUSGATE).
-- **User one-liner:** "A blended 0–100 quality score ranking Focus picks by group strength, stop tightness, and quiet-bar tightness — discounted for extension, thin liquidity, and near-term earnings risk."
+- **User one-liner:** "A 0–100 score ranking Focus picks by group strength, stop tightness and a quiet bar, cut for extension, thin liquidity, near earnings, overhead and bursts."
 
 ## price_basis (Price basis toggle — PWA Picks tab, Phase A + Phase B)
 - **Source:** PWA UI state only — not stored in any CSV.
@@ -461,7 +459,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   it opens defaulted to the global basis and reverts to it on collapse, rather than hardcoding `'last'`.
   HoD mode is accepted to run systematically stricter than Last (High ≥ Price always → more extension
   and more hard-DQs) — a CEO-approved tradeoff, not a bug; no separate HoD threshold set in v1.
-- **User one-liner:** "Switches the whole Picks tab between two measurement bases: Last (closing price, the default) and HoD (High of Day — the realistic breakout entry price for the next session)."
+- **User one-liner:** "Switches Picks between Last (the close, default) and HoD (the day's high, a breakout entry price) for every stop-distance number."
 
 ## atr_ext_20 (ATR extension to 20MA — PWA Picks tab, Phase 3c)
 - **Source:** PWA-computed (`deriveRiskMetrics` in `docs/index.html`). Not stored in `picks.csv` —
@@ -513,7 +511,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Signals:** a short-term burst right before entry raises the chance of a −1 ATR stop-out
   (owner's study, Oct 2026: 48.1% vs 40.9% baseline, 13/14 names). A plain 3-up streak with a
   small net move is noise and is deliberately not penalized.
-- **User one-liner:** "Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut."
+- **User one-liner:** "Flags a stock that closed higher 3 days running and rose more than 2 ATRs over those days. Its Focus score is cut."
 
 ## opening_range (Opening range / first 30-min candle — PWA Morning + Watch cards, OR-FLAG, 2026-12-05)
 - **Source:** `scripts/price_history.fetch_opening_ranges()` pulls today's 30-minute Yahoo bars on
@@ -573,9 +571,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   (`atr_ext_50`) this codebase already uses — see that entry above. Named and screened for
   swing-trade setups: a leading group, tradeable liquidity, a "healthy but not reckless" daily
   volatility band, and confirmed fundamental growth.
-- **User one-liner:** "Whether this stock clears swing trader Ariel Hernandez's four screening
-  gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales
-  growth."
+- **User one-liner:** "Whether this stock clears swing trader Ariel Hernandez's four gates at once: leading group, liquid, healthy daily range, strong earnings and sales growth."
 
 ## Rotation Phase (AI — sectors only)
 - **Definition:** an AI-generated read of where the broad market sits in its

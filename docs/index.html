@@ -27,6 +27,11 @@
     details > summary::-webkit-details-marker { display: none; }
     .glossary-chevron { display: inline-block; transition: transform 0.2s ease; }
     details[open] .glossary-chevron { transform: rotate(90deg); }
+    /* Guide / What's New (HUB-READ, 2026-12-14): hide the native marker, clamp the
+       one-liner to 2 lines while an entry is closed so the list scans. */
+    .hub-acc > summary { list-style: none; cursor: pointer; }
+    .hub-acc > summary::-webkit-details-marker { display: none; }
+    .guide-entry:not([open]) .guide-one { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     .scrollbar-none { -ms-overflow-style: none; scrollbar-width: none; }
     .scrollbar-none::-webkit-scrollbar { display: none; }
     /* iOS Safari auto-zooms the page on focus of any text input/select with a
@@ -1068,143 +1073,140 @@
     const GUIDE = {
       metrics: [
         { id: 'momentum_score', label: 'Momentum score', tabs: ['today', 'momentum', 'lookup'],
-          oneLiner: 'How strong this group is across every timeframe at once, from 0 to 100%.',
-          detail: 'Average percentile rank across six perf timeframes (week → YTD). Day excluded as too noisy for a consistent signal. Higher = broadly strong everywhere.' },
+          oneLiner: "How strong this group is across every timeframe at once, from 0 to 100%.",
+          detail: ["Average percentile rank across week, month, 3mo, 6mo, 1yr and YTD. Day is left out (too noisy)."] },
         { id: 'momentum_confirmed', label: 'Confirmed momentum', tabs: ['momentum', 'strength', 'lookup'],
-          oneLiner: 'Momentum filtered by consistency — high only when the group is strong across timeframes AND those timeframes agree.',
-          detail: 'momentum_score × rank_agreement. A strong score with low agreement (one outlier timeframe) is discounted.' },
+          oneLiner: "Momentum filtered by consistency — high only when the group is strong across timeframes AND those timeframes agree.",
+          detail: ["Momentum score × rank agreement: a high score from one outlier timeframe is marked down."] },
         { id: 'regime_short_long', label: 'Regime (emerging / fading)', tabs: ['momentum', 'lookup'],
-          oneLiner: 'Whether this group is gaining (+) or losing (−) momentum relative to its longer-term trend — positive means recently accelerating.',
-          detail: 'Short-horizon percentile minus long-horizon percentile. Drives the Rotation buckets and the regime fill bar.' },
+          oneLiner: "Whether this group is gaining (+) or losing (−) momentum relative to its longer-term trend — positive means recently accelerating.",
+          detail: ["Recent percentile (week + month) minus long-term percentile (3mo + 6mo + 1yr).","Drives the Rotation buckets and the regime bar."] },
         { id: 'momentum_accel', label: 'Acceleration', tabs: ['momentum', 'lookup'],
           oneLiner: "How fast this group's momentum is building (+) or fading (−) over the last 10 trading sessions.",
-          detail: 'Change in momentum_score over 10 sessions. Drives the ▲▲/▲/▼/▼▼ badges on Momentum cards.' },
+          detail: ["Change in momentum score over 10 sessions. Shown as ▲▲ ▲ ▼ ▼▼ on Momentum cards."] },
         { id: 'rank_trend_slope', label: 'Rank trend', tabs: ['today', 'lookup'],
           oneLiner: "Whether this group's YTD ranking is on a consistent upward (↑) or downward (↓) trajectory over the last 10 sessions.",
-          detail: 'Least-squares slope of rank_ytd over 10 sessions (negated so up = improving). Drives the ↑↑/↑/~/↓/↓↓ glyph on Today cards.' },
+          detail: ["Slope of the YTD rank over 10 sessions, up = improving. Shown as ↑↑ ↑ ~ ↓ ↓↓ on Today cards."] },
         { id: 'rank_agreement', label: 'Rank agreement', tabs: ['strength', 'lookup'],
-          oneLiner: 'How much the 1-, 3-, and 6-month rankings agree — high means a consistent trend, not a one-week pop.',
-          detail: '0–1 score for how tightly the month/quarter/half percentile ranks cluster.' },
+          oneLiner: "How much the 1-, 3-, and 6-month rankings agree — high means a consistent trend, not a one-week pop.",
+          detail: ["0–1: how close the month, 3mo and 6mo ranks are to each other. 1 = all the same."] },
         { id: 'rank', label: 'Rank', tabs: ['today', 'movers', 'strength', 'lookup'],
-          oneLiner: 'Where this group places among all groups for a given timeframe — #1 is the best performer.',
-          detail: 'Derived from perf each day (never scraped). Rank 1 = highest % gain.' },
+          oneLiner: "Where this group places among all groups for a given timeframe — #1 is the best performer.",
+          detail: ["Computed each day from the group's % change. Rank 1 = biggest gain."] },
         { id: 'rank_delta', label: 'Rank change (Nd)', tabs: ['movers', 'lookup'],
-          oneLiner: 'How many spots this group moved up (+) or down (−) over the last N trading sessions.',
-          detail: 'N is measured in trading sessions (5 / 10 / 20 / 50), not calendar days. Positive = improved.' },
+          oneLiner: "How many spots this group moved up (+) or down (−) over the last N trading sessions.",
+          detail: ["N is trading sessions (5 / 10 / 20 / 50), not calendar days. + = moved up."] },
         { id: 'perf_delta', label: 'Performance change (Nd)', tabs: ['today'],
           oneLiner: "How much this group's own return has changed versus N trading sessions ago — positive means it's performing better than it was.",
-          detail: 'Shown on an expanded Today card as the "vs 20d ago" row: week and YTD % change over ~1 month. Unlike rank change, this is the group vs. itself, not vs. other groups.' },
+          detail: ["The \"vs 20d ago\" row on an expanded Today card.","The group against itself, not against other groups."] },
         { id: 'sustained_strength', label: 'Sustained strength', tabs: ['strength', 'lookup'],
-          oneLiner: 'Strong across 1, 3, and 6 months at the same time — not just a recent flash.',
-          detail: 'Top-N in rank_month AND rank_quarter AND rank_half simultaneously.' },
+          oneLiner: "Strong across 1, 3, and 6 months at the same time — not just a recent flash.",
+          detail: ["In the top N on month, 3mo and 6mo rank at the same time."] },
         { id: 'breadth', label: 'All green / breadth', tabs: ['strength', 'lookup'],
           oneLiner: "Whether the group is positive across the major timeframes — all green means everything's trending up.",
-          detail: 'Gates on month/quarter/half/YTD; the day & week dots show context but do not gate the verdict.' },
+          detail: ["Month, 3mo, 6mo and YTD decide the verdict. Day and week dots are shown for context only."] },
         { id: 'participation', label: 'Participation (% above 21EMA / 10SMA)', tabs: ['strength'],
           oneLiner: "How many of an industry's biggest stocks are trading above their 21-day and 10-day averages right now, as a percent.",
-          detail: 'Each industry = its largest stocks worth $1B+ (up to 40), from the Finviz screener, refreshed weekly. A thrust = the 21EMA share reaching 70%+ within 10 sessions of being at 30% or less. A broad thrust = 25%+ of industries (those with at least the chosen Min stocks, 15 by default) thrusting within 5 sessions; the industries that thrust in the 21 days up to it are listed as "thrust first". Themes toggle: the same read for Finviz themes, after removing stocks that sit in 4+ themes; the broad-thrust date still comes from industries, and the list shows which themes thrust in the 21 days up to it.' },
+          detail: ["Each industry = its largest $1B+ stocks (up to 40), refreshed weekly.","Thrust: % above the 21EMA goes from 30% or less to 70%+ within 10 sessions. Broad thrust: 25%+ of industries thrust within 5 sessions.","Themes: the same read for Finviz themes; stocks in 4+ themes are left out."] },
         { id: 'rank_floor', label: 'Rank floor', tabs: ['lookup'],
           oneLiner: "The lowest this group's ranking has dropped to across 1, 3, and 6 months — its floor.",
-          detail: 'Worst (numerically highest) rank across rank_month / quarter / half. "Never worse than #N."' },
+          detail: ["The worst of the month, 3mo and 6mo ranks: \"never worse than #N\"."] },
         { id: 'rotation_phase', label: 'Rotation phase (AI)', tabs: ['ai'],
-          oneLiner: 'An AI read of where the market is in its cycle — Early, Mid, or Late Cycle, or Defensive — based on which sectors are leading.',
-          detail: 'Generated nightly from the sector signals (sectors only). Shown on the AI tab with a reasoning line and summarized in the Phase History strip.' },
+          oneLiner: "An AI read of where the market is in its cycle — Early, Mid, or Late Cycle, or Defensive — based on which sectors are leading.",
+          detail: ["Written each night from the sector numbers. The strip shows the last 14 days."] },
         { id: 'ai_note', label: 'AI daily note', tabs: ['ai'],
-          oneLiner: 'A plain-English summary the AI writes each day for sectors and industries, highlighting strength, movers, and divergences.',
-          detail: 'Freeform briefing built from the computed signals — sustained strength, notable movers, momentum leaders and laggards, and divergences.' },
+          oneLiner: "A plain-English summary the AI writes each day for sectors and industries, highlighting strength, movers, and divergences.",
+          detail: ["Built from the computed numbers: sustained strength, big movers, momentum leaders and laggards, and where they disagree."] },
         { id: 'rs_strength', label: 'RS strength (vs S&P 500)', tabs: ['vsmarket'],
-          oneLiner: 'How far this group is ahead of (+) or behind (−) the S&P 500, in percentage points, averaged across week to 1 year.',
-          detail: 'Each RS spread (group perf − SPY perf) is scaled to one month: spread × √(21 ÷ trading days in the timeframe), so a 1-year gap does not swamp a 1-week one. Then averaged over wk/mo/3mo/6mo/1yr (YTD left out — its length changes through the year). Sorts the vs Mkt RS strength view. Unlike the old RS Score it measures how far, not just how many timeframes.' },
+          oneLiner: "How far this group is ahead of (+) or behind (−) the S&P 500, in percentage points, averaged across week to 1 year.",
+          detail: ["Each gap vs SPY is scaled to one month (× √(21 ÷ days)), so a 1-year gap doesn't swamp a 1-week one.","Averaged over week, month, 3mo, 6mo and 1yr. YTD is left out (its length changes)."] },
         { id: 'rs_quadrant', label: 'Leading / Emerging / Weakening / Lagging', tabs: ['vsmarket', 'strength', 'lookup'],
-          oneLiner: 'Whether this group is ahead of the S&P 500 recently and long-term: Leading (both), Emerging (recent only), Weakening (long-term only), Lagging (neither).',
-          detail: 'Recent = average month-scaled RS spread over week + month; long-term = over 3mo + 6mo + 1yr (see RS strength). Each side is ahead when above zero, i.e. above SPY. Replaces Emerging / Fading, which counted timeframes and could call a group Fading while it was well ahead of the market.' },
+          oneLiner: "Whether this group is ahead of the S&P 500 recently and long-term: Leading (both), Emerging (recent only), Weakening (long-term only), Lagging (neither).",
+          detail: ["Recent = average month-scaled gap vs SPY over week + month. Long-term = over 3mo + 6mo + 1yr.","Each side is \"ahead\" when it's above zero."] },
         { id: 'rotation_map', label: 'Rotation map', tabs: ['vsmarket'],
-          oneLiner: 'Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions.',
-          detail: 'Same two numbers as Leading / Lagging: recent = average month-scaled RS spread over week + month (y), long-term = over 3mo + 6mo + 1yr (x); the centre lines are SPY. The four corners are the four labels. The trail joins where the group sat over the last 5, 10 or 20 sessions (longer trails plot every 2nd or 4th session), newest = the big dot. A full turn runs Lagging → Emerging → Leading → Weakening, i.e. clockwise. Axes zoom to fit most groups; a hollow dot is beyond the edge. Tap a dot to highlight its trail (tap again to clear); the strip under the chart opens Lookup. On Industries, a blue ring marks groups with stocks in today\'s picks (same count as the Today tab badge); the strip\'s "N picks →" opens Picks filtered to that group. Industries: pick a sector to see trails and names. The list under the chart shows which groups changed quadrant between the start of the trail and today. Computed in the app from deltas.csv, nothing stored.' },
+          oneLiner: "Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions.",
+          detail: ["Up = ahead of SPY recently, right = ahead long-term; the centre lines are SPY. A full turn runs clockwise: Lagging → Emerging → Leading → Weakening.","Trail = the last 5, 10 or 20 sessions, big dot = today. Hollow dot = off the edge. A blue ring = the group has picks today.","Tap a dot to highlight its trail; tap the strip under the chart for Lookup."] },
         { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['picks'],
-          oneLiner: 'How broadly this group beats the S&P 500 across every timeframe at once, from 0 to 100%.',
-          detail: 'Fraction of 6 timeframes (wk/mo/qtr/6mo/yr/ytd) where the group\'s RS spread (group perf − SPY perf) is positive. Day excluded as too noisy. 100% = outperforming in every horizon. No longer shown in the app (replaced by RS strength); still used as an entry test by three Picks buckets.' },
+          oneLiner: "How broadly this group beats the S&P 500 across every timeframe at once, from 0 to 100%.",
+          detail: ["Share of 6 timeframes (week → YTD) where the group beats SPY.","No longer shown; still an entry test for three Picks buckets."] },
         { id: 'rs_confirmed', label: 'Confirmed RS', tabs: ['vsmarket', 'lookup'],
-          oneLiner: 'Market-beating strength filtered by consistency — high only when the group beats SPY across timeframes AND those timeframes agree.',
-          detail: 'rs_score × rs_agreement. Broad outperformance (many timeframes positive) discounted if short/medium/long horizons disagree on direction.' },
+          oneLiner: "Market-beating strength filtered by consistency — high only when the group beats SPY across timeframes AND those timeframes agree.",
+          detail: ["RS score × RS agreement: beating SPY on many timeframes, marked down if short and long horizons disagree."] },
         { id: 'rs_slope', label: 'RS trend', tabs: ['vsmarket'],
           oneLiner: "Whether this group's edge over the S&P 500 is widening (↑) or narrowing (↓) over the last 10 sessions.",
-          detail: 'Least-squares slope of rs_month over 10 sessions. Positive = outperformance building.' },
+          detail: ["Slope of the 1-month gap vs SPY over 10 sessions. + = the lead is growing."] },
         { id: 'rs_accel', label: 'RS acceleration', tabs: ['vsmarket'],
           oneLiner: "How fast this group's advantage over the market is building (+) or fading (−) over the last 10 trading sessions.",
-          detail: 'Change in rs_score over 10 sessions. Drives the ▲▲/▲/▼/▼▼ badges on vs-Market cards.' },
+          detail: ["Change in RS score over 10 sessions. Shown as ▲▲ ▲ ▼ ▼▼ on vs Mkt cards."] },
         { id: 'rs_spreads', label: 'RS spreads (day / wk / mo / …)', tabs: ['vsmarket', 'lookup'],
-          oneLiner: 'How much this group beat or lagged the S&P 500 over each timeframe — positive means it outperformed the market.',
-          detail: 'group_perf_X − SPY_perf_X per matching timeframe. Positive = outperforming; negative = lagging. NaN until the first SPY benchmark snapshot is collected.' },
+          oneLiner: "How much this group beat or lagged the S&P 500 over each timeframe — positive means it outperformed the market.",
+          detail: ["Group % change minus SPY % change, per timeframe. + = ahead of the market."] },
         { id: 'beats_benchmark', label: 'Beats SPY count', tabs: ['vsmarket'],
-          oneLiner: 'How many of the 6 standard timeframes (week → YTD) this group is currently outperforming the S&P 500 on — shown as "beats N/6 tf" on cards.',
-          detail: '1 per timeframe where rs_X > 0 (group perf exceeded SPY). Counts week through YTD only; day is stored but excluded as too noisy. 6/6 = outperforming across every horizon; 0/6 = lagging everywhere.' },
+          oneLiner: "How many of the 6 standard timeframes (week → YTD) this group is currently outperforming the S&P 500 on — shown as \"beats N/6 tf\" on cards.",
+          detail: ["Counts week through YTD (day left out). 6/6 = ahead on every timeframe, 0/6 = behind on all."] },
         { id: 'rs_new_high', label: 'RS 20d high', tabs: ['vsmarket'],
-          oneLiner: 'The group\'s 1-month RS spread vs SPY is at its highest point in the last 20 sessions.',
-          detail: '1 when today\'s rs_month (1-month RS spread) equals or exceeds its maximum over the trailing 20 trading sessions. Based on rs_month as the canonical mid-frequency RS line. NaN until 2+ sessions of SPY data exist.' },
+          oneLiner: "The group's 1-month RS spread vs SPY is at its highest point in the last 20 sessions.",
+          detail: ["The 1-month gap vs SPY is at or above its highest of the last 20 sessions."] },
         { id: 'rs_cross', label: 'RS cross (↑ cross)', tabs: ['vsmarket'],
-          oneLiner: 'This group\'s RS spread just flipped from lagging to beating the market within the last 5 sessions — a rotation trigger.',
-          detail: '1 when rs_month crossed from ≤ 0 to > 0 within the last 5 trading sessions. Today must be positive; at least one prior session in the window must have been ≤ 0. 0 if the group has been above 0 throughout, or if today\'s RS is non-positive.' },
+          oneLiner: "This group's RS spread just flipped from lagging to beating the market within the last 5 sessions — a rotation trigger.",
+          detail: ["The 1-month gap vs SPY went from zero or below to above zero within the last 5 sessions, and is still above."] },
         { id: 'atr_ext_50', label: 'ATR extension (×50MA)', tabs: ['picks'],
           oneLiner: "How many ATR multiples above its 50-day MA the stock is — the rubber-band stretch: ≤4× is actionable, ≥8× is a trim candidate.",
-          detail: '(Price − 50MA_price) / ATR. Finviz SMA50 = % above 50MA; reconstruct 50MA_price = Price / (1 + SMA50/100). Color-banded: emerald ≤4×, amber 4–8×, red ≥8× (ATR_EXT_ACTIONABLE / ATR_EXT_TRIM). Formula from CEO / Ariel Hernandez (Phase 3a).' },
-        { id: 'launch_ready', label: 'Launch-ready', tabs: ['picks'],
-          oneLiner: "Whether a stock is coiled just under its 52-week high (little overhead supply), not stretched, with a quiet recent range — green Coiled is the setup; amber Near high, extended has already run; red Overhead has a wall of sellers above.",
-          detail: 'ohMag = % below the 52-week high (from Finviz \'52W High\'); ext = atr_ext_50. Coiled: ohMag ≤ 8%, 0 < ext ≤ 3×, and tight — the average of the last 5 days\' Day range / ATR is under 1.0 (or, for names with under 3 days of range history, Finviz weekly volatility ÷ monthly volatility is under 0.9). Near high, extended: ohMag ≤ 8% and ext > 3× (a stock extended but not near its high gets no chip here). Overhead: ohMag > 20%. Otherwise no chip. Display-only — does not feed Focus scoring or sorting (LAUNCH_NEAR_HIGH_PCT / LAUNCH_CALM_EXT_MAX / LAUNCH_OVERHEAD_PCT / LAUNCH_TIGHT_RANGE_ATR / LAUNCH_TIGHT_VOL_RATIO).' },
+          detail: ["(Price − 50MA) ÷ ATR. Green up to 4×, amber 4–8×, red 8× and up.","Formula from Ariel Hernandez."] },
+        { id: 'launch_ready', label: 'Launch-ready', tabs: ['picks', 'morning'],
+          oneLiner: "Coiled (green) = just under the 52-week high, not stretched, quiet range. Near high, extended (amber) = already ran. Overhead (red) = far below the high.",
+          detail: ["Coiled: within 8% of the 52-week high, 0–3 ATRs above the 50MA, and the last 5 days' range averages under 1 ATR.","Near high, extended: within 8% of the high and more than 3 ATRs above the 50MA. Overhead: more than 20% below the high.","Display only: no effect on the Focus score."] },
         { id: 'position_chips', label: 'Position chips (At high / At 20MA / Near 50MA)', tabs: ['picks', 'lookup', 'morning'],
-          oneLiner: "Where price sits (live on Morning and Watch cards, last close on Picks and Lookup): At high means at or above the 52-week high; At 20MA means within half an ATR of the 20-day MA while above the 50-day; Near 50MA means within one ATR of the 50-day MA while above the 200-day.",
-          detail: 'Facts only, neutral colour, no scoring effect. At high: Finviz 52W High distance ≥ 0. At 20MA: |Price − 20MA| / ATR ≤ 0.5 and price above the 50MA. Near 50MA: |Price − 50MA| / ATR ≤ 1.0 and price above the 200MA. MA price = Price / (1 + SMA%/100). They can show next to the Launch-ready chip (CHIP_AT_20MA_ATR / CHIP_NEAR_50MA_ATR).' },
+          oneLiner: "Where price sits now: At high (at or above the 52-week high), At 20MA (within 0.5 ATR, above the 50MA) or Near 50MA (within 1 ATR, above the 200MA).",
+          detail: ["Live price on Morning and Watch cards; last close on Picks and Lookup.","Neutral colour, no effect on scoring. Can show next to the Launch-ready chip."] },
         { id: 'risk_20ma_pct', label: 'Risk to 20MA (%)', tabs: ['picks'],
           oneLiner: "What fraction of the current price you'd give back if stopped at the 20-day MA — shown as a % (e.g. 1.1% means a tight $1.82 stop on a $165 stock).",
-          detail: '(Price − 20MA_price) / Price. Stored as a fraction (0.0115 = 1.15%); displayed as % in the PWA. Tighter = lower risk per share. The canonical near-term stop (Phase 3a / Phase 3b).' },
+          detail: ["(Price − 20MA) ÷ Price, as a %. Smaller = less risk per share to a 20MA stop."] },
         { id: 'risk_50ma_pct', label: 'Risk to 50MA (%)', tabs: ['picks'],
           oneLiner: "What fraction of the current price you'd give back if stopped at the 50-day MA — the wider-stop alternative to the 20MA stop.",
-          detail: '(Price − 50MA_price) / Price. Fraction; displayed as % in the PWA. Larger than risk_20ma_pct; use when you want to give the position more room to breathe (Phase 3a / Phase 3b).' },
+          detail: ["(Price − 50MA) ÷ Price, as a %. Usually larger than the 20MA risk."] },
         { id: 'range_atr', label: 'Day range / ATR', tabs: ['picks'],
           oneLiner: "How much the stock moved today (High−Low) relative to its ATR — below 1× is a quiet constructive day; above 2× is a volatile day.",
-          detail: '(High − Low) / ATR. A narrow-range day (range_atr < 1) is the C1 tightness proxy — the stock is resting, not thrashing. Day-of-capture value; not predictive on its own but informative when combined with extension and position in the base (Phase 3a).' },
+          detail: ["(High − Low) ÷ ATR for the day. Under 1× = a quiet, narrow day."] },
         { id: 'stage2', label: 'Stage 2 (IBD)', tabs: ['picks'],
           oneLiner: "Whether the stock is in Stage 2: price above the 50-day MA and the 50MA above the 200MA — the technical configuration where most big winning stocks reside.",
-          detail: '1 when SMA50 > 0 (price above 50MA) AND SMA200 > SMA50 in % terms (equivalent to 50MA price > 200MA price). 0 otherwise. NaN when either MA is unavailable. Classic O\'Neil / IBD Stage-2 base condition (Phase 3a).' },
-        { id: 'focus_score', label: 'Focus score', tabs: ['picks'],
-          oneLiner: 'A blended 0–100 quality score ranking Focus picks by group strength, stop tightness, and quiet-bar tightness — discounted for extension, thin liquidity, and near-term earnings risk.',
-          detail: 'score = base × (1 − extension_penalty) × (1 − liquidity_penalty) × (1 − earnings_penalty). base = 20% group strength + 40% stop tightness (nearest positive MA below price, inverted) + 40% quiet bar (range/ATR, inverted). Group strength = the group percentile among all industries today on sustained strength (month+quarter+half ranks); Rotation groups use the better of that and their recent-vs-long-term percentile (EMRG-15); all three use the same min–max ruler across today\'s Focus pool. Extension penalty ramps 0→50% from 2.5× to 4× (ATR_EXT_ACTIONABLE). Liquidity penalty ramps 0→30% from $60M avg $ volume down to the $30M Focus-membership floor (below the floor, a stock isn\'t a Focus candidate at all). Earnings penalty ramps 0→70% as the next known earnings date approaches from 10 days out to 3 days out, holds at 70% through day 0, then a small one-day carry-over (17.5%) the day after before decaying to 0. The three penalties are independent multiplicative haircuts, not weighted base components — they describe "can I trade this / is an event about to blow through my stop," not "how good is the setup." Score always ∈ [0, 1]. Shown as a debug breakdown inside the expandable risk panel while tuning (Phase 3b/3d). Since 2026-12-02 two more multiplicative haircuts apply: overhead supply (up to 20% when far below the 52-week high) and the 3-up burst (up to 50%, see that entry).' },
+          detail: ["Price above the 50MA and the 50MA above the 200MA (O'Neil / IBD Stage 2)."] },
+        { id: 'focus_score', label: 'Focus score', tabs: ['picks', 'morning'],
+          oneLiner: "A 0–100 score ranking Focus picks by group strength, stop tightness and a quiet bar, cut for extension, thin liquidity, near earnings, overhead and bursts.",
+          detail: ["Base: 20% group strength + 40% stop tightness (nearest MA below price) + 40% quiet bar (range ÷ ATR).","Cuts multiply: extension up to 50% (2.5× → 4×), liquidity up to 30% ($60M → $30M a day), earnings up to 70% (10 → 3 days out), overhead up to 20%, 3-up burst up to 50%.","Under $30M a day, a stock isn't a Focus candidate at all."] },
         { id: 'price_basis', label: 'Price basis (Last / HoD)', tabs: ['picks'],
-          oneLiner: 'Switches the whole Picks tab between two measurement bases: Last (closing price, the default) and HoD (High of Day — the realistic breakout entry price for the next session).',
-          detail: 'Last basis uses the closing price for all stop-distance metrics (atr_ext_50, atr_ext_20, risk_20ma_pct, risk_50ma_pct, $/sh risk). HoD basis substitutes the prior session\'s High as the entry price — the level a breakout buyer would actually fill. Only stop-distance metrics re-base; bar properties (range_atr, ATR%) and MA dollar levels stay on the close price regardless of basis. A global [ Last | HoD ] toggle at the top of the Picks tab re-derives every row before the Focus hard gate, Focus score, extension penalty, and sort — so the whole Focus list re-ranks off HoD, not just one card\'s display. HoD mode is systematically stricter (High ≥ Price always), so more names hit the extension penalty and hard-DQ under HoD — this is intended, not a bug. A per-card override inside an expanded panel still exists for peeking at one name on the other basis; it reverts to the global basis when the card collapses. In HoD mode the "trim" label becomes "extended" to signal stretch from the real entry, not a position-management instruction.' },
+          oneLiner: "Switches Picks between Last (the close, default) and HoD (the day's high, a breakout entry price) for every stop-distance number.",
+          detail: ["HoD uses the prior session's high as the entry for every stop-distance number; bar facts (range, ATR %) stay on the close.","HoD is stricter (the high is never below the close), so the Focus list re-ranks and more names get the extension cut."] },
         { id: 'atr_ext_20', label: '20MA stop (ATR)', tabs: ['picks'],
           oneLiner: "How many ATR multiples above (or below) its 20-day MA the stock is — the same rubber-band read as the 50MA extension, but against the tighter near-term stop.",
-          detail: '(Price − 20MA_price) / ATR. Finviz SMA20 = % above 20MA; reconstruct 20MA_price = Price / (1 + SMA20/100). Shown alongside 50MA stop (ATR) in a row that mirrors the HoD/20MA-stop/50MA-stop row above it, just in ATR multiples instead of dollars and percent. Negative = price already below that MA. Replaces the old ambiguous "Stop dist (ATR)" cell, which silently switched between the 20MA and 50MA distance depending on which was nearer without labeling which one (Phase 3c).' },
+          detail: ["(Price − 20MA) ÷ ATR. Negative = already below the 20MA."] },
         { id: 'avg_dollar_volume', label: 'Avg $ volume', tabs: ['picks'],
-          oneLiner: 'The average dollar amount traded per day — Last Price × Avg Volume — a liquidity check independent of the raw share count.',
-          detail: 'Price × Avg Volume (Finviz\'s trailing average daily share volume). A $500K position is easy to fill in a $500M/day name and hard to fill in a $2M/day name even if both show the same share-count Avg Volume. Display-only for now; a liquidity floor and Focus-score integration are a planned follow-up (Phase 3c/3d).' },
+          oneLiner: "The average dollar amount traded per day — Last Price × Avg Volume — a liquidity check independent of the raw share count.",
+          detail: ["Price × average daily share volume.","Focus needs $30M a day; up to $60M a day the Focus score is cut a little."] },
         { id: 'earnings_proximity', label: 'Earnings proximity', tabs: ['picks'],
-          oneLiner: 'The stock\'s next known earnings date, color-flagged when it falls within the next 10 days — a binary event that adds risk regardless of the technical setup.',
-          detail: 'Parsed from Finviz\'s Earnings column ("Mon DD" plus /b before-open or /a after-close). Amber within 10 days (EARNINGS_CAUTION_DAYS), red within 3 days (EARNINGS_IMMINENT_DAYS). A date in the past is shown neutrally, never flagged — Finviz doesn\'t always refresh a stale date immediately after a name reports, so an old date isn\'t upcoming risk, it\'s missing data (Phase 3c).' },
+          oneLiner: "The stock's next known earnings date, color-flagged when it falls within the next 10 days — a binary event that adds risk regardless of the technical setup.",
+          detail: ["From Finviz's Earnings column (b = before the open, a = after the close). Amber within 10 days, red within 3.","A past date shows grey: Finviz hasn't updated it yet."] },
         { id: 'burst_3up', label: '3-up burst', tabs: ['picks'],
-          oneLiner: 'Flags a stock that closed higher three days in a row and rose more than 2 ATRs over those three days — a short-term burst that raises the odds of being stopped out, so its Focus score is cut.',
-          detail: 'Owner\'s locked rule R2. Fires only when the last 3 closes each rose AND the 3-day net move (close today − close 3 sessions ago) divided by ATR(14) is above 2. The Focus score is then cut, ramping from 0% at 2 ATR to 50% at 4 ATR (BURST_PENALTY_START/END/MAX) — a demotion, never a removal. Three up closes with a small net move get no cut: the owner\'s study found the streak alone is noise (stop-outs 43% vs 42% baseline) while 3-up plus a >2 ATR burst raised −1 ATR stop-outs to 48% vs 41%, in 13 of 14 names. Closes come from the close_spark column (Yahoo daily closes, collected from 2026-12-02); if that fetch failed for a name, no cut is applied. The amber chip shows the burst size on the row whenever the cut applies.' },
-        { id: 'opening_range', label: 'Opening range (first 30-min candle)', tabs: ['picks'],
+          oneLiner: "Flags a stock that closed higher 3 days running and rose more than 2 ATRs over those days. Its Focus score is cut.",
+          detail: ["The cut ramps from 0% at 2 ATRs up to 50% at 4 ATRs. Three small up days get no cut.","In our study, 3-up with a burst over 2 ATRs hit a −1 ATR stop 48% of the time vs 41% for the rest."] },
+        { id: 'opening_range', label: 'Opening range (first 30-min candle)', tabs: ['morning'],
           oneLiner: "The first 30-minute candle's high and low (09:30–10:00 ET), its width in ATR, and where price sits against its high.",
-          detail: 'Shown on Morning and Watch cards from the 10:05 ET read onward. The high and low come from Yahoo\'s 09:30–10:00 ET candle; width = (OR high − OR low) ÷ ATR(14) as of the prior close. Green "tight" = width at or under OR_TIGHT_ATR (0.6, the owner\'s line). The status line gives price\'s distance from the OR high in ATR, and says when the day\'s high has gone above the OR high or the day\'s low below the OR low (by more than 0.02 ATR, so feed rounding doesn\'t count as a break). On the 15:30 read that covers most of the session. No candle (Yahoo miss, halted at the open) → no rows.' },
-        { id: 'atrp_regime', label: 'Daily range regime (ATRP)', tabs: ['picks'],
-          oneLiner: 'How wide the stock\'s daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average.',
-          detail: 'ATRP = ATR(14) ÷ close × 100, computed from Yahoo daily bars at each EOD picks run. The row shows four numbers: today\'s ATRP; its ratio to its own 50-session average (1.00× = a normal day for this stock); how many sessions in a row ATRP has been above that average; and, during such a run, today\'s ATRP against the 50-session average from just before the run began. That last one exists because a long run pulls the rolling average up with it: TTWO read 1.29× its 50-day average but 1.44× its pre-launch normal. Facts only: no threshold, no flag, and no effect on the Focus score.' },
+          detail: ["From Yahoo's 9:30–10:00 ET candle; width ÷ ATR as of the prior close. Green \"tight\" = 0.6 ATR or less.","The status line says how far price is from the OR high, or that the day's high or low has broken it."] },
+        { id: 'atrp_regime', label: 'Daily range regime (ATRP)', tabs: ['picks', 'morning'],
+          oneLiner: "How wide the stock's daily range is as a % of price, compared with its own 50-day average, and how many sessions in a row it has run above that average.",
+          detail: ["ATRP = ATR ÷ close. Shows today's value, its ratio to the stock's own 50-day average, and how many sessions in a row it has been above that average.","During a run, today is also compared with the average from just before the run began. Numbers only."] },
         { id: 'run_rank', label: '1mo run rank', tabs: ['picks'],
           oneLiner: "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks.",
-          detail: [
-            "Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (lagged on 70% of days). They had the same share of big winners, but more of the big losers.",
-            "Preliminary: short sample, falling market. Full study: knowledge/atrp-run20-2026-12.md."
-          ] },
+          detail: ["Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (on 70% of days). Same share of big winners, more big losers.","Preliminary: short sample, falling market."] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
-          oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four screening gates at once — leading group, liquid, healthy daily movement, and strong earnings and sales growth.",
-          detail: 'Four independent gates, each with a full and a soft (near-miss) band: (1) Group top 40 by rank_month+rank_quarter sum, soft to 50; (2) avg $ volume (Price × Avg Volume) ≥ $100M, hard floor, no soft band; (3) daily move (ATR/Price) full 4–7%, soft 3–4% and 7–9%, excluded below 3% (too quiet) or above 9% (too volatile); (4) EPS YoY TTM AND Sales YoY TTM each ≥ 25% full / ≥ 15% soft (AND — both must clear at least the soft floor). Overall tier is the weakest of gates 1/3/4 (gate 2 is pass/fail); green ✓ = full on all four, amber ~ = soft on at least one. This codebase already borrows Ariel Hernandez\'s ATR-extension formula (see that entry above) — this is a second, independent screen from the same trader. Fully client-side: computed from columns already in picks_latest.csv and industries/deltas.csv, no new scraping or backend schema change (Phase 4).' },
+          oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four gates at once: leading group, liquid, healthy daily range, strong earnings and sales growth.",
+          detail: ["Group in the top 40 by month + 3mo rank (near miss to 50). Avg $ volume $100M+. Daily range 4–7% of price (near miss 3–9%). EPS and sales growth both 25%+ (near miss 15%+).","Green ✓ = all four full; amber ~ = a near miss on at least one."] },
         { id: 'market_tape', label: 'Market tape (trend / chop / drift / quiet)', tabs: ['today'],
-          oneLiner: 'What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles.',
-          detail: 'Direction = |net 10-session move| ÷ sum of the daily moves (0 = all motion, no progress; 1 = every day the same way); at or above TAPE_DIRECTIONAL_MIN (0.30) counts as moving one way. Swing size = that sum of daily moves ÷ its median over our SPY history; at or above TAPE_WIDE_MIN (1.0×) counts as wide. Breadth = share of industries whose 1-month return beats SPY. Leaders = top 5 industries by regime_short_long; Fading = bottom 5. Each chip shows that score (peer rank among industries, not vs SPY — same score as the Momentum tab Emerging/Fading labels) and the 1-month return vs SPY; NEW = not on the same list the previous session, Nd = on it N sessions running. Tap a chip for the group card; the blue picks badge jumps to the Picks tab. If SPY data is missing inside the window, no state is called.' },
+          oneLiner: "What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles.",
+          detail: ["One way vs going nowhere: net 10-day move ÷ the sum of daily moves (0.30+ = one way). Wide vs tight: that sum ÷ its usual size (1.0×+ = wide).","The chips are the 5 industries gaining and losing strength fastest against their own trend. NEW = joined today, 3d = 3 sessions running."] },
         { id: 'sector_breadth', label: 'Sector breadth', tabs: ['today'],
           oneLiner: "How many of a sector’s industries are in the top half of all industries by YTD rank — high breadth means the whole sector is participating, not just one or two names.",
-          detail: 'Computed from the latest industry delta data + the sector→industry taxonomy map. "Top half" = rank ≤ n/2 by YTD rank (n = number of tracked industries; see BREADTH_TOP_HALF_FRACTION). Shown as a fill bar (N/M ↑) on each sector card. Tap a sector card to see all its industries ranked by YTD performance with their universe rank.' },
+          detail: ["Top half = YTD rank in the better half of all industries. Shown as N/M on each sector card; tap the card for its industries."] },
       ],
       howto: [
         'Each card is one group: a rank badge on the left, the selected timeframe’s % on the right, and momentum below the name.',
@@ -1250,7 +1252,7 @@
       },
       {
         id: 'tabs-tour',
-        title: 'Your 8 tabs',
+        title: 'Your 10 tabs',
         body: '',
         items: [
           { label: 'Today',    tab: 'today',    icon: '📊', desc: 'Every group ranked by current strength.' },
@@ -1261,6 +1263,8 @@
           { label: 'AI',       tab: 'ai',       icon: '🤖', desc: 'A plain-English daily rotation briefing.' },
           { label: 'Lookup',   tab: 'lookup',   icon: '🔍', desc: 'Type any ticker — see if its group is a tailwind or headwind.' },
           { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: 'Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first.' },
+          { label: 'Morning',  tab: 'morning',  icon: '🌅', desc: "How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET." },
+          { label: 'Positions', tab: 'positions', icon: '📒', desc: 'Your logged trades: stop, risk and P&L, updated each evening. Sign-in required.' },
         ],
       },
       {
@@ -1284,10 +1288,14 @@
       { id: 'ai',       label: 'AI'       },
       { id: 'lookup',   label: 'Lookup'   },
       { id: 'picks',    label: 'Picks'    },
+      { id: 'morning',  label: 'Morning'  },
     ];
     // Active Guide chip. Reset on each hub open from context (see setHubSection):
     // the metric you deep-linked to, or the tab you opened the hub from.
     let guideTabFilter = 'all';
+    // What's New: the seen-release version as it was when the hub opened, captured before
+    // clearUnseen() overwrites it, so entries newer than it can be marked NEW.
+    let hubSeenBefore = null;
 
     const ALL_METRICS = [
       { key: 'perf_day',   label: 'Day' },
@@ -11239,6 +11247,7 @@
       if (!overlay) return;
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
+      hubSeenBefore = getSeenRelease();
       clearUnseen(); // the dot clears on open (not a forced dismiss)
       setHubSection(section || 'whatsnew', anchorId);
     }
@@ -11358,6 +11367,11 @@
       }
       body.scrollTop = 0;
       if (section === 'guide') {
+        body.querySelectorAll('[data-guide-group]').forEach(btn => btn.addEventListener('click', () => {
+          const name = btn.dataset.guideGroup;
+          closeHub();
+          setTimeout(() => { doGroupLookup(name, 'industries'); switchTab('lookup'); }, 280);
+        }));
         wireGuideSearch();
         wireGuideChips();
         applyGuideFilter();
@@ -11368,25 +11382,82 @@
       }
     }
 
+    // ── What's New (HUB-READ, 2026-12-14) ────────────────────────────────────
+    // Compact accordion: one row per entry (dot + title + date), tap to open. Entries newer
+    // than the version seen before this hub open are marked NEW; only the newest starts open. A note starting with a tab name ("Picks: ...") renders that
+    // name as a chip that opens the tab. Grouped under month headers.
+    const RELEASE_TAG_DOT = { feature: 'bg-sky-400', improvement: 'bg-emerald-400', fix: 'bg-amber-400', data: 'bg-slate-400' };
+    const RELEASE_NOTE_TABS = { 'Today': 'today', 'Movers': 'movers', 'Momentum': 'momentum', 'Strength': 'strength',
+      'vs Mkt': 'vsmarket', 'AI': 'ai', 'Lookup': 'lookup', 'Picks': 'picks', 'Morning': 'morning', 'Positions': 'positions' };
+    const RELEASE_TAB_LABEL = Object.fromEntries(Object.entries(RELEASE_NOTE_TABS).map(([label, id]) => [id, label]));
+    const RELEASE_NOTE_TAB_RE = new RegExp('^(' + Object.keys(RELEASE_NOTE_TABS).join('|') + '): ');
+
+    // Numeric compare of 'YYYY.MM.DD[.N]' versions (a missing .N counts as 0).
+    function compareReleaseVersions(a, b) {
+      const pa = String(a || '').split('.').map(Number), pb = String(b || '').split('.').map(Number);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const d = (pa[i] || 0) - (pb[i] || 0);
+        if (d) return d;
+      }
+      return 0;
+    }
+
+    function releaseNoteHtml(n) {
+      const m = String(n).match(RELEASE_NOTE_TAB_RE);
+      const chip = m ? `<button class="text-[0.7rem] font-semibold text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded px-1.5 mr-1.5 active:bg-sky-500/20" onclick="__hubJump('${RELEASE_NOTE_TABS[m[1]]}')">${escapeHtml(m[1])}</button>` : '';
+      const text = m ? String(n).slice(m[0].length) : String(n);
+      return `<li class="leading-snug">${chip}${escapeHtml(text)}</li>`;
+    }
+
     function renderWhatsNew() {
       if (!RELEASES || !Array.isArray(RELEASES.releases) || RELEASES.releases.length === 0) {
         return `<p class="text-slate-500 text-sm text-center py-8">Couldn’t load updates.</p>`;
       }
-      const tagColor = { feature:'bg-sky-800 text-sky-200', fix:'bg-amber-800 text-amber-200', data:'bg-slate-700 text-slate-300', improvement:'bg-emerald-800 text-emerald-200' };
-      return RELEASES.releases.map(r => {
-        const notes = (r.notes || []).map(n =>
-          `<li class="flex gap-2"><span class="text-sky-400 flex-shrink-0">▸</span><span>${escapeHtml(n)}</span></li>`).join('');
-        const tag = r.tag ? `<span class="text-[0.6rem] px-1.5 py-0.5 rounded ${tagColor[r.tag] || 'bg-slate-700 text-slate-300'} uppercase tracking-wide">${escapeHtml(r.tag)}</span>` : '';
-        const jump = r.tab ? `<button class="mt-2 text-xs text-sky-400 active:text-sky-300" onclick="__hubJump('${escapeHtml(r.tab)}')">Open ${escapeHtml(r.tab)} →</button>` : '';
-        return `<div class="mb-4 pb-4 border-b border-slate-800 last:border-0 last:mb-0 last:pb-0">
-          <div class="flex items-center gap-2 mb-1">
-            <span class="text-white font-semibold text-sm">${escapeHtml(r.title || r.version)}</span>${tag}
+      const rels = RELEASES.releases;
+      const isNew = (r) => hubSeenBefore !== null && compareReleaseVersions(r.version, hubSeenBefore) > 0;
+      const newCount = rels.filter(isNew).length;
+      const monthOf = (d) => {
+        const dt = new Date(String(d || '').slice(0, 10) + 'T12:00:00');
+        return isNaN(dt) ? '' : dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      };
+      const shortDate = (d) => {
+        const dt = new Date(String(d || '').slice(0, 10) + 'T12:00:00');
+        return isNaN(dt) ? '' : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      };
+      let lastMonth = null;
+      const rows = rels.map((r, i) => {
+        const fresh = isNew(r);
+        const open = i === 0; // newest only; other NEW entries are marked, not opened
+        const month = monthOf(r.date);
+        const head = month && month !== lastMonth
+          ? `<h3 class="text-[0.7rem] font-semibold text-slate-500 uppercase tracking-wider mt-4 mb-1.5 first:mt-0">${escapeHtml(month)}</h3>` : '';
+        lastMonth = month;
+        const notes = (r.notes || []).map(releaseNoteHtml).join('');
+        const jump = r.tab && RELEASE_TAB_LABEL[r.tab]
+          ? `<button class="mt-2 text-xs text-sky-400 active:text-sky-300" onclick="__hubJump('${escapeHtml(r.tab)}')">Open ${escapeHtml(RELEASE_TAB_LABEL[r.tab])} →</button>` : '';
+        const badge = fresh ? `<span class="text-[0.6rem] font-bold text-sky-300 bg-sky-500/15 rounded px-1 py-px flex-shrink-0">NEW</span>` : '';
+        return `${head}<details class="wn-entry hub-acc rounded-xl bg-slate-800/60 border ${fresh ? 'border-sky-500/40' : 'border-slate-700'} mb-1.5"${open ? ' open' : ''} data-version="${escapeHtml(r.version)}">
+          <summary class="flex items-center gap-2 px-3 py-2.5">
+            <span class="w-2 h-2 rounded-full flex-shrink-0 ${RELEASE_TAG_DOT[r.tag] || 'bg-slate-500'}" title="${escapeHtml(r.tag || '')}"></span>
+            <span class="flex-1 min-w-0 text-sm text-slate-100 font-medium leading-snug">${escapeHtml(r.title || r.version)}</span>
+            ${badge}
+            <span class="text-[0.7rem] text-slate-500 flex-shrink-0">${escapeHtml(shortDate(r.date))}</span>
+            <span class="glossary-chevron text-slate-500 flex-shrink-0">›</span>
+          </summary>
+          <div class="px-3 pb-3 pl-7">
+            <ul class="list-disc marker:text-slate-600 pl-4 space-y-1.5 text-[0.8rem] text-slate-300">${notes}</ul>
+            ${jump}
           </div>
-          <div class="text-xs text-slate-500 mb-2">${escapeHtml(r.date || r.version)}</div>
-          <ul class="space-y-1 text-sm text-slate-300">${notes}</ul>
-          ${jump}
-        </div>`;
+        </details>`;
       }).join('');
+      const top = newCount > 0
+        ? `<p class="text-xs text-sky-300 mb-2">${newCount} update${newCount === 1 ? '' : 's'} since you last looked</p>`
+        : '';
+      const key = `<p class="text-[0.7rem] text-slate-500 mt-4 flex flex-wrap gap-x-3 gap-y-1">
+          <span><span class="inline-block w-2 h-2 rounded-full bg-sky-400 mr-1"></span>new</span>
+          <span><span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1"></span>better</span>
+          <span><span class="inline-block w-2 h-2 rounded-full bg-amber-400 mr-1"></span>fix</span></p>`;
+      return top + rows + key;
     }
 
     // Renders the "Start Here" intro content.
@@ -11555,36 +11626,113 @@
     window.hideIntroOverlay = hideIntroOverlay;
 
     // Legend reads the LIVE threshold constants so it can never drift from behavior.
-    function buildLegend() {
+    // Legend sections (HUB-READ, 2026-12-14): each is a collapsed accordion tagged with the
+    // tabs it explains, so the Guide's tab chip shows only that tab's legend. Thresholds read
+    // the live constants so the copy can't drift from the app.
+    function guideLegendSections() {
       const bar = (cls) => `<span class="inline-block w-3 h-4 rounded-sm ${cls} align-middle"></span>`;
-      const row = (swatch, text) => `<div class="flex items-start gap-2">${swatch ? `<span class="flex-shrink-0 pt-0.5">${swatch}</span>` : ''}<span class="text-slate-300">${text}</span></div>`;
-      const head = (t) => `<div class="text-xs text-slate-500 uppercase tracking-wider mt-3 first:mt-0">${t}</div>`;
+      const row = (swatch, text) => `<div class="flex items-start gap-2">${swatch ? `<span class="flex-shrink-0 w-14 pt-0.5">${swatch}</span>` : ''}<span class="text-slate-300">${text}</span></div>`;
       return [
-        head('Card left edge (selected metric %)'),
-        row(bar('bg-emerald-500'), 'Emerald — strong gain, above +2%.'),
-        row(bar('bg-green-600'), 'Green — mild gain, 0 to +2%.'),
-        row(bar('bg-red-700'), 'Dark red — mild loss, −2% to 0.'),
-        row(bar('bg-red-500'), 'Red — sharp loss, below −2%.'),
-        row(bar('bg-slate-700'), 'Grey — no data.'),
-        head('Rotation regime bar'),
-        row(bar('bg-emerald-500'), `Emerald — emerging leader (regime above +${REGIME_THRESHOLD}). Bar length encodes strength.`),
-        row(bar('bg-red-500'), `Red — fading (regime below −${REGIME_THRESHOLD}).`),
-        head('Arrows & glyphs (next to a name)'),
-        row('<span class="text-emerald-400">↑</span>/<span class="text-red-400">↓</span>', 'Trend arrow — short-window YTD rank direction.'),
-        row('<span class="text-emerald-400">↑↑ ↑</span> ~ <span class="text-red-400">↓ ↓↓</span>', `Slope glyph (rank trend): double past ±${SLOPE_STRONG}, single past ±${SLOPE_SLIGHT}, ~ within that.`),
-        row('<span class="text-emerald-400">▲▲ ▲</span> <span class="text-red-400">▼ ▼▼</span>', `Acceleration: double past ±${ACCEL_STRONG}, single past ±${ACCEL_SLIGHT}.`),
-        head('Rotation buckets'),
-        row('', `Emerging / Established / Fading split at regime ±${REGIME_THRESHOLD}.`),
-        head('RS vs S&P 500 badge (Today cards, vs-Market tab)'),
-        row(`<span class="text-emerald-400">+Xpp</span>`, `Emerald — beating market by ≥${RS_STRONG}pp.`),
-        row(`<span class="text-green-400">+Xpp</span>`, `Green — outperforming by ${RS_SLIGHT}–${RS_STRONG}pp.`),
-        row(`<span class="text-slate-400">+Xpp</span>`, `Grey — within ±${RS_SLIGHT}pp of market (neutral).`),
-        row(`<span class="text-orange-400">−Xpp</span>`, `Orange — lagging by ${RS_SLIGHT}–${RS_STRONG}pp.`),
-        row(`<span class="text-red-400">−Xpp</span>`, `Red — lagging by ≥${RS_STRONG}pp.`),
-        head('vs-Market Leading / Lagging'),
-        row('', 'Recent = week + month, long-term = 3mo + 6mo + 1yr spread vs S&P, each scaled to one month. Ahead (+) or behind (−) on each side picks Leading / Emerging / Weakening / Lagging.'),
-        row(bar('bg-emerald-500'), `Bar — recent spread; full at ±${RS_STRENGTH_BAR_MAX}pp.`),
-      ].join('');
+        { id: 'card-edge', title: 'Card edge colour', tabs: ['today'], rows: [
+          row(bar('bg-emerald-500'), 'Above +2%'),
+          row(bar('bg-green-600'), '0 to +2%'),
+          row(bar('bg-red-700'), '−2% to 0'),
+          row(bar('bg-red-500'), 'Below −2%'),
+          row(bar('bg-slate-700'), 'No data'),
+        ] },
+        { id: 'card-howto', title: 'Reading a card', tabs: ['today'],
+          rows: GUIDE.howto.map(t => row('', escapeHtml(t))) },
+        { id: 'glyphs', title: 'Arrows next to a name', tabs: ['today', 'momentum'], rows: [
+          row('<span class="text-emerald-400">↑</span> <span class="text-red-400">↓</span>', 'Short-window YTD rank direction'),
+          row('<span class="text-emerald-400">↑↑ ↑</span> ~ <span class="text-red-400">↓ ↓↓</span>', `Rank trend: double past ±${SLOPE_STRONG}, single past ±${SLOPE_SLIGHT}, ~ in between`),
+          row('<span class="text-emerald-400">▲▲ ▲</span> <span class="text-red-400">▼ ▼▼</span>', `Acceleration: double past ±${ACCEL_STRONG}, single past ±${ACCEL_SLIGHT}`),
+        ] },
+        { id: 'regime', title: 'Rotation bar and buckets', tabs: ['momentum'], rows: [
+          row(bar('bg-emerald-500'), `Emerging: regime above +${REGIME_THRESHOLD}. Longer bar = stronger.`),
+          row(bar('bg-red-500'), `Fading: regime below −${REGIME_THRESHOLD}.`),
+          row('', `Established: in between.`),
+        ] },
+        { id: 'rs-badge', title: '±pp vs S&P 500 badge', tabs: ['today', 'vsmarket'], rows: [
+          row('<span class="text-emerald-400">+Xpp</span>', `Ahead by ${RS_STRONG}pp or more`),
+          row('<span class="text-green-400">+Xpp</span>', `Ahead by ${RS_SLIGHT}–${RS_STRONG}pp`),
+          row('<span class="text-slate-400">±Xpp</span>', `Within ±${RS_SLIGHT}pp`),
+          row('<span class="text-orange-400">−Xpp</span>', `Behind by ${RS_SLIGHT}–${RS_STRONG}pp`),
+          row('<span class="text-red-400">−Xpp</span>', `Behind by ${RS_STRONG}pp or more`),
+        ] },
+        { id: 'rs-quadrant', title: 'Leading / Lagging bar', tabs: ['vsmarket'], rows: [
+          row(bar('bg-emerald-500'), `Recent gap vs S&P (week + month); full at ±${RS_STRENGTH_BAR_MAX}pp`),
+        ] },
+      ];
+    }
+
+    // Guide "today" line (GUIDE-LIVE, 2026-12-14): for group metrics, the highest and lowest
+    // industry on the latest session, so an abstract number reads as a real group. Facts only,
+    // from the industries deltas already loaded for the other tabs; nothing stored. A name taps
+    // through to Lookup. Quadrant / 20d-high / cross entries show a count instead.
+    const GUIDE_LIVE = {
+      momentum_score:     { get: r => pf(r.momentum_score),       fmt: 'pct' },
+      momentum_confirmed: { get: r => pf(r.momentum_confirmed),   fmt: 'pct' },
+      regime_short_long:  { get: r => pf(r.regime_short_long),    fmt: 'num' },
+      momentum_accel:     { get: r => pf(r.momentum_accel),       fmt: 'num' },
+      rank_trend_slope:   { get: r => pf(r.rank_trend_slope),     fmt: 'num' },
+      rank_agreement:     { get: r => pf(r.rank_agreement),       fmt: 'pct' },
+      rs_strength:        { get: r => rsStrength(r),              fmt: 'pp'  },
+      rs_confirmed:       { get: r => pf(r.rs_confirmed),         fmt: 'pct' },
+      rs_slope:           { get: r => pf(r.rs_slope),             fmt: 'num' },
+      rs_accel:           { get: r => pf(r.rs_accel),             fmt: 'num' },
+    };
+    function guideLiveFmt(v, fmt) {
+      if (fmt === 'pct') return Math.round(v * 100) + '%';
+      if (fmt === 'pp') return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + 'pp';
+      return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2);
+    }
+    function guideLiveHtml(id) {
+      const rows = (state.data && state.data.industries && state.data.industries.delta) || [];
+      if (!rows.length) return '';
+      const dt = rows[0].date ? new Date(String(rows[0].date).slice(0, 10) + 'T12:00:00') : null;
+      const asOf = dt && !isNaN(dt) ? ` <span class="text-slate-500">(${escapeHtml(dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))})</span>` : '';
+      const nameBtn = (n) => `<button class="text-sky-300 font-medium active:text-sky-200" data-guide-group="${escapeHtml(n)}">${escapeHtml(n)}</button>`;
+      const wrap = (inner) => `<div class="mt-2 text-xs text-slate-400 leading-relaxed rounded-lg bg-slate-900/60 px-2.5 py-1.5">Today${asOf} · ${inner}</div>`;
+      if (id === 'rs_quadrant' || id === 'rotation_map') {
+        const n = { leading: 0, emerging: 0, weakening: 0, lagging: 0 };
+        rows.forEach(r => { const q = rsQuadrant(r); if (q) n[q.key]++; });
+        const total = n.leading + n.emerging + n.weakening + n.lagging;
+        if (!total) return '';
+        return wrap(`${n.leading} Leading · ${n.emerging} Emerging · ${n.weakening} Weakening · ${n.lagging} Lagging, of ${total} industries`);
+      }
+      if (id === 'rs_new_high' || id === 'rs_cross') {
+        const hits = rows.filter(r => pf(r[id]) === 1).map(r => r.name);
+        if (!rows.some(r => pf(r[id]) !== null)) return '';
+        if (!hits.length) return wrap(`no industry`);
+        const shown = hits.slice(0, 3).map(nameBtn).join(', ');
+        return wrap(`${hits.length} industr${hits.length === 1 ? 'y' : 'ies'}: ${shown}${hits.length > 3 ? ` +${hits.length - 3} more` : ''}`);
+      }
+      const spec = GUIDE_LIVE[id];
+      if (!spec) return '';
+      const vals = rows.map(r => ({ name: r.name, v: spec.get(r) })).filter(x => x.name && x.v !== null && isFinite(x.v));
+      if (vals.length < 2) return '';
+      vals.sort((a, b) => b.v - a.v);
+      // Ties (e.g. many groups at 100%) are counted, not resolved to one arbitrary name. Ties
+      // are judged on the shown (rounded) value, so "+0.50" never names one of several.
+      const end = (x) => {
+        const shown = guideLiveFmt(x.v, spec.fmt);
+        const n = vals.filter(y => guideLiveFmt(y.v, spec.fmt) === shown).length;
+        return n > 1 ? `${n} industries at ${shown}` : `${nameBtn(x.name)} ${shown}`;
+      };
+      return wrap(`highest ${end(vals[0])} · lowest ${end(vals[vals.length - 1])}`);
+    }
+
+    // One line saying what a tab is for, reused from the Start Here tour (WELCOME) so the two
+    // never disagree, plus a button that opens the tab.
+    function guideTabIntroHtml(tab) {
+      if (!tab || tab === 'all') return '';
+      const tour = WELCOME.find(sl => sl.id === 'tabs-tour');
+      const item = tour && (tour.items || []).find(it => it.tab === tab);
+      if (!item) return '';
+      return `<div class="flex items-start gap-2 rounded-lg bg-sky-500/5 border border-sky-500/20 px-3 py-2 mb-3">
+          <span class="flex-1 text-xs text-slate-300 leading-snug"><span class="text-slate-100 font-semibold">${escapeHtml(item.label)}</span> · ${escapeHtml(item.desc)}</span>
+          <button class="text-xs text-sky-400 font-semibold flex-shrink-0 active:text-sky-300" onclick="__hubJump('${escapeHtml(tab)}')">Open →</button>
+        </div>`;
     }
 
     function renderGuideSheet() {
@@ -11597,31 +11745,46 @@
                  data-chip="${c.id}">${escapeHtml(c.label)}</button>`;
       }).join('');
       const chipRow = `<div id="guide-chips" class="flex gap-1.5 overflow-x-auto scrollbar-none mb-3 -mx-1 px-1">${chips}</div>`;
+      const onChips = (tabs) => (tabs || []).filter(t => RELEASE_TAB_LABEL[t]).map(t =>
+        `<button class="text-[0.7rem] text-sky-300 bg-sky-500/10 border border-sky-500/30 rounded px-1.5 py-px active:bg-sky-500/20" onclick="__hubJump('${escapeHtml(t)}')">${escapeHtml(RELEASE_TAB_LABEL[t])}</button>`).join('');
       const metrics = GUIDE.metrics.map(m => `
-        <details id="guide-${m.id}" class="guide-entry rounded-xl bg-slate-800/60 border border-slate-700 mb-1.5"
+        <details id="guide-${m.id}" class="guide-entry hub-acc rounded-xl bg-slate-800/60 border border-slate-700 mb-1.5"
                  data-tabs="${escapeHtml((m.tabs || []).join(' '))}"
                  data-text="${escapeHtml((m.label + ' ' + m.oneLiner + ' ' + [].concat(m.detail).join(' ')).toLowerCase())}">
-          <summary class="text-sm px-3 py-2.5 flex items-center justify-between">
-            <span class="text-slate-200 font-medium">${escapeHtml(m.label)}</span>
-            <span class="glossary-chevron text-slate-500">›</span>
+          <summary class="px-3 py-2.5 flex items-start gap-2">
+            <span class="flex-1 min-w-0">
+              <span class="block text-sm text-slate-100 font-medium">${escapeHtml(m.label)}</span>
+              <span class="guide-one block text-xs text-slate-400 mt-0.5 leading-snug">${escapeHtml(m.oneLiner)}</span>
+            </span>
+            <span class="glossary-chevron text-slate-500 flex-shrink-0">›</span>
           </summary>
-          <div class="px-3 pb-3 space-y-1.5">
-            <p class="text-sm text-slate-300">${escapeHtml(m.oneLiner)}</p>
-            ${[].concat(m.detail).map(d => `<p class="text-xs text-slate-500">${escapeHtml(d)}</p>`).join('')}
+          <div class="px-3 pb-3">
+            <ul class="list-disc marker:text-slate-600 pl-4 space-y-1 text-xs text-slate-400 leading-snug">
+              ${[].concat(m.detail).map(d => `<li>${escapeHtml(d)}</li>`).join('')}
+            </ul>
+            ${guideLiveHtml(m.id)}
+            <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[0.7rem] text-slate-500">On ${onChips(m.tabs)}</div>
           </div>
         </details>`).join('');
-      const howto = GUIDE.howto.map(s =>
-        `<li class="flex gap-2"><span class="text-sky-400 flex-shrink-0">▸</span><span>${escapeHtml(s)}</span></li>`).join('');
+      const legend = guideLegendSections().map(sec => `
+        <details id="guide-legend-${sec.id}" class="guide-legend hub-acc rounded-xl bg-slate-800/40 border border-slate-700/70 mb-1.5"
+                 data-tabs="${escapeHtml(sec.tabs.join(' '))}"
+                 data-text="${escapeHtml((sec.title + ' ' + sec.rows.join(' ').replace(/<[^>]+>/g, ' ')).toLowerCase())}">
+          <summary class="px-3 py-2 flex items-center justify-between text-sm text-slate-300">
+            <span>${escapeHtml(sec.title)}</span><span class="glossary-chevron text-slate-500">›</span>
+          </summary>
+          <div class="px-3 pb-3 space-y-1.5 text-xs">${sec.rows.join('')}</div>
+        </details>`).join('');
       return `
         <div class="mb-3">${search}</div>
         ${chipRow}
-        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Metrics</h3>
+        <div id="guide-tab-intro">${guideTabIntroHtml(guideTabFilter)}</div>
         <div id="guide-metrics">${metrics}</div>
-        <p id="guide-empty" class="hidden text-slate-500 text-sm text-center py-4">No metrics for this tab. Tap “All” to see everything.</p>
-        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-5 mb-2">Legend</h3>
-        <div class="space-y-1.5 text-sm">${buildLegend()}</div>
-        <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-5 mb-2">How to read a card</h3>
-        <ul class="space-y-1.5 text-sm text-slate-300">${howto}</ul>`;
+        <p id="guide-empty" class="hidden text-slate-500 text-sm text-center py-4">Nothing here. Tap “All” or clear the search.</p>
+        <div id="guide-legend-wrap">
+          <h3 class="text-[0.7rem] font-semibold text-slate-500 uppercase tracking-wider mt-4 mb-1.5">Colours and symbols</h3>
+          ${legend}
+        </div>`;
     }
 
     function wireGuideSearch() {
@@ -11652,17 +11815,27 @@
     function applyGuideFilter() {
       const inp = document.getElementById('guide-search');
       const q = inp ? inp.value.trim().toLowerCase() : '';
+      const matches = (el) => (guideTabFilter === 'all'
+          || (el.dataset.tabs || '').split(' ').includes(guideTabFilter))
+        && (!q || el.dataset.text.includes(q));
       let visible = 0;
       document.querySelectorAll('.guide-entry').forEach(el => {
-        const tabOk = guideTabFilter === 'all'
-          || (el.dataset.tabs || '').split(' ').includes(guideTabFilter);
-        const textOk = !q || el.dataset.text.includes(q);
-        const show = tabOk && textOk;
+        const show = matches(el);
         el.classList.toggle('hidden', !show);
         if (show) visible++;
       });
+      let legendVisible = 0;
+      document.querySelectorAll('.guide-legend').forEach(el => {
+        const show = matches(el);
+        el.classList.toggle('hidden', !show);
+        if (show) legendVisible++;
+      });
+      const wrap = document.getElementById('guide-legend-wrap');
+      if (wrap) wrap.classList.toggle('hidden', legendVisible === 0);
+      const intro = document.getElementById('guide-tab-intro');
+      if (intro) intro.innerHTML = q ? '' : guideTabIntroHtml(guideTabFilter);
       const empty = document.getElementById('guide-empty');
-      if (empty) empty.classList.toggle('hidden', visible > 0);
+      if (empty) empty.classList.toggle('hidden', visible + legendVisible > 0);
     }
 
     // Globals for the header button, banner, contextual links, and What's New jumps.

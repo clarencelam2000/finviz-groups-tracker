@@ -50,7 +50,7 @@ Added 2026-07-03: Picks/Focus has become the product's flagship surface (group s
 
 ---
 
-## Slide 5 — Your 8 tabs
+## Slide 5 — Your 10 tabs
 
 | Tab | Description |
 |-----|-------------|
@@ -62,6 +62,10 @@ Added 2026-07-03: Picks/Focus has become the product's flagship surface (group s
 | AI | A plain-English daily rotation briefing. |
 | Lookup | Type any ticker — see if its group is a tailwind or headwind. |
 | Picks | Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first. |
+| Morning | How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET. |
+| Positions | Your logged trades: stop, risk and P&L, updated each evening. Sign-in required. |
+
+Morning and Positions added 2026-12-14 (HUB-READ): both tabs shipped in Aug 2026 but the tour still said 8 tabs.
 
 vs Mkt added 2026-07-03: the tab shipped 2026-06-21 but was never added to the tour, so new users had no way to discover RS scoring, NH badges, or the ↑ cross rotation trigger short of stumbling onto the tab themselves.
 
