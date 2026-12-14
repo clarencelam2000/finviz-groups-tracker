@@ -617,3 +617,19 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   high. Participation: member-weighted mean of every industry's % above 21EMA / 10SMA from
   `data/themes/breadth_recent.json` (survivorship: today's members over past days).
 - **User one-liner:** "What kind of market SPY is in over the last 10 sessions — moving one way or going nowhere, with wide swings or tight narrow candles."
+
+## ai_brief (Today's brief — AI tab, AI-BRIEF 2026-12-14)
+- **Source:** `scripts/generate_ai.py` task `brief` (industries only, one call) on inputs from
+  `scripts/ai_brief.py`: market tape (same read as the Today tab, ported `computeTapeSeries()`),
+  participation (member-weighted `breadth_recent.json`), Rotation top 14 + sustained leaders with
+  pick counts, and the Focus ranking (`replay_picks.replay(date, "focus")`). Five labelled bullets:
+  Tape, Participation, Leadership, Picks, Watch. Checked by `ai_brief.brief_problems` (every figure
+  in the data, no advice words, all five labels) and retried once if a check fails.
+- **User one-liner:** "Five lines the AI writes after each close: the tape, participation, which groups lead, where your Focus names cluster, and what to keep an eye on."
+
+## ai_figure_check (figure check on AI cards, AI-BRIEF 2026-12-14)
+- **Source:** `ai_brief.figure_check(text, prompt)` per AI field, stored as
+  `data/ai/<date>.json` → `<group>.checks.<task>` = `{figures, unmatched}`. A number matches when
+  some number in the model's input rounds to it at the precision printed (0.72 matches 0.717).
+  "S&P 500" is ignored. Sign is ignored. Numbers written as words are not counted.
+- **User one-liner:** "Every number in the AI text was looked up in the data the AI was given. Green means all were found; amber lists the ones that weren't."

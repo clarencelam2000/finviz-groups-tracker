@@ -682,7 +682,7 @@ Added 2026-09-10 to protect the shared monthly Gemini credit once free-trial cre
 | `GEMINI_MODEL` | `gemini-3.8-flash` | The model. 3.8 is durably cheaper than 3.5 on output ($7.50 vs $9.00/1M standard; $3.75 intro through 2026-12-31). Same `thinking_level` API; we never used the `minimal` level 3.8 dropped. |
 | `THINKING_LEVEL` | `"low"` | Reasoning effort (`"low"`/`"medium"`/`"high"`/`None`). **Biggest cost lever** — MEDIUM (the model default) was ~85% of the bill in billed thinking tokens. Applied to every call; a `TASK_SPEC`'s `generation_config` may override. Degrades to model default (warn, not outage) if an SDK rejects it. |
 | `DEFAULT_MAX_OUTPUT_TOKENS` | `2048` | Anti-truncation ceiling on **visible** output, every call. Not a cost lever (thinking governs cost). Set generously on purpose — too low with thinking on can surface as an empty-response error. |
-| `MAX_API_CALLS_PER_RUN` | `25` | Runaway/loop guard. Expected is 9 calls/run (11 before the `pulse` task — headline + conviction — was removed 2026-09-23); exceeding this raises `RunawayGuardError` and the run aborts **loud (exit 1)**. |
+| `MAX_API_CALLS_PER_RUN` | `25` | Runaway/loop guard. Expected is 10 calls/run (9 tasks before the `brief` task, 2026-12-14), at most 11 when a failing brief is retried once; exceeding this raises `RunawayGuardError` and the run aborts **loud (exit 1)**. A rerun whose prompt for a field is unchanged reuses the old answer at no cost. |
 | `AI_DISABLED` (env) | unset | **Kill switch.** Set to `1`/`true` to make every run exit 0 immediately with no API call — the documented "stop spending now" toggle; no secret/WIF teardown, CI stays green. |
 | `SPEND_SOFT_BUDGET_USD` | `10.0` | Display-only reference for the PWA spend surface — the **shared** monthly Gemini credit (other projects draw on it too), so a ceiling to stay under, not a target. Nothing enforces it. |
 | `PRICING` (ai_cost.py) | see file | Date-aware USD/1M-token table per model. Encodes the 2027-01-01 intro→standard cliff so month-to-date cost stays correct across it. Update here when Google changes published rates. |
@@ -690,6 +690,22 @@ Added 2026-09-10 to protect the shared monthly Gemini credit once free-trial cre
 **Kill switch / pause AI spend:** set repo/workflow env `AI_DISABLED=1` (no code change, no secret deletion). Re-enable by removing it. `generate_ai.py` also still exits 0 gracefully if credentials are simply absent.
 
 **Actual-cost surface:** each run records real token usage + dollar cost (from the API's `usage_metadata`) into `data/ai_run_log.jsonl`, and rebuilds `data/ai/spend.json` (month-to-date actual cost). The PWA's AI tab renders this as a small "AI Spend" card at the bottom (AI-WALLET-PWA, 2026-09-11) — month-to-date cost vs. `SPEND_SOFT_BUDGET_USD`, run counts, and the last run's model/outcome; the card is account-wide, not tied to whichever date is being browsed, and silently omits itself if `spend.json` doesn't exist yet. The hard stops that protect the wallet are `THINKING_LEVEL`, `MAX_API_CALLS_PER_RUN`, `AI_DISABLED`, and a GCP-side billing budget + API quota cap (set in the Cloud console, out of repo).
+
+#### AI daily brief (`scripts/ai_brief.py`, AI-BRIEF 2026-12-14)
+
+The `brief` task writes five labelled bullets (Tape, Participation, Leadership, Picks, Watch) from the same data the app's Today, Strength, vs Mkt and Picks tabs show. Every answer is checked (figures, advice words, labels) and retried once with the problems listed; every figure in every AI field is checked against its prompt and the count is shown on the AI tab.
+
+| Parameter | Default | What it controls |
+|-----------|---------|-----------------|
+| `TAPE_WINDOW` / `TAPE_DIRECTIONAL_MIN` / `TAPE_WIDE_MIN` / `TAPE_MAX_SPAN_DAYS` | `10` / `0.30` / `1.0` / `20` | Python port of the PWA's market-tape read. Must equal the PWA constants of the same name (test-enforced in `tests/test_ai_brief.py`, plus a parity test against `computeTapeSeries()` on real data). |
+| `BRIEF_INDEX_TICKERS` | `("SPY","QQQ")` | Index rows in the TAPE block. Each must be in `BENCH_TICKERS`. |
+| `BRIEF_PART_CHANGE_SESSIONS` | `5` | Participation "N sessions earlier" comparison (mirrors `TAPE_PART_CHANGE_SESSIONS`). |
+| `BRIEF_ROTATION_N` | `14` | Rotation list length (top by `regime_short_long`) — the picks rotation bucket's size. |
+| `BRIEF_LEADERS_N` | `6` | Sustained-leaders list length (best `rank_month + rank_quarter + rank_half`). |
+| `BRIEF_FOCUS_TOP_N` / `BRIEF_FOCUS_SCAN_N` | `10` / `25` | Focus tickers listed / scanned for the Watch facts (earnings, extension). |
+| `BRIEF_EARNINGS_DAYS` | `10` | Earnings within this many calendar days are listed under Watch. |
+| `BRIEF_EXTENDED_ATR` | `3.0` | Focus names more than this many ATR above the 50MA are listed under Watch (a fact, not a flag). |
+| `BRIEF_SECTIONS` | Tape, Participation, Leadership, Picks, Watch | Bullet labels, in order. The PWA's `AI_BRIEF_SECTIONS` maps each to the tab it links to; keep the two in step. |
 
 **Dedupe:** a run whose input data is byte-identical to the already-committed output for that date skips regeneration (no API spend) — kills the EOD backstop's redundant 3rd run. `--force-ai` bypasses.
 

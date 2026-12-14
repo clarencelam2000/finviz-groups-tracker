@@ -20,12 +20,17 @@ import pytest
 
 import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / "scripts"))
+import ai_brief
+import generate_ai
 from generate_ai import TASK_SPECS, _build_prompt
 
 FIXTURE_DIR = Path(__file__).parent / "fixtures" / "ai"
 GOLDEN_DIR = FIXTURE_DIR / "prompts"
 # Pinned date — must not change; determinism depends on it.
 FIXTURE_DATE = "2026-06-22"
+# The brief task also reads benchmark, breadth, taxonomy and picks files. Those roll daily
+# in data/, so the snapshot reads a frozen copy (trimmed to <= FIXTURE_DATE) instead.
+BRIEF_DATA_DIR = FIXTURE_DIR / "brief_data"
 
 
 def _load_snap(group_type: str) -> pd.DataFrame:
@@ -61,8 +66,11 @@ CASE_IDS = [f"{t}.{g}" for t, g in CASES]
 
 
 @pytest.mark.parametrize("task_name,group_type", CASES, ids=CASE_IDS)
-def test_prompt_snapshot(task_name, group_type, request):
+def test_prompt_snapshot(task_name, group_type, request, monkeypatch):
     """Rendered prompt must equal the golden file; fail CI when a builder changes."""
+    monkeypatch.setattr(generate_ai, "DATA_DIR", BRIEF_DATA_DIR)
+    # Focus replay reads the real picks history + methodology; keep the golden off it.
+    monkeypatch.setattr(ai_brief, "load_focus", lambda *a, **k: pd.DataFrame())
     spec = next(s for s in TASK_SPECS if s["name"] == task_name)
     snap_df = _load_snap(group_type)
     delta_df = _load_delta(group_type)

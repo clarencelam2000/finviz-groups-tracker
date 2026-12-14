@@ -234,6 +234,26 @@ there is no resolve step and no ticker input in this UI at all.
   the Positions tab…") — no add attempted, same wording convention as `watchAddErrorText`.
 - Tests: `tests/test_pwa_quick_watch.py` (Playwright — runs in CI's `playwright-test` job).
 
+## AI tab — daily brief, figure check, Lookup mentions (AI-BRIEF, 2026-12-14)
+
+- **Daily brief card** (`#ai-brief`, `aiBriefCardHtml`) renders first on the AI tab (both
+  Sector/Industry toggles) from `industries.brief` — five bullets parsed by the pure
+  `parseAiBrief()`. Each bold label is a button: `AI_BRIEF_SECTIONS` maps Tape → Today,
+  Participation → Strength (participation view), Leadership → Momentum, Picks/Watch →
+  Picks. Keep it in step with `ai_brief.BRIEF_SECTIONS`. In Picks/Watch lines, tickers
+  (`[A-Z]{2,5}`, minus `AI_BRIEF_NOT_TICKERS`) open Lookup. Older files without a brief
+  render no card.
+- **Figure check chip** (`aiFigureCheckHtml`, `.ai-figure-check`) under the brief, note and
+  briefing cards: "✓ All N figures found in the data" or amber "X of N … not found: …",
+  from `<group>.checks.<field>` written by `generate_ai.py`. ⓘ → guide `ai_figure_check`.
+  No checks → no chip.
+- **Lookup "In the AI notes"** (`#lookup-ai-mentions`, `aiMentions()` pure,
+  `AI_MENTION_SOURCES`, `AI_MENTIONS_MAX` = 4): a group lookup lists the sentences/bullets
+  of today's AI text that name the group (whole-word match), with an "AI tab ›" button.
+- **Chip linkify boundary:** `buildGroupChipIndex` now matches whole words only
+  (`(?<![A-Za-z0-9])…(?![A-Za-z0-9])`) — before, "Financials" rendered as "Financial ›s".
+- Share text leads with the brief. Tests: `tests/test_pwa_ai_brief.py`.
+
 ## AI tab — spend card (AI-WALLET-PWA, 2026-09-11)
 
 A small "AI Spend" card renders at the bottom of `renderAI()`'s output, reading
