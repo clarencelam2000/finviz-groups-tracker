@@ -24,5 +24,9 @@ Technology → XLK, space → UFO, LLY RS 14 new highs, `pwa_smoke.js` live all 
 **Decided myself (flagged to owner):** Quick chart is the default on cards (TradingView one tap, remembered); 2.5× break
 line (misses 2:1 splits by design); flipper on Picks only.
 
-**Next:** CARD-CHART-LIVE, PRICE-BREAK-PY (EMBJ ATRP 12.2% vs ~3.7% true; 21EMA reads), CHART-FLIP-MORE (idea).
+- **PRICE-BREAK-PY (same PR, 4th commit):** `scripts/price_history.after_price_break()` in close_spark, ATRP and the
+  21EMA read. Real Yahoo check over all 163 picks tickers: 1 break (EMBJ), no false hits. EMBJ now gets no ATRP/21EMA
+  read (20 clean bars) instead of ATRP 12.2% (true ~3.7%) and a 21EMA far above price (reclaim status inputs, owner tier).
+
+**Next:** CARD-CHART-LIVE, CHART-FLIP-MORE (idea).
 Sandbox: Python Playwright needs `/opt/pw-browsers/chromium-1259` → `chromium-1243` symlinks (not committed).

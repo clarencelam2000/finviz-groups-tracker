@@ -50,6 +50,30 @@ YAHOO_DELAY_S = 0.2
 YAHOO_MAX_CONSECUTIVE_FAILURES = 5
 
 
+# PRICE_BREAK_RATIO (PRICE-BREAK-PY, 2026-12-15) — Yahoo sometimes leaves a split or ADR-ratio
+# change unadjusted (EMBJ 2026-11-13 → 11-17: $78.73 → $18.90, volume ×4). A one-session
+# close-to-close move beyond this factor either way (2.5 = a 60% drop or a 150% gain) starts
+# the history after it, so ATRP, the 21EMA and close_spark read only comparable prices (they
+# come back None/"" when too few bars remain, i.e. no read rather than a wrong one). Mirrors
+# PRICE_BREAK_RATIO in docs/index.html (barsAfterBreak); keep the two equal. 2:1 splits (×0.5)
+# are below the line and not caught; a real move that big also cuts the history.
+PRICE_BREAK_RATIO = 2.5
+
+
+def after_price_break(bars, ratio=PRICE_BREAK_RATIO):
+    """PURE. Bars oldest first, each a tuple whose LAST element is the close → the bars from
+    the newest break on (the break bar included), or the input unchanged. Non-positive or
+    missing closes are skipped when looking for a break."""
+    for i in range(len(bars) - 1, 0, -1):
+        a, b = bars[i - 1][-1], bars[i][-1]
+        if not a or not b or a <= 0 or b <= 0:
+            continue
+        r = b / a
+        if r > ratio or r < 1 / ratio:
+            return list(bars[i:])
+    return list(bars)
+
+
 def yahoo_symbol(ticker):
     """Finviz ticker → Yahoo symbol. Finviz already uses Yahoo's dash form for share
     classes (BRK-B); a dotted form is mapped defensively."""
@@ -81,6 +105,7 @@ def closes_from_chart(payload, date_str, n=CLOSE_SPARK_BARS, min_bars=CLOSE_SPAR
         d = (datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(seconds=offset)).strftime("%Y-%m-%d")
         if d <= date_str:
             bars.append((d, float(c)))
+    bars = after_price_break(bars)
     if len(bars) < min_bars or bars[-1][0] != date_str:
         return ""
     return "|".join(f"{c:.4f}".rstrip("0").rstrip(".") for _, c in bars[-n:])
@@ -130,7 +155,12 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
             # Separate guard: an ATRP parse error on an odd payload must not blank close_spark
             # (which drives the burst penalty) or count as an endpoint failure.
             try:
-                atrp[t] = atrp_stats(ohlc_from_chart(payload, date_str), date_str)
+                ohlc = ohlc_from_chart(payload, date_str)
+                clean = after_price_break(ohlc)
+                if len(clean) < len(ohlc):
+                    print(f"  [warn] {t}: price break on {clean[0][0]} (likely an unadjusted split); "
+                          f"ATRP/close_spark read only the {len(clean)} bars since")
+                atrp[t] = atrp_stats(clean, date_str)
             except Exception as exc:
                 print(f"  [warn] atrp read failed for {t}: {exc}")
                 atrp[t] = None
@@ -368,7 +398,7 @@ def fetch_ema21(tickers, before_date, fetch=None, delay_s=YAHOO_DELAY_S,
             out[t] = None
             continue
         try:
-            closes = [c for _, c in daily_closes_from_chart(fetch(yahoo_symbol(t)), before_date)]
+            closes = [c for _, c in after_price_break(daily_closes_from_chart(fetch(yahoo_symbol(t)), before_date))]
             out[t] = ema_last(closes)
             consecutive = 0
         except Exception as exc:  # network/HTTP/JSON — never fatal to the status read

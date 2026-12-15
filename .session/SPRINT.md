@@ -17,7 +17,7 @@
 - ~~**GROUP-ETF-LIVE**~~ — ✅ checked live 2026-12-15 (#558): Airlines → JETS (r .98, XTN pill), Technology → XLK, "space" → UFO, LLY RS line with 14 new highs; pwa_smoke live all clear.
 - ~~**PRICE-CHART-PICKS**~~ — ✅ CARD-CHART (PR after #558): "Show chart" on Picks/Morning/Watch/Positions opens the candle + RS chart (Quick chart, default) or TradingView (saved pill). Positions draw entry + stop, Watch the price level.
 - **CARD-CHART-LIVE** — after merge: Picks → expand a row → Show chart = candles + RS line; TradingView pill swaps and sticks; Positions card chart shows Entry/Stop lines; Picks → ▶ Flip N charts steps through the list; Lookup EMBJ shows the amber price-break note.
-- **PRICE-BREAK-PY** — the same unadjusted-split guard in `scripts/price_history.py` (ATRP, 21EMA for the 10:05/15:30 reads, `close_spark`): EMBJ (Yahoo ×0.24 on 2026-11-17) reads ATRP 12.2% vs ~3.7% true, streak 36. Status inputs → owner tier.
+- ~~**PRICE-BREAK-PY**~~ — ✅ in #559: `price_history.after_price_break()` for ATRP, close_spark and the 21EMA read (EMBJ → no ATRP/21EMA read until enough clean bars, instead of ATRP 12.2% vs ~3.7%). 1 of 163 picks tickers affected on 2026-12-15.
 - **CHART-FLIP-MORE** — idea: ▶ Flip charts on Morning (status order) and Themes → Leaders (stocks list). Same `_flipList` seam.
 - **LOOKUP-THEME-STOCK** — idea: on a stock lookup, the Closest ETF card for its industry (today: chips in Inside). Not started.
 - **ETF-ROTATION-GROUPS** — the same rotation chart for industries/themes (radar basket `idx` vs SPY on Themes → Ranks), so a group and its ETF can be compared on one map. Idea, not started; display only.
