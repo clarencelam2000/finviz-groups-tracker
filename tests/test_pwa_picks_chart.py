@@ -40,6 +40,8 @@ class TestPicksChartToggle:
         proc.wait()
 
     def _open_picks_tab(self, page):
+        # CARD-CHART: this suite tests the TradingView embed, so pick that chart source.
+        page.add_init_script("try { localStorage.setItem('fvt_card_chart_src_v1','tv'); } catch(e){}")
         # See test_pwa_picks_hod.py._open_picks_tab for why CDN scripts + all CSV
         # routes must be stubbed (Root causes 2/3 in the Playwright cloud-testing doc).
         papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")

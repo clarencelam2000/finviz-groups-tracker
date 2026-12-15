@@ -537,6 +537,15 @@ python3 -m playwright install chromium --with-deps
 ```
 There is no need for a conditional or auto-detection — just run it when you need it.
 
+## Price-break guard (PRICE-BREAK-PY, 2026-12-15)
+
+`price_history.after_price_break(bars)` (pure; last tuple element = close) starts a Yahoo
+history after its newest one-session close move beyond `PRICE_BREAK_RATIO` (2.5×) either way, an
+unadjusted split or ADR-ratio change (EMBJ 2026-11-17, ×0.24). Applied in `closes_from_chart`
+(close_spark), `fetch_price_reads` (ATRP, logs a `[warn]`) and `fetch_ema21`; too few bars left →
+""/None (no read, never a wrong one). Mirrors the PWA's `barsAfterBreak` / `PRICE_BREAK_RATIO`.
+Tests: `tests/test_price_history.py::TestAfterPriceBreak`.
+
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 
 `collect_picks.py` now calls `price_history.fetch_price_reads()` (one Yahoo `range=1y` daily
