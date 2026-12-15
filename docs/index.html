@@ -531,8 +531,14 @@
     //    `tail` points `step` sessions apart (5 = weekly). Needs sma + mom + (tail−1)·step closes
     //    (40 + 5 + 20 = 65 ≤ 84). `max` = dots drawn when the set is bigger (the list's order wins,
     //    so Sort → Climbers draws the 12 fastest risers). `sectors` = the classic 11 SPDR sector
-    //    funds, drawn instead of the top 12 when the Sectors pill is on.
+    //    funds, drawn instead of the top 12 when the Sectors pill is on. With Sort → Rank and a set
+    //    bigger than `max`, the map draws the best max/2 and worst max/2 by return instead (ETF-CHARTS-2:
+    //    the first 12 by return were nearly all Leading), see rotationPick().
     const ETF_OVERLAY_SESSIONS = 63;
+    // ETF_OVERLAY_WINDOWS (ETF-CHARTS-2): the group-vs-ETFs chart's 1M / 3M pills. 1M (21) is the
+    // default so the legend matches the 1M on the Closest ETFs chips and the Radar row; 3M =
+    // ETF_OVERLAY_SESSIONS. Saved as etfBoardPrefs.chartWin. Each n must stay ≤ 83.
+    const ETF_OVERLAY_WINDOWS = [{ key: '1m', label: '1M', n: 21 }, { key: '3m', label: '3M', n: ETF_OVERLAY_SESSIONS }];
     const ROTATION = { ema: 10, sma: 40, mom: 5, tail: 5, step: 5, max: 12,
       sectors: ['XLK', 'XLC', 'XLY', 'XLF', 'XLI', 'XLB', 'XLE', 'XLV', 'XLP', 'XLU', 'XLRE'] };
     // Display only: member chips shown before "Show all N" on a Lookup industry/ticker result.
@@ -818,7 +824,8 @@
       radarData: null,          // THEME-RADAR: radar_recent.json (null = not loaded, false = failed)
       basketEtfs: null,         // BASKET-ETF: basket_etfs.json (null = not loaded, false = failed)
       etfBoard: null,           // ETF-BOARD: etf_board.json (null = not loaded, false = failed)
-      etfBoardPrefs: { kind: 'all', win: '1m', back: 5, sort: 'rank', view: 'list' },
+      etfBoardPrefs: { kind: 'all', win: '1m', back: 5, sort: 'rank', view: 'list', chartWin: '1m' },
+      rotFocus: null,           // ETF-CHARTS-2: ticker highlighted on the Rotation map (session-only)
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'ret' | 'name' (saved, RADAR_PREFS_KEY)
@@ -3812,7 +3819,7 @@
       return `<div class="basket-etfs border-t border-slate-700 mt-2.5 pt-2">
           <div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1">Closest ETFs ${guideInfoBtn('basket_etfs')}</div>
           <div class="flex flex-wrap gap-1.5">${chips}</div>
-          ${overlayNeedsData() ? '' : overlayChartHtml(etfBasketOverlay(state.etfBoard, state.radarData, kind, name, f.etfs.map(e => e.t)), 'basket-etf-overlay')}
+          ${overlayNeedsData() ? '' : overlayChartHtml(etfBasketOverlay(state.etfBoard, state.radarData, kind, name, f.etfs.map(e => e.t), overlayWin().n), 'basket-etf-overlay')}
           <div class="text-[0.6rem] text-slate-500 mt-1">${basket1m === null || basket1m === undefined ? '' : `Basket (median stock) 1M ${basket1m > 0 ? '+' : ''}${basket1m.toFixed(1)}% · `}r = how closely its daily moves matched the basket's over ${f.sessions || '—'} sessions${f.spyR === null ? '' : ` (SPY: r ${r2(f.spyR)})`} · β = ETF move per 1% basket move · tap to look up</div>
         </div>`;
     }
@@ -3904,6 +3911,7 @@
         if (THEME_RANK_BACKS.includes(p.back)) st.back = p.back;
         if (['rank', 'up', 'down'].includes(p.sort)) st.sort = p.sort;
         if (['list', 'rotation'].includes(p.view)) st.view = p.view;
+        if (ETF_OVERLAY_WINDOWS.some(w => w.key === p.chartWin)) st.chartWin = p.chartWin;
       } catch (_) {}
     }
     function saveEtfBoardPrefs() {
@@ -3954,18 +3962,22 @@
           </button>`;
       }).join('');
       const dates = m.dates, L = dates.length - 1;
+      // Rotation view hides the controls that can't change what it draws: none for Sectors (a fixed
+      // set of 11), Change vs under Sort → Rank (the pick is by return alone).
+      const rot = st.view === 'rotation';
+      const ctrlWin = !rot || st.kind !== 'sector', ctrlBack = !rot || (st.kind !== 'sector' && st.sort !== 'rank');
       container.innerHTML = `
         ${kindBar}
         <div class="text-[11px] text-slate-500 mb-2">Sector, industry, theme, country and commodity ETFs trading $5M+/day, ranked by return${st.kind === 'all' ? '' : ' within this set'} · ${m.n} ranked · as of ${fmtD(dates[L])} close${m.spyRet === null ? '' : ` · SPY ${m.win.label} ${pct(m.spyRet)}`} · tap to look up
           <button class="text-sky-400 ml-1" onclick="__openHub('guide','etf_board')" aria-label="How is the ETF board worked out?">ⓘ</button></div>
         <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('etf-win-btn', 'win', w.key, w.label, w.key === m.win.key)).join('')}</div>
-            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('etf-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>
-            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>
-            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${pill('etf-view-btn', 'view', 'list', 'List', st.view !== 'rotation')}${pill('etf-view-btn', 'view', 'rotation', 'Rotation', st.view === 'rotation')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${pill('etf-view-btn', 'view', 'list', 'List', !rot)}${pill('etf-view-btn', 'view', 'rotation', 'Rotation', rot)}</div>
+            ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('etf-win-btn', 'win', w.key, w.label, w.key === m.win.key)).join('')}</div>` : ''}
+            ${ctrlBack ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('etf-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>` : ''}
+            ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>` : ''}
           </div>
-          ${st.view === 'rotation' ? rotationHtml(board, m.rows, st.kind) : `
+          ${rot ? rotationHtml(board, m.rows, st.kind, st.sort, m.win.label) : `
           <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${m.win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${m.win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>
           ${list || '<p class="text-slate-500 text-xs text-center py-4">No ETFs in this set.</p>'}
           <div class="text-[0.6rem] text-slate-500 mt-2"><span class="font-mono">21 50 200</span> = close above (green) or below (red) its 21EMA, 50-day and 200-day average. Off high = below the 52-week closing high. ≈ = the group it tracks most closely (r). Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>`}
@@ -3974,7 +3986,13 @@
         st[key] = conv(b.dataset[key]); saveEtfBoardPrefs(); renderThemes();
       }));
       set('.etf-kind-btn', 'kind'); set('.etf-win-btn', 'win'); set('.etf-back-btn', 'back', Number); set('.etf-sort-btn', 'sort'); set('.etf-view-btn', 'view');
-      container.querySelectorAll('.etf-board-row, .rot-row, .rot-dot').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
+      container.querySelectorAll('.etf-board-row, .rot-row').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
+      container.querySelectorAll('.rot-dot').forEach(b => b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (state.rotFocus === b.dataset.sym) { __lookupSym(b.dataset.sym); return; }
+        state.rotFocus = b.dataset.sym; renderThemes();
+      }));
+      container.querySelectorAll('.rot-bg').forEach(b => b.addEventListener('click', () => { if (state.rotFocus) { state.rotFocus = null; renderThemes(); } }));
     }
 
     // Lookup on an ETF: the groups it tracks most closely (tap → that group on the Radar), and
@@ -3985,7 +4003,7 @@
       const tr = etfTracks(data, symbol);
       if (!tr.length) return '';
       // Chart only when the ETF's own line made it in (else the caption would name a missing line).
-      const ov = overlayNeedsData() ? null : etfBasketOverlay(state.etfBoard, state.radarData, tr[0].kind, tr[0].name, [symbol]);
+      const ov = overlayNeedsData() ? null : etfBasketOverlay(state.etfBoard, state.radarData, tr[0].kind, tr[0].name, [symbol], overlayWin().n);
       const ovHtml = ov && ov.lines.some(l => l.key === symbol) ? overlayChartHtml(ov, 'etf-track-overlay') : '';
       const chips = tr.map(x => `<button class="etf-track-chip text-[0.7rem] px-2 py-0.5 rounded border border-slate-600 bg-slate-800 text-slate-200" data-name="${escapeHtml(x.name)}" data-kind="${x.kind}" onclick="event.stopPropagation();__openRadar(this.dataset.name, this.dataset.kind)">${escapeHtml(x.name)} <span class="text-slate-400">${x.kind === 'theme' ? 'theme · ' : ''}r ${x.r.toFixed(2).replace(/^0/, '')}</span></button>`).join('');
       return `<div id="lookup-etf-tracks" class="rounded-xl p-3 mt-3 bg-slate-800 border border-slate-700">
@@ -4035,8 +4053,34 @@
     const OVERLAY_COLORS = { basket: '#e2e8f0', SPY: '#64748b', etf: ['#38bdf8', '#c084fc', '#f472b6'] };
     function overlayColor(key, i) { return OVERLAY_COLORS[key] || OVERLAY_COLORS.etf[i % OVERLAY_COLORS.etf.length]; }
 
-    // SVG for an overlayLines result: one line each, a dashed 0% line, first/last date under it,
-    // then a legend with each line's change over the window (the facts the lines show).
+    // overlayGaps(ov): pure. Each ETF line's % change minus the basket line's (percentage points)
+    // on the last session both are priced, keyed by ticker; SPY ('market') and lines that never
+    // share a priced session with the basket are left out. {} without a basket line. The gap is
+    // the fact the chart is for: which wrapper moved more than the group.
+    function overlayGaps(ov, market = 'SPY') {
+      const b = ov && Array.isArray(ov.lines) ? ov.lines.find(l => l.key === 'basket') : null;
+      const out = {};
+      if (!b) return out;
+      ov.lines.forEach(l => {
+        if (l.key === 'basket' || l.key === market) return;
+        for (let i = Math.min(l.pct.length, b.pct.length) - 1; i >= 0; i--) {
+          if (l.pct[i] !== null && b.pct[i] !== null) { out[l.key] = l.pct[i] - b.pct[i]; return; }
+        }
+      });
+      return out;
+    }
+
+    function overlayWin() {
+      return ETF_OVERLAY_WINDOWS.find(w => w.key === state.etfBoardPrefs.chartWin) || ETF_OVERLAY_WINDOWS[0];
+    }
+    window.__etfOverlayWin = function (k) {
+      if (!ETF_OVERLAY_WINDOWS.some(w => w.key === k)) return;
+      state.etfBoardPrefs.chartWin = k; saveEtfBoardPrefs(); render();
+    };
+
+    // SVG for an overlayLines result: one line each, a dashed 0% line, the top/bottom % at the left
+    // edge, first/last date + the 1M/3M pills under it, then a legend with each line's change over
+    // the window and each ETF's gap to the group in points.
     function overlayChartHtml(ov, cls = '') {
       if (!ov || !ov.lines.length || ov.dates.length < 2) return '';
       const w = 320, h = 104, pad = 4;
@@ -4053,14 +4097,21 @@
       };
       const last = l => { for (let i = l.pct.length - 1; i >= 0; i--) if (l.pct[i] !== null) return l.pct[i]; return null; };
       const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
-      const legend = colored.map(l => { const v = last(l);
-        return `<span class="whitespace-nowrap"><span style="color:${l.color}">${l.key === 'SPY' ? '- -' : '—'}</span> <span class="text-slate-300">${escapeHtml(l.key === 'basket' && l.label.length > 24 ? l.label.slice(0, 23) + '…' : l.label)}</span> ${v === null ? '—' : `<span class="${v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-slate-400'}">${v > 0 ? '+' : ''}${v.toFixed(1)}%</span>`}</span>`; }).join(' ');
+      const sgn = v => `${v > 0 ? '+' : ''}${v.toFixed(1)}`;
+      const gaps = overlayGaps(ov);
+      const legend = colored.map(l => { const v = last(l), g = gaps[l.key];
+        const gap = g === undefined ? '' : ` <span class="text-slate-500">(${sgn(g)} vs group)</span>`;
+        return `<span class="whitespace-nowrap"><span style="color:${l.color}">${l.key === 'SPY' ? '- -' : '—'}</span> <span class="text-slate-300">${escapeHtml(l.key === 'basket' && l.label.length > 24 ? l.label.slice(0, 23) + '…' : l.label)}</span> ${v === null ? '—' : `<span class="${v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-slate-400'}">${sgn(v)}%</span>`}${gap}</span>`; }).join(' ');
       const z = Y(0);
+      const win = overlayWin();
+      const pills = ETF_OVERLAY_WINDOWS.map(x => `<button class="etf-ov-win px-1.5 rounded ${x.key === win.key ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-win="${x.key}" onclick="event.stopPropagation();__etfOverlayWin(this.dataset.win)">${x.label}</button>`).join('');
+      const axis = (v, top) => v === 0 ? '' : `<span class="absolute left-0 ${top ? 'top-0' : 'bottom-0'} text-[0.55rem] leading-none text-slate-500 bg-slate-800/70 px-0.5">${sgn(v)}%</span>`;
       return `<div class="etf-overlay ${cls}">
-          <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="w-full h-24 mt-1.5" role="img" aria-label="Group and ETF % change over ${n} sessions">
+          <div class="relative mt-1.5">
+          <svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" class="w-full h-24 block" role="img" aria-label="Group and ETF % change over ${n} sessions">
             <line x1="0" x2="${w}" y1="${z}" y2="${z}" stroke="#475569" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>
-            ${[...colored].reverse().map(path).join('')}</svg>
-          <div class="flex justify-between text-[0.55rem] text-slate-600 -mt-0.5"><span>${fmtD(ov.dates[0])}</span><span>% change over ${n} sessions</span><span>${fmtD(ov.dates[n])}</span></div>
+            ${[...colored].reverse().map(path).join('')}</svg>${axis(hi, true)}${axis(lo, false)}</div>
+          <div class="flex justify-between items-center text-[0.55rem] text-slate-500 mt-0.5"><span>${fmtD(ov.dates[0])}</span><span class="flex items-center gap-0.5">% change over ${n} sessions ${pills}</span><span>${fmtD(ov.dates[n])}</span></div>
           <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-[0.65rem] mt-0.5">${legend}</div>
         </div>`;
     }
@@ -4111,61 +4162,121 @@
       improving: { label: 'Improving', cls: 'text-sky-400', fill: '#38bdf8' },
     };
 
-    // The Rotation view: quadrant chart (tap a dot → Lookup) + one row per ETF.
-    function rotationHtml(board, rows, kind) {
-      const mkt = board.market || 'SPY';
-      const others = rows.filter(r => r.t !== mkt);   // SPY vs itself would sit at 100/100
-      const have = new Set(others.map(r => r.t));
-      const picked = kind === 'sector' ? ROTATION.sectors.filter(t => have.has(t)) : others.slice(0, ROTATION.max).map(r => r.t);
-      const pts = rotationPoints(board, picked);
-      if (!pts.length) return '<p class="text-slate-500 text-xs text-center py-4">Not enough price history to draw the rotation chart.</p>';
-      const W = 320, H = 300, pad = 14;
-      const dev = (k) => Math.max(0.5, ...pts.flatMap(p => p.tail.map(q => Math.abs(q[k] - 100)))) * 1.12;
-      const dx = dev('x'), dy = dev('y');
-      const X = v => (pad + (v - (100 - dx)) / (2 * dx) * (W - 2 * pad)).toFixed(1);
-      const Y = v => (pad + (1 - (v - (100 - dy)) / (2 * dy)) * (H - 2 * pad)).toFixed(1);
-      const cx = X(100), cy = Y(100);
-      const bg = (x, y, w, h, q) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${ROTATION_QUADS[q].fill}" fill-opacity="0.07"/>`;
-      const qLbl = (x, y, q, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="9" fill="${ROTATION_QUADS[q].fill}" fill-opacity="0.8">${ROTATION_QUADS[q].label}</text>`;
-      // Label positions: push a label down while it would overlap one already placed (≈ 1 line × 4 chars).
-      const placed = [];
-      const lblPos = {};
-      [...pts].sort((a, z) => +Y(a.y) - +Y(z.y)).forEach(p => {
-        const lx = +X(p.x) + 5; let ly = +Y(p.y) - 4;
-        while (placed.some(q => Math.abs(q.x - lx) < 24 && Math.abs(q.y - ly) < 10)) ly += 10;
-        placed.push({ x: lx, y: ly }); lblPos[p.t] = { x: lx.toFixed(1), y: Math.min(H - 2, ly).toFixed(1) };
+    // rotationPick(rows, kind, sort, mkt, o): pure. Which tickers the Rotation view draws, from the
+    // list's rows in their current order (SPY never: it would sit at 100/100). Sectors pill → the
+    // o.sectors on the board; Sort → Rank with more rows than o.max → the best o.max/2 and worst
+    // o.max/2 by return, so the map isn't all leaders; otherwise the first o.max (Climbers → the
+    // fastest risers). → {tickers, how: 'sectors' | 'ends' | 'first', of: rows without SPY}.
+    function rotationPick(rows, kind, sort, mkt = 'SPY', o = ROTATION) {
+      const others = (rows || []).filter(r => r.t !== mkt);
+      if (kind === 'sector') {
+        const have = new Set(others.map(r => r.t));
+        return { tickers: o.sectors.filter(t => have.has(t)), how: 'sectors', of: others.length };
+      }
+      if (sort === 'rank' && others.length > o.max) {
+        const top = Math.floor(o.max / 2);
+        return { tickers: [...others.slice(0, top), ...others.slice(others.length - (o.max - top))].map(r => r.t), how: 'ends', of: others.length };
+      }
+      return { tickers: others.slice(0, o.max).map(r => r.t), how: 'first', of: others.length };
+    }
+
+    // rotationDomain(vals, pad): pure. One axis's [lo, hi]: the drawn values and 100, at least
+    // 99.5–100.5, widened by `pad` × span each side. Fits the dots (not a range symmetric around
+    // 100), so a set that sits mostly right of 100 doesn't leave half the chart empty.
+    function rotationDomain(vals, pad = 0.08) {
+      const v = (vals || []).filter(x => typeof x === 'number' && isFinite(x));
+      const lo = Math.min(99.5, ...v), hi = Math.max(100.5, ...v), p = (hi - lo) * pad;
+      return [lo - p, hi + p];
+    }
+
+    // rotationLabels(pts, W, H, avoid): pure. pts = [{t, x, y}] in px. Each ticker label (9px mono
+    // ≈ 5.6px a character, 9px tall) goes to the first of right-above, right-below, left-above,
+    // left-below that stays in the box and overlaps no dot, no label already placed and no `avoid`
+    // box ({x0, x1, y0, y1}, e.g. quadrant names); if none fits, right-above pushed down until clear.
+    // Top dots are placed first. → {t: {x, y, anchor: 'start' | 'end'}}
+    function rotationLabels(pts, W, H, avoid = []) {
+      const CH = 5.6, LH = 10;
+      const placed = [...avoid, ...pts.map(p => ({ x0: p.x - 4, x1: p.x + 4, y0: p.y - 4, y1: p.y + 4 }))];
+      const hit = b => placed.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0);
+      const out = {};
+      [...pts].sort((a, z) => a.y - z.y || a.x - z.x).forEach(p => {
+        const w = p.t.length * CH;
+        const box = (dy, left) => {
+          const tx = left ? p.x - 5 : p.x + 5, x0 = left ? tx - w : tx, ty = p.y + dy;
+          return { x0, x1: x0 + w, y0: ty - 8, y1: ty + 1, tx, ty, anchor: left ? 'end' : 'start' };
+        };
+        const tries = [box(-4, false), box(11, false), box(-4, true), box(11, true)];
+        let b = tries.find(c => c.x0 >= 0 && c.x1 <= W && c.y0 >= 0 && c.y1 <= H && !hit(c));
+        if (!b) {
+          b = tries.find(c => c.x0 >= 0 && c.x1 <= W) || tries[0];
+          while (hit(b) && b.ty < H - 2) b = { ...b, y0: b.y0 + LH, y1: b.y1 + LH, ty: b.ty + LH };
+        }
+        placed.push(b);
+        out[p.t] = { x: +b.tx.toFixed(1), y: +Math.min(H - 2, b.ty).toFixed(1), anchor: b.anchor };
       });
-      const dots = pts.map(p => {
-        const col = ROTATION_QUADS[p.quad].fill;
-        const line = p.tail.map(q => `${X(q.x)},${Y(q.y)}`).join(' ');
-        const tailDots = p.tail.slice(0, -1).map(q => `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="1.6" fill="${col}" fill-opacity="0.6"/>`).join('');
-        return `<g class="rot-dot" data-sym="${escapeHtml(p.t)}" style="cursor:pointer">
-            <polyline points="${line}" fill="none" stroke="${col}" stroke-opacity="0.55" stroke-width="1.2"/>${tailDots}
-            <circle cx="${X(p.x)}" cy="${Y(p.y)}" r="9" fill="transparent"/><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3.6" fill="${col}"/>
-            <text x="${lblPos[p.t].x}" y="${lblPos[p.t].y}" font-size="9" font-family="ui-monospace,monospace" fill="#e2e8f0">${escapeHtml(p.t)}</text></g>`;
-      }).join('');
+      return out;
+    }
+
+    // The Rotation view: quadrant chart + one row per ETF. Tap a dot → highlight that ETF alone
+    // (state.rotFocus), tap it again → Lookup, tap the background → show all. Tap a row → Lookup.
+    function rotationHtml(board, rows, kind, sort = 'rank', winLabel = '1M') {
+      const mkt = board.market || 'SPY';
+      const pick = rotationPick(rows, kind, sort, mkt);
+      const pts = rotationPoints(board, pick.tickers);
+      if (!pts.length) return '<p class="text-slate-500 text-xs text-center py-4">Not enough price history to draw the rotation chart.</p>';
+      const focus = pts.some(p => p.t === state.rotFocus) ? state.rotFocus : null;
+      const W = 320, H = 300, pad = 16;
+      const [x0, x1] = rotationDomain(pts.flatMap(p => p.tail.map(q => q.x)));
+      const [y0, y1] = rotationDomain(pts.flatMap(p => p.tail.map(q => q.y)));
+      const xs = v => pad + (v - x0) / (x1 - x0) * (W - 2 * pad), ys = v => pad + (1 - (v - y0) / (y1 - y0)) * (H - 2 * pad);
+      const X = v => xs(v).toFixed(1), Y = v => ys(v).toFixed(1);
+      const cx = X(100), cy = Y(100);
+      const bg = (x, y, w, h, q) => `<rect class="rot-bg" x="${x}" y="${y}" width="${w}" height="${h}" fill="${ROTATION_QUADS[q].fill}" fill-opacity="0.07"/>`;
+      const qLbl = (x, y, q, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="9" fill="${ROTATION_QUADS[q].fill}" fill-opacity="0.8" pointer-events="none">${ROTATION_QUADS[q].label}</text>`;
+      const qBox = [{ x0: 0, x1: 62, y0: 0, y1: 14 }, { x0: W - 62, x1: W, y0: 0, y1: 14 }, { x0: 0, x1: 62, y0: H - 14, y1: H }, { x0: W - 62, x1: W, y0: H - 14, y1: H }];
+      const lbl = rotationLabels(pts.map(p => ({ t: p.t, x: xs(p.x), y: ys(p.y) })), W, H, qBox);
+      const tailSpan = (ROTATION.tail - 1) * ROTATION.step;
+      const dot = p => {
+        const col = ROTATION_QUADS[p.quad].fill, on = p.t === focus, k = p.tail.length - 1;
+        // Tail fades from faint (oldest) to solid (today) so the direction reads without arrows.
+        const segs = p.tail.slice(1).map((q, i) => `<line x1="${X(p.tail[i].x)}" y1="${Y(p.tail[i].y)}" x2="${X(q.x)}" y2="${Y(q.y)}" stroke="${col}" stroke-opacity="${(0.15 + 0.65 * (i + 1) / k).toFixed(2)}" stroke-width="${on ? 2 : 1.3}"/>`).join('');
+        const tailDots = p.tail.slice(0, -1).map((q, i) => `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="${(1.2 + 0.5 * i).toFixed(1)}" fill="${col}" fill-opacity="${(0.3 + 0.5 * i / k).toFixed(2)}"/>`).join('');
+        const start = on ? `<text x="${X(p.tail[0].x)}" y="${(ys(p.tail[0].y) + 11).toFixed(1)}" text-anchor="middle" font-size="8" fill="#94a3b8">${tailSpan}d ago</text>` : '';
+        const L = lbl[p.t];
+        return `<g class="rot-dot" data-sym="${escapeHtml(p.t)}" style="cursor:pointer"${focus && !on ? ' opacity="0.15"' : ''}>
+            ${segs}${tailDots}${start}
+            <circle cx="${X(p.x)}" cy="${Y(p.y)}" r="10" fill="transparent"/><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${on ? 4.6 : 3.6}" fill="${col}"${on ? ' stroke="#f8fafc" stroke-width="1.2"' : ''}/>
+            <text x="${L.x}" y="${L.y}" text-anchor="${L.anchor}" font-size="9" font-family="ui-monospace,monospace" fill="#e2e8f0"${on ? ' font-weight="700"' : ''}>${escapeHtml(p.t)}</text></g>`;
+      };
+      const drawOrder = [...pts.filter(p => p.t !== focus), ...pts.filter(p => p.t === focus)];
       const svg = `<svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="Relative rotation vs SPY">
           ${bg(cx, 0, W - cx, cy, 'leading')}${bg(cx, cy, W - cx, H - cy, 'weakening')}${bg(0, cy, cx, H - cy, 'lagging')}${bg(0, 0, cx, cy, 'improving')}
-          <line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#475569" stroke-width="1"/><line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="#475569" stroke-width="1"/>
+          <line x1="${cx}" x2="${cx}" y1="0" y2="${H}" stroke="#475569" stroke-width="1" pointer-events="none"/><line x1="0" x2="${W}" y1="${cy}" y2="${cy}" stroke="#475569" stroke-width="1" pointer-events="none"/>
           ${qLbl(W - 4, 11, 'leading', 'end')}${qLbl(W - 4, H - 4, 'weakening', 'end')}${qLbl(4, H - 4, 'lagging', 'start')}${qLbl(4, 11, 'improving', 'start')}
-          ${dots}</svg>`;
+          <text x="${W / 2}" y="${H - 4}" text-anchor="middle" font-size="8" fill="#64748b" pointer-events="none">RS-Ratio (vs own avg) →</text>
+          <text transform="translate(9 ${H / 2}) rotate(-90)" text-anchor="middle" font-size="8" fill="#64748b" pointer-events="none">RS-Momentum →</text>
+          ${drawOrder.map(dot).join('')}</svg>`;
       const byT = {}; rows.forEach(r => { byT[r.t] = r; });
       const order = ['leading', 'improving', 'weakening', 'lagging'];
       const list = [...pts].sort((a, z) => order.indexOf(a.quad) - order.indexOf(z.quad) || z.x - a.x).map(p => {
         const q = ROTATION_QUADS[p.quad], r = byT[p.t] || {};
-        const moved = p.from !== p.quad ? `<span class="block text-[10px] text-slate-500 truncate">was ${ROTATION_QUADS[p.from].label} ${(ROTATION.tail - 1) * ROTATION.step} sessions ago</span>` : '';
-        return `<button class="rot-row w-full flex items-center gap-2 py-1 text-left border-b border-slate-700/50 last:border-0" data-sym="${escapeHtml(p.t)}">
+        const moved = p.from !== p.quad ? `<span class="block text-[9px] text-slate-500 whitespace-nowrap">from ${ROTATION_QUADS[p.from].label}</span>` : '';
+        return `<button class="rot-row w-full flex items-center gap-2 py-1 text-left border-b border-slate-700/50 last:border-0${p.t === focus ? ' bg-slate-700/40' : ''}" data-sym="${escapeHtml(p.t)}">
             <span class="w-12 shrink-0 font-mono text-xs font-semibold text-slate-200">${escapeHtml(p.t)}</span>
-            <span class="flex-1 min-w-0"><span class="block text-[10px] text-slate-500 truncate">${escapeHtml(r.name || '')}${r.track ? ` · ≈ ${escapeHtml(r.track.name)}` : ''}</span>${moved}</span>
-            <span class="w-16 shrink-0 text-right text-[10px] ${q.cls}">${q.label}</span>
+            <span class="flex-1 min-w-0"><span class="block text-[10px] text-slate-400 truncate">${escapeHtml(r.name || '')}</span>${r.track ? `<span class="block text-[10px] text-slate-500 truncate">≈ ${escapeHtml(r.track.name)}</span>` : ''}</span>
+            <span class="w-20 shrink-0 text-right text-[10px] leading-tight"><span class="block ${q.cls}">${q.label}</span>${moved}</span>
             <span class="w-20 shrink-0 text-right font-mono text-[10px] text-slate-400 whitespace-nowrap">${p.x.toFixed(1)} / ${p.y.toFixed(1)}</span>
           </button>`;
       }).join('');
       const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
+      const which = pick.how === 'sectors' ? 'The 11 SPDR sector funds.'
+        : pick.how === 'ends' ? `The ${Math.floor(ROTATION.max / 2)} best and ${ROTATION.max - Math.floor(ROTATION.max / 2)} worst of this list by ${winLabel} return (SPY left out).`
+        : `First ${Math.min(ROTATION.max, pick.of)} of this list in its current sort (SPY left out).`;
+      const tapLine = focus ? `<span class="text-slate-300">${escapeHtml(focus)} highlighted:</span> tap it again to look up, or the chart background to show all.` : 'Tap a dot to highlight it, a row to look up.';
       return `<div class="etf-rotation">
           ${svg}
-          <div class="text-[0.6rem] text-slate-500 mt-1">Right = relative strength vs SPY above its own ~2-month average; up = that gap widening. Tail = last ${ROTATION.tail} weeks (dots every ${ROTATION.step} sessions) to ${fmtD(board.dates[board.dates.length - 1])}. ${kind === 'sector' ? 'The 11 SPDR sector funds.' : `First ${Math.min(ROTATION.max, others.length)} of this list in its current sort (SPY left out).`} Tap a dot to look up. ${guideInfoBtn('etf_rotation')}</div>
-          <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pt-2 pb-1 border-b border-slate-700"><span class="w-12">ETF</span><span class="flex-1"></span><span class="w-16 text-right">Quadrant</span><span class="w-20 text-right">Ratio / Mom</span></div>
+          <div class="rot-caption text-[0.6rem] text-slate-500 mt-1">${tapLine} Right = relative strength vs SPY above its own ~2-month average; up = that gap widening. Tail = last ${ROTATION.tail} weeks (faint = oldest) to ${fmtD(board.dates[board.dates.length - 1])}. ${which} ${guideInfoBtn('etf_rotation')}</div>
+          <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pt-2 pb-1 border-b border-slate-700"><span class="w-12">ETF</span><span class="flex-1"></span><span class="w-20 text-right">Quadrant</span><span class="w-20 text-right">Ratio / Mom</span></div>
           ${list}
         </div>`;
     }

@@ -687,6 +687,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 - **BASKET-ETF** (2026-12-15) — closest-tracking ETFs per industry/theme (`scripts/basket_etfs.py`, `basket_etfs.json`), on Ranks/Radar/Lookup.
 - **ETF-BOARD** (2026-12-15) — Themes → ETFs board (~200 liquid ETFs ranked by 1W/1M/3M return with rank change, 21/50/200 flags, % off high, vs SPY, ≈ tracked group; `etf_board.json`), Lookup "Groups this ETF tracks", basket 1M on Radar's Closest ETFs, universe widened to ~250 by kind (`ETF_GROUPS`, BASKET-ETF-UNIVERSE), tie → more-traded ETF.
 - **ETF-CHARTS** (2026-12-15) — Themes → ETFs Rotation view (open relative-rotation quadrants vs SPY, weekly tails, tap → Lookup; `ROTATION`), group-vs-its-ETFs % chart on Radar rows, Lookup Inside and Lookup on an ETF (`ETF_OVERLAY_SESSIONS`).
+- **ETF-CHARTS-2** (2026-12-15) — review follow-ups to #555: group-vs-ETFs chart 1M (default, matches chips) / 3M pills + each ETF's gap to the group + top/bottom %; Rotation: Rank sort draws best 6 + worst 6, axes fit the dots, fading tails, tap-to-highlight, no label overlaps, axis titles, controls that don't apply hidden, shorter rows.
 
 | # | Task | Date |
 |---|------|------|
