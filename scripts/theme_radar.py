@@ -285,7 +285,7 @@ def _roll(C: pd.DataFrame, n: int, how: str) -> pd.DataFrame:
 
 def rs_rating(C: pd.DataFrame) -> pd.DataFrame:
     """PURE. RS rating 1..99 per session: the weighted 12-month return (RS_WINDOWS/RS_WEIGHTS)
-    ranked across every name that has it that session. NaN until a name has RS_WINDOWS[-1] bars."""
+    ranked across every name that has it that session. NaN until a name has RS_WINDOWS[-1] + 1 closes."""
     raw = sum(w * _pct_back(C, n) for n, w in zip(RS_WINDOWS, RS_WEIGHTS))
     pct = raw.rank(axis=1, pct=True, method="average")
     return (pct * 99).clip(lower=1).round()
@@ -441,6 +441,8 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                          "tt_min_rs": TT_MIN_RS, "rs_windows": list(RS_WINDOWS),
                          "rs_weights": list(RS_WEIGHTS)},
                "baskets": {}, "name_fields": NAME_FIELDS, "names": {}}
+    if not len(dates):  # every session trimmed as thin: nothing to count (main() keeps the old files)
+        return payload
     for btype, members in baskets.items():
         out = {}
         for basket, tickers in sorted(members.items()):
@@ -502,6 +504,9 @@ def main(argv=None) -> int:
     bars = {s: drop_unsettled(b, now) for s, b in bars.items()}
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols))
+    if not payload["dates"]:
+        print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
+        return 1
     latest = payload["dates"][-1] if payload["dates"] else "-"
     for btype, bs in payload["baskets"].items():
         hot = sorted(((v["burst"][-1], k) for k, v in bs.items()), reverse=True)[:5]

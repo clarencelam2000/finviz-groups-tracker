@@ -350,3 +350,12 @@ def test_thin_last_session_is_dropped():
     bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
     p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=10, generated_at="x")
     assert p["dates"][-1] == C.index[-2].strftime("%Y-%m-%d")
+
+
+def test_all_thin_sessions_give_an_empty_payload_not_a_crash():
+    C, V = _frame(list("ABC"), n=5)
+    C[:] = np.nan
+    C.loc[C.index[0], "A"] = 1.0
+    bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
+    p = tr.build_payload({"industry": {"G": list("ABC")}}, bars, sessions=5, generated_at="x")
+    assert p["dates"] == [] and p["baskets"] == {}
