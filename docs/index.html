@@ -1926,7 +1926,7 @@
       const chips = [];
       const tagged = s.replace(_groupChipRegex, (m) => {
         chips.push(m);
-        return ` ${chips.length - 1} `;
+        return `\u0000${chips.length - 1}\u0000`;
       });
       return { tagged, chips };
     }
@@ -1950,7 +1950,7 @@
           .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
           .replace(/`([^`]+)`/g, '<code class="px-1 rounded bg-slate-700/70 text-slate-200 text-[0.8em]">$1</code>');
         if (chips.length) {
-          html = html.replace(/ (\d+) /g, (_, i) => groupChipHtml(chips[Number(i)]));
+          html = html.replace(/\u0000(\d+)\u0000/g, (_, i) => groupChipHtml(chips[Number(i)]));
         }
         return html;
       };

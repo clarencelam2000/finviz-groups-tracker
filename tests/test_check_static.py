@@ -41,3 +41,23 @@ def test_bad_sw_and_json(tmp_path):
 
 def test_real_docs_pass():
     assert cs.run() == []
+
+
+def test_control_bytes_flagged_with_line(tmp_path):
+    bad = tmp_path / "app.html"
+    bad.write_bytes(b"line one\nreturn `\x00${i}\x00`;\n")
+    ok = tmp_path / "ok.js"
+    ok.write_bytes(b"tabs\tand\r\nnewlines are fine; escape \\u0000 is text\n")
+    pic = tmp_path / "logo.png"
+    pic.write_bytes(b"\x89PNG\x00\x00")
+    errors = cs.control_byte_errors([bad, ok, pic], root=tmp_path)
+    assert len(errors) == 1
+    assert errors[0].startswith("app.html:2: 2 control byte(s)")
+
+
+def test_repo_has_no_control_bytes():
+    """CTRL-BYTES: no tracked text file may hold a raw NUL/control byte (docs/index.html had 4)."""
+    files = cs.tracked_files()
+    if not files:
+        pytest.skip("not a git checkout")
+    assert cs.control_byte_errors(files) == []

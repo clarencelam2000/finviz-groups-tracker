@@ -8,12 +8,16 @@ parse that JavaScript, so this script does:
   - every inline <script> block in docs/index.html  -> `node --check`
   - docs/sw.js                                      -> `node --check`
   - docs/releases.json, docs/manifest.json          -> json.loads
+  - every git-tracked text file                     -> no NUL / control bytes (CTRL-BYTES)
 
 `node --check` only catches syntax errors. Runtime errors (e.g. a ReferenceError) are caught by
 the Playwright PWA job and the post-merge live smoke check (scripts/smoke_live.py).
 
-NOTE: docs/index.html contains a few deliberate NUL bytes, so it is read as bytes and decoded
-here; plain `grep` treats the file as binary (use `grep -a`).
+CTRL-BYTES (2026-12-15): a raw NUL or other control byte makes search tools treat a text file
+as binary. docs/index.html had 4 NUL bytes (chip placeholders, since 2026-06-09): ripgrep, and
+the search tools agents use, stopped reading it at byte 145,455 (about line 1,929 of 14,530),
+so most of the app was invisible to a repo search. Write the escape (`\u0000` in JS) instead
+of the byte; the string is the same at runtime.
 
 Exit 0 = all pass, 1 = any failure, 2 = node not installed.
 """
@@ -62,6 +66,38 @@ def node_check(code: str, label: str, node: str) -> str | None:
     return f"{label}: JavaScript syntax error\n{first}"
 
 
+# Bytes that make a text file look binary to grep/ripgrep. Tab, LF and CR are fine.
+CONTROL_BYTES_RE = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Tracked files that are binary on purpose and are not scanned.
+BINARY_SUFFIXES = (".gz", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2",
+                   ".parquet", ".db", ".pdf", ".zip")
+
+
+def tracked_files(root: Path = ROOT) -> list[Path]:
+    """Files git tracks under root (empty list outside a git checkout)."""
+    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True)
+    if r.returncode != 0:
+        return []
+    return [root / p.decode() for p in r.stdout.split(b"\0") if p]
+
+
+def control_byte_errors(paths: list[Path], root: Path = ROOT) -> list[str]:
+    """One error per text file holding a NUL/control byte, with the first line it is on."""
+    errors = []
+    for p in paths:
+        if p.suffix.lower() in BINARY_SUFFIXES or not p.is_file():
+            continue
+        data = p.read_bytes()
+        m = CONTROL_BYTES_RE.search(data)
+        if m:
+            line = data.count(b"\n", 0, m.start()) + 1
+            n = len(CONTROL_BYTES_RE.findall(data))
+            rel = p.relative_to(root) if p.is_relative_to(root) else p
+            errors.append(f"{rel}:{line}: {n} control byte(s) (first {m.group()!r}); search tools "
+                          "will treat this file as binary. Use an escape such as \\u0000 instead.")
+    return errors
+
+
 def run(docs: Path = DOCS) -> list[str]:
     node = shutil.which("node")
     if not node:
@@ -91,9 +127,12 @@ def run(docs: Path = DOCS) -> list[str]:
 
 
 def main() -> int:
+    ctrl = control_byte_errors(tracked_files())
     try:
-        errors = run()
+        errors = ctrl + run()
     except FileNotFoundError as e:
+        for c in ctrl:
+            print(f"::error::{c}")
         print(f"::error::{e}")
         return 2
     for e in errors:
