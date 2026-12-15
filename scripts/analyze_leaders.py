@@ -169,7 +169,7 @@ def main(argv=None):
     print(f"{len(bars)} symbols, {df.date.nunique()} dates {df.date.min():%Y-%m-%d} → {df.date.max():%Y-%m-%d}")
     print(report(df))
     st = stock_level(baskets, bars)
-    print(f"\n## Template stocks in top-third-share industries minus bottom-third (median stock, pp)\n")
+    print("\n## Template stocks in top-third-share industries minus bottom-third (median stock, pp)\n")
     print("| Horizon | All dates | Days > 0 | SPY > 50SMA | SPY < 50SMA | Dates | Stocks per side (median) |")
     print("|---|---|---|---|---|---|---|")
     for h, g in st.groupby("h"):
