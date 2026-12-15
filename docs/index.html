@@ -141,6 +141,7 @@
     <section id="tab-today" class="px-3 pt-3 pb-24">
       <div id="market-tape" class="mb-3"></div>
       <div id="today-radar-line"></div>
+      <div id="today-leaders-line"></div>
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-group="sectors">Sectors</button>
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-group="industries">Industries</button>
@@ -953,6 +954,13 @@
     const RADAR_PREFS_KEY = 'fvt_radar_prefs_v1';     // {sort, trader, view}
     const THEMES_INTRO_KEY = 'fvt_themes_intro_v1';   // 'closed' once the intro is collapsed
     const TODAY_RADAR_MAX = 6;                        // Today line: new-wave chips before "+N more"
+    // LEADERS-TAPE (owner yes 2026-12-15): Today line = market-wide count of stocks passing the
+    // trend template (sum over industries), its change vs LEADERS_BACKS sessions and a spark of the
+    // last TODAY_LEADERS_SPARK sessions. Read from radar_waves.json `market` (schema 4+).
+    const TODAY_LEADERS_SPARK = 40;
+    // LEADERS-PICKS (owner yes 2026-12-15): Picks rows show "TT n/m" = the row's industry has n of
+    // its m largest stocks (with a year of prices) passing the template, from radar_waves.json
+    // `tt_now`. Hidden when m < LEADERS_MIN_NAMES. Display only, not a Focus score input.
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -2963,6 +2971,7 @@
     function renderToday() {
       renderMarketTape();
       renderTodayRadarLine();
+      renderTodayLeadersLine();
       const snap  = state.data[state.group].snap  || [];
       const delta = state.data[state.group].delta || [];
       const container = document.getElementById('today-cards');
@@ -4223,6 +4232,26 @@
       const sum = k => dates.map((_, i) => Object.values(bs).reduce((t, b) => t + ((b[k] || [])[i] || 0), 0));
       return { tt: sum('tt'), nh: sum('nh'), ok: sum('tt_n') };
     }
+    // Pure: the market series from either radar file → {tt, nh, ok} or null (schema < 4). The
+    // small radar_waves.json carries it pre-summed as `market`; the full file is summed here.
+    function templateMarketSeries(data) {
+      if (!data || !(data.schema >= LEADERS_MIN_SCHEMA) || !(data.dates || []).length) return null;
+      if (data.market) {
+        const m = data.market;
+        return Array.isArray(m.tt) && m.tt.length === data.dates.length ? { tt: m.tt, nh: m.nh || [], ok: m.tt_n || [] } : null;
+      }
+      return leaderMarketSeries(data);
+    }
+    // Pure: one industry's last-session template count → {tt, n} or null. Waves file: `tt_now`
+    // [passing, with a full read]; full file: the last values of its `tt` / `tt_n` series.
+    function industryTemplateNow(data, industry) {
+      if (!data || !(data.schema >= LEADERS_MIN_SCHEMA) || !industry) return null;
+      const b = ((data.baskets || {}).industry || {})[industry];
+      if (!b) return null;
+      if (Array.isArray(b.tt_now)) return { tt: b.tt_now[0], n: b.tt_now[1] };
+      if (Array.isArray(b.tt) && Array.isArray(b.tt_n) && b.tt.length) return { tt: b.tt[b.tt.length - 1], n: b.tt_n[b.tt_n.length - 1] };
+      return null;
+    }
 
     function loadLeadersPrefs() {
       try {
@@ -4248,12 +4277,16 @@
     }
 
     // Count line (0..max of its own window), same box as the rank sparks.
-    function leaderSparkSvg(vals, points) {
+    // fit=true scales low..high of the window (the Today market count: hundreds that move by tens);
+    // default 0..high (a group's count, where 0 is meaningful).
+    function leaderSparkSvg(vals, points, fit = false) {
       const v = (vals || []).slice(-points);
       if (v.length < 2) return '';
       const max = Math.max(1, ...v.map(x => x || 0));
+      const min = fit ? Math.min(...v.map(x => x || 0)) : 0;
+      const span = Math.max(1, max - min);
       const W = CARD_SPARK_W, H = CARD_SPARK_H, step = W / (v.length - 1);
-      const pts = v.map((x, i) => `${(i * step).toFixed(1)},${(H - 1 - (x || 0) / max * (H - 2)).toFixed(1)}`);
+      const pts = v.map((x, i) => `${(i * step).toFixed(1)},${(H - 1 - ((x || 0) - min) / span * (H - 2)).toFixed(1)}`);
       const stroke = v[v.length - 1] > v[0] ? '#34d399' : v[v.length - 1] < v[0] ? '#f87171' : '#94a3b8';
       return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="leader-spark inline-block align-middle overflow-visible flex-shrink-0" aria-label="count over ${v.length} sessions, ${v[0] ?? 0} to ${v[v.length - 1] ?? 0}"><polyline fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" points="${pts.join(' ')}"/></svg>`;
     }
@@ -4490,6 +4523,37 @@
       el.querySelectorAll('.today-wave-chip').forEach(b => b.addEventListener('click', () => __openRadar(b.dataset.name, b.dataset.kind)));
       const open = el.querySelector('.today-wave-open');
       if (open) open.addEventListener('click', () => { state.radarTrader = 'all'; openThemesView('radar'); });
+    }
+
+    // Today tab (LEADERS-TAPE): one line with the market-wide trend-template count. Nothing until a
+    // schema-4 radar file exists. Tap → Themes → Leaders.
+    function renderTodayLeadersLine() {
+      const el = document.getElementById('today-leaders-line');
+      if (!el) return;
+      const data = state.radarData || state.radarWaves;
+      if (!data) {
+        el.innerHTML = '';
+        if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') renderTodayLeadersLine(); });
+        return;
+      }
+      const m = templateMarketSeries(data);
+      if (!m || !m.tt.length) { el.innerHTML = ''; return; }
+      const L = m.tt.length - 1;
+      const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
+      const pct = m.ok[L] ? Math.round(m.tt[L] / m.ok[L] * 100) : null;
+      const sgn = x => x > 0 ? `<span class="text-emerald-400">▲${x}</span>` : x < 0 ? `<span class="text-red-400">▼${-x}</span>` : '<span class="text-slate-500">=</span>';
+      const chg = LEADERS_BACKS.filter(b => L - b >= 0).map(b => `${sgn(m.tt[L] - m.tt[L - b])} <span class="text-slate-500">${b}d</span>`).join(' ');
+      const fr = radarFreshness(data, state.latestSnapshotDate);
+      const asOf = fr && fr.behind ? ` <span class="today-leaders-behind text-amber-300">as of ${fmtD(fr.last)}</span>` : '';
+      el.innerHTML = `<button class="today-leaders-open w-full text-left rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3 flex items-center gap-2">
+          <span class="min-w-0 flex-1">
+            <span class="block text-xs text-slate-300"><span class="font-semibold">Trend template</span>${asOf}: <span class="today-leaders-count font-semibold text-slate-100">${m.tt[L].toLocaleString()}</span> stocks pass${pct === null ? '' : ` <span class="text-slate-400">(${pct}%)</span>`}${m.nh[L] !== undefined ? ` · <span class="text-sky-400">${m.nh[L]}</span> new highs` : ''}</span>
+            <span class="block text-[0.7rem] text-slate-400 mt-0.5">${chg}</span>
+          </span>
+          ${leaderSparkSvg(m.tt, TODAY_LEADERS_SPARK, true)}
+          <span class="text-[0.7rem] text-sky-400">Leaders ›</span>
+        </button>`;
+      el.querySelector('.today-leaders-open').addEventListener('click', () => openThemesView('leaders'));
     }
 
     function renderStrength() {
@@ -8709,6 +8773,13 @@
         ? `<span class="pick-wave-chip text-[0.55rem] px-1 rounded bg-amber-900/30 text-amber-300 font-bold ml-1" title="${escapeHtml(r.Industry)}: new burst wave since ${posFmtDate(waveStart)} (${RADAR_MIN_NAMES}+ of its largest stocks up 4%+ in 3 sessions, after ${RADAR_QUIET_SESSIONS} quiet sessions)">⚡ wave ${(() => { const [, m, d] = waveStart.split('-'); return `${+m}/${+d}`; })()}</span>`
         : '';
 
+      // LEADERS-PICKS (owner yes 2026-12-15): display-only "TT n/m" — n of the industry's m largest
+      // stocks with a year of prices pass the trend template on the radar's last session.
+      const ttNow = pickIndustryTemplate(r.Industry);
+      const ttChip = ttNow
+        ? `<span class="pick-tt-chip text-[0.55rem] px-1 rounded bg-slate-700 text-slate-300 font-bold ml-1" title="${escapeHtml(r.Industry)}: ${ttNow.tt} of its ${ttNow.n} largest stocks with a year of prices pass the trend template (${posFmtDate(ttNow.date)} close)">TT ${ttNow.tt}/${ttNow.n}</span>`
+        : '';
+
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
       // since both call renderPickRow().
@@ -8866,7 +8937,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -9155,6 +9226,15 @@
         _pickWaves = { ref: data, map };
       }
       return _pickWaves.map[industry] || null;
+    }
+
+    // LEADERS-PICKS: industry → {tt, n, date} from the radar, or null (schema < 4, fewer than
+    // LEADERS_MIN_NAMES members with a full read).
+    function pickIndustryTemplate(industry) {
+      const data = state.radarData || state.radarWaves;
+      const t = industryTemplateNow(data, industry);
+      if (!t || !(t.n >= LEADERS_MIN_NAMES)) return null;
+      return { ...t, date: data.dates[data.dates.length - 1] };
     }
 
     function renderPicks() {
