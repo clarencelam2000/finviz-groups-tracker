@@ -1,16 +1,19 @@
 {
-  "current": "2026.12.15.1",
+  "current": "2026.12.15.2",
   "releases": [
     {
-      "version": "2026.12.15.1",
+      "version": "2026.12.15.2",
       "date": "2026-12-15",
-      "title": "Themes: Radar sorts weak groups lower",
-      "tag": "improvement",
+      "title": "Themes: ETF board; Radar sorts weak groups lower",
+      "tag": "feature",
       "tab": "themes",
       "notes": [
+        "Themes: new ETFs view ranks ~200 sector, industry, country and commodity ETFs by 1W/1M/3M return, with rank change.",
+        "Themes: each ETF row shows close vs its 21EMA/50/200-day average, % off the 52-week high, vs SPY and the group it tracks.",
         "Themes: each Radar row shows its group's 1M return; a new 1M sort ranks groups by it.",
         "Themes: on the ⚡ ◆ ★ sorts, groups with a 1M under the median and most stocks Lagging sort after the rest, below a line.",
-        "Themes: Leading % lists groups with under 8 stocks last, so 4 of 4 doesn't top the list."
+        "Themes: Leading % lists groups with under 8 stocks last, so 4 of 4 doesn't top the list.",
+        "Lookup: an ETF lists the groups it tracks most closely (tap to open the Radar); Closest ETFs now picks from ~200 ETFs."
       ]
     },
     {

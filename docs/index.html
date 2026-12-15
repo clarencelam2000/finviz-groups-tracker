@@ -230,6 +230,7 @@
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="participation">Participation</button>
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="ranks">Ranks</button>
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="leaders">Leaders</button>
+        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="etfs">ETFs</button>
       </div>
       <div id="themes-intro"></div>
       <div id="themes-list" class="space-y-2"></div>
@@ -506,6 +507,19 @@
     // Display only: an ETF is listed for a basket only when its correlation r is at least this AND
     // above SPY's r with the same basket (else it tracks the basket no better than the market).
     const BASKET_ETF_MIN_R = 0.8;
+    // ETF-BOARD (2026-12-15): Themes → ETFs. Every liquid ETF in scripts/basket_etfs.py's
+    // ETF_GROUPS (~200 at $5M+/day), ranked by return over the THEME_RANK_WINDOWS with rank change
+    // vs THEME_RANK_BACKS, like Themes → Ranks; closes + trend facts from data/themes/etf_board.json.
+    //  - ETF_BOARD_KINDS: filter pills; keys mirror ETF_GROUPS kinds. 'closest' = ETFs listed as
+    //    a Closest ETF (basketEtfFit: top 3, r ≥ BASKET_ETF_MIN_R and above SPY's r) of any group.
+    //    Ranks are within the pill's set ("#3 of 61").
+    //  - ETF_BOARD_PREFS_KEY: saved {kind, win, back, sort}.
+    const ETF_BOARD_URL = `${BASE}/themes/etf_board.json`;
+    const ETF_BOARD_KINDS = [
+      { key: 'all', label: 'All' }, { key: 'closest', label: 'Closest to a group' }, { key: 'sector', label: 'Sectors' },
+      { key: 'industry', label: 'Industries & themes' }, { key: 'market', label: 'Market' },
+      { key: 'commodity', label: 'Commodities' }, { key: 'country', label: 'Countries' }];
+    const ETF_BOARD_PREFS_KEY = 'fvt_etf_board_prefs_v1';
     // Display only: member chips shown before "Show all N" on a Lookup industry/ticker result.
     const LOOKUP_MEMBERS_SHOWN = 12;
     const THEME_MEMBERS_URL = `${BASE}/themes/theme_members.json`;
@@ -788,11 +802,13 @@
       participationThemeData: null,   // breadth_recent_theme.json (null = not loaded, false = failed)
       radarData: null,          // THEME-RADAR: radar_recent.json (null = not loaded, false = failed)
       basketEtfs: null,         // BASKET-ETF: basket_etfs.json (null = not loaded, false = failed)
+      etfBoard: null,           // ETF-BOARD: etf_board.json (null = not loaded, false = failed)
+      etfBoardPrefs: { kind: 'all', win: '1m', back: 5, sort: 'rank' },
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'ret' | 'name' (saved, RADAR_PREFS_KEY)
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
-      themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' (saved, RADAR_PREFS_KEY)
+      themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' | 'etfs' (saved, RADAR_PREFS_KEY)
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
       leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, showAll: false,
                  scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false } },
@@ -1286,7 +1302,10 @@
           detail: ["Return = an equal-weight basket of the group's $1B+ stocks, compounding the median stock's daily move, so one bad price or unadjusted split can't swing it. Rank 1 = best.", "Change = rank now vs 5, 10 or 20 sessions ago; ▲ = moved up. Past days use today's member lists."] },
         { id: 'basket_etfs', label: 'Closest ETFs', tabs: ['themes', 'lookup'],
           oneLiner: "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β).",
-          detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 150 liquid sector and theme ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
+          detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
+        { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
+          oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
+          detail: ["Return = close to close over 1W, 1M or 3M (5, 21 or 63 sessions); rank 1 = best within the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening."] },
         { id: 'leaders', label: 'Leaders (bottom-up screen)', tabs: ['themes', 'lookup'],
           oneLiner: "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster.",
           detail: ["Trend template (Minervini): close above the 50, 150 and 200-day averages, 50 > 150 > 200, the 200 rising for a month, 30%+ above the 52-week low, within 25% of the high, RS 70+.", "RS rating 1-99: 12-month return with the last quarter counted double, ranked against the ~2,300 $1B+ stocks tracked here. Highs use closes.", "Counts over time exist for the template alone and new highs alone."] },
@@ -3765,7 +3784,7 @@
     }
 
     // One block: the basket's closest ETFs (tap → Lookup), r and beta, and SPY's r for scale.
-    function basketEtfHtml(kind, name) {
+    function basketEtfHtml(kind, name, basket1m = null) {
       const data = state.basketEtfs;
       if (data === null) { loadBasketEtfs().then(() => { if (state.basketEtfs) render(); }); return ''; }
       const f = basketEtfFit(data, kind, name);
@@ -3775,9 +3794,182 @@
       return `<div class="basket-etfs border-t border-slate-700 mt-2.5 pt-2">
           <div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1">Closest ETFs ${guideInfoBtn('basket_etfs')}</div>
           <div class="flex flex-wrap gap-1.5">${chips}</div>
-          <div class="text-[0.6rem] text-slate-500 mt-1">r = how closely its daily moves matched the basket's over ${f.sessions || '—'} sessions${f.spyR === null ? '' : ` (SPY: r ${r2(f.spyR)})`} · β = ETF move per 1% basket move · tap to look up</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">${basket1m === null || basket1m === undefined ? '' : `Basket (median stock) 1M ${basket1m > 0 ? '+' : ''}${basket1m.toFixed(1)}% · `}r = how closely its daily moves matched the basket's over ${f.sessions || '—'} sessions${f.spyR === null ? '' : ` (SPY: r ${r2(f.spyR)})`} · β = ETF move per 1% basket move · tap to look up</div>
         </div>`;
     }
+
+    // ── ETF board (ETF-BOARD, 2026-12-15) ─────────────────────────────────────
+    // etfTracks(data, t, minR): pure. The groups one ETF is a listed closest ETF for, from
+    // basket_etfs.json schema 2 etfs[t].tracks [[kind, name, r]]: r ≥ minR and above that
+    // basket's SPY r (the same rule as basketEtfFit), best r first → [{kind, name, r}] (may be []).
+    function etfTracks(data, t, minR = BASKET_ETF_MIN_R) {
+      const e = data && data.etfs ? data.etfs[t] : null;
+      if (!e || !Array.isArray(e.tracks)) return [];
+      return e.tracks.filter(([kind, name, r]) => {
+        const b = data.baskets && data.baskets[kind] ? data.baskets[kind][name] : null;
+        const spyR = b && typeof b.spy_r === 'number' ? b.spy_r : -1;
+        return r >= minR && r > spyR;
+      }).map(([kind, name, r]) => ({ kind, name, r }));
+    }
+
+    // closestEtfSet(data): pure. Every ETF that basketEtfFit lists for at least one basket.
+    function closestEtfSet(data) {
+      const out = new Set();
+      Object.entries((data && data.baskets) || {}).forEach(([kind, bs]) => Object.keys(bs).forEach(name => {
+        const f = basketEtfFit(data, kind, name);
+        if (f) f.etfs.forEach(e => out.add(e.t));
+      }));
+      return out;
+    }
+
+    // etfBoardRows(board, etfData, prefs): pure. → {rows, n, dates, spyRet, win} for the board:
+    // the ETFs in the pill's set ranked by return over win sessions (basketRankSeries on the
+    // closes), each {t, name, kind, rank, prev, delta, ret, vsSpy, a21, a50, a200, h52, dv,
+    // track (best group it tracks or null), ranks (rank per date)}, sorted by prefs.sort.
+    function etfBoardRows(board, etfData, prefs) {
+      const win = THEME_RANK_WINDOWS.find(w => w.key === prefs.win) || THEME_RANK_WINDOWS[1];
+      const dates = (board && board.dates) || [];
+      const all = (board && board.etfs) || {};
+      const out = { rows: [], n: 0, dates, spyRet: null, win };
+      if (!dates.length) return out;
+      const closest = prefs.kind === 'closest' ? closestEtfSet(etfData) : null;
+      const keep = Object.keys(all).filter(t => {
+        const e = all[t];
+        if (!Array.isArray(e.c) || e.c.length !== dates.length) return false;
+        if (prefs.kind === 'all') return true;
+        if (prefs.kind === 'closest') return closest.has(t);
+        return e.kind === prefs.kind;
+      });
+      const baskets = {};
+      keep.forEach(t => { baskets[t] = { idx: all[t].c, n: dates.map(() => 1) }; });
+      const series = basketRankSeries({ dates, baskets: { etf: baskets } }, 'etf', win.n, 1);
+      const L = dates.length - 1;
+      const spy = all[board.market || 'SPY'];
+      if (spy && Array.isArray(spy.c) && spy.c.length === dates.length && L - win.n >= 0 && spy.c[L] && spy.c[L - win.n]) {
+        out.spyRet = (spy.c[L] / spy.c[L - win.n] - 1) * 100;
+      }
+      let rows = basketRankRows(series, prefs.back).map(r => {
+        const e = all[r.name], tr = etfTracks(etfData, r.name);
+        return { t: r.name, name: e.name || '', kind: e.kind || null, rank: r.rank, prev: r.prev, delta: r.delta,
+          ret: r.ret, vsSpy: r.ret !== null && out.spyRet !== null ? r.ret - out.spyRet : null,
+          a21: e.a21 ?? null, a50: e.a50 ?? null, a200: e.a200 ?? null, h52: e.h52 ?? null, dv: e.dv ?? null,
+          track: tr[0] || null, ranks: series.ranks[r.name] };
+      });
+      if (prefs.sort === 'up') rows = rows.filter(r => r.delta !== null).sort((a, z) => z.delta - a.delta || a.rank - z.rank);
+      if (prefs.sort === 'down') rows = rows.filter(r => r.delta !== null).sort((a, z) => a.delta - z.delta || a.rank - z.rank);
+      out.rows = rows;
+      out.n = series.names.filter(k => series.ranks[k][L] !== null).length;   // ranked today
+      return out;
+    }
+
+    let _etfBoardLoading = null;
+    function loadEtfBoard() {
+      if (state.etfBoard !== null) return Promise.resolve();
+      if (_etfBoardLoading) return _etfBoardLoading;
+      _etfBoardLoading = (async () => {
+        try {
+          const res = await fetchSide(ETF_BOARD_URL);
+          state.etfBoard = res.ok ? await res.json() : false;
+        } catch {
+          state.etfBoard = false;
+        }
+      })().finally(() => { _etfBoardLoading = null; });
+      return _etfBoardLoading;
+    }
+    function loadEtfBoardPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(ETF_BOARD_PREFS_KEY) || '{}');
+        const st = state.etfBoardPrefs;
+        if (ETF_BOARD_KINDS.some(k => k.key === p.kind)) st.kind = p.kind;
+        if (THEME_RANK_WINDOWS.some(w => w.key === p.win)) st.win = p.win;
+        if (THEME_RANK_BACKS.includes(p.back)) st.back = p.back;
+        if (['rank', 'up', 'down'].includes(p.sort)) st.sort = p.sort;
+      } catch (_) {}
+    }
+    function saveEtfBoardPrefs() {
+      try { localStorage.setItem(ETF_BOARD_PREFS_KEY, JSON.stringify(state.etfBoardPrefs)); } catch (_) {}
+    }
+
+    // Trend facts as three small labels: green = close above that average, red = below, grey = unknown.
+    function etfTrendHtml(r) {
+      const one = (v, label) => `<span class="${v === 1 ? 'text-emerald-400' : v === 0 ? 'text-red-400' : 'text-slate-600'}">${label}</span>`;
+      return `<span class="etf-trend font-mono">${one(r.a21, '21')} ${one(r.a50, '50')} ${one(r.a200, '200')}</span>`;
+    }
+
+    function renderEtfBoard(container) {
+      const reload = () => { if (state.tab === 'themes' && state.themesView === 'etfs') renderThemes(); };
+      if (state.etfBoard === null || state.basketEtfs === null) {
+        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading ETFs…</p>';
+        Promise.all([loadEtfBoard(), loadBasketEtfs()]).then(reload);
+        return;
+      }
+      const board = state.etfBoard;
+      if (!board || !board.dates || !board.dates.length) {
+        container.innerHTML = `<p class="etf-board-wait text-slate-500 text-sm text-center py-8">${board === false ? 'The ETF board starts with the next evening update (after the radar), or didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button>' : 'No ETF prices yet.'}</p>`;
+        return;
+      }
+      const st = state.etfBoardPrefs;
+      const etfData = state.basketEtfs || null;
+      if (st.kind === 'closest' && !etfData) st.kind = 'all';   // that pill needs basket_etfs.json
+      const m = etfBoardRows(board, etfData, st);
+      const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
+      const kinds = ETF_BOARD_KINDS.filter(k => k.key !== 'closest' || etfData);
+      const kindBar = `<div class="flex flex-wrap gap-1 mb-2">${kinds.map(k => `<button class="etf-kind-btn px-2.5 py-1 rounded-full text-[11px] font-medium border ${st.kind === k.key ? 'bg-slate-600 text-white border-slate-500' : 'text-slate-400 border-slate-700'}" data-kind="${k.key}">${k.label}</button>`).join('')}</div>`;
+      const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
+      const pct = v => v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+      const list = m.rows.map(r => {
+        const d = r.delta;
+        const dHtml = d === null ? '<span class="text-slate-600">new</span>'
+          : d > 0 ? `<span class="text-emerald-400">▲${d}</span>` : d < 0 ? `<span class="text-red-400">▼${-d}</span>` : '<span class="text-slate-500">=</span>';
+        const vs = r.vsSpy === null || r.t === (board.market || 'SPY') ? '' : ` · <span class="${r.vsSpy > 0 ? 'text-emerald-400/80' : r.vsSpy < 0 ? 'text-red-400/80' : ''}">${r.vsSpy > 0 ? '+' : ''}${r.vsSpy.toFixed(1)}pp vs SPY</span>`;
+        const trk = r.track ? ` · <span class="text-slate-400">≈ ${escapeHtml(r.track.name)} ${r.track.r.toFixed(2).replace(/^0/, '')}</span>` : '';
+        return `<button class="etf-board-row w-full flex items-center gap-2 py-1.5 text-left border-b border-slate-700/50 last:border-0" data-sym="${escapeHtml(r.t)}">
+            <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
+            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate"><span class="font-mono font-semibold">${escapeHtml(r.t)}</span> <span class="text-slate-500">${escapeHtml(r.name)}</span></span>
+              <span class="block text-[10px] text-slate-500 truncate">${etfTrendHtml(r)}${r.h52 === null ? '' : ` · ${r.h52 === 0 ? 'at 52w high' : `${r.h52.toFixed(1)}% off high`}`}</span>
+              ${vs || trk ? `<span class="block text-[10px] text-slate-500 truncate">${(vs + trk).replace(/^ · /, '')}</span>` : ''}</span>
+            ${rankSparkSvg(r.ranks, m.n, THEME_RANK_SPARK_SESSIONS)}
+            <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${pct(r.ret)}</span>
+            <span class="w-9 text-right text-xs font-medium">${dHtml}</span>
+          </button>`;
+      }).join('');
+      const dates = m.dates, L = dates.length - 1;
+      container.innerHTML = `
+        ${kindBar}
+        <div class="text-[11px] text-slate-500 mb-2">Sector, industry, theme, country and commodity ETFs trading $5M+/day, ranked by return${st.kind === 'all' ? '' : ' within this set'} · ${m.n} ranked · as of ${fmtD(dates[L])} close${m.spyRet === null ? '' : ` · SPY ${m.win.label} ${pct(m.spyRet)}`} · tap to look up
+          <button class="text-sky-400 ml-1" onclick="__openHub('guide','etf_board')" aria-label="How is the ETF board worked out?">ⓘ</button></div>
+        <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('etf-win-btn', 'win', w.key, w.label, w.key === m.win.key)).join('')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('etf-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>
+          </div>
+          <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${m.win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${m.win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>
+          ${list || '<p class="text-slate-500 text-xs text-center py-4">No ETFs in this set.</p>'}
+          <div class="text-[0.6rem] text-slate-500 mt-2"><span class="font-mono">21 50 200</span> = close above (green) or below (red) its 21EMA, 50-day and 200-day average. Off high = below the 52-week closing high. ≈ = the group it tracks most closely (r). Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>
+        </div>`;
+      const set = (sel, key, conv = v => v) => container.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => {
+        st[key] = conv(b.dataset[key]); saveEtfBoardPrefs(); renderThemes();
+      }));
+      set('.etf-kind-btn', 'kind'); set('.etf-win-btn', 'win'); set('.etf-back-btn', 'back', Number); set('.etf-sort-btn', 'sort');
+      container.querySelectorAll('.etf-board-row').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
+    }
+
+    // Lookup on an ETF: the groups it tracks most closely (tap → that group on the Radar), and
+    // where it sits on the ETF board's 1M ranking. Nothing when the ETF isn't in the universe.
+    function etfTracksHtml(symbol) {
+      const data = state.basketEtfs;
+      if (data === null) { loadBasketEtfs().then(() => { if (state.basketEtfs && state.tab === 'lookup') render(); }); return ''; }
+      const tr = etfTracks(data, symbol);
+      if (!tr.length) return '';
+      const chips = tr.map(x => `<button class="etf-track-chip text-[0.7rem] px-2 py-0.5 rounded border border-slate-600 bg-slate-800 text-slate-200" data-name="${escapeHtml(x.name)}" data-kind="${x.kind}" onclick="event.stopPropagation();__openRadar(this.dataset.name, this.dataset.kind)">${escapeHtml(x.name)} <span class="text-slate-400">${x.kind === 'theme' ? 'theme · ' : ''}r ${x.r.toFixed(2).replace(/^0/, '')}</span></button>`).join('');
+      return `<div id="lookup-etf-tracks" class="rounded-xl p-3 mt-3 bg-slate-800 border border-slate-700">
+          <div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1">Groups this ETF tracks ${guideInfoBtn('basket_etfs')}</div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">r = how closely its daily moves matched the group's largest stocks (median stock) over ${data.sessions || '—'} sessions · tap for the group's Radar · <button class="text-sky-400" onclick="__openEtfBoard()">ETF board ›</button></div>
+        </div>`;
+    }
+    window.__openEtfBoard = function () { openThemesView('etfs'); };
 
     let _radarWavesLoading = null;
     function loadRadarWaves() {
@@ -4044,7 +4236,7 @@
             ${radarChart(r.b, dates)}
             <div class="text-[0.62rem] text-slate-500 mt-1"><span class="inline-block w-2 h-2 bg-slate-600 align-middle"></span> names on the Leading list · <span class="text-slate-200">—</span> basket (median stock) · <span class="text-amber-400">▬</span> burst days${f.leadPeak !== null ? ` · Leading peak ${f.leadPeak} of ${f.leadN} on ${fmtD(dates[f.leadPeakIdx])}` : ''}</div>
             ${radarMembersHtml(data, r.b)}
-            ${basketEtfHtml(kind, r.name)}
+            ${basketEtfHtml(kind, r.name, basketReturn(r.b, RADAR_RET_SESSIONS))}
             <div class="text-[0.6rem] text-slate-500 mt-1.5">3-day % on each chip · largest $ volume first · bright = $${RADAR_LIQUID_M}M+/day · tap to look up</div>
           </div>` : '';
         return `${pre}
@@ -4102,7 +4294,7 @@
         const p = JSON.parse(localStorage.getItem(RADAR_PREFS_KEY) || '{}');
         if (['burst', 'surge', 'bonde', 'lead', 'ret', 'name'].includes(p.sort)) state.radarSort = p.sort;
         if (p.trader === 'all' || RADAR_TRADERS.some(t => t.id === p.trader)) state.radarTrader = p.trader;
-        if (['radar', 'participation', 'ranks', 'leaders'].includes(p.view)) state.themesView = p.view;
+        if (['radar', 'participation', 'ranks', 'leaders', 'etfs'].includes(p.view)) state.themesView = p.view;
       } catch (_) {}
     }
     function saveRadarPrefs() {
@@ -4564,7 +4756,7 @@
     }
 
     function openThemesView(view) {
-      state.themesView = ['participation', 'ranks', 'leaders'].includes(view) ? view : 'radar';
+      state.themesView = ['participation', 'ranks', 'leaders', 'etfs'].includes(view) ? view : 'radar';
       saveRadarPrefs();
       switchTab('themes');
     }
@@ -4575,7 +4767,7 @@
       const rows = RADAR_TRADERS.map(t => `<li><span class="text-slate-200 font-medium">${escapeHtml(t.name)}</span>: ${escapeHtml(t.what)}</li>`).join('');
       return `<details id="themes-intro-box" class="rounded-xl bg-slate-800 border border-sky-700/40 p-3 mb-3" ${closed ? '' : 'open'}>
         <summary class="text-sm font-semibold text-sky-300 cursor-pointer">What's inside each group</summary>
-        <p class="text-xs text-slate-300 mt-2">Four looks at the stocks inside each industry and Finviz theme. <span class="text-slate-100">Radar</span> counts how many of a group's largest stocks are moving hard today and how many are in an uptrend, with a chart and every stock by list. <span class="text-slate-100">Participation</span> shows the share above their 21EMA and 10SMA, and breadth thrusts. <span class="text-slate-100">Ranks</span> ranks every theme by how its stocks have done, like Finviz does for industries, and how far each rank moved. <span class="text-slate-100">Leaders</span> works bottom-up: screen the stocks first (Minervini's trend template, RS, new highs), then see which groups they bunch up in.</p>
+        <p class="text-xs text-slate-300 mt-2">Five looks at the stocks inside each industry and Finviz theme. <span class="text-slate-100">Radar</span> counts how many of a group's largest stocks are moving hard today and how many are in an uptrend, with a chart and every stock by list. <span class="text-slate-100">Participation</span> shows the share above their 21EMA and 10SMA, and breadth thrusts. <span class="text-slate-100">Ranks</span> ranks every theme by how its stocks have done, like Finviz does for industries, and how far each rank moved. <span class="text-slate-100">Leaders</span> works bottom-up: screen the stocks first (Minervini's trend template, RS, new highs), then see which groups they bunch up in. <span class="text-slate-100">ETFs</span> ranks the sector, industry, country and commodity ETFs the same way, each with the group it tracks.</p>
         <p class="text-[0.7rem] text-slate-400 mt-2 mb-1">Where each Radar read comes from:</p>
         <ul class="text-[0.7rem] text-slate-400 space-y-1 list-disc pl-4">${rows}</ul>
         <p class="text-[0.7rem] text-slate-500 mt-2">Pick a trader above the list to see only their reads. <button class="text-sky-400" onclick="__openHub('guide','theme_radar')">How each is worked out ›</button></p>
@@ -4602,6 +4794,7 @@
       if (state.themesView === 'participation') renderParticipation(container);
       else if (state.themesView === 'ranks') renderThemeRanks(container);
       else if (state.themesView === 'leaders') renderLeaders(container);
+      else if (state.themesView === 'etfs') renderEtfBoard(container);
       else renderRadar(container);
     }
 
@@ -7560,6 +7753,7 @@
 
       ensureSetupBars(data.symbol);
       html += stockSetupHtml(data.symbol);
+      html += etfTracksHtml(data.symbol);
 
       if (etfKind === 'diversified') {
         // No single rotation group — show an informational card instead of empty group cards.
@@ -14206,6 +14400,8 @@
       state.participationThemeData = null;
       state.radarData = null;
       state.radarWaves = null;
+      state.basketEtfs = null;
+      state.etfBoard = null;
       state.membersData = null;
       state.themeMembersData = null;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
@@ -14543,6 +14739,7 @@
     loadPrefs();
     loadRadarPrefs();
     loadThemeRankPrefs();
+    loadEtfBoardPrefs();
     loadLeadersPrefs();
     loadPickFilters();
     initUIFromState();
