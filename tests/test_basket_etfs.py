@@ -59,6 +59,67 @@ def test_empty_radar():
     assert p["baskets"] == {} and p["as_of"] is None
 
 
+def test_tracks_reverse_list_and_kind():
+    radar, bars = _setup()
+    radar["baskets"]["industry"]["Copy"] = {"idx": radar["baskets"]["industry"]["Semis"]["idx"]}
+    p = be.build_payload(radar, bars, "t", sessions=60)
+    tw = p["etfs"]["TWIN"]["tracks"]
+    assert [t[1] for t in tw] == ["Copy", "Semis"]                  # r ties → by name
+    assert tw[0][0] == "industry" and tw[0][2] == pytest.approx(1.0)
+    assert "tracks" not in p["etfs"]["SPY"]                          # the market isn't listed
+    assert p["etfs"]["TWIN"]["kind"] is None                          # not in ETF_GROUPS
+    assert p["schema"] == 2
+
+
+def test_equal_fit_goes_to_the_more_traded_etf():
+    radar, bars = _setup()
+    bars["BIG"] = _bars(bars["TWIN"]["close"].tolist(), bars["TWIN"].index, vol=1e8)
+    p = be.build_payload(radar, bars, "t", sessions=60, top_n=2)
+    assert [e[0] for e in p["baskets"]["industry"]["Semis"]["etfs"]] == ["BIG", "TWIN"]
+
+
+def test_etf_kinds_cover_the_universe_once():
+    assert len(be.ETF_UNIVERSE) == len(set(be.ETF_UNIVERSE)) > 200
+    assert set(be.ETF_KIND.values()) == set(be.ETF_GROUPS)
+    assert be.ETF_KIND["SPY"] == "market" and be.ETF_KIND["XLK"] == "sector"
+    assert be.ETF_KIND["SMH"] == "industry" and be.ETF_KIND["GLD"] == "commodity"
+
+
+def test_trend_facts():
+    up = pd.Series(np.linspace(50, 100, 260))
+    f = be.trend_facts(up)
+    assert f == {"a21": 1, "a50": 1, "a200": 1, "h52": 0.0}
+    down = pd.Series(np.r_[np.linspace(50, 100, 240), np.linspace(100, 95, 20)])
+    f = be.trend_facts(down)
+    assert f["a21"] == 0 and f["a50"] == 0 and f["a200"] == 1 and f["h52"] == pytest.approx(5.0)
+    short = be.trend_facts(pd.Series([10.0, 11.0, np.nan, 12.0]))
+    assert short == {"a21": None, "a50": None, "a200": None, "h52": 0.0}
+
+
+def test_build_board():
+    radar, bars = _setup(n=100)
+    b = be.build_board(bars, "t", names={"TWIN": "Twin Fund"}, sessions=84)
+    assert b["dates"] == [d.strftime("%Y-%m-%d") for d in bars["SPY"].index[-84:]]
+    assert b["as_of"] == b["dates"][-1] and b["market"] == "SPY"
+    assert set(b["etfs"]) == {"TWIN", "NOISE", "SPY"}                # THIN under the floor
+    tw = b["etfs"]["TWIN"]
+    assert tw["name"] == "Twin Fund" and len(tw["c"]) == 84
+    assert tw["c"][-1] == pytest.approx(bars["TWIN"]["close"].iloc[-1], rel=1e-4)
+    assert {"a21", "a50", "a200", "h52", "dv", "kind"} <= set(tw)
+    # A missing session stays aligned as None.
+    gap = bars["NOISE"].drop(bars["NOISE"].index[-3])
+    b2 = be.build_board({"SPY": bars["SPY"], "NOISE": gap}, "t", sessions=5)
+    assert b2["etfs"]["NOISE"]["c"][2] is None and b2["etfs"]["NOISE"]["c"][-1] is not None
+    assert be.build_board({}, "t")["etfs"] == {}
+
+
+def test_fund_name():
+    p = {"chart": {"result": [{"meta": {"longName": " VanEck Semiconductor ETF ", "shortName": "x"}}]}}
+    assert be.fund_name(p) == "VanEck Semiconductor ETF"
+    assert be.fund_name({"chart": {"result": [{"meta": {"shortName": "Short"}}]}}) == "Short"
+    assert be.fund_name({}) is None
+
+
 _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');

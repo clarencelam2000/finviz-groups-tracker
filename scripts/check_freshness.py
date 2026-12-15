@@ -246,6 +246,9 @@ STORES: list[Store] = [
     Store("basket_etfs", "closest ETFs per basket", READY_THEMES,
           lambda r: newest_json_date(r / "data/themes/basket_etfs.json", "as_of"),
           "data/themes/basket_etfs.json"),
+    Store("etf_board", "ETF board (Themes → ETFs)", READY_THEMES,
+          lambda r: newest_json_date(r / "data/themes/etf_board.json", "as_of"),
+          "data/themes/etf_board.json"),
 ]
 
 

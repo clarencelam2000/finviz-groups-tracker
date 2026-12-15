@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import theme_radar as tr  # noqa: E402
 
 OUT_JSON = tr.THEMES_DIR / "basket_etfs.json"
-SCHEMA = 1
+SCHEMA = 2   # 2 (2026-12-15): etfs[T] adds kind and tracks [[basket type, name, r]]
 
 # Sessions of daily moves in each correlation (~3 months). Shorter (20) is noisy for small
 # baskets; longer reaches back past rotations. Needs at least ETF_MIN_OVERLAP of them priced.
@@ -46,41 +46,61 @@ ETF_TOP_N = 3
 # Average daily dollar volume (close x volume, last 20 sessions), $ millions, to be listed at all.
 ETF_MIN_DOLLAR_VOL_M = 5.0
 # Yahoo range pulled per ETF (needs > ETF_CORR_SESSIONS sessions).
-ETF_RANGE = "6mo"
+ETF_RANGE = "1y"
 # The market reference every basket is compared with.
 MARKET_ETF = "SPY"
+# Baskets listed per ETF ("tracks"), best r first: the reverse of the per-basket list, shown on
+# Lookup for an ETF and on the ETF board. Stored raw; the app shows r >= BASKET_ETF_MIN_R only.
+ETF_TRACKS_N = 3
 
-# Hand-kept candidates. Order doesn't matter; duplicates are ignored.
-ETF_UNIVERSE = sorted(set("""
-SPY QQQ IWM DIA RSP MDY
-XLK XLF XLE XLV XLI XLY XLP XLU XLB XLRE XLC
-VGT VFH VDE VHT VIS VCR VDC VPU VAW VNQ VOX
-SMH SOXX XSD PSI IGV CIBR HACK BUG WCLD CLOU SKYY FDN ARKK ARKW ARKG ARKQ BOTZ ROBO AIQ IRBO
-FINX IPAY BLOK IBIT BITO WGMI DAPP
-XBI IBB ARKG IHI XHE XHS IHF XPH PJP IDNA GNOM
-ITA XAR PPA SHLD UFO ROKT
-XOP OIH XES IEO FCG AMLP MLPX TPYP FENY CRAK
-GDX GDXJ SIL SILJ RING SGDM COPX PICK XME REMX LIT URA URNM NLR SLX
-TAN ICLN QCLN PBW FAN CNRG ACES GRID
-JETS IYT XTN BOAT SEA
-KRE KBE KBWB IAI KIE KBWP IAK
-ITB XHB PKB NAIL
-PAVE IFRA XLI
-XRT IBUY ONLN PEJ BETZ HERO ESPO SOCL BJK
-PBJ VEGI MOO KXI
-IYZ VOX NETL SRVR INDS REZ KBWY
-XTL FIVG
-TIP
-XSW XITK
-IGM IYW
-DRIV IDRV KARS
-CARZ
-HAIL
-PHO FIW CGW
-WOOD
-MSOS
-EATZ
-""".split()) - {"TIP"})
+# ETF board (ETF-BOARD, 2026-12-15): DERIVED data/themes/etf_board.json, one row per liquid ETF
+# with its closes for the last ETF_BOARD_SESSIONS sessions (the app ranks 1W/1M/3M returns and
+# rank change vs 5/10/20 sessions from them: 63 + 20 + 1 = 84 levels), trend facts and the
+# 52-week closing high. Needs ETF_RANGE >= 1y for the 200-day average and the 52-week high.
+BOARD_JSON = tr.THEMES_DIR / "etf_board.json"
+BOARD_SCHEMA = 1
+ETF_BOARD_SESSIONS = 84
+# Closes needed before a moving-average flag is stated (else null): EMA(21) waits for 63 like
+# price_history.EMA_MIN_BARS; SMA(n) needs n closes. 52-week high window in sessions.
+BOARD_EMA_SPAN = 21
+BOARD_EMA_MIN_BARS = 63
+BOARD_SMA_SPANS = (50, 200)
+BOARD_HIGH_SESSIONS = 252
+
+# Hand-kept candidates, by kind (the ETF board's filter pills; BASKET-ETF-UNIVERSE widened it on
+# 2026-12-15 from ~150 to ~250 names after measuring which ones fit a basket better: equal-weight
+# sector funds (RSP*), small-cap industrials (PSCI), mortgage REITs (REM .98), capital markets (KCE),
+# nuclear (NUKZ), country and commodity funds). Order doesn't matter; duplicates are ignored. A
+# ticker in two kinds keeps the first. Kinds: market = broad / size / style; sector = one GICS
+# sector (SPDR, Vanguard, iShares, equal-weight, AlphaDEX, small-cap); industry = one industry or
+# theme; commodity = metals, energy, farm, crypto; country = one country or region.
+ETF_GROUPS = {
+    "market": """SPY QQQ IWM DIA RSP MDY QQQE QQEW IJR IWO IWF IWD MTUM XSMO SPMO""",
+    "sector": """XLK XLF XLE XLV XLI XLY XLP XLU XLB XLRE XLC
+        VGT VFH VDE VHT VIS VCR VDC VPU VAW VNQ VOX
+        IYW IYG IYE IYH IYJ IYC IYK IDU IYR IYZ FSTA FUTY
+        RSPT RSPH RSPN RSPD RSPS RSPU RSPG RSPF RSPM RSPR RSPC
+        FXL FXH FXO FXN FXU PSCI PSCT PSCH PSCF PSCD PSCE PSCM PSCU PSCC""",
+    "industry": """SMH SOXX XSD PSI SOXQ FTXL IGV IGM XSW CIBR HACK BUG IHAK WCLD CLOU SKYY FDN XT
+        ARKK ARKW ARKG ARKQ ARKX ARKF BOTZ ROBO AIQ CHAT IGPT QTUM DTCR
+        FINX IPAY BLOK WGMI DAPP KCE IAI KRE KBE KBWB IAT KBWD KIE KBWP IAK
+        XBI IBB IHI XHE XHS IHF XPH PJP PPH IHE IDNA GNOM
+        ITA XAR PPA SHLD UFO ROKT AIRR PAVE IFRA GRID
+        XOP OIH XES IEO FCG AMLP MLPX MLPA TPYP FENY CRAK
+        GDX GDXJ SIL SILJ SLVP RING SGDM COPX PICK XME REMX LIT URA URNM NLR NUKZ SLX
+        TAN ICLN QCLN PBW FAN CNRG ACES
+        JETS IYT XTN BOAT SEA ITB XHB PKB NAIL
+        XRT IBUY ONLN PEJ BETZ HERO ESPO SOCL BJK PBJ VEGI MOO KXI EATZ MSOS
+        REM MORT ICF RWR SCHH USRT REZ SRVR INDS KBWY NETL XTL
+        DRIV IDRV KARS CARZ HAIL PHO FIW CGW WOOD""",
+    "commodity": """GLD SLV CPER USO BNO UNG DBA DBC IBIT BITO ETHA""",
+    "country": """KWEB FXI EEM EFA EWZ INDA EWJ EWY EWT EWW ARGT EWG EWU EWC EWA""",
+}
+ETF_KIND = {}
+for _kind, _tickers in ETF_GROUPS.items():
+    for _t in _tickers.split():
+        ETF_KIND.setdefault(_t, _kind)
+ETF_UNIVERSE = sorted(ETF_KIND)
 
 
 def daily_moves(levels: pd.Series) -> pd.Series:
@@ -130,7 +150,7 @@ def build_payload(radar: dict, etf_bars: dict[str, pd.DataFrame], generated_at: 
         r1m = (r1m.iloc[-1] / r1m.iloc[-22] - 1) * 100 if len(r1m) >= 22 else None
         etfs[t] = {"dv": round(dv, 1), "r1m": None if r1m is None else round(float(r1m), 1)}
 
-    out_b = {}
+    out_b, tracks = {}, {}
     for btype, bs in (radar.get("baskets") or {}).items():
         out_b[btype] = {}
         for name, row in bs.items():
@@ -145,15 +165,86 @@ def build_payload(radar: dict, etf_bars: dict[str, pd.DataFrame], generated_at: 
                     fits.append((t, f[0], f[1]))
             if not fits:
                 continue
+            for t, r, beta in fits:
+                tracks.setdefault(t, []).append([btype, name, round(r, 2)])
             spy = next((f for f in fits if f[0] == MARKET_ETF), None)
-            best = sorted((f for f in fits if f[0] != MARKET_ETF), key=lambda f: -f[1])[:top_n]
+            # Ties at the stored 2 decimals go to the more-traded ETF (SMH/SOXX before FTXL at .99).
+            best = sorted((f for f in fits if f[0] != MARKET_ETF),
+                          key=lambda f: (-round(f[1], 2), -etfs[f[0]]["dv"], f[0]))[:top_n]
             out_b[btype][name] = {
                 "spy_r": None if spy is None else round(spy[1], 2),
                 "etfs": [[t, round(r, 2), round(b, 2)] for t, r, b in best],
             }
+    for t, rows in tracks.items():
+        if t in etfs and t != MARKET_ETF:
+            etfs[t]["tracks"] = sorted(rows, key=lambda x: (-x[2], x[1]))[:ETF_TRACKS_N]
+    for t in etfs:
+        etfs[t]["kind"] = ETF_KIND.get(t)
     return {"schema": SCHEMA, "generated_at": generated_at,
             "as_of": window[-1] if window else None, "sessions": len(window) - 1 if window else 0,
             "min_dollar_vol_m": min_dv_m, "market": MARKET_ETF, "etfs": etfs, "baskets": out_b}
+
+
+def _sig(x) -> float | None:
+    """Close rounded to 5 significant digits (enough for a 0.01% return), None for NaN."""
+    return None if x is None or pd.isna(x) else float(f"{float(x):.5g}")
+
+
+def trend_facts(close: pd.Series) -> dict:
+    """PURE. Settled daily closes (oldest first) → {a21, a50, a200: 1/0/None, h52: % below the
+    52-week closing high (0 at a new high), None when too short}."""
+    c = close.dropna().astype(float)
+    out = {}
+    last = c.iloc[-1] if len(c) else None
+    ema = c.ewm(span=BOARD_EMA_SPAN, adjust=False).mean() if len(c) >= BOARD_EMA_MIN_BARS else None
+    out["a21"] = None if ema is None else int(last > ema.iloc[-1])
+    for n in BOARD_SMA_SPANS:
+        out[f"a{n}"] = int(last > c.tail(n).mean()) if len(c) >= n else None
+    hi = c.tail(BOARD_HIGH_SESSIONS).max() if len(c) else None
+    out["h52"] = None if not hi else round(max(0.0, (1 - last / hi) * 100), 1)
+    return out
+
+
+def build_board(etf_bars: dict[str, pd.DataFrame], generated_at: str, names: dict | None = None,
+                sessions: int = ETF_BOARD_SESSIONS, min_dv_m: float = ETF_MIN_DOLLAR_VOL_M) -> dict:
+    """PURE. ETF bars → etf_board payload: {schema, generated_at, as_of, dates, market,
+    etfs: {T: {kind, name, dv, c: [close|None per date], a21, a50, a200, h52}}}. Dates are the
+    market ETF's last `sessions` sessions; an ETF under the $ volume floor is left out."""
+    spy = etf_bars.get(MARKET_ETF)
+    if spy is None or not len(spy):
+        return {"schema": BOARD_SCHEMA, "generated_at": generated_at, "as_of": None, "dates": [],
+                "market": MARKET_ETF, "etfs": {}}
+    days = lambda idx: [pd.Timestamp(d).strftime("%Y-%m-%d") for d in idx]  # noqa: E731
+    dates = days(spy.index)[-sessions:]
+    out = {}
+    for t, b in sorted(etf_bars.items()):
+        dv = dollar_vol_m(b)
+        if dv < min_dv_m:
+            continue
+        c = b["close"].copy()
+        c.index = days(c.index)
+        c = c[~c.index.duplicated(keep="last")]
+        c = c[c.index <= dates[-1]]
+        if not len(c):
+            continue
+        row = {"kind": ETF_KIND.get(t), "dv": round(dv, 1)}
+        if names and names.get(t):
+            row["name"] = names[t]
+        row["c"] = [_sig(x) for x in c.reindex(dates).tolist()]
+        row.update(trend_facts(c))
+        out[t] = row
+    return {"schema": BOARD_SCHEMA, "generated_at": generated_at, "as_of": dates[-1],
+            "dates": dates, "market": MARKET_ETF, "etfs": out}
+
+
+def fund_name(payload) -> str | None:
+    """PURE. Yahoo chart payload → the fund's longName (or shortName), None if absent."""
+    try:
+        meta = payload["chart"]["result"][0]["meta"]
+    except (KeyError, IndexError, TypeError):
+        return None
+    n = meta.get("longName") or meta.get("shortName")
+    return n.strip() if isinstance(n, str) and n.strip() else None
 
 
 def main(argv=None) -> int:
@@ -166,18 +257,21 @@ def main(argv=None) -> int:
         return 0
     radar = json.loads(tr.RADAR_JSON.read_text())
     throttle = tr.Throttle()
-    bars = {}
+    bars, names = {}, {}
     for t in ETF_UNIVERSE:
         p = tr.fetch_one(t, rng=ETF_RANGE, cache_dir=args.bars_cache, throttle=throttle)
         b = tr.bars_from_chart(p) if p else None
         if b is not None:
             bars[t] = tr.drop_unsettled(b, tr._now_et())
+            names[t] = fund_name(p)
     print(f"ETF prices: {len(bars)} of {len(ETF_UNIVERSE)}")
     if MARKET_ETF not in bars:
         print(f"::error::basket_etfs: {MARKET_ETF} didn't load; keeping the old file")
         return 1
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     payload = build_payload(radar, bars, stamp)
+    board = build_board(bars, stamp, names=names)
+    print(f"ETF board: {len(board['etfs'])} ETFs, {len(board['dates'])} sessions to {board['as_of']}")
     n = sum(len(v) for v in payload["baskets"].values())
     print(f"{len(payload['etfs'])} liquid ETFs; {n} baskets fitted as of {payload['as_of']}")
     for name in ("Semiconductors", "Gold", "Biotechnology", "Airlines"):
@@ -186,6 +280,8 @@ def main(argv=None) -> int:
         return 0
     OUT_JSON.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     print(f"wrote {OUT_JSON} ({OUT_JSON.stat().st_size // 1024} KB)")
+    BOARD_JSON.write_text(json.dumps(board, separators=(",", ":")) + "\n")
+    print(f"wrote {BOARD_JSON} ({BOARD_JSON.stat().st_size // 1024} KB)")
     return 0
 
 

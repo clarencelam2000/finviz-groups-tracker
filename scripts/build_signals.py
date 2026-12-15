@@ -49,7 +49,9 @@ import pandas as pd
 # history.picks_history_files lists the month files. latest_signals.json is unchanged.
 # 2.1 (2026-12-11, BENCH-ETF-3): manifest gains `notes` (plain-text caveats per history
 # file; first one: backfilled benchmark rows carry perf_* only). Additive.
-SCHEMA_VERSION = "2.2"
+# 2.3 (2026-12-15, ETF-BOARD): `themes` adds basket_etfs (closest ETFs per basket) and etf_board
+# (liquid ETFs' recent closes + trend facts). Additive.
+SCHEMA_VERSION = "2.3"
 
 # Theme files for the manifest's `themes` block (THEME-RADAR-FEED). Paths are repo-relative.
 THEMES_FILES = {
@@ -60,12 +62,17 @@ THEMES_FILES = {
     "radar_waves": "data/themes/radar_waves.json",
     "industry_members": "data/themes/industry_members.json",
     "theme_members": "data/themes/theme_members.json",
+    "basket_etfs": "data/themes/basket_etfs.json",
+    "etf_board": "data/themes/etf_board.json",
 }
 THEMES_NOTE = (
     "Per industry and Finviz theme: % of the largest members above SMA(10)/EMA(21) (breadth) and "
     "daily counts of bursting, Leading/Lagging, +15% in 10 sessions and volume-surge members "
     "(radar, last 130 sessions, arrays aligned with `dates`). Past days use today's member lists "
-    "(survivorship). radar_recent.json `coverage` gives the share of members priced."
+    "(survivorship). radar_recent.json `coverage` gives the share of members priced. "
+    "basket_etfs.json: per basket the ETFs whose daily moves correlate best (r, beta) and SPY's r; "
+    "etf_board.json: ~200 liquid ETFs' last 84 closes on shared `dates`, above-21EMA/50/200 flags, "
+    "% below the 52-week closing high."
 )
 
 # Caveats an external agent needs before reading a history file. Keyed like `history`.
