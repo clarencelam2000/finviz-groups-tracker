@@ -228,6 +228,7 @@
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-tview="radar">Radar</button>
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="participation">Participation</button>
         <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="ranks">Ranks</button>
+        <button class="themes-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-tview="leaders">Leaders</button>
       </div>
       <div id="themes-intro"></div>
       <div id="themes-list" class="space-y-2"></div>
@@ -783,7 +784,10 @@
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
       radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'name' (saved, RADAR_PREFS_KEY)
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
-      themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' (saved, RADAR_PREFS_KEY)
+      themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' (saved, RADAR_PREFS_KEY)
+      // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
+      leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, showAll: false,
+                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false } },
       themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
@@ -914,6 +918,38 @@
     //  - THEME_RANK_MIN_SCHEMA: radar files before schema 3 built `idx` from the MEAN daily move,
     //    which one unadjusted split could swing +67% in a day; Ranks waits for a schema-3 file.
     const THEME_RANK_MIN_SCHEMA = 3;
+    // ── Themes → Leaders (LEADERS, 2026-12-15): bottom-up, Minervini-style. Screen the radar's
+    // ~2,300 group members, then count the ones that pass inside each industry / Finviz theme.
+    //  - LEADERS_MIN_SCHEMA: radar schema that added rs / tt / h52 / nh (theme_radar.py SCHEMA 4).
+    //  - LEADERS_RS_CHOICES / LEADERS_OFFHIGH_CHOICES / LEADERS_DV_CHOICES: screen pills (0 = Any).
+    //    RS is ranked against the radar's own $1B+ universe (see theme_radar.RS_WEIGHTS).
+    //  - LEADERS_BACKS: "change vs N sessions ago" choices; only for a screen the radar stores per
+    //    session (template alone, or new highs alone), since the others are today-only reads.
+    //  - LEADERS_MIN_NAMES: groups with fewer screened members than this sort last by Share.
+    //  - LEADERS_CHIPS_SHOWN: passing tickers on a group row before "+N".
+    //  - LEADERS_STOCKS_MAX: Stocks list rows before "Show all".
+    //  - LEADERS_SPARK_SESSIONS: length of the count line on each group row.
+    //  - LEADERS_PREFS_KEY: saved {kind, mode, sort, back, scr}.
+    //  - TT_CRITERIA: labels of the 8 trend-template criteria in theme_radar.trend_template() order
+    //    (bit i of a stock's `ttm` = criterion i+1 met). Keep in step with the pipeline.
+    //  - LEADERS_TT_CHOICES: "Template ≥ N of 8" pills (0 = Any). LEADERS_NEW_CHOICES: "passing all 8
+    //    for at most N sessions" pills (0 = Any), from each stock's `tts` streak.
+    const LEADERS_MIN_SCHEMA = 4;
+    const TT_CRITERIA = ['Close above the 150 and 200-day', '150-day above the 200-day', '200-day higher than a month ago',
+      '50-day above the 150 and 200-day', 'Close above the 50-day', '30%+ above the 52-week low', 'Within 25% of the 52-week high', 'RS rating 70+'];
+    const LEADERS_TT_CHOICES = [0, 6, 7, 8];
+    const LEADERS_NEW_CHOICES = [0, 5, 10, 20];
+    // Chips and Stocks rows mark a template passer "Nd" (amber) when it has passed for at most this many sessions in a row.
+    const LEADERS_FRESH_SESSIONS = 5;
+    const LEADERS_RS_CHOICES = [0, 70, 80, 90];
+    const LEADERS_OFFHIGH_CHOICES = [0, 5, 15, 25];
+    const LEADERS_DV_CHOICES = [0, 20, 100];
+    const LEADERS_BACKS = [5, 10, 20];
+    const LEADERS_MIN_NAMES = 5;
+    const LEADERS_CHIPS_SHOWN = 8;
+    const LEADERS_STOCKS_MAX = 50;
+    const LEADERS_SPARK_SESSIONS = 40;
+    const LEADERS_PREFS_KEY = 'fvt_leaders_prefs_v1';
     const RADAR_PREFS_KEY = 'fvt_radar_prefs_v1';     // {sort, trader, view}
     const THEMES_INTRO_KEY = 'fvt_themes_intro_v1';   // 'closed' once the intro is collapsed
     const TODAY_RADAR_MAX = 6;                        // Today line: new-wave chips before "+N more"
@@ -1221,6 +1257,9 @@
         { id: 'theme_ranks', label: 'Theme ranks', tabs: ['themes'],
           oneLiner: "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes.",
           detail: ["Return = an equal-weight basket of the group's $1B+ stocks, compounding the median stock's daily move, so one bad price or unadjusted split can't swing it. Rank 1 = best.", "Change = rank now vs 5, 10 or 20 sessions ago; ▲ = moved up. Past days use today's member lists."] },
+        { id: 'leaders', label: 'Leaders (bottom-up screen)', tabs: ['themes', 'lookup'],
+          oneLiner: "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster.",
+          detail: ["Trend template (Minervini): close above the 50, 150 and 200-day averages, 50 > 150 > 200, the 200 rising for a month, 30%+ above the 52-week low, within 25% of the high, RS 70+.", "RS rating 1-99: 12-month return with the last quarter counted double, ranked against the ~2,300 $1B+ stocks tracked here. Highs use closes.", "Counts over time exist for the template alone and new highs alone."] },
         { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
           oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
           detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth leaves such stocks out so one name can't move many themes at once."] },
@@ -3954,7 +3993,7 @@
         const p = JSON.parse(localStorage.getItem(RADAR_PREFS_KEY) || '{}');
         if (['burst', 'surge', 'bonde', 'lead', 'name'].includes(p.sort)) state.radarSort = p.sort;
         if (p.trader === 'all' || RADAR_TRADERS.some(t => t.id === p.trader)) state.radarTrader = p.trader;
-        if (['radar', 'participation', 'ranks'].includes(p.view)) state.themesView = p.view;
+        if (['radar', 'participation', 'ranks', 'leaders'].includes(p.view)) state.themesView = p.view;
       } catch (_) {}
     }
     function saveRadarPrefs() {
@@ -4107,8 +4146,281 @@
       wire();
     }
 
+
+    // ── Themes → Leaders (LEADERS, 2026-12-15) ───────────────────────────────
+    // Pure: does one stock's radar facts (radarName) pass the screen? Every active filter must
+    // hold (AND); a filter whose input is missing (e.g. no year of prices for RS) fails.
+    function leaderPass(f, scr) {
+      if (!f) return false;
+      const need = v => v !== null && v !== undefined;
+      if (scr.ttMin && !(need(f.tt) && f.tt >= scr.ttMin)) return false;
+      if (scr.newMax && !(need(f.tts) && f.tts <= scr.newMax)) return false;
+      if (scr.rsMin && !(need(f.rs) && f.rs >= scr.rsMin)) return false;
+      if (scr.offHigh && !(need(f.h52) && f.h52 >= -scr.offHigh)) return false;
+      if (scr.dvMin && !(need(f.dv) && f.dv >= scr.dvMin)) return false;
+      if (scr.nh && f.nh !== 1) return false;
+      if (scr.burst && f.burst !== 1) return false;
+      if (scr.bonde && f.bonde !== 1) return false;
+      if (scr.surge && f.surge !== 1) return false;
+      return true;
+    }
+    // Pure: does the screen need a year of prices (so a too-new stock can't be counted against)?
+    function leaderNeedsYear(scr) { return !!(scr.ttMin || scr.newMax || scr.rsMin || scr.offHigh || scr.nh); }
+    // Pure: the per-session count series the radar stores for this screen, or null. Only the
+    // template alone ('tt') or new highs alone ('nh') are stored; other screens are today-only.
+    function leaderSeriesKey(scr) {
+      const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge || scr.newMax;
+      if (others) return null;
+      if (scr.ttMin === 8 && !scr.nh && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
+      if (scr.nh && !scr.ttMin && !scr.rsMin) return 'nh';
+      return null;
+    }
+    // Pure: ticker → {industry: [..], theme: [..]} from the radar's basket member lists.
+    function radarMemberIndex(data) {
+      const out = {};
+      Object.entries((data && data.baskets) || {}).forEach(([kind, bs]) => Object.entries(bs).forEach(([name, b]) =>
+        (b.members || []).forEach(sym => { (out[sym] = out[sym] || { industry: [], theme: [] })[kind].push(name); })));
+      return out;
+    }
+    // Pure: groups of one kind with their passing members today →
+    // [{name, pass: [{sym, f}] by RS desc, eligible, share, series|null, delta|null}]
+    // eligible = members with every input the screen needs; share = pass / eligible.
+    // delta = stored count today − `back` sessions ago (only when leaderSeriesKey(scr)).
+    function leaderGroups(data, kind, scr, back) {
+      const bs = data && data.baskets ? data.baskets[kind] : null;
+      if (!bs) return [];
+      const key = leaderSeriesKey(scr), yr = leaderNeedsYear(scr);
+      return Object.entries(bs).map(([name, b]) => {
+        const pass = []; let eligible = 0;
+        (b.members || []).forEach(sym => {
+          const f = radarName(data, sym);
+          if (!f || (yr && (f.tt === null || f.tt === undefined))) return;
+          eligible++;
+          if (leaderPass(f, scr)) pass.push({ sym, f });
+        });
+        pass.sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
+        const series = key && Array.isArray(b[key]) ? b[key] : null;
+        const L = series ? series.length - 1 : -1;
+        const delta = series && L - back >= 0 && series[L] !== null && series[L - back] !== null ? series[L] - series[L - back] : null;
+        return { name, pass, eligible, share: eligible ? pass.length / eligible : null, series, delta };
+      });
+    }
+    // Pure: sort leaderGroups rows. 'count' = most passing; 'share' = highest share (groups with
+    // fewer than minNames eligible go last); 'rising' = biggest count gain (needs delta).
+    function leaderSort(rows, sort, minNames = LEADERS_MIN_NAMES) {
+      const by = (a, z) => z.pass.length - a.pass.length || (z.share ?? -1) - (a.share ?? -1) || a.name.localeCompare(z.name);
+      const out = rows.filter(r => r.pass.length > 0 || (sort === 'rising' && r.delta !== null && r.delta < 0));
+      if (sort === 'share') return out.sort((a, z) => (z.eligible >= minNames) - (a.eligible >= minNames) || (z.share ?? -1) - (a.share ?? -1) || by(a, z));
+      if (sort === 'rising') return out.filter(r => r.delta !== null).sort((a, z) => z.delta - a.delta || by(a, z));
+      return out.sort(by);
+    }
+    // Pure: market-wide count per session = sum over industries (a stock is in one industry
+    // only, so nothing is counted twice). → {tt: [...], nh: [...], ok: [...]} or null.
+    function leaderMarketSeries(data) {
+      const bs = data && data.baskets ? data.baskets.industry : null;
+      const dates = (data && data.dates) || [];
+      if (!bs || !dates.length) return null;
+      const sum = k => dates.map((_, i) => Object.values(bs).reduce((t, b) => t + ((b[k] || [])[i] || 0), 0));
+      return { tt: sum('tt'), nh: sum('nh'), ok: sum('tt_n') };
+    }
+
+    function loadLeadersPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(LEADERS_PREFS_KEY) || '{}');
+        const L = state.leaders;
+        if (['industry', 'theme'].includes(p.kind)) L.kind = p.kind;
+        if (['groups', 'stocks'].includes(p.mode)) L.mode = p.mode;
+        if (['count', 'share', 'rising'].includes(p.sort)) L.sort = p.sort;
+        if (LEADERS_BACKS.includes(p.back)) L.back = p.back;
+        if (p.scr && typeof p.scr === 'object') {
+          ['nh', 'burst', 'bonde', 'surge'].forEach(k => { if (typeof p.scr[k] === 'boolean') L.scr[k] = p.scr[k]; });
+          if (LEADERS_TT_CHOICES.includes(p.scr.ttMin)) L.scr.ttMin = p.scr.ttMin;
+          if (LEADERS_NEW_CHOICES.includes(p.scr.newMax)) L.scr.newMax = p.scr.newMax;
+          if (LEADERS_RS_CHOICES.includes(p.scr.rsMin)) L.scr.rsMin = p.scr.rsMin;
+          if (LEADERS_OFFHIGH_CHOICES.includes(p.scr.offHigh)) L.scr.offHigh = p.scr.offHigh;
+          if (LEADERS_DV_CHOICES.includes(p.scr.dvMin)) L.scr.dvMin = p.scr.dvMin;
+        }
+      } catch (_) {}
+    }
+    function saveLeadersPrefs() {
+      const L = state.leaders;
+      try { localStorage.setItem(LEADERS_PREFS_KEY, JSON.stringify({ kind: L.kind, mode: L.mode, sort: L.sort, back: L.back, scr: L.scr })); } catch (_) {}
+    }
+
+    // Count line (0..max of its own window), same box as the rank sparks.
+    function leaderSparkSvg(vals, points) {
+      const v = (vals || []).slice(-points);
+      if (v.length < 2) return '';
+      const max = Math.max(1, ...v.map(x => x || 0));
+      const W = CARD_SPARK_W, H = CARD_SPARK_H, step = W / (v.length - 1);
+      const pts = v.map((x, i) => `${(i * step).toFixed(1)},${(H - 1 - (x || 0) / max * (H - 2)).toFixed(1)}`);
+      const stroke = v[v.length - 1] > v[0] ? '#34d399' : v[v.length - 1] < v[0] ? '#f87171' : '#94a3b8';
+      return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="leader-spark inline-block align-middle overflow-visible flex-shrink-0" aria-label="count over ${v.length} sessions, ${v[0] ?? 0} to ${v[v.length - 1] ?? 0}"><polyline fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round" points="${pts.join(' ')}"/></svg>`;
+    }
+
+    function leaderMarketHtml(data) {
+      const m = leaderMarketSeries(data);
+      if (!m) return '';
+      const dates = data.dates, L = dates.length - 1;
+      const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
+      const pct = m.ok[L] ? Math.round(m.tt[L] / m.ok[L] * 100) : null;
+      const chg = b => L - b >= 0 ? m.tt[L] - m.tt[L - b] : null;
+      const sgn = x => x === null ? '' : x > 0 ? `<span class="text-emerald-400">▲${x}</span>` : x < 0 ? `<span class="text-red-400">▼${-x}</span>` : '<span class="text-slate-500">=</span>';
+      const w = 320, h = 64, top = 3, padB = 2, n = dates.length, bw = w / n, plotH = h - top - padB;
+      const maxT = Math.max(1, ...m.tt), maxH = Math.max(1, ...m.nh);
+      const bars = m.nh.map((v, i) => v ? `<rect x="${(i * bw).toFixed(1)}" y="${(top + plotH - v / maxH * plotH * 0.45).toFixed(1)}" width="${Math.max(bw - 0.4, 0.6).toFixed(1)}" height="${(v / maxH * plotH * 0.45).toFixed(1)}" fill="#0ea5e9" fill-opacity="0.45"/>` : '').join('');
+      const line = `<polyline fill="none" stroke="#34d399" stroke-width="1.4" stroke-linejoin="round" points="${m.tt.map((v, i) => `${(i * bw + bw / 2).toFixed(1)},${(top + (1 - v / maxT) * plotH).toFixed(1)}`).join(' ')}"/>`;
+      return `<div class="leader-market rounded-xl bg-slate-800 border border-slate-700 p-3 mb-2">
+          <div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1">All industries (top 40 $1B+ stocks each) · ${fmtD(dates[L])} close</div>
+          <div class="text-sm text-slate-200"><span class="font-semibold text-emerald-300">${m.tt[L].toLocaleString()}</span> pass the trend template${pct === null ? '' : ` <span class="text-slate-400">(${pct}% of ${m.ok[L].toLocaleString()} with a year of prices)</span>`}</div>
+          <div class="text-[0.7rem] text-slate-400 mt-0.5">${LEADERS_BACKS.map(b => chg(b) === null ? '' : `${sgn(chg(b))} vs ${b}d`).filter(Boolean).join(' · ')} · <span class="text-sky-400">${m.nh[L]}</span> new 52-week closing highs today</div>
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" class="block mt-1.5" role="img" aria-label="Stocks passing the trend template (line) and new 52-week highs (bars), last ${n} sessions">${bars}${line}</svg>
+          <div class="flex justify-between text-[0.6rem] text-slate-500 mt-0.5"><span>${fmtD(dates[0])}</span><span><span class="text-emerald-400">—</span> passing · <span class="text-sky-400">▮</span> new highs</span><span>${fmtD(dates[L])}</span></div>
+        </div>`;
+    }
+
+    function leaderChipHtml(sym, f) {
+      const off = f.h52 === null || f.h52 === undefined ? '' : f.h52 >= 0 ? ' <span class="text-sky-400">NH</span>' : ` <span class="text-slate-500">${Math.round(f.h52)}%</span>`;
+      const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
+      const fresh = f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? ` <span class="text-amber-300">${f.tts}d</span>` : '';
+      return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${tags}</button>`;
+    }
+
+    // Pure: how many stocks meet each criterion today → [{label, n}], plus the eligible count.
+    function leaderCriteriaCounts(data) {
+      const counts = TT_CRITERIA.map(() => 0); let eligible = 0;
+      const F = (data && data.name_fields) || [], im = F.indexOf('ttm');
+      if (im < 0) return { counts, eligible };
+      Object.values(data.names || {}).forEach(row => {
+        const m = row[im];
+        if (m === null || m === undefined) return;
+        eligible++;
+        TT_CRITERIA.forEach((_, i) => { if (m & (1 << i)) counts[i]++; });
+      });
+      return { counts, eligible };
+    }
+    // Pure: labels of the criteria a stock misses (from its ttm bitmask).
+    function leaderMissed(ttm) {
+      if (ttm === null || ttm === undefined) return null;
+      return TT_CRITERIA.filter((_, i) => !(ttm & (1 << i)));
+    }
+
+    function leaderTemplateHtml(data) {
+      const c = leaderCriteriaCounts(data);
+      const rows = TT_CRITERIA.map((lab, i) => `<li class="flex justify-between gap-2"><span>${i + 1}. ${escapeHtml(lab)}</span><span class="text-slate-500 shrink-0">${c.eligible ? c.counts[i].toLocaleString() : '—'}</span></li>`).join('');
+      return `<details class="leader-tt-help mb-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">What's the trend template? (Minervini's 8 checks)</summary>
+          <div class="text-[0.68rem] text-slate-300 mt-1.5">A stock scores 1 for each check it meets today; 8 of 8 passes. Averages are simple daily closes; the 52-week high and low use closes.</div>
+          <ul class="text-[0.68rem] text-slate-300 mt-1 space-y-0.5">${rows}</ul>
+          <div class="text-[0.62rem] text-slate-500 mt-1">Right column: stocks meeting that check today, of ${c.eligible.toLocaleString()} with a year of prices. RS rating: 12-month return with the latest quarter counted double, ranked 1–99 against these stocks.</div>
+        </details>`;
+    }
+
+    function renderLeaders(container) {
+      const data = state.radarData;
+      if (data === null) {
+        container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading leaders…</p>';
+        loadRadar().then(() => { if (state.tab === 'themes' && state.themesView === 'leaders') renderThemes(); });
+        return;
+      }
+      const st = state.leaders, scr = st.scr;
+      const rerender = () => { saveLeadersPrefs(); renderThemes(); };
+      if (!data || (data.schema || 0) < LEADERS_MIN_SCHEMA || !(data.name_fields || []).includes('tt')) {
+        container.innerHTML = `<p class="leaders-wait text-slate-500 text-sm text-center py-8">${data === false
+          ? 'Radar data didn\'t load. <button class="text-sky-400" onclick="window.__refresh()">Retry</button>'
+          : 'Leaders start with the next radar update (an end-of-day run).'}</p>`;
+        return;
+      }
+      const seg = (cls, attr, val, label, on) => `<button class="${cls} flex-1 py-1 rounded-md text-xs font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
+      const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
+      const tog = (k, label) => `<button class="leader-tog shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border ${scr[k] ? 'bg-emerald-700 border-emerald-500 text-white' : 'border-slate-600 text-slate-400'}" data-k="${k}">${label}</button>`;
+      const choice = (key, label, arr, fmt) => `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">${label}</span>${arr.map(v => pill('leader-choice', 'v', v, v ? fmt(v) : 'Any', scr[key] === v).replace('data-v=', `data-key="${key}" data-v=`)).join('')}</div>`;
+      const screenCard = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3 mb-2">
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Screen (all must hold)</span>
+            <button class="text-sky-400 text-[0.7rem]" onclick="__openHub('guide','leaders')" aria-label="How is the leaders screen worked out?">ⓘ How</button></div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1 mb-1.5">${choice('ttMin', 'Trend template ≥', LEADERS_TT_CHOICES, v => `${v}/8`)}${choice('newMax', 'Passing ≤', LEADERS_NEW_CHOICES, v => `${v}d`)}</div>
+          ${leaderTemplateHtml(data)}
+          <div class="flex flex-wrap gap-1 mb-1.5">${tog('nh', 'New 52w high')}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1">${choice('rsMin', 'RS ≥', LEADERS_RS_CHOICES, v => v)}${choice('offHigh', 'Off high ≤', LEADERS_OFFHIGH_CHOICES, v => `${v}%`)}${choice('dvMin', '$ vol ≥', LEADERS_DV_CHOICES, v => `${v}M`)}</div>
+        </div>`;
+      const top = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-kind', 'kind', 'industry', 'Industries', st.kind === 'industry')}${seg('leader-kind', 'kind', 'theme', 'Finviz themes', st.kind === 'theme')}</div>`;
+      const modeBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-mode', 'mode', 'groups', 'By group', st.mode === 'groups')}${seg('leader-mode', 'mode', 'stocks', 'Stocks', st.mode === 'stocks')}</div>`;
+      const anyOn = scr.ttMin || scr.newMax || scr.nh || scr.burst || scr.bonde || scr.surge || scr.rsMin || scr.offHigh || scr.dvMin;
+      const members = radarMemberIndex(data);
+      const allNames = Object.keys(data.names || {});
+      const yr = leaderNeedsYear(scr);
+      const passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
+        .filter(x => x.f && leaderPass(x.f, scr)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
+      const eligibleAll = allNames.filter(sym => { const f = radarName(data, sym); return f && (!yr || (f.tt !== null && f.tt !== undefined)); }).length;
+      const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
+      let body = '';
+      if (!anyOn) body = '';
+      else if (st.mode === 'stocks') {
+        const shown = st.showAll ? passing : passing.slice(0, LEADERS_STOCKS_MAX);
+        body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span><span class="flex-1">Industry · themes</span></div>
+            ${shown.map(({ sym, f }) => {
+              const m = members[sym] || { industry: [], theme: [] };
+              const grp = [...m.industry.map(g => `<button class="leader-grp text-left text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
+                ...m.theme.map(t => `<button class="leader-grp text-left text-slate-400" data-kind="theme" data-name="${escapeHtml(t)}">${escapeHtml(t)}</button>`)].join(' · ');
+              const off = f.h52 === null || f.h52 === undefined ? '—' : f.h52 >= 0 ? '<span class="text-sky-400">NH</span>' : `${f.h52.toFixed(1)}%`;
+              const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
+              return `<div class="leader-stock flex items-start gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
+                  <button class="w-14 text-left font-mono text-xs text-slate-100" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)}${tags}</button>
+                  <span class="w-8 text-right text-xs text-emerald-300">${f.rs ?? '—'}</span>
+                  <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
+                  <span class="w-12 text-right text-xs text-slate-300">${off}</span>
+                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}</span>
+                </div>`;
+            }).join('')}
+            ${shown.length < passing.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${passing.length}</button>` : ''}
+          </div>`;
+      } else {
+        const key = leaderSeriesKey(scr);
+        const sort = st.sort === 'rising' && !key ? 'count' : st.sort;
+        const rows = leaderSort(leaderGroups(data, st.kind, scr, st.back), sort);
+        const shown = st.showAll ? rows : rows.slice(0, RADAR_LIST_MAX);
+        const sortBar = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('leader-sort', 'sort', 'count', 'Most', sort === 'count')}${pill('leader-sort', 'sort', 'share', 'Share', sort === 'share')}${key ? pill('leader-sort', 'sort', 'rising', 'Rising', sort === 'rising') : ''}</div>
+            ${key ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${LEADERS_BACKS.map(b => pill('leader-back', 'back', b, `${b}d`, b === st.back)).join('')}</div>` : ''}
+          </div>`;
+        const list = shown.map(r => {
+          const d = r.delta;
+          const dHtml = !key ? '' : d === null ? '<span class="text-slate-600">—</span>' : d > 0 ? `<span class="text-emerald-400">▲${d}</span>` : d < 0 ? `<span class="text-red-400">▼${-d}</span>` : '<span class="text-slate-500">=</span>';
+          const chips = r.pass.slice(0, LEADERS_CHIPS_SHOWN).map(x => leaderChipHtml(x.sym, x.f)).join('');
+          const more = r.pass.length > LEADERS_CHIPS_SHOWN
+            ? `<details class="leader-more-chips inline"><summary class="inline text-[0.68rem] text-sky-400 cursor-pointer">+${r.pass.length - LEADERS_CHIPS_SHOWN}</summary><div class="flex flex-wrap gap-1 mt-1">${r.pass.slice(LEADERS_CHIPS_SHOWN).map(x => leaderChipHtml(x.sym, x.f)).join('')}</div></details>` : '';
+          return `<div class="leader-row py-2 border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}">
+              <div class="flex items-center gap-2">
+                <button class="leader-grp flex-1 min-w-0 text-left text-xs text-slate-200 truncate" data-kind="${st.kind}" data-name="${escapeHtml(r.name)}">${escapeHtml(r.name)}</button>
+                ${key && r.series ? leaderSparkSvg(r.series, LEADERS_SPARK_SESSIONS) : ''}
+                <span class="w-14 text-right text-xs"><span class="font-semibold text-emerald-300">${r.pass.length}</span><span class="text-slate-500"> / ${r.eligible}</span></span>
+                <span class="w-9 text-right text-[0.68rem] text-slate-400">${r.share === null ? '—' : `${Math.round(r.share * 100)}%`}</span>
+                ${key ? `<span class="w-9 text-right text-xs font-medium">${dHtml}</span>` : ''}
+              </div>
+              ${chips ? `<div class="flex flex-wrap gap-1 mt-1">${chips}${more}</div>` : ''}
+            </div>`;
+        }).join('');
+        body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
+            ${sortBar}
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="flex-1">${st.kind === 'theme' ? 'Finviz theme' : 'Industry'}</span>${key ? `<span style="width:${CARD_SPARK_W}px" class="text-center">${LEADERS_SPARK_SESSIONS}d</span>` : ''}<span class="w-14 text-right">Pass</span><span class="w-9 text-right">Share</span>${key ? `<span class="w-9 text-right">Δ${st.back}d</span>` : ''}</div>
+            ${list || '<p class="text-slate-500 text-xs text-center py-4">No stock passes this screen today.</p>'}
+            ${shown.length < rows.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${rows.length}</button>` : ''}
+            <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), <span class="text-amber-300">Nd</span> = passing all 8 for only N sessions, ⚡ burst ◆ volume surge ★ +15% in 10d. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${st.kind === 'theme' ? 'Themes leave out stocks in 4+ themes (mega caps), so check Industries too. ' : ''}Members are today's lists. Tap a group for its Radar.</div>
+          </div>`;
+      }
+      container.innerHTML = `${top}${radarAsOfHtml(data, state.latestSnapshotDate)}${leaderMarketHtml(data)}${screenCard}${modeBar}${headline}${body}`;
+      container.querySelectorAll('.leader-kind').forEach(b => b.addEventListener('click', () => { st.kind = b.dataset.kind; st.showAll = false; rerender(); }));
+      container.querySelectorAll('.leader-mode').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.mode; st.showAll = false; rerender(); }));
+      container.querySelectorAll('.leader-sort').forEach(b => b.addEventListener('click', () => { st.sort = b.dataset.sort; rerender(); }));
+      container.querySelectorAll('.leader-back').forEach(b => b.addEventListener('click', () => { st.back = Number(b.dataset.back); rerender(); }));
+      container.querySelectorAll('.leader-tog').forEach(b => b.addEventListener('click', () => { scr[b.dataset.k] = !scr[b.dataset.k]; st.showAll = false; rerender(); }));
+      container.querySelectorAll('.leader-choice').forEach(b => b.addEventListener('click', () => { scr[b.dataset.key] = Number(b.dataset.v); st.showAll = false; rerender(); }));
+      container.querySelectorAll('.leader-more').forEach(b => b.addEventListener('click', () => { st.showAll = true; renderThemes(); }));
+      container.querySelectorAll('.leader-grp').forEach(b => b.addEventListener('click', () => __openRadar(b.dataset.name, b.dataset.kind)));
+    }
+
     function openThemesView(view) {
-      state.themesView = ['participation', 'ranks'].includes(view) ? view : 'radar';
+      state.themesView = ['participation', 'ranks', 'leaders'].includes(view) ? view : 'radar';
       saveRadarPrefs();
       switchTab('themes');
     }
@@ -4119,7 +4431,7 @@
       const rows = RADAR_TRADERS.map(t => `<li><span class="text-slate-200 font-medium">${escapeHtml(t.name)}</span>: ${escapeHtml(t.what)}</li>`).join('');
       return `<details id="themes-intro-box" class="rounded-xl bg-slate-800 border border-sky-700/40 p-3 mb-3" ${closed ? '' : 'open'}>
         <summary class="text-sm font-semibold text-sky-300 cursor-pointer">What's inside each group</summary>
-        <p class="text-xs text-slate-300 mt-2">Three looks at the stocks inside each industry and Finviz theme. <span class="text-slate-100">Radar</span> counts how many of a group's largest stocks are moving hard today and how many are in an uptrend, with a chart and every stock by list. <span class="text-slate-100">Participation</span> shows the share above their 21EMA and 10SMA, and breadth thrusts. <span class="text-slate-100">Ranks</span> ranks every theme by how its stocks have done, like Finviz does for industries, and how far each rank moved.</p>
+        <p class="text-xs text-slate-300 mt-2">Four looks at the stocks inside each industry and Finviz theme. <span class="text-slate-100">Radar</span> counts how many of a group's largest stocks are moving hard today and how many are in an uptrend, with a chart and every stock by list. <span class="text-slate-100">Participation</span> shows the share above their 21EMA and 10SMA, and breadth thrusts. <span class="text-slate-100">Ranks</span> ranks every theme by how its stocks have done, like Finviz does for industries, and how far each rank moved. <span class="text-slate-100">Leaders</span> works bottom-up: screen the stocks first (Minervini's trend template, RS, new highs), then see which groups they bunch up in.</p>
         <p class="text-[0.7rem] text-slate-400 mt-2 mb-1">Where each Radar read comes from:</p>
         <ul class="text-[0.7rem] text-slate-400 space-y-1 list-disc pl-4">${rows}</ul>
         <p class="text-[0.7rem] text-slate-500 mt-2">Pick a trader above the list to see only their reads. <button class="text-sky-400" onclick="__openHub('guide','theme_radar')">How each is worked out ›</button></p>
@@ -4145,6 +4457,7 @@
       if (!container) return;
       if (state.themesView === 'participation') renderParticipation(container);
       else if (state.themesView === 'ranks') renderThemeRanks(container);
+      else if (state.themesView === 'leaders') renderLeaders(container);
       else renderRadar(container);
     }
 
@@ -6716,6 +7029,8 @@
       const me = symbol ? radarName(data, symbol) : null;
       const listLbl = { L: '<span class="text-emerald-400">Leading</span> (above 50 & 150 EMA)', M: 'Mediocre (between the 50 & 150 EMA)', G: '<span class="text-red-400">Lagging</span> (below 50 & 150 EMA)' };
       const meLine = me && me.list ? `<div class="text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: ${listLbl[me.list]}${me.burst ? ' · <span class="text-amber-400">⚡ burst</span>' : ''}${me.surge ? ' · <span class="text-sky-400">◆ volume surge</span>' : ''}${me.bonde ? ' · <span class="text-fuchsia-400">★ +15% in 10d</span>' : ''}</div>` : '';
+      const ttLine = me && me.tt !== null && me.tt !== undefined
+        ? `<div class="radar-me-tt text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: RS <span class="text-emerald-300">${me.rs ?? '—'}</span> · trend template <span class="${me.tt === 8 ? 'text-emerald-300' : 'text-slate-200'}">${me.tt} of 8</span>${me.tt === 8 && me.tts ? ` (${me.tts} session${me.tts === 1 ? '' : 's'})` : (leaderMissed(me.ttm) || []).length ? ` <span class="text-slate-400">(misses: ${leaderMissed(me.ttm).map(escapeHtml).join('; ')})</span>` : ''} · ${me.h52 >= 0 ? '<span class="text-sky-400">at a new 52-week closing high</span>' : `${Math.abs(me.h52).toFixed(1)}% below its 52-week closing high`} ${guideInfoBtn('leaders')}</div>` : '';
       return `
         <div class="border-t border-slate-700 mt-2.5 pt-2">
           <div class="flex items-center justify-between">
@@ -6724,7 +7039,7 @@
           </div>
           <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst ?? '—'}</span> bursting · <span class="text-sky-400">◆ ${f.surge ?? '—'}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde ?? '—'}</span> +15% in 10d</div>
           <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}${wave}</div>
-          ${meLine}
+          ${meLine}${ttLine}
         </div>`;
     }
 
@@ -14037,6 +14352,7 @@
     loadPrefs();
     loadRadarPrefs();
     loadThemeRankPrefs();
+    loadLeadersPrefs();
     loadPickFilters();
     initUIFromState();
     loadAndRender();

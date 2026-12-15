@@ -139,7 +139,7 @@ def test_build_payload_shape_and_min_names():
     assert p["schema"] == tr.SCHEMA and len(p["dates"]) == 20
     assert set(p["baskets"]["industry"]) == {"Big"}          # Tiny has < MIN_BASKET_NAMES
     assert p["baskets"]["theme"]["T"]["members"] == ["A", "B", "C"]
-    for k in tr.COUNT_KEYS + ("n", "lead_n", "idx"):
+    for k in tr.COUNT_KEYS + ("n", "lead_n", "tt_n", "idx"):
         assert len(p["baskets"]["industry"]["Big"][k]) == 20
     assert set(p["names"]) == {"A", "B", "C", "D"}
     assert len(p["names"]["A"]) == len(p["name_fields"])
@@ -257,3 +257,131 @@ def test_main_keeps_old_files_and_fails_on_low_coverage(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "RADAR_WAVES_JSON", tmp_path / "w.json")
     assert tr.main([]) == 1
     assert out.read_text() == "old" and not (tmp_path / "w.json").exists()
+
+
+# ── Trend template + RS rating (LEADERS) ────────────────────────────────────
+def _uptrend(n=320, start=50.0, end=150.0):
+    return np.linspace(start, end, n)
+
+
+def test_rs_rating_orders_by_weighted_year_return_and_waits_for_a_year():
+    n = 300
+    idx = _dates(n)
+    C = pd.DataFrame({"UP": _uptrend(n, 50, 150), "MID": _uptrend(n, 100, 120),
+                      "DOWN": _uptrend(n, 150, 60)}, index=idx)
+    rs = tr.rs_rating(C)
+    last = rs.iloc[-1]
+    assert last["UP"] > last["MID"] > last["DOWN"]
+    assert last["UP"] == 99 and last["DOWN"] >= 1
+    assert rs.iloc[tr.RS_WINDOWS[-1] - 1].isna().all()   # no 252-session return yet
+    assert rs.iloc[tr.RS_WINDOWS[-1]].notna().all()
+
+
+def test_rs_rating_latest_quarter_counts_double():
+    """Same 12-month gain; the one that made it in the last quarter ranks higher."""
+    n = 260
+    idx = _dates(n)
+    early = np.concatenate([np.linspace(100, 150, n - 63), np.full(63, 150.0)])
+    late = np.concatenate([np.full(n - 63, 100.0), np.linspace(100, 150, 63)])
+    rs = tr.rs_rating(pd.DataFrame({"EARLY": early, "LATE": late}, index=idx))
+    assert rs.iloc[-1]["LATE"] > rs.iloc[-1]["EARLY"]
+
+
+def test_trend_template_passes_a_steady_uptrend_and_fails_a_downtrend():
+    n = 320
+    idx = _dates(n)
+    # filler names so the RS percentile has a crowd to beat
+    cols = {"LEAD": _uptrend(n, 50, 150), "FALL": _uptrend(n, 150, 60)}
+    for i in range(8):
+        cols[f"F{i}"] = _uptrend(n, 100, 100 + i)
+    t = tr.trend_template(pd.DataFrame(cols, index=idx))
+    last = idx[-1]
+    assert bool(t["tt"].at[last, "LEAD"]) and t["met"].at[last, "LEAD"] == 8
+    assert bool(t["nh"].at[last, "LEAD"]) and t["h52"].at[last, "LEAD"] == 0
+    assert not bool(t["tt"].at[last, "FALL"]) and t["met"].at[last, "FALL"] <= 2
+
+
+def test_trend_template_needs_room_above_the_low_and_near_the_high():
+    n = 320
+    idx = _dates(n)
+    up = _uptrend(n, 50, 150)
+    # same uptrend, then a 30% drop in the last 10 sessions: > 25% off the high fails criterion 7
+    drop = up.copy()
+    drop[-10:] = np.linspace(up[-11], up[-11] * 0.7, 10)
+    cols = {"UP": up, "DROP": drop}
+    for i in range(8):
+        cols[f"F{i}"] = _uptrend(n, 100, 100 + i)
+    t = tr.trend_template(pd.DataFrame(cols, index=idx))
+    last = idx[-1]
+    assert bool(t["tt"].at[last, "UP"])
+    assert not bool(t["tt"].at[last, "DROP"])
+    assert t["h52"].at[last, "DROP"] < -tr.TT_NEAR_HIGH_PCT
+
+
+def test_trend_template_blank_until_enough_history():
+    C, _ = _frame(["A", "B"], n=200)   # < 252 + 21 sessions
+    t = tr.trend_template(C)
+    assert t["met"].iloc[-1].isna().all()
+    assert not t["tt"].iloc[-1].any() and not t["nh"].iloc[-1].any()
+
+
+def test_payload_names_carry_rs_and_template():
+    n = 320
+    idx = _dates(n)
+    cols = {"LEAD": _uptrend(n, 50, 150), "B": _uptrend(n, 100, 101), "C": _uptrend(n, 100, 102)}
+    bars = {s: pd.DataFrame({"close": v, "volume": np.full(n, 1e6)}, index=idx) for s, v in cols.items()}
+    p = tr.build_payload({"industry": {"G": list(cols)}}, bars, sessions=20, generated_at="x")
+    row = dict(zip(p["name_fields"], p["names"]["LEAD"]))
+    assert row["tt"] == 8 and row["rs"] == 99 and row["nh"] == 1 and row["h52"] == 0
+    assert row["ttm"] == 255 and row["tts"] >= 20
+    b_row = dict(zip(p["name_fields"], p["names"]["B"]))
+    assert b_row["tts"] is None and b_row["ttm"] & 1 << 7 == 0      # RS criterion (bit 8) missed
+    b = p["baskets"]["industry"]["G"]
+    assert b["tt"][-1] == 1 and b["tt_n"][-1] == 3 and b["nh"][-1] >= 1
+    assert p["rules"]["tt_min_rs"] == tr.TT_MIN_RS
+
+
+def test_thin_last_session_is_dropped():
+    """Yahoo after the close: the day's bar exists for a few names only → don't write it."""
+    C, V = _frame(list("ABCDEF"), n=30)
+    C.loc[C.index[-1], list("BCDEF")] = np.nan       # 1 of 6 priced on the last day
+    out = tr.trim_thin_sessions(C)
+    assert out.index[-1] == C.index[-2] and len(out) == 29
+    C2, _ = _frame(list("ABCD"), n=30)
+    C2.loc[C2.index[-1], "D"] = np.nan                # 3 of 4: kept
+    assert len(tr.trim_thin_sessions(C2)) == 30
+    bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
+    p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=10, generated_at="x")
+    assert p["dates"][-1] == C.index[-2].strftime("%Y-%m-%d")
+
+
+def test_all_thin_sessions_give_an_empty_payload_not_a_crash():
+    C, V = _frame(list("ABC"), n=5)
+    C[:] = np.nan
+    C.loc[C.index[0], "A"] = 1.0
+    bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
+    p = tr.build_payload({"industry": {"G": list("ABC")}}, bars, sessions=5, generated_at="x")
+    assert p["dates"] == [] and p["baskets"] == {}
+
+
+def test_pass_streak_counts_the_current_run():
+    idx = _dates(6)
+    s = pd.Series([True, False, True, True, True, False], index=idx)
+    assert tr.pass_streak(s, idx[4]) == 3
+    assert tr.pass_streak(s, idx[5]) is None
+    assert tr.pass_streak(pd.Series([True] * 4, index=idx[:4]), idx[3]) == 4
+
+
+def test_template_mask_bits_follow_the_criteria_order():
+    n = 320
+    idx = _dates(n)
+    up = _uptrend(n, 50, 150)
+    drop = up.copy()
+    drop[-10:] = np.linspace(up[-11], up[-11] * 0.7, 10)
+    cols = {"UP": up, "DROP": drop}
+    for i in range(8):
+        cols[f"F{i}"] = _uptrend(n, 100, 100 + i)
+    t = tr.trend_template(pd.DataFrame(cols, index=idx))
+    assert t["mask"].iloc[-1]["UP"] == 255
+    m = int(t["mask"].iloc[-1]["DROP"])
+    assert not m & (1 << 6)       # criterion 7: within 25% of the high

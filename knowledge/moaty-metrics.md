@@ -185,6 +185,21 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the typical stock, not the cap-weighted group Finviz reports.
 - **User one-liner:** "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes."
 
+## Leaders — bottom-up screen (LEADERS, 2026-12-15)
+- **Source:** `scripts/theme_radar.py` (radar schema 4) adds per stock `rs`, `tt`, `h52`, `nh` to
+  `radar_recent.json` `names`, and per basket per session `tt` (passing), `tt_n` (members with a
+  year of prices) and `nh` (new 52-week closing highs). The PWA screens in `leaderPass()` and
+  groups in `leaderGroups()` (Themes → Leaders); constants `TT_*`, `RS_*`, `LEADERS_*`.
+- **Trend template:** Minervini's 8 criteria (close > SMA150 & SMA200; SMA150 > SMA200; SMA200 >
+  its value 21 sessions back; SMA50 > SMA150 & SMA200; close > SMA50; close ≥ 1.30 × 52-week low;
+  close ≥ 0.75 × 52-week high; RS ≥ 70). 52-week high/low from closes, not intraday.
+- **RS rating:** 2 × r63 + r126 + r189 + r252 (% returns), percentile among every stock the radar
+  prices that day × 99, min 1. Universe = the radar's $1B+ members (~2,300), not the whole market.
+- **Market line:** sum of the industry counts (a stock sits in one industry only).
+- **Limits:** today's member lists (survivorship); a stock needs 273 sessions of prices before it
+  has a read; one bad Yahoo bar can move one stock's SMAs (not the group).
+- **User one-liner:** "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster."
+
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
   `rank_quarter`, `rank_half`. "This group is never worse than #N over 1/3/6
