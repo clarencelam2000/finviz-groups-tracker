@@ -7424,19 +7424,6 @@
       });
     }
 
-    function setupSparkSvg(sp) {
-      const all = [...sp.c, ...sp.ema21, ...sp.sma50].filter(x => x !== null && x !== undefined);
-      if (sp.c.length < 2 || !all.length) return '';
-      const w = 300, hgt = 56, lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
-      const line = (arr, cls, dash) => {
-        const pts = [];
-        arr.forEach((y, i) => { if (y !== null && y !== undefined) pts.push(`${(i / (arr.length - 1) * w).toFixed(1)},${(2 + (1 - (y - lo) / span) * (hgt - 4)).toFixed(1)}`); });
-        return pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" class="${cls}" stroke="currentColor" stroke-width="${dash ? 1 : 1.5}"${dash ? ' stroke-dasharray="3 2"' : ''} vector-effect="non-scaling-stroke"/>` : '';
-      };
-      return `<svg viewBox="0 0 ${w} ${hgt}" preserveAspectRatio="none" class="w-full h-14 mt-1" aria-hidden="true">
-        ${line(sp.sma50, 'text-amber-400/70', true)}${line(sp.ema21, 'text-sky-400/70', true)}${line(sp.c, 'text-slate-200', false)}</svg>`;
-    }
-
     function stockSetupHtml(symbol) {
       const entry = _barsCache[symbol];
       const wrap = inner => `<div id="lookup-setup" class="rounded-xl p-3 bg-slate-800 border border-slate-700 space-y-1.5">
@@ -7619,7 +7606,7 @@
               <span class="absolute right-0 text-[0.55rem] px-1 rounded bg-slate-900/80 text-white pointer-events-none" style="top:calc(${(lastY / H * 100).toFixed(1)}% - 0.45rem)">${fmtP(m.c[last])}</span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${rsPanelHtml(rs, rsNh, W)}
+            ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
@@ -7632,7 +7619,7 @@
     // The RS line strip under the price chart: its own 0–1 scale (only the shape matters),
     // teal dots on sessions where it closed at a new high for the pull (rsLineSeries.nh), and
     // a caption with the count in view and whether the last session is one.
-    function rsPanelHtml(rs, nh, W) {
+    function rsPanelHtml(rs, nh, W, pullLen = 252) {
       const vals = (rs || []).filter(v => v !== null);
       if (vals.length < 2) return '';
       const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
@@ -7645,7 +7632,7 @@
       return `<div class="pc-rs relative mt-0.5">
           <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
           ${dots}
-          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">RS vs SPY${lastNh ? ' · <span class="text-teal-300">at a 1-year high</span>' : ''}${n ? ` · ${n} new high${n === 1 ? '' : 's'} in view` : ''}</span>
+          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">RS vs SPY${lastNh ? ` · <span class="text-teal-300">${pullLen >= 240 ? 'at a 1-year high' : `at its high in ${pullLen} sessions of data`}</span>` : ''}${n ? ` · ${n} new high${n === 1 ? '' : 's'} in view` : ''}</span>
         </div>`;
     }
 
@@ -7751,7 +7738,9 @@
         </div>`;
       const overlay = kind === 'sector' || overlayNeedsData() ? ''
         : overlayChartHtml(etfBasketOverlay(state.etfBoard, state.radarData, kind, name, ch.etfs.map(e => e.t), overlayWin().n), 'basket-etf-overlay');
-      return wrapCard(`${head(`<span class="font-mono text-sm text-white font-semibold">${escapeHtml(sym)}</span>`)}
+      const be = _barsCache[sym];
+      const asOf = be && be.status === 'ok' && be.bars.d && be.bars.d.length ? `<span class="text-[0.6rem] text-slate-500 font-normal">bars to ${_setupFmtD(be.bars.d[be.bars.d.length - 1])}</span> ` : '';
+      return wrapCard(`${head(`<span>${asOf}<span class="font-mono text-sm text-white font-semibold">${escapeHtml(sym)}</span></span>`)}
         ${nameLine ? `<div class="-mt-1">${nameLine}</div>` : ''}
         ${pills}
         <div class="text-[0.65rem] text-slate-500">${fit}</div>
@@ -7824,8 +7813,14 @@
     }
 
     // theme_members.json is theme → [tickers]; Lookup needs ticker → [themes].
-    async function loadThemeMembers(force = false) {
-      if (!force && state.themeMembersData !== null) return;
+    let _themeMembersLoading = null;   // one fetch at a time (Lookup render + search can both ask)
+    function loadThemeMembers(force = false) {
+      if (!force && state.themeMembersData !== null) return Promise.resolve();
+      if (!force && _themeMembersLoading) return _themeMembersLoading;
+      _themeMembersLoading = _loadThemeMembers(force).finally(() => { _themeMembersLoading = null; });
+      return _themeMembersLoading;
+    }
+    async function _loadThemeMembers(force) {
       try {
         const res = await fetchSide(`${THEME_MEMBERS_URL}${force ? `?_=${Date.now()}` : ''}`);
         const themes = res.ok ? ((await res.json()).themes || {}) : null;
@@ -8458,6 +8453,9 @@
       const raw = (input.value || '').trim();
       if (!raw) return;
       hideSuggestions();
+      // Theme names come from theme_members.json; a theme typed before it loads would
+      // otherwise fall through to the ticker lookup (LOOKUP-THEME).
+      if (state.themeMembersRaw === null) await loadThemeMembers();
 
       // 1. Exact group name match (case-insensitive, zero network calls).
       const groupMatch = findGroupByName(raw);

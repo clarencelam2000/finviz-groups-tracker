@@ -19,6 +19,7 @@ The rest (e.g. Advertising Agencies, best XLC r .67) now say "No ETF moves close
   candles, 21EMA/50/200MA (computed on the full year), volume, 3M/6M/1Y pills (saved), tap/drag to read a day.
 - **Surprise: RS line** (`rsLineSeries`, `rsPanelHtml`): price ÷ SPY under every chart, teal dots on 1-year RS
   highs (after 21 sessions), "at a 1-year high" when today is one. Guide `rs_line` (+ moaty-metrics).
+- Review fixes: one in-flight theme-members fetch, `doLookup` waits for theme names, ETF card shows its bars date, RS caption says "N sessions of data" on short pulls, dead `setupSparkSvg` removed.
 - **Theme search** (`themeNames`, `themeLookupHtml`): Finviz themes in typeahead ("Th" badge), exact match and
   aliases (space, crypto, quantum, robots, cyber); theme card = members, basket 1W/1M/3M, Radar ›, charts grid,
   closest ETF card, % above 21EMA, radar counts, member chips. Industry wins a name clash (Semiconductors).
