@@ -225,7 +225,8 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Themes → ETFs → Show: Rotation. Sectors pill = the 11 SPDR sector funds (`ROTATION.sectors`);
   any other set = the first `ROTATION.max` (12) rows of the list in its current sort, except Sort → Rank on a
   bigger set = the 6 best and 6 worst by return (`rotationPick`, ETF-CHARTS-2: the top 12 were nearly all
-  Leading). Tail fades from oldest to today. Tap a dot → highlight it alone; again → Lookup. Axes fit the dots.
+  Leading). Tail fades from oldest to today. Tap a dot → highlight it alone + a strip that opens Lookup; the dot
+  again → show all (same as vs Mkt → Map, ROT-SHARED). Axes fit the dots.
 - **Limits:** an open approximation, not the licensed JdK RRG; the scale is relative to the dots shown
   (axes fit the drawn set), so distances aren't comparable between two sets.
 - **User one-liner:** "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks."
@@ -351,7 +352,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   10, then "Show all"). Tapping a dot highlights its trail (`state.rotmapFocus`), dims the
   rest, and shows a strip that opens Lookup. Industries: a sky ring marks groups with
   `picksFromGroupToday()` > 0 (ROTMAP-PICKS); the strip's "N picks →" calls
-  `showPicksForGroup()`. Display only.
+  `showPicksForGroup()`. Display only. Since ROT-SHARED (2026-12-15) trails fade from the oldest point
+  to today and names are placed by the shared `rotationLabels()`: a name with no free spot is left off
+  (count in the caption; tap its dot), same helpers as the ETF rotation chart.
 - **Known gap:** the recent side is week-heavy, so daily trails zig-zag; longer trails are
   thinned rather than smoothed (smoothing would show positions the group never had).
 - **User one-liner:** "Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions."

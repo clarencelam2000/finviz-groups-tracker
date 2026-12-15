@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
 FUNCS = ["overlayLines", "etfBasketOverlay", "overlayGaps", "rotationQuad", "rotationPoints",
-         "rotationPick", "rotationDomain", "rotationLabels"]
+         "rotationPick", "rotationDomain", "rotationLabels", "rotationTailSvg", "escapeHtml"]
 CONSTS = ["ETF_OVERLAY_SESSIONS", "ETF_OVERLAY_WINDOWS", "ROTATION"]
 
 # Constants may span lines (ROTATION): take everything up to the first ";\n".
@@ -197,3 +197,32 @@ def test_rotation_labels_do_not_overlap_and_stay_in_the_box():
             a, b = boxes[i], boxes[j]
             assert not (a[0] < b[1] and a[1] > b[0] and a[2] < b[3] and a[3] > b[2]), (pts[i]["t"], pts[j]["t"])
     assert out["XLRE"]["anchor"] == "end"                              # right edge → label goes left
+
+
+# ── ROT-SHARED: helpers both rotation maps use (Themes → ETFs and vs Mkt → Map) ──────────────
+
+
+def test_rotation_labels_hide_what_does_not_fit_unless_must():
+    # Three dots stacked so close that long names can't all fit beside them.
+    pts = [{"t": n, "label": "Consumer Defens…", "x": 160, "y": 150 + i * 2, "must": n == "C", "pri": 2 if n == "C" else 0}
+           for i, n in enumerate("ABCDEFGH")]
+    out = _js("rotationLabels", pts, 320, 300, [], {"ch": 6.2, "fs": 10, "dotR": 5, "hide": True})
+    assert "C" in out                                                  # the highlighted one always shows
+    assert 0 < len(out) < len(pts)                                     # some left off rather than overlapping
+    pushed = _js("rotationLabels", pts, 320, 300, [], {"ch": 6.2, "fs": 10, "dotR": 5})
+    assert len(pushed) == len(pts)                                     # without hide: every label placed
+
+
+def test_rotation_labels_avoid_boxes():
+    out = _js("rotationLabels", [{"t": "XLK", "x": 20, "y": 10}], 320, 300, [{"x0": 0, "x1": 80, "y0": 0, "y1": 30}])
+    l = out["XLK"]
+    assert l["y"] - 9 >= 30 or l["x"] >= 80                            # not on the quadrant name
+
+
+def test_rotation_tail_fades_oldest_to_newest():
+    svg = _js("rotationTailSvg", [[0, 0], [10, 10], [20, 5], [30, 15]], "#10b981", {"start": "11/14"})
+    import re
+    ops = [float(x) for x in re.findall(r'class="rot-seg"[^>]*stroke-opacity="([\d.]+)"', svg)]
+    assert len(ops) == 3 and ops == sorted(ops) and ops[-1] == pytest.approx(0.8)
+    assert 'data-trail-n="4"' in svg and ">11/14</text>" in svg
+    assert _js("rotationTailSvg", [[1, 1]], "#000", {}) == ""

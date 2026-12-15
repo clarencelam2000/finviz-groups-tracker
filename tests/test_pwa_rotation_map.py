@@ -88,9 +88,10 @@ def test_rotation_map_plots_groups_trails_and_quadrant_changes():
             names = page.eval_on_selector_all(
                 "#rotmap-svg [data-rotmap-name]", "els => els.map(e => e.dataset.rotmapName).sort()")
             assert names == ["Energy", "Healthcare", "Technology"]
-            # Default trail 10 sessions, a dot every 2 → 6 points per group.
+            # Default trail 10 sessions, a dot every 2 → 6 points per group (shared rotationTailSvg:
+            # 5 fading segments, data-trail-n = points).
             pts = page.eval_on_selector(
-                '[data-rotmap-name="Energy"] polyline', "e => e.getAttribute('points').split(' ').length")
+                '[data-rotmap-name="Energy"] .rot-tail', "e => Number(e.dataset.trailN)")
             assert pts == 6
             moved = page.inner_text("#rotmap-moved")
             assert "Technology" in moved and "Lagging" in moved and "Emerging" in moved
@@ -100,7 +101,7 @@ def test_rotation_map_plots_groups_trails_and_quadrant_changes():
             page.click('[data-rotmap-trail="5"]')
             wait_html(page, "#vsmarket-list", "rotmap-svg")
             pts5 = page.eval_on_selector(
-                '[data-rotmap-name="Energy"] polyline', "e => e.getAttribute('points').split(' ').length")
+                '[data-rotmap-name="Energy"] .rot-tail', "e => Number(e.dataset.trailN)")
             assert pts5 == 6
             span = page.inner_text("#vsmarket-list")
             assert "Dec 9 → Dec 16" in span, span
