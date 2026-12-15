@@ -3984,12 +3984,15 @@
       if (data === null) { loadBasketEtfs().then(() => { if (state.basketEtfs && state.tab === 'lookup') render(); }); return ''; }
       const tr = etfTracks(data, symbol);
       if (!tr.length) return '';
+      // Chart only when the ETF's own line made it in (else the caption would name a missing line).
+      const ov = overlayNeedsData() ? null : etfBasketOverlay(state.etfBoard, state.radarData, tr[0].kind, tr[0].name, [symbol]);
+      const ovHtml = ov && ov.lines.some(l => l.key === symbol) ? overlayChartHtml(ov, 'etf-track-overlay') : '';
       const chips = tr.map(x => `<button class="etf-track-chip text-[0.7rem] px-2 py-0.5 rounded border border-slate-600 bg-slate-800 text-slate-200" data-name="${escapeHtml(x.name)}" data-kind="${x.kind}" onclick="event.stopPropagation();__openRadar(this.dataset.name, this.dataset.kind)">${escapeHtml(x.name)} <span class="text-slate-400">${x.kind === 'theme' ? 'theme · ' : ''}r ${x.r.toFixed(2).replace(/^0/, '')}</span></button>`).join('');
       return `<div id="lookup-etf-tracks" class="rounded-xl p-3 mt-3 bg-slate-800 border border-slate-700">
           <div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1">Groups this ETF tracks ${guideInfoBtn('basket_etfs')}</div>
           <div class="flex flex-wrap gap-1.5">${chips}</div>
-          ${overlayNeedsData() ? '' : overlayChartHtml(etfBasketOverlay(state.etfBoard, state.radarData, tr[0].kind, tr[0].name, [symbol]), 'etf-track-overlay')}
-          <div class="text-[0.6rem] text-slate-500 mt-1">Chart: ${escapeHtml(symbol)} vs ${escapeHtml(tr[0].name)} (its stocks' median move) and SPY · r = how closely its daily moves matched the group's largest stocks (median stock) over ${data.sessions || '—'} sessions · tap for the group's Radar · <button class="text-sky-400" onclick="__openEtfBoard()">ETF board ›</button></div>
+          ${ovHtml}
+          <div class="text-[0.6rem] text-slate-500 mt-1">${ovHtml ? `Chart: ${escapeHtml(symbol)} vs ${escapeHtml(tr[0].name)} (its stocks' median move) and SPY · ` : ''}r = how closely its daily moves matched the group's largest stocks (median stock) over ${data.sessions || '—'} sessions · tap for the group's Radar · <button class="text-sky-400" onclick="__openEtfBoard()">ETF board ›</button></div>
         </div>`;
     }
     window.__openEtfBoard = function () { openThemesView('etfs'); };
@@ -4110,8 +4113,10 @@
 
     // The Rotation view: quadrant chart (tap a dot → Lookup) + one row per ETF.
     function rotationHtml(board, rows, kind) {
-      const have = new Set(rows.map(r => r.t));
-      const picked = kind === 'sector' ? ROTATION.sectors.filter(t => have.has(t)) : rows.slice(0, ROTATION.max).map(r => r.t);
+      const mkt = board.market || 'SPY';
+      const others = rows.filter(r => r.t !== mkt);   // SPY vs itself would sit at 100/100
+      const have = new Set(others.map(r => r.t));
+      const picked = kind === 'sector' ? ROTATION.sectors.filter(t => have.has(t)) : others.slice(0, ROTATION.max).map(r => r.t);
       const pts = rotationPoints(board, picked);
       if (!pts.length) return '<p class="text-slate-500 text-xs text-center py-4">Not enough price history to draw the rotation chart.</p>';
       const W = 320, H = 300, pad = 14;
@@ -4159,7 +4164,7 @@
       const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
       return `<div class="etf-rotation">
           ${svg}
-          <div class="text-[0.6rem] text-slate-500 mt-1">Right = relative strength vs SPY above its own ~2-month average; up = that gap widening. Tail = last ${ROTATION.tail} weeks (dots every ${ROTATION.step} sessions) to ${fmtD(board.dates[board.dates.length - 1])}. ${kind === 'sector' ? 'The 11 SPDR sector funds.' : `First ${Math.min(ROTATION.max, rows.length)} of this list in its current sort.`} Tap a dot to look up. ${guideInfoBtn('etf_rotation')}</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">Right = relative strength vs SPY above its own ~2-month average; up = that gap widening. Tail = last ${ROTATION.tail} weeks (dots every ${ROTATION.step} sessions) to ${fmtD(board.dates[board.dates.length - 1])}. ${kind === 'sector' ? 'The 11 SPDR sector funds.' : `First ${Math.min(ROTATION.max, others.length)} of this list in its current sort (SPY left out).`} Tap a dot to look up. ${guideInfoBtn('etf_rotation')}</div>
           <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pt-2 pb-1 border-b border-slate-700"><span class="w-12">ETF</span><span class="flex-1"></span><span class="w-16 text-right">Quadrant</span><span class="w-20 text-right">Ratio / Mom</span></div>
           ${list}
         </div>`;
