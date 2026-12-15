@@ -792,11 +792,18 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   year of Yahoo bars, so a coil older than that can't show.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
-## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15, client-side)
-- **Source:** the owner's locked MA tag spec (2026-10-05) and daily U&R episode math, from their
-  DM Charts Pine scripts. `scripts/ma_tags.py` + JS twin `maTagEvents()`.
-- **Formula:** tag = Low in [MA, MA + 0.25 ATR(14)] and Close > MA. U&R = a tag after ≥ 1 close
-  below that MA; depth = max(MA − Low) over the below days ÷ ATR on the tag day; stop = lowest Low
-  − 0.1 ATR. Solid U&R marker when depth is 0.25–1.0 ATR (owner's trigger band, "unproven").
+## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
+- **Source:** the owner's MA tag spec (locked 2026-10-05) and daily U&R episode math, from their
+  DM Charts Pine scripts. `scripts/ma_tags.py` (`rule="app"`; `rule="locked"` keeps the original)
+  + JS twin `maTagEvents()`.
+- **Formula:** tag = Low ≤ MA + 0.25 ATR(14) and Close > MA, after a close at/above the MA
+  ("undercut" when the Low went under the MA). U&R = the same bar after ≥ 1 close below that MA;
+  depth = max(MA − Low) over the below days and the reclaim day ÷ ATR on that day; stop = lowest
+  Low − 0.1 ATR. A gap-up close back above that never reaches the zone is not a U&R.
+- **Change from the locked spec (2026-12-15):** the locked tag also needed Low ≥ MA. That made the
+  daily U&R fire almost only on gap-up reclaims (1.2 a stock-year on the 21EMA vs 15 for any close
+  back above) and left undercut-and-hold days unmarked; it marked 2 of 1,370 entry days of the picks
+  study's best setup (uar5_ema21). The owner's 0.25–1.0 ATR "unproven" trigger band no longer
+  weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
-- **User one-liner:** "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally)."
+- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
