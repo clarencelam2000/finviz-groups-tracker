@@ -4233,7 +4233,8 @@
       const cx = X(100), cy = Y(100);
       const bg = (x, y, w, h, q) => `<rect class="rot-bg" x="${x}" y="${y}" width="${w}" height="${h}" fill="${ROTATION_QUADS[q].fill}" fill-opacity="0.07"/>`;
       const qLbl = (x, y, q, anchor) => `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="9" fill="${ROTATION_QUADS[q].fill}" fill-opacity="0.8" pointer-events="none">${ROTATION_QUADS[q].label}</text>`;
-      const qBox = [{ x0: 0, x1: 62, y0: 0, y1: 14 }, { x0: W - 62, x1: W, y0: 0, y1: 14 }, { x0: 0, x1: 62, y0: H - 14, y1: H }, { x0: W - 62, x1: W, y0: H - 14, y1: H }];
+      const qBox = [{ x0: 0, x1: 62, y0: 0, y1: 14 }, { x0: W - 62, x1: W, y0: 0, y1: 14 }, { x0: 0, x1: 62, y0: H - 14, y1: H }, { x0: W - 62, x1: W, y0: H - 14, y1: H },
+        { x0: W / 2 - 50, x1: W / 2 + 50, y0: H - 12, y1: H }, { x0: 0, x1: 12, y0: H / 2 - 32, y1: H / 2 + 32 }];   // + the two axis titles
       const lbl = rotationLabels(pts.map(p => ({ t: p.t, x: xs(p.x), y: ys(p.y) })), W, H, qBox);
       const tailSpan = (ROTATION.tail - 1) * ROTATION.step;
       const dot = p => {
@@ -4270,8 +4271,9 @@
       }).join('');
       const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
       const which = pick.how === 'sectors' ? 'The 11 SPDR sector funds.'
-        : pick.how === 'ends' ? `The ${Math.floor(ROTATION.max / 2)} best and ${ROTATION.max - Math.floor(ROTATION.max / 2)} worst of this list by ${winLabel} return (SPY left out).`
-        : `First ${Math.min(ROTATION.max, pick.of)} of this list in its current sort (SPY left out).`;
+        : pick.how === 'ends' ? (() => { const best = new Set(pick.tickers.slice(0, Math.floor(ROTATION.max / 2))), nb = pts.filter(p => best.has(p.t)).length;
+            return `The ${nb} best and ${pts.length - nb} worst of this list by ${winLabel} return (SPY left out).`; })()
+        : `First ${pts.length} of this list in its current sort (SPY left out).`;
       const tapLine = focus ? `<span class="text-slate-300">${escapeHtml(focus)} highlighted:</span> tap it again to look up, or the chart background to show all.` : 'Tap a dot to highlight it, a row to look up.';
       return `<div class="etf-rotation">
           ${svg}
