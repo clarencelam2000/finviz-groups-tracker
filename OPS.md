@@ -88,7 +88,7 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | Workflow | When | What it does |
 |----------|------|--------------|
 | `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
-| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis, Industry Breadth), plus weekday `schedule:` runs at ~12:00 and ~22:30 ET | Freshness (FRESHNESS): `scripts/check_freshness.py` flags any store one session (bar archive: one week) older than its `READY_BY` time allows; opens one **"Stale data YYYY-MM-DD"** issue, never fails the run. Shape: `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
+| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis, Industry Breadth), plus weekday `schedule:` runs at ~12:00 and ~22:30 ET | Freshness (FRESHNESS): `scripts/check_freshness.py` flags any store one session (bar archive: one week) older than its `READY_BY` time allows; opens one **"Stale data YYYY-MM-DD"** issue per ET day and comments on it only when the set of stale stores changes (exit 1); if the check itself breaks (crash, unreadable `bars` ref, exit 2) it opens **"Freshness check failed YYYY-MM-DD"** instead. Never fails the run. Shape: `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
 | `deploy-workers.yml` | Push touching `worker*/` | Unchanged: tests then `wrangler deploy` |
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
@@ -151,6 +151,8 @@ Phase 1 (this setup) only labels. Nothing merges by itself yet.
    check its last run and the cron worker's `/last`. Usually a failed or never-dispatched
    job: rerun it (manual `workflow_dispatch`). If a store is behind on purpose (a job paused,
    a store retired), change its entry in `STORES` in a PR instead of leaving the alert open.
+   **"Freshness check failed"** means the checker broke, not the data: read the traceback or
+   `CHECK FAILED` line in the run log and fix `scripts/check_freshness.py` (or the `bars` fetch).
 6. Close the alert issue with one line on the cause and the fix.
 
 ---

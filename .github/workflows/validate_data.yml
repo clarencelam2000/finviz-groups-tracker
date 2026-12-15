@@ -85,25 +85,45 @@ jobs:
       - name: Check data freshness
         id: fresh
         if: ${{ !cancelled() }}
-        continue-on-error: true
         env:
           AI_DISABLED: ${{ vars.AI_DISABLED }}
+        # Never fails the run: the exit code goes to an output instead. 1 = stale data,
+        # anything else non-zero (2 = check error, or a crash before main) = the check broke.
         run: |
-          set -o pipefail
-          python scripts/check_freshness.py | tee freshness.log
-      - name: Open a stale-data issue
-        if: ${{ !cancelled() && steps.fresh.outcome == 'failure' }}
+          set +e
+          python scripts/check_freshness.py > freshness.log 2>&1
+          code=$?
+          cat freshness.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Open or update a stale-data issue
+        if: ${{ !cancelled() && steps.fresh.outputs.code != '' && steps.fresh.outputs.code != '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CODE: ${{ steps.fresh.outputs.code }}
         run: |
-          TITLE="Stale data $(TZ=America/New_York date +%Y-%m-%d)"
-          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
-          if [ -n "$NUM" ]; then
-            echo "Issue #$NUM already open for today; not commenting again."
-            exit 0
-          fi
+          DAY=$(TZ=America/New_York date +%Y-%m-%d)
           ERRS=$(grep '::error::' freshness.log 2>/dev/null | sed 's/::error:://' | head -20)
           TABLE=$(sed -n '/^store /,/^check_freshness/p' freshness.log | head -30)
-          BODY=$(printf 'Some data the app reads is older than it should be. A job that writes it may have stopped running.\n\n%s\n\n```\n%s\n```\n\nRun log: %s\nRunbook: OPS.md § When a check fails' "$ERRS" "$TABLE" "$RUN_URL")
-          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          if [ "$CODE" = "1" ]; then
+            TITLE="Stale data $DAY"
+            INTRO='Some data the app reads is older than it should be. A job that writes it may have stopped running.'
+          else
+            # A crash or unreadable bars ref is a broken check, not stale data (FRESHNESS review).
+            TITLE="Freshness check failed $DAY"
+            INTRO="The stale-data check itself failed (exit $CODE), so data freshness is unknown. This is not a data-job failure."
+            [ -n "$ERRS" ] || ERRS=$(tail -15 freshness.log)
+          fi
+          # One marker per distinct error set: a later run that day comments only when the
+          # set of stale stores changed, so a new gap is reported and a repeat is not.
+          SIG=$(printf '%s' "$ERRS" | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}//g' | sha256sum | cut -c1-12)
+          MARK="<!-- freshness-set:$SIG -->"
+          BODY=$(printf '%s\n\n%s\n\n```\n%s\n```\n\nRun log: %s\nRunbook: OPS.md § When a check fails\n%s' "$INTRO" "$ERRS" "$TABLE" "$RUN_URL" "$MARK")
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -z "$NUM" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          elif gh issue view "$NUM" --repo "$GITHUB_REPOSITORY" --json body,comments --jq '[.body] + [.comments[].body] | join("\n")' | grep -qF "$MARK"; then
+            echo "Issue #$NUM already reports this set of stale stores; not commenting again."
+          else
+            gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$BODY"
+          fi

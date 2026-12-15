@@ -6,8 +6,8 @@ A shared file that every PR appended to caused most merge conflicts between para
 - **Start of a session:** read the newest five (`ls .session/notes | tail -5`; files from the same
   date sort by name, not time), then grep `.session/notes/` for the area you're about to touch.
 - **End of a session:** add a NEW file `.session/notes/YYYY-MM-DD-<topic>-<branch tail>.md` (ET date,
-  a few lowercase hyphenated words, then the last 6 characters of your branch name so two sessions
-  never pick the same name). It starts with `## YYYY-MM-DD — <workstream>` and holds status, what
+  a few lowercase hyphenated words, then the last 6 characters of your branch name, lowercased
+  with anything but a-z/0-9 turned into `-`, so two sessions never pick the same name). It starts with `## YYYY-MM-DD — <workstream>` and holds status, what
   landed, blockers and next steps. A session that ships several PRs keeps one file and updates it in
   each PR. Edit only your own file, never another session's.
 - Files stay in `.session/notes/`; nothing needs archiving, since sessions read the newest few and grep the rest.

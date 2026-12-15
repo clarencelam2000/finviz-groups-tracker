@@ -95,3 +95,79 @@ def test_repo_stores_are_known_paths():
     root = Path(__file__).resolve().parent.parent
     for s in cf.STORES:
         assert (root / s.path).exists(), f"{s.name}: {s.path} not in the repo"
+
+
+# --- review follow-ups (2026-12-15) ---------------------------------------------------
+import gzip  # noqa: E402
+import subprocess  # noqa: E402
+
+
+
+def _bars_repo(tmp_path, files):
+    """A throwaway git repo whose HEAD holds `files` {path: csv text} as gzip week files."""
+    repo = tmp_path / "bars"
+    repo.mkdir()
+    git = ["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    for name, text in files.items():
+        p = repo / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(gzip.compress(text.encode()))
+    subprocess.run(git + ["add", "."], check=True)
+    subprocess.run(git + ["commit", "-qm", "bars"], check=True)
+    return repo
+
+
+def test_bars_date_walks_back_past_an_empty_week(tmp_path):
+    repo = _bars_repo(tmp_path, {
+        "30m/2026/2026-W49.csv.gz": "ticker,ts_et\nSPY,2026-12-04 15:30\n",
+        "30m/2026/2026-W50.csv.gz": "ticker,ts_et\n",        # headers only
+    })
+    assert cf.newest_bars_date(repo, "HEAD") == date(2026, 12, 4)
+
+
+def test_bars_date_reads_same_week_rerun_file(tmp_path):
+    repo = _bars_repo(tmp_path, {
+        "30m/2026/2026-W50.csv.gz": "ticker,ts_et\nSPY,2026-12-09 15:30\n",
+        "30m/2026/2026-W50-2.csv.gz": "ticker,ts_et\nSPY,2026-12-11 15:30\n",
+        "5m/2026/2026-W51.csv.gz": "ticker,ts_et\nSPY,2026-12-15 10:00\n",  # other folder ignored
+    })
+    assert cf.newest_bars_date(repo, "HEAD") == date(2026, 12, 11)
+
+
+def test_bars_git_error_is_a_check_error_not_stale(tmp_path, monkeypatch):
+    repo = _bars_repo(tmp_path, {"30m/2026/2026-W50.csv.gz": "ticker,ts_et\nSPY,2026-12-11 15:30\n"})
+
+    def boom(*a, **k):
+        raise subprocess.CalledProcessError(128, "git show")
+    monkeypatch.setattr(cf, "newest_bars_date", boom)
+    r = cf.check_bars(repo, et("2026-12-16T12:00"), "HEAD")
+    assert r.error and not r.stale
+
+
+def test_exit_codes_stale_vs_check_error(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cf, "check_stores", lambda *a, **k: [])
+    monkeypatch.setattr(cf, "check_bars", lambda *a, **k: cf.Result(
+        "bars_30m", "30-minute bar archive (weekly)", None, None, None, "bad ref", error=True))
+    assert cf.main(["--root", str(tmp_path)]) == cf.EXIT_CHECK_ERROR
+    stale = cf.Result("picks", "daily picks", date(2026, 12, 10), date(2026, 12, 11), 1)
+    monkeypatch.setattr(cf, "check_stores", lambda *a, **k: [stale])
+    assert cf.main(["--root", str(tmp_path)]) == cf.EXIT_STALE  # stale wins over a check error
+
+
+def test_crash_exits_check_error(monkeypatch, capsys):
+    def boom(argv=None):
+        raise RuntimeError("bug")
+    monkeypatch.setattr(cf, "main", boom)
+    assert cf.run([]) == cf.EXIT_CHECK_ERROR
+    assert "crashed" in capsys.readouterr().out
+
+
+def test_holidays_need_no_third_party_imports():
+    # market_calendar must stay stdlib-only so the holiday table can't silently vanish
+    out = subprocess.run([sys.executable, "-I", "-S", "-c",
+                          "import sys; sys.path.insert(0, 'scripts'); import market_calendar as m; "
+                          "print('2026-12-25' in m.NYSE_HOLIDAYS)"],
+                         capture_output=True, text=True, cwd=Path(__file__).resolve().parent.parent)
+    assert out.stdout.strip() == "True", out.stderr
+    assert "2026-12-25" in cf._holidays()

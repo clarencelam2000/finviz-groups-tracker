@@ -121,7 +121,10 @@ def test_session_notes_are_one_file_per_pr():
     assert entries, ".session/notes/ is empty"
     for f in entries:
         m = NOTE_NAME_RE.match(f.name)
-        assert f.is_file() and m, f"{f.name}: only notes files, named YYYY-MM-DD-<topic>.md (lowercase, hyphens)"
+        assert f.is_file() and m, (
+            f"{f.name}: only notes files, named YYYY-MM-DD-<topic>-<branch tail>.md using only "
+            "a-z, 0-9 and hyphens (lowercase the branch tail and turn _ . / into -)"
+        )
         lines = f.read_text().lstrip().splitlines()
         assert lines and lines[0].startswith(f"## {m.group(1)}"), (
             f"{f.name}: first line should be '## {m.group(1)} — <workstream>'"

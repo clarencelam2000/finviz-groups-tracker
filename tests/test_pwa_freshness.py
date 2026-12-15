@@ -17,7 +17,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "index.html"
-COLLECT = ROOT / "scripts" / "collect.py"
+COLLECT = ROOT / "scripts" / "market_calendar.py"  # holiday table moved out of collect.py
 
 _HARNESS = r"""
 const fs = require('fs');
@@ -79,7 +79,7 @@ def _py_holidays():
     for node in tree.body:
         if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "NYSE_HOLIDAYS":
             return set(ast.literal_eval(node.value.args[0]))
-    raise AssertionError("NYSE_HOLIDAYS not found in scripts/collect.py")
+    raise AssertionError("NYSE_HOLIDAYS not found in scripts/market_calendar.py")
 
 
 def test_pwa_holiday_list_matches_collect_py():

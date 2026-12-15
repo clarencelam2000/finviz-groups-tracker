@@ -29,7 +29,7 @@ Usage:
   python scripts/check_freshness.py --now 2026-11-05T22:00:00-05:00   # replay a moment
   python scripts/check_freshness.py --bars-ref origin/bars            # default; skipped if absent
 Env: AI_DISABLED=1 (the AI kill switch) skips the AI store, since no new AI file is expected.
-Exit 0 = all fresh, 1 = something stale.
+Exit 0 = all fresh, 1 = something stale, 2 = the check itself failed (crash, unreadable bars ref).
 """
 from __future__ import annotations
 
@@ -43,6 +43,7 @@ import os
 import re
 import subprocess
 import sys
+import traceback
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -50,20 +51,20 @@ from typing import Callable
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
+# Exit codes: validate_data.yml opens a "Stale data" issue on EXIT_STALE only, and a
+# "Freshness check failed" issue on anything else non-zero (crash, bad git read, argparse).
+EXIT_STALE = 1
+EXIT_CHECK_ERROR = 2
 EASTERN = ZoneInfo("America/New_York")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
 @functools.lru_cache(maxsize=1)
 def _holidays() -> frozenset:
-    # collect.py imports playwright at module level; fall back to weekends-only without it
-    # (an NYSE holiday would then read as a missed session, so CI installs playwright).
-    try:
-        from collect import NYSE_HOLIDAYS  # noqa: WPS433
-        return NYSE_HOLIDAYS
-    except Exception:  # pragma: no cover - only without playwright installed
-        print("::warning::collect.NYSE_HOLIDAYS not importable; holidays will count as sessions")
-        return frozenset()
+    # market_calendar has no third-party imports, so this never silently degrades to
+    # weekends-only (it used to, via collect.py's playwright import).
+    from market_calendar import NYSE_HOLIDAYS  # noqa: WPS433
+    return NYSE_HOLIDAYS
 
 
 def is_trading_day(d: date) -> bool:
@@ -148,16 +149,37 @@ def newest_ai_date(folder: Path) -> date | None:
 
 
 def newest_bars_date(repo: Path, ref: str, interval: str = "30m") -> date | None:
-    """Newest bar date on the `bars` branch: max ts_et in its newest week file."""
+    """Newest bar date on the `bars` branch: max ts_et, newest week file first.
+
+    Walks back through older week files when the newest holds no dated rows (an empty or
+    headers-only gzip from a run with nothing to archive), so one empty file doesn't read
+    as "no archive". None = no file on the branch has a dated row.
+    """
     names = subprocess.run(["git", "-C", str(repo), "ls-tree", "-r", "--name-only", ref],
                            capture_output=True, text=True, check=True).stdout.split()
-    weeks = sorted(n for n in names if re.fullmatch(rf"{interval}/\d{{4}}/\d{{4}}-W\d{{2}}\.csv\.gz", n))
-    if not weeks:
-        return None
-    raw = subprocess.run(["git", "-C", str(repo), "show", f"{ref}:{weeks[-1]}"],
-                         capture_output=True, check=True).stdout
+    weeks = sorted(n for n in names if re.fullmatch(rf"{interval}/\d{{4}}/\d{{4}}-W\d{{2}}(-\d+)?\.csv\.gz", n))
+    # A same-week re-run writes YYYY-Www-2.csv.gz, so group files by week and take the max
+    # over every file of the newest week that has any dated row.
+    by_week: dict[str, list[str]] = {}
+    for n in weeks:
+        by_week.setdefault(re.sub(r"(-\d+)?\.csv\.gz$", "", n), []).append(n)
+    for wk in sorted(by_week, reverse=True):
+        found = []
+        for name in by_week[wk]:
+            raw = subprocess.run(["git", "-C", str(repo), "show", f"{ref}:{name}"],
+                                 capture_output=True, check=True).stdout
+            d = newest_ts_date(gzip.decompress(raw).decode())
+            if d is not None:
+                found.append(d)
+        if found:
+            return max(found)
+    return None
+
+
+def newest_ts_date(text: str) -> date | None:
+    """Max ts_et date in one week file's CSV text; None if it has no dated rows."""
     best = None
-    for r in csv.DictReader(io.StringIO(gzip.decompress(raw).decode())):
+    for r in csv.DictReader(io.StringIO(text)):
         v = (r.get("ts_et") or "")[:10]
         if v and (best is None or v > best):
             best = v
@@ -235,10 +257,11 @@ class Result:
     expected: date | None
     behind: int | None     # sessions (weeks for the bars archive); None = couldn't read
     note: str = ""
+    error: bool = False    # the check itself failed (not a data problem): exit 2, not 1
 
     @property
     def stale(self) -> bool:
-        return self.behind is None or self.behind > 0
+        return not self.error and (self.behind is None or self.behind > 0)
 
 
 def check_stores(root: Path, now_et: datetime, stores: list[Store] = STORES,
@@ -270,10 +293,13 @@ def check_bars(root: Path, now_et: datetime, ref: str) -> Result | None:
     if not ok:
         return None
     exp_week = expected_bars_week(now_et, BARS_READY_BY)
-    newest = newest_bars_date(root, ref)
     what = "30-minute bar archive (weekly)"
+    try:
+        newest = newest_bars_date(root, ref)
+    except (subprocess.CalledProcessError, OSError, EOFError, gzip.BadGzipFile, UnicodeDecodeError) as e:
+        return Result("bars_30m", what, None, exp_week, None, f"couldn't read {ref}: {e}", error=True)
     if newest is None:
-        return Result("bars_30m", what, None, exp_week, None, f"no 30m files on {ref}")
+        return Result("bars_30m", what, None, exp_week, None, f"no dated 30m rows on {ref}")
     behind = max(0, (exp_week - week_monday(newest)).days // 7)
     return Result("bars_30m", what, newest, exp_week, behind,
                   "" if behind == 0 else f"expected a session in the week of {exp_week}")
@@ -282,7 +308,7 @@ def check_bars(root: Path, now_et: datetime, ref: str) -> Result | None:
 def format_table(results: list[Result]) -> str:
     rows = [f"{'store':16s} {'newest':10s}  {'expected':10s}  status"]
     for r in results:
-        status = "ok" if not r.stale else (
+        status = "CHECK FAILED, " + r.note if r.error else "ok" if not r.stale else (
             f"STALE, {r.behind} {'week' if r.name.startswith('bars') else 'session'}(s) behind"
             if r.behind is not None else "STALE, " + r.note)
         rows.append(f"{r.name:16s} {str(r.newest or '-'):10s}  {str(r.expected or '-'):10s}  {status}")
@@ -320,11 +346,29 @@ def main(argv=None) -> int:
     if skip:
         print("note: AI_DISABLED is set; AI note not checked")
     stale = [r for r in results if r.stale]
+    broken = [r for r in results if r.error]
     for r in stale:
         print(f"::error::{error_line(r)}")
-    print("check_freshness:", "OK" if not stale else f"{len(stale)} stale")
-    return 1 if stale else 0
+    for r in broken:
+        print(f"::error::freshness check could not run for {r.what}: {r.note}")
+    print("check_freshness:", "OK" if not (stale or broken) else
+          f"{len(stale)} stale, {len(broken)} check error(s)")
+    # 1 = stale data (opens "Stale data" issue); 2 = the check itself failed (opens
+    # "Freshness check failed"); stale wins so a real data gap is never reported as a crash.
+    return EXIT_STALE if stale else EXIT_CHECK_ERROR if broken else 0
+
+
+def run(argv=None) -> int:
+    """main() with crashes mapped to EXIT_CHECK_ERROR, so CI never reads a traceback as stale data."""
+    try:
+        return main(argv)
+    except SystemExit:
+        raise
+    except Exception:  # noqa: BLE001 - any crash is a check failure, not a data failure
+        traceback.print_exc()
+        print("::error::check_freshness crashed (see traceback); data freshness unknown")
+        return EXIT_CHECK_ERROR
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())
