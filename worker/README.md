@@ -6,7 +6,7 @@ sector/industry classification plus profile metadata, so both the PWA and the
 Streamlit dashboard can join it to the performance CSVs.
 
 ```
-GET /bars?t=AAPL   → { symbol, bars: { d, o, h, l, c, v }, fetched_at }   (1y daily, Yahoo)
+GET /bars?t=AAPL   → { symbol, bars: { d, o, h, l, c, v }, splits, fetched_at }   (1y daily, Yahoo)
 GET /lookup?t=AAPL → { symbol, company_name, finviz_sector, finviz_industry,
                        industry_confidence, market_cap_b, exchange, image, ... }
 GET /health        → { status, timestamp, kv_ok }
@@ -211,6 +211,12 @@ Errors come back as HTTP 200 JSON like `/lookup`: `bad_symbol`, `ticker_not_foun
 `rate_limited`, `upstream_unavailable`, `upstream_timeout`, `no_bars`. Share classes map to
 Yahoo's dash form (`BRK.B` → `BRK-B`). All math is client-side (`computeStockSetup` in
 `docs/index.html`).
+
+**Splits (SPLIT-ADJ, 2026-12-15):** the request adds `&events=split`; `splitAdjustChart` applies
+any split Yahoo lists but left unadjusted (EMBJ 4:1 read $78.73 → $18.90) before `barsFromChart`,
+and `splits: [{ d, ratio }]` lists what was applied (the PWA shows a grey note). Constants
+`SPLIT_MATCH_MARGIN` (0.5) / `SPLIT_MIN_FACTOR` (1.2) equal `scripts/yahoo_splits.py`'s
+(test-enforced). Jumps with no listed split are handled client-side (`barsAfterBreak`).
 
 > **Known gap:** whether Yahoo serves Cloudflare's egress IPs wasn't testable before deploy
 > (no remote preview from a cloud session). Check after the deploy:

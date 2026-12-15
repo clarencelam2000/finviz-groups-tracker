@@ -54,6 +54,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(Path(__file__).parent))
 from delta_config import BENCH_TICKERS  # noqa: E402
 from price_history import yahoo_symbol, YAHOO_TIMEOUT_S  # noqa: E402
+import yahoo_splits  # noqa: E402
 
 BASE_DIR = Path(__file__).parent.parent
 # Monthly picks history dir (PICKS-CSV-SIZE, #455); a single CSV file also works.
@@ -76,8 +77,10 @@ INTERVALS = {
 # Override per run with --range (e.g. `--range 60d` for a one-time backfill of everything
 # Yahoo still holds: ~60 sessions; Yahoo rejects 30m requests beyond that).
 ARCHIVE_RANGE = "1mo"
+# events=split: a split inside the fetched range that Yahoo left unadjusted is applied before
+# the bars are written (SPLIT-ADJ, scripts/yahoo_splits.py; prices only, nothing cut).
 ARCHIVE_CHART_URL = ("https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
-                     "?range={range}&interval={interval}")
+                     "?range={range}&interval={interval}&events=split")
 # ARCHIVE_UNIVERSE_SESSIONS — tickers in picks over this many trailing picks dates are
 # archived on each weekly run (owner call 2026-12-04: 15, so every pick gets at least 2 full
 # weeks of 30m bars after its last pick day; ~900 tickers as of 2026-12, ~45 MB/yr gzip).
@@ -127,6 +130,9 @@ def bars_from_chart(payload, ticker, now_et, interval=ARCHIVE_INTERVAL):
     """
     cfg = INTERVALS[interval]
     bar_minutes, last_bar = cfg["minutes"], cfg["last_bar"]
+    # Listed splits Yahoo left unadjusted → applied (SPLIT-ADJ). trim=False: intraday bars
+    # have no daily-volume baseline, so a no-split jump is kept as-is here.
+    payload = yahoo_splits.cleaned(payload, trim=False)
     try:
         res = payload["chart"]["result"][0]
         stamps = res.get("timestamp") or []

@@ -198,6 +198,14 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   holdings or the group's leaders change. Basket is equal-weight, ETFs are mostly cap-weighted (β ≠ 1).
 - **User one-liner:** "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β)."
 
+## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15)
+- **Source:** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
+- **Formula:** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
+  session is a new high when its RS value is at or above every earlier one in the pull, once
+  `RS_LINE_MIN_SESSIONS` (21) values exist. Drawn on its own scale under the price chart.
+- **Limits:** one year of bars, so a "high" is a 1-year high. Price return only (no dividends).
+- **User one-liner:** "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year."
+
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
   run): the last `ETF_BOARD_SESSIONS` (84) SPY session dates and each liquid ETF's closes on them,

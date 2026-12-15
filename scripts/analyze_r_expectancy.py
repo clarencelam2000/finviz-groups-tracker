@@ -71,6 +71,7 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import picks_store  # noqa: E402
 import price_history  # noqa: E402
+import yahoo_splits  # noqa: E402
 from picks_config import PICKS_HISTORY_DIR  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,7 +83,7 @@ TRADES_CSV = CACHE_DIR / "r_trades.csv"
 
 # DAILY_CHART_URL — 2y of daily bars: room for the 50SMA warm-up before the first pick
 # (2026-06-25) plus every forward window, for well over a year before it needs widening.
-DAILY_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2y&interval=1d"
+DAILY_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2y&interval=1d&events=split"
 # BARS_REF — git ref of the orphan 30-minute archive branch (archive_bars.py, ADR-015).
 BARS_REF = "origin/bars"
 
@@ -160,9 +161,10 @@ def load_picks(path: Path = PICKS_HISTORY_DIR) -> pd.DataFrame:
 
 def bars_from_chart(payload) -> pd.DataFrame:
     """PURE. Yahoo chart JSON -> DataFrame[date, open, high, low, close], oldest first.
-    Bars with a null OHLC field are dropped; dates are exchange-local (gmtoffset)."""
+    Bars with a null OHLC field are dropped; dates are exchange-local (gmtoffset). Listed
+    splits Yahoo left unadjusted are applied first (SPLIT-ADJ, yahoo_splits; nothing cut)."""
     try:
-        res = payload["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload, trim=False)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         q = res["indicators"]["quote"][0]
         offset = int(res.get("meta", {}).get("gmtoffset") or 0)

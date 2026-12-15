@@ -58252,7 +58252,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-11,industry,Auto Parts,34.6,34.6,26
 2026-12-11,industry,Banks - Diversified,0.0,0.0,19
 2026-12-11,industry,Banks - Regional,10.0,10.0,40
-2026-12-11,industry,Beverages - Non-Alcoholic,7.7,15.4,13
+2026-12-11,industry,Beverages - Non-Alcoholic,8.3,16.7,12
 2026-12-11,industry,Biotechnology,33.3,46.2,39
 2026-12-11,industry,Building Materials,41.7,58.3,12
 2026-12-11,industry,Building Products & Equipment,40.0,55.0,20
@@ -58327,7 +58327,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-11,industry,Specialty Chemicals,5.7,17.1,35
 2026-12-11,industry,Specialty Industrial Machinery,7.5,20.0,40
 2026-12-11,industry,Specialty Retail,16.7,11.1,18
-2026-12-11,industry,Steel,20.0,10.0,10
+2026-12-11,industry,Steel,11.1,11.1,9
 2026-12-11,industry,Telecom Services,47.2,61.1,36
 2026-12-11,industry,Tools & Accessories,25.0,37.5,8
 2026-12-11,industry,Travel Services,83.3,100.0,12
@@ -58386,7 +58386,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-14,industry,Auto Parts,11.5,7.7,26
 2026-12-14,industry,Banks - Diversified,0.0,0.0,19
 2026-12-14,industry,Banks - Regional,7.5,7.5,40
-2026-12-14,industry,Beverages - Non-Alcoholic,16.7,16.7,12
+2026-12-14,industry,Beverages - Non-Alcoholic,15.4,15.4,13
 2026-12-14,industry,Biotechnology,30.8,53.8,39
 2026-12-14,industry,Building Materials,16.7,33.3,12
 2026-12-14,industry,Building Products & Equipment,20.0,40.0,20
@@ -58438,7 +58438,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-14,industry,Packaged Foods,28.0,40.0,25
 2026-12-14,industry,Packaging & Containers,7.1,14.3,14
 2026-12-14,industry,REIT - Healthcare Facilities,71.4,78.6,14
-2026-12-14,industry,REIT - Hotel & Motel,0.0,11.1,9
+2026-12-14,industry,REIT - Hotel & Motel,0.0,12.5,8
 2026-12-14,industry,REIT - Industrial,7.7,15.4,13
 2026-12-14,industry,REIT - Mortgage,88.9,55.6,9
 2026-12-14,industry,REIT - Office,22.2,11.1,9
@@ -58461,7 +58461,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-14,industry,Specialty Chemicals,11.4,17.1,35
 2026-12-14,industry,Specialty Industrial Machinery,5.0,10.0,40
 2026-12-14,industry,Specialty Retail,22.2,22.2,18
-2026-12-14,industry,Steel,11.1,11.1,9
+2026-12-14,industry,Steel,20.0,10.0,10
 2026-12-14,industry,Telecom Services,58.3,69.4,36
 2026-12-14,industry,Tools & Accessories,25.0,25.0,8
 2026-12-14,industry,Travel Services,33.3,41.7,12
@@ -58497,10 +58497,10 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-14,theme,Internet of Things,54.5,63.6,11
 2026-12-14,theme,Nanotechnology,13.9,13.9,36
 2026-12-14,theme,Quantum Computing,46.2,53.8,13
-2026-12-14,theme,Real Estate & REITs,35.0,36.7,60
+2026-12-14,theme,Real Estate & REITs,35.6,37.3,59
 2026-12-14,theme,Robotics,23.1,23.1,13
 2026-12-14,theme,Semiconductors,19.4,16.1,31
-2026-12-14,theme,Smart Home,25.0,40.0,20
+2026-12-14,theme,Smart Home,28.6,42.9,21
 2026-12-14,theme,Social Media,40.0,60.0,10
 2026-12-14,theme,Software,15.9,20.5,44
 2026-12-14,theme,Space Tech,29.4,35.3,17

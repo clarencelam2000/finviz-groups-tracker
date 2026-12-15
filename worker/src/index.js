@@ -5,7 +5,8 @@
  *   - KV cache (30d TTL) keyed by uppercased symbol.
  *   - On miss, calls FMP `stable/profile` (see knowledge/fmp-api-findings.md:
  *     the plan's legacy /api/v3/profile/ endpoint is dead for new free keys).
- * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card.
+ * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card,
+ *   splits Yahoo left unadjusted applied (`splits` lists them; SPLIT-ADJ).
  * GET /health → liveness + KV ping.
  * OPTIONS    → CORS preflight.
  *
@@ -259,9 +260,73 @@ export const BARS_CACHE_SECONDS = 900;
 const BARS_TIMEOUT_MS = 6000;
 const BARS_SYMBOL_RE = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 
+// SPLIT-ADJ (2026-12-15): Yahoo sometimes leaves a split unadjusted (EMBJ 4:1 on 2026-11-16
+// read $78.73 → $18.90; SPWR 1:35 read $0.097 → $4.19) but still lists it when asked
+// (&events=split). splitAdjustChart applies each listed split whose bars are still on two
+// bases: r = first open on/after the split ÷ last close before it; applied when
+// |ln(r·factor)| < SPLIT_MATCH_MARGIN·|ln r| (clearly nearer the split ratio than no change).
+// Prices before the split ÷ factor, volume × factor. Splits moving the price < SPLIT_MIN_FACTOR
+// (stock dividends) are skipped. Same rule and constants as scripts/yahoo_splits.py (parity
+// tested on shared fixtures, tests/fixtures/yahoo_splits/). Bad-data jumps with no listed
+// split are cut client-side (docs/index.html barsAfterBreak).
+export const SPLIT_MATCH_MARGIN = 0.5;
+export const SPLIT_MIN_FACTOR = 1.2;
+
+function localDate(ts, off) { return new Date((ts + off) * 1000).toISOString().slice(0, 10); }
+
+// PURE. → { payload, splits: [{ d, ratio }] }; payload is a modified copy only when a split
+// was applied, else the input. Malformed input comes back untouched with splits [].
+export function splitAdjustChart(payload) {
+  let res;
+  try { res = payload.chart.result[0]; } catch (_) { return { payload, splits: [] }; }
+  const evs = (res && res.events && res.events.splits) || {};
+  const q = (res && res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
+  const ts = (res && res.timestamp) || [];
+  const close = q.close || [];
+  if (!ts.length || close.length !== ts.length) return { payload, splits: [] };
+  const off = Number((res.meta && res.meta.gmtoffset) || 0);
+  const dates = ts.map(t => localDate(t, off));
+  const open = q.open || [];
+  const todo = [];
+  const events = Object.values(evs).filter(e => e && isFinite(Number(e.date))).map(e => ({
+    d: localDate(Number(e.date), off), n: Number(e.numerator), den: Number(e.denominator),
+    ratio: e.splitRatio || `${e.numerator}:${e.denominator}`,
+  })).filter(e => e.n > 0 && e.den > 0 && e.n !== e.den && isFinite(e.n / e.den)).sort((a, b) => (a.d < b.d ? -1 : 1));
+  for (const e of events) {
+    const f = e.n / e.den;
+    if (Math.max(f, 1 / f) < SPLIT_MIN_FACTOR) continue;
+    const i = dates.findIndex(d => d >= e.d);
+    if (i <= 0) continue;
+    let before = null;
+    for (let k = i - 1; k >= 0; k--) if (close[k] != null) { before = close[k]; break; }
+    let k = i;
+    while (k < close.length && close[k] == null) k++;
+    if (before == null || k >= close.length) continue;
+    const after = open[k] != null ? open[k] : close[k];
+    if (!(before > 0) || !(after > 0)) continue;
+    const r = after / before;
+    if (Math.abs(Math.log(r * f)) < SPLIT_MATCH_MARGIN * Math.abs(Math.log(r))) todo.push({ i, f, d: e.d, ratio: e.ratio });
+  }
+  if (!todo.length) return { payload, splits: [] };
+  const out = JSON.parse(JSON.stringify(payload));
+  const oq = out.chart.result[0].indicators.quote[0];
+  for (const t of todo) {
+    for (const key of ['open', 'high', 'low', 'close']) {
+      const a = oq[key];
+      if (a) for (let k = 0; k < Math.min(t.i, a.length); k++) if (a[k] != null) a[k] = a[k] / t.f;
+    }
+    const v = oq.volume;
+    if (v) for (let k = 0; k < Math.min(t.i, v.length); k++) if (v[k] != null) v[k] = v[k] * t.f;
+  }
+  return { payload: out, splits: todo.map(t => ({ d: t.d, ratio: t.ratio })) };
+}
+
 // PURE. Yahoo chart JSON → { d:[YYYY-MM-DD], o, h, l, c, v } oldest first, exchange-local
 // dates (timestamp + gmtoffset), bars with a null close dropped. null on a malformed payload.
-export function barsFromChart(payload) {
+// Listed splits Yahoo left unadjusted are applied first (splitAdjustChart) unless
+// { adjust: false } says the caller already did.
+export function barsFromChart(payload, { adjust = true } = {}) {
+  if (adjust) payload = splitAdjustChart(payload).payload;
   let res;
   try { res = payload.chart.result[0]; } catch (_) { return null; }
   if (!res || !Array.isArray(res.timestamp)) return null;
@@ -295,7 +360,7 @@ async function handleBars(url, request) {
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
-    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=${BARS_RANGE}&interval=1d`, {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=${BARS_RANGE}&interval=1d&events=split`, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
     });
@@ -308,10 +373,14 @@ async function handleBars(url, request) {
     log({ symbol, level: 'error', message: `bars upstream ${resp.status}` });
     return jsonResponse({ error: resp.status === 429 ? 'rate_limited' : 'upstream_unavailable' });
   }
-  let bars;
-  try { bars = barsFromChart(await resp.json()); } catch (_) { bars = null; }
+  let bars, splits = [];
+  try {
+    const adj = splitAdjustChart(await resp.json());
+    splits = adj.splits;   // listed for the PWA's note
+    bars = barsFromChart(adj.payload, { adjust: false });
+  } catch (_) { bars = null; }
   if (!bars) return jsonResponse({ error: 'no_bars' });
-  const out = new Response(JSON.stringify({ symbol, bars, fetched_at: new Date().toISOString() }), {
+  const out = new Response(JSON.stringify({ symbol, bars, splits, fetched_at: new Date().toISOString() }), {
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${BARS_CACHE_SECONDS}`, ...CORS_HEADERS },
   });

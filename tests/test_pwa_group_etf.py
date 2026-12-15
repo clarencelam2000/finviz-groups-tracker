@@ -1,0 +1,121 @@
+"""GROUP-ETF / PRICE-CHART / LOOKUP-THEME (2026-12-15): Lookup's group ETF card, price chart
+and theme search (Node, no browser).
+
+rsLineSeries() — RS line = close ÷ SPY close by date, with 1-year new-high flags;
+priceChartModel() — the last n daily bars with 21EMA / 50MA / 200MA cut from a full-year calc;
+groupEtfChoices() — the ETF shown on a group lookup (industry/theme from basket_etfs.json,
+sector from SECTOR_ETFS); SECTOR_ETFS must match the Select Sector SPDR rows of data/etf_overrides.csv.
+"""
+import csv
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+HTML = ROOT / "docs" / "index.html"
+
+FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries"]
+CONSTS = ["SETUP_EMA_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS"]
+
+_HARNESS = r"""
+const src = require('fs').readFileSync(process.argv[1], 'utf8');
+const [funcs, consts, call, args] = JSON.parse(process.argv[2]);
+let code = '';
+for (const c of consts) {
+  const i = src.indexOf('\n    const ' + c + ' = ');
+  const j = src.indexOf(';\n', i);
+  code += src.slice(i, j + 2);
+}
+for (const f of funcs) {
+  const i = src.indexOf('\n    function ' + f + '(');
+  const j = src.indexOf('\n    }\n', i);
+  code += src.slice(i, j + 7);
+}
+const fn = eval(code + ';' + call);
+console.log(JSON.stringify(fn(...args)));
+"""
+
+
+def _js(call, *args):
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    r = subprocess.run(["node", "-e", _HARNESS, str(HTML), json.dumps([FUNCS, CONSTS, call, list(args)])],
+                       capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+def _bars(n):
+    c = [100 + i for i in range(n)]
+    return {"d": [f"d{i}" for i in range(n)], "o": [x - 0.5 for x in c], "h": [x + 1 for x in c],
+            "l": [x - 1 for x in c], "c": c, "v": [1000 + i for i in range(n)]}
+
+
+def test_price_chart_cuts_the_window_but_keeps_mas_from_the_full_year():
+    m = _js("priceChartModel", _bars(250), 63)
+    assert m["n"] == 63 and m["d"][0] == "d187" and m["d"][-1] == "d249"
+    # 50MA of closes 100..: at bar i it is the mean of c[i-49..i] = 100 + i - 24.5
+    assert m["sma50"][0] == pytest.approx(100 + 187 - 24.5)
+    assert m["sma200"][0] is None                                   # 200MA needs 200 bars
+    assert m["sma200"][12] == pytest.approx(100 + 199 - 99.5)       # bar 199 is the first with one
+    assert all(v is not None for v in m["ema21"])
+    assert m["pct"][0] == pytest.approx((287 / 286 - 1) * 100)      # vs the close before the window
+    assert m["hi"] == pytest.approx(350) and m["lo"] == pytest.approx(199.5)
+    assert m["chg"] == pytest.approx((349 / 287 - 1) * 100)
+    assert m["vmax"] == 1249
+
+
+def test_price_chart_short_history_and_missing_ohlc():
+    m = _js("priceChartModel", {"d": ["a", "b", "c"], "c": [10, 11, 9]}, 126)
+    assert m["n"] == 3 and m["o"] == [10, 11, 9] and m["h"] == [10, 11, 9]   # o/h/l fall back to the close
+    assert m["sma50"] == [None, None, None] and m["ema21"] == [None, None, None]
+    assert m["pct"][0] is None
+    assert _js("priceChartModel", {"c": [10]}, 63) is None
+
+
+DATA = {"sessions": 60, "etfs": {"JETS": {"r1m": -2.7}},
+        "baskets": {"industry": {
+            "Airlines": {"spy_r": 0.61, "etfs": [["JETS", 0.98, 0.82], ["XTN", 0.8, 0.45], ["VCR", 0.76, 0.39]]},
+            "Advertising Agencies": {"spy_r": 0.5, "etfs": [["XLC", 0.67, 0.56]]},
+            "Big Tech": {"spy_r": 0.95, "etfs": [["QQQ", 0.9, 1.0]]}},
+            "theme": {"Space Tech": {"spy_r": 0.7, "etfs": [["UFO", 0.91, 0.59]]}}}}
+
+
+def test_group_etf_choices_industry_theme_sector_and_none():
+    a = _js("groupEtfChoices", DATA, "industry", "Airlines")
+    assert [e["t"] for e in a["etfs"]] == ["JETS", "XTN"] and a["why"] == "fit"   # VCR under 0.8
+    assert a["sessions"] == 60 and a["spyR"] == 0.61
+    assert [e["t"] for e in _js("groupEtfChoices", DATA, "theme", "Space Tech")["etfs"]] == ["UFO"]
+    s = _js("groupEtfChoices", None, "sector", "Technology")
+    assert s["etfs"] == [{"t": "XLK", "r": None, "beta": None}] and s["why"] == "sector"
+    n = _js("groupEtfChoices", DATA, "industry", "Advertising Agencies")
+    assert n["etfs"] == [] and n["near"] == {"t": "XLC", "r": 0.67, "spyR": 0.5}
+    assert _js("groupEtfChoices", DATA, "industry", "Big Tech")["etfs"] == []     # SPY fits better
+    assert _js("groupEtfChoices", DATA, "industry", "Nope") == {"etfs": [], "why": "none", "near": None}
+
+
+def test_sector_etfs_match_etf_overrides_csv():
+    src = HTML.read_text(encoding="utf-8")
+    block = src[src.index("const SECTOR_ETFS = {"):]
+    block = block[:block.index("};")]
+    js = dict(re.findall(r"'([^']+)': '([A-Z]+)'", block))
+    with open(ROOT / "data" / "etf_overrides.csv", newline="") as f:
+        csv_map = {r["finviz_sector"]: r["ticker"] for r in csv.DictReader(f) if r["kind"] == "sector" and "Select Sector SPDR" in r["etf_name"]}
+    assert js == csv_map
+    sectors = json.loads((ROOT / "data" / "finviz_sector_industry_map.json").read_text())["sectors"]
+    assert set(js) == set(sectors)
+
+
+def test_rs_line_divides_by_spy_on_the_same_date_and_flags_new_highs():
+    bars = {"d": ["a", "b", "c", "d", "e"], "c": [10, 12, 11, 15, 14]}
+    spy = {"d": ["a", "b", "d", "e"], "c": [100, 100, 100, 200]}          # no SPY bar on "c"
+    out = _js("rsLineSeries", bars, spy, 1)
+    assert out["rs"] == [0.1, 0.12, None, 0.15, 0.07]
+    # first value can't be a high (minSessions=1); "b" and "d" set new highs; "e" falls
+    assert out["nh"] == [False, True, False, True, False]
+    assert _js("rsLineSeries", bars, spy, 5)["nh"] == [False] * 5          # not enough history yet
+    assert _js("rsLineSeries", bars, None) is None
+    assert _js("rsLineSeries", bars, {"d": ["x"], "c": [1]}) is None       # no date in common

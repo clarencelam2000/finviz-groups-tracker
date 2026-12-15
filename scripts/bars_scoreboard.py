@@ -53,6 +53,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yahoo_splits  # noqa: E402
+
 # ---------------------------------------------------------------------------
 # Configurable constants. Changing any of these changes the grades: bump
 # STUDY_VERSION so the history array shows where the method moved.
@@ -90,7 +93,9 @@ PHASE_MIN_SESSIONS = 10    # a market phase = a run of >= this many sessions wit
 PHASE_LOOKBACK = 10        # SPY's PHASE_LOOKBACK-session change keeping one sign
 PHASE_MIN_DATES = 5        # a phase needs this many entry dates to be scored
 
-YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d"
+# events=split + yahoo_splits.cleaned(trim=False): listed splits Yahoo left unadjusted are
+# applied before use (SPLIT-ADJ); nothing is cut (the study handles its own windows).
+YAHOO_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d&events=split"
 BENCH = ["SPY", "QQQ", "IWM"]
 TIMES = ["09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30",
          "13:00", "13:30", "14:00", "14:30", "15:00", "15:30"]
@@ -170,7 +175,8 @@ def fetch_daily(tickers, cache_dir: Path, max_age_hours=20, log=print) -> dict:
         for _ in range(3):
             try:
                 req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-                payload = json.load(urllib.request.urlopen(req, timeout=15))
+                payload = yahoo_splits.cleaned(json.load(urllib.request.urlopen(req, timeout=15)),
+                                               trim=False)
                 r = payload["chart"]["result"][0]
                 q = r["indicators"]["quote"][0]
                 tz = timezone(timedelta(seconds=r.get("meta", {}).get("gmtoffset", -18000)))
