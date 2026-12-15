@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.14.11",
+  "current": "2026.12.15",
   "releases": [
+    {
+      "version": "2026.12.15",
+      "date": "2026-12-15",
+      "title": "Closest ETFs for every industry and theme",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes: Ranks rows name the ETF that best tracks each theme or industry",
+        "Themes: open a basket on Radar to see its 3 closest ETFs, with r (fit) and β",
+        "Lookup: Inside <industry> lists its closest ETFs; tap one to look it up"
+      ]
+    },
     {
       "version": "2026.12.14.11",
       "date": "2026-12-14",
