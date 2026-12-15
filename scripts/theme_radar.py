@@ -52,6 +52,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
     BASKET_TYPE_INDUSTRY, BASKET_TYPE_THEME, MEMBERS_JSON, THEME_MEMBERS_JSON, THEMES_DIR,
@@ -67,7 +68,9 @@ SCHEMA = 4  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
-CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1d"
+# events=split lists splits so bars_from_chart can apply the ones Yahoo left unadjusted
+# (SPLIT-ADJ, scripts/yahoo_splits.py; SPWR's 1:35 read as +4,200% in a day before).
+CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1d&events=split"
 # RANGE — history per symbol. 2 years leaves ~370 sessions before the oldest written session,
 # so the 150-day EMA's seed weight is (149/151)^370 ≈ 0.7%.
 RANGE = "2y"
@@ -145,8 +148,15 @@ MIN_SESSION_PRICED_SHARE = 0.5
 
 
 # ── Fetch ───────────────────────────────────────────────────────────────────
-def bars_from_chart(payload: dict) -> pd.DataFrame | None:
-    """PURE. v8 chart payload → DataFrame[close, volume] indexed by ET session date, or None."""
+def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | None:
+    """PURE. v8 chart payload → DataFrame[close, volume] indexed by ET session date, or None.
+
+    Cleaned first (yahoo_splits.clean_chart, SPLIT-ADJ): listed splits Yahoo left unadjusted
+    are applied; a bad-data jump (no listed split, no volume) starts the bars after it. When
+    `log` is a list, the clean-up info is appended to it if anything changed."""
+    payload, info = yahoo_splits.clean_chart(payload)
+    if log is not None and (info["splits"] or info["cut"]):
+        log.append(info)
     try:
         res = payload["chart"]["result"][0]
         q = res["indicators"]["quote"][0]
@@ -250,13 +260,21 @@ def fetch_bars(symbols: list[str], cache_dir: Path | None = None, workers=FETCH_
                get_json=_get_json, throttle: Throttle | None = None) -> dict[str, pd.DataFrame]:
     throttle = throttle or Throttle()
     out = {}
+    fixed = []
     with ThreadPoolExecutor(max_workers=workers) as ex:
         for sym, payload in zip(symbols, ex.map(
                 lambda s: fetch_one(s, get_json=get_json, cache_dir=cache_dir, throttle=throttle),
                 symbols)):
-            df = bars_from_chart(payload) if payload else None
+            log = []
+            df = bars_from_chart(payload, log) if payload else None
             if df is not None:
                 out[sym] = df
+            fixed += [(sym, x) for x in log]
+    for sym, info in fixed:
+        for sp in info["splits"]:
+            print(f"  [split] {sym}: applied Yahoo's unadjusted {sp['ratio']} split of {sp['date']}")
+        if info["cut"]:
+            print(f"  [split] {sym}: bad-data jump on {info['cut']['date']}; bars start there")
     return out
 
 
