@@ -110,3 +110,23 @@ don't size on it. It supports showing the group context next to a stock, not a s
   Today tape states.
 - LEADERS-IPO: a screen for stocks with < 1 year of prices (new issues), which the template can't read.
 - LEADERS-PICKS: show a pick's industry "N of M pass the template" on Picks rows (display only).
+
+## Market line history, Dec 2022 – Dec 2026 (owner question, 2026-12-15)
+
+Owner asked whether the market line (stocks passing the trend template) goes back before June, and whether it is
+worth charting against the indices. Fetched 5 years of Yahoo daily closes for the 2,083 industry members plus
+SPY/QQQ/IWM and ran the same `trend_template()` code. The template needs 253 + 21 sessions, so the line starts
+2022-12-15. Chart (owner's Artifact): "Trend template count vs the indices, 2022–2026". Script:
+`knowledge/leaders-history/build_template_history.py`; month table: `template_monthly_2022-2026.csv`.
+
+- **Survivorship:** today's member list is used for every date, so older years hold companies that grew into the
+  top 40 and miss ones that shrank or delisted. Older counts likely read high. Treat level comparisons across years
+  loosely; month-to-month changes are less affected.
+- Range: high 26.1% (2024-08-30), low 1.6% (2025-04-08, the tariff selloff). Dec 2024 fell 24.9% → 14.5% in a month
+  in which SPY fell only 2.7% (IWM −8.6%).
+- **It tracks small caps / breadth more than QQQ.** Correlation of the monthly change in % passing with the month
+  return: IWM 0.77, SPY 0.71, QQQ 0.49 (weekly: 0.77 / 0.73 / 0.60).
+- Divergences worth knowing: May 2026 QQQ +10.6% while % passing fell 4.1 pts; Aug–Sep 2026 QQQ +4.2% / +3.2% while
+  it fell 4.2 / 3.4 pts (narrow, mega-cap-led tape). Oct 2026 the opposite: QQQ −6.7%, % passing +5.2 pts.
+- Research only. Nothing from this goes into app copy (facts-not-advice rule). A history chart in the app is a
+  separate owner decision (SPRINT LEADERS-TAPE).

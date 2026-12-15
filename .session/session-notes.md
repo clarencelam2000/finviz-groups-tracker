@@ -1079,5 +1079,13 @@ groups they're in, like Minervini); work autonomously, surprise with something h
 - Guide `leaders` (+ moaty-metrics), README/CLAUDE.md constants, release 2026.12.15, sw v150.
 - Tests: `tests/test_pwa_leaders.py` (6 Node + 2 Playwright), `tests/test_theme_radar.py` (+7), `tests/test_analyze_leaders.py`.
 
+**Follow-up (owner questions, same PR):**
+- Radar name fields `ttm` (which of the 8 checks pass, bitmask) and `tts` (sessions in a row passing). Leaders: "What's the
+  trend template?" panel with a count per check, "Trend template ≥ Any/6/7/8" and "Passing ≤ 5/10/20d" pills (replaces
+  the on/off toggle; saved prefs from the first version fall back to 8 of 8), "/8" column + passing-streak in Stocks,
+  amber "Nd" on chips for fresh passers. Lookup names the missed checks. sw v151, one bullet folded into 2026.12.15.
+- History Dec 2022 → Dec 2026 of the market line vs SPY/QQQ/IWM (5y Yahoo fetch, today's members = survivorship):
+  owner Artifact + `knowledge/leaders-bottom-up-2026-12.md` § Market line history. Tracks IWM (r 0.77) more than QQQ (0.49).
+
 **Next:** LEADERS-LIVE (tonight's run: schema 4, Leaders fills, check for the thin-session warning), LEADERS-TAPE (owner yes),
 LEADERS-PICKS, LEADERS-IPO.
