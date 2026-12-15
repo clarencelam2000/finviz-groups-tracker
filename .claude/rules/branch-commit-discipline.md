@@ -276,7 +276,7 @@ A working block ends when you push a commit, finish a feature slice, or are abou
 
 > These files live in `.session/` (not `.claude/`) so Claude can edit them without permission prompts.
 
-**`.session/session-notes.md`** — **append** a new `---` delimited block. Header: `## YYYY-MM-DD — <workstream description>` (use the workstream topic, not the branch name — branches are ephemeral). Include: status (safe-to-close or blocking-on), what landed, any blockers, next steps. Do NOT replace existing entries. The file holds the last 4 sessions; a human reviewer periodically moves older entries to `.session/archive/session-notes-archive.md` — you don't manage the archive.
+**`.session/notes/YYYY-MM-DD-<topic>.md`** — **add a new file** (one per session or PR; NOTES-PER-PR, 2026-12-15). First line: `## YYYY-MM-DD — <workstream description>` (use the workstream topic, not the branch name — branches are ephemeral). Include: status (safe-to-close or blocking-on), what landed, any blockers, next steps. Edit only your own file, never another session's. `.session/session-notes.md` is now a pointer; adding an entry there fails `tests/test_repo_guards.py`.
 
 **`.session/WORK_LOG.md`** — retired, do not update.
 
@@ -284,7 +284,7 @@ A working block ends when you push a commit, finish a feature slice, or are abou
 
 ### Session-end checklist
 - [ ] All working changes committed and pushed
-- [ ] `session-notes.md` — new entry appended (date + workstream header, status, what landed, next steps)
+- [ ] `.session/notes/` — your new notes file added (date + workstream header, status, what landed, next steps)
 - [ ] `SPRINT.md` board reflects current task states
 - [ ] **PR open for every commit on the branch** — run `git log --oneline origin/claude/elegant-babbage-hlxnfy..HEAD` to confirm nothing is stranded
 - [ ] `git status` clean — no untracked files containing work
@@ -307,7 +307,7 @@ A working block ends when you push a commit, finish a feature slice, or are abou
 **Never push session-notes commits to a feature branch after its last PR is already merged.**
 Commits pushed after the last PR is merged are stranded — they sit on the feature branch but have no path into the base branch.
 
-**Rule:** Update `session-notes.md` (and `SPRINT.md`) *before* merging the last PR of a session. Either:
+**Rule:** Add your `.session/notes/` file (and update `SPRINT.md`) *before* merging the last PR of a session. Either:
 - Include the notes update in the last substantive PR (commit it, then merge), or
 - Open an immediate follow-up chore PR for the notes commit before ending the session
 
@@ -354,4 +354,4 @@ When wrapping up, Claude should explicitly say one of:
 - **"Safe to close"** — everything is committed, pushed, PR is open, no open threads
 - **"Don't close yet"** — state specifically what's unfinished or what needs their input first
 
-This is also reflected in the `session-notes.md` Current Status block so the next session can orient instantly.
+This is also reflected in the Status line of your `.session/notes/` file so the next session can orient instantly.
