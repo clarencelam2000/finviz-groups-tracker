@@ -78,7 +78,7 @@ def closes_from_chart(payload, date_str, n=CLOSE_SPARK_BARS, min_bars=CLOSE_SPAR
     (yahoo_splits.cleaned).
     """
     try:
-        res = yahoo_splits.cleaned(payload)["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload, through=date_str)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         closes = res["indicators"]["quote"][0].get("close") or []
         offset = int(res.get("meta", {}).get("gmtoffset") or 0)
@@ -143,7 +143,7 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
             # Separate guard: an ATRP parse error on an odd payload must not blank close_spark
             # (which drives the burst penalty) or count as an endpoint failure.
             try:
-                _clean, info = yahoo_splits.clean_chart(payload)
+                _clean, info = yahoo_splits.clean_chart(payload, through=date_str)
                 for sp in info["splits"]:
                     print(f"  [warn] {t}: applied Yahoo's unadjusted {sp['ratio']} split of {sp['date']}")
                 if info["cut"]:
@@ -200,7 +200,7 @@ def ohlc_from_chart(payload, date_str):
     ON or before `date_str`, oldest first. Bars with any null field are skipped.
     Returns [] on a malformed payload. Splits/bad data cleaned first (yahoo_splits.cleaned)."""
     try:
-        res = yahoo_splits.cleaned(payload)["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload, through=date_str)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         q = res["indicators"]["quote"][0]
         highs, lows, closes = q.get("high") or [], q.get("low") or [], q.get("close") or []
@@ -341,7 +341,7 @@ def daily_closes_from_chart(payload, before_date):
     is the EMA as of yesterday's close — fixed before the open, not drifting with price.
     Returns [] on a malformed payload. Splits/bad data cleaned first (yahoo_splits.cleaned)."""
     try:
-        res = yahoo_splits.cleaned(payload)["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload, before=before_date)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         closes = res["indicators"]["quote"][0].get("close") or []
         offset = int(res.get("meta", {}).get("gmtoffset") or 0)

@@ -189,3 +189,25 @@ def test_research_parsers_apply_splits_without_cutting():
     assert (df["close"] / df["close"].shift(1)).dropna().min() > 0.85
     wbx = ar.bars_from_chart(_load("WBX"))
     assert len(wbx) == sum(1 for c in _closes(_load("WBX")) if c is not None)   # trim=False
+
+
+def test_a_jump_after_the_read_date_does_not_cut_a_past_rerun():
+    """Review fix: a --date re-run for day D must not lose D's bars to a later bad-data jump."""
+    import price_history as ph
+    p = _load("WBX")
+    r = p["chart"]["result"][0]
+    dates = [ys._local_date(t, r["meta"]["gmtoffset"]) for t in r["timestamp"]]
+    jump = dates.index("2025-07-03")
+    d = dates[jump - 3]
+    assert ys.clean_chart(p, through=d)[1]["cut"] is None
+    assert ys.clean_chart(p, before=dates[jump])[1]["cut"] is None
+    assert ys.clean_chart(p, through=dates[jump])[1]["cut"]["date"] == "2025-07-03"
+    assert ph.closes_from_chart(p, d) != ""
+    assert ph.ohlc_from_chart(p, d)[-1][0] == d
+
+
+def test_break_start_ignores_null_close_bars_in_the_baseline():
+    # 12 null-close bars inside the 20-bar window must not make a heavy-volume jump look stale
+    closes = [10.0] * 10 + [None] * 12 + [10.0] * 10 + [30.0]
+    vols = [100] * 10 + [None] * 12 + [100] * 10 + [5000]
+    assert ys.break_start(closes, vols) == 0

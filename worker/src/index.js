@@ -288,7 +288,7 @@ export function splitAdjustChart(payload) {
   const dates = ts.map(t => localDate(t, off));
   const open = q.open || [];
   const todo = [];
-  const events = Object.values(evs).map(e => ({
+  const events = Object.values(evs).filter(e => e && isFinite(Number(e.date))).map(e => ({
     d: localDate(Number(e.date), off), n: Number(e.numerator), den: Number(e.denominator),
     ratio: e.splitRatio || `${e.numerator}:${e.denominator}`,
   })).filter(e => e.n > 0 && e.den > 0 && e.n !== e.den && isFinite(e.n / e.den)).sort((a, b) => (a.d < b.d ? -1 : 1));
@@ -323,9 +323,10 @@ export function splitAdjustChart(payload) {
 
 // PURE. Yahoo chart JSON → { d:[YYYY-MM-DD], o, h, l, c, v } oldest first, exchange-local
 // dates (timestamp + gmtoffset), bars with a null close dropped. null on a malformed payload.
-// Listed splits Yahoo left unadjusted are applied first (splitAdjustChart).
-export function barsFromChart(payload) {
-  payload = splitAdjustChart(payload).payload;
+// Listed splits Yahoo left unadjusted are applied first (splitAdjustChart) unless
+// { adjust: false } says the caller already did.
+export function barsFromChart(payload, { adjust = true } = {}) {
+  if (adjust) payload = splitAdjustChart(payload).payload;
   let res;
   try { res = payload.chart.result[0]; } catch (_) { return null; }
   if (!res || !Array.isArray(res.timestamp)) return null;
@@ -374,9 +375,9 @@ async function handleBars(url, request) {
   }
   let bars, splits = [];
   try {
-    const raw = await resp.json();
-    splits = splitAdjustChart(raw).splits;   // listed for the PWA's note; barsFromChart applies them
-    bars = barsFromChart(raw);
+    const adj = splitAdjustChart(await resp.json());
+    splits = adj.splits;   // listed for the PWA's note
+    bars = barsFromChart(adj.payload, { adjust: false });
   } catch (_) { bars = null; }
   if (!bars) return jsonResponse({ error: 'no_bars' });
   const out = new Response(JSON.stringify({ symbol, bars, splits, fetched_at: new Date().toISOString() }), {

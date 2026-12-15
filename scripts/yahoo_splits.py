@@ -145,24 +145,24 @@ def break_is_real(volumes, closes, i, ratio_x=BREAK_REAL_VOLUME_X,
 
 def break_start(closes, volumes=None, ratio=PRICE_BREAK_RATIO) -> int:
     """PURE. Index of the first bar to keep: the bar AT the newest bad-data jump (the first
-    bar on the new basis), or 0 when there is none. `closes` may
-    hold None (skipped: a jump is measured between the nearest priced bars)."""
-    prev = None  # index of the nearest priced bar after the one being looked at
-    for k in range(len(closes) - 1, -1, -1):
-        c = closes[k]
-        if c is None or c <= 0:
-            continue
-        if prev is not None:
-            r = closes[prev] / c
-            if (r > ratio or r < 1 / ratio) and not break_is_real(volumes, closes, prev):
-                return prev
-        prev = k
+    bar on the new basis), or 0 when there is none. Bars with no close (None/≤0) are left out
+    before anything is measured, both for the jump and for the volume baseline, the same as
+    the PWA (whose /bars drops them), so the two cut on the same bar."""
+    keep = [k for k, c in enumerate(closes) if c is not None and c > 0]
+    cl = [closes[k] for k in keep]
+    vol = [volumes[k] if k < len(volumes) else None for k in keep] if volumes else None
+    for j in range(len(cl) - 1, 0, -1):
+        r = cl[j] / cl[j - 1]
+        if (r > ratio or r < 1 / ratio) and not break_is_real(vol, cl, j):
+            return keep[j]
     return 0
 
 
-def clean_chart(payload, trim=True):
+def clean_chart(payload, trim=True, through=None, before=None):
     """PURE. → (payload, info). Step 1 (listed splits Yahoo left unadjusted) always; step 2
-    (cut at the newest bad-data jump) when `trim`. `payload` is a deep copy when anything
+    (cut at the newest bad-data jump) when `trim`. `through` / `before` (YYYY-MM-DD) limit the
+    jumps step 2 looks at to bars dated on/before `through` or strictly before `before`, so a
+    `--date` re-run for a past day is never cut by a jump that came after it. `payload` is a deep copy when anything
     changed, else the input itself. info = {"splits": [{"date", "ratio", "factor"}],
     "cut": {"date", "from", "to"} or None}. A malformed payload comes back untouched."""
     info = {"splits": [], "cut": None}
@@ -184,12 +184,12 @@ def clean_chart(payload, trim=True):
             continue
         if not i:
             continue  # split after the last bar or on/before the first: one basis only
-        before = next((closes[k] for k in range(i - 1, -1, -1) if closes[k] is not None), None)
+        prior = next((closes[k] for k in range(i - 1, -1, -1) if closes[k] is not None), None)
         k = next((k for k in range(i, len(closes)) if closes[k] is not None), None)
-        if before is None or k is None:
+        if prior is None or k is None:
             continue
         after = opens[k] if k < len(opens) and opens[k] is not None else closes[k]
-        if is_unadjusted(before, after, factor):
+        if is_unadjusted(prior, after, factor):
             todo.append((i, factor, ratio, day))
 
     out = payload
@@ -213,7 +213,10 @@ def clean_chart(payload, trim=True):
     if trim:
         ores, oq = _result(out)
         cl = oq.get("close") or []
-        cut = break_start(cl, oq.get("volume"))
+        n = len(cl)
+        if through is not None or before is not None:
+            n = sum(1 for d in dates if (through is None or d <= through) and (before is None or d < before))
+        cut = break_start(cl[:n], (oq.get("volume") or [])[:n])
         if cut:
             prev = next(cl[k] for k in range(cut - 1, -1, -1) if cl[k] is not None)
             info["cut"] = {"date": dates[cut], "from": prev, "to": cl[cut]}
@@ -230,6 +233,6 @@ def clean_chart(payload, trim=True):
     return out, info
 
 
-def cleaned(payload, trim=True):
+def cleaned(payload, trim=True, through=None, before=None):
     """PURE. clean_chart() without the info."""
-    return clean_chart(payload, trim)[0]
+    return clean_chart(payload, trim, through, before)[0]

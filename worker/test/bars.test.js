@@ -96,3 +96,11 @@ describe('splitAdjustChart', () => {
     expect(splitAdjustChart(p)).toEqual({ payload: p, splits: [] });
   });
 });
+
+describe('splitAdjustChart edge cases', () => {
+  it('skips a split event with no date instead of throwing', () => {
+    const p = fx('EMBJ');
+    p.chart.result[0].events.splits.bad = { numerator: 2, denominator: 1 };
+    expect(splitAdjustChart(p).splits.map(s => s.d)).toEqual(['2026-11-16']);
+  });
+});
