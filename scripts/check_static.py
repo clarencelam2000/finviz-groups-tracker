@@ -17,7 +17,9 @@ CTRL-BYTES (2026-12-15): a raw NUL or other control byte makes search tools trea
 as binary. docs/index.html had 4 NUL bytes (chip placeholders, since 2026-06-09): ripgrep, and
 the search tools agents use, stopped reading it at byte 145,455 (about line 1,929 of 14,530),
 so most of the app was invisible to a repo search. Write the escape (`\u0000` in JS) instead
-of the byte; the string is the same at runtime.
+of the byte; the string is the same at runtime. ESC (\x1b, ANSI colour in a log) counts too:
+don't commit coloured logs. Binary files are skipped by suffix (BINARY_SUFFIXES); add a new
+binary type there.
 
 Exit 0 = all pass, 1 = any failure, 2 = node not installed.
 """
@@ -25,6 +27,7 @@ Exit 0 = all pass, 1 = any failure, 2 = node not installed.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -70,15 +73,19 @@ def node_check(code: str, label: str, node: str) -> str | None:
 CONTROL_BYTES_RE = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 # Tracked files that are binary on purpose and are not scanned.
 BINARY_SUFFIXES = (".gz", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".woff", ".woff2",
+                   ".ttf", ".otf", ".xlsx", ".mp4", ".webm", ".wasm", ".svgz",
                    ".parquet", ".db", ".pdf", ".zip")
 
 
 def tracked_files(root: Path = ROOT) -> list[Path]:
-    """Files git tracks under root (empty list outside a git checkout)."""
-    r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True)
+    """Files git tracks under root (empty list outside a git checkout or without git)."""
+    try:
+        r = subprocess.run(["git", "-C", str(root), "ls-files", "-z"], capture_output=True)
+    except FileNotFoundError:
+        return []
     if r.returncode != 0:
         return []
-    return [root / p.decode() for p in r.stdout.split(b"\0") if p]
+    return [root / os.fsdecode(p) for p in r.stdout.split(b"\0") if p]
 
 
 def control_byte_errors(paths: list[Path], root: Path = ROOT) -> list[str]:
@@ -127,7 +134,10 @@ def run(docs: Path = DOCS) -> list[str]:
 
 
 def main() -> int:
-    ctrl = control_byte_errors(tracked_files())
+    tracked = tracked_files()
+    if not tracked:
+        print("check_static: control-byte scan skipped (not a git checkout)")
+    ctrl = control_byte_errors(tracked)
     try:
         errors = ctrl + run()
     except FileNotFoundError as e:
