@@ -27,5 +27,6 @@ files: board renders, no overflow, pills/sorts, Lookup SMH/MORT blocks, ETF boar
 `test_pwa_inline_handlers`: an inline `openThemesView` call (IIFE scope) → `window.__openEtfBoard`.
 
 **Review (subagent):** fixed — feed/freshness tests need listed files to exist (etf_board held back), `tracks` now drops baskets where SPY fits better before the top-3 cut, saved 'closest' pill falls back to All without basket data, "N ranked" counts only ETFs priced today.
+CI caught one more: `test_pwa_leaders` slices the script up to `    window.__openRadar`, so `window.__openEtfBoard` moved next to `etfTracksHtml`. All CI checks green after that.
 
 **Next:** ETF-BOARD-FEED, ETF-BOARD-LIVE, BASKET-ETF-UNIVERSE-2, BASKET-ETF-PICKS (owner yes on placement).
