@@ -790,7 +790,7 @@
       basketEtfs: null,         // BASKET-ETF: basket_etfs.json (null = not loaded, false = failed)
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
       radarKind: 'industry',    // 'industry' | 'theme' (session-only)
-      radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'name' (saved, RADAR_PREFS_KEY)
+      radarSort: 'burst',       // 'burst' | 'surge' | 'bonde' | 'lead' | 'ret' | 'name' (saved, RADAR_PREFS_KEY)
       radarTrader: 'all',       // 'all' or a RADAR_TRADERS id (saved, RADAR_PREFS_KEY)
       themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' (saved, RADAR_PREFS_KEY)
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
@@ -894,6 +894,18 @@
     const RADAR_NEW_WAVE_SESSIONS = 5;
     const RADAR_LIST_MAX = 25;
     const RADAR_LIQUID_M = 500;
+    // RADAR-ORDER (2026-12-15, owner: weak Semis / Life Insurance sat at the top on one or two
+    // movers). Order of the count sorts (⚡ ◆ ★ Leading %), `radarOrder()`:
+    //  - RADAR_RET_SESSIONS: the basket-index return window shown on each row and used below (21 = 1M).
+    //  - RADAR_WEAK_LAG_SHARE: a group "fails both" (owner rule: prune only when a group fails
+    //    relative strength AND absolute trend) when its RADAR_RET_SESSIONS return is below the
+    //    median group's AND more than this share of its stocks are on the Lagging list (below the
+    //    50 & 150 EMA). Those groups sort after every other group (demoted, never hidden).
+    //  - RADAR_SORT_MIN_NAMES: Leading % and 1M sorts put groups with fewer stocks read than this
+    //    last (4 of 4 Leading is 100% on four names). Same floor as Participation's smallest pill.
+    const RADAR_RET_SESSIONS = 21;
+    const RADAR_WEAK_LAG_SHARE = 0.5;
+    const RADAR_SORT_MIN_NAMES = 8;
     // THEME-RADAR-INTRO (2026-12-14): who each Radar read comes from. `cols` = the count
     // columns shown when that trader is picked (Minervini = all: his idea is the counting
     // itself); `sort` = the sort that pick applies. Copy is attribution, not advice.
@@ -3851,6 +3863,35 @@
       return `wave since ${fmtD(dates[f.waveStart])} · ${f.waveDays} burst day${f.waveDays === 1 ? '' : 's'} · ${when}`;
     }
 
+    // Pure: a basket's return over the last `n` sessions of its `idx` line, in %, or null.
+    function basketReturn(b, n) {
+      const x = (b && b.idx) || [], L = x.length - 1;
+      if (L - n < 0) return null;
+      const a = x[L], z = x[L - n];
+      return a === null || a === undefined || !z ? null : (a / z - 1) * 100;
+    }
+    // Pure: order Radar rows [{name, b, f}] for one sort; sets r.ret, r.weak, r.small on each.
+    // weak = return below the median group's AND most stocks Lagging → after every other group.
+    // Then (Leading % / 1M only) groups under minNames stocks last, then the sort's own value;
+    // ties: groups with minNames+ stocks first, then the better 1M return, then A–Z.
+    function radarOrder(rows, sortKey, opts = {}) {
+      const win = opts.win ?? RADAR_RET_SESSIONS, minNames = opts.minNames ?? RADAR_SORT_MIN_NAMES;
+      rows.forEach(r => { r.ret = basketReturn(r.b, win); });
+      const rets = rows.map(r => r.ret).filter(v => v !== null).sort((a, z) => a - z);
+      const m = rets.length, med = !m ? null : m % 2 ? rets[(m - 1) / 2] : (rets[m / 2 - 1] + rets[m / 2]) / 2;
+      rows.forEach(r => {
+        const f = r.f;
+        r.weak = med !== null && r.ret !== null && r.ret < med && !!f.leadN && f.lag !== null && f.lag / f.leadN > RADAR_WEAK_LAG_SHARE;
+        r.small = !f.leadN || f.leadN < minNames;
+      });
+      if (sortKey === 'name') return rows.sort((a, z) => a.name.localeCompare(z.name));
+      const NONE = -1e9, ret = r => r.ret ?? NONE;
+      const val = r => sortKey === 'lead' ? (r.f.leadN ? r.f.lead / r.f.leadN : -1) : sortKey === 'ret' ? ret(r) : (r.f[sortKey] ?? -1);
+      const demoteWeak = sortKey !== 'ret', demoteSmall = sortKey === 'lead' || sortKey === 'ret';
+      return rows.sort((a, z) => (demoteWeak ? a.weak - z.weak : 0) || (demoteSmall ? a.small - z.small : 0)
+        || (val(z) - val(a)) || (a.small - z.small) || (ret(z) - ret(a)) || a.name.localeCompare(z.name));
+    }
+
     // Name facts for today from radar_recent.json's positional `names` table.
     function radarName(data, sym) {
       // names are keyed by the Yahoo symbol (BRK.B → BRK-B)
@@ -3963,12 +4004,9 @@
       }
       const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
       const L = dates.length - 1;
-      const rows = Object.entries(baskets).map(([name, b]) => ({ name, b, f: radarFacts(b) }));
-      if (state.radarSort !== 'name' && !cols.has(state.radarSort)) state.radarSort = trader ? trader.sort : 'burst';
+      if (!['name', 'ret'].includes(state.radarSort) && !cols.has(state.radarSort)) state.radarSort = trader ? trader.sort : 'burst';
       const sortKey = state.radarSort;
-      const val = r => sortKey === 'lead' ? (r.f.leadN ? r.f.lead / r.f.leadN : -1) : (r.f[sortKey] ?? -1);
-      rows.sort((a, c) => sortKey === 'name' ? a.name.localeCompare(c.name)
-        : (val(c) - val(a)) || ((c.f.surge ?? 0) - (a.f.surge ?? 0)) || a.name.localeCompare(c.name));
+      const rows = radarOrder(Object.entries(baskets).map(([name, b]) => ({ name, b, f: radarFacts(b) })), sortKey);
 
       // New waves: first burst day within RADAR_NEW_WAVE_SESSIONS, after a quiet stretch.
       const waves = radarNewWaves(data, kind);
@@ -3990,8 +4028,17 @@
         return `<span class="w-12 flex h-2 rounded overflow-hidden bg-slate-700" title="Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}"><span class="bg-emerald-500" style="width:${pc(f.lead)}%"></span><span class="bg-slate-500" style="width:${pc(f.mid)}%"></span><span class="bg-red-500/80" style="width:${pc(f.lag)}%"></span></span>`;
       };
       const waveLine = f => radarWaveText(f, dates);
-      const list = shown.map(r => {
+      const retTxt = v => v === null ? '' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+      const retCls = v => v > 0 ? 'text-emerald-400/90' : v < 0 ? 'text-red-400/90' : 'text-slate-400';
+      // Divider where the demoted groups start (only the first time, and only if any rank above it).
+      const weakSplit = sortKey !== 'name' && sortKey !== 'ret' ? shown.findIndex(r => r.weak) : -1;
+      const smallSplit = sortKey === 'lead' || sortKey === 'ret' ? shown.findIndex(r => r.small && !r.weak) : -1;
+      const divider = txt => `<div class="radar-demote-line text-[10px] text-slate-500 pt-2 pb-1 border-b border-slate-700/50">${txt}</div>`;
+      const list = shown.map((r, i) => {
         const f = r.f, isOpen = open.has(r.name);
+        const lagTxt = f.leadN ? `${f.lag} of ${f.leadN} Lagging` : '';
+        const pre = i > 0 && i === weakSplit ? divider(`Below: 1M under the median group's and over ${Math.round(RADAR_WEAK_LAG_SHARE * 100)}% of stocks Lagging`)
+          : i > 0 && i === smallSplit ? divider(`Below: under ${RADAR_SORT_MIN_NAMES} stocks read`) : '';
         const detail = isOpen ? `
           <div class="pt-2 pb-1">
             ${radarChart(r.b, dates)}
@@ -4000,11 +4047,11 @@
             ${basketEtfHtml(kind, r.name)}
             <div class="text-[0.6rem] text-slate-500 mt-1.5">3-day % on each chip · largest $ volume first · bright = $${RADAR_LIQUID_M}M+/day · tap to look up</div>
           </div>` : '';
-        return `
-          <div class="radar-row border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}">
+        return `${pre}
+          <div class="radar-row border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}" data-weak="${r.weak ? 1 : 0}">
             <button class="radar-row-btn w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${isOpen}">
               <div class="flex-1 min-w-0">
-                <div class="text-xs text-slate-200 truncate">${escapeHtml(r.name)}</div>
+                <div class="text-xs ${r.weak ? 'text-slate-400' : 'text-slate-200'} truncate">${escapeHtml(r.name)}${r.ret !== null ? ` <span class="radar-ret text-[10px] ${retCls(r.ret)}" title="basket return, last ${RADAR_RET_SESSIONS} sessions">${retTxt(r.ret)} 1M</span>` : ''}${r.weak && lagTxt ? ` <span class="text-[10px] text-slate-500">· ${lagTxt}</span>` : ''}</div>
                 <div class="text-[10px] ${f.waveOpen ? 'text-amber-300/80' : 'text-slate-500'} truncate">${f.n} names · ${waveLine(f)}</div>
               </div>
               ${cols.has('burst') ? `<span class="w-7 text-right text-xs font-medium ${numCls(f.burst, 'text-amber-400')}">${fmtN(f.burst)}</span>` : ''}
@@ -4024,7 +4071,7 @@
         cols.has('lead') ? `bar = <span class="text-emerald-400">Leading</span> / Mediocre / <span class="text-red-400">Lagging</span> by the 50 & 150 EMA` : '',
       ].filter(Boolean).join(' · ');
       const sortBtns = [cols.has('burst') ? sortBtn('burst', '⚡') : '', cols.has('surge') ? sortBtn('surge', '◆') : '',
-        cols.has('bonde') ? sortBtn('bonde', '★') : '', cols.has('lead') ? sortBtn('lead', 'Leading %') : '', sortBtn('name', 'A–Z')].join('');
+        cols.has('bonde') ? sortBtn('bonde', '★') : '', cols.has('lead') ? sortBtn('lead', 'Leading %') : '', sortBtn('ret', '1M'), sortBtn('name', 'A–Z')].join('');
       const heads = (cols.has('burst') ? '<span class="w-7 text-right">⚡</span>' : '') + (cols.has('surge') ? '<span class="w-7 text-right">◆</span>' : '')
         + (cols.has('bonde') ? '<span class="w-7 text-right">★</span>' : '') + (cols.has('lead') ? '<span class="w-12 text-center">L/M/G</span>' : '');
       container.innerHTML = `
@@ -4043,6 +4090,7 @@
           </div>
           ${list}
           ${shown.length < rows.length ? `<button class="radar-more-btn w-full text-xs text-sky-400 pt-2">Show all ${rows.length}</button>` : ''}
+          <div class="text-[0.6rem] text-slate-500 mt-2">1M = basket return over the last ${RADAR_RET_SESSIONS} sessions (median stock's daily move). ${sortKey === 'name' || sortKey === 'ret' ? '' : 'Groups with a 1M return under the median group\'s and most stocks Lagging sort after the rest; ties go to the better 1M.'}</div>
         </div>`;
       wire();
     }
@@ -4052,7 +4100,7 @@
     function loadRadarPrefs() {
       try {
         const p = JSON.parse(localStorage.getItem(RADAR_PREFS_KEY) || '{}');
-        if (['burst', 'surge', 'bonde', 'lead', 'name'].includes(p.sort)) state.radarSort = p.sort;
+        if (['burst', 'surge', 'bonde', 'lead', 'ret', 'name'].includes(p.sort)) state.radarSort = p.sort;
         if (p.trader === 'all' || RADAR_TRADERS.some(t => t.id === p.trader)) state.radarTrader = p.trader;
         if (['radar', 'participation', 'ranks', 'leaders'].includes(p.view)) state.themesView = p.view;
       } catch (_) {}

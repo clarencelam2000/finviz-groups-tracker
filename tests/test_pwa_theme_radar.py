@@ -209,7 +209,7 @@ def test_trader_filter_sort_and_prefs_persist(static_server):
         # Martin Luk: only the Leading/Lagging read, sorted by Leading %, no burst waves strip
         page.click('.radar-trader-btn[data-trader="luk"]')
         sorts = page.eval_on_selector_all(".radar-sort-btn", "els => els.map(e => e.dataset.sort)")
-        assert sorts == ["lead", "name"]
+        assert sorts == ["lead", "ret", "name"]  # 1M sort (RADAR-ORDER) is on every trader
         assert page.eval_on_selector(".radar-sort-btn.bg-slate-600", "e => e.dataset.sort") == "lead"
         assert page.locator(".radar-wave-chip").count() == 0
         assert "Martin Luk" in page.inner_text(".radar-trader-note")

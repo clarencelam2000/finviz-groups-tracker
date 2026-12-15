@@ -7,6 +7,8 @@
 ## Board
 
 ### 🔴 Backlog
+- **RADAR-SURGE-TREND** — ◆ volume surge (`theme_radar.name_flags` `surge` = 2× volume on any up close) counts heavy-volume bounces in downtrends: 11 of 29 ◆ stocks on 12/14 were below their 21 EMA and Lagging (BHF −18.5% in 3 days). Option: also require close > 21 EMA (same as ⚡). Needs a rerun of `analyze_theme_radar.py` (surge5 is the one read the study found worked) and owner yes. `knowledge/investigations/radar-weak-groups-on-top-2026-12-15.md`.
+- **RADAR-ORDER-LIVE** — after merge: Themes → Radar, Semiconductors and Insurance - Life sit below the "Below: 1M under the median…" line on ⚡ and Oliver Kell ◆; rows show "±x.x% 1M".
 - **BASKET-ETF-LIVE** — after the first nightly `theme_breadth.yml` run with the new step, check `data/themes/basket_etfs.json` landed and Themes → Ranks shows "ETF X" on rows.
 - **BASKET-ETF-PICKS** — show the Industry's closest ETF on Picks rows / Lookup ticker header (display only; needs owner yes on placement).
 - **BASKET-ETF-UNIVERSE** — widen `ETF_UNIVERSE` for the ~43 baskets with no ETF above r 0.8 / SPY (e.g. regional REIT, specialty retail sub-industries); measure, don't guess.
@@ -671,6 +673,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **RADAR-ORDER** (2026-12-15) — Radar count sorts demote groups failing both 1M vs median and trend (most stocks Lagging); 1M on rows + 1M sort; small baskets last on Leading %. Owner report: weak Semis / Life Insurance on top.
 - **BASKET-ETF** (2026-12-15) — closest-tracking ETFs per industry/theme (`scripts/basket_etfs.py`, `basket_etfs.json`), on Ranks/Radar/Lookup.
 
 | # | Task | Date |
