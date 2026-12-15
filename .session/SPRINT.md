@@ -7,6 +7,11 @@
 ## Board
 
 ### 🔴 Backlog
+- **RMVP-PICKS** — show the nearest live RMVP level on Picks / Morning rows without opening a chart (today it's only on charts + Lookup "This stock"). Needs the level per pick ticker: cheapest is to compute `rmvp.rmvp_levels` in `price_history.fetch_price_reads` (same Yahoo 1y payload as ATRP) into a DERIVED json beside `atrp_latest.json`. Touches the picks pipeline, so owner-tier review. Display only.
+- **RMVP-TICKET** — offer the RMVP level / coil low as a trigger / stop choice on the Morning trade ticket (today: prior-day High / Low). Owner's trading call on whether and how to default; see `knowledge/rmvp-study-2026-12.md` for what the R study measured.
+- **RMVP-SCAN** — per-stock RMVP facts in the theme radar (it already pulls 1y OHLC-close for ~2,300 stocks; `bars_from_chart` would keep high/low) → a Themes → Leaders filter "within N% under a live RMVP pivot" (+ on-21EMA flag). The tutorial's best case: a leader compressed on the 21EMA under a pivot. Radar schema bump; ~+40 KB.
+- **RMVP-SUPPORT** — the owner's brief lists a mirrored support-side RMVP (coil low as a level that survives) as an optional v2. Not built; owner's call.
+- **MA-TAG-50EMA** — the owner's locked tag spec includes the 50EMA; the chart draws 21EMA/50MA/200MA only, so 50EMA tags were left out. Add the line + tags if the owner wants them.
 - **RADAR-SURGE-TREND** — ◆ volume surge (`theme_radar.name_flags` `surge` = 2× volume on any up close) counts heavy-volume bounces in downtrends: 11 of 29 ◆ stocks on 12/14 were below their 21 EMA and Lagging (BHF −18.5% in 3 days). Option: also require close > 21 EMA (same as ⚡). Needs a rerun of `analyze_theme_radar.py` (surge5 is the one read the study found worked) and owner yes. `knowledge/investigations/radar-weak-groups-on-top-2026-12-15.md`.
 - **RADAR-ORDER-LIVE** — after merge: Themes → Radar, Semiconductors and Insurance - Life sit below the "Below: 1M under the median…" line on ⚡ and Oliver Kell ◆; rows show "±x.x% 1M".
 - **BASKET-ETF-LIVE** — after the first nightly `theme_breadth.yml` run with the new step, check `data/themes/basket_etfs.json` landed and Themes → Ranks shows "ETF X" on rows.
@@ -692,6 +697,8 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **RMVP-CHART** (2026-12-15) — the owner's locked RMVP pivots and MA tag / daily U&R reads (built Oct 2026 outside this repo) ported to `scripts/rmvp.py` / `scripts/ma_tags.py` + JS twins; drawn on every price chart (Lookup, card charts, Flip), "This stock" rows, Guide entries. Port = 0 mismatches vs the owner's original on 438 cases.
+- **RMVP-STUDY** (2026-12-15) — RMVP pivot-break entries (`rmvp`, `rmvp_pdl`, `rmvp5*`) added to the R-expectancy study; results in `knowledge/rmvp-study-2026-12.md`.
 - **RADAR-ORDER** (2026-12-15) — Radar count sorts demote groups failing both 1M vs median and trend (most stocks Lagging); 1M on rows + 1M sort; small baskets last on Leading %. Owner report: weak Semis / Life Insurance on top.
 - **BASKET-ETF** (2026-12-15) — closest-tracking ETFs per industry/theme (`scripts/basket_etfs.py`, `basket_etfs.json`), on Ranks/Radar/Lookup.
 - **ETF-BOARD** (2026-12-15) — Themes → ETFs board (~200 liquid ETFs ranked by 1W/1M/3M return with rank change, 21/50/200 flags, % off high, vs SPY, ≈ tracked group; `etf_board.json`), Lookup "Groups this ETF tracks", basket 1M on Radar's Closest ETFs, universe widened to ~250 by kind (`ETF_GROUPS`, BASKET-ETF-UNIVERSE), tie → more-traded ETF.
