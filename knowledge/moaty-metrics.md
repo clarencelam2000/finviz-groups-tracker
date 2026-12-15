@@ -209,6 +209,25 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
 - **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
 
+## ETF rotation chart (ETF-CHARTS, 2026-12-15)
+- **Source:** `data/themes/etf_board.json` closes (no new data). PWA `rotationPoints()`: RS = close ÷ SPY
+  close; RS-Ratio = 100 × EMA(RS, `ROTATION.ema` 10) ÷ SMA(RS, `ROTATION.sma` 40); RS-Momentum = 100 ×
+  RS-Ratio ÷ RS-Ratio `ROTATION.mom` (5) sessions earlier; tail = `ROTATION.tail` (5) points `ROTATION.step`
+  (5) sessions apart.
+- **Display:** Themes → ETFs → Show: Rotation. Sectors pill = the 11 SPDR sector funds (`ROTATION.sectors`);
+  any other set = the first `ROTATION.max` (12) rows of the list in its current sort. Tap a dot → Lookup.
+- **Limits:** an open approximation, not the licensed JdK RRG; the scale is relative to the dots shown
+  (axes fit the drawn set), so distances aren't comparable between two sets.
+- **User one-liner:** "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks."
+
+## Group vs its ETFs chart (ETF-CHARTS, 2026-12-15)
+- **Source:** `radar_recent.json` basket `idx` (median stock) + `etf_board.json` closes on the dates both
+  hold. PWA `etfBasketOverlay()` / `overlayLines()`: % change since the first of the last
+  `ETF_OVERLAY_SESSIONS` (63) sessions where every line is priced.
+- **Display:** Radar row detail and Lookup Inside (the group, its Closest ETFs, SPY dashed), Lookup on an
+  ETF (the ETF, the group it tracks best, SPY). No Guide entry of its own: it sits under Closest ETFs.
+- **Limits:** the basket line has no dividends or fees; ETFs are mostly cap-weighted, the basket equal-weight.
+
 ## Leaders — bottom-up screen (LEADERS, 2026-12-15)
 - **Source:** `scripts/theme_radar.py` (radar schema 4) adds per stock `rs`, `tt`, `h52`, `nh` to
   `radar_recent.json` `names`, and per basket per session `tt` (passing), `tt_n` (members with a

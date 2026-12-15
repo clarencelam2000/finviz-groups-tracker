@@ -13,6 +13,8 @@
 - **BASKET-ETF-PICKS** — show the Industry's closest ETF on Picks rows / Lookup ticker header (display only; needs owner yes on placement).
 - **ETF-BOARD-LIVE** — after merge + the first nightly `theme_breadth.yml` run: `data/themes/etf_board.json` landed (~130 KB, ~200 ETFs), `basket_etfs.json` is schema 2 (`etfs[T].tracks`), Themes → ETFs lists rows (not the wait line), Lookup SMH shows "Groups this ETF tracks". Check the step's runtime stays < 2 min (~250 Yahoo requests).
 - **ETF-BOARD-FEED** — once `data/themes/etf_board.json` exists on the default branch: add it to `build_signals.THEMES_FILES` (agent feed, minor bump) and a `check_freshness.STORES` entry (`as_of`, `READY_THEMES`). Held back in #554 because both tests require the listed file to be in the repo and the PR commits no data.
+- **ETF-CHARTS-LIVE** — after merge + tonight's `theme_breadth.yml` run: Themes → ETFs → Show: Rotation draws the 11 SPDRs (Sectors pill) and 12 dots for other sets; Radar row Semiconductors and Lookup SMH show the group-vs-ETF % chart. Needs `etf_board.json` (ETF-BOARD-LIVE).
+- **ETF-ROTATION-GROUPS** — the same rotation chart for industries/themes (radar basket `idx` vs SPY on Themes → Ranks), so a group and its ETF can be compared on one map. Idea, not started; display only.
 - **BASKET-ETF-UNIVERSE-2** — ~40 baskets still have no ETF above r 0.8 and SPY (Advertising Agencies, Tobacco, Staffing, Waste Management, Specialty Insurance...). Most have no liquid single-industry ETF; the measured widening (2026-12-15) only added 3. Re-measure on schema-3 radar data before adding more names; `knowledge/investigations/etf-universe-widen-2026-12-15.md`.
 
 > **Priority order (2026-09-27 triage):** see `planning/roadmap-triage-2026-09-27.md`. TL;DR: merge #425 → alpha-report rigor #401/#402/#403 → PICKS-4B #404 + #405 → WS5-7 #337 → #275 before the 2026-11-01 DST switch → AI-NEXT P2 → the rest.
@@ -684,6 +686,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 - **RADAR-ORDER** (2026-12-15) — Radar count sorts demote groups failing both 1M vs median and trend (most stocks Lagging); 1M on rows + 1M sort; small baskets last on Leading %. Owner report: weak Semis / Life Insurance on top.
 - **BASKET-ETF** (2026-12-15) — closest-tracking ETFs per industry/theme (`scripts/basket_etfs.py`, `basket_etfs.json`), on Ranks/Radar/Lookup.
 - **ETF-BOARD** (2026-12-15) — Themes → ETFs board (~200 liquid ETFs ranked by 1W/1M/3M return with rank change, 21/50/200 flags, % off high, vs SPY, ≈ tracked group; `etf_board.json`), Lookup "Groups this ETF tracks", basket 1M on Radar's Closest ETFs, universe widened to ~250 by kind (`ETF_GROUPS`, BASKET-ETF-UNIVERSE), tie → more-traded ETF.
+- **ETF-CHARTS** (2026-12-15) — Themes → ETFs Rotation view (open relative-rotation quadrants vs SPY, weekly tails, tap → Lookup; `ROTATION`), group-vs-its-ETFs % chart on Radar rows, Lookup Inside and Lookup on an ETF (`ETF_OVERLAY_SESSIONS`).
 
 | # | Task | Date |
 |---|------|------|
