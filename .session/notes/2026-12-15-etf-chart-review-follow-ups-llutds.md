@@ -14,3 +14,15 @@
 - The Rotation map has no numeric ticks beyond the list's Ratio/Mom values (axis titles only).
 - One console 404 ("fetching the script") seen once in the #555 review run, not reproduced; not chased.
 - ETF-CHARTS-LIVE still waits for tonight's `etf_board.json` on the default branch; ETF-ROTATION-GROUPS (same map for industries/themes) is still an idea in SPRINT.
+
+---
+
+### Update — ROT-SHARED (second PR of this session, after #556 merged)
+- Owner asked to apply the rotation-map improvements to the other map (vs Mkt → Map) and DRY them.
+- **Shared helpers** (`docs/index.html`): `rotationTailSvg(xy, col, o)` (fading segments, growing dots, date under the highlighted trail's start, `data-trail-n`) and `rotationLabels(pts, W, H, avoid, o)` (6 candidate spots, avoids dots/labels/quadrant names/SPY tag; `hide` leaves off names with no free spot unless `must`; `pri` places the highlighted and ringed groups first). Both maps use them.
+- **vs Mkt → Map:** before, Industrials had ~8 overlapping names and Sectors had "Communication S…" running into "Consumer Defens…"; now none overlap (4 of 22 Industrials names left off, counted in the caption: "tap the dot"). Trails fade oldest → today. Axes unchanged: its 95th-pct symmetric axes with hollow pinned dots already handle outliers, and 0 = SPY is meaningful there.
+- **One tap rule on both maps:** dot = highlight, same dot again = clear, strip under the chart = Lookup. The ETF map's "tap again → Lookup" from #556 changed to this; it gained a `.rot-focus` strip (ticker, name, from → to quadrant, Ratio/Mom).
+- Tests: 3 new Node tests (label hide/must, avoid boxes, tail fade); `test_pwa_rotation_map.py` counts trail points from `.rot-tail[data-trail-n]` instead of the old polyline.
+- Browser tests ran locally this time: the pinned Python Playwright wants `chromium_headless_shell-1259`; symlinking it to the installed `-1243` in `/opt/pw-browsers` (sandbox only, nothing committed) made them run.
+- Release folded into 2026.12.15.5 (Radar bullets merged into one, new vs Mkt bullet), `sw.js` v158.
+- **Not changed:** vs Mkt map label char width is an estimate (6.2 px at 10px); a very wide font could still touch. The ETF map's axes still don't pin outliers (bitcoin ETFs squash Commodities), since a 95th-percentile cut wouldn't remove 3 of 11 ETFs.

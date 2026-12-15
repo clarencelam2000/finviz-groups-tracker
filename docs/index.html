@@ -3986,11 +3986,11 @@
         st[key] = conv(b.dataset[key]); saveEtfBoardPrefs(); renderThemes();
       }));
       set('.etf-kind-btn', 'kind'); set('.etf-win-btn', 'win'); set('.etf-back-btn', 'back', Number); set('.etf-sort-btn', 'sort'); set('.etf-view-btn', 'view');
-      container.querySelectorAll('.etf-board-row, .rot-row').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
+      container.querySelectorAll('.etf-board-row, .rot-row, .rot-focus').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
+      // Tap a dot = highlight its trail; the same dot again = show all (as on vs Mkt → Map).
       container.querySelectorAll('.rot-dot').forEach(b => b.addEventListener('click', ev => {
         ev.stopPropagation();
-        if (state.rotFocus === b.dataset.sym) { __lookupSym(b.dataset.sym); return; }
-        state.rotFocus = b.dataset.sym; renderThemes();
+        state.rotFocus = state.rotFocus === b.dataset.sym ? null : b.dataset.sym; renderThemes();
       }));
       container.querySelectorAll('.rot-bg').forEach(b => b.addEventListener('click', () => { if (state.rotFocus) { state.rotFocus = null; renderThemes(); } }));
     }
@@ -4189,25 +4189,30 @@
       return [lo - p, hi + p];
     }
 
-    // rotationLabels(pts, W, H, avoid): pure. pts = [{t, x, y}] in px. Each ticker label (9px mono
-    // ≈ 5.6px a character, 9px tall) goes to the first of right-above, right-below, left-above,
-    // left-below that stays in the box and overlaps no dot, no label already placed and no `avoid`
-    // box ({x0, x1, y0, y1}, e.g. quadrant names); if none fits, right-above pushed down until clear.
-    // Top dots are placed first. → {t: {x, y, anchor: 'start' | 'end'}}
-    function rotationLabels(pts, W, H, avoid = []) {
-      const CH = 5.6, LH = 10;
-      const placed = [...avoid, ...pts.map(p => ({ x0: p.x - 4, x1: p.x + 4, y0: p.y - 4, y1: p.y + 4 }))];
+    // rotationLabels(pts, W, H, avoid, o): pure. Shared by the ETF rotation chart and vs Mkt → Map
+    // (ROT-SHARED). pts = [{t, x, y, label?, must?, pri?}] in px (label defaults to t). Each label
+    // (o.fs px text, ≈ o.ch px a character) goes to the first of right-middle, right-above,
+    // right-below, left-middle, left-above, left-below that stays in the box and overlaps no dot,
+    // no label already placed and no `avoid` box ({x0, x1, y0, y1}: quadrant names, axis titles).
+    // Higher `pri` places first, then top to bottom. If nothing fits: with o.hide the label is
+    // left out (unless `must`), else the first in-box spot is pushed down until clear.
+    // → {t: {x, y, anchor: 'start' | 'end'}} (left-out labels have no key).
+    function rotationLabels(pts, W, H, avoid = [], o = {}) {
+      const CH = o.ch || 5.6, FS = o.fs || 9, R = o.dotR || 4, LH = FS + 1;
+      const placed = [...avoid, ...pts.map(p => ({ x0: p.x - R, x1: p.x + R, y0: p.y - R, y1: p.y + R }))];
       const hit = b => placed.some(q => b.x0 < q.x1 && b.x1 > q.x0 && b.y0 < q.y1 && b.y1 > q.y0);
       const out = {};
-      [...pts].sort((a, z) => a.y - z.y || a.x - z.x).forEach(p => {
-        const w = p.t.length * CH;
+      [...pts].sort((a, z) => (z.pri || 0) - (a.pri || 0) || a.y - z.y || a.x - z.x).forEach(p => {
+        const w = String(p.label || p.t).length * CH;
         const box = (dy, left) => {
-          const tx = left ? p.x - 5 : p.x + 5, x0 = left ? tx - w : tx, ty = p.y + dy;
-          return { x0, x1: x0 + w, y0: ty - 8, y1: ty + 1, tx, ty, anchor: left ? 'end' : 'start' };
+          const tx = left ? p.x - R - 1 : p.x + R + 1, x0 = left ? tx - w : tx, ty = p.y + dy;
+          return { x0, x1: x0 + w, y0: ty - FS + 1, y1: ty + 1, tx, ty, anchor: left ? 'end' : 'start' };
         };
-        const tries = [box(-4, false), box(11, false), box(-4, true), box(11, true)];
+        const mid = FS / 2 - 1, up = -R, down = FS + R - 1;
+        const tries = [box(mid, false), box(up, false), box(down, false), box(mid, true), box(up, true), box(down, true)];
         let b = tries.find(c => c.x0 >= 0 && c.x1 <= W && c.y0 >= 0 && c.y1 <= H && !hit(c));
         if (!b) {
+          if (o.hide && !p.must) return;
           b = tries.find(c => c.x0 >= 0 && c.x1 <= W) || tries[0];
           while (hit(b) && b.ty < H - 2) b = { ...b, y0: b.y0 + LH, y1: b.y1 + LH, ty: b.ty + LH };
         }
@@ -4217,8 +4222,24 @@
       return out;
     }
 
+    // rotationTailSvg(xy, col, o): SVG for one trail (ROT-SHARED, both rotation maps). xy =
+    // [[x, y], ...] in px, oldest → newest; the caller draws the head dot. Segments fade from
+    // faint (oldest) to solid (today) and the earlier dots grow, so the direction reads without
+    // arrows. o.on = highlighted (thicker), o.width = base stroke (1.3), o.start = text under the
+    // oldest point (its date, on the highlighted trail). data-trail-n = points, for tests.
+    function rotationTailSvg(xy, col, o = {}) {
+      const k = xy.length - 1;
+      if (k < 1) return '';
+      const f = v => v.toFixed(1), w = (o.width || 1.3) * (o.on ? 1.7 : 1);
+      const segs = xy.slice(1).map(([x, y], i) => `<line class="rot-seg" x1="${f(xy[i][0])}" y1="${f(xy[i][1])}" x2="${f(x)}" y2="${f(y)}" stroke="${col}" stroke-opacity="${(0.15 + 0.65 * (i + 1) / k).toFixed(2)}" stroke-width="${w.toFixed(2)}" stroke-linecap="round"/>`).join('');
+      const dots = xy.slice(0, -1).map(([x, y], i) => `<circle cx="${f(x)}" cy="${f(y)}" r="${(1.2 + 0.8 * i / k).toFixed(1)}" fill="${col}" fill-opacity="${(0.3 + 0.5 * i / k).toFixed(2)}"/>`).join('');
+      const start = o.start ? `<text x="${f(xy[0][0])}" y="${f(xy[0][1] + 11)}" text-anchor="middle" font-size="8" fill="#94a3b8" paint-order="stroke" stroke="#0f172a" stroke-width="3">${escapeHtml(o.start)}</text>` : '';
+      return `<g class="rot-tail" data-trail-n="${xy.length}">${segs}${dots}${start}</g>`;
+    }
+
     // The Rotation view: quadrant chart + one row per ETF. Tap a dot → highlight that ETF alone
-    // (state.rotFocus), tap it again → Lookup, tap the background → show all. Tap a row → Lookup.
+    // (state.rotFocus) with a strip under the chart (tap → Lookup); the dot again or the background
+    // → show all. Tap a row → Lookup.
     function rotationHtml(board, rows, kind, sort = 'rank', winLabel = '1M') {
       const mkt = board.market || 'SPY';
       const pick = rotationPick(rows, kind, sort, mkt);
@@ -4236,16 +4257,14 @@
       const qBox = [{ x0: 0, x1: 62, y0: 0, y1: 14 }, { x0: W - 62, x1: W, y0: 0, y1: 14 }, { x0: 0, x1: 62, y0: H - 14, y1: H }, { x0: W - 62, x1: W, y0: H - 14, y1: H },
         { x0: W / 2 - 50, x1: W / 2 + 50, y0: H - 12, y1: H }, { x0: 0, x1: 12, y0: H / 2 - 32, y1: H / 2 + 32 }];   // + the two axis titles
       const lbl = rotationLabels(pts.map(p => ({ t: p.t, x: xs(p.x), y: ys(p.y) })), W, H, qBox);
-      const tailSpan = (ROTATION.tail - 1) * ROTATION.step;
+      const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
+      const tailStart = board.dates[board.dates.length - 1 - (ROTATION.tail - 1) * ROTATION.step];
       const dot = p => {
-        const col = ROTATION_QUADS[p.quad].fill, on = p.t === focus, k = p.tail.length - 1;
-        // Tail fades from faint (oldest) to solid (today) so the direction reads without arrows.
-        const segs = p.tail.slice(1).map((q, i) => `<line x1="${X(p.tail[i].x)}" y1="${Y(p.tail[i].y)}" x2="${X(q.x)}" y2="${Y(q.y)}" stroke="${col}" stroke-opacity="${(0.15 + 0.65 * (i + 1) / k).toFixed(2)}" stroke-width="${on ? 2 : 1.3}"/>`).join('');
-        const tailDots = p.tail.slice(0, -1).map((q, i) => `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="${(1.2 + 0.5 * i).toFixed(1)}" fill="${col}" fill-opacity="${(0.3 + 0.5 * i / k).toFixed(2)}"/>`).join('');
-        const start = on ? `<text x="${X(p.tail[0].x)}" y="${(ys(p.tail[0].y) + 11).toFixed(1)}" text-anchor="middle" font-size="8" fill="#94a3b8">${tailSpan}d ago</text>` : '';
+        const col = ROTATION_QUADS[p.quad].fill, on = p.t === focus;
+        const tail = rotationTailSvg(p.tail.map(q => [xs(q.x), ys(q.y)]), col, { on, start: on && tailStart ? fmtD(tailStart) : '' });
         const L = lbl[p.t];
         return `<g class="rot-dot" data-sym="${escapeHtml(p.t)}" style="cursor:pointer"${focus && !on ? ' opacity="0.15"' : ''}>
-            ${segs}${tailDots}${start}
+            ${tail}
             <circle cx="${X(p.x)}" cy="${Y(p.y)}" r="10" fill="transparent"/><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${on ? 4.6 : 3.6}" fill="${col}"${on ? ' stroke="#f8fafc" stroke-width="1.2"' : ''}/>
             <text x="${L.x}" y="${L.y}" text-anchor="${L.anchor}" font-size="9" font-family="ui-monospace,monospace" fill="#e2e8f0"${on ? ' font-weight="700"' : ''}>${escapeHtml(p.t)}</text></g>`;
       };
@@ -4269,14 +4288,22 @@
             <span class="w-20 shrink-0 text-right font-mono text-[10px] text-slate-400 whitespace-nowrap">${p.x.toFixed(1)} / ${p.y.toFixed(1)}</span>
           </button>`;
       }).join('');
-      const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
       const which = pick.how === 'sectors' ? 'The 11 SPDR sector funds.'
         : pick.how === 'ends' ? (() => { const best = new Set(pick.tickers.slice(0, Math.floor(ROTATION.max / 2))), nb = pts.filter(p => best.has(p.t)).length;
             return `The ${nb} best and ${pts.length - nb} worst of this list by ${winLabel} return (SPY left out).`; })()
         : `First ${pts.length} of this list in its current sort (SPY left out).`;
-      const tapLine = focus ? `<span class="text-slate-300">${escapeHtml(focus)} highlighted:</span> tap it again to look up, or the chart background to show all.` : 'Tap a dot to highlight it, a row to look up.';
+      const tapLine = focus ? 'Tap the dot again or the background to show all.' : 'Tap a dot to highlight its trail, a row to look up.';
+      // Highlighted ETF: one strip under the chart (same pattern as vs Mkt → Map), tap → Lookup.
+      let focusHtml = '';
+      if (focus) {
+        const p = pts.find(z => z.t === focus), r = byT[focus] || {}, q = ROTATION_QUADS[p.quad];
+        focusHtml = `<button class="rot-focus w-full flex items-center justify-between gap-2 mt-1.5 rounded-lg px-3 py-2 bg-slate-900 border border-slate-600 text-left" data-sym="${escapeHtml(focus)}">
+            <span class="min-w-0"><span class="block text-sm text-white truncate"><span class="font-mono font-semibold">${escapeHtml(focus)}</span> <span class="text-slate-400 text-xs">${escapeHtml(r.name || '')}</span></span>
+              <span class="block text-xs text-slate-400">${p.from !== p.quad ? `<span class="${ROTATION_QUADS[p.from].cls}">${ROTATION_QUADS[p.from].label}</span> → ` : ''}<span class="${q.cls}">${q.label}</span> · Ratio ${p.x.toFixed(1)} · Mom ${p.y.toFixed(1)}</span></span>
+            <span class="text-xs text-sky-400 whitespace-nowrap">Look up ›</span></button>`;
+      }
       return `<div class="etf-rotation">
-          ${svg}
+          ${svg}${focusHtml}
           <div class="rot-caption text-[0.6rem] text-slate-500 mt-1">${tapLine} Right = relative strength vs SPY above its own ~2-month average; up = that gap widening. Tail = last ${ROTATION.tail} weeks (faint = oldest) to ${fmtD(board.dates[board.dates.length - 1])}. ${which} ${guideInfoBtn('etf_rotation')}</div>
           <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pt-2 pb-1 border-b border-slate-700"><span class="w-12">ETF</span><span class="flex-1"></span><span class="w-20 text-right">Quadrant</span><span class="w-20 text-right">Ratio / Mom</span></div>
           ${list}
@@ -5579,6 +5606,18 @@
       const corner = (x, y, anchor, key) =>
         `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="${ROTMAP_FILL[key]}" fill-opacity="0.8">${RS_QUADRANT_META[key].label}</text>`;
       const order = focus && names.includes(focus) ? [...names.filter(n => n !== focus), focus] : names;
+      // Labels placed by the shared rotationLabels (ROT-SHARED): the highlighted group first, then
+      // ringed (picked) groups; a name with no free spot is left out (tap its dot to see it).
+      const shortName = n => (n.length > ROTMAP_LABEL_MAX ? n.slice(0, ROTMAP_LABEL_MAX - 1) + '…' : n);
+      const corners = [{ x0: P, x1: P + 80, y0: P, y1: P + 17 }, { x0: W - P - 80, x1: W - P, y0: P, y1: P + 17 },
+        { x0: P, x1: P + 80, y0: H - P - 17, y1: H - P }, { x0: W - P - 80, x1: W - P, y0: H - P - 17, y1: H - P },
+        { x0: cx, x1: cx + 22, y0: cy - 13, y1: cy }];   // + the SPY tag
+      const labelled = names.filter(n => labels || n === focus);
+      const lbl = rotationLabels(labelled.map(n => { const h = series[n][series[n].length - 1];
+        return { t: n, label: shortName(n), x: sx(h.x), y: sy(h.y), must: n === focus, pri: n === focus ? 2 : picks && picks[n] ? 1 : 0 }; }),
+        W, H, corners, { ch: 6.2, fs: 10, dotR: 5, hide: true });   // 10px sans ≈ 6.2px a character (measured on "Communication S…")
+      const hidden = labelled.filter(n => !lbl[n]).length;
+      const fmtMD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
       const groups = order.map(n => {
         const pts = series[n];
         const head = pts[pts.length - 1];
@@ -5588,19 +5627,15 @@
         const showTrail = trails || isFocus;
         let g = '';
         if (showTrail && pts.length > 1) {
-          g += `<polyline points="${pts.map(p => `${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(' ')}" fill="none" stroke="${col}" stroke-opacity="${isFocus ? 0.95 : 0.4}" stroke-width="${isFocus ? 2.5 : 1.25}" stroke-linejoin="round"/>`;
-          g += pts.slice(0, -1).map((p, i) =>
-            `<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="2" fill="${col}" fill-opacity="${(0.2 + 0.5 * i / pts.length).toFixed(2)}"/>`).join('');
+          g += rotationTailSvg(pts.map(p => [sx(p.x), sy(p.y)]), col, { on: isFocus, width: 1.25, start: isFocus ? fmtMD(pts[0].date) : '' });
         }
         const pinned = out(head.x) || out(head.y);
         g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${isFocus ? 6 : trails ? 4.5 : 3.5}" ${pinned ? `fill="#0f172a" stroke="${col}" stroke-width="1.5"` : `fill="${col}"`}/>`;
         // ROTMAP-PICKS: sky ring = this group has stocks in today's picks (same count as the tape badge).
         if (picks && picks[n]) g += `<circle class="rotmap-picks-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${isFocus ? 9 : 7.5}" fill="none" stroke="#38bdf8" stroke-width="1.5"/>`;
         g += `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="11" fill="transparent"/>`;  // tap target
-        if (labels || isFocus) {
-          const short = n.length > ROTMAP_LABEL_MAX ? n.slice(0, ROTMAP_LABEL_MAX - 1) + '…' : n;
-          const right = hx < W - 90;
-          g += `<text x="${(hx + (right ? 7 : -7)).toFixed(1)}" y="${(hy + 3.5).toFixed(1)}" text-anchor="${right ? 'start' : 'end'}" font-size="10" fill="#e2e8f0" paint-order="stroke" stroke="#0f172a" stroke-width="3">${escapeHtml(short)}</text>`;
+        if (lbl[n]) {
+          g += `<text x="${lbl[n].x}" y="${lbl[n].y}" text-anchor="${lbl[n].anchor}" font-size="10" fill="#e2e8f0" paint-order="stroke" stroke="#0f172a" stroke-width="3"${isFocus ? ' font-weight="700"' : ''}>${escapeHtml(shortName(n))}</text>`;
         }
         // Tap = highlight this trail (renderRotationMap); the info strip under the chart links to Lookup.
         const dim = focus && !isFocus ? ' opacity="0.18"' : '';
@@ -5620,7 +5655,7 @@
         <div class="flex justify-between text-[0.65rem] text-slate-500 mt-1 px-1">
           <span>↑ ahead recently (wk + mo)</span><span>ahead long-term (3mo–1yr) →</span>
         </div>
-        <p class="text-[0.65rem] text-slate-600 text-center mt-0.5">Axes ±${lim.toFixed(1)}pp month-scaled vs SPY · hollow dot = beyond the edge</p>`;
+        <p class="text-[0.65rem] text-slate-600 text-center mt-0.5">Axes ±${lim.toFixed(1)}pp month-scaled vs SPY · hollow dot = beyond the edge · trail fades to its oldest point${hidden ? ` · ${hidden} name${hidden === 1 ? '' : 's'} left off where ${hidden === 1 ? 'it' : 'they'}'d overlap (tap the dot)` : ''}</p>`;
     }
 
     function renderRotationMap(deltaAll, container) {
