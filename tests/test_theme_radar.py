@@ -385,3 +385,19 @@ def test_template_mask_bits_follow_the_criteria_order():
     assert t["mask"].iloc[-1]["UP"] == 255
     m = int(t["mask"].iloc[-1]["DROP"])
     assert not m & (1 << 6)       # criterion 7: within 25% of the high
+
+
+def test_name_flags_template_false_skips_template_but_keeps_scans():
+    C, V = _frame(["A", "B"], n=300)
+    C["A"] = np.linspace(50, 150, 300)
+    full = tr.name_flags(C, V)
+    lite = tr.name_flags(C, V, template=False)
+    for k in ("tt", "nh", "tt_ok", "_rs", "_tt_met", "_h52", "_tt_mask"):
+        assert k in full and k not in lite
+    for k in ("priced", "burst", "lead", "lag", "bonde", "surge", "lead_ok", "_x21"):
+        pd.testing.assert_frame_equal(full[k], lite[k])
+
+
+def test_analyze_theme_radar_skips_the_template():
+    src = (Path(__file__).resolve().parent.parent / "scripts" / "analyze_theme_radar.py").read_text()
+    assert "name_flags(C, V)" not in src and src.count("template=False") >= 2

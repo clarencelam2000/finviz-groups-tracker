@@ -312,10 +312,13 @@ def trend_template(C: pd.DataFrame, rs: pd.DataFrame | None = None) -> dict[str,
             "nh": (C >= hi) & ready, "rs": rs, "tt_ok": ready}
 
 
-def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
+def name_flags(C: pd.DataFrame, V: pd.DataFrame, template: bool = True) -> dict[str, pd.DataFrame]:
     """PURE. Closes C and volumes V (sessions x tickers) → boolean frames per scan + inputs.
 
     Every frame is sessions x tickers. A flag is False where its inputs aren't available yet.
+    template=False skips the trend template / RS frames (tt, nh, tt_ok, _rs, _tt_*, _h52): the
+    slowest part, which the burst/lead studies in analyze_theme_radar.py don't read. build_payload
+    needs them (COUNT_KEYS, name_rows), so it keeps the default.
     """
     V = V.reindex(index=C.index, columns=C.columns)
     e21, e50, e150 = (_ema(C, s) for s in (BURST_EMA_SPAN, LEAD_FAST_SPAN, LEAD_SLOW_SPAN))
@@ -330,8 +333,7 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
                       index=C.index, columns=C.columns).fillna(False).astype(bool)
     priced = C.notna()
     lead_ok = e50.notna() & e150.notna() & priced
-    tt = trend_template(C)
-    return {
+    out = {
         "priced": priced,
         "burst": (dv >= LIQUID_DOLLAR_VOL_M) & (r_burst >= BURST_PCT) & (C > e21) & e21.notna(),
         "lead": lead_ok & (C > e50) & (C > e150),
@@ -342,9 +344,12 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
         # inputs, for the per-name table
         "_r3": r_burst, "_r10": r_bonde, "_dv": dv, "_vr": vratio,
         "_x21": (C / e21 - 1) * 100,
-        "tt": tt["tt"], "nh": tt["nh"], "tt_ok": tt["tt_ok"],
-        "_rs": tt["rs"], "_tt_met": tt["met"], "_h52": tt["h52"], "_tt_mask": tt["mask"],
     }
+    if template:
+        tt = trend_template(C)
+        out.update({"tt": tt["tt"], "nh": tt["nh"], "tt_ok": tt["tt_ok"], "_rs": tt["rs"],
+                    "_tt_met": tt["met"], "_h52": tt["h52"], "_tt_mask": tt["mask"]})
+    return out
 
 
 COUNT_KEYS = ("burst", "lead", "lag", "bonde", "surge", "tt", "nh")
