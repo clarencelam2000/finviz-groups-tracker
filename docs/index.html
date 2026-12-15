@@ -8319,6 +8319,18 @@
       return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < 16;
     }
     const _overlayCache = new WeakMap();   // bars object → { rmvp, tags } (scrub re-reads it)
+    // RMVP-CHART-RANGE (2026-12-15): which RMVP levels a chart window draws, and the y-range.
+    // Levels whose segment reaches into the window (from = first bar shown, N = bars in total).
+    // Only live levels and levels whose coil starts inside the window may widen [lo, hi]: a
+    // frozen level from an earlier coil (price already moved 1.5 ADR past it) would squash the
+    // candles, so it is drawn only when it already sits inside the range. Pure.
+    function chartPivotsInView(levels, from, N, lo, hi) {
+      const reach = (levels || []).filter(L => (L.freeze === null ? N - 1 : L.freeze) >= from);
+      const fit = reach.filter(L => L.live || L.runStart >= from);
+      for (const L of fit) { lo = Math.min(lo, L.price); hi = Math.max(hi, L.price); }
+      return { piv: reach.filter(L => fit.includes(L) || (L.price >= lo && L.price <= hi)), lo, hi };
+    }
+
     function chartOverlays(bars) {
       if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [] };
       // Cache the pure results; apply the still-trading filter on every read so a page left
@@ -8441,8 +8453,8 @@
       const lv = (opts.levels || []).filter(l => l && Number.isFinite(l.p) && l.p > 0);
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ovp = chartOverlayPrefs(), ov = chartOverlays(bars), N = (bars.c || []).length;
-      const piv = ovp.pivots ? ov.rmvp.filter(L => (L.freeze === null ? N - 1 : L.freeze) >= m.from) : [];
-      const lo = Math.min(m.lo, ...lv.map(l => l.p), ...piv.map(L => L.price)), hi = Math.max(m.hi, ...lv.map(l => l.p), ...piv.map(L => L.price));
+      const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...lv.map(l => l.p)), Math.max(m.hi, ...lv.map(l => l.p))) : { piv: [], lo: Math.min(m.lo, ...lv.map(l => l.p)), hi: Math.max(m.hi, ...lv.map(l => l.p)) };
+      const piv = pv.piv, lo = pv.lo, hi = pv.hi;
       const W = m.n * 10, H = 100, pad = 3, span = hi - lo || 1;
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
