@@ -787,7 +787,7 @@
       themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' (saved, RADAR_PREFS_KEY)
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
       leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, showAll: false,
-                 scr: { tt: true, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false } },
+                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false } },
       themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
@@ -930,7 +930,15 @@
     //  - LEADERS_STOCKS_MAX: Stocks list rows before "Show all".
     //  - LEADERS_SPARK_SESSIONS: length of the count line on each group row.
     //  - LEADERS_PREFS_KEY: saved {kind, mode, sort, back, scr}.
+    //  - TT_CRITERIA: labels of the 8 trend-template criteria in theme_radar.trend_template() order
+    //    (bit i of a stock's `ttm` = criterion i+1 met). Keep in step with the pipeline.
+    //  - LEADERS_TT_CHOICES: "Template ≥ N of 8" pills (0 = Any). LEADERS_NEW_CHOICES: "passing all 8
+    //    for at most N sessions" pills (0 = Any), from each stock's `tts` streak.
     const LEADERS_MIN_SCHEMA = 4;
+    const TT_CRITERIA = ['Close above the 150 and 200-day', '150-day above the 200-day', '200-day higher than a month ago',
+      '50-day above the 150 and 200-day', 'Close above the 50-day', '30%+ above the 52-week low', 'Within 25% of the 52-week high', 'RS rating 70+'];
+    const LEADERS_TT_CHOICES = [0, 6, 7, 8];
+    const LEADERS_NEW_CHOICES = [0, 5, 10, 20];
     const LEADERS_RS_CHOICES = [0, 70, 80, 90];
     const LEADERS_OFFHIGH_CHOICES = [0, 5, 15, 25];
     const LEADERS_DV_CHOICES = [0, 20, 100];
@@ -4143,7 +4151,8 @@
     function leaderPass(f, scr) {
       if (!f) return false;
       const need = v => v !== null && v !== undefined;
-      if (scr.tt && f.tt !== 8) return false;
+      if (scr.ttMin && !(need(f.tt) && f.tt >= scr.ttMin)) return false;
+      if (scr.newMax && !(need(f.tts) && f.tts <= scr.newMax)) return false;
       if (scr.rsMin && !(need(f.rs) && f.rs >= scr.rsMin)) return false;
       if (scr.offHigh && !(need(f.h52) && f.h52 >= -scr.offHigh)) return false;
       if (scr.dvMin && !(need(f.dv) && f.dv >= scr.dvMin)) return false;
@@ -4154,14 +4163,14 @@
       return true;
     }
     // Pure: does the screen need a year of prices (so a too-new stock can't be counted against)?
-    function leaderNeedsYear(scr) { return !!(scr.tt || scr.rsMin || scr.offHigh || scr.nh); }
+    function leaderNeedsYear(scr) { return !!(scr.ttMin || scr.newMax || scr.rsMin || scr.offHigh || scr.nh); }
     // Pure: the per-session count series the radar stores for this screen, or null. Only the
     // template alone ('tt') or new highs alone ('nh') are stored; other screens are today-only.
     function leaderSeriesKey(scr) {
-      const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge;
+      const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge || scr.newMax;
       if (others) return null;
-      if (scr.tt && !scr.nh && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
-      if (scr.nh && !scr.tt && !scr.rsMin) return 'nh';
+      if (scr.ttMin === 8 && !scr.nh && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
+      if (scr.nh && !scr.ttMin && !scr.rsMin) return 'nh';
       return null;
     }
     // Pure: ticker → {industry: [..], theme: [..]} from the radar's basket member lists.
@@ -4222,7 +4231,9 @@
         if (['count', 'share', 'rising'].includes(p.sort)) L.sort = p.sort;
         if (LEADERS_BACKS.includes(p.back)) L.back = p.back;
         if (p.scr && typeof p.scr === 'object') {
-          ['tt', 'nh', 'burst', 'bonde', 'surge'].forEach(k => { if (typeof p.scr[k] === 'boolean') L.scr[k] = p.scr[k]; });
+          ['nh', 'burst', 'bonde', 'surge'].forEach(k => { if (typeof p.scr[k] === 'boolean') L.scr[k] = p.scr[k]; });
+          if (LEADERS_TT_CHOICES.includes(p.scr.ttMin)) L.scr.ttMin = p.scr.ttMin;
+          if (LEADERS_NEW_CHOICES.includes(p.scr.newMax)) L.scr.newMax = p.scr.newMax;
           if (LEADERS_RS_CHOICES.includes(p.scr.rsMin)) L.scr.rsMin = p.scr.rsMin;
           if (LEADERS_OFFHIGH_CHOICES.includes(p.scr.offHigh)) L.scr.offHigh = p.scr.offHigh;
           if (LEADERS_DV_CHOICES.includes(p.scr.dvMin)) L.scr.dvMin = p.scr.dvMin;
@@ -4269,7 +4280,37 @@
     function leaderChipHtml(sym, f) {
       const off = f.h52 === null || f.h52 === undefined ? '' : f.h52 >= 0 ? ' <span class="text-sky-400">NH</span>' : ` <span class="text-slate-500">${Math.round(f.h52)}%</span>`;
       const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
-      return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${tags}</button>`;
+      const fresh = f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_NEW_CHOICES[1] ? ` <span class="text-amber-300">${f.tts}d</span>` : '';
+      return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${tags}</button>`;
+    }
+
+    // Pure: how many stocks meet each criterion today → [{label, n}], plus the eligible count.
+    function leaderCriteriaCounts(data) {
+      const counts = TT_CRITERIA.map(() => 0); let eligible = 0;
+      const F = (data && data.name_fields) || [], im = F.indexOf('ttm');
+      if (im < 0) return { counts, eligible };
+      Object.values(data.names || {}).forEach(row => {
+        const m = row[im];
+        if (m === null || m === undefined) return;
+        eligible++;
+        TT_CRITERIA.forEach((_, i) => { if (m & (1 << i)) counts[i]++; });
+      });
+      return { counts, eligible };
+    }
+    // Pure: labels of the criteria a stock misses (from its ttm bitmask).
+    function leaderMissed(ttm) {
+      if (ttm === null || ttm === undefined) return null;
+      return TT_CRITERIA.filter((_, i) => !(ttm & (1 << i)));
+    }
+
+    function leaderTemplateHtml(data) {
+      const c = leaderCriteriaCounts(data);
+      const rows = TT_CRITERIA.map((lab, i) => `<li class="flex justify-between gap-2"><span>${i + 1}. ${escapeHtml(lab)}</span><span class="text-slate-500 shrink-0">${c.eligible ? c.counts[i].toLocaleString() : '—'}</span></li>`).join('');
+      return `<details class="leader-tt-help mb-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">What's the trend template? (Minervini's 8 checks)</summary>
+          <div class="text-[0.68rem] text-slate-300 mt-1.5">A stock scores 1 for each check it meets today; 8 of 8 passes. Averages are simple daily closes; the 52-week high and low use closes.</div>
+          <ul class="text-[0.68rem] text-slate-300 mt-1 space-y-0.5">${rows}</ul>
+          <div class="text-[0.62rem] text-slate-500 mt-1">Right column: stocks meeting that check today, of ${c.eligible.toLocaleString()} with a year of prices. RS rating: 12-month return with the latest quarter counted double, ranked 1–99 against these stocks.</div>
+        </details>`;
     }
 
     function renderLeaders(container) {
@@ -4294,12 +4335,14 @@
       const screenCard = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3 mb-2">
           <div class="flex items-center justify-between mb-1.5"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Screen (all must hold)</span>
             <button class="text-sky-400 text-[0.7rem]" onclick="__openHub('guide','leaders')" aria-label="How is the leaders screen worked out?">ⓘ How</button></div>
-          <div class="flex flex-wrap gap-1 mb-1.5">${tog('tt', 'Trend template')}${tog('nh', 'New 52w high')}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
+          <div class="flex flex-wrap gap-x-3 gap-y-1 mb-1.5">${choice('ttMin', 'Trend template ≥', LEADERS_TT_CHOICES, v => `${v}/8`)}${choice('newMax', 'Passing ≤', LEADERS_NEW_CHOICES, v => `${v}d`)}</div>
+          ${leaderTemplateHtml(data)}
+          <div class="flex flex-wrap gap-1 mb-1.5">${tog('nh', 'New 52w high')}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
           <div class="flex flex-wrap gap-x-3 gap-y-1">${choice('rsMin', 'RS ≥', LEADERS_RS_CHOICES, v => v)}${choice('offHigh', 'Off high ≤', LEADERS_OFFHIGH_CHOICES, v => `${v}%`)}${choice('dvMin', '$ vol ≥', LEADERS_DV_CHOICES, v => `${v}M`)}</div>
         </div>`;
       const top = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-kind', 'kind', 'industry', 'Industries', st.kind === 'industry')}${seg('leader-kind', 'kind', 'theme', 'Finviz themes', st.kind === 'theme')}</div>`;
       const modeBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-mode', 'mode', 'groups', 'By group', st.mode === 'groups')}${seg('leader-mode', 'mode', 'stocks', 'Stocks', st.mode === 'stocks')}</div>`;
-      const anyOn = scr.tt || scr.nh || scr.burst || scr.bonde || scr.surge || scr.rsMin || scr.offHigh || scr.dvMin;
+      const anyOn = scr.ttMin || scr.newMax || scr.nh || scr.burst || scr.bonde || scr.surge || scr.rsMin || scr.offHigh || scr.dvMin;
       const members = radarMemberIndex(data);
       const allNames = Object.keys(data.names || {});
       const yr = leaderNeedsYear(scr);
@@ -4312,7 +4355,7 @@
       else if (st.mode === 'stocks') {
         const shown = st.showAll ? passing : passing.slice(0, LEADERS_STOCKS_MAX);
         body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
-            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-12 text-right">Off high</span><span class="flex-1">Industry · themes</span></div>
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span><span class="flex-1">Industry · themes</span></div>
             ${shown.map(({ sym, f }) => {
               const m = members[sym] || { industry: [], theme: [] };
               const grp = [...m.industry.map(g => `<button class="leader-grp text-left text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
@@ -4322,6 +4365,7 @@
               return `<div class="leader-stock flex items-start gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
                   <button class="w-14 text-left font-mono text-xs text-slate-100" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)}${tags}</button>
                   <span class="w-8 text-right text-xs text-emerald-300">${f.rs ?? '—'}</span>
+                  <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_NEW_CHOICES[1] ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
                   <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}</span>
                 </div>`;
@@ -4359,7 +4403,7 @@
             <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="flex-1">${st.kind === 'theme' ? 'Finviz theme' : 'Industry'}</span>${key ? `<span style="width:${CARD_SPARK_W}px" class="text-center">${LEADERS_SPARK_SESSIONS}d</span>` : ''}<span class="w-14 text-right">Pass</span><span class="w-9 text-right">Share</span>${key ? `<span class="w-9 text-right">Δ${st.back}d</span>` : ''}</div>
             ${list || '<p class="text-slate-500 text-xs text-center py-4">No stock passes this screen today.</p>'}
             ${shown.length < rows.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${rows.length}</button>` : ''}
-            <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), ⚡ burst ◆ volume surge ★ +15% in 10d. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${st.kind === 'theme' ? 'Themes leave out stocks in 4+ themes (mega caps), so check Industries too. ' : ''}Members are today's lists. Tap a group for its Radar.</div>
+            <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), <span class="text-amber-300">Nd</span> = passing all 8 for only N sessions, ⚡ burst ◆ volume surge ★ +15% in 10d. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${st.kind === 'theme' ? 'Themes leave out stocks in 4+ themes (mega caps), so check Industries too. ' : ''}Members are today's lists. Tap a group for its Radar.</div>
           </div>`;
       }
       container.innerHTML = `${top}${radarAsOfHtml(data, state.latestSnapshotDate)}${leaderMarketHtml(data)}${screenCard}${modeBar}${headline}${body}`;
@@ -6984,7 +7028,7 @@
       const listLbl = { L: '<span class="text-emerald-400">Leading</span> (above 50 & 150 EMA)', M: 'Mediocre (between the 50 & 150 EMA)', G: '<span class="text-red-400">Lagging</span> (below 50 & 150 EMA)' };
       const meLine = me && me.list ? `<div class="text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: ${listLbl[me.list]}${me.burst ? ' · <span class="text-amber-400">⚡ burst</span>' : ''}${me.surge ? ' · <span class="text-sky-400">◆ volume surge</span>' : ''}${me.bonde ? ' · <span class="text-fuchsia-400">★ +15% in 10d</span>' : ''}</div>` : '';
       const ttLine = me && me.tt !== null && me.tt !== undefined
-        ? `<div class="radar-me-tt text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: RS <span class="text-emerald-300">${me.rs ?? '—'}</span> · trend template <span class="${me.tt === 8 ? 'text-emerald-300' : 'text-slate-200'}">${me.tt} of 8</span> · ${me.h52 >= 0 ? '<span class="text-sky-400">at a new 52-week closing high</span>' : `${Math.abs(me.h52).toFixed(1)}% below its 52-week closing high`} ${guideInfoBtn('leaders')}</div>` : '';
+        ? `<div class="radar-me-tt text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: RS <span class="text-emerald-300">${me.rs ?? '—'}</span> · trend template <span class="${me.tt === 8 ? 'text-emerald-300' : 'text-slate-200'}">${me.tt} of 8</span>${me.tt === 8 && me.tts ? ` (${me.tts} session${me.tts === 1 ? '' : 's'})` : (leaderMissed(me.ttm) || []).length ? ` <span class="text-slate-400">(misses: ${leaderMissed(me.ttm).map(escapeHtml).join('; ')})</span>` : ''} · ${me.h52 >= 0 ? '<span class="text-sky-400">at a new 52-week closing high</span>' : `${Math.abs(me.h52).toFixed(1)}% below its 52-week closing high`} ${guideInfoBtn('leaders')}</div>` : '';
       return `
         <div class="border-t border-slate-700 mt-2.5 pt-2">
           <div class="flex items-center justify-between">

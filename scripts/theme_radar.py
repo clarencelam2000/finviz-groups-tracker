@@ -306,7 +306,9 @@ def trend_template(C: pd.DataFrame, rs: pd.DataFrame | None = None) -> dict[str,
             C > s50, C >= lo * (1 + TT_ABOVE_LOW_PCT / 100), C >= hi * (1 - TT_NEAR_HIGH_PCT / 100),
             rs >= TT_MIN_RS]
     met = sum(c.astype(int) for c in crit).where(ready)
-    return {"met": met, "tt": (met == len(crit)) & ready, "h52": ((C / hi - 1) * 100).where(ready),
+    # bit i set = criterion i+1 met (same order as above; the PWA's TT_CRITERIA labels them)
+    mask = sum(c.astype(int) * (1 << i) for i, c in enumerate(crit)).where(ready)
+    return {"met": met, "mask": mask, "tt": (met == len(crit)) & ready, "h52": ((C / hi - 1) * 100).where(ready),
             "nh": (C >= hi) & ready, "rs": rs, "tt_ok": ready}
 
 
@@ -341,7 +343,7 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
         "_r3": r_burst, "_r10": r_bonde, "_dv": dv, "_vr": vratio,
         "_x21": (C / e21 - 1) * 100,
         "tt": tt["tt"], "nh": tt["nh"], "tt_ok": tt["tt_ok"],
-        "_rs": tt["rs"], "_tt_met": tt["met"], "_h52": tt["h52"],
+        "_rs": tt["rs"], "_tt_met": tt["met"], "_h52": tt["h52"], "_tt_mask": tt["mask"],
     }
 
 
@@ -372,6 +374,16 @@ def basket_counts(flags: dict[str, pd.DataFrame], cols: list[str], dates) -> dic
     return out
 
 
+def pass_streak(col: pd.Series, d) -> int | None:
+    """PURE. Consecutive sessions (of this name's own priced sessions) up to d that the boolean
+    series is True; None when it is False at d."""
+    v = col.loc[:d]
+    if not len(v) or not bool(v.iloc[-1]):
+        return None
+    falses = np.flatnonzero(~v.to_numpy(dtype=bool))
+    return int(len(v) - (falses[-1] + 1 if len(falses) else 0))
+
+
 def _r(x, nd=1):
     return None if x is None or pd.isna(x) else round(float(x), nd)
 
@@ -381,7 +393,9 @@ def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
 
     list: "L" leading, "G" lagging, "M" mediocre, "" when the 150-day EMA isn't ready yet.
     rs: RS rating 1..99; tt: trend-template criteria met 0..8; h52: % below the 52-week closing
-    high; nh: 1 on a new 52-week closing high. rs/tt/h52 are null until a name has a year of bars.
+    high; nh: 1 on a new 52-week closing high; ttm: bitmask of the criteria met (bit i =
+    criterion i+1); tts: sessions in the current run of passing all 8 (1 = first day today,
+    None when not passing). rs/tt/h52/ttm are null until a name has a year of bars.
     """
     out = {}
     for t in flags["priced"].columns:
@@ -396,11 +410,14 @@ def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
                   int(bool(flags["surge"].at[d, t])),
                   None if pd.isna(flags["_rs"].at[d, t]) else int(flags["_rs"].at[d, t]),
                   None if pd.isna(flags["_tt_met"].at[d, t]) else int(flags["_tt_met"].at[d, t]),
-                  _r(flags["_h52"].at[d, t]), int(bool(flags["nh"].at[d, t]))]
+                  _r(flags["_h52"].at[d, t]), int(bool(flags["nh"].at[d, t])),
+                  None if pd.isna(flags["_tt_mask"].at[d, t]) else int(flags["_tt_mask"].at[d, t]),
+                  pass_streak(flags["tt"][t][flags["priced"][t]], d)]
     return out
 
 
-NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh"]
+NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh",
+               "ttm", "tts"]
 
 
 def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> pd.DataFrame:

@@ -333,6 +333,9 @@ def test_payload_names_carry_rs_and_template():
     p = tr.build_payload({"industry": {"G": list(cols)}}, bars, sessions=20, generated_at="x")
     row = dict(zip(p["name_fields"], p["names"]["LEAD"]))
     assert row["tt"] == 8 and row["rs"] == 99 and row["nh"] == 1 and row["h52"] == 0
+    assert row["ttm"] == 255 and row["tts"] >= 20
+    b_row = dict(zip(p["name_fields"], p["names"]["B"]))
+    assert b_row["tts"] is None and b_row["ttm"] & 1 << 7 == 0      # RS criterion (bit 8) missed
     b = p["baskets"]["industry"]["G"]
     assert b["tt"][-1] == 1 and b["tt_n"][-1] == 3 and b["nh"][-1] >= 1
     assert p["rules"]["tt_min_rs"] == tr.TT_MIN_RS
@@ -359,3 +362,26 @@ def test_all_thin_sessions_give_an_empty_payload_not_a_crash():
     bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
     p = tr.build_payload({"industry": {"G": list("ABC")}}, bars, sessions=5, generated_at="x")
     assert p["dates"] == [] and p["baskets"] == {}
+
+
+def test_pass_streak_counts_the_current_run():
+    idx = _dates(6)
+    s = pd.Series([True, False, True, True, True, False], index=idx)
+    assert tr.pass_streak(s, idx[4]) == 3
+    assert tr.pass_streak(s, idx[5]) is None
+    assert tr.pass_streak(pd.Series([True] * 4, index=idx[:4]), idx[3]) == 4
+
+
+def test_template_mask_bits_follow_the_criteria_order():
+    n = 320
+    idx = _dates(n)
+    up = _uptrend(n, 50, 150)
+    drop = up.copy()
+    drop[-10:] = np.linspace(up[-11], up[-11] * 0.7, 10)
+    cols = {"UP": up, "DROP": drop}
+    for i in range(8):
+        cols[f"F{i}"] = _uptrend(n, 100, 100 + i)
+    t = tr.trend_template(pd.DataFrame(cols, index=idx))
+    assert t["mask"].iloc[-1]["UP"] == 255
+    m = int(t["mask"].iloc[-1]["DROP"])
+    assert not m & (1 << 6)       # criterion 7: within 25% of the high

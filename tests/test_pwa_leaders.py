@@ -24,10 +24,11 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const fns = eval('const LEADERS_MIN_NAMES = 5;'
+const fns = eval('const LEADERS_MIN_NAMES = 5;' + grab('    const TT_CRITERIA = ', '    const LEADERS_TT_CHOICES')
   + grab('    function radarName(', '    // "How the theme unfolds"')
   + grab('    function leaderPass(', '    function loadLeadersPrefs(')
-  + ';({leaderPass, leaderSeriesKey, leaderGroups, leaderSort, leaderMarketSeries, radarMemberIndex})');
+  + grab('    function leaderCriteriaCounts(', '    function leaderTemplateHtml(')
+  + ';({leaderPass, leaderSeriesKey, leaderGroups, leaderSort, leaderMarketSeries, radarMemberIndex, leaderCriteriaCounts, leaderMissed})');
 const [fn, args] = JSON.parse(process.argv[2]);
 console.log(JSON.stringify(fns[fn](...args)));
 """
@@ -41,11 +42,15 @@ def _run(fn, *args):
     return json.loads(r.stdout)
 
 
-FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh"]
+FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh", "ttm", "tts"]
 
 
-def _n(rs, tt, h52, nh=0, burst=0, dv=200.0):
-    return [1.0, 2.0, dv, 1.0, 3.0, "L", burst, 0, 0, rs, tt, h52, nh]
+def _n(rs, tt, h52, nh=0, burst=0, dv=200.0, ttm=None, tts=None):
+    if ttm is None and tt is not None:
+        ttm = (1 << tt) - 1          # the first `tt` criteria met
+    if tts is None and tt == 8:
+        tts = 30
+    return [1.0, 2.0, dv, 1.0, 3.0, "L", burst, 0, 0, rs, tt, h52, nh, ttm, tts]
 
 
 DATES = ["2026-12-09", "2026-12-10", "2026-12-11"]
@@ -54,7 +59,7 @@ DATA = {
     "coverage": {"symbols": 6, "priced": 6},
     "names": {
         "AAA": _n(95, 8, 0.0, nh=1, burst=1),   # template, new high, burst
-        "BBB": _n(85, 8, -10.0),                # template, 10% off the high
+        "BBB": _n(85, 8, -10.0, tts=3),         # template, 10% off the high, passing 3 sessions
         "CCC": _n(60, 6, -30.0),                # fails
         "DDD": _n(90, 8, -3.0, dv=20.0),        # template, thin
         "EEE": _n(None, None, None),            # under a year of prices
@@ -71,7 +76,7 @@ DATA = {
                          "tt": [2, 2, 2], "nh": [0, 0, 1]}},
     },
 }
-TT = {"tt": True, "rsMin": 0, "offHigh": 0, "dvMin": 0, "nh": False, "burst": False, "bonde": False, "surge": False}
+TT = {"ttMin": 8, "newMax": 0, "rsMin": 0, "offHigh": 0, "dvMin": 0, "nh": False, "burst": False, "bonde": False, "surge": False}
 
 
 def _f(sym):
@@ -85,7 +90,10 @@ def test_pass_is_and_and_missing_input_fails():
     assert _run("leaderPass", _f("AAA"), {**TT, "rsMin": 90, "nh": True, "burst": True}) is True
     assert _run("leaderPass", _f("DDD"), {**TT, "dvMin": 100}) is False
     # no year of prices: an RS floor can't be confirmed
-    assert _run("leaderPass", _f("EEE"), {**TT, "tt": False, "rsMin": 70}) is False
+    assert _run("leaderPass", _f("EEE"), {**TT, "ttMin": 0, "rsMin": 70}) is False
+    assert _run("leaderPass", _f("CCC"), {**TT, "ttMin": 6}) is True      # 6 of 8 is enough
+    assert _run("leaderPass", _f("BBB"), {**TT, "newMax": 5}) is True     # passing 3 sessions
+    assert _run("leaderPass", _f("AAA"), {**TT, "newMax": 5}) is False    # passing 30
     assert _run("leaderPass", None, TT) is False
 
 
@@ -93,7 +101,9 @@ def test_only_template_alone_or_new_highs_alone_have_history():
     assert _run("leaderSeriesKey", TT) == "tt"
     assert _run("leaderSeriesKey", {**TT, "rsMin": 70}) == "tt"   # the template already needs RS 70
     assert _run("leaderSeriesKey", {**TT, "rsMin": 80}) is None
-    assert _run("leaderSeriesKey", {**TT, "tt": False, "nh": True}) == "nh"
+    assert _run("leaderSeriesKey", {**TT, "ttMin": 0, "nh": True}) == "nh"
+    assert _run("leaderSeriesKey", {**TT, "ttMin": 7}) is None
+    assert _run("leaderSeriesKey", {**TT, "newMax": 5}) is None
     assert _run("leaderSeriesKey", {**TT, "burst": True}) is None
 
 
@@ -202,7 +212,9 @@ const escapeHtml = x => String(x);
 const guideInfoBtn = id => `[i:${id}]`;
 const radarFacts = () => ({ burst: 1, surge: 0, bonde: 0, lead: 1, mid: 1, lag: 1, waveStart: null });
 const radarWaveText = () => '';
-const fns = eval(grab('    function radarName(', '    // "How the theme unfolds"')
+const fns = eval(grab('    const TT_CRITERIA = ', '    const LEADERS_TT_CHOICES')
+  + grab('    function leaderCriteriaCounts(', '    function leaderTemplateHtml(')
+  + grab('    function radarName(', '    // "How the theme unfolds"')
   + grab('    function radarLookupHtml(', '    window.__openRadar') + ';({radarLookupHtml})');
 console.log(JSON.stringify([fns.radarLookupHtml('Semis', 'AAA'), fns.radarLookupHtml('Semis', 'BBB'), fns.radarLookupHtml('Software', 'EEE')]));
 """
@@ -216,5 +228,14 @@ def test_lookup_radar_line_shows_rs_and_template():
     aaa, bbb, eee = json.loads(r.stdout)
     assert "RS <span class=\"text-emerald-300\">95</span>" in aaa and "8 of 8" in aaa
     assert "at a new 52-week closing high" in aaa and "[i:leaders]" in aaa
-    assert "10.0% below its 52-week closing high" in bbb
+    assert "10.0% below its 52-week closing high" in bbb and "(3 sessions)" in bbb
     assert "radar-me-tt" not in eee          # under a year of prices: no line
+
+
+def test_criteria_counts_and_missed_labels():
+    out = _run("leaderCriteriaCounts", DATA)
+    assert out["eligible"] == 5                         # EEE has no year of prices
+    assert out["counts"][0] == 5 and out["counts"][7] == 3   # AAA/BBB/DDD meet all 8
+    missed = _run("leaderMissed", (1 << 6) - 1)          # first 6 met
+    assert missed == ["Within 25% of the 52-week high", "RS rating 70+"]
+    assert _run("leaderMissed", None) is None
