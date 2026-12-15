@@ -31,6 +31,8 @@ import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+import yahoo_splits
+
 # CLOSE_SPARK_BARS — number of trailing daily closes stored in close_spark (incl. the picks
 # date). The burst rule needs 4 (close[t] and close[t-3], plus the two between for the
 # 3-up streak); 6 leaves headroom for a future 5-bar read without a re-migration.
@@ -42,6 +44,7 @@ CLOSE_SPARK_MIN_BARS = 4
 # read (ATRP-REGIME, 2026-12-04), which needs ATR warmup + a 50-session average + room for a
 # long streak and its pre-streak baseline. One request either way; only the payload grows.
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=1y&interval=1d"
+YAHOO_CHART_URL = yahoo_splits.with_split_events(YAHOO_CHART_URL)
 YAHOO_TIMEOUT_S = 10
 # YAHOO_DELAY_S — politeness pause between tickers (~200 tickers → ~40 s added to the run).
 YAHOO_DELAY_S = 0.2
@@ -50,28 +53,13 @@ YAHOO_DELAY_S = 0.2
 YAHOO_MAX_CONSECUTIVE_FAILURES = 5
 
 
-# PRICE_BREAK_RATIO (PRICE-BREAK-PY, 2026-12-15) — Yahoo sometimes leaves a split or ADR-ratio
-# change unadjusted (EMBJ 2026-11-13 → 11-17: $78.73 → $18.90, volume ×4). A one-session
-# close-to-close move beyond this factor either way (2.5 = a 60% drop or a 150% gain) starts
-# the history after it, so ATRP, the 21EMA and close_spark read only comparable prices (they
-# come back None/"" when too few bars remain, i.e. no read rather than a wrong one). Mirrors
-# PRICE_BREAK_RATIO in docs/index.html (barsAfterBreak); keep the two equal. 2:1 splits (×0.5)
-# are below the line and not caught; a real move that big also cuts the history.
-PRICE_BREAK_RATIO = 2.5
-
-
-def after_price_break(bars, ratio=PRICE_BREAK_RATIO):
-    """PURE. Bars oldest first, each a tuple whose LAST element is the close → the bars from
-    the newest break on (the break bar included), or the input unchanged. Non-positive or
-    missing closes are skipped when looking for a break."""
-    for i in range(len(bars) - 1, 0, -1):
-        a, b = bars[i - 1][-1], bars[i][-1]
-        if not a or not b or a <= 0 or b <= 0:
-            continue
-        r = b / a
-        if r > ratio or r < 1 / ratio:
-            return list(bars[i:])
-    return list(bars)
+# Split and bad-data cleanup (SPLIT-ADJ, 2026-12-15; replaced PRICE-BREAK-PY's cut-at-any-2.5x
+# rule). Every parser below runs the payload through yahoo_splits.cleaned() first: splits Yahoo
+# lists but left unadjusted are applied (history kept: EMBJ 4:1, SPWR 1:35), and the history
+# is cut only at a >PRICE_BREAK_RATIO jump that has no listed split and no real volume behind it
+# (a stale quote, an unlisted split). Real news gaps (BMNR, MRNA, NVTS) keep their history.
+# Chart URLs ask for split events (with_split_events). See scripts/yahoo_splits.py.
+PRICE_BREAK_RATIO = yahoo_splits.PRICE_BREAK_RATIO
 
 
 def yahoo_symbol(ticker):
@@ -86,10 +74,11 @@ def closes_from_chart(payload, date_str, n=CLOSE_SPARK_BARS, min_bars=CLOSE_SPAR
     Bars dated after date_str are dropped (a `--date` re-run for a past day). The last kept
     bar must be date_str itself, otherwise the series is stale (Yahoo hasn't posted today's
     bar yet) and "" is returned rather than silently shifting the window by a day. Null
-    closes (Yahoo's placeholder for a missing bar) are skipped.
+    closes (Yahoo's placeholder for a missing bar) are skipped. Splits/bad data cleaned first
+    (yahoo_splits.cleaned).
     """
     try:
-        res = payload["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         closes = res["indicators"]["quote"][0].get("close") or []
         offset = int(res.get("meta", {}).get("gmtoffset") or 0)
@@ -105,7 +94,6 @@ def closes_from_chart(payload, date_str, n=CLOSE_SPARK_BARS, min_bars=CLOSE_SPAR
         d = (datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(seconds=offset)).strftime("%Y-%m-%d")
         if d <= date_str:
             bars.append((d, float(c)))
-    bars = after_price_break(bars)
     if len(bars) < min_bars or bars[-1][0] != date_str:
         return ""
     return "|".join(f"{c:.4f}".rstrip("0").rstrip(".") for _, c in bars[-n:])
@@ -155,12 +143,14 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
             # Separate guard: an ATRP parse error on an odd payload must not blank close_spark
             # (which drives the burst penalty) or count as an endpoint failure.
             try:
-                ohlc = ohlc_from_chart(payload, date_str)
-                clean = after_price_break(ohlc)
-                if len(clean) < len(ohlc):
-                    print(f"  [warn] {t}: price break on {clean[0][0]} (likely an unadjusted split); "
-                          f"ATRP/close_spark read only the {len(clean)} bars since")
-                atrp[t] = atrp_stats(clean, date_str)
+                _clean, info = yahoo_splits.clean_chart(payload)
+                for sp in info["splits"]:
+                    print(f"  [warn] {t}: applied Yahoo's unadjusted {sp['ratio']} split of {sp['date']}")
+                if info["cut"]:
+                    print(f"  [warn] {t}: bad-data jump on {info['cut']['date']} "
+                          f"({info['cut']['from']:.4g} → {info['cut']['to']:.4g}, no split listed, "
+                          f"no volume behind it); ATRP/close_spark read only the bars since")
+                atrp[t] = atrp_stats(ohlc_from_chart(payload, date_str), date_str)
             except Exception as exc:
                 print(f"  [warn] atrp read failed for {t}: {exc}")
                 atrp[t] = None
@@ -208,9 +198,9 @@ ATRP_JSON_NAME = "atrp_latest.json"
 def ohlc_from_chart(payload, date_str):
     """PURE. Yahoo chart JSON → [(YYYY-MM-DD, high, low, close), ...] for bars dated
     ON or before `date_str`, oldest first. Bars with any null field are skipped.
-    Returns [] on a malformed payload."""
+    Returns [] on a malformed payload. Splits/bad data cleaned first (yahoo_splits.cleaned)."""
     try:
-        res = payload["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         q = res["indicators"]["quote"][0]
         highs, lows, closes = q.get("high") or [], q.get("low") or [], q.get("close") or []
@@ -338,6 +328,7 @@ EMA21_SPAN = 21
 # seeded 22 bars back is off by a median 1.0% (max 2.8%) of price — too noisy for an
 # undercut test; 63 bars back is off by 0.014% (max 0.024%); 126 bars ≈ exact.
 EMA_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=6mo&interval=1d"
+EMA_CHART_URL = yahoo_splits.with_split_events(EMA_CHART_URL)
 # EMA_MIN_BARS — fewer usable closes than this → no 21EMA reference for that ticker
 # (e.g. a recent IPO). 63 ≈ 3 months, where the seeding error falls below ~0.03%.
 EMA_MIN_BARS = 63
@@ -348,9 +339,9 @@ def daily_closes_from_chart(payload, before_date):
     before `before_date`, oldest first. Null closes are skipped. Today's (partial,
     in-session) bar is excluded by construction when `before_date` is today, so the line
     is the EMA as of yesterday's close — fixed before the open, not drifting with price.
-    Returns [] on a malformed payload."""
+    Returns [] on a malformed payload. Splits/bad data cleaned first (yahoo_splits.cleaned)."""
     try:
-        res = payload["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         closes = res["indicators"]["quote"][0].get("close") or []
         offset = int(res.get("meta", {}).get("gmtoffset") or 0)
@@ -398,7 +389,7 @@ def fetch_ema21(tickers, before_date, fetch=None, delay_s=YAHOO_DELAY_S,
             out[t] = None
             continue
         try:
-            closes = [c for _, c in after_price_break(daily_closes_from_chart(fetch(yahoo_symbol(t)), before_date))]
+            closes = [c for _, c in daily_closes_from_chart(fetch(yahoo_symbol(t)), before_date)]
             out[t] = ema_last(closes)
             consecutive = 0
         except Exception as exc:  # network/HTTP/JSON — never fatal to the status read

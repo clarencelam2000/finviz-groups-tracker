@@ -129,9 +129,9 @@ class TestDailyClosesFromChart:
         assert out[-1] == ("2026-11-30", 105.0)
 
     def test_null_closes_skipped_and_malformed_empty(self):
-        bars = [(DAYS[0], 1.0), (DAYS[1], None), (DAYS[2], 3.0)]
+        bars = [(DAYS[0], 1.0), (DAYS[1], None), (DAYS[2], 1.3)]
         assert ph.daily_closes_from_chart(_payload(bars), "2026-12-31") == [
-            (DAYS[0], 1.0), (DAYS[2], 3.0)]
+            (DAYS[0], 1.0), (DAYS[2], 1.3)]
         assert ph.daily_closes_from_chart({}, "2026-12-01") == []
 
 
@@ -402,45 +402,52 @@ class TestFetchOpeningRanges:
         assert all(v is None for v in out.values()) and len(out) == 8
 
 
-# ── PRICE-BREAK-PY (2026-12-15): unadjusted split guard ──────────────────────────────────
+# ── SPLIT-ADJ (2026-12-15): unadjusted splits applied, bad-data jumps cut ─────────────────
+# (replaced PRICE-BREAK-PY's cut at any 2.5x move; the cleaner is tested in test_yahoo_splits.py)
 
-class TestAfterPriceBreak:
-    def test_cuts_at_the_newest_break_either_way(self):
-        bars = [("a", 80.0), ("b", 78.73), ("c", 18.9), ("d", 19.2)]
-        assert ph.after_price_break(bars) == [("c", 18.9), ("d", 19.2)]
-        rev = [("a", 2.0), ("b", 2.1), ("c", 11.0), ("d", 11.5)]   # 1:5 reverse split
-        assert ph.after_price_break(rev) == [("c", 11.0), ("d", 11.5)]
-        two = [("a", 10.0), ("b", 30.0), ("c", 31.0), ("d", 5.0), ("e", 5.1)]
-        assert ph.after_price_break(two) == [("d", 5.0), ("e", 5.1)]
+def _with_split(payload, date_str, num, den):
+    payload["chart"]["result"][0]["events"] = {"splits": {str(_ts(date_str)): {
+        "date": _ts(date_str), "numerator": num, "denominator": den, "splitRatio": f"{num}:{den}"}}}
+    return payload
 
-    def test_keeps_normal_moves_and_ohlc_tuples(self):
-        bars = [("a", 100.0), ("b", 50.5), ("c", 52.0)]           # x0.505: under the line
-        assert ph.after_price_break(bars) == bars
-        ohlc = [("a", 81, 79, 80.0), ("b", 20, 18, 19.0), ("c", 20, 19, 19.5)]
-        assert ph.after_price_break(ohlc) == ohlc[1:]
-        assert ph.after_price_break([]) == []
-        assert ph.after_price_break([("a", 0.0), ("b", 10.0)]) == [("a", 0.0), ("b", 10.0)]
 
-    def test_close_spark_reads_only_after_a_break(self):
-        days = DAYS
-        closes = [80, 79, 78, 77, 19.5, 19.4, 19.6, 19.8]          # break on day 5
-        out = ph.closes_from_chart(_payload(list(zip(days, closes))), days[-1], n=6, min_bars=4)
+class TestSplitCleanup:
+    def test_close_spark_applies_a_listed_unadjusted_split(self):
+        closes = [80, 79, 78, 77, 19.5, 19.4, 19.6, 19.8]          # 4:1 on day 5, left unadjusted
+        p = _with_split(_payload(list(zip(DAYS, closes))), DAYS[4], 4, 1)
+        assert ph.closes_from_chart(p, DAYS[-1], n=6, min_bars=4) == "19.5|19.25|19.5|19.4|19.6|19.8"
+
+    def test_close_spark_cuts_at_an_unlisted_jump_without_volume(self):
+        closes = [80, 79, 78, 77, 19.5, 19.4, 19.6, 19.8]          # no event, no volume
+        out = ph.closes_from_chart(_payload(list(zip(DAYS, closes))), DAYS[-1], n=6, min_bars=4)
         assert out == "19.5|19.4|19.6|19.8"
         short = [80, 79, 78, 77, 76, 75, 19.6, 19.8]               # only 2 bars after: no spark
-        assert ph.closes_from_chart(_payload(list(zip(days, short))), days[-1], n=6, min_bars=4) == ""
+        assert ph.closes_from_chart(_payload(list(zip(DAYS, short))), DAYS[-1], n=6, min_bars=4) == ""
 
-    def test_atrp_and_ema21_skip_history_before_a_break(self):
+    def test_atrp_and_ema21_keep_history_across_a_listed_split(self):
         bars = _ohlc_bars(160, close=80.0)
         days = [b[0] for b in bars]
         after = [(d, h / 4, l / 4, c / 4) for d, h, l, c in bars[-30:]]
         split = bars[:-30] + after
-        sparks, atrp = ph.fetch_price_reads(["EMBJ"], days[-1], fetch=lambda s: _ohlc_payload(split), delay_s=0)
+        p = _with_split(_ohlc_payload(split), days[-30], 4, 1)
+        _sparks, atrp = ph.fetch_price_reads(["EMBJ"], days[-1], fetch=lambda s: p, delay_s=0)
+        assert atrp["EMBJ"]["atrp"] == pytest.approx(0.5 / 20 * 100, rel=1e-3)   # range 0.5 on 20
+        cp = _with_split(_payload([(d, c) for d, _, _, c in split]), days[-30], 4, 1)
+        ema = ph.fetch_ema21(["EMBJ"], "2099-01-01", fetch=lambda s: cp, delay_s=0)
+        assert ema["EMBJ"] == pytest.approx(20.0)
+
+    def test_unlisted_jump_without_volume_still_gives_no_read(self):
+        bars = _ohlc_bars(160, close=80.0)
+        days = [b[0] for b in bars]
+        split = bars[:-30] + [(d, h / 4, l / 4, c / 4) for d, h, l, c in bars[-30:]]
+        _sparks, atrp = ph.fetch_price_reads(["EMBJ"], days[-1], fetch=lambda s: _ohlc_payload(split), delay_s=0)
         assert atrp["EMBJ"] is None   # 30 clean bars < warmup + window: no read, not a wrong one
-        closes_payload = _payload([(d, c) for d, _, _, c in split])
-        ema = ph.fetch_ema21(["EMBJ"], "2099-01-01", fetch=lambda s: closes_payload, delay_s=0)
+        ema = ph.fetch_ema21(["EMBJ"], "2099-01-01",
+                             fetch=lambda s: _payload([(d, c) for d, _, _, c in split]), delay_s=0)
         assert ema["EMBJ"] is None    # 30 closes < EMA_MIN_BARS
-        whole = ph.fetch_ema21(["X"], "2099-01-01", fetch=lambda s: _payload([(d, c) for d, _, _, c in bars]), delay_s=0)
-        assert whole["X"] == pytest.approx(80.0)
+
+    def test_chart_urls_ask_for_split_events(self):
+        assert "events=split" in ph.YAHOO_CHART_URL and "events=split" in ph.EMA_CHART_URL
 
 
 def test_price_break_ratio_matches_the_pwa():
