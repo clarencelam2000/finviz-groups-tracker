@@ -3,6 +3,8 @@ native candle + RS line chart ("Quick chart") by default, with a saved switch to
 Positions draw the trade's entry and stop; Watch draws the owner's price level.
 
 Node: cardChartId(), posChartLevels(), watchChartLevels(), barsAfterBreak(), chartFlipItems() (pure).
+CHART-FLIP-MORE: chartFlipDedupe(), chartFlipMarksFor(), chartFlipToggleMark(), radarFlipOrder(),
+chartFlipRadarFacts() (pure); the Picks flip test also marks two names and flips just those.
 Playwright: a Positions card's chart shows Entry/Stop lines; the TradingView pill swaps in the
 iframe and is remembered for the next card chart.
 """
@@ -26,7 +28,7 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [funcs, call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PRICE_BREAK_RATIO', 'BREAK_REAL_VOLUME_X', 'BREAK_VOLUME_LOOKBACK', 'BREAK_STALE_SHARE', '_median']) {
+for (const c of ['PRICE_BREAK_RATIO', 'BREAK_REAL_VOLUME_X', 'BREAK_VOLUME_LOOKBACK', 'BREAK_STALE_SHARE', '_median', 'LEADERS_FRESH_SESSIONS']) {
   code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
 }
 for (const f of funcs) {
@@ -42,7 +44,9 @@ console.log(JSON.stringify(fn(...args)));
 def _js(call, *args):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    funcs = ["cardChartId", "posChartLevels", "watchChartLevels", "breakIsReal", "barsAfterBreak", "chartFlipItems"]
+    funcs = ["cardChartId", "posChartLevels", "watchChartLevels", "breakIsReal", "barsAfterBreak", "chartFlipItems",
+             "chartFlipDedupe", "chartFlipMarksFor", "chartFlipToggleMark", "radarName", "radarFlipOrder",
+             "fmtDollarVol", "chartFlipRadarFacts"]
     r = subprocess.run(["node", "-e", _HARNESS, str(HTML), json.dumps([funcs, call, list(args)])],
                        capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
@@ -146,6 +150,48 @@ def test_chart_flip_items_dedupe_by_ticker_and_keep_the_first_score():
     assert [(x["ticker"], x["score"]) for x in out] == [("AAA", 0.9), ("BBB", None), ("CCC", None)]
 
 
+def test_chart_flip_dedupe_drops_blanks_and_repeats_in_order():
+    out = _js("chartFlipDedupe", [{"ticker": "B"}, {"ticker": ""}, {"ticker": "A"}, {"ticker": "B", "x": 1}, None])
+    assert [x["ticker"] for x in out] == ["B", "A"] and "x" not in out[0]
+
+
+def test_chart_flip_marks_last_one_et_day_only():
+    stored = {"date": "2026-12-15", "tickers": ["NVDA", 3, "AMD"]}
+    assert _js("chartFlipMarksFor", stored, "2026-12-15") == ["NVDA", "AMD"]
+    assert _js("chartFlipMarksFor", stored, "2026-12-16") == []
+    assert _js("chartFlipMarksFor", None, "2026-12-15") == []
+    assert _js("chartFlipToggleMark", ["A", "B"], "A") == ["B"]
+    assert _js("chartFlipToggleMark", ["B"], "C") == ["B", "C"]
+
+
+def _radar():
+    fields = ["dv", "list", "rs", "tt", "tts", "h52", "burst", "surge", "bonde"]
+    names = {
+        "LAG": [900, "G", 10, 2, None, -40.0, 0, 0, 0],
+        "BIG": [800, "L", 95, 8, 3, 0.0, 1, 0, 1],
+        "SMALL": [50, "L", 80, 7, None, -5.25, 0, 0, 0],
+        "MID": [100, "M", 50, 5, None, -12.0, 0, 0, 0],
+        "BRK-B": [70, "", None, None, None, None, 0, 0, 0],
+    }
+    return {"name_fields": fields, "names": names}
+
+
+def test_radar_flip_order_follows_the_chip_sections():
+    # Leading → Mediocre → Lagging → too new; largest $ volume first within each; unknown dropped.
+    order = _js("(d, b) => radarFlipOrder(d, b)", _radar(), {"members": ["LAG", "SMALL", "BRK.B", "MID", "BIG", "NONE"]})
+    assert order == ["BIG", "SMALL", "MID", "LAG", "BRK.B"]
+
+
+def test_chart_flip_radar_facts_are_plain_values():
+    d = _radar()
+    big = _js("(d) => chartFlipRadarFacts(radarName(d, 'BIG'))", d)
+    assert "RS 95" in big and "TT 8/8" in big and "(3d)" in big and "52w high" in big
+    assert "Leading" in big and "$800.0M/day" in big and "⚡" in big and "★" in big
+    small = _js("(d) => chartFlipRadarFacts(radarName(d, 'SMALL'))", d)
+    assert "5.3% off high" in small and "(" not in small
+    assert _js("(f) => chartFlipRadarFacts(f)", None) == ""
+
+
 @pytest.mark.functional
 def test_position_card_chart_draws_entry_and_stop_and_remembers_tradingview():
     server = start_static_server(ROOT / "docs")
@@ -177,6 +223,13 @@ def test_position_card_chart_draws_entry_and_stop_and_remembers_tradingview():
             tags = page.locator(".card-chart .pc-level").all_inner_texts()
             assert tags == ["Entry 175.00", "Stop 170.00"]
             assert page.locator(".card-chart iframe").count() == 0
+
+            # CHART-FLIP-MORE: Positions flips its open trades with the same lines.
+            page.locator(".chart-flip-btn[data-deck='positions']").click()
+            page.locator("#chart-flip .price-chart").wait_for()
+            assert page.locator("#chart-flip .pc-level").all_inner_texts() == ["Entry 175.00", "Stop 170.00"]
+            assert "entry $175.00" in page.locator("#chart-flip .flip-facts").inner_text()
+            page.keyboard.press("Escape")
             assert "EOG" in calls and "SPY" in calls
             assert page.locator(".card-chart .pc-rs").count() == 1
 
@@ -238,8 +291,29 @@ def test_picks_flip_charts_steps_through_the_list_in_order():
             assert f"2 / {n}" in page.locator("#chart-flip").inner_text()
             page.keyboard.press("ArrowLeft")
             assert f"1 / {n}" in page.locator("#chart-flip").inner_text()
+            # CHART-FLIP-MORE: mark the first two (button, then the M key), open the grid, flip only those.
+            page.locator("#chart-flip .flip-mark").click()
+            page.keyboard.press("ArrowRight")
+            page.keyboard.press("m")
+            assert "Marked" in page.locator("#chart-flip .flip-mark").inner_text()
+            page.locator("#chart-flip .chart-flip-count").click()
+            assert "Marked in this list · 2" in page.locator("#chart-flip .flip-marked").inner_text()
+            assert page.locator("#chart-flip .flip-cell").count() == n
+            page.locator("#chart-flip").get_by_text("Flip 2 marked").click()
+            assert "1 / 2" in page.locator("#chart-flip").inner_text()
+            assert page.locator("#chart-flip .font-mono.text-2xl").inner_text() == first
+            page.keyboard.press("ArrowRight")
+            page.keyboard.press("ArrowRight")   # past the end → the grid
+            assert page.locator("#chart-flip .flip-marked").count() == 1
+            page.keyboard.press("Escape")       # grid → chart
             page.keyboard.press("Escape")
             assert page.locator("#chart-flip").count() == 0
+            # Picks now offers every name marked today as its own list.
+            mt = page.locator("#flip-marked-today button")
+            assert "2 marked" in mt.inner_text()
+            mt.click()
+            assert "Marked today" in page.locator("#chart-flip").inner_text()
+            assert "1 / 2" in page.locator("#chart-flip").inner_text()
             browser.close()
     finally:
         server.terminate()

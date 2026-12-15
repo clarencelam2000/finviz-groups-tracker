@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.15.10",
+  "current": "2026.12.15.11",
   "releases": [
     {
-      "version": "2026.12.15.10",
+      "version": "2026.12.15.11",
       "date": "2026-12-15",
       "title": "ETF board, group map, search and candle charts",
       "tag": "feature",
@@ -12,7 +12,7 @@
         "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
         "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, your RMVP pivots and MA tags. Yahoo splits fixed.",
-        "Picks: ▶ Flip charts steps through every listed chart. Show chart on cards opens the same chart (Positions: entry, stop).",
+        "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
         "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
       ]
     },
