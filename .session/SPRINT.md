@@ -7,6 +7,9 @@
 ## Board
 
 ### 🔴 Backlog
+- **BASKET-ETF-LIVE** — after the first nightly `theme_breadth.yml` run with the new step, check `data/themes/basket_etfs.json` landed and Themes → Ranks shows "ETF X" on rows.
+- **BASKET-ETF-PICKS** — show the Industry's closest ETF on Picks rows / Lookup ticker header (display only; needs owner yes on placement).
+- **BASKET-ETF-UNIVERSE** — widen `ETF_UNIVERSE` for the ~43 baskets with no ETF above r 0.8 / SPY (e.g. regional REIT, specialty retail sub-industries); measure, don't guess.
 
 > **Priority order (2026-09-27 triage):** see `planning/roadmap-triage-2026-09-27.md`. TL;DR: merge #425 → alpha-report rigor #401/#402/#403 → PICKS-4B #404 + #405 → WS5-7 #337 → #275 before the 2026-11-01 DST switch → AI-NEXT P2 → the rest.
 
@@ -661,6 +664,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **BASKET-ETF** (2026-12-15) — closest-tracking ETFs per industry/theme (`scripts/basket_etfs.py`, `basket_etfs.json`), on Ranks/Radar/Lookup.
 
 | # | Task | Date |
 |---|------|------|
