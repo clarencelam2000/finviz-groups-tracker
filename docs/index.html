@@ -2634,7 +2634,7 @@
       });
       const targetId = state.tab === 'today' ? 'today-cards'
         : state.tab === 'movers' ? 'movers-content'
-        : state.tab === 'strength' ? 'strength-list'
+        : state.tab === 'strength' ? (state.strengthView === 'map' ? 'strength-map' : 'strength-list')
         : state.tab === 'ai' ? 'ai-content'
         : 'momentum-list';
       document.getElementById(targetId).innerHTML = `
@@ -5624,7 +5624,7 @@
       const headersHtml = m.sectors.filter(s => s.header).map(s =>
         `<button class="gmap-sector absolute overflow-hidden text-left px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-200 bg-slate-900 truncate active:text-sky-300"
             style="left:${pct(s.x, W)};top:${pct(s.y, H)};width:${pct(s.w, W)};height:${GROUP_MAP_HEADER_PX}px;line-height:${GROUP_MAP_HEADER_PX}px"
-            data-gmap-sector="${escapeHtml(s.name)}" title="${escapeHtml(s.name)} · ${groupMapFmt(s.v, unit)}">${escapeHtml(s.name)} <span class="font-mono normal-case ${s.v > 0 ? 'text-emerald-400' : s.v < 0 ? 'text-red-400' : 'text-slate-500'}">${groupMapFmt(s.v, unit)}</span></button>`).join('');
+            ${s.name === 'Other' ? '' : `data-gmap-sector="${escapeHtml(s.name)}" `}title="${escapeHtml(s.name)} · ${groupMapFmt(s.v, unit)}">${escapeHtml(s.name)} <span class="font-mono normal-case ${s.v > 0 ? 'text-emerald-400' : s.v < 0 ? 'text-red-400' : 'text-slate-500'}">${groupMapFmt(s.v, unit)}</span></button>`).join('');
       // Highest / lowest industries on this metric (small tiles hide their labels).
       const ranked = m.tiles.filter(t => t.v !== null).sort((a, b) => b.v - a.v);
       const chip = t => `<button class="gmap-chip px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[11px] text-slate-200 active:opacity-70" data-gmap-name="${escapeHtml(t.name)}">${escapeHtml(t.name)} <span class="font-mono ${t.v > 0 ? 'text-emerald-400' : t.v < 0 ? 'text-red-400' : 'text-slate-400'}">${groupMapFmt(t.v, unit)}</span></button>`;
