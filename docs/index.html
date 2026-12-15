@@ -939,6 +939,8 @@
       '50-day above the 150 and 200-day', 'Close above the 50-day', '30%+ above the 52-week low', 'Within 25% of the 52-week high', 'RS rating 70+'];
     const LEADERS_TT_CHOICES = [0, 6, 7, 8];
     const LEADERS_NEW_CHOICES = [0, 5, 10, 20];
+    // Chips and Stocks rows mark a template passer "Nd" (amber) when it has passed for at most this many sessions in a row.
+    const LEADERS_FRESH_SESSIONS = 5;
     const LEADERS_RS_CHOICES = [0, 70, 80, 90];
     const LEADERS_OFFHIGH_CHOICES = [0, 5, 15, 25];
     const LEADERS_DV_CHOICES = [0, 20, 100];
@@ -4280,7 +4282,7 @@
     function leaderChipHtml(sym, f) {
       const off = f.h52 === null || f.h52 === undefined ? '' : f.h52 >= 0 ? ' <span class="text-sky-400">NH</span>' : ` <span class="text-slate-500">${Math.round(f.h52)}%</span>`;
       const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
-      const fresh = f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_NEW_CHOICES[1] ? ` <span class="text-amber-300">${f.tts}d</span>` : '';
+      const fresh = f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? ` <span class="text-amber-300">${f.tts}d</span>` : '';
       return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${tags}</button>`;
     }
 
@@ -4365,7 +4367,7 @@
               return `<div class="leader-stock flex items-start gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
                   <button class="w-14 text-left font-mono text-xs text-slate-100" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)}${tags}</button>
                   <span class="w-8 text-right text-xs text-emerald-300">${f.rs ?? '—'}</span>
-                  <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_NEW_CHOICES[1] ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
+                  <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
                   <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}</span>
                 </div>`;
