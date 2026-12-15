@@ -62,7 +62,8 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 3  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 4  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+#            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -112,9 +113,35 @@ BONDE_SESSIONS = 10
 VOL_SURGE_X = 2.0
 VOL_AVG_WINDOW = 50
 # RADAR_SESSIONS — sessions of counts written for the PWA (about 6 months).
+# Minervini Trend Template + RS rating (LEADERS, 2026-12-15). The bottom-up read: which stocks are
+# in a confirmed Stage-2 uptrend, then which industries/themes they cluster in (Themes → Leaders).
+# Template (Minervini, "Trade Like a Stock Market Wizard", ch. 5), all 8 must hold:
+#   1 close > SMA150 and > SMA200   2 SMA150 > SMA200   3 SMA200 above its value TT_SMA200_RISING
+#   sessions back   4 SMA50 > SMA150 and > SMA200   5 close > SMA50   6 close ≥ (1 + TT_ABOVE_LOW_PCT%)
+#   × 52-week low   7 close ≥ (1 − TT_NEAR_HIGH_PCT%) × 52-week high   8 RS rating ≥ TT_MIN_RS.
+# 52-week high/low are CLOSING highs/lows over TT_YEAR sessions (the chart cache keeps closes only;
+# Finviz's 52W High uses intraday highs, so ours reads a little closer to the high).
+TT_SMA_FAST, TT_SMA_MID, TT_SMA_SLOW = 50, 150, 200
+TT_SMA200_RISING = 21    # "200-day trending up for at least 1 month" (his minimum; he prefers 4–5 months)
+TT_YEAR = 252            # sessions in the 52-week high/low window
+TT_ABOVE_LOW_PCT = 30.0  # his "at least 30% above the 52-week low"
+TT_NEAR_HIGH_PCT = 25.0  # his "within 25% of the 52-week high"
+TT_MIN_RS = 70           # his "RS ranking no less than 70"
+# RS rating: IBD-style weighted 12-month return (the latest quarter counts double):
+# 2 × r63 + r126 + r189 + r252, ranked against every stock the radar prices that day → 1..99.
+# The universe is the radar's ~2,300 $1B+ industry/theme members, not the whole market, so a 70
+# here is "beats 70% of these", a stricter crowd than IBD's (which includes small caps).
+RS_WINDOWS = (63, 126, 189, 252)
+RS_WEIGHTS = (2, 1, 1, 1)
+
 RADAR_SESSIONS = 130
 # MIN_BASKET_NAMES — a basket is written only with at least this many names priced (a burst needs 3).
 MIN_BASKET_NAMES = 3
+# A trailing session priced on fewer than this share of the symbols is dropped (RADAR-THIN-LAST,
+# 2026-12-15): after the close Yahoo can serve the day's daily bar with a null close for most
+# names (seen 2026-12-14 ~20:40 ET: 8 of 2,306 priced), which wrote a "today" where every count
+# was ~0. Dropping it leaves the previous session as the last one; the PWA's stale line says so.
+MIN_SESSION_PRICED_SHARE = 0.5
 
 
 # ── Fetch ───────────────────────────────────────────────────────────────────
@@ -246,6 +273,43 @@ def _pct_back(C: pd.DataFrame, n: int) -> pd.DataFrame:
                         index=C.index, columns=C.columns)
 
 
+def _sma(C: pd.DataFrame, n: int) -> pd.DataFrame:
+    return pd.DataFrame({c: C[c].dropna().rolling(n, min_periods=n).mean() for c in C.columns},
+                        index=C.index, columns=C.columns)
+
+
+def _roll(C: pd.DataFrame, n: int, how: str) -> pd.DataFrame:
+    return pd.DataFrame({c: getattr(C[c].dropna().rolling(n, min_periods=n), how)() for c in C.columns},
+                        index=C.index, columns=C.columns)
+
+
+def rs_rating(C: pd.DataFrame) -> pd.DataFrame:
+    """PURE. RS rating 1..99 per session: the weighted 12-month return (RS_WINDOWS/RS_WEIGHTS)
+    ranked across every name that has it that session. NaN until a name has RS_WINDOWS[-1] bars."""
+    raw = sum(w * _pct_back(C, n) for n, w in zip(RS_WINDOWS, RS_WEIGHTS))
+    pct = raw.rank(axis=1, pct=True, method="average")
+    return (pct * 99).clip(lower=1).round()
+
+
+def trend_template(C: pd.DataFrame, rs: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:
+    """PURE. Minervini's 8 trend-template criteria per name and session.
+
+    → {"met": criteria met (0..8, NaN until every input exists), "tt": all 8 met,
+       "h52": % below the 52-week closing high (≤ 0), "nh": close is a new 52-week closing high}."""
+    rs = rs_rating(C) if rs is None else rs
+    s50, s150, s200 = _sma(C, TT_SMA_FAST), _sma(C, TT_SMA_MID), _sma(C, TT_SMA_SLOW)
+    s200_back = pd.DataFrame({c: s200[c].dropna().shift(TT_SMA200_RISING) for c in C.columns},
+                             index=C.index, columns=C.columns)
+    hi, lo = _roll(C, TT_YEAR, "max"), _roll(C, TT_YEAR, "min")
+    ready = s200_back.notna() & hi.notna() & rs.notna() & C.notna()
+    crit = [(C > s150) & (C > s200), s150 > s200, s200 > s200_back, (s50 > s150) & (s50 > s200),
+            C > s50, C >= lo * (1 + TT_ABOVE_LOW_PCT / 100), C >= hi * (1 - TT_NEAR_HIGH_PCT / 100),
+            rs >= TT_MIN_RS]
+    met = sum(c.astype(int) for c in crit).where(ready)
+    return {"met": met, "tt": (met == len(crit)) & ready, "h52": ((C / hi - 1) * 100).where(ready),
+            "nh": (C >= hi) & ready, "rs": rs, "tt_ok": ready}
+
+
 def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
     """PURE. Closes C and volumes V (sessions x tickers) → boolean frames per scan + inputs.
 
@@ -264,6 +328,7 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
                       index=C.index, columns=C.columns).fillna(False).astype(bool)
     priced = C.notna()
     lead_ok = e50.notna() & e150.notna() & priced
+    tt = trend_template(C)
     return {
         "priced": priced,
         "burst": (dv >= LIQUID_DOLLAR_VOL_M) & (r_burst >= BURST_PCT) & (C > e21) & e21.notna(),
@@ -275,10 +340,12 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
         # inputs, for the per-name table
         "_r3": r_burst, "_r10": r_bonde, "_dv": dv, "_vr": vratio,
         "_x21": (C / e21 - 1) * 100,
+        "tt": tt["tt"], "nh": tt["nh"], "tt_ok": tt["tt_ok"],
+        "_rs": tt["rs"], "_tt_met": tt["met"], "_h52": tt["h52"],
     }
 
 
-COUNT_KEYS = ("burst", "lead", "lag", "bonde", "surge")
+COUNT_KEYS = ("burst", "lead", "lag", "bonde", "surge", "tt", "nh")
 
 
 def basket_index(C: pd.DataFrame, cols: list[str], dates) -> list:
@@ -297,7 +364,9 @@ def basket_index(C: pd.DataFrame, cols: list[str], dates) -> list:
 def basket_counts(flags: dict[str, pd.DataFrame], cols: list[str], dates) -> dict:
     """PURE. Per-session counts for one basket → {n, lead_n, burst: [...], ...} lists over dates."""
     out = {"n": [int(x) for x in flags["priced"][cols].reindex(dates).sum(axis=1)],
-           "lead_n": [int(x) for x in flags["lead_ok"][cols].reindex(dates).sum(axis=1)]}
+           "lead_n": [int(x) for x in flags["lead_ok"][cols].reindex(dates).sum(axis=1)],
+           # members with a full trend-template read (enough history): the share's denominator
+           "tt_n": [int(x) for x in flags["tt_ok"][cols].reindex(dates).sum(axis=1)]}
     for k in COUNT_KEYS:
         out[k] = [int(x) for x in flags[k][cols].reindex(dates).fillna(False).sum(axis=1)]
     return out
@@ -308,9 +377,11 @@ def _r(x, nd=1):
 
 
 def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
-    """PURE. Latest-session facts per ticker: [r3, r10, dv, vr, x21, list, burst, bonde, surge].
+    """PURE. Latest-session facts per ticker, in NAME_FIELDS order.
 
     list: "L" leading, "G" lagging, "M" mediocre, "" when the 150-day EMA isn't ready yet.
+    rs: RS rating 1..99; tt: trend-template criteria met 0..8; h52: % below the 52-week closing
+    high; nh: 1 on a new 52-week closing high. rs/tt/h52 are null until a name has a year of bars.
     """
     out = {}
     for t in flags["priced"].columns:
@@ -322,18 +393,35 @@ def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
         out[t] = [_r(flags["_r3"].at[d, t]), _r(flags["_r10"].at[d, t]), _r(flags["_dv"].at[d, t], 0),
                   _r(flags["_vr"].at[d, t], 2), _r(flags["_x21"].at[d, t]), lst,
                   int(bool(flags["burst"].at[d, t])), int(bool(flags["bonde"].at[d, t])),
-                  int(bool(flags["surge"].at[d, t]))]
+                  int(bool(flags["surge"].at[d, t])),
+                  None if pd.isna(flags["_rs"].at[d, t]) else int(flags["_rs"].at[d, t]),
+                  None if pd.isna(flags["_tt_met"].at[d, t]) else int(flags["_tt_met"].at[d, t]),
+                  _r(flags["_h52"].at[d, t]), int(bool(flags["nh"].at[d, t]))]
     return out
 
 
-NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge"]
+NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh"]
+
+
+def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> pd.DataFrame:
+    """PURE. Drop trailing sessions priced on fewer than min_share of the columns."""
+    if C.empty:
+        return C
+    share = C.notna().mean(axis=1)
+    keep = len(C)
+    while keep > 0 and share.iloc[keep - 1] < min_share:
+        keep -= 1
+    if keep < len(C):
+        print(f"::warning::theme_radar: dropped {len(C) - keep} trailing session(s) priced on under "
+              f"{min_share:.0%} of symbols ({', '.join(d.strftime('%Y-%m-%d') for d in C.index[keep:])})")
+    return C.iloc[:keep]
 
 
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
                   symbols_total: int | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict."""
-    C = pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index()
+    C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     flags = name_flags(C, V)
     dates = C.index[-sessions:]
@@ -346,7 +434,12 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                          "dollar_vol_window": DOLLAR_VOL_WINDOW, "lead_fast": LEAD_FAST_SPAN,
                          "lead_slow": LEAD_SLOW_SPAN, "bonde_pct": BONDE_PCT,
                          "bonde_sessions": BONDE_SESSIONS, "vol_surge_x": VOL_SURGE_X,
-                         "vol_avg_window": VOL_AVG_WINDOW},
+                         "vol_avg_window": VOL_AVG_WINDOW,
+                         "tt_sma": [TT_SMA_FAST, TT_SMA_MID, TT_SMA_SLOW],
+                         "tt_sma200_rising": TT_SMA200_RISING, "tt_year": TT_YEAR,
+                         "tt_above_low_pct": TT_ABOVE_LOW_PCT, "tt_near_high_pct": TT_NEAR_HIGH_PCT,
+                         "tt_min_rs": TT_MIN_RS, "rs_windows": list(RS_WINDOWS),
+                         "rs_weights": list(RS_WEIGHTS)},
                "baskets": {}, "name_fields": NAME_FIELDS, "names": {}}
     for btype, members in baskets.items():
         out = {}
