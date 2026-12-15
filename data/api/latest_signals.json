@@ -1,6 +1,6 @@
 {
   "schema_version": "2.3",
-  "generated_at": "2026-12-15T20:52:11Z",
+  "generated_at": "2026-12-15T22:01:52Z",
   "as_of": "2026-12-15",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
@@ -12,28 +12,28 @@
     {
       "group": "REIT - Mortgage",
       "rank_ytd": 137.0,
-      "regime_short_long": 0.7902,
-      "momentum_score": 0.3473,
+      "regime_short_long": 0.7716,
+      "momentum_score": 0.3392,
       "rs_score": 0.3333
     },
     {
-      "group": "Aerospace & Defense",
-      "rank_ytd": 74.0,
+      "group": "REIT - Diversified",
+      "rank_ytd": 102.0,
       "regime_short_long": 0.5361,
-      "momentum_score": 0.6294,
-      "rs_score": 0.6667
+      "momentum_score": 0.5152,
+      "rs_score": 0.5
     },
     {
-      "group": "REIT - Diversified",
-      "rank_ytd": 103.0,
-      "regime_short_long": 0.5326,
-      "momentum_score": 0.5128,
-      "rs_score": 0.5
+      "group": "Aerospace & Defense",
+      "rank_ytd": 75.0,
+      "regime_short_long": 0.5361,
+      "momentum_score": 0.6282,
+      "rs_score": 0.6667
     },
     {
       "group": "Entertainment",
       "rank_ytd": 116.0,
-      "regime_short_long": 0.5093,
+      "regime_short_long": 0.5035,
       "momentum_score": 0.5501,
       "rs_score": 0.6667
     },
@@ -47,72 +47,72 @@
     {
       "group": "Utilities - Renewable",
       "rank_ytd": 69.0,
-      "regime_short_long": 0.4953,
-      "momentum_score": 0.6469,
+      "regime_short_long": 0.4848,
+      "momentum_score": 0.6492,
       "rs_score": 0.5
     },
     {
       "group": "Utilities - Independent Power Producers",
       "rank_ytd": 134.0,
-      "regime_short_long": 0.4814,
+      "regime_short_long": 0.4697,
       "momentum_score": 0.3566,
       "rs_score": 0.5
     },
     {
       "group": "Resorts & Casinos",
       "rank_ytd": 131.0,
-      "regime_short_long": 0.4545,
-      "momentum_score": 0.3357,
-      "rs_score": 0.5
-    },
-    {
-      "group": "Pharmaceutical Retailers",
-      "rank_ytd": 143.0,
-      "regime_short_long": 0.4452,
-      "momentum_score": 0.2098,
-      "rs_score": 0.1667
-    },
-    {
-      "group": "Engineering & Construction",
-      "rank_ytd": 61.0,
-      "regime_short_long": 0.4382,
-      "momentum_score": 0.4895,
+      "regime_short_long": 0.4627,
+      "momentum_score": 0.3403,
       "rs_score": 0.5
     },
     {
       "group": "REIT - Office",
       "rank_ytd": 84.0,
-      "regime_short_long": 0.4242,
-      "momentum_score": 0.5688,
+      "regime_short_long": 0.4289,
+      "momentum_score": 0.5664,
       "rs_score": 0.6667
     },
     {
+      "group": "Engineering & Construction",
+      "rank_ytd": 61.0,
+      "regime_short_long": 0.4266,
+      "momentum_score": 0.4837,
+      "rs_score": 0.5
+    },
+    {
+      "group": "Pharmaceutical Retailers",
+      "rank_ytd": 143.0,
+      "regime_short_long": 0.4254,
+      "momentum_score": 0.1993,
+      "rs_score": 0.1667
+    },
+    {
       "group": "Utilities - Diversified",
-      "rank_ytd": 102.0,
-      "regime_short_long": 0.4103,
+      "rank_ytd": 103.0,
+      "regime_short_long": 0.4138,
       "momentum_score": 0.479,
       "rs_score": 0.5
     },
     {
       "group": "Advertising Agencies",
-      "rank_ytd": 136.0,
-      "regime_short_long": 0.4021,
-      "momentum_score": 0.5571,
+      "rank_ytd": 135.0,
+      "regime_short_long": 0.4091,
+      "momentum_score": 0.5606,
       "rs_score": 0.5
+    },
+    {
+      "group": "Thermal Coal",
+      "rank_ytd": 128.0,
+      "regime_short_long": 0.4056,
+      "momentum_score": 0.2762,
+      "rs_score": 0.1667
     },
     {
       "group": "Mortgage Finance",
       "rank_ytd": 133.0,
       "regime_short_long": 0.4009,
-      "momentum_score": 0.6282,
+      "momentum_score": 0.634,
       "rs_score": 0.6667
-    },
-    {
-      "group": "Thermal Coal",
-      "rank_ytd": 128.0,
-      "regime_short_long": 0.3998,
-      "momentum_score": 0.2704,
-      "rs_score": 0.1667
     }
   ],
   "top_movers": [
@@ -137,8 +137,8 @@
     {
       "group": "Aerospace & Defense",
       "timeframe": "20d",
-      "to_rank": 74.0,
-      "rank_delta": 34.0
+      "to_rank": 75.0,
+      "rank_delta": 33.0
     },
     {
       "group": "Shell Companies",
@@ -153,21 +153,21 @@
       "rank_delta": 25.0
     },
     {
+      "group": "Utilities - Regulated Water",
+      "timeframe": "20d",
+      "to_rank": 31.0,
+      "rank_delta": 25.0
+    },
+    {
       "group": "Restaurants",
       "timeframe": "20d",
-      "to_rank": 59.0,
-      "rank_delta": 25.0
+      "to_rank": 60.0,
+      "rank_delta": 24.0
     },
     {
       "group": "Scientific & Technical Instruments",
       "timeframe": "20d",
-      "to_rank": 7.0,
-      "rank_delta": 25.0
-    },
-    {
-      "group": "Utilities - Regulated Water",
-      "timeframe": "20d",
-      "to_rank": 32.0,
+      "to_rank": 8.0,
       "rank_delta": 24.0
     },
     {
@@ -183,21 +183,21 @@
       "rank_delta": 22.0
     },
     {
-      "group": "Security & Protection Services",
-      "timeframe": "20d",
-      "to_rank": 21.0,
-      "rank_delta": 20.0
-    },
-    {
       "group": "Auto & Truck Dealerships",
       "timeframe": "20d",
-      "to_rank": 97.0,
-      "rank_delta": 19.0
+      "to_rank": 95.0,
+      "rank_delta": 21.0
     },
     {
       "group": "Building Products & Equipment",
       "timeframe": "20d",
       "to_rank": 72.0,
+      "rank_delta": 19.0
+    },
+    {
+      "group": "Security & Protection Services",
+      "timeframe": "20d",
+      "to_rank": 22.0,
       "rank_delta": 19.0
     },
     {
@@ -211,8 +211,8 @@
     {
       "group": "Beverages - Wineries & Distilleries",
       "timeframe": "20d",
-      "to_rank": 90.0,
-      "rank_delta": -52.0
+      "to_rank": 91.0,
+      "rank_delta": -53.0
     },
     {
       "group": "Chemicals",
@@ -223,26 +223,26 @@
     {
       "group": "Healthcare Plans",
       "timeframe": "20d",
-      "to_rank": 55.0,
-      "rank_delta": -38.0
+      "to_rank": 56.0,
+      "rank_delta": -39.0
     },
     {
       "group": "Specialty Retail",
       "timeframe": "20d",
-      "to_rank": 93.0,
-      "rank_delta": -38.0
+      "to_rank": 92.0,
+      "rank_delta": -37.0
     },
     {
       "group": "Department Stores",
       "timeframe": "20d",
-      "to_rank": 121.0,
-      "rank_delta": -36.0
+      "to_rank": 120.0,
+      "rank_delta": -35.0
     },
     {
       "group": "Copper",
       "timeframe": "20d",
-      "to_rank": 92.0,
-      "rank_delta": -31.0
+      "to_rank": 93.0,
+      "rank_delta": -32.0
     },
     {
       "group": "Staffing & Employment Services",
@@ -263,15 +263,15 @@
       "rank_delta": -29.0
     },
     {
-      "group": "Oil & Gas Equipment & Services",
-      "timeframe": "20d",
-      "to_rank": 51.0,
-      "rank_delta": -25.0
-    },
-    {
       "group": "Luxury Goods",
       "timeframe": "20d",
       "to_rank": 101.0,
+      "rank_delta": -24.0
+    },
+    {
+      "group": "Oil & Gas Equipment & Services",
+      "timeframe": "20d",
+      "to_rank": 50.0,
       "rank_delta": -24.0
     },
     {
@@ -293,10 +293,10 @@
       "rank_delta": -21.0
     },
     {
-      "group": "Paper & Paper Products",
+      "group": "Semiconductors",
       "timeframe": "20d",
-      "to_rank": 112.0,
-      "rank_delta": -18.0
+      "to_rank": 81.0,
+      "rank_delta": -19.0
     }
   ],
   "picks": {
