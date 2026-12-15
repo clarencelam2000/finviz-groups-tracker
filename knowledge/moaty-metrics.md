@@ -190,11 +190,24 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   evening in `theme_breadth.yml`). For each radar basket, Pearson r and beta of each liquid ETF's
   daily % moves vs the basket index's (`idx`, median member) over `ETF_CORR_SESSIONS` (60), needing
   `ETF_MIN_OVERLAP` (50); top `ETF_TOP_N` (3) kept, plus SPY's r. Universe = hand-kept
-  `ETF_UNIVERSE` (~150), kept if avg $ volume ≥ `ETF_MIN_DOLLAR_VOL_M` ($5M/day).
+  `ETF_UNIVERSE` (~250 in `ETF_GROUPS`, widened 2026-12-15), kept if avg $ volume ≥ `ETF_MIN_DOLLAR_VOL_M`
+  ($5M/day; ~200 pass). Ties at 2 decimals go to the more-traded ETF. Schema 2 adds per ETF its
+  `kind` and `tracks` (top `ETF_TRACKS_N` baskets by r), read by Lookup on an ETF.
 - **Display:** PWA `basketEtfFit()` lists an ETF only when r ≥ `BASKET_ETF_MIN_R` (0.8) and r > SPY's r.
 - **Limits:** correlation of daily moves, not holdings overlap; a fit can break when an ETF's
   holdings or the group's leaders change. Basket is equal-weight, ETFs are mostly cap-weighted (β ≠ 1).
 - **User one-liner:** "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β)."
+
+## ETF board (ETF-BOARD, 2026-12-15)
+- **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
+  run): the last `ETF_BOARD_SESSIONS` (84) SPY session dates and each liquid ETF's closes on them,
+  plus `a21`/`a50`/`a200` (last close above EMA(21) after 63 closes / SMA(50) / SMA(200)) and `h52`
+  (% below the 252-session closing high), `kind` from `ETF_GROUPS`, Yahoo fund name.
+- **Display:** Themes → ETFs. PWA `etfBoardRows()` ranks the pill's set by close-to-close return over
+  `THEME_RANK_WINDOWS` with rank change vs `THEME_RANK_BACKS` (same `basketRankSeries` as Ranks);
+  vs SPY = return − SPY's; ≈ = best `etfTracks()` group. "Closest to a group" = ETFs `basketEtfFit` lists.
+- **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
+- **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
 
 ## Leaders — bottom-up screen (LEADERS, 2026-12-15)
 - **Source:** `scripts/theme_radar.py` (radar schema 4) adds per stock `rs`, `tt`, `h52`, `nh` to
