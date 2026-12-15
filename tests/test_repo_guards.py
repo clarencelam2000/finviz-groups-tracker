@@ -102,25 +102,27 @@ def test_workflow_run_checkouts_use_branch_tip():
 NOTES_DIR = ROOT / ".session/notes"
 NOTES_POINTER = ROOT / ".session/session-notes.md"
 NOTE_NAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-[a-z0-9][a-z0-9-]*\.md$")
+# The pointer file is ~20 lines; a cap catches entries pasted in without a dated heading.
+NOTES_POINTER_MAX_LINES = 30
 
 
 def test_session_notes_are_one_file_per_pr():
-    """NOTES-PER-PR (2026-12-15): notes live in .session/notes/, one file per session or PR.
+    """NOTES-PER-PR (2026-12-15): notes live in .session/notes/, one file per session.
 
     The old shared session-notes.md was the most-conflicted file between parallel sessions
-    (14 of 15 conflicted default merges Dec 1-15). It is now a pointer; a new entry there fails.
+    (14 of 15 conflicted default merges Dec 1-15). It is now a pointer; an entry there fails.
     """
     pointer = NOTES_POINTER.read_text()
-    assert not re.search(r"(?m)^## 20\d\d-\d\d-\d\d", pointer), (
-        "Add your session entry as a new file in .session/notes/ (see .session/session-notes.md), "
-        "not to session-notes.md itself."
-    )
-    files = sorted(NOTES_DIR.glob("*"))
-    assert files, ".session/notes/ is empty"
-    for f in files:
+    hint = ("Add your session entry as a new file in .session/notes/ "
+            "(see .session/session-notes.md), not to session-notes.md itself.")
+    assert not re.search(r"(?m)^## 20\d\d-\d\d-\d\d", pointer), hint
+    assert len(pointer.splitlines()) <= NOTES_POINTER_MAX_LINES, hint
+    entries = [p for p in NOTES_DIR.iterdir() if not p.name.startswith(".")]
+    assert entries, ".session/notes/ is empty"
+    for f in entries:
         m = NOTE_NAME_RE.match(f.name)
-        assert m, f"{f.name}: name it YYYY-MM-DD-<topic>.md (lowercase, hyphens)"
-        first = f.read_text().lstrip().splitlines()[0]
-        assert first.startswith(f"## {m.group(1)}"), (
-            f"{f.name}: first line should be '## {m.group(1)} — <workstream>', got {first[:60]!r}"
+        assert f.is_file() and m, f"{f.name}: only notes files, named YYYY-MM-DD-<topic>.md (lowercase, hyphens)"
+        lines = f.read_text().lstrip().splitlines()
+        assert lines and lines[0].startswith(f"## {m.group(1)}"), (
+            f"{f.name}: first line should be '## {m.group(1)} — <workstream>'"
         )

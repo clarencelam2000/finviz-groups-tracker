@@ -276,7 +276,7 @@ A working block ends when you push a commit, finish a feature slice, or are abou
 
 > These files live in `.session/` (not `.claude/`) so Claude can edit them without permission prompts.
 
-**`.session/notes/YYYY-MM-DD-<topic>.md`** — **add a new file** (one per session or PR; NOTES-PER-PR, 2026-12-15). First line: `## YYYY-MM-DD — <workstream description>` (use the workstream topic, not the branch name — branches are ephemeral). Include: status (safe-to-close or blocking-on), what landed, any blockers, next steps. Edit only your own file, never another session's. `.session/session-notes.md` is now a pointer; adding an entry there fails `tests/test_repo_guards.py`.
+**`.session/notes/YYYY-MM-DD-<topic>-<branch tail>.md`** — **add a new file**, one per session (NOTES-PER-PR, 2026-12-15); a session that ships several PRs updates its own file in each. Name: ET date, a few lowercase hyphenated words, then the last 6 characters of your branch name so parallel sessions never collide. First line: `## YYYY-MM-DD — <workstream description>` (use the workstream topic, not the branch name — branches are ephemeral). Include: status (safe-to-close or blocking-on), what landed, any blockers, next steps. Edit only your own file, never another session's. `.session/session-notes.md` is now a pointer; a dated entry there fails `tests/test_repo_guards.py`.
 
 **`.session/WORK_LOG.md`** — retired, do not update.
 
