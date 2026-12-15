@@ -776,3 +776,27 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   Industry had its first burst day after `RADAR_QUIET_SESSIONS` (20) quiet ones within the last
   `RADAR_NEW_WAVE_SESSIONS` (5). Display only; not a Focus score input.
 - Study context (stays here, not in the app): `knowledge/theme-radar-study-2026-12.md` § Picks split.
+
+## RMVP pivot on the price chart (RMVP-CHART, 2026-12-15, client-side)
+- **Source:** the owner's own locked RMVP spec (2026-10-10, built outside this repo; reconstruction
+  of Deepvue's proprietary RMVP with Richard Moglen's settings). Ported to `scripts/rmvp.py` (0
+  mismatches vs the owner's original on 438 cases) and its JS twin `rmvpLevels()`; daily bars from
+  the worker's `GET /bars`.
+- **Formula:** ADR(20) = mean High−Low. Tight bar = 5-bar range / ADR < 3.0 and own range < 2×ADR.
+  Coil = run of ≥ 3 tight bars (gaps ≤ 2 bars merge unless a gap bar moved > 3% or ranged ≥ 2×ADR;
+  last 12 bars kept), span width ≤ (3/√5)×ADR×√bars. Level = highest High of the tight bars, coil
+  low = lowest Low. Freezes on a close > level + 1.5×ADR or < coil low − 1.0×ADR. Merge within 0.3%
+  and 30 bars; 2 most recent shown; stale past 65 bars. 21EMA flag = level within 0.5 ATR of the
+  21EMA at the coil's end.
+- **Limits:** a reconstruction, not Deepvue's formula (calibrated to 7 Deepvue screenshots). One
+  year of Yahoo bars, so a coil older than that can't show.
+- **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
+
+## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15, client-side)
+- **Source:** the owner's locked MA tag spec (2026-10-05) and daily U&R episode math, from their
+  DM Charts Pine scripts. `scripts/ma_tags.py` + JS twin `maTagEvents()`.
+- **Formula:** tag = Low in [MA, MA + 0.25 ATR(14)] and Close > MA. U&R = a tag after ≥ 1 close
+  below that MA; depth = max(MA − Low) over the below days ÷ ATR on the tag day; stop = lowest Low
+  − 0.1 ATR. Solid U&R marker when depth is 0.25–1.0 ATR (owner's trigger band, "unproven").
+- **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
+- **User one-liner:** "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally)."
