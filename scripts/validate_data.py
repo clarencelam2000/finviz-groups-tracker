@@ -218,7 +218,7 @@ def check_latest_slice(latest: pd.DataFrame, history: pd.DataFrame) -> list[str]
 
 # Per-session arrays in radar_recent.json / radar_waves.json (scripts/theme_radar.py COUNT_KEYS
 # + n, lead_n, idx). Add a key here when theme_radar.py adds a dated series.
-RADAR_SERIES_KEYS = ("n", "lead_n", "burst", "lead", "lag", "bonde", "surge", "idx")
+RADAR_SERIES_KEYS = ("n", "lead_n", "tt_n", "burst", "lead", "lag", "bonde", "surge", "tt", "nh", "idx")
 
 
 def check_radar_shape(label: str, obj: dict) -> list[str]:
@@ -243,6 +243,15 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
             for key, arr in b.items():
                 if key in RADAR_SERIES_KEYS and isinstance(arr, list) and len(arr) != len(dates):
                     errs.append(f"{label}: {kind}/{name}.{key} has {len(arr)} values for {len(dates)} dates")
+    # radar_waves.json `market` (LEADERS-TAPE): industry-summed series, also indexed by position.
+    market = obj.get("market")
+    if market is not None:
+        if not isinstance(market, dict):
+            errs.append(f"{label}: market is not an object")
+        else:
+            for key, arr in market.items():
+                if not isinstance(arr, list) or len(arr) != len(dates):
+                    errs.append(f"{label}: market.{key} has {len(arr) if isinstance(arr, list) else '?'} values for {len(dates)} dates")
     return errs[:10]
 
 

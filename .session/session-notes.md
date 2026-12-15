@@ -1058,6 +1058,59 @@ Gap: Finviz ranks industries but never its 40 themes, and nothing in the app ran
 **Next:** THEME-RANKS-LIVE, RADAR-BAD-BARS (per-name flags), THEME-RANKS-PICKS (theme + its rank on Picks rows).
 
 ---
+## 2026-12-15 — Themes → Leaders: bottom-up Minervini screen → groups (LEADERS)
+
+**Status:** PR open (owner tier: `scripts/theme_radar.py` + `docs/`). Safe to close once it merges; then LEADERS-LIVE.
+
+**Owner ask:** use the theme/industry → stock maps more; screeners; a bottom-up view (stocks meeting criteria → which
+groups they're in, like Minervini); work autonomously, surprise with something high-confidence.
+
+**Landed (one PR, no CSV change):**
+- Radar schema 4: per stock RS rating (2·r63+r126+r189+r252, percentile vs the ~2,300 radar stocks), Minervini trend
+  template 0–8 (`TT_*`), % below 52-week closing high, new-high flag; per basket per session `tt`, `tt_n`, `nh`.
+  No new Yahoo calls (reuses the 2y bars), ~10 s extra compute, file 634 → ~800 KB (165 KB gzip).
+- **Themes → Leaders:** screen pills (template, new high, ⚡, ★, ◆, RS ≥, off high ≤, $ vol ≥; AND), groups by passing
+  count/share with ticker chips (RS, % off high), Δ + 40-session line + Rising sort for template-alone / new-highs-alone,
+  Stocks mode (passers with industry + themes), market line (passing count + new highs per day). Prefs saved.
+- Lookup "Radar today": the stock's RS, template N of 8, distance from the 52-week high.
+- **RADAR-THIN-LAST fix:** Yahoo served 12-14 with null closes for 2,298 of 2,306 names at ~20:40 ET; the radar would have
+  written a 12-14 session with every count ~0. Trailing sessions under 50% priced are now dropped.
+- Study `scripts/analyze_leaders.py` → `knowledge/leaders-bottom-up-2026-12.md` (research only).
+- Guide `leaders` (+ moaty-metrics), README/CLAUDE.md constants, release 2026.12.15, sw v150.
+- Tests: `tests/test_pwa_leaders.py` (6 Node + 2 Playwright), `tests/test_theme_radar.py` (+7), `tests/test_analyze_leaders.py`.
+
+**Follow-up (owner questions, same PR):**
+- Radar name fields `ttm` (which of the 8 checks pass, bitmask) and `tts` (sessions in a row passing). Leaders: "What's the
+  trend template?" panel with a count per check, "Trend template ≥ Any/6/7/8" and "Passing ≤ 5/10/20d" pills (replaces
+  the on/off toggle; saved prefs from the first version fall back to 8 of 8), "/8" column + passing-streak in Stocks,
+  amber "Nd" on chips for fresh passers. Lookup names the missed checks. sw v151, one bullet folded into 2026.12.15.
+- History Dec 2022 → Dec 2026 of the market line vs SPY/QQQ/IWM (5y Yahoo fetch, today's members = survivorship):
+  owner Artifact + `knowledge/leaders-bottom-up-2026-12.md` § Market line history. Tracks IWM (r 0.77) more than QQQ (0.49).
+
+**Next:** LEADERS-LIVE (tonight's run: schema 4, Leaders fills, check for the thin-session warning), LEADERS-TAPE (owner yes),
+LEADERS-PICKS, LEADERS-IPO.
+
+---
+## 2026-12-15 — Trend template on Today and Picks (LEADERS-TAPE, LEADERS-PICKS) + radar study speed-up
+
+**Status:** PR open (owner tier: `scripts/theme_radar.py` + `docs/`). Owner said yes to LEADERS-TAPE and LEADERS-PICKS
+after #548 merged. Safe to close once it merges.
+
+**Landed (one PR, no CSV change):**
+- `radar_waves.json` now also carries `market` {tt, tt_n, nh} (summed over industries; themes overlap so never summed)
+  and each industry's last-session `tt_now` [passing, with a year of prices]. Only the last session per industry: full
+  series for 145 industries would have tripled the file (~54 → ~170 KB). `validate_data` checks `market` lines up with `dates`.
+- Today: "Trend template" line (`renderTodayLeadersLine`): count passing, % of members read, new highs, change vs 5/10/20d,
+  40-session spark (`TODAY_LEADERS_SPARK`); tap → Themes → Leaders. Nothing until a schema-4 file.
+- Picks: display-only `TT n/m` chip per row (`pickIndustryTemplate`), hidden under `LEADERS_MIN_NAMES` (5) members read.
+- `name_flags(C, V, template=False)`; `analyze_theme_radar.py` uses it (it never read the template; #548 made it slower).
+- Release bullet folded into 2026.12.15, sw v152. Tests: `tests/test_pwa_leaders_today_picks.py` (2 Node + 2 Playwright),
+  +3 in `test_theme_radar.py`, +1 in `test_validate_data.py`.
+
+**Next:** LEADERS-LIVE (first schema-4 radar run tonight: Leaders, the Today line and Picks chips fill in; check the
+thin-session warning). LEADERS-IPO stays an idea.
+
+---
 ## 2026-12-15 — Closest ETFs for every industry and Finviz theme (BASKET-ETF)
 
 **Status:** PR open (owner tier: workflow + `docs/`). Safe to close once it merges; then BASKET-ETF-LIVE.
