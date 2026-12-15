@@ -50,7 +50,8 @@ ETF_RANGE = "1y"
 # The market reference every basket is compared with.
 MARKET_ETF = "SPY"
 # Baskets listed per ETF ("tracks"), best r first: the reverse of the per-basket list, shown on
-# Lookup for an ETF and on the ETF board. Stored raw; the app shows r >= BASKET_ETF_MIN_R only.
+# Lookup for an ETF and on the ETF board. Only baskets where the ETF's r beats SPY's are kept;
+# the app further shows r >= BASKET_ETF_MIN_R only.
 ETF_TRACKS_N = 3
 
 # ETF board (ETF-BOARD, 2026-12-15): DERIVED data/themes/etf_board.json, one row per liquid ETF
@@ -165,9 +166,12 @@ def build_payload(radar: dict, etf_bars: dict[str, pd.DataFrame], generated_at: 
                     fits.append((t, f[0], f[1]))
             if not fits:
                 continue
-            for t, r, beta in fits:
-                tracks.setdefault(t, []).append([btype, name, round(r, 2)])
             spy = next((f for f in fits if f[0] == MARKET_ETF), None)
+            # Reverse list: only baskets this ETF tracks better than SPY does (else a broad ETF's
+            # top 3 could all be SPY-like fits and hide a basket it is a listed Closest ETF for).
+            for t, r, beta in fits:
+                if spy is None or round(r, 2) > round(spy[1], 2):
+                    tracks.setdefault(t, []).append([btype, name, round(r, 2)])
             # Ties at the stored 2 decimals go to the more-traded ETF (SMH/SOXX before FTXL at .99).
             best = sorted((f for f in fits if f[0] != MARKET_ETF),
                           key=lambda f: (-round(f[1], 2), -etfs[f[0]]["dv"], f[0]))[:top_n]

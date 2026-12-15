@@ -17,8 +17,7 @@
   Lookup on an ETF: "Groups this ETF tracks" (`etfTracks`, same r ≥ 0.8 & > SPY rule; chip → Radar).
   Radar's Closest ETFs block shows the basket's own 1M next to the ETFs' 1M.
 - Guide `etf_board` (+ moaty-metrics), basket_etfs detail "about 200", Themes intro "Five looks",
-  release folded into 2026.12.15.2 (Dec 15 already had 2 entries), sw v155. Agent feed 2.3 lists both files.
-  Freshness store `etf_board`.
+  release folded into 2026.12.15.2 (Dec 15 already had 2 entries), sw v155. Agent feed 2.3 lists basket_etfs.json (etf_board waits for its first file: ETF-BOARD-FEED).
 - No data committed on purpose: a data file in a PR that merges after tonight's run would overwrite fresher data.
   Until the first run: ETFs view shows a wait line, Lookup shows no tracks block (schema 1 has none).
 
@@ -27,4 +26,6 @@ suite 1516 pass; `check_static` OK; pwa_smoke on local server all clear; Node Pl
 files: board renders, no overflow, pills/sorts, Lookup SMH/MORT blocks, ETF board link, chip → Radar. Caught by
 `test_pwa_inline_handlers`: an inline `openThemesView` call (IIFE scope) → `window.__openEtfBoard`.
 
-**Next:** ETF-BOARD-LIVE, BASKET-ETF-UNIVERSE-2, BASKET-ETF-PICKS (owner yes on placement).
+**Review (subagent):** fixed — feed/freshness tests need listed files to exist (etf_board held back), `tracks` now drops baskets where SPY fits better before the top-3 cut, saved 'closest' pill falls back to All without basket data, "N ranked" counts only ETFs priced today.
+
+**Next:** ETF-BOARD-FEED, ETF-BOARD-LIVE, BASKET-ETF-UNIVERSE-2, BASKET-ETF-PICKS (owner yes on placement).

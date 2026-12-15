@@ -3858,7 +3858,7 @@
       if (prefs.sort === 'up') rows = rows.filter(r => r.delta !== null).sort((a, z) => z.delta - a.delta || a.rank - z.rank);
       if (prefs.sort === 'down') rows = rows.filter(r => r.delta !== null).sort((a, z) => a.delta - z.delta || a.rank - z.rank);
       out.rows = rows;
-      out.n = series.n;
+      out.n = series.names.filter(k => series.ranks[k][L] !== null).length;   // ranked today
       return out;
     }
 
@@ -3910,6 +3910,7 @@
       }
       const st = state.etfBoardPrefs;
       const etfData = state.basketEtfs || null;
+      if (st.kind === 'closest' && !etfData) st.kind = 'all';   // that pill needs basket_etfs.json
       const m = etfBoardRows(board, etfData, st);
       const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
       const kinds = ETF_BOARD_KINDS.filter(k => k.key !== 'closest' || etfData);

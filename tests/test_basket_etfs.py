@@ -67,6 +67,8 @@ def test_tracks_reverse_list_and_kind():
     assert [t[1] for t in tw] == ["Copy", "Semis"]                  # r ties → by name
     assert tw[0][0] == "industry" and tw[0][2] == pytest.approx(1.0)
     assert "tracks" not in p["etfs"]["SPY"]                          # the market isn't listed
+    noise = [t[1] for t in p["etfs"]["NOISE"].get("tracks", [])]
+    assert "Semis" not in noise                                      # fits worse than SPY → left out
     assert p["etfs"]["TWIN"]["kind"] is None                          # not in ETF_GROUPS
     assert p["schema"] == 2
 
