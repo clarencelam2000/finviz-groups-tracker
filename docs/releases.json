@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.15",
+  "current": "2026.12.15.1",
   "releases": [
+    {
+      "version": "2026.12.15.1",
+      "date": "2026-12-15",
+      "title": "Themes: Radar sorts weak groups lower",
+      "tag": "improvement",
+      "tab": "themes",
+      "notes": [
+        "Themes: each Radar row shows its group's 1M return; a new 1M sort ranks groups by it.",
+        "Themes: on the ⚡ ◆ ★ sorts, groups with a 1M under the median and most stocks Lagging sort after the rest, below a line.",
+        "Themes: Leading % lists groups with under 8 stocks last, so 4 of 4 doesn't top the list."
+      ]
+    },
     {
       "version": "2026.12.15",
       "date": "2026-12-15",
