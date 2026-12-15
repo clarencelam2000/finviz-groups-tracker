@@ -598,6 +598,12 @@
       'energy':        'Energy',
       'healthcare':    'Health Care',
       'financials':    'Financial',
+      // Finviz themes (LOOKUP-THEME): resolveGroupSynonym also checks theme names.
+      'space':         'Space Tech',
+      'crypto':        'Crypto & Blockchain',
+      'quantum':       'Quantum Computing',
+      'robots':        'Robotics',
+      'cyber':         'Cybersecurity',
       'utilities':     'Utilities',
       'consumer':      'Consumer Cyclical',
       'industrials':   'Industrials',
@@ -812,6 +818,7 @@
       latestSnapshotDate: null,
       currentAiDate: null,
       participationData: null,  // THEME-BREADTH: breadth_recent.json (null = not loaded, false = failed)
+      themeMembersRaw: null,    // LOOKUP-THEME: theme → [tickers] (largest first) from the same file, for theme lookups
       themeMembersData: null,   // LOOKUP-THEMES: ticker → [themes] from theme_members.json (null = not loaded, false = failed)
       membersData: null,        // LOOKUP-INSIDE: industry_members.json industries map (null = not loaded, false = failed)
       participationSort: 'b21',
@@ -824,6 +831,7 @@
       radarData: null,          // THEME-RADAR: radar_recent.json (null = not loaded, false = failed)
       basketEtfs: null,         // BASKET-ETF: basket_etfs.json (null = not loaded, false = failed)
       etfBoard: null,           // ETF-BOARD: etf_board.json (null = not loaded, false = failed)
+      groupEtfSel: {},          // GROUP-ETF: 'kind:name' → ticker picked on the Closest ETF card (session-only)
       etfBoardPrefs: { kind: 'all', win: '1m', back: 5, sort: 'rank', view: 'list', chartWin: '1m' },
       rotFocus: null,           // ETF-CHARTS-2: ticker highlighted on the Rotation map (session-only)
       radarWaves: null,         // radar_waves.json for the Today line (null = not loaded, false = failed)
@@ -1325,6 +1333,9 @@
         { id: 'basket_etfs', label: 'Closest ETFs', tabs: ['themes', 'lookup'],
           oneLiner: "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β).",
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
+        { id: 'rs_line', label: 'RS line', tabs: ['lookup'],
+          oneLiner: "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year.",
+          detail: ["RS line = daily close ÷ SPY's close on the same day; only its shape matters, not its level. Dots start after 21 sessions, so the first weeks of the year can't all be highs.", "From the same Yahoo daily bars as the chart (one year), so a high means a 1-year high. Can reach a new high while the price is still below its own high."] },
         { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
           oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
           detail: ["Return = close to close over 1W, 1M or 3M (5, 21 or 63 sessions); rank 1 = best within the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening."] },
@@ -6230,6 +6241,7 @@
     function _chipBadge(type, groupKey) {
       if (type === 'ticker')
         return '<span class="text-[0.5rem] px-1 py-0.5 rounded bg-slate-700 text-slate-400 ml-1">T</span>';
+      if (groupKey === 'themes') return '<span class="text-[0.5rem] px-1 py-0.5 rounded bg-fuchsia-900/50 text-fuchsia-300 ml-1">Th</span>';
       return groupKey === 'sectors'
         ? '<span class="text-[0.5rem] px-1 py-0.5 rounded bg-violet-900/50 text-violet-300 ml-1">S</span>'
         : '<span class="text-[0.5rem] px-1 py-0.5 rounded bg-sky-900/50 text-sky-300 ml-1">I</span>';
@@ -6323,6 +6335,7 @@
         const match = (state.data[groupKey]?.snap || []).find(r => r.name === target);
         if (match) return { name: match.name, groupKey };
       }
+      if (themeNames().includes(target)) return { name: target, groupKey: 'themes' };
       return null;
     }
 
@@ -6387,7 +6400,15 @@
         const match = snaps.find(r => r.name.toLowerCase() === q);
         if (match) return { name: match.name, groupKey };
       }
-      return null;
+      const theme = themeNames().find(n => n.toLowerCase() === q);
+      return theme ? { name: theme, groupKey: 'themes' } : null;
+    }
+
+    // LOOKUP-THEME (2026-12-15): Finviz theme names from theme_members.json, so a theme
+    // ("Space", "Artificial Intelligence") can be searched like an industry. Empty until the
+    // file loads (renderLookup starts the load when the tab opens).
+    function themeNames() {
+      return state.themeMembersRaw ? Object.keys(state.themeMembersRaw) : [];
     }
 
     // Returns up to 6 typeahead suggestions from both sectors + industries.
@@ -6397,12 +6418,13 @@
       const q = raw.trim().toLowerCase();
       const prefix = [], sub = [];
       const seen = new Set();
-      for (const groupKey of ['sectors', 'industries']) {
-        const snaps = (state.data[groupKey]?.snap) || [];
-        for (const r of snaps) {
-          const lo = r.name.toLowerCase();
-          if (lo.startsWith(q)) { prefix.push({ name: r.name, groupKey, matchType: 'prefix' }); seen.add(r.name); }
-          else if (lo.includes(q)) { sub.push({ name: r.name, groupKey, matchType: 'sub' }); seen.add(r.name); }
+      for (const groupKey of ['sectors', 'industries', 'themes']) {
+        const names = groupKey === 'themes' ? themeNames() : ((state.data[groupKey]?.snap) || []).map(r => r.name);
+        for (const name of names) {
+          if (seen.has(name)) continue;
+          const lo = name.toLowerCase();
+          if (lo.startsWith(q)) { prefix.push({ name, groupKey, matchType: 'prefix' }); seen.add(name); }
+          else if (lo.includes(q)) { sub.push({ name, groupKey, matchType: 'sub' }); seen.add(name); }
         }
       }
       prefix.sort((a, b) => a.name.localeCompare(b.name));
@@ -6449,7 +6471,9 @@
             + `<span class="font-semibold text-sky-300">${escapeHtml(s.name.slice(idx, idx + q.length))}</span>`
             + escapeHtml(s.name.slice(idx + q.length))
           : escapeHtml(s.name);
-        const groupBadge = s.groupKey === 'sectors'
+        const groupBadge = s.groupKey === 'themes'
+          ? `<span class="flex-shrink-0 text-[0.55rem] px-1.5 py-0.5 rounded bg-fuchsia-900/50 text-fuchsia-300 leading-none">Th</span>`
+          : s.groupKey === 'sectors'
           ? `<span class="flex-shrink-0 text-[0.55rem] px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300 leading-none">S</span>`
           : `<span class="flex-shrink-0 text-[0.55rem] px-1.5 py-0.5 rounded bg-sky-900/50 text-sky-300 leading-none">I</span>`;
         const matchBadge = s.matchType === 'synonym'
@@ -7418,6 +7442,14 @@
       const wrap = inner => `<div id="lookup-setup" class="rounded-xl p-3 bg-slate-800 border border-slate-700 space-y-1.5">
         <div class="flex items-center justify-between"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">This stock</span>
         ${entry && entry.status === 'ok' && entry.bars.d ? `<span class="text-[0.6rem] text-slate-500">daily bars to ${_setupFmtD(entry.bars.d[entry.bars.d.length - 1])}</span>` : ''}</div>${inner}</div>`;
+      return wrap(stockSetupBodyHtml(symbol, 'pc-setup'));
+    }
+
+    // The setup facts for one symbol (no card wrapper), shared by "This stock" and the
+    // group's Closest ETF card (GROUP-ETF). chartId names its price chart (one per card).
+    function stockSetupBodyHtml(symbol, chartId) {
+      const entry = _barsCache[symbol];
+      const wrap = inner => inner;
       if (!entry || entry.status === 'loading') return wrap('<div class="text-xs text-slate-500">Loading price history…</div>');
       if (entry.status === 'error') {
         return wrap(`<div class="text-xs text-slate-500">${entry.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Price history didn\'t load.'} <button class="text-sky-400" data-sym="${escapeHtml(symbol)}" onclick="__retrySetup(this.dataset.sym)">Retry</button></div>`);
@@ -7442,8 +7474,7 @@
           <span class="text-lg font-semibold text-white">$${s.close.toFixed(2)} ${s.dayPct === null ? '' : `<span class="text-xs ${perfColor(s.dayPct)}">${sign(s.dayPct)}${s.dayPct.toFixed(2)}%</span>`}</span>
           ${chips ? `<span class="flex flex-wrap gap-1 justify-end">${chips}</span>` : ''}
         </div>
-        ${setupSparkSvg(s.spark)}
-        <div class="flex gap-3 text-[0.6rem] text-slate-500 -mt-0.5"><span>— price</span><span class="text-sky-400/80">- - 21EMA</span><span class="text-amber-400/80">- - 50MA</span><span class="ml-auto">${s.spark.c.length} sessions</span></div>
+        ${priceChartHtml(chartId, entry.bars)}
         ${row('vs 21EMA', maVal(s.vsMa.ema21, false))}
         ${row('vs 50MA', maVal(s.vsMa.sma50, true), 'atr_ext_50')}
         ${row('vs 200MA', maVal(s.vsMa.sma200, false))}
@@ -7460,6 +7491,278 @@
       ensureSetupBars(symbol);
       const el = document.getElementById('lookup-setup');
       if (el) el.outerHTML = stockSetupHtml(symbol);
+      if (document.getElementById('lookup-group-etf')) renderLookup();
+    };
+
+    // ── Price chart (PRICE-CHART, 2026-12-15) ──────────────────────────────────
+    // Daily candles from the worker's /bars (1 year) with the 21EMA / 50MA / 200MA and a
+    // volume strip. Tap or drag to read one session; range pills re-draw just this chart.
+    // PRICE_CHART_RANGES — range pills, in sessions (1Y shows every bar the worker sends).
+    // PRICE_CHART_DEFAULT / PRICE_CHART_RANGE_KEY — first range, and where the pick is saved.
+    // MAs are computed on the whole year, so a 3M view still has its 50MA from the first bar;
+    // the 200MA starts ~200 sessions in (a 1-year pull can't draw it further back).
+    const PRICE_CHART_RANGES = [{ key: '3M', n: 63 }, { key: '6M', n: 126 }, { key: '1Y', n: 252 }];
+    const PRICE_CHART_DEFAULT = '6M';
+    const PRICE_CHART_RANGE_KEY = 'fvt_price_chart_range_v1';
+    const _priceCharts = {};   // chartId → bars (for range re-draw and scrub)
+    // RS_LINE_MIN_SESSIONS — sessions of RS line needed before a "new high" dot can show
+    // (else the first weeks of a 1-year pull would all be "highs").
+    const RS_LINE_MIN_SESSIONS = 21;
+
+    // rsLineSeries(bars, spyBars, minSessions): pure. RS line = close ÷ SPY's close on the same
+    // date (null when SPY has no bar that day), and nh[i] = true when rs[i] is at or above
+    // every earlier RS value in the pull, once minSessions values exist. → { rs, nh } aligned
+    // to bars, or null without SPY bars.
+    function rsLineSeries(bars, spyBars, minSessions = RS_LINE_MIN_SESSIONS) {
+      if (!bars || !spyBars || !Array.isArray(spyBars.d)) return null;
+      const spy = {};
+      spyBars.d.forEach((d, i) => { if (spyBars.c[i]) spy[d] = spyBars.c[i]; });
+      const rs = (bars.c || []).map((c, i) => (spy[(bars.d || [])[i]] ? c / spy[bars.d[i]] : null));
+      let hi = -Infinity, seen = 0;
+      const nh = rs.map(v => {
+        if (v === null) return false;
+        seen++;
+        const at = v >= hi;
+        hi = Math.max(hi, v);
+        return at && seen > minSessions;
+      });
+      return rs.some(v => v !== null) ? { rs, nh } : null;
+    }
+
+    function priceChartRange() {
+      let k = null;
+      try { k = localStorage.getItem(PRICE_CHART_RANGE_KEY); } catch (_) {}
+      return PRICE_CHART_RANGES.find(r => r.key === k) || PRICE_CHART_RANGES.find(r => r.key === PRICE_CHART_DEFAULT);
+    }
+
+    // priceChartModel(bars, n): pure. The last n sessions of { d, o, h, l, c, v } (oldest
+    // first) with MA lines (computed on all bars, then cut), each session's % change vs the
+    // close before it, the price range (bars + MAs shown) and the largest volume.
+    // null with fewer than 2 bars.
+    function priceChartModel(bars, n) {
+      const c = (bars && bars.c) || [];
+      const N = c.length;
+      if (N < 2) return null;
+      const from = Math.max(0, N - n);
+      const ema = _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS);
+      const d = bars.d || [], o = bars.o || [], h = bars.h || [], l = bars.l || [], v = bars.v || [];
+      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema21: [], sma50: [], sma200: [] };
+      for (let i = from; i < N; i++) {
+        const ci = c[i];
+        m.d.push(d[i] || null); m.c.push(ci);
+        m.o.push(o[i] ?? ci); m.h.push(Math.max(h[i] ?? ci, ci, o[i] ?? ci)); m.l.push(Math.min(l[i] ?? ci, ci, o[i] ?? ci));
+        m.v.push(v[i] > 0 ? v[i] : 0);
+        m.pct.push(i > 0 && c[i - 1] ? (ci / c[i - 1] - 1) * 100 : null);
+        m.ema21.push(ema[i]); m.sma50.push(_setupSma(c, 50, i)); m.sma200.push(_setupSma(c, 200, i));
+      }
+      const ys = [...m.h, ...m.l, ...m.ema21, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
+      m.lo = Math.min(...ys); m.hi = Math.max(...ys);
+      m.vmax = Math.max(1, ...m.v);
+      m.n = m.c.length;
+      m.chg = m.c[0] ? (m.c[m.n - 1] / m.c[0] - 1) * 100 : null;
+      return m;
+    }
+
+    function priceChartReadHtml(m, i) {
+      const f = x => x === null || x === undefined ? '—' : x.toFixed(2);
+      const p = m.pct[i];
+      return `<span class="text-slate-300">${m.d[i] ? _setupFmtD(m.d[i]) : ''}</span> <span class="text-white font-semibold">$${f(m.c[i])}</span>`
+        + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%</span>`)
+        + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`;
+    }
+
+    function priceChartHtml(chartId, bars) {
+      _priceCharts[chartId] = bars;
+      const rng = priceChartRange();
+      const m = priceChartModel(bars, rng.n);
+      if (!m) return '';
+      const spyBars = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
+      const rsAll = chartId && bars !== spyBars ? rsLineSeries(bars, spyBars) : null;
+      const rsFrom = (bars.c || []).length - m.n;
+      const rs = rsAll ? rsAll.rs.slice(rsFrom) : null, rsNh = rsAll ? rsAll.nh.slice(rsFrom) : null;
+      const W = m.n * 10, H = 100, pad = 3, span = m.hi - m.lo || 1;
+      const y = p => (pad + (1 - (p - m.lo) / span) * (H - 2 * pad)).toFixed(2);
+      const bw = m.n > 150 ? 7 : 6;
+      let candles = '', vols = '';
+      for (let i = 0; i < m.n; i++) {
+        const up = m.c[i] >= m.o[i];
+        const cls = up ? 'text-emerald-400' : 'text-red-400';
+        const x = i * 10 + 5;
+        const top = Math.min(+y(m.o[i]), +y(m.c[i])), bh = Math.max(0.6, Math.abs(+y(m.o[i]) - +y(m.c[i])));
+        candles += `<g class="${cls}"><line x1="${x}" x2="${x}" y1="${y(m.h[i])}" y2="${y(m.l[i])}" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>`
+          + `<rect x="${x - bw / 2}" y="${top.toFixed(2)}" width="${bw}" height="${bh.toFixed(2)}" fill="currentColor"${up ? ' fill-opacity="0.85"' : ''}/></g>`;
+        const vh = m.v[i] / m.vmax * 18;
+        if (vh > 0) vols += `<rect x="${x - bw / 2}" y="${(20 - vh).toFixed(2)}" width="${bw}" height="${vh.toFixed(2)}" fill="currentColor" class="${up ? 'text-emerald-500/40' : 'text-red-500/40'}"/>`;
+      }
+      const line = (arr, cls) => {
+        const pts = [];
+        arr.forEach((v, i) => { if (v !== null && v !== undefined) pts.push(`${i * 10 + 5},${y(v)}`); });
+        return pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" class="${cls}" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/>` : '';
+      };
+      const last = m.n - 1;
+      const pills = PRICE_CHART_RANGES.map(r => `<button class="pc-range text-[0.6rem] px-1.5 py-0.5 rounded ${r.key === rng.key ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" data-chart="${escapeHtml(chartId)}" data-range="${r.key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${r.key}</button>`).join('');
+      const has = arr => arr.some(v => v !== null && v !== undefined);
+      const lastY = +y(m.c[last]);
+      const fmtP = x => x >= 100 ? x.toFixed(0) : x.toFixed(2);
+      return `<div id="${escapeHtml(chartId)}" class="price-chart" data-chart="${escapeHtml(chartId)}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="pc-read text-[0.7rem] min-w-0 leading-tight" aria-live="polite">${priceChartReadHtml(m, last)}</div>
+            <div class="flex gap-1 shrink-0">${pills}</div>
+          </div>
+          <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y" data-chart="${escapeHtml(chartId)}">
+            <div class="relative">
+              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-40 block" aria-label="Daily price chart">
+                ${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${candles}
+              </svg>
+              <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(m.hi)}</span>
+              <span class="absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(m.lo)}</span>
+              <span class="absolute right-0 text-[0.55rem] px-1 rounded bg-slate-900/80 text-white pointer-events-none" style="top:calc(${(lastY / H * 100).toFixed(1)}% - 0.45rem)">${fmtP(m.c[last])}</span>
+            </div>
+            <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
+            ${rsPanelHtml(rs, rsNh, W)}
+            <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
+          </div>
+          <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
+            <span class="text-sky-400/90">— 21EMA</span><span class="text-amber-400/90">— 50MA</span>${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
+            <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
+          </div>
+        </div>`;
+    }
+
+    // The RS line strip under the price chart: its own 0–1 scale (only the shape matters),
+    // teal dots on sessions where it closed at a new high for the pull (rsLineSeries.nh), and
+    // a caption with the count in view and whether the last session is one.
+    function rsPanelHtml(rs, nh, W) {
+      const vals = (rs || []).filter(v => v !== null);
+      if (vals.length < 2) return '';
+      const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+      const yy = v => (2 + (1 - (v - lo) / span) * 24).toFixed(2);
+      const pts = [];
+      rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
+      const n = nh.filter(Boolean).length, lastNh = nh[nh.length - 1];
+      const dots = rs.map((v, i) => (nh[i] && v !== null)
+        ? `<span class="absolute w-1.5 h-1.5 rounded-full bg-teal-300 pointer-events-none" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / 28 * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
+      return `<div class="pc-rs relative mt-0.5">
+          <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
+          ${dots}
+          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">RS vs SPY${lastNh ? ' · <span class="text-teal-300">at a 1-year high</span>' : ''}${n ? ` · ${n} new high${n === 1 ? '' : 's'} in view` : ''}</span>
+        </div>`;
+    }
+
+    window.__priceChartRange = function (chartId, key) {
+      try { localStorage.setItem(PRICE_CHART_RANGE_KEY, key); } catch (_) {}
+      const bars = _priceCharts[chartId];
+      const el = document.getElementById(chartId);
+      if (el && bars) el.outerHTML = priceChartHtml(chartId, bars);
+    };
+
+    // Scrub: one delegated listener for every chart. On touch the reading stays after lift;
+    // leaving the plot with a mouse goes back to the last session.
+    function _priceChartScrub(ev) {
+      const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
+      if (!plot) return;
+      const id = plot.dataset.chart, bars = _priceCharts[id];
+      const m = bars ? priceChartModel(bars, priceChartRange().n) : null;
+      if (!m) return;
+      const box = plot.getBoundingClientRect();
+      const i = Math.max(0, Math.min(m.n - 1, Math.floor((ev.clientX - box.left) / box.width * m.n)));
+      const wrap = plot.closest('.price-chart');
+      const read = wrap && wrap.querySelector('.pc-read');
+      if (read) read.innerHTML = priceChartReadHtml(m, i);
+      const cur = plot.querySelector('.pc-cursor');
+      if (cur) { cur.classList.remove('hidden'); cur.style.left = `${((i + 0.5) / m.n * 100).toFixed(2)}%`; }
+    }
+    document.addEventListener('pointerdown', _priceChartScrub);
+    document.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) _priceChartScrub(ev); });
+    document.addEventListener('pointerout', ev => {
+      if (ev.pointerType !== 'mouse') return;
+      const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
+      if (!plot || plot.contains(ev.relatedTarget)) return;
+      const bars = _priceCharts[plot.dataset.chart];
+      const m = bars ? priceChartModel(bars, priceChartRange().n) : null;
+      const wrap = plot.closest('.price-chart');
+      if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
+      const cur = plot.querySelector('.pc-cursor');
+      if (cur) cur.classList.add('hidden');
+    });
+
+    // ── Closest ETF on a group lookup (GROUP-ETF, 2026-12-15) ──────────────────
+    // Looking up a group shows the ETF that moves most like it, with that ETF's own chart and
+    // setup, so "Airlines" shows JETS without a second search. Industries and Finviz themes use
+    // basket_etfs.json (the same r ≥ BASKET_ETF_MIN_R and > SPY rule as the Closest ETFs chips);
+    // sectors use their Select Sector SPDR.
+    // SECTOR_ETFS — Finviz sector → SPDR. Mirror of the Select Sector SPDR rows of
+    // data/etf_overrides.csv (tests/test_pwa_group_etf.py fails if the two differ).
+    const SECTOR_ETFS = {
+      'Basic Materials': 'XLB', 'Communication Services': 'XLC', 'Consumer Cyclical': 'XLY',
+      'Consumer Defensive': 'XLP', 'Energy': 'XLE', 'Financial': 'XLF', 'Healthcare': 'XLV',
+      'Industrials': 'XLI', 'Real Estate': 'XLRE', 'Technology': 'XLK', 'Utilities': 'XLU',
+    };
+
+    // groupEtfChoices(data, kind, name): pure. → { etfs: [{t, r, beta}], why, near } for one
+    // group. kind 'sector' → its SPDR (r/beta null). 'industry' | 'theme' → basketEtfFit's
+    // list; when none passes, `near` = the basket's best-r ETF and SPY's r (to say why not).
+    function groupEtfChoices(data, kind, name) {
+      if (kind === 'sector') {
+        const t = SECTOR_ETFS[name];
+        return { etfs: t ? [{ t, r: null, beta: null }] : [], why: 'sector', near: null };
+      }
+      const f = basketEtfFit(data, kind, name);
+      if (f) return { etfs: f.etfs, why: 'fit', near: null, sessions: f.sessions, spyR: f.spyR };
+      const b = data && data.baskets && data.baskets[kind] ? data.baskets[kind][name] : null;
+      const best = b && Array.isArray(b.etfs) && b.etfs.length ? b.etfs[0] : null;
+      return { etfs: [], why: 'none', near: best ? { t: best[0], r: best[1], spyR: typeof b.spy_r === 'number' ? b.spy_r : null } : null };
+    }
+
+    function groupEtfCardHtml(kind, name) {
+      const wrapCard = inner => `<div id="lookup-group-etf" class="rounded-xl p-3 bg-slate-800 border border-sky-800/60 space-y-1.5">${inner}</div>`;
+      const head = extra => `<div class="flex items-center justify-between gap-2"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Closest ETF ${guideInfoBtn('basket_etfs')}</span>${extra || ''}</div>`;
+      if (kind !== 'sector' && state.basketEtfs === null) {
+        loadBasketEtfs().then(() => { if (state.tab === 'lookup' && state.lookup.groupResult) renderLookup(); });
+        return wrapCard(head() + '<div class="text-xs text-slate-500">Loading ETFs…</div>');
+      }
+      if (kind !== 'sector' && state.basketEtfs === false) return '';
+      const ch = groupEtfChoices(state.basketEtfs, kind, name);
+      const r2 = v => v.toFixed(2).replace(/^0/, '');
+      if (!ch.etfs.length) {
+        if (!ch.near) return '';
+        return wrapCard(head() + `<div class="text-xs text-slate-400">No ETF moves closely with this group. Nearest: <button class="font-mono text-sky-300" data-sym="${escapeHtml(ch.near.t)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(ch.near.t)}</button> r ${r2(ch.near.r)}${ch.near.spyR === null ? '' : ` (SPY r ${r2(ch.near.spyR)})`}.</div>`);
+      }
+      const key = `${kind}:${name}`;
+      const sel = ch.etfs.find(e => e.t === state.groupEtfSel[key]) || ch.etfs[0];
+      const sym = sel.t;
+      if (!_barsCache[sym] || !_barsCache.SPY) {
+        Promise.all([loadBars(sym), loadBars('SPY')]).then(() => {
+          const g = state.lookup.groupResult;
+          if (state.tab === 'lookup' && g && document.getElementById('lookup-group-etf')) renderLookup();
+        });
+      }
+      const pills = ch.etfs.length > 1 ? `<div class="flex flex-wrap gap-1">${ch.etfs.map(e => `<button class="group-etf-pick font-mono text-[0.7rem] px-2 py-0.5 rounded border ${e.t === sym ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-800 text-slate-300 border-slate-600'}" data-key="${escapeHtml(key)}" data-sym="${escapeHtml(e.t)}" onclick="__groupEtfPick(this.dataset.key,this.dataset.sym)">${escapeHtml(e.t)}${e.r === null ? '' : ` <span class="${e.t === sym ? 'text-sky-100' : 'text-slate-500'}">r ${r2(e.r)}</span>`}</button>`).join('')}</div>` : '';
+      const fit = sel.r === null
+        ? `<span class="text-slate-400">Select Sector SPDR: the sector's S&P 500 stocks.</span>`
+        : `r ${r2(sel.r)} · β ${sel.beta.toFixed(2)}: how closely its daily moves matched the group's median stock over ${ch.sessions || '—'} sessions${ch.spyR === null || ch.spyR === undefined ? '' : ` (SPY: r ${r2(ch.spyR)})`}.`;
+      const nameLine = state.etfBoard && state.etfBoard.etfs && state.etfBoard.etfs[sym] && state.etfBoard.etfs[sym].name
+        ? `<span class="text-xs text-slate-400 truncate">${escapeHtml(state.etfBoard.etfs[sym].name)}</span>` : '';
+      const symEnc = encodeURIComponent(sym);
+      const links = `<div class="flex gap-2 items-center flex-wrap">
+          <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)} in Lookup ›</button>
+          <a href="https://finviz.com/quote.ashx?t=${symEnc}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Finviz ↗</a>
+          <a href="https://www.tradingview.com/symbols/${symEnc}/" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">TradingView ↗</a>
+        </div>`;
+      const overlay = kind === 'sector' || overlayNeedsData() ? ''
+        : overlayChartHtml(etfBasketOverlay(state.etfBoard, state.radarData, kind, name, ch.etfs.map(e => e.t), overlayWin().n), 'basket-etf-overlay');
+      return wrapCard(`${head(`<span class="font-mono text-sm text-white font-semibold">${escapeHtml(sym)}</span>`)}
+        ${nameLine ? `<div class="-mt-1">${nameLine}</div>` : ''}
+        ${pills}
+        <div class="text-[0.65rem] text-slate-500">${fit}</div>
+        ${stockSetupBodyHtml(sym, 'pc-group-etf')}
+        ${overlay ? `<div class="border-t border-slate-700 pt-2 mt-1"><div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1">Group vs its ETFs</div>${overlay}</div>` : ''}
+        ${links}`);
+    }
+
+    window.__groupEtfPick = function (key, sym) {
+      state.groupEtfSel[key] = sym;
+      renderLookup();
     };
 
     // ── Lookup: "Inside this group" (LOOKUP-INSIDE, 2026-12-14) ─────────────────
@@ -7525,8 +7828,11 @@
       if (!force && state.themeMembersData !== null) return;
       try {
         const res = await fetchSide(`${THEME_MEMBERS_URL}${force ? `?_=${Date.now()}` : ''}`);
-        state.themeMembersData = res.ok ? invertThemeMembers((await res.json()).themes || {}) : false;
+        const themes = res.ok ? ((await res.json()).themes || {}) : null;
+        state.themeMembersRaw = themes || false;
+        state.themeMembersData = themes ? invertThemeMembers(themes) : false;
       } catch {
+        state.themeMembersRaw = false;
         state.themeMembersData = false;
       }
     }
@@ -7616,7 +7922,8 @@
       doGroupLookup(name, groupKey);
     };
 
-    function lookupInsideHtml(industryName, sectorName, symbol) {
+    // etfs = false leaves out the Closest ETFs block (a group lookup has its own ETF card).
+    function lookupInsideHtml(industryName, sectorName, symbol, etfs = true) {
       if (!industryName && !sectorName) return '';
       ensureInsideData();
       const loading = state.participationData === null || state.membersData === null;
@@ -7694,14 +8001,62 @@
           memHtml = `<div class="border-t border-slate-700 mt-2.5 pt-2 text-xs text-slate-500">No member list for this industry.</div>`;
         }
       }
-      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${radarLookupHtml(industryName, symbol)}${industryName ? basketEtfHtml('industry', industryName) : ''}${lookupThemesHtml(symbol, pctCls)}${memHtml}</div>`;
+      return `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">${head}${partHtml}${radarLookupHtml(industryName, symbol)}${industryName && etfs ? basketEtfHtml('industry', industryName) : ''}${lookupThemesHtml(symbol, pctCls)}${memHtml}</div>`;
+    }
+
+    // LOOKUP-THEME (2026-12-15): a Finviz theme looked up by name. No Finviz group row exists
+    // for a theme (no ranks), so the card is built from the theme files: basket 1W/1M/3M
+    // (median stock, radar idx), the Closest ETF card, % above the 21EMA
+    // (breadth_recent_theme.json), radar counts and the $1B+ members largest first.
+    function themeLookupHtml(name) {
+      ensureInsideData();
+      const members = state.themeMembersRaw ? (state.themeMembersRaw[name] || []) : [];
+      const b = state.radarData && state.radarData.baskets && state.radarData.baskets.theme ? state.radarData.baskets.theme[name] : null;
+      const rets = [['1W', 5], ['1M', 21], ['3M', 63]].map(([k, n]) => {
+        const r = b ? basketReturn(b, n) : null;
+        return r === null ? '' : `<span class="whitespace-nowrap">${k} <span class="${perfColor(r)}">${r > 0 ? '+' : ''}${r.toFixed(1)}%</span></span>`;
+      }).filter(Boolean).join(' · ');
+      const head = `<div class="rounded-xl p-3 bg-slate-800 border border-slate-700">
+          <div class="flex items-start justify-between gap-2">
+            <div><div class="text-[0.65rem] uppercase tracking-wider text-fuchsia-300/80">Finviz theme</div>
+              <div class="text-base font-semibold text-white">${escapeHtml(name)}</div></div>
+            ${pinButtonHtml('group', name, 'themes')}
+          </div>
+          <div class="text-xs text-slate-400 mt-0.5">${members.length ? `${members.length} stocks worth $1B+` : ''}${rets ? `${members.length ? ' · ' : ''}median stock ${rets}` : ''}</div>
+          <div class="flex gap-2 mt-1.5 flex-wrap">
+            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(name)}" onclick="__openRadar(this.dataset.g,'theme')">Radar ›</button>
+            ${members.length ? `<a href="${escapeHtml(buildChartsUrl(members))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Charts of all ${members.length} ↗</a>` : ''}
+          </div>
+        </div>`;
+      const pctCls = v => v === null ? 'text-slate-500' : v >= PART_THRUST_HI ? 'text-emerald-400' : v <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-200';
+      const p = state.participationThemeData ? groupParticipation(state.participationThemeData, [name]) : null;
+      const partHtml = p ? `<div class="flex items-center gap-3">
+            <div class="flex-1 min-w-0 text-xs text-slate-300"><span class="text-base font-semibold ${pctCls(p.now21)}">${Math.round(p.now21)}%</span> of ${p.n} stocks above the 21EMA
+              <div class="text-[0.7rem] text-slate-400 mt-0.5">${p.now10 === null ? '' : `${Math.round(p.now10)}% above the 10SMA`}${p.prev21 === null ? '' : ` · ${Math.round(p.prev21)}% ${TAPE_PART_CHANGE_SESSIONS} sessions ago`}</div></div>
+            <span class="text-slate-400">${partSpark(p.series21)}</span>
+          </div>` : `<div class="text-xs text-slate-500">${state.participationThemeData === null ? 'Loading…' : 'No participation read for this theme.'}</div>`;
+      const pickSet = new Set((state.picksData || []).map(r => r.ticker || r.Ticker || '').filter(Boolean));
+      const m = groupMembersInfo(members, null, pickSet);
+      const chip = x => `<button class="lookup-member font-mono text-[0.7rem] px-2 py-1 rounded border ${x.pick ? 'bg-slate-700 text-sky-200 border-sky-600/70' : 'bg-slate-800 text-slate-300 border-slate-600'}" data-sym="${escapeHtml(x.ticker)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(x.ticker)}${x.pick ? '<span class="text-sky-400 ml-0.5">•</span>' : ''}</button>`;
+      const first = m.list.slice(0, LOOKUP_MEMBERS_SHOWN), rest = m.list.slice(LOOKUP_MEMBERS_SHOWN);
+      const memHtml = m.total ? `<div class="border-t border-slate-700 mt-2.5 pt-2">
+          <div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1.5">Largest stocks</div>
+          <div class="flex flex-wrap gap-1.5">${first.map(chip).join('')}</div>
+          ${rest.length ? `<details class="mt-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">Show all ${m.total}</summary><div class="flex flex-wrap gap-1.5 mt-1.5">${rest.map(chip).join('')}</div></details>` : ''}
+          <div class="text-[0.65rem] text-slate-500 mt-1.5">Largest first · tap one to look it up${m.picks ? ` · <span class="text-sky-400">•</span> = in today's picks (${m.picks})` : ''}</div>
+        </div>` : (state.themeMembersRaw === null ? '<div class="text-xs text-slate-500 mt-2">Loading the theme\'s stocks…</div>' : '');
+      const inside = `<div id="lookup-inside" class="rounded-xl p-3 bg-slate-800 border border-slate-700">
+          <div class="flex items-center justify-between mb-1.5"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Inside ${escapeHtml(name)}</span>${guideInfoBtn('participation')}</div>
+          ${partHtml}${radarLookupHtml(name, null, 'theme')}${memHtml}
+        </div>`;
+      return head + groupEtfCardHtml('theme', name) + inside;
     }
 
     // THEME-RADAR on Lookup: today's radar counts for one industry, and the looked-up stock's
     // own list (Leading / Mediocre / Lagging) and flags. Empty until radar_recent.json loads.
-    function radarLookupHtml(industryName, symbol) {
+    function radarLookupHtml(industryName, symbol, kind = 'industry') {
       const data = state.radarData;
-      const b = industryName && data && data.baskets && data.baskets.industry ? data.baskets.industry[industryName] : null;
+      const b = industryName && data && data.baskets && data.baskets[kind] ? data.baskets[kind][industryName] : null;
       if (!b) return '';
       const f = radarFacts(b);
       const dates = data.dates || [];
@@ -7715,7 +8070,7 @@
         <div class="border-t border-slate-700 mt-2.5 pt-2">
           <div class="flex items-center justify-between">
             <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Radar today ${guideInfoBtn('theme_radar')}</span>
-            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" onclick="__openRadar(this.dataset.g)">Radar ›</button>
+            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" data-k="${kind}" onclick="__openRadar(this.dataset.g,this.dataset.k)">Radar ›</button>
           </div>
           <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst ?? '—'}</span> bursting · <span class="text-sky-400">◆ ${f.surge ?? '—'}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde ?? '—'}</span> +15% in 10d</div>
           <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}${wave}</div>
@@ -7946,6 +8301,11 @@
       const el = document.getElementById('lookup-result');
       if (!el) return;
       const { data, loading, error, groupResult, didYouMean } = state.lookup;
+      if (state.themeMembersRaw === null) loadThemeMembers().then(() => {   // theme names for search
+        const i = document.getElementById('ticker-input');
+        const raw = i ? i.value.trim() : '';
+        if (raw.length >= 2 && document.activeElement === i) renderSuggestions(typeaheadSuggestions(raw), raw);
+      });
 
       if (loading) { el.innerHTML = lookupSkeleton(); return; }
 
@@ -7963,6 +8323,11 @@
       }
 
       // Group-name path (Ideas 1/2): resolved locally, no Worker call.
+      if (groupResult && groupResult.groupKey === 'themes') {
+        el.innerHTML = themeLookupHtml(groupResult.name) + lookupGlossary();
+        renderLookupChips();
+        return;
+      }
       if (groupResult) {
         const { name, groupKey } = groupResult;
         const label = groupKey === 'sectors' ? 'Sector' : 'Industry';
@@ -7971,8 +8336,9 @@
         const stage2 = groupKey === 'industries'
           ? renderLookupStage2(name, null)
           : renderLookupStage2(null, name);
-        const inside = groupKey === 'industries' ? lookupInsideHtml(name, null, null) : lookupInsideHtml(null, name, null);
-        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + inside + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary();
+        const inside = groupKey === 'industries' ? lookupInsideHtml(name, null, null, false) : lookupInsideHtml(null, name, null, false);
+        const etfCard = groupEtfCardHtml(groupKey === 'industries' ? 'industry' : 'sector', name);
+        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + etfCard + inside + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary();
         renderLookupChips();
         return;
       }
