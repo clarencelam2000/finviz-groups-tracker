@@ -62,7 +62,7 @@ def _holidays() -> frozenset:
         from collect import NYSE_HOLIDAYS  # noqa: WPS433
         return NYSE_HOLIDAYS
     except Exception:  # pragma: no cover - only without playwright installed
-        print("note: collect.NYSE_HOLIDAYS not importable; holidays will count as sessions")
+        print("::warning::collect.NYSE_HOLIDAYS not importable; holidays will count as sessions")
         return frozenset()
 
 

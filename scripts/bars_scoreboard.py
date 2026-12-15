@@ -758,7 +758,7 @@ def build_document(T: pd.DataFrame, S: pd.DataFrame, spy: pd.DataFrame, prev: di
 def stale_archive_message(bars_through: str, as_of: str) -> str | None:
     """Why the archive is too old to score on `as_of`, or None when it holds last week (FRESHNESS).
 
-    On 2026-12-13 the routine ran at 05:36 UTC and the Saturday archive job, ~15 h late,
+    On 2026-12-13 the routine ran at 05:36 UTC and the Saturday archive job, 15.5 h late,
     landed at 05:42: the run saw bars only through Dec 4, read that as "no new bars" and
     skipped the week in silence. Refusing makes that a visible failure instead.
     """
@@ -769,7 +769,7 @@ def stale_archive_message(bars_through: str, as_of: str) -> str | None:
     if have >= need:
         return None
     return (f"the bar archive ends {bars_through}, so the week of {need} isn't archived yet "
-            f"(archive_bars.yml runs Saturdays and has landed up to ~15 h late). Rerun once it "
+            f"(archive_bars.yml is a Saturday GitHub cron, which has started up to a day late). Rerun once it "
             f"lands, or pass --allow-stale to score the older bars anyway.")
 
 

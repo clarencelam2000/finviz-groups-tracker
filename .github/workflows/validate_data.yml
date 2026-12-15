@@ -68,7 +68,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          AFTER: ${{ github.event.workflow_run.name || 'manual run' }}
+          AFTER: ${{ github.event.workflow_run.name || (github.event_name == 'schedule' && 'scheduled check' || 'manual run') }}
         run: |
           TITLE="Data check failed $(TZ=America/New_York date +%Y-%m-%d)"
           ERRS=$(grep '::error::' validate.log 2>/dev/null | sed 's/::error:://' | head -10)
@@ -80,11 +80,11 @@ jobs:
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
           fi
       - name: Fetch the bar archive branch
-        if: always()
+        if: ${{ !cancelled() }}
         run: git fetch --no-tags origin bars:refs/remotes/origin/bars || echo "no bars branch"
       - name: Check data freshness
         id: fresh
-        if: always()
+        if: ${{ !cancelled() }}
         continue-on-error: true
         env:
           AI_DISABLED: ${{ vars.AI_DISABLED }}
@@ -92,7 +92,7 @@ jobs:
           set -o pipefail
           python scripts/check_freshness.py | tee freshness.log
       - name: Open a stale-data issue
-        if: always() && steps.fresh.outcome == 'failure'
+        if: ${{ !cancelled() && steps.fresh.outcome == 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
