@@ -1,19 +1,19 @@
 {
-  "current": "2026.12.15.9",
+  "current": "2026.12.15.10",
   "releases": [
     {
-      "version": "2026.12.15.9",
+      "version": "2026.12.15.10",
       "date": "2026-12-15",
       "title": "ETF board, rotation chart and candle charts across the app",
       "tag": "feature",
       "tab": "themes",
       "notes": [
         "Themes: new ETFs view ranks ~200 ETFs by 1W/1M/3M return with rank change, 21EMA/50/200-day flags, % off high and vs SPY.",
-        "Themes: ETFs → Rotation maps ETFs vs SPY; Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
+        "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
         "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY. Unadjusted Yahoo splits are now fixed, not cut off.",
-        "Picks: ▶ Flip charts steps through each chart, also on Morning, Positions, Leaders, Radar, Lookup. Cards: Show chart opens one.",
-        "Picks: while flipping, ★ Mark (or M) keeps a list for the day; tap the counter for a grid, flip only marked or copy them."
+        "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
+        "Lookup: charts show your RMVP pivots (blue, coil low dotted) and 21EMA/50MA tag and U&R triangles. Tap a day to read; legend toggles."
       ]
     },
     {
