@@ -12,9 +12,9 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { computeEtNow, jobsInWindow, jobsForTick, JOB_SCHEDULE } from "../src/routing.js";
 
-// 2027 NYSE holidays, read from scripts/collect.py NYSE_HOLIDAYS so the list can't drift.
+// 2027 NYSE holidays, read from scripts/market_calendar.py NYSE_HOLIDAYS so the list can't drift.
 const NYSE_HOLIDAYS_2027 = [...new Set(
-  readFileSync(new URL("../../scripts/collect.py", import.meta.url), "utf8").match(/2027-\d\d-\d\d/g),
+  readFileSync(new URL("../../scripts/market_calendar.py", import.meta.url), "utf8").match(/2027-\d\d-\d\d/g),
 )];
 
 function simulateYear() {
