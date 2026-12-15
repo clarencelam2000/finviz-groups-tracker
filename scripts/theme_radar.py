@@ -62,7 +62,7 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 2  # 2: + coverage {symbols, priced}
+SCHEMA = 3  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -282,9 +282,14 @@ COUNT_KEYS = ("burst", "lead", "lag", "bonde", "surge")
 
 
 def basket_index(C: pd.DataFrame, cols: list[str], dates) -> list:
-    """PURE. Equal-weight basket index over `dates`: 100 at the first date, compounding the mean
-    daily return of the members priced each day (a missing bar drops that name for that day)."""
-    r = C[cols].pct_change(fill_method=None).mean(axis=1).reindex(dates)
+    """PURE. Equal-weight basket index over `dates`: 100 at the first date, compounding the
+    MEDIAN daily return of the members priced each day (a missing bar drops that name for that day).
+
+    Median, not mean (THEME-RANKS, 2026-12-14): Yahoo sometimes serves an unadjusted reverse split
+    (SPWR 0.097 → 4.19 in one bar) or a stale quote that then jumps (AGXI flat at 9.50 for weeks).
+    With the mean one such name moved a 62-stock basket +67% in a day; the median ignores it. The
+    PWA ranks baskets by this index (Themes → Ranks). See knowledge/theme-ranks-2026-12.md."""
+    r = C[cols].pct_change(fill_method=None).median(axis=1).reindex(dates)
     r.iloc[0] = 0.0
     return [round(float(x), 1) for x in (1 + r.fillna(0)).cumprod() * 100]
 

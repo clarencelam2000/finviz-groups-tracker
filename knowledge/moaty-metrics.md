@@ -173,6 +173,18 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   clustering. Our own measurements: `knowledge/theme-radar-study-2026-12.md` (research only).
 - **User one-liner:** "How many of a group's largest stocks are moving together today: 3-day bursts, volume surges and 15% runs, and how many sit above their 50 and 150 EMAs."
 
+## Theme ranks (THEME-RANKS, 2026-12-14)
+- **Source:** the radar's basket index (`radar_recent.json` `baskets.<kind>.<name>.idx`), computed
+  in the PWA (`basketRankSeries()` / `basketRankRows()`, `THEME_RANK_*`). Never stored.
+- **Return:** idx[t] / idx[t − W] − 1 for W = 5 / 21 / 63 sessions. Since THEME-RANKS the index
+  compounds the **median** member's daily move (was the mean, which one unadjusted reverse split or
+  stale quote could swing by 30+ points; see `knowledge/theme-ranks-2026-12.md`).
+- **Rank:** 1 = best among baskets with ≥ `THEME_RANK_MIN_NAMES` (5) priced stocks today; ties
+  share the better rank. Change = rank N sessions ago − rank now (positive = up), N = 5/10/20.
+- **Limits:** today's member lists for the whole window (survivorship); equal-weight, so it reads
+  the typical stock, not the cap-weighted group Finviz reports.
+- **User one-liner:** "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes."
+
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
   `rank_quarter`, `rank_half`. "This group is never worse than #N over 1/3/6
