@@ -170,3 +170,22 @@ def test_with_split_events():
     assert ys.with_split_events("u?range=1y") == "u?range=1y&events=split"
     assert ys.with_split_events("u") == "u?events=split"
     assert ys.with_split_events("u?events=div,split") == "u?events=div,split"
+
+
+def test_theme_radar_bars_apply_splits_and_log_them():
+    import theme_radar as tr
+    log = []
+    df = tr.bars_from_chart(_load("SPWR"), log)
+    moves = (df["close"] / df["close"].shift(1)).dropna()
+    assert moves.max() < ys.PRICE_BREAK_RATIO and moves.min() > 1 / ys.PRICE_BREAK_RATIO
+    assert log and log[0]["splits"][0]["ratio"] == "1:35"
+    real = tr.bars_from_chart(_load("BMNR"), log := [])
+    assert log == [] and (real["close"] / real["close"].shift(1)).max() > 7   # news jump kept
+
+
+def test_research_parsers_apply_splits_without_cutting():
+    import analyze_r_expectancy as ar
+    df = ar.bars_from_chart(_load("EMBJ"))
+    assert (df["close"] / df["close"].shift(1)).dropna().min() > 0.85
+    wbx = ar.bars_from_chart(_load("WBX"))
+    assert len(wbx) == sum(1 for c in _closes(_load("WBX")) if c is not None)   # trim=False
