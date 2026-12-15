@@ -12,7 +12,8 @@
         "Themes: Leaders also counts all stocks passing the template each day, with new 52-week highs, and each group's count over 40 days.",
         "Lookup: a stock's RS rating, trend template score (of 8) and distance from its 52-week high, under Radar today.",
         "Themes: Leaders explains the 8 trend template checks, screens on 6 or 7 of 8, and finds stocks that only just started passing.",
-        "Today: a Trend template line counts stocks passing it market-wide; Picks rows show TT n/m, how many in the stock's industry pass."
+        "Today: a Trend template line counts stocks passing it market-wide; Picks rows show TT n/m, how many in the stock's industry pass.",
+        "Themes and Lookup: each industry and theme lists its closest-tracking ETFs, with r (fit) and β; tap one to look it up."
       ]
     },
     {

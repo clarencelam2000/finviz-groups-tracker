@@ -185,6 +185,17 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the typical stock, not the cap-weighted group Finviz reports.
 - **User one-liner:** "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes."
 
+## Closest ETFs (BASKET-ETF, 2026-12-15)
+- **Source:** `scripts/basket_etfs.py` → DERIVED `data/themes/basket_etfs.json` (rebuilt each
+  evening in `theme_breadth.yml`). For each radar basket, Pearson r and beta of each liquid ETF's
+  daily % moves vs the basket index's (`idx`, median member) over `ETF_CORR_SESSIONS` (60), needing
+  `ETF_MIN_OVERLAP` (50); top `ETF_TOP_N` (3) kept, plus SPY's r. Universe = hand-kept
+  `ETF_UNIVERSE` (~150), kept if avg $ volume ≥ `ETF_MIN_DOLLAR_VOL_M` ($5M/day).
+- **Display:** PWA `basketEtfFit()` lists an ETF only when r ≥ `BASKET_ETF_MIN_R` (0.8) and r > SPY's r.
+- **Limits:** correlation of daily moves, not holdings overlap; a fit can break when an ETF's
+  holdings or the group's leaders change. Basket is equal-weight, ETFs are mostly cap-weighted (β ≠ 1).
+- **User one-liner:** "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β)."
+
 ## Leaders — bottom-up screen (LEADERS, 2026-12-15)
 - **Source:** `scripts/theme_radar.py` (radar schema 4) adds per stock `rs`, `tt`, `h52`, `nh` to
   `radar_recent.json` `names`, and per basket per session `tt` (passing), `tt_n` (members with a
