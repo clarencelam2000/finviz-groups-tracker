@@ -1,7 +1,8 @@
 """ETF-CHARTS: the PWA's pure ETF chart helpers (Node, no browser).
 
 overlayLines() / etfBasketOverlay() — a group's basket index vs its ETFs vs SPY as % change;
-rotationPoints() / rotationQuad() — the Themes → ETFs Rotation view (relative rotation vs SPY).
+rotationPoints() / rotationQuad() — the Themes → ETFs Rotation view (relative rotation vs SPY);
+overlayGaps(), rotationPick(), rotationDomain(), rotationLabels() — ETF-CHARTS-2 follow-ups.
 """
 import json
 import shutil
@@ -13,8 +14,9 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
-FUNCS = ["overlayLines", "etfBasketOverlay", "rotationQuad", "rotationPoints"]
-CONSTS = ["ETF_OVERLAY_SESSIONS", "ROTATION"]
+FUNCS = ["overlayLines", "etfBasketOverlay", "overlayGaps", "rotationQuad", "rotationPoints",
+         "rotationPick", "rotationDomain", "rotationLabels"]
+CONSTS = ["ETF_OVERLAY_SESSIONS", "ETF_OVERLAY_WINDOWS", "ROTATION"]
 
 # Constants may span lines (ROTATION): take everything up to the first ";\n".
 _HARNESS = r"""
@@ -127,3 +129,71 @@ def test_rotation_needs_market_and_fits_the_board():
     src = HTML.read_text()
     # sma + mom + (tail - 1) * step must fit the board's 84 closes, and the overlay window too.
     assert 40 + 5 + 4 * 5 <= 84 and "const ETF_OVERLAY_SESSIONS = 63;" in src
+
+
+# ── ETF-CHARTS-2 ────────────────────────────────────────────────────────────
+
+
+def test_overlay_gaps_are_etf_minus_group_in_points():
+    ov = {"dates": ["a", "b", "c"], "lines": [
+        {"key": "basket", "label": "Semis", "pct": [0, -5, -12.6]},
+        {"key": "SOXX", "label": "SOXX", "pct": [0, -7, -16.5]},
+        {"key": "XSD", "label": "XSD", "pct": [0, -4, None]},          # last session both are priced
+        {"key": "SPY", "label": "SPY", "pct": [0, -3, -7.9]}]}
+    g = _js("overlayGaps", ov)
+    assert g["SOXX"] == pytest.approx(-3.9) and g["XSD"] == pytest.approx(1.0)   # -4 vs -5, not vs -12.6
+    assert "SPY" not in g and "basket" not in g
+    assert _js("overlayGaps", {"dates": [], "lines": [{"key": "SMH", "label": "SMH", "pct": [0, 1]}]}) == {}
+    assert _js("overlayGaps", None) == {}
+
+
+def test_overlay_windows_default_to_1m_and_fit_the_board():
+    src = HTML.read_text()
+    assert "{ key: '1m', label: '1M', n: 21 }" in src                   # = the chips' and Radar row's 1M
+    assert "{ key: '3m', label: '3M', n: ETF_OVERLAY_SESSIONS }" in src
+    assert "chartWin: '1m'" in src
+
+
+def _rows(n):
+    return [{"t": f"E{i}"} for i in range(n)]
+
+
+def test_rotation_pick_spreads_rank_sort_and_keeps_other_orders():
+    rows = [{"t": "SPY"}] + _rows(20)
+    o = {"max": 12, "sectors": ["XLK", "XLE", "XLB"]}
+    ends = _js("rotationPick", rows, "all", "rank", "SPY", o)
+    assert ends["how"] == "ends" and ends["of"] == 20
+    assert ends["tickers"] == [f"E{i}" for i in range(6)] + [f"E{i}" for i in range(14, 20)]
+    first = _js("rotationPick", rows, "all", "up", "SPY", o)          # Climbers: the fastest risers
+    assert first["how"] == "first" and first["tickers"] == [f"E{i}" for i in range(12)]
+    small = _js("rotationPick", _rows(8), "commodity", "rank", "SPY", o)   # ≤ max: draw them all
+    assert small["how"] == "first" and len(small["tickers"]) == 8
+    sec = _js("rotationPick", [{"t": "XLE"}, {"t": "XLK"}, {"t": "SPY"}], "sector", "rank", "SPY", o)
+    assert sec == {"tickers": ["XLK", "XLE"], "how": "sectors", "of": 2}   # fixed order, only those on the board
+
+
+def test_rotation_domain_fits_the_dots_and_keeps_100():
+    lo, hi = _js("rotationDomain", [101, 105, 103], 0)
+    assert lo == pytest.approx(99.5) and hi == pytest.approx(105)    # 100 stays on the chart, not ±5 around it
+    lo, hi = _js("rotationDomain", [100.1], 0.1)
+    assert lo == pytest.approx(99.4) and hi == pytest.approx(100.6)  # at least 99.5–100.5, then padded
+    lo, hi = _js("rotationDomain", [], 0)
+    assert (lo, hi) == (99.5, 100.5)
+
+
+def test_rotation_labels_do_not_overlap_and_stay_in_the_box():
+    pts = [{"t": "XLY", "x": 200, "y": 150}, {"t": "XLU", "x": 203, "y": 153},
+           {"t": "XLF", "x": 198, "y": 148}, {"t": "XLRE", "x": 315, "y": 5}]
+    out = _js("rotationLabels", pts, 320, 300, [])
+    boxes = []
+    for p in pts:
+        l = out[p["t"]]
+        w = len(p["t"]) * 5.6
+        x0 = l["x"] - w if l["anchor"] == "end" else l["x"]
+        boxes.append((x0, x0 + w, l["y"] - 8, l["y"] + 1))
+        assert 0 <= x0 and x0 + w <= 320 and l["y"] <= 298
+    for i in range(len(boxes)):
+        for j in range(i + 1, len(boxes)):
+            a, b = boxes[i], boxes[j]
+            assert not (a[0] < b[1] and a[1] > b[0] and a[2] < b[3] and a[3] > b[2]), (pts[i]["t"], pts[j]["t"])
+    assert out["XLRE"]["anchor"] == "end"                              # right edge → label goes left

@@ -215,7 +215,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   RS-Ratio ÷ RS-Ratio `ROTATION.mom` (5) sessions earlier; tail = `ROTATION.tail` (5) points `ROTATION.step`
   (5) sessions apart.
 - **Display:** Themes → ETFs → Show: Rotation. Sectors pill = the 11 SPDR sector funds (`ROTATION.sectors`);
-  any other set = the first `ROTATION.max` (12) rows of the list in its current sort. Tap a dot → Lookup.
+  any other set = the first `ROTATION.max` (12) rows of the list in its current sort, except Sort → Rank on a
+  bigger set = the 6 best and 6 worst by return (`rotationPick`, ETF-CHARTS-2: the top 12 were nearly all
+  Leading). Tail fades from oldest to today. Tap a dot → highlight it alone; again → Lookup. Axes fit the dots.
 - **Limits:** an open approximation, not the licensed JdK RRG; the scale is relative to the dots shown
   (axes fit the drawn set), so distances aren't comparable between two sets.
 - **User one-liner:** "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks."
@@ -223,7 +225,8 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 ## Group vs its ETFs chart (ETF-CHARTS, 2026-12-15)
 - **Source:** `radar_recent.json` basket `idx` (median stock) + `etf_board.json` closes on the dates both
   hold. PWA `etfBasketOverlay()` / `overlayLines()`: % change since the first of the last
-  `ETF_OVERLAY_SESSIONS` (63) sessions where every line is priced.
+  `ETF_OVERLAY_SESSIONS` (63) sessions where every line is priced; 1M (21, default) / 3M pills
+  (`ETF_OVERLAY_WINDOWS`). Legend: each line's change + each ETF's gap to the group in points (`overlayGaps`).
 - **Display:** Radar row detail and Lookup Inside (the group, its Closest ETFs, SPY dashed), Lookup on an
   ETF (the ETF, the group it tracks best, SPY). No Guide entry of its own: it sits under Closest ETFs.
 - **Limits:** the basket line has no dividends or fees; ETFs are mostly cap-weighted, the basket equal-weight.
