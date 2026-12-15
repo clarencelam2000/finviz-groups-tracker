@@ -3969,6 +3969,7 @@
           <div class="text-[0.6rem] text-slate-500 mt-1">r = how closely its daily moves matched the group's largest stocks (median stock) over ${data.sessions || '—'} sessions · tap for the group's Radar · <button class="text-sky-400" onclick="__openEtfBoard()">ETF board ›</button></div>
         </div>`;
     }
+    window.__openEtfBoard = function () { openThemesView('etfs'); };
 
     let _radarWavesLoading = null;
     function loadRadarWaves() {
@@ -7409,8 +7410,6 @@
           ${meLine}${ttLine}
         </div>`;
     }
-
-    window.__openEtfBoard = function () { openThemesView('etfs'); };
 
     window.__openRadar = function (name, kind = 'industry') {
       state.radarKind = kind === 'theme' ? 'theme' : 'industry';
