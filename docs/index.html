@@ -4478,6 +4478,19 @@
         <div class="flex justify-between text-[0.6rem] text-slate-500 mt-0.5"><span>${fmtD(dates[0])}</span><span>${fmtD(dates[dates.length - 1])}</span></div>`;
     }
 
+    // CHART-FLIP-MORE: pure — a basket's members in the chip order: Leading, Mediocre, Lagging,
+    // too new; largest $ volume first within each.
+    function radarFlipOrder(data, b) {
+      const rank = { L: 0, M: 1, G: 2, '': 3 };
+      return (b.members || []).map(sym => ({ sym, f: radarName(data, sym) })).filter(x => x.f)
+        .sort((a, z) => rank[a.f.list || ''] - rank[z.f.list || ''] || (z.f.dv ?? -1) - (a.f.dv ?? -1))
+        .map(x => x.sym);
+    }
+    function radarFlipButtonHtml(data, kind, name, b) {
+      const syms = radarFlipOrder(data, b);
+      return chartFlipDeckButton('radar:' + kind + ':' + name, syms.map(sym => chartFlipStockItem(sym, escapeHtml(name))), name, `Flip ${syms.length} charts`);
+    }
+
     function radarMembersHtml(data, b) {
       const groups = { L: [], M: [], G: [], '': [] };
       (b.members || []).forEach(sym => {
@@ -4591,6 +4604,7 @@
           <div class="pt-2 pb-1">
             ${radarChart(r.b, dates)}
             <div class="text-[0.62rem] text-slate-500 mt-1"><span class="inline-block w-2 h-2 bg-slate-600 align-middle"></span> names on the Leading list · <span class="text-slate-200">—</span> basket (median stock) · <span class="text-amber-400">▬</span> burst days${f.leadPeak !== null ? ` · Leading peak ${f.leadPeak} of ${f.leadN} on ${fmtD(dates[f.leadPeakIdx])}` : ''}</div>
+            <div class="mt-2">${radarFlipButtonHtml(data, kind, r.name, r.b)}</div>
             ${radarMembersHtml(data, r.b)}
             ${basketEtfHtml(kind, r.name, basketReturn(r.b, RADAR_RET_SESSIONS))}
             <div class="text-[0.6rem] text-slate-500 mt-1.5">3-day % on each chip · largest $ volume first · bright = $${RADAR_LIQUID_M}M+/day · tap to look up</div>
@@ -5045,8 +5059,14 @@
       const eligibleAll = allNames.filter(sym => { const f = radarName(data, sym); return f && (!yr || (f.tt !== null && f.tt !== undefined)); }).length;
       const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
       let body = '';
+      // CHART-FLIP-MORE: Stocks → every passing stock by RS; By group → the groups' passing stocks in the list's order.
+      let leaderFlip = '';
       if (!anyOn) body = '';
       else if (st.mode === 'stocks') {
+        leaderFlip = chartFlipDeckButton('leaders', passing.map(({ sym }) => {
+          const m = members[sym] || { industry: [], theme: [] };
+          return chartFlipStockItem(sym, escapeHtml([...m.industry, ...m.theme].join(' · ')));
+        }), 'Leaders');
         const shown = st.showAll ? passing : passing.slice(0, LEADERS_STOCKS_MAX);
         body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
             <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span><span class="flex-1">Industry · themes</span></div>
@@ -5071,6 +5091,8 @@
         const sort = st.sort === 'rising' && !key ? 'count' : st.sort;
         const rows = leaderSort(leaderGroups(data, st.kind, scr, st.back), sort);
         const shown = st.showAll ? rows : rows.slice(0, RADAR_LIST_MAX);
+        leaderFlip = chartFlipDeckButton('leaders', rows.flatMap(r => r.pass.map(x => chartFlipStockItem(x.sym, escapeHtml(r.name)))),
+          `Leaders by ${st.kind === 'theme' ? 'theme' : 'industry'}`);
         const sortBar = `<div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('leader-sort', 'sort', 'count', 'Most', sort === 'count')}${pill('leader-sort', 'sort', 'share', 'Share', sort === 'share')}${key ? pill('leader-sort', 'sort', 'rising', 'Rising', sort === 'rising') : ''}</div>
             ${key ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${LEADERS_BACKS.map(b => pill('leader-back', 'back', b, `${b}d`, b === st.back)).join('')}</div>` : ''}
@@ -5100,7 +5122,8 @@
             <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), <span class="text-amber-300">Nd</span> = passing all 8 for only N sessions, ⚡ burst ◆ volume surge ★ +15% in 10d. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${st.kind === 'theme' ? 'Themes leave out stocks in 4+ themes (mega caps), so check Industries too. ' : ''}Members are today's lists. Tap a group for its Radar.</div>
           </div>`;
       }
-      container.innerHTML = `${top}${radarAsOfHtml(data, state.latestSnapshotDate)}${leaderMarketHtml(data)}${screenCard}${modeBar}${headline}${body}`;
+      const flipRow = leaderFlip ? `<div class="flex mb-2">${leaderFlip}</div>` : '';
+      container.innerHTML = `${top}${radarAsOfHtml(data, state.latestSnapshotDate)}${leaderMarketHtml(data)}${screenCard}${modeBar}${headline}${flipRow}${body}`;
       container.querySelectorAll('.leader-kind').forEach(b => b.addEventListener('click', () => { st.kind = b.dataset.kind; st.showAll = false; rerender(); }));
       container.querySelectorAll('.leader-mode').forEach(b => b.addEventListener('click', () => { st.mode = b.dataset.mode; st.showAll = false; rerender(); }));
       container.querySelectorAll('.leader-sort').forEach(b => b.addEventListener('click', () => { st.sort = b.dataset.sort; rerender(); }));
@@ -8063,15 +8086,23 @@
       return Number.isFinite(v) && v > 0 ? [{ p: v, label: 'Your level', cls: 'text-amber-300' }] : [];
     }
 
-    // ── Chart flipper (CHART-FLIP, 2026-12-15) ──────────────────────────────────
-    // "Flip charts" on Picks opens one Quick chart at a time, full screen, in the list's own
-    // order (Focus: score order; All: bucket → group → least extended), with ‹ › buttons,
-    // arrow keys and a sideways swipe outside the chart (a drag on the chart reads a day).
+    // ── Chart flipper (CHART-FLIP, 2026-12-15; CHART-FLIP-MORE, 2026-12-15) ─────────────────
+    // "▶ Flip N charts" opens one Quick chart at a time, full screen, in the list's own order,
+    // with ‹ › buttons, arrow keys and a sideways swipe outside the chart (a drag on the chart
+    // reads a day). Every list that has one registers a "deck" (chartFlipRegister) when it
+    // renders: Picks (Focus score order / All's on-screen order), Morning (status order) and
+    // your watchlist, Positions, Themes → Leaders, Radar members, Lookup "Largest stocks".
+    // ★ Mark (or the M key) keeps a name on a list for the day (CHART_FLIP_MARKS_KEY, cleared
+    // the next ET day); the counter / the end of the deck opens a grid of the deck with the
+    // marked names, "Flip marked", a Finviz grid of them and Copy.
     // CHART_FLIP_PRELOAD — how many of the next names' bars load ahead (worker /bars calls).
     const CHART_FLIP_PRELOAD = 2;
-    let _flipList = [];          // [{ ticker, r, score }] for the list on screen (set by renderPicks)
-    let _flipLabel = '';
+    // CHART_FLIP_MARKS_KEY — localStorage {date (ET), tickers[]}; a new ET day starts empty.
+    const CHART_FLIP_MARKS_KEY = 'fvt_chart_flip_marks_v1';
+    const _flipDecks = {};       // deckId → { items, label }
+    let _flipDeck = null;        // the deck on screen
     let _flipIdx = 0;
+    let _flipGrid = false;       // true = the grid / marked list instead of a chart
     // pure: dedupe by ticker, keep the first (highest) row and its score.
     function chartFlipItems(rows) {
       const seen = new Set(), out = [];
@@ -8083,9 +8114,43 @@
       }
       return out;
     }
-    function chartFlipButtonHtml(n) {
-      return n ? `<button class="text-xs px-2 py-0.5 rounded bg-sky-600/20 text-sky-300 border border-sky-600/40" onclick="__openChartFlip(0)">▶ Flip ${n} chart${n === 1 ? '' : 's'}</button>` : '';
+    // pure: same for decks that aren't picks rows — [{ ticker, ... }] deduped, blanks dropped.
+    function chartFlipDedupe(items) {
+      const seen = new Set();
+      return (items || []).filter(it => it && it.ticker && !seen.has(it.ticker) && seen.add(it.ticker));
     }
+    function chartFlipRegister(deckId, items, label) {
+      _flipDecks[deckId] = { items: items || [], label };
+      return (items || []).length;
+    }
+    function chartFlipButtonHtml(deckId, n, label) {
+      if (!n) return '';
+      return `<button class="chart-flip-btn text-xs px-2 py-0.5 rounded bg-sky-600/20 text-sky-300 border border-sky-600/40 whitespace-nowrap" data-deck="${escapeHtml(deckId)}" onclick="event.stopPropagation();__openChartFlip(this.dataset.deck,0)">▶ ${label || `Flip ${n} chart${n === 1 ? '' : 's'}`}</button>`;
+    }
+    // Register + button in one go (most lists).
+    function chartFlipDeckButton(deckId, items, label, btnLabel) {
+      const list = chartFlipDedupe(items);
+      chartFlipRegister(deckId, list, label);
+      return chartFlipButtonHtml(deckId, list.length, btnLabel);
+    }
+
+    // Marks: pure helpers take the stored object and today's ET date.
+    function _flipToday() {
+      try { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); } catch (_) { return ''; }
+    }
+    function chartFlipMarksFor(stored, today) {
+      return stored && stored.date === today && Array.isArray(stored.tickers) ? stored.tickers.filter(t => typeof t === 'string') : [];
+    }
+    function chartFlipToggleMark(list, t) {
+      return list.includes(t) ? list.filter(x => x !== t) : [...list, t];
+    }
+    function chartFlipMarks() {
+      try { return chartFlipMarksFor(JSON.parse(localStorage.getItem(CHART_FLIP_MARKS_KEY) || 'null'), _flipToday()); } catch (_) { return []; }
+    }
+    function chartFlipSaveMarks(list) {
+      try { localStorage.setItem(CHART_FLIP_MARKS_KEY, JSON.stringify({ date: _flipToday(), tickers: list })); } catch (_) {}
+    }
+
     // The facts line under the ticker: values already in the row, no verdicts.
     function chartFlipFactsHtml(r) {
       const bits = [];
@@ -8099,32 +8164,118 @@
       if (e && e.daysUntil >= 0 && e.daysUntil <= EARNINGS_CAUTION_DAYS) bits.push(`<span class="${e.daysUntil <= EARNINGS_IMMINENT_DAYS ? 'text-red-400' : 'text-amber-300'}">earnings ${e.daysUntil === 0 ? 'today' : `in ${e.daysUntil}d`}</span>`);
       return bits.join(' · ');
     }
-    function chartFlipHtml() {
-      const n = _flipList.length;
-      const it = _flipList[_flipIdx];
-      if (!it) return '';
-      const t = it.ticker, r = it.r;
-      cardChartRegister(t, 'pc-flip', []);
-      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = _flipList[_flipIdx + k]; if (nx) loadBars(nx.ticker); }
-      const tEnc = encodeURIComponent(t), qw = 'qw_flip_' + t;
-      const cat = CATEGORY_LABEL[r.list_category] || r.list_category || '';
+    // Group facts for a picks row: the same display-only chips the row shows (⚡ wave, TT n/m).
+    function chartFlipGroupFacts(industry) {
+      const bits = [];
+      const w = industry ? pickWaveStart(industry) : null;
+      if (w) { const [, m, d] = w.split('-'); bits.push(`<span class="text-amber-300">⚡ wave ${+m}/${+d}</span>`); }
+      const tt = industry ? pickIndustryTemplate(industry) : null;
+      if (tt) bits.push(`TT ${tt.tt}/${tt.n}`);
+      return bits.join(' · ');
+    }
+    // A stock's radar facts (radar_recent.json name row): RS, template /8, off high, list, tags.
+    function chartFlipRadarFacts(f) {
+      if (!f) return '';
+      const bits = [];
+      if (f.rs !== null && f.rs !== undefined) bits.push(`RS ${f.rs}`);
+      if (f.tt !== null && f.tt !== undefined) bits.push(`TT ${f.tt}/8${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? ` <span class="text-amber-300">(${f.tts}d)</span>` : ''}`);
+      if (f.h52 !== null && f.h52 !== undefined) bits.push(f.h52 >= 0 ? '<span class="text-sky-400">52w high</span>' : `${(-f.h52).toFixed(1)}% off high`);
+      if (f.list) bits.push(f.list === 'L' ? '<span class="text-emerald-400">Leading</span>' : f.list === 'G' ? '<span class="text-red-400">Lagging</span>' : 'Mediocre');
+      if (f.dv !== null && f.dv !== undefined) bits.push(`${fmtDollarVol(f.dv * 1e6)}/day`);
+      const tags = `${f.burst ? '⚡' : ''}${f.surge ? '◆' : ''}${f.bonde ? '★' : ''}`;
+      if (tags) bits.push(`<span class="text-amber-300">${tags}</span>`);
+      return bits.join(' · ');
+    }
+    // ticker → first picks row, rebuilt only when the picks file changes.
+    let _flipPickIdx = { ref: null, map: new Map() };
+    function chartFlipPickIndex() {
+      const rows = state.picksData || null;
+      if (_flipPickIdx.ref !== rows) {
+        const map = new Map();
+        (rows || []).forEach(r => { const t = r.ticker || r.Ticker; if (t && !map.has(t)) map.set(t, r); });
+        _flipPickIdx = { ref: rows, map };
+      }
+      return _flipPickIdx.map;
+    }
+    // Deck item for a stock known only by symbol (Leaders, Radar, Lookup members): radar facts
+    // when the radar file is loaded, group line from the radar's industry membership.
+    function chartFlipStockItem(sym, sub) {
+      const data = state.radarData;
+      const f = data ? radarName(data, sym) : null;
+      const pick = chartFlipPickIndex().get(sym);
+      return { ticker: sym, company: pick ? pick.Company : '', sub: sub || '', facts: chartFlipRadarFacts(f), group: pick ? pick.group : null };
+    }
+
+    function chartFlipNavHtml(n) {
       const navBtn = (d, label, dis) => `<button class="flex-1 py-3 rounded-lg text-lg font-semibold ${dis ? 'bg-slate-800/50 text-slate-600' : 'bg-slate-800 text-slate-200 active:bg-slate-700'}" ${dis ? 'disabled' : ''} onclick="__chartFlipStep(${d})" aria-label="${d < 0 ? 'Previous' : 'Next'} chart">${label}</button>`;
-      return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs text-slate-400">${escapeHtml(_flipLabel)} · <span class="tabular-nums text-slate-200">${_flipIdx + 1} / ${n}</span></span>
-            <button class="text-slate-300 text-xl px-3 py-1 rounded-lg bg-slate-800" onclick="__closeChartFlip()" aria-label="Close">✕</button>
+      const last = _flipIdx >= n - 1;
+      return `<div class="flex gap-2 mt-3">${navBtn(-1, '‹ Prev', _flipIdx === 0)}${last
+        ? `<button class="flex-1 py-3 rounded-lg text-lg font-semibold bg-sky-700/60 text-sky-100" onclick="__chartFlipGrid(true)" aria-label="End of list">Done ▦</button>`
+        : navBtn(1, 'Next ›', false)}</div>`;
+    }
+    function chartFlipTopHtml(deck, n) {
+      return `<div class="flex items-center justify-between mb-2 gap-2">
+            <button class="chart-flip-count text-xs text-slate-400 text-left min-w-0 truncate" onclick="__chartFlipGrid(${!_flipGrid})" aria-label="${_flipGrid ? 'Back to the chart' : 'All names in this list'}">${escapeHtml(deck.label)} · <span class="tabular-nums text-slate-200">${_flipIdx + 1} / ${n}</span> <span class="text-sky-400">${_flipGrid ? '‹ chart' : '▦'}</span></button>
+            <button class="text-slate-300 text-xl px-3 py-1 rounded-lg bg-slate-800 shrink-0" onclick="__closeChartFlip()" aria-label="Close">✕</button>
+          </div>`;
+    }
+    // Grid of the deck: tap a ticker to jump; marked names on top with their actions.
+    function chartFlipGridHtml(deck) {
+      const marks = chartFlipMarks();
+      const inDeck = deck.items.filter(it => marks.includes(it.ticker)).map(it => it.ticker);
+      const cell = (it, i) => {
+        const on = i === _flipIdx, mk = marks.includes(it.ticker);
+        return `<button class="flip-cell font-mono text-xs px-2 py-1.5 rounded border ${on ? 'bg-sky-600 text-white border-sky-500' : mk ? 'bg-amber-500/15 text-amber-200 border-amber-500/50' : 'bg-slate-800 text-slate-300 border-slate-700'}" onclick="__chartFlipJump(${i})">${mk ? '★' : ''}${escapeHtml(it.ticker)}</button>`;
+      };
+      const markedHtml = inDeck.length ? `<div class="flip-marked rounded-xl p-3 bg-amber-500/5 border border-amber-500/30 mb-3">
+          <div class="text-xs text-amber-200 font-semibold mb-1.5">★ Marked in this list · ${inDeck.length}</div>
+          <div class="font-mono text-xs text-slate-200 mb-2 break-words">${inDeck.map(escapeHtml).join(' ')}</div>
+          <div class="flex flex-wrap gap-2">
+            ${inDeck.length > 1 ? `<button class="text-[0.7rem] px-2 py-1 rounded bg-sky-600/20 text-sky-300 border border-sky-600/40" onclick="__chartFlipMarked()">▶ Flip ${inDeck.length} marked</button>` : ''}
+            <a href="${escapeHtml(buildChartsUrl(inDeck))}" target="_blank" rel="noopener noreferrer" class="text-[0.7rem] px-2 py-1 rounded bg-slate-700 text-slate-300">Finviz charts ↗</a>
+            <button class="flip-copy text-[0.7rem] px-2 py-1 rounded bg-slate-700 text-slate-300" data-t="${escapeHtml(inDeck.join(','))}" onclick="__chartFlipCopy(this)">Copy tickers</button>
+            <button class="text-[0.7rem] px-2 py-1 rounded bg-slate-800 text-slate-400" onclick="__chartFlipClearMarks()">Clear marks</button>
           </div>
+        </div>` : `<div class="text-xs text-slate-500 mb-3">Tap ☆ Mark (or press M) on a chart to keep it on a list here. Marks clear tomorrow.</div>`;
+      return `${markedHtml}<div class="flex flex-wrap gap-1.5">${deck.items.map(cell).join('')}</div>`;
+    }
+    function chartFlipHtml() {
+      const deck = _flipDecks[_flipDeck];
+      const n = deck ? deck.items.length : 0;
+      if (n && _flipIdx >= n) _flipIdx = n - 1;   // the list re-rendered shorter while open
+      const it = deck && deck.items[_flipIdx];
+      if (!it) return '';
+      if (_flipGrid) return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">${chartFlipTopHtml(deck, n)}${chartFlipGridHtml(deck)}</div>`;
+      const t = it.ticker, r = it.r;
+      cardChartRegister(t, 'pc-flip', it.levels || []);
+      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) loadBars(nx.ticker); }
+      const tEnc = encodeURIComponent(t), qw = 'qw_flip_' + t;
+      const company = it.company !== undefined ? it.company : (r && r.Company) || '';
+      let sub = it.sub, facts = it.facts, badge = it.badge || '';
+      const group = it.group !== undefined ? it.group : (r && r.group);
+      if (r) {
+        const cat = CATEGORY_LABEL[r.list_category] || r.list_category || '';
+        if (sub === undefined) sub = cat ? escapeHtml(cat) : '';
+        if (facts === undefined) facts = [chartFlipFactsHtml(r), chartFlipGroupFacts(r.Industry || r.group)].filter(Boolean).join(' · ');
+        if (!badge && it.score !== null && it.score !== undefined) badge = `<span class="text-xs px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 tabular-nums">Focus ${Math.round(it.score * 100)}</span>`;
+      }
+      const marked = chartFlipMarks().includes(t);
+      const groupBtn = group ? `<button class="text-slate-300 underline decoration-slate-600" data-g="${escapeHtml(group)}" onclick="__closeChartFlip();__lookupGroup(this.dataset.g,'industries')">${escapeHtml(group)}</button>` : '';
+      const subLine = [groupBtn, sub || ''].filter(Boolean).join(' · ');
+      return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">
+          ${chartFlipTopHtml(deck, n)}
           <div class="flex items-baseline justify-between gap-2">
             <div class="min-w-0"><span class="font-mono text-2xl font-bold text-white">${escapeHtml(t)}</span>
-              <span class="text-xs text-slate-400 ml-1 truncate">${escapeHtml(r.Company || '')}</span></div>
-            ${it.score !== null ? `<span class="text-xs px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 tabular-nums">Focus ${Math.round(it.score * 100)}</span>` : ''}
+              <span class="text-xs text-slate-400 ml-1 truncate">${escapeHtml(company || '')}</span></div>
+            <div class="flex items-center gap-1.5 shrink-0">${badge}
+              <button class="flip-mark text-xs px-2 py-1 rounded border ${marked ? 'bg-amber-500/20 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${marked}" onclick="__chartFlipMark()">${marked ? '★ Marked' : '☆ Mark'}</button></div>
           </div>
-          <div class="text-xs text-slate-400 mt-0.5">${r.group ? `<button class="text-slate-300 underline decoration-slate-600" data-g="${escapeHtml(r.group)}" onclick="__closeChartFlip();__lookupGroup(this.dataset.g,'industries')">${escapeHtml(r.group)}</button>` : ''}${cat ? ` · ${escapeHtml(cat)}` : ''}</div>
-          <div class="text-xs text-slate-300 mt-1">${chartFlipFactsHtml(r)}</div>
+          ${subLine ? `<div class="text-xs text-slate-400 mt-0.5">${subLine}</div>` : ''}
+          ${facts ? `<div class="flip-facts text-xs text-slate-300 mt-1">${facts}</div>` : ''}
           <div class="mt-2 rounded-xl p-2 bg-slate-900 border border-slate-800">
             ${cardChartHtml(t, 'pc-flip')}
           </div>
-          <div class="flex gap-2 mt-3">${navBtn(-1, '‹ Prev', _flipIdx === 0)}${navBtn(1, 'Next ›', _flipIdx >= n - 1)}</div>
+          ${chartFlipNavHtml(n)}
           <div class="flex flex-wrap gap-2 mt-3 items-center">
             <button class="text-[0.7rem] px-2 py-1 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30" data-sym="${escapeHtml(t)}" onclick="__closeChartFlip();__lookupSym(this.dataset.sym)">Lookup ›</button>
             <a href="https://finviz.com/quote.ashx?t=${tEnc}" target="_blank" rel="noopener noreferrer" class="text-[0.7rem] px-2 py-1 rounded bg-slate-700 text-slate-300">Finviz ↗</a>
@@ -8138,9 +8289,12 @@
       const el = document.getElementById('chart-flip');
       if (el) { el.innerHTML = chartFlipHtml(); el.scrollTop = 0; }
     }
-    window.__openChartFlip = function (i) {
-      if (!_flipList.length) return;
-      _flipIdx = Math.max(0, Math.min(_flipList.length - 1, i || 0));
+    window.__openChartFlip = function (deckId, i) {
+      const deck = _flipDecks[deckId];
+      if (!deck || !deck.items.length) return;
+      _flipDeck = deckId;
+      _flipGrid = false;
+      _flipIdx = Math.max(0, Math.min(deck.items.length - 1, i || 0));
       let el = document.getElementById('chart-flip');
       if (!el) {
         el = document.createElement('div');
@@ -8159,12 +8313,57 @@
       const el = document.getElementById('chart-flip');
       if (el) el.remove();
       document.body.style.overflow = '';
+      const mt = document.getElementById('flip-marked-today');
+      if (mt) mt.outerHTML = chartFlipMarkedTodayHtml();
     };
+    // Every name marked today, from any list, in the order marked: picks rows when the name is
+    // in today's picks, else radar facts. Shown on Picks next to "▶ Flip N charts".
+    function chartFlipMarkedTodayHtml() {
+      const marks = chartFlipMarks();
+      const items = marks.map(t => {
+        const r = chartFlipPickIndex().get(t);
+        return r ? { ticker: t, r, score: null } : chartFlipStockItem(t);
+      });
+      chartFlipRegister('marked-today', items, 'Marked today');
+      return `<span id="flip-marked-today">${items.length ? `<button class="chart-flip-btn text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/50 whitespace-nowrap" data-deck="marked-today" onclick="event.stopPropagation();__openChartFlip(this.dataset.deck,0)">▶ ★ ${items.length} marked</button>` : ''}</span>`;
+    }
     window.__chartFlipStep = function (d) {
+      const deck = _flipDecks[_flipDeck];
+      if (!deck || _flipGrid) return;
       const j = _flipIdx + d;
-      if (j < 0 || j >= _flipList.length) return;
+      if (j >= deck.items.length && d > 0) { _flipGrid = true; renderChartFlip(); return; }
+      if (j < 0 || j >= deck.items.length) return;
       _flipIdx = j;
       renderChartFlip();
+    };
+    window.__chartFlipGrid = function (on) { _flipGrid = !!on; renderChartFlip(); };
+    window.__chartFlipJump = function (i) { _flipIdx = i; _flipGrid = false; renderChartFlip(); };
+    window.__chartFlipMark = function () {
+      const deck = _flipDecks[_flipDeck], it = deck && deck.items[_flipIdx];
+      if (!it) return;
+      chartFlipSaveMarks(chartFlipToggleMark(chartFlipMarks(), it.ticker));
+      renderChartFlip();
+    };
+    window.__chartFlipMarked = function () {
+      const deck = _flipDecks[_flipDeck];
+      if (!deck) return;
+      const marks = chartFlipMarks();
+      const base = deck.label.replace(/ · marked$/, '');
+      chartFlipRegister('marked', deck.items.filter(it => marks.includes(it.ticker)), `${base} · marked`);
+      __openChartFlip('marked', 0);
+    };
+    window.__chartFlipClearMarks = function () {
+      const deck = _flipDecks[_flipDeck];
+      if (!deck) return;
+      const inDeck = new Set(deck.items.map(it => it.ticker));
+      chartFlipSaveMarks(chartFlipMarks().filter(t => !inDeck.has(t)));
+      renderChartFlip();
+    };
+    window.__chartFlipCopy = function (btn) {
+      const txt = (btn.dataset.t || '').replace(/,/g, ', ');
+      const done = () => { btn.textContent = 'Copied ✓'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { btn.textContent = txt; });
+      else btn.textContent = txt;
     };
     let _flipTouch = null;
     function _flipTouchStart(ev) {
@@ -8185,7 +8384,9 @@
       if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable]')) return;
       if (ev.key === 'ArrowRight') __chartFlipStep(1);
       else if (ev.key === 'ArrowLeft') __chartFlipStep(-1);
-      else if (ev.key === 'Escape') __closeChartFlip();
+      else if (ev.key === 'm' || ev.key === 'M') { if (!_flipGrid) __chartFlipMark(); }
+      else if (ev.key === 'g' || ev.key === 'G') __chartFlipGrid(!_flipGrid);
+      else if (ev.key === 'Escape') { if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip(); }
     });
 
     // Scrub: one delegated listener for every chart. On touch the reading stays after lift;
@@ -8531,7 +8732,8 @@
             <div class="border-t border-slate-700 mt-2.5 pt-2">
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Largest stocks</span>
-                <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a>
+                <span class="flex gap-1.5 items-center">${chartFlipDeckButton('lookup-members', m.list.map((x, i) => chartFlipStockItem(x.ticker, `${escapeHtml(industryName)} · #${i + 1} by market cap${x.pick ? ' · in picks' : ''}`)), industryName, `Flip ${m.list.length}`)}
+                <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a></span>
               </div>
               <div class="flex flex-wrap gap-1.5">${first.map(chip).join('')}</div>
               ${rest.length ? `<details class="mt-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">Show all ${m.total}</summary><div class="flex flex-wrap gap-1.5 mt-1.5">${rest.map(chip).join('')}</div></details>` : ''}
@@ -8565,6 +8767,7 @@
           <div class="text-xs text-slate-400 mt-0.5">${members.length ? `${members.length} stocks worth $1B+` : ''}${rets ? `${members.length ? ' · ' : ''}median stock ${rets}` : ''}</div>
           <div class="flex gap-2 mt-1.5 flex-wrap">
             <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(name)}" onclick="__openRadar(this.dataset.g,'theme')">Radar ›</button>
+            ${members.length ? chartFlipDeckButton('lookup-theme', members.map((t, i) => chartFlipStockItem(t, `${escapeHtml(name)} · #${i + 1} by market cap`)), name, `Flip ${members.length} charts`) : ''}
             ${members.length ? `<a href="${escapeHtml(buildChartsUrl(members))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Charts of all ${members.length} ↗</a>` : ''}
           </div>
         </div>`;
@@ -10885,10 +11088,9 @@
         // Built from `scored` (already score-desc) — not `candidates` — so the chart grid
         // order (o=tickersfilter) matches the visible list order top to bottom.
         const focusTickers = [...new Set(scored.map(item => item.r.ticker || item.r.Ticker || ''))].filter(Boolean);
-        _flipList = chartFlipItems(scored);
-        _flipLabel = 'Focus';
+        const focusFlipN = chartFlipRegister('picks', chartFlipItems(scored), 'Focus');
         const focusChartsLink = `<div class="flex items-center justify-between gap-2 mb-2">
-          ${chartFlipButtonHtml(_flipList.length)}
+          ${chartFlipButtonHtml('picks', focusFlipN)}${chartFlipMarkedTodayHtml()}
           <a href="${escapeHtml(buildChartsUrl(focusTickers))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-slate-300 transition-colors ml-auto">View all ${focusTickers.length} charts in Finviz ↗</a>
         </div>`;
 
@@ -10995,10 +11197,9 @@
         }
       }
       const allTickers = [...new Set(allTickersOrdered)].filter(Boolean);
-      _flipList = chartFlipItems(allRowsOrdered);
-      _flipLabel = 'All picks';
+      const allFlipN = chartFlipRegister('picks', chartFlipItems(allRowsOrdered), 'All picks');
       const allChartsLink = `<div class="flex items-center justify-between gap-2 mb-2">
-        ${chartFlipButtonHtml(_flipList.length)}
+        ${chartFlipButtonHtml('picks', allFlipN)}${chartFlipMarkedTodayHtml()}
         <a href="${escapeHtml(buildChartsUrl(allTickers))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-slate-300 transition-colors ml-auto">View all ${allTickers.length} charts in Finviz ↗</a>
       </div>`;
 
@@ -12442,6 +12643,26 @@
                lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked };
     }
 
+    // CHART-FLIP-MORE: one position → a flipper item: entry + current stop lines, the trade's numbers.
+    function posFlipItem(p) {
+      const d = posDerive(p);
+      const bits = [];
+      if (isFinite(d.entry)) bits.push(`entry ${fmtPerSh(d.entry)}`);
+      if (isFinite(d.curStop)) bits.push(`stop ${fmtPerSh(d.curStop)}${d.stopMoved ? ' (trailed)' : ''}`);
+      if (d.hasLast && isFinite(d.oneR) && d.oneR > 0) {
+        const rm = (d.last - d.entry) / d.oneR;
+        bits.push(`<span class="${rm >= 0 ? 'text-emerald-400' : 'text-red-400'}">${rm >= 0 ? '+' : ''}${rm.toFixed(1)}R</span>`);
+      }
+      if (d.hasLast) bits.push(`<span class="${d.unrealized >= 0 ? 'text-emerald-400' : 'text-red-400'}">${fmtSigned(d.unrealized)}</span>`);
+      if (d.riskFree) bits.push('🔒 risk-free');
+      else if (isFinite(d.openRisk)) bits.push(`open risk $${usdMagnitude(d.openRisk)}`);
+      return {
+        ticker: p.ticker, company: '', group: null, levels: posChartLevels(p),
+        sub: p.state === 'closing' ? '<span class="text-red-400">needs your confirmation</span>' : escapeHtml(p.state || ''),
+        facts: bits.join(' · '),
+      };
+    }
+
     // Dollar totals: show cents ONLY when non-zero (so "$174" but "+$177.60"), thousands-separated
     // (spec §2 rounding rule — matches the owner-approved mock, where real P&L carries its cents
     // and round figures don't). Assumes v≥0 — signable figures go through fmtSigned instead.
@@ -13342,7 +13563,10 @@
       // there anyway; keeping it out of that branch avoids fetching/rendering a receipt line
       // for an account with nothing to manage.
       const advisoryBand = advisoryBandHtml(state.precloseData);
-      el.innerHTML = manualEntryHtml() + watchAddHtml() + header + advisoryBand + strip + cardsHtml + closedSection
+      // CHART-FLIP-MORE: flip the open positions (closing first, then the cards) with entry + stop drawn.
+      const posFlipBtn = chartFlipDeckButton('positions', [...closingRows, ...liveRows].map(posFlipItem), 'Positions');
+      const posFlip = posFlipBtn ? `<div class="flex items-center gap-2 mb-2">${posFlipBtn}</div>` : '';
+      el.innerHTML = manualEntryHtml() + watchAddHtml() + header + advisoryBand + strip + posFlip + cardsHtml + closedSection
         + `<div id="pos-alerts" class="mt-4 pt-3 border-t border-slate-800/60"></div>`;
       manualRecompute();
       posRenderAlerts();
@@ -13948,6 +14172,22 @@
       renderPositions();
     };
 
+    // CHART-FLIP-MORE: one active watch entry → a flipper item (your level drawn, today's status).
+    function watchFlipItem(entry) {
+      const pub = findWatchPub(entry.ticker);
+      const meta = pub ? MORNING_STATUS_META[pub.status] : null;
+      const lv = watchChartLevels(entry);
+      const left = entry.sessions_remaining;
+      const lvTxt = lv.length ? `your level ${fmtPerSh(lv[0].p)} (${escapeHtml(entry.level_type)})`
+        : entry.level_type ? escapeHtml(String(entry.level_type).replace(/_/g, ' ')) : '';
+      return {
+        ticker: entry.ticker, company: (pub && pub.Company) || '', group: (pub && pub.group) || null, levels: lv,
+        badge: meta ? `<span class="text-xs px-2 py-0.5 rounded ${meta.pill}">${escapeHtml(meta.label)}</span>` : '',
+        sub: left !== null && left !== undefined ? `${left} morning${left === 1 ? '' : 's'} left` : '',
+        facts: [lvTxt, pub ? chartFlipFactsHtml(pub) : ''].filter(Boolean).join(' · '),
+      };
+    }
+
     function renderWatchlistSection() {
       const el = document.getElementById('watchlist-section');
       if (!el) return;
@@ -14025,7 +14265,9 @@
           </div>`;
       }
 
-      el.innerHTML = head + `<div class="space-y-2">${activeHtml}</div>` + expiredHtml + removedHtml;
+      // CHART-FLIP-MORE: flip the active watchlist with your level drawn.
+      const watchFlip = chartFlipDeckButton('watchlist', active.map(watchFlipItem), 'Watchlist');
+      el.innerHTML = head + (watchFlip ? `<div class="flex items-center gap-2 mb-2">${watchFlip}</div>` : '') + `<div class="space-y-2">${activeHtml}</div>` + expiredHtml + removedHtml;
     }
 
     window.__toggleWatchExpired = function (btn) {
@@ -14663,7 +14905,7 @@
         return;
       }
 
-      let bodyHtml;
+      let bodyHtml, flipOrder = [];
       if (state.morningSort === 'rel_volume' && state.morningSortScope === 'global') {
         // Flattened (the one case bucket grouping doesn't apply): a single list ordered purely
         // by Rel volume, ignoring status entirely — "what's most active right now" is a
@@ -14676,6 +14918,7 @@
           if (b.relVol === null) return -1;
           return b.relVol - a.relVol;
         });
+        flipOrder = globalSorted;
         bodyHtml = globalSorted.map(e => morningCardHtml(e, deltaChip)).join('');
       } else {
         // Bucket-preserving (default for every sort mode): group by exact status, order
@@ -14698,6 +14941,7 @@
         const preStatus = {};   // pre-filter bucket sizes for the "(X of Y)" headers
         enriched.forEach(e => { preStatus[e.r.status] = (preStatus[e.r.status] || 0) + 1; });
         const miniNav = morningMiniNavHtml(bucketOrder, buckets);
+        flipOrder = bucketOrder.flatMap(status => sortMorningEntries(buckets.get(status), state.morningSort));
         bodyHtml = miniNav + bucketOrder.map(status => {
           const entries = sortMorningEntries(buckets.get(status), state.morningSort);
           const meta = MORNING_STATUS_META[status] || MORNING_STATUS_META.no_quote;
@@ -14713,7 +14957,28 @@
         }).join('');
       }
 
-      el.innerHTML = toggle + header + launchFilterBar + sortBar + bodyHtml;
+      // CHART-FLIP-MORE: the cards in the order shown (status buckets, then the chosen sort).
+      const flipBtn = chartFlipDeckButton('morning', flipOrder.map(morningFlipItem), isPre ? 'Pre-close read' : 'Morning read');
+      const flipBar = flipBtn ? `<div class="flex items-center gap-2 mb-2">${flipBtn}</div>` : '';
+      el.innerHTML = toggle + header + launchFilterBar + sortBar + flipBar + bodyHtml;
+    }
+
+    // CHART-FLIP-MORE: one Morning card → a flipper item (status pill, the card's live facts).
+    function morningFlipItem(e) {
+      const r = e.r, row = Object.keys(e.setupRow || {}).length ? e.setupRow : r;
+      const bits = [];
+      if (e.atrLod !== null && e.atrLod !== undefined && !isNaN(e.atrLod)) bits.push(`<span class="${e.atrLod <= ATR_FROM_LOD_CLEAN ? 'text-emerald-400' : e.atrLod > ATR_FROM_LOD_CHASE ? 'text-red-400' : 'text-amber-300'}">${e.atrLod.toFixed(2)} ATR from LoD</span>`);
+      if (e.relVol !== null && e.relVol !== undefined && !isNaN(e.relVol)) bits.push(`rel vol ${e.relVol.toFixed(2)}×`);
+      const base = chartFlipFactsHtml(row);
+      if (base) bits.push(base);
+      return {
+        ticker: r.ticker,
+        company: row.Company || r.Company || '',
+        group: r.group || null,
+        sub: escapeHtml(CATEGORY_LABEL[r.list_category] || r.list_category || ''),
+        badge: `<span class="text-xs px-2 py-0.5 rounded ${e.meta.pill}">${escapeHtml(e.meta.label)}</span>${e.focusScore !== null && e.focusScore !== undefined ? ` <span class="text-xs px-2 py-0.5 rounded bg-indigo-900/60 text-indigo-200 tabular-nums">Focus ${Math.round(e.focusScore * 100)}</span>` : ''}`,
+        facts: bits.join(' · '),
+      };
     }
 
     // One morning card's outer chrome (ticker line + status pill + body) — extracted from
