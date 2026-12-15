@@ -7939,12 +7939,23 @@
       if (tags) bits.push(`<span class="text-amber-300">${tags}</span>`);
       return bits.join(' · ');
     }
+    // ticker → first picks row, rebuilt only when the picks file changes.
+    let _flipPickIdx = { ref: null, map: new Map() };
+    function chartFlipPickIndex() {
+      const rows = state.picksData || null;
+      if (_flipPickIdx.ref !== rows) {
+        const map = new Map();
+        (rows || []).forEach(r => { const t = r.ticker || r.Ticker; if (t && !map.has(t)) map.set(t, r); });
+        _flipPickIdx = { ref: rows, map };
+      }
+      return _flipPickIdx.map;
+    }
     // Deck item for a stock known only by symbol (Leaders, Radar, Lookup members): radar facts
     // when the radar file is loaded, group line from the radar's industry membership.
     function chartFlipStockItem(sym, sub) {
       const data = state.radarData;
       const f = data ? radarName(data, sym) : null;
-      const pick = (state.picksData || []).find(r => (r.ticker || r.Ticker) === sym);
+      const pick = chartFlipPickIndex().get(sym);
       return { ticker: sym, company: pick ? pick.Company : '', sub: sub || '', facts: chartFlipRadarFacts(f), group: pick ? pick.group : null };
     }
 
@@ -7984,6 +7995,7 @@
     function chartFlipHtml() {
       const deck = _flipDecks[_flipDeck];
       const n = deck ? deck.items.length : 0;
+      if (n && _flipIdx >= n) _flipIdx = n - 1;   // the list re-rendered shorter while open
       const it = deck && deck.items[_flipIdx];
       if (!it) return '';
       if (_flipGrid) return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">${chartFlipTopHtml(deck, n)}${chartFlipGridHtml(deck)}</div>`;
@@ -8061,9 +8073,8 @@
     // in today's picks, else radar facts. Shown on Picks next to "▶ Flip N charts".
     function chartFlipMarkedTodayHtml() {
       const marks = chartFlipMarks();
-      const picks = state.picksData || [];
       const items = marks.map(t => {
-        const r = picks.find(x => (x.ticker || x.Ticker) === t);
+        const r = chartFlipPickIndex().get(t);
         return r ? { ticker: t, r, score: null } : chartFlipStockItem(t);
       });
       chartFlipRegister('marked-today', items, 'Marked today');
@@ -8474,7 +8485,7 @@
             <div class="border-t border-slate-700 mt-2.5 pt-2">
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Largest stocks</span>
-                <span class="flex gap-1.5 items-center">${chartFlipDeckButton('lookup-members', m.list.map((x, i) => chartFlipStockItem(x.ticker, `${escapeHtml(industryName)} · #${i + 1} by market cap${x.pick ? ' · in picks' : ''}`)), industryName, `Flip ${m.total}`)}
+                <span class="flex gap-1.5 items-center">${chartFlipDeckButton('lookup-members', m.list.map((x, i) => chartFlipStockItem(x.ticker, `${escapeHtml(industryName)} · #${i + 1} by market cap${x.pick ? ' · in picks' : ''}`)), industryName, `Flip ${m.list.length}`)}
                 <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a></span>
               </div>
               <div class="flex flex-wrap gap-1.5">${first.map(chip).join('')}</div>
@@ -12397,7 +12408,7 @@
       }
       if (d.hasLast) bits.push(`<span class="${d.unrealized >= 0 ? 'text-emerald-400' : 'text-red-400'}">${fmtSigned(d.unrealized)}</span>`);
       if (d.riskFree) bits.push('🔒 risk-free');
-      else if (d.hasLast) bits.push(`open risk $${usdMagnitude(d.openRisk)}`);
+      else if (isFinite(d.openRisk)) bits.push(`open risk $${usdMagnitude(d.openRisk)}`);
       return {
         ticker: p.ticker, company: '', group: null, levels: posChartLevels(p),
         sub: p.state === 'closing' ? '<span class="text-red-400">needs your confirmation</span>' : escapeHtml(p.state || ''),
