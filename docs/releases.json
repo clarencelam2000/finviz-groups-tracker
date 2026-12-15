@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.15.6",
+  "current": "2026.12.15.7",
   "releases": [
     {
-      "version": "2026.12.15.6",
+      "version": "2026.12.15.7",
       "date": "2026-12-15",
       "title": "ETF board, rotation chart and candle charts across the app",
       "tag": "feature",
@@ -12,7 +12,7 @@
         "Themes: ETFs → Rotation maps ETFs vs SPY (tap a dot to highlight); Radar and Lookup chart a group vs its ETFs, 1M or 3M.",
         "Themes: Radar rows show each group's 1M return; on the ⚡ ◆ ★ sorts weak groups and groups under 8 stocks sort last.",
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
-        "Lookup: price charts are now candles with the 21EMA/50/200-day lines, volume and an RS line vs SPY. Tap to read a day.",
+        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY. Unadjusted Yahoo splits are now fixed, not cut off.",
         "Picks: ▶ Flip charts steps through every listed chart. Show chart on cards opens the same chart (Positions: entry, stop)."
       ]
     },

@@ -25,7 +25,10 @@ HTML = ROOT / "docs" / "index.html"
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [funcs, call, args] = JSON.parse(process.argv[2]);
-let code = 'const PRICE_BREAK_RATIO = ' + src.match(/const PRICE_BREAK_RATIO = ([0-9.]+);/)[1] + ';';
+let code = '';
+for (const c of ['PRICE_BREAK_RATIO', 'BREAK_REAL_VOLUME_X', 'BREAK_VOLUME_LOOKBACK', 'BREAK_STALE_SHARE', '_median']) {
+  code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+}
 for (const f of funcs) {
   const i = src.indexOf('\n    function ' + f + '(');
   const j = src.indexOf('\n    }\n', i);
@@ -39,7 +42,7 @@ console.log(JSON.stringify(fn(...args)));
 def _js(call, *args):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    funcs = ["cardChartId", "posChartLevels", "watchChartLevels", "barsAfterBreak", "chartFlipItems"]
+    funcs = ["cardChartId", "posChartLevels", "watchChartLevels", "breakIsReal", "barsAfterBreak", "chartFlipItems"]
     r = subprocess.run(["node", "-e", _HARNESS, str(HTML), json.dumps([funcs, call, list(args)])],
                        capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
@@ -89,6 +92,51 @@ def test_bars_after_break_keeps_normal_moves_and_short_tails():
     out = _js("barsAfterBreak", tail)
     assert out["brk"] is None and out["bars"]["c"] == [100, 101, 30]
     assert _js("barsAfterBreak", {"c": []})["brk"] is None
+
+
+def test_bars_after_break_keeps_a_real_news_jump():
+    # MRNA-like: x2.8 on 40x volume is real trading, not bad data: nothing cut.
+    b = _b([60.0] * 22 + [170, 172, 175])
+    b["v"] = [100] * 22 + [4000, 900, 700]
+    assert _js("barsAfterBreak", b)["brk"] is None
+    # Same jump on flat dollar volume (an unlisted split's shape) is cut.
+    b["v"] = [100] * 22 + [40, 40, 40]
+    assert _js("barsAfterBreak", b)["brk"]["d"] == b["d"][22]
+
+
+@pytest.mark.parametrize("sym", ["EMBJ", "SPWR", "SCCO", "BMNR", "MRNA", "WBX", "CDLR", "AGXI"])
+def test_bars_after_break_matches_the_pipeline_on_real_payloads(sym):
+    """SPLIT-ADJ parity: the worker applies listed splits (as yahoo_splits step 1), then the
+    PWA's cut must land on the same date as scripts/yahoo_splits.py's."""
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import yahoo_splits as ys
+    raw = json.loads((ROOT / "tests" / "fixtures" / "yahoo_splits" / f"{sym}.json").read_text())
+    step1 = ys.cleaned(raw, trim=False)
+    _out, info = ys.clean_chart(raw)
+    r = step1["chart"]["result"][0]
+    q = r["indicators"]["quote"][0]
+    off = r["meta"]["gmtoffset"]
+    keep = [k for k, c in enumerate(q["close"]) if c is not None]   # the worker drops null closes
+    bars = {"d": [ys._local_date(r["timestamp"][k], off) for k in keep],
+            "c": [q["close"][k] for k in keep], "v": [q["volume"][k] for k in keep]}
+    brk = _js("barsAfterBreak", bars)["brk"]
+    assert (brk or {}).get("d") == (info["cut"] or {}).get("date")
+
+
+def test_break_constants_match_the_pipeline():
+    import re
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import yahoo_splits as ys
+    src = HTML.read_text(encoding="utf-8")
+    for name in ["PRICE_BREAK_RATIO", "BREAK_REAL_VOLUME_X", "BREAK_VOLUME_LOOKBACK", "BREAK_STALE_SHARE"]:
+        m = re.search(rf"const {name} = ([0-9.]+);", src)
+        assert m and float(m.group(1)) == getattr(ys, name), name
+    wsrc = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
+    for name in ["SPLIT_MATCH_MARGIN", "SPLIT_MIN_FACTOR"]:
+        m = re.search(rf"export const {name} = ([0-9.]+);", wsrc)
+        assert m and float(m.group(1)) == getattr(ys, name), name
 
 
 def test_chart_flip_items_dedupe_by_ticker_and_keep_the_first_score():

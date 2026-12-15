@@ -28,9 +28,9 @@ Two problems, two steps:
    news keeps it. With no volume at all, every jump cuts (the earlier PRICE-BREAK rule).
 
 Measured 2026-12-15 over 2,584 tickers × 2 years: 126 listed splits, 4 left unadjusted (EMBJ,
-SPWR and two ≤3% stock dividends); 24 jumps beyond 2.5× with no listed split, 18 real news by
-the volume rule (BMNR, NVTS, MRNA, PRAX, ...), 6 bad data (AGXI ×3 stale, WBX, CDLR, EMBJ's
-own null-bar jump). See knowledge/investigations/yahoo-unadjusted-splits-2026-12-15.md.
+SPWR and two ≤3% stock dividends); 24 jumps beyond 2.5× with no listed split, 17 real news by
+the volume rule (BMNR, NVTS, MRNA, PRAX, ...), 7 bad data or split artifacts (AGXI ×3 stale,
+WBX, CDLR, MFP, EMBJ's own null-bar jump, which the listed split fixes). See knowledge/investigations/yahoo-unadjusted-splits-2026-12-15.md.
 """
 from __future__ import annotations
 

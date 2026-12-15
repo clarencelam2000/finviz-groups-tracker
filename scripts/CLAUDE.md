@@ -537,14 +537,22 @@ python3 -m playwright install chromium --with-deps
 ```
 There is no need for a conditional or auto-detection — just run it when you need it.
 
-## Price-break guard (PRICE-BREAK-PY, 2026-12-15)
+## Yahoo split clean-up (SPLIT-ADJ, 2026-12-15; replaced PRICE-BREAK-PY)
 
-`price_history.after_price_break(bars)` (pure; last tuple element = close) starts a Yahoo
-history after its newest one-session close move beyond `PRICE_BREAK_RATIO` (2.5×) either way, an
-unadjusted split or ADR-ratio change (EMBJ 2026-11-17, ×0.24). Applied in `closes_from_chart`
-(close_spark), `fetch_price_reads` (ATRP, logs a `[warn]`) and `fetch_ema21`; too few bars left →
-""/None (no read, never a wrong one). Mirrors the PWA's `barsAfterBreak` / `PRICE_BREAK_RATIO`.
-Tests: `tests/test_price_history.py::TestAfterPriceBreak`.
+`scripts/yahoo_splits.py` is the one cleaner for Yahoo chart payloads. Every chart URL adds
+`events=split` (`with_split_events`). `clean_chart(payload, trim=True)` → `(payload, info)`:
+(1) splits Yahoo lists but left unadjusted are applied (prices before ÷ factor, volume × factor;
+`SPLIT_MATCH_MARGIN`, `SPLIT_MIN_FACTOR`), history kept; (2) with `trim`, the history starts at
+the newest > `PRICE_BREAK_RATIO` jump that has no listed split and no real volume behind it
+(`break_is_real`: share and dollar volume ≥ `BREAK_REAL_VOLUME_X` × prior `BREAK_VOLUME_LOOKBACK`
+median, < `BREAK_STALE_SHARE` zero-volume days). Used by: `price_history` parsers (close_spark,
+ATRP with a `[warn]` per fix, 21EMA), `theme_radar.bars_from_chart` (so `basket_etfs` too; logs
+`[split]` lines), and with `trim=False` (splits only) `archive_bars`, `bars_scoreboard`,
+`analyze_r_expectancy`. Not covered: `theme_breadth` (Yahoo spark has no split events or volume;
+tracked as SPLIT-ADJ-BREADTH). Measured over 2,584 tickers × 2y:
+`knowledge/investigations/yahoo-unadjusted-splits-2026-12-15.md`. JS twin: `worker/src/index.js`
+`splitAdjustChart` (step 1) + `docs/index.html` `barsAfterBreak` (step 2). Tests:
+`tests/test_yahoo_splits.py` (real trimmed payloads in `tests/fixtures/yahoo_splits/`).
 
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 
