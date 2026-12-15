@@ -80,6 +80,13 @@
         <p id="last-updated" class="text-xs text-slate-400">Loading…</p>
       </div>
       <div class="flex items-center gap-2">
+        <button id="qs-btn"
+                class="w-10 h-10 flex items-center justify-center rounded-full bg-slate-700 active:bg-slate-600 text-slate-300"
+                aria-label="Search tickers, groups and screens" title="Search (/)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </button>
         <button id="hub-btn"
                 class="relative w-10 h-10 flex items-center justify-center rounded-full bg-slate-700 active:bg-slate-600 text-slate-300"
                 aria-label="Guide & What's New">
@@ -443,6 +450,21 @@
         <button id="hub-close" class="w-9 h-9 flex items-center justify-center rounded-full text-slate-400 active:bg-slate-700 text-xl leading-none" aria-label="Close">×</button>
       </div>
       <div id="hub-body" class="overflow-y-auto px-4 py-3 scrollbar-none"></div>
+    </div>
+  </div>
+
+  <!-- Quick search (QUICK-SEARCH): opened by #qs-btn, "/" or Ctrl/Cmd-K. -->
+  <div id="qs-overlay" class="fixed inset-0 z-50 hidden">
+    <div id="qs-backdrop" class="absolute inset-0 bg-black/60"></div>
+    <div class="absolute left-0 right-0 top-0 mx-auto max-w-xl bg-slate-900 border-b border-x border-slate-700 rounded-b-2xl shadow-xl"
+         style="padding-top: calc(env(safe-area-inset-top) + 0.6rem)">
+      <div class="flex items-center gap-2 px-3 pb-2">
+        <input id="qs-input" type="search" placeholder="Ticker, group, theme or screen" autocomplete="off" autocapitalize="none"
+               autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Search" aria-controls="qs-results"
+               class="flex-1 min-w-0 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-base text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+        <button id="qs-cancel" class="text-sm text-sky-400 px-1 active:text-sky-300">Cancel</button>
+      </div>
+      <div id="qs-results" class="max-h-[70vh] overflow-y-auto pb-2 scrollbar-none" role="listbox"></div>
     </div>
   </div>
 
@@ -6736,6 +6758,228 @@
         if (fz && !seen.has(fz.name)) results.push({ name: fz.name, groupKey: fz.groupKey, matchType: 'fuzzy' });
       }
       return results.slice(0, 6);
+    }
+
+    // ── Quick search (QUICK-SEARCH, 2026-12-15) ───────────────────────────
+    // One search from any tab: 🔍 in the header, or "/" or Ctrl/⌘-K on a keyboard. Finds tickers
+    // (today's picks with company names, ~2,000 industry members, watchlist), industries, sectors,
+    // Finviz themes and app screens; Enter on a ticker-shaped query always offers "Look up X".
+    // Pure ranking in quickSearchResults() (Node-tested: tests/test_pwa_quick_search.py).
+    const QS_MAX = { ticker: 6, group: 6, screen: 4 };   // rows per kind in the results list
+    // Screens: label shown, keys = extra words that find it. act = what opening it does
+    // (tab, optional sub-view click / setter), run by quickSearchOpenScreen().
+    const QS_SCREENS = [
+      { id: 'today', label: 'Today', keys: 'home tape market summary', tab: 'today' },
+      { id: 'themes-radar', label: 'Themes → Radar', keys: 'burst wave volume luk kell bonde', tab: 'themes', themes: 'radar' },
+      { id: 'themes-part', label: 'Themes → Participation', keys: 'breadth 21ema thrust above', tab: 'themes', themes: 'participation' },
+      { id: 'themes-ranks', label: 'Themes → Ranks', keys: 'theme rank basket', tab: 'themes', themes: 'ranks' },
+      { id: 'themes-leaders', label: 'Themes → Leaders', keys: 'minervini trend template screen new high rs rating', tab: 'themes', themes: 'leaders' },
+      { id: 'themes-etfs', label: 'Themes → ETFs', keys: 'etf board fund rotation', tab: 'themes', themes: 'etfs' },
+      { id: 'movers', label: 'Movers', keys: 'gainers losers rank change', tab: 'movers' },
+      { id: 'momentum', label: 'Momentum', keys: 'score accel', tab: 'momentum', click: '.momentum-view-btn[data-mview="momentum"]' },
+      { id: 'momentum-rot', label: 'Momentum → Rotation', keys: 'emerging fading established', tab: 'momentum', click: '.momentum-view-btn[data-mview="rotation"]' },
+      { id: 'strength', label: 'Strength → Sustained', keys: 'strong weak', tab: 'strength', click: '.strength-view-btn[data-view="sustained"]' },
+      { id: 'strength-green', label: 'Strength → All Green', keys: 'positive', tab: 'strength', click: '.strength-view-btn[data-view="allgreen"]' },
+      { id: 'strength-map', label: 'Strength → Map', keys: 'heatmap treemap heat sectors industries', tab: 'strength', click: '.strength-view-btn[data-view="map"]' },
+      { id: 'vsmkt', label: 'vs Mkt → RS strength', keys: 'relative strength spy s&p', tab: 'vsmarket', click: '.vsmarket-view-btn[data-mview="score"]' },
+      { id: 'vsmkt-regime', label: 'vs Mkt → Leading / Lagging', keys: 'quadrant weakening emerging', tab: 'vsmarket', click: '.vsmarket-view-btn[data-mview="regime"]' },
+      { id: 'vsmkt-map', label: 'vs Mkt → Rotation map', keys: 'rrg scatter trail', tab: 'vsmarket', click: '.vsmarket-view-btn[data-mview="map"]' },
+      { id: 'ai', label: 'AI brief', keys: 'gemini note daily summary', tab: 'ai' },
+      { id: 'lookup', label: 'Lookup', keys: 'search ticker group chart', tab: 'lookup' },
+      { id: 'picks', label: 'Picks → All', keys: 'stocks list', tab: 'picks', picks: 'all' },
+      { id: 'picks-focus', label: 'Picks → Focus ★', keys: 'best setups score', tab: 'picks', picks: 'focus' },
+      { id: 'morning', label: 'Morning → Picks', keys: '10:05 status triggered pre-close', tab: 'morning', morning: 'picks' },
+      { id: 'morning-watch', label: 'Morning → Watchlist', keys: 'watch levels', tab: 'morning', morning: 'watchlist' },
+      { id: 'positions', label: 'Positions', keys: 'trades stops risk open', tab: 'positions' },
+      { id: 'guide', label: 'Guide', keys: 'help glossary metrics explain', hub: 'guide' },
+      { id: 'whatsnew', label: "What's New", keys: 'release changes updates', hub: 'whatsnew' },
+    ];
+
+    // q: raw text. ctx: {tickers: [{t, name, industry, pick}], groups: [{name, groupKey}],
+    // screens: QS_SCREENS}. Returns [{kind:'ticker'|'group'|'screen'|'lookup', ...}] in display
+    // order: an exact ticker, then groups, other tickers, screens, then "Look up X" for a
+    // ticker-shaped query with no exact hit. Empty query → [].
+    function quickSearchResults(q, ctx) {
+      const raw = String(q || '').trim();
+      if (!raw) return [];
+      const lo = raw.toLowerCase(), up = raw.toUpperCase();
+      const tickerShaped = /^[A-Za-z][A-Za-z0-9.\-]{0,5}$/.test(raw);
+      const rank = (text, extra) => {   // 0 = starts with, 1 = word starts with, 2 = contains, -1 = no
+        const t = String(text || '').toLowerCase();
+        if (t.startsWith(lo)) return 0;
+        if (new RegExp('(^|[\\s&/(\\-])' + lo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(t)) return 1;
+        if (lo.length >= 3 && t.includes(lo)) return 2;
+        if (extra && lo.length >= 2 && (' ' + String(extra).toLowerCase()).includes(' ' + lo)) return 3;
+        return -1;
+      };
+      const byRank = (a, b) => a.r - b.r || a.label.localeCompare(b.label);
+      // Tickers: symbol prefix beats company-name match; picks before plain members on ties.
+      const seenT = new Set();
+      let exact = null;
+      const tick = [];
+      (ctx.tickers || []).forEach(x => {
+        if (!x || !x.t || seenT.has(x.t)) return;
+        seenT.add(x.t);
+        if (x.t === up) { exact = { kind: 'ticker', ...x }; return; }
+        let r = x.t.startsWith(up) ? 0 : -1;
+        if (r < 0 && x.name && lo.length >= 2) { const nr = rank(x.name); if (nr >= 0) r = 2 + nr; }
+        if (r >= 0) tick.push({ kind: 'ticker', ...x, r: r + (x.pick ? 0 : 0.5), label: x.t });
+      });
+      tick.sort(byRank);
+      const seenG = new Set();
+      const grp = [];
+      (ctx.groups || []).forEach(g => {
+        if (!g || !g.name || seenG.has(g.name)) return;
+        seenG.add(g.name);
+        const r = lo.length >= 2 ? rank(g.name) : (g.name.toLowerCase().startsWith(lo) ? 0 : -1);
+        if (r >= 0) grp.push({ kind: 'group', name: g.name, groupKey: g.groupKey, r, label: g.name });
+      });
+      grp.sort(byRank);
+      const scr = [];
+      (ctx.screens || []).forEach(s => {
+        const r = rank(s.label, s.keys);
+        if (r >= 0) scr.push({ kind: 'screen', ...s, r });
+      });
+      scr.sort((a, b) => a.r - b.r);   // keep QS_SCREENS order within a rank
+      const strip = o => { const { r, label, ...rest } = o; return o.kind === 'screen' ? { ...rest, label } : rest; };
+      const out = [];
+      if (exact) out.push(exact);
+      out.push(...grp.slice(0, QS_MAX.group).map(strip));
+      out.push(...tick.slice(0, QS_MAX.ticker).map(strip));
+      out.push(...scr.slice(0, QS_MAX.screen).map(strip));
+      if (tickerShaped && !exact) out.push({ kind: 'lookup', t: up });
+      return out;
+    }
+
+    // Ticker / group candidates from data already in the page (members load on first open).
+    function quickSearchCtx() {
+      const tickers = [];
+      (state.picksData || []).forEach(r => {
+        const t = String(r.Ticker || r.ticker || '').toUpperCase();
+        if (t) tickers.push({ t, name: r.Company || '', industry: r.Industry || r.group || '', pick: true });
+      });
+      (Array.isArray(state.watchlistData) ? state.watchlistData : []).forEach(w => {
+        const t = String((w && w.ticker) || '').toUpperCase();
+        if (t) tickers.push({ t, name: '', industry: '', pick: false, watch: true });
+      });
+      if (state.membersData) {
+        Object.entries(state.membersData).forEach(([ind, list]) => {
+          (Array.isArray(list) ? list : []).forEach(t => tickers.push({ t: String(t).toUpperCase(), name: '', industry: ind, pick: false }));
+        });
+      }
+      const groups = [];
+      ['sectors', 'industries'].forEach(k => ((state.data[k] && state.data[k].snap) || []).forEach(r => groups.push({ name: r.name, groupKey: k })));
+      themeNames().forEach(n => groups.push({ name: n, groupKey: 'themes' }));
+      return { tickers, groups, screens: QS_SCREENS };
+    }
+
+    let _qsResults = [], _qsIdx = 0;
+
+    function quickSearchRows(raw) {
+      const q = String(raw || '').trim();
+      if (!q) {
+        // Empty: recent Lookup searches, then a hint.
+        return getRecents().slice(0, 6).map(x => x.type === 'group'
+          ? { kind: 'group', name: x.name, groupKey: x.groupKey, recent: true }
+          : { kind: 'ticker', t: x.name, recent: true });
+      }
+      const rows = quickSearchResults(q, quickSearchCtx());
+      // Colloquial alias ("semis") → the Finviz name, if the plain match missed it.
+      const syn = q.length >= 3 ? resolveGroupSynonym(q) : null;
+      if (syn && !rows.some(r => r.kind === 'group' && r.name === syn.name)) {
+        const at = rows.length && rows[0].kind === 'ticker' && rows[0].t === q.toUpperCase() ? 1 : 0;
+        rows.splice(at, 0, { kind: 'group', name: syn.name, groupKey: syn.groupKey, alias: true });
+      }
+      return rows;
+    }
+
+    function quickSearchRowHtml(r, i) {
+      const on = i === _qsIdx;
+      const badge = (txt, cls) => `<span class="flex-shrink-0 text-[0.6rem] px-1.5 py-0.5 rounded leading-none ${cls}">${txt}</span>`;
+      let main = '', sub = '', right = '';
+      if (r.kind === 'ticker') {
+        main = `<span class="font-mono font-semibold text-white">${escapeHtml(r.t)}</span>`;
+        sub = [r.name, r.industry].filter(Boolean).map(escapeHtml).join(' · ');
+        right = r.pick ? badge('Pick', 'bg-emerald-900/50 text-emerald-300') : r.watch ? badge('Watch', 'bg-sky-900/50 text-sky-300') : badge('Stock', 'bg-slate-700 text-slate-300');
+      } else if (r.kind === 'group') {
+        main = `<span class="text-white">${escapeHtml(r.name)}</span>`;
+        right = (r.alias ? badge('≈ alias', 'bg-slate-700 text-slate-400') : '')
+          + (r.groupKey === 'themes' ? badge('Theme', 'bg-fuchsia-900/50 text-fuchsia-300')
+            : r.groupKey === 'sectors' ? badge('Sector', 'bg-violet-900/50 text-violet-300')
+            : badge('Industry', 'bg-sky-900/50 text-sky-300'));
+      } else if (r.kind === 'screen') {
+        main = `<span class="text-white">${escapeHtml(r.label)}</span>`;
+        right = badge('Go to', 'bg-slate-700 text-slate-300');
+      } else {
+        main = `<span class="text-white">Look up <span class="font-mono font-semibold">${escapeHtml(r.t)}</span></span>`;
+        right = '<span class="text-slate-500">›</span>';
+      }
+      if (r.recent) sub = sub || 'Recent';
+      return `<button class="qs-row w-full text-left px-4 py-2 flex items-center justify-between gap-3 ${on ? 'bg-slate-700' : ''} active:bg-slate-700"
+          role="option" aria-selected="${on}" data-qs-idx="${i}" style="min-height:44px">
+        <span class="min-w-0"><span class="block text-sm truncate">${main}</span>${sub ? `<span class="block text-[11px] text-slate-500 truncate">${sub}</span>` : ''}</span>
+        <span class="flex items-center gap-1 flex-shrink-0">${right}</span></button>`;
+    }
+
+    function renderQuickSearch() {
+      const input = document.getElementById('qs-input');
+      const el = document.getElementById('qs-results');
+      if (!input || !el) return;
+      _qsResults = quickSearchRows(input.value);
+      if (_qsIdx >= _qsResults.length) _qsIdx = 0;
+      const q = input.value.trim();
+      el.innerHTML = _qsResults.length
+        ? (q ? '' : '<div class="px-4 pt-1 pb-1 text-[11px] text-slate-500 uppercase tracking-wide">Recent</div>') + _qsResults.map(quickSearchRowHtml).join('')
+        : `<p class="px-4 py-3 text-xs text-slate-500">${q ? 'No match.' : 'Type a ticker, industry, sector, theme or screen (Map, Leaders, Focus…).'}</p>`;
+    }
+
+    function openQuickSearch() {
+      const ov = document.getElementById('qs-overlay');
+      const input = document.getElementById('qs-input');
+      if (!ov || !input) return;
+      ov.classList.remove('hidden');
+      input.value = '';
+      _qsIdx = 0;
+      renderQuickSearch();
+      input.focus();
+      // Stock-to-industry members and theme names load once, then the list refreshes.
+      Promise.all([
+        state.membersData === null ? loadIndustryMembers() : null,
+        state.themeMembersRaw === null ? loadThemeMembers() : null,
+      ]).then(() => { if (!ov.classList.contains('hidden')) renderQuickSearch(); }).catch(() => {});
+    }
+    window.__openQuickSearch = openQuickSearch;
+
+    function closeQuickSearch() {
+      const ov = document.getElementById('qs-overlay');
+      if (ov) ov.classList.add('hidden');
+      const input = document.getElementById('qs-input');
+      if (input) input.blur();
+    }
+
+    function quickSearchOpenScreen(s) {
+      if (s.hub) { openHub(s.hub); return; }
+      if (s.themes) { openThemesView(s.themes); return; }
+      switchTab(s.tab);
+      if (s.click) { const b = document.querySelector(s.click); if (b) b.click(); }
+      if (s.picks) window.__setPicksView(s.picks);
+      if (s.morning) window.__setMorningSubtab(s.morning);
+    }
+
+    function quickSearchChoose(r) {
+      if (!r) return;
+      closeQuickSearch();
+      if (r.kind === 'ticker' || r.kind === 'lookup') { window.__lookupSym(r.t); return; }
+      if (r.kind === 'group') {
+        switchTab('lookup');
+        const input = document.getElementById('ticker-input');
+        if (input) input.value = r.name;
+        document.documentElement.scrollTop = 0;
+        document.body.scrollTop = 0; // iOS Safari
+        doGroupLookup(r.name, r.groupKey);
+        return;
+      }
+      if (r.kind === 'screen') quickSearchOpenScreen(r);
     }
 
     let _suggFocusIdx = -1;
@@ -15764,6 +16008,30 @@
       openGroupPeek(name, 'industries', true);
     });
 
+    // Quick search wiring (QUICK-SEARCH).
+    document.getElementById('qs-btn').addEventListener('click', openQuickSearch);
+    document.getElementById('qs-cancel').addEventListener('click', closeQuickSearch);
+    document.getElementById('qs-backdrop').addEventListener('click', closeQuickSearch);
+    document.getElementById('qs-input').addEventListener('input', () => { _qsIdx = 0; renderQuickSearch(); });
+    document.getElementById('qs-input').addEventListener('keydown', e => {
+      const n = _qsResults.length;
+      if (e.key === 'ArrowDown' && n) { e.preventDefault(); _qsIdx = (_qsIdx + 1) % n; renderQuickSearch(); }
+      else if (e.key === 'ArrowUp' && n) { e.preventDefault(); _qsIdx = (_qsIdx - 1 + n) % n; renderQuickSearch(); }
+      else if (e.key === 'Enter') { e.preventDefault(); quickSearchChoose(_qsResults[_qsIdx]); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeQuickSearch(); }
+    });
+    document.getElementById('qs-results').addEventListener('click', e => {
+      const row = e.target.closest('.qs-row');
+      if (row) quickSearchChoose(_qsResults[+row.dataset.qsIdx]);
+    });
+    // "/" (outside a text field) or Ctrl/Cmd-K opens it from anywhere.
+    document.addEventListener('keydown', e => {
+      const ov = document.getElementById('qs-overlay');
+      if (!ov || !ov.classList.contains('hidden')) return;
+      const inField = e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
+      if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); openQuickSearch(); }
+      else if (e.key === '/' && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openQuickSearch(); }
+    });
     document.getElementById('refresh-btn').addEventListener('click', window.__refresh);
     document.getElementById('hub-btn').addEventListener('click', () => openHub('whatsnew'));
     document.getElementById('hub-close').addEventListener('click', closeHub);

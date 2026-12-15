@@ -1,4 +1,4 @@
-## 2026-12-15 — Strength → Map: sector/industry treemap (GROUP-MAP)
+## 2026-12-15 — Strength → Map treemap (GROUP-MAP) + quick search from any tab (QUICK-SEARCH)
 
 **Status:** PR open (owner tier: `docs/`). Safe to close once it merges; then check the live Map on a phone.
 
@@ -21,6 +21,17 @@ in one look, uses only data the app already loads (snapshots, deltas, taxonomy),
 
 **Decided myself:** peek sheet (not jump to Lookup) so you can tap around the map; Equal size default (market cap
 makes ~half the tiles too small to label on a phone); height 1.7× width so every tile shows its number.
+
+**Second feature, same PR (#563): QUICK-SEARCH.** 🔍 in the header (or `/`, Ctrl/⌘-K) opens a search over
+tickers (picks with company names, watchlist, industry members loaded on open), industries/sectors/themes
+(+ aliases like "semis") and 24 app screens ("map", "heatmap", "leaders", "trend template", "focus"...).
+Enter picks the top row; ticker-shaped queries always get "Look up X". Empty = Lookup recents. Why: 11 tabs
+scroll sideways on a phone; Lookup was the only search and sat 8 tabs in. Tests `tests/test_pwa_quick_search.py`
+(8 Node + 1 Playwright). Release: shared the Map bullet (today's entry was at the 6-bullet cap).
+
+**Review (#563 comment):** fresh-context reviewer found 2 minor bugs (Map hid the Retry card; "Other" sector strip
+opened a non-existent sector), both fixed. Pre-existing sandbox failure, not ours:
+`test_functional_playwright.py::TestStreamlitLookbackSelector` (fails on default too).
 
 **Next:** GROUP-MAP-THEMES (idea, ask first). Open PR #561 also touches releases.json/sw.js: whichever merges
 second needs a one-line rebase of the release entry + cache number.

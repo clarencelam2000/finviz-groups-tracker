@@ -13,7 +13,7 @@
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
         "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY. Unadjusted Yahoo splits are now fixed, not cut off.",
         "Picks: ▶ Flip charts steps through every listed chart. Show chart on cards opens the same chart (Positions: entry, stop).",
-        "Strength: new Map view, every industry as a tile inside its sector, coloured by 1D–YTD return, vs SPY or rank change. Tap a tile."
+        "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
       ]
     },
     {
