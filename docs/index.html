@@ -7781,13 +7781,13 @@
     const _overlayCache = new WeakMap();   // bars object → { rmvp, tags } (scrub re-reads it)
     function chartOverlays(bars) {
       if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [] };
+      // Cache the pure results; apply the still-trading filter on every read so a page left
+      // open across 16:00 ET shows the closed bar's tag without a refetch.
       let o = _overlayCache.get(bars);
-      if (!o) {
-        const n = (bars.c || []).length, open = barsLastIsOpen((bars.d || [])[n - 1]);
-        o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars).filter(t => !(open && t.i === n - 1)) };
-        _overlayCache.set(bars, o);
-      }
-      return o;
+      if (!o) { o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars) }; _overlayCache.set(bars, o); }
+      const n = (bars.c || []).length;
+      if (!barsLastIsOpen((bars.d || [])[n - 1])) return o;
+      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1) };
     }
     function chartOverlayPrefs() {
       try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false }; }
