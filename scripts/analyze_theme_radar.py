@@ -175,7 +175,7 @@ def picks_study(C, V, flags, baskets, cache_dir, regime=None, horizons=(5, 10)) 
     if add:
         C = C.join(pd.DataFrame({k: b["close"] for k, b in add.items()}), how="left")
         V = V.join(pd.DataFrame({k: b["volume"] for k, b in add.items()}), how="left")
-        flags = name_flags(C, V)
+        flags = name_flags(C, V, template=False)  # no trend template: unused here, and slow
     ind = baskets["industry"]
     mem = {b: [c for c in dict.fromkeys(yahoo_symbol(t) for t in v) if c in C.columns] for b, v in ind.items()}
     cnt = {k: pd.DataFrame({b: flags[k][c].sum(axis=1) for b, c in mem.items() if c}) for k in ("burst", "surge")}
@@ -251,7 +251,7 @@ def main(argv=None) -> int:
     spy = C.pop("SPY")
     V = V.drop(columns="SPY")
     regime = (spy > spy.rolling(50).mean())
-    flags = name_flags(C, V)
+    flags = name_flags(C, V, template=False)  # no trend template: unused here, and slow
     if args.picks:
         res = picks_study(C, V, flags, baskets, args.bars_cache, regime)
         print(f"picks {res['span']}: forward return minus the mean of that day's picks (pp)")
