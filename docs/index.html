@@ -1336,6 +1336,12 @@
         { id: 'rs_line', label: 'RS line', tabs: ['lookup'],
           oneLiner: "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year.",
           detail: ["RS line = daily close ÷ SPY's close on the same day; only its shape matters, not its level. Dots start after 21 sessions, so the first weeks of the year can't all be highs.", "From the same Yahoo daily bars as the chart (one year), so a high means a 1-year high. Can reach a new high while the price is still below its own high."] },
+        { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks'],
+          oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
+          detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops extending after a close 1.5 average ranges above it, or 1 below the coil low. Levels within 0.3% merge. The 2 most recent show; stale after 65 sessions."] },
+        { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
+          oneLiner: "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally).",
+          detail: ["Tag: low between the MA and 0.25 ATR above it, close above the MA. Your locked tag spec (Oct 5).", "U&R: depth = deepest low under the MA in those days, in ATR; stop = that low − 0.1 ATR. Solid when 0.25–1.0 ATR deep (your trigger band, marked unproven), faint outside it. Tap a day to read it."] },
         { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
           oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
           detail: ["Return = close to close over 1W, 1M or 3M (5, 21 or 63 sessions); rank 1 = best within the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening."] },
@@ -7564,6 +7570,7 @@
         ${row('ATR (14)', s.atr ? `$${s.atr.toFixed(2)} <span class="text-slate-500">· ${s.atrPct.toFixed(1)}% of price</span>` : '—')}
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
+        ${rmvpSetupRowsHtml(entry.bars, row)}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">From Yahoo daily bars, so it can differ slightly from Finviz. Last bar may be today's, still trading.</div>`);
     }
@@ -7613,6 +7620,216 @@
       return rs.some(v => v !== null) ? { rs, nh } : null;
     }
 
+    // ── RMVP levels + MA tags on the price chart (RMVP-CHART, 2026-12-15) ─────────
+    // The owner's own daily reads, built and locked in Oct 2026 (RMVP levels locked 10/10, MA
+    // tag 10/5) and ported here line for line from scripts/rmvp.py and scripts/ma_tags.py
+    // (parity on real Yahoo bars: tests/test_rmvp.py). Facts drawn on the chart, no advice.
+    // RMVP: a run of tight daily bars (a coil); its high is a short-term breakout level and its
+    // low the stop reference. Constants = the owner's locked spec (see scripts/rmvp.py):
+    //   gauge = 5-bar range ÷ ADR(20) (mean High−Low); tight < 3.0 and the bar's range < 2×ADR;
+    //   runs ≥ 3 tight bars, gaps ≤ 2 bars merge unless a gap bar moved > 3% or ranged ≥ 2×ADR;
+    //   long runs keep their last 12 bars; span cap (3/√5)×ADR×√bars; level freezes on a close
+    //   > level + 1.5×ADR or < coil low − 1.0×ADR; levels within 0.3% and 30 bars merge;
+    //   the 2 most recent are shown; "stale" after 65 bars.
+    const RMVP = {
+      gaugeBars: 5, adrLen: 20, tight: 3.0, barMax: 2.0, minBars: 3, maxBars: 12, gapMerge: 2,
+      eventPct: 0.03, upFreeze: 1.5, downFreeze: 1.0, mergePct: 0.3, mergeWindow: 30,
+      maxLevels: 2, staleBars: 65, compressAtr: 0.5,
+    };
+    RMVP.widthK = RMVP.tight / Math.sqrt(RMVP.gaugeBars);
+    // MA tag (owner spec locked 2026-10-05): on a closed daily bar, Low within [MA, MA + 0.25 ATR]
+    // and Close above the MA. U&R = a tag after ≥ 1 close below that MA; depth = deepest
+    // (MA − Low) over those sessions ÷ ATR on the tag day; stop = lowest Low − 0.1 ATR.
+    // MA_TAG_PIERCE — the owner's U&R trigger band in ATR (marked "unproven, tune from data"):
+    // inside it the U&R marker is solid, outside it faint. Charted MAs only: 21EMA, 50MA.
+    const MA_TAG_BAND_ATR = 0.25;
+    const MA_TAG_STOP_ATR = 0.1;
+    const MA_TAG_PIERCE = [0.25, 1.0];
+    // CHART_OVERLAYS_KEY — which of the two overlays (pivots, tags) the trader has on; default both.
+    const CHART_OVERLAYS_KEY = 'fvt_chart_overlays_v1';
+
+    function _wilderAtrSeries(h, l, c, period = 14) {
+      const out = new Array(c.length).fill(null);
+      let atr = null; const trs = [];
+      for (let i = 0; i < c.length; i++) {
+        const tr = i === 0 ? h[i] - l[i] : Math.max(h[i] - l[i], Math.abs(h[i] - c[i - 1]), Math.abs(l[i] - c[i - 1]));
+        if (atr === null) { trs.push(tr); if (trs.length === period) atr = trs.reduce((x, y) => x + y, 0) / period; }
+        else atr = (atr * (period - 1) + tr) / period;
+        out[i] = atr;
+      }
+      return out;
+    }
+    function _barsHLC(bars) {
+      const c = (bars && bars.c) || [];
+      // Raw High/Low (a missing one falls back to the close), same as scripts/rmvp.py.
+      const h = c.map((x, i) => bars.h?.[i] ?? x), l = c.map((x, i) => bars.l?.[i] ?? x);
+      return { h, l, c };
+    }
+
+    // rmvpLevels(bars, maxLevels): pure. → levels, most recent run first:
+    // { price, coilLow, spanStart, runStart, runEnd, freeze (bar index or null), live, age,
+    //   stale, forming, pctAway, atrAway, ema21Compressed }. maxLevels null = every level.
+    function rmvpLevels(bars, maxLevels = RMVP.maxLevels) {
+      const { h, l, c } = _barsHLC(bars);
+      const n = c.length, R = RMVP;
+      if (n === 0) return [];
+      const adr = new Array(n).fill(null);
+      for (let i = R.adrLen - 1; i < n; i++) { let s = 0; for (let k = i - R.adrLen + 1; k <= i; k++) s += h[k] - l[k]; adr[i] = s / R.adrLen; }
+      const ok = i => adr[i] !== null && adr[i] > 0;
+      const tight = c.map((_, i) => {
+        if (i < R.gaugeBars - 1 || !ok(i)) return false;
+        let hi = -Infinity, lo = Infinity;
+        for (let k = i - R.gaugeBars + 1; k <= i; k++) { hi = Math.max(hi, h[k]); lo = Math.min(lo, l[k]); }
+        return (hi - lo) / adr[i] < R.tight && h[i] - l[i] < R.barMax * adr[i];
+      });
+      const isEvent = i => {
+        const chg = i > 0 && c[i - 1] ? Math.abs(c[i] / c[i - 1] - 1) : 0;
+        return chg > R.eventPct || (ok(i) && h[i] - l[i] >= R.barMax * adr[i]);
+      };
+      const runs = []; let s = null;
+      for (let i = 0; i < n; i++) {
+        if (tight[i] && s === null) s = i;
+        else if (!tight[i] && s !== null) { runs.push([s, i - 1]); s = null; }
+      }
+      if (s !== null) runs.push([s, n - 1]);
+      const merged = [];
+      for (const r of runs) {
+        const prev = merged[merged.length - 1];
+        let ev = false;
+        if (prev && r[0] - prev[1] - 1 <= R.gapMerge) { for (let i = prev[1] + 1; i < r[0]; i++) if (isEvent(i)) { ev = true; break; } }
+        if (prev && r[0] - prev[1] - 1 <= R.gapMerge && !ev) prev[1] = r[1];
+        else merged.push([r[0], r[1]]);
+      }
+      const cands = [];
+      for (let [rs, re] of merged) {
+        let cnt = 0; for (let i = rs; i <= re; i++) if (tight[i]) cnt++;
+        if (cnt < R.minBars) continue;
+        rs = Math.max(rs, re - R.maxBars + 1);
+        const tights = []; for (let i = rs; i <= re; i++) if (tight[i]) tights.push(i);
+        if (tights.length < R.minBars) continue;
+        const sp = Math.max(rs - R.gaugeBars + 1, 0);
+        if (!ok(re)) continue;
+        let hi = -Infinity, lo = Infinity;
+        for (let i = sp; i <= re; i++) { hi = Math.max(hi, h[i]); lo = Math.min(lo, l[i]); }
+        if ((hi - lo) / adr[re] > R.widthK * Math.sqrt(re - sp + 1)) continue;
+        const price = Math.max(...tights.map(i => h[i])), coilLow = Math.min(...tights.map(i => l[i]));
+        let freeze = null;
+        for (let i = re + 1; i < n; i++) {
+          if (!ok(i)) continue;
+          if (c[i] > price + R.upFreeze * adr[i] || c[i] < coilLow - R.downFreeze * adr[i]) { freeze = i; break; }
+        }
+        cands.push({ price, coilLow, spanStart: sp, runStart: rs, runEnd: re, freeze });
+      }
+      cands.sort((a, b) => b.price - a.price);   // stable: ties keep run order, as Python's sort
+      const lv = [];
+      for (const x of cands) {
+        const hit = lv.find(m => Math.abs(x.price - m.price) / m.price * 100 <= R.mergePct && Math.abs(x.runEnd - m.runEnd) <= R.mergeWindow);
+        if (!hit) { lv.push({ ...x }); continue; }
+        hit.coilLow = Math.min(hit.coilLow, x.coilLow);
+        if (x.freeze !== null && (hit.freeze === null || x.freeze < hit.freeze)) hit.freeze = x.freeze;
+      }
+      lv.sort((a, b) => b.runEnd - a.runEnd);
+      const shown = maxLevels === null ? lv : lv.slice(0, maxLevels);
+      const atr = _wilderAtrSeries(h, l, c), e21 = _setupEmaSeries(c, 21, 1);
+      const last = c[n - 1], atrNow = atr[n - 1];
+      return shown.map(m => {
+        const age = n - 1 - m.runEnd, ae = atr[m.runEnd];
+        return { ...m, live: m.freeze === null, age, stale: age > R.staleBars, forming: m.runEnd === n - 1,
+          pctAway: (m.price / last - 1) * 100, atrAway: atrNow > 0 ? (m.price - last) / atrNow : null,
+          ema21Compressed: ae !== null && ae > 0 && Math.abs(m.price - e21[m.runEnd]) <= R.compressAtr * ae };
+      });
+    }
+
+    // maTagEvents(bars): pure. → [{ i, ma: 'ema21'|'sma50', kind: 'tag'|'ur', daysBelow,
+    // depthAtr, pierceLow, stop }] in bar order. A U&R bar is reported once, as 'ur'.
+    // 21EMA follows the chart's line (none before SETUP_EMA_MIN_BARS closes).
+    function maTagEvents(bars) {
+      const { h, l, c } = _barsHLC(bars);
+      const atr = _wilderAtrSeries(h, l, c);
+      const series = { ema21: _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS), sma50: c.map((_, i) => _setupSma(c, 50, i)) };
+      const out = [];
+      for (const ma of ['ema21', 'sma50']) {
+        const m = series[ma];
+        let below = 0, maxEx = null, pLow = null;
+        for (let i = 0; i < c.length; i++) {
+          const v = m[i], a = atr[i];
+          if (v === null || a === null || !(a > 0)) { below = 0; maxEx = pLow = null; continue; }
+          if (c[i] < v) {
+            below++; maxEx = maxEx === null ? v - l[i] : Math.max(maxEx, v - l[i]); pLow = pLow === null ? l[i] : Math.min(pLow, l[i]);
+            continue;
+          }
+          if (l[i] >= v - v * 1e-8 && l[i] <= v + MA_TAG_BAND_ATR * a && c[i] > v) {
+            out.push(below >= 1
+              ? { i, ma, kind: 'ur', daysBelow: below, depthAtr: maxEx / a, pierceLow: pLow, stop: pLow - MA_TAG_STOP_ATR * a }
+              : { i, ma, kind: 'tag', daysBelow: 0, depthAtr: null, pierceLow: null, stop: null });
+          }
+          below = 0; maxEx = pLow = null;
+        }
+      }
+      return out.sort((a, b) => a.i - b.i || (a.ma < b.ma ? -1 : 1));
+    }
+
+    // barsLastIsOpen(lastDate, now): pure. True when the last bar is today's (ET) and the regular
+    // session hasn't closed (before 16:00 ET): that bar is still trading. The owner's tag spec
+    // reads CLOSED bars only, so tags on it are left out until the close.
+    function barsLastIsOpen(lastDate, now = new Date()) {
+      if (!lastDate) return false;
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false })
+        .formatToParts(now).map(x => [x.type, x.value]));
+      return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < 16;
+    }
+    const _overlayCache = new WeakMap();   // bars object → { rmvp, tags } (scrub re-reads it)
+    function chartOverlays(bars) {
+      if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [] };
+      // Cache the pure results; apply the still-trading filter on every read so a page left
+      // open across 16:00 ET shows the closed bar's tag without a refetch.
+      let o = _overlayCache.get(bars);
+      if (!o) { o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars) }; _overlayCache.set(bars, o); }
+      const n = (bars.c || []).length;
+      if (!barsLastIsOpen((bars.d || [])[n - 1])) return o;
+      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1) };
+    }
+    function chartOverlayPrefs() {
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false }; }
+      catch (_) { return { pivots: true, tags: true }; }
+    }
+    window.__chartOverlay = function (chartId, key) {
+      const p = chartOverlayPrefs(); p[key] = !p[key];
+      try { localStorage.setItem(CHART_OVERLAYS_KEY, JSON.stringify(p)); } catch (_) {}
+      document.querySelectorAll('.price-chart').forEach(el => {
+        const id = el.dataset.chart, bars = _priceCharts[id];
+        if (bars) el.outerHTML = priceChartHtml(id, bars, _priceChartOpts[id]);
+      });
+    };
+    const MA_TAG_LABEL = { ema21: '21EMA', sma50: '50MA' };
+    const MA_TAG_COLOR = { ema21: 'text-sky-300', sma50: 'text-amber-300' };
+    function maTagText(t) {
+      if (t.kind === 'tag') return `${MA_TAG_LABEL[t.ma]} tag`;
+      return `U&R ${MA_TAG_LABEL[t.ma]} · ${t.depthAtr.toFixed(2)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
+    }
+
+    // "This stock" card rows: live RMVP levels + the latest MA tag (last MA_TAG_RECENT sessions).
+    // MA_TAG_RECENT — how many sessions back the card row looks for a tag or U&R.
+    const MA_TAG_RECENT = 10;
+    function rmvpSetupRowsHtml(bars, row) {
+      const o = chartOverlays(bars), n = (bars.c || []).length, out = [];
+      const live = o.rmvp.filter(L => L.live);
+      if (live.length) {
+        out.push(row('RMVP pivot', live.map(L => {
+          const away = L.pctAway >= 0 ? `+${L.pctAway.toFixed(1)}% above` : `${L.pctAway.toFixed(1)}% below`;
+          const atr = L.atrAway === null ? '' : ` / ${L.atrAway >= 0 ? '+' : ''}${L.atrAway.toFixed(1)} ATR`;
+          const flags = [L.forming ? 'forming' : `${L.age}d ago`, L.ema21Compressed ? 'on 21EMA' : '', L.stale ? 'stale' : ''].filter(Boolean).join(' · ');
+          return `<div><span class="text-sky-300">$${L.price.toFixed(2)}</span> <span class="text-slate-300">${away}${atr}</span> <span class="text-slate-500">· coil low $${L.coilLow.toFixed(2)} · ${flags}</span></div>`;
+        }).join(''), 'rmvp'));
+      }
+      const recent = o.tags.filter(t => t.i >= n - MA_TAG_RECENT);
+      if (recent.length) {
+        const t = recent[recent.length - 1], ago = n - 1 - t.i;
+        out.push(row('Last MA tag', `<span class="${MA_TAG_COLOR[t.ma]}">${maTagText(t)}</span> <span class="text-slate-500">· ${ago === 0 ? 'last bar' : `${ago}d ago`}</span>`, 'ma_tag'));
+      }
+      return out.join('');
+    }
+
     function priceChartRange() {
       let k = null;
       try { k = localStorage.getItem(PRICE_CHART_RANGE_KEY); } catch (_) {}
@@ -7643,7 +7860,18 @@
       m.lo = Math.min(...ys); m.hi = Math.max(...ys);
       m.vmax = Math.max(1, ...m.v);
       m.n = m.c.length;
+      m.from = from;
       m.chg = m.c[0] ? (m.c[m.n - 1] / m.c[0] - 1) * 100 : null;
+      return m;
+    }
+
+    // RMVP-CHART: the model plus the MA tags on the visible sessions (by visible index), for the
+    // markers and the tap read. Kept apart so priceChartModel() stays pure.
+    function priceChartView(bars, n) {
+      const m = priceChartModel(bars, n);
+      if (!m) return m;
+      m.tagsAt = {};
+      chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
       return m;
     }
 
@@ -7652,7 +7880,8 @@
       const p = m.pct[i];
       return `<span class="text-slate-300">${m.d[i] ? _setupFmtD(m.d[i]) : ''}</span> <span class="text-white font-semibold">$${f(m.c[i])}</span>`
         + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%</span>`)
-        + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`;
+        + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`
+        + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${maTagText(t)}</span>`).join('');
     }
 
     // opts.levels (CARD-CHART): [{ p, label, cls }] horizontal dashed lines with a label, for
@@ -7663,14 +7892,17 @@
       _priceCharts[chartId] = bars;
       _priceChartOpts[chartId] = opts;
       const rng = priceChartRange();
-      const m = priceChartModel(bars, rng.n);
+      const m = priceChartView(bars, rng.n);
       if (!m) return '';
       const spyBars = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
       const rsAll = chartId && bars !== spyBars ? rsLineSeries(bars, spyBars) : null;
       const rsFrom = (bars.c || []).length - m.n;
       const rs = rsAll ? rsAll.rs.slice(rsFrom) : null, rsNh = rsAll ? rsAll.nh.slice(rsFrom) : null;
       const lv = (opts.levels || []).filter(l => l && Number.isFinite(l.p) && l.p > 0);
-      const lo = Math.min(m.lo, ...lv.map(l => l.p)), hi = Math.max(m.hi, ...lv.map(l => l.p));
+      // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
+      const ovp = chartOverlayPrefs(), ov = chartOverlays(bars), N = (bars.c || []).length;
+      const piv = ovp.pivots ? ov.rmvp.filter(L => (L.freeze === null ? N - 1 : L.freeze) >= m.from) : [];
+      const lo = Math.min(m.lo, ...lv.map(l => l.p), ...piv.map(L => L.price)), hi = Math.max(m.hi, ...lv.map(l => l.p), ...piv.map(L => L.price));
       const W = m.n * 10, H = 100, pad = 3, span = hi - lo || 1;
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
@@ -7696,6 +7928,19 @@
       const lastY = +y(m.c[last]);
       const fmtP = x => x >= 100 ? x.toFixed(0) : x.toFixed(2);
       const lvLines = lv.map(l => `<line x1="0" x2="${W}" y1="${y(l.p)}" y2="${y(l.p)}" class="${l.cls || 'text-slate-300'}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`).join('');
+      const pivSvg = piv.map((L, j) => {
+        const a = Math.max(L.runStart - m.from, 0), b = (L.freeze === null ? N - 1 : L.freeze) - m.from;
+        const op = L.live ? (j === 0 ? 1 : 0.75) : 0.4;
+        const low = L.runEnd >= m.from ? `<line x1="${Math.max(L.runStart - m.from, 0) * 10}" x2="${(L.runEnd - m.from) * 10 + 10}" y1="${y(L.coilLow)}" y2="${y(L.coilLow)}" class="text-slate-400" stroke="currentColor" stroke-opacity="0.7" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>` : '';
+        return `<line class="pc-rmvp text-blue-500" x1="${a * 10}" x2="${b * 10 + 10}" y1="${y(L.price)}" y2="${y(L.price)}" stroke="currentColor" stroke-opacity="${op}" stroke-width="2.2" vector-effect="non-scaling-stroke"/>${low}`;
+      }).join('');
+      const pivTags = piv.filter(L => L.live).map(L => `<span class="pc-rmvp-tag absolute text-[0.55rem] px-1 rounded bg-blue-600/90 text-white pointer-events-none" style="right:2.4rem;top:calc(${(+y(L.price) / H * 100).toFixed(1)}% - 0.45rem)">RMVP ${L.price.toFixed(2)}</span>`).join('');
+      const tagMarks = !ovp.tags ? '' : Object.entries(m.tagsAt).map(([k, ts]) => ts.map((t, j) => {
+        const inBand = t.kind === 'ur' && t.depthAtr >= MA_TAG_PIERCE[0] && t.depthAtr <= MA_TAG_PIERCE[1];
+        const glyph = t.kind === 'ur' ? '▲' : '▴';
+        const op = t.kind === 'tag' ? 0.85 : (inBand ? 1 : 0.5);
+        return `<span class="pc-tag absolute leading-none pointer-events-none ${MA_TAG_COLOR[t.ma]} ${t.kind === 'ur' ? 'text-[0.7rem] font-bold' : 'text-[0.6rem]'}" data-kind="${t.kind}" style="opacity:${op};left:calc(${((+k + 0.5) / m.n * 100).toFixed(2)}% - 0.25rem);top:calc(${(+y(m.l[k]) / H * 100).toFixed(1)}% + ${2 + j * 9}px)">${glyph}</span>`;
+      }).join('')).join('');
       const lvTags = lv.map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:12%;top:calc(${(+y(l.p) / H * 100).toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
       return `<div id="${escapeHtml(chartId)}" class="price-chart" data-chart="${escapeHtml(chartId)}">
           <div class="flex items-center justify-between gap-2">
@@ -7705,10 +7950,10 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-40 block" aria-label="Daily price chart">
-                ${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${candles}
+                ${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
               </svg>
               <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span>
-              <span class="absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>${lvTags}
+              <span class="absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>${lvTags}${pivTags}${tagMarks}
               <span class="absolute right-0 text-[0.55rem] px-1 rounded bg-slate-900/80 text-white pointer-events-none" style="top:calc(${(lastY / H * 100).toFixed(1)}% - 0.45rem)">${fmtP(m.c[last])}</span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
@@ -7717,6 +7962,8 @@
           </div>
           <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
             ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
+            <button type="button" class="pc-ov ${ovp.pivots ? 'text-blue-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.pivots}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'pivots')">━ RMVP</button>${guideInfoBtn('rmvp')}
+            <button type="button" class="pc-ov ${ovp.tags ? 'text-sky-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.tags}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'tags')">▴ MA tags</button>${guideInfoBtn('ma_tag')}
             <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
           </div>
         </div>`;
@@ -7947,7 +8194,7 @@
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
       if (!plot) return;
       const id = plot.dataset.chart, bars = _priceCharts[id];
-      const m = bars ? priceChartModel(bars, priceChartRange().n) : null;
+      const m = bars ? priceChartView(bars, priceChartRange().n) : null;
       if (!m) return;
       const box = plot.getBoundingClientRect();
       const i = Math.max(0, Math.min(m.n - 1, Math.floor((ev.clientX - box.left) / box.width * m.n)));
@@ -7964,7 +8211,7 @@
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
       if (!plot || plot.contains(ev.relatedTarget)) return;
       const bars = _priceCharts[plot.dataset.chart];
-      const m = bars ? priceChartModel(bars, priceChartRange().n) : null;
+      const m = bars ? priceChartView(bars, priceChartRange().n) : null;
       const wrap = plot.closest('.price-chart');
       if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
       const cur = plot.querySelector('.pc-cursor');

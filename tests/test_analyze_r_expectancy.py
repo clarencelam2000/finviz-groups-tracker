@@ -404,3 +404,26 @@ def test_pdh_uses_yahoo_pick_day_bar_not_finviz_row():
     pdh = trades[trades["setup"] == "pdh"].iloc[0]
     assert pdh["stop"] == pytest.approx(p.low)
     assert pdh["fill"] == pytest.approx(max(b["open"].iloc[61], p.high))
+
+
+def _coil_bars(extra=()):
+    """Choppy warm-up (never tight), 8 tight bars at ~100 (coil high 100.5, low 99.9), + extra."""
+    rows = []
+    for k in range(25):
+        mid = 95 + (5 if k % 2 else -5)
+        rows.append((mid, mid + 2, mid - 2, mid))
+    for k in range(8):
+        rows.append((100.2, 100.4 + (0.1 if k == 7 else 0), 99.9, 100.2))
+    rows += list(extra)
+    return pd.DataFrame(rows, columns=["open", "high", "low", "close"])
+
+
+def test_rmvp_trigger_nearest_live_level_no_lookahead():
+    b = _coil_bars()
+    i = len(b) - 1
+    assert rx.rmvp_trigger(b, i) == (pytest.approx(100.5), pytest.approx(99.9))
+    # later bars (a breakout) must not change the read as of bar i
+    b2 = _coil_bars([(101, 112, 100.8, 111), (111, 113, 109, 112)])
+    assert rx.rmvp_trigger(b2, i) == (pytest.approx(100.5), pytest.approx(99.9))
+    # once the close is above the level, there is no level above it
+    assert rx.rmvp_trigger(b2, len(b2) - 1) is None
