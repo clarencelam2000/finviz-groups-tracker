@@ -11,10 +11,20 @@ name: Validate Data
 #
 # On failure it opens (or comments on) one issue per ET date, the same alert pattern the
 # morning/pre-close jobs use (PICKS-SESSION-GUARD), so the owner is notified by GitHub.
+#
+# FRESHNESS (2026-12-15): it also runs scripts/check_freshness.py, which flags a store that is
+# a session (or, for the bar archive, a week) older than it should be — a job that stopped
+# running. A job that never runs can't trigger this workflow, so two weekday `schedule:` runs
+# check it too. GitHub may start them hours late; that only makes an alert late, never wrong.
+# A stale store opens one "Stale data <ET date>" issue (no repeat comments) and never fails
+# the run, so it can't be confused with the shape check above.
 on:
   workflow_run:
-    workflows: ["Daily Snapshot", "Daily Picks Scrape", "Morning Status", "Pre-close Status", "Generate AI Analysis"]
+    workflows: ["Daily Snapshot", "Daily Picks Scrape", "Morning Status", "Pre-close Status", "Generate AI Analysis", "Industry Breadth"]
     types: [completed]
+  schedule:
+    - cron: '0 17 * * 1-5'   # ~12:00 ET: the 10:05 read, and Monday's bar-archive check
+    - cron: '30 3 * * 2-6'   # ~22:30 ET: the evening stores (snapshots, picks, AI, themes)
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +38,7 @@ jobs:
   validate:
     # Only data jobs that ran on the default branch (a manual run from a feature branch writes
     # nothing the app reads).
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_branch == github.event.repository.default_branch
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -69,3 +79,31 @@ jobs:
           else
             gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
           fi
+      - name: Fetch the bar archive branch
+        if: always()
+        run: git fetch --no-tags origin bars:refs/remotes/origin/bars || echo "no bars branch"
+      - name: Check data freshness
+        id: fresh
+        if: always()
+        continue-on-error: true
+        env:
+          AI_DISABLED: ${{ vars.AI_DISABLED }}
+        run: |
+          set -o pipefail
+          python scripts/check_freshness.py | tee freshness.log
+      - name: Open a stale-data issue
+        if: always() && steps.fresh.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          TITLE="Stale data $(TZ=America/New_York date +%Y-%m-%d)"
+          NUM=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq ".[] | select(.title == \"$TITLE\") | .number" | head -1)
+          if [ -n "$NUM" ]; then
+            echo "Issue #$NUM already open for today; not commenting again."
+            exit 0
+          fi
+          ERRS=$(grep '::error::' freshness.log 2>/dev/null | sed 's/::error:://' | head -20)
+          TABLE=$(sed -n '/^store /,/^check_freshness/p' freshness.log | head -30)
+          BODY=$(printf 'Some data the app reads is older than it should be. A job that writes it may have stopped running.\n\n%s\n\n```\n%s\n```\n\nRun log: %s\nRunbook: OPS.md § When a check fails' "$ERRS" "$TABLE" "$RUN_URL")
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
