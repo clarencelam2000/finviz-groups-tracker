@@ -6,7 +6,8 @@ every pick day the archive covers and writes one JSON document: per entry type, 
 paper trade on that entry did over 10 sessions against simply buying the same day's
 picks at 10:00, plus a fixed letter grade. A Claude routine writes that JSON into the
 Scoreboard view of the owner's trading cockpit page each Saturday, after
-`archive_bars.yml` has saved the week's bars.
+`archive_bars.yml` has saved the week's bars. If the archive doesn't hold the last
+completed Mon-Fri week yet, it refuses (exit 3, nothing written; `--allow-stale` overrides).
 
 Research output only: nothing here changes picks, the PWA or any pipeline CSV. The
 grades restate the numbers against a fixed rubric (GRADE_* below); they are not
@@ -754,6 +755,24 @@ def build_document(T: pd.DataFrame, S: pd.DataFrame, spy: pd.DataFrame, prev: di
     return doc
 
 
+def stale_archive_message(bars_through: str, as_of: str) -> str | None:
+    """Why the archive is too old to score on `as_of`, or None when it holds last week (FRESHNESS).
+
+    On 2026-12-13 the routine ran at 05:36 UTC and the Saturday archive job, ~15 h late,
+    landed at 05:42: the run saw bars only through Dec 4, read that as "no new bars" and
+    skipped the week in silence. Refusing makes that a visible failure instead.
+    """
+    from check_freshness import last_completed_week, week_monday  # noqa: WPS433 (no pandas needed)
+    from datetime import date as _date
+    need = last_completed_week(_date.fromisoformat(as_of))
+    have = week_monday(_date.fromisoformat(bars_through))
+    if have >= need:
+        return None
+    return (f"the bar archive ends {bars_through}, so the week of {need} isn't archived yet "
+            f"(archive_bars.yml runs Saturdays and has landed up to ~15 h late). Rerun once it "
+            f"lands, or pass --allow-stale to score the older bars anyway.")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--repo", default=str(Path(__file__).resolve().parent.parent))
@@ -764,12 +783,21 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--as-of", default=None, help="run date for the history entry (default: today, US Eastern)")
     ap.add_argument("--trades-out", default=None, help="optional pickle of the trade rows")
+    ap.add_argument("--allow-stale", action="store_true",
+                    help="score even when the archive doesn't hold last week yet (default: refuse, exit 3)")
     a = ap.parse_args(argv)
     repo = Path(a.repo)
     bars = load_bars(repo, a.bars_ref, Path(a.bars_dir) if a.bars_dir else None)
     if bars is None or len(bars) == 0:
         raise SystemExit(f"No 30-minute bars found at {a.bars_dir or a.bars_ref}; nothing written.")
     print(f"bars: {len(bars)} rows, {bars['ticker'].nunique()} tickers, {bars['date'].min()}..{bars['date'].max()}")
+    as_of = a.as_of or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    why = stale_archive_message(str(bars["date"].max()), as_of)
+    if why and not a.allow_stale:
+        print(f"::error::Scoreboard not run: {why}")
+        return 3
+    if why:
+        print(f"warning: {why} (--allow-stale)")
     picks = load_picks(repo)
     daily = fetch_daily(list(bars["ticker"].unique()) + BENCH, Path(a.cache_dir))
     T = build_trades(bars, picks, daily)
@@ -780,7 +808,6 @@ def main(argv=None):
     if a.trades_out:
         pd.to_pickle({"T": T, "S": S}, a.trades_out)
     prev = json.loads(Path(a.prev).read_text()) if a.prev and Path(a.prev).exists() else None
-    as_of = a.as_of or datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     doc = build_document(T, S, daily["SPY"], prev, as_of)
     doc["bars_through"] = str(bars["date"].max())
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
