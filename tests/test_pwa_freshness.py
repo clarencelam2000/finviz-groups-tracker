@@ -4,7 +4,7 @@ Node with a pinned clock (no browser). Skipped without `node`.
 
 Before this fix the label only knew weekends, so the Monday after Christmas (data from Thu Dec 24)
 or the Tuesday after a Monday holiday read as a red "Stale · 4d" although no session was missed.
-Also guards that the PWA's NYSE_HOLIDAYS list matches scripts/collect.py's.
+Also guards that the PWA's NYSE_HOLIDAYS list matches scripts/market_calendar.py's (collect.py re-exports it).
 """
 import ast
 import json
