@@ -1089,3 +1089,22 @@ groups they're in, like Minervini); work autonomously, surprise with something h
 
 **Next:** LEADERS-LIVE (tonight's run: schema 4, Leaders fills, check for the thin-session warning), LEADERS-TAPE (owner yes),
 LEADERS-PICKS, LEADERS-IPO.
+
+---
+
+## 2026-12-15 — Sprint board catch-up after LEADERS merge; LEADERS-LIVE started
+
+**Status:** notes-only PR open for the owner's merge (tier auto; auto-merge is not on yet, OPS.md § 4). LEADERS-LIVE waits
+on the first scheduled run with schema 4.
+
+**Landed (SPRINT only):** rows that still said "in review" but are on the default branch now say merged, checked against
+git history: LEADERS + RADAR-THIN-LAST (#548), THEME-RADAR / THEME-RADAR-INTRO / THEME-RADAR-TAB (#538), RADAR-YAHOO /
+RADAR-STALE / RADAR-TODAY-SIZE (#540), RANK-CHART-PART (#544). LEADERS-LIVE moved to in progress. OVERHEAD-2 (also "in
+review", from an older workstream) left as is: not checked here.
+
+**LEADERS-LIVE timing:** the radar step runs in `theme_breadth.yml`, triggered by `workflow_run` after Daily Picks Scrape
+succeeds. The Dec 14 run wrote `radar_recent.json` at 22:20 UTC (schema 2, 2,306 of 2,306 priced, last date 12-14). LEADERS
+merged at 02:53 UTC Dec 15, so the first run with schema 4 is Tuesday 12-15's, expected ~22:20 UTC (6:20 AM HKT Dec 16).
+
+**Next:** after that run: schema 4 in the file, Themes → Leaders filled on the live app, look for the
+`theme_radar: dropped N trailing session(s)` warning in the run log, `pwa_smoke.js` on live + Leaders/Lookup screenshots.
