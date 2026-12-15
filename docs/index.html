@@ -4240,7 +4240,17 @@
         const m = data.market;
         return Array.isArray(m.tt) && m.tt.length === data.dates.length ? { tt: m.tt, nh: m.nh || [], ok: m.tt_n || [] } : null;
       }
+      // No `market` (a waves file the producer couldn't sum, or a full file without template
+      // series): summing missing arrays would show a false "0 pass", so show nothing.
+      const ind = Object.values((data.baskets || {}).industry || {});
+      if (!ind.length || !ind.every(b => Array.isArray(b.tt) && b.tt.length === data.dates.length)) return null;
       return leaderMarketSeries(data);
+    }
+    // The radar file to read template counts from: the full file if Themes loaded a schema-4+ one,
+    // else the small waves file (an older full file in memory must not hide newer waves data).
+    function templateRadarData() {
+      const full = state.radarData;
+      return full && full.schema >= LEADERS_MIN_SCHEMA ? full : (state.radarWaves || full || null);
     }
     // Pure: one industry's last-session template count → {tt, n} or null. Waves file: `tt_now`
     // [passing, with a full read]; full file: the last values of its `tt` / `tt_n` series.
@@ -4530,8 +4540,8 @@
     function renderTodayLeadersLine() {
       const el = document.getElementById('today-leaders-line');
       if (!el) return;
-      const data = state.radarData || state.radarWaves;
-      if (!data) {
+      const data = templateRadarData();
+      if (!data || (state.radarWaves === null && !(data.schema >= LEADERS_MIN_SCHEMA))) {
         el.innerHTML = '';
         if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') renderTodayLeadersLine(); });
         return;
@@ -9231,7 +9241,7 @@
     // LEADERS-PICKS: industry → {tt, n, date} from the radar, or null (schema < 4, fewer than
     // LEADERS_MIN_NAMES members with a full read).
     function pickIndustryTemplate(industry) {
-      const data = state.radarData || state.radarWaves;
+      const data = templateRadarData();
       const t = industryTemplateNow(data, industry);
       if (!t || !(t.n >= LEADERS_MIN_NAMES)) return null;
       return { ...t, date: data.dates[data.dates.length - 1] };
@@ -9241,7 +9251,7 @@
       const el = document.getElementById('picks-list');
       if (!el) return;
       // THEME-RADAR-PICKS: the small radar_waves.json feeds the ⚡ wave chip; re-render once it lands.
-      if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(() => { if (state.tab === 'picks') renderPicks(); });
+      if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) loadRadarWaves().then(() => { if (state.tab === 'picks') renderPicks(); });
 
       // Best-effort — so a row's quick-add button (renderPickRow) knows whether a ticker is
       // already watched instead of always showing "+ Watch". See ensureWatchlistLoaded().

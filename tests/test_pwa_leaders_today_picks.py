@@ -30,19 +30,19 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const fns = eval('const LEADERS_MIN_SCHEMA = 4;'
+const fns = eval('const LEADERS_MIN_SCHEMA = 4; const state = JSON.parse(process.argv[3] || "{}");'
   + grab('    function leaderMarketSeries(', '    function loadLeadersPrefs(')
-  + ';({templateMarketSeries, industryTemplateNow})');
+  + ';({templateMarketSeries, industryTemplateNow, templateRadarData})');
 const [fn, args] = JSON.parse(process.argv[2]);
 const out = fns[fn](...args);
 console.log(JSON.stringify(out === undefined ? null : out));
 """
 
 
-def _run(fn, *args):
+def _run(fn, *args, state=None):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args)])],
+    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args)]), json.dumps(state or {})],
                        capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
 
@@ -78,6 +78,20 @@ def test_market_series_from_either_file():
     assert _run("templateMarketSeries", _waves(schema=3)) is None
     assert _run("templateMarketSeries", {**w, "market": {"tt": [1]}}) is None   # misaligned
     assert _run("templateMarketSeries", None) is None
+    # schema 4 but nothing to sum (waves file without `market`, or full file without `tt`): no false "0 pass"
+    assert _run("templateMarketSeries", {k: v for k, v in w.items() if k != "market"}) is None
+    no_tt = json.loads(json.dumps(FULL))
+    del no_tt["baskets"]["industry"]["A"]["tt"]
+    assert _run("templateMarketSeries", no_tt) is None
+
+
+def test_template_source_prefers_a_schema_4_file():
+    w = _waves()
+    old_full = {"schema": 3, "dates": DATES, "baskets": {}}
+    assert _run("templateRadarData", state={"radarData": FULL, "radarWaves": w})["schema"] == 4
+    assert "market" in _run("templateRadarData", state={"radarData": old_full, "radarWaves": w})
+    assert _run("templateRadarData", state={"radarData": old_full, "radarWaves": None})["schema"] == 3
+    assert _run("templateRadarData", state={"radarData": None, "radarWaves": None}) is None
 
 
 def test_industry_template_now_from_either_file():
