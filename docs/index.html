@@ -238,14 +238,15 @@
 
     <!-- TAB: Strength -->
     <section id="tab-strength" class="px-3 pt-3 pb-24 hidden">
-      <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
+      <div id="strength-group-toggle" class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-group="sectors">Sectors</button>
         <button class="group-toggle-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-group="industries">Industries</button>
       </div>
-      <!-- Sustained / All Green sub-toggle -->
+      <!-- Sustained / All Green / Map sub-toggle -->
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium bg-slate-600 text-white transition-colors" data-view="sustained">Sustained</button>
         <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="allgreen">All Green</button>
+        <button class="strength-view-btn flex-1 py-2 rounded-md text-sm font-medium text-slate-400 transition-colors" data-view="map">Map</button>
       </div>
       <!-- Sustained: top-N threshold picker -->
       <div id="strength-threshold-row" class="flex items-center justify-between mb-3">
@@ -256,8 +257,11 @@
           <button class="topn-btn px-3 py-1 rounded-lg text-xs font-medium text-slate-400 bg-slate-800 border border-slate-700" data-n="40">40</button>
         </div>
       </div>
+      <div id="strength-why-links">
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','sustained_strength')">ⓘ What counts as "sustained"? →</button>
       <button class="why-link block text-xs text-sky-400 mb-2 active:text-sky-300" onclick="__openHub('guide','rs_quadrant')">ⓘ What does the Leading / Lagging chip mean? →</button>
+      </div>
+      <div id="strength-map" class="hidden"></div>
       <div id="strength-breadth" class="hidden"></div>
       <div id="strength-list" class="space-y-2"></div>
     </section>
@@ -621,6 +625,7 @@
       windows: [],      // populated from deltas.csv header at load time
       sortMetric: 'perf_week',
       strengthView: 'sustained',
+      groupMap: null,   // GROUP-MAP prefs {metric, size}; loaded from GROUP_MAP_PREFS_KEY on first render
       breadthTimeframe: 'week',  // 'week' | 'month' | 'quarter' | 'half'
       momentumView: 'momentum',
       vsMarketView: 'score',
@@ -1375,6 +1380,9 @@
         { id: 'rotation_map', label: 'Rotation map', tabs: ['vsmarket'],
           oneLiner: "Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions.",
           detail: ["Up = ahead of SPY recently, right = ahead long-term; the centre lines are SPY. A full turn runs clockwise: Lagging → Emerging → Leading → Weakening.","Trail = the last 5, 10 or 20 sessions, big dot = today. Hollow dot = off the edge. A blue ring = the group has picks today.","Tap a dot to highlight its trail; tap the strip under the chart for Lookup."] },
+        { id: 'group_map', label: 'Group map', tabs: ['strength'],
+          oneLiner: "Every industry as a tile inside its sector, coloured by the window you pick: green = up or ahead, red = down or behind, deeper = bigger.",
+          detail: ["Windows: return over 1D to YTD, 1-month return minus SPY's, or how many places the week / month rank moved over 5 / 20 sessions.","Full colour = the 90th percentile of the day's spread, so one outlier doesn't wash out the rest. Size: equal tiles, or each industry's market cap.","A blue dot = the group has picks today. Tap a tile for the group, a sector name for the sector."] },
         { id: 'rs_score', label: 'RS Score (vs S&P 500)', tabs: ['picks'],
           oneLiner: "How broadly this group beats the S&P 500 across every timeframe at once, from 0 to 100%.",
           detail: ["Share of 6 timeframes (week → YTD) where the group beats SPY.","No longer shown; still an entry test for three Picks buckets."] },
@@ -5218,7 +5226,23 @@
       const breadthEl = document.getElementById('strength-breadth');
 
       // Participation and Radar moved to the Themes tab (THEME-RADAR-TAB, 2026-12-14).
-      if (!['sustained', 'allgreen'].includes(state.strengthView)) state.strengthView = 'sustained';
+      if (!['sustained', 'allgreen', 'map'].includes(state.strengthView)) state.strengthView = 'sustained';
+
+      // Map (GROUP-MAP): always industries inside their sectors, so the Sectors/Industries
+      // toggle, the top-N row, the why-links and the lists step aside.
+      const isMap = state.strengthView === 'map';
+      const mapEl = document.getElementById('strength-map');
+      ['strength-group-toggle', 'strength-why-links'].forEach(id => {
+        const e = document.getElementById(id); if (e) e.classList.toggle('hidden', isMap);
+      });
+      if (mapEl) mapEl.classList.toggle('hidden', !isMap);
+      container.classList.toggle('hidden', isMap);
+      if (isMap) {
+        threshRow.classList.add('hidden');
+        if (breadthEl) breadthEl.classList.add('hidden');
+        renderGroupMap(mapEl);
+        return;
+      }
 
       if (delta.length === 0 || snap.length === 0) {
         container.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No data available.</p>';
@@ -5387,6 +5411,242 @@
               }).join('')
           }`;
       }
+    }
+
+    // ── Group map (GROUP-MAP, 2026-12-15) ─────────────────────────────────
+    // Strength → Map: every industry as a tile inside its sector (Finviz map style), coloured by
+    // one window's number. Facts only: green = up / ahead, red = down / behind; no verdict.
+    // Pure pieces (groupMapSquarify, groupMapScale, groupMapModel, groupMapColor) are tested in
+    // Node (tests/test_pwa_group_map.py); renderGroupMap() only draws.
+    // Metric pills. src 'snap' = snapshots.csv perf (raw %); 'delta' = deltas.csv columns.
+    const GROUP_MAP_METRICS = [
+      { id: 'day',     label: '1D',  col: 'perf_day',     src: 'snap',  unit: '%',      name: 'Return today' },
+      { id: 'week',    label: '1W',  col: 'perf_week',    src: 'snap',  unit: '%',      name: 'Return, 1 week' },
+      { id: 'month',   label: '1M',  col: 'perf_month',   src: 'snap',  unit: '%',      name: 'Return, 1 month' },
+      { id: 'quarter', label: '3M',  col: 'perf_quarter', src: 'snap',  unit: '%',      name: 'Return, 3 months' },
+      { id: 'half',    label: '6M',  col: 'perf_half',    src: 'snap',  unit: '%',      name: 'Return, 6 months' },
+      { id: 'ytd',     label: 'YTD', col: 'perf_ytd',     src: 'snap',  unit: '%',      name: 'Return, year to date' },
+      { id: 'rs_month', label: 'vs SPY 1M', col: 'rs_month', src: 'delta', unit: 'pp',  name: '1-month return minus SPY’s' },
+      { id: 'rk_week_5',   label: 'Wk rank Δ5d',  col: 'rank_week_delta_5d',   src: 'delta', unit: 'places', name: 'Week rank change over 5 sessions' },
+      { id: 'rk_month_20', label: 'Mo rank Δ20d', col: 'rank_month_delta_20d', src: 'delta', unit: 'places', name: 'Month rank change over 20 sessions' },
+    ];
+    // Colour scale: full colour at this quantile of |value| across industries (so one outlier
+    // doesn't wash every other tile out); values beyond it are clamped. Display only.
+    const GROUP_MAP_COLOR_QUANTILE = 0.9;
+    // Smallest full-colour value per unit, so a flat day isn't painted as if it were a big move.
+    const GROUP_MAP_SCALE_MIN = { '%': 1, pp: 1, places: 5 };
+    const GROUP_MAP_HEIGHT_RATIO = 1.7;   // map height ÷ width (phone portrait); taller = bigger tiles, more labels fit
+    const GROUP_MAP_HEADER_PX = 15;       // sector name strip height inside each sector box
+    const GROUP_MAP_EXTREMES_N = 5;       // "Highest / Lowest" chips under the map
+    const GROUP_MAP_PREFS_KEY = 'fvt_group_map_prefs_v1';  // {metric, size} in localStorage
+
+    // Squarified treemap (Bruls et al.): items [{key, value>0}] → [{key, x, y, w, h}] filling
+    // the rectangle, biggest first, rows chosen to keep tiles near square.
+    function groupMapSquarify(items, x, y, w, h) {
+      const list = (items || []).filter(i => i && i.value > 0).sort((a, b) => b.value - a.value);
+      const total = list.reduce((s, i) => s + i.value, 0);
+      if (!(total > 0) || !(w > 0) || !(h > 0)) return [];
+      const scale = (w * h) / total;
+      const out = [];
+      let rect = { x, y, w, h };
+      const worst = (row, side) => {
+        const sum = row.reduce((a, r) => a + r.area, 0);
+        let max = -Infinity, min = Infinity;
+        row.forEach(r => { if (r.area > max) max = r.area; if (r.area < min) min = r.area; });
+        return Math.max((side * side * max) / (sum * sum), (sum * sum) / (side * side * min));
+      };
+      const place = row => {
+        const sum = row.reduce((a, r) => a + r.area, 0);
+        if (rect.w >= rect.h) {           // column on the left
+          const cw = Math.min(rect.w, sum / rect.h);
+          let yy = rect.y;
+          row.forEach(r => { const hh = r.area / cw; out.push({ key: r.key, x: rect.x, y: yy, w: cw, h: hh }); yy += hh; });
+          rect = { x: rect.x + cw, y: rect.y, w: rect.w - cw, h: rect.h };
+        } else {                          // row along the top
+          const rh = Math.min(rect.h, sum / rect.w);
+          let xx = rect.x;
+          row.forEach(r => { const ww = r.area / rh; out.push({ key: r.key, x: xx, y: rect.y, w: ww, h: rh }); xx += ww; });
+          rect = { x: rect.x, y: rect.y + rh, w: rect.w, h: rect.h - rh };
+        }
+      };
+      let row = [];
+      for (const it of list) {
+        const node = { key: it.key, area: it.value * scale };
+        const side = Math.min(rect.w, rect.h);
+        if (!row.length || worst([...row, node], side) <= worst(row, side)) row.push(node);
+        else { place(row); row = [node]; }
+      }
+      if (row.length) place(row);
+      return out;
+    }
+
+    // Full-colour value: the GROUP_MAP_COLOR_QUANTILE quantile of |v|, at least the unit's floor.
+    function groupMapScale(values, unit) {
+      const abs = (values || []).filter(v => v !== null && v !== undefined && Number.isFinite(v))
+        .map(Math.abs).sort((a, b) => a - b);
+      const floor = GROUP_MAP_SCALE_MIN[unit] ?? 1;
+      if (!abs.length) return floor;
+      const q = abs[Math.min(abs.length - 1, Math.floor(GROUP_MAP_COLOR_QUANTILE * (abs.length - 1)))];
+      return Math.max(floor, q);
+    }
+
+    // Tile colour: slate at 0, emerald up / red down, stronger toward ±scale. null → dark slate.
+    function groupMapColor(v, scale) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return 'rgb(30,41,59)';
+      const t = Math.min(1, Math.abs(v) / (scale || 1));
+      const k = Math.pow(t, 0.75);
+      const base = [51, 65, 85];
+      const end = v >= 0 ? [5, 150, 105] : [220, 38, 38];
+      const c = base.map((b, i) => Math.round(b + (end[i] - b) * k));
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+
+    // Pure model. taxonomy {sector: [industry]}; indSnap/indDelta/secSnap/secDelta = latest rows.
+    // size 'cap' = industry market cap ($B), 'equal' = one unit each. W×H in px.
+    // Returns {sectors:[{name,x,y,w,h,v,header}], tiles:[{name,sector,x,y,w,h,v}], scale, metric}.
+    function groupMapModel(taxonomy, indSnap, indDelta, secSnap, secDelta, metricId, size, W, H) {
+      const metric = GROUP_MAP_METRICS.find(m => m.id === metricId) || GROUP_MAP_METRICS[0];
+      const num = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+      const byName = rows => Object.fromEntries((rows || []).map(r => [r.name, r]));
+      const iSnap = byName(indSnap), iDelta = byName(indDelta), sSnap = byName(secSnap), sDelta = byName(secDelta);
+      const valOf = (snapMap, deltaMap, name) => {
+        const r = (metric.src === 'snap' ? snapMap : deltaMap)[name];
+        return r ? num(r[metric.col]) : null;
+      };
+      // Sector membership from the taxonomy; industries it doesn't list go under "Other".
+      const sectorOf = {};
+      Object.entries(taxonomy || {}).forEach(([sec, inds]) => (inds || []).forEach(i => { sectorOf[i] = sec; }));
+      const names = (indSnap || []).map(r => r.name).filter(Boolean);
+      const caps = names.map(n => num(iSnap[n] && iSnap[n].market_cap)).filter(c => c !== null && c > 0).sort((a, b) => a - b);
+      const medCap = caps.length ? caps[Math.floor(caps.length / 2)] : 1;
+      const weight = n => {
+        if (size !== 'cap') return 1;
+        const c = num(iSnap[n] && iSnap[n].market_cap);
+        return c !== null && c > 0 ? c : medCap;
+      };
+      const groups = {};
+      names.forEach(n => { const s = sectorOf[n] || 'Other'; (groups[s] = groups[s] || []).push(n); });
+      const secItems = Object.entries(groups).map(([s, inds]) => ({ key: s, value: inds.reduce((a, n) => a + weight(n), 0) }));
+      const secRects = groupMapSquarify(secItems, 0, 0, W, H);
+      const sectors = [], tiles = [];
+      secRects.forEach(sr => {
+        const header = sr.h >= GROUP_MAP_HEADER_PX * 2.5 && sr.w >= 36;
+        const top = header ? GROUP_MAP_HEADER_PX : 0;
+        sectors.push({ name: sr.key, x: sr.x, y: sr.y, w: sr.w, h: sr.h, header, v: valOf(sSnap, sDelta, sr.key) });
+        const items = groups[sr.key].map(n => ({ key: n, value: weight(n) }));
+        groupMapSquarify(items, sr.x, sr.y + top, sr.w, sr.h - top).forEach(t => {
+          tiles.push({ name: t.key, sector: sr.key, x: t.x, y: t.y, w: t.w, h: t.h, v: valOf(iSnap, iDelta, t.key) });
+        });
+      });
+      const scale = groupMapScale(tiles.map(t => t.v), metric.unit);
+      return { sectors, tiles, scale, metric };
+    }
+
+    // Tile label only (title / aria / peek keep the full name): the sector header already says
+    // "Utilities", so "Utilities - Regulated Gas" → "Reg Gas"; long words shortened.
+    const GROUP_MAP_ABBR = [[/ & /g, '&'], [/Services/g, 'Svcs'], [/Equipment/g, 'Equip'], [/Products/g, 'Prods'],
+      [/Management/g, 'Mgmt'], [/Manufacturers/g, 'Mfrs'], [/Distribution/g, 'Dist'], [/Communication/g, 'Comm'],
+      [/International/g, 'Intl'], [/Diversified/g, 'Div'], [/Information/g, 'Info'], [/Technology/g, 'Tech'],
+      [/Semiconductor/g, 'Semi'], [/Pharmaceutical/g, 'Pharma'], [/Development/g, 'Dev'],
+      [/Oil&Gas /g, 'O&G '], [/Regulated/g, 'Reg'], [/Medical/g, 'Med'], [/Electronic/g, 'Elec'],
+      [/Electrical/g, 'Elec'], [/Specialty/g, 'Spec'], [/Insurance/g, 'Ins'], [/Financial/g, 'Fin'],
+      [/Building/g, 'Bldg'], [/Consumer/g, 'Cons'], [/Industrial/g, 'Ind'], [/Computer/g, 'Comp'],
+      [/Healthcare/g, 'HC'], [/Entertainment/g, 'Entmt'], [/Agricultural/g, 'Ag'], [/Packaging/g, 'Pkg'],
+      [/Residential/g, 'Resid'], [/Infrastructure/g, 'Infra'], [/Telecom/g, 'Telecom']];
+    // "Family - member" names: keep a short family tag where members sit beside unrelated groups
+    // in the same sector (Banks vs Insurance "Diversified"); drop it where the sector says it.
+    const GROUP_MAP_PREFIX = { REIT: 'REIT', Insurance: 'Ins', Banks: 'Bank', Software: 'SW',
+      'Drug Manufacturers': 'Drug', 'Real Estate': 'RE' };
+    function groupMapShortName(name) {
+      let n = String(name || '');
+      const i = n.indexOf(' - ');
+      if (i > 0) {
+        const pre = GROUP_MAP_PREFIX[n.slice(0, i)];
+        n = (pre ? pre + ' ' : '') + n.slice(i + 3);
+      }
+      GROUP_MAP_ABBR.forEach(([re, to]) => { n = n.replace(re, to); });
+      return n;
+    }
+
+    function groupMapFmt(v, unit) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return '—';
+      const sign = v > 0 ? '+' : v < 0 ? '−' : '';
+      const a = Math.abs(v);
+      if (unit === 'places') return sign + Math.round(a);
+      return sign + (a >= 10 ? a.toFixed(0) : a.toFixed(1)) + (unit === '%' ? '%' : 'pp');
+    }
+
+    function loadGroupMapPrefs() {
+      let p = {};
+      try { p = JSON.parse(localStorage.getItem(GROUP_MAP_PREFS_KEY) || '{}') || {}; } catch (_) { p = {}; }
+      return {
+        metric: GROUP_MAP_METRICS.some(m => m.id === p.metric) ? p.metric : 'week',
+        size: p.size === 'cap' ? 'cap' : 'equal',
+      };
+    }
+    function saveGroupMapPrefs() {
+      try { localStorage.setItem(GROUP_MAP_PREFS_KEY, JSON.stringify(state.groupMap)); } catch (_) {}
+    }
+
+    function renderGroupMap(el) {
+      if (!el) return;
+      if (!state.groupMap) state.groupMap = loadGroupMapPrefs();
+      const ind = state.data.industries || {}, sec = state.data.sectors || {};
+      if (!(ind.snap || []).length) {
+        el.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No data available.</p>';
+        return;
+      }
+      const prefs = state.groupMap;
+      const W = Math.max(280, Math.round(el.clientWidth || el.parentElement?.clientWidth || 360));
+      const H = Math.round(W * GROUP_MAP_HEIGHT_RATIO);
+      const m = groupMapModel(state.taxonomy || {}, ind.snap, ind.delta, sec.snap, sec.delta, prefs.metric, prefs.size, W, H);
+      const unit = m.metric.unit;
+      const picked = new Set((state.picksData || []).map(r => r.group).filter(Boolean));
+      const pct = (a, tot) => (a / tot * 100).toFixed(3) + '%';
+      const pill = (cls, attr, val, label, on) =>
+        `<button class="${cls} px-2 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${on ? 'bg-slate-600 text-white' : 'text-slate-400 bg-slate-800 border border-slate-700'}" data-${attr}="${val}">${label}</button>`;
+      const metricPills = GROUP_MAP_METRICS.map(x => pill('gmap-metric', 'metric', x.id, escapeHtml(x.label), x.id === prefs.metric)).join('');
+      const sizePills = pill('gmap-size', 'size', 'equal', 'Equal', prefs.size === 'equal') + pill('gmap-size', 'size', 'cap', 'Market cap', prefs.size === 'cap');
+      const tilesHtml = m.tiles.map(t => {
+        const showVal = t.w >= 24 && t.h >= 13;
+        const nameLines = Math.floor((t.h - 4 - (showVal ? 11 : 0)) / 10);
+        const showName = t.w >= 26 && nameLines >= 1;
+        const title = `${t.name} (${t.sector}) · ${groupMapFmt(t.v, unit)}`;
+        const dot = picked.has(t.name) && t.w >= 14 && t.h >= 12
+          ? '<span class="absolute top-0.5 right-1 text-sky-300 text-[10px] leading-none" aria-hidden="true">•</span>' : '';
+        return `<button class="gmap-tile absolute overflow-hidden text-left px-0.5 py-0.5 border border-slate-900 active:opacity-70"
+            style="left:${pct(t.x, W)};top:${pct(t.y, H)};width:${pct(t.w, W)};height:${pct(t.h, H)};background:${groupMapColor(t.v, m.scale)}"
+            data-gmap-name="${escapeHtml(t.name)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">${dot}${showName
+              ? `<span class="block text-[9px] leading-[10px] text-white" style="text-shadow:0 1px 1px rgba(0,0,0,.6);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${nameLines};overflow:hidden;overflow-wrap:break-word">${escapeHtml(groupMapShortName(t.name))}</span>` : ''}${showVal
+              ? `<span class="block text-[9px] leading-[11px] font-mono text-white/90">${groupMapFmt(t.v, unit)}</span>` : ''}</button>`;
+      }).join('');
+      const outlinesHtml = m.sectors.map(s => `<div class="absolute pointer-events-none border-2 border-slate-900" style="left:${pct(s.x, W)};top:${pct(s.y, H)};width:${pct(s.w, W)};height:${pct(s.h, H)}"></div>`).join('');
+      const headersHtml = m.sectors.filter(s => s.header).map(s =>
+        `<button class="gmap-sector absolute overflow-hidden text-left px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-200 bg-slate-900 truncate active:text-sky-300"
+            style="left:${pct(s.x, W)};top:${pct(s.y, H)};width:${pct(s.w, W)};height:${GROUP_MAP_HEADER_PX}px;line-height:${GROUP_MAP_HEADER_PX}px"
+            data-gmap-sector="${escapeHtml(s.name)}" title="${escapeHtml(s.name)} · ${groupMapFmt(s.v, unit)}">${escapeHtml(s.name)} <span class="font-mono normal-case ${s.v > 0 ? 'text-emerald-400' : s.v < 0 ? 'text-red-400' : 'text-slate-500'}">${groupMapFmt(s.v, unit)}</span></button>`).join('');
+      // Highest / lowest industries on this metric (small tiles hide their labels).
+      const ranked = m.tiles.filter(t => t.v !== null).sort((a, b) => b.v - a.v);
+      const chip = t => `<button class="gmap-chip px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-[11px] text-slate-200 active:opacity-70" data-gmap-name="${escapeHtml(t.name)}">${escapeHtml(t.name)} <span class="font-mono ${t.v > 0 ? 'text-emerald-400' : t.v < 0 ? 'text-red-400' : 'text-slate-400'}">${groupMapFmt(t.v, unit)}</span></button>`;
+      const top = ranked.slice(0, GROUP_MAP_EXTREMES_N);
+      const bottom = ranked.length > GROUP_MAP_EXTREMES_N * 2 ? ranked.slice(-GROUP_MAP_EXTREMES_N).reverse() : [];
+      const asOf = (ind.snap[0] && ind.snap[0].date) || '';
+      const sw = [-1, -0.5, 0, 0.5, 1].map(f => `<span class="inline-block w-5 h-2.5" style="background:${groupMapColor(f * m.scale, m.scale)}"></span>`).join('');
+      el.innerHTML = `
+        <div class="flex gap-1 overflow-x-auto pb-1 mb-2" role="group" aria-label="Map colour">${metricPills}</div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex gap-1 items-center"><span class="text-[11px] text-slate-500 mr-1">Size</span>${sizePills}</div>
+          <button class="why-link text-xs text-sky-400 active:text-sky-300" onclick="__openHub('guide','group_map')">ⓘ How to read</button>
+        </div>
+        <div class="text-[11px] text-slate-400 mb-1.5">${escapeHtml(m.metric.name)} · ${m.tiles.length} industries${asOf ? ' · as of ' + escapeHtml(asOf.slice(5).replace('-', '/')) : ''}</div>
+        <div id="gmap-box" class="relative w-full rounded-lg overflow-hidden bg-slate-900 select-none" style="height:${H}px">${tilesHtml}${outlinesHtml}${headersHtml}</div>
+        <div class="flex items-center gap-1.5 mt-1.5 text-[10px] text-slate-500 font-mono">
+          <span>${groupMapFmt(-m.scale, unit)}</span><span class="flex">${sw}</span><span>${groupMapFmt(m.scale, unit)}</span>
+          <span class="ml-auto font-sans">${picked.size ? '<span class="text-sky-300">•</span> = has picks today' : ''}</span>
+        </div>
+        ${top.length ? `<div class="mt-3"><div class="text-[11px] text-slate-500 mb-1">Highest</div><div class="flex flex-wrap gap-1">${top.map(chip).join('')}</div></div>` : ''}
+        ${bottom.length ? `<div class="mt-2"><div class="text-[11px] text-slate-500 mb-1">Lowest</div><div class="flex flex-wrap gap-1">${bottom.map(chip).join('')}</div></div>` : ''}
+        <p class="text-[11px] text-slate-500 mt-3">Tap a tile for the group, a sector name for the sector.</p>`;
     }
 
     // ── Render: vs Market (RS vs S&P 500) ────────────────────────────────────
@@ -15638,6 +15898,29 @@
         });
         renderStrength();
       }));
+
+    // Strength → Map (GROUP-MAP): one delegated listener; the map re-renders on every pass.
+    document.getElementById('strength-map').addEventListener('click', e => {
+      const mb = e.target.closest('.gmap-metric');
+      if (mb) { state.groupMap.metric = mb.dataset.metric; saveGroupMapPrefs(); renderStrength(); return; }
+      const sb = e.target.closest('.gmap-size');
+      if (sb) { state.groupMap.size = sb.dataset.size; saveGroupMapPrefs(); renderStrength(); return; }
+      const sec = e.target.closest('[data-gmap-sector]');
+      if (sec) { openGroupPeek(sec.dataset.gmapSector, 'sectors'); return; }
+      const tile = e.target.closest('[data-gmap-name]');
+      if (tile) openGroupPeek(tile.dataset.gmapName, 'industries');
+    });
+    // Tile sizes come from the box's pixel width, so redraw when it changes (rotate, resize).
+    let _gmapResizeTimer = null, _gmapLastW = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(_gmapResizeTimer);
+      _gmapResizeTimer = setTimeout(() => {
+        const el = document.getElementById('strength-map');
+        if (state.tab !== 'strength' || state.strengthView !== 'map' || !el || el.clientWidth === _gmapLastW) return;
+        _gmapLastW = el.clientWidth;
+        renderStrength();
+      }, 150);
+    });
 
     document.querySelectorAll('.vsmarket-view-btn').forEach(btn =>
       btn.addEventListener('click', () => {

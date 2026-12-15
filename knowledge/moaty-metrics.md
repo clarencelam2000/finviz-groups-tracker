@@ -359,6 +359,15 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   thinned rather than smoothed (smoothing would show positions the group never had).
 - **User one-liner:** "Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions."
 
+## group_map
+- **Source:** client-side in `docs/index.html` (`groupMapModel`, `groupMapSquarify`, GROUP-MAP 2026-12-15).
+  Squarified treemap of the latest `industries/snapshots.csv` rows grouped by
+  `finviz_sector_industry_map.json`; colour from one of `GROUP_MAP_METRICS` (`perf_*` from
+  snapshots, `rs_month` / `rank_week_delta_5d` / `rank_month_delta_20d` from deltas). Full
+  colour at the `GROUP_MAP_COLOR_QUANTILE` (0.9) quantile of |value|, at least
+  `GROUP_MAP_SCALE_MIN` per unit. Size = equal or `market_cap`. Nothing stored.
+- **User one-liner:** "Every industry as a tile inside its sector, coloured by the window you pick: green = up or ahead, red = down or behind, deeper = bigger."
+
 ## rs_agreement
 - **Source:** `compute_rs_agreement` (`scripts/compute_deltas.py`). Sign consistency
   of RS spreads across `rs_month`, `rs_quarter`, `rs_half`. Computed as |mean(sign)|
