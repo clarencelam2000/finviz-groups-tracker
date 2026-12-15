@@ -164,4 +164,14 @@ def test_header_search_opens_groups_tickers_and_screens(static_server):
         page.locator(".qs-row").first.click()
         wait_until(page, lambda: page.locator("#strength-map").is_visible())
         assert page.evaluate("document.querySelector('.tab-btn.tab-active').dataset.tab") == "strength"
+
+        # Opened over the Guide hub: choosing a result closes the hub (review of #563).
+        page.locator("#hub-btn").click()
+        wait_until(page, lambda: page.locator("#hub-overlay").is_visible())
+        page.evaluate("window.__openQuickSearch()")
+        page.fill("#qs-input", "semic")
+        wait_until(page, lambda: "Semiconductors" in page.locator("#qs-results").inner_text())
+        page.keyboard.press("Enter")
+        wait_until(page, lambda: page.locator("#hub-overlay").is_hidden())
+        assert page.evaluate("document.querySelector('.tab-btn.tab-active').dataset.tab") == "lookup"
         browser.close()

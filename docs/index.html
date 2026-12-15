@@ -454,7 +454,7 @@
   </div>
 
   <!-- Quick search (QUICK-SEARCH): opened by #qs-btn, "/" or Ctrl/Cmd-K. -->
-  <div id="qs-overlay" class="fixed inset-0 z-50 hidden">
+  <div id="qs-overlay" class="fixed inset-0 z-[60] hidden">
     <div id="qs-backdrop" class="absolute inset-0 bg-black/60"></div>
     <div class="absolute left-0 right-0 top-0 mx-auto max-w-xl bg-slate-900 border-b border-x border-slate-700 rounded-b-2xl shadow-xl"
          style="padding-top: calc(env(safe-area-inset-top) + 0.6rem)">
@@ -6969,6 +6969,12 @@
     function quickSearchChoose(r) {
       if (!r) return;
       closeQuickSearch();
+      // Search can be opened over the Guide/What's New hub or a group sheet: close them, or the
+      // chosen screen would render underneath (a hub screen reopens the hub itself).
+      const hub = document.getElementById('hub-overlay');
+      if (hub && !hub.classList.contains('hidden') && !(r.kind === 'screen' && r.hub)) closeHub();
+      const peek = document.getElementById('peek-overlay');
+      if (peek && !peek.classList.contains('hidden')) closeGroupPeek();
       if (r.kind === 'ticker' || r.kind === 'lookup') { window.__lookupSym(r.t); return; }
       if (r.kind === 'group') {
         switchTab('lookup');
@@ -16028,6 +16034,10 @@
     document.addEventListener('keydown', e => {
       const ov = document.getElementById('qs-overlay');
       if (!ov || !ov.classList.contains('hidden')) return;
+      // Not over the chart flipper or the first-run intro (both full-screen, own keys).
+      if (document.getElementById('chart-flip')) return;
+      const intro = document.getElementById('intro-overlay');
+      if (intro && !intro.classList.contains('hidden')) return;
       const inField = e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
       if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); openQuickSearch(); }
       else if (e.key === '/' && !inField && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openQuickSearch(); }
