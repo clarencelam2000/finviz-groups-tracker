@@ -4032,7 +4032,7 @@
       const retCls = v => v > 0 ? 'text-emerald-400/90' : v < 0 ? 'text-red-400/90' : 'text-slate-400';
       // Divider where the demoted groups start (only the first time, and only if any rank above it).
       const weakSplit = sortKey !== 'name' && sortKey !== 'ret' ? shown.findIndex(r => r.weak) : -1;
-      const smallSplit = sortKey === 'lead' || sortKey === 'ret' ? shown.findIndex(r => r.small && !r.weak) : -1;
+      const smallSplit = sortKey === 'lead' || sortKey === 'ret' ? shown.findIndex(r => r.small && (sortKey === 'ret' || !r.weak)) : -1;
       const divider = txt => `<div class="radar-demote-line text-[10px] text-slate-500 pt-2 pb-1 border-b border-slate-700/50">${txt}</div>`;
       const list = shown.map((r, i) => {
         const f = r.f, isOpen = open.has(r.name);
