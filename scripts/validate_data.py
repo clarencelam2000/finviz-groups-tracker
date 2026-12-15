@@ -243,6 +243,15 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
             for key, arr in b.items():
                 if key in RADAR_SERIES_KEYS and isinstance(arr, list) and len(arr) != len(dates):
                     errs.append(f"{label}: {kind}/{name}.{key} has {len(arr)} values for {len(dates)} dates")
+    # radar_waves.json `market` (LEADERS-TAPE): industry-summed series, also indexed by position.
+    market = obj.get("market")
+    if market is not None:
+        if not isinstance(market, dict):
+            errs.append(f"{label}: market is not an object")
+        else:
+            for key, arr in market.items():
+                if not isinstance(arr, list) or len(arr) != len(dates):
+                    errs.append(f"{label}: market.{key} has {len(arr) if isinstance(arr, list) else '?'} values for {len(dates)} dates")
     return errs[:10]
 
 

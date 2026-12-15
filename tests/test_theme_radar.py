@@ -248,6 +248,24 @@ def test_waves_payload_keeps_only_burst_counts():
     assert w["coverage"] == {"symbols": 10, "priced": 9} and "names" not in w
 
 
+def test_waves_payload_carries_market_series_and_industry_tt_now():
+    p = {"schema": 4, "generated_at": "g", "coverage": None, "dates": ["2026-12-10", "2026-12-11"],
+         "baskets": {"industry": {"X": {"burst": [0, 3], "tt": [1, 2], "tt_n": [8, 9], "nh": [0, 1], "idx": [1, 2]},
+                                  "Y": {"burst": [1, 1], "tt": [0, 4], "tt_n": [5, 6], "nh": [2, 0]}},
+                     "theme": {"T": {"burst": [0, 0], "tt": [9, 9], "tt_n": [9, 9], "nh": [9, 9]}}}}
+    w = tr.waves_payload(p)
+    assert w["baskets"]["industry"]["X"] == {"burst": [0, 3], "tt_now": [2, 9]}
+    assert w["baskets"]["theme"]["T"] == {"burst": [0, 0]}          # themes overlap: never summed
+    assert w["market"] == {"tt": [1, 6], "tt_n": [13, 15], "nh": [2, 1]}
+
+
+def test_waves_payload_old_schema_has_no_market():
+    p = {"schema": 3, "generated_at": "g", "coverage": None, "dates": ["2026-12-11"],
+         "baskets": {"industry": {"X": {"burst": [1]}}}}
+    w = tr.waves_payload(p)
+    assert "market" not in w and w["baskets"]["industry"]["X"] == {"burst": [1]}
+
+
 def test_main_keeps_old_files_and_fails_on_low_coverage(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "load_baskets", lambda: {"industry": {"X": ["A", "B", "C", "D"]}})
     monkeypatch.setattr(tr, "fetch_bars", lambda syms, cache_dir=None, throttle=None: {})

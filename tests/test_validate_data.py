@@ -162,3 +162,11 @@ def test_radar_shape_flags_short_series_and_bad_dates():
 def test_radar_shape_bad_baskets_fail_cleanly():
     assert "baskets is not" in vd.check_radar_shape("r", {"dates": ["a"], "baskets": []})[0]
     assert "is not an object" in vd.check_radar_shape("r", {"dates": ["a"], "baskets": {"industry": {"A": [1]}}})[0]
+
+
+def test_radar_shape_checks_waves_market_series():
+    ok = {"dates": ["2026-12-10", "2026-12-11"], "baskets": {"industry": {"A": {"burst": [1, 2], "tt_now": [3, 9]}}},
+          "market": {"tt": [5, 6], "tt_n": [40, 41], "nh": [1, 0]}}
+    assert vd.check_radar_shape("w", ok) == []
+    bad = {**ok, "market": {"tt": [5]}}
+    assert "market.tt has 1 values for 2 dates" in vd.check_radar_shape("w", bad)[0]

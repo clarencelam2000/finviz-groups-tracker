@@ -481,13 +481,35 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
     return payload
 
 
+# radar_waves.json carries, besides each basket's burst series (Today wave line, Picks ⚡ chip):
+#   market: {tt, tt_n, nh} per session, summed over INDUSTRIES (a stock is in one industry, so no
+#           double count; themes overlap) → the Today "Trend template" line (LEADERS-TAPE);
+#   tt_now: [passing, with a full read] per industry on the last session → the Picks "TT n/m"
+#           chip (LEADERS-PICKS).
+# Only the last session per industry, not the series: the series for 145 industries would
+# triple the file (~54 → ~170 KB) for a chip that shows one number.
+WAVES_MARKET_KEYS = ("tt", "tt_n", "nh")
+
+
 def waves_payload(payload: dict) -> dict:
-    """PURE. The Today line's slice of the radar: dates, coverage and each basket's burst counts,
-    shaped like radar_recent.json so the PWA's radarFacts() reads either file."""
-    return {"schema": payload["schema"], "generated_at": payload["generated_at"],
-            "coverage": payload.get("coverage"), "dates": payload["dates"],
-            "baskets": {bt: {k: {"burst": v["burst"]} for k, v in bs.items()}
-                        for bt, bs in payload["baskets"].items()}}
+    """PURE. The Today/Picks slice of the radar: dates, coverage, each basket's burst counts
+    (shaped like radar_recent.json so radarFacts() reads either file), the industry-summed
+    template series `market` and each industry's last-session `tt_now` (schema 4+ only)."""
+    out = {"schema": payload["schema"], "generated_at": payload["generated_at"],
+           "coverage": payload.get("coverage"), "dates": payload["dates"], "baskets": {}}
+    for bt, bs in payload["baskets"].items():
+        out["baskets"][bt] = {}
+        for k, v in bs.items():
+            w = {"burst": v["burst"]}
+            if bt == BASKET_TYPE_INDUSTRY and v.get("tt") and v.get("tt_n"):
+                w["tt_now"] = [v["tt"][-1], v["tt_n"][-1]]
+            out["baskets"][bt][k] = w
+    ind = payload["baskets"].get(BASKET_TYPE_INDUSTRY, {})
+    n = len(payload["dates"])
+    if ind and all(all(len(v.get(f) or []) == n for f in WAVES_MARKET_KEYS) for v in ind.values()):
+        out["market"] = {f: [int(sum(v[f][i] for v in ind.values())) for i in range(n)]
+                         for f in WAVES_MARKET_KEYS}
+    return out
 
 
 # ── Driver ──────────────────────────────────────────────────────────────────
