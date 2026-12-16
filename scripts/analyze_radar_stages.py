@@ -103,7 +103,6 @@ def exit_trade(j: int, entry: float, stop: float, o, l, c, nb: np.ndarray, max_h
 
 def setup_triggers(o, h, l, c, e10, e21, s50) -> dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]]:
     """PURE. Per setup: (bar index, entry price, stop) arrays. Levels from the PRIOR bar."""
-    n = len(c)
     out = {}
     ph, pl = np.r_[np.nan, h[:-1]], np.r_[np.nan, l[:-1]]
     with np.errstate(invalid="ignore"):
