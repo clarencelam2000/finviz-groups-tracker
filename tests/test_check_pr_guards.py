@@ -68,3 +68,37 @@ def test_new_monthly_picks_file_compared_to_prior_month(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert g.main(["--base", base]) == 1
     assert g.main(["--base", base, "--labels", g.SCHEMA_APPROVED_LABEL]) == 0
+
+
+SW = "const CACHE = 'finviz-v{}';\n"
+REL = '{{"current": "{}", "releases": []}}'
+IDX = {"docs/index.html", "docs/releases.json", "docs/sw.js"}
+
+
+def test_cache_must_sit_above_the_base_tip():
+    """MERGE-DRIVERS: two PRs both bumping v170 → v171 merge cleanly; the second must fail."""
+    errs = g.check_release_above_base(IDX, set(), SW.format(171), SW.format(171),
+                                      REL.format("2026.12.16"), REL.format("2026.12.16.2"))
+    assert len(errs) == 1 and "Set it to 172" in errs[0]
+    assert g.check_release_above_base(IDX, set(), SW.format(171), SW.format(172),
+                                      REL.format("2026.12.16"), REL.format("2026.12.16.2")) == []
+
+
+def test_releases_current_must_sort_above_the_base_tip():
+    errs = g.check_release_above_base(IDX, set(), SW.format(1), SW.format(2),
+                                      REL.format("2026.12.16.2"), REL.format("2026.12.16"))
+    assert len(errs) == 1 and "current 2026.12.16" in errs[0]
+    # 2026.12.16.10 sorts above 2026.12.16.9 (numeric, not text)
+    assert g.check_release_above_base(IDX, set(), SW.format(1), SW.format(2),
+                                      REL.format("2026.12.16.9"), REL.format("2026.12.16.10")) == []
+
+
+def test_release_above_base_skipped_without_index_change_or_with_waiver():
+    args = (SW.format(5), SW.format(5), REL.format("2026.12.16"), REL.format("2026.12.16"))
+    assert g.check_release_above_base({"README.md"}, set(), *args) == []
+    assert g.check_release_above_base(IDX, {g.NO_RELEASE_LABEL}, *args) == []
+
+
+def test_malformed_version_does_not_crash_the_guard():
+    assert g.check_release_above_base(IDX, set(), SW.format(1), SW.format(2),
+                                      REL.format("2026.12.16"), REL.format("2026.12.16-hotfix")) == []

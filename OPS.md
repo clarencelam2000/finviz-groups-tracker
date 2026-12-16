@@ -101,6 +101,26 @@ YYYY-MM-DD"** or **"Data check failed YYYY-MM-DD"**, with the error lines and th
 
 ---
 
+## 3b. A PR shows "This branch has conflicts"
+
+Run, on the PR branch, with a clean tree:
+
+```bash
+python3 scripts/dev/merge_drivers.py sync
+```
+
+It merges the default branch in with the repo's merge drivers (MERGE-DRIVERS): What's New
+entries in `docs/releases.json`, the `docs/sw.js` CACHE bump and added markdown rows/lines
+(SPRINT, CLAUDE.md, README tables) merge without a hand. When two PRs bumped CACHE to the same
+number (a clean merge that ships no bump) it sets CACHE / `current` above default's and commits
+that. Then it runs `tests/test_guide_releases.py` and `check_pr_guards.py`. It stops on a file
+that still needs a hand (both sides rewrote the same lines; usually `docs/index.html`): fix,
+`git add`, `git commit --no-edit`, run it again, push. A `WARNING` about bullets or entries per
+date means fold or trim the What's New copy before pushing. GitHub's web "Update branch" button
+does not use the drivers. Why and the numbers: `knowledge/investigations/merge-conflicts-2026-12-16.md`.
+
+---
+
 ## 4. Turning on auto-merge (phase 2, needs the owner's yes)
 
 Phase 1 (this setup) only labels. Nothing merges by itself yet.

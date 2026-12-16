@@ -773,7 +773,7 @@
       // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
       pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, maxExt20: null, maxExt50: null, minFocus: null,
                      priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [],
-                     rsl: [], minVsSpy: null },
+                     rsl: [], minVsSpy: null, vsSpyTf: 'month' },
       pickFiltersOpen: false,   // panel expanded? session-only
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
       // expanded, matching pre-existing behavior) — the user collapses buckets manually via
@@ -1447,7 +1447,7 @@
           detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
         { id: 'vs_spy_today', label: 'vs SPY today', tabs: ['morning', 'picks'],
           oneLiner: "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment.",
-          detail: ["Morning and Pre-close: the card's day % vs the prior close minus SPY's, both from the same 10:05 or 15:30 Finviz scrape, so the two are read at the same minute.", "Picks filter: the EOD Change minus SPY's day %. Sort Morning by vs SPY: highest first. RS line chips filter on the radar's RS line highs."] },
+          detail: ["Morning and Pre-close: the card's day % vs the prior close minus SPY's, both from the same 10:05 or 15:30 Finviz scrape, so the two are read at the same minute.", "Filter (Picks and Morning): pick 1D, 1W or 1M (default 1M). 1W/1M = Finviz Perf Week/Month minus SPY's at the last close; 1D = Change minus SPY's day %. Sort Morning by vs SPY: highest first. RS line chips filter on the radar's RS line highs."] },
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks', 'morning'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Picks and Morning: RMVP +0.4 ATR = the nearest live level is 0.4 ATR above the price (− = below)."] },
@@ -2970,7 +2970,7 @@
       return tickers.map(t => {
         const r = (latestByTicker || {})[t];
         if (!r) return null;
-        return { ticker: t, date: r.date, price: pf(r.price), day: pf(r.perf_day), week: pf(r.perf_week),
+        return { ticker: t, date: r.date, price: pf(r.price), day: pf(r.perf_day), week: pf(r.perf_week), month: pf(r.perf_month),
                  sma20: _tapePctTail(r.sma20), sma50: _tapePctTail(r.sma50), sma200: _tapePctTail(r.sma200),
                  offHigh: _tapePctTail(r.dist_52w_high) };
       }).filter(Boolean);
@@ -10704,6 +10704,10 @@
     const PICK_FILTERS_KEY = 'fvt_pick_filters_v1';
     // Chip vocabulary = computePositionChips() labels + computeLaunchReady() labels.
     const PICK_FILTER_CHIPS = ['At high', 'At 20MA', 'Near 50MA', 'Coiled', 'Near high, extended', 'Overhead'];
+    // RS-TF: window choices for the "vs SPY" filter; default = PICK_FILTER_VS_SPY_TF_DEFAULT ('month').
+    const PICK_FILTER_VS_SPY_TF = { day: '1D', week: '1W', month: '1M' };
+    const PICK_FILTER_VS_SPY_TF_DEFAULT = 'month';
+    const PICK_VS_SPY_FIELD = { day: '_vsSpy', week: '_vsSpyW', month: '_vsSpyM' };
     // Pick bucket (list_category) vocabulary + display names, in the Picks All-view order.
     // PICK-FILTERS-NEXT (owner yes 2026-12-10). Not tunable — mirrors the selector's buckets.
     const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
@@ -10726,6 +10730,8 @@
         chips: Array.isArray(p.chips) ? p.chips.filter(c => PICK_FILTER_CHIPS.includes(c)) : [],
         rsl: strs(p.rsl).filter(k => k in PICK_FILTER_RSL),
         minVsSpy: (() => { const n = parseFloat(p.minVsSpy); return isFinite(n) ? n : null; })(),   // may be < 0
+        // RS-TF (2026-12-16, owner: 1M default): which window minVsSpy reads. Not counted as active.
+        vsSpyTf: p.vsSpyTf in PICK_FILTER_VS_SPY_TF ? p.vsSpyTf : PICK_FILTER_VS_SPY_TF_DEFAULT,
       };
     }
     function pickFiltersActiveCount(f) {
@@ -10774,8 +10780,10 @@
     // RS-FILTERS:
     //   rsl[]     — RS line vs SPY at a 52-week high ('high') / before price ('lead'), OR within.
     //               Ticker not in the radar (or radar not loaded) = hidden while on.
-    //   minVsSpy  — the row's day % minus SPY's, in points (r._vsSpy, set by the caller: Picks from
-    //               the EOD benchmark, Morning from the same scrape). Missing = hidden. May be < 0.
+    //   minVsSpy  — the row's % minus SPY's over f.vsSpyTf, in points. day: r._vsSpy (Picks: EOD
+    //               benchmark, Morning: same scrape); week/month: r._vsSpyW/_vsSpyM (row's Perf
+    //               Week/Month minus SPY's perf_week/month on the same date, EOD benchmark).
+    //               Missing = hidden. May be < 0.
     function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
       if (f.minDolVolM != null) {
@@ -10819,7 +10827,10 @@
         const k = pickRsLine(r.Ticker || r.ticker);
         if (!f.rsl.some(want => want === 'lead' ? k === 'lead' : !!k)) return false;
       }
-      if (f.minVsSpy != null && !(r._vsSpy != null && isFinite(r._vsSpy) && r._vsSpy >= f.minVsSpy)) return false;
+      if (f.minVsSpy != null) {
+        const vv = r[PICK_VS_SPY_FIELD[f.vsSpyTf] || '_vsSpyM'];
+        if (!(vv != null && isFinite(vv) && vv >= f.minVsSpy)) return false;
+      }
       if (f.chips.length) {
         const labels = computePositionChips(r).map(c => c.label);
         const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(r) || {}).label;
@@ -10939,8 +10950,8 @@
           ${secList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Sector (any):</span>${secList.map(sc => listBtn('sectors', sc, sc, secCounts[sc])).join('')}</div>` : ''}
           <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
           <div class="pf-rs flex items-center gap-1 flex-wrap"><span class="mr-1">RS vs SPY${rslReady || f.rsl.length ? ' (any)' : ''}:</span>${rslReady || f.rsl.length ? Object.keys(PICK_FILTER_RSL).map(k => listBtn('rsl', k, PICK_FILTER_RSL[k], (cnt._rsl || {})[k])).join('') : '<span class="text-slate-500">RS line chips arrive with the next radar run</span>'}
-            <label class="flex items-center gap-1 ml-2">Today vs SPY ≥ <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(f.minVsSpy)}" placeholder="—" onchange="__setPickFilter('minVsSpy', this.value)">pts</label></div>
-          <div class="text-[10px] text-slate-500">RS line = close ÷ SPY at a 52-week high (radar, last close) · today vs SPY = the day's % minus SPY's (Morning: same scrape) · $ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
+            <label class="flex items-center gap-1 ml-2">vs SPY <select class="${inp}" onchange="__setPickFilter('vsSpyTf', this.value)">${Object.keys(PICK_FILTER_VS_SPY_TF).map(k => `<option value="${k}"${f.vsSpyTf === k ? ' selected' : ''}>${PICK_FILTER_VS_SPY_TF[k]}</option>`).join('')}</select> ≥ <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(f.minVsSpy)}" placeholder="—" onchange="__setPickFilter('minVsSpy', this.value)">pts</label></div>
+          <div class="text-[10px] text-slate-500">RS line = close ÷ SPY at a 52-week high (radar, last close) · vs SPY = the row's % minus SPY's over 1D/1W/1M (1D on Morning: same scrape; 1W/1M: Finviz Perf Week/Month vs SPY's at the last close) · $ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
         </div></div>`;
     }
     let _pfTaxLoading = false;
@@ -12141,6 +12152,16 @@
       const spy = computeIndexRows(state.benchLatest, ['SPY'])[0];
       return spy && isFinite(spy.day) ? { date: spy.date, tickers: { SPY: { change: spy.day } } } : null;
     }
+    // Pure (RS-TF): the row's Perf Week / Perf Month minus SPY's perf_week / perf_month, in points,
+    // when the row's date matches the benchmark's (EOD). spyRow = computeIndexRows(...)[0].
+    function vsSpyMulti(r, spyRow) {
+      const out = { _vsSpyW: null, _vsSpyM: null };
+      if (!r || !spyRow || !spyRow.date || r.date !== spyRow.date) return out;
+      const w = parseFloat(r['Perf Week']), m = parseFloat(r['Perf Month']);
+      if (isFinite(w) && isFinite(spyRow.week)) out._vsSpyW = w - spyRow.week;
+      if (isFinite(m) && isFinite(spyRow.month)) out._vsSpyM = m - spyRow.month;
+      return out;
+    }
     // Card row "vs SPY today  +2.3 pts · SPY −1.3%". '' when there's no read.
     function vsSpyTodayRow(v) {
       if (!v) return '';
@@ -12425,9 +12446,10 @@
       // RS-TODAY: _vsSpy = the row's Change minus SPY's perf_day on the same date (EOD benchmark),
       // read only by the "Today vs SPY" pick filter.
       const picksBench = picksBenchToday();
+      const spyEod = computeIndexRows(state.benchLatest, ['SPY'])[0] || null;
       const displayRowsAll = displayRowsRaw.map(r => {
         const v = vsSpyToday(r.Change, r.date, picksBench);
-        return { ...r, ...deriveRiskMetrics(r, state.picksBasis), _vsSpy: v ? v.pp : null };
+        return { ...r, ...deriveRiskMetrics(r, state.picksBasis), _vsSpy: v ? v.pp : null, ...vsSpyMulti(r, spyEod) };
       });
       // Pick filters (PICK-FILTERS) — user's own criteria, applied after the basis overlay so
       // chips match what each card shows. Applies in both All and Focus.
@@ -16368,7 +16390,8 @@
         return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last'),
                               list_category: e.r0.list_category || row.list_category,
                               group: e.r0.group || row.group,
-                              _vsSpy: e.vsSpy ? e.vsSpy.pp : null } : null,
+                              _vsSpy: e.vsSpy ? e.vsSpy.pp : null,
+                              ...vsSpyMulti(row, computeIndexRows(state.benchLatest, ['SPY'])[0] || null) } : null,
                  launchLabel: e.launchReady ? e.launchReady.label : null };
       });
       const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel, e.focusScore));

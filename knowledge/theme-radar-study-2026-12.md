@@ -49,7 +49,7 @@ anything that picks today's winners. The Finviz-industry column is the check aga
 - `surge5` at 20 sessions: +2.68 / +2.08 / +1.84. Positive in both regimes, and for themes too
   (10 sessions: +1.44 over 2y, +3.69 since June).
 - The article's own fast scan (`burst_day`) fires on ~15 industries per session in our universe
-  and does not beat the baseline out of sample, matching the article's "70% fizzle". Fresh bursts
+  and does not beat the baseline out of sample on this pp measure (see § Follow-up: in R it does), matching the article's "70% fizzle". Fresh bursts
   are rarer (~1 per session) and mixed.
 - The slow scan is late, as the article says: about flat for industries, −0.81 at 10 sessions
   for themes.
@@ -149,6 +149,107 @@ about ±0.3R per trade.
 (buying every pick at the open with no setup trigger loses), group new wave −0.10R, group surge
 5+ −0.25R, stock's own burst −0.46R. Relative order is the same as the pp split.
 
+### Ported script: every burst name, tail rates, tail capture (`scripts/analyze_radar_tails.py`)
+
+The probe's first step ported into `scripts/` with tests (SPRINT THEME-RADAR-TAILS). It uses a
+different design from the probe, so the two complement each other:
+
+- **Every** name the scan points at (not the hottest one), bought at the **close** of t+1.
+- **Stop: the low of the entry session, unclamped** (`lod`, the main result). A 1-ATR stop
+  (`atr`) is the variant.
+- Exit at the stop (at the open on a gap through), on a close below the 21 EMA, or at 60
+  sessions. 0.02 ATR slippage per side, R uncapped.
+- Baseline: the same number of liquid names (59/day) ranked by 10-session return. Control: 59
+  random liquid names.
+
+`python scripts/analyze_radar_tails.py --bars-cache DIR [--picks] [--since YYYY-MM-DD]`.
+
+**Tight stops are kept as real trades (owner, 2026-12-14).** About 30% of low-of-day stops are
+under 0.25 ATR, because the name closed near its low. That is the probe-with-a-tight-stop the
+traders describe, and the big R it produces is the point, not an artefact (working agreement,
+rule 7). Two things are worth knowing about them:
+1. The result depends on the 0.02-ATR slippage charge. A stop a few cents under the entry is the
+   case where real slippage matters most.
+2. Every selection gets them, the random control too. So the edge is a scan's tail rate
+   **against the control's**, not the absolute 10R+ count.
+
+The first version of this section treated those R as "fake tails" and led with the 1-ATR stop.
+The owner corrected that, and with the low-of-day stop as the main read the fast-scan verdict
+changes (below).
+
+16 months (2025-08 → 2026-12), low-of-day stop:
+
+| Selection | Trades | Exp. R | 5R+ | 10R+ (trades / dates) | Up / down tape | Exp. R, 1-ATR stop |
+|---|---|---|---|---|---|---|
+| burst names, group burst day (fast scan) | 27,742 | −0.29 | 5.1% | 2.9% (809 / 201) | −0.20 / −0.58 | +0.01 |
+| burst names, group **fresh** burst | 1,239 | **+0.50** | **7.1%** | **4.3%** (53 / 28) | +0.57 / +0.33 | +0.21 |
+| burst names, group new wave (≤5 sessions) | 3,422 | +0.02 | 6.1% | 3.2% (110 / 51) | +0.06 / −0.08 | +0.15 |
+| burst names, group NOT bursting | 15,052 | −0.35 | 4.5% | 2.3% (349 / 180) | −0.27 / −0.59 | −0.13 |
+| leading names, group slow trigger | 2,491 | +0.19 | 5.5% | 3.2% (79 / 35) | +0.52 / −0.97 | +0.03 |
+| surge names, group surge 5+ | 2,146 | −0.31 | 4.7% | 1.7% (37 / 21) | −0.18 / −0.55 | −0.02 |
+| surge names, group surge 3+ | 5,178 | −0.02 | 5.3% | 2.4% (123 / 73) | +0.10 / −0.30 | +0.07 |
+| baseline: top 59 by 10d return | 20,001 | −0.27 | 4.9% | 2.6% (515 / 189) | −0.19 / −0.50 | −0.06 |
+| control: 59 random liquid | 19,999 | −0.08 | 4.7% | 2.4% (480 / 196) | −0.06 / −0.15 | −0.03 |
+
+**Same dates, group vs alone** (per date: mean R of burst names whose group is bursting minus
+burst names whose group isn't, averaged over dates):
+
+| Stop | Group burst day vs alone | Fresh burst vs alone |
+|---|---|---|
+| low of day | +0.08R, 10R+ 3.0% vs 2.4% | **+0.28R, 10R+ 3.4% vs 2.6%** |
+| 1 ATR | +0.17R, 10R+ 1.6% vs 0.9% | +0.05R, 10R+ 1.0% vs 1.0% |
+
+In every cell the median date difference is about 0 and only 40–51% of dates are positive. Any
+edge comes from the tail on a minority of dates, which is how a tail edge should look, and is
+also why it is fragile.
+
+Read, low-of-day stop:
+- **The plain fast scan (any group burst day) is no better than the baseline (−0.29R vs −0.27R)
+  and worse than random names (−0.08R).** Its 10R+ rate (2.9%) is only a little above random
+  (2.4%). With the 1-ATR stop it looked better than the baseline. Its verdict depends on the
+  stop, so don't lean on it.
+- **The fresh burst holds up under both stops and in both tapes:** +0.50R, 4.3% at 10R+ (1.8×
+  random). On the same dates it beats a lone burst by +0.28R with the tight stop. Its 10R+
+  trades come from 28 dates, and its per-date expectancy is +0.04R, so a handful of waves carry it.
+- The slow trigger is +0.52R in an up tape and −0.97R in a down tape. It is a regime read.
+- Volume-surge clusters show no extra tail under either stop.
+- Since June every selection is negative. Fresh burst is the exception: +0.63R, 10R+ 4.5%
+  (22 trades on 12 dates). The fast scan is −0.83R against −0.79R for the baseline.
+
+**Group tail capture** (stop-independent). A big run is a basket beating the average basket by
+25%+ trough to peak (non-overlapping).
+- Recall: share of runs where the scan fired from 20 sessions before the trough until a quarter
+  of the run was done.
+- Lift: share of fires landing in that early window ÷ the share of all basket-days that do.
+
+| Scan (industries, 68 runs) | Fires / session | Recall | Lift |
+|---|---|---|---|
+| burst day | 14.9 | 52% | 0.78 |
+| fresh burst | 1.0 | 34% | **1.21** (1.20 since June) |
+| slow trigger | 0.8 | 29% | 1.33 |
+| surge 5+ | 0.9 | 19% | 1.31 |
+| bonde 3+ | 12.8 | 47% | 0.96 |
+| baseline: top 5 by 10d return | 5.0 | 31% | 0.69 |
+
+**Picks** (`--picks`, 22,296 pick-days, 93 dates):
+
+| Picks | Exp. R (low of day) | 5R+ | 10R+ (trades / dates) | Up / down | Exp. R (1 ATR) |
+|---|---|---|---|---|---|
+| all | −0.62 | 3.4% | 1.6% (348 / 74) | −0.59 / −0.73 | −0.33 |
+| group new wave | **−0.21** | **5.5%** | **2.4%** (15 / 9) | −0.51 / +0.15 | −0.04 |
+| group surge 5+ | −0.88 | 1.0% | 0.3% (1 / 1) | −1.33 / −0.36 | −0.37 |
+| stock's own burst | −1.16 | 2.2% | 1.0% (38 / 24) | −1.16 / −1.16 | −0.49 |
+
+Buying every pick at the close is a yardstick, not the owner's entry. Within it, picks in a group's
+new wave lose least under both stops and have the highest tail rates. The tail sits on 9 dates,
+and the bucket's sign flips between tapes depending on the stop. "Group new wave" has support on
+pp, the probe and this test; "surge 5+" on pp only. The 10-year pp rerun flips the new-wave pick
+split's sign in 2018, 2020 and 2022 (PR #540 review), so it stays a fact on the card and is not a
+scoring input.
+
+Still open from the revisit list: narrow hand-picked themes, top-1 most in-play theme only,
+probe-then-add, holds past 60 sessions, and a 10-year run of this script.
+
 ### Basket pp study over 10 years (signals 2017-08 → 2026-12)
 
 10 sessions, pp vs the average group (member baskets): surge5 **+0.43** (up 0.36 / down 0.65),
@@ -159,6 +260,341 @@ Jun→Dec 2026 read. Over 10 years, crowded groups kept going on average.
 
 So over 10 years: surge5 is still the best pp rule but about a third the size; everything else
 is close to the random control.
+
+### Three-stage study over 10 years (`scripts/analyze_radar_stages.py`, THEME-RADAR-STAGES)
+
+Owner framing (2026-12-14): a group flag is **where to look**, not an entry. The money is in
+**which stock** inside the group and **when to get on**. So three questions, one trade table:
+2.2M trades, 2,307 member names (today's Finviz industry lists, so survivorship), 2017-08 → 2026-12,
+names with $50M+/day. Every trigger is its own trade (adding lots, no cooldown). Stop always on,
+exits on a close below the 10 EMA / 21 EMA / 50 SMA, or after 120 sessions. Uncapped R, 0.02 ATR
+slippage per side. Full numbers: run the script with `--json`.
+
+**Stage 1. Where to look: does a flag point at groups where more members go on to give a big
+trade?** Share of a group's members with a 3R+ / 5R+ trade entered within 20 sessions after the
+flag, minus the same share in groups with no flag in the prior 20 sessions on that date.
+
+| Flag | 3R+ flagged vs unflagged | diff | 5R+ diff | Years the 3R+ diff is positive |
+|---|---|---|---|---|
+| burst day (3+ bursting) | 19.6% vs 14.8% | **+4.8pp** | +3.2pp | **10 of 10** (+1.3 in 2021 to +9.0 in 2017) |
+| fresh burst | 18.5% vs 14.9% | **+3.6pp** | +2.7pp | **10 of 10** (+0.9 in 2020 to +11.8) |
+| 5+ volume surges | 15.6% vs 14.8% | +0.8pp | +0.1pp | 5 of 10 (−5.8 in 2021, +8.1 in 2026) |
+| slow trigger (Leading > 50%) | 14.8% vs 14.2% | +0.6pp | +0.4pp | 5 of 10 |
+| Bonde 3+ (15% in 10) | 14.9% vs 14.7% | +0.2pp | −0.1pp | 5 of 10 (positive only 2022+) |
+
+The burst flags hold as a "where to look" read every single year. Surge, slow trigger and Bonde
+only show it in 2025–2026, which is the window the earlier 2-year studies saw.
+
+**Stage 3. When to get on (setups).** Expectancy and tail per setup, 21 EMA exit:
+
+| Setup | inside a burst-day window: exp / 5R+ / 10R+ | unflagged groups: exp / 5R+ / 10R+ |
+|---|---|---|
+| prior-day-high break (stop prior low) | −0.09R / 3.3% / 1.0% | −0.08R / 3.0% / 0.9% |
+| undercut & rally of prior-day low | −0.02R / 3.9% / 1.8% | 0.00R / 3.5% / 1.5% |
+| U&R 10 EMA | 0.00R / 4.4% / 1.9% | +0.02R / 4.3% / 1.8% |
+| U&R 21 EMA | +0.04R / 4.8% / 2.0% | +0.04R / 4.9% / 2.0% |
+| U&R 50 SMA | +0.07R / 4.4% / 1.9% | +0.03R / 4.1% / 1.5% |
+| buy the close the session after the flag (old test) | −0.03R / 5.4% / 2.9% | n/a |
+
+So: **inside a flagged group, the average trade is no better than outside it.** The flag raises
+how many members give a big trade (stage 1) but does not make a random entry better. U&R setups
+carry about 1.5–2× the 10R+ rate of a prior-day-high break, flagged or not. Every setup swings by
+year: 2018 and 2022 negative everywhere (−0.2 to −0.45R), 2017/2019 strongly positive, 2025 mixed,
+2026 slightly negative so far (the full per-year table is in the JSON).
+
+Days since the flag (burst day, all setups): sessions 1–5 give 5R+ ~4.2% and 10R+ ~1.6%; sessions
+6–20 give ~3.4% / ~1.3%. Earlier is fatter.
+
+**Exits** (burst day, all setups): 10 EMA exp −0.06R, 10R+ 1.1%; 21 EMA −0.04R, 1.5%; 50 SMA
++0.01R, **1.9%**, 20R+ 0.66%. The slower the trail, the fatter the tail, with the same or better
+average.
+
+**Stage 2. Which stock** (inside burst-day windows; the same pattern shows up in unflagged groups,
+so these are stock facts, not flag facts):
+- **Distance to the MA the day before (ATR units):** 0 to +1 ATR above the 21 EMA has the fattest
+  tail (10R+ ~1.9–2.0%). Within 0.5 ATR **under** the MA is a little thinner (~1.3%). 0.5–1 ATR under
+  drops to ~0.8%, and more than 1 ATR under to ~0.3%, at a higher win rate (small wins). Same for
+  the 10 EMA.
+- **Rank in the group by 1-month return:** #1 has 10R+ 1.9% vs 1.3% for rank >10.
+- **Dollar volume:** $1B+/day 1.7% vs ~1.4% for $50–500M. Small difference.
+- **ATR(3)/ATR(14) under 0.6 (contracted):** 1.8% vs ~1.4–1.5%. Thin bucket (4% of trades).
+- **At a 52-week high the day before:** worst expectancy (−0.19R), with an ordinary tail.
+
+How to read all this: these are facts about 10 years of today's members, not a rule. The owner's
+standing call (2026-12-14) is that anything here is at most a fact on a card. No scoring change.
+
+Not done yet (THEME-RADAR-STAGES follow-ups): stage-2 features split by year, two-feature cuts
+with the worse-half / noise guard from `search_r_criteria.py`, theme baskets (industry only here),
+earnings proximity (no 10-year earnings dates on hand). The last bar (2026-12-14) was intraday
+when fetched.
+
+### Stage 2 deeper: the article's stock traits, two-feature cuts, per year (2026-12-14, run 2)
+
+Owner asked for stage 2 by year and in pairs, plus the article's traits (Martin Luk: most liquid,
+strongest 20-day RS vs peers; Qullamaggie: tightest 5-day range, close to the 10 SMA, 5%+ ADR,
+$15–50M/day is fine with wide stops; both: "linear and orderly" charts; breadth on/off; probe,
+then add on follow-through). Our best measurable versions, all as of the close before entry:
+
+- orderly / linear: `lin20` = signed R² of log close on time over 20 sessions (+1 = straight
+  rising line); `er20` = net 20-session move ÷ the sum of daily moves (1 = no back-and-forth);
+  `worst5` = worst 5-session % return in the last 20 (GOEV's −28.9% in 5 days = choppy).
+- tightness: `range5` = 5-session high−low in ATR; `x10s` = distance to the 10 SMA in ATR.
+- RS: `rs20_gap` = 20-session return minus the group median. `adr` = 20-day average (high/low − 1) %.
+- breadth: net new 52-week highs across our names the day before (> 0 = on); SPY above its 50 SMA.
+- follow-through: burst days in the group over the last 20 sessions (`gbursts20`).
+
+The trade floor dropped from $50M to **$15M/day** for this run (the article's low end). That moved
+stage 1: burst day +3.3pp (3R+), fresh burst +2.4pp, no longer positive every year (burst day
+2021 −0.4; fresh burst 2018 −0.5). Smaller names in quiet groups also produce big trades.
+
+**Method (guard against noise):** pool = trades entered inside a burst-day window (1.63M trades,
+2017-08 → 2026-12), 21 EMA exit. Every single condition (quintile cuts of each feature plus the
+owner's/article's bands) and every pair of conditions on different features (~3,700 pairs) is
+scored on the **worse chronological half** (`floor`). Noise line: the 95th percentile of the best
+floor over 10 runs with R shuffled against the features within each year: **floor 0.128R,
+10R+-rate lift 1.35×**. `years` = years the rule's expectancy beat the pool's that year.
+Pool: −0.035R, 5R+ 3.8%, 10R+ 1.44%.
+
+**Singles (inside burst-day windows):**
+
+| Condition | exp | 10R+ | years beating pool | Read |
+|---|---|---|---|---|
+| U&R of the 50 SMA | +0.09 | 1.8% | **10/10** | best single setup |
+| U&R of the 21 EMA | +0.05 | 2.0% | 9/10 | |
+| any U&R vs PDH break | +0.02 vs −0.09 | 1.8% vs 1.0% | 10/10 vs **0/10** | |
+| ADR ≥ 4.6% (Qullamaggie's 5%+) | +0.09 | 1.7% | 7/10 | worse half only +0.01 |
+| $1B+/day (Martin) | +0.01 | 1.7% | 8/10 | |
+| 0–1 ATR above the 21 EMA | +0.01 | 1.9% | 7/10 | |
+| up to 1 ATR **under** the 21 EMA | −0.02 | 1.15% | 5/10 | thinner tail, same in every under-band |
+| linear (lin20 ≥ 0.63) | −0.06 | 1.85% | **1/10** | fatter tail, worse average |
+| straight path (er20 ≥ 0.35) | −0.11 | 1.4% | 1/10 | |
+| tight 5-day range (≤ 1.6 ATR) | −0.03 | 1.5% | 6/10 | no edge alone |
+| strong vs group (rs20_gap ≥ +5.9%) | −0.02 | 1.8% | 6/10 | fatter tail, average flat |
+| #1 in group by 1-month return | −0.02 | 1.9% | 4/10 | |
+| within 4% of the 52-week high | −0.12 | 1.6% | 0/10 | |
+| $15–50M/day | −0.02 | 1.4% | 3/10 | |
+| tight stop (≤ 0.46 ATR) | −0.03 | **2.7%** | 6/10 | the tail comes with the tight stop (R math), as the owner said |
+
+The pattern across the article's traits: linear, strong-vs-peers, #1 in group and near the high
+all carry a **fatter 10R+ tail** but an equal or worse **average**, in most years. Read: those names
+run further when they work and fail as often or more. That is a fact about this 10-year sample of
+mechanical entries; the traders pick by eye on top of it.
+
+**Pairs above the noise line (floor ≥ 0.128R):** only two, both a 50 SMA U&R:
+- 50 SMA U&R **and** ≥ 0.97 ATR above the 10 SMA the day before: +0.16R both halves, 10R+ 2.7%,
+  7/10 years (14k trades). A stock still well above its 10 SMA that undercut the 50 SMA intraday.
+- 50 SMA U&R **and** the group had 7+ burst days in 20 sessions (follow-through): +0.15R both
+  halves, 9/9 years beat the pool (19k trades).
+Just under: ADR ≥ 4.6% & 21 EMA U&R (+0.13 / +0.28 by half, 7/9 years); linear 20 days & a
+−10%+ 5-day drop inside it (+0.12, 8/9 years: an orderly trend with one shakeout).
+On the tail lift (noise 1.35×) most top pairs are "tight stop & X" (2.0–2.4×), which is the stop
+size doing the work; with the stop held aside, setup × extension pairs reach ~1.8×.
+
+**Breadth on / off** (our NH−NL, today's members so it leans "on"): inside burst windows, 10R+
+1.54% on vs 1.08% off, but 21 EMA expectancy −0.03 vs −0.05 and on-minus-off is negative in 8 of
+10 years. With a 50 SMA exit: +0.04 on vs −0.07 off. SPY above its 50 SMA: same shape. The
+article's +1.58R vs −0.31R (Qullamaggie's own 730 trades) is not reproduced on mechanical
+entries; the tail part is.
+
+**Probe, then add (follow-through)**: entries 6–20 sessions after a fresh burst, by burst days in
+the group in the last 20: 1 (no follow-through) −0.11R / 10R+ 1.14%; 2–3 −0.09 / 1.33%; **4–7
+−0.01 / 1.63%**; 8+ −0.23 / 1.21% (late, crowded). 4–7 beats 1 in 6 of 10 years.
+
+Still facts, not rules: nothing here goes into scoring (owner 2026-12-14).
+
+### Probe, then add, as one position (`scripts/analyze_radar_position.py`, THEME-RADAR-POSITION)
+
+Owner yes 2026-12-14. Every test above scores each lot alone; the article's playbook is a position:
+a cheap probe with a tight stop right after the burst, cut it if the group shows no follow-through,
+add when the theme proves itself. One position per member ($15M+/day) per fresh burst, 10 years,
+26,435 positions. Settings fixed before the run (not tuned): probe = the first setup trigger
+(U&R of 21 EMA / 10 EMA / prior low / 50 SMA, or PDH break) within 5 sessions, half size; cut at
+session 10 if the group has had fewer than 3 burst days since the wave; adds = later triggers up to
+session 30 once the group has 3+ burst days, full size, max 2, each with its own stop; the whole
+position goes on a close below the 21 EMA (or 50 SMA). Variants put on different risk, so the fair
+number is **R per unit of risk** (total R ÷ total risk).
+
+| Variant | avg risk | R per unit (21 EMA exit) | R per unit (50 SMA exit) | position 10R+ |
+|---|---|---|---|---|
+| single: first trigger, full size, no cut, no adds | 1.0 | +0.043 | +0.038 | 1.4% / 1.6% |
+| probe + cut, no adds | 0.5 | +0.053 | +0.046 | 0.3% |
+| probe + adds, no cut | 1.1 | +0.043 | +0.070 | 2.3% |
+| **playbook: probe + cut + adds** | 1.0 | **+0.064** | **+0.095** | 2.0% / 1.8% |
+| adds only (no probe, wait for follow-through) | 2.6 | +0.047 | +0.076 | 6.1% (bigger size) |
+
+- The playbook earns about **1.5× (21 EMA) to 2.5× (50 SMA) the R per unit of risk** of a single
+  full-size entry, from the same waves and stocks. The cut alone does little; the cut **and** the
+  adds together do (21% of positions were cut).
+- **Not every year:** playbook beats single per unit in 4/10 years (21 EMA) and 6/10 (50 SMA). The
+  gain comes from big-theme years (2020 +0.79 vs +0.34 on the 50 SMA; 2023 +0.34 vs +0.09 on the 21 EMA). In bad
+  years it loses less (2018 −0.18 vs −0.30, 2022 −0.30 vs −0.35 on the 21 EMA). It trails in
+  2017, 2019, 2025–26.
+- **Sensitivity** (playbook, 50 SMA exit): cut at session 5 / 10 / 15 with 3 burst days → +0.082 /
+  +0.095 / +0.087; probe at a third size +0.106; 1 or 3 adds +0.084 / +0.098. But the follow-through
+  bar matters: 2 burst days → +0.04 (same as single), 4 → +0.02 to +0.04. So "3 burst days" is a
+  peak, not a plateau. 3 was set before the run, but treat the size of the edge as uncertain.
+
+Facts, not a rule (owner 2026-12-14).
+
+### Definitions, criteria and method (THEME-RADAR-MEASURES, 2026-12-14, run 3)
+
+The owner asked for group participation in several forms, better follow-through tests and better orderliness measures, with definitions written down first. Every measure below is coded once in `scripts/radar_measures.py`. The tests are in `scripts/analyze_radar_measures.py`. All values are as of a session's close, and a trade reads them at the session before entry. Nothing looks ahead.
+
+**Shared terms**
+- *ATR*: 14-session simple mean of the true range.
+- *Members*: today's Finviz list for the industry, used for every past date, so the results carry survivorship bias. *Liquid member*: 20-day average dollar volume of at least $15M.
+- *Trade*: one of the five setups from the stage study (prior-day-high break; undercut-and-rally of the prior low, 10 EMA, 21 EMA or 50 SMA). Each has its own stop and is sold on a close below the 21 EMA or 50 SMA. R is after 0.02 ATR of slippage per side and is not capped.
+- *Burst day*: a day when 3 or more liquid members of the group burst. *Wave*: a fresh burst, meaning a burst day after 20 quiet sessions.
+
+**Group participation, strength and money flow** (one value per group per day)
+
+| Name | Definition |
+|---|---|
+| `p21` | % of members closing above their 21 EMA |
+| `p50` | % of members closing above their 50 SMA |
+| `p_hi20` | % of members at a 20-session closing high |
+| `p_rs20` | % of members whose 20-session return beats SPY's |
+| `p21_chg10` | `p21` now minus `p21` 10 sessions ago (participation expanding or shrinking) |
+| `g_ret20` | 20-session return of an equal-weight basket of the members, % |
+| `g_rs20` | `g_ret20` minus SPY's 20-session return. On a single day it ranks groups exactly as `g_ret20` does, so the cross-sectional tables show the same numbers for both. |
+| `g_ext21` | % distance of the basket above its own 21 EMA |
+| `flow_up20` | Up-volume share: dollar volume on up-close days ÷ all dollar volume, over all members, last 20 sessions. Above 0.5 means more money traded on up days. |
+| `dvol_ratio` | Group dollar volume, 10-session mean ÷ 50-session mean |
+
+**Orderly vs choppy** (one value per stock per day)
+
+Why `lin20` (the signed R² of 20 log closes against time) fell short:
+- It reads closes only, so a stock that whips 3 ATR inside the day but closes on a line still scores as orderly.
+- R² mixes speed with noise. A fast, noisy run and a slow, clean drift can get the same score.
+
+The new set keeps speed and noise apart, measures them in ATR, and also looks at the bars themselves:
+
+| Name | Definition | Orderly = |
+|---|---|---|
+| `chop14` | Choppiness Index: 100 · log10(Σ true range over 14 ÷ (14-day high − 14-day low)) ÷ log10(14) | low (about 38 or less = trending, 62 or more = choppy) |
+| `line_slope` | Slope of a least-squares line through the last 20 log closes, in ATR per session | speed, not quality |
+| `line_dev` | Standard deviation of the closes around that line, in ATR | low |
+| `tr_cv` | Std ÷ mean of the true range over 20 sessions | low (even-sized bars) |
+| `big_bar` | Largest true range of the last 20 sessions ÷ ATR | low (no shock bar) |
+| `gappiness` | Mean \|open − prior close\| ÷ ATR, 20 sessions | low |
+| `ema_cross40` | Number of closes that crossed the 21 EMA in the last 40 sessions | low |
+| `above10_share` | Share of the last 20 closes above the 10 EMA | high |
+| `ll_breaks` | Share of the last 20 sessions whose low went under the lowest low of the 5 before (support breaks) | low |
+| `pullback_atr` | Deepest close below its running 20-session closing high in the last 40 sessions, in ATR | low |
+| `down_up_range` | Mean true range on down-close days ÷ on up-close days, 20 sessions | low (quiet pullback days) |
+| `down_up_vol` | Mean volume on down days ÷ on up days, 20 sessions | low |
+| `orderly` | Composite: the mean of the daily cross-sectional percentiles of the nine "low = orderly" measures above (chop14, line_dev, tr_cv, big_bar, gappiness, ema_cross40, ll_breaks, pullback_atr, down_up_range), so 1 = most orderly. Equal weights, fixed before any result was seen. A stock needs 7 of the 9 parts that day. | high |
+
+**Follow-through after a wave on day t** (answered for each later day k; one gate per test)
+
+| Gate | Followed through by the close of k when … | Thresholds tried |
+|---|---|---|
+| `bursts` | the group's burst days in [t, k], counting t, reach X (the first definition) | 2, 3, 4 |
+| `basket_up` | the basket's return from the close of t is at least X % | 2, 4, 6 |
+| `basket_rs` | that return minus SPY's over the same span is at least X pp | 1, 3, 5 |
+| `part_up` | `p21` rose at least X pp since t | 0, 10, 20 |
+| `part_level` | `p21` is at least X % | 50, 60, 70 |
+| `flow` | the up-volume share over (t, k] is at least X | 0.55, 0.60, 0.65 |
+| `basket_held_e21` | the basket has not closed below its own 21 EMA since t | — |
+| `own_up` (the stock's own) | the stock's close is at least the close of t + X × ATR(t) | 1, 2, 3 |
+| `own_new_high20` (the stock's own) | the stock has closed at or above its prior 20-session closing high since t | — |
+
+Each definition has three thresholds, so a result that holds at only one value shows up as a spike rather than a plateau.
+
+**Method**
+1. *Where to look (groups).*
+   - Outcome: for each group and date, the share of liquid members that give a 3R+ (or 5R+) trade entered in the next 20 sessions. A trade is the best of the five setups, exited on the 21 EMA.
+   - Each day, groups are split into fifths (quintiles) by each measure, so a market-wide move does not shift them. The per-date share for each fifth is averaged over dates.
+   - Reported: top fifth (Q5) minus bottom fifth (Q1), and the number of years in which Q5 beat Q1. This is done for all groups, and again for burst-day groups only, still split against all groups that day, to see whether participation adds to the radar flag.
+   - `p21` is also read on fixed levels (under 30, 30–50, 50–70, 70 or more).
+   - Caveat: a group with more stocks above their averages may simply produce more setups, so it gets more chances to land a 3R trade. Test 2 controls for this because it scores R per trade.
+2. *Which stock.*
+   - Every trade in the 3.38M-trade table gets the orderliness measures (its own stock) and its group's measures, read at the session before entry.
+   - Quintile tables (edges taken from the pool): expectancy, 5R+ and 10R+ rates, each chronological half, and per-year Q5 − Q1.
+   - Cuts: singles and pairs at the q20 and q80 extremes, plus fixed `p21` levels and the setups, ranked by the worse chronological half. The noise line is the 95th percentile of the best floor over 10 runs with R shuffled within each year.
+3. *When to add.*
+   - The probe → cut → add position from THEME-RADAR-POSITION (half-size probe within 5 sessions; cut at session 10 unless the gate holds; up to 2 full adds up to session 30 once the gate holds), run once per gate.
+   - Compared on R per unit of risk against the single full-size entry on the same waves and members, overall, by half and by year.
+
+#### Results, run 3 (2017-08 → 2026-12; files `m1/m2/m3.json`, rerun with the command in the script docstring)
+
+These are facts for the card and for our own understanding. Nothing here changes a score in the app.
+
+**1. Where to look: group measures.** Each cell is the share of a group's liquid members that give a 5R+ trade in the next 20 sessions (base rate 19.4%). Q1 is the bottom fifth of groups that day, Q5 the top fifth. "Yrs" counts the years in which Q5 beat Q1.
+
+| Measure | All groups: Q1 → Q5 | Q5 − Q1 | Yrs | Burst-day groups: Q1 → Q5 | Q5 − Q1 | Yrs |
+|---|---|---|---|---|---|---|
+| `p21` (% > 21 EMA) | 17.8 → 20.6 | +2.9pp | 8/10 | 18.5 → 20.9 | +3.7pp | 9/10 |
+| `p21_chg10` (expanding) | 18.3 → 20.4 | +2.1pp | 9/10 | 19.0 → 21.6 | +2.5pp | 8/9 |
+| `g_ext21` (basket over its 21 EMA) | 17.3 → 20.6 | +3.3pp | 8/10 | 16.9 → 21.4 | +4.5pp | 7/9 |
+| `flow_up20` (up-volume share) | 17.7 → 20.6 | +2.9pp | 9/10 | 19.4 → 20.6 | +1.9pp | 7/10 |
+| `g_ret20` (= `g_rs20` in ranks) | 17.5 → 20.2 | +2.7pp | 7/10 | 19.4 → 20.8 | +1.3pp | 4/10 |
+| `p50` | 18.0 → 20.2 | +2.1pp | 8/10 | 19.0 → 20.6 | +2.6pp | 6/10 |
+| `p_rs20` | 17.9 → 20.2 | +2.3pp | 7/10 | 20.6 → 20.6 | +0.4pp | 5/10 |
+| `p_hi20` | 18.5 → 20.3 | +1.6pp | 7/10 | 20.9 → 20.8 | +0.6pp | 4/10 |
+| `dvol_ratio` | 19.5 → 19.0 | −0.5pp | 4/10 | 20.3 → 20.0 | −0.2pp | 5/10 |
+
+- **Every participation, strength and money-flow measure points the same way, and the effect is small.** The top fifth of groups gives about 2–3pp more 5R+ names than the bottom fifth, on a ~19% base, in 7–9 of 10 years. The 3R+ line is the same shape.
+- **On burst days, participation and group extension still add.** These are the radar's own flags. `p21` (+3.7pp, 9/10 years), `g_ext21` (+4.5pp) and `p21_chg10` (+2.5pp, 8/9) all add. Raw group return, % beating SPY and % at a 20-day high add nothing once the group is bursting.
+- **Dollar-volume expansion (`dvol_ratio`) is not a where-to-look read.** It is flat to slightly negative.
+- **Levels of `p21`** (all groups): under 30% → 17.5%; 30–50 → 19.0%; 50–70 → 19.6%; 70%+ → 20.4%.
+- **Caveat:** groups with more names above their averages produce more setups, so they get more chances at a 3R+ trade. Test 2 scores R per trade, which removes that.
+
+**2. Which stock: orderliness and group measures on each trade.**
+- Pool: trades inside burst-day windows, 1.63M trades. Without a cut, expectancy is −0.035R (21 EMA exit) and +0.016R (50 SMA exit).
+- In each "low" measure (chop, crossings, support breaks, pullback depth, down/up range), Q1 is the most orderly fifth.
+
+| Measure | Expectancy Q1 → Q5 (21 EMA exit) | 10R+ % Q1 → Q5 (50 SMA exit) | Reads as |
+|---|---|---|---|
+| `chop14` | −0.08 → −0.02 (Q5 better 8/10 yrs) | 2.0 → 1.9 | trending names (low chop) have a slightly *worse* average, same tail |
+| `ema_cross40` | −0.10 → +0.01 (9/10) | 1.8 → 2.0 | names that crossed the 21 EMA often (basing on it) do better on average |
+| `ll_breaks` | −0.09 → −0.04 (9/10) | **2.7 → 1.1** | few support breaks: lower average, ~2.5× the 10R+ tail |
+| `pullback_atr` | −0.10 → −0.04 | **2.4 → 1.2** | shallow pullbacks: 2× the tail |
+| `down_up_range` | −0.03 → −0.08 | **2.4 → 1.4** | quiet down days: better average and fatter tail |
+| `line_dev` | −0.04 → −0.03 | 1.7 → 2.1 | noise around the line barely matters |
+| `line_slope` (speed) | −0.07 → −0.07 (hump in the middle) | **0.8 → 2.7** | speed drives the tail; `lin20` correlates 0.98 with it, so `lin20` was mostly measuring speed |
+| `orderly` (composite) | −0.04 → −0.08 | 1.5 → 2.3 | mixed parts pull opposite ways; not a better single number |
+| `g_ext21` (group) | −0.04 → 0.00 | 1.2 → 2.7 | strong group: fatter tail, no worse average |
+| `p21` (group) | −0.03 → −0.04 | 1.2 → 2.5 | wide participation: 2× the tail |
+
+- **What "orderly" turned out to mean in these data.** Two families behave differently:
+  - Few support breaks, shallow pullbacks and quiet down days are the traits that carry the long tail (2–2.5× the 10R+ rate). They are only partly the same as `lin20` (Spearman −0.74, −0.29, −0.40).
+  - Smooth bars and few crossings of the 21 EMA (low chop, low `ema_cross40`, low `tr_cv`) do not add tail. They come with a slightly worse average. A name sitting on its 21 EMA is where the U&R setups are cheapest.
+- **The composite `orderly` score mixes the two families, so it is not better than its best part.** Keep the parts separate.
+- **Cuts (singles and pairs ranked by the worse half).**
+  - Noise line: floor 0.115R and tail lift 1.29× (21 EMA exit); floor 0.23R and tail lift 1.28× (50 SMA exit).
+  - Above the line, the rules form one family: **a strong group** (`g_ext21` ≥ 3.8%, `g_ret20` ≥ 8.5%, `p21` ≥ 70–85%, or 7+ burst days in 20) **combined with a U&R of the 50 SMA** (also of the 21 EMA).
+  - Example: `g_ret20 ≥ 8.5 & U&R 50 SMA` has a floor of +0.18R / +0.32R (21 EMA / 50 SMA exit). That is 1,584 dates and 9/9 years better than the pool, with 10R+ at 3.8% vs 1.9%. Every member of the family loses in 2018 and 2022.
+  - The only orderliness pair above the line is `down_up_range ≤ 0.85 & p21_chg10 ≥ 29`: quiet pullbacks while group participation is jumping. Floor +0.15R (21 EMA exit), 6/10 years.
+  - The single best pair (`p21_chg10 ≤ −26 & g_ext21 ≥ 3.8`: participation dropping fast while the basket is still extended, i.e. a shakeout inside a strong group) is thin: 226 dates, negative in 2022–23. Keep it on the list, not on a card.
+
+**3. When to add: follow-through gates in the probe → cut → add position.** Each cell is R per unit of risk. "Single" is one full entry on the same waves (+0.043 with the 21 EMA exit, +0.038 with the 50 SMA exit).
+
+| Gate | 21 EMA exit | 50 SMA exit | Years > single (21 / 50) |
+|---|---|---|---|
+| `part_level ≥ 70` | **+0.069** | +0.069 | 7 / 6 |
+| `bursts ≥ 3` (the first definition) | +0.064 | **+0.095** | 4 / 6 |
+| `part_up ≥ 10` | +0.052 | +0.080 | 5 / 6 |
+| `part_up ≥ 0` | +0.053 | +0.073 | 6 / 6 |
+| `flow ≥ 0.55` | +0.058 | +0.060 | 4 / 5 |
+| `own_new_high20` (the stock's own) | +0.056 | +0.035 | 6 / 3 |
+| `basket_held_e21` | +0.050 | +0.044 | 6 / 6 |
+| `basket_up ≥ 2 / 4 / 6` | +0.037 / +0.013 / +0.005 | +0.063 / +0.046 / +0.044 | 3 / 4 (at ≥ 2) |
+| `basket_rs ≥ 1 / 3 / 5` | +0.011 / +0.015 / −0.004 | +0.030 / −0.005 / −0.023 | 4 / 4 (at ≥ 1) |
+| `own_up ≥ 1 / 2 / 3 ATR` (the stock's own) | +0.032 / +0.001 / +0.003 | +0.029 / −0.008 / +0.013 | 4 / 5 (at ≥ 1) |
+
+- **Gates built on price** (basket up X%, basket beating SPY, the stock up X ATR) **are at or below a single entry at every threshold.** Waiting for price to prove the move means the adds go on later, against stops further away, and the cut fires more often (17–37% of positions, vs 21–24% for burst days).
+- **Gates built on participation hold up across thresholds.**
+  - `part_up` at 0 / 10 / 20 gives +0.053 / +0.052 / +0.015 (21 EMA exit) and +0.073 / +0.080 / +0.049 (50 SMA exit).
+  - `part_level` at 50 / 60 / 70 rises steadily to +0.069, and both chronological halves are positive (+0.053 / +0.084).
+  - Burst days work at 3 but not at 2 or 4 (+0.044 either side). That is a spike, as found before.
+- **The stock's own new 20-day high** works with the 21 EMA exit (+0.056, 6/10 years) but not with the 50 SMA exit. The answer to the owner's "yes sure" is: it helps no more than the group's participation does.
+- **Caveat: none of the gate differences clears a noise test.** 24 gates were tried and the gaps between the top few are about 0.01–0.03R per unit. Read the table for its pattern (participation over price), not for a winner.
+
+**What the owner asked, answered in one line each**
+- *Group participation:* every definition points the same way. Wide and expanding participation (`p21`, `p21_chg10`) and an extended basket add to a burst day, both in where to look (+2.5–4.5pp more 5R+ names) and in the tail per trade (2× the 10R+ rate). Dollar-volume expansion does not.
+- *Follow-through:* participation-based follow-through (group % above the 21 EMA rising, or at 70%+) is as good as burst-day counting and smoother across thresholds. Price-based follow-through is worse than not gating at all.
+- *Orderly price action:* the earlier linearity number was mostly a speed number. The orderly traits that carry the tail are no support breaks, shallow pullbacks and quiet down days. Smooth-bar measures (choppiness index, few 21 EMA crossings) do not carry the tail.
 
 ### Why our tests may still be wrong about these traders (keep for the revisit)
 
@@ -226,6 +662,7 @@ is close to the random control.
   Leading/Mediocre/Lagging split, a chart, members by list, and a "New burst waves" strip.
   Facts only: no verdicts.
 - Lookup "Inside <industry>" shows the radar counts and the stock's own list.
+- Picks rows: display-only "⚡ wave M/D" chip when the pick's industry started a new wave in the last 5 sessions (#543, `pickWaveStart`). No scoring effect.
 
 ## Deferred (decided not to take up now)
 
@@ -234,7 +671,7 @@ is close to the random control.
 | Martin Luk's 4-list workflow (Longs/Shorts/Focus/Tracking) | Long-only; Picks Focus + Watchlist + Positions already cover Focus/Tracking/Longs | not taken up |
 | Shorts list / short setups | Owner is long-only | not taken up |
 | 0.2–0.3% risk per trade, tight-stop sizing | Sizing advice is banned in app copy | not taken up |
-| Picks chip / Focus boost for "group new wave" | Needs owner's yes (taste + scoring change) | SPRINT THEME-RADAR-PICKS |
+| Focus boost for "group new wave" (the chip shipped in #543) | Needs owner's yes (scoring change) | SPRINT THEME-RADAR-PICKS |
 | Feed radar facts to the AI brief | Next after the owner sees the view | SPRINT THEME-RADAR-AI |
 | Add `radar_recent.json` to the agent feed + `validate_data.py` | Small follow-up | SPRINT THEME-RADAR-FEED |
 | Point-in-time membership (no survivorship) | Needs dated member snapshots; starts accruing weekly now | SPRINT THEME-RADAR-PIT |
