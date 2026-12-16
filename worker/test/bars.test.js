@@ -23,6 +23,27 @@ describe('barsFromChart', () => {
     const b = barsFromChart(chart([10, null]));
     expect(b.d).toEqual(['2026-12-10']);
   });
+  it('fills a null last close from meta.regularMarketPrice on the same day (BARS-LAST-CLOSE)', () => {
+    const c = chart([10, null]);
+    c.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 3.5, regularMarketTime: Date.UTC(2026, 11, 11, 21) / 1000 };
+    const b = barsFromChart(c);
+    expect(b.d).toEqual(['2026-12-10', '2026-12-11']);
+    expect(b.c).toEqual([10, 3.5]);
+    expect(b.h[1]).toBe(4);
+  });
+  it('keeps dropping the null last bar when the quote is another day or outside the bar range', () => {
+    const other = chart([10, null]);
+    other.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 3.5, regularMarketTime: Date.UTC(2026, 11, 10, 21) / 1000 };
+    expect(barsFromChart(other).d).toEqual(['2026-12-10']);
+    const outside = chart([10, null]);
+    outside.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 9, regularMarketTime: Date.UTC(2026, 11, 11, 21) / 1000 };
+    expect(barsFromChart(outside).d).toEqual(['2026-12-10']);
+  });
+  it('never fills a null close that is not the last bar', () => {
+    const c = chart([null, 11]);
+    c.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 3.5, regularMarketTime: Date.UTC(2026, 11, 10, 21) / 1000 };
+    expect(barsFromChart(c).d).toEqual(['2026-12-11']);
+  });
   it('returns null on a malformed payload', () => {
     expect(barsFromChart({})).toBeNull();
     expect(barsFromChart({ chart: { result: [] } })).toBeNull();

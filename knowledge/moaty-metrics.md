@@ -198,13 +198,27 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   holdings or the group's leaders change. Basket is equal-weight, ETFs are mostly cap-weighted (β ≠ 1).
 - **User one-liner:** "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β)."
 
-## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15)
-- **Source:** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
-- **Formula:** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
+## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15; RS-LINE-LEAD / RS-LINE-RADAR, 2026-12-16)
+- **Source (chart):** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
+- **Formula (chart):** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
   session is a new high when its RS value is at or above every earlier one in the pull, once
-  `RS_LINE_MIN_SESSIONS` (21) values exist. Drawn on its own scale under the price chart.
-- **Limits:** one year of bars, so a "high" is a 1-year high. Price return only (no dividends).
-- **User one-liner:** "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year."
+  `RS_LINE_MIN_SESSIONS` (21) values exist. `lead` = a new RS high while the close is below its own
+  highest close so far in the pull (blue dot, "before price"). Caption and tap read show
+  `rsLineChange()` = % change of the line since the first session in view.
+- **Source (radar):** `scripts/theme_radar.py` `rs_line_flags()` over the radar's 2 years of bars for
+  ~2,300 $1B+ group members and `RS_BENCH_SYMBOL` (SPY, fetched once): name field `rsl` = % below
+  the line's 252-session high (0 = at a high), counts `rsl` / `rslp` (at a high, close not at its
+  52-week closing high) per basket, `rsl_names` {high, lead} in `radar_waves.json`.
+  Read by Themes → Leaders (toggles, dots on chips), Picks rows (chip), Today (count), Lookup.
+- **Benchmark + average (chart, RS-LINE-BENCH / RS-LINE-MA, 2026-12-16):** the strip's benchmark button
+  cycles `RS_BENCH_KINDS`: SPY, the sector SPDR (`SECTOR_ETFS`), the industry's closest ETF
+  (`basketEtfFit` best in `basket_etfs.json`), saved under `RS_BENCH_KEY`; `rsBenchChoices()` skips any
+  the symbol lacks or that is the symbol itself. Dashed line = `rsLineEma()`, EMA(`RS_LINE_EMA` 21)
+  of the line on the whole pull; caption says above/below it. The radar's facts stay vs SPY.
+- **Limits:** price return only (no dividends). The chart's high is a 1-year-pull high; the
+  radar's is a 252-session high on 2 years of data, so the two can differ for a few sessions.
+  Display only, never a Focus input.
+- **User one-liner:** "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high."
 
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
@@ -214,6 +228,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Themes → ETFs. PWA `etfBoardRows()` ranks the pill's set by close-to-close return over
   `THEME_RANK_WINDOWS` with rank change vs `THEME_RANK_BACKS` (same `basketRankSeries` as Ranks);
   vs SPY = return − SPY's; ≈ = best `etfTracks()` group. "Closest to a group" = ETFs `basketEtfFit` lists.
+- **RS line (RS-LINE-ETF, 2026-12-16, board schema 2):** `rs_facts()`: ETF close ÷ SPY close over the
+  1-year pull; `rsl` = % below the line's `BOARD_HIGH_SESSIONS` high (0 = at it), `rse` = line above its
+  EMA(21); null under `BOARD_RS_MIN_BARS` (200) values and on SPY's own row. PWA: `RS` trend label,
+  ● RS high (blue = before price: `h52` > 0, `etfRsState()`), Sort → RS high (closest to the high first).
 - **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
 - **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
 
@@ -676,6 +694,15 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Signals:** none for trading. The GUIDE entry reports preliminary research (`knowledge/atrp-run20-2026-12.md`):
   top-20% runners lagged the same-day pool, -1.55 points over 10 sessions. Facts only, no advice.
 - **User one-liner:** "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks."
+
+## pick_levels (Next-session levels — PWA Picks Focus sheet + Morning "Vs trigger", PICKS-PLUS, 2026-12-16)
+- **Source:** PWA-computed (`pickLevels()`, `morningTriggerGap()` in `docs/index.html`) from `High`, `Low`,
+  `Price`, `ATR`, `Earnings` already in `picks_latest.csv`, and `price`/`trigger`/`atr` in the Morning stores.
+  No CSV column. Trigger/stop match `scripts/collect_morning.py` `pick_levels` (pick-day High / Low).
+- **Definition:** risk ATR = (High − Low) / ATR; risk % = (High − Low) / High; to trig ATR = (High − Price) / ATR;
+  Vs trigger = (price − trigger) / ATR and %. Earnings shown when the next known date is upcoming.
+- **Signals:** none; facts the owner uses to set alerts. Copy levels = plain text, one line per stock.
+- **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check."
 
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived

@@ -419,3 +419,88 @@ def test_name_flags_template_false_skips_template_but_keeps_scans():
 def test_analyze_theme_radar_skips_the_template():
     src = (Path(__file__).resolve().parent.parent / "scripts" / "analyze_theme_radar.py").read_text()
     assert "name_flags(C, V)" not in src and src.count("template=False") >= 2
+
+
+# ── RS line vs SPY (RS-LINE-RADAR, schema 5) ────────────────────────────────
+def _bars_dict(cols, idx, vol=1e6):
+    return {s: pd.DataFrame({"close": v, "volume": np.full(len(idx), vol)}, index=idx) for s, v in cols.items()}
+
+
+def test_rs_line_high_and_before_price():
+    """LEAD: price peaked earlier but the market fell harder → RS line at a high, price isn't."""
+    n = 320
+    idx = _dates(n)
+    spy = np.r_[np.linspace(100, 130, n - 30), np.linspace(130, 100, 30)]       # SPY drops 23%
+    lead = np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 92, 30)]        # stock drops 8%
+    same = spy * 0.5                                                             # tracks SPY: flat line
+    lag = np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 60, 30)]         # drops more than SPY
+    C = pd.DataFrame({"LEAD": lead, "SAME": same, "LAG": lag}, index=idx)
+    tt = tr.trend_template(C)
+    f = tr.rs_line_flags(C, pd.Series(spy, index=idx), tt["nh"], tt["tt_ok"])
+    d = idx[-1]
+    assert bool(f["rsl"].at[d, "LEAD"]) and bool(f["rslp"].at[d, "LEAD"])
+    assert f["_rsl"].at[d, "LEAD"] == pytest.approx(0)
+    assert bool(f["rsl"].at[d, "SAME"])          # a flat line sits at its own high (≥ max)
+    assert not bool(f["rsl"].at[d, "LAG"]) and f["_rsl"].at[d, "LAG"] < -10
+    assert not f["rsl_ok"].iloc[tr.TT_YEAR - 2].any() and f["rsl_ok"].iloc[tr.TT_YEAR - 1].all()
+
+
+def test_rs_line_with_price_at_high_is_not_before_price():
+    n = 320
+    idx = _dates(n)
+    C = pd.DataFrame({"UP": _uptrend(n, 50, 150)}, index=idx)
+    tt = tr.trend_template(C)
+    f = tr.rs_line_flags(C, pd.Series(np.full(n, 100.0), index=idx), tt["nh"], tt["tt_ok"])
+    assert bool(f["rsl"].iloc[-1]["UP"]) and not bool(f["rslp"].iloc[-1]["UP"])
+
+
+def test_rs_line_none_without_bench_and_nan_on_missing_bench_day():
+    C, V = _frame(["A"], n=300)
+    assert tr.rs_line_flags(C, None) is None
+    assert "rsl" not in tr.name_flags(C, V)
+    spy = pd.Series(np.full(300, 100.0), index=C.index)
+    spy.iloc[-1] = np.nan
+    f = tr.rs_line_flags(C, spy)
+    assert not bool(f["rsl_ok"].iloc[-1]["A"]) and bool(f["rsl_ok"].iloc[-2]["A"])
+
+
+def test_payload_and_waves_carry_rs_line():
+    n = 320
+    idx = _dates(n)
+    spy = np.r_[np.linspace(100, 130, n - 30), np.linspace(130, 100, 30)]
+    cols = {"LEAD": np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 92, 30)],
+            "UP": _uptrend(n, 50, 150), "LAG": np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 60, 30)]}
+    bench = pd.DataFrame({"close": spy, "volume": np.full(n, 1e6)}, index=idx)
+    p = tr.build_payload({"industry": {"G": list(cols)}}, _bars_dict(cols, idx), sessions=20,
+                         generated_at="x", bench=bench)
+    assert p["schema"] == 5 and p["rules"]["rs_line_bench"] == "SPY"
+    row = lambda t: dict(zip(p["name_fields"], p["names"][t]))
+    assert row("LEAD")["rsl"] == 0 and row("UP")["rsl"] == 0 and row("LAG")["rsl"] <= -0.1
+    b = p["baskets"]["industry"]["G"]
+    assert b["rsl"][-1] == 2 and b["rslp"][-1] == 1
+    assert len(b["rsl"]) == 20
+    w = tr.waves_payload(p)
+    assert w["rsl_names"] == {"high": ["LEAD", "UP"], "lead": ["LEAD"]}
+    assert w["market"]["rsl"][-1] == 2 and w["market"]["rslp"][-1] == 1
+
+
+def test_payload_without_bench_leaves_rs_line_out():
+    n = 320
+    idx = _dates(n)
+    cols = {"A": _uptrend(n, 50, 150), "B": _uptrend(n, 100, 101), "C": _uptrend(n, 100, 102)}
+    p = tr.build_payload({"industry": {"G": list(cols)}}, _bars_dict(cols, idx), sessions=20, generated_at="x")
+    assert all(dict(zip(p["name_fields"], r))["rsl"] is None for r in p["names"].values())
+    assert "rsl" not in p["baskets"]["industry"]["G"] and p["rules"]["rs_line_bench"] is None
+    w = tr.waves_payload(p)
+    assert "rsl_names" not in w and "rsl" not in w["market"]
+
+
+def test_rsl_near_miss_never_rounds_to_zero():
+    flags = {"_rsl": pd.DataFrame({"A": [-0.04]}, index=[0]), "rsl": pd.DataFrame({"A": [False]}, index=[0])}
+    assert tr._rsl_field(flags, 0, "A") == -0.1
+
+
+def test_fetch_bench_failure_is_none(monkeypatch, capsys):
+    monkeypatch.setattr(tr, "fetch_one", lambda *a, **k: None)
+    assert tr.fetch_bench() is None
+    assert "RS line fields left out" in capsys.readouterr().out

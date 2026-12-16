@@ -283,6 +283,9 @@ if len(df) == 0:
 > multi-category entries, showing a stock in every section where its group qualified.
 > The Focus `focus_score` is computed independently for each `(ticker, list_category)`
 > row (same as JS, which keys the score map on `ticker + '_' + list_category`).
+> **Display note (FOCUS-DEDUP, 2026-12-16):** scoring is still per row, but the PWA's Focus *list*
+> now shows each ticker once (`focusDedupe()`, highest score kept, every bucket on the group line);
+> the All view still shows a stock under every bucket. Replay parity is on scores, unchanged.
 
 **Step 2 — Apply base display filter**
 
