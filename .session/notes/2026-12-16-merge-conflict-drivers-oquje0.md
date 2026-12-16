@@ -33,3 +33,11 @@ Rebase puts upstream's release entry on top (documented: use `sync`).
 copied from the two hand merges (59f42822 on top, ed215c3b in place). Didn't touch other sessions' PR branches.
 
 **Next / owner:** offer to run `sync` on #573/#570/#549/#545/#539 (their branches; needs a yes). Ideas MERGE-AUTOSYNC, CACHE-AUTOBUMP, CLAUDE-ROWS-TRIM in SPRINT.
+
+### Follow-up (owner: "run it on 549 and 573")
+- Ran `sync` on #573: drivers merged releases.json, CACHE 170 → 171 (the identical bump), tests + guards passed, pushed.
+- #549: first run hit a SPRINT conflict because of a bug in my review fix: on an old branch, `install` read default's
+  `.gitattributes`, found none (this PR isn't merged yet) and switched the drivers off. Hand-merged that one hunk
+  (default's 3 new rows + #549's LEADERS-LIVE Done + LOOKUP-NULL-CLOSE rows), pushed. Fixed: install keeps the block
+  when default has no `.gitattributes`; only a default `.gitattributes` without the lines turns them off. Test added.
+- #570 left alone (owner getting a separate review).

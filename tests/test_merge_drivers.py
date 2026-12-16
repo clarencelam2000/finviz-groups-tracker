@@ -388,7 +388,11 @@ def test_install_drops_the_block_when_the_repo_no_longer_names_drivers(repo):
     subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
                    capture_output=True)
     assert "merge=fvt-lines" in (r / ".git" / "info" / "attributes").read_text()
+    # The default branch drops the lines (drivers turned off in the repo).
     (r / ".gitattributes").write_text("# drivers off\n")
+    _git(r, "commit", "-qam", "drivers off")
+    _git(r, "update-ref", f"refs/remotes/origin/{md.DEFAULT_BRANCH_FALLBACK}", "HEAD")
+    (r / ".gitattributes").unlink()  # an older branch is checked out
     subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
                    capture_output=True)
     assert "fvt" not in (r / ".git" / "info" / "attributes").read_text()
