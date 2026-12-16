@@ -35,7 +35,7 @@ const fns = eval('const LEADERS_MIN_NAMES = 5; const LEADERS_MIN_SCHEMA = 4; con
   + grab('    function radarName(', '    // "How the theme unfolds"')
   + grab('    function leaderPass(', '    function loadLeadersPrefs(')
   + grab('    let _pickRsl = ', '    function pickIndustryTemplate(')
-  + ';({rsLineState, leaderPass, leaderEligible, leaderSeriesKey, leaderGroups, leaderMarketSeries, templateMarketSeries, pickRsLine})');
+  + ';({rsLineAvailable, rsLineState, leaderPass, leaderEligible, leaderSeriesKey, leaderGroups, leaderMarketSeries, templateMarketSeries, pickRsLine})');
 const [fn, args] = JSON.parse(process.argv[2]);
 const out = fns[fn](...args);
 console.log(JSON.stringify(out === undefined ? null : out));
@@ -66,7 +66,7 @@ NAMES = {
     "NEW": _n(None, None, None, 0, None),  # under a year of prices
 }
 FULL = {
-    "schema": 5, "dates": DATES, "name_fields": FIELDS, "names": NAMES,
+    "schema": 5, "dates": DATES, "name_fields": FIELDS, "names": NAMES, "rules": {"rs_line_bench": "SPY"},
     "baskets": {"industry": {
         "Semiconductors": {"members": ["LEAD", "BOTH", "OFF", "NEW"], "tt": [2, 3], "tt_n": [3, 3], "nh": [0, 1],
                            "rsl": [1, 2], "rslp": [0, 1]},
@@ -211,8 +211,18 @@ def test_leaders_hide_rs_line_toggles_on_a_schema_4_file(server):
         page.wait_for_selector(".leader-tog[data-k='nh']")
         assert page.locator(".leader-tog[data-k='rsl']").count() == 0
         page.wait_for_selector(".leader-chip")                 # the saved RS-line screen didn't empty the list
+        page.click(".leader-choice[data-key='rsMin'][data-v='70']")   # any save keeps the RS-line toggle
+        saved = json.loads(page.evaluate("localStorage.getItem('fvt_leaders_prefs_v1')"))
+        assert saved["scr"]["rsl"] is True and saved["scr"]["rsMin"] == 70
         assert not errors, errors
         b.close()
+
+
+def test_rs_line_available_needs_the_schema_and_spy():
+    assert _run("rsLineAvailable", FULL) is True
+    assert _run("rsLineAvailable", {**FULL, "rules": {"rs_line_bench": None}}) is False   # SPY didn't load
+    assert _run("rsLineAvailable", {**FULL, "schema": 4}) is False
+    assert _run("rsLineAvailable", None) is False
 
 
 def test_picks_chip_and_today_line_from_waves(server):

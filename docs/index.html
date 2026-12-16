@@ -4873,6 +4873,11 @@
       if (scr.rslp && rsLineState(f) !== 'lead') return false;
       return true;
     }
+    // Pure: does this radar file carry the RS line (schema 5 field, and SPY loaded on that run)?
+    function rsLineAvailable(data) {
+      return !!data && (data.schema || 0) >= RS_LINE_MIN_SCHEMA && (data.name_fields || []).includes('rsl')
+        && !!(data.rules && data.rules.rs_line_bench);
+    }
     // Pure: a stock's RS line read from its radar name row → 'lead' (RS line at a 52-week high, the
     // close isn't at its own, and the template's year of prices is there), 'high', or null.
     function rsLineState(f) {
@@ -5107,10 +5112,11 @@
       }
       const seg = (cls, attr, val, label, on) => `<button class="${cls} flex-1 py-1 rounded-md text-xs font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
       const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
-      // RS line toggles only once the radar carries the field; a saved RS-line screen on an older
-      // file is switched off so it can't empty the list.
-      const rsLineOk = (data.schema || 0) >= RS_LINE_MIN_SCHEMA && (data.name_fields || []).includes('rsl');
-      if (!rsLineOk) { scr.rsl = false; scr.rslp = false; }
+      // RS line toggles only once the radar carries the field and SPY loaded on that run. On a
+      // file without it a saved RS-line screen is ignored (eff), not cleared, so it comes back
+      // with the next file that has it.
+      const rsLineOk = rsLineAvailable(data);
+      const eff = rsLineOk ? scr : { ...scr, rsl: false, rslp: false };
       const tog = (k, label) => `<button class="leader-tog shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border ${scr[k] ? 'bg-emerald-700 border-emerald-500 text-white' : 'border-slate-600 text-slate-400'}" data-k="${k}">${label}</button>`;
       const choice = (key, label, arr, fmt) => `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">${label}</span>${arr.map(v => pill('leader-choice', 'v', v, v ? fmt(v) : 'Any', scr[key] === v).replace('data-v=', `data-key="${key}" data-v=`)).join('')}</div>`;
       const screenCard = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3 mb-2">
@@ -5123,12 +5129,12 @@
         </div>`;
       const top = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-kind', 'kind', 'industry', 'Industries', st.kind === 'industry')}${seg('leader-kind', 'kind', 'theme', 'Finviz themes', st.kind === 'theme')}</div>`;
       const modeBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-mode', 'mode', 'groups', 'By group', st.mode === 'groups')}${seg('leader-mode', 'mode', 'stocks', 'Stocks', st.mode === 'stocks')}</div>`;
-      const anyOn = scr.ttMin || scr.newMax || scr.nh || scr.burst || scr.bonde || scr.surge || scr.rsMin || scr.offHigh || scr.dvMin || scr.rsl || scr.rslp;
+      const anyOn = eff.ttMin || eff.newMax || eff.nh || eff.burst || eff.bonde || eff.surge || eff.rsMin || eff.offHigh || eff.dvMin || eff.rsl || eff.rslp;
       const members = radarMemberIndex(data);
       const allNames = Object.keys(data.names || {});
       const passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
-        .filter(x => x.f && leaderPass(x.f, scr)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
-      const eligibleAll = allNames.filter(sym => leaderEligible(radarName(data, sym), scr)).length;
+        .filter(x => x.f && leaderPass(x.f, eff)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
+      const eligibleAll = allNames.filter(sym => leaderEligible(radarName(data, sym), eff)).length;
       const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
       let body = '';
       // CHART-FLIP-MORE: Stocks → every passing stock by RS; By group → the groups' passing stocks in the list's order.
@@ -5159,9 +5165,9 @@
             ${shown.length < passing.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${passing.length}</button>` : ''}
           </div>`;
       } else {
-        const key = leaderSeriesKey(scr);
+        const key = leaderSeriesKey(eff);
         const sort = st.sort === 'rising' && !key ? 'count' : st.sort;
-        const rows = leaderSort(leaderGroups(data, st.kind, scr, st.back), sort);
+        const rows = leaderSort(leaderGroups(data, st.kind, eff, st.back), sort);
         const shown = st.showAll ? rows : rows.slice(0, RADAR_LIST_MAX);
         leaderFlip = chartFlipDeckButton('leaders', rows.flatMap(r => r.pass.map(x => chartFlipStockItem(x.sym, escapeHtml(r.name)))),
           `Leaders by ${st.kind === 'theme' ? 'theme' : 'industry'}`);
