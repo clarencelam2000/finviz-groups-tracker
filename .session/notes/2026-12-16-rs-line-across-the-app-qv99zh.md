@@ -32,3 +32,6 @@ year of prices (else just "high"); chip/dot colours teal = high, blue = before p
 
 **Next:** RS-LINE-LIVE; ideas RS-LINE-BENCH (RS vs the sector/closest ETF on the chart), RS-LINE-STUDY.
 Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks (not committed).
+
+### Review fixes (same PR)
+- Reviewer subagent: no correctness bugs; two edge cases fixed: RS toggles now hidden when the radar run didn't load SPY (`rsLineAvailable` checks `rules.rs_line_bench`), and an older radar file no longer wipes a saved RS-line toggle (screen uses `eff`, saved prefs untouched). Review comment posted on PR #565.
