@@ -7,6 +7,8 @@
 ## Board
 
 ### 🔴 Backlog
+- **NAV-HISTORY-VIEWS** (idea) — carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
+- **SINCE-LAST-PICKS** (idea) — add Picks to the Since-you-last-looked card (tickers new to the picks since that date). Needs the monthly picks history file (`data/picks/history/`), one extra fetch; display only.
 - **MORNING-LIVE** (idea, ask owner first) — a "Check now" button on Morning that refreshes each card's price / Vs trigger from worker `/bars` between the 10:05 and 15:30 reads (display only; status stays the server's). Cost: ~60 Yahoo calls through the worker per tap (edge-cached 15 min).
 - **RMVP-PICKS** — show the nearest live RMVP level on Picks / Morning rows without opening a chart (today it's only on charts + Lookup "This stock"). Needs the level per pick ticker: cheapest is to compute `rmvp.rmvp_levels` in `price_history.fetch_price_reads` (same Yahoo 1y payload as ATRP) into a DERIVED json beside `atrp_latest.json`. Touches the picks pipeline, so owner-tier review. Display only.
 - **RMVP-TICKET** — offer the RMVP level / coil low as a trigger / stop choice on the Morning trade ticket (today: prior-day High / Low). Owner's trading call on whether and how to default; see `knowledge/rmvp-study-2026-12.md` for what the R study measured.
@@ -710,6 +712,8 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **NAV-HISTORY** (2026-12-16) — browser history: Back goes to the previous tab / Lookup result and closes an open sheet (chart flipper, search, group sheet, Guide) instead of leaving the app; `#<tab>`, `#lookup/<TICKER>`, `#lookup/<kind>/<group>` deep links open there.
+- **SINCE-LAST** (2026-12-16) — Today "Since you last looked": SPY move, tape then → now, top 10 industries by 1-month rank in / out, biggest climbers, % above 21EMA and trend-template count, between your last visit's data date and today's. ✕ hides it until newer data.
 - **PICKS-PLUS** (2026-12-16) — Picks/Morning: Focus lists each stock once (FOCUS-DEDUP, both buckets on the group line, scoring unchanged); Focus "Next-session levels" sheet with Copy levels (PICK-LEVELS); Morning "Vs trigger" row (MORNING-TRIG-GAP); Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend-template count) on Picks and Morning, live SPY/QQQ on Morning (MARKET-STRIP).
 - **BARS-LAST-CLOSE** (2026-12-16) — worker `/bars`: after the close Yahoo sends the day's bar with a null close; filled from `meta.regularMarketPrice` (same day, inside the bar's high/low), so evening charts include the pick day's candle.
 - **RS-LINE-RADAR / RS-LINE-LEAD** (2026-12-16) — RS line vs SPY across the radar's ~2,300 stocks (radar schema 5: `rsl`, counts `rsl`/`rslp`, waves `rsl_names`): Leaders toggles "RS line high" / "RS high before price" with group counts + Δ, dots on chips, Picks row chip, Today count, Lookup line, chart-flip facts. Price chart RS strip: blue dots for RS highs before price, the line's % vs SPY in the caption and the tap read.
