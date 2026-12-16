@@ -109,11 +109,13 @@ const fs = require('fs');
   }
 
   if (SMOKE_DEEP) {
-    await p.click('.tab-btn[data-tab="lookup"]');
+    await p.click('.tab-btn[data-tab="lookup"]').catch(() => {});
     for (const q of LOOKUP_QUERIES) {
       const before = errs.length;
-      await p.fill('#ticker-input', q);
-      await p.click('#ticker-submit');
+      try {
+        await p.fill('#ticker-input', q, { timeout: 5000 });
+        await p.click('#ticker-submit', { timeout: 5000 });
+      } catch (e) { console.log(`lookup "${q}" could not search: ${e.message.split('\n')[0]}`); problems++; continue; }
       await p.waitForTimeout(LOOKUP_SETTLE_MS);
       const empty = await p.$eval('#lookup-result', e => e.innerText.trim().length < 20).catch(() => true);
       if (empty) { console.log(`lookup "${q}" rendered nothing`); problems++; }
