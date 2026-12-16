@@ -22,6 +22,10 @@ bench-json 404s from RS-TODAY (files appear after tomorrow's 10:05 run; CI doesn
   docs/CLAUDE.md rows. Tests: `tests/test_pwa_nav_history.py` (4 Node + 2 Playwright), `tests/test_pwa_since_last.py`
   (3 Node + 1 Playwright).
 
+**Review (subagent, PR comment posted):** fixed 2 bugs (unreplayable Lookup text pushed an entry; group sheet / Guide link
+ran doGroupLookup before switchTab → bare #lookup + extra entry) and 4 nits (stale async push, re-tapping the shown tab,
+300 ms sheet close swallowing Back, lagging side file showing N → N). CI all green after the fix.
+
 **Decided myself:** 1-month rank for "top 10" (the month is the swing horizon; week too noisy, YTD reset in Jan);
 card shows even after one session (closable); Back from the very first entry still exits (can't trap it without
 breaking Back entirely).
