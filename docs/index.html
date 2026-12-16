@@ -11579,7 +11579,13 @@
       if (btn) btn.addEventListener('click', () => {
         const txt = pickLevelsText(levels, asOf);
         const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy levels'; }, 1500); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => {});
+        // No clipboard (old browser, permission denied): show the text to copy by hand.
+        const fallback = () => {
+          if (box.querySelector('.pick-levels-text')) return;
+          btn.parentElement.insertAdjacentHTML('afterend', `<pre class="pick-levels-text mt-2 w-full text-[0.65rem] text-slate-300 whitespace-pre-wrap select-all">${escapeHtml(txt)}</pre>`);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
+        else fallback();
       });
     }
 
@@ -11685,7 +11691,8 @@
       if (lastBench) asOf = `close ${fmtD(lastBench)}`;
       if (live) {
         const entries = TAPE_INDEX_TICKERS.map(t => _barsCache[t]);
-        if (entries.some(e => !e)) {
+        // Not loaded or still in flight (a chart may have started it): wait on it, then patch.
+        if (entries.some(e => !e || e.status === 'loading')) {
           Promise.all(TAPE_INDEX_TICKERS.map(t => loadBars(t))).then(() => refreshMarketStrip('morning'));
         } else if (entries.every(e => e.status === 'ok')) {
           const rows = TAPE_INDEX_TICKERS.map((t, i) => marketIdxFromBars(t, entries[i].bars)).filter(Boolean);
