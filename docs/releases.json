@@ -1,6 +1,36 @@
 {
-  "current": "2026.12.15.11",
+  "current": "2026.12.16.5",
   "releases": [
+    {
+      "version": "2026.12.16.5",
+      "date": "2026-12-16",
+      "title": "Since you last looked, Back button, Picks levels",
+      "tag": "feature",
+      "tab": "today",
+      "notes": [
+        "Today: Since you last looked shows what changed since your last visit: SPY, the tape, top 10 industries in and out, climbers.",
+        "Back now goes to the previous tab or Lookup and closes an open sheet; links like …/#lookup/NVDA open that stock.",
+        "Picks: Focus lists each stock once; a stock whose group is in two buckets shows both on its group line.",
+        "Picks: Focus has Next-session levels: trigger (day's high), stop (day's low), risk in ATR and %, and Copy levels.",
+        "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
+        "Fixes: charts in the evening now include that day's candle."
+      ]
+    },
+    {
+      "version": "2026.12.16.4",
+      "date": "2026-12-16",
+      "title": "RS line highs, benchmarks and 21EMA",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price; Today counts them market-wide.",
+        "Picks: rows, Morning, Watch and Positions cards show RS line high or RS high before price when the RS line vs SPY is at a 52-week high.",
+        "Morning: cards show vs SPY today (the day's % minus SPY's, read in the same scrape) and can sort by it.",
+        "Picks: Filters add RS line high / before price and Today vs SPY ≥ N points (Morning too).",
+        "Lookup: the RS strip marks highs before price in blue, draws its 21EMA, and can measure vs the sector or group ETF (tap SPY).",
+        "Themes: the ETF board marks each ETF's RS line vs SPY (above its 21EMA, at a 1-year high); Positions: Details shows each trade vs SPY."
+      ]
+    },
     {
       "version": "2026.12.15.11",
       "date": "2026-12-15",
@@ -11,7 +41,7 @@
         "Themes: new ETFs view ranks ~200 ETFs by 1W/1M/3M return with rank change, 21EMA/50/200-day flags, % off high and vs SPY.",
         "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
-        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, your RMVP pivots and MA tags. Yahoo splits fixed.",
+        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, RMVP pivots, MA tags incl. undercuts. Splits fixed.",
         "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
         "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
       ]

@@ -175,6 +175,16 @@ SCREENER_BASE = "https://finviz.com/screener.ashx"
 WATCHLIST_TICKERS_PATH = "/watchlist-tickers"
 WATCHLIST_TICK_PATH = "/watchlist/tick"
 
+# RS-TODAY (2026-12-16): index ETFs scraped in their OWN request on every morning / pre-close
+# run, so the PWA can show each card's move vs SPY at the same moment (stock change - SPY
+# change, both from this scrape) instead of mixing a 10:05 stock read with a live SPY quote.
+# Written to the DERIVED `data/picks/sessions/<session>_bench.json` (overwritten each run, not
+# a ground-truth CSV), never to the session store. Keep equal to the PWA's TAPE_INDEX_TICKERS.
+# Why a separate request: the Finviz screener drops ETFs from a `t=` list that also holds
+# stocks (checked 2026-12-16: `t=NVDA,SPY` returns NVDA only; `t=SPY,QQQ` returns both).
+# Never fatal: a failed bench scrape writes no file and the PWA shows no "vs SPY" row.
+MORNING_BENCH_TICKERS = ("SPY", "QQQ")
+
 
 # ---------------------------------------------------------------------------
 # Pure helpers
@@ -206,12 +216,42 @@ def build_ticker_url(config: dict, tickers: list, offset: int = 1, block: str = 
     return url
 
 
+def bench_store_path(session: str) -> Path:
+    """`data/picks/sessions/<session>_bench.json` (RS-TODAY)."""
+    return SESSIONS_DIR / f"{session}_bench.json"
+
+
+def build_bench_payload(quotes: list, date: str, session: str, collected_at: str) -> "dict | None":
+    """Pure: index quotes -> the `<session>_bench.json` payload, or None when no index row
+    has a usable Change. `change` is Finviz's day % (e.g. "-1.27%" -> -1.27) vs the prior
+    close; `price` the last price. Only MORNING_BENCH_TICKERS are kept."""
+    out = {}
+    for q in quotes or []:
+        t = str(q.get("Ticker") or "").strip().upper()
+        if t not in MORNING_BENCH_TICKERS or t in out:
+            continue
+        chg = _to_float(q.get("Change"))
+        if chg is None:
+            continue
+        out[t] = {"change": chg, "price": _to_float(q.get("Price"))}
+    if not out:
+        return None
+    return {"date": date, "session": session, "collected_at": collected_at, "tickers": out}
+
+
+def missing_tickers(requested: list, quotes: list) -> list:
+    """Pure: requested tickers with no quote row (order kept, case-insensitive)."""
+    got = {str(q.get("Ticker") or "").strip().upper() for q in quotes or []}
+    return [t for t in requested if str(t).strip().upper() not in got]
+
+
 def _batched(items: list, size: int) -> list:
     """Split items into consecutive chunks of at most `size`."""
     return [items[i:i + size] for i in range(0, len(items), size)]
 
 
-def fetch_ticker_quotes(page, tickers: list, config: dict, block: str = "morning") -> list:
+def fetch_ticker_quotes(page, tickers: list, config: dict, block: str = "morning",
+                        retry_missing: bool = True) -> list:
     """Fetch quote rows for `tickers` via a named screener config block, batched.
 
     Chunks `tickers` into MORNING_BATCH_SIZE-sized batches, and within each batch
@@ -255,6 +295,15 @@ def fetch_ticker_quotes(page, tickers: list, config: dict, block: str = "morning
             if len(rows) < probe_picks.PAGE_SIZE:
                 break
             offset += probe_picks.PAGE_SIZE
+    # The screener drops ETFs from a `t=` list that also holds stocks (2026-12-16: `t=NVDA,SPY`
+    # returns NVDA only). Ask once more for whatever came back missing, on its own: a watched or
+    # held ETF then gets its quote. A ticker Finviz genuinely has no row for stays missing.
+    if retry_missing:
+        missing = missing_tickers(tickers, all_rows)
+        if missing and len(missing) < len(tickers):
+            print(f"  {len(missing)} ticker(s) missing from the screener rows; asking for them "
+                  f"on their own: {', '.join(missing[:10])}{' ...' if len(missing) > 10 else ''}")
+            all_rows.extend(fetch_ticker_quotes(page, missing, config, block=block, retry_missing=False))
     return all_rows
 
 
@@ -929,9 +978,17 @@ def main() -> None:
         )
         page = ctx.new_page()
         quotes = fetch_ticker_quotes(page, tickers, config, block=WIDE_SCRAPE_BLOCK)
+        # RS-TODAY: SPY/QQQ in their own request, right after (never fatal).
+        try:
+            bench_quotes = fetch_ticker_quotes(page, list(MORNING_BENCH_TICKERS), config,
+                                               block=WIDE_SCRAPE_BLOCK, retry_missing=False)
+        except Exception as exc:
+            print(f"  WARNING: index scrape failed ({exc}); no vs SPY read this run.", file=sys.stderr)
+            bench_quotes = []
         browser.close()
 
     collected_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    bench = build_bench_payload(bench_quotes, today_str, session, collected_at)
 
     # OR-FLAG (issue #453): today's first 30-minute candle (09:30–10:00 ET) from Yahoo,
     # fetched after the scrape so the bar has closed. Never fatal — a missing candle just
@@ -953,6 +1010,18 @@ def main() -> None:
         else session_store_paths(session)
     )
     print(f"Wrote {len(rows)} rows to {store_path} and {latest_path}.")
+    bench_path = bench_store_path(session)
+    try:  # never fatal: a bench write failure must not skip the watchlist tick below
+        if bench:
+            bench_path.write_text(json.dumps(bench, indent=1) + "\n", encoding="utf-8")
+            moves = ", ".join("%s %+.2f%%" % (t, v["change"]) for t, v in bench["tickers"].items())
+            print(f"Wrote {bench_path} ({moves}).")
+        elif bench_path.exists():
+            # An old file would pair yesterday's SPY with today's cards; drop it.
+            bench_path.unlink()
+            print(f"  WARNING: no index quotes; removed stale {bench_path}.", file=sys.stderr)
+    except OSError as exc:
+        print(f"  WARNING: index read not written ({exc}).", file=sys.stderr)
 
     # P2: tick the watchlist TTL once the store write has succeeded. Reached only on
     # a real (non-dry-run) trading-day run past the emptiness guard, so `rows` is

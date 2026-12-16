@@ -146,6 +146,7 @@
 
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
+      <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-radar-line"></div>
       <div id="today-leaders-line"></div>
@@ -508,6 +509,11 @@
     // WS3b pre-close status (issue #268). Same provisional store family as morning, keyed
     // (date, ticker), session=pre_close — a ~15:30 ET last-half-hour read of the same setups.
     const PRECLOSE_URL  = `${BASE}/picks/sessions/pre_close_latest.csv`;
+    // RS-TODAY (2026-12-16): SPY/QQQ day % scraped in the same run as each session store
+    // (scripts/collect_morning.py MORNING_BENCH_TICKERS → <session>_bench.json, DERIVED). Lets a
+    // card show its move vs SPY at the same moment. Missing file (before its first run) → no row.
+    const MORNING_BENCH_URL  = `${BASE}/picks/sessions/morning_bench.json`;
+    const PRECLOSE_BENCH_URL = `${BASE}/picks/sessions/pre_close_bench.json`;
     // AI-WALLET-PWA: month-to-date Gemini spend, rebuilt by generate_ai.py every run from
     // ai_run_log.jsonl (see scripts/CLAUDE.md § AI spend controls). Not date-keyed like the AI
     // JSON above — one file, always current-month, refreshed on pull-to-refresh only.
@@ -610,6 +616,71 @@
     const PINNED_KEY = 'fvg_lookup_pinned';
     const RECENT_MAX = 8; // max unpinned recents; pinned items do not count against this
 
+    // NAV-HISTORY (2026-12-16): browser history for tabs and Lookup results, so the phone's
+    // Back button / gesture goes back a screen (and closes an open sheet) instead of leaving
+    // the app, and a URL like #lookup/NVDA or #picks opens straight there.
+    // Hashes: #<tab> · #lookup/<TICKER> · #lookup/<industries|sectors|themes>/<group name>.
+    // NAV_TABS must list every data-tab id (tests/test_pwa_nav_history.py checks).
+    const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'ai', 'lookup', 'picks', 'morning', 'positions'];
+    const NAV_GROUP_KEYS = ['industries', 'sectors', 'themes'];
+    let _navRouting = false; // true while Back/Forward replays a route: switchTab/doLookup must not push
+    let _navCurrent = null;  // hash of the entry on screen (popstate already moved the URL)
+
+    // Pure: route → hash. route = {tab} | {sym} | {group, key}.
+    function navHashFor(route) {
+      if (!route) return '';
+      if (route.sym) return '#lookup/' + encodeURIComponent(String(route.sym).toUpperCase());
+      if (route.group && NAV_GROUP_KEYS.includes(route.key)) {
+        return '#lookup/' + route.key + '/' + encodeURIComponent(route.group);
+      }
+      return NAV_TABS.includes(route.tab) ? '#' + route.tab : '';
+    }
+
+    // Pure: hash → route, or null for anything this app didn't write (left alone).
+    function navParse(hash) {
+      const h = String(hash || '').replace(/^#/, '');
+      if (!h) return null;
+      const parts = h.split('/');
+      let dec;
+      try { dec = parts.map(decodeURIComponent); } catch (e) { return null; }
+      if (parts.length === 1) return NAV_TABS.includes(dec[0]) ? { tab: dec[0] } : null;
+      if (dec[0] !== 'lookup') return null;
+      if (parts.length === 2) {
+        const sym = dec[1].trim().toUpperCase();
+        return /^[A-Z0-9][A-Z0-9.\-^=]{0,14}$/.test(sym) ? { tab: 'lookup', sym } : null;
+      }
+      if (parts.length >= 3 && NAV_GROUP_KEYS.includes(dec[1])) {
+        const group = dec.slice(2).join('/').trim();
+        return group ? { tab: 'lookup', group, key: dec[1] } : null;
+      }
+      return null;
+    }
+
+    // Pure: push a new entry, replace the current one, or do nothing. A Lookup result replaces
+    // the bare #lookup entry that switchTab('lookup') just pushed for it (one Back = one screen).
+    function navStep(currentHash, nextHash) {
+      if (!nextHash || nextHash === currentHash) return null;
+      if (currentHash === '#lookup' && nextHash.startsWith('#lookup/')) return 'replace';
+      return 'push';
+    }
+
+    function navPush(hash) {
+      if (_navRouting) return;
+      const route = navParse(hash);
+      if (!route) return; // e.g. "nvda tsla" typed in Lookup: Back couldn't replay it, so no entry
+      // A Lookup result that lands after an await (doLookup loads theme names first) while
+      // another tab is on screen must not push a stale entry.
+      if (route.tab === 'lookup' && hash !== '#lookup' && state.tab !== 'lookup') return;
+      // location.hash is '' on a fresh start: compare against the screen we know we're on, so
+      // tapping the tab already shown adds no entry.
+      const step = navStep(location.hash || _navCurrent, hash);
+      if (!step) return;
+      try {
+        history[step === 'replace' ? 'replaceState' : 'pushState']({ nav: hash }, '', hash);
+      } catch (e) { return; }
+      _navCurrent = hash;
+    }
+
     // Colloquial aliases for Finviz group names (Idea 6, planning/lookup-search-enhancements.md).
     // Add entries here when a common alias is found not to resolve via exact/fuzzy match.
     // Pairs: alias (lowercase) → exact Finviz name.
@@ -667,6 +738,7 @@
       atrpData: null,    // atrp_latest.json {date, tickers:{T:{atrp,avg50,ratio,streak,base_pre}}}; null = not loaded/failed
       morningData: null, // rows from picks/sessions/morning_latest.csv (WS3); null = not yet loaded
       preCloseData: null, // rows from picks/sessions/pre_close_latest.csv (WS3b, #268); null = not loaded
+      morningBench: null, preCloseBench: null, // RS-TODAY: <session>_bench.json; false = missing
       // WS3b (#268): which session read the Morning tab shows. Resolved to the freshest
       // available read on each render until the user toggles (morningViewUserSet). Governs
       // the picks confirmation list only — the watchlist section stays on the morning feed.
@@ -675,6 +747,8 @@
       // Session-only, resets to 'picks' on reload — the picks confirmation read is the tab's
       // primary job, watchlist is the user's opt-in radar.
       morningSubtab: 'picks',
+      pickLevelsOpen: false,   // PICK-LEVELS sheet open (session-only)
+      pickLevelsAll: false,    // PICK-LEVELS: show every row, not the top PICK_LEVELS_SHOWN
       morningViewUserSet: false,
       // Morning tab sort/filter (owner decision 2026-09-03). Status-bucket grouping (Triggered
       // -> Gapped/Reclaimed -> Failed breakout -> Setting up -> Invalidated -> No quote) ALWAYS
@@ -684,7 +758,7 @@
       // the same "ATR from LoD" entry-quality metric already on every card; 'rel_volume' can
       // additionally go cross-bucket via morningSortScope. Session-only, resets on reload —
       // same convention as morningView/morningSubtab.
-      morningSort: 'focus',       // 'az' | 'focus' | 'atr_lod' | 'rel_volume'
+      morningSort: 'focus',       // 'az' | 'focus' | 'atr_lod' | 'rel_volume' | 'vs_spy' (RS-TODAY)
       // Only read when morningSort === 'rel_volume'. 'bucket' (default) keeps the status
       // grouping and just reorders within each bucket like the other three sort modes;
       // 'global' flattens ALL buckets into one Rel-volume-ranked list (no section headers,
@@ -696,7 +770,8 @@
       // Morning tabs, persisted in localStorage (PICK_FILTERS_KEY). AND between groups, OR within
       // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
       pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, maxExt20: null, maxExt50: null, minFocus: null,
-                     priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [] },
+                     priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [],
+                     rsl: [], minVsSpy: null },
       pickFiltersOpen: false,   // panel expanded? session-only
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
       // expanded, matching pre-existing behavior) — the user collapses buckets manually via
@@ -868,7 +943,7 @@
       themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' | 'etfs' (saved, RADAR_PREFS_KEY)
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
       leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, showAll: false,
-                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false } },
+                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false } },
       themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
@@ -1053,6 +1128,11 @@
     // LEADERS-PICKS (owner yes 2026-12-15): Picks rows show "TT n/m" = the row's industry has n of
     // its m largest stocks (with a year of prices) passing the template, from radar_waves.json
     // `tt_now`. Hidden when m < LEADERS_MIN_NAMES. Display only, not a Focus score input.
+    // RS-LINE-RADAR (2026-12-16): radar schema that added each stock's RS line vs SPY (name field
+    // `rsl` = % below the line's 52-week high, 0 = at a high; counts rsl / rslp; waves
+    // `rsl_names` {high, lead}). "Before price" = RS line at a high while the close is not at its
+    // own 52-week closing high. Leaders screen toggles, Picks chip, Today line and Lookup read it.
+    const RS_LINE_MIN_SCHEMA = 5;
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1360,18 +1440,21 @@
         { id: 'basket_etfs', label: 'Closest ETFs', tabs: ['themes', 'lookup'],
           oneLiner: "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β).",
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
-        { id: 'rs_line', label: 'RS line', tabs: ['lookup'],
-          oneLiner: "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year.",
-          detail: ["RS line = daily close ÷ SPY's close on the same day; only its shape matters, not its level. Dots start after 21 sessions, so the first weeks of the year can't all be highs.", "From the same Yahoo daily bars as the chart (one year), so a high means a 1-year high. Can reach a new high while the price is still below its own high."] },
+        { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
+          oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
+          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
+        { id: 'vs_spy_today', label: 'vs SPY today', tabs: ['morning', 'picks'],
+          oneLiner: "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment.",
+          detail: ["Morning and Pre-close: the card's day % vs the prior close minus SPY's, both from the same 10:05 or 15:30 Finviz scrape, so the two are read at the same minute.", "Picks filter: the EOD Change minus SPY's day %. Sort Morning by vs SPY: highest first. RS line chips filter on the radar's RS line highs."] },
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops extending after a close 1.5 average ranges above it, or 1 below the coil low. Levels within 0.3% merge. The 2 most recent show; stale after 65 sessions."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
-          oneLiner: "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally).",
-          detail: ["Tag: low between the MA and 0.25 ATR above it, close above the MA. Your locked tag spec (Oct 5).", "U&R: depth = deepest low under the MA in those days, in ATR; stop = that low − 0.1 ATR. Solid when 0.25–1.0 ATR deep (your trigger band, marked unproven), faint outside it. Tap a day to read it."] },
+          oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
+          detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
         { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
           oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
-          detail: ["Return = close to close over 1W, 1M or 3M (5, 21 or 63 sessions); rank 1 = best within the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening."] },
+          detail: ["Return = close to close over 1W, 1M or 3M; rank 1 = best in the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening.", "RS = its RS line vs SPY above (green) or below (red) its 21EMA. ● = that line at a 1-year high; blue = before price."] },
         { id: 'etf_rotation', label: 'ETF rotation chart', tabs: ['themes'],
           oneLiner: "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks.",
           detail: ["RS = ETF close ÷ SPY close. Across = 100 × its 10-day EMA ÷ its 40-day average. Up = 100 × that ratio ÷ the ratio 5 sessions earlier. 100 is the line on both.", "Quadrants: Leading (right, up), Weakening (right, down), Lagging (left, down), Improving (left, up). An open version of a relative rotation graph, not the licensed RRG formula."] },
@@ -1483,6 +1566,9 @@
         { id: 'run_rank', label: '1mo run rank', tabs: ['picks'],
           oneLiner: "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks.",
           detail: ["Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (on 70% of days). Same share of big winners, more big losers.","Preliminary: short sample, falling market."] },
+        { id: 'pick_levels', label: 'Next-session levels', tabs: ['picks', 'morning'],
+          oneLiner: "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check.",
+          detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Morning cards add Vs trigger: the live price minus the trigger, in ATRs and %. Copy levels puts the list on the clipboard."] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four gates at once: leading group, liquid, healthy daily range, strong earnings and sales growth.",
           detail: ["Group in the top 40 by month + 3mo rank (near miss to 50). Avg $ volume $100M+. Daily range 4–7% of price (near miss 3–9%). EPS and sales growth both 25%+ (near miss 15%+).","Green ✓ = all four full; amber ~ = a near miss on at least one."] },
@@ -2323,12 +2409,24 @@
     // without writing) is normal and degrades to the empty state, never an error toast.
     async function loadMorning(force = false) {
       if (!force && state.morningData !== null) return;
+      const bench = loadSessionBench(MORNING_BENCH_URL, force).then(b => { state.morningBench = b; });
       try {
         const res = await fetchCSV(MORNING_URL, force);
         state.morningData = res.data || [];
       } catch (e) {
         state.morningData = [];
       }
+      await bench;
+    }
+    // RS-TODAY: the session's index read ({date, session, collected_at, tickers:{SPY:{change,price}}}),
+    // or false when missing / unreadable. Never throws.
+    async function loadSessionBench(url, force) {
+      try {
+        const res = await fetchSide(`${url}${force ? `?_=${Date.now()}` : ''}`);
+        if (!res.ok) return false;
+        const j = await res.json();
+        return j && j.tickers ? j : false;
+      } catch { return false; }
     }
 
     // WS3b pre-close status (issue #268). Same provisional store family as morning,
@@ -2336,12 +2434,14 @@
     // job exits without writing) is normal and degrades to the empty state, never an error.
     async function loadPreClose(force = false) {
       if (!force && state.preCloseData !== null) return;
+      const bench = loadSessionBench(PRECLOSE_BENCH_URL, force).then(b => { state.preCloseBench = b; });
       try {
         const res = await fetchCSV(PRECLOSE_URL, force);
         state.preCloseData = res.data || [];
       } catch (e) {
         state.preCloseData = [];
       }
+      await bench;
     }
 
     // ── Sector hierarchy helpers (Phase 2) ────────────────────────────────────
@@ -3000,7 +3100,7 @@
       // Participation (packaged from Strength → Participation): lazy-load, then re-render once.
       if (state.participationData === null && !_tapePartLoading) {
         _tapePartLoading = true;   // one fetch in flight, however many renders happen meanwhile
-        loadParticipation().then(() => { _tapePartLoading = false; if (state.tab === 'today') renderMarketTape(); });
+        loadParticipation().then(() => { _tapePartLoading = false; if (state.tab === 'today') { renderMarketTape(); renderSinceLast(); } });
       }
       const part = state.participationData ? computeParticipationTotals(state.participationData) : null;
       const fmtD = (d) => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
@@ -3082,6 +3182,7 @@
     window.computeParticipationTotals = computeParticipationTotals;
 
     function renderToday() {
+      renderSinceLast();
       renderMarketTape();
       renderTodayRadarLine();
       renderTodayLeadersLine();
@@ -3898,7 +3999,8 @@
     // etfBoardRows(board, etfData, prefs): pure. → {rows, n, dates, spyRet, win} for the board:
     // the ETFs in the pill's set ranked by return over win sessions (basketRankSeries on the
     // closes), each {t, name, kind, rank, prev, delta, ret, vsSpy, a21, a50, a200, h52, dv,
-    // track (best group it tracks or null), ranks (rank per date)}, sorted by prefs.sort.
+    // rsl, rse (RS line vs SPY, board schema 2), track (best group it tracks or null), ranks
+    // (rank per date)}, sorted by prefs.sort ('rank' | 'up' | 'down' | 'rs').
     function etfBoardRows(board, etfData, prefs) {
       const win = THEME_RANK_WINDOWS.find(w => w.key === prefs.win) || THEME_RANK_WINDOWS[1];
       const dates = (board && board.dates) || [];
@@ -3926,8 +4028,11 @@
         return { t: r.name, name: e.name || '', kind: e.kind || null, rank: r.rank, prev: r.prev, delta: r.delta,
           ret: r.ret, vsSpy: r.ret !== null && out.spyRet !== null ? r.ret - out.spyRet : null,
           a21: e.a21 ?? null, a50: e.a50 ?? null, a200: e.a200 ?? null, h52: e.h52 ?? null, dv: e.dv ?? null,
+          rsl: e.rsl ?? null, rse: e.rse ?? null,
           track: tr[0] || null, ranks: series.ranks[r.name] };
       });
+      // RS-LINE-ETF: 'rs' = closest to its RS line high (vs SPY) first; unknown last; ties by rank.
+      if (prefs.sort === 'rs') rows = rows.slice().sort((a, z) => (a.rsl ?? Infinity) - (z.rsl ?? Infinity) || a.rank - z.rank);
       if (prefs.sort === 'up') rows = rows.filter(r => r.delta !== null).sort((a, z) => z.delta - a.delta || a.rank - z.rank);
       if (prefs.sort === 'down') rows = rows.filter(r => r.delta !== null).sort((a, z) => a.delta - z.delta || a.rank - z.rank);
       out.rows = rows;
@@ -3956,7 +4061,7 @@
         if (ETF_BOARD_KINDS.some(k => k.key === p.kind)) st.kind = p.kind;
         if (THEME_RANK_WINDOWS.some(w => w.key === p.win)) st.win = p.win;
         if (THEME_RANK_BACKS.includes(p.back)) st.back = p.back;
-        if (['rank', 'up', 'down'].includes(p.sort)) st.sort = p.sort;
+        if (['rank', 'up', 'down', 'rs'].includes(p.sort)) st.sort = p.sort;
         if (['list', 'rotation'].includes(p.view)) st.view = p.view;
         if (ETF_OVERLAY_WINDOWS.some(w => w.key === p.chartWin)) st.chartWin = p.chartWin;
       } catch (_) {}
@@ -3968,7 +4073,13 @@
     // Trend facts as three small labels: green = close above that average, red = below, grey = unknown.
     function etfTrendHtml(r) {
       const one = (v, label) => `<span class="${v === 1 ? 'text-emerald-400' : v === 0 ? 'text-red-400' : 'text-slate-600'}">${label}</span>`;
-      return `<span class="etf-trend font-mono">${one(r.a21, '21')} ${one(r.a50, '50')} ${one(r.a200, '200')}</span>`;
+      return `<span class="etf-trend font-mono">${one(r.a21, '21')} ${one(r.a50, '50')} ${one(r.a200, '200')}${r.rse === null || r.rse === undefined ? '' : ` ${one(r.rse, 'RS')}`}</span>`;
+    }
+    // etfRsState(r): pure. RS line vs SPY at a 1-year high → 'lead' when the ETF's close is below
+    // its own 52-week closing high (before price), 'high' otherwise; null when not at a high.
+    function etfRsState(r) {
+      if (!r || r.rsl !== 0) return null;
+      return r.h52 !== null && r.h52 !== undefined && r.h52 > 0 ? 'lead' : 'high';
     }
 
     function renderEtfBoard(container) {
@@ -3986,12 +4097,20 @@
       const st = state.etfBoardPrefs;
       const etfData = state.basketEtfs || null;
       if (st.kind === 'closest' && !etfData) st.kind = 'all';   // that pill needs basket_etfs.json
-      const m = etfBoardRows(board, etfData, st);
+      // RS facts arrive with board schema 2; an older file hides the RS sort (and leaves a saved one).
+      const hasRs = (board.schema || 1) >= 2;
+      const sortNow = hasRs || st.sort !== 'rs' ? st.sort : 'rank';
+      const m = etfBoardRows(board, etfData, { ...st, sort: sortNow });
       const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
       const kinds = ETF_BOARD_KINDS.filter(k => k.key !== 'closest' || etfData);
       const kindBar = `<div class="flex flex-wrap gap-1 mb-2">${kinds.map(k => `<button class="etf-kind-btn px-2.5 py-1 rounded-full text-[11px] font-medium border ${st.kind === k.key ? 'bg-slate-600 text-white border-slate-500' : 'text-slate-400 border-slate-700'}" data-kind="${k.key}">${k.label}</button>`).join('')}</div>`;
       const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
       const pct = v => v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+      const etfRsHtml = r => {
+        const k = etfRsState(r);
+        if (k) return ` · <span class="etf-rs ${k === 'lead' ? 'text-blue-300' : 'text-teal-300'}" data-rs="${k}">● RS high${k === 'lead' ? ' before price' : ''}</span>`;
+        return st.sort === 'rs' && r.rsl !== null ? ` · <span class="etf-rs">RS ${r.rsl.toFixed(1)}% off high</span>` : '';
+      };
       const list = m.rows.map(r => {
         const d = r.delta;
         const dHtml = d === null ? '<span class="text-slate-600">new</span>'
@@ -4001,7 +4120,7 @@
         return `<button class="etf-board-row w-full flex items-center gap-2 py-1.5 text-left border-b border-slate-700/50 last:border-0" data-sym="${escapeHtml(r.t)}">
             <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
             <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate"><span class="font-mono font-semibold">${escapeHtml(r.t)}</span> <span class="text-slate-500">${escapeHtml(r.name)}</span></span>
-              <span class="block text-[10px] text-slate-500 truncate">${etfTrendHtml(r)}${r.h52 === null ? '' : ` · ${r.h52 === 0 ? 'at 52w high' : `${r.h52.toFixed(1)}% off high`}`}</span>
+              <span class="block text-[10px] text-slate-500 truncate">${etfTrendHtml(r)}${r.h52 === null ? '' : ` · ${r.h52 === 0 ? 'at 52w high' : `${r.h52.toFixed(1)}% off high`}`}${etfRsHtml(r)}</span>
               ${vs || trk ? `<span class="block text-[10px] text-slate-500 truncate">${(vs + trk).replace(/^ · /, '')}</span>` : ''}</span>
             ${rankSparkSvg(r.ranks, m.n, THEME_RANK_SPARK_SESSIONS)}
             <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${pct(r.ret)}</span>
@@ -4022,12 +4141,12 @@
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${pill('etf-view-btn', 'view', 'list', 'List', !rot)}${pill('etf-view-btn', 'view', 'rotation', 'Rotation', rot)}</div>
             ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('etf-win-btn', 'win', w.key, w.label, w.key === m.win.key)).join('')}</div>` : ''}
             ${ctrlBack ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('etf-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>` : ''}
-            ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>` : ''}
+            ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}${hasRs ? pill('etf-sort-btn', 'sort', 'rs', 'RS high', st.sort === 'rs') : ''}</div>` : ''}
           </div>
-          ${rot ? rotationHtml(board, m.rows, st.kind, st.sort, m.win.label) : `
+          ${rot ? rotationHtml(board, m.rows, st.kind, sortNow, m.win.label) : `
           <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${m.win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${m.win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>
           ${list || '<p class="text-slate-500 text-xs text-center py-4">No ETFs in this set.</p>'}
-          <div class="text-[0.6rem] text-slate-500 mt-2"><span class="font-mono">21 50 200</span> = close above (green) or below (red) its 21EMA, 50-day and 200-day average. Off high = below the 52-week closing high. ≈ = the group it tracks most closely (r). Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>`}
+          <div class="text-[0.6rem] text-slate-500 mt-2"><span class="font-mono">21 50 200</span> = close above (green) or below (red) its 21EMA, 50-day and 200-day average. Off high = below the 52-week closing high.${hasRs ? ' <span class="font-mono">RS</span> = RS line vs SPY above (green) or below (red) its 21EMA; ● RS high = that line at a 1-year high (blue: before price).' : ''} ≈ = the group it tracks most closely (r). Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>`}
         </div>`;
       const set = (sel, key, conv = v => v) => container.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => {
         st[key] = conv(b.dataset[key]); saveEtfBoardPrefs(); renderThemes();
@@ -4864,17 +4983,40 @@
       if (scr.burst && f.burst !== 1) return false;
       if (scr.bonde && f.bonde !== 1) return false;
       if (scr.surge && f.surge !== 1) return false;
+      if ((scr.rsl || scr.rslp) && f.rsl !== 0) return false;
+      if (scr.rslp && rsLineState(f) !== 'lead') return false;
       return true;
     }
+    // Pure: does this radar file carry the RS line (schema 5 field, and SPY loaded on that run)?
+    function rsLineAvailable(data) {
+      return !!data && (data.schema || 0) >= RS_LINE_MIN_SCHEMA && (data.name_fields || []).includes('rsl')
+        && !!(data.rules && data.rules.rs_line_bench);
+    }
+    // Pure: a stock's RS line read from its radar name row → 'lead' (RS line at a 52-week high, the
+    // close isn't at its own, and the template's year of prices is there), 'high', or null.
+    function rsLineState(f) {
+      if (!f || f.rsl !== 0) return null;
+      return f.nh === 0 && f.tt !== null && f.tt !== undefined ? 'lead' : 'high';
+    }
     // Pure: does the screen need a year of prices (so a too-new stock can't be counted against)?
-    function leaderNeedsYear(scr) { return !!(scr.ttMin || scr.newMax || scr.rsMin || scr.offHigh || scr.nh); }
+    function leaderNeedsYear(scr) { return !!(scr.ttMin || scr.newMax || scr.rsMin || scr.offHigh || scr.nh || scr.rslp); }
+    // Pure: is this stock screenable at all (has every input the active screen reads)?
+    function leaderEligible(f, scr) {
+      if (!f) return false;
+      if (leaderNeedsYear(scr) && (f.tt === null || f.tt === undefined)) return false;
+      if ((scr.rsl || scr.rslp) && (f.rsl === null || f.rsl === undefined)) return false;
+      return true;
+    }
     // Pure: the per-session count series the radar stores for this screen, or null. Only the
     // template alone ('tt') or new highs alone ('nh') are stored; other screens are today-only.
     function leaderSeriesKey(scr) {
       const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge || scr.newMax;
       if (others) return null;
-      if (scr.ttMin === 8 && !scr.nh && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
-      if (scr.nh && !scr.ttMin && !scr.rsMin) return 'nh';
+      const rl = scr.rsl || scr.rslp;
+      if (scr.ttMin === 8 && !scr.nh && !rl && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
+      if (scr.nh && !scr.ttMin && !scr.rsMin && !rl) return 'nh';
+      // RS line alone (schema 5 stores both counts); "before price" implies "at a high".
+      if (rl && !scr.nh && !scr.ttMin && !scr.rsMin) return scr.rslp ? 'rslp' : 'rsl';
       return null;
     }
     // Pure: ticker → {industry: [..], theme: [..]} from the radar's basket member lists.
@@ -4891,12 +5033,12 @@
     function leaderGroups(data, kind, scr, back) {
       const bs = data && data.baskets ? data.baskets[kind] : null;
       if (!bs) return [];
-      const key = leaderSeriesKey(scr), yr = leaderNeedsYear(scr);
+      const key = leaderSeriesKey(scr);
       return Object.entries(bs).map(([name, b]) => {
         const pass = []; let eligible = 0;
         (b.members || []).forEach(sym => {
           const f = radarName(data, sym);
-          if (!f || (yr && (f.tt === null || f.tt === undefined))) return;
+          if (!leaderEligible(f, scr)) return;
           eligible++;
           if (leaderPass(f, scr)) pass.push({ sym, f });
         });
@@ -4923,7 +5065,13 @@
       const dates = (data && data.dates) || [];
       if (!bs || !dates.length) return null;
       const sum = k => dates.map((_, i) => Object.values(bs).reduce((t, b) => t + ((b[k] || [])[i] || 0), 0));
-      return { tt: sum('tt'), nh: sum('nh'), ok: sum('tt_n') };
+      const out = { tt: sum('tt'), nh: sum('nh'), ok: sum('tt_n') };
+      // RS line counts (schema 5): only when every industry carries them (else a false 0).
+      const vals = Object.values(bs);
+      if (vals.length && vals.every(b => Array.isArray(b.rsl) && b.rsl.length === dates.length)) {
+        out.rsl = sum('rsl'); out.rslp = sum('rslp');
+      }
+      return out;
     }
     // Pure: the market series from either radar file → {tt, nh, ok} or null (schema < 4). The
     // small radar_waves.json carries it pre-summed as `market`; the full file is summed here.
@@ -4931,7 +5079,10 @@
       if (!data || !(data.schema >= LEADERS_MIN_SCHEMA) || !(data.dates || []).length) return null;
       if (data.market) {
         const m = data.market;
-        return Array.isArray(m.tt) && m.tt.length === data.dates.length ? { tt: m.tt, nh: m.nh || [], ok: m.tt_n || [] } : null;
+        if (!(Array.isArray(m.tt) && m.tt.length === data.dates.length)) return null;
+        const out = { tt: m.tt, nh: m.nh || [], ok: m.tt_n || [] };
+        if (Array.isArray(m.rsl) && m.rsl.length === data.dates.length) { out.rsl = m.rsl; out.rslp = m.rslp || []; }
+        return out;
       }
       // No `market` (a waves file the producer couldn't sum, or a full file without template
       // series): summing missing arrays would show a false "0 pass", so show nothing.
@@ -4965,7 +5116,7 @@
         if (['count', 'share', 'rising'].includes(p.sort)) L.sort = p.sort;
         if (LEADERS_BACKS.includes(p.back)) L.back = p.back;
         if (p.scr && typeof p.scr === 'object') {
-          ['nh', 'burst', 'bonde', 'surge'].forEach(k => { if (typeof p.scr[k] === 'boolean') L.scr[k] = p.scr[k]; });
+          ['nh', 'burst', 'bonde', 'surge', 'rsl', 'rslp'].forEach(k => { if (typeof p.scr[k] === 'boolean') L.scr[k] = p.scr[k]; });
           if (LEADERS_TT_CHOICES.includes(p.scr.ttMin)) L.scr.ttMin = p.scr.ttMin;
           if (LEADERS_NEW_CHOICES.includes(p.scr.newMax)) L.scr.newMax = p.scr.newMax;
           if (LEADERS_RS_CHOICES.includes(p.scr.rsMin)) L.scr.rsMin = p.scr.rsMin;
@@ -5010,6 +5161,7 @@
           <div class="text-[0.65rem] uppercase tracking-wider text-slate-500 mb-1">All industries (top 40 $1B+ stocks each) · ${fmtD(dates[L])} close</div>
           <div class="text-sm text-slate-200"><span class="font-semibold text-emerald-300">${m.tt[L].toLocaleString()}</span> pass the trend template${pct === null ? '' : ` <span class="text-slate-400">(${pct}% of ${m.ok[L].toLocaleString()} with a year of prices)</span>`}</div>
           <div class="text-[0.7rem] text-slate-400 mt-0.5">${LEADERS_BACKS.map(b => chg(b) === null ? '' : `${sgn(chg(b))} vs ${b}d`).filter(Boolean).join(' · ')} · <span class="text-sky-400">${m.nh[L]}</span> new 52-week closing highs today</div>
+          ${m.rsl ? `<div class="leader-market-rsl text-[0.7rem] text-slate-400 mt-0.5"><span class="text-teal-300">${m.rsl[L].toLocaleString()}</span> with the RS line vs SPY at a 52-week high, <span class="text-blue-300">${m.rslp[L].toLocaleString()}</span> of them before price ${guideInfoBtn('rs_line')}</div>` : ''}
           <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" class="block mt-1.5" role="img" aria-label="Stocks passing the trend template (line) and new 52-week highs (bars), last ${n} sessions">${bars}${line}</svg>
           <div class="flex justify-between text-[0.6rem] text-slate-500 mt-0.5"><span>${fmtD(dates[0])}</span><span><span class="text-emerald-400">—</span> passing · <span class="text-sky-400">▮</span> new highs</span><span>${fmtD(dates[L])}</span></div>
         </div>`;
@@ -5019,7 +5171,13 @@
       const off = f.h52 === null || f.h52 === undefined ? '' : f.h52 >= 0 ? ' <span class="text-sky-400">NH</span>' : ` <span class="text-slate-500">${Math.round(f.h52)}%</span>`;
       const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
       const fresh = f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? ` <span class="text-amber-300">${f.tts}d</span>` : '';
-      return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${tags}</button>`;
+      return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${rsLineDot(f)}${tags}</button>`;
+    }
+    // Teal dot = RS line vs SPY at a 52-week high; blue = and the price isn't at its own (before price).
+    function rsLineDot(f) {
+      const st = rsLineState(f);
+      if (!st) return '';
+      return st === 'lead' ? ' <span class="rsl-dot text-blue-400" title="RS line at a 52-week high before price">●</span>' : ' <span class="rsl-dot text-teal-300" title="RS line at a 52-week high">●</span>';
     }
 
     // Pure: how many stocks meet each criterion today → [{label, n}], plus the eligible count.
@@ -5068,6 +5226,11 @@
       }
       const seg = (cls, attr, val, label, on) => `<button class="${cls} flex-1 py-1 rounded-md text-xs font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
       const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
+      // RS line toggles only once the radar carries the field and SPY loaded on that run. On a
+      // file without it a saved RS-line screen is ignored (eff), not cleared, so it comes back
+      // with the next file that has it.
+      const rsLineOk = rsLineAvailable(data);
+      const eff = rsLineOk ? scr : { ...scr, rsl: false, rslp: false };
       const tog = (k, label) => `<button class="leader-tog shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border ${scr[k] ? 'bg-emerald-700 border-emerald-500 text-white' : 'border-slate-600 text-slate-400'}" data-k="${k}">${label}</button>`;
       const choice = (key, label, arr, fmt) => `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">${label}</span>${arr.map(v => pill('leader-choice', 'v', v, v ? fmt(v) : 'Any', scr[key] === v).replace('data-v=', `data-key="${key}" data-v=`)).join('')}</div>`;
       const screenCard = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3 mb-2">
@@ -5075,18 +5238,17 @@
             <button class="text-sky-400 text-[0.7rem]" onclick="__openHub('guide','leaders')" aria-label="How is the leaders screen worked out?">ⓘ How</button></div>
           <div class="flex flex-wrap gap-x-3 gap-y-1 mb-1.5">${choice('ttMin', 'Trend template ≥', LEADERS_TT_CHOICES, v => `${v}/8`)}${choice('newMax', 'Passing ≤', LEADERS_NEW_CHOICES, v => `${v}d`)}</div>
           ${leaderTemplateHtml(data)}
-          <div class="flex flex-wrap gap-1 mb-1.5">${tog('nh', 'New 52w high')}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
+          <div class="flex flex-wrap gap-1 mb-1.5">${tog('nh', 'New 52w high')}${rsLineOk ? `${tog('rsl', '<span class="text-teal-300">●</span> RS line high')}${tog('rslp', '<span class="text-blue-400">●</span> RS high before price')}` : ''}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
           <div class="flex flex-wrap gap-x-3 gap-y-1">${choice('rsMin', 'RS ≥', LEADERS_RS_CHOICES, v => v)}${choice('offHigh', 'Off high ≤', LEADERS_OFFHIGH_CHOICES, v => `${v}%`)}${choice('dvMin', '$ vol ≥', LEADERS_DV_CHOICES, v => `${v}M`)}</div>
         </div>`;
       const top = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-kind', 'kind', 'industry', 'Industries', st.kind === 'industry')}${seg('leader-kind', 'kind', 'theme', 'Finviz themes', st.kind === 'theme')}</div>`;
       const modeBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-mode', 'mode', 'groups', 'By group', st.mode === 'groups')}${seg('leader-mode', 'mode', 'stocks', 'Stocks', st.mode === 'stocks')}</div>`;
-      const anyOn = scr.ttMin || scr.newMax || scr.nh || scr.burst || scr.bonde || scr.surge || scr.rsMin || scr.offHigh || scr.dvMin;
+      const anyOn = eff.ttMin || eff.newMax || eff.nh || eff.burst || eff.bonde || eff.surge || eff.rsMin || eff.offHigh || eff.dvMin || eff.rsl || eff.rslp;
       const members = radarMemberIndex(data);
       const allNames = Object.keys(data.names || {});
-      const yr = leaderNeedsYear(scr);
       const passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
-        .filter(x => x.f && leaderPass(x.f, scr)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
-      const eligibleAll = allNames.filter(sym => { const f = radarName(data, sym); return f && (!yr || (f.tt !== null && f.tt !== undefined)); }).length;
+        .filter(x => x.f && leaderPass(x.f, eff)).sort((a, z) => (z.f.rs ?? -1) - (a.f.rs ?? -1) || a.sym.localeCompare(z.sym));
+      const eligibleAll = allNames.filter(sym => leaderEligible(radarName(data, sym), eff)).length;
       const headline = `<div class="leader-count text-[11px] text-slate-400 mb-2">${anyOn ? `<span class="text-slate-100 font-semibold">${passing.length.toLocaleString()}</span> of ${eligibleAll.toLocaleString()} stocks pass` : 'Pick at least one screen.'} · the radar's $1B+ industry and theme members</div>`;
       let body = '';
       // CHART-FLIP-MORE: Stocks → every passing stock by RS; By group → the groups' passing stocks in the list's order.
@@ -5107,7 +5269,7 @@
               const off = f.h52 === null || f.h52 === undefined ? '—' : f.h52 >= 0 ? '<span class="text-sky-400">NH</span>' : `${f.h52.toFixed(1)}%`;
               const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
               return `<div class="leader-stock flex items-start gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
-                  <button class="w-14 text-left font-mono text-xs text-slate-100" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)}${tags}</button>
+                  <button class="w-14 text-left font-mono text-xs text-slate-100" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)}${rsLineDot(f)}${tags}</button>
                   <span class="w-8 text-right text-xs text-emerald-300">${f.rs ?? '—'}</span>
                   <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
@@ -5117,9 +5279,9 @@
             ${shown.length < passing.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${passing.length}</button>` : ''}
           </div>`;
       } else {
-        const key = leaderSeriesKey(scr);
+        const key = leaderSeriesKey(eff);
         const sort = st.sort === 'rising' && !key ? 'count' : st.sort;
-        const rows = leaderSort(leaderGroups(data, st.kind, scr, st.back), sort);
+        const rows = leaderSort(leaderGroups(data, st.kind, eff, st.back), sort);
         const shown = st.showAll ? rows : rows.slice(0, RADAR_LIST_MAX);
         leaderFlip = chartFlipDeckButton('leaders', rows.flatMap(r => r.pass.map(x => chartFlipStockItem(x.sym, escapeHtml(r.name)))),
           `Leaders by ${st.kind === 'theme' ? 'theme' : 'industry'}`);
@@ -5149,7 +5311,7 @@
             <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="flex-1">${st.kind === 'theme' ? 'Finviz theme' : 'Industry'}</span>${key ? `<span style="width:${CARD_SPARK_W}px" class="text-center">${LEADERS_SPARK_SESSIONS}d</span>` : ''}<span class="w-14 text-right">Pass</span><span class="w-9 text-right">Share</span>${key ? `<span class="w-9 text-right">Δ${st.back}d</span>` : ''}</div>
             ${list || '<p class="text-slate-500 text-xs text-center py-4">No stock passes this screen today.</p>'}
             ${shown.length < rows.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${rows.length}</button>` : ''}
-            <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), <span class="text-amber-300">Nd</span> = passing all 8 for only N sessions, ⚡ burst ◆ volume surge ★ +15% in 10d. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${st.kind === 'theme' ? 'Themes leave out stocks in 4+ themes (mega caps), so check Industries too. ' : ''}Members are today's lists. Tap a group for its Radar.</div>
+            <div class="text-[0.6rem] text-slate-500 mt-2">Chip = ticker, RS rating, % below its 52-week closing high (NH = at a new high), <span class="text-amber-300">Nd</span> = passing all 8 for only N sessions, <span class="text-teal-300">●</span> RS line vs SPY at a 52-week high (<span class="text-blue-400">●</span> before price), ⚡ burst ◆ volume surge ★ +15% in 10d. Pass / members with the data the screen needs. ${key ? 'Line = passing count over the last ' + LEADERS_SPARK_SESSIONS + ' sessions. ' : ''}${st.kind === 'theme' ? 'Themes leave out stocks in 4+ themes (mega caps), so check Industries too. ' : ''}Members are today's lists. Tap a group for its Radar.</div>
           </div>`;
       }
       const flipRow = leaderFlip ? `<div class="flex mb-2">${leaderFlip}</div>` : '';
@@ -5246,7 +5408,7 @@
       const data = templateRadarData();
       if (!data || (state.radarWaves === null && !(data.schema >= LEADERS_MIN_SCHEMA))) {
         el.innerHTML = '';
-        if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') renderTodayLeadersLine(); });
+        if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') { renderTodayLeadersLine(); renderSinceLast(); } });
         return;
       }
       const m = templateMarketSeries(data);
@@ -5260,13 +5422,153 @@
       const asOf = fr && fr.behind ? ` <span class="today-leaders-behind text-amber-300">as of ${fmtD(fr.last)}</span>` : '';
       el.innerHTML = `<button class="today-leaders-open w-full text-left rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3 flex items-center gap-2">
           <span class="min-w-0 flex-1">
-            <span class="block text-xs text-slate-300"><span class="font-semibold">Trend template</span>${asOf}: <span class="today-leaders-count font-semibold text-slate-100">${m.tt[L].toLocaleString()}</span> stocks pass${pct === null ? '' : ` <span class="text-slate-400">(${pct}%)</span>`}${m.nh[L] !== undefined ? ` · <span class="text-sky-400">${m.nh[L]}</span> new highs` : ''}</span>
+            <span class="block text-xs text-slate-300"><span class="font-semibold">Trend template</span>${asOf}: <span class="today-leaders-count font-semibold text-slate-100">${m.tt[L].toLocaleString()}</span> stocks pass${pct === null ? '' : ` <span class="text-slate-400">(${pct}%)</span>`}${m.nh[L] !== undefined ? ` · <span class="text-sky-400">${m.nh[L]}</span> new highs` : ''}${m.rsl ? ` · <span class="today-leaders-rsl"><span class="text-teal-300">${m.rsl[L]}</span> RS-line highs (<span class="text-blue-300">${m.rslp[L]}</span> before price)</span>` : ''}</span>
             <span class="block text-[0.7rem] text-slate-400 mt-0.5">${chg}</span>
           </span>
           ${leaderSparkSvg(m.tt, TODAY_LEADERS_SPARK, true)}
           <span class="text-[0.7rem] text-sky-400">Leaders ›</span>
         </button>`;
       el.querySelector('.today-leaders-open').addEventListener('click', () => openThemesView('leaders'));
+    }
+
+    // ── SINCE-LAST (2026-12-16): "Since you last looked" on Today ─────────────
+    // What changed between the newest data date you saw on your last visit and today's:
+    // SPY, the tape, the top industries by 1-month rank (in / out), the biggest rank climbers,
+    // all-industries % above the 21EMA and the trend-template count. Facts only.
+    // Shown from the first visit after a new data date until you close it (✕) or newer data lands.
+    const SINCE_LAST_KEY = 'fvt_since_last_v1'; // {seen, prev, hid}: newest date seen, the one before, closed
+    const SINCE_TOP_N = 10;                     // "Top 10 industries by 1-month rank" in / out
+    const SINCE_CLIMBERS_N = 3;                 // biggest 1-month rank gains listed
+    const SINCE_NAMES_SHOWN = 4;                // names per in / out line before "+N"
+
+    // Pure: stored visit record + newest data date -> the record to store now.
+    function sinceLastAdvance(stored, latest) {
+      if (!latest) return stored || null;
+      if (!stored || !stored.seen) return { seen: latest, prev: null, hid: false };
+      if (latest > stored.seen) return { seen: latest, prev: stored.seen, hid: false };
+      return stored;
+    }
+
+    // Pure: the facts between two data dates. ctx = { deltaAll (industry delta rows, any order),
+    // spy (SPY benchmark rows, perf_day %), tape (computeTapeSeries output), part
+    // (computeParticipationTotals output), tt ({dates, tt, nh}) }. Any part may be missing.
+    function sinceLastModel(prev, latest, ctx) {
+      const rows = (ctx && ctx.deltaAll) || [];
+      const dates = [...new Set(rows.map(r => r.date))].filter(Boolean).sort();
+      const to = dates.includes(latest) ? latest : null;
+      const from = dates.filter(d => d <= prev).pop() || null;
+      if (!to || !from || from >= to) return null;
+      const sessions = dates.filter(d => d > from && d <= to).length;
+      const rank = (d) => {
+        const m = new Map();
+        for (const r of rows) if (r.date === d) { const v = pf(r.rank_month); if (v !== null) m.set(r.name, v); }
+        return m;
+      };
+      const a = rank(from), b = rank(to);
+      const top = (m) => new Set([...m].filter(([, v]) => v <= SINCE_TOP_N).map(([k]) => k));
+      const ta = top(a), tb = top(b);
+      const byNow = (x, y) => (b.get(x) ?? 1e9) - (b.get(y) ?? 1e9);
+      const entered = [...tb].filter(n => !ta.has(n)).sort(byNow);
+      const left = [...ta].filter(n => !tb.has(n)).sort((x, y) => (a.get(x) ?? 1e9) - (a.get(y) ?? 1e9));
+      const climbers = [...b].filter(([n]) => a.has(n)).map(([n, v]) => ({ name: n, gain: a.get(n) - v, now: v }))
+        .filter(c => c.gain > 0).sort((x, y) => y.gain - x.gain || x.now - y.now).slice(0, SINCE_CLIMBERS_N);
+
+      // SPY: compound each session's day % after `from` up to `to`; null if any session is missing.
+      let spy = null;
+      const spyRows = ((ctx && ctx.spy) || []).filter(r => r.date > from && r.date <= to);
+      if (spyRows.length && spyRows.length === sessions) {
+        let g = 1;
+        for (const r of spyRows) { const v = pf(r.perf_day); if (v === null) { g = null; break; } g *= 1 + v / 100; }
+        if (g !== null) spy = (g - 1) * 100;
+      }
+      const tapeAt = (d) => ((ctx && ctx.tape) || []).find(t => t.end === d) || null;
+      const atOrBefore = (ds, vals, d) => {
+        if (!ds || !vals) return null;
+        for (let i = ds.length - 1; i >= 0; i--) if (ds[i] <= d) return vals[i] ?? null;
+        return null;
+      };
+      const pick = (src, key, d) => src ? atOrBefore(src.dates, src[key], d) : null;
+      const part = ctx && ctx.part;
+      const tt = ctx && ctx.tt;
+      const pair = (src, key) => {
+        // A side file that ends before `to` would repeat an older value as "now": show nothing.
+        if (!src || !src.dates || !src.dates.length || src.dates[src.dates.length - 1] < to) return null;
+        const x = pick(src, key, from), y = pick(src, key, to);
+        return x === null || y === null ? null : { from: x, to: y };
+      };
+      return {
+        from, to, sessions, spy,
+        tape: { from: tapeAt(from), to: tapeAt(to) },
+        entered, left, climbers,
+        part21: pair(part, 'p21'),
+        tt: pair(tt, 'tt'),
+      };
+    }
+
+    function _sinceLastRead() { try { return JSON.parse(localStorage.getItem(SINCE_LAST_KEY) || 'null'); } catch (e) { return null; } }
+    function _sinceLastWrite(v) { try { localStorage.setItem(SINCE_LAST_KEY, JSON.stringify(v)); } catch (e) {} }
+
+    function renderSinceLast() {
+      const el = document.getElementById('today-since-last');
+      if (!el) return;
+      const deltaAll = state.data.industries.deltaAll || [];
+      let latest = null;
+      for (const r of deltaAll) if (r.date && (!latest || r.date > latest)) latest = r.date;
+      const stored = _sinceLastRead();
+      const rec = sinceLastAdvance(stored, latest);
+      if (rec && rec !== stored) _sinceLastWrite(rec);
+      if (!rec || !rec.prev || rec.hid || rec.seen !== latest) { el.innerHTML = ''; return; }
+      const radar = templateRadarData();
+      const ttSeries = radar ? templateMarketSeries(radar) : null;
+      const m = sinceLastModel(rec.prev, latest, {
+        deltaAll,
+        spy: state.benchSpy || [],
+        tape: computeTapeSeries(state.benchSpy || []),
+        part: state.participationData ? computeParticipationTotals(state.participationData) : null,
+        tt: ttSeries ? { dates: radar.dates, tt: ttSeries.tt } : null,
+      });
+      if (!m) { el.innerHTML = ''; return; }
+      const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
+      const sgnCls = v => v < 0 ? 'text-red-400' : v > 0 ? 'text-emerald-400' : 'text-slate-300';
+      const chip = n => `<button class="since-g text-sky-300 underline decoration-slate-600" data-g="${escapeHtml(n)}">${escapeHtml(n)}</button>`;
+      const names = (list) => {
+        const shown = list.slice(0, SINCE_NAMES_SHOWN).map(chip).join(', ');
+        return list.length > SINCE_NAMES_SHOWN ? `${shown} <span class="text-slate-500">+${list.length - SINCE_NAMES_SHOWN}</span>` : shown;
+      };
+      const lines = [];
+      const first = [];
+      if (m.spy !== null) first.push(`SPY <span class="font-mono tabular-nums font-semibold ${sgnCls(m.spy)}">${m.spy > 0 ? '+' : ''}${m.spy.toFixed(1)}%</span>`);
+      const tf = m.tape.from, tt0 = m.tape.to;
+      if (tt0 && tt0.quad) {
+        const was = tf ? tapeLabel(tf) : null, now = tapeLabel(tt0);
+        first.push(was && was !== now ? `Tape ${escapeHtml(was)} → <span class="font-semibold text-slate-100">${escapeHtml(now)}</span>` : `Tape still ${escapeHtml(now)}`);
+      }
+      if (first.length) lines.push(first.join(' · '));
+      if (m.entered.length || m.left.length) {
+        lines.push(`<span class="since-top text-slate-400">Top ${SINCE_TOP_N} industries by 1-month rank</span>`);
+        if (m.entered.length) lines.push(`<span class="since-in"><span class="text-emerald-400 font-semibold">In</span> ${names(m.entered)}</span>`);
+        if (m.left.length) lines.push(`<span class="since-out"><span class="text-red-400 font-semibold">Out</span> ${names(m.left)}</span>`);
+      } else lines.push(`<span class="since-top text-slate-400">Top ${SINCE_TOP_N} industries by 1-month rank: same names</span>`);
+      if (m.climbers.length) {
+        lines.push(`<span class="since-climb">Climbed most: ${m.climbers.map(c => `${chip(c.name)} <span class="text-emerald-400">▲${c.gain}</span> <span class="text-slate-500">to #${c.now}</span>`).join(', ')}</span>`);
+      }
+      const third = [];
+      if (m.part21) third.push(`% above 21EMA ${Math.round(m.part21.from)}% → <span class="font-semibold ${sgnCls(m.part21.to - m.part21.from)}">${Math.round(m.part21.to)}%</span>`);
+      if (m.tt) third.push(`Trend template ${m.tt.from.toLocaleString()} → <span class="font-semibold ${sgnCls(m.tt.to - m.tt.from)}">${m.tt.to.toLocaleString()}</span> stocks`);
+      if (third.length) lines.push(third.join(' · '));
+      el.innerHTML = `<div class="rounded-xl bg-slate-800 border border-sky-500/30 px-3 py-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-sky-300 font-semibold uppercase tracking-wider">Since you last looked</span>
+            <span class="text-[11px] text-slate-500">${fmtD(m.from)} → ${fmtD(m.to)} · ${m.sessions} session${m.sessions === 1 ? '' : 's'}</span>
+            <button class="since-x ml-auto text-slate-500 px-1.5 text-base leading-none" aria-label="Close">✕</button>
+          </div>
+          <div class="mt-1 space-y-0.5 text-xs text-slate-300 leading-snug">${lines.map(l => `<p>${l}</p>`).join('')}</div>
+        </div>`;
+      el.querySelector('.since-x').addEventListener('click', () => {
+        _sinceLastWrite({ ...rec, hid: true });
+        el.innerHTML = '';
+      });
+      el.querySelectorAll('.since-g').forEach(btn => btn.addEventListener('click', () => window.__lookupGroup(btn.dataset.g, 'industries')));
     }
 
     function renderStrength() {
@@ -7066,6 +7368,7 @@
     function doGroupLookup(name, groupKey) {
       hideSuggestions();
       addRecent({ type: 'group', name, groupKey });
+      navPush(navHashFor({ group: name, key: groupKey }));
       state.lookup = { symbol: null, data: null, loading: false, error: null, groupResult: { name, groupKey }, didYouMean: null };
       renderLookup();
       renderLookupChips();
@@ -8076,7 +8379,7 @@
       const s = computeStockSetup(entry.bars, spy);
       if (!s) {
         // A price break (PRICE-BREAK) can leave under a month of clean bars: say why, and still chart them.
-        if (entry.brk) return wrap(barsBreakNote(entry) + priceChartHtml(chartId, entry.bars));
+        if (entry.brk) return wrap(barsBreakNote(entry) + priceChartHtml(chartId, entry.bars, { symbol }));
         return wrap('<div class="text-xs text-slate-500">Not enough price history yet (under a month).</div>');
       }
       const sign = x => (x > 0 ? '+' : '');
@@ -8096,7 +8399,7 @@
           <span class="text-lg font-semibold text-white">$${s.close.toFixed(2)} ${s.dayPct === null ? '' : `<span class="text-xs ${perfColor(s.dayPct)}">${sign(s.dayPct)}${s.dayPct.toFixed(2)}%</span>`}</span>
           ${chips ? `<span class="flex flex-wrap gap-1 justify-end">${chips}</span>` : ''}
         </div>
-        ${barsBreakNote(entry)}${priceChartHtml(chartId, entry.bars)}
+        ${barsBreakNote(entry)}${priceChartHtml(chartId, entry.bars, { symbol })}
         ${row('vs 21EMA', maVal(s.vsMa.ema21, false))}
         ${row('vs 50MA', maVal(s.vsMa.sma50, true), 'atr_ext_50')}
         ${row('vs 200MA', maVal(s.vsMa.sma200, false))}
@@ -8135,23 +8438,157 @@
 
     // rsLineSeries(bars, spyBars, minSessions): pure. RS line = close ÷ SPY's close on the same
     // date (null when SPY has no bar that day), and nh[i] = true when rs[i] is at or above
-    // every earlier RS value in the pull, once minSessions values exist. → { rs, nh } aligned
-    // to bars, or null without SPY bars.
+    // every earlier RS value in the pull, once minSessions values exist. lead[i] (RS-LINE-LEAD,
+    // 2026-12-16) = nh[i] while the close is below its own high so far in the pull: the RS line
+    // made a new high before the price did (the radar's "before price", theme_radar.py rslp).
+    // → { rs, nh, lead } aligned to bars, or null without SPY bars.
     function rsLineSeries(bars, spyBars, minSessions = RS_LINE_MIN_SESSIONS) {
       if (!bars || !spyBars || !Array.isArray(spyBars.d)) return null;
       const spy = {};
       spyBars.d.forEach((d, i) => { if (spyBars.c[i]) spy[d] = spyBars.c[i]; });
-      const rs = (bars.c || []).map((c, i) => (spy[(bars.d || [])[i]] ? c / spy[bars.d[i]] : null));
-      let hi = -Infinity, seen = 0;
-      const nh = rs.map(v => {
-        if (v === null) return false;
+      const cs = bars.c || [];
+      const rs = cs.map((c, i) => (spy[(bars.d || [])[i]] ? c / spy[bars.d[i]] : null));
+      let hi = -Infinity, seen = 0, phi = -Infinity;
+      const lead = [];
+      const nh = rs.map((v, i) => {
+        const c = cs[i];
+        const priceAtHigh = Number.isFinite(c) && c >= phi;
+        if (Number.isFinite(c)) phi = Math.max(phi, c);
+        if (v === null) { lead.push(false); return false; }
         seen++;
-        const at = v >= hi;
+        const at = v >= hi && seen > minSessions;
         hi = Math.max(hi, v);
-        return at && seen > minSessions;
+        lead.push(at && !priceAtHigh);
+        return at;
       });
-      return rs.some(v => v !== null) ? { rs, nh } : null;
+      return rs.some(v => v !== null) ? { rs, nh, lead } : null;
     }
+    // rsLineChange(rs, i): pure. % change of the RS line from its first value in `rs` to rs[i]
+    // (how far the stock beat (+) or trailed (−) SPY over that span), or null.
+    function rsLineChange(rs, i) {
+      const k = (rs || []).findIndex(v => v !== null && v > 0);
+      if (k < 0 || k > i || rs[i] === null || rs[i] === undefined) return null;
+      return (rs[i] / rs[k] - 1) * 100;
+    }
+    // RS_LINE_EMA (RS-LINE-MA, 2026-12-16) — span of the moving average drawn on the RS line
+    // (dashed), the same 21 as the price chart's 21EMA. Computed on the whole 1-year pull, then
+    // cut to the view, so a 3M view's average is already warmed up.
+    const RS_LINE_EMA = 21;
+    // rsLineEma(rs, span): pure. EMA of the RS line's values (seeded with the first), aligned
+    // to rs; null until `span` values exist and on days the line has no value.
+    function rsLineEma(rs, span = RS_LINE_EMA) {
+      const a = 2 / (span + 1);
+      let e = null, seen = 0;
+      return (rs || []).map(v => {
+        if (v === null || v === undefined || !Number.isFinite(v)) return null;
+        e = e === null ? v : a * v + (1 - a) * e;
+        seen++;
+        return seen >= span ? e : null;
+      });
+    }
+    // RS benchmark (RS-LINE-BENCH, 2026-12-16): what the chart's RS line divides by. 'spy'
+    // (default), 'sector' = the stock's sector SPDR (SECTOR_ETFS), 'group' = its industry's
+    // closest ETF (basketEtfFit's best in basket_etfs.json). The RS strip's benchmark button
+    // cycles through the ones a symbol has; the kind is saved for every chart.
+    // RS_BENCH_KINDS — cycle order. RS_BENCH_KEY — localStorage key for the saved kind.
+    // The radar's RS line facts (Leaders, Picks chips, Today) stay vs SPY.
+    const RS_BENCH_KINDS = ['spy', 'sector', 'group'];
+    const RS_BENCH_KEY = 'fvt_rs_bench_v1';
+    // rsBenchChoices(symbol, info, etfData): pure. → [{kind, t}] the benchmarks one symbol has:
+    // SPY always; the sector SPDR when info.sector is known; the industry's closest ETF when
+    // one passes the r rule. One equal to the symbol itself (or to an earlier choice) is left out.
+    function rsBenchChoices(symbol, info, etfData) {
+      const out = [{ kind: 'spy', t: 'SPY' }];
+      const add = (kind, t) => { if (t && t !== symbol && !out.some(c => c.t === t)) out.push({ kind, t }); };
+      add('sector', info && info.sector ? SECTOR_ETFS[info.sector] : null);
+      const fit = info && info.industry ? basketEtfFit(etfData, 'industry', info.industry) : null;
+      add('group', fit ? fit.etfs[0].t : null);
+      return symbol === 'SPY' ? [] : out;
+    }
+    // rsBenchPick(choices, kind): pure. The choice for the saved kind, else SPY (else null).
+    function rsBenchPick(choices, kind) {
+      return (choices || []).find(c => c.kind === kind) || (choices || [])[0] || null;
+    }
+    // rsBenchNext(choices, kind): pure. The kind after `kind` among the symbol's choices.
+    function rsBenchNext(choices, kind) {
+      const ks = (choices || []).map(c => c.kind);
+      if (!ks.length) return 'spy';
+      const i = ks.indexOf(kind);
+      return ks[(i + 1) % ks.length];
+    }
+    const _rsBenchLoads = new Set();
+    function rsBenchPref() {
+      try { const k = localStorage.getItem(RS_BENCH_KEY); return RS_BENCH_KINDS.includes(k) ? k : 'spy'; } catch (_) { return 'spy'; }
+    }
+    // The symbol's industry and sector from what the app already has: the Lookup result, today's
+    // picks, then the industry member lists; sector from the taxonomy map.
+    // Memoized per symbol on the objects it reads (it runs on every scrub move).
+    let _rsBenchInfoMemo = { key: null, refs: [], out: null };
+    function rsBenchInfo(symbol) {
+      const L = state.lookup && state.lookup.data;
+      const refs = [L, state.picksData, state.membersData, state.taxonomy];
+      const memo = _rsBenchInfoMemo;
+      if (memo.key === symbol && refs.every((r, i) => r === memo.refs[i])) return memo.out;
+      const out = _rsBenchInfo(symbol);
+      _rsBenchInfoMemo = { key: symbol, refs, out };
+      return out;
+    }
+    function _rsBenchInfo(symbol) {
+      let industry = null, sector = null;
+      const L = state.lookup && state.lookup.data;
+      if (L && L.symbol === symbol) { industry = L.finviz_industry || null; sector = L.finviz_sector || null; }
+      if (!industry) {
+        const r = (state.picksData || []).find(x => (x.Ticker || x.ticker) === symbol);
+        if (r) industry = r.Industry || r.group || null;
+      }
+      if (!industry && state.membersData) {
+        for (const [ind, ts] of Object.entries(state.membersData)) if (Array.isArray(ts) && ts.includes(symbol)) { industry = ind; break; }
+      }
+      if (!sector && industry && state.taxonomy) {
+        for (const [sec, inds] of Object.entries(state.taxonomy)) if (Array.isArray(inds) && inds.includes(industry)) { sector = sec; break; }
+      }
+      return { industry, sector };
+    }
+    function rerenderPriceCharts() {
+      document.querySelectorAll('.price-chart').forEach(el => {
+        const id = el.dataset.chart, bars = _priceCharts[id];
+        if (bars) el.outerHTML = priceChartHtml(id, bars, _priceChartOpts[id]);
+      });
+    }
+    // The benchmark one chart's RS line uses now: { kind, t, choices, want }. Starts the loads
+    // a non-SPY pick needs (taxonomy, ETF fits, members, the ETF's bars) and re-draws once they
+    // land; until then (or if the ETF's bars fail) it stays on SPY.
+    function rsBenchFor(symbol) {
+      const want = rsBenchPref();
+      // Each side file is asked for once (loadTaxonomy / loadIndustryMembers don't share an
+      // in-flight fetch, and this runs on every scrub move). Loaded on SPY too, so the strip's
+      // button knows a symbol's sector / group ETF before the first tap.
+      const once = (key, ready, load) => {
+        if (ready() || _rsBenchLoads.has(key)) return;
+        _rsBenchLoads.add(key);
+        load().then(rerenderPriceCharts, () => {});
+      };
+      once('tax', () => state.taxonomy !== null, () => loadTaxonomy());
+      once('etfs', () => state.basketEtfs !== null, () => loadBasketEtfs());
+      const info = rsBenchInfo(symbol);
+      if (!info.industry) once('members', () => state.membersData !== null, () => loadIndustryMembers());
+      const choices = rsBenchChoices(symbol, info, state.basketEtfs);
+      let c = rsBenchPick(choices, want) || { kind: 'spy', t: 'SPY' };
+      let pending = null;
+      if (c.t !== 'SPY') {
+        const e = _barsCache[c.t];
+        if (!e) loadBars(c.t).then(rerenderPriceCharts);
+        if (!e || e.status !== 'ok') { pending = { t: c.t, failed: !!e && e.status === 'error' }; c = { kind: 'spy', t: 'SPY' }; }
+      }
+      return { ...c, choices, want, pending };
+    }
+    window.__rsBench = function (chartId) {
+      const o = _priceChartOpts[chartId] || {};
+      const b = rsBenchFor(o.symbol);
+      const cur = b.choices.some(c => c.kind === b.want) ? b.want : 'spy';
+      try { localStorage.setItem(RS_BENCH_KEY, rsBenchNext(b.choices, cur)); } catch (_) {}
+      rerenderPriceCharts();
+    };
 
     // ── RMVP levels + MA tags on the price chart (RMVP-CHART, 2026-12-15) ─────────
     // The owner's own daily reads, built and locked in Oct 2026 (RMVP levels locked 10/10, MA
@@ -8170,14 +8607,16 @@
       maxLevels: 2, staleBars: 65, compressAtr: 0.5,
     };
     RMVP.widthK = RMVP.tight / Math.sqrt(RMVP.gaugeBars);
-    // MA tag (owner spec locked 2026-10-05): on a closed daily bar, Low within [MA, MA + 0.25 ATR]
-    // and Close above the MA. U&R = a tag after ≥ 1 close below that MA; depth = deepest
-    // (MA − Low) over those sessions ÷ ATR on the tag day; stop = lowest Low − 0.1 ATR.
-    // MA_TAG_PIERCE — the owner's U&R trigger band in ATR (marked "unproven, tune from data"):
-    // inside it the U&R marker is solid, outside it faint. Charted MAs only: 21EMA, 50MA.
+    // MA tag (owner spec locked 2026-10-05, minus its lower bound: MA-TAG-UNDERCUT 2026-12-15):
+    // on a closed daily bar, Low at or below MA + 0.25 ATR (it may trade under the MA) and Close
+    // above the MA. U&R = such a bar after ≥ 1 close below that MA; depth = deepest (MA − Low)
+    // over those sessions and the reclaim bar ÷ ATR on that bar; stop = lowest Low − 0.1 ATR.
+    // A plain tag whose Low went under the MA is an "undercut". A gap-up close back above that
+    // never reaches the zone is not a U&R (owner's rule). The locked rule (Low ≥ MA) marked 2 of
+    // 1,370 entry days of the picks study's best setup; see knowledge/rmvp-tune-study-2026-12.md.
+    // Charted MAs only: 21EMA, 50MA.
     const MA_TAG_BAND_ATR = 0.25;
     const MA_TAG_STOP_ATR = 0.1;
-    const MA_TAG_PIERCE = [0.25, 1.0];
     // CHART_OVERLAYS_KEY — which of the two overlays (pivots, tags) the trader has on; default both.
     const CHART_OVERLAYS_KEY = 'fvt_chart_overlays_v1';
 
@@ -8273,8 +8712,9 @@
       });
     }
 
-    // maTagEvents(bars): pure. → [{ i, ma: 'ema21'|'sma50', kind: 'tag'|'ur', daysBelow,
-    // depthAtr, pierceLow, stop }] in bar order. A U&R bar is reported once, as 'ur'.
+    // maTagEvents(bars): pure. → [{ i, ma: 'ema21'|'sma50', kind: 'tag'|'ur', under, daysBelow,
+    // depthAtr, pierceLow, stop }] in bar order. A U&R bar is reported once, as 'ur'. Twin of
+    // scripts/ma_tags.py ma_tag_events(rule="app"). depthAtr on a tag = how far under (undercut only).
     // 21EMA follows the chart's line (none before SETUP_EMA_MIN_BARS closes).
     function maTagEvents(bars) {
       const { h, l, c } = _barsHLC(bars);
@@ -8291,10 +8731,14 @@
             below++; maxEx = maxEx === null ? v - l[i] : Math.max(maxEx, v - l[i]); pLow = pLow === null ? l[i] : Math.min(pLow, l[i]);
             continue;
           }
-          if (l[i] >= v - v * 1e-8 && l[i] <= v + MA_TAG_BAND_ATR * a && c[i] > v) {
-            out.push(below >= 1
-              ? { i, ma, kind: 'ur', daysBelow: below, depthAtr: maxEx / a, pierceLow: pLow, stop: pLow - MA_TAG_STOP_ATR * a }
-              : { i, ma, kind: 'tag', daysBelow: 0, depthAtr: null, pierceLow: null, stop: null });
+          if (l[i] <= v + MA_TAG_BAND_ATR * a && c[i] > v) {
+            const under = l[i] < v - v * 1e-8;
+            if (below >= 1) {
+              const ex = under ? Math.max(maxEx, v - l[i]) : maxEx, pl = under ? Math.min(pLow, l[i]) : pLow;
+              out.push({ i, ma, kind: 'ur', under, daysBelow: below, depthAtr: ex / a, pierceLow: pl, stop: pl - MA_TAG_STOP_ATR * a });
+            } else {
+              out.push({ i, ma, kind: 'tag', under, daysBelow: 0, depthAtr: under ? (v - l[i]) / a : null, pierceLow: under ? l[i] : null, stop: null });
+            }
           }
           below = 0; maxEx = pLow = null;
         }
@@ -8312,6 +8756,18 @@
       return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < 16;
     }
     const _overlayCache = new WeakMap();   // bars object → { rmvp, tags } (scrub re-reads it)
+    // RMVP-CHART-RANGE (2026-12-15): which RMVP levels a chart window draws, and the y-range.
+    // Levels whose segment reaches into the window (from = first bar shown, N = bars in total).
+    // Only live levels and levels whose coil starts inside the window may widen [lo, hi]: a
+    // frozen level from an earlier coil (price already moved 1.5 ADR past it) would squash the
+    // candles, so it is drawn only when it already sits inside the range. Pure.
+    function chartPivotsInView(levels, from, N, lo, hi) {
+      const reach = (levels || []).filter(L => (L.freeze === null ? N - 1 : L.freeze) >= from);
+      const fit = reach.filter(L => L.live || L.runStart >= from);
+      for (const L of fit) { lo = Math.min(lo, L.price); hi = Math.max(hi, L.price); }
+      return { piv: reach.filter(L => fit.includes(L) || (L.price >= lo && L.price <= hi)), lo, hi };
+    }
+
     function chartOverlays(bars) {
       if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [] };
       // Cache the pure results; apply the still-trading filter on every read so a page left
@@ -8329,15 +8785,12 @@
     window.__chartOverlay = function (chartId, key) {
       const p = chartOverlayPrefs(); p[key] = !p[key];
       try { localStorage.setItem(CHART_OVERLAYS_KEY, JSON.stringify(p)); } catch (_) {}
-      document.querySelectorAll('.price-chart').forEach(el => {
-        const id = el.dataset.chart, bars = _priceCharts[id];
-        if (bars) el.outerHTML = priceChartHtml(id, bars, _priceChartOpts[id]);
-      });
+      rerenderPriceCharts();
     };
     const MA_TAG_LABEL = { ema21: '21EMA', sma50: '50MA' };
     const MA_TAG_COLOR = { ema21: 'text-sky-300', sma50: 'text-amber-300' };
     function maTagText(t) {
-      if (t.kind === 'tag') return `${MA_TAG_LABEL[t.ma]} tag`;
+      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${t.depthAtr.toFixed(2)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
       return `U&R ${MA_TAG_LABEL[t.ma]} · ${t.depthAtr.toFixed(2)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
     }
 
@@ -8400,11 +8853,22 @@
 
     // RMVP-CHART: the model plus the MA tags on the visible sessions (by visible index), for the
     // markers and the tap read. Kept apart so priceChartModel() stays pure.
-    function priceChartView(bars, n) {
+    function priceChartView(bars, n, symbol) {
       const m = priceChartModel(bars, n);
       if (!m) return m;
       m.tagsAt = {};
       chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
+      // RS line on the visible sessions, for the strip and the tap read: vs SPY, or the sector /
+      // group ETF picked on the strip (RS-LINE-BENCH; symbol unknown → SPY). Needs the
+      // benchmark's bars in the session cache; SPY's own chart has none.
+      const bench = symbol ? rsBenchFor(symbol) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
+      const be = _barsCache[bench.t];
+      const benchBars = be && be.status === 'ok' ? be.bars : null;
+      const rsAll = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(bars, benchBars) : null;
+      if (rsAll) {
+        m.rs = rsAll.rs.slice(m.from); m.rsNh = rsAll.nh.slice(m.from); m.rsLead = rsAll.lead.slice(m.from);
+        m.rsEma = rsLineEma(rsAll.rs).slice(m.from); m.rsBench = bench;
+      }
       return m;
     }
 
@@ -8414,7 +8878,23 @@
       return `<span class="text-slate-300">${m.d[i] ? _setupFmtD(m.d[i]) : ''}</span> <span class="text-white font-semibold">$${f(m.c[i])}</span>`
         + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%</span>`)
         + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`
-        + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${maTagText(t)}</span>`).join('');
+        + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${maTagText(t)}</span>`).join('')
+        + rsReadHtml(m, i);
+    }
+    // pure: "M/D", or "M/D/YY" when the start is in an earlier year than the day read.
+    function rsSinceLabel(from, to) {
+      if (!from) return '';
+      const [y, mo, d] = from.split('-');
+      return `${+mo}/${+d}${to && to.slice(0, 4) !== y ? `/${y.slice(2)}` : ''}`;
+    }
+    // The tap read's RS part: the RS line's change since the first session in view, and the
+    // day's RS high / before-price mark.
+    function rsReadHtml(m, i) {
+      if (!m.rs) return '';
+      const ch = rsLineChange(m.rs, i);
+      const mark = m.rsLead && m.rsLead[i] ? ' <span class="text-blue-300">RS high before price</span>' : (m.rsNh && m.rsNh[i] ? ' <span class="text-teal-300">RS high</span>' : '');
+      if (ch === null && !mark) return '';
+      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}`;
     }
 
     // opts.levels (CARD-CHART): [{ p, label, cls }] horizontal dashed lines with a label, for
@@ -8425,17 +8905,14 @@
       _priceCharts[chartId] = bars;
       _priceChartOpts[chartId] = opts;
       const rng = priceChartRange();
-      const m = priceChartView(bars, rng.n);
+      const m = priceChartView(bars, rng.n, opts.symbol);
       if (!m) return '';
-      const spyBars = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
-      const rsAll = chartId && bars !== spyBars ? rsLineSeries(bars, spyBars) : null;
-      const rsFrom = (bars.c || []).length - m.n;
-      const rs = rsAll ? rsAll.rs.slice(rsFrom) : null, rsNh = rsAll ? rsAll.nh.slice(rsFrom) : null;
+      const rs = chartId && m.rs ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       const lv = (opts.levels || []).filter(l => l && Number.isFinite(l.p) && l.p > 0);
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ovp = chartOverlayPrefs(), ov = chartOverlays(bars), N = (bars.c || []).length;
-      const piv = ovp.pivots ? ov.rmvp.filter(L => (L.freeze === null ? N - 1 : L.freeze) >= m.from) : [];
-      const lo = Math.min(m.lo, ...lv.map(l => l.p), ...piv.map(L => L.price)), hi = Math.max(m.hi, ...lv.map(l => l.p), ...piv.map(L => L.price));
+      const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...lv.map(l => l.p)), Math.max(m.hi, ...lv.map(l => l.p))) : { piv: [], lo: Math.min(m.lo, ...lv.map(l => l.p)), hi: Math.max(m.hi, ...lv.map(l => l.p)) };
+      const piv = pv.piv, lo = pv.lo, hi = pv.hi;
       const W = m.n * 10, H = 100, pad = 3, span = hi - lo || 1;
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
@@ -8469,9 +8946,8 @@
       }).join('');
       const pivTags = piv.filter(L => L.live).map(L => `<span class="pc-rmvp-tag absolute text-[0.55rem] px-1 rounded bg-blue-600/90 text-white pointer-events-none" style="right:2.4rem;top:calc(${(+y(L.price) / H * 100).toFixed(1)}% - 0.45rem)">RMVP ${L.price.toFixed(2)}</span>`).join('');
       const tagMarks = !ovp.tags ? '' : Object.entries(m.tagsAt).map(([k, ts]) => ts.map((t, j) => {
-        const inBand = t.kind === 'ur' && t.depthAtr >= MA_TAG_PIERCE[0] && t.depthAtr <= MA_TAG_PIERCE[1];
         const glyph = t.kind === 'ur' ? '▲' : '▴';
-        const op = t.kind === 'tag' ? 0.85 : (inBand ? 1 : 0.5);
+        const op = t.kind === 'ur' || t.under ? 1 : 0.6;   // touch from above fainter than an undercut
         return `<span class="pc-tag absolute leading-none pointer-events-none ${MA_TAG_COLOR[t.ma]} ${t.kind === 'ur' ? 'text-[0.7rem] font-bold' : 'text-[0.6rem]'}" data-kind="${t.kind}" style="opacity:${op};left:calc(${((+k + 0.5) / m.n * 100).toFixed(2)}% - 0.25rem);top:calc(${(+y(m.l[k]) / H * 100).toFixed(1)}% + ${2 + j * 9}px)">${glyph}</span>`;
       }).join('')).join('');
       const lvTags = lv.map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:12%;top:calc(${(+y(l.p) / H * 100).toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
@@ -8490,7 +8966,7 @@
               <span class="absolute right-0 text-[0.55rem] px-1 rounded bg-slate-900/80 text-white pointer-events-none" style="top:calc(${(lastY / H * 100).toFixed(1)}% - 0.45rem)">${fmtP(m.c[last])}</span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length)}
+            ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { ema: m.rsEma, bench: m.rsBench, chartId })}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
@@ -8505,20 +8981,44 @@
     // The RS line strip under the price chart: its own 0–1 scale (only the shape matters),
     // teal dots on sessions where it closed at a new high for the pull (rsLineSeries.nh), and
     // a caption with the count in view and whether the last session is one.
-    function rsPanelHtml(rs, nh, W, pullLen = 252) {
+    // RS-LINE-LEAD (2026-12-16): blue dots = an RS high while the price is still below its own
+    // high in the pull (RS before price); the caption adds the line's change over the view.
+    // RS-LINE-MA / RS-LINE-BENCH (2026-12-16): extra.ema = the line's 21EMA (dashed, caption says
+    // above/below it); extra.bench = the benchmark in use, a button that cycles SPY / sector /
+    // group ETF when the symbol has more than SPY.
+    function rsPanelHtml(rs, nh, W, pullLen = 252, lead = null, extra = {}) {
       const vals = (rs || []).filter(v => v !== null);
       if (vals.length < 2) return '';
-      const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+      lead = lead || [];
+      const ema = extra.ema || [];
+      const evals = ema.filter(v => v !== null && v !== undefined);
+      const lo = Math.min(...vals, ...evals), hi = Math.max(...vals, ...evals), span = hi - lo || 1;
       const yy = v => (2 + (1 - (v - lo) / span) * 24).toFixed(2);
-      const pts = [];
+      const pts = [], epts = [];
       rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
-      const n = nh.filter(Boolean).length, lastNh = nh[nh.length - 1];
+      ema.forEach((v, i) => { if (v !== null && v !== undefined) epts.push(`${i * 10 + 5},${yy(v)}`); });
+      const n = nh.filter(Boolean).length, nLead = lead.filter(Boolean).length;
+      const L = nh.length - 1, lastNh = nh[L], lastLead = lead[L];
       const dots = rs.map((v, i) => (nh[i] && v !== null)
-        ? `<span class="absolute w-1.5 h-1.5 rounded-full bg-teal-300 pointer-events-none" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / 28 * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
-      return `<div class="pc-rs relative mt-0.5">
-          <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
-          ${dots}
-          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">RS vs SPY${lastNh ? ` · <span class="text-teal-300">${pullLen >= 240 ? 'at a 1-year high' : `at its high in ${pullLen} sessions of data`}</span>` : ''}${n ? ` · ${n} new high${n === 1 ? '' : 's'} in view` : ''}</span>
+        ? `<span class="pc-rs-dot absolute w-1.5 h-1.5 rounded-full ${lead[i] ? 'bg-blue-400' : 'bg-teal-300'} pointer-events-none" data-lead="${lead[i] ? 1 : 0}" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / 28 * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
+      const ch = rsLineChange(rs, L);
+      const at = pullLen >= 240 ? 'at a 1-year high' : `at its high in ${pullLen} sessions of data`;
+      const b = extra.bench || { kind: 'spy', t: 'SPY', choices: [] };
+      const kindLabel = { sector: 'sector', group: 'group ETF' }[b.kind];
+      const benchHtml = (b.choices || []).length > 1 && extra.chartId
+        ? `<button type="button" class="pc-rs-bench pointer-events-auto font-mono text-slate-200 underline decoration-dotted" data-chart="${escapeHtml(extra.chartId)}" data-kind="${b.kind}" title="Switch what the RS line is measured against" onclick="event.stopPropagation();__rsBench(this.dataset.chart)">${escapeHtml(b.t)}${kindLabel ? ` <span class="font-sans text-slate-500">(${kindLabel})</span>` : ''} ⇄</button>`
+        : escapeHtml(b.t);
+      const pend = b.pending ? ` <span class="text-slate-500">(${escapeHtml(b.pending.t)} ${b.pending.failed ? "didn't load" : 'loading…'})</span>` : '';
+      const eL = ema[L], vL = rs[L];
+      const emaTxt = eL === null || eL === undefined || vL === null ? ''
+        : ` · <span class="pc-rs-ema ${vL >= eL ? 'text-teal-300' : 'text-slate-400'}">${vL >= eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA</span>`;
+      // Caption on its own line above the strip (overlaid, it covered the newest dots).
+      return `<div class="pc-rs mt-0.5">
+          <div class="pc-rs-cap text-[0.55rem] leading-tight text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
+          <div class="relative">
+            <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true">${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
+            ${dots}
+          </div>
         </div>`;
     }
 
@@ -8569,7 +9069,7 @@
         return `<div class="text-xs text-slate-500 py-3">${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Chart didn\'t load.'} <button class="text-sky-400" data-chart="${escapeHtml(chartId)}" data-sym="${escapeHtml(symbol)}" onclick="event.stopPropagation();__retryCardChart(this.dataset.chart,this.dataset.sym)">Retry</button> · TradingView is one tap above.</div>`;
       }
       const d = e.bars.d || [];
-      return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels })
+      return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels, symbol })
         + `<div class="text-[0.6rem] text-slate-500 mt-0.5">${d.length ? `Daily bars to ${_setupFmtD(d[d.length - 1])} · ` : ''}Yahoo; the last bar may be today's, still trading</div>`;
     }
     function rerenderCardChart(chartId) {
@@ -8690,6 +9190,8 @@
       if (f.rs !== null && f.rs !== undefined) bits.push(`RS ${f.rs}`);
       if (f.tt !== null && f.tt !== undefined) bits.push(`TT ${f.tt}/8${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? ` <span class="text-amber-300">(${f.tts}d)</span>` : ''}`);
       if (f.h52 !== null && f.h52 !== undefined) bits.push(f.h52 >= 0 ? '<span class="text-sky-400">52w high</span>' : `${(-f.h52).toFixed(1)}% off high`);
+      const rslSt = rsLineState(f);
+      if (rslSt) bits.push(rslSt === 'lead' ? '<span class="text-blue-300">RS high before price</span>' : '<span class="text-teal-300">RS line high</span>');
       if (f.list) bits.push(f.list === 'L' ? '<span class="text-emerald-400">Leading</span>' : f.list === 'G' ? '<span class="text-red-400">Lagging</span>' : 'Mediocre');
       if (f.dv !== null && f.dv !== undefined) bits.push(`${fmtDollarVol(f.dv * 1e6)}/day`);
       const tags = `${f.burst ? '⚡' : ''}${f.surge ? '◆' : ''}${f.bonde ? '★' : ''}`;
@@ -8905,7 +9407,7 @@
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
       if (!plot) return;
       const id = plot.dataset.chart, bars = _priceCharts[id];
-      const m = bars ? priceChartView(bars, priceChartRange().n) : null;
+      const m = bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[id] || {}).symbol) : null;
       if (!m) return;
       const box = plot.getBoundingClientRect();
       const i = Math.max(0, Math.min(m.n - 1, Math.floor((ev.clientX - box.left) / box.width * m.n)));
@@ -8922,7 +9424,7 @@
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
       if (!plot || plot.contains(ev.relatedTarget)) return;
       const bars = _priceCharts[plot.dataset.chart];
-      const m = bars ? priceChartView(bars, priceChartRange().n) : null;
+      const m = bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[plot.dataset.chart] || {}).symbol) : null;
       const wrap = plot.closest('.price-chart');
       if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
       const cur = plot.querySelector('.pc-cursor');
@@ -9319,6 +9821,8 @@
       const meLine = me && me.list ? `<div class="text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: ${listLbl[me.list]}${me.burst ? ' · <span class="text-amber-400">⚡ burst</span>' : ''}${me.surge ? ' · <span class="text-sky-400">◆ volume surge</span>' : ''}${me.bonde ? ' · <span class="text-fuchsia-400">★ +15% in 10d</span>' : ''}</div>` : '';
       const ttLine = me && me.tt !== null && me.tt !== undefined
         ? `<div class="radar-me-tt text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: RS <span class="text-emerald-300">${me.rs ?? '—'}</span> · trend template <span class="${me.tt === 8 ? 'text-emerald-300' : 'text-slate-200'}">${me.tt} of 8</span>${me.tt === 8 && me.tts ? ` (${me.tts} session${me.tts === 1 ? '' : 's'})` : (leaderMissed(me.ttm) || []).length ? ` <span class="text-slate-400">(misses: ${leaderMissed(me.ttm).map(escapeHtml).join('; ')})</span>` : ''} · ${me.h52 >= 0 ? '<span class="text-sky-400">at a new 52-week closing high</span>' : `${Math.abs(me.h52).toFixed(1)}% below its 52-week closing high`} ${guideInfoBtn('leaders')}</div>` : '';
+      const rsl = me ? rsLineText(me) : '';
+      const rslLine = rsl ? `<div class="radar-me-rsl text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: ${rsl} ${guideInfoBtn('rs_line')}</div>` : '';
       return `
         <div class="border-t border-slate-700 mt-2.5 pt-2">
           <div class="flex items-center justify-between">
@@ -9327,8 +9831,16 @@
           </div>
           <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst ?? '—'}</span> bursting · <span class="text-sky-400">◆ ${f.surge ?? '—'}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde ?? '—'}</span> +15% in 10d</div>
           <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}${wave}</div>
-          ${meLine}${ttLine}
+          ${meLine}${ttLine}${rslLine}
         </div>`;
+    }
+    // Pure: one stock's RS line read as words (radar name row), or '' without the field.
+    function rsLineText(f) {
+      if (!f || f.rsl === null || f.rsl === undefined) return '';
+      const st = rsLineState(f);
+      if (st === 'lead') return 'RS line vs SPY <span class="text-blue-300">at a 52-week high before price</span>';
+      if (st === 'high') return 'RS line vs SPY <span class="text-teal-300">at a 52-week high</span>';
+      return `RS line vs SPY ${Math.abs(f.rsl).toFixed(1)}% below its 52-week high`;
     }
 
     window.__openRadar = function (name, kind = 'industry') {
@@ -9740,6 +10252,7 @@
 
       // 4. Fall through to ticker path: uppercase for the Worker.
       const sym = raw.toUpperCase();
+      navPush(navHashFor({ sym }));
       state.lookup = { symbol: sym, data: null, loading: true, error: null, groupResult: null, didYouMean: null };
       renderLookup();
       try {
@@ -10107,6 +10620,10 @@
     // Pick bucket (list_category) vocabulary + display names, in the Picks All-view order.
     // PICK-FILTERS-NEXT (owner yes 2026-12-10). Not tunable — mirrors the selector's buckets.
     const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
+    // RS-FILTERS (2026-12-16): RS line vs SPY chips (OR within; from the radar via pickRsLine, last
+    // radar close). 'high' passes any stock whose RS line is at a 52-week high (before price
+    // included); 'lead' only the ones where it got there before price. Not tunable.
+    const PICK_FILTER_RSL = { high: 'RS line high', lead: 'RS high before price' };
     function normalizePickFilters(p) {
       const num = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
       const strs = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : [];
@@ -10120,6 +10637,8 @@
         group: typeof p.group === 'string' && p.group ? p.group : null,
         buckets: strs(p.buckets).filter(b => b in PICK_FILTER_BUCKETS),
         chips: Array.isArray(p.chips) ? p.chips.filter(c => PICK_FILTER_CHIPS.includes(c)) : [],
+        rsl: strs(p.rsl).filter(k => k in PICK_FILTER_RSL),
+        minVsSpy: (() => { const n = parseFloat(p.minVsSpy); return isFinite(n) ? n : null; })(),   // may be < 0
       };
     }
     function pickFiltersActiveCount(f) {
@@ -10127,7 +10646,8 @@
         + (f.earnDays != null ? 1 : 0) + (f.maxExt20 != null || f.maxExt50 != null ? 1 : 0)
         + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0)
         + (f.priceMin != null || f.priceMax != null ? 1 : 0) + (f.maxOffHigh != null ? 1 : 0)
-        + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0);
+        + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0)
+        + (f.rsl.length ? 1 : 0) + (f.minVsSpy != null ? 1 : 0);
     }
     // A pick's industry group = its `group` column (the industry the selector picked it from;
     // equals Finviz `Industry` on every row today), falling back to `Industry`.
@@ -10164,6 +10684,11 @@
     //   sectors[]    — OR within; sector via pickRowSector(). Unknown sector = hidden.
     //   group        — one industry group (pickRowGroup). Set by the tape "N picks" badge too.
     //   buckets[]    — OR within; the row's list_category (Rotation, Leaders, ...).
+    // RS-FILTERS:
+    //   rsl[]     — RS line vs SPY at a 52-week high ('high') / before price ('lead'), OR within.
+    //               Ticker not in the radar (or radar not loaded) = hidden while on.
+    //   minVsSpy  — the row's day % minus SPY's, in points (r._vsSpy, set by the caller: Picks from
+    //               the EOD benchmark, Morning from the same scrape). Missing = hidden. May be < 0.
     function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
       if (f.minDolVolM != null) {
@@ -10203,6 +10728,11 @@
       if (f.sectors.length && !f.sectors.includes(pickRowSector(r))) return false;
       if (f.group != null && pickRowGroup(r) !== f.group) return false;
       if (f.buckets.length && !f.buckets.includes(r.list_category)) return false;
+      if (f.rsl.length) {
+        const k = pickRsLine(r.Ticker || r.ticker);
+        if (!f.rsl.some(want => want === 'lead' ? k === 'lead' : !!k)) return false;
+      }
+      if (f.minVsSpy != null && !(r._vsSpy != null && isFinite(r._vsSpy) && r._vsSpy >= f.minVsSpy)) return false;
       if (f.chips.length) {
         const labels = computePositionChips(r).map(c => c.label);
         const lr = launchLabel !== undefined ? launchLabel : (computeLaunchReady(r) || {}).label;
@@ -10287,6 +10817,10 @@
         return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" data-v="${esc(value)}" onclick="__togglePickFilterList('${key}', this.dataset.v)">${esc(label)}${n ? ` (${n})` : ''}</button>`;
       };
       const secCounts = cnt._sector || {}, grpCounts = cnt._group || {}, bktCounts = cnt._bucket || {};
+      // RS line chips only once the radar has the RS line (schema 5); a chip that can't match
+      // anything would just empty the list. A saved chip still shows so it can be turned off.
+      const rd = typeof templateRadarData === 'function' ? templateRadarData() : null;
+      const rslReady = !!(rd && rd.schema >= RS_LINE_MIN_SCHEMA);
       const secList = [...new Set(Object.keys(secCounts).concat(f.sectors))].filter(Boolean).sort();
       const bktList = Object.keys(PICK_FILTER_BUCKETS).filter(b => bktCounts[b] || f.buckets.includes(b));
       const grpList = [...new Set(Object.keys(grpCounts).concat(f.group ? [f.group] : []))].filter(Boolean).sort();
@@ -10317,7 +10851,9 @@
           ${bktList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Bucket (any):</span>${bktList.map(b => listBtn('buckets', b, PICK_FILTER_BUCKETS[b], bktCounts[b])).join('')}</div>` : ''}
           ${secList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Sector (any):</span>${secList.map(sc => listBtn('sectors', sc, sc, secCounts[sc])).join('')}</div>` : ''}
           <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
-          <div class="text-[10px] text-slate-500">$ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
+          <div class="pf-rs flex items-center gap-1 flex-wrap"><span class="mr-1">RS vs SPY${rslReady || f.rsl.length ? ' (any)' : ''}:</span>${rslReady || f.rsl.length ? Object.keys(PICK_FILTER_RSL).map(k => listBtn('rsl', k, PICK_FILTER_RSL[k], (cnt._rsl || {})[k])).join('') : '<span class="text-slate-500">RS line chips arrive with the next radar run</span>'}
+            <label class="flex items-center gap-1 ml-2">Today vs SPY ≥ <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(f.minVsSpy)}" placeholder="—" onchange="__setPickFilter('minVsSpy', this.value)">pts</label></div>
+          <div class="text-[10px] text-slate-500">RS line = close ÷ SPY at a 52-week high (radar, last close) · today vs SPY = the day's % minus SPY's (Morning: same scrape) · $ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
         </div></div>`;
     }
     let _pfTaxLoading = false;
@@ -10331,10 +10867,13 @@
     // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
     // sector chips, group dropdown and bucket chips. Labels never start with '_'.
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
-      const out = { _sector: {}, _group: {}, _bucket: {} };
+      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {} };
       const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
       items.forEach(({ row, launchLabel }) => {
         if (!row) return;
+        const rsl = pickRsLine(row.Ticker || row.ticker);
+        if (rsl) bump(out._rsl, 'high');
+        if (rsl === 'lead') bump(out._rsl, 'lead');
         bump(out._sector, pickRowSector(row));
         bump(out._group, pickRowGroup(row));
         bump(out._bucket, row.list_category);
@@ -11019,6 +11558,10 @@
         ? `<span class="pick-tt-chip text-[0.55rem] px-1 rounded bg-slate-700 text-slate-300 font-bold ml-1" title="${escapeHtml(r.Industry)}: ${ttNow.tt} of its ${ttNow.n} largest stocks with a year of prices pass the trend template (${posFmtDate(ttNow.date)} close)">TT ${ttNow.tt}/${ttNow.n}</span>`
         : '';
 
+      // RS-LINE-RADAR: display-only, the stock's own RS line vs SPY at a 52-week high (blue = before
+      // its price is at its own high). From the radar's last session; not a Focus input.
+      const rslChip = rsLineChipHtml(ticker);
+
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
       // since both call renderPickRow().
@@ -11176,14 +11719,14 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
 
       const groupSubtitleHtml = opts.showGroupSubtitle && r.group ? `
         <div class="px-3 pb-1.5 border-b border-slate-700/40">
-          <button data-pick-group-lookup="${escapeHtml(r.group)}" class="inline-flex items-center gap-1 text-xs text-slate-300 bg-slate-700/50 px-2 py-0.5 rounded hover:bg-indigo-900/60 hover:text-indigo-300 transition-colors text-left">${escapeHtml(r.group)} · ${CATEGORY_LABEL[r.list_category] || r.list_category || ''} ›</button>
+          <button data-pick-group-lookup="${escapeHtml(r.group)}" class="inline-flex items-center gap-1 text-xs text-slate-300 bg-slate-700/50 px-2 py-0.5 rounded hover:bg-indigo-900/60 hover:text-indigo-300 transition-colors text-left">${escapeHtml(r.group)} · ${(opts.cats && opts.cats.length ? opts.cats : [r.list_category]).map(c => CATEGORY_LABEL[c] || c || '').join(' · ')} ›</button>
         </div>` : '';
 
       return `<div>
@@ -11469,11 +12012,283 @@
 
     // LEADERS-PICKS: industry → {tt, n, date} from the radar, or null (schema < 4, fewer than
     // LEADERS_MIN_NAMES members with a full read).
+    // RS-LINE-RADAR: ticker → 'lead' | 'high' | null from the radar (the full file's name row when
+    // Themes loaded it, else radar_waves.json `rsl_names`). null also when the ticker isn't one of
+    // the radar's $1B+ group members or the file predates schema 5.
+    let _pickRsl = { ref: null, map: null };
+    function pickRsLine(ticker) {
+      const data = templateRadarData();
+      if (!data || !(data.schema >= RS_LINE_MIN_SCHEMA) || !ticker) return null;
+      if (data.names && (data.name_fields || []).includes('rsl')) return rsLineState(radarName(data, ticker));
+      if (_pickRsl.ref !== data) {
+        const map = {}, rn = data.rsl_names || {};
+        (rn.high || []).forEach(t => { map[t] = 'high'; });
+        (rn.lead || []).forEach(t => { map[t] = 'lead'; });
+        _pickRsl = { ref: data, map };
+      }
+      return _pickRsl.map[String(ticker).toUpperCase().replace(/\./g, '-')] || null;
+    }
+    // The RS line chip for one ticker (Picks rows, Morning and Watch cards since RS-LINE-MORNING,
+    // 2026-12-16): '' when not at a high or the radar isn't loaded. Last radar close, not live.
+    function rsLineChipHtml(ticker) {
+      const k = pickRsLine(ticker);
+      if (!k) return '';
+      return `<span class="pick-rsl-chip text-[0.55rem] px-1 rounded font-bold ml-1 ${k === 'lead' ? 'bg-blue-900/40 text-blue-300' : 'bg-teal-900/30 text-teal-300'}" title="${k === 'lead' ? 'RS line vs SPY at a 52-week high while the price is below its own 52-week closing high' : 'RS line vs SPY at a 52-week high'} (radar, last close)">${k === 'lead' ? 'RS high before price' : 'RS line high'}</span>`;
+    }
+    // ── RS-TODAY (2026-12-16): a stock's day vs SPY's, read at the same moment ─────────────────
+    // Pure. change = the stock's day % (Finviz Change, e.g. "-0.4%" or -0.4); bench = a session
+    // bench file ({date, collected_at, tickers:{SPY:{change}}}); date = the row's session date.
+    // → {pp: change − SPY change (points), spy, at} or null (no SPY read, other date, no change).
+    function vsSpyToday(change, date, bench) {
+      const c = parseFloat(change);
+      const spy = bench && bench.tickers && bench.tickers.SPY;
+      if (isNaN(c) || !spy || !isFinite(spy.change) || !bench.date || bench.date !== date) return null;
+      return { pp: c - spy.change, spy: spy.change, at: bench.collected_at || null };
+    }
+    // The EOD benchmark (state.benchLatest) as a bench object, for Picks rows: SPY's perf_day.
+    function picksBenchToday() {
+      const spy = computeIndexRows(state.benchLatest, ['SPY'])[0];
+      return spy && isFinite(spy.day) ? { date: spy.date, tickers: { SPY: { change: spy.day } } } : null;
+    }
+    // Card row "vs SPY today  +2.3 pts · SPY −1.3%". '' when there's no read.
+    function vsSpyTodayRow(v) {
+      if (!v) return '';
+      const pp = v.pp, cls = pp > 0 ? 'text-emerald-400' : pp < 0 ? 'text-red-400' : 'text-slate-300';
+      const spy = `${v.spy >= 0 ? '+' : ''}${v.spy.toFixed(1)}%`;
+      return `<div class="vs-spy-today flex justify-between text-xs mt-1"><span class="text-slate-400">vs SPY today</span><span class="font-medium tabular-nums"><span class="${cls}">${pp >= 0 ? '+' : ''}${pp.toFixed(1)} pts</span> <span class="text-slate-500">· SPY ${spy}</span></span></div>`;
+    }
+
     function pickIndustryTemplate(industry) {
       const data = templateRadarData();
       const t = industryTemplateNow(data, industry);
       if (!t || !(t.n >= LEADERS_MIN_NAMES)) return null;
       return { ...t, date: data.dates[data.dates.length - 1] };
+    }
+
+    // ── PICKS-PLUS (2026-12-16): Focus de-dup, next-session levels, market strip ──────────────
+    // Rows shown in the Focus "Next-session levels" sheet before "Show all". Display only.
+    const PICK_LEVELS_SHOWN = 10;
+
+    // Pure (FOCUS-DEDUP): a stock whose group sits in two buckets (e.g. Rotation + Emerging) has
+    // one picks row per bucket, so Focus listed it twice with the same score. Scoring still runs
+    // per (ticker, bucket) row, unchanged (display_methodology / replay_picks); this only merges
+    // the LIST: first (highest-scored) row per ticker, `cats` = every bucket it came from.
+    function focusDedupe(scored) {
+      const byTicker = new Map(), out = [];
+      for (const it of scored || []) {
+        const t = it && it.r ? (it.r.ticker || it.r.Ticker || '') : '';
+        if (!t) continue;
+        const cat = it.r.list_category || '';
+        const prev = byTicker.get(t);
+        if (prev) { if (cat && !prev.cats.includes(cat)) prev.cats.push(cat); continue; }
+        const item = { ...it, cats: cat ? [cat] : [] };
+        byTicker.set(t, item);
+        out.push(item);
+      }
+      return out;
+    }
+
+    // Pure (PICK-LEVELS): a picks row → the levels the next Morning read checks it against
+    // (collect_morning.py pick_levels: trigger = the pick day's High, stop = its Low), plus plain
+    // distances. riskAtr = (trigger − stop) / ATR, toTrigAtr = (trigger − close) / ATR.
+    function pickLevels(r, now) {
+      if (!r) return null;
+      const hi = _pF(r.High), lo = _pF(r.Low), px = _pF(r.Price), atr = _pF(r.ATR);
+      if (!(hi > 0) || !(lo > 0) || hi < lo) return null;
+      const okAtr = atr > 0;
+      const e = parseEarningsInfo(r.Earnings, now);
+      return {
+        ticker: r.ticker || r.Ticker || '',
+        trigger: hi, stop: lo, price: px > 0 ? px : null,
+        riskAtr: okAtr ? (hi - lo) / atr : null,
+        riskPct: (hi - lo) / hi * 100,
+        toTrigAtr: okAtr && px > 0 ? (hi - px) / atr : null,
+        earnDays: e && e.daysUntil >= 0 ? e.daysUntil : null,
+      };
+    }
+
+    // Pure: the levels as plain text for the clipboard (broker alerts, notes). One line a stock.
+    function pickLevelsText(levels, asOf) {
+      const f = v => v.toFixed(2);
+      const head = `Focus levels for the next session${asOf ? ` (from the ${asOf} close)` : ''}`;
+      const lines = (levels || []).map(l => [
+        l.ticker.padEnd(6),
+        `trigger ${f(l.trigger)}`,
+        `stop ${f(l.stop)}`,
+        `risk ${l.riskAtr === null ? '—' : l.riskAtr.toFixed(1) + ' ATR'} / ${l.riskPct.toFixed(1)}%`,
+        l.earnDays !== null && l.earnDays <= EARNINGS_CAUTION_DAYS ? `earnings in ${l.earnDays}d` : '',
+      ].filter(Boolean).join('  '));
+      return [head, ...lines].join('\n');
+    }
+
+    function pickLevelsHtml(levels, asOf) {
+      if (!levels || !levels.length) return '';
+      const all = state.pickLevelsAll;
+      const shown = all ? levels : levels.slice(0, PICK_LEVELS_SHOWN);
+      const f = v => v.toFixed(2);
+      const rows = shown.map(l => `<tr class="border-t border-slate-700/50">
+          <td class="py-1 pr-2 font-semibold text-slate-100"><button class="pick-levels-sym hover:text-indigo-300" data-sym="${escapeHtml(l.ticker)}">${escapeHtml(l.ticker)}</button></td>
+          <td class="py-1 pr-2 text-right tabular-nums text-emerald-300">${f(l.trigger)}</td>
+          <td class="py-1 pr-2 text-right tabular-nums text-red-300">${f(l.stop)}</td>
+          <td class="py-1 pr-2 text-right tabular-nums text-slate-200">${l.riskAtr === null ? '—' : l.riskAtr.toFixed(1)}<span class="text-slate-500"> · ${l.riskPct.toFixed(1)}%</span></td>
+          <td class="py-1 pr-2 text-right tabular-nums text-slate-300">${l.toTrigAtr === null ? '—' : l.toTrigAtr.toFixed(1)}</td>
+          <td class="py-1 text-right tabular-nums ${l.earnDays === null ? 'text-slate-600' : earningsCls(l.earnDays)}">${l.earnDays === null ? '' : l.earnDays + 'd'}</td>
+        </tr>`).join('');
+      const more = levels.length - shown.length;
+      return `<details id="pick-levels" class="mb-3 rounded-lg bg-slate-800/60 border border-slate-700/50" ${state.pickLevelsOpen ? 'open' : ''} ontoggle="__pickLevelsToggle(this.open)">
+          <summary class="px-3 py-2 text-xs text-slate-300 cursor-pointer select-none"><span class="font-semibold">Next-session levels</span> <span class="text-slate-500">· ${levels.length} names · trigger = day's high, stop = day's low</span></summary>
+          <div class="px-3 pb-2">
+            <table class="w-full text-xs">
+              <thead><tr class="text-[0.65rem] text-slate-500 text-right">
+                <th class="text-left font-normal pb-1">Ticker</th><th class="font-normal pb-1 pr-2">Trigger</th><th class="font-normal pb-1 pr-2">Stop</th>
+                <th class="font-normal pb-1 pr-2">Risk ATR · %</th><th class="font-normal pb-1 pr-2">To trig ATR</th><th class="font-normal pb-1">Earn</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <div class="flex items-center gap-3 mt-2">
+              <button id="pick-levels-copy" class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-200 whitespace-nowrap">Copy levels</button>
+              ${more > 0 ? `<button class="text-xs text-sky-400 whitespace-nowrap" onclick="__pickLevelsAll(true)">Show all ${levels.length}</button>` : (all && levels.length > PICK_LEVELS_SHOWN ? `<button class="text-xs text-sky-400 whitespace-nowrap" onclick="__pickLevelsAll(false)">Show top ${PICK_LEVELS_SHOWN}</button>` : '')}
+              <button class="text-[0.65rem] text-slate-500 ml-auto text-right underline" onclick="__openHub('guide','pick_levels')">Same levels the Morning read checks · ${escapeHtml(asOf || 'last')} close</button>
+            </div>
+          </div>
+        </details>`;
+    }
+    window.__pickLevelsToggle = function (open) { state.pickLevelsOpen = !!open; };
+    window.__pickLevelsAll = function (on) { state.pickLevelsAll = !!on; state.pickLevelsOpen = true; renderPicks(); };
+    function wirePickLevels(el, levels, asOf) {
+      const box = el && el.querySelector('#pick-levels');
+      if (!box) return;
+      box.querySelectorAll('.pick-levels-sym').forEach(b => b.addEventListener('click', e => { e.preventDefault(); __lookupSym(b.dataset.sym); }));
+      const btn = box.querySelector('#pick-levels-copy');
+      if (btn) btn.addEventListener('click', () => {
+        const txt = pickLevelsText(levels, asOf);
+        const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy levels'; }, 1500); };
+        // No clipboard (old browser, permission denied): show the text to copy by hand.
+        const fallback = () => {
+          if (box.querySelector('.pick-levels-text')) return;
+          btn.parentElement.insertAdjacentHTML('afterend', `<pre class="pick-levels-text mt-2 w-full text-[0.65rem] text-slate-300 whitespace-pre-wrap select-all">${escapeHtml(txt)}</pre>`);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
+        else fallback();
+      });
+    }
+
+    // Pure (MORNING-TRIG-GAP): where a Morning/pre-close price sits vs its trigger, in ATR and %.
+    // Positive = above the trigger. null when any input is missing.
+    function morningTriggerGap(r) {
+      const px = _pF(r && r.price), tr = _pF(r && r.trigger), atr = _pF(r && r.atr);
+      if (!(px > 0) || !(tr > 0)) return null;
+      return { atr: atr > 0 ? (px - tr) / atr : null, pct: (px / tr - 1) * 100 };
+    }
+    function morningTriggerGapRow(r) {
+      const g = morningTriggerGap(r);
+      if (!g) return '';
+      const s = (v, dp) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp);
+      const cls = g.pct >= 0 ? 'text-emerald-400' : 'text-slate-300';
+      const txt = g.atr !== null ? `${s(g.atr, 2)} ATR (${s(g.pct, 1)}%)` : `${s(g.pct, 1)}%`;
+      return `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Vs trigger</span><span class="morning-trig-gap ${cls} font-medium tabular-nums">${txt}</span></div>`;
+    }
+
+    // ── Market strip on Picks + Morning (MARKET-STRIP) ──
+    // Pure: the Today tab's tape, index, participation and trend-template reads folded into one
+    // small model. idx rows: {ticker, day, sma20, sma50} (% vs each MA, null when unknown).
+    function marketStripModel(series, idxRows, part, tt) {
+      const t = series && series.length ? series[series.length - 1] : null;
+      const st = t ? tapeStreak(series) : null;
+      let p = null;
+      if (part) {
+        const i = partLastIdx(part.p21);
+        if (i >= 0) {
+          const b = i - TAPE_PART_CHANGE_SESSIONS;
+          const prev = b >= 0 ? part.p21[b] : null;
+          p = { v: part.p21[i], chg: prev === null || prev === undefined ? null : part.p21[i] - prev, date: part.dates[i] };
+        }
+      }
+      let m = null;
+      if (tt && tt.tt && tt.tt.length) {
+        const L = tt.tt.length - 1, back = LEADERS_BACKS[0];
+        m = { n: tt.tt[L], pct: tt.ok && tt.ok[L] ? tt.tt[L] / tt.ok[L] * 100 : null,
+              chg: L - back >= 0 ? tt.tt[L] - tt.tt[L - back] : null, nh: tt.nh ? tt.nh[L] : undefined };
+      }
+      if (!t && !(idxRows && idxRows.length) && !p && !m) return null;
+      return {
+        tape: t ? { quad: t.quad, label: tapeLabel(t), net: t.net, end: t.end, n: st && st.quad ? st.n : null } : null,
+        idx: (idxRows || []).map(r => ({ ticker: r.ticker, day: r.day ?? null, sma20: r.sma20 ?? null, sma50: r.sma50 ?? null })),
+        part: p, tt: m,
+      };
+    }
+
+    // Pure: live index rows from worker /bars (Morning): day % vs the prior close, % vs 20/50MA.
+    function marketIdxFromBars(ticker, bars) {
+      const c = (bars && bars.c) || [], n = c.length;
+      if (n < 51) return null;
+      const sma = k => c.slice(n - k).reduce((a, b) => a + b, 0) / k;
+      const last = c[n - 1];
+      return { ticker, day: (last / c[n - 2] - 1) * 100, sma20: (last / sma(20) - 1) * 100, sma50: (last / sma(50) - 1) * 100, date: bars.d[n - 1] };
+    }
+
+    function marketStripHtml(m, asOfText, id) {
+      if (!m) return '';
+      const fmtD = d => { const [, mm, dd] = String(d).split('-'); return `${+mm}/${+dd}`; };
+      const q = m.tape && m.tape.quad ? TAPE_QUADS[m.tape.quad] : null;
+      const arrow = q && (m.tape.quad === 'trending' || m.tape.quad === 'drifting') ? (m.tape.net < 0 ? '▼ ' : '▲ ') : '';
+      const pill = m.tape ? (q
+        ? `<span class="ms-tape px-1.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-${q.color}-500/20 text-${q.color}-300 border border-${q.color}-500/40">${arrow}${escapeHtml(m.tape.label)}${m.tape.n ? ` · ${m.tape.n}d` : ''}</span>`
+        : `<span class="ms-tape px-1.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-slate-700 text-slate-300">No tape read</span>`) : '';
+      const ma = (v, k) => v === null ? '' : `<span class="text-[0.6rem] px-1 rounded ${v >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}">${v >= 0 ? '>' : '<'}${k}</span>`;
+      const idx = m.idx.map(r => `<span class="whitespace-nowrap"><span class="text-slate-300 font-semibold">${escapeHtml(r.ticker)}</span> <span class="tabular-nums ${r.day === null ? 'text-slate-500' : r.day >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.day === null ? '—' : (r.day >= 0 ? '+' : '') + r.day.toFixed(1) + '%'}</span> ${ma(r.sma20, 20)} ${ma(r.sma50, 50)}</span>`).join('<span class="text-slate-600">·</span>');
+      const chg = (v, unit) => v === null || v === undefined ? '' : ` <span class="${v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-slate-500'}">${v > 0 ? '▲' : v < 0 ? '▼' : '='}${Math.abs(Math.round(v))}${unit}</span>`;
+      const bits = [];
+      if (m.part) bits.push(`<span class="whitespace-nowrap"><span class="text-slate-100 tabular-nums">${Math.round(m.part.v)}%</span> above 21EMA${chg(m.part.chg, '')}</span>`);
+      if (m.tt) bits.push(`<span class="whitespace-nowrap">Template <span class="text-slate-100 tabular-nums">${m.tt.n.toLocaleString()}</span>${chg(m.tt.chg, '')}${m.tt.nh !== undefined ? ` · <span class="text-sky-400 tabular-nums">${m.tt.nh}</span> new highs` : ''}</span>`);
+      return `<div id="${id}" class="market-strip rounded-lg bg-slate-800/80 border border-slate-700 px-3 py-2 mb-3 space-y-1">
+          <div class="flex items-center gap-2 flex-wrap"><span class="text-[0.65rem] uppercase tracking-wider text-slate-400 font-semibold">Market</span>${pill}<span class="text-[0.65rem] text-slate-500 ml-auto">${escapeHtml(asOfText || '')}</span><button class="market-strip-open text-[0.65rem] text-sky-400" onclick="switchTab('today')">Tape ›</button></div>
+          ${idx ? `<div class="flex items-center gap-2 flex-wrap text-xs">${idx}</div>` : ''}
+          ${bits.length ? `<div class="text-[0.7rem] text-slate-400 flex flex-wrap gap-x-3">${bits.join('')}</div>` : ''}
+          ${m.part || m.tt ? `<div class="text-[0.6rem] text-slate-500">▲▼ = vs ${TAPE_PART_CHANGE_SESSIONS} sessions ago · breadth from the last close</div>` : ''}
+        </div>`;
+    }
+
+    // Reads state; on Morning (live=true) swaps the EOD index rows for worker /bars ones when they
+    // load (Yahoo, ~15 min edge cache) and re-renders that tab once. Loads the side files lazily.
+    let _msLoading = false;
+    // Side files landing patch only the strip (never a full list re-render, which would wipe an
+    // open "+ Watch" form or trade ticket mid-typing).
+    function refreshMarketStrip(tab) {
+      if (state.tab !== tab) return;
+      const el = document.getElementById(`market-strip-${tab}`);
+      const html = marketStripFor(tab);
+      if (el && html) el.outerHTML = html;
+    }
+    function marketStripFor(tab) {
+      const live = tab === 'morning';
+      if (!_msLoading && (state.participationData === null || (state.radarWaves === null && !state.radarData))) {
+        _msLoading = true;
+        Promise.all([state.participationData === null ? loadParticipation() : null,
+                     state.radarWaves === null && !state.radarData ? loadRadarWaves() : null])
+          .then(() => { _msLoading = false; refreshMarketStrip(tab); });
+      }
+      const series = computeTapeSeries(state.benchSpy || []);
+      let idx = computeIndexRows(state.benchLatest), asOf = '';
+      const lastBench = idx.length ? idx[0].date : (series.length ? series[series.length - 1].end : null);
+      const fmtD = d => { const [, mm, dd] = String(d).split('-'); return `${+mm}/${+dd}`; };
+      if (lastBench) asOf = `close ${fmtD(lastBench)}`;
+      if (live) {
+        const entries = TAPE_INDEX_TICKERS.map(t => _barsCache[t]);
+        // Not loaded or still in flight (a chart may have started it): wait on it, then patch.
+        if (entries.some(e => !e || e.status === 'loading')) {
+          Promise.all(TAPE_INDEX_TICKERS.map(t => loadBars(t))).then(() => refreshMarketStrip('morning'));
+        } else if (entries.every(e => e.status === 'ok')) {
+          const rows = TAPE_INDEX_TICKERS.map((t, i) => marketIdxFromBars(t, entries[i].bars)).filter(Boolean);
+          if (rows.length === TAPE_INDEX_TICKERS.length) {
+            idx = rows;
+            asOf = barsLastIsOpen(rows[0].date) ? 'SPY/QQQ live (≤15 min)' : `close ${fmtD(rows[0].date)}`;
+          }
+        }
+      }
+      const part = state.participationData ? computeParticipationTotals(state.participationData) : null;
+      const tt = templateMarketSeries(templateRadarData());
+      return marketStripHtml(marketStripModel(series, idx, part, tt), asOf, `market-strip-${tab}`);
     }
 
     function renderPicks() {
@@ -11514,7 +12329,13 @@
       // back to Last just re-derives fresh spreads on the next renderPicks() call. Only
       // atr_ext_50/atr_ext_20/risk_20ma_pct/risk_50ma_pct/sma20Price/sma50Price/risk*DolPerSh/P
       // are overridden; range_atr, grp_*, stage2, RSI, perf columns etc. pass through as-is (§3).
-      const displayRowsAll = displayRowsRaw.map(r => ({ ...r, ...deriveRiskMetrics(r, state.picksBasis) }));
+      // RS-TODAY: _vsSpy = the row's Change minus SPY's perf_day on the same date (EOD benchmark),
+      // read only by the "Today vs SPY" pick filter.
+      const picksBench = picksBenchToday();
+      const displayRowsAll = displayRowsRaw.map(r => {
+        const v = vsSpyToday(r.Change, r.date, picksBench);
+        return { ...r, ...deriveRiskMetrics(r, state.picksBasis), _vsSpy: v ? v.pp : null };
+      });
       // Pick filters (PICK-FILTERS) — user's own criteria, applied after the basis overlay so
       // chips match what each card shows. Applies in both All and Focus.
       // Focus scores are computed on the PRE-filter pool (displayRowsAll) so a user filter never
@@ -11588,8 +12409,12 @@
         }
 
         const keep = new Set(candidates.map(pfKey));
-        const scored = preFilterScored.filter(s => keep.has(pfKey(s.r)));
-        scored.sort((a, b) => b.score - a.score);
+        const scoredRows = preFilterScored.filter(s => keep.has(pfKey(s.r)));
+        scoredRows.sort((a, b) => b.score - a.score);
+        // FOCUS-DEDUP: one row per stock (all its buckets on the subtitle); scores unchanged.
+        const scored = focusDedupe(scoredRows);
+        const levels = scored.map(it => pickLevels(it.r)).filter(Boolean);
+        const levelsAsOf = (() => { const d = String(rows[0].date || ''); const [, mm, dd] = d.split('-'); return mm ? `${+mm}/${+dd}` : ''; })();
 
         const focusNote = `<div class="mb-4 px-3 py-2.5 bg-indigo-950/50 border border-indigo-800/40 rounded-lg text-xs text-indigo-200/80 leading-relaxed">
           Our best setups — stocks in leading industry groups that are above the 50MA and still in the actionable zone (under ${ATR_EXT_ACTIONABLE}× ATR), so there's room to run without chasing. Ranked top to bottom by setup quality: group strength, how tight the stop is, and how calm today's price action was. <strong class="text-indigo-200">Start at the top.</strong>
@@ -11604,13 +12429,14 @@
           <a href="${escapeHtml(buildChartsUrl(focusTickers))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-slate-300 transition-colors ml-auto">View all ${focusTickers.length} charts in Finviz ↗</a>
         </div>`;
 
-        let html = picksFreshHtml + focusNote + focusChartsLink + '<div class="space-y-0 bg-slate-800/60 rounded-lg overflow-hidden border border-slate-700/50">';
+        let html = marketStripFor('picks') + picksFreshHtml + focusNote + focusChartsLink + pickLevelsHtml(levels, levelsAsOf) + '<div class="space-y-0 bg-slate-800/60 rounded-lg overflow-hidden border border-slate-700/50">';
         scored.forEach((item, i) => {
           html += renderPickRow(item.r, {
             rowIndex: i,
             expandable: true,
             showScore: true,
             showGroupSubtitle: true,
+            cats: item.cats,
             score: item.score,
             base: item.base,
             penaltyFrac: item.penaltyFrac,
@@ -11626,6 +12452,7 @@
         });
         html += '</div>';
         el.innerHTML = html;
+        wirePickLevels(el, levels, levelsAsOf);
         return;
       }
 
@@ -11713,7 +12540,7 @@
         <a href="${escapeHtml(buildChartsUrl(allTickers))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-slate-300 transition-colors ml-auto">View all ${allTickers.length} charts in Finviz ↗</a>
       </div>`;
 
-      let html = picksFreshHtml + allNote + allChartsLink;
+      let html = marketStripFor('picks') + picksFreshHtml + allNote + allChartsLink;
       let globalRowIdx = 0;
 
       for (const cat of catsPresent) {
@@ -11929,9 +12756,9 @@
         : '';
       const orRows = morningOrRows(r);
       const rvol = _pF(r['Rel Volume']);
-      const rvolRow = !isNaN(rvol)
+      const rvolRow = (!isNaN(rvol)
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
-        : '';
+        : '') + vsSpyTodayRow(vsSpyToday(r.change, r.date, _morningBenchNow));   // RS-TODAY
 
       // B-6: the shared compression "Volatility & setup" section (A-2 seam). B-1 raw cols come
       // fresh from this morning's scrape-wide store (the row `r` itself); B-2/B-3 sparkline cols
@@ -11958,7 +12785,7 @@
       let body;
       switch (r.status) {
         case 'triggered':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
                + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
           break;
         case 'gapped_through':
@@ -11991,11 +12818,11 @@
         // entry-quality rows (ATR-from-LoD + Rel volume) onto every card regardless, so
         // they render here identically to the actionable branches above.
         case 'failed_breakout':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', `${_mNum(r.price)} · below trigger`) + atrRow + orRows + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', `${_mNum(r.price)} · below trigger`) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Broke out and failed. Don\'t chase a re-break blindly.');
           break;
         case 'setting_up':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Below trigger. Nothing to do yet.');
           break;
         case 'invalidated':
@@ -12192,6 +13019,7 @@
     // ties. null outside a Morning render (or before the first one); ws4FocusScore falls back to
     // computing fresh in that case so it still works for any future non-Morning caller.
     let _morningFocusMap = null;
+    let _morningBenchNow = null;   // RS-TODAY: the shown read's bench file, set by renderMorning()
 
     // Focus score for a single ticket row. Caveat: this always uses the DEFAULT Picks-tab
     // settings (Ariel filter off, 'last' price basis) — if the user has an Ariel filter active
@@ -13379,6 +14207,26 @@
     }
 
     // ── Details ▾ (Task 4, spec §2/§3 — same full row set on every card) ───────────────
+    // posVsSpy(p, spyBars): pure (RS-SINCE-ENTRY, 2026-12-16). How the position's stock did vs
+    // SPY since entry: stock = last_close ÷ entry_price − 1; SPY = its close on last_bar_date ÷ its
+    // close on the entry date (each = the last SPY bar on or before that date); rs = the RS line's
+    // change, (1 + stock) ÷ (1 + SPY) − 1. All in %. null when a date, price or SPY bar is missing.
+    // The entry is a fill price, SPY's an end-of-day close, so the two clocks differ on the entry day.
+    function posVsSpy(p, spyBars) {
+      const entry = parseFloat(p && p.entry_price), last = parseFloat(p && p.last_close);
+      // entry_date is an ET date; created_at (ISO, UTC) is turned into its ET date.
+      const etDay = iso => { const t = new Date(iso); return isNaN(t) ? '' : t.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
+      const from = p && p.entry_date ? String(p.entry_date).slice(0, 10) : (p && p.created_at ? etDay(p.created_at) : '');
+      const to = String((p && p.last_bar_date) || '').slice(0, 10);
+      if (!(entry > 0) || !(last > 0) || from.length !== 10 || to.length !== 10 || to < from) return null;
+      const d = (spyBars && spyBars.d) || [], c = (spyBars && spyBars.c) || [];
+      const at = day => { let v = null; for (let i = 0; i < d.length && d[i] <= day; i++) if (c[i] > 0) v = c[i]; return v; };
+      const s0 = d.length && d[0] <= from ? at(from) : null, s1 = at(to);
+      if (!(s0 > 0) || !(s1 > 0)) return null;
+      const stock = (last / entry - 1) * 100, spy = (s1 / s0 - 1) * 100;
+      return { stock, spy, rs: ((1 + stock / 100) / (1 + spy / 100) - 1) * 100, from, to, s0, s1 };
+    }
+
     function posDetailsHtml(p, d) {
       const rows = [];
       rows.push(_mKv('Entry', fmtPerSh(d.entry)));
@@ -13401,6 +14249,16 @@
         const uCls = d.unrealized >= 0 ? 'text-emerald-400' : 'text-red-400';
         rows.push(_mKv('Unrealized P&amp;L', `<span class="${uCls}">${fmtSigned(d.unrealized)}</span>`));
         rows.push(`<div class="pos-formula">(${d.last.toFixed(2)} − ${d.entry.toFixed(2)}) × ${Math.round(d.qty)} = ${fmtSigned(d.unrealized)}</div>`);
+
+        // RS-SINCE-ENTRY: the stock vs SPY since the entry date. SPY's bars load once (worker /bars).
+        const spyE = _barsCache.SPY;
+        if (!spyE) loadBars('SPY').then(() => { if (state.tab === 'positions') renderPositions(); });
+        const vs = spyE && spyE.status === 'ok' ? posVsSpy(p, spyE.bars) : null;
+        if (vs) {
+          const sg = x => `${x > 0 ? '+' : ''}${x.toFixed(1)}%`;
+          rows.push(_mKv('vs SPY since entry', `<span class="pos-vs-spy ${vs.rs >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sg(vs.rs)}</span> <span class="text-slate-500">(stock ${sg(vs.stock)}, SPY ${sg(vs.spy)} since ${_setupFmtD(vs.from)})</span>`));
+          rows.push(`<div class="pos-formula">(${d.last.toFixed(2)} ÷ ${d.entry.toFixed(2)}) ÷ (SPY ${vs.s1.toFixed(2)} ÷ ${vs.s0.toFixed(2)}, closes ${_setupFmtD(vs.from)} → ${_setupFmtD(vs.to)}) − 1 = ${sg(vs.rs)}</div>`);
+        }
       }
 
       if (d.riskFree) {
@@ -13925,7 +14783,7 @@
       return `
         <div class="pos-card bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}</span>
+            <span><span class="font-bold text-sm tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}</span>
           </div>
           ${posHeroHtml(p, d)}
           ${posStopMovedHtml(p, d)}
@@ -13989,6 +14847,8 @@
           </div>`;
         return;
       }
+      // RS-LINE-POS (2026-12-16): the RS-line chip on cards reads radar_waves.json; load it once.
+      if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(() => { if (state.tab === 'positions') renderPositions(); });
 
       if (state.positionsData === null && state.positionsError) {
         // A real fetch failure (network/5xx) — distinct from "signed in with zero open
@@ -15105,7 +15965,7 @@
 
       const header = `
         <div class="flex justify-between items-center">
-          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos} ${grp}</span>${pill}
+          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)} ${grp}</span>${pill}
         </div>`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
@@ -15155,9 +16015,9 @@
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">ATR from day low</span><span class="${atr.cls} font-medium tabular-nums">${atr.text}</span></div>`
         : '';
       const rvol = _pF(pub['Rel Volume']);
-      const rvolRow = !isNaN(rvol)
+      const rvolRow = (!isNaN(rvol)
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
-        : '';
+        : '') + vsSpyTodayRow(vsSpyToday(pub.change, pub.date, state.morningBench));   // RS-TODAY (watchlist = morning feed)
 
       // BARS-P1 (2026-12-04): a watch reclaim can now fire on the 21EMA as well as the 50MA;
       // the morning row's reclaim_ref/reclaim_ref_value say which. Older rows (no
@@ -15302,6 +16162,11 @@
     function renderMorning() {
       const el = document.getElementById('morning-list');
       if (!el) return;
+      // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
+      // one is loaded); load it once, then re-draw both panes.
+      if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) {
+        loadRadarWaves().then(() => { if (state.tab === 'morning') { renderWatchlistSection(); renderMorning(); } });
+      }
 
       if (!state.morningViewUserSet) state.morningView = freshestSessionView();
       const view = state.morningView;
@@ -15359,6 +16224,8 @@
       // ws4FocusScore's ticket-footnote lookup later in this same synchronous render pass, so
       // all three can never disagree on a ticker's score within one render.
       _morningFocusMap = focusScoreMapForPool();
+      // RS-TODAY: this read's own SPY/QQQ scrape (false/null = none → no "vs SPY" row or sort).
+      _morningBenchNow = (isPre ? state.preCloseBench : state.morningBench) || null;
 
       // Enrich each row once (display row, status meta, EOD cross-ref, launch-ready label,
       // Focus score, ATR-from-LoD, Rel volume) — everything the filter/sort/grouping/render
@@ -15381,6 +16248,7 @@
         return {
           r0, r, meta, launchReady, focusScore,
           setupRow,
+          vsSpy: vsSpyToday(r.change, r.date, _morningBenchNow),
           posChips: positionChipsHtml(setupRow),   // live-merged, see setupRowForCard
           atrLod: isNaN(atrLodRaw) ? null : atrLodRaw,
           relVol: isNaN(relVolRaw) ? null : relVolRaw,
@@ -15402,7 +16270,8 @@
         // list_category/group from the Morning row itself (the joined EOD row may be another bucket's).
         return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last'),
                               list_category: e.r0.list_category || row.list_category,
-                              group: e.r0.group || row.group } : null,
+                              group: e.r0.group || row.group,
+                              _vsSpy: e.vsSpy ? e.vsSpy.pp : null } : null,
                  launchLabel: e.launchReady ? e.launchReady.label : null };
       });
       const filtered = enriched.filter((e, i) => passesPickFilters(pfItems[i].row, pf, pfItems[i].launchLabel, e.focusScore));
@@ -15470,7 +16339,7 @@
       // CHART-FLIP-MORE: the cards in the order shown (status buckets, then the chosen sort).
       const flipBtn = chartFlipDeckButton('morning', flipOrder.map(morningFlipItem), isPre ? 'Pre-close read' : 'Morning read');
       const flipBar = flipBtn ? `<div class="flex items-center gap-2 mb-2">${flipBtn}</div>` : '';
-      el.innerHTML = toggle + header + launchFilterBar + sortBar + flipBar + bodyHtml;
+      el.innerHTML = toggle + marketStripFor('morning') + header + launchFilterBar + sortBar + flipBar + bodyHtml;
     }
 
     // CHART-FLIP-MORE: one Morning card → a flipper item (status pill, the card's live facts).
@@ -15509,7 +16378,7 @@
       return `
         <div class="bg-slate-800 border border-slate-700 border-l-4 ${meta.stripe} rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${deltaChip(r0)} ${grp}</span>
+            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${deltaChip(r0)} ${grp}</span>
             <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
           </div>
           ${morningCardBody(r)}
@@ -15545,6 +16414,16 @@
           return a.atrLod - b.atrLod || byTicker(a, b);
         });
       }
+      if (sortKey === 'vs_spy') {   // RS-TODAY: strongest vs SPY first; no read sorts last
+        const pp = e => (e.vsSpy ? e.vsSpy.pp : null);
+        return [...entries].sort((a, b) => {
+          const x = pp(a), y = pp(b);
+          if (x === null && y === null) return byTicker(a, b);
+          if (x === null) return 1;
+          if (y === null) return -1;
+          return y - x || byTicker(a, b);
+        });
+      }
       if (sortKey === 'rel_volume') {
         return [...entries].sort((a, b) => {
           if (a.relVol === null && b.relVol === null) return byTicker(a, b);
@@ -15570,7 +16449,7 @@
              <button class="px-2 py-0.5 text-[10px] rounded-full font-medium ${state.morningSortScope === 'global' ? 'bg-slate-600 text-white' : 'text-slate-400'}" onclick="__setMorningSortScope('global')">All</button>
            </span>`
         : '';
-      return `<div class="flex items-center gap-1 mb-3 flex-wrap"><span class="text-xs text-slate-500 mr-1">Sort:</span>${opt('az', 'A–Z')}${opt('focus', 'Focus score')}${opt('atr_lod', 'ATR from LoD')}${opt('rel_volume', 'Rel volume')}${scopeToggle}</div>`;
+      return `<div class="flex items-center gap-1 mb-3 flex-wrap"><span class="text-xs text-slate-500 mr-1">Sort:</span>${opt('az', 'A–Z')}${opt('focus', 'Focus score')}${opt('atr_lod', 'ATR from LoD')}${opt('rel_volume', 'Rel volume')}${_morningBenchNow || state.morningSort === 'vs_spy' ? opt('vs_spy', 'vs SPY') : ''}${scopeToggle}</div>`;
     }
 
     // Sticky bucket jump-nav — shows only when there's more than one bucket to jump between.
@@ -15667,6 +16546,7 @@
     }
 
     function switchTab(tab) {
+      const prevTab = state.tab;
       // Save the outgoing tab's scroll position so it can be restored on return.
       // picksView now persists across tab switches (A4 reversed, see state.picksView
       // comment), so the saved position always matches whatever sub-view is showing.
@@ -15689,6 +16569,8 @@
       } else {
         render();
       }
+      // Re-tapping the tab on screen adds no entry (Lookup showing #lookup/NVDA stays NVDA).
+      if (tab !== prevTab) navPush('#' + tab);
     }
 
     function switchGroup(group) {
@@ -15874,8 +16756,8 @@
       const fullBtn = document.getElementById('peek-full-lookup');
       if (fullBtn) fullBtn.addEventListener('click', () => {
         closeGroupPeek();
+        switchTab('lookup'); // before doGroupLookup: its #lookup/<kind>/<name> replaces the bare #lookup (NAV-HISTORY)
         doGroupLookup(name, groupKey);
-        switchTab('lookup');
       });
       const picksLink = document.getElementById('peek-picks-link');
       if (picksLink) picksLink.addEventListener('click', () => {
@@ -15918,7 +16800,7 @@
         body.querySelectorAll('[data-guide-group]').forEach(btn => btn.addEventListener('click', () => {
           const name = btn.dataset.guideGroup;
           closeHub();
-          setTimeout(() => { doGroupLookup(name, 'industries'); switchTab('lookup'); }, 280);
+          setTimeout(() => { switchTab('lookup'); doGroupLookup(name, 'industries'); }, 280);
         }));
         wireGuideSearch();
         wireGuideChips();
@@ -16823,9 +17705,53 @@
       });
     }
 
-    // WS5-4b — cold-start deep link from the SW's notificationclick openWindow fallback
-    // (no existing window to postMessage into, so it opens '#positions' instead).
-    if (location.hash === '#positions') switchTab('positions');
+    // NAV-HISTORY: Back first closes the top sheet (chart flipper, search, group sheet, Guide)
+    // and stays on the screen; otherwise it replays the entry Back landed on.
+    function navCloseTopOverlay() {
+      if (document.getElementById('chart-flip')) {
+        if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip();
+        return true;
+      }
+      const open = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
+      if (open('qs-overlay')) { closeQuickSearch(); return true; }
+      // The group sheet and Guide hide their overlay 300 ms after the sheet slides away: a
+      // sheet already sliding out counts as closed, so a quick second Back isn't swallowed.
+      const sheetUp = (ov, sh) => open(ov) && !document.getElementById(sh).classList.contains('translate-y-full');
+      if (sheetUp('peek-overlay', 'peek-sheet')) { closeGroupPeek(); return true; }
+      if (sheetUp('hub-overlay', 'hub-sheet')) { closeHub(); return true; }
+      return false;
+    }
+
+    function navRoute(hash) {
+      const r = navParse(hash) || (hash ? null : { tab: 'today' });
+      if (!r) return false; // someone else's hash (none today): leave it alone
+      _navRouting = true;
+      try {
+        if (r.sym) window.__lookupSym(r.sym);
+        else if (r.group) {
+          switchTab('lookup');
+          const input = document.getElementById('ticker-input');
+          if (input) input.value = r.group;
+          doGroupLookup(r.group, r.key);
+        } else switchTab(r.tab);
+      } finally { _navRouting = false; }
+      _navCurrent = hash || '#today';
+      return true;
+    }
+
+    window.addEventListener('popstate', () => {
+      if (navCloseTopOverlay()) {
+        const back = _navCurrent || '#' + state.tab;
+        try { history.pushState({ nav: back }, '', back); } catch (e) {}
+        return;
+      }
+      navRoute(location.hash);
+    });
+
+    // Cold-start deep link (#lookup/NVDA, #picks, …). Also the SW's notificationclick
+    // openWindow fallback (WS5-4b), which opens '#positions' when no window exists.
+    _navCurrent = location.hash || '#' + state.tab;
+    if (location.hash) navRoute(location.hash);
 
   })();
   </script>

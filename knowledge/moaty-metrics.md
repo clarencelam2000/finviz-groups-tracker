@@ -198,13 +198,41 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   holdings or the group's leaders change. Basket is equal-weight, ETFs are mostly cap-weighted (β ≠ 1).
 - **User one-liner:** "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β)."
 
-## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15)
-- **Source:** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
-- **Formula:** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
+## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15; RS-LINE-LEAD / RS-LINE-RADAR, 2026-12-16)
+- **Source (chart):** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
+- **Formula (chart):** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
   session is a new high when its RS value is at or above every earlier one in the pull, once
-  `RS_LINE_MIN_SESSIONS` (21) values exist. Drawn on its own scale under the price chart.
-- **Limits:** one year of bars, so a "high" is a 1-year high. Price return only (no dividends).
-- **User one-liner:** "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year."
+  `RS_LINE_MIN_SESSIONS` (21) values exist. `lead` = a new RS high while the close is below its own
+  highest close so far in the pull (blue dot, "before price"). Caption and tap read show
+  `rsLineChange()` = % change of the line since the first session in view.
+- **Source (radar):** `scripts/theme_radar.py` `rs_line_flags()` over the radar's 2 years of bars for
+  ~2,300 $1B+ group members and `RS_BENCH_SYMBOL` (SPY, fetched once): name field `rsl` = % below
+  the line's 252-session high (0 = at a high), counts `rsl` / `rslp` (at a high, close not at its
+  52-week closing high) per basket, `rsl_names` {high, lead} in `radar_waves.json`.
+  Read by Themes → Leaders (toggles, dots on chips), Picks rows (chip), Today (count), Lookup.
+- **Benchmark + average (chart, RS-LINE-BENCH / RS-LINE-MA, 2026-12-16):** the strip's benchmark button
+  cycles `RS_BENCH_KINDS`: SPY, the sector SPDR (`SECTOR_ETFS`), the industry's closest ETF
+  (`basketEtfFit` best in `basket_etfs.json`), saved under `RS_BENCH_KEY`; `rsBenchChoices()` skips any
+  the symbol lacks or that is the symbol itself. Dashed line = `rsLineEma()`, EMA(`RS_LINE_EMA` 21)
+  of the line on the whole pull; caption says above/below it. The radar's facts stay vs SPY.
+- **Limits:** price return only (no dividends). The chart's high is a 1-year-pull high; the
+  radar's is a 252-session high on 2 years of data, so the two can differ for a few sessions.
+  Display only, never a Focus input.
+- **User one-liner:** "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high."
+
+## vs SPY today (RS-TODAY, 2026-12-16)
+- **Source:** Morning / Pre-close: `scripts/collect_morning.py` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ)
+  in their own screener request right after the card scrape (the screener drops ETFs from a list that
+  also holds stocks) → DERIVED `data/picks/sessions/<session>_bench.json` (date, collected_at, each
+  ticker's Finviz Change and Price). Picks: SPY's `perf_day` from `benchmark/snapshots.csv`.
+- **Formula:** PWA `vsSpyToday(change, date, bench)` = the row's day % − SPY's day %, in points; null
+  when the bench file is for another date or has no SPY. Card row `vsSpyTodayRow()`, Morning sort
+  `vs_spy` (bucket-scoped, no read last), pick filter `minVsSpy` (Picks rows carry `_vsSpy`).
+  Same release: pick filter `rsl` (RS line high / before price, from `pickRsLine`), RS line chip on
+  Positions cards.
+- **Limits:** a single moment (10:05 / 15:30 / the close), not a trend; a points gap, not a ratio
+  (fine for a day). No file before the first run after this ships → no row, no sort pill.
+- **User one-liner:** "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment."
 
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
@@ -214,6 +242,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Themes → ETFs. PWA `etfBoardRows()` ranks the pill's set by close-to-close return over
   `THEME_RANK_WINDOWS` with rank change vs `THEME_RANK_BACKS` (same `basketRankSeries` as Ranks);
   vs SPY = return − SPY's; ≈ = best `etfTracks()` group. "Closest to a group" = ETFs `basketEtfFit` lists.
+- **RS line (RS-LINE-ETF, 2026-12-16, board schema 2):** `rs_facts()`: ETF close ÷ SPY close over the
+  1-year pull; `rsl` = % below the line's `BOARD_HIGH_SESSIONS` high (0 = at it), `rse` = line above its
+  EMA(21); null under `BOARD_RS_MIN_BARS` (200) values and on SPY's own row. PWA: `RS` trend label,
+  ● RS high (blue = before price: `h52` > 0, `etfRsState()`), Sort → RS high (closest to the high first).
 - **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
 - **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
 
@@ -677,6 +709,15 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   top-20% runners lagged the same-day pool, -1.55 points over 10 sessions. Facts only, no advice.
 - **User one-liner:** "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks."
 
+## pick_levels (Next-session levels — PWA Picks Focus sheet + Morning "Vs trigger", PICKS-PLUS, 2026-12-16)
+- **Source:** PWA-computed (`pickLevels()`, `morningTriggerGap()` in `docs/index.html`) from `High`, `Low`,
+  `Price`, `ATR`, `Earnings` already in `picks_latest.csv`, and `price`/`trigger`/`atr` in the Morning stores.
+  No CSV column. Trigger/stop match `scripts/collect_morning.py` `pick_levels` (pick-day High / Low).
+- **Definition:** risk ATR = (High − Low) / ATR; risk % = (High − Low) / High; to trig ATR = (High − Price) / ATR;
+  Vs trigger = (price − trigger) / ATR and %. Earnings shown when the next known date is upcoming.
+- **Signals:** none; facts the owner uses to set alerts. Copy levels = plain text, one line per stock.
+- **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check."
+
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived
   from columns already in `picks_latest.csv` (`Price`, `Avg Volume`, `ATR`, `EPS YoY TTM`,
@@ -792,11 +833,18 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   year of Yahoo bars, so a coil older than that can't show.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
-## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15, client-side)
-- **Source:** the owner's locked MA tag spec (2026-10-05) and daily U&R episode math, from their
-  DM Charts Pine scripts. `scripts/ma_tags.py` + JS twin `maTagEvents()`.
-- **Formula:** tag = Low in [MA, MA + 0.25 ATR(14)] and Close > MA. U&R = a tag after ≥ 1 close
-  below that MA; depth = max(MA − Low) over the below days ÷ ATR on the tag day; stop = lowest Low
-  − 0.1 ATR. Solid U&R marker when depth is 0.25–1.0 ATR (owner's trigger band, "unproven").
+## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
+- **Source:** the owner's MA tag spec (locked 2026-10-05) and daily U&R episode math, from their
+  DM Charts Pine scripts. `scripts/ma_tags.py` (`rule="app"`; `rule="locked"` keeps the original)
+  + JS twin `maTagEvents()`.
+- **Formula:** tag = Low ≤ MA + 0.25 ATR(14) and Close > MA, after a close at/above the MA
+  ("undercut" when the Low went under the MA). U&R = the same bar after ≥ 1 close below that MA;
+  depth = max(MA − Low) over the below days and the reclaim day ÷ ATR on that day; stop = lowest
+  Low − 0.1 ATR. A gap-up close back above that never reaches the zone is not a U&R.
+- **Change from the locked spec (2026-12-15):** the locked tag also needed Low ≥ MA. That made the
+  daily U&R fire almost only on gap-up reclaims (1.2 a stock-year on the 21EMA vs 15 for any close
+  back above) and left undercut-and-hold days unmarked; it marked 2 of 1,370 entry days of the picks
+  study's best setup (uar5_ema21). The owner's 0.25–1.0 ATR "unproven" trigger band no longer
+  weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
-- **User one-liner:** "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally)."
+- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."

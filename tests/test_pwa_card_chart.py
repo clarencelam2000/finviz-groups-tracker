@@ -46,7 +46,7 @@ def _js(call, *args):
         pytest.skip("node not installed")
     funcs = ["cardChartId", "posChartLevels", "watchChartLevels", "breakIsReal", "barsAfterBreak", "chartFlipItems",
              "chartFlipDedupe", "chartFlipMarksFor", "chartFlipToggleMark", "radarName", "radarFlipOrder",
-             "fmtDollarVol", "chartFlipRadarFacts"]
+             "fmtDollarVol", "rsLineState", "chartFlipRadarFacts"]
     r = subprocess.run(["node", "-e", _HARNESS, str(HTML), json.dumps([funcs, call, list(args)])],
                        capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
@@ -314,6 +314,76 @@ def test_picks_flip_charts_steps_through_the_list_in_order():
             mt.click()
             assert "Marked today" in page.locator("#chart-flip").inner_text()
             assert "1 / 2" in page.locator("#chart-flip").inner_text()
+            browser.close()
+    finally:
+        server.terminate()
+        server.wait()
+
+
+def test_chart_flip_radar_facts_name_the_rs_line_high():
+    d = {"name_fields": ["rs", "tt", "h52", "nh", "rsl"],
+         "names": {"LEAD": [95, 8, -3.0, 0, 0], "BOTH": [90, 8, 0.0, 1, 0], "OFF": [80, 8, -1.0, 0, -2.0]}}
+    assert "RS high before price" in _js("(d) => chartFlipRadarFacts(radarName(d, 'LEAD'))", d)
+    assert "RS line high" in _js("(d) => chartFlipRadarFacts(radarName(d, 'BOTH'))", d)
+    assert "RS" not in _js("(d) => chartFlipRadarFacts(radarName(d, 'OFF'))", d).replace("RS 80", "")
+
+
+@pytest.mark.functional
+def test_position_details_show_vs_spy_since_entry():
+    # RS-SINCE-ENTRY: SPY's fixture bars close 50 on 2025-01-01 and 64 on 2025-02-01 (+28%);
+    # the stock went 100 → 110 (+10%), so its RS line fell 1.10 / 1.28 − 1 = −14.1%.
+    server = start_static_server(ROOT / "docs")
+
+    def bars_route(route):
+        sym = route.request.url.split("t=")[-1]
+        route.fulfill(body=json.dumps({"symbol": sym, "bars": _bars()}), content_type="application/json",
+                      headers={"Access-Control-Allow-Origin": "*"})
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            _base_routes(page)
+            _mock_worker(page, positions_rows=[_pos_row(ticker="EOG", entry_price=100.0, current_stop=95.0,
+                                                        initial_stop=95.0, last_close=110.0,
+                                                        entry_date="2025-01-01", last_bar_date="2025-02-01")])
+            page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*", bars_route)
+            page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true');"
+                                 f" localStorage.setItem('fv_pos_token','{FAKE_TOKEN}'); }} catch(e){{}}")
+            page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded")
+            wait_app_ready(page)
+            page.click("[data-tab='positions']")
+            page.locator(".pos-vs-spy").first.wait_for(state="attached")
+            row = page.locator(".pos-vs-spy").first.evaluate("e => e.parentElement.textContent")
+            assert "-14.1%" in row and "stock +10.0%" in row and "SPY +28.0% since 1/1" in row
+            browser.close()
+    finally:
+        server.terminate()
+        server.wait()
+
+
+def test_position_cards_show_the_rs_line_chip():
+    # RS-LINE-POS: the Picks/Morning RS line chip on Positions cards (radar_waves.json rsl_names).
+    server = start_static_server(ROOT / "docs")
+    waves = {"schema": 5, "dates": ["2025-02-01"], "baskets": {"industry": {}},
+             "rsl_names": {"high": ["EOG"], "lead": ["XOM"]}}
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            _base_routes(page)
+            page.route("**/radar_waves.json",
+                       lambda r: r.fulfill(body=json.dumps(waves), content_type="application/json"))
+            _mock_worker(page, positions_rows=[_pos_row(ticker="EOG", trade_id="t1"), _pos_row(ticker="XOM", trade_id="t2"),
+                                               _pos_row(ticker="CVX", trade_id="t3")])
+            page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true');"
+                                 f" localStorage.setItem('fv_pos_token','{FAKE_TOKEN}'); }} catch(e){{}}")
+            page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded")
+            wait_app_ready(page)
+            page.click("[data-tab='positions']")
+            page.locator(".pos-card .pick-rsl-chip").nth(1).wait_for(state="attached")
+            chips = page.eval_on_selector_all(".pos-card", "cs => cs.map(c => [c.textContent.includes('EOG') ? 'EOG' : c.textContent.includes('XOM') ? 'XOM' : 'CVX', (c.querySelector('.pick-rsl-chip') || {}).textContent || ''])")
+            assert dict(chips) == {"EOG": "RS line high", "XOM": "RS high before price", "CVX": ""}
             browser.close()
     finally:
         server.terminate()
