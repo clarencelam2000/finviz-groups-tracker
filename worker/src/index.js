@@ -333,8 +333,10 @@ export function barsFromChart(payload, { adjust = true } = {}) {
   const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
   const off = Number((res.meta && res.meta.gmtoffset) || 0);
   const out = { d: [], o: [], h: [], l: [], c: [], v: [] };
+  const lastClose = lastBarClose(res, q, off);
   res.timestamp.forEach((ts, i) => {
-    const c = q.close ? q.close[i] : null;
+    let c = q.close ? q.close[i] : null;
+    if ((c === null || c === undefined) && i === res.timestamp.length - 1) c = lastClose;
     if (c === null || c === undefined) return;
     out.d.push(new Date((ts + off) * 1000).toISOString().slice(0, 10));
     out.o.push(q.open ? q.open[i] : null);
@@ -344,6 +346,23 @@ export function barsFromChart(payload, { adjust = true } = {}) {
     out.v.push(q.volume ? q.volume[i] : null);
   });
   return out.d.length ? out : null;
+}
+
+// PURE (BARS-LAST-CLOSE, 2026-12-16). After the close Yahoo can send the day's bar with
+// open/high/low/volume filled but close null (SPY on 2026-12-15 at 22:15 ET), so the bar was
+// dropped and evening charts ended a day early. meta.regularMarketPrice is that day's last
+// trade: use it only for the final bar, only when meta.regularMarketTime falls on the same
+// exchange-local date and the bar has a high and low to bound it. Else null (bar dropped).
+export function lastBarClose(res, q, off) {
+  const ts = res.timestamp, i = ts.length - 1, m = res.meta || {};
+  if (i < 0 || !(m.regularMarketPrice > 0) || !m.regularMarketTime) return null;
+  const day = t => new Date((t + off) * 1000).toISOString().slice(0, 10);
+  if (day(m.regularMarketTime) !== day(ts[i])) return null;
+  const h = q.high ? q.high[i] : null, l = q.low ? q.low[i] : null;
+  if (!(h > 0) || !(l > 0)) return null;
+  const p = m.regularMarketPrice;
+  // Tolerance for rounding between the quote and the bar (cents on a 2-dp feed).
+  return p <= h * 1.001 && p >= l * 0.999 ? p : null;
 }
 
 async function handleBars(url, request) {

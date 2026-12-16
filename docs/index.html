@@ -675,6 +675,8 @@
       // Session-only, resets to 'picks' on reload — the picks confirmation read is the tab's
       // primary job, watchlist is the user's opt-in radar.
       morningSubtab: 'picks',
+      pickLevelsOpen: false,   // PICK-LEVELS sheet open (session-only)
+      pickLevelsAll: false,    // PICK-LEVELS: show every row, not the top PICK_LEVELS_SHOWN
       morningViewUserSet: false,
       // Morning tab sort/filter (owner decision 2026-09-03). Status-bucket grouping (Triggered
       // -> Gapped/Reclaimed -> Failed breakout -> Setting up -> Invalidated -> No quote) ALWAYS
@@ -1488,6 +1490,9 @@
         { id: 'run_rank', label: '1mo run rank', tabs: ['picks'],
           oneLiner: "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks.",
           detail: ["Why: in our Jun–Dec 2026 study, the top 20% of runners lagged the rest of that day's picks by about 1.5 points over 10 sessions (on 70% of days). Same share of big winners, more big losers.","Preliminary: short sample, falling market."] },
+        { id: 'pick_levels', label: 'Next-session levels', tabs: ['picks', 'morning'],
+          oneLiner: "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check.",
+          detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Morning cards add Vs trigger: the live price minus the trigger, in ATRs and %. Copy levels puts the list on the clipboard."] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four gates at once: leading group, liquid, healthy daily range, strong earnings and sales growth.",
           detail: ["Group in the top 40 by month + 3mo rank (near miss to 50). Avg $ volume $100M+. Daily range 4–7% of price (near miss 3–9%). EPS and sales growth both 25%+ (near miss 15%+).","Green ✓ = all four full; amber ~ = a near miss on at least one."] },
@@ -11444,7 +11449,7 @@
 
       const groupSubtitleHtml = opts.showGroupSubtitle && r.group ? `
         <div class="px-3 pb-1.5 border-b border-slate-700/40">
-          <button data-pick-group-lookup="${escapeHtml(r.group)}" class="inline-flex items-center gap-1 text-xs text-slate-300 bg-slate-700/50 px-2 py-0.5 rounded hover:bg-indigo-900/60 hover:text-indigo-300 transition-colors text-left">${escapeHtml(r.group)} · ${CATEGORY_LABEL[r.list_category] || r.list_category || ''} ›</button>
+          <button data-pick-group-lookup="${escapeHtml(r.group)}" class="inline-flex items-center gap-1 text-xs text-slate-300 bg-slate-700/50 px-2 py-0.5 rounded hover:bg-indigo-900/60 hover:text-indigo-300 transition-colors text-left">${escapeHtml(r.group)} · ${(opts.cats && opts.cats.length ? opts.cats : [r.list_category]).map(c => CATEGORY_LABEL[c] || c || '').join(' · ')} ›</button>
         </div>` : '';
 
       return `<div>
@@ -11760,6 +11765,232 @@
       return { ...t, date: data.dates[data.dates.length - 1] };
     }
 
+    // ── PICKS-PLUS (2026-12-16): Focus de-dup, next-session levels, market strip ──────────────
+    // Rows shown in the Focus "Next-session levels" sheet before "Show all". Display only.
+    const PICK_LEVELS_SHOWN = 10;
+
+    // Pure (FOCUS-DEDUP): a stock whose group sits in two buckets (e.g. Rotation + Emerging) has
+    // one picks row per bucket, so Focus listed it twice with the same score. Scoring still runs
+    // per (ticker, bucket) row, unchanged (display_methodology / replay_picks); this only merges
+    // the LIST: first (highest-scored) row per ticker, `cats` = every bucket it came from.
+    function focusDedupe(scored) {
+      const byTicker = new Map(), out = [];
+      for (const it of scored || []) {
+        const t = it && it.r ? (it.r.ticker || it.r.Ticker || '') : '';
+        if (!t) continue;
+        const cat = it.r.list_category || '';
+        const prev = byTicker.get(t);
+        if (prev) { if (cat && !prev.cats.includes(cat)) prev.cats.push(cat); continue; }
+        const item = { ...it, cats: cat ? [cat] : [] };
+        byTicker.set(t, item);
+        out.push(item);
+      }
+      return out;
+    }
+
+    // Pure (PICK-LEVELS): a picks row → the levels the next Morning read checks it against
+    // (collect_morning.py pick_levels: trigger = the pick day's High, stop = its Low), plus plain
+    // distances. riskAtr = (trigger − stop) / ATR, toTrigAtr = (trigger − close) / ATR.
+    function pickLevels(r, now) {
+      if (!r) return null;
+      const hi = _pF(r.High), lo = _pF(r.Low), px = _pF(r.Price), atr = _pF(r.ATR);
+      if (!(hi > 0) || !(lo > 0) || hi < lo) return null;
+      const okAtr = atr > 0;
+      const e = parseEarningsInfo(r.Earnings, now);
+      return {
+        ticker: r.ticker || r.Ticker || '',
+        trigger: hi, stop: lo, price: px > 0 ? px : null,
+        riskAtr: okAtr ? (hi - lo) / atr : null,
+        riskPct: (hi - lo) / hi * 100,
+        toTrigAtr: okAtr && px > 0 ? (hi - px) / atr : null,
+        earnDays: e && e.daysUntil >= 0 ? e.daysUntil : null,
+      };
+    }
+
+    // Pure: the levels as plain text for the clipboard (broker alerts, notes). One line a stock.
+    function pickLevelsText(levels, asOf) {
+      const f = v => v.toFixed(2);
+      const head = `Focus levels for the next session${asOf ? ` (from the ${asOf} close)` : ''}`;
+      const lines = (levels || []).map(l => [
+        l.ticker.padEnd(6),
+        `trigger ${f(l.trigger)}`,
+        `stop ${f(l.stop)}`,
+        `risk ${l.riskAtr === null ? '—' : l.riskAtr.toFixed(1) + ' ATR'} / ${l.riskPct.toFixed(1)}%`,
+        l.earnDays !== null && l.earnDays <= EARNINGS_CAUTION_DAYS ? `earnings in ${l.earnDays}d` : '',
+      ].filter(Boolean).join('  '));
+      return [head, ...lines].join('\n');
+    }
+
+    function pickLevelsHtml(levels, asOf) {
+      if (!levels || !levels.length) return '';
+      const all = state.pickLevelsAll;
+      const shown = all ? levels : levels.slice(0, PICK_LEVELS_SHOWN);
+      const f = v => v.toFixed(2);
+      const rows = shown.map(l => `<tr class="border-t border-slate-700/50">
+          <td class="py-1 pr-2 font-semibold text-slate-100"><button class="pick-levels-sym hover:text-indigo-300" data-sym="${escapeHtml(l.ticker)}">${escapeHtml(l.ticker)}</button></td>
+          <td class="py-1 pr-2 text-right tabular-nums text-emerald-300">${f(l.trigger)}</td>
+          <td class="py-1 pr-2 text-right tabular-nums text-red-300">${f(l.stop)}</td>
+          <td class="py-1 pr-2 text-right tabular-nums text-slate-200">${l.riskAtr === null ? '—' : l.riskAtr.toFixed(1)}<span class="text-slate-500"> · ${l.riskPct.toFixed(1)}%</span></td>
+          <td class="py-1 pr-2 text-right tabular-nums text-slate-300">${l.toTrigAtr === null ? '—' : l.toTrigAtr.toFixed(1)}</td>
+          <td class="py-1 text-right tabular-nums ${l.earnDays === null ? 'text-slate-600' : earningsCls(l.earnDays)}">${l.earnDays === null ? '' : l.earnDays + 'd'}</td>
+        </tr>`).join('');
+      const more = levels.length - shown.length;
+      return `<details id="pick-levels" class="mb-3 rounded-lg bg-slate-800/60 border border-slate-700/50" ${state.pickLevelsOpen ? 'open' : ''} ontoggle="__pickLevelsToggle(this.open)">
+          <summary class="px-3 py-2 text-xs text-slate-300 cursor-pointer select-none"><span class="font-semibold">Next-session levels</span> <span class="text-slate-500">· ${levels.length} names · trigger = day's high, stop = day's low</span></summary>
+          <div class="px-3 pb-2">
+            <table class="w-full text-xs">
+              <thead><tr class="text-[0.65rem] text-slate-500 text-right">
+                <th class="text-left font-normal pb-1">Ticker</th><th class="font-normal pb-1 pr-2">Trigger</th><th class="font-normal pb-1 pr-2">Stop</th>
+                <th class="font-normal pb-1 pr-2">Risk ATR · %</th><th class="font-normal pb-1 pr-2">To trig ATR</th><th class="font-normal pb-1">Earn</th>
+              </tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+            <div class="flex items-center gap-3 mt-2">
+              <button id="pick-levels-copy" class="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-200 whitespace-nowrap">Copy levels</button>
+              ${more > 0 ? `<button class="text-xs text-sky-400 whitespace-nowrap" onclick="__pickLevelsAll(true)">Show all ${levels.length}</button>` : (all && levels.length > PICK_LEVELS_SHOWN ? `<button class="text-xs text-sky-400 whitespace-nowrap" onclick="__pickLevelsAll(false)">Show top ${PICK_LEVELS_SHOWN}</button>` : '')}
+              <button class="text-[0.65rem] text-slate-500 ml-auto text-right underline" onclick="__openHub('guide','pick_levels')">Same levels the Morning read checks · ${escapeHtml(asOf || 'last')} close</button>
+            </div>
+          </div>
+        </details>`;
+    }
+    window.__pickLevelsToggle = function (open) { state.pickLevelsOpen = !!open; };
+    window.__pickLevelsAll = function (on) { state.pickLevelsAll = !!on; state.pickLevelsOpen = true; renderPicks(); };
+    function wirePickLevels(el, levels, asOf) {
+      const box = el && el.querySelector('#pick-levels');
+      if (!box) return;
+      box.querySelectorAll('.pick-levels-sym').forEach(b => b.addEventListener('click', e => { e.preventDefault(); __lookupSym(b.dataset.sym); }));
+      const btn = box.querySelector('#pick-levels-copy');
+      if (btn) btn.addEventListener('click', () => {
+        const txt = pickLevelsText(levels, asOf);
+        const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy levels'; }, 1500); };
+        // No clipboard (old browser, permission denied): show the text to copy by hand.
+        const fallback = () => {
+          if (box.querySelector('.pick-levels-text')) return;
+          btn.parentElement.insertAdjacentHTML('afterend', `<pre class="pick-levels-text mt-2 w-full text-[0.65rem] text-slate-300 whitespace-pre-wrap select-all">${escapeHtml(txt)}</pre>`);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fallback);
+        else fallback();
+      });
+    }
+
+    // Pure (MORNING-TRIG-GAP): where a Morning/pre-close price sits vs its trigger, in ATR and %.
+    // Positive = above the trigger. null when any input is missing.
+    function morningTriggerGap(r) {
+      const px = _pF(r && r.price), tr = _pF(r && r.trigger), atr = _pF(r && r.atr);
+      if (!(px > 0) || !(tr > 0)) return null;
+      return { atr: atr > 0 ? (px - tr) / atr : null, pct: (px / tr - 1) * 100 };
+    }
+    function morningTriggerGapRow(r) {
+      const g = morningTriggerGap(r);
+      if (!g) return '';
+      const s = (v, dp) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp);
+      const cls = g.pct >= 0 ? 'text-emerald-400' : 'text-slate-300';
+      const txt = g.atr !== null ? `${s(g.atr, 2)} ATR (${s(g.pct, 1)}%)` : `${s(g.pct, 1)}%`;
+      return `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Vs trigger</span><span class="morning-trig-gap ${cls} font-medium tabular-nums">${txt}</span></div>`;
+    }
+
+    // ── Market strip on Picks + Morning (MARKET-STRIP) ──
+    // Pure: the Today tab's tape, index, participation and trend-template reads folded into one
+    // small model. idx rows: {ticker, day, sma20, sma50} (% vs each MA, null when unknown).
+    function marketStripModel(series, idxRows, part, tt) {
+      const t = series && series.length ? series[series.length - 1] : null;
+      const st = t ? tapeStreak(series) : null;
+      let p = null;
+      if (part) {
+        const i = partLastIdx(part.p21);
+        if (i >= 0) {
+          const b = i - TAPE_PART_CHANGE_SESSIONS;
+          const prev = b >= 0 ? part.p21[b] : null;
+          p = { v: part.p21[i], chg: prev === null || prev === undefined ? null : part.p21[i] - prev, date: part.dates[i] };
+        }
+      }
+      let m = null;
+      if (tt && tt.tt && tt.tt.length) {
+        const L = tt.tt.length - 1, back = LEADERS_BACKS[0];
+        m = { n: tt.tt[L], pct: tt.ok && tt.ok[L] ? tt.tt[L] / tt.ok[L] * 100 : null,
+              chg: L - back >= 0 ? tt.tt[L] - tt.tt[L - back] : null, nh: tt.nh ? tt.nh[L] : undefined };
+      }
+      if (!t && !(idxRows && idxRows.length) && !p && !m) return null;
+      return {
+        tape: t ? { quad: t.quad, label: tapeLabel(t), net: t.net, end: t.end, n: st && st.quad ? st.n : null } : null,
+        idx: (idxRows || []).map(r => ({ ticker: r.ticker, day: r.day ?? null, sma20: r.sma20 ?? null, sma50: r.sma50 ?? null })),
+        part: p, tt: m,
+      };
+    }
+
+    // Pure: live index rows from worker /bars (Morning): day % vs the prior close, % vs 20/50MA.
+    function marketIdxFromBars(ticker, bars) {
+      const c = (bars && bars.c) || [], n = c.length;
+      if (n < 51) return null;
+      const sma = k => c.slice(n - k).reduce((a, b) => a + b, 0) / k;
+      const last = c[n - 1];
+      return { ticker, day: (last / c[n - 2] - 1) * 100, sma20: (last / sma(20) - 1) * 100, sma50: (last / sma(50) - 1) * 100, date: bars.d[n - 1] };
+    }
+
+    function marketStripHtml(m, asOfText, id) {
+      if (!m) return '';
+      const fmtD = d => { const [, mm, dd] = String(d).split('-'); return `${+mm}/${+dd}`; };
+      const q = m.tape && m.tape.quad ? TAPE_QUADS[m.tape.quad] : null;
+      const arrow = q && (m.tape.quad === 'trending' || m.tape.quad === 'drifting') ? (m.tape.net < 0 ? '▼ ' : '▲ ') : '';
+      const pill = m.tape ? (q
+        ? `<span class="ms-tape px-1.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-${q.color}-500/20 text-${q.color}-300 border border-${q.color}-500/40">${arrow}${escapeHtml(m.tape.label)}${m.tape.n ? ` · ${m.tape.n}d` : ''}</span>`
+        : `<span class="ms-tape px-1.5 py-0.5 rounded-full text-[0.65rem] font-bold bg-slate-700 text-slate-300">No tape read</span>`) : '';
+      const ma = (v, k) => v === null ? '' : `<span class="text-[0.6rem] px-1 rounded ${v >= 0 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}">${v >= 0 ? '>' : '<'}${k}</span>`;
+      const idx = m.idx.map(r => `<span class="whitespace-nowrap"><span class="text-slate-300 font-semibold">${escapeHtml(r.ticker)}</span> <span class="tabular-nums ${r.day === null ? 'text-slate-500' : r.day >= 0 ? 'text-emerald-400' : 'text-red-400'}">${r.day === null ? '—' : (r.day >= 0 ? '+' : '') + r.day.toFixed(1) + '%'}</span> ${ma(r.sma20, 20)} ${ma(r.sma50, 50)}</span>`).join('<span class="text-slate-600">·</span>');
+      const chg = (v, unit) => v === null || v === undefined ? '' : ` <span class="${v > 0 ? 'text-emerald-400' : v < 0 ? 'text-red-400' : 'text-slate-500'}">${v > 0 ? '▲' : v < 0 ? '▼' : '='}${Math.abs(Math.round(v))}${unit}</span>`;
+      const bits = [];
+      if (m.part) bits.push(`<span class="whitespace-nowrap"><span class="text-slate-100 tabular-nums">${Math.round(m.part.v)}%</span> above 21EMA${chg(m.part.chg, '')}</span>`);
+      if (m.tt) bits.push(`<span class="whitespace-nowrap">Template <span class="text-slate-100 tabular-nums">${m.tt.n.toLocaleString()}</span>${chg(m.tt.chg, '')}${m.tt.nh !== undefined ? ` · <span class="text-sky-400 tabular-nums">${m.tt.nh}</span> new highs` : ''}</span>`);
+      return `<div id="${id}" class="market-strip rounded-lg bg-slate-800/80 border border-slate-700 px-3 py-2 mb-3 space-y-1">
+          <div class="flex items-center gap-2 flex-wrap"><span class="text-[0.65rem] uppercase tracking-wider text-slate-400 font-semibold">Market</span>${pill}<span class="text-[0.65rem] text-slate-500 ml-auto">${escapeHtml(asOfText || '')}</span><button class="market-strip-open text-[0.65rem] text-sky-400" onclick="switchTab('today')">Tape ›</button></div>
+          ${idx ? `<div class="flex items-center gap-2 flex-wrap text-xs">${idx}</div>` : ''}
+          ${bits.length ? `<div class="text-[0.7rem] text-slate-400 flex flex-wrap gap-x-3">${bits.join('')}</div>` : ''}
+          ${m.part || m.tt ? `<div class="text-[0.6rem] text-slate-500">▲▼ = vs ${TAPE_PART_CHANGE_SESSIONS} sessions ago · breadth from the last close</div>` : ''}
+        </div>`;
+    }
+
+    // Reads state; on Morning (live=true) swaps the EOD index rows for worker /bars ones when they
+    // load (Yahoo, ~15 min edge cache) and re-renders that tab once. Loads the side files lazily.
+    let _msLoading = false;
+    // Side files landing patch only the strip (never a full list re-render, which would wipe an
+    // open "+ Watch" form or trade ticket mid-typing).
+    function refreshMarketStrip(tab) {
+      if (state.tab !== tab) return;
+      const el = document.getElementById(`market-strip-${tab}`);
+      const html = marketStripFor(tab);
+      if (el && html) el.outerHTML = html;
+    }
+    function marketStripFor(tab) {
+      const live = tab === 'morning';
+      if (!_msLoading && (state.participationData === null || (state.radarWaves === null && !state.radarData))) {
+        _msLoading = true;
+        Promise.all([state.participationData === null ? loadParticipation() : null,
+                     state.radarWaves === null && !state.radarData ? loadRadarWaves() : null])
+          .then(() => { _msLoading = false; refreshMarketStrip(tab); });
+      }
+      const series = computeTapeSeries(state.benchSpy || []);
+      let idx = computeIndexRows(state.benchLatest), asOf = '';
+      const lastBench = idx.length ? idx[0].date : (series.length ? series[series.length - 1].end : null);
+      const fmtD = d => { const [, mm, dd] = String(d).split('-'); return `${+mm}/${+dd}`; };
+      if (lastBench) asOf = `close ${fmtD(lastBench)}`;
+      if (live) {
+        const entries = TAPE_INDEX_TICKERS.map(t => _barsCache[t]);
+        // Not loaded or still in flight (a chart may have started it): wait on it, then patch.
+        if (entries.some(e => !e || e.status === 'loading')) {
+          Promise.all(TAPE_INDEX_TICKERS.map(t => loadBars(t))).then(() => refreshMarketStrip('morning'));
+        } else if (entries.every(e => e.status === 'ok')) {
+          const rows = TAPE_INDEX_TICKERS.map((t, i) => marketIdxFromBars(t, entries[i].bars)).filter(Boolean);
+          if (rows.length === TAPE_INDEX_TICKERS.length) {
+            idx = rows;
+            asOf = barsLastIsOpen(rows[0].date) ? 'SPY/QQQ live (≤15 min)' : `close ${fmtD(rows[0].date)}`;
+          }
+        }
+      }
+      const part = state.participationData ? computeParticipationTotals(state.participationData) : null;
+      const tt = templateMarketSeries(templateRadarData());
+      return marketStripHtml(marketStripModel(series, idx, part, tt), asOf, `market-strip-${tab}`);
+    }
+
     function renderPicks() {
       const el = document.getElementById('picks-list');
       if (!el) return;
@@ -11872,8 +12103,12 @@
         }
 
         const keep = new Set(candidates.map(pfKey));
-        const scored = preFilterScored.filter(s => keep.has(pfKey(s.r)));
-        scored.sort((a, b) => b.score - a.score);
+        const scoredRows = preFilterScored.filter(s => keep.has(pfKey(s.r)));
+        scoredRows.sort((a, b) => b.score - a.score);
+        // FOCUS-DEDUP: one row per stock (all its buckets on the subtitle); scores unchanged.
+        const scored = focusDedupe(scoredRows);
+        const levels = scored.map(it => pickLevels(it.r)).filter(Boolean);
+        const levelsAsOf = (() => { const d = String(rows[0].date || ''); const [, mm, dd] = d.split('-'); return mm ? `${+mm}/${+dd}` : ''; })();
 
         const focusNote = `<div class="mb-4 px-3 py-2.5 bg-indigo-950/50 border border-indigo-800/40 rounded-lg text-xs text-indigo-200/80 leading-relaxed">
           Our best setups — stocks in leading industry groups that are above the 50MA and still in the actionable zone (under ${ATR_EXT_ACTIONABLE}× ATR), so there's room to run without chasing. Ranked top to bottom by setup quality: group strength, how tight the stop is, and how calm today's price action was. <strong class="text-indigo-200">Start at the top.</strong>
@@ -11888,13 +12123,14 @@
           <a href="${escapeHtml(buildChartsUrl(focusTickers))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-slate-300 transition-colors ml-auto">View all ${focusTickers.length} charts in Finviz ↗</a>
         </div>`;
 
-        let html = picksFreshHtml + focusNote + focusChartsLink + '<div class="space-y-0 bg-slate-800/60 rounded-lg overflow-hidden border border-slate-700/50">';
+        let html = marketStripFor('picks') + picksFreshHtml + focusNote + focusChartsLink + pickLevelsHtml(levels, levelsAsOf) + '<div class="space-y-0 bg-slate-800/60 rounded-lg overflow-hidden border border-slate-700/50">';
         scored.forEach((item, i) => {
           html += renderPickRow(item.r, {
             rowIndex: i,
             expandable: true,
             showScore: true,
             showGroupSubtitle: true,
+            cats: item.cats,
             score: item.score,
             base: item.base,
             penaltyFrac: item.penaltyFrac,
@@ -11910,6 +12146,7 @@
         });
         html += '</div>';
         el.innerHTML = html;
+        wirePickLevels(el, levels, levelsAsOf);
         return;
       }
 
@@ -11997,7 +12234,7 @@
         <a href="${escapeHtml(buildChartsUrl(allTickers))}" target="_blank" rel="noopener noreferrer" class="text-xs text-slate-500 hover:text-slate-300 transition-colors ml-auto">View all ${allTickers.length} charts in Finviz ↗</a>
       </div>`;
 
-      let html = picksFreshHtml + allNote + allChartsLink;
+      let html = marketStripFor('picks') + picksFreshHtml + allNote + allChartsLink;
       let globalRowIdx = 0;
 
       for (const cat of catsPresent) {
@@ -12242,7 +12479,7 @@
       let body;
       switch (r.status) {
         case 'triggered':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
                + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
           break;
         case 'gapped_through':
@@ -12275,11 +12512,11 @@
         // entry-quality rows (ATR-from-LoD + Rel volume) onto every card regardless, so
         // they render here identically to the actionable branches above.
         case 'failed_breakout':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', `${_mNum(r.price)} · below trigger`) + atrRow + orRows + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', `${_mNum(r.price)} · below trigger`) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Broke out and failed. Don\'t chase a re-break blindly.');
           break;
         case 'setting_up':
-          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
+          body = _mKv('Trigger (prior high)', _mNum(r.trigger)) + _mKv('Now', now) + morningTriggerGapRow(r) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Below trigger. Nothing to do yet.');
           break;
         case 'invalidated':
@@ -15789,7 +16026,7 @@
       // CHART-FLIP-MORE: the cards in the order shown (status buckets, then the chosen sort).
       const flipBtn = chartFlipDeckButton('morning', flipOrder.map(morningFlipItem), isPre ? 'Pre-close read' : 'Morning read');
       const flipBar = flipBtn ? `<div class="flex items-center gap-2 mb-2">${flipBtn}</div>` : '';
-      el.innerHTML = toggle + header + launchFilterBar + sortBar + flipBar + bodyHtml;
+      el.innerHTML = toggle + marketStripFor('morning') + header + launchFilterBar + sortBar + flipBar + bodyHtml;
     }
 
     // CHART-FLIP-MORE: one Morning card → a flipper item (status pill, the card's live facts).

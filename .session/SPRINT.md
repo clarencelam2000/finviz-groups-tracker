@@ -7,6 +7,7 @@
 ## Board
 
 ### 🔴 Backlog
+- **MORNING-LIVE** (idea, ask owner first) — a "Check now" button on Morning that refreshes each card's price / Vs trigger from worker `/bars` between the 10:05 and 15:30 reads (display only; status stays the server's). Cost: ~60 Yahoo calls through the worker per tap (edge-cached 15 min).
 - **RMVP-PICKS** — show the nearest live RMVP level on Picks / Morning rows without opening a chart (today it's only on charts + Lookup "This stock"). Needs the level per pick ticker: cheapest is to compute `rmvp.rmvp_levels` in `price_history.fetch_price_reads` (same Yahoo 1y payload as ATRP) into a DERIVED json beside `atrp_latest.json`. Touches the picks pipeline, so owner-tier review. Display only.
 - **RMVP-TICKET** — offer the RMVP level / coil low as a trigger / stop choice on the Morning trade ticket (today: prior-day High / Low). Owner's trading call on whether and how to default; see `knowledge/rmvp-study-2026-12.md` for what the R study measured.
 - **RMVP-SCAN** — per-stock RMVP facts in the theme radar (it already pulls 1y OHLC-close for ~2,300 stocks; `bars_from_chart` would keep high/low) → a Themes → Leaders filter "within N% under a live RMVP pivot" (+ on-21EMA flag). The tutorial's best case: a leader compressed on the 21EMA under a pivot. Radar schema bump; ~+40 KB.
@@ -704,6 +705,8 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **PICKS-PLUS** (2026-12-16) — Picks/Morning: Focus lists each stock once (FOCUS-DEDUP, both buckets on the group line, scoring unchanged); Focus "Next-session levels" sheet with Copy levels (PICK-LEVELS); Morning "Vs trigger" row (MORNING-TRIG-GAP); Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend-template count) on Picks and Morning, live SPY/QQQ on Morning (MARKET-STRIP).
+- **BARS-LAST-CLOSE** (2026-12-16) — worker `/bars`: after the close Yahoo sends the day's bar with a null close; filled from `meta.regularMarketPrice` (same day, inside the bar's high/low), so evening charts include the pick day's candle.
 - **RS-LINE-RADAR / RS-LINE-LEAD** (2026-12-16) — RS line vs SPY across the radar's ~2,300 stocks (radar schema 5: `rsl`, counts `rsl`/`rslp`, waves `rsl_names`): Leaders toggles "RS line high" / "RS high before price" with group counts + Δ, dots on chips, Picks row chip, Today count, Lookup line, chart-flip facts. Price chart RS strip: blue dots for RS highs before price, the line's % vs SPY in the caption and the tap read.
 - **RS-LINE-BENCH / RS-LINE-MA / RS-LINE-ETF / RS-LINE-MORNING** (2026-12-16) — chart RS strip: benchmark button cycles SPY / sector SPDR / industry's closest ETF (saved), dashed 21EMA with above/below caption; ETF board (schema 2) RS line vs SPY per ETF (`rsl`/`rse`, RS label, ● RS high, Sort → RS high); RS line chip on Morning and Watch cards; Positions Details "vs SPY since entry" (RS-SINCE-ENTRY, `posVsSpy`).
 - **RMVP-CHART** (2026-12-15) — the owner's locked RMVP pivots and MA tag / daily U&R reads (built Oct 2026 outside this repo) ported to `scripts/rmvp.py` / `scripts/ma_tags.py` + JS twins; drawn on every price chart (Lookup, card charts, Flip), "This stock" rows, Guide entries. Port = 0 mismatches vs the owner's original on 438 cases.
