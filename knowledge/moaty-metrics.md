@@ -677,6 +677,15 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   top-20% runners lagged the same-day pool, -1.55 points over 10 sessions. Facts only, no advice.
 - **User one-liner:** "Shown only on picks in the top 20% of today's list by 1-month return. Top 5% = ran more than 95% of today's picks."
 
+## pick_levels (Next-session levels — PWA Picks Focus sheet + Morning "Vs trigger", PICKS-PLUS, 2026-12-16)
+- **Source:** PWA-computed (`pickLevels()`, `morningTriggerGap()` in `docs/index.html`) from `High`, `Low`,
+  `Price`, `ATR`, `Earnings` already in `picks_latest.csv`, and `price`/`trigger`/`atr` in the Morning stores.
+  No CSV column. Trigger/stop match `scripts/collect_morning.py` `pick_levels` (pick-day High / Low).
+- **Definition:** risk ATR = (High − Low) / ATR; risk % = (High − Low) / High; to trig ATR = (High − Price) / ATR;
+  Vs trigger = (price − trigger) / ATR and %. Earnings shown when the next known date is upcoming.
+- **Signals:** none; facts the owner uses to set alerts. Copy levels = plain text, one line per stock.
+- **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check."
+
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived
   from columns already in `picks_latest.csv` (`Price`, `Avg Volume`, `ATR`, `EPS YoY TTM`,
