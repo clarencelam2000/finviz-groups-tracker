@@ -198,13 +198,22 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   holdings or the group's leaders change. Basket is equal-weight, ETFs are mostly cap-weighted (β ≠ 1).
 - **User one-liner:** "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β)."
 
-## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15)
-- **Source:** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
-- **Formula:** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
+## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15; RS-LINE-LEAD / RS-LINE-RADAR, 2026-12-16)
+- **Source (chart):** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
+- **Formula (chart):** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
   session is a new high when its RS value is at or above every earlier one in the pull, once
-  `RS_LINE_MIN_SESSIONS` (21) values exist. Drawn on its own scale under the price chart.
-- **Limits:** one year of bars, so a "high" is a 1-year high. Price return only (no dividends).
-- **User one-liner:** "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year."
+  `RS_LINE_MIN_SESSIONS` (21) values exist. `lead` = a new RS high while the close is below its own
+  highest close so far in the pull (blue dot, "before price"). Caption and tap read show
+  `rsLineChange()` = % change of the line since the first session in view.
+- **Source (radar):** `scripts/theme_radar.py` `rs_line_flags()` over the radar's 2 years of bars for
+  ~2,300 $1B+ group members and `RS_BENCH_SYMBOL` (SPY, fetched once): name field `rsl` = % below
+  the line's 252-session high (0 = at a high), counts `rsl` / `rslp` (at a high, close not at its
+  52-week closing high) per basket, `rsl_names` {high, lead} in `radar_waves.json`.
+  Read by Themes → Leaders (toggles, dots on chips), Picks rows (chip), Today (count), Lookup.
+- **Limits:** price return only (no dividends). The chart's high is a 1-year-pull high; the
+  radar's is a 252-session high on 2 years of data, so the two can differ for a few sessions.
+  Display only, never a Focus input.
+- **User one-liner:** "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high."
 
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
