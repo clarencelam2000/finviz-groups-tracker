@@ -49,6 +49,9 @@ def test_uses_the_last_spy_close_on_or_before_each_date():
     # created_at (ISO) stands in for a missing entry_date
     v2 = _js({**POS, "entry_date": None, "created_at": "2026-12-02T15:10:00Z"}, SPY)
     assert v2["s0"] == 610
+    # created_at is UTC: 02:00Z on 12/03 is 9 PM ET on 12/02, so the entry day is 12/02
+    v3 = _js({**POS, "entry_date": None, "created_at": "2026-12-03T02:00:00Z"}, SPY)
+    assert v3["from"] == "2026-12-02"
 
 
 def test_missing_inputs_give_null():

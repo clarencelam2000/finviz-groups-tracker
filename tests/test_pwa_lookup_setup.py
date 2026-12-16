@@ -144,6 +144,8 @@ def test_rs_strip_switches_benchmark_spy_sector_group_and_remembers():
         wait_html(page, "#pc-setup .pc-rs-cap", "21EMA")
         cap = lambda: page.locator("#pc-setup .pc-rs-cap").inner_text()
         assert cap().startswith("RS vs SPY") and "its 21EMA" in cap()
+        # default SPY: the button still shows, since the sector / group ETF are known
+        assert page.locator("#pc-setup .pc-rs-bench").count() == 1
         assert page.locator("#pc-setup .pc-rs-ema-line").count() == 1
         page.locator("#pc-setup .pc-rs-bench").click()
         wait_html(page, "#pc-setup .pc-rs-cap", "XLK")

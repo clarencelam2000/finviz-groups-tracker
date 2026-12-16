@@ -59,3 +59,7 @@ Status: PR open, owner merges (owner tier). Branch restarted from default after 
 ### Correction
 - The first PR's summary called RS-LINE-LIVE "RS on Morning reads". It's the post-merge check of the
   first nightly run (Dec 16 evening); still open, now also covers the ETF board schema 2.
+- Review (PR #569): no bugs. Fixed nits: benchmark button shows on SPY too (side files load once
+  either way), "(XLK loading…/didn't load)" hint while a benchmark ETF is pending, saved RS sort on
+  an older board falls back for Rotation too, `rsBenchInfo` memoized for scrubbing, `posVsSpy`
+  turns a UTC `created_at` into its ET date, docs/CLAUDE.md table row fixed.

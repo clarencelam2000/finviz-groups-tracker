@@ -4003,7 +4003,8 @@
       if (st.kind === 'closest' && !etfData) st.kind = 'all';   // that pill needs basket_etfs.json
       // RS facts arrive with board schema 2; an older file hides the RS sort (and leaves a saved one).
       const hasRs = (board.schema || 1) >= 2;
-      const m = etfBoardRows(board, etfData, hasRs || st.sort !== 'rs' ? st : { ...st, sort: 'rank' });
+      const sortNow = hasRs || st.sort !== 'rs' ? st.sort : 'rank';
+      const m = etfBoardRows(board, etfData, { ...st, sort: sortNow });
       const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
       const kinds = ETF_BOARD_KINDS.filter(k => k.key !== 'closest' || etfData);
       const kindBar = `<div class="flex flex-wrap gap-1 mb-2">${kinds.map(k => `<button class="etf-kind-btn px-2.5 py-1 rounded-full text-[11px] font-medium border ${st.kind === k.key ? 'bg-slate-600 text-white border-slate-500' : 'text-slate-400 border-slate-700'}" data-kind="${k.key}">${k.label}</button>`).join('')}</div>`;
@@ -4046,7 +4047,7 @@
             ${ctrlBack ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('etf-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>` : ''}
             ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}${hasRs ? pill('etf-sort-btn', 'sort', 'rs', 'RS high', st.sort === 'rs') : ''}</div>` : ''}
           </div>
-          ${rot ? rotationHtml(board, m.rows, st.kind, st.sort, m.win.label) : `
+          ${rot ? rotationHtml(board, m.rows, st.kind, sortNow, m.win.label) : `
           <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${m.win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${m.win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>
           ${list || '<p class="text-slate-500 text-xs text-center py-4">No ETFs in this set.</p>'}
           <div class="text-[0.6rem] text-slate-500 mt-2"><span class="font-mono">21 50 200</span> = close above (green) or below (red) its 21EMA, 50-day and 200-day average. Off high = below the 52-week closing high.${hasRs ? ' <span class="font-mono">RS</span> = RS line vs SPY above (green) or below (red) its 21EMA; ● RS high = that line at a 1-year high (blue: before price).' : ''} ≈ = the group it tracks most closely (r). Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>`}
@@ -8284,7 +8285,18 @@
     }
     // The symbol's industry and sector from what the app already has: the Lookup result, today's
     // picks, then the industry member lists; sector from the taxonomy map.
+    // Memoized per symbol on the objects it reads (it runs on every scrub move).
+    let _rsBenchInfoMemo = { key: null, refs: [], out: null };
     function rsBenchInfo(symbol) {
+      const L = state.lookup && state.lookup.data;
+      const refs = [L, state.picksData, state.membersData, state.taxonomy];
+      const memo = _rsBenchInfoMemo;
+      if (memo.key === symbol && refs.every((r, i) => r === memo.refs[i])) return memo.out;
+      const out = _rsBenchInfo(symbol);
+      _rsBenchInfoMemo = { key: symbol, refs, out };
+      return out;
+    }
+    function _rsBenchInfo(symbol) {
       let industry = null, sector = null;
       const L = state.lookup && state.lookup.data;
       if (L && L.symbol === symbol) { industry = L.finviz_industry || null; sector = L.finviz_sector || null; }
@@ -8311,26 +8323,27 @@
     // land; until then (or if the ETF's bars fail) it stays on SPY.
     function rsBenchFor(symbol) {
       const want = rsBenchPref();
-      if (want !== 'spy') {
-        // Each side file is asked for once (loadTaxonomy / loadIndustryMembers don't share an
-        // in-flight fetch, and this runs on every scrub move).
-        const once = (key, ready, load) => {
-          if (ready() || _rsBenchLoads.has(key)) return;
-          _rsBenchLoads.add(key);
-          load().then(rerenderPriceCharts, () => {});
-        };
-        once('tax', () => state.taxonomy !== null, () => loadTaxonomy());
-        if (want === 'group') once('etfs', () => state.basketEtfs !== null, () => loadBasketEtfs());
-        if (!rsBenchInfo(symbol).industry) once('members', () => state.membersData !== null, () => loadIndustryMembers());
-      }
-      const choices = rsBenchChoices(symbol, rsBenchInfo(symbol), state.basketEtfs);
+      // Each side file is asked for once (loadTaxonomy / loadIndustryMembers don't share an
+      // in-flight fetch, and this runs on every scrub move). Loaded on SPY too, so the strip's
+      // button knows a symbol's sector / group ETF before the first tap.
+      const once = (key, ready, load) => {
+        if (ready() || _rsBenchLoads.has(key)) return;
+        _rsBenchLoads.add(key);
+        load().then(rerenderPriceCharts, () => {});
+      };
+      once('tax', () => state.taxonomy !== null, () => loadTaxonomy());
+      once('etfs', () => state.basketEtfs !== null, () => loadBasketEtfs());
+      const info = rsBenchInfo(symbol);
+      if (!info.industry) once('members', () => state.membersData !== null, () => loadIndustryMembers());
+      const choices = rsBenchChoices(symbol, info, state.basketEtfs);
       let c = rsBenchPick(choices, want) || { kind: 'spy', t: 'SPY' };
+      let pending = null;
       if (c.t !== 'SPY') {
         const e = _barsCache[c.t];
         if (!e) loadBars(c.t).then(rerenderPriceCharts);
-        if (!e || e.status !== 'ok') c = { kind: 'spy', t: 'SPY' };
+        if (!e || e.status !== 'ok') { pending = { t: c.t, failed: !!e && e.status === 'error' }; c = { kind: 'spy', t: 'SPY' }; }
       }
-      return { ...c, choices, want };
+      return { ...c, choices, want, pending };
     }
     window.__rsBench = function (chartId) {
       const o = _priceChartOpts[chartId] || {};
@@ -8740,12 +8753,13 @@
       const benchHtml = (b.choices || []).length > 1 && extra.chartId
         ? `<button type="button" class="pc-rs-bench pointer-events-auto font-mono text-slate-200 underline decoration-dotted" data-chart="${escapeHtml(extra.chartId)}" data-kind="${b.kind}" title="Switch what the RS line is measured against" onclick="event.stopPropagation();__rsBench(this.dataset.chart)">${escapeHtml(b.t)}${kindLabel ? ` <span class="font-sans text-slate-500">(${kindLabel})</span>` : ''} ⇄</button>`
         : escapeHtml(b.t);
+      const pend = b.pending ? ` <span class="text-slate-500">(${escapeHtml(b.pending.t)} ${b.pending.failed ? "didn't load" : 'loading…'})</span>` : '';
       const eL = ema[L], vL = rs[L];
       const emaTxt = eL === null || eL === undefined || vL === null ? ''
         : ` · <span class="pc-rs-ema ${vL >= eL ? 'text-teal-300' : 'text-slate-400'}">${vL >= eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA</span>`;
       // Caption on its own line above the strip (overlaid, it covered the newest dots).
       return `<div class="pc-rs mt-0.5">
-          <div class="pc-rs-cap text-[0.55rem] leading-tight text-slate-500 pointer-events-none">RS vs ${benchHtml}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
+          <div class="pc-rs-cap text-[0.55rem] leading-tight text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
             <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true">${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
             ${dots}
@@ -13656,7 +13670,9 @@
     // The entry is a fill price, SPY's an end-of-day close, so the two clocks differ on the entry day.
     function posVsSpy(p, spyBars) {
       const entry = parseFloat(p && p.entry_price), last = parseFloat(p && p.last_close);
-      const from = String((p && (p.entry_date || p.created_at)) || '').slice(0, 10);
+      // entry_date is an ET date; created_at (ISO, UTC) is turned into its ET date.
+      const etDay = iso => { const t = new Date(iso); return isNaN(t) ? '' : t.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
+      const from = p && p.entry_date ? String(p.entry_date).slice(0, 10) : (p && p.created_at ? etDay(p.created_at) : '');
       const to = String((p && p.last_bar_date) || '').slice(0, 10);
       if (!(entry > 0) || !(last > 0) || from.length !== 10 || to.length !== 10 || to < from) return null;
       const d = (spyBars && spyBars.d) || [], c = (spyBars && spyBars.c) || [];
