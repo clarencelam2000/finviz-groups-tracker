@@ -93,7 +93,11 @@ GOLDEN_HEADER_PATH = BASE_DIR / "tests" / "fixtures" / "probe_header_84col.txt"
 # four analyze_signals.py --compare runs (-1.36, -1.39, -1.39, -1.25), never
 # positive. The column and the PWA chip are unchanged; only the bucket stops
 # selecting. DAILY_GROUP_CAP unchanged: 14+6+1+1+1+0+4 = 27.
-SELECTOR_VERSION = "v6"
+# v7 (2026-12-16, PICKS-SOURCES): adds the stock-level top_rs bucket below. The
+# group buckets are unchanged; top_rs adds up to TOP_RS_SLOTS tickers picked by
+# stock RS rating from the radar file, whatever their group. 10-year study:
+# knowledge/picks-sources-study-2026-12.md.
+SELECTOR_VERSION = "v7"
 
 # ---------------------------------------------------------------------------
 # Daily cap + per-bucket slot split (ADR-007, VP-locked 2026-06-24/25)
@@ -191,6 +195,54 @@ ACCEL_THRESHOLD = 0.08
 EMERGING_RS_FLOOR = 0.5   # emerging: must already be net-positive vs SPY
 ACCEL_RS_FLOOR = 0.5      # accel: reject bottom-of-pack dead-cat flashes
 RS_NH_RS_FLOOR = 0.6      # rs_new_high: IBD "true leadership", not a low-base pop
+
+# ---------------------------------------------------------------------------
+# Stock-level bucket: top_rs (selector v7, PICKS-SOURCES 2026-12-16)
+# ---------------------------------------------------------------------------
+# Every other bucket picks GROUPS and scrapes their members, so a leader in an
+# unselected industry never reached Picks (2026-12-15: 209 of 248 stocks passing
+# the trend template with RS >= 80 were not in Picks). top_rs picks STOCKS: the
+# TOP_RS_SLOTS highest RS ratings in the theme radar file (data/themes/
+# radar_recent.json, field `rs`, 1-99 vs the radar's ~2,300 $1B+ names), after a
+# pre-filter on what that file carries. They are scraped by ticker through the
+# same `wide` screener block (same 84 columns, same cap/volume/52w-high base
+# filters), so every downstream read (Focus, chips, levels) works unchanged.
+# The row's `group` is the stock's own Finviz industry and its grp_* fields are
+# that industry's deltas row, so Focus still weighs group strength (demote, not veto).
+#
+# Timing: the radar runs AFTER the picks job (theme_breadth.yml follows Daily
+# Picks), so the picks run reads the radar from the session before. The study
+# scored exactly that lag (rank on yesterday's RS, gate on today's close).
+#
+# TOP_RS_SLOTS — tickers requested per day. In the 10-year study's lagged replica
+#   (50SMA exit, R per trade) top 20 scored +0.25R and top 30 +0.18R, vs -0.04R for
+#   the whole gated universe and -0.04R for a random 20. 0 disables the
+#   bucket. The screener's base filters drop some (sub-$2B, > 20% off high), so
+#   ~10-15 rows land on a typical day. 20 tickers = 1-2 screener pages.
+TOP_RS_SLOTS = 20
+# TOP_RS_MIN_DOLLAR_VOL_M — pre-filter: radar `dv` (20-day average $ volume, $M/day)
+#   at least this. Same floor as the study's trade universe.
+TOP_RS_MIN_DOLLAR_VOL_M = 15.0
+# TOP_RS_NEAR_HIGH_PCT — pre-filter: radar `h52` (% below the 52-week CLOSING high)
+#   no deeper than this. Mirrors the wide block's ta_highlow52w_a20h (which Finviz
+#   applies again on intraday highs at scrape time).
+TOP_RS_NEAR_HIGH_PCT = 20.0
+# TOP_RS_SMA50_BIT — pre-filter: close above its 50-day SMA, read from the radar's
+#   trend-template bitmask `ttm` (bit i = criterion i+1 of theme_radar.trend_template;
+#   criterion 5 = close > SMA50 -> bit 4 -> 16). Focus excludes names under the 50MA
+#   anyway, so this keeps slots for names Focus can show.
+TOP_RS_SMA50_BIT = 1 << 4
+# TOP_RS_MAX_LAG_SESSIONS — the radar's last session may be at most this many
+#   trading sessions before the picks date (1 = the normal evening order; 2 allows
+#   one missed radar run). Older → the bucket is skipped with a warning (never fatal).
+TOP_RS_MAX_LAG_SESSIONS = 2
+# TOP_RS_PAGE_CAP — screener pages the top_rs scrape may use (20 rows/page).
+#   Scraped FIRST, before the groups, and counted against GLOBAL_FETCH_CAP.
+TOP_RS_PAGE_CAP = 2
+# STOCK_LEVEL_BUCKETS — list_category values chosen per stock, not per group.
+#   evaluate_picks.py (the GROUP alpha scoreboard) leaves them out.
+STOCK_LEVEL_BUCKETS = ("top_rs",)
+TOP_RS_CATEGORY = "top_rs"
 
 # ---------------------------------------------------------------------------
 # Scrape guardrails (ADR-008 / D11)

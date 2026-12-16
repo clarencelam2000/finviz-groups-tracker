@@ -106,6 +106,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "accel":       "Accel",
     "rs_new_high": "RS New High",
     "all_green":   "All Green",
+    "top_rs":      "Top RS",
     "watchlist":   "Watchlist",
 }
 

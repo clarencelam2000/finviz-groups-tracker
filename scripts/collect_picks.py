@@ -58,6 +58,13 @@ from picks_config import (
     PAGE_CAP,
     GLOBAL_FETCH_CAP,
     PAGE_DELAY_S,
+    TOP_RS_SLOTS,
+    TOP_RS_MIN_DOLLAR_VOL_M,
+    TOP_RS_NEAR_HIGH_PCT,
+    TOP_RS_SMA50_BIT,
+    TOP_RS_MAX_LAG_SESSIONS,
+    TOP_RS_PAGE_CAP,
+    TOP_RS_CATEGORY,
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
 from price_history import (ATRP_JSON_NAME, RMVP_JSON_NAME, fetch_price_reads, write_atrp_json,
@@ -65,10 +72,11 @@ from price_history import (ATRP_JSON_NAME, RMVP_JSON_NAME, fetch_price_reads, wr
 # Inherit the pure scrape/url/parse helpers from the Phase-1 probe — no need to
 # rewrite them. They are import-safe (Playwright is imported inside probe main()).
 from probe_picks import (slugify_industry, _build_url, _parse_table, SCREENER_READY_SELECTOR,
-                         SCREENER_READY_STATE)
+                         SCREENER_READY_STATE, SCREENER_BASE)
 
 BASE_DIR = Path(__file__).parent.parent
 DELTAS_CSV = BASE_DIR / "data" / "industries" / "deltas.csv"
+RADAR_JSON = BASE_DIR / "data" / "themes" / "radar_recent.json"  # top_rs source (v7)
 SNAPSHOTS_CSV = BASE_DIR / "data" / "industries" / "snapshots.csv"
 
 # Top-40% floor means percentile rank >= (1 - ANTIFLASH_PCTILE).
@@ -318,6 +326,100 @@ def selection_summary(selections: list) -> dict:
 
 
 # ---------------------------------------------------------------------------
+# Stock-level bucket: top_rs (selector v7, PICKS-SOURCES; constants in picks_config)
+# ---------------------------------------------------------------------------
+
+def sessions_between(earlier: str, later: str) -> int:
+    """PURE. Trading sessions after `earlier` up to and including `later` (NYSE calendar;
+    0 when equal, negative when `earlier` is after `later`)."""
+    from market_calendar import NYSE_HOLIDAYS
+    a, b = pd.Timestamp(earlier), pd.Timestamp(later)
+    sign = 1
+    if a > b:
+        a, b, sign = b, a, -1
+    days = pd.bdate_range(a + pd.Timedelta(days=1), b)
+    return sign * sum(1 for d in days if d.strftime("%Y-%m-%d") not in NYSE_HOLIDAYS)
+
+
+def select_top_rs(radar: dict, date_str: str, slots: int = TOP_RS_SLOTS) -> tuple[list, str]:
+    """PURE. The top `slots` stocks by radar RS rating → ([{ticker, rs, rank}], note).
+
+    Pre-filter on the radar's per-name facts (as of its last session): dv (20-day $ volume)
+    >= TOP_RS_MIN_DOLLAR_VOL_M, h52 (% below the 52-week closing high) >= -TOP_RS_NEAR_HIGH_PCT,
+    close above SMA50 (ttm bit TOP_RS_SMA50_BIT). Ranked by rs desc, ties by dv desc, then
+    ticker. Returns [] with a reason when the file is missing pieces or its last session is
+    more than TOP_RS_MAX_LAG_SESSIONS before date_str (never raises: the bucket is optional).
+    """
+    if slots <= 0:
+        return [], "top_rs disabled (TOP_RS_SLOTS = 0)"
+    try:
+        fields = radar["name_fields"]
+        names = radar["names"]
+        last = radar["dates"][-1]
+        i_rs, i_dv, i_h52, i_ttm = (fields.index(k) for k in ("rs", "dv", "h52", "ttm"))
+    except (KeyError, TypeError, ValueError, IndexError):
+        return [], "radar file has no per-name RS facts"
+    lag = sessions_between(last, date_str)
+    if lag > TOP_RS_MAX_LAG_SESSIONS:
+        return [], f"radar last session {last} is {lag} sessions before {date_str} (max {TOP_RS_MAX_LAG_SESSIONS})"
+    if lag < 0:
+        return [], f"radar last session {last} is after the picks date {date_str}"
+
+    def num(v):
+        return v if isinstance(v, (int, float)) and not (isinstance(v, float) and math.isnan(v)) else None
+
+    cands = []
+    for t, vals in names.items():
+        rs, dv, h52, ttm = (num(vals[i]) if i < len(vals) else None for i in (i_rs, i_dv, i_h52, i_ttm))
+        if rs is None or dv is None or h52 is None or ttm is None:
+            continue
+        if dv < TOP_RS_MIN_DOLLAR_VOL_M or h52 < -TOP_RS_NEAR_HIGH_PCT or not (int(ttm) & TOP_RS_SMA50_BIT):
+            continue
+        cands.append((-rs, -dv, t, rs))
+    cands.sort()
+    picked = [{"ticker": t, "rs": rs, "rank": k + 1} for k, (_, _, t, rs) in enumerate(cands[:slots])]
+    return picked, f"{len(picked)} of {len(cands)} candidates (radar {last}, lag {lag})"
+
+
+def build_ticker_list_url(config: dict, tickers: list, offset: int = 1) -> str:
+    """The `wide` block (same 84 columns and base filters as the group scrape) filtered to a
+    ticker list with `t=` instead of an industry. offset = &r= (1-based)."""
+    wide = config["wide"]
+    url = (f"{SCREENER_BASE}?v={wide['v']}&t={','.join(tickers)}"
+           f"&f={','.join(wide['base_filters'])}&ft={wide['ft']}&o={wide['sort']}"
+           f"&c={','.join(str(c['id']) for c in wide['columns'])}&r={offset}")
+    return url
+
+
+def build_top_rs_rows(date_str, collected_at, picked: list, scraped_rows: list, finviz_cols,
+                      deltas_latest: "pd.DataFrame | None"):
+    """PURE. Scraped top_rs stock rows → picks rows (list_category top_rs).
+
+    group = the stock's Finviz Industry; grp_* = that industry's deltas row (grp_rank_basis
+    'rs_rating', grp_category_rank = the stock's RS rank in the bucket). A stock whose industry
+    has no deltas row keeps blank grp_* fields. Tickers not in `picked` are dropped (the
+    screener echoes only requested tickers, but be strict)."""
+    rank = {p["ticker"]: p["rank"] for p in picked}
+    by_name = {}
+    if deltas_latest is not None and len(deltas_latest):
+        by_name = {r["name"]: r for r in deltas_latest.to_dict("records")}
+    out = []
+    for stock in scraped_rows:
+        ticker = stock.get("Ticker", "")
+        if not ticker or ticker not in rank:
+            continue
+        group = stock.get("Industry", "") or ""
+        sel = {"list_category": TOP_RS_CATEGORY, "selector_version": SELECTOR_VERSION, "group": group}
+        drow = by_name.get(group)
+        if drow is not None:
+            sel.update(_grp_snapshot(drow, "rs_rating", rank[ticker], None))
+        else:
+            sel.update({"grp_rank_basis": "rs_rating", "grp_category_rank": rank[ticker]})
+        out.extend(build_pick_rows(date_str, collected_at, [sel], [stock], finviz_cols))
+    return out
+
+
+# ---------------------------------------------------------------------------
 # Pagination (pure — fetch_fn abstracts the network for testing)
 # ---------------------------------------------------------------------------
 
@@ -348,6 +450,16 @@ def paginate_group(fetch_fn, ind_slug, page_cap=PAGE_CAP, max_pages=PAGE_CAP):
             break
         offset += PAGE_SIZE
     return header, all_rows, pages_used
+
+
+def load_radar(path=None) -> "dict | None":
+    """The radar file (top_rs source), or None when missing/unreadable (bucket skipped)."""
+    import json
+    path = RADAR_JSON if path is None else path
+    try:
+        return json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
 
 
 def scrape_selected_groups(fetch_fn, groups, global_cap=GLOBAL_FETCH_CAP,
@@ -787,6 +899,13 @@ def main():
         print("No groups selected — nothing to scrape.")
         sys.exit(0)
 
+    # top_rs (v7): stock-level bucket from the radar file (the session before, normally).
+    radar = load_radar()
+    top_rs, top_rs_note = select_top_rs(radar, date_str) if radar else ([], "radar file missing")
+    print(f"  top_rs: {top_rs_note}")
+    if not top_rs:
+        print(f"  WARNING top_rs bucket skipped: {top_rs_note}")
+
     # Unique groups in priority order (first appearance order in selections).
     seen = set()
     ordered_groups = []
@@ -799,6 +918,8 @@ def main():
         for g in ordered_groups:
             cats = [s["list_category"] for s in selections if s["group"] == g]
             print(f"  {g}: {cats}")
+        if top_rs:
+            print("  top_rs: " + ", ".join(f"{p['ticker']}({p['rs']:g})" for p in top_rs))
         return
 
     config = pc.load_config()
@@ -818,8 +939,7 @@ def main():
         )
         page = ctx.new_page()
 
-        def fetch_fn(slug, offset):
-            url = _build_url(config, slug, offset=offset)
+        def fetch_url(url):
             print(f"  GET {url}")
             page.goto(url, wait_until="domcontentloaded", timeout=30_000)
             try:
@@ -829,19 +949,34 @@ def main():
                 print(f"  WARNING: table selector not found: {exc}")
             return _parse_table(page.content())
 
+        def fetch_fn(slug, offset):
+            return fetch_url(_build_url(config, slug, offset=offset))
+
         def delay_fn():
             if PAGE_DELAY_S > 0:
                 time.sleep(PAGE_DELAY_S)
 
+        # top_rs first (small, fixed budget), then the groups with what's left.
+        top_rs_rows, top_rs_pages = [], 0
+        if top_rs:
+            tickers = [p["ticker"] for p in top_rs]
+            _hdr, top_rs_rows, top_rs_pages = paginate_group(
+                lambda _slug, off: fetch_url(build_ticker_list_url(config, tickers, off)),
+                TOP_RS_CATEGORY, page_cap=TOP_RS_PAGE_CAP, max_pages=TOP_RS_PAGE_CAP)
+            delay_fn()
         results, pages_used, skipped = scrape_selected_groups(
-            fetch_fn, ordered_groups, delay_fn=delay_fn
+            fetch_fn, ordered_groups, global_cap=GLOBAL_FETCH_CAP - top_rs_pages, delay_fn=delay_fn
         )
+        pages_used += top_rs_pages
         browser.close()
 
     # Build rows + validation bookkeeping.
     all_new_rows, validated_groups, suspect_slugs = build_run_rows(
         date_str, collected_at, ordered_groups, results, selections, finviz_cols
     )
+    # The empty-scrape guard below keys on the GROUP scrape only (the block signature);
+    # top_rs rows join after it so a blocked day still aborts.
+    top_rs_new = build_top_rs_rows(date_str, collected_at, top_rs, top_rs_rows, finviz_cols, latest_deltas)
 
     # Empty-scrape guard (D14 / PICKS-2): if NOT ONE selected group returned a
     # single row, the scrape did not really succeed — this is the exact signature
@@ -908,6 +1043,8 @@ def main():
         )
         sys.exit(1)
 
+    all_new_rows.extend(top_rs_new)
+
     # close_spark (R2 3-up burst rule, owner-approved 2026-12-02): fetch each ticker's last
     # few daily closes from Yahoo. Runs AFTER every abort guard (no point fetching for a run
     # we won't write) and is never fatal — a failed/stale fetch leaves "" and the PWA simply
@@ -932,6 +1069,7 @@ def main():
     print("\n=== Scrape summary ===")
     print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
     print(f"  groups scraped with rows: {len(validated_groups)}")
+    print(f"  top_rs rows: {len(top_rs_new)} of {len(top_rs)} requested ({top_rs_pages} page(s))")
     print(f"  picks rows appended: {appended}  picks_latest rows: {latest_count}")
     if suspect_slugs:
         print(f"  WARNING suspect slugs (0 rows): {suspect_slugs}")
