@@ -148,11 +148,12 @@ def test_rs_strip_switches_benchmark_spy_sector_group_and_remembers():
         assert page.locator("#pc-setup .pc-rs-bench").count() == 1
         assert page.locator("#pc-setup .pc-rs-ema-line").count() == 1
         page.locator("#pc-setup .pc-rs-bench").click()
-        wait_html(page, "#pc-setup .pc-rs-cap", "XLK")
-        assert "(sector)" in cap() and "XLK" in calls
+        # Wait for the loaded caption, not just the symbol: "XLK loading…" shows before its bars land.
+        wait_html(page, "#pc-setup .pc-rs-cap", "(sector)")
+        assert "XLK" in cap() and "XLK" in calls
         page.locator("#pc-setup .pc-rs-bench").click()
-        wait_html(page, "#pc-setup .pc-rs-cap", "SOXX")
-        assert "(group ETF)" in cap() and "SOXX" in calls
+        wait_html(page, "#pc-setup .pc-rs-cap", "(group ETF)")
+        assert "SOXX" in cap() and "SOXX" in calls
         assert page.evaluate("localStorage.getItem('fvt_rs_bench_v1')") == "group"
         page.locator("#pc-setup .pc-rs-bench").click()
         wait_html(page, "#pc-setup .pc-rs-cap", 'data-kind="spy"')
