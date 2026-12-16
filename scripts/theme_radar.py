@@ -640,6 +640,26 @@ def load_baskets() -> dict[str, dict[str, list[str]]]:
     return out
 
 
+def existing_last_date(path: Path) -> str | None:
+    """The newest session in an existing radar file, or None (missing/unreadable)."""
+    try:
+        dates = json.loads(path.read_text()).get("dates") or []
+    except (OSError, ValueError, AttributeError):
+        return None
+    return dates[-1] if dates else None
+
+
+def would_go_backwards(new_last: str, old_last: str | None) -> bool:
+    """PURE. True when a new radar would end on an EARLIER session than the file it replaces.
+
+    RADAR-NO-REWIND (2026-12-16): a pre-market rerun (05:15 ET, triggered by the late GitHub
+    picks backstop) found Yahoo's newest daily close still null, dropped that session and
+    replaced the 12-15 radar with a 12-14 one, so that evening's Top RS picks ranked on RS two
+    sessions old. A run that ends earlier than the stored file keeps the stored file.
+    """
+    return old_last is not None and new_last < old_last
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--bars-cache", type=Path, help="dir of {SYM}.json chart payloads: read if there, write if fetched")
@@ -675,6 +695,11 @@ def main(argv=None) -> int:
         print(f"{btype}: {len(bs)} baskets; most burst names on {latest}: "
               + ", ".join(f"{k} {c}" for c, k in hot))
     if args.dry_run:
+        return 0
+    old_last = existing_last_date(RADAR_JSON)
+    if would_go_backwards(latest, old_last):
+        print(f"::warning::theme_radar: this run ends on {latest}, the stored radar on {old_last}; "
+              "keeping the stored files (RADAR-NO-REWIND)")
         return 0
     RADAR_JSON.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     RADAR_WAVES_JSON.write_text(json.dumps(waves_payload(payload), separators=(",", ":")) + "\n")
