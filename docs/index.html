@@ -1666,7 +1666,7 @@
     // ── Helpers ────────────────────────────────────────────────────────────
 
     // NYSE full-day holidays — mirror of scripts/collect.py NYSE_HOLIDAYS (same list, same
-    // years). Used only by freshnessLabel() so a holiday gap reads as expected, not "Stale".
+    // years). Used by freshnessLabel() (a holiday gap reads as expected, not "Stale") and extWindow().
     // tests/test_pwa_freshness.py fails if the two lists drift; extend both together.
     const NYSE_HOLIDAYS = new Set([
       '2025-01-01', '2025-01-20', '2025-02-17', '2025-04-18', '2025-05-26',
@@ -11868,10 +11868,11 @@
       return { date: `${p.year}-${p.month}-${p.day}`, mins: (+p.hour % 24) * 60 + +p.minute, dow };
     }
     // Pure: is an extended-hours read worth fetching now? Weekday 04:00–09:30 (pre) or after
-    // 16:00 (post, and overnight until the next premarket); weekends show Friday's after-hours.
+    // 16:00 (post, and overnight until the next premarket); weekends and NYSE holidays show the
+    // last session's after-hours.
     function extWindow(now = new Date()) {
       const c = etClock(now);
-      if (c.dow === 0 || c.dow === 6) return 'post';
+      if (c.dow === 0 || c.dow === 6 || (typeof NYSE_HOLIDAYS !== 'undefined' && NYSE_HOLIDAYS.has(c.date))) return 'post';
       if (c.mins >= 4 * 60 && c.mins < 9 * 60 + 30) return 'pre';
       if (c.mins >= 16 * 60 || c.mins < 4 * 60) return 'post';
       return null;
@@ -11917,7 +11918,14 @@
       }));
       return got;
     }
-    function extFor(t) { const e = _ext[t]; return e ? extRead(e.q) : null; }
+    // A cached read is shown only while its window is open and of the same kind (a 9:25 premarket
+    // read disappears at the 9:30 open; a holiday morning never labels an after-hours read "Pre").
+    function extFor(t, now = new Date()) {
+      const e = _ext[t], win = extWindow(now);
+      if (!e || !win) return null;
+      const x = extRead(e.q);
+      return x && x.kind === win ? x : null;
+    }
     function extChipHtml(t, minPct = EXT_CHIP_MIN_PCT) {
       const x = extFor(t);
       if (!x || Math.abs(x.chg) < minPct) return '';

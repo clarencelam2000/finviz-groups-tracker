@@ -27,6 +27,7 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
 const src = 'const window = {}; const state = {};'
+  + grab('    const NYSE_HOLIDAYS', ']);') + ']);'
   + grab('    function _pF(v)', '    // ──')
   + grab('    // ── Extended hours (EXT-HOURS', '    // Fetch reads for tickers')
   + grab('    // Pure: rows for the Ext view', '    function extViewHtml()')
@@ -58,6 +59,7 @@ def test_et_clock_and_window():
     assert _run("extWindow", "2026-12-16T05:00:00Z") == "post"   # 00:00 overnight
     assert _run("extWindow", "2026-12-19T15:00:00Z") == "post"   # Saturday
     assert _run("extWindow", "2026-07-15T08:00:00Z") == "pre"    # 04:00 EDT
+    assert _run("extWindow", "2026-12-25T13:00:00Z") == "post"   # Christmas morning: last session's AH
 
 
 def _q(session, **kw):
