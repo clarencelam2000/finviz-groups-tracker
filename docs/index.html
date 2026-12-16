@@ -2529,21 +2529,23 @@
     }
     // Pick row chip (display only, never a Focus input): the nearest live RMVP level vs the
     // pick-day close. '' with no read or no live level.
-    // With the RMVP pick filter on, the chip shows the level the filter reads (its side, closest
-    // first), so a row kept for a pivot below the price doesn't show one above it.
-    function rmvpChipSide() {
-      const f = typeof state !== 'undefined' && state.pickFilters;
+    // With the RMVP pick filter passed in (`f`, the Picks lists only; Lookup and other callers
+    // pass none), the chip shows the level the filter reads (its side, closest first), measured
+    // from the row's own Price/ATR like the filter, so a kept row's chip matches why it was kept.
+    function rmvpChipSide(f) {
       if (!f || f.rmvpMaxAtr == null) return undefined;
       return f.rmvpSide === 'under' || f.rmvpSide === 'over' ? f.rmvpSide : 'abs';
     }
-    function rmvpChipHtml(ticker) {
+    function rmvpChipHtml(ticker, f, price, atr) {
       const r = rmvpFor(ticker);
-      const side = rmvpChipSide();
-      const d = r && rmvpNearest(side ? rmvpFilterLevels(r.levels, state.pickFilters) : r.levels, undefined, undefined, side);
+      const side = rmvpChipSide(f);
+      const px = side ? price : undefined, a = side ? atr : undefined;
+      const d = r && rmvpNearest(side ? rmvpFilterLevels(r.levels, f) : r.levels, px, a, side);
       if (!d) return '';
       const L = d.L;
       const where = d.pct >= 0 ? `${d.pct.toFixed(1)}% above` : `${Math.abs(d.pct).toFixed(1)}% below`;
-      const tip = `RMVP pivot ${L.p.toFixed(2)} is ${where} the ${posFmtDate(r.date)} close · coil low ${L.low.toFixed(2)} · ${L.forming ? 'coil still forming' : `coil ended ${L.age}d ago`}${L.ema21 ? ' · on the 21EMA' : ''}${L.stale ? ' · stale' : ''}`;
+      const vs = Number(px) > 0 ? 'the row price' : `the ${posFmtDate(r.date)} close`;
+      const tip = `RMVP pivot ${L.p.toFixed(2)} is ${where} ${vs} · coil low ${L.low.toFixed(2)} · ${L.forming ? 'coil still forming' : `coil ended ${L.age}d ago`}${L.ema21 ? ' · on the 21EMA' : ''}${L.stale ? ' · stale' : ''}`;
       return `<span class="pick-rmvp-chip text-[0.55rem] px-1 rounded bg-sky-900/30 text-sky-300 font-bold ml-1" title="${escapeHtml(tip)}">RMVP ${rmvpAwayText(d)}</span>`;
     }
     // Card row (Picks expanded card, Morning cards): every live level, nearest first, with its
@@ -11946,7 +11948,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rmvpChipHtml(ticker)}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -12678,6 +12680,7 @@
             rowIndex: i,
             expandable: true,
             showScore: true,
+            rmvpFilter: true,
             showGroupSubtitle: true,
             cats: item.cats,
             score: item.score,
@@ -12821,6 +12824,7 @@
               rowIndex: globalRowIdx++,
               expandable: true,
               groupTierMap,
+            rmvpFilter: true,
               ...(fs ? { showScore: true, score: fs.score, base: fs.base,
                          penaltyFrac: fs.penaltyFrac, liqPenaltyFrac: fs.liqPenaltyFrac,
                          earnPenaltyFrac: fs.earnPenaltyFrac, overheadPenaltyFrac: fs.overheadPenaltyFrac,
