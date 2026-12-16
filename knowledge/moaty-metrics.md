@@ -227,7 +227,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   ticker's Finviz Change and Price). Picks: SPY's `perf_day` from `benchmark/snapshots.csv`.
 - **Formula:** PWA `vsSpyToday(change, date, bench)` = the row's day % − SPY's day %, in points; null
   when the bench file is for another date or has no SPY. Card row `vsSpyTodayRow()`, Morning sort
-  `vs_spy` (bucket-scoped, no read last), pick filter `minVsSpy` (Picks rows carry `_vsSpy`).
+  `vs_spy` (bucket-scoped, no read last), pick filter `minVsSpy` over `vsSpyTf` (RS-TF: 1D/1W/1M, default 1M; `vsSpyMulti()` gives `_vsSpyW`/`_vsSpyM` = Perf Week/Month − SPY's on the same EOD date; 1D = `_vsSpy`).
   Same release: pick filter `rsl` (RS line high / before price, from `pickRsLine`), RS line chip on
   Positions cards.
 - **Limits:** a single moment (10:05 / 15:30 / the close), not a trend; a points gap, not a ratio

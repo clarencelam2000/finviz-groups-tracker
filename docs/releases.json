@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.16.5",
+  "current": "2026.12.16.6",
   "releases": [
+    {
+      "version": "2026.12.16.6",
+      "date": "2026-12-16",
+      "title": "RS line highs, benchmarks and 21EMA",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price; Today counts them market-wide.",
+        "Picks: rows, Morning, Watch and Positions cards show RS line high or RS high before price when the RS line vs SPY is at a 52-week high.",
+        "Morning: cards show vs SPY today (the day's % minus SPY's, read in the same scrape) and can sort by it.",
+        "Picks: Filters add RS line high / before price and vs SPY ≥ N points over 1D, 1W or 1M (default 1M; Morning too).",
+        "Lookup: the RS strip marks highs before price in blue, draws its 21EMA, and can measure vs the sector or group ETF (tap SPY).",
+        "Themes: the ETF board marks each ETF's RS line vs SPY (above its 21EMA, at a 1-year high); Positions: Details shows each trade vs SPY."
+      ]
+    },
     {
       "version": "2026.12.16.5",
       "date": "2026-12-16",
@@ -14,21 +29,6 @@
         "Picks: Focus has Next-session levels: trigger (day's high), stop (day's low), risk in ATR and %, and Copy levels.",
         "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
         "Fixes: charts in the evening now include that day's candle."
-      ]
-    },
-    {
-      "version": "2026.12.16.4",
-      "date": "2026-12-16",
-      "title": "RS line highs, benchmarks and 21EMA",
-      "tag": "feature",
-      "tab": "themes",
-      "notes": [
-        "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price; Today counts them market-wide.",
-        "Picks: rows, Morning, Watch and Positions cards show RS line high or RS high before price when the RS line vs SPY is at a 52-week high.",
-        "Morning: cards show vs SPY today (the day's % minus SPY's, read in the same scrape) and can sort by it.",
-        "Picks: Filters add RS line high / before price and Today vs SPY ≥ N points (Morning too).",
-        "Lookup: the RS strip marks highs before price in blue, draws its 21EMA, and can measure vs the sector or group ETF (tap SPY).",
-        "Themes: the ETF board marks each ETF's RS line vs SPY (above its 21EMA, at a 1-year high); Positions: Details shows each trade vs SPY."
       ]
     },
     {
