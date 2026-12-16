@@ -108,6 +108,19 @@
     </div>
   </header>
 
+  <!-- NAV-BUTTONS: Back / Forward pill for the installed app (no browser bar). Shown by
+       navRenderButtons() only when installed and there is a screen to go to. Hold Back = history list. -->
+  <div id="nav-pill" class="hidden fixed z-40 left-3 flex items-center rounded-full bg-slate-800/90 backdrop-blur-sm border border-slate-600 shadow-lg select-none"
+       style="bottom: calc(env(safe-area-inset-bottom) + 12px); -webkit-touch-callout: none">
+    <button id="nav-back" class="w-11 h-10 flex items-center justify-center text-slate-200 active:bg-slate-700 rounded-l-full" aria-label="Back">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <span class="w-px h-5 bg-slate-600"></span>
+    <button id="nav-fwd" class="w-11 h-10 flex items-center justify-center text-slate-200 active:bg-slate-700 rounded-r-full" aria-label="Forward">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+  </div>
+
   <!-- One-time post-update banner (shown by applyUnseenIndicator when a release is unseen) -->
   <div id="update-banner" class="hidden relative z-10 bg-sky-900/60 border-b border-sky-700 px-4 py-2 flex items-center justify-between gap-3 text-sm">
     <span id="update-banner-text" class="text-sky-100 truncate">What's new</span>
@@ -676,10 +689,55 @@
       // tapping the tab already shown adds no entry.
       const step = navStep(location.hash || _navCurrent, hash);
       if (!step) return;
+      const i = step === 'replace' ? _navIndex : _navIndex + 1;
       try {
-        history[step === 'replace' ? 'replaceState' : 'pushState']({ nav: hash }, '', hash);
+        history[step === 'replace' ? 'replaceState' : 'pushState']({ nav: hash, navI: i }, '', hash);
       } catch (e) { return; }
       _navCurrent = hash;
+      _navIndex = i;
+      _navLog = navLogSet(_navLog, i, hash, step === 'push');
+      navSaveLog();
+    }
+
+    // NAV-BUTTONS (2026-12-16): on-screen Back / Forward for the installed app, which has no
+    // browser bar. history has no "can go forward" read, so the app keeps its own log of the
+    // entries it wrote (hash per index, in sessionStorage so a reload keeps it) and stamps each
+    // entry's index in history.state.navI. Long-press Back lists the log to jump several screens.
+    // NAV_BTN_PREF_KEY: '1' always show, '0' never, unset = only when installed (standalone).
+    // NAV_LONG_PRESS_MS: hold time that opens the history list instead of going back once.
+    const NAV_LOG_KEY = 'fvt_nav_log';
+    const NAV_BTN_PREF_KEY = 'fvt_nav_buttons';
+    const NAV_LONG_PRESS_MS = 450;
+    let _navIndex = 0;
+    let _navLog = [];
+
+    // Pure: write hash at index i. A push drops the forward entries (as the browser does).
+    function navLogSet(log, i, hash, truncate) {
+      const out = (truncate ? log.slice(0, i) : log.slice());
+      while (out.length < i) out.push(null);
+      out[i] = hash;
+      return out;
+    }
+
+    // Pure: which buttons are live for index i in a log of n entries.
+    function navCan(i, n) {
+      return { back: i > 0, fwd: i < n - 1 };
+    }
+
+    // Pure: short label for a hash in the history list.
+    function navLabel(hash, tabNames) {
+      const r = navParse(hash) || (hash ? null : { tab: 'today' });
+      if (hash == null) return 'Earlier screen';  // an entry from before the log was lost
+      if (!r) return 'Screen';
+      if (r.sym) return 'Lookup · ' + r.sym;
+      if (r.group) return r.group + ' (' + ({ industries: 'industry', sectors: 'sector', themes: 'theme' }[r.key]) + ')';
+      return (tabNames && tabNames[r.tab]) || r.tab;
+    }
+
+    function navSaveLog() {
+      // Whole log (short strings): trimming it would shift every index on reload.
+      try { sessionStorage.setItem(NAV_LOG_KEY, JSON.stringify(_navLog)); } catch (e) {}
+      navRenderButtons();
     }
 
     // Colloquial aliases for Finviz group names (Idea 6, planning/lookup-search-enhancements.md).
@@ -17860,18 +17918,134 @@
     }
 
     window.addEventListener('popstate', () => {
+      navCloseMenu();
       if (navCloseTopOverlay()) {
+        // Re-push the screen we stay on just above wherever the browser landed (one Back, a
+        // Forward, or a several-step jump from the history list).
         const back = _navCurrent || '#' + state.tab;
-        try { history.pushState({ nav: back }, '', back); } catch (e) {}
+        const st0 = history.state;
+        const t = (st0 && Number.isInteger(st0.navI) ? st0.navI : _navIndex - 1) + 1;
+        try { history.pushState({ nav: back, navI: t }, '', back); } catch (e) {}
+        _navIndex = t;
+        _navLog = navLogSet(_navLog, t, back, true);
+        navSaveLog();
         return;
       }
+      const st = history.state;
+      if (st && Number.isInteger(st.navI)) _navIndex = st.navI;
       navRoute(location.hash);
+      _navLog = navLogSet(_navLog, _navIndex, location.hash || '#today', false);
+      navSaveLog();
     });
+
+    // ── NAV-BUTTONS: the pill and the long-press list ──
+    function navButtonsWanted() {
+      let pref = null;
+      try { pref = localStorage.getItem(NAV_BTN_PREF_KEY); } catch (e) {}
+      if (pref === '1') return true;
+      if (pref === '0') return false;
+      return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    }
+
+    function navRenderButtons() {
+      const pill = document.getElementById('nav-pill');
+      if (!pill) return;
+      const can = navCan(_navIndex, _navLog.length);
+      const show = navButtonsWanted() && (can.back || can.fwd);
+      pill.classList.toggle('hidden', !show);
+      // Room under the last row so the pill never covers it.
+      document.body.style.paddingBottom = show ? 'calc(env(safe-area-inset-bottom) + 64px)' : '';
+      const b = document.getElementById('nav-back'), f = document.getElementById('nav-fwd');
+      b.disabled = !can.back; f.disabled = !can.fwd;
+      b.classList.toggle('opacity-30', !can.back);
+      f.classList.toggle('opacity-30', !can.fwd);
+      const prev = _navLog[_navIndex - 1], next = _navLog[_navIndex + 1];
+      const names = navTabNames();
+      b.setAttribute('aria-label', can.back ? 'Back to ' + navLabel(prev, names) + ' (hold for history)' : 'Back');
+      f.setAttribute('aria-label', can.fwd ? 'Forward to ' + navLabel(next, names) : 'Forward');
+    }
+
+    function navTabNames() {
+      const out = {};
+      document.querySelectorAll('#tab-bar .tab-btn').forEach(el => { out[el.dataset.tab] = el.textContent.trim(); });
+      return out;
+    }
+
+    function navCloseMenu() {
+      const m = document.getElementById('nav-menu');
+      if (m) m.remove();
+    }
+
+    function navOpenMenu() {
+      navCloseMenu();
+      const names = navTabNames();
+      const m = document.createElement('div');
+      m.id = 'nav-menu';
+      m.className = 'fixed z-50 left-3 max-h-[60vh] overflow-y-auto w-60 rounded-xl bg-slate-800 border border-slate-600 shadow-xl text-sm py-1';
+      m.style.bottom = 'calc(env(safe-area-inset-bottom) + 64px)';
+      const rows = [];
+      for (let k = _navLog.length - 1; k >= 0; k--) {
+        if (_navLog[k] == null) continue;
+        const here = k === _navIndex;
+        rows.push('<button data-nav-go="' + (k - _navIndex) + '" class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 ' +
+          (here ? 'text-sky-300 font-medium' : 'text-slate-200 active:bg-slate-700') + '">' +
+          '<span class="truncate">' + escapeHtml(navLabel(_navLog[k], names)) + '</span>' +
+          '<span class="text-xs text-slate-500 shrink-0">' + (here ? 'here' : (k < _navIndex ? (_navIndex - k) + ' back' : (k - _navIndex) + ' fwd')) + '</span></button>');
+      }
+      m.innerHTML = '<div class="px-3 pt-1 pb-1 text-[11px] uppercase tracking-wide text-slate-500">History</div>' + rows.join('');
+      m.addEventListener('click', e => {
+        const btn = e.target.closest('[data-nav-go]');
+        if (!btn) return;
+        const n = parseInt(btn.dataset.navGo, 10);
+        navCloseMenu();
+        if (n) history.go(n);
+      });
+      document.body.appendChild(m);
+      setTimeout(() => document.addEventListener('pointerdown', function off(ev) {
+        if (ev.target.closest('#nav-menu')) return;  // scrolling/tapping the list keeps it open
+        navCloseMenu();
+        document.removeEventListener('pointerdown', off, true);
+      }, true), 0);
+    }
+
+    (function navWireButtons() {
+      const b = document.getElementById('nav-back'), f = document.getElementById('nav-fwd');
+      if (!b || !f) return;
+      let timer = null, longFired = false;
+      const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+      b.addEventListener('pointerdown', () => {
+        longFired = false; cancel();
+        timer = setTimeout(() => { timer = null; longFired = true; navOpenMenu(); }, NAV_LONG_PRESS_MS);
+      });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, cancel));
+      b.addEventListener('contextmenu', e => { e.preventDefault(); cancel(); longFired = true; navOpenMenu(); });
+      b.addEventListener('click', e => {
+        if (longFired) { longFired = false; e.preventDefault(); return; }
+        if (navCan(_navIndex, _navLog.length).back) history.back();
+      });
+      f.addEventListener('click', () => { if (navCan(_navIndex, _navLog.length).fwd) history.forward(); });
+    })();
 
     // Cold-start deep link (#lookup/NVDA, #picks, …). Also the SW's notificationclick
     // openWindow fallback (WS5-4b), which opens '#positions' when no window exists.
     _navCurrent = location.hash || '#' + state.tab;
+    {
+      const st = history.state;
+      let saved = null;
+      try { saved = JSON.parse(sessionStorage.getItem(NAV_LOG_KEY) || 'null'); } catch (e) {}
+      if (st && Number.isInteger(st.navI) && Array.isArray(saved) && st.navI < saved.length) {
+        _navIndex = st.navI; _navLog = saved;  // a reload: keep the log
+      } else if (st && Number.isInteger(st.navI)) {
+        // Relaunch that kept history but lost sessionStorage: keep the real index, older slots unknown.
+        _navIndex = st.navI; _navLog = navLogSet([], st.navI, _navCurrent, false);
+      } else {
+        _navIndex = 0; _navLog = [_navCurrent];
+        try { history.replaceState({ nav: _navCurrent, navI: 0 }, '', location.hash || location.pathname + location.search); } catch (e) {}
+      }
+    }
     if (location.hash) navRoute(location.hash);
+    _navLog = navLogSet(_navLog, _navIndex, _navCurrent, false);
+    navSaveLog();
 
   })();
   </script>

@@ -724,6 +724,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **NAV-BUTTONS** (2026-12-16) — on-screen ‹ › Back/Forward pill for the installed app (standalone only, appears once there is a screen to go to); hold ‹ for a history list that jumps several screens. App-kept log (`navI` in history.state + sessionStorage) supplies can-go-forward. Builds on NAV-HISTORY (#574).
 - **NAV-HISTORY** (2026-12-16) — browser history: Back goes to the previous tab / Lookup result and closes an open sheet (chart flipper, search, group sheet, Guide) instead of leaving the app; `#<tab>`, `#lookup/<TICKER>`, `#lookup/<kind>/<group>` deep links open there.
 - **SINCE-LAST** (2026-12-16) — Today "Since you last looked": SPY move, tape then → now, top 10 industries by 1-month rank in / out, biggest climbers, % above 21EMA and trend-template count, between your last visit's data date and today's. ✕ hides it until newer data.
 - **PICKS-PLUS** (2026-12-16) — Picks/Morning: Focus lists each stock once (FOCUS-DEDUP, both buckets on the group line, scoring unchanged); Focus "Next-session levels" sheet with Copy levels (PICK-LEVELS); Morning "Vs trigger" row (MORNING-TRIG-GAP); Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend-template count) on Picks and Morning, live SPY/QQQ on Morning (MARKET-STRIP).
