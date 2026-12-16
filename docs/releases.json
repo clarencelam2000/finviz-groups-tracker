@@ -1,17 +1,18 @@
 {
-  "current": "2026.12.16",
+  "current": "2026.12.16.1",
   "releases": [
     {
-      "version": "2026.12.16",
+      "version": "2026.12.16.1",
       "date": "2026-12-16",
-      "title": "RS line highs across Leaders, Picks and charts",
+      "title": "RS line highs, benchmarks and 21EMA",
       "tag": "feature",
       "tab": "themes",
       "notes": [
         "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price (blue dot on chips).",
         "Picks: rows show RS line high or RS high before price when the stock's own RS line vs SPY is at a 52-week high.",
         "Today: the Trend template line counts RS-line highs market-wide and how many came before price.",
-        "Lookup: charts mark RS highs before price in blue and show the RS line's % vs SPY over the view; tap a day for it then."
+        "Lookup: charts mark RS highs before price in blue and show the RS line's % vs SPY over the view; tap a day for it then.",
+        "Charts: the RS strip draws its 21EMA and can measure against the stock's sector or group ETF; tap SPY on it to switch."
       ]
     },
     {

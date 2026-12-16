@@ -1367,7 +1367,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close on the same day; only the shape matters. Dots start after 21 sessions. Tap the chart for the line's % change vs SPY since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high."] },
+          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops extending after a close 1.5 average ranges above it, or 1 below the coil low. Levels within 0.3% merge. The 2 most recent show; stale after 65 sessions."] },
@@ -8124,7 +8124,7 @@
       const s = computeStockSetup(entry.bars, spy);
       if (!s) {
         // A price break (PRICE-BREAK) can leave under a month of clean bars: say why, and still chart them.
-        if (entry.brk) return wrap(barsBreakNote(entry) + priceChartHtml(chartId, entry.bars));
+        if (entry.brk) return wrap(barsBreakNote(entry) + priceChartHtml(chartId, entry.bars, { symbol }));
         return wrap('<div class="text-xs text-slate-500">Not enough price history yet (under a month).</div>');
       }
       const sign = x => (x > 0 ? '+' : '');
@@ -8144,7 +8144,7 @@
           <span class="text-lg font-semibold text-white">$${s.close.toFixed(2)} ${s.dayPct === null ? '' : `<span class="text-xs ${perfColor(s.dayPct)}">${sign(s.dayPct)}${s.dayPct.toFixed(2)}%</span>`}</span>
           ${chips ? `<span class="flex flex-wrap gap-1 justify-end">${chips}</span>` : ''}
         </div>
-        ${barsBreakNote(entry)}${priceChartHtml(chartId, entry.bars)}
+        ${barsBreakNote(entry)}${priceChartHtml(chartId, entry.bars, { symbol })}
         ${row('vs 21EMA', maVal(s.vsMa.ema21, false))}
         ${row('vs 50MA', maVal(s.vsMa.sma50, true), 'atr_ext_50')}
         ${row('vs 200MA', maVal(s.vsMa.sma200, false))}
@@ -8215,6 +8215,113 @@
       if (k < 0 || k > i || rs[i] === null || rs[i] === undefined) return null;
       return (rs[i] / rs[k] - 1) * 100;
     }
+    // RS_LINE_EMA (RS-LINE-MA, 2026-12-16) — span of the moving average drawn on the RS line
+    // (dashed), the same 21 as the price chart's 21EMA. Computed on the whole 1-year pull, then
+    // cut to the view, so a 3M view's average is already warmed up.
+    const RS_LINE_EMA = 21;
+    // rsLineEma(rs, span): pure. EMA of the RS line's values (seeded with the first), aligned
+    // to rs; null until `span` values exist and on days the line has no value.
+    function rsLineEma(rs, span = RS_LINE_EMA) {
+      const a = 2 / (span + 1);
+      let e = null, seen = 0;
+      return (rs || []).map(v => {
+        if (v === null || v === undefined || !Number.isFinite(v)) return null;
+        e = e === null ? v : a * v + (1 - a) * e;
+        seen++;
+        return seen >= span ? e : null;
+      });
+    }
+    // RS benchmark (RS-LINE-BENCH, 2026-12-16): what the chart's RS line divides by. 'spy'
+    // (default), 'sector' = the stock's sector SPDR (SECTOR_ETFS), 'group' = its industry's
+    // closest ETF (basketEtfFit's best in basket_etfs.json). The RS strip's benchmark button
+    // cycles through the ones a symbol has; the kind is saved for every chart.
+    // RS_BENCH_KINDS — cycle order. RS_BENCH_KEY — localStorage key for the saved kind.
+    // The radar's RS line facts (Leaders, Picks chips, Today) stay vs SPY.
+    const RS_BENCH_KINDS = ['spy', 'sector', 'group'];
+    const RS_BENCH_KEY = 'fvt_rs_bench_v1';
+    // rsBenchChoices(symbol, info, etfData): pure. → [{kind, t}] the benchmarks one symbol has:
+    // SPY always; the sector SPDR when info.sector is known; the industry's closest ETF when
+    // one passes the r rule. One equal to the symbol itself (or to an earlier choice) is left out.
+    function rsBenchChoices(symbol, info, etfData) {
+      const out = [{ kind: 'spy', t: 'SPY' }];
+      const add = (kind, t) => { if (t && t !== symbol && !out.some(c => c.t === t)) out.push({ kind, t }); };
+      add('sector', info && info.sector ? SECTOR_ETFS[info.sector] : null);
+      const fit = info && info.industry ? basketEtfFit(etfData, 'industry', info.industry) : null;
+      add('group', fit ? fit.etfs[0].t : null);
+      return symbol === 'SPY' ? [] : out;
+    }
+    // rsBenchPick(choices, kind): pure. The choice for the saved kind, else SPY (else null).
+    function rsBenchPick(choices, kind) {
+      return (choices || []).find(c => c.kind === kind) || (choices || [])[0] || null;
+    }
+    // rsBenchNext(choices, kind): pure. The kind after `kind` among the symbol's choices.
+    function rsBenchNext(choices, kind) {
+      const ks = (choices || []).map(c => c.kind);
+      if (!ks.length) return 'spy';
+      const i = ks.indexOf(kind);
+      return ks[(i + 1) % ks.length];
+    }
+    const _rsBenchLoads = new Set();
+    function rsBenchPref() {
+      try { const k = localStorage.getItem(RS_BENCH_KEY); return RS_BENCH_KINDS.includes(k) ? k : 'spy'; } catch (_) { return 'spy'; }
+    }
+    // The symbol's industry and sector from what the app already has: the Lookup result, today's
+    // picks, then the industry member lists; sector from the taxonomy map.
+    function rsBenchInfo(symbol) {
+      let industry = null, sector = null;
+      const L = state.lookup && state.lookup.data;
+      if (L && L.symbol === symbol) { industry = L.finviz_industry || null; sector = L.finviz_sector || null; }
+      if (!industry) {
+        const r = (state.picksData || []).find(x => (x.Ticker || x.ticker) === symbol);
+        if (r) industry = r.Industry || r.group || null;
+      }
+      if (!industry && state.membersData) {
+        for (const [ind, ts] of Object.entries(state.membersData)) if (Array.isArray(ts) && ts.includes(symbol)) { industry = ind; break; }
+      }
+      if (!sector && industry && state.taxonomy) {
+        for (const [sec, inds] of Object.entries(state.taxonomy)) if (Array.isArray(inds) && inds.includes(industry)) { sector = sec; break; }
+      }
+      return { industry, sector };
+    }
+    function rerenderPriceCharts() {
+      document.querySelectorAll('.price-chart').forEach(el => {
+        const id = el.dataset.chart, bars = _priceCharts[id];
+        if (bars) el.outerHTML = priceChartHtml(id, bars, _priceChartOpts[id]);
+      });
+    }
+    // The benchmark one chart's RS line uses now: { kind, t, choices, want }. Starts the loads
+    // a non-SPY pick needs (taxonomy, ETF fits, members, the ETF's bars) and re-draws once they
+    // land; until then (or if the ETF's bars fail) it stays on SPY.
+    function rsBenchFor(symbol) {
+      const want = rsBenchPref();
+      if (want !== 'spy') {
+        // Each side file is asked for once (loadTaxonomy / loadIndustryMembers don't share an
+        // in-flight fetch, and this runs on every scrub move).
+        const once = (key, ready, load) => {
+          if (ready() || _rsBenchLoads.has(key)) return;
+          _rsBenchLoads.add(key);
+          load().then(rerenderPriceCharts, () => {});
+        };
+        once('tax', () => state.taxonomy !== null, () => loadTaxonomy());
+        if (want === 'group') once('etfs', () => state.basketEtfs !== null, () => loadBasketEtfs());
+        if (!rsBenchInfo(symbol).industry) once('members', () => state.membersData !== null, () => loadIndustryMembers());
+      }
+      const choices = rsBenchChoices(symbol, rsBenchInfo(symbol), state.basketEtfs);
+      let c = rsBenchPick(choices, want) || { kind: 'spy', t: 'SPY' };
+      if (c.t !== 'SPY') {
+        const e = _barsCache[c.t];
+        if (!e) loadBars(c.t).then(rerenderPriceCharts);
+        if (!e || e.status !== 'ok') c = { kind: 'spy', t: 'SPY' };
+      }
+      return { ...c, choices, want };
+    }
+    window.__rsBench = function (chartId) {
+      const o = _priceChartOpts[chartId] || {};
+      const b = rsBenchFor(o.symbol);
+      const cur = b.choices.some(c => c.kind === b.want) ? b.want : 'spy';
+      try { localStorage.setItem(RS_BENCH_KEY, rsBenchNext(b.choices, cur)); } catch (_) {}
+      rerenderPriceCharts();
+    };
 
     // ── RMVP levels + MA tags on the price chart (RMVP-CHART, 2026-12-15) ─────────
     // The owner's own daily reads, built and locked in Oct 2026 (RMVP levels locked 10/10, MA
@@ -8392,10 +8499,7 @@
     window.__chartOverlay = function (chartId, key) {
       const p = chartOverlayPrefs(); p[key] = !p[key];
       try { localStorage.setItem(CHART_OVERLAYS_KEY, JSON.stringify(p)); } catch (_) {}
-      document.querySelectorAll('.price-chart').forEach(el => {
-        const id = el.dataset.chart, bars = _priceCharts[id];
-        if (bars) el.outerHTML = priceChartHtml(id, bars, _priceChartOpts[id]);
-      });
+      rerenderPriceCharts();
     };
     const MA_TAG_LABEL = { ema21: '21EMA', sma50: '50MA' };
     const MA_TAG_COLOR = { ema21: 'text-sky-300', sma50: 'text-amber-300' };
@@ -8463,16 +8567,22 @@
 
     // RMVP-CHART: the model plus the MA tags on the visible sessions (by visible index), for the
     // markers and the tap read. Kept apart so priceChartModel() stays pure.
-    function priceChartView(bars, n) {
+    function priceChartView(bars, n, symbol) {
       const m = priceChartModel(bars, n);
       if (!m) return m;
       m.tagsAt = {};
       chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
-      // RS line (vs SPY) on the visible sessions, for the strip and the tap read. Needs SPY's bars
-      // in the session cache; SPY's own chart has none.
-      const spyBars = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
-      const rsAll = bars !== spyBars ? rsLineSeries(bars, spyBars) : null;
-      if (rsAll) { m.rs = rsAll.rs.slice(m.from); m.rsNh = rsAll.nh.slice(m.from); m.rsLead = rsAll.lead.slice(m.from); }
+      // RS line on the visible sessions, for the strip and the tap read: vs SPY, or the sector /
+      // group ETF picked on the strip (RS-LINE-BENCH; symbol unknown → SPY). Needs the
+      // benchmark's bars in the session cache; SPY's own chart has none.
+      const bench = symbol ? rsBenchFor(symbol) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
+      const be = _barsCache[bench.t];
+      const benchBars = be && be.status === 'ok' ? be.bars : null;
+      const rsAll = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(bars, benchBars) : null;
+      if (rsAll) {
+        m.rs = rsAll.rs.slice(m.from); m.rsNh = rsAll.nh.slice(m.from); m.rsLead = rsAll.lead.slice(m.from);
+        m.rsEma = rsLineEma(rsAll.rs).slice(m.from); m.rsBench = bench;
+      }
       return m;
     }
 
@@ -8498,7 +8608,7 @@
       const ch = rsLineChange(m.rs, i);
       const mark = m.rsLead && m.rsLead[i] ? ' <span class="text-blue-300">RS high before price</span>' : (m.rsNh && m.rsNh[i] ? ' <span class="text-teal-300">RS high</span>' : '');
       if (ch === null && !mark) return '';
-      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs SPY since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}`;
+      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}`;
     }
 
     // opts.levels (CARD-CHART): [{ p, label, cls }] horizontal dashed lines with a label, for
@@ -8509,7 +8619,7 @@
       _priceCharts[chartId] = bars;
       _priceChartOpts[chartId] = opts;
       const rng = priceChartRange();
-      const m = priceChartView(bars, rng.n);
+      const m = priceChartView(bars, rng.n, opts.symbol);
       if (!m) return '';
       const rs = chartId && m.rs ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       const lv = (opts.levels || []).filter(l => l && Number.isFinite(l.p) && l.p > 0);
@@ -8571,7 +8681,7 @@
               <span class="absolute right-0 text-[0.55rem] px-1 rounded bg-slate-900/80 text-white pointer-events-none" style="top:calc(${(lastY / H * 100).toFixed(1)}% - 0.45rem)">${fmtP(m.c[last])}</span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead)}
+            ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { ema: m.rsEma, bench: m.rsBench, chartId })}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
@@ -8588,25 +8698,39 @@
     // a caption with the count in view and whether the last session is one.
     // RS-LINE-LEAD (2026-12-16): blue dots = an RS high while the price is still below its own
     // high in the pull (RS before price); the caption adds the line's change over the view.
-    function rsPanelHtml(rs, nh, W, pullLen = 252, lead = null) {
+    // RS-LINE-MA / RS-LINE-BENCH (2026-12-16): extra.ema = the line's 21EMA (dashed, caption says
+    // above/below it); extra.bench = the benchmark in use, a button that cycles SPY / sector /
+    // group ETF when the symbol has more than SPY.
+    function rsPanelHtml(rs, nh, W, pullLen = 252, lead = null, extra = {}) {
       const vals = (rs || []).filter(v => v !== null);
       if (vals.length < 2) return '';
       lead = lead || [];
-      const lo = Math.min(...vals), hi = Math.max(...vals), span = hi - lo || 1;
+      const ema = extra.ema || [];
+      const evals = ema.filter(v => v !== null && v !== undefined);
+      const lo = Math.min(...vals, ...evals), hi = Math.max(...vals, ...evals), span = hi - lo || 1;
       const yy = v => (2 + (1 - (v - lo) / span) * 24).toFixed(2);
-      const pts = [];
+      const pts = [], epts = [];
       rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
+      ema.forEach((v, i) => { if (v !== null && v !== undefined) epts.push(`${i * 10 + 5},${yy(v)}`); });
       const n = nh.filter(Boolean).length, nLead = lead.filter(Boolean).length;
       const L = nh.length - 1, lastNh = nh[L], lastLead = lead[L];
       const dots = rs.map((v, i) => (nh[i] && v !== null)
         ? `<span class="pc-rs-dot absolute w-1.5 h-1.5 rounded-full ${lead[i] ? 'bg-blue-400' : 'bg-teal-300'} pointer-events-none" data-lead="${lead[i] ? 1 : 0}" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / 28 * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
       const ch = rsLineChange(rs, L);
       const at = pullLen >= 240 ? 'at a 1-year high' : `at its high in ${pullLen} sessions of data`;
+      const b = extra.bench || { kind: 'spy', t: 'SPY', choices: [] };
+      const kindLabel = { sector: 'sector', group: 'group ETF' }[b.kind];
+      const benchHtml = (b.choices || []).length > 1 && extra.chartId
+        ? `<button type="button" class="pc-rs-bench pointer-events-auto font-mono text-slate-200 underline decoration-dotted" data-chart="${escapeHtml(extra.chartId)}" data-kind="${b.kind}" title="Switch what the RS line is measured against" onclick="event.stopPropagation();__rsBench(this.dataset.chart)">${escapeHtml(b.t)}${kindLabel ? ` <span class="font-sans text-slate-500">(${kindLabel})</span>` : ''} ⇄</button>`
+        : escapeHtml(b.t);
+      const eL = ema[L], vL = rs[L];
+      const emaTxt = eL === null || eL === undefined || vL === null ? ''
+        : ` · <span class="pc-rs-ema ${vL >= eL ? 'text-teal-300' : 'text-slate-400'}">${vL >= eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA</span>`;
       // Caption on its own line above the strip (overlaid, it covered the newest dots).
       return `<div class="pc-rs mt-0.5">
-          <div class="pc-rs-cap text-[0.55rem] leading-tight text-slate-500 pointer-events-none truncate">RS vs SPY${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
+          <div class="pc-rs-cap text-[0.55rem] leading-tight text-slate-500 pointer-events-none">RS vs ${benchHtml}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
-            <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true"><polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
+            <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true">${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
             ${dots}
           </div>
         </div>`;
@@ -8659,7 +8783,7 @@
         return `<div class="text-xs text-slate-500 py-3">${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Chart didn\'t load.'} <button class="text-sky-400" data-chart="${escapeHtml(chartId)}" data-sym="${escapeHtml(symbol)}" onclick="event.stopPropagation();__retryCardChart(this.dataset.chart,this.dataset.sym)">Retry</button> · TradingView is one tap above.</div>`;
       }
       const d = e.bars.d || [];
-      return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels })
+      return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels, symbol })
         + `<div class="text-[0.6rem] text-slate-500 mt-0.5">${d.length ? `Daily bars to ${_setupFmtD(d[d.length - 1])} · ` : ''}Yahoo; the last bar may be today's, still trading</div>`;
     }
     function rerenderCardChart(chartId) {
@@ -8997,7 +9121,7 @@
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
       if (!plot) return;
       const id = plot.dataset.chart, bars = _priceCharts[id];
-      const m = bars ? priceChartView(bars, priceChartRange().n) : null;
+      const m = bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[id] || {}).symbol) : null;
       if (!m) return;
       const box = plot.getBoundingClientRect();
       const i = Math.max(0, Math.min(m.n - 1, Math.floor((ev.clientX - box.left) / box.width * m.n)));
@@ -9014,7 +9138,7 @@
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
       if (!plot || plot.contains(ev.relatedTarget)) return;
       const bars = _priceCharts[plot.dataset.chart];
-      const m = bars ? priceChartView(bars, priceChartRange().n) : null;
+      const m = bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[plot.dataset.chart] || {}).symbol) : null;
       const wrap = plot.closest('.price-chart');
       if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
       const cur = plot.querySelector('.pc-cursor');

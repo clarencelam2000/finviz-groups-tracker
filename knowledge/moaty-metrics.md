@@ -210,6 +210,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the line's 252-session high (0 = at a high), counts `rsl` / `rslp` (at a high, close not at its
   52-week closing high) per basket, `rsl_names` {high, lead} in `radar_waves.json`.
   Read by Themes → Leaders (toggles, dots on chips), Picks rows (chip), Today (count), Lookup.
+- **Benchmark + average (chart, RS-LINE-BENCH / RS-LINE-MA, 2026-12-16):** the strip's benchmark button
+  cycles `RS_BENCH_KINDS`: SPY, the sector SPDR (`SECTOR_ETFS`), the industry's closest ETF
+  (`basketEtfFit` best in `basket_etfs.json`), saved under `RS_BENCH_KEY`; `rsBenchChoices()` skips any
+  the symbol lacks or that is the symbol itself. Dashed line = `rsLineEma()`, EMA(`RS_LINE_EMA` 21)
+  of the line on the whole pull; caption says above/below it. The radar's facts stay vs SPY.
 - **Limits:** price return only (no dividends). The chart's high is a 1-year-pull high; the
   radar's is a 252-session high on 2 years of data, so the two can differ for a few sessions.
   Display only, never a Focus input.

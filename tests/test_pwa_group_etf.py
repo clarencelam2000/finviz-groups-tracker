@@ -18,8 +18,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
-FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange"]
-CONSTS = ["SETUP_EMA_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS"]
+FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext"]
+CONSTS = ["SETUP_EMA_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS", "RS_LINE_EMA"]
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
@@ -136,3 +136,40 @@ def test_rs_line_change_from_first_value_in_view():
     assert _js("rsLineChange", [0.2, 0.1], 1) == pytest.approx(-50)
     assert _js("rsLineChange", [None, None], 1) is None
     assert _js("rsLineChange", [0.1, None], 1) is None
+
+
+def test_rs_line_ema_skips_gaps_and_waits_for_span_values():
+    out = _js("rsLineEma", [1, None, 1, 4], 3)
+    # a = 0.5: 1, gap (null), 1, then 0.5·4 + 0.5·1 = 2.5 on the 3rd value
+    assert out == [None, None, None, 2.5]
+    assert _js("rsLineEma", [], 3) == []
+    assert _js("rsLineEma", [2, 2], 21) == [None, None]
+
+
+ETF_FITS = {"baskets": {"industry": {
+    "Semiconductors": {"spy_r": 0.84, "etfs": [["SOXX", 0.99, 0.98], ["SMH", 0.98, 1.0]]},
+    "Airlines": {"spy_r": 0.9, "etfs": [["JETS", 0.85, 1.1]]},          # under SPY's r → no fit
+}}}
+
+
+def test_rs_bench_choices_spy_then_sector_then_group_etf():
+    ch = _js("rsBenchChoices", "NVDA", {"industry": "Semiconductors", "sector": "Technology"}, ETF_FITS)
+    assert ch == [{"kind": "spy", "t": "SPY"}, {"kind": "sector", "t": "XLK"}, {"kind": "group", "t": "SOXX"}]
+    # no ETF passes the r rule, unknown sector → SPY only
+    assert _js("rsBenchChoices", "DAL", {"industry": "Airlines", "sector": None}, ETF_FITS) == [{"kind": "spy", "t": "SPY"}]
+    # nothing known, or ETF data not loaded yet
+    assert _js("rsBenchChoices", "X", {"industry": None, "sector": None}, None) == [{"kind": "spy", "t": "SPY"}]
+    # the symbol itself is never its own benchmark; SPY has none
+    assert [c["t"] for c in _js("rsBenchChoices", "SOXX", {"industry": "Semiconductors", "sector": "Technology"}, ETF_FITS)] == ["SPY", "XLK"]
+    assert [c["t"] for c in _js("rsBenchChoices", "XLK", {"industry": None, "sector": "Technology"}, None)] == ["SPY"]
+    assert _js("rsBenchChoices", "SPY", {"industry": None, "sector": None}, None) == []
+
+
+def test_rs_bench_pick_and_cycle():
+    ch = [{"kind": "spy", "t": "SPY"}, {"kind": "group", "t": "SOXX"}]
+    assert _js("rsBenchPick", ch, "group")["t"] == "SOXX"
+    assert _js("rsBenchPick", ch, "sector")["t"] == "SPY"      # saved kind not available → SPY
+    assert _js("rsBenchPick", [], "spy") is None
+    assert _js("rsBenchNext", ch, "spy") == "group"
+    assert _js("rsBenchNext", ch, "group") == "spy"
+    assert _js("rsBenchNext", [], "group") == "spy"
