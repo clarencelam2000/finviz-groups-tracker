@@ -89,7 +89,7 @@ is NaN until 11 sessions) — fill from the next priority, never error.
    more than `TOP_RS_MAX_LAG_SESSIONS` behind (or file missing) → bucket skipped with a warning, never
    fatal. Scraped via `build_ticker_list_url` (the `wide` block with `t=`: same 84 columns and base
    filters). `build_top_rs_rows`: `group` = the stock's Finviz Industry, `grp_*` = that industry's deltas
-   row (`grp_rank_basis` `rs_rating`, `grp_category_rank` = RS rank). Ticker/header/empty-scrape guards
+   row (`grp_rank_basis` `rs_rating`, `grp_category_rank` = RS rank among the requested candidates, 1..`TOP_RS_REQUEST`). Ticker/header/empty-scrape guards
    key on the group scrape; top_rs rows join after them (an unrequested ticker is dropped). Left out of
    `evaluate_picks.py` (`STOCK_LEVEL_BUCKETS`). Evidence: `scripts/analyze_picks_sources.py`,
    `knowledge/picks-sources-study-2026-12.md`. First run 2026-12-16: 17 of 20 came back (ETON, ATEX, SG under the $2B floor) → v8 asks for

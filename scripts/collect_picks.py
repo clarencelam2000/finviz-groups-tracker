@@ -987,7 +987,7 @@ def main():
                     lambda _slug, off: fetch_url(build_ticker_list_url(config, tickers, off)),
                     TOP_RS_CATEGORY, page_cap=TOP_RS_PAGE_CAP, max_pages=TOP_RS_PAGE_CAP)
             except Exception as exc:  # noqa: BLE001
-                print(f"  WARNING top_rs scrape failed, bucket skipped: {exc}")
+                print(f"::warning::top_rs scrape failed, bucket skipped: {exc}")
                 top_rs_rows, top_rs_pages = [], TOP_RS_PAGE_CAP
             delay_fn()
         results, pages_used, skipped = scrape_selected_groups(
@@ -1095,6 +1095,9 @@ def main():
     print("\n=== Scrape summary ===")
     print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
     print(f"  groups scraped with rows: {len(validated_groups)}")
+    if top_rs and len({r["ticker"] for r in top_rs_new}) < min(TOP_RS_SLOTS, len(top_rs)):
+        print(f"::warning::top_rs filled {len({r['ticker'] for r in top_rs_new})} of {TOP_RS_SLOTS} slots "
+              f"({len(top_rs)} requested; the rest were not returned by the screener)")
     print(f"  top_rs rows: {len(top_rs_new)} kept (of {len(top_rs)} requested, "
           f"slots {TOP_RS_SLOTS}; {top_rs_pages} page(s))")
     print(f"  picks rows appended: {appended}  picks_latest rows: {latest_count}")
