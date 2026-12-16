@@ -76,7 +76,9 @@ After opening a PR, the session that opened it starts a **fresh-context reviewer
 It looks for correctness bugs and for anything that should have raised the tier. Post its
 findings as one PR comment (footer per the GitHub rules), fix what is real, and say in the
 comment what was fixed and what was judged not a bug. An owner-tier PR is not "ready for the
-owner" until this comment exists.
+owner" until this comment exists. For research, selection or pipeline PRs, the reviewer also
+runs `knowledge/owner-question-patterns.md` (the owner's recurring follow-ups) and lists any
+pattern the PR doesn't answer.
 
 A GitHub Action reviewer that runs without a session needs a paid API key. That is the owner's
 call and is not set up (SPRINT **CI-REVIEW-BOT**).

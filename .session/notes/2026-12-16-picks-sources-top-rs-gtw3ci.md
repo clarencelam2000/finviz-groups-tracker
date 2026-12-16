@@ -23,3 +23,13 @@ Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks 
 
 ### Review fixes (same PR)
 Reviewer subagent: no correctness bugs. Fixed two nits: the Lookup group card no longer shows a "Top RS" chip for an unselected group (`PICK_STOCK_LEVEL_BUCKETS`, mirrors `STOCK_LEVEL_BUCKETS`, test-guarded); a failed top_rs scrape page is caught (warning, bucket skipped, group picks still written). Not changed: top_rs header not separately drift-checked (same screener block as the group scrape, which is checked); a 20-row result costs a 2nd empty page (inside the 2-page budget).
+
+### Follow-up PR (2026-12-17): TOP-RS-FILL, RADAR-NO-REWIND, owner question patterns
+Status: PR open, safe to close once merged.
+- **First v7 run (12-16):** 17 top_rs rows. Log: `top_rs: 20 of 495 candidates (radar 2026-12-14, lag 2)`. Two causes found:
+  - Lag 2: the 05:15 ET theme_breadth run (fired by the ~12h-late GitHub picks backstop) hit Yahoo's null last close (LAST-CLOSE-PY wasn't merged yet) and rewound `radar_recent.json` from 12-15 to 12-14. Fix: `theme_radar.would_go_backwards` keeps the stored file when a run ends earlier.
+  - 17 of 20: ETON / ATEX / SG are under the screener's $2B `cap_midover` (radar is $1B+). Fix: selector v8, `TOP_RS_REQUEST` 30, keep the 20 best-ranked that come back. v7's effective_date corrected to 2026-12-16 (its real first run) and hash-pinned.
+- `top_rs_alert`: a top_rs skip or a radar > 1 session old prints a GitHub `::warning::` (was a plain print).
+- Follow-up study cuts in `knowledge/picks-sources-study-2026-12.md` § Follow-up cuts: gap is 180/185 unselected groups; size curve (ranks 21+ add ~+0.04R); best 5 months = 83% of top-20 R; rebound tape strongest; RS-line-before-price +0.26R in an up tape (candidate PICKS-SOURCES-RSLP-TAPE); themes as source = nothing.
+- `knowledge/owner-question-patterns.md` (11 patterns) + pointers in CLAUDE.md and OPS.md § Review step.
+- Scratch: `/tmp/claude-0/s/157379002292/scratchpad/deep.py` (cuts), `trades_deep.pkl` (not kept).

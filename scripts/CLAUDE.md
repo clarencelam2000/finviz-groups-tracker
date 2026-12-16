@@ -92,7 +92,9 @@ is NaN until 11 sessions) — fill from the next priority, never error.
    row (`grp_rank_basis` `rs_rating`, `grp_category_rank` = RS rank). Ticker/header/empty-scrape guards
    key on the group scrape; top_rs rows join after them (an unrequested ticker is dropped). Left out of
    `evaluate_picks.py` (`STOCK_LEVEL_BUCKETS`). Evidence: `scripts/analyze_picks_sources.py`,
-   `knowledge/picks-sources-study-2026-12.md`. Live check 2026-12-16: 17 of 20 tickers came back.
+   `knowledge/picks-sources-study-2026-12.md`. First run 2026-12-16: 17 of 20 came back (ETON, ATEX, SG under the $2B floor) → v8 asks for
+   `TOP_RS_REQUEST` (30) and keeps the `TOP_RS_SLOTS` best-ranked that come back. A skip or a radar more than 1 session
+   old prints a GitHub `::warning::` (`top_rs_alert`).
 
 The anti-flash floor (accel/rs_new_high only) is a **cross-sectional `momentum_score` percentile**
 (`ANTIFLASH_PCTILE = 0.40`), not an absolute cutoff — invariant to `PERF_RANK_METRICS` rescaling.

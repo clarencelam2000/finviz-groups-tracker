@@ -111,3 +111,56 @@ at the end are closed at the last bar). Top RS did not help in this stretch.
   in `radar_waves.json` or a lazy load of `radar_recent.json`).
 - PICKS-SOURCES-FOCUS: Focus weighs group strength; a top_rs name in a weak group is demoted. Whether
   to score top_rs names differently is the owner's call.
+
+## Follow-up cuts (2026-12-17, owner questions after v7 merged)
+
+Same trades (1.17M, 50SMA exit), cut by time and tape. Script: the scratch cuts below were run on
+the study's sets with `analyze_picks_sources.build_sets` / `build_trades`; regimes are read at
+the prior close (no look-ahead).
+
+**Why 209 of 248 strong names were missing.** Rechecked on the regenerated radar: 2026-12-15, 185
+of 219 template-8 / RS ≥ 80 names were not in Picks; **180 of those 185 sat in industries the
+selector did not pick** (57 different industries: Biotechnology 15, Software - Infrastructure
+15, Diagnostics & Research 11, Medical Devices 9 ...). Only 5 were in a selected group and cut
+by a filter or the page cap. Finviz group performance is cap-weighted, so an industry whose mid
+caps lead while its largest names lag never ranks, and the selector takes 27 of ~145 groups.
+On 2026-12-16 (first v7 day) 56 of 229 were in Picks, up from 34 of 219.
+
+**Top-N size curve** (R per trade; rank slices are the names added by going wider):
+
+| Set | R | 10R+ % | names/day |
+|---|---|---|---|
+| top 10 | +0.44 | 3.16 | 5 |
+| top 20 | +0.25 | 2.94 | 11 |
+| ranks 21–30 | +0.04 | 2.59 | 6 |
+| ranks 31–50 | +0.07 | 2.73 | 13 |
+| ranks 51–100 | +0.03 | 2.51 | 32 |
+| ranks 101–150 | −0.08 | 2.29 | 33 |
+
+Names past 20 add little edge per trade (still above the −0.04 universe up to rank 100).
+Top 20 outside the selected groups +0.29; inside them +0.15.
+
+**Concentration.** By month, top 20 beat the universe in 62 of 108 months (median gap +0.06R).
+Its total was 6,558R; the best 5 months (2025-12, 2025-11, 2020-05, 2023-11, 2020-06) gave 5,418R.
+The edge is a tail-capture edge that pays in a few strong runs; most months it is close to even.
+
+**Tape** (R per trade, top 20 vs universe): QQQ above 200SMA +0.36 vs 0.00; QQQ stage 4 −0.39 vs
+−0.43 (everything loses; 3% of trades); SPY stage 2 (clean uptrend) only +0.04 vs −0.09; SPY
+rebound (an 8%+ drawdown in the last 60 sessions, now above a rising 21EMA) +0.75 vs +0.22. The
+biggest edge is coming out of corrections, not in mature uptrends.
+
+**RS line, conditional on the tape (owner hypothesis).** Unconditioned, RS-line highs (−0.07) and
+"before price" (−0.06) look like nothing, because "before price" fires mostly when the market is
+falling (17k of its 21k trades were with SPY under its 50SMA: −0.12). In an up tape (SPY and QQQ
+above their 50SMA, or either rebounding as above): RS-line high +0.07 (7/9 years beat the
+universe), **before price +0.26R, 10R+ 2.91%, 7/9 years**, ~6 trades/day on ~30% of days; top 20
+RS in the same tape +0.30 (5/9 years). The tape definition was chosen after looking at the cuts
+(about 16 regimes tried), so this is a candidate, not a finding of the same weight as top 20:
+SPRINT PICKS-SOURCES-RSLP-TAPE.
+
+**Themes as a source:** members of the 5 themes with the best 1-month basket return, +0.02R; the
+top 20 RS inside them −0.03R. No better than the universe. ETFs are not a stock source (no
+holdings data reachable here); they remain a group read.
+
+**Lag.** The study's same-day RS top 20 scored +0.19; the one-day-lagged list (what runs) +0.25.
+Running the radar before picks would not help on this evidence.
