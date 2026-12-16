@@ -170,3 +170,10 @@ def test_radar_shape_checks_waves_market_series():
     assert vd.check_radar_shape("w", ok) == []
     bad = {**ok, "market": {"tt": [5]}}
     assert "market.tt has 1 values for 2 dates" in vd.check_radar_shape("w", bad)[0]
+
+
+def test_radar_names_rows_must_match_name_fields():
+    base = {"dates": ["2026-12-15"], "baskets": {}, "name_fields": ["a", "b"], "names": {"X": [1, 2]}}
+    assert vd.check_radar_shape("r", base) == []
+    base["names"]["Y"] = [1]
+    assert any("name_fields" in e for e in vd.check_radar_shape("r", base))

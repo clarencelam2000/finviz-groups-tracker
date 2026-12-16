@@ -876,7 +876,7 @@
       themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' | 'etfs' (saved, RADAR_PREFS_KEY)
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
       leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, showAll: false,
-                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false } },
+                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false, rmvp: false, rmvpPct: 3, rmvpe: false } },
       themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
@@ -1066,6 +1066,14 @@
     // `rsl_names` {high, lead}). "Before price" = RS line at a high while the close is not at its
     // own 52-week closing high. Leaders screen toggles, Picks chip, Today line and Lookup read it.
     const RS_LINE_MIN_SCHEMA = 5;
+    // RMVP-SCAN (2026-12-16): radar schema 6 adds today-only name fields for the nearest live RMVP
+    // pivot above the close (scripts/theme_radar.py rmvp_flags): `rmvp` = % the close sits under it,
+    // `rmvpa` = that gap in ATR, `rmvpe` = 1 when the pivot is compressed on the 21EMA, `rmvpf` = 1
+    // while the coil is still forming. Names further than the file's RMVP_SCAN_MAX_PCT (5) carry none.
+    // Leaders: "Under RMVP pivot" toggle (distance pills LEADERS_RMVP_PCTS, default 3, each <= 5) +
+    // "on 21EMA" sub-toggle. Older file → toggles hidden and the screen ignored.
+    const RMVP_SCAN_MIN_SCHEMA = 6;
+    const LEADERS_RMVP_PCTS = [2, 3, 5];
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1376,9 +1384,9 @@
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
           detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
-        { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks'],
+        { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks', 'themes'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
-          detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops extending after a close 1.5 average ranges above it, or 1 below the coil low. Levels within 0.3% merge. The 2 most recent show; stale after 65 sessions."] },
+          detail: ["Tight bar = 5-day range under 3× the 20-day average range and own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked spec (Oct 10).", "It stops extending after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Themes → Leaders: Under RMVP pivot lists stocks within 2-5% below a live line; on 21EMA = line within 0.5 ATR of it."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks', 'morning'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue), 50EMA (rose) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below.",
           detail: ["Tag: low within 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec minus its low-at-or-above rule.", "U&R: depth = deepest low under the MA, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it.", "Picks and Morning: a chip for a U&R or undercut in the last 3 sessions (U&R first)."] },
@@ -4911,7 +4919,24 @@
       if (scr.surge && f.surge !== 1) return false;
       if ((scr.rsl || scr.rslp) && f.rsl !== 0) return false;
       if (scr.rslp && rsLineState(f) !== 'lead') return false;
+      if (scr.rmvp) {
+        if (!need(f.rmvp) || f.rmvp > scr.rmvpPct) return false;
+        if (scr.rmvpe && f.rmvpe !== 1) return false;
+      }
       return true;
+    }
+    // Pure: does this radar file carry the RMVP pivot fields (schema 6)?
+    function rmvpScanAvailable(data) {
+      return !!data && (data.schema || 0) >= RMVP_SCAN_MIN_SCHEMA && (data.name_fields || []).includes('rmvp');
+    }
+    // Pure: one stock's RMVP pivot fact, e.g. "RMVP −2.3% · 0.8 ATR · on 21EMA · forming", or ''.
+    function rmvpText(f) {
+      if (!f || f.rmvp === null || f.rmvp === undefined) return '';
+      const bits = [`RMVP −${f.rmvp.toFixed(1)}%`];
+      if (f.rmvpa !== null && f.rmvpa !== undefined) bits.push(`${f.rmvpa.toFixed(1)} ATR`);
+      if (f.rmvpe === 1) bits.push('on 21EMA');
+      if (f.rmvpf === 1) bits.push('forming');
+      return bits.join(' · ');
     }
     // Pure: does this radar file carry the RS line (schema 5 field, and SPY loaded on that run)?
     function rsLineAvailable(data) {
@@ -4936,7 +4961,7 @@
     // Pure: the per-session count series the radar stores for this screen, or null. Only the
     // template alone ('tt') or new highs alone ('nh') are stored; other screens are today-only.
     function leaderSeriesKey(scr) {
-      const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge || scr.newMax;
+      const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge || scr.newMax || scr.rmvp;
       if (others) return null;
       const rl = scr.rsl || scr.rslp;
       if (scr.ttMin === 8 && !scr.nh && !rl && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
@@ -5042,7 +5067,8 @@
         if (['count', 'share', 'rising'].includes(p.sort)) L.sort = p.sort;
         if (LEADERS_BACKS.includes(p.back)) L.back = p.back;
         if (p.scr && typeof p.scr === 'object') {
-          ['nh', 'burst', 'bonde', 'surge', 'rsl', 'rslp'].forEach(k => { if (typeof p.scr[k] === 'boolean') L.scr[k] = p.scr[k]; });
+          ['nh', 'burst', 'bonde', 'surge', 'rsl', 'rslp', 'rmvp', 'rmvpe'].forEach(k => { if (typeof p.scr[k] === 'boolean') L.scr[k] = p.scr[k]; });
+          if (LEADERS_RMVP_PCTS.includes(p.scr.rmvpPct)) L.scr.rmvpPct = p.scr.rmvpPct;
           if (LEADERS_TT_CHOICES.includes(p.scr.ttMin)) L.scr.ttMin = p.scr.ttMin;
           if (LEADERS_NEW_CHOICES.includes(p.scr.newMax)) L.scr.newMax = p.scr.newMax;
           if (LEADERS_RS_CHOICES.includes(p.scr.rsMin)) L.scr.rsMin = p.scr.rsMin;
@@ -5093,11 +5119,11 @@
         </div>`;
     }
 
-    function leaderChipHtml(sym, f) {
+    function leaderChipHtml(sym, f, showRmvp) {
       const off = f.h52 === null || f.h52 === undefined ? '' : f.h52 >= 0 ? ' <span class="text-sky-400">NH</span>' : ` <span class="text-slate-500">${Math.round(f.h52)}%</span>`;
       const tags = `${f.burst ? '<span class="text-amber-400">⚡</span>' : ''}${f.surge ? '<span class="text-sky-400">◆</span>' : ''}${f.bonde ? '<span class="text-fuchsia-400">★</span>' : ''}`;
       const fresh = f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? ` <span class="text-amber-300">${f.tts}d</span>` : '';
-      return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${rsLineDot(f)}${tags}</button>`;
+      return `<button class="leader-chip font-mono text-[0.68rem] px-1.5 py-0.5 rounded border border-slate-600 ${(f.dv ?? 0) >= RADAR_LIQUID_M ? 'text-slate-100 bg-slate-700' : 'text-slate-300 bg-slate-800'}" data-sym="${escapeHtml(sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(sym)} <span class="text-emerald-300">${f.rs ?? '—'}</span>${off}${fresh}${rsLineDot(f)}${tags}${showRmvp && f.rmvp !== null && f.rmvp !== undefined ? ` <span class="leader-rmvp text-blue-300" title="${escapeHtml(rmvpText(f))}">−${f.rmvp.toFixed(1)}%</span>` : ''}</button>`;
     }
     // Teal dot = RS line vs SPY at a 52-week high; blue = and the price isn't at its own (before price).
     function rsLineDot(f) {
@@ -5156,7 +5182,8 @@
       // file without it a saved RS-line screen is ignored (eff), not cleared, so it comes back
       // with the next file that has it.
       const rsLineOk = rsLineAvailable(data);
-      const eff = rsLineOk ? scr : { ...scr, rsl: false, rslp: false };
+      const rmvpOk = rmvpScanAvailable(data);
+      const eff = { ...scr, ...(rsLineOk ? {} : { rsl: false, rslp: false }), ...(rmvpOk ? {} : { rmvp: false, rmvpe: false }) };
       const tog = (k, label) => `<button class="leader-tog shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium border ${scr[k] ? 'bg-emerald-700 border-emerald-500 text-white' : 'border-slate-600 text-slate-400'}" data-k="${k}">${label}</button>`;
       const choice = (key, label, arr, fmt) => `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">${label}</span>${arr.map(v => pill('leader-choice', 'v', v, v ? fmt(v) : 'Any', scr[key] === v).replace('data-v=', `data-key="${key}" data-v=`)).join('')}</div>`;
       const screenCard = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3 mb-2">
@@ -5165,11 +5192,12 @@
           <div class="flex flex-wrap gap-x-3 gap-y-1 mb-1.5">${choice('ttMin', 'Trend template ≥', LEADERS_TT_CHOICES, v => `${v}/8`)}${choice('newMax', 'Passing ≤', LEADERS_NEW_CHOICES, v => `${v}d`)}</div>
           ${leaderTemplateHtml(data)}
           <div class="flex flex-wrap gap-1 mb-1.5">${tog('nh', 'New 52w high')}${rsLineOk ? `${tog('rsl', '<span class="text-teal-300">●</span> RS line high')}${tog('rslp', '<span class="text-blue-400">●</span> RS high before price')}` : ''}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
+          ${rmvpOk ? `<div class="leader-rmvp-row flex flex-wrap items-center gap-x-2 gap-y-1 mb-1.5">${tog('rmvp', '<span class="text-blue-300">▬</span> Under RMVP pivot')}${scr.rmvp ? `${choice('rmvpPct', 'within', LEADERS_RMVP_PCTS, v => `${v}%`)}${tog('rmvpe', 'on 21EMA')}` : ''}${guideInfoBtn('rmvp')}</div>` : ''}
           <div class="flex flex-wrap gap-x-3 gap-y-1">${choice('rsMin', 'RS ≥', LEADERS_RS_CHOICES, v => v)}${choice('offHigh', 'Off high ≤', LEADERS_OFFHIGH_CHOICES, v => `${v}%`)}${choice('dvMin', '$ vol ≥', LEADERS_DV_CHOICES, v => `${v}M`)}</div>
         </div>`;
       const top = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-kind', 'kind', 'industry', 'Industries', st.kind === 'industry')}${seg('leader-kind', 'kind', 'theme', 'Finviz themes', st.kind === 'theme')}</div>`;
       const modeBar = `<div class="flex bg-slate-800 rounded-lg p-1 mb-2">${seg('leader-mode', 'mode', 'groups', 'By group', st.mode === 'groups')}${seg('leader-mode', 'mode', 'stocks', 'Stocks', st.mode === 'stocks')}</div>`;
-      const anyOn = eff.ttMin || eff.newMax || eff.nh || eff.burst || eff.bonde || eff.surge || eff.rsMin || eff.offHigh || eff.dvMin || eff.rsl || eff.rslp;
+      const anyOn = eff.ttMin || eff.newMax || eff.nh || eff.burst || eff.bonde || eff.surge || eff.rsMin || eff.offHigh || eff.dvMin || eff.rsl || eff.rslp || eff.rmvp;
       const members = radarMemberIndex(data);
       const allNames = Object.keys(data.names || {});
       const passing = allNames.map(sym => ({ sym, f: radarName(data, sym) }))
@@ -5199,7 +5227,7 @@
                   <span class="w-8 text-right text-xs text-emerald-300">${f.rs ?? '—'}</span>
                   <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
-                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}</span>
+                  <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}${eff.rmvp && rmvpText(f) ? `<span class="leader-rmvp-fact block text-blue-300">${rmvpText(f)}</span>` : ''}</span>
                 </div>`;
             }).join('')}
             ${shown.length < passing.length ? `<button class="leader-more w-full text-xs text-sky-400 pt-2">Show all ${passing.length}</button>` : ''}
@@ -5218,9 +5246,9 @@
         const list = shown.map(r => {
           const d = r.delta;
           const dHtml = !key ? '' : d === null ? '<span class="text-slate-600">—</span>' : d > 0 ? `<span class="text-emerald-400">▲${d}</span>` : d < 0 ? `<span class="text-red-400">▼${-d}</span>` : '<span class="text-slate-500">=</span>';
-          const chips = r.pass.slice(0, LEADERS_CHIPS_SHOWN).map(x => leaderChipHtml(x.sym, x.f)).join('');
+          const chips = r.pass.slice(0, LEADERS_CHIPS_SHOWN).map(x => leaderChipHtml(x.sym, x.f, eff.rmvp)).join('');
           const more = r.pass.length > LEADERS_CHIPS_SHOWN
-            ? `<details class="leader-more-chips inline"><summary class="inline text-[0.68rem] text-sky-400 cursor-pointer">+${r.pass.length - LEADERS_CHIPS_SHOWN}</summary><div class="flex flex-wrap gap-1 mt-1">${r.pass.slice(LEADERS_CHIPS_SHOWN).map(x => leaderChipHtml(x.sym, x.f)).join('')}</div></details>` : '';
+            ? `<details class="leader-more-chips inline"><summary class="inline text-[0.68rem] text-sky-400 cursor-pointer">+${r.pass.length - LEADERS_CHIPS_SHOWN}</summary><div class="flex flex-wrap gap-1 mt-1">${r.pass.slice(LEADERS_CHIPS_SHOWN).map(x => leaderChipHtml(x.sym, x.f, eff.rmvp)).join('')}</div></details>` : '';
           return `<div class="leader-row py-2 border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}">
               <div class="flex items-center gap-2">
                 <button class="leader-grp flex-1 min-w-0 text-left text-xs text-slate-200 truncate" data-kind="${st.kind}" data-name="${escapeHtml(r.name)}">${escapeHtml(r.name)}</button>
@@ -9645,6 +9673,8 @@
       const ttLine = me && me.tt !== null && me.tt !== undefined
         ? `<div class="radar-me-tt text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: RS <span class="text-emerald-300">${me.rs ?? '—'}</span> · trend template <span class="${me.tt === 8 ? 'text-emerald-300' : 'text-slate-200'}">${me.tt} of 8</span>${me.tt === 8 && me.tts ? ` (${me.tts} session${me.tts === 1 ? '' : 's'})` : (leaderMissed(me.ttm) || []).length ? ` <span class="text-slate-400">(misses: ${leaderMissed(me.ttm).map(escapeHtml).join('; ')})</span>` : ''} · ${me.h52 >= 0 ? '<span class="text-sky-400">at a new 52-week closing high</span>' : `${Math.abs(me.h52).toFixed(1)}% below its 52-week closing high`} ${guideInfoBtn('leaders')}</div>` : '';
       const rsl = me ? rsLineText(me) : '';
+      const rmvpTxt = me ? rmvpText(me) : '';
+      const rmvpLine = rmvpTxt ? `<div class="radar-me-rmvp text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: <span class="text-blue-300">${rmvpTxt}</span> ${guideInfoBtn('rmvp')}</div>` : '';
       const rslLine = rsl ? `<div class="radar-me-rsl text-[0.7rem] text-slate-300 mt-0.5">${escapeHtml(symbol)}: ${rsl} ${guideInfoBtn('rs_line')}</div>` : '';
       return `
         <div class="border-t border-slate-700 mt-2.5 pt-2">
@@ -9654,7 +9684,7 @@
           </div>
           <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst ?? '—'}</span> bursting · <span class="text-sky-400">◆ ${f.surge ?? '—'}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde ?? '—'}</span> +15% in 10d</div>
           <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}${wave}</div>
-          ${meLine}${ttLine}${rslLine}
+          ${meLine}${ttLine}${rslLine}${rmvpLine}
         </div>`;
     }
     // Pure: one stock's RS line read as words (radar name row), or '' without the field.

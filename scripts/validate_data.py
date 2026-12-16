@@ -240,6 +240,13 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
             for key, arr in b.items():
                 if key in RADAR_SERIES_KEYS and isinstance(arr, list) and len(arr) != len(dates):
                     errs.append(f"{label}: {kind}/{name}.{key} has {len(arr)} values for {len(dates)} dates")
+    # radar_recent.json `names`: each row lines up with `name_fields` (the PWA indexes by position;
+    # RMVP-SCAN appended four fields at the end, schema 6).
+    fields, names = obj.get("name_fields"), obj.get("names")
+    if isinstance(fields, list) and isinstance(names, dict):
+        short = [t for t, r in names.items() if not isinstance(r, list) or len(r) != len(fields)]
+        if short:
+            errs.append(f"{label}: {len(short)} names rows don't match name_fields ({len(fields)}), e.g. {short[0]}")
     # radar_waves.json `market` (LEADERS-TAPE): industry-summed series, also indexed by position.
     market = obj.get("market")
     if market is not None:

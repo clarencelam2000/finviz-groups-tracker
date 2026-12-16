@@ -817,6 +817,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   21EMA at the coil's end.
 - **Limits:** a reconstruction, not Deepvue's formula (calibrated to 7 Deepvue screenshots). One
   year of Yahoo bars, so a coil older than that can't show.
+- **Leaders scan (RMVP-SCAN, 2026-12-16, radar schema 6):** `theme_radar.rmvp_flags()` runs the same
+  `rmvp_levels` on each radar stock's 2 years of Yahoo bars and keeps the nearest LIVE level above the
+  last close: `rmvp` = % the close sits under it, `rmvpa` = that gap in ATR, `rmvpe` = 1 when the level
+  is within 0.5 ATR of the 21EMA at the coil's end, `rmvpf` = 1 while the coil's last tight bar is today.
+  Stocks further than `RMVP_SCAN_MAX_PCT` (5) under the level carry none. Themes → Leaders shows them
+  as "Under RMVP pivot" (within 2/3/5%) and "on 21EMA". Today only, no history. Facts, no verdict.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
 ## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
