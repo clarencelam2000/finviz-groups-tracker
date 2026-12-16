@@ -3,9 +3,9 @@ on the command line (paid Vertex calls, ~$0.02-0.09 per model) and save text, us
 latency and figure checks to exports/ai_bakeoff_<model>.json. Usage:
   python scripts/dev/ai_model_bakeoff.py gemini-3.8-flash gemini-4-hydrogen
 """
-import sys, os, json, time
+import sys, os, json
 sys.path.insert(0, "" + str(__import__("pathlib").Path(__file__).resolve().parents[1]) + "")
-import generate_ai as g, ai_brief, ai_cost
+import generate_ai as g, ai_brief
 from google import genai
 client = genai.Client(vertexai=True, api_key=os.environ["GOOGLE_API_KEY"])
 models = sys.argv[1:]
