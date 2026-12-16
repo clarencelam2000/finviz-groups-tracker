@@ -304,3 +304,14 @@ by `regime_short_long` +1.25pp (chop +0.59 / trend +1.92), ranks 11–14 +0.34 (
 ranks 15–40 a flat ~+0.3. Deployed `rotation` (14) +0.98. Decile gradient is a staircase
 overall but reverses in September and November. Details:
 `knowledge/rotation-depth-recheck-2026-12-11.md`.
+
+### Stock-level sources for Picks (2026-12-16, PICKS-SOURCES)
+
+First study of which STOCKS reach Picks rather than which groups. Managed trades in R over 10 years
+of the radar universe (`scripts/analyze_picks_sources.py`, details in
+`knowledge/picks-sources-study-2026-12.md`). 50SMA exit: top 20 by the prior day's RS rating, any
+group, +0.25R per trade vs −0.04R for the gated universe and −0.04R for a random 20; positive with
+SPY above and below its 50-day; 7/9 years. Stocks inside a proxy of the selected groups −0.06R.
+Shipped as selector v7 `top_rs` (20 tickers, group buckets unchanged). Weak in 2018, 2021 and the
+2026 live window. Single-variable baseline won again: RS ≥ 80 + template as a broad cut did nothing;
+the rank (top 10 > 20 > 30 > 40) is what moves it.
