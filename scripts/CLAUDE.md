@@ -48,7 +48,7 @@ not a fabricated exact time, since the daily cron time is a known constant. The 
 used by Sectors/Industries, so a stale/blocked picks run shows the same red/amber/green badge.
 
 **Selector (ADR-007, VP-locked; dedup policy amended v2 2026-07-02; widened v3 2026-08-24; rotation bucket v4 2026-12-02):**
-six buckets filled in priority order to ≤ `DAILY_GROUP_CAP` (27) unique groups; a group
+six group buckets filled in priority order to ≤ `DAILY_GROUP_CAP` (27) unique groups (plus the stock-level `top_rs`, v7, item 7); a group
 qualifying in multiple buckets is **scraped once but tagged per bucket** it naturally ranks in
 (attribution preserved). Since v2, a group already selected by a higher-priority bucket no longer
 eats one of a lower-priority bucket's N slots just by landing in that bucket's natural top-N —
@@ -80,6 +80,19 @@ is NaN until 11 sessions) — fill from the next priority, never error.
    NaN handling). Being lowest priority is intentional: a group that also qualifies for a
    higher-conviction bucket is claimed there first, so all_green only ever picks up groups nothing
    else wanted.
+
+7. **top_rs** ≤20 tickers (v7, 2026-12-16, PICKS-SOURCES; **stock-level**, scraped FIRST with its own
+   `TOP_RS_PAGE_CAP` 2 pages out of `GLOBAL_FETCH_CAP`). Not a group bucket: `select_top_rs()` takes the
+   `TOP_RS_SLOTS` highest `rs` in `data/themes/radar_recent.json` `names` (pre-filter `dv` ≥
+   `TOP_RS_MIN_DOLLAR_VOL_M`, `h52` ≥ −`TOP_RS_NEAR_HIGH_PCT`, close > SMA50 via `ttm` bit
+   `TOP_RS_SMA50_BIT`; ties by `dv`). The radar runs after picks, so it is normally the session before;
+   more than `TOP_RS_MAX_LAG_SESSIONS` behind (or file missing) → bucket skipped with a warning, never
+   fatal. Scraped via `build_ticker_list_url` (the `wide` block with `t=`: same 84 columns and base
+   filters). `build_top_rs_rows`: `group` = the stock's Finviz Industry, `grp_*` = that industry's deltas
+   row (`grp_rank_basis` `rs_rating`, `grp_category_rank` = RS rank). Ticker/header/empty-scrape guards
+   key on the group scrape; top_rs rows join after them (an unrequested ticker is dropped). Left out of
+   `evaluate_picks.py` (`STOCK_LEVEL_BUCKETS`). Evidence: `scripts/analyze_picks_sources.py`,
+   `knowledge/picks-sources-study-2026-12.md`. Live check 2026-12-16: 17 of 20 tickers came back.
 
 The anti-flash floor (accel/rs_new_high only) is a **cross-sectional `momentum_score` percentile**
 (`ANTIFLASH_PCTILE = 0.40`), not an absolute cutoff — invariant to `PERF_RANK_METRICS` rescaling.
