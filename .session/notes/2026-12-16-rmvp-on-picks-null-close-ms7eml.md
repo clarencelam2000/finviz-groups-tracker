@@ -17,3 +17,7 @@
 
 **Next:** RMVP-PICKS-LIVE, LAST-CLOSE-LIVE (tonight). Idea: RMVP-FILTER (ask owner).
 Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks (not committed).
+
+## Review fixes (407a9a66)
+
+The reviewer subagent found no bugs. It raised 3 fixes: an old `rmvp_latest.json` beside newer picks is now ignored (`rmvpFor` + `rmvpPicksDate`), an `atrp_stats` error now keeps the bars for RMVP, and the Morning RMVP row is hidden when there's no live price. Not changed: the double deepcopy (cost only) and the mid-session fill (can't happen: the intraday close isn't null, and picks are guarded at 16:30 ET). PR comment posted.
