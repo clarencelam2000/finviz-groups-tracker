@@ -1011,14 +1011,17 @@ def main() -> None:
     )
     print(f"Wrote {len(rows)} rows to {store_path} and {latest_path}.")
     bench_path = bench_store_path(session)
-    if bench:
-        bench_path.write_text(json.dumps(bench, indent=1) + "\n", encoding="utf-8")
-        moves = ", ".join("%s %+.2f%%" % (t, v["change"]) for t, v in bench["tickers"].items())
-        print(f"Wrote {bench_path} ({moves}).")
-    elif bench_path.exists():
-        # An old file would pair yesterday's SPY with today's cards; drop it.
-        bench_path.unlink()
-        print(f"  WARNING: no index quotes; removed stale {bench_path}.", file=sys.stderr)
+    try:  # never fatal: a bench write failure must not skip the watchlist tick below
+        if bench:
+            bench_path.write_text(json.dumps(bench, indent=1) + "\n", encoding="utf-8")
+            moves = ", ".join("%s %+.2f%%" % (t, v["change"]) for t, v in bench["tickers"].items())
+            print(f"Wrote {bench_path} ({moves}).")
+        elif bench_path.exists():
+            # An old file would pair yesterday's SPY with today's cards; drop it.
+            bench_path.unlink()
+            print(f"  WARNING: no index quotes; removed stale {bench_path}.", file=sys.stderr)
+    except OSError as exc:
+        print(f"  WARNING: index read not written ({exc}).", file=sys.stderr)
 
     # P2: tick the watchlist TTL once the store write has succeeded. Reached only on
     # a real (non-dry-run) trading-day run past the emptiness guard, so `rows` is
