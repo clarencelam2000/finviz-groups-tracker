@@ -55,9 +55,16 @@ class TestDisplayMethodologyStructure:
         dates = [v["effective_date"] for v in self.meth["versions"]]
         assert dates == sorted(dates, reverse=True)
 
-    def test_current_is_v9_effective_2026_12_04(self):
-        assert self.meth["versions"][0]["version"] == "v9"
-        assert self.meth["versions"][0]["effective_date"] == "2026-12-04"
+    def test_current_is_v10_effective_2026_12_17(self):
+        assert self.meth["versions"][0]["version"] == "v10"
+        assert self.meth["versions"][0]["effective_date"] == "2026-12-17"
+
+    def test_v10_adds_top_rs_last_and_keeps_v9_scoring(self):
+        cur, v9 = self.meth["versions"][0], self.meth["versions"][1]
+        assert v9["version"] == "v9"
+        assert cur["params"]["all_view_sort"]["category_order"] == \
+            v9["params"]["all_view_sort"]["category_order"] + ["top_rs"]
+        assert cur["params"]["focus_score"] == v9["params"]["focus_score"]
 
     def test_v9_group_component_uses_shared_percentile_scale(self):
         g = self.meth["versions"][0]["params"]["focus_score"]["components"]["group"]

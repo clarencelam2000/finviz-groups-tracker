@@ -854,3 +854,18 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
 - **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
+
+## Top RS — stock-level Picks bucket (PICKS-SOURCES, selector v7, 2026-12-16)
+- **Source:** `scripts/collect_picks.py` `select_top_rs()` reads `data/themes/radar_recent.json`
+  `names` (`rs`, `dv`, `h52`, `ttm`) from the radar's last session (normally the session before the
+  picks date; skipped when it is more than `TOP_RS_MAX_LAG_SESSIONS` behind). Pre-filter: `dv` ≥
+  `TOP_RS_MIN_DOLLAR_VOL_M` ($M/day), `h52` ≥ −`TOP_RS_NEAR_HIGH_PCT`, close above SMA50 (`ttm` bit
+  `TOP_RS_SMA50_BIT`). Top `TOP_RS_SLOTS` by `rs`, ties by `dv`. Scraped by ticker through the
+  `wide` screener block (`build_ticker_list_url`), so the rows have the same 84 columns and base
+  filters as every other pick. `list_category` = `top_rs`; `group` = the stock's Finviz industry;
+  `grp_*` = that industry's deltas row (`grp_rank_basis` = `rs_rating`).
+- **Display:** a Picks bucket like the others (All view section, row chip, bucket filter). Focus scores
+  it with the same formula, group strength included.
+- **Limits:** RS is as of the radar's close, a session old on a normal evening. Left out of the group
+  scoreboard (`evaluate_picks.py`, `STOCK_LEVEL_BUCKETS`).
+- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
