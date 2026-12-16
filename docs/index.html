@@ -9007,9 +9007,13 @@
     };
     const MA_TAG_LABEL = { ema21: '21EMA', sma50: '50MA' };
     const MA_TAG_COLOR = { ema21: 'text-sky-300', sma50: 'text-amber-300' };
+    // Pure: ATR depth for a tag line; under 0.005 rounds to "0.00", so show "<0.01" (MA-TAG-DEPTH-FMT).
+    function maTagDepth(d) {
+      return d > 0 && d < 0.005 ? '<0.01' : d.toFixed(2);
+    }
     function maTagText(t) {
-      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${t.depthAtr.toFixed(2)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
-      return `U&R ${MA_TAG_LABEL[t.ma]} · ${t.depthAtr.toFixed(2)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
+      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${maTagDepth(t.depthAtr)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
+      return `U&R ${MA_TAG_LABEL[t.ma]} · ${maTagDepth(t.depthAtr)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
     }
 
     // "This stock" card rows: live RMVP levels + the latest MA tag (last MA_TAG_RECENT sessions).

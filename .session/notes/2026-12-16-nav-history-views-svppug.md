@@ -14,3 +14,4 @@
 **Not done / next**
 - Strength and vs Mkt sub-views are not in `NAV_VIEWS` (Strength view isn't part of the backlog ask); add a row there if wanted.
 - Local smoke: all tabs ok; only problem is the 404 for `pre_close_bench.json` (RS-TODAY file not written yet by a 15:30 run — not this PR).
+- MA-TAG-DEPTH-FMT: `maTagDepth()` shows "<0.01" for a sub-0.005 ATR undercut; `tests/test_pwa_ma_tag_depth.py`. Also fixed review finding: quick search to Picks Focus / Morning Watchlist pushed two history entries.

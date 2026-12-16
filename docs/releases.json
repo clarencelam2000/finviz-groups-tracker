@@ -13,7 +13,7 @@
         "Picks: Focus lists each stock once and has Next-session levels: trigger, stop, risk in ATR and %, Copy levels.",
         "Picks and Morning: an RMVP chip and card row show the nearest live pivot in ATRs; Filters keep names within N ATR of one.",
         "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
-        "Fixes: charts in the evening include that day's candle; Themes and Leaders no longer end a day behind."
+        "Fixes: charts in the evening include that day's candle; Themes and Leaders no longer end a day behind, MA undercut depth shows <0.01."
       ]
     },
     {
