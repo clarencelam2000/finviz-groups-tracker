@@ -23,6 +23,27 @@ describe('barsFromChart', () => {
     const b = barsFromChart(chart([10, null]));
     expect(b.d).toEqual(['2026-12-10']);
   });
+  it('fills a null last close from meta.regularMarketPrice on the same day (BARS-LAST-CLOSE)', () => {
+    const c = chart([10, null]);
+    c.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 3.5, regularMarketTime: Date.UTC(2026, 11, 11, 21) / 1000 };
+    const b = barsFromChart(c);
+    expect(b.d).toEqual(['2026-12-10', '2026-12-11']);
+    expect(b.c).toEqual([10, 3.5]);
+    expect(b.h[1]).toBe(4);
+  });
+  it('keeps dropping the null last bar when the quote is another day or outside the bar range', () => {
+    const other = chart([10, null]);
+    other.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 3.5, regularMarketTime: Date.UTC(2026, 11, 10, 21) / 1000 };
+    expect(barsFromChart(other).d).toEqual(['2026-12-10']);
+    const outside = chart([10, null]);
+    outside.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 9, regularMarketTime: Date.UTC(2026, 11, 11, 21) / 1000 };
+    expect(barsFromChart(outside).d).toEqual(['2026-12-10']);
+  });
+  it('never fills a null close that is not the last bar', () => {
+    const c = chart([null, 11]);
+    c.chart.result[0].meta = { gmtoffset: -18000, regularMarketPrice: 3.5, regularMarketTime: Date.UTC(2026, 11, 10, 21) / 1000 };
+    expect(barsFromChart(c).d).toEqual(['2026-12-11']);
+  });
   it('returns null on a malformed payload', () => {
     expect(barsFromChart({})).toBeNull();
     expect(barsFromChart({ chart: { result: [] } })).toBeNull();
@@ -54,5 +75,53 @@ describe('GET /bars', () => {
     expect((await (await handleRequest(req('/bars?t=NVDA'), env)).json()).error).toBe('ticker_not_found');
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('t'); }));
     expect((await (await handleRequest(req('/bars?t=NVDA'), env)).json()).error).toBe('upstream_timeout');
+  });
+});
+
+// SPLIT-ADJ (2026-12-15): same fixtures and outcomes as tests/test_yahoo_splits.py (parity).
+import { readFileSync } from 'node:fs';
+import { splitAdjustChart } from '../src/index.js';
+const fx = (s) => JSON.parse(readFileSync(new URL(`../../tests/fixtures/yahoo_splits/${s}.json`, import.meta.url), 'utf8'));
+
+describe('splitAdjustChart', () => {
+  const expected = { EMBJ: ['2026-11-16'], SPWR: ['2026-11-18'], SCCO: [], BMNR: [], MRNA: [], WBX: [], CDLR: [], AGXI: [] };
+  for (const [sym, dates] of Object.entries(expected)) {
+    it(`${sym}: applies only the listed splits Yahoo left unadjusted`, () => {
+      const raw = fx(sym);
+      const before = JSON.stringify(raw);
+      const { splits } = splitAdjustChart(raw);
+      expect(splits.map(s => s.d)).toEqual(dates);
+      expect(JSON.stringify(raw)).toBe(before);   // input not mutated
+    });
+  }
+  it('EMBJ bars end up on one basis (no x0.24 day), volume scaled', () => {
+    const raw = fx('EMBJ');
+    const b = barsFromChart(raw);
+    let worst = 1;
+    for (let k = 1; k < b.c.length; k++) worst = Math.max(worst, b.c[k] / b.c[k - 1], b.c[k - 1] / b.c[k]);
+    expect(worst).toBeLessThan(1.15);
+    const q = raw.chart.result[0].indicators.quote[0];
+    expect(b.c[0]).toBeCloseTo(q.close[0] / 4, 6);
+    expect(b.v[0]).toBeCloseTo(q.volume[0] * 4, 0);
+    expect(splitAdjustChart(splitAdjustChart(raw).payload).splits).toEqual([]);   // idempotent
+  });
+  it('/bars asks for split events and returns the applied list', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify(fx('SPWR')), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const r = await (await handleRequest(req('/bars?t=SPWR'), env)).json();
+    expect(f.mock.calls[0][0]).toContain('events=split');
+    expect(r.splits).toEqual([{ d: '2026-11-18', ratio: '1:35' }]);
+  });
+  it('malformed input is returned untouched', () => {
+    const p = {};
+    expect(splitAdjustChart(p)).toEqual({ payload: p, splits: [] });
+  });
+});
+
+describe('splitAdjustChart edge cases', () => {
+  it('skips a split event with no date instead of throwing', () => {
+    const p = fx('EMBJ');
+    p.chart.result[0].events.splits.bad = { numerator: 2, denominator: 1 };
+    expect(splitAdjustChart(p).splits.map(s => s.d)).toEqual(['2026-11-16']);
   });
 });

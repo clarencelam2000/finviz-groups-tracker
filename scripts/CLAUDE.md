@@ -243,6 +243,7 @@ Failed-breakout / Invalidated / No-quote) at ~10:05 ET.
     wasted empty-probe goto, so 50 is *more* request-efficient (batch 50 = 6 gotos/~100 tickers vs
     batch 60 = 7). `fetch_ticker_quotes` wraps `wait_for_selector` in try/except (mirroring
     `probe_picks`) so an out-of-range empty page can't crash the run and drop later batches.
+  - **Index read + missing-ticker retry (RS-TODAY, 2026-12-16):** right after the card scrape, `main()` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ; = the PWA's `TAPE_INDEX_TICKERS`) in their OWN `fetch_ticker_quotes` call and `build_bench_payload()` (pure) writes `data/picks/sessions/<session>_bench.json` ({date, session, collected_at, tickers: {SPY: {change, price}}}, DERIVED, overwritten; `bench_store_path`). Why separate: checked 2026-12-16 from a cloud session, the screener returns only the stocks for `t=NVDA,SPY` and both ETFs for `t=SPY,QQQ`. Never fatal; no quotes → the old file is removed so yesterday's SPY never pairs with today's cards. The same finding means a watched or held ETF in a mixed batch got no quote, so `fetch_ticker_quotes(..., retry_missing=True)` (default; `missing_tickers()` pure) asks once more for any requested ticker missing from the rows, on its own — skipped when everything is missing (a block). Shared with `collect_held.py`.
   - **Store:** `data/picks/sessions/morning.csv` (append-only, keyed `(date, ticker)`,
     last-write-wins, `collected_at` not part of the key — same convention as `picks.csv`) +
     `data/picks/sessions/morning_latest.csv` (max-date slice, the PWA fetch target). Committed
@@ -536,6 +537,23 @@ pip install playwright
 python3 -m playwright install chromium --with-deps
 ```
 There is no need for a conditional or auto-detection — just run it when you need it.
+
+## Yahoo split clean-up (SPLIT-ADJ, 2026-12-15; replaced PRICE-BREAK-PY)
+
+`scripts/yahoo_splits.py` is the one cleaner for Yahoo chart payloads. Every chart URL adds
+`events=split` (`with_split_events`). `clean_chart(payload, trim=True)` → `(payload, info)`:
+(1) splits Yahoo lists but left unadjusted are applied (prices before ÷ factor, volume × factor;
+`SPLIT_MATCH_MARGIN`, `SPLIT_MIN_FACTOR`), history kept; (2) with `trim`, the history starts at
+the newest > `PRICE_BREAK_RATIO` jump that has no listed split and no real volume behind it
+(`break_is_real`: share and dollar volume ≥ `BREAK_REAL_VOLUME_X` × prior `BREAK_VOLUME_LOOKBACK`
+median, < `BREAK_STALE_SHARE` zero-volume days). Used by: `price_history` parsers (close_spark,
+ATRP with a `[warn]` per fix, 21EMA), `theme_radar.bars_from_chart` (so `basket_etfs` too; logs
+`[split]` lines), and with `trim=False` (splits only) `archive_bars`, `bars_scoreboard`,
+`analyze_r_expectancy`. Not covered: `theme_breadth` (Yahoo spark has no split events or volume;
+tracked as SPLIT-ADJ-BREADTH). Measured over 2,584 tickers × 2y:
+`knowledge/investigations/yahoo-unadjusted-splits-2026-12-15.md`. JS twin: `worker/src/index.js`
+`splitAdjustChart` (step 1) + `docs/index.html` `barsAfterBreak` (step 2). Tests:
+`tests/test_yahoo_splits.py` (real trimmed payloads in `tests/fixtures/yahoo_splits/`).
 
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 

@@ -75,3 +75,5 @@ def test_open_limit_matches_theme_breadth_max_shared():
     py = (ROOT / "scripts" / "theme_breadth.py").read_text(encoding="utf-8")
     shared = int(re.search(r"^THEME_MAX_SHARED\s*=\s*(\d+)", py, re.M).group(1))
     assert pwa == shared
+    part = int(re.search(r"const PART_THEME_MAX_SHARED = (\d+);", html).group(1))
+    assert part == shared

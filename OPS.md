@@ -88,7 +88,7 @@ call and is not set up (SPRINT **CI-REVIEW-BOT**).
 | Workflow | When | What it does |
 |----------|------|--------------|
 | `smoke_live.yml` | Push to the default branch (merges and human pushes; not notes-only) and after **Deploy Cloudflare Workers** | `scripts/smoke_live.py`: waits up to 10 min for Pages to serve the merged `docs/index.html` byte-for-byte, opens the live app in Chromium, requires Picks rows and no page errors, and checks `/health` on all three workers plus the cron worker's `/last` |
-| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis) | `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
+| `validate_data.yml` | After every data job (Daily Snapshot, Daily Picks Scrape, Morning Status, Pre-close Status, Generate AI Analysis, Industry Breadth), plus weekday `schedule:` runs at ~12:00 and ~22:30 ET | Freshness (FRESHNESS): `scripts/check_freshness.py` flags any store one session (bar archive: one week) older than its `READY_BY` time allows; opens one **"Stale data YYYY-MM-DD"** issue per ET day and comments on it only when the set of stale stores changes (exit 1); if the check itself breaks (crash, unreadable `bars` ref, exit 2) it opens **"Freshness check failed YYYY-MM-DD"** instead. Never fails the run. Shape: `scripts/validate_data.py --base <commit the data job started from>` on the committed data (default-branch runs only): headers, unique keys, no weekend/holiday dates, rows per date, deltas present for each snapshot date, newest-date group names all in `data/finviz_sector_industry_map.json` (#265; fix by re-running `seed_taxonomy.py`), ranges, `picks_latest` = newest slice of history, JSON parses |
 | `deploy-workers.yml` | Push touching `worker*/` | Unchanged: tests then `wrangler deploy` |
 
 Data jobs push with the Actions token, which never triggers push workflows, so the data check
@@ -98,6 +98,26 @@ never stop the day's picks.
 
 On failure each workflow opens (or comments on) one issue per day: **"Live check failed
 YYYY-MM-DD"** or **"Data check failed YYYY-MM-DD"**, with the error lines and the run link.
+
+---
+
+## 3b. A PR shows "This branch has conflicts"
+
+Run, on the PR branch, with a clean tree:
+
+```bash
+python3 scripts/dev/merge_drivers.py sync
+```
+
+It merges the default branch in with the repo's merge drivers (MERGE-DRIVERS): What's New
+entries in `docs/releases.json`, the `docs/sw.js` CACHE bump and added markdown rows/lines
+(SPRINT, CLAUDE.md, README tables) merge without a hand. When two PRs bumped CACHE to the same
+number (a clean merge that ships no bump) it sets CACHE / `current` above default's and commits
+that. Then it runs `tests/test_guide_releases.py` and `check_pr_guards.py`. It stops on a file
+that still needs a hand (both sides rewrote the same lines; usually `docs/index.html`): fix,
+`git add`, `git commit --no-edit`, run it again, push. A `WARNING` about bullets or entries per
+date means fold or trim the What's New copy before pushing. GitHub's web "Update branch" button
+does not use the drivers. Why and the numbers: `knowledge/investigations/merge-conflicts-2026-12-16.md`.
 
 ---
 
@@ -146,14 +166,22 @@ Phase 1 (this setup) only labels. Nothing merges by itself yet.
      add an entry just to make a check pass without a SPRINT item explaining the hole.
 4. **PR check failed**: fix on the branch. Never skip, delete or loosen a test to go green; the
    tier script turns that into owner tier anyway.
-5. Close the alert issue with one line on the cause and the fix.
+5. **Stale data** (FRESHNESS): the issue names each store and how many sessions behind it is.
+   Find the job that writes it (`STORES` in `scripts/check_freshness.py` names the file) and
+   check its last run and the cron worker's `/last`. Usually a failed or never-dispatched
+   job: rerun it (manual `workflow_dispatch`). If a store is behind on purpose (a job paused,
+   a store retired), change its entry in `STORES` in a PR instead of leaving the alert open.
+   **"Freshness check failed"** means the checker broke, not the data: read the traceback or
+   `CHECK FAILED` line in the run log and fix `scripts/check_freshness.py` (or the `bars` fetch).
+6. Close the alert issue with one line on the cause and the fix.
 
 ---
 
 ## 6. Keeping this current
 
 - Add a CI job → add it to § 2 and to the required list in § 4.
-- Add a data store → add it to `validate_data.run()` and its test.
+- Add a data store → add it to `validate_data.run()` and its test, and to `STORES` in
+  `scripts/check_freshness.py` with a `READY_BY` time.
 - Add a worker → add it to `WORKERS` in `scripts/smoke_live.py`.
 - Add a sensitive JS function or a threshold constant → `SENSITIVE_JS_FUNCS` in
   `merge_tier.py`, or the threshold table in `docs/CLAUDE.md` (read automatically).
