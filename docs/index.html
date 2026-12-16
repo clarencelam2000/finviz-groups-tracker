@@ -7506,6 +7506,9 @@
     function quickSearchOpenScreen(s) {
       if (s.hub) { openHub(s.hub); return; }
       if (s.themes) { openThemesView(s.themes); return; }
+      // Set the sub-view first so switchTab pushes one entry (#picks/focus), not two.
+      if (s.picks) state.picksView = s.picks;
+      if (s.morning) state.morningSubtab = s.morning;
       switchTab(s.tab);
       if (s.click) { const b = document.querySelector(s.click); if (b) b.click(); }
       if (s.picks) window.__setPicksView(s.picks);
