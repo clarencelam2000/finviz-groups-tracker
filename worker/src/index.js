@@ -55,6 +55,9 @@ export async function handleRequest(request, env) {
   if (url.pathname === '/bars') {
     return handleBars(url, request);
   }
+  if (url.pathname === '/ext') {
+    return handleExt(url);
+  }
   if (url.pathname === '/stats') {
     return handleStats(env);
   }
@@ -404,6 +407,102 @@ async function handleBars(url, request) {
     headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${BARS_CACHE_SECONDS}`, ...CORS_HEADERS },
   });
   if (cache) {
+    try { await cache.put(cacheKey, out.clone()); } catch (_) { /* best-effort */ }
+  }
+  return out;
+}
+
+// ── Extended hours (EXT-HOURS, 2026-12-16) ──────────────────────────────────────────────
+// GET /ext?t=A,B,C → premarket / after-hours read per ticker from Yahoo's 1-day 5-minute
+// chart with includePrePost (04:00–20:00 ET). EXT_MAX_SYMBOLS — tickers per call; the PWA
+// sends sorted chunks of this size. Each call makes 1 cache read + up to EXT_MAX_SYMBOLS Yahoo
+// fetches + 1 cache write, under the free plan's 50 subrequests. EXT_CACHE_SECONDS — the
+// whole chunk's answer is reused this long (extended-hours prints move slowly; cheap on Yahoo).
+export const EXT_MAX_SYMBOLS = 20;
+export const EXT_CACHE_SECONDS = 180;
+const EXT_TIMEOUT_MS = 5000;
+
+// PURE. Yahoo 1d/5m includePrePost chart → { date, session, prevClose, regClose, pre, post }
+// or null. session = where `nowSec` falls: 'pre' | 'regular' | 'post' | 'closed' (outside
+// 04:00–20:00 ET, or a day the chart isn't for). pre = { last, chg (% vs prevClose), high,
+// low, vol, time } from bars inside the pre period; post = { last, chg (% vs regClose), high,
+// low, vol, time } from bars inside the post period. null when that period has no priced bar.
+export function extFromChart(payload, nowSec) {
+  let res;
+  try { res = payload.chart.result[0]; } catch (_) { return null; }
+  if (!res || !Array.isArray(res.timestamp) || !res.meta) return null;
+  const m = res.meta, tp = m.currentTradingPeriod || {};
+  const pre = tp.pre, reg = tp.regular, post = tp.post;
+  if (!pre || !reg || !post) return null;
+  const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
+  const off = Number(m.gmtoffset || 0);
+  const day = t => new Date((t + off) * 1000).toISOString().slice(0, 10);
+  const prevClose = m.chartPreviousClose > 0 ? m.chartPreviousClose : (m.previousClose > 0 ? m.previousClose : null);
+  const pick = (start, end) => {
+    let last = null, time = null, high = null, low = null, vol = 0;
+    res.timestamp.forEach((ts, i) => {
+      if (ts < start || ts >= end) return;
+      const c = q.close ? q.close[i] : null;
+      if (!(c > 0)) return;
+      last = c; time = ts;
+      const h = q.high && q.high[i] > 0 ? q.high[i] : c, l = q.low && q.low[i] > 0 ? q.low[i] : c;
+      high = high === null ? h : Math.max(high, h);
+      low = low === null ? l : Math.min(low, l);
+      vol += q.volume && q.volume[i] > 0 ? q.volume[i] : 0;
+    });
+    // Yahoo reports 0 volume on extended-hours bars (checked 2026-12-15), so 0 → null, not a fact.
+    return last === null ? null : { last, high, low, vol: vol > 0 ? vol : null, time };
+  };
+  const p = pick(pre.start, pre.end), a = pick(post.start, post.end), r = pick(reg.start, reg.end);
+  // The day's regular close: Yahoo's quote once the regular session has ended, else the last
+  // regular bar (mid-session it is the latest print, not a close).
+  let regClose = null;
+  if (m.regularMarketPrice > 0 && m.regularMarketTime >= reg.end - 60 && day(m.regularMarketTime) === day(reg.start)) regClose = m.regularMarketPrice;
+  else if (r) regClose = r.last;
+  const pct = (x, base) => (base > 0 ? (x / base - 1) * 100 : null);
+  if (p) p.chg = pct(p.last, prevClose);
+  if (a) a.chg = pct(a.last, regClose);
+  let session = 'closed';
+  if (nowSec >= pre.start && nowSec < pre.end) session = 'pre';
+  else if (nowSec >= reg.start && nowSec < reg.end) session = 'regular';
+  else if (nowSec >= post.start && nowSec < post.end) session = 'post';
+  return { date: day(reg.start), session, prevClose, regClose, pre: p, post: a };
+}
+
+async function fetchExtOne(symbol, nowSec) {
+  const ysym = symbol.replace(/\./g, '-');
+  try {
+    const resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=1d&interval=5m&includePrePost=true`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(EXT_TIMEOUT_MS),
+    });
+    if (!resp.ok) return { error: resp.status === 404 ? 'ticker_not_found' : resp.status === 429 ? 'rate_limited' : 'upstream_unavailable' };
+    return extFromChart(await resp.json(), nowSec) || { error: 'no_data' };
+  } catch (e) {
+    return { error: 'upstream_timeout' };
+  }
+}
+
+async function handleExt(url) {
+  const raw = (url.searchParams.get('t') || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
+  const symbols = [...new Set(raw)].sort();
+  if (!symbols.length || symbols.length > EXT_MAX_SYMBOLS || !symbols.every(x => BARS_SYMBOL_RE.test(x))) {
+    return jsonResponse({ error: symbols.length > EXT_MAX_SYMBOLS ? 'too_many_symbols' : 'bad_symbol' });
+  }
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(`${url.origin}/ext?t=${encodeURIComponent(symbols.join(','))}`);
+  if (cache) {
+    try { const hit = await cache.match(cacheKey); if (hit) return hit; } catch (_) { /* best-effort */ }
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  const vals = await Promise.all(symbols.map(sym => fetchExtOne(sym, nowSec)));
+  const quotes = Object.fromEntries(symbols.map((sym, i) => [sym, vals[i]]));
+  const out = new Response(JSON.stringify({ quotes, fetched_at: new Date(nowSec * 1000).toISOString() }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${EXT_CACHE_SECONDS}`, ...CORS_HEADERS },
+  });
+  // Don't pin an all-error answer (Yahoo hiccup) for the whole cache window.
+  if (cache && vals.some(v => !v.error)) {
     try { await cache.put(cacheKey, out.clone()); } catch (_) { /* best-effort */ }
   }
   return out;
