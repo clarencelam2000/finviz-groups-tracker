@@ -112,3 +112,32 @@ def test_pill_buttons_and_long_press_history():
             b.close()
     finally:
         server.terminate()
+
+
+def test_jump_with_search_open_keeps_index_in_step():
+    # Review fix: a several-step jump while a sheet is open re-pushes above where the browser
+    # landed, so the pill and log stay in step with real history.
+    server = start_static_server(ROOT / "docs")
+    try:
+        with sync_playwright() as p:
+            b, page, errors = _page(p, server.port)
+            page.evaluate("localStorage.setItem('fvt_nav_buttons','1')")
+            for t in ["movers", "strength", "picks"]:
+                page.click(f"[data-tab='{t}']")
+            page.click("#qs-btn")
+            page.evaluate("history.go(-2)")   # lands on Movers (index 1) with search open
+            page.wait_for_function("() => document.getElementById('qs-overlay').classList.contains('hidden')")
+            assert _where(page)[1] == "picks"  # sheet closed, screen kept
+            st = page.evaluate("history.state.navI")
+            assert st == 2
+            page.click("#nav-back")
+            wait_until(page, lambda: _where(page)[1] == "movers")
+            assert page.evaluate("history.state.navI") == 1
+            assert not errors, errors
+            b.close()
+    finally:
+        server.terminate()
+
+
+def test_label_for_unknown_slot():
+    assert _run("navLabel", None, {}) == "Earlier screen"

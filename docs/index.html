@@ -708,7 +708,6 @@
     const NAV_LOG_KEY = 'fvt_nav_log';
     const NAV_BTN_PREF_KEY = 'fvt_nav_buttons';
     const NAV_LONG_PRESS_MS = 450;
-    const NAV_LOG_MAX = 60;  // entries kept; older ones fall off the front of the list only
     let _navIndex = 0;
     let _navLog = [];
 
@@ -728,6 +727,7 @@
     // Pure: short label for a hash in the history list.
     function navLabel(hash, tabNames) {
       const r = navParse(hash) || (hash ? null : { tab: 'today' });
+      if (hash == null) return 'Earlier screen';  // an entry from before the log was lost
       if (!r) return 'Screen';
       if (r.sym) return 'Lookup · ' + r.sym;
       if (r.group) return r.group + ' (' + ({ industries: 'industry', sectors: 'sector', themes: 'theme' }[r.key]) + ')';
@@ -735,7 +735,8 @@
     }
 
     function navSaveLog() {
-      try { sessionStorage.setItem(NAV_LOG_KEY, JSON.stringify(_navLog.slice(-NAV_LOG_MAX))); } catch (e) {}
+      // Whole log (short strings): trimming it would shift every index on reload.
+      try { sessionStorage.setItem(NAV_LOG_KEY, JSON.stringify(_navLog)); } catch (e) {}
       navRenderButtons();
     }
 
@@ -17919,9 +17920,14 @@
     window.addEventListener('popstate', () => {
       navCloseMenu();
       if (navCloseTopOverlay()) {
+        // Re-push the screen we stay on just above wherever the browser landed (one Back, a
+        // Forward, or a several-step jump from the history list).
         const back = _navCurrent || '#' + state.tab;
-        try { history.pushState({ nav: back, navI: _navIndex }, '', back); } catch (e) {}
-        _navLog = navLogSet(_navLog, _navIndex, back, true);
+        const st0 = history.state;
+        const t = (st0 && Number.isInteger(st0.navI) ? st0.navI : _navIndex - 1) + 1;
+        try { history.pushState({ nav: back, navI: t }, '', back); } catch (e) {}
+        _navIndex = t;
+        _navLog = navLogSet(_navLog, t, back, true);
         navSaveLog();
         return;
       }
@@ -17996,7 +18002,8 @@
       });
       document.body.appendChild(m);
       setTimeout(() => document.addEventListener('pointerdown', function off(ev) {
-        if (!ev.target.closest('#nav-menu')) { navCloseMenu(); }
+        if (ev.target.closest('#nav-menu')) return;  // scrolling/tapping the list keeps it open
+        navCloseMenu();
         document.removeEventListener('pointerdown', off, true);
       }, true), 0);
     }
@@ -18028,6 +18035,9 @@
       try { saved = JSON.parse(sessionStorage.getItem(NAV_LOG_KEY) || 'null'); } catch (e) {}
       if (st && Number.isInteger(st.navI) && Array.isArray(saved) && st.navI < saved.length) {
         _navIndex = st.navI; _navLog = saved;  // a reload: keep the log
+      } else if (st && Number.isInteger(st.navI)) {
+        // Relaunch that kept history but lost sessionStorage: keep the real index, older slots unknown.
+        _navIndex = st.navI; _navLog = navLogSet([], st.navI, _navCurrent, false);
       } else {
         _navIndex = 0; _navLog = [_navCurrent];
         try { history.replaceState({ nav: _navCurrent, navI: 0 }, '', location.hash || location.pathname + location.search); } catch (e) {}
