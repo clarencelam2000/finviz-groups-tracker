@@ -546,7 +546,12 @@ def install(repo: Path) -> None:
         r = subprocess.run(["git", "-C", str(repo), "show",
                             f"origin/{DEFAULT_BRANCH_FALLBACK}:.gitattributes"],
                            capture_output=True, text=True)
-        text = r.stdout if r.returncode == 0 else text
+        if r.returncode != 0:
+            # Default has no .gitattributes at all (e.g. before this change merged): nothing
+            # says "off", so keep whatever an earlier install wrote.
+            print(f"merge_drivers: installed {', '.join(DRIVERS)} (kept .git/info/attributes)")
+            return
+        text = r.stdout
     begin, end = "# fvt-merge-drivers begin", "# fvt-merge-drivers end"
     lines = [ln for ln in text.splitlines()
              if "merge=" in ln and not ln.lstrip().startswith("#")] \

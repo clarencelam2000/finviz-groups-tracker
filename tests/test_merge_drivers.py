@@ -392,3 +392,15 @@ def test_install_drops_the_block_when_the_repo_no_longer_names_drivers(repo):
     subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
                    capture_output=True)
     assert "fvt" not in (r / ".git" / "info" / "attributes").read_text()
+
+
+def test_install_on_an_old_branch_keeps_the_block_when_default_has_no_gitattributes(repo):
+    """Before this change merges, default has no .gitattributes: an old branch must not turn
+    the drivers off (found running sync on PR #549/#573)."""
+    r = repo
+    subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
+                   capture_output=True)
+    (r / ".gitattributes").unlink()
+    subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
+                   capture_output=True)
+    assert "merge=fvt-lines" in (r / ".git" / "info" / "attributes").read_text()
