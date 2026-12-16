@@ -106,3 +106,14 @@ def test_sum_usage_aggregates_and_skips_empty():
     assert s["output_tokens"] == 30
     assert s["thoughts_tokens"] == 110
     assert s["total_tokens"] == 440
+
+
+def test_hydrogen_matches_38_flash_standard_rate_from_2027():
+    # AI-MODEL-AUDIT: Hydrogen costs the same as 3.8 Flash once its intro price ends.
+    assert ai_cost.price_for("gemini-4-hydrogen", "2027-01-05") == \
+        ai_cost.price_for("gemini-3.8-flash", "2027-01-05") == {"input": 1.50, "output": 7.50}
+
+
+def test_carbon_price_step_on_dec_1():
+    assert ai_cost.price_for("gemini-4-carbon", "2026-11-20") == {"input": 2.00, "output": 10.00}
+    assert ai_cost.price_for("gemini-4-carbon", "2026-12-14") == {"input": 4.00, "output": 20.00}
