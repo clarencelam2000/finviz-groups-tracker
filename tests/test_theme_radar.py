@@ -473,7 +473,7 @@ def test_payload_and_waves_carry_rs_line():
     bench = pd.DataFrame({"close": spy, "volume": np.full(n, 1e6)}, index=idx)
     p = tr.build_payload({"industry": {"G": list(cols)}}, _bars_dict(cols, idx), sessions=20,
                          generated_at="x", bench=bench)
-    assert p["schema"] == 5 and p["rules"]["rs_line_bench"] == "SPY"
+    assert p["schema"] == 6 and p["rules"]["rs_line_bench"] == "SPY"
     row = lambda t: dict(zip(p["name_fields"], p["names"][t]))
     assert row("LEAD")["rsl"] == 0 and row("UP")["rsl"] == 0 and row("LAG")["rsl"] <= -0.1
     b = p["baskets"]["industry"]["G"]
@@ -504,3 +504,64 @@ def test_fetch_bench_failure_is_none(monkeypatch, capsys):
     monkeypatch.setattr(tr, "fetch_one", lambda *a, **k: None)
     assert tr.fetch_bench() is None
     assert "RS line fields left out" in capsys.readouterr().out
+
+
+# ── RMVP-SCAN (schema 6) ─────────────────────────────────────────────────────
+def _rmvp_bars(sym="ARM", cut=227):
+    b = json.loads((Path(__file__).parent / "fixtures" / "rmvp" / "bars.json").read_text())[sym]
+    df = pd.DataFrame({"high": b["h"], "low": b["l"], "close": b["c"], "volume": 1e6},
+                      index=pd.to_datetime(b["d"]))
+    return df.iloc[:cut]
+
+
+def test_bars_from_chart_keeps_high_low_nan_where_missing():
+    payload = {"chart": {"result": [{"timestamp": [1733148000, 1733234400],
+                                     "indicators": {"quote": [{"close": [10.0, 11.0], "volume": [1, 2],
+                                                               "high": [10.5, None], "low": [9.5, 10.0]}]}}]}}
+    df = tr.bars_from_chart(payload)
+    assert list(df["high"].iloc[:1]) == [10.5] and np.isnan(df["high"].iloc[1]) and df["low"].iloc[1] == 10.0
+    no_hl = {"chart": {"result": [{"timestamp": [1733148000], "indicators": {"quote": [{"close": [5.0]}]}}]}}
+    assert np.isnan(tr.bars_from_chart(no_hl)["high"].iloc[0])
+
+
+def test_rmvp_flags_nearest_live_level_above_close():
+    out = tr.rmvp_flags({"ARM": _rmvp_bars("ARM", 227)})["ARM"]
+    assert out == {"rmvp": 1.5, "rmvpa": 0.24, "rmvpe": 1, "rmvpf": 1}
+    assert isinstance(out["rmvpa"], float)
+
+
+def test_rmvp_flags_max_pct_and_no_level():
+    far = _rmvp_bars("ARM", 257)                       # live pivot 22% above the close
+    assert tr.rmvp_flags({"X": far})["X"] is None
+    assert tr.rmvp_flags({"X": far}, max_pct=30)["X"]["rmvp"] == 22.2
+    assert tr.rmvp_flags({"X": _rmvp_bars("ARM", 20)})["X"] is None   # too few bars → no levels
+
+
+def test_rmvp_flags_nan_highs_and_missing_columns_do_not_raise():
+    b = _rmvp_bars("ARM", 227)
+    nan_b = b.copy()
+    nan_b.loc[nan_b.index[-1], "high"] = np.nan        # last bar has no high → that session isn't scored
+    nan_all = b.assign(high=np.nan)
+    no_hl = b[["close", "volume"]]
+    out = tr.rmvp_flags({"N": nan_b, "A": nan_all, "C": no_hl, "Z": None})
+    assert out["N"] is None and out["A"] is None and out["C"] is None and out["Z"] is None
+
+
+def test_rmvp_flags_one_bad_symbol_keeps_the_rest(capsys):
+    bad = _rmvp_bars("ARM", 227).assign(high="x")      # not numeric → raises inside → skipped
+    out = tr.rmvp_flags({"BAD": bad, "OK": _rmvp_bars("ARM", 227)})
+    assert out["BAD"] is None and out["OK"]["rmvp"] == 1.5
+
+
+def test_payload_names_carry_rmvp_fields_last():
+    b = _rmvp_bars("ARM", 227)
+    idx = b.index
+    bars = {"ARM": b, "B": b.assign(close=b["close"] * 1.0), "C": b[["close", "volume"]]}
+    p = tr.build_payload({"industry": {"G": list(bars)}}, bars, sessions=10, generated_at="x")
+    assert p["schema"] == 6 and p["name_fields"][-4:] == ["rmvp", "rmvpa", "rmvpe", "rmvpf"]
+    arm = dict(zip(p["name_fields"], p["names"]["ARM"]))
+    assert (arm["rmvp"], arm["rmvpa"], arm["rmvpe"], arm["rmvpf"]) == (1.5, 0.24, 1, 1)
+    c = dict(zip(p["name_fields"], p["names"]["C"]))      # no high/low → priced, but no pivot fields
+    assert c["rmvp"] is None and c["rmvpf"] is None and len(p["names"]["C"]) == len(p["name_fields"])
+    assert p["dates"][-1] == idx[-1].strftime("%Y-%m-%d")
+    json.dumps(p)

@@ -26,7 +26,9 @@ Study: knowledge/rmvp-tune-study-2026-12.md. The owner's U&R trigger band (0.25-
 "unproven, tune from data") did not sort outcomes over 10 years, so the app no longer weights by it.
 
 Deviations from the owner's scripts:
-  - MAs: 21EMA and 50SMA only (the lines the app's chart draws). The 50EMA tag is not ported.
+  - MAs: 21EMA, 50EMA and 50SMA (the lines the app's chart draws; MA-TAG-50EMA, 2026-12-16).
+    The 50EMA is recursive and seeded with the first close like the 21EMA, none before
+    EMA50_MIN_BARS (100) closes.
   - 21EMA = recursive, seeded with the first close, None before EMA_MIN_BARS (63) closes, same
     as the chart line (price_history.EMA_MIN_BARS). Pine seeds with an SMA; the owner's Python
     seeded like this, and measured the two equal after ~70 bars.
@@ -43,7 +45,17 @@ import rmvp
 MA_TAG_BAND_ATR = 0.25   # zone top = MA + this x ATR
 MA_TAG_STOP_ATR = 0.1    # U&R stop = pierce low - this x ATR
 EMA_MIN_BARS = 63        # no 21EMA before this many closes (= price_history.EMA_MIN_BARS)
-MA_TAG_MAS = ("ema21", "sma50")
+# EMA50_MIN_BARS: no 50EMA before this many closes. A first-close seed leaves (1 - 2/51)^n of its
+# weight after n bars: 100 bars -> ~2% (63 bars -> ~8%, fine for the faster 21EMA, too much here).
+# Mirrors SETUP_EMA50_MIN_BARS in docs/index.html.
+EMA50_MIN_BARS = 100
+MA_TAG_MAS = ("ema21", "ema50", "sma50")
+# MA_TAG_PICKS_SESSIONS (MA-TAG-PICKS, 2026-12-16): the Picks/Morning undercut chip looks this many
+# sessions back, today included (ago 0 = the picks date's own bar, 1 = the session before, ...).
+# Written to the DERIVED data/picks/ma_tags_latest.json (key "sessions"); the PWA reads the number
+# from the file. 3 = a reclaim from the last few days, not a week-old one. Mirrors README.
+MA_TAG_PICKS_SESSIONS = 3
+MA_TAGS_JSON_NAME = "ma_tags_latest.json"
 
 
 def ma_series(c) -> dict[str, np.ndarray]:
@@ -53,7 +65,9 @@ def ma_series(c) -> dict[str, np.ndarray]:
     s = np.full(len(c), np.nan)
     for i in range(49, len(c)):
         s[i] = c[i - 49:i + 1].mean()
-    return {"ema21": e, "sma50": s}
+    e50 = rmvp.ema(c, 50)
+    e50[:EMA50_MIN_BARS - 1] = np.nan
+    return {"ema21": e, "ema50": e50, "sma50": s}
 
 
 def ma_tag_events(h, l, c, rule: str = "app") -> list[dict]:
@@ -93,3 +107,42 @@ def ma_tag_events(h, l, c, rule: str = "app") -> list[dict]:
                                 "pierce_low": l[i] if under else None, "stop": None})
             below, max_ex, p_low = 0, None, None
     return sorted(out, key=lambda t: (t["i"], t["ma"]))
+
+
+def picks_ma_tags(bars, date_str, sessions: int = MA_TAG_PICKS_SESSIONS) -> list[dict] | None:
+    """PURE. [(YYYY-MM-DD, high, low, close), ...] oldest first (price_history.ohlc_from_chart) →
+    the app-rule MA tag events on the last `sessions` bars, newest first, each
+    {ago, ma, kind, under, days_below, depth_atr, stop} (floats rounded to 3 dp, None kept).
+    None when the bars don't end ON `date_str` (stale: same rule as atrp_stats) or are empty;
+    [] when nothing fired. Plain touches (kind "tag", not under) are included: the PWA decides
+    what to show."""
+    if not bars or bars[-1][0] != date_str:
+        return None
+    h, l, c = ([b[k] for b in bars] for k in (1, 2, 3))
+    n = len(bars)
+    r3 = lambda v: None if v is None else round(float(v), 3)
+    out = []
+    for e in ma_tag_events(h, l, c):
+        ago = n - 1 - e["i"]
+        if ago < sessions:
+            out.append({"ago": ago, "ma": e["ma"], "kind": e["kind"], "under": e["under"],
+                        "days_below": e["days_below"], "depth_atr": r3(e["depth_atr"]),
+                        "stop": r3(e["stop"])})
+    return sorted(out, key=lambda t: (t["ago"], t["ma"]))
+
+
+def write_ma_tags_json(path, date_str, reads, sessions: int = MA_TAG_PICKS_SESSIONS,
+                       generated_at=None) -> int:
+    """Write the derived artifact (overwritten each run, never appended): only tickers with at
+    least one event. `reads` = {ticker: picks_ma_tags(...) result or None}. Returns the ticker count."""
+    import json
+    from datetime import datetime, timezone
+    from pathlib import Path
+    doc = {
+        "date": date_str,
+        "generated_at": generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "sessions": sessions,
+        "tickers": {t: ev for t, ev in sorted(reads.items()) if ev},
+    }
+    Path(path).write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+    return len(doc["tickers"])

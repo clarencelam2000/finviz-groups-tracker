@@ -53,6 +53,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import yahoo_splits  # noqa: E402
+from rmvp import rmvp_levels  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
     BASKET_TYPE_INDUSTRY, BASKET_TYPE_THEME, MEMBERS_JSON, THEME_MEMBERS_JSON, THEMES_DIR,
@@ -63,9 +64,10 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 5  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 6  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
+#            6: + RMVP pivots (RMVP-SCAN: name fields rmvp, rmvpa, rmvpe, rmvpf)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -159,7 +161,8 @@ MIN_SESSION_PRICED_SHARE = 0.5
 
 # ── Fetch ───────────────────────────────────────────────────────────────────
 def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | None:
-    """PURE. v8 chart payload → DataFrame[close, volume] indexed by ET session date, or None.
+    """PURE. v8 chart payload → DataFrame[close, volume, high, low] indexed by ET session date, or None.
+    high/low are NaN where Yahoo has none (RMVP-SCAN reads them; every other caller ignores them).
 
     Cleaned first (yahoo_splits.clean_chart, SPLIT-ADJ): listed splits Yahoo left unadjusted
     are applied; a bad-data jump (no listed split, no volume) starts the bars after it. When
@@ -172,14 +175,21 @@ def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | No
         q = res["indicators"]["quote"][0]
         ts = res.get("timestamp")
         close, vol = q.get("close"), q.get("volume")
+        hi, lo = q.get("high"), q.get("low")
     except (KeyError, IndexError, TypeError):
         return None
     if not ts or not close or len(ts) != len(close):
         return None
     if not vol or len(vol) != len(ts):
         vol = [None] * len(ts)
+    if not hi or len(hi) != len(ts):
+        hi = [None] * len(ts)
+    if not lo or len(lo) != len(ts):
+        lo = [None] * len(ts)
     df = pd.DataFrame({"close": [np.nan if c is None else float(c) for c in close],
-                       "volume": [np.nan if v is None else float(v) for v in vol]},
+                       "volume": [np.nan if v is None else float(v) for v in vol],
+                       "high": [np.nan if v is None else float(v) for v in hi],
+                       "low": [np.nan if v is None else float(v) for v in lo]},
                       index=_et_dates(ts))
     df = df[~df.index.duplicated(keep="last")].dropna(subset=["close"])
     return df if len(df) else None
@@ -454,7 +464,48 @@ def _r(x, nd=1):
     return None if x is None or pd.isna(x) else round(float(x), nd)
 
 
-def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
+# RMVP-SCAN (2026-12-16, schema 6): per name, the nearest LIVE RMVP pivot (scripts/rmvp.py, the owner's
+# locked spec) that sits ABOVE the last close. Today-only name fields, no per-basket series.
+# RMVP_SCAN_MAX_PCT — names whose close is further than this % under the pivot get no rmvp fields
+# (keeps radar_recent.json small; the PWA's distance choices must stay <= it). Raise to widen the
+# scan, at ~+10 bytes per extra name.
+RMVP_SCAN_MAX_PCT = 5.0
+
+
+def rmvp_flags(bars: dict[str, pd.DataFrame], max_pct: float = RMVP_SCAN_MAX_PCT) -> dict[str, dict | None]:
+    """PURE. Symbol → {"rmvp": % the last close sits under the nearest live pivot above it (1 dp, > 0),
+    "rmvpa": that gap in ATR (abs, 2 dp), "rmvpe": 1 if the pivot is compressed on the 21EMA,
+    "rmvpf": 1 if the coil is still forming (its run ends on the last bar)} or None.
+    None: no live level above the close, a level further than max_pct away, too little data, or a
+    symbol that raised. bars need high/low/close; the last row is the latest session."""
+    out: dict[str, dict | None] = {}
+    for sym, b in bars.items():
+        out[sym] = None
+        try:
+            if b is None or not {"high", "low", "close"} <= set(b.columns):
+                continue
+            hlc = b[["high", "low", "close"]].dropna()
+            if len(hlc) < 30 or hlc.index[-1] != b.index[-1]:
+                continue
+            last = float(hlc["close"].iloc[-1])
+            levels = [lv for lv in rmvp_levels(hlc["high"].to_numpy(), hlc["low"].to_numpy(),
+                                               hlc["close"].to_numpy())
+                      if lv["live"] and lv["price"] > last]
+            if not levels:
+                continue
+            lv = min(levels, key=lambda x: x["price"])
+            pct = (lv["price"] / last - 1) * 100
+            if not (0 < pct <= max_pct) or round(pct, 1) <= 0:
+                continue
+            atr = lv.get("atr_away")
+            out[sym] = {"rmvp": round(float(pct), 1), "rmvpa": None if atr is None else round(float(abs(atr)), 2),
+                        "rmvpe": int(bool(lv["ema21_compressed"])), "rmvpf": int(bool(lv["forming"]))}
+        except Exception as e:  # one bad symbol must not stop the run
+            print(f"::warning::theme_radar: rmvp skipped {sym}: {e}")
+    return out
+
+
+def name_rows(flags: dict[str, pd.DataFrame], d, rmvp: dict | None = None) -> dict[str, list]:
     """PURE. Latest-session facts per ticker, in NAME_FIELDS order.
 
     list: "L" leading, "G" lagging, "M" mediocre, "" when the 150-day EMA isn't ready yet.
@@ -464,6 +515,8 @@ def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
     None when not passing). rs/tt/h52/ttm are null until a name has a year of bars.
     rsl: % below the RS line's 52-week high, exactly 0 only at a high (a near miss is ≤ -0.1, so
     a reader can test rsl === 0); null without a year of line or without the benchmark.
+    rmvp/rmvpa/rmvpe/rmvpf (RMVP-SCAN, schema 6): see rmvp_flags; null for every name when `rmvp`
+    (the rmvp_flags result) is None, and for a name with no live pivot within RMVP_SCAN_MAX_PCT.
     """
     has_rsl = "_rsl" in flags
     out = {}
@@ -483,6 +536,8 @@ def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
                   None if pd.isna(flags["_tt_mask"].at[d, t]) else int(flags["_tt_mask"].at[d, t]),
                   pass_streak(flags["tt"][t][flags["priced"][t]], d),
                   _rsl_field(flags, d, t) if has_rsl else None]
+        f = (rmvp or {}).get(t)
+        out[t] += [f["rmvp"], f["rmvpa"], f["rmvpe"], f["rmvpf"]] if f else [None] * 4
     return out
 
 
@@ -496,7 +551,7 @@ def _rsl_field(flags, d, t):
 
 
 NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh",
-               "ttm", "tts", "rsl"]
+               "ttm", "tts", "rsl", "rmvp", "rmvpa", "rmvpe", "rmvpf"]
 
 
 def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> pd.DataFrame:
@@ -554,7 +609,9 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             out[basket] = row
         payload["baskets"][btype] = out
     if len(dates):
-        payload["names"] = name_rows(flags, dates[-1])
+        last_d = C.index[-1]
+        rb = {s_: b[b.index <= last_d] for s_, b in bars.items() if "high" in b.columns}
+        payload["names"] = name_rows(flags, dates[-1], rmvp_flags(rb))
     return payload
 
 

@@ -565,3 +565,15 @@ committed by `collect_picks.yml`'s `git add data/picks/`), never to a CSV column
 plain facts with no threshold or flag (owner directive 2026-12-05). Outcome studies (research
 only, never app copy): `scripts/analyze_atrp.py` → `knowledge/atrp-regime-study-2026-12.md`,
 and the sensitivity follow-up `knowledge/atrp-sensitivity-2026-12.md`.
+
+**MA-TAG-PICKS (2026-12-16):** the same fetched bars also feed `ma_tags.picks_ma_tags()` (app-rule
+`ma_tag_events` on 21EMA / 50EMA / 50SMA, events within the last `MA_TAG_PICKS_SESSIONS` 3 sessions,
+bars must end ON the picks date like ATRP) via `fetch_price_reads(..., ma_out={})` (no extra
+request; its own try/except, never touches `close_spark`/ATRP). `collect_picks.py` writes the
+DERIVED `data/picks/ma_tags_latest.json` (`write_ma_tags_json`: `{date, generated_at, sessions,
+tickers: {T: [{ago, ma, kind, under, days_below, depth_atr, stop}]}}`, tickers with an event only,
+newest first, floats to 3 dp; overwritten each run, committed by the `git add data/picks/`; not
+fatal). `validate_data.py` JSON-parses it with the other `data/picks/*.json`. Not in
+`check_freshness.STORES` yet (the file doesn't exist until the first picks run; the
+`test_repo_stores_are_known_paths` guard needs it in the repo) — add it after that run. The PWA
+chip: `docs/CLAUDE.md` row `RMVP` / `MA_TAG_*`. Tests: `tests/test_ma_tags_picks.py`.

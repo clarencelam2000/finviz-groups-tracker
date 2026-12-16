@@ -31,6 +31,7 @@ import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+import ma_tags
 import yahoo_splits
 
 # CLOSE_SPARK_BARS — number of trailing daily closes stored in close_spark (incl. the picks
@@ -117,8 +118,13 @@ def fetch_close_sparks(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DE
 
 
 def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DELAY_S,
-                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES):
+                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES, ma_out=None):
     """One Yahoo request per ticker → ({ticker: close_spark}, {ticker: atrp_stats or None}).
+
+    `ma_out` (MA-TAG-PICKS): optional dict that this call fills with {ticker:
+    ma_tags.picks_ma_tags(bars) or None} from the SAME fetched bars (no extra request), for
+    data/picks/ma_tags_latest.json. Its own try/except: a failure there never touches the
+    close_spark or ATRP reads.
 
     `fetch(sym)` is injectable so tests never touch the network. A ticker that fetched
     fine but came back stale/short counts as a success for the circuit breaker (the
@@ -150,10 +156,18 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
                     print(f"  [warn] {t}: bad-data jump on {info['cut']['date']} "
                           f"({info['cut']['from']:.4g} → {info['cut']['to']:.4g}, no split listed, "
                           f"no volume behind it); ATRP/close_spark read only the bars since")
-                atrp[t] = atrp_stats(ohlc_from_chart(payload, date_str), date_str)
+                ohlc = ohlc_from_chart(payload, date_str)
+                atrp[t] = atrp_stats(ohlc, date_str)
             except Exception as exc:
                 print(f"  [warn] atrp read failed for {t}: {exc}")
                 atrp[t] = None
+                ohlc = None
+            if ma_out is not None:
+                try:
+                    ma_out[t] = ma_tags.picks_ma_tags(ohlc, date_str) if ohlc else None
+                except Exception as exc:
+                    print(f"  [warn] ma tag read failed for {t}: {exc}")
+                    ma_out[t] = None
         if delay_s and i < len(unique) - 1:
             time.sleep(delay_s)
     if consecutive >= max_consecutive_failures:

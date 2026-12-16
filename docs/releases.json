@@ -1,18 +1,18 @@
 {
-  "current": "2026.12.16.3",
+  "current": "2026.12.16.5",
   "releases": [
     {
-      "version": "2026.12.16.3",
+      "version": "2026.12.16.5",
       "date": "2026-12-16",
-      "title": "RS line highs, benchmarks and 21EMA",
+      "title": "RMVP scan, RS line highs, 50EMA tags",
       "tag": "feature",
       "tab": "themes",
       "notes": [
-        "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price (blue dot on chips).",
-        "Picks: rows, Morning and Watch cards show RS line high or RS high before price when the stock's RS line vs SPY is at a 52-week high.",
+        "Themes: Leaders screens RS-line highs and stocks Under RMVP pivot (within 2/3/5%, on 21EMA); the ETF board sorts by RS line.",
+        "Picks: rows and Morning cards show RS line highs and a chip for a 21EMA, 50EMA or 50MA undercut or U&R in the last 3 sessions.",
         "Today: the Trend template line counts RS-line highs market-wide and how many came before price.",
-        "Lookup: the RS strip marks highs before price in blue, draws its 21EMA, and can measure vs the sector or group ETF (tap SPY).",
-        "Themes: the ETF board marks each ETF's RS line vs SPY (above its 21EMA, at a 1-year high) and can sort by it.",
+        "Lookup: the RS strip marks highs before price in blue, draws its 21EMA, and measures vs the sector or group ETF (tap SPY).",
+        "Lookup: charts draw a 50EMA (rose) with its tags; \"Radar today\" shows a stock's RMVP gap, in ATR.",
         "Positions: Details shows each trade vs SPY since entry (the stock's return, SPY's, and the gap)."
       ]
     },

@@ -28,7 +28,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [cases] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const grab = f => { const i = src.indexOf('\n    function ' + f + '('); return src.slice(i, src.indexOf('\n    }\n', i) + 7); };
 const a = src.indexOf('    const RMVP = {'), b = src.indexOf('    const _overlayCache');
-const code = src.match(/\n    const SETUP_EMA_MIN_BARS = [^\n]*/)[0] + '\n' + grab('_setupSma') + grab('_setupEmaSeries')
+const code = src.match(/\n    const SETUP_EMA_MIN_BARS = [^\n]*/)[0] + src.match(/\n    const SETUP_EMA50_MIN_BARS = [^\n]*/)[0] + '\n' + grab('_setupSma') + grab('_setupEmaSeries')
   + src.slice(a, b) + ';({ rmvpLevels, maTagEvents })';
 const api = eval(code);
 console.log(JSON.stringify(cases.map(bars => ({ lv: api.rmvpLevels(bars, null), lv2: api.rmvpLevels(bars), tags: api.maTagEvents(bars) }))));
@@ -53,7 +53,7 @@ CASES = [(t, n) for t in sorted(BARS) for n in (260, 230, 200, 150)]
 def test_python_and_js_agree_on_real_bars():
     cases = [_cut(BARS[t], n) for t, n in CASES]
     js = _js(cases)
-    n_lv = n_tag = n_under = 0
+    n_lv = n_tag = n_under = n_e50 = 0
     for (t, n), b, out in zip(CASES, cases, js):
         for key, mx in (("lv", None), ("lv2", rmvp.RMVP_MAX_LEVELS)):
             py = rmvp.rmvp_levels(b["h"], b["l"], b["c"], max_levels=mx)
@@ -72,11 +72,13 @@ def test_python_and_js_agree_on_real_bars():
         for p, j in zip(py_t, out["tags"]):
             n_tag += 1
             n_under += p["under"]
+            n_e50 += p["ma"] == "ema50"
             if p["kind"] == "ur":
                 assert p["depth_atr"] == pytest.approx(j["depthAtr"]) and p["stop"] == pytest.approx(j["stop"])
             elif p["under"]:
                 assert p["depth_atr"] == pytest.approx(j["depthAtr"]) and p["pierce_low"] == j["pierceLow"]
     assert n_lv > 50 and n_tag > 50 and n_under > 10   # the fixture exercises both reads + undercuts
+    assert n_e50 > 10   # MA-TAG-50EMA: the 50EMA tags agree too
 
 
 def _bars(h, l, c):
@@ -125,7 +127,7 @@ def test_ma_tag_and_undercut_rally():
     h = [100.5] * 70; l = [99.5] * 70; c = [100.0] * 70
     h += [99.6, 99.4, 100.6]; l += [98.8, 98.5, 100.01]; c += [99.0, 98.9, 100.5]
     ev = [e for e in ma_tags.ma_tag_events(h, l, c) if e["i"] == 72]
-    assert {e["ma"] for e in ev} == {"ema21", "sma50"}
+    assert {e["ma"] for e in ev} == {"ema21", "sma50"}   # no 50EMA before EMA50_MIN_BARS (100) closes
     assert all(e["kind"] == "ur" and e["days_below"] == 2 for e in ev)
     e = next(x for x in ev if x["ma"] == "sma50")
     assert e["pierce_low"] == pytest.approx(98.5)
@@ -176,3 +178,15 @@ console.log(JSON.stringify([
 """
     r = subprocess.run(["node", "-e", js, str(HTML)], capture_output=True, text=True, check=True)
     assert json.loads(r.stdout) == [True, False, False, True]
+
+
+def test_ema50_has_no_value_before_min_bars_and_tags_after():
+    assert ma_tags.EMA50_MIN_BARS == 100 and "ema50" in ma_tags.MA_TAG_MAS
+    c = [100.0] * 130
+    m = ma_tags.ma_series(c)["ema50"]
+    assert np.isnan(m[:99]).all() and m[99] == pytest.approx(100.0)
+    h = [100.5] * 120; l = [99.5] * 120; c = [100.0] * 120
+    h += [99.6, 100.6]; l += [98.8, 99.7]; c += [99.0, 100.5]
+    ev = [e for e in ma_tags.ma_tag_events(h, l, c) if e["i"] == 121]
+    assert {e["ma"] for e in ev} == {"ema21", "ema50", "sma50"}
+    assert [e["ma"] for e in ev] == sorted(e["ma"] for e in ev)

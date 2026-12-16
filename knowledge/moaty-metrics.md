@@ -817,6 +817,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   21EMA at the coil's end.
 - **Limits:** a reconstruction, not Deepvue's formula (calibrated to 7 Deepvue screenshots). One
   year of Yahoo bars, so a coil older than that can't show.
+- **Leaders scan (RMVP-SCAN, 2026-12-16, radar schema 6):** `theme_radar.rmvp_flags()` runs the same
+  `rmvp_levels` on each radar stock's 2 years of Yahoo bars and keeps the nearest LIVE level above the
+  last close: `rmvp` = % the close sits under it, `rmvpa` = that gap in ATR, `rmvpe` = 1 when the level
+  is within 0.5 ATR of the 21EMA at the coil's end, `rmvpf` = 1 while the coil's last tight bar is today.
+  Stocks further than `RMVP_SCAN_MAX_PCT` (5) under the level carry none. Themes → Leaders shows them
+  as "Under RMVP pivot" (within 2/3/5%) and "on 21EMA". Today only, no history. Facts, no verdict.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
 ## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
@@ -832,5 +838,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   back above) and left undercut-and-hold days unmarked; it marked 2 of 1,370 entry days of the picks
   study's best setup (uar5_ema21). The owner's 0.25–1.0 ATR "unproven" trigger band no longer
   weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
-- **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
-- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
+- **Lines:** 21EMA (sky), 50EMA (rose, MA-TAG-50EMA 2026-12-16) and 50SMA (amber), the lines the
+  chart draws. The 50EMA is recursive, seeded with the first close, none before 100 closes
+  (`EMA50_MIN_BARS`: the seed keeps ~2% weight after 100 bars, ~8% after 63).
+- **Picks / Morning chip (MA-TAG-PICKS, 2026-12-16):** the EOD picks run reads the same Yahoo bars
+  it already fetches for ATRP, keeps events from the last 3 sessions (`MA_TAG_PICKS_SESSIONS`) in
+  the derived `data/picks/ma_tags_latest.json`, and the app shows one chip per stock: a U&R first,
+  else the latest undercut; plain touches are not shown. Facts only (MA, how long ago, depth, days
+  below, stop in the tooltip).
+- **Limits:** daily bars on the last close; an intraday undercut is not in the file.
+- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue), 50EMA (rose) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below."
