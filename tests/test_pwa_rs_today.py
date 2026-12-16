@@ -28,7 +28,7 @@ const input = JSON.parse(process.argv[2]);
 const state = { taxonomy: null };
 const RSL = input.rsl || {};
 const pickRsLine = t => RSL[t] || null;
-const [passes, norm, count, vs, vsRow, PICK_FILTER_RSL] = eval(
+const [passes, norm, count, vs, vsRow, PICK_FILTER_RSL, multi] = eval(
     grab('function _pPct', 'function _pCapB').replace(/\n    function _pCapB[\s\S]*/, '')
   + grab('const LAUNCH_NEAR_HIGH_PCT', '// ── Guide')
   + grab('function launchIsTight', '    function _pCapB')
@@ -39,7 +39,8 @@ const [passes, norm, count, vs, vsRow, PICK_FILTER_RSL] = eval(
   + grab('const PICK_FILTERS_KEY', '    function loadPickFilters')
   + grab('function vsSpyToday', '    // The EOD benchmark')
   + grab('function vsSpyTodayRow', '    function pickIndustryTemplate')
-  + ';[passesPickFilters, normalizePickFilters, pickFiltersActiveCount, vsSpyToday, vsSpyTodayRow, PICK_FILTER_RSL]');
+  + grab('function vsSpyMulti', '    // Card row')
+  + ';[passesPickFilters, normalizePickFilters, pickFiltersActiveCount, vsSpyToday, vsSpyTodayRow, PICK_FILTER_RSL, vsSpyMulti]');
 const out = { cases: {}, vs: {}, rows: {} };
 for (const [k, c] of Object.entries(input.cases || {})) {
   const f = norm(c.f);
@@ -47,6 +48,10 @@ for (const [k, c] of Object.entries(input.cases || {})) {
 }
 for (const [k, c] of Object.entries(input.vs || {})) out.vs[k] = vs(c[0], c[1], c[2]);
 for (const [k, v] of Object.entries(input.rows || {})) out.rows[k] = vsRow(v);
+out.multi = {};
+for (const [k, c] of Object.entries(input.multi || {})) out.multi[k] = multi(c[0], c[1]);
+out.normDefault = norm({});
+out.normBadTf = norm({ vsSpyTf: 'year' });
 out.norm = norm({ rsl: ['high', 'bogus', 'lead'], minVsSpy: '-1.5' });
 out.labels = PICK_FILTER_RSL;
 console.log(JSON.stringify(out));
@@ -105,10 +110,10 @@ def test_rs_line_filter_high_includes_before_price_lead_only_lead():
 
 def test_min_vs_spy_filter_allows_negative_floor_and_hides_missing():
     out = _run(cases={
-        "above": {"row": {"_vsSpy": 1.5}, "f": {"minVsSpy": 1}},
-        "below": {"row": {"_vsSpy": 0.5}, "f": {"minVsSpy": 1}},
-        "neg_floor": {"row": {"_vsSpy": -0.4}, "f": {"minVsSpy": -0.5}},
-        "missing": {"row": {"_vsSpy": None}, "f": {"minVsSpy": -10}},
+        "above": {"row": {"_vsSpy": 1.5}, "f": {"minVsSpy": 1, "vsSpyTf": "day"}},
+        "below": {"row": {"_vsSpy": 0.5}, "f": {"minVsSpy": 1, "vsSpyTf": "day"}},
+        "neg_floor": {"row": {"_vsSpy": -0.4}, "f": {"minVsSpy": -0.5, "vsSpyTf": "day"}},
+        "missing": {"row": {"_vsSpy": None}, "f": {"minVsSpy": -10, "vsSpyTf": "day"}},
         "off": {"row": {}, "f": {}},
     })
     c = out["cases"]
@@ -138,3 +143,36 @@ def test_morning_vs_spy_sort_is_highest_first_and_no_read_last():
     res = subprocess.run(["node", "-e", _SORT_HARNESS, str(INDEX), json.dumps(es)],
                          capture_output=True, text=True, check=True)
     assert json.loads(res.stdout) == ["C", "B", "D", "A", "E"]
+
+
+def test_vs_spy_filter_window_defaults_to_1m_and_reads_its_own_field():
+    """RS-TF (owner 2026-12-16): the vs SPY filter reads 1M by default; 1D/1W on request."""
+    row = {"_vsSpy": 3.0, "_vsSpyW": -1.0, "_vsSpyM": 0.5}
+    out = _run(cases={
+        "default_month_pass": {"row": row, "f": {"minVsSpy": 0}},
+        "default_month_fail": {"row": row, "f": {"minVsSpy": 1}},
+        "week_fail": {"row": row, "f": {"minVsSpy": 0, "vsSpyTf": "week"}},
+        "day_pass": {"row": row, "f": {"minVsSpy": 2, "vsSpyTf": "day"}},
+        "month_missing": {"row": {"_vsSpy": 5}, "f": {"minVsSpy": -10}},
+        "tf_only": {"row": {}, "f": {"vsSpyTf": "week"}},
+    })
+    c = out["cases"]
+    assert c["default_month_pass"]["pass"] and not c["default_month_fail"]["pass"]
+    assert not c["week_fail"]["pass"] and c["day_pass"]["pass"]
+    assert not c["month_missing"]["pass"]
+    assert c["tf_only"]["pass"] and c["tf_only"]["active"] == 0, "the window alone is not a filter"
+    assert out["normDefault"]["vsSpyTf"] == "month" and out["normBadTf"]["vsSpyTf"] == "month"
+
+
+def test_vs_spy_multi_is_perf_minus_spy_on_the_same_date():
+    spy = {"date": "2026-12-15", "week": -2.0, "month": 1.5}
+    out = _run(multi={
+        "ok": [{"date": "2026-12-15", "Perf Week": "1.0%", "Perf Month": "4.5%"}, spy],
+        "other_date": [{"date": "2026-12-12", "Perf Week": "1", "Perf Month": "1"}, spy],
+        "blank": [{"date": "2026-12-15", "Perf Week": "", "Perf Month": "-"}, spy],
+        "no_spy": [{"date": "2026-12-15", "Perf Month": "1"}, None],
+    })["multi"]
+    assert out["ok"]["_vsSpyW"] == pytest.approx(3.0) and out["ok"]["_vsSpyM"] == pytest.approx(3.0)
+    assert out["other_date"] == {"_vsSpyW": None, "_vsSpyM": None}
+    assert out["blank"] == {"_vsSpyW": None, "_vsSpyM": None}
+    assert out["no_spy"] == {"_vsSpyW": None, "_vsSpyM": None}

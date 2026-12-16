@@ -118,7 +118,7 @@ def test_normalize_drops_bad_values_and_unknown_chips():
     assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "maxExt20": None,
                  "maxExt50": None, "minFocus": None, "priceMin": None, "priceMax": None,
                  "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"],
-                 "rsl": [], "minVsSpy": None}
+                 "rsl": [], "minVsSpy": None, "vsSpyTf": "month"}
 
 
 def _earn_in(days):
