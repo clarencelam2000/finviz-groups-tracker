@@ -758,7 +758,10 @@ When you ship a user-facing change, do **all three** of these in the same PR:
 2. **Update** the top-level `current` to the new `version` (this drives the unseen-update
    dot). `tests/test_guide_releases.py` asserts `current === releases[0].version`.
 3. **Bump** `CACHE` in `docs/sw.js` (e.g. `finviz-v10` → `v11`) so the new shell +
-   `releases.json` aren't served from a stale cache.
+   `releases.json` aren't served from a stale cache. It must end up above the default branch's
+   number, and `current` above default's `current` (`check_pr_guards.py`): another PR that bumped
+   to the same number merges with no conflict and no bump. `python3 scripts/dev/merge_drivers.py
+   sync` fixes both when you bring default in (MERGE-DRIVERS, OPS.md § 3b).
 
 > **Hard rule:** code change + `releases.json` entry + `sw.js` cache bump must all land in the
 > same PR. Splitting them across PRs creates gaps where the feature ships with a stale cache,
