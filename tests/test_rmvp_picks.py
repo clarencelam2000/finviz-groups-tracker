@@ -184,18 +184,18 @@ const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 
 const a = s.indexOf('    // ── RMVP-PICKS (2026-12-16)'), b = s.indexOf('    // atrpFor(ticker)');
 if (a < 0 || b < 0) throw new Error('block');
 const [fn, args, data] = JSON.parse(process.argv[2]);
-const state = { rmvpData: data, picksData: (JSON.parse(process.argv[2])[3] || null) };
+const state = { rmvpData: data, picksData: (JSON.parse(process.argv[2])[3] || null), pickFilters: (JSON.parse(process.argv[2])[4] || null) };
 const ecd = s.match(/const EARNINGS_CAUTION_DAYS\s*= [^;]+;/)[0];
 const api = eval(ecd + grabFn('escapeHtml') + grabFn('posFmtDate') + grabFn('pickLevelsText') + s.slice(a, b)
-  + ';({rmvpFor, rmvpNearest, rmvpAwayText, rmvpChipHtml, rmvpRowsHtml, pickLevelsText})');
+  + ';({rmvpFor, rmvpNearest, rmvpAwayText, rmvpChipHtml, rmvpRowsHtml, pickLevelsText, rmvpFilterDist})');
 console.log(JSON.stringify(api[fn](...args)));
 """
 
 
-def _js(fn, *args, data=None, picks=None):
+def _js(fn, *args, data=None, picks=None, filters=None):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args), data, picks])],
+    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args), data, picks, filters])],
                        capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
 
@@ -256,3 +256,31 @@ def test_a_file_older_than_the_picks_is_ignored():
     assert _js("rmvpChipHtml", "AAA", data=data, picks=[{"date": "2026-12-15"}])
     assert _js("rmvpChipHtml", "AAA", data=data, picks=[{"date": "2026-12-16"}]) == ""
     assert _js("rmvpFor", "AAA", data=data, picks=[{"date": "2026-12-14"}])["date"] == "2026-12-15"  # newer is fine
+
+
+# RMVP-FILTER: rmvpNearest's side option, the chip following the filter, rmvpFilterDist.
+def test_nearest_by_side():
+    lv = [_L(110, 10, 2.0), _L(103, 3, 0.6), _L(99, -1, -0.2)]
+    assert _js("rmvpNearest", lv, None, None, "under")["L"]["p"] == 103
+    assert _js("rmvpNearest", lv, None, None, "over")["L"]["p"] == 99
+    assert _js("rmvpNearest", lv, None, None, "abs")["L"]["p"] == 99
+    assert _js("rmvpNearest", [_L(103, 3, 0.6)], None, None, "over") is None
+    assert _js("rmvpNearest", lv)["L"]["p"] == 103, "no side = nearest above first, as before"
+
+
+def test_chip_follows_the_rmvp_filter():
+    data = {"date": "2026-12-15", "tickers": {"AAA": [_L(103, 3, 0.6), _L(99, -1, -0.2)]}}
+    assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", data=data)
+    assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": None, "rmvpSide": "over"})
+    assert "−0.2 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": 0.5, "rmvpSide": "over"})
+    assert "−0.2 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": 0.5, "rmvpSide": "any"})
+    assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": 0.5, "rmvpSide": "under"})
+
+
+def test_filter_dist():
+    lv = [_L(103, 3, 0.6), _L(99, -1, -0.2), {"p": 0, "low": 0}]
+    assert _js("rmvpFilterDist", lv, None, None, "any") == pytest.approx(0.2)
+    assert _js("rmvpFilterDist", lv, None, None, "under") == pytest.approx(0.6)
+    assert _js("rmvpFilterDist", lv, 100, 2, "under") == pytest.approx(1.5)   # live price: (103-100)/2
+    assert _js("rmvpFilterDist", lv, 104, 2, "under") is None                 # both levels now below
+    assert _js("rmvpFilterDist", [], 100, 2, "any") is None
