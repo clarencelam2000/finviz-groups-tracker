@@ -7,7 +7,7 @@
 ## Board
 
 ### 🔴 Backlog
-- **NAV-HISTORY-VIEWS** (idea) — carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
+- ~~**NAV-HISTORY-VIEWS**~~ — ✅ (2026-12-16, `claude/funny-noether-svppug`): `#themes/leaders`, `#picks/focus`, `#morning/watchlist`; Back steps between them. Was: carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **SINCE-LAST-PICKS** (idea) — add Picks to the Since-you-last-looked card (tickers new to the picks since that date). Needs the monthly picks history file (`data/picks/history/`), one extra fetch; display only.
 - **MORNING-LIVE** (idea, ask owner first) — a "Check now" button on Morning that refreshes each card's price / Vs trigger from worker `/bars` between the 10:05 and 15:30 reads (display only; status stays the server's). Cost: ~60 Yahoo calls through the worker per tap (edge-cached 15 min).
 - ~~**RMVP-PICKS**~~ — ✅ (PR on `claude/relaxed-sagan-ms7eml`, 2026-12-16): picks run writes DERIVED `data/picks/rmvp_latest.json` (`price_history.rmvp_read`, live levels); Picks row chip `RMVP ±N ATR`, expanded-card + Morning rows, Focus levels column + Copy line. Levels equal the Lookup chart's on 6 tickers.

@@ -1,15 +1,15 @@
 {
-  "current": "2026.12.16.9",
+  "current": "2026.12.16.10",
   "releases": [
     {
-      "version": "2026.12.16.9",
+      "version": "2026.12.16.10",
       "date": "2026-12-16",
       "title": "Since you last looked, Back button, RMVP on Picks",
       "tag": "feature",
       "tab": "today",
       "notes": [
         "Today: Since you last looked shows what changed since your last visit: SPY, the tape, top 10 industries in and out, climbers.",
-        "Back and Forward: the installed app has ‹ › buttons (hold ‹ for history); Back closes an open sheet; …/#lookup/NVDA links open.",
+        "Back and Forward: ‹ › buttons in the installed app (hold ‹ for history); Back also steps between Themes, Picks and Morning views.",
         "Picks: Focus lists each stock once and has Next-session levels: trigger, stop, risk in ATR and %, Copy levels.",
         "Picks and Morning: an RMVP chip and card row show the nearest live pivot in ATRs; Filters keep names within N ATR of one.",
         "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
