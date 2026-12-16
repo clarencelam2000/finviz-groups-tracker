@@ -773,6 +773,8 @@ class TestSelectorRegistry:
             # active 2026-12-08.
             "v5": "5c4df77dbcb4297c9065d86333c8d386b3aa3c9eb71d80737978cd0c05d46351",
             "v6": "b50d87366176b90344aa99037a8fe91aa63225d2d8eb05a3fb137a23126b53e1",
+            # v7 frozen when v8 (top_rs asks for 30, keeps 20) became active 2026-12-17.
+            "v7": "cacc601f21f77699ec54573a54af8c984b4ee3703ed04e929765267146e28c16",
         }
         for v in self._load()["versions"]:
             if v["version"] == SELECTOR_VERSION:

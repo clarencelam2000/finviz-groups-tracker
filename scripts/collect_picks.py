@@ -59,6 +59,7 @@ from picks_config import (
     GLOBAL_FETCH_CAP,
     PAGE_DELAY_S,
     TOP_RS_SLOTS,
+    TOP_RS_REQUEST,
     TOP_RS_MIN_DOLLAR_VOL_M,
     TOP_RS_NEAR_HIGH_PCT,
     TOP_RS_SMA50_BIT,
@@ -381,6 +382,21 @@ def select_top_rs(radar: dict, date_str: str, slots: int = TOP_RS_SLOTS) -> tupl
     return picked, f"{len(picked)} of {len(cands)} candidates (radar {last}, lag {lag})"
 
 
+def top_rs_alert(radar: dict | None, date_str: str, picked: list, note: str) -> str | None:
+    """PURE. A GitHub ::warning:: line for the run log when top_rs was skipped, or ranked on a
+    radar more than one session old (normal is 1: the radar runs after picks). None otherwise.
+    Annotations show on the run page; a plain print does not (RADAR-NO-REWIND, 2026-12-16)."""
+    if not picked:
+        return f"::warning::top_rs bucket skipped: {note}"
+    try:
+        lag = sessions_between(radar["dates"][-1], date_str)
+    except (KeyError, TypeError, IndexError):
+        return None
+    if lag > 1:
+        return f"::warning::top_rs ranked on RS from {lag} sessions back (radar {radar['dates'][-1]})"
+    return None
+
+
 def build_ticker_list_url(config: dict, tickers: list, offset: int = 1) -> str:
     """The `wide` block (same 84 columns and base filters as the group scrape) filtered to a
     ticker list with `t=` instead of an industry. offset = &r= (1-based)."""
@@ -392,22 +408,26 @@ def build_ticker_list_url(config: dict, tickers: list, offset: int = 1) -> str:
 
 
 def build_top_rs_rows(date_str, collected_at, picked: list, scraped_rows: list, finviz_cols,
-                      deltas_latest: "pd.DataFrame | None"):
+                      deltas_latest: "pd.DataFrame | None", slots: int = TOP_RS_SLOTS):
     """PURE. Scraped top_rs stock rows → picks rows (list_category top_rs).
 
     group = the stock's Finviz Industry; grp_* = that industry's deltas row (grp_rank_basis
     'rs_rating', grp_category_rank = the stock's RS rank in the bucket). A stock whose industry
     has no deltas row keeps blank grp_* fields. Tickers not in `picked` are dropped (the
-    screener echoes only requested tickers, but be strict)."""
+    screener echoes only requested tickers, but be strict). `picked` may hold more candidates
+    than `slots` (TOP_RS_REQUEST, v8): only the `slots` best-ranked that came back are kept."""
     rank = {p["ticker"]: p["rank"] for p in picked}
+    back = sorted({s.get("Ticker", "") for s in scraped_rows if s.get("Ticker", "") in rank}, key=rank.get)
+    keep = set(back[:slots])
     by_name = {}
     if deltas_latest is not None and len(deltas_latest):
         by_name = {r["name"]: r for r in deltas_latest.to_dict("records")}
     out = []
     for stock in scraped_rows:
         ticker = stock.get("Ticker", "")
-        if not ticker or ticker not in rank:
+        if not ticker or ticker not in keep:
             continue
+        keep.discard(ticker)  # one row per ticker
         group = stock.get("Industry", "") or ""
         sel = {"list_category": TOP_RS_CATEGORY, "selector_version": SELECTOR_VERSION, "group": group}
         drow = by_name.get(group)
@@ -901,10 +921,11 @@ def main():
 
     # top_rs (v7): stock-level bucket from the radar file (the session before, normally).
     radar = load_radar()
-    top_rs, top_rs_note = select_top_rs(radar, date_str) if radar else ([], "radar file missing")
+    top_rs, top_rs_note = select_top_rs(radar, date_str, TOP_RS_REQUEST) if radar else ([], "radar file missing")
     print(f"  top_rs: {top_rs_note}")
-    if not top_rs:
-        print(f"  WARNING top_rs bucket skipped: {top_rs_note}")
+    alert = top_rs_alert(radar, date_str, top_rs, top_rs_note)
+    if alert:
+        print(alert)
 
     # Unique groups in priority order (first appearance order in selections).
     seen = set()
@@ -1074,7 +1095,8 @@ def main():
     print("\n=== Scrape summary ===")
     print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
     print(f"  groups scraped with rows: {len(validated_groups)}")
-    print(f"  top_rs rows: {len(top_rs_new)} of {len(top_rs)} requested ({top_rs_pages} page(s))")
+    print(f"  top_rs rows: {len(top_rs_new)} kept (of {len(top_rs)} requested, "
+          f"slots {TOP_RS_SLOTS}; {top_rs_pages} page(s))")
     print(f"  picks rows appended: {appended}  picks_latest rows: {latest_count}")
     if suspect_slugs:
         print(f"  WARNING suspect slugs (0 rows): {suspect_slugs}")
