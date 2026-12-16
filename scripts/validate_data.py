@@ -214,7 +214,8 @@ def check_latest_slice(latest: pd.DataFrame, history: pd.DataFrame) -> list[str]
 
 # Per-session arrays in radar_recent.json / radar_waves.json (scripts/theme_radar.py COUNT_KEYS
 # + n, lead_n, idx). Add a key here when theme_radar.py adds a dated series.
-RADAR_SERIES_KEYS = ("n", "lead_n", "tt_n", "burst", "lead", "lag", "bonde", "surge", "tt", "nh", "idx")
+RADAR_SERIES_KEYS = ("n", "lead_n", "tt_n", "burst", "lead", "lag", "bonde", "surge", "tt", "nh", "idx",
+                     "rsl", "rslp")
 
 
 def check_radar_shape(label: str, obj: dict) -> list[str]:
