@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
-FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext"]
+FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext", "chartPivotsInView"]
 CONSTS = ["SETUP_EMA_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS", "RS_LINE_EMA"]
 
 _HARNESS = r"""
@@ -173,3 +173,20 @@ def test_rs_bench_pick_and_cycle():
     assert _js("rsBenchNext", ch, "spy") == "group"
     assert _js("rsBenchNext", ch, "group") == "spy"
     assert _js("rsBenchNext", [], "group") == "spy"
+
+
+def _lvl(price, run_start, freeze=None, live=False):
+    return {"price": price, "runStart": run_start, "freeze": freeze, "live": live}
+
+
+def test_chart_pivots_old_frozen_level_does_not_stretch_the_range():
+    # RMVP-CHART-RANGE: window starts at bar 100 of 200; candles span 50..60.
+    levels = [_lvl(90, 40, freeze=120),            # frozen, coil before the window, far above
+              _lvl(58, 50, freeze=130),            # frozen, coil before the window, inside range
+              _lvl(65, 150, freeze=170),           # frozen, coil inside the window
+              _lvl(61, 180, live=True),            # live
+              _lvl(30, 10, freeze=60)]             # ended before the window
+    r = _js("chartPivotsInView", levels, 100, 200, 50, 60)
+    assert (r["lo"], r["hi"]) == (50, 65)
+    assert sorted(L["price"] for L in r["piv"]) == [58, 61, 65]
+    assert _js("chartPivotsInView", None, 0, 10, 1, 2) == {"piv": [], "lo": 1, "hi": 2}

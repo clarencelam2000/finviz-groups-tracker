@@ -75,6 +75,11 @@ and leave the screens), so it can't supply the closes either.
   never a gate or sizing formula. Defensive features are judged on pain metrics (MAE, stop-out
   rate, drawdown avoided), never on average forward return. *Not built in this app.*
 
+- **MA tag includes undercuts — Ruled 2026-12-16.** An undercut-and-reclaim counts as a tag:
+  the chart's tag allows the day's Low under the 21EMA/50MA if it closes back above (owner merged
+  PR #564 as is after seeing 2.5–3× more markers). Upper bound kept (gap-up above MA + 0.25 ATR
+  is not a tag). `scripts/ma_tags.py` `rule="app"`; `knowledge/rmvp-tune-study-2026-12.md`.
+
 ## Do-not-build list
 
 - **IWM/SPY regime ratio** as a process input — owner: "it's not my process" (Sep 24 2026).
@@ -91,9 +96,6 @@ and leave the screens), so it can't supply the closes either.
 
 ## Open questions (not ruled — don't decide them silently)
 
-- **MA "tag" definition.** Muse's code required the day's low to stay at/above the MA for a "tag";
-  the owner's model is that an undercut-and-reclaim always counts as a tag (symmetric). Matters
-  only if the app ever labels tags.
 - **Muse's intraday triggers** (prev-day-high break, 30-min pivot, opening-range high, MA
   undercut-and-reclaim on 5-min bars, 6/20 cross, VWAP reclaim) — not portable: the app has no
   5-minute bars. Revisit only if intraday data is added.

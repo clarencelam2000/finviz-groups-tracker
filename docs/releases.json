@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.16.2",
+  "current": "2026.12.16.3",
   "releases": [
     {
-      "version": "2026.12.16.2",
+      "version": "2026.12.16.3",
       "date": "2026-12-16",
       "title": "RS line highs, benchmarks and 21EMA",
       "tag": "feature",
@@ -41,7 +41,7 @@
         "Themes: new ETFs view ranks ~200 ETFs by 1W/1M/3M return with rank change, 21EMA/50/200-day flags, % off high and vs SPY.",
         "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
-        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, your RMVP pivots and MA tags. Yahoo splits fixed.",
+        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, RMVP pivots, MA tags incl. undercuts. Splits fixed.",
         "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
         "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
       ]

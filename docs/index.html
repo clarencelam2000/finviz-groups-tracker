@@ -1374,8 +1374,8 @@
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops extending after a close 1.5 average ranges above it, or 1 below the coil low. Levels within 0.3% merge. The 2 most recent show; stale after 65 sessions."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
-          oneLiner: "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally).",
-          detail: ["Tag: low between the MA and 0.25 ATR above it, close above the MA. Your locked tag spec (Oct 5).", "U&R: depth = deepest low under the MA in those days, in ATR; stop = that low − 0.1 ATR. Solid when 0.25–1.0 ATR deep (your trigger band, marked unproven), faint outside it. Tap a day to read it."] },
+          oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
+          detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
         { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
           oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
           detail: ["Return = close to close over 1W, 1M or 3M; rank 1 = best in the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening.", "RS = its RS line vs SPY above (green) or below (red) its 21EMA. ● = that line at a 1-year high; blue = before price."] },
@@ -8375,14 +8375,16 @@
       maxLevels: 2, staleBars: 65, compressAtr: 0.5,
     };
     RMVP.widthK = RMVP.tight / Math.sqrt(RMVP.gaugeBars);
-    // MA tag (owner spec locked 2026-10-05): on a closed daily bar, Low within [MA, MA + 0.25 ATR]
-    // and Close above the MA. U&R = a tag after ≥ 1 close below that MA; depth = deepest
-    // (MA − Low) over those sessions ÷ ATR on the tag day; stop = lowest Low − 0.1 ATR.
-    // MA_TAG_PIERCE — the owner's U&R trigger band in ATR (marked "unproven, tune from data"):
-    // inside it the U&R marker is solid, outside it faint. Charted MAs only: 21EMA, 50MA.
+    // MA tag (owner spec locked 2026-10-05, minus its lower bound: MA-TAG-UNDERCUT 2026-12-15):
+    // on a closed daily bar, Low at or below MA + 0.25 ATR (it may trade under the MA) and Close
+    // above the MA. U&R = such a bar after ≥ 1 close below that MA; depth = deepest (MA − Low)
+    // over those sessions and the reclaim bar ÷ ATR on that bar; stop = lowest Low − 0.1 ATR.
+    // A plain tag whose Low went under the MA is an "undercut". A gap-up close back above that
+    // never reaches the zone is not a U&R (owner's rule). The locked rule (Low ≥ MA) marked 2 of
+    // 1,370 entry days of the picks study's best setup; see knowledge/rmvp-tune-study-2026-12.md.
+    // Charted MAs only: 21EMA, 50MA.
     const MA_TAG_BAND_ATR = 0.25;
     const MA_TAG_STOP_ATR = 0.1;
-    const MA_TAG_PIERCE = [0.25, 1.0];
     // CHART_OVERLAYS_KEY — which of the two overlays (pivots, tags) the trader has on; default both.
     const CHART_OVERLAYS_KEY = 'fvt_chart_overlays_v1';
 
@@ -8478,8 +8480,9 @@
       });
     }
 
-    // maTagEvents(bars): pure. → [{ i, ma: 'ema21'|'sma50', kind: 'tag'|'ur', daysBelow,
-    // depthAtr, pierceLow, stop }] in bar order. A U&R bar is reported once, as 'ur'.
+    // maTagEvents(bars): pure. → [{ i, ma: 'ema21'|'sma50', kind: 'tag'|'ur', under, daysBelow,
+    // depthAtr, pierceLow, stop }] in bar order. A U&R bar is reported once, as 'ur'. Twin of
+    // scripts/ma_tags.py ma_tag_events(rule="app"). depthAtr on a tag = how far under (undercut only).
     // 21EMA follows the chart's line (none before SETUP_EMA_MIN_BARS closes).
     function maTagEvents(bars) {
       const { h, l, c } = _barsHLC(bars);
@@ -8496,10 +8499,14 @@
             below++; maxEx = maxEx === null ? v - l[i] : Math.max(maxEx, v - l[i]); pLow = pLow === null ? l[i] : Math.min(pLow, l[i]);
             continue;
           }
-          if (l[i] >= v - v * 1e-8 && l[i] <= v + MA_TAG_BAND_ATR * a && c[i] > v) {
-            out.push(below >= 1
-              ? { i, ma, kind: 'ur', daysBelow: below, depthAtr: maxEx / a, pierceLow: pLow, stop: pLow - MA_TAG_STOP_ATR * a }
-              : { i, ma, kind: 'tag', daysBelow: 0, depthAtr: null, pierceLow: null, stop: null });
+          if (l[i] <= v + MA_TAG_BAND_ATR * a && c[i] > v) {
+            const under = l[i] < v - v * 1e-8;
+            if (below >= 1) {
+              const ex = under ? Math.max(maxEx, v - l[i]) : maxEx, pl = under ? Math.min(pLow, l[i]) : pLow;
+              out.push({ i, ma, kind: 'ur', under, daysBelow: below, depthAtr: ex / a, pierceLow: pl, stop: pl - MA_TAG_STOP_ATR * a });
+            } else {
+              out.push({ i, ma, kind: 'tag', under, daysBelow: 0, depthAtr: under ? (v - l[i]) / a : null, pierceLow: under ? l[i] : null, stop: null });
+            }
           }
           below = 0; maxEx = pLow = null;
         }
@@ -8517,6 +8524,18 @@
       return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < 16;
     }
     const _overlayCache = new WeakMap();   // bars object → { rmvp, tags } (scrub re-reads it)
+    // RMVP-CHART-RANGE (2026-12-15): which RMVP levels a chart window draws, and the y-range.
+    // Levels whose segment reaches into the window (from = first bar shown, N = bars in total).
+    // Only live levels and levels whose coil starts inside the window may widen [lo, hi]: a
+    // frozen level from an earlier coil (price already moved 1.5 ADR past it) would squash the
+    // candles, so it is drawn only when it already sits inside the range. Pure.
+    function chartPivotsInView(levels, from, N, lo, hi) {
+      const reach = (levels || []).filter(L => (L.freeze === null ? N - 1 : L.freeze) >= from);
+      const fit = reach.filter(L => L.live || L.runStart >= from);
+      for (const L of fit) { lo = Math.min(lo, L.price); hi = Math.max(hi, L.price); }
+      return { piv: reach.filter(L => fit.includes(L) || (L.price >= lo && L.price <= hi)), lo, hi };
+    }
+
     function chartOverlays(bars) {
       if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [] };
       // Cache the pure results; apply the still-trading filter on every read so a page left
@@ -8539,7 +8558,7 @@
     const MA_TAG_LABEL = { ema21: '21EMA', sma50: '50MA' };
     const MA_TAG_COLOR = { ema21: 'text-sky-300', sma50: 'text-amber-300' };
     function maTagText(t) {
-      if (t.kind === 'tag') return `${MA_TAG_LABEL[t.ma]} tag`;
+      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${t.depthAtr.toFixed(2)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
       return `U&R ${MA_TAG_LABEL[t.ma]} · ${t.depthAtr.toFixed(2)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
     }
 
@@ -8660,8 +8679,8 @@
       const lv = (opts.levels || []).filter(l => l && Number.isFinite(l.p) && l.p > 0);
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ovp = chartOverlayPrefs(), ov = chartOverlays(bars), N = (bars.c || []).length;
-      const piv = ovp.pivots ? ov.rmvp.filter(L => (L.freeze === null ? N - 1 : L.freeze) >= m.from) : [];
-      const lo = Math.min(m.lo, ...lv.map(l => l.p), ...piv.map(L => L.price)), hi = Math.max(m.hi, ...lv.map(l => l.p), ...piv.map(L => L.price));
+      const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...lv.map(l => l.p)), Math.max(m.hi, ...lv.map(l => l.p))) : { piv: [], lo: Math.min(m.lo, ...lv.map(l => l.p)), hi: Math.max(m.hi, ...lv.map(l => l.p)) };
+      const piv = pv.piv, lo = pv.lo, hi = pv.hi;
       const W = m.n * 10, H = 100, pad = 3, span = hi - lo || 1;
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
@@ -8695,9 +8714,8 @@
       }).join('');
       const pivTags = piv.filter(L => L.live).map(L => `<span class="pc-rmvp-tag absolute text-[0.55rem] px-1 rounded bg-blue-600/90 text-white pointer-events-none" style="right:2.4rem;top:calc(${(+y(L.price) / H * 100).toFixed(1)}% - 0.45rem)">RMVP ${L.price.toFixed(2)}</span>`).join('');
       const tagMarks = !ovp.tags ? '' : Object.entries(m.tagsAt).map(([k, ts]) => ts.map((t, j) => {
-        const inBand = t.kind === 'ur' && t.depthAtr >= MA_TAG_PIERCE[0] && t.depthAtr <= MA_TAG_PIERCE[1];
         const glyph = t.kind === 'ur' ? '▲' : '▴';
-        const op = t.kind === 'tag' ? 0.85 : (inBand ? 1 : 0.5);
+        const op = t.kind === 'ur' || t.under ? 1 : 0.6;   // touch from above fainter than an undercut
         return `<span class="pc-tag absolute leading-none pointer-events-none ${MA_TAG_COLOR[t.ma]} ${t.kind === 'ur' ? 'text-[0.7rem] font-bold' : 'text-[0.6rem]'}" data-kind="${t.kind}" style="opacity:${op};left:calc(${((+k + 0.5) / m.n * 100).toFixed(2)}% - 0.25rem);top:calc(${(+y(m.l[k]) / H * 100).toFixed(1)}% + ${2 + j * 9}px)">${glyph}</span>`;
       }).join('')).join('');
       const lvTags = lv.map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:12%;top:calc(${(+y(l.p) / H * 100).toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
