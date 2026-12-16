@@ -47,7 +47,7 @@ def _wait_morning_rendered(page):
         " return !!e && (e.innerHTML.includes('border-l-4') || e.innerHTML.includes('No morning check yet')); }")
 
 
-def _open_morning_tab(page, morning_body: str):
+def _open_morning_tab(page, morning_body: str, bench=None):
     """Boot the PWA with stubbed CDNs + CSVs, intercept morning_latest.csv, open the tab.
 
     Route globs use the "**/filename.ext" form (literal "/" before the filename) — the
@@ -80,6 +80,10 @@ def _open_morning_tab(page, morning_body: str):
     # RS-LINE-MORNING: the cards' RS line chip reads radar_waves.json.
     page.route("**/radar_waves.json",
                lambda r: r.fulfill(body=json.dumps(RADAR_WAVES), content_type="application/json"))
+    # RS-TODAY: the session's SPY/QQQ read; none (404) unless a test passes one.
+    page.route("**/sessions/*_bench.json",
+               lambda r: r.fulfill(body=json.dumps(bench), content_type="application/json") if bench
+               else r.fulfill(status=404, body=""))
 
     page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
@@ -537,4 +541,37 @@ def test_morning_cards_show_the_rs_line_chip(server):
         wait_html(page, "#morning-list", "pick-rsl-chip")
         chips = page.eval_on_selector_all("#morning-list .pick-rsl-chip", "els => els.map(e => e.textContent)")
         assert sorted(chips) == ["RS high before price", "RS line high"]      # VRT lead, AXON high
+        browser.close()
+
+
+def test_morning_cards_show_vs_spy_today_and_sort_by_it(server):
+    # RS-TODAY: SPY -1.0% in the same 10:05 scrape. AXON +0.9 -> +1.9 pts, VRT +4.2 -> +5.2.
+    from playwright.sync_api import sync_playwright
+    bench = {"date": "2026-08-07", "session": "morning", "collected_at": "2026-08-07T14:07:00Z",
+             "tickers": {"SPY": {"change": -1.0, "price": 500}, "QQQ": {"change": -1.2, "price": 400}}}
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _open_morning_tab(page, _morning_body(), bench=bench)
+        wait_html(page, "#morning-list", "vs-spy-today")
+        rows = page.eval_on_selector_all("#morning-list .vs-spy-today", "els => els.map(e => e.textContent.replace(/\\s+/g, ' ').trim())")
+        assert "vs SPY today+1.9 pts · SPY -1.0%" in rows   # label and value are separate spans
+        assert "vs SPY today+5.2 pts · SPY -1.0%" in rows
+        assert len(rows) == 5, "PWR has no change (no quote) -> no row"
+        # Sort pill appears only with a read; one card per status bucket, so the order inside
+        # each bucket can't change, but the pill must switch on.
+        page.click("#morning-list button:has-text('vs SPY')")
+        page.wait_for_function("() => [...document.querySelectorAll('#morning-list button')].some(b => b.textContent.trim() === 'vs SPY' && b.classList.contains('bg-slate-600'))")
+        browser.close()
+
+
+def test_morning_without_a_bench_file_shows_no_vs_spy(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _open_morning_tab(page, _morning_body())
+        html = page.inner_html("#morning-list")
+        assert "vs-spy-today" not in html
+        assert ">vs SPY<" not in html
         browser.close()

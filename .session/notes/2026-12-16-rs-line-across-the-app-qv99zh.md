@@ -63,3 +63,27 @@ Status: PR open, owner merges (owner tier). Branch restarted from default after 
   either way), "(XLK loading…/didn't load)" hint while a benchmark ETF is pending, saved RS sort on
   an older board falls back for Rotation too, `rsBenchInfo` memoized for scrubbing, `posVsSpy`
   turns a UTC `created_at` into its ET date, docs/CLAUDE.md table row fixed.
+
+## Third PR (same day, owner: "RS deeper and wider"): vs SPY today, RS filters, Positions chip
+Status: PR open, owner merges (owner tier: touches `scripts/collect_morning.py`). Branch restarted from default after #569 merged.
+
+### What landed
+- **RS-TODAY:** `collect_morning.py` scrapes SPY/QQQ (`MORNING_BENCH_TICKERS`) in their own request after
+  the card scrape → DERIVED `data/picks/sessions/<session>_bench.json` (pure `build_bench_payload`). PWA:
+  pure `vsSpyToday()` (day % − SPY day %, points, same session date only) → "vs SPY today" row on
+  Morning / Pre-close / Watch cards and a Morning sort pill "vs SPY" (only once a file exists).
+  Guide `vs_spy_today`. First file: the 10:05 run on Dec 17.
+- **Finding (fixed):** the Finviz screener drops ETFs from a `t=` list that also holds stocks (curl from
+  cloud, 2026-12-16: `t=NVDA,SPY` → NVDA only; `t=XLK,NVDA,SPY,AAPL` → AAPL, NVDA; `t=SPY,QQQ` → both;
+  `t=ZZZQX,SPY` → SPY). So a watched or held ETF in a mixed batch never got a quote. `fetch_ticker_quotes`
+  now asks once more for missing tickers on their own (`retry_missing`, default on; skipped when all
+  are missing). Shared with `collect_held.py`, so held ETFs get their EOD bar too.
+- **RS-FILTERS:** pick filters (Picks + Morning) `rsl` (RS line high / before price, via `pickRsLine`;
+  chips hidden until the radar is schema 5) and `minVsSpy` ("Today vs SPY ≥ N pts"; Picks from the EOD
+  benchmark, Morning from the same scrape). Live check, 12/15 close (SPY −1.27%): 28 of 113 shown picks
+  beat SPY by 1+ point.
+- **RS-LINE-POS:** RS line chip on Positions cards.
+
+### Next
+- RS-TODAY-LIVE (SPRINT): Dec 17 after 10:05 ET, check `morning_bench.json` landed and cards show the row.
+- RS-LINE-LIVE still open (tonight's radar schema 5 run turns the RS filter chips on).
