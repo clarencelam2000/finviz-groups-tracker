@@ -52,6 +52,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
     BASKET_TYPE_INDUSTRY, BASKET_TYPE_THEME, MEMBERS_JSON, THEME_MEMBERS_JSON, THEMES_DIR,
@@ -67,7 +68,9 @@ SCHEMA = 4  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
-CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1d"
+# events=split lists splits so bars_from_chart can apply the ones Yahoo left unadjusted
+# (SPLIT-ADJ, scripts/yahoo_splits.py; SPWR's 1:35 read as +4,200% in a day before).
+CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1d&events=split"
 # RANGE — history per symbol. 2 years leaves ~370 sessions before the oldest written session,
 # so the 150-day EMA's seed weight is (149/151)^370 ≈ 0.7%.
 RANGE = "2y"
@@ -145,8 +148,15 @@ MIN_SESSION_PRICED_SHARE = 0.5
 
 
 # ── Fetch ───────────────────────────────────────────────────────────────────
-def bars_from_chart(payload: dict) -> pd.DataFrame | None:
-    """PURE. v8 chart payload → DataFrame[close, volume] indexed by ET session date, or None."""
+def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | None:
+    """PURE. v8 chart payload → DataFrame[close, volume] indexed by ET session date, or None.
+
+    Cleaned first (yahoo_splits.clean_chart, SPLIT-ADJ): listed splits Yahoo left unadjusted
+    are applied; a bad-data jump (no listed split, no volume) starts the bars after it. When
+    `log` is a list, the clean-up info is appended to it if anything changed."""
+    payload, info = yahoo_splits.clean_chart(payload)
+    if log is not None and (info["splits"] or info["cut"]):
+        log.append(info)
     try:
         res = payload["chart"]["result"][0]
         q = res["indicators"]["quote"][0]
@@ -250,13 +260,21 @@ def fetch_bars(symbols: list[str], cache_dir: Path | None = None, workers=FETCH_
                get_json=_get_json, throttle: Throttle | None = None) -> dict[str, pd.DataFrame]:
     throttle = throttle or Throttle()
     out = {}
+    fixed = []
     with ThreadPoolExecutor(max_workers=workers) as ex:
         for sym, payload in zip(symbols, ex.map(
                 lambda s: fetch_one(s, get_json=get_json, cache_dir=cache_dir, throttle=throttle),
                 symbols)):
-            df = bars_from_chart(payload) if payload else None
+            log = []
+            df = bars_from_chart(payload, log) if payload else None
             if df is not None:
                 out[sym] = df
+            fixed += [(sym, x) for x in log]
+    for sym, info in fixed:
+        for sp in info["splits"]:
+            print(f"  [split] {sym}: applied Yahoo's unadjusted {sp['ratio']} split of {sp['date']}")
+        if info["cut"]:
+            print(f"  [split] {sym}: bad-data jump on {info['cut']['date']}; bars start there")
     return out
 
 
@@ -312,10 +330,13 @@ def trend_template(C: pd.DataFrame, rs: pd.DataFrame | None = None) -> dict[str,
             "nh": (C >= hi) & ready, "rs": rs, "tt_ok": ready}
 
 
-def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
+def name_flags(C: pd.DataFrame, V: pd.DataFrame, template: bool = True) -> dict[str, pd.DataFrame]:
     """PURE. Closes C and volumes V (sessions x tickers) → boolean frames per scan + inputs.
 
     Every frame is sessions x tickers. A flag is False where its inputs aren't available yet.
+    template=False skips the trend template / RS frames (tt, nh, tt_ok, _rs, _tt_*, _h52): the
+    slowest part, which the burst/lead studies in analyze_theme_radar.py don't read. build_payload
+    needs them (COUNT_KEYS, name_rows), so it keeps the default.
     """
     V = V.reindex(index=C.index, columns=C.columns)
     e21, e50, e150 = (_ema(C, s) for s in (BURST_EMA_SPAN, LEAD_FAST_SPAN, LEAD_SLOW_SPAN))
@@ -330,8 +351,7 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
                       index=C.index, columns=C.columns).fillna(False).astype(bool)
     priced = C.notna()
     lead_ok = e50.notna() & e150.notna() & priced
-    tt = trend_template(C)
-    return {
+    out = {
         "priced": priced,
         "burst": (dv >= LIQUID_DOLLAR_VOL_M) & (r_burst >= BURST_PCT) & (C > e21) & e21.notna(),
         "lead": lead_ok & (C > e50) & (C > e150),
@@ -342,9 +362,12 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame) -> dict[str, pd.DataFrame]:
         # inputs, for the per-name table
         "_r3": r_burst, "_r10": r_bonde, "_dv": dv, "_vr": vratio,
         "_x21": (C / e21 - 1) * 100,
-        "tt": tt["tt"], "nh": tt["nh"], "tt_ok": tt["tt_ok"],
-        "_rs": tt["rs"], "_tt_met": tt["met"], "_h52": tt["h52"], "_tt_mask": tt["mask"],
     }
+    if template:
+        tt = trend_template(C)
+        out.update({"tt": tt["tt"], "nh": tt["nh"], "tt_ok": tt["tt_ok"], "_rs": tt["rs"],
+                    "_tt_met": tt["met"], "_h52": tt["h52"], "_tt_mask": tt["mask"]})
+    return out
 
 
 COUNT_KEYS = ("burst", "lead", "lag", "bonde", "surge", "tt", "nh")
@@ -476,13 +499,35 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
     return payload
 
 
+# radar_waves.json carries, besides each basket's burst series (Today wave line, Picks ⚡ chip):
+#   market: {tt, tt_n, nh} per session, summed over INDUSTRIES (a stock is in one industry, so no
+#           double count; themes overlap) → the Today "Trend template" line (LEADERS-TAPE);
+#   tt_now: [passing, with a full read] per industry on the last session → the Picks "TT n/m"
+#           chip (LEADERS-PICKS).
+# Only the last session per industry, not the series: the series for 145 industries would
+# triple the file (~54 → ~170 KB) for a chip that shows one number.
+WAVES_MARKET_KEYS = ("tt", "tt_n", "nh")
+
+
 def waves_payload(payload: dict) -> dict:
-    """PURE. The Today line's slice of the radar: dates, coverage and each basket's burst counts,
-    shaped like radar_recent.json so the PWA's radarFacts() reads either file."""
-    return {"schema": payload["schema"], "generated_at": payload["generated_at"],
-            "coverage": payload.get("coverage"), "dates": payload["dates"],
-            "baskets": {bt: {k: {"burst": v["burst"]} for k, v in bs.items()}
-                        for bt, bs in payload["baskets"].items()}}
+    """PURE. The Today/Picks slice of the radar: dates, coverage, each basket's burst counts
+    (shaped like radar_recent.json so radarFacts() reads either file), the industry-summed
+    template series `market` and each industry's last-session `tt_now` (schema 4+ only)."""
+    out = {"schema": payload["schema"], "generated_at": payload["generated_at"],
+           "coverage": payload.get("coverage"), "dates": payload["dates"], "baskets": {}}
+    for bt, bs in payload["baskets"].items():
+        out["baskets"][bt] = {}
+        for k, v in bs.items():
+            w = {"burst": v["burst"]}
+            if bt == BASKET_TYPE_INDUSTRY and v.get("tt") and v.get("tt_n"):
+                w["tt_now"] = [v["tt"][-1], v["tt_n"][-1]]
+            out["baskets"][bt][k] = w
+    ind = payload["baskets"].get(BASKET_TYPE_INDUSTRY, {})
+    n = len(payload["dates"])
+    if ind and all(all(len(v.get(f) or []) == n for f in WAVES_MARKET_KEYS) for v in ind.values()):
+        out["market"] = {f: [int(sum(v[f][i] for v in ind.values())) for i in range(n)]
+                         for f in WAVES_MARKET_KEYS}
+    return out
 
 
 # ── Driver ──────────────────────────────────────────────────────────────────

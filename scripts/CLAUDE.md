@@ -537,6 +537,23 @@ python3 -m playwright install chromium --with-deps
 ```
 There is no need for a conditional or auto-detection — just run it when you need it.
 
+## Yahoo split clean-up (SPLIT-ADJ, 2026-12-15; replaced PRICE-BREAK-PY)
+
+`scripts/yahoo_splits.py` is the one cleaner for Yahoo chart payloads. Every chart URL adds
+`events=split` (`with_split_events`). `clean_chart(payload, trim=True)` → `(payload, info)`:
+(1) splits Yahoo lists but left unadjusted are applied (prices before ÷ factor, volume × factor;
+`SPLIT_MATCH_MARGIN`, `SPLIT_MIN_FACTOR`), history kept; (2) with `trim`, the history starts at
+the newest > `PRICE_BREAK_RATIO` jump that has no listed split and no real volume behind it
+(`break_is_real`: share and dollar volume ≥ `BREAK_REAL_VOLUME_X` × prior `BREAK_VOLUME_LOOKBACK`
+median, < `BREAK_STALE_SHARE` zero-volume days). Used by: `price_history` parsers (close_spark,
+ATRP with a `[warn]` per fix, 21EMA), `theme_radar.bars_from_chart` (so `basket_etfs` too; logs
+`[split]` lines), and with `trim=False` (splits only) `archive_bars`, `bars_scoreboard`,
+`analyze_r_expectancy`. Not covered: `theme_breadth` (Yahoo spark has no split events or volume;
+tracked as SPLIT-ADJ-BREADTH). Measured over 2,584 tickers × 2y:
+`knowledge/investigations/yahoo-unadjusted-splits-2026-12-15.md`. JS twin: `worker/src/index.js`
+`splitAdjustChart` (step 1) + `docs/index.html` `barsAfterBreak` (step 2). Tests:
+`tests/test_yahoo_splits.py` (real trimmed payloads in `tests/fixtures/yahoo_splits/`).
+
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 
 `collect_picks.py` now calls `price_history.fetch_price_reads()` (one Yahoo `range=1y` daily

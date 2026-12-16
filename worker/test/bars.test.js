@@ -56,3 +56,51 @@ describe('GET /bars', () => {
     expect((await (await handleRequest(req('/bars?t=NVDA'), env)).json()).error).toBe('upstream_timeout');
   });
 });
+
+// SPLIT-ADJ (2026-12-15): same fixtures and outcomes as tests/test_yahoo_splits.py (parity).
+import { readFileSync } from 'node:fs';
+import { splitAdjustChart } from '../src/index.js';
+const fx = (s) => JSON.parse(readFileSync(new URL(`../../tests/fixtures/yahoo_splits/${s}.json`, import.meta.url), 'utf8'));
+
+describe('splitAdjustChart', () => {
+  const expected = { EMBJ: ['2026-11-16'], SPWR: ['2026-11-18'], SCCO: [], BMNR: [], MRNA: [], WBX: [], CDLR: [], AGXI: [] };
+  for (const [sym, dates] of Object.entries(expected)) {
+    it(`${sym}: applies only the listed splits Yahoo left unadjusted`, () => {
+      const raw = fx(sym);
+      const before = JSON.stringify(raw);
+      const { splits } = splitAdjustChart(raw);
+      expect(splits.map(s => s.d)).toEqual(dates);
+      expect(JSON.stringify(raw)).toBe(before);   // input not mutated
+    });
+  }
+  it('EMBJ bars end up on one basis (no x0.24 day), volume scaled', () => {
+    const raw = fx('EMBJ');
+    const b = barsFromChart(raw);
+    let worst = 1;
+    for (let k = 1; k < b.c.length; k++) worst = Math.max(worst, b.c[k] / b.c[k - 1], b.c[k - 1] / b.c[k]);
+    expect(worst).toBeLessThan(1.15);
+    const q = raw.chart.result[0].indicators.quote[0];
+    expect(b.c[0]).toBeCloseTo(q.close[0] / 4, 6);
+    expect(b.v[0]).toBeCloseTo(q.volume[0] * 4, 0);
+    expect(splitAdjustChart(splitAdjustChart(raw).payload).splits).toEqual([]);   // idempotent
+  });
+  it('/bars asks for split events and returns the applied list', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify(fx('SPWR')), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const r = await (await handleRequest(req('/bars?t=SPWR'), env)).json();
+    expect(f.mock.calls[0][0]).toContain('events=split');
+    expect(r.splits).toEqual([{ d: '2026-11-18', ratio: '1:35' }]);
+  });
+  it('malformed input is returned untouched', () => {
+    const p = {};
+    expect(splitAdjustChart(p)).toEqual({ payload: p, splits: [] });
+  });
+});
+
+describe('splitAdjustChart edge cases', () => {
+  it('skips a split event with no date instead of throwing', () => {
+    const p = fx('EMBJ');
+    p.chart.result[0].events.splits.bad = { numerator: 2, denominator: 1 };
+    expect(splitAdjustChart(p).splits.map(s => s.d)).toEqual(['2026-11-16']);
+  });
+});

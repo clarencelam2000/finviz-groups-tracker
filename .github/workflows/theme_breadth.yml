@@ -69,6 +69,12 @@ jobs:
         # and exits 1 (this step shows red, the job continues); the app shows the radar's date.
         continue-on-error: true
         run: python scripts/theme_radar.py
+      - name: Closest ETFs per basket
+        # BASKET-ETF: correlates each radar basket's daily moves with ~200 liquid ETFs (~250 Yahoo
+        # requests, < 1 min) → derived data/themes/basket_etfs.json, plus the ETF board
+        # data/themes/etf_board.json (ETF-BOARD) from the same prices. Never blocks the commit.
+        continue-on-error: true
+        run: python scripts/basket_etfs.py
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"

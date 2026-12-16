@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.15",
+  "current": "2026.12.15.11",
   "releases": [
+    {
+      "version": "2026.12.15.11",
+      "date": "2026-12-15",
+      "title": "ETF board, group map, search and candle charts",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes: new ETFs view ranks ~200 ETFs by 1W/1M/3M return with rank change, 21EMA/50/200-day flags, % off high and vs SPY.",
+        "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
+        "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
+        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, your RMVP pivots and MA tags. Yahoo splits fixed.",
+        "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
+        "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
+      ]
+    },
     {
       "version": "2026.12.15",
       "date": "2026-12-15",
@@ -11,7 +26,9 @@
         "Themes: Leaders screens ~2,300 stocks (Minervini trend template, RS, new highs, bursts) and shows the groups they bunch up in.",
         "Themes: Leaders also counts all stocks passing the template each day, with new 52-week highs, and each group's count over 40 days.",
         "Lookup: a stock's RS rating, trend template score (of 8) and distance from its 52-week high, under Radar today.",
-        "Themes: Leaders explains the 8 trend template checks, screens on 6 or 7 of 8, and finds stocks that only just started passing."
+        "Themes: Leaders explains the 8 trend template checks, screens on 6 or 7 of 8, and finds stocks that only just started passing.",
+        "Today: a Trend template line counts stocks passing it market-wide; Picks rows show TT n/m, how many in the stock's industry pass.",
+        "Themes and Lookup: each industry and theme lists its closest-tracking ETFs, with r (fit) and β; tap one to look it up."
       ]
     },
     {

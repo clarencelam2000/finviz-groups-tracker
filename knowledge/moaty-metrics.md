@@ -185,6 +185,61 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the typical stock, not the cap-weighted group Finviz reports.
 - **User one-liner:** "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes."
 
+## Closest ETFs (BASKET-ETF, 2026-12-15)
+- **Source:** `scripts/basket_etfs.py` → DERIVED `data/themes/basket_etfs.json` (rebuilt each
+  evening in `theme_breadth.yml`). For each radar basket, Pearson r and beta of each liquid ETF's
+  daily % moves vs the basket index's (`idx`, median member) over `ETF_CORR_SESSIONS` (60), needing
+  `ETF_MIN_OVERLAP` (50); top `ETF_TOP_N` (3) kept, plus SPY's r. Universe = hand-kept
+  `ETF_UNIVERSE` (~250 in `ETF_GROUPS`, widened 2026-12-15), kept if avg $ volume ≥ `ETF_MIN_DOLLAR_VOL_M`
+  ($5M/day; ~200 pass). Ties at 2 decimals go to the more-traded ETF. Schema 2 adds per ETF its
+  `kind` and `tracks` (top `ETF_TRACKS_N` baskets by r), read by Lookup on an ETF.
+- **Display:** PWA `basketEtfFit()` lists an ETF only when r ≥ `BASKET_ETF_MIN_R` (0.8) and r > SPY's r.
+- **Limits:** correlation of daily moves, not holdings overlap; a fit can break when an ETF's
+  holdings or the group's leaders change. Basket is equal-weight, ETFs are mostly cap-weighted (β ≠ 1).
+- **User one-liner:** "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β)."
+
+## RS line on the Lookup price chart (PRICE-CHART, 2026-12-15)
+- **Source:** the ticker-lookup worker's `GET /bars` (Yahoo, 1 year of daily bars) for the symbol and SPY.
+- **Formula:** PWA `rsLineSeries()`: close ÷ SPY's close on the same date (no SPY bar → gap). A
+  session is a new high when its RS value is at or above every earlier one in the pull, once
+  `RS_LINE_MIN_SESSIONS` (21) values exist. Drawn on its own scale under the price chart.
+- **Limits:** one year of bars, so a "high" is a 1-year high. Price return only (no dividends).
+- **User one-liner:** "The stock's or ETF's price divided by SPY's, drawn under its chart. Rising = beating SPY. A dot marks a session where it closed at its highest in the last year."
+
+## ETF board (ETF-BOARD, 2026-12-15)
+- **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
+  run): the last `ETF_BOARD_SESSIONS` (84) SPY session dates and each liquid ETF's closes on them,
+  plus `a21`/`a50`/`a200` (last close above EMA(21) after 63 closes / SMA(50) / SMA(200)) and `h52`
+  (% below the 252-session closing high), `kind` from `ETF_GROUPS`, Yahoo fund name.
+- **Display:** Themes → ETFs. PWA `etfBoardRows()` ranks the pill's set by close-to-close return over
+  `THEME_RANK_WINDOWS` with rank change vs `THEME_RANK_BACKS` (same `basketRankSeries` as Ranks);
+  vs SPY = return − SPY's; ≈ = best `etfTracks()` group. "Closest to a group" = ETFs `basketEtfFit` lists.
+- **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
+- **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
+
+## ETF rotation chart (ETF-CHARTS, 2026-12-15)
+- **Source:** `data/themes/etf_board.json` closes (no new data). PWA `rotationPoints()`: RS = close ÷ SPY
+  close; RS-Ratio = 100 × EMA(RS, `ROTATION.ema` 10) ÷ SMA(RS, `ROTATION.sma` 40); RS-Momentum = 100 ×
+  RS-Ratio ÷ RS-Ratio `ROTATION.mom` (5) sessions earlier; tail = `ROTATION.tail` (5) points `ROTATION.step`
+  (5) sessions apart.
+- **Display:** Themes → ETFs → Show: Rotation. Sectors pill = the 11 SPDR sector funds (`ROTATION.sectors`);
+  any other set = the first `ROTATION.max` (12) rows of the list in its current sort, except Sort → Rank on a
+  bigger set = the 6 best and 6 worst by return (`rotationPick`, ETF-CHARTS-2: the top 12 were nearly all
+  Leading). Tail fades from oldest to today. Tap a dot → highlight it alone + a strip that opens Lookup; the dot
+  again → show all (same as vs Mkt → Map, ROT-SHARED). Axes fit the dots.
+- **Limits:** an open approximation, not the licensed JdK RRG; the scale is relative to the dots shown
+  (axes fit the drawn set), so distances aren't comparable between two sets.
+- **User one-liner:** "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks."
+
+## Group vs its ETFs chart (ETF-CHARTS, 2026-12-15)
+- **Source:** `radar_recent.json` basket `idx` (median stock) + `etf_board.json` closes on the dates both
+  hold. PWA `etfBasketOverlay()` / `overlayLines()`: % change since the first of the last
+  `ETF_OVERLAY_SESSIONS` (63) sessions where every line is priced; 1M (21, default) / 3M pills
+  (`ETF_OVERLAY_WINDOWS`). Legend: each line's change + each ETF's gap to the group in points (`overlayGaps`).
+- **Display:** Radar row detail and Lookup Inside (the group, its Closest ETFs, SPY dashed), Lookup on an
+  ETF (the ETF, the group it tracks best, SPY). No Guide entry of its own: it sits under Closest ETFs.
+- **Limits:** the basket line has no dividends or fees; ETFs are mostly cap-weighted, the basket equal-weight.
+
 ## Leaders — bottom-up screen (LEADERS, 2026-12-15)
 - **Source:** `scripts/theme_radar.py` (radar schema 4) adds per stock `rs`, `tt`, `h52`, `nh` to
   `radar_recent.json` `names`, and per basket per session `tt` (passing), `tt_n` (members with a
@@ -297,10 +352,21 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   10, then "Show all"). Tapping a dot highlights its trail (`state.rotmapFocus`), dims the
   rest, and shows a strip that opens Lookup. Industries: a sky ring marks groups with
   `picksFromGroupToday()` > 0 (ROTMAP-PICKS); the strip's "N picks →" calls
-  `showPicksForGroup()`. Display only.
+  `showPicksForGroup()`. Display only. Since ROT-SHARED (2026-12-15) trails fade from the oldest point
+  to today and names are placed by the shared `rotationLabels()`: a name with no free spot is left off
+  (count in the caption; tap its dot), same helpers as the ETF rotation chart.
 - **Known gap:** the recent side is week-heavy, so daily trails zig-zag; longer trails are
   thinned rather than smoothed (smoothing would show positions the group never had).
 - **User one-liner:** "Every group on one chart: up = ahead of the S&P 500 recently, right = ahead long-term, with a trail showing where it sat over the last few sessions."
+
+## group_map
+- **Source:** client-side in `docs/index.html` (`groupMapModel`, `groupMapSquarify`, GROUP-MAP 2026-12-15).
+  Squarified treemap of the latest `industries/snapshots.csv` rows grouped by
+  `finviz_sector_industry_map.json`; colour from one of `GROUP_MAP_METRICS` (`perf_*` from
+  snapshots, `rs_month` / `rank_week_delta_5d` / `rank_month_delta_20d` from deltas). Full
+  colour at the `GROUP_MAP_COLOR_QUANTILE` (0.9) quantile of |value|, at least
+  `GROUP_MAP_SCALE_MIN` per unit. Size = equal or `market_cap`. Nothing stored.
+- **User one-liner:** "Every industry as a tile inside its sector, coloured by the window you pick: green = up or ahead, red = down or behind, deeper = bigger."
 
 ## rs_agreement
 - **Source:** `compute_rs_agreement` (`scripts/compute_deltas.py`). Sign consistency
@@ -710,3 +776,27 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   Industry had its first burst day after `RADAR_QUIET_SESSIONS` (20) quiet ones within the last
   `RADAR_NEW_WAVE_SESSIONS` (5). Display only; not a Focus score input.
 - Study context (stays here, not in the app): `knowledge/theme-radar-study-2026-12.md` § Picks split.
+
+## RMVP pivot on the price chart (RMVP-CHART, 2026-12-15, client-side)
+- **Source:** the owner's own locked RMVP spec (2026-10-10, built outside this repo; reconstruction
+  of Deepvue's proprietary RMVP with Richard Moglen's settings). Ported to `scripts/rmvp.py` (0
+  mismatches vs the owner's original on 438 cases) and its JS twin `rmvpLevels()`; daily bars from
+  the worker's `GET /bars`.
+- **Formula:** ADR(20) = mean High−Low. Tight bar = 5-bar range / ADR < 3.0 and own range < 2×ADR.
+  Coil = run of ≥ 3 tight bars (gaps ≤ 2 bars merge unless a gap bar moved > 3% or ranged ≥ 2×ADR;
+  last 12 bars kept), span width ≤ (3/√5)×ADR×√bars. Level = highest High of the tight bars, coil
+  low = lowest Low. Freezes on a close > level + 1.5×ADR or < coil low − 1.0×ADR. Merge within 0.3%
+  and 30 bars; 2 most recent shown; stale past 65 bars. 21EMA flag = level within 0.5 ATR of the
+  21EMA at the coil's end.
+- **Limits:** a reconstruction, not Deepvue's formula (calibrated to 7 Deepvue screenshots). One
+  year of Yahoo bars, so a coil older than that can't show.
+- **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
+
+## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15, client-side)
+- **Source:** the owner's locked MA tag spec (2026-10-05) and daily U&R episode math, from their
+  DM Charts Pine scripts. `scripts/ma_tags.py` + JS twin `maTagEvents()`.
+- **Formula:** tag = Low in [MA, MA + 0.25 ATR(14)] and Close > MA. U&R = a tag after ≥ 1 close
+  below that MA; depth = max(MA − Low) over the below days ÷ ATR on the tag day; stop = lowest Low
+  − 0.1 ATR. Solid U&R marker when depth is 0.25–1.0 ATR (owner's trigger band, "unproven").
+- **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
+- **User one-liner:** "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally)."
