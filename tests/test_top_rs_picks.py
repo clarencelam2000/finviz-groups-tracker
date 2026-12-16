@@ -179,3 +179,11 @@ def test_proxy_selection_picks_turning_group():
     assert rot_only.tolist() == [False, True, False]        # Up, Turn, Flat: the turn wins rotation
     both = aps.proxy_selection(R, rotation_n=1, leaders_n=2, all_green_n=0).iloc[-1]
     assert bool(both["Up"]) and bool(both["Turn"]) and not bool(both["Flat"])
+
+
+def test_pwa_stock_level_buckets_mirror_config():
+    import re
+    html = (BASE_DIR / "docs" / "index.html").read_text(encoding="utf-8")
+    m = re.search(r"const PICK_STOCK_LEVEL_BUCKETS = new Set\(\[([^\]]*)\]\)", html)
+    assert m
+    assert tuple(re.findall(r"'([^']+)'", m.group(1))) == pc.STOCK_LEVEL_BUCKETS

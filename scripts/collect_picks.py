@@ -960,9 +960,14 @@ def main():
         top_rs_rows, top_rs_pages = [], 0
         if top_rs:
             tickers = [p["ticker"] for p in top_rs]
-            _hdr, top_rs_rows, top_rs_pages = paginate_group(
-                lambda _slug, off: fetch_url(build_ticker_list_url(config, tickers, off)),
-                TOP_RS_CATEGORY, page_cap=TOP_RS_PAGE_CAP, max_pages=TOP_RS_PAGE_CAP)
+            # Optional bucket: a failed top_rs page must not cost the day's group picks.
+            try:
+                _hdr, top_rs_rows, top_rs_pages = paginate_group(
+                    lambda _slug, off: fetch_url(build_ticker_list_url(config, tickers, off)),
+                    TOP_RS_CATEGORY, page_cap=TOP_RS_PAGE_CAP, max_pages=TOP_RS_PAGE_CAP)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  WARNING top_rs scrape failed, bucket skipped: {exc}")
+                top_rs_rows, top_rs_pages = [], TOP_RS_PAGE_CAP
             delay_fn()
         results, pages_used, skipped = scrape_selected_groups(
             fetch_fn, ordered_groups, global_cap=GLOBAL_FETCH_CAP - top_rs_pages, delay_fn=delay_fn

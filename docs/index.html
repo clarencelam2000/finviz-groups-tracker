@@ -1408,6 +1408,8 @@
     // Display labels and chip colors for picks list_category bucket values.
     // Moved to module scope so renderLookupStage2() and renderPickRow() share one definition.
     const CATEGORY_LABEL = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS' };
+    // Buckets chosen per stock (selector v7), mirrors picks_config.STOCK_LEVEL_BUCKETS. Not tunable.
+    const PICK_STOCK_LEVEL_BUCKETS = new Set(['top_rs']);
     const CATEGORY_CHIP_CLS = {
       rotation:    'bg-teal-900/40 text-teal-300',
       leaders:     'bg-emerald-900/40 text-emerald-400',
@@ -10521,7 +10523,8 @@
           const seen = new Set();
           for (const r of allPicks) {
             if ((r.group || '') !== industryName) continue;
-            if (r.list_category) groupCategories.add(r.list_category);
+            // Stock-level buckets (top_rs) pick a stock, not this group: no group chip for them.
+            if (r.list_category && !PICK_STOCK_LEVEL_BUCKETS.has(r.list_category)) groupCategories.add(r.list_category);
             const capB = _pCapB(r['Market Cap']);
             if (isNaN(capB) || capB <= MIN_MARKET_CAP_B) continue;
             const sma50  = _pPct(r['SMA50']);

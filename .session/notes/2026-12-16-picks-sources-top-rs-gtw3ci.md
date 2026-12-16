@@ -20,3 +20,6 @@
 
 **Next:** PICKS-SOURCES-LIVE; ideas PICKS-SOURCES-RS-CHIP, PICKS-SOURCES-FOCUS (ask owner). 
 Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks (not committed). Bars cache was in the session scratchpad (not kept).
+
+### Review fixes (same PR)
+Reviewer subagent: no correctness bugs. Fixed two nits: the Lookup group card no longer shows a "Top RS" chip for an unselected group (`PICK_STOCK_LEVEL_BUCKETS`, mirrors `STOCK_LEVEL_BUCKETS`, test-guarded); a failed top_rs scrape page is caught (warning, bucket skipped, group picks still written). Not changed: top_rs header not separately drift-checked (same screener block as the group scrape, which is checked); a 20-row result costs a 2nd empty page (inside the 2-page budget).
