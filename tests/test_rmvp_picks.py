@@ -118,6 +118,17 @@ def test_rmvp_error_keeps_close_spark_and_atrp(monkeypatch):
     assert sparks["ARM"] and atrp["ARM"] and out == {"ARM": None}
 
 
+def test_atrp_error_keeps_rmvp(monkeypatch):
+    def boom(*a, **k):
+        raise ValueError("odd")
+    monkeypatch.setattr(ph, "atrp_stats", boom)
+    out = {}
+    last = BARS["ARM"]["d"][-1]
+    sparks, atrp = ph.fetch_price_reads(["ARM"], last, fetch=lambda s: _payload("ARM"), delay_s=0, rmvp=out)
+    assert sparks["ARM"] and atrp["ARM"] is None
+    assert out["ARM"] == ph.rmvp_read(_tuples("ARM"), last)
+
+
 def test_fetch_failure_leaves_rmvp_none():
     def fetch(sym):
         raise OSError("down")
@@ -173,7 +184,7 @@ const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 
 const a = s.indexOf('    // ── RMVP-PICKS (2026-12-16)'), b = s.indexOf('    // atrpFor(ticker)');
 if (a < 0 || b < 0) throw new Error('block');
 const [fn, args, data] = JSON.parse(process.argv[2]);
-const state = { rmvpData: data };
+const state = { rmvpData: data, picksData: (JSON.parse(process.argv[2])[3] || null) };
 const ecd = s.match(/const EARNINGS_CAUTION_DAYS\s*= [^;]+;/)[0];
 const api = eval(ecd + grabFn('escapeHtml') + grabFn('posFmtDate') + grabFn('pickLevelsText') + s.slice(a, b)
   + ';({rmvpFor, rmvpNearest, rmvpAwayText, rmvpChipHtml, rmvpRowsHtml, pickLevelsText})');
@@ -181,10 +192,10 @@ console.log(JSON.stringify(api[fn](...args)));
 """
 
 
-def _js(fn, *args, data=None):
+def _js(fn, *args, data=None, picks=None):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args), data])],
+    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args), data, picks])],
                        capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
 
@@ -238,3 +249,10 @@ def test_copy_levels_adds_the_rmvp_line():
     txt = _js("pickLevelsText", lv, "12/15").split("\n")
     assert txt[1].endswith("RMVP 103.00 (+0.6 ATR, coil low 92.70)")
     assert "RMVP" not in txt[2]
+
+
+def test_a_file_older_than_the_picks_is_ignored():
+    data = {"date": "2026-12-15", "tickers": {"AAA": [_L(103, 3, 0.62)]}}
+    assert _js("rmvpChipHtml", "AAA", data=data, picks=[{"date": "2026-12-15"}])
+    assert _js("rmvpChipHtml", "AAA", data=data, picks=[{"date": "2026-12-16"}]) == ""
+    assert _js("rmvpFor", "AAA", data=data, picks=[{"date": "2026-12-14"}])["date"] == "2026-12-15"  # newer is fine

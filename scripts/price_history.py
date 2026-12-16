@@ -145,6 +145,7 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
         else:
             # Separate guard: an ATRP parse error on an odd payload must not blank close_spark
             # (which drives the burst penalty) or count as an endpoint failure.
+            bars = None
             try:
                 _clean, info = yahoo_splits.clean_chart(payload, through=date_str)
                 for sp in info["splits"]:
@@ -155,9 +156,9 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
                           f"no volume behind it); ATRP/close_spark read only the bars since")
                 bars = ohlc_from_chart(payload, date_str)
                 atrp[t] = atrp_stats(bars, date_str)
-            except Exception as exc:
+            except Exception as exc:  # keeps `bars` if only atrp_stats failed (RMVP still reads them)
                 print(f"  [warn] atrp read failed for {t}: {exc}")
-                atrp[t], bars = None, None
+                atrp[t] = None
             if rmvp is not None:
                 # Own guard: an RMVP error must not touch close_spark or ATRP.
                 try:

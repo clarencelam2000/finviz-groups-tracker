@@ -2391,10 +2391,27 @@
       }
     }
     // rmvpFor(ticker) → {date, levels} or null (no read). levels may be [].
+    // A file older than the picks it would sit beside (its writer failed one evening, the old file
+    // stayed) is ignored: yesterday's pivots must never read as today's.
     function rmvpFor(ticker) {
-      const t = String(ticker || '').toUpperCase();
-      const v = state.rmvpData && state.rmvpData.tickers ? state.rmvpData.tickers[t] : undefined;
-      return Array.isArray(v) ? { date: state.rmvpData.date, levels: v } : null;
+      const d = state.rmvpData;
+      if (!d || !d.tickers || !d.date) return null;
+      const pd = rmvpPicksDate();
+      if (pd && d.date < pd) return null;
+      const v = d.tickers[String(ticker || '').toUpperCase()];
+      return Array.isArray(v) ? { date: d.date, levels: v } : null;
+    }
+    // Newest date in picks_latest.csv (cached per picks array); null when picks aren't loaded.
+    let _rmvpPd = { ref: null, date: null };
+    function rmvpPicksDate() {
+      const rows = state.picksData;
+      if (!Array.isArray(rows) || !rows.length) return null;
+      if (_rmvpPd.ref !== rows) {
+        let m = null;
+        for (const r of rows) if (r && r.date && (!m || r.date > m)) m = r.date;
+        _rmvpPd = { ref: rows, date: m };
+      }
+      return _rmvpPd.date;
     }
     // Pure: which live level a row shows and how far it sits from `price`. The nearest level
     // at or above the price (the next breakout level) wins; with none above, the nearest below
@@ -12838,7 +12855,7 @@
       const rvolRow = (!isNaN(rvol)
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
         : '') + vsSpyTodayRow(vsSpyToday(r.change, r.date, _morningBenchNow))   // RS-TODAY
-        + rmvpRowsHtml(r.ticker, _pF(r.price), _pF(r.atr));                        // RMVP-PICKS, vs the live price
+        + (_pF(r.price) > 0 ? rmvpRowsHtml(r.ticker, _pF(r.price), _pF(r.atr)) : '');   // RMVP-PICKS, vs the live price only
 
       // B-6: the shared compression "Volatility & setup" section (A-2 seam). B-1 raw cols come
       // fresh from this morning's scrape-wide store (the row `r` itself); B-2/B-3 sparkline cols
