@@ -60,6 +60,7 @@ from picks_config import (
     PAGE_DELAY_S,
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
+from ma_tags import MA_TAGS_JSON_NAME, write_ma_tags_json
 from price_history import ATRP_JSON_NAME, fetch_price_reads, write_atrp_json
 # Inherit the pure scrape/url/parse helpers from the Phase-1 probe — no need to
 # rewrite them. They are import-safe (Playwright is imported inside probe main()).
@@ -913,7 +914,9 @@ def main():
     # applies no burst penalty for that ticker. See scripts/price_history.py.
     # The same single request per ticker also yields the ATRP regime read (ATRP-REGIME),
     # written to the derived data/picks/atrp_latest.json below — no picks.csv column.
-    sparks, atrp = fetch_price_reads([r["ticker"] for r in all_new_rows], date_str)
+    # Same bars → the MA-tag read (MA-TAG-PICKS): data/picks/ma_tags_latest.json, no picks.csv column.
+    ma_reads = {}
+    sparks, atrp = fetch_price_reads([r["ticker"] for r in all_new_rows], date_str, ma_out=ma_reads)
     for r in all_new_rows:
         r["close_spark"] = sparks.get(r["ticker"], "")
 
@@ -923,6 +926,11 @@ def main():
     flip_validated(pc.SLUGS_PATH, validated_groups)
     n_atrp = write_atrp_json(pc.PICKS_LATEST_CSV.parent / ATRP_JSON_NAME, date_str, atrp)
     print(f"  atrp_latest.json: {n_atrp} tickers")
+    try:   # derived + never fatal, like the ATRP read
+        n_ma = write_ma_tags_json(pc.PICKS_LATEST_CSV.parent / MA_TAGS_JSON_NAME, date_str, ma_reads)
+        print(f"  ma_tags_latest.json: {n_ma} tickers with an event")
+    except Exception as exc:
+        print(f"  [warn] ma_tags_latest.json not written: {exc}")
 
     print("\n=== Scrape summary ===")
     print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
