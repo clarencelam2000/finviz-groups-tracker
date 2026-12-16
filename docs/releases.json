@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.16",
+  "current": "2026.12.16.1",
   "releases": [
+    {
+      "version": "2026.12.16.1",
+      "date": "2026-12-16",
+      "title": "Picks and Morning: levels, market strip, no repeats",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Picks: Focus lists each stock once; a stock whose group is in two buckets shows both on its group line.",
+        "Picks: Focus has Next-session levels: trigger (day's high), stop (day's low), risk in ATR and %, and Copy levels.",
+        "Morning: cards show Vs trigger, how far the price sits above or below the trigger in ATRs and %.",
+        "Picks: a Market strip on top shows the tape, SPY/QQQ vs 20/50MA, % above 21EMA and the trend template count.",
+        "Morning: the same strip, with SPY/QQQ from Yahoo during the session.",
+        "Fixes: charts in the evening now include that day's candle."
+      ]
+    },
     {
       "version": "2026.12.16",
       "date": "2026-12-16",
