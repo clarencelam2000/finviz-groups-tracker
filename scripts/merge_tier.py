@@ -72,6 +72,10 @@ PATH_RULES: list[tuple[str, str, str]] = [
     ("scripts/check_static.py", "owner", "a merge check itself"),
     ("scripts/merge_tier.py", "owner", "a merge check itself"),
     ("scripts/smoke_live.py", "owner", "a merge check itself"),
+    ("scripts/check_pr_guards.py", "owner", "a merge check itself"),
+    # MERGE-DRIVERS: decide how git combines files on every merge (wrong = silent bad merges).
+    (".gitattributes", "owner", "how git merges files"),
+    ("scripts/dev/merge_drivers.py", "owner", "how git merges files"),
     ("knowledge/alpha-study-working-agreement.md", "owner", "your recorded analysis rules"),
     ("knowledge/swing-style-rulings.md", "owner", "your recorded trading rulings"),
     # --- ground-truth data (backfills, config JSON the pipeline reads) ---
