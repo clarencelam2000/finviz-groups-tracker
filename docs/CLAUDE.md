@@ -857,7 +857,8 @@ read `knowledge/investigations/playwright-cloud-session-testing.md` for cloud-sp
 > `docs/` on `127.0.0.1`: it now loads styled, with live data. Fixture interception is only
 > needed when a test must control the data.
 >
-> **Smoke check:** `node scripts/dev/pwa_smoke.js [url]` clicks every tab on a phone viewport and
+> **Smoke check:** `node scripts/dev/pwa_smoke.js [url]` clicks every tab and every sub-view
+> (`data-view`/`data-mview`/`data-tview` buttons), runs Lookup searches, on a phone viewport, and
 > reports console errors, NaN/undefined text, overflow and failed requests, with screenshots.
 > Run it before a `docs/` PR (local) and after merge (live). See `.claude/rules/branch-commit-discipline.md`.
 
