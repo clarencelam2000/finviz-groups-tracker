@@ -63,8 +63,9 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 4  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 5  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
+#            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -136,6 +137,15 @@ TT_MIN_RS = 70           # his "RS ranking no less than 70"
 # here is "beats 70% of these", a stricter crowd than IBD's (which includes small caps).
 RS_WINDOWS = (63, 126, 189, 252)
 RS_WEIGHTS = (2, 1, 1, 1)
+# RS line (RS-LINE-RADAR, 2026-12-16): close ÷ RS_BENCH_SYMBOL's close on the same session, the
+# line IBD / Minervini chart under the price. Unlike the RS rating (a rank against the other
+# radar stocks) it compares a stock with the market itself. "At a high" = the line at or above
+# its max over the last TT_YEAR sessions (needs that many sessions of line); "before price" = at a
+# high while the close is not at its own 52-week closing high (the line leads the price).
+# Same rule as the PWA chart strip (rsLineSeries), which reads the worker's 1-year bars.
+# RS_BENCH_SYMBOL is fetched once per run, apart from the members (so it never joins the RS
+# rating's ranking or the names table). If it fails to load, the RS line fields stay null.
+RS_BENCH_SYMBOL = "SPY"
 
 RADAR_SESSIONS = 130
 # MIN_BASKET_NAMES — a basket is written only with at least this many names priced (a burst needs 3).
@@ -330,13 +340,36 @@ def trend_template(C: pd.DataFrame, rs: pd.DataFrame | None = None) -> dict[str,
             "nh": (C >= hi) & ready, "rs": rs, "tt_ok": ready}
 
 
-def name_flags(C: pd.DataFrame, V: pd.DataFrame, template: bool = True) -> dict[str, pd.DataFrame]:
+def rs_line_flags(C: pd.DataFrame, bench: pd.Series | None, price_nh: pd.DataFrame | None = None,
+                  nh_ok: pd.DataFrame | None = None, year: int = TT_YEAR) -> dict[str, pd.DataFrame] | None:
+    """PURE. RS line vs a benchmark close series (indexed like C) → {"rsl_ok": a year of line,
+    "rsl": line at/above its `year`-session max, "rslp": at a high while price_nh (the close's own
+    52-week closing high) is False where nh_ok says it is known, "_rsl": % below the line's high (≤ 0)}. None without
+    a benchmark. A session the benchmark has no close is NaN for every name (not ready)."""
+    if bench is None or not len(bench):
+        return None
+    b = bench.reindex(C.index)
+    line = C.div(b.where(b > 0), axis=0)
+    hi = _roll(line, year, "max")
+    ok = hi.notna() & line.notna()
+    at = (line >= hi * (1 - 1e-9)) & ok
+    out = {"rsl_ok": ok, "rsl": at, "_rsl": ((line / hi - 1) * 100).where(ok)}
+    if price_nh is not None:
+        known = nh_ok if nh_ok is not None else pd.DataFrame(True, index=C.index, columns=C.columns)
+        out["rslp"] = at & known & ~price_nh.astype(bool)
+    return out
+
+
+def name_flags(C: pd.DataFrame, V: pd.DataFrame, template: bool = True,
+               bench: pd.Series | None = None) -> dict[str, pd.DataFrame]:
     """PURE. Closes C and volumes V (sessions x tickers) → boolean frames per scan + inputs.
 
     Every frame is sessions x tickers. A flag is False where its inputs aren't available yet.
     template=False skips the trend template / RS frames (tt, nh, tt_ok, _rs, _tt_*, _h52): the
     slowest part, which the burst/lead studies in analyze_theme_radar.py don't read. build_payload
     needs them (COUNT_KEYS, name_rows), so it keeps the default.
+    bench (with template): the benchmark's closes → RS line frames rsl, rslp, rsl_ok, _rsl
+    (rs_line_flags). rslp is only counted where the template's 52-week high is known.
     """
     V = V.reindex(index=C.index, columns=C.columns)
     e21, e50, e150 = (_ema(C, s) for s in (BURST_EMA_SPAN, LEAD_FAST_SPAN, LEAD_SLOW_SPAN))
@@ -367,10 +400,17 @@ def name_flags(C: pd.DataFrame, V: pd.DataFrame, template: bool = True) -> dict[
         tt = trend_template(C)
         out.update({"tt": tt["tt"], "nh": tt["nh"], "tt_ok": tt["tt_ok"], "_rs": tt["rs"],
                     "_tt_met": tt["met"], "_h52": tt["h52"], "_tt_mask": tt["mask"]})
+        rl = rs_line_flags(C, bench, tt["nh"], tt["tt_ok"])
+        if rl:
+            out.update(rl)
     return out
 
 
 COUNT_KEYS = ("burst", "lead", "lag", "bonde", "surge", "tt", "nh")
+# RS line counts (schema 5), written only when the benchmark loaded: members with the line at a
+# 52-week high (rsl) and at a high before price (rslp). No "with a year of line" series: the app
+# doesn't read one, and it was the largest of the three (~60 KB raw over ~185 baskets).
+RSL_COUNT_KEYS = ("rsl", "rslp")
 
 
 def basket_index(C: pd.DataFrame, cols: list[str], dates) -> list:
@@ -394,6 +434,9 @@ def basket_counts(flags: dict[str, pd.DataFrame], cols: list[str], dates) -> dic
            "tt_n": [int(x) for x in flags["tt_ok"][cols].reindex(dates).sum(axis=1)]}
     for k in COUNT_KEYS:
         out[k] = [int(x) for x in flags[k][cols].reindex(dates).fillna(False).sum(axis=1)]
+    if "rsl_ok" in flags:
+        for k in RSL_COUNT_KEYS:
+            out[k] = [int(x) for x in flags[k][cols].reindex(dates).fillna(False).sum(axis=1)]
     return out
 
 
@@ -419,7 +462,10 @@ def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
     high; nh: 1 on a new 52-week closing high; ttm: bitmask of the criteria met (bit i =
     criterion i+1); tts: sessions in the current run of passing all 8 (1 = first day today,
     None when not passing). rs/tt/h52/ttm are null until a name has a year of bars.
+    rsl: % below the RS line's 52-week high, exactly 0 only at a high (a near miss is ≤ -0.1, so
+    a reader can test rsl === 0); null without a year of line or without the benchmark.
     """
+    has_rsl = "_rsl" in flags
     out = {}
     for t in flags["priced"].columns:
         if not bool(flags["priced"].at[d, t]):
@@ -435,12 +481,22 @@ def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
                   None if pd.isna(flags["_tt_met"].at[d, t]) else int(flags["_tt_met"].at[d, t]),
                   _r(flags["_h52"].at[d, t]), int(bool(flags["nh"].at[d, t])),
                   None if pd.isna(flags["_tt_mask"].at[d, t]) else int(flags["_tt_mask"].at[d, t]),
-                  pass_streak(flags["tt"][t][flags["priced"][t]], d)]
+                  pass_streak(flags["tt"][t][flags["priced"][t]], d),
+                  _rsl_field(flags, d, t) if has_rsl else None]
     return out
 
 
+def _rsl_field(flags, d, t):
+    v = flags["_rsl"].at[d, t]
+    if pd.isna(v):
+        return None
+    if bool(flags["rsl"].at[d, t]):
+        return 0
+    return min(round(float(v), 1), -0.1)
+
+
 NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh",
-               "ttm", "tts"]
+               "ttm", "tts", "rsl"]
 
 
 def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> pd.DataFrame:
@@ -459,11 +515,13 @@ def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> p
 
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
-                  symbols_total: int | None = None) -> dict:
-    """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict."""
+                  symbols_total: int | None = None, bench: pd.DataFrame | None = None) -> dict:
+    """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
+    bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out."""
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
-    flags = name_flags(C, V)
+    bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
+    flags = name_flags(C, V, bench=bclose)
     dates = C.index[-sessions:]
     payload = {"schema": SCHEMA, "generated_at": generated_at,
                "coverage": {"symbols": int(symbols_total if symbols_total is not None else len(bars)),
@@ -479,7 +537,8 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
                          "tt_sma200_rising": TT_SMA200_RISING, "tt_year": TT_YEAR,
                          "tt_above_low_pct": TT_ABOVE_LOW_PCT, "tt_near_high_pct": TT_NEAR_HIGH_PCT,
                          "tt_min_rs": TT_MIN_RS, "rs_windows": list(RS_WINDOWS),
-                         "rs_weights": list(RS_WEIGHTS)},
+                         "rs_weights": list(RS_WEIGHTS),
+                         "rs_line_bench": RS_BENCH_SYMBOL if bclose is not None else None},
                "baskets": {}, "name_fields": NAME_FIELDS, "names": {}}
     if not len(dates):  # every session trimmed as thin: nothing to count (main() keeps the old files)
         return payload
@@ -507,6 +566,11 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
 # Only the last session per industry, not the series: the series for 145 industries would
 # triple the file (~54 → ~170 KB) for a chip that shows one number.
 WAVES_MARKET_KEYS = ("tt", "tt_n", "nh")
+# RS-LINE-RADAR (schema 5): the RS line counts join `market` when every industry has them, and
+# `rsl_names` lists today's tickers with the RS line at a 52-week high ("high") and, of those, the
+# ones whose price isn't at its own high ("lead") — a few hundred tickers, ~2 KB, so the Picks
+# chip doesn't need the 800 KB full file.
+WAVES_RSL_KEYS = ("rsl", "rslp")
 
 
 def waves_payload(payload: dict) -> dict:
@@ -527,10 +591,44 @@ def waves_payload(payload: dict) -> dict:
     if ind and all(all(len(v.get(f) or []) == n for f in WAVES_MARKET_KEYS) for v in ind.values()):
         out["market"] = {f: [int(sum(v[f][i] for v in ind.values())) for i in range(n)]
                          for f in WAVES_MARKET_KEYS}
+        if all(all(len(v.get(f) or []) == n for f in WAVES_RSL_KEYS) for v in ind.values()):
+            out["market"].update({f: [int(sum(v[f][i] for v in ind.values())) for i in range(n)]
+                                  for f in WAVES_RSL_KEYS})
+    rn = rsl_names(payload)
+    if rn is not None:
+        out["rsl_names"] = rn
     return out
 
 
+def rsl_names(payload: dict) -> dict | None:
+    """PURE. Today's tickers with the RS line at a 52-week high → {"high": [...], "lead": [...]}
+    (lead = also not at a 52-week closing high in price; a subset of high), or None when the
+    names table has no rsl field or no name has a value (benchmark didn't load)."""
+    F = payload.get("name_fields") or []
+    if "rsl" not in F or "nh" not in F:
+        return None
+    ir, ih, it = F.index("rsl"), F.index("nh"), F.index("tt") if "tt" in F else None
+    rows = payload.get("names") or {}
+    if not any(r[ir] is not None for r in rows.values()):
+        return None
+    high = sorted(t for t, r in rows.items() if r[ir] == 0)
+    lead = [t for t in high if rows[t][ih] == 0 and (it is None or rows[t][it] is not None)]
+    return {"high": high, "lead": lead}
+
+
 # ── Driver ──────────────────────────────────────────────────────────────────
+def fetch_bench(sym: str = RS_BENCH_SYMBOL, cache_dir: Path | None = None, get_json=_get_json,
+                throttle: Throttle | None = None) -> pd.DataFrame | None:
+    """The RS line benchmark's bars (one more chart request). Never fatal: None + a warning,
+    and the run writes the radar without the RS line fields."""
+    payload = fetch_one(sym, get_json=get_json, cache_dir=cache_dir, throttle=throttle or Throttle())
+    df = bars_from_chart(payload) if payload else None
+    if df is None or not len(df):
+        print(f"::warning::theme_radar: {sym} didn't load; RS line fields left out this run")
+        return None
+    return df
+
+
 def load_baskets() -> dict[str, dict[str, list[str]]]:
     out = {}
     ind = json.loads(MEMBERS_JSON.read_text()) if MEMBERS_JSON.exists() else None
@@ -564,8 +662,10 @@ def main(argv=None) -> int:
         return 1
     now = _now_et()
     bars = {s: drop_unsettled(b, now) for s, b in bars.items()}
+    bench = fetch_bench(cache_dir=args.bars_cache, throttle=throttle)
+    bench = drop_unsettled(bench, now) if bench is not None else None
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols))
+    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
         return 1
