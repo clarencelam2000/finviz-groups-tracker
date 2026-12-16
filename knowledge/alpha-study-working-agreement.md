@@ -94,6 +94,13 @@ don't call a low win rate or a tail-driven mean a weakness in itself. What still
 measurement errors that create fake tails (wrong prices, hindsight fills, slippage
 assumptions). Those are worth flagging.
 
+**Tight stops are not a measurement error (2026-12-14).** Both theme-radar R tests got this wrong:
+one clamped the stop to at least 0.5 ATR, the other labelled sub-0.25-ATR low-of-day stops "fake
+tails" and led with a 1-ATR stop. A stop at the entry day's low is known at entry, and a tight
+probe stop is how these traders trade. Keep it as the main read. Compare tail rates against the
+control, which gets the same tight stops, and say once that the result rests on the slippage
+charge.
+
 ### 8. Testing a trader's scan with a pp buy-and-hold (2026-12-14)
 
 THEME-RADAR tested the article's fast scan as "average return over a fixed 5/10/20 sessions, no
