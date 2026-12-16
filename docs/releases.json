@@ -1,19 +1,79 @@
 {
-  "current": "2026.12.14.10",
+  "current": "2026.12.16.5",
   "releases": [
     {
-      "version": "2026.12.14.10",
-      "date": "2026-12-14",
-      "title": "Themes tab with Radar; Lookup setup and rank chart",
+      "version": "2026.12.16.5",
+      "date": "2026-12-16",
+      "title": "Since you last looked, Back button, Picks levels",
+      "tag": "feature",
+      "tab": "today",
+      "notes": [
+        "Today: Since you last looked shows what changed since your last visit: SPY, the tape, top 10 industries in and out, climbers.",
+        "Back now goes to the previous tab or Lookup and closes an open sheet; links like …/#lookup/NVDA open that stock.",
+        "Picks: Focus lists each stock once; a stock whose group is in two buckets shows both on its group line.",
+        "Picks: Focus has Next-session levels: trigger (day's high), stop (day's low), risk in ATR and %, and Copy levels.",
+        "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
+        "Fixes: charts in the evening now include that day's candle."
+      ]
+    },
+    {
+      "version": "2026.12.16.4",
+      "date": "2026-12-16",
+      "title": "RS line highs, benchmarks and 21EMA",
       "tag": "feature",
       "tab": "themes",
       "notes": [
-        "Themes: new tab. Radar counts stocks per group bursting +4% in 3 days, surging on volume, up 15% and Leading/Lagging, with a chart.",
-        "Themes: pick a trader (Martin Luk, Kell, Bonde, Minervini) to see only their read. Participation moved here from Strength.",
+        "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price; Today counts them market-wide.",
+        "Picks: rows, Morning, Watch and Positions cards show RS line high or RS high before price when the RS line vs SPY is at a 52-week high.",
+        "Morning: cards show vs SPY today (the day's % minus SPY's, read in the same scrape) and can sort by it.",
+        "Picks: Filters add RS line high / before price and Today vs SPY ≥ N points (Morning too).",
+        "Lookup: the RS strip marks highs before price in blue, draws its 21EMA, and can measure vs the sector or group ETF (tap SPY).",
+        "Themes: the ETF board marks each ETF's RS line vs SPY (above its 21EMA, at a 1-year high); Positions: Details shows each trade vs SPY."
+      ]
+    },
+    {
+      "version": "2026.12.15.11",
+      "date": "2026-12-15",
+      "title": "ETF board, group map, search and candle charts",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes: new ETFs view ranks ~200 ETFs by 1W/1M/3M return with rank change, 21EMA/50/200-day flags, % off high and vs SPY.",
+        "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
+        "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
+        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, RMVP pivots, MA tags incl. undercuts. Splits fixed.",
+        "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
+        "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
+      ]
+    },
+    {
+      "version": "2026.12.15",
+      "date": "2026-12-15",
+      "title": "Themes: Leaders, a bottom-up stock screen",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes: Leaders screens ~2,300 stocks (Minervini trend template, RS, new highs, bursts) and shows the groups they bunch up in.",
+        "Themes: Leaders also counts all stocks passing the template each day, with new 52-week highs, and each group's count over 40 days.",
+        "Lookup: a stock's RS rating, trend template score (of 8) and distance from its 52-week high, under Radar today.",
+        "Themes: Leaders explains the 8 trend template checks, screens on 6 or 7 of 8, and finds stocks that only just started passing.",
+        "Today: a Trend template line counts stocks passing it market-wide; Picks rows show TT n/m, how many in the stock's industry pass.",
+        "Themes and Lookup: each industry and theme lists its closest-tracking ETFs, with r (fit) and β; tap one to look it up."
+      ]
+    },
+    {
+      "version": "2026.12.14.11",
+      "date": "2026-12-14",
+      "title": "Themes tab: Radar and Ranks; Lookup setup and rank chart",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes: new tab. Radar counts stocks bursting, surging on volume, up 15%, Leading/Lagging. Pick a trader to see only their read.",
+        "Themes: Ranks lists Finviz themes by how their stocks did (1W/1M/3M) and how far each rank moved. Participation moved here.",
         "Today and Picks: ⚡ marks groups that just started a burst wave; on Picks it sits on the stock's row. Tap a group to open it on Themes.",
         "Lookup: any stock vs its 21EMA, 50MA and 200MA, ATR %, 52-week high, vs SPY, its group above the 21EMA and its Finviz themes.",
         "Lookup: week-rank chart (1M/3M/6M) with beat-S&P strip, % of stocks above the 21EMA with thrusts, and radar ⚡ waves.",
-        "Movers and Momentum cards: small rank line and % above the 21EMA. vs Mkt: new Map view. Fixes: Movers split, ATR line 4×."
+        "Movers/Momentum cards: rank line, % above 21EMA. vs Mkt: Map view. Fixes: Movers split, ATR 4×, Radar line jumping on one bad price."
       ]
     },
     {

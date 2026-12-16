@@ -27,6 +27,12 @@ the pick list rebuilds nightly, so a name still on tomorrow's list is tested aga
                  above it, filled at that close (the owner's trigger is a 5-minute close;
                  30-minute bars are the finest archived, so the fill is later and usually
                  worse). Stop = the opening range low.
+  rmvp           RMVP pivot break (RMVP-STUDY, 2026-12-15): the owner's locked RMVP spec
+                 (scripts/rmvp.py) on daily bars up to the pick-day close; the nearest live
+                 level above that close is a buy-stop, stop = its coil low. 30-minute fill
+                 where archived (daily bar otherwise), like pdh. `rmvp_pdl` = same trigger,
+                 stop = the pick-day Low (only when that is below the level): same stop as pdh,
+                 so the two compare the trigger alone. `rmvp5` / `rmvp5_pdl` = 5-minute fills.
   pivot30        the owner's "V6b": after a string of >= PIVOT_MIN_RED red 30-minute bars,
                  the most recent green bar's high is the trigger (a newer green bar redraws
                  it); stop = that green bar's low; a 30-minute close below the red string's
@@ -70,7 +76,9 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import picks_store  # noqa: E402
+import rmvp  # noqa: E402
 import price_history  # noqa: E402
+import yahoo_splits  # noqa: E402
 from picks_config import PICKS_HISTORY_DIR  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,7 +90,7 @@ TRADES_CSV = CACHE_DIR / "r_trades.csv"
 
 # DAILY_CHART_URL — 2y of daily bars: room for the 50SMA warm-up before the first pick
 # (2026-06-25) plus every forward window, for well over a year before it needs widening.
-DAILY_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2y&interval=1d"
+DAILY_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2y&interval=1d&events=split"
 # BARS_REF — git ref of the orphan 30-minute archive branch (archive_bars.py, ADR-015).
 BARS_REF = "origin/bars"
 
@@ -160,9 +168,10 @@ def load_picks(path: Path = PICKS_HISTORY_DIR) -> pd.DataFrame:
 
 def bars_from_chart(payload) -> pd.DataFrame:
     """PURE. Yahoo chart JSON -> DataFrame[date, open, high, low, close], oldest first.
-    Bars with a null OHLC field are dropped; dates are exchange-local (gmtoffset)."""
+    Bars with a null OHLC field are dropped; dates are exchange-local (gmtoffset). Listed
+    splits Yahoo left unadjusted are applied first (SPLIT-ADJ, yahoo_splits; nothing cut)."""
     try:
-        res = payload["chart"]["result"][0]
+        res = yahoo_splits.cleaned(payload, trim=False)["chart"]["result"][0]
         stamps = res.get("timestamp") or []
         q = res["indicators"]["quote"][0]
         offset = int(res.get("meta", {}).get("gmtoffset") or 0)
@@ -701,11 +710,22 @@ def _manage_ariel(entry, days, col, best, done):
 # Building trades
 # ---------------------------------------------------------------------------
 
-SETUPS_30M = ["pdh", "orh30", "pivot30"] + [f"uar_{lv}" for lv in UAR_LEVELS]
+SETUPS_30M = ["pdh", "orh30", "pivot30", "rmvp", "rmvp_pdl"] + [f"uar_{lv}" for lv in UAR_LEVELS]
 SETUPS_DAILY = [f"uar_{lv}_close" for lv in UAR_LEVELS]
 SETUPS_1M = ["pdh1"] + [f"uar1_{lv}" for lv in UAR_LEVELS]
-SETUPS_5M = (["pdh5", "orh5"] + [f"uar5_{lv}" for lv in UAR_LEVELS]
+SETUPS_5M = (["pdh5", "orh5", "rmvp5", "rmvp5_pdl"] + [f"uar5_{lv}" for lv in UAR_LEVELS]
              + [f"uar5_{lv}_worst" for lv in UAR_LEVELS])
+
+
+def rmvp_trigger(b: pd.DataFrame, i: int) -> tuple[float, float] | None:
+    """PURE. (level, coil low) of the nearest LIVE RMVP level above the pick-day close, from
+    bars up to and including the pick day only (no look-ahead), or None."""
+    h, l, c = (b[k].to_numpy()[:i + 1] for k in ("high", "low", "close"))
+    above = [L for L in rmvp.rmvp_levels(h, l, c) if L["live"] and L["price"] > c[-1]]
+    if not above:
+        return None
+    L = min(above, key=lambda x: x["price"])
+    return float(L["price"]), float(L["coil_low"])
 
 
 def pick_entries(p, b: pd.DataFrame, i: int, ib, ib5=None) -> dict:
@@ -724,6 +744,14 @@ def pick_entries(p, b: pd.DataFrame, i: int, ib, ib5=None) -> dict:
         "swing_low": swing_low(b["low"].to_numpy(), close_d, i),
     }
     out = {}
+    rt = rmvp_trigger(b, i)
+    if rt is not None:
+        lvl, coil = rt
+        stops = {"rmvp": coil, "rmvp_pdl": pick_low if pick_low < lvl else float("nan")}
+        for name, stp in stops.items():
+            out[name] = (entry_pdh_30m(ib, lvl, stp) if ib is not None else entry_pdh_daily(day, lvl, stp))
+            if ib5 is not None:
+                out[name.replace("rmvp", "rmvp5")] = entry_pdh_30m(ib5, lvl, stp)
     out["pdh"] = entry_pdh_30m(ib, pick_high, pick_low) if ib is not None else entry_pdh_daily(day, pick_high, pick_low)
     for lv, x in levels.items():
         out[f"uar_{lv}_close"] = entry_uar_daily(day, x)

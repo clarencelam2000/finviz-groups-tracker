@@ -77,14 +77,10 @@ PICKS_KEY = ["date", "list_category", "ticker"]
 
 
 def _holidays() -> frozenset:
-    # collect.py imports playwright at module level; the holiday table is all we need, so fall
-    # back to weekend-only checks rather than fail if playwright isn't installed.
-    try:
-        from collect import NYSE_HOLIDAYS  # noqa: WPS433
-        return NYSE_HOLIDAYS
-    except Exception:  # pragma: no cover - only without playwright installed
-        print("note: collect.NYSE_HOLIDAYS not importable; holiday check is off, weekends still checked")
-        return frozenset()
+    # market_calendar has no third-party imports, so this never silently degrades to
+    # weekends-only (it used to, via collect.py's playwright import).
+    from market_calendar import NYSE_HOLIDAYS  # noqa: WPS433
+    return NYSE_HOLIDAYS
 
 
 # ---------------------------------------------------------------------------
@@ -218,7 +214,8 @@ def check_latest_slice(latest: pd.DataFrame, history: pd.DataFrame) -> list[str]
 
 # Per-session arrays in radar_recent.json / radar_waves.json (scripts/theme_radar.py COUNT_KEYS
 # + n, lead_n, idx). Add a key here when theme_radar.py adds a dated series.
-RADAR_SERIES_KEYS = ("n", "lead_n", "burst", "lead", "lag", "bonde", "surge", "idx")
+RADAR_SERIES_KEYS = ("n", "lead_n", "tt_n", "burst", "lead", "lag", "bonde", "surge", "tt", "nh", "idx",
+                     "rsl", "rslp")
 
 
 def check_radar_shape(label: str, obj: dict) -> list[str]:
@@ -243,6 +240,15 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
             for key, arr in b.items():
                 if key in RADAR_SERIES_KEYS and isinstance(arr, list) and len(arr) != len(dates):
                     errs.append(f"{label}: {kind}/{name}.{key} has {len(arr)} values for {len(dates)} dates")
+    # radar_waves.json `market` (LEADERS-TAPE): industry-summed series, also indexed by position.
+    market = obj.get("market")
+    if market is not None:
+        if not isinstance(market, dict):
+            errs.append(f"{label}: market is not an object")
+        else:
+            for key, arr in market.items():
+                if not isinstance(arr, list) or len(arr) != len(dates):
+                    errs.append(f"{label}: market.{key} has {len(arr) if isinstance(arr, list) else '?'} values for {len(dates)} dates")
     return errs[:10]
 
 

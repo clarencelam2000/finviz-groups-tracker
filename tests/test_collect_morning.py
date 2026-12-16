@@ -195,6 +195,74 @@ def test_fetch_ticker_quotes_small_list_single_batch():
     assert {q["Ticker"] for q in quotes} == {"AAPL", "MSFT"}
 
 
+class _EtfDroppingPage(_FakePage):
+    """Finviz behaviour seen 2026-12-16: a t= list holding stocks AND ETFs returns the stocks
+    only; a list of ETFs alone returns them."""
+
+    ETFS = {"SPY", "QQQ", "XLK"}
+
+    def goto(self, url, wait_until=None, timeout=None):
+        super().goto(url, wait_until, timeout)
+        import urllib.parse
+        qs = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+        tickers = qs.get("t", [""])[0].split(",")
+        if any(t not in self.ETFS for t in tickers):
+            keep = [t for t in tickers if t not in self.ETFS and t in self._rows_for_ticker]
+            if int(qs.get("r", ["1"])[0]) == 1:
+                self._last_html = _table_html([self._rows_for_ticker[t] for t in keep])
+
+
+def _qrow(t, c="0%", p="1"):
+    return {"t": t, "pc": "1", "o": "1", "h": "1", "l": "1", "p": p, "c": c, "atr": "1", "v": "1"}
+
+
+def test_fetch_ticker_quotes_asks_again_for_etfs_a_mixed_list_dropped():
+    rows = {t: _qrow(t) for t in ["AAPL", "XLK", "MSFT"]}
+    page = _EtfDroppingPage(rows)
+    quotes = cm.fetch_ticker_quotes(page, ["AAPL", "XLK", "MSFT"], MORNING_CONFIG)
+    assert sorted(q["Ticker"] for q in quotes) == ["AAPL", "MSFT", "XLK"]
+    assert "t=XLK&" in page.urls[-1]
+
+
+def test_fetch_ticker_quotes_no_retry_when_everything_is_missing():
+    # All missing = a blocked/empty scrape: don't double the requests.
+    page = _FakePage({})
+    assert cm.fetch_ticker_quotes(page, ["AAPL", "MSFT"], MORNING_CONFIG) == []
+    assert len(page.urls) == 1
+
+
+def test_fetch_ticker_quotes_retry_can_be_turned_off():
+    page = _EtfDroppingPage({t: _qrow(t) for t in ["AAPL", "SPY"]})
+    quotes = cm.fetch_ticker_quotes(page, ["AAPL", "SPY"], MORNING_CONFIG, retry_missing=False)
+    assert [q["Ticker"] for q in quotes] == ["AAPL"]
+
+
+def test_missing_tickers_keeps_order_and_ignores_case():
+    assert cm.missing_tickers(["A", "b", "C"], [{"Ticker": "B"}]) == ["A", "C"]
+    assert cm.missing_tickers([], []) == []
+
+
+def test_build_bench_payload_keeps_index_change_and_price():
+    quotes = [{"Ticker": "SPY", "Change": "-1.27%", "Price": "688.57"},
+              {"Ticker": "QQQ", "Change": "-0.83%", "Price": "626.53"},
+              {"Ticker": "NVDA", "Change": "2%", "Price": "1"}]
+    b = cm.build_bench_payload(quotes, "2026-12-16", "morning", "2026-12-16T15:07:00Z")
+    assert b == {"date": "2026-12-16", "session": "morning", "collected_at": "2026-12-16T15:07:00Z",
+                 "tickers": {"SPY": {"change": -1.27, "price": 688.57},
+                             "QQQ": {"change": -0.83, "price": 626.53}}}
+
+
+def test_build_bench_payload_none_without_a_usable_change():
+    assert cm.build_bench_payload([], "2026-12-16", "morning", "x") is None
+    assert cm.build_bench_payload([{"Ticker": "SPY", "Change": "-"}], "2026-12-16", "morning", "x") is None
+
+
+def test_bench_store_path_per_session():
+    assert cm.bench_store_path("morning").name == "morning_bench.json"
+    assert cm.bench_store_path("pre_close").name == "pre_close_bench.json"
+    assert cm.MORNING_BENCH_TICKERS == ("SPY", "QQQ")
+
+
 # ---------------------------------------------------------------------------
 # select_focus_universe (issue #293)
 # ---------------------------------------------------------------------------

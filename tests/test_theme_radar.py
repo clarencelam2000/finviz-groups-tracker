@@ -118,7 +118,16 @@ def test_basket_counts_and_index():
     assert out["burst"] == [0, 0, 0, 0, 2]
     assert out["n"] == [3] * 5
     idx = tr.basket_index(C, ["A", "B", "C"], dates)
-    assert idx[0] == 100.0 and idx[-1] == pytest.approx(103.3, abs=0.05)
+    # Median of each day's moves: A and B up, C flat → the index follows A/B (100 → 105).
+    assert idx[0] == 100.0 and idx[-1] == pytest.approx(105.0, abs=0.05)
+
+
+def test_basket_index_ignores_one_bad_bar():
+    """An unadjusted reverse split (×43 overnight, as SPWR on 2026-11-18) must not move the basket."""
+    C, _ = _frame(["A", "B", "C", "D", "E"])
+    C.loc[C.index[-1], "E"] = 100.0 * 43
+    idx = tr.basket_index(C, list("ABCDE"), C.index[-5:])
+    assert idx[-1] == 100.0
 
 
 def test_build_payload_shape_and_min_names():
@@ -130,7 +139,7 @@ def test_build_payload_shape_and_min_names():
     assert p["schema"] == tr.SCHEMA and len(p["dates"]) == 20
     assert set(p["baskets"]["industry"]) == {"Big"}          # Tiny has < MIN_BASKET_NAMES
     assert p["baskets"]["theme"]["T"]["members"] == ["A", "B", "C"]
-    for k in tr.COUNT_KEYS + ("n", "lead_n", "idx"):
+    for k in tr.COUNT_KEYS + ("n", "lead_n", "tt_n", "idx"):
         assert len(p["baskets"]["industry"]["Big"][k]) == 20
     assert set(p["names"]) == {"A", "B", "C", "D"}
     assert len(p["names"]["A"]) == len(p["name_fields"])
@@ -239,6 +248,24 @@ def test_waves_payload_keeps_only_burst_counts():
     assert w["coverage"] == {"symbols": 10, "priced": 9} and "names" not in w
 
 
+def test_waves_payload_carries_market_series_and_industry_tt_now():
+    p = {"schema": 4, "generated_at": "g", "coverage": None, "dates": ["2026-12-10", "2026-12-11"],
+         "baskets": {"industry": {"X": {"burst": [0, 3], "tt": [1, 2], "tt_n": [8, 9], "nh": [0, 1], "idx": [1, 2]},
+                                  "Y": {"burst": [1, 1], "tt": [0, 4], "tt_n": [5, 6], "nh": [2, 0]}},
+                     "theme": {"T": {"burst": [0, 0], "tt": [9, 9], "tt_n": [9, 9], "nh": [9, 9]}}}}
+    w = tr.waves_payload(p)
+    assert w["baskets"]["industry"]["X"] == {"burst": [0, 3], "tt_now": [2, 9]}
+    assert w["baskets"]["theme"]["T"] == {"burst": [0, 0]}          # themes overlap: never summed
+    assert w["market"] == {"tt": [1, 6], "tt_n": [13, 15], "nh": [2, 1]}
+
+
+def test_waves_payload_old_schema_has_no_market():
+    p = {"schema": 3, "generated_at": "g", "coverage": None, "dates": ["2026-12-11"],
+         "baskets": {"industry": {"X": {"burst": [1]}}}}
+    w = tr.waves_payload(p)
+    assert "market" not in w and w["baskets"]["industry"]["X"] == {"burst": [1]}
+
+
 def test_main_keeps_old_files_and_fails_on_low_coverage(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "load_baskets", lambda: {"industry": {"X": ["A", "B", "C", "D"]}})
     monkeypatch.setattr(tr, "fetch_bars", lambda syms, cache_dir=None, throttle=None: {})
@@ -248,3 +275,232 @@ def test_main_keeps_old_files_and_fails_on_low_coverage(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "RADAR_WAVES_JSON", tmp_path / "w.json")
     assert tr.main([]) == 1
     assert out.read_text() == "old" and not (tmp_path / "w.json").exists()
+
+
+# ── Trend template + RS rating (LEADERS) ────────────────────────────────────
+def _uptrend(n=320, start=50.0, end=150.0):
+    return np.linspace(start, end, n)
+
+
+def test_rs_rating_orders_by_weighted_year_return_and_waits_for_a_year():
+    n = 300
+    idx = _dates(n)
+    C = pd.DataFrame({"UP": _uptrend(n, 50, 150), "MID": _uptrend(n, 100, 120),
+                      "DOWN": _uptrend(n, 150, 60)}, index=idx)
+    rs = tr.rs_rating(C)
+    last = rs.iloc[-1]
+    assert last["UP"] > last["MID"] > last["DOWN"]
+    assert last["UP"] == 99 and last["DOWN"] >= 1
+    assert rs.iloc[tr.RS_WINDOWS[-1] - 1].isna().all()   # no 252-session return yet
+    assert rs.iloc[tr.RS_WINDOWS[-1]].notna().all()
+
+
+def test_rs_rating_latest_quarter_counts_double():
+    """Same 12-month gain; the one that made it in the last quarter ranks higher."""
+    n = 260
+    idx = _dates(n)
+    early = np.concatenate([np.linspace(100, 150, n - 63), np.full(63, 150.0)])
+    late = np.concatenate([np.full(n - 63, 100.0), np.linspace(100, 150, 63)])
+    rs = tr.rs_rating(pd.DataFrame({"EARLY": early, "LATE": late}, index=idx))
+    assert rs.iloc[-1]["LATE"] > rs.iloc[-1]["EARLY"]
+
+
+def test_trend_template_passes_a_steady_uptrend_and_fails_a_downtrend():
+    n = 320
+    idx = _dates(n)
+    # filler names so the RS percentile has a crowd to beat
+    cols = {"LEAD": _uptrend(n, 50, 150), "FALL": _uptrend(n, 150, 60)}
+    for i in range(8):
+        cols[f"F{i}"] = _uptrend(n, 100, 100 + i)
+    t = tr.trend_template(pd.DataFrame(cols, index=idx))
+    last = idx[-1]
+    assert bool(t["tt"].at[last, "LEAD"]) and t["met"].at[last, "LEAD"] == 8
+    assert bool(t["nh"].at[last, "LEAD"]) and t["h52"].at[last, "LEAD"] == 0
+    assert not bool(t["tt"].at[last, "FALL"]) and t["met"].at[last, "FALL"] <= 2
+
+
+def test_trend_template_needs_room_above_the_low_and_near_the_high():
+    n = 320
+    idx = _dates(n)
+    up = _uptrend(n, 50, 150)
+    # same uptrend, then a 30% drop in the last 10 sessions: > 25% off the high fails criterion 7
+    drop = up.copy()
+    drop[-10:] = np.linspace(up[-11], up[-11] * 0.7, 10)
+    cols = {"UP": up, "DROP": drop}
+    for i in range(8):
+        cols[f"F{i}"] = _uptrend(n, 100, 100 + i)
+    t = tr.trend_template(pd.DataFrame(cols, index=idx))
+    last = idx[-1]
+    assert bool(t["tt"].at[last, "UP"])
+    assert not bool(t["tt"].at[last, "DROP"])
+    assert t["h52"].at[last, "DROP"] < -tr.TT_NEAR_HIGH_PCT
+
+
+def test_trend_template_blank_until_enough_history():
+    C, _ = _frame(["A", "B"], n=200)   # < 252 + 21 sessions
+    t = tr.trend_template(C)
+    assert t["met"].iloc[-1].isna().all()
+    assert not t["tt"].iloc[-1].any() and not t["nh"].iloc[-1].any()
+
+
+def test_payload_names_carry_rs_and_template():
+    n = 320
+    idx = _dates(n)
+    cols = {"LEAD": _uptrend(n, 50, 150), "B": _uptrend(n, 100, 101), "C": _uptrend(n, 100, 102)}
+    bars = {s: pd.DataFrame({"close": v, "volume": np.full(n, 1e6)}, index=idx) for s, v in cols.items()}
+    p = tr.build_payload({"industry": {"G": list(cols)}}, bars, sessions=20, generated_at="x")
+    row = dict(zip(p["name_fields"], p["names"]["LEAD"]))
+    assert row["tt"] == 8 and row["rs"] == 99 and row["nh"] == 1 and row["h52"] == 0
+    assert row["ttm"] == 255 and row["tts"] >= 20
+    b_row = dict(zip(p["name_fields"], p["names"]["B"]))
+    assert b_row["tts"] is None and b_row["ttm"] & 1 << 7 == 0      # RS criterion (bit 8) missed
+    b = p["baskets"]["industry"]["G"]
+    assert b["tt"][-1] == 1 and b["tt_n"][-1] == 3 and b["nh"][-1] >= 1
+    assert p["rules"]["tt_min_rs"] == tr.TT_MIN_RS
+
+
+def test_thin_last_session_is_dropped():
+    """Yahoo after the close: the day's bar exists for a few names only → don't write it."""
+    C, V = _frame(list("ABCDEF"), n=30)
+    C.loc[C.index[-1], list("BCDEF")] = np.nan       # 1 of 6 priced on the last day
+    out = tr.trim_thin_sessions(C)
+    assert out.index[-1] == C.index[-2] and len(out) == 29
+    C2, _ = _frame(list("ABCD"), n=30)
+    C2.loc[C2.index[-1], "D"] = np.nan                # 3 of 4: kept
+    assert len(tr.trim_thin_sessions(C2)) == 30
+    bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
+    p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=10, generated_at="x")
+    assert p["dates"][-1] == C.index[-2].strftime("%Y-%m-%d")
+
+
+def test_all_thin_sessions_give_an_empty_payload_not_a_crash():
+    C, V = _frame(list("ABC"), n=5)
+    C[:] = np.nan
+    C.loc[C.index[0], "A"] = 1.0
+    bars = {s: pd.DataFrame({"close": C[s], "volume": V[s]}) for s in C}
+    p = tr.build_payload({"industry": {"G": list("ABC")}}, bars, sessions=5, generated_at="x")
+    assert p["dates"] == [] and p["baskets"] == {}
+
+
+def test_pass_streak_counts_the_current_run():
+    idx = _dates(6)
+    s = pd.Series([True, False, True, True, True, False], index=idx)
+    assert tr.pass_streak(s, idx[4]) == 3
+    assert tr.pass_streak(s, idx[5]) is None
+    assert tr.pass_streak(pd.Series([True] * 4, index=idx[:4]), idx[3]) == 4
+
+
+def test_template_mask_bits_follow_the_criteria_order():
+    n = 320
+    idx = _dates(n)
+    up = _uptrend(n, 50, 150)
+    drop = up.copy()
+    drop[-10:] = np.linspace(up[-11], up[-11] * 0.7, 10)
+    cols = {"UP": up, "DROP": drop}
+    for i in range(8):
+        cols[f"F{i}"] = _uptrend(n, 100, 100 + i)
+    t = tr.trend_template(pd.DataFrame(cols, index=idx))
+    assert t["mask"].iloc[-1]["UP"] == 255
+    m = int(t["mask"].iloc[-1]["DROP"])
+    assert not m & (1 << 6)       # criterion 7: within 25% of the high
+
+
+def test_name_flags_template_false_skips_template_but_keeps_scans():
+    C, V = _frame(["A", "B"], n=300)
+    C["A"] = np.linspace(50, 150, 300)
+    full = tr.name_flags(C, V)
+    lite = tr.name_flags(C, V, template=False)
+    for k in ("tt", "nh", "tt_ok", "_rs", "_tt_met", "_h52", "_tt_mask"):
+        assert k in full and k not in lite
+    for k in ("priced", "burst", "lead", "lag", "bonde", "surge", "lead_ok", "_x21"):
+        pd.testing.assert_frame_equal(full[k], lite[k])
+
+
+def test_analyze_theme_radar_skips_the_template():
+    src = (Path(__file__).resolve().parent.parent / "scripts" / "analyze_theme_radar.py").read_text()
+    assert "name_flags(C, V)" not in src and src.count("template=False") >= 2
+
+
+# ── RS line vs SPY (RS-LINE-RADAR, schema 5) ────────────────────────────────
+def _bars_dict(cols, idx, vol=1e6):
+    return {s: pd.DataFrame({"close": v, "volume": np.full(len(idx), vol)}, index=idx) for s, v in cols.items()}
+
+
+def test_rs_line_high_and_before_price():
+    """LEAD: price peaked earlier but the market fell harder → RS line at a high, price isn't."""
+    n = 320
+    idx = _dates(n)
+    spy = np.r_[np.linspace(100, 130, n - 30), np.linspace(130, 100, 30)]       # SPY drops 23%
+    lead = np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 92, 30)]        # stock drops 8%
+    same = spy * 0.5                                                             # tracks SPY: flat line
+    lag = np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 60, 30)]         # drops more than SPY
+    C = pd.DataFrame({"LEAD": lead, "SAME": same, "LAG": lag}, index=idx)
+    tt = tr.trend_template(C)
+    f = tr.rs_line_flags(C, pd.Series(spy, index=idx), tt["nh"], tt["tt_ok"])
+    d = idx[-1]
+    assert bool(f["rsl"].at[d, "LEAD"]) and bool(f["rslp"].at[d, "LEAD"])
+    assert f["_rsl"].at[d, "LEAD"] == pytest.approx(0)
+    assert bool(f["rsl"].at[d, "SAME"])          # a flat line sits at its own high (≥ max)
+    assert not bool(f["rsl"].at[d, "LAG"]) and f["_rsl"].at[d, "LAG"] < -10
+    assert not f["rsl_ok"].iloc[tr.TT_YEAR - 2].any() and f["rsl_ok"].iloc[tr.TT_YEAR - 1].all()
+
+
+def test_rs_line_with_price_at_high_is_not_before_price():
+    n = 320
+    idx = _dates(n)
+    C = pd.DataFrame({"UP": _uptrend(n, 50, 150)}, index=idx)
+    tt = tr.trend_template(C)
+    f = tr.rs_line_flags(C, pd.Series(np.full(n, 100.0), index=idx), tt["nh"], tt["tt_ok"])
+    assert bool(f["rsl"].iloc[-1]["UP"]) and not bool(f["rslp"].iloc[-1]["UP"])
+
+
+def test_rs_line_none_without_bench_and_nan_on_missing_bench_day():
+    C, V = _frame(["A"], n=300)
+    assert tr.rs_line_flags(C, None) is None
+    assert "rsl" not in tr.name_flags(C, V)
+    spy = pd.Series(np.full(300, 100.0), index=C.index)
+    spy.iloc[-1] = np.nan
+    f = tr.rs_line_flags(C, spy)
+    assert not bool(f["rsl_ok"].iloc[-1]["A"]) and bool(f["rsl_ok"].iloc[-2]["A"])
+
+
+def test_payload_and_waves_carry_rs_line():
+    n = 320
+    idx = _dates(n)
+    spy = np.r_[np.linspace(100, 130, n - 30), np.linspace(130, 100, 30)]
+    cols = {"LEAD": np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 92, 30)],
+            "UP": _uptrend(n, 50, 150), "LAG": np.r_[np.linspace(50, 100, n - 30), np.linspace(100, 60, 30)]}
+    bench = pd.DataFrame({"close": spy, "volume": np.full(n, 1e6)}, index=idx)
+    p = tr.build_payload({"industry": {"G": list(cols)}}, _bars_dict(cols, idx), sessions=20,
+                         generated_at="x", bench=bench)
+    assert p["schema"] == 5 and p["rules"]["rs_line_bench"] == "SPY"
+    row = lambda t: dict(zip(p["name_fields"], p["names"][t]))
+    assert row("LEAD")["rsl"] == 0 and row("UP")["rsl"] == 0 and row("LAG")["rsl"] <= -0.1
+    b = p["baskets"]["industry"]["G"]
+    assert b["rsl"][-1] == 2 and b["rslp"][-1] == 1
+    assert len(b["rsl"]) == 20
+    w = tr.waves_payload(p)
+    assert w["rsl_names"] == {"high": ["LEAD", "UP"], "lead": ["LEAD"]}
+    assert w["market"]["rsl"][-1] == 2 and w["market"]["rslp"][-1] == 1
+
+
+def test_payload_without_bench_leaves_rs_line_out():
+    n = 320
+    idx = _dates(n)
+    cols = {"A": _uptrend(n, 50, 150), "B": _uptrend(n, 100, 101), "C": _uptrend(n, 100, 102)}
+    p = tr.build_payload({"industry": {"G": list(cols)}}, _bars_dict(cols, idx), sessions=20, generated_at="x")
+    assert all(dict(zip(p["name_fields"], r))["rsl"] is None for r in p["names"].values())
+    assert "rsl" not in p["baskets"]["industry"]["G"] and p["rules"]["rs_line_bench"] is None
+    w = tr.waves_payload(p)
+    assert "rsl_names" not in w and "rsl" not in w["market"]
+
+
+def test_rsl_near_miss_never_rounds_to_zero():
+    flags = {"_rsl": pd.DataFrame({"A": [-0.04]}, index=[0]), "rsl": pd.DataFrame({"A": [False]}, index=[0])}
+    assert tr._rsl_field(flags, 0, "A") == -0.1
+
+
+def test_fetch_bench_failure_is_none(monkeypatch, capsys):
+    monkeypatch.setattr(tr, "fetch_one", lambda *a, **k: None)
+    assert tr.fetch_bench() is None
+    assert "RS line fields left out" in capsys.readouterr().out

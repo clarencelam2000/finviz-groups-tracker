@@ -19,7 +19,7 @@ lines drift out of date faster than the code they describe.
 | Accepted decisions + rejected alternatives (ADRs) | `knowledge/decisions/` |
 | Research logs, post-mortems, methodology audits | `knowledge/investigations/` |
 | Task board (backlog / ready / in progress / done) | `.session/SPRINT.md` |
-| Last 4 sessions' notes (older in `.session/archive/`) | `.session/session-notes.md` |
+| Session notes, one file per session (newest = recent state) | `.session/notes/` |
 | Project rules (git workflow, data-pipeline conventions) | `.claude/rules/` |
 | Tracked work not yet on the sprint board | GitHub issues |
 
