@@ -21,3 +21,7 @@ Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks 
 ## Review fixes (407a9a66)
 
 The reviewer subagent found no bugs. It raised 3 fixes: an old `rmvp_latest.json` beside newer picks is now ignored (`rmvpFor` + `rmvpPicksDate`), an `atrp_stats` error now keeps the bars for RMVP, and the Morning RMVP row is hidden when there's no live price. Not changed: the double deepcopy (cost only) and the mid-session fill (can't happen: the intraday close isn't null, and picks are guarded at 16:30 ET). PR comment posted.
+
+## CI race fix
+
+`test_pwa_positions.py::test_confirm_exit_edited_fill_sent_as_exit_price` failed twice in CI (passed locally). `renderPositions()` lazy-loads `radar_waves.json` (RS-LINE-POS) and re-renders when it lands, and the live fetch could land mid `page.fill()`. The Positions test routes now answer it with a 404 straight away. All checks green after the fix.
