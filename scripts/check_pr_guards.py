@@ -89,7 +89,11 @@ def check_release_above_base(changed: set[str], labels: set[str], base_sw: str |
         ch = json.loads(head_rel)["current"] if head_rel else None
     except (ValueError, KeyError, TypeError):
         cb = ch = None  # malformed JSON fails test_guide_releases.py instead
-    if cb and ch and _version_key(ch) <= _version_key(cb):
+    try:
+        behind = bool(cb and ch and _version_key(ch) <= _version_key(cb))
+    except ValueError:
+        behind = False  # a malformed version fails test_guide_releases.py instead
+    if behind:
         errors.append(
             f"{RELEASES_PATH}: current {ch} does not sort above the base branch's {cb}; give "
             "the newest entry a newer version so the What's New dot fires.")

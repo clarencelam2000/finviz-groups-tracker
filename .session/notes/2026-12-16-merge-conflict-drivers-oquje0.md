@@ -17,12 +17,17 @@ Open PRs today: 6 of 8 conflict with default. Hidden bug: two PRs bumping CACHE 
 - `check_pr_guards.check_release_above_base`: CACHE and `current` must sort above the base tip's.
 - Docs: `knowledge/investigations/merge-conflicts-2026-12-16.md`, OPS.md § 3b, CLAUDE.md (session continuity line + Key scripts row),
   branch-commit-discipline session-start step, docs/CLAUDE.md release step 3. SPRINT: MERGE-DRIVERS, SPRINT-SPLIT updated, 3 ideas.
-- Tests: `tests/test_merge_drivers.py` (29, incl. end-to-end git merges in a temp repo), +3 in `test_check_pr_guards.py`. Non-browser suite 1,641 passed.
+- Tests: `tests/test_merge_drivers.py` (37, incl. end-to-end git merges in a temp repo), +4 in `test_check_pr_guards.py`. Non-browser suite 1,641 passed.
 
-**Verified:** replay 17 merges → 11 fully clean, 44 files → 5 (all code/data); open PRs 6 → 1 (#572, real index.html overlap).
+**Verified:** replay 17 merges: 44 conflicted files → 13 = 5 code/data files + 1 SPRINT hunk + the retired notes pointer (now a
+deliberate plain-text conflict); open PRs 6 → 3 (#572 real index.html overlap; #545/#539 still append to the old notes file).
 Resolved files match hand merges or differ in row order / a version one higher. The replay caught 3 bugs in my first version
 (blank line eaten after CACHE; repeated table header dropped as a "duplicate"; fold into an old entry moved to the top) — fixed + tested.
 `sync` dry run on a local copy of #573: merged, set CACHE 170→171 (identical bump), tests + guards passed. Nothing pushed to other PRs.
+
+**Review (subagent):** 5 bugs fixed + tests (worktree git dir / fail-safe driver command, release entry duplicated after a squash-merge,
+sync bumping a no-release PR, moved bullet's child re-attached, attributes not removable); CRLF kept; pr-guards no crash on odd versions.
+Rebase puts upstream's release entry on top (documented: use `sync`).
 
 **Decided myself:** drivers only resolve when at most one side rewrote a line; anything else stays a normal conflict. Fold placement rules
 copied from the two hand merges (59f42822 on top, ed215c3b in place). Didn't touch other sessions' PR branches.

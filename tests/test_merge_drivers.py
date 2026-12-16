@@ -314,3 +314,81 @@ def test_bump_above_leaves_numbers_already_above():
     sw, rel, notes = md.bump_above(head_sw, head_rel, SW.format(n=172),
                                    doc(entry("2026.12.16.2", "A", ["y"]), OLD))
     assert (sw, rel, notes) == (head_sw, head_rel, [])
+
+
+# ------------------------------------------------------------------ review of PR #577
+
+def test_moved_parent_with_new_indented_child_stays_a_conflict():
+    """Ours moved X to Done; theirs added a sub-bullet under X: don't re-attach it by guess."""
+    base = "## Backlog\n- X\n- Y\n## Done\n- W\n"
+    ours = "## Backlog\n- Y\n## Done\n- X\n- W\n"
+    theirs = "## Backlog\n- X\n  - sub of X\n- Y\n## Done\n- W\n"
+    _, n = md.merge_lines(ours, base, theirs)
+    assert n == 1
+
+
+def test_moved_row_with_a_new_sibling_row_still_merges():
+    base = "### Backlog\n- **A** a\n- **B** b\n"
+    ours = "### Backlog\n- **B** b\n"          # A moved to Done elsewhere
+    theirs = "### Backlog\n- **NEW** n\n- **A** a\n- **B** b\n"
+    text, n = md.merge_lines(ours, base, theirs)
+    assert n == 0 and text == "### Backlog\n- **NEW** n\n- **B** b\n"
+
+
+def test_releases_entry_theirs_already_has_is_not_added_twice():
+    x = entry("2026.12.16", "X", ["Picks: x"])
+    rel, _ = merged([x, OLD], [OLD], [entry("2026.12.16.2", "Y", ["Today: y"]), x, OLD])
+    assert [e["title"] for e in rel] == ["Y", "X", "Old"]
+    # ...and a bullet ours added to it afterwards lands in theirs' copy, in place
+    x2 = entry("2026.12.16", "X", ["Picks: x", "Lookup: more"])
+    rel, _ = merged([x2, OLD], [OLD], [entry("2026.12.16.2", "Y", ["Today: y"]), x, OLD])
+    assert [e["title"] for e in rel] == ["Y", "X", "Old"]
+    assert rel[1]["notes"] == ["Picks: x", "Lookup: more"]
+    assert rel[0]["version"] == "2026.12.16.3"  # the dot still fires
+
+
+def test_crlf_and_missing_final_newline_kept():
+    text, n = md.merge_lines("a\r\nours\r\nb", "a\r\nb", "a\r\nb\r\ntheirs")
+    assert n == 0 and "\r\n" in text and "\n" not in text.replace("\r\n", "")
+
+
+def test_worktree_install_uses_the_shared_git_dir(repo, tmp_path):
+    wt = tmp_path / "wt"
+    assert _git(repo, "worktree", "add", "-q", str(wt)).returncode == 0
+    subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=wt, check=True,
+                   capture_output=True)
+    _git(repo, "worktree", "remove", "--force", str(wt))
+    cmd = _git(repo, "config", "merge.fvt-lines.driver").stdout
+    assert "/worktrees/" not in cmd and (repo / ".git" / "fvt-merge-drivers.py").exists()
+
+
+def test_missing_driver_script_still_leaves_markers(repo):
+    r = repo
+    subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
+                   capture_output=True)
+    (r / ".git" / "fvt-merge-drivers.py").unlink()
+    (r / "x.md").write_text("a\nX\nb\n"); _git(r, "add", "x.md"); _git(r, "commit", "-qm", "x")
+    _git(r, "checkout", "-q", "-b", "o"); (r / "x.md").write_text("a\nX ours\nb\n")
+    _git(r, "commit", "-qam", "o"); _git(r, "checkout", "-q", "main")
+    (r / "x.md").write_text("a\nX theirs\nb\n"); _git(r, "commit", "-qam", "t")
+    assert _git(r, "merge", "--no-edit", "o").returncode != 0
+    text = (r / "x.md").read_text()
+    assert "<<<<<<<" in text and "X ours" in text and "X theirs" in text
+
+
+def test_bad_driver_arguments_still_leave_markers(tmp_path):
+    for name, text in (("b", "a\nX\n"), ("o", "a\nX o\n"), ("t", "a\nX t\n")):
+        (tmp_path / name).write_text(text)
+    rc = md.main(["lines", str(tmp_path / "b"), str(tmp_path / "o"), str(tmp_path / "t")])
+    assert rc == 1 and "<<<<<<<" in (tmp_path / "o").read_text()
+
+
+def test_install_drops_the_block_when_the_repo_no_longer_names_drivers(repo):
+    r = repo
+    subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
+                   capture_output=True)
+    assert "merge=fvt-lines" in (r / ".git" / "info" / "attributes").read_text()
+    (r / ".gitattributes").write_text("# drivers off\n")
+    subprocess.run([sys.executable, "scripts/dev/merge_drivers.py", "install"], cwd=r, check=True,
+                   capture_output=True)
+    assert "fvt" not in (r / ".git" / "info" / "attributes").read_text()

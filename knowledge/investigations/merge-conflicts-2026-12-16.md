@@ -53,17 +53,34 @@ ignores them, local merges/rebases use them):
 - `python3 scripts/dev/merge_drivers.py sync`: installs, merges default, **fixes the identical
   bump** (CACHE / `current` set above default's and committed), runs `test_guide_releases.py`
   and `check_pr_guards.py`, lists files still needing a hand.
-- `install` runs from the SessionStart hook; it copies the script into `.git/` and the attribute
-  lines into `.git/info/attributes`, so it also works on branches cut before this change.
+- `install` runs from the SessionStart hook; it copies the script into the shared `.git/` (not a
+  worktree's) and the attribute lines into `.git/info/attributes`, so it also works on branches
+  cut before this change; taking the lines out of `.gitattributes` on default turns the drivers
+  off at the next install. The driver command falls back to git's own marker merge if the copy
+  or python3 is missing, so a file is never left holding one side with no markers.
+
+## Review (fresh-context subagent) and fixes
+
+Five bugs found and fixed, each with a test: worktree install pointing at a git dir that goes
+away (and a missing script then leaving "ours" with no markers); a release entry duplicated
+when a branch went on after its PR was squash-merged; `sync` bumping CACHE/version on a
+`no-release` PR; a moved bullet's new indented child re-attached to the wrong parent (now a
+conflict); attributes that couldn't be turned off from the repo. Also CRLF / missing final
+newline kept, and a non-numeric version no longer crashes pr-guards. Left: in a rebase the
+releases driver puts upstream's entry on top (content and `current` still fine; use `sync`,
+a merge).
 - `check_pr_guards.py` now fails a PR whose CACHE or `current` does not sort above the base
   tip's (the identical-bump case, whenever the PR's checks run after the other PR merged).
 
 ## Replay result
 
-Same 17 merges, drivers on: **11 merge clean, 44 conflicted files → 5 still need a hand**
-(`docs/index.html` ×2, two test files, `display_methodology.json`, `replay_picks.py`,
-`group_scores.csv`, one SPRINT hunk where both sides rewrote the same status cells). Open PRs:
-**6 conflicted → 1** (#572, a real `docs/index.html` overlap).
+Same 17 merges, drivers on: **44 conflicted files → 13**, and those 13 are the 5 code/data
+files (`docs/index.html` ×2, two test files, `display_methodology.json`, `replay_picks.py`,
+`group_scores.csv`), one SPRINT hunk where both sides rewrote the same status cells, and
+`.session/session-notes.md` in the 8 merges from the shared-file era: that file is now a pointer
+and is deliberately left to a plain text merge, so an old-style append conflicts and gets moved
+to its own notes file. Open PRs: **6 conflicted → 3**: #572 (a real `docs/index.html` overlap),
+#545 and #539 (each still appends to the old shared notes file, the intended conflict).
 
 Compared with what people committed: the resolved files match the hand merge or differ only in
 row order, a version one higher (always unique and above live), or wording where both sides

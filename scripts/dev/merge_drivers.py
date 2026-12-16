@@ -83,16 +83,16 @@ def _git_merge_file(ours: str, base: str, theirs: str, marker_size: int = INTERN
         paths = []
         for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
             p = Path(tmp) / name
-            p.write_text(text, encoding="utf-8")
+            p.write_bytes(text.encode("utf-8"))
             paths.append(str(p))
         cmd = ["git", "merge-file", "-p", f"--marker-size={marker_size}",
                "-L", "ours", "-L", "base", "-L", "theirs", *paths]
         if diff3:
             cmd.insert(3, "--diff3")
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+        r = subprocess.run(cmd, capture_output=True)  # bytes: keep CRLF and a missing final \n
     if r.returncode < 0 or r.returncode > 127:
-        raise RuntimeError(f"git merge-file failed: {r.stderr}")
-    return r.stdout, r.returncode
+        raise RuntimeError(f"git merge-file failed: {r.stderr.decode(errors='replace')}")
+    return r.stdout.decode("utf-8"), r.returncode
 
 
 def _added_blocks(base: list[str], side: list[str]) -> list[list[str]]:
@@ -120,11 +120,22 @@ def resolve_hunk(o: list[str], b: list[str], t: list[str]) -> list[str] | None:
     if not (o_keeps_base or t_keeps_base):
         return None
     first, other = (o, t) if not o_keeps_base else (t, o)
+    runs = _added_blocks(b, other)
+    if _deletes_lines(b, first) and any(ln[:1] in (" ", "\t") for run in runs for ln in run):
+        # `first` removed base lines (e.g. moved a task to Done) and `other` added indented
+        # lines, likely under one of them: re-attaching them would be a guess.
+        return None
     out = list(first)
-    for run in _added_blocks(b, other):
+    for run in runs:
         if not _contains_run(out, run):
             out.extend(run)
     return out
+
+
+def _deletes_lines(base: list[str], side: list[str]) -> bool:
+    """True when `side` removed base lines outright (not replaced them with others)."""
+    sm = difflib.SequenceMatcher(a=base, b=side, autojunk=False)
+    return any(tag == "delete" for tag, *_ in sm.get_opcodes())
 
 
 def _contains_all(side: list[str], base: list[str]) -> bool:
@@ -324,6 +335,10 @@ def merge_releases(ours: str, base: str, theirs: str) -> tuple[str, list[str]]:
       merge ed215c3b);
     - quiet edit (same version, e.g. a typo): edited in place.
     An entry theirs also edited gets ours' changes folded into theirs' copy, with a warning.
+    An entry theirs already has (same object, or same title with theirs' bullets a subset) is
+    not added twice: a branch that went on after its PR was squash-merged.
+    Meant for merges (`sync`); in a rebase ours/theirs swap, so the upstream's entry would go on
+    top. Content and a rising `current` hold either way.
     """
     O, B, T = (json.loads(s) for s in (ours, base, theirs))
     ob, bb, tb = (list(d.get("releases") or []) for d in (O, B, T))
@@ -342,6 +357,21 @@ def merge_releases(ours: str, base: str, theirs: str) -> tuple[str, list[str]]:
     bump_newest = False
     placed_src: set[str] = set()
     for e in o_new:
+        if _canon(e) in canon_t:  # theirs already has it (a squash-merged or stacked PR)
+            continue
+        twin = next((x for x in t_new if x.get("title") == e.get("title")
+                     and set(x.get("notes") or []) <= set(e.get("notes") or [])), None)
+        if twin is not None and twin in result:
+            # Ours kept adding to an entry theirs already shipped: add ours' bullets in place.
+            i = result.index(twin)
+            notes = list(twin.get("notes") or [])
+            notes += [n for n in e.get("notes") or [] if n not in notes]
+            result[i] = dict(twin, notes=notes)
+            bump_newest = bump_newest or notes != list(twin.get("notes") or [])
+            if i == 0 and bump_newest:
+                top.append(result.pop(0))
+                bump_newest = False
+            continue
         src = _descends(e, [x for x in o_gone if _canon(x) not in placed_src])
         if src is None:
             top.append(e)
@@ -447,7 +477,7 @@ def merge_swcache(ours: str, base: str, theirs: str, path: str = "docs/sw.js") -
 # ---------------------------------------------------------------------------- CLI
 
 def run_driver(kind: str, base_p: str, ours_p: str, theirs_p: str, path: str) -> int:
-    read = lambda p: Path(p).read_text(encoding="utf-8")  # noqa: E731
+    read = lambda p: Path(p).read_bytes().decode("utf-8")  # noqa: E731
     ours, base, theirs = read(ours_p), read(base_p), read(theirs_p)
     if kind == "releases":
         try:
@@ -456,9 +486,9 @@ def run_driver(kind: str, base_p: str, ours_p: str, theirs_p: str, path: str) ->
             print(f"merge_drivers: {path}: not mergeable as JSON ({exc}); text merge",
                   file=sys.stderr)
             text, unresolved = merge_lines(ours, base, theirs, path)
-            Path(ours_p).write_text(text, encoding="utf-8")
+            Path(ours_p).write_bytes(text.encode("utf-8"))
             return 1 if unresolved else 0
-        Path(ours_p).write_text(text, encoding="utf-8")
+        Path(ours_p).write_bytes(text.encode("utf-8"))
         print(f"merge_drivers: {path}: merged entries, current = "
               f"{json.loads(text).get('current')}", file=sys.stderr)
         for w in warnings:
@@ -471,7 +501,7 @@ def run_driver(kind: str, base_p: str, ours_p: str, theirs_p: str, path: str) ->
     else:
         print(f"merge_drivers: unknown driver kind {kind!r}", file=sys.stderr)
         return 2
-    Path(ours_p).write_text(text, encoding="utf-8")
+    Path(ours_p).write_bytes(text.encode("utf-8"))
     if unresolved:
         print(f"merge_drivers: {path}: {unresolved} hunk(s) need a hand merge "
               "(both sides rewrote the same lines)", file=sys.stderr)
@@ -487,27 +517,40 @@ def install(repo: Path) -> None:
       from the checked-out branch: merging default into a branch cut before this file existed
       would otherwise use the plain text merge.
     """
-    git_dir = Path(subprocess.run(["git", "-C", str(repo), "rev-parse", "--absolute-git-dir"],
-                                  capture_output=True, text=True, check=True).stdout.strip())
+    # The common dir, not --absolute-git-dir: in a worktree that is .git/worktrees/<name>,
+    # which disappears with the worktree while the shared config would still point there.
+    common = subprocess.run(["git", "-C", str(repo), "rev-parse", "--git-common-dir"],
+                            capture_output=True, text=True, check=True).stdout.strip()
+    git_dir = (Path(repo) / common).resolve() if not Path(common).is_absolute() else Path(common)
     target = git_dir / "fvt-merge-drivers.py"
     if Path(__file__).resolve() != target.resolve():
         shutil.copyfile(Path(__file__).resolve(), target)
     for name, (desc, kind) in DRIVERS.items():
         # %O base, %A ours (result is written here), %B theirs, %P path in the repo.
-        cmd = f'python3 "{target}" {kind} %O %A %B %P'
+        # Fail safe: with the copy or python3 missing, fall back to git's own marker merge so
+        # %A never ends up holding only ours with no markers (review of PR #577).
+        cmd = (f'sh -c \'if [ -f "$0" ] && command -v python3 >/dev/null; then '
+               f'exec python3 "$0" {kind} "$@"; else '
+               f'exec git merge-file -L ours -L base -L theirs "$2" "$1" "$3"; fi\' '
+               f'"{target}" %O %A %B %P')
         subprocess.run(["git", "-C", str(repo), "config", f"merge.{name}.name", desc], check=True)
         subprocess.run(["git", "-C", str(repo), "config", f"merge.{name}.driver", cmd],
                        check=True)
+    # Which attribute lines to install: the checked-out .gitattributes if it names the drivers,
+    # else the default branch's (an older branch is checked out). If the default branch no
+    # longer names them, the block is removed, so dropping the lines from the repo turns the
+    # drivers off in every clone at its next install.
     attrs_src = Path(repo) / ".gitattributes"
-    if not attrs_src.exists() or "merge=fvt-" not in attrs_src.read_text(encoding="utf-8"):
-        # An older branch is checked out: keep the attributes an earlier install wrote.
-        print(f"merge_drivers: installed {', '.join(DRIVERS)} (kept .git/info/attributes)")
-        return
-    # Every merge= line, in order (an override such as `merge=text` must stay after `*.md`),
-    # between marker comments so a rerun replaces only its own block.
+    text = attrs_src.read_text(encoding="utf-8") if attrs_src.exists() else ""
+    if "merge=fvt-" not in text:
+        r = subprocess.run(["git", "-C", str(repo), "show",
+                            f"origin/{DEFAULT_BRANCH_FALLBACK}:.gitattributes"],
+                           capture_output=True, text=True)
+        text = r.stdout if r.returncode == 0 else text
     begin, end = "# fvt-merge-drivers begin", "# fvt-merge-drivers end"
-    lines = [ln for ln in attrs_src.read_text(encoding="utf-8").splitlines()
-             if "merge=" in ln and not ln.lstrip().startswith("#")] if attrs_src.exists() else []
+    lines = [ln for ln in text.splitlines()
+             if "merge=" in ln and not ln.lstrip().startswith("#")] \
+        if "merge=fvt-" in text else []
     info = git_dir / "info" / "attributes"
     info.parent.mkdir(parents=True, exist_ok=True)
     kept, inside = [], False
@@ -518,7 +561,8 @@ def install(repo: Path) -> None:
             inside = False
         elif not inside:
             kept.append(ln)
-    info.write_text("\n".join(kept + [begin, *lines, end]) + "\n", encoding="utf-8")
+    block = [begin, *lines, end] if lines else []
+    info.write_text("\n".join(kept + block) + ("\n" if kept or block else ""), encoding="utf-8")
     print(f"merge_drivers: installed {', '.join(DRIVERS)} ({len(lines)} attribute lines)")
 
 
@@ -572,6 +616,11 @@ def sync() -> int:
     if f.returncode:
         print(f"sync: git fetch failed:\n{f.stderr}")
         return 2
+    pre = _sh("git", "rev-parse", "HEAD", check=True).stdout.strip()
+    mbase = _sh("git", "merge-base", pre, ref).stdout.strip()
+    # Only bump what the PR itself bumped: a no-release PR keeps default's numbers.
+    pr_changed = {p for p in (SW_PATH, RELEASES_PATH)
+                  if mbase and _sh("git", "diff", "--quiet", mbase, pre, "--", p).returncode}
     m = subprocess.run(["git", "merge", "--no-edit", ref], text=True)
     left = _sh("git", "diff", "--name-only", "--diff-filter=U").stdout.split()
     if left:
@@ -583,7 +632,8 @@ def sync() -> int:
     if m.returncode:
         return m.returncode
     # Identical bumps merge cleanly and keep the number already live; push them above default.
-    if _sh("git", "diff", "--quiet", ref, "--", INDEX_PATH).returncode:
+    if pr_changed == {SW_PATH, RELEASES_PATH} and \
+            _sh("git", "diff", "--quiet", ref, "--", INDEX_PATH).returncode:
         head_sw, head_rel = Path(SW_PATH).read_text(), Path(RELEASES_PATH).read_text()
         base_sw = _sh("git", "show", f"{ref}:{SW_PATH}").stdout
         base_rel = _sh("git", "show", f"{ref}:{RELEASES_PATH}").stdout
@@ -619,11 +669,18 @@ def main(argv: list[str]) -> int:
             print(f"merge_drivers: {argv[4]}: driver failed ({exc}); plain text merge",
                   file=sys.stderr)
             _kind, base_p, ours_p, theirs_p, _path = argv
-            read = lambda p: Path(p).read_text(encoding="utf-8")  # noqa: E731
+            read = lambda p: Path(p).read_bytes().decode("utf-8")  # noqa: E731
             text, n = _git_merge_file(read(ours_p), read(base_p), read(theirs_p),
                                       marker_size=7, diff3=False)
-            Path(ours_p).write_text(text, encoding="utf-8")
+            Path(ours_p).write_bytes(text.encode("utf-8"))
             return 1 if n else 0
+    if len(argv) >= 4 and argv[0] in ("lines", "releases", "swcache"):
+        # Called as a driver with the wrong arguments: still leave git's markers in %A.
+        _kind, base_p, ours_p, theirs_p = argv[:4]
+        rd = lambda p: Path(p).read_bytes().decode("utf-8")  # noqa: E731
+        text, n = _git_merge_file(rd(ours_p), rd(base_p), rd(theirs_p), marker_size=7, diff3=False)
+        Path(ours_p).write_bytes(text.encode("utf-8"))
+        return 1
     print(__doc__, file=sys.stderr)
     print("usage: merge_drivers.py sync | install [repo] | "
           "<lines|releases|swcache> BASE OURS THEIRS PATH",

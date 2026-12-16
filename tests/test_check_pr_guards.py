@@ -97,3 +97,8 @@ def test_release_above_base_skipped_without_index_change_or_with_waiver():
     args = (SW.format(5), SW.format(5), REL.format("2026.12.16"), REL.format("2026.12.16"))
     assert g.check_release_above_base({"README.md"}, set(), *args) == []
     assert g.check_release_above_base(IDX, {g.NO_RELEASE_LABEL}, *args) == []
+
+
+def test_malformed_version_does_not_crash_the_guard():
+    assert g.check_release_above_base(IDX, set(), SW.format(1), SW.format(2),
+                                      REL.format("2026.12.16"), REL.format("2026.12.16-hotfix")) == []
