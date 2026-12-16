@@ -146,6 +146,7 @@
 
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
+      <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-radar-line"></div>
       <div id="today-leaders-line"></div>
@@ -614,6 +615,64 @@
     const RECENT_KEY = 'fvg_lookup_recent';
     const PINNED_KEY = 'fvg_lookup_pinned';
     const RECENT_MAX = 8; // max unpinned recents; pinned items do not count against this
+
+    // NAV-HISTORY (2026-12-16): browser history for tabs and Lookup results, so the phone's
+    // Back button / gesture goes back a screen (and closes an open sheet) instead of leaving
+    // the app, and a URL like #lookup/NVDA or #picks opens straight there.
+    // Hashes: #<tab> · #lookup/<TICKER> · #lookup/<industries|sectors|themes>/<group name>.
+    // NAV_TABS must list every data-tab id (tests/test_pwa_nav_history.py checks).
+    const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'ai', 'lookup', 'picks', 'morning', 'positions'];
+    const NAV_GROUP_KEYS = ['industries', 'sectors', 'themes'];
+    let _navRouting = false; // true while Back/Forward replays a route: switchTab/doLookup must not push
+    let _navCurrent = null;  // hash of the entry on screen (popstate already moved the URL)
+
+    // Pure: route → hash. route = {tab} | {sym} | {group, key}.
+    function navHashFor(route) {
+      if (!route) return '';
+      if (route.sym) return '#lookup/' + encodeURIComponent(String(route.sym).toUpperCase());
+      if (route.group && NAV_GROUP_KEYS.includes(route.key)) {
+        return '#lookup/' + route.key + '/' + encodeURIComponent(route.group);
+      }
+      return NAV_TABS.includes(route.tab) ? '#' + route.tab : '';
+    }
+
+    // Pure: hash → route, or null for anything this app didn't write (left alone).
+    function navParse(hash) {
+      const h = String(hash || '').replace(/^#/, '');
+      if (!h) return null;
+      const parts = h.split('/');
+      let dec;
+      try { dec = parts.map(decodeURIComponent); } catch (e) { return null; }
+      if (parts.length === 1) return NAV_TABS.includes(dec[0]) ? { tab: dec[0] } : null;
+      if (dec[0] !== 'lookup') return null;
+      if (parts.length === 2) {
+        const sym = dec[1].trim().toUpperCase();
+        return /^[A-Z0-9][A-Z0-9.\-^=]{0,14}$/.test(sym) ? { tab: 'lookup', sym } : null;
+      }
+      if (parts.length >= 3 && NAV_GROUP_KEYS.includes(dec[1])) {
+        const group = dec.slice(2).join('/').trim();
+        return group ? { tab: 'lookup', group, key: dec[1] } : null;
+      }
+      return null;
+    }
+
+    // Pure: push a new entry, replace the current one, or do nothing. A Lookup result replaces
+    // the bare #lookup entry that switchTab('lookup') just pushed for it (one Back = one screen).
+    function navStep(currentHash, nextHash) {
+      if (!nextHash || nextHash === currentHash) return null;
+      if (currentHash === '#lookup' && nextHash.startsWith('#lookup/')) return 'replace';
+      return 'push';
+    }
+
+    function navPush(hash) {
+      if (_navRouting) return;
+      const step = navStep(location.hash, hash);
+      if (!step) return;
+      try {
+        history[step === 'replace' ? 'replaceState' : 'pushState']({ nav: hash }, '', hash);
+      } catch (e) { return; }
+      _navCurrent = hash;
+    }
 
     // Colloquial aliases for Finviz group names (Idea 6, planning/lookup-search-enhancements.md).
     // Add entries here when a common alias is found not to resolve via exact/fuzzy match.
@@ -3034,7 +3093,7 @@
       // Participation (packaged from Strength → Participation): lazy-load, then re-render once.
       if (state.participationData === null && !_tapePartLoading) {
         _tapePartLoading = true;   // one fetch in flight, however many renders happen meanwhile
-        loadParticipation().then(() => { _tapePartLoading = false; if (state.tab === 'today') renderMarketTape(); });
+        loadParticipation().then(() => { _tapePartLoading = false; if (state.tab === 'today') { renderMarketTape(); renderSinceLast(); } });
       }
       const part = state.participationData ? computeParticipationTotals(state.participationData) : null;
       const fmtD = (d) => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
@@ -3116,6 +3175,7 @@
     window.computeParticipationTotals = computeParticipationTotals;
 
     function renderToday() {
+      renderSinceLast();
       renderMarketTape();
       renderTodayRadarLine();
       renderTodayLeadersLine();
@@ -5341,7 +5401,7 @@
       const data = templateRadarData();
       if (!data || (state.radarWaves === null && !(data.schema >= LEADERS_MIN_SCHEMA))) {
         el.innerHTML = '';
-        if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') renderTodayLeadersLine(); });
+        if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.tab === 'today') { renderTodayLeadersLine(); renderSinceLast(); } });
         return;
       }
       const m = templateMarketSeries(data);
@@ -5362,6 +5422,144 @@
           <span class="text-[0.7rem] text-sky-400">Leaders ›</span>
         </button>`;
       el.querySelector('.today-leaders-open').addEventListener('click', () => openThemesView('leaders'));
+    }
+
+    // ── SINCE-LAST (2026-12-16): "Since you last looked" on Today ─────────────
+    // What changed between the newest data date you saw on your last visit and today's:
+    // SPY, the tape, the top industries by 1-month rank (in / out), the biggest rank climbers,
+    // all-industries % above the 21EMA and the trend-template count. Facts only.
+    // Shown from the first visit after a new data date until you close it (✕) or newer data lands.
+    const SINCE_LAST_KEY = 'fvt_since_last_v1'; // {seen, prev, hid}: newest date seen, the one before, closed
+    const SINCE_TOP_N = 10;                     // "Top 10 industries by 1-month rank" in / out
+    const SINCE_CLIMBERS_N = 3;                 // biggest 1-month rank gains listed
+    const SINCE_NAMES_SHOWN = 4;                // names per in / out line before "+N"
+
+    // Pure: stored visit record + newest data date -> the record to store now.
+    function sinceLastAdvance(stored, latest) {
+      if (!latest) return stored || null;
+      if (!stored || !stored.seen) return { seen: latest, prev: null, hid: false };
+      if (latest > stored.seen) return { seen: latest, prev: stored.seen, hid: false };
+      return stored;
+    }
+
+    // Pure: the facts between two data dates. ctx = { deltaAll (industry delta rows, any order),
+    // spy (SPY benchmark rows, perf_day %), tape (computeTapeSeries output), part
+    // (computeParticipationTotals output), tt ({dates, tt, nh}) }. Any part may be missing.
+    function sinceLastModel(prev, latest, ctx) {
+      const rows = (ctx && ctx.deltaAll) || [];
+      const dates = [...new Set(rows.map(r => r.date))].filter(Boolean).sort();
+      const to = dates.includes(latest) ? latest : null;
+      const from = dates.filter(d => d <= prev).pop() || null;
+      if (!to || !from || from >= to) return null;
+      const sessions = dates.filter(d => d > from && d <= to).length;
+      const rank = (d) => {
+        const m = new Map();
+        for (const r of rows) if (r.date === d) { const v = pf(r.rank_month); if (v !== null) m.set(r.name, v); }
+        return m;
+      };
+      const a = rank(from), b = rank(to);
+      const top = (m) => new Set([...m].filter(([, v]) => v <= SINCE_TOP_N).map(([k]) => k));
+      const ta = top(a), tb = top(b);
+      const byNow = (x, y) => (b.get(x) ?? 1e9) - (b.get(y) ?? 1e9);
+      const entered = [...tb].filter(n => !ta.has(n)).sort(byNow);
+      const left = [...ta].filter(n => !tb.has(n)).sort((x, y) => (a.get(x) ?? 1e9) - (a.get(y) ?? 1e9));
+      const climbers = [...b].filter(([n]) => a.has(n)).map(([n, v]) => ({ name: n, gain: a.get(n) - v, now: v }))
+        .filter(c => c.gain > 0).sort((x, y) => y.gain - x.gain || x.now - y.now).slice(0, SINCE_CLIMBERS_N);
+
+      // SPY: compound each session's day % after `from` up to `to`; null if any session is missing.
+      let spy = null;
+      const spyRows = ((ctx && ctx.spy) || []).filter(r => r.date > from && r.date <= to);
+      if (spyRows.length && spyRows.length === sessions) {
+        let g = 1;
+        for (const r of spyRows) { const v = pf(r.perf_day); if (v === null) { g = null; break; } g *= 1 + v / 100; }
+        if (g !== null) spy = (g - 1) * 100;
+      }
+      const tapeAt = (d) => ((ctx && ctx.tape) || []).find(t => t.end === d) || null;
+      const atOrBefore = (ds, vals, d) => {
+        if (!ds || !vals) return null;
+        for (let i = ds.length - 1; i >= 0; i--) if (ds[i] <= d) return vals[i] ?? null;
+        return null;
+      };
+      const pick = (src, key, d) => src ? atOrBefore(src.dates, src[key], d) : null;
+      const part = ctx && ctx.part;
+      const tt = ctx && ctx.tt;
+      const pair = (src, key) => {
+        const x = pick(src, key, from), y = pick(src, key, to);
+        return x === null || y === null ? null : { from: x, to: y };
+      };
+      return {
+        from, to, sessions, spy,
+        tape: { from: tapeAt(from), to: tapeAt(to) },
+        entered, left, climbers,
+        part21: pair(part, 'p21'),
+        tt: pair(tt, 'tt'),
+      };
+    }
+
+    function _sinceLastRead() { try { return JSON.parse(localStorage.getItem(SINCE_LAST_KEY) || 'null'); } catch (e) { return null; } }
+    function _sinceLastWrite(v) { try { localStorage.setItem(SINCE_LAST_KEY, JSON.stringify(v)); } catch (e) {} }
+
+    function renderSinceLast() {
+      const el = document.getElementById('today-since-last');
+      if (!el) return;
+      const deltaAll = state.data.industries.deltaAll || [];
+      let latest = null;
+      for (const r of deltaAll) if (r.date && (!latest || r.date > latest)) latest = r.date;
+      const stored = _sinceLastRead();
+      const rec = sinceLastAdvance(stored, latest);
+      if (rec && rec !== stored) _sinceLastWrite(rec);
+      if (!rec || !rec.prev || rec.hid || rec.seen !== latest) { el.innerHTML = ''; return; }
+      const radar = templateRadarData();
+      const ttSeries = radar ? templateMarketSeries(radar) : null;
+      const m = sinceLastModel(rec.prev, latest, {
+        deltaAll,
+        spy: state.benchSpy || [],
+        tape: computeTapeSeries(state.benchSpy || []),
+        part: state.participationData ? computeParticipationTotals(state.participationData) : null,
+        tt: ttSeries ? { dates: radar.dates, tt: ttSeries.tt } : null,
+      });
+      if (!m) { el.innerHTML = ''; return; }
+      const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
+      const sgnCls = v => v < 0 ? 'text-red-400' : v > 0 ? 'text-emerald-400' : 'text-slate-300';
+      const chip = n => `<button class="since-g text-sky-300 underline decoration-slate-600" data-g="${escapeHtml(n)}">${escapeHtml(n)}</button>`;
+      const names = (list) => {
+        const shown = list.slice(0, SINCE_NAMES_SHOWN).map(chip).join(', ');
+        return list.length > SINCE_NAMES_SHOWN ? `${shown} <span class="text-slate-500">+${list.length - SINCE_NAMES_SHOWN}</span>` : shown;
+      };
+      const lines = [];
+      const first = [];
+      if (m.spy !== null) first.push(`SPY <span class="font-mono tabular-nums font-semibold ${sgnCls(m.spy)}">${m.spy > 0 ? '+' : ''}${m.spy.toFixed(1)}%</span>`);
+      const tf = m.tape.from, tt0 = m.tape.to;
+      if (tt0 && tt0.quad) {
+        const was = tf ? tapeLabel(tf) : null, now = tapeLabel(tt0);
+        first.push(was && was !== now ? `Tape ${escapeHtml(was)} → <span class="font-semibold text-slate-100">${escapeHtml(now)}</span>` : `Tape still ${escapeHtml(now)}`);
+      }
+      if (first.length) lines.push(first.join(' · '));
+      if (m.entered.length || m.left.length) {
+        lines.push(`<span class="since-top text-slate-400">Top ${SINCE_TOP_N} industries by 1-month rank</span>`);
+        if (m.entered.length) lines.push(`<span class="since-in"><span class="text-emerald-400 font-semibold">In</span> ${names(m.entered)}</span>`);
+        if (m.left.length) lines.push(`<span class="since-out"><span class="text-red-400 font-semibold">Out</span> ${names(m.left)}</span>`);
+      } else lines.push(`<span class="since-top text-slate-400">Top ${SINCE_TOP_N} industries by 1-month rank: same names</span>`);
+      if (m.climbers.length) {
+        lines.push(`<span class="since-climb">Climbed most: ${m.climbers.map(c => `${chip(c.name)} <span class="text-emerald-400">▲${c.gain}</span> <span class="text-slate-500">to #${c.now}</span>`).join(', ')}</span>`);
+      }
+      const third = [];
+      if (m.part21) third.push(`% above 21EMA ${Math.round(m.part21.from)}% → <span class="font-semibold ${sgnCls(m.part21.to - m.part21.from)}">${Math.round(m.part21.to)}%</span>`);
+      if (m.tt) third.push(`Trend template ${m.tt.from.toLocaleString()} → <span class="font-semibold ${sgnCls(m.tt.to - m.tt.from)}">${m.tt.to.toLocaleString()}</span> stocks`);
+      if (third.length) lines.push(third.join(' · '));
+      el.innerHTML = `<div class="rounded-xl bg-slate-800 border border-sky-500/30 px-3 py-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-sky-300 font-semibold uppercase tracking-wider">Since you last looked</span>
+            <span class="text-[11px] text-slate-500">${fmtD(m.from)} → ${fmtD(m.to)} · ${m.sessions} session${m.sessions === 1 ? '' : 's'}</span>
+            <button class="since-x ml-auto text-slate-500 px-1.5 text-base leading-none" aria-label="Close">✕</button>
+          </div>
+          <div class="mt-1 space-y-0.5 text-xs text-slate-300 leading-snug">${lines.map(l => `<p>${l}</p>`).join('')}</div>
+        </div>`;
+      el.querySelector('.since-x').addEventListener('click', () => {
+        _sinceLastWrite({ ...rec, hid: true });
+        el.innerHTML = '';
+      });
+      el.querySelectorAll('.since-g').forEach(btn => btn.addEventListener('click', () => window.__lookupGroup(btn.dataset.g, 'industries')));
     }
 
     function renderStrength() {
@@ -7161,6 +7359,7 @@
     function doGroupLookup(name, groupKey) {
       hideSuggestions();
       addRecent({ type: 'group', name, groupKey });
+      navPush(navHashFor({ group: name, key: groupKey }));
       state.lookup = { symbol: null, data: null, loading: false, error: null, groupResult: { name, groupKey }, didYouMean: null };
       renderLookup();
       renderLookupChips();
@@ -10044,6 +10243,7 @@
 
       // 4. Fall through to ticker path: uppercase for the Worker.
       const sym = raw.toUpperCase();
+      navPush(navHashFor({ sym }));
       state.lookup = { symbol: sym, data: null, loading: true, error: null, groupResult: null, didYouMean: null };
       renderLookup();
       try {
@@ -16359,6 +16559,7 @@
       } else {
         render();
       }
+      navPush('#' + tab);
     }
 
     function switchGroup(group) {
@@ -17493,9 +17694,50 @@
       });
     }
 
-    // WS5-4b — cold-start deep link from the SW's notificationclick openWindow fallback
-    // (no existing window to postMessage into, so it opens '#positions' instead).
-    if (location.hash === '#positions') switchTab('positions');
+    // NAV-HISTORY: Back first closes the top sheet (chart flipper, search, group sheet, Guide)
+    // and stays on the screen; otherwise it replays the entry Back landed on.
+    function navCloseTopOverlay() {
+      if (document.getElementById('chart-flip')) {
+        if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip();
+        return true;
+      }
+      const open = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
+      if (open('qs-overlay')) { closeQuickSearch(); return true; }
+      if (open('peek-overlay')) { closeGroupPeek(); return true; }
+      if (open('hub-overlay')) { closeHub(); return true; }
+      return false;
+    }
+
+    function navRoute(hash) {
+      const r = navParse(hash) || (hash ? null : { tab: 'today' });
+      if (!r) return false; // someone else's hash (none today): leave it alone
+      _navRouting = true;
+      try {
+        if (r.sym) window.__lookupSym(r.sym);
+        else if (r.group) {
+          switchTab('lookup');
+          const input = document.getElementById('ticker-input');
+          if (input) input.value = r.group;
+          doGroupLookup(r.group, r.key);
+        } else switchTab(r.tab);
+      } finally { _navRouting = false; }
+      _navCurrent = hash || '#today';
+      return true;
+    }
+
+    window.addEventListener('popstate', () => {
+      if (navCloseTopOverlay()) {
+        const back = _navCurrent || '#' + state.tab;
+        try { history.pushState({ nav: back }, '', back); } catch (e) {}
+        return;
+      }
+      navRoute(location.hash);
+    });
+
+    // Cold-start deep link (#lookup/NVDA, #picks, …). Also the SW's notificationclick
+    // openWindow fallback (WS5-4b), which opens '#positions' when no window exists.
+    _navCurrent = location.hash || '#' + state.tab;
+    if (location.hash) navRoute(location.hash);
 
   })();
   </script>
