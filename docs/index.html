@@ -13649,6 +13649,24 @@
     }
 
     // ── Details ▾ (Task 4, spec §2/§3 — same full row set on every card) ───────────────
+    // posVsSpy(p, spyBars): pure (RS-SINCE-ENTRY, 2026-12-16). How the position's stock did vs
+    // SPY since entry: stock = last_close ÷ entry_price − 1; SPY = its close on last_bar_date ÷ its
+    // close on the entry date (each = the last SPY bar on or before that date); rs = the RS line's
+    // change, (1 + stock) ÷ (1 + SPY) − 1. All in %. null when a date, price or SPY bar is missing.
+    // The entry is a fill price, SPY's an end-of-day close, so the two clocks differ on the entry day.
+    function posVsSpy(p, spyBars) {
+      const entry = parseFloat(p && p.entry_price), last = parseFloat(p && p.last_close);
+      const from = String((p && (p.entry_date || p.created_at)) || '').slice(0, 10);
+      const to = String((p && p.last_bar_date) || '').slice(0, 10);
+      if (!(entry > 0) || !(last > 0) || from.length !== 10 || to.length !== 10 || to < from) return null;
+      const d = (spyBars && spyBars.d) || [], c = (spyBars && spyBars.c) || [];
+      const at = day => { let v = null; for (let i = 0; i < d.length && d[i] <= day; i++) if (c[i] > 0) v = c[i]; return v; };
+      const s0 = d.length && d[0] <= from ? at(from) : null, s1 = at(to);
+      if (!(s0 > 0) || !(s1 > 0)) return null;
+      const stock = (last / entry - 1) * 100, spy = (s1 / s0 - 1) * 100;
+      return { stock, spy, rs: ((1 + stock / 100) / (1 + spy / 100) - 1) * 100, from, to, s0, s1 };
+    }
+
     function posDetailsHtml(p, d) {
       const rows = [];
       rows.push(_mKv('Entry', fmtPerSh(d.entry)));
@@ -13671,6 +13689,16 @@
         const uCls = d.unrealized >= 0 ? 'text-emerald-400' : 'text-red-400';
         rows.push(_mKv('Unrealized P&amp;L', `<span class="${uCls}">${fmtSigned(d.unrealized)}</span>`));
         rows.push(`<div class="pos-formula">(${d.last.toFixed(2)} − ${d.entry.toFixed(2)}) × ${Math.round(d.qty)} = ${fmtSigned(d.unrealized)}</div>`);
+
+        // RS-SINCE-ENTRY: the stock vs SPY since the entry date. SPY's bars load once (worker /bars).
+        const spyE = _barsCache.SPY;
+        if (!spyE) loadBars('SPY').then(() => { if (state.tab === 'positions') renderPositions(); });
+        const vs = spyE && spyE.status === 'ok' ? posVsSpy(p, spyE.bars) : null;
+        if (vs) {
+          const sg = x => `${x > 0 ? '+' : ''}${x.toFixed(1)}%`;
+          rows.push(_mKv('vs SPY since entry', `<span class="pos-vs-spy ${vs.rs >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sg(vs.rs)}</span> <span class="text-slate-500">(stock ${sg(vs.stock)}, SPY ${sg(vs.spy)} since ${_setupFmtD(vs.from)})</span>`));
+          rows.push(`<div class="pos-formula">(${d.last.toFixed(2)} ÷ ${d.entry.toFixed(2)}) ÷ (SPY ${vs.s1.toFixed(2)} ÷ ${vs.s0.toFixed(2)}, closes ${_setupFmtD(vs.from)} → ${_setupFmtD(vs.to)}) − 1 = ${sg(vs.rs)}</div>`);
+        }
       }
 
       if (d.riskFree) {

@@ -53,6 +53,8 @@ Status: PR open, owner merges (owner tier). Branch restarted from default after 
   `etfRsState`), Sort → RS high. Real run (12/14 close, 200 ETFs): SPY 10.5% off its high; only XPH,
   FXH, REZ at RS-line highs, all before price; 127 with the line above its 21EMA.
 - **RS-LINE-MORNING:** `rsLineChipHtml(ticker)` shared by Picks rows, Morning cards, Watch cards.
+- **RS-SINCE-ENTRY:** Positions Details row "vs SPY since entry" (pure `posVsSpy`): stock % since entry,
+  SPY % from its entry-day close to its close on the position's last bar date, and the RS gap.
 
 ### Correction
 - The first PR's summary called RS-LINE-LIVE "RS on Morning reads". It's the post-merge check of the

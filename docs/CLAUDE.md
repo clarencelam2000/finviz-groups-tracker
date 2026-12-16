@@ -600,6 +600,7 @@ zero. See `planning/ws5-7-positions-managing-card.md` §2 for the formula table.
   /positions/<id>/still-holding`). Both re-fetch via `posLoadPositions()` on success rather than
   hand-mutating state — the closed/reopened row simply drops out of (or changes state within)
   the next `open,managing,closing` fetch.
+- **vs SPY since entry (RS-SINCE-ENTRY, 2026-12-16):** Details ▾ adds a row from pure `posVsSpy(p, spyBars)`: stock = `last_close` ÷ `entry_price` − 1, SPY = its close on `last_bar_date` ÷ its close on `entry_date` (last bar on or before each), RS = (1+stock)÷(1+SPY) − 1; SPY bars from the worker's `/bars` (`loadBars('SPY')`, once). Hidden when any input is missing. Tests: `tests/test_pwa_pos_vs_spy.py` (Node), `tests/test_pwa_card_chart.py`.
 - **Recently-closed grace + Closed section (WS5-5, issue #332).** A `closed` position no longer
   vanishes from the tab the instant it settles. Two tiers: (1) it keeps rendering in the live
   list for `POS_GRACE_SESSIONS` (2) trading sessions — as a compact, **read-only**
