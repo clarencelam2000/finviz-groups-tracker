@@ -666,7 +666,14 @@
 
     function navPush(hash) {
       if (_navRouting) return;
-      const step = navStep(location.hash, hash);
+      const route = navParse(hash);
+      if (!route) return; // e.g. "nvda tsla" typed in Lookup: Back couldn't replay it, so no entry
+      // A Lookup result that lands after an await (doLookup loads theme names first) while
+      // another tab is on screen must not push a stale entry.
+      if (route.tab === 'lookup' && hash !== '#lookup' && state.tab !== 'lookup') return;
+      // location.hash is '' on a fresh start: compare against the screen we know we're on, so
+      // tapping the tab already shown adds no entry.
+      const step = navStep(location.hash || _navCurrent, hash);
       if (!step) return;
       try {
         history[step === 'replace' ? 'replaceState' : 'pushState']({ nav: hash }, '', hash);
@@ -5484,6 +5491,8 @@
       const part = ctx && ctx.part;
       const tt = ctx && ctx.tt;
       const pair = (src, key) => {
+        // A side file that ends before `to` would repeat an older value as "now": show nothing.
+        if (!src || !src.dates || !src.dates.length || src.dates[src.dates.length - 1] < to) return null;
         const x = pick(src, key, from), y = pick(src, key, to);
         return x === null || y === null ? null : { from: x, to: y };
       };
@@ -16537,6 +16546,7 @@
     }
 
     function switchTab(tab) {
+      const prevTab = state.tab;
       // Save the outgoing tab's scroll position so it can be restored on return.
       // picksView now persists across tab switches (A4 reversed, see state.picksView
       // comment), so the saved position always matches whatever sub-view is showing.
@@ -16559,7 +16569,8 @@
       } else {
         render();
       }
-      navPush('#' + tab);
+      // Re-tapping the tab on screen adds no entry (Lookup showing #lookup/NVDA stays NVDA).
+      if (tab !== prevTab) navPush('#' + tab);
     }
 
     function switchGroup(group) {
@@ -16745,8 +16756,8 @@
       const fullBtn = document.getElementById('peek-full-lookup');
       if (fullBtn) fullBtn.addEventListener('click', () => {
         closeGroupPeek();
+        switchTab('lookup'); // before doGroupLookup: its #lookup/<kind>/<name> replaces the bare #lookup (NAV-HISTORY)
         doGroupLookup(name, groupKey);
-        switchTab('lookup');
       });
       const picksLink = document.getElementById('peek-picks-link');
       if (picksLink) picksLink.addEventListener('click', () => {
@@ -16789,7 +16800,7 @@
         body.querySelectorAll('[data-guide-group]').forEach(btn => btn.addEventListener('click', () => {
           const name = btn.dataset.guideGroup;
           closeHub();
-          setTimeout(() => { doGroupLookup(name, 'industries'); switchTab('lookup'); }, 280);
+          setTimeout(() => { switchTab('lookup'); doGroupLookup(name, 'industries'); }, 280);
         }));
         wireGuideSearch();
         wireGuideChips();
@@ -17703,8 +17714,11 @@
       }
       const open = id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); };
       if (open('qs-overlay')) { closeQuickSearch(); return true; }
-      if (open('peek-overlay')) { closeGroupPeek(); return true; }
-      if (open('hub-overlay')) { closeHub(); return true; }
+      // The group sheet and Guide hide their overlay 300 ms after the sheet slides away: a
+      // sheet already sliding out counts as closed, so a quick second Back isn't swallowed.
+      const sheetUp = (ov, sh) => open(ov) && !document.getElementById(sh).classList.contains('translate-y-full');
+      if (sheetUp('peek-overlay', 'peek-sheet')) { closeGroupPeek(); return true; }
+      if (sheetUp('hub-overlay', 'hub-sheet')) { closeHub(); return true; }
       return false;
     }
 

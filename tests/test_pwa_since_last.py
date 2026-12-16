@@ -89,6 +89,9 @@ def test_model_prev_on_a_non_data_day_and_gaps():
     assert _run("sinceLastModel", "2026-12-11", "2026-12-11", ctx) is None   # nothing new
     assert _run("sinceLastModel", "2026-12-09", "2026-12-20", ctx) is None   # latest not in data
     assert _run("sinceLastModel", "2026-12-09", "2026-12-11", {}) is None
+    # A side file that ends before today's date would repeat an old value as "now": no pair.
+    lag = {"deltaAll": _deltas(), "part": {"dates": ["2026-12-09", "2026-12-10"], "p21": [55.0, 40.0]}}
+    assert _run("sinceLastModel", "2026-12-09", "2026-12-11", lag)["part21"] is None
 
 
 # ── Playwright ──────────────────────────────────────────────────────────────

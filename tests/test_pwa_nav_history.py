@@ -152,3 +152,40 @@ def test_group_deep_link_opens_lookup():
             b.close()
     finally:
         server.terminate()
+
+
+def test_unreplayable_lookup_and_peek_order_add_no_stray_entries():
+    server = start_static_server(ROOT / "docs")
+    try:
+        with sync_playwright() as p:
+            b, page, errors = _page(p, server.port)
+            n0 = page.evaluate("history.length")
+            page.click("[data-tab='today']")          # the tab already shown: no entry
+            assert page.evaluate("history.length") == n0
+            # Text Back couldn't replay (two words) pushes nothing beyond the Lookup tab itself.
+            page.click("[data-tab='lookup']")
+            page.fill("#ticker-input", "nvda tsla")
+            page.press("#ticker-input", "Enter")
+            page.wait_for_timeout(300)
+            assert _where(page) == ["#lookup", "lookup"]
+            page.click("[data-tab='picks']")
+            page.go_back()
+            wait_until(page, lambda: _where(page)[1] == "lookup")
+            assert _where(page) == ["#lookup", "lookup"]
+            # A group result from another tab: one entry, and the URL names the group.
+            page.click("[data-tab='movers']")
+            n1 = page.evaluate("history.length")
+            page.evaluate("window.__lookupGroup('Semiconductors', 'industries')")
+            assert _where(page) == ["#lookup/industries/Semiconductors", "lookup"]
+            assert page.evaluate("history.length") == n1 + 1
+            assert not errors, errors
+            b.close()
+    finally:
+        server.terminate()
+
+
+def test_switch_tab_comes_before_group_lookup_everywhere():
+    # doGroupLookup before switchTab('lookup') left the URL at a bare #lookup with an extra entry.
+    html = INDEX.read_text(encoding="utf-8")
+    bad = re.findall(r"doGroupLookup\([^;]*\);\s*switchTab\('lookup'\)", html)
+    assert not bad, bad
