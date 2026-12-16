@@ -23,7 +23,10 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
 const state = { taxonomy: JSON.parse(process.argv[2]).taxonomy || null };
+const _rmvp = JSON.parse(process.argv[2]).rmvp || {};
+const rmvpFor = t => (t in _rmvp ? { date: '2026-12-15', levels: _rmvp[t] } : null);
 const [passes, norm, count] = eval(
+    grab('function rmvpFilterDist', '    // Pick row chip') +
     grab('function _pPct', 'function _pCapB').replace(/\n    function _pCapB[\s\S]*/, '')
   + grab('const LAUNCH_NEAR_HIGH_PCT', '// ── Guide')
   + grab('function launchIsTight', '    function _pCapB')
@@ -50,8 +53,8 @@ ROW = {"Price": "100", "Avg Volume": "2.00M", "Volatility M": "4.00%", "ATR": "3
        "atr_ext_50": "1.6"}
 
 
-def _run(cases, filters):
-    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters})],
+def _run(cases, filters, rmvp=None):
+    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters, "rmvp": rmvp or {}})],
                          capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
 
@@ -118,7 +121,7 @@ def test_normalize_drops_bad_values_and_unknown_chips():
     assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "maxExt20": None,
                  "maxExt50": None, "minFocus": None, "priceMin": None, "priceMax": None,
                  "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"],
-                 "rsl": [], "minVsSpy": None, "vsSpyTf": "month"}
+                 "rsl": [], "minVsSpy": None, "vsSpyTf": "month", "rmvpMaxAtr": None, "rmvpSide": "any", "rmvpEma21": False}
 
 
 def _earn_in(days):
@@ -281,3 +284,43 @@ def test_section_count_label():
     res = subprocess.run(["node", "-e", _COUNT_HARNESS, str(INDEX)], capture_output=True, text=True, check=True)
     assert json.loads(res.stdout) == ["2 names", "1 name", "7",
                                       "1 of 2 names", "2 of 2 names", "0 of 1 name", "3 of 7"]
+
+
+# RMVP-FILTER (owner yes 2026-12-16): a live RMVP pivot within N ATR of the row's Price, on a side.
+# ROW: Price 100, ATR 3. AAA: pivot 101.5 (+0.5 ATR, above) and 97 (−1 ATR, below).
+def test_rmvp_filter_distance_and_side():
+    rmvp = {"AAA": [{"p": 101.5, "low": 98, "pct": 1.5, "atr": 0.5}, {"p": 97, "low": 94, "pct": -3, "atr": -1}],
+            "BBB": [], "CCC": [{"p": 110, "low": 104, "pct": 10, "atr": 3.3}]}
+    a = dict(ROW, Ticker="AAA")
+    f = {"any06": {"rmvpMaxAtr": 0.6}, "any04": {"rmvpMaxAtr": 0.4},
+         "under06": {"rmvpMaxAtr": 0.6, "rmvpSide": "under"}, "over06": {"rmvpMaxAtr": 0.6, "rmvpSide": "over"},
+         "over1": {"rmvpMaxAtr": 1, "rmvpSide": "over"}, "bad_side": {"rmvpMaxAtr": 0.6, "rmvpSide": "x"}}
+    out = _run({
+        "any06": {"row": a, "f": "any06"}, "any04": {"row": a, "f": "any04"},
+        "under06": {"row": a, "f": "under06"}, "over06": {"row": a, "f": "over06"},
+        "over1": {"row": a, "f": "over1"}, "bad_side": {"row": a, "f": "bad_side"},
+        "live_price": {"row": dict(a, Price="101.3"), "f": "any04"},   # 0.07 ATR under 101.5 live
+        "no_live_level": {"row": dict(ROW, Ticker="BBB"), "f": "any06"},
+        "no_read": {"row": dict(ROW, Ticker="ZZZ"), "f": "any06"},
+        "far": {"row": dict(ROW, Ticker="CCC"), "f": "any06"},
+        "stored_dist": {"row": dict(ROW, Ticker="AAA", Price="", ATR=""), "f": "under06"},
+    }, f, rmvp)
+    assert out["any06"] == {"pass": True, "active": 1}
+    assert not out["any04"]["pass"], "nearest pivot is 0.5 ATR away"
+    assert out["under06"]["pass"] and not out["over06"]["pass"] and out["over1"]["pass"]
+    assert out["bad_side"]["pass"], "an unknown side falls back to either side"
+    assert out["live_price"]["pass"], "distance is measured vs the row's (live) price"
+    assert not out["no_live_level"]["pass"] and not out["no_read"]["pass"] and not out["far"]["pass"]
+    assert out["stored_dist"]["pass"], "no price/ATR -> the stored EOD distance"
+
+
+def test_rmvp_filter_on_21ema_only():
+    rmvp = {"AAA": [{"p": 101.5, "low": 98, "pct": 1.5, "atr": 0.5},
+                    {"p": 102.4, "low": 99, "pct": 2.4, "atr": 0.8, "ema21": True}]}
+    a = dict(ROW, Ticker="AAA")
+    f = {"e06": {"rmvpMaxAtr": 0.6, "rmvpEma21": True}, "e1": {"rmvpMaxAtr": 1, "rmvpEma21": True},
+         "plain06": {"rmvpMaxAtr": 0.6}, "e_only": {"rmvpEma21": True}}
+    out = _run({k: {"row": a, "f": k} for k in f}, f, rmvp)
+    assert not out["e06"]["pass"], "the 0.5-ATR pivot isn't on the 21EMA; the 21EMA one is 0.8 away"
+    assert out["e1"]["pass"] and out["plain06"]["pass"]
+    assert out["e_only"] == {"pass": True, "active": 0}, "the checkbox alone filters nothing"

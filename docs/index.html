@@ -831,7 +831,7 @@
       // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
       pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, maxExt20: null, maxExt50: null, minFocus: null,
                      priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [],
-                     rsl: [], minVsSpy: null, vsSpyTf: 'month' },
+                     rsl: [], minVsSpy: null, vsSpyTf: 'month', rmvpMaxAtr: null, rmvpSide: 'any', rmvpEma21: false },
       pickFiltersOpen: false,   // panel expanded? session-only
       // Set of status keys whose bucket section is collapsed. Starts empty (everything
       // expanded, matching pre-existing behavior) — the user collapses buckets manually via
@@ -2476,7 +2476,9 @@
     // (price already over it, the level not yet frozen). price/atr given → distances against
     // them (Morning: the live price); else the stored ones (vs the pick-day close).
     // → {L, pct, atr} (pct/atr = level − price, + = level above) or null.
-    function rmvpNearest(levels, price, atr) {
+    // side (RMVP-FILTER, optional): 'under' = only levels at/above the price, 'over' = only levels
+    // below it, 'abs' = the closest either way; null when none on that side.
+    function rmvpNearest(levels, price, atr, side) {
       const live = (levels || []).filter(L => L && L.p > 0);
       if (!live.length) return null;
       const px = Number(price), a = Number(atr);
@@ -2485,19 +2487,59 @@
         return { L, pct: L.pct, atr: L.atr == null ? null : L.atr };
       });
       const above = withD.filter(d => d.pct >= 0).sort((x, y) => x.pct - y.pct);
+      const below = withD.filter(d => d.pct < 0).sort((x, y) => y.pct - x.pct);
+      if (side === 'under') return above[0] || null;
+      if (side === 'over') return below[0] || null;
+      if (side === 'abs') {
+        const k = d => Math.abs(d.atr != null && isFinite(d.atr) ? d.atr : d.pct);
+        return withD.slice().sort((x, y) => k(x) - k(y))[0];
+      }
       if (above.length) return above[0];
-      return withD.sort((x, y) => y.pct - x.pct)[0];
+      return below[0];
     }
     // Pure: "+0.4 ATR" / "−0.6 ATR" (falls back to %). Sign = level minus price.
     function rmvpAwayText(d) {
       const s = (v, dp) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp);
       return d.atr !== null && isFinite(d.atr) ? `${s(d.atr, 1)} ATR` : `${s(d.pct, 1)}%`;
     }
+    // Pure (RMVP-FILTER): the smallest distance in ATRs (≥ 0) between the price and a live level
+    // on `side` — 'under' = levels at/above the price, 'over' = levels below it, else any. With a
+    // price and ATR it measures vs that price (Morning: live); with no price, the stored EOD `atr`
+    // distance. A price without an ATR measures nothing. null when no level on that side has one.
+    function rmvpFilterDist(levels, price, atr, side) {
+      const px = Number(price), a = Number(atr);
+      let best = null;
+      (levels || []).forEach(L => {
+        if (!L || !(L.p > 0)) return;
+        let d;
+        if (px > 0 && a > 0) d = (L.p - px) / a;
+        else if (px > 0) return;   // a price but no ATR: can't measure in ATRs, and the EOD side may be stale
+        else if (L.atr != null && isFinite(L.atr)) d = Number(L.atr);
+        else return;
+        if (side === 'under' && d < 0) return;
+        if (side === 'over' && d >= 0) return;
+        const ad = Math.abs(d);
+        if (best == null || ad < best) best = ad;
+      });
+      return best;
+    }
+    // The levels the RMVP filter reads: all, or only those on the 21EMA when f.rmvpEma21.
+    function rmvpFilterLevels(levels, f) {
+      return f && f.rmvpEma21 ? (levels || []).filter(L => L && L.ema21) : (levels || []);
+    }
     // Pick row chip (display only, never a Focus input): the nearest live RMVP level vs the
     // pick-day close. '' with no read or no live level.
+    // With the RMVP pick filter on, the chip shows the level the filter reads (its side, closest
+    // first), so a row kept for a pivot below the price doesn't show one above it.
+    function rmvpChipSide() {
+      const f = typeof state !== 'undefined' && state.pickFilters;
+      if (!f || f.rmvpMaxAtr == null) return undefined;
+      return f.rmvpSide === 'under' || f.rmvpSide === 'over' ? f.rmvpSide : 'abs';
+    }
     function rmvpChipHtml(ticker) {
       const r = rmvpFor(ticker);
-      const d = r && rmvpNearest(r.levels);
+      const side = rmvpChipSide();
+      const d = r && rmvpNearest(side ? rmvpFilterLevels(r.levels, state.pickFilters) : r.levels, undefined, undefined, side);
       if (!d) return '';
       const L = d.L;
       const where = d.pct >= 0 ? `${d.pct.toFixed(1)}% above` : `${Math.abs(d.pct).toFixed(1)}% below`;
@@ -10773,6 +10815,11 @@
     // radar close). 'high' passes any stock whose RS line is at a 52-week high (before price
     // included); 'lead' only the ones where it got there before price. Not tunable.
     const PICK_FILTER_RSL = { high: 'RS line high', lead: 'RS high before price' };
+    // RMVP-FILTER (owner yes 2026-12-16): which live RMVP pivots the "RMVP within N ATR" filter
+    // counts. under = pivot at/above the price (not broken yet), over = pivot below the price
+    // (broken, by how much), any = either. Not tunable; default PICK_FILTER_RMVP_SIDE_DEFAULT.
+    const PICK_FILTER_RMVP_SIDE = { any: 'either side', under: 'pivot above price', over: 'pivot below price' };
+    const PICK_FILTER_RMVP_SIDE_DEFAULT = 'any';
     function normalizePickFilters(p) {
       const num = v => { const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
       const strs = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : [];
@@ -10790,6 +10837,11 @@
         minVsSpy: (() => { const n = parseFloat(p.minVsSpy); return isFinite(n) ? n : null; })(),   // may be < 0
         // RS-TF (2026-12-16, owner: 1M default): which window minVsSpy reads. Not counted as active.
         vsSpyTf: p.vsSpyTf in PICK_FILTER_VS_SPY_TF ? p.vsSpyTf : PICK_FILTER_VS_SPY_TF_DEFAULT,
+        // RMVP-FILTER: max ATRs between the price and a live RMVP pivot on rmvpSide (not counted).
+        rmvpMaxAtr: num(p.rmvpMaxAtr),
+        rmvpSide: p.rmvpSide in PICK_FILTER_RMVP_SIDE ? p.rmvpSide : PICK_FILTER_RMVP_SIDE_DEFAULT,
+        // Only count pivots flagged on the 21EMA (rmvp `ema21`); part of the same filter.
+        rmvpEma21: p.rmvpEma21 === true || p.rmvpEma21 === 'true',
       };
     }
     function pickFiltersActiveCount(f) {
@@ -10798,7 +10850,7 @@
         + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0)
         + (f.priceMin != null || f.priceMax != null ? 1 : 0) + (f.maxOffHigh != null ? 1 : 0)
         + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0)
-        + (f.rsl.length ? 1 : 0) + (f.minVsSpy != null ? 1 : 0);
+        + (f.rsl.length ? 1 : 0) + (f.minVsSpy != null ? 1 : 0) + (f.rmvpMaxAtr != null ? 1 : 0);
     }
     // A pick's industry group = its `group` column (the industry the selector picked it from;
     // equals Finviz `Industry` on every row today), falling back to `Industry`.
@@ -10842,6 +10894,10 @@
     //               benchmark, Morning: same scrape); week/month: r._vsSpyW/_vsSpyM (row's Perf
     //               Week/Month minus SPY's perf_week/month on the same date, EOD benchmark).
     //               Missing = hidden. May be < 0.
+    // RMVP-FILTER:
+    //   rmvpMaxAtr N — a live RMVP pivot (rmvp_latest.json, last close) within N ATR of the row's
+    //                  Price (Morning: live) on f.rmvpSide (rmvpFilterDist). No read, no live
+    //                  pivot on that side, or no price/ATR = hidden.
     function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
       if (f.minDolVolM != null) {
@@ -10888,6 +10944,11 @@
       if (f.minVsSpy != null) {
         const vv = r[PICK_VS_SPY_FIELD[f.vsSpyTf] || '_vsSpyM'];
         if (!(vv != null && isFinite(vv) && vv >= f.minVsSpy)) return false;
+      }
+      if (f.rmvpMaxAtr != null) {
+        const rv = rmvpFor(r.Ticker || r.ticker);
+        const d = rv ? rmvpFilterDist(rmvpFilterLevels(rv.levels, f), _pF(r.Price), _pF(r.ATR), f.rmvpSide) : null;
+        if (d == null || d > f.rmvpMaxAtr) return false;
       }
       if (f.chips.length) {
         const labels = computePositionChips(r).map(c => c.label);
@@ -11009,7 +11070,11 @@
           <div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Chips (any):</span>${PICK_FILTER_CHIPS.map(chipBtn).join('')}</div>
           <div class="pf-rs flex items-center gap-1 flex-wrap"><span class="mr-1">RS vs SPY${rslReady || f.rsl.length ? ' (any)' : ''}:</span>${rslReady || f.rsl.length ? Object.keys(PICK_FILTER_RSL).map(k => listBtn('rsl', k, PICK_FILTER_RSL[k], (cnt._rsl || {})[k])).join('') : '<span class="text-slate-500">RS line chips arrive with the next radar run</span>'}
             <label class="flex items-center gap-1 ml-2">vs SPY <select class="${inp}" onchange="__setPickFilter('vsSpyTf', this.value)">${Object.keys(PICK_FILTER_VS_SPY_TF).map(k => `<option value="${k}"${f.vsSpyTf === k ? ' selected' : ''}>${PICK_FILTER_VS_SPY_TF[k]}</option>`).join('')}</select> ≥ <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(f.minVsSpy)}" placeholder="—" onchange="__setPickFilter('minVsSpy', this.value)">pts</label></div>
-          <div class="text-[10px] text-slate-500">RS line = close ÷ SPY at a 52-week high (radar, last close) · vs SPY = the row's % minus SPY's over 1D/1W/1M (1D on Morning: same scrape; 1W/1M: Finviz Perf Week/Month vs SPY's at the last close) · $ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
+          <div class="pf-rmvp flex items-center gap-1 flex-wrap"><label class="flex items-center gap-1">RMVP pivot within <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.rmvpMaxAtr)}" placeholder="—" onchange="__setPickFilter('rmvpMaxAtr', this.value)">ATR,</label>
+            <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200" onchange="__setPickFilter('rmvpSide', this.value)">${Object.keys(PICK_FILTER_RMVP_SIDE).map(k => `<option value="${k}"${f.rmvpSide === k ? ' selected' : ''}>${PICK_FILTER_RMVP_SIDE[k]}</option>`).join('')}</select>
+            <label class="flex items-center gap-1"><input type="checkbox" class="accent-sky-500"${f.rmvpEma21 ? ' checked' : ''} onchange="__setPickFilter('rmvpEma21', this.checked)">on 21EMA</label>
+            ${cnt._rmvp ? `<span class="text-slate-500">(${cnt._rmvp} with a live pivot)</span>` : ''}</div>
+          <div class="text-[10px] text-slate-500">RMVP = your RMVP pivots from the last close, measured vs the row's price (Morning: live); on 21EMA = the pivot sat within 0.5 ATR of the 21EMA when its coil ended · RS line = close ÷ SPY at a 52-week high (radar, last close) · vs SPY = the row's % minus SPY's over 1D/1W/1M (1D on Morning: same scrape; 1W/1M: Finviz Perf Week/Month vs SPY's at the last close) · $ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · ATRs above MA on the card's Last/HoD basis · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
         </div></div>`;
     }
     let _pfTaxLoading = false;
@@ -11023,13 +11088,15 @@
     // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
     // sector chips, group dropdown and bucket chips. Labels never start with '_'.
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
-      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {} };
+      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {}, _rmvp: 0 };
       const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
       items.forEach(({ row, launchLabel }) => {
         if (!row) return;
         const rsl = pickRsLine(row.Ticker || row.ticker);
         if (rsl) bump(out._rsl, 'high');
         if (rsl === 'lead') bump(out._rsl, 'lead');
+        const rv = rmvpFor(row.Ticker || row.ticker);
+        if (rv && rv.levels.some(L => L && L.p > 0)) out._rmvp++;
         bump(out._sector, pickRowSector(row));
         bump(out._group, pickRowGroup(row));
         bump(out._bucket, row.list_category);

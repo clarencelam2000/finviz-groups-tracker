@@ -1,6 +1,6 @@
 ## 2026-12-16 — PR #574 merge + RMVP pivots on Picks/Morning (RMVP-PICKS) + Yahoo null last close fix (LAST-CLOSE-PY)
 
-**Status:** PR open (owner tier: `scripts/collect_picks.py`, `price_history.py`, `docs/`, `data/`). Safe to close once it merges; then RMVP-PICKS-LIVE and LAST-CLOSE-LIVE tonight.
+**Status:** #576 merged (owner said merge, 2026-12-16). RMVP-FILTER PR open. RMVP-PICKS-LIVE and LAST-CLOSE-LIVE are still checks for tonight.
 
 **Done first:** reviewed + merged PR #574 (Back button history + Since you last looked), all CI green, reviewer comment already there. Live smoke after deploy: release 2026.12.16.5, all tabs ok, only the expected `*_bench.json` 404s (first written Dec 17 10:05).
 
@@ -25,3 +25,10 @@ The reviewer subagent found no bugs. It raised 3 fixes: an old `rmvp_latest.json
 ## CI race fix
 
 `test_pwa_positions.py::test_confirm_exit_edited_fill_sent_as_exit_price` failed twice in CI (passed locally). `renderPositions()` lazy-loads `radar_waves.json` (RS-LINE-POS) and re-renders when it lands, and the live fetch could land mid `page.fill()`. The Positions test routes now answer it with a 404 straight away. All checks green after the fix.
+
+## #576 merged; RMVP-FILTER (second PR)
+
+- #576 needed a merge with default (RS-line/vs SPY release + Guide conflicts). Resolved as: default's vs_spy_today Guide detail, our rmvp tabs (+morning). Our release entry is on top as 2026.12.16.7, cache v172. Merged by squash, `621d139d`.
+- RMVP-FILTER (owner: "do that RMVP filter idea"): pick filter `rmvpMaxAtr` + `rmvpSide` (any / under = pivot above price / over = pivot below price) + `rmvpEma21` checkbox (only pivots flagged within 0.5 ATR of the 21EMA at coil end). Pure `rmvpFilterDist`, `rmvpFilterLevels`; `rmvpNearest(..., side)` + `rmvpChipSide()` so the row chip shows the pivot the filter reads. Live data check 2026-12-16: 0.5 ATR → 15 of 113 (8 above + 7 below), 1.5 ATR → 61, + on 21EMA → 4; survives reload; Morning narrows too.
+- Also fixed a test race in `test_pwa_lookup_setup.py::test_rs_strip_switches_...`: it waited for "SOXX", which shows in "SOXX loading…"; it now waits for "(group ETF)" / "(sector)". Failed ~1 in 3 runs locally.
+- Release folded into 2026.12.16.8 (bullet 4), cache v173.
