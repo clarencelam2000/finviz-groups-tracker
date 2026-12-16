@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.16.5",
+  "current": "2026.12.16.6",
   "releases": [
     {
-      "version": "2026.12.16.5",
+      "version": "2026.12.16.6",
       "date": "2026-12-16",
       "title": "RS line highs, benchmarks and 21EMA",
       "tag": "feature",
@@ -17,17 +17,17 @@
       ]
     },
     {
-      "version": "2026.12.16.1",
+      "version": "2026.12.16.5",
       "date": "2026-12-16",
-      "title": "Picks and Morning: levels, market strip, no repeats",
+      "title": "Since you last looked, Back button, Picks levels",
       "tag": "feature",
-      "tab": "picks",
+      "tab": "today",
       "notes": [
+        "Today: Since you last looked shows what changed since your last visit: SPY, the tape, top 10 industries in and out, climbers.",
+        "Back now goes to the previous tab or Lookup and closes an open sheet; links like …/#lookup/NVDA open that stock.",
         "Picks: Focus lists each stock once; a stock whose group is in two buckets shows both on its group line.",
         "Picks: Focus has Next-session levels: trigger (day's high), stop (day's low), risk in ATR and %, and Copy levels.",
-        "Morning: cards show Vs trigger, how far the price sits above or below the trigger in ATRs and %.",
-        "Picks: a Market strip on top shows the tape, SPY/QQQ vs 20/50MA, % above 21EMA and the trend template count.",
-        "Morning: the same strip, with SPY/QQQ from Yahoo during the session.",
+        "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
         "Fixes: charts in the evening now include that day's candle."
       ]
     },
