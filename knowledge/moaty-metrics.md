@@ -210,6 +210,11 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the line's 252-session high (0 = at a high), counts `rsl` / `rslp` (at a high, close not at its
   52-week closing high) per basket, `rsl_names` {high, lead} in `radar_waves.json`.
   Read by Themes → Leaders (toggles, dots on chips), Picks rows (chip), Today (count), Lookup.
+- **Benchmark + average (chart, RS-LINE-BENCH / RS-LINE-MA, 2026-12-16):** the strip's benchmark button
+  cycles `RS_BENCH_KINDS`: SPY, the sector SPDR (`SECTOR_ETFS`), the industry's closest ETF
+  (`basketEtfFit` best in `basket_etfs.json`), saved under `RS_BENCH_KEY`; `rsBenchChoices()` skips any
+  the symbol lacks or that is the symbol itself. Dashed line = `rsLineEma()`, EMA(`RS_LINE_EMA` 21)
+  of the line on the whole pull; caption says above/below it. The radar's facts stay vs SPY.
 - **Limits:** price return only (no dividends). The chart's high is a 1-year-pull high; the
   radar's is a 252-session high on 2 years of data, so the two can differ for a few sessions.
   Display only, never a Focus input.
@@ -223,6 +228,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Themes → ETFs. PWA `etfBoardRows()` ranks the pill's set by close-to-close return over
   `THEME_RANK_WINDOWS` with rank change vs `THEME_RANK_BACKS` (same `basketRankSeries` as Ranks);
   vs SPY = return − SPY's; ≈ = best `etfTracks()` group. "Closest to a group" = ETFs `basketEtfFit` lists.
+- **RS line (RS-LINE-ETF, 2026-12-16, board schema 2):** `rs_facts()`: ETF close ÷ SPY close over the
+  1-year pull; `rsl` = % below the line's `BOARD_HIGH_SESSIONS` high (0 = at it), `rse` = line above its
+  EMA(21); null under `BOARD_RS_MIN_BARS` (200) values and on SPY's own row. PWA: `RS` trend label,
+  ● RS high (blue = before price: `h52` > 0, `etfRsState()`), Sort → RS high (closest to the high first).
 - **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
 - **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
 
