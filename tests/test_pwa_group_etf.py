@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
 FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext", "chartPivotsInView"]
-CONSTS = ["SETUP_EMA_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS", "RS_LINE_EMA"]
+CONSTS = ["SETUP_EMA_MIN_BARS", "SETUP_EMA50_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS", "RS_LINE_EMA"]
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
@@ -66,6 +66,17 @@ def test_price_chart_cuts_the_window_but_keeps_mas_from_the_full_year():
     assert m["hi"] == pytest.approx(350) and m["lo"] == pytest.approx(199.5)
     assert m["chg"] == pytest.approx((349 / 287 - 1) * 100)
     assert m["vmax"] == 1249
+
+
+def test_price_chart_50ema_needs_100_closes_and_widens_the_range():
+    # MA-TAG-50EMA: the 50EMA line is recursive (seed = first close), none before 100 closes.
+    m = _js("priceChartModel", _bars(250), 63)
+    assert all(v is not None for v in m["ema50"])
+    m = _js("priceChartModel", _bars(100), 100)
+    assert m["ema50"][:99] == [None] * 99 and m["ema50"][99] is not None
+    # on a steadily rising series the EMA trails below the close
+    assert m["ema50"][99] < m["c"][99]
+    assert _js("priceChartModel", _bars(99), 99)["ema50"] == [None] * 99
 
 
 def test_price_chart_short_history_and_missing_ohlc():

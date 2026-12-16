@@ -500,6 +500,11 @@
     // ATRP regime read (ATRP-REGIME, 2026-12-04): DERIVED per-ticker ATR% stats rebuilt by every
     // EOD picks run (scripts/price_history.atrp_stats). Not a CSV column; missing file → no row.
     const ATRP_URL      = `${BASE}/picks/atrp_latest.json`;
+    // MA-TAG-PICKS (2026-12-16): DERIVED per-ticker undercut / U&R reads of the last
+    // MA_TAG_PICKS_SESSIONS (3) sessions on the 21EMA / 50EMA / 50MA, rebuilt by every EOD picks run
+    // (scripts/ma_tags.picks_ma_tags, same Yahoo bars as ATRP). Not a CSV column; missing file → no chip.
+    // MA_TAG_PICKS_SESSIONS mirrors scripts/ma_tags.py (the file carries its own `sessions`).
+    const MA_TAGS_URL   = `${BASE}/picks/ma_tags_latest.json`;
     // WS3 morning status (ADR-013). Provisional session store, keyed (date, ticker). Separate
     // from the settled EOD picks file — a 10:05 ET snapshot, never mixed into picks_latest.csv.
     const MORNING_URL   = `${BASE}/picks/sessions/morning_latest.csv`;
@@ -664,6 +669,7 @@
       taxonomy: null,  // { SectorName: [industry, ...] } from finviz_sector_industry_map.json
       aiData: null,
       picksData: null,   // rows from picks_latest.csv; null = not yet loaded
+      maTagData: null,   // ma_tags_latest.json {date, sessions, tickers:{T:[{ago, ma, kind, under, days_below, depth_atr, stop}]}}; null = not loaded/failed
       atrpData: null,    // atrp_latest.json {date, tickers:{T:{atrp,avg50,ratio,streak,base_pre}}}; null = not loaded/failed
       morningData: null, // rows from picks/sessions/morning_latest.csv (WS3); null = not yet loaded
       preCloseData: null, // rows from picks/sessions/pre_close_latest.csv (WS3b, #268); null = not loaded
@@ -1373,9 +1379,9 @@
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops extending after a close 1.5 average ranges above it, or 1 below the coil low. Levels within 0.3% merge. The 2 most recent show; stale after 65 sessions."] },
-        { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
-          oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
-          detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
+        { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks', 'morning'],
+          oneLiner: "Small triangle = a day that reached the 21EMA (blue), 50EMA (rose) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below.",
+          detail: ["Tag: low within 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec minus its low-at-or-above rule.", "U&R: depth = deepest low under the MA, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it.", "Picks and Morning: a chip for a U&R or undercut in the last 3 sessions (U&R first)."] },
         { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
           oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
           detail: ["Return = close to close over 1W, 1M or 3M; rank 1 = best in the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening.", "RS = its RS line vs SPY above (green) or below (red) its 21EMA. ● = that line at a 1-year high; blue = before price."] },
@@ -2279,7 +2285,7 @@
         // so it needs the industry deltas too (cached after first load; failure is
         // swallowed inside loadGroup and Focus falls back to the old pool-relative ruler).
         const [res] = await Promise.all([fetchCSV(PICKS_URL, force), loadGroup('industries', force),
-                                         loadAtrp(force)]);
+                                         loadAtrp(force), loadMaTags(force)]);
         state.picksData = res.data || [];
       } catch (e) {
         state.picksData = [];
@@ -2295,6 +2301,17 @@
         state.atrpData = resp.ok ? await resp.json() : null;
       } catch (e) {
         state.atrpData = null;
+      }
+    }
+
+    // MA-TAG-PICKS: best-effort like loadAtrp — a 404 before the first run leaves null, no chip.
+    async function loadMaTags(force = false) {
+      if (!force && state.maTagData !== null) return;
+      try {
+        const resp = await fetch(MA_TAGS_URL + (force ? `?t=${Date.now()}` : ''), { cache: force ? 'no-store' : 'default' });
+        state.maTagData = resp.ok ? await resp.json() : null;
+      } catch (e) {
+        state.maTagData = null;
       }
     }
 
@@ -7957,6 +7974,10 @@
     // SETUP_RS_SESSIONS — return windows for the "vs SPY" rows: 1 month / 3 months.
     // SETUP_SPARK_SESSIONS — sessions in the price sparkline (with its 21EMA / 50MA lines).
     const SETUP_EMA_MIN_BARS = 63;
+    // SETUP_EMA50_MIN_BARS: no 50EMA before this many closes (MA-TAG-50EMA). A first-close seed keeps
+    // (1 − 2/51)^n of its weight after n bars: 100 bars → ~2% (63 → ~8%, ok for the 21EMA only).
+    // Mirrors scripts/ma_tags.py EMA50_MIN_BARS.
+    const SETUP_EMA50_MIN_BARS = 100;
     const SETUP_RS_SESSIONS = [{ n: 21, label: '1mo' }, { n: 63, label: '3mo' }];
     const SETUP_SPARK_SESSIONS = 120;
 
@@ -8382,7 +8403,7 @@
     // A plain tag whose Low went under the MA is an "undercut". A gap-up close back above that
     // never reaches the zone is not a U&R (owner's rule). The locked rule (Low ≥ MA) marked 2 of
     // 1,370 entry days of the picks study's best setup; see knowledge/rmvp-tune-study-2026-12.md.
-    // Charted MAs only: 21EMA, 50MA.
+    // Charted MAs only: 21EMA, 50EMA, 50MA.
     const MA_TAG_BAND_ATR = 0.25;
     const MA_TAG_STOP_ATR = 0.1;
     // CHART_OVERLAYS_KEY — which of the two overlays (pivots, tags) the trader has on; default both.
@@ -8480,16 +8501,16 @@
       });
     }
 
-    // maTagEvents(bars): pure. → [{ i, ma: 'ema21'|'sma50', kind: 'tag'|'ur', under, daysBelow,
+    // maTagEvents(bars): pure. → [{ i, ma: 'ema21'|'ema50'|'sma50', kind: 'tag'|'ur', under, daysBelow,
     // depthAtr, pierceLow, stop }] in bar order. A U&R bar is reported once, as 'ur'. Twin of
     // scripts/ma_tags.py ma_tag_events(rule="app"). depthAtr on a tag = how far under (undercut only).
     // 21EMA follows the chart's line (none before SETUP_EMA_MIN_BARS closes).
     function maTagEvents(bars) {
       const { h, l, c } = _barsHLC(bars);
       const atr = _wilderAtrSeries(h, l, c);
-      const series = { ema21: _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS), sma50: c.map((_, i) => _setupSma(c, 50, i)) };
+      const series = { ema21: _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS), ema50: _setupEmaSeries(c, 50, SETUP_EMA50_MIN_BARS), sma50: c.map((_, i) => _setupSma(c, 50, i)) };
       const out = [];
-      for (const ma of ['ema21', 'sma50']) {
+      for (const ma of ['ema21', 'ema50', 'sma50']) {
         const m = series[ma];
         let below = 0, maxEx = null, pLow = null;
         for (let i = 0; i < c.length; i++) {
@@ -8555,11 +8576,45 @@
       try { localStorage.setItem(CHART_OVERLAYS_KEY, JSON.stringify(p)); } catch (_) {}
       rerenderPriceCharts();
     };
-    const MA_TAG_LABEL = { ema21: '21EMA', sma50: '50MA' };
-    const MA_TAG_COLOR = { ema21: 'text-sky-300', sma50: 'text-amber-300' };
+    const MA_TAG_LABEL = { ema21: '21EMA', ema50: '50EMA', sma50: '50MA' };
+    const MA_TAG_COLOR = { ema21: 'text-sky-300', ema50: 'text-rose-400', sma50: 'text-amber-300' };
+    // Depth in ATR; under half a hundredth would print "0.00" (MA-TAG-DEPTH-FMT), so say "<0.01".
+    function maDepthText(d) {
+      return d < 0.005 ? '<0.01' : d.toFixed(2);
+    }
     function maTagText(t) {
-      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${t.depthAtr.toFixed(2)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
-      return `U&R ${MA_TAG_LABEL[t.ma]} · ${t.depthAtr.toFixed(2)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
+      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${maDepthText(t.depthAtr)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
+      return `U&R ${MA_TAG_LABEL[t.ma]} · ${maDepthText(t.depthAtr)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
+    }
+
+    // MA-TAG-PICKS: the one undercut / U&R chip on Picks rows and Morning cards. Pure
+    // pickMaTag(ticker, data, picksDate): from ma_tags_latest.json, the event to show — only
+    // U&R or an undercut tag (plain touches are not shown), a U&R before an undercut, then the most
+    // recent (smallest `ago`), then the file's order. null when the file is missing, its date is not
+    // the picks data's date, or the ticker has none.
+    function pickMaTag(ticker, data, picksDate) {
+      if (!data || !data.tickers || !picksDate || data.date !== picksDate) return null;
+      const evs = data.tickers[String(ticker || '').toUpperCase().replace(/\./g, '-')];
+      if (!Array.isArray(evs)) return null;
+      let best = null;
+      for (const e of evs) {
+        if (e.kind !== 'ur' && !e.under) continue;
+        const rank = x => (x.kind === 'ur' ? 0 : 1) * 100 + x.ago;
+        if (!best || rank(e) < rank(best)) best = e;
+      }
+      return best;
+    }
+    // The chip: "U&R 21EMA 1d ago" / "21EMA undercut last close" (ago 0 = the data's last close).
+    // Colour = the MA's own tag colour on a dark chip; no good/bad colouring. Title = the facts.
+    function pickMaTagChipHtml(ticker, data = state.maTagData, picksDate = (state.picksData && state.picksData[0] && state.picksData[0].date)) {
+      const e = pickMaTag(ticker, data, picksDate);
+      if (!e) return '';
+      const when = e.ago === 0 ? 'last close' : `${e.ago}d ago`;
+      const text = e.kind === 'ur' ? `U&R ${MA_TAG_LABEL[e.ma]} ${when}` : `${MA_TAG_LABEL[e.ma]} undercut ${when}`;
+      const facts = [e.depth_atr == null ? null : `${maDepthText(e.depth_atr)} ATR under`, e.days_below > 0 ? `${e.days_below}d below` : null,
+                     e.stop == null ? null : `stop ${e.stop.toFixed(2)}`].filter(Boolean).join(' · ');
+      const title = `${e.kind === 'ur' ? 'Undercut & rally' : 'Undercut, closed above'} on the ${MA_TAG_LABEL[e.ma]}, ${when}${facts ? ` · ${facts}` : ''} (daily bars, last close)`;
+      return `<span class="pick-matag-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-800 ${MA_TAG_COLOR[e.ma]}" title="${escapeHtml(title)}">${escapeHtml(text)}</span>`;
     }
 
     // "This stock" card rows: live RMVP levels + the latest MA tag (last MA_TAG_RECENT sessions).
@@ -8599,18 +8654,18 @@
       const N = c.length;
       if (N < 2) return null;
       const from = Math.max(0, N - n);
-      const ema = _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS);
+      const ema = _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS), ema50 = _setupEmaSeries(c, 50, SETUP_EMA50_MIN_BARS);
       const d = bars.d || [], o = bars.o || [], h = bars.h || [], l = bars.l || [], v = bars.v || [];
-      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema21: [], sma50: [], sma200: [] };
+      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema21: [], ema50: [], sma50: [], sma200: [] };
       for (let i = from; i < N; i++) {
         const ci = c[i];
         m.d.push(d[i] || null); m.c.push(ci);
         m.o.push(o[i] ?? ci); m.h.push(Math.max(h[i] ?? ci, ci, o[i] ?? ci)); m.l.push(Math.min(l[i] ?? ci, ci, o[i] ?? ci));
         m.v.push(v[i] > 0 ? v[i] : 0);
         m.pct.push(i > 0 && c[i - 1] ? (ci / c[i - 1] - 1) * 100 : null);
-        m.ema21.push(ema[i]); m.sma50.push(_setupSma(c, 50, i)); m.sma200.push(_setupSma(c, 200, i));
+        m.ema21.push(ema[i]); m.ema50.push(ema50[i]); m.sma50.push(_setupSma(c, 50, i)); m.sma200.push(_setupSma(c, 200, i));
       }
-      const ys = [...m.h, ...m.l, ...m.ema21, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
+      const ys = [...m.h, ...m.l, ...m.ema21, ...m.ema50, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
       m.lo = Math.min(...ys); m.hi = Math.max(...ys);
       m.vmax = Math.max(1, ...m.v);
       m.n = m.c.length;
@@ -8727,7 +8782,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-40 block" aria-label="Daily price chart">
-                ${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
+                ${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema50, 'text-rose-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
               </svg>
               <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span>
               <span class="absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>${lvTags}${pivTags}${tagMarks}
@@ -8738,7 +8793,7 @@
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
-            ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
+            ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.ema50) ? '<span class="text-rose-400/90">— 50EMA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
             <button type="button" class="pc-ov ${ovp.pivots ? 'text-blue-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.pivots}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'pivots')">━ RMVP</button>${guideInfoBtn('rmvp')}
             <button type="button" class="pc-ov ${ovp.tags ? 'text-sky-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.tags}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'tags')">▴ MA tags</button>${guideInfoBtn('ma_tag')}
             <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
@@ -11302,6 +11357,7 @@
       // RS-LINE-RADAR: display-only, the stock's own RS line vs SPY at a 52-week high (blue = before
       // its price is at its own high). From the radar's last session; not a Focus input.
       const rslChip = rsLineChipHtml(ticker);
+      const maTagChip = pickMaTagChipHtml(ticker);   // MA-TAG-PICKS: undercut / U&R in the last 3 sessions
 
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
@@ -11460,7 +11516,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${maTagChip}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -15674,7 +15730,7 @@
 
       const header = `
         <div class="flex justify-between items-center">
-          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)} ${grp}</span>${pill}
+          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)}${pickMaTagChipHtml(ticker)} ${grp}</span>${pill}
         </div>`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
@@ -16083,7 +16139,7 @@
       return `
         <div class="bg-slate-800 border border-slate-700 border-l-4 ${meta.stripe} rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${deltaChip(r0)} ${grp}</span>
+            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${pickMaTagChipHtml(r.ticker)}${deltaChip(r0)} ${grp}</span>
             <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
           </div>
           ${morningCardBody(r)}
