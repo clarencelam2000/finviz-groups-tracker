@@ -10617,6 +10617,10 @@
     const PICK_FILTERS_KEY = 'fvt_pick_filters_v1';
     // Chip vocabulary = computePositionChips() labels + computeLaunchReady() labels.
     const PICK_FILTER_CHIPS = ['At high', 'At 20MA', 'Near 50MA', 'Coiled', 'Near high, extended', 'Overhead'];
+    // RS-TF: window choices for the "vs SPY" filter; default = PICK_FILTER_VS_SPY_TF_DEFAULT ('month').
+    const PICK_FILTER_VS_SPY_TF = { day: '1D', week: '1W', month: '1M' };
+    const PICK_FILTER_VS_SPY_TF_DEFAULT = 'month';
+    const PICK_VS_SPY_FIELD = { day: '_vsSpy', week: '_vsSpyW', month: '_vsSpyM' };
     // Pick bucket (list_category) vocabulary + display names, in the Picks All-view order.
     // PICK-FILTERS-NEXT (owner yes 2026-12-10). Not tunable — mirrors the selector's buckets.
     const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
@@ -10693,10 +10697,6 @@
     //               benchmark, Morning: same scrape); week/month: r._vsSpyW/_vsSpyM (row's Perf
     //               Week/Month minus SPY's perf_week/month on the same date, EOD benchmark).
     //               Missing = hidden. May be < 0.
-    // RS-TF: window choices for the "vs SPY" filter; default = PICK_FILTER_VS_SPY_TF_DEFAULT ('month').
-    const PICK_FILTER_VS_SPY_TF = { day: '1D', week: '1W', month: '1M' };
-    const PICK_FILTER_VS_SPY_TF_DEFAULT = 'month';
-    const PICK_VS_SPY_FIELD = { day: '_vsSpy', week: '_vsSpyW', month: '_vsSpyM' };
     function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
       if (f.minDolVolM != null) {
