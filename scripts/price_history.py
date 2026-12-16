@@ -117,12 +117,15 @@ def fetch_close_sparks(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DE
 
 
 def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DELAY_S,
-                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES):
+                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES, rmvp=None):
     """One Yahoo request per ticker → ({ticker: close_spark}, {ticker: atrp_stats or None}).
 
     `fetch(sym)` is injectable so tests never touch the network. A ticker that fetched
     fine but came back stale/short counts as a success for the circuit breaker (the
     endpoint is up; the data just isn't usable). Never fatal.
+
+    `rmvp`: optional dict filled in place with {ticker: rmvp_read() or None} from the same
+    payload (RMVP-PICKS). Kept as an out-parameter so the 2-tuple return stays as it was.
     """
     sparks, atrp = {}, {}
     consecutive = 0
@@ -150,18 +153,32 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
                     print(f"  [warn] {t}: bad-data jump on {info['cut']['date']} "
                           f"({info['cut']['from']:.4g} → {info['cut']['to']:.4g}, no split listed, "
                           f"no volume behind it); ATRP/close_spark read only the bars since")
-                atrp[t] = atrp_stats(ohlc_from_chart(payload, date_str), date_str)
+                bars = ohlc_from_chart(payload, date_str)
+                atrp[t] = atrp_stats(bars, date_str)
             except Exception as exc:
                 print(f"  [warn] atrp read failed for {t}: {exc}")
-                atrp[t] = None
+                atrp[t], bars = None, None
+            if rmvp is not None:
+                # Own guard: an RMVP error must not touch close_spark or ATRP.
+                try:
+                    rmvp[t] = rmvp_read(bars, date_str) if bars else None
+                except Exception as exc:
+                    print(f"  [warn] rmvp read failed for {t}: {exc}")
+                    rmvp[t] = None
         if delay_s and i < len(unique) - 1:
             time.sleep(delay_s)
+    if rmvp is not None:
+        for t in unique:
+            rmvp.setdefault(t, None)
     if consecutive >= max_consecutive_failures:
         print(f"::warning::close_spark: gave up after {max_consecutive_failures} consecutive "
               f"Yahoo failures — burst penalty and ATRP read inactive for the remaining tickers today")
     filled = sum(1 for v in sparks.values() if v)
     print(f"  close_spark: {filled}/{len(unique)} tickers filled")
     print(f"  atrp: {sum(1 for v in atrp.values() if v)}/{len(unique)} tickers filled")
+    if rmvp is not None:
+        print(f"  rmvp: {sum(1 for v in rmvp.values() if v is not None)}/{len(unique)} tickers read, "
+              f"{sum(1 for v in rmvp.values() if v)} with a live pivot")
     return sparks, atrp
 
 
@@ -306,6 +323,62 @@ def write_atrp_json(path, date_str, stats, generated_at=None):
         "atr_period": ATRP_ATR_PERIOD,
         "avg_window": ATRP_AVG_WINDOW,
         "tickers": {t: s for t, s in sorted(stats.items()) if s},
+    }
+    Path(path).write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+    return len(doc["tickers"])
+
+
+# ---------------------------------------------------------------------------
+# RMVP pivots per pick (RMVP-PICKS, 2026-12-16)
+# ---------------------------------------------------------------------------
+# The owner's locked RMVP read (scripts/rmvp.py; JS twin rmvpLevels() in docs/index.html) on
+# the same 1y Yahoo payload the picks run already fetches for close_spark/ATRP: no extra
+# request. Only LIVE levels (not frozen) are kept — the ones a Picks row can trade against.
+# Written to the DERIVED file data/picks/rmvp_latest.json (overwritten every picks run, never
+# a CSV column). Facts only: level, coil low, distance from the close, age, flags.
+# A ticker with a read but no live level is stored as [] (distinct from "no read" = absent).
+#
+# RMVP_JSON_NAME — file name under data/picks/ that the PWA reads.
+RMVP_JSON_NAME = "rmvp_latest.json"
+
+
+def rmvp_read(bars, date_str):
+    """PURE. OHLC bars [(d, h, l, c), ...] ending ON `date_str` → list of live RMVP levels
+    (most recent run first, at most rmvp.RMVP_MAX_LEVELS), or None when the last bar isn't
+    `date_str` (stale) or there are too few bars for ADR(20).
+
+    Each level: {p: level, low: coil low, pct: % from the close, atr: ATR(14) from the close
+    (None if no ATR yet), age: bars since the run ended, forming, ema21, stale, start, end}."""
+    import rmvp as _rmvp
+    if not bars or bars[-1][0] != date_str or len(bars) < _rmvp.RMVP_ADR_LEN + _rmvp.RMVP_GAUGE_BARS:
+        return None
+    dates = [b[0] for b in bars]
+    h = [b[1] for b in bars]
+    l = [b[2] for b in bars]
+    c = [b[3] for b in bars]
+    r4 = lambda x: None if x is None else round(float(x), 4)
+    r2 = lambda x: None if x is None else round(float(x), 2)
+    out = []
+    for L in _rmvp.rmvp_levels(h, l, c, dates=dates):
+        if not L["live"]:
+            continue
+        out.append({"p": r4(L["price"]), "low": r4(L["coil_low"]), "pct": r2(L["pct_away"]),
+                    "atr": r2(L["atr_away"]), "age": int(L["age"]), "forming": bool(L["forming"]),
+                    "ema21": bool(L["ema21_compressed"]), "stale": bool(L["stale"]),
+                    "start": L["start"], "end": L["end"]})
+    return out
+
+
+def write_rmvp_json(path, date_str, reads, generated_at=None):
+    """Write the derived RMVP artifact (overwrites). Tickers with no read (None) are omitted;
+    a read with no live level is []. Returns the number of tickers written."""
+    from pathlib import Path
+    import rmvp as _rmvp
+    doc = {
+        "date": date_str,
+        "generated_at": generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "max_levels": _rmvp.RMVP_MAX_LEVELS,
+        "tickers": {t: v for t, v in sorted(reads.items()) if v is not None},
     }
     Path(path).write_text(json.dumps(doc, separators=(",", ":")) + "\n")
     return len(doc["tickers"])

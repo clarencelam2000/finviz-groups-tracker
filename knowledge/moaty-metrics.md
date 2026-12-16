@@ -831,6 +831,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   21EMA at the coil's end.
 - **Limits:** a reconstruction, not Deepvue's formula (calibrated to 7 Deepvue screenshots). One
   year of Yahoo bars, so a coil older than that can't show.
+- **On Picks / Morning (RMVP-PICKS, 2026-12-16):** the EOD picks run computes the same levels
+  from its 1-year Yahoo pull (`price_history.rmvp_read`) into DERIVED `data/picks/rmvp_latest.json`
+  (live levels only). Picks row chip `RMVP ±N ATR` = nearest live level at/above the close (else the
+  nearest below) minus the close, ÷ ATR(14); expanded card and Morning cards list every live level
+  with its coil low (Morning vs the live price and the status ATR); Focus "Next-session levels" adds
+  an RMVP column and Copy levels a line. Display only, never a Focus input.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
 ## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
