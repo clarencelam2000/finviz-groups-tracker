@@ -220,6 +220,20 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   Display only, never a Focus input.
 - **User one-liner:** "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high."
 
+## vs SPY today (RS-TODAY, 2026-12-16)
+- **Source:** Morning / Pre-close: `scripts/collect_morning.py` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ)
+  in their own screener request right after the card scrape (the screener drops ETFs from a list that
+  also holds stocks) → DERIVED `data/picks/sessions/<session>_bench.json` (date, collected_at, each
+  ticker's Finviz Change and Price). Picks: SPY's `perf_day` from `benchmark/snapshots.csv`.
+- **Formula:** PWA `vsSpyToday(change, date, bench)` = the row's day % − SPY's day %, in points; null
+  when the bench file is for another date or has no SPY. Card row `vsSpyTodayRow()`, Morning sort
+  `vs_spy` (bucket-scoped, no read last), pick filter `minVsSpy` (Picks rows carry `_vsSpy`).
+  Same release: pick filter `rsl` (RS line high / before price, from `pickRsLine`), RS line chip on
+  Positions cards.
+- **Limits:** a single moment (10:05 / 15:30 / the close), not a trend; a points gap, not a ratio
+  (fine for a day). No file before the first run after this ships → no row, no sort pill.
+- **User one-liner:** "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment."
+
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
   run): the last `ETF_BOARD_SESSIONS` (84) SPY session dates and each liquid ETF's closes on them,

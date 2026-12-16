@@ -360,3 +360,31 @@ def test_position_details_show_vs_spy_since_entry():
     finally:
         server.terminate()
         server.wait()
+
+
+def test_position_cards_show_the_rs_line_chip():
+    # RS-LINE-POS: the Picks/Morning RS line chip on Positions cards (radar_waves.json rsl_names).
+    server = start_static_server(ROOT / "docs")
+    waves = {"schema": 5, "dates": ["2025-02-01"], "baskets": {"industry": {}},
+             "rsl_names": {"high": ["EOG"], "lead": ["XOM"]}}
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            _base_routes(page)
+            page.route("**/radar_waves.json",
+                       lambda r: r.fulfill(body=json.dumps(waves), content_type="application/json"))
+            _mock_worker(page, positions_rows=[_pos_row(ticker="EOG", trade_id="t1"), _pos_row(ticker="XOM", trade_id="t2"),
+                                               _pos_row(ticker="CVX", trade_id="t3")])
+            page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true');"
+                                 f" localStorage.setItem('fv_pos_token','{FAKE_TOKEN}'); }} catch(e){{}}")
+            page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded")
+            wait_app_ready(page)
+            page.click("[data-tab='positions']")
+            page.locator(".pos-card .pick-rsl-chip").nth(1).wait_for(state="attached")
+            chips = page.eval_on_selector_all(".pos-card", "cs => cs.map(c => [c.textContent.includes('EOG') ? 'EOG' : c.textContent.includes('XOM') ? 'XOM' : 'CVX', (c.querySelector('.pick-rsl-chip') || {}).textContent || ''])")
+            assert dict(chips) == {"EOG": "RS line high", "XOM": "RS high before price", "CVX": ""}
+            browser.close()
+    finally:
+        server.terminate()
+        server.wait()
