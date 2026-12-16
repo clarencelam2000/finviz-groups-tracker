@@ -2446,8 +2446,8 @@
     }
     // Pure (RMVP-FILTER): the smallest distance in ATRs (≥ 0) between the price and a live level
     // on `side` — 'under' = levels at/above the price, 'over' = levels below it, else any. With a
-    // price and ATR it measures vs that price (Morning: live); otherwise the stored EOD `atr`
-    // distance. null when no level on that side has a distance.
+    // price and ATR it measures vs that price (Morning: live); with no price, the stored EOD `atr`
+    // distance. A price without an ATR measures nothing. null when no level on that side has one.
     function rmvpFilterDist(levels, price, atr, side) {
       const px = Number(price), a = Number(atr);
       let best = null;
@@ -2455,6 +2455,7 @@
         if (!L || !(L.p > 0)) return;
         let d;
         if (px > 0 && a > 0) d = (L.p - px) / a;
+        else if (px > 0) return;   // a price but no ATR: can't measure in ATRs, and the EOD side may be stale
         else if (L.atr != null && isFinite(L.atr)) d = Number(L.atr);
         else return;
         if (side === 'under' && d < 0) return;

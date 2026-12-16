@@ -284,3 +284,4 @@ def test_filter_dist():
     assert _js("rmvpFilterDist", lv, 100, 2, "under") == pytest.approx(1.5)   # live price: (103-100)/2
     assert _js("rmvpFilterDist", lv, 104, 2, "under") is None                 # both levels now below
     assert _js("rmvpFilterDist", [], 100, 2, "any") is None
+    assert _js("rmvpFilterDist", lv, 104, None, "any") is None                # live price, no ATR: unmeasured
