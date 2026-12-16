@@ -227,6 +227,8 @@ STORES: list[Store] = [
           lambda r: newest_csv_date(r / "data/picks/picks_latest.csv"), "data/picks/picks_latest.csv"),
     Store("atrp", "ATRP facts for picks", READY_PICKS,
           lambda r: newest_json_date(r / "data/picks/atrp_latest.json", "date"), "data/picks/atrp_latest.json"),
+    Store("rmvp", "RMVP pivots for picks", READY_PICKS,
+          lambda r: newest_json_date(r / "data/picks/rmvp_latest.json", "date"), "data/picks/rmvp_latest.json"),
     Store("ai", "AI note", READY_PICKS,
           lambda r: newest_ai_date(r / "data/ai"), "data/ai"),
     Store("morning", "10:05 status read", READY_MORNING,

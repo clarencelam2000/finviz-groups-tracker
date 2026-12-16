@@ -501,6 +501,7 @@
     // ATRP regime read (ATRP-REGIME, 2026-12-04): DERIVED per-ticker ATR% stats rebuilt by every
     // EOD picks run (scripts/price_history.atrp_stats). Not a CSV column; missing file → no row.
     const ATRP_URL      = `${BASE}/picks/atrp_latest.json`;
+    const RMVP_URL      = `${BASE}/picks/rmvp_latest.json`;   // RMVP-PICKS: live RMVP pivots per pick ticker
     // WS3 morning status (ADR-013). Provisional session store, keyed (date, ticker). Separate
     // from the settled EOD picks file — a 10:05 ET snapshot, never mixed into picks_latest.csv.
     const MORNING_URL   = `${BASE}/picks/sessions/morning_latest.csv`;
@@ -735,6 +736,7 @@
       taxonomy: null,  // { SectorName: [industry, ...] } from finviz_sector_industry_map.json
       aiData: null,
       picksData: null,   // rows from picks_latest.csv; null = not yet loaded
+      rmvpData: null,    // rmvp_latest.json {date, tickers:{T:[{p,low,pct,atr,age,forming,ema21,stale,start,end}]}}; null = not loaded/failed
       atrpData: null,    // atrp_latest.json {date, tickers:{T:{atrp,avg50,ratio,streak,base_pre}}}; null = not loaded/failed
       morningData: null, // rows from picks/sessions/morning_latest.csv (WS3); null = not yet loaded
       preCloseData: null, // rows from picks/sessions/pre_close_latest.csv (WS3b, #268); null = not loaded
@@ -1446,9 +1448,9 @@
         { id: 'vs_spy_today', label: 'vs SPY today', tabs: ['morning', 'picks'],
           oneLiner: "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment.",
           detail: ["Morning and Pre-close: the card's day % vs the prior close minus SPY's, both from the same 10:05 or 15:30 Finviz scrape, so the two are read at the same minute.", "Filter (Picks and Morning): pick 1D, 1W or 1M (default 1M). 1W/1M = Finviz Perf Week/Month minus SPY's at the last close; 1D = Change minus SPY's day %. Sort Morning by vs SPY: highest first. RS line chips filter on the radar's RS line highs."] },
-        { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks'],
+        { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks', 'morning'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
-          detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops extending after a close 1.5 average ranges above it, or 1 below the coil low. Levels within 0.3% merge. The 2 most recent show; stale after 65 sessions."] },
+          detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Picks and Morning: RMVP +0.4 ATR = the nearest live level is 0.4 ATR above the price (− = below)."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
           detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
@@ -2355,7 +2357,7 @@
         // so it needs the industry deltas too (cached after first load; failure is
         // swallowed inside loadGroup and Focus falls back to the old pool-relative ruler).
         const [res] = await Promise.all([fetchCSV(PICKS_URL, force), loadGroup('industries', force),
-                                         loadAtrp(force)]);
+                                         loadAtrp(force), loadRmvp(force)]);
         state.picksData = res.data || [];
       } catch (e) {
         state.picksData = [];
@@ -2372,6 +2374,91 @@
       } catch (e) {
         state.atrpData = null;
       }
+    }
+
+    // ── RMVP-PICKS (2026-12-16): the owner's RMVP pivots on Picks / Morning rows ──────────
+    // rmvp_latest.json is written by the EOD picks run from the same Yahoo bars as ATRP
+    // (scripts/price_history.py rmvp_read, locked spec in scripts/rmvp.py = rmvpLevels() here).
+    // Only live levels. A ticker with [] was read and has none; absent = no read. Facts only:
+    // level, coil low, distance, age. Best-effort like ATRP: a failed load shows nothing.
+    async function loadRmvp(force = false) {
+      if (!force && state.rmvpData !== null) return;
+      try {
+        const resp = await fetch(RMVP_URL + (force ? `?t=${Date.now()}` : ''), { cache: force ? 'no-store' : 'default' });
+        state.rmvpData = resp.ok ? await resp.json() : null;
+      } catch (e) {
+        state.rmvpData = null;
+      }
+    }
+    // rmvpFor(ticker) → {date, levels} or null (no read). levels may be [].
+    // A file older than the picks it would sit beside (its writer failed one evening, the old file
+    // stayed) is ignored: yesterday's pivots must never read as today's.
+    function rmvpFor(ticker) {
+      const d = state.rmvpData;
+      if (!d || !d.tickers || !d.date) return null;
+      const pd = rmvpPicksDate();
+      if (pd && d.date < pd) return null;
+      const v = d.tickers[String(ticker || '').toUpperCase()];
+      return Array.isArray(v) ? { date: d.date, levels: v } : null;
+    }
+    // Newest date in picks_latest.csv (cached per picks array); null when picks aren't loaded.
+    let _rmvpPd = { ref: null, date: null };
+    function rmvpPicksDate() {
+      const rows = state.picksData;
+      if (!Array.isArray(rows) || !rows.length) return null;
+      if (_rmvpPd.ref !== rows) {
+        let m = null;
+        for (const r of rows) if (r && r.date && (!m || r.date > m)) m = r.date;
+        _rmvpPd = { ref: rows, date: m };
+      }
+      return _rmvpPd.date;
+    }
+    // Pure: which live level a row shows and how far it sits from `price`. The nearest level
+    // at or above the price (the next breakout level) wins; with none above, the nearest below
+    // (price already over it, the level not yet frozen). price/atr given → distances against
+    // them (Morning: the live price); else the stored ones (vs the pick-day close).
+    // → {L, pct, atr} (pct/atr = level − price, + = level above) or null.
+    function rmvpNearest(levels, price, atr) {
+      const live = (levels || []).filter(L => L && L.p > 0);
+      if (!live.length) return null;
+      const px = Number(price), a = Number(atr);
+      const withD = live.map(L => {
+        if (px > 0) return { L, pct: (L.p / px - 1) * 100, atr: a > 0 ? (L.p - px) / a : null };
+        return { L, pct: L.pct, atr: L.atr == null ? null : L.atr };
+      });
+      const above = withD.filter(d => d.pct >= 0).sort((x, y) => x.pct - y.pct);
+      if (above.length) return above[0];
+      return withD.sort((x, y) => y.pct - x.pct)[0];
+    }
+    // Pure: "+0.4 ATR" / "−0.6 ATR" (falls back to %). Sign = level minus price.
+    function rmvpAwayText(d) {
+      const s = (v, dp) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(dp);
+      return d.atr !== null && isFinite(d.atr) ? `${s(d.atr, 1)} ATR` : `${s(d.pct, 1)}%`;
+    }
+    // Pick row chip (display only, never a Focus input): the nearest live RMVP level vs the
+    // pick-day close. '' with no read or no live level.
+    function rmvpChipHtml(ticker) {
+      const r = rmvpFor(ticker);
+      const d = r && rmvpNearest(r.levels);
+      if (!d) return '';
+      const L = d.L;
+      const where = d.pct >= 0 ? `${d.pct.toFixed(1)}% above` : `${Math.abs(d.pct).toFixed(1)}% below`;
+      const tip = `RMVP pivot ${L.p.toFixed(2)} is ${where} the ${posFmtDate(r.date)} close · coil low ${L.low.toFixed(2)} · ${L.forming ? 'coil still forming' : `coil ended ${L.age}d ago`}${L.ema21 ? ' · on the 21EMA' : ''}${L.stale ? ' · stale' : ''}`;
+      return `<span class="pick-rmvp-chip text-[0.55rem] px-1 rounded bg-sky-900/30 text-sky-300 font-bold ml-1" title="${escapeHtml(tip)}">RMVP ${rmvpAwayText(d)}</span>`;
+    }
+    // Card row (Picks expanded card, Morning cards): every live level, nearest first, with its
+    // coil low. price/atr optional (Morning passes the live price). '' with nothing live.
+    function rmvpRowsHtml(ticker, price, atr, asOfHtml) {
+      const r = rmvpFor(ticker);
+      if (!r || !r.levels.length) return '';
+      const near = rmvpNearest(r.levels, price, atr);
+      const order = [near.L, ...r.levels.filter(L => L !== near.L)];
+      const lines = order.map(L => {
+        const d = rmvpNearest([L], price, atr);
+        const flags = [L.forming ? 'forming' : `${L.age}d ago`, L.ema21 ? 'on 21EMA' : '', L.stale ? 'stale' : ''].filter(Boolean).join(' · ');
+        return `<div class="rmvp-level"><span class="text-sky-300 tabular-nums">${L.p.toFixed(2)}</span> <span class="text-slate-300 tabular-nums">${rmvpAwayText(d)}</span> <span class="text-slate-500">· coil low ${L.low.toFixed(2)} · ${flags}</span></div>`;
+      }).join('');
+      return `<div class="rmvp-rows flex justify-between gap-2 text-xs mt-1" data-rmvp="${escapeHtml(String(ticker).toUpperCase())}"><span class="text-slate-400 whitespace-nowrap">RMVP pivot${asOfHtml || ''}</span><span class="text-right">${lines}</span></div>`;
     }
 
     // atrpFor(ticker) → {atrp, avg50, ratio, streak, base_pre, date} or null.
@@ -11392,7 +11479,10 @@
       // ATRP regime (ATRP-REGIME): EOD-derived, so it carries the same as-of caveat as the
       // trailing blocks on Morning/Watch cards.
       const atrpHtml = atrpBlockHtml(r['Ticker'] || r['ticker'], asOfHtml);
-      if (!hasB1 && !hasTightening && !hasVolDryup && !hasPow3 && !atrpHtml) return '';
+      // RMVP-PICKS: live RMVP pivots vs the pick-day close (EOD, same as-of as ATRP).
+      // Morning/Watch cards (staleTrailing) show their own row vs the live price instead.
+      const rmvpHtml = opts && opts.staleTrailing ? '' : rmvpRowsHtml(r['Ticker'] || r['ticker'], null, null, asOfHtml);
+      if (!hasB1 && !hasTightening && !hasVolDryup && !hasPow3 && !atrpHtml && !rmvpHtml) return '';
 
       return `
             <div class="mt-2 pt-2 border-t border-slate-700/50">
@@ -11413,6 +11503,7 @@
                 </div>
               </div>
               ${atrpHtml}
+              ${rmvpHtml ? `<div class="mt-2 pt-2 border-t border-slate-700/40">${rmvpHtml}</div>` : ''}
               ${hasTightening ? `
               <div class="mt-2 pt-2 border-t border-slate-700/40">
                 <div class="flex items-center gap-2 mb-1 flex-wrap">
@@ -11730,7 +11821,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rmvpChipHtml(ticker)}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -12138,6 +12229,7 @@
         `stop ${f(l.stop)}`,
         `risk ${l.riskAtr === null ? '—' : l.riskAtr.toFixed(1) + ' ATR'} / ${l.riskPct.toFixed(1)}%`,
         l.earnDays !== null && l.earnDays <= EARNINGS_CAUTION_DAYS ? `earnings in ${l.earnDays}d` : '',
+        l.rmvp ? `RMVP ${f(l.rmvp.L.p)} (${rmvpAwayText(l.rmvp)}, coil low ${f(l.rmvp.L.low)})` : '',
       ].filter(Boolean).join('  '));
       return [head, ...lines].join('\n');
     }
@@ -12153,6 +12245,7 @@
           <td class="py-1 pr-2 text-right tabular-nums text-red-300">${f(l.stop)}</td>
           <td class="py-1 pr-2 text-right tabular-nums text-slate-200">${l.riskAtr === null ? '—' : l.riskAtr.toFixed(1)}<span class="text-slate-500"> · ${l.riskPct.toFixed(1)}%</span></td>
           <td class="py-1 pr-2 text-right tabular-nums text-slate-300">${l.toTrigAtr === null ? '—' : l.toTrigAtr.toFixed(1)}</td>
+          <td class="pick-levels-rmvp py-1 pr-2 text-right tabular-nums">${l.rmvp ? `<span class="text-sky-300">${f(l.rmvp.L.p)}</span><div class="text-[0.6rem] text-slate-500">${rmvpAwayText(l.rmvp)}</div>` : '<span class="text-slate-600">—</span>'}</td>
           <td class="py-1 text-right tabular-nums ${l.earnDays === null ? 'text-slate-600' : earningsCls(l.earnDays)}">${l.earnDays === null ? '' : l.earnDays + 'd'}</td>
         </tr>`).join('');
       const more = levels.length - shown.length;
@@ -12162,7 +12255,7 @@
             <table class="w-full text-xs">
               <thead><tr class="text-[0.65rem] text-slate-500 text-right">
                 <th class="text-left font-normal pb-1">Ticker</th><th class="font-normal pb-1 pr-2">Trigger</th><th class="font-normal pb-1 pr-2">Stop</th>
-                <th class="font-normal pb-1 pr-2">Risk ATR · %</th><th class="font-normal pb-1 pr-2">To trig ATR</th><th class="font-normal pb-1">Earn</th>
+                <th class="font-normal pb-1 pr-2">Risk ATR · %</th><th class="font-normal pb-1 pr-2">To trig ATR</th><th class="font-normal pb-1 pr-2">RMVP</th><th class="font-normal pb-1">Earn</th>
               </tr></thead>
               <tbody>${rows}</tbody>
             </table>
@@ -12435,7 +12528,10 @@
         scoredRows.sort((a, b) => b.score - a.score);
         // FOCUS-DEDUP: one row per stock (all its buckets on the subtitle); scores unchanged.
         const scored = focusDedupe(scoredRows);
-        const levels = scored.map(it => pickLevels(it.r)).filter(Boolean);
+        // RMVP-PICKS: each row carries its nearest live RMVP level (null = none / no read), so the
+        // sheet and Copy levels stay pure functions of `levels`.
+        const levels = scored.map(it => pickLevels(it.r)).filter(Boolean)
+          .map(l => { const rv = rmvpFor(l.ticker); return { ...l, rmvp: rv ? rmvpNearest(rv.levels) : null }; });
         const levelsAsOf = (() => { const d = String(rows[0].date || ''); const [, mm, dd] = d.split('-'); return mm ? `${+mm}/${+dd}` : ''; })();
 
         const focusNote = `<div class="mb-4 px-3 py-2.5 bg-indigo-950/50 border border-indigo-800/40 rounded-lg text-xs text-indigo-200/80 leading-relaxed">
@@ -12780,7 +12876,8 @@
       const rvol = _pF(r['Rel Volume']);
       const rvolRow = (!isNaN(rvol)
         ? `<div class="flex justify-between text-xs mt-1"><span class="text-slate-400">Rel volume</span><span class="text-slate-200 font-medium tabular-nums">${rvol.toFixed(2)}×</span></div>`
-        : '') + vsSpyTodayRow(vsSpyToday(r.change, r.date, _morningBenchNow));   // RS-TODAY
+        : '') + vsSpyTodayRow(vsSpyToday(r.change, r.date, _morningBenchNow))   // RS-TODAY
+        + (_pF(r.price) > 0 ? rmvpRowsHtml(r.ticker, _pF(r.price), _pF(r.atr)) : '');   // RMVP-PICKS, vs the live price only
 
       // B-6: the shared compression "Volatility & setup" section (A-2 seam). B-1 raw cols come
       // fresh from this morning's scrape-wide store (the row `r` itself); B-2/B-3 sparkline cols

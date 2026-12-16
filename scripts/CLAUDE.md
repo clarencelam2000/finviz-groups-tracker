@@ -555,6 +555,22 @@ tracked as SPLIT-ADJ-BREADTH). Measured over 2,584 tickers × 2y:
 `splitAdjustChart` (step 1) + `docs/index.html` `barsAfterBreak` (step 2). Tests:
 `tests/test_yahoo_splits.py` (real trimmed payloads in `tests/fixtures/yahoo_splits/`).
 
+## RMVP pivots per pick (RMVP-PICKS, 2026-12-16)
+
+`fetch_price_reads(..., rmvp=dict)` fills `{ticker: rmvp_read(bars, date) or None}` from the same
+payload as close_spark/ATRP (out-parameter, so the 2-tuple return is unchanged; its own try so an
+RMVP error never blanks the other two). `rmvp_read` = `rmvp.rmvp_levels` (owner's locked spec)
+filtered to live levels, rounded; None when the last bar isn't the picks date. `collect_picks.main()`
+writes DERIVED `data/picks/rmvp_latest.json` (`write_rmvp_json`, `RMVP_JSON_NAME`; `[]` kept, None
+dropped). Freshness store `rmvp`. Checked 2026-12-16: on 6 tickers the levels equal the Lookup
+chart's (worker bars + JS `rmvpLevels`). Tests: `tests/test_rmvp_picks.py`.
+
+**Null last close (LAST-CLOSE-PY):** Yahoo leaves the final daily bar's close null after the close
+and still at 06:00 ET the next day. `yahoo_splits.clean_chart` step 0 (`last_bar_close`) fills it from
+`meta.regularMarketPrice` (same exchange date, inside high/low ± `LAST_CLOSE_TOLERANCE`, daily only),
+so every Python reader keeps that session. Before it the radar's thin-last-session drop
+(`MIN_SESSION_PRICED_SHARE`) left `radar_recent.json` on 12/14 while groups were on 12/15.
+
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 
 `collect_picks.py` now calls `price_history.fetch_price_reads()` (one Yahoo `range=1y` daily

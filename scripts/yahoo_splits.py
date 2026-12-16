@@ -158,17 +158,65 @@ def break_start(closes, volumes=None, ratio=PRICE_BREAK_RATIO) -> int:
     return 0
 
 
+# LAST_CLOSE_TOLERANCE — how far meta.regularMarketPrice may sit outside the last bar's
+# high/low (as a fraction) and still fill its null close: rounding between the quote and the
+# bar on a 2-dp feed. Same 0.1% as the worker's lastBarClose() (BARS-LAST-CLOSE).
+LAST_CLOSE_TOLERANCE = 0.001
+
+
+def last_bar_close(payload):
+    """PURE (LAST-CLOSE-PY, 2026-12-16). After the close — and still the next morning — Yahoo
+    can send the day's daily bar with open/high/low/volume filled but close null (NVDA on
+    2026-12-15, seen 06:00 ET on 12-16). Every reader then lost that session: the radar (which
+    drops a session most names miss) ended a day behind, and close_spark / ATRP / RMVP went
+    blank for a picks run made then. meta.regularMarketPrice is that day's last trade.
+    → the value to use for the FINAL bar's close, or None. Only for daily bars, only when the
+    final close is null, meta.regularMarketTime is on the same exchange-local date as that bar,
+    and the price sits inside its high/low (± LAST_CLOSE_TOLERANCE). Python twin of the
+    worker's lastBarClose() (worker/src/index.js)."""
+    res, q = _result(payload)
+    if res is None:
+        return None
+    meta = res.get("meta") or {}
+    stamps = res.get("timestamp") or []
+    closes = q.get("close") or []
+    if meta.get("dataGranularity") != "1d" or not stamps or len(closes) != len(stamps):
+        return None
+    if closes[-1] is not None:
+        return None
+    price, when = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
+    if not isinstance(price, (int, float)) or price <= 0 or not when:
+        return None
+    offset = int(meta.get("gmtoffset") or 0)
+    if _local_date(int(when), offset) != _local_date(stamps[-1], offset):
+        return None
+    hi = (q.get("high") or [None] * len(stamps))[-1]
+    lo = (q.get("low") or [None] * len(stamps))[-1]
+    if not (isinstance(hi, (int, float)) and hi > 0 and isinstance(lo, (int, float)) and lo > 0):
+        return None
+    if lo * (1 - LAST_CLOSE_TOLERANCE) <= price <= hi * (1 + LAST_CLOSE_TOLERANCE):
+        return float(price)
+    return None
+
+
 def clean_chart(payload, trim=True, through=None, before=None):
     """PURE. → (payload, info). Step 1 (listed splits Yahoo left unadjusted) always; step 2
     (cut at the newest bad-data jump) when `trim`. `through` / `before` (YYYY-MM-DD) limit the
     jumps step 2 looks at to bars dated on/before `through` or strictly before `before`, so a
     `--date` re-run for a past day is never cut by a jump that came after it. `payload` is a deep copy when anything
     changed, else the input itself. info = {"splits": [{"date", "ratio", "factor"}],
-    "cut": {"date", "from", "to"} or None}. A malformed payload comes back untouched."""
+    "cut": {"date", "from", "to"} or None}. Step 0 (a null final daily close filled from the
+    quote, last_bar_close) is silent: it is a fill, not a correction. A malformed payload comes back untouched."""
     info = {"splits": [], "cut": None}
     res, q = _result(payload)
     if res is None:
         return payload, info
+    # Step 0 (LAST-CLOSE-PY): fill the final daily bar's null close from the quote.
+    fill = last_bar_close(payload)
+    if fill is not None:
+        payload = copy.deepcopy(payload)
+        res, q = _result(payload)
+        q["close"][-1] = fill
     stamps = res.get("timestamp") or []
     closes = q.get("close") or []
     if not stamps or len(closes) != len(stamps):

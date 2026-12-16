@@ -76,6 +76,10 @@ def _base_routes(page):
                lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
     page.route("**/finviz_sector_industry_map.json",
                lambda r: r.fulfill(body='{"sectors":{}}', content_type="application/json"))
+    # renderPositions() lazy-loads radar_waves.json (RS-line chip) and re-renders when it lands.
+    # Unstubbed, that live fetch could land mid page.fill() in CI and swallow the typed value
+    # (the new input isn't focused), so answer it at once: no radar data, no late re-render.
+    page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))
 
 
 def _mock_worker(page, login_ok=True, positions_rows=None, capture=None,
