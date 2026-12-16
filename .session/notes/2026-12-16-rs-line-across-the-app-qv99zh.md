@@ -35,3 +35,25 @@ Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks 
 
 ### Review fixes (same PR)
 - Reviewer subagent: no correctness bugs; two edge cases fixed: RS toggles now hidden when the radar run didn't load SPY (`rsLineAvailable` checks `rules.rs_line_bench`), and an older radar file no longer wipes a saved RS-line toggle (screen uses `eff`, saved prefs untouched). Review comment posted on PR #565.
+
+## Follow-up PR (same day, owner: "keep going"): RS benchmarks, 21EMA, ETFs, Morning
+Status: PR open, owner merges (owner tier). Branch restarted from default after #565 merged.
+
+### What landed
+- **RS-LINE-BENCH:** chart RS strip's benchmark button (`.pc-rs-bench`, `__rsBench`) cycles SPY →
+  sector SPDR (`SECTOR_ETFS`) → industry's closest ETF (`basketEtfFit` best); pure
+  `rsBenchChoices`/`rsBenchPick`/`rsBenchNext`; saved under `RS_BENCH_KEY`. Industry/sector from
+  Lookup result → picks row → `industry_members.json`, sector via taxonomy (`rsBenchInfo`). Each side
+  file loads once (`_rsBenchLoads`); stays on SPY until the ETF's bars land. Charts carry
+  `opts.symbol`. Checked locally on NVDA: SPY −35.9% → XLK −27.5% → SOXX −9.2% over 6M.
+- **RS-LINE-MA:** dashed EMA(`RS_LINE_EMA` 21) of the RS line on the whole pull; caption
+  "above/below its 21EMA".
+- **RS-LINE-ETF:** `basket_etfs.rs_facts()` → etf_board.json schema 2 `rsl`/`rse`
+  (`BOARD_RS_MIN_BARS` 200). Themes → ETFs: `RS` trend label, ● RS high (blue = before price,
+  `etfRsState`), Sort → RS high. Real run (12/14 close, 200 ETFs): SPY 10.5% off its high; only XPH,
+  FXH, REZ at RS-line highs, all before price; 127 with the line above its 21EMA.
+- **RS-LINE-MORNING:** `rsLineChipHtml(ticker)` shared by Picks rows, Morning cards, Watch cards.
+
+### Correction
+- The first PR's summary called RS-LINE-LIVE "RS on Morning reads". It's the post-merge check of the
+  first nightly run (Dec 16 evening); still open, now also covers the ETF board schema 2.

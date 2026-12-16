@@ -1376,7 +1376,7 @@
           detail: ["Tag: low between the MA and 0.25 ATR above it, close above the MA. Your locked tag spec (Oct 5).", "U&R: depth = deepest low under the MA in those days, in ATR; stop = that low − 0.1 ATR. Solid when 0.25–1.0 ATR deep (your trigger band, marked unproven), faint outside it. Tap a day to read it."] },
         { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
           oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
-          detail: ["Return = close to close over 1W, 1M or 3M (5, 21 or 63 sessions); rank 1 = best within the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening."] },
+          detail: ["Return = close to close over 1W, 1M or 3M; rank 1 = best in the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening.", "RS = its RS line vs SPY above (green) or below (red) its 21EMA. ● = that line at a 1-year high; blue = before price."] },
         { id: 'etf_rotation', label: 'ETF rotation chart', tabs: ['themes'],
           oneLiner: "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks.",
           detail: ["RS = ETF close ÷ SPY close. Across = 100 × its 10-day EMA ÷ its 40-day average. Up = 100 × that ratio ÷ the ratio 5 sessions earlier. 100 is the line on both.", "Quadrants: Leading (right, up), Weakening (right, down), Lagging (left, down), Improving (left, up). An open version of a relative rotation graph, not the licensed RRG formula."] },
@@ -3903,7 +3903,8 @@
     // etfBoardRows(board, etfData, prefs): pure. → {rows, n, dates, spyRet, win} for the board:
     // the ETFs in the pill's set ranked by return over win sessions (basketRankSeries on the
     // closes), each {t, name, kind, rank, prev, delta, ret, vsSpy, a21, a50, a200, h52, dv,
-    // track (best group it tracks or null), ranks (rank per date)}, sorted by prefs.sort.
+    // rsl, rse (RS line vs SPY, board schema 2), track (best group it tracks or null), ranks
+    // (rank per date)}, sorted by prefs.sort ('rank' | 'up' | 'down' | 'rs').
     function etfBoardRows(board, etfData, prefs) {
       const win = THEME_RANK_WINDOWS.find(w => w.key === prefs.win) || THEME_RANK_WINDOWS[1];
       const dates = (board && board.dates) || [];
@@ -3931,8 +3932,11 @@
         return { t: r.name, name: e.name || '', kind: e.kind || null, rank: r.rank, prev: r.prev, delta: r.delta,
           ret: r.ret, vsSpy: r.ret !== null && out.spyRet !== null ? r.ret - out.spyRet : null,
           a21: e.a21 ?? null, a50: e.a50 ?? null, a200: e.a200 ?? null, h52: e.h52 ?? null, dv: e.dv ?? null,
+          rsl: e.rsl ?? null, rse: e.rse ?? null,
           track: tr[0] || null, ranks: series.ranks[r.name] };
       });
+      // RS-LINE-ETF: 'rs' = closest to its RS line high (vs SPY) first; unknown last; ties by rank.
+      if (prefs.sort === 'rs') rows = rows.slice().sort((a, z) => (a.rsl ?? Infinity) - (z.rsl ?? Infinity) || a.rank - z.rank);
       if (prefs.sort === 'up') rows = rows.filter(r => r.delta !== null).sort((a, z) => z.delta - a.delta || a.rank - z.rank);
       if (prefs.sort === 'down') rows = rows.filter(r => r.delta !== null).sort((a, z) => a.delta - z.delta || a.rank - z.rank);
       out.rows = rows;
@@ -3961,7 +3965,7 @@
         if (ETF_BOARD_KINDS.some(k => k.key === p.kind)) st.kind = p.kind;
         if (THEME_RANK_WINDOWS.some(w => w.key === p.win)) st.win = p.win;
         if (THEME_RANK_BACKS.includes(p.back)) st.back = p.back;
-        if (['rank', 'up', 'down'].includes(p.sort)) st.sort = p.sort;
+        if (['rank', 'up', 'down', 'rs'].includes(p.sort)) st.sort = p.sort;
         if (['list', 'rotation'].includes(p.view)) st.view = p.view;
         if (ETF_OVERLAY_WINDOWS.some(w => w.key === p.chartWin)) st.chartWin = p.chartWin;
       } catch (_) {}
@@ -3973,7 +3977,13 @@
     // Trend facts as three small labels: green = close above that average, red = below, grey = unknown.
     function etfTrendHtml(r) {
       const one = (v, label) => `<span class="${v === 1 ? 'text-emerald-400' : v === 0 ? 'text-red-400' : 'text-slate-600'}">${label}</span>`;
-      return `<span class="etf-trend font-mono">${one(r.a21, '21')} ${one(r.a50, '50')} ${one(r.a200, '200')}</span>`;
+      return `<span class="etf-trend font-mono">${one(r.a21, '21')} ${one(r.a50, '50')} ${one(r.a200, '200')}${r.rse === null || r.rse === undefined ? '' : ` ${one(r.rse, 'RS')}`}</span>`;
+    }
+    // etfRsState(r): pure. RS line vs SPY at a 1-year high → 'lead' when the ETF's close is below
+    // its own 52-week closing high (before price), 'high' otherwise; null when not at a high.
+    function etfRsState(r) {
+      if (!r || r.rsl !== 0) return null;
+      return r.h52 !== null && r.h52 !== undefined && r.h52 > 0 ? 'lead' : 'high';
     }
 
     function renderEtfBoard(container) {
@@ -3991,12 +4001,19 @@
       const st = state.etfBoardPrefs;
       const etfData = state.basketEtfs || null;
       if (st.kind === 'closest' && !etfData) st.kind = 'all';   // that pill needs basket_etfs.json
-      const m = etfBoardRows(board, etfData, st);
+      // RS facts arrive with board schema 2; an older file hides the RS sort (and leaves a saved one).
+      const hasRs = (board.schema || 1) >= 2;
+      const m = etfBoardRows(board, etfData, hasRs || st.sort !== 'rs' ? st : { ...st, sort: 'rank' });
       const pill = (cls, attr, val, label, on) => `<button class="${cls} px-2 py-0.5 rounded text-[10px] font-medium ${on ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-${attr}="${val}">${label}</button>`;
       const kinds = ETF_BOARD_KINDS.filter(k => k.key !== 'closest' || etfData);
       const kindBar = `<div class="flex flex-wrap gap-1 mb-2">${kinds.map(k => `<button class="etf-kind-btn px-2.5 py-1 rounded-full text-[11px] font-medium border ${st.kind === k.key ? 'bg-slate-600 text-white border-slate-500' : 'text-slate-400 border-slate-700'}" data-kind="${k.key}">${k.label}</button>`).join('')}</div>`;
       const fmtD = d => { const [, mm, dd] = d.split('-'); return `${+mm}/${+dd}`; };
       const pct = v => v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)}%`;
+      const etfRsHtml = r => {
+        const k = etfRsState(r);
+        if (k) return ` · <span class="etf-rs ${k === 'lead' ? 'text-blue-300' : 'text-teal-300'}" data-rs="${k}">● RS high${k === 'lead' ? ' before price' : ''}</span>`;
+        return st.sort === 'rs' && r.rsl !== null ? ` · <span class="etf-rs">RS ${r.rsl.toFixed(1)}% off high</span>` : '';
+      };
       const list = m.rows.map(r => {
         const d = r.delta;
         const dHtml = d === null ? '<span class="text-slate-600">new</span>'
@@ -4006,7 +4023,7 @@
         return `<button class="etf-board-row w-full flex items-center gap-2 py-1.5 text-left border-b border-slate-700/50 last:border-0" data-sym="${escapeHtml(r.t)}">
             <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
             <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate"><span class="font-mono font-semibold">${escapeHtml(r.t)}</span> <span class="text-slate-500">${escapeHtml(r.name)}</span></span>
-              <span class="block text-[10px] text-slate-500 truncate">${etfTrendHtml(r)}${r.h52 === null ? '' : ` · ${r.h52 === 0 ? 'at 52w high' : `${r.h52.toFixed(1)}% off high`}`}</span>
+              <span class="block text-[10px] text-slate-500 truncate">${etfTrendHtml(r)}${r.h52 === null ? '' : ` · ${r.h52 === 0 ? 'at 52w high' : `${r.h52.toFixed(1)}% off high`}`}${etfRsHtml(r)}</span>
               ${vs || trk ? `<span class="block text-[10px] text-slate-500 truncate">${(vs + trk).replace(/^ · /, '')}</span>` : ''}</span>
             ${rankSparkSvg(r.ranks, m.n, THEME_RANK_SPARK_SESSIONS)}
             <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${pct(r.ret)}</span>
@@ -4027,12 +4044,12 @@
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${pill('etf-view-btn', 'view', 'list', 'List', !rot)}${pill('etf-view-btn', 'view', 'rotation', 'Rotation', rot)}</div>
             ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('etf-win-btn', 'win', w.key, w.label, w.key === m.win.key)).join('')}</div>` : ''}
             ${ctrlBack ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('etf-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>` : ''}
-            ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>` : ''}
+            ${ctrlWin ? `<div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('etf-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('etf-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('etf-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}${hasRs ? pill('etf-sort-btn', 'sort', 'rs', 'RS high', st.sort === 'rs') : ''}</div>` : ''}
           </div>
           ${rot ? rotationHtml(board, m.rows, st.kind, st.sort, m.win.label) : `
           <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${m.win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${m.win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>
           ${list || '<p class="text-slate-500 text-xs text-center py-4">No ETFs in this set.</p>'}
-          <div class="text-[0.6rem] text-slate-500 mt-2"><span class="font-mono">21 50 200</span> = close above (green) or below (red) its 21EMA, 50-day and 200-day average. Off high = below the 52-week closing high. ≈ = the group it tracks most closely (r). Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>`}
+          <div class="text-[0.6rem] text-slate-500 mt-2"><span class="font-mono">21 50 200</span> = close above (green) or below (red) its 21EMA, 50-day and 200-day average. Off high = below the 52-week closing high.${hasRs ? ' <span class="font-mono">RS</span> = RS line vs SPY above (green) or below (red) its 21EMA; ● RS high = that line at a 1-year high (blue: before price).' : ''} ≈ = the group it tracks most closely (r). Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>`}
         </div>`;
       const set = (sel, key, conv = v => v) => container.querySelectorAll(sel).forEach(b => b.addEventListener('click', () => {
         st[key] = conv(b.dataset[key]); saveEtfBoardPrefs(); renderThemes();
@@ -11247,10 +11264,7 @@
 
       // RS-LINE-RADAR: display-only, the stock's own RS line vs SPY at a 52-week high (blue = before
       // its price is at its own high). From the radar's last session; not a Focus input.
-      const rslNow = pickRsLine(ticker);
-      const rslChip = rslNow
-        ? `<span class="pick-rsl-chip text-[0.55rem] px-1 rounded font-bold ml-1 ${rslNow === 'lead' ? 'bg-blue-900/40 text-blue-300' : 'bg-teal-900/30 text-teal-300'}" title="${rslNow === 'lead' ? 'RS line vs SPY at a 52-week high while the price is below its own 52-week closing high' : 'RS line vs SPY at a 52-week high'} (radar, last close)">${rslNow === 'lead' ? 'RS high before price' : 'RS line high'}</span>`
-        : '';
+      const rslChip = rsLineChipHtml(ticker);
 
       // Launch-ready chip (display-only) — same visual style as the category chip
       // (CATEGORY_CHIP_CLS), rendered immediately after it. Shared by All + Focus views
@@ -11717,6 +11731,13 @@
         _pickRsl = { ref: data, map };
       }
       return _pickRsl.map[String(ticker).toUpperCase().replace(/\./g, '-')] || null;
+    }
+    // The RS line chip for one ticker (Picks rows, Morning and Watch cards since RS-LINE-MORNING,
+    // 2026-12-16): '' when not at a high or the radar isn't loaded. Last radar close, not live.
+    function rsLineChipHtml(ticker) {
+      const k = pickRsLine(ticker);
+      if (!k) return '';
+      return `<span class="pick-rsl-chip text-[0.55rem] px-1 rounded font-bold ml-1 ${k === 'lead' ? 'bg-blue-900/40 text-blue-300' : 'bg-teal-900/30 text-teal-300'}" title="${k === 'lead' ? 'RS line vs SPY at a 52-week high while the price is below its own 52-week closing high' : 'RS line vs SPY at a 52-week high'} (radar, last close)">${k === 'lead' ? 'RS high before price' : 'RS line high'}</span>`;
     }
     function pickIndustryTemplate(industry) {
       const data = templateRadarData();
@@ -15354,7 +15375,7 @@
 
       const header = `
         <div class="flex justify-between items-center">
-          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos} ${grp}</span>${pill}
+          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)} ${grp}</span>${pill}
         </div>`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
@@ -15551,6 +15572,11 @@
     function renderMorning() {
       const el = document.getElementById('morning-list');
       if (!el) return;
+      // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
+      // one is loaded); load it once, then re-draw both panes.
+      if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) {
+        loadRadarWaves().then(() => { if (state.tab === 'morning') { renderWatchlistSection(); renderMorning(); } });
+      }
 
       if (!state.morningViewUserSet) state.morningView = freshestSessionView();
       const view = state.morningView;
@@ -15758,7 +15784,7 @@
       return `
         <div class="bg-slate-800 border border-slate-700 border-l-4 ${meta.stripe} rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${deltaChip(r0)} ${grp}</span>
+            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${deltaChip(r0)} ${grp}</span>
             <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
           </div>
           ${morningCardBody(r)}

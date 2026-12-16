@@ -228,6 +228,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Themes → ETFs. PWA `etfBoardRows()` ranks the pill's set by close-to-close return over
   `THEME_RANK_WINDOWS` with rank change vs `THEME_RANK_BACKS` (same `basketRankSeries` as Ranks);
   vs SPY = return − SPY's; ≈ = best `etfTracks()` group. "Closest to a group" = ETFs `basketEtfFit` lists.
+- **RS line (RS-LINE-ETF, 2026-12-16, board schema 2):** `rs_facts()`: ETF close ÷ SPY close over the
+  1-year pull; `rsl` = % below the line's `BOARD_HIGH_SESSIONS` high (0 = at it), `rse` = line above its
+  EMA(21); null under `BOARD_RS_MIN_BARS` (200) values and on SPY's own row. PWA: `RS` trend label,
+  ● RS high (blue = before price: `h52` > 0, `etfRsState()`), Sort → RS high (closest to the high first).
 - **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
 - **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
 

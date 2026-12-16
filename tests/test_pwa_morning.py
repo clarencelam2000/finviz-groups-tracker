@@ -20,6 +20,7 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_morning.py -v
 """
 
+import json
 from pathlib import Path
 
 import pytest
@@ -28,6 +29,9 @@ from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 MORNING_FIXTURE = ROOT / "tests" / "fixtures" / "morning_latest.csv"
+RADAR_WAVES = {"schema": 5, "dates": ["2026-08-06"], "generated_at": "x", "baskets": {"industry": {}},
+               "market": {"tt": [1], "tt_n": [2], "nh": [0], "rsl": [2], "rslp": [1]},
+               "rsl_names": {"high": ["AXON", "VRT"], "lead": ["VRT"]}}
 PORT = None  # set by the `server` fixture to a free port (tests/static_server.py)
 
 
@@ -73,6 +77,9 @@ def _open_morning_tab(page, morning_body: str):
                lambda r: r.fulfill(body='{"current":"","releases":[]}', content_type="application/json"))
     page.route("**/finviz_sector_industry_map.json",
                lambda r: r.fulfill(body='{"sectors":{}}', content_type="application/json"))
+    # RS-LINE-MORNING: the cards' RS line chip reads radar_waves.json.
+    page.route("**/radar_waves.json",
+               lambda r: r.fulfill(body=json.dumps(RADAR_WAVES), content_type="application/json"))
 
     page.add_init_script("try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
     page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
@@ -518,4 +525,16 @@ def test_r3_only_applies_to_focus_sort(server):
             " return h.indexOf('>AHOT<') >= 0 && h.indexOf('>AHOT<') < h.indexOf('>CALM<'); }")
         html = page.inner_html("#morning-list")
         assert _card_order(html, "AHOT", "CALM"), "plain A–Z ignores the R3 demotion"
+        browser.close()
+
+
+def test_morning_cards_show_the_rs_line_chip(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _open_morning_tab(page, _morning_body())
+        wait_html(page, "#morning-list", "pick-rsl-chip")
+        chips = page.eval_on_selector_all("#morning-list .pick-rsl-chip", "els => els.map(e => e.textContent)")
+        assert sorted(chips) == ["RS high before price", "RS line high"]      # VRT lead, AXON high
         browser.close()
