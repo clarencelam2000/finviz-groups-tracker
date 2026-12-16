@@ -271,10 +271,10 @@ def test_nearest_by_side():
 def test_chip_follows_the_rmvp_filter():
     data = {"date": "2026-12-15", "tickers": {"AAA": [_L(103, 3, 0.6), _L(99, -1, -0.2)]}}
     assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", data=data)
-    assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": None, "rmvpSide": "over"})
-    assert "−0.2 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": 0.5, "rmvpSide": "over"})
-    assert "−0.2 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": 0.5, "rmvpSide": "any"})
-    assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", data=data, filters={"rmvpMaxAtr": 0.5, "rmvpSide": "under"})
+    assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", {"rmvpMaxAtr": None, "rmvpSide": "over"}, data=data)
+    assert "−0.2 ATR" in _js("rmvpChipHtml", "AAA", {"rmvpMaxAtr": 0.5, "rmvpSide": "over"}, data=data)
+    assert "−0.2 ATR" in _js("rmvpChipHtml", "AAA", {"rmvpMaxAtr": 0.5, "rmvpSide": "any"}, data=data)
+    assert "+0.6 ATR" in _js("rmvpChipHtml", "AAA", {"rmvpMaxAtr": 0.5, "rmvpSide": "under"}, data=data)
 
 
 def test_filter_dist():
@@ -285,3 +285,15 @@ def test_filter_dist():
     assert _js("rmvpFilterDist", lv, 104, 2, "under") is None                 # both levels now below
     assert _js("rmvpFilterDist", [], 100, 2, "any") is None
     assert _js("rmvpFilterDist", lv, 104, None, "any") is None                # live price, no ATR: unmeasured
+
+
+def test_chip_filter_is_passed_in_not_read_from_saved_state():
+    """RMVP-CHIP-CTX: Lookup rows (no filter passed) keep the nearest-above level even when a
+    saved Picks filter asks for 'over'; Picks rows pass the filter and measure from the row's
+    own Price/ATR, the same basis as the filter."""
+    data = {"date": "2026-12-15", "tickers": {"AAA": [_L(103, 3, 0.62), _L(95, -5, -1.0, forming=False, age=4)]}}
+    saved = {"rmvpMaxAtr": 1.5, "rmvpSide": "over"}
+    lookup = _js("rmvpChipHtml", "AAA", data=data, filters=saved)
+    assert "RMVP +0.6 ATR" in lookup
+    picks = _js("rmvpChipHtml", "AAA", saved, 100, 5, data=data)
+    assert "RMVP −1.0 ATR" in picks and "the row price" in picks
