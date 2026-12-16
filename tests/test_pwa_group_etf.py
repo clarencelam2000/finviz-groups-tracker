@@ -18,7 +18,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
-FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries"]
+FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange"]
 CONSTS = ["SETUP_EMA_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS"]
 
 _HARNESS = r"""
@@ -119,3 +119,20 @@ def test_rs_line_divides_by_spy_on_the_same_date_and_flags_new_highs():
     assert _js("rsLineSeries", bars, spy, 5)["nh"] == [False] * 5          # not enough history yet
     assert _js("rsLineSeries", bars, None) is None
     assert _js("rsLineSeries", bars, {"d": ["x"], "c": [1]}) is None       # no date in common
+
+
+def test_rs_line_lead_marks_rs_highs_while_price_is_below_its_high():
+    # price peaks on "b" (12) then dips; SPY falls harder, so the RS line keeps making highs.
+    bars = {"d": list("abcde"), "c": [10, 12, 11, 11.5, 13]}
+    spy = {"d": list("abcde"), "c": [100, 100, 80, 70, 70]}
+    out = _js("rsLineSeries", bars, spy, 1)
+    assert out["nh"] == [False, True, True, True, True]
+    # "c" and "d": RS high with the close below 12 → before price; "e": price at a new high too.
+    assert out["lead"] == [False, False, True, True, False]
+
+
+def test_rs_line_change_from_first_value_in_view():
+    assert _js("rsLineChange", [None, 0.1, 0.12], 2) == pytest.approx(20)
+    assert _js("rsLineChange", [0.2, 0.1], 1) == pytest.approx(-50)
+    assert _js("rsLineChange", [None, None], 1) is None
+    assert _js("rsLineChange", [0.1, None], 1) is None

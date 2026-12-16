@@ -46,7 +46,7 @@ def _js(call, *args):
         pytest.skip("node not installed")
     funcs = ["cardChartId", "posChartLevels", "watchChartLevels", "breakIsReal", "barsAfterBreak", "chartFlipItems",
              "chartFlipDedupe", "chartFlipMarksFor", "chartFlipToggleMark", "radarName", "radarFlipOrder",
-             "fmtDollarVol", "chartFlipRadarFacts"]
+             "fmtDollarVol", "rsLineState", "chartFlipRadarFacts"]
     r = subprocess.run(["node", "-e", _HARNESS, str(HTML), json.dumps([funcs, call, list(args)])],
                        capture_output=True, text=True, check=True)
     return json.loads(r.stdout)
@@ -318,3 +318,11 @@ def test_picks_flip_charts_steps_through_the_list_in_order():
     finally:
         server.terminate()
         server.wait()
+
+
+def test_chart_flip_radar_facts_name_the_rs_line_high():
+    d = {"name_fields": ["rs", "tt", "h52", "nh", "rsl"],
+         "names": {"LEAD": [95, 8, -3.0, 0, 0], "BOTH": [90, 8, 0.0, 1, 0], "OFF": [80, 8, -1.0, 0, -2.0]}}
+    assert "RS high before price" in _js("(d) => chartFlipRadarFacts(radarName(d, 'LEAD'))", d)
+    assert "RS line high" in _js("(d) => chartFlipRadarFacts(radarName(d, 'BOTH'))", d)
+    assert "RS" not in _js("(d) => chartFlipRadarFacts(radarName(d, 'OFF'))", d).replace("RS 80", "")
