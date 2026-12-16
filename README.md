@@ -355,6 +355,19 @@ results in the study doc). Change a value and re-run; nothing in the app reads t
 | `NEW_WAVE_SESSIONS` | `5` | "New wave" = a fresh burst day in the group within the last 5 sessions. |
 | `RUN_MIN_GAIN` / `EARLY_SHARE` | `0.25` / `0.25` | Tail capture: a big run = basket beats the average basket by 25%+; "caught early" = scan fired from 20 sessions before the trough until a quarter of the run was done. |
 
+Picks sources study (`scripts/analyze_picks_sources.py`, PICKS-SOURCES, research only; which stock
+sets reach Picks, managed trades in R over 10 years; `--bars-cache` with a 10-year Yahoo cache, `--picks`
+adds the real 2026 history; results in `knowledge/picks-sources-study-2026-12.md`):
+
+| Constant | Default | What it controls |
+|---|---|---|
+| `WARMUP` | `280` | Sessions before the first scored entry (the template needs 253 + 21). |
+| `MIN_DOLLAR_VOL_M` / `NEAR_HIGH_PCT` / `EXT_MAX_ATR` | `15` / `20` / `4` | The gate every set gets at the prior close: $M/day, % off the 52-week closing high, 0 < (close − SMA50)/ATR ≤ this. |
+| `ROTATION_N` / `LEADERS_N` / `ALL_GREEN_N` | `14` / `7` / `4` | The selector-v6 proxy built from median-member basket returns (Finviz group data starts mid-2026). |
+| `MIN_GROUP_NAMES` | `5` | Industries with fewer priced members are left out of the proxy. |
+| `LEADER_RS` / `LEADER_CAP` | `80` / `20` | Leaders = trend template 8/8 and RS ≥ this; "top" sets take this many per day by RS. |
+| `WEAK_TT_MAX` / `LOW_RS` | `5` / `50` | Trim-candidate sets: picks meeting at most this many template criteria / with RS under this. |
+
 Three-stage study (`scripts/analyze_radar_stages.py`, THEME-RADAR-STAGES, research only; flags as
 "where to look", then which stock and which setup; `--bars-cache` with a 10-year Yahoo cache):
 
@@ -431,7 +444,7 @@ prepending an entry to `data/picks/selector_versions.json` (enforced by tests �
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
 | `PICKS_HISTORY_DIR` | `data/picks/history` | `scripts/picks_config.py`: folder holding the picks history, one CSV per month (`picks_YYYY-MM.csv`, pattern `picks_store.HISTORY_FILE_GLOB`). Split from the single `picks.csv` on 2026-12-06 to stay under GitHub's 50/100 MB file limits (#455). Read/write only through `scripts/picks_store.py`. Renaming the folder or pattern orphans existing files: move them in the same commit. |
-| `SELECTOR_VERSION` | `"v5"` | Monotonic, immutable-once-published selector policy id stamped on every `picks.csv` row. Bump on any selection-logic/constant change. |
+| `SELECTOR_VERSION` | `"v7"` | Monotonic, immutable-once-published selector policy id stamped on every `picks.csv` row. Bump on any selection-logic/constant change. |
 | `DAILY_GROUP_CAP` | `27` | Max **unique** groups scraped per day. A group qualifying in multiple buckets counts once toward this cap but is tagged once per bucket it naturally ranks in (attribution) — a lower-priority bucket backfills past its natural top-N with the next new candidate so dedup doesn't shrink its effective slot yield (v2). Raised 20 -> 27 (v3) to match the exact worst-case sum of all buckets' slots so a fully-packed day never truncates a bucket. Unchanged in v4: the rotation bucket's 10 slots were taken from leaders/accel/rs_new_high, so the sum is still 27 (10+6+1+4+1+1+4). |
 | `ROTATION_SLOTS` | `14` | **v4 (2026-12-02), priority 1 — fills first; 10 → 13 in v5 (EMRG-17, emerging's slots folded in); 13 → 14 in v6 (rs_new_high's slot).** Top N groups by `regime_short_long` desc, no other floor. The only bucket that can pick a group turning up from a weak 6–12 month record. Chosen from `analyze_signals.py --compare` (99 dates): top-10 by regime +1.34pp vs the average group at 10 sessions, while every v3 bucket was negative. 0 disables it. |
 | `LEADER_SS_SLOTS` | `6` | Leaders "core" slots ranked by sustained strength (lowest `rank_month+rank_quarter+rank_half`). 8 -> 11 (v3) -> 6 (v4, funds rotation). |
@@ -441,6 +454,13 @@ prepending an entry to `data/picks/selector_versions.json` (enforced by tests �
 | `RS_NH_SLOTS` | `0` | Max rs_new_high-bucket groups. 3 -> 1 (v4) -> 0 (v6, 2026-12-06): negative vs the average group in all 4 `--compare` runs, never positive. 0 disables the bucket; the `rs_new_high` column is unchanged. |
 | `ALL_GREEN_SLOTS` | `4` | Max all_green-bucket groups (v3, new). Lowest priority (6th as of v4) — fills last. |
 | `ALL_GREEN_PERF_COLS` | `["perf_week","perf_month","perf_quarter","perf_half","perf_ytd"]` | Raw perf columns (from `snapshots.csv`, not `deltas.csv`) that must ALL be positive for a group to qualify for all_green. `select_groups()` requires the caller to have already merged these onto its input — `main()` does this from `snapshots.csv`; missing columns degrade to 0 all_green groups, not an error. |
+| `TOP_RS_SLOTS` | `20` | **v7 (2026-12-16, PICKS-SOURCES).** Stock-level `top_rs` bucket: the N highest radar RS ratings (`data/themes/radar_recent.json` `rs`), whatever their industry, scraped by ticker through the `wide` block. 10-year study: top 20 by the prior day's RS +0.25R per managed trade (50SMA exit) vs −0.04R for the gated universe (`knowledge/picks-sources-study-2026-12.md`). 0 disables it. |
+| `TOP_RS_MIN_DOLLAR_VOL_M` | `15.0` | top_rs pre-filter: radar `dv` (20-day average $ volume, $M/day) at least this. |
+| `TOP_RS_NEAR_HIGH_PCT` | `20.0` | top_rs pre-filter: radar `h52` (% below the 52-week closing high) no deeper than this (the screener re-applies a20h on intraday highs). |
+| `TOP_RS_SMA50_BIT` | `16` | top_rs pre-filter: close above SMA50, read from the radar `ttm` bitmask (criterion 5 → bit 4). |
+| `TOP_RS_MAX_LAG_SESSIONS` | `2` | top_rs is skipped (warning, not fatal) when the radar's last session is more than this many sessions before the picks date. 1 is the normal evening order (the radar runs after picks). |
+| `TOP_RS_PAGE_CAP` | `2` | Screener pages the top_rs scrape may use; scraped first and counted against `GLOBAL_FETCH_CAP`. |
+| `STOCK_LEVEL_BUCKETS` | `("top_rs",)` | Buckets chosen per stock; `evaluate_picks.py` (group scoreboard) leaves them out. |
 | `ANTIFLASH_PCTILE` | `0.40` | Anti-flash floor for accel/rs_new_high as a cross-sectional `momentum_score` percentile (top 40%). Invariant to formula rescaling. |
 | `EMERGING_REGIME_FLOOR` | `0.15` | Emerging primary gate on `regime_short_long` (mirrors PWA `REGIME_THRESHOLD`). |
 | `ACCEL_THRESHOLD` | `0.08` | Accel primary gate on `momentum_accel` (mirrors PWA `ACCEL_STRONG`). |

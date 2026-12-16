@@ -1,0 +1,25 @@
+## 2026-12-16 — Picks sources: which stocks reach Picks (study + selector v7 `top_rs` bucket)
+
+**Status:** PR open (owner tier: selector change in `scripts/picks_config.py` + `docs/`). Safe to close once it merges; then PICKS-SOURCES-LIVE on the first v7 picks run.
+
+**Owner ask:** bring Picks entry criteria up to date with this month's features (RS, Leaders, Themes, ETFs…), add and trim, bottom-up allowed; work autonomously.
+
+**Gap found:** Picks was top-down only (27 groups → their members). 2026-12-15: 209 of 248 trend-template + RS ≥ 80 stocks were not in Picks.
+
+**Study** (`scripts/analyze_picks_sources.py`, 10y Yahoo bars for 2,308 radar names, 1.17M managed trades in R, setups from `analyze_radar_stages`, gate = Focus R1/R5 + $15M + within 20% of high; v6 selector built as a proxy from basket returns). 50SMA exit: universe −0.04R, random 20 −0.04R (p95 −0.017), proxy-selected groups −0.06R, template+RS≥80 −0.05R, **top 20 by RS +0.19R (8/9 yrs)**, **live replica (yesterday's RS, looser pre-filter, gate after) +0.25R, both tapes, 7/9 yrs**, 10R+ 2.94% vs 2.40%. Top-RS inside the selected groups ≈ 0. Staircase top 10 > 20 > 30 > 40. Trim candidates (template ≤ 5/8, RS < 50) ≈ rest of Picks → no trims. RS line high as a source ≈ universe. 2026 Jul–Dec live window: every set negative, top RS slightly worse than the universe. Doc: `knowledge/picks-sources-study-2026-12.md`; addendum in `knowledge/alpha-study-working-agreement.md`.
+
+**Landed (one PR, no CSV schema change — a new `list_category` value only):**
+- `picks_config.py`: `SELECTOR_VERSION` v7, `TOP_RS_SLOTS` 20, `TOP_RS_MIN_DOLLAR_VOL_M` 15, `TOP_RS_NEAR_HIGH_PCT` 20, `TOP_RS_SMA50_BIT` 16, `TOP_RS_MAX_LAG_SESSIONS` 2, `TOP_RS_PAGE_CAP` 2, `STOCK_LEVEL_BUCKETS`.
+- `collect_picks.py`: pure `sessions_between`, `select_top_rs` (radar names → top 20), `build_ticker_list_url` (wide block + `t=`), `build_top_rs_rows` (group = stock's industry, grp_* from its deltas row); `load_radar`; main scrapes top_rs first (≤ 2 pages) then groups with the rest; guards stay on the group scrape. Dry-run prints the list.
+- Live Finviz check from the cloud (1 request): 84 columns, 17 of 20 tickers back.
+- `evaluate_picks.py` leaves `top_rs` out of the group scoreboard; `evidence_pack.py` label + regenerated `data/ai/pack_schema.json`; `selector_versions.json` v7 (v6 hash pinned in the test).
+- PWA: `top_rs` in CATEGORY_LABEL/CHIP, catOrder, PICK_FILTER_BUCKETS, CAT_ORDER/LABELS/COLORS, display order (fuchsia, last); Guide `top_rs` (facts only) + moaty-metrics section. Release 2026.12.17 (dated the first v7 run), sw v175.
+- Tests: `tests/test_top_rs_picks.py` (16). Docs: README (constants + study table), CLAUDE.md key-scripts row, scripts/CLAUDE.md selector item 7.
+
+**Decided myself:** slots 20 (study best; ~11–17 land after Finviz filters); scrape first with its own 2-page budget (packed days lose ≤ 2 all_green pages); ties by $ volume; bucket shown last in the All view, no verdict colour; rows of a ticker already in a group bucket get a second row (same multi-tag design as today).
+
+**Next:** PICKS-SOURCES-LIVE; ideas PICKS-SOURCES-RS-CHIP, PICKS-SOURCES-FOCUS (ask owner). 
+Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks (not committed). Bars cache was in the session scratchpad (not kept).
+
+### Review fixes (same PR)
+Reviewer subagent: no correctness bugs. Fixed two nits: the Lookup group card no longer shows a "Top RS" chip for an unselected group (`PICK_STOCK_LEVEL_BUCKETS`, mirrors `STOCK_LEVEL_BUCKETS`, test-guarded); a failed top_rs scrape page is caught (warning, bucket skipped, group picks still written). Not changed: top_rs header not separately drift-checked (same screener block as the group scrape, which is checked); a 20-row result costs a 2nd empty page (inside the 2-page budget).

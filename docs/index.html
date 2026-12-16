@@ -1407,7 +1407,9 @@
 
     // Display labels and chip colors for picks list_category bucket values.
     // Moved to module scope so renderLookupStage2() and renderPickRow() share one definition.
-    const CATEGORY_LABEL = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
+    const CATEGORY_LABEL = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS' };
+    // Buckets chosen per stock (selector v7), mirrors picks_config.STOCK_LEVEL_BUCKETS. Not tunable.
+    const PICK_STOCK_LEVEL_BUCKETS = new Set(['top_rs']);
     const CATEGORY_CHIP_CLS = {
       rotation:    'bg-teal-900/40 text-teal-300',
       leaders:     'bg-emerald-900/40 text-emerald-400',
@@ -1415,6 +1417,7 @@
       accel:       'bg-amber-900/40 text-amber-400',
       rs_new_high: 'bg-purple-900/40 text-purple-400',
       all_green:   'bg-green-900/40 text-green-400',
+      top_rs:      'bg-fuchsia-900/40 text-fuchsia-300',
     };
 
     // Launch-ready chip thresholds (display-only, computeLaunchReady() near _pF ~line 3840).
@@ -1518,6 +1521,9 @@
         { id: 'etf_rotation', label: 'ETF rotation chart', tabs: ['themes'],
           oneLiner: "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks.",
           detail: ["RS = ETF close ÷ SPY close. Across = 100 × its 10-day EMA ÷ its 40-day average. Up = 100 × that ratio ÷ the ratio 5 sessions earlier. 100 is the line on both.", "Quadrants: Leading (right, up), Weakening (right, down), Lagging (left, down), Improving (left, up). An open version of a relative rotation graph, not the licensed RRG formula."] },
+        { id: 'top_rs', label: 'Top RS (Picks bucket)', tabs: ['picks'],
+          oneLiner: "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in.",
+          detail: ["RS rating 1-99, the same one Themes → Leaders shows, from the radar's last close (normally the session before the picks). Only names with $15M+/day, within 20% of the 52-week closing high and above the 50-day average are ranked.", "They go through the same screener as every other pick ($2B+, 100K shares, within 20% of the high), so a few drop out. The group shown is the stock's own industry."] },
         { id: 'leaders', label: 'Leaders (bottom-up screen)', tabs: ['themes', 'lookup'],
           oneLiner: "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster.",
           detail: ["Trend template (Minervini): close above the 50, 150 and 200-day averages, 50 > 150 > 200, the 200 rising for a month, 30%+ above the 52-week low, within 25% of the high, RS 70+.", "RS rating 1-99: 12-month return with the last quarter counted double, ranked against the ~2,300 $1B+ stocks tracked here. Highs use closes.", "Counts over time exist for the template alone and new highs alone."] },
@@ -10517,7 +10523,8 @@
           const seen = new Set();
           for (const r of allPicks) {
             if ((r.group || '') !== industryName) continue;
-            if (r.list_category) groupCategories.add(r.list_category);
+            // Stock-level buckets (top_rs) pick a stock, not this group: no group chip for them.
+            if (r.list_category && !PICK_STOCK_LEVEL_BUCKETS.has(r.list_category)) groupCategories.add(r.list_category);
             const capB = _pCapB(r['Market Cap']);
             if (isNaN(capB) || capB <= MIN_MARKET_CAP_B) continue;
             const sma50  = _pPct(r['SMA50']);
@@ -10558,8 +10565,8 @@
         const globalFocusScored = computeFocusScores(globalFocusCandidates);
         const lookupFocusMap = new Map(globalFocusScored.map(s => [s.r.ticker || s.r.Ticker || '', s]));
 
-        // Category chips — ordered rotation → leaders → emerging → accel → rs_new_high → all_green (selector fill order, v4).
-        const catOrder = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
+        // Category chips — ordered rotation → leaders → emerging → accel → rs_new_high → all_green, then the stock-level top_rs (v7).
+        const catOrder = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green', 'top_rs'];
         const chips = catOrder
           .filter(c => groupCategories.has(c))
           .map(c => `<span class="text-[0.6rem] px-1.5 py-0.5 rounded-full ${CATEGORY_CHIP_CLS[c] || 'bg-slate-700/60 text-slate-300'}">${CATEGORY_LABEL[c] || c}</span>`)
@@ -10812,7 +10819,7 @@
     const PICK_VS_SPY_FIELD = { day: '_vsSpy', week: '_vsSpyW', month: '_vsSpyM' };
     // Pick bucket (list_category) vocabulary + display names, in the Picks All-view order.
     // PICK-FILTERS-NEXT (owner yes 2026-12-10). Not tunable — mirrors the selector's buckets.
-    const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
+    const PICK_FILTER_BUCKETS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS' };
     // RS-FILTERS (2026-12-16): RS line vs SPY chips (OR within; from the radar via pickRsLine, last
     // radar close). 'high' passes any stock whose RS line is at a 52-week high (before price
     // included); 'lead' only the ones where it got there before price. Not tunable.
@@ -12708,8 +12715,8 @@
       const focusScoreMap = new Map(allFocusCandidates.map(r => [r.ticker + '_' + (r.list_category || ''), preFilterFocus.get(pfKey(r))]).filter(([, s]) => s));
 
       // Grouped: category → industry → stocks, sorted least-extended first within each group.
-      const CAT_ORDER  = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
-      const CAT_LABELS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green' };
+      const CAT_ORDER  = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green', 'top_rs'];
+      const CAT_LABELS = { rotation: 'Rotation', leaders: 'Leaders', emerging: 'Emerging', accel: 'Accel', rs_new_high: 'RS New High', all_green: 'All Green', top_rs: 'Top RS' };
       const CAT_COLORS = {
         rotation:   'bg-teal-900 text-teal-200',
         leaders:    'bg-sky-900 text-sky-200',
@@ -12717,6 +12724,7 @@
         accel:      'bg-amber-900 text-amber-200',
         rs_new_high:'bg-purple-900 text-purple-200',
         all_green:  'bg-green-900 text-green-200',
+        top_rs:     'bg-fuchsia-900 text-fuchsia-200',
       };
 
       // Pre-filter section sizes (before the Filters panel) for the "X of Y names" headers.
@@ -13240,7 +13248,7 @@
       // is still appended at the end, never silently dropped — `order.filter()` alone would
       // have thrown away anything not in the array, which is the exact class of drift bug
       // this function exists to avoid.
-      const order = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green'];
+      const order = ['rotation', 'leaders', 'emerging', 'accel', 'rs_new_high', 'all_green', 'top_rs'];
       const known = order.filter(c => cats.has(c));
       const unknown = [...cats].filter(c => !order.includes(c));
       return known.concat(unknown);

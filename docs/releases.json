@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.16.9",
+  "current": "2026.12.17",
   "releases": [
+    {
+      "version": "2026.12.17",
+      "date": "2026-12-17",
+      "title": "Picks: Top RS, leaders from any group",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Picks: a new Top RS bucket adds the 20 highest-RS stocks the radar tracks, whatever group they sit in.",
+        "Picks: before, a stock reached Picks only if its industry was one of the 27 selected groups.",
+        "Picks: Top RS names get the same columns, Focus score, chips and levels as every pick; filter them in Filters → Bucket."
+      ]
+    },
     {
       "version": "2026.12.16.9",
       "date": "2026-12-16",

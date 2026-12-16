@@ -7,6 +7,9 @@
 ## Board
 
 ### 🔴 Backlog
+- **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
+- **PICKS-SOURCES-RS-CHIP** (idea) — show each pick's own RS rating (1–99) on Picks rows. Needs per-name `rs` in `radar_waves.json` (theme_radar waves payload) or a lazy `radar_recent.json` load.
+- **PICKS-SOURCES-FOCUS** (ask owner) — Focus weighs group strength, so a top_rs name in a weak industry is demoted. Leave as is, or score top_rs names on the stock's RS instead of the group?
 - **NAV-HISTORY-VIEWS** (idea) — carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **SINCE-LAST-PICKS** (idea) — add Picks to the Since-you-last-looked card (tickers new to the picks since that date). Needs the monthly picks history file (`data/picks/history/`), one extra fetch; display only.
 - **MORNING-LIVE** (idea, ask owner first) — a "Check now" button on Morning that refreshes each card's price / Vs trigger from worker `/bars` between the 10:05 and 15:30 reads (display only; status stays the server's). Cost: ~60 Yahoo calls through the worker per tap (edge-cached 15 min).
@@ -725,6 +728,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **PICKS-SOURCES** (2026-12-16) — selector v7: stock-level `top_rs` bucket, the 20 highest radar RS ratings in any industry, scraped by ticker (`select_top_rs`, `build_ticker_list_url`, `build_top_rs_rows`, `TOP_RS_*`); left out of `evaluate_picks`; PWA bucket label/colour/order + Guide `top_rs`. Study `scripts/analyze_picks_sources.py` → `knowledge/picks-sources-study-2026-12.md` (top 20 by yesterday's RS +0.25R vs −0.04R universe, 50SMA exit, both tapes). No trims (template/RS-weak picks score like the rest).
 - **NAV-BUTTONS** (2026-12-16) — on-screen ‹ › Back/Forward pill for the installed app (standalone only, appears once there is a screen to go to); hold ‹ for a history list that jumps several screens. App-kept log (`navI` in history.state + sessionStorage) supplies can-go-forward. Builds on NAV-HISTORY (#574).
 - **NAV-HISTORY** (2026-12-16) — browser history: Back goes to the previous tab / Lookup result and closes an open sheet (chart flipper, search, group sheet, Guide) instead of leaving the app; `#<tab>`, `#lookup/<TICKER>`, `#lookup/<kind>/<group>` deep links open there.
 - **SINCE-LAST** (2026-12-16) — Today "Since you last looked": SPY move, tape then → now, top 10 industries by 1-month rank in / out, biggest climbers, % above 21EMA and trend-template count, between your last visit's data date and today's. ✕ hides it until newer data.
