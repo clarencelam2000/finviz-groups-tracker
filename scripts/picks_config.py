@@ -99,7 +99,8 @@ GOLDEN_HEADER_PATH = BASE_DIR / "tests" / "fixtures" / "probe_header_84col.txt"
 # knowledge/picks-sources-study-2026-12.md.
 # v8 (2026-12-17, TOP-RS-FILL): top_rs asks for TOP_RS_REQUEST candidates and keeps the
 # TOP_RS_SLOTS best-ranked that pass the screener's $2B floor (v7 filled 17 of 20).
-SELECTOR_VERSION = "v8"
+# v9 (2026-12-17, TOP-RS-30): TOP_RS_SLOTS 30 (was 20), TOP_RS_REQUEST 45, TOP_RS_PAGE_CAP 3.
+SELECTOR_VERSION = "v9"
 
 # ---------------------------------------------------------------------------
 # Daily cap + per-bucket slot split (ADR-007, VP-locked 2026-06-24/25)
@@ -221,13 +222,17 @@ RS_NH_RS_FLOOR = 0.6      # rs_new_high: IBD "true leadership", not a low-base p
 #   the whole gated universe and -0.04R for a random 20. 0 disables the
 #   bucket. The screener's base filters drop some (sub-$2B, > 20% off high), so
 #   ~10-15 rows land on a typical day. 20 tickers = 1-2 screener pages.
-TOP_RS_SLOTS = 20
+#   v9 (2026-12-17, TOP-RS-30): 30. Round 4 (knowledge/rs-lab-round4-2026-12.md § 3), one position
+#   per stock, "both" market: top 20 +0.48R, top 30 +0.46R, top 50 +0.38R; the checklist's 6/6 set
+#   grows 240 -> 273 positions at the same R. Ranks past ~30 add almost no RS >= 98 names.
+TOP_RS_SLOTS = 30
 # TOP_RS_REQUEST — candidates asked of the screener (v8, 2026-12-17). The radar ranks every
 # $1B+ stock, but the screener's cap_midover filter keeps only $2B+: on 2026-12-16 three of the
 # 20 (ETON $1.9B, ATEX $1.95B, SG $1.5B) came back missing. Asking for the top 30 and keeping
 # the TOP_RS_SLOTS best-ranked that come back fills the bucket under the same $2B floor as every
 # other pick. Must stay <= TOP_RS_PAGE_CAP * 20 (rows per page) so it fits the page budget.
-TOP_RS_REQUEST = 30
+# v9 (TOP-RS-30): 45 = TOP_RS_SLOTS 30 plus the same 50% headroom v8 had.
+TOP_RS_REQUEST = 45
 # TOP_RS_MIN_DOLLAR_VOL_M — pre-filter: radar `dv` (20-day average $ volume, $M/day)
 #   at least this. Same floor as the study's trade universe.
 TOP_RS_MIN_DOLLAR_VOL_M = 15.0
@@ -246,7 +251,8 @@ TOP_RS_SMA50_BIT = 1 << 4
 TOP_RS_MAX_LAG_SESSIONS = 2
 # TOP_RS_PAGE_CAP — screener pages the top_rs scrape may use (20 rows/page).
 #   Scraped FIRST, before the groups, and counted against GLOBAL_FETCH_CAP.
-TOP_RS_PAGE_CAP = 2
+#   v9 (TOP-RS-30): 3 pages fit TOP_RS_REQUEST 45. The 2026-12-16 run used 29 of 50 pages.
+TOP_RS_PAGE_CAP = 3
 # STOCK_LEVEL_BUCKETS — list_category values chosen per stock, not per group.
 #   evaluate_picks.py (the GROUP alpha scoreboard) leaves them out.
 STOCK_LEVEL_BUCKETS = ("top_rs",)
