@@ -13,7 +13,7 @@ missed on its first run (AI phase history dropping today, 2026-12-11).
 
 | Moment | Command | What to look at |
 |---|---|---|
-| Before opening a `docs/` PR | `python3 -m http.server 8000 --directory docs &` then `node scripts/dev/pwa_smoke.js http://127.0.0.1:8000/` | `all clear`; open the screenshot of the tab you changed (`/tmp/pwa_smoke/<tab>.png`) with Read and check it shows what you meant |
+| Before opening a `docs/` PR | `python3 -m http.server 8000 --directory docs &` then `node scripts/dev/pwa_smoke.js http://127.0.0.1:8000/` | `all clear`; open the screenshot of the tab/sub-view you changed (`/tmp/pwa_smoke/<tab>.png`, `<tab>_<view>.png`, `lookup_<query>.png`) with Read and check it shows what you meant. `/tmp/pwa_smoke/index.html` is every screenshot on one page |
 | After merge (~2 min for Pages) | `EXPECT_RELEASE=<current> node scripts/dev/pwa_smoke.js` (CI sets it automatically) | `release` equals `docs/releases.json` `current`; `all clear` |
 | Owner says "X looks wrong" | same, live | reproduce before reading code |
 | Need to poke at one element | chrome-devtools MCP (`list_pages` → `new_page` → `take_snapshot` / `list_console_messages` / `evaluate_script`) | interactive debugging the script doesn't do |
@@ -31,6 +31,10 @@ after every `docs/` push to the default branch, and each weekday evening after t
   name it should have looked up (that was the phase-history bug).
 - An empty-looking tab (`chars` very low) with no errors: open the screenshot; raise
   `TAB_SETTLE_MS` if it's still loading.
+
+- `N small tap target(s)` / `unlabeled button(s)`: accessibility warnings, never failures. Worth
+  fixing when the control is one the owner taps often; list is in `index.html`.
+- A new sub-view switch that isn't swept: it uses an attribute outside `VIEW_SELECTOR`; add it there.
 
 ## Rules
 
