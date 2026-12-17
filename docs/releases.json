@@ -1,15 +1,16 @@
 {
-  "current": "2026.12.17.5",
+  "current": "2026.12.17.6",
   "releases": [
     {
-      "version": "2026.12.17.5",
+      "version": "2026.12.17.6",
       "date": "2026-12-17",
-      "title": "Lab tab, RS and $ volume, Top RS exits",
+      "title": "Lab, Top RS checklist, market reminders",
       "tag": "feature",
       "notes": [
-        "Lab: new last tab with our backtest findings, one card per study. Research only: past results, not advice.",
-        "Picks: every row shows RS rating and 20-day average $ volume as plain facts (RS 98 · $312M/day).",
-        "Morning: the same RS and $ volume line on every card.",
+        "Lab: new last tab with our backtest findings, now with charts, coloured tables and real trades. Research only: past results, not advice.",
+        "Picks: every row shows RS rating and 20-day $ volume (RS 98 · $312M/day); Morning cards show the same line.",
+        "Picks: Top RS rows show a ✓ 5/6 checks pill and, when expanded, a Checklist with each value and a link to the Lab.",
+        "Picks: a market line (SPY/QQQ vs 50SMA, FTD window, Webster state) tops Picks, Morning, the ticket and Today, linking to the Lab.",
         "Morning: \"I took it\" on a Top RS pick has a checkbox for Top RS exit rules (no 20SMA trail, no two-close exit), on by default.",
         "Positions: a position logged with them shows \"Exit rules: Top RS\" in Details."
       ]

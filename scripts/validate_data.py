@@ -220,23 +220,61 @@ RADAR_SERIES_KEYS = ("n", "lead_n", "tt_n", "burst", "lead", "lag", "bonde", "su
 
 def check_lab_shape(label, obj):
     """LAB-TAB: data/research/lab.json (the Lab tab's file) must have sections[] with a title each,
-    and any table must have cols[] and rows[][] no wider than cols. Returns a list of error strings."""
+    and any table must have cols[] and rows[][] no wider than cols. LAB-V2 (schema 2) keys are
+    type-checked when present: callout (str), kpis [{label, value}] (1-4), chart {type "bar", labels[],
+    values[] of numbers, same length; optional series2[] same length + labels2[2]}, table.tone_cols /
+    bold_rows (int lists), table.caption (str), examples [{ticker, r, note}]. Returns a list of error strings."""
     errs = []
     secs = obj.get("sections") if isinstance(obj, dict) else None
     if not isinstance(secs, list):
         return [f"{label}: needs a sections[] list"]
+    isnum = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     for i, sec in enumerate(secs):
         if not isinstance(sec, dict) or not str(sec.get("title") or "").strip():
             errs.append(f"{label}: sections[{i}] needs a title")
             continue
+        w = f"{label}: sections[{i}]"
+        if "callout" in sec and not isinstance(sec["callout"], str):
+            errs.append(f"{w}.callout must be a string")
+        if "id" in sec and not isinstance(sec["id"], str):
+            errs.append(f"{w}.id must be a string")
+        if "kpis" in sec:
+            k = sec["kpis"]
+            if not isinstance(k, list) or not 1 <= len(k) <= 4 or any(
+                    not isinstance(x, dict) or "label" not in x or "value" not in x for x in k):
+                errs.append(f"{w}.kpis must be 1-4 objects with label and value")
+        if "chart" in sec:
+            c = sec["chart"]
+            n = len(c.get("labels") or []) if isinstance(c, dict) and isinstance(c.get("labels"), list) else -1
+            if (not isinstance(c, dict) or c.get("type") != "bar" or n < 1
+                    or not isinstance(c.get("values"), list) or len(c["values"]) != n
+                    or any(not isnum(v) for v in c["values"])):
+                errs.append(f"{w}.chart needs type 'bar', labels[] and numeric values[] of the same length")
+            elif "series2" in c and (not isinstance(c["series2"], list) or len(c["series2"]) != n
+                                     or any(not isnum(v) for v in c["series2"])):
+                errs.append(f"{w}.chart.series2 must be numbers, one per label")
+            elif "labels2" in c and (not isinstance(c["labels2"], list) or len(c["labels2"]) != 2):
+                errs.append(f"{w}.chart.labels2 must be two legend names")
+        if "examples" in sec:
+            ex = sec["examples"]
+            if not isinstance(ex, list) or any(not isinstance(x, dict) or "ticker" not in x for x in ex):
+                errs.append(f"{w}.examples must be a list of objects with a ticker")
         t = sec.get("table")
         if t is None:
             continue
         cols, rows = (t.get("cols"), t.get("rows")) if isinstance(t, dict) else (None, None)
         if not isinstance(cols, list) or not isinstance(rows, list):
-            errs.append(f"{label}: sections[{i}].table needs cols[] and rows[]")
-        elif any(not isinstance(r, list) or len(r) > len(cols) for r in rows):
-            errs.append(f"{label}: sections[{i}].table has a row wider than cols")
+            errs.append(f"{w}.table needs cols[] and rows[]")
+            continue
+        if any(not isinstance(r, list) or len(r) > len(cols) for r in rows):
+            errs.append(f"{w}.table has a row wider than cols")
+        for key, limit in (("tone_cols", len(cols)), ("bold_rows", len(rows))):
+            v = t.get(key)
+            if v is not None and (not isinstance(v, list) or any(
+                    not isinstance(x, int) or isinstance(x, bool) or not 0 <= x < limit for x in v)):
+                errs.append(f"{w}.table.{key} must be indices in range")
+        if "caption" in t and not isinstance(t["caption"], str):
+            errs.append(f"{w}.table.caption must be a string")
     return errs
 
 
