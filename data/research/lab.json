@@ -43,7 +43,7 @@
     {
       "id": "chase3r",
       "title": "Chasing 3R+ (round 5)",
-      "callout": "Over ten years 6/6 + 2 tiebreaks makes **+4.9R a trade**. Take out 2020 and it's **+1.5R**; 2022–26 alone **+1.8R**.",
+      "callout": "Across 2018–26, 6/6 + 2 tiebreaks made **+4.9R a trade**. Without 2020 it's **+1.5R**; 2022–26 alone **+1.8R**.",
       "kpis": [
         {
           "label": "All 10 years",
@@ -58,17 +58,17 @@
         {
           "label": "2022–26",
           "value": "+1.82R",
-          "sub": "no defensible rule got past ~+1.8R"
+          "sub": "6/6 + 2 tiebreaks, 21EMA → 50SMA exit"
         },
         {
           "label": "Searched rules, next year",
-          "value": "+0.07R",
-          "sub": "walk-forward, 2,008 trades"
+          "value": "−0.19R",
+          "sub": "vs +1.58R for plain 6/6, 2021–26"
         }
       ],
       "paras": [
         "Re-entries in a stock you already hold count as their own trades here (49% of these trades).",
-        "A computer search over ~60 features found +7R to +11R rules, but they were __crypto miners under $20__. Re-run each year on earlier years only, its picks made +0.07R the next year: worse than plain 6/6."
+        "A computer search over ~60 features found rules worth +4.7R to +7.8R in-sample, e.g. __price under $21 and up 239%+ in 120 sessions__ (CELH, CLOV, WULF, APLD, QBTS, RIOT). Re-run each year on earlier years only, its picks made −0.19R a trade the next year, against +1.58R for plain 6/6."
       ],
       "chart": {
         "type": "bar",
@@ -142,10 +142,8 @@
           1,
           3
         ],
-        "bold_rows": [
-          2
-        ],
-        "caption": "Skipping trades after a losing run (equity-curve gate) didn't help: the skipped trades did as well as the kept ones."
+        "bold_rows": [],
+        "caption": "Equity-curve gate (skip trades after a losing run of the last N): the skipped trades did about as well as the kept ones (last 20: kept +4.22R, skipped +5.93R)."
       },
       "notes": [
         "3 of 4 trades lose (median −1.03R); 11% make 10R+. The R comes from the tail.",

@@ -1,0 +1,9 @@
+2020 train yrs 2 minN 60 | rule ['exit e21', 'ext21_atr>=1.32', 'spy_dd>=-0.6394', 'ud_vol50>=1.137', 'webby21_QQQ>=3'] exit r_e21 train +8.74 | test n 72 R +0.26 cap20 -0.07 | 6/6 same year n 103 R(r_e21) +5.64
+2021 train yrs 3 minN 77 | rule ['stop_pct>=4.513', 'br_tt<=16.36', 'atr_pct>=5.673', 'days_above50>=13'] exit r train +14.44 | test n 5 R -1.12 cap20 -1.12 | 6/6 same year n 35 R(r) -0.79
+2022 train yrs 4 minN 105 | rule ['spy_dd<=-4.913', 'atr_pct>=5.597', 'rs_rank>=3', 'ret120>=33.98'] exit r train +8.21 | test n 135 R -0.88 cap20 -0.88 | 6/6 same year n 6 R(r) -0.98
+2023 train yrs 5 minN 124 | rule ['w_SPY>=4', 'grp_near_high<=17.44', 'off_low52>=92.57'] exit r train +2.87 | test n 75 R +0.85 cap20 -0.02 | 6/6 same year n 63 R(r) +3.64
+2024 train yrs 6 minN 156 | rule ['exit e21', 'w_SPY>=4', 'dollar_vol_m>=132.2', 'ret20>=5.52', 'tb>=1'] exit r_e21 train +2.72 | test n 0 R +nan cap20 +nan | 6/6 same year n 110 R(r_e21) +2.50
+2025 train yrs 7 minN 185 | rule ['stop_pct>=4.595', 'price<=25.06', 'days_above50<=64.8'] exit r train +1.47 | test n 46 R +0.03 cap20 +0.03 | 6/6 same year n 98 R(r) +1.29
+2026 train yrs 8 minN 207 | rule ['exit e21', 'stop_pct>=3.833', 'price<=18.04', 'qqq_dd>=-4.104', 'days_inN_of20<=19'] exit r_e21 train +1.64 | test n 9 R +0.78 cap20 +0.78 | 6/6 same year n 116 R(r_e21) +0.69
+POOLED 2020-26: search rules n 342 R -0.10 | 6/6 n 531 R +2.37
+POOLED 2021-26: search rules n 270 R -0.19 | 6/6 n 428 R +1.58

@@ -105,7 +105,7 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 76 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | **close < 21EMA until +5R, then < 50SMA** | both | 429 | **+4.89** | 24.9 | 23.1 | −1.15 | 11.2% | +11.66 / +1.82 | [f] |
 | 77 | Same as 76, breakeven stop at +1R | any U&R | 9 & 21 rising | ≤ 1 ATR | 21EMA → 50SMA at +5R, BE at 1R | both | 429 | +3.81 | 18.4 | — | — | — | +8.52 / +1.67 | [f] |
 | 78 | Top 30 RS, checklist 6 of 6, independent entries | any U&R | 9 & 21 rising | ≤ 1 ATR | 21EMA → 50SMA at +5R | both | 577 | +3.69 | 21.5 | 21.6 | −1.21 | 9.0% | +8.33 / +1.51 | [f] |
-| 79 | Beam-search rules, walk-forward 2021–26 (each year's rule trained on earlier years) | any U&R | 9 & 21 rising | ≤ 1 ATR | per rule | both | 2,008 | +0.07 | — | — | — | — | — | [f] |
+| 79 | Beam-search rules, walk-forward 2021–26 (each year's rule trained on earlier years; plain 6/6 same years +1.58R on 428) | any U&R | 9 & 21 rising | ≤ 1 ATR | per rule | both | 270 | −0.19 | — | — | — | — | — | [f] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
