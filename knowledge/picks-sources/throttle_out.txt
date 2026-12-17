@@ -1,0 +1,50 @@
+===== market both
+baseline (size 1)                            trades  6110 totalR    3725 R/unit +0.61 maxDD   1881 tot/DD  2.0 reduced  0.0%  yrs: 18:-285 19:+641 20:+3294 21:-698 22:-446 23:+61 24:+177 25:+1129 26:-148
+5 stops in a row -> 0.5 until a 0.5R+ win    trades  6110 totalR    2122 R/unit +0.61 maxDD   1016 tot/DD  2.1 reduced 85.8%  yrs: 18:-188 19:+288 20:+1816 21:-395 22:-235 23:-6 24:+67 25:+834 26:-59
+5 stops in a row -> 0.25 until a 0.5R+ win   trades  6110 totalR    1320 R/unit +0.61 maxDD    584 tot/DD  2.3 reduced 85.8%  yrs: 18:-140 19:+112 20:+1077 21:-243 22:-129 23:-39 24:+12 25:+686 26:-15
+5 stops in a row -> 0.0 until a 0.5R+ win    trades  6110 totalR     518 R/unit +0.60 maxDD    237 tot/DD  2.2 reduced 85.8%  yrs: 18:-91 19:-65 20:+338 21:-92 22:-24 23:-73 24:-43 25:+539 26:+29
+10 stops in a row -> 0.5 until a 0.5R+ win   trades  6110 totalR    2575 R/unit +0.67 maxDD   1112 tot/DD  2.3 reduced 74.2%  yrs: 18:-190 19:+281 20:+2072 21:-433 22:-239 23:-52 24:+195 25:+1004 26:-64
+10 stops in a row -> 0.25 until a 0.5R+ win  trades  6110 totalR    1999 R/unit +0.74 maxDD    728 tot/DD  2.7 reduced 74.2%  yrs: 18:-143 19:+101 20:+1462 21:-300 22:-136 23:-109 24:+205 25:+942 26:-22
+10 stops in a row -> 0.0 until a 0.5R+ win   trades  6110 totalR    1424 R/unit +0.90 maxDD    348 tot/DD  4.1 reduced 74.2%  yrs: 18:-96 19:-79 20:+851 21:-168 22:-32 23:-165 24:+214 25:+879 26:+21
+20 stops in a row -> 0.5 until a 0.5R+ win   trades  6110 totalR    2550 R/unit +0.59 maxDD   1281 tot/DD  2.0 reduced 57.5%  yrs: 18:-210 19:+269 20:+2222 21:-502 22:-252 23:-108 24:+188 25:+1041 26:-97
+20 stops in a row -> 0.25 until a 0.5R+ win  trades  6110 totalR    1963 R/unit +0.56 maxDD    981 tot/DD  2.0 reduced 57.5%  yrs: 18:-173 19:+82 20:+1686 21:-404 22:-156 23:-192 24:+194 25:+996 26:-71
+20 stops in a row -> 0.0 until a 0.5R+ win   trades  6110 totalR    1376 R/unit +0.53 maxDD    681 tot/DD  2.0 reduced 57.5%  yrs: 18:-135 19:-104 20:+1150 21:-306 22:-59 23:-277 24:+199 25:+952 26:-45
+40 stops in a row -> 0.5 until a 0.5R+ win   trades  6110 totalR    3236 R/unit +0.66 maxDD   1441 tot/DD  2.2 reduced 38.7%  yrs: 18:-267 19:+492 20:+2920 21:-576 22:-263 23:-177 24:+214 25:+971 26:-78
+40 stops in a row -> 0.25 until a 0.5R+ win  trades  6110 totalR    2992 R/unit +0.69 maxDD   1221 tot/DD  2.4 reduced 38.7%  yrs: 18:-259 19:+418 20:+2733 21:-515 22:-172 23:-296 24:+233 25:+892 26:-43
+40 stops in a row -> 0.0 until a 0.5R+ win   trades  6110 totalR    2747 R/unit +0.73 maxDD   1002 tot/DD  2.7 reduced 38.7%  yrs: 18:-250 19:+343 20:+2547 21:-454 22:-81 23:-414 24:+252 25:+813 26:-8
+last 20 closed avg R < 0 -> 0.5              trades  6110 totalR    2432 R/unit +0.65 maxDD   1039 tot/DD  2.3 reduced 77.8%  yrs: 18:-173 19:+259 20:+2000 21:-445 22:-223 23:-11 24:+128 25:+976 26:-78
+last 20 closed avg R < 0 -> 0.0              trades  6110 totalR    1139 R/unit +0.84 maxDD    228 tot/DD  5.0 reduced 77.8%  yrs: 18:-62 19:-123 20:+706 21:-192 22:+0 23:-82 24:+79 25:+822 26:-9
+last 50 closed avg R < 0 -> 0.5              trades  6110 totalR    2835 R/unit +0.71 maxDD   1069 tot/DD  2.7 reduced 69.5%  yrs: 18:-167 19:+364 20:+2345 21:-434 22:-223 23:-28 24:+94 25:+970 26:-85
+last 50 closed avg R < 0 -> 0.0              trades  6110 totalR    1946 R/unit +1.04 maxDD    365 tot/DD  5.3 reduced 69.5%  yrs: 18:-49 19:+87 20:+1396 21:-171 22:+0 23:-117 24:+12 25:+811 26:-23
+last 100 closed avg R < 0 -> 0.5             trades  6110 totalR    3298 R/unit +0.79 maxDD   1014 tot/DD  3.3 reduced 63.4%  yrs: 18:-208 19:+247 20:+2766 21:-440 22:-223 23:+155 24:+86 25:+1064 26:-150
+last 100 closed avg R < 0 -> 0.0             trades  6110 totalR    2870 R/unit +1.28 maxDD    503 tot/DD  5.7 reduced 63.4%  yrs: 18:-131 19:-147 20:+2239 21:-183 22:+0 23:+248 24:-4 25:+999 26:-151
+equity < its 20-trade avg -> 0.5             trades  6110 totalR    2057 R/unit +0.56 maxDD   1022 tot/DD  2.0 reduced 80.3%  yrs: 18:-190 19:+278 20:+1791 21:-425 22:-223 23:-8 24:+91 25:+813 26:-71
+equity < its 50-trade avg -> 0.5             trades  6110 totalR    2855 R/unit +0.73 maxDD   1066 tot/DD  2.7 reduced 72.2%  yrs: 18:-172 19:+307 20:+2310 21:-450 22:-223 23:-27 24:+196 25:+977 26:-62
+equity < its 100-trade avg -> 0.5            trades  6110 totalR    2892 R/unit +0.72 maxDD   1021 tot/DD  2.8 reduced 67.9%  yrs: 18:-198 19:+243 20:+2614 21:-447 22:-223 23:-7 24:+70 25:+962 26:-123
+Webster trouble (both) -> 0.5                trades  6110 totalR    3725 R/unit +0.61 maxDD   1881 tot/DD  2.0 reduced  0.0%  yrs: 18:-285 19:+641 20:+3294 21:-698 22:-446 23:+61 24:+177 25:+1129 26:-148
+Webster trouble (both) -> 0.0                trades  6110 totalR    3725 R/unit +0.61 maxDD   1881 tot/DD  2.0 reduced  0.0%  yrs: 18:-285 19:+641 20:+3294 21:-698 22:-446 23:+61 24:+177 25:+1129 26:-148
+===== market any
+baseline (size 1)                            trades 10799 totalR    4262 R/unit +0.39 maxDD   2074 tot/DD  2.1 reduced  0.0%  yrs: 18:-678 19:+677 20:+3313 21:-690 22:-671 23:+445 24:+770 25:+1304 26:-208
+5 stops in a row -> 0.5 until a 0.5R+ win    trades 10799 totalR    2194 R/unit +0.37 maxDD   1100 tot/DD  2.0 reduced 91.3%  yrs: 18:-380 19:+294 20:+1790 21:-357 22:-377 23:+251 24:+474 25:+663 26:-165
+5 stops in a row -> 0.25 until a 0.5R+ win   trades 10799 totalR    1161 R/unit +0.34 maxDD    612 tot/DD  1.9 reduced 91.3%  yrs: 18:-231 19:+103 20:+1029 21:-190 22:-230 23:+154 24:+326 25:+343 26:-144
+5 stops in a row -> 0.0 until a 0.5R+ win    trades 10799 totalR     127 R/unit +0.14 maxDD    226 tot/DD  0.6 reduced 91.3%  yrs: 18:-81 19:-88 20:+267 21:-23 22:-83 23:+58 24:+178 25:+23 26:-123
+10 stops in a row -> 0.5 until a 0.5R+ win   trades 10799 totalR    2426 R/unit +0.38 maxDD   1239 tot/DD  2.0 reduced 81.2%  yrs: 18:-418 19:+286 20:+1965 21:-408 22:-425 23:+273 24:+655 25:+715 26:-217
+10 stops in a row -> 0.25 until a 0.5R+ win  trades 10799 totalR    1509 R/unit +0.36 maxDD    831 tot/DD  1.8 reduced 81.2%  yrs: 18:-287 19:+90 20:+1291 21:-268 22:-301 23:+187 24:+598 25:+421 26:-221
+10 stops in a row -> 0.0 until a 0.5R+ win   trades 10799 totalR     591 R/unit +0.29 maxDD    443 tot/DD  1.3 reduced 81.2%  yrs: 18:-157 19:-106 20:+616 21:-127 22:-178 23:+101 24:+541 25:+126 26:-226
+20 stops in a row -> 0.5 until a 0.5R+ win   trades 10799 totalR    2614 R/unit +0.34 maxDD   1439 tot/DD  1.8 reduced 59.3%  yrs: 18:-428 19:+219 20:+1976 21:-545 22:-455 23:+208 24:+786 25:+1047 26:-193
+20 stops in a row -> 0.25 until a 0.5R+ win  trades 10799 totalR    1791 R/unit +0.30 maxDD   1160 tot/DD  1.5 reduced 59.3%  yrs: 18:-303 19:-10 20:+1307 21:-472 22:-347 23:+89 24:+794 25:+919 26:-185
+20 stops in a row -> 0.0 until a 0.5R+ win   trades 10799 totalR     967 R/unit +0.22 maxDD    882 tot/DD  1.1 reduced 59.3%  yrs: 18:-178 19:-239 20:+638 21:-400 22:-239 23:-30 24:+802 25:+791 26:-177
+40 stops in a row -> 0.5 until a 0.5R+ win   trades 10799 totalR    3592 R/unit +0.41 maxDD   1658 tot/DD  2.2 reduced 36.8%  yrs: 18:-471 19:+426 20:+2563 21:-664 22:-467 23:+379 24:+778 25:+1183 26:-137
+40 stops in a row -> 0.25 until a 0.5R+ win  trades 10799 totalR    3257 R/unit +0.42 maxDD   1452 tot/DD  2.2 reduced 36.8%  yrs: 18:-367 19:+301 20:+2188 21:-650 22:-365 23:+345 24:+782 25:+1123 26:-101
+40 stops in a row -> 0.0 until a 0.5R+ win   trades 10799 totalR    2922 R/unit +0.43 maxDD   1249 tot/DD  2.3 reduced 36.8%  yrs: 18:-263 19:+175 20:+1813 21:-637 22:-263 23:+312 24:+786 25:+1063 26:-65
+last 20 closed avg R < 0 -> 0.5              trades 10799 totalR    2498 R/unit +0.39 maxDD   1138 tot/DD  2.2 reduced 82.2%  yrs: 18:-368 19:+305 20:+1935 21:-426 22:-365 23:+308 24:+606 25:+666 26:-164
+last 20 closed avg R < 0 -> 0.0              trades 10799 totalR     734 R/unit +0.38 maxDD    411 tot/DD  1.8 reduced 82.2%  yrs: 18:-57 19:-68 20:+557 21:-161 22:-59 23:+172 24:+441 25:+29 26:-120
+last 50 closed avg R < 0 -> 0.5              trades 10799 totalR    2840 R/unit +0.41 maxDD   1244 tot/DD  2.3 reduced 72.5%  yrs: 18:-346 19:+314 20:+2289 21:-487 22:-374 23:+220 24:+673 25:+780 26:-229
+last 50 closed avg R < 0 -> 0.0              trades 10799 totalR    1419 R/unit +0.48 maxDD    507 tot/DD  2.8 reduced 72.5%  yrs: 18:-14 19:-49 20:+1265 21:-283 22:-77 23:-4 24:+576 25:+257 26:-250
+last 100 closed avg R < 0 -> 0.5             trades 10799 totalR    2657 R/unit +0.37 maxDD   1316 tot/DD  2.0 reduced 66.2%  yrs: 18:-385 19:+154 20:+2332 21:-576 22:-350 23:+147 24:+622 25:+825 26:-112
+last 100 closed avg R < 0 -> 0.0             trades 10799 totalR    1053 R/unit +0.29 maxDD   1016 tot/DD  1.0 reduced 66.2%  yrs: 18:-91 19:-370 20:+1350 21:-462 22:-29 23:-150 24:+475 25:+346 26:-17
+equity < its 20-trade avg -> 0.5             trades 10799 totalR    2449 R/unit +0.40 maxDD   1100 tot/DD  2.2 reduced 86.8%  yrs: 18:-368 19:+277 20:+1883 21:-409 22:-366 23:+338 24:+548 25:+686 26:-141
+equity < its 50-trade avg -> 0.5             trades 10799 totalR    2353 R/unit +0.35 maxDD   1209 tot/DD  1.9 reduced 75.9%  yrs: 18:-346 19:+293 20:+1875 21:-461 22:-372 23:+268 24:+654 25:+662 26:-220
+equity < its 100-trade avg -> 0.5            trades 10799 totalR    2675 R/unit +0.38 maxDD   1252 tot/DD  2.1 reduced 70.3%  yrs: 18:-365 19:+291 20:+2294 21:-525 22:-329 23:+168 24:+672 25:+610 26:-142
+Webster trouble (both) -> 0.5                trades 10799 totalR    4330 R/unit +0.41 maxDD   2027 tot/DD  2.1 reduced  3.0%  yrs: 18:-647 19:+660 20:+3314 21:-690 22:-633 23:+455 24:+770 25:+1309 26:-208
+Webster trouble (both) -> 0.0                trades 10799 totalR    4398 R/unit +0.42 maxDD   1980 tot/DD  2.2 reduced  3.0%  yrs: 18:-615 19:+644 20:+3315 21:-690 22:-596 23:+464 24:+770 25:+1315 26:-208

@@ -15,7 +15,7 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
-FUNCS = ["basketEtfFit", "etfTracks", "closestEtfSet", "basketRankSeries", "basketRankRows", "etfBoardRows"]
+FUNCS = ["basketEtfFit", "etfTracks", "closestEtfSet", "basketRankSeries", "basketRankRows", "etfBoardRows", "etfRsState"]
 CONSTS = ["BASKET_ETF_MIN_R", "THEME_RANK_WINDOWS", "THEME_RANK_BACKS", "THEME_RANK_MIN_NAMES"]
 
 _HARNESS = r"""
@@ -120,3 +120,19 @@ def test_board_kinds_match_script_groups():
     sys.path.insert(0, str(ROOT / "scripts"))
     import basket_etfs as be
     assert keys - {"all", "closest"} == set(be.ETF_GROUPS)
+
+
+def test_board_rs_sort_and_state():
+    b = _board()
+    b["etfs"]["XLE"].update({"rsl": 0.0, "rse": 1, "h52": 12.0})     # RS high while price is 12% off its high
+    b["etfs"]["NEW"].update({"rsl": 3.5, "rse": 0})
+    b["etfs"]["SMH"].update({"rsl": 0.0, "rse": 1})                   # h52 0.0 → price at its high too
+    m = _js("etfBoardRows", b, ETF_DATA, {"kind": "all", "win": "1w", "back": 5, "sort": "rs"})
+    # at the RS high first (by return rank: SMH #1, XLE #4), then 3.5% off, then unknown (SPY)
+    assert [r["t"] for r in m["rows"]] == ["SMH", "XLE", "NEW", "SPY"]
+    assert m["rows"][0]["rse"] == 1 and m["rows"][3]["rsl"] is None
+    assert _js("etfRsState", {"rsl": 0, "h52": 12.0}) == "lead"
+    assert _js("etfRsState", {"rsl": 0, "h52": 0}) == "high"
+    assert _js("etfRsState", {"rsl": 0, "h52": None}) == "high"
+    assert _js("etfRsState", {"rsl": 0.1, "h52": 5}) is None
+    assert _js("etfRsState", {"rsl": None}) is None

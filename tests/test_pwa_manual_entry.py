@@ -317,7 +317,7 @@ def test_pct_stop_mode_computes_stop_price(server):
 
         page.fill("#manual-ticker", "AMD")
         page.fill("#manual-entry", "200")
-        page.locator("text=% below").dispatch_event("click")
+        page.locator("button[onclick=\"manualSetStopMode('pct')\"]").dispatch_event("click")
         page.wait_for_selector("#manual-stoppct")
         page.fill("#manual-stoppct", "10")
         page.fill("#manual-risk", "200")

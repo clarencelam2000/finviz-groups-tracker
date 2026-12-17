@@ -22,10 +22,19 @@ describe("engine parity fixture (REPO-GUARDS-2)", () => {
     expect(fixture.cases.some((c) => c.expected.trims > 0)).toBe(true);
   });
 
+  it("knob cases exist and the knobs change outcomes (PRE_WIDEN_TRAIL none, TWO_CLOSE_EXIT 999)", () => {
+    const knob = fixture.cases.filter((c) => c.config);
+    expect(knob.some((c) => c.config.PRE_WIDEN_TRAIL === "none")).toBe(true);
+    expect(knob.some((c) => c.config.TWO_CLOSE_EXIT === 999)).toBe(true);
+    // 999 disables the exit: no 999-config case may exit on two_close_below_20ma.
+    expect(knob.filter((c) => c.config.TWO_CLOSE_EXIT === 999)
+      .some((c) => c.expected.reason === "two_close_below_20ma")).toBe(false);
+  });
+
   it("advance.js reproduces every recorded outcome", () => {
     for (const c of fixture.cases) {
       const bars = c.bars.map((a) => Object.fromEntries(fixture.bar_fields.map((f, i) => [f, a[i]])));
-      const got = foldEngine({ fill: c.fill, stop: c.stop, bars });
+      const got = foldEngine({ fill: c.fill, stop: c.stop, bars, config: c.config });
       const want = c.expected;
       expect({ id: c.id, k: got.exit_index, reason: got.reason, trims: got.trims })
         .toEqual({ id: c.id, k: want.exit_index, reason: want.reason, trims: want.trims });

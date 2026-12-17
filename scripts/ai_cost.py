@@ -40,6 +40,21 @@ PRICING: dict[str, list[dict]] = {
         {"effective_date": "2026-09-02", "input": 0.75, "output": 3.75},  # intro
         {"effective_date": "2027-01-01", "input": 1.50, "output": 7.50},  # standard
     ],
+    # Gemini 4 Hydrogen (GA 2026-11-12) — candidate successor to 3.8 Flash (AI-MODEL-AUDIT,
+    # 2026-12-14). Same standard price 3.8 Flash reverts to on 2027-01-01. AI-Studio list
+    # price; Vertex page unreadable at audit time — verify before a billing decision.
+    "gemini-4-hydrogen": [
+        {"effective_date": "2026-11-12", "input": 1.50, "output": 7.50},
+    ],
+    # Gemini 4 Carbon — top tier, priced for comparison only (not used by this repo).
+    "gemini-4-carbon": [
+        {"effective_date": "2026-11-10", "input": 2.00, "output": 10.00},
+        {"effective_date": "2026-12-01", "input": 4.00, "output": 20.00},
+    ],
+    # Gemini 3.5 Flash-Lite — cheapest current stable tier, priced for comparison.
+    "gemini-3.5-flash-lite": [
+        {"effective_date": "2026-07-01", "input": 0.30, "output": 2.50},
+    ],
     # Gemini 3.5 Flash (prior model) — kept so historical captures remain costable.
     # AI-Studio list price; Vertex ran ~10-20% higher, so this slightly understates our
     # actual 3.5-era Vertex spend (we have since migrated off it).

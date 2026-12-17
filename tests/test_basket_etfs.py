@@ -107,7 +107,9 @@ def test_build_board():
     tw = b["etfs"]["TWIN"]
     assert tw["name"] == "Twin Fund" and len(tw["c"]) == 84
     assert tw["c"][-1] == pytest.approx(bars["TWIN"]["close"].iloc[-1], rel=1e-4)
-    assert {"a21", "a50", "a200", "h52", "dv", "kind"} <= set(tw)
+    assert {"a21", "a50", "a200", "h52", "dv", "kind", "rsl", "rse"} <= set(tw)
+    assert tw["rsl"] is None                                           # 100 bars < BOARD_RS_MIN_BARS
+    assert "rsl" not in b["etfs"]["SPY"]
     # A missing session stays aligned as None.
     gap = bars["NOISE"].drop(bars["NOISE"].index[-3])
     b2 = be.build_board({"SPY": bars["SPY"], "NOISE": gap}, "t", sessions=5)
@@ -151,3 +153,29 @@ def test_pwa_fit_filters_by_floor_and_spy():
     assert _js(data, "industry", "Banks") is None           # below SPY → nothing listed
     assert _js(data, "theme", "Semis") is None
     assert _js(None, "industry", "Semis") is None
+
+
+def test_rs_facts_line_high_and_ema():
+    idx = pd.date_range("2025-01-01", periods=260, freq="B")
+    spy = pd.Series(100.0, index=idx)
+    up = pd.Series(np.linspace(50, 80, 260), index=idx)              # beats a flat SPY every day
+    assert be.rs_facts(up, spy) == {"rsl": 0.0, "rse": 1}
+    dip = up.copy(); dip.iloc[-5:] = 70.0                              # line falls back under its high
+    f = be.rs_facts(dip, spy)
+    assert f["rsl"] == pytest.approx((1 - 70 / up.iloc[-6]) * 100, abs=0.1) and f["rse"] == 0
+    # just under the high never rounds to 0 (0 means at a high)
+    near = up.copy(); near.iloc[-1] = up.iloc[-2] * 0.9999
+    assert be.rs_facts(near, spy)["rsl"] == 0.1
+    # too short, no benchmark, benchmark missing days → skipped, not NaN
+    assert be.rs_facts(up.tail(150), spy) == {"rsl": None, "rse": None}
+    assert be.rs_facts(up, None) == {"rsl": None, "rse": None}
+    holes = spy.copy(); holes.iloc[::10] = np.nan
+    assert be.rs_facts(up, holes)["rsl"] == 0.0
+
+
+def test_build_board_rs_facts_vs_spy():
+    radar, bars = _setup(n=260)
+    b = be.build_board(bars, "t", sessions=84)
+    tw = b["etfs"]["TWIN"]
+    assert tw["rsl"] is not None and tw["rse"] in (0, 1)
+    assert "rsl" not in b["etfs"]["SPY"] and b["schema"] == 2

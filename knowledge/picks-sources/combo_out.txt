@@ -1,0 +1,58 @@
+===== market both
+base: U&R + 9/21 rising + stop <= 1 ATR                                  n  6110 exp +0.61 win 11.1 avgW  15.2 avgL -1.21 pay 12.5 5R+  5.9% 10R+  3.9% big  93% h +1.05/+0.23 yrs+ 5/9 worst -0.93 streak 213
+  + RS rating >= 98                                                      n  4087 exp +1.00 win 11.8 avgW  17.5 avgL -1.21 pay 14.5 5R+  6.9% 10R+  4.7% big  95% h +2.04/+0.38 yrs+ 5/9 worst -1.08 streak 176
+  + $vol >= $175M/day                                                    n  1549 exp +2.06 win 15.0 avgW  20.7 avgL -1.22 pay 16.9 5R+  9.1% 10R+  6.5% big  96% h +5.12/+0.56 yrs+ 4/9 worst -1.22 streak 160
+  + ADR >= 3%                                                            n  1534 exp +2.09 win 15.1 avgW  20.7 avgL -1.22 pay 16.9 5R+  9.2% 10R+  6.6% big  96% h +5.12/+0.59 yrs+ 4/9 worst -1.22 streak 160
+  + stop >= 1% of price                                                  n  1454 exp +2.18 win 15.5 avgW  20.5 avgL -1.18 pay 17.3 5R+  9.4% 10R+  6.7% big  96% h +5.41/+0.60 yrs+ 4/9 worst -1.12 streak 150
+  + close >= 0.45 ATR over 21EMA (or first 21EMA pullback)               n  1207 exp +2.53 win 15.8 avgW  22.3 avgL -1.19 pay 18.8 5R+  9.8% 10R+  7.3% big  96% h +6.18/+0.74 yrs+ 4/9 worst -1.12 streak 123
+  + not crowded (<=2 list names in industry) & not stale (<17/20 days)   n   860 exp +3.31 win 18.4 avgW  23.3 avgL -1.19 pay 19.7 5R+ 11.3% 10R+  8.7% big  96% h +7.48/+1.28 yrs+ 4/9 worst -0.96 streak 85
+  all but [RS rating >= 98]                                              n  1113 exp +2.90 win 18.1 avgW  21.4 avgL -1.18 pay 18.2 5R+ 11.0% 10R+  8.5% big  96% h +5.80/+1.15 yrs+ 4/9 worst -0.93 streak 93
+  all but [$vol >= $175M/day]                                            n  2101 exp +2.12 win 14.8 avgW  21.1 avgL -1.17 pay 18.0 5R+  9.4% 10R+  6.9% big  96% h +3.65/+1.27 yrs+ 6/9 worst -1.03 streak 154
+  all but [ADR >= 3%]                                                    n   868 exp +3.27 win 18.2 avgW  23.3 avgL -1.18 pay 19.7 5R+ 11.2% 10R+  8.6% big  96% h +7.48/+1.25 yrs+ 4/9 worst -0.96 streak 85
+  all but [stop >= 1% of price]                                          n   899 exp +3.17 win 17.9 avgW  23.4 avgL -1.24 pay 18.9 5R+ 11.1% 10R+  8.7% big  96% h +7.20/+1.18 yrs+ 4/9 worst -1.19 streak 89
+  all but [close >= 0.45 ATR over 21EMA (or first 21EMA pullback)]       n  1013 exp +2.92 win 18.2 avgW  21.4 avgL -1.18 pay 18.1 5R+ 11.2% 10R+  8.1% big  96% h +7.05/+0.99 yrs+ 5/9 worst -0.96 streak 112
+  all but [not crowded (<=2 list names in industry) & not stale (<17/20 days)] n  1207 exp +2.53 win 15.8 avgW  22.3 avgL -1.19 pay 18.8 5R+  9.8% 10R+  7.3% big  96% h +6.18/+0.74 yrs+ 4/9 worst -1.12 streak 123
+  score = 0 of 6                                                         n     2 exp -1.08 win  0.0 avgW   nan avgL -1.08 pay  nan 5R+  0.0% 10R+  0.0% big nan% h +nan/+nan yrs+ 0/1 worst -1.08 streak 2
+  score = 1 of 6                                                         n    31 exp -1.31 win  6.5 avgW   6.3 avgL -1.84 pay  3.4 5R+  6.5% 10R+  0.0% big 100% h +nan/+nan yrs+ 1/7 worst -8.13 streak 27
+  score = 2 of 6                                                         n   209 exp -1.00 win  6.2 avgW   6.5 avgL -1.50 pay  4.3 5R+  1.4% 10R+  1.4% big  90% h -0.64/-1.54 yrs+ 1/9 worst -4.89 streak 80
+  score = 3 of 6                                                         n   935 exp -0.70 win  6.0 avgW   7.6 avgL -1.23 pay  6.2 5R+  1.5% 10R+  1.0% big  76% h -0.71/-0.68 yrs+ 2/9 worst -1.26 streak 172
+  score = 4 of 6                                                         n  2032 exp -0.25 win  9.4 avgW   8.9 avgL -1.19 pay  7.4 5R+  4.0% 10R+  2.0% big  86% h -0.17/-0.34 yrs+ 4/9 worst -1.07 streak 176
+  score = 5 of 6                                                         n  2041 exp +1.12 win 12.6 avgW  17.1 avgL -1.19 pay 14.4 5R+  8.1% 10R+  5.5% big  95% h +1.92/+0.63 yrs+ 4/9 worst -0.99 streak 120
+  score = 6 of 6                                                         n   860 exp +3.31 win 18.4 avgW  23.3 avgL -1.19 pay 19.7 5R+ 11.3% 10R+  8.7% big  96% h +7.48/+1.28 yrs+ 4/9 worst -0.96 streak 85
+  score >= 5                                                             n  2901 exp +1.77 win 14.3 avgW  19.4 avgL -1.19 pay 16.4 5R+  9.1% 10R+  6.5% big  96% h +3.40/+0.83 yrs+ 5/9 worst -0.90 streak 137
+  score >= 4                                                             n  4933 exp +0.94 win 12.3 avgW  16.1 avgL -1.19 pay 13.5 5R+  7.0% 10R+  4.6% big  94% h +1.59/+0.43 yrs+ 5/9 worst -0.92 streak 198
+  ALL six by year: year   2018  2019    2020   2021   2022  2023    2024    2025    2026
+mean  -0.91  -0.1   14.29  -0.67  -0.96   4.0    1.22    1.38   -0.24
+size  18.00  53.0  152.00  59.00  12.00  90.0  173.00  156.00  147.00
+  score>=5 by year: year    2018    2019    2020   2021   2022    2023   2024    2025    2026
+mean   -0.58    2.07    8.01   -0.9   -0.7    0.99    0.4    2.98   -0.24
+size  137.00  317.00  401.00  205.0  204.0  389.00  455.0  404.00  389.00
+===== market any
+base: U&R + 9/21 rising + stop <= 1 ATR                                  n 10799 exp +0.39 win 12.3 avgW  11.7 avgL -1.20 pay  9.8 5R+  5.5% 10R+  3.4% big  90% h +0.56/+0.27 yrs+ 5/9 worst -0.67 streak 268
+  + RS rating >= 98                                                      n  6812 exp +0.67 win 12.6 avgW  13.6 avgL -1.20 pay 11.4 5R+  6.1% 10R+  3.9% big  92% h +1.37/+0.29 yrs+ 5/9 worst -0.69 streak 182
+  + $vol >= $175M/day                                                    n  2458 exp +1.20 win 14.4 avgW  15.6 avgL -1.23 pay 12.7 5R+  7.5% 10R+  4.8% big  94% h +3.52/+0.15 yrs+ 4/9 worst -1.11 streak 125
+  + ADR >= 3%                                                            n  2442 exp +1.21 win 14.5 avgW  15.6 avgL -1.23 pay 12.8 5R+  7.6% 10R+  4.8% big  94% h +3.52/+0.17 yrs+ 4/9 worst -1.11 streak 125
+  + stop >= 1% of price                                                  n  2320 exp +1.30 win 15.0 avgW  15.4 avgL -1.18 pay 13.1 5R+  7.8% 10R+  4.9% big  94% h +3.74/+0.20 yrs+ 4/9 worst -1.01 streak 116
+  + close >= 0.45 ATR over 21EMA (or first 21EMA pullback)               n  1827 exp +1.55 win 13.7 avgW  18.8 avgL -1.20 pay 15.7 5R+  7.9% 10R+  5.4% big  95% h +4.42/+0.28 yrs+ 4/9 worst -0.99 streak 225
+  + not crowded (<=2 list names in industry) & not stale (<17/20 days)   n  1236 exp +2.19 win 16.4 avgW  19.5 avgL -1.21 pay 16.1 5R+  9.2% 10R+  6.4% big  95% h +5.28/+0.73 yrs+ 5/9 worst -1.07 streak 116
+  all but [RS rating >= 98]                                              n  1689 exp +1.77 win 16.3 avgW  16.9 avgL -1.19 pay 14.2 5R+  8.5% 10R+  5.9% big  94% h +3.71/+0.60 yrs+ 5/9 worst -1.06 streak 122
+  all but [$vol >= $175M/day]                                            n  3175 exp +1.59 win 14.6 avgW  17.7 avgL -1.17 pay 15.2 5R+  8.5% 10R+  5.9% big  95% h +2.56/+1.09 yrs+ 6/9 worst -0.61 streak 83
+  all but [ADR >= 3%]                                                    n  1244 exp +2.17 win 16.3 avgW  19.5 avgL -1.21 pay 16.2 5R+  9.2% 10R+  6.4% big  95% h +5.28/+0.72 yrs+ 5/9 worst -1.07 streak 116
+  all but [stop >= 1% of price]                                          n  1289 exp +2.08 win 16.0 avgW  19.6 avgL -1.26 pay 15.6 5R+  9.1% 10R+  6.4% big  95% h +5.06/+0.65 yrs+ 4/9 worst -1.09 streak 123
+  all but [close >= 0.45 ATR over 21EMA (or first 21EMA pullback)]       n  1525 exp +1.92 win 17.2 avgW  16.8 avgL -1.19 pay 14.1 5R+  9.4% 10R+  6.1% big  94% h +4.79/+0.55 yrs+ 5/9 worst -1.06 streak 80
+  all but [not crowded (<=2 list names in industry) & not stale (<17/20 days)] n  1827 exp +1.55 win 13.7 avgW  18.8 avgL -1.20 pay 15.7 5R+  7.9% 10R+  5.4% big  95% h +4.42/+0.28 yrs+ 4/9 worst -0.99 streak 225
+  score = 0 of 6                                                         n     3 exp -1.13 win  0.0 avgW   nan avgL -1.13 pay  nan 5R+  0.0% 10R+  0.0% big nan% h +nan/+nan yrs+ 0/2 worst -1.22 streak 3
+  score = 1 of 6                                                         n    47 exp -1.53 win  4.3 avgW   6.3 avgL -1.87 pay  3.4 5R+  4.3% 10R+  0.0% big 100% h +nan/+nan yrs+ 0/7 worst -8.13 streak 42
+  score = 2 of 6                                                         n   426 exp +0.02 win 11.0 avgW  12.5 avgL -1.53 pay  8.2 5R+  4.7% 10R+  3.8% big  93% h -0.72/+0.99 yrs+ 3/9 worst -2.68 streak 46
+  score = 3 of 6                                                         n  1885 exp -0.36 win 10.2 avgW   6.9 avgL -1.19 pay  5.8 5R+  3.2% 10R+  1.6% big  77% h -0.53/-0.18 yrs+ 1/9 worst -0.92 streak 123
+  score = 4 of 6                                                         n  3869 exp -0.15 win 11.5 avgW   7.8 avgL -1.18 pay  6.6 5R+  4.0% 10R+  2.1% big  83% h -0.17/-0.14 yrs+ 5/9 worst -0.64 streak 152
+  score = 5 of 6                                                         n  3333 exp +0.87 win 13.3 avgW  14.1 avgL -1.17 pay 12.1 5R+  7.4% 10R+  5.0% big  94% h +1.31/+0.62 yrs+ 6/9 worst -0.62 streak 112
+  score = 6 of 6                                                         n  1236 exp +2.19 win 16.4 avgW  19.5 avgL -1.21 pay 16.1 5R+  9.2% 10R+  6.4% big  95% h +5.28/+0.73 yrs+ 5/9 worst -1.07 streak 116
+  score >= 5                                                             n  4569 exp +1.23 win 14.2 avgW  15.8 avgL -1.18 pay 13.4 5R+  7.9% 10R+  5.3% big  94% h +2.30/+0.65 yrs+ 5/9 worst -0.65 streak 130
+  score >= 4                                                             n  8438 exp +0.59 win 12.9 avgW  12.5 avgL -1.18 pay 10.6 5R+  6.1% 10R+  3.9% big  91% h +0.98/+0.33 yrs+ 5/9 worst -0.63 streak 185
+  ALL six by year: year   2018   2019    2020   2021   2022    2023    2024    2025    2026
+mean  -1.07   0.06   10.15  -0.75  -0.68    2.89    1.17    0.97   -0.36
+size  26.00  85.00  214.00  72.00  43.00  117.00  198.00  187.00  294.00
+  score>=5 by year: year    2018    2019    2020    2021    2022    2023    2024    2025    2026
+mean   -0.61    1.56    5.72   -0.65   -0.42    0.77    0.76    2.48   -0.12
+size  254.00  469.00  572.00  294.00  460.00  524.00  559.00  568.00  869.00

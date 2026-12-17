@@ -76,7 +76,9 @@ After opening a PR, the session that opened it starts a **fresh-context reviewer
 It looks for correctness bugs and for anything that should have raised the tier. Post its
 findings as one PR comment (footer per the GitHub rules), fix what is real, and say in the
 comment what was fixed and what was judged not a bug. An owner-tier PR is not "ready for the
-owner" until this comment exists.
+owner" until this comment exists. For research, selection or pipeline PRs, the reviewer also
+runs `knowledge/owner-question-patterns.md` (the owner's recurring follow-ups) and lists any
+pattern the PR doesn't answer.
 
 A GitHub Action reviewer that runs without a session needs a paid API key. That is the owner's
 call and is not set up (SPRINT **CI-REVIEW-BOT**).
@@ -98,6 +100,26 @@ never stop the day's picks.
 
 On failure each workflow opens (or comments on) one issue per day: **"Live check failed
 YYYY-MM-DD"** or **"Data check failed YYYY-MM-DD"**, with the error lines and the run link.
+
+---
+
+## 3b. A PR shows "This branch has conflicts"
+
+Run, on the PR branch, with a clean tree:
+
+```bash
+python3 scripts/dev/merge_drivers.py sync
+```
+
+It merges the default branch in with the repo's merge drivers (MERGE-DRIVERS): What's New
+entries in `docs/releases.json`, the `docs/sw.js` CACHE bump and added markdown rows/lines
+(SPRINT, CLAUDE.md, README tables) merge without a hand. When two PRs bumped CACHE to the same
+number (a clean merge that ships no bump) it sets CACHE / `current` above default's and commits
+that. Then it runs `tests/test_guide_releases.py` and `check_pr_guards.py`. It stops on a file
+that still needs a hand (both sides rewrote the same lines; usually `docs/index.html`): fix,
+`git add`, `git commit --no-edit`, run it again, push. A `WARNING` about bullets or entries per
+date means fold or trim the What's New copy before pushing. GitHub's web "Update branch" button
+does not use the drivers. Why and the numbers: `knowledge/investigations/merge-conflicts-2026-12-16.md`.
 
 ---
 

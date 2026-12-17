@@ -170,3 +170,45 @@ def test_radar_shape_checks_waves_market_series():
     assert vd.check_radar_shape("w", ok) == []
     bad = {**ok, "market": {"tt": [5]}}
     assert "market.tt has 1 values for 2 dates" in vd.check_radar_shape("w", bad)[0]
+
+
+def test_check_lab_shape():
+    ok = {"sections": [{"title": "A", "table": {"cols": ["a", "b"], "rows": [["1", "2"]]}}, {"title": "B"}]}
+    assert vd.check_lab_shape("lab.json", ok) == []
+    assert vd.check_lab_shape("lab.json", {}) != []
+    assert vd.check_lab_shape("lab.json", {"sections": [{"paras": ["x"]}]}) != []
+    wide = {"sections": [{"title": "A", "table": {"cols": ["a"], "rows": [["1", "2"]]}}]}
+    assert vd.check_lab_shape("lab.json", wide) != []
+    assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "table": {"cols": ["a"]}}]}) != []
+
+
+def test_check_lab_shape_schema2():
+    good = {"schema": 2, "sections": [{
+        "id": "x", "title": "A", "callout": "**Big** claim",
+        "kpis": [{"label": "R", "value": "+1.2", "sub": "n=3"}],
+        "chart": {"type": "bar", "labels": ["a", "b"], "values": [1, -2], "series2": [0.5, 3], "labels2": ["h1", "h2"]},
+        "table": {"cols": ["a", "b"], "rows": [["1", "2"]], "tone_cols": [1], "bold_rows": [0], "caption": "c"},
+        "examples": [{"ticker": "NVDA", "date": "2020", "r": "+9", "note": "n"}]}]}
+    assert vd.check_lab_shape("lab.json", good) == []
+
+    def bad(**kw):
+        sec = {**good["sections"][0], **kw}
+        return vd.check_lab_shape("lab.json", {"sections": [sec]})
+    assert bad(callout=5)
+    assert bad(kpis=[{"label": "x"}])
+    assert bad(kpis=[{"label": "x", "value": 1}] * 5)
+    assert bad(chart={"type": "pie", "labels": ["a"], "values": [1]})
+    assert bad(chart={"type": "bar", "labels": ["a", "b"], "values": [1]})
+    assert bad(chart={"type": "bar", "labels": ["a"], "values": ["x"]})
+    assert bad(chart={"type": "bar", "labels": ["a"], "values": [1], "series2": [1, 2]})
+    assert bad(chart={"type": "bar", "labels": ["a"], "values": [1], "labels2": ["only one"]})
+    assert bad(table={"cols": ["a"], "rows": [["1"]], "tone_cols": [3]})
+    assert bad(table={"cols": ["a"], "rows": [["1"]], "bold_rows": ["0"]})
+    assert bad(examples=[{"note": "no ticker"}])
+
+
+def test_committed_lab_json_passes():
+    import json
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.parent / "data" / "research" / "lab.json"
+    assert vd.check_lab_shape("lab.json", json.loads(p.read_text())) == []

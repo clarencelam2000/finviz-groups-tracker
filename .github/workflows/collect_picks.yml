@@ -89,6 +89,12 @@ jobs:
         # whose picks the Cloudflare-gated dispatch didn't write. All runs (any trigger)
         # also skip writing today's picks before 16:30 ET (session_not_settled guard).
         run: python scripts/collect_picks.py ${{ github.event_name == 'schedule' && '--backstop' || '' }}
+      - name: Market state (SPY/QQQ uptrend + follow-through day)
+        # MARKET-STATE: derived data/picks/market_state.json for the Today line. Independent of the
+        # picks scrape's data, never fatal; skipped when the picks step failed (e.g. before 16:30 ET).
+        if: steps.picks.outcome == 'success'
+        continue-on-error: true
+        run: python scripts/market_state.py
       - name: Upload raw HTML on parse failure
         if: failure()
         uses: actions/upload-artifact@v4

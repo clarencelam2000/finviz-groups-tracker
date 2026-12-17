@@ -59,7 +59,7 @@ ETF_TRACKS_N = 3
 # rank change vs 5/10/20 sessions from them: 63 + 20 + 1 = 84 levels), trend facts and the
 # 52-week closing high. Needs ETF_RANGE >= 1y for the 200-day average and the 52-week high.
 BOARD_JSON = tr.THEMES_DIR / "etf_board.json"
-BOARD_SCHEMA = 1
+BOARD_SCHEMA = 2   # 2 (2026-12-16, RS-LINE-ETF): etfs[T] adds rsl, rse (RS line vs SPY)
 ETF_BOARD_SESSIONS = 84
 # Closes needed before a moving-average flag is stated (else null): EMA(21) waits for 63 like
 # price_history.EMA_MIN_BARS; SMA(n) needs n closes. 52-week high window in sessions.
@@ -67,6 +67,11 @@ BOARD_EMA_SPAN = 21
 BOARD_EMA_MIN_BARS = 63
 BOARD_SMA_SPANS = (50, 200)
 BOARD_HIGH_SESSIONS = 252
+# RS line on the board (RS-LINE-ETF, 2026-12-16): the ETF's close ÷ MARKET_ETF's on the same day.
+# rsl = % below the line's high over BOARD_HIGH_SESSIONS (0 = at a high), rse = line above its
+# EMA(BOARD_EMA_SPAN). BOARD_RS_MIN_BARS — line values needed before either is stated, so "at a
+# 1-year high" covers most of a year, not the first weeks of a young fund.
+BOARD_RS_MIN_BARS = 200
 
 # Hand-kept candidates, by kind (the ETF board's filter pills; BASKET-ETF-UNIVERSE widened it on
 # 2026-12-15 from ~150 to ~250 names after measuring which ones fit a basket better: equal-weight
@@ -209,10 +214,30 @@ def trend_facts(close: pd.Series) -> dict:
     return out
 
 
+def rs_facts(close: pd.Series, bench: pd.Series | None) -> dict:
+    """PURE. Settled closes of one ETF and of the benchmark (same date index, oldest first) →
+    {rsl: % below the RS line's BOARD_HIGH_SESSIONS high (0 at a high, else ≥ 0.1), rse: 1/0 RS
+    line above its EMA(BOARD_EMA_SPAN)}; both None with < BOARD_RS_MIN_BARS line values or no
+    benchmark. Days either side lacks a close are skipped."""
+    none = {"rsl": None, "rse": None}
+    if bench is None or not len(bench):
+        return none
+    b = bench.where(bench > 0)
+    line = (close.astype(float) / b.reindex(close.index)).dropna()
+    if len(line) < BOARD_RS_MIN_BARS:
+        return none
+    last, hi = float(line.iloc[-1]), float(line.tail(BOARD_HIGH_SESSIONS).max())
+    below = (1 - last / hi) * 100
+    ema = float(line.ewm(span=BOARD_EMA_SPAN, adjust=False).mean().iloc[-1])
+    return {"rsl": 0.0 if last >= hi * (1 - 1e-9) else max(round(below, 1), 0.1),
+            "rse": int(last > ema)}
+
+
 def build_board(etf_bars: dict[str, pd.DataFrame], generated_at: str, names: dict | None = None,
                 sessions: int = ETF_BOARD_SESSIONS, min_dv_m: float = ETF_MIN_DOLLAR_VOL_M) -> dict:
     """PURE. ETF bars → etf_board payload: {schema, generated_at, as_of, dates, market,
-    etfs: {T: {kind, name, dv, c: [close|None per date], a21, a50, a200, h52}}}. Dates are the
+    etfs: {T: {kind, name, dv, c: [close|None per date], a21, a50, a200, h52, rsl, rse}}}
+    (rsl/rse: rs_facts vs the market ETF, not on its own row). Dates are the
     market ETF's last `sessions` sessions; an ETF under the $ volume floor is left out."""
     spy = etf_bars.get(MARKET_ETF)
     if spy is None or not len(spy):
@@ -220,6 +245,9 @@ def build_board(etf_bars: dict[str, pd.DataFrame], generated_at: str, names: dic
                 "market": MARKET_ETF, "etfs": {}}
     days = lambda idx: [pd.Timestamp(d).strftime("%Y-%m-%d") for d in idx]  # noqa: E731
     dates = days(spy.index)[-sessions:]
+    spy_c = spy["close"].copy()
+    spy_c.index = days(spy_c.index)
+    spy_c = spy_c[~spy_c.index.duplicated(keep="last")]
     out = {}
     for t, b in sorted(etf_bars.items()):
         dv = dollar_vol_m(b)
@@ -236,6 +264,8 @@ def build_board(etf_bars: dict[str, pd.DataFrame], generated_at: str, names: dic
             row["name"] = names[t]
         row["c"] = [_sig(x) for x in c.reindex(dates).tolist()]
         row.update(trend_facts(c))
+        if t != MARKET_ETF:
+            row.update(rs_facts(c, spy_c))
         out[t] = row
     return {"schema": BOARD_SCHEMA, "generated_at": generated_at, "as_of": dates[-1],
             "dates": dates, "market": MARKET_ETF, "etfs": out}

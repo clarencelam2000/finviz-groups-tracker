@@ -210,10 +210,29 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the line's 252-session high (0 = at a high), counts `rsl` / `rslp` (at a high, close not at its
   52-week closing high) per basket, `rsl_names` {high, lead} in `radar_waves.json`.
   Read by Themes → Leaders (toggles, dots on chips), Picks rows (chip), Today (count), Lookup.
+- **Benchmark + average (chart, RS-LINE-BENCH / RS-LINE-MA, 2026-12-16):** the strip's benchmark button
+  cycles `RS_BENCH_KINDS`: SPY, the sector SPDR (`SECTOR_ETFS`), the industry's closest ETF
+  (`basketEtfFit` best in `basket_etfs.json`), saved under `RS_BENCH_KEY`; `rsBenchChoices()` skips any
+  the symbol lacks or that is the symbol itself. Dashed line = `rsLineEma()`, EMA(`RS_LINE_EMA` 21)
+  of the line on the whole pull; caption says above/below it. The radar's facts stay vs SPY.
 - **Limits:** price return only (no dividends). The chart's high is a 1-year-pull high; the
   radar's is a 252-session high on 2 years of data, so the two can differ for a few sessions.
   Display only, never a Focus input.
 - **User one-liner:** "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high."
+
+## vs SPY today (RS-TODAY, 2026-12-16)
+- **Source:** Morning / Pre-close: `scripts/collect_morning.py` scrapes `MORNING_BENCH_TICKERS` (SPY, QQQ)
+  in their own screener request right after the card scrape (the screener drops ETFs from a list that
+  also holds stocks) → DERIVED `data/picks/sessions/<session>_bench.json` (date, collected_at, each
+  ticker's Finviz Change and Price). Picks: SPY's `perf_day` from `benchmark/snapshots.csv`.
+- **Formula:** PWA `vsSpyToday(change, date, bench)` = the row's day % − SPY's day %, in points; null
+  when the bench file is for another date or has no SPY. Card row `vsSpyTodayRow()`, Morning sort
+  `vs_spy` (bucket-scoped, no read last), pick filter `minVsSpy` over `vsSpyTf` (RS-TF: 1D/1W/1M, default 1M; `vsSpyMulti()` gives `_vsSpyW`/`_vsSpyM` = Perf Week/Month − SPY's on the same EOD date; 1D = `_vsSpy`).
+  Same release: pick filter `rsl` (RS line high / before price, from `pickRsLine`), RS line chip on
+  Positions cards.
+- **Limits:** a single moment (10:05 / 15:30 / the close), not a trend; a points gap, not a ratio
+  (fine for a day). No file before the first run after this ships → no row, no sort pill.
+- **User one-liner:** "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment."
 
 ## ETF board (ETF-BOARD, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` `build_board()` → DERIVED `data/themes/etf_board.json` (same
@@ -223,6 +242,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Themes → ETFs. PWA `etfBoardRows()` ranks the pill's set by close-to-close return over
   `THEME_RANK_WINDOWS` with rank change vs `THEME_RANK_BACKS` (same `basketRankSeries` as Ranks);
   vs SPY = return − SPY's; ≈ = best `etfTracks()` group. "Closest to a group" = ETFs `basketEtfFit` lists.
+- **RS line (RS-LINE-ETF, 2026-12-16, board schema 2):** `rs_facts()`: ETF close ÷ SPY close over the
+  1-year pull; `rsl` = % below the line's `BOARD_HIGH_SESSIONS` high (0 = at it), `rse` = line above its
+  EMA(21); null under `BOARD_RS_MIN_BARS` (200) values and on SPY's own row. PWA: `RS` trend label,
+  ● RS high (blue = before price: `h52` > 0, `etfRsState()`), Sort → RS high (closest to the high first).
 - **Limits:** price return (no dividends); cap-weighted funds vs the equal-weight baskets.
 - **User one-liner:** "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages."
 
@@ -817,13 +840,68 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   21EMA at the coil's end.
 - **Limits:** a reconstruction, not Deepvue's formula (calibrated to 7 Deepvue screenshots). One
   year of Yahoo bars, so a coil older than that can't show.
+- **On Picks / Morning (RMVP-PICKS, 2026-12-16):** the EOD picks run computes the same levels
+  from its 1-year Yahoo pull (`price_history.rmvp_read`) into DERIVED `data/picks/rmvp_latest.json`
+  (live levels only). Picks row chip `RMVP ±N ATR` = nearest live level at/above the close (else the
+  nearest below) minus the close, ÷ ATR(14); expanded card and Morning cards list every live level
+  with its coil low (Morning vs the live price and the status ATR); Focus "Next-session levels" adds
+  an RMVP column and Copy levels a line. Display only, never a Focus input.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
-## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15, client-side)
-- **Source:** the owner's locked MA tag spec (2026-10-05) and daily U&R episode math, from their
-  DM Charts Pine scripts. `scripts/ma_tags.py` + JS twin `maTagEvents()`.
-- **Formula:** tag = Low in [MA, MA + 0.25 ATR(14)] and Close > MA. U&R = a tag after ≥ 1 close
-  below that MA; depth = max(MA − Low) over the below days ÷ ATR on the tag day; stop = lowest Low
-  − 0.1 ATR. Solid U&R marker when depth is 0.25–1.0 ATR (owner's trigger band, "unproven").
+## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
+- **Source:** the owner's MA tag spec (locked 2026-10-05) and daily U&R episode math, from their
+  DM Charts Pine scripts. `scripts/ma_tags.py` (`rule="app"`; `rule="locked"` keeps the original)
+  + JS twin `maTagEvents()`.
+- **Formula:** tag = Low ≤ MA + 0.25 ATR(14) and Close > MA, after a close at/above the MA
+  ("undercut" when the Low went under the MA). U&R = the same bar after ≥ 1 close below that MA;
+  depth = max(MA − Low) over the below days and the reclaim day ÷ ATR on that day; stop = lowest
+  Low − 0.1 ATR. A gap-up close back above that never reaches the zone is not a U&R.
+- **Change from the locked spec (2026-12-15):** the locked tag also needed Low ≥ MA. That made the
+  daily U&R fire almost only on gap-up reclaims (1.2 a stock-year on the 21EMA vs 15 for any close
+  back above) and left undercut-and-hold days unmarked; it marked 2 of 1,370 entry days of the picks
+  study's best setup (uar5_ema21). The owner's 0.25–1.0 ATR "unproven" trigger band no longer
+  weights the marker: over 10 years it did not sort outcomes (knowledge/rmvp-tune-study-2026-12.md).
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
-- **User one-liner:** "Small triangle = a day whose low touched the 21EMA (blue) or 50MA (amber) and closed above it. Big triangle = the same after 1+ closes below it (undercut and rally)."
+- **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
+
+## Top RS — stock-level Picks bucket (PICKS-SOURCES, selector v7, 2026-12-16)
+- **Source:** `scripts/collect_picks.py` `select_top_rs()` reads `data/themes/radar_recent.json`
+  `names` (`rs`, `dv`, `h52`, `ttm`) from the radar's last session (normally the session before the
+  picks date; skipped when it is more than `TOP_RS_MAX_LAG_SESSIONS` behind). Pre-filter: `dv` ≥
+  `TOP_RS_MIN_DOLLAR_VOL_M` ($M/day), `h52` ≥ −`TOP_RS_NEAR_HIGH_PCT`, close above SMA50 (`ttm` bit
+  `TOP_RS_SMA50_BIT`). Top `TOP_RS_SLOTS` by `rs`, ties by `dv`. Scraped by ticker through the
+  `wide` screener block (`build_ticker_list_url`), so the rows have the same 84 columns and base
+  filters as every other pick. `list_category` = `top_rs`; `group` = the stock's Finviz industry;
+  `grp_*` = that industry's deltas row (`grp_rank_basis` = `rs_rating`).
+- **Display:** a Picks bucket like the others (All view section, row chip, bucket filter). Focus scores
+  it with the same formula, group strength included.
+- **Limits:** RS is as of the radar's close, a session old on a normal evening. Left out of the group
+  scoreboard (`evaluate_picks.py`, `STOCK_LEVEL_BUCKETS`).
+- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
+
+## Market state — SPY/QQQ uptrend + follow-through day (MARKET-STATE, 2026-12-17)
+- **Source:** `scripts/market_state.py` (Yahoo 2y daily bars, SPY and QQQ) → DERIVED `data/picks/market_state.json`, written by a `continue-on-error` step in `collect_picks.yml`. Constants `MS_*`, `FTD_*` (README § Configurable parameters).
+- **Uptrend:** close > EMA21, EMA21 > its value 5 sessions earlier, EMA21 > SMA50, SMA50 > its value 5 sessions earlier. All four parts are in the JSON.
+- **Follow-through day:** state machine none → correction (close ≥ `FTD_DD` 8% under the 252-session closing high; day 1 = the lowest close since) → ftd (day ≥ 4, close ≥ +1.25%, volume above the prior day; lasts 40 sessions, day 1 = the FTD day; a close under the rally low returns to correction) → post (window over, until a new closing high). Order of the checks per bar is in `ftd_state`.
+- **Display:** a facts-only Today line per index, no verdict colour.
+- **User one-liner:** "SPY and QQQ: whether each is in an uptrend, and where it stands in a follow-through day count after an 8% drop from its 52-week closing high."
+
+## Top RS chip — U&R prior low (TREND-PICKS, 2026-12-17)
+- **Source:** `price_history.trend_read` on the picks run's 1y pull → DERIVED `data/picks/trend_latest.json` (`TREND_*`). `uar_pdl` = last low < prior bar's low and last close > prior low; `e9_up`/`e21_up` = EMA 9/21 above its value 5 sessions earlier; `stop_atr` = (close − low) ÷ ATR(14).
+- **Display:** a chip on `list_category = top_rs` Picks rows when `uar_pdl` is true; on Morning/pre-close `reclaim` cards (`reclaim_ref = prior_low`) of Top RS names, with the stop from the live price and low. Neutral colour, facts only.
+- **User one-liner:** "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR."
+
+## RS rating and $ volume chip (TOP-RS-CHIP-FACTS, 2026-12-17)
+- **Source:** `scripts/price_history.py` `radar_rs_by_ticker()` (field `rs` of `data/themes/radar_recent.json`, the prior session; `rs_date` = that file's last date) and `dvol20_m()` (mean close × volume over the last `DVOL_SESSIONS` 20 bars of the picks run's Yahoo pull, $M) → keys `rs` / `dvol20_m` per ticker in DERIVED `data/picks/trend_latest.json` (no picks.csv column).
+- **Display:** one neutral slate chip "RS 98 · $312M/day" on every Picks row (all buckets) and Morning/pre-close card. `$` falls back to Price × Avg Volume on a Picks row when `dvol20_m` is missing; each half hides when unknown. Ignored when the trend file is older than the picks (same rule as the U&R chip). Why these two: in the 10-year Top RS study RS 98–99 vs below and ≥ $125M/day vs below were the two cleanest splits (`knowledge/`); the app shows the numbers only, no colour or threshold.
+- **User one-liner:** "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick."
+
+## Top RS checklist chip (TOP-RS-SCORE, 2026-12-17)
+- **Source:** `price_history.trend_read` (`adr20_pct`, `stop_pct`, `uar_*`, `ext21_atr`, `first21`) plus `rs`, `dvol20_m`, `top_rs_days20` in DERIVED `data/picks/trend_latest.json`; "crowded" is counted in the app from the day's Top RS rows. PWA `topRsChecks()`, constants `TOP_RS_CHECK_*` (docs/CLAUDE.md).
+- **Display:** a pill "✓ 5/6 checks" with one dot per check on Top RS Picks rows, and a Checklist block (one line per check with its value) in the expanded card. Neutral colours; the stop check shows "–" and the count drops to /5 when the last bar was not a U&R. Cutoffs are the owner's six-point checklist from `knowledge/rs-lab-round3-2026-12.md`; the app lists the facts only. **Tiebreaks (TOP-RS-TIEBREAKS, round 4):** `topRsTiebreaks()` adds "+n/4" to the pill and a Tiebreaks block: RS ≥ `TOP_RS_TB_RS` 99, stop ≥ `TOP_RS_TB_STOP_PCT` 3.4% on a U&R day, radar `tts` (template streak, in `trend_latest.json`) < `TOP_RS_TB_TTS_MAX` 47, market-wide template share (`radar_waves.json` `market`) up > `TOP_RS_TB_MKT_PTS` 0.5 pts over `TOP_RS_TB_MKT_SESSIONS` 10 (`knowledge/rs-lab-round4-2026-12.md` § 4).
+- **User one-liner:** "The six study checks on Top RS rows: RS 98+, $175M+/day, ADR 3%+, a 1%+ stop on a U&R day, above the 21EMA or a first pullback, not crowded or stale."
+
+## Market reminder line (MARKET-REMINDERS, 2026-12-17)
+- **Source:** `scripts/market_state.py` → `data/picks/market_state.json`: per index `above_sma50`, `webster` {state, day, ftd_date, line, rally_low}; top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}.
+- **Display:** one line above Picks and Morning, near the confirm button of the "I took it" sheet, and under the Today market state card (with each index's Webster detail). Amber left border when the segment is "FTD window only" or "Neither", or both indices are in Webster trouble: a colour for the market's state, not a verdict. Links to the Lab tab section `market`.
+- **User one-liner:** "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket."
