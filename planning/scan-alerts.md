@@ -1,7 +1,11 @@
-# Scheduled scan alerts (SCAN-ALERTS) — design, not built
+# Scheduled scan alerts (SCAN-ALERTS)
 
-Status: design only (2026-12-17), revised after a design review the same day. Needs the owner's yes
-before the D1 migration (production write). Parent work: SCREEN-EXT / SCREEN-SCANS (saved Leaders
+Status: **built 2026-12-17** (worker `src/scans.js` + `/scans` routes, migration 0008,
+`scripts/scan_alerts.js` after the radar step in `theme_breadth.yml`, PWA bell per saved scan,
+push opens `#themes/leaders`). The owner said yes to migration 0008 ("Add the table", 2026-12-17);
+it is applied out of band with `wrangler d1 execute` (README of worker-positions). Until the table
+exists the `/scans` routes answer 500 and the bell says it couldn't save. Originally: design
+2026-12-17, revised after a design review the same day. Parent work: SCREEN-EXT / SCREEN-SCANS (saved Leaders
 scans on the device, Today "Your scans" line).
 
 ## What the owner gets
@@ -72,4 +76,5 @@ D1 (worker-positions, already owner-authenticated, already sends Web Push) is th
 
 ## Open, needs the owner
 
-- Yes to apply migration 0008 (schema above) to production D1.
+- ~~Yes to apply migration 0008 (schema above) to production D1.~~ Yes given 2026-12-17; apply
+  with `wrangler d1 execute finviz-positions --remote --file migrations/0008_saved_scans.sql`.

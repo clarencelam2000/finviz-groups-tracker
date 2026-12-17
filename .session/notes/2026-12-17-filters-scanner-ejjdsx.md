@@ -23,3 +23,16 @@
 - Alerts design revised (`planning/scan-alerts.md`): evaluate in GitHub Actions with the PWA's own code, worker diffs + compare-and-set, baseline on first run, coverage gate, one combined push, alert off by default, tombstones, no cron backstop. Still waits on his yes for migration 0008.
 - Deferred to SPRINT: SCREEN-CORE-MODULE, SCREEN-INTRADAY-GUARD, SCREEN-NEW-SINCE, SCREEN-VALUES-ON-ROWS, LAB-ATR-DIST, RADAR-FILE-SIZE, SCREEN-MORE (up/down volume, market cap, RMVP for all).
 - Note: these fields need the next radar run (schema 6 isn't on the live file yet); until then the new filters show as unavailable.
+
+## 2026-12-17 (later) — Scan alerts built (SCAN-ALERTS)
+
+**Status:** second PR open on `claude/project-thread-ejjdsx`, waiting on the owner's merge. Migration 0008 is NOT applied: this session had no Cloudflare credentials (no `CLOUDFLARE_API_TOKEN` in env, the Cloudflare connector's sign-in had expired). His yes is given ("Add the table", 17:43 UTC); a session with Cloudflare access runs `wrangler d1 execute finviz-positions --remote --file migrations/0008_saved_scans.sql`.
+
+**What landed**
+- Worker `worker-positions/src/scans.js` + routes: owner `GET /scans`, `PUT|DELETE /scans/:id`; service `GET /scans/defs`, `POST /scans/results` (coverage gate 0.98, baseline first night, compare-and-set on `last_date`, one combined push, gone subscriptions pruned). Tests `test/scans.test.js` (17, run through a vitest shim locally: `npm ci` needs his yes in this container; CI runs real vitest).
+- `scripts/scan_alerts.js` after the radar step in `theme_breadth.yml` (only on radar success, `continue-on-error`), extracting the PWA's screen code by markers. Tests `tests/test_scan_alerts.py`.
+- PWA: bell per saved scan (`leaderScanBell`, `posPushEnsure`, `posPushSubscribe` extracted from `posEnableAlerts`), server sync once per app open (`syncLeaderScans` → pure `mergeServerScans`), delete also DELETEs on the server, `#themes/leaders` hash, sw.js `notificationclick` follows the push's own url (`OPEN_URL`). Release 2026.12.17.9, CACHE v183.
+
+**Decisions taken (mine):** no auto-apply of D1 migrations on merge (auto mode blocked it and it's a production write); coverage gate 0.98; up to 5 names per scan in the push text; first night is a baseline (no push); push opens Leaders, not the scan itself.
+
+**Not verified locally:** browser tests (no Chromium), real vitest, a live push. CI covers the first two.
