@@ -155,6 +155,57 @@ describe("advance — two-close-below-20MA state", () => {
   });
 });
 
+// ── ENGINE-20SMA-TAIL knobs: PRE_WIDEN_TRAIL + TWO_CLOSE_EXIT=999 (Top RS preset) ───────
+describe("advance — PRE_WIDEN_TRAIL / Top RS preset", () => {
+  const preset = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" };
+  it("default is '20ma' and trails the 20MA exactly as before", () => {
+    expect(ENGINE_CONFIG.PRE_WIDEN_TRAIL).toBe("20ma");
+    const r = advance(pos(), bar({ close: 105, sma20: 100, sma50: 95 }));
+    expect(r.position.current_stop).toBe(100);
+  });
+  it("'none' keeps the stop flat (no 20MA trail) before the 50MA trail applies", () => {
+    const p = pos({ meta: { source: "manual", widen_enabled: true, config: { PRE_WIDEN_TRAIL: "none" } } });
+    const r = advance(p, bar({ close: 105, high: 106, sma20: 100, sma50: 95 }), effectiveConfig(p));
+    expect(r.position.current_stop).toBe(90);
+    expect(types(r)).not.toContain("stop_moved");
+  });
+  it("'none' still enforces the breakeven floor", () => {
+    const p = pos({ meta: { source: "manual", widen_enabled: true, config: { PRE_WIDEN_TRAIL: "none" } } });
+    const r = advance(p, bar({ close: 109, high: 110, low: 108, sma20: 101, sma50: 95 }), effectiveConfig(p));
+    expect(r.position.profit_floor).toBe(100);
+    expect(r.position.current_stop).toBe(100);
+  });
+  it("'none' -> 50MA switches exactly like 20ma -> 50ma (stop = max(floor, sma50), basis 50ma)", () => {
+    const p = pos({ profit_floor: 100, current_stop: 100, meta: { source: "manual", widen_enabled: true, config: { PRE_WIDEN_TRAIL: "none" } } });
+    const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }), effectiveConfig(p));
+    expect(r.position.trail_basis).toBe("50ma");
+    expect(r.position.current_stop).toBe(105);
+    // afterwards it ratchets on the 50MA as usual
+    const r2 = advance(r.position, bar({ trade_date: "2026-08-06", close: 114, sma20: 109, sma50: 106, low: 112, prev_close: 112 }), effectiveConfig(p));
+    expect(r2.position.current_stop).toBe(106);
+  });
+  it("'none' with widen disabled never trails the 20MA", () => {
+    const p = pos({ profit_floor: 100, current_stop: 100, meta: { widen_enabled: false, config: { PRE_WIDEN_TRAIL: "none" } } });
+    const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }), effectiveConfig(p));
+    expect(r.position.current_stop).toBe(100);
+  });
+  it("TWO_CLOSE_EXIT=999 never exits on closes below the 20MA (counter keeps counting)", () => {
+    let p = pos({ meta: { source: "manual", widen_enabled: true, config: preset } });
+    const cfg = effectiveConfig(p);
+    for (let i = 0; i < 5; i++) {
+      const r = advance(p, bar({ trade_date: `2026-08-0${i + 5}`, close: 99, sma20: 100, sma50: 95, low: 97, prev_close: 99 }), cfg);
+      expect(r.position.state).not.toBe("closing");
+      p = r.position;
+    }
+    expect(p.caution_flag).toBe(5);
+  });
+  it("preset still exits on stop hit and close below 50MA", () => {
+    const p = pos({ meta: { source: "manual", widen_enabled: true, config: preset } });
+    const r = advance(p, bar({ close: 94, sma20: 100, sma50: 95, low: 93, prev_close: 99 }), effectiveConfig(p));
+    expect(r.position.exit_reason).toBe("close_below_50ma");
+  });
+});
+
 // ── Stop advancement: breakeven floor, widen, within-basis ratchet ──────────────────────
 describe("advance — stop advancement", () => {
   it("profit_floor ratchets to entry at +1R (BREAKEVEN_R), keyed on the intraday HIGH by default", () => {

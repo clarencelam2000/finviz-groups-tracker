@@ -116,6 +116,13 @@ EXIT_RULES = ["ema21", "sma50", "engine", "ariel"]
 ENGINE_BREAKEVEN_R = 1.0
 ENGINE_TRIM_START_ATR, ENGINE_TRIM_PCT = 7, 0.1
 ENGINE_TWO_CLOSE_EXIT = 2
+# PRE_WIDEN_TRAIL (advance.js, ENGINE-20SMA-TAIL): what trails the stop while the wanted basis is the 20MA.
+# "20ma" = trail the 20SMA (default, today's engine); "none" = no 20SMA trail, stop stays at
+# max(stop, breakeven floor) until the 50MA trail applies. Per-trade override: entry["engine_cfg"].
+ENGINE_PRE_WIDEN_TRAIL = "20ma"
+# Top RS preset (owner 2026-12-17): the per-position overrides the PWA sends for top_rs picks
+# (docs/index.html TOP_RS_ENGINE_PRESET). Pass as entry["engine_cfg"] to study it.
+TOP_RS_ENGINE_PRESET = {"TWO_CLOSE_EXIT": 999, "PRE_WIDEN_TRAIL": "none"}
 ENGINE_SEVERE_BREAKDOWN_ATR = 3.0
 ARIEL_TRIM_AFTER = 2       # sessions after the entry session (entry = 0): trim at the 3rd close
 ARIEL_TRIM_FRAC = 1 / 3
@@ -643,6 +650,9 @@ def _manage_engine(entry, days, col, best, done):
     risk = fill - stop0
     o, h, l, c = col["open"], col["high"], col["low"], col["close"]
     s20, s50, atr = (days[k].to_numpy() for k in ("sma20", "sma50", "atr14"))
+    ecfg = entry.get("engine_cfg") or {}  # per-position meta.config overrides (see ENGINE_PRE_WIDEN_TRAIL)
+    two_close = ecfg.get("TWO_CLOSE_EXIT", ENGINE_TWO_CLOSE_EXIT)
+    pre_widen = ecfg.get("PRE_WIDEN_TRAIL", ENGINE_PRE_WIDEN_TRAIL)
     cur, floor, basis, caution, top_trim = stop0, stop0, "20ma", 0, 0
     qty, proceeds = 1.0, 0.0
     for k in range(1, len(c)):
@@ -658,15 +668,15 @@ def _manage_engine(entry, days, col, best, done):
             return done(c[k], k, "severe_breakdown", sold=sold, proceeds=proceeds)
         if _ok(s20[k]) and c[k] < s20[k]:
             caution += 1
-            if caution >= ENGINE_TWO_CLOSE_EXIT:
+            if caution >= two_close:
                 return done(c[k], k, "two_close_below_20ma", sold=sold, proceeds=proceeds)
         elif _ok(s20[k]):
             caution = 0
         if (h[k] - fill) / risk >= ENGINE_BREAKEVEN_R:
             floor = max(floor, fill)
         want = "50ma" if _ok(s50[k]) and s50[k] > fill else "20ma"
-        trail = s50[k] if want == "50ma" else s20[k]
-        if _ok(trail):
+        trail = s50[k] if want == "50ma" else (None if pre_widen == "none" else s20[k])
+        if trail is not None and _ok(trail):
             if want != basis:
                 cur, basis = max(floor, trail), want
             else:
