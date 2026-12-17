@@ -68,8 +68,8 @@ from picks_config import (
     TOP_RS_CATEGORY,
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
-from price_history import (ATRP_JSON_NAME, RMVP_JSON_NAME, fetch_price_reads, write_atrp_json,
-                           write_rmvp_json)
+from price_history import (ATRP_JSON_NAME, RMVP_JSON_NAME, TREND_JSON_NAME, fetch_price_reads, write_atrp_json,
+                           write_rmvp_json, write_trend_json)
 # Inherit the pure scrape/url/parse helpers from the Phase-1 probe — no need to
 # rewrite them. They are import-safe (Playwright is imported inside probe main()).
 from probe_picks import (slugify_industry, _build_url, _parse_table, SCREENER_READY_SELECTOR,
@@ -1078,8 +1078,10 @@ def main():
     # The same single request per ticker also yields the ATRP regime read (ATRP-REGIME),
     # written to the derived data/picks/atrp_latest.json below — no picks.csv column.
     # RMVP-PICKS: and the owner's RMVP pivots → derived data/picks/rmvp_latest.json.
-    rmvp_reads = {}
-    sparks, atrp = fetch_price_reads([r["ticker"] for r in all_new_rows], date_str, rmvp=rmvp_reads)
+    # TREND-PICKS: and the 9/21 EMA rising + prior-low U&R facts → derived data/picks/trend_latest.json.
+    rmvp_reads, trend_reads = {}, {}
+    sparks, atrp = fetch_price_reads([r["ticker"] for r in all_new_rows], date_str,
+                                     rmvp=rmvp_reads, trend=trend_reads)
     for r in all_new_rows:
         r["close_spark"] = sparks.get(r["ticker"], "")
 
@@ -1091,6 +1093,8 @@ def main():
     print(f"  atrp_latest.json: {n_atrp} tickers")
     n_rmvp = write_rmvp_json(pc.PICKS_LATEST_CSV.parent / RMVP_JSON_NAME, date_str, rmvp_reads)
     print(f"  rmvp_latest.json: {n_rmvp} tickers")
+    n_trend = write_trend_json(pc.PICKS_LATEST_CSV.parent / TREND_JSON_NAME, date_str, trend_reads)
+    print(f"  trend_latest.json: {n_trend} tickers")
 
     print("\n=== Scrape summary ===")
     print(f"  pages fetched: {pages_used} (cap {GLOBAL_FETCH_CAP})")
