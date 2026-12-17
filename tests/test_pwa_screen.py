@@ -94,6 +94,10 @@ def test_normalize_keeps_free_form_numbers_and_old_saves():
     assert out["lists"] == ["L"]
     assert out["ext"] == {"e21": {"min": None, "max": 1.5, "unit": "atr"}}         # no 20 SMA on Leaders
     assert _run("normalizeLeaderScr", None)["ttMin"] == 8                           # default
+    assert _run("normalizeLeaderScr", {"ttMin": "junk"})["ttMin"] == 8               # junk keeps the default
+    assert _run("normalizeLeaderScr", {"ttMin": 0})["ttMin"] == 0                    # 0 = template off, on purpose
+    bad = _run("normalizeLeaderScr", {"lists": ["toString", "L"], "ext": {"e21": {"max": 1, "unit": "toString"}}})
+    assert bad["lists"] == ["L"] and bad["ext"]["e21"]["unit"] == "atr"             # built-in keys rejected
 
 
 def test_older_radar_file_switches_off_what_it_cannot_answer():
@@ -119,7 +123,9 @@ def test_apply_input_sets_bounds_units_and_toggles_lists():
     o = _run("screenApplyInput", OFF, "ext", "e21", "max", "2")
     assert o["ext"]["e21"] == {"min": None, "max": 2, "unit": "atr"}
     o = _run("screenApplyInput", o, "ext", "e21", "unit", "pct")
-    assert o["ext"]["e21"]["unit"] == "pct" and o["ext"]["e21"]["max"] == 2
+    assert o["ext"]["e21"]["unit"] == "pct" and o["ext"]["e21"]["max"] is None   # new unit clears the numbers
+    o = _run("screenApplyInput", o, "ext", "e21", "max", "3")
+    assert _run("screenApplyInput", o, "ext", "e21", "unit", "pct")["ext"]["e21"]["max"] == 3   # same unit keeps them
     o = _run("screenApplyInput", o, "ext", "e21", "max", "")
     assert _run("normalizeScreenExt", o["ext"], ["e21"]) == {"e21": {"min": None, "max": None, "unit": "pct"}}
     o = _run("screenApplyInput", o, "lists", "L", None, None)

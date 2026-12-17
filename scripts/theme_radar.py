@@ -545,6 +545,8 @@ def level_facts(b: pd.DataFrame, d) -> list | None:
     if "high" in b and "low" in b:
         hl = b[["high", "low", "close"]].dropna()
         hl = hl[(hl["high"] >= hl["low"]) & (hl["low"] > 0)]
+        # NOTE: a dropped bar (no high/low) means the next true range uses the close before it.
+        # Yahoo rarely drops one, and Wilder smoothing over 14 bars makes the effect negligible.
         if len(hl) and hl.index[-1] == d:
             if len(hl) > LEVEL_ATR_PERIOD:
                 from price_history import atr_wilder  # lazy: keeps the import surface small

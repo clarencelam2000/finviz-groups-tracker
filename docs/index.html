@@ -5594,7 +5594,8 @@
     function normalizeLeaderScr(p) {
       p = p && typeof p === 'object' ? p : {};
       const nn = v => { const n = screenNum(v); return n !== null && n >= 0 ? n : 0; };
-      const out = { ttMin: Math.min(8, nn(p.ttMin === undefined ? 8 : p.ttMin)), newMax: nn(p.newMax), rsMin: nn(p.rsMin), offHigh: nn(p.offHigh), dvMin: nn(p.dvMin) };
+      const tt = screenNum(p.ttMin);   // missing or junk → the default 8, never 'template off'
+      const out = { ttMin: tt === null || tt < 0 ? 8 : Math.min(8, tt), newMax: nn(p.newMax), rsMin: nn(p.rsMin), offHigh: nn(p.offHigh), dvMin: nn(p.dvMin) };
       ['nh', 'burst', 'bonde', 'surge', 'rsl', 'rslp'].forEach(k => { out[k] = p[k] === true; });
       out.ext = normalizeScreenExt(p.ext, LEADERS_EXT_KEYS);
       out.rr = normalizeScreenRanges(p.rr, LEADERS_RANGE_KEYS);
@@ -11400,7 +11401,7 @@
         const e = (x && typeof x === 'object' && x[k]) || null;
         if (!e || typeof e !== 'object') return;
         const min = screenNum(e.min), max = screenNum(e.max);
-        const unit = e.unit in SCREEN_EXT_UNITS ? e.unit : SCREEN_EXT_UNIT_DEFAULT;
+        const unit = Object.prototype.hasOwnProperty.call(SCREEN_EXT_UNITS, e.unit) ? e.unit : SCREEN_EXT_UNIT_DEFAULT;
         if (min === null && max === null && unit === SCREEN_EXT_UNIT_DEFAULT) return;
         out[k] = { min, max, unit };
       });
@@ -11417,7 +11418,7 @@
       });
       return out;
     }
-    function normalizeScreenLists(v) { return Array.isArray(v) ? [...new Set(v.filter(k => k in SCREEN_LISTS))] : []; }
+    function normalizeScreenLists(v) { return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SCREEN_LISTS, k)))] : []; }
     // Pure: how many MAs / ranges have a bound.
     function screenExtCount(ext) { return Object.values(ext || {}).filter(e => e && (e.min !== null || e.max !== null)).length; }
     function screenRangeCount(rr) { return Object.values(rr || {}).filter(e => e && (e.min !== null || e.max !== null)).length; }
@@ -11522,7 +11523,9 @@
       }
       const g = { ...(o[group] || {}) };
       const e = { min: null, max: null, ...(group === 'ext' ? { unit: SCREEN_EXT_UNIT_DEFAULT } : {}), ...(g[key] || {}) };
-      if (field === 'unit') e.unit = value; else e[field] = screenNum(value);
+      // A new unit clears the numbers: '≤ 1 ATR' must not quietly become '≤ 1%'.
+      if (field === 'unit') { if (e.unit !== value) { e.min = null; e.max = null; } e.unit = value; }
+      else e[field] = screenNum(value);
       g[key] = e;
       o[group] = g;
       return o;
@@ -11807,7 +11810,11 @@
       }
       const radarNote = state.radarData === null ? 'Loading the radar…'
         : state.radarData === false ? 'The radar didn\'t load, so these filters hide every name.'
-        : !(state.radarData.schema >= SCREEN_LEVELS_MIN_SCHEMA) ? '9 / 21 EMA distances start with the next radar run (end of day).' : '';
+        : !(state.radarData.schema >= SCREEN_LEVELS_MIN_SCHEMA) ? '9 / 21 EMA distances start with the next radar run (end of day).'
+        : (() => {   // The radar lands ~22:00 ET, picks ~17:00 ET: say when its levels are a day older.
+            const rd = radarLastDate(state.radarData), pd = state.picksData && state.picksData[0] && state.picksData[0].date;
+            return rd && pd && rd < pd ? `Radar levels and ranges are from ${rd.slice(5).replace('-', '/')} closes; the picks are ${pd.slice(5).replace('-', '/')}.` : '';
+          })();
       const loadingRow = pickFiltersNeedRadar(f) && state.radarData === null ? '<div class="text-[11px] text-slate-500 mt-1">Loading the radar for your MA / radar filters…</div>' : '';
       if (!open) return `<div class="mb-2">${head}${loadingRow}</div>`;
       if (state.taxonomy === null && !_pfTaxLoading) {   // sector chips need the taxonomy
