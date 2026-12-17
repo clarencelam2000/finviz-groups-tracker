@@ -576,6 +576,10 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
     the server. The nightly job `scripts/scan_alerts.js` extracts the SCREEN core and
     `leaderPass`/`radarName` by marker strings: renaming those markers breaks it (it exits 1).
     A push opens `#themes/leaders` (`NAV_THEMES_VIEWS`, navParse; sw.js posts `OPEN_URL`).
+    Two meanings of "new": the chip's "N new" counts since you last looked on this device
+    (`scanAdvance`); the push counts since the server's last evaluated radar date. The bell shows
+    what the server holds after a PUT (`res.scan.alert`). Deleting while signed out leaves the
+    server copy alerting, and the next signed-in sync brings the scan back.
   - Leaders: RS / Off high / $ vol / Passing are typed inputs (`.leader-num`, the `LEADERS_*_CHOICES`
     as datalist suggestions); `normalizeLeaderScr` accepts any number ≥ 0 (template ≤ 8, still pills).
     `leaderEffectiveScreen` switches off (without clearing) what an older radar file can't answer.

@@ -6081,9 +6081,11 @@
       const x = list.find(y => y.id === id);
       if (!x) return;
       if (!posIsSignedIn()) { window.alert('Sign in on the Positions tab first, then tap the bell again.'); return; }
-      const on = !x.alert;
+      let on = !x.alert;
       try {
-        await posApi(`/scans/${encodeURIComponent(id)}`, { method: 'PUT', body: { name: x.name, scr: normalizeLeaderScr(x.scr), scr_key: leaderScrKey(x.scr), alert: on, updated_at: new Date().toISOString() } });
+        const res = await posApi(`/scans/${encodeURIComponent(id)}`, { method: 'PUT', body: { name: x.name, scr: normalizeLeaderScr(x.scr), scr_key: leaderScrKey(x.scr), alert: on, updated_at: new Date().toISOString() } });
+        // The server keeps the newer write (another device may have one): show what it holds.
+        if (res && res.scan && typeof res.scan.alert === 'boolean') on = res.scan.alert;
       } catch (e) {
         if (e && e.unauth) { window.alert('Your sign-in ran out. Sign in on the Positions tab, then tap the bell again.'); return; }
         window.alert(`Couldn't save the alert just now (${(e && e.message) || 'network error'}). Nothing changed.`);
@@ -6103,7 +6105,9 @@
       if (_leaderScansSynced || !posIsSignedIn()) return;
       _leaderScansSynced = true;
       let server;
-      try { server = await posApi('/scans', { method: 'GET' }); } catch (_) { _leaderScansSynced = false; return; }
+      // Retry on the next Leaders render only for a network error or a lapsed sign-in; a server
+      // error (e.g. the table not added yet) waits for the next app open.
+      try { server = await posApi('/scans', { method: 'GET' }); } catch (e) { if ((e && e.unauth) || e instanceof TypeError) _leaderScansSynced = false; return; }
       const { list, changed } = mergeServerScans(loadLeaderScans(), server && server.scans);
       if (!changed) return;
       saveLeaderScans(list);
@@ -14952,7 +14956,13 @@
       try {
         if (posAlertsSupported() && Notification.permission === 'granted') {
           const reg = await navigator.serviceWorker.ready;
-          if (await reg.pushManager.getSubscription()) return 'on';
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            // Re-register it: the worker may have pruned it, or the first subscribe may have failed.
+            const raw = sub.toJSON();
+            await posApi('/push/subscribe', { method: 'POST', body: { endpoint: raw.endpoint, keys: raw.keys } });
+            return 'on';
+          }
         }
         return await posPushSubscribe();
       } catch (e) {

@@ -391,6 +391,10 @@ compare-and-set on `last_date` (a rerun on the same radar date is a no-op), trea
 a changed `scr_key` as a baseline (no push), and sends ONE combined push per user (tag
 `finviz-scans`). The push text is built here from the stored name and tickers only. Names missing
 from a day's radar file arrive as `carry` and stay in `last_syms`, so they don't come back "new".
+`putScan` resets the baseline when the screen changes, a deleted scan comes back, or the bell goes
+from off to on. **Known gap:** match sets are stored before the push goes out, so a night where no
+push reaches a device (no VAPID keys, no subscription, every send failing) uses up that night's new
+names; `last_push_date` records the nights a push did go out.
 Constants: README § Scan alert constants.
 
 ## Tests

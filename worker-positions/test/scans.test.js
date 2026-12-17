@@ -79,6 +79,20 @@ describe("putScan / deleteScan / listScans", () => {
     expect(s.last_syms).toBe(null);
   });
 
+  it("resets the baseline when the bell goes back on or a deleted scan comes back", async () => {
+    const R = { radar_date: "2026-12-16", coverage: 1, results: [{ user_id: "owner", id: "s1", scr_key: "k1", syms: ["AAA"], carry: [] }] };
+    await putScan(db, "owner", put("s1"));
+    await applyScanResults(db, R);
+    await putScan(db, "owner", put("s1", { alert: false, updated_at: T1 }));
+    expect((await listScans(db, "owner"))[0].last_date).toBe("2026-12-16"); // off keeps it
+    await putScan(db, "owner", put("s1", { alert: true, updated_at: "2026-12-17T12:00:00.000Z" }));
+    expect((await listScans(db, "owner"))[0].last_syms).toBe(null); // back on: fresh baseline
+    await applyScanResults(db, { ...R, radar_date: "2026-12-17" });
+    await deleteScan(db, "owner", "s1", "2026-12-17T13:00:00.000Z");
+    await putScan(db, "owner", put("s1", { alert: false, updated_at: "2026-12-17T14:00:00.000Z" }));
+    expect((await listScans(db, "owner"))[0].last_date).toBe(null);
+  });
+
   it("caps live scans per user", async () => {
     for (let i = 0; i < SCANS_MAX_PER_USER; i++) await putScan(db, "owner", put(`s${i}`));
     const r = await putScan(db, "owner", put("extra"));

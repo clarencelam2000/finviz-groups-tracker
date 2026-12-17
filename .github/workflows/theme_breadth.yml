@@ -86,6 +86,7 @@ jobs:
           git push
       - uses: actions/setup-node@v4
         if: steps.radar.outcome == 'success'
+        continue-on-error: true
         with:
           node-version: '20'
       - name: Scan alerts

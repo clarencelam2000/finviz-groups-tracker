@@ -82,8 +82,10 @@ async function readScan(db, userId, id) {
   return db.prepare(`SELECT * FROM saved_scans WHERE user_id = ? AND id = ?`).bind(userId, id).first();
 }
 
-// Upsert one scan. An older write than the stored one is ignored (returns {scan, stale:true}). A
-// changed scr_key resets the baseline so an edited screen never pushes its whole list as "new".
+// Upsert one scan. An older write than the stored one is ignored (returns {scan, stale:true}). The
+// baseline (last_date / last_syms) resets when the screen changes, when a deleted scan comes back,
+// or when the bell goes from off to on, so the first night after any of those is a fresh baseline
+// and never diffs against an old match set.
 export async function putScan(db, userId, v) {
   const cur = await readScan(db, userId, v.id);
   if (cur && v.updated_at < cur.updated_at) return { scan: scanOut(cur), stale: true };
@@ -102,7 +104,7 @@ export async function putScan(db, userId, v) {
       .bind(userId, v.id, v.name, v.scr_json, v.scr_key, v.alert, v.updated_at)
       .run();
   } else {
-    const reset = cur.scr_key !== v.scr_key;
+    const reset = cur.scr_key !== v.scr_key || !!cur.deleted_at || (cur.alert === 0 && v.alert === 1);
     await db
       .prepare(
         `UPDATE saved_scans SET name = ?, scr_json = ?, scr_key = ?, alert = ?, updated_at = ?, deleted_at = NULL,
@@ -241,6 +243,10 @@ export async function applyScanResults(db, { radar_date, coverage, results }, { 
           // best effort: next subscription
         }
       }
+      // Known gap (documented in worker-positions/CLAUDE.md): the match sets were stored before
+      // this send, so a night where no push reaches a device (no VAPID keys, no subscription,
+      // every send failing) uses up that night's new names. last_push_date records the nights a
+      // push did go out, for checking that from D1.
       if (any) {
         out.users_pushed++;
         for (const it of items) {
