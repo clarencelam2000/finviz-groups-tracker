@@ -66,13 +66,15 @@ Each rule is read at the close before entry, on SPY and QQQ:
 
 | Market | Trades | R / trade | Win % | Avg win | Avg loss | 10R+ | 2017–21 / 2022–26 |
 |---|---|---|---|---|---|---|---|
-| any | 3,370 | +0.41 | 12.7 | 11.5 | −1.19 | 3.8% | |
-| up (SPY) | 1,569 | +0.42 | 11.7 | 12.6 | −1.19 | 4.0% | |
-| up (both) | 1,317 | +0.35 | 11.9 | 11.7 | −1.20 | 4.0% | |
-| ftd (SPY) | 845 | **+0.75** | 13.8 | 12.9 | −1.20 | 5.2% | |
+| any | 3,370 | +0.41 | 12.7 | 11.5 | −1.19 | 3.8% | +0.47 / +0.37 |
+| up (SPY) | 1,569 | +0.42 | 11.7 | 12.6 | −1.19 | 4.0% | +0.27 / +0.55 |
+| up (both) | 1,317 | +0.35 | 11.9 | 11.7 | −1.20 | 4.0% | +0.21 / +0.48 |
+| ftd (SPY) | 845 | **+0.75** | 13.8 | 12.9 | −1.20 | 5.2% | +1.44 / +0.34 |
 | up or ftd (either) | 2,406 | +0.53 | 12.1 | 13.1 | −1.20 | 4.2% | +0.53 / +0.53 |
 | my_up | 2,210 | +0.61 | 12.1 | 13.8 | −1.19 | 4.5% | +0.59 / +0.64 |
-| neither up nor ftd | 964 | +0.12 | 14.2 | 7.9 | −1.18 | 2.7% | |
+| neither up nor ftd | 964 | +0.12 | 14.2 | 7.9 | −1.18 | 2.7% | +0.26 / +0.05 |
+
+`tune_results.csv` keeps cells with ≥ 1,000 trades, so the ftd (SPY) and "neither" rows are not in it; they come from the full run of `tune.py`.
 
 - By year (my_up): 2018 −0.54, 2019 +0.88, 2020 +2.45, 2021 −0.89, 2022 −0.88, 2023 +0.76,
   2024 +0.51, 2025 +2.34, 2026 +0.32. Losing years are the chop and bear years. The best 5
