@@ -2529,11 +2529,13 @@
     // Two plain facts, neutral slate chip (TREND_CHIP_CLS), no verdict colour. RS = the radar's 1-99
     // rating from the prior session (trend_latest.json `rs`, as of `rs_date`); $ volume = 20-session
     // average close × volume in $M (`dvol20_m`), falling back to Price × Avg Volume from the Picks row.
-    const RS_DVOL_TIP = 'RS rating 1–99 vs the ~2,300 radar stocks (prior session); $ volume = 20-day average close × volume.';
+    const RS_DVOL_TIP = 'RS rating 1–99 vs the ~2,300 radar stocks (prior session).';
+    const RS_DVOL_TIP_20D = ' $ volume = 20-day average close × volume.';
+    const RS_DVOL_TIP_AVG = ' $ volume = price × Finviz average volume (3 months).';
     // Pure: $M number → "$312M" / "$1.2B" / "$0.8M".
     function rsDvolFmt(m) {
-      if (!(m >= 0)) return '';
-      if (m >= 1000) return '$' + (m / 1000).toFixed(m >= 10000 ? 0 : 1) + 'B';
+      if (!(m > 0)) return '';
+      if (m >= 999.5) return '$' + (m / 1000).toFixed(m >= 9950 ? 0 : 1) + 'B';
       return '$' + (m >= 10 ? Math.round(m) : m.toFixed(1)) + 'M';
     }
     // Pure: (rs, dvolM) → "RS 98 · $312M/day", each half dropped when missing; '' when both are.
@@ -2547,14 +2549,15 @@
     function rsDvolChipInner(ticker, row, cls) {
       const t = trendFor(ticker);
       let dv = t && t.dvol20_m != null ? Number(t.dvol20_m) : NaN;
-      if (!(dv >= 0) && row) {                       // fallback: Price × Avg Volume (Picks row)
+      const from20d = dv > 0;
+      if (!from20d && row) {                       // fallback: Price × Avg Volume (Picks row)
         const f = focusDollarVol(row);
         dv = isNaN(f) ? NaN : f / 1e6;
       }
       const text = rsDvolText(t ? t.rs : null, dv);
       if (!text) return '';
       const asOf = state.trendData && state.trendData.rs_date && t && t.rs != null ? ` RS as of ${state.trendData.rs_date}.` : '';
-      return `<span class="${cls}" title="${escapeHtml(RS_DVOL_TIP + asOf)}">${escapeHtml(text)}</span>`;
+      return `<span class="${cls}" title="${escapeHtml(RS_DVOL_TIP + (dv > 0 ? (from20d ? RS_DVOL_TIP_20D : RS_DVOL_TIP_AVG) : '') + asOf)}">${escapeHtml(text)}</span>`;
     }
     // Picks row chip (every bucket).
     function rsDvolChipHtml(r) {
@@ -16999,7 +17002,7 @@
     // ── LAB-TAB (owner ask 2026-12-17): backtest findings, generic renderer for data/research/lab.json ──
     // Schema 1: { schema, updated, title, intro[], sections:[{id, title, paras[], table:{cols[], rows[][]}, notes[]}] };
     // every key optional except sections[].title. All text is escaped. Research only: no advice copy.
-    // LAB_WRAP_CHARS: a table cell longer than this wraps (min width 16rem) instead of
+    // LAB_WRAP_CHARS: a table cell longer than this wraps (min width 12rem) instead of
     // stretching the table sideways; short cells (numbers) stay on one line.
     const LAB_WRAP_CHARS = 40;
     const LAB_CAPTION = 'Backtests on 10 years of daily bars. Research only: past results, not advice.';
@@ -17020,7 +17023,7 @@
       const t = sec.table;
       if (t && Array.isArray(t.cols) && Array.isArray(t.rows) && t.cols.length) {
         const head = t.cols.map((c, i) => `<th class="px-2 py-1 text-left font-semibold text-slate-400 whitespace-nowrap${i === 0 ? ' sticky left-0 bg-slate-800' : ''}">${escapeHtml(c)}</th>`).join('');
-        const rows = t.rows.map(r => `<tr class="border-t border-slate-700/50">${(Array.isArray(r) ? r : []).map((c, i) =>
+        const rows = t.rows.map(r => `<tr class="border-t border-slate-700/50">${(Array.isArray(r) ? r : []).map(c => (c == null ? '' : c)).map((c, i) =>
           `<td class="px-2 py-1 ${String(c).length > LAB_WRAP_CHARS ? 'whitespace-normal min-w-[12rem]' : 'whitespace-nowrap'} tabular-nums text-slate-200${i === 0 ? ' sticky left-0 bg-slate-800 font-medium' : ''}">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
         table = `<div class="lab-table overflow-x-auto mt-3"><table class="text-[0.7rem] w-full"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
       }

@@ -287,7 +287,7 @@
       "+1.09 / +0.29"
      ],
      [
-      "Webster trouble, both indices (first FTD's line)",
+      "Webster trouble, both indices, line kept at the first FTD's low",
       "326",
       "−0.42",
       "7.4",
@@ -319,7 +319,7 @@
     ]
    },
    "notes": [
-    "Out or rally in both indices: 2023 +4.26, 2024 +2.64, 2025 +3.50; every other year between −0.68 and +0.13."
+    "Trouble with the line moving to each new FTD (the default): 982 trades, +0.04R (halves +1.07 / −0.78).", "Out or rally in both indices: 2023 +4.26, 2024 +2.64, 2025 +3.50; every other year between −0.68 and +0.13."
    ]
   },
   {
