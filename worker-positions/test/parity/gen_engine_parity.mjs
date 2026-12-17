@@ -16,6 +16,7 @@ import { foldEngine } from "./fold.mjs";
 // every exit reason and the trim path are hit many times (the generator prints the counts).
 const PARITY_SEED = 20261210;
 const PARITY_CASES = 240;
+const PARITY_KNOB_CASES = 240;  // extra cases run with meta.config knob overrides
 const HISTORY_BARS = 60;   // bars before entry, so SMA50/ATR exist at entry (some cases cut this)
 const MAX_HOLD_BARS = 40;  // bars after the entry session
 
@@ -92,14 +93,38 @@ function main() {
   for (let i = 0; i < PARITY_CASES; i++) {
     const c = makeCase(rnd, `case_${String(i).padStart(3, "0")}`);
     if (c.stop >= c.fill) continue;
+    cases.push(record(c));
+  }
+  // Knob cases (ENGINE-20SMA-TAIL): same paths, per-position meta.config overrides. Appended AFTER the
+  // default cases so those stay byte-identical. Cycles PRE_WIDEN_TRAIL "none", TWO_CLOSE_EXIT 999, both.
+  const KNOB_CONFIGS = [
+    { PRE_WIDEN_TRAIL: "none" },
+    { TWO_CLOSE_EXIT: 999 },
+    { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" },
+  ];
+  for (let i = 0; i < PARITY_KNOB_CASES; i++) {
+    const c = makeCase(rnd, `knob_${String(i).padStart(3, "0")}`);
+    if (c.stop >= c.fill) continue;
+    c.config = KNOB_CONFIGS[i % KNOB_CONFIGS.length];
+    cases.push(record(c));
+  }
+  writeOut(cases);
+}
+
+function record(c) {
+  {
     const e = foldEngine(c);
-    cases.push({
+    return {
       id: c.id, regime: c.regime, fill: c.fill, stop: c.stop,
+      ...(c.config ? { config: c.config } : {}),
       bars: c.bars.slice(0, e.exit_index + 1).map((b) => BAR_FIELDS.map((f) => b[f])),
       // Only the bars the engine can reach are kept (exit bar included).
       expected: { ...e, r: Math.round(e.r * 1e9) / 1e9 },
-    });
+    };
   }
+}
+
+function writeOut(cases) {
   const counts = {};
   let trimmed = 0;
   for (const c of cases) {

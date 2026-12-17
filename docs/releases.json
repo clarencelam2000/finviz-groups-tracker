@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.17.3",
+  "current": "2026.12.17.4",
   "releases": [
+    {
+      "version": "2026.12.17.4",
+      "date": "2026-12-17",
+      "title": "Positions: Top RS exit rules",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "Morning: \"I took it\" on a Top RS pick has a checkbox for Top RS exit rules (no 20SMA trail, no two-close exit), on by default.",
+        "Positions: a position logged with them shows \"Exit rules: Top RS\" in Details."
+      ]
+    },
     {
       "version": "2026.12.17.3",
       "date": "2026-12-17",
