@@ -869,3 +869,15 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Limits:** RS is as of the radar's close, a session old on a normal evening. Left out of the group
   scoreboard (`evaluate_picks.py`, `STOCK_LEVEL_BUCKETS`).
 - **User one-liner:** "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
+
+## Market state — SPY/QQQ uptrend + follow-through day (MARKET-STATE, 2026-12-17)
+- **Source:** `scripts/market_state.py` (Yahoo 2y daily bars, SPY and QQQ) → DERIVED `data/picks/market_state.json`, written by a `continue-on-error` step in `collect_picks.yml`. Constants `MS_*`, `FTD_*` (README § Configurable parameters).
+- **Uptrend:** close > EMA21, EMA21 > its value 5 sessions earlier, EMA21 > SMA50, SMA50 > its value 5 sessions earlier. All four parts are in the JSON.
+- **Follow-through day:** state machine none → correction (close ≥ `FTD_DD` 8% under the 252-session closing high; day 1 = the lowest close since) → ftd (day ≥ 4, close ≥ +1.25%, volume above the prior day; lasts 40 sessions, day 1 = the FTD day; a close under the rally low returns to correction) → post (window over, until a new closing high). Order of the checks per bar is in `ftd_state`.
+- **Display:** a facts-only Today line per index, no verdict colour.
+- **User one-liner:** "SPY and QQQ: whether each is in an uptrend, and where it stands in a follow-through day count after an 8% drop from its 52-week closing high."
+
+## Top RS chip — U&R prior low (TREND-PICKS, 2026-12-17)
+- **Source:** `price_history.trend_read` on the picks run's 1y pull → DERIVED `data/picks/trend_latest.json` (`TREND_*`). `uar_pdl` = last low < prior bar's low and last close > prior low; `e9_up`/`e21_up` = EMA 9/21 above its value 5 sessions earlier; `stop_atr` = (close − low) ÷ ATR(14).
+- **Display:** a chip on `list_category = top_rs` Picks rows when `uar_pdl` is true; on Morning/pre-close `reclaim` cards (`reclaim_ref = prior_low`) of Top RS names, with the stop from the live price and low. Neutral colour, facts only.
+- **User one-liner:** "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR."

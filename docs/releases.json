@@ -10,7 +10,9 @@
       "notes": [
         "Picks: a new Top RS bucket adds the 20 highest-RS stocks the radar tracks, whatever group they sit in.",
         "Picks: before, a stock reached Picks only if its industry was one of the 27 selected groups.",
-        "Picks: Top RS names get the same columns, Focus score, chips and levels as every pick; filter them in Filters → Bucket."
+        "Picks: Top RS names get the same columns, Focus score, chips and levels as every pick; filter them in Filters → Bucket.",
+        "Today: SPY and QQQ uptrend (yes/no) and the follow-through day count after an 8% drop; facts only, definitions in the Guide.",
+        "Picks and Morning: Top RS names that undercut and rallied the prior low show a chip with 9/21 EMA direction and stop distance in ATR."
       ]
     },
     {
