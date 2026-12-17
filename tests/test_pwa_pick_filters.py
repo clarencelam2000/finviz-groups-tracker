@@ -25,7 +25,10 @@ const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new 
 const state = { taxonomy: JSON.parse(process.argv[2]).taxonomy || null };
 const _rmvp = JSON.parse(process.argv[2]).rmvp || {};
 const rmvpFor = t => (t in _rmvp ? { date: '2026-12-15', levels: _rmvp[t] } : null);
+const _radar = JSON.parse(process.argv[2]).radar || {};
+const pickRadarName = t => _radar[t] || null;
 const [passes, norm, count] = eval(
+    grab('    // ── SCREEN core', '    // ── end SCREEN core') +
     grab('function rmvpFilterDist', '    // Pick row chip') +
     grab('function _pPct', 'function _pCapB').replace(/\n    function _pCapB[\s\S]*/, '')
   + grab('const LAUNCH_NEAR_HIGH_PCT', '// ── Guide')
@@ -53,8 +56,8 @@ ROW = {"Price": "100", "Avg Volume": "2.00M", "Volatility M": "4.00%", "ATR": "3
        "atr_ext_50": "1.6"}
 
 
-def _run(cases, filters, rmvp=None):
-    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters, "rmvp": rmvp or {}})],
+def _run(cases, filters, rmvp=None, radar=None):
+    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters, "rmvp": rmvp or {}, "radar": radar or {}})],
                          capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
 
@@ -118,8 +121,8 @@ def test_groups_combine_with_and():
 
 def test_normalize_drops_bad_values_and_unknown_chips():
     n = _run({}, {})["__norm"]
-    assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "maxExt20": None,
-                 "maxExt50": None, "minFocus": None, "priceMin": None, "priceMax": None,
+    assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "ext": {}, "rr": {},
+                 "lists": [], "minFocus": None, "priceMin": None, "priceMax": None,
                  "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"],
                  "rsl": [], "minVsSpy": None, "vsSpyTf": "month", "rmvpMaxAtr": None, "rmvpSide": "any", "rmvpEma21": False}
 
@@ -146,8 +149,8 @@ def test_earnings_hides_names_reporting_within_n_days():
 
 def test_max_atr_distance_from_20ma_and_50ma():
     # Raw row (no overlay): derived from Price/SMA%/ATR. 20MA ext ~0.2, 50MA ext ~1.6.
-    f = {"20ok": {"maxExt20": 1}, "20tight": {"maxExt20": 0.1}, "50ok": {"maxExt50": 2},
-         "50tight": {"maxExt50": 1.5}}
+    f = {"20ok": {"ext": {"s20": {"max": 1}}}, "20tight": {"ext": {"s20": {"max": 0.1}}},
+         "50ok": {"ext": {"s50": {"max": 2}}}, "50tight": {"ext": {"s50": {"max": 1.5}}}}
     out = _run({k: {"row": ROW, "f": k} for k in f}, f)
     assert out["20ok"]["pass"] and out["50ok"]["pass"]
     assert not out["20tight"]["pass"] and not out["50tight"]["pass"]
@@ -156,6 +159,59 @@ def test_max_atr_distance_from_20ma_and_50ma():
     out = _run({"hod": {"row": hod, "f": "20ok"}, "missing": {"row": {"Price": "10"}, "f": "50ok"}}, f)
     assert not out["hod"]["pass"]
     assert not out["missing"]["pass"], "unknown distance can't confirm the cap -> hidden"
+
+
+def test_saved_max_ext_moves_to_the_sma_max_in_atr():
+    out = _run({"old": {"row": ROW, "f": "old"}, "tight": {"row": ROW, "f": "tight"}},
+               {"old": {"maxExt20": 1, "maxExt50": 2}, "tight": {"maxExt50": 1.5}})
+    assert out["old"] == {"pass": True, "active": 2}
+    assert out["tight"]["pass"] is False
+
+
+def test_ext_min_max_and_percent_on_the_smas():
+    # 50 SMA = 100 / 1.05 = 95.24 -> +5.0 % and (100 - 95.24) / 3 = 1.59 ATR above it.
+    f = {"band": {"ext": {"s50": {"min": 1, "max": 2}}}, "above2": {"ext": {"s50": {"min": 2}}},
+         "pct_ok": {"ext": {"s50": {"min": 4.9, "max": 5.1, "unit": "pct"}}},
+         "pct_low": {"ext": {"s50": {"max": 4, "unit": "pct"}}},
+         "below": {"ext": {"s20": {"max": -0.1}}}}
+    out = _run({k: {"row": ROW, "f": k} for k in f}, f)
+    assert out["band"]["pass"] and out["pct_ok"]["pass"]
+    assert not out["above2"]["pass"] and not out["pct_low"]["pass"]
+    assert not out["below"]["pass"], "20 SMA sits below the price, so 'at least 0.1 ATR below' fails"
+
+
+def test_ema_distance_reads_the_radar_levels():
+    radar = {"AAA": {"e21": 96, "e9": 99, "atr": 2.5, "c": 100}}
+    row = dict(ROW, Ticker="AAA")              # Finviz ATR 3 wins over the radar's 2.5
+    f = {"e21_atr": {"ext": {"e21": {"min": 1.3, "max": 1.4}}},      # (100 - 96) / 3 = 1.33
+         "e21_pct": {"ext": {"e21": {"min": 4.1, "max": 4.2, "unit": "pct"}}},   # 4.17 %
+         "e9_tight": {"ext": {"e9": {"max": 0.4}}}, "e9_far": {"ext": {"e9": {"min": 1}}}}
+    out = _run({k: {"row": row, "f": k} for k in f}
+               | {"nor": {"row": dict(ROW, Ticker="ZZZ"), "f": "e21_atr"}}, f, radar=radar)
+    assert out["e21_atr"]["pass"] and out["e21_pct"]["pass"] and out["e9_tight"]["pass"]
+    assert not out["e9_far"]["pass"]
+    assert not out["nor"]["pass"], "not in the radar -> no 21 EMA level -> hidden"
+    # Overlaid row: its basis price (P) is what's measured.
+    hod = dict(row, P=104.5)
+    out = _run({"hod": {"row": hod, "f": "e21_atr"}}, f, radar=radar)
+    assert not out["hod"]["pass"]
+
+
+def test_radar_ranges_and_lists():
+    radar = {"AAA": {"rs": 91, "tt": 8, "tts": 3, "rsl": 0, "r3": 5.2, "r10": 12, "vr": 2.4, "list": "L"},
+             "BBB": {"rs": 60, "tt": 5, "tts": None, "rsl": -7.5, "r3": -1, "r10": 2, "vr": 0.8, "list": "G"}}
+    a, b = dict(ROW, Ticker="AAA"), dict(ROW, Ticker="BBB")
+    f = {"rs85": {"rr": {"rs": {"min": 85}}}, "fresh": {"rr": {"tts": {"max": 5}}},
+         "rsl5": {"rr": {"rsloff": {"max": 5}}}, "lead": {"lists": ["L", "M"]},
+         "vol": {"rr": {"vr": {"min": 2}, "r3": {"min": 4, "max": 6}}}}
+    cases = {f"{t}_{k}": {"row": a if t == "a" else b, "f": k} for k in f for t in "ab"}
+    out = _run(cases, f, radar=radar)
+    for k in f:
+        assert out[f"a_{k}"]["pass"], k
+        assert not out[f"b_{k}"]["pass"], k
+    assert out["a_vol"]["active"] == 2
+    out = _run({"none": {"row": dict(ROW, Ticker="ZZZ"), "f": "lead"}}, f, radar=radar)
+    assert not out["none"]["pass"], "not in the radar -> hidden while a radar filter is on"
 
 
 def test_min_focus_score():
@@ -242,7 +298,7 @@ const grab = (start, end) => { const i = s.indexOf(start); const j = s.indexOf(e
 const store = {};
 const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 const state = { taxonomy: null, pickFilters: null };
-eval(grab('const PICK_FILTERS_KEY', '    function rerenderPickFilterTabs')
+eval(grab('    // ── SCREEN core', '    // ── end SCREEN core') + grab('const PICK_FILTERS_KEY', '    function rerenderPickFilterTabs')
      + ';globalThis.__api = { norm: normalizePickFilters, load: loadPickFilters, save: savePickFilters, KEY: PICK_FILTERS_KEY };');
 const { norm, load, save, KEY } = globalThis.__api;
 state.pickFilters = norm({ group: 'Semiconductors', priceMin: 20 });
@@ -268,7 +324,7 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (a, b) => { const i = s.indexOf(a); const j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error(a); return s.slice(i, j); };
 const state = { pickFilters: null };
-const [norm, label] = eval(grab('const PICK_FILTER_CHIPS', '    // A pick\'s industry group')
+const [norm, label] = eval(grab('    // ── SCREEN core', '    // ── end SCREEN core') + grab('const PICK_FILTER_CHIPS', '    // A pick\'s industry group')
   + grab('function pickSectionCount', '    function pickFilterChipCounts')
   + ';[normalizePickFilters, pickSectionCount]');
 const out = [];

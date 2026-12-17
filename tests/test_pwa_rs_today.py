@@ -29,6 +29,7 @@ const state = { taxonomy: null };
 const RSL = input.rsl || {};
 const pickRsLine = t => RSL[t] || null;
 const [passes, norm, count, vs, vsRow, PICK_FILTER_RSL, multi] = eval(
+    grab('    // ── SCREEN core', '    // ── end SCREEN core') +
     grab('function _pPct', 'function _pCapB').replace(/\n    function _pCapB[\s\S]*/, '')
   + grab('const LAUNCH_NEAR_HIGH_PCT', '// ── Guide')
   + grab('function launchIsTight', '    function _pCapB')
