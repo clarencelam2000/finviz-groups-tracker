@@ -134,7 +134,8 @@ def test_guide_one_liners_match_metrics_md():
 RELEASE_TITLE_MAX = 60       # chars; one line on a phone
 RELEASE_NOTES_MAX = 6        # bullets per entry
 RELEASE_NOTE_MAX = 140       # chars per bullet; about two lines on a phone
-RELEASES_PER_DATE_MAX = 2    # same-day changes fold into one entry (2 = a feature + a fix-up)
+RELEASES_PER_DATE_MAX = 2    # entries per date before every older one that day must be full
+                             # (RELEASE_NOTES_MAX bullets); a full entry never blocks a PR
 GUIDE_ONELINER_MAX = 170     # chars; shown on the closed row, clamped to 2 lines
 GUIDE_DETAIL_ITEMS_MAX = 3   # bullets in an opened Guide entry
 GUIDE_DETAIL_CHARS_MAX = 420 # chars across those bullets
@@ -155,10 +156,16 @@ def test_release_entries_stay_short():
 
 
 def test_same_day_changes_share_an_entry():
-    from collections import Counter
-    per_date = Counter(r["date"] for r in _releases())
-    over = {d: c for d, c in per_date.items() if c > RELEASES_PER_DATE_MAX}
-    assert not over, f"fold same-day changes into one entry (add a bullet, bump its version): {over}"
+    # Past RELEASES_PER_DATE_MAX entries on one date, a new entry is allowed only once the
+    # one before it is full: every entry on that date except the newest has RELEASE_NOTES_MAX.
+    from collections import defaultdict
+    by_date = defaultdict(list)
+    for r in _releases():  # newest first
+        by_date[r["date"]].append(r)
+    bad = {d: [r["version"] for r in rs[1:] if len(r["notes"]) < RELEASE_NOTES_MAX]
+           for d, rs in by_date.items() if len(rs) > RELEASES_PER_DATE_MAX}
+    bad = {d: v for d, v in bad.items() if v}
+    assert not bad, f"fold into the newest same-day entry until it has {RELEASE_NOTES_MAX} bullets: {bad}"
 
 
 # Lead words that are deliberately not tabs (render as plain text). Add here when needed.

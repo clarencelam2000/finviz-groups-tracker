@@ -830,7 +830,8 @@ to 1,400 characters. Copy is for a trader glancing at a phone, not a changelog f
 - **New entry** only for a new view, tab, chip, filter, bucket or alert, or a change to how a
   number is computed or what a label means. Everything else (fixes, renames, layout, copy,
   a moved button) **folds into the newest entry** if it's from the last 7 days: add one bullet,
-  set that entry's `version`/`date` to today. Max 2 entries per date (test).
+  set that entry's `version`/`date` to today. Up to 2 entries per date; past that, start another
+  only once the newest is full (6 bullets) — a full entry never blocks a PR (test, owner 2026-12-17).
 - **Title** ≤ 60 chars, names the thing: "Rotation map on vs Mkt", not "Improvements".
 - **Bullets** ≤ 6 per entry, ≤ 140 chars each (test). One fact per bullet: what you'll see and
   where. Start with a tab name and colon (`"Picks: ..."`, labels in `RELEASE_NOTE_TABS`) and
