@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.17.6",
+  "current": "2026.12.17.7",
   "releases": [
+    {
+      "version": "2026.12.17.7",
+      "date": "2026-12-17",
+      "title": "Premarket, live and after-hours prices",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Picks: rows show a Pre or AH move of 1% or more; the levels sheet has an Ext column; the market strip adds SPY/QQQ.",
+        "Morning: an Ext hours read lists Focus names, watchlist and positions with move and vs trigger in ATRs.",
+        "Lookup: This stock shows the premarket, live or after-hours price and move.",
+        "Positions: each card shows that price with R and ATRs over your stop.",
+        "Prices refresh every 3 minutes at most while the app is open."
+      ]
+    },
     {
       "version": "2026.12.17.6",
       "date": "2026-12-17",

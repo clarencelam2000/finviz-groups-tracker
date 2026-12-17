@@ -725,7 +725,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   today's regular close (`regularMarketPrice` once settled, else the last regular bar). Vs trig = (last − pick-day High) / ATR.
   Fetched only weekdays 04:00–09:30 ET and after 16:00 ET (weekends: Friday's after hours).
 - **Signals:** none; facts only. Yahoo reports volume 0 on extended bars, so no volume is shown.
-- **User one-liner:** "Premarket (4:00–9:30 AM ET) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close. Shown on Picks, the levels sheet and Morning."
+- **Live (EXT-LIVE, 2026-12-17):** Lookup "This stock" and Positions cards also fetch during regular hours: last regular
+  bar vs the prior close. Positions add R = (last − entry) / (entry − initial stop) and ATRs over the current stop (Finviz ATR
+  from the held scrape). Premarket % uses `regularMarketPrice` as the prior close when it predates today's open (Yahoo's
+  `chartPreviousClose` is two sessions back then, EXT-PREV). Yahoo is asked for a symbol at most once per 3 min per
+  Cloudflare location (per-symbol cache) and not at all for 5 min after a 429 (EXT-GUARD).
+- **User one-liner:** "Premarket (4:00–9:30 AM ET), live (regular hours, Lookup and Positions) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close."
 
 ## ariel_match (Ariel Hernandez swing-match — PWA Picks tab, Phase 4)
 - **Source:** PWA-computed (`arielMatch()` in `docs/index.html`). Fully client-side — derived

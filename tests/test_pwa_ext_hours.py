@@ -31,10 +31,17 @@ const src = 'const window = {}; const state = {};'
   + grab('    function _pF(v)', '    // ──')
   + grab('    // ── Extended hours (EXT-HOURS', '    // Fetch reads for tickers')
   + grab('    // Pure: rows for the Ext view', '    function extViewHtml()')
-  + ';({etClock, extWindow, extRead, extVsTrigger, extRows})';
+  + grab('    function posDerive(p)', '    // CHART-FLIP-MORE')
+  + grab('    function fmtPerSh(v)', '\n') + '\n'
+  + grab('    // A cached read is shown only', '    function extChipHtml')
+  + grab('    // EXT-LOOKUP / EXT-POS', '    function extLineHtml')
+  + ';({etClock, extWindow, extRead, extVsTrigger, extRows, '
+  + 'extLine: (q, pos, now) => { _ext.X = { q, at: 0 }; const D = Date; const t = new D(now); Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(t); } }; '
+  + 'const out = extLineInner("X", pos).replace(/<[^>]+>/g, ""); Date = D; return out; }})';
 const fns = eval(src);
 const [fn, args] = JSON.parse(process.argv[2]);
 if (fn === 'etClock' || fn === 'extWindow') args[0] = new Date(args[0]);
+const escapeHtml = x => String(x);
 const out = fns[fn](...args);
 console.log(JSON.stringify(out === undefined ? null : out));
 """
@@ -76,7 +83,9 @@ def test_ext_read_picks_the_session_part():
     post = _run("extRead", _q("post"))
     assert post["label"] == "AH" and post["last"] == 99.96 and post["base"] == 102
     assert _run("extRead", _q("closed"))["label"] == "AH"           # overnight / weekend
-    assert _run("extRead", _q("regular")) is None
+    assert _run("extRead", _q("regular")) is None                   # no regular part sent
+    live = _run("extRead", _q("regular", reg={"last": 103, "high": 104, "low": 99, "time": 3, "chg": 3.0}))
+    assert live["kind"] == "live" and live["label"] == "Live" and live["base"] == 100
     assert _run("extRead", _q("pre", pre=None)) is None
     assert _run("extRead", _q("post", post={"last": 1, "chg": None})) is None
     assert _run("extRead", {"error": "bad_symbol"}) is None
@@ -158,16 +167,84 @@ def test_after_hours_chip_levels_column_and_morning_view():
             page.evaluate("__setPicksView('focus')")
             page.wait_for_selector("#picks-list .ext-chip")
             chips = page.eval_on_selector_all("#picks-list .ext-chip", "els => els.map(e => e.textContent)")
-            assert chips == ["AH -2.5%"], chips                 # only |move| >= 1% gets a chip
+            assert chips == ["AH \u22122.5%"], chips                 # only |move| >= 1% gets a chip
             anet = page.locator("#pick-levels tr", has_text="ANET").first.text_content()
-            assert "-2.5%" in anet
+            assert "\u22122.5%" in anet
             assert all(len(parse_qs(urlparse(u).query)["t"][0].split(",")) <= 20 for u in calls)
 
             page.click("[data-tab='morning']")
             page.evaluate("__setMorningView('ext')")
             page.wait_for_selector("#ext-view .ext-sym")
             view = page.inner_text("#ext-view")
-            assert "ANET" in view and "-2.5%" in view
+            assert "ANET" in view and "\u22122.5%" in view
+            assert not errors, errors
+            b.close()
+    finally:
+        server.terminate()
+
+
+def test_ext_window_live_only_when_asked():
+    assert _run("extWindow", "2026-12-15T15:00:00Z") is None          # 10:00 ET, Picks/Morning
+    assert _run("extWindow", "2026-12-15T15:00:00Z", True) == "live"  # Lookup / Positions
+    assert _run("extWindow", "2026-12-15T21:00:00Z", True) == "post"
+    assert _run("extWindow", "2026-12-19T15:00:00Z", True) == "post"  # Saturday: never live
+
+
+def test_ext_line_for_a_position():
+    """EXT-POS: the card line reads the print in R (vs entry / initial stop) and ATR over the stop."""
+    q = _q("regular", reg={"last": 112, "high": 113, "low": 108, "time": 1797355800, "chg": 12.0})
+    pos = {"entry_price": "100", "initial_stop": "95", "current_stop": "104", "remaining_qty": 10,
+           "initial_qty": 10, "last_raw": json.dumps({"ATR": "4"}), "trade_id": "t1"}
+    line = _run("extLine", q, pos, "2026-12-15T16:00:00Z")
+    assert "Live" in line and "112.00" in line and "+12.0%" in line
+    assert "+2.4R" in line and "2.0 ATR over stop" in line
+    below = _run("extLine", _q("regular", reg={"last": 103, "high": 1, "low": 1, "time": 1, "chg": 3.0}), pos, "2026-12-15T16:00:00Z")
+    assert "below stop $104.00" in below
+    assert _run("extLine", q, None, "2026-12-15T16:00:00Z").startswith("Live")
+    # regular-hours read is not shown after the close (window is post, read is live)
+    assert _run("extLine", q, pos, "2026-12-15T22:00:00Z") == ""
+
+
+def test_lookup_shows_live_line_in_regular_hours():
+    """EXT-LIVE / EXT-LOOKUP: at 11:00 ET a ticker lookup shows the live print, patched in place."""
+    server = start_static_server(ROOT / "docs")
+    papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
+    calls = []
+    try:
+        with sync_playwright() as p:
+            b = p.chromium.launch(headless=True)
+            page = b.new_page(viewport={"width": 390, "height": 844})
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.route("**/raw.githubusercontent.com/**", lambda r: r.fulfill(status=404))
+            page.route("**/cdn.tailwindcss.com/**", lambda r: r.fulfill(body="/* stub */", content_type="application/javascript"))
+            page.route("**/cdnjs.cloudflare.com/**", lambda r: r.fulfill(body=papaparse_js, content_type="application/javascript"))
+            page.route("**/workers.dev/**", lambda r: r.fulfill(status=404))
+            page.route(lambda u: "workers.dev/lookup?" in u, lambda r: r.fulfill(
+                body=json.dumps({"symbol": "ANET", "company_name": "Arista Networks", "finviz_sector": "Technology",
+                                 "finviz_industry": "Computer Hardware"}),
+                content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}))
+
+            def ext(route):
+                calls.append(route.request.url)
+                ts = parse_qs(urlparse(route.request.url).query)["t"][0].split(",")
+                q = {t: {"date": "2026-12-15", "session": "regular", "prevClose": 100, "regClose": 103,
+                         "pre": None, "post": None,
+                         "reg": {"last": 103, "high": 104, "low": 99, "vol": None, "time": 1797357600, "chg": 3.0}} for t in ts}
+                route.fulfill(body=json.dumps({"quotes": q}), content_type="application/json",
+                              headers={"Access-Control-Allow-Origin": "*"})
+            page.route(lambda u: "workers.dev/ext?" in u, ext)
+            page.route("**/snapshots.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+            page.route("**/deltas.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
+            page.add_init_script("try { localStorage.setItem('fvt_intro_seen_v3','true'); } catch(e){}")
+            page.add_init_script(_CLOCK.replace("D.UTC(2026, 11, 15, 22, 30)", "D.UTC(2026, 11, 15, 16, 0)"))
+            page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded")
+            wait_app_ready(page)
+            page.evaluate("__lookupSym('ANET')")
+            page.wait_for_selector("#lookup-setup .ext-line:has-text('Live')")
+            line = page.inner_text("#lookup-setup .ext-line")
+            assert "103.00" in line and "+3.0%" in line, line
+            assert any("ANET" in u for u in calls)
             assert not errors, errors
             b.close()
     finally:

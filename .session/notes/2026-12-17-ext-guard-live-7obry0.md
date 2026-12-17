@@ -1,0 +1,20 @@
+## 2026-12-17 — EXT-HOURS review fixes, Yahoo guardrails, live prices on Lookup + Positions
+
+**Status:** pushed onto PR #570 (owner asked for fixes on 570 directly). Owner merge tier (`docs/` + `worker/`). After merge: `curl "https://finviz-ticker-lookup.salmonbaby8.workers.dev/ext?t=SPY,QQQ"` and check the worker log line `/ext` shows `cache_hits` on a second call.
+
+**Review findings (deep review 2026-12-16, all checked on live Yahoo):**
+- EXT-OVERNIGHT: from 00:00 ET Yahoo reports the next day's `currentTradingPeriod` while the bars are still the last session's → every read was blank 00:00–04:00 (and very likely weekends). Fixed: periods shifted back by whole days to the last bar's day.
+- EXT-CLOSE-PRINT: Yahoo emits a 16:00 bar at the closing price → "AH +0.0%" on names with no after-hours trades. Skipped when it equals the close.
+- EXT-PREV (found 2026-12-17 08:47 ET): before the open `chartPreviousClose` is the close two sessions back (NVDA 119.22 vs yesterday 123.28) → premarket % was a 2-day move (+8.3% shown, real +4.8%). Uses `regularMarketPrice` when it predates the open.
+- EXT-NO-BARS: no trades yet = no `timestamp` key → was "—" error; now an empty read ("no trades").
+- EXT-TICK: "refreshed every few minutes" was not true (no timer). Now a 60 s visible-only tick re-runs the open tab's read (each ticker still ≥ 3 min apart).
+
+**Guardrails (EXT-GUARD):** worker caches each SYMBOL 180 s (not the batch), so Yahoo sees a symbol at most once per 3 min per Cloudflare location whatever tabs/reloads/chunks; 429 → 5 min cooldown marker, no Yahoo calls; ≤6 fetches in flight; transient errors never cached + `no-store`; log line with cache_hits/yahoo_calls.
+
+**New (EXT-LIVE / EXT-LOOKUP / EXT-POS):** worker returns a `reg` part (regular-session latest print vs prior close). Lookup "This stock" and each live Positions card show one line: Pre / Live / AH price, %, time; positions add R (vs entry / initial stop) and ATRs over the current stop (Finviz ATR from `last_raw`). Patched in place, never re-renders a card. Picks/Morning stay extended-hours only (Picks would be ~95 symbols live).
+
+**Decided myself:** live prices only on Lookup + Positions (small symbol sets); "once every 3 minutes" read as per symbol, enforced server-side; release = new entry 2026.12.17.7 (the PR's folded 12.16.1 bullets were lost in the merge with default; re-stated there), sw v181.
+
+**Tests:** worker vitest 90 passed; `tests/test_pwa_ext_hours.py` 8 (6 Node + 2 Playwright, new Lookup live test). Sandbox Playwright needs `PLAYWRIGHT_BROWSERS_PATH` with `-1259` → `-1243` symlinks.
+
+**Next / open:** MORNING-LIVE (live prints on Morning cards between the 10:05 and 15:30 reads) — idea, owner call; early-close days (Dec 24) show nothing 13:00–16:00 (EXT-EARLY-CLOSE, SPRINT).
