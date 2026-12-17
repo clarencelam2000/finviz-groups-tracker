@@ -41,6 +41,118 @@
       ]
     },
     {
+      "id": "chase3r",
+      "title": "Chasing 3R+ (round 5)",
+      "callout": "Over ten years 6/6 + 2 tiebreaks makes **+4.9R a trade**. Take out 2020 and it's **+1.5R**; 2022–26 alone **+1.8R**.",
+      "kpis": [
+        {
+          "label": "All 10 years",
+          "value": "+4.89R",
+          "sub": "429 trades, re-entries counted"
+        },
+        {
+          "label": "2020 alone",
+          "value": "+19.7R",
+          "sub": "80 trades"
+        },
+        {
+          "label": "2022–26",
+          "value": "+1.82R",
+          "sub": "no defensible rule got past ~+1.8R"
+        },
+        {
+          "label": "Searched rules, next year",
+          "value": "+0.07R",
+          "sub": "walk-forward, 2,008 trades"
+        }
+      ],
+      "paras": [
+        "Re-entries in a stock you already hold count as their own trades here (49% of these trades).",
+        "A computer search over ~60 features found +7R to +11R rules, but they were __crypto miners under $20__. Re-run each year on earlier years only, its picks made +0.07R the next year: worse than plain 6/6."
+      ],
+      "chart": {
+        "type": "bar",
+        "title": "Same trades, different exits (R per trade)",
+        "labels": [
+          "50SMA close",
+          "21EMA close",
+          "21EMA → 50SMA at +5R",
+          "+ breakeven at 1R",
+          "9EMA → 50SMA at +5R"
+        ],
+        "values": [
+          4.86,
+          2.35,
+          4.89,
+          3.81,
+          3.87
+        ],
+        "series2": [
+          1.46,
+          1.25,
+          1.49,
+          1.34,
+          1.45
+        ],
+        "labels2": [
+          "all years",
+          "without 2020"
+        ],
+        "unit": "R"
+      },
+      "table": {
+        "cols": [
+          "Exit",
+          "R/trade",
+          "Win %",
+          "Worst year",
+          "Years +"
+        ],
+        "rows": [
+          [
+            "close < 50SMA",
+            "+4.86",
+            "22.8",
+            "−0.96",
+            "6/9"
+          ],
+          [
+            "close < 21EMA",
+            "+2.35",
+            "28.4",
+            "−0.66",
+            "8/9"
+          ],
+          [
+            "21EMA until +5R, then 50SMA",
+            "+4.89",
+            "24.9",
+            "−0.66",
+            "6/9"
+          ],
+          [
+            "same + breakeven at +1R",
+            "+3.81",
+            "18.4",
+            "−0.52",
+            "5/9"
+          ]
+        ],
+        "tone_cols": [
+          1,
+          3
+        ],
+        "bold_rows": [
+          2
+        ],
+        "caption": "Skipping trades after a losing run (equity-curve gate) didn't help: the skipped trades did as well as the kept ones."
+      },
+      "notes": [
+        "3 of 4 trades lose (median −1.03R); 11% make 10R+. The R comes from the tail.",
+        "Notes: knowledge/rs-lab-round5-3r-2026-12.md."
+      ]
+    },
+    {
       "id": "market",
       "title": "The market you're buying into",
       "callout": "**FTD only** (a follow-through, no uptrend, indexes under the 50SMA) was the worst market for the whole list: **−0.36R**, both halves.",

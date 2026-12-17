@@ -146,3 +146,13 @@ Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
   study too (an earlier draft had lumped it in: −0.31R → −0.36R).
 - Next: after tonight's picks run check `trend_latest.json` has `adr20_pct`/`tts`/`top_rs_days20`, `market_state.json`
   has `groups`, and Picks shows up to 30 Top RS rows with the pill + tiebreaks.
+
+### 2026-12-17 (round 5: hill climbing for 3R+)
+- Owner: keep climbing for 3R+; re-entries in a held name count (managed independently).
+- `knowledge/rs-lab-round5-3r-2026-12.md`, ledger rows 74–79, Lab section `chase3r`. 6/6 + 2 tiebreaks with
+  re-entries: +4.86R (429), but 2020 = +19.7R on 80 trades; without 2020 +1.46R, 2022–26 +1.79R.
+- Beam search (r5_hill/hill2) reached +7–11R in-sample (crypto miners under $20); walk-forward of the search
+  2021–26: +0.07R pooled. Second search to fail walk-forward (round 4 was the first).
+- Exits (r5_mgmt, re-simulated on bars): 21EMA → 50SMA at +5R = +4.89R, worst year −0.66R (vs −0.96R);
+  breakeven at 1R and 250-day holds both cost R. Equity-curve gate (r5_gate): noise.
+- SPRINT: TOP-RS-EXIT-SWITCH (owner decision). No app code change.

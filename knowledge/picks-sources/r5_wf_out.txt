@@ -1,0 +1,7 @@
+2021 [] r train -9.00 | test n 693 R -0.88 cap20 -0.90 | year's 6/6 -0.79 n 35
+2022 [] r train -9.00 | test n 469 R -0.61 cap20 -0.87 | year's 6/6 -0.98 n 6
+2023 [] r train -9.00 | test n 805 R +0.88 cap20 -0.11 | year's 6/6 +3.64 n 63
+2024 ['exit e21', 'atr_pct<=3.152', 'tt_streak<=44', 'stop_pct>=0.9336', 'price<=277'] r_e21 train +2.91 | test n 3 R -1.04 cap20 -1.04 | year's 6/6 +1.89 n 110
+2025 ['stop_pct>=4.595', 'price<=13.51', 'atr_pct<=15.67', 'ret20>=12.66'] r train +2.81 | test n 27 R +11.74 cap20 +2.45 | year's 6/6 +1.29 n 98
+2026 ['br_above50_chg10>=25.64', 'pts>=5', 'rsl_off>=-7.048', 'days_inN_of20<=16'] r train +2.75 | test n 11 R +1.58 cap20 +1.58 | year's 6/6 +0.23 n 116
+POOLED test n 2008 R 0.07 cap20 -0.52
