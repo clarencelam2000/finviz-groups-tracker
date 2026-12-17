@@ -17013,9 +17013,8 @@
     // ~15:30 ET only the morning file exists, so morning shows; once the pre-close file lands
     // it is the newer one and wins — matching "into the close" being the later decision point.
     function freshestSessionView() {
-      // EXT-HOURS: weekday 04:00–09:30 ET the newest session file is yesterday's; the live
-      // premarket read is the one that's about today.
-      if (extWindow() === 'pre') return 'ext';
+      // EXT-HOURS: no automatic switch to the Ext hours read in premarket (it made every Morning
+      // test depend on the wall clock); the pill carries a dot then instead (EXT-PILL-DOT).
       const m = (state.morningData || [])[0];
       const p = (state.preCloseData || [])[0];
       if (p && (!m || String(p.collected_at || '') >= String(m.collected_at || ''))) return 'preclose';
@@ -17105,7 +17104,7 @@
         const on = view === v;
         return `<button id="morning-toggle-${v}" class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningView('${v}')">${label}</button>`;
       };
-      const toggle = `<div class="flex items-center gap-1 mb-3"><span class="text-xs text-slate-500 mr-1">Read:</span>${seg('morning', 'Morning')}${seg('preclose', 'Pre-close')}${seg('ext', 'Ext hours')}</div>`;
+      const toggle = `<div class="flex items-center gap-1 mb-3"><span class="text-xs text-slate-500 mr-1">Read:</span>${seg('morning', 'Morning')}${seg('preclose', 'Pre-close')}${seg('ext', extWindow() === 'pre' && view !== 'ext' ? 'Ext hours <span class="text-emerald-400">●</span>' : 'Ext hours')}</div>`;
       if (view === 'ext') {
         el.innerHTML = toggle + marketStripFor('morning') + extViewHtml();
         el.querySelectorAll('.ext-sym').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
