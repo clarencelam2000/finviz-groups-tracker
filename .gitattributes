@@ -1,0 +1,9 @@
+# Merge drivers for the files every PR edits (MERGE-DRIVERS, 2026-12-16).
+# They only run in a clone that ran `python3 scripts/dev/merge_drivers.py install` (the cloud
+# SessionStart hook does); elsewhere git uses its normal text merge. See that script's docstring.
+*.md                merge=fvt-lines
+docs/releases.json  merge=fvt-releases
+docs/sw.js          merge=fvt-swcache
+# The notes pointer: a branch that still appends to it should conflict, so the entry moves to
+# its own file in .session/notes/ (NOTES-PER-PR) instead of being unioned back in.
+.session/session-notes.md  merge=text

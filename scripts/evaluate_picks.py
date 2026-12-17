@@ -46,6 +46,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from delta_config import RS_BENCHMARK_TICKER  # noqa: E402
+import picks_config as pc  # noqa: E402
 import picks_store  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,6 +86,11 @@ def load_selected_groups(picks_csv: Path = PICKS_CSV) -> pd.DataFrame:
     cols = ["pick_date", "group", "buckets", "selector_version"]
     df = picks_store.load_history_df(
         picks_csv, usecols=["date", "list_category", "selector_version", "group"])
+    if len(df) == 0:
+        return pd.DataFrame(columns=cols)
+    # Stock-level buckets (top_rs, v7) pick a STOCK, not its group: leave them out of this
+    # GROUP scoreboard so an industry isn't scored as "selected" because one member was.
+    df = df[~df["list_category"].isin(pc.STOCK_LEVEL_BUCKETS)]
     if len(df) == 0:
         return pd.DataFrame(columns=cols)
     grouped = (

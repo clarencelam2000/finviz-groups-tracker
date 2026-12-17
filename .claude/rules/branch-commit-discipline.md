@@ -16,7 +16,10 @@ git log --oneline HEAD ^origin/claude/elegant-babbage-hlxnfy    # commits you ha
 git log --oneline origin/claude/elegant-babbage-hlxnfy ^HEAD    # commits default has that you don't
 ```
 
-- Second command shows commits → rebase first: `git rebase origin/claude/elegant-babbage-hlxnfy`
+- Second command shows commits → bring them in: `python3 scripts/dev/merge_drivers.py sync`
+  (merges default with the repo's merge drivers and runs the release checks; OPS.md § 3b).
+  A plain `git rebase origin/claude/elegant-babbage-hlxnfy` also uses the drivers but skips
+  the checks and the identical-CACHE fix.
 - First command is empty → nothing new; work from here, no PR needed yet
 
 ---

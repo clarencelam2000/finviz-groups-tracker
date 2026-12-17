@@ -7,6 +7,10 @@ possible but has to be explicit:
 1. Release surface (CLAUDE.md § Cutting a release): a change to `docs/index.html` must ship in
    the same PR as a `docs/releases.json` entry and a `docs/sw.js` cache bump.
    Waiver label: `no-release` (housekeeping with no user-facing change).
+   Since MERGE-DRIVERS (2026-12-16) the bump must also sit ABOVE the base branch's tip: two PRs
+   that both bump CACHE v170 → v171 merge cleanly (git sees the same edit on both sides), so the
+   second ships with the number already live and phones keep the old cached app. Same for
+   releases.json `current` (the What's New dot).
 2. Ground-truth CSV schema (.claude/rules/data-pipeline.md): the header line of a ground-truth
    CSV must not change without the owner's approval. Waiver label: `schema-approved`.
 
@@ -16,6 +20,7 @@ Exit 0 = pass, 1 = a guard failed (messages printed as ::error:: annotations).
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -26,6 +31,9 @@ SCHEMA_APPROVED_LABEL = "schema-approved"
 
 RELEASE_TRIGGER = "docs/index.html"
 RELEASE_REQUIRED = ("docs/releases.json", "docs/sw.js")
+SW_PATH, RELEASES_PATH = "docs/sw.js", "docs/releases.json"
+# `const CACHE = 'finviz-v170';` — the number the service worker's cache name ends in.
+CACHE_NUM_RE = re.compile(r"^const CACHE = '[A-Za-z-]*?(\d+)';", re.M)
 
 # Ground-truth CSVs per .claude/rules/data-pipeline.md § Schema changes.
 GROUND_TRUTH_PATTERNS = [
@@ -55,6 +63,41 @@ def check_release_surface(changed: set[str], labels: set[str]) -> list[str]:
         f"and sw.js cache bump in the same PR, or add the '{NO_RELEASE_LABEL}' label if this "
         "change is not user-facing."
     ]
+
+
+def _version_key(v: str) -> tuple[int, ...]:
+    parts = [int(p) for p in v.split(".")]
+    return tuple(parts + [0] * (4 - len(parts)))
+
+
+def check_release_above_base(changed: set[str], labels: set[str], base_sw: str | None,
+                             head_sw: str | None, base_rel: str | None,
+                             head_rel: str | None) -> list[str]:
+    """Errors when the PR's CACHE / releases `current` don't sort above the base branch tip's."""
+    if RELEASE_TRIGGER not in changed or NO_RELEASE_LABEL in labels:
+        return []
+    errors = []
+    mb = CACHE_NUM_RE.search(base_sw or "")
+    mh = CACHE_NUM_RE.search(head_sw or "")
+    if mb and mh and int(mh.group(1)) <= int(mb.group(1)):
+        errors.append(
+            f"{SW_PATH}: CACHE ends in {mh.group(1)} but the base branch is already at "
+            f"{mb.group(1)} (another PR merged with that number). Set it to "
+            f"{int(mb.group(1)) + 1}, or phones keep the old cached app.")
+    try:
+        cb = json.loads(base_rel)["current"] if base_rel else None
+        ch = json.loads(head_rel)["current"] if head_rel else None
+    except (ValueError, KeyError, TypeError):
+        cb = ch = None  # malformed JSON fails test_guide_releases.py instead
+    try:
+        behind = bool(cb and ch and _version_key(ch) <= _version_key(cb))
+    except ValueError:
+        behind = False  # a malformed version fails test_guide_releases.py instead
+    if behind:
+        errors.append(
+            f"{RELEASES_PATH}: current {ch} does not sort above the base branch's {cb}; give "
+            "the newest entry a newer version so the What's New dot fires.")
+    return errors
 
 
 def check_schema(header_changes: dict[str, tuple[str | None, str]], labels: set[str]) -> list[str]:
@@ -92,6 +135,19 @@ def _header_at(ref: str | None, path: str) -> str | None:
         return None
 
 
+def _show(ref: str, path: str) -> str | None:
+    r = subprocess.run(["git", "show", f"{ref}:{path}"], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def _read(path: str) -> str | None:
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return None
+
+
 def collect_header_changes(base: str, changed: set[str]) -> dict[str, tuple[str | None, str]]:
     out: dict[str, tuple[str | None, str]] = {}
     base_files = set(_git("ls-tree", "-r", "--name-only", base, "data/").split())
@@ -122,6 +178,9 @@ def main(argv: list[str] | None = None) -> int:
     changed = set(_git("diff", "--name-only", merge_base, "HEAD").split())
 
     errors = check_release_surface(changed, labels)
+    errors += check_release_above_base(
+        changed, labels, _show(args.base, SW_PATH), _read(SW_PATH),
+        _show(args.base, RELEASES_PATH), _read(RELEASES_PATH))
     errors += check_schema(collect_header_changes(merge_base, changed), labels)
     for e in errors:
         print(f"::error::{e}")

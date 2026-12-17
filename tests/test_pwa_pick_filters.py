@@ -23,7 +23,17 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
 const state = { taxonomy: JSON.parse(process.argv[2]).taxonomy || null };
+const _rmvp = JSON.parse(process.argv[2]).rmvp || {};
+const rmvpFor = t => (t in _rmvp ? { date: '2026-12-15', levels: _rmvp[t] } : null);
+const _radar = JSON.parse(process.argv[2]).radar || {};
+const pickRadarName = t => _radar[t] || null;
+const _rdate = JSON.parse(process.argv[2]).radarDate || null;
+const pickRadarDate = () => _rdate;
+const NYSE_HOLIDAYS = new Set(['2026-12-25']);
+const isoLocalDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const [passes, norm, count] = eval(
+    grab('    // ── SCREEN core', '    // ── end SCREEN core') +
+    grab('function rmvpFilterDist', '    // Pick row chip') +
     grab('function _pPct', 'function _pCapB').replace(/\n    function _pCapB[\s\S]*/, '')
   + grab('const LAUNCH_NEAR_HIGH_PCT', '// ── Guide')
   + grab('function launchIsTight', '    function _pCapB')
@@ -50,8 +60,8 @@ ROW = {"Price": "100", "Avg Volume": "2.00M", "Volatility M": "4.00%", "ATR": "3
        "atr_ext_50": "1.6"}
 
 
-def _run(cases, filters):
-    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters})],
+def _run(cases, filters, rmvp=None, radar=None, radar_date=None):
+    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters, "rmvp": rmvp or {}, "radar": radar or {}, "radarDate": radar_date})],
                          capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
 
@@ -115,9 +125,10 @@ def test_groups_combine_with_and():
 
 def test_normalize_drops_bad_values_and_unknown_chips():
     n = _run({}, {})["__norm"]
-    assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "maxExt20": None,
-                 "maxExt50": None, "minFocus": None, "priceMin": None, "priceMax": None,
-                 "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"]}
+    assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "ext": {}, "rr": {},
+                 "lists": [], "minFocus": None, "priceMin": None, "priceMax": None,
+                 "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"],
+                 "rsl": [], "minVsSpy": None, "vsSpyTf": "month", "rmvpMaxAtr": None, "rmvpSide": "any", "rmvpEma21": False, "flags": []}
 
 
 def _earn_in(days):
@@ -142,8 +153,8 @@ def test_earnings_hides_names_reporting_within_n_days():
 
 def test_max_atr_distance_from_20ma_and_50ma():
     # Raw row (no overlay): derived from Price/SMA%/ATR. 20MA ext ~0.2, 50MA ext ~1.6.
-    f = {"20ok": {"maxExt20": 1}, "20tight": {"maxExt20": 0.1}, "50ok": {"maxExt50": 2},
-         "50tight": {"maxExt50": 1.5}}
+    f = {"20ok": {"ext": {"s20": {"max": 1}}}, "20tight": {"ext": {"s20": {"max": 0.1}}},
+         "50ok": {"ext": {"s50": {"max": 2}}}, "50tight": {"ext": {"s50": {"max": 1.5}}}}
     out = _run({k: {"row": ROW, "f": k} for k in f}, f)
     assert out["20ok"]["pass"] and out["50ok"]["pass"]
     assert not out["20tight"]["pass"] and not out["50tight"]["pass"]
@@ -152,6 +163,92 @@ def test_max_atr_distance_from_20ma_and_50ma():
     out = _run({"hod": {"row": hod, "f": "20ok"}, "missing": {"row": {"Price": "10"}, "f": "50ok"}}, f)
     assert not out["hod"]["pass"]
     assert not out["missing"]["pass"], "unknown distance can't confirm the cap -> hidden"
+
+
+def test_saved_max_ext_moves_to_the_sma_max_in_atr():
+    out = _run({"old": {"row": ROW, "f": "old"}, "tight": {"row": ROW, "f": "tight"}},
+               {"old": {"maxExt20": 1, "maxExt50": 2}, "tight": {"maxExt50": 1.5}})
+    assert out["old"] == {"pass": True, "active": 2}
+    assert out["tight"]["pass"] is False
+
+
+def test_ext_min_max_and_percent_on_the_smas():
+    # 50 SMA = 100 / 1.05 = 95.24 -> +5.0 % and (100 - 95.24) / 3 = 1.59 ATR above it.
+    f = {"band": {"ext": {"s50": {"min": 1, "max": 2}}}, "above2": {"ext": {"s50": {"min": 2}}},
+         "pct_ok": {"ext": {"s50": {"min": 4.9, "max": 5.1, "unit": "pct"}}},
+         "pct_low": {"ext": {"s50": {"max": 4, "unit": "pct"}}},
+         "below": {"ext": {"s20": {"max": -0.1}}}}
+    out = _run({k: {"row": ROW, "f": k} for k in f}, f)
+    assert out["band"]["pass"] and out["pct_ok"]["pass"]
+    assert not out["above2"]["pass"] and not out["pct_low"]["pass"]
+    assert not out["below"]["pass"], "20 SMA sits below the price, so 'at least 0.1 ATR below' fails"
+
+
+def test_ema_distance_reads_the_radar_levels():
+    radar = {"AAA": {"e21": 96, "e9": 99, "atr": 2.5, "c": 100}}
+    row = dict(ROW, Ticker="AAA")              # Finviz ATR 3 wins over the radar's 2.5
+    f = {"e21_atr": {"ext": {"e21": {"min": 1.3, "max": 1.4}}},      # (100 - 96) / 3 = 1.33
+         "e21_pct": {"ext": {"e21": {"min": 4.1, "max": 4.2, "unit": "pct"}}},   # 4.17 %
+         "e9_tight": {"ext": {"e9": {"max": 0.4}}}, "e9_far": {"ext": {"e9": {"min": 1}}}}
+    out = _run({k: {"row": row, "f": k} for k in f}
+               | {"nor": {"row": dict(ROW, Ticker="ZZZ"), "f": "e21_atr"}}, f, radar=radar)
+    assert out["e21_atr"]["pass"] and out["e21_pct"]["pass"] and out["e9_tight"]["pass"]
+    assert not out["e9_far"]["pass"]
+    assert not out["nor"]["pass"], "not in the radar -> no 21 EMA level -> hidden"
+    # Overlaid row: its basis price (P) is what's measured.
+    hod = dict(row, P=104.5)
+    out = _run({"hod": {"row": hod, "f": "e21_atr"}}, f, radar=radar)
+    assert not out["hod"]["pass"]
+
+
+def test_ema_rolls_one_session_forward_when_the_radar_is_a_day_older():
+    # 21 EMA 96 at the radar's 12/16 close; picks dated 12/17 at price 100, ATR 3.
+    # Rolled: 96 + 2/22 * (100 - 96) = 96.364 -> (100 - 96.364) / 3 = 1.21 ATR (unrolled: 1.33).
+    radar = {"AAA": {"e21": 96, "e9": 99, "s10": 97, "s200": 80, "atr": 2.5, "c": 100}}
+    f = {"rolled": {"ext": {"e21": {"min": 1.2, "max": 1.22}}},
+         "unrolled": {"ext": {"e21": {"min": 1.33, "max": 1.34}}},
+         "s10": {"ext": {"s10": {"min": 0.99, "max": 1.01}}},          # SMAs never roll: (100-97)/3
+         "s200": {"ext": {"s200": {"min": 24.9, "max": 25.1, "unit": "pct"}}}}
+    row = dict(ROW, Ticker="AAA", date="2026-12-17")
+    one = _run({k: {"row": row, "f": k} for k in f}, f, radar=radar, radar_date="2026-12-16")
+    assert one["rolled"]["pass"] and not one["unrolled"]["pass"]
+    assert one["s10"]["pass"] and one["s200"]["pass"]
+    same = _run({k: {"row": row, "f": k} for k in f}, f, radar=radar, radar_date="2026-12-17")
+    assert same["unrolled"]["pass"] and not same["rolled"]["pass"], "same date: no roll"
+    two = _run({k: {"row": row, "f": k} for k in f}, f, radar=radar, radar_date="2026-12-15")
+    assert two["unrolled"]["pass"], "two sessions old: one roll would be wrong, so none"
+    # Morning rows carry their session date in _pxDate; a weekend between counts as one session.
+    mon = dict(ROW, Ticker="AAA", _pxDate="2026-12-21", date="2026-12-18")
+    out = _run({"mon": {"row": mon, "f": "rolled"}}, f, radar=radar, radar_date="2026-12-18")
+    assert out["mon"]["pass"]
+
+
+def test_last_bar_flags_and_days_since_high():
+    radar = {"AAA": {"stk": 1, "ins": 1, "nr7": 0, "dh": 3}, "BBB": {"stk": 0, "ins": 1, "nr7": 1, "dh": None}}
+    a, b = dict(ROW, Ticker="AAA"), dict(ROW, Ticker="BBB")
+    f = {"stk_ins": {"flags": ["ins", "stk"]}, "nr7": {"flags": ["nr7"]}, "dh": {"rr": {"dh": {"max": 5}}}}
+    out = _run({f"{t}_{k}": {"row": a if t == "a" else b, "f": k} for k in f for t in "ab"}, f, radar=radar)
+    assert out["a_stk_ins"]["pass"] and not out["b_stk_ins"]["pass"], "all of the last-bar facts"
+    assert out["b_nr7"]["pass"] and not out["a_nr7"]["pass"]
+    assert out["a_dh"]["pass"] and not out["b_dh"]["pass"], "no year of prices -> no days-since -> hidden"
+    assert out["a_stk_ins"]["active"] == 1
+
+
+def test_radar_ranges_and_lists():
+    radar = {"AAA": {"rs": 91, "tt": 8, "tts": 3, "rsl": 0, "r3": 5.2, "r10": 12, "vr": 2.4, "list": "L"},
+             "BBB": {"rs": 60, "tt": 5, "tts": None, "rsl": -7.5, "r3": -1, "r10": 2, "vr": 0.8, "list": "G"}}
+    a, b = dict(ROW, Ticker="AAA"), dict(ROW, Ticker="BBB")
+    f = {"rs85": {"rr": {"rs": {"min": 85}}}, "fresh": {"rr": {"tts": {"max": 5}}},
+         "rsl5": {"rr": {"rsloff": {"max": 5}}}, "lead": {"lists": ["L", "M"]},
+         "vol": {"rr": {"vr": {"min": 2}, "r3": {"min": 4, "max": 6}}}}
+    cases = {f"{t}_{k}": {"row": a if t == "a" else b, "f": k} for k in f for t in "ab"}
+    out = _run(cases, f, radar=radar)
+    for k in f:
+        assert out[f"a_{k}"]["pass"], k
+        assert not out[f"b_{k}"]["pass"], k
+    assert out["a_vol"]["active"] == 2
+    out = _run({"none": {"row": dict(ROW, Ticker="ZZZ"), "f": "lead"}}, f, radar=radar)
+    assert not out["none"]["pass"], "not in the radar -> hidden while a radar filter is on"
 
 
 def test_min_focus_score():
@@ -238,7 +335,7 @@ const grab = (start, end) => { const i = s.indexOf(start); const j = s.indexOf(e
 const store = {};
 const localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
 const state = { taxonomy: null, pickFilters: null };
-eval(grab('const PICK_FILTERS_KEY', '    function rerenderPickFilterTabs')
+eval(grab('    // ── SCREEN core', '    // ── end SCREEN core') + grab('const PICK_FILTERS_KEY', '    function rerenderPickFilterTabs')
      + ';globalThis.__api = { norm: normalizePickFilters, load: loadPickFilters, save: savePickFilters, KEY: PICK_FILTERS_KEY };');
 const { norm, load, save, KEY } = globalThis.__api;
 state.pickFilters = norm({ group: 'Semiconductors', priceMin: 20 });
@@ -264,7 +361,7 @@ const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (a, b) => { const i = s.indexOf(a); const j = s.indexOf(b, i); if (i < 0 || j < 0) throw new Error(a); return s.slice(i, j); };
 const state = { pickFilters: null };
-const [norm, label] = eval(grab('const PICK_FILTER_CHIPS', '    // A pick\'s industry group')
+const [norm, label] = eval(grab('    // ── SCREEN core', '    // ── end SCREEN core') + grab('const PICK_FILTER_CHIPS', '    // A pick\'s industry group')
   + grab('function pickSectionCount', '    function pickFilterChipCounts')
   + ';[normalizePickFilters, pickSectionCount]');
 const out = [];
@@ -280,3 +377,43 @@ def test_section_count_label():
     res = subprocess.run(["node", "-e", _COUNT_HARNESS, str(INDEX)], capture_output=True, text=True, check=True)
     assert json.loads(res.stdout) == ["2 names", "1 name", "7",
                                       "1 of 2 names", "2 of 2 names", "0 of 1 name", "3 of 7"]
+
+
+# RMVP-FILTER (owner yes 2026-12-16): a live RMVP pivot within N ATR of the row's Price, on a side.
+# ROW: Price 100, ATR 3. AAA: pivot 101.5 (+0.5 ATR, above) and 97 (−1 ATR, below).
+def test_rmvp_filter_distance_and_side():
+    rmvp = {"AAA": [{"p": 101.5, "low": 98, "pct": 1.5, "atr": 0.5}, {"p": 97, "low": 94, "pct": -3, "atr": -1}],
+            "BBB": [], "CCC": [{"p": 110, "low": 104, "pct": 10, "atr": 3.3}]}
+    a = dict(ROW, Ticker="AAA")
+    f = {"any06": {"rmvpMaxAtr": 0.6}, "any04": {"rmvpMaxAtr": 0.4},
+         "under06": {"rmvpMaxAtr": 0.6, "rmvpSide": "under"}, "over06": {"rmvpMaxAtr": 0.6, "rmvpSide": "over"},
+         "over1": {"rmvpMaxAtr": 1, "rmvpSide": "over"}, "bad_side": {"rmvpMaxAtr": 0.6, "rmvpSide": "x"}}
+    out = _run({
+        "any06": {"row": a, "f": "any06"}, "any04": {"row": a, "f": "any04"},
+        "under06": {"row": a, "f": "under06"}, "over06": {"row": a, "f": "over06"},
+        "over1": {"row": a, "f": "over1"}, "bad_side": {"row": a, "f": "bad_side"},
+        "live_price": {"row": dict(a, Price="101.3"), "f": "any04"},   # 0.07 ATR under 101.5 live
+        "no_live_level": {"row": dict(ROW, Ticker="BBB"), "f": "any06"},
+        "no_read": {"row": dict(ROW, Ticker="ZZZ"), "f": "any06"},
+        "far": {"row": dict(ROW, Ticker="CCC"), "f": "any06"},
+        "stored_dist": {"row": dict(ROW, Ticker="AAA", Price="", ATR=""), "f": "under06"},
+    }, f, rmvp)
+    assert out["any06"] == {"pass": True, "active": 1}
+    assert not out["any04"]["pass"], "nearest pivot is 0.5 ATR away"
+    assert out["under06"]["pass"] and not out["over06"]["pass"] and out["over1"]["pass"]
+    assert out["bad_side"]["pass"], "an unknown side falls back to either side"
+    assert out["live_price"]["pass"], "distance is measured vs the row's (live) price"
+    assert not out["no_live_level"]["pass"] and not out["no_read"]["pass"] and not out["far"]["pass"]
+    assert out["stored_dist"]["pass"], "no price/ATR -> the stored EOD distance"
+
+
+def test_rmvp_filter_on_21ema_only():
+    rmvp = {"AAA": [{"p": 101.5, "low": 98, "pct": 1.5, "atr": 0.5},
+                    {"p": 102.4, "low": 99, "pct": 2.4, "atr": 0.8, "ema21": True}]}
+    a = dict(ROW, Ticker="AAA")
+    f = {"e06": {"rmvpMaxAtr": 0.6, "rmvpEma21": True}, "e1": {"rmvpMaxAtr": 1, "rmvpEma21": True},
+         "plain06": {"rmvpMaxAtr": 0.6}, "e_only": {"rmvpEma21": True}}
+    out = _run({k: {"row": a, "f": k} for k in f}, f, rmvp)
+    assert not out["e06"]["pass"], "the 0.5-ATR pivot isn't on the 21EMA; the 21EMA one is 0.8 away"
+    assert out["e1"]["pass"] and out["plain06"]["pass"]
+    assert out["e_only"] == {"pass": True, "active": 0}, "the checkbox alone filters nothing"

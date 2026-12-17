@@ -55,6 +55,9 @@ export async function handleRequest(request, env) {
   if (url.pathname === '/bars') {
     return handleBars(url, request);
   }
+  if (url.pathname === '/ext') {
+    return handleExt(url);
+  }
   if (url.pathname === '/stats') {
     return handleStats(env);
   }
@@ -333,8 +336,10 @@ export function barsFromChart(payload, { adjust = true } = {}) {
   const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
   const off = Number((res.meta && res.meta.gmtoffset) || 0);
   const out = { d: [], o: [], h: [], l: [], c: [], v: [] };
+  const lastClose = lastBarClose(res, q, off);
   res.timestamp.forEach((ts, i) => {
-    const c = q.close ? q.close[i] : null;
+    let c = q.close ? q.close[i] : null;
+    if ((c === null || c === undefined) && i === res.timestamp.length - 1) c = lastClose;
     if (c === null || c === undefined) return;
     out.d.push(new Date((ts + off) * 1000).toISOString().slice(0, 10));
     out.o.push(q.open ? q.open[i] : null);
@@ -344,6 +349,23 @@ export function barsFromChart(payload, { adjust = true } = {}) {
     out.v.push(q.volume ? q.volume[i] : null);
   });
   return out.d.length ? out : null;
+}
+
+// PURE (BARS-LAST-CLOSE, 2026-12-16). After the close Yahoo can send the day's bar with
+// open/high/low/volume filled but close null (SPY on 2026-12-15 at 22:15 ET), so the bar was
+// dropped and evening charts ended a day early. meta.regularMarketPrice is that day's last
+// trade: use it only for the final bar, only when meta.regularMarketTime falls on the same
+// exchange-local date and the bar has a high and low to bound it. Else null (bar dropped).
+export function lastBarClose(res, q, off) {
+  const ts = res.timestamp, i = ts.length - 1, m = res.meta || {};
+  if (i < 0 || !(m.regularMarketPrice > 0) || !m.regularMarketTime) return null;
+  const day = t => new Date((t + off) * 1000).toISOString().slice(0, 10);
+  if (day(m.regularMarketTime) !== day(ts[i])) return null;
+  const h = q.high ? q.high[i] : null, l = q.low ? q.low[i] : null;
+  if (!(h > 0) || !(l > 0)) return null;
+  const p = m.regularMarketPrice;
+  // Tolerance for rounding between the quote and the bar (cents on a 2-dp feed).
+  return p <= h * 1.001 && p >= l * 0.999 ? p : null;
 }
 
 async function handleBars(url, request) {
@@ -389,6 +411,172 @@ async function handleBars(url, request) {
   }
   return out;
 }
+
+// ── Extended hours + live (EXT-HOURS, 2026-12-16; EXT-GUARD / EXT-LIVE, 2026-12-17) ─────────
+// GET /ext?t=A,B,C → premarket / regular / after-hours read per ticker from Yahoo's 1-day
+// 5-minute chart with includePrePost (04:00–20:00 ET).
+// EXT_MAX_SYMBOLS — tickers per call (the PWA sends chunks of this size, EXT_CHUNK). Cache API
+//   calls may count as subrequests (free plan: 50): 1 cooldown read + per symbol 1 cache read +
+//   ≤1 Yahoo fetch + 1 cache write + 1 cooldown write = 38 at 12 (it was 20 = 62, too many).
+// EXT_CACHE_SECONDS — EXT-GUARD: each SYMBOL's answer is cached on its own this long, so Yahoo
+//   sees at most one chart call per symbol per EXT_CACHE_SECONDS per Cloudflare location, however
+//   many tabs, reloads or chunk mixes ask. Raising it = fewer Yahoo calls, staler prints.
+// EXT_COOLDOWN_SECONDS — after Yahoo answers 429 (or 403 / 999, its block answers), every /ext call skips Yahoo for this long
+//   (answers 'rate_limited' from a cached marker) instead of hammering it.
+// EXT_CONCURRENCY — Yahoo fetches in flight at once per call (Workers queue past 6 anyway; a
+//   queued fetch would burn its EXT_TIMEOUT_MS waiting).
+export const EXT_MAX_SYMBOLS = 12;
+export const EXT_CACHE_SECONDS = 180;
+export const EXT_COOLDOWN_SECONDS = 300;
+export const EXT_CONCURRENCY = 6;
+const EXT_TIMEOUT_MS = 5000;
+// Errors worth retrying soon: never cached, and they make the whole answer no-store.
+const EXT_TRANSIENT = new Set(['rate_limited', 'upstream_unavailable', 'upstream_timeout']);
+
+// PURE. Yahoo 1d/5m includePrePost chart → { date, session, prevClose, regClose, pre, reg, post }
+// or null. session = where `nowSec` falls: 'pre' | 'regular' | 'post' | 'closed'.
+// pre = { last, chg (% vs prevClose), high, low, vol, time } from bars inside the pre period;
+// reg = the same for the regular session (chg vs prevClose; mid-session it is the latest print);
+// post = the same after the close (chg vs regClose). null when that period has no priced bar.
+// EXT-OVERNIGHT: from midnight ET Yahoo already reports the NEXT day's currentTradingPeriod
+// while the bars are still the last session's (checked live 2026-12-16 00:00 ET), so when no bar
+// reaches the reported premarket the periods are moved back to the last bar's day (whole days,
+// so weekends and holidays work too) and that session's after-hours read is returned.
+// EXT-CLOSE-PRINT: Yahoo emits a bar stamped exactly 16:00 at the closing price; it is the close,
+// not an after-hours trade, so it is skipped (else a name with no after-hours trades read
+// "AH +0.0%").
+export function extFromChart(payload, nowSec) {
+  let res;
+  try { res = payload.chart.result[0]; } catch (_) { return null; }
+  if (!res || !res.meta) return null;
+  // EXT-NO-BARS: a symbol with no trades yet today comes back with no `timestamp` key at all
+  // (EMBJ 08:47 ET 2026-12-17); that is "no trades", not a failed read.
+  if (!Array.isArray(res.timestamp)) res = { ...res, timestamp: [] };
+  const m = res.meta, tp = m.currentTradingPeriod || {};
+  if (!tp.pre || !tp.regular || !tp.post) return null;
+  const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
+  const off = Number(m.gmtoffset || 0);
+  const day = t => new Date((t + off) * 1000).toISOString().slice(0, 10);
+  const lastTs = res.timestamp.length ? res.timestamp[res.timestamp.length - 1] : null;
+  let shift = 0;
+  // Only before 04:00 ET: a premarket with no trade yet today must not fall back to yesterday.
+  if (lastTs !== null && lastTs < tp.pre.start && nowSec < tp.pre.start) shift = Math.ceil((tp.pre.start - lastTs) / 86400) * 86400;
+  const per = k => ({ start: tp[k].start - shift, end: tp[k].end - shift });
+  let pre = per('pre'), reg = per('regular'), post = per('post');
+  // EXT-DST: whole-day shifts are an hour off across a DST change (Mon EDT → Fri EST). Yahoo's
+  // regularMarketTime is the last session's 16:00 close, so when it sits within an hour of the
+  // shifted close the day is rebuilt from it (04:00 / 09:30 / 16:00 / 20:00 ET; no DST change
+  // happens inside those hours).
+  if (shift && m.regularMarketTime > 0) {
+    const E = Math.round(m.regularMarketTime / 300) * 300;
+    if (Math.abs(E - reg.end) <= 3600) {
+      pre = { start: E - 12 * 3600, end: E - 6.5 * 3600 };
+      reg = { start: E - 6.5 * 3600, end: E };
+      post = { start: E, end: E + 4 * 3600 };
+    }
+  }
+  // EXT-PREV (checked live 2026-12-17 08:47 ET): before the open Yahoo's chartPreviousClose is
+  // the close of the session BEFORE yesterday (NVDA 119.22 = Dec 15) while regularMarketPrice
+  // still holds yesterday's close (123.28 = Dec 16), so premarket % was a two-day move. When the
+  // last regular quote is from before this chart day's open, that quote is the prior close.
+  const prevClose = (m.regularMarketPrice > 0 && m.regularMarketTime > 0 && m.regularMarketTime < reg.start) ? m.regularMarketPrice
+    : m.chartPreviousClose > 0 ? m.chartPreviousClose : (m.previousClose > 0 ? m.previousClose : null);
+  const pick = (start, end, skip) => {
+    let last = null, time = null, high = null, low = null, vol = 0;
+    res.timestamp.forEach((ts, i) => {
+      if (ts < start || ts >= end) return;
+      const c = q.close ? q.close[i] : null;
+      if (!(c > 0) || (skip && skip(ts, c))) return;
+      last = c; time = ts;
+      const h = q.high && q.high[i] > 0 ? q.high[i] : c, l = q.low && q.low[i] > 0 ? q.low[i] : c;
+      high = high === null ? h : Math.max(high, h);
+      low = low === null ? l : Math.min(low, l);
+      vol += q.volume && q.volume[i] > 0 ? q.volume[i] : 0;
+    });
+    // Yahoo reports 0 volume on extended-hours bars (checked 2026-12-15), so 0 → null, not a fact.
+    return last === null ? null : { last, high, low, vol: vol > 0 ? vol : null, time };
+  };
+  const p = pick(pre.start, pre.end), r = pick(reg.start, reg.end);
+  // The day's regular close: Yahoo's quote once the regular session has ended, else the last
+  // regular bar (mid-session it is the latest print, not a close).
+  let regClose = null;
+  if (m.regularMarketPrice > 0 && m.regularMarketTime >= reg.end - 60 && day(m.regularMarketTime) === day(reg.start)) regClose = m.regularMarketPrice;
+  else if (r) regClose = r.last;
+  const a = pick(post.start, post.end, (ts, c) => ts === post.start && regClose !== null && Math.abs(c - regClose) < 1e-6);
+  const pct = (x, base) => (base > 0 ? (x / base - 1) * 100 : null);
+  if (p) p.chg = pct(p.last, prevClose);
+  if (r) r.chg = pct(r.last, prevClose);
+  if (a) a.chg = pct(a.last, regClose);
+  let session = 'closed';
+  if (nowSec >= pre.start && nowSec < pre.end) session = 'pre';
+  else if (nowSec >= reg.start && nowSec < reg.end) session = 'regular';
+  else if (nowSec >= post.start && nowSec < post.end) session = 'post';
+  return { date: day(reg.start), session, prevClose, regClose, pre: p, reg: r, post: a };
+}
+
+async function fetchExtOne(symbol, nowSec) {
+  const ysym = symbol.replace(/\./g, '-');
+  try {
+    const resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=1d&interval=5m&includePrePost=true`, {
+      headers: { 'User-Agent': 'Mozilla/5.0' },
+      signal: AbortSignal.timeout(EXT_TIMEOUT_MS),
+    });
+    if (!resp.ok) return { error: resp.status === 404 ? 'ticker_not_found' : (resp.status === 429 || resp.status === 403 || resp.status === 999) ? 'rate_limited' : 'upstream_unavailable' };
+    return extFromChart(await resp.json(), nowSec) || { error: 'no_data' };
+  } catch (e) {
+    return { error: 'upstream_timeout' };
+  }
+}
+
+// PURE-ish: run fn over items with at most `limit` in flight; results in input order.
+export async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const i = next++; out[i] = await fn(items[i], i); } };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+async function handleExt(url, deps = {}) {
+  const fetchOne = deps.fetchOne || fetchExtOne;
+  const raw = (url.searchParams.get('t') || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean);
+  const symbols = [...new Set(raw)].sort();
+  if (!symbols.length || symbols.length > EXT_MAX_SYMBOLS || !symbols.every(x => BARS_SYMBOL_RE.test(x))) {
+    return jsonResponse({ error: symbols.length > EXT_MAX_SYMBOLS ? 'too_many_symbols' : 'bad_symbol' });
+  }
+  const cache = deps.cache !== undefined ? deps.cache : (typeof caches !== 'undefined' ? caches.default : null);
+  const key = s => new Request(`${url.origin}/ext1/${encodeURIComponent(s)}`);
+  const coolKey = new Request(`${url.origin}/ext-cooldown`);
+  const nowSec = Math.floor((deps.now || Date.now()) / 1000);
+  let cooling = false;
+  if (cache) { try { cooling = !!(await cache.match(coolKey)); } catch (_) { /* best-effort */ } }
+  let yahoo = 0, hits = 0;
+  const vals = await mapLimit(symbols, EXT_CONCURRENCY, async sym => {
+    if (cache) {
+      try { const hit = await cache.match(key(sym)); if (hit) { hits++; return await hit.json(); } } catch (_) { /* best-effort */ }
+    }
+    if (cooling) return { error: 'rate_limited' };
+    yahoo++;
+    const v = await fetchOne(sym, nowSec);
+    if (v && v.error === 'rate_limited' && !cooling) {
+      cooling = true;
+      if (cache) { try { await cache.put(coolKey, new Response('1', { headers: { 'Cache-Control': `public, max-age=${EXT_COOLDOWN_SECONDS}` } })); } catch (_) { /* best-effort */ } }
+    }
+    if (cache && v && !EXT_TRANSIENT.has(v.error)) {
+      try { await cache.put(key(sym), new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${EXT_CACHE_SECONDS}` } })); } catch (_) { /* best-effort */ }
+    }
+    return v;
+  });
+  const quotes = Object.fromEntries(symbols.map((sym, i) => [sym, vals[i]]));
+  log({ route: '/ext', symbols: symbols.length, cache_hits: hits, yahoo_calls: yahoo, cooling });
+  return new Response(JSON.stringify({ quotes, fetched_at: new Date(nowSec * 1000).toISOString() }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS_HEADERS },
+    // no-store: freshness is the per-symbol edge cache's job; a browser copy on top of it made a
+    // "Live" price up to two cache lives old.
+  });
+}
+export { handleExt };
 
 export default {
   fetch: handleRequest,

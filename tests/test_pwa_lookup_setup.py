@@ -34,6 +34,8 @@ BREADTH = {"dates": ["2026-06-30", "2026-07-01"], "baskets": {
     "Coal": {"n": 8, "b21": [10.0, 12.5], "b10": [10.0, 12.5]},
 }}
 MEMBERS = {"industries": {"Semiconductors": ["NVDA", "AAPL", "AVGO", "MU"]}}
+BASKET_ETFS = {"schema": 2, "sessions": 60, "baskets": {"industry": {
+    "Semiconductors": {"spy_r": 0.8, "etfs": [["SOXX", 0.97, 1.1]]}}, "theme": {}}, "etfs": {}}
 
 
 def _run(fn, lookup_body, bars_ok=True):
@@ -70,6 +72,7 @@ def _run(fn, lookup_body, bars_ok=True):
                                            content_type="text/plain"))
             page.route("**/breadth_recent.json", lambda r: r.fulfill(body=json.dumps(BREADTH), content_type="application/json"))
             page.route("**/industry_members.json", lambda r: r.fulfill(body=json.dumps(MEMBERS), content_type="application/json"))
+            page.route("**/basket_etfs.json", lambda r: r.fulfill(body=json.dumps(BASKET_ETFS), content_type="application/json"))
             page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/lookup*",
                        lambda r: r.fulfill(body=lookup_body(r.request.url), content_type="application/json"))
             page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*", bars_route)
@@ -132,3 +135,28 @@ class TestLookupSetupAndInside:
             page.locator("#lookup-result .guide-info").first.click()
             wait_html(page, "body", "Where this group places among all groups")
         _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_rs_strip_switches_benchmark_spy_sector_group_and_remembers():
+    def check(page, calls):
+        _search(page, "AVGO", "vs 50MA")
+        wait_html(page, "#pc-setup .pc-rs-cap", "21EMA")
+        cap = lambda: page.locator("#pc-setup .pc-rs-cap").inner_text()
+        assert cap().startswith("RS vs SPY") and "its 21EMA" in cap()
+        # default SPY: the button still shows, since the sector / group ETF are known
+        assert page.locator("#pc-setup .pc-rs-bench").count() == 1
+        assert page.locator("#pc-setup .pc-rs-ema-line").count() == 1
+        page.locator("#pc-setup .pc-rs-bench").click()
+        # Wait for the loaded caption, not just the symbol: "XLK loading…" shows before its bars land.
+        wait_html(page, "#pc-setup .pc-rs-cap", "(sector)")
+        assert "XLK" in cap() and "XLK" in calls
+        page.locator("#pc-setup .pc-rs-bench").click()
+        wait_html(page, "#pc-setup .pc-rs-cap", "(group ETF)")
+        assert "SOXX" in cap() and "SOXX" in calls
+        assert page.evaluate("localStorage.getItem('fvt_rs_bench_v1')") == "group"
+        page.locator("#pc-setup .pc-rs-bench").click()
+        wait_html(page, "#pc-setup .pc-rs-cap", 'data-kind="spy"')
+        assert cap().startswith("RS vs SPY")
+        assert "NaN" not in cap() and "undefined" not in cap()
+    _run(check, _lookup_any)

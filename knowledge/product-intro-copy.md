@@ -65,6 +65,7 @@ Added 2026-07-03: Picks/Focus has become the product's flagship surface (group s
 | Picks | Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first. |
 | Morning | How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET. |
 | Positions | Your logged trades: stop, risk and P&L, updated each evening. Sign-in required. |
+| Lab | Backtest findings on 10 years of daily bars. Research only: past results, not advice. |
 
 Themes added 2026-12-14 (THEME-RADAR-TAB): Radar and Participation moved off Strength into their own tab.
 

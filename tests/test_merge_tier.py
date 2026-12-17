@@ -33,6 +33,11 @@ class TestPathTier:
         # tests/* is auto, but the data contract fixture is owner
         assert mt.path_tier("tests/fixtures/data_contract/x.json")[0] == "owner"
 
+    def test_merge_machinery_has_named_owner_rules(self):
+        for p in [".gitattributes", "scripts/dev/merge_drivers.py", "scripts/check_pr_guards.py"]:
+            tier, reason = mt.path_tier(p)
+            assert tier == "owner" and "deny by default" not in reason, p
+
     def test_unknown_path_is_owner(self):
         tier, reason = mt.path_tier("some/new/thing.py")
         assert tier == "owner" and "deny by default" in reason

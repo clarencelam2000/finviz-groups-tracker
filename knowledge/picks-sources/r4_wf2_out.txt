@@ -1,0 +1,15 @@
+2020 {'rs': np.float64(98.0), 'stop_pct': np.float64(2.59), 'tt_streak': np.float64(23.9), 'br_tt_chg10': np.float64(-0.08)} tb>=2 +5.03/+2.03 n117 | tb<2 -0.59/-0.59 n19
+2021 {'rs': np.float64(97.2), 'stop_pct': np.float64(3.62), 'tt_streak': np.float64(51.2), 'br_tt_chg10': np.float64(0.06)} tb>=2 -1.25/-1.25 n71 | tb<2 -0.47/-0.47 n29
+2022 {'rs': np.float64(98.0), 'stop_pct': np.float64(3.72), 'tt_streak': np.float64(53.0), 'br_tt_chg10': np.float64(-0.07)} tb>=2 -0.71/-0.71 n87 | tb<2 -1.09/-1.09 n5
+2023 {'rs': np.float64(98.0), 'stop_pct': np.float64(3.4), 'tt_streak': np.float64(51.0), 'br_tt_chg10': np.float64(0.49)} tb>=2 +0.77/+0.14 n140 | tb<2 -1.06/-1.06 n9
+2024 {'rs': np.float64(98.0), 'stop_pct': np.float64(3.63), 'tt_streak': np.float64(23.0), 'br_tt_chg10': np.float64(0.69)} tb>=2 +1.09/+0.45 n113 | tb<2 -0.90/-0.90 n44
+2025 {'rs': np.float64(98.0), 'stop_pct': np.float64(3.66), 'tt_streak': np.float64(47.0), 'br_tt_chg10': np.float64(-0.18)} tb>=2 +3.83/+1.45 n129 | tb<2 -1.07/-1.07 n10
+2026 {'rs': np.float64(98.0), 'stop_pct': np.float64(3.88), 'tt_streak': np.float64(46.0), 'br_tt_chg10': np.float64(-0.53)} tb>=2 -0.04/-0.11 n117 | tb<2 +0.12/+0.01 n24
+pooled tb>=2 1.5 0.43 774 | tb<2 -0.63 -0.64 140
+2020 6/6 +12.43 n26 5/6 +2.31
+2021 6/6 -1.16 n13 5/6 -1.00
+2022 6/6 -1.04 n4 5/6 -0.72
+2023 6/6 +2.78 n28 5/6 +0.17
+2024 6/6 +2.58 n44 5/6 -0.27
+2025 6/6 +3.00 n37 5/6 +3.65
+2026 6/6 +1.04 n47 5/6 -0.54

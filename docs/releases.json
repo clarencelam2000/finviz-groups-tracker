@@ -1,17 +1,63 @@
 {
-  "current": "2026.12.16",
+  "current": "2026.12.17.8",
   "releases": [
     {
-      "version": "2026.12.16",
+      "version": "2026.12.17.8",
+      "date": "2026-12-17",
+      "title": "Lab, Top RS checklist, reminders, your own screens",
+      "tag": "feature",
+      "notes": [
+        "Lab: new last tab with our backtest findings, now with charts, coloured tables and real trades. Research only: past results, not advice.",
+        "Picks: rows show RS rating and 20-day $ volume (Morning too); Top RS (30 names) rows add a ✓ 5/6 checks pill and tiebreak facts.",
+        "Picks: a market line (SPY/QQQ vs 50SMA, FTD window, Webster state) tops Picks, Morning, the ticket and Today, linking to the Lab.",
+        "Morning: \"I took it\" on a Top RS pick offers Top RS exit rules (on by default); the position's Details show them.",
+        "Picks, Morning, Lookup, Positions: premarket, live and after-hours prices (Pre / Live / AH); positions add R and ATRs over the stop.",
+        "Picks and Leaders: type your own distance from the 9/21 EMA or 10/20/50/200 SMA in ATRs or %, radar ranges, last-bar facts; scans on Today."
+      ]
+    },
+    {
+      "version": "2026.12.17.3",
+      "date": "2026-12-17",
+      "title": "Picks: Top RS, leaders from any group",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Picks: a new Top RS bucket adds the 20 highest-RS stocks the radar tracks, whatever group they sit in.",
+        "Picks: before, a stock reached Picks only if its industry was one of the 27 selected groups.",
+        "Picks: Top RS names get the same columns, Focus score, chips and levels as every pick; filter them in Filters → Bucket.",
+        "Today: SPY and QQQ uptrend (yes/no) and the follow-through day count after an 8% drop; facts only, definitions in the Guide.",
+        "Picks and Morning: Top RS names that undercut and rallied the prior low show a chip with 9/21 EMA direction and stop distance in ATR.",
+        "Today: the follow-through line shows the follow-through date and the session count of its 40-session window"
+      ]
+    },
+    {
+      "version": "2026.12.16.9",
       "date": "2026-12-16",
-      "title": "RS line highs across Leaders, Picks and charts",
+      "title": "Since you last looked, Back button, RMVP on Picks",
+      "tag": "feature",
+      "tab": "today",
+      "notes": [
+        "Today: Since you last looked shows what changed since your last visit: SPY, the tape, top 10 industries in and out, climbers.",
+        "Back and Forward: the installed app has ‹ › buttons (hold ‹ for history); Back closes an open sheet; …/#lookup/NVDA links open.",
+        "Picks: Focus lists each stock once and has Next-session levels: trigger, stop, risk in ATR and %, Copy levels.",
+        "Picks and Morning: an RMVP chip and card row show the nearest live pivot in ATRs; Filters keep names within N ATR of one.",
+        "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
+        "Fixes: charts in the evening include that day's candle; Themes and Leaders no longer end a day behind."
+      ]
+    },
+    {
+      "version": "2026.12.16.6",
+      "date": "2026-12-16",
+      "title": "RS line highs, benchmarks and 21EMA",
       "tag": "feature",
       "tab": "themes",
       "notes": [
-        "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price (blue dot on chips).",
-        "Picks: rows show RS line high or RS high before price when the stock's own RS line vs SPY is at a 52-week high.",
-        "Today: the Trend template line counts RS-line highs market-wide and how many came before price.",
-        "Lookup: charts mark RS highs before price in blue and show the RS line's % vs SPY over the view; tap a day for it then."
+        "Themes: Leaders screens for stocks whose RS line vs SPY is at a 52-week high, or at one before price; Today counts them market-wide.",
+        "Picks: rows, Morning, Watch and Positions cards show RS line high or RS high before price when the RS line vs SPY is at a 52-week high.",
+        "Morning: cards show vs SPY today (the day's % minus SPY's, read in the same scrape) and can sort by it.",
+        "Picks: Filters add RS line high / before price and vs SPY ≥ N points over 1D, 1W or 1M (default 1M; Morning too).",
+        "Lookup: the RS strip marks highs before price in blue, draws its 21EMA, and can measure vs the sector or group ETF (tap SPY).",
+        "Themes: the ETF board marks each ETF's RS line vs SPY (above its 21EMA, at a 1-year high); Positions: Details shows each trade vs SPY."
       ]
     },
     {
@@ -24,7 +70,7 @@
         "Themes: new ETFs view ranks ~200 ETFs by 1W/1M/3M return with rank change, 21EMA/50/200-day flags, % off high and vs SPY.",
         "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
-        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, your RMVP pivots and MA tags. Yahoo splits fixed.",
+        "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, RMVP pivots, MA tags incl. undercuts. Splits fixed.",
         "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
         "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
       ]

@@ -33,6 +33,13 @@ export const ENGINE_CONFIG = Object.freeze({
   // Widen the trail from the 20MA to the 50MA once the 50MA has risen above entry. Global default;
   // a single position opts out via meta.widen_enabled=false (§6 per-position toggle).
   WIDEN_TRAIL_BASIS: true,
+  // What trails the stop BEFORE the 50MA trail applies (i.e. while the wanted basis is the 20MA:
+  // 50MA not yet above entry, or widen not allowed). "20ma" = trail the 20SMA (default; byte-identical
+  // to the pre-knob engine). "none" = do NOT trail the 20SMA: the stop stays at max(current stop,
+  // breakeven profit floor) until the 50MA trail applies, then switches exactly as 20ma->50ma does.
+  // Used per position via meta.config (Top RS preset, ENGINE-20SMA-TAIL, owner 2026-12-17). Pairs with
+  // TWO_CLOSE_EXIT=999 (never fires). Mirrored by ENGINE_PRE_WIDEN_TRAIL in analyze_r_expectancy.py.
+  PRE_WIDEN_TRAIL: "20ma",
   // First WHOLE ATR-extension-from-50MA level that triggers a scale-out trim (7,8,9,...).
   TRIM_START_ATR: 7,
   // Fraction of REMAINING quantity trimmed at each newly-crossed whole ATR level. Trimming the
@@ -227,7 +234,8 @@ export function advance(pos, bar, cfg = ENGINE_CONFIG) {
   // stop, but never below the profit floor (invariant current_stop ≥ profit_floor always holds).
   const widenAllowed = cfg.WIDEN_TRAIL_BASIS && (next.meta ? next.meta.widen_enabled !== false : true);
   const wantBasis = widenAllowed && isNum(bar.sma50) && bar.sma50 > next.entry_price ? "50ma" : "20ma";
-  const trailLevel = wantBasis === "50ma" ? bar.sma50 : bar.sma20;
+  // PRE_WIDEN_TRAIL="none": no 20MA trail while the 20MA is the wanted basis (stop = max(stop, floor)).
+  const trailLevel = wantBasis === "50ma" ? bar.sma50 : (cfg.PRE_WIDEN_TRAIL === "none" ? NaN : bar.sma20);
   const prevStop = next.current_stop;
   if (isNum(trailLevel)) {
     if (wantBasis !== next.trail_basis) {

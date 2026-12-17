@@ -53,7 +53,7 @@ CASES = [(t, n) for t in sorted(BARS) for n in (260, 230, 200, 150)]
 def test_python_and_js_agree_on_real_bars():
     cases = [_cut(BARS[t], n) for t, n in CASES]
     js = _js(cases)
-    n_lv = n_tag = 0
+    n_lv = n_tag = n_under = 0
     for (t, n), b, out in zip(CASES, cases, js):
         for key, mx in (("lv", None), ("lv2", rmvp.RMVP_MAX_LEVELS)):
             py = rmvp.rmvp_levels(b["h"], b["l"], b["c"], max_levels=mx)
@@ -67,13 +67,16 @@ def test_python_and_js_agree_on_real_bars():
                 assert p["price"] == pytest.approx(j["price"]) and p["coil_low"] == pytest.approx(j["coilLow"])
                 assert p["pct_away"] == pytest.approx(j["pctAway"]) and p["atr_away"] == pytest.approx(j["atrAway"])
         py_t = ma_tags.ma_tag_events(b["h"], b["l"], b["c"])
-        assert [(x["i"], x["ma"], x["kind"], x["days_below"]) for x in py_t] == \
-               [(x["i"], x["ma"], x["kind"], x["daysBelow"]) for x in out["tags"]], (t, n)
+        assert [(x["i"], x["ma"], x["kind"], x["under"], x["days_below"]) for x in py_t] == \
+               [(x["i"], x["ma"], x["kind"], x["under"], x["daysBelow"]) for x in out["tags"]], (t, n)
         for p, j in zip(py_t, out["tags"]):
             n_tag += 1
+            n_under += p["under"]
             if p["kind"] == "ur":
                 assert p["depth_atr"] == pytest.approx(j["depthAtr"]) and p["stop"] == pytest.approx(j["stop"])
-    assert n_lv > 50 and n_tag > 50   # the fixture actually exercises both reads
+            elif p["under"]:
+                assert p["depth_atr"] == pytest.approx(j["depthAtr"]) and p["pierce_low"] == j["pierceLow"]
+    assert n_lv > 50 and n_tag > 50 and n_under > 10   # the fixture exercises both reads + undercuts
 
 
 def _bars(h, l, c):
@@ -129,10 +132,31 @@ def test_ma_tag_and_undercut_rally():
     assert e["stop"] < 98.5
 
 
+def test_undercut_reclaim_bar_counts_in_app_rule_only():
+    # 2 closes below, then a reclaim bar that trades under the MA and closes back above it.
+    h = [100.5] * 70; l = [99.5] * 70; c = [100.0] * 70
+    h += [99.6, 99.4, 100.6]; l += [98.8, 98.5, 97.9]; c += [99.0, 98.9, 100.5]
+    app = [e for e in ma_tags.ma_tag_events(h, l, c) if e["i"] == 72 and e["ma"] == "sma50"]
+    assert len(app) == 1 and app[0]["kind"] == "ur" and app[0]["under"]
+    assert app[0]["pierce_low"] == pytest.approx(97.9)   # the reclaim bar's own low counts
+    assert not [e for e in ma_tags.ma_tag_events(h, l, c, rule="locked") if e["i"] == 72]
+
+
+def test_undercut_and_hold_is_an_undercut_tag():
+    h = [100.5] * 70; l = [99.5] * 70; c = [100.0] * 70
+    h += [100.6]; l += [99.0]; c += [100.3]     # prior close at the MA, dips under, closes above
+    ev = [e for e in ma_tags.ma_tag_events(h, l, c) if e["i"] == 70 and e["ma"] == "sma50"]
+    assert len(ev) == 1 and ev[0]["kind"] == "tag" and ev[0]["under"] and ev[0]["depth_atr"] > 0
+    assert not [e for e in ma_tags.ma_tag_events(h, l, c, rule="locked") if e["i"] == 70]
+    with pytest.raises(ValueError):
+        ma_tags.ma_tag_events(h, l, c, rule="nope")
+
+
 def test_gap_up_above_zone_is_not_a_tag():
     h = [100.5] * 70; l = [99.5] * 70; c = [100.0] * 70
     h += [99.6, 104.0]; l += [98.8, 103.0]; c += [99.0, 103.5]   # low far above MA + 0.25 ATR
-    assert not [e for e in ma_tags.ma_tag_events(h, l, c) if e["i"] >= 70]
+    for rule in ("app", "locked"):
+        assert not [e for e in ma_tags.ma_tag_events(h, l, c, rule=rule) if e["i"] >= 70]
 
 
 def test_last_bar_still_trading_guard():
