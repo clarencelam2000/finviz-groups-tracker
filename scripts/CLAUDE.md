@@ -601,6 +601,16 @@ Both are DERIVED JSON under `data/picks/` (no CSV column), facts only in the PWA
   SMA50, SMA50 rising) and the follow-through-day state machine (`ftd_state`, `FTD_*`; definition in the module
   docstring and README). Freshness store `market_state`. Tests `tests/test_market_state.py`.
 
+**TOP-RS-SCORE / MARKET-REMINDERS (2026-12-17):** `trend_read` also returns the Top RS six-point checklist's facts
+(`adr20_pct`, `ext21_atr`, `ext9_atr`, `stop_pct`, `uar_e9/e10/e21/s50`, `uar_any`, `peak21_atr20`, `first21`; a
+U&R of a line = last low < the prior bar's line value and last close > it; constants `TREND_EMA_10`, `TREND_SMA_LEN`,
+`TREND_ADR_BARS`, `TREND_PEAK_BARS`, `TREND_FIRST_PEAK_ATR`), and `trend_latest.json` gains `top_rs_days20` per Top RS
+ticker (`collect_picks.top_rs_days_in_window`, history read only via `picks_store`; `TOP_RS_STALE_WINDOW` 20).
+`market_state.json` gains per index `above_sma50`/`sma50` and `webster` {state up/out/rally/ftd/trouble, day, ftd_date,
+line = the FTD day's low, rally_low} (`webster_states`, checked bar-for-bar against `knowledge/picks-sources/lab.py`
+`webster` on live SPY/QQQ 2026-12-17: identical), and a top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}
+(`groups_read`; segments are the Lab study's tape splits). All additive; an old file without them shows nothing new in the PWA.
+
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 
 `collect_picks.py` now calls `price_history.fetch_price_reads()` (one Yahoo `range=1y` daily

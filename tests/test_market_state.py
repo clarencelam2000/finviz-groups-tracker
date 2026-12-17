@@ -74,3 +74,108 @@ def test_ftd_expires_to_post_after_window():
 
 def test_too_short_none():
     assert ms.market_state([1.0] * 30, [1.0] * 30) is None
+
+
+# --- MARKET-REMINDERS: Webster states, above_sma50, groups ---------------------------------------
+
+def _ohlc(c, pad=0.5):
+    return [x + pad for x in c], [x - pad for x in c]
+
+
+def _webster_path():
+    """Rise 100 bars, fall to a bottom under EMA21/50SMA, then a rally with a day-4+ qualifying day."""
+    c = _rise(100)
+    for i in range(1, 11):
+        c.append(c[-1] * 0.985)
+    vol = [1e6] * len(c)
+    for d in range(2, 6):  # rally days 1..5 (day 1 = first up bar)
+        c.append(c[-1] * (1.002 if d < 5 else 1.015))
+        vol.append(2e6 if d == 5 else 0.9e6)
+    return c, vol
+
+
+def test_webster_up_out_rally_ftd_then_trouble():
+    c, vol = _webster_path()
+    h, l = _ohlc(c)
+    w = ms.webster_states(h, l, c, vol)
+    assert w["states"][99] == "up"
+    assert "rally" in w["states"][100:112]  # the first down day closing mid-range already starts a rally attempt
+    assert w["states"][-1] == "ftd" and w["ftd_idx"] == len(c) - 1
+    assert w["line"] == l[-1]
+    # a close under the FTD day's low turns it to trouble, the line stays
+    c2 = c + [l[-1] - 0.3]
+    h2, l2 = _ohlc(c2)
+    w2 = ms.webster_states(h2, l2, c2, vol + [1e6])
+    assert w2["states"][-1] == "trouble" and w2["line"] == l[-1]
+
+
+def test_webster_rally_low_break_resets_to_out_and_new_peak_ends_cycle():
+    c, vol = _webster_path()
+    c = c[:-1]; vol = vol[:-1]  # rally day 4, no FTD yet
+    h, l = _ohlc(c)
+    w = ms.webster_states(h, l, c, vol)
+    assert w["states"][-1] == "rally" and w["days"][-1] == 4 and w["rally_low"] is not None
+    # an intraday low under the rally low: back to "out" (a down day closing weak, so no new rally day)
+    c3 = c + [c[-1] * 0.97]; h3, l3 = _ohlc(c3, 0.1); l3[-1] = w["rally_low"] - 5; h3[-1] = c3[-1] + 40  # close in the bottom of a wide range: not a pink day
+    w3 = ms.webster_states(h3, l3, c3, vol + [1e6])
+    assert w3["states"][-1] == "out" and w3["rally_low"] is None
+
+
+def test_webster_never_leaves_up_on_a_steady_rise():
+    c = _rise(120)
+    h, l = _ohlc(c)
+    w = ms.webster_states(h, l, c, [1e6] * 120)
+    assert set(w["states"]) == {"up"} and w["ftd_idx"] is None and w["line"] is None
+
+
+def test_record_has_sma50_and_webster():
+    c, vol = _webster_path()
+    h, l = _ohlc(c)
+    dates = [f"d{i:03d}" for i in range(len(c))]
+    r = ms.market_state(c, vol, dates, high=h, low=l)
+    assert r["above_sma50"] is False and r["sma50"] == round(sum(c[-50:]) / 50, 4)
+    assert r["webster"]["state"] == "ftd" and r["webster"]["ftd_date"] == dates[-1]
+    assert r["webster"]["line"] == round(l[-1], 4)
+    # without high/low (old callers): no webster key, sma50 facts still there
+    assert "webster" not in ms.market_state(c, vol, dates)
+
+
+def _rec(up, state, above, wb="up"):
+    return {"uptrend": up, "state": state, "above_sma50": above, "webster": {"state": wb}}
+
+
+def test_groups_segments():
+    steady = _rise(120)
+    flat = [100.0] * 120
+    both = ms.groups_read({"SPY": _rec(True, "none", True), "QQQ": _rec(True, "none", True)},
+                          {"SPY": steady, "QQQ": steady})
+    assert both["segment"] == "both" and both["my_up"] and both["up_or_ftd"]
+    ftd_only = ms.groups_read({"SPY": _rec(False, "correction", False), "QQQ": _rec(False, "ftd", False)},
+                              {"SPY": flat, "QQQ": flat})
+    assert ftd_only["segment"] == "ftd_only" and not ftd_only["my_up"]
+    up_only = ms.groups_read({"SPY": _rec(True, "none", True), "QQQ": _rec(False, "none", False)},
+                             {"SPY": flat, "QQQ": flat})
+    assert up_only["segment"] == "up_only"
+    my_only = ms.groups_read({"SPY": _rec(False, "none", True), "QQQ": _rec(False, "none", True)},
+                             {"SPY": flat, "QQQ": flat})
+    assert my_only["segment"] == "my_up_only"
+    neither = ms.groups_read({"SPY": _rec(False, "none", False, "trouble"),
+                              "QQQ": _rec(False, "correction", False, "trouble")},
+                             {"SPY": flat, "QQQ": flat})
+    assert neither["segment"] == "neither" and neither["webster_trouble_both"] is True
+
+
+def test_groups_none_for_old_records_or_missing_index():
+    old = {"uptrend": True, "state": "none"}
+    assert ms.groups_read({"SPY": old, "QQQ": old}, {}) is None
+    assert ms.groups_read({"SPY": _rec(True, "none", True)}, {}) is None
+
+
+def test_rebounding_needs_deep_drop_then_recovery():
+    c = _rise(100)
+    for i in range(1, 11):
+        c.append(c[-1] * 0.985)           # ~14% off the high
+    for i in range(12):
+        c.append(c[-1] * 1.012)           # recovers above a rising EMA21
+    assert ms.rebounding(c) is True
+    assert ms.rebounding(_rise(120)) is False   # never 8% down
