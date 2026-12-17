@@ -530,10 +530,12 @@ def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
 
 def merge_rs_dvol(reads, rs_map, dvol_map):
     """PURE. trend reads + {T: rs} + {T: dvol20_m} -> {T: dict} adding `rs` / `dvol20_m` (null when
-    unknown). A ticker with no trend read but a known rs or dvol still gets an entry (without the
-    EMA keys); one with neither stays out. Input dicts are not modified."""
+    unknown). Only the picked tickers (keys of `reads` / `dvol_map`) are written: `rs_map` holds the
+    whole radar universe (~2,300 names) and is a lookup only. A picked ticker with no trend read but a
+    known rs or dvol still gets an entry (without the EMA keys); one with neither stays out. Input
+    dicts are not modified."""
     out = {}
-    for t in set(reads) | set(rs_map) | set(dvol_map):
+    for t in set(reads) | set(dvol_map or {}):
         base = dict(reads.get(t) or {})
         rs, dv = rs_map.get(str(t).upper()), (dvol_map or {}).get(t)
         if rs is None and dv is None and not base:

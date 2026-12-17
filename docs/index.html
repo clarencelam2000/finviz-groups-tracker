@@ -16999,6 +16999,9 @@
     // ── LAB-TAB (owner ask 2026-12-17): backtest findings, generic renderer for data/research/lab.json ──
     // Schema 1: { schema, updated, title, intro[], sections:[{id, title, paras[], table:{cols[], rows[][]}, notes[]}] };
     // every key optional except sections[].title. All text is escaped. Research only: no advice copy.
+    // LAB_WRAP_CHARS: a table cell longer than this wraps (min width 16rem) instead of
+    // stretching the table sideways; short cells (numbers) stay on one line.
+    const LAB_WRAP_CHARS = 40;
     const LAB_CAPTION = 'Backtests on 10 years of daily bars. Research only: past results, not advice.';
     async function loadLab(force = false) {
       if (!force && state.labData !== null) return;
@@ -17018,7 +17021,7 @@
       if (t && Array.isArray(t.cols) && Array.isArray(t.rows) && t.cols.length) {
         const head = t.cols.map((c, i) => `<th class="px-2 py-1 text-left font-semibold text-slate-400 whitespace-nowrap${i === 0 ? ' sticky left-0 bg-slate-800' : ''}">${escapeHtml(c)}</th>`).join('');
         const rows = t.rows.map(r => `<tr class="border-t border-slate-700/50">${(Array.isArray(r) ? r : []).map((c, i) =>
-          `<td class="px-2 py-1 whitespace-nowrap tabular-nums text-slate-200${i === 0 ? ' sticky left-0 bg-slate-800 font-medium' : ''}">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+          `<td class="px-2 py-1 ${String(c).length > LAB_WRAP_CHARS ? 'whitespace-normal min-w-[12rem]' : 'whitespace-nowrap'} tabular-nums text-slate-200${i === 0 ? ' sticky left-0 bg-slate-800 font-medium' : ''}">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
         table = `<div class="lab-table overflow-x-auto mt-3"><table class="text-[0.7rem] w-full"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
       }
       const notes = (sec.notes || []).length

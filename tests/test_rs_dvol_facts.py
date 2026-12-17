@@ -71,6 +71,11 @@ def test_merge_adds_rs_and_dvol_and_keeps_existing_keys():
     assert reads["AAA"] == {"e9": 1.0, "uar_pdl": False}      # input untouched
 
 
+def test_merge_picked_ticker_with_rs_only():
+    out = ph.merge_rs_dvol({"AAA": None}, {"AAA": 97, "BBB": 99}, {"AAA": None})
+    assert out == {"AAA": {"rs": 97, "dvol20_m": None}}   # BBB: radar-only, lookup only, never written
+
+
 def test_merge_drops_ticker_with_nothing():
     assert ph.merge_rs_dvol({"X": None}, {}, {"X": None}) == {}
 

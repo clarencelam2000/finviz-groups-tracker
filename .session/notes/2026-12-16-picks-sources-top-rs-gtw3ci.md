@@ -95,9 +95,14 @@ Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
   pull), top-level `rs_date`. PWA chip "RS 98 · $312M/day" on every Picks row and Morning card (neutral slate,
   `rsDvolChipHtml` / `morningRsDvolHtml`, `$` falls back to Price × Avg Volume), Guide entry `rs_dvol`.
   Tests `tests/test_rs_dvol_facts.py`, `tests/test_pwa_rs_dvol_chip.py`.
-- **LAB-TAB built**: last tab "Lab", renders `data/research/lab.json` (placeholder content; schema in
-  docs/CLAUDE.md), `check_lab_shape` in validate_data. Another session fills the content from `knowledge/`.
+- **LAB-TAB built**: last tab "Lab", renders `data/research/lab.json` (schema in docs/CLAUDE.md), filled with the round-3 tables (checklist, build-up, monotonicity,
+  Webster gates, overlay exits, throttles, first pullbacks; long cells wrap, `LAB_WRAP_CHARS` 40), `check_lab_shape` in validate_data.
   Tests `tests/test_pwa_lab_tab.py`.
 - Release: folded into the newest 2026-12-17 entry (now `.5`, 2 entries/date is the cap) instead of a third entry.
 - Unsure: Morning cards have no Avg Volume column, so $ volume there comes only from `dvol20_m`.
-- Next: fill lab.json; after merge check tonight's picks run prints `trend_latest.json: N tickers` and rows show the chip.
+- Review fix: `merge_rs_dvol` wrote every radar ticker (~2,300) into trend_latest.json; now picked tickers only.
+- Round 3 study: `knowledge/rs-lab-round3-2026-12.md`, ledger rows 44–63; six-point checklist ladder
+  3 → −0.70, 4 → −0.25, 5 → +1.12, 6 → +3.31R (both market); Webster trouble-both −0.42R; market overlay exits
+  cut winners; last-100 throttle halves drawdown for 11% of R; first 21EMA pullback after 3+ ATR +1.44R.
+  SPRINT: TOP-RS-SCORE (owner decision), FIRST-PULLBACK-21, WEBSTER-STATE-FACTS, LAB-TAB.
+- Next: after merge check tonight's picks run prints `trend_latest.json: N tickers` and rows show the chip.
