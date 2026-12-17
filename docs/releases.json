@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.17.2",
+  "current": "2026.12.17.3",
   "releases": [
     {
-      "version": "2026.12.17.2",
+      "version": "2026.12.17.3",
       "date": "2026-12-17",
       "title": "Picks: Top RS, leaders from any group",
       "tag": "feature",
@@ -12,7 +12,8 @@
         "Picks: before, a stock reached Picks only if its industry was one of the 27 selected groups.",
         "Picks: Top RS names get the same columns, Focus score, chips and levels as every pick; filter them in Filters → Bucket.",
         "Today: SPY and QQQ uptrend (yes/no) and the follow-through day count after an 8% drop; facts only, definitions in the Guide.",
-        "Picks and Morning: Top RS names that undercut and rallied the prior low show a chip with 9/21 EMA direction and stop distance in ATR."
+        "Picks and Morning: Top RS names that undercut and rallied the prior low show a chip with 9/21 EMA direction and stop distance in ATR.",
+        "Today: the follow-through line now names the follow-through day and counts its 40-session window"
       ]
     },
     {

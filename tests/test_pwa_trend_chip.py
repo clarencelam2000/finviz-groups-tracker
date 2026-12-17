@@ -76,7 +76,7 @@ def test_morning_chip_only_for_prior_low_reclaim_and_live_stop():
 
 @pytest.mark.parametrize("rec,want", [
     ({"uptrend": True, "state": "ftd", "ftd_day": 12, "ftd_date": "2026-11-11", "drawdown_pct": -2.0},
-     "SPY uptrend: yes (close > rising 21EMA > rising 50SMA) · Follow-through: day 12 of 40 (Nov 11)"),
+     "SPY uptrend: yes (close > rising 21EMA > rising 50SMA) · Follow-through: follow-through day on Nov 11 (session 12 of its 40-session window)"),
     ({"uptrend": False, "state": "none", "ftd_day": None, "ftd_date": None, "drawdown_pct": -3.2},
      "SPY uptrend: no · Follow-through: none · 3.2% below the 52-week closing high"),
     ({"uptrend": False, "state": "correction", "ftd_day": None, "ftd_date": None, "drawdown_pct": -9.1},

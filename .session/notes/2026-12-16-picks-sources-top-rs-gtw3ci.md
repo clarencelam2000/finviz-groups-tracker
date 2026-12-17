@@ -66,3 +66,17 @@ What landed:
 Next steps:
 - After merge: tonight's picks run log should print `trend_latest.json: N tickers` and the market-state step should be green; Today shows two lines, Picks shows chips on Top RS rows with a prior-low U&R.
 - TREND-MARKET-STATE-LIVE: confirm both files' `date` = the picks date in `check_freshness`.
+
+### 2026-12-17 (feature study + 2021 deep dive; PR #586 merged)
+
+- PR #586 merged (Top RS U&R chip, market state, setup ledger). Branch restarted from default.
+- New `knowledge/rs-winners-losers-features-2026-12.md`: ~45 entry-time features on 31,206 Top-20 RS trades
+  (`knowledge/picks-sources/feat.py`, `feat_an.py`, `feat2.py`, outputs). Clean splits in both halves:
+  RS rating < 98 −0.19R vs ≥ 98 +1.00R; $vol < $125M −0.02R vs ≥ $125M +1.55R. Not crowded/stale +0.99R,
+  breadth thrust +1.09R. Stacked "refined" +2.23R but front-loaded (2022–26 +0.55).
+- 2021: same stop rate as other years; win rate 10% and avg winner 4R (2020: 22%, 18.8R); list thin
+  (69% < $125M) and 32% energy/shipping/uranium; no tested gate turns 2021 positive (2018, 2022 same shape).
+- Ledger rows 35–43. SPRINT: TOP-RS-CHIP-FACTS, TOP-RS-THROTTLE, MARKET-BREADTH-GATE updated.
+- Today copy: follow-through line now "follow-through day on Dec 16 (session 1 of its 40-session window)"
+  (QQQ 12-16 verified as a real FTD on final volume: +1.98%, 49.3M vs 42.9M; day 18 of the attempt from the 11-20 low).
+- Next: option A engine preset (subagent in a worktree) → its own PR after this one merges.
