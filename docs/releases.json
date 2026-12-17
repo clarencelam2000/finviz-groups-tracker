@@ -1,13 +1,15 @@
 {
-  "current": "2026.12.17.4",
+  "current": "2026.12.17.5",
   "releases": [
     {
-      "version": "2026.12.17.4",
+      "version": "2026.12.17.5",
       "date": "2026-12-17",
-      "title": "Positions: Top RS exit rules",
+      "title": "Lab tab, RS and $ volume, Top RS exits",
       "tag": "feature",
-      "tab": "positions",
       "notes": [
+        "Lab: new last tab with our backtest findings, one card per study. Research only: past results, not advice.",
+        "Picks: every row shows RS rating and 20-day average $ volume as plain facts (RS 98 · $312M/day).",
+        "Morning: the same RS and $ volume line on every card.",
         "Morning: \"I took it\" on a Top RS pick has a checkbox for Top RS exit rules (no 20SMA trail, no two-close exit), on by default.",
         "Positions: a position logged with them shows \"Exit rules: Top RS\" in Details."
       ]

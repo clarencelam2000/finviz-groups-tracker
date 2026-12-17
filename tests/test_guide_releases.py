@@ -172,7 +172,7 @@ def test_release_note_tab_prefixes_are_real_tabs():
     m = re.search(r"const RELEASE_NOTE_TABS = \{([^}]*)\}", html)
     assert m, "RELEASE_NOTE_TABS not found in index.html"
     labels = dict(re.findall(r"'([^']+)':\s*'([^']+)'", m.group(1)))
-    assert set(labels.values()) <= VALID_GUIDE_TABS | {"positions"}
+    assert set(labels.values()) <= VALID_GUIDE_TABS | {"positions", "lab"}
     for r in _releases():
         if r.get("tab"):
             assert r["tab"] in labels.values(), f"{r['version']}: unknown tab {r['tab']}"

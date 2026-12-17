@@ -298,6 +298,21 @@ are **not comparable** to v3 emerging rows on the scoreboard. Moving emerging's 
 rotation scored +0.16pp better overall: within noise on ~100 overlapping-window dates, so not
 shipped; revisit with EMRG-18.
 
+### Round 3 lessons (2026-12-17, `knowledge/rs-lab-round3-2026-12.md`)
+
+- **Market exits cut winners.** Selling every position when the indices turn (Webster
+  up/FTD lost, a Webby bear stage, QQQ under its 50SMA) took the "both" result from +0.61R to
+  +0.13–0.29R. The win rate went up and the average winner halved. Gate *entries* on the
+  market; exit on the stock's own line.
+- **Look for a step, not a slope.** $ volume is flat at about 0R below $175M a day and +1.3–2.7R
+  above. A linear score or a quintile average hides that. Bin finely (`mono.py`) before you pick a
+  cutoff.
+- **Stack the survivors into a points score.** No single filter beat "both" by much. Six facts,
+  one point each, made a ladder (3 → −0.70, 4 → −0.25, 5 → +1.12, 6 → +3.31R) that holds in both
+  halves. Always run leave-one-out and the by-year table with it.
+- **"N stops in a row" throttles don't work for an 11% win-rate system.** They are on most of the
+  time. Use a rolling average of closed trades.
+
 ## Communication
 
 `.claude/skills/exec-brief` is mandatory and now carries the examples rule. The short

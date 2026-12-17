@@ -88,3 +88,21 @@ Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
 - Today copy: follow-through line now "follow-through day on Dec 16 (session 1 of its 40-session window)"
   (QQQ 12-16 verified as a real FTD on final volume: +1.98%, 49.3M vs 42.9M; day 18 of the attempt from the 11-20 low).
 - Next: option A engine preset (subagent in a worktree) → its own PR after this one merges.
+
+### 2026-12-17 (Lab tab + RS/$vol chip)
+- **TOP-RS-CHIP-FACTS built** (owner yes): `trend_latest.json` now has per ticker `rs` (radar `rs` field via
+  `radar_rs_by_ticker`) and `dvol20_m` (20-session mean close × volume, $M, `dvol20_m()` in the same Yahoo
+  pull), top-level `rs_date`. PWA chip "RS 98 · $312M/day" on every Picks row and Morning card (neutral slate,
+  `rsDvolChipHtml` / `morningRsDvolHtml`, `$` falls back to Price × Avg Volume), Guide entry `rs_dvol`.
+  Tests `tests/test_rs_dvol_facts.py`, `tests/test_pwa_rs_dvol_chip.py`.
+- **LAB-TAB built**: last tab "Lab", renders `data/research/lab.json` (schema in docs/CLAUDE.md), filled with the round-3 tables (checklist, build-up, monotonicity,
+  Webster gates, overlay exits, throttles, first pullbacks; long cells wrap, `LAB_WRAP_CHARS` 40), `check_lab_shape` in validate_data.
+  Tests `tests/test_pwa_lab_tab.py`.
+- Release: folded into the newest 2026-12-17 entry (now `.5`, 2 entries/date is the cap) instead of a third entry.
+- Unsure: Morning cards have no Avg Volume column, so $ volume there comes only from `dvol20_m`.
+- Review fix: `merge_rs_dvol` wrote every radar ticker (~2,300) into trend_latest.json; now picked tickers only.
+- Round 3 study: `knowledge/rs-lab-round3-2026-12.md`, ledger rows 44–63; six-point checklist ladder
+  3 → −0.70, 4 → −0.25, 5 → +1.12, 6 → +3.31R (both market); Webster trouble-both −0.42R; market overlay exits
+  cut winners; last-100 throttle halves drawdown for 11% of R; first 21EMA pullback after 3+ ATR +1.44R.
+  SPRINT: TOP-RS-SCORE (owner decision), FIRST-PULLBACK-21, WEBSTER-STATE-FACTS, LAB-TAB.
+- Next: after merge check tonight's picks run prints `trend_latest.json: N tickers` and rows show the chip.

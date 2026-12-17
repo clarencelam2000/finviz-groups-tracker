@@ -104,10 +104,12 @@ data/
     radar_waves.json          # DERIVED: burst counts only from the same run (Today tab's new-wave line)
     basket_etfs.json          # DERIVED (BASKET-ETF): top 3 closest-tracking ETFs per industry/theme basket (r, beta) + SPY's r; per ETF kind + tracks
     etf_board.json            # DERIVED (ETF-BOARD): ~200 liquid ETFs' last 84 closes + trend facts, read by Themes → ETFs
+  research/
+    lab.json                  # hand-written backtest findings read by the PWA Lab tab (LAB-TAB, `LAB_URL`); schema in docs/CLAUDE.md; checked by validate_data.check_lab_shape
   picks/
     history/picks_YYYY-MM.csv # append-only picks history, ONE FILE PER MONTH (PICKS-CSV-SIZE #455); read/write only via scripts/picks_store.py
     picks_latest.csv          # max-date slice of the history — what the PWA reads
-    atrp_latest.json / rmvp_latest.json / trend_latest.json  # DERIVED each EOD picks run: ATRP facts / live RMVP pivots / trend+U&R facts (EMA9/21 rising, prior-low U&R, stop in ATR; TREND-PICKS, `TREND_*` in price_history.py) per ticker (same Yahoo pull)
+    atrp_latest.json / rmvp_latest.json / trend_latest.json  # DERIVED each EOD picks run: ATRP facts / live RMVP pivots / trend+U&R facts (EMA9/21 rising, prior-low U&R, stop in ATR; TREND-PICKS, `TREND_*` in price_history.py) plus `rs` (RS rating, radar file) and `dvol20_m` (20-session $ volume, `DVOL_SESSIONS`; TOP-RS-CHIP-FACTS) per ticker (same Yahoo pull)
     market_state.json         # DERIVED each EOD picks run (`scripts/market_state.py`, MARKET-STATE; `MS_*`/`FTD_*` constants): SPY/QQQ uptrend facts + follow-through-day state; Today line
     display_methodology.json  # versioned display/scoring constants for Picks (All/Focus); see § Picks pipeline
     ariel_match_config.json   # documentation-only Ariel-match constants; no anti-drift guard (see § Picks pipeline)

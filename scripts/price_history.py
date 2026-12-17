@@ -117,7 +117,7 @@ def fetch_close_sparks(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DE
 
 
 def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DELAY_S,
-                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES, rmvp=None, trend=None):
+                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES, rmvp=None, trend=None, dvol=None):
     """One Yahoo request per ticker → ({ticker: close_spark}, {ticker: atrp_stats or None}).
 
     `fetch(sym)` is injectable so tests never touch the network. A ticker that fetched
@@ -127,6 +127,7 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
     `rmvp`: optional dict filled in place with {ticker: rmvp_read() or None} from the same
     payload (RMVP-PICKS). Kept as an out-parameter so the 2-tuple return stays as it was.
     `trend`: same pattern for trend_read() (TREND-PICKS: EMA9/21 rising, prior-low U&R, stop in ATR).
+    `dvol`: same pattern for dvol20_m() ({ticker: $M/day or None}; TOP-RS-CHIP-FACTS).
     """
     sparks, atrp = {}, {}
     consecutive = 0
@@ -167,6 +168,12 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
                 except Exception as exc:
                     print(f"  [warn] rmvp read failed for {t}: {exc}")
                     rmvp[t] = None
+            if dvol is not None:
+                try:
+                    dvol[t] = dvol20_m(payload, date_str)
+                except Exception as exc:
+                    print(f"  [warn] dvol read failed for {t}: {exc}")
+                    dvol[t] = None
             if trend is not None:
                 # Own guard: a trend-read error must not touch close_spark, ATRP or RMVP.
                 try:
@@ -182,6 +189,9 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
     if trend is not None:
         for t in unique:
             trend.setdefault(t, None)
+    if dvol is not None:
+        for t in unique:
+            dvol.setdefault(t, None)
     if consecutive >= max_consecutive_failures:
         print(f"::warning::close_spark: gave up after {max_consecutive_failures} consecutive "
               f"Yahoo failures — burst penalty and ATRP read inactive for the remaining tickers today")
@@ -421,6 +431,59 @@ TREND_EMA_SLOW = 21
 TREND_RISING_LOOKBACK = 5
 TREND_MIN_BARS = 63
 TREND_JSON_NAME = "trend_latest.json"
+# TOP-RS-CHIP-FACTS (2026-12-17): two plain facts per picked ticker in the same file, shown on every
+# Picks row and Morning card: `rs` (RS rating 1-99 from radar_recent.json, the prior session's;
+# `rs_date` at the top level = that file's last date) and `dvol20_m` (average close x volume over
+# the last DVOL_SESSIONS sessions, in $M, from the same Yahoo pull: the study's $ volume definition).
+# DVOL_SESSIONS — sessions in the dollar-volume average; fewer volume bars than DVOL_MIN_BARS -> null.
+DVOL_SESSIONS = 20
+DVOL_MIN_BARS = 15
+
+
+def dvol20_m(payload, date_str, sessions=DVOL_SESSIONS, min_bars=DVOL_MIN_BARS):
+    """PURE. Yahoo chart JSON -> mean(close x volume) in $M over the last `sessions` bars dated on or
+    before `date_str` that have both fields (split-cleaned first), or None with fewer than
+    `min_bars`. Rounded to 1 dp."""
+    try:
+        res = yahoo_splits.cleaned(payload, through=date_str)["chart"]["result"][0]
+        stamps = res.get("timestamp") or []
+        q = res["indicators"]["quote"][0]
+        closes, vols = q.get("close") or [], q.get("volume") or []
+        offset = int(res.get("meta", {}).get("gmtoffset") or 0)
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    dv = []
+    for ts, c, v in zip(stamps, closes, vols):
+        if c is None or v is None:
+            continue
+        d = (datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(seconds=offset)).strftime("%Y-%m-%d")
+        if d <= date_str:
+            dv.append(float(c) * float(v))
+    dv = dv[-sessions:]
+    if len(dv) < min_bars:
+        return None
+    return round(sum(dv) / len(dv) / 1e6, 1)
+
+
+def radar_rs_by_ticker(radar):
+    """PURE. radar_recent.json dict -> ({TICKER: rs int}, last date or None). Reads the `rs` position
+    named in `name_fields`; a missing/old file (no `rs` field) or a null value gives no entry."""
+    try:
+        fields = radar["name_fields"]
+        i = fields.index("rs")
+        names = radar["names"]
+    except (KeyError, TypeError, ValueError):
+        return {}, None
+    out = {}
+    for t, vals in names.items():
+        try:
+            v = vals[i]
+        except (IndexError, TypeError):
+            continue
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v:
+            out[str(t).upper()] = int(round(v))
+    dates = radar.get("dates") or []
+    return out, (dates[-1] if dates else None)
 
 
 def ema_series(closes, span):
@@ -465,15 +528,34 @@ def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
     }
 
 
-def write_trend_json(path, date_str, reads, generated_at=None):
+def merge_rs_dvol(reads, rs_map, dvol_map):
+    """PURE. trend reads + {T: rs} + {T: dvol20_m} -> {T: dict} adding `rs` / `dvol20_m` (null when
+    unknown). Only the picked tickers (keys of `reads` / `dvol_map`) are written: `rs_map` holds the
+    whole radar universe (~2,300 names) and is a lookup only. A picked ticker with no trend read but a
+    known rs or dvol still gets an entry (without the EMA keys); one with neither stays out. Input
+    dicts are not modified."""
+    out = {}
+    for t in set(reads) | set(dvol_map or {}):
+        base = dict(reads.get(t) or {})
+        rs, dv = rs_map.get(str(t).upper()), (dvol_map or {}).get(t)
+        if rs is None and dv is None and not base:
+            continue
+        base["rs"] = rs
+        base["dvol20_m"] = dv
+        out[t] = base
+    return out
+
+
+def write_trend_json(path, date_str, reads, generated_at=None, rs_date=None):
     """Write the derived trend artifact (overwrites). Tickers with no read (None) are omitted.
-    Returns the number of tickers written."""
+    `rs_date` = the radar file's last date (the RS ratings' as-of). Returns the number of tickers written."""
     from pathlib import Path
     doc = {
         "date": date_str,
         "generated_at": generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "ema_fast": TREND_EMA_FAST, "ema_slow": TREND_EMA_SLOW,
         "rising_lookback": TREND_RISING_LOOKBACK,
+        "rs_date": rs_date,
         "tickers": {t: v for t, v in sorted(reads.items()) if v is not None},
     }
     Path(path).write_text(json.dumps(doc, separators=(",", ":")) + "\n")
