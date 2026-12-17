@@ -153,6 +153,7 @@
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="picks">Picks</button>
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="morning">Morning</button>
     <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="positions">Positions</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lab">Lab</button>
   </nav>
 
   <main>
@@ -426,6 +427,11 @@
       <div id="positions-content"></div>
     </section>
 
+    <!-- LAB-TAB (owner ask 2026-12-17): backtest findings, rendered from data/research/lab.json. -->
+    <section id="tab-lab" class="px-3 pt-3 pb-24 hidden">
+      <div id="lab-content"></div>
+    </section>
+
   </main>
 
   <!-- First-run intro carousel overlay (z-50 sits above the hub at z-40) -->
@@ -515,6 +521,8 @@
     // ATRP regime read (ATRP-REGIME, 2026-12-04): DERIVED per-ticker ATR% stats rebuilt by every
     // EOD picks run (scripts/price_history.atrp_stats). Not a CSV column; missing file → no row.
     const ATRP_URL      = `${BASE}/picks/atrp_latest.json`;
+    // LAB-TAB: backtest results for the Lab tab (schema: docs/CLAUDE.md § Lab tab); lazy, first open.
+    const LAB_URL       = `${BASE}/research/lab.json`;
     const TREND_URL     = `${BASE}/picks/trend_latest.json`;  // TREND-PICKS: EMA9/21 rising + prior-low U&R + stop in ATR per pick ticker
     const MARKET_STATE_URL = `${BASE}/picks/market_state.json`; // MARKET-STATE: SPY/QQQ uptrend + follow-through-day state (Today line)
     const RMVP_URL      = `${BASE}/picks/rmvp_latest.json`;   // RMVP-PICKS: live RMVP pivots per pick ticker
@@ -638,7 +646,7 @@
     // the app, and a URL like #lookup/NVDA or #picks opens straight there.
     // Hashes: #<tab> · #lookup/<TICKER> · #lookup/<industries|sectors|themes>/<group name>.
     // NAV_TABS must list every data-tab id (tests/test_pwa_nav_history.py checks).
-    const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'ai', 'lookup', 'picks', 'morning', 'positions'];
+    const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'ai', 'lookup', 'picks', 'morning', 'positions', 'lab'];
     const NAV_GROUP_KEYS = ['industries', 'sectors', 'themes'];
     let _navRouting = false; // true while Back/Forward replays a route: switchTab/doLookup must not push
     let _navCurrent = null;  // hash of the entry on screen (popstate already moved the URL)
@@ -797,6 +805,7 @@
       taxonomy: null,  // { SectorName: [industry, ...] } from finviz_sector_industry_map.json
       aiData: null,
       picksData: null,   // rows from picks_latest.csv; null = not yet loaded
+      labData: null,     // lab.json; null = not loaded, false = failed
       trendData: null,   // trend_latest.json {date, tickers:{T:{e9,e9_up,e21,e21_up,atr,low,close,prior_low,uar_pdl,stop_atr}}}; null = not loaded/failed
       marketState: null, // market_state.json {date, ftd:{...}, indices:{SPY:{...},QQQ:{...}}}; null = not loaded/failed
       rmvpData: null,    // rmvp_latest.json {date, tickers:{T:[{p,low,pct,atr,age,forming,ema21,stale,start,end}]}}; null = not loaded/failed
@@ -1511,6 +1520,9 @@
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
           detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
+        { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
+          oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
+          detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
         { id: 'vs_spy_today', label: 'vs SPY today', tabs: ['morning', 'picks'],
           oneLiner: "Your stock's move today minus SPY's, in points, both read in the same scrape. +2 pts = it is up 2% more than SPY (or down 2% less) at that moment.",
           detail: ["Morning and Pre-close: the card's day % vs the prior close minus SPY's, both from the same 10:05 or 15:30 Finviz scrape, so the two are read at the same minute.", "Filter (Picks and Morning): pick 1D, 1W or 1M (default 1M). 1W/1M = Finviz Perf Week/Month minus SPY's at the last close; 1D = Change minus SPY's day %. Sort Morning by vs SPY: highest first. RS line chips filter on the radar's RS line highs."] },
@@ -1714,6 +1726,7 @@
           { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: 'Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first.' },
           { label: 'Morning',  tab: 'morning',  icon: '🌅', desc: "How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET." },
           { label: 'Positions', tab: 'positions', icon: '📒', desc: 'Your logged trades: stop, risk and P&L, updated each evening. Sign-in required.' },
+          { label: 'Lab', tab: 'lab', icon: '🧪', desc: 'Backtest findings on 10 years of daily bars. Research only: past results, not advice.' },
         ],
       },
       {
@@ -2507,9 +2520,52 @@
       const t = trendFor(r.ticker);
       const px = _pF(r.price), lo = _pF(r.low), a = _pF(r.atr);
       const parts = ['U&R prior low'];
-      if (t) parts.push(...trendEmaParts(t));
+      if (t && t.e9 != null) parts.push(...trendEmaParts(t));
       if (px > 0 && lo > 0 && a > 0) parts.push(`stop ${((px - lo) / a).toFixed(2)} ATR`);
       return `<div class="mt-1"><span class="${TREND_CHIP_CLS.replace(' ml-1', '')}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span></div>`;
+    }
+
+    // ── TOP-RS-CHIP-FACTS (owner yes 2026-12-17): "RS 98 · $312M/day" on every Picks row + Morning card ──
+    // Two plain facts, neutral slate chip (TREND_CHIP_CLS), no verdict colour. RS = the radar's 1-99
+    // rating from the prior session (trend_latest.json `rs`, as of `rs_date`); $ volume = 20-session
+    // average close × volume in $M (`dvol20_m`), falling back to Price × Avg Volume from the Picks row.
+    const RS_DVOL_TIP = 'RS rating 1–99 vs the ~2,300 radar stocks (prior session); $ volume = 20-day average close × volume.';
+    // Pure: $M number → "$312M" / "$1.2B" / "$0.8M".
+    function rsDvolFmt(m) {
+      if (!(m >= 0)) return '';
+      if (m >= 1000) return '$' + (m / 1000).toFixed(m >= 10000 ? 0 : 1) + 'B';
+      return '$' + (m >= 10 ? Math.round(m) : m.toFixed(1)) + 'M';
+    }
+    // Pure: (rs, dvolM) → "RS 98 · $312M/day", each half dropped when missing; '' when both are.
+    function rsDvolText(rs, dvolM) {
+      const parts = [];
+      if (rs != null && isFinite(Number(rs))) parts.push(`RS ${Math.round(Number(rs))}`);
+      const d = rsDvolFmt(dvolM != null ? Number(dvolM) : NaN);
+      if (d) parts.push(`${d}/day`);
+      return parts.join(' · ');
+    }
+    function rsDvolChipInner(ticker, row, cls) {
+      const t = trendFor(ticker);
+      let dv = t && t.dvol20_m != null ? Number(t.dvol20_m) : NaN;
+      if (!(dv >= 0) && row) {                       // fallback: Price × Avg Volume (Picks row)
+        const f = focusDollarVol(row);
+        dv = isNaN(f) ? NaN : f / 1e6;
+      }
+      const text = rsDvolText(t ? t.rs : null, dv);
+      if (!text) return '';
+      const asOf = state.trendData && state.trendData.rs_date && t && t.rs != null ? ` RS as of ${state.trendData.rs_date}.` : '';
+      return `<span class="${cls}" title="${escapeHtml(RS_DVOL_TIP + asOf)}">${escapeHtml(text)}</span>`;
+    }
+    // Picks row chip (every bucket).
+    function rsDvolChipHtml(r) {
+      if (!r) return '';
+      return rsDvolChipInner(r.Ticker || r.ticker, r, TREND_CHIP_CLS.replace('pick-trend-chip', 'pick-rsdvol-chip'));
+    }
+    // Morning card line (every status).
+    function morningRsDvolHtml(r) {
+      if (!r || !r.ticker) return '';
+      const c = rsDvolChipInner(r.ticker, null, TREND_CHIP_CLS.replace('pick-trend-chip', 'pick-rsdvol-chip').replace(' ml-1', ''));
+      return c ? `<div class="mb-1">${c}</div>` : '';
     }
 
     // ── MARKET-STATE (2026-12-17): "SPY uptrend: yes/no" + follow-through day on Today ─────
@@ -7416,6 +7472,7 @@
       { id: 'morning', label: 'Morning → Picks', keys: '10:05 status triggered pre-close', tab: 'morning', morning: 'picks' },
       { id: 'morning-watch', label: 'Morning → Watchlist', keys: 'watch levels', tab: 'morning', morning: 'watchlist' },
       { id: 'positions', label: 'Positions', keys: 'trades stops risk open', tab: 'positions' },
+      { id: 'lab', label: 'Lab', keys: 'backtest research study results expectancy', tab: 'lab' },
       { id: 'guide', label: 'Guide', keys: 'help glossary metrics explain', hub: 'guide' },
       { id: 'whatsnew', label: "What's New", keys: 'release changes updates', hub: 'whatsnew' },
     ];
@@ -12054,7 +12111,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -12959,6 +13016,7 @@
       if (state.tab === 'picks')    renderPicks();
       if (state.tab === 'morning')  { renderMorningSubtabs(); renderWatchlistSection(); renderMorning(); }
       if (state.tab === 'positions') renderPositions();
+      if (state.tab === 'lab')      renderLab();
 
       if (state.restoreScrollOnRender) {
         state.restoreScrollOnRender = false;
@@ -13188,7 +13246,7 @@
           return _mNote('Morning feed missed this ticker — shown explicitly, never silently dropped.');
       }
       // Chart sits first, right under the card header (owner ask 2026-12-09); Watch stays last.
-      return morningChartAffordance(r.ticker) + body + morningWatchAffordance(r.ticker);
+      return morningChartAffordance(r.ticker) + morningRsDvolHtml(r) + body + morningWatchAffordance(r.ticker);
     }
 
     // Chart toggle + lazy-load panel for a Morning card, reusing the same TradingView
@@ -16938,6 +16996,63 @@
       }
     }
 
+    // ── LAB-TAB (owner ask 2026-12-17): backtest findings, generic renderer for data/research/lab.json ──
+    // Schema 1: { schema, updated, title, intro[], sections:[{id, title, paras[], table:{cols[], rows[][]}, notes[]}] };
+    // every key optional except sections[].title. All text is escaped. Research only: no advice copy.
+    const LAB_CAPTION = 'Backtests on 10 years of daily bars. Research only: past results, not advice.';
+    async function loadLab(force = false) {
+      if (!force && state.labData !== null) return;
+      try {
+        const res = await fetchSide(`${LAB_URL}${force ? `?_=${Date.now()}` : ''}`);
+        state.labData = res.ok ? await res.json() : false;
+      } catch {
+        state.labData = false;
+      }
+    }
+    // Pure: one lab section → HTML (<details>, paragraphs, scrollable table, muted notes).
+    function labSectionHtml(sec, open) {
+      if (!sec || !sec.title) return '';
+      const paras = (sec.paras || []).map(p => `<p class="text-sm text-slate-300 mt-2">${escapeHtml(p)}</p>`).join('');
+      let table = '';
+      const t = sec.table;
+      if (t && Array.isArray(t.cols) && Array.isArray(t.rows) && t.cols.length) {
+        const head = t.cols.map((c, i) => `<th class="px-2 py-1 text-left font-semibold text-slate-400 whitespace-nowrap${i === 0 ? ' sticky left-0 bg-slate-800' : ''}">${escapeHtml(c)}</th>`).join('');
+        const rows = t.rows.map(r => `<tr class="border-t border-slate-700/50">${(Array.isArray(r) ? r : []).map((c, i) =>
+          `<td class="px-2 py-1 whitespace-nowrap tabular-nums text-slate-200${i === 0 ? ' sticky left-0 bg-slate-800 font-medium' : ''}">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
+        table = `<div class="lab-table overflow-x-auto mt-3"><table class="text-[0.7rem] w-full"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+      const notes = (sec.notes || []).length
+        ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${sec.notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : '';
+      return `<details class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}</summary>${paras}${table}${notes}</details>`;
+    }
+    // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
+    function labHtml(data) {
+      if (!data || !Array.isArray(data.sections)) {
+        return `<p class="lab-failed text-slate-500 text-sm text-center py-8">Lab results didn't load. <button class="text-sky-400" onclick="window.__labRetry()">Retry</button></p>`;
+      }
+      const intro = (data.intro || []).map(p => `<p class="text-sm text-slate-300 mt-2">${escapeHtml(p)}</p>`).join('');
+      const secs = data.sections.map((s, i) => labSectionHtml(s, i === 0)).join('');
+      return `<div class="mb-3"><div class="flex items-baseline justify-between gap-2"><h2 class="text-base font-bold text-slate-100">${escapeHtml(data.title || 'Backtest lab')}</h2>`
+        + `${data.updated ? `<span class="text-xs text-slate-500 whitespace-nowrap">Updated ${escapeHtml(data.updated)}</span>` : ''}</div>`
+        + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>${intro}</div>${secs}`;
+    }
+    function renderLab() {
+      const el = document.getElementById('lab-content');
+      if (!el) return;
+      if (state.labData === null) {
+        el.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading…</p>';
+        loadLab().then(() => { if (state.tab === 'lab') renderLab(); });
+        return;
+      }
+      el.innerHTML = labHtml(state.labData);
+    }
+    window.__labRetry = function () {
+      const el = document.getElementById('lab-content');
+      if (el) el.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">Loading…</p>';
+      loadLab(true).then(() => { if (state.tab === 'lab') renderLab(); });
+    };
+
     function switchTab(tab) {
       const prevTab = state.tab;
       // Save the outgoing tab's scroll position so it can be restored on return.
@@ -17211,7 +17326,7 @@
     // name as a chip that opens the tab. Grouped under month headers.
     const RELEASE_TAG_DOT = { feature: 'bg-sky-400', improvement: 'bg-emerald-400', fix: 'bg-amber-400', data: 'bg-slate-400' };
     const RELEASE_NOTE_TABS = { 'Today': 'today', 'Themes': 'themes', 'Movers': 'movers', 'Momentum': 'momentum', 'Strength': 'strength',
-      'vs Mkt': 'vsmarket', 'AI': 'ai', 'Lookup': 'lookup', 'Picks': 'picks', 'Morning': 'morning', 'Positions': 'positions' };
+      'vs Mkt': 'vsmarket', 'AI': 'ai', 'Lookup': 'lookup', 'Picks': 'picks', 'Morning': 'morning', 'Positions': 'positions', 'Lab': 'lab' };
     const RELEASE_TAB_LABEL = Object.fromEntries(Object.entries(RELEASE_NOTE_TABS).map(([label, id]) => [id, label]));
     const RELEASE_NOTE_TAB_RE = new RegExp('^(' + Object.keys(RELEASE_NOTE_TABS).join('|') + '): ');
 
@@ -17687,6 +17802,7 @@
       state.etfBoard = null;
       state.membersData = null;
       state.themeMembersData = null;
+      state.labData = null;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];

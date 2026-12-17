@@ -218,6 +218,28 @@ RADAR_SERIES_KEYS = ("n", "lead_n", "tt_n", "burst", "lead", "lag", "bonde", "su
                      "rsl", "rslp")
 
 
+def check_lab_shape(label, obj):
+    """LAB-TAB: data/research/lab.json (the Lab tab's file) must have sections[] with a title each,
+    and any table must have cols[] and rows[][] no wider than cols. Returns a list of error strings."""
+    errs = []
+    secs = obj.get("sections") if isinstance(obj, dict) else None
+    if not isinstance(secs, list):
+        return [f"{label}: needs a sections[] list"]
+    for i, sec in enumerate(secs):
+        if not isinstance(sec, dict) or not str(sec.get("title") or "").strip():
+            errs.append(f"{label}: sections[{i}] needs a title")
+            continue
+        t = sec.get("table")
+        if t is None:
+            continue
+        cols, rows = (t.get("cols"), t.get("rows")) if isinstance(t, dict) else (None, None)
+        if not isinstance(cols, list) or not isinstance(rows, list):
+            errs.append(f"{label}: sections[{i}].table needs cols[] and rows[]")
+        elif any(not isinstance(r, list) or len(r) > len(cols) for r in rows):
+            errs.append(f"{label}: sections[{i}].table has a row wider than cols")
+    return errs
+
+
 def check_radar_shape(label: str, obj: dict) -> list[str]:
     """THEME-RADAR-FEED: every per-basket array lines up with `dates` (the PWA indexes them
     by position, so a short array silently shifts every reading). `members` is a ticker list,
@@ -381,12 +403,14 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
 
     # --- JSON files the PWA and agents parse ---
     for p in (sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json"))
-              + sorted((d / "themes").glob("*.json"))):
+              + sorted((d / "themes").glob("*.json")) + sorted((d / "research").glob("*.json"))):
         try:
             obj = json.loads(p.read_text())
         except json.JSONDecodeError as e:
             errors.append(f"{p.relative_to(root)}: invalid JSON ({e})")
             continue
+        if p.name == "lab.json":
+            errors += check_lab_shape(str(p.relative_to(root)), obj)
         if p.name in ("radar_recent.json", "radar_waves.json"):
             errors += check_radar_shape(str(p.relative_to(root)), obj)
 

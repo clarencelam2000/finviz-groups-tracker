@@ -595,6 +595,7 @@ Both are DERIVED JSON under `data/picks/` (no CSV column), facts only in the PWA
   `low`, `close`, `prior_low`, `uar_pdl` (last low < prior low and last close > prior low), `stop_atr` =
   (close − low)/ATR. None when stale or < `TREND_MIN_BARS` 63. `collect_picks.main()` writes
   `trend_latest.json` (`write_trend_json`, `TREND_JSON_NAME`). Freshness store `trend`. Tests `tests/test_trend_read.py`.
+  **TOP-RS-CHIP-FACTS (2026-12-17):** the same file also carries per ticker `rs` (`radar_rs_by_ticker(load_radar())`, the radar's `rs` field, int or null) and `dvol20_m` (`dvol20_m(payload, date)`, filled through `fetch_price_reads(..., dvol=dict)`; mean close × volume of the last `DVOL_SESSIONS` 20 bars in $M, null under `DVOL_MIN_BARS` 15), merged by `merge_rs_dvol` (a ticker with no trend read but a known rs/dvol still gets an entry without the EMA keys), and top-level `rs_date` = the radar's last date. Tests `tests/test_rs_dvol_facts.py`.
 - `scripts/market_state.py` (own step in `collect_picks.yml`, `continue-on-error`, only after the picks step
   succeeded) → `market_state.json`: per SPY/QQQ the uptrend booleans (close > EMA21, EMA21 rising, EMA21 >
   SMA50, SMA50 rising) and the follow-through-day state machine (`ftd_state`, `FTD_*`; definition in the module

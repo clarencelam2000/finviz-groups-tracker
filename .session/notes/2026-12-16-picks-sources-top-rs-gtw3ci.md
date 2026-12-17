@@ -88,3 +88,16 @@ Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
 - Today copy: follow-through line now "follow-through day on Dec 16 (session 1 of its 40-session window)"
   (QQQ 12-16 verified as a real FTD on final volume: +1.98%, 49.3M vs 42.9M; day 18 of the attempt from the 11-20 low).
 - Next: option A engine preset (subagent in a worktree) → its own PR after this one merges.
+
+### 2026-12-17 (Lab tab + RS/$vol chip)
+- **TOP-RS-CHIP-FACTS built** (owner yes): `trend_latest.json` now has per ticker `rs` (radar `rs` field via
+  `radar_rs_by_ticker`) and `dvol20_m` (20-session mean close × volume, $M, `dvol20_m()` in the same Yahoo
+  pull), top-level `rs_date`. PWA chip "RS 98 · $312M/day" on every Picks row and Morning card (neutral slate,
+  `rsDvolChipHtml` / `morningRsDvolHtml`, `$` falls back to Price × Avg Volume), Guide entry `rs_dvol`.
+  Tests `tests/test_rs_dvol_facts.py`, `tests/test_pwa_rs_dvol_chip.py`.
+- **LAB-TAB built**: last tab "Lab", renders `data/research/lab.json` (placeholder content; schema in
+  docs/CLAUDE.md), `check_lab_shape` in validate_data. Another session fills the content from `knowledge/`.
+  Tests `tests/test_pwa_lab_tab.py`.
+- Release: folded into the newest 2026-12-17 entry (now `.5`, 2 entries/date is the cap) instead of a third entry.
+- Unsure: Morning cards have no Avg Volume column, so $ volume there comes only from `dvol20_m`.
+- Next: fill lab.json; after merge check tonight's picks run prints `trend_latest.json: N tickers` and rows show the chip.

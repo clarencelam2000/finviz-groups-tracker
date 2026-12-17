@@ -170,3 +170,20 @@ def test_radar_shape_checks_waves_market_series():
     assert vd.check_radar_shape("w", ok) == []
     bad = {**ok, "market": {"tt": [5]}}
     assert "market.tt has 1 values for 2 dates" in vd.check_radar_shape("w", bad)[0]
+
+
+def test_check_lab_shape():
+    ok = {"sections": [{"title": "A", "table": {"cols": ["a", "b"], "rows": [["1", "2"]]}}, {"title": "B"}]}
+    assert vd.check_lab_shape("lab.json", ok) == []
+    assert vd.check_lab_shape("lab.json", {}) != []
+    assert vd.check_lab_shape("lab.json", {"sections": [{"paras": ["x"]}]}) != []
+    wide = {"sections": [{"title": "A", "table": {"cols": ["a"], "rows": [["1", "2"]]}}]}
+    assert vd.check_lab_shape("lab.json", wide) != []
+    assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "table": {"cols": ["a"]}}]}) != []
+
+
+def test_committed_lab_json_passes():
+    import json
+    from pathlib import Path
+    p = Path(__file__).resolve().parent.parent / "data" / "research" / "lab.json"
+    assert vd.check_lab_shape("lab.json", json.loads(p.read_text())) == []

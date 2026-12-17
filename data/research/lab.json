@@ -1,0 +1,550 @@
+{
+ "schema": 1,
+ "updated": "2026-12-17",
+ "title": "Lab: backtest findings",
+ "intro": [
+  "Ten years of daily bars (2017–2026, ~2,300 stocks in today's radar lists), each trade measured in R after 0.02 ATR slippage per side.",
+  "Base rule unless a row says otherwise: Top 20 RS list, U&R entry (prior low, 9/10/21EMA or 50SMA) bought at the close, stop at that day's low, 9 and 21EMA rising, stop at most 1 ATR, sell on the first close under the 50SMA.",
+  "\"both\" market = SPY and QQQ above their 50SMA (or rebounding after an 8% drop), and an index in an uptrend or a follow-through window. \"any\" = no market rule.",
+  "Cutoffs were read off these same ten years, and today's list members carry survivorship bias. Full notes: knowledge/rs-lab-round3-2026-12.md and knowledge/setup-ledger.md."
+ ],
+ "sections": [
+  {
+   "id": "checklist",
+   "title": "The six-point checklist (both market)",
+   "paras": [
+    "One point each: RS rating ≥ 98 · $ volume ≥ $175M/day · ADR ≥ 3% · stop ≥ 1% of price · close ≥ 0.45 ATR above the 21EMA (or a first 21EMA pullback) · ≤ 2 list names in the industry and < 17 of the last 20 days on the list."
+   ],
+   "table": {
+    "cols": [
+     "Score",
+     "Trades",
+     "R/trade",
+     "Win %",
+     "Avg win",
+     "Avg loss",
+     "10R+",
+     "2017–21 / 2022–26"
+    ],
+    "rows": [
+     [
+      "2 of 6",
+      "209",
+      "−1.00",
+      "6.2",
+      "6.5",
+      "−1.50",
+      "1.4%",
+      "−0.64 / −1.54"
+     ],
+     [
+      "3 of 6",
+      "935",
+      "−0.70",
+      "6.0",
+      "7.6",
+      "−1.23",
+      "1.0%",
+      "−0.71 / −0.68"
+     ],
+     [
+      "4 of 6",
+      "2,032",
+      "−0.25",
+      "9.4",
+      "8.9",
+      "−1.19",
+      "2.0%",
+      "−0.17 / −0.34"
+     ],
+     [
+      "5 of 6",
+      "2,041",
+      "+1.12",
+      "12.6",
+      "17.1",
+      "−1.19",
+      "5.5%",
+      "+1.92 / +0.63"
+     ],
+     [
+      "6 of 6",
+      "860",
+      "+3.31",
+      "18.4",
+      "23.3",
+      "−1.19",
+      "8.7%",
+      "+7.48 / +1.28"
+     ],
+     [
+      "6 of 6, any market",
+      "1,236",
+      "+2.19",
+      "16.4",
+      "19.5",
+      "−1.21",
+      "6.4%",
+      "+5.28 / +0.73"
+     ]
+    ]
+   },
+   "notes": [
+    "Score ≥ 5 by year: 2018 −0.58 · 2019 +2.07 · 2020 +8.01 · 2021 −0.90 · 2022 −0.70 · 2023 +0.99 · 2024 +0.40 · 2025 +2.98 · 2026 −0.24.",
+    "Leave-one-out: without the $vol check, 2,101 trades at +2.12R, 6 of 9 years positive. Without ADR, almost no change (+3.27)."
+   ]
+  },
+  {
+   "id": "build",
+   "title": "Adding the checks one at a time (both market)",
+   "paras": [],
+   "table": {
+    "cols": [
+     "Rule",
+     "Trades",
+     "R/trade",
+     "Win %",
+     "Avg win",
+     "Avg loss",
+     "10R+",
+     "2017–21 / 2022–26"
+    ],
+    "rows": [
+     [
+      "Base",
+      "6,110",
+      "+0.61",
+      "11.1",
+      "15.2",
+      "−1.21",
+      "3.9%",
+      "+1.05 / +0.23"
+     ],
+     [
+      "+ RS ≥ 98",
+      "4,087",
+      "+1.00",
+      "11.8",
+      "17.5",
+      "−1.21",
+      "4.7%",
+      "+2.04 / +0.38"
+     ],
+     [
+      "+ $vol ≥ $175M",
+      "1,549",
+      "+2.06",
+      "15.0",
+      "20.7",
+      "−1.22",
+      "6.5%",
+      "+5.12 / +0.56"
+     ],
+     [
+      "+ ADR ≥ 3%",
+      "1,534",
+      "+2.09",
+      "15.1",
+      "20.7",
+      "−1.22",
+      "6.6%",
+      "+5.12 / +0.59"
+     ],
+     [
+      "+ stop ≥ 1%",
+      "1,454",
+      "+2.18",
+      "15.5",
+      "20.5",
+      "−1.18",
+      "6.7%",
+      "+5.41 / +0.60"
+     ],
+     [
+      "+ 21EMA distance / first pullback",
+      "1,207",
+      "+2.53",
+      "15.8",
+      "22.3",
+      "−1.19",
+      "7.3%",
+      "+6.18 / +0.74"
+     ],
+     [
+      "+ not crowded, not stale",
+      "860",
+      "+3.31",
+      "18.4",
+      "23.3",
+      "−1.19",
+      "8.7%",
+      "+7.48 / +1.28"
+     ]
+    ]
+   },
+   "notes": []
+  },
+  {
+   "id": "mono",
+   "title": "Does each split move in one direction? (both market, R/trade per bin)",
+   "paras": [],
+   "table": {
+    "cols": [
+     "Fact",
+     "Bins → R/trade"
+    ],
+    "rows": [
+     [
+      "RS rating",
+      "96: −0.11 · 97: −0.23 · 98: +0.65 · 99: +1.59"
+     ],
+     [
+      "Rank on Top 20",
+      "1–3: +1.45 · 4–6: +1.28 · 7–10: +0.79 · 11–14: +0.56 · 15–17: −0.19 · 18–20: +0.18"
+     ],
+     [
+      "$ volume/day",
+      "<$50M: +0.02 · 50–75: −0.04 · 75–100: −0.24 · 100–125: +0.02 · 125–175: +0.13 · 175–250: +2.73 · 250–400: +2.17 · 400–700: +1.28 · 700–1,500: +2.09 · 1,500+: +1.47"
+     ],
+     [
+      "ADR %",
+      "<3: −0.78 · 3–4: +0.44 · 4–5: −0.13 · 5–6: +0.60 · 6–7: +0.99 · 7–8: +0.49 · 8–10: +1.10 · 10+: +2.32"
+     ],
+     [
+      "Stop % of price",
+      "<1: −0.65 · 1–1.5: +0.20 · 1.5–2: +0.95 · 2–2.5: +0.06 · 2.5–3: +0.79 · 3–4: +1.13 · 4+: +0.91"
+     ],
+     [
+      "ATR above 21EMA",
+      "<0.25: −0.17 · 0.25–0.45: −0.57 · 0.45–0.7: +0.76 · 0.7–1: +0.54 · 1–1.4: +1.51 · 1.4–2: +0.20 · 2+: +1.40"
+     ],
+     [
+      "20-day return %",
+      "<0: −0.17 · 0–5: −0.19 · 5–10: −0.01 · 10–15: +1.24 · 15–20: +0.50 · 20–30: +0.19 · 30–45: +0.19 · 45+: +3.29"
+     ]
+    ]
+   },
+   "notes": [
+    "RS rating and rank are slopes. $ volume, ADR, stop % and 21EMA distance are steps (flat, then a jump)."
+   ]
+  },
+  {
+   "id": "webster",
+   "title": "Webster follow-through states as market rules",
+   "paras": [
+    "States per index: up → out (close under the 21EMA and 50SMA) → rally (day 1 = up close or a pink day) → FTD (day 4+, +1%, higher volume; line in the sand = that day's low) → trouble (close under the line)."
+   ],
+   "table": {
+    "cols": [
+     "Market",
+     "Trades",
+     "R/trade",
+     "Win %",
+     "Avg win",
+     "Avg loss",
+     "10R+",
+     "2017–21 / 2022–26"
+    ],
+    "rows": [
+     [
+      "any (no rule)",
+      "10,799",
+      "+0.39",
+      "12.3",
+      "11.7",
+      "−1.20",
+      "3.4%",
+      "+0.56 / +0.27"
+     ],
+     [
+      "both (current)",
+      "6,110",
+      "+0.61",
+      "11.1",
+      "15.2",
+      "−1.21",
+      "3.9%",
+      "+1.05 / +0.23"
+     ],
+     [
+      "Webster up or FTD, SPY or QQQ",
+      "7,255",
+      "+0.35",
+      "11.0",
+      "13.0",
+      "−1.21",
+      "3.6%",
+      "+0.73 / +0.06"
+     ],
+     [
+      "Webster FTD, SPY or QQQ",
+      "3,566",
+      "+0.58",
+      "12.0",
+      "13.8",
+      "−1.22",
+      "4.4%",
+      "+1.09 / +0.29"
+     ],
+     [
+      "Webster trouble, both indices (first FTD's line)",
+      "326",
+      "−0.42",
+      "7.4",
+      "7.8",
+      "−1.07",
+      "0.3%",
+      "−0.15 / −0.87"
+     ],
+     [
+      "Webster out or rally, both indices",
+      "2,084",
+      "+0.82",
+      "18.6",
+      "9.7",
+      "−1.20",
+      "4.2%",
+      "−0.04 / +1.51"
+     ],
+     [
+      "Webby 21EMA bullish stage 3, SPY or QQQ",
+      "4,781",
+      "+0.78",
+      "12.5",
+      "14.6",
+      "−1.20",
+      "4.4%",
+      "+1.15 / +0.37"
+     ]
+    ]
+   },
+   "notes": [
+    "Out or rally in both indices: 2023 +4.26, 2024 +2.64, 2025 +3.50; every other year between −0.68 and +0.13."
+   ]
+  },
+  {
+   "id": "overlay",
+   "title": "Selling everything when the market turns (both market)",
+   "paras": [],
+   "table": {
+    "cols": [
+     "Exit",
+     "Trades",
+     "R/trade",
+     "Win %",
+     "Avg win",
+     "Avg loss",
+     "10R+",
+     "2017–21 / 2022–26"
+    ],
+    "rows": [
+     [
+      "Close under the stock's 50SMA (base)",
+      "6,110",
+      "+0.61",
+      "11.1",
+      "15.2",
+      "−1.21",
+      "3.9%",
+      "+1.05 / +0.23"
+     ],
+     [
+      "… or neither index Webster up/FTD",
+      "6,110",
+      "+0.13",
+      "17.2",
+      "6.5",
+      "−1.19",
+      "3.0%",
+      "+0.34 / −0.04"
+     ],
+     [
+      "… or QQQ leaves up/FTD",
+      "6,110",
+      "+0.13",
+      "19.5",
+      "5.6",
+      "−1.18",
+      "2.7%",
+      "+0.28 / +0.01"
+     ],
+     [
+      "… or QQQ Webby 21EMA bear stage 2",
+      "6,110",
+      "+0.26",
+      "17.9",
+      "7.0",
+      "−1.20",
+      "3.3%",
+      "+0.78 / −0.17"
+     ],
+     [
+      "… or QQQ closes under its 50SMA",
+      "6,110",
+      "+0.29",
+      "16.2",
+      "7.9",
+      "−1.19",
+      "3.4%",
+      "+0.62 / +0.02"
+     ]
+    ]
+   },
+   "notes": []
+  },
+  {
+   "id": "throttle",
+   "title": "Cutting size after losses (both market)",
+   "paras": [
+    "Size is set at entry from trades already closed. Max drawdown on the closed-trade R curve, every trade at 1R."
+   ],
+   "table": {
+    "cols": [
+     "Rule",
+     "Total R",
+     "R per unit",
+     "Max DD (R)",
+     "Total ÷ DD",
+     "Time at reduced size"
+    ],
+    "rows": [
+     [
+      "Always full size",
+      "3,725",
+      "+0.61",
+      "1,881",
+      "2.0",
+      "0%"
+     ],
+     [
+      "10 stops in a row → 0 until a 0.5R+ win",
+      "1,424",
+      "+0.90",
+      "348",
+      "4.1",
+      "74%"
+     ],
+     [
+      "Last 50 closed avg < 0 → half",
+      "2,835",
+      "+0.71",
+      "1,069",
+      "2.7",
+      "70%"
+     ],
+     [
+      "Last 100 closed avg < 0 → half",
+      "3,298",
+      "+0.79",
+      "1,014",
+      "3.3",
+      "63%"
+     ],
+     [
+      "Last 100 closed avg < 0 → 0",
+      "2,870",
+      "+1.28",
+      "503",
+      "5.7",
+      "63%"
+     ],
+     [
+      "Equity under its 100-trade average → half",
+      "2,892",
+      "+0.72",
+      "1,021",
+      "2.8",
+      "68%"
+     ]
+    ]
+   },
+   "notes": [
+    "In any market (no market rule) the rolling rules do not help: last 100 → 0 has total ÷ DD 1.0, against 2.1 at full size."
+   ]
+  },
+  {
+   "id": "pullback",
+   "title": "First pullbacks (any market)",
+   "paras": [
+    "First touch = no low at or under the line since the stock's highest close above it in the last 20 sessions."
+   ],
+   "table": {
+    "cols": [
+     "Rule",
+     "Trades",
+     "R/trade",
+     "Win %",
+     "Avg win",
+     "Avg loss",
+     "10R+",
+     "2017–21 / 2022–26"
+    ],
+    "rows": [
+     [
+      "U&R 21EMA, every touch, stop ≤ 1 ATR",
+      "1,439",
+      "+0.22",
+      "12.7",
+      "10.3",
+      "−1.25",
+      "2.4%",
+      "+0.21 / +0.22"
+     ],
+     [
+      "U&R 21EMA, first touch after a 2+ ATR run",
+      "447",
+      "+0.80",
+      "15.7",
+      "11.8",
+      "−1.24",
+      "2.9%",
+      "+0.88 / +0.74"
+     ],
+     [
+      "U&R 21EMA, first touch after a 3+ ATR run",
+      "235",
+      "+1.44",
+      "16.6",
+      "15.0",
+      "−1.25",
+      "3.8%",
+      "+1.95 / +0.97"
+     ],
+     [
+      "U&R 21EMA, later touch after a 3+ ATR run",
+      "328",
+      "+0.31",
+      "15.5",
+      "9.0",
+      "−1.29",
+      "3.0%",
+      "+0.03 / +0.56"
+     ],
+     [
+      "U&R 9EMA, first touch after a 2+ ATR run",
+      "159",
+      "+0.69",
+      "17.0",
+      "9.8",
+      "−1.17",
+      "4.4%",
+      "+1.47 / +0.10"
+     ],
+     [
+      "U&R 9EMA, later touch after a 2+ ATR run",
+      "1,201",
+      "+1.01",
+      "15.5",
+      "12.7",
+      "−1.14",
+      "4.5%",
+      "+1.46 / +0.65"
+     ]
+    ]
+   },
+   "notes": [
+    "Distance above the 9EMA at the prior close (both market): under 0: +0.48 · 0–0.3 ATR: +0.35 · 0.3–0.6: +1.40 · 0.6–1: +0.23 · 1+: +0.60. A bump, not a slope."
+   ]
+  }
+ ]
+}
