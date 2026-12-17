@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { handleRequest, extFromChart, EXT_MAX_SYMBOLS } from '../src/index.js';
+import { handleRequest, extFromChart, handleExt, mapLimit, EXT_MAX_SYMBOLS, EXT_CONCURRENCY } from '../src/index.js';
 
 // Real Yahoo payload: NVDA 2026-12-15, 1d/5m includePrePost, fetched 22:45 ET (pre + regular + post bars).
 const NVDA = JSON.parse(readFileSync(new URL('../../tests/fixtures/yahoo_ext/nvda_2026-12-15_post.json', import.meta.url)));
@@ -80,5 +80,106 @@ describe('GET /ext', () => {
     expect(j.quotes.NVDA.regClose).toBeCloseTo(119.22, 2);
     expect(j.quotes.ZZZZ.error).toBe('ticker_not_found');
     expect(r.headers.get('Access-Control-Allow-Origin')).toBeTruthy();
+  });
+});
+
+describe('extFromChart overnight, close print and live (EXT-OVERNIGHT / EXT-CLOSE-PRINT / EXT-LIVE)', () => {
+  const D = 86400;
+  // Yahoo at 00:00 ET: periods already point at the next day, bars are still today's.
+  const rolled = (bars, days = 1) => {
+    const p = day(bars);
+    const t = p.chart.result[0].meta.currentTradingPeriod;
+    for (const k of ['pre', 'regular', 'post']) { t[k].start += days * D; t[k].end += days * D; }
+    return p;
+  };
+  it('after midnight it still returns the last session after-hours', () => {
+    const e = extFromChart(rolled([[T(15, 55), 109, 1], [T(17), 112, 0]]), T(25));
+    expect(e.date).toBe('2026-12-16');
+    expect(e.session).toBe('closed');
+    expect(e.regClose).toBe(110);
+    expect(e.post.last).toBe(112);
+  });
+  it('a weekend (3 days later) shifts back by whole days', () => {
+    const e = extFromChart(rolled([[T(15, 55), 109, 1], [T(18), 99, 0]], 3), T(16) + 2 * D);
+    expect(e.post.last).toBe(99);
+    expect(e.post.chg).toBeCloseTo(-10, 6);
+  });
+  it('skips the 16:00 closing print, so no trades after hours = no post read', () => {
+    const e = extFromChart(day([[T(15, 55), 109, 1], [T(16), 110, 0]]), T(17));
+    expect(e.post).toBeNull();
+  });
+  it('keeps a real 16:00 bar that trades away from the close', () => {
+    const e = extFromChart(day([[T(15, 55), 109, 1], [T(16), 111, 0]]), T(17));
+    expect(e.post.last).toBe(111);
+  });
+  it('regular part = latest print vs the prior close', () => {
+    const e = extFromChart(day([[T(10), 105, 1], [T(11), 104, 1]], { regularMarketPrice: 104, regularMarketTime: T(11) }), T(11, 2));
+    expect(e.reg).toMatchObject({ last: 104, high: 105, low: 104 });
+    expect(e.reg.chg).toBeCloseTo(4, 6);
+  });
+});
+
+describe('GET /ext guardrails (EXT-GUARD)', () => {
+  const mkCache = () => {
+    const m = new Map();
+    return { m, match: async (r) => (m.has(r.url) ? new Response(m.get(r.url)) : undefined), put: async (r, res) => { m.set(r.url, await res.text()); } };
+  };
+  const u = q => new URL(`https://w.dev/ext?t=${q}`);
+  it('each symbol hits Yahoo at most once while cached, whatever the chunk mix', async () => {
+    const cache = mkCache();
+    const fetchOne = vi.fn(async s => ({ date: 'd', session: 'post', s }));
+    await handleExt(u('AAA,BBB'), { cache, fetchOne });
+    await handleExt(u('BBB,CCC'), { cache, fetchOne });
+    const j = await (await handleExt(u('AAA,CCC'), { cache, fetchOne })).json();
+    expect(fetchOne.mock.calls.map(c => c[0]).sort()).toEqual(['AAA', 'BBB', 'CCC']);
+    expect(j.quotes.AAA.s).toBe('AAA');
+  });
+  it('a 429 starts a cooldown: no more Yahoo calls, nothing cached, no-store', async () => {
+    const cache = mkCache();
+    const fetchOne = vi.fn(async () => ({ error: 'rate_limited' }));
+    const r = await handleExt(u('AAA,BBB,CCC'), { cache, fetchOne });
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+    const n = fetchOne.mock.calls.length;
+    expect(n).toBeLessThanOrEqual(EXT_CONCURRENCY);
+    const j = await (await handleExt(u('DDD'), { cache, fetchOne })).json();
+    expect(j.quotes.DDD.error).toBe('rate_limited');
+    expect(fetchOne.mock.calls.length).toBe(n);
+    expect([...cache.m.keys()].some(k => k.includes('/ext1/'))).toBe(false);
+  });
+  it('timeouts are not cached; not-found is', async () => {
+    const cache = mkCache();
+    const fetchOne = vi.fn(async s => ({ error: s === 'AAA' ? 'upstream_timeout' : 'ticker_not_found' }));
+    await handleExt(u('AAA,BBB'), { cache, fetchOne });
+    await handleExt(u('AAA,BBB'), { cache, fetchOne });
+    expect(fetchOne.mock.calls.map(c => c[0])).toEqual(['AAA', 'BBB', 'AAA']);
+  });
+  it('mapLimit keeps order and caps in-flight work', async () => {
+    let live = 0, peak = 0;
+    const out = await mapLimit([1, 2, 3, 4, 5, 6, 7, 8, 9], 3, async x => { live++; peak = Math.max(peak, live); await new Promise(r => setTimeout(r, 2)); live--; return x * 2; });
+    expect(out).toEqual([2, 4, 6, 8, 10, 12, 14, 16, 18]);
+    expect(peak).toBe(3);
+  });
+});
+
+describe('extFromChart prior close before the open (EXT-PREV)', () => {
+  it('premarket % is vs yesterday close (regularMarketPrice), not chartPreviousClose', () => {
+    // Yahoo at 08:47 ET: chartPreviousClose = two sessions back (90), regularMarketPrice = yesterday (100).
+    const e = extFromChart(day([[T(8, 45), 105, 0]], { chartPreviousClose: 90, regularMarketPrice: 100, regularMarketTime: T(-8) }), T(8, 50));
+    expect(e.prevClose).toBe(100);
+    expect(e.pre.chg).toBeCloseTo(5, 6);
+  });
+  it('after the open chartPreviousClose is kept', () => {
+    const e = extFromChart(day([[T(10), 105, 1]], { chartPreviousClose: 100, regularMarketPrice: 105, regularMarketTime: T(10) }), T(10, 5));
+    expect(e.prevClose).toBe(100);
+  });
+});
+
+describe('extFromChart with no bars yet (EXT-NO-BARS)', () => {
+  it('a chart with no timestamp key reads as no trades, not null', () => {
+    const p = day([]); delete p.chart.result[0].timestamp;
+    const e = extFromChart(p, T(8));
+    expect(e).not.toBeNull();
+    expect(e.session).toBe('pre');
+    expect(e.pre).toBeNull();
   });
 });

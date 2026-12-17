@@ -226,15 +226,24 @@ and `splits: [{ d, ratio }]` lists what was applied (the PWA shows a grey note).
 > If it returns `rate_limited`/`upstream_unavailable`, the Lookup card shows "Price history
 > didn't load" + Retry and nothing else breaks (SPRINT LOOKUP-SETUP-LIVE).
 
-## `GET /ext?t=A,B,...` — premarket / after-hours reads (EXT-HOURS, 2026-12-16)
+## `GET /ext?t=A,B,...` — premarket / live / after-hours reads (EXT-HOURS, 2026-12-16; EXT-GUARD, 2026-12-17)
 
 Up to `EXT_MAX_SYMBOLS` (20) symbols per call (deduped, sorted; more → `too_many_symbols`), each
 from Yahoo `range=1d&interval=5m&includePrePost=true` (`EXT_TIMEOUT_MS` 5 s each). Returns
-`{ quotes: { SYM: { date, session: pre|regular|post|closed, prevClose, regClose, pre, post } | { error } }, fetched_at }`;
-`pre`/`post` = `{ last, high, low, vol, time, chg }` (chg vs `prevClose` / `regClose`, `vol` null since Yahoo
+`{ quotes: { SYM: { date, session: pre|regular|post|closed, prevClose, regClose, pre, reg, post } | { error } }, fetched_at }`;
+`pre`/`reg`/`post` = `{ last, high, low, vol, time, chg }` (chg vs `prevClose` / `prevClose` / `regClose`, `vol` null since Yahoo
 reports 0 on extended bars). `regClose` = `regularMarketPrice` once the session has settled, else the
-last regular bar. Whole batch edge-cached `EXT_CACHE_SECONDS` (180) by its sorted key; an all-error
-batch is not cached. Pure parser `extFromChart(payload, nowSec)`; tests `worker/test/ext.test.js`.
+last regular bar. `prevClose` = `regularMarketPrice` when that quote predates today's open (EXT-PREV:
+Yahoo's `chartPreviousClose` is then two sessions back), else `chartPreviousClose`. Overnight (from
+midnight ET Yahoo reports the next day's periods while the bars are the last session's) the periods
+are moved back to the last bar's day (EXT-OVERNIGHT). The 16:00 closing print is not an after-hours
+trade (EXT-CLOSE-PRINT). A symbol with no trades yet = empty read, not an error.
+
+**Guardrails (EXT-GUARD):** each symbol's answer is cached on its own for `EXT_CACHE_SECONDS` (180), so
+Yahoo sees at most one call per symbol per 3 minutes per Cloudflare location whatever the chunk mix,
+tabs or reloads. A Yahoo 429 writes a cooldown marker: for `EXT_COOLDOWN_SECONDS` (300) no call reaches
+Yahoo (`rate_limited`). At most `EXT_CONCURRENCY` (6) fetches in flight per call. Timeouts / 429 / 5xx are
+never cached and make the response `no-store`. Each call logs `cache_hits` / `yahoo_calls`. Pure parser `extFromChart(payload, nowSec)`; tests `worker/test/ext.test.js`.
 
 ## Operational endpoints (TICKER-4 / Phase 5)
 
