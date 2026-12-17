@@ -26,6 +26,11 @@ answering them found 2 real bugs.
 | 9 | **Test the owner's conditional hypothesis** | "I'd think RSNH and RSNHBP have alpha when the market is in an uptrend or turning up." | A signal that's null on average may work in one tape. Test the owner's stated condition before calling the signal useless (here it held: +0.26R in an up tape). |
 | 10 | **Unpack terse verdicts** | "Tell me more about each of these sentences." | A one-line conclusion ("no trims", "kept as chips") needs its definition, the numbers, and what was compared. If you can't say it plainly, it isn't finished. |
 | 11 | **Meta: improve the process** | "Analyze my questions … reduce my need to get involved." | Turn repeated asks into a checklist, a test, or a guard (this file). |
+| 12 | **Give me everything behind the headline** | "Say more? Give me more data? Avg risk / stop, the data between the exit rules, what exit rules you tested, what happened to get 6.4R, give me everything." | For any headline finding: stop size (ATR and %), how trades end (share and avg R of each exit reason), hold times, every variant tried, where the big winners went. |
+| 13 | **Exact change, not "your call"** | "Be very specific on what to change and how to make the adjustments in the engine / our app." | Name the file, the constant/knob, the values, global or per position, and the measured effect of each option. |
+| 14 | **Make it a table future sessions add to** | "Can we start a new knowledge or backtest or setup table … that future Claude sessions can keep adding to?" | Put every tested setup in `knowledge/setup-ledger.md`, with definitions and how to rerun. |
+| 15 | **Try my variant, and the neighbours** | "What if we try this exit … trim 10–20% at 3R–5R … first close under the 9EMA … stop < 3% … U&R of the 9EMA? 21EMA? … different combinations." | Run the owner's rule exactly as stated, then the grid around it (each parameter a step either side, every entry × exit), and say which part of the rule moves the result. |
+| 16 | **Explain a bad year** | "2021 — was this a chop and bear year?" | Check a claim about a year against the index and the list before stating it. 2021 was an index uptrend with growth leaders falling. |
 
 ## Earlier owner directives that are the same patterns
 
@@ -37,6 +42,10 @@ answering them found 2 real bugs.
 - Pattern 10: `exec-brief` skill. Plain words, definitions included.
 
 ## What the owner does NOT ask for (don't add these)
+
+Also: over-hedging about selection bias, or parking a result as "candidate until you answer"
+(`alpha-study-working-agreement.md` § 9). Tune the conditions; halves are a check, not a veto.
+
 
 "Wait for more data", publication statistics, isolating buckets for purity, horizons they don't
 trade (see `alpha-study-working-agreement.md` § Rejected framings).

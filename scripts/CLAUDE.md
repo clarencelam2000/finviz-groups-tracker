@@ -586,6 +586,20 @@ and still at 06:00 ET the next day. `yahoo_splits.clean_chart` step 0 (`last_bar
 so every Python reader keeps that session. Before it the radar's thin-last-session drop
 (`MIN_SESSION_PRICED_SHARE`) left `radar_recent.json` on 12/14 while groups were on 12/15.
 
+## Trend / U&R facts per pick + market state (TREND-PICKS, MARKET-STATE, 2026-12-17)
+
+Both are DERIVED JSON under `data/picks/` (no CSV column), facts only in the PWA.
+- `fetch_price_reads(..., trend=dict)` fills `{ticker: trend_read(bars, date) or None}` (own try, same
+  out-param pattern as `rmvp`). `trend_read`: `e9`/`e21` (EMA 9/21, `TREND_EMA_FAST/SLOW`, seeded with the
+  first close), `e9_up`/`e21_up` (above the value `TREND_RISING_LOOKBACK` 5 sessions earlier), Wilder `atr`,
+  `low`, `close`, `prior_low`, `uar_pdl` (last low < prior low and last close > prior low), `stop_atr` =
+  (close − low)/ATR. None when stale or < `TREND_MIN_BARS` 63. `collect_picks.main()` writes
+  `trend_latest.json` (`write_trend_json`, `TREND_JSON_NAME`). Freshness store `trend`. Tests `tests/test_trend_read.py`.
+- `scripts/market_state.py` (own step in `collect_picks.yml`, `continue-on-error`, only after the picks step
+  succeeded) → `market_state.json`: per SPY/QQQ the uptrend booleans (close > EMA21, EMA21 rising, EMA21 >
+  SMA50, SMA50 rising) and the follow-through-day state machine (`ftd_state`, `FTD_*`; definition in the module
+  docstring and README). Freshness store `market_state`. Tests `tests/test_market_state.py`.
+
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 
 `collect_picks.py` now calls `price_history.fetch_price_reads()` (one Yahoo `range=1y` daily

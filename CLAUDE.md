@@ -107,7 +107,8 @@ data/
   picks/
     history/picks_YYYY-MM.csv # append-only picks history, ONE FILE PER MONTH (PICKS-CSV-SIZE #455); read/write only via scripts/picks_store.py
     picks_latest.csv          # max-date slice of the history — what the PWA reads
-    atrp_latest.json / rmvp_latest.json  # DERIVED each EOD picks run: ATRP facts / live RMVP pivots per ticker (same Yahoo pull)
+    atrp_latest.json / rmvp_latest.json / trend_latest.json  # DERIVED each EOD picks run: ATRP facts / live RMVP pivots / trend+U&R facts (EMA9/21 rising, prior-low U&R, stop in ATR; TREND-PICKS, `TREND_*` in price_history.py) per ticker (same Yahoo pull)
+    market_state.json         # DERIVED each EOD picks run (`scripts/market_state.py`, MARKET-STATE; `MS_*`/`FTD_*` constants): SPY/QQQ uptrend facts + follow-through-day state; Today line
     display_methodology.json  # versioned display/scoring constants for Picks (All/Focus); see § Picks pipeline
     ariel_match_config.json   # documentation-only Ariel-match constants; no anti-drift guard (see § Picks pipeline)
     eval/group_scores.csv     # DERIVED (rebuilt daily, not append-only): picks alpha scoreboard; see scripts/evaluate_picks.py
@@ -734,6 +735,13 @@ It records framings the owner has already rejected — "wait for more data", "is
 buckets", "this might just be momentum", publication vocabulary, and elevating a horizon
 the owner does not trade. Re-proposing any of them wastes a round. The owner is a
 momentum swing trader; the standard is whether an analysis changes where money goes.
+
+**Tuning is the job (owner, 2026-12-17):** finding the market conditions, entries, stops and
+exits to trade a list in is wanted. Tune openly; read the 2017–21 / 2022–26 halves and the years as
+a check, not a veto; never park a result as "candidate until you answer". Every tested setup goes
+in **`knowledge/setup-ledger.md`** (one table, definitions, how to rerun). Lists (RS rank, RS-line
+highs) are where to look; entries (U&R, prior-day-high break) are when to buy. Why RS finally
+showed alpha: `knowledge/investigations/rs-alpha-retrospective-2026-12-17.md`.
 
 That doc also carries the **playbook**: "does bucket X earn its place?" is one command —
 `python3 scripts/analyze_signals.py --compare` scores every selection rule head-to-head on

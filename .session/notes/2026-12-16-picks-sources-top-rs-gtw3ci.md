@@ -33,3 +33,36 @@ Status: PR open, safe to close once merged.
 - Follow-up study cuts in `knowledge/picks-sources-study-2026-12.md` § Follow-up cuts: gap is 180/185 unselected groups; size curve (ranks 21+ add ~+0.04R); best 5 months = 83% of top-20 R; rebound tape strongest; RS-line-before-price +0.26R in an up tape (candidate PICKS-SOURCES-RSLP-TAPE); themes as source = nothing.
 - `knowledge/owner-question-patterns.md` (11 patterns) + pointers in CLAUDE.md and OPS.md § Review step.
 - Scratch: `/tmp/claude-0/s/157379002292/scratchpad/deep.py` (cuts), `trades_deep.pkl` (not kept).
+
+### 2026-12-17: engine exit over 10 years + RS entry-condition tuning (docs-only PR)
+- `knowledge/rs-entry-conditions-2026-12.md` + scripts/results in `knowledge/picks-sources/`.
+- Engine exit cuts the tail (Top RS +0.06R vs +0.25R on a 50SMA close); the 20SMA rules are the cause.
+- Best rule: Top 20 RS + U&R prior low + 9/21EMA rising + stop ≤ 1 ATR: +0.53R (up or FTD), +0.61R (my_up), +0.75R (SPY FTD window). RSNHBP works only under some up-market rules.
+- Owner position (2026-12-17): tuning regimes is fine; no selection-bias vetoes. Next: ENGINE-20SMA-TAIL (owner), TOP-RS-UAR-READ, MARKET-STATE-FACTS.
+
+### 2026-12-17 (round 2, owner follow-up)
+
+- Ran the owner's exits/entries over 10 years (`knowledge/picks-sources/exits.py`, `cuts*.py`):
+  trim-then-9EMA exit +0.07R vs +0.53R (the 9EMA close costs it, trim/BE cost ~0.04R); U&R 9EMA
+  +0.71R but mostly 2020; 21EMA +0.15R; stop < 3% no better than ≤ 1 ATR; best cut = my_up AND
+  up-or-FTD +0.66R, halves +0.67/+0.66; engine in full (§ 5.4); 2021 = index up, leaders down.
+- New `knowledge/setup-ledger.md` (34 rows, definitions, replicate), retrospective
+  `knowledge/investigations/rs-alpha-retrospective-2026-12-17.md`, working-agreement §§ 9–12,
+  owner-question-patterns 12–16, CLAUDE.md pointer.
+- SPRINT: ENGINE-20SMA-TAIL exact change spec (owner decision), SETUP-LEDGER-BACKFILL (backlog),
+  MARKET-BREADTH-GATE, TOP-RS-UAR9-READ; TOP-RS-UAR-READ + MARKET-STATE-FACTS being built.
+
+### 2026-12-17 (build: Top RS U&R chip + market state)
+
+Status: code and tests done on the worktree branch; not pushed, no PR yet (the coordinator opens it).
+
+What landed:
+- `price_history.trend_read` / `write_trend_json` / `fetch_price_reads(..., trend=dict)` → DERIVED `data/picks/trend_latest.json` (`TREND_*` constants; EMA9/21 rising, prior-low U&R `uar_pdl`, `stop_atr`). Written by `collect_picks.main()`. Freshness store `trend`.
+- `scripts/market_state.py` → DERIVED `data/picks/market_state.json` (SPY/QQQ uptrend parts + follow-through-day state machine; `MS_*`/`FTD_*`). Step in `collect_picks.yml` (`continue-on-error`, only after the picks step succeeded). Freshness store `market_state`.
+- PWA: Today facts line (`renderMarketStateLine`), Top-RS chip on Picks rows (`trendChipHtml`) and on Morning `reclaim`/`prior_low` cards (`morningUarChipHtml`), two Guide entries (`market_state`, `top_rs_uar`), release bullets folded into 2026.12.17, CACHE v176.
+- Tests: `tests/test_trend_read.py`, `tests/test_market_state.py`, `tests/test_pwa_trend_chip.py`.
+- Generated both JSON files from Yahoo (picks date 2026-12-16) so the app shows them before tonight's run.
+
+Next steps:
+- After merge: tonight's picks run log should print `trend_latest.json: N tickers` and the market-state step should be green; Today shows two lines, Picks shows chips on Top RS rows with a prior-low U&R.
+- TREND-MARKET-STATE-LIVE: confirm both files' `date` = the picks date in `check_freshness`.

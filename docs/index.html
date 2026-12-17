@@ -161,6 +161,7 @@
     <section id="tab-today" class="px-3 pt-3 pb-24">
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
+      <div id="today-market-state"></div>
       <div id="today-radar-line"></div>
       <div id="today-leaders-line"></div>
       <div class="flex bg-slate-800 rounded-lg p-1 mb-3">
@@ -514,6 +515,8 @@
     // ATRP regime read (ATRP-REGIME, 2026-12-04): DERIVED per-ticker ATR% stats rebuilt by every
     // EOD picks run (scripts/price_history.atrp_stats). Not a CSV column; missing file → no row.
     const ATRP_URL      = `${BASE}/picks/atrp_latest.json`;
+    const TREND_URL     = `${BASE}/picks/trend_latest.json`;  // TREND-PICKS: EMA9/21 rising + prior-low U&R + stop in ATR per pick ticker
+    const MARKET_STATE_URL = `${BASE}/picks/market_state.json`; // MARKET-STATE: SPY/QQQ uptrend + follow-through-day state (Today line)
     const RMVP_URL      = `${BASE}/picks/rmvp_latest.json`;   // RMVP-PICKS: live RMVP pivots per pick ticker
     // WS3 morning status (ADR-013). Provisional session store, keyed (date, ticker). Separate
     // from the settled EOD picks file — a 10:05 ET snapshot, never mixed into picks_latest.csv.
@@ -794,6 +797,8 @@
       taxonomy: null,  // { SectorName: [industry, ...] } from finviz_sector_industry_map.json
       aiData: null,
       picksData: null,   // rows from picks_latest.csv; null = not yet loaded
+      trendData: null,   // trend_latest.json {date, tickers:{T:{e9,e9_up,e21,e21_up,atr,low,close,prior_low,uar_pdl,stop_atr}}}; null = not loaded/failed
+      marketState: null, // market_state.json {date, ftd:{...}, indices:{SPY:{...},QQQ:{...}}}; null = not loaded/failed
       rmvpData: null,    // rmvp_latest.json {date, tickers:{T:[{p,low,pct,atr,age,forming,ema21,stale,start,end}]}}; null = not loaded/failed
       atrpData: null,    // atrp_latest.json {date, tickers:{T:{atrp,avg50,ratio,streak,base_pre}}}; null = not loaded/failed
       morningData: null, // rows from picks/sessions/morning_latest.csv (WS3); null = not yet loaded
@@ -1521,6 +1526,12 @@
         { id: 'etf_rotation', label: 'ETF rotation chart', tabs: ['themes'],
           oneLiner: "Where each ETF sits vs SPY: right = its relative strength is above its own recent average, up = that lead is growing. The tail shows the path over the last 5 weeks.",
           detail: ["RS = ETF close ÷ SPY close. Across = 100 × its 10-day EMA ÷ its 40-day average. Up = 100 × that ratio ÷ the ratio 5 sessions earlier. 100 is the line on both.", "Quadrants: Leading (right, up), Weakening (right, down), Lagging (left, down), Improving (left, up). An open version of a relative rotation graph, not the licensed RRG formula."] },
+        { id: 'market_state', label: 'Market state (uptrend, follow-through)', tabs: ['today'],
+          oneLiner: "SPY and QQQ: whether each is in an uptrend, and where it stands in a follow-through day count after an 8% drop from its 52-week closing high.",
+          detail: ["Uptrend = yes when the close is above the 21EMA, the 21EMA is above its value 5 sessions earlier and above the 50SMA, and the 50SMA is above its value 5 sessions earlier.", "Follow-through day: after a close 8% under the 52-week closing high, day 1 = the lowest close; from day 4 on, a close up 1.25%+ on higher volume than the day before. Counted for 40 sessions; a close under the rally low ends it."] },
+        { id: 'top_rs_uar', label: 'Top RS chip: U&R prior low', tabs: ['picks', 'morning'],
+          oneLiner: "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR.",
+          detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
         { id: 'top_rs', label: 'Top RS (Picks bucket)', tabs: ['picks'],
           oneLiner: "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in.",
           detail: ["RS rating 1-99, the same one Themes → Leaders shows, from the radar's last close (normally the session before the picks). Only names with $15M+/day, within 20% of the 52-week closing high and above the 50-day average are ranked.", "They go through the same screener as every other pick ($2B+, 100K shares, within 20% of the high), so a few drop out. The group shown is the stock's own industry."] },
@@ -2421,7 +2432,7 @@
         // so it needs the industry deltas too (cached after first load; failure is
         // swallowed inside loadGroup and Focus falls back to the old pool-relative ruler).
         const [res] = await Promise.all([fetchCSV(PICKS_URL, force), loadGroup('industries', force),
-                                         loadAtrp(force), loadRmvp(force)]);
+                                         loadAtrp(force), loadRmvp(force), loadTrend(force)]);
         state.picksData = res.data || [];
       } catch (e) {
         state.picksData = [];
@@ -2454,6 +2465,93 @@
         state.rmvpData = null;
       }
     }
+    // ── TREND-PICKS (2026-12-17): Top-RS entry facts on Picks / Morning rows ───────────────
+    // trend_latest.json (EOD picks run, scripts/price_history.py trend_read): EMA9/21 rising,
+    // prior-low undercut & rally (uar_pdl), stop = (close − low)/ATR. Best-effort like RMVP.
+    async function loadTrend(force = false) {
+      if (!force && state.trendData !== null) return;
+      try {
+        const resp = await fetch(TREND_URL + (force ? `?t=${Date.now()}` : ''), { cache: force ? 'no-store' : 'default' });
+        state.trendData = resp.ok ? await resp.json() : null;
+      } catch (e) {
+        state.trendData = null;
+      }
+    }
+    // trendFor(ticker) → the read or null. A file older than the picks beside it is ignored.
+    function trendFor(ticker) {
+      const d = state.trendData;
+      if (!d || !d.tickers || !d.date) return null;
+      const pd = rmvpPicksDate();
+      if (pd && d.date < pd) return null;
+      return d.tickers[String(ticker || '').toUpperCase()] || null;
+    }
+    // Pure: label parts for the EMA facts: '9/21 rising' when both rise, else which one is falling.
+    function trendEmaParts(t) {
+      if (t.e9_up && t.e21_up) return ['9/21 rising'];
+      return [t.e9_up ? '' : '9EMA ↓', t.e21_up ? '' : '21EMA ↓'].filter(Boolean);
+    }
+    const TREND_CHIP_CLS = 'pick-trend-chip text-[0.55rem] px-1 rounded bg-slate-700/60 text-slate-300 font-bold ml-1';
+    const TREND_CHIP_TIP = 'U&R prior low: the day traded under the prior day\'s low and closed above it. 9/21 rising: the 9 and 21 EMAs are each above their value 5 sessions earlier. Stop = (close − day\'s low) ÷ ATR(14).';
+    // Picks row chip: Top RS rows only, when the last session was an undercut & rally of the prior low.
+    function trendChipHtml(r) {
+      if (!r || r.list_category !== 'top_rs') return '';
+      const t = trendFor(r.Ticker || r.ticker);
+      if (!t || !t.uar_pdl) return '';
+      const parts = ['U&R prior low', ...trendEmaParts(t), `stop ${Number(t.stop_atr).toFixed(2)} ATR`];
+      return `<span class="${TREND_CHIP_CLS}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span>`;
+    }
+    // Morning card chip: Top RS rows in status "reclaim" of the prior low. EMAs from the prior close,
+    // stop computed live from the row: (price − low) ÷ ATR.
+    function morningUarChipHtml(r) {
+      if (!r || r.list_category !== 'top_rs' || r.status !== 'reclaim' || r.reclaim_ref !== 'prior_low') return '';
+      const t = trendFor(r.ticker);
+      const px = _pF(r.price), lo = _pF(r.low), a = _pF(r.atr);
+      const parts = ['U&R prior low'];
+      if (t) parts.push(...trendEmaParts(t));
+      if (px > 0 && lo > 0 && a > 0) parts.push(`stop ${((px - lo) / a).toFixed(2)} ATR`);
+      return `<div class="mt-1"><span class="${TREND_CHIP_CLS.replace(' ml-1', '')}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span></div>`;
+    }
+
+    // ── MARKET-STATE (2026-12-17): "SPY uptrend: yes/no" + follow-through day on Today ─────
+    async function loadMarketState() {
+      if (state.marketState !== null) return;
+      try {
+        const resp = await fetch(MARKET_STATE_URL, { cache: 'default' });
+        state.marketState = resp.ok ? await resp.json() : false;
+      } catch (e) {
+        state.marketState = false;   // failed: show nothing, don't retry every render
+      }
+    }
+    // Pure: one index record → the Today line text (facts only). Definitions are in the Guide.
+    function marketStateText(sym, r) {
+      if (!r) return '';
+      const mon = d => { const [, m, dd] = String(d).split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd); };
+      const up = r.uptrend ? 'yes (close > rising 21EMA > rising 50SMA)' : 'no';
+      const dd = r.drawdown_pct == null ? null : Math.abs(r.drawdown_pct).toFixed(1);
+      const below = dd === null ? '' : (Number(dd) === 0 ? 'at the 52-week closing high' : `${dd}% below the 52-week closing high`);
+      let ft;
+      if (r.state === 'ftd') ft = `day ${r.ftd_day} of ${(state.marketState && state.marketState.ftd && state.marketState.ftd.window) || 40} (${mon(r.ftd_date)})`;
+      else if (r.state === 'correction') ft = `in correction${dd === null ? '' : `, ${dd}% below the high`}, no follow-through yet`;
+      else if (r.state === 'post') ft = `window ended (follow-through ${mon(r.ftd_date)})`;
+      else ft = `none${below ? ` · ${below}` : ''}`;
+      return `${sym} uptrend: ${up} · Follow-through: ${ft}`;
+    }
+    function renderMarketStateLine() {
+      const el = document.getElementById('today-market-state');
+      if (!el) return;
+      const ms = state.marketState;
+      if (ms === null) { loadMarketState().then(() => { if (state.tab === 'today') renderMarketStateLine(); }); }
+      if (!ms || !ms.indices) { el.innerHTML = ''; return; }
+      const rows = ['SPY', 'QQQ'].filter(k => ms.indices[k]).map(k => {
+        const r = ms.indices[k];
+        const parts = `close > 21EMA: ${r.above_ema21 ? 'yes' : 'no'} · 21EMA rising: ${r.ema21_rising ? 'yes' : 'no'} · 21EMA > 50SMA: ${r.ema21_above_sma50 ? 'yes' : 'no'} · 50SMA rising: ${r.sma50_rising ? 'yes' : 'no'}`;
+        return `<div class="text-xs text-slate-300 market-state-row" data-index="${k}" title="${escapeHtml(parts)}">${escapeHtml(marketStateText(k, r))}</div>`;
+      }).join('');
+      if (!rows) { el.innerHTML = ''; return; }
+      const [, m, d] = String(ms.date).split('-');
+      el.innerHTML = `<div class="rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3 space-y-0.5" onclick="__openHub('guide','market_state')">${rows}<div class="text-[0.65rem] text-slate-500">as of ${+m}/${+d} close · rising = above its value 5 sessions earlier · definitions in the Guide</div></div>`;
+    }
+
     // rmvpFor(ticker) → {date, levels} or null (no read). levels may be [].
     // A file older than the picks it would sit beside (its writer failed one evening, the old file
     // stayed) is ignored: yesterday's pivots must never read as today's.
@@ -3379,6 +3477,7 @@
     function renderToday() {
       renderSinceLast();
       renderMarketTape();
+      renderMarketStateLine();
       renderTodayRadarLine();
       renderTodayLeadersLine();
       const snap  = state.data[state.group].snap  || [];
@@ -11955,7 +12054,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -13064,7 +13163,7 @@
           const refRow = isFinite(refValRaw)
             ? _mKv(`Reclaimed ${refLabel}`, `${isMa ? '~' : ''}${refValRaw.toFixed(2)}`)
             : '';
-          body = refRow + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
+          body = refRow + morningUarChipHtml(r) + _mKv('Now', now) + atrRow + orRows + rvolRow + setupSection
                + _mNote('Undercut and reclaimed — failed breakdown. Confirm the recovery before entering.')
                + ws4ToggleAffordance(r) + (ws4GetTicket(r.ticker).expanded ? ws4TicketHtml(r) : '') + cta;
           break;

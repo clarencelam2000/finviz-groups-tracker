@@ -116,6 +116,60 @@ years of Yahoo daily bars is cheap), and say the survivorship of today's member 
 we reject this way goes on a revisit list, with why our test may be wrong, not in the bin.
 See `knowledge/theme-radar-study-2026-12.md` § Follow-up.
 
+### 9. Being "too careful" about selection bias / tuning (2026-12-17)
+
+After the first RS-tuning round the handover hedged: "I settled on that market definition after
+trying about 16 regimes, so it is partly fitted", and called the RS-line bucket "a candidate until
+you answer". The owner:
+
+> *"There's nothing wrong with figuring out what the best market conditions are to do that …
+> Please try to tune and find what the right regime and market conditions are."*
+> *"I'd push back on being too rigid or scientific or technical on selection bias. Seems like you
+> got a bit too careful and just trying to say the right things."*
+> *"Hmm I would push back on that veto. Seems a bit harsh."*
+
+**Finding the conditions to trade a setup in is the job.** Tuning a market filter, a stop cap or a
+trend condition over 10 years is how a trader builds rules, not a sin to apologise for.
+
+**Do instead:**
+- Tune openly: try many market rules, stop caps, entries and exits, and report the best ones
+  with their numbers.
+- Use the chronological halves (2017–21 / 2022–26) and the by-year row as a **check**: if one half
+  carries it, say so in one line, show the years, and still report it. A check is not a veto.
+- Never park a result as "candidate until you answer" or "vetoed". Say what it does, in which
+  market, and what you'd build.
+- State real measurement risks once (survivorship of today's member lists, the slippage charge,
+  fills at the close), then move on. They don't go in the headline.
+
+### 10. Lists vs entries (2026-12-17)
+
+The owner on RSNH/RSNHBP: *"are you treating these as enter triggers? Or simply to put the name
+in radar and then enter with other entry rules? We should do the latter right?"* Yes, and the
+studies do: RS rank, RS-line highs, Leaders, Picks groups are **lists** (where to look). The trade
+starts on an **entry** (U&R of a level, prior-day-high break) with a stop known at entry. Always
+test a list through entries, never as "buy every name on the list at the close".
+
+### 11. Report the full shape (2026-12-17)
+
+The owner wants "everything" behind a headline finding: average risk (stop in ATR and % of price),
+how trades end (stop / breakeven / trail / MA close, with the share and the average R of each),
+hold times, the variants tested, and where the big winners went. Martin Luk's standard: *"lost 731
+trades in 2025. He still set the record. Not because he was right more. Because his losses were 2%
+and his winners ran."* Win %, average win, average loss, 10R+ share and median hold of the big
+winners go in every table.
+
+### 12. When something is the owner's call, give the exact change (2026-12-17)
+
+"It's your call" needs the exact edit with it: which constant or knob, which file, what values,
+per position or global, and the measured effect of each option. For example: "set
+`meta.config.TWO_CLOSE_EXIT` to 999 on Top RS positions: +0.26 → +0.37R". See SPRINT
+§ ENGINE-20SMA-TAIL for the worked example.
+
+### Where findings go: the setup ledger
+
+Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,
+fixed columns, definitions and how to rerun. Add to it in every study.
+
 ## The h=1 mistake (worth its own entry)
 
 An adviser recommended trusting the **1-session-forward** result above all others,
