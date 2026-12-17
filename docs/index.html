@@ -818,7 +818,8 @@
       // WS3b (#268): which session read the Morning tab shows. Resolved to the freshest
       // available read on each render until the user toggles (morningViewUserSet). Governs
       // the picks confirmation list only — the watchlist section stays on the morning feed.
-      morningView: 'morning',      // 'morning' | 'preclose'
+      morningView: 'morning',      // 'morning' | 'preclose' | 'ext' (EXT-HOURS live premarket / after-hours)
+      extSort: 'focus',            // EXT-HOURS Morning view sort: 'focus' | 'move' (session-only)
       // 'picks' | 'watchlist'; which Morning subtab pane is visible (morning-subtabs-watchlist).
       // Session-only, resets to 'picks' on reload — the picks confirmation read is the tab's
       // primary job, watchlist is the user's opt-in radar.
@@ -1666,6 +1667,9 @@
         { id: 'pick_levels', label: 'Next-session levels', tabs: ['picks', 'morning'],
           oneLiner: "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check.",
           detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Morning cards add Vs trigger: the live price minus the trigger, in ATRs and %. Copy levels puts the list on the clipboard."] },
+        { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
+          oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours, Lookup and Positions) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
+          detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],
           oneLiner: "Whether this stock clears swing trader Ariel Hernandez's four gates at once: leading group, liquid, healthy daily range, strong earnings and sales growth.",
           detail: ["Group in the top 40 by month + 3mo rank (near miss to 50). Avg $ volume $100M+. Daily range 4–7% of price (near miss 3–9%). EPS and sales growth both 25%+ (near miss 15%+).","Green ✓ = all four full; amber ~ = a near miss on at least one."] },
@@ -1836,7 +1840,7 @@
     // ── Helpers ────────────────────────────────────────────────────────────
 
     // NYSE full-day holidays — mirror of scripts/collect.py NYSE_HOLIDAYS (same list, same
-    // years). Used only by freshnessLabel() so a holiday gap reads as expected, not "Stale".
+    // years). Used by freshnessLabel() (a holiday gap reads as expected, not "Stale") and extWindow().
     // tests/test_pwa_freshness.py fails if the two lists drift; extend both together.
     const NYSE_HOLIDAYS = new Set([
       '2025-01-01', '2025-01-20', '2025-02-17', '2025-04-18', '2025-05-26',
@@ -8938,7 +8942,8 @@
       const wrap = inner => `<div id="lookup-setup" class="rounded-xl p-3 bg-slate-800 border border-slate-700 space-y-1.5">
         <div class="flex items-center justify-between"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">This stock</span>
         ${entry && entry.status === 'ok' && entry.bars.d ? `<span class="text-[0.6rem] text-slate-500">daily bars to ${_setupFmtD(entry.bars.d[entry.bars.d.length - 1])}</span>` : ''}</div>${inner}</div>`;
-      return wrap(stockSetupBodyHtml(symbol, 'pc-setup'));
+      ensureExt([symbol], extPatchLines, { live: true, view: 'lookup' });
+      return wrap(extLineHtml(symbol) + stockSetupBodyHtml(symbol, 'pc-setup'));
     }
 
     // The setup facts for one symbol (no card wrapper), shared by "This stock" and the
@@ -12336,7 +12341,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -12753,6 +12758,15 @@
       if (!levels || !levels.length) return '';
       const all = state.pickLevelsAll;
       const shown = all ? levels : levels.slice(0, PICK_LEVELS_SHOWN);
+      // EXT-HOURS: premarket / after-hours move column once any read has loaded.
+      const extCol = shown.some(l => extFor(l.ticker));
+      const extLbl = (shown.map(l => extFor(l.ticker)).find(Boolean) || {}).label || 'Ext';
+      const extCell = l => {
+        const x = extFor(l.ticker);
+        if (!x) return '';
+        const above = x.kind === 'pre' && x.last >= l.trigger ? ' <span class="text-emerald-300">↑trig</span>' : '';
+        return `<span class="${x.chg >= 0 ? 'text-emerald-400' : 'text-red-400'}">${x.chg >= 0 ? '+' : '−'}${Math.abs(x.chg).toFixed(1)}%</span>${above}`;
+      };
       const f = v => v.toFixed(2);
       const rows = shown.map(l => `<tr class="border-t border-slate-700/50">
           <td class="py-1 pr-2 font-semibold text-slate-100"><button class="pick-levels-sym hover:text-indigo-300" data-sym="${escapeHtml(l.ticker)}">${escapeHtml(l.ticker)}</button></td>
@@ -12761,7 +12775,8 @@
           <td class="py-1 pr-2 text-right tabular-nums text-slate-200">${l.riskAtr === null ? '—' : l.riskAtr.toFixed(1)}<span class="text-slate-500"> · ${l.riskPct.toFixed(1)}%</span></td>
           <td class="py-1 pr-2 text-right tabular-nums text-slate-300">${l.toTrigAtr === null ? '—' : l.toTrigAtr.toFixed(1)}</td>
           <td class="pick-levels-rmvp py-1 pr-2 text-right tabular-nums">${l.rmvp ? `<span class="text-sky-300">${f(l.rmvp.L.p)}</span><div class="text-[0.6rem] text-slate-500">${rmvpAwayText(l.rmvp)}</div>` : '<span class="text-slate-600">—</span>'}</td>
-          <td class="py-1 text-right tabular-nums ${l.earnDays === null ? 'text-slate-600' : earningsCls(l.earnDays)}">${l.earnDays === null ? '' : l.earnDays + 'd'}</td>
+          <td class="py-1 pr-2 text-right tabular-nums ${l.earnDays === null ? 'text-slate-600' : earningsCls(l.earnDays)}">${l.earnDays === null ? '' : l.earnDays + 'd'}</td>
+          ${extCol ? `<td class="py-1 text-right tabular-nums">${extCell(l)}</td>` : ''}
         </tr>`).join('');
       const more = levels.length - shown.length;
       return `<details id="pick-levels" class="mb-3 rounded-lg bg-slate-800/60 border border-slate-700/50" ${state.pickLevelsOpen ? 'open' : ''} ontoggle="__pickLevelsToggle(this.open)">
@@ -12770,7 +12785,7 @@
             <table class="w-full text-xs">
               <thead><tr class="text-[0.65rem] text-slate-500 text-right">
                 <th class="text-left font-normal pb-1">Ticker</th><th class="font-normal pb-1 pr-2">Trigger</th><th class="font-normal pb-1 pr-2">Stop</th>
-                <th class="font-normal pb-1 pr-2">Risk ATR · %</th><th class="font-normal pb-1 pr-2">To trig ATR</th><th class="font-normal pb-1 pr-2">RMVP</th><th class="font-normal pb-1">Earn</th>
+                <th class="font-normal pb-1 pr-2">Risk ATR · %</th><th class="font-normal pb-1 pr-2">To trig ATR</th><th class="font-normal pb-1 pr-2">RMVP</th><th class="font-normal pb-1 pr-2">Earn</th>${extCol ? `<th class="font-normal pb-1">${extLbl}</th>` : ''}
               </tr></thead>
               <tbody>${rows}</tbody>
             </table>
@@ -12856,7 +12871,7 @@
       return { ticker, day: (last / c[n - 2] - 1) * 100, sma20: (last / sma(20) - 1) * 100, sma50: (last / sma(50) - 1) * 100, date: bars.d[n - 1] };
     }
 
-    function marketStripHtml(m, asOfText, id) {
+    function marketStripHtml(m, asOfText, id, extLine = '') {
       if (!m) return '';
       const fmtD = d => { const [, mm, dd] = String(d).split('-'); return `${+mm}/${+dd}`; };
       const q = m.tape && m.tape.quad ? TAPE_QUADS[m.tape.quad] : null;
@@ -12873,6 +12888,7 @@
       return `<div id="${id}" class="market-strip rounded-lg bg-slate-800/80 border border-slate-700 px-3 py-2 mb-3 space-y-1">
           <div class="flex items-center gap-2 flex-wrap"><span class="text-[0.65rem] uppercase tracking-wider text-slate-400 font-semibold">Market</span>${pill}<span class="text-[0.65rem] text-slate-500 ml-auto">${escapeHtml(asOfText || '')}</span><button class="market-strip-open text-[0.65rem] text-sky-400" onclick="switchTab('today')">Tape ›</button></div>
           ${idx ? `<div class="flex items-center gap-2 flex-wrap text-xs">${idx}</div>` : ''}
+          ${extLine}
           ${bits.length ? `<div class="text-[0.7rem] text-slate-400 flex flex-wrap gap-x-3">${bits.join('')}</div>` : ''}
           ${m.part || m.tt ? `<div class="text-[0.6rem] text-slate-500">▲▼ = vs ${TAPE_PART_CHANGE_SESSIONS} sessions ago · breadth from the last close</div>` : ''}
         </div>`;
@@ -12917,9 +12933,234 @@
       }
       const part = state.participationData ? computeParticipationTotals(state.participationData) : null;
       const tt = templateMarketSeries(templateRadarData());
-      return marketStripHtml(marketStripModel(series, idx, part, tt), asOf, `market-strip-${tab}`);
+      ensureExt([], () => refreshMarketStrip(tab));
+      return marketStripHtml(marketStripModel(series, idx, part, tt), asOf, `market-strip-${tab}`, extStripLine());
     }
 
+    // ── Extended hours (EXT-HOURS, 2026-12-16) ───────────────────────────────────────────────
+    // Premarket / after-hours reads from the ticker-lookup worker's GET /ext (Yahoo 1-day 5-min
+    // chart with pre/post bars, 04:00–20:00 ET; the worker caches each chunk EXT_CACHE_SECONDS).
+    // EXT_CHUNK — tickers per /ext call; must equal the worker's EXT_MAX_SYMBOLS (12).
+    // EXT_REFRESH_MS — a ticker's read is refetched after this long. EXT_CHIP_MIN_PCT — Focus row
+    // chip shows only when |move| ≥ this (the levels sheet shows every value). Display only.
+    const EXT_CHUNK = 12;
+    const EXT_REFRESH_MS = 3 * 60 * 1000;
+    const EXT_CHIP_MIN_PCT = 1.0;
+    // EXT-TICK — while the app is visible and an ext window is open, the view's last ensureExt()
+    // call is re-run this often; loadExt() still skips any ticker read within EXT_REFRESH_MS, so
+    // this only makes "refreshed every few minutes" true for a screen left open. EXT-GUARD: the
+    // worker also caches each symbol EXT_CACHE_SECONDS (180 s) and backs off after a Yahoo 429, so
+    // no client can make Yahoo see a symbol more than once per 3 minutes per location.
+    const EXT_TICK_MS = 60 * 1000;
+    const _ext = {};          // ticker → { q, at } (q = worker quote, or { error })
+    const _extInflight = new Set();
+
+    // Pure: ET wall clock → { date 'YYYY-MM-DD', mins since midnight, dow 0=Sun }.
+    function etClock(now = new Date()) {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short', hour12: false })
+        .formatToParts(now).map(x => [x.type, x.value]));
+      const dow = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday];
+      return { date: `${p.year}-${p.month}-${p.day}`, mins: (+p.hour % 24) * 60 + +p.minute, dow };
+    }
+    // Pure: is an extended-hours read worth fetching now? Weekday 04:00–09:30 (pre) or after
+    // 16:00 (post, and overnight until the next premarket); weekends and NYSE holidays show the
+    // last session's after-hours.
+    // `live` (EXT-LIVE, 2026-12-17): callers that also want the regular-session print get 'live'
+    // 09:30–16:00 on a trading day (Lookup, Positions); others get null then, as before.
+    function extWindow(now = new Date(), live = false) {
+      const c = etClock(now);
+      if (c.dow === 0 || c.dow === 6 || (typeof NYSE_HOLIDAYS !== 'undefined' && NYSE_HOLIDAYS.has(c.date))) return 'post';
+      if (c.mins >= 4 * 60 && c.mins < 9 * 60 + 30) return 'pre';
+      if (c.mins >= 16 * 60 || c.mins < 4 * 60) return 'post';
+      return live ? 'live' : null;
+    }
+    // Pure: which part of a worker quote to show. Premarket session → pre; after hours (or
+    // closed, i.e. overnight / weekend) → post; regular hours → nothing. null when missing.
+    // `want` (EXT-BOUNDARY, 2026-12-17): the client's own window picks the part, so a read cached
+    // at 09:29 or 15:59 shows its live / after-hours part at 09:30 / 16:00 instead of nothing
+    // until the next fetch. `today` (ET date) guards pre / live against a read of an older day.
+    function extRead(q, want, today) {
+      if (!q || q.error) return null;
+      if (want && (want === 'pre' || want === 'live') && today && q.date !== today) return null;
+      const kind = want || (q.session === 'pre' ? 'pre' : q.session === 'regular' ? 'live' : (q.session === 'post' || q.session === 'closed') ? 'post' : null);
+      const part = kind === 'pre' ? q.pre : kind === 'live' ? q.reg : kind === 'post' ? q.post : null;
+      if (!part || part.chg === null || part.chg === undefined) return null;
+      return { kind, label: { pre: 'Pre', live: 'Live', post: 'AH' }[kind], last: part.last, chg: part.chg,
+               high: part.high, low: part.low, time: part.time, date: q.date, base: kind === 'post' ? q.regClose : q.prevClose };
+    }
+    // Pure: an ext read vs a pick's trigger (pick-day High) in ATR. Positive = above the trigger.
+    function extVsTrigger(read, trigger, atr) {
+      if (!read || !(trigger > 0) || !(atr > 0)) return null;
+      return (read.last - trigger) / atr;
+    }
+    function extTimeText(sec) {
+      if (!sec) return '';
+      return new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(new Date(sec * 1000)) + ' ET';
+    }
+    // Fetch reads for tickers that are missing or older than EXT_REFRESH_MS, in sorted chunks
+    // (stable chunk → worker cache hits). Resolves true when anything new arrived.
+    async function loadExt(tickers, now = Date.now()) {
+      const want = [...new Set((tickers || []).filter(t => t && /^[A-Z0-9][A-Z0-9.\-]{0,9}$/.test(t)))].sort()
+        .filter(t => !_extInflight.has(t) && (!_ext[t] || now - _ext[t].at > EXT_REFRESH_MS));
+      if (!want.length) return false;
+      want.forEach(t => _extInflight.add(t));
+      const chunks = [];
+      for (let i = 0; i < want.length; i += EXT_CHUNK) chunks.push(want.slice(i, i + EXT_CHUNK));
+      let got = false;
+      await Promise.all(chunks.map(async ch => {
+        try {
+          const r = await fetchSide(`${WORKER_URL}/ext?t=${encodeURIComponent(ch.join(','))}`);
+          const j = r.ok ? await r.json() : null;
+          const quotes = (j && j.quotes) || {};
+          ch.forEach(t => { _ext[t] = { q: quotes[t] || { error: 'no_data' }, at: Date.now() }; });
+          got = got || Object.keys(quotes).length > 0;
+        } catch (_) {
+          ch.forEach(t => { _ext[t] = { q: { error: 'network_error' }, at: Date.now() }; });
+        } finally { ch.forEach(t => _extInflight.delete(t)); }
+      }));
+      return got;
+    }
+    // A cached read is shown only while its window is open and of the same kind (a 9:25 premarket
+    // read disappears at the 9:30 open; a holiday morning never labels an after-hours read "Pre").
+    function extFor(t, now = new Date(), live = false) {
+      const e = _ext[t], win = extWindow(now, live);
+      if (!e || !win) return null;
+      return extRead(e.q, win, etClock(now).date);
+    }
+    function extChipHtml(t, minPct = EXT_CHIP_MIN_PCT) {
+      const x = extFor(t);
+      if (!x || x.kind === 'live' || Math.abs(x.chg) < minPct) return '';
+      return `<span class="ext-chip text-[0.6rem] px-1 rounded bg-slate-700/70 ${x.chg >= 0 ? 'text-emerald-300' : 'text-red-300'} tabular-nums ml-1" title="${x.label === 'Pre' ? 'Premarket' : 'After hours'} ${x.last.toFixed(2)} at ${extTimeText(x.time)} vs ${x.label === 'Pre' ? 'prior close' : "today's close"}">${x.label} ${x.chg >= 0 ? '+' : '−'}${Math.abs(x.chg).toFixed(1)}%</span>`;
+    }
+    // Load reads for `tickers` (+ SPY/QQQ for the strip) if we're in an ext window; then rerender.
+    // `opts.live` also fetches during regular hours (EXT-LIVE). The latest call per view is kept
+    // so the EXT_TICK_MS timer can re-run it while that tab is showing.
+    const _extViews = {};
+    function ensureExt(tickers, rerender, opts = {}) {
+      if (opts.view) _extViews[opts.view] = { tickers, rerender, opts };
+      if (!extWindow(new Date(), !!opts.live)) return;
+      loadExt([...TAPE_INDEX_TICKERS, ...(tickers || [])]).then(got => { if (got && rerender) rerender(); });
+    }
+    function extTick() {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const v = _extViews[state.tab];
+      if (v) ensureExt(v.tickers, v.rerender, v.opts);
+    }
+    if (typeof setInterval !== 'undefined') setInterval(extTick, EXT_TICK_MS);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') extTick(); });
+
+    // EXT-LOOKUP / EXT-POS (2026-12-17): one-line read for a single ticker, patched in place
+    // (`.ext-line[data-sym]`) so a card with open inputs is never re-rendered. Premarket, live
+    // (regular hours) or after hours. `pos` (a position) adds the read's R vs entry/initial stop and
+    // ATR room over the current stop — the same numbers the card shows at the last close, at this print.
+    function extLineInner(sym, pos) {
+      const x = extFor(sym, new Date(), true);
+      if (!x) return '';
+      const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v);
+      const bits = [`<span class="text-slate-500">${x.label}</span> <span class="text-slate-200 tabular-nums">${x.last.toFixed(2)}</span> <span class="tabular-nums ${x.chg >= 0 ? 'text-emerald-400' : 'text-red-400'}">${x.chg >= 0 ? '+' : '−'}${Math.abs(x.chg).toFixed(1)}%</span>`];
+      if (pos) {
+        const d = posDerive(pos);
+        if (isFinite(d.oneR) && d.oneR > 0) { const rm = (x.last - d.entry) / d.oneR; bits.push(`<span class="tabular-nums ${rm >= 0 ? 'text-emerald-400' : 'text-red-400'}">${rm >= 0 ? '+' : '−'}${Math.abs(rm).toFixed(1)}R</span>`); }
+        let atr = NaN;
+        try { atr = parseFloat(JSON.parse(pos.last_raw || '{}').ATR); } catch (_) { /* no raw row */ }
+        if (isFinite(d.curStop)) {
+          const gap = x.last - d.curStop;
+          bits.push(gap < 0 ? `<span class="text-red-400">below stop ${fmtPerSh(d.curStop)}</span>` : `<span class="text-slate-400">${isFinite(atr) && atr > 0 ? (gap / atr).toFixed(1) + ' ATR' : fmtPerSh(gap)} over stop</span>`);
+        }
+      }
+      bits.push(`<span class="text-slate-500">${extTimeText(x.time)}${x.kind === 'live' ? '' : ' · thin trading'}</span>`);
+      return bits.join(' · ');
+    }
+    function extLineHtml(sym, pos) {
+      if (!sym || !extWindow(new Date(), true)) return '';
+      return `<div class="ext-line text-[0.7rem] mt-1" data-sym="${escapeHtml(sym)}" data-trade="${escapeHtml((pos && pos.trade_id) || '')}">${extLineInner(sym, pos)}</div>`;
+    }
+    function extPatchLines() {
+      document.querySelectorAll('.ext-line[data-sym]').forEach(el => {
+        const pos = el.dataset.trade ? (state.positionsData || []).find(p => String(p.trade_id) === el.dataset.trade) : null;
+        el.innerHTML = extLineInner(el.dataset.sym, pos);
+      });
+    }
+
+    // Morning "Ext hrs" read: last night's Focus names + active watchlist + open positions (if
+    // loaded), each with its premarket / after-hours move and, for picks, vs the trigger.
+    function extUniverse() {
+      const focus = [...(focusScoreMapForPool() || new Map()).entries()];
+      const out = new Map();
+      for (const [t, score] of focus) out.set(t, { ticker: t, src: 'Focus', score });
+      for (const e of state.watchlistData || []) if (e && e.status === 'active' && e.ticker && !out.has(e.ticker)) out.set(e.ticker, { ticker: e.ticker, src: 'Watch', score: null });
+      for (const p of state.positionsData || []) if (p && p.ticker && p.state !== 'closed' && !out.has(p.ticker)) out.set(p.ticker, { ticker: p.ticker, src: 'Held', score: null });
+      return [...out.values()];
+    }
+    // Pure: rows for the Ext view. items [{ticker, src, score}], reads {t: extRead}, rowsBy {t: picks row}.
+    function extRows(items, reads, rowsBy, sort) {
+      const rows = items.map(it => {
+        const x = reads[it.ticker] || null, pr = rowsBy[it.ticker] || null;
+        const trig = pr ? _pF(pr.High) : NaN, atr = pr ? _pF(pr.ATR) : NaN;
+        return { ...it, x, trigger: trig > 0 ? trig : null, vsTrig: extVsTrigger(x, trig, atr) };
+      });
+      const val = r => (r.x ? r.x.chg : null);
+      if (sort === 'move') rows.sort((a, b) => (val(a) === null) - (val(b) === null) || Math.abs(val(b) || 0) - Math.abs(val(a) || 0));
+      else rows.sort((a, b) => (a.score === null) - (b.score === null) || (b.score || 0) - (a.score || 0) || a.ticker.localeCompare(b.ticker));
+      return rows;
+    }
+    function extViewHtml() {
+      const win = extWindow();
+      const items = extUniverse();
+      const tickers = items.map(i => i.ticker);
+      ensureExt(tickers, () => { if (state.tab === 'morning' && state.morningView === 'ext') renderMorning(); }, { view: 'morning' });
+      const reads = {}, rowsBy = {};
+      tickers.forEach(t => { reads[t] = extFor(t); const r = ws4FindPicksRow(t); if (r) rowsBy[t] = r; });
+      const sort = state.extSort || 'focus';
+      const rows = extRows(items, reads, rowsBy, sort);
+      const pending = tickers.some(t => !_ext[t]);
+      const kindLbl = win === 'pre' ? 'Premarket' : 'After hours';
+      const head = `<div class="text-xs text-slate-400 mb-2">${win ? `<span class="font-semibold text-slate-200">${kindLbl}</span> · Yahoo, refreshed every few minutes. ${win === 'pre' ? 'Move vs the prior close' : "Move vs today's close"}; vs trigger in ATRs (trigger = the pick day's high).`
+        : 'Extended-hours reads show from 4:00 to 9:30 AM ET and after 4:00 PM ET. During the session use the Morning and Pre-close reads.'}</div>`;
+      if (!win) return head;
+      const sortBtn = (v, l) => `<button class="px-2.5 py-0.5 text-xs rounded-full ${sort === v ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setExtSort('${v}')">${l}</button>`;
+      const sortBar = `<div class="flex items-center gap-1 mb-2"><span class="text-xs text-slate-500 mr-1">Sort:</span>${sortBtn('focus', 'Focus score')}${sortBtn('move', 'Biggest move')}</div>`;
+      if (!rows.length) return head + '<p class="text-slate-400 text-sm text-center py-6">No Focus names, watchlist or positions to read.</p>';
+      const f2 = v => v.toFixed(2);
+      const body = rows.map(r => {
+        const x = r.x;
+        const chg = x ? `<span class="${x.chg >= 0 ? 'text-emerald-400' : 'text-red-400'}">${x.chg >= 0 ? '+' : '−'}${Math.abs(x.chg).toFixed(1)}%</span>` : `<span class="text-slate-600">${!_ext[r.ticker] ? '…' : _ext[r.ticker].q.error ? '—' : 'no trades'}</span>`;
+        const vt = r.vsTrig === null ? '' : `<span class="${r.vsTrig >= 0 ? 'text-emerald-300' : 'text-slate-400'}">${r.vsTrig >= 0 ? '+' : '−'}${Math.abs(r.vsTrig).toFixed(2)}</span>`;
+        return `<tr class="border-t border-slate-700/50">
+            <td class="py-1 pr-2"><button class="ext-sym font-semibold text-slate-100" data-sym="${escapeHtml(r.ticker)}">${escapeHtml(r.ticker)}</button> <span class="text-[0.6rem] text-slate-500">${r.src}${r.score !== null ? ' ' + Math.round(r.score * 100) : ''}</span></td>
+            <td class="py-1 pr-2 text-right tabular-nums text-slate-200">${x ? f2(x.last) : ''}</td>
+            <td class="py-1 pr-2 text-right tabular-nums">${chg}</td>
+            <td class="py-1 pr-2 text-right tabular-nums text-slate-400">${r.trigger ? f2(r.trigger) : ''}</td>
+            <td class="py-1 text-right tabular-nums">${vt}</td>
+          </tr>`;
+      }).join('');
+      const latest = rows.reduce((m, r) => (r.x && r.x.time > m ? r.x.time : m), 0);
+      return head + sortBar + `<div id="ext-view" class="rounded-lg bg-slate-800/60 border border-slate-700/50 px-3 py-2">
+          <table class="w-full text-xs"><thead><tr class="text-[0.65rem] text-slate-500 text-right">
+            <th class="text-left font-normal pb-1">Ticker</th><th class="font-normal pb-1 pr-2">Last</th><th class="font-normal pb-1 pr-2">Move</th><th class="font-normal pb-1 pr-2">Trigger</th><th class="font-normal pb-1">Vs trig ATR</th>
+          </tr></thead><tbody>${body}</tbody></table>
+          <div class="text-[0.6rem] text-slate-500 mt-1">${pending ? 'Loading… · ' : ''}${latest ? `Latest print ${extTimeText(latest)} · ` : ''}thin extended-hours trading: a few prints can move these ${guideInfoBtn('ext_hours')}</div>
+        </div>`;
+    }
+    window.__setExtSort = function (v) { state.extSort = v; renderMorning(); };
+
+    // Strip line: SPY/QQQ extended-hours move, when in an ext window and loaded.
+    function extStripLine() {
+      if (!extWindow()) return '';
+      const bits = TAPE_INDEX_TICKERS.map(t => ({ t, x: extFor(t) })).filter(b => b.x);
+      if (!bits.length) return '';
+      return `<div class="ext-strip text-[0.7rem] text-slate-400 flex flex-wrap gap-x-3">${bits.map(b => `<span class="whitespace-nowrap">${escapeHtml(b.t)} <span class="text-slate-500">${b.x.label}</span> <span class="tabular-nums ${b.x.chg >= 0 ? 'text-emerald-400' : 'text-red-400'}">${b.x.chg >= 0 ? '+' : '−'}${Math.abs(b.x.chg).toFixed(2)}%</span></span>`).join('')}<span class="text-slate-500">${extTimeText(bits[0].x.time)}</span></div>`;
+    }
+
+    // Re-render Picks after a side load unless the user is mid-edit (focused input or an open
+    // "+ Watch" panel); the new data then shows on the next render.
+    function safeRerenderPicks() {
+      if (state.tab !== 'picks') return;
+      const a = document.activeElement;
+      if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
+      if (state.quickWatchOpenPanels && state.quickWatchOpenPanels.size) return;
+      renderPicks();
+    }
     function renderPicks() {
       const el = document.getElementById('picks-list');
       if (!el) return;
@@ -12938,6 +13179,8 @@
       }
 
       const filtered = rows.filter(passesPicksBaseFilter);
+      // EXT-HOURS: premarket / after-hours reads for the names on screen (outside 09:30–16:00 ET).
+      ensureExt(filtered.map(r => r.ticker || r.Ticker || ''), safeRerenderPicks, { view: 'picks' });
 
       if (filtered.length === 0) {
         el.innerHTML = '<p class="text-slate-400 text-sm text-center py-8">No picks pass the base filter today.</p>';
@@ -15464,6 +15707,7 @@
             <span><span class="font-bold text-sm tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}</span>
           </div>
           ${posHeroHtml(p, d)}
+          ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
           ${posChartAffordance(p)}
@@ -15569,6 +15813,8 @@
       // "Recently closed" block after the live cards, not intermixed with them.
       const graceRows = rows.filter(p => p.state === 'closed');
       const liveRows = rows.filter(p => p.state === 'open' || p.state === 'managing');
+      // EXT-POS: premarket / live / after-hours line on each live card (patched in place).
+      ensureExt(liveRows.map(p => p.ticker).filter(Boolean), extPatchLines, { live: true, view: 'positions' });
       const strip = posConfirmStripHtml(closingRows);
       // Always rendered for a signed-in user, even with zero live positions — a fresh account
       // with no trades yet should still be able to open (empty) Closed history.
@@ -16770,6 +17016,8 @@
     // ~15:30 ET only the morning file exists, so morning shows; once the pre-close file lands
     // it is the newer one and wins — matching "into the close" being the later decision point.
     function freshestSessionView() {
+      // EXT-HOURS: no automatic switch to the Ext hours read in premarket (it made every Morning
+      // test depend on the wall clock); the pill carries a dot then instead (EXT-PILL-DOT).
       const m = (state.morningData || [])[0];
       const p = (state.preCloseData || [])[0];
       if (p && (!m || String(p.collected_at || '') >= String(m.collected_at || ''))) return 'preclose';
@@ -16788,7 +17036,7 @@
     }
 
     window.__setMorningView = function (v) {
-      if (v !== 'morning' && v !== 'preclose') return;
+      if (v !== 'morning' && v !== 'preclose' && v !== 'ext') return;
       state.morningView = v;
       state.morningViewUserSet = true;
       renderMorning();
@@ -16859,7 +17107,12 @@
         const on = view === v;
         return `<button id="morning-toggle-${v}" class="px-3 py-1 text-xs rounded-full font-medium ${on ? 'bg-slate-600 text-white' : 'bg-slate-700 text-slate-400'}" onclick="__setMorningView('${v}')">${label}</button>`;
       };
-      const toggle = `<div class="flex items-center gap-1 mb-3"><span class="text-xs text-slate-500 mr-1">Read:</span>${seg('morning', 'Morning')}${seg('preclose', 'Pre-close')}</div>`;
+      const toggle = `<div class="flex items-center gap-1 mb-3"><span class="text-xs text-slate-500 mr-1">Read:</span>${seg('morning', 'Morning')}${seg('preclose', 'Pre-close')}${seg('ext', extWindow() === 'pre' && view !== 'ext' ? 'Ext hours <span class="text-emerald-400">●</span>' : 'Ext hours')}</div>`;
+      if (view === 'ext') {
+        el.innerHTML = toggle + marketStripFor('morning') + extViewHtml();
+        el.querySelectorAll('.ext-sym').forEach(b => b.addEventListener('click', () => __lookupSym(b.dataset.sym)));
+        return;
+      }
 
       // WS5 §8b P3: exclude watchlist rows (they feed renderWatchlistSection()). Also exclude
       // rows below the volatility floor (2026-09-02) — this is the system-selected picks

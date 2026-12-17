@@ -1,6 +1,6 @@
-## 2026-12-16 — Picks + Morning upgrades (PICKS-PLUS) + evening chart candle fix (BARS-LAST-CLOSE)
+## 2026-12-16 — Picks + Morning upgrades (PICKS-PLUS), premarket/after-hours (EXT-HOURS), evening chart candle fix (BARS-LAST-CLOSE)
 
-**Status:** PR open (owner tier: `docs/` + `worker/`). Safe to close once it merges; then check the live Picks → Focus and Morning on a phone.
+**Status:** PICKS-PLUS merged (#567). EXT-HOURS PR open (owner tier: `docs/` + `worker/`); after merge, check the worker `/ext` live (`curl …workers.dev/ext?t=SPY`) and Morning → Ext hours on a phone after 4 PM ET.
 
 **Owner ask:** improve Picks and Morning (and package useful bits from other tabs there); autonomous; surprise with something high-confidence.
 
@@ -16,5 +16,11 @@
 - Tests: `tests/test_pwa_picks_plus.py` (5 Node + 1 Playwright), worker vitest +3. Full suite 2,105 passed (deselected the known sandbox-only Streamlit test). Local smoke all clear.
 
 **Decided myself:** strip is a plain card with a small "Tape ›" link (not a whole-card button); levels sheet closed by default; no share counts in the sheet (facts only, the trade ticket already sizes).
+
+**Second round (owner: "add premarket stuff and after hours stuff"), EXT-HOURS, same PR:**
+- Worker `GET /ext?t=...` (≤ `EXT_MAX_SYMBOLS` 20, `EXT_CACHE_SECONDS` 180, whole batch cached by sorted key; pure `extFromChart`). Yahoo `range=1d&interval=5m&includePrePost=true` gives 04:00–20:00 ET bars + `currentTradingPeriod`; extended bars carry volume 0, so `vol` is null. Real NVDA fixture `tests/fixtures/yahoo_ext/`.
+- PWA: `.ext-chip` "Pre +x%" / "AH −x%" on Picks rows (|move| ≥ `EXT_CHIP_MIN_PCT` 1%), Ext column on the levels sheet (↑trig when premarket ≥ trigger), SPY/QQQ line in the strip, Morning third read pill "Ext hours" (Focus + active watchlist + open positions; sort Focus / Biggest move; picked by default 04:00–09:30 ET). Fetches only outside 09:30–16:00 ET. Release bullet folded into 2026.12.16.1, sw v167. Guide `ext_hours`.
+- Checked on live Yahoo through a local shim (Morning ext view + Picks chips render, no errors). Tests: `tests/test_pwa_ext_hours.py` (4 Node + 1 Playwright with a shifted clock), `worker/test/ext.test.js`.
+- PICKS-PLUS shipped via #567 (superseded #566, same commits + a merge of default). EXT-HOURS is a new PR on the branch restarted from default.
 
 **Next:** MORNING-LIVE (idea, ask first). Sandbox: Python Playwright needs `/opt/pw-browsers/*-1259` → `-1243` symlinks (not committed).
