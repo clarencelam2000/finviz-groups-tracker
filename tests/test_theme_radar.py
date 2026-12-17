@@ -504,3 +504,24 @@ def test_fetch_bench_failure_is_none(monkeypatch, capsys):
     monkeypatch.setattr(tr, "fetch_one", lambda *a, **k: None)
     assert tr.fetch_bench() is None
     assert "RS line fields left out" in capsys.readouterr().out
+
+
+# RADAR-NO-REWIND (2026-12-16): never replace a radar with one ending on an earlier session.
+def test_would_go_backwards():
+    from theme_radar import would_go_backwards
+    assert would_go_backwards("2026-12-14", "2026-12-15")
+    assert not would_go_backwards("2026-12-15", "2026-12-15")
+    assert not would_go_backwards("2026-12-16", "2026-12-15")
+    assert not would_go_backwards("2026-12-14", None)
+
+
+def test_existing_last_date(tmp_path):
+    from theme_radar import existing_last_date
+    p = tmp_path / "r.json"
+    assert existing_last_date(p) is None
+    p.write_text('{"dates": ["2026-12-14", "2026-12-15"]}')
+    assert existing_last_date(p) == "2026-12-15"
+    p.write_text("not json")
+    assert existing_last_date(p) is None
+    p.write_text('{"dates": []}')
+    assert existing_last_date(p) is None

@@ -9,6 +9,7 @@
 ### 🔴 Backlog
 - **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
 - **PICKS-SOURCES-RS-CHIP** (idea) — show each pick's own RS rating (1–99) on Picks rows. Needs per-name `rs` in `radar_waves.json` (theme_radar waves payload) or a lazy `radar_recent.json` load.
+- **PICKS-SOURCES-RSLP-TAPE** (candidate, ask owner) — a Picks bucket for "RS line at a high before price" only when the tape is up (SPY and QQQ above 50SMA, or rebounding after an 8% drawdown): +0.26R, 7/9 years vs the universe, ~6 trades/day on ~30% of days (`knowledge/picks-sources-study-2026-12.md` § Follow-up cuts). Tape rule picked after the cuts: needs a holdout check before building.
 - **PICKS-SOURCES-FOCUS** (ask owner) — Focus weighs group strength, so a top_rs name in a weak industry is demoted. Leave as is, or score top_rs names on the stock's RS instead of the group?
 - **NAV-HISTORY-VIEWS** (idea) — carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **SINCE-LAST-PICKS** (idea) — add Picks to the Since-you-last-looked card (tickers new to the picks since that date). Needs the monthly picks history file (`data/picks/history/`), one extra fetch; display only.
@@ -728,6 +729,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **TOP-RS-FILL + RADAR-NO-REWIND** (2026-12-17) — selector v8: top_rs asks for 30 and keeps the 20 best that pass the $2B floor (v7 got 17 of 20); top_rs skip / stale radar is a GitHub `::warning::`; theme_radar never replaces the radar with one ending on an earlier session (the 05:15 ET rerun on 12-16 had rewound it to 12-14).
 - **PICKS-SOURCES** (2026-12-16) — selector v7: stock-level `top_rs` bucket, the 20 highest radar RS ratings in any industry, scraped by ticker (`select_top_rs`, `build_ticker_list_url`, `build_top_rs_rows`, `TOP_RS_*`); left out of `evaluate_picks`; PWA bucket label/colour/order + Guide `top_rs`. Study `scripts/analyze_picks_sources.py` → `knowledge/picks-sources-study-2026-12.md` (top 20 by yesterday's RS +0.25R vs −0.04R universe, 50SMA exit, both tapes). No trims (template/RS-weak picks score like the rest).
 - **NAV-BUTTONS** (2026-12-16) — on-screen ‹ › Back/Forward pill for the installed app (standalone only, appears once there is a screen to go to); hold ‹ for a history list that jumps several screens. App-kept log (`navI` in history.state + sessionStorage) supplies can-go-forward. Builds on NAV-HISTORY (#574).
 - **NAV-HISTORY** (2026-12-16) — browser history: Back goes to the previous tab / Lookup result and closes an open sheet (chart flipper, search, group sheet, Guide) instead of leaving the app; `#<tab>`, `#lookup/<TICKER>`, `#lookup/<kind>/<group>` deep links open there.

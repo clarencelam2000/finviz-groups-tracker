@@ -128,6 +128,22 @@ def test_build_top_rs_rows_group_and_grp_fields():
     assert set(pc.picks_columns(cfg)) >= set(m) - {"close_spark"}
 
 
+def test_build_top_rs_rows_keeps_best_ranked_slots_that_came_back():
+    # v8 TOP-RS-FILL: ask for more than the slots; ranks 1 and 3 are under the screener's $2B
+    # floor and don't come back, so the kept 2 are ranks 2 and 4 (not 5), in rank order.
+    cfg = pc.load_config()
+    cols = pc.finviz_cols(cfg)
+    picked = [{"ticker": t, "rs": 99, "rank": i + 1} for i, t in enumerate("ABCDE")]
+    scraped = [{"Ticker": t, "Industry": "Biotechnology"} for t in ("E", "D", "B", "B")]
+    rows = build_top_rs_rows("2026-12-15", "t", picked, scraped, cols, _deltas(), slots=2)
+    assert sorted(r["ticker"] for r in rows) == ["B", "D"]
+    assert sorted(r["grp_category_rank"] for r in rows) == [2, 4]
+
+
+def test_top_rs_request_fits_page_budget():
+    assert pc.TOP_RS_SLOTS <= pc.TOP_RS_REQUEST <= pc.TOP_RS_PAGE_CAP * 20
+
+
 def test_build_top_rs_rows_empty():
     assert build_top_rs_rows("2026-12-15", "t", [], [], [], None) == []
 
@@ -187,3 +203,17 @@ def test_pwa_stock_level_buckets_mirror_config():
     m = re.search(r"const PICK_STOCK_LEVEL_BUCKETS = new Set\(\[([^\]]*)\]\)", html)
     assert m
     assert tuple(re.findall(r"'([^']+)'", m.group(1))) == pc.STOCK_LEVEL_BUCKETS
+
+
+# RADAR-NO-REWIND (2026-12-16): skipped or stale top_rs shows as a GitHub annotation.
+def test_top_rs_alert():
+    from collect_picks import top_rs_alert
+    radar = {"dates": ["2026-12-14", "2026-12-15"]}
+    picked = [{"ticker": "X", "rs": 99, "rank": 1}]
+    assert top_rs_alert(radar, "2026-12-16", picked, "ok") is None          # lag 1 = normal
+    assert top_rs_alert(radar, "2026-12-15", picked, "ok") is None          # lag 0
+    a = top_rs_alert({"dates": ["2026-12-14"]}, "2026-12-16", picked, "ok")  # lag 2
+    assert a.startswith("::warning::") and "2 sessions back" in a
+    s = top_rs_alert(None, "2026-12-16", [], "radar file missing")
+    assert s == "::warning::top_rs bucket skipped: radar file missing"
+    assert top_rs_alert({}, "2026-12-16", picked, "ok") is None
