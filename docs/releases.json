@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.17.8",
+  "current": "2026.12.17.9",
   "releases": [
+    {
+      "version": "2026.12.17.9",
+      "date": "2026-12-17",
+      "title": "Scan alerts at night",
+      "tag": "feature",
+      "tab": "themes",
+      "notes": [
+        "Themes → Leaders: tap the bell on a saved scan to get a push in the evening when it matches names it didn't match the night before.",
+        "Themes: scan alerts need Positions sign-in and notifications on; one push covers all your scans, and tapping it opens Leaders."
+      ]
+    },
     {
       "version": "2026.12.17.8",
       "date": "2026-12-17",

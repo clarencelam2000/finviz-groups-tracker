@@ -29,7 +29,7 @@ const fns = eval('const LEADERS_MIN_NAMES = 5; const RS_LINE_MIN_SCHEMA = 5;' + 
   + grab('    function leaderPass(', '    function loadLeadersPrefs(')
   + ';({leaderPass, normalizeLeaderScr, leaderEffectiveScreen, leaderAnyOn, leaderSeriesKey, leaderEligible,'
   + ' screenExtValue, radarExtValue, screenApplyInput, scanAdvance, scanFreshCount, normalizeScanList, normalizeScreenExt,'
-  + ' screenEmaRoll, radarRollSessions, screenExtBound, screenFlagPass})');
+  + ' screenEmaRoll, radarRollSessions, screenExtBound, screenFlagPass, mergeServerScans})');
 const [fn, args] = JSON.parse(process.argv[2]);
 const out = fn === 'normalizeScanList' ? fns.normalizeScanList(args[0], x => x) : fns[fn](...args);
 console.log(JSON.stringify(out === undefined ? null : out));
@@ -209,3 +209,28 @@ def test_default_screens_carry_every_normalized_key():
     assert set(_run("normalizeLeaderScr", {})) <= keys
     pf = re.search(r"pickFilters: \{(.*?)\},\n", src, re.S).group(1)
     assert {"ext", "rr", "lists", "flags"} <= set(re.findall(r"(\w+):", pf))
+
+
+def test_server_scans_decide_the_bell_and_deletes():
+    """SCAN-ALERTS: the server copy (GET /scans) decides each scan's bell; deleted ones drop."""
+    scr = {"ttMin": 5}
+    local = [{"id": "a", "name": "A", "scr": scr, "seen": None, "alert": True},   # server lacks it
+             {"id": "b", "name": "B", "scr": scr, "seen": None, "alert": False},  # server: alert on
+             {"id": "c", "name": "C", "scr": scr, "seen": None, "alert": True}]   # deleted elsewhere
+    server = [{"id": "b", "name": "B", "scr": scr, "alert": True, "deleted_at": None},
+              {"id": "c", "name": "C", "scr": scr, "alert": True, "deleted_at": "2026-12-17T00:00:00Z"},
+              {"id": "d", "name": " D ", "scr": scr, "alert": True, "deleted_at": None},  # other device
+              {"id": "e", "name": "", "scr": scr, "alert": True, "deleted_at": None}]     # junk: skipped
+    out = _run("mergeServerScans", local, server)
+    assert out["changed"] is True
+    assert [(x["id"], x["alert"]) for x in out["list"]] == [("a", False), ("b", True), ("d", True)]
+    assert out["list"][2]["name"] == "D" and out["list"][2]["seen"] is None
+    assert out["list"][2]["scr"]["ttMin"] == 5
+
+
+def test_server_scans_no_change_and_bad_input():
+    scr = {"ttMin": 5}
+    local = [{"id": "a", "name": "A", "scr": scr, "seen": None, "alert": True}]
+    same = _run("mergeServerScans", local, [{"id": "a", "name": "A", "scr": scr, "alert": True, "deleted_at": None}])
+    assert same["changed"] is False and same["list"][0]["alert"] is True
+    assert _run("mergeServerScans", [], None) == {"list": [], "changed": False}
