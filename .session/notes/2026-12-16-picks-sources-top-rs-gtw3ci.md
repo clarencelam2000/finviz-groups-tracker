@@ -33,3 +33,9 @@ Status: PR open, safe to close once merged.
 - Follow-up study cuts in `knowledge/picks-sources-study-2026-12.md` § Follow-up cuts: gap is 180/185 unselected groups; size curve (ranks 21+ add ~+0.04R); best 5 months = 83% of top-20 R; rebound tape strongest; RS-line-before-price +0.26R in an up tape (candidate PICKS-SOURCES-RSLP-TAPE); themes as source = nothing.
 - `knowledge/owner-question-patterns.md` (11 patterns) + pointers in CLAUDE.md and OPS.md § Review step.
 - Scratch: `/tmp/claude-0/s/157379002292/scratchpad/deep.py` (cuts), `trades_deep.pkl` (not kept).
+
+### 2026-12-17: engine exit over 10 years + RS entry-condition tuning (docs-only PR)
+- `knowledge/rs-entry-conditions-2026-12.md` + scripts/results in `knowledge/picks-sources/`.
+- Engine exit cuts the tail (Top RS +0.06R vs +0.25R on a 50SMA close); the 20SMA rules are the cause.
+- Best rule: Top 20 RS + U&R prior low + 9/21EMA rising + stop ≤ 1 ATR: +0.53R (up or FTD), +0.61R (my_up), +0.75R (SPY FTD window). RSNHBP works only under some up-market rules.
+- Owner position (2026-12-17): tuning regimes is fine; no selection-bias vetoes. Next: ENGINE-20SMA-TAIL (owner), TOP-RS-UAR-READ, MARKET-STATE-FACTS.
