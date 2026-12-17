@@ -5739,82 +5739,6 @@
       const L = state.leaders;
       try { localStorage.setItem(LEADERS_PREFS_KEY, JSON.stringify({ kind: L.kind, mode: L.mode, sort: L.sort, back: L.back, scr: L.scr })); } catch (_) {}
     }
-    // SCREEN-SCANS: saved Leaders screens on this device ([{id, name, scr, seen}], LEADER_SCANS_KEY).
-    function loadLeaderScans() {
-      try {
-        return normalizeScanList(JSON.parse(localStorage.getItem(LEADER_SCANS_KEY) || '[]'),
-          x => ({ id: x.id, name: x.name, scr: normalizeLeaderScr(x.scr), seen: x.seen && typeof x.seen === 'object' && typeof x.seen.date === 'string' ? { date: x.seen.date, syms: Array.isArray(x.seen.syms) ? x.seen.syms : [], prev: Array.isArray(x.seen.prev) ? x.seen.prev : [] } : null }));
-      } catch (_) { return []; }
-    }
-    function saveLeaderScans(list) { try { localStorage.setItem(LEADER_SCANS_KEY, JSON.stringify(list)); } catch (_) {} }
-    // Pure: the symbols a screen matches in a radar file (older files: what it can't answer is off).
-    function leaderScanMatches(data, scr) {
-      const eff = leaderEffectiveScreen(scr, data);
-      if (!leaderAnyOn(eff)) return [];
-      return Object.keys((data && data.names) || {}).filter(sym => { const f = radarName(data, sym); return f && leaderPass(f, eff); });
-    }
-    function leaderScrKey(scr) { return JSON.stringify(normalizeLeaderScr(scr)); }
-    function radarLastDate(data) { const d = (data && data.dates) || []; return d.length ? d[d.length - 1] : null; }
-    // SCREEN-EXT inputs on Leaders (screenExtRowsHtml etc. call this).
-    window.__setLeaderScreen = function (group, key, field, value) {
-      const L = state.leaders;
-      L.scr = normalizeLeaderScr(screenApplyInput(L.scr, group, key, field, value));
-      L.showAll = false;
-      saveLeadersPrefs();
-      renderThemes();
-    };
-    window.__leaderScan = function (action, id) {
-      const L = state.leaders;
-      let list = loadLeaderScans();
-      if (action === 'save') {
-        if (list.length >= SCREEN_SCANS_MAX) return;
-        const name = (window.prompt('Name this scan', '') || '').trim();
-        if (!name) return;
-        list = list.concat([{ id: `s${Date.now()}`, name: name.slice(0, SCREEN_SCAN_NAME_MAX), scr: normalizeLeaderScr(L.scr), seen: null }]);
-        saveLeaderScans(list);
-      } else if (action === 'delete') {
-        saveLeaderScans(list.filter(x => x.id !== id));
-      } else if (action === 'apply') {
-        const x = list.find(y => y.id === id);
-        if (!x) return;
-        L.scr = normalizeLeaderScr(x.scr);
-        L.showAll = false;
-        saveLeadersPrefs();
-      }
-      renderThemes();
-    };
-    // From the Today line: open Leaders on that scan.
-    window.__openLeaderScan = function (id) {
-      const x = loadLeaderScans().find(y => y.id === id);
-      if (!x) return;
-      state.leaders.scr = normalizeLeaderScr(x.scr);
-      state.leaders.showAll = false;
-      saveLeadersPrefs();
-      openThemesView('leaders');
-    };
-    // Today: one line per device listing your saved scans with today's count and how many are new
-    // since the radar date you last looked at that scan. Loads the full radar only when scans exist.
-    function renderTodayScansLine() {
-      const el = document.getElementById('today-scans-line');
-      if (!el) return;
-      const scans = loadLeaderScans();
-      if (!scans.length) { el.innerHTML = ''; return; }
-      const data = state.radarData;
-      if (data === null) {
-        el.innerHTML = '';
-        loadRadar().then(() => { if (state.tab === 'today') renderTodayScansLine(); });
-        return;
-      }
-      if (!data || (data.schema || 0) < LEADERS_MIN_SCHEMA) { el.innerHTML = ''; return; }
-      const date = radarLastDate(data);
-      const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-      const items = scans.map(x => {
-        const syms = leaderScanMatches(data, x.scr);
-        const fresh = x.seen ? scanFreshCount(x.seen, date, syms) : 0;
-        return `<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button>`;
-      }).join('');
-      el.innerHTML = `<div class="today-scans rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3"><div class="text-xs text-slate-300 mb-1"><span class="font-semibold">Your scans</span> <span class="text-slate-500">(radar ${date ? date.slice(5).replace('-', '/') : ''})</span></div><div class="flex flex-wrap gap-1">${items}</div></div>`;
-    }
 
     // Count line (0..max of its own window), same box as the rank sparks.
     // fit=true scales low..high of the window (the Today market count: hundreds that move by tens);
@@ -6060,6 +5984,82 @@
       state.themesView = ['participation', 'ranks', 'leaders', 'etfs'].includes(view) ? view : 'radar';
       saveRadarPrefs();
       switchTab('themes');
+    }
+    // SCREEN-SCANS: saved Leaders screens on this device ([{id, name, scr, seen}], LEADER_SCANS_KEY).
+    function loadLeaderScans() {
+      try {
+        return normalizeScanList(JSON.parse(localStorage.getItem(LEADER_SCANS_KEY) || '[]'),
+          x => ({ id: x.id, name: x.name, scr: normalizeLeaderScr(x.scr), seen: x.seen && typeof x.seen === 'object' && typeof x.seen.date === 'string' ? { date: x.seen.date, syms: Array.isArray(x.seen.syms) ? x.seen.syms : [], prev: Array.isArray(x.seen.prev) ? x.seen.prev : [] } : null }));
+      } catch (_) { return []; }
+    }
+    function saveLeaderScans(list) { try { localStorage.setItem(LEADER_SCANS_KEY, JSON.stringify(list)); } catch (_) {} }
+    // Pure: the symbols a screen matches in a radar file (older files: what it can't answer is off).
+    function leaderScanMatches(data, scr) {
+      const eff = leaderEffectiveScreen(scr, data);
+      if (!leaderAnyOn(eff)) return [];
+      return Object.keys((data && data.names) || {}).filter(sym => { const f = radarName(data, sym); return f && leaderPass(f, eff); });
+    }
+    function leaderScrKey(scr) { return JSON.stringify(normalizeLeaderScr(scr)); }
+    function radarLastDate(data) { const d = (data && data.dates) || []; return d.length ? d[d.length - 1] : null; }
+    // SCREEN-EXT inputs on Leaders (screenExtRowsHtml etc. call this).
+    window.__setLeaderScreen = function (group, key, field, value) {
+      const L = state.leaders;
+      L.scr = normalizeLeaderScr(screenApplyInput(L.scr, group, key, field, value));
+      L.showAll = false;
+      saveLeadersPrefs();
+      renderThemes();
+    };
+    window.__leaderScan = function (action, id) {
+      const L = state.leaders;
+      let list = loadLeaderScans();
+      if (action === 'save') {
+        if (list.length >= SCREEN_SCANS_MAX) return;
+        const name = (window.prompt('Name this scan', '') || '').trim();
+        if (!name) return;
+        list = list.concat([{ id: `s${Date.now()}`, name: name.slice(0, SCREEN_SCAN_NAME_MAX), scr: normalizeLeaderScr(L.scr), seen: null }]);
+        saveLeaderScans(list);
+      } else if (action === 'delete') {
+        saveLeaderScans(list.filter(x => x.id !== id));
+      } else if (action === 'apply') {
+        const x = list.find(y => y.id === id);
+        if (!x) return;
+        L.scr = normalizeLeaderScr(x.scr);
+        L.showAll = false;
+        saveLeadersPrefs();
+      }
+      renderThemes();
+    };
+    // From the Today line: open Leaders on that scan.
+    window.__openLeaderScan = function (id) {
+      const x = loadLeaderScans().find(y => y.id === id);
+      if (!x) return;
+      state.leaders.scr = normalizeLeaderScr(x.scr);
+      state.leaders.showAll = false;
+      saveLeadersPrefs();
+      openThemesView('leaders');
+    };
+    // Today: one line per device listing your saved scans with today's count and how many are new
+    // since the radar date you last looked at that scan. Loads the full radar only when scans exist.
+    function renderTodayScansLine() {
+      const el = document.getElementById('today-scans-line');
+      if (!el) return;
+      const scans = loadLeaderScans();
+      if (!scans.length) { el.innerHTML = ''; return; }
+      const data = state.radarData;
+      if (data === null) {
+        el.innerHTML = '';
+        loadRadar().then(() => { if (state.tab === 'today') renderTodayScansLine(); });
+        return;
+      }
+      if (!data || (data.schema || 0) < LEADERS_MIN_SCHEMA) { el.innerHTML = ''; return; }
+      const date = radarLastDate(data);
+      const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      const items = scans.map(x => {
+        const syms = leaderScanMatches(data, x.scr);
+        const fresh = x.seen ? scanFreshCount(x.seen, date, syms) : 0;
+        return `<button class="today-scan px-2 py-0.5 rounded-full bg-slate-700 text-[11px] text-slate-200" data-id="${esc(x.id)}" onclick="__openLeaderScan(this.dataset.id)">${esc(x.name)} <span class="font-semibold text-slate-100">${syms.length}</span>${fresh ? ` <span class="text-amber-300">${fresh} new</span>` : ''}</button>`;
+      }).join('');
+      el.innerHTML = `<div class="today-scans rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3"><div class="text-xs text-slate-300 mb-1"><span class="font-semibold">Your scans</span> <span class="text-slate-500">(radar ${date ? date.slice(5).replace('-', '/') : ''})</span></div><div class="flex flex-wrap gap-1">${items}</div></div>`;
     }
 
     function themesIntroHtml() {
@@ -11492,8 +11492,8 @@
         const e = (ext || {})[k] || { min: null, max: null, unit: SCREEN_EXT_UNIT_DEFAULT };
         const on = e.min !== null || e.max !== null;
         return `<label class="scr-ext-row flex items-center gap-1" data-ma="${k}"><span class="w-14 ${on ? 'text-sky-300' : ''}">${SCREEN_EXT_MAS[k]}</span>
-            <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.min)}" placeholder="min" onchange="${fn}('ext','${k}','min',this.value)">to<input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.max)}" placeholder="max" onchange="${fn}('ext','${k}','max',this.value)">
-            <select class="bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-xs text-slate-200" onchange="${fn}('ext','${k}','unit',this.value)">${Object.keys(SCREEN_EXT_UNITS).map(u => `<option value="${u}"${e.unit === u ? ' selected' : ''}>${SCREEN_EXT_UNITS[u]}</option>`).join('')}</select></label>`;
+            <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.min)}" placeholder="min" onchange="window.${fn}('ext','${k}','min',this.value)">to<input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.max)}" placeholder="max" onchange="window.${fn}('ext','${k}','max',this.value)">
+            <select class="bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-xs text-slate-200" onchange="window.${fn}('ext','${k}','unit',this.value)">${Object.keys(SCREEN_EXT_UNITS).map(u => `<option value="${u}"${e.unit === u ? ' selected' : ''}>${SCREEN_EXT_UNITS[u]}</option>`).join('')}</select></label>`;
       }).join('');
       return `<div class="scr-ext space-y-1"><div class="text-slate-400">Distance from MA <span class="text-slate-500">(below the MA = negative)</span></div><div class="flex flex-wrap gap-x-4 gap-y-1">${rows}</div>${missingNote ? `<div class="text-[10px] text-amber-300/80">${missingNote}</div>` : ''}</div>`;
     }
@@ -11503,13 +11503,13 @@
       return `<div class="scr-ranges flex flex-wrap gap-x-4 gap-y-1">${keys.map(k => {
         const e = (rr || {})[k] || { min: null, max: null }, d = SCREEN_RANGES[k];
         const on = e.min !== null || e.max !== null;
-        return `<label class="scr-range flex items-center gap-1" data-k="${k}"><span class="${on ? 'text-sky-300' : ''}">${d.label}</span><input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.min)}" placeholder="min" onchange="${fn}('rr','${k}','min',this.value)">–<input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.max)}" placeholder="max" onchange="${fn}('rr','${k}','max',this.value)">${d.unit ? `<span class="text-slate-500">${d.unit}</span>` : ''}</label>`;
+        return `<label class="scr-range flex items-center gap-1" data-k="${k}"><span class="${on ? 'text-sky-300' : ''}">${d.label}</span><input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.min)}" placeholder="min" onchange="window.${fn}('rr','${k}','min',this.value)">–<input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.max)}" placeholder="max" onchange="window.${fn}('rr','${k}','max',this.value)">${d.unit ? `<span class="text-slate-500">${d.unit}</span>` : ''}</label>`;
       }).join('')}</div>`;
     }
     function screenListChipsHtml(lists, fn, counts) {
       return `<div class="scr-lists flex items-center gap-1 flex-wrap"><span class="mr-1">List (any):</span>${Object.keys(SCREEN_LISTS).map(k => {
         const on = (lists || []).includes(k), c = counts && counts[k] ? ` (${counts[k]})` : '';
-        return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" onclick="${fn}('lists','${k}',null,null)">${SCREEN_LISTS[k]}${c}</button>`;
+        return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" onclick="window.${fn}('lists','${k}',null,null)">${SCREEN_LISTS[k]}${c}</button>`;
       }).join('')}</div>`;
     }
     // Pure: apply one input change to a screen object (Picks filters or a Leaders screen).
