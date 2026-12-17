@@ -1,0 +1,106 @@
+===== market both
+uar_ema21 trend (no cap)                                               n   913 exp +0.30 win 13.0 avgW  10.6 avgL -1.25 pay  8.5 5R+  5.5% 10R+  2.8% big  90% h +0.52/+0.07 yrs+ 4/9 worst -1.06 streak 45
+uar_ema21 trend cap1                                                   n   740 exp +0.32 win 11.1 avgW  13.4 avgL -1.31 pay 10.2 5R+  5.3% 10R+  3.0% big  92% h +0.60/+0.07 yrs+ 4/9 worst -1.07 streak 38
+uar_ema21 trend, peak ext >= 1.5 ATR in 20d, FIRST touch               n   299 exp +0.61 win 14.0 avgW  12.1 avgL -1.26 pay  9.6 5R+  7.7% 10R+  3.7% big  92% h +1.25/-0.08 yrs+ 4/9 worst -1.31 streak 37
+   ... + cap1                                                          n   243 exp +0.58 win 12.3 avgW  14.1 avgL -1.32 pay 10.6 5R+  7.0% 10R+  3.3% big  93% h +1.25/-0.02 yrs+ 3/9 worst -1.39 streak 34
+uar_ema21 trend, peak ext >= 1.5 ATR in 20d, later touch               n   527 exp +0.28 win 12.9 avgW  10.6 avgL -1.25 pay  8.5 5R+  4.6% 10R+  2.7% big  89% h +0.21/+0.33 yrs+ 4/9 worst -1.12 streak 49
+uar_ema21 trend, peak ext >= 2 ATR in 20d, FIRST touch                 n   249 exp +0.70 win 14.1 avgW  12.9 avgL -1.30 pay 10.0 5R+  7.6% 10R+  4.0% big  93% h +1.46/-0.10 yrs+ 5/9 worst -1.41 streak 39
+   ... + cap1                                                          n   205 exp +0.73 win 12.2 avgW  15.7 avgL -1.35 pay 11.6 5R+  6.8% 10R+  3.9% big  94% h +1.67/-0.04 yrs+ 5/9 worst -1.45 streak 34
+uar_ema21 trend, peak ext >= 2 ATR in 20d, later touch                 n   412 exp +0.47 win 14.1 avgW  10.6 avgL -1.19 pay  8.9 5R+  5.3% 10R+  3.2% big  90% h +0.17/+0.74 yrs+ 4/9 worst -1.14 streak 33
+uar_ema21 trend, peak ext >= 3 ATR in 20d, FIRST touch                 n   134 exp +1.48 win 17.2 avgW  14.9 avgL -1.29 pay 11.5 5R+  8.2% 10R+  5.2% big  92% h +3.16/-0.47 yrs+ 3/9 worst -1.28 streak 23
+   ... + cap1                                                          n   110 exp +1.52 win 14.5 avgW  18.4 avgL -1.35 pay 13.6 5R+  7.3% 10R+  4.5% big  93% h +3.80/-0.46 yrs+ 3/9 worst -1.33 streak 22
+uar_ema21 trend, peak ext >= 3 ATR in 20d, later touch                 n   159 exp +0.62 win 14.5 avgW  11.9 avgL -1.29 pay  9.3 5R+  5.0% 10R+  3.1% big  92% h +0.67/+0.58 yrs+ 3/9 worst -2.06 streak 27
+uar_ema21 trend, peak ext >= 4 ATR in 20d, FIRST touch                 n    48 exp +1.67 win 18.8 avgW  14.2 avgL -1.21 pay 11.7 5R+ 12.5% 10R+  6.2% big  94% h +nan/+nan yrs+ 4/8 worst -1.53 streak 21
+   ... + cap1                                                          n    38 exp +1.03 win 13.2 avgW  16.3 avgL -1.28 pay 12.8 5R+  7.9% 10R+  2.6% big  97% h +nan/+nan yrs+ 3/8 worst -1.53 streak 19
+uar_ema21 trend, peak ext >= 4 ATR in 20d, later touch                 n    52 exp +0.27 win 17.3 avgW   8.4 avgL -1.45 pay  5.8 5R+  3.8% 10R+  1.9% big  88% h +nan/-0.97 yrs+ 2/9 worst -2.48 streak 15
+uar_ema9 trend (no cap)                                                n  2008 exp +0.75 win 12.5 avgW  14.1 avgL -1.17 pay 12.1 5R+  5.8% 10R+  3.7% big  92% h +1.47/+0.12 yrs+ 5/9 worst -0.97 streak 171
+uar_ema9 trend cap1                                                    n  1666 exp +0.87 win 10.7 avgW  18.2 avgL -1.20 pay 15.2 5R+  5.8% 10R+  4.1% big  94% h +1.75/+0.12 yrs+ 4/9 worst -1.00 streak 146
+uar_ema9 trend, peak ext >= 1.5 ATR in 20d, FIRST touch                n   170 exp +0.39 win 15.9 avgW   8.3 avgL -1.11 pay  7.5 5R+  7.1% 10R+  1.8% big  86% h +1.37/-0.35 yrs+ 3/9 worst -1.07 streak 30
+   ... + cap1                                                          n   140 exp +0.43 win 13.6 avgW  10.4 avgL -1.13 pay  9.2 5R+  6.4% 10R+  2.1% big  88% h +1.61/-0.38 yrs+ 3/9 worst -1.25 streak 35
+uar_ema9 trend, peak ext >= 1.5 ATR in 20d, later touch                n  1204 exp +0.84 win 13.0 avgW  14.4 avgL -1.18 pay 12.3 5R+  6.1% 10R+  4.1% big  92% h +1.50/+0.30 yrs+ 4/9 worst -0.98 streak 85
+uar_ema9 trend, peak ext >= 2 ATR in 20d, FIRST touch                  n    96 exp +0.92 win 15.6 avgW  12.0 avgL -1.12 pay 10.7 5R+  7.3% 10R+  3.1% big  91% h +2.52/-0.37 yrs+ 3/9 worst -1.11 streak 15
+   ... + cap1                                                          n    82 exp +0.94 win 12.2 avgW  15.9 avgL -1.13 pay 14.0 5R+  6.1% 10R+  3.7% big  93% h +2.77/-0.49 yrs+ 3/9 worst -1.21 streak 19
+uar_ema9 trend, peak ext >= 2 ATR in 20d, later touch                  n   716 exp +1.51 win 14.8 avgW  16.8 avgL -1.14 pay 14.7 5R+  7.7% 10R+  5.6% big  94% h +2.60/+0.64 yrs+ 3/9 worst -1.04 streak 70
+uar_ema9 trend, peak ext >= 3 ATR in 20d, FIRST touch                  n    32 exp +0.34 win 18.8 avgW   6.4 avgL -1.06 pay  6.1 5R+  6.2% 10R+  6.2% big  75% h +nan/+nan yrs+ 2/9 worst -1.40 streak 11
+   ... + cap1                                                          n    29 exp +0.23 win 13.8 avgW   8.3 avgL -1.06 pay  7.8 5R+  6.9% 10R+  6.9% big  87% h +nan/+nan yrs+ 2/9 worst -1.40 streak 14
+uar_ema9 trend, peak ext >= 3 ATR in 20d, later touch                  n   187 exp +1.38 win 14.4 avgW  16.1 avgL -1.10 pay 14.6 5R+  6.4% 10R+  3.2% big  91% h +3.15/-0.23 yrs+ 4/9 worst -1.26 streak 26
+uar_ema9 trend, peak ext >= 4 ATR in 20d, FIRST touch                  n     9 exp +0.25 win 11.1 avgW  10.8 avgL -1.06 pay 10.1 5R+ 11.1% 10R+ 11.1% big 100% h +nan/+nan yrs+ 1/7 worst -1.10 streak 7
+   ... + cap1                                                          n     9 exp +0.25 win 11.1 avgW  10.8 avgL -1.06 pay 10.1 5R+ 11.1% 10R+ 11.1% big 100% h +nan/+nan yrs+ 1/7 worst -1.10 streak 7
+uar_ema9 trend, peak ext >= 4 ATR in 20d, later touch                  n    38 exp +0.15 win 10.5 avgW  10.6 avgL -1.08 pay  9.8 5R+  2.6% 10R+  2.6% big  79% h +nan/+nan yrs+ 3/9 worst -1.08 streak 12
+uar_ema10 trend (no cap)                                               n  1864 exp +0.44 win 12.0 avgW  12.3 avgL -1.17 pay 10.4 5R+  5.4% 10R+  3.2% big  90% h +0.99/-0.03 yrs+ 3/9 worst -0.98 streak 161
+uar_ema10 trend cap1                                                   n  1551 exp +0.48 win 10.0 avgW  15.7 avgL -1.21 pay 13.0 5R+  5.3% 10R+  3.5% big  93% h +1.16/-0.07 yrs+ 3/9 worst -1.00 streak 137
+uar_ema10 trend, peak ext >= 1.5 ATR in 20d, FIRST touch               n   129 exp -0.11 win 14.7 avgW   6.2 avgL -1.21 pay  5.2 5R+  7.0% 10R+  3.1% big  84% h +0.42/-0.49 yrs+ 4/9 worst -1.28 streak 24
+   ... + cap1                                                          n   107 exp -0.17 win 12.1 avgW   7.6 avgL -1.25 pay  6.1 5R+  6.5% 10R+  3.7% big  87% h +0.22/-0.44 yrs+ 4/9 worst -1.33 streak 21
+uar_ema10 trend, peak ext >= 1.5 ATR in 20d, later touch               n  1159 exp +0.50 win 12.5 avgW  12.3 avgL -1.18 pay 10.4 5R+  5.6% 10R+  3.5% big  90% h +0.92/+0.18 yrs+ 4/9 worst -1.01 streak 84
+uar_ema10 trend, peak ext >= 2 ATR in 20d, FIRST touch                 n    74 exp +0.37 win 18.9 avgW   7.4 avgL -1.28 pay  5.8 5R+  9.5% 10R+  5.4% big  85% h +0.91/-0.06 yrs+ 5/9 worst -1.44 streak 13
+   ... + cap1                                                          n    65 exp +0.32 win 16.9 avgW   8.3 avgL -1.30 pay  6.4 5R+  9.2% 10R+  6.2% big  88% h +nan/+0.04 yrs+ 5/9 worst -1.49 streak 12
+uar_ema10 trend, peak ext >= 2 ATR in 20d, later touch                 n   687 exp +1.07 win 14.1 avgW  14.7 avgL -1.17 pay 12.6 5R+  7.1% 10R+  4.9% big  92% h +1.86/+0.49 yrs+ 4/9 worst -1.05 streak 73
+uar_ema10 trend, peak ext >= 3 ATR in 20d, FIRST touch                 n    26 exp +1.36 win 26.9 avgW   7.9 avgL -1.06 pay  7.4 5R+ 11.5% 10R+  7.7% big  83% h +nan/+nan yrs+ 2/9 worst -1.37 streak 7
+   ... + cap1                                                          n    24 exp +1.36 win 25.0 avgW   8.6 avgL -1.07 pay  8.1 5R+ 12.5% 10R+  8.3% big  89% h +nan/+nan yrs+ 2/9 worst -1.37 streak 7
+uar_ema10 trend, peak ext >= 3 ATR in 20d, later touch                 n   190 exp +0.99 win 14.2 avgW  13.6 avgL -1.10 pay 12.4 5R+  6.8% 10R+  3.2% big  91% h +3.02/-0.39 yrs+ 5/9 worst -1.22 streak 40
+uar_ema10 trend, peak ext >= 4 ATR in 20d, FIRST touch                 n     6 exp -1.09 win  0.0 avgW   nan avgL -1.09 pay  nan 5R+  0.0% 10R+  0.0% big nan% h +nan/+nan yrs+ 0/6 worst -1.32 streak 6
+   ... + cap1                                                          n     6 exp -1.09 win  0.0 avgW   nan avgL -1.09 pay  nan 5R+  0.0% 10R+  0.0% big nan% h +nan/+nan yrs+ 0/6 worst -1.32 streak 6
+uar_ema10 trend, peak ext >= 4 ATR in 20d, later touch                 n    35 exp +0.06 win  5.7 avgW  18.6 avgL -1.06 pay 17.6 5R+  2.9% 10R+  2.9% big  90% h +nan/+nan yrs+ 1/9 worst -1.08 streak 24
+best rule, prior close -9..0 ATR above 9EMA                            n  1901 exp +0.48 win 13.0 avgW  11.5 avgL -1.17 pay  9.8 5R+  6.0% 10R+  3.4% big  89% h +1.20/-0.13 yrs+ 4/9 worst -0.92 streak 101
+best rule, prior close 0..0.3 ATR above 9EMA                           n  1606 exp +0.35 win  9.4 avgW  15.0 avgL -1.17 pay 12.8 5R+  4.7% 10R+  3.4% big  94% h +0.85/-0.06 yrs+ 4/9 worst -1.16 streak 211
+best rule, prior close 0.3..0.6 ATR above 9EMA                         n  1278 exp +1.40 win 11.6 avgW  21.6 avgL -1.24 pay 17.4 5R+  7.4% 10R+  5.7% big  95% h +1.82/+0.99 yrs+ 4/9 worst -1.26 streak 121
+best rule, prior close 0.6..1.0 ATR above 9EMA                         n   914 exp +0.23 win  8.9 avgW  16.2 avgL -1.32 pay 12.2 5R+  5.6% 10R+  3.2% big  96% h +0.14/+0.30 yrs+ 5/9 worst -0.91 streak 71
+best rule, prior close 1.0..9 ATR above 9EMA                           n   411 exp +0.60 win 12.4 avgW  13.4 avgL -1.22 pay 11.0 5R+  6.6% 10R+  4.6% big  93% h +0.49/+0.69 yrs+ 5/9 worst -1.09 streak 31
+best rule, 5-day range 0..1.25 ATR                                     n   291 exp +1.26 win 12.4 avgW  18.8 avgL -1.22 pay 15.4 5R+  7.6% 10R+  5.5% big  97% h +0.70/+1.77 yrs+ 5/9 worst -1.20 streak 89
+best rule, 5-day range 1.25..1.75 ATR                                  n  1446 exp +0.38 win 10.5 avgW  14.0 avgL -1.22 pay 11.5 5R+  4.8% 10R+  3.7% big  92% h +0.64/+0.14 yrs+ 4/9 worst -1.12 streak 122
+best rule, 5-day range 1.75..2.25 ATR                                  n  2036 exp +1.07 win 11.4 avgW  18.5 avgL -1.18 pay 15.7 5R+  6.9% 10R+  4.6% big  95% h +1.69/+0.55 yrs+ 4/9 worst -0.97 streak 121
+best rule, 5-day range 2.25..3 ATR                                     n  1700 exp +0.22 win 10.5 avgW  12.7 avgL -1.23 pay 10.3 5R+  5.5% 10R+  3.2% big  91% h +0.80/-0.24 yrs+ 4/9 worst -0.91 streak 95
+best rule, 5-day range 3..99 ATR                                       n   637 exp +0.38 win 12.4 avgW  11.9 avgL -1.25 pay  9.5 5R+  5.8% 10R+  3.9% big  91% h +0.78/+0.06 yrs+ 4/9 worst -1.06 streak 48
+===== market any
+uar_ema21 trend (no cap)                                               n  1787 exp +0.19 win 14.7 avgW   8.3 avgL -1.19 pay  6.9 5R+  4.9% 10R+  2.2% big  85% h +0.22/+0.17 yrs+ 5/9 worst -0.86 streak 66
+uar_ema21 trend cap1                                                   n  1439 exp +0.22 win 12.7 avgW  10.3 avgL -1.25 pay  8.2 5R+  4.8% 10R+  2.4% big  88% h +0.21/+0.22 yrs+ 5/9 worst -0.88 streak 58
+uar_ema21 trend, peak ext >= 1.5 ATR in 20d, FIRST touch               n   535 exp +0.64 win 15.0 avgW  11.1 avgL -1.21 pay  9.2 5R+  5.2% 10R+  2.6% big  88% h +0.73/+0.56 yrs+ 5/9 worst -0.76 streak 38
+   ... + cap1                                                          n   432 exp +0.69 win 12.3 avgW  14.7 avgL -1.27 pay 11.6 5R+  5.1% 10R+  2.5% big  91% h +0.69/+0.70 yrs+ 5/9 worst -0.81 streak 39
+uar_ema21 trend, peak ext >= 1.5 ATR in 20d, later touch               n  1052 exp +0.10 win 14.8 avgW   7.5 avgL -1.20 pay  6.3 5R+  4.9% 10R+  2.3% big  85% h -0.01/+0.18 yrs+ 4/9 worst -0.93 streak 38
+uar_ema21 trend, peak ext >= 2 ATR in 20d, FIRST touch                 n   447 exp +0.80 win 15.7 avgW  11.8 avgL -1.24 pay  9.5 5R+  5.1% 10R+  2.9% big  88% h +0.88/+0.74 yrs+ 5/9 worst -0.74 streak 30
+   ... + cap1                                                          n   364 exp +0.90 win 12.6 avgW  16.1 avgL -1.30 pay 12.4 5R+  4.9% 10R+  3.0% big  91% h +0.95/+0.87 yrs+ 5/9 worst -0.92 streak 34
+uar_ema21 trend, peak ext >= 2 ATR in 20d, later touch                 n   832 exp +0.19 win 16.0 avgW   7.4 avgL -1.18 pay  6.2 5R+  5.4% 10R+  2.5% big  86% h -0.09/+0.39 yrs+ 5/9 worst -1.01 streak 37
+uar_ema21 trend, peak ext >= 3 ATR in 20d, FIRST touch                 n   235 exp +1.44 win 16.6 avgW  15.0 avgL -1.25 pay 12.0 5R+  5.5% 10R+  3.8% big  90% h +1.95/+0.97 yrs+ 4/9 worst -1.04 streak 29
+   ... + cap1                                                          n   193 exp +1.54 win 12.4 avgW  21.6 avgL -1.31 pay 16.5 5R+  5.2% 10R+  3.6% big  93% h +2.17/+1.03 yrs+ 3/9 worst -1.12 streak 38
+uar_ema21 trend, peak ext >= 3 ATR in 20d, later touch                 n   328 exp +0.31 win 15.5 avgW   9.0 avgL -1.29 pay  7.0 5R+  5.2% 10R+  3.0% big  89% h +0.03/+0.56 yrs+ 3/9 worst -1.84 streak 27
+uar_ema21 trend, peak ext >= 4 ATR in 20d, FIRST touch                 n    79 exp +0.86 win 13.9 avgW  14.0 avgL -1.27 pay 11.1 5R+  8.9% 10R+  5.1% big  94% h +2.70/-1.12 yrs+ 2/9 worst -1.53 streak 31
+   ... + cap1                                                          n    64 exp +0.41 win  9.4 avgW  17.5 avgL -1.36 pay 12.9 5R+  6.2% 10R+  3.1% big  98% h +2.33/-1.29 yrs+ 2/9 worst -1.59 streak 32
+uar_ema21 trend, peak ext >= 4 ATR in 20d, later touch                 n    77 exp +0.16 win 19.5 avgW   6.5 avgL -1.38 pay  4.7 5R+  6.5% 10R+  1.3% big  89% h +1.15/-0.54 yrs+ 3/9 worst -2.20 streak 13
+uar_ema9 trend (no cap)                                                n  3556 exp +0.48 win 13.8 avgW  10.7 avgL -1.16 pay  9.2 5R+  5.6% 10R+  3.4% big  89% h +0.82/+0.22 yrs+ 5/9 worst -0.65 streak 109
+uar_ema9 trend cap1                                                    n  2928 exp +0.54 win 11.9 avgW  13.3 avgL -1.19 pay 11.2 5R+  5.6% 10R+  3.7% big  91% h +0.96/+0.21 yrs+ 5/9 worst -0.70 streak 144
+uar_ema9 trend, peak ext >= 1.5 ATR in 20d, FIRST touch                n   310 exp +0.23 win 16.5 avgW   7.4 avgL -1.18 pay  6.3 5R+  6.5% 10R+  2.6% big  81% h +0.62/-0.01 yrs+ 4/9 worst -0.43 streak 35
+   ... + cap1                                                          n   264 exp +0.26 win 14.8 avgW   8.8 avgL -1.21 pay  7.2 5R+  6.4% 10R+  3.0% big  84% h +0.74/-0.02 yrs+ 4/9 worst -0.58 streak 31
+uar_ema9 trend, peak ext >= 1.5 ATR in 20d, later touch                n  2075 exp +0.60 win 14.3 avgW  11.1 avgL -1.15 pay  9.7 5R+  5.9% 10R+  3.7% big  89% h +0.77/+0.47 yrs+ 6/9 worst -0.63 streak 83
+uar_ema9 trend, peak ext >= 2 ATR in 20d, FIRST touch                  n   159 exp +0.69 win 17.0 avgW   9.8 avgL -1.17 pay  8.4 5R+  8.2% 10R+  4.4% big  89% h +1.47/+0.10 yrs+ 5/9 worst -0.75 streak 18
+   ... + cap1                                                          n   141 exp +0.69 win 14.2 avgW  12.0 avgL -1.19 pay 10.1 5R+  7.8% 10R+  5.0% big  92% h +1.54/+0.04 yrs+ 5/9 worst -0.96 streak 17
+uar_ema9 trend, peak ext >= 2 ATR in 20d, later touch                  n  1201 exp +1.01 win 15.5 avgW  12.7 avgL -1.14 pay 11.2 5R+  7.0% 10R+  4.5% big  91% h +1.46/+0.65 yrs+ 6/9 worst -0.61 streak 64
+uar_ema9 trend, peak ext >= 3 ATR in 20d, FIRST touch                  n    44 exp +1.22 win 27.3 avgW   7.3 avgL -1.06 pay  6.9 5R+ 11.4% 10R+  9.1% big  80% h +nan/+nan yrs+ 5/9 worst -1.28 streak 8
+   ... + cap1                                                          n    41 exp +1.21 win 24.4 avgW   8.2 avgL -1.06 pay  7.8 5R+ 12.2% 10R+  9.8% big  85% h +nan/+nan yrs+ 5/9 worst -1.28 streak 8
+uar_ema9 trend, peak ext >= 3 ATR in 20d, later touch                  n   295 exp +0.90 win 15.3 avgW  12.3 avgL -1.15 pay 10.7 5R+  6.8% 10R+  3.7% big  89% h +1.84/+0.11 yrs+ 5/9 worst -1.02 streak 30
+uar_ema9 trend, peak ext >= 4 ATR in 20d, FIRST touch                  n    11 exp +0.02 win  9.1 avgW  10.8 avgL -1.06 pay 10.2 5R+  9.1% 10R+  9.1% big 100% h +nan/+nan yrs+ 1/7 worst -1.10 streak 9
+   ... + cap1                                                          n    11 exp +0.02 win  9.1 avgW  10.8 avgL -1.06 pay 10.2 5R+  9.1% 10R+  9.1% big 100% h +nan/+nan yrs+ 1/7 worst -1.10 streak 9
+uar_ema9 trend, peak ext >= 4 ATR in 20d, later touch                  n    69 exp +0.17 win 13.0 avgW   9.0 avgL -1.15 pay  7.8 5R+  5.8% 10R+  2.9% big  81% h -0.01/+0.30 yrs+ 2/9 worst -1.28 streak 22
+uar_ema10 trend (no cap)                                               n  3325 exp +0.35 win 13.7 avgW   9.9 avgL -1.16 pay  8.5 5R+  5.4% 10R+  3.2% big  88% h +0.51/+0.23 yrs+ 5/9 worst -0.65 streak 96
+uar_ema10 trend cap1                                                   n  2743 exp +0.36 win 11.7 avgW  12.1 avgL -1.20 pay 10.1 5R+  5.2% 10R+  3.4% big  90% h +0.56/+0.22 yrs+ 5/9 worst -0.67 streak 130
+uar_ema10 trend, peak ext >= 1.5 ATR in 20d, FIRST touch               n   250 exp +0.42 win 15.6 avgW   9.6 avgL -1.28 pay  7.5 5R+  7.2% 10R+  3.6% big  87% h +0.47/+0.39 yrs+ 4/9 worst -0.68 streak 19
+   ... + cap1                                                          n   216 exp +0.50 win 14.4 avgW  11.3 avgL -1.32 pay  8.6 5R+  7.4% 10R+  4.2% big  89% h +0.44/+0.53 yrs+ 3/9 worst -0.76 streak 16
+uar_ema10 trend, peak ext >= 1.5 ATR in 20d, later touch               n  1973 exp +0.44 win 14.3 avgW  10.0 avgL -1.16 pay  8.7 5R+  5.7% 10R+  3.4% big  88% h +0.40/+0.47 yrs+ 6/9 worst -0.62 streak 78
+uar_ema10 trend, peak ext >= 2 ATR in 20d, FIRST touch                 n   133 exp +0.27 win 18.0 avgW   7.5 avgL -1.32 pay  5.7 5R+  9.8% 10R+  5.3% big  86% h +0.37/+0.19 yrs+ 6/9 worst -0.86 streak 13
+   ... + cap1                                                          n   121 exp +0.26 win 16.5 avgW   8.3 avgL -1.34 pay  6.2 5R+  9.9% 10R+  5.8% big  88% h +0.23/+0.28 yrs+ 4/9 worst -0.84 streak 13
+uar_ema10 trend, peak ext >= 2 ATR in 20d, later touch                 n  1136 exp +0.78 win 15.0 avgW  11.8 avgL -1.16 pay 10.2 5R+  6.6% 10R+  4.2% big  89% h +0.97/+0.64 yrs+ 5/9 worst -0.65 streak 65
+uar_ema10 trend, peak ext >= 3 ATR in 20d, FIRST touch                 n    37 exp +1.78 win 32.4 avgW   7.7 avgL -1.06 pay  7.2 5R+ 13.5% 10R+  8.1% big  81% h +nan/+nan yrs+ 5/9 worst -1.29 streak 6
+   ... + cap1                                                          n    35 exp +1.81 win 31.4 avgW   8.1 avgL -1.07 pay  7.6 5R+ 14.3% 10R+  8.6% big  84% h +nan/+nan yrs+ 5/9 worst -1.29 streak 6
+uar_ema10 trend, peak ext >= 3 ATR in 20d, later touch                 n   295 exp +0.58 win 14.6 avgW  10.8 avgL -1.15 pay  9.3 5R+  6.4% 10R+  3.4% big  87% h +1.57/-0.15 yrs+ 5/9 worst -0.99 streak 31
+uar_ema10 trend, peak ext >= 4 ATR in 20d, FIRST touch                 n     8 exp -1.08 win  0.0 avgW   nan avgL -1.08 pay  nan 5R+  0.0% 10R+  0.0% big nan% h +nan/+nan yrs+ 0/6 worst -1.32 streak 8
+   ... + cap1                                                          n     8 exp -1.08 win  0.0 avgW   nan avgL -1.08 pay  nan 5R+  0.0% 10R+  0.0% big nan% h +nan/+nan yrs+ 0/6 worst -1.32 streak 8
+uar_ema10 trend, peak ext >= 4 ATR in 20d, later touch                 n    61 exp +0.16 win 11.5 avgW  10.2 avgL -1.14 pay  9.0 5R+  4.9% 10R+  3.3% big  80% h +nan/+0.06 yrs+ 2/9 worst -1.78 streak 25
+best rule, prior close -9..0 ATR above 9EMA                            n  3434 exp +0.38 win 14.4 avgW   9.5 avgL -1.16 pay  8.2 5R+  5.6% 10R+  3.1% big  87% h +0.64/+0.19 yrs+ 6/9 worst -0.79 streak 119
+best rule, prior close 0..0.3 ATR above 9EMA                           n  2902 exp +0.15 win 10.7 avgW  11.2 avgL -1.18 pay  9.5 5R+  4.7% 10R+  3.0% big  91% h +0.30/+0.03 yrs+ 4/9 worst -0.81 streak 131
+best rule, prior close 0.3..0.6 ATR above 9EMA                         n  2217 exp +0.86 win 12.8 avgW  15.1 avgL -1.22 pay 12.4 5R+  6.4% 10R+  4.6% big  92% h +1.07/+0.69 yrs+ 5/9 worst -0.99 streak 185
+best rule, prior close 0.6..1.0 ATR above 9EMA                         n  1544 exp +0.14 win 10.5 avgW  12.4 avgL -1.30 pay  9.6 5R+  5.4% 10R+  3.1% big  92% h +0.04/+0.21 yrs+ 5/9 worst -0.55 streak 101
+best rule, prior close 1.0..9 ATR above 9EMA                           n   702 exp +0.55 win 11.5 avgW  13.9 avgL -1.20 pay 11.7 5R+  6.4% 10R+  4.3% big  93% h +0.76/+0.41 yrs+ 6/9 worst -0.77 streak 48
+best rule, 5-day range 0..1.25 ATR                                     n   482 exp +0.91 win 14.9 avgW  12.9 avgL -1.20 pay 10.7 5R+  8.1% 10R+  5.0% big  94% h +0.39/+1.40 yrs+ 7/9 worst -0.80 streak 84
+best rule, 5-day range 1.25..1.75 ATR                                  n  2486 exp +0.22 win 11.2 avgW  11.6 avgL -1.22 pay  9.5 5R+  4.6% 10R+  3.2% big  89% h +0.23/+0.21 yrs+ 6/9 worst -0.97 streak 118
+best rule, 5-day range 1.75..2.25 ATR                                  n  3540 exp +0.76 win 13.7 avgW  12.9 avgL -1.18 pay 11.0 5R+  6.5% 10R+  3.9% big  92% h +1.00/+0.58 yrs+ 5/9 worst -0.83 streak 118
+best rule, 5-day range 2.25..3 ATR                                     n  3108 exp +0.10 win 11.1 avgW  10.5 avgL -1.20 pay  8.8 5R+  4.9% 10R+  2.9% big  88% h +0.37/-0.10 yrs+ 3/9 worst -0.58 streak 111
+best rule, 5-day range 3..99 ATR                                       n  1183 exp +0.25 win 13.0 avgW  10.2 avgL -1.24 pay  8.2 5R+  5.4% 10R+  3.5% big  89% h +0.60/-0.00 yrs+ 4/9 worst -0.94 streak 67

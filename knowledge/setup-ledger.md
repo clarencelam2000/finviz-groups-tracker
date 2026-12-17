@@ -70,10 +70,30 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 41 | Top 20 RS, universe % above 50SMA up ≥ 10pp in 10 sessions | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 2,144 | +1.09 | 12.5 | 17.2 | — | 5.2% | +1.59 / +0.74 | [c] |
 | 42 | Top 20 RS, RS ≥ 98 & $vol ≥ $125M & ≥ 0.45 ATR over 21EMA & stop ≥ 1.5% ("refined") | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 1,256 | +2.23 | 16.0 | 20.0 | — | 6.6% | +5.69 / +0.55 | [c] |
 | 43 | same as 42 | U&R prior low | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 425 | +1.55 | 16.5 | 15.2 | — | 6.6% | +3.22 / +0.83 | [c] |
+| 44 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 10,799 | +0.39 | 12.3 | 11.7 | −1.20 | 3.4% | +0.56 / +0.27 | [d] |
+| 45 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD ("both") | 6,110 | +0.61 | 11.1 | 15.2 | −1.21 | 3.9% | +1.05 / +0.23 | [d] |
+| 46 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | Webster up or FTD, SPY or QQQ | 7,255 | +0.35 | 11.0 | 13.0 | −1.21 | 3.6% | +0.73 / +0.06 | [d] |
+| 47 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | Webster FTD state, SPY or QQQ | 3,566 | +0.58 | 12.0 | 13.8 | −1.22 | 4.4% | +1.09 / +0.29 | [d] |
+| 48 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | Webster trouble, both indices (first-FTD line) | 326 | −0.42 | 7.4 | 7.8 | −1.07 | 0.3% | −0.15 / −0.87 | [d] |
+| 49 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | Webster out or rally, both indices | 2,084 | +0.82 | 18.6 | 9.7 | −1.20 | 4.2% | −0.04 / +1.51 | [d] |
+| 50 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | Webby 21EMA bullish stage 3, SPY or QQQ | 4,781 | +0.78 | 12.5 | 14.6 | −1.20 | 4.4% | +1.15 / +0.37 | [d] |
+| 51 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA, or sell when neither index is Webster up/FTD | both | 6,110 | +0.13 | 17.2 | 6.5 | −1.19 | 3.0% | +0.34 / −0.04 | [d] |
+| 52 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA, or sell on QQQ close < 50SMA | both | 6,110 | +0.29 | 16.2 | 7.9 | −1.19 | 3.4% | +0.62 / +0.02 | [d] |
+| 53 | Top 20 RS | U&R 21EMA, first touch after a 3+ ATR run in 20 sessions | 9 & 21 rising | none | close < 50SMA | any | 235 | +1.44 | 16.6 | 15.0 | −1.25 | 3.8% | +1.95 / +0.97 | [d] |
+| 54 | Top 20 RS | U&R 21EMA, later touch after a 3+ ATR run | 9 & 21 rising | none | close < 50SMA | any | 328 | +0.31 | 15.5 | 9.0 | −1.29 | 3.0% | +0.03 / +0.56 | [d] |
+| 55 | Top 20 RS | U&R 21EMA, first touch after a 2+ ATR run | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 364 | +0.90 | 12.6 | 16.1 | −1.30 | 3.0% | +0.95 / +0.87 | [d] |
+| 56 | Top 20 RS | U&R 9EMA, later touch after a 2+ ATR run | 9 & 21 rising | none | close < 50SMA | any | 1,201 | +1.01 | 15.5 | 12.7 | −1.14 | 4.5% | +1.46 / +0.65 | [d] |
+| 57 | Top 20 RS, prior close 0.3–0.6 ATR above the 9EMA | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 1,278 | +1.40 | 11.6 | 21.6 | −1.24 | 5.7% | +1.82 / +0.99 | [d] |
+| 58 | Top 20 RS, **checklist 6 of 6** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 860 | **+3.31** | 18.4 | 23.3 | −1.19 | 8.7% | +7.48 / +1.28 | [d] |
+| 59 | Top 20 RS, checklist 5 of 6 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 2,041 | +1.12 | 12.6 | 17.1 | −1.19 | 5.5% | +1.92 / +0.63 | [d] |
+| 60 | Top 20 RS, checklist ≤ 4 of 6 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 3,209 | −0.44 | — | — | — | — | — | [d] |
+| 61 | Top 20 RS, checklist 6 of 6 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,236 | +2.19 | 16.4 | 19.5 | −1.21 | 6.4% | +5.28 / +0.73 | [d] |
+| 62 | Top 20 RS, checklist 5 of 6 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 3,333 | +0.87 | 13.3 | 14.1 | −1.17 | 5.0% | +1.31 / +0.62 | [d] |
+| 63 | Top 20 RS, all checklist items except $vol | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 2,101 | +2.12 | 14.8 | 21.1 | −1.17 | 6.9% | +3.65 / +1.27 | [d] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
-`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). "—" = not pulled for that row yet; the CSVs have it.
+`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). [d] `knowledge/rs-lab-round3-2026-12.md` (`lab.py`, `web_an.py`, `web2.py`, `throttle.py`, `pullback.py`, `mono.py`, `combo.py` and their `*_out.txt`). "—" = not pulled for that row yet; the CSVs have it.
 
 ## Definitions
 
@@ -123,6 +143,25 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
   sessions.
 - *my_up AND up-or-FTD*: both true. 62% of sessions.
 
+**Round 3 (2026-12-17, `lab.py`):**
+- *Webster states* (`webster()`, per index): up → out on a close under both the 21EMA and the
+  50SMA; rally day 1 = an up close or a "pink" day (down close in the upper half of the range),
+  rally low = the cycle low, an intraday low under it resets to out; FTD = day 4+, close up ≥ 1.0%
+  on higher volume than the prior day; line in the sand = the FTD day's low; trouble = a close under
+  that line; a later qualifying day is a new FTD (and, by default, moves the line); a new
+  252-session closing high → up. Variants: `w_novol` (no volume check), `w_125` (1.25%), `w_dd`
+  (8% drawdown starts the cycle), `w_true` (line = min(low, prior close)), `w_noupd` (line stays at
+  the first FTD's low).
+- *Webby stage* (`webby()`, vs the 21EMA or 50SMA): bullish 1 = close above the line, 2 = low
+  above it and an up close, 3 = three such days in a row; bearish the mirror image.
+- *First touch*: no low at or under the line between the stock's highest close above it in the
+  last 20 sessions (measured in ATR) and the entry day.
+- *Checklist* (score 0–6): RS ≥ 98; 20-day average $ volume ≥ $175M; ADR ≥ 3%; stop ≥ 1% of
+  price; prior close ≥ 0.45 ATR above the 21EMA or a first 21EMA pullback; ≤ 2 list names in the
+  stock's industry and < 17 of the last 20 sessions on the list. Cutoffs read off the same 10 years.
+- *Throttle* (`throttle.py`): size at entry from trades closed before the entry day, e.g. "last
+  100 closed trades average < 0R → half size".
+
 ## Replicate
 
 ```bash
@@ -131,6 +170,10 @@ python3 knowledge/picks-sources/fetch10y.py     # or scripts/analyze_picks_sourc
 python3 knowledge/picks-sources/exits.py        # triggers x exits -> exits_trades.pkl (~2 min, 4 cores)
 python3 knowledge/picks-sources/cuts.py         # grids -> grid_*.csv, cuts.json
 python3 knowledge/picks-sources/tune.py         # market x stock-condition grid -> tune.csv (round 1)
+python3 knowledge/picks-sources/lab.py          # round 3: Webster/Webby states + first-pullback facts -> lab_*.pkl
+python3 knowledge/picks-sources/web_an.py; python3 knowledge/picks-sources/web2.py   # market gates + overlay exits
+python3 knowledge/picks-sources/mono.py; python3 knowledge/picks-sources/combo.py    # monotonicity, checklist
+python3 knowledge/picks-sources/throttle.py; python3 knowledge/picks-sources/pullback.py
 ```
 Paths at the top of each script point at a scratch folder; change `OUT`/`CACHE`. The scripts are
 research copies; the reusable pieces live in `scripts/analyze_picks_sources.py`,

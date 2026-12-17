@@ -1,0 +1,176 @@
+ANY market                                                 n 10799 exp +0.39 win 12.3 avgW  11.7 avgL -1.20 pay  9.8 5R+  5.5% 10R+  3.4% big  90% h +0.56/+0.27 yrs+ 5/9 worst -0.67 streak 268
+old up-or-FTD                                              n  7412 exp +0.47 win 11.3 avgW  13.6 avgL -1.21 pay 11.2 5R+  5.6% 10R+  3.6% big  91% h +0.81/+0.17 yrs+ 5/9 worst -0.77 streak 220
+old my_up                                                  n  6761 exp +0.57 win 11.0 avgW  14.9 avgL -1.21 pay 12.3 5R+  5.8% 10R+  3.9% big  93% h +0.93/+0.25 yrs+ 5/9 worst -0.93 streak 222
+old both (best)                                            n  6110 exp +0.61 win 11.1 avgW  15.2 avgL -1.21 pay 12.5 5R+  5.9% 10R+  3.9% big  93% h +1.05/+0.23 yrs+ 5/9 worst -0.93 streak 213
+--- w
+w up|ftd SPY or QQQ                                        n  7255 exp +0.35 win 11.0 avgW  13.0 avgL -1.21 pay 10.7 5R+  5.6% 10R+  3.6% big  92% h +0.73/+0.06 yrs+ 5/9 worst -0.88 streak 284
+w up|ftd both                                              n  4673 exp +0.37 win 11.0 avgW  13.2 avgL -1.21 pay 10.9 5R+  5.9% 10R+  3.7% big  92% h +1.10/-0.06 yrs+ 3/9 worst -1.04 streak 180
+w up|ftd QQQ                                               n  6664 exp +0.41 win 11.0 avgW  13.5 avgL -1.21 pay 11.2 5R+  5.8% 10R+  3.7% big  92% h +0.76/+0.13 yrs+ 5/9 worst -0.88 streak 261
+w up|ftd SPY                                               n  5264 exp +0.29 win 10.9 avgW  12.6 avgL -1.22 pay 10.3 5R+  5.7% 10R+  3.5% big  91% h +1.02/-0.12 yrs+ 3/9 worst -1.01 streak 203
+w up|ftd either & old my_up                                n  6249 exp +0.40 win 10.7 avgW  13.9 avgL -1.21 pay 11.5 5R+  5.6% 10R+  3.6% big  93% h +0.82/+0.05 yrs+ 5/9 worst -0.97 streak 222
+w up|ftd both & old my_up                                  n  4373 exp +0.40 win 11.0 avgW  13.4 avgL -1.21 pay 11.0 5R+  6.0% 10R+  3.8% big  92% h +1.09/-0.03 yrs+ 4/9 worst -1.03 streak 157
+w ftd SPY or QQQ                                           n  3566 exp +0.58 win 12.0 avgW  13.8 avgL -1.22 pay 11.3 5R+  6.3% 10R+  4.4% big  92% h +1.09/+0.29 yrs+ 6/9 worst -1.10 streak 139
+w ftd both                                                 n  1563 exp +0.24 win 10.9 avgW  12.3 avgL -1.22 pay 10.0 5R+  5.8% 10R+  3.8% big  91% h +1.53/-0.27 yrs+ 3/8 worst -0.99 streak 84
+w up|ftd|trouble SPY or QQQ                                n  8715 exp +0.29 win 10.8 avgW  12.6 avgL -1.20 pay 10.5 5R+  5.1% 10R+  3.3% big  91% h +0.71/-0.02 yrs+ 4/9 worst -0.88 streak 312
+w up|ftd|trouble both                                      n  7012 exp +0.36 win 11.1 avgW  12.9 avgL -1.21 pay 10.7 5R+  5.6% 10R+  3.5% big  91% h +1.13/-0.20 yrs+ 3/9 worst -0.89 streak 217
+w trouble SPY or QQQ                                       n  2817 exp +0.27 win 11.6 avgW  11.3 avgL -1.19 pay  9.5 5R+  4.4% 10R+  2.9% big  88% h +0.97/-0.36 yrs+ 4/9 worst -1.39 streak 191
+w trouble both                                             n   982 exp +0.04 win  8.9 avgW  11.9 avgL -1.11 pay 10.7 5R+  3.3% 10R+  2.0% big  87% h +1.07/-0.78 yrs+ 3/7 worst -1.08 streak 129
+w out|rally SPY or QQQ                                     n  3787 exp +0.46 win 14.7 avgW  10.1 avgL -1.19 pay  8.5 5R+  5.5% 10R+  3.3% big  88% h -0.41/+1.17 yrs+ 4/9 worst -0.54 streak 133
+w out|rally both                                           n  2084 exp +0.82 win 18.6 avgW   9.7 avgL -1.20 pay  8.0 5R+  7.2% 10R+  4.2% big  88% h -0.04/+1.51 yrs+ 5/9 worst -0.68 streak 121
+--- w_novol
+w_novol up|ftd SPY or QQQ                                  n  8054 exp +0.33 win 11.4 avgW  12.3 avgL -1.21 pay 10.2 5R+  5.4% 10R+  3.4% big  91% h +0.60/+0.11 yrs+ 5/9 worst -0.75 streak 201
+w_novol up|ftd both                                        n  6060 exp +0.30 win 11.0 avgW  12.6 avgL -1.21 pay 10.3 5R+  5.6% 10R+  3.4% big  92% h +0.62/+0.04 yrs+ 4/9 worst -0.95 streak 205
+w_novol up|ftd QQQ                                         n  7354 exp +0.38 win 11.1 avgW  13.1 avgL -1.21 pay 10.8 5R+  5.6% 10R+  3.6% big  92% h +0.65/+0.16 yrs+ 5/9 worst -0.81 streak 198
+w_novol up|ftd SPY                                         n  6760 exp +0.24 win 11.3 avgW  11.7 avgL -1.21 pay  9.7 5R+  5.4% 10R+  3.3% big  90% h +0.57/-0.01 yrs+ 4/9 worst -0.82 streak 228
+w_novol up|ftd either & old my_up                          n  6351 exp +0.41 win 10.6 avgW  14.0 avgL -1.21 pay 11.6 5R+  5.6% 10R+  3.7% big  93% h +0.84/+0.03 yrs+ 5/9 worst -0.93 streak 222
+w_novol up|ftd both & old my_up                            n  5269 exp +0.35 win 10.6 avgW  13.5 avgL -1.22 pay 11.1 5R+  5.7% 10R+  3.6% big  93% h +0.74/+0.04 yrs+ 4/9 worst -0.94 streak 180
+w_novol ftd SPY or QQQ                                     n  4398 exp +0.51 win 12.4 avgW  12.6 avgL -1.21 pay 10.4 5R+  6.1% 10R+  4.0% big  92% h +0.81/+0.30 yrs+ 6/9 worst -0.81 streak 163
+w_novol ftd both                                           n  2316 exp +0.37 win 11.0 avgW  13.3 avgL -1.23 pay 10.9 5R+  5.9% 10R+  4.0% big  92% h +0.85/+0.10 yrs+ 4/9 worst -1.09 streak 117
+w_novol up|ftd|trouble SPY or QQQ                          n  9290 exp +0.28 win 11.4 avgW  11.8 avgL -1.20 pay  9.8 5R+  5.2% 10R+  3.2% big  90% h +0.62/+0.02 yrs+ 5/9 worst -0.76 streak 229
+w_novol up|ftd|trouble both                                n  7971 exp +0.30 win 11.4 avgW  12.1 avgL -1.21 pay 10.0 5R+  5.3% 10R+  3.3% big  90% h +0.79/-0.10 yrs+ 3/9 worst -0.83 streak 252
+w_novol trouble SPY or QQQ                                 n  2149 exp +0.27 win 12.8 avgW  10.3 avgL -1.20 pay  8.6 5R+  4.4% 10R+  2.7% big  86% h +1.15/-0.45 yrs+ 5/9 worst -0.92 streak 142
+w_novol trouble both                                       n   998 exp -0.02 win 10.9 avgW   9.1 avgL -1.14 pay  8.0 5R+  3.4% 10R+  2.0% big  82% h +1.04/-0.65 yrs+ 4/8 worst -0.89 streak 93
+w_novol out|rally SPY or QQQ                               n  2828 exp +0.66 win 15.1 avgW  10.9 avgL -1.17 pay  9.3 5R+  6.2% 10R+  3.9% big  90% h -0.21/+1.18 yrs+ 5/9 worst -0.45 streak 133
+w_novol out|rally both                                     n  1509 exp +1.07 win 18.2 avgW  11.3 avgL -1.19 pay  9.5 5R+  7.8% 10R+  4.8% big  90% h +0.17/+1.56 yrs+ 5/9 worst -0.58 streak 96
+--- w_125
+w_125 up|ftd SPY or QQQ                                    n  7185 exp +0.38 win 10.9 avgW  13.3 avgL -1.21 pay 11.1 5R+  5.6% 10R+  3.6% big  92% h +0.83/+0.04 yrs+ 5/9 worst -0.88 streak 284
+w_125 up|ftd both                                          n  3984 exp +0.56 win 12.0 avgW  13.6 avgL -1.22 pay 11.2 5R+  6.4% 10R+  3.9% big  92% h +1.73/-0.11 yrs+ 4/9 worst -1.00 streak 193
+w_125 up|ftd QQQ                                           n  6674 exp +0.42 win 10.9 avgW  13.7 avgL -1.21 pay 11.4 5R+  5.8% 10R+  3.7% big  92% h +0.86/+0.08 yrs+ 5/9 worst -0.88 streak 276
+w_125 up|ftd SPY                                           n  4495 exp +0.47 win 11.8 avgW  13.1 avgL -1.21 pay 10.8 5R+  6.1% 10R+  3.7% big  92% h +1.60/-0.15 yrs+ 4/9 worst -0.77 streak 201
+w_125 up|ftd either & old my_up                            n  6189 exp +0.44 win 10.7 avgW  14.2 avgL -1.21 pay 11.7 5R+  5.7% 10R+  3.7% big  93% h +0.89/+0.06 yrs+ 5/9 worst -0.97 streak 222
+w_125 up|ftd both & old my_up                              n  3719 exp +0.60 win 12.1 avgW  13.7 avgL -1.21 pay 11.3 5R+  6.5% 10R+  4.0% big  92% h +1.70/-0.07 yrs+ 4/9 worst -0.98 streak 158
+w_125 ftd SPY or QQQ                                       n  3592 exp +0.61 win 12.0 avgW  13.9 avgL -1.21 pay 11.5 5R+  6.5% 10R+  4.5% big  92% h +1.44/+0.17 yrs+ 6/9 worst -1.10 streak 139
+w_125 ftd both                                             n  1510 exp +0.35 win 10.5 avgW  13.7 avgL -1.21 pay 11.3 5R+  5.9% 10R+  3.9% big  92% h +1.73/-0.32 yrs+ 4/8 worst -0.96 streak 84
+w_125 up|ftd|trouble SPY or QQQ                            n  8693 exp +0.31 win 10.7 avgW  12.9 avgL -1.20 pay 10.7 5R+  5.2% 10R+  3.3% big  91% h +0.72/+0.00 yrs+ 4/9 worst -0.88 streak 312
+w_125 up|ftd|trouble both                                  n  6092 exp +0.49 win 11.8 avgW  13.1 avgL -1.20 pay 10.9 5R+  5.9% 10R+  3.7% big  91% h +1.43/-0.18 yrs+ 4/9 worst -0.73 streak 193
+w_125 trouble SPY or QQQ                                   n  2715 exp +0.29 win 11.4 avgW  11.8 avgL -1.19 pay  9.9 5R+  4.7% 10R+  3.0% big  89% h +0.83/-0.15 yrs+ 4/9 worst -1.39 streak 191
+w_125 trouble both                                         n   901 exp -0.08 win  9.4 avgW  10.1 avgL -1.14 pay  8.9 5R+  2.8% 10R+  1.7% big  86% h +0.40/-0.70 yrs+ 3/6 worst -0.93 streak 153
+w_125 out|rally SPY or QQQ                                 n  4707 exp +0.28 win 13.0 avgW  10.1 avgL -1.20 pay  8.4 5R+  5.1% 10R+  3.2% big  88% h -0.46/+0.88 yrs+ 3/9 worst -0.61 streak 133
+w_125 out|rally both                                       n  2106 exp +0.74 win 18.9 avgW   9.1 avgL -1.20 pay  7.5 5R+  6.8% 10R+  3.9% big  87% h -0.07/+1.34 yrs+ 6/9 worst -0.54 streak 121
+--- w_nopink
+w_nopink up|ftd SPY or QQQ                                 n  7244 exp +0.35 win 11.0 avgW  13.0 avgL -1.21 pay 10.7 5R+  5.6% 10R+  3.6% big  92% h +0.73/+0.06 yrs+ 5/9 worst -0.88 streak 284
+w_nopink up|ftd both                                       n  4655 exp +0.38 win 11.0 avgW  13.2 avgL -1.21 pay 10.9 5R+  6.0% 10R+  3.7% big  92% h +1.10/-0.05 yrs+ 3/9 worst -1.04 streak 178
+w_nopink up|ftd QQQ                                        n  6646 exp +0.42 win 11.0 avgW  13.5 avgL -1.21 pay 11.2 5R+  5.8% 10R+  3.7% big  92% h +0.76/+0.14 yrs+ 5/9 worst -0.88 streak 259
+w_nopink up|ftd SPY                                        n  5253 exp +0.29 win 10.9 avgW  12.6 avgL -1.22 pay 10.3 5R+  5.7% 10R+  3.5% big  91% h +1.02/-0.12 yrs+ 3/9 worst -1.01 streak 203
+w_nopink up|ftd either & old my_up                         n  6249 exp +0.40 win 10.7 avgW  13.9 avgL -1.21 pay 11.5 5R+  5.6% 10R+  3.6% big  93% h +0.82/+0.05 yrs+ 5/9 worst -0.97 streak 222
+w_nopink up|ftd both & old my_up                           n  4368 exp +0.40 win 11.1 avgW  13.4 avgL -1.21 pay 11.0 5R+  6.0% 10R+  3.8% big  92% h +1.09/-0.02 yrs+ 4/9 worst -1.03 streak 157
+w_nopink ftd SPY or QQQ                                    n  3555 exp +0.58 win 12.0 avgW  13.8 avgL -1.22 pay 11.3 5R+  6.3% 10R+  4.4% big  92% h +1.09/+0.30 yrs+ 6/9 worst -1.10 streak 139
+w_nopink ftd both                                          n  1545 exp +0.26 win 11.0 avgW  12.3 avgL -1.22 pay 10.0 5R+  5.9% 10R+  3.9% big  91% h +1.53/-0.26 yrs+ 3/8 worst -0.99 streak 83
+w_nopink up|ftd|trouble SPY or QQQ                         n  8658 exp +0.30 win 10.8 avgW  12.7 avgL -1.20 pay 10.6 5R+  5.2% 10R+  3.3% big  91% h +0.71/-0.01 yrs+ 4/9 worst -0.88 streak 312
+w_nopink up|ftd|trouble both                               n  6926 exp +0.37 win 11.1 avgW  13.1 avgL -1.21 pay 10.8 5R+  5.6% 10R+  3.6% big  91% h +1.13/-0.18 yrs+ 3/9 worst -0.89 streak 193
+w_nopink trouble SPY or QQQ                                n  2771 exp +0.28 win 11.4 avgW  11.7 avgL -1.19 pay  9.8 5R+  4.5% 10R+  2.9% big  88% h +0.97/-0.36 yrs+ 4/9 worst -1.39 streak 191
+w_nopink trouble both                                      n   914 exp +0.10 win  8.3 avgW  13.5 avgL -1.12 pay 12.1 5R+  3.5% 10R+  2.2% big  88% h +1.07/-0.80 yrs+ 3/7 worst -1.08 streak 139
+w_nopink out|rally SPY or QQQ                              n  3873 exp +0.43 win 14.6 avgW   9.9 avgL -1.19 pay  8.3 5R+  5.4% 10R+  3.3% big  88% h -0.41/+1.10 yrs+ 4/9 worst -0.54 streak 133
+w_nopink out|rally both                                    n  2141 exp +0.78 win 18.6 avgW   9.4 avgL -1.20 pay  7.8 5R+  7.1% 10R+  4.1% big  88% h -0.04/+1.40 yrs+ 5/9 worst -0.68 streak 121
+--- w_dd
+w_dd up|ftd SPY or QQQ                                     n  8885 exp +0.44 win 11.6 avgW  13.1 avgL -1.21 pay 10.8 5R+  5.7% 10R+  3.5% big  91% h +0.59/+0.33 yrs+ 5/9 worst -0.72 streak 161
+w_dd up|ftd both                                           n  7072 exp +0.36 win 10.8 avgW  13.2 avgL -1.19 pay 11.1 5R+  5.5% 10R+  3.3% big  92% h +0.47/+0.29 yrs+ 3/9 worst -1.05 streak 201
+w_dd up|ftd QQQ                                            n  8011 exp +0.49 win 11.5 avgW  13.5 avgL -1.20 pay 11.2 5R+  5.8% 10R+  3.6% big  92% h +0.63/+0.38 yrs+ 5/9 worst -0.70 streak 201
+w_dd up|ftd SPY                                            n  7946 exp +0.33 win 11.0 avgW  12.7 avgL -1.20 pay 10.6 5R+  5.4% 10R+  3.2% big  91% h +0.43/+0.26 yrs+ 4/9 worst -0.98 streak 161
+w_dd up|ftd either & old my_up                             n  6416 exp +0.53 win 10.9 avgW  14.8 avgL -1.21 pay 12.2 5R+  5.8% 10R+  3.8% big  93% h +0.80/+0.31 yrs+ 5/9 worst -0.93 streak 222
+w_dd up|ftd both & old my_up                               n  5492 exp +0.37 win 10.1 avgW  14.5 avgL -1.21 pay 12.0 5R+  5.4% 10R+  3.6% big  93% h +0.55/+0.25 yrs+ 4/9 worst -1.03 streak 224
+w_dd ftd SPY or QQQ                                        n  2997 exp +0.62 win 12.5 avgW  13.5 avgL -1.23 pay 11.0 5R+  6.5% 10R+  4.4% big  92% h +1.56/+0.14 yrs+ 5/9 worst -0.97 streak 136
+w_dd ftd both                                              n  1348 exp +0.32 win 11.3 avgW  12.6 avgL -1.24 pay 10.2 5R+  6.2% 10R+  3.9% big  91% h +2.07/-0.29 yrs+ 3/8 worst -0.99 streak 84
+w_dd up|ftd|trouble SPY or QQQ                             n  9928 exp +0.39 win 11.5 avgW  12.6 avgL -1.20 pay 10.5 5R+  5.4% 10R+  3.3% big  91% h +0.61/+0.22 yrs+ 5/9 worst -0.76 streak 220
+w_dd up|ftd|trouble both                                   n  9052 exp +0.40 win 11.2 avgW  13.0 avgL -1.19 pay 10.9 5R+  5.5% 10R+  3.4% big  91% h +0.72/+0.16 yrs+ 4/9 worst -0.75 streak 184
+w_dd trouble SPY or QQQ                                    n  2199 exp +0.41 win 13.1 avgW  11.1 avgL -1.19 pay  9.3 5R+  5.0% 10R+  3.4% big  88% h +1.25/-0.38 yrs+ 4/8 worst -1.08 streak 191
+w_dd trouble both                                          n   824 exp +0.03 win  9.5 avgW  11.1 avgL -1.12 pay  9.9 5R+  3.6% 10R+  2.3% big  86% h +1.45/-0.78 yrs+ 3/7 worst -1.08 streak 129
+w_dd out|rally SPY or QQQ                                  n  1747 exp +0.37 win 18.1 avgW   7.6 avgL -1.24 pay  6.1 5R+  5.8% 10R+  3.6% big  84% h -0.22/+0.85 yrs+ 3/9 worst -0.62 streak 133
+w_dd out|rally both                                        n   871 exp +0.49 win 21.9 avgW   6.7 avgL -1.24 pay  5.4 5R+  7.0% 10R+  4.8% big  84% h +0.09/+0.83 yrs+ 5/8 worst -0.50 streak 97
+--- w_true
+w_true up|ftd SPY or QQQ                                   n  7381 exp +0.36 win 10.9 avgW  13.2 avgL -1.21 pay 10.9 5R+  5.6% 10R+  3.6% big  92% h +0.79/+0.04 yrs+ 5/9 worst -0.88 streak 284
+w_true up|ftd both                                         n  5093 exp +0.45 win 11.2 avgW  13.7 avgL -1.21 pay 11.3 5R+  6.1% 10R+  3.9% big  92% h +1.23/-0.06 yrs+ 3/9 worst -1.00 streak 193
+w_true up|ftd QQQ                                          n  6857 exp +0.44 win 11.1 avgW  13.6 avgL -1.20 pay 11.3 5R+  5.8% 10R+  3.7% big  92% h +0.86/+0.10 yrs+ 5/9 worst -0.88 streak 274
+w_true up|ftd SPY                                          n  5617 exp +0.35 win 10.9 avgW  13.2 avgL -1.23 pay 10.7 5R+  5.8% 10R+  3.7% big  92% h +1.09/-0.12 yrs+ 3/9 worst -0.99 streak 203
+w_true up|ftd either & old my_up                           n  6302 exp +0.43 win 10.7 avgW  14.2 avgL -1.21 pay 11.7 5R+  5.7% 10R+  3.7% big  93% h +0.90/+0.04 yrs+ 5/9 worst -0.97 streak 222
+w_true up|ftd both & old my_up                             n  4769 exp +0.49 win 11.3 avgW  13.8 avgL -1.22 pay 11.4 5R+  6.2% 10R+  4.0% big  93% h +1.22/-0.02 yrs+ 4/9 worst -0.99 streak 158
+w_true ftd SPY or QQQ                                      n  3793 exp +0.61 win 12.0 avgW  13.9 avgL -1.21 pay 11.5 5R+  6.5% 10R+  4.5% big  93% h +1.25/+0.24 yrs+ 6/9 worst -1.10 streak 139
+w_true ftd both                                            n  1882 exp +0.45 win 11.1 avgW  14.0 avgL -1.23 pay 11.4 5R+  6.0% 10R+  4.3% big  92% h +1.68/-0.24 yrs+ 4/8 worst -0.97 streak 84
+w_true up|ftd|trouble SPY or QQQ                           n  8715 exp +0.29 win 10.8 avgW  12.6 avgL -1.20 pay 10.5 5R+  5.1% 10R+  3.3% big  91% h +0.71/-0.02 yrs+ 4/9 worst -0.88 streak 312
+w_true up|ftd|trouble both                                 n  7012 exp +0.36 win 11.1 avgW  12.9 avgL -1.21 pay 10.7 5R+  5.6% 10R+  3.5% big  91% h +1.13/-0.20 yrs+ 3/9 worst -0.89 streak 217
+w_true trouble SPY or QQQ                                  n  2372 exp +0.08 win 11.2 avgW  10.0 avgL -1.18 pay  8.5 5R+  3.6% 10R+  2.3% big  85% h +0.68/-0.38 yrs+ 4/9 worst -1.39 streak 193
+w_true trouble both                                        n   881 exp -0.15 win  9.1 avgW   9.4 avgL -1.10 pay  8.6 5R+  3.0% 10R+  1.6% big  83% h +0.63/-0.74 yrs+ 3/7 worst -1.08 streak 114
+w_true out|rally SPY or QQQ                                n  3787 exp +0.46 win 14.7 avgW  10.1 avgL -1.19 pay  8.5 5R+  5.5% 10R+  3.3% big  88% h -0.41/+1.17 yrs+ 4/9 worst -0.54 streak 133
+w_true out|rally both                                      n  2084 exp +0.82 win 18.6 avgW   9.7 avgL -1.20 pay  8.0 5R+  7.2% 10R+  4.2% big  88% h -0.04/+1.51 yrs+ 5/9 worst -0.68 streak 121
+--- w_noupd
+w_noupd up|ftd SPY or QQQ                                  n  7928 exp +0.34 win 10.8 avgW  13.1 avgL -1.21 pay 10.8 5R+  5.5% 10R+  3.5% big  92% h +0.82/-0.02 yrs+ 4/9 worst -0.88 streak 284
+w_noupd up|ftd both                                        n  6219 exp +0.44 win 11.3 avgW  13.5 avgL -1.21 pay 11.1 5R+  6.0% 10R+  3.8% big  92% h +1.40/-0.21 yrs+ 3/9 worst -0.89 streak 195
+w_noupd up|ftd QQQ                                         n  7547 exp +0.38 win 11.0 avgW  13.3 avgL -1.21 pay 11.0 5R+  5.6% 10R+  3.6% big  92% h +0.91/-0.02 yrs+ 4/9 worst -0.88 streak 276
+w_noupd up|ftd SPY                                         n  6600 exp +0.39 win 11.1 avgW  13.2 avgL -1.21 pay 10.9 5R+  5.8% 10R+  3.7% big  92% h +1.25/-0.20 yrs+ 3/9 worst -0.89 streak 203
+w_noupd up|ftd either & old my_up                          n  6560 exp +0.44 win 10.7 avgW  14.2 avgL -1.21 pay 11.8 5R+  5.7% 10R+  3.7% big  93% h +0.96/+0.00 yrs+ 5/9 worst -0.97 streak 222
+w_noupd up|ftd both & old my_up                            n  5514 exp +0.55 win 11.5 avgW  14.1 avgL -1.21 pay 11.6 5R+  6.3% 10R+  4.0% big  93% h +1.49/-0.15 yrs+ 3/9 worst -0.89 streak 158
+w_noupd ftd SPY or QQQ                                     n  4650 exp +0.53 win 12.1 avgW  13.3 avgL -1.22 pay 10.9 5R+  6.2% 10R+  4.1% big  92% h +1.26/+0.07 yrs+ 6/9 worst -1.10 streak 165
+w_noupd ftd both                                           n  2698 exp +0.41 win 10.6 avgW  14.0 avgL -1.21 pay 11.6 5R+  5.7% 10R+  4.0% big  91% h +2.02/-0.41 yrs+ 4/8 worst -0.87 streak 173
+w_noupd up|ftd|trouble SPY or QQQ                          n  8715 exp +0.29 win 10.8 avgW  12.6 avgL -1.20 pay 10.5 5R+  5.1% 10R+  3.3% big  91% h +0.71/-0.02 yrs+ 4/9 worst -0.88 streak 312
+w_noupd up|ftd|trouble both                                n  7012 exp +0.36 win 11.1 avgW  12.9 avgL -1.21 pay 10.7 5R+  5.6% 10R+  3.5% big  91% h +1.13/-0.20 yrs+ 3/9 worst -0.89 streak 217
+w_noupd trouble SPY or QQQ                                 n  1254 exp -0.18 win 11.1 avgW   7.5 avgL -1.14 pay  6.6 5R+  2.4% 10R+  1.4% big  79% h -0.50/+0.07 yrs+ 2/9 worst -1.08 streak 179
+w_noupd trouble both                                       n   326 exp -0.42 win  7.4 avgW   7.8 avgL -1.07 pay  7.3 5R+  0.6% 10R+  0.3% big  84% h -0.15/-0.87 yrs+ 1/6 worst -1.08 streak 91
+w_noupd out|rally SPY or QQQ                               n  3787 exp +0.46 win 14.7 avgW  10.1 avgL -1.19 pay  8.5 5R+  5.5% 10R+  3.3% big  88% h -0.41/+1.17 yrs+ 4/9 worst -0.54 streak 133
+w_noupd out|rally both                                     n  2084 exp +0.82 win 18.6 avgW   9.7 avgL -1.20 pay  8.0 5R+  7.2% 10R+  4.2% big  88% h -0.04/+1.51 yrs+ 5/9 worst -0.68 streak 121
+--- w_novol_noupd
+w_novol_noupd up|ftd SPY or QQQ                            n  8849 exp +0.31 win 11.3 avgW  12.2 avgL -1.20 pay 10.1 5R+  5.3% 10R+  3.3% big  91% h +0.68/+0.02 yrs+ 5/9 worst -0.72 streak 201
+w_novol_noupd up|ftd both                                  n  7431 exp +0.37 win 11.5 avgW  12.6 avgL -1.21 pay 10.4 5R+  5.6% 10R+  3.5% big  91% h +0.91/-0.07 yrs+ 4/9 worst -0.82 streak 220
+w_novol_noupd up|ftd QQQ                                   n  8384 exp +0.35 win 11.3 avgW  12.6 avgL -1.21 pay 10.5 5R+  5.5% 10R+  3.4% big  91% h +0.76/+0.03 yrs+ 5/9 worst -0.78 streak 231
+w_novol_noupd up|ftd SPY                                   n  7896 exp +0.33 win 11.6 avgW  12.1 avgL -1.21 pay 10.0 5R+  5.4% 10R+  3.3% big  90% h +0.81/-0.08 yrs+ 4/9 worst -0.75 streak 228
+w_novol_noupd up|ftd either & old my_up                    n  6658 exp +0.44 win 10.8 avgW  13.9 avgL -1.21 pay 11.6 5R+  5.6% 10R+  3.7% big  92% h +0.94/-0.00 yrs+ 5/9 worst -0.93 streak 222
+w_novol_noupd up|ftd both & old my_up                      n  6118 exp +0.50 win 11.3 avgW  13.9 avgL -1.21 pay 11.4 5R+  5.9% 10R+  3.9% big  92% h +1.08/-0.03 yrs+ 4/9 worst -0.94 streak 181
+w_novol_noupd ftd SPY or QQQ                               n  5472 exp +0.47 win 12.5 avgW  12.3 avgL -1.21 pay 10.1 5R+  5.8% 10R+  3.7% big  91% h +0.99/+0.11 yrs+ 6/9 worst -0.64 streak 165
+w_novol_noupd ftd both                                     n  3408 exp +0.45 win 11.5 avgW  13.2 avgL -1.21 pay 10.9 5R+  5.6% 10R+  3.8% big  91% h +1.36/-0.11 yrs+ 5/9 worst -1.09 streak 182
+w_novol_noupd up|ftd|trouble SPY or QQQ                    n  9290 exp +0.28 win 11.4 avgW  11.8 avgL -1.20 pay  9.8 5R+  5.2% 10R+  3.2% big  90% h +0.62/+0.02 yrs+ 5/9 worst -0.76 streak 229
+w_novol_noupd up|ftd|trouble both                          n  7971 exp +0.30 win 11.4 avgW  12.1 avgL -1.21 pay 10.0 5R+  5.3% 10R+  3.3% big  90% h +0.79/-0.10 yrs+ 3/9 worst -0.83 streak 252
+w_novol_noupd trouble SPY or QQQ                           n   722 exp -0.42 win 11.8 avgW   5.3 avgL -1.18 pay  4.5 5R+  2.5% 10R+  1.4% big  72% h -1.04/-0.06 yrs+ 3/9 worst -1.43 streak 186
+w_novol_noupd trouble both                                 n   259 exp -0.74 win  8.9 avgW   3.3 avgL -1.14 pay  2.9 5R+  0.8% 10R+  0.8% big  64% h -1.09/-0.52 yrs+ 1/7 worst -1.15 streak 131
+w_novol_noupd out|rally SPY or QQQ                         n  2828 exp +0.66 win 15.1 avgW  10.9 avgL -1.17 pay  9.3 5R+  6.2% 10R+  3.9% big  90% h -0.21/+1.18 yrs+ 5/9 worst -0.45 streak 133
+w_novol_noupd out|rally both                               n  1509 exp +1.07 win 18.2 avgW  11.3 avgL -1.19 pay  9.5 5R+  7.8% 10R+  4.8% big  90% h +0.17/+1.56 yrs+ 5/9 worst -0.58 streak 96
+--- Webby MA checklist (stage >= k, bullish)
+webby21 stage>=1 SPY or QQQ                                n  7018 exp +0.53 win 11.4 avgW  14.1 avgL -1.21 pay 11.7 5R+  5.9% 10R+  3.9% big  93% h +0.89/+0.24 yrs+ 5/9 worst -0.85 streak 258
+webby21 stage>=1 both                                      n  6070 exp +0.57 win 11.3 avgW  14.5 avgL -1.21 pay 12.0 5R+  5.9% 10R+  4.0% big  93% h +0.86/+0.31 yrs+ 5/9 worst -0.90 streak 264
+webby21 stage>=2 SPY or QQQ                                n  6455 exp +0.56 win 11.2 avgW  14.6 avgL -1.21 pay 12.1 5R+  5.9% 10R+  3.9% big  93% h +0.95/+0.23 yrs+ 5/9 worst -0.88 streak 232
+webby21 stage>=2 both                                      n  5422 exp +0.63 win 11.5 avgW  14.8 avgL -1.21 pay 12.2 5R+  6.1% 10R+  4.1% big  93% h +0.92/+0.36 yrs+ 5/9 worst -0.91 streak 213
+webby21 stage>=3 SPY or QQQ                                n  4781 exp +0.78 win 12.5 avgW  14.6 avgL -1.20 pay 12.2 5R+  6.7% 10R+  4.4% big  93% h +1.15/+0.37 yrs+ 5/9 worst -1.03 streak 124
+webby21 stage>=3 both                                      n  3513 exp +0.67 win 12.3 avgW  14.0 avgL -1.20 pay 11.6 5R+  6.4% 10R+  4.3% big  92% h +1.10/+0.19 yrs+ 5/9 worst -0.99 streak 114
+webby21 BEAR stage>=1 both (trade in it)                   n  3781 exp +0.14 win 14.2 avgW   8.1 avgL -1.19 pay  6.9 5R+  4.8% 10R+  2.7% big  84% h -0.15/+0.31 yrs+ 5/9 worst -0.65 streak 239
+webby21 BEAR stage>=2 both (trade in it)                   n  2549 exp +0.22 win 15.8 avgW   7.8 avgL -1.20 pay  6.5 5R+  5.2% 10R+  2.9% big  83% h -0.01/+0.34 yrs+ 5/9 worst -0.48 streak 130
+webby21 BEAR stage>=3 both (trade in it)                   n   768 exp +0.36 win 19.1 avgW   6.8 avgL -1.17 pay  5.9 5R+  5.7% 10R+  3.9% big  82% h -0.10/+0.44 yrs+ 5/8 worst -0.93 streak 51
+webby50 stage>=1 SPY or QQQ                                n  7302 exp +0.47 win 11.1 avgW  13.9 avgL -1.20 pay 11.5 5R+  5.5% 10R+  3.7% big  92% h +0.78/+0.20 yrs+ 4/9 worst -0.95 streak 241
+webby50 stage>=1 both                                      n  6249 exp +0.59 win 11.0 avgW  15.2 avgL -1.21 pay 12.5 5R+  5.8% 10R+  4.0% big  93% h +0.88/+0.34 yrs+ 5/9 worst -0.96 streak 183
+webby50 stage>=2 SPY or QQQ                                n  7074 exp +0.51 win 11.3 avgW  13.9 avgL -1.21 pay 11.5 5R+  5.6% 10R+  3.7% big  92% h +0.79/+0.26 yrs+ 5/9 worst -0.94 streak 205
+webby50 stage>=2 both                                      n  5930 exp +0.62 win 11.1 avgW  15.3 avgL -1.21 pay 12.6 5R+  5.9% 10R+  4.1% big  93% h +0.95/+0.33 yrs+ 5/9 worst -1.05 streak 191
+webby50 stage>=3 SPY or QQQ                                n  5901 exp +0.41 win 11.5 avgW  12.9 avgL -1.21 pay 10.7 5R+  5.5% 10R+  3.5% big  91% h +0.62/+0.22 yrs+ 5/9 worst -1.12 streak 239
+webby50 stage>=3 both                                      n  4395 exp +0.48 win 11.2 avgW  13.8 avgL -1.21 pay 11.4 5R+  5.8% 10R+  3.7% big  92% h +0.67/+0.30 yrs+ 5/9 worst -1.15 streak 141
+webby50 BEAR stage>=1 both (trade in it)                   n  3497 exp +0.25 win 15.0 avgW   8.4 avgL -1.19 pay  7.1 5R+  5.6% 10R+  3.0% big  86% h +0.02/+0.38 yrs+ 7/9 worst -0.76 streak 262
+webby50 BEAR stage>=2 both (trade in it)                   n  3030 exp +0.28 win 15.7 avgW   8.2 avgL -1.19 pay  6.9 5R+  5.9% 10R+  3.2% big  85% h +0.09/+0.40 yrs+ 6/9 worst -0.86 streak 243
+webby50 BEAR stage>=3 both (trade in it)                   n  1579 exp +0.33 win 18.0 avgW   7.3 avgL -1.20 pay  6.1 5R+  6.5% 10R+  3.7% big  85% h +0.56/+0.24 yrs+ 5/9 worst -1.14 streak 165
+--- combos
+w up|ftd either & webby21>=2 either                        n  5901 exp +0.39 win 10.8 avgW  13.6 avgL -1.21 pay 11.2 5R+  5.7% 10R+  3.6% big  93% h +0.87/-0.01 yrs+ 5/9 worst -0.95 streak 232
+w up|ftd either & webby21>=2 either & old both             n  5542 exp +0.41 win 10.8 avgW  13.9 avgL -1.22 pay 11.4 5R+  5.7% 10R+  3.6% big  93% h +0.89/+0.01 yrs+ 5/9 worst -0.95 streak 181
+old both & webby21>=2 either                               n  5889 exp +0.62 win 11.2 avgW  15.1 avgL -1.21 pay 12.5 5R+  6.0% 10R+  4.0% big  93% h +1.04/+0.27 yrs+ 5/9 worst -0.92 streak 213
+old both & w up|ftd either                                 n  5703 exp +0.42 win 10.7 avgW  14.1 avgL -1.22 pay 11.5 5R+  5.7% 10R+  3.6% big  93% h +0.92/-0.01 yrs+ 5/9 worst -0.97 streak 185
+--- overlay exits (sell at close when market turns), on old both and on w up|ftd either
+old both | exit r_ovl_w_any                                n  6110 exp +0.13 win 17.2 avgW   6.5 avgL -1.19 pay  5.5 5R+  5.6% 10R+  3.0% big  83% h +0.34/-0.04 yrs+ 5/9 worst -0.82 streak 148
+old both | exit r_ovl_w_qqq                                n  6110 exp +0.13 win 19.5 avgW   5.6 avgL -1.18 pay  4.7 5R+  5.0% 10R+  2.7% big  80% h +0.28/+0.01 yrs+ 5/9 worst -0.81 streak 98
+old both | exit r_ovl_w_novol_any                          n  6110 exp +0.13 win 17.1 avgW   6.5 avgL -1.19 pay  5.5 5R+  5.8% 10R+  2.8% big  84% h +0.33/-0.04 yrs+ 5/9 worst -0.90 streak 105
+old both | exit r_ovl_w_novol_qqq                          n  6110 exp +0.16 win 19.1 avgW   5.8 avgL -1.18 pay  5.0 5R+  5.5% 10R+  2.5% big  82% h +0.33/+0.03 yrs+ 5/9 worst -0.82 streak 98
+old both | exit r_ovl_w_noupd_any                          n  6110 exp +0.26 win 14.0 avgW   9.2 avgL -1.19 pay  7.7 5R+  6.0% 10R+  3.6% big  88% h +0.75/-0.15 yrs+ 4/9 worst -0.82 streak 148
+old both | exit r_ovl_w_noupd_qqq                          n  6110 exp +0.27 win 15.7 avgW   8.1 avgL -1.19 pay  6.8 5R+  5.7% 10R+  3.4% big  87% h +0.68/-0.08 yrs+ 4/9 worst -0.81 streak 127
+old both | exit r_ovl_webby21_qqq_bear2                    n  6110 exp +0.26 win 17.9 avgW   7.0 avgL -1.20 pay  5.8 5R+  6.0% 10R+  3.3% big  83% h +0.78/-0.17 yrs+ 3/9 worst -0.78 streak 111
+old both | exit r_ovl_webby50_qqq_bear1                    n  6110 exp +0.29 win 16.2 avgW   7.9 avgL -1.19 pay  6.7 5R+  5.9% 10R+  3.4% big  85% h +0.62/+0.02 yrs+ 5/9 worst -0.82 streak 114
+old both | exit r_close_s50                                n  6110 exp +0.61 win 11.1 avgW  15.2 avgL -1.21 pay 12.5 5R+  5.9% 10R+  3.9% big  93% h +1.05/+0.23 yrs+ 5/9 worst -0.93 streak 213
+w up|ftd either | exit r_ovl_w_any                         n  7255 exp +0.09 win 17.3 avgW   6.2 avgL -1.19 pay  5.3 5R+  5.2% 10R+  3.0% big  81% h +0.24/-0.01 yrs+ 5/9 worst -0.84 streak 117
+w up|ftd either | exit r_ovl_w_qqq                         n  7255 exp +0.08 win 19.8 avgW   5.1 avgL -1.18 pay  4.4 5R+  4.6% 10R+  2.6% big  77% h +0.18/-0.00 yrs+ 4/9 worst -0.84 streak 113
+w up|ftd either | exit r_ovl_w_novol_any                   n  7255 exp +0.06 win 17.5 avgW   5.9 avgL -1.19 pay  5.0 5R+  5.3% 10R+  2.7% big  81% h +0.21/-0.05 yrs+ 4/9 worst -0.90 streak 117
+w up|ftd either | exit r_ovl_w_novol_qqq                   n  7255 exp +0.11 win 20.1 avgW   5.2 avgL -1.17 pay  4.5 5R+  5.0% 10R+  2.5% big  78% h +0.22/+0.03 yrs+ 5/9 worst -0.84 streak 113
+w up|ftd either | exit r_ovl_w_noupd_any                   n  7255 exp +0.15 win 14.5 avgW   8.1 avgL -1.19 pay  6.8 5R+  5.6% 10R+  3.3% big  86% h +0.50/-0.12 yrs+ 3/9 worst -0.84 streak 136
+w up|ftd either | exit r_ovl_w_noupd_qqq                   n  7255 exp +0.17 win 16.1 avgW   7.2 avgL -1.18 pay  6.1 5R+  5.3% 10R+  3.1% big  84% h +0.47/-0.07 yrs+ 3/9 worst -0.84 streak 136
+w up|ftd either | exit r_ovl_webby21_qqq_bear2             n  7255 exp +0.20 win 19.2 avgW   6.0 avgL -1.18 pay  5.1 5R+  5.5% 10R+  3.0% big  80% h +0.58/-0.09 yrs+ 4/9 worst -0.79 streak 136
+w up|ftd either | exit r_ovl_webby50_qqq_bear1             n  7255 exp +0.18 win 18.5 avgW   6.1 avgL -1.17 pay  5.2 5R+  5.0% 10R+  2.9% big  81% h +0.37/+0.02 yrs+ 5/9 worst -0.85 streak 136
+w up|ftd either | exit r_close_s50                         n  7255 exp +0.35 win 11.0 avgW  13.0 avgL -1.21 pay 10.7 5R+  5.6% 10R+  3.6% big  92% h +0.73/+0.06 yrs+ 5/9 worst -0.88 streak 284
+ANY | exit r_ovl_w_any                                     n 10799 exp +0.07 win 24.7 avgW   3.8 avgL -1.15 pay  3.3 5R+  4.1% 10R+  2.2% big  70% h +0.17/-0.00 yrs+ 5/9 worst -0.59 streak 117
+ANY | exit r_ovl_w_qqq                                     n 10799 exp +0.06 win 26.6 avgW   3.4 avgL -1.14 pay  3.0 5R+  3.7% 10R+  1.9% big  66% h +0.13/+0.02 yrs+ 4/9 worst -0.58 streak 113
+ANY | exit r_ovl_w_novol_any                               n 10799 exp +0.05 win 22.9 avgW   4.1 avgL -1.16 pay  3.6 5R+  4.8% 10R+  2.1% big  72% h +0.12/+0.00 yrs+ 4/9 worst -0.67 streak 121
+ANY | exit r_ovl_w_novol_qqq                               n 10799 exp +0.09 win 25.4 avgW   3.7 avgL -1.15 pay  3.3 5R+  4.4% 10R+  2.0% big  69% h +0.14/+0.06 yrs+ 5/9 worst -0.56 streak 113
+ANY | exit r_ovl_w_noupd_any                               n 10799 exp +0.12 win 21.4 avgW   4.8 avgL -1.16 pay  4.2 5R+  4.5% 10R+  2.5% big  78% h +0.41/-0.10 yrs+ 4/9 worst -0.59 streak 164
+ANY | exit r_ovl_w_noupd_qqq                               n 10799 exp +0.13 win 23.1 avgW   4.4 avgL -1.15 pay  3.8 5R+  4.3% 10R+  2.4% big  75% h +0.39/-0.06 yrs+ 4/9 worst -0.58 streak 164
+ANY | exit r_ovl_webby21_qqq_bear2                         n 10799 exp +0.18 win 24.8 avgW   4.2 avgL -1.15 pay  3.7 5R+  4.6% 10R+  2.3% big  73% h +0.48/-0.05 yrs+ 4/9 worst -0.53 streak 117
+ANY | exit r_ovl_webby50_qqq_bear1                         n 10799 exp +0.17 win 25.2 avgW   4.0 avgL -1.13 pay  3.6 5R+  4.1% 10R+  2.3% big  72% h +0.37/+0.02 yrs+ 4/9 worst -0.55 streak 151
+ANY | exit r_close_s50                                     n 10799 exp +0.39 win 12.3 avgW  11.7 avgL -1.20 pay  9.8 5R+  5.5% 10R+  3.4% big  90% h +0.56/+0.27 yrs+ 5/9 worst -0.67 streak 268
