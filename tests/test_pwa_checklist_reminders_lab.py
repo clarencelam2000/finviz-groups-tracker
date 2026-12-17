@@ -18,12 +18,14 @@ const c = s.indexOf('    const LAB_WRAP_CHARS'), d = s.indexOf('    window.openL
 if (a < 0 || b < 0 || c < 0 || d < 0) throw new Error('block');
 const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { trendData: ctx.trend || null, picksData: ctx.picks || null, marketState: ctx.ms || null };
+function templateRadarData() { return ctx.mkt || null; }
+function templateMarketSeries(x) { return x; }  // stub: ctx.mkt is already {tt, ok}
 function trendFor(t) { const d = state.trendData; return d && d.tickers ? d.tickers[String(t).toUpperCase()] || null : null; }
 const ecd = s.match(/const EARNINGS_CAUTION_DAYS\s*= [^;]+;/)[0];
 const rs = s.slice(s.indexOf('    function rsDvolFmt('), s.indexOf('    function rsDvolText('));
 const api = eval(ecd + grabFn('_pF') + grabFn('_pVolRaw') + grabFn('focusDollarVol') + grabFn('escapeHtml') + grabFn('pickRowGroup') + rs
   + s.slice(a, b) + s.slice(c, d)
-  + ';({topRsChecks, topRsChipHtml, topRsChecklistBlockHtml, topRsIndustryCount, marketReminderHtml, websterShort, websterDetail, labInline, labToneHtml, labBarChartSvg, labSectionHtml, labHtml, labExamplesHtml})');
+  + ';({topRsTiebreaks, marketTemplateChange, topRsChecks, topRsChipHtml, topRsChecklistBlockHtml, topRsIndustryCount, marketReminderHtml, websterShort, websterDetail, labInline, labToneHtml, labBarChartSvg, labSectionHtml, labHtml, labExamplesHtml})');
 console.log(JSON.stringify(api[fn](...args)));
 """
 
@@ -212,3 +214,40 @@ def test_lab_section_v2_pieces_and_schema1_compat():
     assert "1</td>" in old
     bad_id = _js("labSectionHtml", {"id": 'a"><script>', "title": "T"}, False)
     assert "<script" not in bad_id
+
+
+# ── TOP-RS-TIEBREAKS ───────────────────────────────────────────────────────────────────────────
+MKT_UP = {"tt": [100] * 10 + [120], "ok": [1000] * 11}   # 10.0% -> 12.0% over 10 sessions = +2.0 pts
+
+
+def test_market_template_change():
+    assert abs(_js("marketTemplateChange", MKT_UP, 10) - 2.0) < 1e-9
+    assert _js("marketTemplateChange", {"tt": [1, 2], "ok": [10, 10]}, 10) is None
+    assert _js("marketTemplateChange", None, 10) is None
+
+
+def test_tiebreaks_all_four():
+    t = {**GOOD, "rs": 99, "stop_pct": 3.5, "tts": 12}
+    res = _js("topRsTiebreaks", t, 2.0)
+    assert res["passed"] == 4 and res["available"] == 4
+    res = _js("topRsTiebreaks", {**t, "rs": 98, "stop_pct": 2.0, "tts": 47}, 0.3)
+    assert res["passed"] == 0 and res["available"] == 4
+
+
+def test_tiebreaks_na_cases():
+    # no U&R today -> stop n/a; no market read -> n/a; tts null with an RS read = not passing today = streak 0
+    res = _js("topRsTiebreaks", {**GOOD, "uar_any": False, "tts": None}, None)
+    by = {x["key"]: x["pass"] for x in res["items"]}
+    assert by["stop34"] is None and by["mkt"] is None and by["young"] is True
+    # an old trend file without the tts key -> n/a
+    by = {x["key"]: x["pass"] for x in _js("topRsTiebreaks", GOOD, None)["items"]}
+    assert by["young"] is None
+
+
+def test_chip_and_block_show_tiebreaks():
+    row = {"list_category": "top_rs", "Ticker": "AAA", "date": "2026-12-16", "Industry": "Semis"}
+    trend = {"tickers": {"AAA": {**GOOD, "stop_pct": 3.5, "tts": 12}}}
+    chip = _js("topRsChipHtml", row, trend=trend, picks=[row], mkt=MKT_UP)
+    assert "+4/4" in chip
+    block = _js("topRsChecklistBlockHtml", row, trend=trend, picks=[row], mkt=MKT_UP)
+    assert "Tiebreaks · 4/4" in block and 'data-tb="young"' in block

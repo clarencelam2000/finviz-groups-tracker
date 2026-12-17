@@ -69,7 +69,7 @@ from picks_config import (
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
 from price_history import (ATRP_JSON_NAME, RMVP_JSON_NAME, TREND_JSON_NAME, fetch_price_reads, merge_rs_dvol,
-                           radar_rs_by_ticker, write_atrp_json, write_rmvp_json, write_trend_json)
+                           radar_field_by_ticker, radar_rs_by_ticker, write_atrp_json, write_rmvp_json, write_trend_json)
 # Inherit the pure scrape/url/parse helpers from the Phase-1 probe — no need to
 # rewrite them. They are import-safe (Playwright is imported inside probe main()).
 from probe_picks import (slugify_industry, _build_url, _parse_table, SCREENER_READY_SELECTOR,
@@ -1126,10 +1126,13 @@ def main():
     n_rmvp = write_rmvp_json(pc.PICKS_LATEST_CSV.parent / RMVP_JSON_NAME, date_str, rmvp_reads)
     print(f"  rmvp_latest.json: {n_rmvp} tickers")
     # TOP-RS-CHIP-FACTS: RS rating (radar file, prior session) + 20-session $ volume per picked ticker.
-    rs_map, rs_date = radar_rs_by_ticker(load_radar())
+    radar_doc = load_radar()
+    rs_map, rs_date = radar_rs_by_ticker(radar_doc)
+    tts_map = radar_field_by_ticker(radar_doc, "tts")  # TOP-RS-TIEBREAKS: template streak per ticker
     n_trend = write_trend_json(pc.PICKS_LATEST_CSV.parent / TREND_JSON_NAME, date_str,
                                merge_rs_dvol(trend_reads, rs_map, dvol_reads,
-                                             top_rs_days_from_history(pc.PICKS_HISTORY_DIR, date_str)),
+                                             top_rs_days_from_history(pc.PICKS_HISTORY_DIR, date_str),
+                                             tts_map),
                                rs_date=rs_date)
     print(f"  trend_latest.json: {n_trend} tickers")
 

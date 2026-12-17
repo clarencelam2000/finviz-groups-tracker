@@ -486,6 +486,25 @@ def radar_rs_by_ticker(radar):
     return out, (dates[-1] if dates else None)
 
 
+def radar_field_by_ticker(radar, field):
+    """PURE. radar_recent.json dict -> {TICKER: int} for one `name_fields` field (e.g. "tts", the
+    trend-template streak; TOP-RS-TIEBREAKS). Missing file/field or a null value gives no entry."""
+    try:
+        i = radar["name_fields"].index(field)
+        names = radar["names"]
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {}
+    out = {}
+    for t, vals in names.items():
+        try:
+            v = vals[i]
+        except (IndexError, TypeError):
+            continue
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v:
+            out[str(t).upper()] = int(round(v))
+    return out
+
+
 def ema_series(closes, span):
     """PURE. Recursive EMA aligned to `closes` (alpha = 2/(span+1), seeded with the first close)."""
     alpha = 2.0 / (span + 1)
@@ -574,13 +593,14 @@ def _uar_of(low, close, prior_line):
     return bool(low < prior_line and close > prior_line)
 
 
-def merge_rs_dvol(reads, rs_map, dvol_map, days_map=None):
+def merge_rs_dvol(reads, rs_map, dvol_map, days_map=None, tts_map=None):
     """PURE. trend reads + {T: rs} + {T: dvol20_m} -> {T: dict} adding `rs` / `dvol20_m` (null when
     unknown). Only the picked tickers (keys of `reads` / `dvol_map`) are written: `rs_map` holds the
     whole radar universe (~2,300 names) and is a lookup only. A picked ticker with no trend read but a
     known rs or dvol still gets an entry (without the EMA keys); one with neither stays out. Input
     dicts are not modified. `days_map` ({T: n}, TOP-RS-SCORE) adds `top_rs_days20` to the tickers it
-    names (only those that already have an entry)."""
+    names (only those that already have an entry). `tts_map` ({T: n}, TOP-RS-TIEBREAKS, the radar's
+    trend-template streak) adds `tts` to every entry (null when unknown)."""
     out = {}
     for t in set(reads) | set(dvol_map or {}):
         base = dict(reads.get(t) or {})
@@ -591,6 +611,8 @@ def merge_rs_dvol(reads, rs_map, dvol_map, days_map=None):
         base["dvol20_m"] = dv
         if days_map and t in days_map:
             base["top_rs_days20"] = days_map[t]
+        if tts_map is not None:
+            base["tts"] = tts_map.get(str(t).upper())
         out[t] = base
     return out
 

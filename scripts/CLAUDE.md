@@ -606,6 +606,8 @@ Both are DERIVED JSON under `data/picks/` (no CSV column), facts only in the PWA
 U&R of a line = last low < the prior bar's line value and last close > it; constants `TREND_EMA_10`, `TREND_SMA_LEN`,
 `TREND_ADR_BARS`, `TREND_PEAK_BARS`, `TREND_FIRST_PEAK_ATR`), and `trend_latest.json` gains `top_rs_days20` per Top RS
 ticker (`collect_picks.top_rs_days_in_window`, history read only via `picks_store`; `TOP_RS_STALE_WINDOW` 20).
+TOP-RS-TIEBREAKS (round 4): every ticker also gets `tts` (radar trend-template streak, null = not passing all 8 or not in
+the radar; `price_history.radar_field_by_ticker`) for the PWA's tiebreak facts (`TOP_RS_TB_*`, docs/CLAUDE.md).
 `market_state.json` gains per index `above_sma50`/`sma50` and `webster` {state up/out/rally/ftd/trouble, day, ftd_date,
 line = the FTD day's low, rally_low} (`webster_states`, checked bar-for-bar against `knowledge/picks-sources/lab.py`
 `webster` on live SPY/QQQ 2026-12-17: identical), and a top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}

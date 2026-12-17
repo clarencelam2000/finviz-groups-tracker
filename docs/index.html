@@ -1548,12 +1548,12 @@
           detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
         { id: 'top_rs_checks', label: 'Top RS checklist', tabs: ['picks'],
           oneLiner: "The six study checks on Top RS rows: RS 98+, $175M+/day, ADR 3%+, a 1%+ stop on a U&R day, above the 21EMA or a first pullback, not crowded or stale.",
-          detail: ["Each check is met, not met, or not applicable (the stop check counts only when the last bar was a U&R). Facts as of the last close.", "Crowded = 3+ Top RS names in one industry today; stale = on the Top RS list 17+ of the last 20 days. The Lab tab shows how the checks did over 10 years."] },
+          detail: ["Met, not met or n/a (the stop check counts only on a U&R day). Last close.", "Crowded = 3+ Top RS names in one industry; stale = on the list 17+ of the last 20 days. Results in the Lab tab.", "Tiebreaks (+n/4): RS 99; stop 3.4%+ on a U&R day; template passing < 47 sessions in a row; market-wide template share up 0.5+ pts in 10 sessions."] },
         { id: 'market_reminder', label: 'Market reminder line', tabs: ['picks', 'morning', 'today'],
           oneLiner: "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket.",
           detail: ["FTD window only = no index in an uptrend, but a follow-through day came within the last 40 sessions. Webster: rally day N, FTD (line in the sand = that day's low), trouble = closed under it."] },
         { id: 'top_rs', label: 'Top RS (Picks bucket)', tabs: ['picks'],
-          oneLiner: "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in.",
+          oneLiner: "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in.",
           detail: ["RS rating 1-99, the same one Themes → Leaders shows, from the radar's last close (normally the session before the picks). Only names with $15M+/day, within 20% of the 52-week closing high and above the 50-day average are ranked.", "They go through the same screener as every other pick ($2B+, 100K shares, within 20% of the high), so a few drop out. The group shown is the stock's own industry."] },
         { id: 'leaders', label: 'Leaders (bottom-up screen)', tabs: ['themes', 'lookup'],
           oneLiner: "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster.",
@@ -2637,6 +2637,54 @@
         detail: bits.length ? `Not crowded or stale: ${bits.join(', ')}` : 'Not crowded or stale: no read' });
       return { checks, passed: checks.filter(c => c.pass === true).length, available: checks.filter(c => c.pass !== null).length };
     }
+    // TOP-RS-TIEBREAKS (round 4, knowledge/rs-lab-round4-2026-12.md § 4): four facts that split 6/6 from 6/6 in
+    // the 10-year study, one point each. Facts only; the Lab tab (section `checklist`) holds the results.
+    // TOP_RS_TB_RS          99   RS rating at least this
+    // TOP_RS_TB_STOP_PCT    3.4  stop (U&R day's close − low) at least this % of price; only on a U&R day
+    // TOP_RS_TB_TTS_MAX     47   trend template passing for FEWER than this many sessions in a row (radar `tts`)
+    // TOP_RS_TB_MKT_PTS     0.5  market-wide template share (radar `market` tt / tt_n, %) up more than this many
+    // TOP_RS_TB_MKT_SESSIONS 10  … points over this many sessions
+    const TOP_RS_TB_RS = 99;
+    const TOP_RS_TB_STOP_PCT = 3.4;
+    const TOP_RS_TB_TTS_MAX = 47;
+    const TOP_RS_TB_MKT_PTS = 0.5;
+    const TOP_RS_TB_MKT_SESSIONS = 10;
+    // Pure: templateMarketSeries() output → change in the % of stocks passing the template over n sessions, or null.
+    function marketTemplateChange(series, n) {
+      if (!series || !Array.isArray(series.tt) || !Array.isArray(series.ok)) return null;
+      const L = series.tt.length - 1, k = L - n;
+      const pct = i => (series.ok[i] > 0 && series.tt[i] != null) ? series.tt[i] / series.ok[i] * 100 : null;
+      if (k < 0) return null;
+      const a = pct(L), b = pct(k);
+      return a == null || b == null ? null : a - b;
+    }
+    // Pure: (trend_latest entry, market template change in points or null) → {items:[{key,pass,detail}], passed, available}.
+    function topRsTiebreaks(trend, mktChg) {
+      if (!trend) return null;
+      const num = v => (v != null && v !== '' && isFinite(Number(v))) ? Number(v) : null;
+      const rs = num(trend.rs), stopPct = num(trend.stop_pct), tts = num(trend.tts);
+      const items = [];
+      items.push({ key: 'rs99', pass: rs == null ? null : rs >= TOP_RS_TB_RS,
+        detail: rs == null ? `RS ${TOP_RS_TB_RS}: no read` : `RS ${Math.round(rs)} (${TOP_RS_TB_RS} counts)` });
+      const uar = trend.uar_any === true && stopPct != null;
+      items.push({ key: 'stop34', pass: uar ? stopPct >= TOP_RS_TB_STOP_PCT : null,
+        detail: uar ? `Stop ${stopPct.toFixed(2)}% of price (≥ ${TOP_RS_TB_STOP_PCT}%)` : `Stop ≥ ${TOP_RS_TB_STOP_PCT}%: no U&R today` });
+      // Radar `tts` is null when the stock doesn't pass all 8 today (streak 0, as the study counted it);
+      // with no RS read either, the ticker isn't in the radar file and the fact is n/a.
+      const ttsKnown = 'tts' in trend;
+      items.push({ key: 'young', pass: !ttsKnown || (tts == null && rs == null) ? null : (tts == null ? true : tts < TOP_RS_TB_TTS_MAX),
+        detail: !ttsKnown || (tts == null && rs == null) ? 'Trend template streak: no read'
+          : (tts == null ? 'Trend template not passing all 8 today (streak 0)' : `Trend template passing ${tts} session${tts === 1 ? '' : 's'} in a row (< ${TOP_RS_TB_TTS_MAX})`) });
+      items.push({ key: 'mkt', pass: mktChg == null ? null : mktChg > TOP_RS_TB_MKT_PTS,
+        detail: mktChg == null ? 'Market template count: no read' : `Stocks passing the template market-wide ${mktChg >= 0 ? '+' : '−'}${Math.abs(mktChg).toFixed(1)} pts in ${TOP_RS_TB_MKT_SESSIONS} sessions (> +${TOP_RS_TB_MKT_PTS})` });
+      return { items, passed: items.filter(x => x.pass === true).length, available: items.filter(x => x.pass !== null).length };
+    }
+    function topRsTiebreaksFor(r) {
+      if (!r || r.list_category !== 'top_rs') return null;
+      const chg = marketTemplateChange(templateMarketSeries(templateRadarData()), TOP_RS_TB_MKT_SESSIONS);
+      const res = topRsTiebreaks(trendFor(r.Ticker || r.ticker), chg);
+      return res && res.available ? res : null;
+    }
     // Top RS rows today in this row's industry (the row itself included), counted client-side.
     let _topRsInd = { ref: null, map: null };
     function topRsIndustryCount(r) {
@@ -2670,17 +2718,22 @@
     function topRsChipHtml(r) {
       const res = topRsResultFor(r);
       if (!res) return '';
-      return `<span class="pick-topchk-chip inline-flex items-center gap-1.5 text-[0.6rem] leading-none px-2 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200 font-semibold ml-1" title="${escapeHtml(topRsTipText(res))}"><span>✓ ${res.passed}/${res.available} checks</span><span class="inline-flex items-center gap-0.5">${topRsDotsHtml(res)}</span></span>`;
+      const tb = topRsTiebreaksFor(r);
+      const tbTxt = tb ? `\nTiebreaks ${tb.passed}/${tb.available}:\n` + tb.items.map(x => `${x.pass === true ? '✓' : (x.pass === false ? '✗' : '–')} ${x.detail}`).join('\n') : '';
+      const tbHtml = tb ? `<span class="pick-topchk-tb text-slate-400">+${tb.passed}/${tb.available}</span>` : '';
+      return `<span class="pick-topchk-chip inline-flex items-center gap-1.5 text-[0.6rem] leading-none px-2 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200 font-semibold ml-1" title="${escapeHtml(topRsTipText(res) + tbTxt)}"><span>✓ ${res.passed}/${res.available} checks</span><span class="inline-flex items-center gap-0.5">${topRsDotsHtml(res)}</span>${tbHtml}</span>`;
     }
     // Expanded pick card block: one line per check with its actual value, a caption and the Lab link.
     function topRsChecklistBlockHtml(r) {
       const res = topRsResultFor(r);
       if (!res) return '';
+      const tb = topRsTiebreaksFor(r);
+      const tbBlock = tb ? `<div class="top-rs-tiebreaks mt-1.5"><div class="text-slate-400 font-semibold mb-0.5">Tiebreaks · ${tb.passed}/${tb.available}</div><div class="space-y-0.5">${tb.items.map(x => `<div class="top-rs-tb-line flex gap-1.5 ${x.pass === false ? 'text-slate-500' : 'text-slate-300'}" data-tb="${x.key}"><span class="w-3 text-center flex-shrink-0">${x.pass === true ? '✓' : (x.pass === false ? '✗' : '–')}</span><span>${escapeHtml(x.detail)}</span></div>`).join('')}</div></div>` : '';
       const lines = res.checks.map(c => `<div class="top-rs-check-line flex gap-1.5 ${c.pass === false ? 'text-slate-500' : 'text-slate-300'}" data-check="${c.key}"><span class="w-3 text-center flex-shrink-0">${c.pass === true ? '✓' : (c.pass === false ? '✗' : '–')}</span><span>${escapeHtml(c.detail)}</span></div>`).join('');
       return `<div class="top-rs-checklist mt-2 pt-2 border-t border-slate-700/50">
         <div class="flex items-center justify-between mb-1"><span class="text-slate-400 font-semibold">Checklist · ${res.passed}/${res.available}</span>
           <button class="text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();openLab('checklist')">What is this? → Lab</button></div>
-        <div class="space-y-0.5">${lines}</div>
+        <div class="space-y-0.5">${lines}</div>${tbBlock}
         <div class="text-[0.65rem] text-slate-500 mt-1">${escapeHtml(TOP_RS_CHECK_CAPTION)}</div></div>`;
     }
 

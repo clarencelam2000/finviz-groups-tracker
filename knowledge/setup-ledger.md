@@ -98,7 +98,7 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 69 | Top 20 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 1,622 | +0.48 | 11.0 | 14.3 | −1.24 | 4.1% | +0.42 / +0.53 | [e] |
 | 70 | Top 30 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 2,529 | +0.46 | 11.0 | 14.4 | −1.26 | 3.7% | +0.28 / +0.61 | [e] |
 | 71 | Top 50 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 4,247 | +0.38 | 12.1 | 12.1 | −1.24 | 3.8% | +0.37 / +0.39 | [e] |
-| 72 | Top 30 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | FTD only | 740 | −0.31 | 10.4 | 7.7 | −1.24 | 2.2% | −0.35 / −0.29 | [e] |
+| 72 | Top 30 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | FTD only | 621 | −0.36 | 10.6 | 7.1 | −1.25 | 1.9% | −0.23 / −0.45 | [e] |
 | 73 | Top 30 RS, checklist 6 of 6, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | neither | 98 | −0.37 | 15.3 | 4.6 | −1.26 | 2.0% | — / −0.11 | [e] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,

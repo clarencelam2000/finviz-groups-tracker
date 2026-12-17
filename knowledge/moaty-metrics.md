@@ -868,7 +868,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   it with the same formula, group strength included.
 - **Limits:** RS is as of the radar's close, a session old on a normal evening. Left out of the group
   scoreboard (`evaluate_picks.py`, `STOCK_LEVEL_BUCKETS`).
-- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
+- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
 
 ## Market state — SPY/QQQ uptrend + follow-through day (MARKET-STATE, 2026-12-17)
 - **Source:** `scripts/market_state.py` (Yahoo 2y daily bars, SPY and QQQ) → DERIVED `data/picks/market_state.json`, written by a `continue-on-error` step in `collect_picks.yml`. Constants `MS_*`, `FTD_*` (README § Configurable parameters).
@@ -889,7 +889,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## Top RS checklist chip (TOP-RS-SCORE, 2026-12-17)
 - **Source:** `price_history.trend_read` (`adr20_pct`, `stop_pct`, `uar_*`, `ext21_atr`, `first21`) plus `rs`, `dvol20_m`, `top_rs_days20` in DERIVED `data/picks/trend_latest.json`; "crowded" is counted in the app from the day's Top RS rows. PWA `topRsChecks()`, constants `TOP_RS_CHECK_*` (docs/CLAUDE.md).
-- **Display:** a pill "✓ 5/6 checks" with one dot per check on Top RS Picks rows, and a Checklist block (one line per check with its value) in the expanded card. Neutral colours; the stop check shows "–" and the count drops to /5 when the last bar was not a U&R. Cutoffs are the owner's six-point checklist from `knowledge/rs-lab-round3-2026-12.md`; the app lists the facts only.
+- **Display:** a pill "✓ 5/6 checks" with one dot per check on Top RS Picks rows, and a Checklist block (one line per check with its value) in the expanded card. Neutral colours; the stop check shows "–" and the count drops to /5 when the last bar was not a U&R. Cutoffs are the owner's six-point checklist from `knowledge/rs-lab-round3-2026-12.md`; the app lists the facts only. **Tiebreaks (TOP-RS-TIEBREAKS, round 4):** `topRsTiebreaks()` adds "+n/4" to the pill and a Tiebreaks block: RS ≥ `TOP_RS_TB_RS` 99, stop ≥ `TOP_RS_TB_STOP_PCT` 3.4% on a U&R day, radar `tts` (template streak, in `trend_latest.json`) < `TOP_RS_TB_TTS_MAX` 47, market-wide template share (`radar_waves.json` `market`) up > `TOP_RS_TB_MKT_PTS` 0.5 pts over `TOP_RS_TB_MKT_SESSIONS` 10 (`knowledge/rs-lab-round4-2026-12.md` § 4).
 - **User one-liner:** "The six study checks on Top RS rows: RS 98+, $175M+/day, ADR 3%+, a 1%+ stop on a U&R day, above the 21EMA or a first pullback, not crowded or stale."
 
 ## Market reminder line (MARKET-REMINDERS, 2026-12-17)

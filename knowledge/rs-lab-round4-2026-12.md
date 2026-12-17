@@ -35,7 +35,7 @@ Scripts and outputs: `knowledge/picks-sources/r4_build.py` (trade table, top 100
    per year **failed** out of sample (kept +0.57R vs dropped +1.51R). So: the four tiebreaks
    hold year by year, but they were picked looking at all 10 years. Medium confidence.
 6. **The checklist only works in the "both" market.** 6/6 positions: both +2.52R (273),
-   FTD only +0.73R (33), my_up only −0.80R (48), neither −0.37R (98).
+   FTD only +1.07R (25), my_up only −0.80R (48), neither −0.37R (98). The whole list in FTD only: −0.36R.
 
 ## 1. Duplicate counting
 
@@ -129,12 +129,13 @@ All positions, top 30, base rule, any checklist score (`r4_seg_out.txt`):
 | Segment | All | Score ≥ 5 | 6/6 |
 |---|---|---|---|
 | both (my_up and up/FTD) | +0.46 (2,529) | +1.14 (1,073) | +2.52 (273) |
-| FTD only | **−0.31** (740) | +0.28 (212) | +0.73 (33) |
+| FTD only (FTD window, no uptrend) | **−0.36** (621) | −0.02 (174) | +1.07 (25) |
+| uptrend only (not above the 50SMA) | −0.12 (127) | +1.57 (39) | −0.33 (8) |
 | my_up only | +0.11 (490) | +0.38 (193) | −0.80 (48) |
 | neither | +0.12 (1,307) | +0.10 (416) | −0.37 (98) |
 | Webster trouble, both indexes | +0.47 (541), halves +1.70 / −0.54 | +0.63 (135) | — |
 
-FTD only is the only segment negative for the whole list, in both halves (−0.35 / −0.29).
+FTD only is the worst segment for the whole list, negative in both halves (−0.23 / −0.45). (An earlier draft lumped uptrend-only days into it: −0.31R, 740.)
 Webster trouble on both indexes was fine in 2017–21 and negative in 2022–26.
 
 ## 6. Real examples (6/6, "both", best per year)

@@ -128,3 +128,21 @@ Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
   (3) the stop check is n/a for a missing trend read too, so "n/5" can also mean "no stop data";
   (4) up_only/both labels in `MARKET_SEGMENT_LABEL` are my wording.
 - Follow-ups tracked in SPRINT: MARKET-REMINDERS (building), TOP-RS-SCORE (building).
+
+### 2026-12-17 (round 4 research + tiebreaks + Top RS 30; main session)
+- **Round 4 study** `knowledge/rs-lab-round4-2026-12.md`, ledger rows 64–73 (one position per stock from here on).
+  Round 3 double-counted: 6/6 top 20 both = 860 triggers +3.31R → 240 positions +2.64R (halves +4.37/+1.81).
+  The halves gap is 2020 (TSLA/RIOT/NIO 70R+); 6/6 without 2020 +1.48R. Top 30 +0.46R vs top 20 +0.48R per position.
+  Tiebreaks inside 6/6 (RS 99, stop ≥ 3.4%, template streak < 47, market template share up): 6/6 + 2 → +3.40R
+  (217; +2.07R ex 2020). Walk-forward with re-learned cutoffs held (+1.50 vs −0.63R); a free 50-feature search FAILED
+  walk-forward, so no more tiebreaks without one. Segments: FTD only −0.36R for the whole list (both halves).
+  Scripts `knowledge/picks-sources/r4_*.py` (+ `*_out.txt`).
+- **TOP-RS-30 (selector v9):** `TOP_RS_SLOTS` 30, `TOP_RS_REQUEST` 45, `TOP_RS_PAGE_CAP` 3 (Dec 16 run used 29/50 pages).
+- **TOP-RS-TIEBREAKS:** `trend_latest.json` gets `tts` (radar template streak); PWA `topRsTiebreaks()` +
+  `marketTemplateChange()`, "+n/4" on the checklist pill and a Tiebreaks block when expanded (`TOP_RS_TB_*`).
+- **Lab content v2:** `data/research/lab.json` schema 2: headline kpis, market segments chart+table, checklist ladder
+  and tiebreak table, year-by-year chart + real trades, top-N chart; round 3 sections kept, retitled.
+- Review of the subagent's work: segment `up_only` (uptrend, not above the 50SMA) was split from FTD only in the
+  study too (an earlier draft had lumped it in: −0.31R → −0.36R).
+- Next: after tonight's picks run check `trend_latest.json` has `adr20_pct`/`tts`/`top_rs_days20`, `market_state.json`
+  has `groups`, and Picks shows up to 30 Top RS rows with the pill + tiebreaks.

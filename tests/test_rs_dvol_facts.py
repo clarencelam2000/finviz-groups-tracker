@@ -92,3 +92,18 @@ def test_write_trend_json_carries_rs_date(tmp_path):
     ph.write_trend_json(f, "2026-12-17", {"AAA": {"rs": 98, "dvol20_m": 5.0}}, rs_date="2026-12-16")
     d = json.loads(f.read_text())
     assert d["rs_date"] == "2026-12-16" and d["tickers"]["AAA"]["rs"] == 98
+
+
+def test_radar_field_by_ticker_reads_tts():
+    radar = {"name_fields": ["rs", "tts"], "names": {"aaa": [99, 12], "BBB": [97, None], "CCC": [90]}}
+    assert ph.radar_field_by_ticker(radar, "tts") == {"AAA": 12}
+    assert ph.radar_field_by_ticker({"name_fields": ["rs"], "names": {}}, "tts") == {}
+    assert ph.radar_field_by_ticker(None, "tts") == {}
+
+
+def test_merge_adds_tts_when_map_given():
+    out = ph.merge_rs_dvol({"AAA": {"ema9_up": True}}, {"AAA": 99}, {"AAA": 200.0}, None, {"AAA": 50})
+    assert out["AAA"]["tts"] == 50
+    out = ph.merge_rs_dvol({"BBB": {"ema9_up": True}}, {}, {}, None, {"AAA": 50})
+    assert out["BBB"]["tts"] is None
+    assert "tts" not in ph.merge_rs_dvol({"AAA": {"x": 1}}, {}, {})["AAA"]
