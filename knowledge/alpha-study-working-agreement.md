@@ -116,6 +116,60 @@ years of Yahoo daily bars is cheap), and say the survivorship of today's member 
 we reject this way goes on a revisit list, with why our test may be wrong, not in the bin.
 See `knowledge/theme-radar-study-2026-12.md` § Follow-up.
 
+### 9. Being "too careful" about selection bias / tuning (2026-12-17)
+
+After the first RS-tuning round the handover hedged: "I settled on that market definition after
+trying about 16 regimes, so it is partly fitted", and called the RS-line bucket "a candidate until
+you answer". The owner:
+
+> *"There's nothing wrong with figuring out what the best market conditions are to do that …
+> Please try to tune and find what the right regime and market conditions are."*
+> *"I'd push back on being too rigid or scientific or technical on selection bias. Seems like you
+> got a bit too careful and just trying to say the right things."*
+> *"Hmm I would push back on that veto. Seems a bit harsh."*
+
+**Finding the conditions to trade a setup in is the job.** Tuning a market filter, a stop cap or a
+trend condition over 10 years is how a trader builds rules, not a sin to apologise for.
+
+**Do instead:**
+- Tune openly: try many market rules, stop caps, entries and exits, and report the best ones
+  with their numbers.
+- Use the chronological halves (2017–21 / 2022–26) and the by-year row as a **check**: if one half
+  carries it, say so in one line, show the years, and still report it. A check is not a veto.
+- Never park a result as "candidate until you answer" or "vetoed". Say what it does, in which
+  market, and what you'd build.
+- State real measurement risks once (survivorship of today's member lists, the slippage charge,
+  fills at the close), then move on. They don't go in the headline.
+
+### 10. Lists vs entries (2026-12-17)
+
+The owner on RSNH/RSNHBP: *"are you treating these as enter triggers? Or simply to put the name
+in radar and then enter with other entry rules? We should do the latter right?"* Yes, and the
+studies do: RS rank, RS-line highs, Leaders, Picks groups are **lists** (where to look). The trade
+starts on an **entry** (U&R of a level, prior-day-high break) with a stop known at entry. Always
+test a list through entries, never as "buy every name on the list at the close".
+
+### 11. Report the full shape (2026-12-17)
+
+The owner wants "everything" behind a headline finding: average risk (stop in ATR and % of price),
+how trades end (stop / breakeven / trail / MA close, with the share and the average R of each),
+hold times, the variants tested, and where the big winners went. Martin Luk's standard: *"lost 731
+trades in 2025. He still set the record. Not because he was right more. Because his losses were 2%
+and his winners ran."* Win %, average win, average loss, 10R+ share and median hold of the big
+winners go in every table.
+
+### 12. When something is the owner's call, give the exact change (2026-12-17)
+
+"It's your call" needs the exact edit with it: which constant or knob, which file, what values,
+per position or global, and the measured effect of each option. For example: "set
+`meta.config.TWO_CLOSE_EXIT` to 999 on Top RS positions: +0.26 → +0.37R". See SPRINT
+§ ENGINE-20SMA-TAIL for the worked example.
+
+### Where findings go: the setup ledger
+
+Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,
+fixed columns, definitions and how to rerun. Add to it in every study.
+
 ## The h=1 mistake (worth its own entry)
 
 An adviser recommended trusting the **1-session-forward** result above all others,
@@ -244,6 +298,21 @@ are **not comparable** to v3 emerging rows on the scoreboard. Moving emerging's 
 rotation scored +0.16pp better overall: within noise on ~100 overlapping-window dates, so not
 shipped; revisit with EMRG-18.
 
+### Round 3 lessons (2026-12-17, `knowledge/rs-lab-round3-2026-12.md`)
+
+- **Market exits cut winners.** Selling every position when the indices turn (Webster
+  up/FTD lost, a Webby bear stage, QQQ under its 50SMA) took the "both" result from +0.61R to
+  +0.13–0.29R. The win rate went up and the average winner halved. Gate *entries* on the
+  market; exit on the stock's own line.
+- **Look for a step, not a slope.** $ volume is flat at about 0R below $175M a day and +1.3–2.7R
+  above. A linear score or a quintile average hides that. Bin finely (`mono.py`) before you pick a
+  cutoff.
+- **Stack the survivors into a points score.** No single filter beat "both" by much. Six facts,
+  one point each, made a ladder (3 → −0.70, 4 → −0.25, 5 → +1.12, 6 → +3.31R) that holds in both
+  halves. Always run leave-one-out and the by-year table with it.
+- **"N stops in a row" throttles don't work for an 11% win-rate system.** They are on most of the
+  time. Use a rolling average of closed trades.
+
 ## Communication
 
 `.claude/skills/exec-brief` is mandatory and now carries the examples rule. The short
@@ -304,3 +373,14 @@ by `regime_short_long` +1.25pp (chop +0.59 / trend +1.92), ranks 11–14 +0.34 (
 ranks 15–40 a flat ~+0.3. Deployed `rotation` (14) +0.98. Decile gradient is a staircase
 overall but reverses in September and November. Details:
 `knowledge/rotation-depth-recheck-2026-12-11.md`.
+
+### Stock-level sources for Picks (2026-12-16, PICKS-SOURCES)
+
+First study of which STOCKS reach Picks rather than which groups. Managed trades in R over 10 years
+of the radar universe (`scripts/analyze_picks_sources.py`, details in
+`knowledge/picks-sources-study-2026-12.md`). 50SMA exit: top 20 by the prior day's RS rating, any
+group, +0.25R per trade vs −0.04R for the gated universe and −0.04R for a random 20; positive with
+SPY above and below its 50-day; 7/9 years. Stocks inside a proxy of the selected groups −0.06R.
+Shipped as selector v7 `top_rs` (20 tickers, group buckets unchanged). Weak in 2018, 2021 and the
+2026 live window. Single-variable baseline won again: RS ≥ 80 + template as a broad cut did nothing;
+the rank (top 10 > 20 > 30 > 40) is what moves it.

@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-16",
+ "session": "pre_close",
+ "collected_at": "2026-12-16T20:32:46Z",
+ "tickers": {
+  "QQQ": {
+   "change": 2.15,
+   "price": 639.99
+  },
+  "SPY": {
+   "change": 1.18,
+   "price": 696.7
+  }
+ }
+}

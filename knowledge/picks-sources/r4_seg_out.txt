@@ -1,0 +1,68 @@
+segments, all checklist scores, positions within segment
+both all                                                     n  2529 exp +0.46 win 11.0 avgW  14.4 avgL -1.26 pay 11.4 5R+  6.0% 10R+  3.7% big  93% h +0.28/+0.61 yrs+ 5/9 worst -0.90 streak 128
+both score>=5                                                n  1073 exp +1.14 win 14.2 avgW  15.2 avgL -1.18 pay 12.9 5R+  8.6% 10R+  5.3% big  94% h +1.59/+0.88 yrs+ 5/9 worst -1.02 streak 56
+both 6/6                                                     n   273 exp +2.52 win 20.1 avgW  17.0 avgL -1.14 pay 15.0 5R+ 12.5% 10R+  9.2% big  94% h +4.10/+1.86 yrs+ 6/9 worst -0.98 streak 25
+ftd_only all                                                 n   740 exp -0.31 win 10.4 avgW   7.7 avgL -1.24 pay  6.2 5R+  4.1% 10R+  2.2% big  80% h -0.35/-0.29 yrs+ 2/9 worst -0.85 streak 87
+ftd_only score>=5                                            n   212 exp +0.28 win 13.2 avgW  10.2 avgL -1.23 pay  8.3 5R+  5.2% 10R+  3.8% big  84% h +0.13/+0.38 yrs+ 5/9 worst -1.05 streak 36
+ftd_only 6/6                                                 n    33 exp +0.73 win 12.1 avgW  14.4 avgL -1.15 pay 12.4 5R+  6.1% 10R+  3.0% big  86% h +nan/+nan yrs+ 3/9 worst -1.53 streak 14
+my_up_only all                                               n   490 exp +0.11 win 11.4 avgW  10.9 avgL -1.27 pay  8.5 5R+  5.9% 10R+  4.1% big  91% h +0.31/-0.06 yrs+ 4/9 worst -1.16 streak 37
+my_up_only score>=5                                          n   193 exp +0.38 win 11.9 avgW  12.2 avgL -1.21 pay 10.0 5R+  7.3% 10R+  5.2% big  95% h +1.42/-0.04 yrs+ 5/9 worst -1.23 streak 32
+my_up_only 6/6                                               n    48 exp -0.80 win  6.2 avgW   5.0 avgL -1.19 pay  4.2 5R+  4.2% 10R+  0.0% big  85% h +nan/-1.13 yrs+ 2/8 worst -4.08 streak 42
+neither all                                                  n  1307 exp +0.12 win 14.7 avgW   7.9 avgL -1.22 pay  6.5 5R+  5.7% 10R+  3.0% big  85% h +0.11/+0.12 yrs+ 7/9 worst -0.52 streak 65
+neither score>=5                                             n   416 exp +0.10 win 15.1 avgW   7.2 avgL -1.16 pay  6.2 5R+  6.7% 10R+  3.1% big  84% h -0.44/+0.31 yrs+ 4/9 worst -0.84 streak 28
+neither 6/6                                                  n    98 exp -0.37 win 15.3 avgW   4.6 avgL -1.26 pay  3.6 5R+  5.1% 10R+  2.0% big  71% h +nan/-0.11 yrs+ 1/8 worst -1.33 streak 28
+webster trouble either all                                   n  1334 exp +0.29 win 10.5 avgW  13.4 avgL -1.25 pay 10.7 5R+  4.5% 10R+  2.8% big  91% h +0.99/-0.26 yrs+ 3/9 worst -0.98 streak 90
+webster trouble either score>=5                              n   431 exp +0.97 win 12.8 avgW  15.4 avgL -1.14 pay 13.5 5R+  6.7% 10R+  4.4% big  94% h +2.70/-0.34 yrs+ 4/9 worst -1.23 streak 37
+webster trouble both all                                     n   541 exp +0.47 win  9.8 avgW  15.6 avgL -1.17 pay 13.3 5R+  5.4% 10R+  2.6% big  94% h +1.70/-0.54 yrs+ 4/7 worst -1.05 streak 87
+webster trouble both score>=5                                n   135 exp +0.63 win  8.1 avgW  20.4 avgL -1.12 pay 18.2 5R+  5.9% 10R+  3.7% big  98% h +2.11/-0.62 yrs+ 4/7 worst -1.07 streak 36
+no trouble all                                               n  3153 exp +0.20 win 12.1 avgW  10.7 avgL -1.25 pay  8.5 5R+  6.1% 10R+  3.6% big  90% h +0.11/+0.26 yrs+ 5/9 worst -0.67 streak 101
+no trouble score>=5                                          n  1267 exp +0.89 win 15.0 avgW  12.7 avgL -1.19 pay 10.6 5R+  8.4% 10R+  5.1% big  92% h +1.27/+0.71 yrs+ 5/9 worst -0.91 streak 92
+webster codes SPY x outcomes (score>=5):
+SPY webster 0                                                n   602 exp +0.77 win 14.8 avgW  12.1 avgL -1.20 pay 10.1 5R+  8.0% 10R+  4.5% big  91% h +1.42/+0.52 yrs+ 4/9 worst -1.27 streak 35
+SPY webster 1                                                n   100 exp +1.52 win 25.0 avgW   9.6 avgL -1.17 pay  8.2 5R+ 15.0% 10R+  7.0% big  91% h +nan/+1.32 yrs+ 7/9 worst -1.05 streak 13
+SPY webster 2                                                n   521 exp +0.48 win 12.3 avgW  12.3 avgL -1.18 pay 10.5 5R+  5.8% 10R+  4.0% big  92% h -0.22/+0.85 yrs+ 5/9 worst -1.04 streak 51
+SPY webster 3                                                n   412 exp +1.20 win 16.5 avgW  13.4 avgL -1.21 pay 11.1 5R+  9.7% 10R+  6.6% big  92% h +3.45/+0.27 yrs+ 6/9 worst -1.21 streak 37
+SPY webster 4                                                n   269 exp +1.56 win 14.5 avgW  17.5 avgL -1.14 pay 15.3 5R+  8.9% 10R+  5.9% big  96% h +2.71/-0.21 yrs+ 4/8 worst -1.04 streak 25
+QQQ webster 0                                                n   717 exp +0.66 win 13.9 avgW  12.0 avgL -1.19 pay 10.1 5R+  7.4% 10R+  4.9% big  91% h +0.93/+0.46 yrs+ 4/8 worst -0.87 streak 44
+QQQ webster 1                                                n   120 exp +0.39 win 20.0 avgW   6.6 avgL -1.15 pay  5.7 5R+ 10.8% 10R+  3.3% big  83% h -0.37/+0.73 yrs+ 5/9 worst -1.28 streak 17
+QQQ webster 2                                                n   280 exp +1.08 win 15.4 avgW  13.8 avgL -1.22 pay 11.3 5R+  7.9% 10R+  5.0% big  92% h +0.13/+1.63 yrs+ 4/9 worst -1.04 streak 33
+QQQ webster 3                                                n   570 exp +1.46 win 16.0 avgW  15.4 avgL -1.19 pay 13.0 5R+ 10.2% 10R+  6.7% big  95% h +3.63/+0.55 yrs+ 7/9 worst -1.08 streak 44
+QQQ webster 4                                                n   303 exp +0.34 win  9.6 avgW  14.2 avgL -1.13 pay 12.5 5R+  5.0% 10R+  3.0% big  94% h +2.40/-0.51 yrs+ 3/8 worst -1.23 streak 52
+
+6/6 tb>=2 both market per year
+6/6 tb>=2                                                    n   217 exp +3.40 win 24.4 avgW  17.4 avgL -1.13 pay 15.4 5R+ 15.2% 10R+ 11.5% big  94% h +5.63/+2.48 yrs+ 6/9 worst -1.00 streak 15
+6/6 tb>=2 ex2020                                             n   185 exp +2.07 win 22.2 avgW  13.3 avgL -1.14 pay 11.7 5R+ 13.5% 10R+  9.7% big  93% h +0.02/+2.48 yrs+ 5/8 worst -1.00 streak 15
+6/6 tb>=2 cap20                                              n   217 exp +1.75 win 24.4 avgW  10.7 avgL -1.13 pay  9.4 5R+ 15.2% 10R+ 11.5% big  91% h +2.12/+1.59 yrs+ 6/9 worst -1.00 streak 15
+       mean  median  count
+year                      
+2018  -0.50   -1.04      4
+2019   0.75   -1.05     17
+2020  11.06   -1.03     32
+2021  -1.00   -1.06     10
+2022  -0.90   -1.02      3
+2023   2.34   -1.04     30
+2024   2.52   -1.03     45
+2025   3.83   -1.03     36
+2026   1.58   -1.03     40
+score>=5 tb>=2 ex2020                                        n   676 exp +1.16 win 16.1 avgW  13.4 avgL -1.18 pay 11.3 5R+  9.3% 10R+  5.9% big  93% h +0.67/+1.32 yrs+ 5/8 worst -1.21 streak 48
+6/6 ex2020                                                   n   234 exp +1.48 win 18.8 avgW  12.8 avgL -1.14 pay 11.2 5R+ 11.1% 10R+  7.7% big  91% h -0.25/+1.86 yrs+ 5/8 worst -0.98 streak 25
+
+examples: top 3 per year, 6/6 both, positions
+2018 TWLO 2018-08-15 uar_pdl +1.1R hold 36; NTNX 2018-06-19 uar_ema10 -1.0R hold 2; DINO 2018-06-08 uar_ema10 -1.0R hold 1
+   worst: ANET 2018-02-02 -1.3R; VIPS 2018-02-27 -1.1R
+2019 TWLO 2019-01-22 uar_ema10 +19.0R hold 77; SHOP 2019-12-17 uar_pdl +6.5R hold 48; SE 2019-12-11 uar_ema21 +6.2R hold 62
+   worst: PDD 2019-10-18 -3.0R; CRON 2019-03-07 -2.9R
+2020 TSLA 2020-04-21 uar_ema9 +106.4R hold 120; RIOT 2020-12-09 uar_ema10 +76.0R hold 86; NIO 2020-06-25 uar_ema10 +73.8R hold 120
+   worst: MRNA 2020-07-23 -2.0R; ZS 2020-06-12 -1.4R
+2021 ENPH 2021-01-04 uar_ema10 +1.5R hold 31; NIO 2021-01-05 uar_pdl -1.0R hold 1; FUTU 2021-02-23 uar_ema10 -1.0R hold 2
+   worst: GSAT 2021-09-10 -2.1R; FUTU 2021-02-04 -1.3R
+2022 FSLR 2022-11-14 uar_ema10 -0.6R hold 29; CELH 2022-08-10 uar_ema9 -1.0R hold 4; CF 2022-04-11 uar_pdl -1.0R hold 6
+   worst: ENPH 2022-08-12 -1.0R; ENPH 2022-08-17 -1.0R
+2023 VRT 2023-11-06 uar_ema10 +47.5R hold 120; SMCI 2023-05-10 uar_pdl +38.9R hold 62; AFRM 2023-11-20 uar_pdl +10.2R hold 48
+   worst: CVNA 2023-12-26 -1.4R; IONQ 2023-07-24 -1.1R
+2024 MSTR 2024-02-23 uar_ema9 +47.6R hold 37; SMCI 2024-01-17 uar_ema21 +45.2R hold 60; MSTR 2024-10-03 uar_ema10 +23.9R hold 60
+   worst: NVDA 2024-07-16 -2.8R; CVNA 2024-02-16 -2.7R
+2025 LITE 2025-12-03 uar_ema10 +37.0R hold 120; IREN 2025-09-05 uar_pdl +25.1R hold 49; RGTI 2025-09-11 uar_pdl +24.4R hold 42
+   worst: HIMS 2025-06-17 -4.0R; UUUU 2025-09-29 -3.1R
+2026 MU 2026-04-13 uar_pdl +25.6R hold 64; WDC 2026-04-09 uar_pdl +21.8R hold 60; SNDK 2026-04-17 uar_pdl +19.1R hold 54
+   worst: VSH 2026-06-22 -2.8R; HPE 2026-10-01 -1.7R

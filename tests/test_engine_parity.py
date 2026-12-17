@@ -37,7 +37,8 @@ def _days(case):
 
 @pytest.mark.parametrize("case", FIXTURE["cases"], ids=lambda c: c["id"])
 def test_python_engine_matches_advance_js(case):
-    entry = {"fill": case["fill"], "stop": case["stop"], "ambiguous": False, "bar": None, "void": None}
+    entry = {"fill": case["fill"], "stop": case["stop"], "ambiguous": False, "bar": None, "void": None,
+             "engine_cfg": case.get("config")}
     got = are.manage(entry, _days(case), None, "engine")
     want = case["expected"]
     assert (got["reason"], got["hold"] - 1) == (want["reason"], want["exit_index"])
@@ -58,6 +59,7 @@ def test_engine_constants_mirror_engine_config():
     assert float(_js_config("TWO_CLOSE_EXIT")) == are.ENGINE_TWO_CLOSE_EXIT
     assert float(_js_config("SEVERE_BREAKDOWN_ATR")) == are.ENGINE_SEVERE_BREAKDOWN_ATR
     # Behaviors the port hardcodes rather than reading a constant for.
+    assert _js_config("PRE_WIDEN_TRAIL") == are.ENGINE_PRE_WIDEN_TRAIL
     assert _js_config("BREAKEVEN_TRIGGER") == "high"
     assert _js_config("HARD_EXIT_BASIS") == "50ma"
     assert _js_config("WIDEN_TRAIL_BASIS") == "true"
@@ -68,3 +70,13 @@ def test_fixture_covers_every_exit_path():
     assert {"stop_hit", "gap_down_below_stop", "close_below_50ma", "severe_breakdown",
             "two_close_below_20ma", "open"} <= reasons
     assert any(c["expected"]["trims"] > 0 for c in FIXTURE["cases"])
+
+
+def test_fixture_has_knob_cases_and_top_rs_preset_matches():
+    knob = [c for c in FIXTURE["cases"] if c.get("config")]
+    assert any(c["config"].get("PRE_WIDEN_TRAIL") == "none" for c in knob)
+    assert any(c["config"].get("TWO_CLOSE_EXIT") == 999 for c in knob)
+    both = [c for c in knob if c["config"] == are.TOP_RS_ENGINE_PRESET]
+    assert both, "no fixture case runs the full Top RS preset"
+    html = (ROOT / "docs/index.html").read_text()
+    assert 'TOP_RS_ENGINE_PRESET = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" }' in html

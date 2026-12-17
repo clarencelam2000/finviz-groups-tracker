@@ -1,20 +1,21 @@
 // REPO-GUARDS-2: folds the real advance() over one parity case, exactly as the sweep does
 // (advanceThroughBars): one call per settled bar after the entry session, stop at the first
 // exit signal. Returns the outcome both engines are compared on.
-import { advance, ENGINE_CONFIG } from "../../src/advance.js";
+import { advance, effectiveConfig } from "../../src/advance.js";
 
-export function foldEngine({ fill, stop, bars }) {
+// config = optional per-position meta.config overrides (e.g. the Top RS preset); layered by effectiveConfig.
+export function foldEngine({ fill, stop, bars, config }) {
   let pos = {
     state: "open", entry_price: fill, initial_stop: stop, profit_floor: stop, current_stop: stop,
     trail_basis: "20ma", remaining_qty: 1, caution_flag: 0, highest_trim_atr: 0,
-    days_to_earnings: null, last_advanced_date: null, meta: { widen_enabled: true },
+    days_to_earnings: null, last_advanced_date: null, meta: config ? { widen_enabled: true, config } : { widen_enabled: true },
   };
   let proceeds = 0;
   let trims = 0;
   for (let k = 1; k < bars.length; k++) {
     const b = bars[k];
     const bar = { ...b, prev_close: bars[k - 1].close, trade_date: `d${String(k).padStart(3, "0")}` };
-    const res = advance(pos, bar, ENGINE_CONFIG);
+    const res = advance(pos, bar, effectiveConfig(pos));
     for (const e of res.events) {
       if (e.event_type === "partial_exit") { proceeds += e.payload.qty * e.payload.price; trims++; }
     }

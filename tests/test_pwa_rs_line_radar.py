@@ -33,6 +33,7 @@ const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
 const fns = eval('const LEADERS_MIN_NAMES = 5; const LEADERS_MIN_SCHEMA = 4; const RS_LINE_MIN_SCHEMA = 5; const state = JSON.parse(process.argv[3] || "{}");'
   + grab('    function radarName(', '    // "How the theme unfolds"')
+  + grab('    // ── SCREEN core', '    // ── end SCREEN core')
   + grab('    function leaderPass(', '    function loadLeadersPrefs(')
   + grab('    let _pickRsl = ', '    function pickIndustryTemplate(')
   + ';({rsLineAvailable, rsLineState, leaderPass, leaderEligible, leaderSeriesKey, leaderGroups, leaderMarketSeries, templateMarketSeries, pickRsLine})');
@@ -211,7 +212,8 @@ def test_leaders_hide_rs_line_toggles_on_a_schema_4_file(server):
         page.wait_for_selector(".leader-tog[data-k='nh']")
         assert page.locator(".leader-tog[data-k='rsl']").count() == 0
         page.wait_for_selector(".leader-chip")                 # the saved RS-line screen didn't empty the list
-        page.click(".leader-choice[data-key='rsMin'][data-v='70']")   # any save keeps the RS-line toggle
+        page.fill(".leader-num[data-key='rsMin']", "70")
+        page.dispatch_event(".leader-num[data-key='rsMin']", "change")   # any save keeps the RS-line toggle
         saved = json.loads(page.evaluate("localStorage.getItem('fvt_leaders_prefs_v1')"))
         assert saved["scr"]["rsl"] is True and saved["scr"]["rsMin"] == 70
         assert not errors, errors

@@ -1,0 +1,53 @@
+trade-level vs position-level, base rule, both market
+rank 1-20 trades                                             n  3655 exp +0.76 win 11.4 avgW  16.5 avgL -1.25 pay 13.2 5R+  6.5% 10R+  4.4% big  94% h +1.15/+0.44 yrs+ 5/9 worst -0.94 streak 119
+rank 1-20 positions                                          n  1622 exp +0.48 win 11.0 avgW  14.3 avgL -1.24 pay 11.6 5R+  6.2% 10R+  4.1% big  93% h +0.42/+0.53 yrs+ 6/9 worst -0.89 streak 92
+rank 1-30 trades                                             n  5665 exp +0.61 win 11.3 avgW  15.4 avgL -1.26 pay 12.2 5R+  6.3% 10R+  4.0% big  94% h +0.73/+0.51 yrs+ 5/9 worst -0.88 streak 122
+rank 1-30 positions                                          n  2529 exp +0.46 win 11.0 avgW  14.4 avgL -1.26 pay 11.4 5R+  6.0% 10R+  3.7% big  93% h +0.28/+0.61 yrs+ 5/9 worst -0.90 streak 128
+rank 1-40 trades                                             n  7655 exp +0.51 win 11.6 avgW  13.9 avgL -1.25 pay 11.1 5R+  6.3% 10R+  4.0% big  93% h +0.61/+0.42 yrs+ 5/9 worst -0.82 streak 103
+rank 1-40 positions                                          n  3364 exp +0.47 win 12.2 avgW  12.7 avgL -1.23 pay 10.4 5R+  6.3% 10R+  3.8% big  91% h +0.49/+0.45 yrs+ 5/9 worst -0.73 streak 69
+rank 1-50 trades                                             n  9774 exp +0.46 win 11.6 avgW  13.5 avgL -1.25 pay 10.8 5R+  6.2% 10R+  3.9% big  92% h +0.47/+0.45 yrs+ 5/9 worst -0.79 streak 132
+rank 1-50 positions                                          n  4247 exp +0.38 win 12.1 avgW  12.1 avgL -1.24 pay  9.8 5R+  6.3% 10R+  3.8% big  91% h +0.37/+0.39 yrs+ 5/9 worst -0.68 streak 75
+rank 1-75 trades                                             n 15151 exp +0.43 win 11.6 avgW  13.2 avgL -1.25 pay 10.5 5R+  6.2% 10R+  3.8% big  92% h +0.44/+0.41 yrs+ 5/9 worst -0.87 streak 213
+rank 1-75 positions                                          n  6397 exp +0.34 win 11.9 avgW  12.0 avgL -1.24 pay  9.7 5R+  6.3% 10R+  3.6% big  92% h +0.31/+0.36 yrs+ 5/9 worst -0.70 streak 118
+rank 1-100 trades                                            n 20582 exp +0.34 win 11.4 avgW  12.8 avgL -1.26 pay 10.2 5R+  6.0% 10R+  3.6% big  92% h +0.33/+0.36 yrs+ 5/9 worst -0.89 streak 256
+rank 1-100 positions                                         n  8715 exp +0.28 win 11.7 avgW  11.8 avgL -1.26 pay  9.4 5R+  6.1% 10R+  3.5% big  92% h +0.26/+0.30 yrs+ 5/9 worst -0.77 streak 138
+rank 21-30 trades                                            n  2010 exp +0.34 win 11.1 avgW  13.4 avgL -1.29 pay 10.4 5R+  6.1% 10R+  3.3% big  92% h +0.01/+0.64 yrs+ 4/9 worst -0.79 streak 71
+rank 21-30 positions                                         n  1259 exp +0.23 win 10.4 avgW  13.3 avgL -1.29 pay 10.3 5R+  5.4% 10R+  2.9% big  92% h +0.02/+0.41 yrs+ 4/9 worst -0.91 streak 51
+rank 31-40 trades                                            n  1990 exp +0.22 win 12.6 avgW  10.1 avgL -1.21 pay  8.4 5R+  6.2% 10R+  3.8% big  89% h +0.29/+0.16 yrs+ 5/9 worst -1.17 streak 66
+rank 31-40 positions                                         n  1335 exp +0.11 win 13.3 avgW   8.8 avgL -1.22 pay  7.2 5R+  6.1% 10R+  3.4% big  87% h +0.38/-0.13 yrs+ 3/9 worst -1.16 streak 61
+rank 41-50 trades                                            n  2119 exp +0.26 win 11.5 avgW  12.1 avgL -1.27 pay  9.5 5R+  5.8% 10R+  3.6% big  91% h -0.02/+0.54 yrs+ 3/9 worst -0.99 streak 67
+rank 41-50 positions                                         n  1451 exp +0.17 win 12.0 avgW  10.8 avgL -1.29 pay  8.4 5R+  6.3% 10R+  3.9% big  91% h +0.09/+0.24 yrs+ 3/9 worst -1.16 streak 50
+rank 51-75 trades                                            n  5377 exp +0.37 win 11.7 avgW  12.5 avgL -1.24 pay 10.1 5R+  6.3% 10R+  3.6% big  92% h +0.39/+0.36 yrs+ 5/9 worst -1.02 streak 123
+rank 51-75 positions                                         n  3114 exp +0.30 win 12.0 avgW  11.6 avgL -1.25 pay  9.3 5R+  6.4% 10R+  3.4% big  92% h +0.25/+0.34 yrs+ 5/9 worst -1.02 streak 80
+rank 76-100 trades                                           n  5431 exp +0.11 win 10.7 avgW  11.9 avgL -1.30 pay  9.1 5R+  5.5% 10R+  3.1% big  92% h +0.01/+0.20 yrs+ 4/9 worst -0.95 streak 125
+rank 76-100 positions                                        n  3575 exp +0.29 win 10.7 avgW  13.5 avgL -1.30 pay 10.4 5R+  5.3% 10R+  3.2% big  93% h +0.07/+0.48 yrs+ 4/9 worst -0.93 streak 89
+
+check pass rate by rank bin (share passing rs98):
+1 20 68 % rs>=98, median rs 98.0
+21 30 7 % rs>=98, median rs 96.0
+31 40 1 % rs>=98, median rs 96.0
+41 50 0 % rs>=98, median rs 95.0
+51 75 0 % rs>=98, median rs 93.0
+76 100 0 % rs>=98, median rs 91.0
+
+checklist score (positions) top20 vs top50 vs top100, both market
+top20 score=3 positions                                      n   403 exp -0.47 win  6.2 avgW  11.1 avgL -1.24 pay  9.0 5R+  2.2% 10R+  1.5% big  86% h -0.56/-0.38 yrs+ 3/9 worst -1.36 streak 66
+top20 score=4 positions                                      n   797 exp -0.23 win  9.4 avgW   9.6 avgL -1.25 pay  7.7 5R+  4.3% 10R+  2.5% big  86% h -0.18/-0.28 yrs+ 4/9 worst -1.08 streak 62
+top20 score=5 positions                                      n   708 exp +0.87 win 12.6 avgW  15.5 avgL -1.23 pay 12.5 5R+  8.3% 10R+  5.1% big  95% h +1.53/+0.46 yrs+ 5/9 worst -1.00 streak 53
+top20 score=6 positions                                      n   240 exp +2.64 win 20.0 avgW  17.7 avgL -1.13 pay 15.7 5R+ 12.9% 10R+  9.6% big  94% h +4.37/+1.81 yrs+ 6/9 worst -0.98 streak 25
+top20 score>=5 positions                                     n   838 exp +1.33 win 14.2 avgW  16.6 avgL -1.19 pay 13.9 5R+  9.3% 10R+  6.1% big  95% h +1.95/+0.97 yrs+ 5/9 worst -1.02 streak 57
+top30 score=3 positions                                      n   767 exp +0.63 win  9.0 avgW  20.9 avgL -1.37 pay 15.3 5R+  3.8% 10R+  2.3% big  94% h -0.14/+1.48 yrs+ 5/9 worst -1.35 streak 49
+top30 score=4 positions                                      n  1354 exp -0.24 win  9.2 avgW   9.5 avgL -1.22 pay  7.8 5R+  4.9% 10R+  2.8% big  88% h -0.21/-0.26 yrs+ 3/9 worst -0.90 streak 69
+top30 score=5 positions                                      n   932 exp +0.75 win 13.1 avgW  13.7 avgL -1.21 pay 11.3 5R+  7.8% 10R+  4.4% big  93% h +1.28/+0.42 yrs+ 3/9 worst -1.00 streak 50
+top30 score=6 positions                                      n   273 exp +2.52 win 20.1 avgW  17.0 avgL -1.14 pay 15.0 5R+ 12.5% 10R+  9.2% big  94% h +4.10/+1.86 yrs+ 6/9 worst -0.98 streak 25
+top30 score>=5 positions                                     n  1073 exp +1.14 win 14.2 avgW  15.2 avgL -1.18 pay 12.9 5R+  8.6% 10R+  5.3% big  94% h +1.59/+0.88 yrs+ 5/9 worst -1.02 streak 56
+top50 score=3 positions                                      n  1572 exp +0.40 win 10.1 avgW  16.0 avgL -1.35 pay 11.9 5R+  4.8% 10R+  3.0% big  92% h +0.10/+0.74 yrs+ 4/9 worst -1.21 streak 67
+top50 score=4 positions                                      n  2363 exp -0.11 win 11.2 avgW   8.8 avgL -1.22 pay  7.2 5R+  5.2% 10R+  3.1% big  87% h -0.01/-0.19 yrs+ 4/9 worst -0.96 streak 61
+top50 score=5 positions                                      n  1264 exp +0.76 win 13.9 avgW  12.7 avgL -1.18 pay 10.8 5R+  8.3% 10R+  4.7% big  93% h +1.35/+0.40 yrs+ 4/9 worst -0.74 streak 63
+top50 score=6 positions                                      n   276 exp +2.49 win 20.3 avgW  16.7 avgL -1.14 pay 14.6 5R+ 12.3% 10R+  9.1% big  94% h +4.10/+1.81 yrs+ 6/9 worst -0.98 streak 25
+top50 score>=5 positions                                     n  1395 exp +1.05 win 14.4 avgW  14.1 avgL -1.15 pay 12.3 5R+  8.7% 10R+  5.4% big  93% h +1.58/+0.74 yrs+ 5/9 worst -0.74 streak 65
+top100 score=3 positions                                     n  3865 exp +0.23 win 10.3 avgW  13.9 avgL -1.34 pay 10.3 5R+  5.2% 10R+  3.0% big  93% h +0.31/+0.15 yrs+ 4/9 worst -0.97 streak 92
+top100 score=4 positions                                     n  4630 exp -0.02 win 12.0 avgW   8.8 avgL -1.22 pay  7.2 5R+  5.7% 10R+  3.0% big  87% h +0.14/-0.14 yrs+ 4/9 worst -0.91 streak 83
+top100 score=5 positions                                     n  1871 exp +0.70 win 13.4 avgW  12.7 avgL -1.17 pay 10.9 5R+  7.9% 10R+  4.6% big  93% h +1.08/+0.48 yrs+ 4/9 worst -0.82 streak 61
+top100 score=6 positions                                     n   276 exp +2.49 win 20.3 avgW  16.7 avgL -1.14 pay 14.6 5R+ 12.3% 10R+  9.1% big  94% h +4.10/+1.81 yrs+ 6/9 worst -0.98 streak 25
+top100 score>=5 positions                                    n  2002 exp +0.90 win 13.8 avgW  13.7 avgL -1.15 pay 11.9 5R+  8.2% 10R+  5.1% big  94% h +1.26/+0.70 yrs+ 5/9 worst -0.82 streak 63

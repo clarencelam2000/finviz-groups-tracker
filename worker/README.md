@@ -205,7 +205,9 @@ done
 
 Proxies Yahoo's public chart endpoint (`range=1y&interval=1d`, no key) because Yahoo sends no
 CORS header. Returns `{ symbol, bars: { d:[YYYY-MM-DD], o, h, l, c, v }, fetched_at }`, oldest
-first, exchange-local dates, null-close bars dropped (`barsFromChart`). Cached in the edge
+first, exchange-local dates, null-close bars dropped (`barsFromChart`) — except the last bar: after the
+close Yahoo leaves today's daily close null, so `lastBarClose` fills it from `meta.regularMarketPrice` when
+that is the same exchange date and inside the bar's high/low (BARS-LAST-CLOSE). Cached in the edge
 Cache API for `BARS_CACHE_SECONDS` (900); not KV, whose free plan allows 1,000 writes a day.
 Errors come back as HTTP 200 JSON like `/lookup`: `bad_symbol`, `ticker_not_found`,
 `rate_limited`, `upstream_unavailable`, `upstream_timeout`, `no_bars`. Share classes map to
@@ -223,6 +225,26 @@ and `splits: [{ d, ratio }]` lists what was applied (the PWA shows a grey note).
 > `curl "https://finviz-ticker-lookup.salmonbaby8.workers.dev/bars?t=SPY" | head -c 300`.
 > If it returns `rate_limited`/`upstream_unavailable`, the Lookup card shows "Price history
 > didn't load" + Retry and nothing else breaks (SPRINT LOOKUP-SETUP-LIVE).
+
+## `GET /ext?t=A,B,...` — premarket / live / after-hours reads (EXT-HOURS, 2026-12-16; EXT-GUARD, 2026-12-17)
+
+Up to `EXT_MAX_SYMBOLS` (12) symbols per call (deduped, sorted; more → `too_many_symbols`), each
+from Yahoo `range=1d&interval=5m&includePrePost=true` (`EXT_TIMEOUT_MS` 5 s each). Returns
+`{ quotes: { SYM: { date, session: pre|regular|post|closed, prevClose, regClose, pre, reg, post } | { error } }, fetched_at }`;
+`pre`/`reg`/`post` = `{ last, high, low, vol, time, chg }` (chg vs `prevClose` / `prevClose` / `regClose`, `vol` null since Yahoo
+reports 0 on extended bars). `regClose` = `regularMarketPrice` once the session has settled, else the
+last regular bar. `prevClose` = `regularMarketPrice` when that quote predates today's open (EXT-PREV:
+Yahoo's `chartPreviousClose` is then two sessions back), else `chartPreviousClose`. Overnight (from
+midnight ET Yahoo reports the next day's periods while the bars are the last session's) the periods
+are moved back to the last bar's day (EXT-OVERNIGHT). The 16:00 closing print is not an after-hours
+trade (EXT-CLOSE-PRINT). A symbol with no trades yet = empty read, not an error.
+
+**Guardrails (EXT-GUARD):** each symbol's answer is cached on its own for `EXT_CACHE_SECONDS` (180), so
+Yahoo sees at most one call per symbol per 3 minutes per Cloudflare location whatever the chunk mix,
+tabs or reloads. A Yahoo 429 writes a cooldown marker: for `EXT_COOLDOWN_SECONDS` (300) no call reaches
+Yahoo (`rate_limited`). At most `EXT_CONCURRENCY` (6) fetches in flight per call. Timeouts / 429 / 5xx are
+never cached; 403 / 999 (Yahoo's block answers) also start the cooldown. Responses are `no-store` (the per-symbol
+edge cache does the caching). Overnight shifts rebuild the day from `regularMarketTime` (EXT-DST). Each call logs `cache_hits` / `yahoo_calls`. Pure parser `extFromChart(payload, nowSec)`; tests `worker/test/ext.test.js`.
 
 ## Operational endpoints (TICKER-4 / Phase 5)
 
