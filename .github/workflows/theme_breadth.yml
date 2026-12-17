@@ -62,6 +62,7 @@ jobs:
           BACKFILL: ${{ inputs.backfill && '--backfill' || '' }}
         run: python scripts/theme_breadth.py $REFRESH $BACKFILL
       - name: Theme radar
+        id: radar
         # THEME-RADAR: per-basket counts of 3-day bursts, Leading/Lagging (50/150 EMA), 15%/10d
         # movers and volume surges → derived data/themes/radar_recent.json (~2,300 Yahoo chart
         # requests, spaced and backing off on 429/403, ≤ ~5 min) + the small radar_waves.json.
@@ -83,3 +84,22 @@ jobs:
           git diff --cached --quiet || git commit -m "data: industry breadth $(TZ=America/New_York date +%Y-%m-%d)"
           git pull --rebase
           git push
+      - uses: actions/setup-node@v4
+        if: steps.radar.outcome == 'success'
+        with:
+          node-version: '20'
+      - name: Scan alerts
+        id: scan_alerts
+        # SCAN-ALERTS (planning/scan-alerts.md): evaluates the owner's alerting saved Leaders scans on
+        # the radar file just pushed (the PWA's own screen code, extracted from docs/index.html) and
+        # posts the matches to the finviz-positions worker, which works out what's new and sends one
+        # combined push. Only after a successful radar run (a failed one kept yesterday's file).
+        # A rerun is harmless: the worker skips a radar date it already evaluated and stores with a
+        # compare-and-set, so two runs can't both push. No separate cron backstop; a manual
+        # workflow_dispatch reruns it. Never fails the job.
+        if: steps.radar.outcome == 'success'
+        continue-on-error: true
+        env:
+          POSITIONS_API: ${{ secrets.POSITIONS_WORKER_URL }}
+          POSITIONS_INGEST_TOKEN: ${{ secrets.POSITIONS_INGEST_TOKEN }}
+        run: node scripts/scan_alerts.js
