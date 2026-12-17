@@ -39,3 +39,15 @@ Status: PR open, safe to close once merged.
 - Engine exit cuts the tail (Top RS +0.06R vs +0.25R on a 50SMA close); the 20SMA rules are the cause.
 - Best rule: Top 20 RS + U&R prior low + 9/21EMA rising + stop ≤ 1 ATR: +0.53R (up or FTD), +0.61R (my_up), +0.75R (SPY FTD window). RSNHBP works only under some up-market rules.
 - Owner position (2026-12-17): tuning regimes is fine; no selection-bias vetoes. Next: ENGINE-20SMA-TAIL (owner), TOP-RS-UAR-READ, MARKET-STATE-FACTS.
+
+### 2026-12-17 (round 2, owner follow-up)
+
+- Ran the owner's exits/entries over 10 years (`knowledge/picks-sources/exits.py`, `cuts*.py`):
+  trim-then-9EMA exit +0.07R vs +0.53R (the 9EMA close costs it, trim/BE cost ~0.04R); U&R 9EMA
+  +0.71R but mostly 2020; 21EMA +0.15R; stop < 3% no better than ≤ 1 ATR; best cut = my_up AND
+  up-or-FTD +0.66R, halves +0.67/+0.66; engine in full (§ 5.4); 2021 = index up, leaders down.
+- New `knowledge/setup-ledger.md` (34 rows, definitions, replicate), retrospective
+  `knowledge/investigations/rs-alpha-retrospective-2026-12-17.md`, working-agreement §§ 9–12,
+  owner-question-patterns 12–16, CLAUDE.md pointer.
+- SPRINT: ENGINE-20SMA-TAIL exact change spec (owner decision), SETUP-LEDGER-BACKFILL (backlog),
+  MARKET-BREADTH-GATE, TOP-RS-UAR9-READ; TOP-RS-UAR-READ + MARKET-STATE-FACTS being built.

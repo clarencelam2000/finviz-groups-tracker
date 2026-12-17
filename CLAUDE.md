@@ -735,6 +735,13 @@ buckets", "this might just be momentum", publication vocabulary, and elevating a
 the owner does not trade. Re-proposing any of them wastes a round. The owner is a
 momentum swing trader; the standard is whether an analysis changes where money goes.
 
+**Tuning is the job (owner, 2026-12-17):** finding the market conditions, entries, stops and
+exits to trade a list in is wanted. Tune openly; read the 2017–21 / 2022–26 halves and the years as
+a check, not a veto; never park a result as "candidate until you answer". Every tested setup goes
+in **`knowledge/setup-ledger.md`** (one table, definitions, how to rerun). Lists (RS rank, RS-line
+highs) are where to look; entries (U&R, prior-day-high break) are when to buy. Why RS finally
+showed alpha: `knowledge/investigations/rs-alpha-retrospective-2026-12-17.md`.
+
 That doc also carries the **playbook**: "does bucket X earn its place?" is one command —
 `python3 scripts/analyze_signals.py --compare` scores every selection rule head-to-head on
 identical dates. Always include a single-variable top-N baseline and always split by regime

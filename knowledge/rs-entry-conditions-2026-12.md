@@ -77,7 +77,8 @@ Each rule is read at the close before entry, on SPY and QQQ:
 `tune_results.csv` keeps cells with ≥ 1,000 trades, so the ftd (SPY) and "neither" rows are not in it; they come from the full run of `tune.py`.
 
 - By year (my_up): 2018 −0.54, 2019 +0.88, 2020 +2.45, 2021 −0.89, 2022 −0.88, 2023 +0.76,
-  2024 +0.51, 2025 +2.34, 2026 +0.32. Losing years are the chop and bear years. The best 5
+  2024 +0.51, 2025 +2.34, 2026 +0.32. Losing years: 2018 (chop, −6%), 2022 (bear), and 2021, which
+  was NOT an index bear (SPY +27%, uptrend 72% of sessions) but a bear in growth leaders (see § 5.6). The best 5
   months give ~90% of the total R: it is a tail-capture edge.
 - With the same filters on every gated stock: +0.02. The RS rank is the edge, and the filters
   sharpen it.
@@ -104,9 +105,127 @@ The best cell above wins 12% of trades, loses −1.19R on average (gaps and slip
 winners that run. The engine's 20SMA rules turn that shape into a higher win rate with small
 winners.
 
+## 5. Round 2 (2026-12-17): owner exits, 9EMA/21EMA entries, % stop cap, engine in full
+
+Owner asks: try trim 10–20% at +3R to +5R, stop to breakeven, sell the rest on the first close
+under the 9EMA; only enter when the stop is < 3% away; replace U&R of the prior low with U&R of
+the 9EMA and of the 21EMA; try entry × exit combinations; give everything on the engine.
+Scripts: `knowledge/picks-sources/exits.py` (154,697 triggers on the RS lists + a 3% random
+control, R under 86 exit variants) and `cuts.py`/`cuts2.py`/`cuts3.py`; results in
+`grid_entry_exit.csv`, `grid_owner_exit.csv`, `grid_caps.csv`, `grid_both.csv`, `cuts.json`.
+Every row is also in `knowledge/setup-ledger.md`.
+
+### 5.1 The owner's trim-then-9EMA exit
+
+Top 20 RS, U&R prior low, 9/21 rising, stop ≤ 1 ATR, up-or-FTD market (2,406 trades):
+
+| Exit | R/trade | Win % | Avg win | Avg loss | 10R+ | Median hold of 10R+ trades |
+|---|---|---|---|---|---|---|
+| close < 50SMA | **+0.53** | 12.1 | 13.1 | −1.20 | 4.2% | 67 sessions |
+| trim 10% at +5R, BE, rest close < 50SMA | +0.49 | 18.1 | 8.2 | −1.21 | 4.0% | |
+| trim 10% at +3R, BE, rest close < 50SMA | +0.47 | 24.8 | 5.5 | −1.20 | 3.5% | |
+| trim 20% at +3R, BE, rest close < 21EMA | +0.25 | 26.1 | 4.4 | −1.21 | 3.2% | |
+| trim 10% at +5R, BE, rest close < 9EMA | +0.12 | 18.5 | 6.0 | −1.21 | 3.1% | |
+| **trim 20% at +3R, BE, rest close < 9EMA** (as asked) | **+0.07** | 26.4 | 3.7 | −1.21 | 2.1% | 14 sessions |
+| close < 9EMA from day 1 | +0.09 | 22.4 | 4.2 | −1.09 | 2.6% | |
+
+- The trim and the breakeven cost little (+0.53 → +0.47–0.49). **The 9EMA close is what costs**:
+  the 102 trades that made 10R+ with the 50SMA exit averaged +30.8R (median +22R) held a median
+  67 sessions; the 9EMA exit sold the same trades at +9.8R after a median 14 sessions.
+- 26% of trades reach +3R. Every combination of 3/4/5R × 10/20% × (pre-trim exit stop, 50SMA,
+  21EMA, 9EMA) × (post-trim exit 9EMA, 21EMA, 50SMA) is in `grid_owner_exit.csv`: with a 9EMA
+  remainder all 24 are +0.07 to +0.12; with a 50SMA remainder all 24 are +0.37 to +0.49.
+- The 9EMA exit does help one entry: **U&R of the 50SMA** (+0.19 with close < 9EMA vs −0.21 with
+  close < 50SMA). A bounce off the 50 that isn't sold early often fails back through it.
+
+### 5.2 Entries: prior low vs 9EMA vs 21EMA (same filters, close < 50SMA exit)
+
+| Entry | any market | up or FTD | my_up AND up-or-FTD | 2017–21 / 2022–26 (up or FTD) |
+|---|---|---|---|---|
+| U&R prior low | +0.41 (3,370) | +0.53 (2,406) | **+0.66 (2,002)** | +0.53 / +0.53 |
+| U&R 9EMA | +0.54 (2,928) | +0.71 (2,001) | +0.87 (1,666) | **+1.41 / +0.09** |
+| U&R 10EMA | +0.36 | +0.35 | +0.48 | +0.87 / −0.07 |
+| U&R 21EMA | +0.22 (1,439) | +0.15 (925) | +0.32 (740) | +0.35 / −0.02 |
+| U&R 50SMA | −0.04 | −0.21 | −0.24 | −0.14 / −0.28 |
+| prior-day-high break | +0.12 | +0.22 | +0.30 | +0.52 / −0.06 |
+
+- U&R of the 9EMA has the highest average but most of it is 2020: by year (my_up AND up-or-FTD)
+  2018 −0.76, 2019 +0.83, **2020 +7.13**, 2021 −1.00, 2022 −0.97, 2023 −0.13, 2024 +0.05,
+  2025 +2.15, 2026 −0.74. U&R of the prior low by year: −0.48, +0.90, +2.54, −0.89, −0.87,
+  +0.91, +0.42, +2.14, +0.58. **Prior low is the steadier entry; 9EMA is the bigger-tail one.**
+- U&R of the 21EMA is weaker than both at every market rule, with a heavier average loss (−1.29R).
+
+### 5.3 Stop under 3% of price vs under 1 ATR
+
+U&R prior low, 9/21 rising, close < 50SMA:
+
+| Stop rule | any | up or FTD | my_up |
+|---|---|---|---|
+| none | +0.40 (3,965) | +0.48 (2,789) | +0.56 |
+| ≤ 1 ATR | +0.41 (3,370) | **+0.53** (2,406) | **+0.61** |
+| ≤ 0.5 ATR | +0.28 | +0.39 | +0.44 |
+| < 5% | +0.32 | +0.42 | +0.48 |
+| < 3% | +0.34 (1,923) | +0.48 (1,434) | +0.54 |
+| < 2% | +0.28 | +0.40 | +0.57 |
+| < 3% and ≤ 1 ATR | +0.31 | +0.44 | +0.49 |
+
+- The 3% cap drops 40% of the trades and slightly lowers R per trade. For the 9EMA entry it costs
+  more (+0.71 → +0.44) and for the 21EMA entry it turns negative (+0.15 → −0.27): Top RS names are
+  volatile (median ATR ≈ 5% of price), so a 3% stop mostly keeps the quiet days, not the good ones.
+- The median stop on this rule is 0.48 ATR = 2.6% of price, so most trades already meet 3%.
+- R is per unit of risk, so a tighter stop with the same R means a bigger position for the same
+  dollar risk. The 3% rule is a sizing comfort, not an edge, on this data.
+
+### 5.4 The engine in full
+
+Top 20 RS, every trigger (31,206 trades; median stop 0.72 ATR = 3.8% of price):
+
+| Engine variant | R/trade | Win % | Avg win | Avg loss | 10R+ | Mean hold | How trades end |
+|---|---|---|---|---|---|---|---|
+| live engine | +0.07 | 23.1 | 2.9 | −0.78 | 1.5% | 5.1 | stop 33%, breakeven 32%, 20SMA trail 21%, 2 closes < 20SMA 5%, entry-day stop 7% |
+| no breakeven | +0.10 | 26.5 | 3.0 | −0.93 | 1.8% | 5.9 | |
+| no 2-closes rule | +0.15 | 23.1 | 3.2 | −0.78 | 1.6% | 6.0 | |
+| no 20SMA trail | +0.08 | 14.6 | 5.0 | −0.75 | 1.9% | 6.2 | 2-closes rule takes 16% |
+| **no 20SMA rules** | **+0.19** | 12.6 | **6.8** | −0.75 | 2.1% | 8.3 | stop 44%, breakeven 35%, 50SMA trail 12% |
+| no 20SMA rules, no breakeven | +0.25 | 18.6 | 6.2 | −1.11 | 2.8% | 11.3 | |
+| close < 50SMA only | +0.28 | 16.0 | 7.5 | −1.10 | 3.0% | 12.1 | |
+
+Same on the best entry (U&R prior low, 9/21 rising, stop ≤ 1 ATR, up or FTD, 2,406 trades; median
+stop 0.48 ATR = 2.6%): live engine +0.26 (avg win 5.7R), no 2-closes +0.37, no 20SMA trail +0.28,
+**no 20SMA rules +0.38 (avg win 11.4R)**, also no breakeven +0.51, 50SMA close +0.53.
+
+Where the 6.4–6.8R average win comes from: the engine sells winners on the 20SMA before the
+50SMA ever rises above entry. Of the 1,264 Top RS trades that make 5R+ without the 20SMA rules,
+the live engine sold 67% on 2 closes below the 20SMA and 28% on the 20SMA trail, after a median
+28 sessions instead of 58, for an average +10.6R instead of their full run. The 3-ATR drop and
+the trims almost never fire on these trades (< 1%), so they cost nothing.
+
+Breakeven at +1R costs too once the 20SMA rules are gone (+0.38 → +0.51 on the best entry): 36%
+of trades end at breakeven, and some of those would have gone on to run. It also cuts the average
+loss from −1.21R to −0.84R. It's the owner's rule (NVT, issue #335), so this is a choice, not a fix.
+
+### 5.5 my_up vs up-or-FTD
+
+They agree on 81% of sessions: both true 62%, my_up only 6.5%, up-or-FTD only 9.7%, neither 22%.
+Best rule (U&R prior low …) by segment: both true **+0.66 (2,002 trades, halves +0.67 / +0.66)**,
+my_up only +0.12 (208), up-or-FTD only −0.12 (404), neither +0.12 (756). So my_up scores higher
+because it leaves out the 404 up-or-FTD-only trades. Those are mostly FTD windows and uptrend days
+in one index while SPY or QQQ is still under its 50SMA. Using both rules together is the best cut.
+
+### 5.6 2021
+
+SPY +27%, QQQ +27%, SPY in the owner's uptrend 72% of sessions, my_up 77%. The best rule still lost
+−0.89R/trade, positive only in May. 2021 was an index uptrend with growth leaders falling under it
+(the speculative growth names peaked in February 2021). An index-only market filter can't see
+that. Follow-up `MARKET-BREADTH-GATE`: test a gate on the radar's market-wide trend-template count
+(the Today leaders count) next to the index rules.
+
 ## Follow-ups (SPRINT)
 
-- ENGINE-20SMA-TAIL: owner decision on the engine's 20SMA trail and two-closes rule.
+- ENGINE-20SMA-TAIL: owner decision on the engine's 20SMA trail and two-closes rule. Exact change
+  options in SPRINT § ENGINE-20SMA-TAIL.
+- MARKET-BREADTH-GATE: test a breadth gate (market-wide trend-template count) for years like 2021.
+- SETUP-LEDGER-BACKFILL: bring earlier studies into `knowledge/setup-ledger.md`.
 - TOP-RS-UAR-READ: show on Morning / Picks when a Top RS name triggers U&R of the prior low with
   its 9/21EMA rising and stop ≤ 1 ATR (the Morning read already has prior-low reclaim).
 - MARKET-STATE-FACTS: show the FTD state (date, rally low, sessions in) and the owner's uptrend
