@@ -106,3 +106,25 @@ Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
   cut winners; last-100 throttle halves drawdown for 11% of R; first 21EMA pullback after 3+ ATR +1.44R.
   SPRINT: TOP-RS-SCORE (owner decision), FIRST-PULLBACK-21, WEBSTER-STATE-FACTS, LAB-TAB.
 - Next: after merge check tonight's picks run prints `trend_latest.json: N tickers` and rows show the chip.
+
+### 2026-12-17 (round 4 app: checklist chip, market reminders, Lab v2)
+- **TOP-RS-SCORE building (owner yes: make it look good, more detail expanded).** `trend_read` gains `adr20_pct`,
+  `ext21_atr`/`ext9_atr`, `stop_pct`, `uar_e9/e10/e21/s50`, `uar_any`, `peak21_atr20`, `first21`; `collect_picks`
+  writes `top_rs_days20` per Top RS ticker (`top_rs_days_in_window`, history via `picks_store` only). PWA `topRsChecks()`
+  (+ `TOP_RS_CHECK_*`), "✓ 5/6 checks" pill with dots on Top RS rows, Checklist block in the expanded card, link →
+  Lab `checklist`. Crowded = more than 2 Top RS rows in the industry in today's rows (client-side, the row itself counted).
+  Guide `top_rs_checks`.
+- **MARKET-REMINDERS building (owner ask).** `market_state.json` adds per index `above_sma50`/`sma50` and `webster`
+  ({state, day, ftd_date, line, rally_low}, `webster_states` = port of `knowledge/picks-sources/lab.py` `webster`,
+  checked identical to the reference on live SPY/QQQ bars) and top-level `groups` {my_up, up_or_ftd, segment,
+  webster_trouble_both}. PWA `marketReminderHtml` on Picks, Morning, the I-took-it sheets and Today (detail),
+  link → Lab `market`. Amber left border only for ftd_only / neither / both Webster trouble. Guide `market_reminder`.
+  Live check 2026-12-16 bars: QQQ webster ftd (FTD Dec 16, line 627.83), SPY rally day 17; groups segment ftd_only.
+- **Lab v2**: schema 2 renderer (inline markup, callout, kpis, bar chart with optional second series, tone/bold table,
+  examples, `openLab`, section ids); `check_lab_shape` validates it. lab.json content is left to the main session.
+- Release folded into 2026.12.17.6, cache v180. Tests: `test_trend_read`, `test_top_rs_days`, `test_market_state`,
+  `test_validate_data`, `test_pwa_checklist_reminders_lab` (Node), `test_pwa_top_rs_checklist_lab` (Playwright).
+- Unsure: (1) `first21` takes the LATEST bar at the 20-bar peak; (2) `labels2` is read as the two legend names;
+  (3) the stop check is n/a for a missing trend read too, so "n/5" can also mean "no stop data";
+  (4) up_only/both labels in `MARKET_SEGMENT_LABEL` are my wording.
+- Follow-ups tracked in SPRINT: MARKET-REMINDERS (building), TOP-RS-SCORE (building).
