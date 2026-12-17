@@ -14,3 +14,5 @@
 **Not verified locally:** browser tests and the smoke run (no Chromium in this container); CI `playwright-test` and `pwa_smoke.yml` cover them.
 
 **Next:** SCAN-ALERTS after his yes on migration 0008 (`planning/scan-alerts.md`); SCREEN-MORE ideas on SPRINT.
+
+**Review + CI (PR 591):** reviewer subagent found nothing serious; fixed its 4 small points (radar-date note on Picks, unit change clears bounds, own-key checks on saved prefs, junk template → 8). CI: two fixes (scan code moved below `openThemesView` so the radar tests' code grab stays window-free; screen inputs call `window.<fn>` for the inline-handler guard). All checks green incl. browser shards and smoke. Tier: owner.
