@@ -61,10 +61,19 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 32 | Top 20 RS (any setup, no filters) | every trigger | — | none | close < 50SMA | any | 31,206 | +0.28 | 16.0 | 7.5 | −1.10 | 3.0% | +0.37 / +0.20 | [b] |
 | 33 | Top 20 RS (any setup, no filters) | every trigger | — | none | engine (live) | any | 31,206 | +0.07 | 23.1 | 2.9 | −0.78 | 1.5% | +0.16 / +0.01 | [b] |
 | 34 | Gated universe (no RS) | every trigger | — | none | close < 50SMA | any | 1,170,929 | −0.04 | 15.9 | 5.7 | −1.11 | 2.4% | +0.01 / −0.08 | [a] |
+| 35 | Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 6,110 | +0.61 | 11.1 | 15.2 | — | 3.9% | +1.05 / +0.23 | [c] |
+| 36 | Top 20 RS, **RS rating ≥ 98** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 4,087 | +1.00 | 11.8 | 17.5 | — | 4.7% | +2.04 / +0.38 | [c] |
+| 37 | Top 20 RS, RS rating < 98 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 2,023 | −0.19 | 9.6 | 9.5 | — | 2.4% | −0.14 / −0.27 | [c] |
+| 38 | Top 20 RS, **$ volume ≥ $125M/day** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 2,447 | +1.55 | 14.3 | 18.1 | — | 5.9% | +3.03 / +0.54 | [c] |
+| 39 | Top 20 RS, $ volume < $125M/day | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 3,663 | −0.02 | 9.0 | 12.0 | — | 2.6% | −0.04 / −0.00 | [c] |
+| 40 | Top 20 RS, not crowded (≤ 2 list names in its industry) & not stale (< 17 of last 20 days on the list) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 4,216 | +0.99 | 12.6 | 16.3 | — | 4.9% | +1.41 / +0.63 | [c] |
+| 41 | Top 20 RS, universe % above 50SMA up ≥ 10pp in 10 sessions | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 2,144 | +1.09 | 12.5 | 17.2 | — | 5.2% | +1.59 / +0.74 | [c] |
+| 42 | Top 20 RS, RS ≥ 98 & $vol ≥ $125M & ≥ 0.45 ATR over 21EMA & stop ≥ 1.5% ("refined") | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 1,256 | +2.23 | 16.0 | 20.0 | — | 6.6% | +5.69 / +0.55 | [c] |
+| 43 | same as 42 | U&R prior low | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | my_up AND up-or-FTD | 425 | +1.55 | 16.5 | 15.2 | — | 6.6% | +3.22 / +0.83 | [c] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
-`grid_*.csv`, `cuts.json`). "—" = not pulled for that row yet; the CSVs have it.
+`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). "—" = not pulled for that row yet; the CSVs have it.
 
 ## Definitions
 

@@ -2530,7 +2530,7 @@
       const dd = r.drawdown_pct == null ? null : Math.abs(r.drawdown_pct).toFixed(1);
       const below = dd === null ? '' : (Number(dd) === 0 ? 'at the 52-week closing high' : `${dd}% below the 52-week closing high`);
       let ft;
-      if (r.state === 'ftd') ft = `day ${r.ftd_day} of ${(state.marketState && state.marketState.ftd && state.marketState.ftd.window) || 40} (${mon(r.ftd_date)})`;
+      if (r.state === 'ftd') ft = `${mon(r.ftd_date)} (session ${r.ftd_day} of its ${(state.marketState && state.marketState.ftd && state.marketState.ftd.window) || 40}-session window)`;
       else if (r.state === 'correction') ft = `in correction${dd === null ? '' : `, ${dd}% below the high`}, no follow-through yet`;
       else if (r.state === 'post') ft = `window ended (follow-through ${mon(r.ftd_date)})`;
       else ft = `none${below ? ` · ${below}` : ''}`;
