@@ -893,14 +893,19 @@ The `brief` task writes five labelled bullets (Tape, Participation, Leadership, 
 
 ### PWA smoke check (`scripts/dev/pwa_smoke.js`, DEV-SMOKE)
 
-Opens the app on a phone viewport (live by default, or a URL you pass such as a local `docs/` server), skips the first-visit intro, clicks every tab, and prints per tab: console errors, `NaN`/`undefined`/`Invalid Date` in the text, sideways overflow, plus every failed or 4xx request. It saves a screenshot per tab and exits 1 on any problem. Needs Node Playwright (pre-installed in cloud sessions).
+Opens the app on a phone viewport (live by default, or a URL you pass such as a local `docs/` server), skips the first-visit intro, clicks every tab **and every sub-view inside it** (Themes → Participation/Ranks/Leaders/ETFs, Momentum → Rotation, Strength → All Green/Map, vs Mkt → Leading-Lagging/Map), then runs real Lookup searches (DEV-SMOKE-DEEP, 2026-12-16: 11 → 23 surfaces), and prints per surface: console errors, `NaN`/`undefined`/`Invalid Date` in the text, sideways overflow, plus every failed or 4xx request. It saves a screenshot per surface plus `OUT_DIR/index.html` (a contact sheet of all of them) and exits 1 on any problem. Tap targets under 24px and unlabeled buttons are printed as accessibility warnings; they never fail the run. Needs Node Playwright (pre-installed in cloud sessions).
 
 | Parameter | Default | What it controls |
 |-----------|---------|-----------------|
 | `DEFAULT_URL` | live GitHub Pages URL | Page opened when no URL argument is given |
 | `DEVICE` | `iPhone 13` | Playwright device preset (viewport, touch, user agent) |
 | `TAB_SETTLE_MS` | `1500` | Wait after each tab click before reading the page; raise it if slow tabs show as empty |
-| `OUT_DIR` (env) | `/tmp/pwa_smoke` | Where the per-tab screenshots go |
+| `OUT_DIR` (env) | `/tmp/pwa_smoke` | Where the screenshots and `index.html` contact sheet go |
+| `VIEW_SELECTOR` | `button[data-view], button[data-mview], button[data-tview]` | Sub-view switch buttons clicked inside each tab; a new switch using another attribute needs adding here |
+| `LOOKUP_QUERIES` | `NVDA`, `Semiconductors`, `Energy` | Lookup searches run after the tabs (one stock, one industry, one sector); a search that renders nothing is a problem |
+| `LOOKUP_SETTLE_MS` | `3000` | Wait after each Lookup search (the stock card fetches daily bars from the worker) |
+| `TAP_MIN_PX` | `24` | Tap targets smaller than this are listed as warnings (WCAG 2.2 AA minimum); never fails |
+| `SMOKE_DEEP` (env) | `1` | `0` = top-level tabs only (the pre-2026-12-16 behaviour) |
 | `SMOKE_REQUESTS_FAIL` (env) | `1` | `0` = failed/4xx requests are printed but don't fail the run (CI uses `0` so a missing data file or CDN blip doesn't block a code PR) |
 
 Enforced by `.github/workflows/pwa_smoke.yml`: on every PR touching `docs/` (the PR's code on localhost, blocks the merge) and on the live app after every `docs/` push to the default branch plus each weekday evening after the EOD data commits (a failure emails like any failed workflow; SMOKE-TRIGGER: `workflow_run` on the GitHub-managed Pages workflow never fires). Screenshots are uploaded as a run artifact. The `pwa-check` skill (`.claude/skills/pwa-check/`) tells Claude Code when to run it and how to read it.
