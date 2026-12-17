@@ -117,7 +117,7 @@ def fetch_close_sparks(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DE
 
 
 def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DELAY_S,
-                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES, rmvp=None):
+                      max_consecutive_failures=YAHOO_MAX_CONSECUTIVE_FAILURES, rmvp=None, trend=None):
     """One Yahoo request per ticker → ({ticker: close_spark}, {ticker: atrp_stats or None}).
 
     `fetch(sym)` is injectable so tests never touch the network. A ticker that fetched
@@ -126,6 +126,7 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
 
     `rmvp`: optional dict filled in place with {ticker: rmvp_read() or None} from the same
     payload (RMVP-PICKS). Kept as an out-parameter so the 2-tuple return stays as it was.
+    `trend`: same pattern for trend_read() (TREND-PICKS: EMA9/21 rising, prior-low U&R, stop in ATR).
     """
     sparks, atrp = {}, {}
     consecutive = 0
@@ -166,11 +167,21 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
                 except Exception as exc:
                     print(f"  [warn] rmvp read failed for {t}: {exc}")
                     rmvp[t] = None
+            if trend is not None:
+                # Own guard: a trend-read error must not touch close_spark, ATRP or RMVP.
+                try:
+                    trend[t] = trend_read(bars, date_str) if bars else None
+                except Exception as exc:
+                    print(f"  [warn] trend read failed for {t}: {exc}")
+                    trend[t] = None
         if delay_s and i < len(unique) - 1:
             time.sleep(delay_s)
     if rmvp is not None:
         for t in unique:
             rmvp.setdefault(t, None)
+    if trend is not None:
+        for t in unique:
+            trend.setdefault(t, None)
     if consecutive >= max_consecutive_failures:
         print(f"::warning::close_spark: gave up after {max_consecutive_failures} consecutive "
               f"Yahoo failures — burst penalty and ATRP read inactive for the remaining tickers today")
@@ -180,6 +191,9 @@ def fetch_price_reads(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DEL
     if rmvp is not None:
         print(f"  rmvp: {sum(1 for v in rmvp.values() if v is not None)}/{len(unique)} tickers read, "
               f"{sum(1 for v in rmvp.values() if v)} with a live pivot")
+    if trend is not None:
+        print(f"  trend: {sum(1 for v in trend.values() if v)}/{len(unique)} tickers read, "
+              f"{sum(1 for v in trend.values() if v and v['uar_pdl'])} with a prior-low U&R today")
     return sparks, atrp
 
 
@@ -379,6 +393,87 @@ def write_rmvp_json(path, date_str, reads, generated_at=None):
         "date": date_str,
         "generated_at": generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "max_levels": _rmvp.RMVP_MAX_LEVELS,
+        "tickers": {t: v for t, v in sorted(reads.items()) if v is not None},
+    }
+    Path(path).write_text(json.dumps(doc, separators=(",", ":")) + "\n")
+    return len(doc["tickers"])
+
+
+# ---------------------------------------------------------------------------
+# Trend / U&R facts per pick (TREND-PICKS, 2026-12-17)
+# ---------------------------------------------------------------------------
+# The entry conditions the owner studied for Top-RS names (undercut & rally of the prior day's
+# low, 9/21 EMAs rising, stop = the day's low within N ATR), as plain per-ticker FACTS from the
+# same 1y Yahoo pull as ATRP/RMVP — no extra request. Written to the DERIVED file
+# data/picks/trend_latest.json (overwritten every EOD picks run; no picks.csv column). The PWA
+# shows them on Top-RS rows only, as facts with no verdict colour. Knowledge:
+# knowledge/ (RS entry-conditions study, 2026-12).
+#
+# TREND_EMA_FAST — fast EMA span (the owner's 9EMA). Recursive, alpha = 2/(span+1), seeded with
+#   the first close (pandas ewm(adjust=False)).
+# TREND_EMA_SLOW — slow EMA span (the owner's 21EMA; same as EMA21_SPAN).
+# TREND_RISING_LOOKBACK — an EMA is "rising" when its last value is above its value this many
+#   sessions earlier (5 = one trading week).
+# TREND_MIN_BARS — fewer bars than this → no read (same seeding-error floor as EMA_MIN_BARS).
+# TREND_JSON_NAME — file name under data/picks/ that the PWA reads.
+TREND_EMA_FAST = 9
+TREND_EMA_SLOW = 21
+TREND_RISING_LOOKBACK = 5
+TREND_MIN_BARS = 63
+TREND_JSON_NAME = "trend_latest.json"
+
+
+def ema_series(closes, span):
+    """PURE. Recursive EMA aligned to `closes` (alpha = 2/(span+1), seeded with the first close)."""
+    alpha = 2.0 / (span + 1)
+    out = []
+    ema = None
+    for c in closes:
+        ema = float(c) if ema is None else alpha * float(c) + (1 - alpha) * ema
+        out.append(ema)
+    return out
+
+
+def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
+               lookback=TREND_RISING_LOOKBACK, min_bars=TREND_MIN_BARS):
+    """PURE. OHLC bars [(d, h, l, c), ...] ending ON `date_str` → trend / U&R facts, or None
+    when the last bar isn't `date_str` (stale) or there are fewer than `min_bars` bars.
+
+    Returns {e9, e9_up, e21, e21_up, atr, low, close, prior_low, uar_pdl, stop_atr}:
+      e9/e21     = EMA(fast)/EMA(slow) at the last bar; *_up = above its value `lookback` sessions earlier
+      atr        = Wilder ATR(14) (same as ATRP)
+      prior_low  = the previous bar's low
+      uar_pdl    = undercut & rally of the prior low: last low < prior_low and last close > prior_low
+      stop_atr   = (close - low) / atr, 2 dp — the distance to a stop at the day's low, in ATR
+    Key names are fixed (e9/e21) even if the spans are retuned."""
+    if not bars or bars[-1][0] != date_str or len(bars) < max(min_bars, lookback + 2):
+        return None
+    closes = [b[3] for b in bars]
+    ef, es = ema_series(closes, fast), ema_series(closes, slow)
+    atr = atr_wilder(bars)[-1]
+    if atr is None or atr <= 0:
+        return None
+    _, _, low, close = bars[-1]
+    prior_low = bars[-2][2]
+    return {
+        "e9": round(ef[-1], 4), "e9_up": bool(ef[-1] > ef[-1 - lookback]),
+        "e21": round(es[-1], 4), "e21_up": bool(es[-1] > es[-1 - lookback]),
+        "atr": round(atr, 4), "low": round(low, 4), "close": round(close, 4),
+        "prior_low": round(prior_low, 4),
+        "uar_pdl": bool(low < prior_low and close > prior_low),
+        "stop_atr": round((close - low) / atr, 2),
+    }
+
+
+def write_trend_json(path, date_str, reads, generated_at=None):
+    """Write the derived trend artifact (overwrites). Tickers with no read (None) are omitted.
+    Returns the number of tickers written."""
+    from pathlib import Path
+    doc = {
+        "date": date_str,
+        "generated_at": generated_at or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "ema_fast": TREND_EMA_FAST, "ema_slow": TREND_EMA_SLOW,
+        "rising_lookback": TREND_RISING_LOOKBACK,
         "tickers": {t: v for t, v in sorted(reads.items()) if v is not None},
     }
     Path(path).write_text(json.dumps(doc, separators=(",", ":")) + "\n")

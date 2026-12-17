@@ -107,7 +107,8 @@ data/
   picks/
     history/picks_YYYY-MM.csv # append-only picks history, ONE FILE PER MONTH (PICKS-CSV-SIZE #455); read/write only via scripts/picks_store.py
     picks_latest.csv          # max-date slice of the history — what the PWA reads
-    atrp_latest.json / rmvp_latest.json  # DERIVED each EOD picks run: ATRP facts / live RMVP pivots per ticker (same Yahoo pull)
+    atrp_latest.json / rmvp_latest.json / trend_latest.json  # DERIVED each EOD picks run: ATRP facts / live RMVP pivots / trend+U&R facts (EMA9/21 rising, prior-low U&R, stop in ATR; TREND-PICKS, `TREND_*` in price_history.py) per ticker (same Yahoo pull)
+    market_state.json         # DERIVED each EOD picks run (`scripts/market_state.py`, MARKET-STATE; `MS_*`/`FTD_*` constants): SPY/QQQ uptrend facts + follow-through-day state; Today line
     display_methodology.json  # versioned display/scoring constants for Picks (All/Focus); see § Picks pipeline
     ariel_match_config.json   # documentation-only Ariel-match constants; no anti-drift guard (see § Picks pipeline)
     eval/group_scores.csv     # DERIVED (rebuilt daily, not append-only): picks alpha scoreboard; see scripts/evaluate_picks.py
