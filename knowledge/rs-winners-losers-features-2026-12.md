@@ -54,8 +54,10 @@ sets them apart, and find out why 2021 lost money all year. Entries are listed i
   - whether the best and worst quintiles agree in the 2017–21 and 2022–26 halves.
 - **Combinations** (`feat2.py` → `feat2_out.txt`). Each cut was scored three ways: in any
   market, in "both", and in up-or-FTD.
+- **Cutoffs** ($125M, RS 98, 0.45 ATR, 1.5%) were read off these same 10 years' quintiles; the halves columns are the check.
+- **Bases:** "any market" = 10,799 trades; "both" (my_up AND up-or-FTD) = 6,110.
 - **Reruns.** The scripts read the 10-year cache and pickles from the session scratchpad.
-  Run `fetch10y.py` first, then `exits.py`, then `feat.py`.
+  The scripts set `OUT` to a scratch folder: point it at your own. Run `fetch10y.py` first, then `exits.py`, then `feat.py`.
 
 ## Feature quintiles (best rule, "both" market, 6,110 trades)
 
@@ -124,7 +126,7 @@ How to read it:
 | 2018 | 1,013 | −0.67 | 10 | 4.0 | 5% | 1% | $56M | 63% |
 | 2019 | 1,428 | +0.47 | 12 | 12.1 | 9% | 4% | $64M | 63% |
 | 2020 | 1,081 | +3.07 | 22 | 18.8 | 14% | 8% | $201M | 111% |
-| **2021** | 1,119 | **−0.62** | **10** | **4.0** | 5% | 1% | **$56M** | 115% | |
+| **2021** | 1,119 | **−0.62** | **10** | **4.0** | 5% | 1% | **$56M** | 115% |
 | 2022 | 1,467 | −0.46 | 11 | 5.3 | 5% | 2% | $70M | 72% |
 | 2023 | 1,258 | +0.35 | 9 | 16.3 | 6% | 3% | $54M | 85% |
 | 2024 | 1,020 | +0.75 | 13 | 13.7 | 11% | 5% | $113M | 108% |
@@ -144,7 +146,7 @@ How to read it:
     −1.39, internet retail −1.35.
   - The list leaned to thinly traded names (median $56M a day vs $201M in 2020).
 - **Month by month:** 10 of 12 months were negative.
-  - The two flat or positive months: May +0.10, Sep +0.37.
+  - The flat or positive months: May +0.10, Sep +0.37, Oct −0.03.
   - Breadth at entry (median % of the universe above its 50SMA) fell from 79% in January to 35% in December, while SPY rose
     27%. It was a narrow, rotating tape: megacaps carried the index while the momentum names
     that made the RS list kept failing after their first leg.
