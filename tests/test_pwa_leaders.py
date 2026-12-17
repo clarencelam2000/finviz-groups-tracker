@@ -26,6 +26,7 @@ const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
 const fns = eval('const LEADERS_MIN_NAMES = 5;' + grab('    const TT_CRITERIA = ', '    const LEADERS_TT_CHOICES')
   + grab('    function radarName(', '    // "How the theme unfolds"')
+  + grab('    // ── SCREEN core', '    // ── end SCREEN core')
   + grab('    function leaderPass(', '    function loadLeadersPrefs(')
   + grab('    function leaderCriteriaCounts(', '    function leaderTemplateHtml(')
   + ';({leaderPass, leaderSeriesKey, leaderGroups, leaderSort, leaderMarketSeries, radarMemberIndex, leaderCriteriaCounts, leaderMissed})');
@@ -174,7 +175,8 @@ def test_leaders_view_renders_screens_and_opens_radar(static_server):
         assert "3 pass the trend template" in page.inner_text(".leader-market")
         assert "3 of 5 stocks pass" in page.inner_text(".leader-count")
         # tighten: RS ≥ 90 leaves AAA and DDD; history column goes away
-        page.click(".leader-choice[data-key='rsMin'][data-v='90']")
+        page.fill(".leader-num[data-key='rsMin']", "90")
+        page.dispatch_event(".leader-num[data-key='rsMin']", "change")
         assert page.inner_text(".leader-row[data-name='Semis']").count("▲") == 0
         assert "AAA" in page.inner_text(".leader-row[data-name='Semis']")
         assert "BBB" not in page.inner_text(".leader-row[data-name='Semis']")
