@@ -12940,10 +12940,10 @@
     // ── Extended hours (EXT-HOURS, 2026-12-16) ───────────────────────────────────────────────
     // Premarket / after-hours reads from the ticker-lookup worker's GET /ext (Yahoo 1-day 5-min
     // chart with pre/post bars, 04:00–20:00 ET; the worker caches each chunk EXT_CACHE_SECONDS).
-    // EXT_CHUNK — tickers per /ext call; must equal the worker's EXT_MAX_SYMBOLS (20).
+    // EXT_CHUNK — tickers per /ext call; must equal the worker's EXT_MAX_SYMBOLS (12).
     // EXT_REFRESH_MS — a ticker's read is refetched after this long. EXT_CHIP_MIN_PCT — Focus row
     // chip shows only when |move| ≥ this (the levels sheet shows every value). Display only.
-    const EXT_CHUNK = 20;
+    const EXT_CHUNK = 12;
     const EXT_REFRESH_MS = 3 * 60 * 1000;
     const EXT_CHIP_MIN_PCT = 1.0;
     // EXT-TICK — while the app is visible and an ext window is open, the view's last ensureExt()
@@ -12976,9 +12976,13 @@
     }
     // Pure: which part of a worker quote to show. Premarket session → pre; after hours (or
     // closed, i.e. overnight / weekend) → post; regular hours → nothing. null when missing.
-    function extRead(q) {
+    // `want` (EXT-BOUNDARY, 2026-12-17): the client's own window picks the part, so a read cached
+    // at 09:29 or 15:59 shows its live / after-hours part at 09:30 / 16:00 instead of nothing
+    // until the next fetch. `today` (ET date) guards pre / live against a read of an older day.
+    function extRead(q, want, today) {
       if (!q || q.error) return null;
-      const kind = q.session === 'pre' ? 'pre' : q.session === 'regular' ? 'live' : (q.session === 'post' || q.session === 'closed') ? 'post' : null;
+      if (want && (want === 'pre' || want === 'live') && today && q.date !== today) return null;
+      const kind = want || (q.session === 'pre' ? 'pre' : q.session === 'regular' ? 'live' : (q.session === 'post' || q.session === 'closed') ? 'post' : null);
       const part = kind === 'pre' ? q.pre : kind === 'live' ? q.reg : kind === 'post' ? q.post : null;
       if (!part || part.chg === null || part.chg === undefined) return null;
       return { kind, label: { pre: 'Pre', live: 'Live', post: 'AH' }[kind], last: part.last, chg: part.chg,
@@ -13021,8 +13025,7 @@
     function extFor(t, now = new Date(), live = false) {
       const e = _ext[t], win = extWindow(now, live);
       if (!e || !win) return null;
-      const x = extRead(e.q);
-      return x && x.kind === win ? x : null;
+      return extRead(e.q, win, etClock(now).date);
     }
     function extChipHtml(t, minPct = EXT_CHIP_MIN_PCT) {
       const x = extFor(t);

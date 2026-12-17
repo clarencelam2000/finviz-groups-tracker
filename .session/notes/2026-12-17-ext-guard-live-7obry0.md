@@ -17,4 +17,6 @@
 
 **Tests:** worker vitest 90 passed; `tests/test_pwa_ext_hours.py` 8 (6 Node + 2 Playwright, new Lookup live test). Sandbox Playwright needs `PLAYWRIGHT_BROWSERS_PATH` with `-1259` → `-1243` symlinks.
 
+**Reviewer subagent (2026-12-17) → fixed:** DST-week shift (rebuilt from regularMarketTime, EXT-DST), no fallback to yesterday in premarket, 403/999 start the cooldown, chunk 20 → 12 (Cache API calls may count toward the 50 subrequests: 62 → 38), response `no-store` (browser cache stacked staleness), client window picks the part (EXT-BOUNDARY). Not changed: a real first AH trade exactly at the close is dropped (rare).
+
 **Next / open:** MORNING-LIVE (live prints on Morning cards between the 10:05 and 15:30 reads) — idea, owner call; early-close days (Dec 24) show nothing 13:00–16:00 (EXT-EARLY-CLOSE, SPRINT).

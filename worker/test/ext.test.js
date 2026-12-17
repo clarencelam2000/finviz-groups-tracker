@@ -183,3 +183,36 @@ describe('extFromChart with no bars yet (EXT-NO-BARS)', () => {
     expect(e.pre).toBeNull();
   });
 });
+
+describe('review follow-ups (EXT-DST, no premarket fallback, 403 cooldown, no-store)', () => {
+  it('across a DST change the day is rebuilt from regularMarketTime', () => {
+    // Friday bars (EST); Yahoo reports Monday periods one hour earlier in UTC (EDT): 3 days minus 1h.
+    const p = day([[T(15, 55), 109, 1], [T(16), 110, 0], [T(16, 30), 111, 0]]);
+    const tp2 = p.chart.result[0].meta.currentTradingPeriod;
+    for (const k of ['pre', 'regular', 'post']) { tp2[k].start += 3 * 86400 - 3600; tp2[k].end += 3 * 86400 - 3600; }
+    const e = extFromChart(p, T(16) + 2 * 86400);
+    expect(e.regClose).toBe(110);
+    expect(e.post.last).toBe(111);         // 16:00 close print skipped, 15:55 not read as AH
+    expect(e.post.chg).toBeCloseTo((111 / 110 - 1) * 100, 6);
+  });
+  it('premarket with only yesterday bars does not fall back to yesterday', () => {
+    const p = day([[T(17), 112, 0]]);
+    const tp2 = p.chart.result[0].meta.currentTradingPeriod;
+    for (const k of ['pre', 'regular', 'post']) { tp2[k].start += 86400; tp2[k].end += 86400; }
+    const e = extFromChart(p, T(8) + 86400);
+    expect(e.session).toBe('pre');
+    expect(e.pre).toBeNull();
+    expect(e.post).toBeNull();
+  });
+  it('403 from Yahoo starts the cooldown too; responses are no-store', async () => {
+    const m = new Map();
+    const cache = { match: async (r) => (m.has(r.url) ? new Response(m.get(r.url)) : undefined), put: async (r, res) => { m.set(r.url, await res.text()); } };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('blocked', { status: 403 })));
+    const r = await handleExt(new URL('https://w.dev/ext?t=AAA'), { cache });
+    expect((await r.json()).quotes.AAA.error).toBe('rate_limited');
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+    expect(m.has('https://w.dev/ext-cooldown')).toBe(true);
+    const ok = await handleExt(new URL('https://w.dev/ext?t=BBB'), { cache, fetchOne: async () => ({ session: 'post' }) });
+    expect(ok.headers.get('Cache-Control')).toBe('no-store');
+  });
+});

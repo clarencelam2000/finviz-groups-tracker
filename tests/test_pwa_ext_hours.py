@@ -170,7 +170,7 @@ def test_after_hours_chip_levels_column_and_morning_view():
             assert chips == ["AH \u22122.5%"], chips                 # only |move| >= 1% gets a chip
             anet = page.locator("#pick-levels tr", has_text="ANET").first.text_content()
             assert "\u22122.5%" in anet
-            assert all(len(parse_qs(urlparse(u).query)["t"][0].split(",")) <= 20 for u in calls)
+            assert all(len(parse_qs(urlparse(u).query)["t"][0].split(",")) <= 12 for u in calls)
 
             page.click("[data-tab='morning']")
             page.evaluate("__setMorningView('ext')")
@@ -201,8 +201,8 @@ def test_ext_line_for_a_position():
     below = _run("extLine", _q("regular", reg={"last": 103, "high": 1, "low": 1, "time": 1, "chg": 3.0}), pos, "2026-12-15T16:00:00Z")
     assert "below stop $104.00" in below
     assert _run("extLine", q, None, "2026-12-15T16:00:00Z").startswith("Live")
-    # regular-hours read is not shown after the close (window is post, read is live)
-    assert _run("extLine", q, pos, "2026-12-15T22:00:00Z") == ""
+    # after the close the same cached read shows its after-hours part (EXT-BOUNDARY)
+    assert _run("extLine", q, pos, "2026-12-15T22:00:00Z").startswith("AH")
 
 
 def test_lookup_shows_live_line_in_regular_hours():
@@ -249,3 +249,13 @@ def test_lookup_shows_live_line_in_regular_hours():
             b.close()
     finally:
         server.terminate()
+
+
+def test_ext_read_follows_the_client_window():
+    """EXT-BOUNDARY: a read cached just before 09:30 / 16:00 shows the new part at once; pre and
+    live reads of an older day are not shown."""
+    q = _q("regular", reg={"last": 103, "high": 1, "low": 1, "time": 3, "chg": 3.0})
+    assert _run("extRead", q, "post", "2026-12-15")["label"] == "AH"     # cached at 15:59, now 16:01
+    assert _run("extRead", q, "live", "2026-12-15")["last"] == 103
+    assert _run("extRead", _q("post"), "pre", "2026-12-16") is None        # yesterday's read at 04:00
+    assert _run("extRead", _q("pre"), "pre", "2026-12-15")["label"] == "Pre"

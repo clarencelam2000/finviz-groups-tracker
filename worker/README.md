@@ -228,7 +228,7 @@ and `splits: [{ d, ratio }]` lists what was applied (the PWA shows a grey note).
 
 ## `GET /ext?t=A,B,...` — premarket / live / after-hours reads (EXT-HOURS, 2026-12-16; EXT-GUARD, 2026-12-17)
 
-Up to `EXT_MAX_SYMBOLS` (20) symbols per call (deduped, sorted; more → `too_many_symbols`), each
+Up to `EXT_MAX_SYMBOLS` (12) symbols per call (deduped, sorted; more → `too_many_symbols`), each
 from Yahoo `range=1d&interval=5m&includePrePost=true` (`EXT_TIMEOUT_MS` 5 s each). Returns
 `{ quotes: { SYM: { date, session: pre|regular|post|closed, prevClose, regClose, pre, reg, post } | { error } }, fetched_at }`;
 `pre`/`reg`/`post` = `{ last, high, low, vol, time, chg }` (chg vs `prevClose` / `prevClose` / `regClose`, `vol` null since Yahoo
@@ -243,7 +243,8 @@ trade (EXT-CLOSE-PRINT). A symbol with no trades yet = empty read, not an error.
 Yahoo sees at most one call per symbol per 3 minutes per Cloudflare location whatever the chunk mix,
 tabs or reloads. A Yahoo 429 writes a cooldown marker: for `EXT_COOLDOWN_SECONDS` (300) no call reaches
 Yahoo (`rate_limited`). At most `EXT_CONCURRENCY` (6) fetches in flight per call. Timeouts / 429 / 5xx are
-never cached and make the response `no-store`. Each call logs `cache_hits` / `yahoo_calls`. Pure parser `extFromChart(payload, nowSec)`; tests `worker/test/ext.test.js`.
+never cached; 403 / 999 (Yahoo's block answers) also start the cooldown. Responses are `no-store` (the per-symbol
+edge cache does the caching). Overnight shifts rebuild the day from `regularMarketTime` (EXT-DST). Each call logs `cache_hits` / `yahoo_calls`. Pure parser `extFromChart(payload, nowSec)`; tests `worker/test/ext.test.js`.
 
 ## Operational endpoints (TICKER-4 / Phase 5)
 

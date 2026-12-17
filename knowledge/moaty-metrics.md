@@ -719,7 +719,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **User one-liner:** "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check."
 
 ## ext_hours (Premarket / after hours — PWA Picks chip, levels sheet Ext column, Morning → Ext hours, EXT-HOURS, 2026-12-16)
-- **Source:** ticker-lookup worker `GET /ext?t=A,B,...` (≤ 20 symbols; Yahoo chart `range=1d&interval=5m&includePrePost=true`,
+- **Source:** ticker-lookup worker `GET /ext?t=A,B,...` (≤ 12 symbols; Yahoo chart `range=1d&interval=5m&includePrePost=true`,
   edge-cached 180 s). PWA `extRead()`/`extVsTrigger()`/`extRows()` in `docs/index.html`. Nothing stored; no CSV column.
 - **Definition:** premarket move = last pre bar close vs `chartPreviousClose`; after-hours move = last post bar close vs
   today's regular close (`regularMarketPrice` once settled, else the last regular bar). Vs trig = (last − pick-day High) / ATR.
