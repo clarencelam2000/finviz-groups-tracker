@@ -66,11 +66,23 @@ def test_hash_round_trips():
 
 def test_parse_ignores_hashes_it_did_not_write():
     for h in ["", "#", "#nope", "#lookup/", "#lookup/has space", "#lookup/foo/Bar", "#lookup/%E0%A4%A",
-              "#lookup/industries/", "#picks/focus"]:
+              "#lookup/industries/", "#picks/bogus", "#movers/focus", "#themes/a/b"]:
         assert _run("navParse", h) is None, h
     assert _run("navParse", "#lookup/nvda") == {"tab": "lookup", "sym": "NVDA"}
     assert _run("navHashFor", {"group": "X", "key": "bogus"}) == ""
     assert _run("navHashFor", {"tab": "bogus"}) == ""
+
+
+def test_sub_view_hashes_round_trip():
+    # NAV-HISTORY-VIEWS: Themes / Picks / Morning sub-views ride in the hash.
+    for tab, view in [("themes", "leaders"), ("themes", "etfs"), ("picks", "focus"), ("morning", "watchlist")]:
+        h = _run("navHashFor", {"tab": tab, "view": view})
+        assert h == f"#{tab}/{view}"
+        assert _run("navParse", h) == {"tab": tab, "view": view}
+    # A view the tab doesn't have is dropped, not written.
+    assert _run("navHashFor", {"tab": "picks", "view": "leaders"}) == "#picks"
+    assert _run("navHashFor", {"tab": "movers", "view": "focus"}) == "#movers"
+    assert _run("navStep", "#themes/radar", "#themes/leaders") == "push"
 
 
 def test_step_push_replace_or_nothing():
@@ -131,6 +143,32 @@ def test_back_walks_tabs_and_closes_search_first():
             page.go_forward()
             wait_until(page, lambda: _where(page)[1] == "movers")
             assert _where(page) == ["#movers", "movers"]
+            assert not errors, errors
+            b.close()
+    finally:
+        server.terminate()
+
+
+def test_back_steps_between_sub_views():
+    server = start_static_server(ROOT / "docs")
+    try:
+        with sync_playwright() as p:
+            b, page, errors = _page(p, server.port, "/#themes/radar")
+            assert _where(page) == ["#themes/radar", "themes"]
+            page.click(".themes-view-btn[data-tview='leaders']")
+            assert _where(page) == ["#themes/leaders", "themes"]
+            page.click("[data-tab='picks']")
+            assert _where(page)[0] in ("#picks/all", "#picks/focus")
+            page.go_back()
+            wait_until(page, lambda: _where(page)[0] == "#themes/leaders")
+            assert page.evaluate("() => document.querySelector('.themes-view-btn.bg-slate-600').dataset.tview") == "leaders"
+            page.go_back()
+            wait_until(page, lambda: _where(page)[0] == "#themes/radar")
+            assert page.evaluate("() => document.querySelector('.themes-view-btn.bg-slate-600').dataset.tview") == "radar"
+            # A deep link to a sub-view opens it.
+            page.evaluate("() => { location.hash = '#morning/watchlist'; }")
+            wait_until(page, lambda: _where(page)[1] == "morning")
+            assert page.evaluate("() => !document.getElementById('morning-subtab-watchlist').classList.contains('hidden')")
             assert not errors, errors
             b.close()
     finally:

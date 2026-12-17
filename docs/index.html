@@ -651,6 +651,14 @@
     // NAV_TABS must list every data-tab id (tests/test_pwa_nav_history.py checks).
     const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'ai', 'lookup', 'picks', 'morning', 'positions', 'lab'];
     const NAV_GROUP_KEYS = ['industries', 'sectors', 'themes'];
+    // NAV-HISTORY-VIEWS (2026-12-16): sub-views carried in the hash (#themes/leaders,
+    // #picks/focus, #morning/watchlist) so Back steps between them too. First = default.
+    // Each entry: the view ids and the state field that holds the current one.
+    const NAV_VIEWS = {
+      themes: { key: 'themesView', views: ['radar', 'participation', 'ranks', 'leaders', 'etfs'] },
+      picks: { key: 'picksView', views: ['all', 'focus'] },
+      morning: { key: 'morningSubtab', views: ['picks', 'watchlist'] },
+    };
     let _navRouting = false; // true while Back/Forward replays a route: switchTab/doLookup must not push
     let _navCurrent = null;  // hash of the entry on screen (popstate already moved the URL)
 
@@ -661,7 +669,20 @@
       if (route.group && NAV_GROUP_KEYS.includes(route.key)) {
         return '#lookup/' + route.key + '/' + encodeURIComponent(route.group);
       }
-      return NAV_TABS.includes(route.tab) ? '#' + route.tab : '';
+      if (!NAV_TABS.includes(route.tab)) return '';
+      const nv = NAV_VIEWS[route.tab];
+      return '#' + route.tab + (nv && nv.views.includes(route.view) ? '/' + route.view : '');
+    }
+
+    // Hash for a tab as it is on screen now (with its sub-view, if it has them).
+    function navTabHash(tab) {
+      const nv = NAV_VIEWS[tab];
+      return navHashFor({ tab, view: nv ? state[nv.key] : undefined });
+    }
+
+    // A sub-view toggle on the tab on screen: one history entry per view change.
+    function navViewChanged(tab) {
+      if (state.tab === tab) navPush(navTabHash(tab));
     }
 
     // Pure: hash → route, or null for anything this app didn't write (left alone).
@@ -672,6 +693,9 @@
       let dec;
       try { dec = parts.map(decodeURIComponent); } catch (e) { return null; }
       if (parts.length === 1) return NAV_TABS.includes(dec[0]) ? { tab: dec[0] } : null;
+      if (parts.length === 2 && NAV_VIEWS[dec[0]]) {
+        return NAV_VIEWS[dec[0]].views.includes(dec[1]) ? { tab: dec[0], view: dec[1] } : null;
+      }
       if (dec[0] !== 'lookup') return null;
       if (parts.length === 2) {
         const sym = dec[1].trim().toUpperCase();
@@ -745,7 +769,8 @@
       if (!r) return 'Screen';
       if (r.sym) return 'Lookup · ' + r.sym;
       if (r.group) return r.group + ' (' + ({ industries: 'industry', sectors: 'sector', themes: 'theme' }[r.key]) + ')';
-      return (tabNames && tabNames[r.tab]) || r.tab;
+      const name = (tabNames && tabNames[r.tab]) || r.tab;
+      return r.view ? name + ' · ' + r.view.charAt(0).toUpperCase() + r.view.slice(1) : name;
     }
 
     function navSaveLog() {
@@ -6003,6 +6028,7 @@
       state.themesView = ['participation', 'ranks', 'leaders', 'etfs'].includes(view) ? view : 'radar';
       saveRadarPrefs();
       switchTab('themes');
+      navViewChanged('themes');  // already on Themes: switchTab pushed nothing
     }
     // SCREEN-SCANS: saved Leaders screens on this device ([{id, name, scr, seen}], LEADER_SCANS_KEY).
     function loadLeaderScans() {
@@ -8056,6 +8082,9 @@
     function quickSearchOpenScreen(s) {
       if (s.hub) { openHub(s.hub); return; }
       if (s.themes) { openThemesView(s.themes); return; }
+      // Set the sub-view first so switchTab pushes one entry (#picks/focus), not two.
+      if (s.picks) state.picksView = s.picks;
+      if (s.morning) state.morningSubtab = s.morning;
       switchTab(s.tab);
       if (s.click) { const b = document.querySelector(s.click); if (b) b.click(); }
       if (s.picks) window.__setPicksView(s.picks);
@@ -9555,9 +9584,13 @@
     };
     const MA_TAG_LABEL = { ema21: '21EMA', sma50: '50MA' };
     const MA_TAG_COLOR = { ema21: 'text-sky-300', sma50: 'text-amber-300' };
+    // Pure: ATR depth for a tag line; under 0.005 rounds to "0.00", so show "<0.01" (MA-TAG-DEPTH-FMT).
+    function maTagDepth(d) {
+      return d > 0 && d < 0.005 ? '<0.01' : d.toFixed(2);
+    }
     function maTagText(t) {
-      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${t.depthAtr.toFixed(2)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
-      return `U&R ${MA_TAG_LABEL[t.ma]} · ${t.depthAtr.toFixed(2)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
+      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${maTagDepth(t.depthAtr)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
+      return `U&R ${MA_TAG_LABEL[t.ma]} · ${maTagDepth(t.depthAtr)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
     }
 
     // "This stock" card rows: live RMVP levels + the latest MA tag (last MA_TAG_RECENT sessions).
@@ -13153,6 +13186,7 @@
     window.__setPicksView = function(v) {
       state.picksView = v;
       renderPicks();
+      navViewChanged('picks');
     };
 
     // Ariel match filter: 'off' | 'full' | 'both'. Works alongside picksView (applies inside
@@ -17672,6 +17706,7 @@
     window.__setMorningSubtab = function (tab) {
       state.morningSubtab = tab;
       renderMorningSubtabs();
+      navViewChanged('morning');
     };
 
     function renderMorning() {
@@ -18250,7 +18285,7 @@
         render();
       }
       // Re-tapping the tab on screen adds no entry (Lookup showing #lookup/NVDA stays NVDA).
-      if (tab !== prevTab) navPush('#' + tab);
+      if (tab !== prevTab) navPush(navTabHash(tab));
     }
 
     function switchGroup(group) {
@@ -19238,6 +19273,7 @@
         state.themesView = btn.dataset.tview;
         saveRadarPrefs();
         renderThemes();
+        navViewChanged('themes');
       }));
 
     document.querySelectorAll('.strength-view-btn').forEach(btn =>
@@ -19414,7 +19450,13 @@
           const input = document.getElementById('ticker-input');
           if (input) input.value = r.group;
           doGroupLookup(r.group, r.key);
-        } else switchTab(r.tab);
+        } else {
+          if (r.view && NAV_VIEWS[r.tab]) {
+            state[NAV_VIEWS[r.tab].key] = r.view;
+            if (r.tab === 'themes') saveRadarPrefs();
+          }
+          switchTab(r.tab);
+        }
       } finally { _navRouting = false; }
       _navCurrent = hash || '#today';
       return true;
