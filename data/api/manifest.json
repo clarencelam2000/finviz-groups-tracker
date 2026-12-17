@@ -1,13 +1,13 @@
 {
   "schema_version": "2.3",
-  "generated_at": "2026-12-17T22:02:10Z",
+  "generated_at": "2026-12-17T22:13:28Z",
   "as_of": "2026-12-17",
   "session": "eod",
   "data_branch": "claude/elegant-babbage-hlxnfy",
   "row_counts": {
     "sectors": 11,
     "industries": 144,
-    "picks": 267
+    "picks": 376
   },
   "signals_file": "data/api/latest_signals.json",
   "history": {
