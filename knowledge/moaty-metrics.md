@@ -287,6 +287,20 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   has a read; one bad Yahoo bar can move one stock's SMAs (not the group).
 - **User one-liner:** "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster."
 
+## Your screens — MA distance, radar ranges, saved scans (SCREEN-EXT / SCREEN-SCANS, 2026-12-17)
+- **Source:** radar schema 6 adds per stock `c`, `atr` (Wilder 14), `adr` (20-session ADR %), `e9`,
+  `e21`, `s50` (`level_facts()` in `scripts/theme_radar.py`). The PWA's SCREEN core
+  (`screenExtValue`, `screenExtPass`, `screenRangePass`, `scanAdvance`) applies them on Picks/Morning
+  filters (`passesPickFilters`) and Themes → Leaders (`leaderPass`).
+- **Distance:** (price − MA) ÷ ATR, or (price ÷ MA − 1) × 100; negative = below. Leaders: radar close
+  and levels. Picks/Morning: 20/50 SMA from Finviz (same as before), 9/21 EMA from the radar's prior
+  close against the card's price; ATR = Finviz's, else the radar's.
+- **Scans:** saved Leaders screens per device; "new" = matched on the latest radar date and not on
+  the last radar date the scan was opened (stays all that day). Today lists them.
+- **Limits:** on Morning the EMA level is yesterday's while the price is live; ~2,300 radar names, so a
+  pick outside the radar fails an EMA or radar-range filter.
+- **User one-liner:** "Your own limits: distance from the 9 or 21 EMA or the 20 or 50 SMA in ATRs or %, plus radar ranges and lists. Save a Leaders screen as a scan to see what's new."
+
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
   `rank_quarter`, `rank_half`. "This group is never worse than #N over 1/3/6
