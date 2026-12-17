@@ -90,10 +90,20 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 61 | Top 20 RS, checklist 6 of 6 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,236 | +2.19 | 16.4 | 19.5 | −1.21 | 6.4% | +5.28 / +0.73 | [d] |
 | 62 | Top 20 RS, checklist 5 of 6 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 3,333 | +0.87 | 13.3 | 14.1 | −1.17 | 5.0% | +1.31 / +0.62 | [d] |
 | 63 | Top 20 RS, all checklist items except $vol | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 2,101 | +2.12 | 14.8 | 21.1 | −1.17 | 6.9% | +3.65 / +1.27 | [d] |
+| 64 | Top 20 RS, checklist 6 of 6, **one position per stock** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 240 | +2.64 | 20.0 | 17.7 | −1.13 | 9.6% | +4.37 / +1.81 | [e] |
+| 65 | Top 30 RS, checklist 6 of 6, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 273 | +2.52 | 20.1 | 17.0 | −1.14 | 9.2% | +4.10 / +1.86 | [e] |
+| 66 | Top 30 RS, 6 of 6 + **2+ tiebreaks** (RS 99, stop ≥ 3.4%, template streak < 47, market template count rising) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 217 | **+3.40** | 24.4 | 17.4 | −1.13 | 11.5% | +5.63 / +2.48 | [e] |
+| 67 | Same as 66, without 2020 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 185 | +2.07 | 22.2 | 13.3 | −1.14 | 9.7% | +0.02 / +2.48 | [e] |
+| 68 | Top 30 RS, checklist ≥ 5 + 2+ tiebreaks | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 781 | +1.78 | 18.2 | 15.1 | −1.17 | 6.8% | +2.65 / +1.32 | [e] |
+| 69 | Top 20 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 1,622 | +0.48 | 11.0 | 14.3 | −1.24 | 4.1% | +0.42 / +0.53 | [e] |
+| 70 | Top 30 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 2,529 | +0.46 | 11.0 | 14.4 | −1.26 | 3.7% | +0.28 / +0.61 | [e] |
+| 71 | Top 50 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 4,247 | +0.38 | 12.1 | 12.1 | −1.24 | 3.8% | +0.37 / +0.39 | [e] |
+| 72 | Top 30 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | FTD only | 740 | −0.31 | 10.4 | 7.7 | −1.24 | 2.2% | −0.35 / −0.29 | [e] |
+| 73 | Top 30 RS, checklist 6 of 6, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | neither | 98 | −0.37 | 15.3 | 4.6 | −1.26 | 2.0% | — / −0.11 | [e] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
-`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). [d] `knowledge/rs-lab-round3-2026-12.md` (`lab.py`, `web_an.py`, `web2.py`, `throttle.py`, `pullback.py`, `mono.py`, `combo.py` and their `*_out.txt`). "—" = not pulled for that row yet; the CSVs have it.
+`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). [d] `knowledge/rs-lab-round3-2026-12.md` (`lab.py`, `web_an.py`, `web2.py`, `throttle.py`, `pullback.py`, `mono.py`, `combo.py` and their `*_out.txt`). [e] `knowledge/rs-lab-round4-2026-12.md` (`r4_build.py`, `r4lib.py`, `r4_*.py` and their `*_out.txt`). Rows 64+ count one open position per stock; rows 1–63 count every trigger, which double-counts (round 4 § 1). "—" = not pulled for that row yet; the CSVs have it.
 
 ## Definitions
 
@@ -174,6 +184,8 @@ python3 knowledge/picks-sources/lab.py          # round 3: Webster/Webby states 
 python3 knowledge/picks-sources/web_an.py; python3 knowledge/picks-sources/web2.py   # market gates + overlay exits
 python3 knowledge/picks-sources/mono.py; python3 knowledge/picks-sources/combo.py    # monotonicity, checklist
 python3 knowledge/picks-sources/throttle.py; python3 knowledge/picks-sources/pullback.py
+python3 knowledge/picks-sources/r4_build.py      # round 4: top-100 RS trade table -> r4_trades.pkl
+for f in topn feat tb wf wf2 seg surv; do python3 knowledge/picks-sources/r4_$f.py; done
 ```
 Paths at the top of each script point at a scratch folder; change `OUT`/`CACHE`. The scripts are
 research copies; the reusable pieces live in `scripts/analyze_picks_sources.py`,

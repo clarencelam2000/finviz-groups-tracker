@@ -1,0 +1,42 @@
+--- score 6
+rs99 yes                                                     n    94 exp +3.88 win 18.1 avgW  26.6 avgL -1.14 pay 23.3 5R+ 14.9% 10R+ 12.8% big  98% h +nan/+1.30 yrs+ 5/8 worst -1.08 streak 16
+rs99 no                                                      n   214 exp +2.17 win 20.1 avgW  15.4 avgL -1.16 pay 13.3 5R+ 11.7% 10R+  7.9% big  92% h +2.86/+1.83 yrs+ 5/9 worst -0.97 streak 22
+stop3 yes                                                    n   165 exp +2.53 win 24.2 avgW  13.9 avgL -1.10 pay 12.6 5R+ 12.7% 10R+  9.7% big  92% h +5.14/+1.61 yrs+ 4/9 worst -1.03 streak 21
+stop3 no                                                     n   197 exp +3.34 win 16.2 avgW  27.2 avgL -1.28 pay 21.2 5R+ 11.7% 10R+  8.1% big  97% h +6.38/+1.78 yrs+ 5/9 worst -1.04 streak 28
+young yes                                                    n   222 exp +3.04 win 21.2 avgW  18.6 avgL -1.14 pay 16.4 5R+ 14.4% 10R+ 10.8% big  95% h +5.59/+2.06 yrs+ 6/9 worst -1.16 streak 22
+young no                                                     n    79 exp -0.11 win 12.7 avgW   8.0 avgL -1.28 pay  6.2 5R+  3.8% 10R+  2.5% big  78% h +nan/+0.40 yrs+ 3/9 worst -1.06 streak 22
+brtt_up yes                                                  n   178 exp +3.92 win 26.4 avgW  18.0 avgL -1.11 pay 16.2 5R+ 16.9% 10R+ 12.9% big  94% h +5.90/+2.92 yrs+ 6/9 worst -0.90 streak 15
+brtt_up no                                                   n   163 exp +1.54 win 12.3 avgW  21.1 avgL -1.20 pay 17.5 5R+  6.7% 10R+  4.9% big  95% h +5.49/+0.20 yrs+ 2/9 worst -1.40 streak 20
+br50_up yes                                                  n   174 exp +3.54 win 21.3 avgW  20.9 avgL -1.14 pay 18.3 5R+ 16.1% 10R+ 12.1% big  96% h +6.53/+2.40 yrs+ 6/9 worst -1.46 streak 17
+br50_up no                                                   n   156 exp +2.07 win 18.6 avgW  16.5 avgL -1.23 pay 13.4 5R+  9.0% 10R+  5.8% big  92% h +5.13/+0.54 yrs+ 3/9 worst -1.17 streak 18
+ext50_lt yes                                                 n   227 exp +2.81 win 19.4 avgW  19.2 avgL -1.13 pay 16.9 5R+ 13.2% 10R+ 10.1% big  95% h +5.38/+1.79 yrs+ 6/9 worst -1.18 streak 21
+ext50_lt no                                                  n    64 exp +2.02 win 21.9 avgW  14.1 avgL -1.37 pay 10.3 5R+  9.4% 10R+  6.2% big  91% h +nan/+1.58 yrs+ 5/7 worst -3.98 streak 12
+--- score 5
+rs99 yes                                                     n   221 exp +1.55 win 14.9 avgW  17.1 avgL -1.17 pay 14.6 5R+ 10.0% 10R+  7.2% big  95% h +2.16/+1.27 yrs+ 4/9 worst -1.79 streak 25
+rs99 no                                                      n   767 exp +0.45 win 12.3 avgW  12.4 avgL -1.21 pay 10.2 5R+  7.0% 10R+  3.7% big  92% h +1.10/+0.05 yrs+ 3/9 worst -0.90 streak 44
+stop3 yes                                                    n   417 exp +1.35 win 20.6 avgW  10.7 avgL -1.08 pay  9.9 5R+ 10.6% 10R+  5.0% big  90% h +1.83/+1.09 yrs+ 6/9 worst -0.65 streak 32
+stop3 no                                                     n   713 exp +0.59 win  9.1 avgW  19.1 avgL -1.26 pay 15.1 5R+  6.7% 10R+  5.0% big  97% h +1.23/+0.16 yrs+ 4/9 worst -1.25 streak 73
+young yes                                                    n   733 exp +1.00 win 14.7 avgW  13.7 avgL -1.19 pay 11.5 5R+  8.9% 10R+  4.6% big  94% h +1.85/+0.53 yrs+ 5/9 worst -1.20 streak 53
+young no                                                     n   267 exp +0.58 win  9.0 avgW  19.3 avgL -1.27 pay 15.2 5R+  6.0% 10R+  4.9% big  95% h +0.39/+0.75 yrs+ 4/9 worst -1.10 streak 34
+brtt_up yes                                                  n   611 exp +1.06 win 14.2 avgW  14.8 avgL -1.23 pay 12.1 5R+  8.8% 10R+  4.9% big  95% h +2.06/+0.44 yrs+ 3/9 worst -1.13 streak 35
+brtt_up no                                                   n   460 exp +0.78 win 11.3 avgW  16.0 avgL -1.16 pay 13.8 5R+  6.7% 10R+  4.3% big  94% h +0.81/+0.75 yrs+ 5/9 worst -0.86 streak 37
+br50_up yes                                                  n   630 exp +0.90 win 13.0 avgW  15.2 avgL -1.24 pay 12.3 5R+  8.4% 10R+  4.9% big  95% h +1.75/+0.43 yrs+ 4/9 worst -1.20 streak 36
+br50_up no                                                   n   437 exp +0.67 win 12.4 avgW  13.7 avgL -1.16 pay 11.7 5R+  6.9% 10R+  3.9% big  93% h +0.78/+0.59 yrs+ 4/9 worst -0.79 streak 38
+ext50_lt yes                                                 n   721 exp +0.60 win 14.1 avgW  11.5 avgL -1.20 pay  9.6 5R+  8.3% 10R+  4.3% big  93% h +1.75/-0.06 yrs+ 5/9 worst -0.91 streak 54
+ext50_lt no                                                  n   250 exp +0.99 win 10.0 avgW  21.2 avgL -1.26 pay 16.8 5R+  6.0% 10R+  4.8% big  95% h -0.04/+1.76 yrs+ 4/9 worst -1.21 streak 49
+--- composite pts + tb (4 tiebreaks)
+pts 5 tb 0                                                   n    90 exp -0.56 win  6.7 avgW   8.6 avgL -1.22 pay  7.1 5R+  3.3% 10R+  2.2% big  90% h -0.77/-0.30 yrs+ 1/8 worst -1.31 streak 46
+pts 5 tb 1                                                   n   332 exp +0.32 win  7.8 avgW  18.7 avgL -1.24 pay 15.0 5R+  4.5% 10R+  3.6% big  95% h +0.15/+0.44 yrs+ 3/9 worst -1.00 streak 47
+pts 5 tb 2                                                   n   467 exp +1.46 win 13.7 avgW  18.4 avgL -1.23 pay 15.0 5R+  8.8% 10R+  6.4% big  96% h +2.47/+0.88 yrs+ 6/9 worst -1.26 streak 35
+pts 5 tb 3                                                   n   280 exp +1.03 win 18.6 avgW  10.4 avgL -1.11 pay  9.4 5R+ 12.1% 10R+  5.7% big  94% h +2.66/+0.17 yrs+ 5/9 worst -1.16 streak 19
+pts 5 tb 4                                                   n    70 exp +2.48 win 17.1 avgW  19.4 avgL -1.03 pay 18.9 5R+  7.1% 10R+  4.3% big  92% h +nan/+3.45 yrs+ 4/9 worst -1.05 streak 11
+pts 6 tb 0                                                   n    25 exp -1.31 win  4.0 avgW   3.2 avgL -1.50 pay  2.2 5R+  0.0% 10R+  0.0% big   0% h +nan/+nan yrs+ 0/6 worst -1.75 streak 23
+pts 6 tb 1                                                   n    93 exp +0.97 win 12.9 avgW  16.6 avgL -1.34 pay 12.4 5R+  6.5% 10R+  4.3% big  92% h -0.34/+1.63 yrs+ 3/9 worst -1.39 streak 24
+pts 6 tb 2                                                   n   153 exp +4.18 win 26.1 avgW  19.4 avgL -1.20 pay 16.2 5R+ 16.3% 10R+ 10.5% big  95% h +6.92/+2.59 yrs+ 6/9 worst -1.05 streak 15
+pts 6 tb 3                                                   n   117 exp +3.74 win 17.9 avgW  26.0 avgL -1.12 pay 23.2 5R+ 11.1% 10R+  9.4% big  97% h +nan/+0.74 yrs+ 6/9 worst -1.05 streak 18
+pts 6 tb 4                                                   n    31 exp +5.70 win 35.5 avgW  18.0 avgL -1.05 pay 17.1 5R+ 29.0% 10R+ 22.6% big  97% h +nan/+nan yrs+ 3/6 worst -1.10 streak 14
+pts>=5 tb>=0                                                 n  1073 exp +1.14 win 14.2 avgW  15.2 avgL -1.18 pay 12.9 5R+  8.6% 10R+  5.3% big  94% h +1.59/+0.88 yrs+ 5/9 worst -1.02 streak 56
+pts>=5 tb>=1                                                 n  1019 exp +1.25 win 14.7 avgW  15.3 avgL -1.17 pay 13.1 5R+  8.9% 10R+  5.6% big  94% h +1.78/+0.96 yrs+ 6/9 worst -0.99 streak 70
+pts>=5 tb>=2                                                 n   781 exp +1.78 win 18.2 avgW  15.1 avgL -1.17 pay 12.8 5R+ 10.8% 10R+  6.8% big  94% h +2.65/+1.32 yrs+ 6/9 worst -1.21 streak 48
+pts>=5 tb>=3                                                 n   409 exp +1.97 win 19.3 avgW  14.8 avgL -1.10 pay 13.5 5R+ 11.7% 10R+  6.8% big  94% h +3.77/+1.16 yrs+ 7/9 worst -1.12 streak 25
+pts>=5 tb>=4                                                 n    97 exp +3.41 win 20.6 avgW  20.5 avgL -1.03 pay 19.9 5R+ 12.4% 10R+  9.3% big  95% h +nan/+3.39 yrs+ 5/9 worst -1.05 streak 21
