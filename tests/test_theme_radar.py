@@ -543,37 +543,94 @@ def test_bars_from_chart_keeps_high_and_low():
     assert list(df["low"]) == [9.5, 10.8]
 
 
-def test_level_facts_matches_pandas_and_price_history_atr():
-    import price_history as ph
-    b = _ohlc()
-    d = b.index[-1]
-    c, atr, adr, e9, e21, s50 = tr.level_facts(b, d)
-    assert c == 179.0
-    # Constant 2-point range, +1/day: TR = max(2, |h - pc|, |l - pc|) = 2 after the first bar.
-    rows = list(zip(b.index, b["high"], b["low"], b["close"]))
-    assert atr == pytest.approx(ph.atr_wilder(rows, 14)[-1], rel=1e-4)
-    assert atr == pytest.approx(2.0, abs=1e-3)
+def _wavy(n, seed=7):
+    """Bars whose range and gaps vary, so ATR / ADR / NR7 depend on the period and seeding."""
+    rng = np.random.default_rng(seed)
+    c = 100 + np.cumsum(rng.normal(0.3, 2.0, n))
+    o = np.r_[c[0], c[:-1]] + rng.normal(0, 1.0, n)            # gaps
+    spread = rng.uniform(0.5, 4.0, n)
+    hi = np.maximum(c, o) + spread * rng.uniform(0.2, 1.0, n)
+    lo = np.minimum(c, o) - spread * rng.uniform(0.2, 1.0, n)
+    return pd.DataFrame({"close": c, "volume": 1e6, "high": hi, "low": lo}, index=_dates(n))
+
+
+def _wilder_ref(h, l, c, n=14):
+    """Independent Wilder ATR: TR from the prior close, seed = mean of the first n TRs."""
+    tr_ = [max(h[i] - l[i], abs(h[i] - c[i - 1]), abs(l[i] - c[i - 1])) for i in range(1, len(c))]
+    a = sum(tr_[:n]) / n
+    for x in tr_[n:]:
+        a = (a * (n - 1) + x) / n
+    return a
+
+
+def _facts(b, d=None):
+    return dict(zip(tr.LEVEL_FIELDS, tr.level_facts(b, b.index[-1] if d is None else d)))
+
+
+def test_level_facts_match_independent_definitions():
+    b = _wavy(300)
+    f = _facts(b)
+    h, l, c = b["high"].to_numpy(), b["low"].to_numpy(), b["close"].to_numpy()
+    assert f["c"] == pytest.approx(c[-1], rel=1e-4)
+    assert f["atr"] == pytest.approx(_wilder_ref(h, l, c), rel=1e-4)
+    assert f["atr"] != pytest.approx(_wilder_ref(h, l, c, 13), rel=1e-3)        # period matters here
     t = b.iloc[-20:]
-    assert adr == pytest.approx(round(((t.high / t.low) - 1).mean() * 100, 2))
-    assert e9 == pytest.approx(b.close.ewm(span=9, adjust=False).mean().iloc[-1], rel=1e-4)
-    assert e21 == pytest.approx(b.close.ewm(span=21, adjust=False).mean().iloc[-1], rel=1e-4)
-    assert s50 == pytest.approx(b.close.iloc[-50:].mean(), rel=1e-4)
-    # an uptrend sits above every MA, the fast one closest
-    assert c > e9 > e21 > s50
+    assert f["adr"] == pytest.approx(round(((t.high - t.low) / t.close).mean() * 100, 2))
+    assert f["e9"] == pytest.approx(b.close.ewm(span=9, adjust=False).mean().iloc[-1], rel=1e-4)
+    assert f["e21"] == pytest.approx(b.close.ewm(span=21, adjust=False).mean().iloc[-1], rel=1e-4)
+    assert f["s10"] == pytest.approx(c[-10:].mean(), rel=1e-4)
+    assert f["s50"] == pytest.approx(c[-50:].mean(), rel=1e-4)
+    assert f["s200"] == pytest.approx(c[-200:].mean(), rel=1e-4)
+    w = c[-252:]
+    assert f["dh"] == len(w) - 1 - int(np.flatnonzero(w == w.max())[-1])
+    assert f["ins"] == int(h[-1] <= h[-2] and l[-1] >= l[-2])
+    assert f["nr7"] == int((h - l)[-1] <= (h - l)[-7:-1].min())
+    assert f["stk"] == int(f["s10"] > f["e21"] > f["s50"] > f["s200"])
 
 
-def test_level_facts_blank_until_enough_bars_and_none_off_day():
-    b = _ohlc(n=12)
-    c, atr, adr, e9, e21, s50 = tr.level_facts(b, b.index[-1])
-    assert c is not None and e9 is not None
-    assert atr is None and adr is None and e21 is None and s50 is None
+def test_adr_matches_the_top_rs_checklist_formula():
+    import price_history as ph
+    b = _wavy(80)
+    rows = [(d.strftime("%Y-%m-%d"), float(r.high), float(r.low), float(r.close)) for d, r in b.iterrows()]
+    want = round(sum((x[1] - x[2]) / x[3] * 100 for x in rows[-ph.TREND_ADR_BARS:]) / ph.TREND_ADR_BARS, 2)
+    assert _facts(b)["adr"] == pytest.approx(want, abs=0.01)
+
+
+@pytest.mark.parametrize("n,field,ready", [
+    (14, "atr", False), (15, "atr", True),        # ATR needs LEVEL_ATR_PERIOD + 1 bars
+    (19, "adr", False), (20, "adr", True),
+    (62, "e21", False), (63, "e21", True),        # EMAs wait for LEVEL_EMA_MIN_BARS
+    (62, "e9", False), (63, "e9", True),
+    (49, "s50", False), (50, "s50", True),
+    (199, "s200", False), (200, "s200", True),
+    (251, "dh", False), (252, "dh", True),
+    (6, "nr7", False), (7, "nr7", True),
+    (1, "ins", False), (2, "ins", True),
+])
+def test_level_facts_bar_count_boundaries(n, field, ready):
+    assert (_facts(_wavy(n))[field] is not None) is ready
+
+
+def test_level_facts_bar_flags():
+    b = _ohlc(n=260)            # +1/day, constant 2-point range: never inside, every range ties → NR7
+    f = _facts(b)
+    assert f["ins"] == 0 and f["nr7"] == 1 and f["dh"] == 0 and f["stk"] == 1
+    b2 = b.copy()
+    b2.iloc[-1, b2.columns.get_loc("high")] = b2["high"].iloc[-2] - 0.1
+    b2.iloc[-1, b2.columns.get_loc("low")] = b2["low"].iloc[-2] + 0.1
+    b2.iloc[-1, b2.columns.get_loc("close")] = b2["close"].iloc[-2] - 0.5
+    f2 = _facts(b2)
+    assert f2["ins"] == 1 and f2["dh"] == 1
+    down = _ohlc(n=260, start=400, step=-1.0)
+    assert _facts(down)["stk"] == 0
+
+
+def test_level_facts_none_off_day_and_without_high_low():
+    b = _ohlc(n=80)
     assert tr.level_facts(b, b.index[-1] + pd.Timedelta(days=1)) is None
-
-
-def test_level_facts_without_high_low_keeps_the_mas():
-    b = _ohlc().drop(columns=["high", "low"])
-    c, atr, adr, e9, e21, s50 = tr.level_facts(b, b.index[-1])
-    assert atr is None and adr is None and s50 is not None
+    f = _facts(b.drop(columns=["high", "low"]))
+    assert f["atr"] is None and f["adr"] is None and f["ins"] is None and f["nr7"] is None
+    assert f["s50"] is not None and f["e21"] is not None
 
 
 def test_sig_keeps_significant_digits():
@@ -584,7 +641,6 @@ def test_sig_keeps_significant_digits():
 
 
 def test_payload_names_carry_level_fields_in_order():
-    idx = _dates(300)
     bars = {s: _ohlc(n=300, start=50 + i, step=0.1 * (i + 1)) for i, s in enumerate("ABCDEF")}
     p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, generated_at="x")
     assert p["schema"] == 6
@@ -594,5 +650,5 @@ def test_payload_names_carry_level_fields_in_order():
         assert len(row) == len(F)
         rec = dict(zip(F, row))
         assert rec["c"] == pytest.approx(bars[t]["close"].iloc[-1], rel=1e-4)
-        assert rec["atr"] > 0 and rec["e9"] > rec["e21"] > rec["s50"]
-    assert len(idx) == 300
+        assert rec["atr"] > 0 and rec["e9"] > rec["e21"] > rec["s50"] > rec["s200"]
+        assert rec["stk"] == 1 and rec["dh"] == 0

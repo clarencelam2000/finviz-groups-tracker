@@ -507,17 +507,31 @@ def _rsl_field(flags, d, t):
 NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh",
                "ttm", "tts", "rsl"]
 # SCREEN-LEVELS (schema 6): the last session's close and the price levels the app's free-form
-# extension filters measure against, so a filter can use a live price (Morning) or ATR or %:
-#   c: close; atr: Wilder ATR(LEVEL_ATR_PERIOD) in $; adr: ADR% = mean(high/low − 1) × 100 over
-#   LEVEL_ADR_SESSIONS sessions; e9 / e21: 9- and 21-day EMA of closes; s50: 50-day SMA of closes.
+# extension filters measure against, so a filter can use a live price (Morning) or ATR or %,
+# plus a few bar facts from plan § 4 (the same Yahoo bars):
+#   c: close; atr: Wilder ATR(LEVEL_ATR_PERIOD) in $; adr: ADR% = mean((high − low) ÷ close) × 100
+#   over LEVEL_ADR_SESSIONS sessions (same formula as price_history adr20_pct, the Top RS
+#   checklist); e9 / e21: 9- and 21-day EMA of closes, null under LEVEL_EMA_MIN_BARS closes;
+#   s10 / s50 / s200: 10-, 50- and 200-day SMA of closes;
+#   dh: sessions since the highest close of the last TT_YEAR sessions (0 = closed at it today);
+#   ins: 1 = inside day (high ≤ prior high and low ≥ prior low), 0 = not;
+#   nr7: 1 = today's high − low is the narrowest of the last LEVEL_NR_SESSIONS sessions (ties count);
+#   stk: 1 = MAs stacked 10 SMA > 21 EMA > 50 SMA > 200 SMA, 0 = not (null if one is missing).
 # Dollar values keep LEVEL_SIG_DIGITS significant digits (a $3 stock keeps cents' fractions).
 # Null where the name has too few bars (ATR needs LEVEL_ATR_PERIOD + 1, the MAs their span).
-LEVEL_FIELDS = ["c", "atr", "adr", "e9", "e21", "s50"]
+LEVEL_FIELDS = ["c", "atr", "adr", "e9", "e21", "s50", "s10", "s200", "dh", "ins", "nr7", "stk"]
 NAME_FIELDS = NAME_FIELDS + LEVEL_FIELDS
 LEVEL_ATR_PERIOD = 14    # same Wilder ATR(14) as price_history.atr_wilder / atrp_latest.json
 LEVEL_ADR_SESSIONS = 20  # ADR% window (Kell / Qullamaggie's 20-day average daily range)
 LEVEL_EMA_FAST = 9       # 9 EMA (the owner's third extension MA, after the 21 EMA and 50 SMA)
 LEVEL_SMA_MID = 50       # 50-day SMA; the 21 EMA span is BURST_EMA_SPAN
+LEVEL_SMA_SHORT = 10     # 10-day SMA (first MA of the stack check)
+LEVEL_SMA_LONG = 200     # 200-day SMA (last MA of the stack check)
+# LEVEL_EMA_MIN_BARS: fewer closes than this → no 9 / 21 EMA. An EMA seeded from the first close
+# is off by ~0.7% at 25 bars and ~0.02% at 63 vs a chart's EMA; same floor as
+# price_history.EMA_MIN_BARS (63). Raising it blanks the EMAs of more recent IPOs.
+LEVEL_EMA_MIN_BARS = 63
+LEVEL_NR_SESSIONS = 7    # NR7 window: today plus the 6 sessions before it
 LEVEL_SIG_DIGITS = 5     # significant digits kept for $ levels (e.g. 123.45, 3.4567)
 
 
@@ -531,17 +545,24 @@ def _sig(x, digits=LEVEL_SIG_DIGITS):
 
 
 def level_facts(b: pd.DataFrame, d) -> list | None:
-    """PURE. One symbol's bars (bars_from_chart frame) → [c, atr, adr, e9, e21, s50] on session d,
+    """PURE. One symbol's bars (bars_from_chart frame) → values in LEVEL_FIELDS order on session d,
     or None when d isn't one of its priced sessions. Each value is None when it can't be read yet.
-    ATR / ADR use only bars with a high and a low; the MAs use every close (as _ema does)."""
+    ATR / ADR / inside day / NR7 use only bars with a high and a low; the MAs and dh use every close."""
     b = b.loc[:d]
     if not len(b) or b.index[-1] != d or pd.isna(b["close"].iloc[-1]):
         return None
     c = b["close"].dropna()
-    e9 = c.ewm(span=LEVEL_EMA_FAST, adjust=False, min_periods=LEVEL_EMA_FAST).mean().iloc[-1]
-    e21 = c.ewm(span=BURST_EMA_SPAN, adjust=False, min_periods=BURST_EMA_SPAN).mean().iloc[-1]
-    s50 = c.rolling(LEVEL_SMA_MID, min_periods=LEVEL_SMA_MID).mean().iloc[-1]
-    atr = adr = None
+    last = lambda x: x.iloc[-1] if len(x) else None
+    ema_ok = len(c) >= LEVEL_EMA_MIN_BARS
+    e9 = last(c.ewm(span=LEVEL_EMA_FAST, adjust=False).mean()) if ema_ok else None
+    e21 = last(c.ewm(span=BURST_EMA_SPAN, adjust=False).mean()) if ema_ok else None
+    sma = lambda n: last(c.rolling(n, min_periods=n).mean())
+    s10, s50, s200 = sma(LEVEL_SMA_SHORT), sma(LEVEL_SMA_MID), sma(LEVEL_SMA_LONG)
+    dh = None
+    if len(c) >= TT_YEAR:
+        w = c.iloc[-TT_YEAR:].to_numpy()
+        dh = int(len(w) - 1 - int(np.flatnonzero(w == w.max())[-1]))
+    atr = adr = ins = nr7 = None
     if "high" in b and "low" in b:
         hl = b[["high", "low", "close"]].dropna()
         hl = hl[(hl["high"] >= hl["low"]) & (hl["low"] > 0)]
@@ -554,8 +575,17 @@ def level_facts(b: pd.DataFrame, d) -> list | None:
                 atr = atr_wilder(rows, LEVEL_ATR_PERIOD)[-1]
             if len(hl) >= LEVEL_ADR_SESSIONS:
                 t = hl.iloc[-LEVEL_ADR_SESSIONS:]
-                adr = round(float(((t["high"] / t["low"]) - 1).mean() * 100), 2)
-    return [_sig(c.iloc[-1]), _sig(atr), adr, _sig(e9), _sig(e21), _sig(s50)]
+                adr = round(float(((t["high"] - t["low"]) / t["close"]).mean() * 100), 2)
+            if len(hl) >= 2:
+                h, l = hl["high"].to_numpy(), hl["low"].to_numpy()
+                ins = int(h[-1] <= h[-2] and l[-1] >= l[-2])
+                if len(hl) >= LEVEL_NR_SESSIONS:
+                    rng = (h - l)[-LEVEL_NR_SESSIONS:]
+                    nr7 = int(rng[-1] <= rng[:-1].min())
+    mas = [s10, e21, s50, s200]
+    stk = None if any(m is None or pd.isna(m) for m in mas) else int(s10 > e21 > s50 > s200)
+    return [_sig(c.iloc[-1]), _sig(atr), adr, _sig(e9), _sig(e21), _sig(s50), _sig(s10), _sig(s200),
+            dh, ins, nr7, stk]
 
 
 def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> pd.DataFrame:

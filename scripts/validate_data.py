@@ -309,6 +309,13 @@ def check_radar_shape(label: str, obj: dict) -> list[str]:
             for key, arr in market.items():
                 if not isinstance(arr, list) or len(arr) != len(dates):
                     errs.append(f"{label}: market.{key} has {len(arr) if isinstance(arr, list) else '?'} values for {len(dates)} dates")
+    # radar_recent.json `names` (SCREEN-LEVELS): each row is read by position against
+    # `name_fields`, so a short or long row shifts every field after the gap.
+    fields, names = obj.get("name_fields"), obj.get("names")
+    if isinstance(fields, list) and isinstance(names, dict):
+        bad = [t for t, row in names.items() if not isinstance(row, list) or len(row) != len(fields)]
+        if bad:
+            errs.append(f"{label}: {len(bad)} names rows don't have {len(fields)} values (e.g. {bad[0]})")
     return errs[:10]
 
 
