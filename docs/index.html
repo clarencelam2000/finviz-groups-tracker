@@ -1667,7 +1667,7 @@
         { id: 'pick_levels', label: 'Next-session levels', tabs: ['picks', 'morning'],
           oneLiner: "Where each Focus stock has to trade next session: trigger = the pick day's high, stop = the pick day's low. The same levels the Morning and pre-close reads check.",
           detail: ["Risk = trigger minus stop, in ATRs and % of the trigger. To trig = how far the close sits under the trigger, in ATRs. Earn = days to the next known earnings.","Morning cards add Vs trigger: the live price minus the trigger, in ATRs and %. Copy levels puts the list on the clipboard."] },
-        { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup', 'positions'],
+        { id: 'ext_hours', label: 'Premarket / live / after hours', tabs: ['picks', 'morning', 'lookup'],
           oneLiner: "Premarket (4:00–9:30 AM ET), live (regular hours, Lookup and Positions) and after-hours (to 8 PM ET) last trade from Yahoo, vs the prior close or today's close.",
           detail: ["Move = last extended-hours trade vs the prior close (premarket) or today's close (after hours). Vs trig = that price minus the pick day's high, in ATRs.", "Extended-hours trading is thin: a few small trades can set these prices. No volume (Yahoo reports none). Refreshed every 3 minutes at most.", "Positions also show the print in R (vs entry and first stop) and ATRs over the current stop."] },
         { id: 'ariel_match', label: 'Ariel match', tabs: ['picks'],

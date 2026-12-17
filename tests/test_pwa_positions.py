@@ -235,6 +235,8 @@ def test_signed_out_take_it_shows_signin_note_no_post(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=False)
         page.click("[data-tab='morning']")
+        # EXT-HOURS: 04:00-09:30 ET Morning opens on the Ext hours read; these tests need the cards.
+        page.evaluate("__setMorningView('morning')")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
@@ -344,6 +346,8 @@ def test_signed_in_take_it_confirm_flow_posts_correct_payload(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        # EXT-HOURS: 04:00-09:30 ET Morning opens on the Ext hours read; these tests need the cards.
+        page.evaluate("__setMorningView('morning')")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
@@ -385,6 +389,8 @@ def test_cancel_reverts_to_button(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        # EXT-HOURS: 04:00-09:30 ET Morning opens on the Ext hours read; these tests need the cards.
+        page.evaluate("__setMorningView('morning')")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")
@@ -415,6 +421,8 @@ def test_confirm_double_submit_guard_posts_once(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='morning']")
+        # EXT-HOURS: 04:00-09:30 ET Morning opens on the Ext hours read; these tests need the cards.
+        page.evaluate("__setMorningView('morning')")
         wait_html(page, "#morning-list", "I took it →")
 
         page.click("text=I took it → >> nth=0")

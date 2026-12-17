@@ -13,7 +13,7 @@
 
 **New (EXT-LIVE / EXT-LOOKUP / EXT-POS):** worker returns a `reg` part (regular-session latest print vs prior close). Lookup "This stock" and each live Positions card show one line: Pre / Live / AH price, %, time; positions add R (vs entry / initial stop) and ATRs over the current stop (Finviz ATR from `last_raw`). Patched in place, never re-renders a card. Picks/Morning stay extended-hours only (Picks would be ~95 symbols live).
 
-**Decided myself:** live prices only on Lookup + Positions (small symbol sets); "once every 3 minutes" read as per symbol, enforced server-side; release = new entry 2026.12.17.7 (the PR's folded 12.16.1 bullets were lost in the merge with default; re-stated there), sw v181.
+**Decided myself:** live prices only on Lookup + Positions (small symbol sets); "once every 3 minutes" read as per symbol, enforced server-side; release = one bullet folded into 2026.12.17 (newest entry, now version 2026.12.17.7; a 3rd same-day entry fails the guide test), sw v181.
 
 **Tests:** worker vitest 90 passed; `tests/test_pwa_ext_hours.py` 8 (6 Node + 2 Playwright, new Lookup live test). Sandbox Playwright needs `PLAYWRIGHT_BROWSERS_PATH` with `-1259` → `-1243` symlinks.
 
