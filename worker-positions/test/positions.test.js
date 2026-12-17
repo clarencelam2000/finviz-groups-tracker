@@ -46,6 +46,14 @@ describe("validateCreatePayload", () => {
     expect(STOP_BASES).toContain(r.value.stop_basis);
   });
 
+  it("keeps meta.config and meta.list_category (Top RS engine preset)", () => {
+    const config = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" };
+    const r = validateCreatePayload({ ...good, meta: { source: "picks", list_category: "top_rs", config } });
+    expect(r.ok).toBe(true);
+    expect(r.value.meta.config).toEqual(config);
+    expect(r.value.meta.list_category).toBe("top_rs");
+  });
+
   it("rejects non-object body/meta", () => {
     expect(validateCreatePayload(null).ok).toBe(false);
     expect(validateCreatePayload("x").ok).toBe(false);

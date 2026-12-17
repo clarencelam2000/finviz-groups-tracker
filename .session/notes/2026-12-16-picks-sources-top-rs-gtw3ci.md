@@ -67,6 +67,14 @@ Next steps:
 - After merge: tonight's picks run log should print `trend_latest.json: N tickers` and the market-state step should be green; Today shows two lines, Picks shows chips on Top RS rows with a prior-low U&R.
 - TREND-MARKET-STATE-LIVE: confirm both files' `date` = the picks date in `check_freshness`.
 
+### 2026-12-17 engine option A
+
+Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
+- `worker-positions/src/advance.js`: new `PRE_WIDEN_TRAIL` (`"20ma"` default = unchanged; `"none"` = no 20SMA trail until the 50MA trail applies, stop = max(stop, breakeven)). `TWO_CLOSE_EXIT: 999` via `meta.config` disables the two-close exit (tested).
+- PWA: `TOP_RS_ENGINE_PRESET` in `docs/index.html`; `ws5BuildPayload` adds `meta.config` + `meta.list_category` for `top_rs` rows; confirm step checkbox (default on); Positions Details row "Exit rules: Top RS (...)". Release 2026.12.17.3.
+- `scripts/analyze_r_expectancy.py`: `ENGINE_PRE_WIDEN_TRAIL`, `TOP_RS_ENGINE_PRESET`, per-entry `engine_cfg`; parity fixture regenerated (original 240 cases byte-identical, +240 knob cases with `config`).
+- Not done / next: nothing touched in production D1; deploy on merge. Existing positions are unaffected (no `meta.config`).
+
 ### 2026-12-17 (feature study + 2021 deep dive; PR #586 merged)
 
 - PR #586 merged (Top RS U&R chip, market state, setup ledger). Branch restarted from default.

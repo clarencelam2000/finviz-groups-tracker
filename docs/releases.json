@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.17.3",
+  "current": "2026.12.17.4",
   "releases": [
     {
-      "version": "2026.12.17.3",
+      "version": "2026.12.17.4",
       "date": "2026-12-17",
       "title": "Picks: Top RS, leaders from any group",
       "tag": "feature",
@@ -14,6 +14,17 @@
         "Today: SPY and QQQ uptrend (yes/no) and the follow-through day count after an 8% drop; facts only, definitions in the Guide.",
         "Picks and Morning: Top RS names that undercut and rallied the prior low show a chip with 9/21 EMA direction and stop distance in ATR.",
         "Today: the follow-through line shows the follow-through date and the session count of its 40-session window"
+      ]
+    },
+    {
+      "version": "2026.12.17.3",
+      "date": "2026-12-17",
+      "title": "Positions: Top RS exit rules",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "Morning: \"I took it\" on a Top RS pick has a checkbox for Top RS exit rules (no 20SMA trail, no two-close exit), on by default.",
+        "Positions: a position logged with them shows \"Exit rules: Top RS\" in Details."
       ]
     },
     {

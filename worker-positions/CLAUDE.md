@@ -64,6 +64,8 @@ on purpose, but never below the floor); `remaining_qty` is non-increasing and st
 fraction of the *remainder*). Trims are idempotent + catch-up-correct via the `highest_trim_atr`
 ledger; same-date re-runs are no-ops via the `last_advanced_date` guard.
 
+**`PRE_WIDEN_TRAIL` (ENGINE-20SMA-TAIL, owner 2026-12-17):** `"20ma"` (default, unchanged) or `"none"` (no 20SMA trail before the 50MA trail applies; stop = max(stop, breakeven floor)). Used only per position via `meta.config`, with `TWO_CLOSE_EXIT: 999` (an `isNum` value, never reached), as the PWA's Top RS preset (`TOP_RS_ENGINE_PRESET` in `docs/index.html`). `meta.config` passes through `validateCreatePayload` untouched. Parity fixture cases carry a `config` field.
+
 Config constants (`ENGINE_CONFIG`) are triple-documented: in-code comments here, the README §
 Configurable parameters › Engine constants table, and this file. To change a default, edit
 `ENGINE_CONFIG` — nothing reads the raw values directly.
