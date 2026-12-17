@@ -197,3 +197,15 @@ def test_scan_list_is_cleaned_and_capped():
     assert out[0]["name"] == "Tight 21" and out[0]["id"] == "a"
     assert len(out[1]["name"]) == 32
     assert len(out) == 12
+
+
+def test_default_screens_carry_every_normalized_key():
+    # A fresh device renders from these literals before any saved prefs; a key the render reads
+    # (e.g. flags.length) but the default lacks crashed Leaders on 2026-12-17 (CI caught it).
+    import re
+    src = INDEX.read_text()
+    scr = re.search(r"leaders: \{ kind: 'industry'.*?scr: \{(.*?)\} \}", src, re.S).group(1)
+    keys = set(re.findall(r"(\w+):", scr))
+    assert set(_run("normalizeLeaderScr", {})) <= keys
+    pf = re.search(r"pickFilters: \{(.*?)\},\n", src, re.S).group(1)
+    assert {"ext", "rr", "lists", "flags"} <= set(re.findall(r"(\w+):", pf))

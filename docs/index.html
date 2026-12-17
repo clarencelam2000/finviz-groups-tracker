@@ -846,7 +846,7 @@
       // Pick filters (PICK-FILTERS, owner yes 2026-12-09): one filter set shared by the Picks and
       // Morning tabs, persisted in localStorage (PICK_FILTERS_KEY). AND between groups, OR within
       // the chip group. See passesPickFilters() and docs/CLAUDE.md § Pick filters.
-      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, ext: {}, rr: {}, lists: [], minFocus: null,
+      pickFilters: { minDolVolM: null, adrMin: null, adrMax: null, earnDays: null, ext: {}, rr: {}, lists: [], flags: [], minFocus: null,
                      priceMin: null, priceMax: null, maxOffHigh: null, sectors: [], group: null, buckets: [], chips: [],
                      rsl: [], minVsSpy: null, vsSpyTf: 'month', rmvpMaxAtr: null, rmvpSide: 'any', rmvpEma21: false },
       pickFiltersOpen: false,   // panel expanded? session-only
@@ -1020,7 +1020,7 @@
       themesView: 'radar',      // Themes tab: 'radar' | 'participation' | 'ranks' | 'leaders' | 'etfs' (saved, RADAR_PREFS_KEY)
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
       leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, showAll: false,
-                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false, ext: {}, rr: {}, lists: [] } },
+                 scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false, ext: {}, rr: {}, lists: [], flags: [] } },
       themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
