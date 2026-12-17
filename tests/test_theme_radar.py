@@ -473,7 +473,7 @@ def test_payload_and_waves_carry_rs_line():
     bench = pd.DataFrame({"close": spy, "volume": np.full(n, 1e6)}, index=idx)
     p = tr.build_payload({"industry": {"G": list(cols)}}, _bars_dict(cols, idx), sessions=20,
                          generated_at="x", bench=bench)
-    assert p["schema"] == 5 and p["rules"]["rs_line_bench"] == "SPY"
+    assert p["schema"] >= 5 and p["rules"]["rs_line_bench"] == "SPY"
     row = lambda t: dict(zip(p["name_fields"], p["names"][t]))
     assert row("LEAD")["rsl"] == 0 and row("UP")["rsl"] == 0 and row("LAG")["rsl"] <= -0.1
     b = p["baskets"]["industry"]["G"]
@@ -525,3 +525,74 @@ def test_existing_last_date(tmp_path):
     assert existing_last_date(p) is None
     p.write_text('{"dates": []}')
     assert existing_last_date(p) is None
+
+
+# ── SCREEN-LEVELS (schema 6): per-name close, ATR, ADR% and MA levels ───────
+def _ohlc(n=80, start=100.0, step=1.0, rng=2.0):
+    idx = _dates(n)
+    c = start + step * np.arange(n)
+    return pd.DataFrame({"close": c, "volume": 1e6, "high": c + rng / 2, "low": c - rng / 2}, index=idx)
+
+
+def test_bars_from_chart_keeps_high_and_low():
+    payload = {"chart": {"result": [{"timestamp": [1733148000, 1733234400],
+                                     "indicators": {"quote": [{"close": [10.0, 11.0], "volume": [1, 2],
+                                                               "high": [10.5, None], "low": [9.5, 10.8]}]}}]}}
+    df = tr.bars_from_chart(payload)
+    assert list(df["high"].iloc[:1]) == [10.5] and np.isnan(df["high"].iloc[1])
+    assert list(df["low"]) == [9.5, 10.8]
+
+
+def test_level_facts_matches_pandas_and_price_history_atr():
+    import price_history as ph
+    b = _ohlc()
+    d = b.index[-1]
+    c, atr, adr, e9, e21, s50 = tr.level_facts(b, d)
+    assert c == 179.0
+    # Constant 2-point range, +1/day: TR = max(2, |h - pc|, |l - pc|) = 2 after the first bar.
+    rows = list(zip(b.index, b["high"], b["low"], b["close"]))
+    assert atr == pytest.approx(ph.atr_wilder(rows, 14)[-1], rel=1e-4)
+    assert atr == pytest.approx(2.0, abs=1e-3)
+    t = b.iloc[-20:]
+    assert adr == pytest.approx(round(((t.high / t.low) - 1).mean() * 100, 2))
+    assert e9 == pytest.approx(b.close.ewm(span=9, adjust=False).mean().iloc[-1], rel=1e-4)
+    assert e21 == pytest.approx(b.close.ewm(span=21, adjust=False).mean().iloc[-1], rel=1e-4)
+    assert s50 == pytest.approx(b.close.iloc[-50:].mean(), rel=1e-4)
+    # an uptrend sits above every MA, the fast one closest
+    assert c > e9 > e21 > s50
+
+
+def test_level_facts_blank_until_enough_bars_and_none_off_day():
+    b = _ohlc(n=12)
+    c, atr, adr, e9, e21, s50 = tr.level_facts(b, b.index[-1])
+    assert c is not None and e9 is not None
+    assert atr is None and adr is None and e21 is None and s50 is None
+    assert tr.level_facts(b, b.index[-1] + pd.Timedelta(days=1)) is None
+
+
+def test_level_facts_without_high_low_keeps_the_mas():
+    b = _ohlc().drop(columns=["high", "low"])
+    c, atr, adr, e9, e21, s50 = tr.level_facts(b, b.index[-1])
+    assert atr is None and adr is None and s50 is not None
+
+
+def test_sig_keeps_significant_digits():
+    assert tr._sig(123.456789) == 123.46
+    assert tr._sig(3.456789) == 3.4568
+    assert tr._sig(0.0123456) == 0.012346
+    assert tr._sig(float("nan")) is None and tr._sig(None) is None
+
+
+def test_payload_names_carry_level_fields_in_order():
+    idx = _dates(300)
+    bars = {s: _ohlc(n=300, start=50 + i, step=0.1 * (i + 1)) for i, s in enumerate("ABCDEF")}
+    p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, generated_at="x")
+    assert p["schema"] == 6
+    F = p["name_fields"]
+    assert F[-len(tr.LEVEL_FIELDS):] == tr.LEVEL_FIELDS
+    for t, row in p["names"].items():
+        assert len(row) == len(F)
+        rec = dict(zip(F, row))
+        assert rec["c"] == pytest.approx(bars[t]["close"].iloc[-1], rel=1e-4)
+        assert rec["atr"] > 0 and rec["e9"] > rec["e21"] > rec["s50"]
+    assert len(idx) == 300
