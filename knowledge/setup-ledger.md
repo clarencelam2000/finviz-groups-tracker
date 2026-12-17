@@ -100,10 +100,16 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 71 | Top 50 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 4,247 | +0.38 | 12.1 | 12.1 | −1.24 | 3.8% | +0.37 / +0.39 | [e] |
 | 72 | Top 30 RS, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | FTD only | 621 | −0.36 | 10.6 | 7.1 | −1.25 | 1.9% | −0.23 / −0.45 | [e] |
 | 73 | Top 30 RS, checklist 6 of 6, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | neither | 98 | −0.37 | 15.3 | 4.6 | −1.26 | 2.0% | — / −0.11 | [e] |
+| 74 | Top 30 RS, 6 of 6 + 2+ tiebreaks, **independent entries** (re-entries count) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 429 | +4.86 | 22.8 | 25.3 | −1.18 | 11.4% | +11.62 / +1.79 | [f] |
+| 75 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 21EMA | both | 429 | +2.35 | 28.4 | 11.2 | −1.16 | 11.2% | +4.30 / +1.46 | [f] |
+| 76 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | **close < 21EMA until +5R, then < 50SMA** | both | 429 | **+4.89** | 24.9 | 23.1 | −1.15 | 11.2% | +11.66 / +1.82 | [f] |
+| 77 | Same as 76, breakeven stop at +1R | any U&R | 9 & 21 rising | ≤ 1 ATR | 21EMA → 50SMA at +5R, BE at 1R | both | 429 | +3.81 | 18.4 | — | — | — | +8.52 / +1.67 | [f] |
+| 78 | Top 30 RS, checklist 6 of 6, independent entries | any U&R | 9 & 21 rising | ≤ 1 ATR | 21EMA → 50SMA at +5R | both | 577 | +3.69 | 21.5 | 21.6 | −1.21 | 9.0% | +8.33 / +1.51 | [f] |
+| 79 | Beam-search rules, walk-forward 2021–26 (each year's rule trained on earlier years; plain 6/6 same years +1.58R on 428) | any U&R | 9 & 21 rising | ≤ 1 ATR | per rule | both | 270 | −0.19 | — | — | — | — | — | [f] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
-`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). [d] `knowledge/rs-lab-round3-2026-12.md` (`lab.py`, `web_an.py`, `web2.py`, `throttle.py`, `pullback.py`, `mono.py`, `combo.py` and their `*_out.txt`). [e] `knowledge/rs-lab-round4-2026-12.md` (`r4_build.py`, `r4lib.py`, `r4_*.py` and their `*_out.txt`). Rows 64+ count one open position per stock; rows 1–63 count every trigger, which double-counts (round 4 § 1). "—" = not pulled for that row yet; the CSVs have it.
+`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). [d] `knowledge/rs-lab-round3-2026-12.md` (`lab.py`, `web_an.py`, `web2.py`, `throttle.py`, `pullback.py`, `mono.py`, `combo.py` and their `*_out.txt`). [e] `knowledge/rs-lab-round4-2026-12.md` (`r4_build.py`, `r4lib.py`, `r4_*.py` and their `*_out.txt`). [f] `knowledge/rs-lab-round5-3r-2026-12.md` (`r5_*.py` and their `*_out.txt`). Rows 64–73 count one open position per stock; rows 74+ count re-entries as their own trades (owner manages them independently); rows 1–63 count every trigger, which double-counts (round 4 § 1). "—" = not pulled for that row yet; the CSVs have it.
 
 ## Definitions
 
@@ -186,6 +192,7 @@ python3 knowledge/picks-sources/mono.py; python3 knowledge/picks-sources/combo.p
 python3 knowledge/picks-sources/throttle.py; python3 knowledge/picks-sources/pullback.py
 python3 knowledge/picks-sources/r4_build.py      # round 4: top-100 RS trade table -> r4_trades.pkl
 for f in topn feat tb wf wf2 seg surv; do python3 knowledge/picks-sources/r4_$f.py; done
+python3 knowledge/picks-sources/r5_mgmt.py   # round 5: exit re-simulation -> r5_mgmt.pkl; then r5_exit/r5_gate/r5_hill2/r5_wf
 ```
 Paths at the top of each script point at a scratch folder; change `OUT`/`CACHE`. The scripts are
 research copies; the reusable pieces live in `scripts/analyze_picks_sources.py`,
