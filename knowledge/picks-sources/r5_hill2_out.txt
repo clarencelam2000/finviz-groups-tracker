@@ -1,0 +1,22 @@
+=== market both min n 150
+ depth 1: +0.53 n 577 r_e21 ['exit e21', 'pts>=6']
+ depth 2: +1.42 n 175 r_e21 ['exit e21', 'pts>=6', 'days_inN_of20>=13']
+ depth 3: +1.88 n 162 r_e21 ['exit e21', 'pts>=6', 'ret60<=67.27', 'br_above50>=54.92']
+ depth 4: +2.03 n 165 r_e21 ['exit e21', 'pts>=6', 'ud_vol50<=1.38', 'spy_ext50_pct<=5.191', 'webby21_SPY>=2']
+ depth 5: +2.20 n 156 r_e21 ['exit e21', 'pts>=6', 'ud_vol50<=1.38', 'spy_ext50_pct<=5.191', 'webby21_SPY>=2', 'cluster20>=1']
+ depth 6: +2.32 n 151 r_e21 ['exit e21', 'pts>=6', 'ud_vol50<=1.38', 'spy_ext50_pct<=5.191', 'webby21_SPY>=2', 'cluster20>=1', 'w_QQQ<=3']
+BEST 2.32 ['exit e21', 'pts>=6', 'ud_vol50<=1.38', 'spy_ext50_pct<=5.191', 'webby21_SPY>=2', 'cluster20>=1', 'w_QQQ<=3'] r_e21
+  in-sample                                                  n   151 exp +4.70 win 30.5 avgW  18.0 avgL -1.13 pay 16.0 5R+ 21.9% 10R+ 15.2% big  96% h +4.80/+4.66 yrs+ 7/9 worst -1.07 streak 12
+  in-sample cap20                                            n   151 exp +2.67 win 30.5 avgW  11.4 avgL -1.13 pay 10.1 5R+ 21.9% 10R+ 15.2% big  93% h +3.07/+2.54 yrs+ 7/9 worst -1.07 streak 12
+   top names: {'SMCI': 11, 'MSTR': 9, 'RIOT': 7, 'NVDA': 6, 'COIN': 5, 'TWLO': 5}
+=== market any min n 150
+ depth 1: +0.36 n 978 r_e21 ['exit e21', 'br_tt<=6.303']
+ depth 2: +1.18 n 206 r_e21 ['exit e21', 'br_tt<=6.303', 'days_inN_of20>=17']
+ depth 3: +2.00 n 181 r ['br_above50_chg10>=21.62', 'pts>=5', 'grp_near_high<=25']
+ depth 4: +2.44 n 154 r ['br_above50_chg10>=21.62', 'pts>=5', 'grp_near_high<=25', 'cluster100<=4']
+ depth 5: +2.56 n 150 r ['br_above50_chg10>=21.62', 'pts>=5', 'grp_near_high<=25', 'qqq_dd>=-26.06', 'setup!=uar_ema21']
+ depth 6: +2.66 n 153 r ['br_above50_chg10>=21.62', 'pts>=5', 'grp_near_high<=25', 'qqq_dd>=-26.06', 'tb>=2', 't_my_up']
+BEST 2.66 ['br_above50_chg10>=21.62', 'pts>=5', 'grp_near_high<=25', 'qqq_dd>=-26.06', 'tb>=2', 't_my_up'] r
+  in-sample                                                  n   153 exp +6.41 win 32.7 avgW  21.9 avgL -1.09 pay 20.0 5R+ 26.1% 10R+ 21.6% big  99% h +10.14/+3.27 yrs+ 5/9 worst -1.06 streak 12
+  in-sample cap20                                            n   153 exp +3.46 win 32.7 avgW  12.8 avgL -1.09 pay 11.7 5R+ 26.1% 10R+ 21.6% big  98% h +5.49/+1.75 yrs+ 5/9 worst -1.06 streak 12
+   top names: {'TWLO': 7, 'ETSY': 6, 'PDD': 6, 'TSLA': 6, 'TTD': 6, 'WULF': 6}

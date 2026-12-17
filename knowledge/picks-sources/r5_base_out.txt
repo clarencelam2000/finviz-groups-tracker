@@ -1,0 +1,16 @@
+top30 both all                                               n  5665 exp +0.61 win 11.3 avgW  15.4 avgL -1.26 pay 12.2 5R+  6.3% 10R+  4.0% big  94% h +0.73/+0.51 yrs+ 5/9 worst -0.88 streak 122
+top30 both all cap20                                         n  5665 exp -0.13 win 11.3 avgW   8.7 avgL -1.26 pay  6.9 5R+  6.3% 10R+  4.0% big  89% h -0.04/-0.22 yrs+ 3/9 worst -0.90 streak 122
+6/6                                                          n   577 exp +3.67 win 19.4 avgW  24.0 avgL -1.22 pay 19.6 5R+ 12.1% 10R+  9.2% big  96% h +8.32/+1.49 yrs+ 5/9 worst -0.98 streak 52
+6/6 cap20                                                    n   577 exp +1.10 win 19.4 avgW  10.7 avgL -1.22 pay  8.8 5R+ 12.1% 10R+  9.2% big  91% h +2.25/+0.56 yrs+ 5/9 worst -0.98 streak 52
+6/6 tb>=2                                                    n   429 exp +4.86 win 22.8 avgW  25.3 avgL -1.18 pay 21.4 5R+ 14.9% 10R+ 11.4% big  97% h +11.62/+1.79 yrs+ 6/9 worst -0.96 streak 43
+6/6 tb>=2 cap20                                              n   429 exp +1.64 win 22.8 avgW  11.1 avgL -1.18 pay  9.5 5R+ 14.9% 10R+ 11.4% big  92% h +3.30/+0.88 yrs+ 6/9 worst -0.96 streak 43
+6/6 tb>=3                                                    n   217 exp +5.15 win 21.7 avgW  27.8 avgL -1.11 pay 25.1 5R+ 14.7% 10R+ 12.4% big  97% h +15.58/+1.52 yrs+ 5/9 worst -1.05 streak 30
+6/6 tb>=3 cap20                                              n   217 exp +1.64 win 21.7 avgW  11.6 avgL -1.11 pay 10.5 5R+ 14.7% 10R+ 12.4% big  93% h +4.19/+0.76 yrs+ 5/9 worst -1.05 streak 30
+>=5 tb>=3                                                    n   677 exp +2.69 win 19.2 avgW  18.6 avgL -1.09 pay 17.0 5R+ 12.3% 10R+  8.0% big  96% h +5.68/+1.29 yrs+ 5/9 worst -1.07 streak 35
+>=5 tb>=3 cap20                                              n   677 exp +0.96 win 19.2 avgW   9.6 avgL -1.09 pay  8.8 5R+ 12.3% 10R+  8.0% big  92% h +2.14/+0.41 yrs+ 5/9 worst -1.07 streak 35
+6/6 tb>=2 e21 exit                                           n   429 exp +2.35 win 28.4 avgW  11.2 avgL -1.16 pay  9.6 5R+ 16.3% 10R+ 11.2% big  93% h +4.30/+1.46 yrs+ 8/9 worst -0.66 streak 31
+6/6 tb>=2 e21 exit cap20                                     n   429 exp +1.64 win 22.8 avgW  11.1 avgL -1.18 pay  9.5 5R+ 14.9% 10R+ 11.4% big  92% h +3.30/+0.88 yrs+ 6/9 worst -0.96 streak 43
+per year 6/6 tb>=2: year   2018   2019   2020   2021  2022   2023   2024   2025   2026
+mean  -0.64   0.02  19.71  -0.64 -0.96   4.95   1.03   2.17   0.52
+count  7.00  23.00  80.00  24.00  4.00  48.00  91.00  74.00  78.00
+open-overlap: share of 6/6 tb>=2 trades entered while an earlier one in the same stock was open: 0.49

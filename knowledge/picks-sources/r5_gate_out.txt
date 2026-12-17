@@ -1,0 +1,42 @@
+=== 6/6 tb>=2
+  no gate                                                    n   429 exp +4.89 win 24.9 avgW  23.1 avgL -1.15 pay 20.0 5R+ 14.7% 10R+ 11.2% big  96% h +11.66/+1.82 yrs+ 6/9 worst -0.66 streak 31
+  gate own list last 10 > 0  (on 50%)                        n   215 exp +4.97 win 27.4 avgW  21.2 avgL -1.15 pay 18.5 5R+ 16.7% 10R+ 12.6% big  96% h +7.54/+3.16 yrs+ 6/8 worst -0.61 streak 24
+      ex2020 +2.25  skipped trades R +4.81
+  gate own list last 20 > 0  (on 61%)                        n   261 exp +4.22 win 22.2 avgW  23.0 avgL -1.15 pay 20.1 5R+ 12.6% 10R+ 10.7% big  97% h +8.48/+1.83 yrs+ 6/9 worst -0.66 streak 35
+      ex2020 +1.35  skipped trades R +5.93
+  gate own list last 50 > 0  (on 98%)                        n   422 exp +4.37 win 24.9 avgW  21.0 avgL -1.15 pay 18.3 5R+ 14.5% 10R+ 10.9% big  96% h +9.95/+1.86 yrs+ 6/9 worst -0.66 streak 31
+      ex2020 +1.52  skipped trades R +36.22
+  gate score>=5 list last 10 > 0  (on 34%)                   n   148 exp +3.40 win 22.3 avgW  19.6 avgL -1.23 pay 15.9 5R+ 12.8% 10R+ 10.8% big  95% h +5.47/+1.99 yrs+ 4/8 worst -1.06 streak 18
+      ex2020 +1.42  skipped trades R +5.67
+  gate score>=5 list last 20 > 0  (on 47%)                   n   202 exp +5.41 win 24.3 avgW  26.1 avgL -1.21 pay 21.5 5R+ 14.4% 10R+ 11.9% big  96% h +10.52/+2.46 yrs+ 5/8 worst -1.06 streak 26
+      ex2020 +2.02  skipped trades R +4.42
+  gate score>=5 list last 50 > 0  (on 50%)                   n   215 exp +5.58 win 22.3 avgW  29.1 avgL -1.18 pay 24.6 5R+ 14.4% 10R+ 12.1% big  97% h +10.35/+1.81 yrs+ 4/8 worst -1.18 streak 33
+      ex2020 +1.30  skipped trades R +4.19
+=== 6/6
+  no gate                                                    n   577 exp +3.69 win 21.5 avgW  21.6 avgL -1.21 pay 17.8 5R+ 12.0% 10R+  9.0% big  96% h +8.33/+1.51 yrs+ 5/9 worst -0.79 streak 40
+  gate own list last 10 > 0  (on 43%)                        n   249 exp +4.27 win 21.3 avgW  24.5 avgL -1.20 pay 20.4 5R+ 12.9% 10R+ 10.4% big  97% h +7.14/+2.01 yrs+ 5/8 worst -0.90 streak 47
+      ex2020 +1.26  skipped trades R +3.24
+  gate own list last 20 > 0  (on 54%)                        n   312 exp +2.62 win 18.3 avgW  19.8 avgL -1.23 pay 16.1 5R+  9.6% 10R+  7.7% big  96% h +4.75/+1.32 yrs+ 5/9 worst -1.06 streak 49
+      ex2020 +0.77  skipped trades R +4.94
+  gate own list last 50 > 0  (on 74%)                        n   427 exp +2.88 win 18.5 avgW  20.9 avgL -1.22 pay 17.2 5R+ 10.8% 10R+  8.2% big  96% h +5.27/+1.89 yrs+ 5/9 worst -0.79 streak 36
+      ex2020 +1.37  skipped trades R +5.99
+  gate score>=5 list last 10 > 0  (on 35%)                   n   201 exp +2.91 win 19.4 avgW  20.2 avgL -1.25 pay 16.2 5R+ 10.9% 10R+  9.0% big  95% h +4.45/+2.00 yrs+ 4/8 worst -1.12 streak 29
+      ex2020 +1.45  skipped trades R +4.10
+  gate score>=5 list last 20 > 0  (on 47%)                   n   270 exp +3.91 win 21.1 avgW  23.1 avgL -1.23 pay 18.8 5R+ 11.5% 10R+  9.3% big  95% h +7.62/+1.66 yrs+ 5/8 worst -1.12 streak 38
+      ex2020 +1.28  skipped trades R +3.49
+  gate score>=5 list last 50 > 0  (on 51%)                   n   295 exp +3.94 win 19.0 avgW  26.0 avgL -1.24 pay 21.1 5R+ 11.5% 10R+  9.5% big  97% h +7.08/+1.26 yrs+ 4/8 worst -1.20 streak 43
+      ex2020 +0.76  skipped trades R +3.42
+=== score>=5
+  no gate                                                    n  2197 exp +1.70 win 16.5 avgW  16.3 avgL -1.17 pay 13.9 5R+  8.8% 10R+  6.1% big  95% h +2.90/+0.99 yrs+ 5/9 worst -0.89 streak 54
+  gate own list last 10 > 0  (on 28%)                        n   619 exp +1.75 win 16.2 avgW  17.0 avgL -1.19 pay 14.3 5R+  9.0% 10R+  6.6% big  96% h +1.89/+1.63 yrs+ 4/8 worst -1.03 streak 42
+      ex2020 +1.18  skipped trades R +1.69
+  gate own list last 20 > 0  (on 39%)                        n   851 exp +2.32 win 18.0 avgW  18.4 avgL -1.20 pay 15.3 5R+  9.8% 10R+  7.2% big  95% h +2.77/+1.93 yrs+ 5/8 worst -0.78 streak 56
+      ex2020 +1.57  skipped trades R +1.31
+  gate own list last 50 > 0  (on 46%)                        n  1021 exp +2.30 win 15.9 avgW  20.8 avgL -1.19 pay 17.5 5R+  9.1% 10R+  7.1% big  96% h +2.71/+1.83 yrs+ 4/8 worst -0.71 streak 43
+      ex2020 +1.10  skipped trades R +1.18
+  gate score>=5 list last 10 > 0  (on 28%)                   n   619 exp +1.75 win 16.2 avgW  17.0 avgL -1.19 pay 14.3 5R+  9.0% 10R+  6.6% big  96% h +1.89/+1.63 yrs+ 4/8 worst -1.03 streak 42
+      ex2020 +1.18  skipped trades R +1.69
+  gate score>=5 list last 20 > 0  (on 39%)                   n   851 exp +2.32 win 18.0 avgW  18.4 avgL -1.20 pay 15.3 5R+  9.8% 10R+  7.2% big  95% h +2.77/+1.93 yrs+ 5/8 worst -0.78 streak 56
+      ex2020 +1.57  skipped trades R +1.31
+  gate score>=5 list last 50 > 0  (on 46%)                   n  1021 exp +2.30 win 15.9 avgW  20.8 avgL -1.19 pay 17.5 5R+  9.1% 10R+  7.1% big  96% h +2.71/+1.83 yrs+ 4/8 worst -0.71 streak 43
+      ex2020 +1.10  skipped trades R +1.18

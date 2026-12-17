@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.17.9",
+  "current": "2026.12.17.10",
   "releases": [
     {
-      "version": "2026.12.17.9",
+      "version": "2026.12.17.10",
       "date": "2026-12-17",
       "title": "Scan alerts at night",
       "tag": "feature",
@@ -10,6 +10,17 @@
       "notes": [
         "Themes → Leaders: tap the bell on a saved scan to get a push in the evening when it matches names it didn't match the night before.",
         "Themes: scan alerts need Positions sign-in and notifications on; one push covers all your scans, and tapping it opens Leaders."
+      ]
+    },
+    {
+      "version": "2026.12.17.9",
+      "date": "2026-12-17",
+      "title": "Back steps between Themes, Picks and Morning views",
+      "tag": "improvement",
+      "tab": "themes",
+      "notes": [
+        "Back and Forward step between Themes views, Picks All/Focus and Morning Picks/Watchlist; …/#themes/leaders links open that view.",
+        "Lookup: an MA undercut shallower than 0.01 ATR reads <0.01, not 0.00."
       ]
     },
     {
