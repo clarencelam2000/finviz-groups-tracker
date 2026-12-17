@@ -106,3 +106,43 @@ Owner yes on ENGINE-20SMA-TAIL (option A, Top RS positions only). Built:
   cut winners; last-100 throttle halves drawdown for 11% of R; first 21EMA pullback after 3+ ATR +1.44R.
   SPRINT: TOP-RS-SCORE (owner decision), FIRST-PULLBACK-21, WEBSTER-STATE-FACTS, LAB-TAB.
 - Next: after merge check tonight's picks run prints `trend_latest.json: N tickers` and rows show the chip.
+
+### 2026-12-17 (round 4 app: checklist chip, market reminders, Lab v2)
+- **TOP-RS-SCORE building (owner yes: make it look good, more detail expanded).** `trend_read` gains `adr20_pct`,
+  `ext21_atr`/`ext9_atr`, `stop_pct`, `uar_e9/e10/e21/s50`, `uar_any`, `peak21_atr20`, `first21`; `collect_picks`
+  writes `top_rs_days20` per Top RS ticker (`top_rs_days_in_window`, history via `picks_store` only). PWA `topRsChecks()`
+  (+ `TOP_RS_CHECK_*`), "✓ 5/6 checks" pill with dots on Top RS rows, Checklist block in the expanded card, link →
+  Lab `checklist`. Crowded = more than 2 Top RS rows in the industry in today's rows (client-side, the row itself counted).
+  Guide `top_rs_checks`.
+- **MARKET-REMINDERS building (owner ask).** `market_state.json` adds per index `above_sma50`/`sma50` and `webster`
+  ({state, day, ftd_date, line, rally_low}, `webster_states` = port of `knowledge/picks-sources/lab.py` `webster`,
+  checked identical to the reference on live SPY/QQQ bars) and top-level `groups` {my_up, up_or_ftd, segment,
+  webster_trouble_both}. PWA `marketReminderHtml` on Picks, Morning, the I-took-it sheets and Today (detail),
+  link → Lab `market`. Amber left border only for ftd_only / neither / both Webster trouble. Guide `market_reminder`.
+  Live check 2026-12-16 bars: QQQ webster ftd (FTD Dec 16, line 627.83), SPY rally day 17; groups segment ftd_only.
+- **Lab v2**: schema 2 renderer (inline markup, callout, kpis, bar chart with optional second series, tone/bold table,
+  examples, `openLab`, section ids); `check_lab_shape` validates it. lab.json content is left to the main session.
+- Release folded into 2026.12.17.6, cache v180. Tests: `test_trend_read`, `test_top_rs_days`, `test_market_state`,
+  `test_validate_data`, `test_pwa_checklist_reminders_lab` (Node), `test_pwa_top_rs_checklist_lab` (Playwright).
+- Unsure: (1) `first21` takes the LATEST bar at the 20-bar peak; (2) `labels2` is read as the two legend names;
+  (3) the stop check is n/a for a missing trend read too, so "n/5" can also mean "no stop data";
+  (4) up_only/both labels in `MARKET_SEGMENT_LABEL` are my wording.
+- Follow-ups tracked in SPRINT: MARKET-REMINDERS (building), TOP-RS-SCORE (building).
+
+### 2026-12-17 (round 4 research + tiebreaks + Top RS 30; main session)
+- **Round 4 study** `knowledge/rs-lab-round4-2026-12.md`, ledger rows 64–73 (one position per stock from here on).
+  Round 3 double-counted: 6/6 top 20 both = 860 triggers +3.31R → 240 positions +2.64R (halves +4.37/+1.81).
+  The halves gap is 2020 (TSLA/RIOT/NIO 70R+); 6/6 without 2020 +1.48R. Top 30 +0.46R vs top 20 +0.48R per position.
+  Tiebreaks inside 6/6 (RS 99, stop ≥ 3.4%, template streak < 47, market template share up): 6/6 + 2 → +3.40R
+  (217; +2.07R ex 2020). Walk-forward with re-learned cutoffs held (+1.50 vs −0.63R); a free 50-feature search FAILED
+  walk-forward, so no more tiebreaks without one. Segments: FTD only −0.36R for the whole list (both halves).
+  Scripts `knowledge/picks-sources/r4_*.py` (+ `*_out.txt`).
+- **TOP-RS-30 (selector v9):** `TOP_RS_SLOTS` 30, `TOP_RS_REQUEST` 45, `TOP_RS_PAGE_CAP` 3 (Dec 16 run used 29/50 pages).
+- **TOP-RS-TIEBREAKS:** `trend_latest.json` gets `tts` (radar template streak); PWA `topRsTiebreaks()` +
+  `marketTemplateChange()`, "+n/4" on the checklist pill and a Tiebreaks block when expanded (`TOP_RS_TB_*`).
+- **Lab content v2:** `data/research/lab.json` schema 2: headline kpis, market segments chart+table, checklist ladder
+  and tiebreak table, year-by-year chart + real trades, top-N chart; round 3 sections kept, retitled.
+- Review of the subagent's work: segment `up_only` (uptrend, not above the 50SMA) was split from FTD only in the
+  study too (an earlier draft had lumped it in: −0.31R → −0.36R).
+- Next: after tonight's picks run check `trend_latest.json` has `adr20_pct`/`tts`/`top_rs_days20`, `market_state.json`
+  has `groups`, and Picks shows up to 30 Top RS rows with the pill + tiebreaks.

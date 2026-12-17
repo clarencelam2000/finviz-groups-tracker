@@ -868,7 +868,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   it with the same formula, group strength included.
 - **Limits:** RS is as of the radar's close, a session old on a normal evening. Left out of the group
   scoreboard (`evaluate_picks.py`, `STOCK_LEVEL_BUCKETS`).
-- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
+- **User one-liner:** "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in."
 
 ## Market state — SPY/QQQ uptrend + follow-through day (MARKET-STATE, 2026-12-17)
 - **Source:** `scripts/market_state.py` (Yahoo 2y daily bars, SPY and QQQ) → DERIVED `data/picks/market_state.json`, written by a `continue-on-error` step in `collect_picks.yml`. Constants `MS_*`, `FTD_*` (README § Configurable parameters).
@@ -886,3 +886,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Source:** `scripts/price_history.py` `radar_rs_by_ticker()` (field `rs` of `data/themes/radar_recent.json`, the prior session; `rs_date` = that file's last date) and `dvol20_m()` (mean close × volume over the last `DVOL_SESSIONS` 20 bars of the picks run's Yahoo pull, $M) → keys `rs` / `dvol20_m` per ticker in DERIVED `data/picks/trend_latest.json` (no picks.csv column).
 - **Display:** one neutral slate chip "RS 98 · $312M/day" on every Picks row (all buckets) and Morning/pre-close card. `$` falls back to Price × Avg Volume on a Picks row when `dvol20_m` is missing; each half hides when unknown. Ignored when the trend file is older than the picks (same rule as the U&R chip). Why these two: in the 10-year Top RS study RS 98–99 vs below and ≥ $125M/day vs below were the two cleanest splits (`knowledge/`); the app shows the numbers only, no colour or threshold.
 - **User one-liner:** "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick."
+
+## Top RS checklist chip (TOP-RS-SCORE, 2026-12-17)
+- **Source:** `price_history.trend_read` (`adr20_pct`, `stop_pct`, `uar_*`, `ext21_atr`, `first21`) plus `rs`, `dvol20_m`, `top_rs_days20` in DERIVED `data/picks/trend_latest.json`; "crowded" is counted in the app from the day's Top RS rows. PWA `topRsChecks()`, constants `TOP_RS_CHECK_*` (docs/CLAUDE.md).
+- **Display:** a pill "✓ 5/6 checks" with one dot per check on Top RS Picks rows, and a Checklist block (one line per check with its value) in the expanded card. Neutral colours; the stop check shows "–" and the count drops to /5 when the last bar was not a U&R. Cutoffs are the owner's six-point checklist from `knowledge/rs-lab-round3-2026-12.md`; the app lists the facts only. **Tiebreaks (TOP-RS-TIEBREAKS, round 4):** `topRsTiebreaks()` adds "+n/4" to the pill and a Tiebreaks block: RS ≥ `TOP_RS_TB_RS` 99, stop ≥ `TOP_RS_TB_STOP_PCT` 3.4% on a U&R day, radar `tts` (template streak, in `trend_latest.json`) < `TOP_RS_TB_TTS_MAX` 47, market-wide template share (`radar_waves.json` `market`) up > `TOP_RS_TB_MKT_PTS` 0.5 pts over `TOP_RS_TB_MKT_SESSIONS` 10 (`knowledge/rs-lab-round4-2026-12.md` § 4).
+- **User one-liner:** "The six study checks on Top RS rows: RS 98+, $175M+/day, ADR 3%+, a 1%+ stop on a U&R day, above the 21EMA or a first pullback, not crowded or stale."
+
+## Market reminder line (MARKET-REMINDERS, 2026-12-17)
+- **Source:** `scripts/market_state.py` → `data/picks/market_state.json`: per index `above_sma50`, `webster` {state, day, ftd_date, line, rally_low}; top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}.
+- **Display:** one line above Picks and Morning, near the confirm button of the "I took it" sheet, and under the Today market state card (with each index's Webster detail). Amber left border when the segment is "FTD window only" or "Neither", or both indices are in Webster trouble: a colour for the market's state, not a verdict. Links to the Lab tab section `market`.
+- **User one-liner:** "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket."

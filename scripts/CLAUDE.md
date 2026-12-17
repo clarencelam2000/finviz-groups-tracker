@@ -82,7 +82,7 @@ is NaN until 11 sessions) — fill from the next priority, never error.
    else wanted.
 
 7. **top_rs** ≤20 tickers (v7, 2026-12-16, PICKS-SOURCES; **stock-level**, scraped FIRST with its own
-   `TOP_RS_PAGE_CAP` 2 pages out of `GLOBAL_FETCH_CAP`). Not a group bucket: `select_top_rs()` takes the
+   `TOP_RS_PAGE_CAP` 3 pages out of `GLOBAL_FETCH_CAP`). Not a group bucket: `select_top_rs()` takes the
    `TOP_RS_SLOTS` highest `rs` in `data/themes/radar_recent.json` `names` (pre-filter `dv` ≥
    `TOP_RS_MIN_DOLLAR_VOL_M`, `h52` ≥ −`TOP_RS_NEAR_HIGH_PCT`, close > SMA50 via `ttm` bit
    `TOP_RS_SMA50_BIT`; ties by `dv`). The radar runs after picks, so it is normally the session before;
@@ -93,7 +93,7 @@ is NaN until 11 sessions) — fill from the next priority, never error.
    key on the group scrape; top_rs rows join after them (an unrequested ticker is dropped). Left out of
    `evaluate_picks.py` (`STOCK_LEVEL_BUCKETS`). Evidence: `scripts/analyze_picks_sources.py`,
    `knowledge/picks-sources-study-2026-12.md`. First run 2026-12-16: 17 of 20 came back (ETON, ATEX, SG under the $2B floor) → v8 asks for
-   `TOP_RS_REQUEST` (30) and keeps the `TOP_RS_SLOTS` best-ranked that come back. A skip or a radar more than 1 session
+   `TOP_RS_REQUEST` (45; v9 TOP-RS-30: `TOP_RS_SLOTS` 30) and keeps the `TOP_RS_SLOTS` best-ranked that come back. A skip or a radar more than 1 session
    old prints a GitHub `::warning::` (`top_rs_alert`).
 
 The anti-flash floor (accel/rs_new_high only) is a **cross-sectional `momentum_score` percentile**
@@ -600,6 +600,18 @@ Both are DERIVED JSON under `data/picks/` (no CSV column), facts only in the PWA
   succeeded) → `market_state.json`: per SPY/QQQ the uptrend booleans (close > EMA21, EMA21 rising, EMA21 >
   SMA50, SMA50 rising) and the follow-through-day state machine (`ftd_state`, `FTD_*`; definition in the module
   docstring and README). Freshness store `market_state`. Tests `tests/test_market_state.py`.
+
+**TOP-RS-SCORE / MARKET-REMINDERS (2026-12-17):** `trend_read` also returns the Top RS six-point checklist's facts
+(`adr20_pct`, `ext21_atr`, `ext9_atr`, `stop_pct`, `uar_e9/e10/e21/s50`, `uar_any`, `peak21_atr20`, `first21`; a
+U&R of a line = last low < the prior bar's line value and last close > it; constants `TREND_EMA_10`, `TREND_SMA_LEN`,
+`TREND_ADR_BARS`, `TREND_PEAK_BARS`, `TREND_FIRST_PEAK_ATR`), and `trend_latest.json` gains `top_rs_days20` per Top RS
+ticker (`collect_picks.top_rs_days_in_window`, history read only via `picks_store`; `TOP_RS_STALE_WINDOW` 20).
+TOP-RS-TIEBREAKS (round 4): every ticker also gets `tts` (radar trend-template streak, 0 = template computed but not passing all 8,
+null = no template read; `price_history.template_streak_by_ticker`) for the PWA's tiebreak facts (`TOP_RS_TB_*`, docs/CLAUDE.md).
+`market_state.json` gains per index `above_sma50`/`sma50` and `webster` {state up/out/rally/ftd/trouble, day, ftd_date,
+line = the FTD day's low, rally_low} (`webster_states`, checked bar-for-bar against `knowledge/picks-sources/lab.py`
+`webster` on live SPY/QQQ 2026-12-17: identical), and a top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}
+(`groups_read`; segments are the Lab study's tape splits). All additive; an old file without them shows nothing new in the PWA.
 
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 
