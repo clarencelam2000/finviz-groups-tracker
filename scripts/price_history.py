@@ -505,6 +505,14 @@ def radar_field_by_ticker(radar, field):
     return out
 
 
+def template_streak_by_ticker(radar):
+    """PURE. radar_recent.json -> {TICKER: streak} (TOP-RS-TIEBREAKS): the radar's `tts` (sessions in a row
+    passing all 8 template checks), 0 when the template was computed (`tt` known) but isn't passing today.
+    A name with no template read (under a year of prices) gets no entry, so the PWA shows n/a."""
+    tt, tts = radar_field_by_ticker(radar, "tt"), radar_field_by_ticker(radar, "tts")
+    return {t: tts.get(t, 0) for t in tt}
+
+
 def ema_series(closes, span):
     """PURE. Recursive EMA aligned to `closes` (alpha = 2/(span+1), seeded with the first close)."""
     alpha = 2.0 / (span + 1)

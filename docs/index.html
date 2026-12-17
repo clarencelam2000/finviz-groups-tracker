@@ -2669,12 +2669,11 @@
       const uar = trend.uar_any === true && stopPct != null;
       items.push({ key: 'stop34', pass: uar ? stopPct >= TOP_RS_TB_STOP_PCT : null,
         detail: uar ? `Stop ${stopPct.toFixed(2)}% of price (≥ ${TOP_RS_TB_STOP_PCT}%)` : `Stop ≥ ${TOP_RS_TB_STOP_PCT}%: no U&R today` });
-      // Radar `tts` is null when the stock doesn't pass all 8 today (streak 0, as the study counted it);
-      // with no RS read either, the ticker isn't in the radar file and the fact is n/a.
-      const ttsKnown = 'tts' in trend;
-      items.push({ key: 'young', pass: !ttsKnown || (tts == null && rs == null) ? null : (tts == null ? true : tts < TOP_RS_TB_TTS_MAX),
-        detail: !ttsKnown || (tts == null && rs == null) ? 'Trend template streak: no read'
-          : (tts == null ? 'Trend template not passing all 8 today (streak 0)' : `Trend template passing ${tts} session${tts === 1 ? '' : 's'} in a row (< ${TOP_RS_TB_TTS_MAX})`) });
+      // `tts` from trend_latest.json (price_history.template_streak_by_ticker): 0 = template computed but not
+      // passing all 8 today (the study's streak 0); null/missing = no template read → n/a.
+      items.push({ key: 'young', pass: tts == null ? null : tts < TOP_RS_TB_TTS_MAX,
+        detail: tts == null ? 'Trend template streak: no read'
+          : (tts === 0 ? 'Trend template not passing all 8 today (streak 0)' : `Trend template passing ${tts} session${tts === 1 ? '' : 's'} in a row (< ${TOP_RS_TB_TTS_MAX})`) });
       items.push({ key: 'mkt', pass: mktChg == null ? null : mktChg > TOP_RS_TB_MKT_PTS,
         detail: mktChg == null ? 'Market template count: no read' : `Stocks passing the template market-wide ${mktChg >= 0 ? '+' : '−'}${Math.abs(mktChg).toFixed(1)} pts in ${TOP_RS_TB_MKT_SESSIONS} sessions (> +${TOP_RS_TB_MKT_PTS})` });
       return { items, passed: items.filter(x => x.pass === true).length, available: items.filter(x => x.pass !== null).length };

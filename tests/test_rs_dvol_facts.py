@@ -107,3 +107,8 @@ def test_merge_adds_tts_when_map_given():
     out = ph.merge_rs_dvol({"BBB": {"ema9_up": True}}, {}, {}, None, {"AAA": 50})
     assert out["BBB"]["tts"] is None
     assert "tts" not in ph.merge_rs_dvol({"AAA": {"x": 1}}, {}, {})["AAA"]
+
+
+def test_template_streak_zero_only_with_a_template_read():
+    radar = {"name_fields": ["tt", "tts"], "names": {"A": [8, 12], "B": [6, None], "C": [None, None]}}
+    assert ph.template_streak_by_ticker(radar) == {"A": 12, "B": 0}

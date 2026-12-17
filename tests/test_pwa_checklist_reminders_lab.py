@@ -235,13 +235,14 @@ def test_tiebreaks_all_four():
 
 
 def test_tiebreaks_na_cases():
-    # no U&R today -> stop n/a; no market read -> n/a; tts null with an RS read = not passing today = streak 0
-    res = _js("topRsTiebreaks", {**GOOD, "uar_any": False, "tts": None}, None)
+    # no U&R today -> stop n/a; no market read -> n/a; tts 0 = template computed, not passing today = passes
+    res = _js("topRsTiebreaks", {**GOOD, "uar_any": False, "tts": 0}, None)
     by = {x["key"]: x["pass"] for x in res["items"]}
     assert by["stop34"] is None and by["mkt"] is None and by["young"] is True
-    # an old trend file without the tts key -> n/a
-    by = {x["key"]: x["pass"] for x in _js("topRsTiebreaks", GOOD, None)["items"]}
-    assert by["young"] is None
+    # tts null (no template read) or an old file without the key -> n/a
+    for t in ({**GOOD, "tts": None}, GOOD):
+        by = {x["key"]: x["pass"] for x in _js("topRsTiebreaks", t, None)["items"]}
+        assert by["young"] is None
 
 
 def test_chip_and_block_show_tiebreaks():
