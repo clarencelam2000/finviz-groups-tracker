@@ -27,6 +27,10 @@ const _rmvp = JSON.parse(process.argv[2]).rmvp || {};
 const rmvpFor = t => (t in _rmvp ? { date: '2026-12-15', levels: _rmvp[t] } : null);
 const _radar = JSON.parse(process.argv[2]).radar || {};
 const pickRadarName = t => _radar[t] || null;
+const _rdate = JSON.parse(process.argv[2]).radarDate || null;
+const pickRadarDate = () => _rdate;
+const NYSE_HOLIDAYS = new Set(['2026-12-25']);
+const isoLocalDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const [passes, norm, count] = eval(
     grab('    // ── SCREEN core', '    // ── end SCREEN core') +
     grab('function rmvpFilterDist', '    // Pick row chip') +
@@ -56,8 +60,8 @@ ROW = {"Price": "100", "Avg Volume": "2.00M", "Volatility M": "4.00%", "ATR": "3
        "atr_ext_50": "1.6"}
 
 
-def _run(cases, filters, rmvp=None, radar=None):
-    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters, "rmvp": rmvp or {}, "radar": radar or {}})],
+def _run(cases, filters, rmvp=None, radar=None, radar_date=None):
+    res = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps({"cases": cases, "filters": filters, "rmvp": rmvp or {}, "radar": radar or {}, "radarDate": radar_date})],
                          capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
 
@@ -124,7 +128,7 @@ def test_normalize_drops_bad_values_and_unknown_chips():
     assert n == {"minDolVolM": None, "adrMin": None, "adrMax": 8, "earnDays": None, "ext": {}, "rr": {},
                  "lists": [], "minFocus": None, "priceMin": None, "priceMax": None,
                  "maxOffHigh": None, "sectors": [], "group": None, "buckets": [], "chips": ["At 20MA"],
-                 "rsl": [], "minVsSpy": None, "vsSpyTf": "month", "rmvpMaxAtr": None, "rmvpSide": "any", "rmvpEma21": False}
+                 "rsl": [], "minVsSpy": None, "vsSpyTf": "month", "rmvpMaxAtr": None, "rmvpSide": "any", "rmvpEma21": False, "flags": []}
 
 
 def _earn_in(days):
@@ -195,6 +199,39 @@ def test_ema_distance_reads_the_radar_levels():
     hod = dict(row, P=104.5)
     out = _run({"hod": {"row": hod, "f": "e21_atr"}}, f, radar=radar)
     assert not out["hod"]["pass"]
+
+
+def test_ema_rolls_one_session_forward_when_the_radar_is_a_day_older():
+    # 21 EMA 96 at the radar's 12/16 close; picks dated 12/17 at price 100, ATR 3.
+    # Rolled: 96 + 2/22 * (100 - 96) = 96.364 -> (100 - 96.364) / 3 = 1.21 ATR (unrolled: 1.33).
+    radar = {"AAA": {"e21": 96, "e9": 99, "s10": 97, "s200": 80, "atr": 2.5, "c": 100}}
+    f = {"rolled": {"ext": {"e21": {"min": 1.2, "max": 1.22}}},
+         "unrolled": {"ext": {"e21": {"min": 1.33, "max": 1.34}}},
+         "s10": {"ext": {"s10": {"min": 0.99, "max": 1.01}}},          # SMAs never roll: (100-97)/3
+         "s200": {"ext": {"s200": {"min": 24.9, "max": 25.1, "unit": "pct"}}}}
+    row = dict(ROW, Ticker="AAA", date="2026-12-17")
+    one = _run({k: {"row": row, "f": k} for k in f}, f, radar=radar, radar_date="2026-12-16")
+    assert one["rolled"]["pass"] and not one["unrolled"]["pass"]
+    assert one["s10"]["pass"] and one["s200"]["pass"]
+    same = _run({k: {"row": row, "f": k} for k in f}, f, radar=radar, radar_date="2026-12-17")
+    assert same["unrolled"]["pass"] and not same["rolled"]["pass"], "same date: no roll"
+    two = _run({k: {"row": row, "f": k} for k in f}, f, radar=radar, radar_date="2026-12-15")
+    assert two["unrolled"]["pass"], "two sessions old: one roll would be wrong, so none"
+    # Morning rows carry their session date in _pxDate; a weekend between counts as one session.
+    mon = dict(ROW, Ticker="AAA", _pxDate="2026-12-21", date="2026-12-18")
+    out = _run({"mon": {"row": mon, "f": "rolled"}}, f, radar=radar, radar_date="2026-12-18")
+    assert out["mon"]["pass"]
+
+
+def test_last_bar_flags_and_days_since_high():
+    radar = {"AAA": {"stk": 1, "ins": 1, "nr7": 0, "dh": 3}, "BBB": {"stk": 0, "ins": 1, "nr7": 1, "dh": None}}
+    a, b = dict(ROW, Ticker="AAA"), dict(ROW, Ticker="BBB")
+    f = {"stk_ins": {"flags": ["ins", "stk"]}, "nr7": {"flags": ["nr7"]}, "dh": {"rr": {"dh": {"max": 5}}}}
+    out = _run({f"{t}_{k}": {"row": a if t == "a" else b, "f": k} for k in f for t in "ab"}, f, radar=radar)
+    assert out["a_stk_ins"]["pass"] and not out["b_stk_ins"]["pass"], "all of the last-bar facts"
+    assert out["b_nr7"]["pass"] and not out["a_nr7"]["pass"]
+    assert out["a_dh"]["pass"] and not out["b_dh"]["pass"], "no year of prices -> no days-since -> hidden"
+    assert out["a_stk_ins"]["active"] == 1
 
 
 def test_radar_ranges_and_lists():

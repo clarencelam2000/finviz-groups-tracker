@@ -1562,8 +1562,8 @@
           oneLiner: "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster.",
           detail: ["Trend template (Minervini): close above the 50, 150 and 200-day averages, 50 > 150 > 200, the 200 rising for a month, 30%+ above the 52-week low, within 25% of the high, RS 70+.", "RS rating 1-99: 12-month return with the last quarter counted double, ranked against the ~2,300 $1B+ stocks tracked here. Highs use closes.", "Counts over time exist for the template alone and new highs alone."] },
         { id: 'screens', label: 'Your screens (MA distance, scans)', tabs: ['picks', 'morning', 'themes', 'today'],
-          oneLiner: "Your own limits: distance from the 9 or 21 EMA or the 20 or 50 SMA in ATRs or %, plus radar ranges and lists. Save a Leaders screen as a scan to see what's new.",
-          detail: ["Distance = (price − MA) ÷ ATR, or % from the MA; below = negative. Leaders: the radar's last close and levels. Picks: Finviz 20/50 SMA; 9/21 EMA from the radar's prior close vs the card's price.", "Lists (Martin Luk): Leading = above rising 50 and 150 EMA, Lagging = below both falling.", "A scan's new names weren't in it when you last opened it on an earlier radar day. Kept on this device."] },
+          oneLiner: "Your own limits: distance from the 9 or 21 EMA or the 10, 20, 50 or 200 SMA in ATRs or %, plus radar ranges, lists and last-bar facts. Save a Leaders screen as a scan.",
+          detail: ["(Price − MA) ÷ ATR, or % from the MA; below = negative. Leaders use the radar's last close. Picks: Finviz 20/50 SMA, the rest from the radar, 9/21 EMA rolled one session to the card's price if needed.", "Leading = above the 50 and 150 EMA, Lagging = below both. Last bar: inside day, NR7 (narrowest of 7), 10 > 21 > 50 > 200.", "New in a scan = not in it when you last opened it on an earlier radar day. Kept on this device."] },
         { id: 'lookup_themes', label: 'Finviz themes (Lookup)', tabs: ['lookup'],
           oneLiner: "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today.",
           detail: ["Themes are Finviz's lists of $1B+ stocks, refreshed weekly. Smallest theme first; tap one to open it on the Radar.","A stock in more than 3 themes (often a mega cap: NVDA is in 17) is listed behind a tap. Theme breadth leaves such stocks out so one name can't move many themes at once."] },
@@ -5571,23 +5571,26 @@
       if (screenExtCount(scr.ext) && !screenExtPass(scr.ext, (ma, unit) => radarExtValue(f, ma, unit))) return false;
       if (screenRangeCount(scr.rr) && !screenRangePass(scr.rr, f)) return false;
       if (!screenListPass(scr.lists, f)) return false;
+      if (!screenFlagPass(scr.flags, f)) return false;
       return true;
     }
     // Pure: the screen with everything an older radar file can't answer switched off (not cleared,
     // so it comes back with the next file that has it).
     function leaderEffectiveScreen(scr, data) {
       const out = { ...scr };
-      if (!rsLineAvailable(data)) { out.rsl = false; out.rslp = false; }
+      const rr = { ...(scr.rr || {}) };
+      if (!rsLineAvailable(data)) { out.rsl = false; out.rslp = false; delete rr.rsloff; }
       if (!((data && data.schema) >= SCREEN_LEVELS_MIN_SCHEMA)) {
-        out.ext = {};
-        const rr = { ...(scr.rr || {}) }; delete rr.adr; out.rr = rr;
+        out.ext = {}; out.flags = [];
+        delete rr.adr; delete rr.dh;
       }
+      out.rr = rr;
       return out;
     }
     // Pure: is any screen on?
     function leaderAnyOn(s) {
       return !!(s.ttMin || s.newMax || s.nh || s.burst || s.bonde || s.surge || s.rsMin || s.offHigh || s.dvMin || s.rsl || s.rslp
-        || screenExtCount(s.ext) || screenRangeCount(s.rr) || (s.lists || []).length);
+        || screenExtCount(s.ext) || screenRangeCount(s.rr) || (s.lists || []).length || (s.flags || []).length);
     }
     // Pure: a saved / stored screen → a complete, clean one (defaults for anything missing or bad).
     // Numbers are free-form since SCREEN-EXT: any finite number ≥ 0 (template ≤ 8).
@@ -5600,6 +5603,7 @@
       out.ext = normalizeScreenExt(p.ext, LEADERS_EXT_KEYS);
       out.rr = normalizeScreenRanges(p.rr, LEADERS_RANGE_KEYS);
       out.lists = normalizeScreenLists(p.lists);
+      out.flags = normalizeScreenFlags(p.flags);
       return out;
     }
     // Pure: does this radar file carry the RS line (schema 5 field, and SPY loaded on that run)?
@@ -5627,7 +5631,7 @@
     // template alone ('tt') or new highs alone ('nh') are stored; other screens are today-only.
     function leaderSeriesKey(scr) {
       const others = scr.offHigh || scr.dvMin || scr.burst || scr.bonde || scr.surge || scr.newMax
-        || screenExtCount(scr.ext) || screenRangeCount(scr.rr) || (scr.lists || []).length;
+        || screenExtCount(scr.ext) || screenRangeCount(scr.rr) || (scr.lists || []).length || (scr.flags || []).length;
       if (others) return null;
       const rl = scr.rsl || scr.rslp;
       if (scr.ttMin === 8 && !scr.nh && !rl && (!scr.rsMin || scr.rsMin <= 70)) return 'tt';
@@ -5870,10 +5874,20 @@
       const canSaveScan = leaderAnyOn(eff) && scans.length < SCREEN_SCANS_MAX && !scans.some(x => leaderScrKey(x.scr) === curKey);
       const scansRow = `<div class="leader-scans flex items-center gap-1 flex-wrap mt-2 pt-2 border-t border-slate-700 text-[10px] text-slate-500"><span class="mr-1">Saved scans:</span>${scanChips || '<span>none yet</span>'}${canSaveScan ? '<button class="px-2 py-0.5 text-[11px] rounded-full border border-slate-600 text-sky-300" onclick="__leaderScan(\'save\')">+ Save this screen</button>' : ''}</div>`;
       // List counts: names passing everything else, split by Martin Luk's list.
-      const noList = { ...eff, lists: [] };
-      const listCounts = {};
-      if (leaderAnyOn(noList)) Object.keys(data.names || {}).forEach(sym => { const f = radarName(data, sym); if (f && f.list && leaderPass(f, noList)) listCounts[f.list] = (listCounts[f.list] || 0) + 1; });
-      const extNote = levelsOk ? '' : 'MA distance and ADR start with the next radar update.';
+      // Flag counts: names passing everything else that have each last-bar fact.
+      const noList = { ...eff, lists: [] }, noFlags = { ...eff, flags: [] };
+      const listCounts = {}, flagCounts = {};
+      const countList = leaderAnyOn(noList), countFlags = levelsOk && leaderAnyOn(noFlags);
+      if (countList || countFlags) Object.keys(data.names || {}).forEach(sym => {
+        const f = radarName(data, sym);
+        if (!f) return;
+        if (countList && f.list && leaderPass(f, noList)) listCounts[f.list] = (listCounts[f.list] || 0) + 1;
+        if (countFlags && leaderPass(f, noFlags)) Object.keys(SCREEN_FLAGS).forEach(k => { if (f[k] === 1) flagCounts[k] = (flagCounts[k] || 0) + 1; });
+      });
+      const extNote = levelsOk ? '' : 'MA distance, ADR, days since the high and last-bar facts start with the next radar update.';
+      const moreN = screenExtCount(eff.ext) + screenRangeCount(eff.rr) + (eff.lists.length ? 1 : 0) + (eff.flags.length ? 1 : 0);
+      // Open state is remembered for the session once toggled; before that it opens when something in it is on.
+      const moreOpen = st.moreOpen === undefined ? !!(screenExtCount(scr.ext) || screenRangeCount(scr.rr) || scr.lists.length || scr.flags.length) : st.moreOpen;
       const screenCard = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3 mb-2">
           <div class="flex items-center justify-between mb-1.5"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Screen (all must hold)</span>
             <button class="text-sky-400 text-[0.7rem]" onclick="__openHub('guide','leaders')" aria-label="How is the leaders screen worked out?">ⓘ How</button></div>
@@ -5881,12 +5895,13 @@
           ${leaderTemplateHtml(data)}
           <div class="flex flex-wrap gap-1 mb-1.5">${tog('nh', 'New 52w high')}${rsLineOk ? `${tog('rsl', '<span class="text-teal-300">●</span> RS line high')}${tog('rslp', '<span class="text-blue-400">●</span> RS high before price')}` : ''}${tog('burst', '⚡ Burst')}${tog('bonde', '★ +15% in 10d')}${tog('surge', '◆ Vol surge')}</div>
           <div class="flex flex-wrap gap-x-3 gap-y-1">${num('rsMin', 'RS ≥', LEADERS_RS_CHOICES, '', 1)}${num('offHigh', 'Off high ≤', LEADERS_OFFHIGH_CHOICES, '%', 'any')}${num('dvMin', '$ vol ≥', LEADERS_DV_CHOICES, 'M', 'any')}</div>
-          <details class="leader-more-screens mt-2 text-[11px] text-slate-400"${screenExtCount(scr.ext) || screenRangeCount(scr.rr) || scr.lists.length ? ' open' : ''}><summary class="cursor-pointer text-sky-400 text-[0.7rem]">MA distance, ranges, lists${screenExtCount(eff.ext) + screenRangeCount(eff.rr) + (eff.lists.length ? 1 : 0) ? ` (${screenExtCount(eff.ext) + screenRangeCount(eff.rr) + (eff.lists.length ? 1 : 0)} on)` : ''}</summary>
+          <details class="leader-more-screens mt-2 text-[11px] text-slate-400"${moreOpen ? ' open' : ''} ontoggle="window.__leaderMoreToggle(this.open)"><summary class="cursor-pointer text-sky-400 text-[0.7rem]">MA distance, ranges, lists, last bar${moreN ? ` (${moreN} on)` : ''}</summary>
             <div class="space-y-2 mt-1.5">
               ${screenExtRowsHtml(scr.ext, LEADERS_EXT_KEYS, '__setLeaderScreen', extNote)}
               ${screenRangeRowsHtml(scr.rr, LEADERS_RANGE_KEYS, '__setLeaderScreen')}
               ${screenListChipsHtml(scr.lists, '__setLeaderScreen', listCounts)}
-              <div class="text-[10px] text-slate-500">MA levels are the radar's own from the last close (Yahoo prices): distance = (close − MA) ÷ 14-day ATR, or % from the MA. Lists: Leading = above the 50 and 150 EMA with both rising, Lagging = below both falling (Martin Luk).</div>
+              ${screenFlagChipsHtml(scr.flags, '__setLeaderScreen', flagCounts)}
+              <div class="text-[10px] text-slate-500">Close basis: the radar's last close and its own levels (Yahoo prices), not today's price. Distance = (close − MA) ÷ 14-day ATR, or % from the MA. Luk lists: Leading = above the 50 and 150 EMA, Lagging = below both (Martin Luk). Last bar: 10 > 21 > 50 > 200 = 10 SMA above 21 EMA above 50 SMA above 200 SMA; inside day = high and low inside the prior day's; NR7 = narrowest high-low range of the last 7 sessions. Days since the high count from the 52-week closing high.</div>
             </div>
           </details>
           ${scansRow}
@@ -5994,12 +6009,23 @@
     }
     function saveLeaderScans(list) { try { localStorage.setItem(LEADER_SCANS_KEY, JSON.stringify(list)); } catch (_) {} }
     // Pure: the symbols a screen matches in a radar file (older files: what it can't answer is off).
+    // Cached per radar file and screen: the Leaders tab, its scan chips and the Today line ask
+    // for the same matches on every render (each is a pass over ~2,300 names).
+    const _leaderScanCache = new WeakMap();
     function leaderScanMatches(data, scr) {
+      if (!data || typeof data !== 'object') return [];
+      let m = _leaderScanCache.get(data);
+      if (!m) { m = new Map(); _leaderScanCache.set(data, m); }
+      const key = leaderScrKey(scr);
+      if (m.has(key)) return m.get(key);
       const eff = leaderEffectiveScreen(scr, data);
-      if (!leaderAnyOn(eff)) return [];
-      return Object.keys((data && data.names) || {}).filter(sym => { const f = radarName(data, sym); return f && leaderPass(f, eff); });
+      const out = !leaderAnyOn(eff) ? [] : Object.keys(data.names || {}).filter(sym => { const f = radarName(data, sym); return f && leaderPass(f, eff); });
+      m.set(key, out);
+      return out;
     }
-    function leaderScrKey(scr) { return JSON.stringify(normalizeLeaderScr(scr)); }
+    // Two screens that filter the same compare equal (a unit picked with no number is ignored;
+    // list order is already sorted by normalizeLeaderScr).
+    function leaderScrKey(scr) { const n = normalizeLeaderScr(scr); n.ext = screenExtBound(n.ext); return JSON.stringify(n); }
     function radarLastDate(data) { const d = (data && data.dates) || []; return d.length ? d[d.length - 1] : null; }
     // SCREEN-EXT inputs on Leaders (screenExtRowsHtml etc. call this).
     window.__setLeaderScreen = function (group, key, field, value) {
@@ -6008,7 +6034,9 @@
       L.showAll = false;
       saveLeadersPrefs();
       renderThemes();
+      screenRestoreFocus();
     };
+    window.__leaderMoreToggle = function (open) { state.leaders.moreOpen = !!open; };
     window.__leaderScan = function (action, id) {
       const L = state.leaders;
       let list = loadLeaderScans();
@@ -6019,7 +6047,9 @@
         list = list.concat([{ id: `s${Date.now()}`, name: name.slice(0, SCREEN_SCAN_NAME_MAX), scr: normalizeLeaderScr(L.scr), seen: null }]);
         saveLeaderScans(list);
       } else if (action === 'delete') {
-        saveLeaderScans(list.filter(x => x.id !== id));
+        const x = list.find(y => y.id === id);
+        if (!x || !window.confirm(`Delete the scan "${x.name}"?`)) return;
+        saveLeaderScans(list.filter(y => y.id !== id));
       } else if (action === 'apply') {
         const x = list.find(y => y.id === id);
         if (!x) return;
@@ -11347,22 +11377,29 @@
     // ((price − MA) ÷ ATR, the cards' "ATR ext") or in % ((price ÷ MA − 1) × 100). Negative = below
     // the MA, so "within 1 ATR either side of the 21 EMA" is min −1, max 1.
     //  - SCREEN_EXT_MAS: the MAs a filter can measure from. 9 / 21 EMA and 50 SMA are the owner's
-    //    (2026-12-17); the 20 SMA is the old "ATRs above 20MA" filter's MA. Levels: 20/50 SMA from
-    //    the Finviz row on Picks / Morning, 9 / 21 EMA (and the 50 SMA on Leaders) from the radar's
-    //    last close (theme_radar.py SCREEN-LEVELS, schema 6). Not tunable.
+    //    (2026-12-17); the 20 SMA is the old "ATRs above 20MA" filter's MA; 10 / 200 SMA come with
+    //    the radar levels (plan § 4). Levels: 20/50 SMA from the Finviz row on Picks / Morning,
+    //    the rest (and the 50 SMA on Leaders) from the radar's last close (theme_radar.py
+    //    SCREEN-LEVELS, schema 6). PICK_RADAR_MAS: the MAs Picks reads from the radar. Not tunable.
+    //  - SCREEN_EMA_SPANS: EMA spans, used to roll a radar EMA one session forward to the card's
+    //    price when the radar's last close is the session before (e' = e + α(P − e), α = 2/(span+1)).
     //  - SCREEN_EXT_UNIT_DEFAULT: 'atr' (owner: "ATR multiples would be the unit").
     //  - SCREEN_LEVELS_MIN_SCHEMA: radar schema that added c / atr / adr / e9 / e21 / s50 (6).
     //  - SCREEN_RANGES: radar facts as free-form min / max ranges (plan § 4), each reading one
     //    radarName() field. PICK_RANGE_KEYS / LEADERS_RANGE_KEYS: which ones each surface offers
     //    (Picks already has $ vol, ADR % and 52W high from Finviz; Leaders already has RS, template,
     //    off-high and $ vol as its main screen). Not tunable.
-    //  - SCREEN_LISTS: Martin Luk's lists from the radar `list` field (50 & 150 EMA).
-    const SCREEN_EXT_MAS = { e9: '9 EMA', e21: '21 EMA', s20: '20 SMA', s50: '50 SMA' };
+    //  - SCREEN_LISTS: Martin Luk's lists from the radar `list` field (50 & 150 EMA). Any of.
+    //  - SCREEN_FLAGS: the radar's last-bar facts (1 = true): `stk` 10 SMA > 21 EMA > 50 SMA >
+    //    200 SMA, `ins` inside day, `nr7` narrowest high-low range of 7 sessions. All of.
+    const SCREEN_EXT_MAS = { e9: '9 EMA', e21: '21 EMA', s10: '10 SMA', s20: '20 SMA', s50: '50 SMA', s200: '200 SMA' };
+    const SCREEN_EMA_SPANS = { e9: 9, e21: 21 };
     const SCREEN_EXT_UNITS = { atr: 'ATR', pct: '%' };
     const SCREEN_EXT_UNIT_DEFAULT = 'atr';
     const SCREEN_LEVELS_MIN_SCHEMA = 6;
-    const PICK_EXT_KEYS = ['e9', 'e21', 's20', 's50'];
-    const LEADERS_EXT_KEYS = ['e9', 'e21', 's50'];
+    const PICK_EXT_KEYS = ['e9', 'e21', 's10', 's20', 's50', 's200'];
+    const LEADERS_EXT_KEYS = ['e9', 'e21', 's10', 's50', 's200'];
+    const PICK_RADAR_MAS = ['e9', 'e21', 's10', 's200'];
     const SCREEN_RANGES = {
       rs:     { label: 'RS rating', unit: '', get: n => n.rs },
       tt:     { label: 'Template checks', unit: '/8', get: n => n.tt },
@@ -11372,10 +11409,12 @@
       r10:    { label: '10-day move', unit: '%', get: n => n.r10 },
       vr:     { label: 'Volume vs 50-day avg', unit: '×', get: n => n.vr },
       adr:    { label: 'ADR (20-day)', unit: '%', get: n => n.adr },
+      dh:     { label: 'Sessions since 52w closing high', unit: 'd', get: n => n.dh },
     };
-    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr'];
-    const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr'];
+    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh'];
+    const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr', 'dh'];
     const SCREEN_LISTS = { L: 'Leading', M: 'Mediocre', G: 'Lagging' };
+    const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
     // names it matched on the last radar date you looked, so its chip can say "N new".
     //  - LEADER_SCANS_KEY: [{id, name, scr, seen: {date, syms, prev}}].
@@ -11418,7 +11457,17 @@
       });
       return out;
     }
-    function normalizeScreenLists(v) { return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(SCREEN_LISTS, k)))] : []; }
+    // Pure: a list of known keys, de-duplicated and sorted (so click order never changes a scan).
+    function screenKeyList(v, known) { return Array.isArray(v) ? [...new Set(v.filter(k => typeof k === 'string' && Object.prototype.hasOwnProperty.call(known, k)))].sort() : []; }
+    function normalizeScreenLists(v) { return screenKeyList(v, SCREEN_LISTS); }
+    function normalizeScreenFlags(v) { return screenKeyList(v, SCREEN_FLAGS); }
+    // Pure: ext without the MAs that have no bound (a unit picked before a number), for comparing
+    // two screens: they filter the same, so they are the same scan.
+    function screenExtBound(ext) {
+      const out = {};
+      Object.keys(ext || {}).forEach(k => { const e = ext[k]; if (e && (e.min !== null || e.max !== null)) out[k] = e; });
+      return out;
+    }
     // Pure: how many MAs / ranges have a bound.
     function screenExtCount(ext) { return Object.values(ext || {}).filter(e => e && (e.min !== null || e.max !== null)).length; }
     function screenRangeCount(rr) { return Object.values(rr || {}).filter(e => e && (e.min !== null || e.max !== null)).length; }
@@ -11447,8 +11496,28 @@
     // Pure: a radar name row (radarName) → the ext value for one MA (radar levels + close + ATR).
     function radarExtValue(n, ma, unit) {
       if (!n) return null;
-      const lvl = { e9: n.e9, e21: n.e21, s50: n.s50 }[ma];
+      const lvl = ma !== 's20' && Object.prototype.hasOwnProperty.call(SCREEN_EXT_MAS, ma) ? n[ma] : null;
       return screenExtValue(n.c, lvl, n.atr, unit);
+    }
+    // Pure: an EMA level rolled one session forward with price P as that session's close.
+    function screenEmaRoll(level, span, price) {
+      const e = screenNum(level), P = screenNum(price);
+      if (e === null || P === null || !(span > 0)) return e;
+      return e + (2 / (span + 1)) * (P - e);
+    }
+    // Pure: trading sessions d with rd < d <= pd (NYSE calendar); 0 when pd isn't after rd, 99 past
+    // two weeks. Picks rolls a radar EMA forward only for exactly 1.
+    function radarRollSessions(rd, pd) {
+      if (!rd || !pd || !(pd > rd)) return 0;
+      const d = new Date(rd + 'T12:00:00'), end = new Date(pd + 'T12:00:00');
+      let n = 0;
+      for (let i = 0; i < 15; i++) {
+        d.setDate(d.getDate() + 1);
+        if (d > end) return n;
+        const w = d.getDay();
+        if (w !== 0 && w !== 6 && !NYSE_HOLIDAYS.has(isoLocalDate(d))) n++;
+      }
+      return 99;
     }
     // Pure: every radar range with a bound passes for name row n (missing value fails).
     function screenRangePass(rr, n) {
@@ -11461,6 +11530,7 @@
       return true;
     }
     function screenListPass(lists, n) { return !(lists && lists.length) || (!!n && lists.includes(n.list)); }
+    function screenFlagPass(flags, n) { return !(flags && flags.length) || (!!n && flags.every(k => n[k] === 1)); }
 
     // Pure: saved-scan bookkeeping. scan.seen = {date, syms, prev}: `syms` = what it matched on
     // the last radar date you looked, `prev` = what it matched the look before that date. Looking
@@ -11492,7 +11562,7 @@
         const e = (ext || {})[k] || { min: null, max: null, unit: SCREEN_EXT_UNIT_DEFAULT };
         const on = e.min !== null || e.max !== null;
         return `<label class="scr-ext-row flex items-center gap-1" data-ma="${k}"><span class="w-14 ${on ? 'text-sky-300' : ''}">${SCREEN_EXT_MAS[k]}</span>
-            <input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.min)}" placeholder="min" onchange="window.${fn}('ext','${k}','min',this.value)">to<input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.max)}" placeholder="max" onchange="window.${fn}('ext','${k}','max',this.value)">
+            <input type="number" step="any" inputmode="decimal" class="${inp}" data-scr="${fn}:ext:${k}:min" value="${v(e.min)}" placeholder="min" onchange="window.${fn}('ext','${k}','min',this.value)">to<input type="number" step="any" inputmode="decimal" class="${inp}" data-scr="${fn}:ext:${k}:max" value="${v(e.max)}" placeholder="max" onchange="window.${fn}('ext','${k}','max',this.value)">
             <select class="bg-slate-800 border border-slate-600 rounded px-1 py-0.5 text-xs text-slate-200" onchange="window.${fn}('ext','${k}','unit',this.value)">${Object.keys(SCREEN_EXT_UNITS).map(u => `<option value="${u}"${e.unit === u ? ' selected' : ''}>${SCREEN_EXT_UNITS[u]}</option>`).join('')}</select></label>`;
       }).join('');
       return `<div class="scr-ext space-y-1"><div class="text-slate-400">Distance from MA <span class="text-slate-500">(below the MA = negative)</span></div><div class="flex flex-wrap gap-x-4 gap-y-1">${rows}</div>${missingNote ? `<div class="text-[10px] text-amber-300/80">${missingNote}</div>` : ''}</div>`;
@@ -11503,22 +11573,28 @@
       return `<div class="scr-ranges flex flex-wrap gap-x-4 gap-y-1">${keys.map(k => {
         const e = (rr || {})[k] || { min: null, max: null }, d = SCREEN_RANGES[k];
         const on = e.min !== null || e.max !== null;
-        return `<label class="scr-range flex items-center gap-1" data-k="${k}"><span class="${on ? 'text-sky-300' : ''}">${d.label}</span><input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.min)}" placeholder="min" onchange="window.${fn}('rr','${k}','min',this.value)">–<input type="number" step="any" inputmode="decimal" class="${inp}" value="${v(e.max)}" placeholder="max" onchange="window.${fn}('rr','${k}','max',this.value)">${d.unit ? `<span class="text-slate-500">${d.unit}</span>` : ''}</label>`;
+        return `<label class="scr-range flex items-center gap-1" data-k="${k}"><span class="${on ? 'text-sky-300' : ''}">${d.label}</span><input type="number" step="any" inputmode="decimal" class="${inp}" data-scr="${fn}:rr:${k}:min" value="${v(e.min)}" placeholder="min" onchange="window.${fn}('rr','${k}','min',this.value)">–<input type="number" step="any" inputmode="decimal" class="${inp}" data-scr="${fn}:rr:${k}:max" value="${v(e.max)}" placeholder="max" onchange="window.${fn}('rr','${k}','max',this.value)">${d.unit ? `<span class="text-slate-500">${d.unit}</span>` : ''}</label>`;
       }).join('')}</div>`;
     }
     function screenListChipsHtml(lists, fn, counts) {
-      return `<div class="scr-lists flex items-center gap-1 flex-wrap"><span class="mr-1">List (any):</span>${Object.keys(SCREEN_LISTS).map(k => {
+      return `<div class="scr-lists flex items-center gap-1 flex-wrap"><span class="mr-1">Luk list (any):</span>${Object.keys(SCREEN_LISTS).map(k => {
         const on = (lists || []).includes(k), c = counts && counts[k] ? ` (${counts[k]})` : '';
         return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" onclick="window.${fn}('lists','${k}',null,null)">${SCREEN_LISTS[k]}${c}</button>`;
       }).join('')}</div>`;
     }
+    function screenFlagChipsHtml(flags, fn, counts) {
+      return `<div class="scr-flags flex items-center gap-1 flex-wrap"><span class="mr-1">Last bar (all):</span>${Object.keys(SCREEN_FLAGS).map(k => {
+        const on = (flags || []).includes(k), c = counts && counts[k] ? ` (${counts[k]})` : '';
+        return `<button class="px-2 py-0.5 text-[11px] rounded-full font-medium ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-400'}" data-flag="${k}" onclick="window.${fn}('flags','${k}',null,null)">${SCREEN_FLAGS[k]}${c}</button>`;
+      }).join('')}</div>`;
+    }
     // Pure: apply one input change to a screen object (Picks filters or a Leaders screen).
-    // group 'ext' / 'rr' set one bound or the unit; 'lists' toggles one list. Returns a new object.
+    // group 'ext' / 'rr' set one bound or the unit; 'lists' / 'flags' toggle one key. Returns a new object.
     function screenApplyInput(obj, group, key, field, value) {
       const o = { ...obj };
-      if (group === 'lists') {
-        const cur = o.lists || [];
-        o.lists = cur.includes(key) ? cur.filter(x => x !== key) : cur.concat([key]);
+      if (group === 'lists' || group === 'flags') {
+        const cur = o[group] || [];
+        o[group] = cur.includes(key) ? cur.filter(x => x !== key) : cur.concat([key]);
         return o;
       }
       const g = { ...(o[group] || {}) };
@@ -11577,6 +11653,7 @@
         // SCREEN-RANGES: radar facts (RS rating, template, RS line, 3/10-day move, volume ×) and lists.
         rr: normalizeScreenRanges(p.rr, PICK_RANGE_KEYS),
         lists: normalizeScreenLists(p.lists),
+        flags: normalizeScreenFlags(p.flags),
         minFocus: num(p.minFocus),
         priceMin: num(p.priceMin), priceMax: num(p.priceMax), maxOffHigh: num(p.maxOffHigh),
         sectors: strs(p.sectors),   // not checked against the taxonomy: it may not be loaded yet
@@ -11596,7 +11673,7 @@
     }
     function pickFiltersActiveCount(f) {
       return (f.minDolVolM != null ? 1 : 0) + (f.adrMin != null || f.adrMax != null ? 1 : 0)
-        + (f.earnDays != null ? 1 : 0) + screenExtCount(f.ext) + screenRangeCount(f.rr) + (f.lists.length ? 1 : 0)
+        + (f.earnDays != null ? 1 : 0) + screenExtCount(f.ext) + screenRangeCount(f.rr) + (f.lists.length ? 1 : 0) + (f.flags.length ? 1 : 0)
         + (f.minFocus != null ? 1 : 0) + (f.chips.length ? 1 : 0)
         + (f.priceMin != null || f.priceMax != null ? 1 : 0) + (f.maxOffHigh != null ? 1 : 0)
         + (f.sectors.length ? 1 : 0) + (f.group != null ? 1 : 0) + (f.buckets.length ? 1 : 0)
@@ -11626,13 +11703,18 @@
     // PICK-FILTERS-MORE (owner yes 2026-12-10):
     //   earnDays N  — hide names whose next known earnings is 0..N days away. No known date
     //                 (or a past/stale one) passes: it isn't "within N days" (see parseEarningsInfo).
-    //   ext         — SCREEN-EXT: per MA (9 / 21 EMA, 20 / 50 SMA) a min and/or max distance in
-    //                 ATR or %. Price = the card's basis price (Picks: Last or HoD; Morning: live).
-    //                 20/50 SMA in ATR = atr_ext_20 / atr_ext_50 exactly as the card shows them;
-    //                 9 / 21 EMA levels come from the radar's last close (pickRadarName). ATR =
-    //                 the row's Finviz ATR, else the radar's. Missing level or ATR = hidden.
-    //   rr / lists  — SCREEN-RANGES: radar facts in a min..max range, and Martin Luk's lists (OR
-    //                 within). Ticker not in the radar (or radar not loaded) = hidden while on.
+    //   ext         — SCREEN-EXT: per MA (9 / 21 EMA, 10 / 20 / 50 / 200 SMA) a min and/or max
+    //                 distance in ATR or %. Price = the card's basis price (Picks: Last or HoD;
+    //                 Morning: live). 20/50 SMA in ATR = atr_ext_20 / atr_ext_50 exactly as the card
+    //                 shows them; the PICK_RADAR_MAS levels come from the radar's last close
+    //                 (pickRadarName). When that close is exactly one session before the price's date
+    //                 (r._pxDate || r.date; radarDate = pickRadarDate()), 9 / 21 EMA are rolled
+    //                 forward one session with the card's price (screenEmaRoll); 10 / 200 SMA can't
+    //                 be (the dropped close isn't stored) and stay at the radar's close. ATR = the
+    //                 row's Finviz ATR, else the radar's. Missing level or ATR = hidden.
+    //   rr / lists / flags — SCREEN-RANGES: radar facts in a min..max range, Martin Luk's lists (OR
+    //                 within) and last-bar facts (AND). Ticker not in the radar (or radar not loaded)
+    //                 = hidden while on.
     //   minFocus    — Focus score ≥ N (entered 0–100, like the card's "Focus 72%"). Names that
     //                 aren't Focus candidates have no score and are hidden.
     // PICK-FILTERS-NEXT (owner yes 2026-12-10):
@@ -11654,7 +11736,7 @@
     //                  Price (Morning: live) on f.rmvpSide (rmvpFilterDist). No read, no live
     //                  pivot on that side, or no price/ATR = hidden.
     // Pure apart from radar() (a thunk → the radar name row or null): one MA distance for a pick row.
-    function pickExtValue(r, ma, unit, radar) {
+    function pickExtValue(r, ma, unit, radar, radarDate) {
       const dm = deriveRiskMetrics(r, 'last');
       const num = x => { const n = _pF(x); return isNaN(n) ? null : n; };
       const P = num(r.P !== undefined ? r.P : dm.P);   // overlaid row (Picks basis / Morning live) → its price
@@ -11667,9 +11749,11 @@
         return screenExtValue(P, num(r[lvlKey] !== undefined ? r[lvlKey] : dm[lvlKey]), null, 'pct');
       }
       const n = radar();
-      if (!n) return null;
+      if (!n || !PICK_RADAR_MAS.includes(ma)) return null;
       const atr = num(r.ATR);
-      return screenExtValue(P, n[ma], atr !== null && atr > 0 ? atr : n.atr, unit);
+      let lvl = n[ma];
+      if (SCREEN_EMA_SPANS[ma] && radarRollSessions(radarDate, r._pxDate || r.date) === 1) lvl = screenEmaRoll(lvl, SCREEN_EMA_SPANS[ma], P);
+      return screenExtValue(P, lvl, atr !== null && atr > 0 ? atr : n.atr, unit);
     }
     function passesPickFilters(r, f, launchLabel, focusScore) {
       if (!r) return pickFiltersActiveCount(f) === 0;
@@ -11690,11 +11774,12 @@
       if (screenExtCount(f.ext)) {
         let rn;   // radar name row, looked up only when a 9 / 21 EMA bound needs it
         const radar = () => (rn === undefined ? (rn = pickRadarName(r.Ticker || r.ticker)) : rn);
-        if (!screenExtPass(f.ext, (ma, unit) => pickExtValue(r, ma, unit, radar))) return false;
+        const rd = pickRadarDate();
+        if (!screenExtPass(f.ext, (ma, unit) => pickExtValue(r, ma, unit, radar, rd))) return false;
       }
-      if (screenRangeCount(f.rr) || f.lists.length) {
+      if (screenRangeCount(f.rr) || f.lists.length || f.flags.length) {
         const n = pickRadarName(r.Ticker || r.ticker);
-        if (!n || !screenRangePass(f.rr, n) || !screenListPass(f.lists, n)) return false;
+        if (!n || !screenRangePass(f.rr, n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
       }
       if (f.minFocus != null) {
         if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;
@@ -11751,6 +11836,7 @@
       state.pickFilters = normalizePickFilters(f);
       savePickFilters();
       rerenderPickFilterTabs();
+      screenRestoreFocus();
     };
     window.__togglePickFilterChip = function (label) {
       const chips = state.pickFilters.chips.includes(label)
@@ -11780,7 +11866,25 @@
       state.pickFilters = normalizePickFilters(screenApplyInput(state.pickFilters, group, key, field, value));
       savePickFilters();
       rerenderPickFilterTabs();
+      screenRestoreFocus();
     };
+    // A typed number applies on change, which fires as the next box is tapped; the re-render then
+    // replaces that box before it gets focus. Remember which data-scr box was pressed and focus its
+    // new copy once the render is done.
+    let _screenNextFocus = null;
+    document.addEventListener('pointerdown', e => {
+      const el = e.target && e.target.closest ? e.target.closest('[data-scr]') : null;
+      _screenNextFocus = el ? el.dataset.scr : null;
+    }, true);
+    function screenRestoreFocus() {
+      const id = _screenNextFocus;
+      if (!id) return;
+      _screenNextFocus = null;
+      setTimeout(() => {
+        const el = document.querySelector(`[data-scr="${id}"]`);
+        if (el && document.activeElement !== el) el.focus();
+      }, 0);
+    }
     window.__clearPickFilters = function () {
       state.pickFilters = normalizePickFilters({});
       savePickFilters();
@@ -11800,7 +11904,7 @@
       const inp = 'w-14 bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200 tabular-nums';
       const head = `<div class="flex items-center gap-2 text-xs">
           <button class="px-3 py-1 rounded-full font-medium ${n ? 'bg-indigo-900/60 text-indigo-200' : 'bg-slate-700 text-slate-400'}" onclick="__togglePickFiltersOpen()">Filters${n ? ` · ${n} on` : ''} ${open ? '▴' : '▾'}</button>
-          ${n ? `<span class="text-slate-400 tabular-nums">${shown} of ${total} shown</span>
+          ${n ? `<span class="text-slate-400 tabular-nums">${shown} of ${total} shown${pickFiltersNeedRadar(f) && state.radarData && (chipCounts || {})._noRadar ? ` <span class="text-slate-500">· ${chipCounts._noRadar} not in the radar</span>` : ''}</span>
           <button class="text-slate-500 hover:text-slate-300 underline" onclick="__clearPickFilters()">Clear</button>` : ''}
         </div>`;
       // The full radar (~1 MB) only when the panel is open or a filter reads it.
@@ -11810,12 +11914,17 @@
       }
       const radarNote = state.radarData === null ? 'Loading the radar…'
         : state.radarData === false ? 'The radar didn\'t load, so these filters hide every name.'
-        : !(state.radarData.schema >= SCREEN_LEVELS_MIN_SCHEMA) ? '9 / 21 EMA distances start with the next radar run (end of day).'
-        : (() => {   // The radar lands ~22:00 ET, picks ~17:00 ET: say when its levels are a day older.
-            const rd = radarLastDate(state.radarData), pd = state.picksData && state.picksData[0] && state.picksData[0].date;
-            return rd && pd && rd < pd ? `Radar levels and ranges are from ${rd.slice(5).replace('-', '/')} closes; the picks are ${pd.slice(5).replace('-', '/')}.` : '';
+        : !(state.radarData.schema >= SCREEN_LEVELS_MIN_SCHEMA) ? 'Radar MA levels, days since the high and last-bar facts start with the next radar run (end of day).'
+        : (() => {   // The radar lands ~22:00 ET, picks ~17:00 ET: say when its levels are older than the prices.
+            const rd = radarLastDate(state.radarData), pd = pickPriceDate();
+            if (!(rd && pd && rd < pd)) return '';
+            const md = d => d.slice(5).replace('-', '/');
+            return radarRollSessions(rd, pd) === 1
+              ? `Radar levels and ranges are from ${md(rd)} closes; the prices are ${md(pd)}. 9 / 21 EMA are rolled forward one session with the card's price; 10 / 200 SMA and ranges stay at ${md(rd)}.`
+              : `Radar levels and ranges are from ${md(rd)} closes; the prices are ${md(pd)}.`;
           })();
-      const loadingRow = pickFiltersNeedRadar(f) && state.radarData === null ? '<div class="text-[11px] text-slate-500 mt-1">Loading the radar for your MA / radar filters…</div>' : '';
+      // Closed panel: say why names are missing when a radar filter is on (loading, failed, older file, older date).
+      const loadingRow = pickFiltersNeedRadar(f) && radarNote ? `<div class="text-[11px] ${state.radarData === null ? 'text-slate-500' : 'text-amber-300/80'} mt-1">${state.radarData === null ? 'Loading the radar for your MA / radar filters…' : radarNote}</div>` : '';
       if (!open) return `<div class="mb-2">${head}${loadingRow}</div>`;
       if (state.taxonomy === null && !_pfTaxLoading) {   // sector chips need the taxonomy
         _pfTaxLoading = true;
@@ -11857,11 +11966,12 @@
             <label class="flex items-center gap-1">Within <input type="number" min="0" step="any" inputmode="decimal" class="${inp}" value="${v(f.maxOffHigh)}" placeholder="—" onchange="__setPickFilter('maxOffHigh', this.value)">% of 52W high</label>
             <label class="flex items-center gap-1">Group ${grpSel}</label>
           </div>
-          ${screenExtRowsHtml(f.ext, PICK_EXT_KEYS, '__setPickScreen', ['e9', 'e21'].some(k => f.ext[k]) ? radarNote : '')}
+          ${screenExtRowsHtml(f.ext, PICK_EXT_KEYS, '__setPickScreen', PICK_RADAR_MAS.some(k => f.ext[k]) ? radarNote : '')}
           <div class="pf-radar space-y-1"><div class="text-slate-400">Radar <span class="text-slate-500">(last close, $1B+ group members)</span></div>
             ${screenRangeRowsHtml(f.rr, PICK_RANGE_KEYS, '__setPickScreen')}
             ${screenListChipsHtml(f.lists, '__setPickScreen', cnt._list)}
-            ${radarNote && (screenRangeCount(f.rr) || f.lists.length) ? `<div class="text-[10px] text-amber-300/80">${radarNote}</div>` : ''}</div>
+            ${screenFlagChipsHtml(f.flags, '__setPickScreen', cnt._flag)}
+            ${radarNote && (screenRangeCount(f.rr) || f.lists.length || f.flags.length) ? `<div class="text-[10px] text-amber-300/80">${radarNote}</div>` : ''}</div>
           ${pickPresetsHtml()}
           ${bktList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Bucket (any):</span>${bktList.map(b => listBtn('buckets', b, PICK_FILTER_BUCKETS[b], bktCounts[b])).join('')}</div>` : ''}
           ${secList.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="mr-1">Sector (any):</span>${secList.map(sc => listBtn('sectors', sc, sc, secCounts[sc])).join('')}</div>` : ''}
@@ -11872,7 +11982,7 @@
             <select class="bg-slate-800 border border-slate-600 rounded px-1.5 py-0.5 text-xs text-slate-200" onchange="__setPickFilter('rmvpSide', this.value)">${Object.keys(PICK_FILTER_RMVP_SIDE).map(k => `<option value="${k}"${f.rmvpSide === k ? ' selected' : ''}>${PICK_FILTER_RMVP_SIDE[k]}</option>`).join('')}</select>
             <label class="flex items-center gap-1"><input type="checkbox" class="accent-sky-500"${f.rmvpEma21 ? ' checked' : ''} onchange="__setPickFilter('rmvpEma21', this.checked)">on 21EMA</label>
             ${cnt._rmvp ? `<span class="text-slate-500">(${cnt._rmvp} with a live pivot)</span>` : ''}</div>
-          <div class="text-[10px] text-slate-500">RMVP = your RMVP pivots from the last close, measured vs the row's price (Morning: live); on 21EMA = the pivot sat within 0.5 ATR of the 21EMA when its coil ended · RS line = close ÷ SPY at a 52-week high (radar, last close) · vs SPY = the row's % minus SPY's over 1D/1W/1M (1D on Morning: same scrape; 1W/1M: Finviz Perf Week/Month vs SPY's at the last close) · $ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · MA distance: (price − MA) ÷ ATR or % from the MA, price on the card's Last/HoD basis (Morning: live), 20/50 SMA from Finviz, 9/21 EMA from the radar's last close · Radar: RS rating 1–99 vs the radar's stocks, template = Minervini checks met, RS line = close ÷ SPY, Leading/Lagging = above/below the 50 and 150 EMA · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
+          <div class="text-[10px] text-slate-500">RMVP = your RMVP pivots from the last close, measured vs the row's price (Morning: live); on 21EMA = the pivot sat within 0.5 ATR of the 21EMA when its coil ended · RS line = close ÷ SPY at a 52-week high (radar, last close) · vs SPY = the row's % minus SPY's over 1D/1W/1M (1D on Morning: same scrape; 1W/1M: Finviz Perf Week/Month vs SPY's at the last close) · $ vol = Price × Avg Volume · ADR % = Finviz Volatility (month) · MA distance: (price − MA) ÷ ATR or % from the MA, price on the card's Last/HoD basis (Morning: live), 20/50 SMA from Finviz, 9/21 EMA and 10/200 SMA from the radar's last close (EMAs rolled one session forward to the price when the radar is a session older) · Radar: RS rating 1–99 vs the radar's stocks, template = Minervini checks met, RS line = close ÷ SPY, days since the 52-week closing high, Luk lists Leading/Lagging = above/below the 50 and 150 EMA, last bar = the radar's last session (inside day, NR7, 10 SMA > 21 EMA > 50 SMA > 200 SMA) · Focus = the card's Focus score, scored before these filters · earnings: no known date passes · 52W high: at or above it passes · groups combine with AND; buckets, sectors and chips each with OR · names missing a value are hidden while that filter is on</div>
         </div></div>`;
     }
     let _pfTaxLoading = false, _pfRadarLoading = false;
@@ -11885,12 +11995,20 @@
       } catch (e) { return []; }
     }
     function savePickPresets(list) { try { localStorage.setItem(PICK_PRESETS_KEY, JSON.stringify(list)); } catch (e) {} }
+    // Pure: two filter sets that filter the same compare equal (group off, arrays sorted, units
+    // picked with no number ignored).
+    function pickPresetKey(f) {
+      const n = normalizePickFilters(Object.assign({}, f, { group: null }));
+      ['sectors', 'buckets', 'chips', 'rsl'].forEach(k => { n[k] = [...n[k]].sort(); });
+      n.ext = screenExtBound(n.ext);
+      return JSON.stringify(n);
+    }
     function pickPresetsHtml() {
       const list = loadPickPresets();
-      const cur = JSON.stringify(normalizePickFilters(Object.assign({}, state.pickFilters, { group: null })));
+      const cur = pickPresetKey(state.pickFilters);
       const esc = t => String(t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
       const chips = list.map(p => {
-        const on = JSON.stringify(p.f) === cur;
+        const on = pickPresetKey(p.f) === cur;
         return `<span class="pf-preset inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${esc(p.id)}" onclick="__pickPreset('apply', this.dataset.id)">${esc(p.name)}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${esc(p.id)}" aria-label="Delete preset ${esc(p.name)}" onclick="__pickPreset('delete', this.dataset.id)">✕</button></span>`;
       }).join('');
       const canSave = pickFiltersActiveCount(state.pickFilters) > (state.pickFilters.group != null ? 1 : 0) && list.length < SCREEN_SCANS_MAX;
@@ -11904,7 +12022,9 @@
         list = list.concat([{ id: `p${Date.now()}`, name: name.slice(0, SCREEN_SCAN_NAME_MAX), f: normalizePickFilters(Object.assign({}, state.pickFilters, { group: null })) }]).slice(0, SCREEN_SCANS_MAX);
         savePickPresets(list);
       } else if (action === 'delete') {
-        savePickPresets(list.filter(p => p.id !== id));
+        const p = list.find(x => x.id === id);
+        if (!p || !window.confirm(`Delete the preset "${p.name}"?`)) return;
+        savePickPresets(list.filter(x => x.id !== id));
       } else if (action === 'apply') {
         const p = list.find(x => x.id === id);
         if (!p) return;
@@ -11923,7 +12043,7 @@
     // label -> count for chips, plus _sector / _group / _bucket maps (value -> count) for the
     // sector chips, group dropdown and bucket chips. Labels never start with '_'.
     function pickFilterChipCounts(items) {   // items: [{row, launchLabel}]
-      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {}, _rmvp: 0, _list: {} };
+      const out = { _sector: {}, _group: {}, _bucket: {}, _rsl: {}, _rmvp: 0, _list: {}, _flag: {}, _noRadar: 0 };
       const bump = (m, k) => { if (k) m[k] = (m[k] || 0) + 1; };
       items.forEach(({ row, launchLabel }) => {
         if (!row) return;
@@ -11933,7 +12053,8 @@
         const rv = rmvpFor(row.Ticker || row.ticker);
         if (rv && rv.levels.some(L => L && L.p > 0)) out._rmvp++;
         const rn = pickRadarName(row.Ticker || row.ticker);
-        if (rn) bump(out._list, rn.list);
+        if (rn) { bump(out._list, rn.list); Object.keys(SCREEN_FLAGS).forEach(k => { if (rn[k] === 1) bump(out._flag, k); }); }
+        else if (state.radarData) out._noRadar++;
         bump(out._sector, pickRowSector(row));
         bump(out._group, pickRowGroup(row));
         bump(out._bucket, row.list_category);
@@ -13088,8 +13209,16 @@
     }
     // Does this filter set read the full radar file (9 / 21 EMA levels, radar ranges or lists)?
     function pickFiltersNeedRadar(f) {
-      return !!((f.ext && ['e9', 'e21'].some(k => f.ext[k] && (f.ext[k].min !== null || f.ext[k].max !== null)))
-        || screenRangeCount(f.rr) || (f.lists && f.lists.length));
+      return !!((f.ext && PICK_RADAR_MAS.some(k => f.ext[k] && (f.ext[k].min !== null || f.ext[k].max !== null)))
+        || screenRangeCount(f.rr) || (f.lists && f.lists.length) || (f.flags && f.flags.length));
+    }
+    // The full radar file's last date (its levels' close), or null.
+    function pickRadarDate() { return state.radarData ? radarLastDate(state.radarData) : null; }
+    // The date of the prices the visible tab's cards show: Morning / pre-close = that read's
+    // session, Picks = the picks date.
+    function pickPriceDate() {
+      const rows = state.tab === 'morning' ? (state.morningView === 'preclose' ? state.preCloseData : state.morningData) : state.picksData;
+      return (rows && rows[0] && rows[0].date) || null;
     }
     let _pickRsl = { ref: null, map: null };
     function pickRsLine(ticker) {
@@ -17410,6 +17539,7 @@
         return { row: row ? { ...row, ...deriveRiskMetrics(row, 'last'),
                               list_category: e.r0.list_category || row.list_category,
                               group: e.r0.group || row.group,
+                              _pxDate: e.r0.date || null,
                               _vsSpy: e.vsSpy ? e.vsSpy.pp : null,
                               ...vsSpyMulti(row, computeIndexRows(state.benchLatest, ['SPY'])[0] || null) } : null,
                  launchLabel: e.launchReady ? e.launchReady.label : null };

@@ -288,18 +288,24 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **User one-liner:** "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster."
 
 ## Your screens — MA distance, radar ranges, saved scans (SCREEN-EXT / SCREEN-SCANS, 2026-12-17)
-- **Source:** radar schema 6 adds per stock `c`, `atr` (Wilder 14), `adr` (20-session ADR %), `e9`,
-  `e21`, `s50` (`level_facts()` in `scripts/theme_radar.py`). The PWA's SCREEN core
+- **Source:** radar schema 6 adds per stock `c`, `atr` (Wilder 14), `adr` (20-session ADR %, mean
+  (high − low) ÷ close, the Top RS checklist's formula), `e9`, `e21` (blank under 63 closes), `s50`,
+  `s10`, `s200`, `dh` (sessions since the 52-week closing high), `ins` (inside day), `nr7`, `stk`
+  (10 SMA > 21 EMA > 50 SMA > 200 SMA) (`level_facts()` in `scripts/theme_radar.py`). The PWA's SCREEN core
   (`screenExtValue`, `screenExtPass`, `screenRangePass`, `scanAdvance`) applies them on Picks/Morning
   filters (`passesPickFilters`) and Themes → Leaders (`leaderPass`).
 - **Distance:** (price − MA) ÷ ATR, or (price ÷ MA − 1) × 100; negative = below. Leaders: radar close
-  and levels. Picks/Morning: 20/50 SMA from Finviz (same as before), 9/21 EMA from the radar's prior
-  close against the card's price; ATR = Finviz's, else the radar's.
+  and levels. Picks/Morning: 20/50 SMA from Finviz (same as before), 9/21 EMA and 10/200 SMA from the
+  radar's last close against the card's price; when that close is one session before the price's
+  date the EMAs are rolled forward one session with the price (e + 2/(span+1) × (P − e)); the SMAs
+  can't be and stay at the radar's close. ATR = Finviz's, else the radar's.
+- **Lists and last bar:** Luk lists any-of; last-bar facts (inside day, NR7, the stack) all-of.
 - **Scans:** saved Leaders screens per device; "new" = matched on the latest radar date and not on
   the last radar date the scan was opened (stays all that day). Today lists them.
-- **Limits:** on Morning the EMA level is yesterday's while the price is live; ~2,300 radar names, so a
-  pick outside the radar fails an EMA or radar-range filter.
-- **User one-liner:** "Your own limits: distance from the 9 or 21 EMA or the 20 or 50 SMA in ATRs or %, plus radar ranges and lists. Save a Leaders screen as a scan to see what's new."
+- **Limits:** a rolled EMA treats the live price as the close; 10/200 SMA on Picks are a session old
+  until the radar lands (~22:00 ET); ~2,300 radar names, so a pick outside the radar fails a radar MA
+  or radar-range filter (the Picks count line says how many).
+- **User one-liner:** "Your own limits: distance from the 9 or 21 EMA or the 10, 20, 50 or 200 SMA in ATRs or %, plus radar ranges, lists and last-bar facts. Save a Leaders screen as a scan."
 
 ## Rank Floor (new — Phase 1, client-side)
 - **Definition:** worst (numerically highest) rank across `rank_month`,
