@@ -172,6 +172,13 @@ def test_radar_shape_checks_waves_market_series():
     assert "market.tt has 1 values for 2 dates" in vd.check_radar_shape("w", bad)[0]
 
 
+def test_radar_shape_flags_names_rows_of_the_wrong_length():
+    base = {"dates": ["2026-12-11"], "name_fields": ["c", "atr", "e21"]}
+    assert vd.check_radar_shape("r", {**base, "names": {"AA": [1, 2, 3], "BB": [4, 5, None]}}) == []
+    errs = vd.check_radar_shape("r", {**base, "names": {"AA": [1, 2, 3], "BB": [4, 5], "CC": "x"}})
+    assert errs == ["r: 2 names rows don't have 3 values (e.g. BB)"]
+
+
 def test_check_lab_shape():
     ok = {"sections": [{"title": "A", "table": {"cols": ["a", "b"], "rows": [["1", "2"]]}}, {"title": "B"}]}
     assert vd.check_lab_shape("lab.json", ok) == []

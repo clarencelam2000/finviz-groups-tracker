@@ -104,6 +104,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `LAUNCH_TIGHT_RANGE_ATR` / `LAUNCH_TIGHT_RANGE_BARS` / `LAUNCH_TIGHT_MIN_BARS` | `1.0` / `5` / `3` | Coiled tightness test (2026-12-06): mean of the last 5 positive `range_atr_spark` values must be `<` 1.0 (needs >= 3 valid bars). Names with less history fall back to `LAUNCH_TIGHT_VOL_RATIO`. Display-only. Picked from the 2026-12-04 pool, no outcome study. |
 | `LAUNCH_TIGHT_VOL_RATIO` | `0.9` | Coiled tightness fallback: Finviz `Volatility W / Volatility M` `<` this when there is no range history. Plain W<M is true for ~90% of the pool, so a ratio is needed (pool median 0.77). Display-only. |
 | `CHIP_AT_20MA_ATR` / `CHIP_NEAR_50MA_ATR` | `0.5` / `1.0` | Position chips (`computePositionChips()`): "At 20MA" = within this many ATR of the 20MA and above the 50MA; "Near 50MA" = within this many ATR of the 50MA and above the 200MA. "At high" has no constant (52W High distance >= 0). Neutral colour, display-only. |
+| `SCREEN_EXT_MAS` / `SCREEN_EXT_UNITS` / `SCREEN_EXT_UNIT_DEFAULT` / `SCREEN_LEVELS_MIN_SCHEMA` / `PICK_EXT_KEYS` / `LEADERS_EXT_KEYS` / `SCREEN_RANGES` / `PICK_RANGE_KEYS` / `LEADERS_RANGE_KEYS` / `SCREEN_LISTS` / `SCREEN_FLAGS` / `SCREEN_EMA_SPANS` / `PICK_RADAR_MAS` / `LEADER_SCANS_KEY` / `PICK_PRESETS_KEY` / `SCREEN_SCANS_MAX` / `SCREEN_SCAN_NAME_MAX` | see README | Free-form screens (SCREEN-EXT, 2026-12-17): MA distance, radar ranges, lists, presets and saved scans on Picks/Morning and Leaders. No numeric threshold: the owner types the values. See § Pick filters (Added 2026-12-17). |
 | `PICK_FILTERS_KEY` / `PICK_FILTER_CHIPS` / `PICK_FILTER_BUCKETS` | `'fvt_pick_filters_v1'` / 6 labels / 6 buckets | Pick filters (PICK-FILTERS, 2026-12-09): localStorage key for the user's saved filters, and the chip vocabulary (position chips + launch-ready labels). No numeric threshold: the owner types their own $ volume / ADR % values. See § Pick filters. |
 | `ATR_EXT_PENALTY_START` | `2.5` | Focus-score extension penalty ramp start; 0 penalty below this, ramps to `PENALTY_MAX` at `ATR_EXT_ACTIONABLE`. |
 | `PENALTY_MAX` | `0.5` | Max Focus extension-discount fraction (50% haircut at 4×). `score = base × (1 − penalty_fraction)`, always ∈ [0, 1]. |
@@ -541,6 +542,37 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
   The Morning mini-nav keeps the shown count only (compact).
 - Picks applies it after the Ariel filter and the Last/HoD basis overlay (so chips match the
   card), in both All and Focus. The "N of M shown" count is the pool before Focus gating.
+- **Added 2026-12-17 (SCREEN-EXT / SCREEN-RANGES / SCREEN-SCANS):** a shared **SCREEN core**
+  (`// ── SCREEN core` … `// ── end SCREEN core` in `docs/index.html`, also grabbed by Node tests)
+  used by Picks/Morning filters and Themes → Leaders.
+  - `ext` = `{ma: {min, max, unit}}`, ma ∈ `PICK_EXT_KEYS` (`e9`, `e21`, `s10`, `s20`, `s50`, `s200`) on Picks /
+    `LEADERS_EXT_KEYS` (`e9`, `e21`, `s10`, `s50`, `s200`) on Leaders (no 20 SMA in the radar), unit ∈ `SCREEN_EXT_UNITS` (`atr` default, `pct`).
+    Value = `screenExtValue(price, level, atr, unit)`: (P − L) ÷ ATR or (P ÷ L − 1) × 100, negative
+    below. Free-form, negatives allowed; either bound may be blank. **Replaces `maxExt20`/`maxExt50`**:
+    a saved max moves into `ext.s20/s50 = {max, unit:'atr'}` (same result). Picks: 20/50 SMA in ATR
+    = the row's `atr_ext_*` (basis overlay) as before; % from Finviz `SMA20`/`SMA50`; `PICK_RADAR_MAS`
+    (9/21 EMA, 10/200 SMA) from the radar name row vs the card's price `P` (Morning: live), ATR =
+    Finviz `ATR` else radar `atr` (`pickExtValue`). When the radar is exactly one session older than
+    the card's price date (`radarRollSessions`, NYSE calendar; `pickRadarDate`/`pickPriceDate`,
+    Morning rows `_pxDate`), the EMAs are rolled forward with that price (`screenEmaRoll`,
+    spans `SCREEN_EMA_SPANS`); SMAs are not rolled. An entry with no bound is dropped (`screenExtBound`). Leaders: radar `c`/`e9`/`e21`/`s50`/`atr`
+    (`radarExtValue`). Radar levels need schema ≥ `SCREEN_LEVELS_MIN_SCHEMA` (6).
+  - `rr` = `{key: {min, max}}` over `SCREEN_RANGES` (rs, tt, tts, rsloff = −rsl, r3, r10, vr, adr,
+    dh = sessions since the 52-week closing high);
+    Picks uses `PICK_RANGE_KEYS`, Leaders `LEADERS_RANGE_KEYS`. `lists[]` ⊂ `SCREEN_LISTS` (L/M/G =
+    the radar's Leading / Mediocre / Lagging), OR within, sorted. `flags[]` ⊂ `SCREEN_FLAGS` (`stk`
+    10 > 21 > 50 > 200, `ins` inside day, `nr7`), AND within (`screenFlagPass`), sorted. A Picks row needs a radar name row
+    (`pickRadarName`, lazy `loadRadar()` when the panel opens or a filter needs it); none = fails.
+  - Picks presets: `PICK_PRESETS_KEY` `[{id, name, f}]` (group filter stripped). Leaders saved scans:
+    `LEADER_SCANS_KEY` `[{id, name, scr, seen}]`; `scanAdvance(seen, date, syms)` keeps `prev` through
+    the same radar date, so "N new" names stay marked all day; `SCREEN_SCANS_MAX` 12,
+    `SCREEN_SCAN_NAME_MAX` 32. Today's `#today-scans-line` (`renderTodayScansLine`) lists scans with
+    count + new and loads the full radar only when scans exist.
+  - Leaders: RS / Off high / $ vol / Passing are typed inputs (`.leader-num`, the `LEADERS_*_CHOICES`
+    as datalist suggestions); `normalizeLeaderScr` accepts any number ≥ 0 (template ≤ 8, still pills).
+    `leaderEffectiveScreen` switches off (without clearing) what an older radar file can't answer.
+    Any ext/range/list filter makes `leaderSeriesKey` null (no stored history).
+  - Tests: `tests/test_pwa_screen.py` (Node), plus the Picks cases in `tests/test_pwa_pick_filters.py`.
 - Facts only: the owner enters their own values; no defaults, no advice copy.
 - Computed client-side from columns already in the row — no CSV column.
 - Tests: `tests/test_pwa_pick_filters.py` (Node, no browser), `tests/test_pwa_morning.py::test_pick_filter_chips_narrow_and_show_empty_state` (Playwright).

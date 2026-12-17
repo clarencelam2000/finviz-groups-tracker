@@ -63,9 +63,10 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 5  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 6  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
+#            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -159,7 +160,9 @@ MIN_SESSION_PRICED_SHARE = 0.5
 
 # ── Fetch ───────────────────────────────────────────────────────────────────
 def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | None:
-    """PURE. v8 chart payload → DataFrame[close, volume] indexed by ET session date, or None.
+    """PURE. v8 chart payload → DataFrame[close, volume, high, low] indexed by ET session date, or None.
+    high/low (SCREEN-LEVELS, schema 6) feed only the per-name ATR / ADR% (level_facts); a
+    missing high or low is NaN and never drops a bar.
 
     Cleaned first (yahoo_splits.clean_chart, SPLIT-ADJ): listed splits Yahoo left unadjusted
     are applied; a bad-data jump (no listed split, no volume) starts the bars after it. When
@@ -172,14 +175,19 @@ def bars_from_chart(payload: dict, log: list | None = None) -> pd.DataFrame | No
         q = res["indicators"]["quote"][0]
         ts = res.get("timestamp")
         close, vol = q.get("close"), q.get("volume")
+        hi, lo = q.get("high"), q.get("low")
     except (KeyError, IndexError, TypeError):
         return None
     if not ts or not close or len(ts) != len(close):
         return None
     if not vol or len(vol) != len(ts):
         vol = [None] * len(ts)
-    df = pd.DataFrame({"close": [np.nan if c is None else float(c) for c in close],
-                       "volume": [np.nan if v is None else float(v) for v in vol]},
+    if not hi or len(hi) != len(ts):
+        hi = [None] * len(ts)
+    if not lo or len(lo) != len(ts):
+        lo = [None] * len(ts)
+    f = lambda xs: [np.nan if x is None else float(x) for x in xs]  # noqa: E731
+    df = pd.DataFrame({"close": f(close), "volume": f(vol), "high": f(hi), "low": f(lo)},
                       index=_et_dates(ts))
     df = df[~df.index.duplicated(keep="last")].dropna(subset=["close"])
     return df if len(df) else None
@@ -455,7 +463,8 @@ def _r(x, nd=1):
 
 
 def name_rows(flags: dict[str, pd.DataFrame], d) -> dict[str, list]:
-    """PURE. Latest-session facts per ticker, in NAME_FIELDS order.
+    """PURE. Latest-session facts per ticker, in NAME_FIELDS order up to (not including)
+    LEVEL_FIELDS; build_payload appends those from each symbol's bars (level_facts).
 
     list: "L" leading, "G" lagging, "M" mediocre, "" when the 150-day EMA isn't ready yet.
     rs: RS rating 1..99; tt: trend-template criteria met 0..8; h52: % below the 52-week closing
@@ -497,6 +506,86 @@ def _rsl_field(flags, d, t):
 
 NAME_FIELDS = ["r3", "r10", "dv", "vr", "x21", "list", "burst", "bonde", "surge", "rs", "tt", "h52", "nh",
                "ttm", "tts", "rsl"]
+# SCREEN-LEVELS (schema 6): the last session's close and the price levels the app's free-form
+# extension filters measure against, so a filter can use a live price (Morning) or ATR or %,
+# plus a few bar facts from plan § 4 (the same Yahoo bars):
+#   c: close; atr: Wilder ATR(LEVEL_ATR_PERIOD) in $; adr: ADR% = mean((high − low) ÷ close) × 100
+#   over LEVEL_ADR_SESSIONS sessions (same formula as price_history adr20_pct, the Top RS
+#   checklist); e9 / e21: 9- and 21-day EMA of closes, null under LEVEL_EMA_MIN_BARS closes;
+#   s10 / s50 / s200: 10-, 50- and 200-day SMA of closes;
+#   dh: sessions since the highest close of the last TT_YEAR sessions (0 = closed at it today);
+#   ins: 1 = inside day (high ≤ prior high and low ≥ prior low), 0 = not;
+#   nr7: 1 = today's high − low is the narrowest of the last LEVEL_NR_SESSIONS sessions (ties count);
+#   stk: 1 = MAs stacked 10 SMA > 21 EMA > 50 SMA > 200 SMA, 0 = not (null if one is missing).
+# Dollar values keep LEVEL_SIG_DIGITS significant digits (a $3 stock keeps cents' fractions).
+# Null where the name has too few bars (ATR needs LEVEL_ATR_PERIOD + 1, the MAs their span).
+LEVEL_FIELDS = ["c", "atr", "adr", "e9", "e21", "s50", "s10", "s200", "dh", "ins", "nr7", "stk"]
+NAME_FIELDS = NAME_FIELDS + LEVEL_FIELDS
+LEVEL_ATR_PERIOD = 14    # same Wilder ATR(14) as price_history.atr_wilder / atrp_latest.json
+LEVEL_ADR_SESSIONS = 20  # ADR% window (Kell / Qullamaggie's 20-day average daily range)
+LEVEL_EMA_FAST = 9       # 9 EMA (the owner's third extension MA, after the 21 EMA and 50 SMA)
+LEVEL_SMA_MID = 50       # 50-day SMA; the 21 EMA span is BURST_EMA_SPAN
+LEVEL_SMA_SHORT = 10     # 10-day SMA (first MA of the stack check)
+LEVEL_SMA_LONG = 200     # 200-day SMA (last MA of the stack check)
+# LEVEL_EMA_MIN_BARS: fewer closes than this → no 9 / 21 EMA. An EMA seeded from the first close
+# is off by ~0.7% at 25 bars and ~0.02% at 63 vs a chart's EMA; same floor as
+# price_history.EMA_MIN_BARS (63). Raising it blanks the EMAs of more recent IPOs.
+LEVEL_EMA_MIN_BARS = 63
+LEVEL_NR_SESSIONS = 7    # NR7 window: today plus the 6 sessions before it
+LEVEL_SIG_DIGITS = 5     # significant digits kept for $ levels (e.g. 123.45, 3.4567)
+
+
+def _sig(x, digits=LEVEL_SIG_DIGITS):
+    if x is None or pd.isna(x) or not np.isfinite(x):
+        return None
+    x = float(x)
+    if x == 0:
+        return 0.0
+    return round(x, max(0, digits - 1 - int(np.floor(np.log10(abs(x))))))
+
+
+def level_facts(b: pd.DataFrame, d) -> list | None:
+    """PURE. One symbol's bars (bars_from_chart frame) → values in LEVEL_FIELDS order on session d,
+    or None when d isn't one of its priced sessions. Each value is None when it can't be read yet.
+    ATR / ADR / inside day / NR7 use only bars with a high and a low; the MAs and dh use every close."""
+    b = b.loc[:d]
+    if not len(b) or b.index[-1] != d or pd.isna(b["close"].iloc[-1]):
+        return None
+    c = b["close"].dropna()
+    last = lambda x: x.iloc[-1] if len(x) else None
+    ema_ok = len(c) >= LEVEL_EMA_MIN_BARS
+    e9 = last(c.ewm(span=LEVEL_EMA_FAST, adjust=False).mean()) if ema_ok else None
+    e21 = last(c.ewm(span=BURST_EMA_SPAN, adjust=False).mean()) if ema_ok else None
+    sma = lambda n: last(c.rolling(n, min_periods=n).mean())
+    s10, s50, s200 = sma(LEVEL_SMA_SHORT), sma(LEVEL_SMA_MID), sma(LEVEL_SMA_LONG)
+    dh = None
+    if len(c) >= TT_YEAR:
+        w = c.iloc[-TT_YEAR:].to_numpy()
+        dh = int(len(w) - 1 - int(np.flatnonzero(w == w.max())[-1]))
+    atr = adr = ins = nr7 = None
+    if "high" in b and "low" in b:
+        hl = b[["high", "low", "close"]].dropna()
+        hl = hl[(hl["high"] >= hl["low"]) & (hl["low"] > 0)]
+        # NOTE: a dropped bar (no high/low) means the next true range uses the close before it.
+        # Yahoo rarely drops one, and Wilder smoothing over 14 bars makes the effect negligible.
+        if len(hl) and hl.index[-1] == d:
+            if len(hl) > LEVEL_ATR_PERIOD:
+                from price_history import atr_wilder  # lazy: keeps the import surface small
+                rows = list(zip(hl.index, hl["high"], hl["low"], hl["close"]))
+                atr = atr_wilder(rows, LEVEL_ATR_PERIOD)[-1]
+            if len(hl) >= LEVEL_ADR_SESSIONS:
+                t = hl.iloc[-LEVEL_ADR_SESSIONS:]
+                adr = round(float(((t["high"] - t["low"]) / t["close"]).mean() * 100), 2)
+            if len(hl) >= 2:
+                h, l = hl["high"].to_numpy(), hl["low"].to_numpy()
+                ins = int(h[-1] <= h[-2] and l[-1] >= l[-2])
+                if len(hl) >= LEVEL_NR_SESSIONS:
+                    rng = (h - l)[-LEVEL_NR_SESSIONS:]
+                    nr7 = int(rng[-1] <= rng[:-1].min())
+    mas = [s10, e21, s50, s200]
+    stk = None if any(m is None or pd.isna(m) for m in mas) else int(s10 > e21 > s50 > s200)
+    return [_sig(c.iloc[-1]), _sig(atr), adr, _sig(e9), _sig(e21), _sig(s50), _sig(s10), _sig(s200),
+            dh, ins, nr7, stk]
 
 
 def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> pd.DataFrame:
@@ -554,7 +643,13 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             out[basket] = row
         payload["baskets"][btype] = out
     if len(dates):
-        payload["names"] = name_rows(flags, dates[-1])
+        d = dates[-1]
+        names = name_rows(flags, d)
+        blank = [None] * len(LEVEL_FIELDS)
+        for t, row in names.items():
+            lv = level_facts(bars[t], d) if t in bars else None
+            row.extend(lv or blank)
+        payload["names"] = names
     return payload
 
 
