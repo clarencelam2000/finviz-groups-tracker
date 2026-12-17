@@ -69,7 +69,7 @@ from picks_config import (
 )
 from picks_metrics import METRICS_COLS, compute_metrics_row, compute_trailing_setup
 from price_history import (ATRP_JSON_NAME, RMVP_JSON_NAME, TREND_JSON_NAME, fetch_price_reads, merge_rs_dvol,
-                           radar_rs_by_ticker, write_atrp_json, write_rmvp_json, write_trend_json)
+                           radar_rs_by_ticker, template_streak_by_ticker, write_atrp_json, write_rmvp_json, write_trend_json)
 # Inherit the pure scrape/url/parse helpers from the Phase-1 probe — no need to
 # rewrite them. They are import-safe (Playwright is imported inside probe main()).
 from probe_picks import (slugify_industry, _build_url, _parse_table, SCREENER_READY_SELECTOR,
@@ -470,6 +470,38 @@ def paginate_group(fetch_fn, ind_slug, page_cap=PAGE_CAP, max_pages=PAGE_CAP):
             break
         offset += PAGE_SIZE
     return header, all_rows, pages_used
+
+
+# TOP_RS_STALE_WINDOW — how many of the latest picks dates (today included) `top_rs_days20` counts a
+# ticker's Top RS appearances over. The PWA's "stale" check (TOP_RS_CHECK_STALE_DAYS, 17 of these 20)
+# reads the count from data/picks/trend_latest.json (`top_rs_days20`). Derived JSON only; no CSV column.
+TOP_RS_STALE_WINDOW = 20
+
+
+def top_rs_days_in_window(rows, date_str, window=TOP_RS_STALE_WINDOW, category=TOP_RS_CATEGORY):
+    """PURE. rows = iterable of (date, list_category, ticker) from the picks history (any order) →
+    {ticker: n} for the tickers on the `category` list on `date_str`, where n = the number of the last
+    `window` picks dates (the distinct dates <= date_str that exist in the history, `date_str` included)
+    on which the ticker was on that list. Counts dates, not rows, so a ticker repeated in one date counts once."""
+    rows = list(rows)
+    dates = sorted({d for d, _c, _t in rows if d <= date_str} | {date_str})[-window:]
+    keep = set(dates)
+    seen = {}
+    for d, c, t in rows:
+        if c == category and d in keep and t:
+            seen.setdefault(t, set()).add(d)
+    return {t: len(seen[t]) for t in seen if date_str in seen[t]}
+
+
+def top_rs_days_from_history(history_dir, date_str):
+    """Reads the picks history (picks_store only) → top_rs_days_in_window. {} when unreadable."""
+    try:
+        df = picks_store.load_history_df(history_dir, usecols=["date", "list_category", "ticker"])
+        rows = zip(df["date"].astype(str), df["list_category"].astype(str), df["ticker"].astype(str))
+        return top_rs_days_in_window(rows, date_str)
+    except Exception as exc:  # derived fact only: never fatal to the picks run
+        print(f"  [warn] top_rs_days20 failed: {exc}")
+        return {}
 
 
 def load_radar(path=None) -> "dict | None":
@@ -1094,9 +1126,14 @@ def main():
     n_rmvp = write_rmvp_json(pc.PICKS_LATEST_CSV.parent / RMVP_JSON_NAME, date_str, rmvp_reads)
     print(f"  rmvp_latest.json: {n_rmvp} tickers")
     # TOP-RS-CHIP-FACTS: RS rating (radar file, prior session) + 20-session $ volume per picked ticker.
-    rs_map, rs_date = radar_rs_by_ticker(load_radar())
+    radar_doc = load_radar()
+    rs_map, rs_date = radar_rs_by_ticker(radar_doc)
+    tts_map = template_streak_by_ticker(radar_doc)  # TOP-RS-TIEBREAKS: template streak per ticker (0 = not passing)
     n_trend = write_trend_json(pc.PICKS_LATEST_CSV.parent / TREND_JSON_NAME, date_str,
-                               merge_rs_dvol(trend_reads, rs_map, dvol_reads), rs_date=rs_date)
+                               merge_rs_dvol(trend_reads, rs_map, dvol_reads,
+                                             top_rs_days_from_history(pc.PICKS_HISTORY_DIR, date_str),
+                                             tts_map),
+                               rs_date=rs_date)
     print(f"  trend_latest.json: {n_trend} tickers")
 
     print("\n=== Scrape summary ===")

@@ -1,0 +1,9 @@
+2017 names 1651 median +16.5%  mean +22.5%  share>SPY 47%  SPY +18.5%
+2018 names 1697 median -12.1%  mean -8.0%  share>SPY 42%  SPY -7.0%
+2019 names 1766 median +25.2%  mean +28.9%  share>SPY 45%  SPY +28.7%
+2020 names 1830 median +7.9%  mean +27.4%  share>SPY 41%  SPY +15.1%
+2021 names 1930 median +19.8%  mean +26.6%  share>SPY 40%  SPY +28.8%
+2022 names 2060 median -17.9%  mean -15.4%  share>SPY 53%  SPY -19.9%
+2023 names 2093 median +13.8%  mean +24.8%  share>SPY 37%  SPY +24.8%
+2024 names 2128 median +9.2%  mean +20.3%  share>SPY 34%  SPY +24.0%
+2025 names 2174 median +7.1%  mean +20.6%  share>SPY 40%  SPY +16.6%

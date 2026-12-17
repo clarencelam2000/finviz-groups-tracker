@@ -17,6 +17,16 @@ Constants (documented in README § Configurable parameters and CLAUDE.md as well
   FTD_WINDOW          40    sessions a follow-through stays "ftd" (day 1 = the FTD day)
   PEAK_WINDOW         252   rolling window of the closing high (min_periods PEAK_MIN)
   PEAK_MIN            60
+  MS_SMA50_LEN        50    SMA length of the "above the 50SMA" fact and of the Webster pre-correction test
+  WB_MIN_DAY          4     Webster: earliest day of the rally attempt a qualifying day can confirm (FTD)
+  WB_UP_PCT           1.0   Webster: % close-to-close gain a qualifying day needs (and volume above the prior day's)
+  WB_PEAK_WINDOW      252   Webster: closing-high window for "a new high ends the cycle" (min WB_PEAK_MIN)
+  WB_PEAK_MIN         60
+  WB_PINK_CLOSE_POS   0.5   Webster: a down day closing in the upper half of its range starts a rally attempt ("pink" day)
+  MY_UP_REBOUND_DD    0.08  groups.my_up: an index counts as rebounding when it closed this far below its 252-session
+                            closing high at some point in the last MY_UP_REBOUND_LOOKBACK sessions and now closes
+                            above an EMA21 that is above its value MS_RISING_LOOKBACK sessions earlier
+  MY_UP_REBOUND_LOOKBACK 60
   MARKET_STATE_JSON_NAME  file name under data/picks/ the PWA reads
   MARKET_STATE_INDICES    ("SPY", "QQQ")
   MARKET_STATE_SETTLED_ET 16:15 ET — a bar dated today is dropped before this (partial session)
@@ -43,6 +53,14 @@ FTD_UP_PCT = 1.25
 FTD_WINDOW = 40
 PEAK_WINDOW = 252
 PEAK_MIN = 60
+MS_SMA50_LEN = 50
+WB_MIN_DAY = 4
+WB_UP_PCT = 1.0
+WB_PEAK_WINDOW = 252
+WB_PEAK_MIN = 60
+WB_PINK_CLOSE_POS = 0.5
+MY_UP_REBOUND_DD = 0.08
+MY_UP_REBOUND_LOOKBACK = 60
 MARKET_STATE_JSON_NAME = "market_state.json"
 MARKET_STATE_INDICES = ("SPY", "QQQ")
 MARKET_STATE_SETTLED_ET = (16, 15)
@@ -125,9 +143,108 @@ def ftd_state(close, volume):
     }
 
 
-def market_state(close, volume, dates=None):
+def webster_states(high, low, close, volume, min_day=WB_MIN_DAY, up_pct=WB_UP_PCT):
+    """PURE. Webster follow-through state machine (MARKET-REMINDERS) over arrays (oldest first).
+    Port of knowledge/picks-sources/lab.py `webster` with its defaults (pre="ma", pink=True, vol=True,
+    trouble line = the FTD day's low, update=True). States: up (no correction tracked) / out (seeking a
+    bottom) / rally (day 1.. , no FTD yet) / ftd / trouble (close under the latest FTD's low).
+    → {states: [...per bar], days: [...], ftd_idx: index of the latest FTD day or None,
+       line: that day's low (the line in the sand) or None, rally_low: float or None}."""
+    n = len(close)
+    e21 = _ema(close, MS_EMA_SPAN)
+    s50 = [None if k + 1 < MS_SMA50_LEN else sum(close[k + 1 - MS_SMA50_LEN:k + 1]) / MS_SMA50_LEN
+           for k in range(n)]
+    peak = [max(close[max(0, k - WB_PEAK_WINDOW + 1):k + 1]) if k + 1 >= WB_PEAK_MIN else None
+            for k in range(n)]
+    st, dy = ["up"] * n, [0] * n
+    s, cyc_low, rally_low, d, fl, ftd_idx = "up", float("inf"), None, 0, None, None
+    for k in range(1, n):
+        gain = (close[k] / close[k - 1] - 1) * 100
+        rng = high[k] - low[k]
+        up_day = close[k] > close[k - 1]
+        pink_day = (close[k] < close[k - 1] and rng > 0
+                    and (close[k] - low[k]) / rng >= WB_PINK_CLOSE_POS)
+        qual = gain >= up_pct and volume[k] > volume[k - 1]
+        pk = peak[k]
+        if s == "up":
+            if s50[k] is not None and close[k] < e21[k] and close[k] < s50[k]:
+                s, cyc_low = "out", low[k]
+        elif s in ("ftd", "trouble"):
+            if low[k] < rally_low:
+                s, cyc_low = "out", low[k]
+            elif pk is not None and close[k] >= pk:
+                s = "up"
+            else:
+                d += 1
+                if qual and d >= min_day:
+                    s, fl, ftd_idx = "ftd", low[k], k
+                elif s == "ftd" and close[k] < fl:
+                    s = "trouble"
+        elif s == "rally":
+            if low[k] < rally_low:
+                s, cyc_low = "out", low[k]
+            else:
+                d += 1
+                if d >= min_day and qual:
+                    s, fl, ftd_idx = "ftd", low[k], k
+        if s == "out":  # not an elif: a bar that just fell into "out" is also checked for a rally day
+            cyc_low = min(cyc_low, low[k])
+            if up_day or pink_day:
+                s, d, rally_low = "rally", 1, cyc_low
+        st[k], dy[k] = s, d
+    return {"states": st, "days": dy, "ftd_idx": ftd_idx,
+            "line": fl if s in ("ftd", "trouble") else None,
+            "rally_low": rally_low if s in ("rally", "ftd", "trouble") else None}
+
+
+def rebounding(close):
+    """PURE. groups.my_up's second leg for one index: closed >= MY_UP_REBOUND_DD under its 252-session
+    closing high within the last MY_UP_REBOUND_LOOKBACK sessions, and now closes above an EMA21 that is
+    above its value MS_RISING_LOOKBACK sessions earlier."""
+    n = len(close)
+    if n < MS_SMA_LEN + MS_RISING_LOOKBACK:
+        return False
+    e = _ema(close, MS_EMA_SPAN)
+    deepest = 0.0
+    for k in range(max(0, n - MY_UP_REBOUND_LOOKBACK), n):
+        if k + 1 < PEAK_MIN:
+            continue
+        pk = max(close[max(0, k - PEAK_WINDOW + 1):k + 1])
+        deepest = min(deepest, close[k] / pk - 1)
+    return bool(deepest <= -MY_UP_REBOUND_DD and close[-1] > e[-1]
+                and e[-1] > e[-1 - MS_RISING_LOOKBACK])
+
+
+def groups_read(records, closes):
+    """PURE. records = {sym: market_state record}, closes = {sym: closes}. → the top-level `groups`
+    object (the tape segments the Lab study splits on): my_up, up_or_ftd, segment, webster_trouble_both.
+    None when SPY or QQQ is missing or has no `above_sma50` (an old record)."""
+    if "SPY" not in records or "QQQ" not in records:
+        return None
+    r = [records["SPY"], records["QQQ"]]
+    if any(x.get("above_sma50") is None for x in r):
+        return None
+    any_up = any(x["uptrend"] for x in r)
+    any_ftd = any(x["state"] == "ftd" for x in r)
+    my_up = bool(all(x["above_sma50"] for x in r) or rebounding(closes["SPY"]) or rebounding(closes["QQQ"]))
+    up_or_ftd = bool(any_up or any_ftd)
+    if my_up and up_or_ftd:
+        seg = "both"
+    elif up_or_ftd:
+        seg = "up_only" if any_up else "ftd_only"
+    elif my_up:
+        seg = "my_up_only"
+    else:
+        seg = "neither"
+    wb = [x.get("webster") for x in r]
+    return {"my_up": my_up, "up_or_ftd": up_or_ftd, "segment": seg,
+            "webster_trouble_both": bool(all(w and w["state"] == "trouble" for w in wb))}
+
+
+def market_state(close, volume, dates=None, high=None, low=None):
     """PURE. One index: arrays (oldest first) → the JSON record, or None when too short.
-    {state, ftd_date, ftd_day, drawdown_pct, rally_low, last_date, close, uptrend, parts...}"""
+    {state, ftd_date, ftd_day, drawdown_pct, rally_low, last_date, close, uptrend, parts...,
+     above_sma50, sma50, and — when `high`/`low` are given — webster {state, day, ftd_date, line, rally_low}}"""
     if len(close) < MIN_BARS or len(volume) != len(close):
         return None
     up = uptrend_read(close)
@@ -136,6 +253,17 @@ def market_state(close, volume, dates=None):
            "state": f["state"],
            "ftd_date": dates[f["ftd_idx"]] if dates and f["ftd_idx"] is not None else None,
            "ftd_day": f["ftd_day"], "drawdown_pct": f["drawdown_pct"], "rally_low": f["rally_low"]}
+    sma50 = _sma_last(close, MS_SMA50_LEN)
+    out["above_sma50"] = bool(close[-1] > sma50)
+    out["sma50"] = round(sma50, 4)
+    if high is not None and low is not None and len(high) == len(close) == len(low):
+        w = webster_states(high, low, close, volume)
+        wi = w["ftd_idx"]
+        out["webster"] = {
+            "state": w["states"][-1], "day": w["days"][-1],
+            "ftd_date": dates[wi] if dates and wi is not None and w["states"][-1] in ("ftd", "trouble") else None,
+            "line": None if w["line"] is None else round(w["line"], 4),
+            "rally_low": None if w["rally_low"] is None else round(w["rally_low"], 4)}
     return out
 
 
@@ -154,6 +282,26 @@ def bars_from_chart(payload, drop_date=None):
             continue
         dates.append(d); cl.append(float(c)); vol.append(float(v))
     return dates, cl, vol
+
+
+def ohlcv_from_chart(payload, drop_date=None):
+    """PURE. Like bars_from_chart but → dict of lists dates/high/low/close/volume (a bar with any null
+    field is skipped, so the arrays stay aligned with bars_from_chart's)."""
+    res = yahoo_splits.cleaned(payload)["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    off = int(res.get("meta", {}).get("gmtoffset") or 0)
+    out = {"dates": [], "high": [], "low": [], "close": [], "volume": []}
+    for ts, h, l, c, v in zip(res.get("timestamp") or [], q.get("high") or [], q.get("low") or [],
+                              q.get("close") or [], q.get("volume") or []):
+        if None in (h, l, c, v):
+            continue
+        d = (datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(seconds=off)).strftime("%Y-%m-%d")
+        if d == drop_date:
+            continue
+        out["dates"].append(d)
+        for k, x in (("high", h), ("low", l), ("close", c), ("volume", v)):
+            out[k].append(float(x))
+    return out
 
 
 def _fetch(sym):
@@ -177,23 +325,28 @@ def _unsettled_today(now_utc=None):
 def build(fetch=_fetch, indices=MARKET_STATE_INDICES, now_utc=None):
     """→ the full document. An index that fails is omitted; raises when none worked."""
     drop = _unsettled_today(now_utc)
-    out = {}
+    out, closes = {}, {}
     for i, sym in enumerate(indices):
         try:
-            dates, cl, vol = bars_from_chart(fetch(sym), drop_date=drop)
-            rec = market_state(cl, vol, dates)
+            b = ohlcv_from_chart(fetch(sym), drop_date=drop)
+            rec = market_state(b["close"], b["volume"], b["dates"], high=b["high"], low=b["low"])
             if rec:
                 out[sym] = rec
+                closes[sym] = b["close"]
         except Exception as exc:
             print(f"  [warn] market_state {sym} failed: {exc}")
         if i < len(indices) - 1:
             time.sleep(0.3)
     if not out:
         raise RuntimeError("market_state: no index could be read")
-    return {"date": max(r["last_date"] for r in out.values()),
-            "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "ftd": {"drawdown": FTD_DD, "min_day": FTD_MIN_DAY, "up_pct": FTD_UP_PCT, "window": FTD_WINDOW},
-            "indices": out}
+    doc = {"date": max(r["last_date"] for r in out.values()),
+           "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+           "ftd": {"drawdown": FTD_DD, "min_day": FTD_MIN_DAY, "up_pct": FTD_UP_PCT, "window": FTD_WINDOW},
+           "indices": out}
+    g = groups_read(out, closes)
+    if g:
+        doc["groups"] = g
+    return doc
 
 
 def main():
@@ -204,7 +357,8 @@ def main():
     Path(args.out).write_text(json.dumps(doc, separators=(",", ":")) + "\n")
     for sym, r in doc["indices"].items():
         print(f"  {sym}: {r['last_date']} uptrend={r['uptrend']} state={r['state']} "
-              f"ftd_day={r['ftd_day']} dd={r['drawdown_pct']}%")
+              f"ftd_day={r['ftd_day']} dd={r['drawdown_pct']}% webster={r.get('webster')}")
+    print(f"  groups: {doc.get('groups')}")
 
 
 if __name__ == "__main__":

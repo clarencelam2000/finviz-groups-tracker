@@ -397,6 +397,7 @@
         <button class="text-xs text-slate-500 hover:text-slate-300 underline ml-1" onclick="__openHub('guide','ariel_match')">?</button>
       </div>
       <!-- Pick filters (PICK-FILTERS) — filled by renderPicks() via pickFiltersBarHtml(). -->
+      <div id="picks-market"></div>
       <div id="picks-filters"></div>
       <div id="picks-list" class="space-y-1"></div>
     </section>
@@ -413,6 +414,7 @@
            visible, no extra fetch/re-render on switch. -->
       <div id="morning-subtabs" class="flex items-center gap-1 mb-3"></div>
       <div id="morning-subtab-picks">
+        <div id="morning-market"></div>
         <div id="morning-list" class="space-y-2"></div>
       </div>
       <div id="morning-subtab-watchlist" class="hidden">
@@ -1544,8 +1546,14 @@
         { id: 'top_rs_uar', label: 'Top RS chip: U&R prior low', tabs: ['picks', 'morning'],
           oneLiner: "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR.",
           detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
+        { id: 'top_rs_checks', label: 'Top RS checklist', tabs: ['picks'],
+          oneLiner: "The six study checks on Top RS rows: RS 98+, $175M+/day, ADR 3%+, a 1%+ stop on a U&R day, above the 21EMA or a first pullback, not crowded or stale.",
+          detail: ["Met, not met or n/a (the stop check counts only on a U&R day). Last close.", "Crowded = 3+ Top RS names in one industry; stale = on the list 17+ of the last 20 days. Results in the Lab tab.", "Tiebreaks (+n/4): RS 99; stop 3.4%+ on a U&R day; template passing < 47 sessions in a row; market-wide template share up 0.5+ pts in 10 sessions."] },
+        { id: 'market_reminder', label: 'Market reminder line', tabs: ['picks', 'morning', 'today'],
+          oneLiner: "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket.",
+          detail: ["FTD window only = no index in an uptrend, but a follow-through day came within the last 40 sessions. Webster: rally day N, FTD (line in the sand = that day's low), trouble = closed under it."] },
         { id: 'top_rs', label: 'Top RS (Picks bucket)', tabs: ['picks'],
-          oneLiner: "The Picks bucket chosen per stock, not per group: the 20 highest RS ratings among the stocks the radar tracks, whatever industry they sit in.",
+          oneLiner: "The Picks bucket chosen per stock, not per group: the 30 highest RS ratings among the stocks the radar tracks, whatever industry they sit in.",
           detail: ["RS rating 1-99, the same one Themes → Leaders shows, from the radar's last close (normally the session before the picks). Only names with $15M+/day, within 20% of the 52-week closing high and above the 50-day average are ranked.", "They go through the same screener as every other pick ($2B+, 100K shares, within 20% of the high), so a few drop out. The group shown is the stock's own industry."] },
         { id: 'leaders', label: 'Leaders (bottom-up screen)', tabs: ['themes', 'lookup'],
           oneLiner: "Bottom-up: screen the stocks first, then see which industries and Finviz themes they bunch up in, the way Minervini reads where leading stocks cluster.",
@@ -2571,6 +2579,219 @@
       return c ? `<div class="mb-1">${c}</div>` : '';
     }
 
+    // ── TOP-RS-SCORE (owner yes 2026-12-17): the six-point Top RS checklist as a fact chip ─────────
+    // One point per check, from trend_latest.json (price_history.trend_read) + the Picks rows. The
+    // thresholds are the round-3 study's cutoffs (knowledge/rs-lab-round3-2026-12.md § 5), shown as the
+    // owner's own checklist: the app lists the facts and marks each met / not met. A check that does
+    // not apply (the stop check on a day with no U&R) or has no data is `pass: null` and not counted.
+    // TOP_RS_CHECK_RS        98   check 1: RS rating at or above this
+    // TOP_RS_CHECK_DVOL_M    175  check 2: 20-day average $ volume ($M/day) at or above this
+    // TOP_RS_CHECK_ADR       3    check 3: ADR % (mean of the last 20 bars' (high − low) / close) at or above this
+    // TOP_RS_CHECK_STOP_PCT  1    check 4: stop (close − low of the U&R day) % of price at or above this; only on a U&R day
+    // TOP_RS_CHECK_EXT21_ATR 0.45 check 5: close this many ATR above the 21EMA, or a first 21EMA pullback
+    // TOP_RS_CHECK_CLUSTER_MAX 2  check 6: more Top RS rows than this in the same industry today = crowded
+    // TOP_RS_CHECK_STALE_DAYS 17  check 6: on the Top RS list this many of the last 20 picks dates = stale
+    const TOP_RS_CHECK_RS = 98;
+    const TOP_RS_CHECK_DVOL_M = 175;
+    const TOP_RS_CHECK_ADR = 3;
+    const TOP_RS_CHECK_STOP_PCT = 1;
+    const TOP_RS_CHECK_EXT21_ATR = 0.45;
+    const TOP_RS_CHECK_CLUSTER_MAX = 2;
+    const TOP_RS_CHECK_STALE_DAYS = 17;
+    const TOP_RS_CHECK_CAPTION = 'Facts at the last close; the stop check counts only on a U&R day.';
+    // Pure: (picks row, trend_latest ticker entry, Top RS rows today in the row's industry) →
+    // {checks:[{key,label,pass:true|false|null,value,detail}], passed, available}; null without a trend entry.
+    function topRsChecks(row, trend, sameIndustryCount) {
+      if (!trend) return null;
+      const num = v => (v != null && v !== '' && isFinite(Number(v))) ? Number(v) : null;
+      const rs = num(trend.rs);
+      let dv = num(trend.dvol20_m);
+      if (!(dv > 0) && row) { const f = focusDollarVol(row); dv = isNaN(f) ? null : f / 1e6; }
+      const adr = num(trend.adr20_pct), stopPct = num(trend.stop_pct), ext = num(trend.ext21_atr);
+      const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
+      const checks = [];
+      checks.push({ key: 'rs', label: 'RS rating', pass: rs == null ? null : rs >= TOP_RS_CHECK_RS, value: rs,
+        detail: rs == null ? 'RS rating: no read' : `RS ${Math.round(rs)} (≥ ${TOP_RS_CHECK_RS})` });
+      checks.push({ key: 'dvol', label: '$ volume', pass: dv > 0 ? dv >= TOP_RS_CHECK_DVOL_M : null, value: dv > 0 ? dv : null,
+        detail: dv > 0 ? `$ volume ${rsDvolFmt(dv)}/day (≥ $${TOP_RS_CHECK_DVOL_M}M)` : '$ volume: no read' });
+      checks.push({ key: 'adr', label: 'ADR', pass: adr == null ? null : adr >= TOP_RS_CHECK_ADR, value: adr,
+        detail: adr == null ? 'ADR: no read' : `ADR ${adr.toFixed(1)}% (≥ ${TOP_RS_CHECK_ADR}%)` });
+      let stopPass = null, stopDetail = `Stop ≥ ${TOP_RS_CHECK_STOP_PCT}%: no U&R today`;
+      if (trend.uar_any === true && stopPct != null) {
+        stopPass = stopPct >= TOP_RS_CHECK_STOP_PCT;
+        stopDetail = `Stop ${stopPct.toFixed(2)}% of price (≥ ${TOP_RS_CHECK_STOP_PCT}%)`;
+      } else if (trend.uar_any == null) stopDetail = `Stop ≥ ${TOP_RS_CHECK_STOP_PCT}%: no read`;
+      checks.push({ key: 'stop', label: 'Stop', pass: stopPass, value: stopPass == null ? null : stopPct, detail: stopDetail });
+      const first = trend.first21 === true;
+      const extPass = (ext != null && ext >= TOP_RS_CHECK_EXT21_ATR) || first ? true : (ext == null ? null : false);
+      let extDetail = ext == null ? '21EMA extension: no read' : `${sgn(ext)} ATR above the 21EMA (≥ ${TOP_RS_CHECK_EXT21_ATR})`;
+      if (first) extDetail += ' · first 21EMA pullback';
+      checks.push({ key: 'ext21', label: '21EMA', pass: extPass, value: ext, detail: extDetail });
+      const days = num(trend.top_rs_days20), n = num(sameIndustryCount);
+      const crowded = n == null ? null : n > TOP_RS_CHECK_CLUSTER_MAX;
+      const stale = days == null ? null : days >= TOP_RS_CHECK_STALE_DAYS;
+      const crowdPass = (crowded === null && stale === null) ? null : !(crowded === true || stale === true);
+      const bits = [n == null ? null : `${n} Top RS in its industry (max ${TOP_RS_CHECK_CLUSTER_MAX})`,
+        days == null ? null : `on the list ${days} of the last 20 days (stale at ${TOP_RS_CHECK_STALE_DAYS})`].filter(Boolean);
+      checks.push({ key: 'crowd', label: 'Not crowded / stale', pass: crowdPass, value: { industry: n, days },
+        detail: bits.length ? `Not crowded or stale: ${bits.join(', ')}` : 'Not crowded or stale: no read' });
+      return { checks, passed: checks.filter(c => c.pass === true).length, available: checks.filter(c => c.pass !== null).length };
+    }
+    // TOP-RS-TIEBREAKS (round 4, knowledge/rs-lab-round4-2026-12.md § 4): four facts that split 6/6 from 6/6 in
+    // the 10-year study, one point each. Facts only; the Lab tab (section `checklist`) holds the results.
+    // TOP_RS_TB_RS          99   RS rating at least this
+    // TOP_RS_TB_STOP_PCT    3.4  stop (U&R day's close − low) at least this % of price; only on a U&R day
+    // TOP_RS_TB_TTS_MAX     47   trend template passing for FEWER than this many sessions in a row (radar `tts`)
+    // TOP_RS_TB_MKT_PTS     0.5  market-wide template share (radar `market` tt / tt_n, %) up more than this many
+    // TOP_RS_TB_MKT_SESSIONS 10  … points over this many sessions
+    const TOP_RS_TB_RS = 99;
+    const TOP_RS_TB_STOP_PCT = 3.4;
+    const TOP_RS_TB_TTS_MAX = 47;
+    const TOP_RS_TB_MKT_PTS = 0.5;
+    const TOP_RS_TB_MKT_SESSIONS = 10;
+    // Pure: templateMarketSeries() output → change in the % of stocks passing the template over n sessions, or null.
+    function marketTemplateChange(series, n) {
+      if (!series || !Array.isArray(series.tt) || !Array.isArray(series.ok)) return null;
+      const L = series.tt.length - 1, k = L - n;
+      const pct = i => (series.ok[i] > 0 && series.tt[i] != null) ? series.tt[i] / series.ok[i] * 100 : null;
+      if (k < 0) return null;
+      const a = pct(L), b = pct(k);
+      return a == null || b == null ? null : a - b;
+    }
+    // Pure: (trend_latest entry, market template change in points or null) → {items:[{key,pass,detail}], passed, available}.
+    function topRsTiebreaks(trend, mktChg) {
+      if (!trend) return null;
+      const num = v => (v != null && v !== '' && isFinite(Number(v))) ? Number(v) : null;
+      const rs = num(trend.rs), stopPct = num(trend.stop_pct), tts = num(trend.tts);
+      const items = [];
+      items.push({ key: 'rs99', pass: rs == null ? null : rs >= TOP_RS_TB_RS,
+        detail: rs == null ? `RS ${TOP_RS_TB_RS}: no read` : `RS ${Math.round(rs)} (${TOP_RS_TB_RS} counts)` });
+      const uar = trend.uar_any === true && stopPct != null;
+      items.push({ key: 'stop34', pass: uar ? stopPct >= TOP_RS_TB_STOP_PCT : null,
+        detail: uar ? `Stop ${stopPct.toFixed(2)}% of price (≥ ${TOP_RS_TB_STOP_PCT}%)` : `Stop ≥ ${TOP_RS_TB_STOP_PCT}%: no U&R today` });
+      // `tts` from trend_latest.json (price_history.template_streak_by_ticker): 0 = template computed but not
+      // passing all 8 today (the study's streak 0); null/missing = no template read → n/a.
+      items.push({ key: 'young', pass: tts == null ? null : tts < TOP_RS_TB_TTS_MAX,
+        detail: tts == null ? 'Trend template streak: no read'
+          : (tts === 0 ? 'Trend template not passing all 8 today (streak 0)' : `Trend template passing ${tts} session${tts === 1 ? '' : 's'} in a row (< ${TOP_RS_TB_TTS_MAX})`) });
+      items.push({ key: 'mkt', pass: mktChg == null ? null : mktChg > TOP_RS_TB_MKT_PTS,
+        detail: mktChg == null ? 'Market template count: no read' : `Stocks passing the template market-wide ${mktChg >= 0 ? '+' : '−'}${Math.abs(mktChg).toFixed(1)} pts in ${TOP_RS_TB_MKT_SESSIONS} sessions (> +${TOP_RS_TB_MKT_PTS})` });
+      return { items, passed: items.filter(x => x.pass === true).length, available: items.filter(x => x.pass !== null).length };
+    }
+    function topRsTiebreaksFor(r) {
+      if (!r || r.list_category !== 'top_rs') return null;
+      const chg = marketTemplateChange(templateMarketSeries(templateRadarData()), TOP_RS_TB_MKT_SESSIONS);
+      const res = topRsTiebreaks(trendFor(r.Ticker || r.ticker), chg);
+      return res && res.available ? res : null;
+    }
+    // Top RS rows today in this row's industry (the row itself included), counted client-side.
+    let _topRsInd = { ref: null, map: null };
+    function topRsIndustryCount(r) {
+      const rows = state.picksData;
+      if (!Array.isArray(rows) || !r) return null;
+      if (_topRsInd.ref !== rows) {
+        const seen = {};
+        for (const x of rows) {
+          if (!x || x.list_category !== 'top_rs') continue;
+          const k = (x.date || '') + '|' + pickRowGroup(x);
+          (seen[k] = seen[k] || new Set()).add(String(x.Ticker || x.ticker || '').toUpperCase());
+        }
+        _topRsInd = { ref: rows, map: seen };
+      }
+      const set = _topRsInd.map[(r.date || '') + '|' + pickRowGroup(r)];
+      return set ? set.size : null;
+    }
+    function topRsResultFor(r) {
+      if (!r || r.list_category !== 'top_rs') return null;
+      const res = topRsChecks(r, trendFor(r.Ticker || r.ticker), topRsIndustryCount(r));
+      return res && res.available ? res : null;
+    }
+    // Pure: a result → the pill's dots (filled = met, hollow = not met, dashed = does not apply / no read).
+    function topRsDotsHtml(res) {
+      return res.checks.map(c => `<span class="inline-block rounded-full align-middle ${c.pass === true ? 'bg-slate-200' : (c.pass === false ? 'border border-slate-400' : 'border border-dashed border-slate-500 opacity-60')}" style="width:0.4rem;height:0.4rem" title="${escapeHtml(c.label)}"></span>`).join('');
+    }
+    function topRsTipText(res) {
+      return res.checks.map(c => `${c.pass === true ? '✓' : (c.pass === false ? '✗' : '–')} ${c.detail}`).join('\n') + '\n' + TOP_RS_CHECK_CAPTION;
+    }
+    // Picks row chip, Top RS rows only: "✓ 5/6 checks" + one dot per check ("4/5" when the stop check is n/a).
+    function topRsChipHtml(r) {
+      const res = topRsResultFor(r);
+      if (!res) return '';
+      const tb = topRsTiebreaksFor(r);
+      const tbTxt = tb ? `\nTiebreaks ${tb.passed}/${tb.available}:\n` + tb.items.map(x => `${x.pass === true ? '✓' : (x.pass === false ? '✗' : '–')} ${x.detail}`).join('\n') : '';
+      const tbHtml = tb ? `<span class="pick-topchk-tb text-slate-400">+${tb.passed}/${tb.available}</span>` : '';
+      return `<span class="pick-topchk-chip inline-flex items-center gap-1.5 text-[0.6rem] leading-none px-2 py-1 rounded-full bg-slate-800 border border-slate-600 text-slate-200 font-semibold ml-1" title="${escapeHtml(topRsTipText(res) + tbTxt)}"><span>✓ ${res.passed}/${res.available} checks</span><span class="inline-flex items-center gap-0.5">${topRsDotsHtml(res)}</span>${tbHtml}</span>`;
+    }
+    // Expanded pick card block: one line per check with its actual value, a caption and the Lab link.
+    function topRsChecklistBlockHtml(r) {
+      const res = topRsResultFor(r);
+      if (!res) return '';
+      const tb = topRsTiebreaksFor(r);
+      const tbBlock = tb ? `<div class="top-rs-tiebreaks mt-1.5"><div class="text-slate-400 font-semibold mb-0.5">Tiebreaks · ${tb.passed}/${tb.available}</div><div class="space-y-0.5">${tb.items.map(x => `<div class="top-rs-tb-line flex gap-1.5 ${x.pass === false ? 'text-slate-500' : 'text-slate-300'}" data-tb="${x.key}"><span class="w-3 text-center flex-shrink-0">${x.pass === true ? '✓' : (x.pass === false ? '✗' : '–')}</span><span>${escapeHtml(x.detail)}</span></div>`).join('')}</div></div>` : '';
+      const lines = res.checks.map(c => `<div class="top-rs-check-line flex gap-1.5 ${c.pass === false ? 'text-slate-500' : 'text-slate-300'}" data-check="${c.key}"><span class="w-3 text-center flex-shrink-0">${c.pass === true ? '✓' : (c.pass === false ? '✗' : '–')}</span><span>${escapeHtml(c.detail)}</span></div>`).join('');
+      return `<div class="top-rs-checklist mt-2 pt-2 border-t border-slate-700/50">
+        <div class="flex items-center justify-between mb-1"><span class="text-slate-400 font-semibold">Checklist · ${res.passed}/${res.available}</span>
+          <button class="text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();openLab('checklist')">What is this? → Lab</button></div>
+        <div class="space-y-0.5">${lines}</div>${tbBlock}
+        <div class="text-[0.65rem] text-slate-500 mt-1">${escapeHtml(TOP_RS_CHECK_CAPTION)}</div></div>`;
+    }
+
+    // ── MARKET-REMINDERS (owner ask 2026-12-17): the market's state as facts on Picks / Morning / ticket / Today ──
+    // From market_state.json (scripts/market_state.py): SPY/QQQ vs the 50SMA, the tape segment (`groups.segment`)
+    // and each index's Webster state. Facts only, linking to the Lab tab (section `market`) for what the
+    // segments have done. Amber left border = a fact colour of the market state (FTD window only / neither /
+    // both indices in Webster trouble), not a trade verdict. An older file without the new keys shows nothing.
+    const MARKET_SEGMENT_LABEL = { both: 'Up and FTD window both true', ftd_only: 'FTD window only', up_only: 'Uptrend only', my_up_only: 'Above-50SMA tape only', neither: 'Neither up nor FTD window' };
+    const MARKET_AMBER_SEGMENTS = new Set(['ftd_only', 'neither']);
+    function _mrDay(d) { const [, m, dd] = String(d).split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd); }
+    // Pure: one index's Webster object → short text ("FTD Dec 16", "rally day 17", "trouble", "out", "up").
+    function websterShort(w) {
+      if (!w) return '';
+      if (w.state === 'ftd') return `FTD${w.ftd_date ? ' ' + _mrDay(w.ftd_date) : ''}`;
+      if (w.state === 'rally') return `rally day ${w.day}`;
+      if (w.state === 'trouble') return 'FTD in trouble';
+      if (w.state === 'out') return 'seeking a bottom';
+      return 'no correction tracked';
+    }
+    // Pure: Today's longer per-index line.
+    function websterDetail(sym, w) {
+      if (!w) return '';
+      const px = v => (v == null ? '' : Number(v).toFixed(2));
+      if (w.state === 'ftd') return `${sym}: FTD${w.ftd_date ? ' ' + _mrDay(w.ftd_date) : ''}, line in the sand ${px(w.line)} (that day's low)`;
+      if (w.state === 'trouble') return `${sym}: FTD in trouble, closed under ${px(w.line)} (the FTD day's low)`;
+      if (w.state === 'rally') return `${sym}: rally attempt day ${w.day}${w.rally_low != null ? `, rally low ${px(w.rally_low)}` : ''}`;
+      if (w.state === 'out') return `${sym}: seeking a bottom`;
+      return `${sym}: no correction tracked`;
+    }
+    // Pure: (market_state doc, where) → one compact HTML line, or '' when the file is missing/old.
+    // where: 'picks' | 'morning' | 'ticket' | 'today' (today adds the per-index Webster detail).
+    function marketReminderHtml(ms, where) {
+      if (!ms || !ms.indices) return '';
+      const syms = ['SPY', 'QQQ'].filter(k => ms.indices[k]);
+      const g = ms.groups || null;
+      const have50 = syms.filter(k => ms.indices[k].above_sma50 != null);
+      const haveWb = syms.filter(k => ms.indices[k].webster);
+      if (!g && !have50.length && !haveWb.length) return '';
+      const parts = have50.map(k => `${k} ${ms.indices[k].above_sma50 ? '>' : '<'} 50SMA`);
+      if (g && g.segment) parts.push(MARKET_SEGMENT_LABEL[g.segment] || g.segment);
+      if (haveWb.length) parts.push('Webster: ' + haveWb.map(k => `${k} ${websterShort(ms.indices[k].webster)}`).join(', '));
+      const amber = !!g && (MARKET_AMBER_SEGMENTS.has(g.segment) || g.webster_trouble_both === true);
+      const size = where === 'ticket' ? 'text-[0.65rem]' : 'text-xs';
+      const tip = 'SPY/QQQ against their 50-day average, the market segment (FTD window = a follow-through day in the last 40 sessions), and the Webster follow-through state per index. Facts as of the last close.';
+      const detail = where === 'today' && haveWb.length
+        ? `<div class="mt-1 space-y-0.5 text-slate-400">${haveWb.map(k => `<div>${escapeHtml(websterDetail(k, ms.indices[k].webster))}</div>`).join('')}</div>` : '';
+      return `<div class="market-reminder market-reminder-${where} ${size} text-slate-300 bg-slate-800/70 rounded-lg px-3 py-2 border-l-2 ${amber ? 'border-amber-500/80 market-reminder-amber' : 'border-slate-600'}" title="${escapeHtml(tip)}">`
+        + `<span>${escapeHtml(parts.join(' · '))}</span> <button class="text-slate-400 hover:text-slate-200 underline whitespace-nowrap" onclick="event.stopPropagation();openLab('market')">Why this matters → Lab</button>${detail}</div>`;
+    }
+    // Fills #elId with the reminder; loads market_state.json first when it isn't loaded yet.
+    function renderMarketReminder(elId, where) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      if (state.marketState === null) loadMarketState().then(() => renderMarketReminder(elId, where));
+      el.innerHTML = marketReminderHtml(state.marketState, where);
+      if (el.innerHTML) el.classList.add('mb-2');
+    }
+
     // ── MARKET-STATE (2026-12-17): "SPY uptrend: yes/no" + follow-through day on Today ─────
     async function loadMarketState() {
       if (state.marketState !== null) return;
@@ -2608,7 +2829,7 @@
       }).join('');
       if (!rows) { el.innerHTML = ''; return; }
       const [, m, d] = String(ms.date).split('-');
-      el.innerHTML = `<div class="rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3 space-y-0.5" onclick="__openHub('guide','market_state')">${rows}<div class="text-[0.65rem] text-slate-500">as of ${+m}/${+d} close · rising = above its value 5 sessions earlier · definitions in the Guide</div></div>`;
+      el.innerHTML = `<div class="rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3 space-y-0.5" onclick="__openHub('guide','market_state')">${rows}<div class="text-[0.65rem] text-slate-500">as of ${+m}/${+d} close · rising = above its value 5 sessions earlier · definitions in the Guide</div></div>${marketReminderHtml(ms, 'today') ? `<div class="mb-3 -mt-1">${marketReminderHtml(ms, 'today')}</div>` : ''}`;
     }
 
     // rmvpFor(ticker) → {date, levels} or null (no read). levels may be [].
@@ -12098,6 +12319,7 @@
               ${window.__buildRiskBasisContent(rowData, cardBasis)}
             </div>
             ${volSetupSectionHtml(r)}
+            ${topRsChecklistBlockHtml(r)}
             ${scoreDebug}
             ${arielBreakdown}
             <div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-slate-700/50">
@@ -12114,7 +12336,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -12701,6 +12923,7 @@
     function renderPicks() {
       const el = document.getElementById('picks-list');
       if (!el) return;
+      renderMarketReminder('picks-market', 'picks');
       // THEME-RADAR-PICKS: the small radar_waves.json feeds the ⚡ wave chip; re-render once it lands.
       if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) loadRadarWaves().then(() => { if (state.tab === 'picks') renderPicks(); });
 
@@ -14201,6 +14424,7 @@
             Log ${escapeHtml(ticker)}: entry $${p.entry_price.toFixed(2)} · stop $${p.initial_stop.toFixed(2)} (${escapeHtml(basisLabel)}) · ${p.qty} sh · risk $${Math.round(risk)}
           </div>
           ${topRsRow}
+          <div id="ws5-market-${escapeHtml(ticker)}" class="mt-2">${marketReminderHtml(state.marketState, 'ticket')}</div>
           ${actions}
         </div>`;
     }
@@ -14218,6 +14442,7 @@
         return;
       }
       state.ws5Card[ticker] = { mode: 'confirm', payload: built.payload, display: built.display };
+      if (state.marketState === null) loadMarketState().then(() => renderMorning());   // MARKET-REMINDERS
       renderMorning();
     };
 
@@ -15854,7 +16079,7 @@
           class="w-full mb-3 py-2.5 rounded-lg text-xs font-semibold text-slate-400 border border-dashed border-slate-600 hover:border-slate-500 hover:text-slate-300">
           ＋ Log a position manually</button>`;
       }
-      if (m.confirm) return manualConfirmHtml();
+      if (m.confirm) { if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'positions') renderPositions(); }); return manualConfirmHtml(); }
       return manualFormHtml();
     }
 
@@ -15875,6 +16100,7 @@
           <div class="text-xs text-slate-300 text-center">
             Log ${escapeHtml(p.ticker)}: entry $${p.entry_price.toFixed(2)} · stop $${p.initial_stop.toFixed(2)} (Manual) · ${p.qty} sh · risk $${Math.round(risk)}
           </div>
+          <div class="mt-2">${marketReminderHtml(state.marketState, 'ticket')}</div>
           ${actions}
         </div>`;
     }
@@ -16615,6 +16841,7 @@
     function renderMorning() {
       const el = document.getElementById('morning-list');
       if (!el) return;
+      renderMarketReminder('morning-market', 'morning');
       // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
       // one is loaded); load it once, then re-draw both panes.
       if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) {
@@ -17002,6 +17229,11 @@
     // ── LAB-TAB (owner ask 2026-12-17): backtest findings, generic renderer for data/research/lab.json ──
     // Schema 1: { schema, updated, title, intro[], sections:[{id, title, paras[], table:{cols[], rows[][]}, notes[]}] };
     // every key optional except sections[].title. All text is escaped. Research only: no advice copy.
+    // Schema 2 (LAB-V2, same file, schema 1 files still render) adds, per section:
+    //   callout "headline"; kpis [{label, value, sub}]; chart {type:'bar', title, labels[], values[], unit,
+    //   series2[] + labels2[2] (legend names of values / series2)}; table.tone_cols [i] (numbers coloured by
+    //   sign), table.bold_rows [i], table.caption; examples [{ticker, date, r, note}]. Text fields accept
+    //   **bold**, ==highlight== and __underline__ (labInline, escaped first). Sections get id="lab-<id>"; openLab(id) deep-links.
     // LAB_WRAP_CHARS: a table cell longer than this wraps (min width 12rem) instead of
     // stretching the table sideways; short cells (numbers) stay on one line.
     const LAB_WRAP_CHARS = 40;
@@ -17015,34 +17247,126 @@
         state.labData = false;
       }
     }
-    // Pure: one lab section → HTML (<details>, paragraphs, scrollable table, muted notes).
+    // Pure: text → safe HTML with **bold**, ==highlight==, __underline__. Escapes FIRST, so the markup
+    // characters (none of which escapeHtml touches) are the only thing turned into tags.
+    function labInline(text) {
+      let h = escapeHtml(text == null ? '' : String(text));
+      h = h.replace(/\*\*(.+?)\*\*/g, '<strong class="text-slate-50 font-bold">$1</strong>');
+      h = h.replace(/==(.+?)==/g, '<mark class="lab-mark rounded px-0.5" style="background:rgba(245,158,11,0.28);color:inherit">$1</mark>');
+      h = h.replace(/__(.+?)__/g, '<u class="underline decoration-slate-400 underline-offset-2">$1</u>');
+      return h;
+    }
+    // Pure: a numeric cell → HTML with each number coloured by sign (> 0 green, < 0 red, 0 slate).
+    // "+7.48 / +1.28" colours both parts; unicode minus counts as negative. Split on the RAW text so an
+    // escaped entity (&#39;) is never read as a number.
+    function labToneHtml(cell) {
+      const raw = cell == null ? '' : String(cell);
+      return raw.split(/([+−–-]?\d[\d,]*(?:\.\d+)?)/).map((part, i) => {
+        if (i % 2 === 0) return escapeHtml(part);
+        const v = Number(part.replace(/,/g, '').replace(/[−–]/g, '-'));
+        const cls = isNaN(v) || v === 0 ? 'text-slate-400' : (v > 0 ? 'text-emerald-400' : 'text-red-400');
+        return `<span class="${cls}">${escapeHtml(part)}</span>`;
+      }).join('');
+    }
+    // Pure: bar chart spec → inline SVG (horizontal bars, zero line, value labels), or ''.
+    // chart = {title, labels[], values[], unit, series2[], labels2[]}; bars coloured by sign, series 2 paler.
+    function labBarChartSvg(chart) {
+      if (!chart || !Array.isArray(chart.labels) || !Array.isArray(chart.values) || !chart.labels.length) return '';
+      const n = chart.labels.length, two = Array.isArray(chart.series2) && chart.series2.length > 0;
+      const unit = chart.unit == null ? '' : String(chart.unit);
+      const v1 = chart.labels.map((_, i) => (isFinite(Number(chart.values[i])) ? Number(chart.values[i]) : 0));
+      const v2 = two ? chart.labels.map((_, i) => (isFinite(Number(chart.series2[i])) ? Number(chart.series2[i]) : 0)) : [];
+      const all = v1.concat(v2).concat([0]);
+      const lo = Math.min(...all), hi = Math.max(...all), span = hi - lo || 1;
+      const W = 320, labelW = 104, padR = 44, padL = 40, barH = two ? 11 : 15, gap = two ? 2 : 0, rowH = two ? 2 * barH + gap + 9 : barH + 9;
+      const x0 = labelW + padL, plotW = W - x0 - padR;
+      const X = v => x0 + (v - lo) / span * plotW;
+      const zero = X(0);
+      const fmt = v => `${v < 0 ? '−' : '+'}${Math.abs(v) >= 100 ? Math.abs(v).toFixed(0) : Math.abs(v).toFixed(2)}${unit}`;
+      let y = 4, body = '';
+      const bar = (v, yy, op) => {
+        const xa = Math.min(zero, X(v)), w = Math.max(Math.abs(X(v) - zero), 1);
+        const txt = v >= 0 ? `<text x="${(X(v) + 3).toFixed(1)}" y="${(yy + barH - 3).toFixed(1)}" font-size="8.5" fill="#cbd5e1">${escapeHtml(fmt(v))}</text>`
+          : `<text x="${(X(v) - 3).toFixed(1)}" y="${(yy + barH - 3).toFixed(1)}" font-size="8.5" fill="#cbd5e1" text-anchor="end">${escapeHtml(fmt(v))}</text>`;
+        return `<rect class="lab-bar" x="${xa.toFixed(1)}" y="${yy}" width="${w.toFixed(1)}" height="${barH}" rx="1.5" fill="${v >= 0 ? '#34d399' : '#f87171'}" opacity="${op}"/>${txt}`;
+      };
+      for (let i = 0; i < n; i++) {
+        const lab = String(chart.labels[i] == null ? '' : chart.labels[i]);
+        const short = lab.length > 19 ? lab.slice(0, 18) + '…' : lab;
+        body += `<text x="${labelW}" y="${y + (two ? barH + 1 : barH - 3)}" font-size="9" fill="#94a3b8" text-anchor="end"><title>${escapeHtml(lab)}</title>${escapeHtml(short)}</text>`;
+        body += bar(v1[i], y, 1);
+        if (two) body += bar(v2[i], y + barH + gap, 0.5);
+        y += rowH;
+      }
+      const H = y + 2;
+      const legend = two && Array.isArray(chart.labels2) && chart.labels2.length >= 2
+        ? `<div class="flex gap-3 text-[0.65rem] text-slate-400 mt-1"><span><span class="inline-block w-2 h-2 rounded-sm bg-slate-300 align-middle"></span> ${escapeHtml(chart.labels2[0])}</span><span><span class="inline-block w-2 h-2 rounded-sm bg-slate-300 align-middle" style="opacity:.5"></span> ${escapeHtml(chart.labels2[1])}</span></div>` : '';
+      const title = chart.title ? `<div class="text-xs font-semibold text-slate-300 mb-1">${labInline(chart.title)}</div>` : '';
+      return `<div class="lab-chart mt-3">${title}<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${escapeHtml(chart.title || 'Bar chart')}">`
+        + `<line x1="${zero.toFixed(1)}" x2="${zero.toFixed(1)}" y1="0" y2="${H}" stroke="#64748b" stroke-width="1"/>${body}</svg>${legend}</div>`;
+    }
+    // Pure: sign-coloured R for an example row.
+    function labExamplesHtml(list) {
+      if (!Array.isArray(list) || !list.length) return '';
+      const rows = list.map(e => {
+        if (!e) return '';
+        const t = String(e.ticker == null ? '' : e.ticker).toUpperCase().replace(/[^A-Z0-9.\-^]/g, '');
+        const tk = t ? `<button class="lab-ex-ticker font-bold text-sky-400 hover:text-sky-300 w-14 text-left flex-shrink-0" onclick="window.__lookupSym('${t}')">${escapeHtml(t)}</button>` : '<span class="w-14"></span>';
+        return `<div class="lab-example flex items-baseline gap-2 py-1 border-t border-slate-700/50 first:border-0 text-xs">${tk}<span class="text-slate-500 w-20 flex-shrink-0 whitespace-nowrap">${escapeHtml(e.date || '')}</span>`
+          + `<span class="tabular-nums w-14 flex-shrink-0 font-semibold">${labToneHtml(e.r)}</span><span class="text-slate-300">${labInline(e.note)}</span></div>`;
+      }).join('');
+      return `<div class="lab-examples mt-3 rounded-md bg-slate-900/40 px-2 py-1">${rows}</div>`;
+    }
+    // Pure: one lab section → HTML (<details id="lab-<id>">, callout, kpis, paragraphs, chart, scrollable table, examples, notes).
     function labSectionHtml(sec, open) {
       if (!sec || !sec.title) return '';
-      const paras = (sec.paras || []).map(p => `<p class="text-sm text-slate-300 mt-2">${escapeHtml(p)}</p>`).join('');
+      const callout = sec.callout ? `<p class="lab-callout text-base font-bold text-slate-50 leading-snug mt-2">${labInline(sec.callout)}</p>` : '';
+      const kpis = Array.isArray(sec.kpis) && sec.kpis.length
+        ? `<div class="lab-kpis grid gap-2 mt-3" style="grid-template-columns:repeat(${Math.min(sec.kpis.length, 4)},minmax(0,1fr))">${sec.kpis.slice(0, 4).map(k => k ? `<div class="lab-kpi rounded-md bg-slate-900/50 border border-slate-700/60 px-2 py-1.5 text-center"><div class="text-[0.6rem] text-slate-500 uppercase tracking-wide">${escapeHtml(k.label)}</div><div class="text-base font-bold text-slate-50 tabular-nums">${labToneHtml(k.value)}</div>${k.sub ? `<div class="text-[0.6rem] text-slate-400">${labInline(k.sub)}</div>` : ''}</div>` : '').join('')}</div>` : '';
+      const paras = (sec.paras || []).map(p => `<p class="text-sm text-slate-300 mt-2">${labInline(p)}</p>`).join('');
+      const chart = sec.chart && sec.chart.type === 'bar' ? labBarChartSvg(sec.chart) : '';
       let table = '';
       const t = sec.table;
       if (t && Array.isArray(t.cols) && Array.isArray(t.rows) && t.cols.length) {
+        const tone = new Set(Array.isArray(t.tone_cols) ? t.tone_cols : []);
+        const boldRows = new Set(Array.isArray(t.bold_rows) ? t.bold_rows : []);
         const head = t.cols.map((c, i) => `<th class="px-2 py-1 text-left font-semibold text-slate-400 whitespace-nowrap${i === 0 ? ' sticky left-0 bg-slate-800' : ''}">${escapeHtml(c)}</th>`).join('');
-        const rows = t.rows.map(r => `<tr class="border-t border-slate-700/50">${(Array.isArray(r) ? r : []).map(c => (c == null ? '' : c)).map((c, i) =>
-          `<td class="px-2 py-1 ${String(c).length > LAB_WRAP_CHARS ? 'whitespace-normal min-w-[12rem]' : 'whitespace-nowrap'} tabular-nums text-slate-200${i === 0 ? ' sticky left-0 bg-slate-800 font-medium' : ''}">${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
-        table = `<div class="lab-table overflow-x-auto mt-3"><table class="text-[0.7rem] w-full"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
+        const rows = t.rows.map((r, ri) => `<tr class="border-t border-slate-700/50${boldRows.has(ri) ? ' font-bold lab-row-bold' : ''}">${(Array.isArray(r) ? r : []).map(c => (c == null ? '' : c)).map((c, i) =>
+          `<td class="px-2 py-1 ${String(c).length > LAB_WRAP_CHARS ? 'whitespace-normal min-w-[12rem]' : 'whitespace-nowrap'} tabular-nums text-slate-200${i === 0 ? ' sticky left-0 bg-slate-800 font-medium' : ''}">${tone.has(i) ? labToneHtml(c) : labInline(c)}</td>`).join('')}</tr>`).join('');
+        table = `<div class="lab-table overflow-x-auto mt-3"><table class="text-[0.7rem] w-full"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div>`
+          + (t.caption ? `<div class="lab-table-caption text-[0.65rem] text-slate-500 mt-1">${labInline(t.caption)}</div>` : '');
       }
+      const examples = labExamplesHtml(sec.examples);
       const notes = (sec.notes || []).length
-        ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${sec.notes.map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>` : '';
-      return `<details class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}</summary>${paras}${table}${notes}</details>`;
+        ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${sec.notes.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
+      const idAttr = sec.id ? ` id="lab-${escapeHtml(String(sec.id).replace(/[^A-Za-z0-9_-]/g, ''))}"` : '';
+      return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}</summary>${callout}${kpis}${paras}${chart}${table}${examples}${notes}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
       if (!data || !Array.isArray(data.sections)) {
         return `<p class="lab-failed text-slate-500 text-sm text-center py-8">Lab results didn't load. <button class="text-sky-400" onclick="window.__labRetry()">Retry</button></p>`;
       }
-      const intro = (data.intro || []).map(p => `<p class="text-sm text-slate-300 mt-2">${escapeHtml(p)}</p>`).join('');
+      const intro = (data.intro || []).map(p => `<p class="text-sm text-slate-300 mt-2">${labInline(p)}</p>`).join('');
       const secs = data.sections.map((s, i) => labSectionHtml(s, i === 0)).join('');
       return `<div class="mb-3"><div class="flex items-baseline justify-between gap-2"><h2 class="text-base font-bold text-slate-100">${escapeHtml(data.title || 'Backtest lab')}</h2>`
         + `${data.updated ? `<span class="text-xs text-slate-500 whitespace-nowrap">Updated ${escapeHtml(data.updated)}</span>` : ''}</div>`
         + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>${intro}</div>${secs}`;
     }
+    // Deep link: switch to the Lab tab, open section `lab-<id>` and scroll to it (loads lab.json first if needed).
+    window.openLab = function (sectionId) {
+      const id = String(sectionId || '').replace(/[^A-Za-z0-9_-]/g, '');
+      const pending = state.labData === null ? loadLab() : Promise.resolve();
+      switchTab('lab');
+      const go = () => {
+        const d = document.getElementById('lab-' + id);
+        if (!d) return;
+        d.open = true;
+        d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+      pending.then(() => { if (state.tab === 'lab') renderLab(); setTimeout(go, 60); });
+    };
     function renderLab() {
       const el = document.getElementById('lab-content');
       if (!el) return;

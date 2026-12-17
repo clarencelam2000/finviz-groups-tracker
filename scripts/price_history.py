@@ -486,6 +486,33 @@ def radar_rs_by_ticker(radar):
     return out, (dates[-1] if dates else None)
 
 
+def radar_field_by_ticker(radar, field):
+    """PURE. radar_recent.json dict -> {TICKER: int} for one `name_fields` field (e.g. "tts", the
+    trend-template streak; TOP-RS-TIEBREAKS). Missing file/field or a null value gives no entry."""
+    try:
+        i = radar["name_fields"].index(field)
+        names = radar["names"]
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return {}
+    out = {}
+    for t, vals in names.items():
+        try:
+            v = vals[i]
+        except (IndexError, TypeError):
+            continue
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v:
+            out[str(t).upper()] = int(round(v))
+    return out
+
+
+def template_streak_by_ticker(radar):
+    """PURE. radar_recent.json -> {TICKER: streak} (TOP-RS-TIEBREAKS): the radar's `tts` (sessions in a row
+    passing all 8 template checks), 0 when the template was computed (`tt` known) but isn't passing today.
+    A name with no template read (under a year of prices) gets no entry, so the PWA shows n/a."""
+    tt, tts = radar_field_by_ticker(radar, "tt"), radar_field_by_ticker(radar, "tts")
+    return {t: tts.get(t, 0) for t in tt}
+
+
 def ema_series(closes, span):
     """PURE. Recursive EMA aligned to `closes` (alpha = 2/(span+1), seeded with the first close)."""
     alpha = 2.0 / (span + 1)
@@ -497,19 +524,33 @@ def ema_series(closes, span):
     return out
 
 
+# TOP-RS-SCORE constants (checklist facts in trend_read; thresholds live in the PWA, TOP_RS_CHECK_*):
+# TREND_EMA_10 — span of the extra EMA whose U&R is tested (uar_e10). TREND_SMA_LEN — SMA length of
+# the 50SMA U&R (uar_s50). TREND_ADR_BARS — bars in the average daily range (adr20_pct, mean of
+# (high - low) / close x 100). TREND_PEAK_BARS — bars before the last one scanned for the highest
+# stretch above the EMA21 in ATR (peak21_atr20). TREND_FIRST_PEAK_ATR — that stretch must reach this
+# many ATR for a "first 21EMA pullback" (first21), with no low at/under the EMA21 since the peak.
+TREND_EMA_10 = 10
+TREND_SMA_LEN = 50
+TREND_ADR_BARS = 20
+TREND_PEAK_BARS = 20
+TREND_FIRST_PEAK_ATR = 2.0
+
+
 def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
                lookback=TREND_RISING_LOOKBACK, min_bars=TREND_MIN_BARS):
     """PURE. OHLC bars [(d, h, l, c), ...] ending ON `date_str` → trend / U&R facts, or None
     when the last bar isn't `date_str` (stale) or there are fewer than `min_bars` bars.
 
-    Returns {e9, e9_up, e21, e21_up, atr, low, close, prior_low, uar_pdl, stop_atr}:
+    Returns {e9, e9_up, e21, e21_up, atr, low, close, prior_low, uar_pdl, stop_atr, + the TOP-RS-SCORE
+    keys adr20_pct, ext21_atr, ext9_atr, stop_pct, uar_e9/e10/e21/s50, uar_any, peak21_atr20, first21}:
       e9/e21     = EMA(fast)/EMA(slow) at the last bar; *_up = above its value `lookback` sessions earlier
       atr        = Wilder ATR(14) (same as ATRP)
       prior_low  = the previous bar's low
       uar_pdl    = undercut & rally of the prior low: last low < prior_low and last close > prior_low
       stop_atr   = (close - low) / atr, 2 dp — the distance to a stop at the day's low, in ATR
     Key names are fixed (e9/e21) even if the spans are retuned."""
-    if not bars or bars[-1][0] != date_str or len(bars) < max(min_bars, lookback + 2):
+    if not bars or bars[-1][0] != date_str or len(bars) < max(min_bars, lookback + 2, TREND_SMA_LEN + 1, TREND_PEAK_BARS + 2):
         return None
     closes = [b[3] for b in bars]
     ef, es = ema_series(closes, fast), ema_series(closes, slow)
@@ -518,22 +559,56 @@ def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
         return None
     _, _, low, close = bars[-1]
     prior_low = bars[-2][2]
+    uar_pdl = bool(low < prior_low and close > prior_low)
+    # TOP-RS-SCORE: the six-point checklist's facts (see the constants block above trend_read).
+    e10 = ema_series(closes, TREND_EMA_10)
+    s50_prev = sum(closes[-TREND_SMA_LEN - 1:-1]) / TREND_SMA_LEN  # SMA50 at the PRIOR bar
+    uar_e9 = _uar_of(low, close, ef[-2])
+    uar_e10 = _uar_of(low, close, e10[-2])
+    uar_e21 = _uar_of(low, close, es[-2])
+    uar_s50 = _uar_of(low, close, s50_prev)
+    atrs = atr_wilder(bars)
+    # 20 bars BEFORE the last one: how far the close stretched above the EMA21, in that bar's ATR.
+    win = range(len(bars) - 1 - TREND_PEAK_BARS, len(bars) - 1)
+    ext = [(i, (closes[i] - es[i]) / atrs[i]) for i in win if atrs[i]]
+    peak_i, peak = (None, None)
+    if ext:
+        peak = max(v for _, v in ext)
+        peak_i = max(i for i, v in ext if v == peak)  # latest bar at the peak
+    first21 = bool(
+        uar_e21 and peak is not None and peak >= TREND_FIRST_PEAK_ATR
+        and all(bars[i][2] > es[i] for i in range(peak_i + 1, len(bars) - 1)))
     return {
         "e9": round(ef[-1], 4), "e9_up": bool(ef[-1] > ef[-1 - lookback]),
         "e21": round(es[-1], 4), "e21_up": bool(es[-1] > es[-1 - lookback]),
         "atr": round(atr, 4), "low": round(low, 4), "close": round(close, 4),
         "prior_low": round(prior_low, 4),
-        "uar_pdl": bool(low < prior_low and close > prior_low),
+        "uar_pdl": uar_pdl,
         "stop_atr": round((close - low) / atr, 2),
+        "adr20_pct": round(sum((b[1] - b[2]) / b[3] * 100 for b in bars[-TREND_ADR_BARS:]) / TREND_ADR_BARS, 2),
+        "ext21_atr": round((close - es[-1]) / atr, 2), "ext9_atr": round((close - ef[-1]) / atr, 2),
+        "stop_pct": round((close - low) / close * 100, 2),
+        "uar_e9": uar_e9, "uar_e10": uar_e10, "uar_e21": uar_e21, "uar_s50": uar_s50,
+        "uar_any": bool(uar_pdl or uar_e9 or uar_e10 or uar_e21 or uar_s50),
+        "peak21_atr20": None if peak is None else round(peak, 2),
+        "first21": first21,
     }
 
 
-def merge_rs_dvol(reads, rs_map, dvol_map):
+def _uar_of(low, close, prior_line):
+    """PURE. Undercut & rally of a line: the last low went under the prior bar's line value and the
+    last close is back above it."""
+    return bool(low < prior_line and close > prior_line)
+
+
+def merge_rs_dvol(reads, rs_map, dvol_map, days_map=None, tts_map=None):
     """PURE. trend reads + {T: rs} + {T: dvol20_m} -> {T: dict} adding `rs` / `dvol20_m` (null when
     unknown). Only the picked tickers (keys of `reads` / `dvol_map`) are written: `rs_map` holds the
     whole radar universe (~2,300 names) and is a lookup only. A picked ticker with no trend read but a
     known rs or dvol still gets an entry (without the EMA keys); one with neither stays out. Input
-    dicts are not modified."""
+    dicts are not modified. `days_map` ({T: n}, TOP-RS-SCORE) adds `top_rs_days20` to the tickers it
+    names (only those that already have an entry). `tts_map` ({T: n}, TOP-RS-TIEBREAKS, the radar's
+    trend-template streak) adds `tts` to every entry (null when unknown)."""
     out = {}
     for t in set(reads) | set(dvol_map or {}):
         base = dict(reads.get(t) or {})
@@ -542,6 +617,10 @@ def merge_rs_dvol(reads, rs_map, dvol_map):
             continue
         base["rs"] = rs
         base["dvol20_m"] = dv
+        if days_map and t in days_map:
+            base["top_rs_days20"] = days_map[t]
+        if tts_map is not None:
+            base["tts"] = tts_map.get(str(t).upper())
         out[t] = base
     return out
 
