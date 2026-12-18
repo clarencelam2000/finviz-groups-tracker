@@ -16003,9 +16003,11 @@
       const age = posTokenAgeDays(posGetToken());
       if (age == null || age < POS_TOKEN_REFRESH_DAYS) return;
       _posRefreshTried = true;
+      const before = posGetToken();
       try {
         const data = await posApi('/auth/refresh', { method: 'POST' });
-        if (data && data.token) posSetToken(data.token);
+        // Only replace the token we refreshed (a sign-out/in meanwhile wins).
+        if (data && data.token && posGetToken() === before) posSetToken(data.token);
       } catch (e) { /* keep the current token */ }
     }
 
@@ -17056,7 +17058,7 @@
       const line = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
       const last = vals[vals.length - 1];
       const col = last >= 0 ? '#34d399' : '#f87171';
-      const dots = pts.map((q, i) => `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(q.cum).toFixed(1)}" r="2" fill="${q.r > 0 ? '#34d399' : '#f87171'}"><title>${escapeHtml(q.ticker || '')} ${q.date} ${q.r >= 0 ? '+' : ''}${q.r.toFixed(2)}R</title></circle>`).join('');
+      const dots = pts.map((q, i) => `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(q.cum).toFixed(1)}" r="2" fill="${q.r > 0 ? '#34d399' : '#f87171'}"><title>${escapeHtml(q.ticker || '')} ${escapeHtml(q.date)} ${q.r >= 0 ? '+' : ''}${q.r.toFixed(2)}R</title></circle>`).join('');
       return `
         <div class="pos-equity mt-2">
           <div class="text-[10px] uppercase tracking-wide text-slate-500">Cumulative R, trade by trade</div>
