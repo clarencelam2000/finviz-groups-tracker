@@ -6,6 +6,9 @@
 
 ## Board
 
+- **TOP-RS-EXIT-SWITCH** ✅ 2026-12-18 — ticket option "Top RS: 20SMA close until +5R, then 50SMA" (`EXIT_SWITCH_R`, `TOP_RS_SWITCH_PRESET`, D1 `peak_r` applied to prod before deploy). 20SMA study +4.80R (ledger 86).
+- **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
+
 ### 🔴 Backlog
 - ~~**NAV-HISTORY-VIEWS**~~ — ✅ (2026-12-16, `claude/funny-noether-svppug`): `#themes/leaders`, `#picks/focus`, `#morning/watchlist`; Back steps between them. Was: carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
@@ -19,7 +22,6 @@
 - **TOP-RS-CHIP-FACTS** (in progress, owner yes 2026-12-17) — RS rating and $ volume/day as a plain fact chip on every Picks row and Morning card (`trend_latest.json` `rs`/`dvol20_m`). Ships with the Lab tab PR.
 - **LAB-TAB** (owner ask 2026-12-17, shipped with the round-3 content) — last tab "Lab" rendering `data/research/lab.json` (backtest findings, research only). Update lab.json when a study changes a headline (owner-question-patterns #19).
 - **TOP-RS-THROTTLE** (idea) — test equity-curve throttles (N stops in a row, the list's last-20-trade R) on the 10-year Top RS trades; 2021/2018/2022 lose evenly from frequent stops with no 10R winners. Same doc § 2021. **Tested 2026-12-17** (`knowledge/rs-lab-round3-2026-12.md` § 2): streak rules are on 74–86% of the time (useless at an 11% win rate); "last 100 closed trades avg < 0 → half size" keeps 89% of total R and cuts max drawdown 46% on the "both" market. Open: whether the engine or the app should show a rolling last-100 Top RS R as a fact.
-- **TOP-RS-EXIT-SWITCH** (owner decision) — Top RS exit preset "close < 21EMA until +5R, then close < 50SMA": round 5 (`knowledge/rs-lab-round5-3r-2026-12.md`) +4.89R vs +4.86R for the 50SMA exit, worst year −0.66R vs −0.96R. Would be an engine knob + ticket option like option A.
 - **TOP-RS-30** (**shipped 2026-12-17**, selector v9) — Top RS keeps 30 (round 4: top 30 +0.46R vs top 20 +0.48R per position). Revisit if 21–30 rows prove noisy in Picks.
 - **TOP-RS-TB-WF** (backlog) — any new Top RS tiebreak must pass a walk-forward test (round 4: a free feature search failed it). Also: survivorship in the tail needs historical member lists.
 - **SCREEN-EXT / SCREEN-RANGES / SCREEN-SCANS** (**shipped 2026-12-17**, owner ask 2026-12-17: extension from the 21 EMA / 50 MA / 9 EMA in ATRs or %, free-form, on Picks and Leaders, radar criteria, scanner) — radar schema 6 levels (`c`, `atr`, `adr`, `e9`, `e21`, `s50`, `s10`, `s200`, `dh`, `ins`, `nr7`, `stk`; after 4 deep reviews), PWA SCREEN core, Picks presets, Leaders saved scans with "N new", Today "Your scans" line. Tests `tests/test_pwa_screen.py`. Design for alerts: `planning/scan-alerts.md`.
