@@ -105,7 +105,10 @@ def test_ranks_view_renders_and_switches(static_server):
         assert names[0] == "Down"  # tied #1 five sessions ago (all flat), #3 now
         saved = json.loads(page.evaluate("localStorage.getItem('fvt_theme_rank_prefs_v1')"))
         assert saved["sort"] == "down"
+        # GROUP-DETAIL: a row opens its panel in place; the panel's Radar › opens the Radar.
         page.click(".theme-rank-row[data-name='Up']")
+        page.wait_for_selector(".gd-panel[data-name='Up'] .gd-chart")
+        page.click(".gd-panel[data-name='Up'] .gd-radar")
         page.wait_for_selector(".radar-row[data-name='Up']")
         assert errors == []
         b.close()

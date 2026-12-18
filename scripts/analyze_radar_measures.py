@@ -49,7 +49,8 @@ import radar_measures as rm  # noqa: E402
 
 # ── Research constants (README § Theme radar; change and re-run) ───────────
 GROUP_MEASURES = ("p21", "p50", "p_hi20", "p_rs20", "p21_chg10", "g_ret20", "g_rs20", "g_ext21",
-                  "flow_up20", "dvol_ratio")
+                  "flow_up20", "dvol_ratio",
+                  "g_rank_chg5", "g_rank_chg10")
 ORDERLY_MEASURES = ("chop14", "line_slope", "line_dev", "tr_cv", "big_bar", "gappiness", "ema_cross40",
                     "above10_share", "ll_breaks", "pullback_atr", "down_up_range", "down_up_vol", "orderly")
 N_QUINT = 5
