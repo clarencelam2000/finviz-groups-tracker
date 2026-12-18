@@ -991,7 +991,7 @@
         {
           "label": "10R+ per trade",
           "value": "2.5% vs 1.2%",
-          "sub": "widest vs narrowest groups"
+          "sub": "most vs fewest above 21EMA"
         }
       ],
       "chart": {
@@ -1120,7 +1120,7 @@
         "caption": "Rank climbers (Ranks ▲ column) were flat in 2018, 2019 and 2022; the level measures still held in those years."
       },
       "notes": [
-        "**Rank level vs rank change:** where a group already is (above its 21EMA, wide participation, up-volume) told us more than how fast its rank moved: +2.9 points vs +1.9.",
+        "**Rank level vs rank change:** where a group already is told us more than how fast its rank moved: % above 21EMA +2.9 points and 1M return +2.7, vs rank climbed in 10 days +1.9.",
         "**Weak markets (SPY under its 50SMA):** ranking groups by their 10-day return picked worse groups than average (top theme −1.2 to −1.9 points over 10 days, top industries −2.0 to −3.2); ranking by % above 21EMA stayed near average.",
         "**Thrusts:** a plain thrust's edge came from two Aprils. In broad thrusts, the groups that thrust first beat the rest by +0.7 to +2.5 points in 6–9 of 9 episodes.",
         "Limits: today's member lists for the past (survivorship); equal-weight baskets; overlapping 20-session windows. Research only: past results, not advice."

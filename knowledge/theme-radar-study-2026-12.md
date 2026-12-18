@@ -625,6 +625,11 @@ still held. Where a group already **is** (above its 21 EMA, wide participation, 
 us more than how fast its rank moved. The rank change stays on Ranks as a fact; the row detail
 shows rank, participation and the basket's 21 EMA side by side. Not a selector change.
 
+Caveats: the study ranks every industry; the PWA's Ranks view leaves out baskets with fewer than
+5 priced stocks, so a small group's on-screen change can differ. Industries only (themes not run).
+Not yet split by market (SPY vs 50SMA), not as a top-N dose curve, and no per-quintile EV
+(win rate, avg win/loss): SPRINT GROUP-DETAIL-STUDY-2.
+
 ### Why our tests may still be wrong about these traders (keep for the revisit)
 
 1. **Theme definition.** The article uses hand-picked core baskets (~8 names: optics, EV,
