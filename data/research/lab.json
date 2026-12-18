@@ -1380,22 +1380,22 @@
    "title": "Gap zones (Drendel gaps): entries, stops and context, 10 years",
    "added": "2026-12-18",
    "batch": "Gap zones (Drendel gaps)",
-   "callout": "On the **Top 30 RS** list in a both market, a U&R day that **closes back over an unfilled up-gap zone** averaged **+1.31R** vs +0.65R for all U&R days. A U&R day whose low sits **at a zone without closing back over it** averaged **−0.08R**.",
+   "callout": "On the **Top 30 RS** list in a both market, a U&R day whose low **tested an unfilled up-gap zone and closed back above it** averaged **+1.13R** vs +0.65R for all U&R days. A U&R day whose low came **near a zone without testing it** averaged **−0.16R**.",
    "kpis": [
     {
-     "label": "Reclaimed a gap zone",
-     "value": "+1.31R",
-     "sub": "502 U&R days, Top 30, both"
+     "label": "Tested a gap, closed above",
+     "value": "+1.13R",
+     "sub": "751 U&R days, Top 30, both"
     },
     {
-     "label": "…and no down gap ≤ 3 ATR above",
-     "value": "+1.83R",
-     "sub": "331 days; halves +2.16 / +1.60"
+     "label": "…first test of that gap",
+     "value": "+1.41R",
+     "sub": "397 days; 3rd+ test +0.54R"
     },
     {
-     "label": "Low at a zone, no reclaim",
-     "value": "−0.08R",
-     "sub": "633 days; 1 of 9 years positive"
+     "label": "Low near a zone, no test",
+     "value": "−0.16R",
+     "sub": "841 days; 2 of 9 years positive"
     },
     {
      "label": "All U&R days",
@@ -1404,31 +1404,31 @@
     }
    ],
    "paras": [
-    "A **gap** is a day whose whole range sits above the prior close (up) or below it (down). The zone between them stays on the chart until price trades back to the prior close (a fill) or 126 sessions pass. A touch shrinks it. Rules from the published description of Nick Drendel's TradingView indicator.",
-    "Gaps as **entries on their own** did worse than U&R. The gap day itself: +0.05R. A fill, then a close back over the gap base: +0.15R. A close back over a zone on a day that is not a U&R: +0.08R. Read as **context on a U&R day**, they split the outcomes (table).",
-    "**Gaps as magnets:** small gaps fill fast. 83% of up gaps under 0.1 ATR fill within 20 sessions; 22% of gaps over 2 ATR do. **As support:** the first return holds without filling 8% of the time for gaps under 0.1 ATR and 97% for gaps over 2 ATR.",
-    "**Not settled:** on the **Top 20** list, gap-zone reclaims did worse than other U&R days (+0.38R vs +0.99R). The +1.31R sits just inside a shuffled-noise band (random same-size sets of these U&R days: up to +1.43R). Without 2020 it is +0.58R vs +0.26R. The low-at-a-zone result sits below that band."
+    "A **gap** is a day whose whole range sits above the prior close (up) or below it (down). Rules from Nick Drendel's teaching as the owner's spec writes them: **only daily closes change a gap**. A close inside the zone shrinks it, a close back through the prior close ends it, and an intraday dip under the prior close that closes back above keeps it.",
+    "Gaps as **entries on their own** did no better than U&R. The gap day itself: +0.05R. Undercut the gap's base and close back above the zone: +0.26R; close back inside it: −0.30R. Read as **context on a U&R day**, they split the outcomes (table).",
+    "**Earlier tests count:** on Top 30 and Top 50 the first test of a gap did best (+1.41R / +1.44R), a second +1.11R / +0.80R, a third or later +0.54R / +0.35R. The control list does not show this.",
+    "**Not settled:** on the **Top 20** list, gap tests did worse than other U&R days (+0.40R vs +0.81R). The +1.13R sits just inside a shuffled-noise band (+0.11 to +1.27R). Without 2020 it is +0.65R vs +0.26R. The near-a-zone result sits below that band."
    ],
    "chart": {
     "type": "bar",
     "title": "Top 30 RS, both market: R per U&R day by gap context",
     "labels": [
-     "Reclaimed zone, no down gap above",
-     "Reclaimed zone",
+     "Tested gap, no down gap ≤ 3 ATR above",
+     "Tested gap, closed above",
      "No gap near",
      "All U&R days",
-     "Down gap ≤ 3 ATR above",
-     "Filled gap, back over base",
-     "Low at zone, no reclaim"
+     "Undercut gap base, closed above zone",
+     "Near a zone, no test",
+     "Undercut gap base, closed inside"
     ],
     "values": [
-     1.83,
-     1.31,
-     0.75,
+     1.43,
+     1.13,
+     0.86,
      0.65,
-     0.34,
      0.32,
-     -0.08
+     -0.16,
+     -0.49
     ],
     "unit": "R"
    },
@@ -1437,48 +1437,48 @@
     "cols": [
      "List",
      "All U&R",
-     "Reclaimed zone",
-     "Filled, back over base",
-     "Low at zone",
+     "Tested gap",
+     "Undercut base, closed above",
+     "Near, no test",
      "No gap near",
-     "Reclaimed, no down gap above"
+     "Tested, no down gap above"
     ],
     "rows": [
      [
       "Top 20",
       "+0.81 (3,503)",
-      "+0.38 (307)",
-      "+0.59",
-      "+0.34",
-      "+0.99",
-      "+0.20 (203)"
+      "+0.40 (480)",
+      "+0.73",
+      "+0.12",
+      "+1.17",
+      "+0.17 (249)"
      ],
      [
       "Top 30",
       "+0.65 (5,436)",
-      "+1.31 (502)",
+      "+1.13 (751)",
       "+0.32",
-      "−0.08",
-      "+0.75",
-      "+1.83 (331)"
+      "−0.16",
+      "+0.86",
+      "+1.43 (385)"
      ],
      [
       "Top 50",
       "+0.50 (9,408)",
-      "+0.86 (869)",
-      "+0.21",
+      "+1.03 (1,294)",
+      "+0.19",
+      "+0.07",
       "+0.53",
-      "+0.49",
-      "+1.04 (570)"
+      "+0.71 (612)"
      ],
      [
       "Random 3% (control)",
       "+0.11 (5,150)",
-      "+0.61 (546)",
-      "−0.02",
-      "−0.24",
-      "+0.12",
-      "+0.85 (266)"
+      "+0.53 (801)",
+      "−0.04",
+      "−0.15",
+      "+0.15",
+      "+1.19 (228)"
      ]
     ],
     "tone_cols": [
@@ -1498,25 +1498,25 @@
      "ticker": "SE",
      "date": "2020-04-28",
      "r": "+191.6R",
-     "note": "Gap 4 sessions old, first touch; stop 0.20 ATR, move 41.7 ATR"
+     "note": "Tested a gap; stop 0.20 ATR, move 41.7 ATR"
     },
     {
-     "ticker": "FTAI",
-     "date": "2024-06-07",
-     "r": "+115.3R",
-     "note": "Gap 1 session old; stop 0.18 ATR, move 23.2 ATR"
+     "ticker": "AXTI",
+     "date": "2025-12-29",
+     "r": "+128.7R",
+     "note": "Tested a gap; stop 0.28 ATR, move 39.1 ATR"
     },
     {
-     "ticker": "MOD",
-     "date": "2023-11-16",
-     "r": "+48.4R",
-     "note": "Gap 2 sessions old; stop 0.29 ATR, move 15.1 ATR"
+     "ticker": "ELF",
+     "date": "2023-01-27",
+     "r": "+124.4R",
+     "note": "Tested a gap; stop 0.08 ATR, move 12.0 ATR"
     }
    ],
    "notes": [
-    "Tight stops carry the biggest R: check run with stops ≥ 0.1 ATR gives +1.18R for reclaims. Stops under 0.05 ATR (9 trades) lost.",
-    "Years for reclaims: 2018 −0.57, 2019 +1.10, 2020 +5.73, 2021 −0.92, 2022 −0.68, 2023 +1.98, 2024 +2.57, 2025 +0.57, 2026 −0.46.",
-    "Today's radar members (survivorship). Notes: knowledge/gap-zones-study-2026-12.md."
+    "Tight stops carry the biggest R: check run with stops ≥ 0.1 ATR gives +1.07R for gap tests (731).",
+    "Years for gap tests: 2018 −0.73, 2019 +1.01, 2020 +4.07, 2021 −1.00, 2022 −0.76, 2023 +2.00, 2024 +1.69, 2025 +2.33, 2026 −0.30.",
+    "Selling on the first new down-gap day cut the result to +0.13R. Today's radar members (survivorship). Notes: knowledge/gap-zones-study-2026-12.md."
    ]
   }
  ]
