@@ -157,12 +157,15 @@ def _gap_bars():
 def test_gap_reclaim_fact():
     bars = _gap_bars() + [("d079", 108.5, 103.0, 107.5)]   # into the zone, closes back over 105
     t = ph.trend_read(bars, "d079")
-    assert t["gap_ctx"] == "reclaim" and t["gap_zone"] == [100.0, 105.0]
+    assert t["gap_ctx"] == "test" and t["gap_zone"] == [100.0, 105.0]
+    assert t["gap_tests"] == 0 and t["gap_n_up"] == 1 and t["gap_stack"] == 1
     assert t["gap_res_atr"] is None
 
 
 def test_gap_near_and_none_and_overhead():
-    near = _gap_bars() + [("d079", 108.0, 104.0, 104.5)]  # into the zone, closes inside it
+    inside = _gap_bars() + [("d079", 108.0, 104.0, 104.5)]  # into the zone, closes inside it
+    assert ph.trend_read(inside, "d079")["gap_ctx"] == "inside"
+    near = _gap_bars() + [("d079", 108.0, 105.2, 107.0)]    # low just above the 105 top
     assert ph.trend_read(near, "d079")["gap_ctx"] == "near"
     plain = _gap_bars() + [("d079", 109.0, 107.0, 108.0)]
     t = ph.trend_read(plain, "d079")

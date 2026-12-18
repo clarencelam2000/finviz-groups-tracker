@@ -598,19 +598,23 @@ def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
 
 
 def _gap_facts(bars, atr_prev):
-    """DRENDEL-GAPS: how the last bar met the unfilled gaps alive at the prior close
-    (drendel_gaps.gap_context). gap_ctx 'reclaim' | 'fill_ur' | 'near' | None, the zone's $ edges,
-    and gap_res_atr = ATRs up to the nearest unfilled down gap above the close (None if none).
+    """DRENDEL-GAPS: how the last bar met the up gaps alive at the prior close (drendel_gaps.gap_context,
+    close-only rules). gap_ctx 'ur' | 'test' | 'inside' | 'lost' | 'near' | None, the zone's $ edges,
+    gap_tests = that zone's earlier tests, gap_res_atr = ATRs up to the nearest active down gap above
+    the close, gap_n_up / gap_n_dn = active up / down gaps, gap_stack = signed run of same-direction
+    newest gaps (+ up, - down).
     Facts only: the PWA shows them, the study (knowledge/gap-zones-study-2026-12.md) stays in knowledge/."""
     import drendel_gaps as dg
     try:
         g = dg.gap_context([b[1] for b in bars], [b[2] for b in bars], [b[3] for b in bars], atr_prev)
     except Exception as e:  # never let a gap read take down the trend read; say so in the run log
         print(f"[warn] gap read failed: {e!r}")
-        return {"gap_ctx": None, "gap_zone": None, "gap_res_atr": None}
+        return {"gap_ctx": None, "gap_zone": None, "gap_res_atr": None, "gap_tests": None,
+                "gap_n_up": None, "gap_n_dn": None, "gap_stack": None}
     zone = None if g["ctx"] is None else [_sig(g["zone_bot"]), _sig(g["zone_top"])]
     res = None if g["res_atr"] is None else round(g["res_atr"], 2)
-    return {"gap_ctx": g["ctx"], "gap_zone": zone, "gap_res_atr": res}
+    return {"gap_ctx": g["ctx"], "gap_zone": zone, "gap_res_atr": res, "gap_tests": g["tests"],
+            "gap_n_up": g["n_up"], "gap_n_dn": g["n_dn"], "gap_stack": g["stack"]}
 
 
 def _sig(x):
