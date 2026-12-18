@@ -128,6 +128,11 @@ by construction (the engine runs exactly when fresh bars exist) and keeps us cle
 | `POST` | `/watchlist/tick` | Service token | WS5 §8b P1: idempotent-per-ET-date TTL decrement + expire + purge (`src/watchlist.js::tickWatchlist`); optional body `{date}` overrides the derived ET date. |
 | `POST` | `/positions/preclose-advisory` | Service token | WS5-8: the 15:40 ET provisional-bar batch (SAME shape as `/ingest/quotes` — `{trade_date, collected_at, quotes:[...]}`, reuses `validateIngestBatch`). Runs the pure `advance()` **in memory only** against each `open`/`managing` position + its matching bar and upserts the classified result into `preclose_advisory`. Never writes `ticker_quotes` or `positions` (`src/preclose.js`). Returns counts only: `{trade_date, users, checked, flagged}`. |
 | `GET` | `/positions/preclose` | Bearer | WS5-8: today's (ET) pre-close advisory read for the caller — `{ran_at, n_checked, n_flagged, items}`. Null-safe: returns the same shape with `ran_at:null` and empty `items` if no advisory has run yet today, never a 404. |
+| `GET` | `/scans` | Bearer | SCAN-ALERTS: the caller's saved Leaders scans, tombstones included (`{id, name, scr, scr_key, alert, last_date, last_syms, updated_at, deleted_at}`), so another device can drop a deleted scan. |
+| `PUT` | `/scans/<id>` | Bearer | SCAN-ALERTS: upsert `{name, scr, scr_key, alert, updated_at}`. An older `updated_at` than stored is ignored (`stale: true`); a changed `scr_key` resets `last_date`/`last_syms` (new baseline, no push). Clears a tombstone. At most `SCANS_MAX_PER_USER` live scans. |
+| `DELETE` | `/scans/<id>` | Bearer | SCAN-ALERTS: tombstone (`deleted_at`, `alert=0`), so an older copy on another device can't bring it back. 404 if unknown. |
+| `GET` | `/scans/defs` | Service token | SCAN-ALERTS: alerting live scans for the nightly evaluator (`scripts/scan_alerts.js`): `{user_id, id, scr, scr_key, last_syms}`. |
+| `POST` | `/scans/results` | Service token | SCAN-ALERTS: `{radar_date, coverage, results:[{user_id, id, scr_key, syms, carry}]}`. Under `SCAN_ALERT_MIN_COVERAGE` → stores and sends nothing. Per scan: skipped unless alert on, live, same `scr_key` and `radar_date` newer than `last_date`; stores `syms ∪ carry` by compare-and-set on `last_date` (two runs on one date can't both push); first night = baseline. One combined push per user (tag `finviz-scans`, opens `#themes/leaders`) listing new names per scan. Returns counts only. |
 | `POST` | `/push/subscribe` | Bearer | WS5-4b: register/renew a Web Push subscription. Body `{endpoint, keys:{p256dh, auth}}` (the shape `PushSubscription.toJSON()` produces) — UPSERT on `(user_id, endpoint)`. `{ok:true}`. |
 | `POST` | `/push/unsubscribe` | Bearer | WS5-4b: remove a subscription. Body `{endpoint}`. `{ok:true}`. |
 
@@ -247,6 +252,21 @@ a trade ticket). These two constants govern its TTL lifecycle.
 | `WATCHLIST_TTL_SESSIONS` | `10` | Trading mornings a watch entry survives before expiring; `sessions_remaining`'s starting/renew value. Decremented once per ET trading date on which the ticker has a real read — i.e. at least one `ticker_quotes` bar exists — by `tickWatchlist()`. The TTL clock counts mornings with a real read, not calendar mornings since add: an "awaiting_first_read" ticker (no bar yet) is skipped, so a weekend/holiday gap before its first EOD read never burns TTL (`WS-POSITIONS-TTL-BURN`). |
 | `WATCHLIST_PURGE_DAYS` | `14` | Calendar days an `expired` OR `removed` entry lingers (collapsed bin) before `tickWatchlist()` purges it (keyed off `expired_at`/`removed_at` respectively, not trading sessions). |
 
+### Scan alert constants (`src/scans.js`, SCAN-ALERTS)
+
+Saved Leaders scans and the nightly push of new names (`planning/scan-alerts.md`; table
+`migrations/0009_saved_scans.sql`).
+
+| Name | Default | Controls |
+|---|---|---|
+| `SCANS_MAX_PER_USER` | `12` | Most live saved scans per user; a new id past it is refused. Matches the PWA's `SCREEN_SCANS_MAX`. |
+| `SCAN_MAX_SYMS` | `3000` | Most tickers per scan in one results post (radar universe ~2,300). |
+| `SCAN_TICKER_RE` | `^[A-Z0-9.\-]{1,10}$` | Ticker shape accepted in results (the radar's Yahoo form, e.g. `BRK-B`). |
+| `SCAN_ALERT_MIN_COVERAGE` | `0.98` | Share of the radar universe priced below which the night is skipped (nothing stored, nothing pushed). Our number. |
+| `SCAN_PUSH_NAMES_MAX` | `5` | New names listed per scan in the push body; the rest are counted (`+2`). |
+| `SCAN_ID_RE` | `^[A-Za-z0-9_\-]{1,40}$` | Scan id shape (the PWA uses `s<epoch ms>`). |
+| `SCAN_NAME_MAX` / `SCAN_JSON_MAX` | `32` / `4096` | Name and screen JSON caps, same as the table's CHECK constraints. |
+
 ### Engine constants (`src/advance.js` `ENGINE_CONFIG`, design §6)
 
 These are the phase-3 daily-engine tunables. Each is a per-position override candidate: `advance()`
@@ -289,6 +309,7 @@ Earnings is **not** an exit reason — it only flags.
 ```bash
 wrangler d1 create finviz-positions                       # → database_id in wrangler.toml
 wrangler d1 execute finviz-positions --remote --file migrations/0001_init.sql
+# …then each later migration in order (0002 … 0009_saved_scans.sql, 0008_peak_r first), same command
 wrangler secret put POSITIONS_SESSION_SECRET              # random 32+ bytes
 wrangler secret put POSITIONS_AUTH_PASSPHRASE            # owner's passphrase
 wrangler deploy

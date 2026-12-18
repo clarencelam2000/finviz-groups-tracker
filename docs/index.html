@@ -6405,7 +6405,7 @@
           fresh = adv.fresh;
           freshSet = new Set(fresh);
         } else fresh = x.seen ? scanAdvance(x.seen, radarDate, syms).fresh : [];
-        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
+        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="px-1 text-[11px] ${x.alert ? '' : 'opacity-40'}" data-id="${escA(x.id)}" aria-pressed="${x.alert ? 'true' : 'false'}" aria-label="${x.alert ? 'Turn off nightly alert for' : 'Get a nightly alert for'} ${escA(x.name)}" title="${x.alert ? 'Nightly alert on: a push when new names match' : 'Get a push at night when new names match'}" onclick="__leaderScan('bell', this.dataset.id)">${x.alert ? '🔔' : '🔕'}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
       }).join('');
       if (scansDirty) saveLeaderScans(scans);
       const canSaveScan = leaderAnyOn(eff) && scans.length < SCREEN_SCANS_MAX && !scans.some(x => leaderScrKey(x.scr) === curKey);
@@ -6557,7 +6557,7 @@
     function loadLeaderScans() {
       try {
         return normalizeScanList(JSON.parse(localStorage.getItem(LEADER_SCANS_KEY) || '[]'),
-          x => ({ id: x.id, name: x.name, scr: normalizeLeaderScr(x.scr), seen: x.seen && typeof x.seen === 'object' && typeof x.seen.date === 'string' ? { date: x.seen.date, syms: Array.isArray(x.seen.syms) ? x.seen.syms : [], prev: Array.isArray(x.seen.prev) ? x.seen.prev : [] } : null }));
+          x => ({ id: x.id, name: x.name, scr: normalizeLeaderScr(x.scr), seen: x.seen && typeof x.seen === 'object' && typeof x.seen.date === 'string' ? { date: x.seen.date, syms: Array.isArray(x.seen.syms) ? x.seen.syms : [], prev: Array.isArray(x.seen.prev) ? x.seen.prev : [] } : null, alert: x.alert === true }));
       } catch (_) { return []; }
     }
     function saveLeaderScans(list) { try { localStorage.setItem(LEADER_SCANS_KEY, JSON.stringify(list)); } catch (_) {} }
@@ -6603,6 +6603,12 @@
         const x = list.find(y => y.id === id);
         if (!x || !window.confirm(`Delete the scan "${x.name}"?`)) return;
         saveLeaderScans(list.filter(y => y.id !== id));
+        // The server copy goes too, so its nightly alert stops. If this fails, the next sync
+        // brings the scan back (the server still holds it), which is the honest state.
+        if (posIsSignedIn()) posApi(`/scans/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+      } else if (action === 'bell') {
+        leaderScanBell(id);
+        return;
       } else if (action === 'apply') {
         const x = list.find(y => y.id === id);
         if (!x) return;
@@ -6612,6 +6618,46 @@
       }
       renderThemes();
     };
+    // SCAN-ALERTS: the bell on a saved scan. On = the server keeps a copy and the nightly job
+    // (scripts/scan_alerts.js, after the theme radar run) pushes the names it newly matches.
+    // Needs Positions sign-in (owner token) and push allowed on this device.
+    async function leaderScanBell(id) {
+      const list = loadLeaderScans();
+      const x = list.find(y => y.id === id);
+      if (!x) return;
+      if (!posIsSignedIn()) { window.alert('Sign in on the Positions tab first, then tap the bell again.'); return; }
+      let on = !x.alert;
+      try {
+        const res = await posApi(`/scans/${encodeURIComponent(id)}`, { method: 'PUT', body: { name: x.name, scr: normalizeLeaderScr(x.scr), scr_key: leaderScrKey(x.scr), alert: on, updated_at: new Date().toISOString() } });
+        // The server keeps the newer write (another device may have one): show what it holds.
+        if (res && res.scan && typeof res.scan.alert === 'boolean') on = res.scan.alert;
+      } catch (e) {
+        if (e && e.unauth) { window.alert('Your sign-in ran out. Sign in on the Positions tab, then tap the bell again.'); return; }
+        window.alert(`Couldn't save the alert just now (${(e && e.message) || 'network error'}). Nothing changed.`);
+        return;
+      }
+      const now = loadLeaderScans();
+      const y = now.find(z => z.id === id);
+      if (y) { y.alert = on; saveLeaderScans(now); }
+      renderThemes();
+      if (!on) return;
+      const push = await posPushEnsure();
+      if (push !== 'on') window.alert(`Alert saved, but this device can't show it yet: ${push}`);
+    }
+    // SCAN-ALERTS: read the server's copy once per app open on Leaders when signed in.
+    let _leaderScansSynced = false;
+    async function syncLeaderScans() {
+      if (_leaderScansSynced || !posIsSignedIn()) return;
+      _leaderScansSynced = true;
+      let server;
+      // Retry on the next Leaders render only for a network error or a lapsed sign-in; a server
+      // error (e.g. the table not added yet) waits for the next app open.
+      try { server = await posApi('/scans', { method: 'GET' }); } catch (e) { if ((e && e.unauth) || e instanceof TypeError) _leaderScansSynced = false; return; }
+      const { list, changed } = mergeServerScans(loadLeaderScans(), server && server.scans);
+      if (!changed) return;
+      saveLeaderScans(list);
+      if (state.tab === 'themes' && state.themesView === 'leaders') renderThemes();
+    }
     // From the Today line: open Leaders on that scan.
     window.__openLeaderScan = function (id) {
       const x = loadLeaderScans().find(y => y.id === id);
@@ -6677,7 +6723,7 @@
       if (!container) return;
       if (state.themesView === 'participation') renderParticipation(container);
       else if (state.themesView === 'ranks') renderThemeRanks(container);
-      else if (state.themesView === 'leaders') renderLeaders(container);
+      else if (state.themesView === 'leaders') { renderLeaders(container); syncLeaderScans(); }
       else if (state.themesView === 'etfs') renderEtfBoard(container);
       else renderRadar(container);
     }
@@ -11995,7 +12041,9 @@
     const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
     // names it matched on the last radar date you looked, so its chip can say "N new".
-    //  - LEADER_SCANS_KEY: [{id, name, scr, seen: {date, syms, prev}}].
+    //  - LEADER_SCANS_KEY: [{id, name, scr, seen: {date, syms, prev}, alert}]. `alert` mirrors the
+    //    server copy (SCAN-ALERTS, worker-positions /scans): a scan with the bell on gets a nightly
+    //    push when it matches names it didn't match the night before.
     //  - SCREEN_SCANS_MAX: most saved scans (the Today line lists them all).
     //  - SCREEN_SCAN_NAME_MAX: characters kept of a scan's name.
     //  - PICK_PRESETS_KEY: Picks filter presets [{name, f}] (same caps).
@@ -12129,6 +12177,30 @@
       return v.filter(x => x && typeof x === 'object' && typeof x.name === 'string' && x.name.trim())
         .slice(0, SCREEN_SCANS_MAX)
         .map((x, i) => cleanBody({ ...x, id: typeof x.id === 'string' && x.id ? x.id : `s${i}`, name: x.name.trim().slice(0, SCREEN_SCAN_NAME_MAX) }));
+    }
+    // Pure (SCAN-ALERTS): this device's saved scans after reading the server's copy (GET /scans).
+    // The server decides the bell: a scan it doesn't hold, or holds deleted, has no alert. A scan
+    // deleted on another device is dropped here; a live server scan missing here is added (no
+    // "seen" yet). Local order kept, additions last, capped at SCREEN_SCANS_MAX.
+    function mergeServerScans(local, server) {
+      const byId = new Map((Array.isArray(server) ? server : []).filter(x => x && typeof x.id === 'string').map(x => [x.id, x]));
+      let changed = false;
+      const out = [];
+      (Array.isArray(local) ? local : []).forEach(x => {
+        const sv = byId.get(x.id);
+        if (sv && sv.deleted_at) { changed = true; return; }
+        const alert = !!(sv && sv.alert === true);
+        if (alert !== !!x.alert) changed = true;
+        out.push({ ...x, alert });
+      });
+      const have = new Set(out.map(x => x.id));
+      byId.forEach(sv => {
+        if (sv.deleted_at || have.has(sv.id) || out.length >= SCREEN_SCANS_MAX) return;
+        if (typeof sv.name !== 'string' || !sv.name.trim() || !sv.scr || typeof sv.scr !== 'object') return;
+        out.push({ id: sv.id, name: sv.name.trim().slice(0, SCREEN_SCAN_NAME_MAX), scr: normalizeLeaderScr(sv.scr), seen: null, alert: sv.alert === true });
+        changed = true;
+      });
+      return { list: out, changed };
     }
 
     // Free-form input rows. fn = global setter name, called as fn(group, key, field, value).
@@ -15437,17 +15509,42 @@
 
     // window.* (not a plain function decl) -- these are called from inline onclick="" attributes,
     // which execute in global scope; this codebase's convention (see window.posDoLogin, etc.).
+    // Push subscription for this device (exit alerts and scan alerts share it). Returns 'on', or
+    // the reason it isn't, as a sentence. Throws {unauth} from posApi.
+    async function posPushSubscribe() {
+      if (!posAlertsSupported()) return posIsIOS() ? 'Add the app to your Home Screen first on iPhone.' : 'Not supported in this browser.';
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return 'Notification permission denied.';
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+      const raw = sub.toJSON();
+      await posApi('/push/subscribe', { method: 'POST', body: { endpoint: raw.endpoint, keys: raw.keys } });
+      return 'on';
+    }
+    // Scan bell: subscribe only if this device isn't already (no second permission prompt).
+    async function posPushEnsure() {
+      try {
+        if (posAlertsSupported() && Notification.permission === 'granted') {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            // Re-register it: the worker may have pruned it, or the first subscribe may have failed.
+            const raw = sub.toJSON();
+            await posApi('/push/subscribe', { method: 'POST', body: { endpoint: raw.endpoint, keys: raw.keys } });
+            return 'on';
+          }
+        }
+        return await posPushSubscribe();
+      } catch (e) {
+        return e && e.unauth ? 'sign in on the Positions tab.' : `${(e && e.message) || 'unknown error'}.`;
+      }
+    }
     window.posEnableAlerts = async function () {
       const status = document.getElementById('pos-alerts-status');
       const setS = (t) => { if (status) status.textContent = t; };
       try {
-        if (!posAlertsSupported()) { setS(posIsIOS() ? 'Add the app to your Home Screen first on iPhone.' : 'Not supported in this browser.'); return; }
-        const perm = await Notification.requestPermission();
-        if (perm !== 'granted') { setS('Notification permission denied.'); return; }
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
-        const raw = sub.toJSON();
-        await posApi('/push/subscribe', { method: 'POST', body: { endpoint: raw.endpoint, keys: raw.keys } });
+        const res = await posPushSubscribe();
+        if (res !== 'on') { setS(res); return; }
         posRenderAlerts();
       } catch (e) {
         if (e && e.unauth) { setS('Sign in to turn on alerts.'); return; }
@@ -20003,6 +20100,15 @@
       navigator.serviceWorker.addEventListener('message', e => {
         if (e.data?.type === 'SW_RELOAD') location.reload();
         if (e.data?.type === 'OPEN_POSITIONS') switchTab('positions');
+        // A push's own target (SCAN-ALERTS: '#themes/leaders'); only hashes this app parses.
+        if (e.data?.type === 'OPEN_URL') {
+          const r = navParse(e.data.url);
+          if (r && r.view && NAV_VIEWS[r.tab]) {
+            state[NAV_VIEWS[r.tab].key] = r.view;
+            if (r.tab === 'themes') saveRadarPrefs();
+          }
+          if (r && r.tab) switchTab(r.tab);
+        }
       });
     }
 

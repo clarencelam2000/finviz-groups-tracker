@@ -1,7 +1,11 @@
-# Scheduled scan alerts (SCAN-ALERTS) — design, not built
+# Scheduled scan alerts (SCAN-ALERTS)
 
-Status: design only (2026-12-17), revised after a design review the same day. Needs the owner's yes
-before the D1 migration (production write). Parent work: SCREEN-EXT / SCREEN-SCANS (saved Leaders
+Status: **built 2026-12-17** (worker `src/scans.js` + `/scans` routes, migration 0009 (renumbered from 0008, which PR 597 took for `peak_r`),
+`scripts/scan_alerts.js` after the radar step in `theme_breadth.yml`, PWA bell per saved scan,
+push opens `#themes/leaders`). The owner said yes to the saved-scans migration ("Add the table", 2026-12-17);
+it is applied out of band with `wrangler d1 execute` (README of worker-positions). Until the table
+exists the `/scans` routes answer 500 and the bell says it couldn't save. Originally: design
+2026-12-17, revised after a design review the same day. Parent work: SCREEN-EXT / SCREEN-SCANS (saved Leaders
 scans on the device, Today "Your scans" line).
 
 ## What the owner gets
@@ -18,7 +22,7 @@ D1 (worker-positions, already owner-authenticated, already sends Web Push) is th
 
 ## Pieces
 
-1. **D1 migration `0008_saved_scans.sql`** (worker-positions, applied out of band like 0001–0007):
+1. **D1 migration `0009_saved_scans.sql`** (worker-positions, applied out of band like 0001–0007):
    ```sql
    CREATE TABLE IF NOT EXISTS saved_scans (
      user_id        TEXT NOT NULL,
@@ -39,8 +43,9 @@ D1 (worker-positions, already owner-authenticated, already sends Web Push) is th
    checks, `scr_key`, `last_push_date`, tombstones.
 2. **Routes** (owner bearer, same auth as `/push/subscribe`; CORS allows PUT/DELETE):
    `GET /scans`, `PUT /scans/:id`, `DELETE /scans/:id` (sets `deleted_at`). Per-id writes merged by
-   `updated_at`, not a whole-list replace, so two devices can't wipe each other. The PWA seeds its
-   local "seen" set from the server's `last_syms` so the device and the push agree on "new".
+   `updated_at`, not a whole-list replace, so two devices can't wipe each other. As built, the PWA
+   does NOT seed its "seen" set from `last_syms`: the chip's "N new" is since you last looked on
+   that device, the push's is since the last night the server evaluated (two different questions).
 3. **Evaluator runs in GitHub Actions, not the worker.** The radar file is ~1.3 MB; parsing it on
    the worker risks the free plan's CPU limit. A Node step in `theme_breadth.yml` runs the PWA's own
    SCREEN core + `leaderPass` (ideally moved into a shared `docs/screen-core.js` so there is one
@@ -72,4 +77,5 @@ D1 (worker-positions, already owner-authenticated, already sends Web Push) is th
 
 ## Open, needs the owner
 
-- Yes to apply migration 0008 (schema above) to production D1.
+- ~~Yes to apply the saved-scans migration (schema above) to production D1.~~ Yes given 2026-12-17; apply
+  with `wrangler d1 execute finviz-positions --remote --file migrations/0009_saved_scans.sql`.

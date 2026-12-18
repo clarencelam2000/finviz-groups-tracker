@@ -382,6 +382,23 @@ Four things to internalize before editing this file:
   `/advance` route) passes its result through unconditionally, and `sweep()`/`dispatchExitPushes()`
   no-op cleanly on `null` — there is no second "is push configured" branch to keep in sync.
 
+## Saved scans and scan alerts: `src/scans.js` (SCAN-ALERTS, 2026-12-17)
+
+Table `saved_scans` (migration 0009, owner yes 2026-12-17). The PWA keeps saved Leaders scans on the
+device; it copies a scan here (`PUT /scans/:id`) when the owner turns its bell on or off, and
+tombstones it on delete. The nightly evaluator (`scripts/scan_alerts.js`, step in
+`theme_breadth.yml`) runs the PWA's own screen code on the fresh radar file and posts each alerting
+scan's matches to `POST /scans/results`. `applyScanResults` diffs against `last_syms`, stores by
+compare-and-set on `last_date` (a rerun on the same radar date is a no-op), treats the first night or
+a changed `scr_key` as a baseline (no push), and sends ONE combined push per user (tag
+`finviz-scans`). The push text is built here from the stored name and tickers only. Names missing
+from a day's radar file arrive as `carry` and stay in `last_syms`, so they don't come back "new".
+`putScan` resets the baseline when the screen changes, a deleted scan comes back, or the bell goes
+from off to on. **Known gap:** match sets are stored before the push goes out, so a night where no
+push reaches a device (no VAPID keys, no subscription, every send failing) uses up that night's new
+names; `last_push_date` records the nights a push did go out.
+Constants: README § Scan alert constants.
+
 ## Tests
 
 `npm test` (vitest, no network). `test/advance.test.js` is the engine's spec-lock — every design-§9

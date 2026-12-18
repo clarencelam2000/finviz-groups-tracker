@@ -571,6 +571,18 @@ localStorage (`PICK_FILTERS_KEY`, `loadPickFilters()` at boot). Panel open/close
     the same radar date, so "N new" names stay marked all day; `SCREEN_SCANS_MAX` 12,
     `SCREEN_SCAN_NAME_MAX` 32. Today's `#today-scans-line` (`renderTodayScansLine`) lists scans with
     count + new and loads the full radar only when scans exist.
+  - Scan alerts (SCAN-ALERTS, 2026-12-17): each saved scan has a bell (`leaderScanBell`, off by
+    default) that PUTs the scan to the positions worker (`/scans/:id`, owner sign-in) and makes
+    sure push is on (`posPushEnsure`, sharing `posPushSubscribe` with exit alerts). Leaders reads
+    the server copy once per app open (`syncLeaderScans` → pure `mergeServerScans`, in the SCREEN
+    core): the server decides the bell, deleted-elsewhere scans drop. Deleting a scan DELETEs it on
+    the server. The nightly job `scripts/scan_alerts.js` extracts the SCREEN core and
+    `leaderPass`/`radarName` by marker strings: renaming those markers breaks it (it exits 1).
+    A push opens `#themes/leaders` (NAV-HISTORY-VIEWS `NAV_VIEWS` hash; sw.js posts `OPEN_URL`).
+    Two meanings of "new": the chip's "N new" counts since you last looked on this device
+    (`scanAdvance`); the push counts since the server's last evaluated radar date. The bell shows
+    what the server holds after a PUT (`res.scan.alert`). Deleting while signed out leaves the
+    server copy alerting, and the next signed-in sync brings the scan back.
   - Leaders: RS / Off high / $ vol / Passing are typed inputs (`.leader-num`, the `LEADERS_*_CHOICES`
     as datalist suggestions); `normalizeLeaderScr` accepts any number ≥ 0 (template ≤ 8, still pills).
     `leaderEffectiveScreen` switches off (without clearing) what an older radar file can't answer.

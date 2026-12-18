@@ -12,6 +12,7 @@ import { computePreCloseAdvisory, readPreCloseAdvisory } from "./preclose.js";
 import { etDateStr } from "./time.js";
 import { applyTransition, ackStop } from "./transitions.js";
 import { seedTickerBar } from "./seed.js";
+import { validateScanPut, putScan, deleteScan, listScans, scanDefs, validateScanResults, applyScanResults, SCAN_ID_RE } from "./scans.js";
 import {
   validateAddPayload,
   validatePatchPayload,
@@ -27,6 +28,10 @@ import {
 // checks below so it can never shadow them (mirror of TRANSITION_PATH's placement rationale). \d+
 // cannot match the literal "tick" of /watchlist/tick, but that exact check is still tried first.
 const WATCHLIST_ID_PATH = /^\/watchlist\/(\d+)$/;
+
+// Owner saved-scan route /scans/:id (SCAN-ALERTS). The literal /scans/defs and /scans/results are
+// service routes matched earlier, in the machine block, so they never reach this for GET/POST.
+const SCAN_ID_PATH = /^\/scans\/([^/]+)$/;
 
 // Owner exit-transition actions (WS5 phase 3b-ii). The path is /positions/<trade_id>/<action>; the
 // trade_id is identity (in the path), not payload — the editable fill / corrected price ride in the
@@ -47,7 +52,7 @@ function allowedOrigin(request, env) {
 function corsHeaders(request, env) {
   const origin = allowedOrigin(request, env);
   const h = {
-    "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "authorization, content-type",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
@@ -203,6 +208,40 @@ export async function handleRequest(request, env, ctx) {
       result = await tickWatchlist(env.POSITIONS_DB, { date: body.date, now: new Date() });
     } catch (e) {
       return json({ error: "tick failed" }, 500, request, env);
+    }
+    return json(result, 200, request, env);
+  }
+
+  // ── Scan alerts, machine side — SCAN-ALERTS (planning/scan-alerts.md) ─────────────────────────
+  // Service token only: the nightly evaluator (scripts/scan_alerts.js, theme_breadth.yml) reads the
+  // alerting scans and posts each one's matches on the fresh radar file. The worker diffs, stores and
+  // sends one combined push per user. Placed before the owner gate like the other machine routes.
+  if (pathname === "/scans/defs" && method === "GET") {
+    if (!authenticateService(request, env)) return json({ error: "unauthorized" }, 401, request, env);
+    let scans;
+    try {
+      scans = await scanDefs(env.POSITIONS_DB);
+    } catch (e) {
+      return json({ error: "read failed" }, 500, request, env);
+    }
+    return json({ scans }, 200, request, env);
+  }
+
+  if (pathname === "/scans/results" && method === "POST") {
+    if (!authenticateService(request, env)) return json({ error: "unauthorized" }, 401, request, env);
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid JSON" }, 400, request, env);
+    }
+    const v = validateScanResults(body);
+    if (!v.ok) return json({ error: v.error }, 400, request, env);
+    let result;
+    try {
+      result = await applyScanResults(env.POSITIONS_DB, v.value, { vapid: readVapidConfig(env) });
+    } catch (e) {
+      return json({ error: "results failed" }, 500, request, env);
     }
     return json(result, 200, request, env);
   }
@@ -414,6 +453,54 @@ export async function handleRequest(request, env, ctx) {
     }
     if (!result.changed) return json({ error: "not found" }, 404, request, env);
     return json({ ok: true }, 200, request, env);
+  }
+
+  // ── Owner saved scans — SCAN-ALERTS ─────────────────────────────────────────────────────────────
+  if (pathname === "/scans" && method === "GET") {
+    let scans;
+    try {
+      scans = await listScans(env.POSITIONS_DB, auth.user_id);
+    } catch (e) {
+      return json({ error: "read failed" }, 500, request, env);
+    }
+    return json({ scans }, 200, request, env);
+  }
+
+  const scanId = pathname.match(SCAN_ID_PATH);
+  if (scanId && (method === "PUT" || method === "DELETE")) {
+    let id;
+    try {
+      id = decodeURIComponent(scanId[1]);
+    } catch {
+      return json({ error: "invalid scan id" }, 400, request, env);
+    }
+    if (!SCAN_ID_RE.test(id)) return json({ error: "invalid scan id" }, 400, request, env);
+    if (method === "DELETE") {
+      let result;
+      try {
+        result = await deleteScan(env.POSITIONS_DB, auth.user_id, id);
+      } catch (e) {
+        return json({ error: "write failed" }, 500, request, env);
+      }
+      if (!result.changed) return json({ error: "not found" }, 404, request, env);
+      return json({ ok: true }, 200, request, env);
+    }
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return json({ error: "invalid JSON" }, 400, request, env);
+    }
+    const v = validateScanPut(id, body);
+    if (!v.ok) return json({ error: v.error }, 400, request, env);
+    let result;
+    try {
+      result = await putScan(env.POSITIONS_DB, auth.user_id, v.value);
+    } catch (e) {
+      return json({ error: "write failed" }, 500, request, env);
+    }
+    if (result.error) return json({ error: result.error }, result.status, request, env);
+    return json(result, 200, request, env);
   }
 
   // ── Pre-close advisory read — WS5-8 PR-1a ───────────────────────────────────────────────────────
