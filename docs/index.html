@@ -18734,6 +18734,27 @@
       }).join('');
       return `<div class="lab-examples mt-3 rounded-md bg-slate-900/40 px-2 py-1">${rows}</div>`;
     }
+    // Pure: 'YYYY-MM-DD' → 'Dec 18' (LAB-BATCH); anything else → ''.
+    function labAddedLabel(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+      if (!m) return '';
+      const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1];
+      return mon ? `${mon} ${+m[3]}` : '';
+    }
+    // Pure (LAB-BATCH): sections → HTML with a heading wherever `batch` changes, so each round of studies reads as its own group.
+    function labSectionsHtml(sections) {
+      let prev = null;
+      return sections.map((s, i) => {
+        const b = s && s.batch ? String(s.batch) : '';
+        let head = '';
+        if (b && b !== prev) {
+          const added = labAddedLabel(s.added);
+          head = `<h3 class="lab-batch text-xs font-semibold uppercase tracking-wide text-sky-300 mt-4 mb-1">${escapeHtml(b)}${added ? `<span class="text-slate-500 normal-case font-normal"> · added ${escapeHtml(added)}</span>` : ''}</h3>`;
+        }
+        prev = b;
+        return head + labSectionHtml(s, i === 0);
+      }).join('');
+    }
     // Pure: one lab section → HTML (<details id="lab-<id>">, callout, kpis, paragraphs, chart, scrollable table, examples, notes).
     function labSectionHtml(sec, open) {
       if (!sec || !sec.title) return '';
@@ -18757,8 +18778,10 @@
       const notes = (sec.notes || []).length
         ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${sec.notes.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
       const idAttr = sec.id ? ` id="lab-${escapeHtml(String(sec.id).replace(/[^A-Za-z0-9_-]/g, ''))}"` : '';
+      const added = labAddedLabel(sec.added);
+      const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';
       return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}</summary>${callout}${kpis}${paras}${chart}${table}${examples}${notes}</details>`;
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}</summary>${callout}${kpis}${paras}${chart}${table}${examples}${notes}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
@@ -18766,7 +18789,7 @@
         return `<p class="lab-failed text-slate-500 text-sm text-center py-8">Lab results didn't load. <button class="text-sky-400" onclick="window.__labRetry()">Retry</button></p>`;
       }
       const intro = (data.intro || []).map(p => `<p class="text-sm text-slate-300 mt-2">${labInline(p)}</p>`).join('');
-      const secs = data.sections.map((s, i) => labSectionHtml(s, i === 0)).join('');
+      const secs = labSectionsHtml(data.sections);
       return `<div class="mb-3"><div class="flex items-baseline justify-between gap-2"><h2 class="text-base font-bold text-slate-100">${escapeHtml(data.title || 'Backtest lab')}</h2>`
         + `${data.updated ? `<span class="text-xs text-slate-500 whitespace-nowrap">Updated ${escapeHtml(data.updated)}</span>` : ''}</div>`
         + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>${intro}</div>${secs}`;

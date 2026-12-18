@@ -12,7 +12,7 @@
         "Themes: Leaders and ETFs add a Heat map view, one cell per session.",
         "Lookup: a stock's Finviz themes mark with ★ the ones theme breadth counts it in.",
         "Picks: chart flipper reads 'Template 7/8 (misses …)' for a stock and 'N of M pass template' for a group.",
-        "Lab: new section, strong groups as trades: R per trade, win rate, years and examples.",
+        "Lab: new section, strong groups as trades (R, win rate, years, stop widths); sections now show when they were added.",
         "Fixes: Participation no longer hides groups after a thin data day; a note shows when a day is thin."
       ]
     },

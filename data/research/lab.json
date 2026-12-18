@@ -12,6 +12,8 @@
   {
    "id": "headline",
    "title": "Round 4 in one screen",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "callout": "6/6 on the checklist with 2+ tiebreaks: **+3.40R** per position. Without 2020: **+2.07R**.",
    "kpis": [
     {
@@ -43,6 +45,8 @@
   {
    "id": "chase3r",
    "title": "Chasing 3R+ (round 5)",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "callout": "Across 2018–26, 6/6 + 2 tiebreaks made **+4.9R a trade**. Without 2020 it's **+1.5R**; 2022–26 alone **+1.8R**.",
    "kpis": [
     {
@@ -153,6 +157,8 @@
   {
    "id": "market",
    "title": "The market you're buying into",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "callout": "**FTD only** (a follow-through, no uptrend, indexes under the 50SMA) was the worst market for the whole list: **−0.36R**, both halves.",
    "paras": [
     "Segments: **both** = indexes above the 50SMA (or rebounding) and in an uptrend or FTD window · **FTD only** = only an FTD window, not above the 50SMA · **uptrend only** = an uptrend but not above the 50SMA · **my_up only** = above the 50SMA but no uptrend or FTD · **neither**.",
@@ -265,6 +271,8 @@
   {
    "id": "checklist",
    "title": "The six-point checklist, and what splits 6/6 from 6/6",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "callout": "Each point adds R, and **6/6 is where the tail lives**: 9.2% of 6/6 positions made 10R+.",
    "paras": [
     "Checks: RS ≥ 98 · $ volume ≥ $175M/day · ADR ≥ 3% · stop ≥ 1% of price · ≥ 0.45 ATR above the 21EMA or a first 21EMA pullback · ≤ 2 list names in the industry and < 17 of the last 20 days on the list.",
@@ -378,6 +386,8 @@
   {
    "id": "years",
    "title": "Year by year: where the R came from",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "callout": "2020 alone is +8.79R per 6/6 position. Capped at 20R a trade, 2020 is +3.12R and the other good years hold.",
    "chart": {
     "type": "bar",
@@ -485,6 +495,8 @@
   {
    "id": "topn",
    "title": "How many Top RS names?",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "callout": "Top 30 earns about the same per position as top 20 (**+0.46R vs +0.48R**). Past 40 it thins out.",
    "chart": {
     "type": "bar",
@@ -514,6 +526,8 @@
   {
    "id": "build",
    "title": "Adding the checks one at a time (both market) · round 3, every trigger counted",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "paras": [],
    "table": {
     "cols": [
@@ -604,6 +618,8 @@
   {
    "id": "mono",
    "title": "Does each split move in one direction? (both market, R/trade per bin) · round 3, every trigger counted",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "paras": [],
    "table": {
     "cols": [
@@ -648,6 +664,8 @@
   {
    "id": "webster",
    "title": "Webster follow-through states as market rules · round 3, every trigger counted",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "paras": [
     "States per index: up → out (close under the 21EMA and 50SMA) → rally (day 1 = up close or a pink day) → FTD (day 4+, +1%, higher volume; line in the sand = that day's low) → trouble (close under the line)."
    ],
@@ -743,6 +761,8 @@
   {
    "id": "overlay",
    "title": "Selling everything when the market turns (both market) · round 3, every trigger counted",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "paras": [],
    "table": {
     "cols": [
@@ -813,6 +833,8 @@
   {
    "id": "throttle",
    "title": "Cutting size after losses (both market) · round 3, every trigger counted",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "paras": [
     "Size is set at entry from trades already closed. Max drawdown on the closed-trade R curve, every trade at 1R."
    ],
@@ -883,6 +905,8 @@
   {
    "id": "pullback",
    "title": "First pullbacks (any market) · round 3, every trigger counted",
+   "added": "2026-12-17",
+   "batch": "Top RS list: checklist, market, entries (rounds 3–5)",
    "paras": [
     "First touch = no low at or under the line since the stock's highest close above it in the last 20 sessions."
    ],
@@ -967,6 +991,8 @@
   {
    "id": "groups",
    "title": "Participation and ranks: what 10 years of bars showed",
+   "added": "2026-12-18",
+   "batch": "Groups and themes: Participation, Ranks, group strength as trades",
    "callout": "Groups with **more stocks above the 21EMA** held more 5R+ trades: **20.6%** of their liquid stocks in the top fifth vs **17.7%** in the bottom fifth, 8 of 10 years.",
    "paras": [
     "Every stock in a Finviz industry ($1B+, liquid) as a trade each day, 2017-08 → 2026-12: 21EMA exit, stop at the entry day's low or 1 ATR. Each day, groups split into fifths by one measure; the number is the share of a group's stocks giving a **5R+** trade in the next 20 sessions, top fifth minus bottom fifth.",
@@ -1129,11 +1155,14 @@
   {
    "id": "groups_ev",
    "title": "Strong groups as trades: R per trade, 10 years",
+   "added": "2026-12-18",
+   "batch": "Groups and themes: Participation, Ranks, group strength as trades",
    "callout": "Buying **U&R entries in the 10 groups furthest above their basket's 21EMA**, only when SPY is above its 50SMA with the 21EMA rising, and holding to a **close below the 50SMA**: **+0.17R per trade** vs +0.03R for the same entries in any group, **7 of 10 years** positive.",
    "paras": [
     "Same trades as the section above (every liquid industry stock, 2017-08 → 2026-12, five entries: prior-day-high break and undercut & rally of the prior low, 10/21EMA and 50SMA), now scored as **managed trades in R** after slippage, not as a share of stocks. Group measures are read the day before entry.",
     "What changed the answer is the **exit**. With a 21EMA exit, strong groups gave more 10R+ trades but also more stop-outs, so R per trade barely moved. Held to a close below the 50SMA, the top fifth by basket vs 21EMA went from **−0.04R to +0.02R** and the bottom fifth stayed at −0.05R.",
-    "The edge is ==tail-shaped==: in the best row 72% of trades lose about 1R, the median trade is −1.03R, 85% of the gains come from 5R+ trades and the longest losing run was 242 trades. 2017–21 was flat (+0.02R); 2022–26 carried it (+0.28R)."
+    "The edge is ==tail-shaped==: in the best row 72% of trades lose about 1R, the median trade is −1.03R, 85% of the gains come from 5R+ trades and the longest losing run was 242 trades. 2017–21 was flat (+0.02R); 2022–26 carried it (+0.28R).",
+    "**Why tight-stop R is real:** R = move ÷ risk. SNDK's +770R came from a 0.12-ATR stop (the U&R day's low) and a +108 ATR move; with a 1-ATR stop the same exit is still about +100R. The stop was known at entry, so the big R is the trade, not a measurement error. The examples show both: R as traded and the move in ATR."
    ],
    "kpis": [
     {
@@ -1288,40 +1317,52 @@
    },
    "examples": [
     {
+     "ticker": "SNDK",
+     "date": "2025-09-25",
+     "r": "+770R",
+     "note": "Computer Hardware · U&R 10EMA · stop 0.12 ATR · move captured **+108 ATR** (about +108R with a 1-ATR stop)"
+    },
+    {
+     "ticker": "ENS",
+     "date": "2025-07-21",
+     "r": "+279R",
+     "note": "Electrical Equipment & Parts · U&R 50SMA · stop 0.11 ATR · move captured **+35 ATR** (about +35R with a 1-ATR stop)"
+    },
+    {
      "ticker": "FORM",
      "date": "2025-10-28",
      "r": "+167R",
-     "note": "Semiconductor Equipment & Materials · basket +5.9% vs its 21EMA, 91% of stocks above · U&R EMA10 · stop 0.29 ATR · 21EMA exit would have made +11R"
+     "note": "Semiconductor Equipment & Materials · U&R 10EMA · stop 0.29 ATR · move captured **+51 ATR** (about +51R with a 1-ATR stop)"
     },
     {
      "ticker": "CIEN",
      "date": "2025-08-25",
      "r": "+152R",
-     "note": "Communication Equipment · basket +7.3% vs its 21EMA, 83% of stocks above · U&R EMA10 · stop 0.44 ATR · 21EMA exit would have made +69R"
+     "note": "Communication Equipment · U&R 10EMA · stop 0.44 ATR · move captured **+70 ATR** (about +70R with a 1-ATR stop)"
     },
     {
      "ticker": "ZM",
      "date": "2020-01-28",
      "r": "+151R",
-     "note": "Software - Application · basket +2.0% vs its 21EMA, 79% of stocks above · U&R prior low · stop 0.46 ATR · 21EMA exit would have made +39R"
+     "note": "Software - Application · U&R prior low · stop 0.46 ATR · move captured **+73 ATR** (about +73R with a 1-ATR stop)"
     },
     {
-     "ticker": "META",
-     "date": "2023-01-25",
-     "r": "+136R",
-     "note": "Internet Content & Information · basket +8.3% vs its 21EMA, 100% of stocks above · U&R prior low · stop 0.27 ATR · 21EMA exit would have made +52R"
+     "ticker": "AXTI",
+     "date": "2025-12-03",
+     "r": "+115R",
+     "note": "Semiconductor Equipment & Materials · U&R prior low · stop 0.73 ATR · move captured **+86 ATR** (about +86R with a 1-ATR stop)"
+    },
+    {
+     "ticker": "LITE",
+     "date": "2025-09-02",
+     "r": "+72R",
+     "note": "Communication Equipment · U&R prior low · stop 1.23 ATR · move captured **+91 ATR** (about +91R with a 1-ATR stop)"
     },
     {
      "ticker": "WDC",
-     "date": "2025-07-01",
-     "r": "+126R",
-     "note": "Computer Hardware · basket +6.5% vs its 21EMA, 81% of stocks above · U&R prior low · stop 0.58 ATR · 21EMA exit would have made +53R"
-    },
-    {
-     "ticker": "WDC",
-     "date": "2025-09-26",
-     "r": "+121R",
-     "note": "Computer Hardware · basket +8.1% vs its 21EMA, 76% of stocks above · U&R prior low · stop 0.41 ATR · 21EMA exit would have made +4R"
+     "date": "2025-06-23",
+     "r": "+72R",
+     "note": "Computer Hardware · U&R prior low · stop 1.03 ATR · move captured **+76 ATR** (about +76R with a 1-ATR stop)"
     }
    ],
    "notes": [
@@ -1330,7 +1371,7 @@
     "**Rank climbers** (Ranks ▲ over 10 days) added nothing per trade: −0.05R top fifth vs −0.04R bottom (21EMA exit), and within each rank level climbing vs falling showed no steady pattern. In an up tape the top fifth of climbers was −0.05R vs −0.05R for all groups.",
     "**% above 21EMA** works as a where-to-look read but not as a top-N ranking: its top 5 groups were the worst slice (−0.11R, 21EMA exit), likely already stretched. Basket vs 21EMA top 5 was −0.01R.",
     "**Winners vs stop-outs:** stock-level traits split them more than any group measure. Biggest gaps: smaller stop in ATR, lower 20-day efficiency (choppier run-up), mid-range distance above the 21EMA. Group measures were all small.",
-    "**Robustness:** same rows with stops of at least 0.25 ATR (drops the near-zero-stop trades that make 100R+ outliers): top 10 · up tape · U&R +0.18R, 7/10 years; bottom fifth −0.03R.",
+    "**By stop width** (top 10 · up tape · U&R, 50SMA exit): under 0.05 ATR −1.22R (286 trades; avg loss −3.9R because opens gap through a stop that close), 0.05–0.1 +0.12R, 0.1–0.25 +0.22R, 0.25–0.5 +0.08R, 0.5–1 +0.25R, over 1 ATR +0.18R. Check with stops of at least 0.1 ATR (slippage 0.04 ATR is then at most ~30% of risk): **+0.18R, 6/10 years**, same as all stops (+0.17R).",
     "Limits: today's member lists for the past (survivorship); one position per signal (overlapping trades counted separately); slippage 0.02 ATR per side. Research only: past results, not advice."
    ]
   }
