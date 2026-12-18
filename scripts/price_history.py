@@ -605,7 +605,8 @@ def _gap_facts(bars, atr_prev):
     import drendel_gaps as dg
     try:
         g = dg.gap_context([b[1] for b in bars], [b[2] for b in bars], [b[3] for b in bars], atr_prev)
-    except Exception:  # never let a gap read take down the trend read
+    except Exception as e:  # never let a gap read take down the trend read; say so in the run log
+        print(f"[warn] gap read failed: {e!r}")
         return {"gap_ctx": None, "gap_zone": None, "gap_res_atr": None}
     zone = None if g["ctx"] is None else [_sig(g["zone_bot"]), _sig(g["zone_top"])]
     res = None if g["res_atr"] is None else round(g["res_atr"], 2)

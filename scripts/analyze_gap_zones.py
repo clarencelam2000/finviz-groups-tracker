@@ -440,7 +440,7 @@ def report(out: Path):
             pr(f"    {'A and no overhead gap <= 3 ATR':44s} {fmt(ev(x.r_s50, x.year))}")
             x = d[d.hold & (d.stop_atr >= 0.1)]
             pr(f"    {'A, stop >= 0.1 ATR (check run)':44s} {fmt(ev(x.r_s50, x.year))}")
-    d = U2[U2.top30 & U2.both].drop_duplicates(["sym", "j"])
+    d = U2[U2.top30 & U2.both].drop_duplicates(["sym", "j"]).sort_values(["sym", "j"]).reset_index(drop=True)  # fixed order: noise draws repeat
     pr("\n  top30 both: R by year and class")
     pr(d.groupby(["year", "cls"]).r_s50.mean().unstack().round(2).to_string())
     pr("\n  top30 both: trades by year and class")

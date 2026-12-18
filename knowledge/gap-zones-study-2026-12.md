@@ -216,10 +216,10 @@ U&R days.
 
 | Group | R | Noise band | Without 2020 | All U&R without 2020 |
 |---|---|---|---|---|
-| A reclaim | +1.31 | −0.04 .. +1.41 (**inside**) | +0.58 | +0.26 |
-| A, no overhead | +1.83 | −0.19 .. +1.66 (**above**) | +0.93 | +0.26 |
-| C near | −0.08 | +0.06 .. +1.31 (**below**) | −0.69 | +0.26 |
-| Overhead ≤ 3 ATR | +0.34 | +0.32 .. +0.96 (at the low edge) | −0.10 | +0.26 |
+| A reclaim | +1.31 | −0.05 .. +1.43 (**inside**) | +0.58 | +0.26 |
+| A, no overhead | +1.83 | −0.17 .. +1.56 (**above**) | +0.93 | +0.26 |
+| C near | −0.08 | +0.06 .. +1.30 (**below**) | −0.69 | +0.26 |
+| Overhead ≤ 3 ATR | +0.34 | +0.32 .. +1.00 (at the low edge) | −0.10 | +0.26 |
 
 ### Top 30 both, more detail
 
@@ -281,7 +281,21 @@ A's median stop is 0.45 ATR (2.4% of price).
   - leveraged-ETF filtering;
   - gap context on the Morning 10:05 read.
 
-## 7. Rerun
+## 7. Owner questions this answers (knowledge/owner-question-patterns.md)
+
+- **Exact change:** no engine or selector change. The app shows facts only: chart boxes, the Lookup
+  row and the Picks ▭ chip. A gap filter or chip-based sort is not built (DRENDEL-GAPS-FILTER, owner call).
+- **Will we know when it fails:**
+  - A gap read that throws logs `[warn] gap read failed` in the picks run and leaves the chip off.
+  - An old `trend_latest.json` (no `gap_*` keys) shows no chip.
+  - The chart boxes come from the same bars as the candles.
+- **Size curve:** lists Top 20 / 30 / 50 and a 3% control (§ 5); gap size in 6 bands (§ 3, § 4).
+  Top 10 / 100 were not run.
+- **Siblings:** groups, themes and ETFs were not run through this harness. Stocks only.
+- **Shortfalls:** every U&R day on a list has a gap class (D = none near), so there is no missing-read
+  count in the study. Live, a ticker with no trend read (stale or < 63 bars) gets no chip.
+
+## 8. Rerun
 
 ```bash
 python3 knowledge/picks-sources/fetch10y.py <CACHE>     # ~7 min, 2,308 symbols (Yahoo, cached)

@@ -82,17 +82,17 @@ def gap_zones(h, l, c, rule: str = GAP_RULE, min_atr: float = GAP_MIN_ATR,
             hit = np.nonzero(seg <= bot)[0]
             k = int(hit[0]) if len(hit) else len(seg)
             pre = seg[:k]
-            prev = np.minimum.accumulate(np.r_[top, pre[:-1]]) if len(pre) else pre
+            prev = np.fmin.accumulate(np.r_[top, pre[:-1]]) if len(pre) else pre  # fmin: a NaN bar is skipped, as in the JS
             tch = np.nonzero(pre < prev)[0]
-            g["bottom"], g["top"] = float(bot), float(min(top, pre.min())) if len(pre) else float(top)
+            g["bottom"], g["top"] = float(bot), float(np.nanmin(np.r_[top, pre]))
         else:
             seg = h[i + 1:end + 1]
             hit = np.nonzero(seg >= top)[0]
             k = int(hit[0]) if len(hit) else len(seg)
             pre = seg[:k]
-            prev = np.maximum.accumulate(np.r_[bot, pre[:-1]]) if len(pre) else pre
+            prev = np.fmax.accumulate(np.r_[bot, pre[:-1]]) if len(pre) else pre
             tch = np.nonzero(pre > prev)[0]
-            g["bottom"], g["top"] = float(max(bot, pre.max())) if len(pre) else float(bot), float(top)
+            g["bottom"], g["top"] = float(np.nanmax(np.r_[bot, pre])), float(top)
         g["touches"] = [int(i + 1 + t) for t in tch]
         if len(hit):
             g["filled"] = int(i + 1 + k)

@@ -200,3 +200,19 @@ def test_pwa_gap_pick_parts():
     assert out[4] == ["low at gap 100.00–105.00"]          # overhead beyond GAP_CHIP_RES_ATR
     assert out[5] == []                                     # overhead alone only on a U&R day
     assert out[6] == ["down gap 2.0 ATR above"]
+
+
+def test_nan_bar_skipped_like_js():
+    """A NaN low inside the scan must not hide a later touch (JS skips NaN comparisons)."""
+    import drendel_gaps as dg
+    nan = float("nan")
+    h = [11.0, 11.0, 13.0, nan, 12.8, 12.9]
+    l = [10.0, 10.0, 12.5, nan, 12.2, 12.4]
+    c = [11.5, 11.5, 12.8, nan, 12.6, 12.7]
+    g = [x for x in dg.gap_zones(h, l, c) if x["i"] == 2][0]
+    assert g["touches"] == [4] and g["top"] == 12.2 and g["filled"] is None
+    nul = lambda xs: [None if x != x else x for x in xs]  # JSON has no NaN; the worker sends null
+    js = _js([{"h": nul(h), "l": nul(l), "c": nul(c)}], 126) if shutil.which("node") else None
+    if js is not None:
+        jg = [x for x in js[0]["g"] if x["i"] == 2][0]
+        assert jg["touches"] == [4] and abs(jg["top"] - 12.2) < 1e-9

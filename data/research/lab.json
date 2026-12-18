@@ -1407,7 +1407,7 @@
     "A **gap** is a day whose whole range sits above the prior close (up) or below it (down). The zone between them stays on the chart until price trades back to the prior close (a fill) or 126 sessions pass. A touch shrinks it. Rules from the published description of Nick Drendel's TradingView indicator.",
     "Gaps as **entries on their own** did worse than U&R. The gap day itself: +0.05R. A fill, then a close back over the gap base: +0.15R. A close back over a zone on a day that is not a U&R: +0.08R. Read as **context on a U&R day**, they split the outcomes (table).",
     "**Gaps as magnets:** small gaps fill fast. 83% of up gaps under 0.1 ATR fill within 20 sessions; 22% of gaps over 2 ATR do. **As support:** the first return holds without filling 8% of the time for gaps under 0.1 ATR and 97% for gaps over 2 ATR.",
-    "**Not settled:** on the **Top 20** list, gap-zone reclaims did worse than other U&R days (+0.38R vs +0.99R). The +1.31R sits just inside a shuffled-noise band (random same-size sets of these U&R days: up to +1.41R). Without 2020 it is +0.58R vs +0.26R. The low-at-a-zone result sits below that band."
+    "**Not settled:** on the **Top 20** list, gap-zone reclaims did worse than other U&R days (+0.38R vs +0.99R). The +1.31R sits just inside a shuffled-noise band (random same-size sets of these U&R days: up to +1.43R). Without 2020 it is +0.58R vs +0.26R. The low-at-a-zone result sits below that band."
    ],
    "chart": {
     "type": "bar",

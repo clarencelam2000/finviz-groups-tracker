@@ -10134,6 +10134,7 @@
         const g = { i, dir, bottom0: bot, top0: top, sizeAtr, touches: [], filled: null };
         const end = Math.min(n - 1, i + lookback);
         for (let j = i + 1; j <= end; j++) {
+          if (!Number.isFinite(dir === 'up' ? l[j] : h[j])) continue;  // a missing bar is skipped (null <= x would read as 0)
           if (dir === 'up') { if (l[j] <= bot) { g.filled = j; break; } if (l[j] < top) { g.touches.push(j); top = l[j]; } }
           else { if (h[j] >= top) { g.filled = j; break; } if (h[j] > bot) { g.touches.push(j); bot = h[j]; } }
         }
