@@ -13,7 +13,21 @@ Definitions
   tape            SPY close at j-1 vs its 21EMA / 50SMA / 200SMA; "up tape" = SPY > 50SMA and EMA21 > EMA21 5 sessions ago.
   dose rank       rank of the trade's group among industries that date by the measure (1 = highest).
   primary R       r_ema21 (also r_sma50 where noted).
-Outputs: exports/group_ev/results.json and summary.md.   Run: python3 scripts/analyze_group_ev.py
+Outputs: exports/group_ev/results.json and summary.md (sections 1-13).
+
+Rerun from nothing (REPLICATION, working agreement rule 13):
+  1. bars + trade table (~10 min; fetches 10y Yahoo daily bars on a cache miss, ~2,300 symbols):
+       python3 scripts/analyze_radar_stages.py --bars-cache exports/bars_10y --range 10y \
+           --trades-out exports/bars_10y_trades.pkl
+  2. main read, every stop width (~90 s):   python3 scripts/analyze_group_ev.py
+  3. stop check (stops >= MIN_STOP_CHECK_ATR): python3 scripts/analyze_group_ev.py --min-stop-atr 0.1 \
+           --out exports/group_ev_stop01
+  Check: section 11 top10_up_uar sma50 should read n 55,913, exp +0.174 (run of 2026-12-18; bars change
+  as Yahoo revises history and members change weekly, so expect small drift).
+
+Stops: the main read keeps every stop, however tight (working agreement rule 7: a stop at the entry day's
+low is known at entry). Section 12 shows each example's move in ATR (gain_atr), section 13 the result by
+stop width. The 0.1-ATR run is a check, not a filter.
 """
 from __future__ import annotations
 import json, sys, time
@@ -38,6 +52,9 @@ RC, RC2 = "r_ema21", "r_sma50"
 WIN_BIG, LOSS_STOP = 10.0, -0.9    # section 7 definitions: 10R+ winners vs stop-outs
 TOP_FEATURES = 8
 MIN_N = 30
+SLIP_RT_ATR = 0.04       # round-trip slippage in ATR baked into the pickled R (2 × SLIPPAGE_ATR 0.02)
+MIN_STOP_CHECK_ATR = 0.1  # stop width used for the "does it rest on tight stops?" check run (see main)
+STOP_BINS = [0.0, 0.05, 0.1, 0.25, 0.5, 1.0, 99.0]   # s13 stop-width bins, in ATR
 SETUPS = ["pdh", "uar_pdl", "uar_ema10", "uar_ema21", "uar_sma50"]
 FEATS = ["stop_atr", "x10", "x10s", "x21", "contract", "range5", "adr", "dv", "grank", "rs20_gap", "ret20",
          "off_high", "lin20", "er20", "worst5", "gbursts20", "nhnl", "spy_up"]
@@ -87,8 +104,10 @@ T0 = time.time()
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    # --min-stop-atr: robustness run keeping only trades whose stop is at least this many ATR wide
-    # (the old MIN_RISK_ATR floor was 0.25). Trades with ~0.1-ATR stops make the 100R+ outliers.
+    # --min-stop-atr: check run keeping only trades whose stop is at least this many ATR wide.
+    # The main read keeps every stop (owner 2026-12-06 / 12-14: a tight stop known at entry is a real
+    # trade). Use 0.1 (= MIN_STOP_CHECK_ATR) for the check: below it the 0.04-ATR round-trip slippage
+    # charge is 30%+ of the risk, so R there leans on the slippage assumption.
     ap.add_argument("--min-stop-atr", type=float, default=0.0)
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
@@ -326,19 +345,44 @@ def main():
             yr[yv] = E(T, cells["Q5_up_uar"] & (Y == yv), RC2)
         s11[m]["Q5_up_uar_years"] = yr
     res["s11_combo"] = s11
-    # 12. examples from the strongest cell (top 10 groups by basket vs 21EMA, up tape, U&R),
-    # stops of at least 0.25 ATR so the example R isn't a near-zero-stop artifact.
+    # 12. examples from the strongest cell (top 10 groups by basket vs 21EMA, up tape, U&R), every
+    # stop width. gain_atr = the move captured in ATR after slippage = R × (stop_atr + SLIP_RT_ATR/2),
+    # i.e. roughly the R the same exit would show with a 1-ATR stop. Listed both by R and by gain_atr.
     rk = T["g_ext21_rk"].to_numpy()
-    cell = (rk <= 10) & up & uar & (T["stop_atr"].to_numpy() >= 0.25)
+    st = T["stop_atr"].to_numpy()
+    cell = (rk <= 10) & up & uar
     C = T[cell].copy()
     C["date"] = [str(idx[j].date()) for j in C["j"]]
-    cols = ["date", "sym", "group", "setup", "stop_atr", RC2, RC, "g_ext21", "p21", "g_ret20"]
+    C["gain_atr"] = C[RC2] * (C["stop_atr"] + SLIP_RT_ATR / 2)
+    cols = ["date", "sym", "group", "setup", "stop_atr", RC2, "gain_atr", RC, "g_ext21", "p21", "g_ret20"]
     C = C[cols]
     res["s12_examples"] = {
-        "top_winners_sma50": C.sort_values(RC2, ascending=False).head(12).round(2).to_dict("records"),
+        "top_by_r_sma50": C.sort_values(RC2, ascending=False).head(12).round(2).to_dict("records"),
+        "top_by_gain_atr": C.sort_values("gain_atr", ascending=False).head(12).round(2).to_dict("records"),
         "median_trade_sma50": float(np.nanmedian(C[RC2])),
         "share_stopped_sma50": float((C[RC2] <= -0.9).mean()),
+        "stop_atr_median": float(np.nanmedian(C["stop_atr"])),
+        "stop_atr_quartiles": [round(float(x), 3) for x in np.nanpercentile(C["stop_atr"], [25, 50, 75])],
     }
+    # 13. where the R comes from by stop width (owner 2026-12-18): the combo cell vs the same entries in
+    # any group (up tape, U&R), per stop-width bin: EV notes on r_sma50 + mean gain in ATR + share of
+    # the cell's total R. Answers "does the edge rest on near-zero stops?" without dropping them.
+    base = up & uar
+    r2 = T[RC2].to_numpy(float)
+    s13 = {}
+    for name, msk in (("top10_up_uar", cell), ("all_up_uar", base)):
+        tot = np.nansum(r2[msk])
+        rows = {}
+        for lo, hi in zip(STOP_BINS[:-1], STOP_BINS[1:]):
+            b = msk & (st >= lo) & (st < hi)
+            e = E(T, b, RC2)
+            g = r2[b] * (st[b] + SLIP_RT_ATR / 2)
+            e["gain_atr"] = round(float(np.nanmean(g)), 3) if b.sum() else None
+            e["share_of_total_r"] = round(float(np.nansum(r2[b]) / tot * 100), 1) if tot else None
+            rows[f"{lo:g}-{hi:g}"] = e
+        s13[name] = rows
+        s13[name + "_min_stop_check"] = E(T, msk & (st >= MIN_STOP_CHECK_ATR), RC2)
+    res["s13_stop_width"] = s13
     log("s11/s12 done")
     json.dump(res, open(out_dir / "results.json", "w"), indent=1, default=str)
     write_md(res, out_dir)
@@ -403,6 +447,33 @@ def write_md(res, out_dir=OUT):
         for r_ in rows: L.append("- " + ", ".join(f"{a}={b}" for a, b in r_.items()))
     L += ["", "## 9. Monthly concentration (Q5-Q1 exp per month)"]
     for m, d in res["s9_monthly"].items(): L.append(f"- {m}: {d}")
+    if "s11_combo" in res:
+        L += ["", "## 11. Combos (strong group x up tape x U&R), 50SMA exit / 21EMA exit"]
+        for m, cells in res["s11_combo"].items():
+            L.append(f"### {m}")
+            for k, d in cells.items():
+                if isinstance(d, dict) and "sma50" in d:
+                    L.append(f"- {k}: sma50 {fm(d['sma50'])}")
+                    L.append(f"  {'':{len(k)}}  ema21 {fm(d['ema21'])}")
+    if "s12_examples" in res:
+        e = res["s12_examples"]
+        L += ["", "## 12. Examples: top 10 g_ext21 x up x U&R, 50SMA exit (gain_atr = move in ATR after slippage)",
+              f"median trade {e['median_trade_sma50']:+.2f}R, stopped {e['share_stopped_sma50']:.0%}, "
+              f"stop ATR quartiles {e['stop_atr_quartiles']}"]
+        for key in ("top_by_r_sma50", "top_by_gain_atr"):
+            L.append(f"### {key}")
+            for x in e[key]:
+                L.append(f"- {x['date']} {x['sym']} ({x['group']}, {x['setup']}): stop {x['stop_atr']:.2f} ATR, "
+                         f"{x[RC2]:+.1f}R, {x['gain_atr']:+.1f} ATR")
+    if "s13_stop_width" in res:
+        L += ["", "## 13. By stop width (ATR), 50SMA exit: EV notes + mean gain in ATR + share of the cell's total R"]
+        for name, rows in res["s13_stop_width"].items():
+            L.append(f"### {name}")
+            if "n" in rows:
+                L.append(f"- {fm(rows)}"); continue
+            for b, d in rows.items():
+                if d.get("n"):
+                    L.append(f"- stop {b}: {fm(d)} | gain {d['gain_atr']:+.2f} ATR | {d['share_of_total_r']}% of R")
     (out_dir / "summary.md").write_text("\n".join(L) + "\n")
 
 

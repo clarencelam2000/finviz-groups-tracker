@@ -388,6 +388,16 @@ Three-stage study (`scripts/analyze_radar_stages.py`, THEME-RADAR-STAGES, resear
 | `R_LINES` / `BIG_R` / `OPP_R` | `1,2,3,5,10,20` / `5` / `3,5` | R curve lines; "share of gains from BIG_R+ trades"; stage-1 thresholds. |
 | `SETUPS` / `FLAGS` | see the module | Setups: prior-day-high break, U&R of prior-day low / 10 EMA / 21 EMA / 50 SMA. Flags: fresh burst, burst day, 5+ surges, slow trigger, Bonde 3+. |
 
+**`scripts/analyze_group_ev.py`** (GROUP-EV) and **`scripts/analyze_theme_baskets.py`** (THEME-HOME study), research only:
+
+| Constant | Default | What it controls |
+|---|---|---|
+| `SLIP_RT_ATR` | `0.04` | Round-trip slippage in ATR already in the pickled R (2 × `SLIPPAGE_ATR`); used to turn R back into the move in ATR (`gain_atr = R × (stop_atr + SLIP_RT_ATR / 2)`). |
+| `MIN_STOP_CHECK_ATR` | `0.1` | Stop width for the check run (`--min-stop-atr 0.1`). Below it slippage is 30%+ of risk. The main read keeps every stop (working agreement rule 7). |
+| `STOP_BINS` | `0, 0.05, 0.1, 0.25, 0.5, 1, 99` | Stop-width bins (ATR) for summary §13. |
+| `CORR_SESSIONS` / `CORR_HIGH` / `CORR_MIN_NAMES` | `504` / `0.9` / `5` | Theme-basket correlation read: sessions of daily returns, the "moves almost identically" line, smallest theme counted. |
+| `RULES` | `raw, dedup, home3, home2, hybrid` | Theme basket rules compared (`rule_sets`). |
+
 Probe-then-add position study (`scripts/analyze_radar_position.py`, THEME-RADAR-POSITION, research only):
 
 | Constant | Default | What it controls |
