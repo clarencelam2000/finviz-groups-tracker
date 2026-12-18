@@ -3,7 +3,7 @@
 // and a read-back list. No engine (phase 3), no held-tickers feed (phase 2), no push (phase 4).
 // Design: planning/trade-lifecycle-engine.md; ADR-012. Auth seam: src/auth.js (see README § Auth).
 
-import { authenticate, authenticateService, login } from "./auth.js";
+import { authenticate, authenticateService, login, mintToken } from "./auth.js";
 import { validateCreatePayload, buildPositionRow, insertPosition, listPositions, ALL_STATES } from "./positions.js";
 import { validateIngestBatch, ingestQuotes, heldTickers } from "./quotes.js";
 import { sweep } from "./sweep.js";
@@ -94,6 +94,19 @@ export async function handleRequest(request, env, ctx) {
     }
     if (!token) return json({ error: "invalid credentials" }, 401, request, env);
     return json({ token }, 200, request, env);
+  }
+
+  // POS-HUB (2026-12-18): sliding sign-in. A still-valid owner token is swapped for a fresh
+  // one (full TOKEN_TTL_SECONDS again), so the owner, who opens the app daily, never hits the
+  // 30-day re-login. An expired/invalid token gets 401 like any other route (no extension).
+  if (pathname === "/auth/refresh" && method === "POST") {
+    const who = await authenticate(request, env);
+    if (!who) return json({ error: "unauthorized" }, 401, request, env);
+    try {
+      return json({ token: await mintToken(env, who.user_id) }, 200, request, env);
+    } catch {
+      return json({ error: "auth not configured" }, 500, request, env);
+    }
   }
 
   // ── Machine (service-token) routes — WS5 phase 2 held-tickers feed (issue #312) ────────────────

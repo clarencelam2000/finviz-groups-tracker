@@ -10,6 +10,7 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **POS-HUB-2** (2026-12-18): Positions follow-ups: record broken out by source/list (picks vs top_rs vs manual) and by exit reason; journal note per trade (needs a worker field — owner yes first); push reminder when a stop move sits un-acked by 09:00 ET.
 - ~~**NAV-HISTORY-VIEWS**~~ — ✅ (2026-12-16, `claude/funny-noether-svppug`): `#themes/leaders`, `#picks/focus`, `#morning/watchlist`; Back steps between them. Was: carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
 - **PICKS-SOURCES-RS-CHIP** (idea) — show each pick's own RS rating (1–99) on Picks rows. Needs per-name `rs` in `radar_waves.json` (theme_radar waves payload) or a lazy `radar_recent.json` load.
@@ -768,6 +769,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **POS-HUB** (2026-12-18): Positions totals strip, broker to-do + Copy stops, track record + cumulative R in Closed, header Log-a-trade button, Enter-to-sign-in, sliding sign-in (`/auth/refresh`).
 - **THEME-HOME + BREADTH-NULL-LAST + HEAT-MORE + GROUP-EV** (2026-12-18) — themes keep pure plays (4+ themes → 2 home themes by sub-theme votes; Cybersecurity 6 → 16), theme breadth history rebuilt; Participation no longer hides groups on a thin Yahoo day (12/17 repaired, keep-fuller guard, steady size); heat maps on Leaders and ETFs; Lookup ★ counted themes; flipper Template n/8 (misses); Lab `groups_ev` (strong groups as trades, 10 years).
 - **TOP-RS-FILL + RADAR-NO-REWIND** (2026-12-17) — selector v8: top_rs asks for 30 and keeps the 20 best that pass the $2B floor (v7 got 17 of 20); top_rs skip / stale radar is a GitHub `::warning::`; theme_radar never replaces the radar with one ending on an earlier session (the 05:15 ET rerun on 12-16 had rewound it to 12-14).
 - **PICKS-SOURCES** (2026-12-16) — selector v7: stock-level `top_rs` bucket, the 20 highest radar RS ratings in any industry, scraped by ticker (`select_top_rs`, `build_ticker_list_url`, `build_top_rs_rows`, `TOP_RS_*`); left out of `evaluate_picks`; PWA bucket label/colour/order + Guide `top_rs`. Study `scripts/analyze_picks_sources.py` → `knowledge/picks-sources-study-2026-12.md` (top 20 by yesterday's RS +0.25R vs −0.04R universe, 50SMA exit, both tapes). No trims (template/RS-weak picks score like the rest).

@@ -60,6 +60,21 @@ describe("routing + auth gating", () => {
     expect(authed.status).toBe(200);
   });
 
+  it("refresh swaps a valid token for a new working one; no token is 401", async () => {
+    const token = await mintToken(env, "owner", Date.now() - 20 * 86400 * 1000);
+    const res = await handleRequest(req("/auth/refresh", { method: "POST", token }), env);
+    expect(res.status).toBe(200);
+    const fresh = (await res.json()).token;
+    expect(fresh).not.toBe(token);
+    expect((await handleRequest(req("/positions", { token: fresh }), env)).status).toBe(200);
+    expect((await handleRequest(req("/auth/refresh", { method: "POST" }), env)).status).toBe(401);
+  });
+
+  it("refresh rejects an expired token", async () => {
+    const old = await mintToken(env, "owner", Date.now() - 31 * 86400 * 1000);
+    expect((await handleRequest(req("/auth/refresh", { method: "POST", token: old }), env)).status).toBe(401);
+  });
+
   it("login with wrong passphrase is 401", async () => {
     const res = await handleRequest(req("/auth/login", { method: "POST", body: { passphrase: "nope" } }), env);
     expect(res.status).toBe(401);

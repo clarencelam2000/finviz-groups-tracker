@@ -1,6 +1,19 @@
 {
-  "current": "2026.12.18.2",
+  "current": "2026.12.18.3",
   "releases": [
+    {
+      "version": "2026.12.18.3",
+      "date": "2026-12-18",
+      "title": "Positions: totals, broker to-do and your record",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "Positions: totals at the top (open P&L, open risk in $ and R, locked-in gains).",
+        "Positions: stop moves to make at your broker in one list, each with ✓ Updated, plus Copy stops.",
+        "Positions: Closed now opens with your record (win rate, avg R, total R) and a cumulative R line.",
+        "Positions: ＋ Log a trade button by the header; Enter signs in and your password manager can save it."
+      ]
+    },
     {
       "version": "2026.12.18.2",
       "date": "2026-12-18",
@@ -27,7 +40,8 @@
         "Themes: Participation and Ranks add a Heat map view: one cell per session, red = low, green = high.",
         "Themes: Participation adds a change column (vs 5/10/20 sessions), a Rising sort and each group's 1M rank; your choices are saved.",
         "Themes: clearer sparklines and a short key under each list; Ranks rows show % above 21EMA.",
-        "Lab: new section on what 10 years of bars showed for participation and group strength."
+        "Lab: new section on what 10 years of bars showed for participation and group strength.",
+        "Positions: stay signed in while you use the app (no more 30-day sign-out)."
       ]
     },
     {

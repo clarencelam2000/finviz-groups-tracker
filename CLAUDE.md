@@ -382,6 +382,7 @@ All Playwright-in-cloud work should first read
 - Workflow: `.github/workflows/collect.yml`
 - Trigger: `workflow_dispatch` also available for manual runs.
 - On failure: GitHub emails automatically. `collect.py` itself retries each fetch 3x with backoff (30s/60s/120s); there is **no workflow-level job retry** — a job that fails after script retries stays failed until the next scheduled trigger.
+- **Positions sign-in is sliding (POS-HUB, 2026-12-18):** `worker-positions` `POST /auth/refresh` swaps a valid owner token for a fresh 30-day one; the PWA calls it once the token is `POS_TOKEN_REFRESH_DAYS` (1) old. See `docs/CLAUDE.md` § Positions tab.
 - **Worker auto-deploy: `.github/workflows/deploy-workers.yml`** — triggers on push to the
   default branch when `worker/**`, `worker-cron/**`, or `worker-positions/**` change. Runs
   `build:taxonomy` (ticker-lookup only) + tests before deploying; three independent jobs (one per
