@@ -120,9 +120,18 @@ ENGINE_TWO_CLOSE_EXIT = 2
 # "20ma" = trail the 20SMA (default, today's engine); "none" = no 20SMA trail, stop stays at
 # max(stop, breakeven floor) until the 50MA trail applies. Per-trade override: entry["engine_cfg"].
 ENGINE_PRE_WIDEN_TRAIL = "20ma"
+# EXIT_SWITCH_R (advance.js, TOP-RS-EXIT-SWITCH, owner 2026-12-18): None = off. A number k makes the
+# close-below hard exit use the 20SMA until the trade's peak intraday-high R has reached k, then the
+# 50SMA (replaces the 50SMA hard exit). Per-trade override: entry["engine_cfg"]["EXIT_SWITCH_R"].
+ENGINE_EXIT_SWITCH_R = None
 # Top RS preset (owner 2026-12-17): the per-position overrides the PWA sends for top_rs picks
 # (docs/index.html TOP_RS_ENGINE_PRESET). Pass as entry["engine_cfg"] to study it.
 TOP_RS_ENGINE_PRESET = {"TWO_CLOSE_EXIT": 999, "PRE_WIDEN_TRAIL": "none"}
+# Top RS "20SMA close until +5R, then 50SMA" preset (docs/index.html TOP_RS_SWITCH_PRESET): initial
+# stop only, no trail/breakeven/trims, close-based exits (the study also capped holds at 120 sessions).
+TOP_RS_SWITCH_PRESET = {"TWO_CLOSE_EXIT": 999, "PRE_WIDEN_TRAIL": "none", "WIDEN_TRAIL_BASIS": False,
+                        "BREAKEVEN_R": 999, "TRIM_START_ATR": 999, "SEVERE_BREAKDOWN_ATR": 999,
+                        "EXIT_SWITCH_R": 5}
 ENGINE_SEVERE_BREAKDOWN_ATR = 3.0
 ARIEL_TRIM_AFTER = 2       # sessions after the entry session (entry = 0): trim at the 3rd close
 ARIEL_TRIM_FRAC = 1 / 3
@@ -653,6 +662,12 @@ def _manage_engine(entry, days, col, best, done):
     ecfg = entry.get("engine_cfg") or {}  # per-position meta.config overrides (see ENGINE_PRE_WIDEN_TRAIL)
     two_close = ecfg.get("TWO_CLOSE_EXIT", ENGINE_TWO_CLOSE_EXIT)
     pre_widen = ecfg.get("PRE_WIDEN_TRAIL", ENGINE_PRE_WIDEN_TRAIL)
+    widen_on = ecfg.get("WIDEN_TRAIL_BASIS", True)
+    be_r = ecfg.get("BREAKEVEN_R", ENGINE_BREAKEVEN_R)
+    trim_start = ecfg.get("TRIM_START_ATR", ENGINE_TRIM_START_ATR)
+    severe = ecfg.get("SEVERE_BREAKDOWN_ATR", ENGINE_SEVERE_BREAKDOWN_ATR)
+    switch_r = ecfg.get("EXIT_SWITCH_R", ENGINE_EXIT_SWITCH_R)
+    peak_r = None
     cur, floor, basis, caution, top_trim = stop0, stop0, "20ma", 0, 0
     qty, proceeds = 1.0, 0.0
     for k in range(1, len(c)):
@@ -662,9 +677,14 @@ def _manage_engine(entry, days, col, best, done):
             return {**done(o[k] if gap else cur, k, "gap_down_below_stop" if gap else "stop_hit",
                            sold=sold, proceeds=proceeds), "mfe": (max(best, h[k]) - fill) / risk}
         best = max(best, h[k])
-        if _ok(s50[k]) and c[k] < s50[k]:
+        hr = (h[k] - fill) / risk
+        peak_r = hr if peak_r is None else max(peak_r, hr)
+        if switch_r is not None and not (peak_r >= switch_r):
+            if _ok(s20[k]) and c[k] < s20[k]:
+                return done(c[k], k, "close_below_20ma", sold=sold, proceeds=proceeds)
+        elif _ok(s50[k]) and c[k] < s50[k]:
             return done(c[k], k, "close_below_50ma", sold=sold, proceeds=proceeds)
-        if _ok(atr[k]) and atr[k] > 0 and (c[k - 1] - c[k]) / atr[k] >= ENGINE_SEVERE_BREAKDOWN_ATR:
+        if _ok(atr[k]) and atr[k] > 0 and (c[k - 1] - c[k]) / atr[k] >= severe:
             return done(c[k], k, "severe_breakdown", sold=sold, proceeds=proceeds)
         if _ok(s20[k]) and c[k] < s20[k]:
             caution += 1
@@ -672,9 +692,9 @@ def _manage_engine(entry, days, col, best, done):
                 return done(c[k], k, "two_close_below_20ma", sold=sold, proceeds=proceeds)
         elif _ok(s20[k]):
             caution = 0
-        if (h[k] - fill) / risk >= ENGINE_BREAKEVEN_R:
+        if (h[k] - fill) / risk >= be_r:
             floor = max(floor, fill)
-        want = "50ma" if _ok(s50[k]) and s50[k] > fill else "20ma"
+        want = "50ma" if widen_on and _ok(s50[k]) and s50[k] > fill else "20ma"
         trail = s50[k] if want == "50ma" else (None if pre_widen == "none" else s20[k])
         if trail is not None and _ok(trail):
             if want != basis:
@@ -685,7 +705,7 @@ def _manage_engine(entry, days, col, best, done):
             cur = max(cur, floor)
         if _ok(s50[k]) and _ok(atr[k]) and atr[k] > 0:
             ext = (c[k] - s50[k]) / atr[k]
-            for m in range(ENGINE_TRIM_START_ATR, int(math.floor(ext)) + 1):
+            for m in range(trim_start, int(math.floor(ext)) + 1):
                 if m > top_trim:
                     piece = qty * ENGINE_TRIM_PCT
                     qty -= piece
