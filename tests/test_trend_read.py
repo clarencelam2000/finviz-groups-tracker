@@ -143,3 +143,32 @@ def test_first21_false_without_a_big_stretch():
     bars[-1] = (bars[-1][0], closes[-1] + 1, e21[-2] - 0.2, closes[-1])
     t = ph.trend_read(bars, bars[-1][0])
     assert t["uar_e21"] is True and t["first21"] is False
+
+
+def _gap_bars():
+    """80 flat-ish bars, an up gap at bar 70 (low 105 > prior close 100), then drift above it."""
+    bars = [(f"d{i:03d}", 101.0, 99.0, 100.0) for i in range(70)]
+    bars.append(("d070", 108.0, 105.0, 107.0))   # up gap: zone 100..105
+    for i in range(71, 79):
+        bars.append((f"d{i:03d}", 109.0, 106.0, 108.0))
+    return bars
+
+
+def test_gap_reclaim_fact():
+    bars = _gap_bars() + [("d079", 108.5, 103.0, 107.5)]   # into the zone, closes back over 105
+    t = ph.trend_read(bars, "d079")
+    assert t["gap_ctx"] == "reclaim" and t["gap_zone"] == [100.0, 105.0]
+    assert t["gap_res_atr"] is None
+
+
+def test_gap_near_and_none_and_overhead():
+    near = _gap_bars() + [("d079", 108.0, 104.0, 104.5)]  # into the zone, closes inside it
+    assert ph.trend_read(near, "d079")["gap_ctx"] == "near"
+    plain = _gap_bars() + [("d079", 109.0, 107.0, 108.0)]
+    t = ph.trend_read(plain, "d079")
+    assert t["gap_ctx"] is None and t["gap_zone"] is None
+    # a down gap above: bars 60..69 sit at 120 then gap down to the 100s
+    down = [(f"d{i:03d}", 121.0, 119.0, 120.0) for i in range(60)] + _gap_bars()[60:] + [("d079", 109.0, 107.0, 108.0)]
+    down[60] = ("d060", 111.0, 99.0, 100.0)  # high 111 < prior close 120: down zone 111..120
+    t = ph.trend_read(down, "d079")
+    assert t["gap_res_atr"] is not None and t["gap_res_atr"] > 0
