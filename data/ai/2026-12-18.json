@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-18",
+  "generated_at": "2026-12-18T20:54:15Z",
+  "model": "gemini-3.8-flash",
+  "input_signature": "54f0f914a36e27cc0eef55efde2b5d82a6cfb3b04f68f85780397083b61020a0",
+  "sectors": {
+    "note": "**TL;DR:** Broad sector breadth is completely broken with 0 of 11 groups all-green, leaving defensive groups and Energy at the top while cyclical sectors lag.\n\nLeadership remains concentrated in Healthcare (momentum 0.717, rank 3), Energy (0.650, rank 1), and Consumer Defensive (0.633, rank 2). Meanwhile, Technology is attempting a short-term rebound, gaining +2 spots over the past 5 sessions to reach rank 4 with a 0.583 momentum score.\n\nFading momentum is most acute in Real Estate, which dropped -2 spots to rank 6 (momentum 0.550), and Financial, falling -1 spot to rank 9 with a weak 0.250 momentum score. Cyclicals remain stuck at the bottom, with Consumer Cyclical (rank 10) and Communication Services (rank 11) both languishing at 0.417 momentum, while Basic Materials anchors the floor at 0.233.\n\n## Strength\n- Total lack of broad strength: 0 of 11 sectors are currently all-green across weekly, monthly, quarterly, semi-annual, and YTD frames.\n- Healthcare posts the highest momentum score across all groups at 0.717 (rank 3).\n- Energy holds the top overall YTD position (rank 1) with strong momentum of 0.650, followed closely by Consumer Defensive at rank 2 (momentum 0.633).\n\n## Movers & Momentum\n- Technology is the primary positive mover, climbing +2 spots over the last 5 sessions to reach rank 4 (momentum 0.583).\n- Real Estate suffered the sharpest pullback, declining -2 spots over 5 sessions to land at rank 6 (momentum 0.550).\n- Utilities edged up +1 spot to rank 8 (momentum 0.500), while Financial dropped -1 spot to rank 9 (momentum 0.250).\n- Industrials round out the top momentum tier in rank 5 with a score of 0.567.\n\n## Divergences\n- Basic Materials holds rank 7 despite having the worst momentum score on the board at 0.233, sitting below lower-ranked sectors like Communication Services (rank 11, momentum 0.417).\n- Financial displays a severe momentum deficit relative to peers, falling to rank 9 with a 0.250 score, well disconnected from the middle-tier pack.\n- No valid fragile all-green sector divergences are currently registered, reflecting the total absence of all-green sector breadth.",
+    "rotation_phase": {
+      "label": "Defensive",
+      "reasoning": "Healthcare and Consumer Defensive are the top momentum leaders alongside weak overall market breadth, characteristic of capital rotating into traditional safe-haven groups."
+    },
+    "rotation_map": "- OUT: Financial -> IN: Technology - capital rotated out of weakening financials (rank -1, mo=-3.8%, regime=-0.18) into surging growth leadership in technology (rank +2, wk=+7.2%, regime=+0.57, RS-cross-up).\n- OUT: Real Estate -> IN: Utilities - defensives saw a leadership handoff as real estate lost rank (rank -2, regime=-0.02) while utilities gained ground (rank +1, wk=+2.5%, regime=+0.10).",
+    "watchlist": "- Healthcare - Watch for follow-through on the RS cross trigger against SPY; confirmed if relative strength continues to hold above the zero line with expanding upside breadth, invalidated if RS rolls over and slips back below the benchmark.\n- Technology - Monitor for confirmation of the fresh RS cross trigger versus SPY; confirmed if price clears immediate overhead resistance alongside sustained outperformance, invalidated if relative strength quickly reverses back into negative territory.",
+    "risk_radar": {
+      "relative_strength": "Healthcare (rs_score 0.83, rs_confirmed 0.83, beats SPY on 5/6 timeframes) and Real Estate (rs_score 0.67, rs_confirmed 0.67, beats SPY on 4/6 timeframes) are outperforming the S&P 500 with confirmed directional consistency. Both Healthcare and Technology logged positive RS crosses versus SPY, with Technology additionally hitting a 20-session RS new high despite lower confirmation (rs_score 0.67, rs_confirmed 0.22).",
+      "risks": "- Technology shows unconfirmed relative strength, pairing an rs_score of 0.67 (beating SPY on 4/6 timeframes) with a low rs_confirmed of 0.22 despite reaching a 20-session RS new high.\n- Consumer Defensive and Industrials display fragile momentum, each beating SPY on 4/6 timeframes with an rs_score of 0.67, but dropping sharply to an rs_confirmed of 0.22 due to lack of directional consistency.\n- Energy exhibits weak and fading participation, posting an rs_score of 0.50 across 3/6 timeframes and collapsing to an rs_confirmed of just 0.17."
+    },
+    "signatures": {
+      "note": "275dfe8cd2b10100",
+      "rotation_phase": "948609c8fe9754e9",
+      "rotation_map": "0439e1dd7eea76aa",
+      "watchlist": "20d2324f72faa844",
+      "risk_radar": "5d64d392e021624c"
+    },
+    "checks": {
+      "note": {
+        "figures": 52,
+        "unmatched": []
+      },
+      "rotation_phase": {
+        "figures": 0,
+        "unmatched": []
+      },
+      "rotation_map": {
+        "figures": 11,
+        "unmatched": []
+      },
+      "watchlist": {
+        "figures": 0,
+        "unmatched": []
+      },
+      "risk_radar": {
+        "figures": 24,
+        "unmatched": []
+      }
+    }
+  },
+  "industries": {
+    "brief": "- **Tape:** Tape is Choppy. Over 10 sessions, SPY lost 0.2%; both SPY and QQQ sit above their 20MA but below their 50MA and 200MA.\n- **Participation:** Among the largest stocks across all industries, 37% hold above their 21EMA, improved from 27% five sessions earlier.\n- **Leadership:** Technology leads Rotation with Computer Hardware and Electronic Components alongside Industrials' Electrical Equipment; Diagnostics & Research (Healthcare) and Advertising Agencies (Communication Services) show Sustained strength.\n- **Picks:** Dated 2026-12-17, Focus names cluster heavily in Diagnostics & Research and Biotechnology. Top Focus tickers include EXEL, RPRX, and VRSK.\n- **Watch:** Solar and Gambling gained over one week despite negative one-month moves. Zero top Focus names report earnings within 10 days or sit 3 ATR over 50MA.",
+    "note": "**TL;DR:** Healthcare defensive leadership remains entrenched, but sharp 5-day rotations into electrical equipment, renewables, and tech hardware signal an aggressive underlying shift away from housing and consumer cyclicals.\n\nHealthcare dominates secular strength, claiming four of the five top momentum slots and anchoring the narrow breadth of just 9 all-green groups out of 144. Diagnostics & Research (0.890 momentum) and Health Information Services (0.830 momentum) continue to demonstrate pristine trend consistency, complemented by steady multi-month performers like Auto & Truck Dealerships and Information Technology Services. \n\nMeanwhile, capital is rotating violently into power and technology enablers. Electrical Equipment & Parts surged 35 spots to rank 15, while Utilities - Renewable vaulted 34 spots to rank 60. Conversely, weakness is compounding across real estate, building products, and travel, with Lumber & Wood Production plunging 22 spots and Residential Construction slipping further to rank 122 with a depressed 0.121 momentum score.\n\n## Strength\n- **Healthcare Dominance:** The sector controls top momentum rankings via Diagnostics & Research (0.890, rank_ytd 16), Health Information Services (0.830, rank_ytd 21), Medical Care Facilities (0.824, rank_ytd 31), and REIT - Healthcare Facilities (0.811, rank_ytd 12).\n- **All-Green Breadth:** Only 9 of 144 industry groups are positive across all timeframes (week, month, quarter, half, YTD), including Biotechnology (0.71 momentum), Furnishings, Fixtures & Appliances (0.78), and Pollution & Treatment Controls (0.68).\n- **Sustained Leadership:** Diagnostics & Research, Medical Care Facilities, Auto & Truck Dealerships, Advertising Agencies, Consulting Services, and Information Technology Services have held top-36 ranks across 1-, 3-, and 6-month windows.\n\n## Movers & Momentum\n- **Top 5-Day Rank Gainers:** Electrical Equipment & Parts (+35 spots to rank 15; 0.64 momentum), Utilities - Renewable (+34 spots to rank 60; 0.71 momentum), and Electronic Components (+26 spots to rank 36; 0.61 momentum) led short-term inflections.\n- **Tech Hardware Rebound:** Semiconductors (+25 spots to rank 48; 0.55 momentum) and Software - Infrastructure (+24 spots to rank 68; 0.64 momentum) posted massive weekly rank jumps.\n- **Momentum Laggards:** Real Estate - Development (0.040 momentum, rank_ytd 133), Pharmaceutical Retailers (0.084 momentum, rank_ytd 143), and Footwear & Accessories (0.084 momentum, rank_ytd 142) sit at the bottom of the market.\n- **Sharp De-escalations:** Lumber & Wood Production dropped 22 spots to rank 97 (0.20 momentum), while Airlines fell 20 spots to rank 92 (0.34 momentum).\n\n## Divergences\n- **Fading High-Momentum Groups:** Drug Manufacturers - General dropped 13 spots over 5 days despite a 0.60 momentum score; Discount Stores fell 10 spots (0.62 momentum); and Security & Protection Services lost 6 spots despite a high 0.78 momentum.\n- **Emerging Turnarounds:** Capital Markets advanced 8 spots over 5 sessions despite a lagging 0.29 momentum score, while Specialty Industrial Machinery surged 19 spots with momentum at just 0.53.\n- **Early Industrial Inflows:** Oil & Gas Equipment & Services jumped 15 spots to rank 32 (0.53 momentum), and Auto Manufacturers climbed 10 spots (0.52 momentum), signaling rotation before full trend confirmation.",
+    "rotation_map": "- OUT: Business Equipment & Supplies -> IN: Software - Infrastructure - capital exited lagging enterprise hardware (-19 spots, wk=-6.2%, regime=-0.51) in favor of rallying tech infrastructure (+24 spots, wk=+6.8%, regime=+0.11 with an RS-cross-up).\n- OUT: Residential Construction -> IN: Electrical Equipment & Parts - investors rotated away from sliding housing cyclicals (-17 spots, wk=-8.8%, regime=-0.17) toward expanding electrification and grid buildout (+35 spots, wk=+11.1%, regime=+0.61 with an RS-cross-up).",
+    "watchlist": "- Computer Hardware - Watch for follow-through on an RS cross trigger after relative strength just flipped positive versus SPY; confirm if relative strength sustains above the baseline on expanding volume, or invalidate if RS slips back into negative territory against the benchmark.\n- Communication Equipment - Monitor for breakout continuation following an RS new high trigger at 20-session highs; confirm with price clearing local resistance on above-average volume, or invalidate if relative performance rolls over below the breakout level.\n- Oil & Gas Equipment & Services - Track early momentum expansion on an emerging trigger (+15 rank gain over 5 sessions, accel +0.04); confirm if momentum breaks decisively above 0.53 with continued rank advancement, or invalidate if acceleration turns negative and relative gains stall.\n- Copper - Watch for persistent leadership on an RS new high trigger hitting a 20-session high; confirm if the group maintains outperformance on any broader market pullbacks, or invalidate if RS swiftly retreats back inside its prior multi-week range.",
+    "risk_radar": {
+      "relative_strength": "Health Information Services and Diagnostics & Research are genuinely beating the S&P 500 across all periods, each posting an rs_score of 1.00 and rs_confirmed of 1.00 while beating SPY on 6/6 timeframes. Health Information Services stands out by recording both an RS cross and a 20-session RS new high (a milestone also reached by Communication Equipment, Copper, Healthcare Plans, Information Technology Services, Other Industrial Metals & Mining, Silver, and Software - Application).",
+      "risks": "- **Drug Manufacturers - General**: Shows fading momentum at 0.60 alongside a sharp rank drop of -13 over the past 5 days.\n- **Discount Stores**: Exhibits slipping leadership, pairing a 0.62 momentum score with a 5-day rank decline of -10.\n- **Utilities - Regulated Water**: Despite strong relative strength vs. SPY, momentum stands at 0.65 while rank has deteriorated by -9 in 5 days.\n- **Security & Protection Services and Credit Services**: Both display deteriorating setups with high momentum (0.78 and 0.63, respectively) compromised by identical 5-day rank drops of -6."
+    },
+    "signatures": {
+      "brief": "e976648f4a66f18e",
+      "note": "50a4ec444e2c61b6",
+      "rotation_map": "862b50b2c5ded2bc",
+      "watchlist": "648a9daf51b6b7b9",
+      "risk_radar": "bc3d5ec685b811af"
+    },
+    "checks": {
+      "brief": {
+        "figures": 14,
+        "unmatched": []
+      },
+      "note": {
+        "figures": 74,
+        "unmatched": []
+      },
+      "rotation_map": {
+        "figures": 12,
+        "unmatched": []
+      },
+      "watchlist": {
+        "figures": 6,
+        "unmatched": []
+      },
+      "risk_radar": {
+        "figures": 18,
+        "unmatched": []
+      }
+    }
+  }
+}
