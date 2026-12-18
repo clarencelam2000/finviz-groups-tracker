@@ -743,7 +743,15 @@ momentum swing trader; the standard is whether an analysis changes where money g
 exits to trade a list in is wanted. Tune openly; read the 2017–21 / 2022–26 halves and the years as
 a check, not a veto; never park a result as "candidate until you answer". Every tested setup goes
 in **`knowledge/setup-ledger.md`** (one table, definitions, how to rerun). Lists (RS rank, RS-line
-highs) are where to look; entries (U&R, prior-day-high break) are when to buy. Why RS finally
+highs) are where to look; entries (U&R, prior-day-high break) are when to buy.
+
+**Every study is rerunnable from the repo (REPLICATION, owner 2026-12-18; working agreement rule
+13):** commit every script that made a published number (no scratchpad-only code), put a Rerun
+block (exact commands, inputs and how to build them, one check figure) in the study doc and the
+script docstring, list definitions, variants, checks, gaps, and for subagent work the model,
+effort and a prompt summary plus what the main loop re-checked. **Small stops are kept** (rule 7):
+main read unfloored, check run at stops ≥ 0.1 ATR, a stop-width table, examples with R and the
+move in ATR; never a 0.25-ATR floor. Why RS finally
 showed alpha: `knowledge/investigations/rs-alpha-retrospective-2026-12-17.md`.
 
 That doc also carries the **playbook**: "does bucket X earn its place?" is one command —

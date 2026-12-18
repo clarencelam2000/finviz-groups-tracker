@@ -353,13 +353,18 @@ the original test had 9). For each basket rule: the early-thrust edge (themes th
 21 days up to the broad date vs the rest, return over the next 20 / 40 sessions) and the
 average pairwise correlation of theme daily returns over 2 years.
 
-| Rule | Early edge h20 | Episodes positive | Avg pair corr | Pairs > 0.9 |
+| Rule | Early edge h20 (pos.) | Early edge h40 (pos.) | Avg pair corr | Pairs > 0.9 |
 |---|---|---|---|---|
-| raw (no de-dup) | +0.70pp | 32/48 | 0.630 | 32 |
-| old drop rule (4+ themes out) | +0.67pp | 29/48 | 0.547 | 3 |
-| home 3 (4+ themes → top 3) | +1.00pp | — | 0.591 | 10 |
-| home 2 (every stock → top 2) | +0.89pp | — | 0.575 | 3 |
-| **hybrid (≤3 all, 4+ → top 2)** | **+0.82pp** (h40 +1.22) | 29/48 (h40 30/48) | **0.580** | **4** |
+| raw (no de-dup) | +0.70pp (32/48) | **+1.49pp** (30/48) | 0.630 | 32 |
+| old drop rule (4+ themes out) | +0.67pp (29/48) | +0.56pp (28/48) | 0.547 | 3 |
+| home 3 (4+ themes → top 3) | +1.00pp (29/48) | +1.29pp (30/48) | 0.591 | 10 |
+| home 2 (every stock → top 2) | +0.89pp (28/48) | +1.13pp (32/48) | 0.575 | 3 |
+| **hybrid (≤3 all, 4+ → top 2)** | **+0.82pp** (29/48) | **+1.22pp** (30/48) | **0.580** | **4** |
+
+Medians, h20 / h40: raw +0.88 / +1.24, drop +0.81 / +0.43, home3 +0.68 / +1.15, home2 +0.49 /
++1.07, hybrid +0.63 / +1.17. **Raw has the best 40-session edge** (+1.49pp); its cost is 32
+theme pairs moving above 0.9 correlation, i.e. many themes become the same mega-cap basket. The
+first write-up showed h40 only for the hybrid; the full table above is from the committed rerun.
 
 Home themes = the themes holding most of the stock's Finviz sub-themes (each sub-theme maps
 to the theme holding most of its tickers; ties → the smaller theme). Static sub-theme lists:
@@ -371,6 +376,15 @@ keeps nearly all of the de-correlation (4 pairs above 0.9 vs 3) and every theme 
 plays. Cybersecurity 6 → 16, AI 36 → 45; the smallest theme now has 14 names, so every theme
 gets the % above 21EMA panel. **Not covered:** a stock missing from the sub-theme snapshot has
 no vote and falls back to the drop rule (refresh: SPRINT THEME-HOME-REFRESH).
+
+**Rerun (REPLICATION, working agreement rule 13):** `scripts/analyze_theme_baskets.py`
+(committed 2026-12-18; the first run used scratchpad scripts with the same logic). Inputs: the
+member files in `data/themes/`, `data/themes/theme_subthemes.json`, and the 10-year bar cache
+`exports/bars_10y` (built by step 1 of the `analyze_group_ev.py` rerun; ~10 min).
+`python3 scripts/analyze_theme_baskets.py sizes` (basket sizes per rule; check: Cybersecurity
+6 / 17 / 16 / 16 for drop / home3 / home2 / hybrid), `... corr` (check: raw 0.630, 32 pairs),
+`... early` (several minutes; check: 49 episodes, raw h20 +0.70pp). Episodes and early thrusters come
+from `knowledge/theme-breadth/tb_core.py`. Survivorship: today's members for every past date.
 
 **Shipped:** `theme_breadth.theme_baskets()` (radar uses it too), theme breadth history rebuilt
 from 2025-03-17 with the new baskets, breadth files carry `m` (counted tickers), Lookup stars

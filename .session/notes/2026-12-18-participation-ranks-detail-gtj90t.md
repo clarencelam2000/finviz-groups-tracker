@@ -64,3 +64,17 @@
 
 ### Next
 - THEME-HOME-REFRESH, GROUP-EV-PICKS, SPLIT-ADJ-BREADTH-NULL (SPRINT).
+
+### Follow-up in the same PR (owner questions: tight stops, replication, Lab separation)
+- **Tight stops:** GROUP-EV's 0.25-ATR "robustness" floor and "500R trades aren't useful"
+  were wrong (working agreement rule 7). `analyze_group_ev.py` now keeps every stop, adds
+  `gain_atr` (move in ATR) to examples (§12), stop-width bins (§13), and the check run at
+  `MIN_STOP_CHECK_ATR` 0.1: top10 · up · U&R · 50SMA +0.183R, 6/10 years (all stops +0.174R,
+  7/10). Stops < 0.05 ATR: −1.22R, avg loss −3.9R (gap-throughs). Rule 7 addendum written.
+- **REPLICATION (rule 13):** every study commits its scripts, a Rerun block with a check figure,
+  definitions, variants, gaps, and subagent model/prompt. In root CLAUDE.md and the testing table
+  of `branch-commit-discipline.md`. Theme-rule scripts moved from the scratchpad into
+  `scripts/analyze_theme_baskets.py` (sizes/corr/early reproduce); full h20/h40 table published —
+  raw has the best h40 edge (+1.49pp) but 32 theme pairs > 0.9 correlation.
+- **Lab:** sections carry `added` + `batch`; headings per batch, "· added Dec 18" chip (LAB-BATCH).
+- New SPRINT item GROUP-EV-SHAPE (exit mix / hold times / random control missing from the pickle).

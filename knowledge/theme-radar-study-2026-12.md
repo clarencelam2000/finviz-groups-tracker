@@ -717,8 +717,7 @@ Not yet split by market (SPY vs 50SMA), not as a top-N dose curve, and no per-qu
 
 **Question (owner):** expand the group bullets with R per trade, win rate, avg win / loss, years,
 splits; and run the rank-climber test properly. Script `scripts/analyze_group_ev.py`
-(rerun: `python3 scripts/analyze_group_ev.py --trades-in <stages pickle> --out exports/group_ev`;
-`--min-stop-atr 0.25` for the robustness run). Trades = the THEME-RADAR-STAGES table:
+(rerun: see **Rerun** at the end of this section). Trades = the THEME-RADAR-STAGES table:
 3.38M liquid setups, 2017–2026, low-of-day / 1-ATR stop, exits on a close below the 21EMA or
 the 50SMA, after slippage. Group measures from `scripts/radar_measures.py`.
 
@@ -733,8 +732,25 @@ fifth −0.050 … +0.020 (10R+ 1.2% → 2.4%). Strong-group winners need room.
 50SMA and its 21EMA rising), U&R entries, 50SMA exit: n 55,913, **+0.174R**, win 17.1%, avg win
 6.72, avg loss −1.18, 10R+ 3.1%, halves +0.017 / +0.284, 7/10 years, worst year −0.84,
 longest losing streak 242, median trade −1.03R, 72% stopped, 85% of the gain from 5R+ trades.
-Same entries in any group: +0.032. Top 20: +0.124. Stop ≥ 0.25 ATR (no cents-wide stops):
-+0.177, 7/10 years. Tail-shaped and 2022–26 heavy.
+Same entries in any group: +0.032. Top 20: +0.124. Check with stops ≥ 0.1 ATR: +0.183, 6/10
+years (the first write-up used a 0.25-ATR floor; the owner corrected it, see working agreement
+rule 7). Tail-shaped and 2022–26 heavy.
+
+**2b. By stop width** (same cell, 50SMA exit; `summary.md` §13):
+
+| Stop (ATR) | n | R/trade | Win % | Avg win | Avg loss | 10R+ | Years + | Share of total R |
+|---|---|---|---|---|---|---|---|---|
+| 0–0.05 | 286 | −1.22 | 6.3% | 38.3 | −3.88 | 4.9% | 3/10 | −4% |
+| 0.05–0.1 | 848 | +0.12 | 6.2% | 37.0 | −2.33 | 3.1% | 4/10 | 1% |
+| 0.1–0.25 | 6,204 | +0.22 | 10.1% | 15.9 | −1.54 | 3.3% | 4/10 | 14% |
+| 0.25–0.5 | 16,390 | +0.08 | 13.6% | 8.2 | −1.21 | 3.3% | 6/10 | 13% |
+| 0.5–1 | 22,748 | +0.25 | 19.3% | 5.7 | −1.06 | 3.2% | 7/10 | 58% |
+| 1+ | 9,437 | +0.18 | 24.1% | 3.7 | −0.92 | 2.3% | 5/10 | 17% |
+
+Every bin from 0.05 ATR up is positive; most of the R comes from 0.5–1 ATR stops. The real cost
+of a near-zero stop is the loss side: under 0.05 ATR the average loss is −3.9R (the next open
+gaps through). The examples now show the move captured in ATR next to R: SNDK 2025-09-25
++770R on a 0.12-ATR stop = +108 ATR, still ~+100R on a 1-ATR stop.
 
 **3. Weak tape inverts it.** SPY < 50SMA: all trades −0.011; top 10 groups by p21 −0.086, by
 rank climb −0.114. In a weak tape the strongest groups were worse than average.
@@ -752,9 +768,30 @@ measures differ by a few percentile points only.
 **7. Concentration:** Q5−Q1 by month is driven by a few big months (p21's best 5 months = 28%
 of the positive difference).
 
-**Examples (top-10 g_ext21 · up · U&R · 50SMA exit):** FORM 2025-10-28 +167R, CIEN
-2025-08-25 +152R, ZM 2020-01-28 +151R, META 2023-01-25 +136R, WDC 2025-07-01 +126R,
-MGNI 2020-10-15 +121R.
+**Examples (top-10 g_ext21 · up · U&R · 50SMA exit; R / stop / move in ATR):** SNDK
+2025-09-25 +770R / 0.12 / +108, ENS 2025-07-21 +279R / 0.11 / +35, FORM 2025-10-28 +167R /
+0.29 / +51, CIEN 2025-08-25 +152R / 0.44 / +70, ZM 2020-01-28 +151R / 0.46 / +73. Biggest moves
+in ATR: LITE 2025-09-02 +91 ATR (stop 1.23, +72R), AXTI 2025-12-03 +87 ATR (0.73, +115R), WDC
+2025-06-23 +76 ATR (1.03, +72R). (The first write-up listed only stops ≥ 0.25 ATR.)
 
 **Where it shows:** Lab tab section `groups_ev`. Follow-up: test it as a Picks source (SPRINT
 GROUP-EV-PICKS).
+
+**Rerun (REPLICATION, working agreement rule 13).**
+1. `python3 scripts/analyze_radar_stages.py --bars-cache exports/bars_10y --range 10y --trades-out exports/bars_10y_trades.pkl`
+   (~10 min; fetches 10 years of Yahoo daily bars for ~2,300 industry members on a cache miss).
+2. `python3 scripts/analyze_group_ev.py` → `exports/group_ev/{results.json,summary.md}` (~90 s).
+3. `python3 scripts/analyze_group_ev.py --min-stop-atr 0.1 --out exports/group_ev_stop01` (check run).
+Check figure: §11 `top10_up_uar` sma50 n 55,913, +0.174R (2026-12-18). Expect small drift: Yahoo
+revises bars and members change weekly. Survivorship: today's members for every past date.
+
+**Who ran what.** The first version of `analyze_group_ev.py` (sections 1–9) was written and run
+by a subagent (general-purpose, model sonnet, effort not set; prompt: "score the stages trade
+table by radar_measures group measures in R, full EV notes, rank-change grid, tapes, winners vs
+losers, examples"). The main loop (Opus) reran it end to end and added §10–13 (combos, stop check, stop-width bins, gain in ATR). The PR reviews
+were subagents too (#595 sonnet, #596 the main model); neither reran the numbers.
+
+**Gaps (rule 11 not fully met).** The stages pickle stores R per exit but not the exit reason,
+hold time or entry price, so this section cannot give the stop / MA-close mix, hold times or
+stop as % of price. There is no random-group control row either (the any-group row is the
+baseline). Tracked as SPRINT GROUP-EV-SHAPE.
