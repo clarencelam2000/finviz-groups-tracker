@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.18",
+  "current": "2026.12.18.1",
   "releases": [
+    {
+      "version": "2026.12.18.1",
+      "date": "2026-12-18",
+      "title": "Fuller Finviz themes, heat maps on Leaders and ETFs",
+      "tag": "improvement",
+      "tab": "themes",
+      "notes": [
+        "Themes: a stock in 4+ Finviz themes now counts in its 2 main ones instead of none, so Cybersecurity has 16 stocks, not 6.",
+        "Themes: Leaders and ETFs add a Heat map view, one cell per session.",
+        "Lookup: a stock's Finviz themes mark with ★ the ones theme breadth counts it in.",
+        "Picks: chart flipper reads 'Template 7/8 (misses …)' for a stock and 'N of M pass template' for a group.",
+        "Lab: new section, strong groups as trades (R, win rate, years, stop widths); sections now show when they were added.",
+        "Fixes: Participation no longer hides groups after a thin data day; a note shows when a day is thin."
+      ]
+    },
     {
       "version": "2026.12.18",
       "date": "2026-12-18",

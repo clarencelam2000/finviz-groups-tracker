@@ -340,3 +340,61 @@ reliable negative on its own.
 - On the fresh members the broad-thrust dates (n ≥ 15) are 2025-04-24, 2025-10-24, 2025-11-26,
   2026-01-06, 2026-04-08, 2026-06-15, 2026-08-04, 2026-12-01. The 12/1 one counts 18 of 46
   (13 of 46 on the stale fasiha lists). Backfill uses today's members for past dates (survivorship).
+
+## Theme baskets revisited (THEME-HOME, 2026-12-18)
+
+**Why:** the owner saw 6 stocks in Cybersecurity. Finviz's own theme lists 20. The old rule
+(drop any stock in 4+ themes from all of them) removed 14, the pure plays included: CRWD (5
+themes), PANW, FTNT, OKTA (6), ZS, S, ESTC (4), NET (8). Other themes it gutted: Virtual &
+Augmented Reality 23 → 8, IoT 44 → 11, AI 88 → 36.
+
+**Test:** 49 broad-thrust episodes 2017–2026 (industries, 10 years of bars from the radar cache;
+the original test had 9). For each basket rule: the early-thrust edge (themes thrusting in the
+21 days up to the broad date vs the rest, return over the next 20 / 40 sessions) and the
+average pairwise correlation of theme daily returns over 2 years.
+
+| Rule | Early edge h20 (pos.) | Early edge h40 (pos.) | Avg pair corr | Pairs > 0.9 |
+|---|---|---|---|---|
+| raw (no de-dup) | +0.70pp (32/48) | **+1.49pp** (30/48) | 0.630 | 32 |
+| old drop rule (4+ themes out) | +0.67pp (29/48) | +0.56pp (28/48) | 0.547 | 3 |
+| home 3 (4+ themes → top 3) | +1.00pp (29/48) | +1.29pp (30/48) | 0.591 | 10 |
+| home 2 (every stock → top 2) | +0.89pp (28/48) | +1.13pp (32/48) | 0.575 | 3 |
+| **hybrid (≤3 all, 4+ → top 2)** | **+0.82pp** (29/48) | **+1.22pp** (30/48) | **0.580** | **4** |
+
+Medians, h20 / h40: raw +0.88 / +1.24, drop +0.81 / +0.43, home3 +0.68 / +1.15, home2 +0.49 /
++1.07, hybrid +0.63 / +1.17. **Raw has the best 40-session edge** (+1.49pp); its cost is 32
+theme pairs moving above 0.9 correlation, i.e. many themes become the same mega-cap basket. The
+first write-up showed h40 only for the hybrid; the full table above is from the committed rerun.
+
+Home themes = the themes holding most of the stock's Finviz sub-themes (each sub-theme maps
+to the theme holding most of its tickers; ties → the smaller theme). Static sub-theme lists:
+`data/themes/theme_subthemes.json` (from `knowledge/theme-breadth/finviz_themes_2026-12-10.json`).
+
+**Read:** the old rule's reason (keep mega-caps from making every theme the same) holds, but
+dropping the names outright bought little: its early edge was the lowest of the five. The hybrid
+keeps nearly all of the de-correlation (4 pairs above 0.9 vs 3) and every theme keeps its pure
+plays. Cybersecurity 6 → 16, AI 36 → 45; the smallest theme now has 14 names, so every theme
+gets the % above 21EMA panel. **Not covered:** a stock missing from the sub-theme snapshot has
+no vote and falls back to the drop rule (refresh: SPRINT THEME-HOME-REFRESH).
+
+**Rerun (REPLICATION, working agreement rule 13):** `scripts/analyze_theme_baskets.py`
+(committed 2026-12-18; the first run used scratchpad scripts with the same logic). Inputs: the
+member files in `data/themes/`, `data/themes/theme_subthemes.json`, and the 10-year bar cache
+`exports/bars_10y` (built by step 1 of the `analyze_group_ev.py` rerun; ~10 min).
+`python3 scripts/analyze_theme_baskets.py sizes` (basket sizes per rule; check: Cybersecurity
+6 / 17 / 16 / 16 for drop / home3 / home2 / hybrid), `... corr` (check: raw 0.630, 32 pairs),
+`... early` (several minutes; check: 49 episodes, raw h20 +0.70pp). Episodes and early thrusters come
+from `knowledge/theme-breadth/tb_core.py`. Survivorship: today's members for every past date.
+
+**Shipped:** `theme_breadth.theme_baskets()` (radar uses it too), theme breadth history rebuilt
+from 2025-03-17 with the new baskets, breadth files carry `m` (counted tickers), Lookup stars
+the themes a stock counts in.
+
+### The 12/17 Participation drop (BREADTH-NULL-LAST, same day)
+
+Run 50210481334 rewrote 12/17 with Yahoo spark's final close null for most names: 1,326 of
+1,850 stocks priced. Participation filters on last-day n, so at Min stocks 35 most industries
+vanished and the broad thrust read "none in 40 sessions". Fixes: fill the null last close from
+`fulldayPrice`; a rewrite with n < 90% of the stored n keeps the stored row
+(`BREADTH_KEEP_N_SHARE`); the PWA sizes a group by its largest n over 5 sessions and shows an
+amber note when coverage drops; 12/17 repaired (1,851 counted).

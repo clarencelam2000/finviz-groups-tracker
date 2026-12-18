@@ -101,6 +101,21 @@ probe stop is how these traders trade. Keep it as the main read. Compare tail ra
 control, which gets the same tight stops, and say once that the result rests on the slippage
 charge.
 
+**Small stops are good; check them, don't floor them (2026-12-18).** GROUP-EV filtered at "stop
+≥ 0.25 ATR" as its robustness run and called 500R trades from 0.1-ATR stops "not useful as
+examples". The owner corrected it: *"Assuming you increase the stop to 1ATR then it's still a 50R
+trade?"* Yes: R ≈ move in ATR ÷ (stop in ATR + slippage), so a 500R trade on a 0.1-ATR stop is a
+~50-ATR move, ~50R on a 1-ATR stop. The rules:
+- **Main read: every stop, no floor** (`MIN_RISK_ATR` 0 since 2026-12-06).
+- **Check run: stops ≥ 0.1 ATR** (`MIN_STOP_CHECK_ATR` in `analyze_group_ev.py`). Below it the
+  0.04-ATR round-trip slippage (`SLIPPAGE_ATR` 0.02 per side) is 30%+ of the risk, so the result
+  is mostly a bet on the slippage number. Never 0.25 again: that drops real probe trades.
+- **Show a stop-width table** (bins 0–0.05 / 0.05–0.1 / 0.1–0.25 / 0.25–0.5 / 0.5–1 / 1+ ATR, full
+  EV notes per bin) and give examples with both R and the move captured in ATR.
+- **Watch the near-zero bin's losses, not its winners.** In GROUP-EV, stops under 0.05 ATR lost
+  −3.9R on average: the next open gaps through a stop that close, so the −1R loss doesn't hold.
+  That, not the big winners, is the real cost of a stop near the slippage size.
+
 ### 8. Testing a trader's scan with a pp buy-and-hold (2026-12-14)
 
 THEME-RADAR tested the article's fast scan as "average return over a fixed 5/10/20 sessions, no
@@ -164,6 +179,27 @@ winners go in every table.
 per position or global, and the measured effect of each option. For example: "set
 `meta.config.TWO_CLOSE_EXIT` to 999 on Top RS positions: +0.26 → +0.37R". See SPRINT
 § ENGINE-20SMA-TAIL for the worked example.
+
+### 13. Every study must be rerunnable by another Claude from the repo alone (2026-12-18)
+
+The owner is not confident in our testing process, and the GROUP-EV / theme-basket checks showed
+why: the theme-rule scripts lived only in a session scratchpad, a study's summary skipped three of
+its own sections, and nothing said which model ran which part. A reviewer could not rerun it.
+Every study, by the main loop or a subagent, commits:
+1. **The code.** Every script that produced a number, in `scripts/` (research scripts are fine).
+   No scratchpad-only code, no one-off `python - <<EOF` that made a published figure.
+2. **A Rerun block** in the study doc and the script docstring: exact commands in order, inputs
+   and how to build them (caches, pickles, with run times), and one check figure to compare
+   ("§11 top10_up_uar should read n 55,913, +0.174R").
+3. **Definitions and constants**: entry, stop, exit, slippage, universe floor, look-ahead rule
+   (what day each input is read), survivorship note. Constants follow the 3-places rule.
+4. **What was run, including what didn't make the headline**: every variant, the check runs
+   (stop ≥ 0.1 ATR, halves, years, tapes), a baseline and a control, and anything dropped.
+5. **Who ran what**: for subagent work, the model, the effort level if set, a one-line summary of
+   the prompt, and what the main loop re-checked (e.g. "reran §11, matched to 3 dp").
+6. **Gaps**: what the data can't answer (e.g. the stages pickle has no exit reason or hold time,
+   so rule 11's exit mix isn't reported) and the SPRINT item that would close it.
+A tested setup also gets its row in the setup ledger. A study missing any of these is not done.
 
 ### Where findings go: the setup ledger
 

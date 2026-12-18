@@ -56,7 +56,7 @@ import yahoo_splits  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_breadth import (  # noqa: E402
     BASKET_TYPE_INDUSTRY, BASKET_TYPE_THEME, MEMBERS_JSON, THEME_MEMBERS_JSON, THEMES_DIR,
-    _et_dates, _now_et, dedupe_themes, drop_unsettled,
+    _et_dates, _now_et, drop_unsettled, load_subthemes, theme_baskets,
 )
 
 RADAR_JSON = THEMES_DIR / "radar_recent.json"
@@ -731,7 +731,7 @@ def load_baskets() -> dict[str, dict[str, list[str]]]:
         out[BASKET_TYPE_INDUSTRY] = ind["industries"]
     th = json.loads(THEME_MEMBERS_JSON.read_text()) if THEME_MEMBERS_JSON.exists() else None
     if th and th.get("themes"):
-        out[BASKET_TYPE_THEME] = dedupe_themes(th["themes"])
+        out[BASKET_TYPE_THEME] = theme_baskets(th["themes"], load_subthemes())
     return out
 
 

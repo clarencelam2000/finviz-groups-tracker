@@ -189,6 +189,13 @@ def test_check_lab_shape():
     assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "table": {"cols": ["a"]}}]}) != []
 
 
+def test_check_lab_shape_added_and_batch():
+    ok = {"sections": [{"title": "A", "added": "2026-12-18", "batch": "Groups"}]}
+    assert vd.check_lab_shape("lab.json", ok) == []
+    assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "added": "Dec 18"}]}) != []
+    assert vd.check_lab_shape("lab.json", {"sections": [{"title": "A", "batch": 3}]}) != []
+
+
 def test_check_lab_shape_schema2():
     good = {"schema": 2, "sections": [{
         "id": "x", "title": "A", "callout": "**Big** claim",

@@ -31,6 +31,7 @@ import csv
 import io
 import json
 import subprocess
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -238,6 +239,11 @@ def check_lab_shape(label, obj):
             errs.append(f"{w}.callout must be a string")
         if "id" in sec and not isinstance(sec["id"], str):
             errs.append(f"{w}.id must be a string")
+        # LAB-BATCH: `added` = the date the section was written (YYYY-MM-DD), `batch` = the round it belongs to.
+        if "added" in sec and not (isinstance(sec["added"], str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", sec["added"])):
+            errs.append(f"{w}.added must be YYYY-MM-DD")
+        if "batch" in sec and not isinstance(sec["batch"], str):
+            errs.append(f"{w}.batch must be a string")
         if "kpis" in sec:
             k = sec["kpis"]
             if not isinstance(k, list) or not 1 <= len(k) <= 4 or any(

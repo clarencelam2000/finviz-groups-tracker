@@ -104,7 +104,6 @@ def test_basket_index_and_group_measures():
 def test_group_rank_change_counts_climbers():
     # Two groups: "late" is flat then rallies, "early" rallies then goes flat. Once "late"
     # overtakes on 20-session return, its rank improves (positive change) and "early" falls.
-    n = 60
     early = np.r_[100 + 2.0 * np.arange(30), np.full(30, 158.0)]
     late = np.r_[np.full(30, 100.0), 100 + 3.0 * np.arange(30)]
     C = _panel({"e": early, "l": late})

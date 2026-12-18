@@ -217,6 +217,7 @@ Every code change to `scripts/` must include a corresponding test change in `tes
 | New CSV read/write path | Test with `io.StringIO` or `pytest`'s `tmp_path` — no real filesystem I/O |
 | Bug fix | Add a test that would have caught the bug before the fix |
 | Dashboard-only change | No test required; note it explicitly in the commit message |
+| Research study / backtest | Tests for the pure helpers (binning, rule sets, EV notes); plus the REPLICATION checklist in `knowledge/alpha-study-working-agreement.md` rule 13: script committed, Rerun block with a check figure, subagent model + prompt noted, gaps listed |
 
 ### Test infrastructure
 - Runner: `pytest` (in `requirements-dev.txt`)

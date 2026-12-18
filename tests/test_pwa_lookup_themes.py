@@ -77,3 +77,15 @@ def test_open_limit_matches_theme_breadth_max_shared():
     assert pwa == shared
     part = int(re.search(r"const PART_THEME_MAX_SHARED = (\d+);", html).group(1))
     assert part == shared
+    home = int(re.search(r"^THEME_HOME_N\s*=\s*(\d+)", py, re.M).group(1))
+    assert int(re.search(r"const PART_THEME_HOME_N = (\d+);", html).group(1)) == home
+
+
+def test_member_lists_decide_counted_themes():
+    # THEME-HOME: a stock in 5 themes counts only where the breadth file's member list has it.
+    themes = {f"T{i}": ["NVDA"] for i in range(5)}
+    part = {"dates": ["2026-12-17"], "baskets": {"T0": {"n": 9, "b21": [50.0], "m": ["NVDA"]},
+                                                  "T1": {"n": 9, "b21": [40.0], "m": ["AMD"]}}}
+    rows = {r["theme"]: r["counted"] for r in _run(themes, part, "NVDA")}
+    assert rows["T0"] is True and rows["T1"] is False
+    assert rows["T2"] is False  # no breadth row → old rule (5 > 3 themes → not counted)
