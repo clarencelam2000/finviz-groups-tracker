@@ -22,15 +22,17 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const [thr, eps, last, lastIdx, first] = eval(
+const [thr, eps, last, lastIdx, first, size, cov] = eval(
     grab('const PART_THRUST_LO', '    // Thresholds for the Rotation view')
   + grab('function partThrustIdx', '    async function loadParticipation')
-  + ';[partThrustIdx, partEpisodes, partLast, partLastIdx, partThrustFirst]');
+  + ';[partThrustIdx, partEpisodes, partLast, partLastIdx, partThrustFirst, partSize, partCoverage]');
 const inp = JSON.parse(process.argv[2]);
 const out = {};
 for (const [k, v] of Object.entries(inp.thrust || {})) out[k] = thr(v);
 if (inp.data) out.episodes = inp.min === undefined ? eps(inp.data).episodes : eps(inp.data, inp.min).episodes;
 if (inp.first) out.first = first(inp.first.data, inp.first.date, inp.first.min);
+if (inp.size) out.size = inp.size.map(size);
+if (inp.cov) out.cov = cov(inp.cov);
 out.last = last([1, null, 3, null]);
 out.lastNone = last([null]);
 out.lastIdx = lastIdx([1, null, 3, null]);
@@ -151,3 +153,18 @@ def test_thrust_first_for_themes_uses_window_and_min():
     out8 = _run({"first": {"data": data, "date": dates[31], "min": 8}})
     assert out8["first"] == ["Early", "Thin"]
     assert _run({"first": {"data": {"dates": [], "baskets": {}}, "date": dates[0], "min": 8}})["first"] == []
+
+
+def test_part_size_uses_steady_count_and_coverage_flags_thin_read():
+    # BREADTH-NULL-LAST: 12/17 priced 29 of Aerospace's 40 names; the filter keeps 40.
+    out = _run({"size": [{"n": 29, "nn": [40, 40, 40, 29]}, {"n": 12}, {"n": 5, "nn": [None, 5]}],
+                "cov": {"dates": ["a", "b"], "baskets": {"X": {"nn": [40, 29]}, "Y": {"nn": [20, 18]}}}})
+    assert out["size"] == [40, 12, 5]
+    assert out["cov"] == {"last": 47, "prev": 60, "share": 47 / 60}
+
+
+def test_broad_thrust_eligibility_survives_a_thin_last_session():
+    dates = _dates(30)
+    up = [20.0] * 20 + [80.0] * 10
+    base = {"dates": dates, "baskets": {f"G{i}": {"n": 10, "nn": [40] * 29 + [10], "b21": up} for i in range(4)}}
+    assert len(_run({"data": base, "min": 35})["episodes"]) == 1

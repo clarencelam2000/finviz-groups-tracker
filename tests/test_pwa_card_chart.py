@@ -185,7 +185,7 @@ def test_radar_flip_order_follows_the_chip_sections():
 def test_chart_flip_radar_facts_are_plain_values():
     d = _radar()
     big = _js("(d) => chartFlipRadarFacts(radarName(d, 'BIG'))", d)
-    assert "RS 95" in big and "TT 8/8" in big and "(3d)" in big and "52w high" in big
+    assert "RS 95" in big and "Template 8/8" in big and "(3d)" in big and "52w high" in big
     assert "Leading" in big and "$800.0M/day" in big and "⚡" in big and "★" in big
     small = _js("(d) => chartFlipRadarFacts(radarName(d, 'SMALL'))", d)
     assert "5.3% off high" in small and "(" not in small
