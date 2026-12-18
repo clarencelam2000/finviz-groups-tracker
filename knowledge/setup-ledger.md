@@ -106,6 +106,14 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 77 | Same as 76, breakeven stop at +1R | any U&R | 9 & 21 rising | ≤ 1 ATR | 21EMA → 50SMA at +5R, BE at 1R | both | 429 | +3.81 | 18.4 | — | — | — | +8.52 / +1.67 | [f] |
 | 78 | Top 30 RS, checklist 6 of 6, independent entries | any U&R | 9 & 21 rising | ≤ 1 ATR | 21EMA → 50SMA at +5R | both | 577 | +3.69 | 21.5 | 21.6 | −1.21 | 9.0% | +8.33 / +1.51 | [f] |
 | 79 | Beam-search rules, walk-forward 2021–26 (each year's rule trained on earlier years; plain 6/6 same years +1.58R on 428) | any U&R | 9 & 21 rising | ≤ 1 ATR | per rule | both | 270 | −0.19 | — | — | — | — | — | [f] |
+| 80 | Top 10 groups by g_ext21 (group 21EMA extension) | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 55,913 | +0.174 | 17.1 | 6.72 | -1.18 | 3.11% | +0.017 / +0.284 | analyze_group_ev.py s11 |
+| 81 | Top 10 groups by g_ext21 | U&R (any line) | — | none | 21EMA close | SPY > 50SMA, 21EMA rising | 55,917 | +0.058 | 19.6 | 4.99 | -1.15 | 2.63% | -0.056 / +0.137 | analyze_group_ev.py s11 |
+| 82 | Top 20 groups by g_ext21 | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 127,195 | +0.124 | 17.4 | 6.28 | -1.18 | 2.88% | -0.013 / +0.222 | analyze_group_ev.py s11 |
+| 83 | g_ext21 top fifth | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 189,722 | +0.115 | 17.9 | 6.01 | -1.17 | 2.87% | -0.004 / +0.203 | analyze_group_ev.py s11 |
+| 84 | g_ext21 bottom fifth | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 200,282 | -0.028 | 25.4 | 2.85 | -1.01 | 1.65% | -0.004 / -0.050 | analyze_group_ev.py s11 |
+| 85 | Any group (baseline for 80–84) | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 1,133,149 | +0.032 | 21.1 | 4.22 | -1.09 | 2.26% | +0.034 / +0.030 | analyze_group_ev.py s11 |
+| 86 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | **close < 20SMA until +5R, then < 50SMA** (engine version, TOP-RS-EXIT-SWITCH) | both | 429 | +4.80 | 27.3 | 20.6 | −1.10 | 11.0% | +11.23 / +1.88 | r5_exit20.py |
+| 87 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 20SMA | both | 429 | +2.47 | 31.2 | 10.3 | −1.10 | 10.5% | +4.27 / +1.66 | r5_exit20.py |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

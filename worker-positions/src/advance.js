@@ -40,6 +40,13 @@ export const ENGINE_CONFIG = Object.freeze({
   // Used per position via meta.config (Top RS preset, ENGINE-20SMA-TAIL, owner 2026-12-17). Pairs with
   // TWO_CLOSE_EXIT=999 (never fires). Mirrored by ENGINE_PRE_WIDEN_TRAIL in analyze_r_expectancy.py.
   PRE_WIDEN_TRAIL: "20ma",
+  // EXIT_SWITCH_R (TOP-RS-EXIT-SWITCH, owner 2026-12-18): null = off (byte-identical behaviour). A
+  // number k makes the close-below hard exit use the 20SMA until the trade's peak intraday-HIGH R
+  // (positions.peak_r, advance() keeps it) has reached k, then the 50SMA — replacing HARD_EXIT_BASIS
+  // for that position (reasons close_below_20ma / close_below_50ma). The bar whose high reaches k
+  // flips the line on the SAME bar. Used per position via meta.config (PWA TOP_RS_SWITCH_PRESET,
+  // k = 5). Mirrored by ENGINE_EXIT_SWITCH_R in analyze_r_expectancy.py.
+  EXIT_SWITCH_R: null,
   // First WHOLE ATR-extension-from-50MA level that triggers a scale-out trim (7,8,9,...).
   TRIM_START_ATR: 7,
   // Fraction of REMAINING quantity trimmed at each newly-crossed whole ATR level. Trimming the
@@ -193,10 +200,19 @@ export function advance(pos, bar, cfg = ENGINE_CONFIG) {
     return signalExit(next, bar, exitPrice, gap ? "gap_down_below_stop" : "stop_hit");
   }
 
+  // peak_r: highest intraday-high R seen (monotonic; engine state for EXIT_SWITCH_R). Updated after
+  // the stop check, so a stopped-out bar never counts, matching the study's switch_exit ordering.
+  const highR = rMultiple(next, bar.high);
+  if (isNum(highR)) next.peak_r = isNum(next.peak_r) ? Math.max(next.peak_r, highR) : highR;
+
   // (b) Hard exit — two DISTINCT reasons, reported separately (§6 split of the old bundled hard_exit).
-  const hardBasisLevel = cfg.HARD_EXIT_BASIS === "20ma" ? bar.sma20 : bar.sma50;
+  // EXIT_SWITCH_R (numeric) overrides HARD_EXIT_BASIS: 20ma until peak_r >= k, then 50ma.
+  const hardBasis = isNum(cfg.EXIT_SWITCH_R)
+    ? (isNum(next.peak_r) && next.peak_r >= cfg.EXIT_SWITCH_R ? "50ma" : "20ma")
+    : cfg.HARD_EXIT_BASIS;
+  const hardBasisLevel = hardBasis === "20ma" ? bar.sma20 : bar.sma50;
   if (isNum(hardBasisLevel) && bar.close < hardBasisLevel) {
-    const reason = cfg.HARD_EXIT_BASIS === "20ma" ? "close_below_20ma" : "close_below_50ma";
+    const reason = hardBasis === "20ma" ? "close_below_20ma" : "close_below_50ma";
     return signalExit(next, bar, bar.close, reason);
   }
   if (severeBreakdown(bar, cfg)) {

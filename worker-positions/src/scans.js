@@ -1,5 +1,5 @@
 // Saved Leaders scans + nightly scan alerts (SCAN-ALERTS, owner yes 2026-12-17).
-// Design: planning/scan-alerts.md. Table: migrations/0008_saved_scans.sql.
+// Design: planning/scan-alerts.md. Table: migrations/0009_saved_scans.sql.
 //
 // Two callers:
 //  - The PWA (owner bearer): GET /scans, PUT /scans/:id, DELETE /scans/:id. Per-id writes merged by

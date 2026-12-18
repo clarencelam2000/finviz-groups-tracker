@@ -152,7 +152,8 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   `pct_above_10sma` = % above SMA(10).
 - **Themes (THEME-BREADTH-THEMES):** the same columns for Finviz themes (`basket_type`
   `theme`, members in `theme_members.json`, PWA file `breadth_recent_theme.json`). A stock in
-  more than `THEME_MAX_SHARED` (3) themes is dropped from all of them before computing.
+  more than `THEME_MAX_SHARED` (3) themes counts only in its `THEME_HOME_N` (2) home themes, the ones
+  most of its Finviz sub-themes point to (THEME-HOME, 2026-12-18; before, it was dropped from all of them).
 - **Thrust / broad thrust:** computed in the PWA (`PART_*` constants), never stored. Research:
   `knowledge/theme-breadth-overheat-2026-12.md`.
 - **User one-liner:** "How many of an industry's biggest stocks are trading above their 21-day
@@ -184,6 +185,16 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Limits:** today's member lists for the whole window (survivorship); equal-weight, so it reads
   the typical stock, not the cap-weighted group Finviz reports.
 - **User one-liner:** "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes."
+
+## Group detail (GROUP-DETAIL, 2026-12-18)
+- **Source:** computed in the PWA from `radar_recent.json` (basket `idx`, counts, name facts) and
+  `breadth_recent*.json` (`groupDetailModel()`, `groupDetailMembers()`, `GD_*` constants). Never stored.
+- **Chart:** basket return since the view's first session; rank by 21-session `idx` return
+  (`GD_RANK_WIN`); % above 21EMA (10SMA dotted), thrust / broad-thrust marks from `PART_*`.
+- **Stocks:** today's radar name rows split by close vs 21EMA, sorted by RS rating; "near" =
+  |close − 21EMA| ≤ `GD_NEAR_MA_ATR` (0.5) ATR.
+- **Heat maps:** Participation = % above 21EMA per session; Ranks = rank scaled to 0–100.
+- **User one-liner:** "Tap a Participation or Ranks row: the group's return, rank and % above 21EMA on one chart, and which of its stocks sit above or below the 21EMA."
 
 ## Closest ETFs (BASKET-ETF, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` → DERIVED `data/themes/basket_etfs.json` (rebuilt each
@@ -843,7 +854,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   themes (`invertThemeMembers` / `stockThemes` / `lookupThemesHtml` in `docs/index.html`); % above the
   21EMA from `breadth_recent_theme.json` (last non-null `b21`).
 - **Display:** smallest theme first; ≤ `LOOKUP_THEMES_OPEN` (3) open, more behind "In N Finviz themes".
-  3 = `THEME_MAX_SHARED` in `scripts/theme_breadth.py` (stocks in 4+ themes are dropped from theme breadth).
+  3 = `THEME_MAX_SHARED` in `scripts/theme_breadth.py` (a stock in 4+ themes counts only in its 2 home themes, marked ★ on Lookup).
 - **User one-liner:** "The Finviz themes this stock belongs to, and what share of each theme's stocks is above its 21EMA today."
 
 ## ⚡ wave chip on Picks (THEME-RADAR-PICKS, 2026-12-14, client-side)

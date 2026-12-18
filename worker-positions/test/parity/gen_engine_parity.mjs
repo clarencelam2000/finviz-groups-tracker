@@ -17,6 +17,7 @@ import { foldEngine } from "./fold.mjs";
 const PARITY_SEED = 20261210;
 const PARITY_CASES = 240;
 const PARITY_KNOB_CASES = 240;  // extra cases run with meta.config knob overrides
+const PARITY_SWITCH_CASES = 240;  // TOP-RS-EXIT-SWITCH: EXIT_SWITCH_R cases (appended last)
 const HISTORY_BARS = 60;   // bars before entry, so SMA50/ATR exist at entry (some cases cut this)
 const MAX_HOLD_BARS = 40;  // bars after the entry session
 
@@ -106,6 +107,23 @@ function main() {
     const c = makeCase(rnd, `knob_${String(i).padStart(3, "0")}`);
     if (c.stop >= c.fill) continue;
     c.config = KNOB_CONFIGS[i % KNOB_CONFIGS.length];
+    cases.push(record(c));
+  }
+  // Exit-switch cases (TOP-RS-EXIT-SWITCH): 20SMA close until peak high-R >= k, then 50SMA. k = 1/2 so
+  // the flip happens on the short random paths; the last config is the PWA's TOP_RS_SWITCH_PRESET (k 5).
+  const SWITCH_CONFIGS = [
+    { EXIT_SWITCH_R: 1 },
+    { EXIT_SWITCH_R: 2 },
+    { EXIT_SWITCH_R: 5 },
+    { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999,
+      TRIM_START_ATR: 999, SEVERE_BREAKDOWN_ATR: 999, EXIT_SWITCH_R: 2 },
+    { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999,
+      TRIM_START_ATR: 999, SEVERE_BREAKDOWN_ATR: 999, EXIT_SWITCH_R: 5 },
+  ];
+  for (let i = 0; i < PARITY_SWITCH_CASES; i++) {
+    const c = makeCase(rnd, `switch_${String(i).padStart(3, "0")}`);
+    if (c.stop >= c.fill) continue;
+    c.config = SWITCH_CONFIGS[i % SWITCH_CONFIGS.length];
     cases.push(record(c));
   }
   writeOut(cases);

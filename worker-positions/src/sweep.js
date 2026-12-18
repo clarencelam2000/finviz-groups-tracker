@@ -258,7 +258,8 @@ export async function persistAdvance(db, { trade_id, user_id, expectedLastAdvanc
     );
   }
 
-  // (b) The CAS UPDATE, LAST. Deliberately narrow: only the columns advance() can actually change.
+  // (b) The CAS UPDATE, LAST. Deliberately narrow: only the columns advance() can actually change
+  // (peak_r = EXIT_SWITCH_R engine state, TOP-RS-EXIT-SWITCH; transitions never write it).
   // meta, exit_price, closed_at, and confirmation_status are NEVER written here — advance() never
   // touches them (they're owned by the user-driven transitions in advance.js: confirmExit,
   // stillHolding, correctExit, reopen), and narrowing the UPDATE's column list is what keeps a
@@ -269,7 +270,8 @@ export async function persistAdvance(db, { trade_id, user_id, expectedLastAdvanc
         `UPDATE positions SET
            state = ?, expected_exit_price = ?, exit_signal_date = ?, exit_reason = ?,
            profit_floor = ?, current_stop = ?, trail_basis = ?, remaining_qty = ?,
-           caution_flag = ?, highest_trim_atr = ?, days_to_earnings = ?, last_advanced_date = ?
+           caution_flag = ?, highest_trim_atr = ?, days_to_earnings = ?, last_advanced_date = ?,
+           peak_r = ?
          WHERE trade_id = ? AND last_advanced_date IS ?`
       )
       .bind(
@@ -285,6 +287,7 @@ export async function persistAdvance(db, { trade_id, user_id, expectedLastAdvanc
         position.highest_trim_atr,
         position.days_to_earnings,
         position.last_advanced_date,
+        position.peak_r ?? null,
         trade_id,
         expectedLastAdvancedDate
       )

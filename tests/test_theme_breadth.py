@@ -182,7 +182,7 @@ def test_recent_payload_wide_layout():
     ])
     p = tb.recent_payload(df, sessions=2, generated_at="t")
     assert p["dates"] == ["2026-12-08", "2026-12-09"]
-    assert p["baskets"]["A"] == {"n": 10, "b10": [10.0, 30.0], "b21": [20.0, 40.0]}
+    assert p["baskets"]["A"] == {"n": 10, "nn": [9, 10], "b10": [10.0, 30.0], "b21": [20.0, 40.0]}
     assert p["baskets"]["B"]["b21"] == [None, 60.0]
     assert "Z" not in p["baskets"]
     assert tb.recent_payload(df, sessions=1)["dates"] == ["2026-12-09"]
@@ -309,3 +309,91 @@ def test_page_fetcher_persistent_429_blocks_run_without_browser(monkeypatch):
     assert f.mode == "blocked"
     with pytest.raises(RuntimeError, match="unreachable"):
         f.get("https://finviz.com/screener")
+
+
+def test_spark_null_last_close_filled_from_fullday_price():
+    d = {"timestamp": [1797345000, 1797431400], "close": [10.0, None], "fulldayPrice": 11.5}
+    assert tb.spark_closes_filled(d) == [10.0, 11.5]
+    out = tb.closes_from_spark({"AAA": d})
+    assert out["AAA"].iloc[-1] == 11.5 and len(out["AAA"]) == 2
+    # a null in the middle stays null (dropped by _series); no fullday price -> unchanged
+    assert tb.spark_closes_filled({"close": [None, 2.0], "fulldayPrice": 3}) == [None, 2.0]
+    assert tb.spark_closes_filled({"close": [1.0, None]}) == [1.0, None]
+    assert tb.spark_closes_filled({"close": [1.0, None], "fulldayPrice": 0}) == [1.0, None]
+
+
+def test_keep_fuller_rows_blocks_partial_rewrite():
+    old = pd.DataFrame([
+        {"date": "2026-12-17", "basket_type": "industry", "basket": "A", "pct_above_10sma": 50,
+         "pct_above_21ema": 60, "n": 40},
+        {"date": "2026-12-17", "basket_type": "industry", "basket": "B", "pct_above_10sma": 50,
+         "pct_above_21ema": 60, "n": 20},
+    ])
+    new = [
+        {"date": "2026-12-17", "basket_type": "industry", "basket": "A", "pct_above_10sma": 1,
+         "pct_above_21ema": 1, "n": 29},          # 29 < 0.9 * 40 -> keep stored
+        {"date": "2026-12-17", "basket_type": "industry", "basket": "B", "pct_above_10sma": 1,
+         "pct_above_21ema": 1, "n": 19},          # 19 >= 18 -> rewrite
+        {"date": "2026-12-18", "basket_type": "industry", "basket": "A", "pct_above_10sma": 1,
+         "pct_above_21ema": 1, "n": 10},          # new session -> always written
+    ]
+    kept, dropped = tb.keep_fuller_rows(old, new)
+    assert dropped == 1
+    assert [(r["date"], r["basket"]) for r in kept] == [("2026-12-17", "B"), ("2026-12-18", "A")]
+    assert tb.keep_fuller_rows(old, new, share=0)[1] == 0
+    assert tb.keep_fuller_rows(pd.DataFrame(columns=tb.BREADTH_COLUMNS), new)[1] == 0
+
+
+def test_theme_baskets_keeps_widely_shared_names_in_their_home_themes():
+    # X sits in 4 themes (> THEME_MAX_SHARED 3); its sub-themes point at Cyber (2 votes) and Cloud (1).
+    themes = {"Cyber": ["X", "c1", "c2"], "Cloud": ["X", "d1"], "AI": ["X", "a1"], "Big": ["X", "b1", "b2", "b3"]}
+    subs = {"Cyber - Endpoint": ["X", "c1"], "Cyber - Network": ["X", "c2"], "Cloud - Infra": ["X", "d1"],
+            "AI - Chips": ["a1"]}
+    out = tb.theme_baskets(themes, subs, max_shared=3, home_n=2)
+    assert out["Cyber"] == ["X", "c1", "c2"] and out["Cloud"] == ["X", "d1"]
+    assert out["AI"] == ["a1"] and out["Big"] == ["b1", "b2", "b3"]
+    # A name in <= max_shared themes is never touched.
+    assert tb.theme_baskets({"A": ["y"], "B": ["y"]}, subs, max_shared=3, home_n=1) == {"A": ["y"], "B": ["y"]}
+
+
+def test_theme_baskets_falls_back_to_drop_rule():
+    themes = {k: ["X", k.lower()] for k in "ABCD"}
+    # No sub-theme file → old rule; no sub-theme vote for X → dropped too.
+    assert tb.theme_baskets(themes, None, max_shared=3) == tb.dedupe_themes(themes, 3)
+    assert tb.theme_baskets(themes, {"A - x": ["a"]}, max_shared=3)["A"] == ["a"]
+
+
+def test_theme_baskets_tie_goes_to_smaller_theme():
+    themes = {"Small": ["X", "s"], "Large": ["X", "l1", "l2", "l3"], "C": ["X"], "D": ["X"]}
+    subs = {"S1": ["X", "s"], "L1": ["X", "l1"]}
+    assert tb.theme_baskets(themes, subs, max_shared=3, home_n=1)["Small"] == ["X", "s"]
+    assert "X" not in tb.theme_baskets(themes, subs, max_shared=3, home_n=1)["Large"]
+
+
+def test_recent_payload_adds_per_session_n_and_members():
+    df = pd.DataFrame([
+        {"date": "2026-12-16", "basket_type": "theme", "basket": "T", "pct_above_10sma": 50.0, "pct_above_21ema": 40.0, "n": 20},
+        {"date": "2026-12-17", "basket_type": "theme", "basket": "T", "pct_above_10sma": 60.0, "pct_above_21ema": 45.0, "n": 12},
+    ])
+    out = tb.recent_payload(df, basket_type="theme", members={"T": ["a", "b"]})
+    b = out["baskets"]["T"]
+    assert b["n"] == 12 and b["nn"] == [20, 12] and b["m"] == ["a", "b"]
+    assert "m" not in tb.recent_payload(df, basket_type="theme")["baskets"]["T"]
+
+
+def test_keep_fuller_rows_lets_a_member_refresh_shrink_a_basket():
+    old = pd.DataFrame([{"date": "2026-12-17", "basket_type": "industry", "basket": "A",
+                         "pct_above_10sma": 50.0, "pct_above_21ema": 50.0, "n": 12}])
+    new = [{"date": "2026-12-17", "basket_type": "industry", "basket": "A",
+            "pct_above_10sma": 40.0, "pct_above_21ema": 40.0, "n": 9}]
+    assert tb.keep_fuller_rows(old, new)[1] == 1
+    kept, dropped = tb.keep_fuller_rows(old, new, skip_types={"industry"})
+    assert dropped == 0 and kept == new
+
+
+def test_written_today_only_for_a_fresh_member_file():
+    from datetime import date as _d
+    today = _d(2026, 12, 18)
+    assert tb.written_today({"fetched": "2026-12-18"}, today)
+    assert not tb.written_today({"fetched": "2026-12-11"}, today)  # blocked → old file
+    assert not tb.written_today(None, today)

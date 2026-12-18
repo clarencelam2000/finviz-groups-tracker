@@ -66,6 +66,8 @@ ledger; same-date re-runs are no-ops via the `last_advanced_date` guard.
 
 **`PRE_WIDEN_TRAIL` (ENGINE-20SMA-TAIL, owner 2026-12-17):** `"20ma"` (default, unchanged) or `"none"` (no 20SMA trail before the 50MA trail applies; stop = max(stop, breakeven floor)). Used only per position via `meta.config`, with `TWO_CLOSE_EXIT: 999` (an `isNum` value, never reached), as the PWA's Top RS preset (`TOP_RS_ENGINE_PRESET` in `docs/index.html`). `meta.config` passes through `validateCreatePayload` untouched. Parity fixture cases carry a `config` field.
 
+**`EXIT_SWITCH_R` (TOP-RS-EXIT-SWITCH, owner 2026-12-18):** `null` (default, off) or k. advance() keeps `peak_r` (max intraday-high R, new column `positions.peak_r`, migration `0008_peak_r.sql`; updated after the stop-hit check so a stopped-out bar never counts, always on, NULL until first advance; `sweep.js persistAdvance` writes it, transitions never do). With k set the close-below hard exit uses the 20SMA until `peak_r >= k` (the bar's own high counts, same-bar flip), then the 50SMA, replacing `HARD_EXIT_BASIS`. The PWA's `TOP_RS_SWITCH_PRESET` (k = 5, no trail/breakeven/trims) reproduces `knowledge/picks-sources/r5_exit20.py` `switch_exit`. Migration must be applied to prod D1 before deploying the worker (the sweep UPDATE now names `peak_r`).
+
 Config constants (`ENGINE_CONFIG`) are triple-documented: in-code comments here, the README §
 Configurable parameters › Engine constants table, and this file. To change a default, edit
 `ENGINE_CONFIG` — nothing reads the raw values directly.
@@ -382,7 +384,7 @@ Four things to internalize before editing this file:
 
 ## Saved scans and scan alerts: `src/scans.js` (SCAN-ALERTS, 2026-12-17)
 
-Table `saved_scans` (migration 0008, owner yes 2026-12-17). The PWA keeps saved Leaders scans on the
+Table `saved_scans` (migration 0009, owner yes 2026-12-17). The PWA keeps saved Leaders scans on the
 device; it copies a scan here (`PUT /scans/:id`) when the owner turns its bell on or off, and
 tombstones it on delete. The nightly evaluator (`scripts/scan_alerts.js`, step in
 `theme_breadth.yml`) runs the PWA's own screen code on the fresh radar file and posts each alerting

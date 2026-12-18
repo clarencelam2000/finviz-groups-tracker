@@ -43,7 +43,7 @@ cap-weight is a real difference, so our ranks are "the typical stock", not Finvi
 ## Limits (say these when reading the ranks)
 
 - Today's member lists for the whole window (survivorship, as for breadth and radar).
-- Stocks in 4+ themes are removed from theme baskets (`THEME_MAX_SHARED`).
+- Stocks in 4+ themes count only in their 2 home themes (`THEME_MAX_SHARED`, `THEME_HOME_N`; THEME-HOME 2026-12-18; before, they were removed).
 - Per-name radar flags (⚡/★) can still fire on a split artifact for that one name; the index
   can't. Not fixed here (one name's count, not a basket's direction). Tracked: RADAR-BAD-BARS.
 

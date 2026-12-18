@@ -71,6 +71,12 @@ MEMBERS_JSON = THEMES_DIR / "industry_members.json"
 # raw lists stay reusable if the cutoff changes.
 THEME_MEMBERS_JSON = THEMES_DIR / "theme_members.json"
 RECENT_THEME_JSON = THEMES_DIR / "breadth_recent_theme.json"
+# THEME-HOME (2026-12-18): Finviz sub-theme member lists (268, all subsets of a parent theme),
+# used only to pick a widely shared stock's home themes (theme_baskets). Static snapshot of
+# knowledge/theme-breadth/finviz_themes_2026-12-10.json; refresh with
+# knowledge/theme-breadth/fetch_finviz_themes.py when Finviz reshuffles themes
+# (SPRINT THEME-HOME-REFRESH). A stock missing from it falls back to the old drop rule.
+THEME_SUBTHEMES_JSON = THEMES_DIR / "theme_subthemes.json"
 
 BREADTH_COLUMNS = ["date", "basket_type", "basket", "pct_above_10sma", "pct_above_21ema", "n"]
 BASKET_TYPE_INDUSTRY = "industry"
@@ -86,12 +92,19 @@ SCREENER_PAGE_SIZE = 20
 # THEME_SCREENER_URL — Finviz screener, one theme, every listed stock (no cap filter: the
 # research used the full theme lists), largest first.
 THEME_SCREENER_URL = "https://finviz.com/screener/stocks?v=111&f=theme_{value}&o=-marketcap&r={offset}"
-# THEME_MAX_SHARED — a stock is kept in a theme basket only if it sits in at most this many
-# Finviz themes. Finviz themes share mega-caps (AMZN in 21 of 41, GOOGL 20, MSFT 18, NVDA 17),
-# which makes theme indices near-copies. Research (knowledge/theme-breadth-overheat-2026-12.md):
-# dropping names in >= 4 themes (= keep <= 3) gave distinct baskets; the result held at 2-4 and
-# vanished at 5+. Owner-approved 2026-12-10. Lower = fewer, purer names per theme.
+# THEME_MAX_SHARED — a stock in at most this many Finviz themes is counted in all of them.
+# Finviz themes share mega-caps (AMZN in 21 of 41, GOOGL 20, MSFT 18, NVDA 17), which makes
+# theme indices near-copies, so a stock in MORE themes is counted only in its THEME_HOME_N home
+# themes (THEME-HOME, 2026-12-18; before that it was dropped from every theme, which left
+# Cybersecurity with 6 of Finviz's 20 names: CRWD, PANW, FTNT, ZS, OKTA, NET all removed).
+# Research: knowledge/theme-breadth-overheat-2026-12.md § Theme baskets revisited. Owner-approved
+# cutoff 2026-12-10. Lower = fewer, purer names per theme.
 THEME_MAX_SHARED = 3
+# THEME_HOME_N — how many home themes a stock in more than THEME_MAX_SHARED themes is counted
+# in: the themes its Finviz sub-themes point to most (ties → the smaller theme). 2 kept the theme
+# indices about as distinct as the old drop rule (avg pairwise corr 0.58 vs 0.55 over 2 years;
+# 3 gave 0.59 with 10 pairs above 0.9). Higher = bigger, more alike baskets.
+THEME_HOME_N = 2
 # THEME_MAX_PAGES — pagination safety cap per theme (largest theme had 88 names = 5 pages).
 THEME_MAX_PAGES = 10
 # MEMBER_MIN_CAP_M — members must be worth at least this many $ millions ($1B). Owner-approved
@@ -141,6 +154,11 @@ MIN_NAMES = 8
 # WRITE_SESSIONS — a daily run rewrites this many most recent sessions (self-heal for a
 # missed day or a late Yahoo correction).
 WRITE_SESSIONS = 5
+# BREADTH_KEEP_N_SHARE — a daily rewrite of a session already stored keeps the stored row when
+# the new row was priced on fewer than this share of the stored row's names (a partial Yahoo
+# read, BREADTH-NULL-LAST 2026-12-17). 0.9 lets a member or two drop (delisting) through; 0 turns
+# the guard off.
+BREADTH_KEEP_N_SHARE = 0.9
 # RECENT_SESSIONS — sessions kept in breadth_recent.json for the PWA (~6 months): enough
 # for its thrust (10-session) and broad-episode (5 + 21 + 30 day) look-backs.
 RECENT_SESSIONS = 130
@@ -245,6 +263,62 @@ def dedupe_themes(themes: dict[str, list[str]], max_shared=THEME_MAX_SHARED) -> 
         for t in set(tickers):
             count[t] = count.get(t, 0) + 1
     return {k: [t for t in v if count[t] <= max_shared] for k, v in themes.items()}
+
+
+def subtheme_parents(themes: dict[str, list[str]], subthemes: dict[str, list[str]]) -> dict[str, str]:
+    """PURE. Each sub-theme → the theme holding most of its tickers (ties → the smaller theme)."""
+    sets = {k: set(v) for k, v in themes.items()}
+    out = {}
+    for name, tickers in subthemes.items():
+        s = set(tickers)
+        # Most shared tickers, then the smaller theme, then (full tie) the name that sorts last.
+        best = max(sets, key=lambda t: (len(s & sets[t]), -len(sets[t]), t), default=None)
+        if best is not None and s & sets[best]:
+            out[name] = best
+    return out
+
+
+def theme_baskets(themes: dict[str, list[str]], subthemes: dict[str, list[str]] | None,
+                  max_shared=THEME_MAX_SHARED, home_n=THEME_HOME_N) -> dict[str, list[str]]:
+    """PURE. Theme baskets with each stock counted in at most max(max_shared, home_n) themes.
+
+    A stock in <= max_shared themes stays in all of them. A stock in more is kept only in its
+    home_n home themes: the ones its Finviz sub-themes point to most (a sub-theme counts for
+    the theme that holds most of its tickers), ties → the smaller theme. A stock with no
+    sub-theme vote, or no sub-theme file at all, is dropped from every theme (the old rule).
+    Order within each theme is kept.
+    """
+    if not subthemes:
+        return dedupe_themes(themes, max_shared)
+    count: dict[str, int] = {}
+    for tickers in themes.values():
+        for t in set(tickers):
+            count[t] = count.get(t, 0) + 1
+    sets = {k: set(v) for k, v in themes.items()}
+    parent = subtheme_parents(themes, subthemes)
+    votes: dict[str, dict[str, int]] = {}
+    for name, tickers in subthemes.items():
+        th = parent.get(name)
+        for t in set(tickers):
+            if th and t in sets[th]:
+                votes.setdefault(t, {})[th] = votes.setdefault(t, {}).get(th, 0) + 1
+    home: dict[str, set[str]] = {}
+    for t, n in count.items():
+        if n <= max_shared:
+            continue
+        v = votes.get(t, {})
+        ranked = sorted((th for th in v if v[th] > 0), key=lambda th: (-v[th], len(sets[th]), th))
+        home[t] = set(ranked[:home_n])
+    return {k: [t for t in v if count[t] <= max_shared or k in home.get(t, ())] for k, v in themes.items()}
+
+
+def load_subthemes(path: Path = THEME_SUBTHEMES_JSON) -> dict[str, list[str]] | None:
+    """The sub-theme lists ({label: tickers}), or None when the file is missing/unreadable."""
+    try:
+        return json.loads(path.read_text())["subthemes"]
+    except Exception:  # noqa: BLE001 — missing file → old drop rule, with a warning
+        print("::warning::theme_breadth: no sub-theme file; stocks in 4+ themes dropped")
+        return None
 
 
 # ── Finviz fetching (I/O) ───────────────────────────────────────────────────
@@ -380,12 +454,33 @@ def _series(timestamps, closes) -> pd.Series | None:
     return s if len(s) else None
 
 
+def spark_closes_filled(d: dict) -> list | None:
+    """The spark close list with a null FINAL close filled from `fulldayPrice` (BREADTH-NULL-LAST).
+
+    Yahoo leaves the last daily bar's close null for some names for hours after the close (the
+    same gap LAST-CLOSE-PY fixed for chart payloads). `_series` drops nulls, so those names fell
+    out of that session's count: on 2026-12-17 a later run priced 1,326 of 1,850 industry names
+    and Participation hid every industry below Min stocks. Only the last bar is filled, only when
+    `fulldayPrice` is a positive number. NOTE: `fulldayPrice` is Yahoo's latest price and can
+    include after-hours trade (MSFT 440.75 vs close 439.20 seen 2026-12-18), so a filled close
+    can be off by a few tenths of a percent; the next daily run rewrites the last
+    `WRITE_SESSIONS`, and the % above 21EMA rarely moves on that gap.
+    """
+    closes = d.get("close")
+    if not closes or closes[-1] is not None:
+        return closes
+    fill = d.get("fulldayPrice")
+    if isinstance(fill, (int, float)) and fill > 0:
+        return list(closes[:-1]) + [float(fill)]
+    return closes
+
+
 def closes_from_spark(payload: dict) -> dict[str, pd.Series]:
     """Spark payload → {symbol: close series indexed by ET session date}."""
     out = {}
     for sym, d in (payload or {}).items():
         if isinstance(d, dict):
-            s = _series(d.get("timestamp"), d.get("close"))
+            s = _series(d.get("timestamp"), spark_closes_filled(d))
             if s is not None:
                 out[sym] = s
     return out
@@ -500,6 +595,36 @@ def read_breadth(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, dtype={"date": str, "basket_type": str, "basket": str})
 
 
+def written_today(members: dict | None, today: date) -> bool:
+    """PURE. True when a member file was fetched today. A blocked refresh hands back the old
+    file (older `fetched`), so keep_fuller_rows must stay on for that basket type."""
+    return bool(members) and members.get("fetched") == today.isoformat()
+
+
+def keep_fuller_rows(old: pd.DataFrame, new_rows: list[dict],
+                     share=BREADTH_KEEP_N_SHARE, skip_types=()) -> tuple[list[dict], int]:
+    """Drop new rows that would replace a stored row priced on far fewer names (BREADTH-NULL-LAST).
+
+    A rewrite of a session already in breadth.csv is kept only when its `n` is at least `share`
+    × the stored `n`; otherwise the stored row stays. New sessions always write. Rows of a
+    `basket_type` in `skip_types` always write: the member list changed this run, so a smaller n
+    is real (a basket that lost names), not a thin read. Returns the kept rows and how many were
+    dropped.
+    """
+    if len(old) == 0 or not new_rows:
+        return list(new_rows), 0
+    stored = {(r.date, r.basket_type, r.basket): r.n for r in old.itertuples(index=False)}
+    kept, dropped = [], 0
+    for r in new_rows:
+        prev = stored.get((r["date"], r["basket_type"], r["basket"]))
+        if (r["basket_type"] not in skip_types and prev is not None and pd.notna(prev)
+                and r["n"] < share * float(prev)):
+            dropped += 1
+            continue
+        kept.append(r)
+    return kept, dropped
+
+
 def upsert_breadth(path: Path, new_rows: list[dict]) -> pd.DataFrame:
     """Last-write-wins on (date, basket_type, basket); file sorted by date, type, basket."""
     old = read_breadth(path)
@@ -518,8 +643,14 @@ def upsert_breadth(path: Path, new_rows: list[dict]) -> pd.DataFrame:
 
 
 def recent_payload(df: pd.DataFrame, sessions=RECENT_SESSIONS, generated_at: str | None = None,
-                   basket_type=BASKET_TYPE_INDUSTRY) -> dict:
-    """Wide, compact view of the last `sessions` dates for the PWA."""
+                   basket_type=BASKET_TYPE_INDUSTRY, members: dict[str, list[str]] | None = None) -> dict:
+    """Wide, compact view of the last `sessions` dates for the PWA.
+
+    Per basket: `n` = names measured on its last session, `nn` = names measured per session
+    (BREADTH-NULL-LAST: the PWA's Min stocks filter reads the steady size, so one thin
+    session can't hide a group), `b10`/`b21`, and with `members` the counted tickers `m`
+    (THEME-HOME: which themes count a stock, for Lookup).
+    """
     df = df[df.basket_type == basket_type]
     dates = sorted(df.date.unique())[-sessions:]
     df = df[df.date.isin(dates)]
@@ -528,11 +659,15 @@ def recent_payload(df: pd.DataFrame, sessions=RECENT_SESSIONS, generated_at: str
     for name, g in df.groupby("basket"):
         b10 = [None] * len(dates)
         b21 = [None] * len(dates)
-        for d, x10, x21 in zip(g.date, g.pct_above_10sma, g.pct_above_21ema):
+        nn = [None] * len(dates)
+        for d, x10, x21, n in zip(g.date, g.pct_above_10sma, g.pct_above_21ema, g.n):
             b10[idx[d]] = None if pd.isna(x10) else float(x10)
             b21[idx[d]] = None if pd.isna(x21) else float(x21)
+            nn[idx[d]] = None if pd.isna(n) else int(n)
         last = g.sort_values("date").iloc[-1]
-        baskets[name] = {"n": int(last.n), "b10": b10, "b21": b21}
+        baskets[name] = {"n": int(last.n), "nn": nn, "b10": b10, "b21": b21}
+        if members is not None and name in members:
+            baskets[name]["m"] = list(members[name])
     return {"schema": 1, "generated_at": generated_at, "basket_type": basket_type,
             "dates": list(dates), "baskets": baskets}
 
@@ -590,7 +725,7 @@ def refresh_theme_members(path: Path, today: date) -> dict | None:
             if label in old.get("themes", {}):
                 themes[label] = old["themes"][label]
     members = {"fetched": today.isoformat(), "source": THEME_SCREENER_URL.split("&r=")[0],
-               "rule": "raw lists; names in more than THEME_MAX_SHARED themes are dropped at compute time",
+               "rule": "raw lists; a name in more than THEME_MAX_SHARED themes is counted only in its THEME_HOME_N home themes at compute time",
                "fetch_mode": fetcher.mode, "themes": dict(sorted(themes.items()))}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(members, indent=1) + "\n")
@@ -616,12 +751,15 @@ def main(argv=None) -> int:
 
     now = _now_et()
     refreshed_industries = False
+    refreshed_types: set[str] = set()   # member file rewritten this run → keep_fuller_rows skips it
     baskets: dict[str, dict[str, list[str]]] = {}
     if BASKET_TYPE_INDUSTRY in types:
         members = _load_json(MEMBERS_JSON)
         if (args.refresh_members or members_stale(members, now.date())) and not args.dry_run:
             members = refresh_members(MEMBERS_JSON, now.date())
             refreshed_industries = True
+            if written_today(members, now.date()):  # a blocked refresh returns the old file
+                refreshed_types.add(BASKET_TYPE_INDUSTRY)
         if members and members.get("industries"):
             baskets[BASKET_TYPE_INDUSTRY] = members["industries"]
         else:
@@ -634,8 +772,10 @@ def main(argv=None) -> int:
         # HTTP 429 from Finviz): if industries just refreshed, themes wait for the next run.
         if (args.refresh_members or (not fresh_enough and not refreshed_industries)) and not args.dry_run:
             theme_members = refresh_theme_members(THEME_MEMBERS_JSON, now.date())
+            if written_today(theme_members, now.date()):
+                refreshed_types.add(BASKET_TYPE_THEME)
         if theme_members and theme_members.get("themes"):
-            baskets[BASKET_TYPE_THEME] = dedupe_themes(theme_members["themes"])
+            baskets[BASKET_TYPE_THEME] = theme_baskets(theme_members["themes"], load_subthemes())
         else:
             print("::warning::theme_breadth: no theme member file; themes skipped")
     if not baskets:
@@ -675,11 +815,18 @@ def main(argv=None) -> int:
         for r in rows[-5:]:
             print(r)
         return 0
+    # A deliberate backfill (e.g. a basket rule change) rewrites history on purpose.
+    rows, dropped = (rows, 0) if args.backfill else keep_fuller_rows(
+        read_breadth(BREADTH_CSV), rows, skip_types=refreshed_types)
+    if dropped:
+        print(f"::warning::theme_breadth: kept the stored row for {dropped} basket-sessions "
+              f"(new read priced under {BREADTH_KEEP_N_SHARE:.0%} of their names)")
     df = upsert_breadth(BREADTH_CSV, rows)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     for btype, path in ((BASKET_TYPE_INDUSTRY, RECENT_JSON), (BASKET_TYPE_THEME, RECENT_THEME_JSON)):
         if btype in baskets:
-            payload = recent_payload(df, generated_at=stamp, basket_type=btype)
+            payload = recent_payload(df, generated_at=stamp, basket_type=btype,
+                                     members=baskets[btype] if btype == BASKET_TYPE_THEME else None)
             path.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     print(f"breadth.csv: {len(df)} rows; latest {df.date.max() if len(df) else '-'}")
     return 0

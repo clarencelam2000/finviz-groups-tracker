@@ -37,7 +37,8 @@ const MIGRATIONS = [
   "../../migrations/0005_push_subscriptions.sql",
   "../../migrations/0006_ticker_quotes_source.sql",
   "../../migrations/0007_watchlist_removed.sql",
-  "../../migrations/0008_saved_scans.sql",
+  "../../migrations/0008_peak_r.sql",
+  "../../migrations/0009_saved_scans.sql",
 ];
 
 // The leading SQL keyword decides node:sqlite dispatch: SELECT reads (`.all()`), everything else

@@ -60,6 +60,7 @@ def test_engine_constants_mirror_engine_config():
     assert float(_js_config("SEVERE_BREAKDOWN_ATR")) == are.ENGINE_SEVERE_BREAKDOWN_ATR
     # Behaviors the port hardcodes rather than reading a constant for.
     assert _js_config("PRE_WIDEN_TRAIL") == are.ENGINE_PRE_WIDEN_TRAIL
+    assert _js_config("EXIT_SWITCH_R") == "null" and are.ENGINE_EXIT_SWITCH_R is None
     assert _js_config("BREAKEVEN_TRIGGER") == "high"
     assert _js_config("HARD_EXIT_BASIS") == "50ma"
     assert _js_config("WIDEN_TRAIL_BASIS") == "true"
@@ -80,3 +81,12 @@ def test_fixture_has_knob_cases_and_top_rs_preset_matches():
     assert both, "no fixture case runs the full Top RS preset"
     html = (ROOT / "docs/index.html").read_text()
     assert 'TOP_RS_ENGINE_PRESET = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" }' in html
+
+
+def test_fixture_has_exit_switch_cases_and_preset_matches():
+    sw = [c for c in FIXTURE["cases"] if c.get("config", {}).get("EXIT_SWITCH_R") is not None]
+    assert any(c["config"] == are.TOP_RS_SWITCH_PRESET for c in sw), "no case runs the full switch preset"
+    reasons = {c["expected"]["reason"] for c in sw}
+    assert {"close_below_20ma", "close_below_50ma"} <= reasons
+    html = (ROOT / "docs/index.html").read_text()
+    assert "TOP_RS_SWITCH_PRESET = { TWO_CLOSE_EXIT: 999" in html

@@ -24,4 +24,4 @@ CREATE TABLE IF NOT EXISTS saved_scans (
 );
 
 -- Applied OUT-OF-BAND like every prior migration — `wrangler deploy` does NOT run migrations:
---   wrangler d1 execute finviz-positions --remote --file migrations/0008_saved_scans.sql
+--   wrangler d1 execute finviz-positions --remote --file migrations/0009_saved_scans.sql

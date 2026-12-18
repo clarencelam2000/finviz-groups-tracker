@@ -25,7 +25,7 @@ const ecd = s.match(/const EARNINGS_CAUTION_DAYS\s*= [^;]+;/)[0];
 const rs = s.slice(s.indexOf('    function rsDvolFmt('), s.indexOf('    function rsDvolText('));
 const api = eval(ecd + grabFn('_pF') + grabFn('_pVolRaw') + grabFn('focusDollarVol') + grabFn('escapeHtml') + grabFn('pickRowGroup') + rs
   + s.slice(a, b) + s.slice(c, d)
-  + ';({topRsTiebreaks, marketTemplateChange, topRsChecks, topRsChipHtml, topRsChecklistBlockHtml, topRsIndustryCount, marketReminderHtml, websterShort, websterDetail, labInline, labToneHtml, labBarChartSvg, labSectionHtml, labHtml, labExamplesHtml})');
+  + ';({topRsTiebreaks, marketTemplateChange, topRsChecks, topRsChipHtml, topRsChecklistBlockHtml, topRsIndustryCount, marketReminderHtml, websterShort, websterDetail, labInline, labToneHtml, labBarChartSvg, labSectionHtml, labHtml, labExamplesHtml, labAddedLabel, labSectionsHtml})');
 console.log(JSON.stringify(api[fn](...args)));
 """
 
@@ -214,6 +214,20 @@ def test_lab_section_v2_pieces_and_schema1_compat():
     assert "1</td>" in old
     bad_id = _js("labSectionHtml", {"id": 'a"><script>', "title": "T"}, False)
     assert "<script" not in bad_id
+
+
+def test_lab_batches_and_added_dates():
+    # LAB-BATCH: a heading wherever `batch` changes, an "added Dec 18" chip per dated section.
+    assert _js("labAddedLabel", "2026-12-18") == "Dec 18"
+    assert _js("labAddedLabel", "") == "" and _js("labAddedLabel", "Dec 18") == ""
+    secs = [{"title": "A", "batch": "Old round", "added": "2026-12-17"},
+            {"title": "B", "batch": "Old round", "added": "2026-12-17"},
+            {"title": "C", "batch": "New <b>", "added": "2026-12-18"}]
+    h = _js("labSectionsHtml", secs)
+    assert h.count("lab-batch") == 2 and "added Dec 18" in h and "<b>" not in h
+    assert h.count("lab-added") == 3 and h.count(" open") == 1
+    plain = _js("labSectionsHtml", [{"title": "X"}])
+    assert "lab-batch" not in plain and "lab-added" not in plain
 
 
 # ── TOP-RS-TIEBREAKS ───────────────────────────────────────────────────────────────────────────

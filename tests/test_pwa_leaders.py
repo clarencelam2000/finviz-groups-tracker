@@ -24,12 +24,12 @@ _HARNESS = r"""
 const fs = require('fs');
 const s = fs.readFileSync(process.argv[1], 'utf8');
 const grab = (start, end) => { const i = s.indexOf(start); if (i < 0) throw new Error(start); const j = s.indexOf(end, i); if (j < 0) throw new Error(end); return s.slice(i, j); };
-const fns = eval('const LEADERS_MIN_NAMES = 5;' + grab('    const TT_CRITERIA = ', '    const LEADERS_TT_CHOICES')
+const fns = eval('const LEADERS_MIN_NAMES = 5; const LEADERS_HEAT_FULL_PCT = 50;' + grab('    const TT_CRITERIA = ', '    const LEADERS_TT_CHOICES')
   + grab('    function radarName(', '    // "How the theme unfolds"')
   + grab('    // ── SCREEN core', '    // ── end SCREEN core')
   + grab('    function leaderPass(', '    function loadLeadersPrefs(')
   + grab('    function leaderCriteriaCounts(', '    function leaderTemplateHtml(')
-  + ';({leaderPass, leaderSeriesKey, leaderGroups, leaderSort, leaderMarketSeries, radarMemberIndex, leaderCriteriaCounts, leaderMissed})');
+  + ';({leaderPass, leaderSeriesKey, leaderGroups, leaderSort, leaderMarketSeries, radarMemberIndex, leaderCriteriaCounts, leaderMissed, leaderHeatValues})');
 const [fn, args] = JSON.parse(process.argv[2]);
 console.log(JSON.stringify(fns[fn](...args)));
 """
@@ -241,3 +241,10 @@ def test_criteria_counts_and_missed_labels():
     missed = _run("leaderMissed", (1 << 6) - 1)          # first 6 met
     assert missed == ["Within 25% of the 52-week high", "RS rating 70+"]
     assert _run("leaderMissed", None) is None
+
+
+def test_leader_heat_values_scale_to_full_at_half_passing():
+    # HEAT-MORE: passing / members with a year of prices, 50%+ = full colour, gaps stay null.
+    out = _run("leaderHeatValues", [1, 5, None, 9, 2], [10, 10, 10, 10, 0], 4)
+    assert out == [100.0, None, 100.0, None]
+    assert _run("leaderHeatValues", [2], [10], 40) == [40.0]

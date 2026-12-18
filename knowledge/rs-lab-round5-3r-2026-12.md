@@ -76,3 +76,24 @@ smaller losing years.
   finds 2020 or crypto miners.
 - A search is only worth reporting after a walk-forward. Two searches (round 4, round 5) failed it;
   the hand-picked, explainable rules held.
+
+## 20SMA stand-in (TOP-RS-EXIT-SWITCH build, 2026-12-18)
+
+The positions engine reads Finviz's SMA20/SMA50 and has no 21EMA, so the shipped exit uses the
+20SMA. Same trades (6/6 + 2 tiebreaks, both-tape, independent entries, n 429):
+
+| Exit | R/trade | Win % | Halves | Ex-2020 | Worst year |
+|---|---|---|---|---|---|
+| 50SMA close | +4.86 | 22.8 | +11.62 / +1.79 | +1.46 | −0.96 |
+| 21EMA until +5R, then 50SMA | +4.89 | 24.9 | +11.66 / +1.82 | +1.49 | −0.66 |
+| **20SMA until +5R, then 50SMA** | +4.80 | 27.3 | +11.23 / +1.88 | +1.55 | −0.66 |
+| 20SMA close | +2.47 | 31.2 | +4.27 / +1.66 | +1.48 | −0.66 |
+
+The switch flips when the intraday high first reaches entry + 5R (stop checked first, same bar).
+Plain 6/6 (577): 20SMA→50SMA at +5R +3.64R vs 21EMA version +3.69R.
+
+Rerun: `cd <scratchpad with r4_trades.pkl and bars10y/> && PYTHONPATH=knowledge/picks-sources:scripts
+python3 knowledge/picks-sources/r5_exit20.py` (inputs built by `exits.py` then `r4_build.py`).
+Check figure: 6/6 tb>=2 `s20>s50@5R` exp +4.80. Output: `knowledge/picks-sources/r5_exit20_out.txt`.
+Ledger rows 86–87. Engine preset `TOP_RS_SWITCH_PRESET` mirrors the study (initial stop only, no
+trail, breakeven, trims or one-day-crash exit); the study capped holds at 120 sessions, the engine does not.

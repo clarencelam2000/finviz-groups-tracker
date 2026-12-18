@@ -26,7 +26,7 @@
 
 ## 2026-12-17 (later) — Scan alerts built (SCAN-ALERTS)
 
-**Status:** second PR open on `claude/project-thread-ejjdsx`, waiting on the owner's merge. Migration 0008 is NOT applied: this session had no Cloudflare credentials (no `CLOUDFLARE_API_TOKEN` in env, the Cloudflare connector's sign-in had expired). His yes is given ("Add the table", 17:43 UTC); a session with Cloudflare access runs `wrangler d1 execute finviz-positions --remote --file migrations/0008_saved_scans.sql`.
+**Status:** second PR open on `claude/project-thread-ejjdsx`, waiting on the owner's merge. Migration 0008 is NOT applied: this session had no Cloudflare credentials (no `CLOUDFLARE_API_TOKEN` in env, the Cloudflare connector's sign-in had expired). His yes is given ("Add the table", 17:43 UTC); a session with Cloudflare access runs `wrangler d1 execute finviz-positions --remote --file migrations/0009_saved_scans.sql`.
 
 **What landed**
 - Worker `worker-positions/src/scans.js` + routes: owner `GET /scans`, `PUT|DELETE /scans/:id`; service `GET /scans/defs`, `POST /scans/results` (coverage gate 0.98, baseline first night, compare-and-set on `last_date`, one combined push, gone subscriptions pruned). Tests `test/scans.test.js` (17, run through a vitest shim locally: `npm ci` needs his yes in this container; CI runs real vitest).
