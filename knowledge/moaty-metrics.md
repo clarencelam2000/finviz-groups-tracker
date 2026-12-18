@@ -900,25 +900,26 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
 - **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
 
-## Gap zones on the price chart + Picks gap chip (DRENDEL-GAPS, 2026-12-18)
-- **Source:** the published description of Nick Drendel's "Drendel Gaps" TradingView indicator
-  (protected Pine; rules rebuilt from the text). `scripts/drendel_gaps.py` `gap_zones()` + JS twin
-  `gapZones()` (parity `tests/test_drendel_gaps.py`); chart bars from the worker's `GET /bars`.
-- **Formula:** up gap = Low > prior Close (zone prior Close..Low); down gap = High < prior Close (zone
-  High..prior Close). A later bar trading into the zone shrinks it to what is left (a touch); trading
-  to the far edge (the prior close) fills it and it is removed. Unfilled after `GAP_LOOKBACK_SESSIONS`
-  (126) → dropped. Touched up gap = support (green), touched down gap = resistance (red), else
-  untested (grey). The chart draws the 8 nearest live zones (`GAP_MAX_SHOWN`); the live bar's gap is
-  dashed. No size floor (`GAP_MIN_ATR` 0).
-- **Picks chip (`gapPickChipHtml`, all rows):** from `trend_latest.json` `gap_ctx`/`gap_zone`/`gap_res_atr`
-  (`drendel_gaps.gap_context`, zones alive at the prior close): reclaim = low into an up-gap zone and
-  close back above its top; fill_ur = low filled it, close back above its base; near = low within
-  `GAP_NEAR_ATR` (0.25) ATR of a zone, neither. "Down gap N ATR above" = nearest unfilled down gap,
-  shown within `GAP_CHIP_RES_ATR` (3) ATR (alone only on a U&R day). Display only, never a Focus input.
-- **Limits:** "close" rule (Drendel's wording); the classic gap (Low > prior High) is only a flag in the
-  study. Yahoo daily bars, so a gap older than the 1-year pull can't show. Study context stays here,
-  not in the app: `knowledge/gap-zones-study-2026-12.md`.
-- **User one-liner:** "Shaded boxes on the chart: price ranges a stock gapped over and hasn't traded back through. Green = it held there as support, red = it turned price back, grey = untested."
+## Gap zones on the price chart + Picks gap chip (DRENDEL-GAPS, 2026-12-18; DRENDEL-SPEC rewrite)
+- **Source:** the owner's spec distilled from Nick Drendel's own teaching ("Mastering Unfilled Gaps")
+  plus the Deepvue "Drendel Gap Indicator" spec (both summarized in `knowledge/gap-zones-study-2026-12.md`
+  § Sources). `scripts/drendel_gaps.py` `gap_zones()` (model "close") + JS twin `gapZones()`.
+- **Formula:** up gap = Low > prior Close (zone prior Close..Low; the prior close is the anchor and
+  never moves); down gap = High < prior Close (zone High..prior Close). After that, only CLOSES count:
+  a close inside the zone shrinks it to that close (support / resistance); a low (high) into the zone
+  that closes beyond it is a test (zone unchanged); a close past the anchor closes the gap and it is
+  removed. An intraday undercut of the anchor that closes back above it keeps the gap. Still open after
+  `GAP_LOOKBACK_SESSIONS` (500) → dropped. The live bar can create a gap (dashed) but its close changes
+  none until it settles. Chart draws the 8 nearest (`GAP_MAX_SHOWN`); no size floor.
+- **Picks chip (`gapPickChipHtml`):** from `trend_latest.json` (`drendel_gaps.gap_context`, zones
+  alive at the prior close): ur = low under the anchor, close back ≥ it; test = low into the zone,
+  close above it; inside = close inside (shrink); lost = close under the anchor; near = low within
+  `GAP_NEAR_ATR` (0.25) ATR. "(N earlier tests)" = that zone's tests before today. "Down gap N ATR
+  above" within `GAP_CHIP_RES_ATR` (3) ATR. Also written: `gap_n_up`/`gap_n_dn` (active gaps),
+  `gap_stack` (signed run of same-direction newest gaps). Display only.
+- **Limits:** Yahoo daily bars, 1-year pull on charts, so older gaps can't show there. Study results stay
+  in `knowledge/gap-zones-study-2026-12.md` and the Lab tab.
+- **User one-liner:** "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested."
 
 ## Top RS — stock-level Picks bucket (PICKS-SOURCES, selector v7, 2026-12-16)
 - **Source:** `scripts/collect_picks.py` `select_top_rs()` reads `data/themes/radar_recent.json`

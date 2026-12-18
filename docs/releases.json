@@ -8,10 +8,12 @@
       "tag": "feature",
       "tab": "lookup",
       "notes": [
-        "Lookup: price charts shade unfilled gaps (green = held as support, red = turned price back, grey = untested). ▭ Gaps toggles them.",
-        "Lookup: This stock lists the nearest gap zones below and above the price, in ATR.",
-        "Picks: a ▭ chip says how the last session met a gap: back over it, filled it and back over its base, or low at it.",
-        "Picks: the ▭ chip adds the nearest unfilled down gap above within 3 ATR. See Guide → Gap zones."
+        "Lookup: price charts shade unfilled gaps (green = support, red = resistance, grey = untested). ▭ Gaps toggles them.",
+        "Lookup: gaps change only on a daily close: a close inside shrinks the box, a close past the gap's base ends it. Wicks don't.",
+        "Lookup: This stock lists the nearest gap zones below and above the price, with tests and ATR away.",
+        "Picks: a ▭ chip says how the last session met a gap: undercut and closed back over, tested, closed inside, or closed below.",
+        "Picks: the ▭ chip adds the nearest unfilled down gap within 3 ATR above. See Guide → Gap zones.",
+        "Lab: gap study rerun on these rules, with every Drendel idea tested. See Lab → Gap zones."
       ]
     },
     {
