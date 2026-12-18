@@ -15984,8 +15984,36 @@
       return p.state === 'closed' && p.sessions_since_close != null && p.sessions_since_close <= POS_GRACE_SESSIONS;
     }
 
+    // POS-HUB: sliding sign-in. posTokenAgeDays(token) = days since the token was issued
+    // (payload.iat, read without verifying; null when unreadable). Once a token is older than
+    // POS_TOKEN_REFRESH_DAYS, the next Positions load swaps it via POST /auth/refresh, so a
+    // daily user is never signed out by the worker's 30-day expiry. Best-effort: any failure
+    // leaves the current token alone.
+    const POS_TOKEN_REFRESH_DAYS = 1;
+    function posTokenAgeDays(token, nowMs) {
+      try {
+        const b = String(token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+        const iat = JSON.parse(atob(b + '='.repeat((4 - b.length % 4) % 4))).iat;
+        return typeof iat === 'number' ? ((nowMs != null ? nowMs : Date.now()) / 1000 - iat) / 86400 : null;
+      } catch (e) { return null; }
+    }
+    let _posRefreshTried = false;
+    async function posMaybeRefreshToken() {
+      if (_posRefreshTried) return;
+      const age = posTokenAgeDays(posGetToken());
+      if (age == null || age < POS_TOKEN_REFRESH_DAYS) return;
+      _posRefreshTried = true;
+      const before = posGetToken();
+      try {
+        const data = await posApi('/auth/refresh', { method: 'POST' });
+        // Only replace the token we refreshed (a sign-out/in meanwhile wins).
+        if (data && data.token && posGetToken() === before) posSetToken(data.token);
+      } catch (e) { /* keep the current token */ }
+    }
+
     async function posLoadPositions() {
       state.positionsError = false;
+      posMaybeRefreshToken();
       try {
         // WS5-5: also pull 'closed' rows bounded to the grace window (server-side bound via
         // closed_within_sessions) so a just-closed position still shows where the owner was
@@ -16077,6 +16105,84 @@
                         && Math.abs(parseFloat(p.stop_ack_value) - curStop) < 1e-9;
       return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, riskFree, hasLast,
                lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked };
+    }
+
+    // ── POS-HUB (2026-12-18): one-glance summary, broker to-do, track record ─────────────
+    // All pure (DOM-free) so tests/test_pwa_pos_hub.py runs them in Node. Facts only: totals
+    // and counts of the owner's own trades, no advice.
+    // posSummaryModel(rows): rows = live open/managing positions. P&L and open risk total
+    // only the rows with a last close (n_priced); openR = open risk in units of each trade's
+    // own planned 1R, summed. pendingStops = engine stop moves not yet marked ✓ Updated.
+    function posSummaryModel(rows) {
+      const out = { n: 0, nPriced: 0, unrealized: 0, openRisk: 0, openR: 0, lockedIn: 0,
+                    riskFree: 0, pendingStops: [] };
+      for (const p of rows || []) {
+        const d = posDerive(p);
+        out.n++;
+        if (d.riskFree) { out.riskFree++; out.lockedIn += d.lockedIn; }
+        if (d.hasLast) {
+          out.nPriced++;
+          if (isFinite(d.unrealized)) out.unrealized += d.unrealized;
+          if (isFinite(d.openRisk)) {
+            out.openRisk += d.openRisk;
+            if (isFinite(d.plannedRisk) && d.plannedRisk > 0) out.openR += d.openRisk / d.plannedRisk;
+          }
+        }
+        if (d.stopMoved && !d.acked && isFinite(d.curStop)) {
+          out.pendingStops.push({ trade_id: p.trade_id, ticker: p.ticker, stop: d.curStop, qty: d.qty });
+        }
+      }
+      return out;
+    }
+
+    // posStopsText(rows): plain-text list of every live position's current stop, for pasting
+    // into a note or checking against the broker's resting orders. One line per position.
+    function posStopsText(rows) {
+      return (rows || []).map(p => {
+        const d = posDerive(p);
+        if (!isFinite(d.curStop)) return null;
+        const q = isFinite(d.qty) ? ` · ${d.qty} sh` : '';
+        return `${p.ticker} stop ${d.curStop.toFixed(2)}${q}`;
+      }).filter(Boolean).join('\n');
+    }
+
+    // posClosedOutcome(p): realized $ and R of a closed trade. Exit = exit_price, else the
+    // modeled expected_exit_price; R = realized $ ÷ planned risk (1R × qty). Same math the
+    // closed card shows. NaN when an input is missing.
+    function posClosedOutcome(p) {
+      const d = posDerive(p);
+      const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
+      const usd = isFinite(exitPx) ? (exitPx - d.entry) * d.qty : NaN;
+      const r = (isFinite(usd) && isFinite(d.plannedRisk) && d.plannedRisk !== 0) ? usd / d.plannedRisk : NaN;
+      return { exitPx, usd, r };
+    }
+
+    // posRecordStats(closed): the owner's track record over the closed trades passed in.
+    // Trades with no computable R are counted in `n` but left out of the R figures (nR).
+    // win = R > 0. holdDays = calendar days entry_date → closed_at (date part).
+    function posRecordStats(closed) {
+      const rs = [], wins = [], losses = [], holds = [];
+      let usd = 0, best = null, worst = null;
+      for (const p of closed || []) {
+        const o = posClosedOutcome(p);
+        if (isFinite(o.usd)) usd += o.usd;
+        if (isFinite(o.r)) {
+          rs.push(o.r);
+          (o.r > 0 ? wins : losses).push(o.r);
+          if (!best || o.r > best.r) best = { ticker: p.ticker, r: o.r };
+          if (!worst || o.r < worst.r) worst = { ticker: p.ticker, r: o.r };
+        }
+        const a = Date.parse(String(p.entry_date || p.created_at || '').slice(0, 10) + 'T00:00:00Z');
+        const b = Date.parse(String(p.closed_at || '').slice(0, 10) + 'T00:00:00Z');
+        if (isFinite(a) && isFinite(b) && b >= a) holds.push((b - a) / 86400000);
+      }
+      const mean = xs => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN;
+      return {
+        n: (closed || []).length, nR: rs.length, wins: wins.length, losses: losses.length,
+        winRate: rs.length ? wins.length / rs.length * 100 : NaN,
+        avgR: mean(rs), totalR: rs.reduce((s, x) => s + x, 0),
+        avgWinR: mean(wins), avgLossR: mean(losses), usd, best, worst, avgHoldDays: mean(holds),
+      };
     }
 
     // CHART-FLIP-MORE: one position → a flipper item: entry + current stop lines, the trade's numbers.
@@ -16935,6 +17041,127 @@
       updateChartToggleFooterState('pos-chart-wrap-' + tradeId, !isOpen);
     };
 
+    // POS-HUB: cumulative R after each closed trade, oldest close first (trades with no R
+    // skipped). Returns [{ticker, date, r, cum}].
+    function posEquityCurve(closed) {
+      const xs = (closed || []).map(p => ({ p, o: posClosedOutcome(p), t: String(p.closed_at || '') }))
+        .filter(x => isFinite(x.o.r) && x.t)
+        .sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
+      let cum = 0;
+      return xs.map(x => { cum += x.o.r; return { ticker: x.p.ticker, date: x.t.slice(0, 10), r: x.o.r, cum }; });
+    }
+    function posEquitySvg(pts) {
+      if (!pts || pts.length < 2) return '';
+      const W = 300, H = 56, vals = [0, ...pts.map(q => q.cum)];
+      const lo = Math.min(...vals), hi = Math.max(...vals), span = (hi - lo) || 1;
+      const x = i => (i / (vals.length - 1)) * W, y = v => H - 4 - ((v - lo) / span) * (H - 8);
+      const line = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      const last = vals[vals.length - 1];
+      const col = last >= 0 ? '#34d399' : '#f87171';
+      const dots = pts.map((q, i) => `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(q.cum).toFixed(1)}" r="2" fill="${q.r > 0 ? '#34d399' : '#f87171'}"><title>${escapeHtml(q.ticker || '')} ${escapeHtml(q.date)} ${q.r >= 0 ? '+' : ''}${q.r.toFixed(2)}R</title></circle>`).join('');
+      return `
+        <div class="pos-equity mt-2">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500">Cumulative R, trade by trade</div>
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-14" preserveAspectRatio="none">
+            <line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="#475569" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>
+            <polyline points="${line}" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            ${dots}
+          </svg>
+        </div>`;
+    }
+
+    // POS-HUB: summary tiles over the live cards (only with ≥1 live position).
+    function posSummaryHtml(m) {
+      if (!m || !m.n) return '';
+      const tile = (label, val, cls, sub) => `
+        <div class="bg-slate-800/70 border border-slate-700/60 rounded-lg px-2 py-1.5 min-w-0">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div>
+          <div class="text-sm font-bold tabular-nums ${cls || 'text-slate-100'}">${val}</div>
+          ${sub ? `<div class="text-[10px] text-slate-500 tabular-nums">${sub}</div>` : ''}
+        </div>`;
+      const priced = m.nPriced > 0;
+      const pnl = priced ? fmtSigned(m.unrealized) : '—';
+      const pnlCls = !priced ? 'text-slate-400' : (m.unrealized >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const partial = priced && m.nPriced < m.n ? `${m.nPriced} of ${m.n} priced` : '';
+      return `
+        <div class="pos-summary grid grid-cols-4 gap-1.5 mb-2">
+          ${tile('Open', String(m.n), '', m.riskFree ? `${m.riskFree} risk-free` : '')}
+          ${tile('P&amp;L', pnl, pnlCls, partial)}
+          ${tile('Open risk', priced ? fmtUsd(m.openRisk) : '—', '', priced && m.openR > 0 ? `${m.openR.toFixed(1)}R to stops` : '')}
+          ${tile('Locked in', m.riskFree ? fmtUsd(m.lockedIn) : '—', m.riskFree ? 'text-emerald-400' : 'text-slate-400', '')}
+        </div>`;
+    }
+
+    // POS-HUB: the broker to-do. Pending stop moves (each with its own ✓ Updated) first; when
+    // none, one calm line. "Copy stops" copies every live stop as text (posStopsText).
+    function posTodoHtml(m) {
+      if (!m || !m.n) return '';
+      const copyBtn = `<button onclick="posCopyStops(this)" class="pos-copy-stops text-[11px] text-sky-400 hover:text-sky-300 underline shrink-0">Copy stops</button>`;
+      if (!m.pendingStops.length) {
+        return `
+          <div class="pos-todo flex items-center justify-between gap-2 text-[11px] text-slate-400 bg-slate-800/50 border border-slate-700/60 rounded-lg px-3 py-2 mb-3">
+            <span>✓ Broker stops up to date. The engine re-checks them after each close.</span>${copyBtn}
+          </div>`;
+      }
+      const items = m.pendingStops.map(s => {
+        const busy = !!state.posAckBusy[s.trade_id];
+        const idJs = String(s.trade_id || '').replace(/'/g, "\\'");
+        return `
+          <div class="flex items-center justify-between gap-2 py-1">
+            <span class="text-xs text-sky-100"><b class="tracking-wide">${escapeHtml(s.ticker || '')}</b> → set stop to <b class="tabular-nums">${fmtPerSh(s.stop)}</b>${isFinite(s.qty) ? ` <span class="text-sky-300/70">· ${s.qty} sh</span>` : ''}</span>
+            <button onclick="posAckStop('${idJs}')" ${busy ? 'disabled' : ''}
+                    class="text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2.5 py-1 shrink-0">${busy ? 'Updating…' : '✓ Updated'}</button>
+          </div>`;
+      }).join('');
+      return `
+        <div class="pos-todo rounded-lg border border-sky-700 bg-sky-950/60 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-sky-200">● Update at your broker (${m.pendingStops.length})</span>${copyBtn}
+          </div>
+          ${items}
+        </div>`;
+    }
+
+    window.posCopyStops = function (btn) {
+      const rows = (state.positionsData || []).filter(p => p.state === 'open' || p.state === 'managing');
+      const txt = posStopsText(rows);
+      const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy stops'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { alert(txt); });
+      else alert(txt);
+    };
+
+    // POS-HUB: track record over the loaded closed trades (grace + history, deduped by id).
+    function posRecordHtml(st, curve) {
+      if (!st || !st.n) return '';
+      const r1 = v => isFinite(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R` : '—';
+      const tone = v => !isFinite(v) ? 'text-slate-400' : (v >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const cell = (label, val, cls) => `<div><div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div><div class="text-sm font-bold tabular-nums ${cls || 'text-slate-100'}">${val}</div></div>`;
+      const bw = [];
+      if (st.best) bw.push(`Best ${escapeHtml(st.best.ticker || '')} ${r1(st.best.r)}`);
+      if (st.worst && st.nR > 1) bw.push(`worst ${escapeHtml(st.worst.ticker || '')} ${r1(st.worst.r)}`);
+      if (isFinite(st.avgWinR)) bw.push(`avg win ${r1(st.avgWinR)}`);
+      if (isFinite(st.avgLossR)) bw.push(`avg loss ${r1(st.avgLossR)}`);
+      if (isFinite(st.avgHoldDays)) bw.push(`avg hold ${Math.round(st.avgHoldDays)}d`);
+      return `
+        <div class="pos-record mx-3 mb-3 rounded-lg bg-slate-900/60 border border-slate-700/60 px-3 py-2.5">
+          <div class="text-[11px] font-semibold text-slate-300 mb-1.5">Your record · last ~3 months · ${st.n} trade${st.n === 1 ? '' : 's'}</div>
+          <div class="grid grid-cols-4 gap-2">
+            ${cell('Win rate', isFinite(st.winRate) ? Math.round(st.winRate) + '%' : '—')}
+            ${cell('Avg R', r1(st.avgR), tone(st.avgR))}
+            ${cell('Total R', r1(st.totalR), tone(st.totalR))}
+            ${cell('P&amp;L', fmtSigned(st.usd), tone(st.usd))}
+          </div>
+          ${bw.length ? `<div class="text-[11px] text-slate-500 mt-1.5 tabular-nums">${bw.join(' · ')}</div>` : ''}
+          ${posEquitySvg(curve)}
+        </div>`;
+    }
+
+    window.posOpenLog = function () {
+      if (!state.manualEntry.open) manualOpenForm();
+      const el = document.getElementById('positions-content');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
     function renderPositions() {
       const el = document.getElementById('positions-content');
       if (!el) return;
@@ -16944,7 +17171,9 @@
           <div class="flex flex-col items-center text-center py-10 px-4">
             <div class="text-base font-semibold text-slate-100">Track your positions</div>
             <div class="text-xs text-slate-400 mt-2 max-w-xs">Log a trade from the Morning tab's "I took it" and manage it here. Sign in to sync.</div>
-            <input id="pos-passphrase" type="password" placeholder="Passphrase"
+            <input type="text" name="username" value="positions" autocomplete="username" class="hidden" aria-hidden="true" tabindex="-1" />
+            <input id="pos-passphrase" type="password" placeholder="Passphrase" autocomplete="current-password"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();posDoLogin();}"
                    class="mt-4 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100 w-full max-w-xs text-center" />
             <button onclick="posDoLogin()" class="mt-3 w-full max-w-xs py-2 rounded-lg text-xs font-semibold bg-sky-500 text-sky-950 hover:bg-sky-400">Sign in</button>
             <div id="pos-login-error" class="text-xs text-red-400 mt-2"></div>
@@ -16979,10 +17208,10 @@
       const header = `
         <div class="flex justify-between items-center mb-2">
           <div class="text-sm font-semibold text-slate-100">Open positions</div>
-          <button onclick="posSignOut()" class="text-xs text-slate-400 hover:text-slate-200 underline">Sign out</button>
-        </div>
-        <div class="text-[11px] text-slate-400 bg-slate-800/60 border border-dashed border-slate-600 rounded-lg px-3 py-2 mb-3">
-          The engine trails your stops nightly. When a stop moves, update your broker's resting order and tap ✓ Updated.
+          <span class="flex items-center gap-3">
+            ${state.manualEntry.open ? '' : `<button onclick="posOpenLog()" class="pos-log-btn text-xs font-semibold text-sky-950 bg-sky-400 hover:bg-sky-300 rounded-md px-2.5 py-1">＋ Log a trade</button>`}
+            <button onclick="posSignOut()" class="text-xs text-slate-400 hover:text-slate-200 underline">Sign out</button>
+          </span>
         </div>`;
 
       const rows = state.positionsData || [];
@@ -17039,10 +17268,13 @@
       // there anyway; keeping it out of that branch avoids fetching/rendering a receipt line
       // for an account with nothing to manage.
       const advisoryBand = advisoryBandHtml(state.precloseData);
+      // POS-HUB: totals + the broker to-do sit right under the header.
+      const sumModel = posSummaryModel(liveRows);
+      const hub = posSummaryHtml(sumModel) + posTodoHtml(sumModel);
       // CHART-FLIP-MORE: flip the open positions (closing first, then the cards) with entry + stop drawn.
       const posFlipBtn = chartFlipDeckButton('positions', [...closingRows, ...liveRows].map(posFlipItem), 'Positions');
       const posFlip = posFlipBtn ? `<div class="flex items-center gap-2 mb-2">${posFlipBtn}</div>` : '';
-      el.innerHTML = manualEntryHtml() + watchAddHtml() + header + advisoryBand + strip + posFlip + cardsHtml + closedSection
+      el.innerHTML = manualEntryHtml() + watchAddHtml() + header + hub + advisoryBand + strip + posFlip + cardsHtml + closedSection
         + `<div id="pos-alerts" class="mt-4 pt-3 border-t border-slate-800/60"></div>`;
       manualRecompute();
       posRenderAlerts();
@@ -17056,7 +17288,7 @@
       const expanded = !!state.closedExpanded;
       const headerHtml = `
         <div class="flex items-center justify-between px-3 py-2.5 cursor-pointer" onclick="posToggleClosed()">
-          <span class="text-xs font-semibold text-slate-400">Closed</span>
+          <span class="text-xs font-semibold text-slate-400">Closed · your record</span>
           <span class="text-xs text-slate-500">${expanded ? '▴' : '▾'}</span>
         </div>`;
 
@@ -17075,9 +17307,14 @@
           // Grace-window rows already render in the "Recently closed" block above the strip —
           // don't repeat them here.
           const historyRows = all.filter(p => !(p.sessions_since_close != null && p.sessions_since_close <= POS_GRACE_SESSIONS));
-          bodyHtml = historyRows.length
+          // POS-HUB: record over everything closed in the window, grace rows included (by id).
+          const byId = new Map();
+          for (const p of [...all, ...(state.positionsData || []).filter(q => q.state === 'closed')]) byId.set(p.trade_id, p);
+          const closedAll = [...byId.values()];
+          const record = posRecordHtml(posRecordStats(closedAll), posEquityCurve(closedAll));
+          bodyHtml = record + (historyRows.length
             ? `<div class="space-y-2 px-3 pb-3">${historyRows.map(posClosedCardHtml).join('')}</div>`
-            : `<p class="text-slate-500 text-xs text-center py-4">No closed trades in the last ~3 months.</p>`;
+            : `<p class="text-slate-500 text-xs text-center py-4">No closed trades in the last ~3 months.</p>`);
         }
       }
 
