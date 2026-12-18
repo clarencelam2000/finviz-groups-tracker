@@ -31,6 +31,7 @@ CROSS_N = 40           # window for counting 21 EMA crossings
 LL_LOOKBACK = 5        # a "support break" = low under the lowest low of the prior N sessions
 PULLBACK_N = 40        # window for the deepest pullback from a running 20-session high
 PART_CHG_N = 10        # participation change window (p21 now vs N sessions ago)
+RANK_CHG_NS = (5, 10)  # rank-change windows for g_rank_chg5 / g_rank_chg10 (sessions; PWA Ranks "Change vs" 5d/10d)
 GROUP_RET_N = 20       # basket / RS windows
 FLOW_N = 20            # up-volume share window
 DVOL_SHORT, DVOL_LONG = 10, 50   # group dollar-volume ratio windows
@@ -158,6 +159,7 @@ def group_measures(C, V, mem: dict[str, list[str]], spy_close: pd.Series | None)
     flow_up20   up-volume share: dollar volume on up-close days ÷ all dollar volume, all members,
                 last 20 sessions. Above 0.5 = more money traded on up days.
     dvol_ratio  group dollar volume, 10-session mean ÷ 50-session mean.
+    g_rank_chgN rank of g_ret20 among all groups N sessions ago minus today (+ = climbed), N in RANK_CHG_NS.
     basket      the basket index itself (for follow-through gates).
     """
     e21 = C.ewm(span=21, adjust=False, min_periods=21).mean()
@@ -192,6 +194,11 @@ def group_measures(C, V, mem: dict[str, list[str]], spy_close: pd.Series | None)
             tot.rolling(DVOL_LONG, min_periods=DVOL_LONG).mean()
     out = {k: pd.DataFrame(v, index=C.index) for k, v in cols.items() if v}
     out["p21_chg10"] = out["p21"] - out["p21"].shift(PART_CHG_N)
+    # GROUP-DETAIL (2026-12-18): rank climbers, the Themes → Ranks "Climbers" sort. Rank 1 = best
+    # g_ret20 that day among all groups; change = rank N sessions ago minus rank now (+ = moved up).
+    rk = out["g_ret20"].rank(axis=1, ascending=False, method="min")
+    for n in RANK_CHG_NS:
+        out[f"g_rank_chg{n}"] = rk.shift(n) - rk
     return out
 
 

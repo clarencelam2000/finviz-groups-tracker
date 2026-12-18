@@ -101,6 +101,24 @@ def test_basket_index_and_group_measures():
     assert last["p21_chg10"] == pytest.approx(0.0)
 
 
+def test_group_rank_change_counts_climbers():
+    # Two groups: "late" is flat then rallies, "early" rallies then goes flat. Once "late"
+    # overtakes on 20-session return, its rank improves (positive change) and "early" falls.
+    n = 60
+    early = np.r_[100 + 2.0 * np.arange(30), np.full(30, 158.0)]
+    late = np.r_[np.full(30, 100.0), 100 + 3.0 * np.arange(30)]
+    C = _panel({"e": early, "l": late})
+    V = pd.DataFrame(1e6, index=C.index, columns=C.columns)
+    spy = pd.Series(100.0, index=C.index)
+    G = rm.group_measures(C, V, {"early": ["e"], "late": ["l"]}, spy)
+    for k in rm.RANK_CHG_NS:
+        assert f"g_rank_chg{k}" in G
+    ch = G["g_rank_chg10"]
+    assert ch["late"].max() == 1 and ch["early"].min() == -1   # two groups: rank 2 -> 1 and 1 -> 2
+    assert ch["late"].iloc[-1] == 0                            # settled: no change in the last 10
+    assert np.isnan(ch["late"].iloc[0])                        # no rank 10 sessions back yet
+
+
 def test_group_ft_series_counts_from_wave_day():
     burst_cum = np.array([0, 1, 1, 2, 3])
     basket = np.array([1.0, 1.0, 1.1, 1.2, 1.2])

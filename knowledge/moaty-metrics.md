@@ -185,6 +185,16 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   the typical stock, not the cap-weighted group Finviz reports.
 - **User one-liner:** "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes."
 
+## Group detail (GROUP-DETAIL, 2026-12-18)
+- **Source:** computed in the PWA from `radar_recent.json` (basket `idx`, counts, name facts) and
+  `breadth_recent*.json` (`groupDetailModel()`, `groupDetailMembers()`, `GD_*` constants). Never stored.
+- **Chart:** basket return since the view's first session; rank by 21-session `idx` return
+  (`GD_RANK_WIN`); % above 21EMA (10SMA dotted), thrust / broad-thrust marks from `PART_*`.
+- **Stocks:** today's radar name rows split by close vs 21EMA, sorted by RS rating; "near" =
+  |close − 21EMA| ≤ `GD_NEAR_MA_ATR` (0.5) ATR.
+- **Heat maps:** Participation = % above 21EMA per session; Ranks = rank scaled to 0–100.
+- **User one-liner:** "Tap a Participation or Ranks row: the group's return, rank and % above 21EMA on one chart, and which of its stocks sit above or below the 21EMA."
+
 ## Closest ETFs (BASKET-ETF, 2026-12-15)
 - **Source:** `scripts/basket_etfs.py` → DERIVED `data/themes/basket_etfs.json` (rebuilt each
   evening in `theme_breadth.yml`). For each radar basket, Pearson r and beta of each liquid ETF's

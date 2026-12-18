@@ -1027,6 +1027,10 @@
       themeMembersData: null,   // LOOKUP-THEMES: ticker → [themes] from theme_members.json (null = not loaded, false = failed)
       membersData: null,        // LOOKUP-INSIDE: industry_members.json industries map (null = not loaded, false = failed)
       participationSort: 'b21',
+      participationBack: 10,      // GROUP-DETAIL: change column window (PART_BACKS)
+      participationView: 'list',  // 'list' | 'heat'
+      groupOpen: null,            // {view, kind, name}: the open Participation / Ranks row
+      gdRange: '3m',              // group detail chart range (GD_RANGES key)
       // Resolved to PART_MIN_STOCKS_DEFAULT / the saved choice on first render. Must not read
       // that const here: it is declared below `state`, so referencing it threw a TDZ
       // ReferenceError at startup and stopped the whole app (PART-TDZ, 2026-12-10).
@@ -1047,7 +1051,7 @@
       // LEADERS (2026-12-15): bottom-up screen → groups. scr/kind/mode/sort/back saved (LEADERS_PREFS_KEY).
       leaders: { kind: 'industry', mode: 'groups', sort: 'count', back: 10, showAll: false,
                  scr: { ttMin: 8, newMax: 0, rsMin: 0, offHigh: 0, dvMin: 0, nh: false, burst: false, bonde: false, surge: false, rsl: false, rslp: false, ext: {}, rr: {}, lists: [], flags: [] } },
-      themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
+      themeRank: { kind: 'theme', win: '1m', back: 5, sort: 'rank', view: 'list' }, // THEME-RANKS (saved, THEME_RANK_PREFS_KEY)
       radarOpen: [],            // expanded basket names (session-only)
       radarShowAll: false,
       spendData: null,  // AI-WALLET-PWA: data/ai/spend.json, rendered at the bottom of the AI tab
@@ -1189,6 +1193,29 @@
     //  - THEME_RANK_MIN_SCHEMA: radar files before schema 3 built `idx` from the MEAN daily move,
     //    which one unadjusted split could swing +67% in a day; Ranks waits for a schema-3 file.
     const THEME_RANK_MIN_SCHEMA = 3;
+    // GROUP-DETAIL (2026-12-18): tap a Participation or Ranks row to open it in place
+    // (`groupDetailHtml()`; pure `groupDetailModel()`, `groupDetailMembers()`).
+    //  - GD_RANGES / GD_RANGE_DEFAULT: chart range pills (sessions; 130 = the whole radar file).
+    //  - GD_RANK_WIN: return window (sessions) behind the rank line when opened from
+    //    Participation; from Ranks it follows that view's Return pill.
+    //  - GD_BASKET_EMA: span of the basket index's own EMA ("basket +x% vs its own 21EMA").
+    //  - GD_NEAR_MA_ATR: a member counts as "within N ATR of the 21EMA" at |close − 21EMA| ≤ N × ATR.
+    const GD_RANGES = [{ key: '1m', label: '1M', n: 21 }, { key: '3m', label: '3M', n: 63 }, { key: '6m', label: '6M', n: 130 }];
+    const GD_RANGE_DEFAULT = '3m';
+    const GD_RANK_WIN = 21;
+    const GD_BASKET_EMA = 21;
+    const GD_NEAR_MA_ATR = 0.5;
+    //  - GD_GUTTER_PX: left gutter of the chart for the y labels (display only).
+    const GD_GUTTER_PX = 28;
+    //  - PART_BACKS / PART_BACK_DEFAULT: Participation "Change vs" pills (sessions) for the
+    //    change column (% above 21EMA now minus N sessions ago, in points) and the Rising sort.
+    //  - PART_HEAT_SESSIONS / THEME_RANK_HEAT_SESSIONS: columns (sessions) in each view's Heat map.
+    //  - PART_PREFS_KEY: saved Participation {sort, back, view}.
+    const PART_BACKS = [5, 10, 20];
+    const PART_BACK_DEFAULT = 10;
+    const PART_HEAT_SESSIONS = 40;
+    const THEME_RANK_HEAT_SESSIONS = 40;
+    const PART_PREFS_KEY = 'fvt_part_prefs_v1';
     // ── Themes → Leaders (LEADERS, 2026-12-15): bottom-up, Minervini-style. Screen the radar's
     // ~2,300 group members, then count the ones that pass inside each industry / Finviz theme.
     //  - LEADERS_MIN_SCHEMA: radar schema that added rs / tt / h52 / nh (theme_radar.py SCHEMA 4).
@@ -1545,6 +1572,9 @@
         { id: 'theme_ranks', label: 'Theme ranks', tabs: ['themes'],
           oneLiner: "Where each Finviz theme (or industry) ranks by the return of its largest stocks, and how far that rank has moved. Finviz itself ranks industries, not themes.",
           detail: ["Return = an equal-weight basket of the group's $1B+ stocks, compounding the median stock's daily move, so one bad price or unadjusted split can't swing it. Rank 1 = best.", "Change = rank now vs 5, 10 or 20 sessions ago; ▲ = moved up. Past days use today's member lists."] },
+        { id: 'group_detail', label: 'Group detail (tap a row)', tabs: ['themes'],
+          oneLiner: "Tap a Participation or Ranks row: the group's return, rank and % above 21EMA on one chart, and which of its stocks sit above or below the 21EMA.",
+          detail: ["Top: the basket's return since the start of the view. Middle: its rank by 1M return (shaded = top quarter). Bottom: % above the 21EMA (dotted = 10SMA); green ticks = thrusts, amber = broad thrusts.", "Stocks list: above / below the 21EMA by RS rating; Near = within 0.5 ATR of it. Heat map: one cell per session, red = low, green = high."] },
         { id: 'basket_etfs', label: 'Closest ETFs', tabs: ['themes', 'lookup'],
           oneLiner: "The ETFs whose daily moves most closely matched this industry's or theme's largest stocks over about 3 months, with how closely (r) and how much they moved per 1% (β).",
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
@@ -4399,24 +4429,40 @@
       }
     }
 
-    function partSpark(arr) {
-      const vals = (arr || []).slice(-PART_SPARK_SESSIONS);
-      const w = 64, h = 18, pad = 1;
+    function partSpark(arr, n = PART_SPARK_SESSIONS) {
+      const vals = (arr || []).slice(-n);
+      const w = 64, h = 20, pad = 1.5;
       const pts = [];
-      vals.forEach((v, i) => {
-        if (v === null || v === undefined) return;
-        const x = pad + (i / Math.max(vals.length - 1, 1)) * (w - 2 * pad);
-        const y = pad + (1 - v / 100) * (h - 2 * pad);
-        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
-      });
+      const X = i => pad + (i / Math.max(vals.length - 1, 1)) * (w - 2 * pad);
+      const Y = v => pad + (1 - v / 100) * (h - 2 * pad);
+      vals.forEach((v, i) => { if (v !== null && v !== undefined) pts.push([X(i), Y(v)]); });
       if (pts.length < 2) return '';
-      // Fixed 0–100 scale (not min–max), so two rows' lines can be compared by eye. Dashed guides
-      // at the thrust levels show where the low and high marks sit.
-      const yLo = pad + (1 - PART_THRUST_LO / 100) * (h - 2 * pad), yHi = pad + (1 - PART_THRUST_HI / 100) * (h - 2 * pad);
-      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" preserveAspectRatio="none" class="inline-block align-middle overflow-visible text-sky-400" aria-hidden="true">`
-        + `<line x1="0" x2="${w}" y1="${yHi}" y2="${yHi}" stroke="#475569" stroke-width="0.5" stroke-dasharray="2 2"/>`
-        + `<line x1="0" x2="${w}" y1="${yLo}" y2="${yLo}" stroke="#475569" stroke-width="0.5" stroke-dasharray="2 2"/>`
-        + `<polyline points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+      // Fixed 0–100 scale (not min–max), so two rows' lines can be compared by eye. Shaded zones:
+      // at/above PART_THRUST_HI (green) and at/below PART_THRUST_LO (red); ticks = thrust days.
+      const yLo = Y(PART_THRUST_LO), yHi = Y(PART_THRUST_HI);
+      const off = (arr || []).length - vals.length;
+      const ticks = partThrustIdx(arr || []).filter(i => i >= off).map(i => `<line x1="${X(i - off).toFixed(1)}" x2="${X(i - off).toFixed(1)}" y1="0" y2="${h}" stroke="#34d399" stroke-opacity="0.55" stroke-width="1"/>`).join('');
+      const last = pts[pts.length - 1], lv = vals.filter(v => v !== null && v !== undefined).pop();
+      const dot = lv >= PART_THRUST_HI ? '#34d399' : lv <= PART_THRUST_LO ? '#f87171' : '#38bdf8';
+      return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" class="part-spark inline-block align-middle overflow-visible text-sky-400 flex-shrink-0" aria-hidden="true">`
+        + `<rect x="0" y="0" width="${w}" height="${yHi.toFixed(1)}" fill="#10b981" fill-opacity="0.09"/>`
+        + `<rect x="0" y="${yLo.toFixed(1)}" width="${w}" height="${(h - yLo).toFixed(1)}" fill="#ef4444" fill-opacity="0.09"/>`
+        + ticks
+        + `<polyline points="${pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>`
+        + `<circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="1.9" fill="${dot}"/></svg>`;
+    }
+
+    // Saved Participation prefs (sort, change window, list/heat).
+    function loadPartPrefs() {
+      try {
+        const p = JSON.parse(localStorage.getItem(PART_PREFS_KEY) || '{}');
+        if (['b21', 'b10', 'chg', 'name'].includes(p.sort)) state.participationSort = p.sort;
+        if (PART_BACKS.includes(p.back)) state.participationBack = p.back;
+        if (['list', 'heat'].includes(p.view)) state.participationView = p.view;
+      } catch (_) {}
+    }
+    function savePartPrefs() {
+      try { localStorage.setItem(PART_PREFS_KEY, JSON.stringify({ sort: state.participationSort, back: state.participationBack, view: state.participationView })); } catch (_) {}
     }
 
     function renderParticipation(container) {
@@ -4456,29 +4502,39 @@
       const thrusts = isTheme ? {} : indThrusts;
       const firstNames = !recentEp ? [] : isTheme ? partThrustFirst(themeData, recentEp.date, minN) : recentEp.early;
 
+      const back = PART_BACKS.includes(state.participationBack) ? state.participationBack : PART_BACK_DEFAULT;
+      // 1M rank on each row once the radar is loaded (the Radar view usually loaded it already).
+      const radar = state.radarData;
+      if (radar === null) loadRadar().then(() => { if (state.tab === 'themes' && state.themesView === 'participation' && state.radarData) renderThemes(); });
+      const rankSer = radar ? basketRankSeries(radar, isTheme ? 'theme' : 'industry', GD_RANK_WIN) : null;
+      const rankL = rankSer ? rankSer.dates.length - 1 : -1;
       const rows = Object.entries(data.baskets).map(([name, b]) => {
         const idx = thrusts[name] || partThrustIdx(b.b21 || []);
         // Both columns read from the same session as the 21EMA value; staleDate is set when that
         // session is not the newest one (basket dropped below MIN_NAMES or lost prices).
         const i21 = partLastIdx(b.b21);
         const b10v = i21 < 0 ? null : (b.b10 || [])[i21];
+        const prevV = i21 - back >= 0 ? b.b21[i21 - back] : null;
+        const rk = rankSer && rankSer.ranks[name] ? rankSer.ranks[name][rankL] : null;
         return { name, n: b.n, b21: i21 < 0 ? null : b.b21[i21], b10: b10v === undefined ? null : b10v, b21s: b.b21,
+                 chg: i21 < 0 || prevV === null || prevV === undefined ? null : b.b21[i21] - prevV,
+                 rank: rk ?? null, rankN: rankSer ? rankSer.n : 0,
                  staleDate: i21 >= 0 && i21 < dates.length - 1 ? dates[i21] : null,
                  lastThrust: idx.length ? dates[idx[idx.length - 1]] : null,
                  early: firstNames.includes(name) };
       }).filter(r => r.b21 !== null && (r.n || 0) >= minN);
-      const sortKey = state.participationSort;
-      rows.sort((a, b) => sortKey === 'name' ? a.name.localeCompare(b.name) : (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
+      const sortKey = ['b21', 'b10', 'chg', 'name'].includes(state.participationSort) ? state.participationSort : 'b21';
+      rows.sort((a, b) => sortKey === 'name' ? a.name.localeCompare(b.name) : ((b[sortKey] ?? -1e9) - (a[sortKey] ?? -1e9)) || ((b.b21 ?? -1) - (a.b21 ?? -1)) || a.name.localeCompare(b.name));
+      const pKind = isTheme ? 'theme' : 'industry';
 
       let epHtml;
       if (recentEp) {
-        const firsts = firstNames.map(n => {
-          const r = rows.find(x => x.name === n);
-          return `<span class="inline-block mr-2 whitespace-nowrap">${n} <span class="text-slate-400">${r && r.b21 !== null ? Math.round(r.b21) + '%' : '—'}</span></span>`;
-        }).join('');
+        const firsts = firstNames.map(n => ({ n, r: rows.find(x => x.name === n) }))
+          .sort((a, z) => ((z.r && z.r.b21) ?? -1) - ((a.r && a.r.b21) ?? -1))
+          .map(({ n, r }) => `<button class="part-ep-name inline-block mr-2 whitespace-nowrap text-left" data-name="${escapeHtml(n)}">${escapeHtml(n)} <span class="text-slate-400">${r && r.b21 !== null ? Math.round(r.b21) + '%' : '—'}</span></button>`).join('');
         epHtml = `<div class="rounded-xl bg-slate-800 border border-sky-700/50 p-3 mb-3">
-            <p class="text-xs text-sky-300 font-semibold mb-1">Broad thrust ${fmtD(recentEp.date)}: ${recentEp.hit} of ${recentEp.eligible} industries with ${minN}+ stocks</p>
-            <p class="text-[11px] text-slate-500 mb-1.5">${isTheme ? 'Themes that thrust' : 'Thrust'} in the ${PART_EARLY_LOOKBACK_DAYS} days up to ${fmtD(recentEp.date)} · % above 21EMA now:</p>
+            <p class="text-xs text-sky-300 font-semibold mb-1">Broad thrust ${fmtD(recentEp.date)}: ${recentEp.hit} of ${recentEp.eligible} industries with ${minN}+ stocks thrust within ${PART_BROAD_DAYS} sessions</p>
+            <p class="text-[11px] text-slate-500 mb-1.5">${isTheme ? 'Themes' : 'Industries'} that thrust in the ${PART_EARLY_LOOKBACK_DAYS} days up to ${fmtD(recentEp.date)} (● in the list), by % above 21EMA now · tap one:</p>
             <p class="text-xs text-slate-200 leading-relaxed">${firsts || '—'}</p>
           </div>`;
       } else {
@@ -4486,31 +4542,62 @@
       }
       const sortBtn = (k, label) => `<button class="part-sort-btn px-2 py-0.5 rounded text-[10px] font-medium ${sortKey === k ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-sort="${k}">${label}</button>`;
       const minBtn = n => `<button class="part-min-btn px-2 py-0.5 rounded text-[10px] font-medium ${minN === n ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-min="${n}">${n}</button>`;
+      const backBtn = n => `<button class="part-back-btn px-2 py-0.5 rounded text-[10px] font-medium ${back === n ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-back="${n}">${n}d</button>`;
+      const viewBtn = (v, label) => `<button class="part-view-btn px-2 py-0.5 rounded text-[10px] font-medium ${state.participationView === v ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-pview="${v}">${label}</button>`;
       const pctCls = v => v === null ? 'text-slate-500' : v >= PART_THRUST_HI ? 'text-emerald-400' : v <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-200';
       const fmtP = v => v === null ? '—' : Math.round(v) + '%';
-      const list = rows.map(r => `
-          <div class="flex items-center gap-2 py-1.5 border-b border-slate-700/50 last:border-0">
+      const chgHtml = v => v === null ? '<span class="text-slate-600">—</span>' : v > 0 ? `<span class="text-emerald-400">+${Math.round(v)}</span>` : v < 0 ? `<span class="text-red-400">${Math.round(v)}</span>` : '<span class="text-slate-500">0</span>';
+      const panel = r => isGroupOpen('participation', pKind, r.name) ? groupDetailHtml(pKind, r.name, 'participation') : '';
+      const heat = state.participationView === 'heat';
+      const list = rows.map(r => {
+        const open = isGroupOpen('participation', pKind, r.name);
+        const sub = `${r.n} names${r.rank ? ` · #${r.rank} 1M` : ''}${r.lastThrust ? ` · thrust ${fmtD(r.lastThrust)}` : ''}${r.staleDate ? ` · <span class="text-amber-400">as of ${fmtD(r.staleDate)}</span>` : ''}`;
+        const nameHtml = `${r.early ? `<span class="text-sky-400" title="Thrust in the ${PART_EARLY_LOOKBACK_DAYS} days up to the latest broad thrust">●</span> ` : ''}${escapeHtml(r.name)}`;
+        if (heat) {
+          const vals = (r.b21s || []).slice(-PART_HEAT_SESSIONS);
+          const th = new Set(partThrustIdx(r.b21s || []));
+          const off = (r.b21s || []).length - vals.length;
+          return `<div class="part-item ${open ? 'bg-slate-700/30 rounded' : ''}"><button class="part-row w-full flex items-center gap-2 py-0.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${open}">
+              <span class="w-28 min-w-0 text-[10px] text-slate-200 truncate">${nameHtml}</span>
+              <span class="flex-1 min-w-0">${heatCellsSvg(vals, vals.map((_, i) => th.has(i + off)))}</span>
+              <span class="w-8 text-right text-[10px] font-medium ${pctCls(r.b21)}">${fmtP(r.b21)}</span>
+            </button>${panel(r)}</div>`;
+        }
+        return `<div class="part-item border-b border-slate-700/50 last:border-0 ${open ? 'bg-slate-700/20' : ''}"><button class="part-row w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${open}">
             <div class="flex-1 min-w-0">
-              <div class="text-xs text-slate-200 truncate">${r.early ? `<span class="text-sky-400" title="Thrust in the ${PART_EARLY_LOOKBACK_DAYS} days up to the latest broad thrust">●</span> ` : ''}${r.name}</div>
-              <div class="text-[10px] text-slate-500">${r.n} names${r.lastThrust ? ` · thrust ${fmtD(r.lastThrust)}` : ''}${r.staleDate ? ` · <span class="text-amber-400">as of ${fmtD(r.staleDate)}</span>` : ''}</div>
+              <div class="text-xs text-slate-200 truncate">${nameHtml} <span class="text-slate-500 text-[10px]">${open ? '▾' : '▸'}</span></div>
+              <div class="text-[10px] text-slate-500 truncate">${sub}</div>
             </div>
             ${partSpark(r.b21s)}
-            <div class="w-10 text-right text-xs font-medium ${pctCls(r.b21)}">${fmtP(r.b21)}</div>
-            <div class="w-10 text-right text-xs ${pctCls(r.b10)}">${fmtP(r.b10)}</div>
-          </div>`).join('');
+            <div class="w-9 text-right text-xs font-medium ${pctCls(r.b21)}">${fmtP(r.b21)}</div>
+            <div class="w-8 text-right text-[11px]">${chgHtml(r.chg)}</div>
+            <div class="w-9 text-right text-xs ${pctCls(r.b10)}">${fmtP(r.b10)}</div>
+          </button>${panel(r)}</div>`;
+      }).join('');
+      const heatDates = dates.slice(-PART_HEAT_SESSIONS);
+      const header = heat
+        ? `<div class="flex items-center gap-2 text-[9px] text-slate-500 pb-1 border-b border-slate-700"><span class="w-28">% above 21EMA, by day</span><span class="flex-1 flex justify-between"><span>${fmtD(heatDates[0])}</span><span>${fmtD(heatDates[heatDates.length - 1])}</span></span><span class="w-8 text-right">now</span></div>`
+        : `<div class="flex items-center gap-2 text-[9px] text-slate-500 uppercase tracking-wide pb-1 border-b border-slate-700"><span class="flex-1">Group · stocks · 1M rank</span><span class="w-16 text-center">${PART_SPARK_SESSIONS}d line</span><span class="w-9 text-right">&gt;21EMA</span><span class="w-8 text-right">Δ${back}d</span><span class="w-9 text-right">&gt;10SMA</span></div>`;
+      const legend = heat
+        ? `<div class="flex items-center gap-1 text-[9px] text-slate-500 mt-2"><span>0%</span><span class="inline-block w-24 h-2 rounded-sm" style="background:linear-gradient(90deg,${heatColor(0)},${heatColor(50)},${heatColor(100)})"></span><span>100%</span><span class="ml-2">white tick = thrust day · tap a row for its chart</span></div>`
+        : `<div class="text-[0.6rem] text-slate-500 mt-2 leading-relaxed"><span class="text-slate-400">&gt;21EMA / &gt;10SMA</span> = % of the group's stocks closing above their own 21-day EMA / 10-day SMA. <span class="text-slate-400">Δ${back}d</span> = change in the 21EMA % over ${back} sessions, in points. Line = last ${PART_SPARK_SESSIONS} sessions on a fixed 0–100 scale, green zone ${PART_THRUST_HI}%+, red ${PART_THRUST_LO}% or less, green ticks = thrust days (${PART_THRUST_LO}% or less → ${PART_THRUST_HI}%+ within ${PART_THRUST_WINDOW} sessions). Tap a row for its chart and stocks.</div>`;
       container.innerHTML = `
         ${kindBar}
         <div class="text-[11px] text-slate-500 mb-2">${isTheme
           ? `Finviz themes (stocks in ${PART_THEME_MAX_SHARED + 1}+ themes removed, ${minN}+ per theme)`
-          : `Industries (largest ≤40 stocks worth $1B+, ${minN}+ per industry)`} · as of ${fmtD(asOf)} close</div>
+          : `Industries (largest ≤40 stocks worth $1B+, ${minN}+ per industry)`} · as of ${fmtD(asOf)} close
+          <button class="text-sky-400 ml-1" onclick="__openHub('guide','participation')" aria-label="How is participation worked out?">ⓘ</button></div>
         <div class="flex items-center gap-1 mb-2"><span class="text-[10px] text-slate-500 mr-1">Min stocks:</span>${PART_MIN_STOCKS_CHOICES.map(minBtn).join('')}</div>
         ${epHtml}
         <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
-          <div class="flex items-center justify-between mb-1">
-            <div class="flex gap-1">${sortBtn('b21', '21EMA')}${sortBtn('b10', '10SMA')}${sortBtn('name', 'A–Z')}</div>
-            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide"><span class="w-16 text-center">21EMA ${PART_SPARK_SESSIONS}d</span><span class="w-10 text-right">&gt;21E</span><span class="w-10 text-right">&gt;10S</span></div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${sortBtn('b21', '21EMA')}${sortBtn('chg', 'Rising')}${sortBtn('b10', '10SMA')}${sortBtn('name', 'A–Z')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${PART_BACKS.map(backBtn).join('')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${viewBtn('list', 'List')}${viewBtn('heat', 'Heat map')}</div>
           </div>
+          ${header}
           ${list}
+          ${legend}
         </div>`;
       wireKind();
       container.querySelectorAll('.part-min-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -4519,8 +4606,19 @@
         renderThemes();
       }));
       container.querySelectorAll('.part-sort-btn').forEach(btn => btn.addEventListener('click', () => {
-        state.participationSort = btn.dataset.sort;
-        renderThemes();
+        state.participationSort = btn.dataset.sort; savePartPrefs(); renderThemes();
+      }));
+      container.querySelectorAll('.part-back-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationBack = +btn.dataset.back; savePartPrefs(); renderThemes();
+      }));
+      container.querySelectorAll('.part-view-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.participationView = btn.dataset.pview; savePartPrefs(); renderThemes();
+      }));
+      container.querySelectorAll('.part-row').forEach(btn => btn.addEventListener('click', () => toggleGroupOpen('participation', pKind, btn.dataset.name)));
+      container.querySelectorAll('.part-ep-name').forEach(btn => btn.addEventListener('click', () => {
+        if (!isGroupOpen('participation', pKind, btn.dataset.name)) toggleGroupOpen('participation', pKind, btn.dataset.name);
+        const el = [...container.querySelectorAll('.part-row')].find(x => x.dataset.name === btn.dataset.name);
+        if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
       }));
     }
 
@@ -5491,6 +5589,7 @@
         if (THEME_RANK_WINDOWS.some(w => w.key === p.win)) state.themeRank.win = p.win;
         if (THEME_RANK_BACKS.includes(p.back)) state.themeRank.back = p.back;
         if (['rank', 'up', 'down'].includes(p.sort)) state.themeRank.sort = p.sort;
+        if (['list', 'heat'].includes(p.view)) state.themeRank.view = p.view;
       } catch (_) {}
     }
     function saveThemeRankPrefs() {
@@ -5524,7 +5623,8 @@
           st[key] = conv(b.dataset[key]); saveThemeRankPrefs(); renderThemes();
         }));
         set('.rank-kind-btn', 'kind'); set('.rank-win-btn', 'win'); set('.rank-back-btn', 'back', Number); set('.rank-sort-btn', 'sort');
-        container.querySelectorAll('.theme-rank-row').forEach(b => b.addEventListener('click', () => __openRadar(b.dataset.name, st.kind)));
+        set('.rank-view-btn', 'view');
+        container.querySelectorAll('.theme-rank-row').forEach(b => b.addEventListener('click', () => toggleGroupOpen('ranks', st.kind, b.dataset.name)));
       };
       if (data && (data.schema || 0) < THEME_RANK_MIN_SCHEMA) {
         container.innerHTML = kindBar + '<p class="theme-rank-wait text-slate-500 text-sm text-center py-8">Ranks start with the next radar update (an end-of-day run).</p>';
@@ -5545,23 +5645,48 @@
       const dates = series.dates, L = dates.length - 1;
       const fmtD = d => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
       const waves = new Set(radarNewWaves(data, st.kind).map(w => w.name));
+      // % above 21EMA on each row (GROUP-DETAIL): the breadth file for this kind, loaded once.
+      const partData = st.kind === 'theme' ? state.participationThemeData : state.participationData;
+      if (partData === null) (st.kind === 'theme' ? loadParticipationThemes() : loadParticipation()).then(() => { if (state.tab === 'themes' && state.themesView === 'ranks') renderThemes(); });
+      const partNow = name => { const pb = partData && partData.baskets ? partData.baskets[name] : null; const k = pb ? partLastIdx(pb.b21) : -1; return k < 0 ? null : pb.b21[k]; };
+      const heat = st.view === 'heat';
       const list = rows.map(r => {
         const d = r.delta;
+        const open = isGroupOpen('ranks', st.kind, r.name);
+        const panel = open ? groupDetailHtml(st.kind, r.name, 'ranks') : '';
         const dHtml = d === null ? '<span class="text-slate-600">new</span>'
           : d > 0 ? `<span class="text-emerald-400">▲${d}</span>` : d < 0 ? `<span class="text-red-400">▼${-d}</span>` : '<span class="text-slate-500">=</span>';
         const ret = r.ret === null ? '—' : `${r.ret > 0 ? '+' : ''}${r.ret.toFixed(1)}%`;
-        return `<button class="theme-rank-row w-full flex items-center gap-2 py-1.5 text-left border-b border-slate-700/50 last:border-0" data-name="${escapeHtml(r.name)}">
+        if (heat) {
+          const vals = series.ranks[r.name].slice(-THEME_RANK_HEAT_SESSIONS).map(v => rankHeatValue(v, series.n));
+          return `<div class="theme-rank-item ${open ? 'bg-slate-700/30 rounded' : ''}"><button class="theme-rank-row w-full flex items-center gap-2 py-0.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${open}">
+              <span class="w-7 text-right text-[10px] font-semibold text-slate-300">#${r.rank}</span>
+              <span class="w-24 min-w-0 text-[10px] text-slate-200 truncate">${escapeHtml(r.name)}</span>
+              <span class="flex-1 min-w-0">${heatCellsSvg(vals)}</span>
+              <span class="w-7 text-right text-[10px]">${dHtml}</span>
+            </button>${panel}</div>`;
+        }
+        const p21 = partNow(r.name);
+        const pCls = p21 === null ? '' : p21 >= PART_THRUST_HI ? 'text-emerald-400' : p21 <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-400';
+        return `<div class="theme-rank-item border-b border-slate-700/50 last:border-0 ${open ? 'bg-slate-700/20' : ''}"><button class="theme-rank-row w-full flex items-center gap-2 py-1.5 text-left" data-name="${escapeHtml(r.name)}" aria-expanded="${open}">
             <span class="w-7 text-right text-xs font-semibold text-slate-300">#${r.rank}</span>
-            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate">${escapeHtml(r.name)}${waves.has(r.name) ? ' <span class="text-amber-400" title="new burst wave">⚡</span>' : ''}</span>
-              <span class="block text-[10px] text-slate-500">${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}</span></span>
+            <span class="flex-1 min-w-0"><span class="block text-xs text-slate-200 truncate">${escapeHtml(r.name)}${waves.has(r.name) ? ' <span class="text-amber-400" title="new burst wave">⚡</span>' : ''} <span class="text-slate-500 text-[10px]">${open ? '▾' : '▸'}</span></span>
+              <span class="block text-[10px] text-slate-500 truncate">${r.prev === null ? '' : `#${r.prev} ${st.back}d ago · `}${(data.baskets[st.kind][r.name].n || [])[L]} stocks${p21 === null ? '' : ` · <span class="${pCls}">${Math.round(p21)}% &gt;21EMA</span>`}${(() => { const f = state.basketEtfs ? basketEtfFit(state.basketEtfs, st.kind, r.name) : null; return f ? ` · <span class="text-slate-400">ETF ${escapeHtml(f.etfs[0].t)}</span>` : ''; })()}</span></span>
             ${rankSparkSvg(series.ranks[r.name], series.n, THEME_RANK_SPARK_SESSIONS)}
             <span class="w-12 text-right text-xs ${r.ret > 0 ? 'text-emerald-400' : r.ret < 0 ? 'text-red-400' : 'text-slate-400'}">${ret}</span>
             <span class="w-9 text-right text-xs font-medium">${dHtml}</span>
-          </button>`;
+          </button>${panel}</div>`;
       }).join('');
+      const heatDates = dates.slice(-THEME_RANK_HEAT_SESSIONS);
+      const header = heat
+        ? `<div class="flex items-center gap-2 text-[9px] text-slate-500 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="w-24">${win.label} return rank, by day</span><span class="flex-1 flex justify-between"><span>${fmtD(heatDates[0])}</span><span>${fmtD(heatDates[heatDates.length - 1])}</span></span><span class="w-7 text-right">Δ${st.back}d</span></div>`
+        : `<div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>`;
+      const legend = heat
+        ? `<div class="flex items-center gap-1 text-[9px] text-slate-500 mt-2"><span>#${series.n}</span><span class="inline-block w-24 h-2 rounded-sm" style="background:linear-gradient(90deg,${heatColor(0)},${heatColor(50)},${heatColor(100)})"></span><span>#1</span><span class="ml-2">each cell = that day's rank · tap a row for its chart</span></div>`
+        : `<div class="text-[0.6rem] text-slate-500 mt-2">Members are today's lists over the whole window (a stock that dropped out isn't in the past). ⚡ = new burst wave. Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions (higher = better), top quarter shaded. % &gt;21EMA = share of its stocks above their own 21EMA. Tap a row for its chart and stocks.</div>`;
       container.innerHTML = `
         ${kindBar}
-        <div class="text-[11px] text-slate-500 mb-2">${st.kind === 'theme' ? 'Finviz themes' : 'Industries'} ranked by the return of an equal-weight basket of their largest $1B+ stocks (median stock's daily move) · ${series.n} ranked · as of ${fmtD(dates[L])} close · tap for its Radar
+        <div class="text-[11px] text-slate-500 mb-2">${st.kind === 'theme' ? 'Finviz themes' : 'Industries'} ranked by the return of an equal-weight basket of their largest $1B+ stocks (median stock's daily move) · ${series.n} ranked · as of ${fmtD(dates[L])} close · tap a row to open it
           <button class="text-sky-400 ml-1" onclick="__openHub('guide','theme_ranks')" aria-label="How are theme ranks worked out?">ⓘ</button></div>
         ${radarAsOfHtml(data, state.latestSnapshotDate)}
         <div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
@@ -5569,14 +5694,333 @@
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Return</span>${THEME_RANK_WINDOWS.map(w => pill('rank-win-btn', 'win', w.key, w.label, w.key === win.key)).join('')}</div>
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Change vs</span>${THEME_RANK_BACKS.map(b => pill('rank-back-btn', 'back', b, `${b}d`, b === st.back)).join('')}</div>
             <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Sort</span>${pill('rank-sort-btn', 'sort', 'rank', 'Rank', st.sort === 'rank')}${pill('rank-sort-btn', 'sort', 'up', 'Climbers', st.sort === 'up')}${pill('rank-sort-btn', 'sort', 'down', 'Fallers', st.sort === 'down')}</div>
+            <div class="flex gap-0.5 items-center"><span class="text-[10px] text-slate-500 mr-1">Show</span>${pill('rank-view-btn', 'view', 'list', 'List', !heat)}${pill('rank-view-btn', 'view', 'heat', 'Heat map', heat)}</div>
           </div>
-          <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-7 text-right">#</span><span class="flex-1">${win.label} return rank</span><span style="width:${CARD_SPARK_W}px" class="text-center">${THEME_RANK_SPARK_SESSIONS}d</span><span class="w-12 text-right">${win.label}</span><span class="w-9 text-right">Δ${st.back}d</span></div>
+          ${header}
           ${list}
-          <div class="text-[0.6rem] text-slate-500 mt-2">Members are today's lists over the whole window (a stock that dropped out isn't in the past). ⚡ = new burst wave. Line = rank over the last ${THEME_RANK_SPARK_SESSIONS} sessions, top quarter shaded.</div>
+          ${legend}
         </div>`;
       wire();
     }
 
+
+    // ── Group detail (GROUP-DETAIL, 2026-12-18) ──────────────────────────────
+    // Tap a Participation or Ranks row: it opens in place with one chart that stacks the basket's
+    // return, its rank and its % of stocks above the 21EMA on one date axis (tap/drag to read a
+    // day), the facts behind those lines, and the stocks above / below their 21EMA today.
+    // Display only: every number is from radar_recent.json and breadth_recent(_theme).json.
+
+    // Pure. EMA of a series (seeded with the first value; nulls keep the last EMA and stay null).
+    function gdEma(vals, span) {
+      const a = 2 / (span + 1);
+      let e = null;
+      return (vals || []).map(v => {
+        if (v === null || v === undefined || !Number.isFinite(v)) return null;
+        e = e === null ? v : a * v + (1 - a) * e;
+        return e;
+      });
+    }
+
+    // Pure. Everything the panel draws for one group, on the radar's dates (the breadth file's
+    // dates when the radar has no such basket), over the last n sessions.
+    //  radar = radar_recent.json, part = breadth_recent(.json | _theme.json), kind 'industry'|'theme'.
+    //  opts.rankWin = return window for the rank line (sessions), opts.backs = change columns,
+    //  opts.broad = broad-thrust dates to mark.
+    // → null when neither file has the group; else {dates, ret, rank, rankN, p21, p10, thrust,
+    //   broad, facts}. Lines hold null where a file has no value that day.
+    function groupDetailModel(radar, part, kind, name, n, opts = {}) {
+      const rankWin = opts.rankWin ?? GD_RANK_WIN, backs = opts.backs || PART_BACKS;
+      const b = radar && radar.baskets && radar.baskets[kind] ? radar.baskets[kind][name] || null : null;
+      const pb = part && part.baskets ? part.baskets[name] || null : null;
+      const all = b ? (radar.dates || []) : pb ? (part.dates || []) : [];
+      if (all.length < 2) return null;
+      const L = all.length - 1, from = Math.max(0, L - Math.max(2, n) + 1);
+      const dates = all.slice(from);
+      const pIdx = {};
+      if (pb) (part.dates || []).forEach((d, i) => { pIdx[d] = i; });
+      const pAt = (arr, d) => { const i = pIdx[d]; const v = i === undefined ? null : (arr || [])[i]; return v === undefined ? null : v; };
+      const p21 = dates.map(d => pb ? pAt(pb.b21, d) : null);
+      const p10 = dates.map(d => pb ? pAt(pb.b10, d) : null);
+      const thrustAll = pb ? partThrustIdx(pb.b21 || []).map(i => part.dates[i]) : [];
+      const tSet = new Set(thrustAll);
+      const thrust = dates.map(d => tSet.has(d));
+      const bSet = new Set(opts.broad || []);
+      const broad = dates.map(d => bSet.has(d));
+      let ret = dates.map(() => null), rank = dates.map(() => null), rankN = 0, series = null;
+      const facts = { n: null, p21: null, p10: null, chg: {}, lastThrust: thrustAll.length ? thrustAll[thrustAll.length - 1] : null,
+        thrustAgo: null, ret: {}, ext: null, rank: null, rankPrev: {}, lead: null, mid: null, lag: null, leadN: null,
+        tt: null, ttN: null, nh: null, burst: null, asOf: all[L] };
+      if (pb) {
+        const pi = partLastIdx(pb.b21);
+        if (pi >= 0) {
+          facts.p21 = pb.b21[pi];
+          const v10 = (pb.b10 || [])[pi]; facts.p10 = v10 === undefined ? null : v10;
+          backs.forEach(k => { const z = pi - k >= 0 ? pb.b21[pi - k] : null; facts.chg[k] = z === null || z === undefined ? null : facts.p21 - z; });
+          facts.asOfPart = part.dates[pi];
+        }
+        facts.n = pb.n ?? null;
+        if (facts.lastThrust) facts.thrustAgo = (part.dates.length - 1) - part.dates.indexOf(facts.lastThrust);
+      }
+      if (b) {
+        const x = (b.idx || []).slice(from);
+        const base = x.find(v => v !== null && v !== undefined && v > 0);
+        if (base) ret = x.map(v => v === null || v === undefined ? null : (v / base - 1) * 100);
+        THEME_RANK_WINDOWS.forEach(w => { facts.ret[w.key] = basketReturn(b, w.n); });
+        const e = gdEma(b.idx || [], GD_BASKET_EMA), lv = (b.idx || [])[L], le = e[L];
+        facts.ext = lv && le && L >= GD_BASKET_EMA ? (lv / le - 1) * 100 : null;
+        series = basketRankSeries(radar, kind, rankWin);
+        if (series.ranks[name]) {
+          rank = series.ranks[name].slice(from);
+          rankN = series.n;
+          facts.rank = series.ranks[name][L];
+          backs.forEach(k => { facts.rankPrev[k] = L - k >= 0 ? series.ranks[name][L - k] : null; });
+        }
+        const last = k => { const v = (b[k] || [])[L]; return v === undefined ? null : v; };
+        facts.leadN = last('lead_n'); facts.lead = last('lead'); facts.lag = last('lag');
+        facts.mid = facts.leadN !== null && facts.lead !== null && facts.lag !== null ? facts.leadN - facts.lead - facts.lag : null;
+        facts.tt = last('tt'); facts.ttN = last('tt_n'); facts.nh = last('nh'); facts.burst = last('burst');
+        if (facts.n === null) facts.n = last('n');
+      }
+      return { dates, ret, rank, rankN, rankWin, p21, p10, thrust, broad, facts, hasRadar: !!b, hasPart: !!pb };
+    }
+
+    // Pure. Today's members split by close vs their own 21EMA, from the radar's name rows.
+    // → {above, below, near, missing}; each [{sym, rs, d}] (d = (close − 21EMA) ÷ ATR, null when
+    // no ATR), strongest RS first; near = |d| ≤ nearAtr (both sides), closest first.
+    function groupDetailMembers(radar, members, nearAtr = GD_NEAR_MA_ATR) {
+      const out = { above: [], below: [], near: [], missing: 0 };
+      (members || []).forEach(sym => {
+        const f = radar ? radarName(radar, sym) : null;
+        if (!f || f.c === null || f.c === undefined || f.e21 === null || f.e21 === undefined) { out.missing++; return; }
+        const d = f.atr ? (f.c - f.e21) / f.atr : null;
+        const row = { sym, rs: f.rs ?? null, d };
+        (f.c > f.e21 ? out.above : out.below).push(row);
+        if (d !== null && Math.abs(d) <= nearAtr) out.near.push(row);
+      });
+      const byRs = (a, z) => (z.rs ?? -1) - (a.rs ?? -1) || a.sym.localeCompare(z.sym);
+      out.above.sort(byRs); out.below.sort(byRs);
+      out.near.sort((a, z) => Math.abs(a.d) - Math.abs(z.d) || a.sym.localeCompare(z.sym));
+      return out;
+    }
+
+    // Pure. Heatmap cell colour for a 0–100 value: red (0) → slate (50) → emerald (100).
+    function heatColor(v) {
+      if (v === null || v === undefined || !Number.isFinite(v)) return '#1e293b';
+      const t = Math.max(0, Math.min(100, v)) / 100;
+      const mix = (a, b, k) => a.map((x, i) => Math.round(x + (b[i] - x) * k));
+      const red = [239, 68, 68], mid = [51, 65, 85], green = [16, 185, 129];
+      const c = t < 0.5 ? mix(red, mid, t / 0.5) : mix(mid, green, (t - 0.5) / 0.5);
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+    // Pure. Rank → 0–100 (rank 1 = 100, last = 0) for heatColor; null stays null.
+    function rankHeatValue(rank, n) {
+      if (rank === null || rank === undefined || !n) return null;
+      return n <= 1 ? 100 : (n - rank) / (n - 1) * 100;
+    }
+    // One row of heat cells (oldest → newest), a 0–100 value per cell.
+    function heatCellsSvg(vals, marks = []) {
+      const n = vals.length;
+      if (!n) return '';
+      const w = 100 / n;
+      const cells = vals.map((v, i) => `<rect x="${(i * w).toFixed(3)}" y="0" width="${(w + 0.05).toFixed(3)}" height="10" fill="${heatColor(v)}"/>`).join('');
+      const m = marks.map((on, i) => on ? `<rect x="${(i * w).toFixed(3)}" y="0" width="${(w * 0.35).toFixed(3)}" height="2.2" fill="#f8fafc"/>` : '').join('');
+      return `<svg viewBox="0 0 100 10" preserveAspectRatio="none" class="heat-cells block w-full h-3.5 rounded-sm" aria-hidden="true">${cells}${m}</svg>`;
+    }
+
+    const _gdModels = {};
+    let _gdScrubWired = false;
+    const gdFmtD = d => { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; };
+    const gdSign = (v, dp = 1, unit = '%') => v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(dp)}${unit}`;
+
+    // Pure-ish SVG for one panel: polylines over a 0..1 y-space (top = 0). `lines` = [{vals, lo, hi,
+    // stroke, width, dash}]; `bands` = [{y0, y1, fill}] (0..1); `vlines` = [{i, stroke, dash}].
+    function gdPanelSvg(N, h, lines, bands = [], vlines = [], label = '') {
+      const W = 300, x = i => (N <= 1 ? 0 : (i / (N - 1)) * W);
+      const bandSvg = bands.map(b => `<rect x="0" width="${W}" y="${(b.y0 * h).toFixed(2)}" height="${Math.max(0, (b.y1 - b.y0) * h).toFixed(2)}" fill="${b.fill}"/>`).join('');
+      const vSvg = vlines.map(v => `<line x1="${x(v.i).toFixed(1)}" x2="${x(v.i).toFixed(1)}" y1="0" y2="${h}" stroke="${v.stroke}" stroke-width="1" ${v.dash ? `stroke-dasharray="${v.dash}"` : ''} vector-effect="non-scaling-stroke"/>`).join('');
+      const lineSvg = lines.map(l => {
+        const span = (l.hi - l.lo) || 1;
+        const segs = [];
+        let cur = [];
+        l.vals.forEach((v, i) => {
+          if (v === null || v === undefined || !Number.isFinite(v)) { if (cur.length) segs.push(cur); cur = []; return; }
+          cur.push(`${x(i).toFixed(1)},${((1 - (v - l.lo) / span) * h).toFixed(2)}`);
+        });
+        if (cur.length) segs.push(cur);
+        return segs.filter(s => s.length > 1).map(s => `<polyline fill="none" stroke="${l.stroke}" stroke-width="${l.width || 1.5}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${s.join(' ')}"/>`).join('');
+      }).join('');
+      return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" width="100%" height="${h}" class="block overflow-visible" role="img" aria-label="${escapeHtml(label)}">${bandSvg}${vSvg}${lineSvg}</svg>`;
+    }
+
+    // The stacked chart. id is unique per open panel (stores the model for the scrub read).
+    function groupDetailChartHtml(id, m) {
+      _gdModels[id] = m;
+      const N = m.dates.length;
+      const marks = [];
+      m.thrust.forEach((t, i) => { if (t) marks.push({ i, stroke: 'rgba(52,211,153,0.55)' }); });
+      m.broad.forEach((t, i) => { if (t) marks.push({ i, stroke: 'rgba(251,191,36,0.7)', dash: '3 2' }); });
+      // y labels sit in a left gutter (GD_GUTTER_PX) so they never cover a line.
+      const axisLbl = (top, txt, cls = 'text-slate-500') => `<span class="absolute right-1 text-[9px] leading-none ${cls} pointer-events-none tabular-nums" style="top:${top}">${txt}</span>`;
+      const row = (svg, labels) => `<div class="flex"><div class="relative flex-shrink-0" style="width:${GD_GUTTER_PX}px">${labels}</div><div class="flex-1 min-w-0">${svg}</div></div>`;
+      const head = (title, now, cls) => `<div class="flex justify-between items-baseline text-[10px] mt-1.5 mb-0.5"><span class="text-slate-400">${title}</span><span class="${cls || 'text-slate-200'} font-medium tabular-nums">${now}</span></div>`;
+      const lastOf = a => { for (let i = a.length - 1; i >= 0; i--) if (a[i] !== null && a[i] !== undefined) return a[i]; return null; };
+      let html = '';
+      if (m.hasRadar && m.ret.some(v => v !== null)) {
+        const known = m.ret.filter(v => v !== null);
+        const lo = Math.min(0, ...known), hi = Math.max(0, ...known), pad = (hi - lo) * 0.08 || 1;
+        const zero = 1 - (0 - (lo - pad)) / ((hi + pad) - (lo - pad));
+        const now = lastOf(m.ret);
+        html += head(`Basket return since ${gdFmtD(m.dates[0])} (median stock)`, gdSign(now), now > 0 ? 'text-emerald-400' : now < 0 ? 'text-red-400' : '');
+        html += row(gdPanelSvg(N, 52, [{ vals: m.ret, lo: lo - pad, hi: hi + pad, stroke: now >= 0 ? '#34d399' : '#f87171', width: 1.75 },
+          { vals: m.ret.map(() => 0), lo: lo - pad, hi: hi + pad, stroke: '#475569', width: 0.75, dash: '2 2' }], [], marks, 'basket return'),
+          `${axisLbl('0', gdSign(hi, 0))}${axisLbl('calc(100% - 9px)', gdSign(lo, 0))}${zero > 0.12 && zero < 0.88 ? axisLbl(`calc(${(zero * 100).toFixed(0)}% - 4px)`, '0') : ''}`);
+      }
+      if (m.hasRadar && m.rankN && m.rank.some(v => v !== null)) {
+        const N2 = m.rankN, top = Math.max(1, Math.ceil(N2 * RANK_CHART_TOP_FRACTION));
+        const now = lastOf(m.rank);
+        const winLbl = (THEME_RANK_WINDOWS.find(w => w.n === m.rankWin) || { label: `${m.rankWin}d` }).label;
+        html += head(`Rank by ${winLbl} return, of ${N2}`, now === null ? '—' : `#${now}`);
+        html += row(gdPanelSvg(N, 40, [{ vals: m.rank, lo: N2 + 0.5, hi: 0.5, stroke: '#e2e8f0', width: 1.5 }],
+          [{ y0: 0, y1: top / N2, fill: 'rgba(45,212,191,0.10)' }], marks, 'rank'),
+          `${axisLbl('0', '#1')}${axisLbl('calc(100% - 9px)', `#${N2}`)}`);
+      }
+      if (m.hasPart && m.p21.some(v => v !== null)) {
+        const now = lastOf(m.p21);
+        html += head('% of stocks above 21EMA <span class="text-slate-500">(dotted: 10SMA)</span>', now === null ? '—' : `${Math.round(now)}%`,
+          now === null ? '' : now >= PART_THRUST_HI ? 'text-emerald-400' : now <= PART_THRUST_LO ? 'text-red-400' : '');
+        const hiY = 1 - PART_THRUST_HI / 100, loY = 1 - PART_THRUST_LO / 100;
+        html += row(gdPanelSvg(N, 52, [
+            { vals: m.p10, lo: 0, hi: 100, stroke: '#64748b', width: 1, dash: '1.5 2' },
+            { vals: m.p21, lo: 0, hi: 100, stroke: '#38bdf8', width: 1.75 }],
+          [{ y0: 0, y1: hiY, fill: 'rgba(16,185,129,0.08)' }, { y0: loY, y1: 1, fill: 'rgba(239,68,68,0.08)' }], marks, '% above 21EMA'),
+          `${axisLbl('0', '100')}${axisLbl(`calc(${(hiY * 100).toFixed(0)}% - 4px)`, String(PART_THRUST_HI))}${axisLbl(`calc(${(loY * 100).toFixed(0)}% - 4px)`, String(PART_THRUST_LO))}${axisLbl('calc(100% - 9px)', '0')}`);
+      }
+      if (!html) return '';
+      const mid = m.dates[Math.floor((N - 1) / 2)];
+      return `<div class="gd-chart relative select-none" data-gd="${escapeHtml(id)}" style="touch-action:pan-y">
+          ${html}
+          <div class="gd-cursor absolute top-0 bottom-4 w-px bg-sky-300/70 pointer-events-none hidden"></div>
+          <div class="flex justify-between text-[9px] text-slate-500 mt-0.5" style="margin-left:${GD_GUTTER_PX}px"><span>${gdFmtD(m.dates[0])}</span><span>${gdFmtD(mid)}</span><span>${gdFmtD(m.dates[N - 1])}</span></div>
+        </div>
+        <div class="gd-read text-[10px] text-slate-300 tabular-nums min-h-[1rem] mt-0.5">${gdReadText(m, N - 1)}</div>`;
+    }
+
+    // Pure. The read line for one day of the chart.
+    function gdReadText(m, i) {
+      if (!m || i < 0 || i >= m.dates.length) return '';
+      const parts = [`<span class="text-slate-400">${gdFmtD(m.dates[i])}</span>`];
+      if (m.hasRadar && m.ret[i] !== null) parts.push(`basket ${gdSign(m.ret[i])}`);
+      if (m.rank[i] !== null && m.rankN) parts.push(`#${m.rank[i]} of ${m.rankN}`);
+      if (m.p21[i] !== null) parts.push(`${Math.round(m.p21[i])}% >21EMA${m.p10[i] !== null ? ` · ${Math.round(m.p10[i])}% >10SMA` : ''}`);
+      if (m.thrust[i]) parts.push('<span class="text-emerald-400">thrust</span>');
+      if (m.broad[i]) parts.push('<span class="text-amber-300">broad thrust</span>');
+      return parts.join(' · ');
+    }
+
+    function gdWireScrub() {
+      if (_gdScrubWired) return;
+      _gdScrubWired = true;
+      const move = e => {
+        const el = e.target && e.target.closest ? e.target.closest('.gd-chart') : null;
+        if (!el) return;
+        const m = _gdModels[el.dataset.gd];
+        if (!m) return;
+        const r = el.getBoundingClientRect();
+        const t = Math.max(0, Math.min(1, (e.clientX - r.left - GD_GUTTER_PX) / Math.max(1, r.width - GD_GUTTER_PX)));
+        const i = Math.round(t * (m.dates.length - 1));
+        const cur = el.querySelector('.gd-cursor');
+        if (cur) { cur.classList.remove('hidden'); cur.style.left = `calc(${GD_GUTTER_PX}px + (100% - ${GD_GUTTER_PX}px) * ${m.dates.length <= 1 ? 0 : i / (m.dates.length - 1)})`; }
+        const read = el.parentElement && el.parentElement.querySelector('.gd-read');
+        if (read) read.innerHTML = gdReadText(m, i);
+      };
+      document.addEventListener('pointerdown', move);
+      document.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.buttons) move(e); });
+    }
+
+    // Members block: above / below their 21EMA (tap → Lookup) and the ones near it.
+    function groupDetailMembersHtml(radar, kind, name, members) {
+      const s = groupDetailMembers(radar, members);
+      const total = s.above.length + s.below.length;
+      if (!total) return '';
+      const chip = r => `<button class="gd-sym font-mono text-[0.68rem] px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200" data-sym="${escapeHtml(r.sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)" title="${r.d === null ? '' : `${gdSign(r.d, 1, ' ATR')} from its 21EMA`}">${escapeHtml(r.sym)}${r.rs === null ? '' : ` <span class="text-slate-500">${r.rs}</span>`}</button>`;
+      const near = s.near.length ? `<div class="text-[10px] text-slate-400 mt-1.5">Within ${GD_NEAR_MA_ATR} ATR of the 21EMA (${s.near.length}): ${s.near.map(r => `<button class="gd-sym font-mono text-slate-200" data-sym="${escapeHtml(r.sym)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(r.sym)}</button> <span class="text-slate-500">${gdSign(r.d, 1, '')}</span>`).join(' · ')}</div>` : '';
+      const flip = chartFlipDeckButton(`gd:${kind}:${name}`, [...s.above, ...s.below].map(r => chartFlipStockItem(r.sym, escapeHtml(name))), name, `Flip ${total} charts`);
+      return `<div class="gd-members mt-2 pt-2 border-t border-slate-700">
+          <div class="flex items-center justify-between mb-1"><span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Stocks today · number = RS rating</span>${flip}</div>
+          <div class="text-[10px] text-emerald-400 mb-0.5">Above 21EMA · ${s.above.length} of ${total}</div>
+          <div class="flex flex-wrap gap-1">${s.above.map(chip).join('') || '<span class="text-[10px] text-slate-500">none</span>'}</div>
+          <div class="text-[10px] text-red-400 mt-1.5 mb-0.5">Below 21EMA · ${s.below.length} of ${total}</div>
+          <div class="flex flex-wrap gap-1">${s.below.map(chip).join('') || '<span class="text-[10px] text-slate-500">none</span>'}</div>
+          ${near}
+          ${s.missing ? `<div class="text-[10px] text-slate-500 mt-1">${s.missing} without a price today</div>` : ''}
+        </div>`;
+    }
+
+    // The whole open panel under a row. from = 'participation' | 'ranks' (sets the rank window).
+    function groupDetailHtml(kind, name, from) {
+      const radar = state.radarData || null;
+      const part = kind === 'theme' ? state.participationThemeData : state.participationData;
+      const rng = GD_RANGES.find(r => r.key === state.gdRange) || GD_RANGES.find(r => r.key === GD_RANGE_DEFAULT);
+      const rankWin = from === 'ranks' ? (THEME_RANK_WINDOWS.find(w => w.key === state.themeRank.win) || THEME_RANK_WINDOWS[1]).n : GD_RANK_WIN;
+      const ind = state.participationData;
+      const broad = ind && ind.dates ? partEpisodes(ind, state.participationMin || PART_MIN_STOCKS_DEFAULT).episodes.map(e => e.date) : [];
+      const m = groupDetailModel(radar || null, part || null, kind, name, rng.n, { rankWin, broad });
+      const loading = radar === null || part === null;
+      if (!m) return `<div class="gd-panel text-[11px] text-slate-500 py-2">${loading ? 'Loading…' : 'No history for this group.'}</div>`;
+      const f = m.facts;
+      const id = `gd-${from}-${kind}-${name}`;
+      const pill = r => `<button class="gd-range px-2 py-0.5 rounded text-[10px] font-medium ${r.key === rng.key ? 'bg-slate-600 text-white' : 'text-slate-400'}" data-range="${r.key}" onclick="event.stopPropagation();__gdRange(this.dataset.range)">${r.label}</button>`;
+      const cell = (label, val, sub = '') => `<div class="bg-slate-900/60 rounded px-2 py-1"><div class="text-[9px] uppercase tracking-wide text-slate-500">${label}</div><div class="text-xs text-slate-100 tabular-nums">${val}</div>${sub ? `<div class="text-[9px] text-slate-500">${sub}</div>` : ''}</div>`;
+      const chgTxt = PART_BACKS.map(k => f.chg[k] === null || f.chg[k] === undefined ? null : `${k}d ${gdSign(f.chg[k], 0, '')}`).filter(Boolean).join(' · ');
+      const rankTxt = f.rank === null ? '—' : `#${f.rank} of ${m.rankN}`;
+      const rankSub = PART_BACKS.map(k => f.rankPrev[k] === null || f.rankPrev[k] === undefined ? null : `#${f.rankPrev[k]} ${k}d ago`).filter(Boolean).join(' · ');
+      const cells = [
+        f.p21 === null ? '' : cell('% above 21EMA', `${Math.round(f.p21)}%${f.p10 === null ? '' : ` <span class="text-slate-500 text-[10px]">· 10SMA ${Math.round(f.p10)}%</span>`}`, chgTxt ? `change ${chgTxt} pts` : ''),
+        f.p21 === null ? '' : cell('Last thrust', f.lastThrust ? gdFmtD(f.lastThrust) : 'none', f.lastThrust ? `${f.thrustAgo} session${f.thrustAgo === 1 ? '' : 's'} ago` : `in ${(part && part.dates || []).length} sessions`),
+        m.hasRadar ? cell('Basket return', THEME_RANK_WINDOWS.map(w => `${w.label} ${gdSign(f.ret[w.key])}`).join(' · '), f.ext === null ? '' : `basket ${gdSign(f.ext)} vs its own ${GD_BASKET_EMA}EMA`) : '',
+        m.hasRadar ? cell(`Rank (${(THEME_RANK_WINDOWS.find(w => w.n === m.rankWin) || { label: '' }).label} return)`, rankTxt, rankSub) : '',
+        m.hasRadar && f.leadN ? cell('Leading / Mediocre / Lagging', `${f.lead} / ${f.mid} / ${f.lag}`, `of ${f.leadN} · 50 & 150 EMA`) : '',
+        m.hasRadar && f.ttN ? cell('Trend template', `${f.tt} of ${f.ttN}`, `${f.nh ?? 0} at a 52-week high${f.burst ? ` · ${f.burst} bursting` : ''}`) : '',
+      ].filter(Boolean).join('');
+      const b = radar && radar.baskets && radar.baskets[kind] ? radar.baskets[kind][name] : null;
+      const etf = state.basketEtfs ? basketEtfFit(state.basketEtfs, kind, name) : null;
+      const etfHtml = etf ? `<div class="text-[10px] text-slate-400 mt-2">Closest ETF${etf.etfs.length > 1 ? 's' : ''}: ${etf.etfs.map(e => `<button class="font-mono text-slate-200 underline decoration-slate-600" data-sym="${escapeHtml(e.t)}" onclick="event.stopPropagation();__lookupSym(this.dataset.sym)">${escapeHtml(e.t)}</button> <span class="text-slate-500">r ${e.r.toFixed(2).replace(/^0/, '')}</span>`).join(' · ')}</div>` : '';
+      const gk = kind === 'theme' ? 'themes' : 'industries';
+      gdWireScrub();
+      return `<div class="gd-panel mt-1 mb-2 rounded-lg bg-slate-900/40 border border-slate-700 p-2" data-name="${escapeHtml(name)}" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-0.5">${GD_RANGES.map(pill).join('')}</div>
+            <div class="flex gap-2 text-[11px]">
+              ${b ? `<button class="gd-radar text-sky-400" data-name="${escapeHtml(name)}" onclick="event.stopPropagation();__openRadar(this.dataset.name,'${kind}')">Radar ›</button>` : ''}
+              <button class="gd-lookup text-sky-400" data-name="${escapeHtml(name)}" onclick="event.stopPropagation();__lookupGroup(this.dataset.name,'${gk}')">Lookup ›</button>
+            </div>
+          </div>
+          ${groupDetailChartHtml(id, m)}
+          <div class="grid grid-cols-2 gap-1.5 mt-2">${cells}</div>
+          ${b ? groupDetailMembersHtml(radar, kind, name, b.members) : (radar === null ? '<div class="text-[10px] text-slate-500 mt-2">Loading stocks…</div>' : '')}
+          ${etfHtml}
+          <div class="text-[9px] text-slate-500 mt-2">Green ticks = thrust days (30% or less → 70%+ above the 21EMA in 10 sessions); amber dashed = broad thrust. Past days use today's member lists.
+            <button class="gd-lab text-sky-400" onclick="event.stopPropagation();openLab('groups')">What 10 years of bars showed → Lab</button></div>
+        </div>`;
+    }
+    // Range pill handler (window.__gdRange) is set next to window.__openRadar, outside the
+    // ranges the Node tests grab, since those run without a window object.
+    // Open/close one row's panel (one panel at a time across both views).
+    function toggleGroupOpen(view, kind, name) {
+      const o = state.groupOpen;
+      state.groupOpen = o && o.view === view && o.kind === kind && o.name === name ? null : { view, kind, name };
+      if (state.groupOpen) {
+        if (state.radarData === null) loadRadar().then(() => { if (state.tab === 'themes') renderThemes(); });
+        const needPart = kind === 'theme' ? state.participationThemeData === null : state.participationData === null;
+        if (needPart || state.participationData === null) Promise.all([loadParticipation(), kind === 'theme' ? loadParticipationThemes() : null]).then(() => { if (state.tab === 'themes') renderThemes(); });
+        if (state.basketEtfs === null) loadBasketEtfs().then(() => { if (state.tab === 'themes' && state.basketEtfs) renderThemes(); });
+      }
+      renderThemes();
+    }
+    function isGroupOpen(view, kind, name) {
+      const o = state.groupOpen;
+      return !!o && o.view === view && o.kind === kind && o.name === name;
+    }
 
     // ── Themes → Leaders (LEADERS, 2026-12-15) ───────────────────────────────
     // Pure: does one stock's radar facts (radarName) pass the screen? Every active filter must
@@ -10652,6 +11096,12 @@
         const el = [...document.querySelectorAll('.radar-row')].find(x => x.dataset.name === name);
         if (el) el.scrollIntoView({ block: 'start' });
       }, 60);
+    };
+    // Group detail range pills (GROUP-DETAIL).
+    window.__gdRange = function (key) {
+      if (!GD_RANGES.some(r => r.key === key)) return;
+      state.gdRange = key;
+      renderThemes();
     };
 
     function contextSignalCard(indName, secName, symbol) {
@@ -19397,6 +19847,7 @@
     loadPrefs();
     loadRadarPrefs();
     loadThemeRankPrefs();
+    loadPartPrefs();
     loadEtfBoardPrefs();
     loadLeadersPrefs();
     loadPickFilters();

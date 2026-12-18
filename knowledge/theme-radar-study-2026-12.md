@@ -596,6 +596,40 @@ These are facts for the card and for our own understanding. Nothing here changes
 - *Follow-through:* participation-based follow-through (group % above the 21 EMA rising, or at 70%+) is as good as burst-day counting and smoother across thresholds. Price-based follow-through is worse than not gating at all.
 - *Orderly price action:* the earlier linearity number was mostly a speed number. The orderly traits that carry the tail are no support breaks, shallow pullbacks and quiet down days. Smooth-bar measures (choppiness index, few 21 EMA crossings) do not carry the tail.
 
+### Rank climbers vs rank level (GROUP-DETAIL, 2026-12-18)
+
+Owner question behind the new Participation / Ranks row detail: does a group **climbing the
+ranks** point to where the 5R trades come from, the way a group's level of strength and
+participation does? Same harness as run 3 part 1 (`analyze_radar_measures.py --parts 1`, 2,083
+industry members, 2017-08 → 2026-12, 3.38M trades, outcome = share of a group's liquid members
+giving a 5R+ trade in the next 20 sessions, base ~19.4%). New measures `g_rank_chg5` /
+`g_rank_chg10` (`RANK_CHG_NS`): the group's rank by 20-session basket return N sessions ago
+minus now (positive = climbed).
+
+| Measure (all dates) | Q5 − Q1 (pp) | Years Q5 > Q1 | Weak years |
+|---|---|---|---|
+| `g_ext21` (basket vs its 21 EMA) | +3.24 | 8/10 | 2019 −0.2, 2021 −0.4 |
+| `flow_up20` (up-volume share) | +2.90 | 9/10 | 2021 −1.4 |
+| `p21` (% above 21 EMA) | +2.87 | 8/10 | 2017 −0.5, 2021 −0.1 |
+| `g_ret20` (20-day return = rank level) | +2.69 | 7/10 | 2017 −1.2, 2019, 2021 −1.6 |
+| `p21_chg10` (participation rising) | +2.08 | 9/10 | 2018 0.0 |
+| **`g_rank_chg10` (rank climbed in 10 sessions)** | **+1.93** | 7/10 | 2018, 2019, 2022 (each ≈ −0.2) |
+| **`g_rank_chg5`** | **+1.47** | 7/10 | 2018, 2019, 2022 (≈ −0.1 to −0.5) |
+| `dvol_ratio` (dollar volume rising) | −0.47 | 4/10 | — |
+
+Burst-day groups only: `g_rank_chg10` +1.2pp 6/10, `g_rank_chg5` +1.3pp 6/9 (vs `p21` +3.7 9/10).
+
+Read: climbers do point to more 5R names (Q5 20.2% vs Q1 18.2%), but less than the level
+measures, and the edge is flat in the choppy years (2018, 2019, 2022) where the level measures
+still held. Where a group already **is** (above its 21 EMA, wide participation, up-volume) told
+us more than how fast its rank moved. The rank change stays on Ranks as a fact; the row detail
+shows rank, participation and the basket's 21 EMA side by side. Not a selector change.
+
+Caveats: the study ranks every industry; the PWA's Ranks view leaves out baskets with fewer than
+5 priced stocks, so a small group's on-screen change can differ. Industries only (themes not run).
+Not yet split by market (SPY vs 50SMA), not as a top-N dose curve, and no per-quintile EV
+(win rate, avg win/loss): SPRINT GROUP-DETAIL-STUDY-2.
+
 ### Why our tests may still be wrong about these traders (keep for the revisit)
 
 1. **Theme definition.** The article uses hand-picked core baskets (~8 names: optics, EV,
