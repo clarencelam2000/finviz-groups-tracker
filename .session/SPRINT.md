@@ -7,6 +7,12 @@
 ## Board
 
 - **TOP-RS-EXIT-SWITCH** ✅ 2026-12-18 — ticket option "Top RS: 20SMA close until +5R, then 50SMA" (`EXIT_SWITCH_R`, `TOP_RS_SWITCH_PRESET`, D1 `peak_r` applied to prod before deploy). 20SMA study +4.80R (ledger 86).
+- **DRENDEL-GAPS** ✅ 2026-12-18 — gap zones (Drendel Gaps port) on every PWA price chart + Lookup "Gap zones" row + Picks ▭ chip (`trend_latest.json` `gap_ctx`/`gap_zone`/`gap_res_atr`) + Guide `gap_zones` + Lab section; study `scripts/analyze_gap_zones.py` → `knowledge/gap-zones-study-2026-12.md`, ledger rows 88–95.
+- **DRENDEL-GAPS-ETF** (backlog) — the source's "hide leveraged / inverse ETFs" filter. Needs a leveraged-ETF list (none in the repo); only matters when charting ETFs.
+- **DRENDEL-GAPS-HISTORY** (idea) — draw a gap's shrink history (the source draws the shrinking box over time; we draw only the current remaining zone).
+- **DRENDEL-GAPS-MORNING** (idea) — gap context on the 10:05 / 15:30 reads (live low vs zones alive at the prior close). Picks chip is EOD only today.
+- **DRENDEL-GAPS-FILTER** (idea) — a Picks/Leaders filter on gap context (reclaim / low at a zone / down gap within N ATR). Owner call: the study's Top 20 result reverses, so not built without a yes.
+- **DRENDEL-GAPS-TOP20** (research) — why gap-zone reclaims lag on Top 20 RS (+0.38R vs +0.99R for other U&R days) but lead on Top 30/50/control. Rerun when more 2026 data lands; try historical member lists (survivorship).
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
