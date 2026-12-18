@@ -379,3 +379,13 @@ def test_recent_payload_adds_per_session_n_and_members():
     b = out["baskets"]["T"]
     assert b["n"] == 12 and b["nn"] == [20, 12] and b["m"] == ["a", "b"]
     assert "m" not in tb.recent_payload(df, basket_type="theme")["baskets"]["T"]
+
+
+def test_keep_fuller_rows_lets_a_member_refresh_shrink_a_basket():
+    old = pd.DataFrame([{"date": "2026-12-17", "basket_type": "industry", "basket": "A",
+                         "pct_above_10sma": 50.0, "pct_above_21ema": 50.0, "n": 12}])
+    new = [{"date": "2026-12-17", "basket_type": "industry", "basket": "A",
+            "pct_above_10sma": 40.0, "pct_above_21ema": 40.0, "n": 9}]
+    assert tb.keep_fuller_rows(old, new)[1] == 1
+    kept, dropped = tb.keep_fuller_rows(old, new, skip_types={"industry"})
+    assert dropped == 0 and kept == new

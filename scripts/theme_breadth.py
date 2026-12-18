@@ -271,6 +271,7 @@ def subtheme_parents(themes: dict[str, list[str]], subthemes: dict[str, list[str
     out = {}
     for name, tickers in subthemes.items():
         s = set(tickers)
+        # Most shared tickers, then the smaller theme, then (full tie) the name that sorts last.
         best = max(sets, key=lambda t: (len(s & sets[t]), -len(sets[t]), t), default=None)
         if best is not None and s & sets[best]:
             out[name] = best
@@ -460,7 +461,10 @@ def spark_closes_filled(d: dict) -> list | None:
     same gap LAST-CLOSE-PY fixed for chart payloads). `_series` drops nulls, so those names fell
     out of that session's count: on 2026-12-17 a later run priced 1,326 of 1,850 industry names
     and Participation hid every industry below Min stocks. Only the last bar is filled, only when
-    `fulldayPrice` is a positive number.
+    `fulldayPrice` is a positive number. NOTE: `fulldayPrice` is Yahoo's latest price and can
+    include after-hours trade (MSFT 440.75 vs close 439.20 seen 2026-12-18), so a filled close
+    can be off by a few tenths of a percent; the next daily run rewrites the last
+    `WRITE_SESSIONS`, and the % above 21EMA rarely moves on that gap.
     """
     closes = d.get("close")
     if not closes or closes[-1] is not None:
@@ -592,12 +596,14 @@ def read_breadth(path: Path) -> pd.DataFrame:
 
 
 def keep_fuller_rows(old: pd.DataFrame, new_rows: list[dict],
-                     share=BREADTH_KEEP_N_SHARE) -> tuple[list[dict], int]:
+                     share=BREADTH_KEEP_N_SHARE, skip_types=()) -> tuple[list[dict], int]:
     """Drop new rows that would replace a stored row priced on far fewer names (BREADTH-NULL-LAST).
 
     A rewrite of a session already in breadth.csv is kept only when its `n` is at least `share`
-    × the stored `n`; otherwise the stored row stays. New sessions always write. Returns the kept
-    rows and how many were dropped.
+    × the stored `n`; otherwise the stored row stays. New sessions always write. Rows of a
+    `basket_type` in `skip_types` always write: the member list changed this run, so a smaller n
+    is real (a basket that lost names), not a thin read. Returns the kept rows and how many were
+    dropped.
     """
     if len(old) == 0 or not new_rows:
         return list(new_rows), 0
@@ -605,7 +611,8 @@ def keep_fuller_rows(old: pd.DataFrame, new_rows: list[dict],
     kept, dropped = [], 0
     for r in new_rows:
         prev = stored.get((r["date"], r["basket_type"], r["basket"]))
-        if prev is not None and pd.notna(prev) and r["n"] < share * float(prev):
+        if (r["basket_type"] not in skip_types and prev is not None and pd.notna(prev)
+                and r["n"] < share * float(prev)):
             dropped += 1
             continue
         kept.append(r)
@@ -738,12 +745,14 @@ def main(argv=None) -> int:
 
     now = _now_et()
     refreshed_industries = False
+    refreshed_types: set[str] = set()   # member file rewritten this run → keep_fuller_rows skips it
     baskets: dict[str, dict[str, list[str]]] = {}
     if BASKET_TYPE_INDUSTRY in types:
         members = _load_json(MEMBERS_JSON)
         if (args.refresh_members or members_stale(members, now.date())) and not args.dry_run:
             members = refresh_members(MEMBERS_JSON, now.date())
             refreshed_industries = True
+            refreshed_types.add(BASKET_TYPE_INDUSTRY)
         if members and members.get("industries"):
             baskets[BASKET_TYPE_INDUSTRY] = members["industries"]
         else:
@@ -756,6 +765,7 @@ def main(argv=None) -> int:
         # HTTP 429 from Finviz): if industries just refreshed, themes wait for the next run.
         if (args.refresh_members or (not fresh_enough and not refreshed_industries)) and not args.dry_run:
             theme_members = refresh_theme_members(THEME_MEMBERS_JSON, now.date())
+            refreshed_types.add(BASKET_TYPE_THEME)
         if theme_members and theme_members.get("themes"):
             baskets[BASKET_TYPE_THEME] = theme_baskets(theme_members["themes"], load_subthemes())
         else:
@@ -798,7 +808,8 @@ def main(argv=None) -> int:
             print(r)
         return 0
     # A deliberate backfill (e.g. a basket rule change) rewrites history on purpose.
-    rows, dropped = (rows, 0) if args.backfill else keep_fuller_rows(read_breadth(BREADTH_CSV), rows)
+    rows, dropped = (rows, 0) if args.backfill else keep_fuller_rows(
+        read_breadth(BREADTH_CSV), rows, skip_types=refreshed_types)
     if dropped:
         print(f"::warning::theme_breadth: kept the stored row for {dropped} basket-sessions "
               f"(new read priced under {BREADTH_KEEP_N_SHARE:.0%} of their names)")
