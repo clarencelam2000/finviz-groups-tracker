@@ -478,3 +478,63 @@ describe("parseEarningsToDays / normalizeBar earnings", () => {
     expect(b.days_to_earnings).toBe(null);
   });
 });
+
+// ── TOP-RS-EXIT-SWITCH: EXIT_SWITCH_R (20SMA close until peak high-R >= k, then 50SMA) ──
+describe("advance — EXIT_SWITCH_R", () => {
+  const sw = (k = 5, extra = {}) => pos({ meta: { source: "manual", widen_enabled: true, config: { EXIT_SWITCH_R: k, ...extra } } });
+  it("default is null (off): close under the 20MA but over the 50MA does not exit; peak_r still tracked", () => {
+    expect(ENGINE_CONFIG.EXIT_SWITCH_R).toBeNull();
+    const r = advance(pos(), bar({ close: 99, high: 106, low: 98, sma20: 100, sma50: 95, prev_close: 100 }));
+    expect(r.position.state).not.toBe("closing");
+    expect(r.position.peak_r).toBeCloseTo(0.6);
+  });
+  it("off: HARD_EXIT_BASIS still decides (50ma exit)", () => {
+    const r = advance(pos(), bar({ close: 94, low: 93, sma20: 100, sma50: 95, prev_close: 100 }));
+    expect(r.position.exit_reason).toBe("close_below_50ma");
+  });
+  it("before +kR: a close under the 20MA exits as close_below_20ma", () => {
+    const p = sw();
+    const r = advance(p, bar({ close: 99, high: 110, low: 98, sma20: 100, sma50: 90, prev_close: 100 }), effectiveConfig(p));
+    expect(r.position.state).toBe("closing");
+    expect(r.position.exit_reason).toBe("close_below_20ma");
+  });
+  it("before +kR: a close under the 50MA (also under 20MA) reports close_below_20ma", () => {
+    const p = sw();
+    const r = advance(p, bar({ close: 94, high: 101, low: 93, sma20: 100, sma50: 95, prev_close: 100 }), effectiveConfig(p));
+    expect(r.position.exit_reason).toBe("close_below_20ma");
+  });
+  it("after +kR: a close under the 20MA but over the 50MA does not exit; under the 50MA exits close_below_50ma", () => {
+    const p = sw(5, { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", BREAKEVEN_R: 999, SEVERE_BREAKDOWN_ATR: 999 });
+    const cfg = effectiveConfig(p);
+    const r1 = advance(p, bar({ close: 140, high: 151, low: 139, sma20: 120, sma50: 100, prev_close: 139 }), cfg);
+    expect(r1.position.peak_r).toBeCloseTo(5.1);
+    const r2 = advance(r1.position, bar({ trade_date: "2026-08-06", close: 115, high: 141, low: 112, sma20: 120, sma50: 100, prev_close: 140 }), cfg);
+    expect(r2.position.state).not.toBe("closing");
+    const r3 = advance(r2.position, bar({ trade_date: "2026-08-07", close: 99, high: 116, low: 98, sma20: 118, sma50: 100, prev_close: 115 }), cfg);
+    expect(r3.position.exit_reason).toBe("close_below_50ma");
+  });
+  it("same-bar flip: the bar whose high reaches +kR uses the 50MA for its own close", () => {
+    const p = sw(5, { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", BREAKEVEN_R: 999, SEVERE_BREAKDOWN_ATR: 999 });
+    const r = advance(p, bar({ close: 130, high: 151, low: 129, sma20: 140, sma50: 100, prev_close: 129 }), effectiveConfig(p));
+    expect(r.position.state).not.toBe("closing");
+  });
+  it("a stopped-out bar never counts toward peak_r", () => {
+    const p = sw();
+    const r = advance(p, bar({ close: 120, high: 160, low: 85, open: 100 }), effectiveConfig(p));
+    expect(r.position.exit_reason).toBe("stop_hit");
+    expect(r.position.peak_r).toBeUndefined();
+  });
+  it("peak_r is monotonic", () => {
+    let p = sw(5, { TWO_CLOSE_EXIT: 999 });
+    const cfg = effectiveConfig(p);
+    const highs = [112, 108, 115, 109];
+    let last = -Infinity;
+    highs.forEach((h, i) => {
+      const r = advance(p, bar({ trade_date: `2026-08-0${i + 5}`, close: 105, high: h, low: 104, sma20: 100, sma50: 95 }), cfg);
+      expect(r.position.peak_r).toBeGreaterThanOrEqual(last);
+      last = r.position.peak_r;
+      p = r.position;
+    });
+    expect(last).toBeCloseTo(1.5);
+  });
+});

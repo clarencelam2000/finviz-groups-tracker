@@ -112,6 +112,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 83 | g_ext21 top fifth | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 189,722 | +0.115 | 17.9 | 6.01 | -1.17 | 2.87% | -0.004 / +0.203 | analyze_group_ev.py s11 |
 | 84 | g_ext21 bottom fifth | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 200,282 | -0.028 | 25.4 | 2.85 | -1.01 | 1.65% | -0.004 / -0.050 | analyze_group_ev.py s11 |
 | 85 | Any group (baseline for 80–84) | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 1,133,149 | +0.032 | 21.1 | 4.22 | -1.09 | 2.26% | +0.034 / +0.030 | analyze_group_ev.py s11 |
+| 86 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | **close < 20SMA until +5R, then < 50SMA** (engine version, TOP-RS-EXIT-SWITCH) | both | 429 | +4.80 | 27.3 | 20.6 | −1.10 | 11.0% | +11.23 / +1.88 | r5_exit20.py |
+| 87 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 20SMA | both | 429 | +2.47 | 31.2 | 10.3 | −1.10 | 10.5% | +4.27 / +1.66 | r5_exit20.py |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

@@ -15715,14 +15715,29 @@
     // breakeven are unchanged. Mirrors TOP_RS_ENGINE_PRESET in scripts/analyze_r_expectancy.py
     // (guarded by tests/test_engine_parity.py). The ticket checkbox can turn it off per trade.
     const TOP_RS_ENGINE_PRESET = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" };
-    function posHasTopRsPreset(p) {
-      const c = p && p.meta && p.meta.config;
-      return !!c && Object.keys(TOP_RS_ENGINE_PRESET).every(k => c[k] === TOP_RS_ENGINE_PRESET[k]);
+    // TOP-RS-EXIT-SWITCH (owner 2026-12-18): "exit on a close under the 20SMA until the trade has
+    // reached +5R (intraday high >= entry + 5 x (entry - initial stop)), then on a close under the
+    // 50SMA". Mirrors the study exactly: initial stop only, no trail / breakeven / trims, close-based
+    // exits (the study also capped holds at 120 sessions; the engine does not). EXIT_SWITCH_R is read
+    // by worker-positions advance() with positions.peak_r. Mirrors TOP_RS_SWITCH_PRESET in
+    // scripts/analyze_r_expectancy.py (guarded by tests/test_engine_parity.py).
+    const TOP_RS_SWITCH_PRESET = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999, TRIM_START_ATR: 999, SEVERE_BREAKDOWN_ATR: 999, EXIT_SWITCH_R: 5 };
+    // Which exit-rule preset a config carries: 'switch' | 'top_rs' | null.
+    function posExitRuleKind(cfg) {
+      const has = (P) => !!cfg && Object.keys(P).every(k => cfg[k] === P[k]);
+      if (has(TOP_RS_SWITCH_PRESET)) return 'switch';
+      if (has(TOP_RS_ENGINE_PRESET)) return 'top_rs';
+      return null;
     }
-    window.ws5ToggleTopRs = function (ticker, on) {
+    function posHasTopRsPreset(p) {
+      return posExitRuleKind(p && p.meta && p.meta.config) !== null;
+    }
+    const POS_EXIT_RULE_LABEL = { top_rs: 'Top RS: 50SMA close', switch: 'Top RS: 20SMA close until +5R, then 50SMA' };
+    window.ws5SetTopRsRule = function (ticker, kind) {
       const card = state.ws5Card[ticker];
       if (!card || card.mode !== 'confirm' || card.submitting) return;
-      if (on) card.payload.meta.config = { ...TOP_RS_ENGINE_PRESET };
+      if (kind === 'switch') card.payload.meta.config = { ...TOP_RS_SWITCH_PRESET };
+      else if (kind === 'top_rs') card.payload.meta.config = { ...TOP_RS_ENGINE_PRESET };
       else delete card.payload.meta.config;
       renderMorning();
     };
@@ -15808,11 +15823,15 @@
       const basisLabel = card.display ? card.display.basisLabel : (POS_STOP_BASIS_LABEL[p.stop_basis] || p.stop_basis);
       const errRow = card.error ? `<div class="text-center text-[11px] text-red-400 mb-1.5">${escapeHtml(card.error)}</div>` : '';
       // Top RS rows only: per-trade switch for the TOP_RS_ENGINE_PRESET exit rules.
+      const curKind = posExitRuleKind(p.meta && p.meta.config);
+      const ruleOpt = (kind, label) => `<label class="flex items-center gap-2">
+             <input type="radio" name="ws5-rule-${ticker}" ${curKind === kind ? 'checked' : ''} ${card.submitting ? 'disabled' : ''}
+               onchange="ws5SetTopRsRule('${ticker}', ${kind ? `'${kind}'` : 'null'})"> ${label}</label>`;
       const topRsRow = (p.meta && p.meta.list_category === 'top_rs')
-        ? `<label class="ws5-top-rs-opt mt-2 flex items-center justify-center gap-2 text-[11px] text-slate-300">
-             <input type="checkbox" ${p.meta.config ? 'checked' : ''} ${card.submitting ? 'disabled' : ''}
-               onchange="ws5ToggleTopRs('${ticker}', this.checked)">
-             Top RS exit rules: no 20SMA trail or two-close exit</label>` : '';
+        ? `<div class="ws5-top-rs-opt mt-2 flex flex-col items-start gap-1 text-[11px] text-slate-300 mx-auto w-fit">
+             ${ruleOpt(null, 'Standard exit rules')}
+             ${ruleOpt('top_rs', POS_EXIT_RULE_LABEL.top_rs)}
+             ${ruleOpt('switch', POS_EXIT_RULE_LABEL.switch)}</div>` : '';
       // While a POST is in flight, drop the Confirm/Cancel buttons entirely — this is what
       // prevents both a double-tap double-submit and a Cancel racing an already-sent request
       // (see ws5ConfirmTakeIt/ws5CancelTakeIt's `card.submitting` guards).
@@ -16315,8 +16334,9 @@
         : posBasisLabel(p.stop_basis);
       rows.push(_mKv('Stop', fmtPerSh(d.curStop) + ' <span class="text-slate-500">(' + escapeHtml(stopBasis) + ')</span>'));
 
-      if (posHasTopRsPreset(p)) {
-        rows.push(_mKv('Exit rules', 'Top RS (no 20SMA trail / two-close exit)'));
+      const exitKind = posExitRuleKind(p.meta && p.meta.config);
+      if (exitKind) {
+        rows.push(_mKv('Exit rules', escapeHtml(POS_EXIT_RULE_LABEL[exitKind])));
       }
 
       if (isFinite(d.oneR)) {
