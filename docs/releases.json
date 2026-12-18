@@ -1,6 +1,19 @@
 {
-  "current": "2026.12.18.2",
+  "current": "2026.12.18.3",
   "releases": [
+    {
+      "version": "2026.12.18.3",
+      "date": "2026-12-18",
+      "title": "Gap zones on price charts",
+      "tag": "feature",
+      "tab": "lookup",
+      "notes": [
+        "Lookup: price charts shade unfilled gaps (green = held as support, red = turned price back, grey = untested). ▭ Gaps toggles them.",
+        "Lookup: This stock lists the nearest gap zones below and above the price, in ATR.",
+        "Picks: a ▭ chip says how the last session met a gap: back over it, filled it and back over its base, or low at it.",
+        "Picks: the ▭ chip adds the nearest unfilled down gap above within 3 ATR. See Guide → Gap zones."
+      ]
+    },
     {
       "version": "2026.12.18.2",
       "date": "2026-12-18",
@@ -27,7 +40,8 @@
         "Themes: Participation and Ranks add a Heat map view: one cell per session, red = low, green = high.",
         "Themes: Participation adds a change column (vs 5/10/20 sessions), a Rising sort and each group's 1M rank; your choices are saved.",
         "Themes: clearer sparklines and a short key under each list; Ranks rows show % above 21EMA.",
-        "Lab: new section on what 10 years of bars showed for participation and group strength."
+        "Lab: new section on what 10 years of bars showed for participation and group strength.",
+        "Lab: new section on gap zones (Drendel gaps) as entries and stops over 10 years."
       ]
     },
     {
