@@ -17,11 +17,11 @@ SRC = (ROOT / "docs" / "index.html").read_text()
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const a = src.indexOf('    const TOP_RS_ENGINE_PRESET');
-const b = src.indexOf('    window.ws5ToggleTopRs');
-const run = new Function(src.slice(a, b) + '; return [TOP_RS_ENGINE_PRESET, posHasTopRsPreset];')();
-const [preset, has] = run;
+const b = src.indexOf('    window.ws5SetTopRsRule');
+const run = new Function(src.slice(a, b) + '; return [TOP_RS_ENGINE_PRESET, posHasTopRsPreset, posExitRuleKind, TOP_RS_SWITCH_PRESET];')();
+const [preset, has, kind, sw] = run;
 const cases = JSON.parse(process.argv[2]);
-console.log(JSON.stringify({ preset, out: cases.map(has) }));
+console.log(JSON.stringify({ preset, sw, out: cases.map(has), kinds: cases.map(c => kind(c.meta && c.meta.config)) }));
 """
 
 
@@ -31,6 +31,9 @@ def test_preset_value_and_posHasTopRsPreset():
     cases = [
         {"meta": {"config": {"TWO_CLOSE_EXIT": 999, "PRE_WIDEN_TRAIL": "none"}}},
         {"meta": {"config": {"TWO_CLOSE_EXIT": 999}}},
+        {"meta": {"config": {"TWO_CLOSE_EXIT": 999, "PRE_WIDEN_TRAIL": "none", "WIDEN_TRAIL_BASIS": False,
+                             "BREAKEVEN_R": 999, "TRIM_START_ATR": 999, "SEVERE_BREAKDOWN_ATR": 999,
+                             "EXIT_SWITCH_R": 5}}},
         {"meta": {}},
         {"meta": None},
         {},
@@ -39,7 +42,9 @@ def test_preset_value_and_posHasTopRsPreset():
                        capture_output=True, text=True, check=True)
     got = json.loads(r.stdout)
     assert got["preset"] == {"TWO_CLOSE_EXIT": 999, "PRE_WIDEN_TRAIL": "none"}
-    assert got["out"] == [True, False, False, False, False]
+    assert got["out"] == [True, False, True, False, False, False]
+    assert got["kinds"] == ["top_rs", None, "switch", None, None, None]
+    assert got["sw"]["EXIT_SWITCH_R"] == 5
 
 
 def test_payload_adds_preset_only_for_top_rs():
@@ -51,8 +56,9 @@ def test_payload_adds_preset_only_for_top_rs():
     assert "meta.config = { ...TOP_RS_ENGINE_PRESET }" in body
 
 
-def test_ticket_checkbox_only_for_top_rs_and_default_checked():
-    assert "Top RS exit rules: no 20SMA trail or two-close exit" in SRC
+def test_ticket_three_way_choice_only_for_top_rs():
+    assert "Top RS: 50SMA close" in SRC
+    assert "Top RS: 20SMA close until +5R, then 50SMA" in SRC
     assert "p.meta.list_category === 'top_rs'" in SRC
-    assert "${p.meta.config ? 'checked' : ''}" in SRC
-    assert "Top RS (no 20SMA trail / two-close exit)" in SRC
+    assert "ws5SetTopRsRule" in SRC and "ws5ToggleTopRs" not in SRC
+    assert "POS_EXIT_RULE_LABEL[exitKind]" in SRC
