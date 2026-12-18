@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.18.1",
+  "current": "2026.12.18.2",
   "releases": [
     {
-      "version": "2026.12.18.1",
+      "version": "2026.12.18.2",
       "date": "2026-12-18",
       "title": "Fuller Finviz themes, heat maps on Leaders and ETFs",
       "tag": "improvement",
