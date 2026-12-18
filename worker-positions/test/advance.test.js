@@ -504,7 +504,7 @@ describe("advance — EXIT_SWITCH_R", () => {
     expect(r.position.exit_reason).toBe("close_below_20ma");
   });
   it("after +kR: a close under the 20MA but over the 50MA does not exit; under the 50MA exits close_below_50ma", () => {
-    const p = sw(5, { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", BREAKEVEN_R: 999 });
+    const p = sw(5, { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", BREAKEVEN_R: 999, SEVERE_BREAKDOWN_ATR: 999 });
     const cfg = effectiveConfig(p);
     const r1 = advance(p, bar({ close: 140, high: 151, low: 139, sma20: 120, sma50: 100, prev_close: 139 }), cfg);
     expect(r1.position.peak_r).toBeCloseTo(5.1);
@@ -514,7 +514,7 @@ describe("advance — EXIT_SWITCH_R", () => {
     expect(r3.position.exit_reason).toBe("close_below_50ma");
   });
   it("same-bar flip: the bar whose high reaches +kR uses the 50MA for its own close", () => {
-    const p = sw(5, { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", BREAKEVEN_R: 999 });
+    const p = sw(5, { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", BREAKEVEN_R: 999, SEVERE_BREAKDOWN_ATR: 999 });
     const r = advance(p, bar({ close: 130, high: 151, low: 129, sma20: 140, sma50: 100, prev_close: 129 }), effectiveConfig(p));
     expect(r.position.state).not.toBe("closing");
   });

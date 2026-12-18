@@ -593,20 +593,20 @@ describe("persist-disjointness — sweep vs. ackStop", () => {
 // ── TOP-RS-EXIT-SWITCH: peak_r is persisted by the sweep and carried across sweeps ────────────────
 describe("sweep — peak_r (EXIT_SWITCH_R engine state)", () => {
   it("starts NULL, is written by the first advance, never decreases, and drives the 20→50 switch", async () => {
-    seedPos(db, { state: "managing", meta: JSON.stringify({ config: { EXIT_SWITCH_R: 5, TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", BREAKEVEN_R: 999 } }) });
+    seedPos(db, { state: "managing", meta: JSON.stringify({ config: { EXIT_SWITCH_R: 5, TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999, SEVERE_BREAKDOWN_ATR: 999 } }) });
     expect(db._positions()[0].peak_r ?? null).toBeNull();
     // high 151 = +5.1R (entry 100, R 10); close stays above both MAs.
-    db._seedQuote(quoteRow({ trade_date: "2026-08-02", close: 140, high: 151, low: 139, sma20: 120, sma50: 100 }));
+    db._seedQuote(quoteRow({ trade_date: "2026-08-02", close: 140, high: 151, low: 139, sma20: 120, sma50: 99 }));
     await sweep(db);
     expect(db._positions()[0].peak_r).toBeCloseTo(5.1);
     // later bar: lower high, close under the 20MA but over the 50MA → no exit now that +5R was seen.
-    db._seedQuote(quoteRow({ trade_date: "2026-08-03", close: 115, high: 120, low: 112, sma20: 125, sma50: 100, prev_close: 140 }));
+    db._seedQuote(quoteRow({ trade_date: "2026-08-03", close: 115, high: 120, low: 112, sma20: 125, sma50: 99, prev_close: 140 }));
     await sweep(db);
     const row = db._positions()[0];
     expect(row.peak_r).toBeCloseTo(5.1);
     expect(row.state).toBe("managing");
     // under the 50MA → exit as close_below_50ma
-    db._seedQuote(quoteRow({ trade_date: "2026-08-04", close: 98, high: 116, low: 97, sma20: 120, sma50: 100, prev_close: 115 }));
+    db._seedQuote(quoteRow({ trade_date: "2026-08-04", close: 98, high: 116, low: 97, sma20: 120, sma50: 99, prev_close: 115 }));
     await sweep(db);
     expect(db._positions()[0].exit_reason).toBe("close_below_50ma");
   });
