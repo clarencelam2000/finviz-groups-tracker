@@ -340,3 +340,47 @@ reliable negative on its own.
 - On the fresh members the broad-thrust dates (n ≥ 15) are 2025-04-24, 2025-10-24, 2025-11-26,
   2026-01-06, 2026-04-08, 2026-06-15, 2026-08-04, 2026-12-01. The 12/1 one counts 18 of 46
   (13 of 46 on the stale fasiha lists). Backfill uses today's members for past dates (survivorship).
+
+## Theme baskets revisited (THEME-HOME, 2026-12-18)
+
+**Why:** the owner saw 6 stocks in Cybersecurity. Finviz's own theme lists 20. The old rule
+(drop any stock in 4+ themes from all of them) removed 14, the pure plays included: CRWD (5
+themes), PANW, FTNT, OKTA (6), ZS, S, ESTC (4), NET (8). Other themes it gutted: Virtual &
+Augmented Reality 23 → 8, IoT 44 → 11, AI 88 → 36.
+
+**Test:** 49 broad-thrust episodes 2017–2026 (industries, 10 years of bars from the radar cache;
+the original test had 9). For each basket rule: the early-thrust edge (themes thrusting in the
+21 days up to the broad date vs the rest, return over the next 20 / 40 sessions) and the
+average pairwise correlation of theme daily returns over 2 years.
+
+| Rule | Early edge h20 | Episodes positive | Avg pair corr | Pairs > 0.9 |
+|---|---|---|---|---|
+| raw (no de-dup) | +0.70pp | 32/48 | 0.630 | 32 |
+| old drop rule (4+ themes out) | +0.67pp | 29/48 | 0.547 | 3 |
+| home 3 (4+ themes → top 3) | +1.00pp | — | 0.591 | 10 |
+| home 2 (every stock → top 2) | +0.89pp | — | 0.575 | 3 |
+| **hybrid (≤3 all, 4+ → top 2)** | **+0.82pp** (h40 +1.22) | 29/48 (h40 30/48) | **0.580** | **4** |
+
+Home themes = the themes holding most of the stock's Finviz sub-themes (each sub-theme maps
+to the theme holding most of its tickers; ties → the smaller theme). Static sub-theme lists:
+`data/themes/theme_subthemes.json` (from `knowledge/theme-breadth/finviz_themes_2026-12-10.json`).
+
+**Read:** the old rule's reason (keep mega-caps from making every theme the same) holds, but
+dropping the names outright bought little: its early edge was the lowest of the five. The hybrid
+keeps nearly all of the de-correlation (4 pairs above 0.9 vs 3) and every theme keeps its pure
+plays. Cybersecurity 6 → 16, AI 36 → 45; the smallest theme now has 14 names, so every theme
+gets the % above 21EMA panel. **Not covered:** a stock missing from the sub-theme snapshot has
+no vote and falls back to the drop rule (refresh: SPRINT THEME-HOME-REFRESH).
+
+**Shipped:** `theme_breadth.theme_baskets()` (radar uses it too), theme breadth history rebuilt
+from 2025-03-17 with the new baskets, breadth files carry `m` (counted tickers), Lookup stars
+the themes a stock counts in.
+
+### The 12/17 Participation drop (BREADTH-NULL-LAST, same day)
+
+Run 50210481334 rewrote 12/17 with Yahoo spark's final close null for most names: 1,326 of
+1,850 stocks priced. Participation filters on last-day n, so at Min stocks 35 most industries
+vanished and the broad thrust read "none in 40 sessions". Fixes: fill the null last close from
+`fulldayPrice`; a rewrite with n < 90% of the stored n keeps the stored row
+(`BREADTH_KEEP_N_SHARE`); the PWA sizes a group by its largest n over 5 sessions and shows an
+amber note when coverage drops; 12/17 repaired (1,851 counted).

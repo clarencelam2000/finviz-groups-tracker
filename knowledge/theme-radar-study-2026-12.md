@@ -712,3 +712,49 @@ Not yet split by market (SPY vs 50SMA), not as a top-N dose curve, and no per-qu
 | R-based probe test in `scripts/`, with narrow themes, probe-then-add and 60+ session holds | The revisit list above | SPRINT THEME-RADAR-TAILS |
 | Tab intro, trader attribution on every metric, a "by trader" filter | Owner ask 2026-12-14 | SPRINT THEME-RADAR-INTRO |
 | Radar as its own top-level tab | Owner decision | SPRINT THEME-RADAR-TAB |
+
+## GROUP-EV: strong groups as trades (2026-12-18)
+
+**Question (owner):** expand the group bullets with R per trade, win rate, avg win / loss, years,
+splits; and run the rank-climber test properly. Script `scripts/analyze_group_ev.py`
+(rerun: `python3 scripts/analyze_group_ev.py --trades-in <stages pickle> --out exports/group_ev`;
+`--min-stop-atr 0.25` for the robustness run). Trades = the THEME-RADAR-STAGES table:
+3.38M liquid setups, 2017–2026, low-of-day / 1-ATR stop, exits on a close below the 21EMA or
+the 50SMA, after slippage. Group measures from `scripts/radar_measures.py`.
+
+**Base:** −0.042R (21EMA exit), win 25.4%, avg win 2.69, avg loss −0.97, 10R+ 1.35%.
+
+**1. Group strength alone, 21EMA exit, is flat.** Stronger groups raise the tail (10R+ 1.0% →
+1.6% from the weakest to the strongest fifth by g_ext21) and the avg winner (1.94 → 3.41) but
+also the stop-outs (win 29.8% → 22.5%). With the 50SMA exit the gradient shows: g_ext21 by
+fifth −0.050 … +0.020 (10R+ 1.2% → 2.4%). Strong-group winners need room.
+
+**2. The cell that works** (setup-ledger rows 80–85): top 10 groups by g_ext21, up tape (SPY >
+50SMA and its 21EMA rising), U&R entries, 50SMA exit: n 55,913, **+0.174R**, win 17.1%, avg win
+6.72, avg loss −1.18, 10R+ 3.1%, halves +0.017 / +0.284, 7/10 years, worst year −0.84,
+longest losing streak 242, median trade −1.03R, 72% stopped, 85% of the gain from 5R+ trades.
+Same entries in any group: +0.032. Top 20: +0.124. Stop ≥ 0.25 ATR (no cents-wide stops):
++0.177, 7/10 years. Tail-shaped and 2022–26 heavy.
+
+**3. Weak tape inverts it.** SPY < 50SMA: all trades −0.011; top 10 groups by p21 −0.086, by
+rank climb −0.114. In a weak tape the strongest groups were worse than average.
+
+**4. Rank climbers add nothing.** Grid of 20-session return fifth × 10-session rank-change fifth:
+no gradient along rank change in any return row (e.g. return Q5: −0.064 / −0.045 / −0.026 /
+−0.039 across climb Q2–Q5). Up-tape climbers −0.050 vs −0.053 for all up-tape trades.
+
+**5. p21 top 5 is the worst slice** (participation already high = late).
+
+**6. Winners vs losers** (r ≥ 10R vs stopped): stock features separate them more than any
+group measure (stop distance in ATR, efficiency `er20`, distance above the 21EMA). Group
+measures differ by a few percentile points only.
+
+**7. Concentration:** Q5−Q1 by month is driven by a few big months (p21's best 5 months = 28%
+of the positive difference).
+
+**Examples (top-10 g_ext21 · up · U&R · 50SMA exit):** FORM 2025-10-28 +167R, CIEN
+2025-08-25 +152R, ZM 2020-01-28 +151R, META 2023-01-25 +136R, WDC 2025-07-01 +126R,
+MGNI 2020-10-15 +121R.
+
+**Where it shows:** Lab tab section `groups_ev`. Follow-up: test it as a Picks source (SPRINT
+GROUP-EV-PICKS).
