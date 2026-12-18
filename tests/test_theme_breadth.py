@@ -389,3 +389,11 @@ def test_keep_fuller_rows_lets_a_member_refresh_shrink_a_basket():
     assert tb.keep_fuller_rows(old, new)[1] == 1
     kept, dropped = tb.keep_fuller_rows(old, new, skip_types={"industry"})
     assert dropped == 0 and kept == new
+
+
+def test_written_today_only_for_a_fresh_member_file():
+    from datetime import date as _d
+    today = _d(2026, 12, 18)
+    assert tb.written_today({"fetched": "2026-12-18"}, today)
+    assert not tb.written_today({"fetched": "2026-12-11"}, today)  # blocked → old file
+    assert not tb.written_today(None, today)

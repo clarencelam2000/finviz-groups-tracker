@@ -309,7 +309,6 @@ def main():
 
     # 10. the 50SMA exit (longer hold) by year, by tape and by setup: Q5 vs Q1 vs all
     s10 = {}
-    R2 = T[RC2].to_numpy(float)
     for m in ["p21", "g_ext21", "g_ret20", "g_rank_chg10"]:
         q = T[m + "_q"].to_numpy()
         yrs = {}

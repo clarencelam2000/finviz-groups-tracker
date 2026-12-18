@@ -595,6 +595,12 @@ def read_breadth(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, dtype={"date": str, "basket_type": str, "basket": str})
 
 
+def written_today(members: dict | None, today: date) -> bool:
+    """PURE. True when a member file was fetched today. A blocked refresh hands back the old
+    file (older `fetched`), so keep_fuller_rows must stay on for that basket type."""
+    return bool(members) and members.get("fetched") == today.isoformat()
+
+
 def keep_fuller_rows(old: pd.DataFrame, new_rows: list[dict],
                      share=BREADTH_KEEP_N_SHARE, skip_types=()) -> tuple[list[dict], int]:
     """Drop new rows that would replace a stored row priced on far fewer names (BREADTH-NULL-LAST).
@@ -752,7 +758,8 @@ def main(argv=None) -> int:
         if (args.refresh_members or members_stale(members, now.date())) and not args.dry_run:
             members = refresh_members(MEMBERS_JSON, now.date())
             refreshed_industries = True
-            refreshed_types.add(BASKET_TYPE_INDUSTRY)
+            if written_today(members, now.date()):  # a blocked refresh returns the old file
+                refreshed_types.add(BASKET_TYPE_INDUSTRY)
         if members and members.get("industries"):
             baskets[BASKET_TYPE_INDUSTRY] = members["industries"]
         else:
@@ -765,7 +772,8 @@ def main(argv=None) -> int:
         # HTTP 429 from Finviz): if industries just refreshed, themes wait for the next run.
         if (args.refresh_members or (not fresh_enough and not refreshed_industries)) and not args.dry_run:
             theme_members = refresh_theme_members(THEME_MEMBERS_JSON, now.date())
-            refreshed_types.add(BASKET_TYPE_THEME)
+            if written_today(theme_members, now.date()):
+                refreshed_types.add(BASKET_TYPE_THEME)
         if theme_members and theme_members.get("themes"):
             baskets[BASKET_TYPE_THEME] = theme_baskets(theme_members["themes"], load_subthemes())
         else:
