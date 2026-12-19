@@ -80,6 +80,8 @@ def _base_routes(page):
     # Unstubbed, that live fetch could land mid page.fill() in CI and swallow the typed value
     # (the new input isn't focused), so answer it at once: no radar data, no late re-render.
     page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))
+    page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))  # POS-FACTS lazy load
+    page.route("**/theme_members.json", lambda r: r.fulfill(status=404, body=""))  # POS-SNAPSHOT prefetch
 
 
 def _mock_worker(page, login_ok=True, positions_rows=None, capture=None,
@@ -264,7 +266,7 @@ def test_signin_success_renders_open_positions(server):
 
         page.fill("#pos-passphrase", "correct-horse")
         page.locator("button:has-text('Sign in')").dispatch_event("click")
-        wait_html(page, "#positions-content", "Open positions")
+        wait_html(page, "#positions-content", "NVDA")  # POS-CLEAN-2: header also shows while loading
 
         html = page.inner_html("#positions-content")
         assert "Open positions" in html
@@ -367,7 +369,11 @@ def test_signed_in_take_it_confirm_flow_posts_correct_payload(server):
         assert payload["initial_stop"] == pytest.approx(EXPECTED_STOP)
         assert payload["qty"] == EXPECTED_QTY
         assert payload["stop_basis"] == "prior_day_low"
-        assert payload["meta"] == {"source": "picks"}
+        assert payload["meta"]["source"] == "picks"
+        # POS-SNAPSHOT: the picks row (stubbed CSV) is saved with the trade.
+        snap = payload["meta"]["snapshot"]
+        assert snap["v"] == 1
+        assert snap["taken_at"] and isinstance(snap["missing"], list)
 
         html = page.inner_html("#morning-list")
         assert "✓ Logged" in html
@@ -499,7 +505,7 @@ def test_risk_free_locked_pending_ack(server):
         html = page.inner_html("#positions-content")
         assert "Risk-free" in html
         assert "once you raise your stop" in html
-        assert "lock pending" in html
+        # POS-CLEAN-2: the separate "lock pending" pill folded into the chip text above.
         assert "Stop raised" in html and "142.78" in html and "142.90" in html
         assert "✓ Updated" in html
         assert "-$" not in html and "−$" not in html, "no card may render negative risk"
@@ -970,6 +976,11 @@ def test_closed_section_collapsed_no_fetch_until_expanded(server):
         _base_routes(page)
         get_capture = []
         _mock_worker(page, positions_rows=[], get_capture=get_capture)
+        # POS-WEEKLY-CARD: on a weekend Today fetches closed history for the "Your week" card.
+        # Freeze the clock on a Wednesday so this test does not depend on the day it runs.
+        page.add_init_script("(() => { const D = Date, t = D.parse('2026-12-16T17:00:00Z');"
+                             " window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(t); }"
+                             " static now() { return t; } }; })();")
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
         wait_html(page, "#positions-content", "Closed")
@@ -1063,4 +1074,121 @@ def test_closed_section_empty_history_shows_muted_line(server):
 
         html = page.inner_html("#positions-content")
         assert "No closed trades in the last ~3 months." in html
+        browser.close()
+
+
+# POS-FACTS (2026-12-19): each live card shows one line of radar facts for the stock.
+_RADAR_MINI = {
+    "schema": 6, "dates": ["2026-08-17", "2026-08-18"], "baskets": {},
+    "name_fields": ["rs", "tt", "h52", "c", "atr", "e21"],
+    "names": {"EOG": [91, 7, -3.4, 148.0, 2.0, 145.0]},
+}
+
+
+def test_pos_facts_line(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        page.route("**/radar_recent.json",
+                   lambda r: r.fulfill(body=json.dumps(_RADAR_MINI), content_type="application/json"))
+        _mock_worker(page, positions_rows=[_pos_row(last_close=148.70)])
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "RS 91")
+        html = page.inner_html("#positions-content")
+        assert "TT 7/8" in html
+        assert "3.4% below 52w high" in html
+        assert "+1.5 ATR vs 21EMA" in html  # (148 − 145) ÷ 2
+        assert html.count("pos-facts") == 1
+        browser.close()
+
+
+def test_pos_facts_absent_without_radar(server):
+    # Default stub answers radar_recent.json 404 → no facts line, card still renders.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[_pos_row(last_close=148.70)])
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "EOG")
+        page.wait_for_timeout(300)
+        assert "pos-facts" not in page.inner_html("#positions-content")
+        browser.close()
+
+
+def _session_date_et():
+    import sys
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from market_calendar import NYSE_HOLIDAYS
+    now = datetime.now(ZoneInfo("America/New_York"))
+    d = now.date()
+    trading = lambda x: x.weekday() < 5 and x.isoformat() not in NYSE_HOLIDAYS
+    if trading(d) and (now.hour, now.minute) >= (9, 30):
+        return d.isoformat()
+    d -= timedelta(days=1)
+    while not trading(d):
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
+# POS-TOOK-TODAY (2026-12-19): "Took a trade today?" strip at the top of Today.
+def test_took_today_strip_opens_log_form(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        # The strip lists reads from the current session (POS-SESSION-DATE): today once a
+        # trading day has opened, else the last trading day. Date the fixture that session.
+        today = _session_date_et()
+        csv_text = MORNING_FIXTURE.read_text(encoding="utf-8").replace("2026-08-09", today)
+        page.route("**/sessions/morning_latest.csv", lambda r: r.fulfill(body=csv_text, content_type="text/plain"))
+        _mock_worker(page, positions_rows=[_pos_row(ticker="VRT")])
+        _boot(page, signed_in=True)
+        page.wait_for_selector("#today-took button.took-chip:has-text('AXON')")
+        html = page.inner_html("#today-took")
+        assert "CLS" not in html, "setting_up reads didn't move today"
+        assert "VRT" not in html, "already-open positions are left out"
+        page.locator("#today-took button.took-chip:has-text('AXON')").dispatch_event("click")
+        page.wait_for_selector("#manual-ticker")
+        assert page.input_value("#manual-ticker") == "AXON"
+        # × hides it for the rest of the ET day.
+        page.click("[data-tab='today']")
+        page.wait_for_selector("#today-took .today-took")
+        page.locator("#today-took button[aria-label='Hide until tomorrow']").dispatch_event("click")
+        assert page.inner_html("#today-took").strip() == ""
+        browser.close()
+
+
+def test_took_today_hidden_when_signed_out(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page)
+        _boot(page, signed_in=False)
+        page.wait_for_timeout(500)
+        assert page.inner_html("#today-took").strip() == ""
+        browser.close()
+
+
+def test_took_today_skips_past_session_reads(server):
+    # Fixture reads are dated 2026-08-09: none are "today", so no Morning chips.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[])
+        _boot(page, signed_in=True)
+        page.wait_for_selector("#today-took .today-took")
+        assert "AXON" not in page.inner_html("#today-took")
         browser.close()

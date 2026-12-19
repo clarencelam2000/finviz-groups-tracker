@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import sync_playwright
+from tests.static_server import route_data_locally
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "index.html"
@@ -117,6 +118,7 @@ def test_participation_and_ranks_rows_open_a_panel(static_server):
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 390, "height": 844})
+        route_data_locally(page)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');"

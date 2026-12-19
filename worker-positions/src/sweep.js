@@ -11,7 +11,7 @@
 import { advance, autoConfirm, normalizeBar, effectiveConfig, ENGINE_CONFIG } from "./advance.js";
 import { persistTransition } from "./transitions.js";
 import { etDateStr, isoUtc } from "./time.js";
-import { dispatchExitPushes } from "./push.js";
+import { dispatchExitPushes, dispatchEarningsPushes } from "./push.js";
 
 // ── Configurable constants (triple-documented: here + README § Configurable parameters +
 // worker-positions/CLAUDE.md — see this repo's 3-places rule, CLAUDE.md § Code quality).
@@ -517,6 +517,19 @@ export async function sweep(db, { dry_run = false, now = new Date(), cfg, push =
     } catch (e) {
       // Best-effort: log and move on. A push failure must never fail the sweep.
       console.error("dispatchExitPushes failed", e);
+    }
+    // POS-EARNINGS-PUSH: earnings-approach reminders, AFTER the exit pushes and in their own
+    // try/catch so a failure here can never fail the sweep or the exit pushes.
+    try {
+      const earn = await dispatchEarningsPushes(db, {
+        vapid: push.vapid,
+        sendPushFn: push.sendPushFn,
+        now_iso,
+        trade_date: etDateStr(now),
+      });
+      pushed += (earn && earn.sent) || 0;
+    } catch (e) {
+      console.error("dispatchEarningsPushes failed", e);
     }
   }
 

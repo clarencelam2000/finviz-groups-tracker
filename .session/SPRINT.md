@@ -10,6 +10,25 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **POS-TOOK-TODAY** (owner yes 2026-12-19, ✅ v1 built: Today strip; Morning-tab copy not added yet) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
+- **POS-PASTE-FILL** (✅ v1 text paste built 2026-12-19; screenshot OCR not built — iOS Live Text copy covers it; owner yes 2026-12-19, "refine onto it"; Fidelity samples received 2026-12-19: Activity detail = Symbol / Shares / Price / Date rows, list = "YOU BOUGHT … (LFST)", preview = "Buy 59 shares of APG") — idea #2: paste a broker fill ("Bought 50 NVDA @ 120.15") or screenshot → ticker/qty/price parsed → confirm. Needs one real broker fill sample from the owner.
+- **POS-UNDO-OFFLINE** (owner yes 2026-12-19; Undo half ✅ done 2026-12-19, offline queue open) — idea #3: 10-second Undo after log/close; logs made offline queue on the phone and sync later.
+- **POS-STOP-DEFAULTS** (owner yes 2026-12-19, ✅ manual form chips built; Morning ticket already had Prior low / Today low / 20MA / 50MA) — idea #4: stop picker defaults: RMVP coil low, prior-day low, **today's low of day (LoD, owner add)**, 21EMA.
+- ✅ **POS-CLOSE-FROM-TODO** (done 2026-12-19, one-tap "Sold at" in the confirm strip; owner yes 2026-12-19) — idea #5: from the stop-hit confirm strip, "Sold at stop" one tap, or another fill.
+- ~~**POS-WEEKLY-CARD**~~ DONE 2026-12-19 (card on Positions + Today weekend; push and R curve/by-setup not built).
+- **PW-FLAKE-CONFIRM-FILL** — tests/test_pwa_positions.py::test_confirm_exit_edited_fill_sent_as_exit_price failed once in CI (PR #612, passed on rerun): edited fill not sent; likely a lazy re-render racing page.fill. Investigate.
+- ✅ DONE (2026.12.19.8, Positions → Exposure panel) **POS-EXPOSURE** (owner yes 2026-12-19; "like fielding a fantasy team") — idea #7: open positions grouped by industry/theme with radar rank + % >21EMA.
+- **POS-EXIT-REPLAY** (nice to have) — idea #8: closed trade R vs what 21EMA / 50SMA exit rules would have done. Facts only.
+- **POS-SHARE-CARD** (low, nice to have) — idea #9: shareable image of a closed trade.
+- **POS-ONE-TAP-NOTE** (parked: owner says real-time self-tags are hard to judge) — idea #10. Revisit only with tags derived from data, not self-judgement.
+- ~~**POS-EARNINGS-PUSH**~~ ✅ done 2026-12-19 (owner yes 2026-12-19) — idea #11: push N days before earnings for held names, from Finviz data.
+- **APP-INBOX** (owner idea 2026-12-19, track) — a mailbox / notifications icon at the top of the app that earnings alerts, stop hits, scan alerts etc. feed into. GitHub issue opened.
+- **POS-LOG-STREAK** (low) — idea #12: quiet "N trades logged in a row" in the record.
+- **POS-SNAPSHOT** (owner ask 2026-12-19, ✅ built, PR after #604) — idea #13: at log time, save everything we can't get back later (industry, sector, Finviz themes, RS, TT, 52w high, ATR, 21EMA/50SMA, RS line, group radar rank, market state) into the position's `meta`, so any trade can be replayed and "Wrapped"-style stats built later without losing resolution.
+- **POS-WRAPPED** (owner idea 2026-12-19) — Spotify-Wrapped-style stats tables over logged trades (by theme, setup, month, market state). Depends on POS-SNAPSHOT.
+- **MORNING-NO-ADVICE** (owner 2026-12-19, later) — Morning tab categories like "gap through — don't chase" inject trade decisions against the facts-not-advice rule; rework Morning categories/triggers. GitHub issue opened.
+- **POS-SIGNOUT-ALL** (2026-12-19, owner: track, table for later): sign out every device. Sliding sign-in keeps a token alive while it renews; today cutting off a lost phone means rotating `POSITIONS_SESSION_SECRET` by hand. Option: a token generation number in KV/D1 checked by `authenticate`, bumped by a `POST /auth/revoke-all`.
+- **POS-HUB-2** (2026-12-18): Positions follow-ups (by source/list split done 2026-12-19, POS-RECORD-SPLIT): record by exit reason; journal note per trade (needs a worker field — owner yes first); push reminder when a stop move sits un-acked by 09:00 ET.
 - ~~**NAV-HISTORY-VIEWS**~~ — ✅ (2026-12-16, `claude/funny-noether-svppug`): `#themes/leaders`, `#picks/focus`, `#morning/watchlist`; Back steps between them. Was: carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
 - **PICKS-SOURCES-RS-CHIP** (idea) — show each pick's own RS rating (1–99) on Picks rows. Needs per-name `rs` in `radar_waves.json` (theme_radar waves payload) or a lazy `radar_recent.json` load.
@@ -768,6 +787,8 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **POS-CLEAN** (2026-12-19): Positions cards: P&L + R chip, Entry/Stop/Last/Shares strip, stop→entry→+1R→+2R ladder, chips for trim/caution/earnings, charts open by default; Earnings-in-null-days fix + earnings field dropped from manual log; record By setup · by month; ERR-RECOVER (failed load no longer breaks Refresh); DATA-LOCAL (Themes browser tests read data/ from the checkout).
+- **POS-HUB** (2026-12-18): Positions totals strip, broker to-do + Copy stops, track record + cumulative R in Closed, header Log-a-trade button, Enter-to-sign-in, sliding sign-in (`/auth/refresh`).
 - **THEME-HOME + BREADTH-NULL-LAST + HEAT-MORE + GROUP-EV** (2026-12-18) — themes keep pure plays (4+ themes → 2 home themes by sub-theme votes; Cybersecurity 6 → 16), theme breadth history rebuilt; Participation no longer hides groups on a thin Yahoo day (12/17 repaired, keep-fuller guard, steady size); heat maps on Leaders and ETFs; Lookup ★ counted themes; flipper Template n/8 (misses); Lab `groups_ev` (strong groups as trades, 10 years).
 - **TOP-RS-FILL + RADAR-NO-REWIND** (2026-12-17) — selector v8: top_rs asks for 30 and keeps the 20 best that pass the $2B floor (v7 got 17 of 20); top_rs skip / stale radar is a GitHub `::warning::`; theme_radar never replaces the radar with one ending on an earlier session (the 05:15 ET rerun on 12-16 had rewound it to 12-14).
 - **PICKS-SOURCES** (2026-12-16) — selector v7: stock-level `top_rs` bucket, the 20 highest radar RS ratings in any industry, scraped by ticker (`select_top_rs`, `build_ticker_list_url`, `build_top_rs_rows`, `TOP_RS_*`); left out of `evaluate_picks`; PWA bucket label/colour/order + Guide `top_rs`. Study `scripts/analyze_picks_sources.py` → `knowledge/picks-sources-study-2026-12.md` (top 20 by yesterday's RS +0.25R vs −0.04R universe, 50SMA exit, both tapes). No trims (template/RS-weak picks score like the rest).
@@ -914,3 +935,5 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
 - [x] T7: `collect()` guard tests added (TestCollectRowCountGuard)
 - [x] T8: `tests.yml` CI workflow YAML added and correct (runner allocation issue is account-level)
 - [x] T9: `ensure_deltas_csv` path tests added (TestEnsureDeltasCsv)
+
+- **POS-CLEAN-2** done 2026-12-19.

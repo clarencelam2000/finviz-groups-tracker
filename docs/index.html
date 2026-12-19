@@ -42,7 +42,7 @@
     /* WS5-7 Positions managing-card — mirrors planning/mocks/ws5-7-positions-card.html.
        Prefixed pos- to avoid colliding with existing PWA classes. Tailwind's Play CDN can't
        express the `:has()`-driven "show formulas" reveal as utility classes, so it lives here. */
-    .pos-lock { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 6px 10px; font-weight: 700; font-size: 14px; }
+    .pos-lock { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 2px 9px; font-weight: 600; font-size: 12px; }
     .pos-moved { margin-top: 12px; border-radius: 9px; padding: 9px 11px; }
     .pos-details { margin-top: 12px; border-top: 1px solid rgb(51 65 85); padding-top: 10px; }
     .pos-details > summary { font-size: 12px; color: rgb(148 163 184); cursor: pointer; list-style: none; user-select: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -67,7 +67,11 @@
     .chart-toggle-bar:hover, .chart-toggle-bar:active { background: rgb(71 85 105 / 0.7); }
     .chart-toggle-chev { display: inline-block; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .2s ease; }
     .chart-toggle-wrap[data-open="true"] .chart-toggle-chev { transform: rotate(-135deg); }
-  </style>
+      /* POS-CLEAN: lighter chart toggle on Positions cards (chart is open by default) */
+    .pos-card .chart-toggle-bar { padding-top:.3rem; padding-bottom:.3rem; background:transparent; font-size:11px; }
+    /* POS-CLEAN: small status chips on Positions cards (replace full-width banners) */
+    .pos-chip { display:inline-flex; align-items:center; gap:.25rem; font-size:11px; font-weight:600; line-height:1.2; border-radius:9999px; padding:.2rem .55rem; }
+</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
 
@@ -160,6 +164,8 @@
 
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
+      <div id="today-took"></div>
+      <div id="today-week"></div>
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-market-state"></div>
@@ -407,6 +413,7 @@
          did to each setup. Provisional session — the banner/timestamp are non-negotiable per
          ADR-011: a mid-session read must never look settled. Rendered by renderMorning(). -->
     <section id="tab-morning" class="px-3 pt-3 pb-24 hidden">
+      <div id="morning-took"></div>
       <!-- Morning subtabs (morning-subtabs-watchlist): the picks confirmation read and the
            personal watchlist used to stack in one scroll (watchlist above picks) — split into
            two panes so each has its own screen instead of pushing the other down. Both panes
@@ -942,6 +949,7 @@
       // null-vs-array convention as positionsData/watchlistData. closedLoading/closedError
       // mirror positionsError's role for this second, independent fetch.
       closedExpanded: false,
+      weekOpen: false,   // POS-WEEKLY-CARD: the Positions "Last week" <details> is open
       closedData: null,
       closedLoading: false,
       closedError: false,
@@ -1017,7 +1025,8 @@
       picksExpanded: new Set(), // stable "ticker_category" keys of currently-expanded Picks rows; survives re-renders within a session, cleared on full page reload
       picksChartOpen: new Set(), // stable "ticker_category" keys with the TradingView chart panel open; survives re-renders, same lifecycle as picksExpanded
       morningChartOpen: new Set(), // tickers with the TradingView chart panel open on the Morning tab; same lifecycle as picksChartOpen (morning rows are one-per-ticker, so ticker alone is a stable key)
-      posChartOpen: new Set(), // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
+      posExposureOpen: false,   // POS-EXPOSURE: Positions → Exposure panel open (session-only)
+      posChartClosed: new Set(), // POS-CLEAN (2026-12-19): charts open by default; this holds trade_ids the owner closed. Was posChartOpen. // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
       provenanceData: null,
       latestAiDate: null,
       latestSnapshotDate: null,
@@ -3408,16 +3417,27 @@
     }
 
     function showError(msg) {
-      ['today-cards', 'movers-content', 'movers-placeholder', 'momentum-list', 'strength-list', 'ai-content'].forEach(id => {
+      // ERR-RECOVER (2026-12-19): clear the LIST containers only. 'movers-content' and
+      // 'movers-placeholder' hold static children (gainers-list, losers-list, the placeholder
+      // copy); wiping them made the next Refresh throw "Cannot set properties of null" and
+      // stay broken until a reload. The Movers error goes in gainers-list instead.
+      ['today-cards', 'gainers-list', 'losers-list', 'momentum-list', 'strength-list', 'ai-content'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
       });
+      if (state.tab === 'movers') {
+        const mc = document.getElementById('movers-content'), ph = document.getElementById('movers-placeholder');
+        if (mc) mc.classList.remove('hidden');
+        if (ph) ph.classList.add('hidden');
+      }
       const targetId = state.tab === 'today' ? 'today-cards'
-        : state.tab === 'movers' ? 'movers-content'
+        : state.tab === 'movers' ? 'gainers-list'
         : state.tab === 'strength' ? (state.strengthView === 'map' ? 'strength-map' : 'strength-list')
         : state.tab === 'ai' ? 'ai-content'
         : 'momentum-list';
-      document.getElementById(targetId).innerHTML = `
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      target.innerHTML = `
         <div class="rounded-xl p-5 bg-red-900/30 border border-red-700/50 text-center">
           <p class="text-red-300 text-sm mb-3">${msg}</p>
           <button onclick="window.__refresh()"
@@ -3834,6 +3854,8 @@
     window.computeParticipationTotals = computeParticipationTotals;
 
     function renderToday() {
+      renderTodayTook('today-took');
+      renderTodayWeek();
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
@@ -14734,12 +14756,13 @@
       const shareBtn = document.getElementById('ai-share-btn');
       if (shareBtn && on) shareBtn.disabled = true;
       if (on) {
-        document.getElementById('today-cards').innerHTML = skeleton(5);
-        document.getElementById('gainers-list').innerHTML = skeleton(3);
-        document.getElementById('losers-list').innerHTML  = skeleton(3);
-        document.getElementById('momentum-list').innerHTML = skeleton(5);
-        document.getElementById('strength-list').innerHTML = skeleton(5);
-        document.getElementById('ai-content').innerHTML = skeleton(3);
+        // ERR-RECOVER (2026-12-19): null-guarded, so a missing container can't throw and
+        // leave the app stuck on a spinner.
+        [['today-cards', 5], ['gainers-list', 3], ['losers-list', 3], ['momentum-list', 5],
+         ['strength-list', 5], ['ai-content', 3]].forEach(([id, n]) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = skeleton(n);
+        });
       }
     }
 
@@ -15453,9 +15476,71 @@
         posClearToken();
         throw { unauth: true };
       }
-      if (!resp.ok) throw new Error(`posApi ${path} failed: ${resp.status}`);
+      if (!resp.ok) {
+        const err = new Error(`posApi ${path} failed: ${resp.status}`);
+        // POS-UNDO: keep the server's own reason (e.g. a 409 from /void) for display.
+        try { err.reason = (await resp.json()).error || ''; } catch (e) { err.reason = ''; }
+        throw err;
+      }
       return resp.json();
     }
+
+    // ── POS-UNDO (2026-12-19): "Logged TICKER · Undo" toast after a successful POST /positions.
+    // POS_UNDO_MS = how long the Undo button stays (display only; the worker's VOID_WINDOW_MINUTES
+    // = 15 is the real limit, deliberately wider). Undo → POST /positions/<id>/void (the row is
+    // marked voided, never deleted). `markerKey` = the ws5 `taken:<date>:<ticker>` localStorage key,
+    // cleared on a successful undo so the Morning card stops saying Logged.
+    const POS_UNDO_MS = 10000;
+    let _posUndo = null;
+    function posUndoEl() {
+      let el = document.getElementById('pos-undo-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'pos-undo-toast';
+        el.style.cssText = 'position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);background:#334155;color:#f1f5f9;font-size:0.875rem;padding:0.5rem 1rem;border-radius:9999px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:60;display:flex;gap:0.75rem;align-items:center;max-width:92vw;';
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+    function posUndoHide() {
+      if (_posUndo && _posUndo.timer) clearTimeout(_posUndo.timer);
+      _posUndo = null;
+      const el = document.getElementById('pos-undo-toast');
+      if (el) el.remove();
+    }
+    function posUndoNote(text, ms) {
+      const el = posUndoEl();
+      el.innerHTML = `<span>${escapeHtml(text)}</span>`;
+      setTimeout(() => { const e = document.getElementById('pos-undo-toast'); if (e && !_posUndo) e.remove(); }, ms);
+    }
+    function posShowUndo(resp, ticker, markerKey) {
+      const id = resp && resp.position && resp.position.trade_id;
+      if (!id) return;
+      posUndoHide();
+      const el = posUndoEl();
+      el.innerHTML = `<span>Logged ${escapeHtml(ticker)}</span><button type="button" id="pos-undo-btn" class="text-sky-300 font-semibold underline" onclick="window.posUndoLog('${escapeHtml(id)}')">Undo</button>`;
+      _posUndo = { id, ticker, markerKey, timer: setTimeout(posUndoHide, POS_UNDO_MS) };
+    }
+    window.posUndoLog = async function (tradeId) {
+      const u = _posUndo;
+      if (!u || u.id !== tradeId) return;
+      if (u.timer) clearTimeout(u.timer);
+      u.timer = null;
+      try {
+        await posApi(`/positions/${encodeURIComponent(tradeId)}/void`, { method: 'POST' });
+        if (u.markerKey) { try { localStorage.removeItem(u.markerKey); } catch (e) {} }
+        _posUndo = null;
+        state.positionsData = null;
+        posUndoNote(`Undone · ${u.ticker}`, 2500);
+        try { await posLoadPositions(); } catch (e) {}
+        if (state.tab === 'positions') renderPositions();
+        else if (state.tab === 'morning') renderMorning();
+      } catch (e) {
+        _posUndo = null;
+        const why = e && e.unauth ? 'Sign in again to undo' : (e && e.reason) || "Couldn't undo";
+        posUndoNote(why, 5000);
+      }
+    };
 
     // ── WS5-4b exit-alerts (VAPID push) — a quiet, set-once footer affordance on the Positions tab.
     // Data-less: the SW shows a generic notification; this only manages the subscription lifecycle.
@@ -15951,6 +16036,7 @@
     }
 
     window.ws5TakeIt = function (ticker) {
+      posSnapshotPrefetch();
       if (!posIsSignedIn()) {
         state.ws5Card[ticker] = { mode: 'note', text: 'signin' };
         renderMorning();
@@ -15986,7 +16072,7 @@
       renderMorning();
       const r = activeSessionRows().find(x => x.ticker === ticker);
       try {
-        await posApi('/positions', { method: 'POST', body: card.payload });
+        const created = await posApi('/positions', { method: 'POST', body: posWithSnapshot(card.payload) });
         // Keep the existing `taken:` marker driving card ✓ state (additive, Decision 5) —
         // it is now only ever set after a real 201 from the worker.
         if (r) { try { localStorage.setItem(morningTakenKey(r.date, ticker), 'true'); } catch (e) {} }
@@ -15996,6 +16082,7 @@
         state.positionsData = null;
         delete state.ws5Card[ticker];
         renderMorning();
+        posShowUndo(created, ticker, r ? morningTakenKey(r.date, ticker) : null);
       } catch (e) {
         if (e && e.unauth) {
           state.ws5Card[ticker] = { mode: 'note', text: 'signin' };
@@ -16081,8 +16168,36 @@
       return p.state === 'closed' && p.sessions_since_close != null && p.sessions_since_close <= POS_GRACE_SESSIONS;
     }
 
+    // POS-HUB: sliding sign-in. posTokenAgeDays(token) = days since the token was issued
+    // (payload.iat, read without verifying; null when unreadable). Once a token is older than
+    // POS_TOKEN_REFRESH_DAYS, the next Positions load swaps it via POST /auth/refresh, so a
+    // daily user is never signed out by the worker's 30-day expiry. Best-effort: any failure
+    // leaves the current token alone.
+    const POS_TOKEN_REFRESH_DAYS = 1;
+    function posTokenAgeDays(token, nowMs) {
+      try {
+        const b = String(token).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+        const iat = JSON.parse(atob(b + '='.repeat((4 - b.length % 4) % 4))).iat;
+        return typeof iat === 'number' ? ((nowMs != null ? nowMs : Date.now()) / 1000 - iat) / 86400 : null;
+      } catch (e) { return null; }
+    }
+    let _posRefreshTried = false;
+    async function posMaybeRefreshToken() {
+      if (_posRefreshTried) return;
+      const age = posTokenAgeDays(posGetToken());
+      if (age == null || age < POS_TOKEN_REFRESH_DAYS) return;
+      _posRefreshTried = true;
+      const before = posGetToken();
+      try {
+        const data = await posApi('/auth/refresh', { method: 'POST' });
+        // Only replace the token we refreshed (a sign-out/in meanwhile wins).
+        if (data && data.token && posGetToken() === before) posSetToken(data.token);
+      } catch (e) { /* keep the current token */ }
+    }
+
     async function posLoadPositions() {
       state.positionsError = false;
+      posMaybeRefreshToken();
       try {
         // WS5-5: also pull 'closed' rows bounded to the grace window (server-side bound via
         // closed_within_sessions) so a just-closed position still shows where the owner was
@@ -16118,6 +16233,7 @@
     // posLoadPositions's shape but is deliberately best-effort: ANY failure (network, 401,
     // 5xx) just leaves precloseData null so advisoryBandHtml renders nothing — this is a bonus
     // surface layered on top of the positions tab, never allowed to block or error that render.
+    let _precloseTriedHere = false; // POS-TOOK-TODAY: one advisory fetch per session from the loaded branch
     async function posLoadPreclose() {
       if (state.precloseLoading) return; // dedup concurrent fetches, same convention as posLoadPositions callers
       state.precloseLoading = true;
@@ -16174,6 +16290,207 @@
                         && Math.abs(parseFloat(p.stop_ack_value) - curStop) < 1e-9;
       return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, riskFree, hasLast,
                lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked };
+    }
+
+    // ── POS-HUB (2026-12-18): one-glance summary, broker to-do, track record ─────────────
+    // All pure (DOM-free) so tests/test_pwa_pos_hub.py runs them in Node. Facts only: totals
+    // and counts of the owner's own trades, no advice.
+    // posSummaryModel(rows): rows = live open/managing positions. P&L and open risk total
+    // only the rows with a last close (n_priced); openR = open risk in units of each trade's
+    // own planned 1R, summed. pendingStops = engine stop moves not yet marked ✓ Updated.
+    function posSummaryModel(rows) {
+      const out = { n: 0, nPriced: 0, unrealized: 0, openRisk: 0, openR: 0, lockedIn: 0,
+                    riskFree: 0, pendingStops: [] };
+      for (const p of rows || []) {
+        const d = posDerive(p);
+        out.n++;
+        if (d.riskFree) { out.riskFree++; out.lockedIn += d.lockedIn; }
+        if (d.hasLast) {
+          out.nPriced++;
+          if (isFinite(d.unrealized)) out.unrealized += d.unrealized;
+          if (isFinite(d.openRisk)) {
+            out.openRisk += d.openRisk;
+            if (isFinite(d.plannedRisk) && d.plannedRisk > 0) out.openR += d.openRisk / d.plannedRisk;
+          }
+        }
+        if (d.stopMoved && !d.acked && isFinite(d.curStop)) {
+          out.pendingStops.push({ trade_id: p.trade_id, ticker: p.ticker, stop: d.curStop, qty: d.qty });
+        }
+      }
+      return out;
+    }
+
+    // ── POS-EXPOSURE (2026-12-19, owner: "exposure view, like fantasy football") ────────────
+    // The open book as a roster, grouped by sector and industry. Pure/DOM-free (tests/
+    // test_pwa_pos_exposure.py runs them in Node). Facts only: $ value, share of the book, open
+    // risk (posDerive's openRisk, the same figure the summary tiles total) and share of total open
+    // risk. No concentration verdicts. ctx = { picks, members, taxonomy, radar } (each may be null).
+    // posExposureLookup(ticker, ctx): { industry, sector } — the picks row's Industry/Sector if the
+    // ticker is in picks, else the industry_members.json reverse lookup; sector from the picks row
+    // else the taxonomy map. Anything unresolved is null.
+    function posExposureLookup(ticker, ctx) {
+      let industry = null, sector = null;
+      const T = String(ticker || '').toUpperCase();
+      const row = ((ctx && ctx.picks) || []).find(x => String(x.Ticker || x.ticker || '').toUpperCase() === T);
+      if (row) { industry = row.Industry || row.group || null; sector = row.Sector || null; }
+      const members = ctx && ctx.members;
+      if (!industry && members) {
+        for (const [ind, ts] of Object.entries(members)) {
+          if (Array.isArray(ts) && ts.includes(T)) { industry = ind; break; }
+        }
+      }
+      const tax = ctx && ctx.taxonomy;
+      if (!sector && industry && tax) {
+        for (const [sec, inds] of Object.entries(tax)) {
+          if (Array.isArray(inds) && inds.includes(industry)) { sector = sec; break; }
+        }
+      }
+      return { industry, sector };
+    }
+
+    // posExposureModel(liveRows, ctx): open/managing rows only (closing/closed are skipped).
+    // value = last_close × remaining_qty, falling back to entry_price when there is no last close.
+    // openRisk = posDerive(p).openRisk (null when unpriced; unpriced rows add 0 to the totals).
+    // Groups sorted by value desc; an industry shared by 2+ positions has shared = true.
+    function posExposureModel(liveRows, ctx) {
+      const rows = (liveRows || []).filter(p => p && (p.state === 'open' || p.state === 'managing' || p.state == null));
+      const positions = rows.map(p => {
+        const d = posDerive(p);
+        const px = d.hasLast ? d.last : d.entry;
+        const value = (isFinite(px) && isFinite(d.qty)) ? px * d.qty : 0;
+        const risk = isFinite(d.openRisk) ? d.openRisk : null;
+        const lk = posExposureLookup(p.ticker, ctx);
+        let rs = null;
+        try {
+          const n = ctx && ctx.radar && ctx.radar.names ? radarName(ctx.radar, p.ticker) : null;
+          if (n && isFinite(n.rs)) rs = n.rs;
+        } catch { /* optional */ }
+        return { trade_id: p.trade_id, ticker: p.ticker, value, openRisk: risk,
+                 industry: lk.industry || 'Unknown', sector: lk.sector || 'Unknown', rs,
+                 priced: d.hasLast };
+      });
+      const book = positions.reduce((s, x) => s + x.value, 0);
+      const risk = positions.reduce((s, x) => s + (x.openRisk || 0), 0);
+      positions.forEach(x => {
+        x.pctBook = book > 0 ? x.value / book * 100 : 0;
+        x.riskShare = (risk > 0 && x.openRisk != null) ? x.openRisk / risk * 100 : null;
+      });
+      positions.sort((a, b) => b.value - a.value);
+      const group = (key) => {
+        const m = new Map();
+        for (const x of positions) {
+          const g = m.get(x[key]) || { name: x[key], count: 0, value: 0, openRisk: 0, tickers: [] };
+          g.count++; g.value += x.value; g.openRisk += x.openRisk || 0; g.tickers.push(x.ticker);
+          m.set(x[key], g);
+        }
+        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2,
+          pctBook: book > 0 ? g.value / book * 100 : 0,
+          riskShare: risk > 0 ? g.openRisk / risk * 100 : null }))
+          .sort((a, b) => b.value - a.value);
+      };
+      return { n: positions.length, book, openRisk: risk, positions,
+               bySector: group('sector'), byIndustry: group('industry') };
+    }
+
+    // posStopsText(rows): plain-text list of every live position's current stop, for pasting
+    // into a note or checking against the broker's resting orders. One line per position.
+    function posStopsText(rows) {
+      return (rows || []).map(p => {
+        const d = posDerive(p);
+        if (!isFinite(d.curStop)) return null;
+        const q = isFinite(d.qty) ? ` · ${d.qty} sh` : '';
+        return `${p.ticker} stop ${d.curStop.toFixed(2)}${q}`;
+      }).filter(Boolean).join('\n');
+    }
+
+    // posClosedOutcome(p): realized $ and R of a closed trade. Exit = exit_price, else the
+    // modeled expected_exit_price; R = realized $ ÷ planned risk (1R × qty). Same math the
+    // closed card shows. NaN when an input is missing.
+    function posClosedOutcome(p) {
+      const d = posDerive(p);
+      const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
+      const usd = isFinite(exitPx) ? (exitPx - d.entry) * d.qty : NaN;
+      const r = (isFinite(usd) && isFinite(d.plannedRisk) && d.plannedRisk !== 0) ? usd / d.plannedRisk : NaN;
+      return { exitPx, usd, r };
+    }
+
+    // posRecordStats(closed): the owner's track record over the closed trades passed in.
+    // Trades with no computable R are counted in `n` but left out of the R figures (nR).
+    // win = R > 0. holdDays = calendar days entry_date → closed_at (date part).
+    function posRecordStats(closed) {
+      const rs = [], wins = [], losses = [], holds = [];
+      let usd = 0, best = null, worst = null;
+      for (const p of closed || []) {
+        const o = posClosedOutcome(p);
+        if (isFinite(o.usd)) usd += o.usd;
+        if (isFinite(o.r)) {
+          rs.push(o.r);
+          (o.r > 0 ? wins : losses).push(o.r);
+          if (!best || o.r > best.r) best = { ticker: p.ticker, r: o.r };
+          if (!worst || o.r < worst.r) worst = { ticker: p.ticker, r: o.r };
+        }
+        const a = Date.parse(String(p.entry_date || p.created_at || '').slice(0, 10) + 'T00:00:00Z');
+        const b = Date.parse(String(p.closed_at || '').slice(0, 10) + 'T00:00:00Z');
+        if (isFinite(a) && isFinite(b) && b >= a) holds.push((b - a) / 86400000);
+      }
+      const mean = xs => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN;
+      return {
+        n: (closed || []).length, nR: rs.length, wins: wins.length, losses: losses.length,
+        winRate: rs.length ? wins.length / rs.length * 100 : NaN,
+        avgR: mean(rs), totalR: rs.reduce((s, x) => s + x, 0),
+        avgWinR: mean(wins), avgLossR: mean(losses), usd, best, worst, avgHoldDays: mean(holds),
+      };
+    }
+
+    // POS-RECORD-SPLIT (2026-12-19): the record split by where the trade came from and by the
+    // month it closed. Setup: meta.list_category 'top_rs' → Top RS; meta.source 'picks' →
+    // Picks; else Manual. Returns [{key, ...posRecordStats}] sorted by key (months newest first).
+    function posSetupLabel(p) {
+      let m = p && p.meta;
+      if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { m = null; } }
+      m = m || {};
+      if (m.list_category === 'top_rs') return 'Top RS';
+      if ((m.source || p.source) === 'picks') return 'Picks';
+      return 'Manual';
+    }
+    function posRecordGroups(closed, by) {
+      const keyOf = by === 'month' ? (p => String(p.closed_at || '').slice(0, 7)) : posSetupLabel;
+      const groups = new Map();
+      for (const p of closed || []) {
+        const k = keyOf(p);
+        if (!k) continue;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(p);
+      }
+      const out = [...groups.entries()].map(([key, xs]) => ({ key, ...posRecordStats(xs) }));
+      out.sort((a, b) => by === 'month' ? (a.key < b.key ? 1 : -1) : (a.key < b.key ? -1 : 1));
+      return out;
+    }
+    function posRecordGroupsHtml(closed) {
+      const r1 = v => isFinite(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R` : '—';
+      const tone = v => !isFinite(v) ? 'text-slate-400' : (v >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const fmtMonth = k => { const [y, m] = k.split('-'); const d = new Date(+y, +m - 1, 1); return isNaN(d) ? k : d.toLocaleString('en-US', { month: 'short', year: '2-digit' }); };
+      const table = (title, rows, label) => !rows.length ? '' : `
+        <div class="mt-2">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}</div>
+          <table class="w-full text-[11px] tabular-nums">
+            <thead><tr class="text-slate-500"><th class="text-left font-normal"></th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">Win</th><th class="text-right font-normal">Avg R</th><th class="text-right font-normal">Total R</th></tr></thead>
+            <tbody>${rows.map(g => `<tr class="border-t border-slate-800">
+              <td class="py-0.5 text-slate-300">${escapeHtml(label(g.key))}</td>
+              <td class="text-right text-slate-300">${g.n}</td>
+              <td class="text-right text-slate-300">${isFinite(g.winRate) ? Math.round(g.winRate) + '%' : '—'}</td>
+              <td class="text-right ${tone(g.avgR)}">${r1(g.avgR)}</td>
+              <td class="text-right ${tone(g.totalR)}">${r1(g.totalR)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>`;
+      const bySetup = posRecordGroups(closed, 'setup'), byMonth = posRecordGroups(closed, 'month');
+      if (!bySetup.length && !byMonth.length) return '';
+      return `
+        <details class="pos-record-split mt-2">
+          <summary class="text-[11px] text-sky-400 cursor-pointer select-none">By setup · by month</summary>
+          ${table('By setup', bySetup, k => k)}
+          ${table('By month closed', byMonth, fmtMonth)}
+        </details>`;
     }
 
     // CHART-FLIP-MORE: one position → a flipper item: entry + current stop lines, the trade's numbers.
@@ -16256,6 +16573,90 @@
     // 'closing' never reaches this function — WS5-4a hoists closing positions out of the card
     // list entirely into the confirmation strip (posConfirmStripHtml/posStripItemHtml), which
     // has its own reason/modeled-fill/R rendering; see docs/CLAUDE.md § Positions tab.
+    // POS-CLEAN (2026-12-19): open P&L in R = (last − entry) ÷ the planned per-share 1R.
+    function posOpenR(d) {
+      return (d && d.hasLast && d.oneR > 0 && isFinite(d.entry)) ? (d.last - d.entry) / d.oneR : NaN;
+    }
+    function posRChipHtml(d) {
+      const r = posOpenR(d);
+      if (!isFinite(r)) return '';
+      const cls = r >= 0 ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' : 'text-red-300 bg-red-500/10 border-red-500/30';
+      return `<span class="pos-r text-xs font-bold tabular-nums border rounded-full px-2 py-0.5 ${cls}">${r >= 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}R</span>`;
+    }
+    // POS-CLEAN: the three numbers you place orders from, in one row.
+    function posLevelsHtml(d) {
+      const cell = (label, v, cls) => `<div class="min-w-0"><div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div><div class="text-sm font-semibold tabular-nums ${cls || 'text-slate-100'}">${v}</div></div>`;
+      const px = v => isFinite(v) ? v.toFixed(2) : '—';
+      return `
+        <div class="pos-levels grid grid-cols-4 gap-2 mt-2.5 bg-slate-900/50 rounded-lg px-2.5 py-2">
+          ${cell('Entry', px(d.entry))}
+          ${cell('Stop', px(d.curStop), d.riskFree ? 'text-emerald-300' : 'text-red-300')}
+          ${cell('Last', px(d.last))}
+          ${cell('Shares', isFinite(d.qty) ? String(Math.round(d.qty)) : '—')}
+        </div>${posLadderHtml(d)}`;
+    }
+    // POS-FACTS (2026-12-19): one quiet line of the stock's radar facts on each live card —
+    // RS rating (1–99 vs the radar universe), trend-template score (n/8), % below the 52-week
+    // closing high, and the close vs its 21EMA in ATRs. Facts only, no colours for good/bad.
+    // Reads radar_recent.json (state.radarData, loaded lazily by renderPositions); '' when the
+    // file isn't loaded or the ticker isn't in the radar universe. Pure given the data.
+    function posFactsModel(data, ticker) {
+      if (!data || !data.names || !ticker) return null;
+      const n = radarName(data, ticker);
+      if (!n) return null;
+      const num = v => (typeof v === 'number' && Number.isFinite(v)) ? v : null;
+      const rs = num(n.rs), tt = num(n.tt), h52 = num(n.h52), c = num(n.c), e21 = num(n.e21), atr = num(n.atr);
+      const ext21 = (c !== null && e21 !== null && atr !== null && atr > 0) ? (c - e21) / atr : null;
+      if (rs === null && tt === null && h52 === null && ext21 === null) return null;
+      return { rs, tt, h52, ext21, asOf: radarLastDate(data) };
+    }
+    function posFactsHtml(ticker) {
+      const m = posFactsModel(state.radarData, ticker);
+      if (!m) return '';
+      const bits = [];
+      if (m.rs !== null) bits.push(`RS ${Math.round(m.rs)}`);
+      if (m.tt !== null) bits.push(`TT ${Math.round(m.tt)}/8`);
+      if (m.h52 !== null) bits.push(m.h52 >= -0.05 ? 'at 52w high' : `${Math.abs(m.h52).toFixed(1)}% below 52w high`);
+      if (m.ext21 !== null) bits.push(`${m.ext21 >= 0 ? '+' : '−'}${Math.abs(m.ext21).toFixed(1)} ATR vs 21EMA`);
+      const tip = `Radar facts${m.asOf ? ' as of ' + m.asOf : ''}: RS rating 1–99 vs ~2,300 liquid stocks; TT = Minervini trend-template checks passing; 52w high = closing high.`;
+      return `<div class="pos-facts text-[11px] text-slate-400 tabular-nums mt-1.5" title="${escapeHtml(tip)}">${bits.join(' · ')}${m.asOf ? ` <span class="text-slate-600">· ${escapeHtml(posFmtDate(m.asOf) || m.asOf)}</span>` : ''}</div>`;
+    }
+
+    // POS-LADDER (2026-12-19): where the last price sits on the stop → entry → +1R → +2R line.
+    // Facts only (positions of real levels), no advice. Pure: returns '' without a last price.
+    const LADDER_LABEL_GAP_PCT = 9; // display-only: min % of bar width between two ladder labels
+    function posLadderModel(d) {
+      if (!d || !d.hasLast || !(d.oneR > 0) || !isFinite(d.entry) || !isFinite(d.curStop)) return null;
+      const marks = [{ k: 'stop', v: d.curStop }, { k: 'entry', v: d.entry },
+                     { k: '1R', v: d.entry + d.oneR }, { k: '2R', v: d.entry + 2 * d.oneR }];
+      const lo = Math.min(d.curStop, d.last, d.entry - d.oneR), hi = Math.max(d.entry + 2 * d.oneR, d.last);
+      const span = hi - lo || 1, pct = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
+      // A label within LADDER_LABEL_GAP_PCT of the previous shown label is hidden (tick stays).
+      let prev = -Infinity;
+      const out = marks.map(m => ({ ...m, pct: pct(m.v) })).sort((a, b) => a.pct - b.pct).map(m => {
+        const show = m.pct - prev >= LADDER_LABEL_GAP_PCT;
+        if (show) prev = m.pct;
+        return { ...m, label: show };
+      });
+      return { marks: out, last: pct(d.last), up: d.last >= d.entry };
+    }
+    function posLadderHtml(d) {
+      const m = posLadderModel(d);
+      if (!m) return '';
+      const stopPct = m.marks.find(x => x.k === 'stop').pct, entryPct = m.marks.find(x => x.k === 'entry').pct;
+      const fillL = Math.min(entryPct, m.last), fillW = Math.abs(m.last - entryPct);
+      const tick = mk => `<div class="absolute top-0 h-2 w-px ${mk.k === 'stop' ? 'bg-red-400' : mk.k === 'entry' ? 'bg-slate-200' : 'bg-slate-500'}" style="left:${mk.pct.toFixed(1)}%"></div>
+        ${mk.label ? '' : '<!--'}<div class="absolute top-2.5 -translate-x-1/2 text-[9px] ${mk.k === 'stop' ? 'text-red-300' : 'text-slate-500'}" style="left:${mk.pct.toFixed(1)}%">${mk.k}</div>${mk.label ? '' : '-->'}`;
+      return `
+        <div class="pos-ladder relative h-6 mt-2 mx-1" aria-label="Last price between stop and +2R">
+          <div class="absolute top-[3px] left-0 right-0 h-0.5 bg-slate-700 rounded"></div>
+          <div class="absolute top-[3px] h-0.5 bg-red-500/40" style="left:0;width:${stopPct.toFixed(1)}%"></div>
+          <div class="absolute top-[2px] h-1 rounded ${m.up ? 'bg-emerald-400/70' : 'bg-red-400/70'}" style="left:${fillL.toFixed(1)}%;width:${fillW.toFixed(1)}%"></div>
+          ${m.marks.map(tick).join('')}
+          <div class="absolute top-0 w-2 h-2 -translate-x-1/2 rounded-full ring-2 ring-slate-900 ${m.up ? 'bg-emerald-400' : 'bg-red-400'}" style="left:${m.last.toFixed(1)}%" title="Last"></div>
+        </div>`;
+    }
+
     function posHeroHtml(p, d) {
       if (!d.hasLast) {
         return `
@@ -16273,19 +16674,21 @@
         if (d.lockedIn > 0 && d.acked) {
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free · locked ${fmtSigned(d.lockedIn)}</span>`;
         } else if (d.lockedIn > 0) {
-          lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free · ${fmtSigned(d.lockedIn)} once you raise your stop</span>`
-                   + `<span class="inline-block ml-1.5 text-[10px] font-bold uppercase tracking-wide text-amber-400 border border-amber-500/40 rounded-full px-1.5 py-0.5 align-middle">lock pending</span>`;
+          lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free · ${fmtSigned(d.lockedIn)} once you raise your stop</span>`;
         } else {
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free</span>`;
         }
-        return `<div class="pos-hero mt-3">${lockLine}${unrealizedRow}</div>`;
+        return `<div class="pos-hero mt-3">${lockLine}${unrealizedRow.replace('</div>', ' ' + posRChipHtml(d) + '</div>')}</div>`;
       }
 
       const perShareOpenRisk = (isFinite(d.last) && isFinite(d.curStop)) ? Math.max(d.last - d.curStop, 0) : NaN;
       return `
         <div class="pos-hero mt-3">
-          <div class="text-[19px] font-bold ${unrealizedCls} tabular-nums">${fmtSigned(d.unrealized)} unrealized</div>
-          <div class="text-xs text-slate-400 mt-1 tabular-nums">Open risk ${fmtUsd(d.openRisk)} (${fmtPerSh(perShareOpenRisk)}/sh) to stop</div>
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <span class="text-[22px] leading-tight font-bold ${unrealizedCls} tabular-nums">${fmtSigned(d.unrealized)} unrealized</span>
+            ${posRChipHtml(d)}
+          </div>
+          <div class="text-xs text-slate-400 mt-0.5 tabular-nums">Open risk ${fmtUsd(d.openRisk)} (${fmtPerSh(perShareOpenRisk)}/sh) to stop</div>
         </div>`;
     }
 
@@ -16373,32 +16776,26 @@
         if (trimEvent && trimEvent.payload) {
           const atAtr = trimEvent.payload.at_atr;
           const trimDate = posFmtDate(trimEvent.trade_date);
-          html += `<div class="mt-2.5 bg-sky-950/70 border border-sky-700 rounded-lg px-2.5 py-2 text-xs text-sky-300">
-            ✂ Trimmed ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held
-          </div>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         } else {
-          html += `<div class="mt-2.5 bg-sky-950/70 border border-sky-700 rounded-lg px-2.5 py-2 text-xs text-sky-300">
-            ✂ Trimmed ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held
-          </div>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         }
       }
       if (p.caution_flag >= 1) {
-        html += `<div class="mt-2.5 bg-amber-500/10 border border-amber-500/40 rounded-lg px-2.5 py-2 text-xs text-amber-400 font-semibold">
-          ⚠ ${p.caution_flag} of 2 closes below the 20MA — exits on the next close below
-        </div>`;
+        html += `<span class="pos-chip bg-amber-500/10 border border-amber-500/40 text-amber-400">⚠ ${p.caution_flag} of 2 closes below the 20MA — exits on the next close below</span>`;
       }
-      if (isFinite(p.days_to_earnings) && p.days_to_earnings >= 0 && p.days_to_earnings <= EARNINGS_CAUTION_DAYS) {
-        const dte = p.days_to_earnings;
+      // POS-CLEAN: Number.isFinite, not isFinite — isFinite(null) is true (null → 0), which
+      // showed "Earnings in null days" on every trade logged without the optional field.
+      const dte = (p.days_to_earnings === null || p.days_to_earnings === undefined || p.days_to_earnings === '') ? NaN : Number(p.days_to_earnings);
+      if (Number.isFinite(dte) && dte >= 0 && dte <= EARNINGS_CAUTION_DAYS) {
         const when = dte === 0 ? 'today' : dte === 1 ? 'tomorrow' : `in ${dte} days`;
         const imminent = dte <= EARNINGS_IMMINENT_DAYS;
         const cls = imminent
           ? 'bg-red-500/10 border-red-500/40 text-red-400'
           : 'bg-amber-500/10 border-amber-500/40 text-amber-400';
-        html += `<div class="mt-2.5 ${cls} border rounded-lg px-2.5 py-2 text-xs font-semibold">
-          📅 Earnings ${when} — flag only; the engine never auto-exits on earnings
-        </div>`;
+        html += `<span class="pos-chip ${cls} border" title="Flag only; the engine never exits on earnings">📅 Earnings ${when}</span>`;
       }
-      return html;
+      return html ? `<div class="pos-chips flex flex-wrap gap-1.5 mt-2">${html}</div>` : '';
     }
 
     // ── Details ▾ (Task 4, spec §2/§3 — same full row set on every card) ───────────────
@@ -16452,7 +16849,13 @@
 
         // RS-SINCE-ENTRY: the stock vs SPY since the entry date. SPY's bars load once (worker /bars).
         const spyE = _barsCache.SPY;
-        if (!spyE) loadBars('SPY').then(() => { if (state.tab === 'positions') renderPositions(); });
+        // Also wait on an in-flight load: open-by-default charts start SPY first (POS-CLEAN).
+        if (!spyE || spyE.status === 'loading') {
+          if (!state._posSpyWait) {
+            state._posSpyWait = true;
+            loadBars('SPY').then(() => { state._posSpyWait = false; if (state.tab === 'positions') renderPositions(); });
+          }
+        }
         const vs = spyE && spyE.status === 'ok' ? posVsSpy(p, spyE.bars) : null;
         if (vs) {
           const sg = x => `${x > 0 ? '+' : ''}${x.toFixed(1)}%`;
@@ -16536,6 +16939,8 @@
           return `You updated your broker stop → ${isFinite(parseFloat(payload.value)) ? parseFloat(payload.value).toFixed(2) : '—'}`;
         case 'partial_exit':
           return `Trimmed ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
+        case 'earnings_notified':
+          return 'Earnings reminder sent';
         default:
           return escapeHtml((ev.event_type || 'event').replace(/_/g, ' '));
       }
@@ -16752,8 +17157,17 @@
           const ticker = escapeHtml(p.ticker || '');
           const short = POS_EXIT_REASON_SHORT[p.exit_reason]
             || (p.exit_reason ? escapeHtml(p.exit_reason.replace(/_/g, ' ')) : 'exit signaled');
-          return `<b class="text-slate-100">${ticker}</b> ${short}`;
-        }).join(' · ');
+          const exp = parseFloat(p.expected_exit_price);
+          const tid = escapeHtml(p.trade_id || '');
+          const busy = !!state.posConfirmBusy[p.trade_id];
+          const err = state.posConfirmError[p.trade_id];
+          // POS-CLOSE-ONE-TAP: one tap confirms at the modeled price (no edited fill sent).
+          const sold = isFinite(exp)
+            ? `<button onclick="posConfirmExit('${tid}', true)" ${busy ? 'disabled' : ''} class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(exp))}</button>`
+            : '';
+          const errRow = err ? `<div class="text-[11px] text-red-400">${escapeHtml(err)}</div>` : '';
+          return `<div class="flex items-center justify-between gap-2 py-1"><span><b class="text-slate-100">${ticker}</b> ${short}</span>${sold}</div>${errRow}`;
+        }).join('');
         bodyHtml = `<div class="text-xs text-slate-400 px-3 pb-2.5">${summary}</div>`;
       } else {
         bodyHtml = sorted.map(posStripItemHtml).join('');
@@ -16851,13 +17265,13 @@
     // Owner-bearer confirm-exit POST (spec §5) — closing -> closed at the confirmed fill. An
     // edited actual-fill is sent as exit_price; unedited/empty sends none, so the server default
     // (expected_exit_price) applies rather than this client re-sending the modeled price itself.
-    window.posConfirmExit = async function (tradeId) {
+    window.posConfirmExit = async function (tradeId, atModeled) {
       if (state.posConfirmBusy[tradeId]) return; // guard against double-tap double-submit
       state.posConfirmBusy[tradeId] = true;
       delete state.posConfirmError[tradeId];
       renderPositions();
 
-      const raw = state.posConfirmFill[tradeId];
+      const raw = atModeled ? undefined : state.posConfirmFill[tradeId];
       let body = {};
       if (raw !== undefined && raw !== null && String(raw).trim() !== '') {
         const n = parseFloat(raw);
@@ -16983,9 +17397,11 @@
       return `
         <div class="pos-card bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}</span>
+            <span><span class="font-bold text-base tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}</span>
           </div>
           ${posHeroHtml(p, d)}
+          ${posLevelsHtml(d)}
+          ${posFactsHtml(p.ticker)}
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
@@ -17003,7 +17419,7 @@
     function posChartAffordance(p) {
       const tradeId = String(p.trade_id || '');
       const ticker = String(p.ticker || '');
-      const isOpen = state.posChartOpen.has(tradeId);
+      const isOpen = !state.posChartClosed.has(tradeId);
       const tradeIdJs = tradeId.replace(/'/g, "\\'");
       const tickerJs = ticker.replace(/'/g, "\\'");
       const chartId = cardChartRegister(ticker, cardChartId('pos', tradeId), posChartLevels(p));
@@ -17021,16 +17437,370 @@
     window.__togglePosChart = function (tradeId, ticker) {
       const panel = document.getElementById('pos-chart-panel-' + tradeId);
       if (!panel) return;
-      const isOpen = state.posChartOpen.has(tradeId);
+      const isOpen = !state.posChartClosed.has(tradeId);
       if (isOpen) {
-        state.posChartOpen.delete(tradeId);
+        state.posChartClosed.add(tradeId);
         panel.innerHTML = '';
       } else {
-        state.posChartOpen.add(tradeId);
+        state.posChartClosed.delete(tradeId);
         panel.innerHTML = cardChartHtml(ticker, cardChartId('pos', tradeId));
       }
       updateChartToggleFooterState('pos-chart-wrap-' + tradeId, !isOpen);
     };
+
+    // POS-HUB: cumulative R after each closed trade, oldest close first (trades with no R
+    // skipped). Returns [{ticker, date, r, cum}].
+    function posEquityCurve(closed) {
+      const xs = (closed || []).map(p => ({ p, o: posClosedOutcome(p), t: String(p.closed_at || '') }))
+        .filter(x => isFinite(x.o.r) && x.t)
+        .sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
+      let cum = 0;
+      return xs.map(x => { cum += x.o.r; return { ticker: x.p.ticker, date: x.t.slice(0, 10), r: x.o.r, cum }; });
+    }
+    function posEquitySvg(pts) {
+      if (!pts || pts.length < 2) return '';
+      const W = 300, H = 56, vals = [0, ...pts.map(q => q.cum)];
+      const lo = Math.min(...vals), hi = Math.max(...vals), span = (hi - lo) || 1;
+      const x = i => (i / (vals.length - 1)) * W, y = v => H - 4 - ((v - lo) / span) * (H - 8);
+      const line = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+      const last = vals[vals.length - 1];
+      const col = last >= 0 ? '#34d399' : '#f87171';
+      const dots = pts.map((q, i) => `<circle cx="${x(i + 1).toFixed(1)}" cy="${y(q.cum).toFixed(1)}" r="2" fill="${q.r > 0 ? '#34d399' : '#f87171'}"><title>${escapeHtml(q.ticker || '')} ${escapeHtml(q.date)} ${q.r >= 0 ? '+' : ''}${q.r.toFixed(2)}R</title></circle>`).join('');
+      return `
+        <div class="pos-equity mt-2">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500">Cumulative R, trade by trade</div>
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-14" preserveAspectRatio="none">
+            <line x1="0" x2="${W}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="#475569" stroke-dasharray="3 3" stroke-width="1" vector-effect="non-scaling-stroke"/>
+            <polyline points="${line}" fill="none" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+            ${dots}
+          </svg>
+        </div>`;
+    }
+
+    // POS-HUB: summary tiles over the live cards (only with ≥1 live position).
+    function posSummaryHtml(m) {
+      if (!m || !m.n) return '';
+      const tile = (label, val, cls, sub) => `
+        <div class="bg-slate-800/70 border border-slate-700/60 rounded-lg px-2 py-1.5 min-w-0">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div>
+          <div class="text-sm font-bold tabular-nums ${cls || 'text-slate-100'}">${val}</div>
+          ${sub ? `<div class="text-[10px] text-slate-500 tabular-nums">${sub}</div>` : ''}
+        </div>`;
+      const priced = m.nPriced > 0;
+      const pnl = priced ? fmtSigned(m.unrealized) : '—';
+      const pnlCls = !priced ? 'text-slate-400' : (m.unrealized >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const partial = priced && m.nPriced < m.n ? `${m.nPriced} of ${m.n} priced` : '';
+      return `
+        <div class="pos-summary grid grid-cols-4 gap-1.5 mb-2">
+          ${tile('Open', String(m.n), '', m.riskFree ? `${m.riskFree} risk-free` : '')}
+          ${tile('P&amp;L', pnl, pnlCls, partial)}
+          ${tile('Open risk', priced ? fmtUsd(m.openRisk) : '—', '', priced && m.openR > 0 ? `${m.openR.toFixed(1)}R to stops` : '')}
+          ${tile('Locked in', m.riskFree ? fmtUsd(m.lockedIn) : '—', m.riskFree ? 'text-emerald-400' : 'text-slate-400', '')}
+        </div>`;
+    }
+
+    // POS-EXPOSURE: the collapsible panel. Closed by default (state.posExposureOpen, session-only).
+    // Plain slate bars, no good/bad colour, no advice wording: "3 in Semiconductors" is the whole flag.
+    function posExposureHtml(m) {
+      if (!m || !m.n) return '';
+      const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + '%';
+      const bar = v => `<div class="h-1.5 rounded bg-slate-700/60 overflow-hidden"><div class="h-full bg-slate-400" style="width:${Math.max(0, Math.min(100, v || 0)).toFixed(1)}%"></div></div>`;
+      const roster = m.positions.map(x => `
+        <div class="pos-exp-row py-1" data-ticker="${escapeHtml(x.ticker || '')}">
+          <div class="flex items-baseline justify-between gap-2 text-xs">
+            <span class="text-slate-100 font-bold tracking-wide">${escapeHtml(x.ticker || '')}${x.rs != null ? ` <span class="text-[10px] font-normal text-slate-500">RS ${Math.round(x.rs)}</span>` : ''}</span>
+            <span class="text-slate-300 tabular-nums">${fmtUsd(x.value)} · ${pct(x.pctBook)} <span class="text-slate-500">· risk ${x.openRisk != null ? fmtUsd(x.openRisk) : '—'}${x.riskShare != null ? ` (${pct(x.riskShare)})` : ''}</span></span>
+          </div>
+          ${bar(x.pctBook)}
+          <div class="text-[10px] text-slate-500 truncate">${escapeHtml(x.industry)} · ${escapeHtml(x.sector)}</div>
+        </div>`).join('');
+      const groups = (title, list, cls) => `
+        <div class="${cls} mt-3">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}</div>
+          ${list.map(g => `
+            <div class="py-1" data-group="${escapeHtml(g.name)}">
+              <div class="flex items-baseline justify-between gap-2 text-xs">
+                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(g.name)}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
+                <span class="text-slate-300 tabular-nums shrink-0">${fmtUsd(g.value)} · ${pct(g.pctBook)} <span class="text-slate-500">· risk ${pct(g.riskShare)}</span></span>
+              </div>
+              ${bar(g.pctBook)}
+            </div>`).join('')}
+        </div>`;
+      return `
+        <div id="pos-exposure-body" class="pos-exp-body">
+          <div class="text-[11px] text-slate-400 tabular-nums mb-1">${m.n} position${m.n === 1 ? '' : 's'} · book ${fmtUsd(m.book)} · open risk ${fmtUsd(m.openRisk)}</div>
+          ${roster}
+          ${groups('By sector', m.bySector, 'pos-exp-sectors')}
+          ${groups('By industry', m.byIndustry, 'pos-exp-industries')}
+        </div>`;
+    }
+
+    // POS-EXPOSURE wiring: the details wrapper + lazy load. _posExposureRows is the live rows of
+    // the last renderPositions(); the panel re-renders alone once taxonomy / members / radar land.
+    let _posExposureRows = [];
+    function posExposureCtx() {
+      return { picks: state.picksData || [], members: state.membersData || null,
+               taxonomy: state.taxonomy || null, radar: state.radarData || null };
+    }
+    function posExposureWrapHtml(liveRows) {
+      _posExposureRows = liveRows || [];
+      if (!_posExposureRows.length) return '';
+      const m = posExposureModel(_posExposureRows, posExposureCtx());
+      if (!m.n) return '';
+      return `
+        <details class="pos-exposure bg-slate-800/50 border border-slate-700/60 rounded-lg px-3 py-2 mb-2" ${state.posExposureOpen ? 'open' : ''}
+                 ontoggle="posExposureToggle(this)">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-200">Exposure <span class="font-normal text-slate-500">· ${m.n} open</span></summary>
+          ${posExposureHtml(m)}
+        </details>`;
+    }
+    function posExposureRefresh() {
+      const body = document.getElementById('pos-exposure-body');
+      if (!body) return;
+      body.outerHTML = posExposureHtml(posExposureModel(_posExposureRows, posExposureCtx()));
+    }
+    function posExposureLoad() {
+      const jobs = [
+        state.taxonomy === null ? loadTaxonomy() : null,
+        state.membersData === null ? loadIndustryMembers() : null,
+        state.radarData === null ? loadRadar() : null,
+      ].filter(Boolean);
+      if (jobs.length) Promise.allSettled(jobs).then(() => { if (state.posExposureOpen) posExposureRefresh(); });
+    }
+    window.posExposureToggle = function (el) {
+      state.posExposureOpen = !!(el && el.open);
+      if (state.posExposureOpen) posExposureLoad();
+    };
+
+    // POS-HUB: the broker to-do. Pending stop moves (each with its own ✓ Updated) first; when
+    // none, one calm line. "Copy stops" copies every live stop as text (posStopsText).
+    function posTodoHtml(m) {
+      if (!m || !m.n) return '';
+      const copyBtn = `<button onclick="posCopyStops(this)" class="pos-copy-stops text-[11px] text-sky-400 hover:text-sky-300 underline shrink-0">Copy stops</button>`;
+      if (!m.pendingStops.length) {
+        return `
+          <div class="pos-todo flex items-center justify-between gap-2 text-[11px] text-slate-400 bg-slate-800/50 border border-slate-700/60 rounded-lg px-3 py-2 mb-3">
+            <span>✓ Broker stops up to date. The engine re-checks them after each close.</span>${copyBtn}
+          </div>`;
+      }
+      const items = m.pendingStops.map(s => {
+        const busy = !!state.posAckBusy[s.trade_id];
+        const idJs = String(s.trade_id || '').replace(/'/g, "\\'");
+        return `
+          <div class="flex items-center justify-between gap-2 py-1">
+            <span class="text-xs text-sky-100"><b class="tracking-wide">${escapeHtml(s.ticker || '')}</b> → set stop to <b class="tabular-nums">${fmtPerSh(s.stop)}</b>${isFinite(s.qty) ? ` <span class="text-sky-300/70">· ${s.qty} sh</span>` : ''}</span>
+            <button onclick="posAckStop('${idJs}')" ${busy ? 'disabled' : ''}
+                    class="text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2.5 py-1 shrink-0">${busy ? 'Updating…' : '✓ Updated'}</button>
+          </div>`;
+      }).join('');
+      return `
+        <div class="pos-todo rounded-lg border border-sky-700 bg-sky-950/60 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-sky-200">● Update at your broker (${m.pendingStops.length})</span>${copyBtn}
+          </div>
+          ${items}
+        </div>`;
+    }
+
+    window.posCopyStops = function (btn) {
+      const rows = (state.positionsData || []).filter(p => p.state === 'open' || p.state === 'managing');
+      const txt = posStopsText(rows);
+      const done = () => { btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = 'Copy stops'; }, 1500); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { alert(txt); });
+      else alert(txt);
+    };
+
+    // POS-HUB: track record over the loaded closed trades (grace + history, deduped by id).
+    function posRecordHtml(st, curve, closedForSplit) {
+      if (!st || !st.n) return '';
+      const r1 = v => isFinite(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R` : '—';
+      const tone = v => !isFinite(v) ? 'text-slate-400' : (v >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const cell = (label, val, cls) => `<div><div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div><div class="text-sm font-bold tabular-nums ${cls || 'text-slate-100'}">${val}</div></div>`;
+      const bw = [];
+      if (st.best) bw.push(`Best ${escapeHtml(st.best.ticker || '')} ${r1(st.best.r)}`);
+      if (st.worst && st.nR > 1) bw.push(`worst ${escapeHtml(st.worst.ticker || '')} ${r1(st.worst.r)}`);
+      if (isFinite(st.avgWinR)) bw.push(`avg win ${r1(st.avgWinR)}`);
+      if (isFinite(st.avgLossR)) bw.push(`avg loss ${r1(st.avgLossR)}`);
+      if (isFinite(st.avgHoldDays)) bw.push(`avg hold ${Math.round(st.avgHoldDays)}d`);
+      return `
+        <div class="pos-record mx-3 mb-3 rounded-lg bg-slate-900/60 border border-slate-700/60 px-3 py-2.5">
+          <div class="text-[11px] font-semibold text-slate-300 mb-1.5">Your record · last ~3 months · ${st.n} trade${st.n === 1 ? '' : 's'}</div>
+          <div class="grid grid-cols-4 gap-2">
+            ${cell('Win rate', isFinite(st.winRate) ? Math.round(st.winRate) + '%' : '—')}
+            ${cell('Avg R', r1(st.avgR), tone(st.avgR))}
+            ${cell('Total R', r1(st.totalR), tone(st.totalR))}
+            ${cell('P&amp;L', fmtSigned(st.usd), tone(st.usd))}
+          </div>
+          ${bw.length ? `<div class="text-[11px] text-slate-500 mt-1.5 tabular-nums">${bw.join(' · ')}</div>` : ''}
+          ${posEquitySvg(curve)}
+          ${posRecordGroupsHtml(closedForSplit)}
+        </div>`;
+    }
+
+    // ── POS-WEEKLY-CARD (2026-12-19, owner: "Sunday report card") ─────────────────────────
+    // "Your week": facts about the last completed Mon–Fri ET week. Pure (DOM-free) so
+    // tests/test_pwa_pos_week.py runs it in Node. Facts only: counts, R and $ of the owner's
+    // own trades; no verdicts.
+    const WEEK_CARD_SEEN_KEY = 'fvt_week_card_seen_v1';  // localStorage: the week `to` date the Today card was dismissed for
+    const WEEK_CARD_TODAY_OPEN_MIN = 9 * 60 + 30;        // display-only: Mon before 09:30 ET the week just ended still shows on Today
+    // ET calendar day of `now` as { dt (UTC midnight of that day), dow (0 = Sunday), mins }.
+    function posEtDay(now) {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(now).map(x => [x.type, x.value]));
+      const dt = new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day));
+      return { dt, dow: dt.getUTCDay(), mins: +parts.hour * 60 + +parts.minute };
+    }
+    // posWeekRange(now): the last completed week. Sat/Sun → the week that just ended;
+    // Mon–Fri → the previous full week. from/to = first/last trading day (NYSE calendar) of
+    // that Mon–Fri; `monday` labels it ("Week of Dec 15").
+    function posWeekRange(now = new Date()) {
+      const e = posEtDay(now);
+      const back = e.dow === 6 ? 5 : (e.dow === 0 ? 6 : e.dow + 6);   // days back to that week's Monday
+      const mon = new Date(e.dt.getTime() - back * 86400000);
+      const iso = x => x.toISOString().slice(0, 10);
+      const days = [];
+      for (let i = 0; i < 5; i++) days.push(iso(new Date(mon.getTime() + i * 86400000)));
+      const trading = days.filter(s => !NYSE_HOLIDAYS.has(s));
+      const use = trading.length ? trading : days;
+      return { from: use[0], to: use[use.length - 1], monday: days[0] };
+    }
+    // True on Sat, Sun, and Mon before 09:30 ET: the window where Today shows the card.
+    function posWeekCardShowToday(now = new Date()) {
+      const e = posEtDay(now);
+      return e.dow === 6 || e.dow === 0 || (e.dow === 1 && e.mins < WEEK_CARD_TODAY_OPEN_MIN);
+    }
+    // posWeekModel(closedRows, liveRows, range): closedRows = closed history (+ grace rows),
+    // liveRows = open/managing rows. Reuses posRecordStats / posSummaryModel (no new math).
+    // Unavailable figures are null, never NaN. stopsRaised is null when no row carries events.
+    function posWeekModel(closedRows, liveRows, range) {
+      const inR = s => { const x = String(s || '').slice(0, 10); return !!x && x >= range.from && x <= range.to; };
+      const byId = new Map();
+      for (const p of [...(closedRows || []), ...(liveRows || [])]) byId.set(p.trade_id != null ? p.trade_id : p, p);
+      const all = [...byId.values()];
+      const closedWk = all.filter(p => p.state === 'closed' && inR(p.closed_at));
+      const st = posRecordStats(closedWk);
+      const live = all.filter(p => p.state !== 'closed');
+      const sum = posSummaryModel(live);
+      let stops = 0, sawEvents = false;
+      for (const p of all) {
+        if (!Array.isArray(p.events)) continue;
+        sawEvents = true;
+        stops += p.events.filter(e => e.event_type === 'stop_moved' && inR(e.trade_date)).length;
+      }
+      const fin = v => isFinite(v) ? v : null;
+      return {
+        from: range.from, to: range.to, monday: range.monday || range.from,
+        opened: all.filter(p => inR(p.entry_date || p.created_at)).length,
+        closed: st.n, wins: st.wins, losses: st.losses, nR: st.nR,
+        totalR: st.nR ? fin(st.totalR) : null, usd: st.nR ? fin(st.usd) : null,
+        best: st.best, worst: st.nR > 1 ? st.worst : null,
+        avgHoldDays: fin(st.avgHoldDays),
+        stopsRaised: sawEvents ? stops : null,
+        openN: sum.n, openPnl: sum.nPriced ? fin(sum.unrealized) : null,
+      };
+    }
+    // Card body for the current state (also the loading / error line). '' when positions
+    // have not loaded yet.
+    function posWeekCardInner() {
+      if (state.positionsData === null) return '';
+      if (state.closedError) return `<p class="text-slate-500 text-xs py-1">Couldn't load last week's closed trades.</p>`;
+      if (state.closedData === null || state.closedLoading) return `<p class="pos-week-loading text-slate-500 text-xs py-1">Loading last week…</p>`;
+      const range = posWeekRange();
+      const m = posWeekModel([...state.closedData, ...state.positionsData.filter(p => p.state === 'closed')],
+                             state.positionsData.filter(p => p.state !== 'closed'), range);
+      const r1 = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R`;
+      const tone = v => v == null ? 'text-slate-300' : (v >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const cell = (label, val, cls) => `<div><div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div><div class="text-sm font-bold tabular-nums ${cls || 'text-slate-100'}">${val}</div></div>`;
+      const cells = [cell('Opened', m.opened), cell('Closed', m.closed)];
+      if (m.closed) cells.push(cell('Won · lost', `${m.wins} · ${m.losses}`));
+      if (m.totalR != null) cells.push(cell('Total R', r1(m.totalR), tone(m.totalR)));
+      if (m.usd != null) cells.push(cell('P&amp;L', fmtSigned(m.usd), tone(m.usd)));
+      const bits = [];
+      if (m.best) bits.push(`Best ${escapeHtml(m.best.ticker || '')} ${r1(m.best.r)}`);
+      if (m.worst) bits.push(`worst ${escapeHtml(m.worst.ticker || '')} ${r1(m.worst.r)}`);
+      if (m.avgHoldDays != null) bits.push(`avg hold ${Math.round(m.avgHoldDays)}d`);
+      if (m.stopsRaised) bits.push(`${m.stopsRaised} stop${m.stopsRaised === 1 ? '' : 's'} raised`);
+      if (m.openN) bits.push(`still open ${m.openN}` + (m.openPnl != null ? ` · ${fmtSigned(m.openPnl)} now` : ''));
+      const empty = !m.opened && !m.closed;
+      return `
+        <div class="pos-week-card rounded-lg bg-slate-900/60 border border-slate-700/60 px-3 py-2.5">
+          <div class="text-[11px] font-semibold text-slate-300 mb-1.5">Week of ${escapeHtml(posFmtDate(m.monday))} <span class="font-normal text-slate-500">· ${escapeHtml(posFmtDate(m.from))}–${escapeHtml(posFmtDate(m.to))}</span></div>
+          ${empty ? '<div class="text-xs text-slate-500">No trades opened or closed.</div>'
+                  : `<div class="grid grid-cols-5 gap-2">${cells.join('')}</div>`}
+          ${bits.length ? `<div class="text-[11px] text-slate-500 mt-1.5 tabular-nums">${bits.join(' · ')}</div>` : ''}
+        </div>`;
+    }
+    // Asks for the closed history once (it is lazy; posLoadClosed fetches 60 sessions), then
+    // refreshes just the card elements.
+    function posWeekEnsure() {
+      if (state.closedData !== null || state.closedLoading || state.closedError) return;
+      posLoadClosed().then(posRenderWeekCard);
+    }
+    function posRenderWeekCard() {
+      const inner = posWeekCardInner();
+      const a = document.getElementById('pos-week-card');
+      if (a) a.innerHTML = inner;
+      const t = document.getElementById('today-week-body');
+      if (t) t.innerHTML = inner;
+    }
+    // Positions: collapsed "Last week" block above the Closed section.
+    function posWeekDetailsHtml() {
+      return `<details id="pos-week-details" class="pos-week mt-4" ${state.weekOpen ? 'open' : ''} ontoggle="posWeekToggle(this.open)">
+        <summary class="text-xs font-semibold text-slate-400 cursor-pointer select-none px-1 py-1">Last week</summary>
+        <div id="pos-week-card" class="mt-1.5">${state.weekOpen ? posWeekCardInner() : ''}</div>
+      </details>`;
+    }
+    window.posWeekToggle = function (open) {
+      state.weekOpen = !!open;
+      if (open) { posWeekEnsure(); posRenderWeekCard(); }
+    };
+    // Today: shown Sat/Sun/Mon pre-open, signed in, until dismissed for that week.
+    let _weekTodayTried = false;
+    function renderTodayWeek() {
+      const el = document.getElementById('today-week');
+      if (!el) return;
+      const range = posWeekRange();
+      if (!posIsSignedIn() || !posWeekCardShowToday() || localStorage.getItem(WEEK_CARD_SEEN_KEY) === range.to) { el.innerHTML = ''; return; }
+      if (state.positionsData === null) {
+        if (!_weekTodayTried && !state.positionsError) { _weekTodayTried = true; posLoadPositions().then(() => { if (state.tab === 'today') renderTodayWeek(); }); }
+        el.innerHTML = '';
+        return;
+      }
+      el.innerHTML = `<div class="today-week mb-3">
+        <div class="flex items-center justify-between mb-1"><span class="text-[10.5px] uppercase tracking-wide text-slate-500">Your week</span>
+          <button onclick="posWeekDismiss()" class="text-slate-500 hover:text-slate-300 text-sm px-1" aria-label="Hide until next week">×</button></div>
+        <div id="today-week-body">${posWeekCardInner()}</div></div>`;
+      posWeekEnsure();
+    }
+    window.posWeekDismiss = function () {
+      localStorage.setItem(WEEK_CARD_SEEN_KEY, posWeekRange().to);
+      const el = document.getElementById('today-week');
+      if (el) el.innerHTML = '';
+    };
+
+    window.posOpenLog = function () {
+      if (!state.manualEntry.open) manualOpenForm();
+      const el = document.getElementById('positions-content');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // POS-CLEAN-2 (2026-12-19): the one row of entry points — Log a trade (primary), Watch,
+    // Sign out. Replaces the dashed "Log a position manually" / "Add to watchlist" buttons that
+    // duplicated it. Rendered in every signed-in state (loading, error, empty, loaded) so the
+    // owner can log a trade even while positions are still loading or failed to load.
+    function posHeaderHtml() {
+      const logBtn = state.manualEntry.open ? '' : `<button onclick="posOpenLog()" class="pos-log-btn text-xs font-semibold text-sky-950 bg-sky-400 hover:bg-sky-300 rounded-md px-2.5 py-1.5">＋ Log a trade</button>`;
+      const watchBtn = state.watchAdd.open ? '' : `<button onclick="watchAddOpen()" class="pos-watch-btn text-xs font-semibold text-violet-300 border border-violet-500/40 hover:bg-violet-500/10 rounded-md px-2.5 py-1.5">＋ Watch</button>`;
+      return `
+        <div class="flex justify-between items-center mb-2 gap-2">
+          <div class="text-sm font-semibold text-slate-100">Open positions</div>
+          <span class="flex items-center gap-2">
+            ${logBtn}${watchBtn}
+            <button onclick="posSignOut()" class="text-[11px] text-slate-500 hover:text-slate-300 ml-1">Sign out</button>
+          </span>
+        </div>`;
+    }
 
     function renderPositions() {
       const el = document.getElementById('positions-content');
@@ -17041,7 +17811,9 @@
           <div class="flex flex-col items-center text-center py-10 px-4">
             <div class="text-base font-semibold text-slate-100">Track your positions</div>
             <div class="text-xs text-slate-400 mt-2 max-w-xs">Log a trade from the Morning tab's "I took it" and manage it here. Sign in to sync.</div>
-            <input id="pos-passphrase" type="password" placeholder="Passphrase"
+            <input type="text" name="username" value="positions" autocomplete="username" class="hidden" aria-hidden="true" tabindex="-1" />
+            <input id="pos-passphrase" type="password" placeholder="Passphrase" autocomplete="current-password"
+                   onkeydown="if(event.key==='Enter'){event.preventDefault();posDoLogin();}"
                    class="mt-4 bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100 w-full max-w-xs text-center" />
             <button onclick="posDoLogin()" class="mt-3 w-full max-w-xs py-2 rounded-lg text-xs font-semibold bg-sky-500 text-sky-950 hover:bg-sky-400">Sign in</button>
             <div id="pos-login-error" class="text-xs text-red-400 mt-2"></div>
@@ -17050,11 +17822,13 @@
       }
       // RS-LINE-POS (2026-12-16): the RS-line chip on cards reads radar_waves.json; load it once.
       if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(() => { if (state.tab === 'positions') renderPositions(); });
+      // POS-FACTS: the full radar file (per-stock RS / TT / 52w high / 21EMA) for the facts line.
+      if (state.radarData === null) loadRadar().then(() => { if (state.tab === 'positions' && state.radarData) renderPositions(); });
 
       if (state.positionsData === null && state.positionsError) {
         // A real fetch failure (network/5xx) — distinct from "signed in with zero open
         // positions" so it isn't mistaken for that empty state.
-        el.innerHTML = manualEntryHtml() + watchAddHtml() + `
+        el.innerHTML = posHeaderHtml() + manualEntryHtml() + watchAddHtml() + `
           <div class="flex flex-col items-center text-center py-10 px-4">
             <p class="text-slate-400 text-sm">Couldn't load positions — check your connection.</p>
             <button onclick="posRetryLoad()" class="mt-3 text-xs text-sky-400 underline">Try again</button>
@@ -17064,23 +17838,16 @@
       }
 
       if (state.positionsData === null) {
-        el.innerHTML = manualEntryHtml() + watchAddHtml() + `<p class="text-slate-400 text-sm text-center py-8">Loading positions…</p>`;
+        el.innerHTML = posHeaderHtml() + manualEntryHtml() + watchAddHtml() + `<p class="text-slate-400 text-sm text-center py-8">Loading positions…</p>`;
         manualRecompute();
         posLoadPositions();
         // WS5-8 (PR-2) — kick the pre-close advisory fetch alongside the positions fetch.
         // Fire-and-forget: posLoadPreclose is entirely best-effort and never blocks this render.
-        if (state.precloseData === null && !state.precloseLoading) posLoadPreclose();
+        if (state.precloseData === null && !state.precloseLoading) { _precloseTriedHere = true; posLoadPreclose(); }
         return;
       }
 
-      const header = `
-        <div class="flex justify-between items-center mb-2">
-          <div class="text-sm font-semibold text-slate-100">Open positions</div>
-          <button onclick="posSignOut()" class="text-xs text-slate-400 hover:text-slate-200 underline">Sign out</button>
-        </div>
-        <div class="text-[11px] text-slate-400 bg-slate-800/60 border border-dashed border-slate-600 rounded-lg px-3 py-2 mb-3">
-          The engine trails your stops nightly. When a stop moves, update your broker's resting order and tap ✓ Updated.
-        </div>`;
+      const header = posHeaderHtml();
 
       const rows = state.positionsData || [];
 
@@ -17100,9 +17867,9 @@
       const closedSection = posClosedSectionHtml();
 
       if (liveRows.length === 0 && graceRows.length === 0 && closingRows.length === 0) {
-        el.innerHTML = manualEntryHtml() + watchAddHtml() + header
-          + `<p class="text-slate-400 text-sm text-center py-8">No open positions yet — log one from the Morning tab.</p>`
-          + closedSection
+        el.innerHTML = header + manualEntryHtml() + watchAddHtml()
+          + `<p class="text-slate-400 text-sm text-center py-8">No open positions yet. Tap ＋ Log a trade, or "I took it" on a Morning card.</p>`
+          + posWeekDetailsHtml() + closedSection
           + `<div id="pos-alerts" class="mt-4 pt-3 border-t border-slate-800/60"></div>`;
         manualRecompute();
         posRenderAlerts();
@@ -17135,11 +17902,18 @@
       // positions, so the compute has nothing to have flagged and the band would be absent
       // there anyway; keeping it out of that branch avoids fetching/rendering a receipt line
       // for an account with nothing to manage.
+      // POS-TOOK-TODAY: positions may already be loaded by the Today strip, which skips the
+      // loading branch above — start the advisory fetch here too if it hasn't run.
+      if (state.precloseData === null && !state.precloseLoading && !_precloseTriedHere) { _precloseTriedHere = true; posLoadPreclose(); }
       const advisoryBand = advisoryBandHtml(state.precloseData);
+      // POS-HUB: totals + the broker to-do sit right under the header.
+      const sumModel = posSummaryModel(liveRows);
+      const hub = posSummaryHtml(sumModel) + posExposureWrapHtml(liveRows) + posTodoHtml(sumModel);
+      if (state.posExposureOpen && liveRows.length) posExposureLoad();   // POS-EXPOSURE: no-op once loaded
       // CHART-FLIP-MORE: flip the open positions (closing first, then the cards) with entry + stop drawn.
       const posFlipBtn = chartFlipDeckButton('positions', [...closingRows, ...liveRows].map(posFlipItem), 'Positions');
       const posFlip = posFlipBtn ? `<div class="flex items-center gap-2 mb-2">${posFlipBtn}</div>` : '';
-      el.innerHTML = manualEntryHtml() + watchAddHtml() + header + advisoryBand + strip + posFlip + cardsHtml + closedSection
+      el.innerHTML = header + manualEntryHtml() + watchAddHtml() + hub + advisoryBand + strip + posFlip + cardsHtml + posWeekDetailsHtml() + closedSection
         + `<div id="pos-alerts" class="mt-4 pt-3 border-t border-slate-800/60"></div>`;
       manualRecompute();
       posRenderAlerts();
@@ -17153,7 +17927,7 @@
       const expanded = !!state.closedExpanded;
       const headerHtml = `
         <div class="flex items-center justify-between px-3 py-2.5 cursor-pointer" onclick="posToggleClosed()">
-          <span class="text-xs font-semibold text-slate-400">Closed</span>
+          <span class="text-xs font-semibold text-slate-400">Closed · your record</span>
           <span class="text-xs text-slate-500">${expanded ? '▴' : '▾'}</span>
         </div>`;
 
@@ -17172,9 +17946,14 @@
           // Grace-window rows already render in the "Recently closed" block above the strip —
           // don't repeat them here.
           const historyRows = all.filter(p => !(p.sessions_since_close != null && p.sessions_since_close <= POS_GRACE_SESSIONS));
-          bodyHtml = historyRows.length
+          // POS-HUB: record over everything closed in the window, grace rows included (by id).
+          const byId = new Map();
+          for (const p of [...all, ...(state.positionsData || []).filter(q => q.state === 'closed')]) byId.set(p.trade_id, p);
+          const closedAll = [...byId.values()];
+          const record = posRecordHtml(posRecordStats(closedAll), posEquityCurve(closedAll), closedAll);
+          bodyHtml = record + (historyRows.length
             ? `<div class="space-y-2 px-3 pb-3">${historyRows.map(posClosedCardHtml).join('')}</div>`
-            : `<p class="text-slate-500 text-xs text-center py-4">No closed trades in the last ~3 months.</p>`;
+            : `<p class="text-slate-500 text-xs text-center py-4">No closed trades in the last ~3 months.</p>`);
         }
       }
 
@@ -17224,8 +18003,8 @@
 
     function manualEntryDefault() {
       return {
-        open: false, ticker: '', entry: '', stopMode: 'price', stopPrice: '', stopPct: '',
-        sizeMode: 'risk', risk: '', qty: '', entryDate: '', earningsDays: '',
+        open: false, ticker: '', entry: '', stopMode: 'price', stopPrice: '', stopPct: '', stopRef: '',
+        sizeMode: 'risk', risk: '', qty: '', entryDate: '', earningsDays: '', pasteNote: '',
         resolved: null, confirm: null, submitting: false, error: '',
         // WS5 §8b P3 — set by watchGraduate() when "I took it" is tapped on a watch card;
         // remembered so manualConfirmSubmit's success path can DELETE the watch entry once
@@ -17272,6 +18051,51 @@
       if (el) el.innerHTML = manualResolveLineHtml();
     }
 
+    // POS-PASTE-FILL (2026-12-19, owner yes + Fidelity samples): read a broker fill pasted as
+    // text (on iPhone: long-press a screenshot → Live Text → Copy). Pure. Understands Fidelity's
+    // Activity detail ("Symbol LFST · Shares 104 · Price $15.04 · Date Dec-18-2026"), the list
+    // line ("YOU BOUGHT … (LFST) (Cash)") and the order preview ("Buy 59 shares of APG").
+    // Returns { side, ticker, qty, price, date } with null for what it can't find, or null when
+    // it finds no ticker. A preview's quote is NOT a fill, so price stays null there.
+    const PASTE_MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+    function parseBrokerFill(text) {
+      const t = String(text || '').replace(/\u00a0/g, ' ');
+      if (!t.trim()) return null;
+      const num = v => { const x = parseFloat(String(v).replace(/[$,\s]/g, '')); return Number.isFinite(x) ? x : null; };
+      let side = /\b(YOU\s+SOLD|SOLD|Sell)\b/i.test(t) ? 'sell' : (/\b(YOU\s+BOUGHT|BOUGHT|Buy)\b/i.test(t) ? 'buy' : null);
+      let ticker = null, qty = null, price = null, date = null;
+      let m = t.match(/Symbol(?!\s*Description)\s*:?\s*([A-Za-z][A-Za-z0-9.\-]{0,9})\b/);
+      if (m) ticker = m[1].toUpperCase();
+      if (!ticker) { m = t.match(/\b(?:Buy|Sell)\s+[\d,]+\s+shares?\s+of\s+([A-Z][A-Z0-9.\-]{0,9})\b/i); if (m) ticker = m[1].toUpperCase(); }
+      if (!ticker) {
+        const all = [...t.matchAll(/\(([A-Z][A-Z0-9.\-]{0,9})\)/g)].map(x => x[1]).filter(x => !['CASH', 'MARGIN', 'SHORT', 'USD', 'ETF', 'NYSE', 'NASDAQ', 'ADR', 'COM'].includes(x));
+        if (all.length) ticker = all[0];
+      }
+      if (!ticker) return null;
+      m = t.match(/Shares\s*:?\s*(-?[\d,]+(?:\.\d+)?)/i) || t.match(/\b(?:Buy|Sell|Bought|Sold)\s+([\d,]+)\s+shares?/i);
+      if (m) { const q = num(m[1]); if (q !== null) { qty = Math.abs(q); if (q < 0 && !side) side = 'sell'; } }
+      m = t.match(/(?:^|\n|\s)(?<!(?:Limit|Stop|Average|Avg)\s)Price\s*:?\s*\$?\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b@\s*\$?([\d,]+(?:\.\d+)?)/);
+      if (m) price = num(m[1]);
+      m = t.match(/Trade\s+Date\s*:?\s*([A-Za-z]{3})[- ](\d{1,2})[-, ]+(\d{4})/) || t.match(/(?:^|\s)(?<!(?:Settlement|Settle)\s)Date\s*:?\s*([A-Za-z]{3})[- ](\d{1,2})[-, ]+(\d{4})/) || t.match(/\b([A-Za-z]{3})-(\d{1,2})-(\d{4})\b/);
+      if (m && PASTE_MONTHS[m[1].toLowerCase()]) date = `${m[3]}-${String(PASTE_MONTHS[m[1].toLowerCase()]).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}`;
+      else { m = t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/); if (m) date = `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; }
+      return { side, ticker, qty, price, date };
+    }
+    window.manualPasteFill = function (text) {
+      const f = parseBrokerFill(text);
+      const m = state.manualEntry;
+      if (!f) { m.pasteNote = 'No ticker found in that text.'; renderPositions(); return; }
+      m.ticker = f.ticker; m.resolved = null;
+      if (f.price !== null) m.entry = String(f.price);
+      if (f.qty !== null) { m.sizeMode = 'shares'; m.qty = String(f.qty); }
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      m.entryDate = (f.date && f.date < today) ? f.date : '';
+      const got = [f.ticker, f.qty !== null ? f.qty + ' sh' : null, f.price !== null ? '@ ' + f.price : null, f.date].filter(Boolean).join(' · ');
+      m.pasteNote = (f.side === 'sell' ? 'That looks like a sale; logged as an entry only if you go on. ' : '') + 'Filled: ' + got + (f.price === null ? '. Add your fill price.' : '. Add your stop.');
+      renderPositions();
+      try { manualResolveTicker(f.ticker, ++_manualLookupSeq); } catch { /* optional */ }
+    };
+
     window.manualTickerInput = function (el) {
       const up = (el.value || '').toUpperCase();
       el.value = up;
@@ -17314,9 +18138,72 @@
     // Recomputes "Risk / share" and "→ Position" off the current field values and patches
     // the spans by id. No-ops harmlessly when the form isn't mounted (getElementById → null),
     // so this is safe to call unconditionally after every renderPositions().
+    // POS-STOP-DEFAULTS (2026-12-19, owner yes + LoD): one-tap stop levels under "Stop price" for
+    // the typed ticker, from data already loaded: today's low of day (LoD, Morning / pre-close
+    // read today, else the latest Finviz picks row's Low), the prior-day low (Morning read's
+    // `stop`), 21EMA / 50SMA (radar file) and the newest RMVP coil low. Pure given state; each
+    // entry { k, label, value, note }. Levels at or above the typed entry are left out.
+    function manualStopRefs(ticker, entry) {
+      const T = String(ticker || '').trim().toUpperCase();
+      if (!T) return [];
+      const out = [];
+      const add = (k, label, v, note) => { const x = parseFloat(v); if (Number.isFinite(x) && x > 0 && !(Number.isFinite(entry) && x >= entry)) out.push({ k, label, value: x, note: note || '' }); };
+      const find = rows => (rows || []).find(r => String(r.ticker || '').toUpperCase() === T);
+      const pc = find(state.preCloseData), mo = find(state.morningData);
+      // LoD only from a read taken TODAY (ET); the newer of pre-close / Morning by collected_at.
+      // No fallback: the picks row's Low is the prior session's low (same as "Prior-day low").
+      const today = posSessionDate();
+      const live = [pc, mo].filter(r => r && r.date === today)
+        .sort((a, b) => String(b.collected_at || '').localeCompare(String(a.collected_at || '')))[0];
+      const calToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const dayTag = live && live.date !== calToday ? ' ' + (posFmtDate(live.date) || live.date) : '';
+      if (live) add('lod', 'LoD' + dayTag, live.low, live.date);
+      const pdlRow = live;   // a past session's read would give an older session's low
+      if (pdlRow) add('pdl', 'Prior-day low', pdlRow.stop, '');
+      try {
+        const n = state.radarData && state.radarData.names ? radarName(state.radarData, T) : null;
+        if (n) { add('e21', '21EMA', n.e21, ''); add('s50', '50SMA', n.s50, ''); }
+      } catch { /* optional */ }
+      try {
+        const rv = rmvpFor(T);
+        if (rv && rv.levels && rv.levels[0]) add('rmvp', 'RMVP low', rv.levels[0].low, '');
+      } catch { /* optional */ }
+      return out;
+    }
+    function manualStopRefsHtml(m) {
+      const refs = manualStopRefs(m.ticker, parseFloat(m.entry));
+      if (!refs.length) return '';
+      return `<div class="flex flex-wrap gap-1 justify-end mt-1">${refs.map(r =>
+        `<button type="button" onclick="manualPickStop('${r.k}', ${r.value})" title="${escapeHtml(r.note)}"
+          class="manual-stop-ref text-[10.5px] tabular-nums px-1.5 py-0.5 rounded border ${m.stopRef === r.k ? 'border-sky-400 text-sky-300 bg-sky-500/15' : 'border-slate-600 text-slate-300 hover:bg-slate-700/50'}">${r.label} ${r.value.toFixed(2)}</button>`).join('')}</div>`;
+    }
+    // Typing a stop by hand clears the picked level tag (then it's the owner's own number).
+    window.manualStopInput = function (v) {
+      state.manualEntry.stopRef = '';
+      manualFieldInput('stopPrice', v);
+    };
+    // stop_ref is saved only while the stop still equals that level's chip (entry edits can
+    // drop the chip; a % stop has no level).
+    function manualStopRefStillMatches(m, ticker, entry, stop) {
+      if (!m.stopRef || m.stopMode !== 'price') return false;
+      try {
+        const r = manualStopRefs(ticker, entry).find(x => x.k === m.stopRef);
+        return !!r && Math.abs(r.value - stop) < 1e-6;
+      } catch { return false; }
+    }
+    window.manualPickStop = function (k, v) {
+      const m = state.manualEntry;
+      m.stopMode = 'price';
+      m.stopPrice = String(v);
+      m.stopRef = k;
+      renderPositions();
+    };
+
     function manualRecompute() {
       const m = state.manualEntry;
       if (!m.open || m.confirm) return;
+      const refsEl = document.getElementById('manual-stop-refs');
+      if (refsEl) { try { refsEl.innerHTML = manualStopRefsHtml(m); } catch { refsEl.innerHTML = ''; } }
       const entry = parseFloat(m.entry);
       const stop = manualComputeStop(m, entry);
       const riskShare = (!isNaN(entry) && !isNaN(stop)) ? entry - stop : NaN;
@@ -17348,6 +18235,88 @@
     // Standalone payload builder (WS5 §8a) — deliberately separate from ws5BuildPayload,
     // which reads the morning-card trade ticket's state, not this form's. Validates entry>0,
     // stop>0, stop<entry, and a resulting qty>=1, mirroring ws5BuildPayload's guard style.
+    // POS-SNAPSHOT (2026-12-19, owner ask): when a trade is logged, save what the app knew about the
+    // stock and the market at that moment into meta.snapshot, so any trade can be replayed and
+    // "Wrapped"-style stats built later without losing resolution (Finviz rows, radar facts and
+    // theme lists are overwritten nightly and can't be rebuilt for a past date). Best effort:
+    // whatever is loaded is saved, the rest is listed in `missing`. Never blocks the log.
+    // POS_SNAPSHOT_VERSION: bump when the shape changes (readers branch on `v`).
+    const POS_SNAPSHOT_VERSION = 1;
+    // Finviz picks-row fields kept (raw text as Finviz shows it, so nothing is lost to parsing).
+    const POS_SNAPSHOT_PICK_FIELDS = ['list_category', 'selector_version', 'Sector', 'Industry', 'Market Cap', 'Price', 'Change',
+      'Gap', 'Volume', 'Avg Volume', 'Rel Volume', 'ATR', 'SMA20', 'SMA50', 'SMA200', 'RSI', '52W High', '52W Low',
+      'Perf Week', 'Perf Month', 'Perf Quart', 'Perf Half', 'Perf YTD', 'Perf Year', 'Earnings', 'EPS Q/Q', 'Sales Q/Q',
+      'Short Float', 'Inst Own', 'Beta', 'grp_category_rank', 'grp_rank_month', 'grp_rank_quarter', 'grp_momentum_score',
+      'grp_rs_score', 'atr_ext_50', 'stage2', 'tight_range_7'];
+    function posEntrySnapshot(ticker) {
+      const T = String(ticker || '').toUpperCase();
+      const snap = { v: POS_SNAPSHOT_VERSION, taken_at: new Date().toISOString(), missing: [] };
+      try {
+        const pr = typeof ws4FindPicksRow === 'function' ? ws4FindPicksRow(T) : null;
+        if (pr) {
+          const o = {};
+          POS_SNAPSHOT_PICK_FIELDS.forEach(k => { if (pr[k] !== undefined && pr[k] !== '') o[k] = pr[k]; });
+          o.date = pr.date || null;
+          const cats = typeof ws4PickCategories === 'function' ? ws4PickCategories(T) : [];
+          if (cats.length) o.categories = cats;
+          snap.picks = o;
+        } else snap.missing.push('picks');
+      } catch { snap.missing.push('picks'); }
+      try {
+        const rd = state.radarData;
+        const n = rd && rd.names ? radarName(rd, T) : null;
+        if (n) snap.radar = { as_of: radarLastDate(rd), schema: rd.schema || null, ...n };
+        else snap.missing.push('radar');
+      } catch { snap.missing.push('radar'); }
+      try {
+        const th = state.themeMembersData && state.themeMembersData[T];
+        if (th) snap.themes = th.map(x => x.theme);
+        else snap.missing.push('themes');
+      } catch { snap.missing.push('themes'); }
+      try {
+        const ms = state.marketState;
+        if (ms && ms.indices) {
+          const idx = {};
+          for (const [k, v] of Object.entries(ms.indices)) {
+            idx[k] = { close: v.close, uptrend: v.uptrend, state: v.state, above_ema21: v.above_ema21,
+              above_sma50: v.above_sma50, drawdown_pct: v.drawdown_pct, ftd_date: v.ftd_date };
+          }
+          snap.market = { date: ms.date || null, indices: idx };
+        } else snap.missing.push('market');
+      } catch { snap.missing.push('market'); }
+      try {
+        const rv = rmvpFor(T);
+        if (rv) snap.rmvp = rv;
+      } catch { /* optional */ }
+      try {
+        const pc = (state.preCloseData || []).find(r => String(r.ticker || '').toUpperCase() === T);
+        const mo = (state.morningData || []).find(r => String(r.ticker || '').toUpperCase() === T);
+        const sess = {};
+        if (mo) sess.morning = { status: mo.status, price: mo.price, low: mo.low, high: mo.high, date: mo.date };
+        if (pc) sess.pre_close = { status: pc.status, price: pc.price, low: pc.low, high: pc.high, date: pc.date };
+        if (mo || pc) snap.session = sess;
+      } catch { /* optional */ }
+      return snap;
+    }
+    // Pure: the payload with meta.snapshot added (never overwrites an existing one).
+    function posWithSnapshot(payload) {
+      if (!payload) return payload;
+      const meta = { ...(payload.meta || {}) };
+      if (!meta.snapshot) {
+        try { meta.snapshot = posEntrySnapshot(payload.ticker); } catch { /* never block a log */ }
+      }
+      return { ...payload, meta };
+    }
+    // Start the loads the snapshot reads, when the owner starts logging (ticket / form opens).
+    function posSnapshotPrefetch() {
+      try {
+        if (state.themeMembersData === null) loadThemeMembers();
+        if (state.marketState === null) loadMarketState();
+        if (state.rmvpData === null) loadRmvp().then(() => { if (state.tab === 'positions') manualRecompute(); });
+        if (state.radarData === null) loadRadar().then(() => { if (state.tab === 'positions') manualRecompute(); });
+      } catch { /* best effort */ }
+    }
+
     function manualBuildPayload() {
       const m = state.manualEntry;
       const ticker = (m.ticker || '').trim().toUpperCase();
@@ -17373,11 +18342,19 @@
         return { ok: false, error: 'Position size rounds to 0 shares — increase risk or lower the stop distance' };
       }
 
-      const earningsNum = (m.earningsDays !== '' && m.earningsDays != null) ? Number(m.earningsDays) : null;
+      // POS-CLEAN (2026-12-19): no earnings field to fill. Taken from the picks row's Finviz
+      // "Earnings" when the ticker is in tonight's picks; otherwise null, and the nightly sweep
+      // fills it from the held-ticker Finviz quote (advance.js normalizeBar).
+      let earningsNum = null;
+      try {
+        const pr = ws4FindPicksRow(ticker);
+        const info = pr ? parseEarningsInfo(pr['Earnings']) : null;
+        if (info && info.daysUntil != null && info.daysUntil >= 0) earningsNum = info.daysUntil;
+      } catch (e) { earningsNum = null; }
       const payload = {
         ticker, entry_price: entry, initial_stop: stop, qty,
         stop_basis: 'manual',
-        meta: { source: 'manual' },
+        meta: manualStopRefStillMatches(m, ticker, entry, stop) ? { source: 'manual', stop_ref: m.stopRef } : { source: 'manual' },
         days_to_earnings: (earningsNum != null && !isNaN(earningsNum)) ? earningsNum : null,
       };
       if (m.entryDate) payload.entry_date = m.entryDate;
@@ -17386,6 +18363,7 @@
     }
 
     window.manualOpenForm = function () {
+      posSnapshotPrefetch();
       state.manualEntry.open = true;
       renderPositions();
     };
@@ -17426,7 +18404,8 @@
       m.submitting = true;
       renderPositions();
       try {
-        await posApi('/positions', { method: 'POST', body: m.confirm.payload });
+        const created = await posApi('/positions', { method: 'POST', body: posWithSnapshot(m.confirm.payload) });
+        const loggedTicker = (m.confirm.payload && m.confirm.payload.ticker) || '';
         // Invalidate the positions cache so the new lot shows up immediately, same as
         // ws5ConfirmTakeIt.
         state.positionsData = null;
@@ -17440,6 +18419,7 @@
           state.watchlistData = null;
         }
         renderPositions();
+        posShowUndo(created, loggedTicker, null);
       } catch (e) {
         state.manualEntry.submitting = false;
         if (e && e.unauth) {
@@ -17537,7 +18517,8 @@
     function watchAddHtml() {
       const w = state.watchAdd;
       if (!w.open) {
-        return `<button onclick="watchAddOpen()" class="w-full mb-3 py-2.5 rounded-lg text-xs font-semibold text-slate-400 border border-dashed border-slate-600 hover:border-slate-500 hover:text-slate-300">＋ Add to watchlist</button>`;
+        // POS-CLEAN-2: the closed form has no button of its own; the header's "＋ Watch" opens it.
+        return '';
       }
 
       const segTypes = [['above', 'Above'], ['below', 'Below'], ['reclaim_20ma', '20MA'], ['reclaim_50ma', '50MA']];
@@ -17586,6 +18567,106 @@
 
     // Lookup tab → Positions tab redirect (WS5 §8a Feature 2): prefills ticker + resolved
     // company/sector from the already-fetched lookup data (no extra lookupTicker() call).
+    // POS-TOOK-TODAY (2026-12-19, owner yes: top of Today): a quiet strip for a signed-in owner —
+    // "Took a trade today?" + today's names from every source (Morning / pre-close reads that
+    // moved today, Top RS picks, the watchlist), minus what's already open. Tapping a name opens
+    // Log a trade with it filled in; "Other" opens it blank. It lists names to LOG, it ranks
+    // nothing and says nothing about whether to buy. × hides it until the next ET day.
+    const TOOK_MAX = 10;                      // display-only: most names shown as chips
+    const TOOK_HIDE_KEY = 'fvt_took_hidden';  // localStorage: ET date the strip was hidden
+    const TOOK_MOVED_STATUSES = ['triggered', 'reclaim', 'gapped_through'];  // Morning reads that moved today
+    // POS-SESSION-DATE (2026-12-19, owner: no LoD chip on a Saturday): the session a trade
+    // logged now most likely belongs to = today (ET) once a trading day has opened (09:30),
+    // else the last trading day before it (weekend, holiday, pre-open). Pure given `now`.
+    function posSessionDate(now = new Date()) {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(now).map(x => [x.type, x.value]));
+      const d = new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day));
+      const iso = x => x.toISOString().slice(0, 10);
+      const trading = x => x.getUTCDay() !== 0 && x.getUTCDay() !== 6 && !NYSE_HOLIDAYS.has(iso(x));
+      const mins = +parts.hour * 60 + +parts.minute;
+      if (trading(d) && mins >= 9 * 60 + 30) return iso(d);
+      for (let i = 0; i < 10; i++) { d.setUTCDate(d.getUTCDate() - 1); if (trading(d)) return iso(d); }
+      return iso(d);
+    }
+    function tookEtDate() {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    }
+    // Pure: candidate list [{ t, src }] from the loaded stores, deduped, held names removed.
+    function tookCandidates(st) {
+      const held = new Set((st.positionsData || []).filter(p => p.state !== 'closed').map(p => String(p.ticker || '').toUpperCase()));
+      const seen = new Set(), out = [];
+      // Only plain ticker characters reach the onclick attribute (no quotes / markup).
+      const add = (t, src) => { const T = String(t || '').toUpperCase().trim(); if (!/^[A-Z0-9.\-^]{1,12}$/.test(T) || held.has(T) || seen.has(T)) return; seen.add(T); out.push({ t: T, src }); };
+      const today = posSessionDate();
+      const sess = (st.preCloseData && st.preCloseData.length && st.preCloseData[0].date === today) ? st.preCloseData : (st.morningData || []);
+      sess.filter(r => r.date === today && TOOK_MOVED_STATUSES.includes(r.status)).forEach(r => add(r.ticker, 'Morning'));
+      (st.picksData || []).filter(r => r.list_category === 'top_rs').forEach(r => add(r.Ticker || r.ticker, 'Top RS'));
+      (st.watchlistData || []).forEach(w => add(w.ticker, 'Watch'));
+      return out;
+    }
+    let _tookLoading = false, _tookTried = false;
+    function renderTodayTook(targetId = 'today-took') {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      if (!posIsSignedIn() || localStorage.getItem(TOOK_HIDE_KEY) === tookEtDate()) { el.innerHTML = ''; return; }
+      // Each store is asked for at most once per app session from here (a failed load stays
+      // null; asking again on every re-render looped — see WATCHLIST-LOOP test).
+      if (!_tookLoading && !_tookTried) {
+        _tookTried = true;
+        const need = [];
+        if (state.morningData === null) need.push(loadMorning());
+        if (state.picksData === null || state.picksData === undefined) need.push(loadPicks());
+        if (state.watchlistData === null) need.push(loadWatchlist());
+        if (state.positionsData === null && !state.positionsError) need.push(posLoadPositions());
+        if (!need.length) need.push(Promise.resolve());
+        _tookLoading = true;
+        Promise.allSettled(need).then(() => { _tookLoading = false; if (state.tab === 'today') renderTodayTook('today-took'); else if (state.tab === 'morning') renderTodayTook('morning-took'); });
+      }
+      // Wait for positions: until they load, held names would show as names to log.
+      if (state.positionsData === null) { el.innerHTML = ''; return; }
+      const all = tookCandidates(state);
+      const chips = all.slice(0, TOOK_MAX).map(c =>
+        `<button onclick="tookOpen('${c.t}')" title="${escapeHtml(c.src)}" class="took-chip text-xs font-semibold tracking-wide px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-100 hover:border-sky-500">${escapeHtml(c.t)}<span class="ml-1 text-[9.5px] font-normal text-slate-500">${escapeHtml(c.src)}</span></button>`).join('');
+      el.innerHTML = `
+        <div class="today-took mb-3 rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-sky-300">Took a trade today? Tap it to log.</span>
+            <button onclick="tookHide()" class="text-slate-500 hover:text-slate-300 text-sm px-1" aria-label="Hide until tomorrow">×</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-1.5">${chips}<button onclick="tookOpen('')" class="took-other text-xs px-2 py-1 rounded-md border border-dashed border-slate-600 text-slate-300 hover:border-slate-400">＋ Other</button></div>
+          ${all.length > TOOK_MAX ? `<div class="text-[10.5px] text-slate-500 mt-1">+${all.length - TOOK_MAX} more · use Other for any ticker</div>` : ''}
+        </div>`;
+    }
+    window.tookHide = function () {
+      localStorage.setItem(TOOK_HIDE_KEY, tookEtDate());
+      // Hide state is shared: clear the strip on both tabs.
+      renderTodayTook('today-took');
+      renderTodayTook('morning-took');
+    };
+    // Pure: true when the Log-a-trade form is open with something typed for a DIFFERENT ticker
+    // than `sym` (so replacing it would throw the typing away).
+    function manualFormDirty(m, sym) {
+      if (!m || !m.open) return false;
+      const T = String(sym || '').toUpperCase();
+      const typed = [m.ticker, m.entry, m.stopPrice, m.stopPct, m.qty, m.risk]
+        .some(v => String(v == null ? '' : v).trim() !== '');
+      return typed && String(m.ticker || '').toUpperCase() !== T;
+    }
+    window.tookOpen = function (sym) {
+      if (manualFormDirty(state.manualEntry, sym) && !confirm('Replace the trade you were typing?')) return;
+      state.manualEntry = manualEntryDefault();
+      state.manualEntry.open = true;
+      state.manualEntry.ticker = String(sym || '').toUpperCase();
+      posSnapshotPrefetch();
+      switchTab('positions');
+      setTimeout(() => {
+        const f = document.getElementById(sym ? 'manual-entry' : 'manual-ticker');
+        if (f) f.focus();
+      }, 50);
+    };
+
     window.manualOpenFromLookup = function (sym) {
       const data = state.lookup && state.lookup.data;
       state.manualEntry = manualEntryDefault();
@@ -17600,9 +18681,8 @@
     function manualEntryHtml() {
       const m = state.manualEntry;
       if (!m.open) {
-        return `<button onclick="manualOpenForm()"
-          class="w-full mb-3 py-2.5 rounded-lg text-xs font-semibold text-slate-400 border border-dashed border-slate-600 hover:border-slate-500 hover:text-slate-300">
-          ＋ Log a position manually</button>`;
+        // POS-CLEAN-2: one entry point — the header's "＋ Log a trade" (posOpenLog) opens this form.
+        return '';
       }
       if (m.confirm) { if (state.marketState === null) loadMarketState().then(() => { if (state.tab === 'positions') renderPositions(); }); return manualConfirmHtml(); }
       return manualFormHtml();
@@ -17650,8 +18730,9 @@
         ? `<div class="flex justify-between items-center text-xs mt-1.5">
             <span class="text-slate-400">Stop price</span>
             <input id="manual-stopprice" type="number" step="0.01" value="${escapeHtml(m.stopPrice)}"
-              oninput="manualFieldInput('stopPrice', this.value)"
-              class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" /></div>`
+              oninput="manualStopInput(this.value)"
+              class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" /></div>
+           <div id="manual-stop-refs">${(() => { try { return manualStopRefsHtml(m); } catch { return ''; } })()}</div>`
         : `<div class="flex justify-between items-center text-xs mt-1.5">
             <span class="text-slate-400">Stop % below entry</span>
             <input id="manual-stoppct" type="number" step="0.1" value="${escapeHtml(m.stopPct)}"
@@ -17678,6 +18759,13 @@
             <div class="text-xs font-semibold text-slate-300">Log a position manually</div>
             <button onclick="manualCloseForm()" class="text-[11px] text-slate-500 hover:text-slate-300">Cancel</button>
           </div>
+          <details class="manual-paste mt-2" ${m.pasteNote ? 'open' : ''}>
+            <summary class="text-[11px] text-sky-400 cursor-pointer">Paste from your broker</summary>
+            <textarea id="manual-paste" rows="3" placeholder="Paste the fill text (e.g. Fidelity Activity: Symbol, Shares, Price, Date)"
+              onpaste="setTimeout(() => manualPasteFill(this.value), 0)" onchange="manualPasteFill(this.value)"
+              class="mt-1 w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-[11px] text-slate-200"></textarea>
+            ${m.pasteNote ? `<div class="manual-paste-note text-[11px] text-slate-400 mt-0.5">${escapeHtml(m.pasteNote)}</div>` : ''}
+          </details>
 
           <div>
             <div class="flex justify-between items-center text-xs">
@@ -17718,16 +18806,6 @@
                 class="bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 text-slate-100 text-xs" />
             </div>
             <div class="text-[10.5px] text-slate-500 mt-1">Backdated entries are managed forward from the next bar, not replayed.</div>
-          </div>
-
-          <div class="flex justify-between items-center text-xs">
-            <span class="text-slate-400">Earnings in <span class="text-slate-600">(optional)</span></span>
-            <span class="flex items-center gap-1">
-              <input id="manual-earningsdays" type="number" step="1" min="0" value="${escapeHtml(m.earningsDays)}"
-                oninput="manualFieldInput('earningsDays', this.value)"
-                class="bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 w-12 text-right text-slate-100 text-xs" />
-              <span class="text-slate-500">days</span>
-            </span>
           </div>
 
           <div class="text-[10.5px] text-slate-500">Stop bases (20MA/50MA) unlock after the feed lands its first bar for this ticker.</div>
@@ -18370,6 +19448,7 @@
       const el = document.getElementById('morning-list');
       if (!el) return;
       renderMarketReminder('morning-market', 'morning');
+      renderTodayTook('morning-took');
       // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
       // one is loaded); load it once, then re-draw both panes.
       if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) {

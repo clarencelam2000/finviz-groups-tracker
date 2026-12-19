@@ -110,14 +110,23 @@ class TestTapeChips:
             b = p.chromium.launch()
             page = b.new_page()
             self._open(page)
-            # Force a group that has picks in data/picks/picks_latest.csv onto the chip row.
+            # Force a group with a pick the Picks tab SHOWS onto the chip row: try groups in CSV
+            # order. Taking only the first row broke when it failed the Picks base filter
+            # (2026-12-19: NXT/Solar).
             import csv
             with open(ROOT / "data" / "picks" / "picks_latest.csv") as fh:
-                name = next(csv.DictReader(fh))["group"]
-            page.evaluate("""(name) => {
-              document.getElementById('market-tape').innerHTML =
-                window.tapeChipRowHtml('t', [{name, v: 0.5, rs: 1, streak: 1, isNew: false}], 'up');
-            }""", name)
+                groups = list(dict.fromkeys(r["group"] for r in csv.DictReader(fh) if r.get("group")))
+            name = None
+            for g in groups:
+                shown = page.evaluate("""(name) => {
+                  document.getElementById('market-tape').innerHTML =
+                    window.tapeChipRowHtml('t', [{name, v: 0.5, rs: 1, streak: 1, isNew: false}], 'up');
+                  return document.querySelectorAll('#market-tape .tape-chip-picks').length;
+                }""", g)
+                if shown:
+                    name = g
+                    break
+            assert name, "no picks_latest.csv group renders a picks badge"
             badge = page.locator("#market-tape .tape-chip-picks")
             assert badge.count() == 1 and "pick" in badge.inner_text()
             badge.click()

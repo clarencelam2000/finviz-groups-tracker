@@ -3,7 +3,7 @@
 // and a read-back list. No engine (phase 3), no held-tickers feed (phase 2), no push (phase 4).
 // Design: planning/trade-lifecycle-engine.md; ADR-012. Auth seam: src/auth.js (see README § Auth).
 
-import { authenticate, authenticateService, login } from "./auth.js";
+import { authenticate, authenticateService, login, mintToken } from "./auth.js";
 import { validateCreatePayload, buildPositionRow, insertPosition, listPositions, ALL_STATES } from "./positions.js";
 import { validateIngestBatch, ingestQuotes, heldTickers } from "./quotes.js";
 import { sweep } from "./sweep.js";
@@ -36,7 +36,7 @@ const SCAN_ID_PATH = /^\/scans\/([^/]+)$/;
 // Owner exit-transition actions (WS5 phase 3b-ii). The path is /positions/<trade_id>/<action>; the
 // trade_id is identity (in the path), not payload — the editable fill / corrected price ride in the
 // body. Anchored ^…$ so it can never shadow the exact /positions collection routes above it.
-const TRANSITION_PATH = /^\/positions\/([^/]+)\/(confirm-exit|still-holding|correct-exit|reopen|ack-stop)$/;
+const TRANSITION_PATH = /^\/positions\/([^/]+)\/(confirm-exit|still-holding|correct-exit|reopen|ack-stop|void)$/;
 
 // ── CORS ──────────────────────────────────────────────────────────────────────────────────────
 // The PWA is a cross-origin GitHub-Pages page, so every response needs CORS headers scoped to the
@@ -99,6 +99,19 @@ export async function handleRequest(request, env, ctx) {
     }
     if (!token) return json({ error: "invalid credentials" }, 401, request, env);
     return json({ token }, 200, request, env);
+  }
+
+  // POS-HUB (2026-12-18): sliding sign-in. A still-valid owner token is swapped for a fresh
+  // one (full TOKEN_TTL_SECONDS again), so the owner, who opens the app daily, never hits the
+  // 30-day re-login. An expired/invalid token gets 401 like any other route (no extension).
+  if (pathname === "/auth/refresh" && method === "POST") {
+    const who = await authenticate(request, env);
+    if (!who) return json({ error: "unauthorized" }, 401, request, env);
+    try {
+      return json({ token: await mintToken(env, who.user_id) }, 200, request, env);
+    } catch {
+      return json({ error: "auth not configured" }, 500, request, env);
+    }
   }
 
   // ── Machine (service-token) routes — WS5 phase 2 held-tickers feed (issue #312) ────────────────
@@ -519,7 +532,7 @@ export async function handleRequest(request, env, ctx) {
   }
 
   // ── Owner exit-transition + ack-stop routes — WS5 phase 3b-ii / WS5-7 ───────────────────────────
-  // POST /positions/<trade_id>/{confirm-exit|still-holding|correct-exit|reopen|ack-stop}. Owner-
+  // POST /positions/<trade_id>/{confirm-exit|still-holding|correct-exit|reopen|ack-stop|void}. Owner-
   // bearer only (the machine service token gets no say over a human's exit fill or stop ack), so
   // these correctly sit BELOW the owner-auth gate above. applyTransition() owns the load ->
   // precondition -> pure-fn -> CAS-persist pipeline for the first four; here we only parse the body
