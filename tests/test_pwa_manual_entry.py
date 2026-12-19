@@ -354,7 +354,8 @@ def test_backdate_and_earnings_appear_in_payload(server):
 
         _fill_price_stop_risk(page, ticker="TSLA", entry="250", stop="230", risk="400")
         page.fill("#manual-entrydate", "2026-08-10")
-        page.fill("#manual-earningsdays", "4")
+        # POS-CLEAN (2026-12-19): the earnings field is gone; the nightly sweep fills it.
+        assert page.locator("#manual-earningsdays").count() == 0
 
         page.click("text=I took it →")
         wait_html(page, "#positions-content", "Log TSLA")
@@ -366,7 +367,7 @@ def test_backdate_and_earnings_appear_in_payload(server):
         assert len(capture) == 1
         payload = capture[0]
         assert payload["entry_date"] == "2026-08-10"
-        assert payload["days_to_earnings"] == 4
+        assert payload["days_to_earnings"] is None  # TSLA not in picks fixture → sweep fills it
         browser.close()
 
 
