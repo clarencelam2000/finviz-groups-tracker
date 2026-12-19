@@ -4,10 +4,11 @@
     {
       "version": "2026.12.19.3",
       "date": "2026-12-19",
-      "title": "Radar facts on cards, one-tap stops, trade snapshots",
+      "title": "Log trades from Today; one-tap stops; trade snapshots",
       "tag": "improvement",
       "tab": "positions",
       "notes": [
+        "Today: signed in, a \"Took a trade today?\" strip at the top lists today's Morning, Top RS and watchlist names. Tap one to log it.",
         "Positions: each card shows the stock's RS rating, trend-template score (n/8), % below its 52w high and close vs 21EMA in ATRs.",
         "Positions: Log a trade has one-tap stops under Stop price: LoD, prior-day low, 21EMA, 50SMA, RMVP coil low.",
         "Positions: each logged trade saves its industry, themes, RS, trend facts, levels and market state, for replays and stats later."

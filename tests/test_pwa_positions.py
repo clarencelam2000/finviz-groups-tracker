@@ -1114,3 +1114,40 @@ def test_pos_facts_absent_without_radar(server):
         page.wait_for_timeout(300)
         assert "pos-facts" not in page.inner_html("#positions-content")
         browser.close()
+
+
+# POS-TOOK-TODAY (2026-12-19): "Took a trade today?" strip at the top of Today.
+def test_took_today_strip_opens_log_form(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[_pos_row(ticker="VRT")])
+        _boot(page, signed_in=True)
+        page.wait_for_selector("#today-took button.took-chip:has-text('AXON')")
+        html = page.inner_html("#today-took")
+        assert "CLS" not in html, "setting_up reads didn't move today"
+        assert "VRT" not in html, "already-open positions are left out"
+        page.locator("#today-took button.took-chip:has-text('AXON')").dispatch_event("click")
+        page.wait_for_selector("#manual-ticker")
+        assert page.input_value("#manual-ticker") == "AXON"
+        # × hides it for the rest of the ET day.
+        page.click("[data-tab='today']")
+        page.wait_for_selector("#today-took .today-took")
+        page.locator("#today-took button[aria-label='Hide until tomorrow']").dispatch_event("click")
+        assert page.inner_html("#today-took").strip() == ""
+        browser.close()
+
+
+def test_took_today_hidden_when_signed_out(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page)
+        _boot(page, signed_in=False)
+        page.wait_for_timeout(500)
+        assert page.inner_html("#today-took").strip() == ""
+        browser.close()

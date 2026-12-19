@@ -10,7 +10,7 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
-- **POS-TOOK-TODAY** (owner yes 2026-12-19, building) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
+- **POS-TOOK-TODAY** (owner yes 2026-12-19, ✅ v1 built: Today strip; Morning-tab copy not added yet) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
 - **POS-PASTE-FILL** (owner yes 2026-12-19, "refine onto it") — idea #2: paste a broker fill ("Bought 50 NVDA @ 120.15") or screenshot → ticker/qty/price parsed → confirm. Needs one real broker fill sample from the owner.
 - **POS-UNDO-OFFLINE** (owner yes 2026-12-19) — idea #3: 10-second Undo after log/close; logs made offline queue on the phone and sync later.
 - **POS-STOP-DEFAULTS** (owner yes 2026-12-19, ✅ manual form chips built; Morning ticket already had Prior low / Today low / 20MA / 50MA) — idea #4: stop picker defaults: RMVP coil low, prior-day low, **today's low of day (LoD, owner add)**, 21EMA.

@@ -22,3 +22,5 @@
 - All ideas in SPRINT backlog (POS-TOOK-TODAY, POS-PASTE-FILL, POS-UNDO-OFFLINE, POS-STOP-DEFAULTS, POS-CLOSE-FROM-TODO, POS-WEEKLY-CARD, POS-EXPOSURE, POS-EXIT-REPLAY, POS-SHARE-CARD, POS-ONE-TAP-NOTE parked, POS-EARNINGS-PUSH, APP-INBOX #605, POS-LOG-STREAK, POS-SNAPSHOT, POS-WRAPPED, MORNING-NO-ADVICE #606).
 - Owner notes: #1 goes at the TOP of Today (and Morning), from all sources not only Morning triggers; #4 add LoD; #10 parked (self-tags hard to judge live).
 - Built: meta.snapshot on every log (no D1/CSV schema change — meta is a JSON bag); stop chips on the manual form. Release 2026.12.19.3, CACHE v191.
+- Same PR: POS-TOOK-TODAY strip on Today. Sonnet review caught a stale "LoD" chip (used yesterday's read / picks Low) — fixed: LoD only from today's newer session read. Two loops found by the full browser suite and fixed: strip re-asking a failed watchlist load; pre-close advisory never fetched when Today loaded positions first.
+- Local: 369 browser tests pass (`pytest -n 8`); only the Streamlit test fails (streamlit not installed here).

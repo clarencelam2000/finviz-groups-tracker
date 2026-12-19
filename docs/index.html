@@ -164,6 +164,7 @@
 
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
+      <div id="today-took"></div>
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-market-state"></div>
@@ -3849,6 +3850,7 @@
     window.computeParticipationTotals = computeParticipationTotals;
 
     function renderToday() {
+      renderTodayTook();
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
@@ -16066,6 +16068,7 @@
     // posLoadPositions's shape but is deliberately best-effort: ANY failure (network, 401,
     // 5xx) just leaves precloseData null so advisoryBandHtml renders nothing — this is a bonus
     // surface layered on top of the positions tab, never allowed to block or error that render.
+    let _precloseTriedHere = false; // POS-TOOK-TODAY: one advisory fetch per session from the loaded branch
     async function posLoadPreclose() {
       if (state.precloseLoading) return; // dedup concurrent fetches, same convention as posLoadPositions callers
       state.precloseLoading = true;
@@ -17436,6 +17439,9 @@
       // positions, so the compute has nothing to have flagged and the band would be absent
       // there anyway; keeping it out of that branch avoids fetching/rendering a receipt line
       // for an account with nothing to manage.
+      // POS-TOOK-TODAY: positions may already be loaded by the Today strip, which skips the
+      // loading branch above — start the advisory fetch here too if it hasn't run.
+      if (state.precloseData === null && !state.precloseLoading && !_precloseTriedHere) { _precloseTriedHere = true; posLoadPreclose(); }
       const advisoryBand = advisoryBandHtml(state.precloseData);
       // POS-HUB: totals + the broker to-do sit right under the header.
       const sumModel = posSummaryModel(liveRows);
@@ -17635,11 +17641,14 @@
       const add = (k, label, v, note) => { const x = parseFloat(v); if (Number.isFinite(x) && x > 0 && !(Number.isFinite(entry) && x >= entry)) out.push({ k, label, value: x, note: note || '' }); };
       const find = rows => (rows || []).find(r => String(r.ticker || '').toUpperCase() === T);
       const pc = find(state.preCloseData), mo = find(state.morningData);
-      const live = pc || mo;
-      const pr = typeof ws4FindPicksRow === 'function' ? ws4FindPicksRow(T) : null;
-      if (live) add('lod', 'LoD', live.low, live.date || '');
-      else if (pr) add('lod', 'LoD', pr['Low'], pr.date || '');
-      if (mo) add('pdl', 'Prior-day low', mo.stop, '');
+      // LoD only from a read taken TODAY (ET); the newer of pre-close / Morning by collected_at.
+      // No fallback: the picks row's Low is the prior session's low (same as "Prior-day low").
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const live = [pc, mo].filter(r => r && r.date === today)
+        .sort((a, b) => String(b.collected_at || '').localeCompare(String(a.collected_at || '')))[0];
+      if (live) add('lod', 'LoD', live.low, live.date);
+      const pdlRow = live || mo;
+      if (pdlRow) add('pdl', 'Prior-day low', pdlRow.stop, '');
       try {
         const n = state.radarData && state.radarData.names ? radarName(state.radarData, T) : null;
         if (n) { add('e21', '21EMA', n.e21, ''); add('s50', '50SMA', n.s50, ''); }
@@ -17662,6 +17671,15 @@
       state.manualEntry.stopRef = '';
       manualFieldInput('stopPrice', v);
     };
+    // stop_ref is saved only while the stop still equals that level's chip (entry edits can
+    // drop the chip; a % stop has no level).
+    function manualStopRefStillMatches(m, ticker, entry, stop) {
+      if (!m.stopRef || m.stopMode !== 'price') return false;
+      try {
+        const r = manualStopRefs(ticker, entry).find(x => x.k === m.stopRef);
+        return !!r && Math.abs(r.value - stop) < 1e-6;
+      } catch { return false; }
+    }
     window.manualPickStop = function (k, v) {
       const m = state.manualEntry;
       m.stopMode = 'price';
@@ -17825,7 +17843,7 @@
       const payload = {
         ticker, entry_price: entry, initial_stop: stop, qty,
         stop_basis: 'manual',
-        meta: m.stopRef && m.stopMode === 'price' ? { source: 'manual', stop_ref: m.stopRef } : { source: 'manual' },
+        meta: manualStopRefStillMatches(m, ticker, entry, stop) ? { source: 'manual', stop_ref: m.stopRef } : { source: 'manual' },
         days_to_earnings: (earningsNum != null && !isNaN(earningsNum)) ? earningsNum : null,
       };
       if (m.entryDate) payload.entry_date = m.entryDate;
@@ -18036,6 +18054,75 @@
 
     // Lookup tab → Positions tab redirect (WS5 §8a Feature 2): prefills ticker + resolved
     // company/sector from the already-fetched lookup data (no extra lookupTicker() call).
+    // POS-TOOK-TODAY (2026-12-19, owner yes: top of Today): a quiet strip for a signed-in owner —
+    // "Took a trade today?" + today's names from every source (Morning / pre-close reads that
+    // moved today, Top RS picks, the watchlist), minus what's already open. Tapping a name opens
+    // Log a trade with it filled in; "Other" opens it blank. It lists names to LOG, it ranks
+    // nothing and says nothing about whether to buy. × hides it until the next ET day.
+    const TOOK_MAX = 10;                      // display-only: most names shown as chips
+    const TOOK_HIDE_KEY = 'fvt_took_hidden';  // localStorage: ET date the strip was hidden
+    const TOOK_MOVED_STATUSES = ['triggered', 'reclaim', 'gapped_through'];  // Morning reads that moved today
+    function tookEtDate() {
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+    }
+    // Pure: candidate list [{ t, src }] from the loaded stores, deduped, held names removed.
+    function tookCandidates(st) {
+      const held = new Set((st.positionsData || []).filter(p => p.state !== 'closed').map(p => String(p.ticker || '').toUpperCase()));
+      const seen = new Set(), out = [];
+      const add = (t, src) => { const T = String(t || '').toUpperCase().trim(); if (!T || held.has(T) || seen.has(T)) return; seen.add(T); out.push({ t: T, src }); };
+      const sess = (st.preCloseData && st.preCloseData.length) ? st.preCloseData : (st.morningData || []);
+      sess.filter(r => TOOK_MOVED_STATUSES.includes(r.status)).forEach(r => add(r.ticker, 'Morning'));
+      (st.picksData || []).filter(r => r.list_category === 'top_rs').forEach(r => add(r.Ticker || r.ticker, 'Top RS'));
+      (st.watchlistData || []).forEach(w => add(w.ticker, 'Watch'));
+      return out;
+    }
+    let _tookLoading = false, _tookTried = false;
+    function renderTodayTook() {
+      const el = document.getElementById('today-took');
+      if (!el) return;
+      if (!posIsSignedIn() || localStorage.getItem(TOOK_HIDE_KEY) === tookEtDate()) { el.innerHTML = ''; return; }
+      // Each store is asked for at most once per app session from here (a failed load stays
+      // null; asking again on every re-render looped — see WATCHLIST-LOOP test).
+      if (!_tookLoading && !_tookTried) {
+        _tookTried = true;
+        const need = [];
+        if (state.morningData === null) need.push(loadMorning());
+        if (state.picksData === null || state.picksData === undefined) need.push(loadPicks());
+        if (state.watchlistData === null) need.push(loadWatchlist());
+        if (state.positionsData === null && !state.positionsError) need.push(posLoadPositions());
+        if (!need.length) need.push(Promise.resolve());
+        _tookLoading = true;
+        Promise.allSettled(need).then(() => { _tookLoading = false; if (state.tab === 'today') renderTodayTook(); });
+      }
+      const all = tookCandidates(state);
+      const chips = all.slice(0, TOOK_MAX).map(c =>
+        `<button onclick="tookOpen('${c.t}')" title="${escapeHtml(c.src)}" class="took-chip text-xs font-semibold tracking-wide px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-100 hover:border-sky-500">${escapeHtml(c.t)}<span class="ml-1 text-[9.5px] font-normal text-slate-500">${escapeHtml(c.src)}</span></button>`).join('');
+      el.innerHTML = `
+        <div class="today-took mb-3 rounded-lg border border-sky-500/30 bg-sky-500/5 px-3 py-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-sky-300">Took a trade today? Tap it to log.</span>
+            <button onclick="tookHide()" class="text-slate-500 hover:text-slate-300 text-sm px-1" aria-label="Hide until tomorrow">×</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5 mt-1.5">${chips}<button onclick="tookOpen('')" class="took-other text-xs px-2 py-1 rounded-md border border-dashed border-slate-600 text-slate-300 hover:border-slate-400">＋ Other</button></div>
+          ${all.length > TOOK_MAX ? `<div class="text-[10.5px] text-slate-500 mt-1">+${all.length - TOOK_MAX} more · use Other for any ticker</div>` : ''}
+        </div>`;
+    }
+    window.tookHide = function () {
+      localStorage.setItem(TOOK_HIDE_KEY, tookEtDate());
+      renderTodayTook();
+    };
+    window.tookOpen = function (sym) {
+      state.manualEntry = manualEntryDefault();
+      state.manualEntry.open = true;
+      state.manualEntry.ticker = String(sym || '').toUpperCase();
+      posSnapshotPrefetch();
+      switchTab('positions');
+      setTimeout(() => {
+        const f = document.getElementById(sym ? 'manual-entry' : 'manual-ticker');
+        if (f) f.focus();
+      }, 50);
+    };
+
     window.manualOpenFromLookup = function (sym) {
       const data = state.lookup && state.lookup.data;
       state.manualEntry = manualEntryDefault();
