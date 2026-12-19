@@ -14,6 +14,8 @@ const TICKER_RE = /^[A-Z][A-Z0-9.\-]{0,9}$/; // 1–10 chars, letters/digits/./-
 // happens to equal LIVE_STATES today but answers a different question — "should we poll a quote
 // for it" — and will diverge once WS5-5's closed-position grace window ships).
 export const ALL_STATES = ["open", "managing", "closing", "closed"];
+// 'voided' (POS-UNDO) is deliberately NOT in ALL_STATES/LIVE_STATES: a voided row is a logged-by-mistake
+// position the owner undid; it is never listed (no-filter GET also excludes it), polled, or advanced.
 export const LIVE_STATES = ["open", "managing", "closing"];
 
 function isFiniteNumber(x) {
@@ -205,7 +207,7 @@ export async function listPositions(db, user_id, state = null, opts = {}) {
         `SELECT p.*, ${LATEST_BAR_COLS}
          FROM positions p
          ${LATEST_BAR_JOIN}
-         WHERE p.user_id = ?
+         WHERE p.user_id = ? AND p.state != 'voided'
          ORDER BY p.opened_at DESC`
       )
       .bind(user_id);

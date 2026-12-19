@@ -121,6 +121,8 @@ cron trigger, no new secret.
 
 ## The owner transitions: `src/transitions.js` (phase 3b-ii)
 
+**POS-UNDO (2026-12-19):** `POST /positions/:id/void` (`applyTransition` action `void`, `VOID_WINDOW_MINUTES` 15 in `src/transitions.js`): `open` + `last_advanced_date` null + `opened_at` ≤ 15 min old, else 409. Sets `state='voided'` and appends a `voided` event; no delete, no migration (`state` has no CHECK). `'voided'` is in no state list (`ALL_STATES`, `LIVE_STATES`, `HELD_STATES`, `ADVANCEABLE_STATES`), and the no-filter `listPositions` query adds `p.state != 'voided'`; every other positions query uses an explicit `IN`/`=` list. Residual race: a sweep that loaded the row before the void could still write it back (sweep CAS is on `last_advanced_date`); the sweep runs 17:30 ET and the window is 15 min, so it needs a trade logged ~17:20–17:30.
+
 The four owner-bearer routes `confirm-exit` / `still-holding` / `correct-exit` / `reopen` (at
 `POST /positions/<trade_id>/<action>`, matched by an anchored regex in `index.js` so they never
 shadow the exact `/positions` collection routes) over the already-pure functions in `advance.js`,
