@@ -41,7 +41,9 @@ def _setup(page, create_body, void_status=200, void_body=None):
             route.fulfill(status=201, body=json.dumps(create_body), content_type="application/json")
         else:
             route.fulfill(status=200, body=json.dumps({"positions": []}), content_type="application/json")
-    page.route("**/positions**", lambda r: handle(r, r.request))
+    # A URL predicate, not a glob: pinned Playwright 1.44's "**/positions**" doesn't match
+    # ".../positions/<id>/void" (CI only; newer local Playwright does).
+    page.route(lambda url: "/positions" in url and "workers.dev" in url, lambda r: handle(r, r.request))
     return voids
 
 
