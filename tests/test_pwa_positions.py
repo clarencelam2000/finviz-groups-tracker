@@ -976,6 +976,11 @@ def test_closed_section_collapsed_no_fetch_until_expanded(server):
         _base_routes(page)
         get_capture = []
         _mock_worker(page, positions_rows=[], get_capture=get_capture)
+        # POS-WEEKLY-CARD: on a weekend Today fetches closed history for the "Your week" card.
+        # Freeze the clock on a Wednesday so this test does not depend on the day it runs.
+        page.add_init_script("(() => { const D = Date, t = D.parse('2026-12-16T17:00:00Z');"
+                             " window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(t); }"
+                             " static now() { return t; } }; })();")
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
         wait_html(page, "#positions-content", "Closed")

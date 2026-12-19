@@ -15,7 +15,8 @@
 - **POS-UNDO-OFFLINE** (owner yes 2026-12-19; Undo half ✅ done 2026-12-19, offline queue open) — idea #3: 10-second Undo after log/close; logs made offline queue on the phone and sync later.
 - **POS-STOP-DEFAULTS** (owner yes 2026-12-19, ✅ manual form chips built; Morning ticket already had Prior low / Today low / 20MA / 50MA) — idea #4: stop picker defaults: RMVP coil low, prior-day low, **today's low of day (LoD, owner add)**, 21EMA.
 - ✅ **POS-CLOSE-FROM-TODO** (done 2026-12-19, one-tap "Sold at" in the confirm strip; owner yes 2026-12-19) — idea #5: from the stop-hit confirm strip, "Sold at stop" one tap, or another fill.
-- **POS-WEEKLY-CARD** (owner yes 2026-12-19) — idea #6: Sunday report card (week R, best/worst, R curve, by setup), push + card.
+- ~~**POS-WEEKLY-CARD**~~ DONE 2026-12-19 (card on Positions + Today weekend; push and R curve/by-setup not built).
+- **PW-FLAKE-CONFIRM-FILL** — tests/test_pwa_positions.py::test_confirm_exit_edited_fill_sent_as_exit_price failed once in CI (PR #612, passed on rerun): edited fill not sent; likely a lazy re-render racing page.fill. Investigate.
 - ✅ DONE (2026.12.19.8, Positions → Exposure panel) **POS-EXPOSURE** (owner yes 2026-12-19; "like fielding a fantasy team") — idea #7: open positions grouped by industry/theme with radar rank + % >21EMA.
 - **POS-EXIT-REPLAY** (nice to have) — idea #8: closed trade R vs what 21EMA / 50SMA exit rules would have done. Facts only.
 - **POS-SHARE-CARD** (low, nice to have) — idea #9: shareable image of a closed trade.
