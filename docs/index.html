@@ -16842,6 +16842,8 @@
           return `You updated your broker stop → ${isFinite(parseFloat(payload.value)) ? parseFloat(payload.value).toFixed(2) : '—'}`;
         case 'partial_exit':
           return `Trimmed ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
+        case 'earnings_notified':
+          return 'Earnings reminder sent';
         default:
           return escapeHtml((ev.event_type || 'event').replace(/_/g, ' '));
       }

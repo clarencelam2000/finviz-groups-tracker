@@ -759,6 +759,8 @@ in a plain browser tab `window.PushManager` is undefined. `posIsIOS()` + `posIsS
 the affordance to show "Add to Home Screen first" guidance instead of a dead-end "not supported"
 message in that case.
 
+Earnings reminder (POS-EARNINGS-PUSH): the same push channel also sends one `📅 TICKER — earnings in N days` push (N 0–3) per held name; the Activity trail shows it as "Earnings reminder sent" (`earnings_notified` event, `posEventPhrase`); it is not a stop move and is not counted anywhere.
+
 ### Manual entry: "log a position on any ticker" (WS5 §8a)
 
 Signed-in Positions tab opens the form from the header's "＋ Log a trade" button (POS-CLEAN-2,

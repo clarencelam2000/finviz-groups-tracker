@@ -47,3 +47,8 @@
 - "Your week" card for the last completed Mon–Fri ET week: Positions → collapsed "Last week" above Closed; Today (under the took strip) Sat/Sun/Mon before 09:30 ET, × per week (`fvt_week_card_seen_v1`). Pure `posWeekRange`/`posWeekCardShowToday`/`posWeekModel`; lazy `posLoadClosed()` then card-only re-render. Facts only.
 - Tests: `tests/test_pwa_pos_week.py` (Node pure + one Playwright for the Positions details). Today card not browser-tested (needs a fixed clock; not supported by the file).
 - Not built: push notification, R curve and by-setup inside the card. New backlog line PW-FLAKE-CONFIRM-FILL.
+
+### PR: POS-EARNINGS-PUSH (2026.12.19.10)
+- `dispatchEarningsPushes` (push.js) after exit pushes in sweep.js; reads stored `positions.days_to_earnings` (0..`EARNINGS_PUSH_DAYS` 3, open/managing/closing); dedupe via `earnings_notified` event, 7-day window; no migration. Tests `worker-positions/test/earnings_push.test.js`.
+- PWA: Activity label "Earnings reminder sent"; release bullet folded into 2026.12.19.10 (dropped the "tapping a name ... asks before replacing" bullet to stay at the 6-bullet cap). sw CACHE v198.
+- Known: `days_to_earnings` for a `closing` position is its last advanced value (not refreshed).

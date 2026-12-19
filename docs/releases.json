@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.19.9",
+  "current": "2026.12.19.10",
   "releases": [
     {
-      "version": "2026.12.19.9",
+      "version": "2026.12.19.10",
       "date": "2026-12-19",
       "title": "One-tap close; Took a trade on Morning",
       "tag": "improvement",
@@ -10,10 +10,10 @@
       "notes": [
         "Positions: each closing row in the confirmation strip has a \"Sold at $X\" button that confirms at the expected exit price.",
         "Morning: the \"Took a trade today?\" strip now also sits at the top of Morning; hiding it hides it on both tabs.",
-        "Positions: tapping a name in that strip while a half-typed trade is open asks before replacing it.",
         "Positions: Undo for 10 seconds after you log a trade",
         "Positions: Exposure — your open trades by sector and group, with $ and open risk",
-        "Positions: Your week — last week's trades, R, best and worst; on Today over the weekend"
+        "Positions: Your week — last week's trades, R, best and worst; on Today over the weekend",
+        "Positions: phone reminder 3 days before a held stock reports (with alerts on)"
       ]
     },
     {
