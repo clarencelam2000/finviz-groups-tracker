@@ -1,14 +1,15 @@
 {
-  "current": "2026.12.19.11",
+  "current": "2026.12.19.12",
   "releases": [
     {
-      "version": "2026.12.19.11",
+      "version": "2026.12.19.12",
       "date": "2026-12-19",
       "title": "Earnings reminder; M40 rank (Stockbee's momentum ranking)",
       "tag": "feature",
       "tab": "positions",
       "notes": [
         "Positions: phone reminder 3 days before a held stock reports (with alerts on)",
+        "Positions: fixes — Your week counts weekend and Friday-evening closes; earnings reminder stops after the report; one Undo per tap",
         "Picks: violet M40 #k chip when a stock's close ÷ its 40-day average ranks in the top 20 of the Top RS set",
         "Leaders → Stocks: M40 rank column; Picks and Leaders filters: Close ÷ 40-day avg, rank",
         "Lab: Stockbee's ranking on top of Top RS, backtested"

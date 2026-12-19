@@ -45,6 +45,35 @@ def test_form_dirty_only_when_open_and_typed_for_another_ticker():
     assert _dirty({**base, "ticker": "AXON", "qty": "5"}, "") is True      # Other over a typed form
     assert _dirty({**base, "qty": "  "}, "AXON") is False                  # whitespace only
     assert _dirty(None, "AXON") is False
+    # Every typed field counts, and a form waiting on its review step does too.
+    for k in ("stopRef", "entryDate", "earningsDays", "pasteNote"):
+        assert _dirty({**base, k: "x"}, "AXON") is True, k
+    assert _dirty({**base, "confirm": {"payload": {}}}, "AXON") is True
+
+
+def test_took_open_same_ticker_keeps_the_typed_form(server):
+    # Tapping AXON again while an AXON form is half typed must not wipe entry/stop/size.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[])
+        _boot(page, signed_in=True)
+        dialogs = []
+        page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+        page.evaluate("tookOpen('AXON')")
+        page.wait_for_selector("#manual-entry")
+        page.fill("#manual-entry", "10.50")
+        page.fill("#manual-stopprice", "9.80")
+        page.click("[data-tab='today']")
+        page.evaluate("tookOpen('axon')")
+        page.wait_for_selector("#manual-entry")
+        assert page.input_value("#manual-ticker").upper() == "AXON"
+        assert page.input_value("#manual-entry") == "10.50"
+        assert page.input_value("#manual-stopprice") == "9.80"
+        assert dialogs == []
+        browser.close()
 
 
 def test_took_strip_shows_on_morning_and_hide_is_shared(server):
