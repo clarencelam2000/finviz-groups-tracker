@@ -99,3 +99,59 @@ def test_no_toast_without_trade_id(server):
         page.wait_for_timeout(500)
         assert page.query_selector("#pos-undo-toast") is None
         b.close()
+
+
+def test_double_tap_undo_sends_one_void(server):
+    # A second tap while the first void is in flight used to send a second void, whose 409
+    # replaced "Undone" with an error although the undo had worked.
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        page = b.new_page()
+        voids = _setup(page, {"position": {"trade_id": "t-123", "ticker": "AAPL"}})
+        _log_trade(page)
+        page.wait_for_selector("#pos-undo-btn")
+        page.evaluate("posUndoLog('t-123'); posUndoLog('t-123')")
+        page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes('Undone')")
+        page.wait_for_timeout(300)
+        assert len(voids) == 1
+        b.close()
+
+
+def test_undo_after_watch_graduation_adds_the_watch_back(server):
+    # "I took it →" on a watch card deletes the watch entry on log; Undo adds it back.
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        page = b.new_page()
+        _setup(page, {"position": {"trade_id": "t-7", "ticker": "AAPL"}})
+        posts, deletes = [], []
+        entry = {"id": 42, "ticker": "AAPL", "level_type": "above", "level_value": 101.5, "status": "active"}
+
+        def handle_watch(route):
+            req = route.request
+            if req.method == "POST":
+                posts.append(json.loads(req.post_data or "{}"))
+                route.fulfill(status=201, body=json.dumps({"entry": entry}), content_type="application/json")
+            elif req.method == "DELETE":
+                deletes.append(req.url)
+                route.fulfill(status=200, body="{}", content_type="application/json")
+            else:
+                route.fulfill(status=200, body=json.dumps({"watchlist": [entry]}), content_type="application/json")
+        # URL predicate: pinned Playwright 1.44's glob misses ".../watchlist/42" (see _setup).
+        page.route(lambda url: "/watchlist" in url and "workers.dev" in url, handle_watch)
+        me._boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        page.wait_for_timeout(800)
+        page.evaluate("watchGraduate(42, 'AAPL')")
+        page.wait_for_selector("#manual-entry")
+        page.fill("#manual-entry", "100")
+        page.fill("#manual-stopprice", "95")
+        page.fill("#manual-risk", "100")
+        page.click("text=I took it →")
+        page.wait_for_selector("text=Confirm — log it")
+        page.click("text=Confirm — log it")
+        page.wait_for_selector("#pos-undo-btn")
+        assert len(deletes) == 1
+        page.click("#pos-undo-btn")
+        wait_until(page, lambda: len(posts) == 1)
+        assert posts[0] == {"ticker": "AAPL", "level_type": "above", "level_value": 101.5}
+        b.close()

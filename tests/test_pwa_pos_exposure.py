@@ -89,6 +89,22 @@ def test_unknown_industry_and_closed_rows_excluded():
     assert m["positions"][0]["industry"] == "Unknown" and m["positions"][0]["sector"] == "Unknown"
 
 
+def test_unmapped_names_are_not_a_shared_group_and_unpriced_rows_are_marked():
+    # Two names with no industry (ETFs, names outside the members file) are not one
+    # concentration: no "2 in" chip; the label reads "Not mapped". A row with no last close
+    # is valued at entry and says so; the header counts how many are priced.
+    rows = [pos("a", "SPY", 10, 9, 10, last=10), pos("b", "SMH", 10, 9, 10),
+            pos("c", "AAA", 10, 9, 10, last=10)]
+    m = _js("posExposureModel", rows, CTX)
+    unk = next(g for g in m["byIndustry"] if g["name"] == "Unknown")
+    assert unk["count"] == 2 and unk["shared"] is False
+    assert m["nPriced"] == 2
+    import re
+    text = re.sub(r"<[^>]+>", " ", _js("posExposureHtml", m))
+    assert "Unknown" not in text and "Not mapped" in text and "2 in" not in text
+    assert "2 of 3 priced" in text and text.count("at entry") == 1
+
+
 def test_picks_row_wins_over_members():
     ctx = {**CTX, "picks": [{"Ticker": "AAA", "Industry": "Biotech", "Sector": "Healthcare"}]}
     m = _js("posExposureModel", [pos("a", "AAA", 10, 9, 10, last=10)], ctx)
