@@ -25,6 +25,16 @@ import { etDateStr, isoUtc } from "./time.js";
 // GET /positions. Documented in README § Configurable parameters + worker-positions/CLAUDE.md.
 export const VOID_WINDOW_MINUTES = 15;
 
+// UNCONFIRM_WINDOW_MINUTES (POS-CLOSE-UNDO, 2026-12-19): how long after the owner confirms an exit
+// (`closed_at`) the PWA's "Closed X · Undo" toast may take it back. `POST /positions/:id/unconfirm`
+// works only for state 'closed' with confirmation_status 'confirmed' (the owner's own confirm, never
+// the nightly auto-confirm) within this many minutes. It returns the row to 'closing' exactly as it
+// was before the confirm: exit_price / closed_at cleared, confirmation_status 'unconfirmed'; the exit
+// signal (expected_exit_price, exit_signal_date, exit_reason) was never cleared by confirmExit, so it
+// is still there. Appends an 'unconfirmed' event. Documented in README § Configurable parameters +
+// worker-positions/README.md + worker-positions/CLAUDE.md.
+export const UNCONFIRM_WINDOW_MINUTES = 15;
+
 function isNum(x) {
   return typeof x === "number" && Number.isFinite(x);
 }
@@ -220,6 +230,22 @@ export async function applyTransition(db, { user_id, trade_id, action, body = {}
   } else if (action === "reopen") {
     if (pos.state !== "closed") return { error: `cannot reopen from state '${pos.state}'`, status: 409 };
     outcome = reopen(pos, { trade_date });
+    expectedState = "closed";
+  } else if (action === "unconfirm") {
+    if (pos.state !== "closed") return { error: `cannot unconfirm from state '${pos.state}'`, status: 409 };
+    if (pos.confirmation_status !== "confirmed") {
+      return { error: "cannot unconfirm: only a close you confirmed can be undone", status: 409 };
+    }
+    const closedMs = Date.parse(pos.closed_at || "");
+    if (!Number.isFinite(closedMs)) return { error: "cannot unconfirm: position has no close time", status: 409 };
+    if (now.getTime() - closedMs > UNCONFIRM_WINDOW_MINUTES * 60 * 1000) {
+      return { error: `cannot unconfirm: more than ${UNCONFIRM_WINDOW_MINUTES} minutes since it was closed`, status: 409 };
+    }
+    outcome = {
+      position: { ...pos, state: "closing", exit_price: null, closed_at: null, confirmation_status: "unconfirmed" },
+      events: [{ event_type: "unconfirmed", payload: { prior_exit_price: pos.exit_price, closed_at: pos.closed_at } }],
+      trade_date,
+    };
     expectedState = "closed";
   } else if (action === "void") {
     if (pos.state !== "open") return { error: `cannot void from state '${pos.state}'`, status: 409 };

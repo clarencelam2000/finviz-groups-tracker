@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { makeD1 } from "./helpers/d1.js";
 import { handleRequest } from "../src/index.js";
 import { mintToken } from "../src/auth.js";
-import { applyTransition, persistTransition, loadPosition, VOID_WINDOW_MINUTES } from "../src/transitions.js";
+import { applyTransition, persistTransition, loadPosition, VOID_WINDOW_MINUTES, UNCONFIRM_WINDOW_MINUTES } from "../src/transitions.js";
 
 // ── Fixture helpers ──────────────────────────────────────────────────────────────────────────
 
@@ -380,6 +380,62 @@ describe("applyTransition — void", () => {
   });
 });
 
+// ── unconfirm (POS-CLOSE-UNDO) ─────────────────────────────────────────────────────────────
+describe("applyTransition — unconfirm", () => {
+  const NOW = new Date("2026-12-18T21:10:00Z");
+  const seedClosed = (partial = {}) =>
+    db._seedPosition({
+      ticker: "NVT", state: "closed", confirmation_status: "confirmed",
+      closed_at: "2026-12-18T21:05:00Z", exit_price: 166.1,
+      expected_exit_price: 167.44, exit_signal_date: "2026-12-17", exit_reason: "stop_hit", ...partial,
+    });
+  const run = (p, opts = {}) =>
+    applyTransition(db, { user_id: "owner", trade_id: p.trade_id, action: "unconfirm", now: NOW, ...opts });
+
+  it("puts a just-confirmed close back to closing with its exit signal intact", async () => {
+    const p = seedClosed();
+    const res = await run(p);
+    expect(res.position.state).toBe("closing");
+    const row = await loadPosition(db, "owner", p.trade_id);
+    expect(row.state).toBe("closing");
+    expect(row.exit_price).toBeNull();
+    expect(row.closed_at).toBeNull();
+    expect(row.confirmation_status).toBe("unconfirmed");
+    expect(row.expected_exit_price).toBe(167.44);
+    expect(row.exit_signal_date).toBe("2026-12-17");
+    expect(row.exit_reason).toBe("stop_hit");
+    const evs = (await db.prepare("SELECT event_type, payload FROM position_events WHERE trade_id = ?").bind(p.trade_id).all()).results;
+    expect(evs.map((e) => e.event_type)).toEqual(["unconfirmed"]);
+    expect(JSON.parse(evs[0].payload).prior_exit_price).toBe(166.1);
+  });
+
+  it("409s after the window, for an auto-confirmed close, and from any other state", async () => {
+    const old = seedClosed({ closed_at: new Date(NOW.getTime() - (UNCONFIRM_WINDOW_MINUTES + 1) * 60000).toISOString() });
+    expect((await run(old)).status).toBe(409);
+    expect((await loadPosition(db, "owner", old.trade_id)).state).toBe("closed");
+    expect((await run(seedClosed({ confirmation_status: "auto" }))).status).toBe(409);
+    expect((await run(seedClosed({ closed_at: null }))).status).toBe(409);
+    for (const state of ["open", "managing", "closing", "voided"]) {
+      expect((await run(seedClosed({ state }))).status).toBe(409);
+    }
+  });
+
+  it("404s another user's position; a second unconfirm 409s", async () => {
+    expect((await run(seedClosed({ user_id: "someone_else" }))).status).toBe(404);
+    const p = seedClosed();
+    await run(p);
+    expect((await run(p)).status).toBe(409);
+  });
+
+  it("the undone close can be confirmed again", async () => {
+    const p = seedClosed();
+    await run(p);
+    const res = await applyTransition(db, { user_id: "owner", trade_id: p.trade_id, action: "confirm-exit", now: NOW });
+    expect(res.position.state).toBe("closed");
+    expect(res.position.exit_price).toBe(167.44);
+  });
+});
+
 describe("void — route and exclusion from every state query", () => {
   let env;
   beforeEach(() => {
@@ -405,6 +461,17 @@ describe("void — route and exclusion from every state query", () => {
     const again = await handleRequest(txReq(`/positions/${p.trade_id}/void`, { token }), env);
     expect(again.status).toBe(409);
     expect((await again.json()).error).toMatch(/voided/);
+  });
+
+  it("POST /positions/:id/unconfirm needs the owner token", async () => {
+    const p = env.POSITIONS_DB._seedPosition({ ticker: "NVT", state: "closed", confirmation_status: "confirmed",
+      closed_at: new Date().toISOString(), exit_price: 10, expected_exit_price: 10 });
+    expect((await handleRequest(txReq(`/positions/${p.trade_id}/unconfirm`), env)).status).toBe(401);
+    expect((await handleRequest(txReq(`/positions/${p.trade_id}/unconfirm`, { token: INGEST_TOKEN }), env)).status).toBe(401);
+    const token = await mintToken(env, "owner");
+    const res = await handleRequest(txReq(`/positions/${p.trade_id}/unconfirm`, { token }), env);
+    expect(res.status).toBe(200);
+    expect((await res.json()).position.state).toBe("closing");
   });
 
   it("a voided row is absent from GET /positions (no filter and every ?state=)", async () => {

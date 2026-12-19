@@ -211,3 +211,30 @@ def test_one_tap_409_with_a_typed_fill_says_it_was_not_saved(server):
         page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes(\"wasn't saved\")")
         assert "$166.10" in page.inner_text("#pos-undo-toast")
         browser.close()
+
+
+def test_close_shows_undo_and_undo_unconfirms(server):
+    # POS-CLOSE-UNDO: after a confirm, "Closed NVT · Undo"; Undo posts /unconfirm once.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        capture = []
+        _mock_worker(page, positions_rows=[_closing()], confirm_capture=capture)
+        undos = []
+
+        def unconfirm(route):
+            undos.append(route.request.url)
+            route.fulfill(status=200, body=json.dumps({"position": {"trade_id": "t1", "state": "closing"}}),
+                          content_type="application/json")
+        page.route(lambda url: url.endswith("/unconfirm"), unconfirm)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        page.click("button.pos-sold-btn")
+        page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes('Closed NVT')")
+        page.evaluate("posUndoClose('t1'); posUndoClose('t1')")
+        page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes('back to confirm')")
+        assert len(undos) == 1 and undos[0].endswith("/positions/t1/unconfirm")
+        browser.close()

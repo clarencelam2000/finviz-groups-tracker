@@ -15480,6 +15480,36 @@
       }
     };
 
+    // POS-CLOSE-UNDO (2026-12-19): "Closed TICKER · Undo" for POS_UNDO_MS after the owner confirms an
+    // exit (one-tap Sold or Confirm this fill). Undo → POST /positions/<id>/unconfirm (worker
+    // UNCONFIRM_WINDOW_MINUTES = 15), which puts the row back in the confirmation strip as it was.
+    function posShowCloseUndo(tradeId, ticker) {
+      if (!tradeId) return;
+      posUndoHide();
+      const el = posUndoEl();
+      el.innerHTML = `<span>Closed ${escapeHtml(ticker || '')}</span><button type="button" id="pos-undo-btn" class="text-sky-300 font-semibold underline" onclick="window.posUndoClose('${escapeHtml(tradeId)}')">Undo</button>`;
+      _posUndo = { id: tradeId, ticker, kind: 'close', timer: setTimeout(posUndoHide, POS_UNDO_MS) };
+    }
+    window.posUndoClose = async function (tradeId) {
+      const u = _posUndo;
+      if (!u || u.id !== tradeId || u.kind !== 'close') return;
+      if (u.timer) clearTimeout(u.timer);
+      _posUndo = null;   // one request per tap, as posUndoLog
+      const btn = document.getElementById('pos-undo-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Undoing…'; }
+      try {
+        await posApi(`/positions/${encodeURIComponent(tradeId)}/unconfirm`, { method: 'POST' });
+        state.closedData = null;
+        posUndoNote(`Undone · ${u.ticker} is back to confirm`, 2500);
+        posReloadClosedIfShown();
+        try { await posLoadPositions(); } catch (e) {}
+        if (state.tab === 'positions') renderPositions();
+      } catch (e) {
+        const why = e && e.unauth ? 'Sign in again to undo' : (e && e.reason) || "Couldn't undo";
+        posUndoNote(why, 5000);
+      }
+    };
+
     // ── WS5-4b exit-alerts (VAPID push) — a quiet, set-once footer affordance on the Positions tab.
     // Data-less: the SW shows a generic notification; this only manages the subscription lifecycle.
     function posAlertsSupported() {
@@ -17222,6 +17252,8 @@
         // grace list). Never hand-mutate state into a fake closed card.
         delete state.posConfirmFill[tradeId];
         delete state.posConfirmBusy[tradeId];
+        const closedRow = (state.positionsData || []).find(x => x.trade_id === tradeId);
+        posShowCloseUndo(tradeId, closedRow ? closedRow.ticker : '');
         // WS5-5: the position just became 'closed' — invalidate the lazy Closed-section cache
         // so the next expand re-fetches and picks up the newly-closed trade (it also appears
         // immediately as a grace card via the live re-fetch below; this just keeps the Closed
