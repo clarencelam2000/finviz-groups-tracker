@@ -53,15 +53,43 @@ stack  total    1793R best5   1632R (91%) months 106 positive 44; without best 5
 rest   total    1268R best5   1751R (138%) months 108 positive 43; without best 5: -0.10R/trade
 rs20   total    3060R best5   2797R (91%) months 108 positive 46; without best 5: +0.04R/trade
 
+== Stock concentration: share of total R from the 5 best symbols, and R/trade without them
+stack  total    1793R top5   1741R (97%) [AXTI 684, RIOT 487, NIO 257, TSLA 177, MRNA 137]; without them n 1442 +0.04R/trade
+rest   total    1268R top5   1476R (116%) [NIO 453, DOCU 311, VRT 300, ENPH 215, SKYW 197]; without them n 4714 -0.04R/trade
+rs20   total    3060R top5   2604R (85%) [AXTI 795, NIO 710, RIOT 482, TSLA 309, DOCU 308]; without them n 6203 +0.07R/trade
+
+== Best symbols by year (stack / rest), to explain the years
+stack  2018: n 165 -0.30R; best TNDM +23, CVNA +15, VIRT +15
+stack  2019: n 170 +0.74R; best AXSM +106, ENPH +50, SBSW +41
+stack  2020: n 203 +4.62R; best RIOT +496, NIO +257, TSLA +177
+stack  2021: n 167 -0.54R; best AEHR +19, MRNA +18, SM +17
+stack  2022: n 224 -0.41R; best VET +41, IMVT +40, CNQ +13
+stack  2023: n 171 +0.60R; best SMCI +105, ANF +89, LPG +29
+stack  2024: n 142 -0.12R; best ASTS +67, CAVA +14, SMCI +8
+stack  2025: n 177 +5.09R; best AXTI +658, HYMC +128, AMPX +56
+stack  2026: n 96 -0.29R; best AXTI +26, CDNA +8, NTSK +5
+rest   2018: n 435 -0.85R; best HAE +25, CROX +11, XYZ +10
+rest   2019: n 642 +0.24R; best ENPH +148, SE +88, TTD +61
+rest   2020: n 443 +2.77R; best NIO +465, DOCU +311, TSLA +132
+rest   2021: n 496 -0.51R; best CAR +56, CHRD +42, SGRY +14
+rest   2022: n 626 -0.62R; best HRB +71, TDW +36, AR +23
+rest   2023: n 575 +0.67R; best SKYW +197, VRT +182, ANF +179
+rest   2024: n 435 +1.33R; best SMCI +151, FTAI +127, VRT +117
+rest   2025: n 469 +0.51R; best HYMC +108, AHR +72, LITE +70
+rest   2026: n 698 -0.44R; best CDNA +130, AXTI +111, SNDK +17
+
 == Checks
 stack, stop >= 0.1 ATR                       n   1458 exp +1.280 win 13.9 avgW  16.7 avgL -1.21 5R+  7.1% 10R+  4.7% big  93% h +1.42/+1.16 yrs+ 4/9 worst -0.54
 rest of rs20, stop >= 0.1 ATR                n   4649 exp +0.329 win 12.1 avgW  11.4 avgL -1.19 5R+  5.9% 10R+  3.5% big  91% h +0.46/+0.24 yrs+ 5/9 worst -0.75
 stack, one position per stock                n    830 exp +0.561 win 13.4 avgW  12.3 avgL -1.25 5R+  6.3% 10R+  3.9% big  89% h +0.41/+0.69 yrs+ 4/9 worst -0.67
 rs20, one position per stock                 n   2566 exp +0.235 win 12.2 avgW  10.9 avgL -1.24 5R+  5.8% 10R+  3.4% big  89% h +0.28/+0.20 yrs+ 5/9 worst -0.64
+rest of rs20, one position per stock         n   2116 exp +0.164 win 11.8 avgW  10.6 avgL -1.23 5R+  5.5% 10R+  3.2% big  89% h +0.25/+0.10 yrs+ 5/9 worst -0.77
 stack, exit close < 21EMA                    n   1515 exp +0.268 win 17.7 avgW   7.3 avgL -1.24 5R+  7.2% 10R+  3.9% big  83% h +0.34/+0.21 yrs+ 4/9 worst -0.74
 rs20, exit close < 21EMA                     n   6332 exp +0.153 win 17.4 avgW   6.6 avgL -1.21 5R+  6.0% 10R+  3.3% big  82% h +0.26/+0.08 yrs+ 5/9 worst -0.47
 lag1: rs20 (yesterday) & C/SMA40 top20 (yesterday) n   1925 exp +1.062 win 14.3 avgW  14.8 avgL -1.22 5R+  7.4% 10R+  4.6% big  93% h +1.02/+1.10 yrs+ 5/9 worst -0.66
 lag1: rest                                   n   4449 exp +0.253 win 11.1 avgW  12.3 avgL -1.25 5R+  5.3% 10R+  3.3% big  91% h +0.31/+0.21 yrs+ 5/9 worst -0.89
+mixed: rs20 (yesterday) & C/SMA40 top20 (today) n   1478 exp +1.271 win 14.1 avgW  16.7 avgL -1.25 5R+  7.5% 10R+  4.9% big  94% h +1.47/+1.11 yrs+ 5/9 worst -0.48
+mixed: rest                                  n   4896 exp +0.263 win 11.5 avgW  11.9 avgL -1.24 5R+  5.5% 10R+  3.3% big  91% h +0.23/+0.29 yrs+ 5/9 worst -0.83
 
 == Against the round-3 checklist items (inside Top 20 RS): with the stack vs without
 rs98 & stack                                 n   1131 exp +1.798 win 14.4 avgW  19.9 avgL -1.25 5R+  8.6% 10R+  5.9% big  95% h +2.31/+1.45 yrs+ 5/9 worst -0.68

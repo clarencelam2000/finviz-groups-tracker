@@ -226,6 +226,8 @@ def build(cache: Path, rng: str = "10y", do_prefetch: bool = False) -> None:
         L[f"sbpure{n}_20"] = top(MA[n], sbpre, 20) & gate
         L[f"sbpure{n}_50"] = top(MA[n], sbpre, 50) & gate
     L["rs20_live"] = top(rs.shift(1), pre.shift(1, fill_value=False).astype(bool), 20) & gate
+    # control for sbpure*: RS ranked inside Stockbee's own pre-filter, then gated (review of #616)
+    L["rspure_20"] = top(rs, sbpre, 20) & gate
     # Equal-size lists: rank INSIDE pre & gate, so every list has exactly N names a day (the lists
     # above shrink by different amounts when the gate drops extended names). g_mix = OUR composite
     # (not in the video): mean cross-sectional percentile of mom_avg 30/40/60; g_rsmix = mean of the

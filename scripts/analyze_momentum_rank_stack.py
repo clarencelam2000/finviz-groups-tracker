@@ -7,7 +7,7 @@ curve, neighbouring horizons, by year / month / market, stop >= 0.1 ATR, one pos
 a one-session-old ranking, the round-3 checklist items it may overlap with (RS >= 98, $ volume, ADR,
 stop % of price, extension above the 21EMA), the 21EMA exit, and the biggest winners.
 
-Rerun:  python3 scripts/momentum_rank_stack.py --trades knowledge/stockbee/momrank_trades.pkl
+Rerun:  python3 scripts/analyze_momentum_rank_stack.py --trades knowledge/stockbee/momrank_trades.pkl
 """
 from __future__ import annotations
 
@@ -70,14 +70,29 @@ def main(argv=None) -> int:
         print(f"{lab:6s} total {g.sum():7.0f}R best5 {g.iloc[:5].sum():6.0f}R ({g.iloc[:5].sum() / g.sum() * 100:.0f}%) "
               f"months {len(g)} positive {int((g > 0).sum())}; without best 5: "
               f"{(g.sum() - g.iloc[:5].sum()) / max(1, m.sum() - U[m & U['date'].dt.to_period('M').isin(g.index[:5])].shape[0]):+.2f}R/trade")
+    print("\n== Stock concentration: share of total R from the 5 best symbols, and R/trade without them")
+    for lab, m in (("stack", stack), ("rest", rs & ~stack), ("rs20", rs)):
+        g = U[m].groupby("sym")["r_s50"].sum().sort_values(ascending=False)
+        top5 = list(g.index[:5]); d = U[m & ~U["sym"].isin(top5)]
+        print(f"{lab:6s} total {g.sum():7.0f}R top5 {g.iloc[:5].sum():6.0f}R ({g.iloc[:5].sum() / g.sum() * 100:.0f}%) "
+              f"[{', '.join(f'{s} {g[s]:.0f}' for s in top5)}]; without them n {len(d)} {d['r_s50'].mean():+.2f}R/trade")
+    print("\n== Best symbols by year (stack / rest), to explain the years")
+    for lab, m in (("stack", stack), ("rest", rs & ~stack)):
+        for y, gg in U[m].groupby("year"):
+            g = gg.groupby("sym")["r_s50"].sum().sort_values(ascending=False)
+            print(f"{lab:6s} {y}: n {len(gg)} {gg['r_s50'].mean():+.2f}R; best {', '.join(f'{s} {g[s]:+.0f}' for s in g.index[:3])}")
     print("\n== Checks")
     show("stack, stop >= 0.1 ATR", U[stack & (U["stop_atr"] >= 0.1)])
     show("rest of rs20, stop >= 0.1 ATR", U[rs & ~stack & (U["stop_atr"] >= 0.1)])
     show("stack, one position per stock", positions(U[stack])); show("rs20, one position per stock", positions(U[rs]))
+    show("rest of rs20, one position per stock", positions(U[rs & ~stack]))
     show("stack, exit close < 21EMA", U[stack], col="r_e21"); show("rs20, exit close < 21EMA", U[rs], col="r_e21")
     lag = U["in_base"] & (U["rank_rs_lag1"] <= 20)
     show("lag1: rs20 (yesterday) & C/SMA40 top20 (yesterday)", U[lag & (U["rank_sb40_lag1"] <= 20)])
     show("lag1: rest", U[lag & ~(U["rank_sb40_lag1"] <= 20)])
+    # mixed: Top RS from the session before (how Picks reads the radar), M40 rank at the prior close
+    show("mixed: rs20 (yesterday) & C/SMA40 top20 (today)", U[lag & (U["rank_sb40"] <= 20)])
+    show("mixed: rest", U[lag & ~(U["rank_sb40"] <= 20)])
     print("\n== Against the round-3 checklist items (inside Top 20 RS): with the stack vs without")
     items = {"rs98": U["rs"] >= 98, "dvol175": U["dv"] >= 175, "adr3": U["adr"] >= 3, "stop1pct": U["stop_pct"] >= 1,
              "ext21_045": U["ext21_atr"] >= 0.45}

@@ -135,6 +135,15 @@ sb120_10     total     3148R  best5    2112R (67%)  months 107  positive 50  bes
 g_rs10       total     2823R  best5    2509R (89%)  months 108  positive 46  best 2025-12, 2020-12, 2020-05, 2020-08, 2024-01
 g_sb120_10   total     3389R  best5    2265R (67%)  months 108  positive 49  best 2025-12, 2020-12, 2020-05, 2020-08, 2025-11
 
+== Stock concentration (any market): 5 best symbols' share of total R, R/trade without them
+rs20         total    3060R top5   85% [AXTI, NIO, RIOT, TSLA, DOCU] without: n 6203 +0.07R
+sb40_20      total    2262R top5   78% [AXTI, RIOT, NIO, VET, MRNA] without: n 3306 +0.15R
+sb120_10     total    3148R top5   78% [AXTI, NIO, RIOT, VET, HYMC] without: n 2231 +0.31R
+sbpure120_20 total    3159R top5   78% [AXTI, NIO, RIOT, HYMC, VET] without: n 2672 +0.26R
+rspure_20    total    2482R top5  101% [AXTI, NIO, RIOT, ANF, ENPH] without: n 3159 -0.01R
+g_rs10       total    2823R top5   92% [AXTI, NIO, RIOT, TSLA, VRT] without: n 5410 +0.04R
+g_sb120_10   total    3389R top5   78% [AXTI, NIO, RIOT, RKLB, ANF] without: n 5720 +0.13R
+
 == Stop width (any market), sb40_20 and rs20
 sb40_20 stop 0-0.05 ATR                      n     25 exp -1.783 win  8.0 avgW  16.4 avgL -3.37 5R+  8.0% 10R+  8.0% big 100% h +nan/+nan yrs+ 1/9 worst -4.39
 sb40_20 stop 0.05-0.1 ATR                    n    117 exp -0.555 win  3.4 avgW  42.1 avgL -2.07 5R+  3.4% 10R+  2.6% big 100% h -1.49/+0.30 yrs+ 1/9 worst -2.47

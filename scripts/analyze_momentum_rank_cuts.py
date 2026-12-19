@@ -8,7 +8,7 @@ momentum ratio as a cut INSIDE Top 20 RS (binned), month concentration, stop-wid
 All rows: any U&R entry, EMA9 and EMA21 rising, stop <= 1 ATR, exit close < SMA50, one trade per
 (stock, day) (analyze_momentum_rank.uar_trades). Market "both" = my_up AND up_or_ftd.
 
-Rerun:  python3 scripts/momentum_rank_cuts.py --trades knowledge/stockbee/momrank_trades.pkl
+Rerun:  python3 scripts/analyze_momentum_rank_cuts.py --trades knowledge/stockbee/momrank_trades.pkl
 """
 from __future__ import annotations
 
@@ -77,6 +77,13 @@ def main(argv=None) -> int:
         m = d.groupby(d["date"].dt.to_period("M"))["r_s50"].sum().sort_values(ascending=False)
         print(f"{k:12s} total {m.sum():8.0f}R  best5 {m.iloc[:5].sum():7.0f}R ({m.iloc[:5].sum() / m.sum() * 100:.0f}%)  "
               f"months {len(m)}  positive {int((m > 0).sum())}  best {', '.join(str(p) for p in m.index[:5])}")
+    section("Stock concentration (any market): 5 best symbols' share of total R, R/trade without them")
+    for k in ("rs20", "sb40_20", "sb120_10", "sbpure120_20", "rspure_20", "g_rs10", "g_sb120_10"):
+        d = U[U[f"in_{k}"]]
+        g = d.groupby("sym")["r_s50"].sum().sort_values(ascending=False)
+        rest = d[~d["sym"].isin(g.index[:5])]
+        print(f"{k:12s} total {g.sum():7.0f}R top5 {g.iloc[:5].sum() / g.sum() * 100:4.0f}% [{', '.join(g.index[:5])}] "
+              f"without: n {len(rest)} {rest['r_s50'].mean():+.2f}R")
     section("Stop width (any market), sb40_20 and rs20")
     for k in ("sb40_20", "rs20", "sb120_10"):
         d = U[U[f"in_{k}"]]

@@ -1,3 +1,4 @@
+symbols with a list day 1862
 trades 291936
 {
  "buyout_pin": {
@@ -184,6 +185,7 @@ sbraw120_20                                  n   6338 exp +0.548 win 12.6 avgW  
 sbpure120_20                                 n   2777 exp +1.138 win 13.7 avgW  16.0 avgL -1.22 5R+  7.6% 10R+  5.2% big  94% h +1.51/+0.88 yrs+ 8/9 worst -0.39
 sbpure120_50                                 n   8101 exp +0.469 win 12.5 avgW  12.5 avgL -1.24 5R+  6.3% 10R+  3.9% big  91% h +0.67/+0.32 yrs+ 5/9 worst -0.45
 rs20_live                                    n   6374 exp +0.497 win 12.1 avgW  13.2 avgL -1.24 5R+  6.0% 10R+  3.7% big  92% h +0.54/+0.47 yrs+ 5/9 worst -0.68
+rspure_20                                    n   3285 exp +0.755 win 12.3 avgW  14.9 avgL -1.23 5R+  6.4% 10R+  4.1% big  93% h +1.28/+0.41 yrs+ 5/9 worst -0.76
 g_rs5                                        n   2845 exp +0.869 win 12.4 avgW  15.7 avgL -1.24 5R+  6.7% 10R+  4.2% big  94% h +1.29/+0.55 yrs+ 5/9 worst -0.66
 g_sb10_5                                     n   1696 exp +0.170 win 12.3 avgW  10.3 avgL -1.24 5R+  7.0% 10R+  4.0% big  91% h +0.42/-0.01 yrs+ 4/9 worst -0.57
 g_sb20_5                                     n   2387 exp +0.303 win 11.8 avgW  11.8 avgL -1.23 5R+  6.5% 10R+  4.1% big  91% h +0.66/+0.03 yrs+ 5/9 worst -0.54
@@ -282,6 +284,7 @@ sbraw120_20                                  n   3517 exp +0.874 win 12.1 avgW  
 sbpure120_20                                 n   1488 exp +1.757 win 13.6 avgW  20.5 avgL -1.20 5R+  8.7% 10R+  6.0% big  96% h +2.42/+1.22 yrs+ 6/9 worst -0.56
 sbpure120_50                                 n   4310 exp +0.736 win 11.9 avgW  15.4 avgL -1.24 5R+  6.6% 10R+  4.2% big  94% h +1.07/+0.44 yrs+ 5/9 worst -0.63
 rs20_live                                    n   3674 exp +0.782 win 11.3 avgW  16.8 avgL -1.26 5R+  6.5% 10R+  4.3% big  94% h +1.05/+0.56 yrs+ 5/9 worst -0.93
+rspure_20                                    n   2048 exp +1.057 win 12.0 avgW  17.9 avgL -1.25 5R+  7.2% 10R+  4.9% big  96% h +2.01/+0.39 yrs+ 5/9 worst -1.15
 g_rs5                                        n   1825 exp +1.147 win 12.1 avgW  18.6 avgL -1.25 5R+  7.2% 10R+  4.8% big  95% h +1.87/+0.56 yrs+ 5/9 worst -1.09
 g_sb10_5                                     n   1006 exp +0.246 win 11.5 avgW  11.6 avgL -1.23 5R+  6.9% 10R+  3.9% big  92% h +0.35/+0.16 yrs+ 4/9 worst -1.03
 g_sb20_5                                     n   1435 exp +0.559 win 11.8 avgW  13.8 avgL -1.22 5R+  6.9% 10R+  4.2% big  92% h +0.77/+0.36 yrs+ 4/9 worst -0.67
