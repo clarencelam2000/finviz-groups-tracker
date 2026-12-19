@@ -1023,6 +1023,7 @@
       picksExpanded: new Set(), // stable "ticker_category" keys of currently-expanded Picks rows; survives re-renders within a session, cleared on full page reload
       picksChartOpen: new Set(), // stable "ticker_category" keys with the TradingView chart panel open; survives re-renders, same lifecycle as picksExpanded
       morningChartOpen: new Set(), // tickers with the TradingView chart panel open on the Morning tab; same lifecycle as picksChartOpen (morning rows are one-per-ticker, so ticker alone is a stable key)
+      posExposureOpen: false,   // POS-EXPOSURE: Positions → Exposure panel open (session-only)
       posChartClosed: new Set(), // POS-CLEAN (2026-12-19): charts open by default; this holds trade_ids the owner closed. Was posChartOpen. // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
       provenanceData: null,
       latestAiDate: null,
@@ -16219,6 +16220,78 @@
       return out;
     }
 
+    // ── POS-EXPOSURE (2026-12-19, owner: "exposure view, like fantasy football") ────────────
+    // The open book as a roster, grouped by sector and industry. Pure/DOM-free (tests/
+    // test_pwa_pos_exposure.py runs them in Node). Facts only: $ value, share of the book, open
+    // risk (posDerive's openRisk, the same figure the summary tiles total) and share of total open
+    // risk. No concentration verdicts. ctx = { picks, members, taxonomy, radar } (each may be null).
+    // posExposureLookup(ticker, ctx): { industry, sector } — the picks row's Industry/Sector if the
+    // ticker is in picks, else the industry_members.json reverse lookup; sector from the picks row
+    // else the taxonomy map. Anything unresolved is null.
+    function posExposureLookup(ticker, ctx) {
+      let industry = null, sector = null;
+      const T = String(ticker || '').toUpperCase();
+      const row = ((ctx && ctx.picks) || []).find(x => String(x.Ticker || x.ticker || '').toUpperCase() === T);
+      if (row) { industry = row.Industry || row.group || null; sector = row.Sector || null; }
+      const members = ctx && ctx.members;
+      if (!industry && members) {
+        for (const [ind, ts] of Object.entries(members)) {
+          if (Array.isArray(ts) && ts.includes(T)) { industry = ind; break; }
+        }
+      }
+      const tax = ctx && ctx.taxonomy;
+      if (!sector && industry && tax) {
+        for (const [sec, inds] of Object.entries(tax)) {
+          if (Array.isArray(inds) && inds.includes(industry)) { sector = sec; break; }
+        }
+      }
+      return { industry, sector };
+    }
+
+    // posExposureModel(liveRows, ctx): open/managing rows only (closing/closed are skipped).
+    // value = last_close × remaining_qty, falling back to entry_price when there is no last close.
+    // openRisk = posDerive(p).openRisk (null when unpriced; unpriced rows add 0 to the totals).
+    // Groups sorted by value desc; an industry shared by 2+ positions has shared = true.
+    function posExposureModel(liveRows, ctx) {
+      const rows = (liveRows || []).filter(p => p && (p.state === 'open' || p.state === 'managing' || p.state == null));
+      const positions = rows.map(p => {
+        const d = posDerive(p);
+        const px = d.hasLast ? d.last : d.entry;
+        const value = (isFinite(px) && isFinite(d.qty)) ? px * d.qty : 0;
+        const risk = isFinite(d.openRisk) ? d.openRisk : null;
+        const lk = posExposureLookup(p.ticker, ctx);
+        let rs = null;
+        try {
+          const n = ctx && ctx.radar && ctx.radar.names ? radarName(ctx.radar, p.ticker) : null;
+          if (n && isFinite(n.rs)) rs = n.rs;
+        } catch { /* optional */ }
+        return { trade_id: p.trade_id, ticker: p.ticker, value, openRisk: risk,
+                 industry: lk.industry || 'Unknown', sector: lk.sector || 'Unknown', rs,
+                 priced: d.hasLast };
+      });
+      const book = positions.reduce((s, x) => s + x.value, 0);
+      const risk = positions.reduce((s, x) => s + (x.openRisk || 0), 0);
+      positions.forEach(x => {
+        x.pctBook = book > 0 ? x.value / book * 100 : 0;
+        x.riskShare = (risk > 0 && x.openRisk != null) ? x.openRisk / risk * 100 : null;
+      });
+      positions.sort((a, b) => b.value - a.value);
+      const group = (key) => {
+        const m = new Map();
+        for (const x of positions) {
+          const g = m.get(x[key]) || { name: x[key], count: 0, value: 0, openRisk: 0, tickers: [] };
+          g.count++; g.value += x.value; g.openRisk += x.openRisk || 0; g.tickers.push(x.ticker);
+          m.set(x[key], g);
+        }
+        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2,
+          pctBook: book > 0 ? g.value / book * 100 : 0,
+          riskShare: risk > 0 ? g.openRisk / risk * 100 : null }))
+          .sort((a, b) => b.value - a.value);
+      };
+      return { n: positions.length, book, openRisk: risk, positions,
+               bySector: group('sector'), byIndustry: group('industry') };
+    }
+
     // posStopsText(rows): plain-text list of every live position's current stop, for pasting
     // into a note or checking against the broker's resting orders. One line per position.
     function posStopsText(rows) {
@@ -17324,6 +17397,79 @@
         </div>`;
     }
 
+    // POS-EXPOSURE: the collapsible panel. Closed by default (state.posExposureOpen, session-only).
+    // Plain slate bars, no good/bad colour, no advice wording: "3 in Semiconductors" is the whole flag.
+    function posExposureHtml(m) {
+      if (!m || !m.n) return '';
+      const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + '%';
+      const bar = v => `<div class="h-1.5 rounded bg-slate-700/60 overflow-hidden"><div class="h-full bg-slate-400" style="width:${Math.max(0, Math.min(100, v || 0)).toFixed(1)}%"></div></div>`;
+      const roster = m.positions.map(x => `
+        <div class="pos-exp-row py-1" data-ticker="${escapeHtml(x.ticker || '')}">
+          <div class="flex items-baseline justify-between gap-2 text-xs">
+            <span class="text-slate-100 font-bold tracking-wide">${escapeHtml(x.ticker || '')}${x.rs != null ? ` <span class="text-[10px] font-normal text-slate-500">RS ${Math.round(x.rs)}</span>` : ''}</span>
+            <span class="text-slate-300 tabular-nums">${fmtUsd(x.value)} · ${pct(x.pctBook)} <span class="text-slate-500">· risk ${x.openRisk != null ? fmtUsd(x.openRisk) : '—'}${x.riskShare != null ? ` (${pct(x.riskShare)})` : ''}</span></span>
+          </div>
+          ${bar(x.pctBook)}
+          <div class="text-[10px] text-slate-500 truncate">${escapeHtml(x.industry)} · ${escapeHtml(x.sector)}</div>
+        </div>`).join('');
+      const groups = (title, list, cls) => `
+        <div class="${cls} mt-3">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}</div>
+          ${list.map(g => `
+            <div class="py-1" data-group="${escapeHtml(g.name)}">
+              <div class="flex items-baseline justify-between gap-2 text-xs">
+                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(g.name)}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
+                <span class="text-slate-300 tabular-nums shrink-0">${fmtUsd(g.value)} · ${pct(g.pctBook)} <span class="text-slate-500">· risk ${pct(g.riskShare)}</span></span>
+              </div>
+              ${bar(g.pctBook)}
+            </div>`).join('')}
+        </div>`;
+      return `
+        <div id="pos-exposure-body" class="pos-exp-body">
+          <div class="text-[11px] text-slate-400 tabular-nums mb-1">${m.n} position${m.n === 1 ? '' : 's'} · book ${fmtUsd(m.book)} · open risk ${fmtUsd(m.openRisk)}</div>
+          ${roster}
+          ${groups('By sector', m.bySector, 'pos-exp-sectors')}
+          ${groups('By industry', m.byIndustry, 'pos-exp-industries')}
+        </div>`;
+    }
+
+    // POS-EXPOSURE wiring: the details wrapper + lazy load. _posExposureRows is the live rows of
+    // the last renderPositions(); the panel re-renders alone once taxonomy / members / radar land.
+    let _posExposureRows = [];
+    function posExposureCtx() {
+      return { picks: state.picksData || [], members: state.membersData || null,
+               taxonomy: state.taxonomy || null, radar: state.radarData || null };
+    }
+    function posExposureWrapHtml(liveRows) {
+      _posExposureRows = liveRows || [];
+      if (!_posExposureRows.length) return '';
+      const m = posExposureModel(_posExposureRows, posExposureCtx());
+      if (!m.n) return '';
+      return `
+        <details class="pos-exposure bg-slate-800/50 border border-slate-700/60 rounded-lg px-3 py-2 mb-2" ${state.posExposureOpen ? 'open' : ''}
+                 ontoggle="posExposureToggle(this)">
+          <summary class="cursor-pointer text-xs font-semibold text-slate-200">Exposure <span class="font-normal text-slate-500">· ${m.n} open</span></summary>
+          ${posExposureHtml(m)}
+        </details>`;
+    }
+    function posExposureRefresh() {
+      const body = document.getElementById('pos-exposure-body');
+      if (!body) return;
+      body.outerHTML = posExposureHtml(posExposureModel(_posExposureRows, posExposureCtx()));
+    }
+    function posExposureLoad() {
+      const jobs = [
+        state.taxonomy === null ? loadTaxonomy() : null,
+        state.membersData === null ? loadIndustryMembers() : null,
+        state.radarData === null ? loadRadar() : null,
+      ].filter(Boolean);
+      if (jobs.length) Promise.allSettled(jobs).then(() => { if (state.posExposureOpen) posExposureRefresh(); });
+    }
+    window.posExposureToggle = function (el) {
+      state.posExposureOpen = !!(el && el.open);
+      if (state.posExposureOpen) posExposureLoad();
+    };
+
     // POS-HUB: the broker to-do. Pending stop moves (each with its own ✓ Updated) first; when
     // none, one calm line. "Copy stops" copies every live stop as text (posStopsText).
     function posTodoHtml(m) {
@@ -17518,7 +17664,8 @@
       const advisoryBand = advisoryBandHtml(state.precloseData);
       // POS-HUB: totals + the broker to-do sit right under the header.
       const sumModel = posSummaryModel(liveRows);
-      const hub = posSummaryHtml(sumModel) + posTodoHtml(sumModel);
+      const hub = posSummaryHtml(sumModel) + posExposureWrapHtml(liveRows) + posTodoHtml(sumModel);
+      if (state.posExposureOpen && liveRows.length) posExposureLoad();   // POS-EXPOSURE: no-op once loaded
       // CHART-FLIP-MORE: flip the open positions (closing first, then the cards) with entry + stop drawn.
       const posFlipBtn = chartFlipDeckButton('positions', [...closingRows, ...liveRows].map(posFlipItem), 'Positions');
       const posFlip = posFlipBtn ? `<div class="flex items-center gap-2 mb-2">${posFlipBtn}</div>` : '';
