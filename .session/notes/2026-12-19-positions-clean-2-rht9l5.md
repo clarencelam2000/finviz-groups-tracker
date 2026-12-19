@@ -13,3 +13,7 @@
 **Verification:** 49 Positions/manual/watchlist + preclose/pos_hub/vs_spy + guide/repo-guard tests pass locally (headless shell symlink 1259→1243). Phone-size screenshot checked.
 
 **Next:** POS-SIGNOUT-ALL (tabled), POS-HUB-2 remainder; idea: show RS rating / TT score chip on cards from radar data (not started).
+
+### Update — POS-CLEAN-2 merged (#603); POS-FACTS PR
+- #603 merged after a Sonnet reviewer pass (no bugs; stale docs fixed). Release had to become 2026.12.19.1: pr-guards wants a newer version even when folding into a same-day entry.
+- POS-FACTS: each live card gets one slate line from `radar_recent.json`: RS rating · TT n/8 · % below 52w high · close vs 21EMA in ATRs (`posFactsModel`/`posFactsHtml`). Lazy `loadRadar()` in `renderPositions`. Tests stub `radar_recent.json` 404 in manual_entry/preclose/watchlist/positions base routes. Release 2026.12.19.2, CACHE v190.

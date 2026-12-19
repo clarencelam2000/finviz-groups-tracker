@@ -80,6 +80,7 @@ def _base_routes(page):
     # Unstubbed, that live fetch could land mid page.fill() in CI and swallow the typed value
     # (the new input isn't focused), so answer it at once: no radar data, no late re-render.
     page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))
+    page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))  # POS-FACTS lazy load
 
 
 def _mock_worker(page, login_ok=True, positions_rows=None, capture=None,
@@ -1063,4 +1064,48 @@ def test_closed_section_empty_history_shows_muted_line(server):
 
         html = page.inner_html("#positions-content")
         assert "No closed trades in the last ~3 months." in html
+        browser.close()
+
+
+# POS-FACTS (2026-12-19): each live card shows one line of radar facts for the stock.
+_RADAR_MINI = {
+    "schema": 6, "dates": ["2026-08-17", "2026-08-18"], "baskets": {},
+    "name_fields": ["rs", "tt", "h52", "c", "atr", "e21"],
+    "names": {"EOG": [91, 7, -3.4, 148.0, 2.0, 145.0]},
+}
+
+
+def test_pos_facts_line(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        page.route("**/radar_recent.json",
+                   lambda r: r.fulfill(body=json.dumps(_RADAR_MINI), content_type="application/json"))
+        _mock_worker(page, positions_rows=[_pos_row(last_close=148.70)])
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "RS 91")
+        html = page.inner_html("#positions-content")
+        assert "TT 7/8" in html
+        assert "3.4% below 52w high" in html
+        assert "+1.5 ATR vs 21EMA" in html  # (148 − 145) ÷ 2
+        assert html.count("pos-facts") == 1
+        browser.close()
+
+
+def test_pos_facts_absent_without_radar(server):
+    # Default stub answers radar_recent.json 404 → no facts line, card still renders.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[_pos_row(last_close=148.70)])
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "EOG")
+        page.wait_for_timeout(300)
+        assert "pos-facts" not in page.inner_html("#positions-content")
         browser.close()
