@@ -1,0 +1,15 @@
+## 2026-12-19 — Positions POS-CLEAN-2: one entry row, lock chip
+
+**Status:** PR open. Safe to close once merged.
+
+**What landed**
+- `posHeaderHtml()`: one row, ＋ Log a trade (primary) · ＋ Watch · Sign out, now shown in loading, error, empty and loaded states (before, the loading/error states had no header).
+- `manualEntryHtml()` / `watchAddHtml()` return '' when closed: the dashed "Log a position manually" / "Add to watchlist" buttons are gone.
+- `.pos-lock` is a one-line pill; the separate "lock pending" badge folded into the chip text.
+- Empty state copy points at ＋ Log a trade.
+- Earnings-null bug: already fixed and live from #602 (`Number.isFinite`, field removed from Log a trade); checked live index.html.
+- Tests updated (manual entry / watchlist click the header buttons). Release 2026.12.19 bullet folded, CACHE v189.
+
+**Verification:** 49 Positions/manual/watchlist + preclose/pos_hub/vs_spy + guide/repo-guard tests pass locally (headless shell symlink 1259→1243). Phone-size screenshot checked.
+
+**Next:** POS-SIGNOUT-ALL (tabled), POS-HUB-2 remainder; idea: show RS rating / TT score chip on cards from radar data (not started).

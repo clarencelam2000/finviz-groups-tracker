@@ -598,7 +598,7 @@ zero. See `planning/ws5-7-positions-managing-card.md` §2 for the formula table.
 
 - **Hero (collapsed card), priority order:** no `last_close` yet → neutral "Planned risk $X ·
   first read tonight" (US-7, null-safe, never NaN/fake $0); `current_stop >= entry_price` → 🔒
-  Risk-free (locked `+$L` once acked, an amber "lock pending" chip + conditional copy until
+  Risk-free (locked `+$L` once acked, an amber pill reading "once you raise your stop" (POS-CLEAN-2: one pill, no separate badge) until
   then, plain 🔒 alone at exact breakeven); else → P&L hero (`±$unrealized`, colored) + "Open
   risk $O ($/sh) to stop" subline. `closing` never reaches this hero — see the confirmation
   strip below.
@@ -753,8 +753,9 @@ message in that case.
 
 ### Manual entry: "log a position on any ticker" (WS5 §8a)
 
-Signed-in Positions tab renders a collapsed-by-default expander ("＋ Log a position manually") above
-the "Open positions" header (`manualEntryHtml()`, called from `renderPositions()` in every signed-in
+Signed-in Positions tab opens the form from the header's "＋ Log a trade" button (POS-CLEAN-2,
+2026-12-19: `posHeaderHtml()` = Log a trade · ＋ Watch · Sign out; the form renders below it;
+the old dashed "Log a position manually" / "Add to watchlist" buttons are gone) (`manualEntryHtml()`, called from `renderPositions()` in every signed-in
 branch — loading/error/empty/loaded — so it's always reachable regardless of fetch state). Expanded
 form mirrors the ws4Ticket markup vocabulary (slate-900/slate-800 insets, sky-500 buttons, segmented
 toggles) and freeze-confirms exactly like the Morning "I took it" flow (`manualConfirmHtml()` mirrors

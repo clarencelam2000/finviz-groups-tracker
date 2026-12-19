@@ -499,7 +499,7 @@ def test_risk_free_locked_pending_ack(server):
         html = page.inner_html("#positions-content")
         assert "Risk-free" in html
         assert "once you raise your stop" in html
-        assert "lock pending" in html
+        # POS-CLEAN-2: the separate "lock pending" pill folded into the chip text above.
         assert "Stop raised" in html and "142.78" in html and "142.90" in html
         assert "✓ Updated" in html
         assert "-$" not in html and "−$" not in html, "no card may render negative risk"

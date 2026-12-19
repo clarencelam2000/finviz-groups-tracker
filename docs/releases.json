@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.19",
+  "current": "2026.12.19.1",
   "releases": [
     {
-      "version": "2026.12.19",
+      "version": "2026.12.19.1",
       "date": "2026-12-19",
       "title": "Cleaner Positions cards, charts open, record by setup",
       "tag": "improvement",
@@ -10,7 +10,7 @@
       "notes": [
         "Positions: each card leads with P&L in $ and R, then Entry / Stop / Last / Shares in one row.",
         "Positions: a thin line shows where the price sits between your stop, entry, +1R and +2R.",
-        "Positions: charts open by default; trim, 20MA caution and earnings are small chips, not banners.",
+        "Positions: charts open by default; trim, 20MA, earnings and risk-free are small chips. One ＋ Log a trade / ＋ Watch row up top.",
         "Positions: no more \"Earnings in null days\". The earnings field is gone from Log a trade; the nightly Finviz read fills it.",
         "Positions: your record adds a By setup · by month table (trades, win rate, avg and total R).",
         "Today: a failed data load no longer breaks Refresh until you reload the app."

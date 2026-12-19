@@ -306,9 +306,9 @@ def test_add_to_watchlist_flow_posts_correct_payload(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_selector("text=＋ Add to watchlist")
+        page.wait_for_selector("button.pos-watch-btn")
 
-        page.locator("text=＋ Add to watchlist").dispatch_event("click")
+        page.locator("button.pos-watch-btn").dispatch_event("click")
         page.wait_for_selector("#watch-ticker")
 
         page.fill("#watch-ticker", "msft")
