@@ -9,7 +9,8 @@ import pytest
 
 HTML = Path(__file__).resolve().parent.parent / "docs" / "index.html"
 FUNCS = ["posDerive", "posSummaryModel", "posStopsText", "posClosedOutcome",
-         "posRecordStats", "posEquityCurve", "posTokenAgeDays"]
+         "posRecordStats", "posEquityCurve", "posTokenAgeDays",
+         "posOpenR", "posLadderModel", "posSetupLabel", "posRecordGroups"]
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
@@ -21,7 +22,7 @@ for (const n of names) {
   const j = src.indexOf('\n    }\n', i);
   code += src.slice(i, j + 7) + '\n';
 }
-const fn = eval(code + ';' + call);
+const fn = eval('const LADDER_LABEL_GAP_PCT = 9;' + code + ';' + call);
 console.log(JSON.stringify(fn(...args)));
 """
 
@@ -90,3 +91,31 @@ def test_token_age_days():
     payload = base64.urlsafe_b64encode(json.dumps({"uid": "owner", "iat": 1_000_000}).encode()).decode().rstrip("=")
     assert _js("posTokenAgeDays", payload + ".sig", (1_000_000 + 2 * 86400) * 1000) == pytest.approx(2)
     assert _js("posTokenAgeDays", "garbage", 0) is None
+
+
+# POS-CLEAN / POS-LADDER / POS-RECORD-SPLIT (2026-12-19)
+def test_open_r_and_ladder():
+    d = {"entry": 10, "oneR": 1, "last": 12, "curStop": 9, "hasLast": True}
+    assert _js("posOpenR", d) == pytest.approx(2.0)
+    assert _js("posOpenR", {**d, "hasLast": False}) is None  # NaN → null
+    m = _js("posLadderModel", d)
+    by = {x["k"]: x for x in m["marks"]}
+    assert by["stop"]["pct"] == pytest.approx(0) and by["2R"]["pct"] == pytest.approx(100)
+    assert m["last"] == pytest.approx(100) and m["up"] is True
+    # stop right under entry: the second label is hidden, both ticks stay
+    tight = _js("posLadderModel", {**d, "curStop": 9.98, "last": 10.0})
+    assert sum(1 for x in tight["marks"] if x["label"]) < 4
+    assert _js("posLadderModel", {**d, "hasLast": False}) is None
+
+
+def test_record_groups_by_setup_and_month():
+    base = {"entry_price": 10, "initial_stop": 9, "initial_qty": 10, "remaining_qty": 10}
+    xs = [{**base, "ticker": "A", "exit_price": 12, "closed_at": "2026-11-03T21:00:00Z", "meta": {"source": "picks", "list_category": "top_rs"}},
+          {**base, "ticker": "B", "exit_price": 9, "closed_at": "2026-12-03T21:00:00Z", "meta": "{\"source\":\"manual\"}"},
+          {**base, "ticker": "C", "exit_price": 11, "closed_at": "2026-12-05T21:00:00Z", "meta": {"source": "picks"}}]
+    setup = {g["key"]: g for g in _js("posRecordGroups", xs, "setup")}
+    assert set(setup) == {"Top RS", "Manual", "Picks"}
+    assert setup["Top RS"]["totalR"] == pytest.approx(2.0)
+    months = _js("posRecordGroups", xs, "month")
+    assert [g["key"] for g in months] == ["2026-12", "2026-11"]
+    assert months[0]["n"] == 2 and months[0]["totalR"] == pytest.approx(0.0)

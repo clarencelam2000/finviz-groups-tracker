@@ -67,7 +67,11 @@
     .chart-toggle-bar:hover, .chart-toggle-bar:active { background: rgb(71 85 105 / 0.7); }
     .chart-toggle-chev { display: inline-block; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .2s ease; }
     .chart-toggle-wrap[data-open="true"] .chart-toggle-chev { transform: rotate(-135deg); }
-  </style>
+      /* POS-CLEAN: lighter chart toggle on Positions cards (chart is open by default) */
+    .pos-card .chart-toggle-bar { padding-top:.3rem; padding-bottom:.3rem; background:transparent; font-size:11px; }
+    /* POS-CLEAN: small status chips on Positions cards (replace full-width banners) */
+    .pos-chip { display:inline-flex; align-items:center; gap:.25rem; font-size:11px; font-weight:600; line-height:1.2; border-radius:9999px; padding:.2rem .55rem; }
+</style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
 
@@ -1017,7 +1021,7 @@
       picksExpanded: new Set(), // stable "ticker_category" keys of currently-expanded Picks rows; survives re-renders within a session, cleared on full page reload
       picksChartOpen: new Set(), // stable "ticker_category" keys with the TradingView chart panel open; survives re-renders, same lifecycle as picksExpanded
       morningChartOpen: new Set(), // tickers with the TradingView chart panel open on the Morning tab; same lifecycle as picksChartOpen (morning rows are one-per-ticker, so ticker alone is a stable key)
-      posChartOpen: new Set(), // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
+      posChartClosed: new Set(), // POS-CLEAN (2026-12-19): charts open by default; this holds trade_ids the owner closed. Was posChartOpen. // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
       provenanceData: null,
       latestAiDate: null,
       latestSnapshotDate: null,
@@ -3408,16 +3412,27 @@
     }
 
     function showError(msg) {
-      ['today-cards', 'movers-content', 'movers-placeholder', 'momentum-list', 'strength-list', 'ai-content'].forEach(id => {
+      // ERR-RECOVER (2026-12-19): clear the LIST containers only. 'movers-content' and
+      // 'movers-placeholder' hold static children (gainers-list, losers-list, the placeholder
+      // copy); wiping them made the next Refresh throw "Cannot set properties of null" and
+      // stay broken until a reload. The Movers error goes in gainers-list instead.
+      ['today-cards', 'gainers-list', 'losers-list', 'momentum-list', 'strength-list', 'ai-content'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.innerHTML = '';
       });
+      if (state.tab === 'movers') {
+        const mc = document.getElementById('movers-content'), ph = document.getElementById('movers-placeholder');
+        if (mc) mc.classList.remove('hidden');
+        if (ph) ph.classList.add('hidden');
+      }
       const targetId = state.tab === 'today' ? 'today-cards'
-        : state.tab === 'movers' ? 'movers-content'
+        : state.tab === 'movers' ? 'gainers-list'
         : state.tab === 'strength' ? (state.strengthView === 'map' ? 'strength-map' : 'strength-list')
         : state.tab === 'ai' ? 'ai-content'
         : 'momentum-list';
-      document.getElementById(targetId).innerHTML = `
+      const target = document.getElementById(targetId);
+      if (!target) return;
+      target.innerHTML = `
         <div class="rounded-xl p-5 bg-red-900/30 border border-red-700/50 text-center">
           <p class="text-red-300 text-sm mb-3">${msg}</p>
           <button onclick="window.__refresh()"
@@ -14662,12 +14677,13 @@
       const shareBtn = document.getElementById('ai-share-btn');
       if (shareBtn && on) shareBtn.disabled = true;
       if (on) {
-        document.getElementById('today-cards').innerHTML = skeleton(5);
-        document.getElementById('gainers-list').innerHTML = skeleton(3);
-        document.getElementById('losers-list').innerHTML  = skeleton(3);
-        document.getElementById('momentum-list').innerHTML = skeleton(5);
-        document.getElementById('strength-list').innerHTML = skeleton(5);
-        document.getElementById('ai-content').innerHTML = skeleton(3);
+        // ERR-RECOVER (2026-12-19): null-guarded, so a missing container can't throw and
+        // leave the app stuck on a spinner.
+        [['today-cards', 5], ['gainers-list', 3], ['losers-list', 3], ['momentum-list', 5],
+         ['strength-list', 5], ['ai-content', 3]].forEach(([id, n]) => {
+          const el = document.getElementById(id);
+          if (el) el.innerHTML = skeleton(n);
+        });
       }
     }
 
@@ -16185,6 +16201,57 @@
       };
     }
 
+    // POS-RECORD-SPLIT (2026-12-19): the record split by where the trade came from and by the
+    // month it closed. Setup: meta.list_category 'top_rs' → Top RS; meta.source 'picks' →
+    // Picks; else Manual. Returns [{key, ...posRecordStats}] sorted by key (months newest first).
+    function posSetupLabel(p) {
+      let m = p && p.meta;
+      if (typeof m === 'string') { try { m = JSON.parse(m); } catch (e) { m = null; } }
+      m = m || {};
+      if (m.list_category === 'top_rs') return 'Top RS';
+      if ((m.source || p.source) === 'picks') return 'Picks';
+      return 'Manual';
+    }
+    function posRecordGroups(closed, by) {
+      const keyOf = by === 'month' ? (p => String(p.closed_at || '').slice(0, 7)) : posSetupLabel;
+      const groups = new Map();
+      for (const p of closed || []) {
+        const k = keyOf(p);
+        if (!k) continue;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(p);
+      }
+      const out = [...groups.entries()].map(([key, xs]) => ({ key, ...posRecordStats(xs) }));
+      out.sort((a, b) => by === 'month' ? (a.key < b.key ? 1 : -1) : (a.key < b.key ? -1 : 1));
+      return out;
+    }
+    function posRecordGroupsHtml(closed) {
+      const r1 = v => isFinite(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R` : '—';
+      const tone = v => !isFinite(v) ? 'text-slate-400' : (v >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const fmtMonth = k => { const [y, m] = k.split('-'); const d = new Date(+y, +m - 1, 1); return isNaN(d) ? k : d.toLocaleString('en-US', { month: 'short', year: '2-digit' }); };
+      const table = (title, rows, label) => !rows.length ? '' : `
+        <div class="mt-2">
+          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}</div>
+          <table class="w-full text-[11px] tabular-nums">
+            <thead><tr class="text-slate-500"><th class="text-left font-normal"></th><th class="text-right font-normal">Trades</th><th class="text-right font-normal">Win</th><th class="text-right font-normal">Avg R</th><th class="text-right font-normal">Total R</th></tr></thead>
+            <tbody>${rows.map(g => `<tr class="border-t border-slate-800">
+              <td class="py-0.5 text-slate-300">${escapeHtml(label(g.key))}</td>
+              <td class="text-right text-slate-300">${g.n}</td>
+              <td class="text-right text-slate-300">${isFinite(g.winRate) ? Math.round(g.winRate) + '%' : '—'}</td>
+              <td class="text-right ${tone(g.avgR)}">${r1(g.avgR)}</td>
+              <td class="text-right ${tone(g.totalR)}">${r1(g.totalR)}</td></tr>`).join('')}</tbody>
+          </table>
+        </div>`;
+      const bySetup = posRecordGroups(closed, 'setup'), byMonth = posRecordGroups(closed, 'month');
+      if (!bySetup.length && !byMonth.length) return '';
+      return `
+        <details class="pos-record-split mt-2">
+          <summary class="text-[11px] text-sky-400 cursor-pointer select-none">By setup · by month</summary>
+          ${table('By setup', bySetup, k => k)}
+          ${table('By month closed', byMonth, fmtMonth)}
+        </details>`;
+    }
+
     // CHART-FLIP-MORE: one position → a flipper item: entry + current stop lines, the trade's numbers.
     function posFlipItem(p) {
       const d = posDerive(p);
@@ -16265,6 +16332,63 @@
     // 'closing' never reaches this function — WS5-4a hoists closing positions out of the card
     // list entirely into the confirmation strip (posConfirmStripHtml/posStripItemHtml), which
     // has its own reason/modeled-fill/R rendering; see docs/CLAUDE.md § Positions tab.
+    // POS-CLEAN (2026-12-19): open P&L in R = (last − entry) ÷ the planned per-share 1R.
+    function posOpenR(d) {
+      return (d && d.hasLast && d.oneR > 0 && isFinite(d.entry)) ? (d.last - d.entry) / d.oneR : NaN;
+    }
+    function posRChipHtml(d) {
+      const r = posOpenR(d);
+      if (!isFinite(r)) return '';
+      const cls = r >= 0 ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30' : 'text-red-300 bg-red-500/10 border-red-500/30';
+      return `<span class="pos-r text-xs font-bold tabular-nums border rounded-full px-2 py-0.5 ${cls}">${r >= 0 ? '+' : '−'}${Math.abs(r).toFixed(1)}R</span>`;
+    }
+    // POS-CLEAN: the three numbers you place orders from, in one row.
+    function posLevelsHtml(d) {
+      const cell = (label, v, cls) => `<div class="min-w-0"><div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div><div class="text-sm font-semibold tabular-nums ${cls || 'text-slate-100'}">${v}</div></div>`;
+      const px = v => isFinite(v) ? v.toFixed(2) : '—';
+      return `
+        <div class="pos-levels grid grid-cols-4 gap-2 mt-2.5 bg-slate-900/50 rounded-lg px-2.5 py-2">
+          ${cell('Entry', px(d.entry))}
+          ${cell('Stop', px(d.curStop), d.riskFree ? 'text-emerald-300' : 'text-red-300')}
+          ${cell('Last', px(d.last))}
+          ${cell('Shares', isFinite(d.qty) ? String(Math.round(d.qty)) : '—')}
+        </div>${posLadderHtml(d)}`;
+    }
+    // POS-LADDER (2026-12-19): where the last price sits on the stop → entry → +1R → +2R line.
+    // Facts only (positions of real levels), no advice. Pure: returns '' without a last price.
+    const LADDER_LABEL_GAP_PCT = 9; // display-only: min % of bar width between two ladder labels
+    function posLadderModel(d) {
+      if (!d || !d.hasLast || !(d.oneR > 0) || !isFinite(d.entry) || !isFinite(d.curStop)) return null;
+      const marks = [{ k: 'stop', v: d.curStop }, { k: 'entry', v: d.entry },
+                     { k: '1R', v: d.entry + d.oneR }, { k: '2R', v: d.entry + 2 * d.oneR }];
+      const lo = Math.min(d.curStop, d.last, d.entry - d.oneR), hi = Math.max(d.entry + 2 * d.oneR, d.last);
+      const span = hi - lo || 1, pct = v => Math.max(0, Math.min(100, (v - lo) / span * 100));
+      // A label within LADDER_LABEL_GAP_PCT of the previous shown label is hidden (tick stays).
+      let prev = -Infinity;
+      const out = marks.map(m => ({ ...m, pct: pct(m.v) })).sort((a, b) => a.pct - b.pct).map(m => {
+        const show = m.pct - prev >= LADDER_LABEL_GAP_PCT;
+        if (show) prev = m.pct;
+        return { ...m, label: show };
+      });
+      return { marks: out, last: pct(d.last), up: d.last >= d.entry };
+    }
+    function posLadderHtml(d) {
+      const m = posLadderModel(d);
+      if (!m) return '';
+      const stopPct = m.marks.find(x => x.k === 'stop').pct, entryPct = m.marks.find(x => x.k === 'entry').pct;
+      const fillL = Math.min(entryPct, m.last), fillW = Math.abs(m.last - entryPct);
+      const tick = mk => `<div class="absolute top-0 h-2 w-px ${mk.k === 'stop' ? 'bg-red-400' : mk.k === 'entry' ? 'bg-slate-200' : 'bg-slate-500'}" style="left:${mk.pct.toFixed(1)}%"></div>
+        ${mk.label ? '' : '<!--'}<div class="absolute top-2.5 -translate-x-1/2 text-[9px] ${mk.k === 'stop' ? 'text-red-300' : 'text-slate-500'}" style="left:${mk.pct.toFixed(1)}%">${mk.k}</div>${mk.label ? '' : '-->'}`;
+      return `
+        <div class="pos-ladder relative h-6 mt-2 mx-1" aria-label="Last price between stop and +2R">
+          <div class="absolute top-[3px] left-0 right-0 h-0.5 bg-slate-700 rounded"></div>
+          <div class="absolute top-[3px] h-0.5 bg-red-500/40" style="left:0;width:${stopPct.toFixed(1)}%"></div>
+          <div class="absolute top-[2px] h-1 rounded ${m.up ? 'bg-emerald-400/70' : 'bg-red-400/70'}" style="left:${fillL.toFixed(1)}%;width:${fillW.toFixed(1)}%"></div>
+          ${m.marks.map(tick).join('')}
+          <div class="absolute top-0 w-2 h-2 -translate-x-1/2 rounded-full ring-2 ring-slate-900 ${m.up ? 'bg-emerald-400' : 'bg-red-400'}" style="left:${m.last.toFixed(1)}%" title="Last"></div>
+        </div>`;
+    }
+
     function posHeroHtml(p, d) {
       if (!d.hasLast) {
         return `
@@ -16287,14 +16411,17 @@
         } else {
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free</span>`;
         }
-        return `<div class="pos-hero mt-3">${lockLine}${unrealizedRow}</div>`;
+        return `<div class="pos-hero mt-3">${lockLine}${unrealizedRow.replace('</div>', ' ' + posRChipHtml(d) + '</div>')}</div>`;
       }
 
       const perShareOpenRisk = (isFinite(d.last) && isFinite(d.curStop)) ? Math.max(d.last - d.curStop, 0) : NaN;
       return `
         <div class="pos-hero mt-3">
-          <div class="text-[19px] font-bold ${unrealizedCls} tabular-nums">${fmtSigned(d.unrealized)} unrealized</div>
-          <div class="text-xs text-slate-400 mt-1 tabular-nums">Open risk ${fmtUsd(d.openRisk)} (${fmtPerSh(perShareOpenRisk)}/sh) to stop</div>
+          <div class="flex items-baseline gap-2 flex-wrap">
+            <span class="text-[22px] leading-tight font-bold ${unrealizedCls} tabular-nums">${fmtSigned(d.unrealized)} unrealized</span>
+            ${posRChipHtml(d)}
+          </div>
+          <div class="text-xs text-slate-400 mt-0.5 tabular-nums">Open risk ${fmtUsd(d.openRisk)} (${fmtPerSh(perShareOpenRisk)}/sh) to stop</div>
         </div>`;
     }
 
@@ -16382,32 +16509,26 @@
         if (trimEvent && trimEvent.payload) {
           const atAtr = trimEvent.payload.at_atr;
           const trimDate = posFmtDate(trimEvent.trade_date);
-          html += `<div class="mt-2.5 bg-sky-950/70 border border-sky-700 rounded-lg px-2.5 py-2 text-xs text-sky-300">
-            ✂ Trimmed ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held
-          </div>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         } else {
-          html += `<div class="mt-2.5 bg-sky-950/70 border border-sky-700 rounded-lg px-2.5 py-2 text-xs text-sky-300">
-            ✂ Trimmed ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held
-          </div>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         }
       }
       if (p.caution_flag >= 1) {
-        html += `<div class="mt-2.5 bg-amber-500/10 border border-amber-500/40 rounded-lg px-2.5 py-2 text-xs text-amber-400 font-semibold">
-          ⚠ ${p.caution_flag} of 2 closes below the 20MA — exits on the next close below
-        </div>`;
+        html += `<span class="pos-chip bg-amber-500/10 border border-amber-500/40 text-amber-400">⚠ ${p.caution_flag} of 2 closes below the 20MA — exits on the next close below</span>`;
       }
-      if (isFinite(p.days_to_earnings) && p.days_to_earnings >= 0 && p.days_to_earnings <= EARNINGS_CAUTION_DAYS) {
-        const dte = p.days_to_earnings;
+      // POS-CLEAN: Number.isFinite, not isFinite — isFinite(null) is true (null → 0), which
+      // showed "Earnings in null days" on every trade logged without the optional field.
+      const dte = (p.days_to_earnings === null || p.days_to_earnings === undefined || p.days_to_earnings === '') ? NaN : Number(p.days_to_earnings);
+      if (Number.isFinite(dte) && dte >= 0 && dte <= EARNINGS_CAUTION_DAYS) {
         const when = dte === 0 ? 'today' : dte === 1 ? 'tomorrow' : `in ${dte} days`;
         const imminent = dte <= EARNINGS_IMMINENT_DAYS;
         const cls = imminent
           ? 'bg-red-500/10 border-red-500/40 text-red-400'
           : 'bg-amber-500/10 border-amber-500/40 text-amber-400';
-        html += `<div class="mt-2.5 ${cls} border rounded-lg px-2.5 py-2 text-xs font-semibold">
-          📅 Earnings ${when} — flag only; the engine never auto-exits on earnings
-        </div>`;
+        html += `<span class="pos-chip ${cls} border" title="Flag only; the engine never exits on earnings">📅 Earnings ${when}</span>`;
       }
-      return html;
+      return html ? `<div class="pos-chips flex flex-wrap gap-1.5 mt-2">${html}</div>` : '';
     }
 
     // ── Details ▾ (Task 4, spec §2/§3 — same full row set on every card) ───────────────
@@ -16461,7 +16582,13 @@
 
         // RS-SINCE-ENTRY: the stock vs SPY since the entry date. SPY's bars load once (worker /bars).
         const spyE = _barsCache.SPY;
-        if (!spyE) loadBars('SPY').then(() => { if (state.tab === 'positions') renderPositions(); });
+        // Also wait on an in-flight load: open-by-default charts start SPY first (POS-CLEAN).
+        if (!spyE || spyE.status === 'loading') {
+          if (!state._posSpyWait) {
+            state._posSpyWait = true;
+            loadBars('SPY').then(() => { state._posSpyWait = false; if (state.tab === 'positions') renderPositions(); });
+          }
+        }
         const vs = spyE && spyE.status === 'ok' ? posVsSpy(p, spyE.bars) : null;
         if (vs) {
           const sg = x => `${x > 0 ? '+' : ''}${x.toFixed(1)}%`;
@@ -16992,9 +17119,10 @@
       return `
         <div class="pos-card bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}</span>
+            <span><span class="font-bold text-base tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}</span>
           </div>
           ${posHeroHtml(p, d)}
+          ${posLevelsHtml(d)}
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
@@ -17012,7 +17140,7 @@
     function posChartAffordance(p) {
       const tradeId = String(p.trade_id || '');
       const ticker = String(p.ticker || '');
-      const isOpen = state.posChartOpen.has(tradeId);
+      const isOpen = !state.posChartClosed.has(tradeId);
       const tradeIdJs = tradeId.replace(/'/g, "\\'");
       const tickerJs = ticker.replace(/'/g, "\\'");
       const chartId = cardChartRegister(ticker, cardChartId('pos', tradeId), posChartLevels(p));
@@ -17030,12 +17158,12 @@
     window.__togglePosChart = function (tradeId, ticker) {
       const panel = document.getElementById('pos-chart-panel-' + tradeId);
       if (!panel) return;
-      const isOpen = state.posChartOpen.has(tradeId);
+      const isOpen = !state.posChartClosed.has(tradeId);
       if (isOpen) {
-        state.posChartOpen.delete(tradeId);
+        state.posChartClosed.add(tradeId);
         panel.innerHTML = '';
       } else {
-        state.posChartOpen.add(tradeId);
+        state.posChartClosed.delete(tradeId);
         panel.innerHTML = cardChartHtml(ticker, cardChartId('pos', tradeId));
       }
       updateChartToggleFooterState('pos-chart-wrap-' + tradeId, !isOpen);
@@ -17131,7 +17259,7 @@
     };
 
     // POS-HUB: track record over the loaded closed trades (grace + history, deduped by id).
-    function posRecordHtml(st, curve) {
+    function posRecordHtml(st, curve, closedForSplit) {
       if (!st || !st.n) return '';
       const r1 = v => isFinite(v) ? `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R` : '—';
       const tone = v => !isFinite(v) ? 'text-slate-400' : (v >= 0 ? 'text-emerald-400' : 'text-red-400');
@@ -17153,6 +17281,7 @@
           </div>
           ${bw.length ? `<div class="text-[11px] text-slate-500 mt-1.5 tabular-nums">${bw.join(' · ')}</div>` : ''}
           ${posEquitySvg(curve)}
+          ${posRecordGroupsHtml(closedForSplit)}
         </div>`;
     }
 
@@ -17311,7 +17440,7 @@
           const byId = new Map();
           for (const p of [...all, ...(state.positionsData || []).filter(q => q.state === 'closed')]) byId.set(p.trade_id, p);
           const closedAll = [...byId.values()];
-          const record = posRecordHtml(posRecordStats(closedAll), posEquityCurve(closedAll));
+          const record = posRecordHtml(posRecordStats(closedAll), posEquityCurve(closedAll), closedAll);
           bodyHtml = record + (historyRows.length
             ? `<div class="space-y-2 px-3 pb-3">${historyRows.map(posClosedCardHtml).join('')}</div>`
             : `<p class="text-slate-500 text-xs text-center py-4">No closed trades in the last ~3 months.</p>`);
@@ -17513,7 +17642,15 @@
         return { ok: false, error: 'Position size rounds to 0 shares — increase risk or lower the stop distance' };
       }
 
-      const earningsNum = (m.earningsDays !== '' && m.earningsDays != null) ? Number(m.earningsDays) : null;
+      // POS-CLEAN (2026-12-19): no earnings field to fill. Taken from the picks row's Finviz
+      // "Earnings" when the ticker is in tonight's picks; otherwise null, and the nightly sweep
+      // fills it from the held-ticker Finviz quote (advance.js normalizeBar).
+      let earningsNum = null;
+      try {
+        const pr = ws4FindPicksRow(ticker);
+        const info = pr ? parseEarningsInfo(pr['Earnings']) : null;
+        if (info && info.daysUntil != null && info.daysUntil >= 0) earningsNum = info.daysUntil;
+      } catch (e) { earningsNum = null; }
       const payload = {
         ticker, entry_price: entry, initial_stop: stop, qty,
         stop_basis: 'manual',
@@ -17858,16 +17995,6 @@
                 class="bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 text-slate-100 text-xs" />
             </div>
             <div class="text-[10.5px] text-slate-500 mt-1">Backdated entries are managed forward from the next bar, not replayed.</div>
-          </div>
-
-          <div class="flex justify-between items-center text-xs">
-            <span class="text-slate-400">Earnings in <span class="text-slate-600">(optional)</span></span>
-            <span class="flex items-center gap-1">
-              <input id="manual-earningsdays" type="number" step="1" min="0" value="${escapeHtml(m.earningsDays)}"
-                oninput="manualFieldInput('earningsDays', this.value)"
-                class="bg-slate-900 border border-slate-600 rounded px-1.5 py-0.5 w-12 text-right text-slate-100 text-xs" />
-              <span class="text-slate-500">days</span>
-            </span>
           </div>
 
           <div class="text-[10.5px] text-slate-500">Stop bases (20MA/50MA) unlock after the feed lands its first bar for this ticker.</div>

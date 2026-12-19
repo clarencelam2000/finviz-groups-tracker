@@ -10,7 +10,9 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
-- **POS-HUB-2** (2026-12-18): Positions follow-ups: record broken out by source/list (picks vs top_rs vs manual) and by exit reason; journal note per trade (needs a worker field — owner yes first); push reminder when a stop move sits un-acked by 09:00 ET.
+- **POS-SIGNOUT-ALL** (2026-12-19, owner: track, table for later): sign out every device. Sliding sign-in keeps a token alive while it renews; today cutting off a lost phone means rotating `POSITIONS_SESSION_SECRET` by hand. Option: a token generation number in KV/D1 checked by `authenticate`, bumped by a `POST /auth/revoke-all`.
+- **POS-CLEAN-2** (2026-12-19): Positions top still shows the dashed "Log a position manually" + "Add to watchlist" buttons next to the header's ＋ Log a trade (duplicate entry points); risk-free hero's lock banner is still a big box. Fold them in after owner looks at POS-CLEAN.
+- **POS-HUB-2** (2026-12-18): Positions follow-ups (by source/list split done 2026-12-19, POS-RECORD-SPLIT): record by exit reason; journal note per trade (needs a worker field — owner yes first); push reminder when a stop move sits un-acked by 09:00 ET.
 - ~~**NAV-HISTORY-VIEWS**~~ — ✅ (2026-12-16, `claude/funny-noether-svppug`): `#themes/leaders`, `#picks/focus`, `#morning/watchlist`; Back steps between them. Was: carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
 - **PICKS-SOURCES-RS-CHIP** (idea) — show each pick's own RS rating (1–99) on Picks rows. Needs per-name `rs` in `radar_waves.json` (theme_radar waves payload) or a lazy `radar_recent.json` load.
@@ -769,6 +771,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **POS-CLEAN** (2026-12-19): Positions cards: P&L + R chip, Entry/Stop/Last/Shares strip, stop→entry→+1R→+2R ladder, chips for trim/caution/earnings, charts open by default; Earnings-in-null-days fix + earnings field dropped from manual log; record By setup · by month; ERR-RECOVER (failed load no longer breaks Refresh); DATA-LOCAL (Themes browser tests read data/ from the checkout).
 - **POS-HUB** (2026-12-18): Positions totals strip, broker to-do + Copy stops, track record + cumulative R in Closed, header Log-a-trade button, Enter-to-sign-in, sliding sign-in (`/auth/refresh`).
 - **THEME-HOME + BREADTH-NULL-LAST + HEAT-MORE + GROUP-EV** (2026-12-18) — themes keep pure plays (4+ themes → 2 home themes by sub-theme votes; Cybersecurity 6 → 16), theme breadth history rebuilt; Participation no longer hides groups on a thin Yahoo day (12/17 repaired, keep-fuller guard, steady size); heat maps on Leaders and ETFs; Lookup ★ counted themes; flipper Template n/8 (misses); Lab `groups_ev` (strong groups as trades, 10 years).
 - **TOP-RS-FILL + RADAR-NO-REWIND** (2026-12-17) — selector v8: top_rs asks for 30 and keeps the 20 best that pass the $2B floor (v7 got 17 of 20); top_rs skip / stale radar is a GitHub `::warning::`; theme_radar never replaces the radar with one ending on an earlier session (the 05:15 ET rerun on 12-16 had rewound it to 12-14).
