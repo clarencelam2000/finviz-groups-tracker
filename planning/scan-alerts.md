@@ -77,5 +77,5 @@ D1 (worker-positions, already owner-authenticated, already sends Web Push) is th
 
 ## Open, needs the owner
 
-- ~~Yes to apply the saved-scans migration (schema above) to production D1.~~ Yes given 2026-12-17; apply
-  with `wrangler d1 execute finviz-positions --remote --file migrations/0009_saved_scans.sql`.
+- ~~Yes to apply the saved-scans migration (schema above) to production D1.~~ Yes given 2026-12-17; applied to production D1
+  2026-12-19 16:14 UTC (same DDL as `migrations/0009_saved_scans.sql`), schema checked against the file.
