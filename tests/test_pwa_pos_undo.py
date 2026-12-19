@@ -136,7 +136,8 @@ def test_undo_after_watch_graduation_adds_the_watch_back(server):
                 route.fulfill(status=200, body="{}", content_type="application/json")
             else:
                 route.fulfill(status=200, body=json.dumps({"watchlist": [entry]}), content_type="application/json")
-        page.route("**/watchlist**", handle_watch)
+        # URL predicate: pinned Playwright 1.44's glob misses ".../watchlist/42" (see _setup).
+        page.route(lambda url: "/watchlist" in url and "workers.dev" in url, handle_watch)
         me._boot(page, signed_in=True)
         page.click("[data-tab='positions']")
         page.wait_for_timeout(800)
