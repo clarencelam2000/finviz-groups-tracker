@@ -15400,9 +15400,71 @@
         posClearToken();
         throw { unauth: true };
       }
-      if (!resp.ok) throw new Error(`posApi ${path} failed: ${resp.status}`);
+      if (!resp.ok) {
+        const err = new Error(`posApi ${path} failed: ${resp.status}`);
+        // POS-UNDO: keep the server's own reason (e.g. a 409 from /void) for display.
+        try { err.reason = (await resp.json()).error || ''; } catch (e) { err.reason = ''; }
+        throw err;
+      }
       return resp.json();
     }
+
+    // ── POS-UNDO (2026-12-19): "Logged TICKER · Undo" toast after a successful POST /positions.
+    // POS_UNDO_MS = how long the Undo button stays (display only; the worker's VOID_WINDOW_MINUTES
+    // = 15 is the real limit, deliberately wider). Undo → POST /positions/<id>/void (the row is
+    // marked voided, never deleted). `markerKey` = the ws5 `taken:<date>:<ticker>` localStorage key,
+    // cleared on a successful undo so the Morning card stops saying Logged.
+    const POS_UNDO_MS = 10000;
+    let _posUndo = null;
+    function posUndoEl() {
+      let el = document.getElementById('pos-undo-toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'pos-undo-toast';
+        el.style.cssText = 'position:fixed;bottom:5rem;left:50%;transform:translateX(-50%);background:#334155;color:#f1f5f9;font-size:0.875rem;padding:0.5rem 1rem;border-radius:9999px;box-shadow:0 4px 12px rgba(0,0,0,0.4);z-index:60;display:flex;gap:0.75rem;align-items:center;max-width:92vw;';
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+    function posUndoHide() {
+      if (_posUndo && _posUndo.timer) clearTimeout(_posUndo.timer);
+      _posUndo = null;
+      const el = document.getElementById('pos-undo-toast');
+      if (el) el.remove();
+    }
+    function posUndoNote(text, ms) {
+      const el = posUndoEl();
+      el.innerHTML = `<span>${escapeHtml(text)}</span>`;
+      setTimeout(() => { const e = document.getElementById('pos-undo-toast'); if (e && !_posUndo) e.remove(); }, ms);
+    }
+    function posShowUndo(resp, ticker, markerKey) {
+      const id = resp && resp.position && resp.position.trade_id;
+      if (!id) return;
+      posUndoHide();
+      const el = posUndoEl();
+      el.innerHTML = `<span>Logged ${escapeHtml(ticker)}</span><button type="button" id="pos-undo-btn" class="text-sky-300 font-semibold underline" onclick="window.posUndoLog('${escapeHtml(id)}')">Undo</button>`;
+      _posUndo = { id, ticker, markerKey, timer: setTimeout(posUndoHide, POS_UNDO_MS) };
+    }
+    window.posUndoLog = async function (tradeId) {
+      const u = _posUndo;
+      if (!u || u.id !== tradeId) return;
+      if (u.timer) clearTimeout(u.timer);
+      u.timer = null;
+      try {
+        await posApi(`/positions/${encodeURIComponent(tradeId)}/void`, { method: 'POST' });
+        if (u.markerKey) { try { localStorage.removeItem(u.markerKey); } catch (e) {} }
+        _posUndo = null;
+        state.positionsData = null;
+        posUndoNote(`Undone · ${u.ticker}`, 2500);
+        try { await posLoadPositions(); } catch (e) {}
+        if (state.tab === 'positions') renderPositions();
+        else if (state.tab === 'morning') renderMorning();
+      } catch (e) {
+        _posUndo = null;
+        const why = e && e.unauth ? 'Sign in again to undo' : (e && e.reason) || "Couldn't undo";
+        posUndoNote(why, 5000);
+      }
+    };
 
     // ── WS5-4b exit-alerts (VAPID push) — a quiet, set-once footer affordance on the Positions tab.
     // Data-less: the SW shows a generic notification; this only manages the subscription lifecycle.
@@ -15909,7 +15971,7 @@
       renderMorning();
       const r = activeSessionRows().find(x => x.ticker === ticker);
       try {
-        await posApi('/positions', { method: 'POST', body: posWithSnapshot(card.payload) });
+        const created = await posApi('/positions', { method: 'POST', body: posWithSnapshot(card.payload) });
         // Keep the existing `taken:` marker driving card ✓ state (additive, Decision 5) —
         // it is now only ever set after a real 201 from the worker.
         if (r) { try { localStorage.setItem(morningTakenKey(r.date, ticker), 'true'); } catch (e) {} }
@@ -15919,6 +15981,7 @@
         state.positionsData = null;
         delete state.ws5Card[ticker];
         renderMorning();
+        posShowUndo(created, ticker, r ? morningTakenKey(r.date, ticker) : null);
       } catch (e) {
         if (e && e.unauth) {
           state.ws5Card[ticker] = { mode: 'note', text: 'signin' };
@@ -17950,7 +18013,8 @@
       m.submitting = true;
       renderPositions();
       try {
-        await posApi('/positions', { method: 'POST', body: posWithSnapshot(m.confirm.payload) });
+        const created = await posApi('/positions', { method: 'POST', body: posWithSnapshot(m.confirm.payload) });
+        const loggedTicker = (m.confirm.payload && m.confirm.payload.ticker) || '';
         // Invalidate the positions cache so the new lot shows up immediately, same as
         // ws5ConfirmTakeIt.
         state.positionsData = null;
@@ -17964,6 +18028,7 @@
           state.watchlistData = null;
         }
         renderPositions();
+        posShowUndo(created, loggedTicker, null);
       } catch (e) {
         state.manualEntry.submitting = false;
         if (e && e.unauth) {

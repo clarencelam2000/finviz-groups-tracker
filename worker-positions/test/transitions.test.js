@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { makeD1 } from "./helpers/d1.js";
 import { handleRequest } from "../src/index.js";
 import { mintToken } from "../src/auth.js";
-import { applyTransition, persistTransition, loadPosition } from "../src/transitions.js";
+import { applyTransition, persistTransition, loadPosition, VOID_WINDOW_MINUTES } from "../src/transitions.js";
 
 // ── Fixture helpers ──────────────────────────────────────────────────────────────────────────
 
@@ -322,5 +322,110 @@ describe("transition routes via handleRequest", () => {
     expect(res.status).toBe(400);
     // Must still be a proper CORS'd json() response, not a raw thrown error.
     expect(res.headers.get("access-control-allow-origin")).toBeTruthy();
+  });
+});
+
+// ── void (POS-UNDO) ──────────────────────────────────────────────────────────────────────────
+describe("applyTransition — void", () => {
+  const NOW = new Date("2026-12-18T15:00:00Z");
+  const seedOpen = (partial = {}) =>
+    db._seedPosition({ ticker: "VRT", state: "open", opened_at: "2026-12-18T14:55:00Z", last_advanced_date: null, ...partial });
+  const run = (p, opts = {}) =>
+    applyTransition(db, { user_id: "owner", trade_id: p.trade_id, action: "void", now: NOW, ...opts });
+
+  it("voids a fresh open position and appends a voided event (no delete)", async () => {
+    const p = seedOpen();
+    const res = await run(p);
+    expect(res.position.state).toBe("voided");
+    expect((await loadPosition(db, "owner", p.trade_id)).state).toBe("voided");
+    const evs = (await db.prepare("SELECT event_type FROM position_events WHERE trade_id = ?").bind(p.trade_id).all()).results;
+    expect(evs.map((e) => e.event_type)).toEqual(["voided"]);
+  });
+
+  it("409s once the window has passed", async () => {
+    const p = seedOpen({ opened_at: new Date(NOW.getTime() - (VOID_WINDOW_MINUTES + 1) * 60000).toISOString() });
+    const res = await run(p);
+    expect(res.status).toBe(409);
+    expect((await loadPosition(db, "owner", p.trade_id)).state).toBe("open");
+  });
+
+  it("409s when the engine already advanced it", async () => {
+    const p = seedOpen({ last_advanced_date: "2026-12-18" });
+    expect((await run(p)).status).toBe(409);
+  });
+
+  it("409s from managing/closing/closed and when already voided", async () => {
+    for (const state of ["managing", "closing", "closed", "voided"]) {
+      const p = seedOpen({ state });
+      expect((await run(p)).status).toBe(409);
+    }
+  });
+
+  it("409s with no opened_at", async () => {
+    const p = seedOpen({ opened_at: null });
+    expect((await run(p)).status).toBe(409);
+  });
+
+  it("404s another user's position", async () => {
+    const p = seedOpen({ user_id: "someone_else" });
+    expect((await run(p)).status).toBe(404);
+  });
+
+  it("a second void 409s (double-submit safe) and logs one event", async () => {
+    const p = seedOpen();
+    await run(p);
+    expect((await run(p)).status).toBe(409);
+    const n = (await db.prepare("SELECT COUNT(*) c FROM position_events WHERE trade_id = ?").bind(p.trade_id).first()).c;
+    expect(n).toBe(1);
+  });
+});
+
+describe("void — route and exclusion from every state query", () => {
+  let env;
+  beforeEach(() => {
+    env = {
+      POSITIONS_SESSION_SECRET: SECRET,
+      POSITIONS_AUTH_PASSPHRASE: "correct horse",
+      POSITIONS_INGEST_TOKEN: INGEST_TOKEN,
+      ALLOWED_ORIGINS: "https://clarencelam2000.github.io",
+      POSITIONS_DB: makeD1(),
+    };
+  });
+
+  it("POST /positions/:id/void works with an owner token, 401 without, rejects the service token", async () => {
+    const fresh = new Date().toISOString();
+    const p = env.POSITIONS_DB._seedPosition({ ticker: "VRT", state: "open", opened_at: fresh });
+    expect((await handleRequest(txReq(`/positions/${p.trade_id}/void`), env)).status).toBe(401);
+    expect((await handleRequest(txReq(`/positions/${p.trade_id}/void`, { token: INGEST_TOKEN }), env)).status).toBe(401);
+    const token = await mintToken(env, "owner");
+    const res = await handleRequest(txReq(`/positions/${p.trade_id}/void`, { token }), env);
+    expect(res.status).toBe(200);
+    expect((await res.json()).position.state).toBe("voided");
+    // Second call: 409 with a reason.
+    const again = await handleRequest(txReq(`/positions/${p.trade_id}/void`, { token }), env);
+    expect(again.status).toBe(409);
+    expect((await again.json()).error).toMatch(/voided/);
+  });
+
+  it("a voided row is absent from GET /positions (no filter and every ?state=)", async () => {
+    const token = await mintToken(env, "owner");
+    env.POSITIONS_DB._seedPosition({ ticker: "GONE", state: "voided" });
+    env.POSITIONS_DB._seedPosition({ ticker: "KEEP", state: "open" });
+    const all = await (await handleRequest(new Request("https://x.workers.dev/positions", { headers: { authorization: `Bearer ${token}` } }), env)).json();
+    expect(all.positions.map((p) => p.ticker)).toEqual(["KEEP"]);
+    const st = await (await handleRequest(new Request("https://x.workers.dev/positions?state=open,managing,closing,closed", { headers: { authorization: `Bearer ${token}` } }), env)).json();
+    expect(st.positions.map((p) => p.ticker)).toEqual(["KEEP"]);
+  });
+
+  it("a voided row is absent from the held-tickers union", async () => {
+    env.POSITIONS_DB._seedPosition({ ticker: "GONE", state: "voided" });
+    env.POSITIONS_DB._seedPosition({ ticker: "KEEP", state: "open" });
+    const res = await handleRequest(
+      new Request("https://x.workers.dev/held-tickers", { headers: { authorization: `Bearer ${INGEST_TOKEN}` } }),
+      env
+    );
+    const body = await res.json();
+    expect(JSON.stringify(body)).toContain("KEEP");
+    expect(JSON.stringify(body)).not.toContain("GONE");
   });
 });
