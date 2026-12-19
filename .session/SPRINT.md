@@ -21,7 +21,7 @@
 - **POS-EXIT-REPLAY** (nice to have) — idea #8: closed trade R vs what 21EMA / 50SMA exit rules would have done. Facts only.
 - **POS-SHARE-CARD** (low, nice to have) — idea #9: shareable image of a closed trade.
 - **POS-ONE-TAP-NOTE** (parked: owner says real-time self-tags are hard to judge) — idea #10. Revisit only with tags derived from data, not self-judgement.
-- **POS-EARNINGS-PUSH** (owner yes 2026-12-19) — idea #11: push N days before earnings for held names, from Finviz data.
+- ~~**POS-EARNINGS-PUSH**~~ ✅ done 2026-12-19 (owner yes 2026-12-19) — idea #11: push N days before earnings for held names, from Finviz data.
 - **APP-INBOX** (owner idea 2026-12-19, track) — a mailbox / notifications icon at the top of the app that earnings alerts, stop hits, scan alerts etc. feed into. GitHub issue opened.
 - **POS-LOG-STREAK** (low) — idea #12: quiet "N trades logged in a row" in the record.
 - **POS-SNAPSHOT** (owner ask 2026-12-19, ✅ built, PR after #604) — idea #13: at log time, save everything we can't get back later (industry, sector, Finviz themes, RS, TT, 52w high, ATR, 21EMA/50SMA, RS line, group radar rank, market state) into the position's `meta`, so any trade can be replayed and "Wrapped"-style stats built later without losing resolution.

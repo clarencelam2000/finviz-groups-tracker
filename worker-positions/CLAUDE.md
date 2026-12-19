@@ -383,6 +383,7 @@ Four things to internalize before editing this file:
   of `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` are set; every caller (`index.js`'s
   `/advance` route) passes its result through unconditionally, and `sweep()`/`dispatchExitPushes()`
   no-op cleanly on `null` — there is no second "is push configured" branch to keep in sync.
+- **Earnings-approach push (POS-EARNINGS-PUSH, 2026-12-19).** `dispatchEarningsPushes()` in `src/push.js`, called in `sweep.js` right after `dispatchExitPushes()` in its own try/catch (failure never fails the sweep or exit pushes; its `sent` adds to `pushed`). It reads `positions.days_to_earnings` directly (state open/managing/closing, 0..`EARNINGS_PUSH_DAYS` 3). That column is refreshed by `advance()` from each `ticker_quotes` bar (typed column, else Finviz raw "Earnings" via `parseEarningsToDays`) and persisted by `persistAdvance`, so it is as fresh as the last advance (a `closing` position keeps its last value). Dedupe: marker event `earnings_notified` `{days, earnings_date}` written only after a real send; a position with one in the last `EARNINGS_PUSH_DEDUPE_DAYS` (7) calendar days is skipped. No migration. Payload from `buildEarningsPushPayload` (facts only).
 
 ## Tests
 
