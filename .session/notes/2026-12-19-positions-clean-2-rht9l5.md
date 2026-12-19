@@ -31,3 +31,7 @@
 
 ### Update — paste a broker fill (POS-PASTE-FILL)
 - #608 merged (weekend LoD). New PR: `parseBrokerFill` + "Paste from your broker" on Log a trade, tested on text from the owner's Fidelity screenshots. No in-app OCR: iPhone Live Text copy from a screenshot gives the text.
+
+### PR: one-tap close + Took-a-trade on Morning (2026.12.19.6)
+- Collapsed confirm strip: "Sold at $X" confirms at the modeled fill (POS-CLOSE-ONE-TAP = SPRINT POS-CLOSE-FROM-TODO).
+- Took-a-trade strip also on Morning (#morning-took); tookOpen asks before replacing a half-typed form (`manualFormDirty`).
