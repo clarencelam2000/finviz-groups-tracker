@@ -16354,6 +16354,33 @@
           ${cell('Shares', isFinite(d.qty) ? String(Math.round(d.qty)) : '—')}
         </div>${posLadderHtml(d)}`;
     }
+    // POS-FACTS (2026-12-19): one quiet line of the stock's radar facts on each live card —
+    // RS rating (1–99 vs the radar universe), trend-template score (n/8), % below the 52-week
+    // closing high, and the close vs its 21EMA in ATRs. Facts only, no colours for good/bad.
+    // Reads radar_recent.json (state.radarData, loaded lazily by renderPositions); '' when the
+    // file isn't loaded or the ticker isn't in the radar universe. Pure given the data.
+    function posFactsModel(data, ticker) {
+      if (!data || !data.names || !ticker) return null;
+      const n = radarName(data, ticker);
+      if (!n) return null;
+      const num = v => (typeof v === 'number' && Number.isFinite(v)) ? v : null;
+      const rs = num(n.rs), tt = num(n.tt), h52 = num(n.h52), c = num(n.c), e21 = num(n.e21), atr = num(n.atr);
+      const ext21 = (c !== null && e21 !== null && atr !== null && atr > 0) ? (c - e21) / atr : null;
+      if (rs === null && tt === null && h52 === null && ext21 === null) return null;
+      return { rs, tt, h52, ext21, asOf: radarLastDate(data) };
+    }
+    function posFactsHtml(ticker) {
+      const m = posFactsModel(state.radarData, ticker);
+      if (!m) return '';
+      const bits = [];
+      if (m.rs !== null) bits.push(`RS ${Math.round(m.rs)}`);
+      if (m.tt !== null) bits.push(`TT ${Math.round(m.tt)}/8`);
+      if (m.h52 !== null) bits.push(m.h52 >= -0.05 ? 'at 52w high' : `${Math.abs(m.h52).toFixed(1)}% below 52w high`);
+      if (m.ext21 !== null) bits.push(`${m.ext21 >= 0 ? '+' : '−'}${Math.abs(m.ext21).toFixed(1)} ATR vs 21EMA`);
+      const tip = `Radar facts${m.asOf ? ' as of ' + m.asOf : ''}: RS rating 1–99 vs ~2,300 liquid stocks; TT = Minervini trend-template checks passing; 52w high = closing high.`;
+      return `<div class="pos-facts text-[11px] text-slate-400 tabular-nums mt-1.5" title="${escapeHtml(tip)}">${bits.join(' · ')}${m.asOf ? ` <span class="text-slate-600">· ${escapeHtml(posFmtDate(m.asOf) || m.asOf)}</span>` : ''}</div>`;
+    }
+
     // POS-LADDER (2026-12-19): where the last price sits on the stop → entry → +1R → +2R line.
     // Facts only (positions of real levels), no advice. Pure: returns '' without a last price.
     const LADDER_LABEL_GAP_PCT = 9; // display-only: min % of bar width between two ladder labels
@@ -17122,6 +17149,7 @@
           </div>
           ${posHeroHtml(p, d)}
           ${posLevelsHtml(d)}
+          ${posFactsHtml(p.ticker)}
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
@@ -17327,6 +17355,8 @@
       }
       // RS-LINE-POS (2026-12-16): the RS-line chip on cards reads radar_waves.json; load it once.
       if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(() => { if (state.tab === 'positions') renderPositions(); });
+      // POS-FACTS: the full radar file (per-stock RS / TT / 52w high / 21EMA) for the facts line.
+      if (state.radarData === null) loadRadar().then(() => { if (state.tab === 'positions' && state.radarData) renderPositions(); });
 
       if (state.positionsData === null && state.positionsError) {
         // A real fetch failure (network/5xx) — distinct from "signed in with zero open

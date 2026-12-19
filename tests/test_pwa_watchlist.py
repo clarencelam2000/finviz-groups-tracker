@@ -80,6 +80,9 @@ def _launch_server():
 def _base_routes(page, morning_csv=MORNING_WATCHLIST_CSV):
     """Stub CDNs + CSVs the same way test_pwa_positions.py does. Route glob form per
     knowledge/investigations/playwright-cloud-session-testing.md ("**/filename.ext")."""
+    # POS-FACTS: Positions lazy-loads radar_recent.json; answer at once so no late re-render
+    # lands mid page.fill().
+    page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))
     papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
     page.route("**/cdn.tailwindcss.com/**",
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))
