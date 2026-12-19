@@ -666,19 +666,25 @@ def test_mom_ratio_is_close_over_sma_including_today():
     assert tr.mom_ratio(b, b.index[-1] + pd.Timedelta(days=1)) is None
 
 
-def _mrow(m40, dv=50.0, h52=-5.0, c=110.0, s50=100.0):
+def _mrow(m40, dv=50.0, h52=-5.0, ttm=255):
     F = tr.NAME_FIELDS
     row = [None] * len(F)
-    for k, v in (("m40", m40), ("dv", dv), ("h52", h52), ("c", c), ("s50", s50)):
+    for k, v in (("m40", m40), ("dv", dv), ("h52", h52), ("ttm", ttm)):
         row[F.index(k)] = v
     return row
+
+
+def test_mom_rank_bit_matches_top_rs():
+    import picks_config as pc
+    assert tr.MOM_RANK_SMA50_BIT == pc.TOP_RS_SMA50_BIT
+    assert tr.MOM_RANK_MIN_DOLLAR_VOL_M == pc.TOP_RS_MIN_DOLLAR_VOL_M and tr.MOM_RANK_NEAR_HIGH_PCT == pc.TOP_RS_NEAR_HIGH_PCT
 
 
 def test_mom_ranks_use_the_top_rs_prefilter_and_tiebreaks():
     names = {"A": _mrow(1.30), "B": _mrow(1.40), "C": _mrow(1.30, dv=80.0),
              "THIN": _mrow(2.0, dv=tr.MOM_RANK_MIN_DOLLAR_VOL_M - 0.1),
              "FAR": _mrow(2.0, h52=-tr.MOM_RANK_NEAR_HIGH_PCT - 0.1),
-             "UNDER50": _mrow(2.0, c=99.0), "NOREAD": _mrow(None),
+             "UNDER50": _mrow(2.0, ttm=255 & ~tr.MOM_RANK_SMA50_BIT), "NOREAD": _mrow(None),
              "EDGE": _mrow(1.10, dv=tr.MOM_RANK_MIN_DOLLAR_VOL_M, h52=-tr.MOM_RANK_NEAR_HIGH_PCT)}
     r = tr.mom_ranks(names, tr.NAME_FIELDS)
     assert r == {"B": 1, "C": 2, "A": 3, "EDGE": 4}   # C beats A on $ volume at the same m40

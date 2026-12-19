@@ -538,7 +538,8 @@ LEVEL_NR_SESSIONS = 7    # NR7 window: today plus the 6 sessions before it
 #        C/AVGC40), 3 decimals; null under MOM_SMA_SESSIONS closes.
 #   m40r: rank of m40 (1 = highest) among the names the Top RS Picks bucket ranks: 20-day $ volume
 #        >= MOM_RANK_MIN_DOLLAR_VOL_M, within MOM_RANK_NEAR_HIGH_PCT of the 52-week closing high,
-#        close above its 50-day SMA (ties: higher $ volume, then ticker); null outside that set.
+#        close above its 50-day SMA (ttm bit MOM_RANK_SMA50_BIT; ties: higher $ volume, then
+#        ticker); null outside that set.
 # Facts only (study: knowledge/stockbee-momentum-rank-2026-12.md). radar_waves.json carries
 # m40_ranks {ticker: rank} for ranks 1..MOM_WAVES_MAX_RANK so Picks rows needn't load this file.
 MOM_FIELDS = ["m40", "m40r"]
@@ -547,6 +548,7 @@ MOM_SMA_SESSIONS = 40           # the video's 40-day column (its "two-month mome
 MOM_RANK_MIN_DOLLAR_VOL_M = 15.0  # = picks_config.TOP_RS_MIN_DOLLAR_VOL_M (same set Top RS ranks)
 MOM_RANK_NEAR_HIGH_PCT = 20.0     # = picks_config.TOP_RS_NEAR_HIGH_PCT
 MOM_WAVES_MAX_RANK = 50           # radar_waves.json m40_ranks: ranks 1..this (~1 KB)
+MOM_RANK_SMA50_BIT = 1 << 4       # = picks_config.TOP_RS_SMA50_BIT: template criterion 5, close > SMA50
 LEVEL_SIG_DIGITS = 5     # significant digits kept for $ levels (e.g. 123.45, 3.4567)
 
 
@@ -629,16 +631,16 @@ def mom_ratio(b: pd.DataFrame, d, n: int = MOM_SMA_SESSIONS) -> float | None:
 
 def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
     """PURE. ticker → rank of m40 (1 = highest) among names with dv >= MOM_RANK_MIN_DOLLAR_VOL_M,
-    h52 >= -MOM_RANK_NEAR_HIGH_PCT and c > s50 (collect_picks.select_top_rs's pre-filter, with the
-    50-day SMA read from the levels). Ties: higher dv, then ticker."""
-    i = {k: fields.index(k) for k in ("m40", "dv", "h52", "c", "s50")}
+    h52 >= -MOM_RANK_NEAR_HIGH_PCT and the template's close-above-SMA50 bit set in ttm: exactly
+    collect_picks.select_top_rs's pre-filter. Ties: higher dv, then ticker."""
+    i = {k: fields.index(k) for k in ("m40", "dv", "h52", "ttm")}
     num = lambda v: v if isinstance(v, (int, float)) and np.isfinite(v) else None  # noqa: E731
     cands = []
     for t, row in names.items():
-        m, dv, h52, c, s50 = (num(row[i[k]]) for k in ("m40", "dv", "h52", "c", "s50"))
-        if None in (m, dv, h52, c, s50):
+        m, dv, h52, ttm = (num(row[i[k]]) for k in ("m40", "dv", "h52", "ttm"))
+        if None in (m, dv, h52, ttm):
             continue
-        if dv < MOM_RANK_MIN_DOLLAR_VOL_M or h52 < -MOM_RANK_NEAR_HIGH_PCT or not c > s50:
+        if dv < MOM_RANK_MIN_DOLLAR_VOL_M or h52 < -MOM_RANK_NEAR_HIGH_PCT or not int(ttm) & MOM_RANK_SMA50_BIT:
             continue
         cands.append((-m, -dv, t))
     return {t: k + 1 for k, (_, _, t) in enumerate(sorted(cands))}

@@ -1617,7 +1617,7 @@
           detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
         { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
           oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
-          detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "Picks rows show the chip for ranks 1–20; Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
+          detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -6167,6 +6167,11 @@
       return out;
     }
     // Pure: does this radar file carry the RS line (schema 5 field, and SPY loaded on that run)?
+    // MOM40: does this radar file carry the m40r field? (schema 7+; the field alone is checked so this
+    // stays self-contained for the Leaders screen code.)
+    function mom40Available(data) {
+      return !!data && (data.name_fields || []).includes('m40r');
+    }
     function rsLineAvailable(data) {
       return !!data && (data.schema || 0) >= RS_LINE_MIN_SCHEMA && (data.name_fields || []).includes('rsl')
         && !!(data.rules && data.rules.rs_line_bench);
@@ -12138,6 +12143,8 @@
       return 99;
     }
     // Pure: every radar range with a bound passes for name row n (missing value fails).
+    // Pure: the ranges without one key (a saved filter an older radar file can't answer is ignored, not cleared).
+    function screenRangesWithout(rr, key) { const o = { ...(rr || {}) }; delete o[key]; return o; }
     function screenRangePass(rr, n) {
       for (const k of Object.keys(rr || {})) {
         const e = rr[k], def = SCREEN_RANGES[k];
@@ -12397,7 +12404,7 @@
       }
       if (screenRangeCount(f.rr) || f.lists.length || f.flags.length) {
         const n = pickRadarName(r.Ticker || r.ticker);
-        if (!n || !screenRangePass(f.rr, n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
+        if (!n || !screenRangePass(state.radarData && (state.radarData.name_fields || []).includes('m40r') ? f.rr : screenRangesWithout(f.rr, 'm40r'), n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
       }
       if (f.minFocus != null) {
         if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;
@@ -13873,9 +13880,6 @@
       const k = pickMom40Rank(ticker);
       if (k === null || k > MOM40_CHIP_MAX_RANK) return '';
       return `<span class="pick-m40-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-violet-900/40 text-violet-300" title="Close ÷ 40-day average ranks #${k} among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day (radar, last close)">M40 #${k}</span>`;
-    }
-    function mom40Available(data) {
-      return !!data && (data.schema || 0) >= MOM40_MIN_SCHEMA && (data.name_fields || []).includes('m40r');
     }
     // The RS line chip for one ticker (Picks rows, Morning and Watch cards since RS-LINE-MORNING,
     // 2026-12-16): '' when not at a high or the radar isn't loaded. Last radar close, not live.
