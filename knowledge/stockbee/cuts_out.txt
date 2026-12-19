@@ -1,0 +1,181 @@
+
+== Overlap: RS and momentum rank together or alone (market all)
+rs20 AND sb40_20                             n   1515 exp +1.183 win 13.7 avgW  16.5 avgL -1.25 5R+  7.1% 10R+  4.7% big  93% h +1.31/+1.07 yrs+ 4/9 worst -0.54
+rs20, not sb40_20                            n   4817 exp +0.263 win 11.8 avgW  11.5 avgL -1.23 5R+  5.7% 10R+  3.4% big  91% h +0.38/+0.18 yrs+ 5/9 worst -0.85
+sb40_20, not rs20                            n   1887 exp +0.249 win 12.9 avgW  10.6 avgL -1.28 5R+  7.3% 10R+  4.7% big  91% h +0.35/+0.17 yrs+ 6/9 worst -0.69
+rs20 AND sb40_30                             n   2093 exp +0.923 win 13.0 avgW  15.4 avgL -1.23 5R+  6.8% 10R+  4.4% big  93% h +0.83/+1.00 yrs+ 5/9 worst -0.59
+rs20, not sb40_30                            n   4239 exp +0.266 win 11.8 avgW  11.5 avgL -1.24 5R+  5.7% 10R+  3.3% big  91% h +0.51/+0.10 yrs+ 5/9 worst -0.94
+sb40_30, not rs20                            n   3541 exp +0.105 win 12.6 avgW   9.6 avgL -1.26 5R+  6.6% 10R+  3.8% big  90% h +0.23/+0.01 yrs+ 4/9 worst -0.42
+rs20 AND sb120_20                            n   3309 exp +0.784 win 12.9 avgW  14.3 avgL -1.22 5R+  6.4% 10R+  4.0% big  92% h +0.99/+0.62 yrs+ 6/9 worst -0.69
+rs20, not sb120_20                           n   3023 exp +0.154 win 11.4 avgW  11.1 avgL -1.25 5R+  5.7% 10R+  3.3% big  90% h +0.18/+0.14 yrs+ 5/9 worst -0.99
+sb120_20, not rs20                           n   1719 exp +0.517 win 13.2 avgW  12.0 avgL -1.23 5R+  8.0% 10R+  5.1% big  93% h +0.30/+0.68 yrs+ 6/9 worst -0.28
+rs20 AND sb30_20                             n   1356 exp +1.299 win 13.9 avgW  17.0 avgL -1.23 5R+  7.4% 10R+  4.7% big  94% h +1.40/+1.21 yrs+ 6/9 worst -0.65
+rs20, not sb30_20                            n   4976 exp +0.261 win 11.8 avgW  11.5 avgL -1.24 5R+  5.7% 10R+  3.4% big  90% h +0.38/+0.17 yrs+ 5/9 worst -0.84
+sb30_20, not rs20                            n   2142 exp +0.211 win 12.3 avgW  10.6 avgL -1.25 5R+  6.8% 10R+  4.4% big  91% h +0.42/+0.05 yrs+ 4/9 worst -0.42
+rs20 AND sbshort_20                          n   1944 exp +0.905 win 12.9 avgW  15.4 avgL -1.24 5R+  6.8% 10R+  4.4% big  92% h +0.95/+0.87 yrs+ 5/9 worst -0.57
+rs20, not sbshort_20                         n   4388 exp +0.296 win 11.9 avgW  11.6 avgL -1.23 5R+  5.7% 10R+  3.4% big  91% h +0.46/+0.18 yrs+ 5/9 worst -0.91
+sbshort_20, not rs20                         n   4449 exp +0.137 win 13.0 avgW   9.6 avgL -1.27 5R+  6.9% 10R+  4.0% big  90% h +0.33/-0.01 yrs+ 5/9 worst -0.29
+rs20 OR sb40_20                              n   8219 exp +0.429 win 12.4 avgW  12.3 avgL -1.24 5R+  6.3% 10R+  3.9% big  91% h +0.56/+0.33 yrs+ 5/9 worst -0.49
+rs20 (reference)                             n   6332 exp +0.483 win 12.2 avgW  12.8 avgL -1.23 5R+  6.1% 10R+  3.7% big  92% h +0.62/+0.38 yrs+ 5/9 worst -0.69
+
+== Momentum ratio as a cut inside Top 20 RS (market all): rank of C/SMA_n among pre
+rs20, C/SMA40 rank 1-20                      n   1515 exp +1.183 win 13.7 avgW  16.5 avgL -1.25 5R+  7.1% 10R+  4.7% big  93% h +1.31/+1.07 yrs+ 4/9 worst -0.54
+rs20, C/SMA40 rank 21-50                     n   1482 exp +0.174 win 11.5 avgW  11.0 avgL -1.23 5R+  6.1% 10R+  3.1% big  90% h -0.02/+0.33 yrs+ 5/9 worst -0.66
+rs20, C/SMA40 rank 51-100                    n   1187 exp +0.648 win 13.2 avgW  13.1 avgL -1.24 5R+  6.5% 10R+  4.0% big  93% h +1.16/+0.30 yrs+ 3/9 worst -0.97
+rs20, C/SMA40 rank 101-200                   n   1001 exp +0.319 win 10.5 avgW  13.6 avgL -1.24 5R+  5.0% 10R+  3.7% big  92% h +0.64/+0.09 yrs+ 5/9 worst -1.18
+rs20, C/SMA40 rank 201-10000                 n   1147 exp -0.068 win 11.7 avgW   8.6 avgL -1.22 5R+  5.1% 10R+  2.9% big  86% h -0.12/-0.03 yrs+ 4/9 worst -0.85
+rs20, C/SMA120 rank 1-20                     n   3309 exp +0.784 win 12.9 avgW  14.3 avgL -1.22 5R+  6.4% 10R+  4.0% big  92% h +0.99/+0.62 yrs+ 6/9 worst -0.69
+rs20, C/SMA120 rank 21-50                    n   1742 exp +0.083 win 11.0 avgW  10.8 avgL -1.25 5R+  4.9% 10R+  2.8% big  90% h +0.14/+0.04 yrs+ 4/9 worst -0.86
+rs20, C/SMA120 rank 51-100                   n    717 exp -0.082 win 11.6 avgW   9.1 avgL -1.29 5R+  5.7% 10R+  3.2% big  86% h -0.19/-0.01 yrs+ 2/9 worst -1.42
+rs20, C/SMA120 rank 101-200                  n    396 exp +0.578 win 13.9 avgW  11.8 avgL -1.23 5R+  8.3% 10R+  5.0% big  90% h +0.69/+0.51 yrs+ 5/9 worst -1.27
+rs20, C/SMA120 rank 201-10000                n    168 exp +0.896 win  9.5 avgW  21.4 avgL -1.26 5R+  6.5% 10R+  6.0% big  97% h +1.38/+0.71 yrs+ 4/9 worst -1.26
+rs20, C/SMA10 rank 1-20                      n    726 exp +0.173 win 10.1 avgW  12.8 avgL -1.24 5R+  5.2% 10R+  3.3% big  91% h +0.08/+0.25 yrs+ 3/9 worst -0.69
+rs20, C/SMA10 rank 21-50                     n    790 exp +0.226 win 11.4 avgW  11.8 avgL -1.27 5R+  5.8% 10R+  3.4% big  92% h +0.11/+0.32 yrs+ 4/9 worst -0.59
+rs20, C/SMA10 rank 51-100                    n    799 exp +0.714 win 12.5 avgW  14.1 avgL -1.21 5R+  6.5% 10R+  3.5% big  93% h +1.15/+0.40 yrs+ 4/9 worst -0.76
+rs20, C/SMA10 rank 101-200                   n    966 exp +0.717 win 12.8 avgW  14.3 avgL -1.29 5R+  7.1% 10R+  4.5% big  94% h +0.71/+0.72 yrs+ 4/9 worst -1.25
+rs20, C/SMA10 rank 201-10000                 n   3051 exp +0.489 win 12.7 avgW  12.3 avgL -1.22 5R+  5.9% 10R+  3.6% big  90% h +0.73/+0.32 yrs+ 5/9 worst -0.78
+rs20, C/SMA40 0.942-1.057                    n   1267 exp +0.160 win 12.6 avgW   9.4 avgL -1.17 5R+  5.1% 10R+  3.2% big  88% h -0.01/+0.32 yrs+ 4/9 worst -0.87
+rs20, C/SMA40 1.057-1.098                    n   1265 exp +0.062 win 11.3 avgW  10.3 avgL -1.24 5R+  5.5% 10R+  2.8% big  88% h -0.23/+0.34 yrs+ 4/9 worst -0.87
+rs20, C/SMA40 1.098-1.140                    n   1266 exp +0.065 win 11.1 avgW  10.8 avgL -1.27 5R+  5.5% 10R+  2.9% big  90% h +0.15/-0.01 yrs+ 5/9 worst -0.88
+rs20, C/SMA40 1.140-1.213                    n   1267 exp +0.380 win 11.5 avgW  13.0 avgL -1.27 5R+  5.8% 10R+  4.0% big  91% h +1.23/-0.16 yrs+ 4/9 worst -0.64
+rs20, C/SMA40 1.213-3.932                    n   1267 exp +1.749 win 14.4 avgW  19.4 avgL -1.22 5R+  8.4% 10R+  5.7% big  95% h +2.68/+1.28 yrs+ 6/9 worst -0.86
+rs20, C/SMA120 0.970-1.217                   n   1266 exp +0.328 win 12.1 avgW  11.7 avgL -1.24 5R+  6.6% 10R+  4.1% big  91% h +0.25/+0.41 yrs+ 6/9 worst -1.06
+rs20, C/SMA120 1.217-1.317                   n   1267 exp +0.165 win 11.1 avgW  11.4 avgL -1.24 5R+  5.5% 10R+  2.9% big  89% h -0.12/+0.41 yrs+ 4/9 worst -1.26
+rs20, C/SMA120 1.317-1.433                   n   1265 exp -0.060 win 11.4 avgW   9.2 avgL -1.25 5R+  4.9% 10R+  2.8% big  88% h +0.06/-0.17 yrs+ 4/9 worst -0.84
+rs20, C/SMA120 1.433-1.651                   n   1267 exp +0.233 win 12.9 avgW  10.0 avgL -1.21 5R+  5.5% 10R+  3.1% big  87% h +0.68/-0.06 yrs+ 5/9 worst -0.78
+rs20, C/SMA120 1.651-10.476                  n   1267 exp +1.749 win 13.6 avgW  20.8 avgL -1.24 5R+  7.9% 10R+  5.6% big  96% h +3.28/+1.12 yrs+ 6/9 worst -1.10
+
+== Overlap: RS and momentum rank together or alone (market both)
+rs20 AND sb40_20                             n    738 exp +2.258 win 14.9 avgW  22.2 avgL -1.24 5R+  9.1% 10R+  6.4% big  96% h +3.03/+1.61 yrs+ 5/9 worst -0.96
+rs20, not sb40_20                            n   2834 exp +0.391 win 10.9 avgW  13.8 avgL -1.24 5R+  6.0% 10R+  4.0% big  92% h +0.69/+0.14 yrs+ 5/9 worst -0.95
+sb40_20, not rs20                            n    756 exp +0.561 win 14.2 avgW  11.6 avgL -1.26 5R+  8.3% 10R+  5.2% big  92% h +0.32/+0.77 yrs+ 7/9 worst -0.29
+rs20 AND sb40_30                             n   1012 exp +1.693 win 13.6 avgW  20.1 avgL -1.22 5R+  8.0% 10R+  5.6% big  95% h +2.08/+1.38 yrs+ 6/9 worst -0.94
+rs20, not sb40_30                            n   2560 exp +0.415 win 11.0 avgW  13.9 avgL -1.25 5R+  6.1% 10R+  4.0% big  93% h +0.82/+0.08 yrs+ 5/9 worst -0.97
+sb40_30, not rs20                            n   1499 exp +0.382 win 13.3 avgW  10.9 avgL -1.25 5R+  7.5% 10R+  4.3% big  92% h +0.37/+0.39 yrs+ 6/9 worst -0.35
+rs20 AND sb120_20                            n   1771 exp +1.276 win 12.0 avgW  19.5 avgL -1.22 5R+  7.2% 10R+  5.0% big  95% h +1.97/+0.68 yrs+ 4/9 worst -0.91
+rs20, not sb120_20                           n   1801 exp +0.286 win 11.4 avgW  12.3 avgL -1.27 5R+  6.1% 10R+  3.9% big  91% h +0.37/+0.22 yrs+ 5/9 worst -0.95
+sb120_20, not rs20                           n    848 exp +0.653 win 12.7 avgW  13.2 avgL -1.19 5R+  8.1% 10R+  4.7% big  95% h -0.01/+1.27 yrs+ 6/9 worst -0.53
+rs20 AND sb30_20                             n    651 exp +2.568 win 15.1 avgW  23.9 avgL -1.20 5R+  9.5% 10R+  6.8% big  97% h +3.22/+2.02 yrs+ 5/9 worst -1.10
+rs20, not sb30_20                            n   2921 exp +0.377 win 11.0 avgW  13.6 avgL -1.25 5R+  6.0% 10R+  3.9% big  92% h +0.72/+0.10 yrs+ 5/9 worst -0.90
+sb30_20, not rs20                            n    877 exp +0.519 win 12.9 avgW  12.5 avgL -1.25 5R+  8.0% 10R+  5.1% big  93% h +0.35/+0.68 yrs+ 7/9 worst -1.03
+rs20 AND sbshort_20                          n    945 exp +1.767 win 14.0 avgW  20.2 avgL -1.23 5R+  8.4% 10R+  5.7% big  95% h +2.35/+1.30 yrs+ 5/9 worst -0.93
+rs20, not sbshort_20                         n   2627 exp +0.420 win 10.9 avgW  14.0 avgL -1.24 5R+  6.0% 10R+  4.0% big  93% h +0.76/+0.14 yrs+ 5/9 worst -0.95
+sbshort_20, not rs20                         n   1959 exp +0.356 win 13.1 avgW  11.0 avgL -1.26 5R+  7.8% 10R+  4.4% big  92% h +0.31/+0.40 yrs+ 7/9 worst -0.87
+rs20 OR sb40_20                              n   4328 exp +0.739 win 12.2 avgW  15.1 avgL -1.25 5R+  7.0% 10R+  4.6% big  93% h +1.03/+0.50 yrs+ 5/9 worst -0.69
+rs20 (reference)                             n   3572 exp +0.777 win 11.7 avgW  16.0 avgL -1.24 5R+  6.7% 10R+  4.5% big  94% h +1.18/+0.44 yrs+ 5/9 worst -0.93
+
+== Momentum ratio as a cut inside Top 20 RS (market both): rank of C/SMA_n among pre
+rs20, C/SMA40 rank 1-20                      n    738 exp +2.258 win 14.9 avgW  22.2 avgL -1.24 5R+  9.1% 10R+  6.4% big  96% h +3.03/+1.61 yrs+ 5/9 worst -0.96
+rs20, C/SMA40 rank 21-50                     n    762 exp +0.052 win  9.8 avgW  11.7 avgL -1.22 5R+  5.4% 10R+  3.1% big  90% h +0.15/-0.04 yrs+ 4/9 worst -0.89
+rs20, C/SMA40 rank 51-100                    n    691 exp +0.904 win 12.6 avgW  16.1 avgL -1.28 5R+  7.2% 10R+  5.1% big  95% h +1.70/+0.27 yrs+ 2/9 worst -1.20
+rs20, C/SMA40 rank 101-200                   n    591 exp +0.672 win 11.5 avgW  15.4 avgL -1.25 5R+  6.3% 10R+  4.4% big  94% h +1.32/+0.13 yrs+ 5/9 worst -1.20
+rs20, C/SMA40 rank 201-10000                 n    790 exp +0.060 win 10.0 avgW  11.6 avgL -1.23 5R+  5.4% 10R+  3.4% big  90% h -0.13/+0.21 yrs+ 3/9 worst -1.00
+rs20, C/SMA120 rank 1-20                     n   1771 exp +1.276 win 12.0 avgW  19.5 avgL -1.22 5R+  7.2% 10R+  5.0% big  95% h +1.97/+0.68 yrs+ 4/9 worst -0.91
+rs20, C/SMA120 rank 21-50                    n    987 exp +0.104 win 10.6 avgW  11.8 avgL -1.29 5R+  5.2% 10R+  3.0% big  91% h +0.47/-0.21 yrs+ 3/9 worst -1.15
+rs20, C/SMA120 rank 51-100                   n    464 exp +0.163 win 12.7 avgW   9.8 avgL -1.24 5R+  6.5% 10R+  3.9% big  87% h +0.01/+0.29 yrs+ 3/9 worst -1.04
+rs20, C/SMA120 rank 101-200                  n    237 exp +0.533 win 12.2 avgW  13.0 avgL -1.20 5R+  7.6% 10R+  5.1% big  90% h +0.09/+0.81 yrs+ 4/9 worst -1.25
+rs20, C/SMA120 rank 201-10000                n    113 exp +1.869 win 11.5 avgW  26.0 avgL -1.27 5R+  9.7% 10R+  8.8% big  98% h +1.71/+1.96 yrs+ 5/9 worst -1.44
+rs20, C/SMA10 rank 1-20                      n    307 exp +0.716 win 11.4 avgW  15.8 avgL -1.23 5R+  5.9% 10R+  2.9% big  92% h +0.68/+0.74 yrs+ 3/9 worst -1.14
+rs20, C/SMA10 rank 21-50                     n    365 exp +0.436 win  9.3 avgW  17.1 avgL -1.27 5R+  6.6% 10R+  4.4% big  96% h -0.04/+0.87 yrs+ 4/9 worst -1.12
+rs20, C/SMA10 rank 51-100                    n    369 exp +1.105 win 11.7 avgW  18.8 avgL -1.23 5R+  6.8% 10R+  4.9% big  95% h +1.99/+0.35 yrs+ 3/9 worst -1.12
+rs20, C/SMA10 rank 101-200                   n    497 exp +1.403 win 12.1 avgW  21.4 avgL -1.34 5R+  8.2% 10R+  6.4% big  96% h +1.83/+1.05 yrs+ 4/9 worst -1.72
+rs20, C/SMA10 rank 201-10000                 n   2034 exp +0.634 win 12.1 avgW  14.0 avgL -1.22 5R+  6.4% 10R+  4.1% big  92% h +1.17/+0.20 yrs+ 5/9 worst -0.99
+rs20, C/SMA40 0.942-1.066                    n    715 exp +0.153 win  9.8 avgW  12.4 avgL -1.18 5R+  5.5% 10R+  3.6% big  92% h +0.06/+0.24 yrs+ 4/9 worst -1.17
+rs20, C/SMA40 1.066-1.108                    n    714 exp +0.083 win 10.5 avgW  11.6 avgL -1.27 5R+  5.0% 10R+  3.1% big  90% h -0.32/+0.54 yrs+ 4/9 worst -1.12
+rs20, C/SMA40 1.108-1.158                    n    714 exp +0.397 win  9.5 avgW  16.2 avgL -1.26 5R+  6.2% 10R+  3.8% big  95% h +1.03/-0.16 yrs+ 4/9 worst -1.01
+rs20, C/SMA40 1.158-1.237                    n    714 exp +1.079 win 14.8 avgW  14.8 avgL -1.31 5R+  8.1% 10R+  5.9% big  92% h +2.27/+0.20 yrs+ 4/9 worst -1.20
+rs20, C/SMA40 1.237-3.932                    n    715 exp +2.170 win 14.0 avgW  22.9 avgL -1.19 5R+  8.5% 10R+  5.9% big  96% h +3.94/+1.24 yrs+ 4/9 worst -1.10
+rs20, C/SMA120 0.973-1.243                   n    715 exp +0.756 win 12.3 avgW  15.0 avgL -1.25 5R+  7.4% 10R+  5.5% big  92% h +0.44/+1.10 yrs+ 5/9 worst -1.42
+rs20, C/SMA120 1.243-1.351                   n    714 exp +0.033 win  9.4 avgW  12.3 avgL -1.24 5R+  5.0% 10R+  2.9% big  91% h -0.08/+0.16 yrs+ 3/9 worst -1.10
+rs20, C/SMA120 1.351-1.481                   n    714 exp +0.645 win 10.8 avgW  16.2 avgL -1.24 5R+  6.2% 10R+  4.2% big  94% h +1.35/-0.06 yrs+ 4/9 worst -1.22
+rs20, C/SMA120 1.481-1.723                   n    714 exp +0.146 win 13.4 avgW   9.2 avgL -1.26 5R+  6.3% 10R+  3.8% big  89% h +0.59/-0.14 yrs+ 3/9 worst -1.09
+rs20, C/SMA120 1.723-10.476                  n    715 exp +2.300 win 12.7 avgW  26.5 avgL -1.23 5R+  8.4% 10R+  5.9% big  97% h +4.89/+1.07 yrs+ 4/9 worst -1.24
+
+== Equal-size lists by market (n names a day ranked after the gate)
+g_rs10 [my_up]                               n   3864 exp +0.699 win 11.4 avgW  15.9 avgL -1.25 5R+  6.4% 10R+  4.2% big  94% h +0.94/+0.49 yrs+ 5/9 worst -1.03
+g_rs10 [up_or_ftd]                           n   4088 exp +0.626 win 11.3 avgW  15.3 avgL -1.24 5R+  6.2% 10R+  4.0% big  93% h +0.86/+0.44 yrs+ 5/9 worst -0.82
+g_rs10 [both]                                n   3527 exp +0.761 win 11.3 avgW  16.5 avgL -1.25 5R+  6.5% 10R+  4.3% big  94% h +1.04/+0.53 yrs+ 5/9 worst -1.02
+g_rs10 [neither up nor ftd]                  n   1466 exp +0.180 win 13.6 avgW   9.1 avgL -1.22 5R+  5.6% 10R+  2.7% big  88% h -0.09/+0.34 yrs+ 4/9 worst -0.51
+g_sb40_10 [my_up]                            n   4066 exp +0.530 win 11.5 avgW  14.2 avgL -1.25 5R+  6.5% 10R+  4.1% big  93% h +0.53/+0.53 yrs+ 5/9 worst -0.59
+g_sb40_10 [up_or_ftd]                        n   4254 exp +0.472 win 11.4 avgW  13.8 avgL -1.25 5R+  6.3% 10R+  3.9% big  92% h +0.50/+0.45 yrs+ 5/9 worst -0.62
+g_sb40_10 [both]                             n   3688 exp +0.558 win 11.6 avgW  14.4 avgL -1.24 5R+  6.5% 10R+  4.1% big  93% h +0.55/+0.56 yrs+ 5/9 worst -0.62
+g_sb40_10 [neither up nor ftd]               n   1674 exp +0.177 win 13.1 avgW   9.7 avgL -1.26 5R+  6.8% 10R+  3.9% big  89% h +0.22/+0.15 yrs+ 6/9 worst -0.56
+g_sb120_10 [my_up]                           n   4095 exp +0.722 win 11.5 avgW  15.7 avgL -1.23 5R+  6.8% 10R+  4.3% big  94% h +0.99/+0.48 yrs+ 5/9 worst -0.63
+g_sb120_10 [up_or_ftd]                       n   4288 exp +0.647 win 11.6 avgW  15.0 avgL -1.23 5R+  6.5% 10R+  4.2% big  93% h +0.91/+0.42 yrs+ 5/9 worst -0.63
+g_sb120_10 [both]                            n   3695 exp +0.770 win 11.6 avgW  16.0 avgL -1.23 5R+  6.8% 10R+  4.4% big  94% h +1.05/+0.52 yrs+ 5/9 worst -0.67
+g_sb120_10 [neither up nor ftd]              n   1587 exp +0.387 win 14.0 avgW  10.4 avgL -1.24 5R+  6.5% 10R+  4.0% big  90% h +0.26/+0.46 yrs+ 5/9 worst -0.46
+g_rs20 [my_up]                               n   7585 exp +0.571 win 11.4 avgW  14.8 avgL -1.26 5R+  6.3% 10R+  4.0% big  93% h +0.61/+0.53 yrs+ 5/9 worst -0.96
+g_rs20 [up_or_ftd]                           n   7987 exp +0.518 win 11.3 avgW  14.5 avgL -1.26 5R+  6.1% 10R+  3.9% big  93% h +0.53/+0.51 yrs+ 5/9 worst -0.80
+g_rs20 [both]                                n   6912 exp +0.627 win 11.4 avgW  15.2 avgL -1.26 5R+  6.3% 10R+  4.1% big  93% h +0.66/+0.60 yrs+ 5/9 worst -0.94
+g_rs20 [neither up nor ftd]                  n   2874 exp +0.146 win 13.6 avgW   8.9 avgL -1.24 5R+  5.8% 10R+  2.9% big  87% h -0.01/+0.24 yrs+ 5/9 worst -0.41
+g_sb40_20 [my_up]                            n   8128 exp +0.238 win 11.0 avgW  12.3 avgL -1.26 5R+  6.0% 10R+  3.6% big  92% h +0.26/+0.22 yrs+ 5/9 worst -0.68
+g_sb40_20 [up_or_ftd]                        n   8546 exp +0.207 win 11.0 avgW  12.0 avgL -1.26 5R+  5.9% 10R+  3.5% big  91% h +0.27/+0.16 yrs+ 6/9 worst -0.69
+g_sb40_20 [both]                             n   7370 exp +0.271 win 11.2 avgW  12.4 avgL -1.26 5R+  6.1% 10R+  3.6% big  92% h +0.30/+0.25 yrs+ 5/9 worst -0.69
+g_sb40_20 [neither up nor ftd]               n   3333 exp +0.033 win 12.4 avgW   9.3 avgL -1.29 5R+  6.0% 10R+  3.5% big  88% h -0.05/+0.08 yrs+ 5/9 worst -0.37
+g_sb120_20 [my_up]                           n   8074 exp +0.326 win 11.0 avgW  13.1 avgL -1.25 5R+  6.0% 10R+  3.7% big  92% h +0.57/+0.11 yrs+ 5/9 worst -0.70
+g_sb120_20 [up_or_ftd]                       n   8445 exp +0.306 win 11.2 avgW  12.7 avgL -1.25 5R+  5.9% 10R+  3.6% big  92% h +0.55/+0.09 yrs+ 5/9 worst -0.59
+g_sb120_20 [both]                            n   7337 exp +0.370 win 11.1 avgW  13.3 avgL -1.25 5R+  6.1% 10R+  3.8% big  92% h +0.62/+0.15 yrs+ 4/9 worst -0.66
+g_sb120_20 [neither up nor ftd]              n   3061 exp +0.168 win 13.1 avgW   9.5 avgL -1.24 5R+  5.9% 10R+  3.5% big  88% h +0.02/+0.25 yrs+ 4/9 worst -0.46
+
+== By year, any market (R/trade)
+base         2018:-0.37(5765) 2019:+0.19(7287) 2020:+0.99(5915) 2021:-0.40(6972) 2022:-0.59(6381) 2023:+0.55(6640) 2024:+0.33(6471) 2025:+0.38(6431) 2026:-0.20(6642)
+rs20         2018:-0.69(600) 2019:+0.35(812) 2020:+3.35(646) 2021:-0.52(663) 2022:-0.57(850) 2023:+0.66(746) 2024:+0.97(577) 2025:+1.76(646) 2026:-0.42(794)
+g_rs10       2018:-0.54(506) 2019:+0.42(648) 2020:+3.12(622) 2021:-0.65(621) 2022:-0.58(684) 2023:+0.57(620) 2024:+0.93(591) 2025:+1.61(628) 2026:-0.36(636)
+sb40_20      2018:-0.10(394) 2019:+0.64(364) 2020:+2.64(402) 2021:-0.14(348) 2022:-0.17(605) 2023:+0.95(358) 2024:+0.36(319) 2025:+2.13(363) 2026:-0.27(249)
+sb120_10     2018:-0.27(237) 2019:+0.92(279) 2020:+6.08(240) 2021:-0.48(273) 2022:+0.32(316) 2023:+0.90(256) 2024:+0.36(206) 2025:+4.06(269) 2026:+0.50(251)
+g_sb40_10    2018:-0.08(563) 2019:+0.59(682) 2020:+1.63(672) 2021:-0.49(689) 2022:-0.28(701) 2023:+0.39(630) 2024:+0.24(667) 2025:+1.77(670) 2026:-0.32(654)
+g_sb120_10   2018:+0.07(555) 2019:+0.46(668) 2020:+3.07(638) 2021:-0.53(684) 2022:-0.32(711) 2023:+0.77(647) 2024:+0.28(627) 2025:+1.60(663) 2026:-0.09(683)
+sb10_20      2018:-0.38(431) 2019:+0.13(376) 2020:+1.31(295) 2021:+0.04(342) 2022:-0.41(588) 2023:+0.73(357) 2024:-0.35(272) 2025:+0.31(288) 2026:-0.19(297)
+rand20       2018:-0.45(1053) 2019:+0.19(1255) 2020:+0.58(1153) 2021:-0.01(1181) 2022:-0.40(1114) 2023:+0.23(1217) 2024:+0.02(1157) 2025:+0.13(1254) 2026:-0.40(1190)
+
+== Month concentration (any market): share of total R from the best 5 months
+rs20         total     3060R  best5    2797R (91%)  months 108  positive 46  best 2025-12, 2020-12, 2020-05, 2023-11, 2020-08
+sb40_20      total     2262R  best5    1830R (81%)  months 107  positive 51  best 2025-12, 2020-12, 2020-04, 2023-11, 2022-01
+sb120_10     total     3148R  best5    2112R (67%)  months 107  positive 50  best 2025-12, 2020-12, 2020-08, 2025-11, 2020-06
+g_rs10       total     2823R  best5    2509R (89%)  months 108  positive 46  best 2025-12, 2020-12, 2020-05, 2020-08, 2024-01
+g_sb120_10   total     3389R  best5    2265R (67%)  months 108  positive 49  best 2025-12, 2020-12, 2020-05, 2020-08, 2025-11
+
+== Stop width (any market), sb40_20 and rs20
+sb40_20 stop 0-0.05 ATR                      n     25 exp -1.783 win  8.0 avgW  16.4 avgL -3.37 5R+  8.0% 10R+  8.0% big 100% h +nan/+nan yrs+ 1/9 worst -4.39
+sb40_20 stop 0.05-0.1 ATR                    n    117 exp -0.555 win  3.4 avgW  42.1 avgL -2.07 5R+  3.4% 10R+  2.6% big 100% h -1.49/+0.30 yrs+ 1/9 worst -2.47
+sb40_20 stop 0.1-0.25 ATR                    n    597 exp +0.556 win  7.7 avgW  24.2 avgL -1.41 5R+  6.5% 10R+  5.0% big  99% h +1.40/-0.19 yrs+ 4/9 worst -1.05
+sb40_20 stop 0.25-0.5 ATR                    n   1262 exp +0.744 win 11.3 avgW  16.1 avgL -1.21 5R+  7.4% 10R+  4.5% big  94% h +0.87/+0.64 yrs+ 5/9 worst -0.37
+sb40_20 stop 0.5-1.0 ATR                     n   1401 exp +0.785 win 18.3 avgW   9.3 avgL -1.12 5R+  7.6% 10R+  4.8% big  87% h +0.70/+0.85 yrs+ 8/9 worst -0.32
+sb40_20 CHECK stop >= 0.1 ATR                n   3260 exp +0.727 win 13.6 avgW  13.0 avgL -1.21 5R+  7.3% 10R+  4.7% big  92% h +0.90/+0.59 yrs+ 5/9 worst -0.33
+   median stop 0.44 ATR / 2.63% of price
+rs20 stop 0-0.05 ATR                         n     54 exp -2.592 win  3.7 avgW   6.9 avgL -2.96 5R+  1.9% 10R+  1.9% big  84% h +nan/-2.97 yrs+ 1/9 worst -5.43
+rs20 stop 0.05-0.1 ATR                       n    171 exp -1.148 win  3.5 avgW  23.4 avgL -2.04 5R+  2.9% 10R+  2.3% big  98% h -1.70/-0.77 yrs+ 1/9 worst -2.35
+rs20 stop 0.1-0.25 ATR                       n   1008 exp +0.088 win  5.9 avgW  24.8 avgL -1.45 5R+  4.5% 10R+  3.4% big  98% h +0.43/-0.20 yrs+ 3/9 worst -1.23
+rs20 stop 0.25-0.5 ATR                       n   2294 exp +0.611 win  9.9 avgW  17.0 avgL -1.19 5R+  5.8% 10R+  4.0% big  95% h +0.93/+0.38 yrs+ 5/9 worst -0.64
+rs20 stop 0.5-1.0 ATR                        n   2805 exp +0.680 win 17.1 avgW   9.3 avgL -1.09 5R+  7.1% 10R+  3.6% big  86% h +0.63/+0.71 yrs+ 5/9 worst -0.50
+rs20 CHECK stop >= 0.1 ATR                   n   6107 exp +0.556 win 12.5 avgW  12.8 avgL -1.19 5R+  6.2% 10R+  3.8% big  91% h +0.70/+0.44 yrs+ 5/9 worst -0.61
+   median stop 0.46 ATR / 2.53% of price
+sb120_10 stop 0-0.05 ATR                     n     19 exp -1.321 win  5.3 avgW  11.6 avgL -2.04 5R+  5.3% 10R+  5.3% big 100% h +nan/+nan yrs+ 1/9 worst -3.30
+sb120_10 stop 0.05-0.1 ATR                   n     90 exp +0.186 win  4.4 avgW  42.1 avgL -1.76 5R+  4.4% 10R+  3.3% big 100% h -1.15/+1.21 yrs+ 1/9 worst -2.00
+sb120_10 stop 0.1-0.25 ATR                   n    393 exp +0.568 win  5.6 avgW  34.1 avgL -1.42 5R+  5.3% 10R+  4.3% big 100% h +1.12/+0.08 yrs+ 4/9 worst -1.29
+sb120_10 stop 0.25-0.5 ATR                   n    836 exp +1.697 win 11.8 avgW  23.1 avgL -1.18 5R+  8.4% 10R+  6.2% big  97% h +2.01/+1.45 yrs+ 6/9 worst -0.30
+sb120_10 stop 0.5-1.0 ATR                    n    989 exp +1.531 win 19.8 avgW  12.1 avgL -1.09 5R+  8.8% 10R+  5.6% big  90% h +1.50/+1.56 yrs+ 7/9 worst -0.25
+sb120_10 CHECK stop >= 0.1 ATR               n   2218 exp +1.423 win 14.3 avgW  17.1 avgL -1.19 5R+  8.0% 10R+  5.6% big  94% h +1.62/+1.27 yrs+ 6/9 worst -0.45
+   median stop 0.44 ATR / 2.94% of price
+
+== Exit mix and holds (any market, close < SMA50 exit)
+sb40_20    ma_close  share  13.3%  avg R +10.53  median hold   45
+sb40_20    max_hold  share   0.8%  avg R +45.99  median hold  120
+sb40_20    stop      share  85.9%  avg R  -1.27  median hold    2
+sb40_20    10R+ trades 159: median hold 73 sessions, median move 9.3 ATR
+rs20       ma_close  share  13.1%  avg R  +8.66  median hold   40
+rs20       max_hold  share   1.1%  avg R +40.96  median hold  120
+rs20       stop      share  85.9%  avg R  -1.25  median hold    1
+rs20       10R+ trades 234: median hold 74 sessions, median move 10.4 ATR
+sb120_10   ma_close  share  13.9%  avg R +11.70  median hold   43
+sb120_10   max_hold  share   1.4%  avg R +55.78  median hold  120
+sb120_10   stop      share  84.7%  avg R  -1.23  median hold    1
+sb120_10   10R+ trades 128: median hold 71 sessions, median move 10.9 ATR
+
+== The handoff's triage flags inside the momentum lists (any market)
+sb10_20    buyout-pin flagged 0 of 3246; spike flagged 0
+sb20_20    buyout-pin flagged 0 of 3580; spike flagged 0
+sbshort_20 buyout-pin flagged 0 of 6393; spike flagged 0
+sb40_20    buyout-pin flagged 0 of 3402; spike flagged 0
+sb10_20: trades with C/C10 over C/AVGC10 >= 1.25: 114 of 3246
+sbraw10_20: trades with C/C10 over C/AVGC10 >= 1.25: 533 of 4625

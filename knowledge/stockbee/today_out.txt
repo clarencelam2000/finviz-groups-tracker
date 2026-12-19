@@ -1,0 +1,23 @@
+session 2026-12-18: Top 20 RS inside the pre-filter
+sym    RSrank  RS C/SMA40 rank40 rank30 rank60 gate stack
+ATEX        1  99   1.247     20     22     23  yes STACK
+CDNA        2  99   1.105     99     86     64  yes 
+ETON        3  99   1.207     31     46     29  yes 
+KOD         4  99   1.117     83    115     53  yes 
+MRNA        5  99   1.045    220    237    218  yes 
+NTSK        6  99   1.423      5      5      2   no 
+XERS        7  99   1.278     13     40      8   no 
+BB          8  98   1.335      8      7     10   no 
+BMBL        9  98   1.006    410    357    113   no 
+BRZE       10  98   1.007    404    367    106   no 
+ERAS       11  98   1.211     30     31     32  yes 
+GDYN       12  98   1.167     44     73     12   no 
+GKOS       13  98   1.097    114    158     39  yes 
+HNGE       14  98   1.126     71     57     60  yes 
+LIND       15  98   1.111     91     85    116   no 
+NAVN       16  98   1.222     25     24     22  yes 
+OKTA       17  98   1.112     90     60    176  yes 
+ORKA       18  98   1.176     40     39     27  yes 
+PANW       19  98   1.266     18     14     26  yes STACK
+PRCH       20  98   1.123     75     93     50  yes 
+top 20 by C/SMA40 inside the pre-filter: IQMX(1), MOD(2), FEIM(3), LSCC(4), NTSK(5), ALKS(6), CRTO(7), BB(8), SMMT(9), S(10), EVLV(11), RBLX(12), XERS(13), EXTR(14), FTNT(15), IRWD(16), VKTX(17), PANW(18), FFIV(19), ATEX(20)

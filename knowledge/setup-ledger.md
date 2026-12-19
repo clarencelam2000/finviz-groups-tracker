@@ -114,14 +114,32 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 85 | Any group (baseline for 80–84) | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 1,133,149 | +0.032 | 21.1 | 4.22 | -1.09 | 2.26% | +0.034 / +0.030 | analyze_group_ev.py s11 |
 | 86 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | **close < 20SMA until +5R, then < 50SMA** (engine version, TOP-RS-EXIT-SWITCH) | both | 429 | +4.80 | 27.3 | 20.6 | −1.10 | 11.0% | +11.23 / +1.88 | r5_exit20.py |
 | 87 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 20SMA | both | 429 | +2.47 | 31.2 | 10.3 | −1.10 | 10.5% | +4.27 / +1.66 | r5_exit20.py |
+| 88 | Top 20 RS, same-session rank (STOCKBEE-MOMRANK harness; one trade per stock-day) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 6,332 | +0.48 | 12.2 | 12.8 | −1.23 | 3.7% | +0.62 / +0.38 | [g] |
+| 89 | **Top 20 RS AND top 20 by C/SMA40 ("stack")** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,515 | **+1.18** | 13.7 | 16.5 | −1.25 | 4.7% | +1.31 / +1.07 | [g] |
+| 90 | Stack (row 89) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 738 | **+2.26** | 14.9 | 22.2 | −1.24 | 6.4% | +3.03 / +1.61 | [g] |
+| 91 | Top 20 RS, NOT top 20 by C/SMA40 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 4,817 | +0.26 | 11.8 | 11.5 | −1.23 | 3.4% | +0.38 / +0.18 | [g] |
+| 92 | Top 20 RS AND top 10 by C/SMA40 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 789 | +1.57 | 14.2 | 18.4 | −1.22 | 5.3% | +1.88 / +1.28 | [g] |
+| 93 | Stack, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 830 | +0.56 | 13.4 | 12.3 | −1.25 | 3.9% | +0.41 / +0.69 | [g] |
+| 94 | Stack, both lists one session old | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,925 | +1.06 | 14.3 | 14.8 | −1.22 | 4.6% | +1.02 / +1.10 | [g] |
+| 95 | Top 20 by C/SMA40, NOT in Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,887 | +0.25 | 12.9 | 10.6 | −1.28 | 4.7% | +0.35 / +0.17 | [g] |
+| 96 | Top 10 by C/SMA40, ranked after the gate (equal size to row 97) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,928 | +0.39 | 11.9 | 12.6 | −1.25 | 3.9% | +0.43 / +0.36 | [g] |
+| 97 | Top 10 RS, ranked after the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,554 | +0.51 | 11.9 | 13.4 | −1.24 | 3.7% | +0.64 / +0.41 | [g] |
+| 98 | Top 10 by C/SMA120, ranked after the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,875 | +0.58 | 12.2 | 13.6 | −1.23 | 4.1% | +0.76 / +0.43 | [g] |
+| 99 | Top 10 by C/SMA10, ranked after the gate (Stockbee's short list) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 3,656 | +0.06 | 11.9 | 9.8 | −1.25 | 3.6% | +0.18 / −0.03 | [g] |
+| 100 | Random 20 gated names a day (control) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 10,573 | −0.00 | 11.9 | 9.5 | −1.28 | 3.3% | +0.09 / −0.07 | [g] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
-`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). [d] `knowledge/rs-lab-round3-2026-12.md` (`lab.py`, `web_an.py`, `web2.py`, `throttle.py`, `pullback.py`, `mono.py`, `combo.py` and their `*_out.txt`). [e] `knowledge/rs-lab-round4-2026-12.md` (`r4_build.py`, `r4lib.py`, `r4_*.py` and their `*_out.txt`). [f] `knowledge/rs-lab-round5-3r-2026-12.md` (`r5_*.py` and their `*_out.txt`). Rows 64–73 count one open position per stock; rows 74+ count re-entries as their own trades (owner manages them independently); rows 1–63 count every trigger, which double-counts (round 4 § 1). "—" = not pulled for that row yet; the CSVs have it.
+`grid_*.csv`, `cuts.json`). [c] `knowledge/rs-winners-losers-features-2026-12.md` (`feat.py`, `feat_an.py`, `feat2.py`, `feat2_out.txt`). [d] `knowledge/rs-lab-round3-2026-12.md` (`lab.py`, `web_an.py`, `web2.py`, `throttle.py`, `pullback.py`, `mono.py`, `combo.py` and their `*_out.txt`). [e] `knowledge/rs-lab-round4-2026-12.md` (`r4_build.py`, `r4lib.py`, `r4_*.py` and their `*_out.txt`). [f] `knowledge/rs-lab-round5-3r-2026-12.md` (`r5_*.py` and their `*_out.txt`). [g] `knowledge/stockbee-momentum-rank-2026-12.md` (`scripts/analyze_momentum_rank.py`, `momentum_rank_cuts.py`, `momentum_rank_stack.py`; outputs in `knowledge/stockbee/`); one trade per (stock, day), same-session ranks unless the row says otherwise. Rows 64–73 count one open position per stock; rows 74+ count re-entries as their own trades (owner manages them independently); rows 1–63 count every trigger, which double-counts (round 4 § 1). "—" = not pulled for that row yet; the CSVs have it.
 
 ## Definitions
 
 **Lists** (membership at the prior close):
+- *C/SMA_n rank* (Stockbee's momentum ranking, rows 89–99): close ÷ its n-day simple average (bar
+  included), ranked among the same pre-filtered names as Top N RS (close > SMA50, $ volume floor,
+  near the 52-week high). "Top 20 RS AND top 20 by C/SMA40" = both ranks ≤ 20 at the prior close,
+  then the gate. "Ranked after the gate" = ranked among names that already pass the gate, so the
+  list has exactly N names a day.
 - *Gated universe*: radar-universe stock, close above its 50SMA and ≤ `EXT_MAX_ATR` ATR above it,
   ≥ $ volume floor, within the near-high band of its 52-week high (`analyze_picks_sources.build_sets`).
 - *Top N RS*: the N highest radar RS ratings (`theme_radar` RS, 1–99) from the session BEFORE the

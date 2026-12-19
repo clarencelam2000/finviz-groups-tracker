@@ -1,0 +1,104 @@
+"""momentum_rank_stack.py — Top 20 RS stacked with Stockbee's C/SMA40 rank (research only, STOCKBEE-MOMRANK).
+
+The cut that came out of momentum_rank_cuts.py: inside Top 20 RS, names that are ALSO among the 20
+highest C / SMA40 (close over its 40-day simple average, ranked inside the same pre-filter) did far
+better than the rest of the list. This script checks it the way the working agreement asks: size
+curve, neighbouring horizons, by year / month / market, stop >= 0.1 ATR, one position per stock,
+a one-session-old ranking, the round-3 checklist items it may overlap with (RS >= 98, $ volume, ADR,
+stop % of price, extension above the 21EMA), the 21EMA exit, and the biggest winners.
+
+Rerun:  python3 scripts/momentum_rank_stack.py --trades knowledge/stockbee/momrank_trades.pkl
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from analyze_momentum_rank import ev, fmt, uar_trades  # noqa: E402
+
+STACK_N = 20      # C/SMA40 rank cutoff (inside the pre-filter) for the stack
+HORIZON = 40
+
+
+def show(lab, d, col="r_s50"):
+    e = ev(d[col].to_numpy(), d["year"].to_numpy())
+    print(fmt(lab, e))
+    return e
+
+
+def positions(d: pd.DataFrame) -> pd.DataFrame:
+    """One open position per stock (r4lib convention): skip an entry while the last kept one is open."""
+    d = d.sort_values(["sym", "j"]); keep = []; last = {}
+    for i, s, j, h in zip(d.index, d["sym"].to_numpy(), d["j"].to_numpy(), d["hold_s50"].to_numpy()):
+        if j > last.get(s, -1):
+            keep.append(i); last[s] = j + h
+    return d.loc[keep]
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--trades", type=Path, required=True)
+    args = ap.parse_args(argv)
+    U = uar_trades(pd.read_pickle(args.trades))
+    rs = U["in_rs20"]
+    stack = rs & (U[f"rank_sb{HORIZON}"] <= STACK_N)
+    print(f"stack trades {int(stack.sum())}, rs20 trades {int(rs.sum())}; stack names a day (median over list days): "
+          f"{U[stack].groupby('date')['sym'].nunique().median():.0f}")
+    print("\n== Size curve inside Top 20 RS: C/SMA40 rank <= k (any market / both)")
+    for k in (5, 10, 15, 20, 25, 30, 40, 50, 100):
+        m = rs & (U["rank_sb40"] <= k)
+        show(f"rs20 & C/SMA40 rank <= {k}", U[m]); show("   [both]", U[m & U["t_both"]])
+    print("\n== Neighbouring horizons inside Top 20 RS (rank <= 20)")
+    for n in (10, 20, 30, 40, 60, 120):
+        m = rs & (U[f"rank_sb{n}"] <= 20)
+        show(f"rs20 & C/SMA{n} top 20", U[m]); show("   rest of rs20", U[rs & ~(U[f'rank_sb{n}'] <= 20)])
+    print("\n== Markets")
+    for mk in ("my_up", "up_or_ftd", "both"):
+        show(f"stack [{mk}]", U[stack & U[f"t_{mk}"]]); show(f"rs20 [{mk}]", U[rs & U[f"t_{mk}"]])
+    show("stack [neither up nor ftd]", U[stack & ~U["t_up_or_ftd"]]); show("rs20 [neither]", U[rs & ~U["t_up_or_ftd"]])
+    print("\n== By year (stack vs rest of rs20, R/trade (n))")
+    for lab, m in (("stack", stack), ("rest", rs & ~stack)):
+        y = U[m].groupby("year")["r_s50"].agg(["mean", "size"])
+        print(f"{lab:6s} " + " ".join(f"{int(i)}:{r['mean']:+.2f}({int(r['size'])})" for i, r in y.iterrows()))
+    print("\n== Month concentration")
+    for lab, m in (("stack", stack), ("rest", rs & ~stack), ("rs20", rs)):
+        g = U[m].groupby(U.loc[m, "date"].dt.to_period("M"))["r_s50"].sum().sort_values(ascending=False)
+        print(f"{lab:6s} total {g.sum():7.0f}R best5 {g.iloc[:5].sum():6.0f}R ({g.iloc[:5].sum() / g.sum() * 100:.0f}%) "
+              f"months {len(g)} positive {int((g > 0).sum())}; without best 5: "
+              f"{(g.sum() - g.iloc[:5].sum()) / max(1, m.sum() - U[m & U['date'].dt.to_period('M').isin(g.index[:5])].shape[0]):+.2f}R/trade")
+    print("\n== Checks")
+    show("stack, stop >= 0.1 ATR", U[stack & (U["stop_atr"] >= 0.1)])
+    show("rest of rs20, stop >= 0.1 ATR", U[rs & ~stack & (U["stop_atr"] >= 0.1)])
+    show("stack, one position per stock", positions(U[stack])); show("rs20, one position per stock", positions(U[rs]))
+    show("stack, exit close < 21EMA", U[stack], col="r_e21"); show("rs20, exit close < 21EMA", U[rs], col="r_e21")
+    lag = U["in_base"] & (U["rank_rs_lag1"] <= 20)
+    show("lag1: rs20 (yesterday) & C/SMA40 top20 (yesterday)", U[lag & (U["rank_sb40_lag1"] <= 20)])
+    show("lag1: rest", U[lag & ~(U["rank_sb40_lag1"] <= 20)])
+    print("\n== Against the round-3 checklist items (inside Top 20 RS): with the stack vs without")
+    items = {"rs98": U["rs"] >= 98, "dvol175": U["dv"] >= 175, "adr3": U["adr"] >= 3, "stop1pct": U["stop_pct"] >= 1,
+             "ext21_045": U["ext21_atr"] >= 0.45}
+    for k, it in items.items():
+        show(f"{k} & stack", U[rs & it & stack]); show(f"{k} & not stack", U[rs & it & ~stack])
+    pts = sum(v.astype(int) for v in items.values())
+    print("  points (5 of the 6 round-3 items; 'fresh' not rebuilt here)")
+    for p in range(6):
+        show(f"  pts {p} & stack", U[rs & (pts == p) & stack]); show(f"  pts {p} & not stack", U[rs & (pts == p) & ~stack])
+    print("  stack share of trades with ext21 >= 0.45 ATR:",
+          f"{(U[stack]['ext21_atr'] >= 0.45).mean() * 100:.0f}% vs rest {(U[rs & ~stack]['ext21_atr'] >= 0.45).mean() * 100:.0f}%")
+    print("  median facts stack / rest: " + ", ".join(
+        f"{c} {U[stack][c].median():.2f}/{U[rs & ~stack][c].median():.2f}"
+        for c in ("rs", "ma40", "ma120", "ext21_atr", "ext50_atr", "adr", "dv", "stop_atr", "stop_pct")))
+    print("\n== Biggest stack winners")
+    top = U[stack].sort_values("r_s50", ascending=False).head(15)
+    for _, r in top.iterrows():
+        print(f"  {r['sym']:6s} {r['date'].date()} {r['setup']:9s} R {r['r_s50']:+6.1f} move {r['move_atr']:5.1f} ATR "
+              f"stop {r['stop_atr']:.2f} ATR hold {r['hold_s50']} C/SMA40 {r['ma40']:.2f} RS {r['rs']:.0f}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
