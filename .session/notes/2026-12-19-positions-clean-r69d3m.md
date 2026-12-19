@@ -11,6 +11,7 @@
 - ERR-RECOVER: `showError` no longer wipes `movers-content` (held gainers-list) → Refresh after a failed load threw in `setLoading`. Test `tests/test_pwa_err_recover.py` fails on old code.
 - DATA-LOCAL: `tests/static_server.route_data_locally(page)` serves raw.githubusercontent `data/**` from the checkout; used in theme_ranks/radar/leaders/group_detail tests.
 - Release 2026.12.19, CACHE v188.
+- Test fix: `test_pwa_tape_chips::test_picks_badge_jumps_to_picks` failed on default too (first picks row NXT fails the Picks base filter); now tries groups until one renders a badge.
 
 **Verification:** 101 Positions/Movers/watch/manual Playwright + 31 Themes + Node tests pass locally (Playwright via symlinked browsers dir, `knowledge/investigations/playwright-cloud-session-testing.md`). Screenshots checked at phone size.
 
