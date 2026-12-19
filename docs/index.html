@@ -17600,19 +17600,19 @@
       const num = v => { const x = parseFloat(String(v).replace(/[$,\s]/g, '')); return Number.isFinite(x) ? x : null; };
       let side = /\b(YOU\s+SOLD|SOLD|Sell)\b/i.test(t) ? 'sell' : (/\b(YOU\s+BOUGHT|BOUGHT|Buy)\b/i.test(t) ? 'buy' : null);
       let ticker = null, qty = null, price = null, date = null;
-      let m = t.match(/Symbol(?!\s*Description)\s*:?\s*([A-Z][A-Z0-9.\-]{0,9})\b/);
-      if (m) ticker = m[1];
+      let m = t.match(/Symbol(?!\s*Description)\s*:?\s*([A-Za-z][A-Za-z0-9.\-]{0,9})\b/);
+      if (m) ticker = m[1].toUpperCase();
       if (!ticker) { m = t.match(/\b(?:Buy|Sell)\s+[\d,]+\s+shares?\s+of\s+([A-Z][A-Z0-9.\-]{0,9})\b/i); if (m) ticker = m[1].toUpperCase(); }
       if (!ticker) {
-        const all = [...t.matchAll(/\(([A-Z][A-Z0-9.\-]{0,9})\)/g)].map(x => x[1]).filter(x => !['CASH', 'MARGIN', 'SHORT'].includes(x));
+        const all = [...t.matchAll(/\(([A-Z][A-Z0-9.\-]{0,9})\)/g)].map(x => x[1]).filter(x => !['CASH', 'MARGIN', 'SHORT', 'USD', 'ETF', 'NYSE', 'NASDAQ', 'ADR', 'COM'].includes(x));
         if (all.length) ticker = all[0];
       }
       if (!ticker) return null;
       m = t.match(/Shares\s*:?\s*(-?[\d,]+(?:\.\d+)?)/i) || t.match(/\b(?:Buy|Sell|Bought|Sold)\s+([\d,]+)\s+shares?/i);
       if (m) { const q = num(m[1]); if (q !== null) { qty = Math.abs(q); if (q < 0 && !side) side = 'sell'; } }
-      m = t.match(/(?:^|\n|\s)Price\s*:?\s*\$?\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b@\s*\$?([\d,]+(?:\.\d+)?)/);
+      m = t.match(/(?:^|\n|\s)(?<!(?:Limit|Stop|Average|Avg)\s)Price\s*:?\s*\$?\s*([\d,]+(?:\.\d+)?)/i) || t.match(/\b@\s*\$?([\d,]+(?:\.\d+)?)/);
       if (m) price = num(m[1]);
-      m = t.match(/(?:^|\s)Date\s*:?\s*([A-Za-z]{3})[- ](\d{1,2})[-, ]+(\d{4})/) || t.match(/\b([A-Za-z]{3})-(\d{1,2})-(\d{4})\b/);
+      m = t.match(/Trade\s+Date\s*:?\s*([A-Za-z]{3})[- ](\d{1,2})[-, ]+(\d{4})/) || t.match(/(?:^|\s)(?<!(?:Settlement|Settle)\s)Date\s*:?\s*([A-Za-z]{3})[- ](\d{1,2})[-, ]+(\d{4})/) || t.match(/\b([A-Za-z]{3})-(\d{1,2})-(\d{4})\b/);
       if (m && PASTE_MONTHS[m[1].toLowerCase()]) date = `${m[3]}-${String(PASTE_MONTHS[m[1].toLowerCase()]).padStart(2, '0')}-${String(+m[2]).padStart(2, '0')}`;
       else { m = t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/); if (m) date = `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`; }
       return { side, ticker, qty, price, date };
@@ -17625,7 +17625,7 @@
       if (f.price !== null) m.entry = String(f.price);
       if (f.qty !== null) { m.sizeMode = 'shares'; m.qty = String(f.qty); }
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
-      if (f.date && f.date !== today) m.entryDate = f.date;
+      m.entryDate = (f.date && f.date < today) ? f.date : '';
       const got = [f.ticker, f.qty !== null ? f.qty + ' sh' : null, f.price !== null ? '@ ' + f.price : null, f.date].filter(Boolean).join(' · ');
       m.pasteNote = (f.side === 'sell' ? 'That looks like a sale; logged as an entry only if you go on. ' : '') + 'Filled: ' + got + (f.price === null ? '. Add your fill price.' : '. Add your stop.');
       renderPositions();
