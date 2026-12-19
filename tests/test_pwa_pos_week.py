@@ -134,12 +134,27 @@ def test_model_null_fields_stay_null_not_nan():
 
 
 def test_model_counts_stops_raised_in_range_when_events_exist():
-    ev = [{"event_type": "stop_moved", "trade_date": "2026-12-16"},
-          {"event_type": "stop_moved", "trade_date": "2026-12-10"},
+    ev = [{"event_type": "stop_moved", "trade_date": "2026-12-16", "payload": {"from": 9, "to": 9.5}},
+          {"event_type": "stop_moved", "trade_date": "2026-12-17", "payload": {"from": 9.5, "to": 9.2}},
+          {"event_type": "stop_moved", "trade_date": "2026-12-10", "payload": {"from": 8, "to": 9}},
           {"event_type": "entered", "trade_date": "2026-12-14"}]
     live = [{"trade_id": "o", "ticker": "X", "state": "managing", "entry_date": "2026-12-01", "events": ev}]
     assert _model([], live)["stopsRaised"] == 1
     assert _model([], [{"trade_id": "o", "ticker": "X", "state": "managing"}])["stopsRaised"] is None
+
+
+def test_model_counts_closes_on_their_et_date_including_weekend():
+    # closed_at is ISO-UTC. Fri 21:00 ET = Sat 02:00 UTC; a close confirmed Sat or Sun ET still
+    # belongs to the Mon–Sun week, and a Mon 01:00 UTC stamp (Sun 20:00 ET) too.
+    closed = [
+        _closed("f", "FRI", 10, 12, "2026-12-14", "2026-12-19T02:00:00Z"),     # Fri 21:00 ET
+        _closed("s", "SAT", 10, 12, "2026-12-15", "2026-12-19T15:00:00Z"),     # Sat 10:00 ET
+        _closed("u", "SUN", 10, 12, "2026-12-16", "2026-12-21T01:00:00Z"),     # Sun 20:00 ET
+        _closed("m", "MON", 10, 12, "2026-12-16", "2026-12-14T03:00:00Z"),     # Sun Dec 13 ET: prior week
+    ]
+    m = _model(closed, [])
+    assert m["closed"] == 3
+    assert m["totalR"] == pytest.approx(6.0)
 
 
 def test_model_dedupes_trade_ids_across_closed_and_live():

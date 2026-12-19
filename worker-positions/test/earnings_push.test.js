@@ -59,17 +59,41 @@ describe("dispatchEarningsPushes selection", () => {
 });
 
 describe("dispatchEarningsPushes dedupe", () => {
-  it("one push per earnings event: skips within 7 days, re-sends after", async () => {
-    seed({ days_to_earnings: 3 });
+  it("one push per earnings event: skips the same event the next night", async () => {
+    seed({ trade_id: "t1", days_to_earnings: 3, last_advanced_date: "2026-08-04" });
     const { sent, fn } = ok();
     await run(fn, "2026-08-04");
-    const r2 = await run(fn, "2026-08-05"); // next night, days now 2 in reality, still same event
+    await db.prepare("UPDATE positions SET days_to_earnings = 2, last_advanced_date = '2026-08-05' WHERE trade_id = 't1'").run();
+    const r2 = await run(fn, "2026-08-05");
     expect(r2.skipped).toBe(1);
     expect(sent).toHaveLength(1);
-    await run(fn, "2026-08-11"); // exactly 7 days later: still inside the window
+  });
+
+  it("a stale stored value is aged by days since its bar: no repeat after the report", async () => {
+    // Bars stopped after 08-04 (feed miss): the stored 3 is still there on 08-12.
+    seed({ days_to_earnings: 3, last_advanced_date: "2026-08-04" });
+    const { sent, fn } = ok();
+    await run(fn, "2026-08-04");
     expect(sent).toHaveLength(1);
-    await run(fn, "2026-08-12"); // 8 days later: a new event
-    expect(sent).toHaveLength(2);
+    await run(fn, "2026-08-12");
+    expect(sent).toHaveLength(1);
+  });
+
+  it("an older value still reminds when its projected date comes into range", async () => {
+    // A closing position frozen at 6 days on 08-01: the report is 08-07, so 08-04 is 3 days out.
+    seed({ days_to_earnings: 6, last_advanced_date: "2026-08-01", state: "closing" });
+    const { sent, fn } = ok();
+    await run(fn, "2026-08-04");
+    expect(sent.map((p) => p.title)).toEqual(["📅 AAPL — earnings in 3 days"]);
+    const ev = db._events().find((e) => e.event_type === "earnings_notified");
+    expect(JSON.parse(ev.payload)).toEqual({ days: 3, earnings_date: "2026-08-07" });
+  });
+
+  it("before the first advance the value is anchored to the log day (opened_at, ET)", async () => {
+    seed({ days_to_earnings: 2, opened_at: "2026-08-03T14:00:00Z" });
+    const { sent, fn } = ok();
+    await run(fn, "2026-08-04");
+    expect(sent.map((p) => p.title)).toEqual(["📅 AAPL — earnings tomorrow"]);
   });
 
   it("failed send writes no marker, so it retries", async () => {

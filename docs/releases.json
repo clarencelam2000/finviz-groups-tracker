@@ -1,14 +1,15 @@
 {
-  "current": "2026.12.19.10",
+  "current": "2026.12.19.11",
   "releases": [
     {
-      "version": "2026.12.19.10",
+      "version": "2026.12.19.11",
       "date": "2026-12-19",
       "title": "Earnings reminder on your phone",
       "tag": "feature",
       "tab": "positions",
       "notes": [
-        "Positions: phone reminder 3 days before a held stock reports (with alerts on)"
+        "Positions: phone reminder 3 days before a held stock reports (with alerts on)",
+        "Positions: fixes — Your week counts weekend and Friday-evening closes; earnings reminder stops after the report; one Undo per tap"
       ]
     },
     {
