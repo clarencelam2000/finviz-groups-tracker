@@ -412,6 +412,7 @@
          did to each setup. Provisional session — the banner/timestamp are non-negotiable per
          ADR-011: a mid-session read must never look settled. Rendered by renderMorning(). -->
     <section id="tab-morning" class="px-3 pt-3 pb-24 hidden">
+      <div id="morning-took"></div>
       <!-- Morning subtabs (morning-subtabs-watchlist): the picks confirmation read and the
            personal watchlist used to stack in one scroll (watchlist above picks) — split into
            two panes so each has its own screen instead of pushing the other down. Both panes
@@ -3850,7 +3851,7 @@
     window.computeParticipationTotals = computeParticipationTotals;
 
     function renderToday() {
-      renderTodayTook();
+      renderTodayTook('today-took');
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
@@ -16918,8 +16919,17 @@
           const ticker = escapeHtml(p.ticker || '');
           const short = POS_EXIT_REASON_SHORT[p.exit_reason]
             || (p.exit_reason ? escapeHtml(p.exit_reason.replace(/_/g, ' ')) : 'exit signaled');
-          return `<b class="text-slate-100">${ticker}</b> ${short}`;
-        }).join(' · ');
+          const exp = parseFloat(p.expected_exit_price);
+          const tid = escapeHtml(p.trade_id || '');
+          const busy = !!state.posConfirmBusy[p.trade_id];
+          const err = state.posConfirmError[p.trade_id];
+          // POS-CLOSE-ONE-TAP: one tap confirms at the modeled price (no edited fill sent).
+          const sold = isFinite(exp)
+            ? `<button onclick="posConfirmExit('${tid}', true)" ${busy ? 'disabled' : ''} class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(exp))}</button>`
+            : '';
+          const errRow = err ? `<div class="text-[11px] text-red-400">${escapeHtml(err)}</div>` : '';
+          return `<div class="flex items-center justify-between gap-2 py-1"><span><b class="text-slate-100">${ticker}</b> ${short}</span>${sold}</div>${errRow}`;
+        }).join('');
         bodyHtml = `<div class="text-xs text-slate-400 px-3 pb-2.5">${summary}</div>`;
       } else {
         bodyHtml = sorted.map(posStripItemHtml).join('');
@@ -17017,13 +17027,13 @@
     // Owner-bearer confirm-exit POST (spec §5) — closing -> closed at the confirmed fill. An
     // edited actual-fill is sent as exit_price; unedited/empty sends none, so the server default
     // (expected_exit_price) applies rather than this client re-sending the modeled price itself.
-    window.posConfirmExit = async function (tradeId) {
+    window.posConfirmExit = async function (tradeId, atModeled) {
       if (state.posConfirmBusy[tradeId]) return; // guard against double-tap double-submit
       state.posConfirmBusy[tradeId] = true;
       delete state.posConfirmError[tradeId];
       renderPositions();
 
-      const raw = state.posConfirmFill[tradeId];
+      const raw = atModeled ? undefined : state.posConfirmFill[tradeId];
       let body = {};
       if (raw !== undefined && raw !== null && String(raw).trim() !== '') {
         const n = parseFloat(raw);
@@ -18141,8 +18151,8 @@
       return out;
     }
     let _tookLoading = false, _tookTried = false;
-    function renderTodayTook() {
-      const el = document.getElementById('today-took');
+    function renderTodayTook(targetId = 'today-took') {
+      const el = document.getElementById(targetId);
       if (!el) return;
       if (!posIsSignedIn() || localStorage.getItem(TOOK_HIDE_KEY) === tookEtDate()) { el.innerHTML = ''; return; }
       // Each store is asked for at most once per app session from here (a failed load stays
@@ -18156,7 +18166,7 @@
         if (state.positionsData === null && !state.positionsError) need.push(posLoadPositions());
         if (!need.length) need.push(Promise.resolve());
         _tookLoading = true;
-        Promise.allSettled(need).then(() => { _tookLoading = false; if (state.tab === 'today') renderTodayTook(); });
+        Promise.allSettled(need).then(() => { _tookLoading = false; if (state.tab === 'today') renderTodayTook('today-took'); else if (state.tab === 'morning') renderTodayTook('morning-took'); });
       }
       // Wait for positions: until they load, held names would show as names to log.
       if (state.positionsData === null) { el.innerHTML = ''; return; }
@@ -18175,9 +18185,21 @@
     }
     window.tookHide = function () {
       localStorage.setItem(TOOK_HIDE_KEY, tookEtDate());
-      renderTodayTook();
+      // Hide state is shared: clear the strip on both tabs.
+      renderTodayTook('today-took');
+      renderTodayTook('morning-took');
     };
+    // Pure: true when the Log-a-trade form is open with something typed for a DIFFERENT ticker
+    // than `sym` (so replacing it would throw the typing away).
+    function manualFormDirty(m, sym) {
+      if (!m || !m.open) return false;
+      const T = String(sym || '').toUpperCase();
+      const typed = [m.ticker, m.entry, m.stopPrice, m.stopPct, m.qty, m.risk]
+        .some(v => String(v == null ? '' : v).trim() !== '');
+      return typed && String(m.ticker || '').toUpperCase() !== T;
+    }
     window.tookOpen = function (sym) {
+      if (manualFormDirty(state.manualEntry, sym) && !confirm('Replace the trade you were typing?')) return;
       state.manualEntry = manualEntryDefault();
       state.manualEntry.open = true;
       state.manualEntry.ticker = String(sym || '').toUpperCase();
@@ -18970,6 +18992,7 @@
       const el = document.getElementById('morning-list');
       if (!el) return;
       renderMarketReminder('morning-market', 'morning');
+      renderTodayTook('morning-took');
       // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
       // one is loaded); load it once, then re-draw both panes.
       if (state.radarWaves === null && !(state.radarData && state.radarData.schema >= LEADERS_MIN_SCHEMA)) {
