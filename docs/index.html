@@ -17643,10 +17643,12 @@
       const pc = find(state.preCloseData), mo = find(state.morningData);
       // LoD only from a read taken TODAY (ET); the newer of pre-close / Morning by collected_at.
       // No fallback: the picks row's Low is the prior session's low (same as "Prior-day low").
-      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const today = posSessionDate();
       const live = [pc, mo].filter(r => r && r.date === today)
         .sort((a, b) => String(b.collected_at || '').localeCompare(String(a.collected_at || '')))[0];
-      if (live) add('lod', 'LoD', live.low, live.date);
+      const calToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+      const dayTag = live && live.date !== calToday ? ' ' + (posFmtDate(live.date) || live.date) : '';
+      if (live) add('lod', 'LoD' + dayTag, live.low, live.date);
       const pdlRow = live;   // a past session's read would give an older session's low
       if (pdlRow) add('pdl', 'Prior-day low', pdlRow.stop, '');
       try {
@@ -18062,6 +18064,21 @@
     const TOOK_MAX = 10;                      // display-only: most names shown as chips
     const TOOK_HIDE_KEY = 'fvt_took_hidden';  // localStorage: ET date the strip was hidden
     const TOOK_MOVED_STATUSES = ['triggered', 'reclaim', 'gapped_through'];  // Morning reads that moved today
+    // POS-SESSION-DATE (2026-12-19, owner: no LoD chip on a Saturday): the session a trade
+    // logged now most likely belongs to = today (ET) once a trading day has opened (09:30),
+    // else the last trading day before it (weekend, holiday, pre-open). Pure given `now`.
+    function posSessionDate(now = new Date()) {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(now).map(x => [x.type, x.value]));
+      const d = new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day));
+      const iso = x => x.toISOString().slice(0, 10);
+      const trading = x => x.getUTCDay() !== 0 && x.getUTCDay() !== 6 && !NYSE_HOLIDAYS.has(iso(x));
+      const mins = +parts.hour * 60 + +parts.minute;
+      if (trading(d) && mins >= 9 * 60 + 30) return iso(d);
+      for (let i = 0; i < 10; i++) { d.setUTCDate(d.getUTCDate() - 1); if (trading(d)) return iso(d); }
+      return iso(d);
+    }
     function tookEtDate() {
       return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
     }
@@ -18071,8 +18088,8 @@
       const seen = new Set(), out = [];
       // Only plain ticker characters reach the onclick attribute (no quotes / markup).
       const add = (t, src) => { const T = String(t || '').toUpperCase().trim(); if (!/^[A-Z0-9.\-^]{1,12}$/.test(T) || held.has(T) || seen.has(T)) return; seen.add(T); out.push({ t: T, src }); };
-      const today = tookEtDate();
-      const sess = (st.preCloseData && st.preCloseData.length) ? st.preCloseData : (st.morningData || []);
+      const today = posSessionDate();
+      const sess = (st.preCloseData && st.preCloseData.length && st.preCloseData[0].date === today) ? st.preCloseData : (st.morningData || []);
       sess.filter(r => r.date === today && TOOK_MOVED_STATUSES.includes(r.status)).forEach(r => add(r.ticker, 'Morning'));
       (st.picksData || []).filter(r => r.list_category === 'top_rs').forEach(r => add(r.Ticker || r.ticker, 'Top RS'));
       (st.watchlistData || []).forEach(w => add(w.ticker, 'Watch'));

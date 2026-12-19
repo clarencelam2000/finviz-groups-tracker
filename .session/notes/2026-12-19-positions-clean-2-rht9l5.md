@@ -24,3 +24,7 @@
 - Built: meta.snapshot on every log (no D1/CSV schema change — meta is a JSON bag); stop chips on the manual form. Release 2026.12.19.3, CACHE v191.
 - Same PR: POS-TOOK-TODAY strip on Today. Sonnet review caught a stale "LoD" chip (used yesterday's read / picks Low) — fixed: LoD only from today's newer session read. Two loops found by the full browser suite and fixed: strip re-asking a failed watchlist load; pre-close advisory never fetched when Today loaded positions first.
 - Local: 369 browser tests pass (`pytest -n 8`); only the Streamlit test fails (streamlit not installed here).
+
+### Update — weekend LoD, Friday backfill
+- Owner (Sat): no LoD chip. Cause: chips required a read dated the calendar day. New pure `posSessionDate()` (today once a trading day opened, else last trading day) for LoD / prior-day low / Today strip; LoD chip shows its date when not today.
+- Backfilled meta.snapshot on APG + LFST (entered 2026-12-18) in prod D1 at the owner's ask, from the Dec 18 files (`scripts/dev/backfill_pos_snapshot.py`, `backfilled: true`); only rows with no snapshot were touched; source/widen_enabled checked intact after.

@@ -1116,6 +1116,23 @@ def test_pos_facts_absent_without_radar(server):
         browser.close()
 
 
+def _session_date_et():
+    import sys
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from market_calendar import NYSE_HOLIDAYS
+    now = datetime.now(ZoneInfo("America/New_York"))
+    d = now.date()
+    trading = lambda x: x.weekday() < 5 and x.isoformat() not in NYSE_HOLIDAYS
+    if trading(d) and (now.hour, now.minute) >= (9, 30):
+        return d.isoformat()
+    d -= timedelta(days=1)
+    while not trading(d):
+        d -= timedelta(days=1)
+    return d.isoformat()
+
+
 # POS-TOOK-TODAY (2026-12-19): "Took a trade today?" strip at the top of Today.
 def test_took_today_strip_opens_log_form(server):
     from playwright.sync_api import sync_playwright
@@ -1123,10 +1140,9 @@ def test_took_today_strip_opens_log_form(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _base_routes(page)
-        # The strip lists only reads taken today (ET): date the fixture today.
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-        today = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+        # The strip lists reads from the current session (POS-SESSION-DATE): today once a
+        # trading day has opened, else the last trading day. Date the fixture that session.
+        today = _session_date_et()
         csv_text = MORNING_FIXTURE.read_text(encoding="utf-8").replace("2026-08-09", today)
         page.route("**/sessions/morning_latest.csv", lambda r: r.fulfill(body=csv_text, content_type="text/plain"))
         _mock_worker(page, positions_rows=[_pos_row(ticker="VRT")])
