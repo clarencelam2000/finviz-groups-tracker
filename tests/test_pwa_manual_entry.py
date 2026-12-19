@@ -497,3 +497,33 @@ def test_stop_refs_fill_stop_and_tag_payload(server):
         assert capture[0]["initial_stop"] == pytest.approx(114.5)
         assert capture[0]["meta"]["stop_ref"] == "e21"
         browser.close()
+
+
+# POS-PASTE-FILL (2026-12-19): pasting a Fidelity Activity detail fills ticker, shares, price, date.
+def test_paste_from_broker_fills_form(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        capture = []
+        _mock_worker(page, capture=capture)
+        _mock_ticker_lookup(page)
+        _boot(page, signed_in=True)
+        _open_form(page)
+        page.locator("details.manual-paste summary").click()
+        page.fill("#manual-paste", "Date Dec-18-2026\nSymbol LFST\nShares 104\nPrice $15.04")
+        page.locator("#manual-paste").dispatch_event("change")
+        page.wait_for_selector(".manual-paste-note:has-text('Filled: LFST')")
+        assert page.input_value("#manual-ticker") == "LFST"
+        assert page.input_value("#manual-entry") == "15.04"
+        page.fill("#manual-stopprice", "14.56")
+        page.click("text=I took it →")
+        wait_html(page, "#positions-content", "Log LFST")
+        page.click("text=Confirm — log it")
+        wait_until(page, lambda: len(capture) >= 1)
+        body = capture[0]
+        assert body["ticker"] == "LFST" and body["qty"] == 104
+        assert body["entry_price"] == pytest.approx(15.04)
+        assert body["entry_date"] == "2026-12-18"
+        browser.close()

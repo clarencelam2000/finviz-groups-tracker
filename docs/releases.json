@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.19.4",
+  "current": "2026.12.19.5",
   "releases": [
     {
-      "version": "2026.12.19.4",
+      "version": "2026.12.19.5",
       "date": "2026-12-19",
       "title": "Log trades from Today; one-tap stops; trade snapshots",
       "tag": "improvement",
@@ -12,7 +12,8 @@
         "Positions: each card shows the stock's RS rating, trend-template score (n/8), % below its 52w high and close vs 21EMA in ATRs.",
         "Positions: Log a trade has one-tap stops under Stop price: LoD, prior-day low, 21EMA, 50SMA, RMVP coil low.",
         "Positions: each logged trade saves its industry, themes, RS, trend facts, levels and market state, for replays and stats later.",
-        "Positions: on weekends and before the open, LoD / prior-day low stops and the Today strip use the last session (e.g. Fri)."
+        "Positions: on weekends and before the open, LoD / prior-day low stops and the Today strip use the last session (e.g. Fri).",
+        "Positions: Log a trade → Paste from your broker: paste a Fidelity fill (Live Text from a screenshot) to fill ticker, shares, price, date."
       ]
     },
     {
