@@ -1288,6 +1288,17 @@
     // `rsl_names` {high, lead}). "Before price" = RS line at a high while the close is not at its
     // own 52-week closing high. Leaders screen toggles, Picks chip, Today line and Lookup read it.
     const RS_LINE_MIN_SCHEMA = 5;
+    // MOM40 (STOCKBEE-MOMRANK, 2026-12-19): radar schema 7 adds each stock's close ÷ its 40-day
+    // simple average (name field `m40`, Stockbee's momentum ratio) and its rank among the names
+    // the Top RS bucket ranks (`m40r`: $15M+/day, within 20% of the 52-week closing high, above the
+    // 50-day; 1 = highest; null outside that set). Picks rows show "M40 #k" for
+    // k ≤ MOM40_CHIP_MAX_RANK (radar_waves.json `m40_ranks` or the full file, last radar close),
+    // Leaders → Stocks shows the rank, and both screens can filter on it. Display only, not a
+    // Focus input. Research: knowledge/stockbee-momentum-rank-2026-12.md (Lab tab).
+    //  - MOM40_MIN_SCHEMA: radar schema that added m40 / m40r.
+    //  - MOM40_CHIP_MAX_RANK: highest rank that gets a Picks chip.
+    const MOM40_MIN_SCHEMA = 7;
+    const MOM40_CHIP_MAX_RANK = 20;
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1604,6 +1615,9 @@
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
           detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
+        { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
+          oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
+          detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "Picks rows show the chip for ranks 1–20; Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -6125,6 +6139,7 @@
       const out = { ...scr };
       const rr = { ...(scr.rr || {}) };
       if (!rsLineAvailable(data)) { out.rsl = false; out.rslp = false; delete rr.rsloff; }
+      if (!mom40Available(data)) delete rr.m40r;
       if (!((data && data.schema) >= SCREEN_LEVELS_MIN_SCHEMA)) {
         out.ext = {}; out.flags = [];
         delete rr.adr; delete rr.dh;
@@ -6457,7 +6472,7 @@
           <details class="leader-more-screens mt-2 text-[11px] text-slate-400"${moreOpen ? ' open' : ''} ontoggle="window.__leaderMoreToggle(this.open)"><summary class="cursor-pointer text-sky-400 text-[0.7rem]">MA distance, ranges, lists, last bar${moreN ? ` (${moreN} on)` : ''}</summary>
             <div class="space-y-2 mt-1.5">
               ${screenExtRowsHtml(scr.ext, LEADERS_EXT_KEYS, '__setLeaderScreen', extNote)}
-              ${screenRangeRowsHtml(scr.rr, LEADERS_RANGE_KEYS, '__setLeaderScreen')}
+              ${screenRangeRowsHtml(scr.rr, LEADERS_RANGE_KEYS.filter(k => k !== 'm40r' || mom40Available(data) || (scr.rr && scr.rr.m40r)), '__setLeaderScreen')}
               ${screenListChipsHtml(scr.lists, '__setLeaderScreen', listCounts)}
               ${screenFlagChipsHtml(scr.flags, '__setLeaderScreen', flagCounts)}
               <div class="text-[10px] text-slate-500">Close basis: the radar's last close and its own levels (Yahoo prices), not today's price. Distance = (close − MA) ÷ 14-day ATR, or % from the MA. Luk lists: Leading = above the 50 and 150 EMA, Lagging = below both (Martin Luk). Last bar: 10 > 21 > 50 > 200 = 10 SMA above 21 EMA above 50 SMA above 200 SMA; inside day = high and low inside the prior day's; NR7 = narrowest high-low range of the last 7 sessions. Days since the high count from the 52-week closing high.</div>
@@ -6484,8 +6499,9 @@
           return chartFlipStockItem(sym, escapeHtml([...m.industry, ...m.theme].join(' · ')));
         }), 'Leaders');
         const shown = st.showAll ? passing : passing.slice(0, LEADERS_STOCKS_MAX);
+        const m40Col = mom40Available(data);
         body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
-            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span><span class="flex-1">Industry · themes</span></div>
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span>${m40Col ? '<span class="w-9 text-right" title="Rank of close ÷ 40-day average among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day">M40</span>' : ''}<span class="flex-1">Industry · themes</span></div>
             ${shown.map(({ sym, f }) => {
               const m = members[sym] || { industry: [], theme: [] };
               const grp = [...m.industry.map(g => `<button class="leader-grp text-left text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
@@ -6497,6 +6513,7 @@
                   <span class="w-8 text-right text-xs text-emerald-300">${f.rs ?? '—'}</span>
                   <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
+                  ${m40Col ? `<span class="leader-m40 w-9 text-right text-xs ${Number.isInteger(f.m40r) && f.m40r <= MOM40_CHIP_MAX_RANK ? 'text-violet-300' : 'text-slate-500'}">${Number.isInteger(f.m40r) ? '#' + f.m40r : '—'}</span>` : ''}
                   <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}</span>
                 </div>`;
             }).join('')}
@@ -12010,9 +12027,10 @@
       vr:     { label: 'Volume vs 50-day avg', unit: '×', get: n => n.vr },
       adr:    { label: 'ADR (20-day)', unit: '%', get: n => n.adr },
       dh:     { label: 'Sessions since 52w closing high', unit: 'd', get: n => n.dh },
+      m40r:   { label: 'Close ÷ 40-day avg, rank', unit: '#', get: n => n.m40r },
     };
-    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh'];
-    const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr', 'dh'];
+    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh', 'm40r'];
+    const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr', 'dh', 'm40r'];
     const SCREEN_LISTS = { L: 'Leading', M: 'Mediocre', G: 'Lagging' };
     const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
@@ -12568,7 +12586,7 @@
           </div>
           ${screenExtRowsHtml(f.ext, PICK_EXT_KEYS, '__setPickScreen', PICK_RADAR_MAS.some(k => f.ext[k]) ? radarNote : '')}
           <div class="pf-radar space-y-1"><div class="text-slate-400">Radar <span class="text-slate-500">(last close, $1B+ group members)</span></div>
-            ${screenRangeRowsHtml(f.rr, PICK_RANGE_KEYS, '__setPickScreen')}
+            ${screenRangeRowsHtml(f.rr, PICK_RANGE_KEYS.filter(k => k !== 'm40r' || mom40Available(state.radarData) || (f.rr && f.rr.m40r)), '__setPickScreen')}
             ${screenListChipsHtml(f.lists, '__setPickScreen', cnt._list)}
             ${screenFlagChipsHtml(f.flags, '__setPickScreen', cnt._flag)}
             ${radarNote && (screenRangeCount(f.rr) || f.lists.length || f.flags.length) ? `<div class="text-[10px] text-amber-300/80">${radarNote}</div>` : ''}</div>
@@ -13505,7 +13523,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -13833,6 +13851,31 @@
         _pickRsl = { ref: data, map };
       }
       return _pickRsl.map[String(ticker).toUpperCase().replace(/\./g, '-')] || null;
+    }
+    // MOM40: ticker → its m40r rank (1 = highest close ÷ 40-day average among the Top RS
+    // pre-filter) from the full radar row when loaded, else radar_waves.json `m40_ranks` (ranks
+    // 1..50 only). null when unranked, not a radar member or the file predates schema 7.
+    let _pickMom40 = { ref: null, map: null };
+    function pickMom40Rank(ticker) {
+      const data = templateRadarData();
+      if (!data || !(data.schema >= MOM40_MIN_SCHEMA) || !ticker) return null;
+      const key = String(ticker).toUpperCase().replace(/\./g, '-');
+      if (data.names && (data.name_fields || []).includes('m40r')) {
+        const n = radarName(data, key);
+        return n && Number.isInteger(n.m40r) ? n.m40r : null;
+      }
+      if (_pickMom40.ref !== data) _pickMom40 = { ref: data, map: data.m40_ranks || {} };
+      const r = _pickMom40.map[key];
+      return Number.isInteger(r) ? r : null;
+    }
+    // The "M40 #k" chip for one ticker (Picks rows): '' above MOM40_CHIP_MAX_RANK or without a read.
+    function mom40ChipHtml(ticker) {
+      const k = pickMom40Rank(ticker);
+      if (k === null || k > MOM40_CHIP_MAX_RANK) return '';
+      return `<span class="pick-m40-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-violet-900/40 text-violet-300" title="Close ÷ 40-day average ranks #${k} among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day (radar, last close)">M40 #${k}</span>`;
+    }
+    function mom40Available(data) {
+      return !!data && (data.schema || 0) >= MOM40_MIN_SCHEMA && (data.name_fields || []).includes('m40r');
     }
     // The RS line chip for one ticker (Picks rows, Morning and Watch cards since RS-LINE-MORNING,
     // 2026-12-16): '' when not at a high or the radar isn't loaded. Last radar close, not live.

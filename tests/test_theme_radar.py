@@ -643,12 +643,59 @@ def test_sig_keeps_significant_digits():
 def test_payload_names_carry_level_fields_in_order():
     bars = {s: _ohlc(n=300, start=50 + i, step=0.1 * (i + 1)) for i, s in enumerate("ABCDEF")}
     p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, generated_at="x")
-    assert p["schema"] == 6
+    assert p["schema"] == tr.SCHEMA
     F = p["name_fields"]
-    assert F[-len(tr.LEVEL_FIELDS):] == tr.LEVEL_FIELDS
+    n_mom = len(tr.MOM_FIELDS)
+    assert F[-len(tr.LEVEL_FIELDS) - n_mom:-n_mom] == tr.LEVEL_FIELDS and F[-n_mom:] == tr.MOM_FIELDS
     for t, row in p["names"].items():
         assert len(row) == len(F)
         rec = dict(zip(F, row))
         assert rec["c"] == pytest.approx(bars[t]["close"].iloc[-1], rel=1e-4)
         assert rec["atr"] > 0 and rec["e9"] > rec["e21"] > rec["s50"] > rec["s200"]
         assert rec["stk"] == 1 and rec["dh"] == 0
+
+
+# ── MOM40 (schema 7): close ÷ 40-day SMA and its rank (STOCKBEE-MOMRANK) ──────
+def test_mom_ratio_is_close_over_sma_including_today():
+    b = _wavy(60)
+    c = b["close"].to_numpy()
+    assert tr.mom_ratio(b, b.index[-1]) == pytest.approx(round(c[-1] / c[-40:].mean(), 3))
+    assert tr.mom_ratio(b, b.index[-2]) == pytest.approx(round(c[-2] / c[-41:-1].mean(), 3))  # window ends on d
+    assert tr.mom_ratio(_wavy(39), _wavy(39).index[-1]) is None       # needs MOM_SMA_SESSIONS closes
+    assert tr.mom_ratio(_wavy(40), _wavy(40).index[-1]) is not None
+    assert tr.mom_ratio(b, b.index[-1] + pd.Timedelta(days=1)) is None
+
+
+def _mrow(m40, dv=50.0, h52=-5.0, c=110.0, s50=100.0):
+    F = tr.NAME_FIELDS
+    row = [None] * len(F)
+    for k, v in (("m40", m40), ("dv", dv), ("h52", h52), ("c", c), ("s50", s50)):
+        row[F.index(k)] = v
+    return row
+
+
+def test_mom_ranks_use_the_top_rs_prefilter_and_tiebreaks():
+    names = {"A": _mrow(1.30), "B": _mrow(1.40), "C": _mrow(1.30, dv=80.0),
+             "THIN": _mrow(2.0, dv=tr.MOM_RANK_MIN_DOLLAR_VOL_M - 0.1),
+             "FAR": _mrow(2.0, h52=-tr.MOM_RANK_NEAR_HIGH_PCT - 0.1),
+             "UNDER50": _mrow(2.0, c=99.0), "NOREAD": _mrow(None),
+             "EDGE": _mrow(1.10, dv=tr.MOM_RANK_MIN_DOLLAR_VOL_M, h52=-tr.MOM_RANK_NEAR_HIGH_PCT)}
+    r = tr.mom_ranks(names, tr.NAME_FIELDS)
+    assert r == {"B": 1, "C": 2, "A": 3, "EDGE": 4}   # C beats A on $ volume at the same m40
+
+
+def test_payload_names_carry_mom40_and_waves_carry_top_ranks():
+    bars = {s: _ohlc(n=300, start=50 + i, step=0.1 * (i + 1)) for i, s in enumerate("ABCDEF")}
+    p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, generated_at="x")
+    F = p["name_fields"]
+    recs = {t: dict(zip(F, row)) for t, row in p["names"].items()}
+    for t, rec in recs.items():
+        c = bars[t]["close"].to_numpy()
+        assert rec["m40"] == pytest.approx(round(c[-1] / c[-40:].mean(), 3))
+    ranked = sorted((rec["m40r"], t) for t, rec in recs.items() if rec["m40r"] is not None)
+    assert [r for r, _ in ranked] == list(range(1, len(ranked) + 1))
+    ms = [recs[t]["m40"] for _, t in ranked]
+    assert ms == sorted(ms, reverse=True)
+    w = tr.waves_payload(p)
+    assert w["m40_ranks"] == {t: r for r, t in ranked if r <= tr.MOM_WAVES_MAX_RANK}
+    assert tr.m40_ranks({"name_fields": ["rs"], "names": {"A": [90]}}) is None

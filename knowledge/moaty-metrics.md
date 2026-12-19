@@ -941,3 +941,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Source:** `scripts/market_state.py` → `data/picks/market_state.json`: per index `above_sma50`, `webster` {state, day, ftd_date, line, rally_low}; top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}.
 - **Display:** one line above Picks and Morning, near the confirm button of the "I took it" sheet, and under the Today market state card (with each index's Webster detail). Amber left border when the segment is "FTD window only" or "Neither", or both indices are in Webster trouble: a colour for the market's state, not a verdict. Links to the Lab tab section `market`.
 - **User one-liner:** "SPY and QQQ against their 50-day average, the market segment and each index's Webster follow-through state, as one line above Picks, Morning and the ticket."
+
+## M40 rank: close ÷ 40-day average (MOM40 / STOCKBEE-MOMRANK, 2026-12-19)
+- **Source:** `scripts/theme_radar.py` (radar schema 7): name fields `m40` = close ÷ its `MOM_SMA_SESSIONS` (40)-day simple average (today included; Stockbee's TC2000 `C/AVGC40`) and `m40r` = its rank (1 = highest) among the names the Top RS bucket ranks (`MOM_RANK_MIN_DOLLAR_VOL_M` $15M/day, within `MOM_RANK_NEAR_HIGH_PCT` 20% of the 52-week closing high, close above the 50-day SMA; ties by $ volume then ticker). `radar_waves.json` `m40_ranks` carries ranks 1..`MOM_WAVES_MAX_RANK` (50).
+- **Display:** a violet chip "M40 #k" on Picks rows for k ≤ `MOM40_CHIP_MAX_RANK` (20); an M40 column on Themes → Leaders → Stocks; a "Close ÷ 40-day avg, rank" range filter on Picks and Leaders. Facts only, not a Focus input. Research: `knowledge/stockbee-momentum-rank-2026-12.md` (Lab tab).
+- **User one-liner:** "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day."
+

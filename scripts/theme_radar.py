@@ -63,10 +63,11 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 6  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 7  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
+#            7: + close ÷ 40-day SMA and its rank among the Top RS pre-filter (MOM40: m40, m40r; waves m40_ranks)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -532,6 +533,20 @@ LEVEL_SMA_LONG = 200     # 200-day SMA (last MA of the stack check)
 # price_history.EMA_MIN_BARS (63). Raising it blanks the EMAs of more recent IPOs.
 LEVEL_EMA_MIN_BARS = 63
 LEVEL_NR_SESSIONS = 7    # NR7 window: today plus the 6 sessions before it
+# MOM40 (STOCKBEE-MOMRANK, 2026-12-19, schema 7): Stockbee's momentum ratio and its rank.
+#   m40: close ÷ its MOM_SMA_SESSIONS-day simple average of closes (today included, TC2000's
+#        C/AVGC40), 3 decimals; null under MOM_SMA_SESSIONS closes.
+#   m40r: rank of m40 (1 = highest) among the names the Top RS Picks bucket ranks: 20-day $ volume
+#        >= MOM_RANK_MIN_DOLLAR_VOL_M, within MOM_RANK_NEAR_HIGH_PCT of the 52-week closing high,
+#        close above its 50-day SMA (ties: higher $ volume, then ticker); null outside that set.
+# Facts only (study: knowledge/stockbee-momentum-rank-2026-12.md). radar_waves.json carries
+# m40_ranks {ticker: rank} for ranks 1..MOM_WAVES_MAX_RANK so Picks rows needn't load this file.
+MOM_FIELDS = ["m40", "m40r"]
+NAME_FIELDS = NAME_FIELDS + MOM_FIELDS
+MOM_SMA_SESSIONS = 40           # the video's 40-day column (its "two-month momentum")
+MOM_RANK_MIN_DOLLAR_VOL_M = 15.0  # = picks_config.TOP_RS_MIN_DOLLAR_VOL_M (same set Top RS ranks)
+MOM_RANK_NEAR_HIGH_PCT = 20.0     # = picks_config.TOP_RS_NEAR_HIGH_PCT
+MOM_WAVES_MAX_RANK = 50           # radar_waves.json m40_ranks: ranks 1..this (~1 KB)
 LEVEL_SIG_DIGITS = 5     # significant digits kept for $ levels (e.g. 123.45, 3.4567)
 
 
@@ -602,6 +617,33 @@ def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> p
     return C.iloc[:keep]
 
 
+def mom_ratio(b: pd.DataFrame, d, n: int = MOM_SMA_SESSIONS) -> float | None:
+    """PURE. Close ÷ its n-day simple average of closes on session d (window ends on d), 3 dp;
+    None when d isn't a priced session or there are fewer than n closes."""
+    c = b["close"].loc[:d].dropna()
+    if not len(c) or c.index[-1] != d or len(c) < n:
+        return None
+    m = float(c.iloc[-n:].mean())
+    return round(float(c.iloc[-1]) / m, 3) if m > 0 else None
+
+
+def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
+    """PURE. ticker → rank of m40 (1 = highest) among names with dv >= MOM_RANK_MIN_DOLLAR_VOL_M,
+    h52 >= -MOM_RANK_NEAR_HIGH_PCT and c > s50 (collect_picks.select_top_rs's pre-filter, with the
+    50-day SMA read from the levels). Ties: higher dv, then ticker."""
+    i = {k: fields.index(k) for k in ("m40", "dv", "h52", "c", "s50")}
+    num = lambda v: v if isinstance(v, (int, float)) and np.isfinite(v) else None  # noqa: E731
+    cands = []
+    for t, row in names.items():
+        m, dv, h52, c, s50 = (num(row[i[k]]) for k in ("m40", "dv", "h52", "c", "s50"))
+        if None in (m, dv, h52, c, s50):
+            continue
+        if dv < MOM_RANK_MIN_DOLLAR_VOL_M or h52 < -MOM_RANK_NEAR_HIGH_PCT or not c > s50:
+            continue
+        cands.append((-m, -dv, t))
+    return {t: k + 1 for k, (_, _, t) in enumerate(sorted(cands))}
+
+
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
                   symbols_total: int | None = None, bench: pd.DataFrame | None = None) -> dict:
@@ -649,6 +691,11 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         for t, row in names.items():
             lv = level_facts(bars[t], d) if t in bars else None
             row.extend(lv or blank)
+            row.extend([mom_ratio(bars[t], d) if t in bars else None, None])  # MOM_FIELDS; m40r below
+        ranks = mom_ranks(names, NAME_FIELDS)
+        i_r = NAME_FIELDS.index("m40r")
+        for t, r in ranks.items():
+            names[t][i_r] = r
         payload["names"] = names
     return payload
 
@@ -692,7 +739,20 @@ def waves_payload(payload: dict) -> dict:
     rn = rsl_names(payload)
     if rn is not None:
         out["rsl_names"] = rn
+    mr = m40_ranks(payload)
+    if mr is not None:
+        out["m40_ranks"] = mr
     return out
+
+
+def m40_ranks(payload: dict, max_rank: int = MOM_WAVES_MAX_RANK) -> dict | None:
+    """PURE. {ticker: m40r} for ranks 1..max_rank, or None when the file has no m40r field."""
+    F = payload.get("name_fields") or []
+    if "m40r" not in F:
+        return None
+    i = F.index("m40r")
+    return {t: row[i] for t, row in sorted((payload.get("names") or {}).items(), key=lambda x: (x[1][i] or 1e9))
+            if isinstance(row[i], int) and row[i] <= max_rank}
 
 
 def rsl_names(payload: dict) -> dict | None:

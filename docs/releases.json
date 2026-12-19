@@ -1,14 +1,17 @@
 {
-  "current": "2026.12.19.10",
+  "current": "2026.12.19.11",
   "releases": [
     {
-      "version": "2026.12.19.10",
+      "version": "2026.12.19.11",
       "date": "2026-12-19",
-      "title": "Earnings reminder on your phone",
+      "title": "Earnings reminder; M40 rank (Stockbee's momentum ranking)",
       "tag": "feature",
       "tab": "positions",
       "notes": [
-        "Positions: phone reminder 3 days before a held stock reports (with alerts on)"
+        "Positions: phone reminder 3 days before a held stock reports (with alerts on)",
+        "Picks: violet M40 #k chip when a stock's close ÷ its 40-day average ranks in the top 20 of the Top RS set",
+        "Leaders → Stocks: M40 rank column; Picks and Leaders filters: Close ÷ 40-day avg, rank",
+        "Lab: Stockbee's ranking on top of Top RS, backtested"
       ]
     },
     {
