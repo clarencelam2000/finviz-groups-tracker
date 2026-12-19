@@ -17625,7 +17625,7 @@
       const fin = v => isFinite(v) ? v : null;
       return {
         from: range.from, to: range.to, monday: range.monday || range.from,
-        opened: all.filter(p => p.entry_date ? inR(p.entry_date) : inR(etOf(p.created_at))).length,
+        opened: all.filter(p => inWk(p.entry_date || p.created_at)).length,
         closed: st.n, wins: st.wins, losses: st.losses, nR: st.nR,
         totalR: st.nR ? fin(st.totalR) : null, usd: st.nR ? fin(st.usd) : null,
         best: st.best, worst: st.nR > 1 ? st.worst : null,

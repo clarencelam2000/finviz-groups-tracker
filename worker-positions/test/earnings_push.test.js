@@ -79,6 +79,15 @@ describe("dispatchEarningsPushes dedupe", () => {
     expect(sent).toHaveLength(1);
   });
 
+  it("the next report, after the dedupe window, sends again", async () => {
+    seed({ trade_id: "t2", days_to_earnings: 3, last_advanced_date: "2026-08-04" });
+    const { sent, fn } = ok();
+    await run(fn, "2026-08-04");
+    await db.prepare("UPDATE positions SET days_to_earnings = 2, last_advanced_date = '2026-11-03' WHERE trade_id = 't2'").run();
+    await run(fn, "2026-11-03");
+    expect(sent.map((p) => p.title)).toEqual(["📅 AAPL — earnings in 3 days", "📅 AAPL — earnings in 2 days"]);
+  });
+
   it("an older value still reminds when its projected date comes into range", async () => {
     // A closing position frozen at 6 days on 08-01: the report is 08-07, so 08-04 is 3 days out.
     seed({ days_to_earnings: 6, last_advanced_date: "2026-08-01", state: "closing" });

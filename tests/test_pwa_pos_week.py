@@ -157,6 +157,12 @@ def test_model_counts_closes_on_their_et_date_including_weekend():
     assert m["totalR"] == pytest.approx(6.0)
 
 
+def test_model_counts_a_weekend_log_as_opened_that_week():
+    live = [{"trade_id": "w", "ticker": "WKD", "state": "open", "entry_date": "2026-12-20"},   # Sunday
+            {"trade_id": "n", "ticker": "NXT", "state": "open", "entry_date": "2026-12-21"}]   # next Mon
+    assert _model([], live)["opened"] == 1
+
+
 def test_model_dedupes_trade_ids_across_closed_and_live():
     row = _closed("a", "WIN", 10, 12, "2026-12-14", "2026-12-17T21:00:00Z")
     assert _model([row, row], [])["closed"] == 1
