@@ -35,3 +35,7 @@
 ### PR: one-tap close + Took-a-trade on Morning (2026.12.19.6)
 - Collapsed confirm strip: "Sold at $X" confirms at the modeled fill (POS-CLOSE-ONE-TAP = SPRINT POS-CLOSE-FROM-TODO).
 - Took-a-trade strip also on Morning (#morning-took); tookOpen asks before replacing a half-typed form (`manualFormDirty`).
+
+### PR: POS-UNDO (2026.12.19.7)
+- Toast "Logged X · Undo" 10 s (`POS_UNDO_MS`) → worker `POST /positions/:id/void` (state 'voided' + event, no delete; only open, never advanced, ≤ `VOID_WINDOW_MINUTES` 15). Voided excluded from every state query.
+- Known: a sweep that loaded the row before a void at ~17:30 could write state back (documented in worker-positions/CLAUDE.md). Offline queue half of POS-UNDO-OFFLINE still open.
