@@ -192,3 +192,22 @@ def test_one_tap_409_reloads_instead_of_asking_to_retry(server):
         page.wait_for_timeout(300)
         assert "try again" not in page.inner_html("#positions-content")
         browser.close()
+
+
+def test_one_tap_409_with_a_typed_fill_says_it_was_not_saved(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[_closing()], confirm_status=409)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        page.locator("text=1 · show").first.click()
+        page.locator("#positions-content input[type='number']").first.fill("166.10")
+        page.locator("text=hide ▴").first.click()
+        page.click("button.pos-sold-btn")
+        page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes(\"wasn't saved\")")
+        assert "$166.10" in page.inner_text("#pos-undo-toast")
+        browser.close()

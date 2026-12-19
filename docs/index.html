@@ -17227,20 +17227,25 @@
         // immediately as a grace card via the live re-fetch below; this just keeps the Closed
         // section itself consistent rather than serving a stale snapshot from before the close).
         state.closedData = null;
-        // If the Closed section is already expanded, posToggleClosed() won't fire again to
-        // pick up the invalidation above — re-fetch directly so it doesn't render a false
-        // "No closed trades" empty state until the user manually collapses/re-expands.
-        if (state.closedExpanded) posLoadClosed();
+        // If the Closed section (or the Last week card) is open, nothing else re-asks after the
+        // invalidation above — re-fetch directly so neither shows a false empty or loading state.
+        posReloadClosedIfShown();
         await posLoadPositions(); // re-renders on completion
       } catch (e) {
         if (e && e.unauth) {
           state.positionsData = null; // posApi already cleared the token; fall back to sign-in
         } else if (e && e.status === 409) {
           // The trade is no longer closing (the nightly run auto-confirmed it, or another device
-          // did): a retry can never work, so reload and let the row show where it is now.
+          // did): a retry can never work, so reload and let the row show where it is now. A
+          // typed fill was not saved: say so, so it can be corrected another way.
           delete state.posConfirmBusy[tradeId];
           delete state.posConfirmFill[tradeId];
+          if (body.exit_price != null) {
+            const row = (state.positionsData || []).find(x => x.trade_id === tradeId);
+            posUndoNote(`${row ? row.ticker : 'This trade'} was already confirmed; your fill ${fmtPerSh(body.exit_price)} wasn't saved`, 8000);
+          }
           state.closedData = null;
+          posReloadClosedIfShown();
           try { await posLoadPositions(); } catch (e2) { /* falls through to render */ }
           renderPositions();
           return;
@@ -17690,6 +17695,10 @@
     function posWeekEnsure() {
       if (state.closedData !== null || state.closedLoading || state.closedError) return;
       posLoadClosed().then(posRenderWeekCard);
+    }
+    // After a close or a 409, closedData is invalidated: re-ask when Closed or Last week is open.
+    function posReloadClosedIfShown() {
+      if (state.closedExpanded || state.weekOpen) posLoadClosed().then(posRenderWeekCard);
     }
     window.posWeekRetry = function () {
       if (state.closedLoading) return;
