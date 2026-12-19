@@ -28,3 +28,6 @@
 ### Update — weekend LoD, Friday backfill
 - Owner (Sat): no LoD chip. Cause: chips required a read dated the calendar day. New pure `posSessionDate()` (today once a trading day opened, else last trading day) for LoD / prior-day low / Today strip; LoD chip shows its date when not today.
 - Backfilled meta.snapshot on APG + LFST (entered 2026-12-18) in prod D1 at the owner's ask, from the Dec 18 files (`scripts/dev/backfill_pos_snapshot.py`, `backfilled: true`); only rows with no snapshot were touched; source/widen_enabled checked intact after.
+
+### Update — paste a broker fill (POS-PASTE-FILL)
+- #608 merged (weekend LoD). New PR: `parseBrokerFill` + "Paste from your broker" on Log a trade, tested on text from the owner's Fidelity screenshots. No in-app OCR: iPhone Live Text copy from a screenshot gives the text.
