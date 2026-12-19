@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.19",
+  "current": "2026.12.19.1",
   "releases": [
     {
-      "version": "2026.12.19",
+      "version": "2026.12.19.1",
       "date": "2026-12-19",
       "title": "Cleaner Positions cards, charts open, record by setup",
       "tag": "improvement",
