@@ -62,8 +62,12 @@ def test_undo_voids_and_clears_toast(server):
         _log_trade(page)
         page.wait_for_selector("#pos-undo-toast")
         assert "Logged AAPL" in page.inner_text("#pos-undo-toast")
+        logs = []
+        page.on("console", lambda m: logs.append(m.text))
+        page.on("pageerror", lambda e: logs.append("ERR " + str(e)))
         page.click("#pos-undo-btn")
         wait_until(page, lambda: len(voids) == 1)
+        assert voids, (page.evaluate("(document.getElementById('pos-undo-toast')||{}).outerHTML"), logs)
         assert voids[0].endswith("/positions/t-123/void")
         page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes('Undone')")
         assert page.query_selector("#pos-undo-btn") is None
