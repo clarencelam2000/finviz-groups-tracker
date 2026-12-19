@@ -165,6 +165,7 @@
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
       <div id="today-took"></div>
+      <div id="today-week"></div>
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-market-state"></div>
@@ -948,6 +949,7 @@
       // null-vs-array convention as positionsData/watchlistData. closedLoading/closedError
       // mirror positionsError's role for this second, independent fetch.
       closedExpanded: false,
+      weekOpen: false,   // POS-WEEKLY-CARD: the Positions "Last week" <details> is open
       closedData: null,
       closedLoading: false,
       closedError: false,
@@ -3853,6 +3855,7 @@
 
     function renderToday() {
       renderTodayTook('today-took');
+      renderTodayWeek();
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
@@ -17535,6 +17538,148 @@
         </div>`;
     }
 
+    // ── POS-WEEKLY-CARD (2026-12-19, owner: "Sunday report card") ─────────────────────────
+    // "Your week": facts about the last completed Mon–Fri ET week. Pure (DOM-free) so
+    // tests/test_pwa_pos_week.py runs it in Node. Facts only: counts, R and $ of the owner's
+    // own trades; no verdicts.
+    const WEEK_CARD_SEEN_KEY = 'fvt_week_card_seen_v1';  // localStorage: the week `to` date the Today card was dismissed for
+    const WEEK_CARD_TODAY_OPEN_MIN = 9 * 60 + 30;        // display-only: Mon before 09:30 ET the week just ended still shows on Today
+    // ET calendar day of `now` as { dt (UTC midnight of that day), dow (0 = Sunday), mins }.
+    function posEtDay(now) {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York',
+        year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(now).map(x => [x.type, x.value]));
+      const dt = new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day));
+      return { dt, dow: dt.getUTCDay(), mins: +parts.hour * 60 + +parts.minute };
+    }
+    // posWeekRange(now): the last completed week. Sat/Sun → the week that just ended;
+    // Mon–Fri → the previous full week. from/to = first/last trading day (NYSE calendar) of
+    // that Mon–Fri; `monday` labels it ("Week of Dec 15").
+    function posWeekRange(now = new Date()) {
+      const e = posEtDay(now);
+      const back = e.dow === 6 ? 5 : (e.dow === 0 ? 6 : e.dow + 6);   // days back to that week's Monday
+      const mon = new Date(e.dt.getTime() - back * 86400000);
+      const iso = x => x.toISOString().slice(0, 10);
+      const days = [];
+      for (let i = 0; i < 5; i++) days.push(iso(new Date(mon.getTime() + i * 86400000)));
+      const trading = days.filter(s => !NYSE_HOLIDAYS.has(s));
+      const use = trading.length ? trading : days;
+      return { from: use[0], to: use[use.length - 1], monday: days[0] };
+    }
+    // True on Sat, Sun, and Mon before 09:30 ET: the window where Today shows the card.
+    function posWeekCardShowToday(now = new Date()) {
+      const e = posEtDay(now);
+      return e.dow === 6 || e.dow === 0 || (e.dow === 1 && e.mins < WEEK_CARD_TODAY_OPEN_MIN);
+    }
+    // posWeekModel(closedRows, liveRows, range): closedRows = closed history (+ grace rows),
+    // liveRows = open/managing rows. Reuses posRecordStats / posSummaryModel (no new math).
+    // Unavailable figures are null, never NaN. stopsRaised is null when no row carries events.
+    function posWeekModel(closedRows, liveRows, range) {
+      const inR = s => { const x = String(s || '').slice(0, 10); return !!x && x >= range.from && x <= range.to; };
+      const byId = new Map();
+      for (const p of [...(closedRows || []), ...(liveRows || [])]) byId.set(p.trade_id != null ? p.trade_id : p, p);
+      const all = [...byId.values()];
+      const closedWk = all.filter(p => p.state === 'closed' && inR(p.closed_at));
+      const st = posRecordStats(closedWk);
+      const live = all.filter(p => p.state !== 'closed');
+      const sum = posSummaryModel(live);
+      let stops = 0, sawEvents = false;
+      for (const p of all) {
+        if (!Array.isArray(p.events)) continue;
+        sawEvents = true;
+        stops += p.events.filter(e => e.event_type === 'stop_moved' && inR(e.trade_date)).length;
+      }
+      const fin = v => isFinite(v) ? v : null;
+      return {
+        from: range.from, to: range.to, monday: range.monday || range.from,
+        opened: all.filter(p => inR(p.entry_date || p.created_at)).length,
+        closed: st.n, wins: st.wins, losses: st.losses, nR: st.nR,
+        totalR: st.nR ? fin(st.totalR) : null, usd: st.nR ? fin(st.usd) : null,
+        best: st.best, worst: st.nR > 1 ? st.worst : null,
+        avgHoldDays: fin(st.avgHoldDays),
+        stopsRaised: sawEvents ? stops : null,
+        openN: sum.n, openPnl: sum.nPriced ? fin(sum.unrealized) : null,
+      };
+    }
+    // Card body for the current state (also the loading / error line). '' when positions
+    // have not loaded yet.
+    function posWeekCardInner() {
+      if (state.positionsData === null) return '';
+      if (state.closedError) return `<p class="text-slate-500 text-xs py-1">Couldn't load last week's closed trades.</p>`;
+      if (state.closedData === null || state.closedLoading) return `<p class="pos-week-loading text-slate-500 text-xs py-1">Loading last week…</p>`;
+      const range = posWeekRange();
+      const m = posWeekModel([...state.closedData, ...state.positionsData.filter(p => p.state === 'closed')],
+                             state.positionsData.filter(p => p.state !== 'closed'), range);
+      const r1 = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}R`;
+      const tone = v => v == null ? 'text-slate-300' : (v >= 0 ? 'text-emerald-400' : 'text-red-400');
+      const cell = (label, val, cls) => `<div><div class="text-[10px] uppercase tracking-wide text-slate-500">${label}</div><div class="text-sm font-bold tabular-nums ${cls || 'text-slate-100'}">${val}</div></div>`;
+      const cells = [cell('Opened', m.opened), cell('Closed', m.closed)];
+      if (m.closed) cells.push(cell('Won · lost', `${m.wins} · ${m.losses}`));
+      if (m.totalR != null) cells.push(cell('Total R', r1(m.totalR), tone(m.totalR)));
+      if (m.usd != null) cells.push(cell('P&amp;L', fmtSigned(m.usd), tone(m.usd)));
+      const bits = [];
+      if (m.best) bits.push(`Best ${escapeHtml(m.best.ticker || '')} ${r1(m.best.r)}`);
+      if (m.worst) bits.push(`worst ${escapeHtml(m.worst.ticker || '')} ${r1(m.worst.r)}`);
+      if (m.avgHoldDays != null) bits.push(`avg hold ${Math.round(m.avgHoldDays)}d`);
+      if (m.stopsRaised) bits.push(`${m.stopsRaised} stop${m.stopsRaised === 1 ? '' : 's'} raised`);
+      if (m.openN) bits.push(`still open ${m.openN}` + (m.openPnl != null ? ` · ${fmtSigned(m.openPnl)} now` : ''));
+      const empty = !m.opened && !m.closed;
+      return `
+        <div class="pos-week-card rounded-lg bg-slate-900/60 border border-slate-700/60 px-3 py-2.5">
+          <div class="text-[11px] font-semibold text-slate-300 mb-1.5">Week of ${escapeHtml(posFmtDate(m.monday))} <span class="font-normal text-slate-500">· ${escapeHtml(posFmtDate(m.from))}–${escapeHtml(posFmtDate(m.to))}</span></div>
+          ${empty ? '<div class="text-xs text-slate-500">No trades opened or closed.</div>'
+                  : `<div class="grid grid-cols-5 gap-2">${cells.join('')}</div>`}
+          ${bits.length ? `<div class="text-[11px] text-slate-500 mt-1.5 tabular-nums">${bits.join(' · ')}</div>` : ''}
+        </div>`;
+    }
+    // Asks for the closed history once (it is lazy; posLoadClosed fetches 60 sessions), then
+    // refreshes just the card elements.
+    function posWeekEnsure() {
+      if (state.closedData !== null || state.closedLoading || state.closedError) return;
+      posLoadClosed().then(posRenderWeekCard);
+    }
+    function posRenderWeekCard() {
+      const inner = posWeekCardInner();
+      const a = document.getElementById('pos-week-card');
+      if (a) a.innerHTML = inner;
+      const t = document.getElementById('today-week-body');
+      if (t) t.innerHTML = inner;
+    }
+    // Positions: collapsed "Last week" block above the Closed section.
+    function posWeekDetailsHtml() {
+      return `<details id="pos-week-details" class="pos-week mt-4" ${state.weekOpen ? 'open' : ''} ontoggle="posWeekToggle(this.open)">
+        <summary class="text-xs font-semibold text-slate-400 cursor-pointer select-none px-1 py-1">Last week</summary>
+        <div id="pos-week-card" class="mt-1.5">${state.weekOpen ? posWeekCardInner() : ''}</div>
+      </details>`;
+    }
+    window.posWeekToggle = function (open) {
+      state.weekOpen = !!open;
+      if (open) { posWeekEnsure(); posRenderWeekCard(); }
+    };
+    // Today: shown Sat/Sun/Mon pre-open, signed in, until dismissed for that week.
+    let _weekTodayTried = false;
+    function renderTodayWeek() {
+      const el = document.getElementById('today-week');
+      if (!el) return;
+      const range = posWeekRange();
+      if (!posIsSignedIn() || !posWeekCardShowToday() || localStorage.getItem(WEEK_CARD_SEEN_KEY) === range.to) { el.innerHTML = ''; return; }
+      if (state.positionsData === null) {
+        if (!_weekTodayTried && !state.positionsError) { _weekTodayTried = true; posLoadPositions().then(() => { if (state.tab === 'today') renderTodayWeek(); }); }
+        el.innerHTML = '';
+        return;
+      }
+      el.innerHTML = `<div class="today-week mb-3">
+        <div class="flex items-center justify-between mb-1"><span class="text-[10.5px] uppercase tracking-wide text-slate-500">Your week</span>
+          <button onclick="posWeekDismiss()" class="text-slate-500 hover:text-slate-300 text-sm px-1" aria-label="Hide until next week">×</button></div>
+        <div id="today-week-body">${posWeekCardInner()}</div></div>`;
+      posWeekEnsure();
+    }
+    window.posWeekDismiss = function () {
+      localStorage.setItem(WEEK_CARD_SEEN_KEY, posWeekRange().to);
+      const el = document.getElementById('today-week');
+      if (el) el.innerHTML = '';
+    };
+
     window.posOpenLog = function () {
       if (!state.manualEntry.open) manualOpenForm();
       const el = document.getElementById('positions-content');
@@ -17625,7 +17770,7 @@
       if (liveRows.length === 0 && graceRows.length === 0 && closingRows.length === 0) {
         el.innerHTML = header + manualEntryHtml() + watchAddHtml()
           + `<p class="text-slate-400 text-sm text-center py-8">No open positions yet. Tap ＋ Log a trade, or "I took it" on a Morning card.</p>`
-          + closedSection
+          + posWeekDetailsHtml() + closedSection
           + `<div id="pos-alerts" class="mt-4 pt-3 border-t border-slate-800/60"></div>`;
         manualRecompute();
         posRenderAlerts();
@@ -17669,7 +17814,7 @@
       // CHART-FLIP-MORE: flip the open positions (closing first, then the cards) with entry + stop drawn.
       const posFlipBtn = chartFlipDeckButton('positions', [...closingRows, ...liveRows].map(posFlipItem), 'Positions');
       const posFlip = posFlipBtn ? `<div class="flex items-center gap-2 mb-2">${posFlipBtn}</div>` : '';
-      el.innerHTML = header + manualEntryHtml() + watchAddHtml() + hub + advisoryBand + strip + posFlip + cardsHtml + closedSection
+      el.innerHTML = header + manualEntryHtml() + watchAddHtml() + hub + advisoryBand + strip + posFlip + cardsHtml + posWeekDetailsHtml() + closedSection
         + `<div id="pos-alerts" class="mt-4 pt-3 border-t border-slate-800/60"></div>`;
       manualRecompute();
       posRenderAlerts();

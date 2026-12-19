@@ -42,3 +42,8 @@
 
 ### PR: POS-EXPOSURE (2026.12.19.8)
 - Positions → collapsible Exposure panel under the summary: roster ($, % book, open risk + share, RS), By sector, By industry. Pure `posExposureModel`/`posExposureLookup`/`posExposureHtml`; lazy-loads taxonomy/members/radar on open. Tests `tests/test_pwa_pos_exposure.py`. Facts only: shared industry shows "N in <industry>".
+
+### PR: POS-WEEKLY-CARD (2026.12.19.9)
+- "Your week" card for the last completed Mon–Fri ET week: Positions → collapsed "Last week" above Closed; Today (under the took strip) Sat/Sun/Mon before 09:30 ET, × per week (`fvt_week_card_seen_v1`). Pure `posWeekRange`/`posWeekCardShowToday`/`posWeekModel`; lazy `posLoadClosed()` then card-only re-render. Facts only.
+- Tests: `tests/test_pwa_pos_week.py` (Node pure + one Playwright for the Positions details). Today card not browser-tested (needs a fixed clock; not supported by the file).
+- Not built: push notification, R curve and by-setup inside the card. New backlog line PW-FLAKE-CONFIRM-FILL.

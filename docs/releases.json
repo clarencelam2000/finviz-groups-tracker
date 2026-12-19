@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.19.8",
+  "current": "2026.12.19.9",
   "releases": [
     {
-      "version": "2026.12.19.8",
+      "version": "2026.12.19.9",
       "date": "2026-12-19",
       "title": "One-tap close; Took a trade on Morning",
       "tag": "improvement",
@@ -12,7 +12,8 @@
         "Morning: the \"Took a trade today?\" strip now also sits at the top of Morning; hiding it hides it on both tabs.",
         "Positions: tapping a name in that strip while a half-typed trade is open asks before replacing it.",
         "Positions: Undo for 10 seconds after you log a trade",
-        "Positions: Exposure — your open trades by sector and group, with $ and open risk"
+        "Positions: Exposure — your open trades by sector and group, with $ and open risk",
+        "Positions: Your week — last week's trades, R, best and worst; on Today over the weekend"
       ]
     },
     {
