@@ -16,7 +16,7 @@
 - **POS-STOP-DEFAULTS** (owner yes 2026-12-19, ✅ manual form chips built; Morning ticket already had Prior low / Today low / 20MA / 50MA) — idea #4: stop picker defaults: RMVP coil low, prior-day low, **today's low of day (LoD, owner add)**, 21EMA.
 - ✅ **POS-CLOSE-FROM-TODO** (done 2026-12-19, one-tap "Sold at" in the confirm strip; owner yes 2026-12-19) — idea #5: from the stop-hit confirm strip, "Sold at stop" one tap, or another fill.
 - **POS-WEEKLY-CARD** (owner yes 2026-12-19) — idea #6: Sunday report card (week R, best/worst, R curve, by setup), push + card.
-- **POS-EXPOSURE** (owner yes 2026-12-19; "like fielding a fantasy team") — idea #7: open positions grouped by industry/theme with radar rank + % >21EMA.
+- ✅ DONE (2026.12.19.8, Positions → Exposure panel) **POS-EXPOSURE** (owner yes 2026-12-19; "like fielding a fantasy team") — idea #7: open positions grouped by industry/theme with radar rank + % >21EMA.
 - **POS-EXIT-REPLAY** (nice to have) — idea #8: closed trade R vs what 21EMA / 50SMA exit rules would have done. Facts only.
 - **POS-SHARE-CARD** (low, nice to have) — idea #9: shareable image of a closed trade.
 - **POS-ONE-TAP-NOTE** (parked: owner says real-time self-tags are hard to judge) — idea #10. Revisit only with tags derived from data, not self-judgement.

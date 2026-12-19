@@ -39,3 +39,6 @@
 ### PR: POS-UNDO (2026.12.19.7)
 - Toast "Logged X · Undo" 10 s (`POS_UNDO_MS`) → worker `POST /positions/:id/void` (state 'voided' + event, no delete; only open, never advanced, ≤ `VOID_WINDOW_MINUTES` 15). Voided excluded from every state query.
 - Known: a sweep that loaded the row before a void at ~17:30 could write state back (documented in worker-positions/CLAUDE.md). Offline queue half of POS-UNDO-OFFLINE still open.
+
+### PR: POS-EXPOSURE (2026.12.19.8)
+- Positions → collapsible Exposure panel under the summary: roster ($, % book, open risk + share, RS), By sector, By industry. Pure `posExposureModel`/`posExposureLookup`/`posExposureHtml`; lazy-loads taxonomy/members/radar on open. Tests `tests/test_pwa_pos_exposure.py`. Facts only: shared industry shows "N in <industry>".
