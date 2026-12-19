@@ -4,22 +4,13 @@
     {
       "version": "2026.12.19.3",
       "date": "2026-12-19",
-      "title": "One-tap stops; every trade saves a full snapshot",
+      "title": "Radar facts on cards, one-tap stops, trade snapshots",
       "tag": "improvement",
       "tab": "positions",
       "notes": [
-        "Log a trade: one-tap stops under Stop price: LoD, prior-day low, 21EMA, 50SMA, RMVP coil low.",
+        "Positions: each card shows the stock's RS rating, trend-template score (n/8), % below its 52w high and close vs 21EMA in ATRs.",
+        "Positions: Log a trade has one-tap stops under Stop price: LoD, prior-day low, 21EMA, 50SMA, RMVP coil low.",
         "Positions: each logged trade saves its industry, themes, RS, trend facts, levels and market state, for replays and stats later."
-      ]
-    },
-    {
-      "version": "2026.12.19.2",
-      "date": "2026-12-19",
-      "title": "Positions cards show each stock's radar facts",
-      "tag": "improvement",
-      "tab": "positions",
-      "notes": [
-        "Positions: each card shows the stock's RS rating, trend-template score (n/8), % below its 52w high and close vs 21EMA in ATRs."
       ]
     },
     {
