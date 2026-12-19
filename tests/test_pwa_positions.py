@@ -265,7 +265,7 @@ def test_signin_success_renders_open_positions(server):
 
         page.fill("#pos-passphrase", "correct-horse")
         page.locator("button:has-text('Sign in')").dispatch_event("click")
-        wait_html(page, "#positions-content", "Open positions")
+        wait_html(page, "#positions-content", "NVDA")  # POS-CLEAN-2: header also shows while loading
 
         html = page.inner_html("#positions-content")
         assert "Open positions" in html
