@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.19.2",
+  "current": "2026.12.19.3",
   "releases": [
+    {
+      "version": "2026.12.19.3",
+      "date": "2026-12-19",
+      "title": "One-tap stops; every trade saves a full snapshot",
+      "tag": "improvement",
+      "tab": "positions",
+      "notes": [
+        "Log a trade: one-tap stops under Stop price: LoD, prior-day low, 21EMA, 50SMA, RMVP coil low.",
+        "Positions: each logged trade saves its industry, themes, RS, trend facts, levels and market state, for replays and stats later."
+      ]
+    },
     {
       "version": "2026.12.19.2",
       "date": "2026-12-19",

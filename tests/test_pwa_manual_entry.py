@@ -49,6 +49,7 @@ def _base_routes(page):
     # POS-FACTS: Positions lazy-loads radar_recent.json; answer at once so no late re-render
     # lands mid page.fill().
     page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))
+    page.route("**/theme_members.json", lambda r: r.fulfill(status=404, body=""))  # POS-SNAPSHOT prefetch
     papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
     page.route("**/cdn.tailwindcss.com/**",
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))
@@ -260,7 +261,12 @@ def test_manual_entry_risk_sizing_posts_correct_payload(server):
         assert payload["initial_stop"] == pytest.approx(110.0)
         assert payload["qty"] == 50
         assert payload["stop_basis"] == "manual"
-        assert payload["meta"] == {"source": "manual"}
+        assert payload["meta"]["source"] == "manual"
+        # POS-SNAPSHOT: the log carries what the app knew at that moment. Test stubs serve no
+        # radar/themes data, so those are listed as missing rather than guessed.
+        snap = payload["meta"]["snapshot"]
+        assert snap["v"] == 1 and snap["taken_at"]
+        assert "radar" in snap["missing"]
 
         # Confirmed POST resets the form back to the collapsed expander.
         html = page.inner_html("#positions-content")
@@ -456,4 +462,38 @@ def test_failed_watchlist_load_does_not_refetch_in_a_loop(server):
         page.wait_for_timeout(1000)
         assert len(calls) >= 1, "Lookup never fetched /watchlist, so this test proves nothing"
         assert len(calls) <= 2, f"watchlist fetched {len(calls)} times after one failure"
+        browser.close()
+
+
+# POS-STOP-DEFAULTS (2026-12-19): one-tap stop levels under "Stop price" for the typed ticker.
+_RADAR_NVDA = {"schema": 6, "dates": ["2026-08-18"], "baskets": {},
+               "name_fields": ["e21", "s50"], "names": {"NVDA": [114.5, 104.25]}}
+
+
+def test_stop_refs_fill_stop_and_tag_payload(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        page.route("**/radar_recent.json", lambda r: r.fulfill(
+            body=json.dumps(_RADAR_NVDA), content_type="application/json"))
+        capture = []
+        _mock_worker(page, capture=capture)
+        _mock_ticker_lookup(page)
+        _boot(page, signed_in=True)
+        _open_form(page)
+        page.fill("#manual-ticker", "NVDA")
+        page.fill("#manual-entry", "120")
+        page.wait_for_selector("button.manual-stop-ref:has-text('21EMA 114.50')")
+        assert page.locator("button.manual-stop-ref:has-text('50SMA 104.25')").count() == 1
+        page.locator("button.manual-stop-ref:has-text('21EMA')").dispatch_event("click")
+        assert page.input_value("#manual-stopprice") == "114.5"
+        page.fill("#manual-risk", "550")
+        page.click("text=I took it →")
+        wait_html(page, "#positions-content", "Log NVDA")
+        page.click("text=Confirm — log it")
+        wait_until(page, lambda: len(capture) >= 1)
+        assert capture[0]["initial_stop"] == pytest.approx(114.5)
+        assert capture[0]["meta"]["stop_ref"] == "e21"
         browser.close()

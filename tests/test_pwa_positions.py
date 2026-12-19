@@ -81,6 +81,7 @@ def _base_routes(page):
     # (the new input isn't focused), so answer it at once: no radar data, no late re-render.
     page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))
     page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))  # POS-FACTS lazy load
+    page.route("**/theme_members.json", lambda r: r.fulfill(status=404, body=""))  # POS-SNAPSHOT prefetch
 
 
 def _mock_worker(page, login_ok=True, positions_rows=None, capture=None,
@@ -368,7 +369,11 @@ def test_signed_in_take_it_confirm_flow_posts_correct_payload(server):
         assert payload["initial_stop"] == pytest.approx(EXPECTED_STOP)
         assert payload["qty"] == EXPECTED_QTY
         assert payload["stop_basis"] == "prior_day_low"
-        assert payload["meta"] == {"source": "picks"}
+        assert payload["meta"]["source"] == "picks"
+        # POS-SNAPSHOT: the picks row (stubbed CSV) is saved with the trade.
+        snap = payload["meta"]["snapshot"]
+        assert snap["v"] == 1
+        assert snap["taken_at"] and isinstance(snap["missing"], list)
 
         html = page.inner_html("#morning-list")
         assert "✓ Logged" in html

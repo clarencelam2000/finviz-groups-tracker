@@ -15870,6 +15870,7 @@
     }
 
     window.ws5TakeIt = function (ticker) {
+      posSnapshotPrefetch();
       if (!posIsSignedIn()) {
         state.ws5Card[ticker] = { mode: 'note', text: 'signin' };
         renderMorning();
@@ -15905,7 +15906,7 @@
       renderMorning();
       const r = activeSessionRows().find(x => x.ticker === ticker);
       try {
-        await posApi('/positions', { method: 'POST', body: card.payload });
+        await posApi('/positions', { method: 'POST', body: posWithSnapshot(card.payload) });
         // Keep the existing `taken:` marker driving card ✓ state (additive, Decision 5) —
         // it is now only ever set after a real 201 from the worker.
         if (r) { try { localStorage.setItem(morningTakenKey(r.date, ticker), 'true'); } catch (e) {} }
@@ -17532,7 +17533,7 @@
 
     function manualEntryDefault() {
       return {
-        open: false, ticker: '', entry: '', stopMode: 'price', stopPrice: '', stopPct: '',
+        open: false, ticker: '', entry: '', stopMode: 'price', stopPrice: '', stopPct: '', stopRef: '',
         sizeMode: 'risk', risk: '', qty: '', entryDate: '', earningsDays: '',
         resolved: null, confirm: null, submitting: false, error: '',
         // WS5 §8b P3 — set by watchGraduate() when "I took it" is tapped on a watch card;
@@ -17622,9 +17623,58 @@
     // Recomputes "Risk / share" and "→ Position" off the current field values and patches
     // the spans by id. No-ops harmlessly when the form isn't mounted (getElementById → null),
     // so this is safe to call unconditionally after every renderPositions().
+    // POS-STOP-DEFAULTS (2026-12-19, owner yes + LoD): one-tap stop levels under "Stop price" for
+    // the typed ticker, from data already loaded: today's low of day (LoD, Morning / pre-close
+    // read today, else the latest Finviz picks row's Low), the prior-day low (Morning read's
+    // `stop`), 21EMA / 50SMA (radar file) and the newest RMVP coil low. Pure given state; each
+    // entry { k, label, value, note }. Levels at or above the typed entry are left out.
+    function manualStopRefs(ticker, entry) {
+      const T = String(ticker || '').trim().toUpperCase();
+      if (!T) return [];
+      const out = [];
+      const add = (k, label, v, note) => { const x = parseFloat(v); if (Number.isFinite(x) && x > 0 && !(Number.isFinite(entry) && x >= entry)) out.push({ k, label, value: x, note: note || '' }); };
+      const find = rows => (rows || []).find(r => String(r.ticker || '').toUpperCase() === T);
+      const pc = find(state.preCloseData), mo = find(state.morningData);
+      const live = pc || mo;
+      const pr = typeof ws4FindPicksRow === 'function' ? ws4FindPicksRow(T) : null;
+      if (live) add('lod', 'LoD', live.low, live.date || '');
+      else if (pr) add('lod', 'LoD', pr['Low'], pr.date || '');
+      if (mo) add('pdl', 'Prior-day low', mo.stop, '');
+      try {
+        const n = state.radarData && state.radarData.names ? radarName(state.radarData, T) : null;
+        if (n) { add('e21', '21EMA', n.e21, ''); add('s50', '50SMA', n.s50, ''); }
+      } catch { /* optional */ }
+      try {
+        const rv = rmvpFor(T);
+        if (rv && rv.levels && rv.levels[0]) add('rmvp', 'RMVP low', rv.levels[0].low, '');
+      } catch { /* optional */ }
+      return out;
+    }
+    function manualStopRefsHtml(m) {
+      const refs = manualStopRefs(m.ticker, parseFloat(m.entry));
+      if (!refs.length) return '';
+      return `<div class="flex flex-wrap gap-1 justify-end mt-1">${refs.map(r =>
+        `<button type="button" onclick="manualPickStop('${r.k}', ${r.value})" title="${escapeHtml(r.note)}"
+          class="manual-stop-ref text-[10.5px] tabular-nums px-1.5 py-0.5 rounded border ${m.stopRef === r.k ? 'border-sky-400 text-sky-300 bg-sky-500/15' : 'border-slate-600 text-slate-300 hover:bg-slate-700/50'}">${r.label} ${r.value.toFixed(2)}</button>`).join('')}</div>`;
+    }
+    // Typing a stop by hand clears the picked level tag (then it's the owner's own number).
+    window.manualStopInput = function (v) {
+      state.manualEntry.stopRef = '';
+      manualFieldInput('stopPrice', v);
+    };
+    window.manualPickStop = function (k, v) {
+      const m = state.manualEntry;
+      m.stopMode = 'price';
+      m.stopPrice = String(v);
+      m.stopRef = k;
+      renderPositions();
+    };
+
     function manualRecompute() {
       const m = state.manualEntry;
       if (!m.open || m.confirm) return;
+      const refsEl = document.getElementById('manual-stop-refs');
+      if (refsEl) { try { refsEl.innerHTML = manualStopRefsHtml(m); } catch { refsEl.innerHTML = ''; } }
       const entry = parseFloat(m.entry);
       const stop = manualComputeStop(m, entry);
       const riskShare = (!isNaN(entry) && !isNaN(stop)) ? entry - stop : NaN;
@@ -17656,6 +17706,88 @@
     // Standalone payload builder (WS5 §8a) — deliberately separate from ws5BuildPayload,
     // which reads the morning-card trade ticket's state, not this form's. Validates entry>0,
     // stop>0, stop<entry, and a resulting qty>=1, mirroring ws5BuildPayload's guard style.
+    // POS-SNAPSHOT (2026-12-19, owner ask): when a trade is logged, save what the app knew about the
+    // stock and the market at that moment into meta.snapshot, so any trade can be replayed and
+    // "Wrapped"-style stats built later without losing resolution (Finviz rows, radar facts and
+    // theme lists are overwritten nightly and can't be rebuilt for a past date). Best effort:
+    // whatever is loaded is saved, the rest is listed in `missing`. Never blocks the log.
+    // POS_SNAPSHOT_VERSION: bump when the shape changes (readers branch on `v`).
+    const POS_SNAPSHOT_VERSION = 1;
+    // Finviz picks-row fields kept (raw text as Finviz shows it, so nothing is lost to parsing).
+    const POS_SNAPSHOT_PICK_FIELDS = ['list_category', 'selector_version', 'Sector', 'Industry', 'Market Cap', 'Price', 'Change',
+      'Gap', 'Volume', 'Avg Volume', 'Rel Volume', 'ATR', 'SMA20', 'SMA50', 'SMA200', 'RSI', '52W High', '52W Low',
+      'Perf Week', 'Perf Month', 'Perf Quart', 'Perf Half', 'Perf YTD', 'Perf Year', 'Earnings', 'EPS Q/Q', 'Sales Q/Q',
+      'Short Float', 'Inst Own', 'Beta', 'grp_category_rank', 'grp_rank_month', 'grp_rank_quarter', 'grp_momentum_score',
+      'grp_rs_score', 'atr_ext_50', 'stage2', 'tight_range_7'];
+    function posEntrySnapshot(ticker) {
+      const T = String(ticker || '').toUpperCase();
+      const snap = { v: POS_SNAPSHOT_VERSION, taken_at: new Date().toISOString(), missing: [] };
+      try {
+        const pr = typeof ws4FindPicksRow === 'function' ? ws4FindPicksRow(T) : null;
+        if (pr) {
+          const o = {};
+          POS_SNAPSHOT_PICK_FIELDS.forEach(k => { if (pr[k] !== undefined && pr[k] !== '') o[k] = pr[k]; });
+          o.date = pr.date || null;
+          const cats = typeof ws4PickCategories === 'function' ? ws4PickCategories(T) : [];
+          if (cats.length) o.categories = cats;
+          snap.picks = o;
+        } else snap.missing.push('picks');
+      } catch { snap.missing.push('picks'); }
+      try {
+        const rd = state.radarData;
+        const n = rd && rd.names ? radarName(rd, T) : null;
+        if (n) snap.radar = { as_of: radarLastDate(rd), schema: rd.schema || null, ...n };
+        else snap.missing.push('radar');
+      } catch { snap.missing.push('radar'); }
+      try {
+        const th = state.themeMembersData && state.themeMembersData[T];
+        if (th) snap.themes = th.map(x => x.theme);
+        else snap.missing.push('themes');
+      } catch { snap.missing.push('themes'); }
+      try {
+        const ms = state.marketState;
+        if (ms && ms.indices) {
+          const idx = {};
+          for (const [k, v] of Object.entries(ms.indices)) {
+            idx[k] = { close: v.close, uptrend: v.uptrend, state: v.state, above_ema21: v.above_ema21,
+              above_sma50: v.above_sma50, drawdown_pct: v.drawdown_pct, ftd_date: v.ftd_date };
+          }
+          snap.market = { date: ms.date || null, indices: idx };
+        } else snap.missing.push('market');
+      } catch { snap.missing.push('market'); }
+      try {
+        const rv = rmvpFor(T);
+        if (rv) snap.rmvp = rv;
+      } catch { /* optional */ }
+      try {
+        const pc = (state.preCloseData || []).find(r => String(r.ticker || '').toUpperCase() === T);
+        const mo = (state.morningData || []).find(r => String(r.ticker || '').toUpperCase() === T);
+        const sess = {};
+        if (mo) sess.morning = { status: mo.status, price: mo.price, low: mo.low, high: mo.high, date: mo.date };
+        if (pc) sess.pre_close = { status: pc.status, price: pc.price, low: pc.low, high: pc.high, date: pc.date };
+        if (mo || pc) snap.session = sess;
+      } catch { /* optional */ }
+      return snap;
+    }
+    // Pure: the payload with meta.snapshot added (never overwrites an existing one).
+    function posWithSnapshot(payload) {
+      if (!payload) return payload;
+      const meta = { ...(payload.meta || {}) };
+      if (!meta.snapshot) {
+        try { meta.snapshot = posEntrySnapshot(payload.ticker); } catch { /* never block a log */ }
+      }
+      return { ...payload, meta };
+    }
+    // Start the loads the snapshot reads, when the owner starts logging (ticket / form opens).
+    function posSnapshotPrefetch() {
+      try {
+        if (state.themeMembersData === null) loadThemeMembers();
+        if (state.marketState === null) loadMarketState();
+        if (state.rmvpData === null) loadRmvp().then(() => { if (state.tab === 'positions') manualRecompute(); });
+        if (state.radarData === null) loadRadar().then(() => { if (state.tab === 'positions') manualRecompute(); });
+      } catch { /* best effort */ }
+    }
+
     function manualBuildPayload() {
       const m = state.manualEntry;
       const ticker = (m.ticker || '').trim().toUpperCase();
@@ -17693,7 +17825,7 @@
       const payload = {
         ticker, entry_price: entry, initial_stop: stop, qty,
         stop_basis: 'manual',
-        meta: { source: 'manual' },
+        meta: m.stopRef && m.stopMode === 'price' ? { source: 'manual', stop_ref: m.stopRef } : { source: 'manual' },
         days_to_earnings: (earningsNum != null && !isNaN(earningsNum)) ? earningsNum : null,
       };
       if (m.entryDate) payload.entry_date = m.entryDate;
@@ -17702,6 +17834,7 @@
     }
 
     window.manualOpenForm = function () {
+      posSnapshotPrefetch();
       state.manualEntry.open = true;
       renderPositions();
     };
@@ -17742,7 +17875,7 @@
       m.submitting = true;
       renderPositions();
       try {
-        await posApi('/positions', { method: 'POST', body: m.confirm.payload });
+        await posApi('/positions', { method: 'POST', body: posWithSnapshot(m.confirm.payload) });
         // Invalidate the positions cache so the new lot shows up immediately, same as
         // ws5ConfirmTakeIt.
         state.positionsData = null;
@@ -17966,8 +18099,9 @@
         ? `<div class="flex justify-between items-center text-xs mt-1.5">
             <span class="text-slate-400">Stop price</span>
             <input id="manual-stopprice" type="number" step="0.01" value="${escapeHtml(m.stopPrice)}"
-              oninput="manualFieldInput('stopPrice', this.value)"
-              class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" /></div>`
+              oninput="manualStopInput(this.value)"
+              class="bg-slate-900 border border-sky-500 rounded px-1.5 py-0.5 w-20 text-right text-slate-100 font-semibold tabular-nums text-xs" /></div>
+           <div id="manual-stop-refs">${(() => { try { return manualStopRefsHtml(m); } catch { return ''; } })()}</div>`
         : `<div class="flex justify-between items-center text-xs mt-1.5">
             <span class="text-slate-400">Stop % below entry</span>
             <input id="manual-stoppct" type="number" step="0.1" value="${escapeHtml(m.stopPct)}"

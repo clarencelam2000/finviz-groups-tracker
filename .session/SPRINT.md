@@ -10,6 +10,22 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **POS-TOOK-TODAY** (owner yes 2026-12-19, building) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
+- **POS-PASTE-FILL** (owner yes 2026-12-19, "refine onto it") — idea #2: paste a broker fill ("Bought 50 NVDA @ 120.15") or screenshot → ticker/qty/price parsed → confirm. Needs one real broker fill sample from the owner.
+- **POS-UNDO-OFFLINE** (owner yes 2026-12-19) — idea #3: 10-second Undo after log/close; logs made offline queue on the phone and sync later.
+- **POS-STOP-DEFAULTS** (owner yes 2026-12-19, ✅ manual form chips built; Morning ticket already had Prior low / Today low / 20MA / 50MA) — idea #4: stop picker defaults: RMVP coil low, prior-day low, **today's low of day (LoD, owner add)**, 21EMA.
+- **POS-CLOSE-FROM-TODO** (owner yes 2026-12-19) — idea #5: from the stop-hit confirm strip, "Sold at stop" one tap, or another fill.
+- **POS-WEEKLY-CARD** (owner yes 2026-12-19) — idea #6: Sunday report card (week R, best/worst, R curve, by setup), push + card.
+- **POS-EXPOSURE** (owner yes 2026-12-19; "like fielding a fantasy team") — idea #7: open positions grouped by industry/theme with radar rank + % >21EMA.
+- **POS-EXIT-REPLAY** (nice to have) — idea #8: closed trade R vs what 21EMA / 50SMA exit rules would have done. Facts only.
+- **POS-SHARE-CARD** (low, nice to have) — idea #9: shareable image of a closed trade.
+- **POS-ONE-TAP-NOTE** (parked: owner says real-time self-tags are hard to judge) — idea #10. Revisit only with tags derived from data, not self-judgement.
+- **POS-EARNINGS-PUSH** (owner yes 2026-12-19) — idea #11: push N days before earnings for held names, from Finviz data.
+- **APP-INBOX** (owner idea 2026-12-19, track) — a mailbox / notifications icon at the top of the app that earnings alerts, stop hits, scan alerts etc. feed into. GitHub issue opened.
+- **POS-LOG-STREAK** (low) — idea #12: quiet "N trades logged in a row" in the record.
+- **POS-SNAPSHOT** (owner ask 2026-12-19, ✅ built, PR after #604) — idea #13: at log time, save everything we can't get back later (industry, sector, Finviz themes, RS, TT, 52w high, ATR, 21EMA/50SMA, RS line, group radar rank, market state) into the position's `meta`, so any trade can be replayed and "Wrapped"-style stats built later without losing resolution.
+- **POS-WRAPPED** (owner idea 2026-12-19) — Spotify-Wrapped-style stats tables over logged trades (by theme, setup, month, market state). Depends on POS-SNAPSHOT.
+- **MORNING-NO-ADVICE** (owner 2026-12-19, later) — Morning tab categories like "gap through — don't chase" inject trade decisions against the facts-not-advice rule; rework Morning categories/triggers. GitHub issue opened.
 - **POS-SIGNOUT-ALL** (2026-12-19, owner: track, table for later): sign out every device. Sliding sign-in keeps a token alive while it renews; today cutting off a lost phone means rotating `POSITIONS_SESSION_SECRET` by hand. Option: a token generation number in KV/D1 checked by `authenticate`, bumped by a `POST /auth/revoke-all`.
 - **POS-HUB-2** (2026-12-18): Positions follow-ups (by source/list split done 2026-12-19, POS-RECORD-SPLIT): record by exit reason; journal note per trade (needs a worker field — owner yes first); push reminder when a stop move sits un-acked by 09:00 ET.
 - ~~**NAV-HISTORY-VIEWS**~~ — ✅ (2026-12-16, `claude/funny-noether-svppug`): `#themes/leaders`, `#picks/focus`, `#morning/watchlist`; Back steps between them. Was: carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
