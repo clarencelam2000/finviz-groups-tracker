@@ -15454,7 +15454,7 @@
     }
     window.posUndoLog = async function (tradeId) {
       const u = _posUndo;
-      if (!u || u.id !== tradeId) return;
+      if (!u || u.id !== tradeId || u.kind === 'close') return;
       if (u.timer) clearTimeout(u.timer);
       u.timer = null;
       // Clear before the request so a second tap can't send a second void (its 409 would
@@ -16898,6 +16898,10 @@
           return `Trimmed ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
         case 'earnings_notified':
           return 'Earnings reminder sent';
+        case 'closed':
+          return `Closed @ ${isFinite(parseFloat(payload.exit_price)) ? parseFloat(payload.exit_price).toFixed(2) : '—'}`;
+        case 'unconfirmed':
+          return 'Close undone';
         default:
           return escapeHtml((ev.event_type || 'event').replace(/_/g, ' '));
       }

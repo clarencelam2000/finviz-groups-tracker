@@ -420,6 +420,15 @@ describe("applyTransition — unconfirm", () => {
     }
   });
 
+  it("409s when the close's fill was corrected (an auto-confirm corrected reads 'confirmed')", async () => {
+    const p = seedClosed({ confirmation_status: "auto" });
+    const fix = await applyTransition(db, { user_id: "owner", trade_id: p.trade_id, action: "correct-exit",
+      body: { exit_price: 165 }, now: new Date("2026-12-18T21:06:00Z") });
+    expect(fix.position.confirmation_status).toBe("confirmed");
+    expect((await run(p)).status).toBe(409);
+    expect((await loadPosition(db, "owner", p.trade_id)).state).toBe("closed");
+  });
+
   it("404s another user's position; a second unconfirm 409s", async () => {
     expect((await run(seedClosed({ user_id: "someone_else" }))).status).toBe(404);
     const p = seedClosed();

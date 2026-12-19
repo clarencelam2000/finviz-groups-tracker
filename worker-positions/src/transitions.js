@@ -241,6 +241,14 @@ export async function applyTransition(db, { user_id, trade_id, action, body = {}
     if (now.getTime() - closedMs > UNCONFIRM_WINDOW_MINUTES * 60 * 1000) {
       return { error: `cannot unconfirm: more than ${UNCONFIRM_WINDOW_MINUTES} minutes since it was closed`, status: 409 };
     }
+    // correctExit() sets 'confirmed' on any close, the nightly auto-confirm included, and keeps
+    // closed_at: a corrected close is not a plain confirm to take back (going to closing would let
+    // the next sweep auto-confirm at the modeled price and drop the correction).
+    const corrected = await db
+      .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND user_id = ? AND event_type = 'exit_corrected' AND ts >= ? LIMIT 1`)
+      .bind(trade_id, user_id, pos.closed_at)
+      .first();
+    if (corrected) return { error: "cannot unconfirm: this close's fill was corrected", status: 409 };
     outcome = {
       position: { ...pos, state: "closing", exit_price: null, closed_at: null, confirmation_status: "unconfirmed" },
       events: [{ event_type: "unconfirmed", payload: { prior_exit_price: pos.exit_price, closed_at: pos.closed_at } }],
