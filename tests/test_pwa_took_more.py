@@ -62,13 +62,16 @@ def test_took_open_same_ticker_keeps_the_typed_form(server):
         _boot(page, signed_in=True)
         dialogs = []
         page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+        from tests.test_pwa_manual_entry import _wait_positions_settled
         page.evaluate("tookOpen('AXON')")
         page.wait_for_selector("#manual-entry")
+        _wait_positions_settled(page)   # a background load re-rendering mid-fill mixed the fields in CI
         page.fill("#manual-entry", "10.50")
         page.fill("#manual-stopprice", "9.80")
         page.click("[data-tab='today']")
         page.evaluate("tookOpen('axon')")
         page.wait_for_selector("#manual-entry")
+        _wait_positions_settled(page)
         assert page.input_value("#manual-ticker").upper() == "AXON"
         assert page.input_value("#manual-entry") == "10.50"
         assert page.input_value("#manual-stopprice") == "9.80"
