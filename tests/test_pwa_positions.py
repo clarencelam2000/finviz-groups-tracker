@@ -1123,6 +1123,12 @@ def test_took_today_strip_opens_log_form(server):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
         _base_routes(page)
+        # The strip lists only reads taken today (ET): date the fixture today.
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        today = datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d")
+        csv_text = MORNING_FIXTURE.read_text(encoding="utf-8").replace("2026-08-09", today)
+        page.route("**/sessions/morning_latest.csv", lambda r: r.fulfill(body=csv_text, content_type="text/plain"))
         _mock_worker(page, positions_rows=[_pos_row(ticker="VRT")])
         _boot(page, signed_in=True)
         page.wait_for_selector("#today-took button.took-chip:has-text('AXON')")
@@ -1150,4 +1156,18 @@ def test_took_today_hidden_when_signed_out(server):
         _boot(page, signed_in=False)
         page.wait_for_timeout(500)
         assert page.inner_html("#today-took").strip() == ""
+        browser.close()
+
+
+def test_took_today_skips_past_session_reads(server):
+    # Fixture reads are dated 2026-08-09: none are "today", so no Morning chips.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[])
+        _boot(page, signed_in=True)
+        page.wait_for_selector("#today-took .today-took")
+        assert "AXON" not in page.inner_html("#today-took")
         browser.close()

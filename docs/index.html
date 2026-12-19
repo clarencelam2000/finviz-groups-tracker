@@ -17380,7 +17380,7 @@
         posLoadPositions();
         // WS5-8 (PR-2) — kick the pre-close advisory fetch alongside the positions fetch.
         // Fire-and-forget: posLoadPreclose is entirely best-effort and never blocks this render.
-        if (state.precloseData === null && !state.precloseLoading) posLoadPreclose();
+        if (state.precloseData === null && !state.precloseLoading) { _precloseTriedHere = true; posLoadPreclose(); }
         return;
       }
 
@@ -17647,7 +17647,7 @@
       const live = [pc, mo].filter(r => r && r.date === today)
         .sort((a, b) => String(b.collected_at || '').localeCompare(String(a.collected_at || '')))[0];
       if (live) add('lod', 'LoD', live.low, live.date);
-      const pdlRow = live || mo;
+      const pdlRow = live;   // a past session's read would give an older session's low
       if (pdlRow) add('pdl', 'Prior-day low', pdlRow.stop, '');
       try {
         const n = state.radarData && state.radarData.names ? radarName(state.radarData, T) : null;
@@ -18069,9 +18069,11 @@
     function tookCandidates(st) {
       const held = new Set((st.positionsData || []).filter(p => p.state !== 'closed').map(p => String(p.ticker || '').toUpperCase()));
       const seen = new Set(), out = [];
-      const add = (t, src) => { const T = String(t || '').toUpperCase().trim(); if (!T || held.has(T) || seen.has(T)) return; seen.add(T); out.push({ t: T, src }); };
+      // Only plain ticker characters reach the onclick attribute (no quotes / markup).
+      const add = (t, src) => { const T = String(t || '').toUpperCase().trim(); if (!/^[A-Z0-9.\-^]{1,12}$/.test(T) || held.has(T) || seen.has(T)) return; seen.add(T); out.push({ t: T, src }); };
+      const today = tookEtDate();
       const sess = (st.preCloseData && st.preCloseData.length) ? st.preCloseData : (st.morningData || []);
-      sess.filter(r => TOOK_MOVED_STATUSES.includes(r.status)).forEach(r => add(r.ticker, 'Morning'));
+      sess.filter(r => r.date === today && TOOK_MOVED_STATUSES.includes(r.status)).forEach(r => add(r.ticker, 'Morning'));
       (st.picksData || []).filter(r => r.list_category === 'top_rs').forEach(r => add(r.Ticker || r.ticker, 'Top RS'));
       (st.watchlistData || []).forEach(w => add(w.ticker, 'Watch'));
       return out;
@@ -18094,6 +18096,8 @@
         _tookLoading = true;
         Promise.allSettled(need).then(() => { _tookLoading = false; if (state.tab === 'today') renderTodayTook(); });
       }
+      // Wait for positions: until they load, held names would show as names to log.
+      if (state.positionsData === null) { el.innerHTML = ''; return; }
       const all = tookCandidates(state);
       const chips = all.slice(0, TOOK_MAX).map(c =>
         `<button onclick="tookOpen('${c.t}')" title="${escapeHtml(c.src)}" class="took-chip text-xs font-semibold tracking-wide px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-100 hover:border-sky-500">${escapeHtml(c.t)}<span class="ml-1 text-[9.5px] font-normal text-slate-500">${escapeHtml(c.src)}</span></button>`).join('');
