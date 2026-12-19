@@ -105,6 +105,13 @@ def test_unmapped_names_are_not_a_shared_group_and_unpriced_rows_are_marked():
     assert "2 of 3 priced" in text and text.count("at entry") == 1
 
 
+def test_class_share_dot_matches_finviz_hyphen():
+    ctx = {**CTX, "members": {**MEMBERS, "Insurance - Diversified": ["BRK-B"]},
+           "taxonomy": {**TAX, "Financial": ["Insurance - Diversified"]}}
+    m = _js("posExposureModel", [pos("a", "BRK.B", 10, 9, 10, last=10)], ctx)
+    assert (m["positions"][0]["industry"], m["positions"][0]["sector"]) == ("Insurance - Diversified", "Financial")
+
+
 def test_picks_row_wins_over_members():
     ctx = {**CTX, "picks": [{"Ticker": "AAA", "Industry": "Biotech", "Sector": "Healthcare"}]}
     m = _js("posExposureModel", [pos("a", "AAA", 10, 9, 10, last=10)], ctx)

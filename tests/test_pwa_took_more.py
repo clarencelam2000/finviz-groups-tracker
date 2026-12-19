@@ -150,3 +150,45 @@ def test_collapsed_strip_omits_sold_button_without_expected_price(server):
         assert "pos-sold-btn" not in page.inner_html("#positions-content")
         assert "1 · show" in page.inner_html("#positions-content")
         browser.close()
+
+
+def test_collapsed_strip_uses_a_typed_fill_when_one_is_stored(server):
+    # A fill typed in the expanded view, then collapsed: the one-tap button shows and sends it.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        capture = []
+        _mock_worker(page, positions_rows=[_closing()], confirm_capture=capture)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        page.locator("text=1 · show").first.click()
+        page.wait_for_selector("text=Confirm this fill")
+        page.locator("#positions-content input[type='number']").first.fill("166.10")
+        page.locator("text=hide ▴").first.click()
+        wait_html(page, "#positions-content", "Sold at $166.10")
+        page.click("button.pos-sold-btn")
+        wait_until(page, lambda: len(capture) >= 1)
+        assert capture[0][1].get("exit_price") == pytest.approx(166.10)
+        browser.close()
+
+
+def test_one_tap_409_reloads_instead_of_asking_to_retry(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        gets = []
+        _mock_worker(page, positions_rows=[_closing()], confirm_status=409, get_capture=gets)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        n = len(gets)
+        page.click("button.pos-sold-btn")
+        wait_until(page, lambda: len(gets) > n)
+        page.wait_for_timeout(300)
+        assert "try again" not in page.inner_html("#positions-content")
+        browser.close()

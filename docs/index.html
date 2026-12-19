@@ -15406,6 +15406,7 @@
       }
       if (!resp.ok) {
         const err = new Error(`posApi ${path} failed: ${resp.status}`);
+        err.status = resp.status;
         // POS-UNDO: keep the server's own reason (e.g. a 409 from /void) for display.
         try { err.reason = (await resp.json()).error || ''; } catch (e) { err.reason = ''; }
         throw err;
@@ -16242,8 +16243,9 @@
     // else the taxonomy map. Anything unresolved is null.
     function posExposureLookup(ticker, ctx) {
       let industry = null, sector = null;
-      const T = String(ticker || '').toUpperCase();
-      const row = ((ctx && ctx.picks) || []).find(x => String(x.Ticker || x.ticker || '').toUpperCase() === T);
+      // Finviz writes class shares with a hyphen (BRK-B); a position may be logged as BRK.B.
+      const T = String(ticker || '').toUpperCase().replace(/\./g, '-');
+      const row = ((ctx && ctx.picks) || []).find(x => String(x.Ticker || x.ticker || '').toUpperCase().replace(/\./g, '-') === T);
       if (row) { industry = row.Industry || row.group || null; sector = row.Sector || null; }
       const members = ctx && ctx.members;
       if (!industry && members) {
@@ -16328,9 +16330,20 @@
       return { exitPx, usd, r };
     }
 
+    // posEtDate(iso): the US/Eastern YYYY-MM-DD of an ISO-UTC timestamp (closed_at, created_at).
+    // A bare YYYY-MM-DD passes through. Slicing the UTC string gave the next day for anything
+    // stamped after ~7-8 PM ET (a Friday-evening close read as Saturday). '' when unparseable.
+    function posEtDate(iso) {
+      const str = String(iso || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const t = Date.parse(str);
+      if (!isFinite(t)) return '';
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+    }
+
     // posRecordStats(closed): the owner's track record over the closed trades passed in.
     // Trades with no computable R are counted in `n` but left out of the R figures (nR).
-    // win = R > 0. holdDays = calendar days entry_date → closed_at (date part).
+    // win = R > 0. holdDays = calendar days entry_date → closed_at (its ET date).
     function posRecordStats(closed) {
       const rs = [], wins = [], losses = [], holds = [];
       let usd = 0, best = null, worst = null;
@@ -16343,8 +16356,8 @@
           if (!best || o.r > best.r) best = { ticker: p.ticker, r: o.r };
           if (!worst || o.r < worst.r) worst = { ticker: p.ticker, r: o.r };
         }
-        const a = Date.parse(String(p.entry_date || p.created_at || '').slice(0, 10) + 'T00:00:00Z');
-        const b = Date.parse(String(p.closed_at || '').slice(0, 10) + 'T00:00:00Z');
+        const a = Date.parse(posEtDate(p.entry_date || p.created_at) + 'T00:00:00Z');
+        const b = Date.parse(posEtDate(p.closed_at) + 'T00:00:00Z');
         if (isFinite(a) && isFinite(b) && b >= a) holds.push((b - a) / 86400000);
       }
       const mean = xs => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN;
@@ -16368,7 +16381,7 @@
       return 'Manual';
     }
     function posRecordGroups(closed, by) {
-      const keyOf = by === 'month' ? (p => String(p.closed_at || '').slice(0, 7)) : posSetupLabel;
+      const keyOf = by === 'month' ? (p => posEtDate(p.closed_at).slice(0, 7)) : posSetupLabel;
       const groups = new Map();
       for (const p of closed || []) {
         const k = keyOf(p);
@@ -17075,9 +17088,13 @@
           const tid = escapeHtml(p.trade_id || '');
           const busy = !!state.posConfirmBusy[p.trade_id];
           const err = state.posConfirmError[p.trade_id];
-          // POS-CLOSE-ONE-TAP: one tap confirms at the modeled price (no edited fill sent).
-          const sold = isFinite(exp)
-            ? `<button onclick="posConfirmExit('${tid}', true)" ${busy ? 'disabled' : ''} class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(exp))}</button>`
+          // POS-CLOSE-ONE-TAP: one tap confirms at the modeled price (no edited fill sent). If a
+          // fill was typed in the expanded view, the button shows and sends that fill instead.
+          const typed = parseFloat(state.posConfirmFill[p.trade_id]);
+          const useTyped = isFinite(typed) && typed > 0;
+          const px = useTyped ? typed : exp;
+          const sold = (isFinite(px) && px > 0)
+            ? `<button onclick="posConfirmExit('${tid}'${useTyped ? '' : ', true'})" ${busy ? 'disabled' : ''} aria-label="${ticker} sold at ${escapeHtml(fmtPerSh(px))}" class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(px))}</button>`
             : '';
           const errRow = err ? `<div class="text-[11px] text-red-400">${escapeHtml(err)}</div>` : '';
           return `<div class="flex items-center justify-between gap-2 py-1"><span><b class="text-slate-100">${ticker}</b> ${short}</span>${sold}</div>${errRow}`;
@@ -17218,6 +17235,15 @@
       } catch (e) {
         if (e && e.unauth) {
           state.positionsData = null; // posApi already cleared the token; fall back to sign-in
+        } else if (e && e.status === 409) {
+          // The trade is no longer closing (the nightly run auto-confirmed it, or another device
+          // did): a retry can never work, so reload and let the row show where it is now.
+          delete state.posConfirmBusy[tradeId];
+          delete state.posConfirmFill[tradeId];
+          state.closedData = null;
+          try { await posLoadPositions(); } catch (e2) { /* falls through to render */ }
+          renderPositions();
+          return;
         } else {
           state.posConfirmError[tradeId] = "Couldn't confirm — try again";
         }
@@ -17260,8 +17286,8 @@
       const ticker = escapeHtml(p.ticker || '');
       const source = escapeHtml((p.meta && p.meta.source) || p.source || 'manual');
       // closed_at is ISO-UTC (e.g. "2026-08-18T21:00:00Z"); posFmtDate expects a bare
-      // YYYY-MM-DD and appends its own T00:00:00Z, so slice to the date part first.
-      const closedDate = posFmtDate((p.closed_at || '').slice(0, 10));
+      // YYYY-MM-DD, so take its ET date (posEtDate), the trading day the close belongs to.
+      const closedDate = posFmtDate(posEtDate(p.closed_at));
       const d = posDerive(p);
 
       const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
@@ -17600,13 +17626,7 @@
       const inR = s => { const x = String(s || '').slice(0, 10); return !!x && x >= range.from && x <= range.to; };
       const mon = range.monday || range.from;
       const sun = new Date(Date.parse(mon + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10);
-      const etOf = s => {
-        const str = String(s || '');
-        if (str.length <= 10) return str;
-        const t = Date.parse(str);
-        return isFinite(t) ? posEtDay(new Date(t)).dt.toISOString().slice(0, 10) : str.slice(0, 10);
-      };
-      const inWk = s => { const x = etOf(s); return !!x && x >= mon && x <= sun; };
+      const inWk = s => { const x = posEtDate(s); return !!x && x >= mon && x <= sun; };
       const byId = new Map();
       for (const p of [...(closedRows || []), ...(liveRows || [])]) byId.set(p.trade_id != null ? p.trade_id : p, p);
       const all = [...byId.values()];
@@ -17638,7 +17658,7 @@
     // have not loaded yet.
     function posWeekCardInner() {
       if (state.positionsData === null) return '';
-      if (state.closedError) return `<p class="text-slate-500 text-xs py-1">Couldn't load last week's closed trades.</p>`;
+      if (state.closedError) return `<p class="text-slate-500 text-xs py-1">Couldn't load last week's closed trades. <button type="button" onclick="posWeekRetry()" class="pos-week-retry text-sky-400 hover:text-sky-300 font-semibold">Try again</button></p>`;
       if (state.closedData === null || state.closedLoading) return `<p class="pos-week-loading text-slate-500 text-xs py-1">Loading last week…</p>`;
       const range = posWeekRange();
       const m = posWeekModel([...state.closedData, ...state.positionsData.filter(p => p.state === 'closed')],
@@ -17671,6 +17691,10 @@
       if (state.closedData !== null || state.closedLoading || state.closedError) return;
       posLoadClosed().then(posRenderWeekCard);
     }
+    window.posWeekRetry = function () {
+      if (state.closedLoading) return;
+      posLoadClosed().then(posRenderWeekCard);
+    };
     function posRenderWeekCard() {
       const inner = posWeekCardInner();
       const a = document.getElementById('pos-week-card');
