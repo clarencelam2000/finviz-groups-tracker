@@ -11,7 +11,6 @@
 
 ### 🔴 Backlog
 - **POS-SIGNOUT-ALL** (2026-12-19, owner: track, table for later): sign out every device. Sliding sign-in keeps a token alive while it renews; today cutting off a lost phone means rotating `POSITIONS_SESSION_SECRET` by hand. Option: a token generation number in KV/D1 checked by `authenticate`, bumped by a `POST /auth/revoke-all`.
-- **POS-CLEAN-2** (2026-12-19): Positions top still shows the dashed "Log a position manually" + "Add to watchlist" buttons next to the header's ＋ Log a trade (duplicate entry points); risk-free hero's lock banner is still a big box. Fold them in after owner looks at POS-CLEAN.
 - **POS-HUB-2** (2026-12-18): Positions follow-ups (by source/list split done 2026-12-19, POS-RECORD-SPLIT): record by exit reason; journal note per trade (needs a worker field — owner yes first); push reminder when a stop move sits un-acked by 09:00 ET.
 - ~~**NAV-HISTORY-VIEWS**~~ — ✅ (2026-12-16, `claude/funny-noether-svppug`): `#themes/leaders`, `#picks/focus`, `#morning/watchlist`; Back steps between them. Was: carry sub-views in the hash too (Themes → Leaders/Radar, Picks All/Focus, Morning Picks/Watchlist) so Back steps between them. Today Back only knows tabs and Lookup results.
 - **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
@@ -919,3 +918,5 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
 - [x] T7: `collect()` guard tests added (TestCollectRowCountGuard)
 - [x] T8: `tests.yml` CI workflow YAML added and correct (runner allocation issue is account-level)
 - [x] T9: `ensure_deltas_csv` path tests added (TestEnsureDeltasCsv)
+
+- **POS-CLEAN-2** done 2026-12-19.

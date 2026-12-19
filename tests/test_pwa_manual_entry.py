@@ -172,7 +172,7 @@ def _wait_positions_settled(page, timeout=10000):
 def _open_form(page):
     page.click("[data-tab='positions']")
     _wait_positions_settled(page)
-    page.locator("text=＋ Log a position manually").dispatch_event("click")
+    page.locator("button.pos-log-btn").first.dispatch_event("click")
     page.wait_for_selector("#manual-ticker")
 
 
@@ -195,7 +195,7 @@ def test_signed_out_no_manual_form(server):
         page.click("[data-tab='positions']")
         wait_html(page, "#positions-content", "Track your positions")
         html = page.inner_html("#positions-content")
-        assert "Log a position manually" not in html
+        assert "pos-log-btn" not in html
         browser.close()
 
 
@@ -209,9 +209,9 @@ def test_signed_in_expander_present_and_collapsed(server):
         _mock_ticker_lookup(page)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        wait_html(page, "#positions-content", "＋ Log a position manually")
+        wait_html(page, "#positions-content", "＋ Log a trade")
         html = page.inner_html("#positions-content")
-        assert "＋ Log a position manually" in html
+        assert "＋ Log a trade" in html  # POS-CLEAN-2: header is the one entry point
         assert "manual-ticker" not in html  # form itself not yet mounted
         browser.close()
 
@@ -246,7 +246,7 @@ def test_manual_entry_risk_sizing_posts_correct_payload(server):
 
         page.click("text=Confirm — log it")
         wait_until(page, lambda: len(capture) >= 1)
-        wait_html(page, "#positions-content", "＋ Log a position manually")
+        wait_html(page, "#positions-content", "＋ Log a trade")
         # negative check: a duplicate POST would land shortly after the first
         page.wait_for_timeout(300)
 
@@ -261,7 +261,7 @@ def test_manual_entry_risk_sizing_posts_correct_payload(server):
 
         # Confirmed POST resets the form back to the collapsed expander.
         html = page.inner_html("#positions-content")
-        assert "＋ Log a position manually" in html
+        assert "＋ Log a trade" in html  # POS-CLEAN-2: header is the one entry point
         browser.close()
 
 
