@@ -1203,6 +1203,10 @@
     //  - THEME_RANK_MIN_NAMES: baskets priced on fewer stocks than this today are left out
     //    (a 3-stock basket's rank swings on one name).
     //  - THEME_RANK_PREFS_KEY: saved {kind, win, back, sort}.
+    // EXPOSURE_RANK_WIN (POS-EXPOSURE-2, 2026-12-20): sessions behind the group rank shown on
+    // Positions → Exposure's By industry / By theme rows (1M, the same window as Themes → Ranks'
+    // default). Display only.
+    const EXPOSURE_RANK_WIN = 21;
     const THEME_RANK_WINDOWS = [{ key: '1w', label: '1W', n: 5 }, { key: '1m', label: '1M', n: 21 }, { key: '3m', label: '3M', n: 63 }];
     const THEME_RANK_BACKS = [5, 10, 20];
     const THEME_RANK_SPARK_SESSIONS = 40;
@@ -16311,7 +16315,7 @@
         } catch { /* optional */ }
         return { trade_id: p.trade_id, ticker: p.ticker, value, openRisk: risk,
                  industry: lk.industry || 'Unknown', sector: lk.sector || 'Unknown', rs,
-                 priced: d.hasLast };
+                 themes: posExposureThemes(p.ticker, ctx), priced: d.hasLast };
       });
       const book = positions.reduce((s, x) => s + x.value, 0);
       const risk = positions.reduce((s, x) => s + (x.openRisk || 0), 0);
@@ -16320,22 +16324,72 @@
         x.riskShare = (risk > 0 && x.openRisk != null) ? x.openRisk / risk * 100 : null;
       });
       positions.sort((a, b) => b.value - a.value);
-      const group = (key) => {
+      // keyOf returns one group name or a list (a stock can count in more than one theme, so
+      // theme groups can add to more than 100% of the book). kind = 'industry' | 'theme' adds the
+      // group's 1M rank and % of its stocks above the 21EMA (posExposureGroupFacts), facts only.
+      const group = (keyOf, kind) => {
         const m = new Map();
         for (const x of positions) {
-          const g = m.get(x[key]) || { name: x[key], count: 0, value: 0, openRisk: 0, tickers: [] };
-          g.count++; g.value += x.value; g.openRisk += x.openRisk || 0; g.tickers.push(x.ticker);
-          m.set(x[key], g);
+          const ks = [].concat(keyOf(x));
+          for (const k of ks) {
+            const g = m.get(k) || { name: k, count: 0, value: 0, openRisk: 0, tickers: [] };
+            g.count++; g.value += x.value; g.openRisk += x.openRisk || 0; g.tickers.push(x.ticker);
+            m.set(k, g);
+          }
         }
         // 'Unknown' = no industry/sector found for the ticker (ETFs, names outside the members
         // file): not one group, so it never gets the "N in" chip.
-        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2 && g.name !== 'Unknown',
+        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2 && g.name !== 'Unknown' && g.name !== 'Uncounted',
           pctBook: book > 0 ? g.value / book * 100 : 0,
-          riskShare: risk > 0 ? g.openRisk / risk * 100 : null }))
+          riskShare: risk > 0 ? g.openRisk / risk * 100 : null,
+          ...(kind && g.name !== 'Unknown' && g.name !== 'Uncounted' ? posExposureGroupFacts(kind, g.name, ctx) : {}) }))
           .sort((a, b) => b.value - a.value);
       };
+      const byTheme = positions.some(x => x.themes.length) ? group(x => x.themes.length ? x.themes : ['Unknown'], 'theme') : [];
       return { n: positions.length, nPriced: positions.filter(x => x.priced).length, book, openRisk: risk, positions,
-               bySector: group('sector'), byIndustry: group('industry') };
+               bySector: group(x => x.sector), byIndustry: group(x => x.industry, 'industry'), byTheme };
+    }
+
+    // posExposureThemes(ticker, ctx): the Finviz themes a held stock counts in. ctx.themeMembers
+    // = invertThemeMembers() output, ctx.partTheme = breadth_recent_theme.json. Uses stockThemes()
+    // (same as Lookup): the themes whose breadth counts the stock (all of them when it is in 3 or
+    // fewer, its 2 home themes when in 4+). [] until both files are loaded: without the breadth
+    // file's member lists a stock in 4+ themes would spread over every one of them.
+    // A stock whose themes count it nowhere (4+ themes and missing from the sub-theme lists, or
+    // added to a theme after the breadth file was built) comes back as
+    // ['Uncounted'], so By theme says so instead of "In no Finviz theme".
+    function posExposureThemes(ticker, ctx) {
+      if (!ctx || !ctx.themeMembers || !ctx.partTheme || !ctx.partTheme.baskets) return [];
+      const list = stockThemes(ctx.themeMembers, ctx.partTheme, ticker);
+      const counted = list.filter(t => t.counted).map(t => t.theme);
+      return counted.length || !list.length ? counted : ['Uncounted'];
+    }
+
+    // posExposureGroupFacts(kind, name, ctx): {rank, rankOf, pct21} for an industry or theme.
+    // rank = today's 1M (EXPOSURE_RANK_WIN) basket rank among rankOf baskets, from
+    // ctx.ranks[kind] (posExposureRanks over radar_recent.json); pct21 = the newest % of the
+    // group's stocks above the 21EMA from the participation file (b21). Missing → null.
+    function posExposureGroupFacts(kind, name, ctx) {
+      const r = ctx && ctx.ranks && ctx.ranks[kind];
+      const row = r && r.byName ? r.byName[name] : null;
+      const part = ctx ? (kind === 'theme' ? ctx.partTheme : ctx.part) : null;
+      const b = part && part.baskets ? part.baskets[name] : null;
+      let pct21 = null;
+      if (b && Array.isArray(b.b21)) for (let i = b.b21.length - 1; i >= 0; i--) if (b.b21[i] !== null && b.b21[i] !== undefined) { pct21 = b.b21[i]; break; }
+      return { rank: row ? row.rank : null, rankOf: r && row ? r.n : null, pct21 };
+    }
+
+    // posExposureRanks(radar): {theme: {n, byName}, industry: {...}} of today's ranks over
+    // EXPOSURE_RANK_WIN sessions (basketRankSeries/basketRankRows, as Themes → Ranks). Pure.
+    function posExposureRanks(radar) {
+      const out = {};
+      if (!radar || !radar.baskets) return out;
+      for (const kind of ['theme', 'industry']) {
+        const series = basketRankSeries(radar, kind, EXPOSURE_RANK_WIN);
+        const rows = basketRankRows(series, 0);
+        out[kind] = { n: rows.length, byName: Object.fromEntries(rows.map(x => [x.name, x])) };
+      }
+      return out;
     }
 
     // posStopsText(rows): plain-text list of every live position's current stop, for pasting
@@ -17496,15 +17550,22 @@
           ${bar(x.pctBook)}
           <div class="text-[10px] text-slate-500 truncate">${escapeHtml(nm(x.industry))} · ${escapeHtml(nm(x.sector))}</div>
         </div>`).join('');
-      const groups = (title, list, cls) => `
+      const facts = g => {
+        const bits = [];
+        if (g.rank != null) bits.push(`rank ${g.rank}/${g.rankOf} (1M)`);
+        if (g.pct21 != null) bits.push(`${Math.round(g.pct21)}% >21EMA`);
+        return bits.length ? `<div class="pos-exp-facts text-[10px] text-slate-500 tabular-nums">${bits.join(' · ')}</div>` : '';
+      };
+      const groups = (title, list, cls, note, unknownLabel) => !list.length ? '' : `
         <div class="${cls} mt-3">
-          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}</div>
+          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}${note ? ` <span class="normal-case tracking-normal">· ${note}</span>` : ''}</div>
           ${list.map(g => `
             <div class="py-1" data-group="${escapeHtml(g.name)}">
               <div class="flex items-baseline justify-between gap-2 text-xs">
-                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(nm(g.name))}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
+                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(g.name === 'Unknown' && unknownLabel ? unknownLabel : g.name === 'Uncounted' ? 'In Finviz themes, none counted' : nm(g.name))}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
                 <span class="text-slate-300 tabular-nums shrink-0">${fmtUsd(g.value)} · ${pct(g.pctBook)} <span class="text-slate-500">· risk ${pct(g.riskShare)}</span></span>
               </div>
+              ${facts(g)}
               ${bar(g.pctBook)}
             </div>`).join('')}
         </div>`;
@@ -17514,15 +17575,22 @@
           ${roster}
           ${groups('By sector', m.bySector, 'pos-exp-sectors')}
           ${groups('By industry', m.byIndustry, 'pos-exp-industries')}
+          ${groups('By theme', m.byTheme || [], 'pos-exp-themes', 'a stock can be in more than one', 'In no Finviz theme')}
         </div>`;
     }
 
     // POS-EXPOSURE wiring: the details wrapper + lazy load. _posExposureRows is the live rows of
     // the last renderPositions(); the panel re-renders alone once taxonomy / members / radar land.
     let _posExposureRows = [];
+    let _posExposureRanksFor = null, _posExposureRanks = {};
     function posExposureCtx() {
+      const radar = state.radarData || null;
+      if (radar !== _posExposureRanksFor) { _posExposureRanksFor = radar; _posExposureRanks = posExposureRanks(radar); }
       return { picks: state.picksData || [], members: state.membersData || null,
-               taxonomy: state.taxonomy || null, radar: state.radarData || null };
+               taxonomy: state.taxonomy || null, radar,
+               themeMembers: state.themeMembersData || null,
+               part: state.participationData || null, partTheme: state.participationThemeData || null,
+               ranks: _posExposureRanks };
     }
     function posExposureWrapHtml(liveRows) {
       _posExposureRows = liveRows || [];
@@ -17551,6 +17619,9 @@
         state.taxonomy === null ? loadTaxonomy() : null,
         state.membersData === null ? loadIndustryMembers() : null,
         state.radarData === null ? loadRadar() : null,
+        state.themeMembersData === null ? loadThemeMembers() : null,
+        state.participationData === null ? loadParticipation() : null,
+        state.participationThemeData === null ? loadParticipationThemes() : null,
       ].filter(Boolean);
       if (!jobs.length) return;
       _posExposureLoading = Promise.allSettled(jobs).then(() => { _posExposureLoading = null; posExposureRefresh(); });
