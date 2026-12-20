@@ -154,7 +154,11 @@ export function validatePatchPayload(body) {
 export function mergeAddMeta(prev, fields, today) {
   const old = prev ? safeParse(prev.meta) : {};
   if (prev && prev.status === "active") {
-    return { ...old, added_date: old.added_date || today, ...fields };
+    // Rows from before WATCH-TIERS have no added_date: use the ET date of created_at (what the PWA
+    // shows for them), not today, so a re-add doesn't reset "since added".
+    const made = prev.created_at ? new Date(prev.created_at) : null;
+    const fromCreated = made && !isNaN(made.getTime()) ? etDateStr(made) : null;
+    return { ...old, added_date: old.added_date || fromCreated || today, ...fields };
   }
   const next = { ...old, added_date: today, tier: null, ...fields };
   if (!("note" in fields)) next.note = old.note ?? null;
@@ -180,7 +184,7 @@ export async function addWatch(db, { user_id, ticker, level_type, level_value, n
   const fields = {};
   for (const k of ["tier", "note"]) if (k in rest) fields[k] = rest[k];
   const prev = await db
-    .prepare("SELECT status, meta FROM watchlist WHERE user_id = ? AND ticker = ?")
+    .prepare("SELECT status, meta, created_at FROM watchlist WHERE user_id = ? AND ticker = ?")
     .bind(user_id, ticker)
     .first();
   const meta = mergeAddMeta(prev, fields, etDateStr(now));

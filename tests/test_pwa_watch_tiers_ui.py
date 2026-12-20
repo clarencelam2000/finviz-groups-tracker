@@ -203,3 +203,41 @@ def test_today_shows_the_focus_list(server):
         assert chips == ["AXON"]
         assert "Focus list · 1" in page.inner_text("#today-watch")
         browser.close()
+
+
+def test_list_tap_after_a_failed_load_patches_and_never_posts_over_the_level(server):
+    """Review of PR #629: on an unloaded list a watched name looked new, so a list tap POSTed
+    {ticker, tier} and the upsert wiped the saved level. Now the tap loads the list first."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        posts, patches, gets = [], [], []
+        _base_routes(page)
+        _mock_worker(page, watchlist_rows=ROWS, capture=posts, patch_capture=patches)
+
+        def first_get_fails(route):
+            if route.request.method == "GET":
+                gets.append(1)
+                if len(gets) == 1:
+                    return route.fulfill(status=500, body="{}", content_type="application/json")
+                return route.fulfill(status=200, body=json.dumps({"watchlist": ROWS}),
+                                     content_type="application/json")
+            route.fallback()
+
+        page.route("**/watchlist", first_get_fails)  # registered last, so it runs first
+        page.route(re.compile(r"/bars\?t="), _bars)
+        page.add_init_script(
+            "try { localStorage.clear(); localStorage.setItem('fvt_intro_seen_v3','true');"
+            f" localStorage.setItem('fv_pos_token','{FAKE_TOKEN}'); }} catch(e){{}}"
+        )
+        page.goto(f"http://localhost:{PORT}/", wait_until="domcontentloaded")
+        wait_app_ready(page)
+        wait_until(page, lambda: len(gets) >= 1)
+        page.wait_for_timeout(300)
+        page.evaluate("() => __watchSetTier('NVDA', 'focus')")  # NVDA is watched (id 2)
+        wait_until(page, lambda: len(patches) == 1)
+        assert patches[0] == ("2", {"tier": "focus"})
+        assert posts == []
+
+        browser.close()

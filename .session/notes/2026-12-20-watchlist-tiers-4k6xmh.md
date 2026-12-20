@@ -26,6 +26,12 @@ week) / Later (this month); tie in the flipper's ★ marks; set goals/KPIs/user 
 - Tests: `tests/test_pwa_watch_tiers.py` (Node, 13), `tests/test_pwa_watch_tiers_ui.py`
   (Playwright, 6; ran locally twice green). Non-browser suite 2715 pass; smoke check all clear.
 
+**Review fixes (reviewer subagent on PR #629):** a list tap on an unloaded watchlist POSTed over a
+watched name and wiped its level → `watchListReady()` loads first, saves nothing if it can't (test
+`test_list_tap_after_a_failed_load_patches_and_never_posts_over_the_level`); pre-tiers rows keep
+their created_at date as added_date on re-add; "Watch all marked" busy guard; note box picks up the
+stored note once the list loads; flipper loads the watchlist on open.
+
 **Known / not done** (SPRINT): WATCH-TIERS-PUSH, WATCH-TIERS-RECORD, WATCH-TIERS-AGE,
 QW-LOOKUP-FLAKE (pre-existing ~1-in-4 local failure of
 `test_lookup_ticker_result_has_working_watch_button`, same on unchanged code).

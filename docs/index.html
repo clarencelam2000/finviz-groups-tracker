@@ -11063,7 +11063,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
           </div>
           ${posIsSignedIn() ? `<div class="flip-marked-watch flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-amber-500/20">
             <span class="text-[0.7rem] text-slate-400">Watch all marked on</span>
-            ${WATCH_TIERS.map(tt => `<button class="tap text-[0.7rem] px-2 py-1 rounded border ${tt.on}" onclick="__watchMarkedTo('${tt.id}')">${tt.label}</button>`).join('')}
+            ${WATCH_TIERS.map(tt => `<button class="tap text-[0.7rem] px-2 py-1 rounded border ${tt.on}" onclick="__watchMarkedTo('${tt.id}')" ${_watchMarkedBusy ? 'disabled' : ''}>${tt.label}</button>`).join('')}
             ${_watchMarkedMsg ? `<span class="flip-marked-msg text-[0.7rem] text-slate-300">${escapeHtml(_watchMarkedMsg)}</span>` : ''}
           </div>` : ''}
         </div>` : `<div class="text-xs text-slate-500 mb-3">Tap ☆ Mark (or press M) on a chart to keep it on a list here. Marks clear tomorrow${posIsSignedIn() ? '; to keep a name, put it on a watchlist (1 Focus, 2 Ready, 3 Later)' : ''}.</div>`;
@@ -11126,6 +11126,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       _flipDeck = deckId;
       _flipGrid = false;
       _watchMarkedMsg = '';
+      // The list row needs the watchlist to light the name's current list (and list taps load it
+      // before saving anyway); ask once if it isn't here yet.
+      ensureWatchlistLoaded(() => { if (_flipDeck) renderChartFlip(); });
       _flipIdx = Math.max(0, Math.min(deck.items.length - 1, i || 0));
       let el = document.getElementById('chart-flip');
       if (!el) {
@@ -16457,8 +16460,14 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
         const e = ticker ? quickWatchEntry(ticker) : null;
         state.quickWatchForm[mountKey] = { levelType: '', levelValue: '', submitting: false, error: '', justAdded: false, ticker: ticker || '', note: watchNoteOf(e), noteOrig: watchNoteOf(e) };
       }
-      if (ticker && !state.quickWatchForm[mountKey].ticker) state.quickWatchForm[mountKey].ticker = ticker;
-      return state.quickWatchForm[mountKey];
+      const f = state.quickWatchForm[mountKey];
+      if (ticker && !f.ticker) f.ticker = ticker;
+      // Made before the watchlist loaded? Pick up the stored note while the box is untouched.
+      if (f.ticker && f.note === f.noteOrig && !f.submitting) {
+        const stored = watchNoteOf(quickWatchEntry(f.ticker));
+        if (stored !== f.noteOrig) { f.note = stored; f.noteOrig = stored; }
+      }
+      return f;
     }
 
     // Picks/Lookup never otherwise trigger loadWatchlist() (only Morning/Positions tab renders
@@ -19950,8 +19959,21 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
         if (state.quickWatchOpenPanels.has(mk)) { const t = state.quickWatchForm[mk].ticker; if (t) renderQuickWatchPanel(mk, t); }
       });
     }
+    // A list change must know whether the name is already watched: on an unloaded list a watched
+    // name looks new, and the POST upsert would wipe its saved level (review of PR #629). So load
+    // first; if the list still isn't there, save nothing.
+    async function watchListReady() {
+      if (state.watchlistData === null) await loadWatchlist(true).catch(() => {});
+      return state.watchlistData !== null;
+    }
     window.__watchSetTier = async function (ticker, tier) {
       if (!posIsSignedIn() || !ticker || _watchTierBusy.has(ticker)) return;
+      if (state.watchlistData === null) {
+        _watchTierBusy.add(ticker); watchTierRerender();
+        const ready = await watchListReady();
+        _watchTierBusy.delete(ticker);
+        if (!ready) { _watchTierErr = ticker; watchTierRerender(); return; }
+      }
       const entry = quickWatchEntry(ticker);
       const next = entry && watchTierOf(entry) === tier ? null : tier;
       const prevMeta = entry ? entry.meta : null;
@@ -19971,16 +19993,24 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       watchTierRerender();
     };
     // Chart flipper grid: every marked name in the deck onto one list (added if not watched).
-    let _watchMarkedMsg = '';
+    let _watchMarkedMsg = '', _watchMarkedBusy = false;
     window.__watchMarkedTo = async function (tier) {
       const deck = _flipDecks[_flipDeck];
       if (!deck || !posIsSignedIn()) return;
       const marks = chartFlipMarks();
       const names = deck.items.map(it => it.ticker).filter(t => marks.includes(t));
       if (!names.length) return;
+      if (_watchMarkedBusy) return;
       const tm = watchTierMeta(tier);
+      _watchMarkedBusy = true;
       _watchMarkedMsg = `Adding ${names.length} to ${tm ? tm.label : tier}…`;
       renderChartFlip();
+      if (!(await watchListReady())) {
+        _watchMarkedBusy = false;
+        _watchMarkedMsg = 'Your watchlist didn\'t load, so nothing was saved — try again';
+        renderChartFlip();
+        return;
+      }
       let ok = 0;
       for (const t of names) {
         const entry = quickWatchEntry(t);
@@ -19991,6 +20021,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
         } catch (_) { /* counted below */ }
       }
       await loadWatchlist(true).catch(() => {});
+      _watchMarkedBusy = false;
       _watchMarkedMsg = ok === names.length ? `✓ ${ok} on ${tm ? tm.label : tier}` : `${ok} of ${names.length} saved — try again for the rest`;
       renderChartFlip();
     };

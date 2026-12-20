@@ -528,6 +528,13 @@ describe("WATCH-TIERS validation (PURE)", () => {
     expect(mergeAddMeta(old, {}, "2026-12-20")).toEqual({ tier: null, note: "n", added_date: "2026-12-20" });
     expect(mergeAddMeta(null, { tier: "focus" }, "2026-12-20")).toEqual({ tier: "focus", note: null, added_date: "2026-12-20" });
   });
+  it("an active pre-tiers row keeps its created_at date as added_date on re-add", () => {
+    const m = mergeAddMeta({ status: "active", meta: null, created_at: "2026-12-01T21:00:00Z" }, { tier: "ready" }, "2026-12-20");
+    expect(m.added_date).toBe("2026-12-01");
+    expect(m.tier).toBe("ready");
+    const bad = mergeAddMeta({ status: "active", meta: null, created_at: "not a date" }, {}, "2026-12-20");
+    expect(bad.added_date).toBe("2026-12-20");
+  });
 });
 
 describe("WATCH-TIERS persistence", () => {
