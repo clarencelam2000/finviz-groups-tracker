@@ -147,7 +147,7 @@ class TestTapeChips:
             assert cells.count() == 30
             # Directional states say which way SPY went.
             # The last cell's label (e.g. "12/11 Trending down") is the headline read.
-            label = cells.last.get_attribute("aria-label").split(" ", 1)[1]
+            label = cells.last.get_attribute("title").split(" ", 1)[1]
             head = tape.inner_text()
             assert label in head
             if label.startswith(("Trending", "Drifting")):
@@ -162,6 +162,11 @@ class TestTapeChips:
             assert f"{int(m)}/{int(dd)}" in ro.inner_text()
             tape.locator(".tape-cell-clear").click()
             assert tape.locator(".tape-readout").count() == 0
+            # TAPE-SCRUB: tapping the open day again closes it.
+            cells.first.click()
+            assert tape.locator(".tape-readout").count() == 1
+            cells.first.click()
+            assert tape.locator(".tape-readout").count() == 0
             # Index rows and participation.
             assert tape.locator(".tape-index tbody tr").count() == 2
             assert "SPY" in tape.locator(".tape-index").inner_text()
@@ -170,4 +175,39 @@ class TestTapeChips:
             page.wait_for_function(
                 "() => document.querySelector('.tab-btn.tab-active')?.dataset.tab === 'themes'")
             page.wait_for_selector("#themes-list >> text=Min stocks", timeout=10000)
+            b.close()
+
+    def test_tape_strip_scrub_and_keys(self):
+        """TAPE-SCRUB: one target over the day strip; drag sideways scrubs, arrows step."""
+        from playwright.sync_api import sync_playwright
+        with sync_playwright() as p:
+            b = p.chromium.launch()
+            page = b.new_page()
+            self._open(page)
+            tape = page.locator("#market-tape")
+            strip = tape.locator(".tape-strip")
+            box = strip.bounding_box()
+            assert box["height"] >= 24
+            labels = tape.locator(".tape-cell").evaluate_all("cs => cs.map(c => c.title)")
+            sel = lambda: tape.locator(".tape-strip").get_attribute("aria-valuetext")
+            y = box["y"] + box["height"] / 2
+            page.mouse.move(box["x"] + 2, y)
+            page.mouse.down()
+            # Nothing opens on press (a scroll starting here must not change the day).
+            assert tape.locator(".tape-readout").count() == 0
+            page.mouse.move(box["x"] + box["width"] / 2, y, steps=5)
+            page.mouse.move(box["x"] + box["width"] - 2, y, steps=5)
+            page.mouse.up()
+            # A drag ends on the last day and keeps it open.
+            assert sel() == labels[-1]
+            assert tape.locator(".tape-readout").count() == 1
+            tape.locator(".tape-strip").focus()
+            page.keyboard.press("ArrowLeft")
+            assert sel() == labels[-2]
+            assert page.evaluate("document.activeElement.classList.contains('tape-strip')")
+            page.keyboard.press("Home")
+            assert sel() == labels[0]
+            page.keyboard.press("Escape")
+            assert sel() == "Today"
+            assert tape.locator(".tape-readout").count() == 0
             b.close()

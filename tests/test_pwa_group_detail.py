@@ -27,7 +27,8 @@ const src = grab('const PART_THRUST_LO', '    // Thresholds for the Rotation vie
   + grab('    function basketReturn(', '    // Pure: order Radar rows')
   + grab('    function radarName(', '    // "How the theme unfolds" chart')
   + grab('    function basketRankSeries(', '    function loadThemeRankPrefs(')
-  + grab('    function gdEma(', '    const _gdModels = {};');
+  + grab('    function gdEma(', '    const _gdModels = {};')
+  + 'const RS_LINE_EMA = 21;' + grab('    function rsLineEma(', '    // RS benchmark (RS-LINE-BENCH');
 const fns = eval(src + ';({groupDetailModel, groupDetailMembers, heatColor, rankHeatValue, gdEma})');
 const [fn, args] = JSON.parse(process.argv[2]);
 console.log(JSON.stringify(fns[fn](...args)));
@@ -76,6 +77,16 @@ def test_model_lines_facts_and_rank():
     assert f["lead"] == 6 and f["lag"] == 1 and f["mid"] == 3 and f["tt"] == 3 and f["burst"] == 4
     assert f["ret"]["1w"] == pytest.approx((129 / 124 - 1) * 100)
     assert f["ext"] > 0                               # rising basket sits above its own EMA
+
+
+def test_model_rs_line_vs_spy():
+    # GD-RS: idx ÷ SPY close by date; SPY flat → the RS line tracks the basket; missing SPY day → null.
+    spy = {"d": DATES[:-1], "c": [50.0] * 29}
+    m = _run("groupDetailModel", _radar(), _part(), "industry", "Up", 21, {"spyBars": spy})
+    assert len(m["rs"]) == len(m["dates"]) == 21
+    assert m["rs"][0] == (100 + 9) / 50 and m["rs"][-1] is None
+    assert len(m["rsEma"]) == 21 and m["rsEma"][-2] is not None   # warmed on the whole file
+    assert _run("groupDetailModel", _radar(), _part(), "industry", "Up", 21)["rs"] is None
 
 
 def test_model_without_radar_or_breadth():

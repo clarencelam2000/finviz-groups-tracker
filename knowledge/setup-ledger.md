@@ -114,6 +114,14 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 85 | Any group (baseline for 80–84) | U&R (any line) | — | none | 50SMA close | SPY > 50SMA, 21EMA rising | 1,133,149 | +0.032 | 21.1 | 4.22 | -1.09 | 2.26% | +0.034 / +0.030 | analyze_group_ev.py s11 |
 | 86 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | **close < 20SMA until +5R, then < 50SMA** (engine version, TOP-RS-EXIT-SWITCH) | both | 429 | +4.80 | 27.3 | 20.6 | −1.10 | 11.0% | +11.23 / +1.88 | r5_exit20.py |
 | 87 | Same as 74 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 20SMA | both | 429 | +2.47 | 31.2 | 10.3 | −1.10 | 10.5% | +4.27 / +1.66 | r5_exit20.py |
+| 88 | Top 30 RS | any U&R whose low **tested an unfilled up-gap zone and closed above it** (class `test`, DRENDEL-SPEC close model) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 751 | +1.13 | 12.4 | 18.2 | −1.28 | 4.9% | +1.23 / +1.05 | analyze_gap_zones.py E |
+| 89 | Top 30 RS | same as 88, **and no unfilled down gap within 3 ATR above** | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 385 | +1.43 | 13.5 | 18.7 | −1.28 | 5.7% | +1.84 / +1.08 | analyze_gap_zones.py E (pickle cut) |
+| 90 | Top 30 RS | any U&R with the low **near an up-gap zone (≤ 0.25 ATR) but not into it** (class `near`) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 841 | −0.16 | 9.3 | 11.4 | −1.34 | 3.1% | +0.29 / −0.58 | analyze_gap_zones.py E |
+| 91 | Top 30 RS | any U&R, one trade per stock-day (baseline for 88–90) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 5,436 | +0.65 | 11.4 | 15.5 | −1.25 | 4.1% | +0.77 / +0.55 | analyze_gap_zones.py G |
+| 92 | Top 20 RS | same as 88 (the exception: below Top 20's other U&R days, +0.81) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 480 | +0.40 | 10.4 | 15.0 | −1.29 | 3.5% | +0.63 / +0.25 | analyze_gap_zones.py E |
+| 93 | Top 30 RS | support-gap test, U&R or not (`sg_test`: low into the zone, close at or above its top) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 1,171 | +1.01 | 10.6 | 20.8 | −1.33 | 4.3% | +0.67 / +1.27 | analyze_gap_zones.py B |
+| 94 | Top 30 RS | up-gap day, buy the close (`gap_day`) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 2,108 | +0.05 | 10.1 | 12.1 | −1.30 | 3.5% | +0.28 / −0.16 | analyze_gap_zones.py B |
+| 95 | Top 30 RS | undercut a gap's base, close back above the zone (`sg_ur_above`; closing back inside, `sg_ur`: −0.30, n 507) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 1,231 | +0.26 | 11.8 | 11.1 | −1.19 | 3.8% | +0.43 / +0.11 | analyze_gap_zones.py B |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -130,6 +138,15 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 - *RSNH*: RS line (close ÷ SPY) at its 252-session high, and gated. *RSNHBP*: RS line at a high
   while the close is not at its 52-week closing high. Both are **lists**, not entries: the entry
   is still a U&R or a prior-day-high break.
+
+**Gap entries / gap context (rows 88–95, DRENDEL-GAPS, rewritten to the owner's spec DRENDEL-SPEC
+2026-12-18):** gap = Low > prior Close (up; zone prior Close..Low). Only daily closes change a gap: a
+close inside the zone shrinks its top to that close, a close below the prior close ends it, an
+intraday undercut that closes back above keeps it; dropped after 500 sessions. Read at the prior
+close. Classes: `test` = low into the zone, close at/above its top; `ur`/`ur_above` = low under the
+base, close back inside / above the zone; `near` = low within 0.25 ATR, not into it. The first version
+(rows as of PR #598) used intraday fills; that model is `--model wick` (row 88 there: 532, +1.21R).
+Definitions, noise band: `knowledge/gap-zones-study-2026-12.md` § 2, § 5.
 
 **Entries** (`exits.py` triggers, levels from the prior bar):
 - *U&R prior low*: today's low < yesterday's low and today's close > yesterday's low. Buy at the
@@ -202,6 +219,8 @@ python3 knowledge/picks-sources/r4_build.py      # round 4: top-100 RS trade tab
 for f in topn feat tb wf wf2 seg surv; do python3 knowledge/picks-sources/r4_$f.py; done
 python3 knowledge/picks-sources/r5_mgmt.py   # round 5: exit re-simulation -> r5_mgmt.pkl; then r5_exit/r5_gate/r5_hill2/r5_wf
 ```
+Rows 88–95: `python3 scripts/analyze_gap_zones.py build --cache <CACHE> --out <DIR>` then `report`
+(`--model close`; check figure row 88: n 751, +1.13R).
 Paths at the top of each script point at a scratch folder; change `OUT`/`CACHE`. The scripts are
 research copies; the reusable pieces live in `scripts/analyze_picks_sources.py`,
 `scripts/analyze_radar_stages.py` (`setup_triggers`) and `scripts/analyze_r_expectancy.py`
