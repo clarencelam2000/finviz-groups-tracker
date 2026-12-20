@@ -6,3 +6,5 @@ Landed: the scrub read above every price chart (`.pc-read`) wrapped 1–5 lines 
 
 Next ideas (SPRINT CHART-POLISH-NEXT): taller plot on phones, crosshair price label on the y-axis, move the long gap text out of the read into a second line only when tapped.
 Cloud note: python Playwright needs `ln -s chromium_headless_shell-1243 chromium_headless_shell-1260` in /opt/pw-browsers.
+
+Follow-up (same PR #625, PC-GUTTER, owner: RMVP labels block bars): price charts get a right price gutter (`PC_GUTTER_REM` 2.6rem padding on `.pc-plot`); live RMVP levels (blue), last close (white) and view high/low sit there, spread by pure `pcGutterLabels(items, PC_GUTTER_LABEL_PCT)` with a 3px tick at the true level when moved. Scrub index and cursor use the width minus the gutter. Tests `tests/test_pwa_chart_gutter.py` (Node). `test_pwa_quick_watch.py::test_lookup_ticker_result_has_working_watch_button` flaked once in a full run, passes alone.
