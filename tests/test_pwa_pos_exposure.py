@@ -12,7 +12,9 @@ from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
-FUNCS = ["posDerive", "posExposureLookup", "radarName", "posExposureModel", "posExposureHtml"]
+FUNCS = ["posDerive", "posExposureLookup", "radarName", "posExposureModel", "posExposureHtml",
+         "posExposureThemes", "stockThemes", "posExposureGroupFacts", "posExposureRanks",
+         "basketRankSeries", "basketRankRows"]
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
@@ -24,7 +26,8 @@ for (const n of names) {
   const j = src.indexOf('\n    }\n', i);
   code += src.slice(i, j + 7) + '\n';
 }
-const fn = eval('const escapeHtml = s => String(s); const fmtUsd = v => "$" + Math.round(v);' + code + ';' + call);
+const fn = eval('const escapeHtml = s => String(s); const fmtUsd = v => "$" + Math.round(v);'
+  + 'const LOOKUP_THEMES_OPEN = 3, EXPOSURE_RANK_WIN = 21, THEME_RANK_MIN_NAMES = 5;' + code + ';' + call);
 console.log(JSON.stringify(fn(...args)));
 """
 
@@ -112,6 +115,63 @@ def test_class_share_dot_matches_finviz_hyphen():
     assert (m["positions"][0]["industry"], m["positions"][0]["sector"]) == ("Insurance - Diversified", "Financial")
 
 
+def _radar(names_idx):
+    # 30 sessions; each basket's idx rises at its own pace, 5 priced names today.
+    dates = [f"2026-11-{d:02d}" for d in range(1, 31)]
+    mk = lambda step: {"n": [5] * 30, "idx": [100 + step * i for i in range(30)], "members": []}
+    return {"dates": dates, "baskets": {
+        "theme": {k: mk(v) for k, v in names_idx["theme"].items()},
+        "industry": {k: mk(v) for k, v in names_idx["industry"].items()}}}
+
+
+def test_by_theme_and_group_facts():
+    # AAA in two home themes, BBB in one; theme ranks over 21 sessions; % >21EMA from b21.
+    radar = _radar({"theme": {"AI": 3, "Chips": 2, "Space": 1},
+                    "industry": {"Semiconductors": 2, "Software - Application": 1}})
+    ranks = _js("posExposureRanks", radar)
+    assert ranks["theme"]["byName"]["AI"]["rank"] == 1 and ranks["theme"]["n"] == 3
+    ctx = {**CTX, "radar": radar, "ranks": ranks,
+           "themeMembers": {"AAA": [{"theme": "AI", "size": 50}, {"theme": "Chips", "size": 20}],
+                            "BBB": [{"theme": "Chips", "size": 20}]},
+           "partTheme": {"dates": ["2026-11-30"], "baskets": {
+               "AI": {"n": 50, "b21": [70.0, None]}, "Chips": {"n": 20, "b21": [40.0, 55.5]}}},
+           "part": {"dates": ["2026-11-30"], "baskets": {"Semiconductors": {"n": 40, "b21": [61.0]}}}}
+    rows = [pos("a", "AAA", 10, 9, 100, last=10), pos("b", "BBB", 10, 9, 100, last=10)]
+    m = _js("posExposureModel", rows, ctx)
+    th = {g["name"]: g for g in m["byTheme"]}
+    assert set(th) == {"AI", "Chips"}
+    assert th["Chips"]["count"] == 2 and th["Chips"]["shared"] is True
+    assert th["Chips"]["pctBook"] == pytest.approx(100) and th["AI"]["pctBook"] == pytest.approx(50)
+    assert (th["Chips"]["rank"], th["Chips"]["rankOf"], th["Chips"]["pct21"]) == (2, 3, 55.5)
+    assert th["AI"]["pct21"] == 70.0           # newest non-null
+    semi = next(g for g in m["byIndustry"] if g["name"] == "Semiconductors")
+    assert (semi["rank"], semi["pct21"]) == (1, 61.0)
+    html = _js("posExposureHtml", m)
+    assert "By theme" in html and "rank 2/3 (1M)" in html and "56% >21EMA" in html
+
+
+def test_no_theme_spread_before_the_breadth_file_loads():
+    # A stock in 4+ themes counts only in its home themes; that needs the breadth file's `m`
+    # lists, so until it loads By theme stays empty instead of listing every theme.
+    many = {"AAA": [{"theme": f"T{i}", "size": 10 + i} for i in range(5)]}
+    m = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], {**CTX, "themeMembers": many, "partTheme": None})
+    assert m["byTheme"] == []
+    home = {"dates": ["2026-12-18"], "baskets": {f"T{i}": {"n": 20, "b21": [50.0], "m": ["AAA"] if i < 2 else ["ZZZ"]} for i in range(5)}}
+    m2 = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], {**CTX, "themeMembers": many, "partTheme": home})
+    assert sorted(g["name"] for g in m2["byTheme"]) == ["T0", "T1"]
+    # In 5 themes but in none of the breadth lists (no sub-theme vote): says so.
+    none = {**home, "baskets": {k: {**v, "m": ["ZZZ"]} for k, v in home["baskets"].items()}}
+    m3 = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], {**CTX, "themeMembers": many, "partTheme": none})
+    assert [g["name"] for g in m3["byTheme"]] == ["Uncounted"] and m3["byTheme"][0]["shared"] is False
+    assert "In Finviz themes, none counted" in _js("posExposureHtml", m3)
+
+
+def test_no_theme_section_without_members_file():
+    m = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], CTX)
+    assert m["byTheme"] == []
+    assert "By theme" not in _js("posExposureHtml", m)
+
+
 def test_picks_row_wins_over_members():
     ctx = {**CTX, "picks": [{"Ticker": "AAA", "Industry": "Biotech", "Sector": "Healthcare"}]}
     m = _js("posExposureModel", [pos("a", "AAA", 10, 9, 10, last=10)], ctx)
@@ -163,8 +223,10 @@ def test_exposure_panel_opens_and_lists_groups(server):
         page.route("**/*.csv", lambda r: r.fulfill(body="date,name\n", content_type="text/plain"))
         page.route("**/picks_latest.csv", lambda r: r.fulfill(body="date,list_category,Ticker\n", content_type="text/plain"))
         page.route("**/releases.json", lambda r: _json(r, {"current": "", "releases": []}))
-        for name in ("radar_waves.json", "theme_members.json"):
-            page.route(f"**/{name}", lambda r: r.fulfill(status=404, body=""))
+        page.route("**/radar_waves.json", lambda r: r.fulfill(status=404, body=""))
+        page.route("**/theme_members.json", lambda r: _json(r, {"themes": {"Chips": ["AAA", "BBB"]}}))
+        page.route("**/breadth_recent.json", lambda r: _json(r, {"dates": ["2026-12-18"], "baskets": {"Semiconductors": {"n": 40, "b21": [61.0]}}}))
+        page.route("**/breadth_recent_theme.json", lambda r: _json(r, {"dates": ["2026-12-18"], "baskets": {"Chips": {"n": 20, "b21": [44.0], "m": ["AAA", "BBB"]}}}))
         page.route("**/radar_recent.json", lambda r: _json(r, {"name_fields": ["rs"], "names": {"AAA": [88]}, "dates": []}))
         page.route("**/finviz_sector_industry_map.json", lambda r: _json(r, {"sectors": TAX}))
         page.route("**/industry_members.json", lambda r: _json(r, {"industries": MEMBERS}))
@@ -182,4 +244,7 @@ def test_exposure_panel_opens_and_lists_groups(server):
         wait_html(page, "#pos-exposure-body", "2 in Semiconductors")
         html = page.inner_html("#pos-exposure-body")
         assert "By sector" in html and "Technology" in html and "RS 88" in html
+        wait_html(page, "#pos-exposure-body", "By theme")
+        text = page.inner_text("#pos-exposure-body")
+        assert "2 in Chips" in text and "44% >21EMA" in text and "61% >21EMA" in text
         browser.close()
