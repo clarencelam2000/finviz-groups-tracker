@@ -16324,7 +16324,7 @@
         x.riskShare = (risk > 0 && x.openRisk != null) ? x.openRisk / risk * 100 : null;
       });
       positions.sort((a, b) => b.value - a.value);
-      // keyOf returns one group name or a list (a stock can sit in up to two home themes, so
+      // keyOf returns one group name or a list (a stock can count in more than one theme, so
       // theme groups can add to more than 100% of the book). kind = 'industry' | 'theme' adds the
       // group's 1M rank and % of its stocks above the 21EMA (posExposureGroupFacts), facts only.
       const group = (keyOf, kind) => {
@@ -16352,13 +16352,12 @@
 
     // posExposureThemes(ticker, ctx): the Finviz themes a held stock counts in. ctx.themeMembers
     // = invertThemeMembers() output, ctx.partTheme = breadth_recent_theme.json. Uses stockThemes()
-    // (same as Lookup): the themes whose breadth counts the stock (its home themes when it is in
-    // 4+ themes); when none counts it, every theme it is in. [] without the members file.
+    // (same as Lookup): the themes whose breadth counts the stock (all of them when it is in 3 or
+    // fewer, its 2 home themes when in 4+). [] until both files are loaded: without the breadth
+    // file's member lists a stock in 4+ themes would spread over every one of them.
     function posExposureThemes(ticker, ctx) {
-      if (!ctx || !ctx.themeMembers) return [];
-      const list = stockThemes(ctx.themeMembers, ctx.partTheme || null, ticker);
-      const counted = list.filter(t => t.counted);
-      return (counted.length ? counted : list).map(t => t.theme);
+      if (!ctx || !ctx.themeMembers || !ctx.partTheme || !ctx.partTheme.baskets) return [];
+      return stockThemes(ctx.themeMembers, ctx.partTheme, ticker).filter(t => t.counted).map(t => t.theme);
     }
 
     // posExposureGroupFacts(kind, name, ctx): {rank, rankOf, pct21} for an industry or theme.
@@ -17552,13 +17551,13 @@
         if (g.pct21 != null) bits.push(`${Math.round(g.pct21)}% >21EMA`);
         return bits.length ? `<div class="pos-exp-facts text-[10px] text-slate-500 tabular-nums">${bits.join(' · ')}</div>` : '';
       };
-      const groups = (title, list, cls, note) => !list.length ? '' : `
+      const groups = (title, list, cls, note, unknownLabel) => !list.length ? '' : `
         <div class="${cls} mt-3">
           <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}${note ? ` <span class="normal-case tracking-normal">· ${note}</span>` : ''}</div>
           ${list.map(g => `
             <div class="py-1" data-group="${escapeHtml(g.name)}">
               <div class="flex items-baseline justify-between gap-2 text-xs">
-                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(nm(g.name))}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
+                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(g.name === 'Unknown' && unknownLabel ? unknownLabel : nm(g.name))}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
                 <span class="text-slate-300 tabular-nums shrink-0">${fmtUsd(g.value)} · ${pct(g.pctBook)} <span class="text-slate-500">· risk ${pct(g.riskShare)}</span></span>
               </div>
               ${facts(g)}
@@ -17571,7 +17570,7 @@
           ${roster}
           ${groups('By sector', m.bySector, 'pos-exp-sectors')}
           ${groups('By industry', m.byIndustry, 'pos-exp-industries')}
-          ${groups('By theme', m.byTheme || [], 'pos-exp-themes', 'a stock can be in 2 themes')}
+          ${groups('By theme', m.byTheme || [], 'pos-exp-themes', 'a stock can be in more than one', 'In no Finviz theme')}
         </div>`;
     }
 

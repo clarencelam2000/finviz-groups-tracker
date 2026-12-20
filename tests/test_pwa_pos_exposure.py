@@ -150,6 +150,17 @@ def test_by_theme_and_group_facts():
     assert "By theme" in html and "rank 2/3 (1M)" in html and "56% >21EMA" in html
 
 
+def test_no_theme_spread_before_the_breadth_file_loads():
+    # A stock in 4+ themes counts only in its home themes; that needs the breadth file's `m`
+    # lists, so until it loads By theme stays empty instead of listing every theme.
+    many = {"AAA": [{"theme": f"T{i}", "size": 10 + i} for i in range(5)]}
+    m = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], {**CTX, "themeMembers": many, "partTheme": None})
+    assert m["byTheme"] == []
+    home = {"dates": ["2026-12-18"], "baskets": {f"T{i}": {"n": 20, "b21": [50.0], "m": ["AAA"] if i < 2 else ["ZZZ"]} for i in range(5)}}
+    m2 = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], {**CTX, "themeMembers": many, "partTheme": home})
+    assert sorted(g["name"] for g in m2["byTheme"]) == ["T0", "T1"]
+
+
 def test_no_theme_section_without_members_file():
     m = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], CTX)
     assert m["byTheme"] == []
