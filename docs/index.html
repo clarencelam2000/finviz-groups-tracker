@@ -21168,23 +21168,22 @@
         state.tapeDay = d; renderMarketTape();
         if (refocus) tape.querySelector('.tape-strip')?.focus();
       };
+      // Nothing is selected on pointerdown: a vertical scroll that starts on the strip fires
+      // pointercancel and must leave the tape as it was. A tap selects on pointerup.
       let drag = null;
       tape.addEventListener('pointerdown', e => {
-        if (!e.target.closest('.tape-strip')) return;
-        const d = dayAt(e.clientX);
-        drag = { x: e.clientX, moved: false, wasOpen: d === state.tapeDay };
-        show(d);
+        if (!e.target.closest('.tape-strip') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        drag = { x: e.clientX, moved: false };
       });
       document.addEventListener('pointermove', e => {
         if (!drag) return;
         if (Math.abs(e.clientX - drag.x) > 6) drag.moved = true;
-        if (drag.moved) show(dayAt(e.clientX));
+        if (drag.moved) show(dayAt(e.clientX), true);
       });
-      const end = () => {
-        if (drag && !drag.moved && drag.wasOpen) { state.tapeDay = null; renderMarketTape(); }
+      document.addEventListener('pointerup', e => {
+        if (drag && !drag.moved) { const d = dayAt(drag.x); show(d === state.tapeDay ? null : d, true); }
         drag = null;
-      };
-      document.addEventListener('pointerup', end);
+      });
       document.addEventListener('pointercancel', () => { drag = null; });
       tape.addEventListener('keydown', e => {
         const strip = e.target.closest('.tape-strip'); if (!strip) return;

@@ -193,7 +193,8 @@ class TestTapeChips:
             y = box["y"] + box["height"] / 2
             page.mouse.move(box["x"] + 2, y)
             page.mouse.down()
-            assert strip.get_attribute("aria-valuenow") == "0"
+            # Nothing opens on press (a scroll starting here must not change the day).
+            assert tape.locator(".tape-readout").count() == 0
             page.mouse.move(box["x"] + box["width"] / 2, y, steps=5)
             page.mouse.move(box["x"] + box["width"] - 2, y, steps=5)
             page.mouse.up()
