@@ -38,10 +38,10 @@ trades: 2024 +0.66R (77) vs +1.02R (500); 2025 +6.03R (104) vs +0.94R (542); 202
 
 ## Data and definitions
 
-- Label (row 103): at the prior close, in the ledger gate, 40-day high ≥ 1.9× 40-day low, ≥ 3 sessions
+- Label (row 111): at the prior close, in the ledger gate, 40-day high ≥ 1.9× 40-day low, ≥ 3 sessions
   since the 10-day high, no single day ≥ 60% of the 40-day log move. Taken here over every gated name
   (1,075 trades, 2018-07 to 2026-12) so RS rank can be a feature; Top 20 RS is RS rank ≤ 20 (522 trades,
-  matches ledger row 103 exactly).
+  matches ledger row 111 exactly).
 - Trades: the ledger's (any U&R, EMA9 & EMA21 rising, stop ≤ 1 ATR, exit close < 50SMA, 0.02 ATR a side,
   re-entries count). Every feature read at the prior close.
 - Features (76): stock (RS, RS rank, RS 20-day change, 1/3/6-month returns, leg size, length and speed,
@@ -69,7 +69,7 @@ trades: 2024 +0.66R (77) vs +1.02R (500); 2025 +6.03R (104) vs +0.94R (542); 202
 ## Owner's call (not built)
 
 The examples page shows every 2024–2026 setup by year. If a label ever goes into the app, the measured
-options are: (a) the label as is (row 103, +3.27R); (b) the label with "volume dry" (ledger row 111, +7.89R on
+options are: (a) the label as is (row 111, +3.27R); (b) the label with "volume dry" (ledger row 119, +7.89R on
 114 trades, about 13 a year); (c) nothing in the app. The volume read needs one more radar field (3-day /
 50-day average volume) on top of the three the label needs. Recommendation: (c) until the owner has looked
 at the examples, then (b) if the volume-dry setups look right by eye.

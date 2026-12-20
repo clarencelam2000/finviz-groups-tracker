@@ -288,7 +288,7 @@ top 20 on both but more than 4 ATR above the 50SMA. Full table: `knowledge/stock
   40-day leg (e.g. "leg ×2.3"), sessions since the 10-day high ("rest 4d") and an event-gap mark, on
   Top RS Picks rows and Leaders → Stocks. That needs three radar fields (`leg40`, `since_hi10`,
   `spike40` in `scripts/theme_radar.py` MOM_FIELDS, schema 8) and a chip like the M40 chip. Measured
-  effect if read as a filter: row 103, +3.27R vs +0.48R for all Top 20 RS. Not built: it is a second
+  effect if read as a filter: row 111, +3.27R vs +0.48R for all Top 20 RS. Not built: it is a second
   app change on top of PR #617, so it waits for the owner.
 
 ## Deferred, dropped, not tested

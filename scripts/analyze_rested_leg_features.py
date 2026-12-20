@@ -63,7 +63,7 @@ from analyze_radar_tails import ohlc_from_chart  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_radar import fetch_one, load_baskets  # noqa: E402
 
-LEG_MIN, REST_MIN, GAP_MAX = 1.9, 3, 0.6     # the label (STOCKBEE-TRIAGE row 103)
+LEG_MIN, REST_MIN, GAP_MAX = 1.9, 3, 0.6     # the label (STOCKBEE-TRIAGE row 111)
 WIN_R = 10.0                                  # "winner" for the medians table (owner's 10R+ convention)
 MIN_N = 200                                   # hill climb: keep at least this many trades
 CLIMB_STEPS = 4

@@ -122,35 +122,35 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 93 | Top 30 RS | support-gap test, U&R or not (`sg_test`: low into the zone, close at or above its top) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 1,171 | +1.01 | 10.6 | 20.8 | −1.33 | 4.3% | +0.67 / +1.27 | analyze_gap_zones.py B |
 | 94 | Top 30 RS | up-gap day, buy the close (`gap_day`) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 2,108 | +0.05 | 10.1 | 12.1 | −1.30 | 3.5% | +0.28 / −0.16 | analyze_gap_zones.py B |
 | 95 | Top 30 RS | undercut a gap's base, close back above the zone (`sg_ur_above`; closing back inside, `sg_ur`: −0.30, n 507) | 9 & 21 rising | ≤ 1 ATR | 50SMA close | both | 1,231 | +0.26 | 11.8 | 11.1 | −1.19 | 3.8% | +0.43 / +0.11 | analyze_gap_zones.py B |
-| 88 | Top 20 RS, same-session rank (STOCKBEE-MOMRANK harness; one trade per stock-day) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 6,332 | +0.48 | 12.2 | 12.8 | −1.23 | 3.7% | +0.62 / +0.38 | [g] |
-| 89 | **Top 20 RS AND top 20 by C/SMA40 ("stack")** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,515 | **+1.18** | 13.7 | 16.5 | −1.25 | 4.7% | +1.31 / +1.07 | [g] |
-| 90 | Stack (row 89) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 738 | **+2.26** | 14.9 | 22.2 | −1.24 | 6.4% | +3.03 / +1.61 | [g] |
-| 91 | Top 20 RS, NOT top 20 by C/SMA40 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 4,817 | +0.26 | 11.8 | 11.5 | −1.23 | 3.4% | +0.38 / +0.18 | [g] |
-| 92 | Top 20 RS AND top 10 by C/SMA40 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 789 | +1.57 | 14.2 | 18.4 | −1.22 | 5.3% | +1.88 / +1.28 | [g] |
-| 93 | Stack, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 830 | +0.56 | 13.4 | 12.3 | −1.25 | 3.9% | +0.41 / +0.69 | [g] |
-| 93b | Rest of Top 20 RS (not stack), one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 2,116 | +0.16 | 11.8 | 10.6 | −1.23 | 3.2% | +0.25 / +0.10 | [g] |
-| 94 | Stack, both lists one session old | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,925 | +1.06 | 14.3 | 14.8 | −1.22 | 4.6% | +1.02 / +1.10 | [g] |
-| 95 | Top 20 by C/SMA40, NOT in Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,887 | +0.25 | 12.9 | 10.6 | −1.28 | 4.7% | +0.35 / +0.17 | [g] |
-| 96 | Top 10 by C/SMA40, ranked after the gate (equal size to row 97) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,928 | +0.39 | 11.9 | 12.6 | −1.25 | 3.9% | +0.43 / +0.36 | [g] |
-| 97 | Top 10 RS, ranked after the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,554 | +0.51 | 11.9 | 13.4 | −1.24 | 3.7% | +0.64 / +0.41 | [g] |
-| 98 | Top 10 by C/SMA120, ranked after the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,875 | +0.58 | 12.2 | 13.6 | −1.23 | 4.1% | +0.76 / +0.43 | [g] |
-| 99 | Top 10 by C/SMA10, ranked after the gate (Stockbee's short list) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 3,656 | +0.06 | 11.9 | 9.8 | −1.25 | 3.6% | +0.18 / −0.03 | [g] |
-| 99b | Top 20 by C/SMA120 among Stockbee's own pre-filter (close ≥ $3, 100k shares), then the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 2,777 | +1.14 | 13.7 | 16.0 | −1.22 | 5.2% | +1.51 / +0.88 | [g] |
-| 99c | Top 20 by RS among the same pre-filter, then the gate (control for 99b) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 3,285 | +0.76 | 12.3 | 14.9 | −1.23 | 4.1% | +1.28 / +0.41 | [g] |
-| 100 | Random 20 gated names a day (control) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 10,573 | −0.00 | 11.9 | 9.5 | −1.28 | 3.3% | +0.09 / −0.07 | [g] |
-| 101 | Top 20 RS AND big leg (40-day high ≥ 1.9x 40-day low) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,205 | **+2.29** | 14.7 | 22.5 | −1.20 | 6.9% | +4.42 / +1.27 | [h] |
-| 102 | Row 101 AND rested (3+ sessions since the 10-day high) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 654 | +2.77 | 16.2 | 23.3 | −1.21 | 7.2% | +4.98 / +1.56 | [h] |
-| 103 | **Row 102 AND no event gap (no single day ≥ 60% of the 40-day log move): "triage"** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 522 | **+3.27** | 17.2 | 24.8 | −1.22 | 7.3% | +5.17 / +2.16 | [h] |
-| 104 | Row 103 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 379 | +3.53 | 16.4 | 27.8 | −1.21 | 7.1% | +6.77 / +1.47 | [h] |
-| 105 | Stack (row 89) WITHOUT a big leg | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 866 | −0.13 | 12.5 | 7.9 | −1.27 | 2.5% | −0.33 / +0.10 | [h] |
-| 106 | Top 20 by C/SMA40 in Stockbee's pre-filter (c ≥ 3, 100k shares), NO gate, + triage (row 103's three items) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,465 | +1.84 | 14.0 | 20.6 | −1.21 | 5.2% | +2.54 / +1.41 | [h] |
-| 107 | Top 20 RS, big leg & rested | flag breakout (buy the 5-session high, stop = flag low; median stop 1.74 ATR) | 9 & 21 rising | none | close < 50SMA | any | 326 | +1.07 | 34.7 | 4.8 | −0.92 | 4.6% | +1.72 / +0.72 | [h] |
-| 108 | Top 20 RS | flag breakout (same; median stop 2.25 ATR, 12% of price) | 9 & 21 rising | none | close < 50SMA | any | 5,717 | +0.23 | 30.3 | 2.7 | −0.82 | 1.5% | +0.31 / +0.17 | [h] |
-| 109 | Top 20 RS, rested names, keep the 1 with the biggest 40-day leg each day | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 523 | +2.56 | — | — | — | — | +3.64 / +1.63 | [h] |
-| 110 | Rested-leg label (row 103's three items) over EVERY gated name, any RS rank | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,075 | +1.59 | 14.8 | 17.7 | −1.20 | 5.6% | +2.74 / +0.95 | [i] |
-| 111 | **Row 103 AND volume dry (3-day avg ≤ 0.7× 50-day avg, prior close)** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 114 | **+7.89** | 22.8 | 38.5 | −1.16 | 13.2% | +6.81 / +9.22 | [i] |
-| 112 | Row 111 AND QQQ above its 200-day | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 107 | +8.29 | 23.4 | 39.2 | −1.14 | 13.1% | +6.94 / +10.16 | [i] |
-| 113 | Row 103 with a hill-climbed 4-threshold rule, **walk-forward** (each year's rule fit on earlier years), 2021–26 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 197 | −0.46 | 10.7 | 6.2 | −1.25 | 2.5% | −0.47 / −0.45 | [i] |
+| 96 | Top 20 RS, same-session rank (STOCKBEE-MOMRANK harness; one trade per stock-day) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 6,332 | +0.48 | 12.2 | 12.8 | −1.23 | 3.7% | +0.62 / +0.38 | [g] |
+| 97 | **Top 20 RS AND top 20 by C/SMA40 ("stack")** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,515 | **+1.18** | 13.7 | 16.5 | −1.25 | 4.7% | +1.31 / +1.07 | [g] |
+| 98 | Stack (row 97) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 738 | **+2.26** | 14.9 | 22.2 | −1.24 | 6.4% | +3.03 / +1.61 | [g] |
+| 99 | Top 20 RS, NOT top 20 by C/SMA40 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 4,817 | +0.26 | 11.8 | 11.5 | −1.23 | 3.4% | +0.38 / +0.18 | [g] |
+| 100 | Top 20 RS AND top 10 by C/SMA40 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 789 | +1.57 | 14.2 | 18.4 | −1.22 | 5.3% | +1.88 / +1.28 | [g] |
+| 101 | Stack, one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 830 | +0.56 | 13.4 | 12.3 | −1.25 | 3.9% | +0.41 / +0.69 | [g] |
+| 101b | Rest of Top 20 RS (not stack), one position per stock | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 2,116 | +0.16 | 11.8 | 10.6 | −1.23 | 3.2% | +0.25 / +0.10 | [g] |
+| 102 | Stack, both lists one session old | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,925 | +1.06 | 14.3 | 14.8 | −1.22 | 4.6% | +1.02 / +1.10 | [g] |
+| 103 | Top 20 by C/SMA40, NOT in Top 20 RS | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,887 | +0.25 | 12.9 | 10.6 | −1.28 | 4.7% | +0.35 / +0.17 | [g] |
+| 104 | Top 10 by C/SMA40, ranked after the gate (equal size to row 105) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,928 | +0.39 | 11.9 | 12.6 | −1.25 | 3.9% | +0.43 / +0.36 | [g] |
+| 105 | Top 10 RS, ranked after the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,554 | +0.51 | 11.9 | 13.4 | −1.24 | 3.7% | +0.64 / +0.41 | [g] |
+| 106 | Top 10 by C/SMA120, ranked after the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 5,875 | +0.58 | 12.2 | 13.6 | −1.23 | 4.1% | +0.76 / +0.43 | [g] |
+| 107 | Top 10 by C/SMA10, ranked after the gate (Stockbee's short list) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 3,656 | +0.06 | 11.9 | 9.8 | −1.25 | 3.6% | +0.18 / −0.03 | [g] |
+| 107b | Top 20 by C/SMA120 among Stockbee's own pre-filter (close ≥ $3, 100k shares), then the gate | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 2,777 | +1.14 | 13.7 | 16.0 | −1.22 | 5.2% | +1.51 / +0.88 | [g] |
+| 107c | Top 20 by RS among the same pre-filter, then the gate (control for 107b) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 3,285 | +0.76 | 12.3 | 14.9 | −1.23 | 4.1% | +1.28 / +0.41 | [g] |
+| 108 | Random 20 gated names a day (control) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 10,573 | −0.00 | 11.9 | 9.5 | −1.28 | 3.3% | +0.09 / −0.07 | [g] |
+| 109 | Top 20 RS AND big leg (40-day high ≥ 1.9x 40-day low) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,205 | **+2.29** | 14.7 | 22.5 | −1.20 | 6.9% | +4.42 / +1.27 | [h] |
+| 110 | Row 109 AND rested (3+ sessions since the 10-day high) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 654 | +2.77 | 16.2 | 23.3 | −1.21 | 7.2% | +4.98 / +1.56 | [h] |
+| 111 | **Row 110 AND no event gap (no single day ≥ 60% of the 40-day log move): "triage"** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 522 | **+3.27** | 17.2 | 24.8 | −1.22 | 7.3% | +5.17 / +2.16 | [h] |
+| 112 | Row 111 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | both | 379 | +3.53 | 16.4 | 27.8 | −1.21 | 7.1% | +6.77 / +1.47 | [h] |
+| 113 | Stack (row 97) WITHOUT a big leg | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 866 | −0.13 | 12.5 | 7.9 | −1.27 | 2.5% | −0.33 / +0.10 | [h] |
+| 114 | Top 20 by C/SMA40 in Stockbee's pre-filter (c ≥ 3, 100k shares), NO gate, + triage (row 111's three items) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,465 | +1.84 | 14.0 | 20.6 | −1.21 | 5.2% | +2.54 / +1.41 | [h] |
+| 115 | Top 20 RS, big leg & rested | flag breakout (buy the 5-session high, stop = flag low; median stop 1.74 ATR) | 9 & 21 rising | none | close < 50SMA | any | 326 | +1.07 | 34.7 | 4.8 | −0.92 | 4.6% | +1.72 / +0.72 | [h] |
+| 116 | Top 20 RS | flag breakout (same; median stop 2.25 ATR, 12% of price) | 9 & 21 rising | none | close < 50SMA | any | 5,717 | +0.23 | 30.3 | 2.7 | −0.82 | 1.5% | +0.31 / +0.17 | [h] |
+| 117 | Top 20 RS, rested names, keep the 1 with the biggest 40-day leg each day | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 523 | +2.56 | — | — | — | — | +3.64 / +1.63 | [h] |
+| 118 | Rested-leg label (row 111's three items) over EVERY gated name, any RS rank | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 1,075 | +1.59 | 14.8 | 17.7 | −1.20 | 5.6% | +2.74 / +0.95 | [i] |
+| 119 | **Row 111 AND volume dry (3-day avg ≤ 0.7× 50-day avg, prior close)** | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 114 | **+7.89** | 22.8 | 38.5 | −1.16 | 13.2% | +6.81 / +9.22 | [i] |
+| 120 | Row 119 AND QQQ above its 200-day | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 107 | +8.29 | 23.4 | 39.2 | −1.14 | 13.1% | +6.94 / +10.16 | [i] |
+| 121 | Row 111 with a hill-climbed 4-threshold rule, **walk-forward** (each year's rule fit on earlier years), 2021–26 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 197 | −0.46 | 10.7 | 6.2 | −1.25 | 2.5% | −0.47 / −0.45 | [i] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -159,7 +159,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 ## Definitions
 
 **Lists** (membership at the prior close):
-- *C/SMA_n rank* (Stockbee's momentum ranking, rows 89–99): close ÷ its n-day simple average (bar
+- *C/SMA_n rank* (Stockbee's momentum ranking, rows 97–107): close ÷ its n-day simple average (bar
   included), ranked among the same pre-filtered names as Top N RS (close > SMA50, $ volume floor,
   near the 52-week high). "Top 20 RS AND top 20 by C/SMA40" = both ranks ≤ 20 at the prior close,
   then the gate. "Ranked after the gate" = ranked among names that already pass the gate, so the
