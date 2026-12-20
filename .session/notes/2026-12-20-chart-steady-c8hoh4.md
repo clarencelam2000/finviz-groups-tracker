@@ -8,3 +8,5 @@ Next ideas (SPRINT CHART-POLISH-NEXT): taller plot on phones, crosshair price la
 Cloud note: python Playwright needs `ln -s chromium_headless_shell-1243 chromium_headless_shell-1260` in /opt/pw-browsers.
 
 Follow-up (same PR #625, PC-GUTTER, owner: RMVP labels block bars): price charts get a right price gutter (`PC_GUTTER_REM` 2.6rem padding on `.pc-plot`); live RMVP levels (blue), last close (white) and view high/low sit there, spread by pure `pcGutterLabels(items, PC_GUTTER_LABEL_PCT)` with a 3px tick at the true level when moved. Scrub index and cursor use the width minus the gutter. Tests `tests/test_pwa_chart_gutter.py` (Node). `test_pwa_quick_watch.py::test_lookup_ticker_result_has_working_watch_button` flaked once in a full run, passes alone.
+
+PR #625 merged (owner said merge). Follow-up PR: PC-TALL (price plot 160 → `PC_PLOT_PX` 200 px, gutter label gap derived from it) + PC-CROSS (`.pc-cur-price` gutter tag = scrubbed day's close at its height, hidden on mouse leave).
