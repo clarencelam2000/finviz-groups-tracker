@@ -12,7 +12,8 @@
         "Picks, Morning, Watch: ◇/◆ Rested leg chip; the open row shows what to look for, with prices, and how such setups went",
         "Charts on a live setup shade the run and the rest, tint the quiet volume and draw the trigger and 50-day exit lines",
         "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
-        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both"
+        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
+        "Picks: a rested leg's open row adds how the next session and a buy-stop entry tested; Lab → Stockbee v2 and the metrics harness"
       ]
     },
     {

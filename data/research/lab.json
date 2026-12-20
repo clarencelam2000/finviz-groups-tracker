@@ -1820,6 +1820,107 @@
     "**My earlier 3-day ÷ 50-day dry-up** (+7.89R on 114) is a bigger number on fewer trades and failed more of the cuts above; the 5 ÷ 15 form is the one to trust.",
     "Limits: today's member lists for the past (survivorship); every trigger counted (re-entries are trades); slippage 0.02 ATR per side. Notes: knowledge/rested-leg-robustness-2026-12.md and knowledge/rested-leg-features-2026-12.md (research PR #616). Research only: past results, not advice."
    ]
+  },
+  {
+   "id": "stockbee-v2",
+   "title": "Stockbee v2 and the metrics harness: what held up",
+   "added": "2026-12-20",
+   "batch": "Stockbee momentum ranking",
+   "callout": "**The rested leg passed every new test**: **+6.76R** a trade at a 3:55 PM / closing-auction fill (228 trades), **+6.91R** in $100M+ names. **A buy-stop over the trigger day's high made less** (+4.60R). Stockbee's ranking on its own was about **zero vs SPY** over 10 days; the top 30 by RS made **+0.74%**.",
+   "kpis": [
+    {
+     "label": "Rested leg, close + 10 bps",
+     "value": "+6.76R",
+     "sub": "228 trades"
+    },
+    {
+     "label": "Buy-stop over the high",
+     "value": "+4.60R",
+     "sub": "129 trades, fills 57%"
+    },
+    {
+     "label": "Top 30 RS, 10 days",
+     "value": "+0.74%",
+     "sub": "vs SPY, $100M+ names"
+    },
+    {
+     "label": "Top 30 C/AVGC_20",
+     "value": "+0.02%",
+     "sub": "vs SPY, $100M+ names"
+    }
+   ],
+   "paras": [
+    "Gemini sent a second Stockbee addendum and a general **evaluation metrics harness**: payoff shape, how far trades run for and against you (MFE / MAE), races to +2 ATR before −1 ATR, results against SPY, QQQ and the industry, drawdowns, signal counts and entry cuts. It's now the standard for every study here, and every test in both files was run on our 10 years of bars.",
+    "**Inside the momentum list, none of the addendum's 16 chart and volume reads picked the better names** over 5–20 days, including range contraction and volume dry-up. Volume dry-up still works **inside the rested leg** (+5.93R vs +0.78R): it means something after a big leg and a rest, not in any momentum name.",
+    "**The day after a trigger splits the results.** Quiet rested legs that traded above the trigger day's high the next session made **+11.0R** a trade (129); the ones that didn't made **+0.57R** (99, 6% won). Selling those at the next close still tested worse (−0.71R each), because three ran to 25R, 43R and 99R."
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "10-day return vs SPY, top 30 a day by each key ($100M+ names)",
+    "labels": [
+     "C/AVGC_10",
+     "C/AVGC_20",
+     "C/AVGC_40",
+     "C/AVGC_120",
+     "RS rating",
+     "Every name"
+    ],
+    "values": [
+     -0.01,
+     0.02,
+     0.06,
+     0.3,
+     0.74,
+     -0.21
+    ],
+    "unit": "%"
+   },
+   "table": {
+    "cols": [
+     "Entry (rested leg, quiet, QQQ > 200-day)",
+     "R per trade",
+     "Trades"
+    ],
+    "rows": [
+     [
+      "Trigger close (study fill)",
+      "+6.47",
+      "228"
+     ],
+     [
+      "Close + 10 bps (3:55 PM / auction)",
+      "+6.76",
+      "228"
+     ],
+     [
+      "Next open",
+      "+6.59",
+      "206"
+     ],
+     [
+      "Buy-stop over the trigger day's high",
+      "+4.60",
+      "129"
+     ],
+     [
+      "Sell at the next close if it doesn't clear that high",
+      "+5.92",
+      "228"
+     ]
+    ],
+    "tone_cols": [
+     1
+    ],
+    "caption": "Same stop (the trigger day's low) and exit (a close below the 50-day) in every row."
+   },
+   "notes": [
+    "**In $100M+ names** the setup made +6.91R (127) and below $100M +5.93R (101), but each side is carried by a different half (2017–21 vs 2022–26). Together they're steady, so there's no reason for a higher volume floor.",
+    "**How it moves:** E-ratio (average run for you ÷ against you, in ATR) rises from 1.40 on day 1 to 1.81 on day 20. Half the trades close under the trigger day's low within 5 sessions. Beat QQQ over the hold by +24% on average; median −3.5%.",
+    "**Running it:** about 2 trades a month, none on 91% of sessions, at most 12 open at once, no industry over 10% of trades. Summed-R worst fall −62.5R.",
+    "**What didn't show up:** the addendum's 3–5 day and 2–4 week flag map lagged its own list; the most extended fifth of the short-term list did no worse than the rest, so there's no \"don't chase\" warning; tight 5-day ranges found buyout pins (ROG 2021, KDP 2018) but they're rare.",
+    "**Stockbee's lists at fixed horizons:** every one has a median below zero against SPY; the short-term ones lost in choppy markets (C/AVGC_10 −1.61% over 10 days). Top 30 RS made +1.44% in chop and nothing in a falling market.",
+    "Limits: today's member lists for the past (survivorship); fixed-horizon tables are a buy-and-hold view; the managed trades decide the app. Notes: knowledge/stockbee-v2-harness-2026-12.md and knowledge/eval-metrics-harness.md. Research only: past results, not advice."
+   ]
   }
  ]
 }

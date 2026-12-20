@@ -14472,12 +14472,13 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
         const lines = (it.hit || []).map(k => RESTED_LINE_LABEL[k] || k).join(' / ');
         return [`<b>Triggered at the ${date ? _rlDay(date) + ' ' : ''}close ${_rlPx(it.c)}</b>: dipped under the ${escapeHtml(lines)} and closed back above it. That close was the tested entry; buying the next open instead tested about the same (+3.4R vs +3.3R a trade).`,
           `Tested stop: that day's low <b>${_rlPx(it.stop)}</b> (${it.sa != null ? it.sa.toFixed(2) + ' ATR' : ''} below the close).`,
-          `Tested exit: a close below the 50-day (${_rlPx(it.s50)} at that close). No target, no trailing stop.`];
+          `Tested exit: a close below the 50-day (${_rlPx(it.s50)} at that close). No target, no trailing stop.`,
+          `<b>Next session:</b> rested legs that traded above the trigger day's high made almost all of the gains; the ones that didn't made about nothing (about 1 in 17 won). Selling those early still tested worse, because a few ran 25–99R.`];
       }
       const lv = restedLevels(it);
       const lvTxt = lv.length ? lv.map(l => `${l.label} <b>${_rlPx(l.p)}</b>`).join(' · ') : 'none under the close';
       return [`<b>Wait for the trigger:</b> a day that dips under one of these lines and closes back above it: ${lvTxt}.`,
-        `The tested entry is that day's close; the stop that day's low, only when it is within 1 ATR (≈ ${_rlPx(it.atr)}) of the close.`,
+        `The tested entry is that day's close; the stop that day's low, only when it is within 1 ATR (≈ ${_rlPx(it.atr)}) of the close. A buy-stop over the trigger day's high the next day tested worse: about a quarter less R a trade.`,
         `Tested exit: a close below the 50-day (${_rlPx(it.s50)} today). It stops being a setup on a new 10-day high, a close under the 50-day, or leaving the top 20 by RS.`];
     }
     // The chip on Picks rows, Morning and Watch cards. '' without a setup.

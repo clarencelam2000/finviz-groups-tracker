@@ -1,0 +1,375 @@
+STOCKBEE-V2 harness run: 2305 symbols, 2017-11-01 to 2026-12-18
+== A. Baseline lists through the full harness (v2 universe: $100M+ median $ volume, close >= $3) ==
+   entry C[t] + 10 bps, exit C[t+h] − 10 bps; lists of 30 a day; excess vs SPY unless named
+-- sb10 (68,820 name-days) --
+  1d excess vs SPY                   n  68,820  mean -0.21%  median -0.29%  p10 -3.92%  p90 +3.40%  p95 +5.48%  win 44%  payoff 1.06  PF 0.85  tail 0.87  max +136.81%  min -61.49%  NW t -6.12
+  3d excess vs SPY                   n  68,760  mean -0.24%  median -0.38%  p10 -6.86%  p90 +5.98%  p95 +9.54%  win 46%  payoff 1.06  PF 0.90  tail 0.87  max +435.69%  min -78.92%  NW t -2.95
+  5d excess vs SPY                   n  68,700  mean -0.22%  median -0.45%  p10 -8.85%  p90 +7.83%  p95 +12.45%  win 46%  payoff 1.08  PF 0.92  tail 0.88  max +789.01%  min -85.18%  NW t -1.70
+  10d excess vs SPY                  n  68,550  mean -0.01%  median -0.54%  p10 -12.12%  p90 +11.30%  p95 +18.40%  win 47%  payoff 1.14  PF 1.00  tail 0.93  max +714.92%  min -90.01%  NW t -0.02
+  20d excess vs SPY                  n  68,250  mean +0.16%  median -0.90%  p10 -17.19%  p90 +16.26%  p95 +26.33%  win 46%  payoff 1.20  PF 1.03  tail 0.95  max +1584.58%  min -86.70%  NW t 0.34
+  40d excess vs SPY                  n  67,650  mean +0.12%  median -1.82%  p10 -24.20%  p90 +23.13%  p95 +37.87%  win 45%  payoff 1.24  PF 1.02  tail 0.96  max +736.92%  min -88.00%  NW t 0.14
+  10d raw                            n  68,550  mean +0.50%  median +0.11%  p10 -12.66%  p90 +12.61%  p95 +19.75%  win 51%  payoff 1.10  PF 1.13  tail 1.00  max +712.71%  min -85.30%
+  10d excess vs QQQ                  n  68,550  mean -0.22%  median -0.82%  p10 -12.39%  p90 +11.20%  p95 +18.07%  win 45%  payoff 1.14  PF 0.95  tail 0.90  max +712.64%  min -90.87%
+  10d excess vs industry             n  63,504  mean +0.20%  median -0.21%  p10 -9.22%  p90 +8.99%  p95 +15.06%  win 45%  payoff 1.31  PF 1.07  tail 0.98  max +717.18%  min -93.72%
+  10d beta-adjusted alpha            n  68,025  mean -0.19%  median -0.58%  p10 -11.99%  p90 +10.83%  p95 +17.53%  win 46%  payoff 1.10  PF 0.95  tail 0.90  max +716.35%  min -81.92%
+  10d return ÷ ATR%                  n  68,550  mean +0.09  median +0.03  p10 -2.73  p90 +2.90  p95 +4.02  win 51%  payoff 1.07  PF 1.10  tail 1.06  max +80.43  min -15.05
+  20d raw                            n  68,250  mean +1.18%  median +0.28%  p10 -17.79%  p90 +18.51%  p95 +29.07%  win 51%  payoff 1.17  PF 1.22  tail 1.04  max +1584.06%  min -86.07%
+  20d excess vs QQQ                  n  68,250  mean -0.27%  median -1.35%  p10 -17.57%  p90 +15.91%  p95 +25.75%  win 45%  payoff 1.19  PF 0.95  tail 0.91  max +1583.56%  min -89.00%
+  20d excess vs industry             n  63,229  mean +0.67%  median -0.22%  p10 -12.87%  p90 +13.20%  p95 +22.06%  win 46%  payoff 1.39  PF 1.16  tail 1.03  max +1578.31%  min -79.61%
+  20d beta-adjusted alpha            n  67,725  mean -0.17%  median -0.96%  p10 -17.29%  p90 +15.55%  p95 +24.81%  win 46%  payoff 1.15  PF 0.97  tail 0.90  max +1584.93%  min -86.70%
+  20d return ÷ ATR%                  n  68,250  mean +0.22  median +0.08  p10 -3.82  p90 +4.28  p95 +5.93  win 51%  payoff 1.14  PF 1.18  tail 1.12  max +175.31  min -35.07
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.56/-0.54 E 1.04  d3: +1.01/-0.95 E 1.06  d5: +1.33/-1.23 E 1.07  d10: +1.94/-1.73 E 1.12  d20: +2.88/-2.42 E 1.19
+  time to MFE (20d window) median 11, to MAE 9
+  ATR races (20 sessions): +1/-1: hit 51% stop 49% timeout 0% (bracket +0.02R)  +2/-1: hit 34% stop 63% timeout 3% (bracket +0.05R)  +3/-1: hit 23% stop 69% timeout 8% (bracket +0.00R)  +2/-1.5: hit 42% stop 52% timeout 7% (bracket +0.04R)  +3/-1.5: hit 28% stop 57% timeout 15% (bracket -0.00R)
+  squat: below entry-day low within 3d 37%, within 5d 47%; green day+1 50%
+  10d by entry: close +0.49%  next open +0.53%  buy-stop over day's high +0.45% (fills 58%)
+  10d per-trade Sharpe 0.036  Sortino 0.063
+  10-day-hold equal-weight portfolio: CAGR +9.9%/yr  Sharpe 0.46  Sortino 0.65  max DD -46%  Ulcer 21.7  longest underwater 1152 sessions (QQQ: +17.8%/yr, max DD -36%, Ulcer 11.2)
+  operations: 30.0 a day, zero-signal days 0.0%, turnover 38% a day, biggest one-industry share 15% (worst day 57%), held at once ~110
+  10d excess by half / regime: 2017–21: +0.16% (med -0.46%, n 31,470, NW t 0.5)  2022–26: -0.15% (med -0.62%, n 37,080, NW t -0.4)  QQQ bull: +0.16% (med -0.49%, n 53,820, NW t 0.6)  QQQ chop: -1.61% (med -1.47%, n 7,500, NW t -3.8)  QQQ bear: +0.42% (med +0.25%, n 7,230, NW t 0.8)
+-- sb20 (68,820 name-days) --
+  1d excess vs SPY                   n  68,820  mean -0.18%  median -0.28%  p10 -3.91%  p90 +3.43%  p95 +5.61%  win 45%  payoff 1.08  PF 0.87  tail 0.88  max +136.81%  min -61.49%  NW t -5.15
+  3d excess vs SPY                   n  68,760  mean -0.16%  median -0.37%  p10 -6.83%  p90 +6.21%  p95 +10.01%  win 46%  payoff 1.10  PF 0.93  tail 0.91  max +435.69%  min -78.92%  NW t -1.85
+  5d excess vs SPY                   n  68,700  mean -0.12%  median -0.45%  p10 -8.80%  p90 +8.07%  p95 +13.03%  win 46%  payoff 1.12  PF 0.96  tail 0.92  max +789.01%  min -85.18%  NW t -0.85
+  10d excess vs SPY                  n  68,550  mean +0.02%  median -0.63%  p10 -12.26%  p90 +11.49%  p95 +18.81%  win 46%  payoff 1.17  PF 1.00  tail 0.94  max +714.92%  min -90.01%  NW t 0.07
+  20d excess vs SPY                  n  68,250  mean +0.12%  median -1.03%  p10 -17.51%  p90 +16.39%  p95 +26.97%  win 46%  payoff 1.21  PF 1.02  tail 0.94  max +1584.58%  min -86.70%  NW t 0.22
+  40d excess vs SPY                  n  67,650  mean +0.12%  median -1.96%  p10 -24.61%  p90 +23.30%  p95 +39.12%  win 45%  payoff 1.26  PF 1.01  tail 0.95  max +1223.46%  min -81.83%  NW t 0.12
+  10d raw                            n  68,550  mean +0.52%  median +0.01%  p10 -12.77%  p90 +12.80%  p95 +20.17%  win 50%  payoff 1.13  PF 1.13  tail 1.00  max +712.71%  min -85.30%
+  10d excess vs QQQ                  n  68,550  mean -0.20%  median -0.91%  p10 -12.46%  p90 +11.29%  p95 +18.45%  win 45%  payoff 1.17  PF 0.95  tail 0.91  max +712.64%  min -90.87%
+  10d excess vs industry             n  63,319  mean +0.31%  median -0.21%  p10 -9.25%  p90 +9.20%  p95 +15.60%  win 45%  payoff 1.35  PF 1.10  tail 0.99  max +717.18%  min -93.72%
+  10d beta-adjusted alpha            n  68,029  mean -0.14%  median -0.67%  p10 -12.14%  p90 +11.00%  p95 +17.99%  win 46%  payoff 1.14  PF 0.96  tail 0.91  max +716.35%  min -81.92%
+  10d return ÷ ATR%                  n  68,550  mean +0.07  median +0.00  p10 -2.68  p90 +2.82  p95 +3.94  win 50%  payoff 1.08  PF 1.08  tail 1.05  max +80.43  min -14.55
+  20d raw                            n  68,250  mean +1.14%  median +0.19%  p10 -18.21%  p90 +18.60%  p95 +29.53%  win 51%  payoff 1.17  PF 1.21  tail 1.02  max +1584.06%  min -86.07%
+  20d excess vs QQQ                  n  68,250  mean -0.31%  median -1.50%  p10 -17.99%  p90 +15.97%  p95 +26.19%  win 44%  payoff 1.20  PF 0.95  tail 0.89  max +1583.56%  min -89.00%
+  20d excess vs industry             n  63,040  mean +0.71%  median -0.22%  p10 -13.06%  p90 +13.38%  p95 +22.50%  win 45%  payoff 1.41  PF 1.17  tail 1.02  max +1578.31%  min -79.61%
+  20d beta-adjusted alpha            n  67,729  mean -0.22%  median -1.16%  p10 -17.61%  p90 +15.74%  p95 +25.41%  win 45%  payoff 1.16  PF 0.96  tail 0.89  max +1584.93%  min -86.70%
+  20d return ÷ ATR%                  n  68,250  mean +0.19  median +0.05  p10 -3.79  p90 +4.13  p95 +5.82  win 51%  payoff 1.13  PF 1.16  tail 1.09  max +175.31  min -32.02
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.54/-0.52 E 1.04  d3: +0.99/-0.93 E 1.06  d5: +1.30/-1.21 E 1.07  d10: +1.90/-1.71 E 1.12  d20: +2.83/-2.40 E 1.18
+  time to MFE (20d window) median 11, to MAE 10
+  ATR races (20 sessions): +1/-1: hit 51% stop 49% timeout 0% (bracket +0.02R)  +2/-1: hit 34% stop 63% timeout 3% (bracket +0.04R)  +3/-1: hit 22% stop 69% timeout 9% (bracket -0.02R)  +2/-1.5: hit 41% stop 51% timeout 7% (bracket +0.03R)  +3/-1.5: hit 27% stop 57% timeout 16% (bracket -0.02R)
+  squat: below entry-day low within 3d 40%, within 5d 49%; green day+1 50%
+  10d by entry: close +0.52%  next open +0.55%  buy-stop over day's high +0.40% (fills 56%)
+  10d per-trade Sharpe 0.036  Sortino 0.065
+  10-day-hold equal-weight portfolio: CAGR +9.7%/yr  Sharpe 0.45  Sortino 0.63  max DD -50%  Ulcer 24.9  longest underwater 1162 sessions (QQQ: +17.8%/yr, max DD -36%, Ulcer 11.2)
+  operations: 30.0 a day, zero-signal days 0.0%, turnover 27% a day, biggest one-industry share 15% (worst day 50%), held at once ~82
+  10d excess by half / regime: 2017–21: +0.29% (med -0.55%, n 31,470, NW t 0.8)  2022–26: -0.21% (med -0.72%, n 37,080, NW t -0.5)  QQQ bull: +0.23% (med -0.58%, n 53,820, NW t 0.7)  QQQ chop: -1.57% (med -1.49%, n 7,500, NW t -3.2)  QQQ bear: +0.08% (med -0.03%, n 7,230, NW t 0.1)
+-- sb40 (68,820 name-days) --
+  1d excess vs SPY                   n  68,820  mean -0.17%  median -0.27%  p10 -3.93%  p90 +3.46%  p95 +5.67%  win 45%  payoff 1.08  PF 0.87  tail 0.88  max +136.81%  min -61.49%  NW t -4.71
+  3d excess vs SPY                   n  68,760  mean -0.13%  median -0.33%  p10 -6.92%  p90 +6.31%  p95 +10.19%  win 46%  payoff 1.09  PF 0.94  tail 0.91  max +435.69%  min -78.92%  NW t -1.38
+  5d excess vs SPY                   n  68,700  mean -0.07%  median -0.42%  p10 -8.90%  p90 +8.22%  p95 +13.40%  win 47%  payoff 1.12  PF 0.98  tail 0.92  max +789.01%  min -85.18%  NW t -0.46
+  10d excess vs SPY                  n  68,550  mean +0.06%  median -0.60%  p10 -12.52%  p90 +11.75%  p95 +19.39%  win 46%  payoff 1.17  PF 1.01  tail 0.94  max +714.92%  min -90.01%  NW t 0.20
+  20d excess vs SPY                  n  68,250  mean +0.12%  median -1.00%  p10 -18.03%  p90 +16.73%  p95 +27.61%  win 46%  payoff 1.20  PF 1.02  tail 0.93  max +1584.58%  min -86.70%  NW t 0.19
+  40d excess vs SPY                  n  67,650  mean +0.15%  median -2.00%  p10 -25.01%  p90 +23.66%  p95 +40.05%  win 45%  payoff 1.25  PF 1.02  tail 0.95  max +1223.46%  min -83.11%  NW t 0.13
+  10d raw                            n  68,550  mean +0.56%  median +0.03%  p10 -13.02%  p90 +13.05%  p95 +20.77%  win 50%  payoff 1.13  PF 1.14  tail 1.00  max +712.71%  min -85.30%
+  10d excess vs QQQ                  n  68,550  mean -0.16%  median -0.89%  p10 -12.68%  p90 +11.58%  p95 +18.97%  win 45%  payoff 1.17  PF 0.96  tail 0.91  max +712.64%  min -90.87%
+  10d excess vs industry             n  63,055  mean +0.35%  median -0.21%  p10 -9.46%  p90 +9.43%  p95 +15.89%  win 45%  payoff 1.35  PF 1.12  tail 1.00  max +717.18%  min -93.72%
+  10d beta-adjusted alpha            n  68,235  mean -0.12%  median -0.69%  p10 -12.49%  p90 +11.28%  p95 +18.54%  win 46%  payoff 1.15  PF 0.97  tail 0.90  max +716.35%  min -81.92%
+  10d return ÷ ATR%                  n  68,550  mean +0.07  median +0.01  p10 -2.66  p90 +2.80  p95 +3.91  win 50%  payoff 1.08  PF 1.08  tail 1.05  max +80.43  min -13.85
+  20d raw                            n  68,250  mean +1.13%  median +0.23%  p10 -18.58%  p90 +18.95%  p95 +30.07%  win 51%  payoff 1.16  PF 1.20  tail 1.02  max +1584.06%  min -86.07%
+  20d excess vs QQQ                  n  68,250  mean -0.31%  median -1.46%  p10 -18.57%  p90 +16.28%  p95 +26.81%  win 44%  payoff 1.18  PF 0.95  tail 0.88  max +1583.56%  min -89.00%
+  20d excess vs industry             n  62,771  mean +0.69%  median -0.22%  p10 -13.58%  p90 +13.65%  p95 +22.84%  win 46%  payoff 1.39  PF 1.16  tail 1.00  max +1578.31%  min -79.61%
+  20d beta-adjusted alpha            n  67,935  mean -0.21%  median -1.15%  p10 -18.16%  p90 +16.13%  p95 +26.44%  win 45%  payoff 1.17  PF 0.96  tail 0.89  max +1584.93%  min -98.34%
+  20d return ÷ ATR%                  n  68,250  mean +0.18  median +0.06  p10 -3.77  p90 +4.08  p95 +5.73  win 51%  payoff 1.11  PF 1.15  tail 1.08  max +175.31  min -28.69
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.53/-0.52 E 1.03  d3: +0.97/-0.93 E 1.05  d5: +1.28/-1.21 E 1.06  d10: +1.88/-1.71 E 1.10  d20: +2.80/-2.40 E 1.17
+  time to MFE (20d window) median 11, to MAE 10
+  ATR races (20 sessions): +1/-1: hit 51% stop 49% timeout 1% (bracket +0.02R)  +2/-1: hit 33% stop 63% timeout 4% (bracket +0.04R)  +3/-1: hit 22% stop 69% timeout 9% (bracket -0.03R)  +2/-1.5: hit 41% stop 51% timeout 8% (bracket +0.03R)  +3/-1.5: hit 27% stop 56% timeout 17% (bracket -0.03R)
+  squat: below entry-day low within 3d 41%, within 5d 51%; green day+1 50%
+  10d by entry: close +0.56%  next open +0.57%  buy-stop over day's high +0.40% (fills 55%)
+  10d per-trade Sharpe 0.038  Sortino 0.068
+  10-day-hold equal-weight portfolio: CAGR +9.9%/yr  Sharpe 0.45  Sortino 0.63  max DD -53%  Ulcer 28.4  longest underwater 1162 sessions (QQQ: +17.8%/yr, max DD -36%, Ulcer 11.2)
+  operations: 30.0 a day, zero-signal days 0.0%, turnover 19% a day, biggest one-industry share 15% (worst day 47%), held at once ~65
+  10d excess by half / regime: 2017–21: +0.17% (med -0.59%, n 31,470, NW t 0.4)  2022–26: -0.04% (med -0.62%, n 37,080, NW t -0.1)  QQQ bull: +0.29% (med -0.57%, n 53,820, NW t 0.8)  QQQ chop: -0.94% (med -0.88%, n 7,500, NW t -2.2)  QQQ bear: -0.66% (med -0.50%, n 7,230, NW t -1.2)
+-- sb120 (68,820 name-days) --
+  1d excess vs SPY                   n  68,820  mean -0.16%  median -0.23%  p10 -4.06%  p90 +3.53%  p95 +5.73%  win 46%  payoff 1.06  PF 0.88  tail 0.87  max +136.81%  min -61.49%  NW t -4.03
+  3d excess vs SPY                   n  68,760  mean -0.07%  median -0.24%  p10 -7.05%  p90 +6.49%  p95 +10.40%  win 47%  payoff 1.08  PF 0.97  tail 0.92  max +435.69%  min -78.92%  NW t -0.68
+  5d excess vs SPY                   n  68,700  mean +0.05%  median -0.27%  p10 -9.18%  p90 +8.50%  p95 +13.91%  win 48%  payoff 1.11  PF 1.02  tail 0.93  max +789.01%  min -85.18%  NW t 0.28
+  10d excess vs SPY                  n  68,550  mean +0.30%  median -0.38%  p10 -12.86%  p90 +12.40%  p95 +20.05%  win 48%  payoff 1.17  PF 1.07  tail 0.96  max +1639.58%  min -90.01%  NW t 0.93
+  20d excess vs SPY                  n  68,250  mean +0.75%  median -0.68%  p10 -18.14%  p90 +18.19%  p95 +29.19%  win 47%  payoff 1.26  PF 1.13  tail 1.00  max +1584.58%  min -83.09%  NW t 1.10
+  40d excess vs SPY                  n  67,650  mean +1.83%  median -1.16%  p10 -24.25%  p90 +26.75%  p95 +44.15%  win 47%  payoff 1.38  PF 1.23  tail 1.10  max +1291.36%  min -80.00%  NW t 1.41
+  10d raw                            n  68,550  mean +0.80%  median +0.28%  p10 -13.24%  p90 +13.67%  p95 +21.47%  win 52%  payoff 1.12  PF 1.20  tail 1.03  max +1638.42%  min -85.30%
+  10d excess vs QQQ                  n  68,550  mean +0.08%  median -0.68%  p10 -12.95%  p90 +12.25%  p95 +19.66%  win 46%  payoff 1.19  PF 1.02  tail 0.95  max +1636.67%  min -90.87%
+  10d excess vs industry             n  62,749  mean +0.54%  median -0.20%  p10 -9.69%  p90 +10.07%  p95 +16.78%  win 46%  payoff 1.37  PF 1.18  tail 1.04  max +1639.43%  min -93.72%
+  10d beta-adjusted alpha            n  68,550  mean +0.15%  median -0.49%  p10 -12.92%  p90 +12.12%  p95 +19.62%  win 47%  payoff 1.16  PF 1.04  tail 0.94  max +1640.38%  min -81.92%
+  10d return ÷ ATR%                  n  68,550  mean +0.13  median +0.07  p10 -2.63  p90 +2.85  p95 +3.94  win 52%  payoff 1.09  PF 1.16  tail 1.08  max +170.24  min -13.37
+  20d raw                            n  68,250  mean +1.77%  median +0.54%  p10 -18.42%  p90 +20.22%  p95 +31.84%  win 52%  payoff 1.22  PF 1.32  tail 1.10  max +1584.06%  min -78.88%
+  20d excess vs QQQ                  n  68,250  mean +0.32%  median -1.19%  p10 -18.45%  p90 +17.68%  p95 +28.63%  win 46%  payoff 1.25  PF 1.05  tail 0.96  max +1583.56%  min -87.76%
+  20d excess vs industry             n  62,469  mean +1.21%  median -0.21%  p10 -13.70%  p90 +14.91%  p95 +24.81%  win 46%  payoff 1.48  PF 1.28  tail 1.09  max +1578.31%  min -79.61%
+  20d beta-adjusted alpha            n  68,250  mean +0.48%  median -0.80%  p10 -18.50%  p90 +17.79%  p95 +28.49%  win 47%  payoff 1.23  PF 1.08  tail 0.96  max +1584.93%  min -98.34%
+  20d return ÷ ATR%                  n  68,250  mean +0.33  median +0.14  p10 -3.57  p90 +4.26  p95 +5.92  win 52%  payoff 1.20  PF 1.29  tail 1.19  max +175.31  min -23.13
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.53/-0.52 E 1.03  d3: +0.98/-0.93 E 1.06  d5: +1.30/-1.21 E 1.08  d10: +1.93/-1.70 E 1.13  d20: +2.92/-2.37 E 1.23
+  time to MFE (20d window) median 11, to MAE 9
+  ATR races (20 sessions): +1/-1: hit 51% stop 48% timeout 1% (bracket +0.03R)  +2/-1: hit 34% stop 63% timeout 3% (bracket +0.04R)  +3/-1: hit 22% stop 69% timeout 9% (bracket -0.01R)  +2/-1.5: hit 42% stop 51% timeout 7% (bracket +0.05R)  +3/-1.5: hit 28% stop 56% timeout 16% (bracket -0.01R)
+  squat: below entry-day low within 3d 42%, within 5d 52%; green day+1 51%
+  10d by entry: close +0.80%  next open +0.81%  buy-stop over day's high +0.57% (fills 54%)
+  10d per-trade Sharpe 0.049  Sortino 0.097
+  10-day-hold equal-weight portfolio: CAGR +14.9%/yr  Sharpe 0.57  Sortino 0.80  max DD -54%  Ulcer 28.9  longest underwater 1168 sessions (QQQ: +17.8%/yr, max DD -36%, Ulcer 11.2)
+  operations: 30.0 a day, zero-signal days 0.0%, turnover 11% a day, biggest one-industry share 15% (worst day 43%), held at once ~49
+  10d excess by half / regime: 2017–21: +0.52% (med -0.28%, n 31,470, NW t 1.1)  2022–26: +0.12% (med -0.49%, n 37,080, NW t 0.3)  QQQ bull: +0.59% (med -0.29%, n 53,820, NW t 1.5)  QQQ chop: +0.10% (med -0.08%, n 7,500, NW t 0.2)  QQQ bear: -1.65% (med -1.32%, n 7,230, NW t -2.7)
+-- rs (67,830 name-days) --
+  1d excess vs SPY                   n  67,830  mean -0.13%  median -0.20%  p10 -4.48%  p90 +3.98%  p95 +6.33%  win 47%  payoff 1.05  PF 0.91  tail 0.89  max +136.81%  min -61.49%  NW t -2.78
+  3d excess vs SPY                   n  67,770  mean +0.04%  median -0.17%  p10 -7.78%  p90 +7.41%  p95 +11.62%  win 48%  payoff 1.08  PF 1.02  tail 0.95  max +435.69%  min -78.92%  NW t 0.36
+  5d excess vs SPY                   n  67,710  mean +0.23%  median -0.16%  p10 -9.99%  p90 +9.89%  p95 +15.46%  win 49%  payoff 1.12  PF 1.07  tail 0.99  max +789.01%  min -85.18%  NW t 1.28
+  10d excess vs SPY                  n  67,560  mean +0.74%  median -0.16%  p10 -13.63%  p90 +14.45%  p95 +22.48%  win 49%  payoff 1.21  PF 1.17  tail 1.06  max +1639.58%  min -90.01%  NW t 2.02
+  20d excess vs SPY                  n  67,260  mean +1.60%  median -0.35%  p10 -19.01%  p90 +21.52%  p95 +33.77%  win 49%  payoff 1.33  PF 1.27  tail 1.13  max +1584.58%  min -83.09%  NW t 2.07
+  40d excess vs SPY                  n  66,660  mean +3.14%  median -0.60%  p10 -25.47%  p90 +31.25%  p95 +51.26%  win 49%  payoff 1.47  PF 1.39  tail 1.23  max +1291.36%  min -79.95%  NW t 2.21
+  10d raw                            n  67,560  mean +1.23%  median +0.47%  p10 -14.35%  p90 +16.07%  p95 +24.19%  win 52%  payoff 1.18  PF 1.28  tail 1.12  max +1638.42%  min -85.30%
+  10d excess vs QQQ                  n  67,560  mean +0.51%  median -0.47%  p10 -13.56%  p90 +14.07%  p95 +21.88%  win 48%  payoff 1.22  PF 1.12  tail 1.04  max +1636.67%  min -90.87%
+  10d excess vs industry             n  61,085  mean +0.93%  median -0.19%  p10 -10.47%  p90 +11.71%  p95 +19.03%  win 48%  payoff 1.39  PF 1.29  tail 1.12  max +1639.43%  min -93.72%
+  10d beta-adjusted alpha            n  67,560  mean +0.47%  median -0.33%  p10 -13.70%  p90 +13.96%  p95 +21.73%  win 48%  payoff 1.19  PF 1.11  tail 1.02  max +1640.38%  min -81.92%
+  10d return ÷ ATR%                  n  67,560  mean +0.20  median +0.10  p10 -2.61  p90 +3.02  p95 +4.17  win 52%  payoff 1.14  PF 1.24  tail 1.16  max +170.24  min -13.37
+  20d raw                            n  67,260  mean +2.58%  median +0.74%  p10 -19.78%  p90 +24.06%  p95 +36.87%  win 52%  payoff 1.32  PF 1.44  tail 1.22  max +1584.06%  min -78.88%
+  20d excess vs QQQ                  n  67,260  mean +1.15%  median -0.90%  p10 -18.99%  p90 +20.83%  p95 +32.78%  win 47%  payoff 1.34  PF 1.19  tail 1.10  max +1583.56%  min -87.76%
+  20d excess vs industry             n  60,815  mean +1.98%  median -0.19%  p10 -14.53%  p90 +17.61%  p95 +29.34%  win 48%  payoff 1.55  PF 1.45  tail 1.21  max +1578.31%  min -79.61%
+  20d beta-adjusted alpha            n  67,260  mean +1.10%  median -0.64%  p10 -19.48%  p90 +20.66%  p95 +32.28%  win 48%  payoff 1.29  PF 1.18  tail 1.06  max +1584.93%  min -98.34%
+  20d return ÷ ATR%                  n  67,260  mean +0.44  median +0.17  p10 -3.50  p90 +4.59  p95 +6.33  win 52%  payoff 1.28  PF 1.40  tail 1.31  max +175.31  min -26.71
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.53/-0.51 E 1.05  d3: +0.99/-0.92 E 1.07  d5: +1.32/-1.20 E 1.10  d10: +1.98/-1.70 E 1.17  d20: +3.02/-2.35 E 1.28
+  time to MFE (20d window) median 11, to MAE 9
+  ATR races (20 sessions): +1/-1: hit 52% stop 48% timeout 0% (bracket +0.05R)  +2/-1: hit 35% stop 62% timeout 3% (bracket +0.07R)  +3/-1: hit 24% stop 68% timeout 8% (bracket +0.03R)  +2/-1.5: hit 43% stop 51% timeout 6% (bracket +0.06R)  +3/-1.5: hit 29% stop 56% timeout 15% (bracket +0.02R)
+  squat: below entry-day low within 3d 44%, within 5d 53%; green day+1 51%
+  10d by entry: close +1.23%  next open +1.25%  buy-stop over day's high +1.02% (fills 52%)
+  10d per-trade Sharpe 0.071  Sortino 0.143
+  10-day-hold equal-weight portfolio: CAGR +24.9%/yr  Sharpe 0.75  Sortino 1.06  max DD -48%  Ulcer 23.8  longest underwater 944 sessions (QQQ: +17.8%/yr, max DD -36%, Ulcer 11.2)
+  operations: 29.6 a day, zero-signal days 1.5%, turnover 8% a day, biggest one-industry share 15% (worst day 43%), held at once ~42
+  10d excess by half / regime: 2017–21: +0.87% (med -0.10%, n 30,480, NW t 1.7)  2022–26: +0.63% (med -0.23%, n 37,080, NW t 1.2)  QQQ bull: +0.74% (med -0.27%, n 52,830, NW t 1.7)  QQQ chop: +1.44% (med +0.39%, n 7,500, NW t 2.1)  QQQ bear: -0.02% (med -0.05%, n 7,230, NW t -0.0)
+-- universe (532,903 name-days) --
+  1d excess vs SPY                   n 532,902  mean -0.20%  median -0.22%  p10 -2.50%  p90 +2.10%  p95 +3.27%  win 44%  payoff 1.01  PF 0.78  tail 0.84  max +92.48%  min -82.45%  NW t -21.28
+  3d excess vs SPY                   n 532,195  mean -0.20%  median -0.26%  p10 -4.33%  p90 +3.89%  p95 +5.97%  win 46%  payoff 1.02  PF 0.87  tail 0.90  max +435.69%  min -80.35%  NW t -8.22
+  5d excess vs SPY                   n 531,464  mean -0.20%  median -0.28%  p10 -5.61%  p90 +5.10%  p95 +7.79%  win 47%  payoff 1.03  PF 0.90  tail 0.91  max +789.01%  min -80.50%  NW t -5.15
+  10d excess vs SPY                  n 529,680  mean -0.21%  median -0.39%  p10 -7.98%  p90 +7.43%  p95 +11.16%  win 47%  payoff 1.04  PF 0.92  tail 0.93  max +714.92%  min -83.04%  NW t -2.98
+  20d excess vs SPY                  n 526,068  mean -0.24%  median -0.63%  p10 -11.49%  p90 +10.82%  p95 +16.22%  win 47%  payoff 1.07  PF 0.94  tail 0.94  max +1091.25%  min -85.52%  NW t -1.63
+  40d excess vs SPY                  n 518,627  mean -0.37%  median -1.12%  p10 -16.60%  p90 +15.47%  p95 +23.12%  win 46%  payoff 1.10  PF 0.93  tail 0.93  max +1223.46%  min -92.17%  NW t -1.21
+  10d raw                            n 529,680  mean +0.28%  median +0.27%  p10 -8.56%  p90 +8.78%  p95 +12.80%  win 52%  payoff 1.02  PF 1.10  tail 1.03  max +712.71%  min -80.40%
+  10d excess vs QQQ                  n 529,680  mean -0.40%  median -0.60%  p10 -8.78%  p90 +7.92%  p95 +11.63%  win 46%  payoff 1.03  PF 0.87  tail 0.90  max +712.64%  min -84.75%
+  10d excess vs industry             n 509,076  mean -0.05%  median -0.20%  p10 -5.96%  p90 +5.67%  p95 +8.84%  win 45%  payoff 1.17  PF 0.97  tail 0.95  max +717.18%  min -89.65%
+  10d beta-adjusted alpha            n 528,588  mean -0.24%  median -0.33%  p10 -7.86%  p90 +7.14%  p95 +10.78%  win 47%  payoff 1.01  PF 0.91  tail 0.91  max +716.35%  min -81.92%
+  10d return ÷ ATR%                  n 529,680  mean +0.06  median +0.10  p10 -2.78  p90 +2.83  p95 +3.80  win 52%  payoff 0.98  PF 1.06  tail 1.02  max +80.43  min -87.09
+  20d raw                            n 526,068  mean +0.77%  median +0.54%  p10 -11.82%  p90 +12.92%  p95 +18.72%  win 53%  payoff 1.09  PF 1.20  tail 1.09  max +1091.88%  min -85.61%
+  20d excess vs QQQ                  n 526,068  mean -0.61%  median -1.01%  p10 -12.76%  p90 +11.44%  p95 +16.81%  win 45%  payoff 1.05  PF 0.86  tail 0.90  max +1089.11%  min -87.76%
+  20d excess vs industry             n 505,581  mean +0.05%  median -0.20%  p10 -8.59%  p90 +8.38%  p95 +12.86%  win 46%  payoff 1.19  PF 1.02  tail 0.98  max +1083.96%  min -87.79%
+  20d beta-adjusted alpha            n 524,980  mean -0.30%  median -0.50%  p10 -11.40%  p90 +10.41%  p95 +15.60%  win 47%  payoff 1.03  PF 0.92  tail 0.91  max +1090.84%  min -96.09%
+  20d return ÷ ATR%                  n 526,068  mean +0.19  median +0.20  p10 -3.84  p90 +4.25  p95 +5.64  win 53%  payoff 1.04  PF 1.15  tail 1.11  max +118.37  min -110.36
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.52/-0.50 E 1.04  d3: +0.95/-0.91 E 1.04  d5: +1.26/-1.20 E 1.05  d10: +1.84/-1.72 E 1.07  d20: +2.72/-2.46 E 1.10
+  time to MFE (20d window) median 11, to MAE 9
+  ATR races (20 sessions): +1/-1: hit 52% stop 48% timeout 0% (bracket +0.04R)  +2/-1: hit 35% stop 62% timeout 3% (bracket +0.07R)  +3/-1: hit 23% stop 68% timeout 9% (bracket +0.02R)  +2/-1.5: hit 42% stop 51% timeout 7% (bracket +0.06R)  +3/-1.5: hit 28% stop 56% timeout 16% (bracket +0.01R)
+  squat: below entry-day low within 3d 45%, within 5d 54%; green day+1 51%
+  10d by entry: close +0.29%  next open +0.29%  buy-stop over day's high +0.19% (fills 51%)
+  10d per-trade Sharpe 0.033  Sortino 0.050
+  10-day-hold equal-weight portfolio: CAGR +6.0%/yr  Sharpe 0.38  Sortino 0.53  max DD -39%  Ulcer 13.3  longest underwater 956 sessions (QQQ: +17.8%/yr, max DD -36%, Ulcer 11.2)
+  10d excess by half / regime: 2017–21: -0.17% (med -0.34%, n 191,669, NW t -1.6)  2022–26: -0.24% (med -0.42%, n 338,011, NW t -2.6)  QQQ bull: -0.25% (med -0.45%, n 415,603, NW t -3.0)  QQQ chop: -0.21% (med -0.26%, n 61,198, NW t -1.4)  QQQ bear: +0.06% (med -0.02%, n 52,879, NW t 0.5)
+
+== B. Feature quintiles inside the v2 cohort (top 50 by C/AVGC_20 in the universe each day) ==
+   Q1 = lowest values that day. 10d / 20d = forward excess vs SPY; E10 = E-ratio at 10 days; +2/-1 = +2 ATR before −1 ATR in 20 sessions.
+   Cohort: 114,700 name-days; whole cohort 10d -0.06% (med -0.56%), E10 1.08, +2/-1 34%
+-- contr: 10d shape mixed, Q5−Q1 +0.25%; rank IC 5/10/20d +0.003 / +0.006 / +0.003, IC_IR(10d) 0.03, NW t(10d) 0.8; halves IC -0.002 / +0.013  -> no
+    Q1  n 22,940  10d -0.17% (med -0.59%)  20d -0.22%  E10 1.06  +2/-1 33%  halves +0.17% / -0.46%
+    Q2  n 22,940  10d -0.19% (med -0.59%)  20d -0.24%  E10 1.06  +2/-1 34%  halves +0.03% / -0.38%
+    Q3  n 22,940  10d -0.10% (med -0.56%)  20d -0.03%  E10 1.06  +2/-1 34%  halves -0.12% / -0.09%
+    Q4  n 22,940  10d +0.07% (med -0.59%)  20d +0.32%  E10 1.10  +2/-1 34%  halves -0.06% / +0.17%
+    Q5  n 22,940  10d +0.08% (med -0.49%)  20d -0.04%  E10 1.14  +2/-1 34%  halves +0.38% / -0.17%
+-- vdu: 10d shape mixed, Q5−Q1 +0.28%; rank IC 5/10/20d +0.005 / +0.009 / +0.010, IC_IR(10d) 0.05, NW t(10d) 1.3; halves IC +0.002 / +0.016  -> no
+    Q1  n 22,940  10d -0.14% (med -0.63%)  20d -0.25%  E10 1.08  +2/-1 33%  halves +0.36% / -0.57%
+    Q2  n 22,940  10d -0.20% (med -0.59%)  20d -0.10%  E10 1.06  +2/-1 33%  halves -0.12% / -0.27%
+    Q3  n 22,940  10d -0.14% (med -0.61%)  20d -0.16%  E10 1.07  +2/-1 34%  halves -0.33% / +0.02%
+    Q4  n 22,940  10d +0.03% (med -0.48%)  20d +0.15%  E10 1.08  +2/-1 35%  halves -0.03% / +0.07%
+    Q5  n 22,940  10d +0.14% (med -0.50%)  20d +0.15%  E10 1.13  +2/-1 34%  halves +0.52% / -0.19%
+-- er10: 10d shape mixed, Q5−Q1 -0.26%; rank IC 5/10/20d +0.007 / +0.012 / +0.017, IC_IR(10d) 0.06, NW t(10d) 1.4; halves IC +0.012 / +0.012  -> no
+    Q1  n 22,940  10d +0.08% (med -0.75%)  20d +0.23%  E10 1.13  +2/-1 34%  halves +0.17% / +0.01%
+    Q2  n 22,940  10d -0.12% (med -0.59%)  20d -0.12%  E10 1.08  +2/-1 34%  halves -0.11% / -0.13%
+    Q3  n 22,940  10d -0.10% (med -0.54%)  20d -0.22%  E10 1.07  +2/-1 34%  halves +0.10% / -0.26%
+    Q4  n 22,940  10d -0.01% (med -0.47%)  20d +0.05%  E10 1.08  +2/-1 33%  halves +0.28% / -0.25%
+    Q5  n 22,940  10d -0.18% (med -0.50%)  20d -0.15%  E10 1.06  +2/-1 34%  halves -0.03% / -0.30%
+-- er20: 10d shape down, Q5−Q1 -0.29%; rank IC 5/10/20d +0.004 / -0.003 / +0.007, IC_IR(10d) -0.01, NW t(10d) -0.3; halves IC -0.013 / +0.005  -> no
+    Q1  n 22,917  10d +0.05% (med -0.67%)  20d +0.25%  E10 1.12  +2/-1 34%  halves +0.43% / -0.28%
+    Q2  n 22,940  10d +0.02% (med -0.53%)  20d +0.16%  E10 1.10  +2/-1 34%  halves +0.10% / -0.04%
+    Q3  n 22,939  10d -0.04% (med -0.50%)  20d -0.09%  E10 1.08  +2/-1 34%  halves -0.10% / +0.01%
+    Q4  n 22,940  10d -0.11% (med -0.51%)  20d -0.20%  E10 1.06  +2/-1 34%  halves -0.09% / -0.12%
+    Q5  n 22,940  10d -0.24% (med -0.64%)  20d -0.33%  E10 1.06  +2/-1 33%  halves +0.06% / -0.50%
+-- clv: 10d shape peak Q2, Q5−Q1 -0.14%; rank IC 5/10/20d -0.004 / -0.006 / -0.001, IC_IR(10d) -0.03, NW t(10d) -1.4; halves IC -0.009 / -0.003  -> no
+    Q1  n 22,937  10d -0.03% (med -0.57%)  20d +0.02%  E10 1.10  +2/-1 34%  halves +0.18% / -0.21%
+    Q2  n 22,941  10d +0.09% (med -0.49%)  20d +0.09%  E10 1.10  +2/-1 34%  halves +0.20% / -0.00%
+    Q3  n 22,938  10d -0.09% (med -0.58%)  20d -0.12%  E10 1.07  +2/-1 34%  halves +0.07% / -0.24%
+    Q4  n 22,936  10d -0.11% (med -0.59%)  20d -0.14%  E10 1.08  +2/-1 34%  halves +0.09% / -0.29%
+    Q5  n 22,946  10d -0.17% (med -0.59%)  20d -0.06%  E10 1.07  +2/-1 34%  halves -0.14% / -0.20%
+-- clv5: 10d shape mixed, Q5−Q1 -0.18%; rank IC 5/10/20d +0.001 / +0.004 / +0.006, IC_IR(10d) 0.02, NW t(10d) 0.6; halves IC -0.008 / +0.015  -> no
+    Q1  n 22,940  10d +0.03% (med -0.61%)  20d +0.20%  E10 1.12  +2/-1 34%  halves +0.48% / -0.35%
+    Q2  n 22,940  10d -0.08% (med -0.59%)  20d -0.04%  E10 1.10  +2/-1 34%  halves +0.21% / -0.32%
+    Q3  n 22,940  10d -0.05% (med -0.50%)  20d +0.04%  E10 1.09  +2/-1 34%  halves +0.09% / -0.16%
+    Q4  n 22,940  10d -0.07% (med -0.54%)  20d -0.20%  E10 1.06  +2/-1 34%  halves -0.16% / +0.00%
+    Q5  n 22,940  10d -0.15% (med -0.58%)  20d -0.20%  E10 1.05  +2/-1 34%  halves -0.21% / -0.10%
+-- vnm20: 10d shape mixed, Q5−Q1 -0.40%; rank IC 5/10/20d +0.010 / +0.013 / +0.017, IC_IR(10d) 0.06, NW t(10d) 1.2; halves IC +0.010 / +0.015  -> no
+    Q1  n 22,940  10d +0.16% (med -0.92%)  20d +0.31%  E10 1.13  +2/-1 33%  halves +0.41% / -0.05%
+    Q2  n 22,940  10d -0.11% (med -0.59%)  20d +0.08%  E10 1.08  +2/-1 34%  halves -0.08% / -0.14%
+    Q3  n 22,940  10d -0.02% (med -0.47%)  20d -0.07%  E10 1.07  +2/-1 34%  halves +0.01% / -0.05%
+    Q4  n 22,940  10d -0.11% (med -0.45%)  20d -0.12%  E10 1.07  +2/-1 34%  halves -0.00% / -0.20%
+    Q5  n 22,940  10d -0.23% (med -0.52%)  20d -0.41%  E10 1.07  +2/-1 33%  halves +0.07% / -0.49%
+-- retvol20: 10d shape down, Q5−Q1 -0.15%; rank IC 5/10/20d +0.005 / -0.003 / +0.004, IC_IR(10d) -0.01, NW t(10d) -0.3; halves IC -0.014 / +0.007  -> no
+    Q1  n 22,917  10d +0.04% (med -0.59%)  20d +0.31%  E10 1.12  +2/-1 34%  halves +0.35% / -0.23%
+    Q2  n 22,940  10d -0.06% (med -0.52%)  20d +0.09%  E10 1.09  +2/-1 34%  halves +0.21% / -0.29%
+    Q3  n 22,939  10d -0.08% (med -0.49%)  20d -0.17%  E10 1.08  +2/-1 33%  halves -0.11% / -0.06%
+    Q4  n 22,940  10d -0.09% (med -0.64%)  20d -0.28%  E10 1.07  +2/-1 33%  halves -0.14% / -0.05%
+    Q5  n 22,940  10d -0.12% (med -0.58%)  20d -0.16%  E10 1.06  +2/-1 34%  halves +0.10% / -0.31%
+-- updn20: 10d shape mixed, Q5−Q1 +0.24%; rank IC 5/10/20d +0.008 / +0.007 / +0.008, IC_IR(10d) 0.04, NW t(10d) 0.9; halves IC -0.000 / +0.013  -> no
+    Q1  n 22,940  10d -0.16% (med -0.68%)  20d -0.25%  E10 1.09  +2/-1 34%  halves -0.04% / -0.27%
+    Q2  n 22,940  10d -0.17% (med -0.54%)  20d +0.07%  E10 1.08  +2/-1 34%  halves +0.04% / -0.35%
+    Q3  n 22,940  10d -0.12% (med -0.55%)  20d -0.00%  E10 1.06  +2/-1 34%  halves -0.09% / -0.14%
+    Q4  n 22,940  10d +0.05% (med -0.54%)  20d +0.20%  E10 1.08  +2/-1 34%  halves +0.08% / +0.03%
+    Q5  n 22,940  10d +0.08% (med -0.54%)  20d -0.23%  E10 1.09  +2/-1 33%  halves +0.41% / -0.20%
+-- rvol: 10d shape mixed, Q5−Q1 +0.24%; rank IC 5/10/20d +0.001 / +0.006 / +0.006, IC_IR(10d) 0.03, NW t(10d) 1.0; halves IC -0.001 / +0.012  -> no
+    Q1  n 22,940  10d -0.13% (med -0.66%)  20d -0.13%  E10 1.07  +2/-1 33%  halves +0.08% / -0.31%
+    Q2  n 22,940  10d -0.15% (med -0.55%)  20d -0.08%  E10 1.08  +2/-1 34%  halves +0.11% / -0.38%
+    Q3  n 22,940  10d -0.21% (med -0.58%)  20d -0.14%  E10 1.06  +2/-1 34%  halves -0.08% / -0.31%
+    Q4  n 22,940  10d +0.06% (med -0.49%)  20d +0.03%  E10 1.08  +2/-1 34%  halves -0.02% / +0.13%
+    Q5  n 22,940  10d +0.11% (med -0.54%)  20d +0.10%  E10 1.13  +2/-1 34%  halves +0.32% / -0.06%
+-- off_hi20: 10d shape down, Q5−Q1 -0.68%; rank IC 5/10/20d +0.006 / +0.011 / +0.019, IC_IR(10d) 0.05, NW t(10d) 1.1; halves IC +0.004 / +0.018  -> no
+    Q1  n 22,940  10d +0.35% (med -0.87%)  20d +0.58%  E10 1.19  +2/-1 34%  halves +0.87% / -0.09%
+    Q2  n 22,940  10d -0.02% (med -0.50%)  20d -0.07%  E10 1.10  +2/-1 34%  halves +0.12% / -0.14%
+    Q3  n 22,940  10d -0.06% (med -0.49%)  20d +0.04%  E10 1.08  +2/-1 34%  halves -0.10% / -0.03%
+    Q4  n 22,940  10d -0.25% (med -0.53%)  20d -0.36%  E10 1.04  +2/-1 34%  halves -0.10% / -0.38%
+    Q5  n 22,940  10d -0.33% (med -0.54%)  20d -0.40%  E10 1.03  +2/-1 34%  halves -0.38% / -0.29%
+-- base_hold: 10d shape mixed, Q5−Q1 -0.22%; rank IC 5/10/20d +0.010 / +0.003 / +0.003, IC_IR(10d) 0.01, NW t(10d) 0.3; halves IC +0.013 / -0.006  -> no
+    Q1  n 22,844  10d +0.07% (med -0.57%)  20d +0.28%  E10 1.14  +2/-1 35%  halves +0.18% / -0.02%
+    Q2  n 23,267  10d -0.04% (med -0.53%)  20d -0.08%  E10 1.08  +2/-1 34%  halves -0.17% / +0.07%
+    Q3  n 22,750  10d -0.12% (med -0.67%)  20d -0.10%  E10 1.07  +2/-1 34%  halves +0.03% / -0.24%
+    Q4  n 22,899  10d -0.08% (med -0.60%)  20d -0.08%  E10 1.07  +2/-1 33%  halves +0.23% / -0.34%
+    Q5  n 22,940  10d -0.15% (med -0.48%)  20d -0.23%  E10 1.06  +2/-1 33%  halves +0.15% / -0.41%
+-- atr5_pct: 10d shape up, Q5−Q1 +0.91%; rank IC 5/10/20d -0.011 / -0.014 / -0.023, IC_IR(10d) -0.05, NW t(10d) -1.1; halves IC -0.000 / -0.025  -> no
+    Q1  n 22,940  10d -0.38% (med -0.48%)  20d -0.61%  E10 1.01  +2/-1 34%  halves -0.40% / -0.36%
+    Q2  n 22,940  10d -0.36% (med -0.54%)  20d -0.50%  E10 1.02  +2/-1 33%  halves -0.41% / -0.31%
+    Q3  n 22,940  10d -0.26% (med -0.56%)  20d -0.29%  E10 1.04  +2/-1 33%  halves -0.27% / -0.26%
+    Q4  n 22,940  10d +0.15% (med -0.56%)  20d +0.38%  E10 1.13  +2/-1 34%  halves +0.42% / -0.08%
+    Q5  n 22,940  10d +0.53% (med -0.80%)  20d +0.82%  E10 1.23  +2/-1 34%  halves +1.06% / +0.08%
+-- avg10: 10d shape mixed, Q5−Q1 +0.17%; rank IC 5/10/20d -0.012 / -0.005 / -0.005, IC_IR(10d) -0.02, NW t(10d) -0.6; halves IC -0.000 / -0.008  -> no
+    Q1  n 22,940  10d +0.02% (med -0.62%)  20d -0.15%  E10 1.08  +2/-1 33%  halves +0.17% / -0.10%
+    Q2  n 22,940  10d -0.24% (med -0.54%)  20d -0.36%  E10 1.03  +2/-1 34%  halves -0.29% / -0.20%
+    Q3  n 22,940  10d -0.22% (med -0.54%)  20d -0.25%  E10 1.05  +2/-1 34%  halves -0.15% / -0.28%
+    Q4  n 22,940  10d -0.08% (med -0.51%)  20d +0.05%  E10 1.09  +2/-1 34%  halves +0.15% / -0.27%
+    Q5  n 22,940  10d +0.20% (med -0.63%)  20d +0.50%  E10 1.17  +2/-1 34%  halves +0.52% / -0.08%
+-- ext10: 10d shape mixed, Q5−Q1 -0.23%; rank IC 5/10/20d +0.003 / +0.012 / +0.016, IC_IR(10d) 0.06, NW t(10d) 1.4; halves IC +0.006 / +0.018  -> no
+    Q1  n 22,940  10d +0.16% (med -0.66%)  20d +0.12%  E10 1.12  +2/-1 33%  halves +0.44% / -0.08%
+    Q2  n 22,940  10d -0.23% (med -0.72%)  20d -0.19%  E10 1.06  +2/-1 33%  halves -0.11% / -0.34%
+    Q3  n 22,940  10d -0.09% (med -0.56%)  20d -0.06%  E10 1.06  +2/-1 34%  halves +0.02% / -0.19%
+    Q4  n 22,940  10d -0.08% (med -0.46%)  20d +0.05%  E10 1.07  +2/-1 35%  halves -0.09% / -0.08%
+    Q5  n 22,940  10d -0.07% (med -0.46%)  20d -0.14%  E10 1.10  +2/-1 34%  halves +0.14% / -0.25%
+-- ma20: 10d shape mixed, Q5−Q1 +0.67%; rank IC 5/10/20d -0.011 / -0.015 / -0.019, IC_IR(10d) -0.08, NW t(10d) -1.8; halves IC -0.005 / -0.023  -> no
+    Q1  n 22,940  10d -0.30% (med -0.53%)  20d -0.39%  E10 1.03  +2/-1 34%  halves -0.39% / -0.22%
+    Q2  n 22,940  10d -0.07% (med -0.44%)  20d -0.19%  E10 1.07  +2/-1 34%  halves -0.07% / -0.08%
+    Q3  n 22,940  10d -0.17% (med -0.55%)  20d -0.20%  E10 1.06  +2/-1 34%  halves -0.04% / -0.28%
+    Q4  n 22,940  10d -0.14% (med -0.73%)  20d +0.04%  E10 1.07  +2/-1 33%  halves +0.03% / -0.29%
+    Q5  n 22,940  10d +0.37% (med -0.64%)  20d +0.53%  E10 1.20  +2/-1 34%  halves +0.87% / -0.06%
+   Passed the 1D bar (|NW t| >= 2 on the 10d IC, same sign both halves, same Q5−Q1 sign both halves): none
+
+== C. 2D double sorts (per-day terciles; cell = mean 10d excess, n) ==
+-- contr (rows, T1 low) × vdu (columns, T1 low) --
+                  vdu T1          vdu T2         vdu T3
+contr T1  (-0.15, 24167)  (-0.22, 10321)   (-0.5, 2216)
+contr T2  (-0.26, 10742)  (-0.09, 19493)  (-0.03, 8763)
+contr T3   (-0.59, 1795)    (0.06, 9184)  (0.18, 28019)
+
+== D. The v2 horizon-to-consolidation map and its two filter traps ==
+   cohort: n 114,700, 10d -0.06% (med -0.56%), E10 1.08
+   3–5 day tight flag (avg10 top half, 5-day range bottom third): n 10,087, 10d -0.24% (med -0.43%), 20d -0.45%, E10 1.03, +2/-1 34%, halves -0.17% / -0.31%
+   2–4 week flag (avg10 bottom third, close top half vs 20-day high): n 13,968, 10d -0.41% (med -0.53%), 20d -0.62%, E10 1.01, +2/-1 33%, halves -0.45% / -0.37%
+   trap 1: low avg10 alone (misses fast flags): n 36,704, 10d -0.08% (med -0.57%), 20d -0.19%, E10 1.06, +2/-1 33%, halves +0.01% / -0.15%
+   trap 2: avg10 < 1.0 (cooled below its 10-day mean): n 6,354, 10d +0.14% (med -0.36%), 20d -0.21%, E10 1.07, +2/-1 33%, halves -0.01% / +0.26%
+   trap 2 fixed: avg10 < 1.0 but within 5% of 20-day high: n 1,718, 10d -0.37% (med -0.32%), 20d -0.79%, E10 1.01, +2/-1 33%, halves -0.35% / -0.40%
+   trap 2 broken: avg10 < 1.0 and > 15% off 20-day high: n 1,003, 10d +1.27% (med -3.46%), 20d +0.42%, E10 1.34, +2/-1 33%, halves +0.97% / +1.53%
+   avg120 top 50 (all): n 114,700, 10d +0.14% (med -0.38%), 20d +0.37%, E10 1.09, +2/-1 34%, halves +0.29% / +0.00%
+   1–3 month base (avg10, avg20, contr bottom third in the avg120 list): n 11,938, 10d +0.25% (med -0.37%), 20d +0.36%, E10 1.13, +2/-1 34%, halves +0.50% / +0.07%
+
+== E. Buyout pins and the parabolic 'don't chase' read (long side only) ==
+   pin read: 5-day range in the cohort's bottom 5%: n 4,588, 10d -0.37%, spread of 10d results (sd) 5.5%, median 5-day range 1.8% of price
+   rest of the cohort: n 110,112, 10d -0.05%, spread of 10d results (sd) 12.3%, median 5-day range 4.0% of price
+   tightest examples: ROG 2021-11-19 (0.25%), INSM 2026-12-10 (0.26%), ADT 2026-11-19 (0.35%), BRZE 2026-11-02 (0.40%), PTC 2026-10-20 (0.44%), MOD 2026-12-17 (0.45%), BHF 2025-11-24 (0.57%), KDP 2018-04-02 (0.62%)
+   top 30 by C/AVGC_10 (all): n 68,820, 5d -0.22%, 10d -0.01% (med -0.54%), 20d +0.16%, MAE10 -1.71 ATR, E10 1.11, halves +0.16% / -0.15%
+   most extended fifth (ext10): n 13,764, 5d -0.24%, 10d -0.05% (med -0.47%), 20d -0.01%, MAE10 -1.75 ATR, E10 1.11, halves +0.34% / -0.38%
+   the other four fifths: n 55,056, 5d -0.21%, 10d +0.01% (med -0.56%), 20d +0.21%, MAE10 -1.71 ATR, E10 1.11, halves +0.12% / -0.09%
+   exhaustion bar: CLV < 0 on the list's top-fifth volume: n 3,667, 5d -0.07%, 10d +0.14% (med -0.49%), 20d +0.18%, MAE10 -1.71 ATR, E10 1.19, halves +0.70% / -0.35%
+   extended fifth AND exhaustion bar: n 1,146, 5d -0.14%, 10d +0.56% (med -0.27%), 20d +0.65%, MAE10 -1.74 ATR, E10 1.20, halves +1.92% / -0.72%
+
+== F. The rested-leg setup through the harness ==
+   trades matched to the bar panel: 522 (dates agree on 100%)
+-- rested leg (row 111) --
+  R per trade (study fill)           n     522  mean +3.27  median -1.04  p10 -1.32  p90 +4.78  p95 +20.26  win 17%  payoff 20.30  PF 4.23  tail 3.62  max +188.10  min -6.70
+  return over the hold − QQQ         n     522  mean +13.83%  median -3.47%  p10 -8.64%  p90 +20.73%  p95 +74.27%  win 19%  payoff 19.84  PF 4.53  tail 2.40  max +1110.59%  min -21.44%
+  return over the hold − SPY         n     522  mean +14.22%  median -3.43%  p10 -8.28%  p90 +20.84%  p95 +75.30%  win 19%  payoff 20.01  PF 4.63  tail 2.52  max +1118.58%  min -21.47%
+  beta-adjusted alpha over the hold  n     522  mean +13.80%  median -3.10%  p10 -9.41%  p90 +18.56%  p95 +78.16%  win 22%  payoff 15.76  PF 4.40  tail 1.97  max +1085.89%  min -32.03%
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.51/-0.43 E 1.19  d3: +1.07/-0.74 E 1.44  d5: +1.49/-0.96 E 1.55  d10: +2.30/-1.33 E 1.73  d20: +3.20/-1.81 E 1.77
+  time to MFE (20d) median 9, to MAE 10
+  ATR races (20 sessions): +1/-1: hit 52% stop 48% timeout 0%  +2/-1: hit 38% stop 59% timeout 3%  +3/-1: hit 27% stop 65% timeout 8%  +2/-1.5: hit 46% stop 45% timeout 9%  +3/-1.5: hit 32% stop 51% timeout 17%
+  squat: closed below the trigger day's low within 3d 40%, 5d 50%; green day+1 54%
+  per-trade Sharpe 0.16  Sortino 2.61  summed-R max drawdown -111.8R  Ulcer 36.7R  longest underwater 184 trades
+  entry: study fill +3.27R (n 522)  C+10bps +3.42R  next open +3.36R (n 473)  buy-stop over trigger-day high +2.57R (fills 57%, median -1.01R)
+  ledger (study fill): n 522  +3.27R  win 17.2%  avg win 24.8  avg loss -1.22  10R+ 7.3%  halves +5.17 / +2.16
+  ledger (C+10bps): n 522  +3.42R  win 17.2%  avg win 25.6  avg loss -1.20  10R+ 7.3%  halves +5.40 / +2.27
+  ledger (next open): n 473  +3.36R  win 19.0%  avg win 22.3  avg loss -1.10  10R+ 7.4%  halves +5.42 / +2.12
+  ledger (buy-stop): n 297  +2.57R  win 26.3%  avg win 12.7  avg loss -1.04  10R+ 7.7%  halves +4.48 / +1.44
+  day after the trigger: traded above the trigger day's high 297 trades +5.86R; didn't 225 trades -0.15R (won 5%); selling those at the next close -0.87R each, so the whole setup +2.96R vs +3.27R holding
+  operations: 5.2 trades a month, sessions with a trigger 19.2% (zero-signal 80.8%), open at once max 18 / mean 4.8, biggest industry Biotechnology 10%
+-- + dry-up (row 122) --
+  R per trade (study fill)           n     252  mean +5.93  median -1.04  p10 -1.35  p90 +11.49  p95 +40.38  win 19%  payoff 29.37  PF 6.91  tail 8.49  max +188.10  min -6.70
+  return over the hold − QQQ         n     252  mean +22.35%  median -3.54%  p10 -8.89%  p90 +39.37%  p95 +105.05%  win 21%  payoff 25.00  PF 6.50  tail 4.43  max +1110.59%  min -21.44%
+  return over the hold − SPY         n     252  mean +22.93%  median -3.53%  p10 -8.71%  p90 +43.73%  p95 +106.89%  win 21%  payoff 25.34  PF 6.75  tail 5.02  max +1118.58%  min -21.47%
+  beta-adjusted alpha over the hold  n     252  mean +22.33%  median -2.93%  p10 -9.95%  p90 +42.61%  p95 +101.02%  win 23%  payoff 20.83  PF 6.37  tail 4.28  max +1085.89%  min -32.03%
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.51/-0.40 E 1.29  d3: +1.10/-0.71 E 1.54  d5: +1.44/-0.96 E 1.51  d10: +2.19/-1.33 E 1.64  d20: +3.24/-1.81 E 1.79
+  time to MFE (20d) median 9, to MAE 10
+  ATR races (20 sessions): +1/-1: hit 51% stop 49% timeout 0%  +2/-1: hit 38% stop 59% timeout 3%  +3/-1: hit 28% stop 65% timeout 8%  +2/-1.5: hit 46% stop 44% timeout 9%  +3/-1.5: hit 33% stop 50% timeout 16%
+  squat: closed below the trigger day's low within 3d 42%, 5d 53%; green day+1 58%
+  per-trade Sharpe 0.22  Sortino 4.70  summed-R max drawdown -50.1R  Ulcer 16.4R  longest underwater 57 trades
+  entry: study fill +5.93R (n 252)  C+10bps +6.19R  next open +6.12R (n 226)  buy-stop over trigger-day high +4.36R (fills 55%, median -1.01R)
+  ledger (study fill): n 252  +5.93R  win 19.0%  avg win 36.4  avg loss -1.24  10R+ 10.7%  halves +7.88 / +4.56
+  ledger (C+10bps): n 252  +6.19R  win 19.0%  avg win 37.7  avg loss -1.22  10R+ 10.7%  halves +8.24 / +4.75
+  ledger (next open): n 226  +6.12R  win 21.2%  avg win 32.9  avg loss -1.10  10R+ 11.5%  halves +8.23 / +4.57
+  ledger (buy-stop): n 139  +4.36R  win 29.5%  avg win 17.3  avg loss -1.04  10R+ 10.8%  halves +6.75 / +2.89
+  day after the trigger: traded above the trigger day's high 139 trades +10.45R; didn't 113 trades +0.37R (won 6%); selling those at the next close -0.77R each, so the whole setup +5.42R vs +5.93R holding
+  operations: 2.5 trades a month, sessions with a trigger 10.6% (zero-signal 89.4%), open at once max 12 / mean 3.4, biggest industry Biotechnology 11%
+-- + dry-up + QQQ > 200SMA (row 126) --
+  R per trade (study fill)           n     228  mean +6.47  median -1.04  p10 -1.31  p90 +12.06  p95 +44.17  win 19%  payoff 32.12  PF 7.47  tail 9.19  max +188.10  min -6.70
+  return over the hold − QQQ         n     228  mean +24.43%  median -3.47%  p10 -8.89%  p90 +43.09%  p95 +118.39%  win 21%  payoff 27.19  PF 7.06  tail 4.85  max +1110.59%  min -21.44%
+  return over the hold − SPY         n     228  mean +25.01%  median -3.27%  p10 -8.88%  p90 +45.59%  p95 +121.80%  win 21%  payoff 28.13  PF 7.31  tail 5.14  max +1118.58%  min -21.47%
+  beta-adjusted alpha over the hold  n     228  mean +24.59%  median -2.63%  p10 -9.67%  p90 +43.42%  p95 +113.98%  win 24%  payoff 23.13  PF 7.18  tail 4.49  max +1085.89%  min -24.04%
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.53/-0.38 E 1.40  d3: +1.11/-0.70 E 1.58  d5: +1.47/-0.96 E 1.53  d10: +2.25/-1.35 E 1.67  d20: +3.34/-1.84 E 1.81
+  time to MFE (20d) median 9, to MAE 10
+  ATR races (20 sessions): +1/-1: hit 51% stop 49% timeout 0%  +2/-1: hit 38% stop 59% timeout 3%  +3/-1: hit 28% stop 65% timeout 7%  +2/-1.5: hit 46% stop 45% timeout 8%  +3/-1.5: hit 33% stop 52% timeout 15%
+  squat: closed below the trigger day's low within 3d 41%, 5d 53%; green day+1 58%
+  per-trade Sharpe 0.23  Sortino 5.13  summed-R max drawdown -62.5R  Ulcer 20.0R  longest underwater 78 trades
+  entry: study fill +6.47R (n 228)  C+10bps +6.76R  next open +6.59R (n 206)  buy-stop over trigger-day high +4.60R (fills 57%, median -1.01R)
+  ledger (study fill): n 228  +6.47R  win 18.9%  avg win 39.6  avg loss -1.23  10R+ 11.0%  halves +8.06 / +5.19
+  ledger (C+10bps): n 228  +6.76R  win 18.9%  avg win 41.0  avg loss -1.21  10R+ 11.0%  halves +8.43 / +5.40
+  ledger (next open): n 206  +6.59R  win 20.9%  avg win 35.8  avg loss -1.11  10R+ 11.7%  halves +8.43 / +5.04
+  ledger (buy-stop): n 129  +4.60R  win 28.7%  avg win 18.6  avg loss -1.04  10R+ 11.6%  halves +6.90 / +3.05
+  day after the trigger: traded above the trigger day's high 129 trades +11.01R; didn't 99 trades +0.57R (won 6%); selling those at the next close -0.71R each, so the whole setup +5.92R vs +6.47R holding
+  operations: 2.2 trades a month, sessions with a trigger 9.4% (zero-signal 90.6%), open at once max 12 / mean 3.5, biggest industry Semiconductor Equipment & Materials 10%
+-- row 126 inside the v2 $100M+ universe --
+  R per trade (study fill)           n     127  mean +6.91  median -1.05  p10 -1.38  p90 +16.17  p95 +48.29  win 20%  payoff 32.07  PF 7.86  tail 11.72  max +172.05  min -4.37
+  return over the hold − QQQ         n     127  mean +20.58%  median -3.62%  p10 -9.89%  p90 +55.60%  p95 +128.82%  win 20%  payoff 22.77  PF 5.86  tail 5.62  max +508.17%  min -18.94%
+  return over the hold − SPY         n     127  mean +21.49%  median -3.10%  p10 -9.90%  p90 +67.50%  p95 +135.34%  win 22%  payoff 22.18  PF 6.27  tail 6.82  max +513.98%  min -19.02%
+  beta-adjusted alpha over the hold  n     127  mean +20.79%  median -2.50%  p10 -11.98%  p90 +78.92%  p95 +131.11%  win 26%  payoff 17.13  PF 6.01  tail 6.59  max +519.34%  min -24.04%
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.53/-0.37 E 1.44  d3: +1.17/-0.66 E 1.77  d5: +1.62/-0.92 E 1.76  d10: +2.40/-1.36 E 1.77  d20: +3.56/-1.91 E 1.87
+  time to MFE (20d) median 9, to MAE 11
+  ATR races (20 sessions): +1/-1: hit 50% stop 50% timeout 0%  +2/-1: hit 43% stop 57% timeout 0%  +3/-1: hit 28% stop 66% timeout 6%  +2/-1.5: hit 49% stop 46% timeout 6%  +3/-1.5: hit 35% stop 54% timeout 11%
+  squat: closed below the trigger day's low within 3d 40%, 5d 50%; green day+1 57%
+  per-trade Sharpe 0.25  Sortino 5.58  summed-R max drawdown -52.2R  Ulcer 19.1R  longest underwater 43 trades
+  entry: study fill +6.91R (n 127)  C+10bps +7.23R  next open +7.63R (n 110)  buy-stop over trigger-day high +4.85R (fills 59%, median -1.01R)
+  ledger (study fill): n 127  +6.91R  win 19.7%  avg win 40.2  avg loss -1.25  10R+ 12.6%  halves +15.91 / +1.06
+  ledger (C+10bps): n 127  +7.23R  win 19.7%  avg win 41.7  avg loss -1.23  10R+ 12.6%  halves +16.61 / +1.14
+  ledger (next open): n 110  +7.63R  win 22.7%  avg win 37.3  avg loss -1.09  10R+ 14.5%  halves +18.01 / +0.97
+  ledger (buy-stop): n 75  +4.85R  win 28.0%  avg win 19.9  avg loss -1.02  10R+ 14.7%  halves +11.54 / +0.63
+  day after the trigger: traded above the trigger day's high 75 trades +11.54R; didn't 52 trades +0.22R (won 8%); selling those at the next close -0.91R each, so the whole setup +6.44R vs +6.91R holding
+  operations: 1.3 trades a month, sessions with a trigger 5.3% (zero-signal 94.7%), open at once max 11 / mean 3.3, biggest industry Electrical Equipment & Parts 9%
+-- row 126 below $100M --
+  R per trade (study fill)           n     101  mean +5.93  median -1.04  p10 -1.30  p90 +6.53  p95 +15.15  win 18%  payoff 32.11  PF 6.96  tail 5.02  max +188.10  min -6.70
+  return over the hold − QQQ         n     101  mean +29.26%  median -3.30%  p10 -8.37%  p90 +23.87%  p95 +59.07%  win 21%  payoff 33.32  PF 8.75  tail 2.85  max +1110.59%  min -21.44%
+  return over the hold − SPY         n     101  mean +29.44%  median -3.55%  p10 -7.84%  p90 +26.51%  p95 +60.53%  win 19%  payoff 37.48  PF 8.69  tail 3.38  max +1118.58%  min -21.47%
+  beta-adjusted alpha over the hold  n     101  mean +29.36%  median -2.77%  p10 -8.87%  p90 +25.85%  p95 +75.53%  win 21%  payoff 33.49  PF 8.79  tail 2.91  max +1085.89%  min -21.65%
+  MFE / MAE (ATR, mean) and E-ratio by day: d1: +0.53/-0.40 E 1.35  d3: +1.03/-0.75 E 1.36  d5: +1.27/-1.00 E 1.27  d10: +2.06/-1.34 E 1.54  d20: +3.07/-1.77 E 1.74
+  time to MFE (20d) median 8, to MAE 10
+  ATR races (20 sessions): +1/-1: hit 52% stop 48% timeout 0%  +2/-1: hit 33% stop 60% timeout 7%  +3/-1: hit 27% stop 63% timeout 10%  +2/-1.5: hit 44% stop 45% timeout 12%  +3/-1.5: hit 32% stop 49% timeout 20%
+  squat: closed below the trigger day's low within 3d 43%, 5d 57%; green day+1 59%
+  per-trade Sharpe 0.20  Sortino 4.59  summed-R max drawdown -24.9R  Ulcer 10.2R  longest underwater 40 trades
+  entry: study fill +5.93R (n 101)  C+10bps +6.16R  next open +5.39R (n 96)  buy-stop over trigger-day high +4.25R (fills 53%, median -1.01R)
+  ledger (study fill): n 101  +5.93R  win 17.8%  avg win 38.9  avg loss -1.21  10R+ 8.9%  halves +0.50 / +11.70
+  ledger (C+10bps): n 101  +6.16R  win 17.8%  avg win 40.0  avg loss -1.19  10R+ 8.9%  halves +0.56 / +12.11
+  ledger (next open): n 96  +5.39R  win 18.8%  avg win 33.6  avg loss -1.12  10R+ 8.3%  halves +0.35 / +11.11
+  ledger (buy-stop): n 54  +4.25R  win 29.6%  avg win 16.9  avg loss -1.08  10R+ 7.4%  halves +1.04 / +6.62
+  day after the trigger: traded above the trigger day's high 54 trades +10.27R; didn't 47 trades +0.95R (won 4%); selling those at the next close -0.49R each, so the whole setup +5.26R vs +5.93R holding
+  operations: 1.0 trades a month, sessions with a trigger 4.6% (zero-signal 95.4%), open at once max 8 / mean 2.0, biggest industry Semiconductor Equipment & Materials 16%

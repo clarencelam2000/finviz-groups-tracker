@@ -131,3 +131,11 @@ def test_review_fixes_ticker_mapping_and_leg_order():
     assert ov["legFrom"] <= ov["legTo"]
     card = _js("restedCardHtml", "AXTI", waves={**WAVES, "rested": {**WAVES["rested"], "items": {"AXTI": it}}}, ms=ON)
     assert "ran <b>" not in card and "40-session high" in card
+
+
+def test_v2_entry_facts():
+    # STOCKBEE-V2 (ledger rows 130-131): buy-stop tested worse; the next session splits the results
+    assert "buy-stop over the trigger day's high" in _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON)
+    trig = _js("restedCardHtml", "HYMC", waves=WAVES, ms=ON)
+    assert "almost all of the gains" in trig and "Selling those early still tested worse" in trig
+    assert "+6.5R" not in _js("restedCardHtml", "FIGS", waves=WAVES, ms=ON)   # no quiet-market figure on a heavy card
