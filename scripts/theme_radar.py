@@ -745,10 +745,14 @@ def rested_leg_item(b: pd.DataFrame, d) -> dict | None:
     return item
 
 
-def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.DataFrame], d) -> dict:
+def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.DataFrame], d,
+                prev: dict | None = None, prev_session: str | None = None) -> dict:
     """PURE. {date, items: {ticker: item}, rules} for every name in the Top RS set (RS rank among the
     m40r pre-filter <= RL_RS_RANK_MAX) that is forming or triggered on d (rested_leg_item checks the
-    50-SMA gate)."""
+    50-SMA gate). prev: the stored `rested` block; when its date is prev_session (the session before d),
+    a name that was "forming" there is checked for a trigger on d whatever its rank tonight (a dip-and-
+    reclaim day is when a name can slip out of the top 20; the study ranked on the label session) and
+    keeps that rank (`carried`: 1)."""
     i = {k: fields.index(k) for k in ("rs", "dv", "h52", "ttm")}
     num = lambda x: x if isinstance(x, (int, float)) and np.isfinite(x) else None  # noqa: E731
     cands = []
@@ -767,6 +771,14 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
         if it:
             it.update({"rs": names[t][i["rs"]], "rsk": rank})
             items[t] = it
+    if prev and prev_session and prev.get("date") == prev_session:
+        for t, old in (prev.get("items") or {}).items():
+            if old.get("st") != "forming" or t in items or t not in bars:
+                continue
+            it = rested_leg_item(bars[t], d)
+            if it and it["st"] == "triggered":
+                it.update({"rs": names[t][i["rs"]] if t in names else old.get("rs"), "rsk": old.get("rsk"), "carried": 1})
+                items[t] = it
     return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items,
             "rules": {"leg_min": RL_LEG_MIN, "rest_min": RL_REST_MIN, "spike_max": RL_SPIKE_MAX,
                       "quiet_max": RL_QUIET_MAX, "rs_rank_max": RL_RS_RANK_MAX, "ext_max_atr": RL_EXT_MAX_ATR,
@@ -837,9 +849,11 @@ def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
 
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
-                  symbols_total: int | None = None, bench: pd.DataFrame | None = None) -> dict:
+                  symbols_total: int | None = None, bench: pd.DataFrame | None = None,
+                  prev_rested: dict | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
-    bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out."""
+    bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
+    prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session)."""
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
@@ -888,7 +902,8 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         for t, r in ranks.items():
             names[t][i_r] = r
         payload["names"] = names
-        payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d)
+        prev_s = dates[-2].strftime("%Y-%m-%d") if len(dates) > 1 else None
+        payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d, prev=prev_rested, prev_session=prev_s)
     return payload
 
 
@@ -1034,7 +1049,13 @@ def main(argv=None) -> int:
     bench = fetch_bench(cache_dir=args.bars_cache, throttle=throttle)
     bench = drop_unsettled(bench, now) if bench is not None else None
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench)
+    prev_rested = None
+    try:
+        prev_rested = json.loads(RADAR_WAVES_JSON.read_text()).get("rested") if RADAR_WAVES_JSON.exists() else None
+    except (OSError, ValueError):
+        prev_rested = None   # never fatal: without it a trigger on a name that slipped out of the top 20 is missed
+    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
+                            prev_rested=prev_rested)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
         return 1

@@ -769,3 +769,17 @@ def test_append_rested_signals_writes_header_once(tmp_path):
     assert tr.append_rested_signals(rd, p, "y") == 0
     lines = p.read_text().splitlines()
     assert lines[0].split(",") == tr.RL_SIGNAL_COLS and len(lines) == 2 and lines[1].startswith("2026-12-18,AAA,e21")
+
+
+def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the_top_20():
+    fields = ["rs", "dv", "h52", "ttm"]
+    b = _rl_bars(last_low_gap=1.4)
+    d, prev_s = b.index[-1], b.index[-2].strftime("%Y-%m-%d")
+    names = {f"T{k:02d}": [99, 100 - k, -5, 16] for k in range(25)}
+    names["SLIP"] = [90, 50, -5, 16]                       # rank 26 tonight
+    bars = {"SLIP": b}
+    prev = {"date": prev_s, "items": {"SLIP": {"st": "forming", "rs": 99, "rsk": 4}}}
+    out = tr.rested_legs(names, fields, bars, d, prev=prev, prev_session=prev_s)
+    assert out["items"]["SLIP"]["st"] == "triggered" and out["items"]["SLIP"]["rsk"] == 4 and out["items"]["SLIP"]["carried"] == 1
+    assert tr.rested_legs(names, fields, bars, d)["items"] == {}                                  # no prev: dropped
+    assert tr.rested_legs(names, fields, bars, d, prev=prev, prev_session="2000-01-01")["items"] == {}   # stale prev

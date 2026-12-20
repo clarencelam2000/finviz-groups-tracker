@@ -76,7 +76,8 @@ def test_card_heavy_triggered_off_and_running():
     heavy = _js("restedCardHtml", "FIGS", waves=WAVES, ms=ON)
     assert "+0.78R a trade" in heavy and "+6.5R" not in heavy
     trig = _js("restedCardHtml", "HYMC", waves=WAVES, ms=ON)
-    assert "Triggered at today's close" in trig and f"${ITEMS['HYMC']['stop']:.2f}" in trig
+    assert "Triggered at the Dec 18 close" in trig and f"${ITEMS['HYMC']['stop']:.2f}" in trig
+    assert "next open" in trig and "today" not in trig.split("What to look for")[1].split("Tested exit")[0]
     off = _js("restedCardHtml", "AXTI", waves=WAVES, ms=OFF)
     assert "+0.04R a trade" in off and "+6.5R" not in off
     run = _js("restedCardHtml", "NTSK", waves=WAVES, ms=ON)
@@ -105,3 +106,28 @@ def test_chart_levels_and_overlay():
     assert ov["legFrom"] == 0 and ov["legTo"] == dates.index(it["hi"][0]) and ov["restFrom"] == dates.index(it["hd"])
     assert ov["quiet"] is True and ov["pct"] == round((it["leg"] - 1) * 100)
     assert _js("restedOverlay", ITEMS["AXTI"], ["2020-01-01"]) is None
+
+
+def test_review_fixes_unknown_market_unknown_volume_and_cut():
+    # Market state not loaded: the quiet card must not show the QQQ-on figures (+6.47R) as if the switch were on.
+    nomkt = _js("restedCardHtml", "AXTI", waves=WAVES)
+    assert "Market state not loaded yet" in nomkt and "+5.93R a trade" in nomkt and "+6.5R" not in nomkt
+    # Missing volume read: its own state, never called heavy.
+    nov = {**ITEMS["FIGS"], "vdu": None, "quiet": False}
+    w = {**WAVES, "rested": {**WAVES["rested"], "items": {**ITEMS, "FIGS": nov}}}
+    chip = _js("restedChipHtml", "FIGS", waves=w, ms=ON)
+    assert "volume unknown" in chip and "heavy" not in chip
+    assert "volume read is missing" in _js("restedCardHtml", "FIGS", waves=w, ms=ON)
+    # The quiet history shows what is left without the best tenth of trades.
+    assert "without the best 10% of trades the rest averaged" in _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON).lower()
+
+
+def test_review_fixes_ticker_mapping_and_leg_order():
+    w = {**WAVES, "rested": {**WAVES["rested"], "items": {**ITEMS, "BRK-B": RUNNING}}}
+    assert "Big leg, still running" in _js("restedChipHtml", "brk.b", waves=w, ms=ON)
+    it = {**ITEMS["AXTI"], "ld": -12}                 # 40-session high came before the low
+    dates = list(dict.fromkeys([it["hi"][0], "2025-10-20", it["lo"][0], it["hd"], "2025-11-20"]))
+    ov = _js("restedOverlay", {**it, "lo": [dates[2], it["lo"][1]], "hi": [dates[0], it["hi"][1]]}, dates)
+    assert ov["legFrom"] <= ov["legTo"]
+    card = _js("restedCardHtml", "AXTI", waves={**WAVES, "rested": {**WAVES["rested"], "items": {"AXTI": it}}}, ms=ON)
+    assert "ran <b>" not in card and "40-session high" in card

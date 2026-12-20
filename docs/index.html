@@ -14387,11 +14387,31 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
       return data && data.schema >= RESTED_MIN_SCHEMA && data.rested && data.rested.items ? data.rested : null;
     }
     function restedRadar() { return restedData(state.radarWaves) || restedData(state.radarData); }
+    // The QQQ read lives in market_state.json, which some tabs load late or not at all: load it once
+    // when a rested chip or card is drawn without it, then redraw the tab (finding 3 of the PR review).
+    let _restedMsAsked = false;
+    function restedEnsureMarket() {
+      if (state.marketState !== null || _restedMsAsked || typeof loadMarketState !== 'function') return;
+      _restedMsAsked = true;
+      loadMarketState().then(() => {
+        if (!state.marketState) return;
+        try {
+          if (state.tab === 'picks') renderPicks();
+          else if (state.tab === 'morning') renderMorning();
+          else if (state.tab === 'positions') renderPositions();
+          else if (state.tab === 'today') renderTodayRested();
+          else if (state.tab === 'lookup' && state.lookup && state.lookup.data) {
+            const el = document.getElementById('lookup-setup');
+            if (el) el.outerHTML = stockSetupHtml(state.lookup.data.symbol);
+          }
+        } catch (_) { /* a redraw failing must not break the tab */ }
+      });
+    }
     // Pure: ticker → item (BRK.B → BRK-B, case-insensitive), or null.
     function restedItemFor(data, ticker) {
       const rd = restedData(data);
       if (!rd || !ticker) return null;
-      const k = String(ticker).toUpperCase().replace('.', '-');
+      const k = String(ticker).toUpperCase().replace(/\./g, '-');
       return rd.items[k] || null;
     }
     // Pure: QQQ above its 200-day from market_state.json → true / false / null (unknown).
@@ -14406,6 +14426,10 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
       if (!it) return null;
       const off = qqqOn === false;
       if (it.st === 'running') return { key: 'running', glyph: '↗', label: 'Big leg, still running', cls: 'bg-slate-800 border-slate-600 text-slate-300' };
+      if (it.vdu == null) {
+        const g = it.st === 'triggered' ? '◆' : '◇';
+        return { key: it.st + '_unknown', glyph: g, label: (it.st === 'triggered' ? 'Rested leg · triggered' : 'Rested leg') + ' · volume unknown' + (off ? ' · QQQ < 200-day' : ''), cls: 'bg-slate-800 border-slate-500 text-slate-300' };
+      }
       const quiet = !!it.quiet;
       const label = it.st === 'triggered' ? (quiet ? 'Rested leg · triggered' : 'Rested leg · triggered, volume heavy')
         : (quiet ? 'Rested leg · quiet' : 'Rested leg · volume heavy');
@@ -14425,19 +14449,21 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
     function restedStory(it) {
       if (!it) return '';
       const pct = Math.round((it.leg - 1) * 100);
-      const leg = `ran <b>+${pct}%</b> in ${it.ld} session${it.ld === 1 ? '' : 's'} (${_rlDay(it.lo && it.lo[0])} to ${_rlDay(it.hi && it.hi[0])})`;
+      // The leg is the 40-session high ÷ low whichever came first (the study's rule); say so when the high came first.
+      const leg = it.ld > 0 ? `ran <b>+${pct}%</b> in ${it.ld} session${it.ld === 1 ? '' : 's'} (${_rlDay(it.lo && it.lo[0])} to ${_rlDay(it.hi && it.hi[0])})`
+        : `has a 40-session high <b>${pct}%</b> above its 40-session low (high ${_rlDay(it.hi && it.hi[0])}, low ${_rlDay(it.lo && it.lo[0])})`;
       if (it.st === 'running') return `A Top RS leader that ${leg} and is still making new highs: its last 10-day high was ${it.rest === 0 ? 'today' : it.rest + ' session' + (it.rest === 1 ? '' : 's') + ' ago'}. It becomes a rested leg after ${3} sessions without a new high.`;
-      const vol = it.vdu == null ? '' : it.quiet ? `, on <b>quiet volume</b> (${it.vdu.toFixed(2)}× the 3 weeks before)` : `, but <b>volume is still heavy</b> (${it.vdu.toFixed(2)}× the 3 weeks before; quiet is 0.8× or less)`;
+      const vol = it.vdu == null ? ' (no volume read for the last sessions)' : it.quiet ? `, on <b>quiet volume</b> (${it.vdu.toFixed(2)}× the 3 weeks before)` : `, but <b>volume is still heavy</b> (${it.vdu.toFixed(2)}× the 3 weeks before; quiet is 0.8× or less)`;
       return `A Top RS leader that ${leg}, then paused <b>${it.rest} session${it.rest === 1 ? '' : 's'}</b>, ${Math.abs(it.off).toFixed(1)}% off its high${vol}.`;
     }
     // Pure: "what to look for" lines.
-    function restedLookFor(it) {
+    function restedLookFor(it, date) {
       if (!it || it.st === 'running') return [];
       if (it.st === 'triggered') {
         const lines = (it.hit || []).map(k => RESTED_LINE_LABEL[k] || k).join(' / ');
-        return [`<b>Triggered at today's close ${_rlPx(it.c)}</b>: dipped under the ${escapeHtml(lines)} and closed back above it. That close is the tested entry.`,
-          `Tested stop: today's low <b>${_rlPx(it.stop)}</b> (${it.sa != null ? it.sa.toFixed(2) + ' ATR' : ''} below the close).`,
-          `Tested exit: a close below the 50-day (${_rlPx(it.s50)} today). No target, no trailing stop.`];
+        return [`<b>Triggered at the ${date ? _rlDay(date) + ' ' : ''}close ${_rlPx(it.c)}</b>: dipped under the ${escapeHtml(lines)} and closed back above it. That close was the tested entry; buying the next open instead tested about the same (+3.4R vs +3.3R a trade).`,
+          `Tested stop: that day's low <b>${_rlPx(it.stop)}</b> (${it.sa != null ? it.sa.toFixed(2) + ' ATR' : ''} below the close).`,
+          `Tested exit: a close below the 50-day (${_rlPx(it.s50)} at that close). No target, no trailing stop.`];
       }
       const lv = restedLevels(it);
       const lvTxt = lv.length ? lv.map(l => `${l.label} <b>${_rlPx(l.p)}</b>`).join(' · ') : 'none under the close';
@@ -14448,6 +14474,7 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
     // The chip on Picks rows, Morning and Watch cards. '' without a setup.
     function restedChipHtml(ticker) {
       const it = restedItemFor(state.radarWaves, ticker) || restedItemFor(state.radarData, ticker);
+      if (it) restedEnsureMarket();
       const s = restedState(it, restedQqqOn(state.marketState));
       if (!s) return '';
       return `<span class="pick-rested-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 ${s.cls}" data-state="${s.key}" title="${escapeHtml(s.label)} (radar, last close). Tap the row for what to look for.">${s.glyph} ${escapeHtml(s.label)}</span>`;
@@ -14471,12 +14498,15 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
     function restedHistoryHtml(it, qqqOn) {
       const H = RESTED_HISTORY, q = H.quiet;
       if (!it || it.st === 'running') return `<div class="text-slate-400">Not a setup yet: the backtest only bought after 3+ sessions without a new 10-day high.</div>`;
+      if (it.vdu == null) return `<div class="rested-hist-unknown text-slate-300">This one's volume read is missing, and quiet volume is what separated the winners. All rested legs: <b>+3.27R a trade</b> over 522 trades; quiet volume +5.93R, heavy +${H.heavy.r.toFixed(2)}R.</div>`;
       if (qqqOn === false) return `<div class="rested-hist-off text-slate-300">With QQQ below its 200-day, rested legs made <b>+${H.off.r.toFixed(2)}R a trade</b> over ${H.off.n} trades (mostly 2022): about nothing. With QQQ above it: +3.57R.</div>`;
+      if (it.quiet && qqqOn === null) return `<div class="rested-hist-nomkt text-slate-300">Market state not loaded yet. Quiet rests in any market: <b>+5.93R a trade</b> over 252 trades, typical trade −1R, 4 in 5 lost about 1R. With QQQ below its 200-day the rested leg made about nothing (+${H.off.r.toFixed(2)}R).</div>`;
       if (!it.quiet) return `<div class="rested-hist-heavy text-slate-300">Rested legs with heavy volume: <b>+${H.heavy.r.toFixed(2)}R a trade</b> over ${H.heavy.n} trades, close to the whole Top RS list (+${H.list.r.toFixed(2)}R). Without their 5 best trades: ${H.heavy.rNoTop5.toFixed(1)}R. ${H.heavy.big} ran to 10R+. Quiet volume is what separated the winners.</div>`;
       return `<div class="rested-hist space-y-1 text-slate-300">
           <div>${restedDotsHtml()} <span class="ml-1">Seen <b>${q.n} times</b> since 2018 (about 2 a month)</span></div>
           <div><b>${q.lostShare}</b> lost about 1R, most within 2 days. <b>${q.big}</b> ran to 10R or more and was held about ${q.holdWeeks} weeks.</div>
           <div class="flex flex-wrap gap-x-3"><span><b class="text-emerald-300">+${q.r.toFixed(1)}R</b> average</span><span><b>−1R</b> typical trade</span><span>vs <b>+${H.list.r.toFixed(2)}R</b> for all Top RS</span></div>
+          <div>Without the best 10% of trades the rest averaged <b>−0.64R</b>; the biggest were ${escapeHtml(q.top)}.</div>
           <div>Lumpy: 2020 and 2025 made most of it; other years about <b>+${q.otherYearsR.toFixed(1)}R a trade</b>. ${q.losingYears.split(',').length} of ${q.yearsWithTrades} years lost money. Longest losing run: ${q.longestLosingRun}.</div>
           ${restedYearsHtml()}
         </div>`;
@@ -14484,11 +14514,12 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
     // The card: Picks expanded row and Lookup. '' without a setup.
     function restedCardHtml(ticker) {
       const it = restedItemFor(state.radarWaves, ticker) || restedItemFor(state.radarData, ticker);
+      if (it) restedEnsureMarket();
       const qOn = restedQqqOn(state.marketState);
       const s = restedState(it, qOn);
       if (!s) return '';
       const rd = restedRadar();
-      const look = restedLookFor(it).map(t => `<div class="flex gap-1.5"><span class="text-slate-500">›</span><span>${t}</span></div>`).join('');
+      const look = restedLookFor(it, rd && rd.date).map(t => `<div class="flex gap-1.5"><span class="text-slate-500">›</span><span>${t}</span></div>`).join('');
       const chk = (ok, txt) => `<div class="flex gap-1.5 ${ok ? 'text-slate-300' : 'text-slate-500'}"><span class="w-3 text-center">${ok ? '✓' : '✗'}</span><span>${txt}</span></div>`;
       const ladder = it.st === 'running' ? '' : [
         chk(true, `Big leg: +${Math.round((it.leg - 1) * 100)}% in ${it.ld} sessions <span class="text-slate-500">(needs +90%)</span>`),
@@ -14497,7 +14528,7 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
         chk(!!it.quiet, `Quiet volume: ${it.vdu == null ? 'unknown' : it.vdu.toFixed(2) + '× the 3 weeks before'} <span class="text-slate-500">(0.8× or less)</span>`),
         qOn === null ? '' : chk(qOn, `Market: QQQ ${qOn ? 'above' : 'below'} its 200-day`),
       ].join('');
-      const badge = it.st === 'triggered' ? 'Triggered today' : it.st === 'forming' ? `Forming · paused ${it.rest}d` : 'Not a setup yet';
+      const badge = it.st === 'triggered' ? `Triggered ${rd ? _rlDay(rd.date) : ''}` : it.st === 'forming' ? `Forming · paused ${it.rest}d` : 'Not a setup yet';
       return `<div class="rested-card mt-2 pt-2 border-t border-slate-700/50" data-state="${s.key}">
           <div class="flex items-center justify-between gap-2 mb-1">
             <span class="font-semibold ${it.quiet && qOn !== false ? 'text-emerald-300' : 'text-slate-200'}">${s.glyph} ${escapeHtml(it.st === 'running' ? 'Big leg, still running' : 'Rested leg')} ${guideInfoBtn('rested_leg')}</span>
@@ -14566,7 +14597,8 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
       const idx = d => dates.indexOf(d);
       const a = idx(it.lo[0]), b = idx(it.hi[0]), r = idx(it.hd);
       if (a < 0 && b < 0) return null;
-      return { legFrom: Math.max(a, 0), legTo: b < 0 ? dates.length - 1 : b, lo: it.lo[1], hi: it.hi[1],
+      const x0 = a < 0 ? 0 : a, x1 = b < 0 ? dates.length - 1 : b;
+      return { legFrom: Math.min(x0, x1), legTo: Math.max(x0, x1), lo: it.lo[1], hi: it.hi[1],
         restFrom: it.st === 'running' || r < 0 ? null : r, pct: Math.round((it.leg - 1) * 100), days: it.ld, rest: it.rest, quiet: !!it.quiet, vdu: it.vdu };
     }
     // The "M40 #k" chip for one ticker (Picks rows): '' above MOM40_CHIP_MAX_RANK or without a read.
@@ -18193,9 +18225,11 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
     function posRestedLineHtml(p) {
       const su = p && p.meta && p.meta.setup;
       if (!su || su.kind !== 'rested_leg' || p.state === 'closed') return '';
-      const q = RESTED_HISTORY.quiet;
+      const q = RESTED_HISTORY.quiet, h = RESTED_HISTORY.heavy;
       const what = su.quiet ? 'quiet volume' : 'volume heavy';
-      return `<div class="pos-rested text-[0.7rem] text-slate-400 mt-1 leading-snug">◇ From a rested leg (${what}${su.date ? ', ' + _rlDay(su.date) : ''}). In the backtest ${q.lostShare} trades lost about 1R within 2 days; winners were held about ${q.holdWeeks} weeks (median ${q.holdSessions} sessions). Tested exit: a close below the 50-day. <button class="tap underline" onclick="openLab('stockbee-rested')">Lab</button></div>`;
+      const hist = su.quiet ? `In the backtest ${q.lostShare} such trades lost about 1R, and losers were out in a median 2 days; winners were held about ${q.holdWeeks} weeks (median ${q.holdSessions} sessions).`
+        : `In the backtest rested legs on heavy volume made +${h.r.toFixed(2)}R a trade (${h.n} trades), close to the plain Top RS list; ${h.big} ran to 10R+.`;
+      return `<div class="pos-rested text-[0.7rem] text-slate-400 mt-1 leading-snug">◇ From a rested leg (${what}${su.date ? ', ' + _rlDay(su.date) : ''}). ${hist} Tested exit: a close below the 50-day. <button class="tap underline" onclick="openLab('stockbee-rested')">Lab</button></div>`;
     }
 
     function posCardHtml(p) {
