@@ -25,7 +25,12 @@ SMA200 in ATR and %, MA slopes, 52-week high distance, template count, $ volume,
 ranks), its industry (median-member basket returns 1w/1m/3m and their rank among industries, share of
 members above the 50SMA, the Picks v6 proxy selection), its best theme (same reads), the market (SPY /
 QQQ vs EMA21 / SMA50 / SMA200, stage 2, the owner's market states, universe breadth above the 50SMA and
-the 200SMA, SPY 1-month return) and the trade (setup type, stop in ATR and %).
+the 200SMA, SPY 1-month return) and the trade (setup type, stop in ATR and %). Added 2026-12-20 from the second handoff (Gemini's addendum,
+its Part 2 candidates): close location value (CLV, and its 5-day mean), range contraction ATR5/ATR20, its
+volume dry-up mean V[t-4..t] / mean V[t-19..t-5], up-day / down-day volume over 20 sessions, relative
+volume, ATR-scaled momentum (C - SMA_n) / ATR for n = 10/20/40/120, median 20-day $ volume, the open gap,
+and percentile versions of the volume and tightness reads inside the day's top-100-by-RS cohort. r_open is
+the same trade bought at the next session's open instead of the trigger day's close.
 
 Method (owner question pattern 17; working agreement § 9 and § 13):
   a. winners (>= 10R) vs stop-outs, median of every feature;
@@ -131,6 +136,27 @@ def build(cache: Path) -> None:
         }
     for k in tri.FEATURES:
         X[k] = Fe[k]
+    # Gemini addendum (2026-12-20), Part 2 candidates, each as the addendum defines it
+    O = F["open"]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rng = (H - L).where(H > L)
+        X["clv"] = ((C - L) - (H - C)) / rng                                   # close location value, -1..+1
+        X["clv5"] = X["clv"].rolling(5, min_periods=3).mean()
+        tr = pd.concat([H - L, (H - C.shift(1)).abs(), (L - C.shift(1)).abs()]).groupby(level=0).max().reindex(C.index)
+        X["contr5_20"] = tr.rolling(5).mean() / tr.rolling(20).mean()          # range contraction ratio
+        X["vdu_add"] = V.rolling(5).mean() / V.shift(5).rolling(15).mean()     # mean V[t-4..t] / mean V[t-19..t-5]
+        up_v = V.where(C > C.shift(1), 0.0).rolling(20).sum()
+        dn_v = V.where(C < C.shift(1), 0.0).rolling(20).sum()
+        X["updn_vol20"] = up_v / dn_v.where(dn_v > 0)                          # up-day / down-day volume, 20 sessions
+        X["rvol"] = V / V.rolling(20).mean()                                   # relative volume on the bar
+        for n in (10, 20, 40, 120):
+            X[f"vnm{n}"] = (C - C.rolling(n).mean()) / A                       # ATR-scaled momentum
+        X["mdv20"] = (C * V).rolling(20).median() / 1e6
+        X["gap_open"] = O / C.shift(1) - 1
+    # the addendum's "cross-sectional percentile within the top-100 momentum cohort" versions
+    cohort = aps.top_n_per_row(a["rs"], a["pre"], 100).fillna(False)
+    for k in ("vol_dry3", "vdu_add", "contr5_20", "clv", "vol_dry", "tight5"):
+        X[f"pct_{k}"] = X[k].where(cohort).rank(axis=1, pct=True)
     # industry and theme reads
     mem_ind: dict[str, list[str]] = {}
     for s, gname in a["mem_of"].items():
@@ -200,6 +226,13 @@ def work(sym: str) -> list[dict]:
                     row[f"r_{ex}"] = (px - slip - (en + slip)) / risk if not np.isnan(px) else np.nan
                     row[f"hold_{ex}"] = int(k - j)
                     row[f"why_{ex}"] = "stop" if px <= sp else "other"
+                # next-open fill (addendum guardrail): buy the open of j+1, same stop; skip if it opens through the stop
+                if j + 1 < len(c) and o[j + 1] > sp and not np.isnan(o[j + 1]):
+                    en2 = o[j + 1]; risk2 = en2 + slip - sp
+                    px, k = exit_trade(j + 1, en2, sp, o, l, c, nb["s50"], check_entry_day=True)
+                    row["r_open"] = (px - slip - (en2 + slip)) / risk2 if not np.isnan(px) else np.nan
+                else:
+                    row["r_open"] = np.nan
                 lo40 = max(0, p - 39)
                 ilo, ihi = lo40 + int(np.nanargmin(l[lo40:p + 1])), lo40 + int(np.nanargmax(h[lo40:p + 1]))
                 row["leg_days"] = ihi - ilo
@@ -227,7 +260,7 @@ def trade_table(procs: int = 4) -> pd.DataFrame:
 
 
 # ── Analysis ───────────────────────────────────────────────────────────────
-NOT_FEATURES = {"sym", "j", "setup", "date", "year", "r_s50", "r_e21", "hold_s50", "hold_e21", "why_s50", "why_e21", "in_rs20"}
+NOT_FEATURES = {"sym", "j", "setup", "date", "year", "r_s50", "r_e21", "r_open", "hold_s50", "hold_e21", "why_s50", "why_e21", "in_rs20"}
 
 
 def feats(T: pd.DataFrame) -> list[str]:

@@ -6,16 +6,20 @@ walk-forward, simple cuts), `scripts/rested_leg_examples.py` (the owner's per-ye
 Outputs: `knowledge/rested_leg/rl_out.txt`, `rl_results.json`, `examples_out.txt`. Parent study:
 `knowledge/stockbee-momentum-rank-2026-12.md` § 5 (the label).
 
+Follow-up (same day): `knowledge/rested-leg-robustness-2026-12.md` puts these findings and Gemini's
+addendum through cuts other than the two halves, picks thresholds walk-forward, and has the full
+replication recipe. Read it before relying on any number here.
+
 Owner ask (2026-12-20): bifurcate the rested-leg label's winners and losers, build a wide feature matrix
 (RS, market, industry and theme strength, moving averages, tightness to the MAs, tightness in ATR) and
 hill-climb to make the label better, using cached data.
 
 ## Headline
 
-**1. A greedy hill climb over 76 features fits noise.** In sample it lifts Top 20 RS label trades from
+**1. A greedy hill climb over 76 features (105 with the addendum's) fits noise.** In sample it lifts Top 20 RS label trades from
 +3.27R to +12.94R (120 trades, four thresholds: price ≤ $16.41, 6-month gain ≥ 94%, up days ≥ 4 of 10,
 template 8/8). Run walk-forward (each test year's rule climbed on the earlier years only), the climbed
-rules made **−0.46R over 197 trades vs +1.69R for the plain label** in the same years (2021–2026); the
+rules made **−0.43R over 186 trades vs +1.69R for the plain label** in the same years (2021–2026); the
 label over every RS rank: −0.29R vs +0.78R. The label has 38 10R+ trades in Top 20 RS, in 21 stocks, and
 AXTI, NIO and RIOT carry most of the R, and a climb over that many features finds whatever those few shared.
 
