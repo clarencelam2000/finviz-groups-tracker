@@ -123,11 +123,11 @@ def build(cache: Path) -> dict:
         # beta to SPY over the prior BETA_WIN sessions
         r = C.pct_change(fill_method=None)
         m = spy["close"].pct_change(fill_method=None)
-        mr = r.mul(m, axis=0).rolling(BETA_WIN, min_periods=60).mean()
-        rm = r.rolling(BETA_WIN, min_periods=60).mean()
-        mm = m.rolling(BETA_WIN, min_periods=60).mean()
-        mv = m.rolling(BETA_WIN, min_periods=60).var(ddof=0)
-        beta = (mr - rm.mul(mm, axis=0)).div(mv, axis=0)
+        # SPY's moments are taken over the stock's own days, so a stock with missing bars isn't biased
+        mb = pd.DataFrame(np.where(r.notna(), m.to_numpy()[:, None], np.nan), index=idx, columns=C.columns)
+        roll = lambda X: X.rolling(BETA_WIN, min_periods=60).mean()  # noqa: E731
+        mr, rm, mm, m2 = roll(r * mb), roll(r), roll(mb), roll(mb * mb)
+        beta = (mr - rm * mm) / (m2 - mm * mm)
     U = ((mdv >= V2_MIN_DV_M) & (C >= V2_MIN_CLOSE)).fillna(False)
     tt = trend_template(C)
     top = aps.top_n_per_row
@@ -264,10 +264,11 @@ def section_a(G: dict, out: list[str], res: dict, start: int) -> None:
         Sm = np.zeros(G["C"].shape, bool)
         Sm[rows, cols] = True
         S = pd.DataFrame(Sm, index=G["C"].index, columns=G["C"].columns)
-        held = S.astype(float).rolling(PORT_HOLD, min_periods=1).sum()
-        w = held.div(held.sum(axis=1).replace(0, np.nan), axis=0)
+        held = S.astype(float).rolling(PORT_HOLD, min_periods=1).sum().clip(upper=1)   # held or not: equal weight
+        w = held.div(held.sum(axis=1).replace(0, np.nan), axis=0).fillna(0)
         r1 = G["C"].pct_change(fill_method=None).shift(-1)
-        pr = (w * r1).sum(axis=1, min_count=1).shift(1).iloc[start:].fillna(0) - ENTRY_BPS / 1e4 * 2 / PORT_HOLD
+        traded = (w - w.shift(1).fillna(0)).abs().sum(axis=1)                            # buys + sells, share of capital
+        pr = ((w * r1).sum(axis=1, min_count=1) - traded * ENTRY_BPS / 1e4).shift(1).iloc[start:].fillna(0)
         eq = (1 + pr).cumprod()
         qeq = (1 + G["qqq"]["close"].pct_change(fill_method=None).iloc[start:].fillna(0)).cumprod()
         yrs = len(pr) / 252
@@ -482,7 +483,8 @@ def section_f(G: dict, T: pd.DataFrame, out: list[str], res: dict) -> None:
     spy, qqq = G["spy"]["close"].to_numpy(float), G["qqq"]["close"].to_numpy(float)
     beta = G["beta"].to_numpy(float)[j - 1, c]
     combos = {"rested leg (row 111)": np.ones(len(T), bool), "+ dry-up (row 122)": dry, "+ dry-up + QQQ > 200SMA (row 126)": dry & q200,
-              "row 126 inside the v2 $100M+ universe": dry & q200 & big, "row 126 below $100M": dry & q200 & ~big}
+              "row 126 inside the v2 $100M+ universe": dry & q200 & big, "row 126 below $100M": dry & q200 & ~big,
+              "rested leg, volume heavy (no dry-up)": ~dry, "dry-up, QQQ below its 200SMA": dry & ~q200}
     Hw, Lw, Cw = (eh.fwd_window(X, j, c, RACE_WINDOW) for X in (H, L, C))
     dates = pd.to_datetime(T["date"]).to_numpy()
     res["F"] = {}
@@ -509,9 +511,9 @@ def section_f(G: dict, T: pd.DataFrame, out: list[str], res: dict) -> None:
         nxt = jj + 1 < n
         bsf = nxt & (H[np.minimum(jj + 1, n - 1), cc] >= H[jj, cc])
         bsp = np.maximum(O[np.minimum(jj + 1, n - 1), cc], H[jj, cc]) * (1 + b)
-        same_day_stop = L[np.minimum(jj + 1, n - 1), cc] <= stop[m]
-        r_bs = np.where(same_day_stop & (hold[m] > 1), (stop[m] * (1 - b) - bsp) / (bsp - stop[m]),
-                        (exitp[m] * (1 - b) - bsp) / (bsp - stop[m]))
+        # same exit as the close trade; a next-day stop-out already ends that trade on j+1 (hold 1) at the study's
+        # stop fill, so it carries over (review of PR #628: a separate same-day branch never fired)
+        r_bs = (exitp[m] * (1 - b) - bsp) / (bsp - stop[m])
         d["entry_cuts"] = {"study_fill": eh.distribution(R[m]), "close_10bps": eh.distribution(r_bps),
                            "next_open": eh.distribution(T["r_open"].to_numpy()[m]), "buy_stop": eh.distribution(r_bs[bsf]),
                            "buy_stop_fill_rate": float(bsf.mean())}
@@ -571,11 +573,13 @@ def section_f(G: dict, T: pd.DataFrame, out: list[str], res: dict) -> None:
                           "no_follow_n": int((~ft).sum()), "no_follow_r": float(R[m][~ft].mean()) if (~ft).any() else math.nan,
                           "no_follow_win": float((R[m][~ft] > 0).mean()) if (~ft).any() else math.nan,
                           "no_follow_sold_next_close_r": float(r_early[~ft].mean()) if (~ft).any() else math.nan,
-                          "rule_r": float(r_rule.mean())}
+                          "rule_r": float(r_rule.mean()), "rule_win": float((r_rule > 0).mean()),
+                          "rule_h1": float(r_rule[yrs_m < HALF_SPLIT_YEAR].mean()), "rule_h2": float(r_rule[yrs_m >= HALF_SPLIT_YEAR].mean())}
         da = d["day_after"]
         out.append(f"  day after the trigger: traded above the trigger day's high {da['follow_n']} trades {da['follow_r']:+.2f}R; "
                    f"didn't {da['no_follow_n']} trades {da['no_follow_r']:+.2f}R (won {da['no_follow_win'] * 100:.0f}%); selling those at the next close "
-                   f"{da['no_follow_sold_next_close_r']:+.2f}R each, so the whole setup {da['rule_r']:+.2f}R vs {dr['mean']:+.2f}R holding")
+                   f"{da['no_follow_sold_next_close_r']:+.2f}R each, so the whole setup {da['rule_r']:+.2f}R vs {dr['mean']:+.2f}R holding "
+                   f"(rule: win {da['rule_win'] * 100:.0f}%, halves {da['rule_h1']:+.2f} / {da['rule_h2']:+.2f})")
         o = d["ops"]
         out.append(f"  operations: {o['per_month']:.1f} trades a month, sessions with a trigger {o['trigger_days'] * 100:.1f}% (zero-signal {o['zero_days'] * 100:.1f}%), "
                    f"open at once max {o['max_open']} / mean {o['mean_open']:.1f}, biggest industry {o['top_industry']} {o['top_industry_share'] * 100:.0f}%")

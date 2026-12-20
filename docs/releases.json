@@ -8,8 +8,8 @@
       "tag": "feature",
       "tab": "lab",
       "notes": [
-        "Picks: a rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
-        "Picks: a triggered rested leg says how the next session split the results, and why selling early still tested worse",
+        "Picks: a quiet rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
+        "Picks: a triggered quiet rested leg says how the next session split the results, and why selling early still tested worse",
         "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style"
       ]
     },

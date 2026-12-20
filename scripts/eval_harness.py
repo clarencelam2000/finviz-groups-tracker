@@ -129,8 +129,12 @@ def barrier_race(Hw: np.ndarray, Lw: np.ndarray, entry, atr, up: float, down: fl
 
 
 def barrier_races(Hw, Lw, entry, atr, races=RACES) -> dict:
-    """Hit / stop / timeout shares and the bracket's expected R (win = up/down R, loss = −1R,
-    timeout = the close at the window's end in R, or 0 if not given)."""
+    """Hit / stop / timeout shares and the bracket's R (win = up/down R, loss = −1R, timeout = 0R).
+    Events whose window runs past the end of the data, or with no ATR, are left out (a cut-off window
+    would count as a timeout)."""
+    entry, atr = np.asarray(entry, float), np.asarray(atr, float)
+    ok = ~np.isnan(Hw).any(axis=1) & ~np.isnan(Lw).any(axis=1) & np.isfinite(atr) & (atr > 0)
+    Hw, Lw, entry, atr = Hw[ok], Lw[ok], entry[ok], atr[ok]
     out = {}
     for u, d in races:
         r = barrier_race(Hw, Lw, entry, atr, u, d)

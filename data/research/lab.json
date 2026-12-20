@@ -1826,7 +1826,7 @@
    "title": "Stockbee v2 and the metrics harness: what held up",
    "added": "2026-12-20",
    "batch": "Stockbee momentum ranking",
-   "callout": "**The rested leg passed every new test**: **+6.76R** a trade at a 3:55 PM / closing-auction fill (228 trades), **+6.91R** in $100M+ names. **A buy-stop over the trigger day's high made less** (+4.60R). Stockbee's ranking on its own was about **zero vs SPY** over 10 days; the top 30 by RS made **+0.74%**.",
+   "callout": "**The rested leg passed every new test**: **+6.76R** a trade at a 3:55 PM / closing-auction fill (228 trades); in $100M+ names alone **+6.91R** at the study fill (127). **A buy-stop over the trigger day's high made less** (+4.60R). Stockbee's ranking on its own was about **zero vs SPY** over 10 days; the top 30 by RS made **+0.74%**.",
    "kpis": [
     {
      "label": "Rested leg, close + 10 bps",
@@ -1852,7 +1852,7 @@
    "paras": [
     "Gemini sent a second Stockbee addendum and a general **evaluation metrics harness**: payoff shape, how far trades run for and against you (MFE / MAE), races to +2 ATR before −1 ATR, results against SPY, QQQ and the industry, drawdowns, signal counts and entry cuts. It's now the standard for every study here, and every test in both files was run on our 10 years of bars.",
     "**Inside the momentum list, none of the addendum's 16 chart and volume reads picked the better names** over 5–20 days, including range contraction and volume dry-up. Volume dry-up still works **inside the rested leg** (+5.93R vs +0.78R): it means something after a big leg and a rest, not in any momentum name.",
-    "**The day after a trigger splits the results.** Quiet rested legs that traded above the trigger day's high the next session made **+11.0R** a trade (129); the ones that didn't made **+0.57R** (99, 6% won). Selling those at the next close still tested worse (−0.71R each), because three ran to 25R, 43R and 99R."
+    "**The day after a trigger splits the results** (quiet rests, QQQ above its 200-day). The ones that traded above the trigger day's high the next session made **+11.0R** a trade (129); the ones that didn't made **+0.57R** (99, 6% won). Selling those at the next close still tested worse (−0.71R each), because three ran to 25R, 43R and 99R. On heavy volume a buy-stop did a little better than the close, so the app shows both facts only on quiet rests with QQQ above its 200-day."
    ],
    "chart": {
     "type": "bar",

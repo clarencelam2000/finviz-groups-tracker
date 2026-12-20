@@ -22,6 +22,9 @@ are marked "our choice".
 
 ## 1. Principles
 
+These five are the handoff's "research rules", in our words. They are not owner rulings; where one meets an
+owner ruling, § 5 says how the two fit.
+
 1. **Measure the plain baseline first.** Run the simplest form of the signal (the list, or every trigger
    with no extra filter) as the control before adding anything. Our studies already do this; keep doing it.
 2. **Add or remove one feature at a time** while everything else stays fixed. Don't stack five new rules
@@ -34,8 +37,9 @@ are marked "our choice".
 4. **Long-tail payoffs are the point.** Medians and percentiles are recorded to show how choppy a setup
    feels and what sizing it needs, never as a reason to reject a low-win-rate setup. Same as working
    agreement rule 7.
-5. **Test the fill you actually use.** The owner can enter at 3:55 PM ET or in the closing auction, so
-   C[t] plus slippage is a valid main fill. Run the next open O[t+1] and an intraday buy-stop
+5. **Test the fill you actually use.** The handoff assumes entries at 3:55 PM ET or in the closing auction,
+   which makes C[t] plus 5–15 bps a valid main fill (the owner hasn't said how he fills; our ledger's study
+   fill, the close plus 0.02 ATR, is close to it). Run the next open O[t+1] and an intraday buy-stop
    max(O[t+1], trigger) as extra cuts, not replacements.
 
 ## 2. The five pillars (record per horizon)
@@ -86,7 +90,7 @@ can't show which came first).
 
 | Metric | Definition |
 |---|---|
-| Excess return | stock return − SPY over the same days; also − QQQ and − the stock's industry (equal weight) |
+| Excess return | stock return − SPY over the same days; also − QQQ and − the stock's industry (our choice: the median of its members' returns, the stock included, so one bad print can't swing it). If the stock's return carries trading costs and the benchmark's doesn't, say so: a list's "excess" then starts about one round trip below zero, so read it against the whole-universe control |
 | Beta-adjusted alpha | stock return − β × SPY return; our choice: β from the prior 120 sessions of daily returns |
 | Volatility-adjusted return | return ÷ ATR% |
 | Drawdown and Ulcer index | max fall from a peak, and the root mean square of the drawdown (depth and length together); for trades, on the running sum of R in date order |

@@ -14466,19 +14466,22 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       return `A Top RS leader that ${leg}, then paused <b>${it.rest} session${it.rest === 1 ? '' : 's'}</b>, ${Math.abs(it.off).toFixed(1)}% off its high${vol}.`;
     }
     // Pure: "what to look for" lines.
-    function restedLookFor(it, date) {
+    // `qOn` (QQQ above its 200-day, or null) gates the two entry facts: they were measured on quiet rests
+    // with QQQ above its 200-day only (ledger rows 130-131); on heavy volume a buy-stop did better (PR #628 review).
+    function restedLookFor(it, date, qOn) {
+      const tested = !!it && !!it.quiet && it.vdu != null && qOn === true;
       if (!it || it.st === 'running') return [];
       if (it.st === 'triggered') {
         const lines = (it.hit || []).map(k => RESTED_LINE_LABEL[k] || k).join(' / ');
         return [`<b>Triggered at the ${date ? _rlDay(date) + ' ' : ''}close ${_rlPx(it.c)}</b>: dipped under the ${escapeHtml(lines)} and closed back above it. That close was the tested entry; buying the next open instead tested about the same (+3.4R vs +3.3R a trade).`,
           `Tested stop: that day's low <b>${_rlPx(it.stop)}</b> (${it.sa != null ? it.sa.toFixed(2) + ' ATR' : ''} below the close).`,
           `Tested exit: a close below the 50-day (${_rlPx(it.s50)} at that close). No target, no trailing stop.`,
-          `<b>Next session:</b> rested legs that traded above the trigger day's high made almost all of the gains; the ones that didn't made about nothing (about 1 in 17 won). Selling those early still tested worse, because a few ran 25–99R.`];
+          ...(tested ? [`<b>Next session:</b> quiet rests with QQQ above its 200-day that traded above the trigger day's high made almost all of the gains; the ones that didn't made about nothing (about 1 in 17 won). Selling those early still tested worse, because a few ran 25–99R.`] : [])];
       }
       const lv = restedLevels(it);
       const lvTxt = lv.length ? lv.map(l => `${l.label} <b>${_rlPx(l.p)}</b>`).join(' · ') : 'none under the close';
       return [`<b>Wait for the trigger:</b> a day that dips under one of these lines and closes back above it: ${lvTxt}.`,
-        `The tested entry is that day's close; the stop that day's low, only when it is within 1 ATR (≈ ${_rlPx(it.atr)}) of the close. A buy-stop over the trigger day's high the next day tested worse: about a quarter less R a trade.`,
+        `The tested entry is that day's close; the stop that day's low, only when it is within 1 ATR (≈ ${_rlPx(it.atr)}) of the close.${tested ? " For quiet rests with QQQ above its 200-day, a buy-stop over the trigger day's high the next day tested worse: about a quarter less R a trade." : ''}`,
         `Tested exit: a close below the 50-day (${_rlPx(it.s50)} today). It stops being a setup on a new 10-day high, a close under the 50-day, or leaving the top 20 by RS.`];
     }
     // The chip on Picks rows, Morning and Watch cards. '' without a setup.
@@ -14529,7 +14532,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       const s = restedState(it, qOn);
       if (!s) return '';
       const rd = restedRadar();
-      const look = restedLookFor(it, rd && rd.date).map(t => `<div class="flex gap-1.5"><span class="text-slate-500">›</span><span>${t}</span></div>`).join('');
+      const look = restedLookFor(it, rd && rd.date, qOn).map(t => `<div class="flex gap-1.5"><span class="text-slate-500">›</span><span>${t}</span></div>`).join('');
       const chk = (ok, txt) => `<div class="flex gap-1.5 ${ok ? 'text-slate-300' : 'text-slate-500'}"><span class="w-3 text-center">${ok ? '✓' : '✗'}</span><span>${txt}</span></div>`;
       const ladder = it.st === 'running' ? '' : [
         chk(true, `Big leg: +${Math.round((it.leg - 1) * 100)}% in ${it.ld} sessions <span class="text-slate-500">(needs +90%)</span>`),

@@ -18,11 +18,12 @@ Ledger rows 127–131 (source [k]). Run by the main thread loop; no subagents.
 
 ## Headline
 
-1. **The rested leg holds up under every harness test.** In the v2's $100M+ dollar-volume universe, row 126
-   (rested leg + quiet volume + QQQ above its 200-day) made **+6.91R** over 127 trades (below $100M: +5.93R,
-   101; each side is carried by a different half, § F). At the v2's 3:55 PM / closing-auction fill (close + 10 bps) it made **+6.76R**; at the next open
-   +6.59R. Its E-ratio rises from 1.40 on day 1 to 1.81 on day 20. It beat QQQ over the hold by +24.4% on
-   average (median −3.5%: the usual long tail).
+1. **The rested leg holds up under every harness test.** Row 126 (rested leg + quiet volume + QQQ above its
+   200-day, all 228 trades): **+6.76R** at the v2's 3:55 PM / closing-auction fill (close + 10 bps), +6.59R at
+   the next open. Its E-ratio rises from 1.40 on day 1 to 1.81 on day 20, and it beat QQQ over the hold by
+   +24.4% on average (median −3.5%: the usual long tail). In the v2's $100M+ dollar-volume universe alone
+   (127 trades): +6.91R at the study fill, +7.23R at close + 10 bps (below $100M: +5.93R, 101; each side is
+   carried by a different half of the years, § F).
 2. **Don't use a buy-stop over the trigger day's high for it.** That entry made **+4.60R** (129 trades, fills
    57%) against +6.47R at the trigger close. It pays more and gets stopped at the same low.
 3. **The day after tells you a lot, but selling early costs more than it saves.** When the next session
@@ -31,11 +32,12 @@ Ledger rows 127–131 (source [k]). Run by the main thread loop; no subagents.
    ran to 25R, 43R and 99R.
 4. **Stockbee's ranking alone, at fixed horizons, is about zero against SPY** in the $100M+ universe: top 30
    by C/AVGC_10/20/40 made −0.01% / +0.02% / +0.06% over 10 sessions (C/AVGC_120 +0.30%). Top 30 by our RS
-   rating made **+0.74%** (Newey–West t 2.0), and a 10-day-hold portfolio of it compounded +24.9% a year vs
-   QQQ's +17.8% (with a deeper fall, −48% vs −36%). Same order as the earlier study (RS beat every Stockbee key).
+   rating made **+0.74%** (Newey–West t 2.0), and a 10-day-hold portfolio of it compounded +24.5% a year vs
+   QQQ's +17.8% (with a deeper fall, −46% vs −36%). Same order as the earlier study (RS beat every Stockbee key).
 5. **None of the v2's 16 OHLCV features predicts 10-day returns inside the momentum cohort** (top 50 by
-   C/AVGC_20). The best rank IC was +0.013 (the v2's "meaningful" range starts at +0.03), none had a
-   Newey–West t of 2, and none kept its direction in both halves. That includes the two the v2 says to test
+   C/AVGC_20). The largest rank IC was −0.015 (ma20) and the largest positive +0.013 (the v2's "meaningful"
+   range starts at +0.03), and none reached a Newey–West t of 2. Six kept the same IC sign in both halves
+   (er10, vnm20, off_hi20, ext10, clv, ma20) but all at that small size. That includes the two the v2 says to test
    first, range contraction and volume dry-up. **Volume dry-up only works inside the rested leg** (+5.93R vs
    +0.78R), not as a general sort key: the setup is what gives it meaning.
 6. **The v2's consolidation map and "don't chase" warning didn't show up.** Its 3–5 day flags and 2–4 week
@@ -72,8 +74,9 @@ Mostly, in PR #616 (`knowledge/rested-leg-robustness-2026-12.md`, `rested-leg-fe
 - **Rested-leg trades (§ F):** the ledger's rows 111 / 122 / 126 unchanged (U&R of prior low / EMA9 / EMA10 /
   EMA21 / SMA50, stop = the trigger day's low ≤ 1 ATR, exit on a close below the 50SMA, 0.02 ATR slippage a
   side). C+10 bps swaps that slippage for 10 bps a side. Next open: row 124's rule. **Buy-stop:** enter at
-  max(next open, trigger day's high) + 10 bps if the next day reaches the high, same stop, same exit; if the
-  next day also hits the stop, −1R from the buy-stop price.
+  max(next open, trigger day's high) + 10 bps if the next day reaches the high, same stop, same exit price
+  as the close trade (a next-day stop-out already ends that trade on the next day at the study's stop fill,
+  so it carries over).
 - **Feature definitions** are in the script's docstring (contr, vdu, er10/er20, clv, clv5, vnm20, retvol20,
   updn20, rvol, off_hi20, base_hold, atr5_pct, avg10, ext10, ma20).
 - **Regimes:** bull = QQQ above a rising 200-day; bear = below a falling one; chop = the rest.
@@ -87,14 +90,17 @@ Top 30 a day, $100M+ universe, close + 10 bps. 10-day numbers unless named.
 
 | List | 10d excess vs SPY (NW t) | vs industry | 20d vs SPY | E-ratio d10 / d20 | +2/−1 ATR | 10-day-hold portfolio, CAGR / max DD |
 |---|---|---|---|---|---|---|
-| C/AVGC_10 | −0.01% (−0.0) | +0.20% | +0.16% | 1.12 / 1.19 | 34% | +9.9% / −46% |
-| C/AVGC_20 | +0.02% (0.1) | +0.31% | +0.12% | 1.12 / 1.18 | 34% | +9.7% / −50% |
-| C/AVGC_40 | +0.06% (0.2) | +0.35% | +0.12% | 1.10 / 1.17 | 33% | +9.9% / −53% |
-| C/AVGC_120 | +0.30% (0.9) | +0.54% | +0.75% | 1.13 / 1.23 | 34% | +14.9% / −54% |
-| **RS rating** | **+0.74% (2.0)** | **+0.93%** | **+1.60%** | 1.17 / 1.28 | 35% | **+24.9% / −48%** |
-| Whole universe (control) | −0.21% (−3.0) | −0.05% | −0.24% | 1.07 / 1.10 | 35% | +6.0% / −39% |
+| C/AVGC_10 | −0.01% (−0.0) | +0.20% | +0.16% | 1.12 / 1.19 | 34% | +8.1% / −42% |
+| C/AVGC_20 | +0.02% (0.1) | +0.31% | +0.12% | 1.12 / 1.18 | 34% | +9.2% / −45% |
+| C/AVGC_40 | +0.06% (0.2) | +0.35% | +0.12% | 1.10 / 1.17 | 33% | +11.8% / −50% |
+| C/AVGC_120 | +0.30% (0.9) | +0.54% | +0.75% | 1.13 / 1.23 | 34% | +15.8% / −52% |
+| **RS rating** | **+0.74% (2.0)** | **+0.93%** | **+1.60%** | 1.17 / 1.28 | 35% | **+24.5% / −46%** |
+| Whole universe (control) | −0.21% (−3.0) | −0.05% | −0.24% | 1.07 / 1.10 | 35% | +10.8% / −39% |
 
-QQQ over the same span: +17.8% a year, max drawdown −36%. Every list's median 10-day excess is below zero:
+QQQ over the same span: +17.8% a year, max drawdown −36%. The portfolio holds each name 10 sessions at
+equal weight and pays 10 bps on each side of every trade it actually makes. The per-trade "excess" figures
+carry 20 bps of round-trip cost and the SPY side carries none, so read each list against the whole-universe
+control (−0.21%) rather than against zero. Every list's median 10-day excess is below zero:
 the averages come from the right tail. The short-term Stockbee lists lose in chop (C/AVGC_10 −1.61%,
 NW t −3.8); RS made +1.44% in chop and nothing in a falling market. Entry cuts move little: Top RS +1.23% raw
 at the close, +1.25% at the next open, +1.02% with a buy-stop over the day's high (fills 52%). Squat rate
@@ -110,15 +116,17 @@ are in `v2_out.txt`.
 |---|---|---|---|---|---|---|
 | contr (range contraction) | mixed | +0.25% | +0.006 | 0.03 | 0.8 | −0.002 / +0.013 |
 | vdu (volume dry-up) | mixed | +0.28% | +0.009 | 0.05 | 1.3 | +0.002 / +0.016 |
-| er10 / er20 (efficiency) | mixed / falling | −0.26% / −0.29% | +0.012 / −0.003 | 0.06 / −0.01 | 1.4 / −0.3 | split |
-| clv / clv5 | peak Q2 / mixed | −0.14% / −0.18% | −0.006 / +0.004 | small | −1.4 / 0.6 | split |
+| er10 / er20 (efficiency) | mixed / falling | −0.26% / −0.29% | +0.012 / −0.003 | 0.06 / −0.01 | 1.4 / −0.3 | +0.012 / +0.012; −0.013 / +0.005 |
+| clv / clv5 | peak Q2 / mixed | −0.14% / −0.18% | −0.006 / +0.004 | −0.03 / 0.02 | −1.4 / 0.6 | −0.009 / −0.003; −0.008 / +0.015 |
 | vnm20 (ATR-scaled) | mixed | −0.40% | +0.013 | 0.06 | 1.2 | +0.010 / +0.015 |
-| retvol20 | falling | −0.15% | −0.003 | −0.01 | −0.3 | split |
-| updn20, rvol | mixed | +0.24% each | +0.007 / +0.006 | small | 0.9 / 1.0 | split |
+| retvol20 | falling | −0.15% | −0.003 | −0.01 | −0.3 | −0.014 / +0.007 |
+| updn20, rvol | mixed | +0.24% each | +0.007 / +0.006 | 0.04 / 0.03 | 0.9 / 1.0 | −0.000 / +0.013; −0.001 / +0.012 |
 | off_hi20 | falling | −0.68% | +0.011 | 0.05 | 1.1 | +0.004 / +0.018 |
-| base_hold | mixed | −0.22% | +0.003 | 0.01 | 0.3 | split |
+| base_hold | mixed | −0.22% | +0.003 | 0.01 | 0.3 | +0.013 / −0.006 |
 | atr5_pct (range ÷ price) | rising | +0.91% | −0.014 | −0.05 | −1.1 | −0.000 / −0.025 |
-| avg10, ext10, ma20 | mixed | +0.17 / −0.23 / +0.67% | small | small | ≤ 1.8 | split |
+| avg10 | mixed | +0.17% | −0.005 | −0.02 | −0.6 | −0.000 / −0.008 |
+| ext10 | mixed | −0.23% | +0.012 | 0.06 | 1.4 | +0.006 / +0.018 |
+| ma20 (the cohort's own sort key) | mixed | +0.67% | −0.015 | −0.08 | −1.8 | −0.005 / −0.023 |
 
 None passes. A few bucket means move (the widest-range fifth, Q5 of atr5_pct, +0.53% vs −0.38%), but the
 rank IC disagrees in sign: the mean is carried by a few big winners in the wild names, while most of them
@@ -206,14 +214,20 @@ The day after the trigger (row 126): next session above the trigger day's high *
 it **+0.57R (99, 6% won)**. Selling the second group at the next close: −0.71R each, setup +5.92R vs +6.47R.
 Same pattern for rows 111 and 122 and both universes (`v2_out.txt` § F).
 
+**Both entry facts belong to quiet rests.** On heavy volume (row 111 without the dry-up, 270 trades, +0.78R at
+the close) a buy-stop did a little better (+0.99R, 158 fills), and the ones that didn't clear the trigger
+day's high lost −0.68R (4% won), with no 25–99R runners (the biggest heavy winner was 65R). With QQQ below
+its 200-day the quiet set is only 24 trades. So the card shows the buy-stop and next-session lines only for a
+quiet rest with QQQ above its 200-day.
+
 The fixed ATR brackets (+2/−1 hit 38%, bracket R small) show what the harness's races can't: the edge isn't
 in the first 20 sessions' path, it's in the few trades held for months (winners' median hold 52 sessions,
 outcomes doc). A target would cut it off.
 
 ## What changed in the app (this PR)
 
-- The rested-leg card's triggered line adds one fact: a buy-stop over that day's high tested worse
-  (+4.6R vs +6.5R), and how the day after split the results.
+- The rested-leg card adds two facts, only for a quiet rest with QQQ above its 200-day: a buy-stop over the
+  trigger day's high tested worse (about a quarter less R), and how the next session split the results.
 - Lab tab: a new section "Stockbee v2 and the metrics harness" with § A, § B and § F.
 - Nothing from § D or § E: neither found something to show.
 
