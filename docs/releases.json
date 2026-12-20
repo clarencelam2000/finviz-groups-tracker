@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.20.10",
+  "current": "2026.12.20.11",
   "releases": [
+    {
+      "version": "2026.12.20.11",
+      "date": "2026-12-20",
+      "title": "Rested legs: how to enter, and the metrics harness",
+      "tag": "feature",
+      "tab": "lab",
+      "notes": [
+        "Picks: a rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
+        "Picks: a triggered rested leg says how the next session split the results, and why selling early still tested worse",
+        "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style"
+      ]
+    },
     {
       "version": "2026.12.20.10",
       "date": "2026-12-20",
@@ -13,7 +25,7 @@
         "Charts on a live setup shade the run and the rest, tint the quiet volume and draw the trigger and 50-day exit lines",
         "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
         "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
-        "Picks: a rested leg's open row adds how the next session and a buy-stop entry tested; Lab → Stockbee v2 and the metrics harness"
+        "Lookup: a stock with a live rested leg shows the same card, prices and history under its chart"
       ]
     },
     {
