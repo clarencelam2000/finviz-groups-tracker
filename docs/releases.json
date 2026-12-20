@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.20",
+  "current": "2026.12.20.1",
   "releases": [
+    {
+      "version": "2026.12.20.1",
+      "date": "2026-12-20",
+      "title": "Clearer RS line under every chart",
+      "tag": "improvement",
+      "tab": "lookup",
+      "notes": [
+        "Lookup: RS strip under charts is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
+        "Lookup: RS caption and tap read show days above/below the 21EMA; bigger benchmark button; dot marks the latest value"
+      ]
+    },
     {
       "version": "2026.12.20",
       "date": "2026-12-20",
