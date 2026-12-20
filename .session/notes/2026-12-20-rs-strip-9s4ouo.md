@@ -1,6 +1,6 @@
 ## 2026-12-20 — RS strip polish under price charts (RS-STRIP)
 
-Status: PR open; safe to close once merged.
+Status: PR #621 merged (review comment posted, 2 fixes). Follow-up PR: group-detail RS panel + scrub dot.
 
 Landed (one shared renderer `rsPanelHtml`, so every chart surface — Lookup, card charts, chart flipper, group ETF — gets it):
 - Strip 28 → 52 px (`RS_STRIP_PX`), line 1.5 px.
@@ -12,3 +12,5 @@ Landed (one shared renderer `rsPanelHtml`, so every chart surface — Lookup, ca
 
 Next ideas (SPRINT RS-STRIP-NEXT): RS strip on group detail charts; scrub dot on the RS line; RS-line range pills tied to price range already (no change needed).
 Cloud note: python Playwright needed `ln -s chromium_headless_shell-1243 chromium_headless_shell-1260` in /opt/pw-browsers.
+
+Follow-up (same day): Themes group detail gets an RS line vs SPY panel (basket idx ÷ SPY bars from the worker, 21EMA shading + held crosses, read line); price chart scrub shows a dot on the RS line. Tests in test_pwa_group_detail.py.

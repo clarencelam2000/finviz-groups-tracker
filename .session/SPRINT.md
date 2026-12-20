@@ -10,7 +10,7 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
-- [ ] **RS-STRIP-NEXT** (2026-12-20): RS strip follow-ups — draw the same strip on Themes group-detail charts; a scrub dot on the RS line at the cursor. Base shipped in RS-STRIP.
+- [x] **RS-STRIP-NEXT** (done 2026-12-20, group RS panel + scrub dot) (2026-12-20): RS strip follow-ups — draw the same strip on Themes group-detail charts; a scrub dot on the RS line at the cursor. Base shipped in RS-STRIP.
 - **POS-TOOK-TODAY** (owner yes 2026-12-19, ✅ v1 built: Today strip; Morning-tab copy not added yet) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
 - **POS-PASTE-FILL** (✅ v1 text paste built 2026-12-19; screenshot OCR not built — iOS Live Text copy covers it; owner yes 2026-12-19, "refine onto it"; Fidelity samples received 2026-12-19: Activity detail = Symbol / Shares / Price / Date rows, list = "YOU BOUGHT … (LFST)", preview = "Buy 59 shares of APG") — idea #2: paste a broker fill ("Bought 50 NVDA @ 120.15") or screenshot → ticker/qty/price parsed → confirm. Needs one real broker fill sample from the owner.
 - **POS-UNDO-OFFLINE** (owner yes 2026-12-19; Undo half ✅ done 2026-12-19, offline queue open) — idea #3: 10-second Undo after log/close; logs made offline queue on the phone and sync later.
