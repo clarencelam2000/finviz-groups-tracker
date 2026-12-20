@@ -957,3 +957,5 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
 - [x] T9: `ensure_deltas_csv` path tests added (TestEnsureDeltasCsv)
 
 - **POS-CLEAN-2** done 2026-12-19.
+
+- CHART-POLISH-NEXT: price chart polish follow-ups (taller phone plot, y-axis crosshair price, shorter gap text in scrub read). See .session/notes/2026-12-20-chart-steady-c8hoh4.md
