@@ -10315,7 +10315,7 @@
       const ch = rsLineChange(m.rs, i);
       const mark = m.rsLead && m.rsLead[i] ? ' <span class="text-blue-300">RS high before price</span>' : (m.rsNh && m.rsNh[i] ? ' <span class="text-teal-300">RS high</span>' : '');
       const st = m.rsEma ? rsEmaStreak(m.rs, m.rsEma, i) : null;
-      const xs = m.rsEma ? rsEmaCrosses(m.rs, m.rsEma).find(c => c.i === i) : null;
+      const xs = m.rsEma ? rsEmaCrossesHeld(m.rs, m.rsEma).find(c => c.i === i) : null;
       const emaMark = xs ? ` <span class="pc-rs-read-x ${xs.up ? 'text-teal-300' : 'text-rose-300'}">RS ${xs.up ? '▲ crossed above' : '▼ crossed below'} ${RS_LINE_EMA}EMA</span>`
         : (st ? ` <span class="pc-rs-read-x text-slate-500">RS ${st.above ? 'above' : 'below'} ${RS_LINE_EMA}EMA ${st.n}d</span>` : '');
       if (ch === null && !mark) return emaMark;
@@ -10445,7 +10445,7 @@
       const eL = ema[L], vL = rs[L];
       const stk = rsEmaStreak(rs, ema, L);
       const emaTxt = eL === null || eL === undefined || vL === null ? ''
-        : ` · <span class="pc-rs-ema ${vL >= eL ? 'text-teal-300' : 'text-slate-400'}">${vL >= eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA${stk ? ` ${stk.n}d` : ''}</span>`;
+        : ` · <span class="pc-rs-ema ${vL > eL ? 'text-teal-300' : 'text-slate-400'}">${vL > eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA${stk ? ` ${stk.n}d` : ''}</span>`;
       // Caption on its own line above the strip (overlaid, it covered the newest dots).
       return `<div class="pc-rs mt-0.5">
           <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
