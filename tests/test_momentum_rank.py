@@ -52,3 +52,27 @@ def test_ev_shape():
     y = np.array([2018] * 20 + [2023] * 20)
     e = ev(r, y)
     assert e["n"] == 40 and np.isclose(e["exp"], 2.625) and e["ge10"] == 25.0 and e["yrs_pos"] == "2/2"
+
+
+def test_triage_features_flag_and_event_gap():
+    """One +80% gap day then a flat week: the gap makes most of the 40-day move (spike40 near 1),
+    sessions since the 10-day high count the flat days, and leg40 sees the gap."""
+    import numpy as np
+    import pandas as pd
+
+    from analyze_momentum_rank_triage import features
+    n = 80
+    idx = pd.bdate_range("2025-01-01", periods=n)
+    c = np.r_[np.linspace(10, 10.4, 70), [18.0], np.full(9, 18.0)]
+    C = pd.DataFrame({"X": c}, index=idx)
+    H, L, O = C * 1.01, C * 0.99, C.shift(1).fillna(C)
+    O.iloc[70] = 17.5
+    H.iloc[71:] = 18.1          # flat flag under the gap day's high
+    H.iloc[70] = 18.5
+    V = pd.DataFrame({"X": np.full(n, 1e6)}, index=idx)
+    A = (H - L).rolling(14, min_periods=1).mean()
+    f = features(O, H, L, C, V, A)
+    assert f["spike40"]["X"].iloc[-1] > 0.9
+    assert f["since_hi10"]["X"].iloc[-1] == 9.0
+    assert f["leg40"]["X"].iloc[-1] > 1.7
+    assert abs(f["flag_depth"]["X"].iloc[-1] - (18.0 / 18.5 - 1)) < 1e-9

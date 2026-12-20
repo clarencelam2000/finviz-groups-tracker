@@ -1,0 +1,766 @@
+trades 99,253  span 2018-01-31..2026-12-18
+== 1. Lists x entries x exits (any market) ==
+rs20 / U&R / s50                               n  6,332  +0.48R  win 12.2%  avgW 12.84  avgL -1.23  10R+ 3.7%  halves 0.62/0.38  yrs+ 5/9  tail_n 234 tail_dates 199 tail_syms 86  hold10R+ 73
+rs20 / U&R / e21                               n  6,332  +0.15R  win 17.4%  avgW 6.64  avgL -1.21  10R+ 3.3%  halves 0.26/0.08  yrs+ 5/9  tail_n 209 tail_dates 184 tail_syms 90  hold10R+ 40
+rs20 / U&R / e10                               n  6,332  +0.08R  win 22.8%  avgW 4.2  avgL -1.14  10R+ 2.4%  halves 0.12/0.04  yrs+ 3/9  tail_n 149 tail_dates 136 tail_syms 86  hold10R+ 21
+rs20 / flag BO, stop = flag low / s50          n  5,717  +0.23R  win 30.3%  avgW 2.65  avgL -0.82  10R+ 1.5%  halves 0.31/0.17  yrs+ 5/9  tail_n 87 tail_dates 79 tail_syms 25  hold10R+ 110
+rs20 / flag BO, stop <= 1 ATR / s50            n     37  +0.39R  win 32.4%  avgW 3.27  avgL -0.99  10R+ 0.0%  halves None/None  yrs+ 4/9  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+rs20 / flag BO / e10                           n  5,717  +0.04R  win 33.7%  avgW 1.14  avgL -0.53  10R+ 0.2%  halves 0.08/0.0  yrs+ 4/9  tail_n 11 tail_dates 11 tail_syms 6  hold10R+ 32
+   flag BO stop ATR median 2.25, % of price 11.9
+stack / U&R / s50                              n  1,515  +1.18R  win 13.7%  avgW 16.54  avgL -1.25  10R+ 4.7%  halves 1.31/1.07  yrs+ 4/9  tail_n 71 tail_dates 67 tail_syms 36  hold10R+ 78
+stack / U&R / e21                              n  1,515  +0.27R  win 17.7%  avgW 7.26  avgL -1.24  10R+ 3.9%  halves 0.34/0.21  yrs+ 4/9  tail_n 59 tail_dates 57 tail_syms 35  hold10R+ 35
+stack / U&R / e10                              n  1,515  +0.30R  win 22.9%  avgW 5.26  avgL -1.17  10R+ 3.1%  halves 0.26/0.33  yrs+ 6/9  tail_n 47 tail_dates 46 tail_syms 28  hold10R+ 21
+stack / flag BO, stop = flag low / s50         n  1,584  +0.37R  win 33.3%  avgW 2.71  avgL -0.8  10R+ 1.9%  halves 0.39/0.35  yrs+ 5/9  tail_n 30 tail_dates 29 tail_syms 11  hold10R+ 111
+stack / flag BO, stop <= 1 ATR / s50           n     17  +0.27R  win 29.4%  avgW 3.38  avgL -1.02  10R+ 0.0%  halves None/None  yrs+ 3/8  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+stack / flag BO / e10                          n  1,584  +0.09R  win 35.2%  avgW 1.14  avgL -0.49  10R+ 0.2%  halves 0.1/0.08  yrs+ 6/9  tail_n 3 tail_dates 3 tail_syms 2  hold10R+ 30
+   flag BO stop ATR median 2.33, % of price 15.1
+sb20u / U&R / s50                              n  8,507  +0.07R  win 11.6%  avgW 10.2  avgL -1.26  10R+ 3.7%  halves 0.29/-0.1  yrs+ 4/9  tail_n 311 tail_dates 256 tail_syms 205  hold10R+ 71
+sb20u / U&R / e21                              n  8,507  +0.03R  win 15.9%  avgW 6.78  avgL -1.25  10R+ 3.2%  halves 0.12/-0.05  yrs+ 6/9  tail_n 274 tail_dates 229 tail_syms 194  hold10R+ 37
+sb20u / U&R / e10                              n  8,507  -0.01R  win 20.1%  avgW 4.75  avgL -1.21  10R+ 2.3%  halves 0.05/-0.05  yrs+ 3/9  tail_n 192 tail_dates 166 tail_syms 135  hold10R+ 21
+sb20u / flag BO, stop = flag low / s50         n 19,678  +0.14R  win 35.7%  avgW 1.75  avgL -0.75  10R+ 0.7%  halves 0.26/0.06  yrs+ 7/9  tail_n 129 tail_dates 123 tail_syms 44  hold10R+ 106
+sb20u / flag BO, stop <= 1 ATR / s50           n    105  -0.06R  win 36.2%  avgW 1.6  avgL -1.0  10R+ 0.0%  halves -0.1/-0.02  yrs+ 4/9  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+sb20u / flag BO / e10                          n 19,678  +0.03R  win 37.1%  avgW 0.85  avgL -0.45  10R+ 0.1%  halves 0.06/0.0  yrs+ 5/9  tail_n 13 tail_dates 13 tail_syms 7  hold10R+ 36
+   flag BO stop ATR median 3.28, % of price 14.9
+sb40u / U&R / s50                              n  9,815  +0.20R  win 11.6%  avgW 11.56  avgL -1.29  10R+ 3.9%  halves 0.34/0.08  yrs+ 5/9  tail_n 384 tail_dates 305 tail_syms 210  hold10R+ 68
+sb40u / U&R / e21                              n  9,815  +0.05R  win 16.1%  avgW 6.93  avgL -1.27  10R+ 3.3%  halves 0.11/-0.0  yrs+ 3/9  tail_n 327 tail_dates 270 tail_syms 195  hold10R+ 36
+sb40u / U&R / e10                              n  9,815  -0.02R  win 20.6%  avgW 4.55  avgL -1.21  10R+ 2.3%  halves 0.06/-0.08  yrs+ 2/9  tail_n 227 tail_dates 203 tail_syms 145  hold10R+ 21
+sb40u / flag BO, stop = flag low / s50         n 17,510  +0.15R  win 34.1%  avgW 1.99  avgL -0.81  10R+ 0.9%  halves 0.27/0.05  yrs+ 5/9  tail_n 152 tail_dates 147 tail_syms 39  hold10R+ 104
+sb40u / flag BO, stop <= 1 ATR / s50           n    148  -0.04R  win 34.5%  avgW 1.82  avgL -1.02  10R+ 0.0%  halves -0.01/-0.06  yrs+ 5/9  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+sb40u / flag BO / e10                          n 17,510  +0.02R  win 36.0%  avgW 0.91  avgL -0.48  10R+ 0.1%  halves 0.07/-0.02  yrs+ 6/9  tail_n 16 tail_dates 16 tail_syms 8  hold10R+ 29
+   flag BO stop ATR median 2.88, % of price 14.1
+sbp10u / U&R / s50                             n  6,221  +0.23R  win 12.3%  avgW 10.47  avgL -1.21  10R+ 3.6%  halves 0.36/0.12  yrs+ 6/9  tail_n 223 tail_dates 201 tail_syms 177  hold10R+ 71
+sbp10u / U&R / e21                             n  6,221  +0.09R  win 15.7%  avgW 7.11  avgL -1.21  10R+ 3.1%  halves 0.22/-0.01  yrs+ 6/9  tail_n 194 tail_dates 174 tail_syms 153  hold10R+ 36
+sbp10u / U&R / e10                             n  6,221  +0.08R  win 19.4%  avgW 5.34  avgL -1.18  10R+ 2.5%  halves 0.16/0.02  yrs+ 8/9  tail_n 156 tail_dates 138 tail_syms 127  hold10R+ 22
+sbp10u / flag BO, stop = flag low / s50        n 19,653  +0.23R  win 35.3%  avgW 1.81  avgL -0.64  10R+ 0.7%  halves 0.33/0.14  yrs+ 6/9  tail_n 142 tail_dates 126 tail_syms 40  hold10R+ 120
+sbp10u / flag BO, stop <= 1 ATR / s50          n      6  -0.35R  win 66.7%  avgW 0.92  avgL -2.88  10R+ 0.0%  halves None/None  yrs+ 1/3  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+sbp10u / flag BO / e10                         n 19,653  +0.03R  win 36.8%  avgW 0.76  avgL -0.4  10R+ 0.1%  halves 0.06/0.0  yrs+ 7/9  tail_n 19 tail_dates 19 tail_syms 8  hold10R+ 44
+   flag BO stop ATR median 3.97, % of price 21.2
+sbp40u / U&R / s50                             n  9,730  +0.53R  win 11.7%  avgW 13.7  avgL -1.22  10R+ 3.8%  halves 0.62/0.45  yrs+ 7/9  tail_n 370 tail_dates 309 tail_syms 192  hold10R+ 69
+sbp40u / U&R / e21                             n  9,730  +0.19R  win 15.7%  avgW 7.63  avgL -1.2  10R+ 3.4%  halves 0.34/0.07  yrs+ 6/9  tail_n 330 tail_dates 275 tail_syms 179  hold10R+ 37
+sbp40u / U&R / e10                             n  9,730  +0.09R  win 20.6%  avgW 4.81  avgL -1.14  10R+ 2.4%  halves 0.17/0.02  yrs+ 5/9  tail_n 233 tail_dates 208 tail_syms 140  hold10R+ 20
+sbp40u / flag BO, stop = flag low / s50        n 16,985  +0.31R  win 34.5%  avgW 2.37  avgL -0.78  10R+ 1.3%  halves 0.45/0.2  yrs+ 5/9  tail_n 214 tail_dates 189 tail_syms 47  hold10R+ 119
+sbp40u / flag BO, stop <= 1 ATR / s50          n    123  +0.16R  win 35.0%  avgW 2.47  avgL -1.08  10R+ 0.8%  halves 0.63/-0.29  yrs+ 5/9  tail_n 1 tail_dates 1 tail_syms 1  hold10R+ 79
+sbp40u / flag BO / e10                         n 16,985  +0.03R  win 35.6%  avgW 0.92  avgL -0.47  10R+ 0.2%  halves 0.08/-0.01  yrs+ 5/9  tail_n 28 tail_dates 27 tail_syms 11  hold10R+ 42
+   flag BO stop ATR median 3.05, % of price 18.4
+
+== 2. Feature bins (U&R, s50 exit) — rule 17 b ==
+
+-- rs20 --
+  big1_10 0.00086..0.0415                      n  1,267  +0.04R  win 11.4%  avgW 10.09  avgL -1.26  10R+ 3.0%  halves -0.37/0.55  yrs+ 5/9  tail_n 38 tail_dates 37 tail_syms 21  hold10R+ 73
+  big1_10 0.0415..0.0583                       n  1,267  +0.25R  win 11.4%  avgW 11.5  avgL -1.19  10R+ 3.2%  halves 0.2/0.29  yrs+ 4/9  tail_n 40 tail_dates 38 tail_syms 26  hold10R+ 71
+  big1_10 0.0583..0.0793                       n  1,264  -0.12R  win 12.1%  avgW 7.99  avgL -1.24  10R+ 2.5%  halves 0.25/-0.37  yrs+ 5/9  tail_n 31 tail_dates 30 tail_syms 24  hold10R+ 72
+  big1_10 0.0793..0.116                        n  1,268  +0.65R  win 11.4%  avgW 15.42  avgL -1.26  10R+ 4.0%  halves 1.07/0.37  yrs+ 4/9  tail_n 51 tail_dates 48 tail_syms 36  hold10R+ 68
+  big1_10 0.116..1.61                          n  1,266  +1.60R  win 14.7%  avgW 18.0  avgL -1.22  10R+ 5.8%  halves 2.74/1.03  yrs+ 7/9  tail_n 74 tail_dates 67 tail_syms 34  hold10R+ 85
+  spike_share 0.133..0.485                     n    924  +0.13R  win  9.8%  avgW 12.59  avgL -1.23  10R+ 3.4%  halves 0.24/0.05  yrs+ 5/9  tail_n 31 tail_dates 31 tail_syms 25  hold10R+ 83
+  spike_share 0.485..0.684                     n    924  +0.43R  win 12.3%  avgW 12.31  avgL -1.24  10R+ 4.1%  halves 0.47/0.4  yrs+ 5/9  tail_n 38 tail_dates 38 tail_syms 28  hold10R+ 64
+  spike_share 0.684..0.953                     n    923  +1.19R  win 13.9%  avgW 16.58  avgL -1.29  10R+ 5.2%  halves 1.08/1.26  yrs+ 5/9  tail_n 48 tail_dates 47 tail_syms 35  hold10R+ 74
+  spike_share 0.953..1.46                      n    923  +0.44R  win 11.9%  avgW 13.02  avgL -1.26  10R+ 3.5%  halves 0.83/0.16  yrs+ 4/9  tail_n 32 tail_dates 32 tail_syms 26  hold10R+ 74
+  spike_share 1.46..7.39                       n    924  +1.10R  win 14.3%  avgW 15.04  avgL -1.22  10R+ 4.4%  halves 1.68/0.74  yrs+ 5/9  tail_n 41 tail_dates 39 tail_syms 29  hold10R+ 78
+  spike40 0.117..0.278                         n  1,135  +0.98R  win 13.3%  avgW 15.44  avgL -1.23  10R+ 4.3%  halves 0.55/1.31  yrs+ 5/9  tail_n 49 tail_dates 49 tail_syms 26  hold10R+ 73
+  spike40 0.278..0.378                         n  1,135  +0.45R  win 11.5%  avgW 13.67  avgL -1.27  10R+ 3.4%  halves 1.12/-0.03  yrs+ 5/9  tail_n 39 tail_dates 38 tail_syms 30  hold10R+ 65
+  spike40 0.378..0.513                         n  1,134  +0.10R  win 10.3%  avgW 11.63  avgL -1.22  10R+ 2.4%  halves 0.48/-0.17  yrs+ 2/9  tail_n 27 tail_dates 26 tail_syms 18  hold10R+ 74
+  spike40 0.513..0.746                         n  1,134  +0.63R  win 12.3%  avgW 14.02  avgL -1.24  10R+ 4.5%  halves 0.33/0.86  yrs+ 6/9  tail_n 51 tail_dates 50 tail_syms 33  hold10R+ 80
+  spike40 0.746..7.57                          n  1,134  +0.26R  win 13.1%  avgW 9.91  avgL -1.19  10R+ 3.7%  halves 0.44/0.12  yrs+ 5/9  tail_n 42 tail_dates 39 tail_syms 29  hold10R+ 65
+  gap10 -0.001..0.0142                         n  1,267  +0.11R  win 11.4%  avgW 10.37  avgL -1.21  10R+ 2.5%  halves -0.3/0.67  yrs+ 4/9  tail_n 32 tail_dates 30 tail_syms 18  hold10R+ 74
+  gap10 0.0142..0.0219                         n  1,266  +0.21R  win 12.4%  avgW 9.93  avgL -1.17  10R+ 3.6%  halves -0.05/0.43  yrs+ 5/9  tail_n 46 tail_dates 45 tail_syms 30  hold10R+ 65
+  gap10 0.0219..0.0322                         n  1,267  -0.02R  win 10.8%  avgW 10.09  avgL -1.24  10R+ 3.3%  halves 0.35/-0.23  yrs+ 3/9  tail_n 42 tail_dates 42 tail_syms 29  hold10R+ 71
+  gap10 0.0322..0.0537                         n  1,265  +0.33R  win 12.5%  avgW 11.68  avgL -1.29  10R+ 2.9%  halves 0.52/0.2  yrs+ 3/9  tail_n 37 tail_dates 34 tail_syms 28  hold10R+ 80
+  gap10 0.0537..1.69                           n  1,267  +1.79R  win 14.0%  avgW 20.59  avgL -1.26  10R+ 6.1%  halves 3.45/0.91  yrs+ 6/9  tail_n 77 tail_dates 73 tail_syms 36  hold10R+ 84
+  ext10_atr -1.87..-0.105                      n  1,267  +0.56R  win 15.5%  avgW 9.95  avgL -1.16  10R+ 3.2%  halves 0.71/0.44  yrs+ 4/9  tail_n 41 tail_dates 36 tail_syms 29  hold10R+ 77
+  ext10_atr -0.105..0.183                      n  1,266  +0.35R  win 12.3%  avgW 11.54  avgL -1.23  10R+ 3.7%  halves 0.54/0.2  yrs+ 6/9  tail_n 47 tail_dates 47 tail_syms 33  hold10R+ 70
+  ext10_atr 0.183..0.462                       n  1,266  +0.62R  win 11.1%  avgW 15.15  avgL -1.2  10R+ 3.5%  halves 1.14/0.21  yrs+ 4/9  tail_n 45 tail_dates 40 tail_syms 33  hold10R+ 78
+  ext10_atr 0.462..0.803                       n  1,266  +0.80R  win 11.9%  avgW 16.16  avgL -1.29  10R+ 4.5%  halves 0.57/0.97  yrs+ 5/9  tail_n 57 tail_dates 53 tail_syms 39  hold10R+ 74
+  ext10_atr 0.803..3.07                        n  1,267  +0.10R  win 10.2%  avgW 12.38  avgL -1.29  10R+ 3.5%  halves 0.09/0.11  yrs+ 5/9  tail_n 44 tail_dates 43 tail_syms 38  hold10R+ 64
+  up10 0.199..0.5                              n  2,963  +0.41R  win 12.6%  avgW 11.68  avgL -1.22  10R+ 3.6%  halves 0.5/0.34  yrs+ 5/9  tail_n 108 tail_dates 100 tail_syms 64  hold10R+ 70
+  up10 0.5..0.6                                n  1,893  +0.83R  win 12.2%  avgW 15.74  avgL -1.23  10R+ 4.0%  halves 1.21/0.54  yrs+ 5/9  tail_n 76 tail_dates 68 tail_syms 43  hold10R+ 69
+  up10 0.6..0.7                                n  1,055  +0.20R  win 11.8%  avgW 10.99  avgL -1.25  10R+ 3.1%  halves -0.09/0.44  yrs+ 5/9  tail_n 33 tail_dates 32 tail_syms 27  hold10R+ 87
+  up10 0.7..0.9                                n    421  +0.14R  win 10.5%  avgW 12.74  avgL -1.33  10R+ 4.0%  halves 0.54/-0.15  yrs+ 3/9  tail_n 17 tail_dates 16 tail_syms 11  hold10R+ 80
+  er40 -0.001..0.104                           n  1,266  +0.31R  win 12.6%  avgW 10.85  avgL -1.21  10R+ 3.6%  halves 0.52/0.16  yrs+ 4/9  tail_n 46 tail_dates 43 tail_syms 31  hold10R+ 76
+  er40 0.104..0.177                            n  1,267  +0.33R  win 12.4%  avgW 11.61  avgL -1.26  10R+ 3.2%  halves 0.47/0.23  yrs+ 5/9  tail_n 41 tail_dates 39 tail_syms 31  hold10R+ 74
+  er40 0.177..0.239                            n  1,266  +0.10R  win 10.2%  avgW 11.85  avgL -1.23  10R+ 3.3%  halves 0.0/0.18  yrs+ 4/9  tail_n 42 tail_dates 42 tail_syms 35  hold10R+ 65
+  er40 0.239..0.309                            n  1,267  +0.27R  win 12.3%  avgW 11.0  avgL -1.24  10R+ 3.1%  halves 0.78/-0.1  yrs+ 3/9  tail_n 39 tail_dates 38 tail_syms 28  hold10R+ 68
+  er40 0.309..0.632                            n  1,266  +1.40R  win 13.5%  avgW 18.25  avgL -1.23  10R+ 5.2%  halves 1.4/1.4  yrs+ 5/9  tail_n 66 tail_dates 63 tail_syms 29  hold10R+ 83
+  r2_40 -0.001..0.224                          n  1,266  +0.14R  win 11.8%  avgW 10.42  avgL -1.24  10R+ 3.5%  halves 0.24/0.06  yrs+ 5/9  tail_n 44 tail_dates 41 tail_syms 31  hold10R+ 75
+  r2_40 0.224..0.518                           n  1,267  +0.58R  win 12.7%  avgW 12.84  avgL -1.2  10R+ 4.3%  halves 0.73/0.48  yrs+ 5/9  tail_n 54 tail_dates 49 tail_syms 38  hold10R+ 65
+  r2_40 0.518..0.697                           n  1,265  +0.56R  win 10.8%  avgW 15.7  avgL -1.27  10R+ 3.9%  halves 0.63/0.5  yrs+ 5/9  tail_n 49 tail_dates 47 tail_syms 29  hold10R+ 75
+  r2_40 0.697..0.827                           n  1,267  +0.55R  win 12.1%  avgW 13.5  avgL -1.23  10R+ 3.1%  halves 0.76/0.38  yrs+ 4/9  tail_n 39 tail_dates 38 tail_syms 25  hold10R+ 77
+  r2_40 0.827..0.978                           n  1,267  +0.59R  win 13.7%  avgW 12.09  avgL -1.23  10R+ 3.8%  halves 0.74/0.47  yrs+ 4/9  tail_n 48 tail_dates 46 tail_syms 26  hold10R+ 72
+  dn40 -0.001..1                               n  5,658  +0.50R  win 12.1%  avgW 13.05  avgL -1.23  10R+ 3.8%  halves 0.66/0.38  yrs+ 5/9  tail_n 213 tail_dates 184 tail_syms 81  hold10R+ 74
+  dn40 1..5                                    n    674  +0.35R  win 12.9%  avgW 11.15  avgL -1.25  10R+ 3.1%  halves 0.33/0.38  yrs+ 3/9  tail_n 21 tail_dates 20 tail_syms 13  hold10R+ 68
+  atr_ratio 0.399..0.892                       n  1,267  +0.63R  win 12.2%  avgW 14.19  avgL -1.24  10R+ 4.7%  halves 1.19/0.08  yrs+ 5/9  tail_n 59 tail_dates 53 tail_syms 34  hold10R+ 75
+  atr_ratio 0.892..1.03                        n  1,267  +0.41R  win 12.5%  avgW 11.67  avgL -1.21  10R+ 3.5%  halves 0.52/0.31  yrs+ 5/9  tail_n 45 tail_dates 44 tail_syms 31  hold10R+ 72
+  atr_ratio 1.03..1.19                         n  1,264  -0.05R  win 10.5%  avgW 10.03  avgL -1.23  10R+ 2.2%  halves -0.35/0.17  yrs+ 3/9  tail_n 28 tail_dates 28 tail_syms 21  hold10R+ 66
+  atr_ratio 1.19..1.43                         n  1,267  +0.70R  win 12.0%  avgW 14.84  avgL -1.23  10R+ 3.7%  halves 0.64/0.74  yrs+ 5/9  tail_n 47 tail_dates 44 tail_syms 28  hold10R+ 74
+  atr_ratio 1.43..4.63                         n  1,267  +0.72R  win 13.8%  avgW 13.1  avgL -1.26  10R+ 4.3%  halves 1.01/0.53  yrs+ 4/9  tail_n 55 tail_dates 50 tail_syms 34  hold10R+ 79
+  range5 0.00693..0.0811                       n  1,267  +0.41R  win 11.8%  avgW 12.71  avgL -1.23  10R+ 3.9%  halves -0.19/1.16  yrs+ 6/9  tail_n 49 tail_dates 48 tail_syms 26  hold10R+ 77
+  range5 0.0811..0.108                         n  1,266  +0.00R  win 10.7%  avgW 10.46  avgL -1.25  10R+ 2.8%  halves 0.12/-0.1  yrs+ 4/9  tail_n 35 tail_dates 32 tail_syms 28  hold10R+ 71
+  range5 0.108..0.138                          n  1,265  +0.17R  win 12.8%  avgW 9.69  avgL -1.23  10R+ 3.2%  halves 0.34/0.03  yrs+ 5/9  tail_n 40 tail_dates 38 tail_syms 32  hold10R+ 72
+  range5 0.138..0.186                          n  1,267  +0.54R  win 11.8%  avgW 13.89  avgL -1.25  10R+ 3.8%  halves 1.07/0.23  yrs+ 4/9  tail_n 48 tail_dates 43 tail_syms 32  hold10R+ 64
+  range5 0.186..0.804                          n  1,267  +1.30R  win 14.0%  avgW 16.75  avgL -1.21  10R+ 4.9%  halves 2.57/0.68  yrs+ 6/9  tail_n 62 tail_dates 58 tail_syms 31  hold10R+ 78
+  tight5 0.266..1.67                           n  1,267  +0.60R  win 12.5%  avgW 13.57  avgL -1.26  10R+ 4.2%  halves 0.64/0.57  yrs+ 5/9  tail_n 53 tail_dates 48 tail_syms 38  hold10R+ 83
+  tight5 1.67..1.98                            n  1,267  +0.33R  win 12.2%  avgW 11.15  avgL -1.17  10R+ 3.3%  halves 0.03/0.56  yrs+ 4/9  tail_n 42 tail_dates 40 tail_syms 28  hold10R+ 71
+  tight5 1.98..2.31                            n  1,264  +0.92R  win 12.3%  avgW 16.33  avgL -1.25  10R+ 4.0%  halves 1.4/0.55  yrs+ 5/9  tail_n 51 tail_dates 50 tail_syms 36  hold10R+ 75
+  tight5 2.31..2.76                            n  1,267  +0.21R  win 11.3%  avgW 11.51  avgL -1.23  10R+ 3.2%  halves 0.5/0.0  yrs+ 3/9  tail_n 40 tail_dates 40 tail_syms 30  hold10R+ 74
+  tight5 2.76..6.2                             n  1,267  +0.35R  win 12.7%  avgW 11.52  avgL -1.27  10R+ 3.8%  halves 0.5/0.25  yrs+ 5/9  tail_n 48 tail_dates 45 tail_syms 34  hold10R+ 63
+  off_hi20 -0.41..-0.113                       n  1,267  +1.07R  win 15.2%  avgW 13.83  avgL -1.21  10R+ 4.6%  halves 2.71/0.21  yrs+ 5/9  tail_n 58 tail_dates 53 tail_syms 28  hold10R+ 77
+  off_hi20 -0.113..-0.0778                     n  1,267  +0.69R  win 11.5%  avgW 15.26  avgL -1.21  10R+ 3.5%  halves 0.78/0.61  yrs+ 4/9  tail_n 44 tail_dates 41 tail_syms 31  hold10R+ 65
+  off_hi20 -0.0778..-0.0554                    n  1,266  +0.42R  win 13.5%  avgW 10.94  avgL -1.23  10R+ 3.6%  halves 0.04/0.73  yrs+ 4/9  tail_n 46 tail_dates 45 tail_syms 31  hold10R+ 78
+  off_hi20 -0.0554..-0.0335                    n  1,266  +0.08R  win 10.8%  avgW 11.05  avgL -1.25  10R+ 3.0%  halves -0.03/0.17  yrs+ 4/9  tail_n 38 tail_dates 38 tail_syms 30  hold10R+ 71
+  off_hi20 -0.0335..0                          n  1,266  +0.17R  win 10.0%  avgW 13.04  avgL -1.27  10R+ 3.8%  halves 0.11/0.21  yrs+ 5/9  tail_n 48 tail_dates 46 tail_syms 35  hold10R+ 71
+  vol_dry 0.0868..0.731                        n  1,267  +0.74R  win 12.7%  avgW 14.16  avgL -1.22  10R+ 4.5%  halves 1.33/0.22  yrs+ 4/9  tail_n 57 tail_dates 54 tail_syms 31  hold10R+ 71
+  vol_dry 0.731..0.877                         n  1,267  +0.27R  win 11.5%  avgW 11.81  avgL -1.24  10R+ 3.4%  halves 0.06/0.4  yrs+ 5/9  tail_n 43 tail_dates 43 tail_syms 32  hold10R+ 70
+  vol_dry 0.877..1.03                          n  1,266  +0.26R  win 11.1%  avgW 11.95  avgL -1.21  10R+ 3.1%  halves -0.12/0.51  yrs+ 4/9  tail_n 39 tail_dates 37 tail_syms 32  hold10R+ 68
+  vol_dry 1.03..1.27                           n  1,266  +0.63R  win 13.7%  avgW 12.45  avgL -1.24  10R+ 3.6%  halves 0.66/0.6  yrs+ 5/9  tail_n 46 tail_dates 45 tail_syms 35  hold10R+ 77
+  vol_dry 1.27..7.75                           n  1,266  +0.53R  win 12.0%  avgW 13.7  avgL -1.27  10R+ 3.9%  halves 1.0/0.12  yrs+ 5/9  tail_n 49 tail_dates 47 tail_syms 30  hold10R+ 86
+  leg40 1.02..1.32                             n  1,267  +0.23R  win 11.5%  avgW 11.37  avgL -1.23  10R+ 3.2%  halves -0.54/1.08  yrs+ 3/9  tail_n 41 tail_dates 37 tail_syms 24  hold10R+ 76
+  leg40 1.32..1.43                             n  1,267  -0.04R  win 11.2%  avgW 9.8  avgL -1.28  10R+ 2.7%  halves -0.19/0.1  yrs+ 4/9  tail_n 34 tail_dates 34 tail_syms 22  hold10R+ 69
+  leg40 1.43..1.57                             n  1,266  -0.22R  win 10.3%  avgW 8.53  avgL -1.22  10R+ 2.5%  halves -0.12/-0.29  yrs+ 4/9  tail_n 32 tail_dates 31 tail_syms 23  hold10R+ 72
+  leg40 1.57..1.88                             n  1,265  +0.25R  win 13.3%  avgW 10.01  avgL -1.24  10R+ 3.3%  halves 1.0/-0.22  yrs+ 4/9  tail_n 42 tail_dates 39 tail_syms 23  hold10R+ 66
+  leg40 1.88..40.4                             n  1,267  +2.20R  win 14.8%  avgW 21.82  avgL -1.2  10R+ 6.7%  halves 4.3/1.21  yrs+ 6/9  tail_n 85 tail_dates 78 tail_syms 33  hold10R+ 74
+  since_hi10 -0.001..2                         n  3,441  +0.16R  win 10.6%  avgW 12.07  avgL -1.25  10R+ 3.3%  halves 0.32/0.05  yrs+ 5/9  tail_n 114 tail_dates 104 tail_syms 62  hold10R+ 74
+  since_hi10 2..3                              n    833  +0.64R  win 14.5%  avgW 11.49  avgL -1.21  10R+ 3.8%  halves 1.27/0.16  yrs+ 4/9  tail_n 32 tail_dates 32 tail_syms 28  hold10R+ 69
+  since_hi10 3..5                              n    976  +1.08R  win 14.8%  avgW 14.39  avgL -1.22  10R+ 4.8%  halves 0.99/1.15  yrs+ 5/9  tail_n 47 tail_dates 45 tail_syms 35  hold10R+ 71
+  since_hi10 5..9                              n  1,082  +0.84R  win 13.2%  avgW 14.37  avgL -1.22  10R+ 3.8%  halves 0.69/0.97  yrs+ 5/9  tail_n 41 tail_dates 37 tail_syms 27  hold10R+ 78
+  flag_atr 0.234..1.17                         n  1,267  +0.02R  win 10.2%  avgW 11.44  avgL -1.27  10R+ 3.4%  halves 0.14/-0.07  yrs+ 5/9  tail_n 43 tail_dates 41 tail_syms 32  hold10R+ 77
+  flag_atr 1.17..1.62                          n  1,266  +0.36R  win 10.6%  avgW 13.89  avgL -1.24  10R+ 3.6%  halves 0.48/0.27  yrs+ 4/9  tail_n 46 tail_dates 45 tail_syms 34  hold10R+ 78
+  flag_atr 1.62..2.01                          n  1,265  +0.25R  win 12.3%  avgW 10.47  avgL -1.19  10R+ 3.3%  halves 0.12/0.34  yrs+ 3/9  tail_n 42 tail_dates 42 tail_syms 30  hold10R+ 65
+  flag_atr 2.01..2.49                          n  1,267  +0.81R  win 12.9%  avgW 14.59  avgL -1.24  10R+ 4.0%  halves 0.99/0.67  yrs+ 5/9  tail_n 50 tail_dates 47 tail_syms 32  hold10R+ 76
+  flag_atr 2.49..5.25                          n  1,267  +0.97R  win 15.0%  avgW 13.48  avgL -1.23  10R+ 4.2%  halves 1.26/0.72  yrs+ 6/9  tail_n 53 tail_dates 48 tail_syms 29  hold10R+ 72
+  flag_depth -0.356..-0.104                    n  1,267  +1.33R  win 15.7%  avgW 15.04  avgL -1.22  10R+ 5.0%  halves 3.06/0.4  yrs+ 6/9  tail_n 64 tail_dates 57 tail_syms 32  hold10R+ 76
+  flag_depth -0.104..-0.0703                   n  1,267  +0.59R  win 12.8%  avgW 12.73  avgL -1.19  10R+ 3.5%  halves 0.85/0.39  yrs+ 4/9  tail_n 45 tail_dates 42 tail_syms 30  hold10R+ 73
+  flag_depth -0.0703..-0.0491                  n  1,266  +0.17R  win 12.6%  avgW 9.96  avgL -1.23  10R+ 3.2%  halves -0.2/0.44  yrs+ 4/9  tail_n 40 tail_dates 38 tail_syms 30  hold10R+ 71
+  flag_depth -0.0491..-0.0286                  n  1,265  +0.41R  win 10.5%  avgW 14.51  avgL -1.24  10R+ 3.6%  halves 0.11/0.69  yrs+ 4/9  tail_n 46 tail_dates 43 tail_syms 33  hold10R+ 74
+  flag_depth -0.0286..0                        n  1,267  -0.09R  win  9.5%  avgW 11.29  avgL -1.28  10R+ 3.1%  halves -0.16/-0.03  yrs+ 4/9  tail_n 39 tail_dates 37 tail_syms 30  hold10R+ 71
+
+-- stack --
+  big1_10 0.0132..0.0587                       n    304  +0.01R  win 12.2%  avgW 9.02  avgL -1.23  10R+ 3.3%  halves -0.24/0.31  yrs+ 5/9  tail_n 10 tail_dates 10 tail_syms 7  hold10R+ 70
+  big1_10 0.0587..0.0833                       n    303  -0.49R  win 10.2%  avgW 6.32  avgL -1.27  10R+ 1.6%  halves -0.4/-0.57  yrs+ 2/9  tail_n 5 tail_dates 5 tail_syms 5  hold10R+ 74
+  big1_10 0.0833..0.119                        n    303  +1.88R  win 17.2%  avgW 17.15  avgL -1.29  10R+ 5.6%  halves 1.95/1.81  yrs+ 6/9  tail_n 17 tail_dates 17 tail_syms 12  hold10R+ 68
+  big1_10 0.119..0.18                          n    302  +2.41R  win 12.6%  avgW 28.03  avgL -1.28  10R+ 6.0%  halves 1.52/3.0  yrs+ 4/9  tail_n 18 tail_dates 17 tail_syms 12  hold10R+ 100
+  big1_10 0.18..1.61                           n    303  +2.11R  win 16.2%  avgW 19.12  avgL -1.17  10R+ 6.9%  halves 4.37/0.53  yrs+ 5/9  tail_n 21 tail_dates 20 tail_syms 11  hold10R+ 84
+  spike_share 0.133..0.459                     n    251  +1.00R  win 13.1%  avgW 16.04  avgL -1.27  10R+ 4.8%  halves 1.72/0.46  yrs+ 4/9  tail_n 12 tail_dates 12 tail_syms 11  hold10R+ 97
+  spike_share 0.459..0.66                      n    251  -0.01R  win 11.6%  avgW 9.15  avgL -1.21  10R+ 4.0%  halves 0.2/-0.19  yrs+ 3/9  tail_n 10 tail_dates 10 tail_syms 9  hold10R+ 61
+  spike_share 0.66..0.898                      n    250  +1.75R  win 14.4%  avgW 19.52  avgL -1.24  10R+ 6.4%  halves 0.16/3.37  yrs+ 3/9  tail_n 16 tail_dates 15 tail_syms 11  hold10R+ 80
+  spike_share 0.898..1.39                      n    251  +2.28R  win 15.5%  avgW 21.97  avgL -1.34  10R+ 6.0%  halves 4.49/0.35  yrs+ 5/9  tail_n 15 tail_dates 15 tail_syms 12  hold10R+ 84
+  spike_share 1.39..7.39                       n    251  +2.12R  win 16.3%  avgW 19.07  avgL -1.19  10R+ 5.2%  halves 1.59/2.59  yrs+ 4/9  tail_n 13 tail_dates 13 tail_syms 11  hold10R+ 69
+  spike40 0.125..0.247                         n    298  +2.59R  win 16.4%  avgW 22.01  avgL -1.23  10R+ 5.0%  halves 1.2/3.63  yrs+ 5/9  tail_n 15 tail_dates 15 tail_syms 8  hold10R+ 109
+  spike40 0.247..0.334                         n    297  +0.59R  win 13.1%  avgW 12.78  avgL -1.25  10R+ 4.7%  halves 0.69/0.53  yrs+ 4/9  tail_n 14 tail_dates 14 tail_syms 14  hold10R+ 70
+  spike40 0.334..0.46                          n    298  +1.58R  win 12.4%  avgW 21.5  avgL -1.24  10R+ 4.4%  halves 3.05/0.25  yrs+ 5/9  tail_n 13 tail_dates 13 tail_syms 8  hold10R+ 78
+  spike40 0.46..0.704                          n    297  +0.52R  win 12.5%  avgW 13.12  avgL -1.28  10R+ 4.0%  halves 0.04/1.02  yrs+ 3/9  tail_n 12 tail_dates 12 tail_syms 7  hold10R+ 61
+  spike40 0.704..7.57                          n    298  +0.22R  win 13.8%  avgW 9.32  avgL -1.23  10R+ 5.0%  halves 0.57/-0.16  yrs+ 4/9  tail_n 15 tail_dates 14 tail_syms 11  hold10R+ 69
+  gap10 -0.001..0.0187                         n    303  +0.22R  win 14.5%  avgW 8.74  avgL -1.23  10R+ 3.3%  halves 0.21/0.24  yrs+ 6/9  tail_n 10 tail_dates 10 tail_syms 7  hold10R+ 68
+  gap10 0.0187..0.0307                         n    304  -0.33R  win 12.2%  avgW 6.08  avgL -1.22  10R+ 2.6%  halves -0.87/0.01  yrs+ 2/9  tail_n 8 tail_dates 8 tail_syms 6  hold10R+ 68
+  gap10 0.0307..0.049                          n    302  -0.14R  win 10.9%  avgW 9.43  avgL -1.32  10R+ 3.0%  halves 0.46/-0.77  yrs+ 2/9  tail_n 9 tail_dates 9 tail_syms 7  hold10R+ 60
+  gap10 0.049..0.089                           n    308  +3.02R  win 13.3%  avgW 30.78  avgL -1.24  10R+ 5.5%  halves 2.37/3.5  yrs+ 3/9  tail_n 17 tail_dates 15 tail_syms 11  hold10R+ 114
+  gap10 0.089..1.69                            n    298  +3.15R  win 17.4%  avgW 23.86  avgL -1.23  10R+ 9.1%  halves 4.54/2.0  yrs+ 6/9  tail_n 27 tail_dates 27 tail_syms 13  hold10R+ 79
+  ext10_atr -1.2..0.0511                       n    303  +1.38R  win 15.2%  avgW 15.84  avgL -1.21  10R+ 4.0%  halves 1.6/1.17  yrs+ 3/9  tail_n 12 tail_dates 12 tail_syms 9  hold10R+ 80
+  ext10_atr 0.0511..0.329                      n    303  +1.09R  win 14.5%  avgW 14.74  avgL -1.22  10R+ 6.3%  halves 1.71/0.49  yrs+ 5/9  tail_n 19 tail_dates 19 tail_syms 15  hold10R+ 80
+  ext10_atr 0.329..0.593                       n    303  +1.93R  win 16.2%  avgW 18.42  avgL -1.25  10R+ 6.6%  halves 2.0/1.88  yrs+ 4/9  tail_n 20 tail_dates 19 tail_syms 16  hold10R+ 62
+  ext10_atr 0.593..0.961                       n    303  +0.84R  win 10.6%  avgW 19.01  avgL -1.31  10R+ 3.3%  halves 0.75/0.9  yrs+ 4/9  tail_n 10 tail_dates 9 tail_syms 9  hold10R+ 90
+  ext10_atr 0.961..2.62                        n    303  +0.67R  win 11.9%  avgW 14.86  avgL -1.24  10R+ 3.3%  halves 0.46/0.86  yrs+ 4/9  tail_n 10 tail_dates 10 tail_syms 9  hold10R+ 69
+  up10 0.199..0.5                              n    634  +0.92R  win 14.5%  avgW 13.64  avgL -1.24  10R+ 4.9%  halves 0.58/1.2  yrs+ 4/9  tail_n 31 tail_dates 30 tail_syms 23  hold10R+ 69
+  up10 0.5..0.6                                n    465  +2.41R  win 14.4%  avgW 24.04  avgL -1.23  10R+ 6.0%  halves 3.3/1.62  yrs+ 5/9  tail_n 28 tail_dates 27 tail_syms 17  hold10R+ 79
+  up10 0.6..0.7                                n    282  +0.24R  win 12.1%  avgW 11.08  avgL -1.24  10R+ 3.5%  halves -0.04/0.5  yrs+ 4/9  tail_n 10 tail_dates 10 tail_syms 9  hold10R+ 90
+  up10 0.7..0.9                                n    134  +0.15R  win 10.4%  avgW 12.95  avgL -1.35  10R+ 1.5%  halves 0.55/-0.18  yrs+ 2/9  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 112
+  er40 -0.000192..0.179                        n    303  +0.56R  win 12.5%  avgW 13.17  avgL -1.25  10R+ 4.3%  halves 1.18/-0.29  yrs+ 4/9  tail_n 13 tail_dates 12 tail_syms 8  hold10R+ 69
+  er40 0.179..0.247                            n    303  +0.04R  win  9.9%  avgW 11.85  avgL -1.25  10R+ 3.3%  halves 0.22/-0.12  yrs+ 3/9  tail_n 10 tail_dates 10 tail_syms 9  hold10R+ 71
+  er40 0.247..0.303                            n    303  +0.70R  win 14.5%  avgW 12.57  avgL -1.32  10R+ 4.6%  halves 0.82/0.61  yrs+ 5/9  tail_n 14 tail_dates 14 tail_syms 12  hold10R+ 65
+  er40 0.303..0.359                            n    303  +2.92R  win 15.8%  avgW 24.68  avgL -1.18  10R+ 5.9%  halves 2.96/2.88  yrs+ 6/9  tail_n 18 tail_dates 18 tail_syms 12  hold10R+ 93
+  er40 0.359..0.576                            n    303  +1.70R  win 15.5%  avgW 17.65  avgL -1.23  10R+ 5.3%  halves 1.53/1.83  yrs+ 5/9  tail_n 16 tail_dates 16 tail_syms 10  hold10R+ 105
+  r2_40 -0.000891..0.453                       n    303  +0.73R  win 11.6%  avgW 15.8  avgL -1.23  10R+ 5.0%  halves 1.06/0.4  yrs+ 4/9  tail_n 15 tail_dates 15 tail_syms 11  hold10R+ 77
+  r2_40 0.453..0.669                           n    303  +0.59R  win 13.9%  avgW 12.1  avgL -1.26  10R+ 5.3%  halves 1.11/0.17  yrs+ 5/9  tail_n 16 tail_dates 15 tail_syms 11  hold10R+ 82
+  r2_40 0.669..0.793                           n    303  +0.29R  win 13.5%  avgW 10.6  avgL -1.33  10R+ 3.0%  halves 0.0/0.6  yrs+ 4/9  tail_n 9 tail_dates 9 tail_syms 8  hold10R+ 48
+  r2_40 0.793..0.876                           n    303  +4.30R  win 16.8%  avgW 31.42  avgL -1.19  10R+ 6.9%  halves 4.85/3.92  yrs+ 5/9  tail_n 21 tail_dates 21 tail_syms 11  hold10R+ 96
+  r2_40 0.876..0.972                           n    303  +0.00R  win 12.5%  avgW 8.55  avgL -1.22  10R+ 3.3%  halves 0.05/-0.04  yrs+ 5/9  tail_n 10 tail_dates 10 tail_syms 8  hold10R+ 66
+  dn40 -0.001..1                               n  1,323  +1.29R  win 13.9%  avgW 16.95  avgL -1.24  10R+ 4.9%  halves 1.49/1.12  yrs+ 5/9  tail_n 65 tail_dates 63 tail_syms 34  hold10R+ 79
+  dn40 1..4                                    n    192  +0.45R  win 12.0%  avgW 13.26  avgL -1.3  10R+ 3.1%  halves 0.3/0.63  yrs+ 3/9  tail_n 6 tail_dates 6 tail_syms 5  hold10R+ 56
+  atr_ratio 0.553..1.04                        n    303  +1.14R  win 15.2%  avgW 14.21  avgL -1.2  10R+ 5.3%  halves 1.7/0.39  yrs+ 5/9  tail_n 16 tail_dates 15 tail_syms 12  hold10R+ 64
+  atr_ratio 1.04..1.23                         n    303  +1.51R  win 11.6%  avgW 22.87  avgL -1.28  10R+ 4.0%  halves -0.66/3.35  yrs+ 3/9  tail_n 12 tail_dates 12 tail_syms 8  hold10R+ 76
+  atr_ratio 1.23..1.43                         n    303  +0.57R  win 13.9%  avgW 11.91  avgL -1.26  10R+ 4.6%  halves 1.41/-0.09  yrs+ 3/9  tail_n 14 tail_dates 14 tail_syms 12  hold10R+ 82
+  atr_ratio 1.43..1.74                         n    303  +0.56R  win 12.5%  avgW 13.19  avgL -1.25  10R+ 4.6%  halves 1.0/0.28  yrs+ 5/9  tail_n 14 tail_dates 14 tail_syms 11  hold10R+ 82
+  atr_ratio 1.74..4.63                         n    303  +2.14R  win 15.2%  avgW 21.03  avgL -1.24  10R+ 5.0%  halves 2.95/1.44  yrs+ 4/9  tail_n 15 tail_dates 15 tail_syms 9  hold10R+ 83
+  range5 0.0257..0.1                           n    303  +0.20R  win 13.2%  avgW 9.95  avgL -1.28  10R+ 3.0%  halves -0.09/0.6  yrs+ 4/9  tail_n 9 tail_dates 9 tail_syms 7  hold10R+ 69
+  range5 0.1..0.138                            n    303  +0.07R  win 12.2%  avgW 9.4  avgL -1.22  10R+ 3.3%  halves 0.2/-0.08  yrs+ 4/9  tail_n 10 tail_dates 10 tail_syms 10  hold10R+ 74
+  range5 0.138..0.181                          n    303  +1.02R  win 14.9%  avgW 14.45  avgL -1.33  10R+ 4.6%  halves 0.55/1.45  yrs+ 6/9  tail_n 14 tail_dates 13 tail_syms 12  hold10R+ 76
+  range5 0.181..0.248                          n    303  +1.36R  win 12.5%  avgW 19.66  avgL -1.27  10R+ 5.6%  halves 1.75/1.12  yrs+ 5/9  tail_n 17 tail_dates 17 tail_syms 14  hold10R+ 68
+  range5 0.248..0.804                          n    303  +3.27R  win 15.5%  avgW 27.24  avgL -1.13  10R+ 6.9%  halves 5.73/1.86  yrs+ 5/9  tail_n 21 tail_dates 20 tail_syms 10  hold10R+ 85
+  tight5 0.708..1.65                           n    303  +0.84R  win 15.5%  avgW 12.2  avgL -1.24  10R+ 4.6%  halves 0.38/1.32  yrs+ 4/9  tail_n 14 tail_dates 14 tail_syms 11  hold10R+ 78
+  tight5 1.65..1.99                            n    303  +1.12R  win 11.2%  avgW 19.29  avgL -1.18  10R+ 4.3%  halves 0.63/1.55  yrs+ 2/9  tail_n 13 tail_dates 13 tail_syms 11  hold10R+ 65
+  tight5 1.99..2.38                            n    303  +2.78R  win 13.5%  avgW 29.1  avgL -1.34  10R+ 6.6%  halves 3.69/1.92  yrs+ 4/9  tail_n 20 tail_dates 20 tail_syms 11  hold10R+ 81
+  tight5 2.38..2.9                             n    303  +0.56R  win 13.5%  avgW 12.22  avgL -1.26  10R+ 4.6%  halves 1.15/0.05  yrs+ 4/9  tail_n 14 tail_dates 14 tail_syms 11  hold10R+ 94
+  tight5 2.9..5.97                             n    303  +0.61R  win 14.5%  avgW 11.36  avgL -1.21  10R+ 3.3%  halves 0.58/0.64  yrs+ 4/9  tail_n 10 tail_dates 9 tail_syms 10  hold10R+ 66
+  off_hi20 -0.41..-0.142                       n    303  +2.15R  win 14.9%  avgW 21.25  avgL -1.18  10R+ 6.3%  halves 3.86/0.9  yrs+ 4/9  tail_n 19 tail_dates 18 tail_syms 10  hold10R+ 84
+  off_hi20 -0.142..-0.0955                     n    303  +1.97R  win 15.2%  avgW 20.11  avgL -1.28  10R+ 5.3%  halves 3.34/0.88  yrs+ 4/9  tail_n 16 tail_dates 16 tail_syms 12  hold10R+ 83
+  off_hi20 -0.0955..-0.0643                    n    303  +1.70R  win 15.2%  avgW 17.74  avgL -1.17  10R+ 6.3%  halves -0.27/3.73  yrs+ 6/9  tail_n 19 tail_dates 17 tail_syms 15  hold10R+ 65
+  off_hi20 -0.0643..-0.0398                    n    303  -0.05R  win 12.5%  avgW 8.79  avgL -1.32  10R+ 3.0%  halves -0.51/0.31  yrs+ 2/9  tail_n 9 tail_dates 9 tail_syms 8  hold10R+ 59
+  off_hi20 -0.0398..0                          n    303  +0.15R  win 10.6%  avgW 12.24  avgL -1.28  10R+ 2.6%  halves 0.59/-0.32  yrs+ 4/9  tail_n 8 tail_dates 8 tail_syms 8  hold10R+ 81
+  vol_dry 0.0868..0.841                        n    303  +2.02R  win 17.5%  avgW 17.16  avgL -1.19  10R+ 6.6%  halves 1.31/2.72  yrs+ 6/9  tail_n 20 tail_dates 20 tail_syms 13  hold10R+ 59
+  vol_dry 0.841..1.02                          n    303  +0.54R  win 10.6%  avgW 15.82  avgL -1.26  10R+ 3.3%  halves -0.02/0.9  yrs+ 3/9  tail_n 10 tail_dates 9 tail_syms 9  hold10R+ 89
+  vol_dry 1.02..1.22                           n    303  +1.72R  win 15.8%  avgW 17.42  avgL -1.24  10R+ 5.3%  halves 1.79/1.66  yrs+ 4/9  tail_n 16 tail_dates 16 tail_syms 14  hold10R+ 81
+  vol_dry 1.22..1.59                           n    303  +0.64R  win 10.6%  avgW 17.0  avgL -1.29  10R+ 3.6%  halves 2.11/-0.52  yrs+ 3/9  tail_n 11 tail_dates 11 tail_syms 10  hold10R+ 84
+  vol_dry 1.59..7.75                           n    303  +0.99R  win 13.9%  avgW 14.94  avgL -1.25  10R+ 4.6%  halves 1.22/0.7  yrs+ 5/9  tail_n 14 tail_dates 14 tail_syms 10  hold10R+ 82
+  leg40 1.13..1.47                             n    303  -0.78R  win  9.9%  avgW 3.84  avgL -1.29  10R+ 0.7%  halves -0.65/-0.98  yrs+ 1/9  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 52
+  leg40 1.47..1.67                             n    305  +0.25R  win 13.4%  avgW 10.28  avgL -1.3  10R+ 3.3%  halves -0.26/0.89  yrs+ 3/9  tail_n 10 tail_dates 10 tail_syms 8  hold10R+ 73
+  leg40 1.67..1.96                             n    301  +0.29R  win 12.6%  avgW 10.85  avgL -1.23  10R+ 3.6%  halves -0.04/0.55  yrs+ 4/9  tail_n 11 tail_dates 11 tail_syms 9  hold10R+ 59
+  leg40 1.96..2.58                             n    303  +2.56R  win 17.2%  avgW 20.85  avgL -1.22  10R+ 8.9%  halves 4.72/1.22  yrs+ 6/9  tail_n 27 tail_dates 24 tail_syms 15  hold10R+ 87
+  leg40 2.58..40.4                             n    303  +3.58R  win 15.2%  avgW 30.23  avgL -1.18  10R+ 6.9%  halves 5.11/2.75  yrs+ 5/9  tail_n 21 tail_dates 21 tail_syms 9  hold10R+ 86
+  since_hi10 -0.001..2                         n    817  +0.68R  win 12.4%  avgW 14.28  avgL -1.24  10R+ 4.2%  halves 0.98/0.45  yrs+ 4/9  tail_n 34 tail_dates 33 tail_syms 24  hold10R+ 78
+  since_hi10 2..3                              n    182  +1.71R  win 14.3%  avgW 19.65  avgL -1.28  10R+ 5.5%  halves 4.0/-0.34  yrs+ 4/9  tail_n 10 tail_dates 10 tail_syms 9  hold10R+ 87
+  since_hi10 3..5                              n    243  +2.67R  win 18.5%  avgW 19.81  avgL -1.23  10R+ 7.0%  halves 2.23/3.1  yrs+ 7/9  tail_n 17 tail_dates 17 tail_syms 13  hold10R+ 71
+  since_hi10 5..9                              n    273  +1.01R  win 12.8%  avgW 16.53  avgL -1.27  10R+ 3.7%  halves -0.28/2.4  yrs+ 5/9  tail_n 10 tail_dates 10 tail_syms 8  hold10R+ 75
+  flag_atr 0.304..1.16                         n    303  +0.24R  win 13.5%  avgW 9.71  avgL -1.24  10R+ 3.0%  halves 0.7/-0.14  yrs+ 3/9  tail_n 9 tail_dates 9 tail_syms 9  hold10R+ 77
+  flag_atr 1.16..1.63                          n    303  +1.30R  win 13.2%  avgW 17.84  avgL -1.22  10R+ 5.0%  halves 1.2/1.38  yrs+ 5/9  tail_n 15 tail_dates 14 tail_syms 12  hold10R+ 87
+  flag_atr 1.63..2.04                          n    303  +0.67R  win 11.6%  avgW 15.19  avgL -1.23  10R+ 5.0%  halves 0.67/0.67  yrs+ 3/9  tail_n 15 tail_dates 15 tail_syms 12  hold10R+ 58
+  flag_atr 2.04..2.52                          n    303  +3.29R  win 13.9%  avgW 31.73  avgL -1.29  10R+ 6.9%  halves 3.22/3.36  yrs+ 4/9  tail_n 21 tail_dates 21 tail_syms 11  hold10R+ 87
+  flag_atr 2.52..4.61                          n    303  +0.42R  win 16.2%  avgW 9.12  avgL -1.26  10R+ 3.6%  halves 0.54/0.31  yrs+ 6/9  tail_n 11 tail_dates 10 tail_syms 10  hold10R+ 71
+  flag_depth -0.356..-0.135                    n    303  +2.09R  win 14.2%  avgW 22.02  avgL -1.2  10R+ 5.9%  halves 4.11/0.77  yrs+ 4/9  tail_n 18 tail_dates 17 tail_syms 10  hold10R+ 84
+  flag_depth -0.135..-0.0891                   n    303  +2.08R  win 17.2%  avgW 18.16  avgL -1.26  10R+ 5.9%  halves 3.58/0.85  yrs+ 4/9  tail_n 18 tail_dates 18 tail_syms 13  hold10R+ 79
+  flag_depth -0.0891..-0.0606                  n    303  +1.11R  win 14.2%  avgW 14.86  avgL -1.17  10R+ 5.9%  halves -0.52/2.75  yrs+ 5/9  tail_n 18 tail_dates 17 tail_syms 15  hold10R+ 68
+  flag_depth -0.0606..-0.0368                  n    303  +0.43R  win 12.2%  avgW 13.23  avgL -1.35  10R+ 3.6%  halves 0.73/0.18  yrs+ 4/9  tail_n 11 tail_dates 11 tail_syms 9  hold10R+ 60
+  flag_depth -0.0368..0                        n    303  +0.21R  win 10.6%  avgW 12.61  avgL -1.26  10R+ 2.0%  halves -0.49/0.97  yrs+ 1/9  tail_n 6 tail_dates 6 tail_syms 6  hold10R+ 81
+
+-- sb40u --
+  big1_10 0.00045..0.0487                      n  1,963  -0.31R  win  9.8%  avgW 9.64  avgL -1.39  10R+ 3.2%  halves -0.24/-0.4  yrs+ 0/9  tail_n 63 tail_dates 54 tail_syms 47  hold10R+ 70
+  big1_10 0.0487..0.0721                       n  1,964  -0.09R  win 11.3%  avgW 9.55  avgL -1.31  10R+ 3.7%  halves -0.04/-0.13  yrs+ 4/9  tail_n 73 tail_dates 70 tail_syms 55  hold10R+ 67
+  big1_10 0.0721..0.109                        n  1,962  +0.41R  win 12.0%  avgW 12.77  avgL -1.27  10R+ 4.3%  halves 0.53/0.31  yrs+ 6/9  tail_n 85 tail_dates 80 tail_syms 62  hold10R+ 68
+  big1_10 0.109..0.176                         n  1,963  +0.42R  win 11.7%  avgW 13.05  avgL -1.26  10R+ 3.7%  halves 0.62/0.29  yrs+ 2/9  tail_n 72 tail_dates 68 tail_syms 51  hold10R+ 61
+  big1_10 0.176..5.86                          n  1,963  +0.56R  win 13.1%  avgW 12.27  avgL -1.21  10R+ 4.6%  halves 1.2/0.2  yrs+ 7/9  tail_n 91 tail_dates 84 tail_syms 61  hold10R+ 69
+  spike_share 0.13..0.367                      n  1,773  -0.07R  win 10.3%  avgW 11.16  avgL -1.37  10R+ 3.7%  halves -0.04/-0.1  yrs+ 4/9  tail_n 65 tail_dates 62 tail_syms 52  hold10R+ 73
+  spike_share 0.367..0.5                       n  1,772  +0.26R  win 11.5%  avgW 12.35  avgL -1.3  10R+ 4.6%  halves 0.42/0.14  yrs+ 7/9  tail_n 82 tail_dates 76 tail_syms 70  hold10R+ 69
+  spike_share 0.5..0.676                       n  1,773  +0.06R  win 10.5%  avgW 11.63  avgL -1.3  10R+ 3.4%  halves 0.11/0.03  yrs+ 4/9  tail_n 60 tail_dates 58 tail_syms 51  hold10R+ 65
+  spike_share 0.676..0.969                     n  1,772  +0.40R  win 13.1%  avgW 11.35  avgL -1.26  10R+ 4.5%  halves 0.47/0.34  yrs+ 6/9  tail_n 80 tail_dates 76 tail_syms 61  hold10R+ 64
+  spike_share 0.969..12.3                      n  1,773  +0.44R  win 11.8%  avgW 12.79  avgL -1.21  10R+ 3.9%  halves 0.78/0.17  yrs+ 5/9  tail_n 69 tail_dates 64 tail_syms 54  hold10R+ 66
+  spike40 0.0855..0.228                        n  1,941  +0.18R  win 10.3%  avgW 13.59  avgL -1.35  10R+ 4.0%  halves 0.02/0.32  yrs+ 4/9  tail_n 78 tail_dates 73 tail_syms 53  hold10R+ 64
+  spike40 0.228..0.306                         n  1,940  +0.10R  win 11.4%  avgW 11.42  avgL -1.35  10R+ 3.7%  halves 0.51/-0.19  yrs+ 4/9  tail_n 72 tail_dates 67 tail_syms 56  hold10R+ 68
+  spike40 0.306..0.425                         n  1,940  +0.45R  win 11.4%  avgW 13.89  avgL -1.27  10R+ 4.1%  halves 0.95/0.07  yrs+ 4/9  tail_n 80 tail_dates 75 tail_syms 62  hold10R+ 72
+  spike40 0.425..0.627                         n  1,940  -0.15R  win 11.0%  avgW 8.86  avgL -1.26  10R+ 3.3%  halves -0.01/-0.26  yrs+ 2/9  tail_n 64 tail_dates 62 tail_syms 46  hold10R+ 68
+  spike40 0.627..7.57                          n  1,940  +0.29R  win 13.4%  avgW 9.95  avgL -1.2  10R+ 4.3%  halves 0.02/0.51  yrs+ 7/9  tail_n 84 tail_dates 78 tail_syms 62  hold10R+ 69
+  gap10 -0.00628..0.0157                       n  1,963  -0.15R  win 11.0%  avgW 9.28  avgL -1.31  10R+ 3.5%  halves -0.05/-0.27  yrs+ 2/9  tail_n 68 tail_dates 64 tail_syms 47  hold10R+ 67
+  gap10 0.0157..0.0272                         n  1,965  +0.24R  win 10.9%  avgW 12.7  avgL -1.29  10R+ 4.2%  halves 0.03/0.41  yrs+ 4/9  tail_n 82 tail_dates 78 tail_syms 62  hold10R+ 66
+  gap10 0.0272..0.0448                         n  1,961  -0.01R  win  9.9%  avgW 11.23  avgL -1.25  10R+ 3.4%  halves 0.44/-0.29  yrs+ 3/9  tail_n 67 tail_dates 65 tail_syms 49  hold10R+ 68
+  gap10 0.0448..0.0899                         n  1,963  +0.31R  win 12.1%  avgW 12.16  avgL -1.33  10R+ 3.8%  halves 0.51/0.16  yrs+ 4/9  tail_n 74 tail_dates 65 tail_syms 55  hold10R+ 58
+  gap10 0.0899..5.31                           n  1,963  +0.60R  win 13.9%  avgW 12.17  avgL -1.26  10R+ 4.7%  halves 0.97/0.35  yrs+ 5/9  tail_n 93 tail_dates 84 tail_syms 60  hold10R+ 78
+  ext10_atr -1.22..0.344                       n  1,963  +0.47R  win 13.3%  avgW 11.58  avgL -1.24  10R+ 4.3%  halves 0.91/0.1  yrs+ 5/9  tail_n 85 tail_dates 79 tail_syms 55  hold10R+ 70
+  ext10_atr 0.344..0.747                       n  1,963  +0.32R  win 11.1%  avgW 13.15  avgL -1.28  10R+ 3.6%  halves 0.61/0.08  yrs+ 4/9  tail_n 71 tail_dates 65 tail_syms 56  hold10R+ 64
+  ext10_atr 0.747..1.14                        n  1,963  +0.09R  win 10.9%  avgW 11.43  avgL -1.3  10R+ 3.7%  halves 0.24/-0.04  yrs+ 5/9  tail_n 73 tail_dates 69 tail_syms 65  hold10R+ 66
+  ext10_atr 1.14..1.69                         n  1,963  -0.08R  win 10.3%  avgW 10.31  avgL -1.28  10R+ 3.5%  halves 0.13/-0.25  yrs+ 4/9  tail_n 69 tail_dates 67 tail_syms 60  hold10R+ 71
+  ext10_atr 1.69..6.04                         n  1,963  +0.19R  win 12.2%  avgW 11.25  avgL -1.34  10R+ 4.4%  halves -0.22/0.49  yrs+ 5/9  tail_n 86 tail_dates 78 tail_syms 76  hold10R+ 69
+  up10 0.099..0.5                              n  2,909  +0.27R  win 12.4%  avgW 10.89  avgL -1.24  10R+ 4.2%  halves 0.38/0.18  yrs+ 6/9  tail_n 122 tail_dates 113 tail_syms 87  hold10R+ 65
+  up10 0.5..0.6                                n  2,740  +0.52R  win 11.9%  avgW 13.71  avgL -1.26  10R+ 4.2%  halves 0.89/0.23  yrs+ 5/9  tail_n 116 tail_dates 103 tail_syms 85  hold10R+ 66
+  up10 0.6..0.7                                n  2,437  -0.19R  win 10.5%  avgW 9.43  avgL -1.32  10R+ 3.2%  halves -0.16/-0.21  yrs+ 3/9  tail_n 77 tail_dates 73 tail_syms 64  hold10R+ 72
+  up10 0.7..1                                  n  1,729  +0.11R  win 11.0%  avgW 11.98  avgL -1.36  10R+ 4.0%  halves 0.14/0.09  yrs+ 5/9  tail_n 69 tail_dates 68 tail_syms 56  hold10R+ 75
+  er40 -0.000803..0.237                        n  1,963  +0.40R  win 12.7%  avgW 11.68  avgL -1.24  10R+ 4.5%  halves 0.52/0.28  yrs+ 5/9  tail_n 88 tail_dates 76 tail_syms 61  hold10R+ 70
+  er40 0.237..0.318                            n  1,963  -0.04R  win 11.1%  avgW 9.88  avgL -1.28  10R+ 3.3%  halves 0.1/-0.14  yrs+ 3/9  tail_n 65 tail_dates 64 tail_syms 59  hold10R+ 66
+  er40 0.318..0.384                            n  1,963  +0.37R  win 11.7%  avgW 12.74  avgL -1.27  10R+ 4.0%  halves 0.78/0.03  yrs+ 5/9  tail_n 78 tail_dates 75 tail_syms 60  hold10R+ 71
+  er40 0.384..0.459                            n  1,963  +0.27R  win 11.4%  avgW 12.68  avgL -1.32  10R+ 3.9%  halves 0.34/0.21  yrs+ 4/9  tail_n 77 tail_dates 70 tail_syms 56  hold10R+ 66
+  er40 0.459..0.835                            n  1,963  -0.01R  win 11.0%  avgW 10.68  avgL -1.32  10R+ 3.9%  halves -0.07/0.05  yrs+ 4/9  tail_n 76 tail_dates 72 tail_syms 55  hold10R+ 67
+  r2_40 -0.000999..0.506                       n  1,963  +0.37R  win 13.8%  avgW 10.4  avgL -1.23  10R+ 4.4%  halves 0.26/0.46  yrs+ 6/9  tail_n 87 tail_dates 76 tail_syms 68  hold10R+ 69
+  r2_40 0.506..0.708                           n  1,963  +0.15R  win 11.4%  avgW 11.28  avgL -1.27  10R+ 3.8%  halves 0.28/0.05  yrs+ 5/9  tail_n 75 tail_dates 71 tail_syms 63  hold10R+ 74
+  r2_40 0.708..0.812                           n  1,963  +0.19R  win 11.0%  avgW 12.2  avgL -1.29  10R+ 3.7%  halves 0.4/0.02  yrs+ 4/9  tail_n 72 tail_dates 70 tail_syms 53  hold10R+ 73
+  r2_40 0.812..0.886                           n  1,963  +0.55R  win 12.8%  avgW 13.52  avgL -1.36  10R+ 4.4%  halves 0.83/0.31  yrs+ 5/9  tail_n 86 tail_dates 81 tail_syms 60  hold10R+ 64
+  r2_40 0.886..0.983                           n  1,963  -0.27R  win  9.0%  avgW 10.1  avgL -1.3  10R+ 3.3%  halves -0.07/-0.45  yrs+ 3/9  tail_n 64 tail_dates 60 tail_syms 45  hold10R+ 66
+  dn40 -0.001..1                               n  8,827  +0.23R  win 11.7%  avgW 11.73  avgL -1.29  10R+ 4.0%  halves 0.38/0.11  yrs+ 5/9  tail_n 350 tail_dates 283 tail_syms 192  hold10R+ 69
+  dn40 1..9                                    n    988  -0.10R  win 10.6%  avgW 9.84  avgL -1.28  10R+ 3.4%  halves 0.03/-0.23  yrs+ 2/9  tail_n 34 tail_dates 32 tail_syms 27  hold10R+ 57
+  atr_ratio 0.0891..1                          n  1,963  +0.19R  win 11.3%  avgW 11.48  avgL -1.25  10R+ 3.6%  halves 0.1/0.3  yrs+ 6/9  tail_n 70 tail_dates 62 tail_syms 53  hold10R+ 72
+  atr_ratio 1..1.19                            n  1,963  +0.10R  win 11.7%  avgW 11.13  avgL -1.36  10R+ 3.8%  halves 0.04/0.16  yrs+ 4/9  tail_n 75 tail_dates 73 tail_syms 59  hold10R+ 68
+  atr_ratio 1.19..1.41                         n  1,963  +0.09R  win 10.6%  avgW 11.43  avgL -1.27  10R+ 3.5%  halves 0.29/-0.06  yrs+ 4/9  tail_n 69 tail_dates 65 tail_syms 58  hold10R+ 72
+  atr_ratio 1.41..1.79                         n  1,963  +0.21R  win 11.7%  avgW 11.59  avgL -1.29  10R+ 4.7%  halves 0.66/-0.12  yrs+ 4/9  tail_n 92 tail_dates 87 tail_syms 68  hold10R+ 67
+  atr_ratio 1.79..7.58                         n  1,963  +0.39R  win 12.5%  avgW 12.09  avgL -1.28  10R+ 4.0%  halves 0.72/0.18  yrs+ 5/9  tail_n 78 tail_dates 75 tail_syms 61  hold10R+ 64
+  range5 0.0027..0.0787                        n  1,963  -0.14R  win 10.9%  avgW 9.94  avgL -1.36  10R+ 3.4%  halves -0.14/-0.13  yrs+ 2/9  tail_n 66 tail_dates 58 tail_syms 52  hold10R+ 69
+  range5 0.0787..0.111                         n  1,963  +0.11R  win 12.3%  avgW 10.16  avgL -1.3  10R+ 3.9%  halves 0.06/0.16  yrs+ 6/9  tail_n 76 tail_dates 70 tail_syms 64  hold10R+ 67
+  range5 0.111..0.153                          n  1,963  +0.18R  win 11.0%  avgW 11.87  avgL -1.26  10R+ 3.9%  halves 0.23/0.14  yrs+ 4/9  tail_n 77 tail_dates 73 tail_syms 62  hold10R+ 72
+  range5 0.153..0.221                          n  1,963  +0.23R  win 11.9%  avgW 11.49  avgL -1.29  10R+ 4.1%  halves 0.77/-0.13  yrs+ 6/9  tail_n 80 tail_dates 76 tail_syms 63  hold10R+ 66
+  range5 0.221..1.24                           n  1,963  +0.61R  win 11.8%  avgW 14.27  avgL -1.23  10R+ 4.3%  halves 1.17/0.3  yrs+ 5/9  tail_n 85 tail_dates 77 tail_syms 59  hold10R+ 66
+  tight5 0.129..1.68                           n  1,963  +0.18R  win 12.1%  avgW 10.89  avgL -1.3  10R+ 3.4%  halves 0.15/0.2  yrs+ 7/9  tail_n 67 tail_dates 63 tail_syms 56  hold10R+ 69
+  tight5 1.68..2.11                            n  1,963  +0.06R  win 11.1%  avgW 10.4  avgL -1.23  10R+ 3.3%  halves 0.27/-0.11  yrs+ 4/9  tail_n 64 tail_dates 59 tail_syms 50  hold10R+ 66
+  tight5 2.11..2.6                             n  1,963  +0.50R  win 11.9%  avgW 13.89  avgL -1.31  10R+ 4.7%  halves 1.04/0.02  yrs+ 4/9  tail_n 93 tail_dates 87 tail_syms 70  hold10R+ 70
+  tight5 2.6..3.42                             n  1,963  +0.13R  win 11.6%  avgW 11.4  avgL -1.35  10R+ 4.0%  halves 0.15/0.11  yrs+ 4/9  tail_n 78 tail_dates 72 tail_syms 67  hold10R+ 69
+  tight5 3.42..11.2                            n  1,963  +0.12R  win 11.2%  avgW 11.1  avgL -1.26  10R+ 4.2%  halves 0.04/0.18  yrs+ 5/9  tail_n 82 tail_dates 75 tail_syms 75  hold10R+ 67
+  off_hi20 -0.431..-0.0928                     n  1,963  +0.72R  win 12.8%  avgW 14.22  avgL -1.26  10R+ 4.3%  halves 1.63/0.11  yrs+ 5/9  tail_n 85 tail_dates 77 tail_syms 48  hold10R+ 68
+  off_hi20 -0.0928..-0.0551                    n  1,963  +0.22R  win 12.2%  avgW 10.72  avgL -1.24  10R+ 3.7%  halves -0.01/0.39  yrs+ 5/9  tail_n 73 tail_dates 70 tail_syms 60  hold10R+ 69
+  off_hi20 -0.0551..-0.0334                    n  1,963  +0.03R  win 10.2%  avgW 11.28  avgL -1.25  10R+ 3.8%  halves 0.35/-0.19  yrs+ 4/9  tail_n 74 tail_dates 67 tail_syms 60  hold10R+ 67
+  off_hi20 -0.0334..-0.0172                    n  1,963  +0.14R  win 11.8%  avgW 11.0  avgL -1.32  10R+ 3.8%  halves 0.25/0.03  yrs+ 6/9  tail_n 75 tail_dates 71 tail_syms 62  hold10R+ 70
+  off_hi20 -0.0172..0                          n  1,963  -0.12R  win 10.8%  avgW 10.21  avgL -1.38  10R+ 3.9%  halves -0.3/0.06  yrs+ 3/9  tail_n 77 tail_dates 71 tail_syms 68  hold10R+ 63
+  vol_dry 0.0868..0.859                        n  1,963  +0.20R  win 11.6%  avgW 11.16  avgL -1.24  10R+ 3.6%  halves 0.22/0.18  yrs+ 5/9  tail_n 70 tail_dates 66 tail_syms 49  hold10R+ 69
+  vol_dry 0.859..1.07                          n  1,963  +0.27R  win 10.9%  avgW 13.07  avgL -1.29  10R+ 4.1%  halves 0.2/0.32  yrs+ 5/9  tail_n 80 tail_dates 77 tail_syms 63  hold10R+ 74
+  vol_dry 1.07..1.31                           n  1,963  +0.32R  win 12.2%  avgW 11.91  avgL -1.29  10R+ 4.4%  halves 0.63/0.09  yrs+ 5/9  tail_n 87 tail_dates 81 tail_syms 67  hold10R+ 68
+  vol_dry 1.31..1.72                           n  1,963  +0.21R  win 11.6%  avgW 11.89  avgL -1.32  10R+ 4.1%  halves 0.59/-0.07  yrs+ 5/9  tail_n 80 tail_dates 77 tail_syms 68  hold10R+ 68
+  vol_dry 1.72..9.5                            n  1,963  -0.01R  win 11.5%  avgW 9.82  avgL -1.29  10R+ 3.4%  halves 0.1/-0.09  yrs+ 4/9  tail_n 67 tail_dates 63 tail_syms 57  hold10R+ 64
+  leg40 1.1..1.43                              n  1,963  -0.20R  win 11.4%  avgW 9.07  avgL -1.4  10R+ 3.5%  halves -0.16/-0.27  yrs+ 5/9  tail_n 69 tail_dates 61 tail_syms 56  hold10R+ 68
+  leg40 1.43..1.6                              n  1,963  -0.11R  win 11.1%  avgW 9.32  avgL -1.29  10R+ 3.3%  halves -0.28/0.08  yrs+ 2/9  tail_n 65 tail_dates 60 tail_syms 52  hold10R+ 74
+  leg40 1.6..1.82                              n  1,963  +0.06R  win 10.9%  avgW 10.95  avgL -1.28  10R+ 4.0%  halves 0.34/-0.13  yrs+ 5/9  tail_n 78 tail_dates 76 tail_syms 55  hold10R+ 64
+  leg40 1.82..2.28                             n  1,966  +0.35R  win 11.9%  avgW 12.16  avgL -1.24  10R+ 4.2%  halves 0.4/0.32  yrs+ 4/9  tail_n 82 tail_dates 73 tail_syms 54  hold10R+ 67
+  leg40 2.28..40.4                             n  1,960  +0.90R  win 12.6%  avgW 15.76  avgL -1.24  10R+ 4.6%  halves 2.1/0.26  yrs+ 4/9  tail_n 90 tail_dates 83 tail_syms 42  hold10R+ 62
+  since_hi10 -0.001..1                         n  5,440  +0.08R  win 10.9%  avgW 11.36  avgL -1.3  10R+ 3.9%  halves 0.18/-0.0  yrs+ 4/9  tail_n 211 tail_dates 184 tail_syms 150  hold10R+ 69
+  since_hi10 1..2                              n  1,285  +0.29R  win 12.8%  avgW 11.17  avgL -1.31  10R+ 4.7%  halves 0.72/-0.05  yrs+ 5/9  tail_n 60 tail_dates 57 tail_syms 51  hold10R+ 66
+  since_hi10 2..4                              n  1,546  +0.47R  win 11.6%  avgW 13.51  avgL -1.24  10R+ 4.1%  halves 0.95/0.08  yrs+ 5/9  tail_n 64 tail_dates 61 tail_syms 54  hold10R+ 66
+  since_hi10 4..9                              n  1,544  +0.27R  win 12.9%  avgW 10.7  avgL -1.28  10R+ 3.2%  halves -0.01/0.53  yrs+ 5/9  tail_n 49 tail_dates 48 tail_syms 40  hold10R+ 71
+  flag_atr 0.062..0.917                        n  1,963  -0.01R  win 11.2%  avgW 10.2  avgL -1.29  10R+ 3.8%  halves 0.03/-0.04  yrs+ 4/9  tail_n 74 tail_dates 69 tail_syms 61  hold10R+ 69
+  flag_atr 0.917..1.28                         n  1,963  +0.20R  win 11.8%  avgW 11.37  avgL -1.29  10R+ 3.6%  halves 0.44/0.03  yrs+ 4/9  tail_n 71 tail_dates 68 tail_syms 64  hold10R+ 69
+  flag_atr 1.28..1.69                          n  1,963  +0.10R  win 11.5%  avgW 10.93  avgL -1.3  10R+ 4.1%  halves 0.06/0.14  yrs+ 6/9  tail_n 80 tail_dates 78 tail_syms 58  hold10R+ 68
+  flag_atr 1.69..2.24                          n  1,963  +0.28R  win 10.8%  avgW 12.98  avgL -1.26  10R+ 3.9%  halves 0.81/-0.14  yrs+ 4/9  tail_n 77 tail_dates 71 tail_syms 61  hold10R+ 67
+  flag_atr 2.24..7.3                           n  1,963  +0.41R  win 12.5%  avgW 12.29  avgL -1.29  10R+ 4.2%  halves 0.38/0.43  yrs+ 4/9  tail_n 82 tail_dates 77 tail_syms 59  hold10R+ 68
+  flag_depth -0.428..-0.0892                   n  1,963  +0.73R  win 12.9%  avgW 14.2  avgL -1.26  10R+ 4.4%  halves 1.72/0.1  yrs+ 5/9  tail_n 87 tail_dates 78 tail_syms 49  hold10R+ 68
+  flag_depth -0.0892..-0.0531                  n  1,963  +0.14R  win 11.9%  avgW 10.32  avgL -1.23  10R+ 3.7%  halves -0.02/0.26  yrs+ 5/9  tail_n 73 tail_dates 70 tail_syms 62  hold10R+ 71
+  flag_depth -0.0531..-0.0324                  n  1,963  +0.11R  win 10.6%  avgW 11.63  avgL -1.25  10R+ 3.7%  halves 0.34/-0.05  yrs+ 5/9  tail_n 73 tail_dates 69 tail_syms 61  hold10R+ 68
+  flag_depth -0.0324..-0.0167                  n  1,963  +0.14R  win 11.7%  avgW 11.23  avgL -1.32  10R+ 3.8%  halves 0.21/0.09  yrs+ 5/9  tail_n 75 tail_dates 72 tail_syms 63  hold10R+ 72
+  flag_depth -0.0167..0                        n  1,963  -0.15R  win 10.7%  avgW 10.03  avgL -1.38  10R+ 3.9%  halves -0.3/0.01  yrs+ 3/9  tail_n 76 tail_dates 71 tail_syms 67  hold10R+ 63
+
+-- sbp10u --
+  big1_10 0.0134..0.0841                       n  1,245  -0.13R  win 11.7%  avgW 8.15  avgL -1.23  10R+ 2.9%  halves -0.15/-0.1  yrs+ 5/9  tail_n 36 tail_dates 35 tail_syms 33  hold10R+ 70
+  big1_10 0.0841..0.121                        n  1,245  +0.45R  win 12.3%  avgW 12.6  avgL -1.25  10R+ 3.4%  halves 0.31/0.59  yrs+ 4/9  tail_n 42 tail_dates 40 tail_syms 39  hold10R+ 74
+  big1_10 0.121..0.164                         n  1,242  -0.06R  win 10.7%  avgW 9.34  avgL -1.19  10R+ 3.2%  halves -0.05/-0.08  yrs+ 2/9  tail_n 40 tail_dates 39 tail_syms 37  hold10R+ 73
+  big1_10 0.164..0.245                         n  1,244  +0.32R  win 12.4%  avgW 11.21  avgL -1.22  10R+ 3.9%  halves 0.66/0.14  yrs+ 5/9  tail_n 48 tail_dates 45 tail_syms 43  hold10R+ 69
+  big1_10 0.245..257                           n  1,245  +0.55R  win 14.4%  avgW 10.77  avgL -1.17  10R+ 4.6%  halves 1.58/0.01  yrs+ 5/9  tail_n 57 tail_dates 55 tail_syms 48  hold10R+ 65
+  spike_share 0.13..0.335                      n  1,237  -0.00R  win 10.5%  avgW 10.58  avgL -1.25  10R+ 3.1%  halves 0.21/-0.19  yrs+ 2/9  tail_n 39 tail_dates 39 tail_syms 36  hold10R+ 73
+  spike_share 0.335..0.451                     n  1,238  +0.20R  win 11.1%  avgW 11.79  avgL -1.24  10R+ 3.5%  halves 0.82/-0.35  yrs+ 5/9  tail_n 44 tail_dates 43 tail_syms 41  hold10R+ 70
+  spike_share 0.451..0.605                     n  1,238  +0.29R  win 11.0%  avgW 12.6  avgL -1.23  10R+ 3.5%  halves -0.06/0.58  yrs+ 5/9  tail_n 44 tail_dates 42 tail_syms 42  hold10R+ 68
+  spike_share 0.605..0.864                     n  1,238  +0.28R  win 13.8%  avgW 9.48  avgL -1.2  10R+ 4.0%  halves 0.38/0.2  yrs+ 8/9  tail_n 50 tail_dates 49 tail_syms 47  hold10R+ 69
+  spike_share 0.864..14.5                      n  1,238  +0.37R  win 15.1%  avgW 8.87  avgL -1.14  10R+ 3.5%  halves 0.5/0.28  yrs+ 7/9  tail_n 44 tail_dates 43 tail_syms 43  hold10R+ 75
+  spike40 0.0855..0.281                        n    960  +0.08R  win  9.5%  avgW 12.84  avgL -1.25  10R+ 3.3%  halves 0.34/-0.18  yrs+ 4/9  tail_n 32 tail_dates 32 tail_syms 28  hold10R+ 71
+  spike40 0.281..0.407                         n    959  +0.70R  win 10.7%  avgW 16.81  avgL -1.23  10R+ 3.4%  halves 0.55/0.84  yrs+ 6/9  tail_n 33 tail_dates 33 tail_syms 31  hold10R+ 75
+  spike40 0.407..0.579                         n    958  +0.11R  win 10.8%  avgW 11.05  avgL -1.21  10R+ 3.4%  halves 0.38/-0.08  yrs+ 5/9  tail_n 33 tail_dates 31 tail_syms 33  hold10R+ 63
+  spike40 0.579..0.902                         n    959  +0.04R  win 11.4%  avgW 9.57  avgL -1.18  10R+ 3.3%  halves 0.06/0.03  yrs+ 4/9  tail_n 32 tail_dates 32 tail_syms 32  hold10R+ 78
+  spike40 0.902..9.78                          n    960  +0.27R  win 12.5%  avgW 10.5  avgL -1.19  10R+ 4.3%  halves 0.79/-0.06  yrs+ 4/9  tail_n 41 tail_dates 40 tail_syms 36  hold10R+ 72
+  gap10 -0.0024..0.024                         n  1,244  -0.13R  win 10.0%  avgW 9.45  avgL -1.2  10R+ 2.8%  halves 0.07/-0.39  yrs+ 3/9  tail_n 35 tail_dates 33 tail_syms 33  hold10R+ 72
+  gap10 0.024..0.0437                          n  1,244  +0.07R  win 11.5%  avgW 10.05  avgL -1.23  10R+ 2.7%  halves 0.23/-0.06  yrs+ 2/9  tail_n 34 tail_dates 34 tail_syms 30  hold10R+ 71
+  gap10 0.0437..0.0747                         n  1,244  +0.48R  win 13.3%  avgW 11.48  avgL -1.22  10R+ 3.9%  halves -0.19/0.98  yrs+ 4/9  tail_n 48 tail_dates 47 tail_syms 42  hold10R+ 63
+  gap10 0.0747..0.145                          n  1,244  +0.17R  win 12.8%  avgW 9.5  avgL -1.2  10R+ 3.5%  halves 0.51/-0.1  yrs+ 5/9  tail_n 44 tail_dates 41 tail_syms 43  hold10R+ 76
+  gap10 0.145..225                             n  1,245  +0.54R  win 13.8%  avgW 11.5  avgL -1.21  10R+ 5.0%  halves 1.55/0.03  yrs+ 6/9  tail_n 62 tail_dates 59 tail_syms 50  hold10R+ 70
+  ext10_atr -0.181..1.13                       n  1,245  -0.22R  win 12.6%  avgW 6.46  avgL -1.19  10R+ 2.2%  halves 0.07/-0.47  yrs+ 2/9  tail_n 28 tail_dates 27 tail_syms 26  hold10R+ 66
+  ext10_atr 1.13..1.51                         n  1,244  +0.43R  win 13.1%  avgW 10.97  avgL -1.16  10R+ 3.4%  halves 0.43/0.42  yrs+ 6/9  tail_n 42 tail_dates 40 tail_syms 41  hold10R+ 69
+  ext10_atr 1.51..1.89                         n  1,244  +0.22R  win 13.2%  avgW 9.65  avgL -1.22  10R+ 4.3%  halves 0.31/0.13  yrs+ 6/9  tail_n 53 tail_dates 52 tail_syms 48  hold10R+ 70
+  ext10_atr 1.89..2.38                         n  1,243  +0.53R  win 11.6%  avgW 13.96  avgL -1.23  10R+ 3.7%  halves 0.67/0.42  yrs+ 6/9  tail_n 46 tail_dates 43 tail_syms 44  hold10R+ 80
+  ext10_atr 2.38..8.1                          n  1,245  +0.18R  win 11.0%  avgW 11.81  avgL -1.25  10R+ 4.3%  halves 0.34/0.07  yrs+ 4/9  tail_n 54 tail_dates 52 tail_syms 51  hold10R+ 67
+  up10 0.199..0.5                              n  1,447  +0.16R  win 13.7%  avgW 8.53  avgL -1.17  10R+ 3.5%  halves 0.5/-0.07  yrs+ 4/9  tail_n 50 tail_dates 49 tail_syms 46  hold10R+ 69
+  up10 0.5..0.6                                n  1,712  +0.70R  win 13.4%  avgW 12.79  avgL -1.17  10R+ 4.1%  halves 0.62/0.77  yrs+ 7/9  tail_n 70 tail_dates 68 tail_syms 66  hold10R+ 71
+  up10 0.6..0.7                                n  1,698  -0.04R  win 11.4%  avgW 9.44  avgL -1.26  10R+ 3.1%  halves 0.03/-0.1  yrs+ 3/9  tail_n 53 tail_dates 50 tail_syms 49  hold10R+ 73
+  up10 0.7..0.8                                n    997  -0.05R  win  9.7%  avgW 10.96  avgL -1.24  10R+ 3.4%  halves 0.38/-0.47  yrs+ 3/9  tail_n 34 tail_dates 33 tail_syms 32  hold10R+ 74
+  up10 0.8..1                                  n    367  +0.25R  win 12.8%  avgW 10.57  avgL -1.26  10R+ 4.4%  halves 0.27/0.23  yrs+ 5/9  tail_n 16 tail_dates 16 tail_syms 15  hold10R+ 69
+  er40 -0.001..0.088                           n  1,234  +0.09R  win 13.7%  avgW 8.33  avgL -1.21  10R+ 3.6%  halves 0.26/-0.03  yrs+ 4/9  tail_n 44 tail_dates 42 tail_syms 42  hold10R+ 74
+  er40 0.088..0.182                            n  1,234  +0.15R  win 12.7%  avgW 9.32  avgL -1.18  10R+ 3.5%  halves 0.13/0.17  yrs+ 5/9  tail_n 43 tail_dates 42 tail_syms 42  hold10R+ 73
+  er40 0.182..0.28                             n  1,234  +0.17R  win 12.1%  avgW 10.23  avgL -1.21  10R+ 3.8%  halves 0.46/-0.05  yrs+ 5/9  tail_n 47 tail_dates 47 tail_syms 45  hold10R+ 74
+  er40 0.28..0.391                             n  1,233  +0.40R  win 12.1%  avgW 12.05  avgL -1.2  10R+ 3.2%  halves 0.33/0.46  yrs+ 6/9  tail_n 39 tail_dates 38 tail_syms 38  hold10R+ 65
+  er40 0.391..0.985                            n  1,234  +0.29R  win 10.8%  avgW 13.13  avgL -1.26  10R+ 3.8%  halves 0.56/0.05  yrs+ 4/9  tail_n 47 tail_dates 47 tail_syms 39  hold10R+ 73
+  r2_40 -0.001..0.0943                         n  1,235  +0.34R  win 13.3%  avgW 10.28  avgL -1.19  10R+ 3.6%  halves 0.4/0.29  yrs+ 4/9  tail_n 45 tail_dates 45 tail_syms 43  hold10R+ 69
+  r2_40 0.0943..0.297                          n  1,234  -0.05R  win 11.3%  avgW 9.27  avgL -1.24  10R+ 3.6%  halves 0.25/-0.26  yrs+ 4/9  tail_n 44 tail_dates 43 tail_syms 41  hold10R+ 78
+  r2_40 0.297..0.5                             n  1,235  +0.16R  win 12.6%  avgW 9.76  avgL -1.22  10R+ 3.7%  halves 0.53/-0.16  yrs+ 5/9  tail_n 46 tail_dates 46 tail_syms 46  hold10R+ 77
+  r2_40 0.5..0.698                             n  1,235  +0.43R  win 12.9%  avgW 11.45  avgL -1.19  10R+ 3.6%  halves -0.06/0.86  yrs+ 5/9  tail_n 45 tail_dates 44 tail_syms 44  hold10R+ 65
+  r2_40 0.698..0.983                           n  1,235  +0.24R  win 11.4%  avgW 11.51  avgL -1.22  10R+ 3.2%  halves 0.63/-0.12  yrs+ 4/9  tail_n 40 tail_dates 38 tail_syms 31  hold10R+ 67
+  dn40 -0.001..1                               n  5,365  +0.25R  win 12.1%  avgW 10.87  avgL -1.21  10R+ 3.6%  halves 0.46/0.09  yrs+ 6/9  tail_n 191 tail_dates 173 tail_syms 157  hold10R+ 73
+  dn40 1..7                                    n    856  +0.08R  win 13.8%  avgW 8.3  avgL -1.24  10R+ 3.7%  halves -0.18/0.33  yrs+ 6/9  tail_n 32 tail_dates 32 tail_syms 27  hold10R+ 67
+  atr_ratio 0.114..1.14                        n  1,228  -0.00R  win 14.2%  avgW 7.33  avgL -1.21  10R+ 3.1%  halves 0.15/-0.15  yrs+ 4/9  tail_n 38 tail_dates 38 tail_syms 35  hold10R+ 72
+  atr_ratio 1.14..1.4                          n  1,227  +0.18R  win 12.9%  avgW 9.63  avgL -1.22  10R+ 3.0%  halves 0.31/0.07  yrs+ 6/9  tail_n 37 tail_dates 36 tail_syms 34  hold10R+ 81
+  atr_ratio 1.4..1.72                          n  1,227  +0.23R  win 11.3%  avgW 11.45  avgL -1.2  10R+ 3.7%  halves 0.04/0.39  yrs+ 4/9  tail_n 45 tail_dates 42 tail_syms 45  hold10R+ 61
+  atr_ratio 1.72..2.17                         n  1,226  +0.22R  win 10.7%  avgW 12.33  avgL -1.23  10R+ 3.6%  halves 0.33/0.14  yrs+ 4/9  tail_n 44 tail_dates 42 tail_syms 41  hold10R+ 76
+  atr_ratio 2.17..9.65                         n  1,227  +0.50R  win 12.6%  avgW 12.37  avgL -1.2  10R+ 4.5%  halves 1.0/0.15  yrs+ 5/9  tail_n 55 tail_dates 50 tail_syms 48  hold10R+ 64
+  range5 0.00511..0.154                        n  1,245  +0.04R  win 13.7%  avgW 8.17  avgL -1.24  10R+ 3.4%  halves 0.06/0.01  yrs+ 6/9  tail_n 42 tail_dates 41 tail_syms 39  hold10R+ 79
+  range5 0.154..0.202                          n  1,244  -0.18R  win 12.1%  avgW 7.91  avgL -1.3  10R+ 2.6%  halves -0.03/-0.33  yrs+ 3/9  tail_n 33 tail_dates 33 tail_syms 32  hold10R+ 63
+  range5 0.202..0.256                          n  1,244  +0.07R  win 11.8%  avgW 9.51  avgL -1.19  10R+ 3.9%  halves 0.3/-0.08  yrs+ 6/9  tail_n 48 tail_dates 47 tail_syms 43  hold10R+ 71
+  range5 0.256..0.335                          n  1,243  +0.59R  win 11.7%  avgW 13.7  avgL -1.14  10R+ 3.9%  halves 0.32/0.73  yrs+ 6/9  tail_n 49 tail_dates 45 tail_syms 46  hold10R+ 64
+  range5 0.335..4.86                           n  1,245  +0.60R  win 12.2%  avgW 13.46  avgL -1.18  10R+ 4.1%  halves 1.67/0.08  yrs+ 5/9  tail_n 51 tail_dates 48 tail_syms 39  hold10R+ 71
+  tight5 0.158..2.75                           n  1,245  -0.12R  win 13.8%  avgW 6.54  avgL -1.19  10R+ 2.7%  halves 0.13/-0.38  yrs+ 3/9  tail_n 34 tail_dates 33 tail_syms 33  hold10R+ 72
+  tight5 2.75..3.41                            n  1,243  +0.25R  win 12.6%  avgW 10.43  avgL -1.22  10R+ 3.1%  halves 0.41/0.12  yrs+ 5/9  tail_n 39 tail_dates 39 tail_syms 36  hold10R+ 74
+  tight5 3.41..4.12                            n  1,244  +0.52R  win 12.0%  avgW 13.42  avgL -1.23  10R+ 4.3%  halves 0.39/0.62  yrs+ 4/9  tail_n 53 tail_dates 51 tail_syms 49  hold10R+ 63
+  tight5 4.12..5.05                            n  1,244  -0.03R  win 11.3%  avgW 9.12  avgL -1.2  10R+ 3.1%  halves -0.03/-0.03  yrs+ 4/9  tail_n 39 tail_dates 39 tail_syms 39  hold10R+ 69
+  tight5 5.05..11.2                            n  1,245  +0.51R  win 11.7%  avgW 13.46  avgL -1.22  10R+ 4.7%  halves 1.03/0.18  yrs+ 6/9  tail_n 58 tail_dates 56 tail_syms 54  hold10R+ 76
+  off_hi20 -0.8..-0.0892                       n  1,245  +0.38R  win 13.1%  avgW 10.89  avgL -1.2  10R+ 3.5%  halves 0.96/-0.01  yrs+ 6/9  tail_n 43 tail_dates 40 tail_syms 35  hold10R+ 61
+  off_hi20 -0.0892..-0.0504                    n  1,244  +0.32R  win 12.5%  avgW 10.68  avgL -1.15  10R+ 3.6%  halves 0.47/0.23  yrs+ 5/9  tail_n 45 tail_dates 44 tail_syms 41  hold10R+ 80
+  off_hi20 -0.0504..-0.029                     n  1,243  +0.51R  win 12.7%  avgW 12.24  avgL -1.19  10R+ 3.4%  halves 0.25/0.72  yrs+ 5/9  tail_n 42 tail_dates 39 tail_syms 41  hold10R+ 70
+  off_hi20 -0.029..-0.0145                     n  1,244  +0.12R  win 12.2%  avgW 9.94  avgL -1.25  10R+ 4.2%  halves 0.36/-0.12  yrs+ 3/9  tail_n 52 tail_dates 50 tail_syms 49  hold10R+ 69
+  off_hi20 -0.0145..0                          n  1,245  -0.21R  win 11.0%  avgW 8.31  avgL -1.26  10R+ 3.3%  halves -0.1/-0.32  yrs+ 2/9  tail_n 41 tail_dates 40 tail_syms 39  hold10R+ 73
+  vol_dry 0.0154..1.11                         n  1,228  +0.01R  win 13.8%  avgW 7.81  avgL -1.23  10R+ 3.2%  halves 0.2/-0.15  yrs+ 2/9  tail_n 39 tail_dates 38 tail_syms 37  hold10R+ 69
+  vol_dry 1.11..1.44                           n  1,227  +0.39R  win 13.4%  avgW 10.76  avgL -1.21  10R+ 4.5%  halves 0.54/0.26  yrs+ 5/9  tail_n 55 tail_dates 55 tail_syms 51  hold10R+ 75
+  vol_dry 1.44..1.81                           n  1,227  -0.26R  win 10.3%  avgW 8.26  avgL -1.23  10R+ 2.3%  halves -0.09/-0.39  yrs+ 3/9  tail_n 28 tail_dates 27 tail_syms 28  hold10R+ 72
+  vol_dry 1.81..2.43                           n  1,226  +0.61R  win 11.9%  avgW 13.96  avgL -1.19  10R+ 3.8%  halves 0.39/0.77  yrs+ 8/9  tail_n 46 tail_dates 44 tail_syms 43  hold10R+ 76
+  vol_dry 2.43..9.86                           n  1,227  +0.38R  win 12.3%  avgW 11.55  avgL -1.19  10R+ 4.2%  halves 0.74/0.09  yrs+ 8/9  tail_n 51 tail_dates 49 tail_syms 46  hold10R+ 62
+  leg40 1.09..1.41                             n  1,235  +0.21R  win 14.1%  avgW 9.11  avgL -1.25  10R+ 3.6%  halves 0.08/0.38  yrs+ 3/9  tail_n 45 tail_dates 42 tail_syms 43  hold10R+ 73
+  leg40 1.41..1.59                             n  1,235  -0.15R  win 11.9%  avgW 7.83  avgL -1.23  10R+ 3.2%  halves -0.13/-0.17  yrs+ 1/9  tail_n 39 tail_dates 38 tail_syms 38  hold10R+ 76
+  leg40 1.59..1.8                              n  1,235  +0.28R  win 12.1%  avgW 11.02  avgL -1.19  10R+ 3.6%  halves 0.75/-0.02  yrs+ 5/9  tail_n 44 tail_dates 43 tail_syms 35  hold10R+ 69
+  leg40 1.8..2.23                              n  1,235  +0.04R  win 10.4%  avgW 10.49  avgL -1.18  10R+ 3.9%  halves 0.15/-0.03  yrs+ 4/9  tail_n 48 tail_dates 48 tail_syms 42  hold10R+ 55
+  leg40 2.23..502                              n  1,234  +0.74R  win 13.0%  avgW 13.81  avgL -1.21  10R+ 3.6%  halves 1.22/0.46  yrs+ 4/9  tail_n 44 tail_dates 42 tail_syms 33  hold10R+ 79
+  since_hi10 -0.001..1                         n  5,129  +0.21R  win 11.9%  avgW 10.72  avgL -1.21  10R+ 3.5%  halves 0.24/0.19  yrs+ 7/9  tail_n 181 tail_dates 166 tail_syms 154  hold10R+ 72
+  since_hi10 1..9                              n  1,092  +0.29R  win 14.0%  avgW 9.51  avgL -1.21  10R+ 3.9%  halves 0.89/-0.22  yrs+ 4/9  tail_n 42 tail_dates 39 tail_syms 36  hold10R+ 67
+  flag_atr 0.062..0.932                        n  1,245  +0.09R  win 13.3%  avgW 8.61  avgL -1.23  10R+ 3.3%  halves 0.24/-0.05  yrs+ 4/9  tail_n 41 tail_dates 40 tail_syms 39  hold10R+ 74
+  flag_atr 0.932..1.23                         n  1,243  +0.32R  win 12.3%  avgW 11.28  avgL -1.22  10R+ 3.4%  halves 0.07/0.52  yrs+ 4/9  tail_n 42 tail_dates 41 tail_syms 39  hold10R+ 68
+  flag_atr 1.23..1.56                          n  1,244  +0.14R  win 10.5%  avgW 11.55  avgL -1.19  10R+ 3.9%  halves 0.13/0.14  yrs+ 5/9  tail_n 48 tail_dates 48 tail_syms 45  hold10R+ 77
+  flag_atr 1.56..2.12                          n  1,244  +0.23R  win 13.2%  avgW 9.65  avgL -1.2  10R+ 3.5%  halves 0.87/-0.26  yrs+ 6/9  tail_n 44 tail_dates 43 tail_syms 43  hold10R+ 70
+  flag_atr 2.12..9.91                          n  1,245  +0.35R  win 12.2%  avgW 11.66  avgL -1.22  10R+ 3.9%  halves 0.5/0.23  yrs+ 6/9  tail_n 48 tail_dates 47 tail_syms 41  hold10R+ 60
+  flag_depth -0.8..-0.0821                     n  1,245  +0.51R  win 12.3%  avgW 12.68  avgL -1.19  10R+ 3.5%  halves 1.26/0.03  yrs+ 5/9  tail_n 44 tail_dates 41 tail_syms 36  hold10R+ 65
+  flag_depth -0.0821..-0.0462                  n  1,244  +0.17R  win 12.3%  avgW 9.73  avgL -1.17  10R+ 3.5%  halves 0.1/0.22  yrs+ 5/9  tail_n 44 tail_dates 42 tail_syms 42  hold10R+ 78
+  flag_depth -0.0462..-0.0267                  n  1,243  +0.47R  win 12.5%  avgW 12.16  avgL -1.19  10R+ 3.5%  halves 0.33/0.59  yrs+ 4/9  tail_n 43 tail_dates 41 tail_syms 41  hold10R+ 71
+  flag_depth -0.0267..-0.0133                  n  1,244  +0.11R  win 12.9%  avgW 9.29  avgL -1.24  10R+ 4.1%  halves 0.26/-0.03  yrs+ 5/9  tail_n 51 tail_dates 49 tail_syms 50  hold10R+ 70
+  flag_depth -0.0133..0                        n  1,245  -0.14R  win 11.6%  avgW 8.43  avgL -1.26  10R+ 3.3%  halves 0.01/-0.29  yrs+ 4/9  tail_n 41 tail_dates 39 tail_syms 39  hold10R+ 70
+
+== 3. Winners (10R+) vs stop-outs, medians — rule 17 a ==
+-- rs20
+  feature        10R+ (n 234) stop-outs (n 5448)      all
+  big1_10               0.086              0.067    0.067
+  spike_share           0.855              0.803    0.811
+  spike40               0.434              0.433    0.435
+  gap10                 0.032              0.027    0.027
+  ext10_atr             0.366              0.327    0.315
+  up10                  0.600              0.600    0.600
+  er40                  0.222              0.209    0.208
+  r2_40                 0.607              0.617    0.615
+  dn40                  0.000              0.000    0.000
+  atr_ratio             1.105              1.103    1.105
+  range5                0.134              0.121    0.122
+  tight5                2.147              2.121    2.124
+  off_hi20             -0.071             -0.065   -0.066
+  vol_dry               0.959              0.947    0.949
+  leg40                 1.621              1.490    1.494
+  since_hi10            3.000              2.000    2.000
+  flag_atr              1.849              1.786    1.807
+  flag_depth           -0.067             -0.058   -0.059
+-- stack
+  feature         10R+ (n 71) stop-outs (n 1295)      all
+  big1_10               0.130              0.096    0.097
+  spike_share           0.838              0.756    0.764
+  spike40               0.388              0.393    0.393
+  gap10                 0.066              0.039    0.039
+  ext10_atr             0.369              0.479    0.469
+  up10                  0.600              0.600    0.600
+  er40                  0.299              0.272    0.278
+  r2_40                 0.714              0.737    0.739
+  dn40                  0.000              1.000    1.000
+  atr_ratio             1.395              1.318    1.322
+  range5                0.188              0.157    0.157
+  tight5                2.169              2.173    2.169
+  off_hi20             -0.095             -0.079   -0.080
+  vol_dry               1.096              1.120    1.118
+  leg40                 2.199              1.764    1.778
+  since_hi10            3.000              2.000    2.000
+  flag_atr              1.855              1.836    1.847
+  flag_depth           -0.091             -0.073   -0.074
+-- sbp10u
+  feature        10R+ (n 223) stop-outs (n 5320)      all
+  big1_10               0.154              0.140    0.140
+  spike_share           0.532              0.513    0.520
+  spike40               0.508              0.477    0.482
+  gap10                 0.063              0.056    0.056
+  ext10_atr             1.779              1.716    1.698
+  up10                  0.600              0.700    0.600
+  er40                  0.228              0.235    0.229
+  r2_40                 0.372              0.398    0.401
+  dn40                  1.000              0.000    0.000
+  atr_ratio             1.651              1.574    1.556
+  range5                0.236              0.231    0.230
+  tight5                3.981              3.775    3.754
+  off_hi20             -0.035             -0.038   -0.039
+  vol_dry               1.644              1.627    1.615
+  leg40                 1.671              1.677    1.675
+  since_hi10            0.000              0.000    0.000
+  flag_atr              1.377              1.383    1.380
+  flag_depth           -0.032             -0.035   -0.035
+
+== 4. Triage points (one per item), U&R, s50 ==
+-- rs20
+  points = 0                                   n 0
+  points = 1                                   n     17  +2.05R  win 29.4%  avgW 9.49  avgL -1.05  10R+ 11.8%  halves None/None  yrs+ 3/4  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 40
+  points = 2                                   n    111  +1.23R  win 18.9%  avgW 11.97  avgL -1.27  10R+ 7.2%  halves 2.32/0.21  yrs+ 3/9  tail_n 8 tail_dates 7 tail_syms 7  hold10R+ 81
+  points = 3                                   n  1,042  +0.41R  win 12.5%  avgW 11.86  avgL -1.22  10R+ 3.5%  halves 0.45/0.38  yrs+ 6/9  tail_n 36 tail_dates 34 tail_syms 28  hold10R+ 66
+  points = 4                                   n  2,210  +0.50R  win 12.2%  avgW 12.98  avgL -1.23  10R+ 3.8%  halves 0.55/0.46  yrs+ 5/9  tail_n 83 tail_dates 75 tail_syms 51  hold10R+ 68
+  points = 5                                   n  2,235  +0.51R  win 12.2%  avgW 13.24  avgL -1.25  10R+ 3.9%  halves 0.78/0.31  yrs+ 5/9  tail_n 86 tail_dates 80 tail_syms 47  hold10R+ 78
+  points = 6                                   n    717  +0.30R  win 10.6%  avgW 13.01  avgL -1.21  10R+ 2.6%  halves 0.24/0.35  yrs+ 4/9  tail_n 19 tail_dates 19 tail_syms 13  hold10R+ 72
+  all items pass                               n    717  +0.30R  win 10.6%  avgW 13.01  avgL -1.21  10R+ 2.6%  halves 0.24/0.35  yrs+ 4/9  tail_n 19 tail_dates 19 tail_syms 13  hold10R+ 72
+  fails any                                    n  5,615  +0.51R  win 12.4%  avgW 12.82  avgL -1.24  10R+ 3.8%  halves 0.67/0.39  yrs+ 5/9  tail_n 215 tail_dates 182 tail_syms 85  hold10R+ 74
+  all but no_spike                             n  1,768  +0.79R  win 12.6%  avgW 14.97  avgL -1.25  10R+ 4.1%  halves 0.96/0.67  yrs+ 4/9  tail_n 72 tail_dates 69 tail_syms 37  hold10R+ 74
+  only no_spike fails                          n  1,051  +1.13R  win 14.0%  avgW 15.98  avgL -1.29  10R+ 5.0%  halves 1.52/0.88  yrs+ 5/9  tail_n 53 tail_dates 50 tail_syms 32  hold10R+ 81
+  all but no_event_gap                         n    794  +0.43R  win 11.0%  avgW 13.7  avgL -1.21  10R+ 3.3%  halves 0.31/0.52  yrs+ 6/9  tail_n 26 tail_dates 26 tail_syms 17  hold10R+ 72
+  only no_event_gap fails                      n     77  +1.61R  win 14.3%  avgW 18.45  avgL -1.2  10R+ 9.1%  halves None/1.96  yrs+ 5/9  tail_n 7 tail_dates 7 tail_syms 4  hold10R+ 81
+  all but not_messy                            n  1,715  -0.01R  win 10.3%  avgW 10.49  avgL -1.22  10R+ 2.3%  halves 0.08/-0.08  yrs+ 4/9  tail_n 40 tail_dates 40 tail_syms 30  hold10R+ 74
+  only not_messy fails                         n    998  -0.23R  win 10.1%  avgW 8.6  avgL -1.22  10R+ 2.1%  halves -0.03/-0.4  yrs+ 4/9  tail_n 21 tail_dates 21 tail_syms 18  hold10R+ 76
+  all but no_pin                               n    717  +0.30R  win 10.6%  avgW 13.01  avgL -1.21  10R+ 2.6%  halves 0.24/0.35  yrs+ 4/9  tail_n 19 tail_dates 19 tail_syms 13  hold10R+ 72
+  only no_pin fails                            n 0
+  all but tight_flag                           n    766  +0.30R  win 10.7%  avgW 12.91  avgL -1.21  10R+ 2.9%  halves 0.28/0.32  yrs+ 5/9  tail_n 22 tail_dates 22 tail_syms 16  hold10R+ 71
+  only tight_flag fails                        n     49  +0.29R  win 12.2%  avgW 11.64  avgL -1.29  10R+ 6.1%  halves None/None  yrs+ 3/8  tail_n 3 tail_dates 3 tail_syms 3  hold10R+ 71
+  all but near_high                            n    777  +0.34R  win 10.7%  avgW 13.27  avgL -1.21  10R+ 2.7%  halves 0.45/0.26  yrs+ 4/9  tail_n 21 tail_dates 21 tail_syms 14  hold10R+ 73
+  only near_high fails                         n     60  +0.81R  win 11.7%  avgW 16.0  avgL -1.19  10R+ 3.3%  halves None/-0.62  yrs+ 1/8  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 99
+-- stack
+  points = 0                                   n 0
+  points = 1                                   n      5  +4.04R  win 40.0%  avgW 11.67  avgL -1.05  10R+ 20.0%  halves None/None  yrs+ 1/1  tail_n 1 tail_dates 1 tail_syms 1  hold10R+ 40
+  points = 2                                   n     34  +0.70R  win 14.7%  avgW 12.49  avgL -1.34  10R+ 8.8%  halves None/None  yrs+ 3/7  tail_n 3 tail_dates 3 tail_syms 2  hold10R+ 70
+  points = 3                                   n    223  +0.02R  win 11.2%  avgW 9.72  avgL -1.21  10R+ 4.0%  halves 0.06/-0.02  yrs+ 4/9  tail_n 9 tail_dates 9 tail_syms 8  hold10R+ 48
+  points = 4                                   n    446  +1.56R  win 13.7%  avgW 19.2  avgL -1.24  10R+ 4.7%  halves 1.79/1.37  yrs+ 5/9  tail_n 21 tail_dates 21 tail_syms 16  hold10R+ 65
+  points = 5                                   n    573  +1.71R  win 15.0%  avgW 18.57  avgL -1.27  10R+ 5.2%  halves 2.13/1.37  yrs+ 5/9  tail_n 30 tail_dates 29 tail_syms 21  hold10R+ 88
+  points = 6                                   n    234  +0.30R  win 12.0%  avgW 11.66  avgL -1.24  10R+ 3.0%  halves -0.36/0.8  yrs+ 3/9  tail_n 7 tail_dates 7 tail_syms 6  hold10R+ 69
+  all items pass                               n    234  +0.30R  win 12.0%  avgW 11.66  avgL -1.24  10R+ 3.0%  halves -0.36/0.8  yrs+ 3/9  tail_n 7 tail_dates 7 tail_syms 6  hold10R+ 69
+  fails any                                    n  1,281  +1.34R  win 14.0%  avgW 17.3  avgL -1.25  10R+ 5.0%  halves 1.59/1.13  yrs+ 4/9  tail_n 64 tail_dates 61 tail_syms 34  hold10R+ 78
+  all but no_spike                             n    611  +1.31R  win 14.4%  avgW 16.62  avgL -1.26  10R+ 4.4%  halves 1.06/1.5  yrs+ 5/9  tail_n 27 tail_dates 26 tail_syms 19  hold10R+ 86
+  only no_spike fails                          n    377  +1.94R  win 15.9%  avgW 18.94  avgL -1.28  10R+ 5.3%  halves 1.92/1.95  yrs+ 6/9  tail_n 20 tail_dates 19 tail_syms 16  hold10R+ 86
+  all but no_event_gap                         n    264  +0.63R  win 12.5%  avgW 13.79  avgL -1.25  10R+ 3.8%  halves -0.11/1.19  yrs+ 4/9  tail_n 10 tail_dates 10 tail_syms 8  hold10R+ 97
+  only no_event_gap fails                      n     30  +3.21R  win 16.7%  avgW 25.74  avgL -1.3  10R+ 10.0%  halves None/None  yrs+ 3/7  tail_n 3 tail_dates 3 tail_syms 2  hold10R+ 120
+  all but not_messy                            n    352  +0.42R  win 11.9%  avgW 12.71  avgL -1.24  10R+ 3.1%  halves 0.58/0.29  yrs+ 5/9  tail_n 11 tail_dates 11 tail_syms 10  hold10R+ 80
+  only not_messy fails                         n    118  +0.66R  win 11.9%  avgW 14.82  avgL -1.25  10R+ 3.4%  halves 2.17/-0.86  yrs+ 3/9  tail_n 4 tail_dates 4 tail_syms 4  hold10R+ 85
+  all but no_pin                               n    234  +0.30R  win 12.0%  avgW 11.66  avgL -1.24  10R+ 3.0%  halves -0.36/0.8  yrs+ 3/9  tail_n 7 tail_dates 7 tail_syms 6  hold10R+ 69
+  only no_pin fails                            n 0
+  all but tight_flag                           n    243  +0.31R  win 11.9%  avgW 11.7  avgL -1.23  10R+ 3.3%  halves -0.39/0.84  yrs+ 3/9  tail_n 8 tail_dates 8 tail_syms 7  hold10R+ 70
+  only tight_flag fails                        n      9  +0.48R  win 11.1%  avgW 12.83  avgL -1.06  10R+ 11.1%  halves None/None  yrs+ 1/6  tail_n 1 tail_dates 1 tail_syms 1  hold10R+ 71
+  all but near_high                            n    273  +0.52R  win 12.5%  avgW 12.88  avgL -1.24  10R+ 3.3%  halves 0.39/0.61  yrs+ 4/9  tail_n 9 tail_dates 9 tail_syms 8  hold10R+ 78
+  only near_high fails                         n     39  +1.81R  win 15.4%  avgW 18.57  avgL -1.24  10R+ 5.1%  halves None/None  yrs+ 2/8  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 99
+-- sb20u
+  points = 0                                   n 0
+  points = 1                                   n     26  +0.70R  win 19.2%  avgW 8.2  avgL -1.08  10R+ 7.7%  halves None/None  yrs+ 3/7  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 38
+  points = 2                                   n    158  -0.23R  win 11.4%  avgW 7.54  avgL -1.23  10R+ 3.2%  halves 0.22/-0.67  yrs+ 3/9  tail_n 5 tail_dates 5 tail_syms 5  hold10R+ 70
+  points = 3                                   n  1,061  +0.13R  win 13.5%  avgW 9.15  avgL -1.27  10R+ 3.9%  halves 0.33/-0.01  yrs+ 6/9  tail_n 41 tail_dates 40 tail_syms 36  hold10R+ 71
+  points = 4                                   n  2,041  +0.43R  win 13.0%  avgW 11.36  avgL -1.2  10R+ 4.6%  halves 0.69/0.22  yrs+ 6/9  tail_n 93 tail_dates 84 tail_syms 75  hold10R+ 77
+  points = 5                                   n  2,920  -0.08R  win 10.5%  avgW 9.83  avgL -1.25  10R+ 2.9%  halves 0.19/-0.3  yrs+ 3/9  tail_n 85 tail_dates 78 tail_syms 70  hold10R+ 74
+  points = 6                                   n  2,301  -0.06R  win 10.7%  avgW 10.29  avgL -1.31  10R+ 3.7%  halves 0.05/-0.16  yrs+ 3/9  tail_n 85 tail_dates 81 tail_syms 66  hold10R+ 68
+  all items pass                               n  2,301  -0.06R  win 10.7%  avgW 10.29  avgL -1.31  10R+ 3.7%  halves 0.05/-0.16  yrs+ 3/9  tail_n 85 tail_dates 81 tail_syms 66  hold10R+ 68
+  fails any                                    n  6,206  +0.12R  win 11.9%  avgW 10.18  avgL -1.24  10R+ 3.6%  halves 0.38/-0.08  yrs+ 5/9  tail_n 226 tail_dates 192 tail_syms 160  hold10R+ 73
+  all but no_spike                             n  4,021  -0.05R  win 10.8%  avgW 10.02  avgL -1.27  10R+ 3.4%  halves 0.13/-0.19  yrs+ 4/9  tail_n 135 tail_dates 125 tail_syms 96  hold10R+ 68
+  only no_spike fails                          n  1,720  -0.03R  win 10.9%  avgW 9.67  avgL -1.22  10R+ 2.9%  halves 0.23/-0.22  yrs+ 4/9  tail_n 50 tail_dates 48 tail_syms 39  hold10R+ 66
+  all but no_event_gap                         n  2,412  -0.05R  win 10.8%  avgW 10.34  avgL -1.31  10R+ 3.7%  halves 0.08/-0.15  yrs+ 3/9  tail_n 90 tail_dates 85 tail_syms 70  hold10R+ 69
+  only no_event_gap fails                      n    111  +0.26R  win 12.6%  avgW 11.22  avgL -1.33  10R+ 4.5%  halves 0.63/-0.06  yrs+ 4/9  tail_n 5 tail_dates 5 tail_syms 5  hold10R+ 92
+  all but not_messy                            n  3,269  -0.12R  win 10.6%  avgW 9.89  avgL -1.3  10R+ 3.4%  halves -0.0/-0.22  yrs+ 2/9  tail_n 111 tail_dates 102 tail_syms 86  hold10R+ 69
+  only not_messy fails                         n    968  -0.26R  win 10.1%  avgW 8.91  avgL -1.29  10R+ 2.7%  halves -0.13/-0.38  yrs+ 2/9  tail_n 26 tail_dates 25 tail_syms 25  hold10R+ 77
+  all but no_pin                               n  2,301  -0.06R  win 10.7%  avgW 10.29  avgL -1.31  10R+ 3.7%  halves 0.05/-0.16  yrs+ 3/9  tail_n 85 tail_dates 81 tail_syms 66  hold10R+ 68
+  only no_pin fails                            n 0
+  all but tight_flag                           n  2,334  -0.07R  win 10.6%  avgW 10.29  avgL -1.3  10R+ 3.7%  halves 0.04/-0.17  yrs+ 3/9  tail_n 86 tail_dates 82 tail_syms 67  hold10R+ 68
+  only tight_flag fails                        n     33  -0.84R  win  3.0%  avgW 10.11  avgL -1.19  10R+ 3.0%  halves None/None  yrs+ 0/7  tail_n 1 tail_dates 1 tail_syms 1  hold10R+ 74
+  all but near_high                            n  2,389  -0.03R  win 10.6%  avgW 10.67  avgL -1.3  10R+ 3.7%  halves 0.16/-0.19  yrs+ 3/9  tail_n 88 tail_dates 83 tail_syms 69  hold10R+ 68
+  only near_high fails                         n     88  +0.77R  win  8.0%  avgW 24.05  avgL -1.24  10R+ 3.4%  halves 3.62/-0.85  yrs+ 2/7  tail_n 3 tail_dates 3 tail_syms 3  hold10R+ 76
+-- sb40u
+  points = 0                                   n 0
+  points = 1                                   n     23  +0.62R  win 13.0%  avgW 11.85  avgL -1.06  10R+ 8.7%  halves None/None  yrs+ 2/6  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 38
+  points = 2                                   n    132  -0.05R  win 12.9%  avgW 7.99  avgL -1.24  10R+ 3.8%  halves 0.4/-0.53  yrs+ 3/9  tail_n 5 tail_dates 5 tail_syms 4  hold10R+ 70
+  points = 3                                   n    845  +0.16R  win 14.1%  avgW 8.64  avgL -1.23  10R+ 4.0%  halves -0.1/0.36  yrs+ 4/9  tail_n 34 tail_dates 33 tail_syms 29  hold10R+ 61
+  points = 4                                   n  1,915  +0.61R  win 12.8%  avgW 13.04  avgL -1.21  10R+ 4.4%  halves 0.78/0.49  yrs+ 8/9  tail_n 85 tail_dates 80 tail_syms 66  hold10R+ 65
+  points = 5                                   n  3,839  +0.19R  win 10.8%  avgW 12.34  avgL -1.29  10R+ 3.6%  halves 0.45/-0.03  yrs+ 4/9  tail_n 140 tail_dates 126 tail_syms 96  hold10R+ 70
+  points = 6                                   n  3,061  -0.03R  win 10.9%  avgW 10.71  avgL -1.35  10R+ 3.9%  halves 0.05/-0.1  yrs+ 3/9  tail_n 118 tail_dates 109 tail_syms 92  hold10R+ 69
+  all items pass                               n  3,061  -0.03R  win 10.9%  avgW 10.71  avgL -1.35  10R+ 3.9%  halves 0.05/-0.1  yrs+ 3/9  tail_n 118 tail_dates 109 tail_syms 92  hold10R+ 69
+  fails any                                    n  6,754  +0.30R  win 11.8%  avgW 11.91  avgL -1.26  10R+ 3.9%  halves 0.47/0.16  yrs+ 5/9  tail_n 266 tail_dates 223 tail_syms 157  hold10R+ 67
+  all but no_spike                             n  5,936  +0.06R  win 10.8%  avgW 11.54  avgL -1.32  10R+ 3.7%  halves 0.17/-0.03  yrs+ 4/9  tail_n 220 tail_dates 191 tail_syms 138  hold10R+ 67
+  only no_spike fails                          n  2,875  +0.16R  win 10.6%  avgW 12.45  avgL -1.29  10R+ 3.5%  halves 0.31/0.05  yrs+ 4/9  tail_n 102 tail_dates 95 tail_syms 73  hold10R+ 65
+  all but no_event_gap                         n  3,305  -0.01R  win 11.0%  avgW 10.76  avgL -1.34  10R+ 3.9%  halves 0.1/-0.09  yrs+ 5/9  tail_n 130 tail_dates 119 tail_syms 99  hold10R+ 70
+  only no_event_gap fails                      n    244  +0.28R  win 12.3%  avgW 11.34  avgL -1.27  10R+ 4.9%  halves 0.64/-0.05  yrs+ 3/9  tail_n 12 tail_dates 12 tail_syms 8  hold10R+ 72
+  all but not_messy                            n  3,579  -0.01R  win 11.0%  avgW 10.75  avgL -1.34  10R+ 3.8%  halves 0.12/-0.12  yrs+ 5/9  tail_n 135 tail_dates 123 tail_syms 103  hold10R+ 71
+  only not_messy fails                         n    518  +0.12R  win 11.4%  avgW 11.03  avgL -1.28  10R+ 3.3%  halves 0.48/-0.23  yrs+ 4/9  tail_n 17 tail_dates 16 tail_syms 16  hold10R+ 83
+  all but no_pin                               n  3,063  -0.03R  win 11.0%  avgW 10.68  avgL -1.35  10R+ 3.9%  halves 0.05/-0.1  yrs+ 3/9  tail_n 118 tail_dates 109 tail_syms 92  hold10R+ 69
+  only no_pin fails                            n      2  +0.61R  win 50.0%  avgW 2.33  avgL -1.1  10R+ 0.0%  halves None/None  yrs+ 1/1  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+  all but tight_flag                           n  3,113  -0.01R  win 11.0%  avgW 10.83  avgL -1.35  10R+ 3.9%  halves 0.09/-0.1  yrs+ 3/9  tail_n 121 tail_dates 111 tail_syms 95  hold10R+ 69
+  only tight_flag fails                        n     52  +0.93R  win 11.5%  avgW 17.5  avgL -1.23  10R+ 5.8%  halves None/None  yrs+ 3/8  tail_n 3 tail_dates 3 tail_syms 3  hold10R+ 74
+  all but near_high                            n  3,209  -0.01R  win 10.9%  avgW 10.94  avgL -1.35  10R+ 3.9%  halves 0.14/-0.13  yrs+ 3/9  tail_n 124 tail_dates 114 tail_syms 96  hold10R+ 69
+  only near_high fails                         n    148  +0.47R  win 10.8%  avgW 15.74  avgL -1.38  10R+ 4.0%  halves 2.26/-0.68  yrs+ 1/9  tail_n 6 tail_dates 6 tail_syms 6  hold10R+ 66
+-- sbp10u
+  points = 0                                   n 0
+  points = 1                                   n     63  -0.02R  win 11.1%  avgW 8.89  avgL -1.14  10R+ 1.6%  halves None/-0.39  yrs+ 2/9  tail_n 1 tail_dates 1 tail_syms 1  hold10R+ 79
+  points = 2                                   n    156  +0.88R  win 12.2%  avgW 15.81  avgL -1.19  10R+ 3.2%  halves 0.47/1.21  yrs+ 5/9  tail_n 5 tail_dates 5 tail_syms 5  hold10R+ 49
+  points = 3                                   n    878  +0.35R  win 13.3%  avgW 10.44  avgL -1.2  10R+ 4.6%  halves 0.51/0.25  yrs+ 5/9  tail_n 40 tail_dates 38 tail_syms 37  hold10R+ 75
+  points = 4                                   n  1,925  +0.25R  win 14.2%  avgW 8.9  avgL -1.18  10R+ 3.7%  halves 0.65/-0.05  yrs+ 6/9  tail_n 71 tail_dates 67 tail_syms 68  hold10R+ 70
+  points = 5                                   n  1,893  -0.08R  win 10.9%  avgW 9.24  avgL -1.22  10R+ 3.1%  halves 0.0/-0.15  yrs+ 3/9  tail_n 59 tail_dates 57 tail_syms 54  hold10R+ 72
+  points = 6                                   n  1,306  +0.49R  win 10.9%  avgW 14.71  avgL -1.24  10R+ 3.6%  halves 0.39/0.59  yrs+ 6/9  tail_n 47 tail_dates 47 tail_syms 41  hold10R+ 71
+  all items pass                               n  1,306  +0.49R  win 10.9%  avgW 14.71  avgL -1.24  10R+ 3.6%  halves 0.39/0.59  yrs+ 6/9  tail_n 47 tail_dates 47 tail_syms 41  hold10R+ 71
+  fails any                                    n  4,915  +0.15R  win 12.7%  avgW 9.51  avgL -1.2  10R+ 3.6%  halves 0.35/0.01  yrs+ 6/9  tail_n 176 tail_dates 162 tail_syms 148  hold10R+ 71
+  all but no_spike                             n  2,108  +0.20R  win 10.6%  avgW 12.39  avgL -1.24  10R+ 3.2%  halves 0.16/0.23  yrs+ 4/9  tail_n 67 tail_dates 65 tail_syms 55  hold10R+ 68
+  only no_spike fails                          n    802  -0.27R  win 10.1%  avgW 8.33  avgL -1.24  10R+ 2.5%  halves -0.26/-0.29  yrs+ 2/9  tail_n 20 tail_dates 20 tail_syms 19  hold10R+ 63
+  all but no_event_gap                         n  1,350  +0.45R  win 10.7%  avgW 14.5  avgL -1.24  10R+ 3.5%  halves 0.34/0.56  yrs+ 6/9  tail_n 47 tail_dates 47 tail_syms 41  hold10R+ 71
+  only no_event_gap fails                      n     44  -0.78R  win  6.8%  avgW 4.33  avgL -1.15  10R+ 0.0%  halves None/None  yrs+ 1/9  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+  all but not_messy                            n  2,266  +0.31R  win 11.4%  avgW 12.25  avgL -1.23  10R+ 3.7%  halves 0.27/0.35  yrs+ 5/9  tail_n 84 tail_dates 83 tail_syms 74  hold10R+ 73
+  only not_messy fails                         n    960  +0.07R  win 12.2%  avgW 9.27  avgL -1.21  10R+ 3.9%  halves 0.09/0.04  yrs+ 5/9  tail_n 37 tail_dates 37 tail_syms 35  hold10R+ 78
+  all but no_pin                               n  1,306  +0.49R  win 10.9%  avgW 14.71  avgL -1.24  10R+ 3.6%  halves 0.39/0.59  yrs+ 6/9  tail_n 47 tail_dates 47 tail_syms 41  hold10R+ 71
+  only no_pin fails                            n 0
+  all but tight_flag                           n  1,333  +0.46R  win 10.7%  avgW 14.67  avgL -1.24  10R+ 3.5%  halves 0.37/0.56  yrs+ 5/9  tail_n 47 tail_dates 47 tail_syms 41  hold10R+ 71
+  only tight_flag fails                        n     27  -0.84R  win  3.7%  avgW 8.67  avgL -1.21  10R+ 0.0%  halves None/None  yrs+ 0/8  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+  all but near_high                            n  1,366  +0.51R  win 10.8%  avgW 15.1  avgL -1.25  10R+ 3.6%  halves 0.51/0.52  yrs+ 5/9  tail_n 49 tail_dates 49 tail_syms 43  hold10R+ 71
+  only near_high fails                         n     60  +1.04R  win  8.3%  avgW 26.19  avgL -1.25  10R+ 3.3%  halves None/-0.59  yrs+ 2/8  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 69
+-- sbp40u
+  points = 0                                   n 0
+  points = 1                                   n    126  -0.23R  win 10.3%  avgW 8.07  avgL -1.18  10R+ 2.4%  halves 0.25/-0.57  yrs+ 2/9  tail_n 3 tail_dates 3 tail_syms 3  hold10R+ 40
+  points = 2                                   n    276  -0.22R  win  9.4%  avgW 9.04  avgL -1.18  10R+ 2.9%  halves 0.24/-0.63  yrs+ 2/9  tail_n 8 tail_dates 8 tail_syms 6  hold10R+ 69
+  points = 3                                   n  1,024  +0.40R  win 12.6%  avgW 11.32  avgL -1.17  10R+ 3.9%  halves 0.17/0.57  yrs+ 7/9  tail_n 40 tail_dates 40 tail_syms 33  hold10R+ 69
+  points = 4                                   n  2,015  +0.89R  win 13.6%  avgW 14.02  avgL -1.19  10R+ 4.6%  halves 1.41/0.48  yrs+ 7/9  tail_n 92 tail_dates 88 tail_syms 70  hold10R+ 73
+  points = 5                                   n  3,475  +0.32R  win 11.4%  avgW 12.39  avgL -1.23  10R+ 3.5%  halves 0.64/0.05  yrs+ 5/9  tail_n 122 tail_dates 111 tail_syms 85  hold10R+ 67
+  points = 6                                   n  2,814  +0.68R  win 10.7%  avgW 16.81  avgL -1.24  10R+ 3.7%  halves 0.25/1.05  yrs+ 6/9  tail_n 105 tail_dates 99 tail_syms 76  hold10R+ 67
+  all items pass                               n  2,814  +0.68R  win 10.7%  avgW 16.81  avgL -1.24  10R+ 3.7%  halves 0.25/1.05  yrs+ 6/9  tail_n 105 tail_dates 99 tail_syms 76  hold10R+ 67
+  fails any                                    n  6,916  +0.47R  win 12.1%  avgW 12.59  avgL -1.21  10R+ 3.8%  halves 0.77/0.22  yrs+ 7/9  tail_n 265 tail_dates 230 tail_syms 154  hold10R+ 70
+  all but no_spike                             n  5,352  +0.53R  win 11.0%  avgW 14.8  avgL -1.23  10R+ 3.6%  halves 0.45/0.59  yrs+ 5/9  tail_n 194 tail_dates 172 tail_syms 113  hold10R+ 66
+  only no_spike fails                          n  2,538  +0.36R  win 11.3%  avgW 12.71  avgL -1.23  10R+ 3.5%  halves 0.67/0.1  yrs+ 5/9  tail_n 89 tail_dates 82 tail_syms 59  hold10R+ 66
+  all but no_event_gap                         n  3,013  +0.66R  win 10.7%  avgW 16.41  avgL -1.24  10R+ 3.7%  halves 0.25/1.0  yrs+ 6/9  tail_n 112 tail_dates 104 tail_syms 82  hold10R+ 69
+  only no_event_gap fails                      n    199  +0.28R  win 11.6%  avgW 11.24  avgL -1.15  10R+ 3.5%  halves 0.26/0.31  yrs+ 2/9  tail_n 7 tail_dates 7 tail_syms 7  hold10R+ 92
+  all but not_messy                            n  3,311  +0.54R  win 10.7%  avgW 15.42  avgL -1.24  10R+ 3.6%  halves 0.16/0.87  yrs+ 7/9  tail_n 121 tail_dates 114 tail_syms 85  hold10R+ 67
+  only not_messy fails                         n    497  -0.25R  win 11.1%  avgW 7.85  avgL -1.26  10R+ 3.2%  halves -0.31/-0.19  yrs+ 2/9  tail_n 16 tail_dates 16 tail_syms 15  hold10R+ 65
+  all but no_pin                               n  2,815  +0.68R  win 10.7%  avgW 16.81  avgL -1.24  10R+ 3.7%  halves 0.25/1.04  yrs+ 6/9  tail_n 105 tail_dates 99 tail_syms 76  hold10R+ 67
+  only no_pin fails                            n      1  -1.10R  win  0.0%  avgW None  avgL -1.1  10R+ 0.0%  halves None/None  yrs+ 0/1  tail_n 0 tail_dates 0 tail_syms 0  hold10R+ -
+  all but tight_flag                           n  2,856  +0.71R  win 10.6%  avgW 17.15  avgL -1.24  10R+ 3.8%  halves 0.29/1.06  yrs+ 6/9  tail_n 107 tail_dates 101 tail_syms 78  hold10R+ 67
+  only tight_flag fails                        n     42  +2.51R  win  7.1%  avgW 51.4  avgL -1.25  10R+ 4.8%  halves None/None  yrs+ 3/9  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 117
+  all but near_high                            n  3,012  +0.69R  win 10.9%  avgW 16.65  avgL -1.25  10R+ 3.8%  halves 0.42/0.92  yrs+ 5/9  tail_n 113 tail_dates 106 tail_syms 81  hold10R+ 65
+  only near_high fails                         n    198  +0.84R  win 13.6%  avgW 14.95  avgL -1.39  10R+ 4.0%  halves 3.38/-0.61  yrs+ 1/9  tail_n 8 tail_dates 8 tail_syms 7  hold10R+ 53
+
+== 5. Gated vs ungated: does the triage do the extension gate's job? (U&R, s50) ==
+sb20u gated (<= 4 ATR over SMA50 etc.)         n  3,580  +0.27R  win 12.7%  avgW 10.59  avgL -1.24  10R+ 4.0%  halves 0.53/0.05  yrs+ 5/9  tail_n 143 tail_dates 126 tail_syms 106  hold10R+ 80
+sb20u not gated                                n  4,927  -0.07R  win 10.8%  avgW 9.87  avgL -1.27  10R+ 3.4%  halves 0.11/-0.21  yrs+ 3/9  tail_n 168 tail_dates 151 tail_syms 120  hold10R+ 65
+sb20u triage pass, any gate                    n  2,301  -0.06R  win 10.7%  avgW 10.29  avgL -1.31  10R+ 3.7%  halves 0.05/-0.16  yrs+ 3/9  tail_n 85 tail_dates 81 tail_syms 66  hold10R+ 68
+sb20u triage pass & gated                      n    296  +0.22R  win 11.1%  avgW 12.08  avgL -1.26  10R+ 4.7%  halves 0.32/0.16  yrs+ 6/9  tail_n 14 tail_dates 14 tail_syms 13  hold10R+ 76
+sb20u ungated & > 4 ATR over SMA50             n  4,209  -0.10R  win 10.6%  avgW 9.85  avgL -1.27  10R+ 3.3%  halves -0.02/-0.16  yrs+ 4/9  tail_n 140 tail_dates 128 tail_syms 103  hold10R+ 68
+sb40u gated (<= 4 ATR over SMA50 etc.)         n  3,402  +0.67R  win 13.2%  avgW 13.31  avgL -1.26  10R+ 4.7%  halves 0.8/0.56  yrs+ 5/9  tail_n 159 tail_dates 140 tail_syms 102  hold10R+ 73
+sb40u not gated                                n  6,413  -0.05R  win 10.7%  avgW 10.4  avgL -1.3  10R+ 3.5%  halves 0.1/-0.17  yrs+ 2/9  tail_n 225 tail_dates 195 tail_syms 142  hold10R+ 65
+sb40u triage pass, any gate                    n  3,061  -0.03R  win 10.9%  avgW 10.71  avgL -1.35  10R+ 3.9%  halves 0.05/-0.1  yrs+ 3/9  tail_n 118 tail_dates 109 tail_syms 92  hold10R+ 69
+sb40u triage pass & gated                      n    493  +0.40R  win 14.2%  avgW 10.82  avgL -1.32  10R+ 4.7%  halves 0.52/0.33  yrs+ 7/9  tail_n 23 tail_dates 23 tail_syms 22  hold10R+ 77
+sb40u ungated & > 4 ATR over SMA50             n  5,537  -0.06R  win 10.6%  avgW 10.43  avgL -1.3  10R+ 3.5%  halves -0.01/-0.11  yrs+ 3/9  tail_n 194 tail_dates 171 tail_syms 128  hold10R+ 67
+sbp10u gated (<= 4 ATR over SMA50 etc.)        n    786  +0.17R  win 11.6%  avgW 10.82  avgL -1.22  10R+ 3.3%  halves 0.34/0.04  yrs+ 6/9  tail_n 26 tail_dates 24 tail_syms 24  hold10R+ 88
+sbp10u not gated                               n  5,435  +0.23R  win 12.4%  avgW 10.43  avgL -1.21  10R+ 3.6%  halves 0.37/0.13  yrs+ 7/9  tail_n 197 tail_dates 181 tail_syms 156  hold10R+ 68
+sbp10u triage pass, any gate                   n  1,306  +0.49R  win 10.9%  avgW 14.71  avgL -1.24  10R+ 3.6%  halves 0.39/0.59  yrs+ 6/9  tail_n 47 tail_dates 47 tail_syms 41  hold10R+ 71
+sbp10u triage pass & gated                     n     48  +0.22R  win 14.6%  avgW 8.05  avgL -1.11  10R+ 6.2%  halves None/None  yrs+ 4/8  tail_n 3 tail_dates 3 tail_syms 3  hold10R+ 90
+sbp10u ungated & > 4 ATR over SMA50            n  2,339  +0.16R  win 10.8%  avgW 11.78  avgL -1.25  10R+ 3.4%  halves 0.05/0.25  yrs+ 3/9  tail_n 80 tail_dates 77 tail_syms 69  hold10R+ 72
+sbp40u gated (<= 4 ATR over SMA50 etc.)        n  1,347  +1.01R  win 14.0%  avgW 14.85  avgL -1.23  10R+ 5.2%  halves 1.45/0.66  yrs+ 5/9  tail_n 70 tail_dates 66 tail_syms 49  hold10R+ 75
+sbp40u not gated                               n  8,383  +0.45R  win 11.3%  avgW 13.48  avgL -1.22  10R+ 3.6%  halves 0.49/0.42  yrs+ 7/9  tail_n 300 tail_dates 260 tail_syms 165  hold10R+ 67
+sbp40u triage pass, any gate                   n  2,814  +0.68R  win 10.7%  avgW 16.81  avgL -1.24  10R+ 3.7%  halves 0.25/1.05  yrs+ 6/9  tail_n 105 tail_dates 99 tail_syms 76  hold10R+ 67
+sbp40u triage pass & gated                     n    212  +0.43R  win 16.0%  avgW 9.27  avgL -1.26  10R+ 5.7%  halves 1.02/0.09  yrs+ 7/9  tail_n 12 tail_dates 12 tail_syms 12  hold10R+ 69
+sbp40u ungated & > 4 ATR over SMA50            n  4,650  +0.42R  win 10.8%  avgW 14.19  avgL -1.24  10R+ 3.5%  halves 0.3/0.52  yrs+ 4/9  tail_n 165 tail_dates 149 tail_syms 102  hold10R+ 71
+
+== 6. Keep the N cleanest names per day of each list (cleanliness score at p) ==
+rs20 cleanest 1 / U&R / s50                    n    523  +0.62R  win 11.9%  avgW 14.37  avgL -1.22  10R+ 5.3%  halves 0.29/0.91  yrs+ 5/9  tail_n 28 tail_dates 28 tail_syms 20  hold10R+ 77
+rs20 cleanest 1 / flag BO / s50                n    979  +0.26R  win 30.9%  avgW 2.68  avgL -0.83  10R+ 1.4%  halves 0.25/0.27  yrs+ 7/9  tail_n 14 tail_dates 14 tail_syms 8  hold10R+ 106
+rs20 cleanest 2 / U&R / s50                    n  1,074  +0.26R  win 11.7%  avgW 11.55  avgL -1.24  10R+ 4.0%  halves 0.32/0.22  yrs+ 5/9  tail_n 43 tail_dates 43 tail_syms 30  hold10R+ 75
+rs20 cleanest 2 / flag BO / s50                n  1,816  +0.21R  win 30.9%  avgW 2.53  avgL -0.83  10R+ 1.3%  halves 0.22/0.2  yrs+ 6/9  tail_n 23 tail_dates 22 tail_syms 12  hold10R+ 106
+rs20 cleanest 5 / U&R / s50                    n  2,719  +0.40R  win 11.6%  avgW 12.87  avgL -1.25  10R+ 3.8%  halves 0.46/0.35  yrs+ 5/9  tail_n 104 tail_dates 100 tail_syms 57  hold10R+ 71
+rs20 cleanest 5 / flag BO / s50                n  3,571  +0.25R  win 31.3%  avgW 2.61  avgL -0.82  10R+ 1.5%  halves 0.33/0.2  yrs+ 6/9  tail_n 55 tail_dates 53 tail_syms 21  hold10R+ 105
+rs20 messiest 2 / U&R / s50                    n  1,133  +0.89R  win 13.0%  avgW 15.04  avgL -1.22  10R+ 4.1%  halves 1.45/0.43  yrs+ 4/9  tail_n 46 tail_dates 45 tail_syms 31  hold10R+ 68
+stack cleanest 1 / U&R / s50                   n    489  +1.45R  win 14.7%  avgW 17.08  avgL -1.25  10R+ 4.7%  halves 2.38/0.75  yrs+ 5/9  tail_n 23 tail_dates 23 tail_syms 15  hold10R+ 79
+stack cleanest 1 / flag BO / s50               n    701  +0.44R  win 33.8%  avgW 2.89  avgL -0.81  10R+ 2.4%  halves 0.54/0.35  yrs+ 5/9  tail_n 17 tail_dates 17 tail_syms 8  hold10R+ 106
+stack cleanest 2 / U&R / s50                   n    880  +1.38R  win 13.2%  avgW 18.56  avgL -1.23  10R+ 4.4%  halves 1.82/1.05  yrs+ 4/9  tail_n 39 tail_dates 39 tail_syms 22  hold10R+ 86
+stack cleanest 2 / flag BO / s50               n  1,065  +0.46R  win 34.0%  avgW 2.95  avgL -0.82  10R+ 2.4%  halves 0.44/0.47  yrs+ 5/9  tail_n 26 tail_dates 25 tail_syms 10  hold10R+ 107
+stack cleanest 5 / U&R / s50                   n  1,371  +1.33R  win 13.9%  avgW 17.21  avgL -1.24  10R+ 4.7%  halves 1.55/1.16  yrs+ 4/9  tail_n 65 tail_dates 62 tail_syms 34  hold10R+ 79
+stack cleanest 5 / flag BO / s50               n  1,487  +0.35R  win 32.8%  avgW 2.72  avgL -0.81  10R+ 1.9%  halves 0.36/0.34  yrs+ 5/9  tail_n 29 tail_dates 28 tail_syms 10  hold10R+ 110
+stack messiest 2 / U&R / s50                   n    928  +1.59R  win 14.5%  avgW 18.26  avgL -1.24  10R+ 5.6%  halves 2.1/1.22  yrs+ 3/9  tail_n 52 tail_dates 51 tail_syms 29  hold10R+ 79
+sb20u cleanest 1 / U&R / s50                   n    393  -0.14R  win 12.0%  avgW 9.41  avgL -1.43  10R+ 3.8%  halves -0.31/-0.0  yrs+ 4/9  tail_n 15 tail_dates 15 tail_syms 15  hold10R+ 75
+sb20u cleanest 1 / flag BO / s50               n  1,506  +0.15R  win 35.8%  avgW 1.88  avgL -0.82  10R+ 0.6%  halves 0.24/0.08  yrs+ 7/9  tail_n 9 tail_dates 9 tail_syms 6  hold10R+ 104
+sb20u cleanest 2 / U&R / s50                   n    741  -0.14R  win 10.9%  avgW 9.69  avgL -1.35  10R+ 3.5%  halves -0.1/-0.17  yrs+ 3/9  tail_n 26 tail_dates 26 tail_syms 26  hold10R+ 65
+sb20u cleanest 2 / flag BO / s50               n  2,983  +0.11R  win 34.3%  avgW 1.88  avgL -0.81  10R+ 0.8%  halves 0.28/-0.02  yrs+ 5/9  tail_n 23 tail_dates 22 tail_syms 13  hold10R+ 103
+sb20u cleanest 5 / U&R / s50                   n  1,888  -0.11R  win 11.0%  avgW 9.5  avgL -1.3  10R+ 3.4%  halves 0.02/-0.22  yrs+ 4/9  tail_n 64 tail_dates 62 tail_syms 54  hold10R+ 68
+sb20u cleanest 5 / flag BO / s50               n  6,961  +0.12R  win 35.4%  avgW 1.77  avgL -0.79  10R+ 0.6%  halves 0.23/0.03  yrs+ 6/9  tail_n 41 tail_dates 40 tail_syms 20  hold10R+ 105
+sb20u messiest 2 / U&R / s50                   n  1,072  +0.07R  win 11.6%  avgW 9.94  avgL -1.22  10R+ 3.8%  halves 0.73/-0.43  yrs+ 4/9  tail_n 41 tail_dates 41 tail_syms 35  hold10R+ 63
+sb40u cleanest 1 / U&R / s50                   n    427  -0.44R  win  8.7%  avgW 10.56  avgL -1.49  10R+ 3.3%  halves -0.66/-0.25  yrs+ 2/9  tail_n 14 tail_dates 14 tail_syms 14  hold10R+ 66
+sb40u cleanest 1 / flag BO / s50               n  1,452  +0.16R  win 33.3%  avgW 2.25  avgL -0.88  10R+ 1.2%  halves 0.22/0.11  yrs+ 5/9  tail_n 18 tail_dates 18 tail_syms 10  hold10R+ 96
+sb40u cleanest 2 / U&R / s50                   n    812  +0.01R  win 11.8%  avgW 10.35  avgL -1.38  10R+ 3.9%  halves -0.09/0.08  yrs+ 5/9  tail_n 32 tail_dates 31 tail_syms 31  hold10R+ 66
+sb40u cleanest 2 / flag BO / s50               n  2,840  +0.12R  win 33.0%  avgW 2.11  avgL -0.86  10R+ 1.1%  halves 0.19/0.05  yrs+ 6/9  tail_n 30 tail_dates 29 tail_syms 15  hold10R+ 103
+sb40u cleanest 5 / U&R / s50                   n  2,054  -0.03R  win 11.7%  avgW 9.92  avgL -1.35  10R+ 3.6%  halves -0.03/-0.02  yrs+ 4/9  tail_n 74 tail_dates 72 tail_syms 64  hold10R+ 68
+sb40u cleanest 5 / flag BO / s50               n  6,614  +0.09R  win 32.9%  avgW 1.98  avgL -0.84  10R+ 0.9%  halves 0.15/0.04  yrs+ 5/9  tail_n 57 tail_dates 56 tail_syms 26  hold10R+ 104
+sb40u messiest 2 / U&R / s50                   n  1,236  +0.53R  win 12.0%  avgW 13.45  avgL -1.23  10R+ 4.3%  halves 0.89/0.24  yrs+ 4/9  tail_n 53 tail_dates 53 tail_syms 38  hold10R+ 64
+sbp10u cleanest 1 / U&R / s50                  n    269  +0.01R  win 15.2%  avgW 6.75  avgL -1.2  10R+ 4.1%  halves 0.17/-0.11  yrs+ 5/9  tail_n 11 tail_dates 11 tail_syms 11  hold10R+ 56
+sbp10u cleanest 1 / flag BO / s50              n  1,320  +0.36R  win 35.5%  avgW 2.24  avgL -0.67  10R+ 1.5%  halves 0.4/0.32  yrs+ 6/9  tail_n 20 tail_dates 20 tail_syms 9  hold10R+ 120
+sbp10u cleanest 2 / U&R / s50                  n    537  +0.01R  win 14.0%  avgW 7.62  avgL -1.23  10R+ 3.4%  halves 0.33/-0.26  yrs+ 3/9  tail_n 18 tail_dates 18 tail_syms 18  hold10R+ 62
+sbp10u cleanest 2 / flag BO / s50              n  2,647  +0.38R  win 35.7%  avgW 2.27  avgL -0.67  10R+ 1.4%  halves 0.36/0.4  yrs+ 5/9  tail_n 36 tail_dates 36 tail_syms 11  hold10R+ 120
+sbp10u cleanest 5 / U&R / s50                  n  1,434  +0.01R  win 12.8%  avgW 8.67  avgL -1.26  10R+ 3.3%  halves 0.13/-0.09  yrs+ 5/9  tail_n 47 tail_dates 46 tail_syms 45  hold10R+ 64
+sbp10u cleanest 5 / flag BO / s50              n  6,520  +0.29R  win 35.2%  avgW 2.03  avgL -0.66  10R+ 1.0%  halves 0.34/0.25  yrs+ 5/9  tail_n 68 tail_dates 62 tail_syms 20  hold10R+ 120
+sbp10u messiest 2 / U&R / s50                  n    763  +0.32R  win 10.7%  avgW 12.46  avgL -1.15  10R+ 3.3%  halves 1.07/-0.26  yrs+ 4/9  tail_n 25 tail_dates 25 tail_syms 22  hold10R+ 61
+sbp40u cleanest 1 / U&R / s50                  n    388  -0.29R  win 11.6%  avgW 7.3  avgL -1.28  10R+ 2.3%  halves 0.07/-0.58  yrs+ 2/9  tail_n 9 tail_dates 9 tail_syms 9  hold10R+ 67
+sbp40u cleanest 1 / flag BO / s50              n  1,512  +0.33R  win 33.2%  avgW 2.69  avgL -0.84  10R+ 1.9%  halves 0.38/0.29  yrs+ 5/9  tail_n 29 tail_dates 29 tail_syms 14  hold10R+ 107
+sbp40u cleanest 2 / U&R / s50                  n    754  -0.17R  win 11.7%  avgW 8.12  avgL -1.26  10R+ 2.9%  halves 0.12/-0.41  yrs+ 3/9  tail_n 22 tail_dates 21 tail_syms 22  hold10R+ 71
+sbp40u cleanest 2 / flag BO / s50              n  2,926  +0.28R  win 33.9%  avgW 2.43  avgL -0.83  10R+ 1.5%  halves 0.31/0.25  yrs+ 5/9  tail_n 43 tail_dates 43 tail_syms 14  hold10R+ 110
+sbp40u cleanest 5 / U&R / s50                  n  1,960  +0.04R  win 12.9%  avgW 8.57  avgL -1.23  10R+ 3.6%  halves 0.24/-0.13  yrs+ 5/9  tail_n 70 tail_dates 68 tail_syms 59  hold10R+ 68
+sbp40u cleanest 5 / flag BO / s50              n  6,712  +0.32R  win 34.5%  avgW 2.48  avgL -0.81  10R+ 1.4%  halves 0.4/0.26  yrs+ 5/9  tail_n 93 tail_dates 89 tail_syms 25  hold10R+ 120
+sbp40u messiest 2 / U&R / s50                  n  1,221  +0.71R  win 12.2%  avgW 14.31  avgL -1.18  10R+ 3.8%  halves 1.51/0.04  yrs+ 5/9  tail_n 46 tail_dates 46 tail_syms 35  hold10R+ 77
+
+== 7. Tuned triage (big leg, rested, straight path) — points, leave-one-out, years ==
+-- rs20
+  points = 0                                   n  2,484  -0.11R  win 10.5%  avgW 9.54  avgL -1.25  10R+ 2.7%  halves 0.03/-0.22  yrs+ 5/9  tail_n 66 tail_dates 62 tail_syms 44  hold10R+ 72
+  points = 1                                   n  2,533  +0.24R  win 12.0%  avgW 11.01  avgL -1.23  10R+ 3.3%  halves 0.03/0.42  yrs+ 4/9  tail_n 84 tail_dates 76 tail_syms 48  hold10R+ 69
+  points = 2                                   n    951  +1.86R  win 15.7%  avgW 18.38  avgL -1.2  10R+ 6.3%  halves 3.29/0.95  yrs+ 5/9  tail_n 60 tail_dates 57 tail_syms 29  hold10R+ 81
+  points = 3                                   n    364  +2.64R  win 15.7%  avgW 23.31  avgL -1.19  10R+ 6.6%  halves 3.27/2.33  yrs+ 6/9  tail_n 24 tail_dates 23 tail_syms 15  hold10R+ 73
+  without big_leg (other two pass)             n    771  +1.82R  win 15.6%  avgW 18.14  avgL -1.19  10R+ 5.8%  halves 1.98/1.7  yrs+ 5/9  tail_n 45 tail_dates 44 tail_syms 25  hold10R+ 74
+  without rested (other two pass)              n    618  +2.35R  win 15.2%  avgW 22.06  avgL -1.19  10R+ 6.5%  halves 3.33/1.9  yrs+ 5/9  tail_n 40 tail_dates 37 tail_syms 19  hold10R+ 78
+  without straight (other two pass)            n    654  +2.77R  win 16.2%  avgW 23.34  avgL -1.21  10R+ 7.2%  halves 4.98/1.56  yrs+ 7/9  tail_n 47 tail_dates 46 tail_syms 24  hold10R+ 74
+  big leg & rested                             n    654  +2.77R  win 16.2%  avgW 23.34  avgL -1.21  10R+ 7.2%  halves 4.98/1.56  yrs+ 7/9  tail_n 47 tail_dates 46 tail_syms 24  hold10R+ 74
+  big leg & rested, no event gap               n    522  +3.27R  win 17.2%  avgW 24.82  avgL -1.22  10R+ 7.3%  halves 5.17/2.16  yrs+ 7/9  tail_n 38 tail_dates 38 tail_syms 21  hold10R+ 74
+  big leg & rested, event gap                  n    132  +0.79R  win 12.1%  avgW 15.05  avgL -1.18  10R+ 6.8%  halves 4.02/-0.57  yrs+ 3/9  tail_n 9 tail_dates 9 tail_syms 6  hold10R+ 85
+  big leg & rested, stop >= 0.1 ATR            n    624  +2.93R  win 16.7%  avgW 23.55  avgL -1.19  10R+ 7.2%  halves 5.28/1.65  yrs+ 7/9  tail_n 45 tail_dates 44 tail_syms 22  hold10R+ 77
+  big leg & rested, exit close < 21EMA         n    654  +0.98R  win 20.0%  avgW 9.62  avgL -1.18  10R+ 6.7%  halves 2.12/0.36  yrs+ 7/9  tail_n 44 tail_dates 43 tail_syms 24  hold10R+ 42
+  big leg & rested [my_up]                     n    501  +3.11R  win 15.8%  avgW 26.14  avgL -1.21  10R+ 7.6%  halves 6.26/1.28  yrs+ 5/9  tail_n 38 tail_dates 38 tail_syms 20  hold10R+ 80
+  big leg & rested [both]                      n    466  +3.05R  win 15.5%  avgW 26.36  avgL -1.21  10R+ 7.1%  halves 6.33/1.04  yrs+ 3/9  tail_n 33 tail_dates 33 tail_syms 19  hold10R+ 83
+  by year (leg & rested): 2018:+1.13(7) 2019:+5.58(23) 2020:+8.33(126) 2021:-0.49(75) 2022:+0.14(36) 2023:-1.22(44) 2024:+0.36(94) 2025:+4.66(135) 2026:+0.40(114)
+  best stocks (leg & rested): AXTI +596, NIO +430, RIOT +299, TSLA +129, AXSM +109, RKLB +107; top 5 share 86% of 1809R
+  stack & big leg                              n    649  +2.94R  win 15.3%  avgW 26.0  avgL -1.21  10R+ 7.5%  halves 4.62/1.99  yrs+ 4/9  tail_n 49 tail_dates 45 tail_syms 21  hold10R+ 86
+  stack & no big leg                           n    866  -0.13R  win 12.5%  avgW 7.87  avgL -1.27  10R+ 2.5%  halves -0.33/0.1  yrs+ 2/9  tail_n 22 tail_dates 22 tail_syms 18  hold10R+ 63
+  big leg & not stack                          n    556  +1.52R  win 14.0%  avgW 18.15  avgL -1.19  10R+ 6.1%  halves 4.13/0.53  yrs+ 6/9  tail_n 34 tail_dates 33 tail_syms 19  hold10R+ 69
+  flag BO, big leg & rested (stop = flag low)  n    326  +1.07R  win 34.7%  avgW 4.82  avgL -0.92  10R+ 4.6%  halves 1.72/0.72  yrs+ 5/9  tail_n 15 tail_dates 15 tail_syms 8  hold10R+ 118
+  flag BO, big leg & rested & flag <= 3 ATR    n    289  +0.94R  win 33.9%  avgW 4.55  avgL -0.91  10R+ 3.5%  halves 1.01/0.9  yrs+ 5/9  tail_n 10 tail_dates 10 tail_syms 6  hold10R+ 109
+-- stack
+  points = 0                                   n    395  -0.54R  win 10.4%  avgW 5.97  avgL -1.29  10R+ 2.0%  halves -0.65/-0.43  yrs+ 2/9  tail_n 8 tail_dates 8 tail_syms 8  hold10R+ 63
+  points = 1                                   n    497  +0.51R  win 12.5%  avgW 12.77  avgL -1.24  10R+ 4.0%  halves 0.64/0.36  yrs+ 4/9  tail_n 20 tail_dates 20 tail_syms 16  hold10R+ 69
+  points = 2                                   n    401  +2.41R  win 18.0%  avgW 19.01  avgL -1.22  10R+ 7.0%  halves 3.27/1.76  yrs+ 8/9  tail_n 28 tail_dates 27 tail_syms 16  hold10R+ 81
+  points = 3                                   n    222  +3.55R  win 14.4%  avgW 31.83  avgL -1.22  10R+ 6.8%  halves 4.01/3.29  yrs+ 4/9  tail_n 15 tail_dates 15 tail_syms 10  hold10R+ 109
+  without big_leg (other two pass)             n    337  +2.64R  win 15.7%  avgW 23.31  avgL -1.21  10R+ 5.9%  halves 2.62/2.66  yrs+ 6/9  tail_n 20 tail_dates 20 tail_syms 15  hold10R+ 106
+  without rested (other two pass)              n    390  +3.35R  win 16.4%  avgW 26.53  avgL -1.19  10R+ 7.2%  halves 4.28/2.89  yrs+ 6/9  tail_n 28 tail_dates 27 tail_syms 13  hold10R+ 103
+  without straight (other two pass)            n    340  +3.32R  win 15.0%  avgW 29.23  avgL -1.25  10R+ 7.3%  halves 4.3/2.69  yrs+ 5/9  tail_n 25 tail_dates 25 tail_syms 14  hold10R+ 85
+  big leg & rested                             n    340  +3.32R  win 15.0%  avgW 29.23  avgL -1.25  10R+ 7.3%  halves 4.3/2.69  yrs+ 5/9  tail_n 25 tail_dates 25 tail_syms 14  hold10R+ 85
+  big leg & rested, no event gap               n    270  +3.92R  win 15.2%  avgW 32.88  avgL -1.27  10R+ 7.0%  halves 4.33/3.64  yrs+ 5/9  tail_n 19 tail_dates 19 tail_syms 12  hold10R+ 84
+  big leg & rested, event gap                  n     70  +1.03R  win 14.3%  avgW 14.23  avgL -1.17  10R+ 8.6%  halves None/-0.82  yrs+ 3/9  tail_n 6 tail_dates 6 tail_syms 4  hold10R+ 86
+  big leg & rested, stop >= 0.1 ATR            n    320  +3.55R  win 15.3%  avgW 29.91  avgL -1.21  10R+ 7.2%  halves 4.63/2.85  yrs+ 5/9  tail_n 23 tail_dates 23 tail_syms 12  hold10R+ 87
+  big leg & rested, exit close < 21EMA         n    340  +0.77R  win 18.8%  avgW 9.38  avgL -1.22  10R+ 6.2%  halves 1.48/0.31  yrs+ 5/9  tail_n 21 tail_dates 21 tail_syms 13  hold10R+ 39
+  big leg & rested [my_up]                     n    247  +3.78R  win 14.6%  avgW 33.25  avgL -1.24  10R+ 7.7%  halves 5.43/2.57  yrs+ 4/9  tail_n 19 tail_dates 19 tail_syms 11  hold10R+ 85
+  big leg & rested [both]                      n    234  +3.64R  win 13.2%  avgW 35.61  avgL -1.24  10R+ 6.8%  halves 5.5/2.3  yrs+ 3/9  tail_n 16 tail_dates 16 tail_syms 10  hold10R+ 84
+  by year (leg & rested): 2018:+1.48(6) 2019:+3.88(19) 2020:+8.70(60) 2021:-0.58(49) 2022:+0.27(31) 2023:-1.19(34) 2024:-0.73(56) 2025:+10.16(62) 2026:-0.13(23)
+  best stocks (leg & rested): AXTI +542, RIOT +299, NIO +127, HYMC +99, MRNA +78, AXSM +76; top 5 share 101% of 1130R
+  flag BO, big leg & rested (stop = flag low)  n    198  +1.08R  win 34.8%  avgW 4.87  avgL -0.94  10R+ 4.0%  halves 1.13/1.06  yrs+ 5/9  tail_n 8 tail_dates 8 tail_syms 5  hold10R+ 114
+  flag BO, big leg & rested & flag <= 3 ATR    n    179  +1.24R  win 34.6%  avgW 5.35  avgL -0.94  10R+ 4.5%  halves 1.21/1.25  yrs+ 5/9  tail_n 8 tail_dates 8 tail_syms 5  hold10R+ 114
+-- sb40u
+  points = 0                                   n  1,822  +0.09R  win 12.1%  avgW 9.97  avgL -1.27  10R+ 4.1%  halves 0.21/-0.0  yrs+ 4/9  tail_n 75 tail_dates 64 tail_syms 61  hold10R+ 73
+  points = 1                                   n  4,026  -0.10R  win 10.7%  avgW 10.2  avgL -1.34  10R+ 3.5%  halves -0.13/-0.07  yrs+ 2/9  tail_n 142 tail_dates 129 tail_syms 100  hold10R+ 67
+  points = 2                                   n  3,040  +0.39R  win 11.7%  avgW 12.75  avgL -1.25  10R+ 4.1%  halves 0.89/0.06  yrs+ 5/9  tail_n 124 tail_dates 114 tail_syms 77  hold10R+ 68
+  points = 3                                   n    927  +1.07R  win 13.6%  avgW 15.6  avgL -1.22  10R+ 4.6%  halves 1.43/0.85  yrs+ 5/9  tail_n 43 tail_dates 42 tail_syms 32  hold10R+ 65
+  without big_leg (other two pass)             n  1,926  +0.44R  win 12.2%  avgW 12.62  avgL -1.26  10R+ 3.8%  halves 0.69/0.22  yrs+ 4/9  tail_n 73 tail_dates 70 tail_syms 58  hold10R+ 70
+  without rested (other two pass)              n  2,623  +0.82R  win 12.9%  avgW 14.65  avgL -1.23  10R+ 4.7%  halves 1.39/0.51  yrs+ 5/9  tail_n 124 tail_dates 111 tail_syms 64  hold10R+ 65
+  without straight (other two pass)            n  1,272  +0.92R  win 12.7%  avgW 15.62  avgL -1.23  10R+ 4.4%  halves 1.49/0.58  yrs+ 4/9  tail_n 56 tail_dates 53 tail_syms 38  hold10R+ 67
+  big leg & rested                             n  1,272  +0.92R  win 12.7%  avgW 15.62  avgL -1.23  10R+ 4.4%  halves 1.49/0.58  yrs+ 4/9  tail_n 56 tail_dates 53 tail_syms 38  hold10R+ 67
+  big leg & rested, no event gap               n    973  +1.20R  win 13.5%  avgW 16.99  avgL -1.26  10R+ 4.4%  halves 1.76/0.86  yrs+ 5/9  tail_n 43 tail_dates 42 tail_syms 31  hold10R+ 65
+  big leg & rested, event gap                  n    299  -0.01R  win 10.4%  avgW 9.85  avgL -1.15  10R+ 4.3%  halves 0.52/-0.28  yrs+ 4/9  tail_n 13 tail_dates 13 tail_syms 10  hold10R+ 85
+  big leg & rested, stop >= 0.1 ATR            n  1,201  +0.98R  win 13.1%  avgW 15.42  avgL -1.19  10R+ 4.4%  halves 1.52/0.68  yrs+ 4/9  tail_n 53 tail_dates 50 tail_syms 36  hold10R+ 69
+  big leg & rested, exit close < 21EMA         n  1,272  +0.34R  win 17.4%  avgW 7.65  avgL -1.2  10R+ 4.2%  halves 0.8/0.06  yrs+ 5/9  tail_n 54 tail_dates 53 tail_syms 38  hold10R+ 35
+  big leg & rested [my_up]                     n    977  +1.09R  win 12.3%  avgW 17.71  avgL -1.24  10R+ 4.6%  halves 1.82/0.6  yrs+ 4/9  tail_n 45 tail_dates 42 tail_syms 34  hold10R+ 77
+  big leg & rested [both]                      n    895  +1.12R  win 12.1%  avgW 18.29  avgL -1.23  10R+ 4.4%  halves 1.84/0.63  yrs+ 5/9  tail_n 39 tail_dates 36 tail_syms 30  hold10R+ 79
+  by year (leg & rested): 2018:-0.44(58) 2019:+1.78(40) 2020:+3.11(213) 2021:-0.05(157) 2022:-0.55(105) 2023:-1.04(130) 2024:+0.42(189) 2025:+2.73(222) 2026:-0.16(158)
+  best stocks (leg & rested): AXTI +533, RIOT +291, NIO +125, VKTX +111, HYMC +105, MRNA +90; top 5 share 100% of 1165R
+  flag BO, big leg & rested (stop = flag low)  n    968  +0.43R  win 30.8%  avgW 3.45  avgL -0.91  10R+ 2.0%  halves 0.7/0.27  yrs+ 4/9  tail_n 19 tail_dates 19 tail_syms 12  hold10R+ 115
+  flag BO, big leg & rested & flag <= 3 ATR    n    851  +0.48R  win 31.3%  avgW 3.55  avgL -0.91  10R+ 1.9%  halves 0.65/0.37  yrs+ 4/9  tail_n 16 tail_dates 16 tail_syms 10  hold10R+ 117
+-- sbp40u
+  points = 0                                   n  1,380  +0.01R  win 12.0%  avgW 9.1  avgL -1.23  10R+ 3.6%  halves 0.06/-0.03  yrs+ 5/9  tail_n 50 tail_dates 46 tail_syms 45  hold10R+ 69
+  points = 1                                   n  3,446  -0.00R  win 10.9%  avgW 10.1  avgL -1.23  10R+ 3.4%  halves 0.09/-0.1  yrs+ 5/9  tail_n 118 tail_dates 112 tail_syms 89  hold10R+ 68
+  points = 2                                   n  3,691  +0.98R  win 11.8%  avgW 17.41  avgL -1.21  10R+ 3.8%  halves 0.94/1.01  yrs+ 6/9  tail_n 141 tail_dates 132 tail_syms 83  hold10R+ 71
+  points = 3                                   n  1,213  +1.23R  win 13.5%  avgW 16.75  avgL -1.19  10R+ 5.0%  halves 2.39/0.5  yrs+ 7/9  tail_n 61 tail_dates 56 tail_syms 42  hold10R+ 64
+  without big_leg (other two pass)             n  1,785  +0.81R  win 12.8%  avgW 14.54  avgL -1.2  10R+ 4.3%  halves 1.45/0.27  yrs+ 6/9  tail_n 77 tail_dates 71 tail_syms 55  hold10R+ 65
+  without rested (other two pass)              n  3,484  +1.15R  win 12.2%  avgW 18.01  avgL -1.2  10R+ 4.3%  halves 1.63/0.86  yrs+ 6/9  tail_n 149 tail_dates 133 tail_syms 77  hold10R+ 65
+  without straight (other two pass)            n  2,061  +1.30R  win 13.2%  avgW 17.68  avgL -1.2  10R+ 4.8%  halves 1.87/0.95  yrs+ 7/9  tail_n 98 tail_dates 92 tail_syms 61  hold10R+ 68
+  big leg & rested                             n  2,061  +1.30R  win 13.2%  avgW 17.68  avgL -1.2  10R+ 4.8%  halves 1.87/0.95  yrs+ 7/9  tail_n 98 tail_dates 92 tail_syms 61  hold10R+ 68
+  big leg & rested, no event gap               n  1,465  +1.84R  win 14.0%  avgW 20.57  avgL -1.21  10R+ 5.2%  halves 2.54/1.41  yrs+ 6/9  tail_n 76 tail_dates 72 tail_syms 48  hold10R+ 64
+  big leg & rested, event gap                  n    596  -0.02R  win 11.4%  avgW 8.95  avgL -1.17  10R+ 3.7%  halves 0.28/-0.21  yrs+ 5/9  tail_n 22 tail_dates 22 tail_syms 17  hold10R+ 74
+  big leg & rested, stop >= 0.1 ATR            n  1,934  +1.24R  win 13.7%  avgW 16.37  avgL -1.15  10R+ 4.8%  halves 2.05/0.75  yrs+ 7/9  tail_n 93 tail_dates 87 tail_syms 59  hold10R+ 69
+  big leg & rested, exit close < 21EMA         n  2,061  +0.62R  win 17.4%  avgW 9.15  avgL -1.17  10R+ 4.4%  halves 1.17/0.29  yrs+ 8/9  tail_n 90 tail_dates 82 tail_syms 61  hold10R+ 38
+  big leg & rested [my_up]                     n  1,504  +1.47R  win 12.5%  avgW 20.21  avgL -1.21  10R+ 5.2%  halves 1.79/1.24  yrs+ 7/9  tail_n 78 tail_dates 72 tail_syms 53  hold10R+ 67
+  big leg & rested [both]                      n  1,376  +1.44R  win 12.6%  avgW 19.79  avgL -1.2  10R+ 5.0%  halves 1.52/1.38  yrs+ 6/9  tail_n 69 tail_dates 64 tail_syms 50  hold10R+ 65
+  by year (leg & rested): 2018:+1.66(118) 2019:+0.37(124) 2020:+3.95(261) 2021:+0.71(286) 2022:-0.29(235) 2023:-0.90(228) 2024:+1.61(319) 2025:+2.92(293) 2026:+0.55(197)
+  best stocks (leg & rested): AXTI +404, WGS +375, AEVA +261, DAC +236, CRML +185, KOD +169; top 5 share 55% of 2678R
+  flag BO, big leg & rested (stop = flag low)  n  1,350  +0.52R  win 29.0%  avgW 3.98  avgL -0.9  10R+ 2.4%  halves 1.18/0.16  yrs+ 6/9  tail_n 32 tail_dates 31 tail_syms 19  hold10R+ 110
+  flag BO, big leg & rested & flag <= 3 ATR    n  1,151  +0.55R  win 29.4%  avgW 4.06  avgL -0.91  10R+ 2.4%  halves 1.15/0.23  yrs+ 5/9  tail_n 28 tail_dates 27 tail_syms 17  hold10R+ 110
+-- sbp10u
+  points = 0                                   n  2,838  +0.26R  win 12.9%  avgW 10.16  avgL -1.21  10R+ 4.0%  halves 0.33/0.2  yrs+ 6/9  tail_n 113 tail_dates 104 tail_syms 103  hold10R+ 70
+  points = 1                                   n  2,081  -0.20R  win 11.2%  avgW 7.8  avgL -1.21  10R+ 2.7%  halves -0.02/-0.34  yrs+ 3/9  tail_n 56 tail_dates 56 tail_syms 49  hold10R+ 75
+  points = 2                                   n  1,183  +0.68R  win 12.3%  avgW 14.33  avgL -1.23  10R+ 3.8%  halves 0.67/0.69  yrs+ 4/9  tail_n 45 tail_dates 44 tail_syms 38  hold10R+ 62
+  points = 3                                   n    119  +2.32R  win 16.8%  avgW 19.5  avgL -1.16  10R+ 7.6%  halves 5.25/0.04  yrs+ 7/9  tail_n 9 tail_dates 8 tail_syms 8  hold10R+ 88
+  without big_leg (other two pass)             n    173  +1.40R  win 15.6%  avgW 15.56  avgL -1.22  10R+ 5.8%  halves 2.95/-0.24  yrs+ 6/9  tail_n 10 tail_dates 9 tail_syms 9  hold10R+ 75
+  without rested (other two pass)              n  1,129  +1.05R  win 12.9%  avgW 16.32  avgL -1.22  10R+ 4.5%  halves 1.39/0.82  yrs+ 6/9  tail_n 51 tail_dates 49 tail_syms 39  hold10R+ 64
+  without straight (other two pass)            n    238  +0.87R  win 13.4%  avgW 13.93  avgL -1.16  10R+ 4.6%  halves 2.61/-0.33  yrs+ 5/9  tail_n 11 tail_dates 10 tail_syms 10  hold10R+ 88
+  big leg & rested                             n    238  +0.87R  win 13.4%  avgW 13.93  avgL -1.16  10R+ 4.6%  halves 2.61/-0.33  yrs+ 5/9  tail_n 11 tail_dates 10 tail_syms 10  hold10R+ 88
+  big leg & rested, no event gap               n    140  +1.86R  win 17.9%  avgW 15.86  avgL -1.18  10R+ 6.4%  halves 4.06/0.01  yrs+ 5/9  tail_n 9 tail_dates 8 tail_syms 8  hold10R+ 88
+  big leg & rested, event gap                  n     98  -0.55R  win  7.1%  avgW 7.04  avgL -1.14  10R+ 2.0%  halves -0.21/-0.73  yrs+ 1/9  tail_n 2 tail_dates 2 tail_syms 2  hold10R+ 80
+  big leg & rested, stop >= 0.1 ATR            n    225  +0.92R  win 12.9%  avgW 14.86  avgL -1.14  10R+ 4.9%  halves 2.68/-0.3  yrs+ 5/9  tail_n 11 tail_dates 10 tail_syms 10  hold10R+ 88
+  big leg & rested, exit close < 21EMA         n    238  +0.56R  win 15.1%  avgW 10.16  avgL -1.15  10R+ 3.8%  halves 1.6/-0.16  yrs+ 3/9  tail_n 9 tail_dates 9 tail_syms 8  hold10R+ 30
+  big leg & rested [my_up]                     n    155  +1.52R  win 14.2%  avgW 17.64  avgL -1.15  10R+ 5.8%  halves 3.95/-0.53  yrs+ 5/9  tail_n 9 tail_dates 8 tail_syms 8  hold10R+ 88
+  big leg & rested [both]                      n    139  +0.66R  win 13.7%  avgW 12.12  avgL -1.15  10R+ 4.3%  halves 2.08/-0.48  yrs+ 3/9  tail_n 6 tail_dates 5 tail_syms 6  hold10R+ 51
+  by year (leg & rested): 2018:+4.71(24) 2019:+0.66(12) 2020:+3.92(32) 2021:+0.22(29) 2022:+0.96(21) 2023:-1.02(25) 2024:-0.54(43) 2025:-0.35(30) 2026:-0.31(22)
+  best stocks (leg & rested): TBCH +138, DFTX +97, CCS +25, ALVO +25, ALT +25, AXSM +19; top 5 share 150% of 207R
+  flag BO, big leg & rested (stop = flag low)  n    309  +0.41R  win 32.4%  avgW 2.87  avgL -0.78  10R+ 1.3%  halves 0.44/0.39  yrs+ 6/9  tail_n 4 tail_dates 4 tail_syms 3  hold10R+ 87
+  flag BO, big leg & rested & flag <= 3 ATR    n    233  +0.52R  win 33.0%  avgW 3.15  avgL -0.78  10R+ 1.7%  halves 0.4/0.59  yrs+ 6/9  tail_n 4 tail_dates 4 tail_syms 3  hold10R+ 87
+
+== 8. Keep the N names a day with the biggest 40-day leg (rested only), U&R, s50 ==
+rs20: rested, top 1 by leg40                   n    523  +2.56R  win 18.5%  avgW 19.03  avgL -1.19  10R+ 7.3%  halves 3.64/1.63  yrs+ 6/9  tail_n 38 tail_dates 38 tail_syms 20  hold10R+ 71
+rs20: rested, top 2 by leg40                   n    994  +1.98R  win 15.9%  avgW 18.87  avgL -1.21  10R+ 5.8%  halves 2.84/1.27  yrs+ 6/9  tail_n 58 tail_dates 57 tail_syms 31  hold10R+ 71
+rs20: rested, top 5 by leg40                   n  2,047  +1.02R  win 14.2%  avgW 14.52  avgL -1.21  10R+ 4.2%  halves 1.35/0.77  yrs+ 6/9  tail_n 86 tail_dates 83 tail_syms 43  hold10R+ 71
+stack: rested, top 1 by leg40                  n    364  +3.51R  win 17.6%  avgW 25.86  avgL -1.26  10R+ 7.4%  halves 3.48/3.54  yrs+ 6/9  tail_n 27 tail_dates 27 tail_syms 14  hold10R+ 83
+stack: rested, top 2 by leg40                  n    544  +2.35R  win 16.2%  avgW 21.12  avgL -1.27  10R+ 6.2%  halves 2.46/2.25  yrs+ 6/9  tail_n 34 tail_dates 34 tail_syms 20  hold10R+ 73
+stack: rested, top 5 by leg40                  n    678  +1.86R  win 15.5%  avgW 18.85  avgL -1.25  10R+ 5.5%  halves 1.79/1.94  yrs+ 6/9  tail_n 37 tail_dates 37 tail_syms 22  hold10R+ 77
+sbp40u: rested, top 1 by leg40                 n    615  +1.88R  win 12.5%  avgW 23.78  avgL -1.25  10R+ 5.2%  halves 0.79/2.79  yrs+ 8/9  tail_n 32 tail_dates 32 tail_syms 24  hold10R+ 87
+sbp40u: rested, top 2 by leg40                 n  1,209  +1.37R  win 12.4%  avgW 19.77  avgL -1.23  10R+ 4.8%  halves 1.03/1.66  yrs+ 6/9  tail_n 58 tail_dates 57 tail_syms 37  hold10R+ 82
+sbp40u: rested, top 5 by leg40                 n  2,420  +0.87R  win 12.3%  avgW 15.73  avgL -1.21  10R+ 4.0%  halves 1.04/0.72  yrs+ 7/9  tail_n 97 tail_dates 94 tail_syms 62  hold10R+ 69

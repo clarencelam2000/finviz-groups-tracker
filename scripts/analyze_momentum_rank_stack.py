@@ -7,7 +7,7 @@ curve, neighbouring horizons, by year / month / market, stop >= 0.1 ATR, one pos
 a one-session-old ranking, the round-3 checklist items it may overlap with (RS >= 98, $ volume, ADR,
 stop % of price, extension above the 21EMA), the 21EMA exit, and the biggest winners.
 
-Rerun:  python3 scripts/analyze_momentum_rank_stack.py --trades knowledge/stockbee/momrank_trades.pkl
+Rerun:  python3 scripts/analyze_momentum_rank_stack.py --trades knowledge/stockbee/momrank_trades.pkl --bars-cache /tmp/bars10y
 """
 from __future__ import annotations
 
@@ -26,7 +26,10 @@ HORIZON = 40
 
 def show(lab, d, col="r_s50"):
     e = ev(d[col].to_numpy(), d["year"].to_numpy())
-    print(fmt(lab, e))
+    tail = d[d[col] >= 10]
+    # working agreement rule 7: report where the tail came from (how many trades, dates and stocks)
+    print(fmt(lab, e) + (f" tail_n {len(tail)} tail_dates {tail['date'].nunique()} tail_syms {tail['sym'].nunique()}"
+                         if e.get("n") else ""))
     return e
 
 
@@ -39,9 +42,29 @@ def positions(d: pd.DataFrame) -> pd.DataFrame:
     return d.loc[keep]
 
 
+def tape(cache: Path) -> pd.DataFrame:
+    """SPY / QQQ tape facts per session, read at the PRIOR close (indexed by the entry day)."""
+    from analyze_radar_tails import ohlc_from_chart
+    from theme_radar import fetch_one
+    cols = {}
+    for s in ("SPY", "QQQ"):
+        c = ohlc_from_chart(fetch_one(s, rng="10y", cache_dir=cache) or {})["close"]
+        e21, s50, s200 = c.ewm(span=21, adjust=False).mean(), c.rolling(50).mean(), c.rolling(200).mean()
+        cols[f"{s}>e21"] = c > e21
+        cols[f"{s}>s50"] = c > s50
+        cols[f"{s}>s200"] = c > s200
+        # stage 2 (Weinstein-style, on the index): above a rising 200-day; stage 4: below a falling one
+        cols[f"{s} stage2"] = (c > s200) & (s200 > s200.shift(20))
+        cols[f"{s} stage4"] = (c < s200) & (s200 < s200.shift(20))
+        dd = c / c.rolling(60).max() - 1
+        cols[f"{s} rebound"] = (dd.rolling(60).min() <= -0.10) & (c > e21)   # within 60 sessions of a 10%+ drop, back over the 21EMA
+    return pd.DataFrame(cols).shift(1)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--trades", type=Path, required=True)
+    ap.add_argument("--bars-cache", type=Path, default=Path("/tmp/bars10y"), help="for the SPY / QQQ tape table")
     args = ap.parse_args(argv)
     U = uar_trades(pd.read_pickle(args.trades))
     rs = U["in_rs20"]
@@ -60,6 +83,12 @@ def main(argv=None) -> int:
     for mk in ("my_up", "up_or_ftd", "both"):
         show(f"stack [{mk}]", U[stack & U[f"t_{mk}"]]); show(f"rs20 [{mk}]", U[rs & U[f"t_{mk}"]])
     show("stack [neither up nor ftd]", U[stack & ~U["t_up_or_ftd"]]); show("rs20 [neither]", U[rs & ~U["t_up_or_ftd"]])
+    print("\n== Tape (owner question pattern 5): SPY / QQQ at the prior close, on and off")
+    tp = tape(args.bars_cache).reindex(U["date"].to_numpy())
+    for k in tp.columns:
+        on = tp[k].fillna(False).to_numpy(bool)
+        for lab, m in (("stack", stack), ("rest", rs & ~stack)):
+            show(f"{lab} [{k}]", U[m & on]); show(f"{lab} [not {k}]", U[m & ~on])
     print("\n== By year (stack vs rest of rs20, R/trade (n))")
     for lab, m in (("stack", stack), ("rest", rs & ~stack)):
         y = U[m].groupby("year")["r_s50"].agg(["mean", "size"])
