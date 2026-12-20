@@ -7,9 +7,22 @@
 ## Board
 
 - **TOP-RS-EXIT-SWITCH** ✅ 2026-12-18 — ticket option "Top RS: 20SMA close until +5R, then 50SMA" (`EXIT_SWITCH_R`, `TOP_RS_SWITCH_PRESET`, D1 `peak_r` applied to prod before deploy). 20SMA study +4.80R (ledger 86).
+- **DRENDEL-GAPS** ✅ 2026-12-18 — gap zones (Drendel Gaps port) on every PWA price chart + Lookup "Gap zones" row + Picks ▭ chip (`trend_latest.json` `gap_ctx`/`gap_zone`/`gap_res_atr`) + Guide `gap_zones` + Lab section; study `scripts/analyze_gap_zones.py` → `knowledge/gap-zones-study-2026-12.md`, ledger rows 88–95.
+- **DRENDEL-GAPS-ETF** (backlog) — the source's "hide leveraged / inverse ETFs" filter. Needs a leveraged-ETF list (none in the repo); only matters when charting ETFs.
+- **DRENDEL-SPEC** ✅ 2026-12-18 — gap engine rewritten to the owner's spec (close-only state changes, intraday undercut keeps a gap, 500-session lookback; first version kept as study `--model wick`); chip classes ur/test/inside/lost/near + earlier tests; chart scrub names each gap's life and that day's gap events; 10y study of every concept in both spec files (`knowledge/gap-zones-study-2026-12.md` § 1). Supersedes the PR #598 logic.
+- **DRENDEL-GAPS-HISTORY** (partly done by DRENDEL-SPEC: the scrub read now names each gap's tests/shrinks/close day) — draw the shrinking box over time.
+- **DRENDEL-GAPS-MORNING** (idea) — gap context on the 10:05 / 15:30 reads (live low vs zones alive at the prior close). Picks chip is EOD only today.
+- **DRENDEL-GAPS-INTRADAY** (research) — spec 2's execution: 5-minute U&R of a gap base with VWAP / 6-20 EMA confirmation. Needs 5m bars (archive only from Sep 2026), so a short sample.
+- **DRENDEL-GAPS-UNIVERSE** (research) — spec 2's universe rules: drop foreign ADRs / 24h assets, ETFs as context only, leveraged ETF → underlying. Not tested.
+- **DRENDEL-GAPS-EARNINGS** (research) — real earnings dates for spec 1 §5.3 / spec 2 §3 (we used a 3× volume proxy, low confidence).
+- **DRENDEL-GAPS-ALERTS** (idea) — alert when price reaches a zone edge (spec 2 §1). No alert system for this today.
+- **DRENDEL-GAPS-DECAY** (research) — the test-count decay (1st +1.41R → 3rd+ +0.54R, Top 30) as a chip fact; owner call, facts only.
+- **DRENDEL-GAPS-FILTER** (idea) — a Picks/Leaders filter on gap context (reclaim / low at a zone / down gap within N ATR). Owner call: the study's Top 20 result reverses, so not built without a yes.
+- **DRENDEL-GAPS-TOP20** (research) — why gap tests lag on Top 20 RS (close model: +0.40R vs +0.81R all U&R; first version +0.38R) but lead on Top 30/50/control. Rerun when more 2026 data lands; try historical member lists (survivorship).
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- [x] **RS-STRIP-NEXT** (done 2026-12-20, group RS panel + scrub dot) (2026-12-20): RS strip follow-ups — draw the same strip on Themes group-detail charts; a scrub dot on the RS line at the cursor. Base shipped in RS-STRIP.
 - **POS-TOOK-TODAY** (owner yes 2026-12-19, ✅ v1 built: Today strip; Morning-tab copy not added yet) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
 - **POS-PASTE-FILL** (✅ v1 text paste built 2026-12-19; screenshot OCR not built — iOS Live Text copy covers it; owner yes 2026-12-19, "refine onto it"; Fidelity samples received 2026-12-19: Activity detail = Symbol / Shares / Price / Date rows, list = "YOU BOUGHT … (LFST)", preview = "Buy 59 shares of APG") — idea #2: paste a broker fill ("Bought 50 NVDA @ 120.15") or screenshot → ticker/qty/price parsed → confirm. Needs one real broker fill sample from the owner.
 - **POS-UNDO-OFFLINE** (owner yes 2026-12-19; Undo half ✅ done 2026-12-19, offline queue open) — idea #3: 10-second Undo after log/close; logs made offline queue on the phone and sync later.
@@ -793,6 +806,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **TAP-24 + TAPE-SCRUB** (2026-12-20): smoke check's small-tap-target warnings 92 → 0 (CSS min 24 px hit box on why-links, ⓘ/? buttons, brief labels, pills, range pills, Morning jump links; treemap marked `data-tap-exempt`); Today tape day strip is one drag-to-scrub slider (arrow keys, tap open day to close).
 - **POS-CLEAN** (2026-12-19): Positions cards: P&L + R chip, Entry/Stop/Last/Shares strip, stop→entry→+1R→+2R ladder, chips for trim/caution/earnings, charts open by default; Earnings-in-null-days fix + earnings field dropped from manual log; record By setup · by month; ERR-RECOVER (failed load no longer breaks Refresh); DATA-LOCAL (Themes browser tests read data/ from the checkout).
 - **POS-HUB** (2026-12-18): Positions totals strip, broker to-do + Copy stops, track record + cumulative R in Closed, header Log-a-trade button, Enter-to-sign-in, sliding sign-in (`/auth/refresh`).
 - **THEME-HOME + BREADTH-NULL-LAST + HEAT-MORE + GROUP-EV** (2026-12-18) — themes keep pure plays (4+ themes → 2 home themes by sub-theme votes; Cybersecurity 6 → 16), theme breadth history rebuilt; Participation no longer hides groups on a thin Yahoo day (12/17 repaired, keep-fuller guard, steady size); heat maps on Leaders and ETFs; Lookup ★ counted themes; flipper Template n/8 (misses); Lab `groups_ev` (strong groups as trades, 10 years).

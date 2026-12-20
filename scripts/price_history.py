@@ -543,7 +543,8 @@ def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
     when the last bar isn't `date_str` (stale) or there are fewer than `min_bars` bars.
 
     Returns {e9, e9_up, e21, e21_up, atr, low, close, prior_low, uar_pdl, stop_atr, + the TOP-RS-SCORE
-    keys adr20_pct, ext21_atr, ext9_atr, stop_pct, uar_e9/e10/e21/s50, uar_any, peak21_atr20, first21}:
+    keys adr20_pct, ext21_atr, ext9_atr, stop_pct, uar_e9/e10/e21/s50, uar_any, peak21_atr20, first21,
+    + the DRENDEL-GAPS keys gap_ctx, gap_zone, gap_res_atr (see _gap_facts)}:
       e9/e21     = EMA(fast)/EMA(slow) at the last bar; *_up = above its value `lookback` sessions earlier
       atr        = Wilder ATR(14) (same as ATRP)
       prior_low  = the previous bar's low
@@ -592,7 +593,32 @@ def trend_read(bars, date_str, fast=TREND_EMA_FAST, slow=TREND_EMA_SLOW,
         "uar_any": bool(uar_pdl or uar_e9 or uar_e10 or uar_e21 or uar_s50),
         "peak21_atr20": None if peak is None else round(peak, 2),
         "first21": first21,
+        **_gap_facts(bars, atrs[-2]),
     }
+
+
+def _gap_facts(bars, atr_prev):
+    """DRENDEL-GAPS: how the last bar met the up gaps alive at the prior close (drendel_gaps.gap_context,
+    close-only rules). gap_ctx 'ur' | 'test' | 'inside' | 'lost' | 'near' | None, the zone's $ edges,
+    gap_tests = that zone's earlier tests, gap_res_atr = ATRs up to the nearest active down gap above
+    the close, gap_n_up / gap_n_dn = active up / down gaps, gap_stack = signed run of same-direction
+    newest gaps (+ up, - down).
+    Facts only: the PWA shows them, the study (knowledge/gap-zones-study-2026-12.md) stays in knowledge/."""
+    import drendel_gaps as dg
+    try:
+        g = dg.gap_context([b[1] for b in bars], [b[2] for b in bars], [b[3] for b in bars], atr_prev)
+    except Exception as e:  # never let a gap read take down the trend read; say so in the run log
+        print(f"[warn] gap read failed: {e!r}")
+        return {"gap_ctx": None, "gap_zone": None, "gap_res_atr": None, "gap_tests": None,
+                "gap_n_up": None, "gap_n_dn": None, "gap_stack": None}
+    zone = None if g["ctx"] is None else [_sig(g["zone_bot"]), _sig(g["zone_top"])]
+    res = None if g["res_atr"] is None else round(g["res_atr"], 2)
+    return {"gap_ctx": g["ctx"], "gap_zone": zone, "gap_res_atr": res, "gap_tests": g["tests"],
+            "gap_n_up": g["n_up"], "gap_n_dn": g["n_dn"], "gap_stack": g["stack"]}
+
+
+def _sig(x):
+    return round(float(x), 4)
 
 
 def _uar_of(low, close, prior_line):
