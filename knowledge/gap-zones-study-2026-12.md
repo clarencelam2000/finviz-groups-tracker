@@ -94,7 +94,7 @@ Status: **Built** (in code / app), **Tested** (number in this doc), **Not tested
 | 6 | Regime by support vs resistance balance | `gap_n_up` / `gap_n_dn` / `gap_stack` facts in `trend_latest.json`; stacking tests above | **Built** (fact) + **Tested** |
 | 6 | Distribution warning: shrinking resistance, then a new down gap | Tested as an exit (sell on a new down-gap day) | **Tested:** +0.13 vs +0.65. Hurts as an exit. The full pattern (shrink first) was not isolated |
 | 7 | Data model (state, counts, dates, tags) | Python + JS gap objects | **Built** (tags in the study only) |
-| 7 | `fast_fill_threshold` 2, `min_base_tests` 2 | `GAP_FAST_FILL`, `GAP_BASE_TESTS` | **Built** |
+| 7 | `fast_fill_threshold` 2, `min_base_tests` 2 | `GAP_FAST_FILL` used by the fast-fill test. `GAP_BASE_TESTS` is a constant only: no `base_gap_flag` is computed; the app shows the zone's test count (`gap_tests`) instead | **Built** (fast fill); **Not built** (base-gap flag) |
 
 ### Spec 2 (Drendel Gap Indicator)
 

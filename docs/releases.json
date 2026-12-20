@@ -4,25 +4,13 @@
     {
       "version": "2026.12.20.3",
       "date": "2026-12-20",
-      "title": "Gap zones on price charts",
+      "title": "Gap zones on charts; clearer RS line",
       "tag": "feature",
       "tab": "lookup",
       "notes": [
-        "Lookup: price charts shade unfilled gaps (green = support, red = resistance, grey = untested). ▭ Gaps toggles them.",
-        "Lookup: gaps change only on a daily close: a close inside shrinks the box, a close past the gap's base ends it. Wicks don't.",
-        "Lookup: This stock lists the nearest gap zones below and above the price, with tests and ATR away.",
-        "Picks: a ▭ chip says how the last session met a gap: undercut and closed back over, tested, closed inside, or closed below.",
-        "Picks: the ▭ chip adds the nearest unfilled down gap within 3 ATR above. See Guide → Gap zones.",
-        "Lab: gap study rerun on these rules, with every Drendel idea tested. See Lab → Gap zones."
-      ]
-    },
-    {
-      "version": "2026.12.20.2",
-      "date": "2026-12-20",
-      "title": "Clearer RS line under every chart",
-      "tag": "improvement",
-      "tab": "lookup",
-      "notes": [
+        "Lookup: charts shade unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
+        "Picks: ▭ chip says how the last session met a gap (undercut and back over, tested, closed inside or below) and earlier tests",
+        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones",
         "Lookup: RS strip under charts is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
         "Lookup: RS caption and tap read show days above/below the 21EMA; bigger benchmark button; dot marks the latest value",
         "Themes: group detail charts add an RS line vs SPY with the same 21EMA shading; drag a price chart to see a dot on its RS line"
@@ -136,8 +124,7 @@
         "Themes: Participation adds a change column (vs 5/10/20 sessions), a Rising sort and each group's 1M rank; your choices are saved.",
         "Themes: clearer sparklines and a short key under each list; Ranks rows show % above 21EMA.",
         "Lab: new section on what 10 years of bars showed for participation and group strength.",
-        "Positions: stay signed in while you use the app (no more 30-day sign-out).",
-        "Lab: new section on gap zones (Drendel gaps) as entries and stops over 10 years."
+        "Positions: stay signed in while you use the app (no more 30-day sign-out)."
       ]
     },
     {

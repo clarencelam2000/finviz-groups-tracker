@@ -23,3 +23,7 @@ lookback 500, colours, filters, regime and execution ideas.
 plain U&R; Top 20 reverses (+0.40 vs +0.81).
 
 **Next:** SPRINT DRENDEL-GAPS-INTRADAY / -UNIVERSE / -EARNINGS / -ALERTS / -DECAY / -FILTER / -TOP20.
+
+### 2026-12-20 — review follow-up (merge prep)
+- Merged default into the branch (merge drivers). Folded the gap release into the newest same-day entry (2026.12.20.3, 6 bullets; 2 entries per date cap) and dropped the duplicate gap bullet from 2026.12.18 (it had 7).
+- Coverage table, README and the `GAP_BASE_TESTS` comment now say the Base Gap flag is reference only (no flag computed; the app shows `gap_tests`). PR description rewritten to the template, noting that Top 30's +1.13R sits inside the shuffled-noise band.

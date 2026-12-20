@@ -40,7 +40,8 @@ GAP_MAX_SHOWN = 8             # chart draws at most this many active gaps, neare
 GAP_MIN_ATR = 0.0             # smallest gap kept, zone height / ATR(14) of the prior bar (0 = all; spec: any separation)
 GAP_NEAR_ATR = 0.25           # gap_context "near": the last low within this many ATR of an active up-gap zone
 GAP_FAST_FILL = 2             # spec §7 fast_fill_threshold: a gap closed within this many sessions is a fast fill
-GAP_BASE_TESTS = 2            # spec §7 min_base_tests: a support gap with at least this many tests is a Base Gap
+GAP_BASE_TESTS = 2            # spec §7 min_base_tests (Base Gap = support gap with >= this many tests). Reference only:
+                              # no flag is computed; consumers read test_count / gap_tests directly
 
 STATE_UP, STATE_SUP, STATE_DN, STATE_RES, STATE_CLOSED = (
     "UNFILLED_GAP_UP", "SUPPORT_GAP", "UNFILLED_GAP_DOWN", "RESISTANCE_GAP", "CLOSED")
