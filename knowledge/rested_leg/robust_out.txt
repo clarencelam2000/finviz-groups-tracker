@@ -1,0 +1,244 @@
+== A. The rested-leg label inside Top 20 RS vs all Top 20 RS trades (U&R, 50SMA exit) ==
+label vs Top 20 RS                           n   522 rule +3.27 base +0.48 edge +2.78 | halves +4.55/+1.78 odd/even +2.29/+3.14 | worst year-out +1.62 (2020) | years 7/9 | 6m blocks 12/17 | boot P 1.00 [+1.07 +4.82] | rand halves +0.99 | drop top 1/3/5 +1.81/+0.59/+0.24
+big leg alone                                n  1205 rule +2.29 base +0.48 edge +1.80 | halves +3.80/+0.89 odd/even +1.50/+2.03 | worst year-out +0.95 (2020) | years 6/9 | 6m blocks 11/17 | boot P 1.00 [+0.75 +3.00] | rand halves +1.00 | drop top 1/3/5 +1.31/+0.57/+0.18
+rested alone                                 n  2891 rule +0.86 base +0.48 edge +0.38 | halves +0.33/+0.41 odd/even +0.25/+0.48 | worst year-out +0.28 (2020) | years 8/9 | 6m blocks 12/18 | boot P 1.00 [+0.20 +0.59] | rand halves +1.00 | drop top 1/3/5 +0.30/+0.21/+0.14
+big leg & rested (no gap rule)               n   654 rule +2.77 base +0.48 edge +2.28 | halves +4.36/+1.18 odd/even +1.86/+2.60 | worst year-out +1.28 (2020) | years 7/9 | 6m blocks 12/17 | boot P 1.00 [+0.95 +3.84] | rand halves +1.00 | drop top 1/3/5 +1.52/+0.60/+0.31
+
+== B. Single features inside the label (Top 20 RS; base = the label) ==
+volume dry: 3-day / 50-day avg <= 0.7        n   114 rule +7.89 base +3.27 edge +4.62 | halves +1.64/+7.06 odd/even +5.42/+4.03 | worst year-out +2.72 (2025) | years 6/6 | 6m blocks 7/9 | boot P 0.93 [-0.27 +10.31] | rand halves +0.74 | drop top 1/3/5 +2.73/+0.26/-0.39
+volume dry: 5-day / 50-day avg <= 0.8        n   149 rule +4.51 base +3.27 edge +1.24 | halves +1.79/+0.05 odd/even -1.04/+2.87 | worst year-out -0.04 (2020) | years 5/7 | 6m blocks 7/11 | boot P 0.77 [-1.13 +4.15] | rand halves +0.41 | drop top 1/3/5 +0.13/+0.14/-0.42
+addendum dry-up: mean V[t-4..t] / V[t-19..t-5] <= 0.8 n   252 rule +5.93 base +3.27 edge +2.67 | halves +2.71/+2.41 odd/even +1.89/+3.37 | worst year-out +1.63 (2020) | years 7/8 | 6m blocks 8/14 | boot P 1.00 [+0.83 +4.72] | rand halves +0.99 | drop top 1/3/5 +1.71/+0.66/+0.35
+addendum dry-up, cohort pct <= 0.3           n   242 rule +4.42 base +3.27 edge +1.15 | halves +0.08/+1.66 odd/even +1.86/+0.64 | worst year-out +0.26 (2025) | years 5/8 | 6m blocks 8/14 | boot P 0.86 [-0.60 +3.32] | rand halves +0.65 | drop top 1/3/5 +0.28/-0.52/-0.04
+volume dry (3/50), cohort pct <= 0.3         n   167 rule +3.41 base +3.27 edge +0.14 | halves +0.70/-0.75 odd/even -1.90/+1.66 | worst year-out -0.73 (2020) | years 6/7 | 6m blocks 5/10 | boot P 0.49 [-2.13 +2.75] | rand halves +0.05 | drop top 1/3/5 -0.80/-1.53/-0.79
+range contraction ATR5/ATR20 <= 0.8          n    87 rule +5.75 base +3.27 edge +2.48 | halves +3.02/+0.97 odd/even +1.28/+3.38 | worst year-out +0.32 (2020) | years 3/5 | 6m blocks 3/7 | boot P 0.82 [-1.51 +7.29] | rand halves +0.55 | drop top 1/3/5 +0.53/-1.14/-1.94
+range contraction, cohort pct <= 0.3         n   160 rule +3.25 base +3.27 edge -0.02 | halves -0.54/-0.23 odd/even -0.92/+0.73 | worst year-out -0.52 (2020) | years 3/7 | 6m blocks 5/12 | boot P 0.51 [-1.65 +1.58] | rand halves +0.02 | drop top 1/3/5 -0.68/-1.01/-1.32
+CLV (prior close) >= 0.5                     n    92 rule +2.54 base +3.27 edge -0.72 | halves +0.17/-1.26 odd/even -2.75/+0.54 | worst year-out -1.29 (2024) | years 1/5 | 6m blocks 3/9 | boot P 0.32 [-3.09 +1.77] | rand halves +0.00 | drop top 1/3/5 -1.92/-1.97/-2.31
+CLV 5-day mean >= 0.2                        n    79 rule +5.91 base +3.27 edge +2.64 | halves +3.14/+1.64 odd/even +1.33/+3.65 | worst year-out +0.77 (2020) | years 3/6 | 6m blocks 4/8 | boot P 0.78 [-1.77 +8.33] | rand halves +0.49 | drop top 1/3/5 +0.39/-1.31/-1.68
+up/down volume 20d >= 1.2                    n   406 rule +3.17 base +3.27 edge -0.09 | halves -1.62/+0.78 odd/even +0.86/-0.79 | worst year-out -0.63 (2025) | years 4/9 | 6m blocks 9/17 | boot P 0.50 [-1.28 +0.99] | rand halves +0.00 | drop top 1/3/5 -0.29/+0.06/-0.07
+RVOL (prior day) <= 0.8                      n   291 rule +5.06 base +3.27 edge +1.79 | halves +1.94/+1.43 odd/even +1.11/+2.37 | worst year-out +0.82 (2020) | years 4/9 | 6m blocks 9/15 | boot P 0.98 [+0.31 +3.48] | rand halves +0.95 | drop top 1/3/5 +1.09/-0.05/-0.33
+ATR-scaled momentum (C-SMA40)/ATR >= 4: only 0 trades
+median 20d $ volume >= $50M                  n   357 rule +3.08 base +3.27 edge -0.19 | halves +2.91/-1.49 odd/even -2.62/+1.26 | worst year-out -1.25 (2020) | years 2/7 | 6m blocks 6/14 | boot P 0.43 [-1.53 +0.98] | rand halves +0.00 | drop top 1/3/5 -0.56/-0.21/-0.39
+QQQ above its 200-day                        n   477 rule +3.57 base +3.27 edge +0.30 | halves +0.07/+0.31 odd/even +0.20/+0.41 | worst year-out +0.14 (2022) | years 3/8 | 6m blocks 3/15 | boot P 0.99 [+0.06 +0.63] | rand halves +0.96 | drop top 1/3/5 +0.20/+0.07/+0.03
+RS rank <= 10                                n   334 rule +4.43 base +3.27 edge +1.16 | halves +1.80/+0.61 odd/even +1.16/+1.19 | worst year-out +0.46 (2020) | years 3/8 | 6m blocks 8/15 | boot P 0.98 [+0.19 +2.22] | rand halves +0.94 | drop top 1/3/5 +0.56/-0.29/-0.45
+price <= $20                                 n   185 rule +8.30 base +3.27 edge +5.03 | halves +6.28/+4.31 odd/even +5.15/+5.00 | worst year-out +3.15 (2025) | years 6/8 | 6m blocks 10/15 | boot P 1.00 [+1.73 +8.79] | rand halves +0.99 | drop top 1/3/5 +3.38/+0.83/-0.05
+
+== B2. Same, label over every RS rank (base = that label) ==
+volume dry: 3-day / 50-day avg <= 0.7        n   228 rule +4.17 base +1.59 edge +2.58 | halves +1.09/+3.57 odd/even +3.18/+2.16 | worst year-out +1.60 (2025) | years 7/7 | 6m blocks 9/12 | boot P 0.94 [-0.13 +5.80] | rand halves +0.81 | drop top 1/3/5 +1.60/+0.35/-0.04
+volume dry: 5-day / 50-day avg <= 0.8        n   296 rule +2.52 base +1.59 edge +0.93 | halves +0.97/+0.52 odd/even -0.05/+1.52 | worst year-out +0.38 (2020) | years 6/7 | 6m blocks 9/13 | boot P 0.88 [-0.31 +2.43] | rand halves +0.71 | drop top 1/3/5 +0.34/+0.29/+0.01
+addendum dry-up: mean V[t-4..t] / V[t-19..t-5] <= 0.8 n   498 rule +2.95 base +1.59 edge +1.35 | halves +1.47/+1.25 odd/even +1.02/+1.55 | worst year-out +0.83 (2020) | years 6/9 | 6m blocks 9/16 | boot P 0.99 [+0.40 +2.51] | rand halves +0.96 | drop top 1/3/5 +0.84/+0.27/+0.03
+addendum dry-up, cohort pct <= 0.3           n   434 rule +2.45 base +1.59 edge +0.85 | halves +0.39/+1.08 odd/even +1.38/+0.55 | worst year-out +0.34 (2025) | years 7/8 | 6m blocks 9/15 | boot P 0.89 [-0.26 +2.18] | rand halves +0.71 | drop top 1/3/5 +0.28/-0.22/-0.03
+volume dry (3/50), cohort pct <= 0.3         n   309 rule +1.84 base +1.59 edge +0.25 | halves +0.56/-0.15 odd/even -0.85/+0.89 | worst year-out -0.16 (2020) | years 6/7 | 6m blocks 7/13 | boot P 0.56 [-0.97 +1.71] | rand halves +0.15 | drop top 1/3/5 -0.31/-0.71/-0.36
+range contraction ATR5/ATR20 <= 0.8          n   170 rule +2.65 base +1.59 edge +1.06 | halves +1.38/+0.33 odd/even +0.76/+1.23 | worst year-out -0.02 (2020) | years 3/8 | 6m blocks 4/11 | boot P 0.73 [-1.19 +3.62] | rand halves +0.47 | drop top 1/3/5 -0.01/-0.86/-1.24
+range contraction, cohort pct <= 0.3         n   299 rule +1.69 base +1.59 edge +0.10 | halves -0.12/+0.06 odd/even -0.44/+0.41 | worst year-out -0.19 (2020) | years 5/8 | 6m blocks 6/15 | boot P 0.55 [-0.90 +1.06] | rand halves +0.13 | drop top 1/3/5 -0.30/-0.53/-0.72
+CLV (prior close) >= 0.5                     n   183 rule +1.48 base +1.59 edge -0.11 | halves +1.08/-0.64 odd/even -0.98/+0.31 | worst year-out -0.62 (2020) | years 3/7 | 6m blocks 5/11 | boot P 0.45 [-1.50 +1.26] | rand halves +0.00 | drop top 1/3/5 -0.71/-0.67/-0.95
+CLV 5-day mean >= 0.2                        n   153 rule +2.71 base +1.59 edge +1.11 | halves +2.03/+0.39 odd/even +0.81/+1.29 | worst year-out +0.05 (2020) | years 3/8 | 6m blocks 3/8 | boot P 0.70 [-1.44 +4.38] | rand halves +0.42 | drop top 1/3/5 -0.11/-0.99/-1.25
+up/down volume 20d >= 1.2                    n   814 rule +1.65 base +1.59 edge +0.06 | halves -0.88/+0.57 odd/even +0.63/-0.26 | worst year-out -0.25 (2025) | years 5/9 | 6m blocks 10/17 | boot P 0.61 [-0.54 +0.64] | rand halves +0.10 | drop top 1/3/5 -0.05/-0.20/+0.02
+RVOL (prior day) <= 0.8                      n   616 rule +2.31 base +1.59 edge +0.72 | halves +1.03/+0.44 odd/even +0.40/+0.91 | worst year-out +0.23 (2020) | years 5/9 | 6m blocks 8/17 | boot P 0.96 [+0.02 +1.58] | rand halves +0.89 | drop top 1/3/5 +0.40/-0.12/-0.14
+ATR-scaled momentum (C-SMA40)/ATR >= 4: only 0 trades
+median 20d $ volume >= $50M                  n   733 rule +1.62 base +1.59 edge +0.03 | halves +2.23/-0.65 odd/even -1.38/+0.71 | worst year-out -0.55 (2020) | years 2/7 | 6m blocks 8/14 | boot P 0.57 [-0.66 +0.72] | rand halves +0.07 | drop top 1/3/5 -0.16/+0.02/-0.09
+QQQ above its 200-day                        n   995 rule +1.75 base +1.59 edge +0.16 | halves +0.02/+0.17 odd/even +0.10/+0.19 | worst year-out +0.06 (2022) | years 2/8 | 6m blocks 3/15 | boot P 0.99 [+0.05 +0.34] | rand halves +0.97 | drop top 1/3/5 +0.12/+0.07/+0.05
+RS rank <= 10                                n   334 rule +4.43 base +1.59 edge +2.84 | halves +4.23/+1.82 odd/even +2.28/+3.24 | worst year-out +1.39 (2020) | years 4/8 | 6m blocks 8/15 | boot P 1.00 [+0.98 +4.91] | rand halves +0.99 | drop top 1/3/5 +1.68/+0.09/-0.18
+price <= $20                                 n   380 rule +4.24 base +1.59 edge +2.64 | halves +3.08/+2.27 odd/even +2.51/+2.72 | worst year-out +1.88 (2025) | years 6/8 | 6m blocks 10/16 | boot P 1.00 [+0.99 +4.67] | rand halves +1.00 | drop top 1/3/5 +1.81/+0.60/+0.07
+
+== C. Addendum features in fifths (label, Top 20 RS; R/trade) ==
+feature            top-bottom fifth  monotone  R/trade by fifth (low → high)
+rvol                          -4.78            +6.59  +3.43  +3.95  +0.55  +1.80   (n 105..105; 0.0353..0.5 … 1..5.47)
+pct_vol_dry3                  -4.35            +4.51  +3.21  +7.08  +1.26  +0.16   (n 108..102; 0.009..0.17 … 0.78..1)
+vnm10                         +4.03            +2.23  +2.35  +2.35  +3.11  +6.27   (n 105..105; -1.63..-0.506 … 0.346..1.75)
+contr5_20                     -2.91            +6.12  +1.43  +2.46  +3.08  +3.22   (n 105..105; 0.398..0.825 … 1.23..2.29)
+vnm120                        +2.56            +2.28  +4.23  +3.04  +1.95  +4.83   (n 105..105; 0.215..3.95 … 5.84..9.78)
+updn_vol20                    +2.53            +3.87  +1.11  +1.54  +3.38  +6.40   (n 105..105; 0.446..1.18 … 2.31..37.5)
+vnm20                         +2.45            +0.53  +3.39  +7.94  +1.52  +2.98   (n 105..105; -0.889..0.312 … 1.31..2.97)
+clv                           -2.43            +4.63  +2.55  +2.71  +4.24  +2.21   (n 105..105; -0.985..-0.72 … 0.422..1)
+pct_vdu_add                   -2.40            +3.06  +6.03  +4.88  +1.77  +0.66   (n 109..105; 0.009..0.1 … 0.708..1)
+vdu_add                       -2.28            +3.46  +8.57  +2.83  +0.31  +1.18   (n 105..105; 0.0734..0.613 … 1.15..9.02)
+mdv20                         -2.12            +3.47  +3.50  +3.83  +4.20  +1.35   (n 105..105; 1.53..32.3 … 1.06e+03..3.17e+04)
+off_hi20                      +1.98            +3.59  +2.42  +1.08  +3.64  +5.57   (n 105..105; -0.356..-0.179 … -0.0905..-0.0206)
+clv5                          +1.73            +2.99  +3.96  +1.15  +3.51  +4.72   (n 105..105; -0.676..-0.186 … 0.154..0.62)
+pct_contr5_20                 -0.98            +2.53  +5.07  +3.02  +4.23  +1.55   (n 109..103; 0.009..0.17 … 0.82..1)
+pct_tight5                    +0.82            +1.24  +2.15  +5.28  +5.67  +2.06   (n 109..105; 0.009..0.14 … 0.678..1)
+gap_open                      +0.70            +3.50  +2.27  +4.94  +1.43  +4.19   (n 105..105; -0.102..-0.0179 … 0.0181..0.296)
+er40                          +0.38            +3.16  +4.56  +2.88  +2.19  +3.54   (n 105..105; -0.000569..0.259 … 0.382..0.553)
+vnm40                         -0.12            +2.21  +7.48  -0.19  +4.78  +2.09   (n 105..105; -0.15..1.82 … 2.98..3.79)
+
+== D. Next-open fills vs the trigger close (addendum guardrail) ==
+label & Top 20 RS, buy the close               n    522  +3.27R  win 17.2%  avgW 24.82  avgL -1.22  10R+ 7.3%  halves 5.17/2.16  yrs+ 7/9  tail_n 38 tail_dates 38 tail_syms 21  hold10R+ 74
+label & Top 20 RS, buy the next open           n    473  +3.36R  win 19.0%  avgW 22.32  avgL -1.1  10R+ 7.4%  halves 5.42/2.12  yrs+ 7/9  tail_n 35 tail_dates 35 tail_syms 19  hold10R+ 74
+label & Top 20 RS & volume dry, buy the close  n    114  +7.89R  win 22.8%  avgW 38.52  avgL -1.16  10R+ 13.2%  halves 6.81/9.22  yrs+ 7/9  tail_n 15 tail_dates 15 tail_syms 10  hold10R+ 74
+label & Top 20 RS & volume dry, buy the next open n    108  +7.86R  win 24.1%  avgW 36.14  avgL -1.11  10R+ 13.0%  halves 8.88/6.57  yrs+ 7/9  tail_n 14 tail_dates 14 tail_syms 9  hold10R+ 75
+label & Top 20 RS & addendum dry-up, buy the close n    252  +5.93R  win 19.0%  avgW 36.42  avgL -1.24  10R+ 10.7%  halves 7.88/4.56  yrs+ 6/9  tail_n 27 tail_dates 27 tail_syms 17  hold10R+ 74
+label & Top 20 RS & addendum dry-up, buy the next open n    226  +6.12R  win 21.2%  avgW 32.91  avgL -1.1  10R+ 11.5%  halves 8.23/4.57  yrs+ 6/9  tail_n 26 tail_dates 26 tail_syms 17  hold10R+ 73
+label, any RS, buy the close                   n  1,075  +1.59R  win 14.8%  avgW 17.66  avgL -1.2  10R+ 5.6%  halves 2.74/0.95  yrs+ 5/9  tail_n 60 tail_dates 55 tail_syms 37  hold10R+ 73
+label, any RS, buy the next open               n    985  +1.55R  win 15.6%  avgW 15.93  avgL -1.11  10R+ 5.1%  halves 2.79/0.86  yrs+ 5/9  tail_n 50 tail_dates 46 tail_syms 29  hold10R+ 78
+label, any RS & volume dry, buy the close      n    228  +4.17R  win 19.7%  avgW 25.87  avgL -1.16  10R+ 9.2%  halves 3.83/4.52  yrs+ 7/9  tail_n 21 tail_dates 19 tail_syms 15  hold10R+ 74
+label, any RS & volume dry, buy the next open  n    211  +4.08R  win 20.4%  avgW 24.27  avgL -1.09  10R+ 8.1%  halves 4.83/3.29  yrs+ 7/9  tail_n 17 tail_dates 16 tail_syms 11  hold10R+ 77
+label, any RS & addendum dry-up, buy the close n    498  +2.95R  win 15.1%  avgW 26.25  avgL -1.19  10R+ 6.8%  halves 4.21/2.2  yrs+ 6/9  tail_n 34 tail_dates 33 tail_syms 21  hold10R+ 73
+label, any RS & addendum dry-up, buy the next open n    451  +2.94R  win 16.0%  avgW 24.13  avgL -1.08  10R+ 6.7%  halves 4.24/2.13  yrs+ 6/9  tail_n 30 tail_dates 29 tail_syms 19  hold10R+ 74
+next open: volume dry inside the label       n   108 rule +7.86 base +3.36 edge +4.50 | halves +3.46/+4.45 odd/even +3.07/+5.73 | worst year-out +2.53 (2020) | years 5/5 | 6m blocks 5/8 | boot P 0.89 [-0.85 +10.78] | rand halves +0.65 | drop top 1/3/5 +1.79/+0.09/-0.53
+next open: addendum dry-up inside the label  n   226 rule +6.12 base +3.36 edge +2.77 | halves +2.81/+2.44 odd/even +1.69/+3.74 | worst year-out +1.61 (2020) | years 7/8 | 6m blocks 9/13 | boot P 1.00 [+0.94 +4.88] | rand halves +0.99 | drop top 1/3/5 +1.91/+0.85/+0.37
+
+== E. Robust hill climb (maximise the worst of the h1/h2/odd/even edges), label & Top 20 RS ==
+-- family volume (11 features)
+  step 1: + vol_dry3 <= 0.6787  worst split edge +2.29  n 105 +8.64R vs base +3.27R
+  climbed rule                               n   105 rule +8.64 base +3.27 edge +5.37 | halves +2.29/+7.93 odd/even +6.23/+4.73 | worst year-out +3.28 (2025) | years 6/6 | 6m blocks 7/9 | boot P 0.95 [+0.01 +11.67] | rand halves +0.80 | drop top 1/3/5 +3.24/+0.47/-0.27
+  walk-forward (expanding):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: vol_dry3 <= 1.23 & updn_vol20 >= 1.67 & mdv20 <= 980 -> n 16 -1.32R vs label 28 -1.22R
+    2024: pct_vol_dry3 <= 0.558 & pct_vol_dry >= 0.05 & mdv20 <= 1.16e+03 -> n 33 +2.40R vs label 77 +0.66R
+    2025: vol_trend <= 0.9 & updn_vol20 >= 0.863 & mdv20 <= 1.38e+03 -> n 11 -0.27R vs label 104 +6.03R
+    2026: vol_dry3 <= 0.662 -> n 7 +6.36R vs label 92 +0.61R
+    all test years: rule n 168 +0.47R vs label n 402 +1.69R
+  walk-forward (sliding 4y):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: vol_dry3 <= 1.24 & updn_vol20 >= 1.68 & mdv20 <= 1.01e+03 -> n 16 -1.32R vs label 28 -1.22R
+    2024: updn_vol20 >= 1.87 & pct_vol_dry <= 0.68 & mdv20 <= 447 -> n 9 -0.99R vs label 77 +0.66R
+    2025: vol_trend <= 0.952 & dv >= 20.3 & mdv20 <= 6.03e+03 -> n 17 +16.89R vs label 104 +6.03R
+    2026: (none) -> n 92 +0.61R vs label 92 +0.61R
+    all test years: rule n 235 +1.24R vs label n 402 +1.69R
+-- family addendum (15 features)
+  step 1: + contr5_20 <= 0.8246  worst split edge +2.26  n 105 +6.12R vs base +3.27R
+  climbed rule                               n   105 rule +6.12 base +3.27 edge +2.86 | halves +2.91/+2.26 odd/even +2.99/+2.78 | worst year-out +1.36 (2020) | years 2/6 | 6m blocks 4/8 | boot P 0.85 [-1.45 +7.63] | rand halves +0.58 | drop top 1/3/5 +1.12/-1.10/-1.97
+  walk-forward (expanding):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: clv <= 0.43 & vdu_add <= 1.4 & clv <= 0.253 -> n 20 -1.26R vs label 28 -1.22R
+    2024: off_hi20 >= -0.11 & clv <= 0.289 & mdv20 <= 1.03e+03 -> n 7 +4.24R vs label 77 +0.66R
+    2025: vnm120 >= 5.45 & pct_vdu_add <= 0.5 & vdu_add <= 0.905 -> n 18 +15.25R vs label 104 +6.03R
+    2026: vnm10 >= 0.0908 & vdu_add <= 0.772 -> n 3 -0.20R vs label 92 +0.61R
+    all test years: rule n 149 +1.73R vs label n 402 +1.69R
+  walk-forward (sliding 4y):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: clv <= 0.43 & vdu_add <= 1.42 & clv <= 0.237 -> n 20 -1.26R vs label 28 -1.22R
+    2024: updn_vol20 >= 1.87 & er40 <= 0.359 & er40 >= 0.224 -> n 14 -1.13R vs label 77 +0.66R
+    2025: vnm120 >= 5.07 & clv >= -0.441 & pct_contr5_20 >= 0.087 -> n 20 +8.94R vs label 104 +6.03R
+    2026: (none) -> n 92 +0.61R vs label 92 +0.61R
+    all test years: rule n 247 +0.70R vs label n 402 +1.69R
+-- family tape (10 features)
+  step 1: + spy_ret_m <= 0.04793  worst split edge +0.50  n 417 +3.99R vs base +3.27R
+  step 2: + breadth200 <= 0.6422  worst split edge +1.21  n 250 +4.85R vs base +3.27R
+  step 3: + breadth50 >= 0.5562  worst split edge +3.06  n 102 +6.96R vs base +3.27R
+  climbed rule                               n   102 rule +6.96 base +3.27 edge +3.69 | halves +4.17/+3.06 odd/even +4.12/+3.38 | worst year-out +2.40 (2025) | years 4/6 | 6m blocks 4/9 | boot P 0.90 [-0.96 +9.43] | rand halves +0.67 | drop top 1/3/5 +1.55/-0.50/-1.30
+  walk-forward (expanding):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: qqq_ret_m <= 0.0649 & qqq_ret_m <= 0.0555 -> n 21 -1.28R vs label 28 -1.22R
+    2024: breadth50_chg10 <= 0.0574 & breadth50 >= 0.255 & spy_ret_m <= 0.0484 -> n 45 +1.96R vs label 77 +0.66R
+    2025: breadth50_chg10 <= 0.0184 & breadth200 <= 0.649 & qqq_ret_m >= -0.0547 -> n 51 +6.98R vs label 104 +6.03R
+    2026: spy_ret_m <= 0.0376 & breadth200 <= 0.644 & breadth50 >= 0.502 -> n 29 -1.07R vs label 92 +0.61R
+    all test years: rule n 247 +1.48R vs label n 402 +1.69R
+  walk-forward (sliding 4y):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: qqq_ret_m <= 0.066 & qqq_ret_m <= 0.0557 -> n 21 -1.28R vs label 28 -1.22R
+    2024: breadth50_chg10 <= 0.0596 & spy_ret_m <= 0.0376 & breadth200 <= 0.823 -> n 37 +2.32R vs label 77 +0.66R
+    2025: qqq_e21 <= 0 & spy_ret_m <= 0.0215 & breadth50_chg10 >= -0.333 -> n 23 +8.25R vs label 104 +6.03R
+    2026: (none) -> n 92 +0.61R vs label 92 +0.61R
+    all test years: rule n 274 +1.04R vs label n 402 +1.69R
+-- family all (105 features)
+  step 1: + price <= 16.41  worst split edge +5.68  n 157 +9.95R vs base +3.27R
+  step 2: + pct_vol_dry <= 0.782  worst split edge +9.86  n 110 +13.91R vs base +3.27R
+  step 3: + pct_vdu_add >= 0.02  worst split edge +11.05  n 100 +14.89R vs base +3.27R
+  climbed rule                               n   100 rule +14.89 base +3.27 edge +11.63 | halves +12.15/+11.05 odd/even +12.11/+11.28 | worst year-out +7.52 (2025) | years 5/8 | 6m blocks 5/7 | boot P 1.00 [+3.98 +19.87] | rand halves +0.99 | drop top 1/3/5 +7.67/+2.19/+0.28
+  walk-forward (expanding):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: r2_40 <= 0.906 -> n 25 -1.21R vs label 28 -1.22R
+    2024: pct_clv <= 0.3 & stop_pct >= 2.2 & ret_h <= 2.88 -> n 18 +0.98R vs label 77 +0.66R
+    2025: vol_trend <= 0.9 & price <= 47.6 & gap10 <= 0.0767 -> n 6 -1.23R vs label 104 +6.03R
+    2026: ret_q >= 2.18 & up10 >= 0.4 -> n 16 +0.21R vs label 92 +0.61R
+    all test years: rule n 166 -0.23R vs label n 402 +1.69R
+  walk-forward (sliding 4y):
+    2021: (none) -> n 72 -0.47R vs label 72 -0.47R
+    2022: (none) -> n 29 +0.43R vs label 29 +0.43R
+    2023: gap_open <= 0.011 & clv <= 0.464 & rs >= 97 -> n 15 -1.31R vs label 28 -1.22R
+    2024: h52 >= -8.3 & qqq_ret_m <= 0.0664 & slope50 >= 0.0865 -> n 23 +3.83R vs label 77 +0.66R
+    2025: qqq_e21 <= 0 & price <= 168 & ext21_atr >= 0.317 -> n 20 +9.56R vs label 104 +6.03R
+    2026: (none) -> n 92 +0.61R vs label 92 +0.61R
+    all test years: rule n 251 +1.17R vs label n 402 +1.69R
+
+== F. Volume reads up close (label & Top 20 RS) ==
+vdu_add <= 0.6                               n    92 rule +3.71 base +3.27 edge +0.45 | halves -1.20/+1.32 odd/even +0.79/+0.22 | worst year-out -0.43 (2025) | years 3/7 | 6m blocks 3/10 | boot P 0.59 [-2.24 +4.08] | rand halves +0.20 | drop top 1/3/5 -0.34/-1.67/-2.11
+vdu_add <= 0.65                              n   132 rule +3.50 base +3.27 edge +0.23 | halves -2.22/+1.83 odd/even +1.49/-0.80 | worst year-out -1.05 (2025) | years 2/8 | 6m blocks 4/13 | boot P 0.54 [-2.46 +3.75] | rand halves +0.08 | drop top 1/3/5 -0.93/-1.69/-2.03
+vdu_add <= 0.7                               n   165 rule +4.19 base +3.27 edge +0.93 | halves -1.99/+2.86 odd/even +3.22/-1.02 | worst year-out -1.06 (2025) | years 4/8 | 6m blocks 5/13 | boot P 0.71 [-1.43 +3.75] | rand halves +0.44 | drop top 1/3/5 -0.92/-1.56/-1.87
+vdu_add <= 0.75                              n   204 rule +5.96 base +3.27 edge +2.69 | halves +3.31/+1.77 odd/even +2.13/+3.20 | worst year-out +0.99 (2020) | years 5/8 | 6m blocks 7/13 | boot P 0.97 [+0.23 +5.50] | rand halves +0.92 | drop top 1/3/5 +1.48/-0.23/-0.54
+vdu_add <= 0.8                               n   252 rule +5.93 base +3.27 edge +2.67 | halves +2.71/+2.41 odd/even +1.89/+3.37 | worst year-out +1.63 (2020) | years 7/8 | 6m blocks 8/14 | boot P 1.00 [+0.83 +4.72] | rand halves +0.99 | drop top 1/3/5 +1.71/+0.66/+0.35
+vdu_add <= 0.85                              n   286 rule +5.24 base +3.27 edge +1.97 | halves +1.95/+1.74 odd/even +1.41/+2.44 | worst year-out +1.19 (2020) | years 6/9 | 6m blocks 7/15 | boot P 0.99 [+0.55 +3.63] | rand halves +0.98 | drop top 1/3/5 +1.25/+0.50/+0.28
+vdu_add <= 0.9                               n   330 rule +4.65 base +3.27 edge +1.39 | halves +1.30/+1.26 odd/even +0.72/+1.92 | worst year-out +0.75 (2020) | years 5/9 | 6m blocks 8/15 | boot P 0.99 [+0.42 +2.58] | rand halves +0.98 | drop top 1/3/5 +0.90/+0.44/+0.19
+vdu_add <= 1.0                               n   374 rule +4.10 base +3.27 edge +0.83 | halves +0.77/+0.73 odd/even +0.42/+1.15 | worst year-out +0.44 (2020) | years 6/9 | 6m blocks 9/16 | boot P 0.98 [+0.15 +1.62] | rand halves +0.95 | drop top 1/3/5 +0.54/+0.29/+0.12
+-- vdu_add by band: R/trade, and the three stocks with the most R in the band
+  (0, 0.6]  n   92 +3.71R  top: AXTI +176R, RIOT +143R, IMVT +33R
+  (0.6, 0.7]  n   73 +4.79R  top: AXTI +316R, MRNA +44R, PLUG +23R
+  (0.7, 0.8]  n   87 +9.23R  top: NIO +332R, RIOT +156R, HYMC +99R
+  (0.8, 0.9]  n   78 +0.52R  top: RKLB +35R, TSLA +30R, SMCI +12R
+  (0.9, 1.0]  n   44 -0.07R  top: ENPH +15R, MSTR +9R, PLUG +8R
+  (1.0, 1.2]  n   60 +0.93R  top: NIO +45R, AMPX +33R, CDNA +22R
+  (1.2, 99]  n   88 +1.33R  top: NIO +65R, AXTI +52R, AXSM +39R
+-- vol_dry3 by band: R/trade, and the three stocks with the most R in the band
+  (0, 0.5]  n   31 +15.48R  top: NIO +303R, AXTI +129R, CELH +26R
+  (0.5, 0.6]  n   33 +2.38R  top: AXTI +51R, MRNA +43R, W +10R
+  (0.6, 0.7]  n   50 +6.82R  top: AXTI +176R, HYMC +99R, RKLB +33R
+  (0.7, 0.8]  n   73 -0.13R  top: ENPH +38R, PLUG +24R, TXG +3R
+  (0.8, 1.0]  n  118 +4.41R  top: AXTI +187R, RIOT +142R, RKLB +76R
+  (1.0, 99]  n  217 +1.36R  top: RIOT +158R, NIO +137R, AXTI +55R
+-- without NIO, AXTI, RIOT (base = the label without them)
+vdu_add <= 0.8                               n   231 rule +1.43 base +0.77 edge +0.66 | halves +0.60/+0.63 odd/even +0.13/+1.18 | worst year-out +0.32 (2020) | years 6/8 | 6m blocks 8/13 | boot P 0.96 [+0.04 +1.41] | rand halves +0.88 | drop top 1/3/5 +0.44/+0.21/+0.12
+vol_dry3 <= 0.7                              n   104 rule +2.35 base +0.77 edge +1.58 | halves +0.88/+2.01 odd/even +1.86/+1.40 | worst year-out +1.01 (2025) | years 5/6 | 6m blocks 6/9 | boot P 0.96 [+0.06 +3.53] | rand halves +0.86 | drop top 1/3/5 +0.84/+0.23/-0.16
+rvol <= 0.8                                  n   268 rule +0.71 base +0.77 edge -0.05 | halves -0.33/+0.05 odd/even -0.19/+0.09 | worst year-out -0.16 (2026) | years 4/9 | 6m blocks 7/14 | boot P 0.45 [-0.63 +0.62] | rand halves +0.00 | drop top 1/3/5 -0.22/-0.38/-0.35
+price <= 20                                  n   161 rule +1.60 base +0.77 edge +0.83 | halves -0.76/+1.71 odd/even +1.72/+0.12 | worst year-out +0.12 (2025) | years 5/8 | 6m blocks 8/15 | boot P 0.91 [-0.13 +2.08] | rand halves +0.81 | drop top 1/3/5 +0.37/-0.19/-0.43
+-- walk-forward threshold choice (grid (0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2), >= 30 earlier trades)
+  vdu_add:
+    2021: pick <= 0.8  n 37 -0.38R vs label 72 -0.47R
+    2022: pick <= 0.8  n 16 +1.52R vs label 29 +0.43R
+    2023: pick <= 0.8  n 19 -1.22R vs label 28 -1.22R
+    2024: pick <= 0.8  n 37 +0.97R vs label 77 +0.66R
+    2025: pick <= 0.8  n 52 +11.03R vs label 104 +6.03R
+    2026: pick <= 0.8  n 24 +2.71R vs label 92 +0.61R
+    all test years: picked n 185 +3.58R vs label n 402 +1.69R (label without the picked: n 217 +0.08R)
+  vol_dry3:
+    2021: pick <= 0.7  n 24 +0.39R vs label 72 -0.47R
+    2022: pick <= 0.6  n 2 -2.14R vs label 29 +0.43R
+    2023: pick <= 0.6  n 0 +nanR vs label 28 -1.22R
+    2024: pick <= 0.6  n 9 -1.06R vs label 77 +0.66R
+    2025: pick <= 0.6  n 5 +26.19R vs label 104 +6.03R
+    2026: pick <= 0.5  n 0 +nanR vs label 92 +0.61R
+    all test years: picked n 40 +3.16R vs label n 402 +1.69R (label without the picked: n 362 +1.53R)
+  rvol:
+    2021: pick <= 0.6  n 36 -0.26R vs label 72 -0.47R
+    2022: pick <= 0.5  n 11 +1.76R vs label 29 +0.43R
+    2023: pick <= 0.5  n 3 -1.30R vs label 28 -1.22R
+    2024: pick <= 0.5  n 19 -0.32R vs label 77 +0.66R
+    2025: pick <= 0.5  n 10 +17.04R vs label 104 +6.03R
+    2026: pick <= 0.5  n 7 +6.74R vs label 92 +0.61R
+    all test years: picked n 86 +2.53R vs label n 402 +1.69R (label without the picked: n 316 +1.46R)
+  contr5_20:
+    2021: pick <= 0.8  n 14 -1.10R vs label 72 -0.47R
+    2022: pick <= 0.8  n 3 -1.07R vs label 29 +0.43R
+    2023: pick <= 0.8  n 6 -1.17R vs label 28 -1.22R
+    2024: pick <= 0.8  n 17 -1.16R vs label 77 +0.66R
+    2025: pick <= 0.8  n 13 +12.64R vs label 104 +6.03R
+    2026: pick <= 0.8  n 3 -1.10R vs label 92 +0.61R
+    all test years: picked n 56 +2.07R vs label n 402 +1.69R (label without the picked: n 346 +1.63R)
+
+== G. Market conditions (label & Top 20 RS; dry = vdu_add <= 0.8) ==
+  QQQ above its 200SMA yes: label n 477 +3.57R | with dry n 228 +6.47R | trades by year {2018: 5, 2019: 14, 2020: 99, 2021: 72, 2023: 24, 2024: 77, 2025: 99, 2026: 87}
+  QQQ above its 200SMA no : label n  45 +0.04R | with dry n  24 +0.79R | trades by year {2020: 2, 2022: 29, 2023: 4, 2025: 5, 2026: 5}
+  QQQ in stage 2 yes: label n 472 +3.58R | with dry n 227 +6.50R | trades by year {2018: 5, 2019: 13, 2020: 99, 2021: 72, 2023: 21, 2024: 77, 2025: 98, 2026: 87}
+  QQQ in stage 2 no : label n  50 +0.32R | with dry n  25 +0.75R | trades by year {2019: 1, 2020: 2, 2022: 29, 2023: 7, 2025: 6, 2026: 5}
+  QQQ above its 50SMA yes: label n 413 +3.35R | with dry n 203 +5.71R | trades by year {2018: 5, 2019: 12, 2020: 86, 2021: 48, 2022: 9, 2023: 27, 2024: 74, 2025: 88, 2026: 64}
+  QQQ above its 50SMA no : label n 109 +2.93R | with dry n  49 +6.84R | trades by year {2019: 2, 2020: 15, 2021: 24, 2022: 20, 2023: 1, 2024: 3, 2025: 16, 2026: 28}
+  QQQ above its 21EMA yes: label n 375 +3.66R | with dry n 192 +5.99R | trades by year {2018: 3, 2019: 12, 2020: 83, 2021: 47, 2022: 8, 2023: 25, 2024: 68, 2025: 81, 2026: 48}
+  QQQ above its 21EMA no : label n 147 +2.26R | with dry n  60 +5.76R | trades by year {2018: 2, 2019: 2, 2020: 18, 2021: 25, 2022: 21, 2023: 3, 2024: 9, 2025: 23, 2026: 44}
+  SPY above its 200SMA yes: label n 448 +3.35R | with dry n 213 +6.11R | trades by year {2018: 5, 2019: 14, 2020: 67, 2021: 72, 2022: 1, 2023: 24, 2024: 77, 2025: 99, 2026: 89}
+  SPY above its 200SMA no : label n  74 +2.76R | with dry n  39 +4.98R | trades by year {2020: 34, 2022: 28, 2023: 4, 2025: 5, 2026: 3}
+  breadth50 >= 0.3: n 490 +3.28R vs below n 32 +3.00R
+  breadth50 >= 0.5: n 403 +3.38R vs below n 119 +2.88R
+  breadth50 >= 0.7: n 128 +5.08R vs below n 394 +2.68R
+  breadth200 >= 0.3: n 487 +3.18R vs below n 35 +4.41R
+  breadth200 >= 0.5: n 397 +3.56R vs below n 125 +2.35R
+  breadth200 >= 0.7: n 78 +4.57R vs below n 444 +3.04R
+QQQ above 200SMA, inside the label           n   477 rule +3.57 base +3.27 edge +0.30 | halves +0.07/+0.31 odd/even +0.20/+0.41 | worst year-out +0.14 (2022) | years 3/8 | 6m blocks 3/15 | boot P 0.99 [+0.06 +0.63] | rand halves +0.96 | drop top 1/3/5 +0.20/+0.07/+0.03
+QQQ above 200SMA, inside label & dry         n   228 rule +6.47 base +5.93 edge +0.54 | halves +0.18/+0.63 odd/even +0.27/+0.91 | worst year-out +0.24 (2022) | years 3/7 | 6m blocks 4/12 | boot P 0.98 [+0.08 +1.17] | rand halves +0.91 | drop top 1/3/5 +0.33/+0.07/-0.01
+dry & QQQ above 200SMA, vs the label         n   228 rule +6.47 base +3.27 edge +3.21 | halves +2.88/+3.04 odd/even +2.16/+4.28 | worst year-out +1.94 (2020) | years 6/7 | 6m blocks 8/12 | boot P 1.00 [+0.98 +5.73] | rand halves +0.99 | drop top 1/3/5 +2.05/+0.74/+0.34

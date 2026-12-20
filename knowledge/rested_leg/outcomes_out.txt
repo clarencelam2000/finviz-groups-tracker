@@ -1,0 +1,55 @@
+== 1. What each combination was like, trade by trade (1R risk each, in date order) ==
+-- all Top 20 RS U&R trades (the list today)
+   n 6332 (~703.6 a year)  +0.48R/trade  median -1.04R  win 12.2%  lose ~1R 86.0%  avg win 12.84R  avg loss -1.23R
+   5R+ 6.1%  10R+ 3.7%  20R+ 2.2%  50R+ trades 42  top 5 trades = 27.0% of all R  without top 5 0.35R  without top 10% -1.19R
+   longest losing run 168  deepest fall -1105.2R  trades between 10R+ wins: median 7, longest 298  hold: winners 45 sessions, losers 1
+   a random 704-trade year: below zero 6.2% of the time, median sum 330.4R
+   by year: 2018: 600 tr -0.69R (sum -416)  2019: 812 tr +0.35R (sum +281)  2020: 646 tr +3.35R (sum +2163)  2021: 663 tr -0.52R (sum -344)  2022: 850 tr -0.57R (sum -481)  2023: 746 tr +0.66R (sum +490)  2024: 577 tr +0.97R (sum +560)  2025: 646 tr +1.76R (sum +1139)  2026: 792 tr -0.42R (sum -331)
+-- rested leg (row 111)
+   n 522 (~58.0 a year)  +3.27R/trade  median -1.04R  win 17.2%  lose ~1R 81.0%  avg win 24.82R  avg loss -1.22R
+   5R+ 10.0%  10R+ 7.3%  20R+ 5.2%  50R+ trades 12  top 5 trades = 49.0% of all R  without top 5 1.67R  without top 10% -0.95R
+   longest losing run 40  deepest fall -111.8R  trades between 10R+ wins: median 5, longest 58  hold: winners 45 sessions, losers 2
+   a random 58-trade year: below zero 6.2% of the time, median sum 174.1R
+   by year: 2018: 5 tr +1.99R (sum +10)  2019: 14 tr +4.28R (sum +60)  2020: 101 tr +9.47R (sum +957)  2021: 72 tr -0.47R (sum -34)  2022: 29 tr +0.43R (sum +13)  2023: 28 tr -1.22R (sum -34)  2024: 77 tr +0.66R (sum +51)  2025: 104 tr +6.03R (sum +627)  2026: 92 tr +0.61R (sum +56)
+-- rested leg + QQQ above its 200SMA
+   n 477 (~59.6 a year)  +3.57R/trade  median -1.04R  win 17.2%  lose ~1R 80.9%  avg win 26.62R  avg loss -1.21R
+   5R+ 10.5%  10R+ 7.5%  20R+ 5.5%  50R+ trades 12  top 5 trades = 49.0% of all R  without top 5 1.83R  without top 10% -0.92R
+   longest losing run 54  deepest fall -118.8R  trades between 10R+ wins: median 5, longest 58  hold: winners 45 sessions, losers 2
+   a random 60-trade year: below zero 4.8% of the time, median sum 192.9R
+   by year: 2018: 5 tr +1.99R (sum +10)  2019: 14 tr +4.28R (sum +60)  2020: 99 tr +9.68R (sum +959)  2021: 72 tr -0.47R (sum -34)  2023: 24 tr -1.20R (sum -29)  2024: 77 tr +0.66R (sum +51)  2025: 99 tr +6.44R (sum +637)  2026: 87 tr +0.56R (sum +49)
+-- rested leg + volume dry-up (row 122)
+   n 252 (~28.0 a year)  +5.93R/trade  median -1.04R  win 19.0%  lose ~1R 79.8%  avg win 36.42R  avg loss -1.24R
+   5R+ 12.3%  10R+ 10.7%  20R+ 7.5%  50R+ trades 10  top 5 trades = 56.0% of all R  without top 5 2.65R  without top 10% -0.7R
+   longest losing run 41  deepest fall -50.1R  trades between 10R+ wins: median 3, longest 45  hold: winners 52 sessions, losers 2
+   a random 28-trade year: below zero 9.6% of the time, median sum 148.2R
+   by year: 2018: 4 tr -0.33R (sum -1)  2019: 7 tr +1.03R (sum +7)  2020: 56 tr +14.78R (sum +828)  2021: 37 tr -0.38R (sum -14)  2022: 16 tr +1.52R (sum +24)  2023: 19 tr -1.22R (sum -23)  2024: 37 tr +0.97R (sum +36)  2025: 52 tr +11.03R (sum +574)  2026: 24 tr +2.71R (sum +65)
+-- rested leg + dry-up + QQQ above its 200SMA (row 126)
+   n 228 (~28.5 a year)  +6.47R/trade  median -1.04R  win 18.9%  lose ~1R 79.8%  avg win 39.64R  avg loss -1.23R
+   5R+ 12.7%  10R+ 11.0%  20R+ 7.9%  50R+ trades 10  top 5 trades = 57.0% of all R  without top 5 2.85R  without top 10% -0.64R
+   longest losing run 48  deepest fall -62.5R  trades between 10R+ wins: median 3, longest 51  hold: winners 52 sessions, losers 2
+   a random 28-trade year: below zero 7.7% of the time, median sum 165.0R
+   by year: 2018: 4 tr -0.33R (sum -1)  2019: 7 tr +1.03R (sum +7)  2020: 54 tr +15.37R (sum +830)  2021: 37 tr -0.38R (sum -14)  2023: 17 tr -1.19R (sum -20)  2024: 37 tr +0.97R (sum +36)  2025: 49 tr +11.77R (sum +577)  2026: 23 tr +2.71R (sum +62)
+-- rested leg WITHOUT the dry-up
+   n 270 (~30.0 a year)  +0.78R/trade  median -1.04R  win 15.6%  lose ~1R 82.2%  avg win 11.56R  avg loss -1.21R
+   5R+ 7.8%  10R+ 4.1%  20R+ 3.0%  50R+ trades 2  top 5 trades = 113.0% of all R  without top 5 -0.1R  without top 10% -1.05R
+   longest losing run 31  deepest fall -76.0R  trades between 10R+ wins: median 18, longest 81  hold: winners 37 sessions, losers 1
+   a random 30-trade year: below zero 36.2% of the time, median sum 15.4R
+   by year: 2018: 1 tr +11.26R (sum +11)  2019: 7 tr +7.53R (sum +53)  2020: 45 tr +2.87R (sum +129)  2021: 35 tr -0.56R (sum -20)  2022: 13 tr -0.90R (sum -12)  2023: 9 tr -1.22R (sum -11)  2024: 40 tr +0.38R (sum +15)  2025: 52 tr +1.02R (sum +53)  2026: 68 tr -0.13R (sum -9)
+
+== 2. Boosters inside the rested leg (base = the label, +3.27R, n 522) ==
+   volume dry-up (5 ÷ prior 15 sessions <= 0.8)     with n 252 +5.93R | without n 270 +0.78R | ex NIO/AXTI/RIOT with +1.43R without +0.18R
+   QQQ above its 200SMA                             with n 477 +3.57R | without n  45 +0.04R | ex NIO/AXTI/RIOT with +0.84R without +0.04R
+   RS rank <= 10                                    with n 334 +4.43R | without n 188 +1.20R | ex NIO/AXTI/RIOT with +0.47R without +1.26R
+   quiet prior day (RVOL <= 0.8)                    with n 291 +5.06R | without n 231 +1.01R | ex NIO/AXTI/RIOT with +0.71R without +0.83R
+   price <= $20                                     with n 185 +8.30R | without n 337 +0.50R | ex NIO/AXTI/RIOT with +1.60R without +0.36R
+   breadth above the 50SMA >= 70%                   with n 128 +5.08R | without n 394 +2.68R | ex NIO/AXTI/RIOT with +0.65R without +0.80R
+
+== 3. The label by how many of the two robust boosters it has (dry-up, QQQ above its 200SMA) ==
+   0 of 2: n  21 -0.82R  win 14.3%  10R+ 0.0%  without top 5 -1.4R
+   1 of 2: n 273 +0.90R  win 16.1%  10R+ 4.8%  without top 5 0.03R
+   2 of 2: n 228 +6.47R  win 18.9%  10R+ 11.0%  without top 5 2.85R
+   with RS rank <= 10 as a third:
+   0 of 3: n   8 -0.87R  win 12.5%  10R+ 0.0%
+   1 of 3: n 108 +0.41R  win 16.7%  10R+ 3.7%
+   2 of 3: n 263 +1.41R  win 15.2%  10R+ 5.7%
+   3 of 3: n 143 +9.08R  win 21.7%  10R+ 13.3%
