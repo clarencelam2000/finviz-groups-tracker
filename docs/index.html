@@ -49,6 +49,9 @@
     .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
     button.why-link.block { display: flex; justify-content: flex-start; }
     button.group-chip { padding-block: 2px; }
+    /* RS benchmark pills under price charts (RS-BENCH-PILLS): roomier than TAP-24, they sit
+       right above the strip a finger drags on. */
+    button.pc-rs-bench-opt { min-height: 28px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
     /* Inline ⓘ next to a label: 24 px box, negative block margin so the line doesn't grow. */
     button.guide-info { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; margin-block: -5px; }
     /* Market tape day strip: one drag/tap target over all cells (TAPE-SCRUB). pan-y keeps
@@ -10075,11 +10078,14 @@
       }
       return { ...c, choices, want, pending };
     }
-    window.__rsBench = function (chartId) {
+    // __rsBench(chartId, kind): pick that benchmark (RS-BENCH-PILLS, 2026-12-20: one pill per
+    // choice); with no kind it steps to the next one, as the old single ⇄ button did.
+    window.__rsBench = function (chartId, kind) {
       const o = _priceChartOpts[chartId] || {};
       const b = rsBenchFor(o.symbol);
       const cur = b.choices.some(c => c.kind === b.want) ? b.want : 'spy';
-      try { localStorage.setItem(RS_BENCH_KEY, rsBenchNext(b.choices, cur)); } catch (_) {}
+      const next = kind && b.choices.some(c => c.kind === kind) ? kind : rsBenchNext(b.choices, cur);
+      try { localStorage.setItem(RS_BENCH_KEY, next); } catch (_) {}
       rerenderPriceCharts();
     };
 
@@ -10651,7 +10657,12 @@
       const b = extra.bench || { kind: 'spy', t: 'SPY', choices: [] };
       const kindLabel = { sector: 'sector', group: 'group ETF' }[b.kind];
       const benchHtml = (b.choices || []).length > 1 && extra.chartId
-        ? `<button type="button" class="pc-rs-bench pointer-events-auto inline-flex items-center min-h-[24px] px-1 -my-1 rounded border border-slate-700 font-mono text-slate-200" data-chart="${escapeHtml(extra.chartId)}" data-kind="${b.kind}" title="Switch what the RS line is measured against" onclick="event.stopPropagation();__rsBench(this.dataset.chart)">${escapeHtml(b.t)}${kindLabel ? ` <span class="font-sans text-slate-500">(${kindLabel})</span>` : ''} ⇄</button>`
+        ? (() => {
+          // One pill per benchmark, 28 px tall; the chosen one (b.want while its bars load) is filled.
+          const on = b.choices.some(c => c.kind === b.want) ? b.want : 'spy';
+          const pills = b.choices.map(c => `<button type="button" class="pc-rs-bench-opt pointer-events-auto px-2 rounded font-mono text-[0.65rem] ${c.kind === on ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" data-chart="${escapeHtml(extra.chartId)}" data-kind="${c.kind}" aria-pressed="${c.kind === on}" title="RS vs ${escapeHtml(c.t)}${c.kind === 'sector' ? ' (sector ETF)' : c.kind === 'group' ? ' (closest group ETF)' : ''}" onclick="event.stopPropagation();__rsBench(this.dataset.chart,this.dataset.kind)">${escapeHtml(c.t)}</button>`).join('');
+          return `<span class="pc-rs-bench inline-flex items-center gap-1 align-middle my-0.5" data-kind="${b.kind}" role="group" aria-label="Measure RS against">${pills}</span>${kindLabel ? ` <span class="text-slate-500">(${kindLabel})</span>` : ''}`;
+        })()
         : escapeHtml(b.t);
       const pend = b.pending ? ` <span class="text-slate-500">(${escapeHtml(b.pending.t)} ${b.pending.failed ? "didn't load" : 'loading…'})</span>` : '';
       const eL = ema[L], vL = rs[L];

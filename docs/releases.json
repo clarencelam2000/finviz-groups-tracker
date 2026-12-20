@@ -1,15 +1,16 @@
 {
-  "current": "2026.12.20.5",
+  "current": "2026.12.20.6",
   "releases": [
     {
-      "version": "2026.12.20.5",
+      "version": "2026.12.20.6",
       "date": "2026-12-20",
       "title": "Exposure by theme, tape drag, easier taps",
       "tag": "feature",
       "notes": [
         "Positions → Exposure: a By theme list, and each industry and theme shows its 1M rank and % of stocks above the 21EMA",
         "Today: drag a finger across the market tape's day strip to scrub through the last 30 sessions; tap a day again to close it",
-        "Every small link, ⓘ and ? button across the app now has a hit area of at least 24 px, so they're easier to tap"
+        "Every small link, ⓘ and ? button across the app now has a hit area of at least 24 px, so they're easier to tap",
+        "Lookup: the RS line's benchmark is now one button per choice (SPY, sector ETF, group ETF), so you tap the one you want"
       ]
     },
     {
