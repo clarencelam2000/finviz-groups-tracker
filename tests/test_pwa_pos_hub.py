@@ -10,7 +10,7 @@ import pytest
 HTML = Path(__file__).resolve().parent.parent / "docs" / "index.html"
 FUNCS = ["posDerive", "posSummaryModel", "posStopsText", "posClosedOutcome",
          "posRecordStats", "posEquityCurve", "posTokenAgeDays",
-         "posOpenR", "posLadderModel", "posSetupLabel", "posRecordGroups"]
+         "posOpenR", "posLadderModel", "posSetupLabel", "posRecordGroups", "posEtDate"]
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
@@ -119,3 +119,14 @@ def test_record_groups_by_setup_and_month():
     months = _js("posRecordGroups", xs, "month")
     assert [g["key"] for g in months] == ["2026-12", "2026-11"]
     assert months[0]["n"] == 2 and months[0]["totalR"] == pytest.approx(0.0)
+
+
+def test_record_uses_the_et_date_of_closed_at():
+    # Mon Nov 30 21:00 ET = Tue Dec 1 02:00 UTC: the trade closed in November, held 0 days.
+    base = {"entry_price": 10, "initial_stop": 9, "initial_qty": 10, "remaining_qty": 10, "exit_price": 11}
+    x = {**base, "ticker": "A", "entry_date": "2026-11-30", "closed_at": "2026-12-01T02:00:00Z"}
+    assert [g["key"] for g in _js("posRecordGroups", [x], "month")] == ["2026-11"]
+    assert _js("posRecordStats", [x])["avgHoldDays"] == pytest.approx(0.0)
+    assert _js("posEtDate", "2026-12-01T02:00:00Z") == "2026-11-30"
+    assert _js("posEtDate", "2026-12-01") == "2026-12-01"
+    assert _js("posEtDate", None) == ""

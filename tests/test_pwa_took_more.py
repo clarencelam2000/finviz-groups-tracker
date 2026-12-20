@@ -45,6 +45,38 @@ def test_form_dirty_only_when_open_and_typed_for_another_ticker():
     assert _dirty({**base, "ticker": "AXON", "qty": "5"}, "") is True      # Other over a typed form
     assert _dirty({**base, "qty": "  "}, "AXON") is False                  # whitespace only
     assert _dirty(None, "AXON") is False
+    # Every typed field counts, and a form waiting on its review step does too.
+    for k in ("stopRef", "entryDate", "earningsDays", "pasteNote"):
+        assert _dirty({**base, k: "x"}, "AXON") is True, k
+    assert _dirty({**base, "confirm": {"payload": {}}}, "AXON") is True
+
+
+def test_took_open_same_ticker_keeps_the_typed_form(server):
+    # Tapping AXON again while an AXON form is half typed must not wipe entry/stop/size.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[])
+        _boot(page, signed_in=True)
+        dialogs = []
+        page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+        from tests.test_pwa_manual_entry import _wait_positions_settled
+        page.evaluate("tookOpen('AXON')")
+        page.wait_for_selector("#manual-entry")
+        _wait_positions_settled(page)   # a background load re-rendering mid-fill mixed the fields in CI
+        page.fill("#manual-entry", "10.50")
+        page.fill("#manual-stopprice", "9.80")
+        page.click("[data-tab='today']")
+        page.evaluate("tookOpen('axon')")
+        page.wait_for_selector("#manual-entry")
+        _wait_positions_settled(page)
+        assert page.input_value("#manual-ticker").upper() == "AXON"
+        assert page.input_value("#manual-entry") == "10.50"
+        assert page.input_value("#manual-stopprice") == "9.80"
+        assert dialogs == []
+        browser.close()
 
 
 def test_took_strip_shows_on_morning_and_hide_is_shared(server):
@@ -120,4 +152,92 @@ def test_collapsed_strip_omits_sold_button_without_expected_price(server):
         wait_html(page, "#positions-content", "Needs your confirmation")
         assert "pos-sold-btn" not in page.inner_html("#positions-content")
         assert "1 · show" in page.inner_html("#positions-content")
+        browser.close()
+
+
+def test_collapsed_strip_uses_a_typed_fill_when_one_is_stored(server):
+    # A fill typed in the expanded view, then collapsed: the one-tap button shows and sends it.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        capture = []
+        _mock_worker(page, positions_rows=[_closing()], confirm_capture=capture)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        page.locator("text=1 · show").first.click()
+        page.wait_for_selector("text=Confirm this fill")
+        page.locator("#positions-content input[type='number']").first.fill("166.10")
+        page.locator("text=hide ▴").first.click()
+        wait_html(page, "#positions-content", "Sold at $166.10")
+        page.click("button.pos-sold-btn")
+        wait_until(page, lambda: len(capture) >= 1)
+        assert capture[0][1].get("exit_price") == pytest.approx(166.10)
+        browser.close()
+
+
+def test_one_tap_409_reloads_instead_of_asking_to_retry(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        gets = []
+        _mock_worker(page, positions_rows=[_closing()], confirm_status=409, get_capture=gets)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        n = len(gets)
+        page.click("button.pos-sold-btn")
+        wait_until(page, lambda: len(gets) > n)
+        page.wait_for_timeout(300)
+        assert "try again" not in page.inner_html("#positions-content")
+        browser.close()
+
+
+def test_one_tap_409_with_a_typed_fill_says_it_was_not_saved(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[_closing()], confirm_status=409)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        page.locator("text=1 · show").first.click()
+        page.locator("#positions-content input[type='number']").first.fill("166.10")
+        page.locator("text=hide ▴").first.click()
+        page.click("button.pos-sold-btn")
+        page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes(\"wasn't saved\")")
+        assert "$166.10" in page.inner_text("#pos-undo-toast")
+        browser.close()
+
+
+def test_close_shows_undo_and_undo_unconfirms(server):
+    # POS-CLOSE-UNDO: after a confirm, "Closed NVT · Undo"; Undo posts /unconfirm once.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        capture = []
+        _mock_worker(page, positions_rows=[_closing()], confirm_capture=capture)
+        undos = []
+
+        def unconfirm(route):
+            undos.append(route.request.url)
+            route.fulfill(status=200, body=json.dumps({"position": {"trade_id": "t1", "state": "closing"}}),
+                          content_type="application/json")
+        page.route(lambda url: url.endswith("/unconfirm"), unconfirm)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        wait_html(page, "#positions-content", "Sold at $167.44")
+        page.click("button.pos-sold-btn")
+        page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes('Closed NVT')")
+        page.evaluate("posUndoClose('t1'); posUndoClose('t1')")
+        page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes('back to confirm')")
+        assert len(undos) == 1 and undos[0].endswith("/positions/t1/unconfirm")
         browser.close()

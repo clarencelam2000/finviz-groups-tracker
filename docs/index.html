@@ -15406,6 +15406,7 @@
       }
       if (!resp.ok) {
         const err = new Error(`posApi ${path} failed: ${resp.status}`);
+        err.status = resp.status;
         // POS-UNDO: keep the server's own reason (e.g. a 409 from /void) for display.
         try { err.reason = (await resp.json()).error || ''; } catch (e) { err.reason = ''; }
         throw err;
@@ -15441,30 +15442,69 @@
       el.innerHTML = `<span>${escapeHtml(text)}</span>`;
       setTimeout(() => { const e = document.getElementById('pos-undo-toast'); if (e && !_posUndo) e.remove(); }, ms);
     }
-    function posShowUndo(resp, ticker, markerKey) {
+    // watch = {ticker, level_type, level_value} of the watch entry a watch card's "I took it →"
+    // deleted on log; Undo adds it back (the worker gives it a fresh TTL).
+    function posShowUndo(resp, ticker, markerKey, watch) {
       const id = resp && resp.position && resp.position.trade_id;
       if (!id) return;
       posUndoHide();
       const el = posUndoEl();
       el.innerHTML = `<span>Logged ${escapeHtml(ticker)}</span><button type="button" id="pos-undo-btn" class="text-sky-300 font-semibold underline" onclick="window.posUndoLog('${escapeHtml(id)}')">Undo</button>`;
-      _posUndo = { id, ticker, markerKey, timer: setTimeout(posUndoHide, POS_UNDO_MS) };
+      _posUndo = { id, ticker, markerKey, watch: watch || null, timer: setTimeout(posUndoHide, POS_UNDO_MS) };
     }
     window.posUndoLog = async function (tradeId) {
       const u = _posUndo;
-      if (!u || u.id !== tradeId) return;
+      if (!u || u.id !== tradeId || u.kind === 'close') return;
       if (u.timer) clearTimeout(u.timer);
       u.timer = null;
+      // Clear before the request so a second tap can't send a second void (its 409 would
+      // replace "Undone" with an error even though the first one worked).
+      _posUndo = null;
+      const btn = document.getElementById('pos-undo-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Undoing…'; }
       try {
         await posApi(`/positions/${encodeURIComponent(tradeId)}/void`, { method: 'POST' });
         if (u.markerKey) { try { localStorage.removeItem(u.markerKey); } catch (e) {} }
-        _posUndo = null;
+        if (u.watch) {
+          try { await watchAddApi(u.watch); } catch (e) { /* best-effort */ }
+          state.watchlistData = null;
+        }
         state.positionsData = null;
         posUndoNote(`Undone · ${u.ticker}`, 2500);
         try { await posLoadPositions(); } catch (e) {}
         if (state.tab === 'positions') renderPositions();
         else if (state.tab === 'morning') renderMorning();
       } catch (e) {
-        _posUndo = null;
+        const why = e && e.unauth ? 'Sign in again to undo' : (e && e.reason) || "Couldn't undo";
+        posUndoNote(why, 5000);
+      }
+    };
+
+    // POS-CLOSE-UNDO (2026-12-19): "Closed TICKER · Undo" for POS_UNDO_MS after the owner confirms an
+    // exit (one-tap Sold or Confirm this fill). Undo → POST /positions/<id>/unconfirm (worker
+    // UNCONFIRM_WINDOW_MINUTES = 15), which puts the row back in the confirmation strip as it was.
+    function posShowCloseUndo(tradeId, ticker) {
+      if (!tradeId) return;
+      posUndoHide();
+      const el = posUndoEl();
+      el.innerHTML = `<span>Closed ${escapeHtml(ticker || '')}</span><button type="button" id="pos-undo-btn" class="text-sky-300 font-semibold underline" onclick="window.posUndoClose('${escapeHtml(tradeId)}')">Undo</button>`;
+      _posUndo = { id: tradeId, ticker, kind: 'close', timer: setTimeout(posUndoHide, POS_UNDO_MS) };
+    }
+    window.posUndoClose = async function (tradeId) {
+      const u = _posUndo;
+      if (!u || u.id !== tradeId || u.kind !== 'close') return;
+      if (u.timer) clearTimeout(u.timer);
+      _posUndo = null;   // one request per tap, as posUndoLog
+      const btn = document.getElementById('pos-undo-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Undoing…'; }
+      try {
+        await posApi(`/positions/${encodeURIComponent(tradeId)}/unconfirm`, { method: 'POST' });
+        state.closedData = null;
+        posUndoNote(`Undone · ${u.ticker} is back to confirm`, 2500);
+        posReloadClosedIfShown();
+        try { await posLoadPositions(); } catch (e) {}
+        if (state.tab === 'positions') renderPositions();
+      } catch (e) {
         const why = e && e.unauth ? 'Sign in again to undo' : (e && e.reason) || "Couldn't undo";
         posUndoNote(why, 5000);
       }
@@ -16233,8 +16273,9 @@
     // else the taxonomy map. Anything unresolved is null.
     function posExposureLookup(ticker, ctx) {
       let industry = null, sector = null;
-      const T = String(ticker || '').toUpperCase();
-      const row = ((ctx && ctx.picks) || []).find(x => String(x.Ticker || x.ticker || '').toUpperCase() === T);
+      // Finviz writes class shares with a hyphen (BRK-B); a position may be logged as BRK.B.
+      const T = String(ticker || '').toUpperCase().replace(/\./g, '-');
+      const row = ((ctx && ctx.picks) || []).find(x => String(x.Ticker || x.ticker || '').toUpperCase().replace(/\./g, '-') === T);
       if (row) { industry = row.Industry || row.group || null; sector = row.Sector || null; }
       const members = ctx && ctx.members;
       if (!industry && members) {
@@ -16286,12 +16327,14 @@
           g.count++; g.value += x.value; g.openRisk += x.openRisk || 0; g.tickers.push(x.ticker);
           m.set(x[key], g);
         }
-        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2,
+        // 'Unknown' = no industry/sector found for the ticker (ETFs, names outside the members
+        // file): not one group, so it never gets the "N in" chip.
+        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2 && g.name !== 'Unknown',
           pctBook: book > 0 ? g.value / book * 100 : 0,
           riskShare: risk > 0 ? g.openRisk / risk * 100 : null }))
           .sort((a, b) => b.value - a.value);
       };
-      return { n: positions.length, book, openRisk: risk, positions,
+      return { n: positions.length, nPriced: positions.filter(x => x.priced).length, book, openRisk: risk, positions,
                bySector: group('sector'), byIndustry: group('industry') };
     }
 
@@ -16317,9 +16360,20 @@
       return { exitPx, usd, r };
     }
 
+    // posEtDate(iso): the US/Eastern YYYY-MM-DD of an ISO-UTC timestamp (closed_at, created_at).
+    // A bare YYYY-MM-DD passes through. Slicing the UTC string gave the next day for anything
+    // stamped after ~7-8 PM ET (a Friday-evening close read as Saturday). '' when unparseable.
+    function posEtDate(iso) {
+      const str = String(iso || '');
+      if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+      const t = Date.parse(str);
+      if (!isFinite(t)) return '';
+      return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+    }
+
     // posRecordStats(closed): the owner's track record over the closed trades passed in.
     // Trades with no computable R are counted in `n` but left out of the R figures (nR).
-    // win = R > 0. holdDays = calendar days entry_date → closed_at (date part).
+    // win = R > 0. holdDays = calendar days entry_date → closed_at (its ET date).
     function posRecordStats(closed) {
       const rs = [], wins = [], losses = [], holds = [];
       let usd = 0, best = null, worst = null;
@@ -16332,8 +16386,8 @@
           if (!best || o.r > best.r) best = { ticker: p.ticker, r: o.r };
           if (!worst || o.r < worst.r) worst = { ticker: p.ticker, r: o.r };
         }
-        const a = Date.parse(String(p.entry_date || p.created_at || '').slice(0, 10) + 'T00:00:00Z');
-        const b = Date.parse(String(p.closed_at || '').slice(0, 10) + 'T00:00:00Z');
+        const a = Date.parse(posEtDate(p.entry_date || p.created_at) + 'T00:00:00Z');
+        const b = Date.parse(posEtDate(p.closed_at) + 'T00:00:00Z');
         if (isFinite(a) && isFinite(b) && b >= a) holds.push((b - a) / 86400000);
       }
       const mean = xs => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN;
@@ -16357,7 +16411,7 @@
       return 'Manual';
     }
     function posRecordGroups(closed, by) {
-      const keyOf = by === 'month' ? (p => String(p.closed_at || '').slice(0, 7)) : posSetupLabel;
+      const keyOf = by === 'month' ? (p => posEtDate(p.closed_at).slice(0, 7)) : posSetupLabel;
       const groups = new Map();
       for (const p of closed || []) {
         const k = keyOf(p);
@@ -16844,6 +16898,10 @@
           return `Trimmed ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
         case 'earnings_notified':
           return 'Earnings reminder sent';
+        case 'closed':
+          return `Closed @ ${isFinite(parseFloat(payload.exit_price)) ? parseFloat(payload.exit_price).toFixed(2) : '—'}`;
+        case 'unconfirmed':
+          return 'Close undone';
         default:
           return escapeHtml((ev.event_type || 'event').replace(/_/g, ' '));
       }
@@ -17064,9 +17122,13 @@
           const tid = escapeHtml(p.trade_id || '');
           const busy = !!state.posConfirmBusy[p.trade_id];
           const err = state.posConfirmError[p.trade_id];
-          // POS-CLOSE-ONE-TAP: one tap confirms at the modeled price (no edited fill sent).
-          const sold = isFinite(exp)
-            ? `<button onclick="posConfirmExit('${tid}', true)" ${busy ? 'disabled' : ''} class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(exp))}</button>`
+          // POS-CLOSE-ONE-TAP: one tap confirms at the modeled price (no edited fill sent). If a
+          // fill was typed in the expanded view, the button shows and sends that fill instead.
+          const typed = parseFloat(state.posConfirmFill[p.trade_id]);
+          const useTyped = isFinite(typed) && typed > 0;
+          const px = useTyped ? typed : exp;
+          const sold = (isFinite(px) && px > 0)
+            ? `<button onclick="posConfirmExit('${tid}'${useTyped ? '' : ', true'})" ${busy ? 'disabled' : ''} aria-label="${ticker} sold at ${escapeHtml(fmtPerSh(px))}" class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(px))}</button>`
             : '';
           const errRow = err ? `<div class="text-[11px] text-red-400">${escapeHtml(err)}</div>` : '';
           return `<div class="flex items-center justify-between gap-2 py-1"><span><b class="text-slate-100">${ticker}</b> ${short}</span>${sold}</div>${errRow}`;
@@ -17194,19 +17256,35 @@
         // grace list). Never hand-mutate state into a fake closed card.
         delete state.posConfirmFill[tradeId];
         delete state.posConfirmBusy[tradeId];
+        const closedRow = (state.positionsData || []).find(x => x.trade_id === tradeId);
+        posShowCloseUndo(tradeId, closedRow ? closedRow.ticker : '');
         // WS5-5: the position just became 'closed' — invalidate the lazy Closed-section cache
         // so the next expand re-fetches and picks up the newly-closed trade (it also appears
         // immediately as a grace card via the live re-fetch below; this just keeps the Closed
         // section itself consistent rather than serving a stale snapshot from before the close).
         state.closedData = null;
-        // If the Closed section is already expanded, posToggleClosed() won't fire again to
-        // pick up the invalidation above — re-fetch directly so it doesn't render a false
-        // "No closed trades" empty state until the user manually collapses/re-expands.
-        if (state.closedExpanded) posLoadClosed();
+        // If the Closed section (or the Last week card) is open, nothing else re-asks after the
+        // invalidation above — re-fetch directly so neither shows a false empty or loading state.
+        posReloadClosedIfShown();
         await posLoadPositions(); // re-renders on completion
       } catch (e) {
         if (e && e.unauth) {
           state.positionsData = null; // posApi already cleared the token; fall back to sign-in
+        } else if (e && e.status === 409) {
+          // The trade is no longer closing (the nightly run auto-confirmed it, or another device
+          // did): a retry can never work, so reload and let the row show where it is now. A
+          // typed fill was not saved: say so, so it can be corrected another way.
+          delete state.posConfirmBusy[tradeId];
+          delete state.posConfirmFill[tradeId];
+          if (body.exit_price != null) {
+            const row = (state.positionsData || []).find(x => x.trade_id === tradeId);
+            posUndoNote(`${row ? row.ticker : 'This trade'} was already confirmed; your fill ${fmtPerSh(body.exit_price)} wasn't saved`, 8000);
+          }
+          state.closedData = null;
+          posReloadClosedIfShown();
+          try { await posLoadPositions(); } catch (e2) { /* falls through to render */ }
+          renderPositions();
+          return;
         } else {
           state.posConfirmError[tradeId] = "Couldn't confirm — try again";
         }
@@ -17249,8 +17327,8 @@
       const ticker = escapeHtml(p.ticker || '');
       const source = escapeHtml((p.meta && p.meta.source) || p.source || 'manual');
       // closed_at is ISO-UTC (e.g. "2026-08-18T21:00:00Z"); posFmtDate expects a bare
-      // YYYY-MM-DD and appends its own T00:00:00Z, so slice to the date part first.
-      const closedDate = posFmtDate((p.closed_at || '').slice(0, 10));
+      // YYYY-MM-DD, so take its ET date (posEtDate), the trading day the close belongs to.
+      const closedDate = posFmtDate(posEtDate(p.closed_at));
       const d = posDerive(p);
 
       const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
@@ -17407,15 +17485,16 @@
     function posExposureHtml(m) {
       if (!m || !m.n) return '';
       const pct = v => (v == null || !isFinite(v)) ? '—' : (v >= 10 ? v.toFixed(0) : v.toFixed(1)) + '%';
+      const nm = s => s === 'Unknown' ? 'Not mapped' : s;
       const bar = v => `<div class="h-1.5 rounded bg-slate-700/60 overflow-hidden"><div class="h-full bg-slate-400" style="width:${Math.max(0, Math.min(100, v || 0)).toFixed(1)}%"></div></div>`;
       const roster = m.positions.map(x => `
         <div class="pos-exp-row py-1" data-ticker="${escapeHtml(x.ticker || '')}">
           <div class="flex items-baseline justify-between gap-2 text-xs">
             <span class="text-slate-100 font-bold tracking-wide">${escapeHtml(x.ticker || '')}${x.rs != null ? ` <span class="text-[10px] font-normal text-slate-500">RS ${Math.round(x.rs)}</span>` : ''}</span>
-            <span class="text-slate-300 tabular-nums">${fmtUsd(x.value)} · ${pct(x.pctBook)} <span class="text-slate-500">· risk ${x.openRisk != null ? fmtUsd(x.openRisk) : '—'}${x.riskShare != null ? ` (${pct(x.riskShare)})` : ''}</span></span>
+            <span class="text-slate-300 tabular-nums">${fmtUsd(x.value)}${x.priced ? '' : ' <span class="pos-exp-atentry text-[10px] text-slate-500">at entry</span>'} · ${pct(x.pctBook)} <span class="text-slate-500">· risk ${x.openRisk != null ? fmtUsd(x.openRisk) : '—'}${x.riskShare != null ? ` (${pct(x.riskShare)})` : ''}</span></span>
           </div>
           ${bar(x.pctBook)}
-          <div class="text-[10px] text-slate-500 truncate">${escapeHtml(x.industry)} · ${escapeHtml(x.sector)}</div>
+          <div class="text-[10px] text-slate-500 truncate">${escapeHtml(nm(x.industry))} · ${escapeHtml(nm(x.sector))}</div>
         </div>`).join('');
       const groups = (title, list, cls) => `
         <div class="${cls} mt-3">
@@ -17423,7 +17502,7 @@
           ${list.map(g => `
             <div class="py-1" data-group="${escapeHtml(g.name)}">
               <div class="flex items-baseline justify-between gap-2 text-xs">
-                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(g.name)}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
+                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(nm(g.name))}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
                 <span class="text-slate-300 tabular-nums shrink-0">${fmtUsd(g.value)} · ${pct(g.pctBook)} <span class="text-slate-500">· risk ${pct(g.riskShare)}</span></span>
               </div>
               ${bar(g.pctBook)}
@@ -17431,7 +17510,7 @@
         </div>`;
       return `
         <div id="pos-exposure-body" class="pos-exp-body">
-          <div class="text-[11px] text-slate-400 tabular-nums mb-1">${m.n} position${m.n === 1 ? '' : 's'} · book ${fmtUsd(m.book)} · open risk ${fmtUsd(m.openRisk)}</div>
+          <div class="text-[11px] text-slate-400 tabular-nums mb-1">${m.n} position${m.n === 1 ? '' : 's'} · book ${fmtUsd(m.book)} · open risk ${fmtUsd(m.openRisk)}${m.nPriced < m.n ? ` · ${m.nPriced} of ${m.n} priced` : ''}</div>
           ${roster}
           ${groups('By sector', m.bySector, 'pos-exp-sectors')}
           ${groups('By industry', m.byIndustry, 'pos-exp-industries')}
@@ -17462,17 +17541,23 @@
       if (!body) return;
       body.outerHTML = posExposureHtml(posExposureModel(_posExposureRows, posExposureCtx()));
     }
+    // One load in flight at a time (each renderPositions with the panel open calls this, and the
+    // re-created <details open> fires toggle too). When it lands the body is refreshed even if the
+    // panel was closed meanwhile, so a reopen never shows the pre-load "Not mapped" rows.
+    let _posExposureLoading = null;
     function posExposureLoad() {
+      if (_posExposureLoading) return;
       const jobs = [
         state.taxonomy === null ? loadTaxonomy() : null,
         state.membersData === null ? loadIndustryMembers() : null,
         state.radarData === null ? loadRadar() : null,
       ].filter(Boolean);
-      if (jobs.length) Promise.allSettled(jobs).then(() => { if (state.posExposureOpen) posExposureRefresh(); });
+      if (!jobs.length) return;
+      _posExposureLoading = Promise.allSettled(jobs).then(() => { _posExposureLoading = null; posExposureRefresh(); });
     }
     window.posExposureToggle = function (el) {
       state.posExposureOpen = !!(el && el.open);
-      if (state.posExposureOpen) posExposureLoad();
+      if (state.posExposureOpen) { posExposureRefresh(); posExposureLoad(); }
     };
 
     // POS-HUB: the broker to-do. Pending stop moves (each with its own ✓ Updated) first; when
@@ -17576,12 +17661,17 @@
     // posWeekModel(closedRows, liveRows, range): closedRows = closed history (+ grace rows),
     // liveRows = open/managing rows. Reuses posRecordStats / posSummaryModel (no new math).
     // Unavailable figures are null, never NaN. stopsRaised is null when no row carries events.
+    // closed_at / created_at are ISO-UTC: each counts on its ET date, and a close on Sat/Sun
+    // (or a holiday Friday) counts in that Mon–Sun week, so no close falls between weeks.
     function posWeekModel(closedRows, liveRows, range) {
       const inR = s => { const x = String(s || '').slice(0, 10); return !!x && x >= range.from && x <= range.to; };
+      const mon = range.monday || range.from;
+      const sun = new Date(Date.parse(mon + 'T00:00:00Z') + 6 * 86400000).toISOString().slice(0, 10);
+      const inWk = s => { const x = posEtDate(s); return !!x && x >= mon && x <= sun; };
       const byId = new Map();
       for (const p of [...(closedRows || []), ...(liveRows || [])]) byId.set(p.trade_id != null ? p.trade_id : p, p);
       const all = [...byId.values()];
-      const closedWk = all.filter(p => p.state === 'closed' && inR(p.closed_at));
+      const closedWk = all.filter(p => p.state === 'closed' && inWk(p.closed_at));
       const st = posRecordStats(closedWk);
       const live = all.filter(p => p.state !== 'closed');
       const sum = posSummaryModel(live);
@@ -17589,12 +17679,14 @@
       for (const p of all) {
         if (!Array.isArray(p.events)) continue;
         sawEvents = true;
-        stops += p.events.filter(e => e.event_type === 'stop_moved' && inR(e.trade_date)).length;
+        // stop_moved also fires when the trail widens and LOWERS the stop: count raises only.
+        stops += p.events.filter(e => e.event_type === 'stop_moved' && inR(e.trade_date)
+          && e.payload && parseFloat(e.payload.to) > parseFloat(e.payload.from)).length;
       }
       const fin = v => isFinite(v) ? v : null;
       return {
         from: range.from, to: range.to, monday: range.monday || range.from,
-        opened: all.filter(p => inR(p.entry_date || p.created_at)).length,
+        opened: all.filter(p => inWk(p.entry_date || p.created_at)).length,
         closed: st.n, wins: st.wins, losses: st.losses, nR: st.nR,
         totalR: st.nR ? fin(st.totalR) : null, usd: st.nR ? fin(st.usd) : null,
         best: st.best, worst: st.nR > 1 ? st.worst : null,
@@ -17607,7 +17699,7 @@
     // have not loaded yet.
     function posWeekCardInner() {
       if (state.positionsData === null) return '';
-      if (state.closedError) return `<p class="text-slate-500 text-xs py-1">Couldn't load last week's closed trades.</p>`;
+      if (state.closedError) return `<p class="text-slate-500 text-xs py-1">Couldn't load last week's closed trades. <button type="button" onclick="posWeekRetry()" class="pos-week-retry text-sky-400 hover:text-sky-300 font-semibold">Try again</button></p>`;
       if (state.closedData === null || state.closedLoading) return `<p class="pos-week-loading text-slate-500 text-xs py-1">Loading last week…</p>`;
       const range = posWeekRange();
       const m = posWeekModel([...state.closedData, ...state.positionsData.filter(p => p.state === 'closed')],
@@ -17624,7 +17716,7 @@
       if (m.worst) bits.push(`worst ${escapeHtml(m.worst.ticker || '')} ${r1(m.worst.r)}`);
       if (m.avgHoldDays != null) bits.push(`avg hold ${Math.round(m.avgHoldDays)}d`);
       if (m.stopsRaised) bits.push(`${m.stopsRaised} stop${m.stopsRaised === 1 ? '' : 's'} raised`);
-      if (m.openN) bits.push(`still open ${m.openN}` + (m.openPnl != null ? ` · ${fmtSigned(m.openPnl)} now` : ''));
+      if (m.openN) bits.push(`${m.openN} open now` + (m.openPnl != null ? ` · ${fmtSigned(m.openPnl)} open P&amp;L` : ''));
       const empty = !m.opened && !m.closed;
       return `
         <div class="pos-week-card rounded-lg bg-slate-900/60 border border-slate-700/60 px-3 py-2.5">
@@ -17640,6 +17732,14 @@
       if (state.closedData !== null || state.closedLoading || state.closedError) return;
       posLoadClosed().then(posRenderWeekCard);
     }
+    // After a close or a 409, closedData is invalidated: re-ask when Closed or Last week is open.
+    function posReloadClosedIfShown() {
+      if (state.closedExpanded || state.weekOpen) posLoadClosed().then(posRenderWeekCard);
+    }
+    window.posWeekRetry = function () {
+      if (state.closedLoading) return;
+      posLoadClosed().then(posRenderWeekCard);
+    };
     function posRenderWeekCard() {
       const inner = posWeekCardInner();
       const a = document.getElementById('pos-week-card');
@@ -18316,13 +18416,15 @@
         // remove the watch entry now that it's a real logged position (best-effort; a
         // failure here must not block the position that was already successfully logged).
         const graduateWatchId = m.graduateWatchId;
+        const gw = graduateWatchId && (state.watchlistData || []).find(w => String(w.id) === String(graduateWatchId));
+        const graduateWatch = gw ? { ticker: gw.ticker, level_type: gw.level_type, level_value: gw.level_value } : null;
         state.manualEntry = manualEntryDefault();
         if (graduateWatchId) {
           try { await watchDeleteApi(graduateWatchId); } catch (e) { /* best-effort */ }
           state.watchlistData = null;
         }
         renderPositions();
-        posShowUndo(created, loggedTicker, null);
+        posShowUndo(created, loggedTicker, null, graduateWatch);
       } catch (e) {
         state.manualEntry.submitting = false;
         if (e && e.unauth) {
@@ -18553,15 +18655,23 @@
     function manualFormDirty(m, sym) {
       if (!m || !m.open) return false;
       const T = String(sym || '').toUpperCase();
-      const typed = [m.ticker, m.entry, m.stopPrice, m.stopPct, m.qty, m.risk]
+      const typed = !!m.confirm || [m.ticker, m.entry, m.stopPrice, m.stopPct, m.stopRef, m.qty, m.risk,
+        m.entryDate, m.earningsDays, m.pasteNote]
         .some(v => String(v == null ? '' : v).trim() !== '');
       return typed && String(m.ticker || '').toUpperCase() !== T;
     }
     window.tookOpen = function (sym) {
-      if (manualFormDirty(state.manualEntry, sym) && !confirm('Replace the trade you were typing?')) return;
-      state.manualEntry = manualEntryDefault();
-      state.manualEntry.open = true;
-      state.manualEntry.ticker = String(sym || '').toUpperCase();
+      const m = state.manualEntry;
+      const T = String(sym || '').toUpperCase();
+      // A form already open for this ticker (or a log still sending) is kept as typed:
+      // tapping the same chip only brings it back into view.
+      const keep = m && (m.submitting || (m.open && T && String(m.ticker || '').toUpperCase() === T));
+      if (!keep) {
+        if (manualFormDirty(m, sym) && !confirm('Replace the trade you were typing?')) return;
+        state.manualEntry = manualEntryDefault();
+        state.manualEntry.open = true;
+        state.manualEntry.ticker = T;
+      }
       posSnapshotPrefetch();
       switchTab('positions');
       setTimeout(() => {
