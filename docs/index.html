@@ -5857,7 +5857,16 @@
         facts.tt = last('tt'); facts.ttN = last('tt_n'); facts.nh = last('nh'); facts.burst = last('burst');
         if (facts.n === null) facts.n = last('n');
       }
-      return { dates, ret, rank, rankN, rankWin, p21, p10, thrust, broad, facts, hasRadar: !!b, hasPart: !!pb };
+      // GD-RS (2026-12-20): basket RS line = idx ÷ SPY's close on the same date (opts.spyBars =
+      // the worker's /bars for SPY), its 21EMA on the whole file, then cut to the view.
+      let rs = null, rsEma = null;
+      if (b && opts.spyBars && Array.isArray(opts.spyBars.d)) {
+        const spy = {};
+        opts.spyBars.d.forEach((d, i) => { if (opts.spyBars.c[i]) spy[d] = opts.spyBars.c[i]; });
+        const rsAll = all.map((d, i) => { const v = (b.idx || [])[i]; return v && spy[d] ? v / spy[d] : null; });
+        if (rsAll.slice(from).filter(v => v !== null).length >= 2) { rs = rsAll.slice(from); rsEma = rsLineEma(rsAll).slice(from); }
+      }
+      return { dates, ret, rank, rankN, rankWin, p21, p10, thrust, broad, facts, hasRadar: !!b, hasPart: !!pb, rs, rsEma };
     }
 
     // Pure. Today's members split by close vs their own 21EMA, from the radar's name rows.
@@ -5910,7 +5919,7 @@
 
     // Pure-ish SVG for one panel: polylines over a 0..1 y-space (top = 0). `lines` = [{vals, lo, hi,
     // stroke, width, dash}]; `bands` = [{y0, y1, fill}] (0..1); `vlines` = [{i, stroke, dash}].
-    function gdPanelSvg(N, h, lines, bands = [], vlines = [], label = '') {
+    function gdPanelSvg(N, h, lines, bands = [], vlines = [], label = '', extraSvg = '') {
       const W = 300, x = i => (N <= 1 ? 0 : (i / (N - 1)) * W);
       const bandSvg = bands.map(b => `<rect x="0" width="${W}" y="${(b.y0 * h).toFixed(2)}" height="${Math.max(0, (b.y1 - b.y0) * h).toFixed(2)}" fill="${b.fill}"/>`).join('');
       const vSvg = vlines.map(v => `<line x1="${x(v.i).toFixed(1)}" x2="${x(v.i).toFixed(1)}" y1="0" y2="${h}" stroke="${v.stroke}" stroke-width="1" ${v.dash ? `stroke-dasharray="${v.dash}"` : ''} vector-effect="non-scaling-stroke"/>`).join('');
@@ -5925,7 +5934,7 @@
         if (cur.length) segs.push(cur);
         return segs.filter(s => s.length > 1).map(s => `<polyline fill="none" stroke="${l.stroke}" stroke-width="${l.width || 1.5}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${s.join(' ')}"/>`).join('');
       }).join('');
-      return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" width="100%" height="${h}" class="block overflow-visible" role="img" aria-label="${escapeHtml(label)}">${bandSvg}${vSvg}${lineSvg}</svg>`;
+      return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" width="100%" height="${h}" class="block overflow-visible" role="img" aria-label="${escapeHtml(label)}">${bandSvg}${extraSvg}${vSvg}${lineSvg}</svg>`;
     }
 
     // The stacked chart. id is unique per open panel (stores the model for the scrub read).
@@ -5950,6 +5959,19 @@
         html += row(gdPanelSvg(N, 52, [{ vals: m.ret, lo: lo - pad, hi: hi + pad, stroke: now >= 0 ? '#34d399' : '#f87171', width: 1.75 },
           { vals: m.ret.map(() => 0), lo: lo - pad, hi: hi + pad, stroke: '#475569', width: 0.75, dash: '2 2' }], [], marks, 'basket return'),
           `${axisLbl('0', gdSign(hi, 0))}${axisLbl('calc(100% - 9px)', gdSign(lo, 0))}${zero > 0.12 && zero < 0.88 ? axisLbl(`calc(${(zero * 100).toFixed(0)}% - 4px)`, '0') : ''}`);
+      }
+      if (m.rs) {
+        const rv = m.rs.filter(v => v !== null), ev = (m.rsEma || []).filter(v => v !== null);
+        const lo = Math.min(...rv, ...ev), hi = Math.max(...rv, ...ev), pad = (hi - lo) * 0.08 || 1e-9;
+        const H = 44, y0 = lo - pad, y1 = hi + pad, yv = v => ((1 - (v - y0) / (y1 - y0)) * H).toFixed(2);
+        const xv = i => (N <= 1 ? 0 : (i / (N - 1)) * 300);
+        const Lr = (() => { for (let k = m.rs.length - 1; k >= 0; k--) if (m.rs[k] !== null) return k; return -1; })();
+        const ch = rsLineChange(m.rs, Lr), st = rsEmaStreak(m.rs, m.rsEma || [], Lr);
+        const bands = rsEmaBands(m.rs, m.rsEma || [], xv, yv).map(b => `<polygon class="gd-rs-band" data-up="${b.up ? 1 : 0}" points="${b.pts}" fill="${b.up ? 'rgba(45,212,191,0.22)' : 'rgba(251,113,133,0.18)'}"/>`).join('');
+        const svg = gdPanelSvg(N, H, [{ vals: m.rsEma || [], lo: y0, hi: y1, stroke: '#94a3b8', width: 1, dash: '3 2' }, { vals: m.rs, lo: y0, hi: y1, stroke: '#5eead4', width: 1.5 }], [], marks, 'basket RS line vs SPY', bands);
+        const xs = rsEmaCrossesHeld(m.rs, m.rsEma || []).map(c => `<span class="gd-rs-x absolute leading-none pointer-events-none text-[0.5rem] ${c.up ? 'text-teal-300' : 'text-rose-300'}" data-up="${c.up ? 1 : 0}" style="left:calc(${(N <= 1 ? 0 : c.i / (N - 1) * 100).toFixed(2)}% - 0.25rem);${c.up ? `top:calc(${(+yv(Math.min(m.rs[c.i], m.rsEma[c.i])) / H * 100).toFixed(1)}% + 2px)` : `top:calc(${(+yv(Math.max(m.rs[c.i], m.rsEma[c.i])) / H * 100).toFixed(1)}% - 0.7rem)`}">${c.up ? '▲' : '▼'}</span>`).join('');
+        html += head(`RS line vs SPY <span class="text-slate-500">(dashed: ${RS_LINE_EMA}EMA)</span>`, `${ch === null ? '—' : gdSign(ch)}${st ? ` <span class="gd-rs-streak ${st.above ? 'text-teal-300' : 'text-slate-400'} font-normal">${st.above ? 'above' : 'below'} ${st.n}d</span>` : ''}`, ch > 0 ? 'text-emerald-400' : ch < 0 ? 'text-red-400' : '');
+        html += row(`<div class="gd-rs relative">${svg}${xs}</div>`, '');
       }
       if (m.hasRadar && m.rankN && m.rank.some(v => v !== null)) {
         const N2 = m.rankN, top = Math.max(1, Math.ceil(N2 * RANK_CHART_TOP_FRACTION));
@@ -5986,6 +6008,10 @@
       if (!m || i < 0 || i >= m.dates.length) return '';
       const parts = [`<span class="text-slate-400">${gdFmtD(m.dates[i])}</span>`];
       if (m.hasRadar && m.ret[i] !== null) parts.push(`basket ${gdSign(m.ret[i])}`);
+      if (m.rs && m.rs[i] !== null) {
+        const ch = rsLineChange(m.rs, i), st = rsEmaStreak(m.rs, m.rsEma || [], i);
+        if (ch !== null) parts.push(`RS vs SPY ${gdSign(ch)}${st ? ` (${st.above ? 'above' : 'below'} ${RS_LINE_EMA}EMA ${st.n}d)` : ''}`);
+      }
       if (m.rank[i] !== null && m.rankN) parts.push(`#${m.rank[i]} of ${m.rankN}`);
       if (m.p21[i] !== null) parts.push(`${Math.round(m.p21[i])}% >21EMA${m.p10[i] !== null ? ` · ${Math.round(m.p10[i])}% >10SMA` : ''}`);
       if (m.thrust[i]) parts.push('<span class="text-emerald-400">thrust</span>');
@@ -6040,7 +6066,10 @@
       const rankWin = from === 'ranks' ? (THEME_RANK_WINDOWS.find(w => w.key === state.themeRank.win) || THEME_RANK_WINDOWS[1]).n : GD_RANK_WIN;
       const ind = state.participationData;
       const broad = ind && ind.dates ? partEpisodes(ind, state.participationMin || PART_MIN_STOCKS_DEFAULT).episodes.map(e => e.date) : [];
-      const m = groupDetailModel(radar || null, part || null, kind, name, rng.n, { rankWin, broad });
+      const spyE = _barsCache.SPY;
+      if (!spyE) loadBars('SPY').then(() => { if (state.tab === 'themes' && state.groupOpen) renderThemes(); });
+      const spyBars = spyE && spyE.status === 'ok' ? spyE.bars : null;
+      const m = groupDetailModel(radar || null, part || null, kind, name, rng.n, { rankWin, broad, spyBars });
       const loading = radar === null || part === null;
       if (!m) return `<div class="gd-panel text-[11px] text-slate-500 py-2">${loading ? 'Loading…' : 'No history for this group.'}</div>`;
       const f = m.facts;
@@ -10451,7 +10480,7 @@
           <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
             <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
-            ${dots}${crosses}${nowDot}
+            ${dots}${crosses}${nowDot}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}"></span>
           </div>
         </div>`;
     }
@@ -10852,6 +10881,18 @@
       if (read) read.innerHTML = priceChartReadHtml(m, i);
       const cur = plot.querySelector('.pc-cursor');
       if (cur) { cur.classList.remove('hidden'); cur.style.left = `${((i + 0.5) / m.n * 100).toFixed(2)}%`; }
+      // RS-STRIP-NEXT: a dot on the RS line at the cursor's session (hidden on a day with no value).
+      const rdot = plot.querySelector('.pc-rs-cur');
+      if (rdot) {
+        const v = m.rs ? m.rs[i] : null, k = rdot.dataset;
+        if (v === null || v === undefined || !Number.isFinite(+k.lo)) rdot.classList.add('hidden');
+        else {
+          const top = 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (RS_STRIP_PX - 6);
+          rdot.classList.remove('hidden');
+          rdot.style.left = `calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 4px)`;
+          rdot.style.top = `calc(${(top / RS_STRIP_PX * 100).toFixed(1)}% - 4px)`;
+        }
+      }
     }
     document.addEventListener('pointerdown', _priceChartScrub);
     document.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) _priceChartScrub(ev); });
@@ -10865,6 +10906,8 @@
       if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
       const cur = plot.querySelector('.pc-cursor');
       if (cur) cur.classList.add('hidden');
+      const rdot = plot.querySelector('.pc-rs-cur');
+      if (rdot) rdot.classList.add('hidden');
     });
 
     // ── Closest ETF on a group lookup (GROUP-ETF, 2026-12-15) ──────────────────

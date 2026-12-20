@@ -1,15 +1,16 @@
 {
-  "current": "2026.12.20.1",
+  "current": "2026.12.20.2",
   "releases": [
     {
-      "version": "2026.12.20.1",
+      "version": "2026.12.20.2",
       "date": "2026-12-20",
       "title": "Clearer RS line under every chart",
       "tag": "improvement",
       "tab": "lookup",
       "notes": [
         "Lookup: RS strip under charts is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
-        "Lookup: RS caption and tap read show days above/below the 21EMA; bigger benchmark button; dot marks the latest value"
+        "Lookup: RS caption and tap read show days above/below the 21EMA; bigger benchmark button; dot marks the latest value",
+        "Themes: group detail charts add an RS line vs SPY with the same 21EMA shading; drag a price chart to see a dot on its RS line"
       ]
     },
     {
