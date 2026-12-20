@@ -439,8 +439,10 @@ def fetch_theme_lists(get, delay_s=FINVIZ_DELAY_S, sleep=time.sleep) -> tuple[di
         try:
             for page_no in range(THEME_MAX_PAGES):
                 sleep(delay_s)
-                rows = parse_screener_rows(get(THEME_SCREENER_URL.format(
-                    value=value, offset=1 + page_no * SCREENER_PAGE_SIZE)))
+                page = get(THEME_SCREENER_URL.format(value=value, offset=1 + page_no * SCREENER_PAGE_SIZE))
+                if '"rows":[' not in page:  # challenge/error page: a failure, not an empty theme
+                    raise RuntimeError("no screener rows on the page")
+                rows = parse_screener_rows(page)
                 new = [r["ticker"] for r in rows if r["ticker"] not in tickers]
                 tickers += new
                 if len(rows) < SCREENER_PAGE_SIZE or not new:
@@ -486,6 +488,8 @@ def merge_subthemes(current: dict | None, fetched: dict[str, list[str]], options
     for label in old:
         dates.setdefault(label, base)
     for label, tickers in fetched.items():
+        if not tickers and old.get(label):
+            continue  # an empty answer for a list that had names is not trusted; it stays due
         old[label] = list(tickers)
         dates[label] = today.isoformat()
     if options:
@@ -510,23 +514,32 @@ def fetch_subtheme_lists(get, todo: list[tuple[str, str]], budget=SUBTHEME_REQUE
         if used >= budget:
             break
         tickers: list[str] = []
+        complete = False
         try:
             for page_no in range(SUBTHEME_MAX_PAGES):
                 sleep(delay_s)
                 used += 1
-                rows = parse_screener_rows(get(SUBTHEME_SCREENER_URL.format(
-                    value=value, offset=1 + page_no * SCREENER_PAGE_SIZE)))
+                page = get(SUBTHEME_SCREENER_URL.format(value=value, offset=1 + page_no * SCREENER_PAGE_SIZE))
+                # A challenge or error page has no rows table: a failure, never an empty list
+                # (the browser fallback returns whatever page it gets).
+                if '"rows":[' not in page:
+                    raise RuntimeError("no screener rows on the page")
+                rows = parse_screener_rows(page)
                 new = [r["ticker"] for r in rows if r["ticker"] not in tickers]
                 tickers += new
-                if len(rows) < SCREENER_PAGE_SIZE or not new or used >= budget:
+                if len(rows) < SCREENER_PAGE_SIZE or not new:
+                    complete = True
                     break
+                if used >= budget:
+                    break  # cut by the budget: leave this list due for the next run
         except Exception as e:  # noqa: BLE001
             print(f"[warn] sub-theme {label}: {str(e).splitlines()[0]}")
             failed.append(label)
             if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
                 break
             continue
-        out[label] = tickers
+        if complete:
+            out[label] = tickers
     return out, failed
 
 

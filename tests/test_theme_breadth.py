@@ -484,3 +484,34 @@ def test_refresh_subthemes_writes_a_slice(tmp_path, monkeypatch):
     assert saved["subthemes"]["Cybersecurity - Cloud"] == ["OLD"]
     assert saved["dates"] == {"AI - Chips & hardware": "2026-12-20", "Cybersecurity - Cloud": "2026-12-10"}
     assert len(calls) == 2
+
+
+def test_fetch_subtheme_lists_challenge_page_fails_and_budget_cut_is_not_saved():
+    rows = THEME_FIXTURE.read_text()
+    challenge = "<html>Just a moment...</html>"
+    out, failed = tb.fetch_subtheme_lists(lambda u: challenge, [("a", "A")], budget=5, sleep=lambda s: None)
+    assert out == {} and failed == ["A"]
+    # A full page (size 3 here) stopped by the budget is left out so it stays due.
+    orig = tb.SCREENER_PAGE_SIZE
+    tb.SCREENER_PAGE_SIZE = 3
+    try:
+        out, failed = tb.fetch_subtheme_lists(lambda u: rows, [("a", "A")], budget=1, sleep=lambda s: None)
+    finally:
+        tb.SCREENER_PAGE_SIZE = orig
+    assert out == {} and failed == []
+
+
+def test_merge_subthemes_keeps_a_list_when_the_answer_is_empty():
+    cur = {"fetched": "2026-12-10", "subthemes": {"A": ["X"]}}
+    new = tb.merge_subthemes(cur, {"A": []}, [("a", "A")], date(2026, 12, 20), "src")
+    assert new["subthemes"]["A"] == ["X"] and new["dates"]["A"] == "2026-12-10"
+
+
+def test_fetch_theme_lists_challenge_page_is_a_failure():
+    page = THEME_FIXTURE.read_text()
+
+    def get(url):
+        return "<html>Just a moment...</html>" if "theme_autonomoussystems" in url else page
+
+    out, failed = tb.fetch_theme_lists(get, sleep=lambda s: None)
+    assert "Autonomous Systems" in failed and "Autonomous Systems" not in out
