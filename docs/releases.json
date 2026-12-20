@@ -1,6 +1,32 @@
 {
-  "current": "2026.12.19.13",
+  "current": "2026.12.20.6",
   "releases": [
+    {
+      "version": "2026.12.20.6",
+      "date": "2026-12-20",
+      "title": "Exposure by theme, tape drag, easier taps",
+      "tag": "feature",
+      "notes": [
+        "Positions → Exposure: a By theme list, and each industry and theme shows its 1M rank and % of stocks above the 21EMA",
+        "Today: drag a finger across the market tape's day strip to scrub through the last 30 sessions; tap a day again to close it",
+        "Every small link, ⓘ and ? button across the app now has a hit area of at least 24 px, so they're easier to tap",
+        "Lookup: the RS line's benchmark is now one button per choice (SPY, sector ETF, group ETF), so you tap the one you want"
+      ]
+    },
+    {
+      "version": "2026.12.20.4",
+      "date": "2026-12-20",
+      "title": "Gap zones on charts; clearer RS line",
+      "tag": "feature",
+      "notes": [
+        "Lookup: charts shade unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
+        "Picks: ▭ chip says how the last session met a gap (undercut and back over, tested, closed inside or below) and earlier tests",
+        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones",
+        "Lookup: RS strip under charts is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
+        "Lookup: RS caption and tap read show days above/below the 21EMA; bigger benchmark button; dot marks the latest value",
+        "Themes: group detail charts add an RS line vs SPY with the same 21EMA shading; drag a price chart to see a dot on its RS line"
+      ]
+    },
     {
       "version": "2026.12.19.13",
       "date": "2026-12-19",
@@ -105,10 +131,12 @@
     {
       "version": "2026.12.17.9",
       "date": "2026-12-17",
-      "title": "Back steps between Themes, Picks and Morning views",
-      "tag": "improvement",
+      "title": "Scan alerts at night, Back steps between views",
+      "tag": "feature",
       "tab": "themes",
       "notes": [
+        "Themes → Leaders: tap the bell on a saved scan to get a push in the evening when it matches names it didn't match the night before.",
+        "Themes: scan alerts need Positions sign-in and notifications on; one push covers all your scans, and tapping it opens Leaders.",
         "Back and Forward step between Themes views, Picks All/Focus and Morning Picks/Watchlist; …/#themes/leaders links open that view.",
         "Lookup: an MA undercut shallower than 0.01 ATR reads <0.01, not 0.00."
       ]

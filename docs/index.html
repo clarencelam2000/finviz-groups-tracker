@@ -38,6 +38,26 @@
        computed font-size under 16px (ticker/search/guide-search are text-sm,
        i.e. 14px). Forcing 16px while focused avoids the zoom. */
     input:focus, textarea:focus, select:focus { font-size: 16px; }
+    /* TAP-24 (2026-12-20): small text controls get a hit box of at least TAP_MIN (24 px, WCAG 2.2
+       AA 2.5.8; same number as TAP_MIN_PX in scripts/dev/pwa_smoke.js). Element+class selectors
+       outrank Tailwind's one-class utilities (block, py-0.5), so these win whatever the order.
+       .tap is the opt-in class for one-off buttons and pill links. */
+    button.why-link, button.ai-brief-label, button.market-strip-open, button.chart-flip-btn,
+    button.pc-range, button.tape-cell-clear, .tap { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; column-gap: 0.25em; }
+    /* A fixed min-width replaces a flex item's auto minimum, so without this a row of these
+       (Morning's bucket jump links) shrinks them until the labels overlap. */
+    .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
+    button.why-link.block { display: flex; justify-content: flex-start; }
+    button.group-chip { padding-block: 2px; }
+    /* RS benchmark pills under price charts (RS-BENCH-PILLS): roomier than TAP-24, they sit
+       right above the strip a finger drags on. */
+    button.pc-rs-bench-opt { min-height: 28px; min-width: 36px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    /* Inline ⓘ next to a label: 24 px box, negative block margin so the line doesn't grow. */
+    button.guide-info { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; margin-block: -5px; }
+    /* Market tape day strip: one drag/tap target over all cells (TAPE-SCRUB). pan-y keeps
+       vertical page scroll; a sideways drag scrubs the days. */
+    .tape-strip { display: flex; gap: 1px; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+    .tape-strip .tape-cell { display: block; flex: 1 1 0; min-width: 0; height: 24px; line-height: 24px; }
 
     /* WS5-7 Positions managing-card — mirrors planning/mocks/ws5-7-positions-card.html.
        Prefixed pos- to avoid colliding with existing PWA classes. Tailwind's Play CDN can't
@@ -367,7 +387,7 @@
         <span class="text-emerald-400 font-medium">≤4× actionable</span> ·
         <span class="text-amber-400 font-medium">4–8× caution</span> ·
         <span class="text-red-400 font-medium">≥8× trim</span>
-        <button class="underline text-slate-500 hover:text-slate-300" onclick="__openHub('guide','atr_ext_50')">why this matters</button>
+        <button class="tap underline text-slate-500 hover:text-slate-300" onclick="__openHub('guide','atr_ext_50')">why this matters</button>
       </div>
       <!-- All / Focus toggle (Phase 3b). Selection persists across tab navigation
            (A4 reversed 2026-06-30 — see PICKS-STATE-PERSIST in SPRINT.md). -->
@@ -386,7 +406,7 @@
         <button id="picks-toggle-basis-hod"
                 class="px-3 py-1 text-xs rounded-full font-medium bg-slate-700 text-slate-400"
                 onclick="__setPicksBasis('hod')">HoD</button>
-        <button class="text-xs text-slate-500 hover:text-slate-300 underline ml-1 self-center" onclick="__openHub('guide','price_basis')">?</button>
+        <button class="tap text-xs text-slate-500 hover:text-slate-300 underline ml-1 self-center" onclick="__openHub('guide','price_basis')">?</button>
       </div>
       <!-- Ariel match filter (Phase 4). Opt-in, defaults to Off — a new lens on the existing
            list, not a change to what's shown by default. Applies inside both All and Focus. -->
@@ -401,7 +421,7 @@
         <button id="picks-toggle-ariel-both"
                 class="px-2.5 py-1 text-xs rounded-full font-medium bg-slate-700 text-slate-400"
                 onclick="__setPicksArielFilter('both')">Full+Soft</button>
-        <button class="text-xs text-slate-500 hover:text-slate-300 underline ml-1" onclick="__openHub('guide','ariel_match')">?</button>
+        <button class="tap text-xs text-slate-500 hover:text-slate-300 underline ml-1" onclick="__openHub('guide','ariel_match')">?</button>
       </div>
       <!-- Pick filters (PICK-FILTERS) — filled by renderPicks() via pickFiltersBarHtml(). -->
       <div id="picks-market"></div>
@@ -1203,6 +1223,10 @@
     //  - THEME_RANK_MIN_NAMES: baskets priced on fewer stocks than this today are left out
     //    (a 3-stock basket's rank swings on one name).
     //  - THEME_RANK_PREFS_KEY: saved {kind, win, back, sort}.
+    // EXPOSURE_RANK_WIN (POS-EXPOSURE-2, 2026-12-20): sessions behind the group rank shown on
+    // Positions → Exposure's By industry / By theme rows (1M, the same window as Themes → Ranks'
+    // default). Display only.
+    const EXPOSURE_RANK_WIN = 21;
     const THEME_RANK_WINDOWS = [{ key: '1w', label: '1W', n: 5 }, { key: '1m', label: '1M', n: 21 }, { key: '3m', label: '3M', n: 63 }];
     const THEME_RANK_BACKS = [5, 10, 20];
     const THEME_RANK_SPARK_SESSIONS = 40;
@@ -1603,7 +1627,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
+          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its change since the view's start.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed = its 21EMA; shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -1613,6 +1637,9 @@
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks', 'morning'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Picks and Morning: RMVP +0.4 ATR = the nearest live level is 0.4 ATR above the price (− = below)."] },
+        { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
+          oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
+          detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
           detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
@@ -2609,6 +2636,32 @@
       const parts = ['U&R prior low', ...trendEmaParts(t), `stop ${Number(t.stop_atr).toFixed(2)} ATR`];
       return `<span class="${TREND_CHIP_CLS}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span>`;
     }
+    // ── DRENDEL-GAPS picks chip: how the last session met the unfilled gaps alive at the prior close
+    // (trend_latest.json gap_ctx / gap_zone / gap_res_atr, scripts/drendel_gaps.py gap_context). Facts only.
+    // GAP_CHIP_RES_ATR — the overhead part ("down gap N ATR above") shows only when the nearest unfilled
+    // down gap above the close is within this many ATR (the gap study's overhead bucket); on its own it
+    // shows only on a U&R day (trend `uar_any`), so it doesn't sit on every row.
+    const GAP_CHIP_RES_ATR = 3;
+    const GAP_CTX_TEXT = { ur: 'undercut gap, closed back over', test: 'tested gap, closed above', inside: 'closed inside gap', lost: 'closed below gap', near: 'low at gap' };
+    // Pure: trend_latest entry → chip parts ([] = no chip).
+    function gapPickParts(t, resMax = GAP_CHIP_RES_ATR) {
+      if (!t) return [];
+      const parts = [];
+      const z = Array.isArray(t.gap_zone) ? t.gap_zone : null;
+      if (t.gap_ctx && GAP_CTX_TEXT[t.gap_ctx] && z) {
+        const lo = Number(z[0]), hi = Number(z[1]), n = Number(t.gap_tests);
+        parts.push(`${GAP_CTX_TEXT[t.gap_ctx]} ${lo.toFixed(2)}–${hi.toFixed(2)}` + (n > 0 ? ` (${n} earlier test${n === 1 ? '' : 's'})` : ''));
+      }
+      const res = t.gap_res_atr == null ? null : Number(t.gap_res_atr);
+      if (res != null && Number.isFinite(res) && res <= resMax && (parts.length || t.uar_any)) parts.push(`down gap ${res.toFixed(1)} ATR above`);
+      return parts;
+    }
+    const GAP_CHIP_TIP = 'Unfilled gaps (Drendel gaps) alive at the prior close; every state uses the daily close. Undercut gap, closed back over: the low went under the gap\'s base and the close is back above it (the gap stays). Tested gap, closed above: the low went into the zone and the close is above it. Closed inside gap: the zone shrinks to this close. Closed below gap: the gap is closed. Low at gap: the low is within 0.25 ATR of the zone. Down gap above: ATRs from the close to the nearest unfilled down gap.';
+    function gapPickChipHtml(r) {
+      const parts = gapPickParts(trendFor(r && (r.Ticker || r.ticker)));
+      if (!parts.length) return '';
+      return `<span class="${TREND_CHIP_CLS} pick-gap-chip" title="${escapeHtml(GAP_CHIP_TIP)}">▭ ${escapeHtml(parts.join(' · '))}</span>`;
+    }
     // Morning card chip: Top RS rows in status "reclaim" of the prior low. EMAs from the prior close,
     // stop computed live from the row: (price − low) ÷ ATR.
     function morningUarChipHtml(r) {
@@ -2819,7 +2872,7 @@
       const lines = res.checks.map(c => `<div class="top-rs-check-line flex gap-1.5 ${c.pass === false ? 'text-slate-500' : 'text-slate-300'}" data-check="${c.key}"><span class="w-3 text-center flex-shrink-0">${c.pass === true ? '✓' : (c.pass === false ? '✗' : '–')}</span><span>${escapeHtml(c.detail)}</span></div>`).join('');
       return `<div class="top-rs-checklist mt-2 pt-2 border-t border-slate-700/50">
         <div class="flex items-center justify-between mb-1"><span class="text-slate-400 font-semibold">Checklist · ${res.passed}/${res.available}</span>
-          <button class="text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();openLab('checklist')">What is this? → Lab</button></div>
+          <button class="tap text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();openLab('checklist')">What is this? → Lab</button></div>
         <div class="space-y-0.5">${lines}</div>${tbBlock}
         <div class="text-[0.65rem] text-slate-500 mt-1">${escapeHtml(TOP_RS_CHECK_CAPTION)}</div></div>`;
     }
@@ -2869,7 +2922,7 @@
       const detail = where === 'today' && haveWb.length
         ? `<div class="mt-1 space-y-0.5 text-slate-400">${haveWb.map(k => `<div>${escapeHtml(websterDetail(k, ms.indices[k].webster))}</div>`).join('')}</div>` : '';
       return `<div class="market-reminder market-reminder-${where} ${size} text-slate-300 bg-slate-800/70 rounded-lg px-3 py-2 border-l-2 ${amber ? 'border-amber-500/80 market-reminder-amber' : 'border-slate-600'}" title="${escapeHtml(tip)}">`
-        + `<span>${escapeHtml(parts.join(' · '))}</span> <button class="text-slate-400 hover:text-slate-200 underline whitespace-nowrap" onclick="event.stopPropagation();openLab('market')">Why this matters → Lab</button>${detail}</div>`;
+        + `<span>${escapeHtml(parts.join(' · '))}</span> <button class="tap text-slate-400 hover:text-slate-200 underline whitespace-nowrap" onclick="event.stopPropagation();openLab('market')">Why this matters → Lab</button>${detail}</div>`;
     }
     // Fills #elId with the reminder; loads market_state.json first when it isn't loaded yet.
     function renderMarketReminder(elId, where) {
@@ -3660,12 +3713,13 @@
       if (sl.length < 2) return '';
       const n = sl.length;
       const fmtD = (d) => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const selIdx = sl.findIndex(h => h.end === selDate);
       const cells = sl.map(h => {
         const bg = h.quad ? TAPE_CELL_BG[h.quad] : 'bg-slate-700';
         const on = selDate === h.end;
         // Directional reads get a ▲/▼ so a trending-down day can't pass for a good one by colour.
         const dirn = h.quad === 'trending' || h.quad === 'drifting' ? (h.net < 0 ? '▼' : '▲') : '';
-        return `<button type="button" class="tape-cell flex-1 h-4 rounded-sm ${bg} ${on ? 'ring-2 ring-white' : ''} text-[8px] leading-4 text-white/90 text-center overflow-hidden" data-date="${h.end}" aria-label="${fmtD(h.end)} ${tapeLabel(h)}">${dirn}</button>`;
+        return `<span class="tape-cell rounded-sm ${bg} ${on ? 'ring-2 ring-white' : ''} text-[8px] text-white/90 text-center overflow-hidden" data-date="${h.end}" title="${fmtD(h.end)} ${tapeLabel(h)}">${dirn}</span>`;
       }).join('');
       // SPY path: level compounded over every SPY row (so a session between two cells still
       // counts), read at each cell's date, min–max scaled.
@@ -3693,8 +3747,8 @@
           ${partPts ? `<span><span class="inline-block w-3 h-0.5 bg-sky-400 align-middle mr-1"></span>% above 21EMA</span>` : ''}
           <span class="ml-auto">${fmtD(sl[0].end)} → ${fmtD(sl[n - 1].end)}</span></div>`;
       return `<div class="tape-history">
-          <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">Last ${n} sessions · tap a day</div>
-          <div class="flex gap-px">${cells}</div>${svg}${legend}</div>`;
+          <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">Last ${n} sessions · tap or drag across the days</div>
+          <div class="tape-strip" role="slider" tabindex="0" aria-label="Tape day" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${selIdx >= 0 ? selIdx : n - 1}" aria-valuetext="${escapeHtml(selIdx >= 0 ? `${fmtD(sl[selIdx].end)} ${tapeLabel(sl[selIdx])}` : 'Today')}">${cells}</div>${svg}${legend}</div>`;
     }
 
     function tapeReadoutHtml(h, part) {
@@ -5853,7 +5907,16 @@
         facts.tt = last('tt'); facts.ttN = last('tt_n'); facts.nh = last('nh'); facts.burst = last('burst');
         if (facts.n === null) facts.n = last('n');
       }
-      return { dates, ret, rank, rankN, rankWin, p21, p10, thrust, broad, facts, hasRadar: !!b, hasPart: !!pb };
+      // GD-RS (2026-12-20): basket RS line = idx ÷ SPY's close on the same date (opts.spyBars =
+      // the worker's /bars for SPY), its 21EMA on the whole file, then cut to the view.
+      let rs = null, rsEma = null;
+      if (b && opts.spyBars && Array.isArray(opts.spyBars.d)) {
+        const spy = {};
+        opts.spyBars.d.forEach((d, i) => { if (opts.spyBars.c[i]) spy[d] = opts.spyBars.c[i]; });
+        const rsAll = all.map((d, i) => { const v = (b.idx || [])[i]; return v && spy[d] ? v / spy[d] : null; });
+        if (rsAll.slice(from).filter(v => v !== null).length >= 2) { rs = rsAll.slice(from); rsEma = rsLineEma(rsAll).slice(from); }
+      }
+      return { dates, ret, rank, rankN, rankWin, p21, p10, thrust, broad, facts, hasRadar: !!b, hasPart: !!pb, rs, rsEma };
     }
 
     // Pure. Today's members split by close vs their own 21EMA, from the radar's name rows.
@@ -5906,7 +5969,7 @@
 
     // Pure-ish SVG for one panel: polylines over a 0..1 y-space (top = 0). `lines` = [{vals, lo, hi,
     // stroke, width, dash}]; `bands` = [{y0, y1, fill}] (0..1); `vlines` = [{i, stroke, dash}].
-    function gdPanelSvg(N, h, lines, bands = [], vlines = [], label = '') {
+    function gdPanelSvg(N, h, lines, bands = [], vlines = [], label = '', extraSvg = '') {
       const W = 300, x = i => (N <= 1 ? 0 : (i / (N - 1)) * W);
       const bandSvg = bands.map(b => `<rect x="0" width="${W}" y="${(b.y0 * h).toFixed(2)}" height="${Math.max(0, (b.y1 - b.y0) * h).toFixed(2)}" fill="${b.fill}"/>`).join('');
       const vSvg = vlines.map(v => `<line x1="${x(v.i).toFixed(1)}" x2="${x(v.i).toFixed(1)}" y1="0" y2="${h}" stroke="${v.stroke}" stroke-width="1" ${v.dash ? `stroke-dasharray="${v.dash}"` : ''} vector-effect="non-scaling-stroke"/>`).join('');
@@ -5921,7 +5984,7 @@
         if (cur.length) segs.push(cur);
         return segs.filter(s => s.length > 1).map(s => `<polyline fill="none" stroke="${l.stroke}" stroke-width="${l.width || 1.5}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="${s.join(' ')}"/>`).join('');
       }).join('');
-      return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" width="100%" height="${h}" class="block overflow-visible" role="img" aria-label="${escapeHtml(label)}">${bandSvg}${vSvg}${lineSvg}</svg>`;
+      return `<svg viewBox="0 0 ${W} ${h}" preserveAspectRatio="none" width="100%" height="${h}" class="block overflow-visible" role="img" aria-label="${escapeHtml(label)}">${bandSvg}${extraSvg}${vSvg}${lineSvg}</svg>`;
     }
 
     // The stacked chart. id is unique per open panel (stores the model for the scrub read).
@@ -5946,6 +6009,19 @@
         html += row(gdPanelSvg(N, 52, [{ vals: m.ret, lo: lo - pad, hi: hi + pad, stroke: now >= 0 ? '#34d399' : '#f87171', width: 1.75 },
           { vals: m.ret.map(() => 0), lo: lo - pad, hi: hi + pad, stroke: '#475569', width: 0.75, dash: '2 2' }], [], marks, 'basket return'),
           `${axisLbl('0', gdSign(hi, 0))}${axisLbl('calc(100% - 9px)', gdSign(lo, 0))}${zero > 0.12 && zero < 0.88 ? axisLbl(`calc(${(zero * 100).toFixed(0)}% - 4px)`, '0') : ''}`);
+      }
+      if (m.rs) {
+        const rv = m.rs.filter(v => v !== null), ev = (m.rsEma || []).filter(v => v !== null);
+        const lo = Math.min(...rv, ...ev), hi = Math.max(...rv, ...ev), pad = (hi - lo) * 0.08 || 1e-9;
+        const H = 44, y0 = lo - pad, y1 = hi + pad, yv = v => ((1 - (v - y0) / (y1 - y0)) * H).toFixed(2);
+        const xv = i => (N <= 1 ? 0 : (i / (N - 1)) * 300);
+        const Lr = (() => { for (let k = m.rs.length - 1; k >= 0; k--) if (m.rs[k] !== null) return k; return -1; })();
+        const ch = rsLineChange(m.rs, Lr), st = rsEmaStreak(m.rs, m.rsEma || [], Lr);
+        const bands = rsEmaBands(m.rs, m.rsEma || [], xv, yv).map(b => `<polygon class="gd-rs-band" data-up="${b.up ? 1 : 0}" points="${b.pts}" fill="${b.up ? 'rgba(45,212,191,0.22)' : 'rgba(251,113,133,0.18)'}"/>`).join('');
+        const svg = gdPanelSvg(N, H, [{ vals: m.rsEma || [], lo: y0, hi: y1, stroke: '#94a3b8', width: 1, dash: '3 2' }, { vals: m.rs, lo: y0, hi: y1, stroke: '#5eead4', width: 1.5 }], [], marks, 'basket RS line vs SPY', bands);
+        const xs = rsEmaCrossesHeld(m.rs, m.rsEma || []).map(c => `<span class="gd-rs-x absolute leading-none pointer-events-none text-[0.5rem] ${c.up ? 'text-teal-300' : 'text-rose-300'}" data-up="${c.up ? 1 : 0}" style="left:calc(${(N <= 1 ? 0 : c.i / (N - 1) * 100).toFixed(2)}% - 0.25rem);${c.up ? `top:calc(${(+yv(Math.min(m.rs[c.i], m.rsEma[c.i])) / H * 100).toFixed(1)}% + 2px)` : `top:calc(${(+yv(Math.max(m.rs[c.i], m.rsEma[c.i])) / H * 100).toFixed(1)}% - 0.7rem)`}">${c.up ? '▲' : '▼'}</span>`).join('');
+        html += head(`RS line vs SPY <span class="text-slate-500">(dashed: ${RS_LINE_EMA}EMA)</span>`, `${ch === null ? '—' : gdSign(ch)}${st ? ` <span class="gd-rs-streak ${st.above ? 'text-teal-300' : 'text-slate-400'} font-normal">${st.above ? 'above' : 'below'} ${st.n}d</span>` : ''}`, ch > 0 ? 'text-emerald-400' : ch < 0 ? 'text-red-400' : '');
+        html += row(`<div class="gd-rs relative">${svg}${xs}</div>`, '');
       }
       if (m.hasRadar && m.rankN && m.rank.some(v => v !== null)) {
         const N2 = m.rankN, top = Math.max(1, Math.ceil(N2 * RANK_CHART_TOP_FRACTION));
@@ -5982,6 +6058,10 @@
       if (!m || i < 0 || i >= m.dates.length) return '';
       const parts = [`<span class="text-slate-400">${gdFmtD(m.dates[i])}</span>`];
       if (m.hasRadar && m.ret[i] !== null) parts.push(`basket ${gdSign(m.ret[i])}`);
+      if (m.rs && m.rs[i] !== null) {
+        const ch = rsLineChange(m.rs, i), st = rsEmaStreak(m.rs, m.rsEma || [], i);
+        if (ch !== null) parts.push(`RS vs SPY ${gdSign(ch)}${st ? ` (${st.above ? 'above' : 'below'} ${RS_LINE_EMA}EMA ${st.n}d)` : ''}`);
+      }
       if (m.rank[i] !== null && m.rankN) parts.push(`#${m.rank[i]} of ${m.rankN}`);
       if (m.p21[i] !== null) parts.push(`${Math.round(m.p21[i])}% >21EMA${m.p10[i] !== null ? ` · ${Math.round(m.p10[i])}% >10SMA` : ''}`);
       if (m.thrust[i]) parts.push('<span class="text-emerald-400">thrust</span>');
@@ -6036,7 +6116,10 @@
       const rankWin = from === 'ranks' ? (THEME_RANK_WINDOWS.find(w => w.key === state.themeRank.win) || THEME_RANK_WINDOWS[1]).n : GD_RANK_WIN;
       const ind = state.participationData;
       const broad = ind && ind.dates ? partEpisodes(ind, state.participationMin || PART_MIN_STOCKS_DEFAULT).episodes.map(e => e.date) : [];
-      const m = groupDetailModel(radar || null, part || null, kind, name, rng.n, { rankWin, broad });
+      const spyE = _barsCache.SPY;
+      if (!spyE) loadBars('SPY').then(() => { if (state.tab === 'themes' && state.groupOpen) renderThemes(); });
+      const spyBars = spyE && spyE.status === 'ok' ? spyE.bars : null;
+      const m = groupDetailModel(radar || null, part || null, kind, name, rng.n, { rankWin, broad, spyBars });
       const loading = radar === null || part === null;
       if (!m) return `<div class="gd-panel text-[11px] text-slate-500 py-2">${loading ? 'Loading…' : 'No history for this group.'}</div>`;
       const f = m.facts;
@@ -6427,7 +6510,7 @@
           fresh = adv.fresh;
           freshSet = new Set(fresh);
         } else fresh = x.seen ? scanAdvance(x.seen, radarDate, syms).fresh : [];
-        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
+        return `<span class="leader-scan inline-flex items-center rounded-full ${on ? 'bg-sky-800 text-sky-100' : 'bg-slate-700 text-slate-300'}"><button class="px-2 py-0.5 text-[11px] font-medium" data-id="${escA(x.id)}" onclick="__leaderScan('apply', this.dataset.id)">${escA(x.name)} <span class="font-semibold">${syms.length}</span>${fresh.length ? ` <span class="text-amber-300">${fresh.length} new</span>` : ''}</button><button class="px-1 text-[11px] ${x.alert ? '' : 'opacity-40'}" data-id="${escA(x.id)}" aria-pressed="${x.alert ? 'true' : 'false'}" aria-label="${x.alert ? 'Turn off nightly alert for' : 'Get a nightly alert for'} ${escA(x.name)}" title="${x.alert ? 'Nightly alert on: a push when new names match' : 'Get a push at night when new names match'}" onclick="__leaderScan('bell', this.dataset.id)">${x.alert ? '🔔' : '🔕'}</button><button class="pr-1.5 text-[11px] text-slate-400" data-id="${escA(x.id)}" aria-label="Delete scan ${escA(x.name)}" onclick="__leaderScan('delete', this.dataset.id)">✕</button></span>`;
       }).join('');
       if (scansDirty) saveLeaderScans(scans);
       const canSaveScan = leaderAnyOn(eff) && scans.length < SCREEN_SCANS_MAX && !scans.some(x => leaderScrKey(x.scr) === curKey);
@@ -6579,7 +6662,7 @@
     function loadLeaderScans() {
       try {
         return normalizeScanList(JSON.parse(localStorage.getItem(LEADER_SCANS_KEY) || '[]'),
-          x => ({ id: x.id, name: x.name, scr: normalizeLeaderScr(x.scr), seen: x.seen && typeof x.seen === 'object' && typeof x.seen.date === 'string' ? { date: x.seen.date, syms: Array.isArray(x.seen.syms) ? x.seen.syms : [], prev: Array.isArray(x.seen.prev) ? x.seen.prev : [] } : null }));
+          x => ({ id: x.id, name: x.name, scr: normalizeLeaderScr(x.scr), seen: x.seen && typeof x.seen === 'object' && typeof x.seen.date === 'string' ? { date: x.seen.date, syms: Array.isArray(x.seen.syms) ? x.seen.syms : [], prev: Array.isArray(x.seen.prev) ? x.seen.prev : [] } : null, alert: x.alert === true }));
       } catch (_) { return []; }
     }
     function saveLeaderScans(list) { try { localStorage.setItem(LEADER_SCANS_KEY, JSON.stringify(list)); } catch (_) {} }
@@ -6625,6 +6708,12 @@
         const x = list.find(y => y.id === id);
         if (!x || !window.confirm(`Delete the scan "${x.name}"?`)) return;
         saveLeaderScans(list.filter(y => y.id !== id));
+        // The server copy goes too, so its nightly alert stops. If this fails, the next sync
+        // brings the scan back (the server still holds it), which is the honest state.
+        if (posIsSignedIn()) posApi(`/scans/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(() => {});
+      } else if (action === 'bell') {
+        leaderScanBell(id);
+        return;
       } else if (action === 'apply') {
         const x = list.find(y => y.id === id);
         if (!x) return;
@@ -6634,6 +6723,46 @@
       }
       renderThemes();
     };
+    // SCAN-ALERTS: the bell on a saved scan. On = the server keeps a copy and the nightly job
+    // (scripts/scan_alerts.js, after the theme radar run) pushes the names it newly matches.
+    // Needs Positions sign-in (owner token) and push allowed on this device.
+    async function leaderScanBell(id) {
+      const list = loadLeaderScans();
+      const x = list.find(y => y.id === id);
+      if (!x) return;
+      if (!posIsSignedIn()) { window.alert('Sign in on the Positions tab first, then tap the bell again.'); return; }
+      let on = !x.alert;
+      try {
+        const res = await posApi(`/scans/${encodeURIComponent(id)}`, { method: 'PUT', body: { name: x.name, scr: normalizeLeaderScr(x.scr), scr_key: leaderScrKey(x.scr), alert: on, updated_at: new Date().toISOString() } });
+        // The server keeps the newer write (another device may have one): show what it holds.
+        if (res && res.scan && typeof res.scan.alert === 'boolean') on = res.scan.alert;
+      } catch (e) {
+        if (e && e.unauth) { window.alert('Your sign-in ran out. Sign in on the Positions tab, then tap the bell again.'); return; }
+        window.alert(`Couldn't save the alert just now (${(e && e.message) || 'network error'}). Nothing changed.`);
+        return;
+      }
+      const now = loadLeaderScans();
+      const y = now.find(z => z.id === id);
+      if (y) { y.alert = on; saveLeaderScans(now); }
+      renderThemes();
+      if (!on) return;
+      const push = await posPushEnsure();
+      if (push !== 'on') window.alert(`Alert saved, but this device can't show it yet: ${push}`);
+    }
+    // SCAN-ALERTS: read the server's copy once per app open on Leaders when signed in.
+    let _leaderScansSynced = false;
+    async function syncLeaderScans() {
+      if (_leaderScansSynced || !posIsSignedIn()) return;
+      _leaderScansSynced = true;
+      let server;
+      // Retry on the next Leaders render only for a network error or a lapsed sign-in; a server
+      // error (e.g. the table not added yet) waits for the next app open.
+      try { server = await posApi('/scans', { method: 'GET' }); } catch (e) { if ((e && e.unauth) || e instanceof TypeError) _leaderScansSynced = false; return; }
+      const { list, changed } = mergeServerScans(loadLeaderScans(), server && server.scans);
+      if (!changed) return;
+      saveLeaderScans(list);
+      if (state.tab === 'themes' && state.themesView === 'leaders') renderThemes();
+    }
     // From the Today line: open Leaders on that scan.
     window.__openLeaderScan = function (id) {
       const x = loadLeaderScans().find(y => y.id === id);
@@ -6699,7 +6828,7 @@
       if (!container) return;
       if (state.themesView === 'participation') renderParticipation(container);
       else if (state.themesView === 'ranks') renderThemeRanks(container);
-      else if (state.themesView === 'leaders') renderLeaders(container);
+      else if (state.themesView === 'leaders') { renderLeaders(container); syncLeaderScans(); }
       else if (state.themesView === 'etfs') renderEtfBoard(container);
       else renderRadar(container);
     }
@@ -7302,7 +7431,7 @@
         const title = `${t.name} (${t.sector}) · ${groupMapFmt(t.v, unit)}`;
         const dot = picked.has(t.name) && t.w >= 14 && t.h >= 12
           ? '<span class="absolute top-0.5 right-1 text-sky-300 text-[10px] leading-none" aria-hidden="true">•</span>' : '';
-        return `<button class="gmap-tile absolute overflow-hidden text-left px-0.5 py-0.5 border border-slate-900 active:opacity-70"
+        return `<button data-tap-exempt="treemap" class="gmap-tile absolute overflow-hidden text-left px-0.5 py-0.5 border border-slate-900 active:opacity-70"
             style="left:${pct(t.x, W)};top:${pct(t.y, H)};width:${pct(t.w, W)};height:${pct(t.h, H)};background:${groupMapColor(t.v, m.scale)}"
             data-gmap-name="${escapeHtml(t.name)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">${dot}${showName
               ? `<span class="block text-[9px] leading-[10px] text-white" style="text-shadow:0 1px 1px rgba(0,0,0,.6);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${nameLines};overflow:hidden;overflow-wrap:break-word">${escapeHtml(groupMapShortName(t.name))}</span>` : ''}${showVal
@@ -7310,7 +7439,7 @@
       }).join('');
       const outlinesHtml = m.sectors.map(s => `<div class="absolute pointer-events-none border-2 border-slate-900" style="left:${pct(s.x, W)};top:${pct(s.y, H)};width:${pct(s.w, W)};height:${pct(s.h, H)}"></div>`).join('');
       const headersHtml = m.sectors.filter(s => s.header).map(s =>
-        `<button class="gmap-sector absolute overflow-hidden text-left px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-200 bg-slate-900 truncate active:text-sky-300"
+        `<button data-tap-exempt="treemap" class="gmap-sector absolute overflow-hidden text-left px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-200 bg-slate-900 truncate active:text-sky-300"
             style="left:${pct(s.x, W)};top:${pct(s.y, H)};width:${pct(s.w, W)};height:${GROUP_MAP_HEADER_PX}px;line-height:${GROUP_MAP_HEADER_PX}px"
             ${s.name === 'Other' ? '' : `data-gmap-sector="${escapeHtml(s.name)}" `}title="${escapeHtml(s.name)} · ${groupMapFmt(s.v, unit)}">${escapeHtml(s.name)} <span class="font-mono normal-case ${s.v > 0 ? 'text-emerald-400' : s.v < 0 ? 'text-red-400' : 'text-slate-500'}">${groupMapFmt(s.v, unit)}</span></button>`).join('');
       // Highest / lowest industries on this metric (small tiles hide their labels).
@@ -9826,6 +9955,79 @@
         return seen >= span ? e : null;
       });
     }
+    // RS-STRIP (2026-12-20): the RS strip's height in px (was 28) — tall enough to read the
+    // line against its 21EMA and to scrub on a phone.
+    const RS_STRIP_PX = 52;
+    // rsEmaCrosses(rs, ema): pure. Sessions where the RS line crossed its EMA: up = closed above
+    // it after a session at or below it (and the reverse). Days missing either value are
+    // skipped, comparing with the last session that had both. → [{ i, up }]
+    // RS_CROSS_HOLD — a cross mark shows only when the line then stays on the new side for this
+    // many sessions (the newest cross always shows), so chop around the EMA doesn't fill the strip.
+    const RS_CROSS_HOLD = 3;
+    // rsEmaCrossesHeld(rs, ema, hold): pure. rsEmaCrosses minus those reversed within `hold`
+    // sessions (counted in sessions with both values); the last cross is kept.
+    function rsEmaCrossesHeld(rs, ema, hold = RS_CROSS_HOLD) {
+      const all = rsEmaCrosses(rs, ema);
+      const idx = [];
+      (rs || []).forEach((v, i) => { const e = (ema || [])[i]; if (v !== null && v !== undefined && e !== null && e !== undefined) idx.push(i); });
+      const pos = {}; idx.forEach((i, k) => { pos[i] = k; });
+      return all.filter((c, j) => j === all.length - 1 || pos[all[j + 1].i] - pos[c.i] >= hold);
+    }
+    function rsEmaCrosses(rs, ema) {
+      const out = [];
+      let prev = null;
+      (rs || []).forEach((v, i) => {
+        const e = (ema || [])[i];
+        if (v === null || v === undefined || e === null || e === undefined) return;
+        const above = v > e;
+        if (prev !== null && above !== prev) out.push({ i, up: above });
+        prev = above;
+      });
+      return out;
+    }
+    // rsEmaStreak(rs, ema, i): pure. Whether the RS line is above its EMA on session i and for
+    // how many sessions in a row (counting sessions with both values), or null.
+    function rsEmaStreak(rs, ema, i) {
+      const ok = k => rs[k] !== null && rs[k] !== undefined && ema[k] !== null && ema[k] !== undefined;
+      if (!rs || !ema || !ok(i)) return null;
+      const above = rs[i] > ema[i];
+      let n = 0;
+      for (let k = i; k >= 0; k--) {
+        if (!ok(k)) continue;
+        if ((rs[k] > ema[k]) !== above) break;
+        n++;
+      }
+      return { above, n };
+    }
+    // rsEmaBands(rs, ema, x, y): pure. Polygons (SVG points strings) filling the gap between the
+    // line and its EMA, split where they cross (linear interpolation), tagged up = line above.
+    function rsEmaBands(rs, ema, x, y) {
+      const bands = [];
+      let cur = null;
+      const push = (up, px, pl, pe) => {
+        if (!cur || cur.up !== up) { if (cur) bands.push(cur); cur = { up, top: [], bot: [] }; }
+        cur.top.push(`${px.toFixed(2)},${y(pl)}`); cur.bot.push(`${px.toFixed(2)},${y(pe)}`);
+      };
+      let pi = null;
+      for (let i = 0; i < (rs || []).length; i++) {
+        const v = rs[i], e = (ema || [])[i];
+        if (v === null || v === undefined || e === null || e === undefined) { if (cur) bands.push(cur); cur = null; pi = null; continue; }
+        if (pi !== null) {
+          const d0 = rs[pi] - ema[pi], d1 = v - e;
+          if ((d0 > 0) !== (d1 > 0) && d0 !== d1) {
+            const t = d0 / (d0 - d1), xc = x(pi) + t * (x(i) - x(pi)), lc = rs[pi] + t * (v - rs[pi]);
+            push(d0 > 0, xc, lc, lc);
+            if (cur) bands.push(cur);
+            cur = null;
+            push(d1 > 0, xc, lc, lc);
+          }
+        }
+        push(v > e, x(i), v, e);
+        pi = i;
+      }
+      if (cur) bands.push(cur);
+      return bands.filter(b => b.top.length > 1).map(b => ({ up: b.up, pts: b.top.concat(b.bot.slice().reverse()).join(' ') }));
+    }
     // RS benchmark (RS-LINE-BENCH, 2026-12-16): what the chart's RS line divides by. 'spy'
     // (default), 'sector' = the stock's sector SPDR (SECTOR_ETFS), 'group' = its industry's
     // closest ETF (basketEtfFit's best in basket_etfs.json). The RS strip's benchmark button
@@ -9922,11 +10124,14 @@
       }
       return { ...c, choices, want, pending };
     }
-    window.__rsBench = function (chartId) {
+    // __rsBench(chartId, kind): pick that benchmark (RS-BENCH-PILLS, 2026-12-20: one pill per
+    // choice); with no kind it steps to the next one, as the old single ⇄ button did.
+    window.__rsBench = function (chartId, kind) {
       const o = _priceChartOpts[chartId] || {};
       const b = rsBenchFor(o.symbol);
       const cur = b.choices.some(c => c.kind === b.want) ? b.want : 'spy';
-      try { localStorage.setItem(RS_BENCH_KEY, rsBenchNext(b.choices, cur)); } catch (_) {}
+      const next = kind && b.choices.some(c => c.kind === kind) ? kind : rsBenchNext(b.choices, cur);
+      try { localStorage.setItem(RS_BENCH_KEY, next); } catch (_) {}
       rerenderPriceCharts();
     };
 
@@ -10095,6 +10300,70 @@
         .formatToParts(now).map(x => [x.type, x.value]));
       return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < 16;
     }
+
+    // DRENDEL-GAPS (2026-12-18; DRENDEL-SPEC rewrite): unfilled gaps as zones, per Nick Drendel's own
+    // rules (owner spec, knowledge/gap-zones-study-2026-12.md § Sources). Python twin
+    // scripts/drendel_gaps.py (model "close"); parity tests/test_drendel_gaps.py.
+    // Creation uses the range: up gap = Low > prior Close → zone [prior close (anchor), Low];
+    // down gap = High < prior Close → zone [High, prior close (anchor)].
+    // Every later change uses CLOSES only: an up gap closes when a close is below its anchor; a close
+    // inside the zone shrinks its top to that close (support); a low into the zone that closes above
+    // it is a test (support, zone unchanged). An intraday undercut of the anchor that closes back
+    // above it keeps the gap. Down gaps mirror it (resistance).
+    // GAP_LOOKBACK_SESSIONS — a gap with no close after this many sessions drops off (500 = the
+    //   Deepvue indicator's default). GAP_MAX_SHOWN — the chart draws at most this many active gaps,
+    //   nearest the last close first. GAP_MIN_ATR — smallest gap kept, zone height ÷ ATR(14) of the
+    //   bar before (0 = every gap; the spec counts any separation).
+    const GAP_LOOKBACK_SESSIONS = 500;
+    const GAP_MAX_SHOWN = 8;
+    const GAP_MIN_ATR = 0;
+    // gapZones(bars, lookback, minAtr, lastOpen): pure. → every gap in bar order with its state at the
+    // last bar: { i, dir, bottom0, top0, bottom, top, sizeAtr, touches (test bars), shrinks,
+    // filled (close bar), daysToClose, expired, active, role }. lastOpen: the last bar is still
+    // trading, so its close changes no gap (it can still create one, drawn as forming).
+    function gapZones(bars, lookback = GAP_LOOKBACK_SESSIONS, minAtr = GAP_MIN_ATR, lastOpen = false) {
+      const { h, l, c } = _barsHLC(bars), n = c.length, atr = _wilderAtrSeries(h, l, c), out = [];
+      const lastSettled = lastOpen ? n - 2 : n - 1;
+      for (let i = 1; i < n; i++) {
+        const ref = c[i - 1];
+        if (!Number.isFinite(ref) || !Number.isFinite(l[i]) || !Number.isFinite(h[i])) continue;
+        let dir, bot, top;
+        if (l[i] > ref) { dir = 'up'; bot = ref; top = l[i]; }
+        else if (h[i] < ref) { dir = 'down'; bot = h[i]; top = ref; }
+        else continue;
+        const a = atr[i - 1], sizeAtr = a > 0 ? (top - bot) / a : null;
+        if (minAtr > 0 && (sizeAtr === null || sizeAtr < minAtr)) continue;
+        const g = { i, dir, bottom0: bot, top0: top, sizeAtr, touches: [], shrinks: [], filled: null };
+        const end = Math.min(lastSettled, i + lookback);
+        for (let j = i + 1; j <= end; j++) {
+          const cj = c[j];
+          if (!Number.isFinite(cj)) continue;  // a missing bar is skipped
+          if (dir === 'up') {
+            if (cj < bot) { g.filled = j; break; }
+            if (cj < top) { top = cj; g.touches.push(j); g.shrinks.push(j); }
+            else if (l[j] <= top) g.touches.push(j);
+          } else {
+            if (cj > top) { g.filled = j; break; }
+            if (cj > bot) { bot = cj; g.touches.push(j); g.shrinks.push(j); }
+            else if (h[j] >= bot) g.touches.push(j);
+          }
+        }
+        g.bottom = bot; g.top = top;
+        g.daysToClose = g.filled === null ? null : g.filled - i;
+        g.expired = g.filled === null && n - 1 > i + lookback;
+        g.active = g.filled === null && !g.expired;
+        g.role = g.touches.length ? (dir === 'up' ? 'support' : 'resistance') : 'untested';
+        out.push(g);
+      }
+      return out;
+    }
+    // activeGaps(gaps, price, max): pure. Active gaps, nearest to price first (0 when price is
+    // inside the zone), at most max (null = all).
+    function activeGaps(gaps, price, max = GAP_MAX_SHOWN) {
+      const d = g => (price >= g.bottom && price <= g.top) ? 0 : Math.min(Math.abs(price - g.bottom), Math.abs(price - g.top));
+      const act = (gaps || []).filter(g => g.active).sort((a, b) => d(a) - d(b));
+      return max === null ? act : act.slice(0, max);
+    }
     const _overlayCache = new WeakMap();   // bars object → { rmvp, tags } (scrub re-reads it)
     // RMVP-CHART-RANGE (2026-12-15): which RMVP levels a chart window draws, and the y-range.
     // Levels whose segment reaches into the window (from = first bar shown, N = bars in total).
@@ -10107,20 +10376,65 @@
       for (const L of fit) { lo = Math.min(lo, L.price); hi = Math.max(hi, L.price); }
       return { piv: reach.filter(L => fit.includes(L) || (L.price >= lo && L.price <= hi)), lo, hi };
     }
+    // DRENDEL-GAPS: the gap boxes a chart window draws. Active gaps only (filled / expired ones are
+    // gone, as in the source), nearest the last close first, at most GAP_MAX_SHOWN, clipped to the
+    // window's [lo, hi] (gaps never widen the range). x0 = first visible bar the box covers. Pure.
+    function chartGapsInView(gaps, from, price, lo, hi, max = GAP_MAX_SHOWN) {
+      return activeGaps(gaps, price, null)
+        .filter(g => g.top > lo && g.bottom < hi)
+        .slice(0, max)
+        .map(g => ({ ...g, x0: Math.max(g.i - from, 0), yTop: Math.min(g.top, hi), yBot: Math.max(g.bottom, lo) }));
+    }
+    // gapNearest(gaps, price): pure. { below, above }: the active gap whose zone is nearest under
+    // the price (a zone the price sits inside counts as below, with inside: true) and the nearest
+    // one over it. Either may be null.
+    function gapNearest(gaps, price) {
+      let below = null, above = null;
+      for (const g of (gaps || [])) {
+        if (!g.active || !Number.isFinite(price)) continue;
+        if (g.bottom <= price) {
+          const inside = price <= g.top, d = inside ? 0 : price - g.top;
+          if (!below || d < below.d) below = { ...g, inside, d };
+        } else if (!above || g.bottom - price < above.d) above = { ...g, inside: false, d: g.bottom - price };
+      }
+      return { below, above };
+    }
+    // gapEventsByBar(gaps, from, dates): pure. { visibleIndex: ['closed gap up from 3/4', ...] } for
+    // every bar where a gap was tested, shrunk (close inside) or closed. Dates as M/D.
+    function gapEventsByBar(gaps, from, dates) {
+      const md = i => { const d = String(dates[i] || ''); return d.length >= 10 ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : `bar ${i}`; };
+      const out = {}, add = (j, txt) => { if (j >= from) (out[j - from] = out[j - from] || []).push(txt); };
+      for (const g of (gaps || [])) {
+        const shr = new Set(g.shrinks || []);
+        for (const j of (g.touches || [])) add(j, `${shr.has(j) ? 'closed inside' : 'tested'} gap ${g.dir} from ${md(g.i)}`);
+        if (g.filled !== null && g.filled !== undefined) add(g.filled, `closed gap ${g.dir} from ${md(g.i)} (${g.daysToClose}d)`);
+      }
+      return out;
+    }
+    const GAP_ROLE_LABEL = { support: 'support', resistance: 'resistance', untested: 'untested' };
+    function gapZoneText(g) {
+      const sz = g.sizeAtr === null || g.sizeAtr === undefined ? '' : ` ${g.sizeAtr.toFixed(2)} ATR`;
+      const t = g.touches ? g.touches.length : 0;
+      const life = g.filled !== null && g.filled !== undefined ? `closed in ${g.daysToClose}d`
+        : g.expired ? 'dropped (old)' : g.forming ? 'forming' : `open · ${GAP_ROLE_LABEL[g.role]}`;
+      const tests = t ? ` · ${t} test${t === 1 ? '' : 's'}${g.shrinks && g.shrinks.length ? `, shrunk ${g.shrinks.length}×` : ''}` : '';
+      return `Gap ${g.dir}${sz} · ${g.bottom0.toFixed(2)}–${g.top0.toFixed(2)} · ${life}${tests}`;
+    }
 
     function chartOverlays(bars) {
-      if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [] };
+      if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [], gaps: [] };
       // Cache the pure results; apply the still-trading filter on every read so a page left
       // open across 16:00 ET shows the closed bar's tag without a refetch.
       let o = _overlayCache.get(bars);
-      if (!o) { o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars) }; _overlayCache.set(bars, o); }
+      if (!o) { const nb = (bars.c || []).length; o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars), gaps: gapZones(bars, GAP_LOOKBACK_SESSIONS, GAP_MIN_ATR, barsLastIsOpen((bars.d || [])[nb - 1])) }; _overlayCache.set(bars, o); }
       const n = (bars.c || []).length;
       if (!barsLastIsOpen((bars.d || [])[n - 1])) return o;
-      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1) };
+      // Gaps keep the still-trading bar (Drendel draws today's gap live, dotted): mark it forming.
+      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1), gaps: o.gaps.map(g => g.i === n - 1 ? { ...g, forming: true } : g) };
     }
     function chartOverlayPrefs() {
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false }; }
-      catch (_) { return { pivots: true, tags: true }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true }; }
     }
     window.__chartOverlay = function (chartId, key) {
       const p = chartOverlayPrefs(); p[key] = !p[key];
@@ -10151,6 +10465,18 @@
           const flags = [L.forming ? 'forming' : `${L.age}d ago`, L.ema21Compressed ? 'on 21EMA' : '', L.stale ? 'stale' : ''].filter(Boolean).join(' · ');
           return `<div><span class="text-sky-300">$${L.price.toFixed(2)}</span> <span class="text-slate-300">${away}${atr}</span> <span class="text-slate-500">· coil low $${L.coilLow.toFixed(2)} · ${flags}</span></div>`;
         }).join(''), 'rmvp'));
+      }
+      // DRENDEL-GAPS: the nearest unfilled gap zone under and over the last close, in ATR.
+      const gn = gapNearest(o.gaps, (bars.c || [])[n - 1]);
+      if (gn.below || gn.above) {
+        const hl = _barsHLC(bars), atrNow = _wilderAtrSeries(hl.h, hl.l, hl.c)[n - 1];
+        const side = (g, word) => {
+          if (!g) return '';
+          const d = word === 'under' ? hl.c[n - 1] - g.top : g.bottom - hl.c[n - 1];
+          const away = g.inside ? 'price inside' : (atrNow > 0 ? `${(d / atrNow).toFixed(1)} ATR ${word}` : word);
+          return `<div class="gap-row" data-side="${word}"><span class="${g.dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">$${g.bottom.toFixed(2)}–$${g.top.toFixed(2)}</span> <span class="text-slate-300">${away}</span> <span class="text-slate-500">· gap ${g.dir} ${n - 1 - g.i}d ago · ${GAP_ROLE_LABEL[g.role]}${g.touches.length ? `, ${g.touches.length} test${g.touches.length === 1 ? '' : 's'}` : ''}${g.shrinks && g.shrinks.length ? `, shrunk ${g.shrinks.length}×` : ''}</span></div>`;
+        };
+        out.push(row('Gap zones', side(gn.below, 'under') + side(gn.above, 'over'), 'gap_zones'));
       }
       const recent = o.tags.filter(t => t.i >= n - MA_TAG_RECENT);
       if (recent.length) {
@@ -10202,6 +10528,10 @@
       if (!m) return m;
       m.tagsAt = {};
       chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
+      m.gapAt = {};
+      chartOverlays(bars).gaps.forEach(g => { if (g.i >= m.from) m.gapAt[g.i - m.from] = g; });
+      // Same day's gap events (DRENDEL-SPEC): which older gaps this close tested, shrank or closed.
+      m.gapEvt = gapEventsByBar(chartOverlays(bars).gaps, m.from, bars.d || []);
       // RS line on the visible sessions, for the strip and the tap read: vs SPY, or the sector /
       // group ETF picked on the strip (RS-LINE-BENCH; symbol unknown → SPY). Needs the
       // benchmark's bars in the session cache; SPY's own chart has none.
@@ -10223,6 +10553,8 @@
         + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%</span>`)
         + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`
         + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${maTagText(t)}</span>`).join('')
+        + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
+        + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
         + rsReadHtml(m, i);
     }
     // pure: "M/D", or "M/D/YY" when the start is in an earlier year than the day read.
@@ -10237,8 +10569,12 @@
       if (!m.rs) return '';
       const ch = rsLineChange(m.rs, i);
       const mark = m.rsLead && m.rsLead[i] ? ' <span class="text-blue-300">RS high before price</span>' : (m.rsNh && m.rsNh[i] ? ' <span class="text-teal-300">RS high</span>' : '');
-      if (ch === null && !mark) return '';
-      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}`;
+      const st = m.rsEma ? rsEmaStreak(m.rs, m.rsEma, i) : null;
+      const xs = m.rsEma ? rsEmaCrossesHeld(m.rs, m.rsEma).find(c => c.i === i) : null;
+      const emaMark = xs ? ` <span class="pc-rs-read-x ${xs.up ? 'text-teal-300' : 'text-rose-300'}">RS ${xs.up ? '▲ crossed above' : '▼ crossed below'} ${RS_LINE_EMA}EMA</span>`
+        : (st ? ` <span class="pc-rs-read-x text-slate-500">RS ${st.above ? 'above' : 'below'} ${RS_LINE_EMA}EMA ${st.n}d</span>` : '');
+      if (ch === null && !mark) return emaMark;
+      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}${emaMark}`;
     }
 
     // opts.levels (CARD-CHART): [{ p, label, cls }] horizontal dashed lines with a label, for
@@ -10281,6 +10617,14 @@
       const has = arr => arr.some(v => v !== null && v !== undefined);
       const lastY = +y(m.c[last]);
       const fmtP = x => x >= 100 ? x.toFixed(0) : x.toFixed(2);
+      // DRENDEL-GAPS: boxes from the gap bar to the right edge; green = support (tested up gap),
+      // red = resistance (tested down gap), slate = untested; dashed outline = today's gap, still trading.
+      const gz = ovp.gaps ? chartGapsInView(ov.gaps, m.from, m.c[m.n - 1], lo, hi) : [];
+      const GAP_CLS = { support: 'text-emerald-400', resistance: 'text-red-400', untested: 'text-slate-300' };
+      const gapSvg = gz.map(g => {
+        const yt = +y(g.yTop), yb = +y(g.yBot);
+        return `<rect class="pc-gap ${GAP_CLS[g.role]}" data-role="${g.role}" data-dir="${g.dir}" x="${g.x0 * 10}" y="${yt.toFixed(2)}" width="${(m.n - g.x0) * 10}" height="${Math.max(0.6, yb - yt).toFixed(2)}" fill="currentColor" fill-opacity="${g.role === 'untested' ? 0.12 : 0.2}"${g.forming ? ' stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"' : ''}/>`;
+      }).join('');
       const lvLines = lv.map(l => `<line x1="0" x2="${W}" y1="${y(l.p)}" y2="${y(l.p)}" class="${l.cls || 'text-slate-300'}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`).join('');
       const pivSvg = piv.map((L, j) => {
         const a = Math.max(L.runStart - m.from, 0), b = (L.freeze === null ? N - 1 : L.freeze) - m.from;
@@ -10303,7 +10647,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-40 block" aria-label="Daily price chart">
-                ${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
+                ${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
               </svg>
               <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span>
               <span class="absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>${lvTags}${pivTags}${tagMarks}
@@ -10317,6 +10661,7 @@
             ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
             <button type="button" class="pc-ov ${ovp.pivots ? 'text-blue-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.pivots}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'pivots')">━ RMVP</button>${guideInfoBtn('rmvp')}
             <button type="button" class="pc-ov ${ovp.tags ? 'text-sky-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.tags}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'tags')">▴ MA tags</button>${guideInfoBtn('ma_tag')}
+            <button type="button" class="pc-ov ${ovp.gaps ? 'text-emerald-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.gaps}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'gaps')">▭ Gaps</button>${guideInfoBtn('gap_zones')}
             <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
           </div>
         </div>`;
@@ -10337,31 +10682,45 @@
       const ema = extra.ema || [];
       const evals = ema.filter(v => v !== null && v !== undefined);
       const lo = Math.min(...vals, ...evals), hi = Math.max(...vals, ...evals), span = hi - lo || 1;
-      const yy = v => (2 + (1 - (v - lo) / span) * 24).toFixed(2);
+      const SH = RS_STRIP_PX;   // viewBox height = px height, so dots and marks line up
+      const yy = v => (3 + (1 - (v - lo) / span) * (SH - 6)).toFixed(2);
       const pts = [], epts = [];
       rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
       ema.forEach((v, i) => { if (v !== null && v !== undefined) epts.push(`${i * 10 + 5},${yy(v)}`); });
       const n = nh.filter(Boolean).length, nLead = lead.filter(Boolean).length;
       const L = nh.length - 1, lastNh = nh[L], lastLead = lead[L];
       const dots = rs.map((v, i) => (nh[i] && v !== null)
-        ? `<span class="pc-rs-dot absolute w-1.5 h-1.5 rounded-full ${lead[i] ? 'bg-blue-400' : 'bg-teal-300'} pointer-events-none" data-lead="${lead[i] ? 1 : 0}" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / 28 * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
+        ? `<span class="pc-rs-dot absolute w-1.5 h-1.5 rounded-full ${lead[i] ? 'bg-blue-400' : 'bg-teal-300'} pointer-events-none" data-lead="${lead[i] ? 1 : 0}" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / SH * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
+      // RS-STRIP: shade the gap to the 21EMA (teal above, rose below), ▲/▼ where the line
+      // crossed it, the line's last value marked, and its high in view as a faint guide.
+      const bands = rsEmaBands(rs, ema, i => i * 10 + 5, yy).map(b => `<polygon class="pc-rs-band ${b.up ? 'text-teal-400' : 'text-rose-400'}" data-up="${b.up ? 1 : 0}" points="${b.pts}" fill="currentColor" fill-opacity="${b.up ? 0.22 : 0.18}" stroke="none"/>`).join('');
+      const crosses = rsEmaCrossesHeld(rs, ema).map(c => `<span class="pc-rs-x absolute leading-none pointer-events-none text-[0.5rem] ${c.up ? 'text-teal-300' : 'text-rose-300'}" data-up="${c.up ? 1 : 0}" style="left:calc(${((c.i + 0.5) / rs.length * 100).toFixed(2)}% - 0.25rem);${c.up ? `top:calc(${(+yy(Math.min(rs[c.i], ema[c.i])) / SH * 100).toFixed(1)}% + 2px)` : `top:calc(${(+yy(Math.max(rs[c.i], ema[c.i])) / SH * 100).toFixed(1)}% - 0.7rem)`}">${c.up ? '▲' : '▼'}</span>`).join('');
+      const hiY = yy(Math.max(...vals));
+      const lastI = (() => { for (let k = rs.length - 1; k >= 0; k--) if (rs[k] !== null) return k; return -1; })();
+      const nowDot = lastI < 0 ? '' : `<span class="pc-rs-now absolute w-2 h-2 rounded-full ring-2 ring-slate-900 ${lead[lastI] ? 'bg-blue-400' : 'bg-teal-200'} pointer-events-none" style="left:calc(${((lastI + 0.5) / rs.length * 100).toFixed(2)}% - 4px);top:calc(${(+yy(rs[lastI]) / SH * 100).toFixed(1)}% - 4px)"></span>`;
       const ch = rsLineChange(rs, L);
       const at = pullLen >= 240 ? 'at a 1-year high' : `at its high in ${pullLen} sessions of data`;
       const b = extra.bench || { kind: 'spy', t: 'SPY', choices: [] };
       const kindLabel = { sector: 'sector', group: 'group ETF' }[b.kind];
       const benchHtml = (b.choices || []).length > 1 && extra.chartId
-        ? `<button type="button" class="pc-rs-bench pointer-events-auto font-mono text-slate-200 underline decoration-dotted" data-chart="${escapeHtml(extra.chartId)}" data-kind="${b.kind}" title="Switch what the RS line is measured against" onclick="event.stopPropagation();__rsBench(this.dataset.chart)">${escapeHtml(b.t)}${kindLabel ? ` <span class="font-sans text-slate-500">(${kindLabel})</span>` : ''} ⇄</button>`
+        ? (() => {
+          // One pill per benchmark, 28 px tall; the chosen one (b.want while its bars load) is filled.
+          const on = b.choices.some(c => c.kind === b.want) ? b.want : 'spy';
+          const pills = b.choices.map(c => `<button type="button" class="pc-rs-bench-opt pointer-events-auto px-2 rounded font-mono text-[0.65rem] ${c.kind === on ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" data-chart="${escapeHtml(extra.chartId)}" data-kind="${c.kind}" aria-pressed="${c.kind === on}" title="RS vs ${escapeHtml(c.t)}${c.kind === 'sector' ? ' (sector ETF)' : c.kind === 'group' ? ' (closest group ETF)' : ''}" onclick="event.stopPropagation();__rsBench(this.dataset.chart,this.dataset.kind)">${escapeHtml(c.t)}</button>`).join('');
+          return `<span class="pc-rs-bench inline-flex items-center gap-1 align-middle my-0.5" data-kind="${b.kind}" role="group" aria-label="Measure RS against">${pills}</span>${kindLabel ? ` <span class="text-slate-500">(${kindLabel})</span>` : ''}`;
+        })()
         : escapeHtml(b.t);
       const pend = b.pending ? ` <span class="text-slate-500">(${escapeHtml(b.pending.t)} ${b.pending.failed ? "didn't load" : 'loading…'})</span>` : '';
       const eL = ema[L], vL = rs[L];
+      const stk = rsEmaStreak(rs, ema, L);
       const emaTxt = eL === null || eL === undefined || vL === null ? ''
-        : ` · <span class="pc-rs-ema ${vL >= eL ? 'text-teal-300' : 'text-slate-400'}">${vL >= eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA</span>`;
+        : ` · <span class="pc-rs-ema ${vL > eL ? 'text-teal-300' : 'text-slate-400'}">${vL > eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA${stk ? ` ${stk.n}d` : ''}</span>`;
       // Caption on its own line above the strip (overlaid, it covered the newest dots).
       return `<div class="pc-rs mt-0.5">
-          <div class="pc-rs-cap text-[0.55rem] leading-tight text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
+          <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
-            <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true">${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
-            ${dots}
+            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+            ${dots}${crosses}${nowDot}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}"></span>
           </div>
         </div>`;
     }
@@ -10762,6 +11121,18 @@
       if (read) read.innerHTML = priceChartReadHtml(m, i);
       const cur = plot.querySelector('.pc-cursor');
       if (cur) { cur.classList.remove('hidden'); cur.style.left = `${((i + 0.5) / m.n * 100).toFixed(2)}%`; }
+      // RS-STRIP-NEXT: a dot on the RS line at the cursor's session (hidden on a day with no value).
+      const rdot = plot.querySelector('.pc-rs-cur');
+      if (rdot) {
+        const v = m.rs ? m.rs[i] : null, k = rdot.dataset;
+        if (v === null || v === undefined || !Number.isFinite(+k.lo)) rdot.classList.add('hidden');
+        else {
+          const top = 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (RS_STRIP_PX - 6);
+          rdot.classList.remove('hidden');
+          rdot.style.left = `calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 4px)`;
+          rdot.style.top = `calc(${(top / RS_STRIP_PX * 100).toFixed(1)}% - 4px)`;
+        }
+      }
     }
     document.addEventListener('pointerdown', _priceChartScrub);
     document.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) _priceChartScrub(ev); });
@@ -10775,6 +11146,8 @@
       if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
       const cur = plot.querySelector('.pc-cursor');
       if (cur) cur.classList.add('hidden');
+      const rdot = plot.querySelector('.pc-rs-cur');
+      if (rdot) rdot.classList.add('hidden');
     });
 
     // ── Closest ETF on a group lookup (GROUP-ETF, 2026-12-15) ──────────────────
@@ -10837,8 +11210,8 @@
       const symEnc = encodeURIComponent(sym);
       const links = `<div class="flex gap-2 items-center flex-wrap">
           <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)} in Lookup ›</button>
-          <a href="https://finviz.com/quote.ashx?t=${symEnc}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Finviz ↗</a>
-          <a href="https://www.tradingview.com/symbols/${symEnc}/" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">TradingView ↗</a>
+          <a href="https://finviz.com/quote.ashx?t=${symEnc}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Finviz ↗</a>
+          <a href="https://www.tradingview.com/symbols/${symEnc}/" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">TradingView ↗</a>
         </div>`;
       const overlay = kind === 'sector' || overlayNeedsData() ? ''
         : overlayChartHtml(etfBasketOverlay(state.etfBoard, state.radarData, kind, name, ch.etfs.map(e => e.t), overlayWin().n), 'basket-etf-overlay');
@@ -11100,7 +11473,7 @@
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Largest stocks</span>
                 <span class="flex gap-1.5 items-center">${chartFlipDeckButton('lookup-members', m.list.map((x, i) => chartFlipStockItem(x.ticker, `${escapeHtml(industryName)} · #${i + 1} by market cap${x.pick ? ' · in picks' : ''}`)), industryName, `Flip ${m.list.length}`)}
-                <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a></span>
+                <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a></span>
               </div>
               <div class="flex flex-wrap gap-1.5">${first.map(chip).join('')}</div>
               ${rest.length ? `<details class="mt-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">Show all ${m.total}</summary><div class="flex flex-wrap gap-1.5 mt-1.5">${rest.map(chip).join('')}</div></details>` : ''}
@@ -11133,9 +11506,9 @@
           </div>
           <div class="text-xs text-slate-400 mt-0.5">${members.length ? `${members.length} stocks worth $1B+` : ''}${rets ? `${members.length ? ' · ' : ''}median stock ${rets}` : ''}</div>
           <div class="flex gap-2 mt-1.5 flex-wrap">
-            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(name)}" onclick="__openRadar(this.dataset.g,'theme')">Radar ›</button>
+            <button class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(name)}" onclick="__openRadar(this.dataset.g,'theme')">Radar ›</button>
             ${members.length ? chartFlipDeckButton('lookup-theme', members.map((t, i) => chartFlipStockItem(t, `${escapeHtml(name)} · #${i + 1} by market cap`)), name, `Flip ${members.length} charts`) : ''}
-            ${members.length ? `<a href="${escapeHtml(buildChartsUrl(members))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Charts of all ${members.length} ↗</a>` : ''}
+            ${members.length ? `<a href="${escapeHtml(buildChartsUrl(members))}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Charts of all ${members.length} ↗</a>` : ''}
           </div>
         </div>`;
       const pctCls = v => v === null ? 'text-slate-500' : v >= PART_THRUST_HI ? 'text-emerald-400' : v <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-200';
@@ -11182,7 +11555,7 @@
         <div class="border-t border-slate-700 mt-2.5 pt-2">
           <div class="flex items-center justify-between">
             <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Radar today ${guideInfoBtn('theme_radar')}</span>
-            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" data-k="${kind}" onclick="__openRadar(this.dataset.g,this.dataset.k)">Radar ›</button>
+            <button class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" data-k="${kind}" onclick="__openRadar(this.dataset.g,this.dataset.k)">Radar ›</button>
           </div>
           <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst ?? '—'}</span> bursting · <span class="text-sky-400">◆ ${f.surge ?? '—'}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde ?? '—'}</span> +15% in 10d</div>
           <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}${wave}</div>
@@ -11521,9 +11894,9 @@
       const links = `
         <div class="flex gap-2 mt-1.5 items-center flex-wrap">
           <a href="https://finviz.com/quote.ashx?t=${symEnc}" target="_blank" rel="noopener noreferrer"
-            class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Finviz ↗</a>
+            class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Finviz ↗</a>
           <a href="https://www.tradingview.com/symbols/${symEnc}/" target="_blank" rel="noopener noreferrer"
-            class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">TradingView ↗</a>
+            class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">TradingView ↗</a>
           ${quickWatchButtonHtml(data.symbol, qwMountKey)}
         </div>`;
       const chartPanel = chartToggleFooterHtml(
@@ -12017,7 +12390,9 @@
     const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
     // names it matched on the last radar date you looked, so its chip can say "N new".
-    //  - LEADER_SCANS_KEY: [{id, name, scr, seen: {date, syms, prev}}].
+    //  - LEADER_SCANS_KEY: [{id, name, scr, seen: {date, syms, prev}, alert}]. `alert` mirrors the
+    //    server copy (SCAN-ALERTS, worker-positions /scans): a scan with the bell on gets a nightly
+    //    push when it matches names it didn't match the night before.
     //  - SCREEN_SCANS_MAX: most saved scans (the Today line lists them all).
     //  - SCREEN_SCAN_NAME_MAX: characters kept of a scan's name.
     //  - PICK_PRESETS_KEY: Picks filter presets [{name, f}] (same caps).
@@ -12151,6 +12526,30 @@
       return v.filter(x => x && typeof x === 'object' && typeof x.name === 'string' && x.name.trim())
         .slice(0, SCREEN_SCANS_MAX)
         .map((x, i) => cleanBody({ ...x, id: typeof x.id === 'string' && x.id ? x.id : `s${i}`, name: x.name.trim().slice(0, SCREEN_SCAN_NAME_MAX) }));
+    }
+    // Pure (SCAN-ALERTS): this device's saved scans after reading the server's copy (GET /scans).
+    // The server decides the bell: a scan it doesn't hold, or holds deleted, has no alert. A scan
+    // deleted on another device is dropped here; a live server scan missing here is added (no
+    // "seen" yet). Local order kept, additions last, capped at SCREEN_SCANS_MAX.
+    function mergeServerScans(local, server) {
+      const byId = new Map((Array.isArray(server) ? server : []).filter(x => x && typeof x.id === 'string').map(x => [x.id, x]));
+      let changed = false;
+      const out = [];
+      (Array.isArray(local) ? local : []).forEach(x => {
+        const sv = byId.get(x.id);
+        if (sv && sv.deleted_at) { changed = true; return; }
+        const alert = !!(sv && sv.alert === true);
+        if (alert !== !!x.alert) changed = true;
+        out.push({ ...x, alert });
+      });
+      const have = new Set(out.map(x => x.id));
+      byId.forEach(sv => {
+        if (sv.deleted_at || have.has(sv.id) || out.length >= SCREEN_SCANS_MAX) return;
+        if (typeof sv.name !== 'string' || !sv.name.trim() || !sv.scr || typeof sv.scr !== 'object') return;
+        out.push({ id: sv.id, name: sv.name.trim().slice(0, SCREEN_SCAN_NAME_MAX), scr: normalizeLeaderScr(sv.scr), seen: null, alert: sv.alert === true });
+        changed = true;
+      });
+      return { list: out, changed };
     }
 
     // Free-form input rows. fn = global setter name, called as fn(group, key, field, value).
@@ -13451,7 +13850,7 @@
             <div class="mt-2 pt-2 border-t border-slate-700/50 text-xs">
               <div class="flex items-center justify-between mb-1">
                 <span class="${arielInfo.tier === 'full' ? 'text-emerald-400' : 'text-amber-400'} font-semibold">${arielInfo.tier === 'full' ? '✓ Ariel — full match' : '~ Ariel — soft match'}</span>
-                <button class="text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();__openHub('guide','ariel_match')">why this matters</button>
+                <button class="tap text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();__openHub('guide','ariel_match')">why this matters</button>
               </div>
               ${gateRow('Group top ' + ARIEL_GROUP_TOP_N_FULL, g.groupTier, r.group || '—', `(full ≤${ARIEL_GROUP_TOP_N_FULL}, soft ≤${ARIEL_GROUP_TOP_N_SOFT})`)}
               ${gateRow('$ Volume', dolVolTier, fmtDollarVol(g.dolVol), `(≥ ${fmtDollarVol(ARIEL_DOLLAR_VOL_MIN)})`)}
@@ -13492,9 +13891,9 @@
             ${scoreDebug}
             ${arielBreakdown}
             <div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-slate-700/50">
-              <a href="https://finviz.com/quote.ashx?t=${encodeURIComponent(ticker)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Finviz ↗</a>
-              <a href="https://www.tradingview.com/symbols/${encodeURIComponent(ticker)}/" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">TradingView ↗</a>
-              ${r.group ? `<a href="${escapeHtml(buildScreenerUrl('ind', slugifyGroup(r.group)))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Peers in group ↗</a>` : ''}
+              <a href="https://finviz.com/quote.ashx?t=${encodeURIComponent(ticker)}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Finviz ↗</a>
+              <a href="https://www.tradingview.com/symbols/${encodeURIComponent(ticker)}/" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">TradingView ↗</a>
+              ${r.group ? `<a href="${escapeHtml(buildScreenerUrl('ind', slugifyGroup(r.group)))}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Peers in group ↗</a>` : ''}
               ${quickWatchButtonHtml(ticker, 'qw_pick_' + key)}
             </div>
             <div id="quickwatch-panel-qw_pick_${key}">${quickWatchPanelHtml(ticker, 'qw_pick_' + key)}</div>
@@ -13505,7 +13904,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -15562,17 +15961,42 @@
 
     // window.* (not a plain function decl) -- these are called from inline onclick="" attributes,
     // which execute in global scope; this codebase's convention (see window.posDoLogin, etc.).
+    // Push subscription for this device (exit alerts and scan alerts share it). Returns 'on', or
+    // the reason it isn't, as a sentence. Throws {unauth} from posApi.
+    async function posPushSubscribe() {
+      if (!posAlertsSupported()) return posIsIOS() ? 'Add the app to your Home Screen first on iPhone.' : 'Not supported in this browser.';
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return 'Notification permission denied.';
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
+      const raw = sub.toJSON();
+      await posApi('/push/subscribe', { method: 'POST', body: { endpoint: raw.endpoint, keys: raw.keys } });
+      return 'on';
+    }
+    // Scan bell: subscribe only if this device isn't already (no second permission prompt).
+    async function posPushEnsure() {
+      try {
+        if (posAlertsSupported() && Notification.permission === 'granted') {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            // Re-register it: the worker may have pruned it, or the first subscribe may have failed.
+            const raw = sub.toJSON();
+            await posApi('/push/subscribe', { method: 'POST', body: { endpoint: raw.endpoint, keys: raw.keys } });
+            return 'on';
+          }
+        }
+        return await posPushSubscribe();
+      } catch (e) {
+        return e && e.unauth ? 'sign in on the Positions tab.' : `${(e && e.message) || 'unknown error'}.`;
+      }
+    }
     window.posEnableAlerts = async function () {
       const status = document.getElementById('pos-alerts-status');
       const setS = (t) => { if (status) status.textContent = t; };
       try {
-        if (!posAlertsSupported()) { setS(posIsIOS() ? 'Add the app to your Home Screen first on iPhone.' : 'Not supported in this browser.'); return; }
-        const perm = await Notification.requestPermission();
-        if (perm !== 'granted') { setS('Notification permission denied.'); return; }
-        const reg = await navigator.serviceWorker.ready;
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY) });
-        const raw = sub.toJSON();
-        await posApi('/push/subscribe', { method: 'POST', body: { endpoint: raw.endpoint, keys: raw.keys } });
+        const res = await posPushSubscribe();
+        if (res !== 'on') { setS(res); return; }
         posRenderAlerts();
       } catch (e) {
         if (e && e.unauth) { setS('Sign in to turn on alerts.'); return; }
@@ -15667,7 +16091,7 @@
       const label = submitting ? 'Adding…' : watched ? '✓ Watching' : '＋ Watch';
       const cls = watched
         ? 'text-[0.65rem] px-2 py-1 rounded bg-sky-900/50 text-sky-300 font-medium'
-        : 'text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium';
+        : 'tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium';
       const mkJs = mountKey.replace(/'/g, "\\'");
       const tkJs = ticker.replace(/'/g, "\\'");
       return `<button id="quickwatch-btn-${escapeHtml(mountKey)}" ${submitting ? 'disabled' : ''} class="${cls}" onclick="event.stopPropagation();__toggleQuickWatch('${mkJs}','${tkJs}')">${label}${panelOpen ? ' ▲' : ''}</button>`;
@@ -16311,7 +16735,7 @@
         } catch { /* optional */ }
         return { trade_id: p.trade_id, ticker: p.ticker, value, openRisk: risk,
                  industry: lk.industry || 'Unknown', sector: lk.sector || 'Unknown', rs,
-                 priced: d.hasLast };
+                 themes: posExposureThemes(p.ticker, ctx), priced: d.hasLast };
       });
       const book = positions.reduce((s, x) => s + x.value, 0);
       const risk = positions.reduce((s, x) => s + (x.openRisk || 0), 0);
@@ -16320,22 +16744,72 @@
         x.riskShare = (risk > 0 && x.openRisk != null) ? x.openRisk / risk * 100 : null;
       });
       positions.sort((a, b) => b.value - a.value);
-      const group = (key) => {
+      // keyOf returns one group name or a list (a stock can count in more than one theme, so
+      // theme groups can add to more than 100% of the book). kind = 'industry' | 'theme' adds the
+      // group's 1M rank and % of its stocks above the 21EMA (posExposureGroupFacts), facts only.
+      const group = (keyOf, kind) => {
         const m = new Map();
         for (const x of positions) {
-          const g = m.get(x[key]) || { name: x[key], count: 0, value: 0, openRisk: 0, tickers: [] };
-          g.count++; g.value += x.value; g.openRisk += x.openRisk || 0; g.tickers.push(x.ticker);
-          m.set(x[key], g);
+          const ks = [].concat(keyOf(x));
+          for (const k of ks) {
+            const g = m.get(k) || { name: k, count: 0, value: 0, openRisk: 0, tickers: [] };
+            g.count++; g.value += x.value; g.openRisk += x.openRisk || 0; g.tickers.push(x.ticker);
+            m.set(k, g);
+          }
         }
         // 'Unknown' = no industry/sector found for the ticker (ETFs, names outside the members
         // file): not one group, so it never gets the "N in" chip.
-        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2 && g.name !== 'Unknown',
+        return [...m.values()].map(g => ({ ...g, shared: g.count >= 2 && g.name !== 'Unknown' && g.name !== 'Uncounted',
           pctBook: book > 0 ? g.value / book * 100 : 0,
-          riskShare: risk > 0 ? g.openRisk / risk * 100 : null }))
+          riskShare: risk > 0 ? g.openRisk / risk * 100 : null,
+          ...(kind && g.name !== 'Unknown' && g.name !== 'Uncounted' ? posExposureGroupFacts(kind, g.name, ctx) : {}) }))
           .sort((a, b) => b.value - a.value);
       };
+      const byTheme = positions.some(x => x.themes.length) ? group(x => x.themes.length ? x.themes : ['Unknown'], 'theme') : [];
       return { n: positions.length, nPriced: positions.filter(x => x.priced).length, book, openRisk: risk, positions,
-               bySector: group('sector'), byIndustry: group('industry') };
+               bySector: group(x => x.sector), byIndustry: group(x => x.industry, 'industry'), byTheme };
+    }
+
+    // posExposureThemes(ticker, ctx): the Finviz themes a held stock counts in. ctx.themeMembers
+    // = invertThemeMembers() output, ctx.partTheme = breadth_recent_theme.json. Uses stockThemes()
+    // (same as Lookup): the themes whose breadth counts the stock (all of them when it is in 3 or
+    // fewer, its 2 home themes when in 4+). [] until both files are loaded: without the breadth
+    // file's member lists a stock in 4+ themes would spread over every one of them.
+    // A stock whose themes count it nowhere (4+ themes and missing from the sub-theme lists, or
+    // added to a theme after the breadth file was built) comes back as
+    // ['Uncounted'], so By theme says so instead of "In no Finviz theme".
+    function posExposureThemes(ticker, ctx) {
+      if (!ctx || !ctx.themeMembers || !ctx.partTheme || !ctx.partTheme.baskets) return [];
+      const list = stockThemes(ctx.themeMembers, ctx.partTheme, ticker);
+      const counted = list.filter(t => t.counted).map(t => t.theme);
+      return counted.length || !list.length ? counted : ['Uncounted'];
+    }
+
+    // posExposureGroupFacts(kind, name, ctx): {rank, rankOf, pct21} for an industry or theme.
+    // rank = today's 1M (EXPOSURE_RANK_WIN) basket rank among rankOf baskets, from
+    // ctx.ranks[kind] (posExposureRanks over radar_recent.json); pct21 = the newest % of the
+    // group's stocks above the 21EMA from the participation file (b21). Missing → null.
+    function posExposureGroupFacts(kind, name, ctx) {
+      const r = ctx && ctx.ranks && ctx.ranks[kind];
+      const row = r && r.byName ? r.byName[name] : null;
+      const part = ctx ? (kind === 'theme' ? ctx.partTheme : ctx.part) : null;
+      const b = part && part.baskets ? part.baskets[name] : null;
+      let pct21 = null;
+      if (b && Array.isArray(b.b21)) for (let i = b.b21.length - 1; i >= 0; i--) if (b.b21[i] !== null && b.b21[i] !== undefined) { pct21 = b.b21[i]; break; }
+      return { rank: row ? row.rank : null, rankOf: r && row ? r.n : null, pct21 };
+    }
+
+    // posExposureRanks(radar): {theme: {n, byName}, industry: {...}} of today's ranks over
+    // EXPOSURE_RANK_WIN sessions (basketRankSeries/basketRankRows, as Themes → Ranks). Pure.
+    function posExposureRanks(radar) {
+      const out = {};
+      if (!radar || !radar.baskets) return out;
+      for (const kind of ['theme', 'industry']) {
+        const series = basketRankSeries(radar, kind, EXPOSURE_RANK_WIN);
+        const rows = basketRankRows(series, 0);
+        out[kind] = { n: rows.length, byName: Object.fromEntries(rows.map(x => [x.name, x])) };
+      }
+      return out;
     }
 
     // posStopsText(rows): plain-text list of every live position's current stop, for pasting
@@ -17496,15 +17970,22 @@
           ${bar(x.pctBook)}
           <div class="text-[10px] text-slate-500 truncate">${escapeHtml(nm(x.industry))} · ${escapeHtml(nm(x.sector))}</div>
         </div>`).join('');
-      const groups = (title, list, cls) => `
+      const facts = g => {
+        const bits = [];
+        if (g.rank != null) bits.push(`rank ${g.rank}/${g.rankOf} (1M)`);
+        if (g.pct21 != null) bits.push(`${Math.round(g.pct21)}% >21EMA`);
+        return bits.length ? `<div class="pos-exp-facts text-[10px] text-slate-500 tabular-nums">${bits.join(' · ')}</div>` : '';
+      };
+      const groups = (title, list, cls, note, unknownLabel) => !list.length ? '' : `
         <div class="${cls} mt-3">
-          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}</div>
+          <div class="text-[10px] uppercase tracking-wide text-slate-500 mb-1">${title}${note ? ` <span class="normal-case tracking-normal">· ${note}</span>` : ''}</div>
           ${list.map(g => `
             <div class="py-1" data-group="${escapeHtml(g.name)}">
               <div class="flex items-baseline justify-between gap-2 text-xs">
-                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(nm(g.name))}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
+                <span class="text-slate-200 min-w-0 truncate">${escapeHtml(g.name === 'Unknown' && unknownLabel ? unknownLabel : g.name === 'Uncounted' ? 'In Finviz themes, none counted' : nm(g.name))}${g.shared ? ` <span class="pos-exp-shared text-[10px] text-slate-400">· ${g.count} in ${escapeHtml(g.name)}</span>` : ''}</span>
                 <span class="text-slate-300 tabular-nums shrink-0">${fmtUsd(g.value)} · ${pct(g.pctBook)} <span class="text-slate-500">· risk ${pct(g.riskShare)}</span></span>
               </div>
+              ${facts(g)}
               ${bar(g.pctBook)}
             </div>`).join('')}
         </div>`;
@@ -17514,15 +17995,22 @@
           ${roster}
           ${groups('By sector', m.bySector, 'pos-exp-sectors')}
           ${groups('By industry', m.byIndustry, 'pos-exp-industries')}
+          ${groups('By theme', m.byTheme || [], 'pos-exp-themes', 'a stock can be in more than one', 'In no Finviz theme')}
         </div>`;
     }
 
     // POS-EXPOSURE wiring: the details wrapper + lazy load. _posExposureRows is the live rows of
     // the last renderPositions(); the panel re-renders alone once taxonomy / members / radar land.
     let _posExposureRows = [];
+    let _posExposureRanksFor = null, _posExposureRanks = {};
     function posExposureCtx() {
+      const radar = state.radarData || null;
+      if (radar !== _posExposureRanksFor) { _posExposureRanksFor = radar; _posExposureRanks = posExposureRanks(radar); }
       return { picks: state.picksData || [], members: state.membersData || null,
-               taxonomy: state.taxonomy || null, radar: state.radarData || null };
+               taxonomy: state.taxonomy || null, radar,
+               themeMembers: state.themeMembersData || null,
+               part: state.participationData || null, partTheme: state.participationThemeData || null,
+               ranks: _posExposureRanks };
     }
     function posExposureWrapHtml(liveRows) {
       _posExposureRows = liveRows || [];
@@ -17551,6 +18039,9 @@
         state.taxonomy === null ? loadTaxonomy() : null,
         state.membersData === null ? loadIndustryMembers() : null,
         state.radarData === null ? loadRadar() : null,
+        state.themeMembersData === null ? loadThemeMembers() : null,
+        state.participationData === null ? loadParticipation() : null,
+        state.participationThemeData === null ? loadParticipationThemes() : null,
       ].filter(Boolean);
       if (!jobs.length) return;
       _posExposureLoading = Promise.allSettled(jobs).then(() => { _posExposureLoading = null; posExposureRefresh(); });
@@ -19766,7 +20257,7 @@
       const items = bucketOrder.map(status => {
         const meta = MORNING_STATUS_META[status] || MORNING_STATUS_META.no_quote;
         const n = buckets.get(status).length;
-        return `<button onclick="__jumpToMorningBucket('${status}')" class="text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap">${meta.label} <span class="tabular-nums text-slate-500">(${n})</span></button>`;
+        return `<button onclick="__jumpToMorningBucket('${status}')" class="tap text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap">${meta.label} <span class="tabular-nums text-slate-500">(${n})</span></button>`;
       }).join('<span class="text-slate-700">·</span> ');
       return `<div class="flex items-center gap-2 overflow-x-auto mb-3 pb-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm z-10 -mx-1 px-1 border-b border-slate-800">${items}</div>`;
     }
@@ -20933,14 +21424,57 @@
     document.getElementById('update-banner-see').addEventListener('click', () => openHub('whatsnew'));
     document.getElementById('update-banner-x').addEventListener('click', clearUnseen);
     document.getElementById('ai-share-btn').addEventListener('click', shareAI);
+    // TAPE-SCRUB (2026-12-20): the day strip is one target. Tap a day to open it (tap it again to
+    // close), or drag sideways to scrub through the days; arrow keys step when it has focus. The
+    // tape re-renders on each change, so the strip is looked up again on every move.
+    (() => {
+      const tape = document.getElementById('market-tape');
+      const dayAt = (x) => {
+        const strip = tape.querySelector('.tape-strip'); if (!strip) return null;
+        const cells = strip.querySelectorAll('.tape-cell'); if (!cells.length) return null;
+        const r = strip.getBoundingClientRect();
+        const k = Math.max(0, Math.min(cells.length - 1, Math.floor((x - r.left) / r.width * cells.length)));
+        return cells[k].dataset.date;
+      };
+      const show = (d, refocus) => {
+        if (d === state.tapeDay) return;
+        state.tapeDay = d; renderMarketTape();
+        if (refocus) tape.querySelector('.tape-strip')?.focus();
+      };
+      // Nothing is selected on pointerdown: a vertical scroll that starts on the strip fires
+      // pointercancel and must leave the tape as it was. A tap selects on pointerup.
+      let drag = null;
+      tape.addEventListener('pointerdown', e => {
+        if (!e.target.closest('.tape-strip') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        drag = { x: e.clientX, moved: false };
+      });
+      document.addEventListener('pointermove', e => {
+        if (!drag) return;
+        if (Math.abs(e.clientX - drag.x) > 6) drag.moved = true;
+        if (drag.moved) show(dayAt(e.clientX), true);
+      });
+      document.addEventListener('pointerup', e => {
+        if (drag && !drag.moved) { const d = dayAt(drag.x); show(d === state.tapeDay ? null : d, true); }
+        drag = null;
+      });
+      document.addEventListener('pointercancel', () => { drag = null; });
+      tape.addEventListener('keydown', e => {
+        const strip = e.target.closest('.tape-strip'); if (!strip) return;
+        const ds = [...strip.querySelectorAll('.tape-cell')].map(c => c.dataset.date);
+        const i = state.tapeDay ? ds.indexOf(state.tapeDay) : ds.length;
+        let j = null;
+        if (e.key === 'ArrowLeft') j = Math.max(0, i - 1);
+        else if (e.key === 'ArrowRight') j = i + 1;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End' || e.key === 'Escape') j = ds.length;
+        if (j === null) return;
+        e.preventDefault();
+        show(j >= ds.length ? null : ds[j], true);
+      });
+    })();
     // Delegated: market tape chips re-render on every renderToday() pass.
     document.getElementById('market-tape').addEventListener('click', e => {
-      const cellBtn = e.target.closest('.tape-cell');
-      if (cellBtn) {
-        state.tapeDay = state.tapeDay === cellBtn.dataset.date ? null : cellBtn.dataset.date;
-        renderMarketTape();
-        return;
-      }
+      if (e.target.closest('.tape-strip')) return; // handled by the pointer/keyboard scrub below
       if (e.target.closest('.tape-cell-clear')) { state.tapeDay = null; renderMarketTape(); return; }
       if (e.target.closest('.tape-open-part')) { openThemesView('participation'); return; }
       const pk = e.target.closest('.tape-chip-picks');
@@ -21192,6 +21726,15 @@
       navigator.serviceWorker.addEventListener('message', e => {
         if (e.data?.type === 'SW_RELOAD') location.reload();
         if (e.data?.type === 'OPEN_POSITIONS') switchTab('positions');
+        // A push's own target (SCAN-ALERTS: '#themes/leaders'); only hashes this app parses.
+        if (e.data?.type === 'OPEN_URL') {
+          const r = navParse(e.data.url);
+          if (r && r.view && NAV_VIEWS[r.tab]) {
+            state[NAV_VIEWS[r.tab].key] = r.view;
+            if (r.tab === 'themes') saveRadarPrefs();
+          }
+          if (r && r.tab) switchTab(r.tab);
+        }
       });
     }
 

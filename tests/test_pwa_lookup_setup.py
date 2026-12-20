@@ -147,15 +147,20 @@ def test_rs_strip_switches_benchmark_spy_sector_group_and_remembers():
         # default SPY: the button still shows, since the sector / group ETF are known
         assert page.locator("#pc-setup .pc-rs-bench").count() == 1
         assert page.locator("#pc-setup .pc-rs-ema-line").count() == 1
-        page.locator("#pc-setup .pc-rs-bench").click()
+        # RS-BENCH-PILLS: one pill per benchmark, each at least 28 px tall, tapped directly.
+        pills = page.locator("#pc-setup .pc-rs-bench-opt")
+        assert pills.count() == 3
+        assert all(pills.nth(i).bounding_box()["height"] >= 28 for i in range(3))
+        assert page.locator('#pc-setup .pc-rs-bench-opt[data-kind="spy"]').get_attribute("aria-pressed") == "true"
+        page.locator('#pc-setup .pc-rs-bench-opt[data-kind="sector"]').click()
         # Wait for the loaded caption, not just the symbol: "XLK loading…" shows before its bars land.
         wait_html(page, "#pc-setup .pc-rs-cap", "(sector)")
         assert "XLK" in cap() and "XLK" in calls
-        page.locator("#pc-setup .pc-rs-bench").click()
+        page.locator('#pc-setup .pc-rs-bench-opt[data-kind="group"]').click()
         wait_html(page, "#pc-setup .pc-rs-cap", "(group ETF)")
         assert "SOXX" in cap() and "SOXX" in calls
         assert page.evaluate("localStorage.getItem('fvt_rs_bench_v1')") == "group"
-        page.locator("#pc-setup .pc-rs-bench").click()
+        page.locator('#pc-setup .pc-rs-bench-opt[data-kind="spy"]').click()
         wait_html(page, "#pc-setup .pc-rs-cap", 'data-kind="spy"')
         assert cap().startswith("RS vs SPY")
         assert "NaN" not in cap() and "undefined" not in cap()
