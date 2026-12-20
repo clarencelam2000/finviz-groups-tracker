@@ -36,7 +36,7 @@ const SCAN_ID_PATH = /^\/scans\/([^/]+)$/;
 // Owner exit-transition actions (WS5 phase 3b-ii). The path is /positions/<trade_id>/<action>; the
 // trade_id is identity (in the path), not payload — the editable fill / corrected price ride in the
 // body. Anchored ^…$ so it can never shadow the exact /positions collection routes above it.
-const TRANSITION_PATH = /^\/positions\/([^/]+)\/(confirm-exit|still-holding|correct-exit|reopen|ack-stop|void)$/;
+const TRANSITION_PATH = /^\/positions\/([^/]+)\/(confirm-exit|still-holding|correct-exit|reopen|ack-stop|void|unconfirm)$/;
 
 // ── CORS ──────────────────────────────────────────────────────────────────────────────────────
 // The PWA is a cross-origin GitHub-Pages page, so every response needs CORS headers scoped to the
@@ -532,7 +532,7 @@ export async function handleRequest(request, env, ctx) {
   }
 
   // ── Owner exit-transition + ack-stop routes — WS5 phase 3b-ii / WS5-7 ───────────────────────────
-  // POST /positions/<trade_id>/{confirm-exit|still-holding|correct-exit|reopen|ack-stop|void}. Owner-
+  // POST /positions/<trade_id>/{confirm-exit|still-holding|correct-exit|reopen|ack-stop|void|unconfirm}. Owner-
   // bearer only (the machine service token gets no say over a human's exit fill or stop ack), so
   // these correctly sit BELOW the owner-auth gate above. applyTransition() owns the load ->
   // precondition -> pure-fn -> CAS-persist pipeline for the first four; here we only parse the body

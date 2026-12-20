@@ -397,3 +397,121 @@ def test_written_today_only_for_a_fresh_member_file():
     assert tb.written_today({"fetched": "2026-12-18"}, today)
     assert not tb.written_today({"fetched": "2026-12-11"}, today)  # blocked → old file
     assert not tb.written_today(None, today)
+
+
+# ── Sub-theme refresh (THEME-HOME-REFRESH) ──────────────────────────────────
+def _subtheme_page():
+    opts = [{"value": "", "label": "Any"}, {"value": "aichips", "label": "AI - Chips &amp; hardware"},
+            {"value": "cloudsec", "label": "Cybersecurity - Cloud"}, {"value": "modal", "label": "Custom"}]
+    return '<html><script>var f = {"key":"subtheme","options":' + json.dumps(opts) + '};</script></html>'
+
+
+def test_parse_subtheme_options():
+    assert tb.parse_filter_options(_subtheme_page(), "subtheme") == [
+        ("aichips", "AI - Chips & hardware"), ("cloudsec", "Cybersecurity - Cloud")]
+
+
+def test_subthemes_due_new_first_then_oldest_and_skips_fresh():
+    opts = [("a", "A"), ("b", "B"), ("c", "C"), ("d", "D")]
+    cur = {"fetched": "2026-12-01", "subthemes": {"A": [], "B": [], "C": []},
+           "dates": {"A": "2026-12-19", "B": "2026-12-05"}}       # C has no date → file's fetched
+    due = tb.subthemes_due(opts, cur, date(2026, 12, 20), max_age_days=7)
+    assert due == [("d", "D"), ("c", "C"), ("b", "B")]          # D never fetched; A is fresh
+    assert tb.subthemes_due(opts, None, date(2026, 12, 20)) == [("a", "A"), ("b", "B"), ("c", "C"), ("d", "D")]
+
+
+def test_merge_subthemes_dates_drops_retired_and_keeps_unfetched():
+    cur = {"fetched": "2026-12-10", "subthemes": {"A": ["X"], "B": ["Y"], "OLD": ["Z"]}}
+    new = tb.merge_subthemes(cur, {"A": ["X", "W"]}, [("a", "A"), ("b", "B")], date(2026, 12, 20), "src")
+    assert new["subthemes"] == {"A": ["X", "W"], "B": ["Y"]}
+    assert new["dates"] == {"A": "2026-12-20", "B": "2026-12-10"}
+    assert new["fetched"] == "2026-12-10"
+    # No options (a bad page) never drops lists.
+    keep = tb.merge_subthemes(cur, {}, [], date(2026, 12, 20), "src")
+    assert set(keep["subthemes"]) == {"A", "B", "OLD"}
+
+
+def test_fetch_subtheme_lists_respects_budget_and_failures():
+    page = THEME_FIXTURE.read_text()  # 3 rows → one page per list
+    calls = []
+
+    def get(url):
+        calls.append(url)
+        if "subtheme_bad" in url:
+            raise OSError("boom")
+        return page
+
+    todo = [("one", "One"), ("bad", "Bad"), ("two", "Two"), ("three", "Three")]
+    out, failed = tb.fetch_subtheme_lists(get, todo, budget=3, sleep=lambda s: None)
+    assert failed == ["Bad"]
+    assert list(out) == ["One", "Two"] and out["One"] == ["GOOGL", "MSFT", "AMZN"]
+    assert len(calls) == 3 and all("f=subtheme_" in u for u in calls)
+
+
+def test_refreshed_file_feeds_theme_baskets():
+    # A stock in 4 themes with a fresh sub-theme vote counts in its home themes.
+    themes = {"AI": ["MEGA", "a"], "Chips": ["MEGA", "c"], "Cloud": ["MEGA", "d"], "Sec": ["MEGA", "e"]}
+    merged = tb.merge_subthemes(None, {"AI - chips": ["MEGA", "a"], "Chips - fabs": ["MEGA", "c"]},
+                                [("x", "AI - chips"), ("y", "Chips - fabs")], date(2026, 12, 20), "src")
+    out = tb.theme_baskets(themes, merged["subthemes"], max_shared=3, home_n=2)
+    assert "MEGA" in out["AI"] and "MEGA" in out["Chips"]
+    assert "MEGA" not in out["Cloud"] and "MEGA" not in out["Sec"]
+
+
+def test_refresh_subthemes_writes_a_slice(tmp_path, monkeypatch):
+    rows = THEME_FIXTURE.read_text()
+    calls = []
+
+    class FakeFetcher:
+        mode = "http"
+
+        def get(self, url):
+            calls.append(url)
+            return _subtheme_page() if url == tb.SCREENER_FILTERS_URL else rows
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(tb, "PageFetcher", FakeFetcher)
+    monkeypatch.setattr(tb.time, "sleep", lambda s: None)
+    path = tmp_path / "theme_subthemes.json"
+    path.write_text(json.dumps({"fetched": "2026-12-10", "subthemes": {"Cybersecurity - Cloud": ["OLD"]}}))
+    out = tb.refresh_subthemes(path, date(2026, 12, 20), budget=2)   # 1 options page + 1 list
+    saved = json.loads(path.read_text())
+    assert saved == out
+    # The never-fetched list goes first; the budget leaves the old one for the next run.
+    assert saved["subthemes"]["AI - Chips & hardware"] == ["GOOGL", "MSFT", "AMZN"]
+    assert saved["subthemes"]["Cybersecurity - Cloud"] == ["OLD"]
+    assert saved["dates"] == {"AI - Chips & hardware": "2026-12-20", "Cybersecurity - Cloud": "2026-12-10"}
+    assert len(calls) == 2
+
+
+def test_fetch_subtheme_lists_challenge_page_fails_and_budget_cut_is_not_saved():
+    rows = THEME_FIXTURE.read_text()
+    challenge = "<html>Just a moment...</html>"
+    out, failed = tb.fetch_subtheme_lists(lambda u: challenge, [("a", "A")], budget=5, sleep=lambda s: None)
+    assert out == {} and failed == ["A"]
+    # A full page (size 3 here) stopped by the budget is left out so it stays due.
+    orig = tb.SCREENER_PAGE_SIZE
+    tb.SCREENER_PAGE_SIZE = 3
+    try:
+        out, failed = tb.fetch_subtheme_lists(lambda u: rows, [("a", "A")], budget=1, sleep=lambda s: None)
+    finally:
+        tb.SCREENER_PAGE_SIZE = orig
+    assert out == {} and failed == []
+
+
+def test_merge_subthemes_keeps_a_list_when_the_answer_is_empty():
+    cur = {"fetched": "2026-12-10", "subthemes": {"A": ["X"]}}
+    new = tb.merge_subthemes(cur, {"A": []}, [("a", "A")], date(2026, 12, 20), "src")
+    assert new["subthemes"]["A"] == ["X"] and new["dates"]["A"] == "2026-12-10"
+
+
+def test_fetch_theme_lists_challenge_page_is_a_failure():
+    page = THEME_FIXTURE.read_text()
+
+    def get(url):
+        return "<html>Just a moment...</html>" if "theme_autonomoussystems" in url else page
+
+    out, failed = tb.fetch_theme_lists(get, sleep=lambda s: None)
+    assert "Autonomous Systems" in failed and "Autonomous Systems" not in out
