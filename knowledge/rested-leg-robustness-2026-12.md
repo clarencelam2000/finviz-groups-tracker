@@ -6,9 +6,9 @@ Written so another session can rerun every number, review the method and change 
 `knowledge/rested-leg-features-2026-12.md` (winners vs losers inside the label).
 
 Code: `scripts/robustness_cuts.py` (the cuts, pure functions, tested in `tests/test_robustness_cuts.py`),
-`scripts/analyze_rested_leg_robust.py` (sections A–F), `scripts/analyze_rested_leg_features.py` (builds the
+`scripts/analyze_rested_leg_robust.py` (sections A–G), `scripts/analyze_rested_leg_features.py` (builds the
 trade table with the addendum's features). Output: `knowledge/rested_leg/robust_out.txt`. Ledger rows
-122–125 (source [j]).
+122–126 (source [j]).
 
 ## The asks (owner, 2026-12-20, his words)
 
@@ -71,6 +71,16 @@ day) passed most cuts (+1.79, bootstrap 0.98) and went to zero without NIO, AXTI
 label's +1.69R in 2021–26: volume +0.47R (expanding) / +1.24R (sliding 4-year); addendum features
 +1.73R / +0.70R; tape +1.48R / +1.04R; all 105 features −0.23R / +1.17R. Only the addendum family's
 expanding run matched the label, and its rules changed every year.
+
+**8. Market conditions: QQQ above its 200SMA is the one tape rule that holds, and it is small because the
+label almost never fires below it.** Label & Top 20 RS with QQQ above its 200SMA: +3.57R (477); below:
++0.04R (45, and 29 of those in 2022). With the dry-up: +6.47R (228) above vs +0.79R (24) below (row 126).
+Inside the label the edge is steady but small (+0.30; bootstrap P 0.99, random halves 0.96; it "wins"
+only 3 of 8 years because in most years every label trade is already above), since it removes 9% of trades: the label needs a stock near its high after a 90% leg, which
+is rare in a bear market, so it filters itself. The shorter tape reads did not separate: with the dry-up,
+QQQ below its 50SMA +6.84R (49) and below its 21EMA +5.76R (60), about the same as above. Breadth above
+the 50SMA ≥ 70% looked better (+5.08R vs +2.68R) but is not monotone at 30–50%. The tape-family climb
+lost walk-forward (headline 7). So: QQQ above its 200SMA as an on/off switch, nothing finer.
 
 ## Method
 
@@ -189,7 +199,7 @@ Price ≤ $20 is as strong as the dry-up on the time cuts and falls apart on the
 few small caps. Dry-up ≤ 0.8 and price ≤ $20 together: +13.90R over 96 trades, drop top 5 +0.18 (run by
 hand, not in the script; not a candidate).
 
-Sections D and F are quoted in the headline; section E's climbed rules and their year-by-year
+Sections D, F and G are quoted in the headline; section E's climbed rules and their year-by-year
 walk-forward rules are in the output file.
 
 ## How to revise

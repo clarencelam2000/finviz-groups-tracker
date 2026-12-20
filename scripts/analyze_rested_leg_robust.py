@@ -22,6 +22,8 @@ Sections:
   F. the volume reads up close: the addendum dry-up's dose curve through every cut, R by band with each
      band's top stocks, the reads without the three biggest stocks, and a walk-forward THRESHOLD choice
      (each test year's cut-off picked from a fixed grid on the earlier years only, >= 30 trades)
+  G. market conditions: the label and the label with the dry-up, split by QQQ / SPY vs their 21EMA,
+     50SMA and 200SMA and by universe breadth, with trades per year on each side
 
 Rerun:
     python3 scripts/analyze_rested_leg_robust.py --triage knowledge/stockbee/triage_trades.pkl \
@@ -231,6 +233,22 @@ def main(argv=None) -> int:
     P(f"-- walk-forward threshold choice (grid {WF_GRID}, >= {WF_MIN_N} earlier trades)")
     for f in ("vdu_add", "vol_dry3", "rvol", "contr5_20"):
         P(f"  {f}:"); P("\n".join(walk_forward_threshold(L20, f)))
+    # G. market conditions
+    P("\n== G. Market conditions (label & Top 20 RS; dry = vdu_add <= 0.8) ==")
+    dry = L20["vdu_add"] <= 0.8
+    for nm, col in (("QQQ above its 200SMA", "qqq_s200"), ("QQQ in stage 2", "qqq_stage2"), ("QQQ above its 50SMA", "qqq_s50"),
+                    ("QQQ above its 21EMA", "qqq_e21"), ("SPY above its 200SMA", "spy_s200")):
+        for side, m in (("yes", L20[col] >= 1), ("no ", L20[col] < 1)):
+            g, gd = L20[m], L20[m & dry]
+            P(f"  {nm} {side}: label n {len(g):3d} {g['r'].mean():+.2f}R | with dry n {len(gd):3d} {gd['r'].mean():+.2f}R"
+              f" | trades by year {g.groupby('year').size().to_dict()}")
+    for c in ("breadth50", "breadth200"):
+        for q in (0.3, 0.5, 0.7):
+            m = L20[c] >= q
+            P(f"  {c} >= {q}: n {int(m.sum())} {L20.loc[m, 'r'].mean():+.2f}R vs below n {int((~m).sum())} {L20.loc[~m, 'r'].mean():+.2f}R")
+    P(rc.fmt("QQQ above 200SMA, inside the label", rc.suite(L20, L20["qqq_s200"] >= 1)))
+    P(rc.fmt("QQQ above 200SMA, inside label & dry", rc.suite(L20[dry], L20.loc[dry, "qqq_s200"] >= 1)))
+    P(rc.fmt("dry & QQQ above 200SMA, vs the label", rc.suite(L20, dry & (L20["qqq_s200"] >= 1))))
     return 0
 
 

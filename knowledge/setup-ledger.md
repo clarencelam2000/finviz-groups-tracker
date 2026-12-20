@@ -155,6 +155,7 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 123 | Row 122 with the cut-off picked **walk-forward** (best of 0.5–1.2 on earlier years; it picked 0.8 every year), 2021–26 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 185 | +3.58 | 15.1 | 30.4 | −1.20 | 7.0% | −0.38 / +4.56 | [j] |
 | 124 | Row 111, bought at the next session's open (same stop; skipped if it opens at or below the stop) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 473 | +3.36 | 19.0 | 22.3 | −1.10 | 7.4% | +5.42 / +2.12 | [j] |
 | 125 | Row 111 with a robust hill climb (best worst-split edge, 105 features), **walk-forward** (expanding), 2021–26 | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 166 | −0.23 | — | — | — | — | — | [j] |
+| 126 | Row 122 AND QQQ above its 200SMA | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | QQQ > 200SMA | 228 | +6.47 | 18.9 | 39.6 | −1.23 | 11.0% | +8.06 / +5.19 | [j] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
