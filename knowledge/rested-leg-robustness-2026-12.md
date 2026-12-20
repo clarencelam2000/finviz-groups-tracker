@@ -7,8 +7,12 @@ Written so another session can rerun every number, review the method and change 
 
 Code: `scripts/robustness_cuts.py` (the cuts, pure functions, tested in `tests/test_robustness_cuts.py`),
 `scripts/analyze_rested_leg_robust.py` (sections A–G), `scripts/analyze_rested_leg_features.py` (builds the
-trade table with the addendum's features). Output: `knowledge/rested_leg/robust_out.txt`. Ledger rows
-122–126 (source [j]).
+trade table with the addendum's features), `scripts/analyze_rested_leg_outcomes.py` (§ Outcomes). Outputs:
+`knowledge/rested_leg/robust_out.txt`, `outcomes_out.txt`, `outcomes.json`. Ledger rows 122–126 (source [j]).
+
+**Start here if you are another session picking this up.** This file is the entry point for the whole
+Stockbee / rested-leg line of work (2026-12-19 → 20). Read it, then § Outcomes, § The app (live), § Reviews,
+and the parent docs it names. Everything is rerunnable from the cached bars (§ Rerun).
 
 ## The asks (owner, 2026-12-20, his words)
 
@@ -81,6 +85,69 @@ is rare in a bear market, so it filters itself. The shorter tape reads did not s
 QQQ below its 50SMA +6.84R (49) and below its 21EMA +5.76R (60), about the same as above. Breadth above
 the 50SMA ≥ 70% looked better (+5.08R vs +2.68R) but is not monotone at 30–50%. The tape-family climb
 lost walk-forward (headline 7). So: QQQ above its 200SMA as an on/off switch, nothing finer.
+
+## Outcomes: what trading it felt like (`analyze_rested_leg_outcomes.py`, owner ask 2026-12-20)
+
+Owner: "It's real but streaky ... Say more? Give me all the deets", "which combination or combinations",
+"which factors seem to boost EV". Every combination's trades in date order, 1R risk each, every trigger
+counted (full output: `knowledge/rested_leg/outcomes_out.txt`).
+
+| Combination | n | ~/yr | R/trade | median | win | avg win | 10R+ | top 5 trades' share | longest losing run | deepest fall |
+|---|---|---|---|---|---|---|---|---|---|---|
+| All Top 20 RS U&R | 6,332 | 704 | +0.48 | −1.04 | 12.2% | 12.84 | 3.7% | 27% | 168 | −1,105R |
+| Rested leg (row 111) | 522 | 58 | +3.27 | −1.04 | 17.2% | 24.82 | 7.3% | 49% | 40 | −112R |
+| + QQQ > 200SMA | 477 | 60 | +3.57 | −1.04 | 17.2% | 26.62 | 7.5% | 49% | 54 | −119R |
+| + quiet (row 122) | 252 | 28 | +5.93 | −1.04 | 19.0% | 36.42 | 10.7% | 56% | 41 | −50R |
+| + quiet + QQQ > 200SMA (row 126) | 228 | 28.5 | +6.47 | −1.04 | 18.9% | 39.64 | 11.0% | 57% | 48 | −62.5R |
+| rested leg WITHOUT quiet | 270 | 30 | +0.78 | −1.04 | 15.6% | 11.56 | 4.1% | 113% | 31 | −76R |
+
+Row 126 in more detail: losers out in a median 2 sessions, winners held a median 52; without the best 10% of
+trades the rest average −0.64R; median 3 trades between 10R+ winners (longest gap 51); 88 distinct stocks;
+first entry per stock per 60 days only: +5.75R over 122. **2020 and 2025 made 95% of the R**; the other six
+years made +0.56R a trade over 125 trades (the whole Top RS list: about −0.05R in those years). Calendar years
+that lost: 2018, 2021, 2023 (2022 had no trades: QQQ below its 200-day). A resampled 28-trade "year" ended below
+zero 7.7% of the time, but that resamples trades independently and ignores clustering: quote the calendar fact.
+
+Boosters inside the label (with / without, then the same with NIO, AXTI, RIOT removed):
+- quiet volume +5.93 / +0.78; ex-top-3 +1.43 / +0.18 → real (and picked walk-forward, § F).
+- QQQ > 200SMA +3.57 / +0.04 (45 trades, 29 of them 2022) → a market switch, not a per-stock booster.
+- RS rank ≤ 10 +4.43 / +1.20; ex-top-3 **+0.47 / +1.26 (reverses)** → don't show or use.
+- price ≤ $20, RVOL ≤ 0.8, breadth50 ≥ 70%: big with the top 3, nothing or reversed without → no.
+- Booster count (quiet, QQQ): 0 of 2 −0.82R (21 trades), 1 of 2 +0.90R (273), 2 of 2 +6.47R (228). With RS ≤ 10
+  as a third, 3 of 3 +9.08R (143): not used, because RS ≤ 10 fails without the top 3.
+
+## Reviews (2026-12-20)
+
+The owner asked for reviewers, advisors and mock users before the app surface was built. Four subagents
+read a design brief (`knowledge/rested_leg/surface_brief.md`) and the outcomes; their reports are
+summarised in `knowledge/rested_leg/surface_reviews.md`. Role-played, not real users. What changed:
+- No A/B/C tiers (quant): two states, "quiet rest" and "volume still heavy"; QQQ below its 200-day greys both.
+- Never show the average alone: always with the typical trade (−1R), "4 in 5 lost", the lumpy years, the
+  longest losing run.
+- Trigger levels as prices the evening before (the owner is in Hong Kong; the US close is 5am there); a
+  chart overlay of the leg, the rest and the lines; a live, never-edited signal log.
+- Not built yet (next): a 15:30 ET push when a forming setup is dipping under its line; a "signals you
+  skipped" tally from the log; a sell-at-+5R/+10R counterfactual (needs each trade's best R, not in the tables).
+
+## Before a pitch (quant reviewer, ranked)
+
+1. Rerun row 126 on a point-in-time universe that includes delisted stocks (survivorship sits under the tail).
+2. Portfolio simulation: fixed % risk, open-position cap, one entry per leg, real overlap, % drawdown, a
+   stock-clustered bootstrap. A 48-trade losing run at 1% risk is roughly a 40% drawdown.
+3. Months of the live signal log (`data/themes/rested_signals.csv`, from app PR #617).
+
+## The app (live, PR #617)
+
+`scripts/theme_radar.py` (radar schema 8) computes the setup each evening: `rested_leg_item()` and
+`rested_legs()` (constants `RL_*`), states running / forming / triggered, trigger lines, the quiet read, the
+study's ATR (simple 14-session mean true range) for the gate and the stop cap. On the cached bars it
+reproduces all 522 study trades of row 111 (same line, same quiet flag), given the RS rank. Differences: the
+live RS rank is tonight's radar (the study's list used the radar one session older). `market_state.py` adds
+`above_sma200`. Triggered rows are appended to `data/themes/rested_signals.csv`. The PWA (`RESTED_*` in
+`docs/index.html`) shows a chip, a card (story, what to look for with prices, the reads, the history block
+from `RESTED_HISTORY`, which copies this file's numbers: update both together), a Today card, a chart
+overlay, a Positions line and a Guide entry. The owner relaxed the facts-only rule for this setup
+(root CLAUDE.md § The app shows facts). Preview: the examples artifact's "In the app" page.
 
 ## Method
 
@@ -221,12 +288,14 @@ python3 scripts/analyze_momentum_rank_triage.py --bars-cache /tmp/bars10y --out 
 python3 scripts/analyze_rested_leg_features.py --bars-cache /tmp/bars10y --out knowledge/rested_leg > knowledge/rested_leg/rl_out.txt      # the longest step; writes rl_trades.pkl
 python3 scripts/analyze_rested_leg_robust.py --triage knowledge/stockbee/triage_trades.pkl \
     --label knowledge/rested_leg/rl_trades.pkl > knowledge/rested_leg/robust_out.txt
+python3 scripts/analyze_rested_leg_outcomes.py --triage knowledge/stockbee/triage_trades.pkl \
+    --label knowledge/rested_leg/rl_trades.pkl --json knowledge/rested_leg/outcomes.json > knowledge/rested_leg/outcomes_out.txt
 python3 -m pytest tests/test_robustness_cuts.py -q
 ```
 To skip the rebuild, use the copies in the project files folder: `stockbee/momrank/triage_trades.pkl`
 and `stockbee/momrank/rl_trades.pkl` (or `--trades-in` on the features script). The pickles are not
 committed. Check figures: section A's first row n 522, rule +3.27; section B's addendum dry-up row
-n 252, +5.93; section F's vdu_add walk-forward "picked n 185 +3.58R vs label n 402 +1.69R". The bootstrap
+n 252, +5.93; section F's vdu_add walk-forward "picked n 185 +3.58R vs label n 402 +1.69R"; outcomes row 126 "n 228 (~28.5 a year) +6.47R". The bootstrap
 and random halves use seed 11, so they repeat exactly.
 
-Who ran what: every number here came from the main session's scripts above; no subagents.
+Who ran what: every number here came from the main session's scripts above. The four reviewer subagents (§ Reviews) read the brief and outputs and produced no numbers.
