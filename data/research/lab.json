@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-19",
+ "updated": "2026-12-20",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -1534,6 +1534,147 @@
     "**Against the six-point checklist:** it adds on top of every item. 5 of the checklist items met and in the stack +2.99R (383 trades) vs 5 met and not +1.25R (731).",
     "About 1–3 names a day. On Dec 18: ATEX and PANW. Rows on Picks show **M40 #k** (k ≤ 20); Leaders → Stocks shows the rank and both screens filter on it.",
     "Limits: today's member lists for the past (survivorship); every trigger counted (re-entries are trades); slippage 0.02 ATR per side. Notes: knowledge/stockbee-momentum-rank-2026-12.md. Research only: past results, not advice."
+   ]
+  },
+  {
+   "id": "stockbee-rested",
+   "title": "Rested leg: a big 40-day move, a few quiet days, volume drying up",
+   "added": "2026-12-20",
+   "batch": "Stockbee momentum ranking",
+   "callout": "Top RS names after a **90%+ 40-day leg**, resting **3+ sessions**, with no one-day spike: **+3.27R per trade** (522) vs **+0.48R** for all of Top RS. With **volume drying up** during the rest: **+5.93R** (252). With **QQQ above its 200-day** too: **+6.47R** (228).",
+   "kpis": [
+    {
+     "label": "All Top RS",
+     "value": "+0.48R",
+     "sub": "6,332 trades"
+    },
+    {
+     "label": "Rested leg",
+     "value": "+3.27R",
+     "sub": "522 trades, 7 of 9 years"
+    },
+    {
+     "label": "+ volume dry-up",
+     "value": "+5.93R",
+     "sub": "252 trades"
+    },
+    {
+     "label": "+ QQQ > 200-day",
+     "value": "+6.47R",
+     "sub": "228 trades, ~27 a year"
+    }
+   ],
+   "paras": [
+    "Bonde's chart triage, turned into numbers: keep the stock that made a big first move and is now resting; throw out the vertical one-day spikes. **Rested leg** = at the prior close, the 40-day high is at least 1.9× the 40-day low, the 10-day high is 3+ sessions back, and no single day made 60%+ of the 40-day move. Same U&R entries, stops (≤ 1 ATR) and 50SMA exit as the sections above.",
+    "**Volume dry-up** (from Gemini's quant addendum): average volume of the last 5 sessions ≤ **0.8×** the average of the 15 before them, at the prior close. A rest on light volume, as in O'Neil's and Bonde's flags. It does its work only inside the rested leg.",
+    "**Most of these trades still lose about 1R** (81% with the dry-up and QQQ filter, median −1.04R). The average comes from a few big runs, as with every Top RS study here."
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Adding each condition (Top RS, R per trade)",
+    "labels": [
+     "All Top RS",
+     "90%+ leg",
+     "+ rested 3+ days",
+     "+ no one-day spike",
+     "+ volume dry-up",
+     "+ QQQ > 200-day"
+    ],
+    "values": [
+     0.48,
+     2.29,
+     2.77,
+     3.27,
+     5.93,
+     6.47
+    ],
+    "unit": "R"
+   },
+   "table": {
+    "cols": [
+     "Market (QQQ)",
+     "Rested leg",
+     "With dry-up"
+    ],
+    "rows": [
+     [
+      "Above its 200-day",
+      "+3.57 (477)",
+      "+6.47 (228)"
+     ],
+     [
+      "Below its 200-day",
+      "+0.04 (45)",
+      "+0.79 (24)"
+     ],
+     [
+      "Above its 50-day",
+      "+3.35 (413)",
+      "+5.71 (203)"
+     ],
+     [
+      "Below its 50-day",
+      "+2.93 (109)",
+      "+6.84 (49)"
+     ],
+     [
+      "Above its 21EMA",
+      "+3.66 (375)",
+      "+5.99 (192)"
+     ],
+     [
+      "Below its 21EMA",
+      "+2.26 (147)",
+      "+5.76 (60)"
+     ]
+    ],
+    "tone_cols": [
+     1,
+     2
+    ],
+    "caption": "R per trade (trades). Only the 200-day separates; 29 of the 45 trades below it are from 2022."
+   },
+   "examples": [
+    {
+     "ticker": "AXTI",
+     "date": "2025-11-21",
+     "r": "+188R",
+     "note": "U&R 21EMA · leg 2.97× · volume 0.68× · stop 0.39 ATR"
+    },
+    {
+     "ticker": "NIO",
+     "date": "2020-08-20",
+     "r": "+172R",
+     "note": "U&R 10EMA · leg 2.53× · volume 0.70× · stop 0.25 ATR"
+    },
+    {
+     "ticker": "RIOT",
+     "date": "2020-12-11",
+     "r": "+159R",
+     "note": "U&R prior low · leg 3.67× · volume 0.74× · stop 0.16 ATR"
+    },
+    {
+     "ticker": "HYMC",
+     "date": "2025-12-08",
+     "r": "+99R",
+     "note": "U&R 10EMA · leg 1.93× · volume 0.77× · stop 0.27 ATR"
+    },
+    {
+     "ticker": "RKLB",
+     "date": "2024-11-04",
+     "r": "+50R",
+     "note": "U&R 10EMA · leg 2.06× · volume 0.80× · stop 0.40 ATR"
+    }
+   ],
+   "notes": [
+    "**Tested blind, not just split in two:** the dry-up's cut-off was picked each year from the earlier years only (grid 0.5–1.2). It came out **0.8 every year from 2021 on** and made **+3.58R** (185 trades) vs **+1.69R** for the rested leg in 2021–26; the rested leg's other trades those years made **+0.08R**. The cut-off is a plateau (0.75–0.85 all work); the addendum's example of 0.7 is weak (+0.93R edge, one half negative).",
+    "**Other cuts besides first half vs second half:** odd vs even years +1.89 / +3.37R edge; leaving out any one year, still at least +1.63R; 7 of 8 years ahead; resampling months 2,000 times, ahead in 100%; random halves of the months, ahead in both halves 99% of the time.",
+    "**Where the R came from:** NIO, AXTI and RIOT give the largest share. Without them the dry-up still beats the rest of the rested leg, **+1.43R vs +0.77R**: smaller, same direction.",
+    "**By year (rested leg vs the rest of Top RS):** 2024 +0.66R vs +1.02R; 2025 +6.03R vs +0.94R; 2026 +0.61R vs −0.55R. 2021 (−0.47R) and 2023 (−1.22R) lost with or without the dry-up.",
+    "**Buying the next open** instead of the trigger close: +3.36R vs +3.27R (+6.12R vs +5.93R with the dry-up). Fills don't explain it.",
+    "**What did not hold up:** a \"neat flag\" score (worse than its mirror); rules found by searching 105 features (in-sample up to +14.9R, then **−0.43R and −0.23R** when each year's rule was found on earlier years only); close location (CLV), range contraction, up/down volume, ranking reads within the day's top 100 instead of fixed cut-offs, market breadth, and QQQ's shorter averages.",
+    "**My earlier 3-day ÷ 50-day dry-up** (+7.89R on 114) is a bigger number on fewer trades and failed more of the cuts above; the 5 ÷ 15 form is the one to trust.",
+    "Limits: today's member lists for the past (survivorship); every trigger counted (re-entries are trades); slippage 0.02 ATR per side. Notes: knowledge/rested-leg-robustness-2026-12.md and knowledge/rested-leg-features-2026-12.md (research PR #616). Research only: past results, not advice."
    ]
   }
  ]
