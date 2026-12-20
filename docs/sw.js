@@ -1,7 +1,7 @@
 // Bump CACHE on every release (see CLAUDE.md § Automation release-bump checklist):
 // prepend a releases.json entry + update its `current` + bump CACHE here — all three
 // together, so the new shell + releases.json aren't served from a stale cache.
-const CACHE = 'finviz-v206';
+const CACHE = 'finviz-v207';
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -53,16 +53,20 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   const root = '/finviz-groups-tracker/';
+  // The push's own target hash (exit alerts: '#positions'; SCAN-ALERTS: '#themes/leaders').
+  // Only a plain '#word/word' hash is used; anything else opens Positions as before.
+  const want = event.notification.data && event.notification.data.url;
+  const url = typeof want === 'string' && /^#[a-z]+(\/[a-z]+)?$/.test(want) ? want : '#positions';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clients => {
       for (const c of clients) {
         if (c.url.includes('/finviz-groups-tracker') && 'focus' in c) {
           c.focus();
-          c.postMessage({ type: 'OPEN_POSITIONS' });
+          c.postMessage(url === '#positions' ? { type: 'OPEN_POSITIONS' } : { type: 'OPEN_URL', url });
           return undefined;
         }
       }
-      return self.clients.openWindow(root + '#positions');
+      return self.clients.openWindow(root + url);
     })
   );
 });
