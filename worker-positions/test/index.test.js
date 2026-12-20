@@ -504,6 +504,25 @@ describe("WS5 §8b P1 — personal watchlist routes (issue #319)", () => {
     fetchSpy.mockRestore();
   });
 
+  it("WATCH-TIERS: POST with tier/note, PATCH tier, list shows meta; bad tier → 400", async () => {
+    const token = await mintToken(env, "owner");
+    const add = await handleRequest(
+      req("/watchlist", { method: "POST", token, body: { ticker: "amd", tier: "later", note: "extended" } }),
+      env
+    );
+    expect(add.status).toBe(201);
+    const { watch } = await add.json();
+    expect(watch.sessions_remaining).toBe(21);
+    const patch = await handleRequest(req(`/watchlist/${watch.id}`, { method: "PATCH", token, body: { tier: "focus" } }), env);
+    expect(patch.status).toBe(200);
+    const list = await handleRequest(req("/watchlist", { token }), env);
+    const row = (await list.json()).watchlist.find((w) => w.ticker === "AMD");
+    expect(row.meta).toMatchObject({ tier: "focus", note: "extended" });
+    expect(row.sessions_remaining).toBe(10);
+    const bad = await handleRequest(req(`/watchlist/${watch.id}`, { method: "PATCH", token, body: { tier: "today" } }), env);
+    expect(bad.status).toBe(400);
+  });
+
   it("POST /watchlist rejects an invalid payload with 400", async () => {
     const token = await mintToken(env, "owner");
     const res = await handleRequest(req("/watchlist", { method: "POST", token, body: { ticker: "1BAD" } }), env);

@@ -12,6 +12,12 @@ import {
   watchlistTickers,
   watchlistTickerRefs,
   tickWatchlist,
+  WATCH_TIERS,
+  WATCH_TIER_TTL,
+  WATCH_NOTE_MAX,
+  ttlForTier,
+  validateWatchMeta,
+  mergeAddMeta,
 } from "../src/watchlist.js";
 import { heldTickers } from "../src/quotes.js";
 import { makeD1 } from "./helpers/d1.js";
@@ -470,5 +476,123 @@ describe("heldTickers union with active watchlist", () => {
     db._seedWatchlist({ user_id: "owner", ticker: "ZOOM", status: "expired", expired_at: "2026-08-01T00:00:00Z" }); // excluded
     const t = await heldTickers(db);
     expect(t).toEqual(["AAPL", "NVDA"]);
+  });
+});
+
+// ── WATCH-TIERS (2026-12-20): Focus / Ready / Later sub-lists, note, added price ────────────────
+describe("WATCH-TIERS validation (PURE)", () => {
+  it("tiers are focus/ready/later; Later lives a month, the others keep the owner's 10", () => {
+    expect(WATCH_TIERS).toEqual(["focus", "ready", "later"]);
+    expect(WATCH_TIER_TTL.focus).toBe(WATCHLIST_TTL_SESSIONS);
+    expect(WATCH_TIER_TTL.ready).toBe(WATCHLIST_TTL_SESSIONS);
+    expect(WATCH_TIER_TTL.later).toBe(21);
+    expect(ttlForTier(null)).toBe(WATCHLIST_TTL_SESSIONS);
+    expect(ttlForTier("bogus")).toBe(WATCHLIST_TTL_SESSIONS);
+  });
+
+  it("validateWatchMeta returns only the keys sent", () => {
+    expect(validateWatchMeta({})).toEqual({ ok: true, value: {} });
+    expect(validateWatchMeta({ tier: "ready" }).value).toEqual({ tier: "ready" });
+    expect(validateWatchMeta({ tier: "" }).value).toEqual({ tier: null });
+    expect(validateWatchMeta({ note: "  base on base  " }).value).toEqual({ note: "base on base" });
+    expect(validateWatchMeta({ note: "   " }).value).toEqual({ note: null });
+  });
+
+  it("validateWatchMeta rejects a bad tier or note, ignores unknown keys", () => {
+    expect(validateWatchMeta({ tier: "today" }).ok).toBe(false);
+    expect(validateWatchMeta({ note: "x".repeat(WATCH_NOTE_MAX + 1) }).ok).toBe(false);
+    expect(validateWatchMeta({ note: 5 }).ok).toBe(false);
+    expect(validateWatchMeta({ added_price: 10 }).value).toEqual({});
+  });
+
+  it("validateAddPayload passes tier/note through, omits them when absent", () => {
+    const r = validateAddPayload({ ticker: "nvda", tier: "focus", note: "tight" });
+    expect(r.value).toEqual({ ticker: "NVDA", level_type: null, level_value: null, tier: "focus", note: "tight" });
+    expect(validateAddPayload({ ticker: "NVDA" }).value).toEqual({ ticker: "NVDA", level_type: null, level_value: null });
+    expect(validateAddPayload({ ticker: "NVDA", tier: "x" }).ok).toBe(false);
+  });
+
+  it("validatePatchPayload: tier/note alone is an edit that leaves the level alone", () => {
+    expect(validatePatchPayload({ tier: "later" })).toEqual({ ok: true, value: { tier: "later" } });
+    expect(validatePatchPayload({ note: null })).toEqual({ ok: true, value: { note: null } });
+    const both = validatePatchPayload({ level_type: "above", level_value: 10, tier: "ready" });
+    expect(both.value).toEqual({ level_type: "above", level_value: 10, tier: "ready" });
+    expect(validatePatchPayload({ added_price: 5 }).ok).toBe(false); // not an edit key
+  });
+
+  it("mergeAddMeta: active row keeps its meta; a new period resets tier and date but keeps the note", () => {
+    const active = { status: "active", meta: JSON.stringify({ tier: "ready", note: "n", added_date: "2026-12-01" }) };
+    expect(mergeAddMeta(active, {}, "2026-12-20")).toEqual({ tier: "ready", note: "n", added_date: "2026-12-01" });
+    expect(mergeAddMeta(active, { tier: "focus" }, "2026-12-20").tier).toBe("focus");
+    const old = { status: "expired", meta: JSON.stringify({ tier: "ready", note: "n", added_date: "2026-11-01" }) };
+    expect(mergeAddMeta(old, {}, "2026-12-20")).toEqual({ tier: null, note: "n", added_date: "2026-12-20" });
+    expect(mergeAddMeta(null, { tier: "focus" }, "2026-12-20")).toEqual({ tier: "focus", note: null, added_date: "2026-12-20" });
+  });
+});
+
+describe("WATCH-TIERS persistence", () => {
+  it("addWatch stores tier/note/added_date in meta and uses the tier's TTL", async () => {
+    const db = makeD1();
+    const row = await addWatch(db, { user_id: "owner", ticker: "AAPL", tier: "later", note: "too hot", now: new Date("2026-12-18T15:00:00Z") });
+    expect(row.sessions_remaining).toBe(21);
+    expect(JSON.parse(row.meta)).toEqual({ tier: "later", note: "too hot", added_date: "2026-12-18" });
+    const list = await listWatch(db, "owner");
+    expect(list[0].meta.tier).toBe("later");
+  });
+
+  it("re-adding an active name with no tier keeps its tier, note and added date", async () => {
+    const db = makeD1();
+    await addWatch(db, { user_id: "owner", ticker: "AAPL", tier: "ready", note: "n", now: new Date("2026-12-10T15:00:00Z") });
+    const again = await addWatch(db, { user_id: "owner", ticker: "AAPL", now: new Date("2026-12-18T15:00:00Z") });
+    expect(JSON.parse(again.meta)).toEqual({ tier: "ready", note: "n", added_date: "2026-12-10" });
+  });
+
+  it("re-adding a removed name starts a new period and clears removed_at", async () => {
+    const db = makeD1();
+    const first = await addWatch(db, { user_id: "owner", ticker: "AAPL", tier: "ready", now: new Date("2026-12-10T15:00:00Z") });
+    await patchWatch(db, { user_id: "owner", id: first.id, remove: true });
+    const again = await addWatch(db, { user_id: "owner", ticker: "AAPL", now: new Date("2026-12-18T15:00:00Z") });
+    expect(again.status).toBe("active");
+    expect(again.removed_at).toBeNull();
+    expect(JSON.parse(again.meta)).toMatchObject({ tier: null, added_date: "2026-12-18" });
+  });
+
+  it("PATCH tier moves the name, restarts the clock at the tier's TTL, keeps the level", async () => {
+    const db = makeD1();
+    const row = await addWatch(db, { user_id: "owner", ticker: "AAPL", level_type: "above", level_value: 200, tier: "focus" });
+    await db.prepare("UPDATE watchlist SET sessions_remaining = 3 WHERE id = ?").bind(row.id).run();
+    const res = await patchWatch(db, { user_id: "owner", id: row.id, tier: "later" });
+    expect(res.changed).toBe(true);
+    const after = db._watchlist()[0];
+    expect(after.sessions_remaining).toBe(21);
+    expect(after.level_type).toBe("above");
+    expect(after.level_value).toBe(200);
+    expect(JSON.parse(after.meta).tier).toBe("later");
+  });
+
+  it("PATCH same tier or a note does not touch the clock", async () => {
+    const db = makeD1();
+    const row = await addWatch(db, { user_id: "owner", ticker: "AAPL", tier: "ready" });
+    await db.prepare("UPDATE watchlist SET sessions_remaining = 4 WHERE id = ?").bind(row.id).run();
+    await patchWatch(db, { user_id: "owner", id: row.id, tier: "ready", note: "pullback to 21" });
+    const after = db._watchlist()[0];
+    expect(after.sessions_remaining).toBe(4);
+    expect(JSON.parse(after.meta)).toMatchObject({ tier: "ready", note: "pullback to 21" });
+  });
+
+  it("renew uses the row's tier TTL", async () => {
+    const db = makeD1();
+    const row = await addWatch(db, { user_id: "owner", ticker: "AAPL", tier: "later" });
+    await db.prepare("UPDATE watchlist SET sessions_remaining = 1 WHERE id = ?").bind(row.id).run();
+    await patchWatch(db, { user_id: "owner", id: row.id, renew: true });
+    expect(db._watchlist()[0].sessions_remaining).toBe(21);
+  });
+
+  it("tier PATCH is user-scoped", async () => {
+    const db = makeD1();
+    const row = await addWatch(db, { user_id: "owner", ticker: "AAPL" });
+    const res = await patchWatch(db, { user_id: "intruder", id: row.id, tier: "focus" });
+    expect(res.changed).toBe(false);
+    expect(JSON.parse(db._watchlist()[0].meta).tier).toBeNull();
   });
 });

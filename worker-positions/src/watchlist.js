@@ -31,6 +31,27 @@ export const WATCHLIST_TTL_SESSIONS = 10;
 // the row is gone for good.
 export const WATCHLIST_PURGE_DAYS = 14;
 
+// WATCH-TIERS (2026-12-20, owner ask): three sub-lists by time horizon, stored in the existing
+// `meta` JSON column (no migration). 'focus' = might go today, 'ready' = setting up, might take
+// this week, 'later' = admirable strength but extended / needs time, maybe this month. null =
+// not sorted yet. The PWA mirrors these ids and labels (WATCH_TIERS in docs/index.html).
+export const WATCH_TIERS = ["focus", "ready", "later"];
+
+// Mornings a watch entry starts/renews at, per tier. Focus and Ready keep the owner-set 10
+// (WATCHLIST_TTL_SESSIONS); Later is a month-scale list ("maybe this coming month"), so it gets
+// ~one trading month. Setting or changing a tier restarts the clock at that tier's value (a tier
+// move is a deliberate look at the name, same as Renew). Untiered entries use WATCHLIST_TTL_SESSIONS.
+export const WATCH_TIER_TTL = { focus: WATCHLIST_TTL_SESSIONS, ready: WATCHLIST_TTL_SESSIONS, later: 21 };
+
+// Longest "why I'm watching" note kept (characters, after trimming). Longer notes are rejected,
+// not cut, so the owner never loses text silently.
+export const WATCH_NOTE_MAX = 140;
+
+// PURE. TTL for a tier id (null/unknown → WATCHLIST_TTL_SESSIONS).
+export function ttlForTier(tier) {
+  return (tier && WATCH_TIER_TTL[tier]) || WATCHLIST_TTL_SESSIONS;
+}
+
 function isFiniteNumber(x) {
   return typeof x === "number" && Number.isFinite(x);
 }
@@ -62,21 +83,49 @@ function validateLevel(body) {
   return { ok: true, value: { level_type: rawType, level_value: null } };
 }
 
-// PURE. Validate + normalize a POST /watchlist body: { ticker, level_type?, level_value? }.
+// PURE. The optional meta fields (WATCH-TIERS): tier and note. Only keys PRESENT in the
+// body come back, so callers can tell "leave as is" (absent) from "clear" (null). Returns
+// { ok:true, value:{tier?, note?} } | { ok:false, error }.
+export function validateWatchMeta(body) {
+  const out = {};
+  if ("tier" in body) {
+    const t = body.tier;
+    if (t === null || t === "") out.tier = null;
+    else if (typeof t === "string" && WATCH_TIERS.includes(t)) out.tier = t;
+    else return { ok: false, error: `tier must be one of ${WATCH_TIERS.join("|")} or null` };
+  }
+  if ("note" in body) {
+    const n = body.note;
+    if (n === null) out.note = null;
+    else if (typeof n === "string") {
+      const t = n.trim();
+      if (t.length > WATCH_NOTE_MAX) return { ok: false, error: `note must be at most ${WATCH_NOTE_MAX} characters` };
+      out.note = t || null;
+    } else return { ok: false, error: "note must be a string or null" };
+  }
+  return { ok: true, value: out };
+}
+
+// PURE. Validate + normalize a POST /watchlist body: { ticker, level_type?, level_value?, tier?,
+// note? }. The meta keys appear in `value` only when the body set them.
 export function validateAddPayload(body) {
   if (!body || typeof body !== "object") return { ok: false, error: "body must be a JSON object" };
   const ticker = typeof body.ticker === "string" ? body.ticker.trim().toUpperCase() : null;
   if (!ticker || !TICKER_RE.test(ticker)) return { ok: false, error: "ticker invalid (expect 1–10 alnum, e.g. AAPL)" };
   const lv = validateLevel(body);
   if (!lv.ok) return lv;
-  return { ok: true, value: { ticker, ...lv.value } };
+  const mv = validateWatchMeta(body);
+  if (!mv.ok) return mv;
+  return { ok: true, value: { ticker, ...lv.value, ...mv.value } };
 }
 
 // PURE. Validate a PATCH /watchlist/:id body. Four shapes:
 //   { renew: true }                     -> { ok:true, value:{ renew:true } }
 //   { remove: true }                    -> { ok:true, value:{ remove:true } }  (soft-remove)
 //   { restore: true }                   -> { ok:true, value:{ restore:true } } (undo a soft-remove)
-//   { level_type?, level_value? }       -> { ok:true, value:{ level_type, level_value } } (edit)
+//   { level_type?, level_value?, tier?, note? } -> edit. Level keys present → { level_type,
+//     level_value } (both, as before); tier/note present → those keys too (WATCH-TIERS). An edit
+//     with only tier/note leaves the level alone.
 // An empty/no-op body (none of the above present) is rejected — the caller must say what it wants
 // changed. remove/restore mirror renew's shape exactly (a single boolean flag, no level payload) —
 // see patchWatch for what each actually does to the row.
@@ -86,10 +135,30 @@ export function validatePatchPayload(body) {
   if (body.remove === true) return { ok: true, value: { remove: true } };
   if (body.restore === true) return { ok: true, value: { restore: true } };
   const hasLevelKey = "level_type" in body || "level_value" in body;
-  if (!hasLevelKey) return { ok: false, error: "body must set renew/remove/restore:true or a level_type/level_value edit" };
+  const hasMetaKey = "tier" in body || "note" in body;
+  if (!hasLevelKey && !hasMetaKey) return { ok: false, error: "body must set renew/remove/restore:true or a level_type/level_value/tier/note edit" };
+  const mv = validateWatchMeta(body);
+  if (!mv.ok) return mv;
+  if (!hasLevelKey) return { ok: true, value: mv.value };
   const lv = validateLevel(body);
   if (!lv.ok) return lv;
-  return { ok: true, value: lv.value };
+  return { ok: true, value: { ...lv.value, ...mv.value } };
+}
+
+// PURE. The meta an add writes (WATCH-TIERS). `prev` = the existing row (or null), `fields` = the
+// validated meta keys from the body, `today` = ET date. An active row keeps its meta and takes
+// only the keys sent (re-adding a name you already watch must not reset when you added it). A new,
+// expired or removed row starts a new watch period: added_date = today (the PWA measures "since
+// added" from that day's close), tier = the one sent (else none); the note carries over unless one
+// is sent.
+export function mergeAddMeta(prev, fields, today) {
+  const old = prev ? safeParse(prev.meta) : {};
+  if (prev && prev.status === "active") {
+    return { ...old, added_date: old.added_date || today, ...fields };
+  }
+  const next = { ...old, added_date: today, tier: null, ...fields };
+  if (!("note" in fields)) next.note = old.note ?? null;
+  return next;
 }
 
 const WATCH_COLS = [
@@ -102,19 +171,30 @@ const WATCH_COLS = [
 // intended UX per the build brief (§ 4b): "add" doubles as "renew + edit" for a ticker already on
 // the list. created_at is set on insert only (ON CONFLICT's excluded.created_at is deliberately NOT
 // referenced, so the original creation time survives every renew). Returns the resulting row.
-export async function addWatch(db, { user_id, ticker, level_type, level_value, now = new Date() }) {
+//
+// WATCH-TIERS: meta (tier, note, added_date) is merged in JS (mergeAddMeta) from the
+// row read just before the upsert — one owner, so the read-then-write has no real race. The TTL
+// is the tier's (WATCH_TIER_TTL). An add that sends no tier on an active row keeps its tier.
+export async function addWatch(db, { user_id, ticker, level_type, level_value, now = new Date(), ...rest }) {
   const nowIso = isoUtc(now);
+  const fields = {};
+  for (const k of ["tier", "note"]) if (k in rest) fields[k] = rest[k];
+  const prev = await db
+    .prepare("SELECT status, meta FROM watchlist WHERE user_id = ? AND ticker = ?")
+    .bind(user_id, ticker)
+    .first();
+  const meta = mergeAddMeta(prev, fields, etDateStr(now));
   const row = {
     user_id,
     ticker,
     level_type: level_type ?? null,
     level_value: level_value ?? null,
-    sessions_remaining: WATCHLIST_TTL_SESSIONS,
+    sessions_remaining: ttlForTier(meta.tier),
     status: "active",
     created_at: nowIso,
     updated_at: nowIso,
     expired_at: null,
-    meta: "{}",
+    meta: JSON.stringify(meta),
   };
   const placeholders = WATCH_COLS.map(() => "?").join(", ");
   const sql =
@@ -122,7 +202,7 @@ export async function addWatch(db, { user_id, ticker, level_type, level_value, n
     `ON CONFLICT(user_id, ticker) DO UPDATE SET ` +
     `level_type=excluded.level_type, level_value=excluded.level_value, ` +
     `sessions_remaining=excluded.sessions_remaining, status=excluded.status, ` +
-    `expired_at=excluded.expired_at, updated_at=excluded.updated_at`;
+    `expired_at=excluded.expired_at, removed_at=NULL, updated_at=excluded.updated_at, meta=excluded.meta`;
   await db.prepare(sql).bind(...WATCH_COLS.map((c) => row[c])).run();
   return db
     .prepare("SELECT * FROM watchlist WHERE user_id = ? AND ticker = ?")
@@ -189,22 +269,49 @@ export async function listWatch(db, user_id) {
 // stops heldTickers()'s scrape union on the next held-feed run, still visible to the owner in a
 // collapsed "Recently removed" bin); restore undoes a remove back to 'active' with a fresh TTL
 // (same renew semantics — a restored ticker gets a full run, not the TTL it happened to have left
-// when removed); otherwise applies a level edit. Returns { changed:boolean } — false means not
-// found OR not owned by this user (indistinguishable on purpose, matching listPositions/deleteWatch's
+// when removed); otherwise applies an edit: level keys (when sent) and/or tier / note (WATCH-TIERS).
+// A tier change restarts the clock at that tier's TTL (WATCH_TIER_TTL) and makes the row active.
+// Renew/restore use the row's own tier TTL. Returns { changed:boolean } — false means not found OR
+// not owned by this user (indistinguishable on purpose, matching listPositions/deleteWatch's
 // tenant-scoping convention elsewhere in this worker).
-export async function patchWatch(db, { user_id, id, renew, remove, restore, level_type, level_value, now = new Date() }) {
+export async function patchWatch(db, { user_id, id, renew, remove, restore, now = new Date(), ...edit }) {
   const nowIso = isoUtc(now);
+  const cur = await db
+    .prepare("SELECT meta FROM watchlist WHERE user_id = ? AND id = ?")
+    .bind(user_id, id)
+    .first();
+  if (!cur) return { changed: false };
+  const meta = safeParse(cur.meta);
   let sql;
   let binds;
   if (renew || restore) {
     sql = `UPDATE watchlist SET sessions_remaining = ?, status = 'active', expired_at = NULL, removed_at = NULL, updated_at = ? WHERE user_id = ? AND id = ?`;
-    binds = [WATCHLIST_TTL_SESSIONS, nowIso, user_id, id];
+    binds = [ttlForTier(meta.tier), nowIso, user_id, id];
   } else if (remove) {
     sql = `UPDATE watchlist SET status = 'removed', removed_at = ?, updated_at = ? WHERE user_id = ? AND id = ?`;
     binds = [nowIso, nowIso, user_id, id];
   } else {
-    sql = `UPDATE watchlist SET level_type = ?, level_value = ?, updated_at = ? WHERE user_id = ? AND id = ?`;
-    binds = [level_type ?? null, level_value ?? null, nowIso, user_id, id];
+    const sets = ["updated_at = ?"];
+    binds = [nowIso];
+    if ("level_type" in edit || "level_value" in edit) {
+      sets.push("level_type = ?", "level_value = ?");
+      binds.push(edit.level_type ?? null, edit.level_value ?? null);
+    }
+    const next = { ...meta };
+    if ("note" in edit) next.note = edit.note;
+    if ("tier" in edit) {
+      next.tier = edit.tier;
+      if ((meta.tier ?? null) !== edit.tier) {
+        sets.push("sessions_remaining = ?", "status = 'active'", "expired_at = NULL", "removed_at = NULL");
+        binds.push(ttlForTier(edit.tier));
+      }
+    }
+    if ("note" in edit || "tier" in edit) {
+      sets.push("meta = ?");
+      binds.push(JSON.stringify(next));
+    }
+    sql = `UPDATE watchlist SET ${sets.join(", ")} WHERE user_id = ? AND id = ?`;
+    binds.push(user_id, id);
   }
   const res = await db.prepare(sql).bind(...binds).run();
   return { changed: (res.meta && res.meta.changes) > 0 };
