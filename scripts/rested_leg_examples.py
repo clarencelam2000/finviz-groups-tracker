@@ -6,7 +6,7 @@ high >= 1.9x the 40-day low, >= 3 sessions since the 10-day high, no single day 
 move. A setup = the label's days on one stock, a new setup once the label has been off > GAP sessions.
 
 For each setup: the first label day's close, the leg (40-day low and high and their dates), rest, the
-biggest day's share, the close 5 / 20 / 60 sessions later, the best high and worst low of the next 20
+biggest day's share, the 3-day / 50-day average volume, the close 5 / 20 / 60 sessions later, the best high and worst low of the next 20
 sessions, and the ledger's U&R trades taken while the label was on (from the triage trade table).
 Summary per year: the same 20-session change for every Top 20 RS name-day (control), and R/trade of
 labelled vs other Top 20 RS U&R trades.
@@ -43,6 +43,8 @@ def year_data(year: int, T: pd.DataFrame) -> tuple[dict, dict]:
     rs20 = g["Lf"]["rs20"]
     lab = (rs20 & (Fe["leg40"] >= 1.9) & (Fe["since_hi10"] >= 3) & ~(Fe["spike40"] >= 0.6)).fillna(False)
     idx = C.index
+    V = F["volume"]
+    vol3 = V.rolling(3).mean() / V.rolling(50).mean()   # the volume dry-up read (rested-leg features study)
     U = tri.uar(T)
     U = U[U["in_rs20"]]
     lr = tri.TUNED["big_leg"](U) & tri.TUNED["rested"](U) & ~tri.EVENT_GAP(U).fillna(False)
@@ -72,7 +74,7 @@ def year_data(year: int, T: pd.DataFrame) -> tuple[dict, dict]:
             eps.append({"sym": s, "start": str(d0.date()), "end": str(gd[-1].date()), "days": len(gd), "close": r(c0),
                         "leg_lo": r(L[s][lo_i]), "leg_lo_d": str(lo_i.date()), "leg_hi": r(H[s][hi_i]), "leg_hi_d": str(hi_i.date()),
                         "leg_pct": int(round((H[s][hi_i] / L[s][lo_i] - 1) * 100)), "rest": int(Fe["since_hi10"][s].iloc[i0]),
-                        "gap_share": r(Fe["spike40"][s].iloc[i0]), "f5": fwd(5), "f20": fwd(20), "f60": fwd(60),
+                        "gap_share": r(Fe["spike40"][s].iloc[i0]), "vol3": r(vol3[s].iloc[i0]), "f5": fwd(5), "f20": fwd(20), "f60": fwd(60),
                         "max20": r(mx), "min20": r(mn),
                         "trades": [{"date": str(x.date.date()), "setup": x.setup, "R": round(float(x.r_s50), 2), "hold": int(x.hold_s50),
                                     "stop_atr": round(float(x.stop_atr), 2), "stop_pct": round(float(x.stop_pct), 1)} for x in tr.itertuples()]})
