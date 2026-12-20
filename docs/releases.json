@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.20.9",
+  "current": "2026.12.20.10",
   "releases": [
     {
-      "version": "2026.12.20.9",
+      "version": "2026.12.20.10",
       "date": "2026-12-20",
       "title": "Exposure by theme, tape drag, easier taps",
       "tag": "feature",
@@ -11,7 +11,7 @@
         "Today: drag a finger across the market tape's day strip to scrub through the last 30 sessions; tap a day again to close it",
         "Every small link, ⓘ and ? button across the app now has a hit area of at least 24 px, so they're easier to tap",
         "Lookup: the RS line's benchmark is now one button per choice (SPY, sector ETF, group ETF), so you tap the one you want",
-        "Charts: steadier scrubbing, taller chart, RMVP and price labels in a strip right of the bars, and the scrubbed day's price shown there"
+        "Charts: steadier scrubbing, taller and wider chart, RMVP and last price at the right edge, high and low back on the left"
       ]
     },
     {
