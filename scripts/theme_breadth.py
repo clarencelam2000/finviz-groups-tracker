@@ -52,7 +52,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -72,10 +72,11 @@ MEMBERS_JSON = THEMES_DIR / "industry_members.json"
 THEME_MEMBERS_JSON = THEMES_DIR / "theme_members.json"
 RECENT_THEME_JSON = THEMES_DIR / "breadth_recent_theme.json"
 # THEME-HOME (2026-12-18): Finviz sub-theme member lists (268, all subsets of a parent theme),
-# used only to pick a widely shared stock's home themes (theme_baskets). Static snapshot of
-# knowledge/theme-breadth/finviz_themes_2026-12-10.json; refresh with
-# knowledge/theme-breadth/fetch_finviz_themes.py when Finviz reshuffles themes
-# (SPRINT THEME-HOME-REFRESH). A stock missing from it falls back to the old drop rule.
+# used only to pick a widely shared stock's home themes (theme_baskets). Seeded from
+# knowledge/theme-breadth/finviz_themes_2026-12-10.json; since THEME-HOME-REFRESH (2026-12-20)
+# the daily run refreshes it a slice at a time (refresh_subthemes: at most
+# SUBTHEME_REQUESTS_PER_RUN pages per run, oldest lists first, each list at most
+# SUBTHEME_MAX_AGE_DAYS old). A stock missing from it falls back to the old drop rule.
 THEME_SUBTHEMES_JSON = THEMES_DIR / "theme_subthemes.json"
 
 BREADTH_COLUMNS = ["date", "basket_type", "basket", "pct_above_10sma", "pct_above_21ema", "n"]
@@ -107,6 +108,20 @@ THEME_MAX_SHARED = 3
 THEME_HOME_N = 2
 # THEME_MAX_PAGES — pagination safety cap per theme (largest theme had 88 names = 5 pages).
 THEME_MAX_PAGES = 10
+# SUBTHEME_SCREENER_URL — Finviz screener, one sub-theme, every listed stock, largest first
+# (same shape as THEME_SCREENER_URL; the filter key is `subtheme_`).
+SUBTHEME_SCREENER_URL = "https://finviz.com/screener/stocks?v=111&f=subtheme_{value}&o=-marketcap&r={offset}"
+# SCREENER_FILTERS_URL — the plain screener page; every filter's options (theme, sub-theme,
+# industry) are embedded in it as JSON (knowledge/theme-breadth/fetch_finviz_themes.py).
+SCREENER_FILTERS_URL = "https://finviz.com/screener/stocks?v=111"
+# SUBTHEME_MAX_PAGES — pagination safety cap per sub-theme (largest had 18 names = 1 page, 2026-12).
+SUBTHEME_MAX_PAGES = 3
+# SUBTHEME_REQUESTS_PER_RUN — most sub-theme pages one daily run asks for (~268 lists of 1 page
+# each, so a full refresh takes 3 runs). Kept well under the ~300-requests/day level where
+# Finviz answered HTTP 429; the run also skips sub-themes when a member file refreshed.
+SUBTHEME_REQUESTS_PER_RUN = 90
+# SUBTHEME_MAX_AGE_DAYS — a sub-theme list older than this (calendar days) is due for a refresh.
+SUBTHEME_MAX_AGE_DAYS = 7
 # MEMBER_MIN_CAP_M — members must be worth at least this many $ millions ($1B). Owner-approved
 # basket rule 2026-12-10. Lower = more small, noisy names; higher = fewer industries reach MIN_NAMES.
 MEMBER_MIN_CAP_M = 1000
@@ -440,6 +455,81 @@ def fetch_theme_lists(get, delay_s=FINVIZ_DELAY_S, sleep=time.sleep) -> tuple[di
     return out, failed
 
 
+def subthemes_due(options: list[tuple[str, str]], current: dict | None, today: date,
+                  max_age_days=SUBTHEME_MAX_AGE_DAYS) -> list[tuple[str, str]]:
+    """PURE. The sub-theme options to refresh now: lists never fetched first, then the oldest,
+    skipping any refreshed within max_age_days. `current` = theme_subthemes.json (its `dates`
+    map, label → YYYY-MM-DD; a file without one counts every list as dated `fetched`)."""
+    current = current or {}
+    have = current.get("subthemes") or {}
+    dates = current.get("dates") or {}
+    base = current.get("fetched")
+    cutoff = (today - timedelta(days=max_age_days)).isoformat()
+    due = []
+    for value, label in options:
+        d = dates.get(label) or (base if label in have else None)
+        if d is None or d <= cutoff:
+            due.append(((d or ""), label, value))
+    due.sort()
+    return [(value, label) for _, label, value in due]
+
+
+def merge_subthemes(current: dict | None, fetched: dict[str, list[str]], options: list[tuple[str, str]],
+                    today: date, source: str) -> dict:
+    """PURE. The new theme_subthemes.json: the fetched lists replace their old ones (dated today),
+    lists not fetched this run keep their old content and date, and labels Finviz no longer
+    offers are dropped (only when `options` came back non-empty)."""
+    current = current or {}
+    old = dict(current.get("subthemes") or {})
+    dates = dict(current.get("dates") or {})
+    base = current.get("fetched")
+    for label in old:
+        dates.setdefault(label, base)
+    for label, tickers in fetched.items():
+        old[label] = list(tickers)
+        dates[label] = today.isoformat()
+    if options:
+        offered = {label for _, label in options}
+        old = {k: v for k, v in old.items() if k in offered}
+        dates = {k: v for k, v in dates.items() if k in offered}
+    known = [d for d in dates.values() if d]
+    return {"fetched": min(known) if known else today.isoformat(),
+            "note": "THEME-HOME: read by scripts/theme_breadth.theme_baskets to pick a widely shared "
+                    "stock's home themes. Refreshed a slice per daily run (refresh_subthemes); "
+                    "`dates` = when each list was fetched, `fetched` = the oldest.",
+            "source": source, "dates": dict(sorted(dates.items())),
+            "subthemes": dict(sorted(old.items()))}
+
+
+def fetch_subtheme_lists(get, todo: list[tuple[str, str]], budget=SUBTHEME_REQUESTS_PER_RUN,
+                         delay_s=FINVIZ_DELAY_S, sleep=time.sleep) -> tuple[dict, list[str]]:
+    """Fetch sub-theme lists in `todo` order until `budget` pages are spent. A list is kept only
+    when all its pages loaded. Returns ({label: [tickers]}, [failed labels])."""
+    out, failed, used = {}, [], 0
+    for value, label in todo:
+        if used >= budget:
+            break
+        tickers: list[str] = []
+        try:
+            for page_no in range(SUBTHEME_MAX_PAGES):
+                sleep(delay_s)
+                used += 1
+                rows = parse_screener_rows(get(SUBTHEME_SCREENER_URL.format(
+                    value=value, offset=1 + page_no * SCREENER_PAGE_SIZE)))
+                new = [r["ticker"] for r in rows if r["ticker"] not in tickers]
+                tickers += new
+                if len(rows) < SCREENER_PAGE_SIZE or not new or used >= budget:
+                    break
+        except Exception as e:  # noqa: BLE001
+            print(f"[warn] sub-theme {label}: {str(e).splitlines()[0]}")
+            failed.append(label)
+            if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
+                break
+            continue
+        out[label] = tickers
+    return out, failed
+
+
 # ── Prices (pure parsing) ───────────────────────────────────────────────────
 def _et_dates(timestamps) -> pd.DatetimeIndex:
     ts = pd.to_datetime(pd.Series(timestamps, dtype="int64"), unit="s", utc=True)
@@ -733,6 +823,36 @@ def refresh_theme_members(path: Path, today: date) -> dict | None:
     return members
 
 
+def refresh_subthemes(path: Path, today: date, budget=SUBTHEME_REQUESTS_PER_RUN) -> dict | None:
+    """Refresh the oldest due sub-theme lists (THEME-HOME-REFRESH). On a block or too many
+    failures keep the old file. Returns the dict in use."""
+    old = json.loads(path.read_text()) if path.exists() else None
+    fetcher = PageFetcher()
+    try:
+        options = parse_filter_options(fetcher.get(SCREENER_FILTERS_URL), "subtheme")
+        if not options:
+            print("::warning::theme_breadth: no sub-theme filter options found; keeping the old sub-theme file")
+            return old
+        todo = subthemes_due(options, old, today)
+        if not todo:
+            return old
+        fetched, failed = fetch_subtheme_lists(fetcher.get, todo, budget=max(0, budget - 1))
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::theme_breadth: sub-theme refresh failed ({e}); keeping the old sub-theme file")
+        return old
+    finally:
+        fetcher.close()
+    if len(failed) > FINVIZ_MAX_FAILED_INDUSTRIES:
+        print(f"::warning::theme_breadth: {len(failed)} sub-themes failed to load; keeping the old sub-theme file")
+        return old
+    new = merge_subthemes(old, fetched, options, today, SUBTHEME_SCREENER_URL.split("&r=")[0])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(new, indent=1) + "\n")
+    print(f"sub-themes: {len(fetched)} refreshed via {fetcher.mode}, {len(failed)} failed, "
+          f"{len(todo) - len(fetched) - len(failed)} still due, oldest list {new['fetched']}")
+    return new
+
+
 def _load_json(path: Path):
     return json.loads(path.read_text()) if path.exists() else None
 
@@ -770,10 +890,16 @@ def main(argv=None) -> int:
             {"fetched": theme_members.get("fetched"), "industries": theme_members.get("themes")}, now.date())
         # One member refresh per run at most (~160 industry + ~110 theme pages on one day drew
         # HTTP 429 from Finviz): if industries just refreshed, themes wait for the next run.
+        refreshed_themes = False
         if (args.refresh_members or (not fresh_enough and not refreshed_industries)) and not args.dry_run:
             theme_members = refresh_theme_members(THEME_MEMBERS_JSON, now.date())
+            refreshed_themes = True
             if written_today(theme_members, now.date()):
                 refreshed_types.add(BASKET_TYPE_THEME)
+        # THEME-HOME-REFRESH: a slice of the sub-theme lists, only on a run that fetched no
+        # member file (same one-refresh-per-run rule as above).
+        if not args.dry_run and not refreshed_industries and not refreshed_themes:
+            refresh_subthemes(THEME_SUBTHEMES_JSON, now.date())
         if theme_members and theme_members.get("themes"):
             baskets[BASKET_TYPE_THEME] = theme_baskets(theme_members["themes"], load_subthemes())
         else:
