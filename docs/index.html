@@ -189,6 +189,7 @@
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-market-state"></div>
+      <div id="today-rested"></div>
       <div id="today-radar-line"></div>
       <div id="today-leaders-line"></div>
       <div id="today-scans-line"></div>
@@ -1312,6 +1313,17 @@
     // `rsl_names` {high, lead}). "Before price" = RS line at a high while the close is not at its
     // own 52-week closing high. Leaders screen toggles, Picks chip, Today line and Lookup read it.
     const RS_LINE_MIN_SCHEMA = 5;
+    // MOM40 (STOCKBEE-MOMRANK, 2026-12-19): radar schema 7 adds each stock's close ÷ its 40-day
+    // simple average (name field `m40`, Stockbee's momentum ratio) and its rank among the names
+    // the Top RS bucket ranks (`m40r`: $15M+/day, within 20% of the 52-week closing high, above the
+    // 50-day; 1 = highest; null outside that set). Picks rows show "M40 #k" for
+    // k ≤ MOM40_CHIP_MAX_RANK (radar_waves.json `m40_ranks` or the full file, last radar close),
+    // Leaders → Stocks shows the rank, and both screens can filter on it. Display only, not a
+    // Focus input. Research: knowledge/stockbee-momentum-rank-2026-12.md (Lab tab).
+    //  - MOM40_MIN_SCHEMA: radar schema that added m40 / m40r.
+    //  - MOM40_CHIP_MAX_RANK: highest rank that gets a Picks chip.
+    const MOM40_MIN_SCHEMA = 7;
+    const MOM40_CHIP_MAX_RANK = 20;
 
     // Thresholds for the Rotation view (regime_short_long column).
     const REGIME_THRESHOLD = 0.15;   // |regime| > this → Emerging or Fading bucket (Momentum tab Rotation view only; vs Mkt uses rsQuadrant)
@@ -1628,6 +1640,12 @@
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
           detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its change since the view's start.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed = its 21EMA; shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch."] },
+        { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
+          oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
+          detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
+        { id: 'rested_leg', label: 'Rested leg', tabs: ['today', 'picks', 'lookup', 'morning'],
+          oneLiner: "A Top RS leader after a 90%+ 40-day run, paused 3+ sessions with no one-day spike. ◇ forming: tomorrow can trigger; ◆ triggered: dipped under a line, closed above.",
+          detail: ["Quiet = last 5 sessions' volume ≤ 0.8× the 15 before. Quiet rests with QQQ above its 200-day made +6.5R a trade over 228 backtest trades, but 4 in 5 lost ~1R and 2020/2025 made most of it.", "Trigger lines: prior low, 9/10/21EMA, 50-day. Tested entry: that close; stop: its low (≤ 1 ATR); exit: a close under the 50-day.", "↗ = a big leg still making highs, not a setup. Lab → Rested leg."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -3913,6 +3931,7 @@
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
+      renderTodayRested();
       renderTodayRadarLine();
       renderTodayLeadersLine();
       renderTodayScansLine();
@@ -6208,6 +6227,7 @@
       const out = { ...scr };
       const rr = { ...(scr.rr || {}) };
       if (!rsLineAvailable(data)) { out.rsl = false; out.rslp = false; delete rr.rsloff; }
+      if (!mom40Available(data)) delete rr.m40r;
       if (!((data && data.schema) >= SCREEN_LEVELS_MIN_SCHEMA)) {
         out.ext = {}; out.flags = [];
         delete rr.adr; delete rr.dh;
@@ -6235,6 +6255,11 @@
       return out;
     }
     // Pure: does this radar file carry the RS line (schema 5 field, and SPY loaded on that run)?
+    // MOM40: does this radar file carry the m40r field? (schema 7+; the field alone is checked so this
+    // stays self-contained for the Leaders screen code.)
+    function mom40Available(data) {
+      return !!data && (data.name_fields || []).includes('m40r');
+    }
     function rsLineAvailable(data) {
       return !!data && (data.schema || 0) >= RS_LINE_MIN_SCHEMA && (data.name_fields || []).includes('rsl')
         && !!(data.rules && data.rules.rs_line_bench);
@@ -6540,7 +6565,7 @@
           <details class="leader-more-screens mt-2 text-[11px] text-slate-400"${moreOpen ? ' open' : ''} ontoggle="window.__leaderMoreToggle(this.open)"><summary class="cursor-pointer text-sky-400 text-[0.7rem]">MA distance, ranges, lists, last bar${moreN ? ` (${moreN} on)` : ''}</summary>
             <div class="space-y-2 mt-1.5">
               ${screenExtRowsHtml(scr.ext, LEADERS_EXT_KEYS, '__setLeaderScreen', extNote)}
-              ${screenRangeRowsHtml(scr.rr, LEADERS_RANGE_KEYS, '__setLeaderScreen')}
+              ${screenRangeRowsHtml(scr.rr, LEADERS_RANGE_KEYS.filter(k => k !== 'm40r' || mom40Available(data) || (scr.rr && scr.rr.m40r)), '__setLeaderScreen')}
               ${screenListChipsHtml(scr.lists, '__setLeaderScreen', listCounts)}
               ${screenFlagChipsHtml(scr.flags, '__setLeaderScreen', flagCounts)}
               <div class="text-[10px] text-slate-500">Close basis: the radar's last close and its own levels (Yahoo prices), not today's price. Distance = (close − MA) ÷ 14-day ATR, or % from the MA. Luk lists: Leading = above the 50 and 150 EMA, Lagging = below both (Martin Luk). Last bar: 10 > 21 > 50 > 200 = 10 SMA above 21 EMA above 50 SMA above 200 SMA; inside day = high and low inside the prior day's; NR7 = narrowest high-low range of the last 7 sessions. Days since the high count from the 52-week closing high.</div>
@@ -6567,8 +6592,9 @@
           return chartFlipStockItem(sym, escapeHtml([...m.industry, ...m.theme].join(' · ')));
         }), 'Leaders');
         const shown = st.showAll ? passing : passing.slice(0, LEADERS_STOCKS_MAX);
+        const m40Col = mom40Available(data);
         body = `<div class="rounded-xl bg-slate-800 border border-slate-700 p-3">
-            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span><span class="flex-1">Industry · themes</span></div>
+            <div class="flex text-[10px] text-slate-500 uppercase tracking-wide gap-2 pb-1 border-b border-slate-700"><span class="w-14">Stock</span><span class="w-8 text-right">RS</span><span class="w-8 text-right">/8</span><span class="w-12 text-right">Off high</span>${m40Col ? '<span class="w-9 text-right" title="Rank of close ÷ 40-day average among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day">M40</span>' : ''}<span class="flex-1">Industry · themes</span></div>
             ${shown.map(({ sym, f }) => {
               const m = members[sym] || { industry: [], theme: [] };
               const grp = [...m.industry.map(g => `<button class="leader-grp text-left text-sky-300" data-kind="industry" data-name="${escapeHtml(g)}">${escapeHtml(g)}</button>`),
@@ -6580,6 +6606,7 @@
                   <span class="w-8 text-right text-xs text-emerald-300">${f.rs ?? '—'}</span>
                   <span class="w-8 text-right text-xs ${f.tt === 8 ? 'text-emerald-300' : 'text-slate-400'}">${f.tt ?? '—'}${f.tt === 8 && f.tts !== null && f.tts !== undefined && f.tts <= LEADERS_FRESH_SESSIONS ? `<span class="block text-[0.6rem] text-amber-300">${f.tts}d</span>` : ''}</span>
                   <span class="w-12 text-right text-xs text-slate-300">${off}</span>
+                  ${m40Col ? `<span class="leader-m40 w-9 text-right text-xs ${Number.isInteger(f.m40r) && f.m40r <= MOM40_CHIP_MAX_RANK ? 'text-violet-300' : 'text-slate-500'}">${Number.isInteger(f.m40r) ? '#' + f.m40r : '—'}</span>` : ''}
                   <span class="flex-1 min-w-0 text-[0.68rem] leading-snug">${grp || '<span class="text-slate-600">—</span>'}</span>
                 </div>`;
             }).join('')}
@@ -9876,6 +9903,7 @@
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rmvpSetupRowsHtml(entry.bars, row)}
+        ${chartId === 'pc-setup' ? restedCardHtml(symbol) : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">From Yahoo daily bars, so it can differ slightly from Finviz. Last bar may be today's, still trading.</div>`);
     }
@@ -10635,7 +10663,10 @@
       const m = priceChartView(bars, rng.n, opts.symbol);
       if (!m) return '';
       const rs = chartId && m.rs ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
-      const lv = (opts.levels || []).filter(l => l && Number.isFinite(l.p) && l.p > 0);
+      // RESTED-LEG: a live setup on this symbol adds its leg / rest boxes and, unless the caller
+      // passed its own levels (a position's entry and stop), the trigger / exit lines.
+      const rlItem = opts.symbol ? (restedItemFor(state.radarWaves, opts.symbol) || restedItemFor(state.radarData, opts.symbol)) : null;
+      const lv = (opts.levels && opts.levels.length ? opts.levels : restedChartLevels(rlItem)).filter(l => l && Number.isFinite(l.p) && l.p > 0);
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ovp = chartOverlayPrefs(), ov = chartOverlays(bars), N = (bars.c || []).length;
       const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...lv.map(l => l.p)), Math.max(m.hi, ...lv.map(l => l.p))) : { piv: [], lo: Math.min(m.lo, ...lv.map(l => l.p)), hi: Math.max(m.hi, ...lv.map(l => l.p)) };
@@ -10644,6 +10675,7 @@
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
       let candles = '', vols = '';
+      const rlo = restedOverlay(rlItem, m.d), _rlRestFrom = rlo ? rlo.restFrom : null;
       for (let i = 0; i < m.n; i++) {
         const up = m.c[i] >= m.o[i];
         const cls = up ? 'text-emerald-400' : 'text-red-400';
@@ -10652,7 +10684,8 @@
         candles += `<g class="${cls}"><line x1="${x}" x2="${x}" y1="${y(m.h[i])}" y2="${y(m.l[i])}" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>`
           + `<rect x="${x - bw / 2}" y="${top.toFixed(2)}" width="${bw}" height="${bh.toFixed(2)}" fill="currentColor"${up ? ' fill-opacity="0.85"' : ''}/></g>`;
         const vh = m.v[i] / m.vmax * 18;
-        if (vh > 0) vols += `<rect x="${x - bw / 2}" y="${(20 - vh).toFixed(2)}" width="${bw}" height="${vh.toFixed(2)}" fill="currentColor" class="${up ? 'text-emerald-500/40' : 'text-red-500/40'}"/>`;
+        const inRest = _rlRestFrom !== null && i >= _rlRestFrom;
+        if (vh > 0) vols += `<rect x="${x - bw / 2}" y="${(20 - vh).toFixed(2)}" width="${bw}" height="${vh.toFixed(2)}" fill="currentColor" class="${inRest ? 'pc-rested-vol text-sky-400/70' : up ? 'text-emerald-500/40' : 'text-red-500/40'}"/>`;
       }
       const line = (arr, cls) => {
         const pts = [];
@@ -10672,6 +10705,10 @@
         const yt = +y(g.yTop), yb = +y(g.yBot);
         return `<rect class="pc-gap ${GAP_CLS[g.role]}" data-role="${g.role}" data-dir="${g.dir}" x="${g.x0 * 10}" y="${yt.toFixed(2)}" width="${(m.n - g.x0) * 10}" height="${Math.max(0.6, yb - yt).toFixed(2)}" fill="currentColor" fill-opacity="${g.role === 'untested' ? 0.12 : 0.2}"${g.forming ? ' stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"' : ''}/>`;
       }).join('');
+      const rlSvg = !rlo ? '' : `<rect class="pc-rested-leg text-emerald-400" x="${rlo.legFrom * 10}" y="${y(rlo.hi)}" width="${Math.max(10, (rlo.legTo - rlo.legFrom + 1) * 10)}" height="${Math.max(0.6, +y(rlo.lo) - +y(rlo.hi)).toFixed(2)}" fill="currentColor" fill-opacity="0.07" stroke="currentColor" stroke-opacity="0.35" stroke-width="1" vector-effect="non-scaling-stroke"/>`
+        + (rlo.restFrom === null ? '' : `<rect class="pc-rested-rest text-slate-300" x="${rlo.restFrom * 10}" y="0" width="${(m.n - rlo.restFrom) * 10}" height="${H}" fill="currentColor" fill-opacity="0.08"/>`);
+      const rlTags = !rlo ? '' : `<span class="pc-rested-tag absolute text-[0.55rem] px-1 rounded bg-emerald-900/80 text-emerald-200 pointer-events-none" style="left:${(rlo.legFrom / m.n * 100).toFixed(1)}%;top:calc(${(+y(rlo.hi) / H * 100).toFixed(1)}% + 2px)">+${rlo.pct}% · ${rlo.days}d leg</span>`
+        + (rlo.restFrom === null ? '' : `<span class="pc-rested-tag absolute text-[0.55rem] px-1 rounded bg-slate-900/80 text-slate-200 pointer-events-none" style="left:${(rlo.restFrom / m.n * 100).toFixed(1)}%;bottom:2px">rest ${rlo.rest}d${rlo.vdu == null ? '' : ` · vol ${rlo.vdu.toFixed(2)}×`}</span>`);
       const lvLines = lv.map(l => `<line x1="0" x2="${W}" y1="${y(l.p)}" y2="${y(l.p)}" class="${l.cls || 'text-slate-300'}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`).join('');
       const pivSvg = piv.map((L, j) => {
         const a = Math.max(L.runStart - m.from, 0), b = (L.freeze === null ? N - 1 : L.freeze) - m.from;
@@ -10715,9 +10752,9 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full block" style="height:${PC_PLOT_PX}px" aria-label="Daily price chart">
-                ${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
+                ${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
               </svg>
-${axisLeft}${lvTags}${pivTags}${tagMarks}
+${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
@@ -12464,9 +12501,10 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
       vr:     { label: 'Volume vs 50-day avg', unit: '×', get: n => n.vr },
       adr:    { label: 'ADR (20-day)', unit: '%', get: n => n.adr },
       dh:     { label: 'Sessions since 52w closing high', unit: 'd', get: n => n.dh },
+      m40r:   { label: 'Close ÷ 40-day avg, rank', unit: '#', get: n => n.m40r },
     };
-    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh'];
-    const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr', 'dh'];
+    const PICK_RANGE_KEYS = ['rs', 'tt', 'tts', 'rsloff', 'r3', 'r10', 'vr', 'dh', 'm40r'];
+    const LEADERS_RANGE_KEYS = ['rsloff', 'r3', 'r10', 'vr', 'adr', 'dh', 'm40r'];
     const SCREEN_LISTS = { L: 'Leading', M: 'Mediocre', G: 'Lagging' };
     const SCREEN_FLAGS = { stk: '10 > 21 > 50 > 200', ins: 'Inside day', nr7: 'NR7' };
     // Saved scans (SCREEN-SCANS): named Leaders screens kept on this device. Each remembers the
@@ -12576,6 +12614,8 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
       return 99;
     }
     // Pure: every radar range with a bound passes for name row n (missing value fails).
+    // Pure: the ranges without one key (a saved filter an older radar file can't answer is ignored, not cleared).
+    function screenRangesWithout(rr, key) { const o = { ...(rr || {}) }; delete o[key]; return o; }
     function screenRangePass(rr, n) {
       for (const k of Object.keys(rr || {})) {
         const e = rr[k], def = SCREEN_RANGES[k];
@@ -12859,7 +12899,7 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
       }
       if (screenRangeCount(f.rr) || f.lists.length || f.flags.length) {
         const n = pickRadarName(r.Ticker || r.ticker);
-        if (!n || !screenRangePass(f.rr, n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
+        if (!n || !screenRangePass(state.radarData && (state.radarData.name_fields || []).includes('m40r') ? f.rr : screenRangesWithout(f.rr, 'm40r'), n) || !screenListPass(f.lists, n) || !screenFlagPass(f.flags, n)) return false;
       }
       if (f.minFocus != null) {
         if (focusScore == null || isNaN(focusScore) || focusScore * 100 < f.minFocus) return false;
@@ -13048,7 +13088,7 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
           </div>
           ${screenExtRowsHtml(f.ext, PICK_EXT_KEYS, '__setPickScreen', PICK_RADAR_MAS.some(k => f.ext[k]) ? radarNote : '')}
           <div class="pf-radar space-y-1"><div class="text-slate-400">Radar <span class="text-slate-500">(last close, $1B+ group members)</span></div>
-            ${screenRangeRowsHtml(f.rr, PICK_RANGE_KEYS, '__setPickScreen')}
+            ${screenRangeRowsHtml(f.rr, PICK_RANGE_KEYS.filter(k => k !== 'm40r' || mom40Available(state.radarData) || (f.rr && f.rr.m40r)), '__setPickScreen')}
             ${screenListChipsHtml(f.lists, '__setPickScreen', cnt._list)}
             ${screenFlagChipsHtml(f.flags, '__setPickScreen', cnt._flag)}
             ${radarNote && (screenRangeCount(f.rr) || f.lists.length || f.flags.length) ? `<div class="text-[10px] text-amber-300/80">${radarNote}</div>` : ''}</div>
@@ -13968,6 +14008,7 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
               ${window.__buildRiskBasisContent(rowData, cardBasis)}
             </div>
             ${volSetupSectionHtml(r)}
+            ${restedCardHtml(ticker)}
             ${topRsChecklistBlockHtml(r)}
             ${scoreDebug}
             ${arielBreakdown}
@@ -13985,7 +14026,7 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -14313,6 +14354,267 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
         _pickRsl = { ref: data, map };
       }
       return _pickRsl.map[String(ticker).toUpperCase().replace(/\./g, '-')] || null;
+    }
+    // MOM40: ticker → its m40r rank (1 = highest close ÷ 40-day average among the Top RS
+    // pre-filter) from the full radar row when loaded, else radar_waves.json `m40_ranks` (ranks
+    // 1..50 only). null when unranked, not a radar member or the file predates schema 7.
+    let _pickMom40 = { ref: null, map: null };
+    function pickMom40Rank(ticker) {
+      const data = templateRadarData();
+      if (!data || !(data.schema >= MOM40_MIN_SCHEMA) || !ticker) return null;
+      const key = String(ticker).toUpperCase().replace(/\./g, '-');
+      if (data.names && (data.name_fields || []).includes('m40r')) {
+        const n = radarName(data, key);
+        return n && Number.isInteger(n.m40r) ? n.m40r : null;
+      }
+      if (_pickMom40.ref !== data) _pickMom40 = { ref: data, map: data.m40_ranks || {} };
+      const r = _pickMom40.map[key];
+      return Number.isInteger(r) ? r : null;
+    }
+    // ── RESTED-LEG (owner ask 2026-12-20) ─────────────────────────────────────────────────────
+    // The rested-leg setup, read each evening by scripts/theme_radar.py (radar schema 8, `rested`
+    // in radar_waves.json): a Top RS stock after a 90%+ 40-day leg, paused 3+ sessions, no one-day
+    // spike. States: running (leg, not paused yet: not a setup), forming (the next session can
+    // trigger), triggered (today was an undercut-and-reclaim: the tested entry). "Quiet" = volume
+    // of the last 5 sessions <= 0.8× the 15 before. The owner relaxed the facts-only rule for this
+    // setup (2026-12-20): the card says what the backtest found, in plain words; never position size.
+    // Numbers: knowledge/rested-leg-robustness-2026-12.md (research PR #616), ledger rows 111/122/126,
+    // knowledge/rested_leg/outcomes_out.txt. Update RESTED_HISTORY when the study is rerun.
+    const RESTED_MIN_SCHEMA = 8;
+    const RESTED_LINE_LABEL = { pdl: 'prior low', e9: '9EMA', e10: '10EMA', e21: '21EMA', s50: '50-day' };
+    const RESTED_HISTORY = {
+      quiet: { n: 228, r: 6.47, lostShare: '4 in 5', won: '1 in 5', big: '1 in 9', holdWeeks: 10, holdSessions: 52,
+        otherYearsR: 0.56, otherYearsN: 125, losingYears: '2018, 2021, 2023', yearsWithTrades: 8, longestLosingRun: 48,
+        top: 'AXTI +188R, NIO +172R, RIOT +159R',
+        years: [[2018, -0.33, 4], [2019, 1.03, 7], [2020, 15.37, 54], [2021, -0.38, 37], [2022, null, 0], [2023, -1.19, 17], [2024, 0.97, 37], [2025, 11.77, 49], [2026, 2.71, 23]] },
+      heavy: { n: 270, r: 0.78, rNoTop5: -0.1, big: '1 in 24' },
+      off: { n: 45, r: 0.04 },
+      list: { n: 6332, r: 0.48 },
+    };
+    // Pure: the `rested` block of a radar file (waves or full), or null below schema 8.
+    function restedData(data) {
+      return data && data.schema >= RESTED_MIN_SCHEMA && data.rested && data.rested.items ? data.rested : null;
+    }
+    function restedRadar() { return restedData(state.radarWaves) || restedData(state.radarData); }
+    // The QQQ read lives in market_state.json, which some tabs load late or not at all: load it once
+    // when a rested chip or card is drawn without it, then redraw the tab (finding 3 of the PR review).
+    let _restedMsAsked = false;
+    function restedEnsureMarket() {
+      if (state.marketState !== null || _restedMsAsked || typeof loadMarketState !== 'function') return;
+      _restedMsAsked = true;
+      loadMarketState().then(() => {
+        if (!state.marketState) return;
+        try {
+          if (state.tab === 'picks') renderPicks();
+          else if (state.tab === 'morning') renderMorning();
+          else if (state.tab === 'positions') renderPositions();
+          else if (state.tab === 'today') renderTodayRested();
+          else if (state.tab === 'lookup' && state.lookup && state.lookup.data) {
+            const el = document.getElementById('lookup-setup');
+            if (el) el.outerHTML = stockSetupHtml(state.lookup.data.symbol);
+          }
+        } catch (_) { /* a redraw failing must not break the tab */ }
+      });
+    }
+    // Pure: ticker → item (BRK.B → BRK-B, case-insensitive), or null.
+    function restedItemFor(data, ticker) {
+      const rd = restedData(data);
+      if (!rd || !ticker) return null;
+      const k = String(ticker).toUpperCase().replace(/\./g, '-');
+      return rd.items[k] || null;
+    }
+    // Pure: QQQ above its 200-day from market_state.json → true / false / null (unknown).
+    function restedQqqOn(ms) {
+      const q = ms && ms.indices && ms.indices.QQQ;
+      return q && typeof q.above_sma200 === 'boolean' ? q.above_sma200 : null;
+    }
+    function _rlPx(x) { return x == null ? '—' : '$' + (x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toPrecision(3)); }
+    function _rlDay(d) { if (!d) return ''; const [, m, dd] = d.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd); }
+    // Pure: item + market → {key, glyph, label, cls, tone} for the chip and the card header.
+    function restedState(it, qqqOn) {
+      if (!it) return null;
+      const off = qqqOn === false;
+      if (it.st === 'running') return { key: 'running', glyph: '↗', label: 'Big leg, still running', cls: 'bg-slate-800 border-slate-600 text-slate-300' };
+      if (it.vdu == null) {
+        const g = it.st === 'triggered' ? '◆' : '◇';
+        return { key: it.st + '_unknown', glyph: g, label: (it.st === 'triggered' ? 'Rested leg · triggered' : 'Rested leg') + ' · volume unknown' + (off ? ' · QQQ < 200-day' : ''), cls: 'bg-slate-800 border-slate-500 text-slate-300' };
+      }
+      const quiet = !!it.quiet;
+      const label = it.st === 'triggered' ? (quiet ? 'Rested leg · triggered' : 'Rested leg · triggered, volume heavy')
+        : (quiet ? 'Rested leg · quiet' : 'Rested leg · volume heavy');
+      const glyph = it.st === 'triggered' ? '◆' : '◇';
+      let cls = quiet ? (it.st === 'triggered' ? 'bg-emerald-900/60 border-emerald-500 text-emerald-200' : 'bg-slate-800 border-emerald-600/70 text-emerald-200')
+        : 'bg-slate-800 border-amber-600/50 text-amber-200/90';
+      if (off) cls = 'bg-slate-800 border-slate-600 text-slate-400';
+      return { key: it.st + (quiet ? '_quiet' : '_heavy') + (off ? '_off' : ''), glyph, label: label + (off ? ' · QQQ < 200-day' : ''), cls };
+    }
+    // Pure: the levels a trigger dips under and closes back above (forming), nearest first.
+    function restedLevels(it) {
+      if (!it || !it.lines) return [];
+      return Object.entries(it.lines).filter(([, p]) => Number.isFinite(p)).sort((a, b) => b[1] - a[1])
+        .map(([k, p]) => ({ k, p, label: RESTED_LINE_LABEL[k] || k }));
+    }
+    // Pure: one plain sentence on what the chart shows.
+    function restedStory(it) {
+      if (!it) return '';
+      const pct = Math.round((it.leg - 1) * 100);
+      // The leg is the 40-session high ÷ low whichever came first (the study's rule); say so when the high came first.
+      const leg = it.ld > 0 ? `ran <b>+${pct}%</b> in ${it.ld} session${it.ld === 1 ? '' : 's'} (${_rlDay(it.lo && it.lo[0])} to ${_rlDay(it.hi && it.hi[0])})`
+        : `has a 40-session high <b>${pct}%</b> above its 40-session low (high ${_rlDay(it.hi && it.hi[0])}, low ${_rlDay(it.lo && it.lo[0])})`;
+      if (it.st === 'running') return `A Top RS leader that ${leg} and is still making new highs: its last 10-day high was ${it.rest === 0 ? 'today' : it.rest + ' session' + (it.rest === 1 ? '' : 's') + ' ago'}. It becomes a rested leg after ${3} sessions without a new high.`;
+      const vol = it.vdu == null ? ' (no volume read for the last sessions)' : it.quiet ? `, on <b>quiet volume</b> (${it.vdu.toFixed(2)}× the 3 weeks before)` : `, but <b>volume is still heavy</b> (${it.vdu.toFixed(2)}× the 3 weeks before; quiet is 0.8× or less)`;
+      return `A Top RS leader that ${leg}, then paused <b>${it.rest} session${it.rest === 1 ? '' : 's'}</b>, ${Math.abs(it.off).toFixed(1)}% off its high${vol}.`;
+    }
+    // Pure: "what to look for" lines.
+    function restedLookFor(it, date) {
+      if (!it || it.st === 'running') return [];
+      if (it.st === 'triggered') {
+        const lines = (it.hit || []).map(k => RESTED_LINE_LABEL[k] || k).join(' / ');
+        return [`<b>Triggered at the ${date ? _rlDay(date) + ' ' : ''}close ${_rlPx(it.c)}</b>: dipped under the ${escapeHtml(lines)} and closed back above it. That close was the tested entry; buying the next open instead tested about the same (+3.4R vs +3.3R a trade).`,
+          `Tested stop: that day's low <b>${_rlPx(it.stop)}</b> (${it.sa != null ? it.sa.toFixed(2) + ' ATR' : ''} below the close).`,
+          `Tested exit: a close below the 50-day (${_rlPx(it.s50)} at that close). No target, no trailing stop.`];
+      }
+      const lv = restedLevels(it);
+      const lvTxt = lv.length ? lv.map(l => `${l.label} <b>${_rlPx(l.p)}</b>`).join(' · ') : 'none under the close';
+      return [`<b>Wait for the trigger:</b> a day that dips under one of these lines and closes back above it: ${lvTxt}.`,
+        `The tested entry is that day's close; the stop that day's low, only when it is within 1 ATR (≈ ${_rlPx(it.atr)}) of the close.`,
+        `Tested exit: a close below the 50-day (${_rlPx(it.s50)} today). It stops being a setup on a new 10-day high, a close under the 50-day, or leaving the top 20 by RS.`];
+    }
+    // The chip on Picks rows, Morning and Watch cards. '' without a setup.
+    function restedChipHtml(ticker) {
+      const it = restedItemFor(state.radarWaves, ticker) || restedItemFor(state.radarData, ticker);
+      if (it) restedEnsureMarket();
+      const s = restedState(it, restedQqqOn(state.marketState));
+      if (!s) return '';
+      return `<span class="pick-rested-chip inline-flex items-center gap-1 text-[0.6rem] leading-none px-2 py-1 rounded-full border font-semibold ml-1 ${s.cls}" data-state="${s.key}" title="${escapeHtml(s.label)} (radar, last close). Tap the row for what to look for.">${s.glyph} ${escapeHtml(s.label)}</span>`;
+    }
+    // Pure: the 20-dot outcome strip (4 in 5 lost ~1R, 2 of 20 ran 10R+).
+    function restedDotsHtml() {
+      const dots = [];
+      for (let i = 0; i < 20; i++) dots.push(i < 16 ? '<span class="w-2 h-2 rounded-full bg-slate-600"></span>' : i < 18 ? '<span class="w-2 h-2 rounded-full bg-emerald-600"></span>' : '<span class="w-2 h-2 rounded-full bg-emerald-300 ring-1 ring-emerald-200"></span>');
+      return `<span class="rested-dots inline-flex gap-0.5 align-middle" aria-label="Out of 20 setups: 16 lost about 1R, 2 won, 2 ran 10R or more">${dots.join('')}</span>`;
+    }
+    // Pure: per-year bars of the quiet setup.
+    function restedYearsHtml() {
+      const ys = RESTED_HISTORY.quiet.years;
+      return `<div class="rested-years flex items-end gap-1 mt-1">${ys.map(([y, r, n]) => {
+        const h = r === null ? 2 : Math.max(3, Math.min(28, Math.abs(r) * 2.2));
+        const cls = r === null ? 'bg-slate-700' : r >= 0 ? 'bg-emerald-500/80' : 'bg-rose-500/80';
+        return `<div class="flex flex-col items-center gap-0.5" title="${y}: ${n} trades${r === null ? '' : `, ${r > 0 ? '+' : ''}${r.toFixed(2)}R a trade`}"><div class="${cls} w-3 rounded-sm" style="height:${h}px"></div><span class="text-[0.5rem] text-slate-500">${String(y).slice(2)}</span></div>`;
+      }).join('')}</div>`;
+    }
+    // Pure: the history block for an item's state (honest payoff shape, never the average alone).
+    function restedHistoryHtml(it, qqqOn) {
+      const H = RESTED_HISTORY, q = H.quiet;
+      if (!it || it.st === 'running') return `<div class="text-slate-400">Not a setup yet: the backtest only bought after 3+ sessions without a new 10-day high.</div>`;
+      if (it.vdu == null) return `<div class="rested-hist-unknown text-slate-300">This one's volume read is missing, and quiet volume is what separated the winners. All rested legs: <b>+3.27R a trade</b> over 522 trades; quiet volume +5.93R, heavy +${H.heavy.r.toFixed(2)}R.</div>`;
+      if (qqqOn === false) return `<div class="rested-hist-off text-slate-300">With QQQ below its 200-day, rested legs made <b>+${H.off.r.toFixed(2)}R a trade</b> over ${H.off.n} trades (mostly 2022): about nothing. With QQQ above it: +3.57R.</div>`;
+      if (it.quiet && qqqOn === null) return `<div class="rested-hist-nomkt text-slate-300">Market state not loaded yet. Quiet rests in any market: <b>+5.93R a trade</b> over 252 trades, typical trade −1R, 4 in 5 lost about 1R. With QQQ below its 200-day the rested leg made about nothing (+${H.off.r.toFixed(2)}R).</div>`;
+      if (!it.quiet) return `<div class="rested-hist-heavy text-slate-300">Rested legs with heavy volume: <b>+${H.heavy.r.toFixed(2)}R a trade</b> over ${H.heavy.n} trades, close to the whole Top RS list (+${H.list.r.toFixed(2)}R). Without their 5 best trades: ${H.heavy.rNoTop5.toFixed(1)}R. ${H.heavy.big} ran to 10R+. Quiet volume is what separated the winners.</div>`;
+      return `<div class="rested-hist space-y-1 text-slate-300">
+          <div>${restedDotsHtml()} <span class="ml-1">Seen <b>${q.n} times</b> since 2018 (about 2 a month)</span></div>
+          <div><b>${q.lostShare}</b> lost about 1R, most within 2 days. <b>${q.big}</b> ran to 10R or more and was held about ${q.holdWeeks} weeks.</div>
+          <div class="flex flex-wrap gap-x-3"><span><b class="text-emerald-300">+${q.r.toFixed(1)}R</b> average</span><span><b>−1R</b> typical trade</span><span>vs <b>+${H.list.r.toFixed(2)}R</b> for all Top RS</span></div>
+          <div>Without the best 10% of trades the rest averaged <b>−0.64R</b>; the biggest were ${escapeHtml(q.top)}.</div>
+          <div>Lumpy: 2020 and 2025 made most of it; other years about <b>+${q.otherYearsR.toFixed(1)}R a trade</b>. ${q.losingYears.split(',').length} of ${q.yearsWithTrades} years lost money. Longest losing run: ${q.longestLosingRun}.</div>
+          ${restedYearsHtml()}
+        </div>`;
+    }
+    // The card: Picks expanded row and Lookup. '' without a setup.
+    function restedCardHtml(ticker) {
+      const it = restedItemFor(state.radarWaves, ticker) || restedItemFor(state.radarData, ticker);
+      if (it) restedEnsureMarket();
+      const qOn = restedQqqOn(state.marketState);
+      const s = restedState(it, qOn);
+      if (!s) return '';
+      const rd = restedRadar();
+      const look = restedLookFor(it, rd && rd.date).map(t => `<div class="flex gap-1.5"><span class="text-slate-500">›</span><span>${t}</span></div>`).join('');
+      const chk = (ok, txt) => `<div class="flex gap-1.5 ${ok ? 'text-slate-300' : 'text-slate-500'}"><span class="w-3 text-center">${ok ? '✓' : '✗'}</span><span>${txt}</span></div>`;
+      const ladder = it.st === 'running' ? '' : [
+        chk(true, `Big leg: +${Math.round((it.leg - 1) * 100)}% in ${it.ld} sessions <span class="text-slate-500">(needs +90%)</span>`),
+        chk(true, `Paused: ${it.rest} sessions since the 10-day high <span class="text-slate-500">(needs 3+)</span>`),
+        chk(true, `No one-day spike: ${it.spk == null ? 'the move is small' : `biggest day was ${Math.round(it.spk * 100)}% of the move`} <span class="text-slate-500">(under 60%)</span>`),
+        chk(!!it.quiet, `Quiet volume: ${it.vdu == null ? 'unknown' : it.vdu.toFixed(2) + '× the 3 weeks before'} <span class="text-slate-500">(0.8× or less)</span>`),
+        qOn === null ? '' : chk(qOn, `Market: QQQ ${qOn ? 'above' : 'below'} its 200-day`),
+      ].join('');
+      const badge = it.st === 'triggered' ? `Triggered ${rd ? _rlDay(rd.date) : ''}` : it.st === 'forming' ? `Forming · paused ${it.rest}d` : 'Not a setup yet';
+      return `<div class="rested-card mt-2 pt-2 border-t border-slate-700/50" data-state="${s.key}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-semibold ${it.quiet && qOn !== false ? 'text-emerald-300' : 'text-slate-200'}">${s.glyph} ${escapeHtml(it.st === 'running' ? 'Big leg, still running' : 'Rested leg')} ${guideInfoBtn('rested_leg')}</span>
+            <span class="text-[0.6rem] px-1.5 py-0.5 rounded ${it.st === 'triggered' ? 'bg-emerald-800 text-emerald-100' : 'bg-slate-700 text-slate-300'}">${badge}</span>
+          </div>
+          <div class="text-slate-300 leading-snug">${restedStory(it)}</div>
+          ${look ? `<div class="rested-look mt-1.5 space-y-0.5 text-slate-300 leading-snug"><div class="text-slate-400 font-semibold">What to look for</div>${look}</div>` : ''}
+          ${ladder ? `<div class="rested-ladder mt-1.5 space-y-0.5">${ladder}</div>` : ''}
+          <div class="mt-1.5"><div class="text-slate-400 font-semibold">${it.st === 'running' ? 'History' : `Setups like this, 2018–2026`}</div>${restedHistoryHtml(it, qOn)}</div>
+          <div class="text-[0.6rem] text-slate-500 mt-1">Backtest on today's member lists, every trigger counted, 0.02 ATR slippage a side. Past results, not a forecast; it says nothing about size. Radar ${rd ? _rlDay(rd.date) : ''} close.
+            <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('stockbee-rested')">Full study → Lab</button></div>
+        </div>`;
+    }
+    // Pure: (rested block, QQQ state) → Today's card HTML, or '' without a schema-8 file.
+    function restedTodayHtml(rd, qqqOn) {
+      if (!rd) return '';
+      const items = Object.entries(rd.items || {});
+      const order = { triggered: 0, forming: 1, running: 2 };
+      items.sort((a, b) => (order[a[1].st] - order[b[1].st]) || ((b[1].quiet ? 1 : 0) - (a[1].quiet ? 1 : 0)) || (b[1].leg - a[1].leg));
+      const setups = items.filter(([, it]) => it.st !== 'running'), running = items.filter(([, it]) => it.st === 'running');
+      const chip = ([t, it]) => { const s = restedState(it, qqqOn); return `<button class="today-rested-name tap inline-flex items-center gap-1 text-[0.65rem] px-2 py-1 rounded-full border ${s.cls}" data-sym="${escapeHtml(t)}">${s.glyph} <b>${escapeHtml(t)}</b> <span class="opacity-80">+${Math.round((it.leg - 1) * 100)}%${it.st === 'running' ? '' : ` · ${it.rest}d`}${it.st === 'triggered' ? ' · triggered' : ''}</span></button>`; };
+      const mkt = qqqOn === null ? '' : qqqOn ? '<span class="text-emerald-300">QQQ above its 200-day</span>' : '<span class="text-rose-300">QQQ below its 200-day: this setup made about nothing here</span>';
+      const nQ = setups.filter(([, it]) => it.quiet).length;
+      const head = setups.length ? `${setups.length} rested leg${setups.length === 1 ? '' : 's'} tonight${nQ ? ` · ${nQ} on quiet volume` : ''}` : 'No rested legs tonight';
+      return `<div class="today-rested rounded-xl bg-slate-800 border ${qqqOn === false ? 'border-rose-700/60' : setups.some(([, it]) => it.quiet) ? 'border-emerald-700/60' : 'border-slate-700'} px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">◇ ${head} ${guideInfoBtn('rested_leg')}</span><span class="text-[0.6rem] text-slate-500">${_rlDay(rd.date)} close</span></div>
+          ${mkt ? `<div class="text-[0.65rem] mt-0.5">${mkt}</div>` : ''}
+          ${setups.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${setups.map(chip).join('')}</div>` : `<div class="text-[0.65rem] text-slate-400 mt-0.5">A rare setup: about 2 a month. Seen 228 times since 2018 with quiet volume and QQQ above its 200-day.</div>`}
+          ${running.length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">Big legs still running (not setups yet): </div><div class="flex flex-wrap gap-1 mt-0.5">${running.map(chip).join('')}</div>` : ''}
+          <div class="flex gap-3 mt-1.5 text-[0.65rem]">${items.length ? `<button class="today-rested-flip tap text-sky-400">▶ Flip ${items.length} chart${items.length === 1 ? '' : 's'}</button>` : ''}<button class="today-rested-lab tap text-slate-400 underline" onclick="openLab('stockbee-rested')">What is this? → Lab</button></div>
+        </div>`;
+    }
+    function renderTodayRested() {
+      const el = document.getElementById('today-rested');
+      if (!el) return;
+      if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today') renderTodayRested(); }); return; }
+      if (state.marketState === null) { loadMarketState().then(() => { if (state.tab === 'today') renderTodayRested(); }); }
+      const rd = restedRadar();
+      el.innerHTML = restedTodayHtml(rd, restedQqqOn(state.marketState));
+      el.querySelectorAll('.today-rested-name').forEach(b => b.addEventListener('click', () => window.__lookupSym(b.dataset.sym)));
+      const fb = el.querySelector('.today-rested-flip');
+      if (fb && rd) fb.addEventListener('click', () => {
+        const order = { triggered: 0, forming: 1, running: 2 };
+        const items = Object.entries(rd.items).sort((a, b) => order[a[1].st] - order[b[1].st])
+          .map(([t, it]) => ({ ticker: t, badge: restedState(it, restedQqqOn(state.marketState)).label, sub: restedStory(it).replace(/<[^>]+>/g, ''),
+            levels: restedChartLevels(it) }));
+        chartFlipRegister('rested', items, 'Rested legs');
+        window.__openChartFlip('rested', 0);
+      });
+    }
+    // Pure: dashed levels for charts: the trigger lines (forming), the entry/stop (triggered), the 50-day exit.
+    function restedChartLevels(it) {
+      if (!it || it.st === 'running') return [];
+      const out = [];
+      if (it.st === 'triggered') {
+        out.push({ p: it.stop, label: 'Tested stop', cls: 'text-rose-300' });
+      } else {
+        restedLevels(it).slice(0, 2).forEach(l => out.push({ p: l.p, label: 'Trigger: ' + l.label, cls: 'text-emerald-300' }));
+      }
+      if (Number.isFinite(it.s50)) out.push({ p: it.s50, label: 'Exit: 50-day', cls: 'text-amber-300' });
+      return out.filter(l => Number.isFinite(l.p));
+    }
+    // Pure: (item, view dates) → overlay boxes in view index units for the price chart.
+    function restedOverlay(it, dates) {
+      if (!it || !it.lo || !it.hi || !dates || !dates.length) return null;
+      const idx = d => dates.indexOf(d);
+      const a = idx(it.lo[0]), b = idx(it.hi[0]), r = idx(it.hd);
+      if (a < 0 && b < 0) return null;
+      const x0 = a < 0 ? 0 : a, x1 = b < 0 ? dates.length - 1 : b;
+      return { legFrom: Math.min(x0, x1), legTo: Math.max(x0, x1), lo: it.lo[1], hi: it.hi[1],
+        restFrom: it.st === 'running' || r < 0 ? null : r, pct: Math.round((it.leg - 1) * 100), days: it.ld, rest: it.rest, quiet: !!it.quiet, vdu: it.vdu };
+    }
+    // The "M40 #k" chip for one ticker (Picks rows): '' above MOM40_CHIP_MAX_RANK or without a read.
+    function mom40ChipHtml(ticker) {
+      const k = pickMom40Rank(ticker);
+      if (k === null || k > MOM40_CHIP_MAX_RANK) return '';
+      return `<span class="pick-m40-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-violet-900/40 text-violet-300" title="Close ÷ 40-day average ranks #${k} among stocks above their 50-day, within 20% of the 52-week closing high and $15M+/day (radar, last close)">M40 #${k}</span>`;
     }
     // The RS line chip for one ticker (Picks rows, Morning and Watch cards since RS-LINE-MORNING,
     // 2026-12-16): '' when not at a high or the radar isn't loaded. Last radar close, not live.
@@ -16410,6 +16712,12 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
         meta.list_category = 'top_rs';
         meta.config = { ...TOP_RS_ENGINE_PRESET }; // on by default; unticked on the ticket per trade
       }
+      // RESTED-LEG: remember the setup the trade was taken from, so Positions can show its history.
+      const rl = restedItemFor(state.radarWaves, ticker) || restedItemFor(state.radarData, ticker);
+      if (rl && rl.st !== 'running') {
+        const rd = restedRadar();
+        meta.setup = { kind: 'rested_leg', st: rl.st, quiet: !!rl.quiet, date: rd ? rd.date : null };
+      }
       return {
         ok: true,
         payload: {
@@ -17922,6 +18230,17 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
         </div>`;
     }
 
+    // RESTED-LEG: one line on a position taken from a rested-leg setup (meta.setup from the ticket).
+    function posRestedLineHtml(p) {
+      const su = p && p.meta && p.meta.setup;
+      if (!su || su.kind !== 'rested_leg' || p.state === 'closed') return '';
+      const q = RESTED_HISTORY.quiet, h = RESTED_HISTORY.heavy;
+      const what = su.quiet ? 'quiet volume' : 'volume heavy';
+      const hist = su.quiet ? `In the backtest ${q.lostShare} such trades lost about 1R, and losers were out in a median 2 days; winners were held about ${q.holdWeeks} weeks (median ${q.holdSessions} sessions).`
+        : `In the backtest rested legs on heavy volume made +${h.r.toFixed(2)}R a trade (${h.n} trades), close to the plain Top RS list; ${h.big} ran to 10R+.`;
+      return `<div class="pos-rested text-[0.7rem] text-slate-400 mt-1 leading-snug">◇ From a rested leg (${what}${su.date ? ', ' + _rlDay(su.date) : ''}). ${hist} Tested exit: a close below the 50-day. <button class="tap underline" onclick="openLab('stockbee-rested')">Lab</button></div>`;
+    }
+
     function posCardHtml(p) {
       const ticker = escapeHtml(p.ticker || '');
       const source = escapeHtml((p.meta && p.meta.source) || p.source || 'manual');
@@ -17933,9 +18252,10 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
       return `
         <div class="pos-card bg-slate-800 border border-slate-700 rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-base tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}</span>
+            <span><span class="font-bold text-base tracking-wide cursor-pointer hover:text-sky-300 transition-colors" onclick="__togglePosChart('${tradeIdJs}','${tickerJs}')" title="Show chart">${ticker}</span> <span class="text-xs text-slate-500">· ${source} · ${entryDate}</span>${stateBadge}${rsLineChipHtml(p.ticker)}${restedChipHtml(p.ticker)}</span>
           </div>
           ${posHeroHtml(p, d)}
+          ${posRestedLineHtml(p)}
           ${posLevelsHtml(d)}
           ${posFactsHtml(p.ticker)}
           ${extLineHtml(p.ticker, p)}
@@ -19832,7 +20152,7 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
 
       const header = `
         <div class="flex justify-between items-center">
-          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)} ${grp}</span>${pill}
+          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)}${restedChipHtml(ticker)} ${grp}</span>${pill}
         </div>`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
@@ -20257,7 +20577,7 @@ ${axisLeft}${lvTags}${pivTags}${tagMarks}
       return `
         <div class="bg-slate-800 border border-slate-700 border-l-4 ${meta.stripe} rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${deltaChip(r0)} ${grp}</span>
+            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${restedChipHtml(r.ticker)}${deltaChip(r0)} ${grp}</span>
             <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
           </div>
           ${morningCardBody(r)}

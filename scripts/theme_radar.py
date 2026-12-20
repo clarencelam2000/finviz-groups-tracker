@@ -63,10 +63,12 @@ RADAR_JSON = THEMES_DIR / "radar_recent.json"
 # RADAR_WAVES_JSON — burst counts per basket only (~1/10 the size), so the Today tab's "New burst
 # waves" line doesn't download the full radar file (RADAR-TODAY-SIZE).
 RADAR_WAVES_JSON = THEMES_DIR / "radar_waves.json"
-SCHEMA = 6  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
+SCHEMA = 8  # 2: + coverage {symbols, priced}; 3: idx compounds the median daily move (was mean)
 #            4: + trend template / RS / 52-week high (LEADERS: name fields rs, tt, h52, nh; counts tt, tt_n, nh)
 #            5: + RS line vs SPY (RS-LINE-RADAR: name field rsl; counts rsl, rslp; waves rsl_names)
 #            6: + close, ATR, ADR% and 9/21 EMA + 50 SMA levels per name (SCREEN-LEVELS: c, atr, adr, e9, e21, s50)
+#            7: + close ÷ 40-day SMA and its rank among the Top RS pre-filter (MOM40: m40, m40r; waves m40_ranks)
+#            8: + rested-leg setups (RESTED-LEG: top-level `rested`, copied to waves; see RL_* below)
 
 # ── Prices ──────────────────────────────────────────────────────────────────
 # CHART_URL — Yahoo v8 chart, one symbol, daily OHLCV.
@@ -532,6 +534,22 @@ LEVEL_SMA_LONG = 200     # 200-day SMA (last MA of the stack check)
 # price_history.EMA_MIN_BARS (63). Raising it blanks the EMAs of more recent IPOs.
 LEVEL_EMA_MIN_BARS = 63
 LEVEL_NR_SESSIONS = 7    # NR7 window: today plus the 6 sessions before it
+# MOM40 (STOCKBEE-MOMRANK, 2026-12-19, schema 7): Stockbee's momentum ratio and its rank.
+#   m40: close ÷ its MOM_SMA_SESSIONS-day simple average of closes (today included, TC2000's
+#        C/AVGC40), 3 decimals; null under MOM_SMA_SESSIONS closes.
+#   m40r: rank of m40 (1 = highest) among the names the Top RS Picks bucket ranks: 20-day $ volume
+#        >= MOM_RANK_MIN_DOLLAR_VOL_M, within MOM_RANK_NEAR_HIGH_PCT of the 52-week closing high,
+#        close above its 50-day SMA (ttm bit MOM_RANK_SMA50_BIT; ties: higher $ volume, then
+#        ticker); null outside that set.
+# Facts only (study: knowledge/stockbee-momentum-rank-2026-12.md). radar_waves.json carries
+# m40_ranks {ticker: rank} for ranks 1..MOM_WAVES_MAX_RANK so Picks rows needn't load this file.
+MOM_FIELDS = ["m40", "m40r"]
+NAME_FIELDS = NAME_FIELDS + MOM_FIELDS
+MOM_SMA_SESSIONS = 40           # the video's 40-day column (its "two-month momentum")
+MOM_RANK_MIN_DOLLAR_VOL_M = 15.0  # = picks_config.TOP_RS_MIN_DOLLAR_VOL_M (same set Top RS ranks)
+MOM_RANK_NEAR_HIGH_PCT = 20.0     # = picks_config.TOP_RS_NEAR_HIGH_PCT
+MOM_WAVES_MAX_RANK = 50           # radar_waves.json m40_ranks: ranks 1..this (~1 KB)
+MOM_RANK_SMA50_BIT = 1 << 4       # = picks_config.TOP_RS_SMA50_BIT: template criterion 5, close > SMA50
 LEVEL_SIG_DIGITS = 5     # significant digits kept for $ levels (e.g. 123.45, 3.4567)
 
 
@@ -602,11 +620,240 @@ def trim_thin_sessions(C: pd.DataFrame, min_share=MIN_SESSION_PRICED_SHARE) -> p
     return C.iloc[:keep]
 
 
+# RESTED-LEG (2026-12-20, owner ask; study knowledge/rested-leg-robustness-2026-12.md on the research
+# branch, ledger rows 111, 122, 126). Read at a session's close from that symbol's own bars:
+#   leg   = 40-session high ÷ 40-session low (highs and lows, today included); >= RL_LEG_MIN = a 90%+ run
+#   rest  = sessions since the 10-session high (0 = made it today); >= RL_REST_MIN = it has paused
+#   spike = largest one-day log gain of the last 40 ÷ the 40-session log gain (null when that gain is
+#           <= RL_SPIKE_MIN_MOVE); >= RL_SPIKE_MAX = one day made most of the move (excluded)
+#   vdu   = mean volume of the last 5 sessions ÷ mean of the 15 before them; <= RL_QUIET_MAX = "quiet rest"
+#           (the 0.8 was picked walk-forward on earlier years only and came out the same each year)
+# A name is listed when the three label reads pass and it is in the Top RS set: RS rank (among the
+# Top RS pre-filter, as m40r) <= RL_RS_RANK_MAX, 0 < (close − 50SMA) ÷ ATR <= RL_EXT_MAX_ATR, 9 and
+# 21 EMA above their values RL_RISING_LOOKBACK sessions back.
+#   state "forming": the label passes at this close → the next session can trigger. `lines` = the
+#                    levels a trigger dips under and closes back above (this session's low, 9/10/21 EMA,
+#                    50 SMA), only those under the close.
+#   state "running": the leg passes and there's no spike, but the 10-session high is under RL_REST_MIN
+#                    sessions old: a name to watch, not a setup (never traded in the study).
+#   state "triggered": the label passed at the PRIOR close and this session was an undercut-and-
+#                    reclaim of one of the prior session's lines with the low within RL_STOP_MAX_ATR
+#                    ATR of the close (the tested entry: buy this close, stop at this low).
+# The live RS rank is tonight's radar (the study's list used the radar one session older).
+RL_LEG_MIN = 1.9
+RL_REST_MIN = 3
+RL_SPIKE_MAX = 0.6
+RL_SPIKE_MIN_MOVE = 0.05
+RL_QUIET_MAX = 0.8
+RL_RS_RANK_MAX = 20
+RL_EXT_MAX_ATR = 4.0       # = analyze_picks_sources.EXT_MAX_ATR (the ledger's gate)
+RL_STOP_MAX_ATR = 1.0      # the ledger's stop cap
+RL_RISING_LOOKBACK = 5
+RL_LEG_SESSIONS = 40
+RL_REST_SESSIONS = 10
+RL_LINES = ("pdl", "e9", "e10", "e21", "s50")
+# The live track record: every "triggered" item is appended once (date, ticker) to RL_SIGNALS_CSV, taken
+# or not, and rows are never rewritten, so forward results can be checked against the backtest.
+RL_SIGNALS_CSV = THEMES_DIR / "rested_signals.csv"
+RL_SIGNAL_COLS = ["date", "ticker", "lines", "close", "stop", "stop_atr", "leg", "leg_days", "rest",
+                  "vdu", "quiet", "rs", "rs_rank", "logged_at"]
+
+
+def _rl_reads(h, l, c, v, t: int) -> dict | None:
+    """PURE. The label reads at bar index t (numpy arrays, oldest first); None without enough bars."""
+    n = RL_LEG_SESSIONS
+    if t < n or t >= len(c):
+        return None
+    hw, lw = h[t - n + 1:t + 1], l[t - n + 1:t + 1]
+    if np.isnan(hw).any() or np.isnan(lw).any() or lw.min() <= 0:
+        return None
+    ihi, ilo = int(np.argmax(hw)), int(np.argmin(lw))
+    leg = float(hw.max() / lw.min())
+    h10 = h[t - RL_REST_SESSIONS + 1:t + 1]
+    rest = int(len(h10) - 1 - int(np.flatnonzero(h10 == np.nanmax(h10))[-1]))
+    lr = np.log(c[t - n + 1:t + 1] / c[t - n:t])
+    lr40 = float(np.log(c[t] / c[t - n]))
+    spike = float(np.nanmax(lr) / lr40) if lr40 > RL_SPIKE_MIN_MOVE else None
+    vdu = None
+    if t >= 19:
+        a, b = v[t - 4:t + 1], v[t - 19:t - 4]
+        if not (np.isnan(a).any() or np.isnan(b).any()) and b.mean() > 0:
+            vdu = float(a.mean() / b.mean())
+    ok = leg >= RL_LEG_MIN and rest >= RL_REST_MIN and not (spike is not None and spike >= RL_SPIKE_MAX)
+    return {"leg": leg, "ilo": t - n + 1 + ilo, "ihi": t - n + 1 + ihi, "rest": rest,
+            "ih10": t - rest, "spike": spike, "vdu": vdu, "ok": ok}
+
+
+def rested_leg_item(b: pd.DataFrame, d) -> dict | None:
+    """PURE. One symbol's bars (close/high/low/volume) → its rested-leg item on session d, or None.
+    The caller checks the Top RS set. ATR here is the study's: a simple 14-session mean of the true
+    range (analyze_radar_tails.atr), read on the label's session, for the 50-SMA gate and the stop
+    cap. Dates are YYYY-MM-DD; $ values LEVEL_SIG_DIGITS significant digits."""
+    b = b.loc[:d]
+    if len(b) < 70 or b.index[-1] != d or not {"high", "low", "volume"} <= set(b.columns):
+        return None
+    h, l, c, v = (b[k].to_numpy(float) for k in ("high", "low", "close", "volume"))
+    if np.isnan(c[-1]) or np.isnan(l[-1]):
+        return None
+    cs = pd.Series(c).ffill()
+    ema = lambda span: cs.ewm(span=span, adjust=False).mean().to_numpy()  # noqa: E731
+    e9, e10, e21 = ema(LEVEL_EMA_FAST), ema(10), ema(BURST_EMA_SPAN)
+    s50 = cs.rolling(LEVEL_SMA_MID, min_periods=LEVEL_SMA_MID).mean().to_numpy()
+    pc = np.r_[np.nan, c[:-1]]
+    trng = np.nanmax(np.vstack([h - l, np.abs(h - pc), np.abs(l - pc)]), axis=0)
+    a14 = pd.Series(trng).rolling(LEVEL_ATR_PERIOD, min_periods=LEVEL_ATR_PERIOD).mean().to_numpy()
+    t, k = len(c) - 1, RL_RISING_LOOKBACK
+    day = lambda i: b.index[i].strftime("%Y-%m-%d")  # noqa: E731
+
+    def rising(i):
+        return bool(e9[i] > e9[i - k] and e21[i] > e21[i - k])
+
+    def gated(i):
+        return bool(a14[i] > 0 and 0 < (c[i] - s50[i]) / a14[i] <= RL_EXT_MAX_ATR)
+
+    def lines_at(i):
+        return {"pdl": l[i], "e9": e9[i], "e10": e10[i], "e21": e21[i], "s50": s50[i]}
+
+    now, prev = _rl_reads(h, l, c, v, t), _rl_reads(h, l, c, v, t - 1)
+    item = None
+    if prev and prev["ok"] and rising(t - 1) and gated(t - 1):
+        atr = a14[t - 1]
+        lv = lines_at(t - 1)
+        hit = [name for name in RL_LINES if not np.isnan(lv[name]) and l[t] < lv[name] < c[t]]
+        if hit and (c[t] - l[t]) <= RL_STOP_MAX_ATR * atr:
+            item = {"st": "triggered", "r": prev, "hit": hit, "stop": _sig(l[t]),
+                    "sa": round(float((c[t] - l[t]) / atr), 2)}
+    if item is None and now and now["ok"] and rising(t) and gated(t):
+        lv = lines_at(t)
+        item = {"st": "forming", "r": now,
+                "lines": {name: _sig(x) for name, x in lv.items() if not np.isnan(x) and x < c[t]}}
+    if (item is None and now and not now["ok"] and now["leg"] >= RL_LEG_MIN and now["rest"] < RL_REST_MIN
+            and not (now["spike"] is not None and now["spike"] >= RL_SPIKE_MAX) and rising(t) and gated(t)):
+        item = {"st": "running", "r": now}   # the leg is there but it hasn't paused yet: not a setup
+    if item is None:
+        return None
+    r = item.pop("r")
+    hi10 = float(np.nanmax(h[t - RL_REST_SESSIONS + 1:t + 1]))
+    item.update({"leg": round(r["leg"], 2), "ld": int(r["ihi"] - r["ilo"]),
+                 "lo": [day(r["ilo"]), _sig(l[r["ilo"]])], "hi": [day(r["ihi"]), _sig(h[r["ihi"]])],
+                 "rest": r["rest"] + (1 if item["st"] == "triggered" else 0), "hd": day(r["ih10"]),
+                 "off": round(float((c[t] / hi10 - 1) * 100), 1),
+                 "spk": None if r["spike"] is None else round(r["spike"], 2),
+                 "vdu": None if r["vdu"] is None else round(r["vdu"], 2),
+                 "quiet": bool(r["vdu"] is not None and r["vdu"] <= RL_QUIET_MAX),
+                 "c": _sig(c[t]), "s50": _sig(s50[t]), "atr": _sig(a14[t])})
+    return item
+
+
+def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.DataFrame], d,
+                prev: dict | None = None, prev_session: str | None = None) -> dict:
+    """PURE. {date, items: {ticker: item}, rules} for every name in the Top RS set (RS rank among the
+    m40r pre-filter <= RL_RS_RANK_MAX) that is forming or triggered on d (rested_leg_item checks the
+    50-SMA gate). prev: the stored `rested` block; when its date is prev_session (the session before d),
+    a name that was "forming" there is checked for a trigger on d whatever its rank tonight (a dip-and-
+    reclaim day is when a name can slip out of the top 20; the study ranked on the label session) and
+    keeps that rank (`carried`: 1)."""
+    i = {k: fields.index(k) for k in ("rs", "dv", "h52", "ttm")}
+    num = lambda x: x if isinstance(x, (int, float)) and np.isfinite(x) else None  # noqa: E731
+    cands = []
+    for t, row in names.items():
+        rs, dv, h52, ttm = (num(row[i[k]]) for k in ("rs", "dv", "h52", "ttm"))
+        if None in (rs, dv, h52, ttm):
+            continue
+        if dv < MOM_RANK_MIN_DOLLAR_VOL_M or h52 < -MOM_RANK_NEAR_HIGH_PCT or not int(ttm) & MOM_RANK_SMA50_BIT:
+            continue
+        cands.append((-rs, -dv, t))
+    items = {}
+    for rank, (_, _, t) in enumerate(sorted(cands), start=1):
+        if rank > RL_RS_RANK_MAX:
+            break
+        it = rested_leg_item(bars[t], d) if t in bars else None
+        if it:
+            it.update({"rs": names[t][i["rs"]], "rsk": rank})
+            items[t] = it
+    if prev and prev_session and prev.get("date") == prev_session:
+        for t, old in (prev.get("items") or {}).items():
+            if old.get("st") != "forming" or t in items or t not in bars:
+                continue
+            it = rested_leg_item(bars[t], d)
+            if it and it["st"] == "triggered":
+                it.update({"rs": names[t][i["rs"]] if t in names else old.get("rs"), "rsk": old.get("rsk"), "carried": 1})
+                items[t] = it
+    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items,
+            "rules": {"leg_min": RL_LEG_MIN, "rest_min": RL_REST_MIN, "spike_max": RL_SPIKE_MAX,
+                      "quiet_max": RL_QUIET_MAX, "rs_rank_max": RL_RS_RANK_MAX, "ext_max_atr": RL_EXT_MAX_ATR,
+                      "stop_max_atr": RL_STOP_MAX_ATR}}
+
+
+def rested_signal_rows(rested: dict | None, existing: set, logged_at: str | None) -> list[list]:
+    """PURE. New RL_SIGNALS_CSV rows for the triggered items of `rested` whose (date, ticker) isn't in
+    `existing`."""
+    if not rested:
+        return []
+    d, out = rested.get("date"), []
+    for t, it in sorted((rested.get("items") or {}).items()):
+        if it.get("st") != "triggered" or (d, t) in existing:
+            continue
+        out.append([d, t, "|".join(it.get("hit") or []), it.get("c"), it.get("stop"), it.get("sa"), it.get("leg"),
+                    it.get("ld"), it.get("rest"), it.get("vdu"), int(bool(it.get("quiet"))), it.get("rs"),
+                    it.get("rsk"), logged_at])
+    return out
+
+
+def append_rested_signals(rested: dict | None, path: Path = RL_SIGNALS_CSV, logged_at: str | None = None) -> int:
+    """Append the new triggered rows to the signal log (header on first write). Returns rows added."""
+    import csv
+    existing = set()
+    if path.exists():
+        with path.open(newline="") as f:
+            for r in csv.DictReader(f):
+                existing.add((r["date"], r["ticker"]))
+    rows = rested_signal_rows(rested, existing, logged_at)
+    if not rows:
+        return 0
+    new = not path.exists()
+    with path.open("a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(RL_SIGNAL_COLS)
+        w.writerows(rows)
+    return len(rows)
+
+
+def mom_ratio(b: pd.DataFrame, d, n: int = MOM_SMA_SESSIONS) -> float | None:
+    """PURE. Close ÷ its n-day simple average of closes on session d (window ends on d), 3 dp;
+    None when d isn't a priced session or there are fewer than n closes."""
+    c = b["close"].loc[:d].dropna()
+    if not len(c) or c.index[-1] != d or len(c) < n:
+        return None
+    m = float(c.iloc[-n:].mean())
+    return round(float(c.iloc[-1]) / m, 3) if m > 0 else None
+
+
+def mom_ranks(names: dict[str, list], fields: list[str]) -> dict[str, int]:
+    """PURE. ticker → rank of m40 (1 = highest) among names with dv >= MOM_RANK_MIN_DOLLAR_VOL_M,
+    h52 >= -MOM_RANK_NEAR_HIGH_PCT and the template's close-above-SMA50 bit set in ttm: exactly
+    collect_picks.select_top_rs's pre-filter. Ties: higher dv, then ticker."""
+    i = {k: fields.index(k) for k in ("m40", "dv", "h52", "ttm")}
+    num = lambda v: v if isinstance(v, (int, float)) and np.isfinite(v) else None  # noqa: E731
+    cands = []
+    for t, row in names.items():
+        m, dv, h52, ttm = (num(row[i[k]]) for k in ("m40", "dv", "h52", "ttm"))
+        if None in (m, dv, h52, ttm):
+            continue
+        if dv < MOM_RANK_MIN_DOLLAR_VOL_M or h52 < -MOM_RANK_NEAR_HIGH_PCT or not int(ttm) & MOM_RANK_SMA50_BIT:
+            continue
+        cands.append((-m, -dv, t))
+    return {t: k + 1 for k, (_, _, t) in enumerate(sorted(cands))}
+
+
 def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.DataFrame],
                   sessions=RADAR_SESSIONS, generated_at: str | None = None,
-                  symbols_total: int | None = None, bench: pd.DataFrame | None = None) -> dict:
+                  symbols_total: int | None = None, bench: pd.DataFrame | None = None,
+                  prev_rested: dict | None = None) -> dict:
     """PURE. Members per basket type + bars per Yahoo symbol → the radar_recent.json dict.
-    bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out."""
+    bench: RS_BENCH_SYMBOL's bars (close column) for the RS line; None leaves it out.
+    prev_rested: the stored file's `rested` block (rested_legs carries its forming names one session)."""
     C = trim_thin_sessions(pd.DataFrame({s: b["close"] for s, b in bars.items()}).sort_index())
     V = pd.DataFrame({s: b["volume"] for s, b in bars.items()}).reindex(index=C.index, columns=C.columns)
     bclose = bench["close"].reindex(C.index) if bench is not None and len(bench) else None
@@ -649,7 +896,14 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         for t, row in names.items():
             lv = level_facts(bars[t], d) if t in bars else None
             row.extend(lv or blank)
+            row.extend([mom_ratio(bars[t], d) if t in bars else None, None])  # MOM_FIELDS; m40r below
+        ranks = mom_ranks(names, NAME_FIELDS)
+        i_r = NAME_FIELDS.index("m40r")
+        for t, r in ranks.items():
+            names[t][i_r] = r
         payload["names"] = names
+        prev_s = dates[-2].strftime("%Y-%m-%d") if len(dates) > 1 else None
+        payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d, prev=prev_rested, prev_session=prev_s)
     return payload
 
 
@@ -692,7 +946,22 @@ def waves_payload(payload: dict) -> dict:
     rn = rsl_names(payload)
     if rn is not None:
         out["rsl_names"] = rn
+    mr = m40_ranks(payload)
+    if mr is not None:
+        out["m40_ranks"] = mr
+    if payload.get("rested") is not None:
+        out["rested"] = payload["rested"]
     return out
+
+
+def m40_ranks(payload: dict, max_rank: int = MOM_WAVES_MAX_RANK) -> dict | None:
+    """PURE. {ticker: m40r} for ranks 1..max_rank, or None when the file has no m40r field."""
+    F = payload.get("name_fields") or []
+    if "m40r" not in F:
+        return None
+    i = F.index("m40r")
+    return {t: row[i] for t, row in sorted((payload.get("names") or {}).items(), key=lambda x: (x[1][i] or 1e9))
+            if isinstance(row[i], int) and row[i] <= max_rank}
 
 
 def rsl_names(payload: dict) -> dict | None:
@@ -780,7 +1049,13 @@ def main(argv=None) -> int:
     bench = fetch_bench(cache_dir=args.bars_cache, throttle=throttle)
     bench = drop_unsettled(bench, now) if bench is not None else None
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench)
+    prev_rested = None
+    try:
+        prev_rested = json.loads(RADAR_WAVES_JSON.read_text()).get("rested") if RADAR_WAVES_JSON.exists() else None
+    except (OSError, ValueError):
+        prev_rested = None   # never fatal: without it a trigger on a name that slipped out of the top 20 is missed
+    payload = build_payload(baskets, bars, generated_at=stamp, symbols_total=len(symbols), bench=bench,
+                            prev_rested=prev_rested)
     if not payload["dates"]:
         print("::error::theme_radar: no session left after dropping thin ones; keeping the old radar files")
         return 1
@@ -799,6 +1074,10 @@ def main(argv=None) -> int:
     RADAR_JSON.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
     RADAR_WAVES_JSON.write_text(json.dumps(waves_payload(payload), separators=(",", ":")) + "\n")
     print(f"wrote {RADAR_JSON.relative_to(THEMES_DIR.parent.parent)} ({RADAR_JSON.stat().st_size // 1024} KB)")
+    rl = payload.get("rested") or {}
+    n_rl = append_rested_signals(rl, logged_at=payload.get("generated_at"))
+    print(f"rested legs on {rl.get('date')}: " + ", ".join(f"{t} {it['st']}" for t, it in (rl.get("items") or {}).items())
+          + f"; {n_rl} new signal(s) logged")
     return 0
 
 

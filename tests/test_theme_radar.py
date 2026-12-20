@@ -643,12 +643,143 @@ def test_sig_keeps_significant_digits():
 def test_payload_names_carry_level_fields_in_order():
     bars = {s: _ohlc(n=300, start=50 + i, step=0.1 * (i + 1)) for i, s in enumerate("ABCDEF")}
     p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, generated_at="x")
-    assert p["schema"] == 6
+    assert p["schema"] == tr.SCHEMA
     F = p["name_fields"]
-    assert F[-len(tr.LEVEL_FIELDS):] == tr.LEVEL_FIELDS
+    n_mom = len(tr.MOM_FIELDS)
+    assert F[-len(tr.LEVEL_FIELDS) - n_mom:-n_mom] == tr.LEVEL_FIELDS and F[-n_mom:] == tr.MOM_FIELDS
     for t, row in p["names"].items():
         assert len(row) == len(F)
         rec = dict(zip(F, row))
         assert rec["c"] == pytest.approx(bars[t]["close"].iloc[-1], rel=1e-4)
         assert rec["atr"] > 0 and rec["e9"] > rec["e21"] > rec["s50"] > rec["s200"]
         assert rec["stk"] == 1 and rec["dh"] == 0
+
+
+# ── MOM40 (schema 7): close ÷ 40-day SMA and its rank (STOCKBEE-MOMRANK) ──────
+def test_mom_ratio_is_close_over_sma_including_today():
+    b = _wavy(60)
+    c = b["close"].to_numpy()
+    assert tr.mom_ratio(b, b.index[-1]) == pytest.approx(round(c[-1] / c[-40:].mean(), 3))
+    assert tr.mom_ratio(b, b.index[-2]) == pytest.approx(round(c[-2] / c[-41:-1].mean(), 3))  # window ends on d
+    assert tr.mom_ratio(_wavy(39), _wavy(39).index[-1]) is None       # needs MOM_SMA_SESSIONS closes
+    assert tr.mom_ratio(_wavy(40), _wavy(40).index[-1]) is not None
+    assert tr.mom_ratio(b, b.index[-1] + pd.Timedelta(days=1)) is None
+
+
+def _mrow(m40, dv=50.0, h52=-5.0, ttm=255):
+    F = tr.NAME_FIELDS
+    row = [None] * len(F)
+    for k, v in (("m40", m40), ("dv", dv), ("h52", h52), ("ttm", ttm)):
+        row[F.index(k)] = v
+    return row
+
+
+def test_mom_rank_bit_matches_top_rs():
+    import picks_config as pc
+    assert tr.MOM_RANK_SMA50_BIT == pc.TOP_RS_SMA50_BIT
+    assert tr.MOM_RANK_MIN_DOLLAR_VOL_M == pc.TOP_RS_MIN_DOLLAR_VOL_M and tr.MOM_RANK_NEAR_HIGH_PCT == pc.TOP_RS_NEAR_HIGH_PCT
+
+
+def test_mom_ranks_use_the_top_rs_prefilter_and_tiebreaks():
+    names = {"A": _mrow(1.30), "B": _mrow(1.40), "C": _mrow(1.30, dv=80.0),
+             "THIN": _mrow(2.0, dv=tr.MOM_RANK_MIN_DOLLAR_VOL_M - 0.1),
+             "FAR": _mrow(2.0, h52=-tr.MOM_RANK_NEAR_HIGH_PCT - 0.1),
+             "UNDER50": _mrow(2.0, ttm=255 & ~tr.MOM_RANK_SMA50_BIT), "NOREAD": _mrow(None),
+             "EDGE": _mrow(1.10, dv=tr.MOM_RANK_MIN_DOLLAR_VOL_M, h52=-tr.MOM_RANK_NEAR_HIGH_PCT)}
+    r = tr.mom_ranks(names, tr.NAME_FIELDS)
+    assert r == {"B": 1, "C": 2, "A": 3, "EDGE": 4}   # C beats A on $ volume at the same m40
+
+
+def test_payload_names_carry_mom40_and_waves_carry_top_ranks():
+    bars = {s: _ohlc(n=300, start=50 + i, step=0.1 * (i + 1)) for i, s in enumerate("ABCDEF")}
+    p = tr.build_payload({"industry": {"G": list("ABCDEF")}}, bars, sessions=20, generated_at="x")
+    F = p["name_fields"]
+    recs = {t: dict(zip(F, row)) for t, row in p["names"].items()}
+    for t, rec in recs.items():
+        c = bars[t]["close"].to_numpy()
+        assert rec["m40"] == pytest.approx(round(c[-1] / c[-40:].mean(), 3))
+    ranked = sorted((rec["m40r"], t) for t, rec in recs.items() if rec["m40r"] is not None)
+    assert [r for r, _ in ranked] == list(range(1, len(ranked) + 1))
+    ms = [recs[t]["m40"] for _, t in ranked]
+    assert ms == sorted(ms, reverse=True)
+    w = tr.waves_payload(p)
+    assert w["m40_ranks"] == {t: r for r, t in ranked if r <= tr.MOM_WAVES_MAX_RANK}
+    assert tr.m40_ranks({"name_fields": ["rs"], "names": {"A": [90]}}) is None
+
+
+# ── RESTED-LEG (2026-12-20) ───────────────────────────────────────────────────
+def _rl_bars(last_low_gap=None, quiet=True, spike=False):
+    """A 90%+ leg (10 → 20 over 30 sessions), 5 sessions of rest, then optionally one more bar whose
+    low is `last_low_gap` under the close (a big gap = an undercut of the prior low / EMAs)."""
+    c = np.r_[np.linspace(9, 10, 80), np.linspace(10, 20, 30), [19.6, 19.2, 19.4, 19.0, 19.3]]
+    if spike:
+        c = np.r_[np.full(80, 10.0), np.full(29, 10.0), [20.0], [19.6, 19.2, 19.4, 19.0, 19.3]]
+    h, low, v = c + 0.9, c - 0.9, np.full(len(c), 1e6)
+    if quiet:
+        v[-5:] = 0.5e6
+    if last_low_gap is not None:
+        nc = c[-1] + 0.2
+        c, h, low, v = np.r_[c, nc], np.r_[h, nc + 0.3], np.r_[low, nc - last_low_gap], np.r_[v, 0.6e6]
+    idx = pd.bdate_range("2026-01-01", periods=len(c))
+    return pd.DataFrame({"close": c, "high": h, "low": low, "volume": v}, index=idx)
+
+
+def test_rested_leg_forming_reads_and_lines():
+    b = _rl_bars()
+    r = tr._rl_reads(*(b[k].to_numpy(float) for k in ("high", "low", "close", "volume")), len(b) - 1)
+    assert r["ok"] and r["rest"] == 5 and r["leg"] > 1.9 and r["vdu"] == 0.5
+    b2 = _rl_bars(last_low_gap=0.05)   # the next bar stays above every line: still forming, not triggered
+    it = tr.rested_leg_item(b2, b2.index[-1])
+    assert it["st"] == "forming" and it["quiet"] is True
+    assert set(it["lines"]) <= set(tr.RL_LINES) and all(p < it["c"] for p in it["lines"].values())
+    assert it["lo"][0] < it["hi"][0] and it["rest"] == 6
+
+
+def test_rested_leg_triggered_on_an_undercut_and_reclaim():
+    b = _rl_bars(last_low_gap=1.4)
+    it = tr.rested_leg_item(b, b.index[-1])
+    assert it["st"] == "triggered" and "pdl" in it["hit"] and it["stop"] == round(b["low"].iloc[-1], 4)
+    assert 0 < it["sa"] <= tr.RL_STOP_MAX_ATR and it["quiet"] is True
+
+
+def test_rested_leg_excludes_a_one_day_spike_and_short_history():
+    b = _rl_bars(spike=True)
+    assert tr.rested_leg_item(b, b.index[-1]) is None
+    assert tr.rested_leg_item(_rl_bars().iloc[:30], _rl_bars().index[29]) is None
+
+
+def test_rested_legs_only_the_top_rs_set_and_signal_rows():
+    fields = ["rs", "dv", "h52", "ttm"]
+    names = {"AAA": [99, 50, -5, 16], "BBB": [98, 5, -5, 16], "CCC": [97, 50, -50, 16]}
+    bars = {t: _rl_bars(last_low_gap=1.4) for t in names}
+    out = tr.rested_legs(names, fields, bars, bars["AAA"].index[-1])
+    assert list(out["items"]) == ["AAA"] and out["items"]["AAA"]["rsk"] == 1   # BBB: $ volume, CCC: far from the high
+    rows = tr.rested_signal_rows(out, set(), "t0")
+    assert len(rows) == 1 and rows[0][:3] == [out["date"], "AAA", "|".join(out["items"]["AAA"]["hit"])]
+    assert tr.rested_signal_rows(out, {(out["date"], "AAA")}, "t1") == []   # never logged twice
+    assert json.loads(json.dumps(out))["items"]["AAA"]["st"] == "triggered"
+
+
+def test_append_rested_signals_writes_header_once(tmp_path):
+    rd = {"date": "2026-12-18", "items": {"AAA": {"st": "triggered", "hit": ["e21"], "c": 10, "stop": 9.5, "sa": 0.5,
+                                                  "leg": 2.1, "ld": 20, "rest": 4, "vdu": 0.7, "quiet": True, "rs": 99, "rsk": 1},
+                                          "BBB": {"st": "forming"}}}
+    p = tmp_path / "s.csv"
+    assert tr.append_rested_signals(rd, p, "x") == 1
+    assert tr.append_rested_signals(rd, p, "y") == 0
+    lines = p.read_text().splitlines()
+    assert lines[0].split(",") == tr.RL_SIGNAL_COLS and len(lines) == 2 and lines[1].startswith("2026-12-18,AAA,e21")
+
+
+def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the_top_20():
+    fields = ["rs", "dv", "h52", "ttm"]
+    b = _rl_bars(last_low_gap=1.4)
+    d, prev_s = b.index[-1], b.index[-2].strftime("%Y-%m-%d")
+    names = {f"T{k:02d}": [99, 100 - k, -5, 16] for k in range(25)}
+    names["SLIP"] = [90, 50, -5, 16]                       # rank 26 tonight
+    bars = {"SLIP": b}
+    prev = {"date": prev_s, "items": {"SLIP": {"st": "forming", "rs": 99, "rsk": 4}}}
+    out = tr.rested_legs(names, fields, bars, d, prev=prev, prev_session=prev_s)
+    assert out["items"]["SLIP"]["st"] == "triggered" and out["items"]["SLIP"]["rsk"] == 4 and out["items"]["SLIP"]["carried"] == 1
+    assert tr.rested_legs(names, fields, bars, d)["items"] == {}                                  # no prev: dropped
+    assert tr.rested_legs(names, fields, bars, d, prev=prev, prev_session="2000-01-01")["items"] == {}   # stale prev

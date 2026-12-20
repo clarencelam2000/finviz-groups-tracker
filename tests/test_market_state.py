@@ -179,3 +179,14 @@ def test_rebounding_needs_deep_drop_then_recovery():
         c.append(c[-1] * 1.012)           # recovers above a rising EMA21
     assert ms.rebounding(c) is True
     assert ms.rebounding(_rise(120)) is False   # never 8% down
+
+
+
+def test_above_sma200_fact_and_null_under_200_closes():
+    """RESTED-LEG (2026-12-20): the index record carries above_sma200 / sma200, null without 200 closes."""
+    up = [100 + k * 0.4 for k in range(260)]
+    v = [1e6] * len(up)
+    r = ms.market_state(up, v)
+    assert r["above_sma200"] is True and r["sma200"] > 0
+    short = ms.market_state(up[:150], v[:150])
+    assert short["above_sma200"] is None and short["sma200"] is None
