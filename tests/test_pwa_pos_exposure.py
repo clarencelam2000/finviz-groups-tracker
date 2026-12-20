@@ -159,6 +159,11 @@ def test_no_theme_spread_before_the_breadth_file_loads():
     home = {"dates": ["2026-12-18"], "baskets": {f"T{i}": {"n": 20, "b21": [50.0], "m": ["AAA"] if i < 2 else ["ZZZ"]} for i in range(5)}}
     m2 = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], {**CTX, "themeMembers": many, "partTheme": home})
     assert sorted(g["name"] for g in m2["byTheme"]) == ["T0", "T1"]
+    # In 5 themes but in none of the breadth lists (no sub-theme vote): says so.
+    none = {**home, "baskets": {k: {**v, "m": ["ZZZ"]} for k, v in home["baskets"].items()}}
+    m3 = _js("posExposureModel", [pos("a", "AAA", 10, 9, 100, last=10)], {**CTX, "themeMembers": many, "partTheme": none})
+    assert [g["name"] for g in m3["byTheme"]] == ["Uncounted"] and m3["byTheme"][0]["shared"] is False
+    assert "In Finviz themes, none counted" in _js("posExposureHtml", m3)
 
 
 def test_no_theme_section_without_members_file():
