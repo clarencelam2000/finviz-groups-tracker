@@ -7,6 +7,18 @@
 ## Board
 
 - **TOP-RS-EXIT-SWITCH** ✅ 2026-12-18 — ticket option "Top RS: 20SMA close until +5R, then 50SMA" (`EXIT_SWITCH_R`, `TOP_RS_SWITCH_PRESET`, D1 `peak_r` applied to prod before deploy). 20SMA study +4.80R (ledger 86).
+- **DRENDEL-GAPS** ✅ 2026-12-18 — gap zones (Drendel Gaps port) on every PWA price chart + Lookup "Gap zones" row + Picks ▭ chip (`trend_latest.json` `gap_ctx`/`gap_zone`/`gap_res_atr`) + Guide `gap_zones` + Lab section; study `scripts/analyze_gap_zones.py` → `knowledge/gap-zones-study-2026-12.md`, ledger rows 88–95.
+- **DRENDEL-GAPS-ETF** (backlog) — the source's "hide leveraged / inverse ETFs" filter. Needs a leveraged-ETF list (none in the repo); only matters when charting ETFs.
+- **DRENDEL-SPEC** ✅ 2026-12-18 — gap engine rewritten to the owner's spec (close-only state changes, intraday undercut keeps a gap, 500-session lookback; first version kept as study `--model wick`); chip classes ur/test/inside/lost/near + earlier tests; chart scrub names each gap's life and that day's gap events; 10y study of every concept in both spec files (`knowledge/gap-zones-study-2026-12.md` § 1). Supersedes the PR #598 logic.
+- **DRENDEL-GAPS-HISTORY** (partly done by DRENDEL-SPEC: the scrub read now names each gap's tests/shrinks/close day) — draw the shrinking box over time.
+- **DRENDEL-GAPS-MORNING** (idea) — gap context on the 10:05 / 15:30 reads (live low vs zones alive at the prior close). Picks chip is EOD only today.
+- **DRENDEL-GAPS-INTRADAY** (research) — spec 2's execution: 5-minute U&R of a gap base with VWAP / 6-20 EMA confirmation. Needs 5m bars (archive only from Sep 2026), so a short sample.
+- **DRENDEL-GAPS-UNIVERSE** (research) — spec 2's universe rules: drop foreign ADRs / 24h assets, ETFs as context only, leveraged ETF → underlying. Not tested.
+- **DRENDEL-GAPS-EARNINGS** (research) — real earnings dates for spec 1 §5.3 / spec 2 §3 (we used a 3× volume proxy, low confidence).
+- **DRENDEL-GAPS-ALERTS** (idea) — alert when price reaches a zone edge (spec 2 §1). No alert system for this today.
+- **DRENDEL-GAPS-DECAY** (research) — the test-count decay (1st +1.41R → 3rd+ +0.54R, Top 30) as a chip fact; owner call, facts only.
+- **DRENDEL-GAPS-FILTER** (idea) — a Picks/Leaders filter on gap context (reclaim / low at a zone / down gap within N ATR). Owner call: the study's Top 20 result reverses, so not built without a yes.
+- **DRENDEL-GAPS-TOP20** (research) — why gap tests lag on Top 20 RS (close model: +0.40R vs +0.81R all U&R; first version +0.38R) but lead on Top 30/50/control. Rerun when more 2026 data lands; try historical member lists (survivorship).
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
