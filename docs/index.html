@@ -1617,6 +1617,9 @@
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks', 'morning'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Picks and Morning: RMVP +0.4 ATR = the nearest live level is 0.4 ATR above the price (− = below)."] },
+        { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
+          oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
+          detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
           detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
@@ -2612,6 +2615,32 @@
       if (!t || !t.uar_pdl) return '';
       const parts = ['U&R prior low', ...trendEmaParts(t), `stop ${Number(t.stop_atr).toFixed(2)} ATR`];
       return `<span class="${TREND_CHIP_CLS}" title="${escapeHtml(TREND_CHIP_TIP)}">${escapeHtml(parts.join(' · '))}</span>`;
+    }
+    // ── DRENDEL-GAPS picks chip: how the last session met the unfilled gaps alive at the prior close
+    // (trend_latest.json gap_ctx / gap_zone / gap_res_atr, scripts/drendel_gaps.py gap_context). Facts only.
+    // GAP_CHIP_RES_ATR — the overhead part ("down gap N ATR above") shows only when the nearest unfilled
+    // down gap above the close is within this many ATR (the gap study's overhead bucket); on its own it
+    // shows only on a U&R day (trend `uar_any`), so it doesn't sit on every row.
+    const GAP_CHIP_RES_ATR = 3;
+    const GAP_CTX_TEXT = { ur: 'undercut gap, closed back over', test: 'tested gap, closed above', inside: 'closed inside gap', lost: 'closed below gap', near: 'low at gap' };
+    // Pure: trend_latest entry → chip parts ([] = no chip).
+    function gapPickParts(t, resMax = GAP_CHIP_RES_ATR) {
+      if (!t) return [];
+      const parts = [];
+      const z = Array.isArray(t.gap_zone) ? t.gap_zone : null;
+      if (t.gap_ctx && GAP_CTX_TEXT[t.gap_ctx] && z) {
+        const lo = Number(z[0]), hi = Number(z[1]), n = Number(t.gap_tests);
+        parts.push(`${GAP_CTX_TEXT[t.gap_ctx]} ${lo.toFixed(2)}–${hi.toFixed(2)}` + (n > 0 ? ` (${n} earlier test${n === 1 ? '' : 's'})` : ''));
+      }
+      const res = t.gap_res_atr == null ? null : Number(t.gap_res_atr);
+      if (res != null && Number.isFinite(res) && res <= resMax && (parts.length || t.uar_any)) parts.push(`down gap ${res.toFixed(1)} ATR above`);
+      return parts;
+    }
+    const GAP_CHIP_TIP = 'Unfilled gaps (Drendel gaps) alive at the prior close; every state uses the daily close. Undercut gap, closed back over: the low went under the gap\'s base and the close is back above it (the gap stays). Tested gap, closed above: the low went into the zone and the close is above it. Closed inside gap: the zone shrinks to this close. Closed below gap: the gap is closed. Low at gap: the low is within 0.25 ATR of the zone. Down gap above: ATRs from the close to the nearest unfilled down gap.';
+    function gapPickChipHtml(r) {
+      const parts = gapPickParts(trendFor(r && (r.Ticker || r.ticker)));
+      if (!parts.length) return '';
+      return `<span class="${TREND_CHIP_CLS} pick-gap-chip" title="${escapeHtml(GAP_CHIP_TIP)}">▭ ${escapeHtml(parts.join(' · '))}</span>`;
     }
     // Morning card chip: Top RS rows in status "reclaim" of the prior low. EMAs from the prior close,
     // stop computed live from the row: (price − low) ÷ ATR.
@@ -10201,6 +10230,70 @@
         .formatToParts(now).map(x => [x.type, x.value]));
       return lastDate === `${p.year}-${p.month}-${p.day}` && +p.hour % 24 < 16;
     }
+
+    // DRENDEL-GAPS (2026-12-18; DRENDEL-SPEC rewrite): unfilled gaps as zones, per Nick Drendel's own
+    // rules (owner spec, knowledge/gap-zones-study-2026-12.md § Sources). Python twin
+    // scripts/drendel_gaps.py (model "close"); parity tests/test_drendel_gaps.py.
+    // Creation uses the range: up gap = Low > prior Close → zone [prior close (anchor), Low];
+    // down gap = High < prior Close → zone [High, prior close (anchor)].
+    // Every later change uses CLOSES only: an up gap closes when a close is below its anchor; a close
+    // inside the zone shrinks its top to that close (support); a low into the zone that closes above
+    // it is a test (support, zone unchanged). An intraday undercut of the anchor that closes back
+    // above it keeps the gap. Down gaps mirror it (resistance).
+    // GAP_LOOKBACK_SESSIONS — a gap with no close after this many sessions drops off (500 = the
+    //   Deepvue indicator's default). GAP_MAX_SHOWN — the chart draws at most this many active gaps,
+    //   nearest the last close first. GAP_MIN_ATR — smallest gap kept, zone height ÷ ATR(14) of the
+    //   bar before (0 = every gap; the spec counts any separation).
+    const GAP_LOOKBACK_SESSIONS = 500;
+    const GAP_MAX_SHOWN = 8;
+    const GAP_MIN_ATR = 0;
+    // gapZones(bars, lookback, minAtr, lastOpen): pure. → every gap in bar order with its state at the
+    // last bar: { i, dir, bottom0, top0, bottom, top, sizeAtr, touches (test bars), shrinks,
+    // filled (close bar), daysToClose, expired, active, role }. lastOpen: the last bar is still
+    // trading, so its close changes no gap (it can still create one, drawn as forming).
+    function gapZones(bars, lookback = GAP_LOOKBACK_SESSIONS, minAtr = GAP_MIN_ATR, lastOpen = false) {
+      const { h, l, c } = _barsHLC(bars), n = c.length, atr = _wilderAtrSeries(h, l, c), out = [];
+      const lastSettled = lastOpen ? n - 2 : n - 1;
+      for (let i = 1; i < n; i++) {
+        const ref = c[i - 1];
+        if (!Number.isFinite(ref) || !Number.isFinite(l[i]) || !Number.isFinite(h[i])) continue;
+        let dir, bot, top;
+        if (l[i] > ref) { dir = 'up'; bot = ref; top = l[i]; }
+        else if (h[i] < ref) { dir = 'down'; bot = h[i]; top = ref; }
+        else continue;
+        const a = atr[i - 1], sizeAtr = a > 0 ? (top - bot) / a : null;
+        if (minAtr > 0 && (sizeAtr === null || sizeAtr < minAtr)) continue;
+        const g = { i, dir, bottom0: bot, top0: top, sizeAtr, touches: [], shrinks: [], filled: null };
+        const end = Math.min(lastSettled, i + lookback);
+        for (let j = i + 1; j <= end; j++) {
+          const cj = c[j];
+          if (!Number.isFinite(cj)) continue;  // a missing bar is skipped
+          if (dir === 'up') {
+            if (cj < bot) { g.filled = j; break; }
+            if (cj < top) { top = cj; g.touches.push(j); g.shrinks.push(j); }
+            else if (l[j] <= top) g.touches.push(j);
+          } else {
+            if (cj > top) { g.filled = j; break; }
+            if (cj > bot) { bot = cj; g.touches.push(j); g.shrinks.push(j); }
+            else if (h[j] >= bot) g.touches.push(j);
+          }
+        }
+        g.bottom = bot; g.top = top;
+        g.daysToClose = g.filled === null ? null : g.filled - i;
+        g.expired = g.filled === null && n - 1 > i + lookback;
+        g.active = g.filled === null && !g.expired;
+        g.role = g.touches.length ? (dir === 'up' ? 'support' : 'resistance') : 'untested';
+        out.push(g);
+      }
+      return out;
+    }
+    // activeGaps(gaps, price, max): pure. Active gaps, nearest to price first (0 when price is
+    // inside the zone), at most max (null = all).
+    function activeGaps(gaps, price, max = GAP_MAX_SHOWN) {
+      const d = g => (price >= g.bottom && price <= g.top) ? 0 : Math.min(Math.abs(price - g.bottom), Math.abs(price - g.top));
+      const act = (gaps || []).filter(g => g.active).sort((a, b) => d(a) - d(b));
+      return max === null ? act : act.slice(0, max);
+    }
     const _overlayCache = new WeakMap();   // bars object → { rmvp, tags } (scrub re-reads it)
     // RMVP-CHART-RANGE (2026-12-15): which RMVP levels a chart window draws, and the y-range.
     // Levels whose segment reaches into the window (from = first bar shown, N = bars in total).
@@ -10213,20 +10306,65 @@
       for (const L of fit) { lo = Math.min(lo, L.price); hi = Math.max(hi, L.price); }
       return { piv: reach.filter(L => fit.includes(L) || (L.price >= lo && L.price <= hi)), lo, hi };
     }
+    // DRENDEL-GAPS: the gap boxes a chart window draws. Active gaps only (filled / expired ones are
+    // gone, as in the source), nearest the last close first, at most GAP_MAX_SHOWN, clipped to the
+    // window's [lo, hi] (gaps never widen the range). x0 = first visible bar the box covers. Pure.
+    function chartGapsInView(gaps, from, price, lo, hi, max = GAP_MAX_SHOWN) {
+      return activeGaps(gaps, price, null)
+        .filter(g => g.top > lo && g.bottom < hi)
+        .slice(0, max)
+        .map(g => ({ ...g, x0: Math.max(g.i - from, 0), yTop: Math.min(g.top, hi), yBot: Math.max(g.bottom, lo) }));
+    }
+    // gapNearest(gaps, price): pure. { below, above }: the active gap whose zone is nearest under
+    // the price (a zone the price sits inside counts as below, with inside: true) and the nearest
+    // one over it. Either may be null.
+    function gapNearest(gaps, price) {
+      let below = null, above = null;
+      for (const g of (gaps || [])) {
+        if (!g.active || !Number.isFinite(price)) continue;
+        if (g.bottom <= price) {
+          const inside = price <= g.top, d = inside ? 0 : price - g.top;
+          if (!below || d < below.d) below = { ...g, inside, d };
+        } else if (!above || g.bottom - price < above.d) above = { ...g, inside: false, d: g.bottom - price };
+      }
+      return { below, above };
+    }
+    // gapEventsByBar(gaps, from, dates): pure. { visibleIndex: ['closed gap up from 3/4', ...] } for
+    // every bar where a gap was tested, shrunk (close inside) or closed. Dates as M/D.
+    function gapEventsByBar(gaps, from, dates) {
+      const md = i => { const d = String(dates[i] || ''); return d.length >= 10 ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : `bar ${i}`; };
+      const out = {}, add = (j, txt) => { if (j >= from) (out[j - from] = out[j - from] || []).push(txt); };
+      for (const g of (gaps || [])) {
+        const shr = new Set(g.shrinks || []);
+        for (const j of (g.touches || [])) add(j, `${shr.has(j) ? 'closed inside' : 'tested'} gap ${g.dir} from ${md(g.i)}`);
+        if (g.filled !== null && g.filled !== undefined) add(g.filled, `closed gap ${g.dir} from ${md(g.i)} (${g.daysToClose}d)`);
+      }
+      return out;
+    }
+    const GAP_ROLE_LABEL = { support: 'support', resistance: 'resistance', untested: 'untested' };
+    function gapZoneText(g) {
+      const sz = g.sizeAtr === null || g.sizeAtr === undefined ? '' : ` ${g.sizeAtr.toFixed(2)} ATR`;
+      const t = g.touches ? g.touches.length : 0;
+      const life = g.filled !== null && g.filled !== undefined ? `closed in ${g.daysToClose}d`
+        : g.expired ? 'dropped (old)' : g.forming ? 'forming' : `open · ${GAP_ROLE_LABEL[g.role]}`;
+      const tests = t ? ` · ${t} test${t === 1 ? '' : 's'}${g.shrinks && g.shrinks.length ? `, shrunk ${g.shrinks.length}×` : ''}` : '';
+      return `Gap ${g.dir}${sz} · ${g.bottom0.toFixed(2)}–${g.top0.toFixed(2)} · ${life}${tests}`;
+    }
 
     function chartOverlays(bars) {
-      if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [] };
+      if (!bars || typeof bars !== 'object') return { rmvp: [], tags: [], gaps: [] };
       // Cache the pure results; apply the still-trading filter on every read so a page left
       // open across 16:00 ET shows the closed bar's tag without a refetch.
       let o = _overlayCache.get(bars);
-      if (!o) { o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars) }; _overlayCache.set(bars, o); }
+      if (!o) { const nb = (bars.c || []).length; o = { rmvp: rmvpLevels(bars), tags: maTagEvents(bars), gaps: gapZones(bars, GAP_LOOKBACK_SESSIONS, GAP_MIN_ATR, barsLastIsOpen((bars.d || [])[nb - 1])) }; _overlayCache.set(bars, o); }
       const n = (bars.c || []).length;
       if (!barsLastIsOpen((bars.d || [])[n - 1])) return o;
-      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1) };
+      // Gaps keep the still-trading bar (Drendel draws today's gap live, dotted): mark it forming.
+      return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1), gaps: o.gaps.map(g => g.i === n - 1 ? { ...g, forming: true } : g) };
     }
     function chartOverlayPrefs() {
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false }; }
-      catch (_) { return { pivots: true, tags: true }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true }; }
     }
     window.__chartOverlay = function (chartId, key) {
       const p = chartOverlayPrefs(); p[key] = !p[key];
@@ -10257,6 +10395,18 @@
           const flags = [L.forming ? 'forming' : `${L.age}d ago`, L.ema21Compressed ? 'on 21EMA' : '', L.stale ? 'stale' : ''].filter(Boolean).join(' · ');
           return `<div><span class="text-sky-300">$${L.price.toFixed(2)}</span> <span class="text-slate-300">${away}${atr}</span> <span class="text-slate-500">· coil low $${L.coilLow.toFixed(2)} · ${flags}</span></div>`;
         }).join(''), 'rmvp'));
+      }
+      // DRENDEL-GAPS: the nearest unfilled gap zone under and over the last close, in ATR.
+      const gn = gapNearest(o.gaps, (bars.c || [])[n - 1]);
+      if (gn.below || gn.above) {
+        const hl = _barsHLC(bars), atrNow = _wilderAtrSeries(hl.h, hl.l, hl.c)[n - 1];
+        const side = (g, word) => {
+          if (!g) return '';
+          const d = word === 'under' ? hl.c[n - 1] - g.top : g.bottom - hl.c[n - 1];
+          const away = g.inside ? 'price inside' : (atrNow > 0 ? `${(d / atrNow).toFixed(1)} ATR ${word}` : word);
+          return `<div class="gap-row" data-side="${word}"><span class="${g.dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">$${g.bottom.toFixed(2)}–$${g.top.toFixed(2)}</span> <span class="text-slate-300">${away}</span> <span class="text-slate-500">· gap ${g.dir} ${n - 1 - g.i}d ago · ${GAP_ROLE_LABEL[g.role]}${g.touches.length ? `, ${g.touches.length} test${g.touches.length === 1 ? '' : 's'}` : ''}${g.shrinks && g.shrinks.length ? `, shrunk ${g.shrinks.length}×` : ''}</span></div>`;
+        };
+        out.push(row('Gap zones', side(gn.below, 'under') + side(gn.above, 'over'), 'gap_zones'));
       }
       const recent = o.tags.filter(t => t.i >= n - MA_TAG_RECENT);
       if (recent.length) {
@@ -10308,6 +10458,10 @@
       if (!m) return m;
       m.tagsAt = {};
       chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
+      m.gapAt = {};
+      chartOverlays(bars).gaps.forEach(g => { if (g.i >= m.from) m.gapAt[g.i - m.from] = g; });
+      // Same day's gap events (DRENDEL-SPEC): which older gaps this close tested, shrank or closed.
+      m.gapEvt = gapEventsByBar(chartOverlays(bars).gaps, m.from, bars.d || []);
       // RS line on the visible sessions, for the strip and the tap read: vs SPY, or the sector /
       // group ETF picked on the strip (RS-LINE-BENCH; symbol unknown → SPY). Needs the
       // benchmark's bars in the session cache; SPY's own chart has none.
@@ -10329,6 +10483,8 @@
         + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%</span>`)
         + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`
         + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${maTagText(t)}</span>`).join('')
+        + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
+        + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
         + rsReadHtml(m, i);
     }
     // pure: "M/D", or "M/D/YY" when the start is in an earlier year than the day read.
@@ -10391,6 +10547,14 @@
       const has = arr => arr.some(v => v !== null && v !== undefined);
       const lastY = +y(m.c[last]);
       const fmtP = x => x >= 100 ? x.toFixed(0) : x.toFixed(2);
+      // DRENDEL-GAPS: boxes from the gap bar to the right edge; green = support (tested up gap),
+      // red = resistance (tested down gap), slate = untested; dashed outline = today's gap, still trading.
+      const gz = ovp.gaps ? chartGapsInView(ov.gaps, m.from, m.c[m.n - 1], lo, hi) : [];
+      const GAP_CLS = { support: 'text-emerald-400', resistance: 'text-red-400', untested: 'text-slate-300' };
+      const gapSvg = gz.map(g => {
+        const yt = +y(g.yTop), yb = +y(g.yBot);
+        return `<rect class="pc-gap ${GAP_CLS[g.role]}" data-role="${g.role}" data-dir="${g.dir}" x="${g.x0 * 10}" y="${yt.toFixed(2)}" width="${(m.n - g.x0) * 10}" height="${Math.max(0.6, yb - yt).toFixed(2)}" fill="currentColor" fill-opacity="${g.role === 'untested' ? 0.12 : 0.2}"${g.forming ? ' stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"' : ''}/>`;
+      }).join('');
       const lvLines = lv.map(l => `<line x1="0" x2="${W}" y1="${y(l.p)}" y2="${y(l.p)}" class="${l.cls || 'text-slate-300'}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`).join('');
       const pivSvg = piv.map((L, j) => {
         const a = Math.max(L.runStart - m.from, 0), b = (L.freeze === null ? N - 1 : L.freeze) - m.from;
@@ -10413,7 +10577,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-40 block" aria-label="Daily price chart">
-                ${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
+                ${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
               </svg>
               <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span>
               <span class="absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>${lvTags}${pivTags}${tagMarks}
@@ -10427,6 +10591,7 @@
             ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
             <button type="button" class="pc-ov ${ovp.pivots ? 'text-blue-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.pivots}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'pivots')">━ RMVP</button>${guideInfoBtn('rmvp')}
             <button type="button" class="pc-ov ${ovp.tags ? 'text-sky-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.tags}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'tags')">▴ MA tags</button>${guideInfoBtn('ma_tag')}
+            <button type="button" class="pc-ov ${ovp.gaps ? 'text-emerald-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.gaps}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'gaps')">▭ Gaps</button>${guideInfoBtn('gap_zones')}
             <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
           </div>
         </div>`;
@@ -13638,7 +13803,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
