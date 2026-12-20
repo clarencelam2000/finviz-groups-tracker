@@ -22,6 +22,10 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **WATCH-TIERS-PUSH** (idea, 2026-12-20): push when a Focus-list name triggers in the 10:05 read. Needs the morning job to call the worker; owner call on noise. Spec: `planning/watchlist-v2.md`.
+- **WATCH-TIERS-RECORD** (idea, 2026-12-20): Positions → Closed record split by `meta.from_watch.tier` (Focus/Ready/Later/none) once a few weeks of trades exist; KPI G3.
+- **WATCH-TIERS-AGE** (idea, 2026-12-20): show how long a name has sat on its current list (`tier_since` in watchlist meta, set on list change).
+- **QW-LOOKUP-FLAKE** (2026-12-20): `tests/test_pwa_quick_watch.py::test_lookup_ticker_result_has_working_watch_button` fails ~1 in 4 local runs, on unchanged code too; passes alone. Likely a late re-render of the Lookup card.
 - [x] **RS-STRIP-NEXT** (done 2026-12-20, group RS panel + scrub dot) (2026-12-20): RS strip follow-ups — draw the same strip on Themes group-detail charts; a scrub dot on the RS line at the cursor. Base shipped in RS-STRIP.
 - **POS-TOOK-TODAY** (owner yes 2026-12-19, ✅ v1 built: Today strip; Morning-tab copy not added yet) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
 - **POS-PASTE-FILL** (✅ v1 text paste built 2026-12-19; screenshot OCR not built — iOS Live Text copy covers it; owner yes 2026-12-19, "refine onto it"; Fidelity samples received 2026-12-19: Activity detail = Symbol / Shares / Price / Date rows, list = "YOU BOUGHT … (LFST)", preview = "Buy 59 shares of APG") — idea #2: paste a broker fill ("Bought 50 NVDA @ 120.15") or screenshot → ticker/qty/price parsed → confirm. Needs one real broker fill sample from the owner.
@@ -809,6 +813,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **WATCH-TIERS** (2026-12-20): watchlist Focus / Ready / Later lists (worker meta, Later 21 mornings), compact rows with % since added vs SPY + note, per-list Flip/Copy/Finviz, flipper keys 1/2/3 + "watch all marked", Today Focus strip, `meta.from_watch` on positions. Spec + KPIs `planning/watchlist-v2.md`.
 - **TAP-24 + TAPE-SCRUB** (2026-12-20): smoke check's small-tap-target warnings 92 → 0 (CSS min 24 px hit box on why-links, ⓘ/? buttons, brief labels, pills, range pills, Morning jump links; treemap marked `data-tap-exempt`); Today tape day strip is one drag-to-scrub slider (arrow keys, tap open day to close).
 - **POS-CLEAN** (2026-12-19): Positions cards: P&L + R chip, Entry/Stop/Last/Shares strip, stop→entry→+1R→+2R ladder, chips for trim/caution/earnings, charts open by default; Earnings-in-null-days fix + earnings field dropped from manual log; record By setup · by month; ERR-RECOVER (failed load no longer breaks Refresh); DATA-LOCAL (Themes browser tests read data/ from the checkout).
 - **POS-HUB** (2026-12-18): Positions totals strip, broker to-do + Copy stops, track record + cumulative R in Closed, header Log-a-trade button, Enter-to-sign-in, sliding sign-in (`/auth/refresh`).
