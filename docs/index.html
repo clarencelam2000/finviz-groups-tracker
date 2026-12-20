@@ -10580,7 +10580,12 @@
     const PC_READ_MIN_LINES = 3;
     // PC-GUTTER: width of the price gutter right of the bars (rem), and the smallest gap
     // between two gutter labels as % of the 160px plot height (12px label ≈ 7.5%).
-    const PC_GUTTER_REM = 2.6;
+    const PC_GUTTER_REM = 2.1;
+    // PC-GUTTER-TIGHT (2026-12-20): gutter labels are right-aligned to the plot's right edge
+    // (the range pills' edge) and the gutter is only as wide as a 6-character label, so the bars
+    // get the width back. PC_AXIS_SIDE: where the view's high / low labels sit: 'left' = over the
+    // top / bottom left corner of the plot (as before PC-GUTTER), 'gutter' = in the price gutter.
+    const PC_AXIS_SIDE = 'left';
     // PC-TALL (2026-12-20): price plot height in px (was 160); labels are ~12px, so the
     // label gap is 12 ÷ PC_PLOT_PX of the height.
     const PC_PLOT_PX = 200;
@@ -10718,10 +10723,14 @@
       const gl = pcGutterLabels([
         ...piv.filter(L => L.live).map(L => ({ y: +y(L.price) / H * 100, txt: L.price < 1000 ? L.price.toFixed(2) : fmtP(L.price), cls: 'pc-rmvp-tag bg-blue-600 text-white', title: `RMVP ${L.price.toFixed(2)}` })),
         { y: lastY / H * 100, txt: fmtP(m.c[last]), cls: 'pc-last-tag bg-slate-200 text-slate-900 font-semibold', last: true },
-        { y: pad / H * 100, txt: fmtP(hi), cls: 'pc-axis-tag text-slate-500', axis: true },
-        { y: (H - pad) / H * 100, txt: fmtP(lo), cls: 'pc-axis-tag text-slate-500', axis: true },
+        ...(PC_AXIS_SIDE === 'gutter' ? [
+          { y: pad / H * 100, txt: fmtP(hi), cls: 'pc-axis-tag text-slate-500', axis: true },
+          { y: (H - pad) / H * 100, txt: fmtP(lo), cls: 'pc-axis-tag text-slate-500', axis: true },
+        ] : []),
       ], PC_GUTTER_LABEL_PCT);
-      const gutterTags = gl.map(g => `<span class="${g.cls} pc-gtag absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums" ${g.title ? `title="${escapeHtml(g.title)}" aria-label="${escapeHtml(g.title)}" ` : ''}style="left:calc(100% + 3px);top:calc(${g.at.toFixed(1)}% - 0.375rem)">${g.txt}</span>`
+      const axisLeft = PC_AXIS_SIDE === 'left'
+        ? `<span class="pc-axis-tag absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span><span class="pc-axis-tag absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>` : '';
+      const gutterTags = gl.map(g => `<span class="${g.cls} pc-gtag absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums" ${g.title ? `title="${escapeHtml(g.title)}" aria-label="${escapeHtml(g.title)}" ` : ''}style="right:-${PC_GUTTER_REM}rem;top:calc(${g.at.toFixed(1)}% - 0.375rem)">${g.txt}</span>`
         + (!g.axis && Math.abs(g.at - g.y) > 0.5 ? `<span class="absolute pointer-events-none ${g.last ? 'bg-slate-300' : 'bg-blue-500'}" style="left:100%;width:3px;height:1px;top:${g.y.toFixed(1)}%"></span>` : '')).join('');
       const pivTags = '';
       const tagMarks = !ovp.tags ? '' : Object.entries(m.tagsAt).map(([k, ts]) => ts.map((t, j) => {
@@ -10745,8 +10754,8 @@
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full block" style="height:${PC_PLOT_PX}px" aria-label="Daily price chart">
                 ${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
               </svg>
-${lvTags}${rlTags}${pivTags}${tagMarks}
-              ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="left:calc(100% + 3px)"></span>
+${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
+              ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
             ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { ema: m.rsEma, bench: m.rsBench, chartId })}
