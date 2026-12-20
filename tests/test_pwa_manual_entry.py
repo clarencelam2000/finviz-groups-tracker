@@ -46,6 +46,10 @@ def _base_routes(page):
     """Stub CDNs + CSVs (same convention as test_pwa_positions.py's _base_routes). Route
     glob form per knowledge/investigations/playwright-cloud-session-testing.md
     ("**/filename.ext")."""
+    # POS-FACTS: Positions lazy-loads radar_recent.json; answer at once so no late re-render
+    # lands mid page.fill().
+    page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))
+    page.route("**/theme_members.json", lambda r: r.fulfill(status=404, body=""))  # POS-SNAPSHOT prefetch
     papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
     page.route("**/cdn.tailwindcss.com/**",
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))
@@ -172,7 +176,7 @@ def _wait_positions_settled(page, timeout=10000):
 def _open_form(page):
     page.click("[data-tab='positions']")
     _wait_positions_settled(page)
-    page.locator("text=＋ Log a position manually").dispatch_event("click")
+    page.locator("button.pos-log-btn").first.dispatch_event("click")
     page.wait_for_selector("#manual-ticker")
 
 
@@ -195,7 +199,7 @@ def test_signed_out_no_manual_form(server):
         page.click("[data-tab='positions']")
         wait_html(page, "#positions-content", "Track your positions")
         html = page.inner_html("#positions-content")
-        assert "Log a position manually" not in html
+        assert "pos-log-btn" not in html
         browser.close()
 
 
@@ -209,9 +213,9 @@ def test_signed_in_expander_present_and_collapsed(server):
         _mock_ticker_lookup(page)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        wait_html(page, "#positions-content", "＋ Log a position manually")
+        wait_html(page, "#positions-content", "＋ Log a trade")
         html = page.inner_html("#positions-content")
-        assert "＋ Log a position manually" in html
+        assert "＋ Log a trade" in html  # POS-CLEAN-2: header is the one entry point
         assert "manual-ticker" not in html  # form itself not yet mounted
         browser.close()
 
@@ -246,7 +250,7 @@ def test_manual_entry_risk_sizing_posts_correct_payload(server):
 
         page.click("text=Confirm — log it")
         wait_until(page, lambda: len(capture) >= 1)
-        wait_html(page, "#positions-content", "＋ Log a position manually")
+        wait_html(page, "#positions-content", "＋ Log a trade")
         # negative check: a duplicate POST would land shortly after the first
         page.wait_for_timeout(300)
 
@@ -257,11 +261,16 @@ def test_manual_entry_risk_sizing_posts_correct_payload(server):
         assert payload["initial_stop"] == pytest.approx(110.0)
         assert payload["qty"] == 50
         assert payload["stop_basis"] == "manual"
-        assert payload["meta"] == {"source": "manual"}
+        assert payload["meta"]["source"] == "manual"
+        # POS-SNAPSHOT: the log carries what the app knew at that moment. Test stubs serve no
+        # radar/themes data, so those are listed as missing rather than guessed.
+        snap = payload["meta"]["snapshot"]
+        assert snap["v"] == 1 and snap["taken_at"]
+        assert "radar" in snap["missing"]
 
         # Confirmed POST resets the form back to the collapsed expander.
         html = page.inner_html("#positions-content")
-        assert "＋ Log a position manually" in html
+        assert "＋ Log a trade" in html  # POS-CLEAN-2: header is the one entry point
         browser.close()
 
 
@@ -354,7 +363,8 @@ def test_backdate_and_earnings_appear_in_payload(server):
 
         _fill_price_stop_risk(page, ticker="TSLA", entry="250", stop="230", risk="400")
         page.fill("#manual-entrydate", "2026-08-10")
-        page.fill("#manual-earningsdays", "4")
+        # POS-CLEAN (2026-12-19): the earnings field is gone; the nightly sweep fills it.
+        assert page.locator("#manual-earningsdays").count() == 0
 
         page.click("text=I took it →")
         wait_html(page, "#positions-content", "Log TSLA")
@@ -366,7 +376,7 @@ def test_backdate_and_earnings_appear_in_payload(server):
         assert len(capture) == 1
         payload = capture[0]
         assert payload["entry_date"] == "2026-08-10"
-        assert payload["days_to_earnings"] == 4
+        assert payload["days_to_earnings"] is None  # TSLA not in picks fixture → sweep fills it
         browser.close()
 
 
@@ -452,4 +462,68 @@ def test_failed_watchlist_load_does_not_refetch_in_a_loop(server):
         page.wait_for_timeout(1000)
         assert len(calls) >= 1, "Lookup never fetched /watchlist, so this test proves nothing"
         assert len(calls) <= 2, f"watchlist fetched {len(calls)} times after one failure"
+        browser.close()
+
+
+# POS-STOP-DEFAULTS (2026-12-19): one-tap stop levels under "Stop price" for the typed ticker.
+_RADAR_NVDA = {"schema": 6, "dates": ["2026-08-18"], "baskets": {},
+               "name_fields": ["e21", "s50"], "names": {"NVDA": [114.5, 104.25]}}
+
+
+def test_stop_refs_fill_stop_and_tag_payload(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        page.route("**/radar_recent.json", lambda r: r.fulfill(
+            body=json.dumps(_RADAR_NVDA), content_type="application/json"))
+        capture = []
+        _mock_worker(page, capture=capture)
+        _mock_ticker_lookup(page)
+        _boot(page, signed_in=True)
+        _open_form(page)
+        page.fill("#manual-ticker", "NVDA")
+        page.fill("#manual-entry", "120")
+        page.wait_for_selector("button.manual-stop-ref:has-text('21EMA 114.50')")
+        assert page.locator("button.manual-stop-ref:has-text('50SMA 104.25')").count() == 1
+        page.locator("button.manual-stop-ref:has-text('21EMA')").dispatch_event("click")
+        assert page.input_value("#manual-stopprice") == "114.5"
+        page.fill("#manual-risk", "550")
+        page.click("text=I took it →")
+        wait_html(page, "#positions-content", "Log NVDA")
+        page.click("text=Confirm — log it")
+        wait_until(page, lambda: len(capture) >= 1)
+        assert capture[0]["initial_stop"] == pytest.approx(114.5)
+        assert capture[0]["meta"]["stop_ref"] == "e21"
+        browser.close()
+
+
+# POS-PASTE-FILL (2026-12-19): pasting a Fidelity Activity detail fills ticker, shares, price, date.
+def test_paste_from_broker_fills_form(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        capture = []
+        _mock_worker(page, capture=capture)
+        _mock_ticker_lookup(page)
+        _boot(page, signed_in=True)
+        _open_form(page)
+        page.locator("details.manual-paste summary").click()
+        page.fill("#manual-paste", "Date Dec-18-2026\nSymbol LFST\nShares 104\nPrice $15.04")
+        page.locator("#manual-paste").dispatch_event("change")
+        page.wait_for_selector(".manual-paste-note:has-text('Filled: LFST')")
+        assert page.input_value("#manual-ticker") == "LFST"
+        assert page.input_value("#manual-entry") == "15.04"
+        page.fill("#manual-stopprice", "14.56")
+        page.click("text=I took it →")
+        wait_html(page, "#positions-content", "Log LFST")
+        page.click("text=Confirm — log it")
+        wait_until(page, lambda: len(capture) >= 1)
+        body = capture[0]
+        assert body["ticker"] == "LFST" and body["qty"] == 104
+        assert body["entry_price"] == pytest.approx(15.04)
+        assert body["entry_date"] == "2026-12-18"
         browser.close()

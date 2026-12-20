@@ -375,7 +375,7 @@ dropping the names outright bought little: its early edge was the lowest of the 
 keeps nearly all of the de-correlation (4 pairs above 0.9 vs 3) and every theme keeps its pure
 plays. Cybersecurity 6 → 16, AI 36 → 45; the smallest theme now has 14 names, so every theme
 gets the % above 21EMA panel. **Not covered:** a stock missing from the sub-theme snapshot has
-no vote and falls back to the drop rule (refresh: SPRINT THEME-HOME-REFRESH).
+no vote and falls back to the drop rule (refresh: SPRINT THEME-HOME-REFRESH). Since 2026-12-20 the daily theme run refreshes the sub-theme lists a slice at a time (`refresh_subthemes`, THEME-HOME-REFRESH), so the snapshot no longer goes stale.
 
 **Rerun (REPLICATION, working agreement rule 13):** `scripts/analyze_theme_baskets.py`
 (committed 2026-12-18; the first run used scratchpad scripts with the same logic). Inputs: the

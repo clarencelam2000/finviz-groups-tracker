@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import sync_playwright
+from tests.static_server import route_data_locally
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -89,6 +90,7 @@ def test_ranks_view_renders_and_switches(static_server):
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 390, "height": 844})
+        route_data_locally(page)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');"
@@ -121,6 +123,7 @@ def test_ranks_wait_for_a_median_index_file(static_server):
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 390, "height": 844})
+        route_data_locally(page)
         page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');"
                              "localStorage.setItem('fvt_radar_prefs_v1', JSON.stringify({view:'ranks'}));")
         page.route("**/radar_recent.json", lambda r: r.fulfill(body=radar, content_type="application/json"))

@@ -70,6 +70,10 @@ def _launch_server():
 def _base_routes(page):
     """Same stubbing pattern as test_pwa_positions.py's _base_routes — CDNs + empty CSVs, this
     suite never needs real group/picks data."""
+    # POS-FACTS: Positions lazy-loads radar_recent.json; answer at once so no late re-render
+    # lands mid page.fill().
+    page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))
+    page.route("**/theme_members.json", lambda r: r.fulfill(status=404, body=""))  # POS-SNAPSHOT prefetch
     papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
     page.route("**/cdn.tailwindcss.com/**",
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))

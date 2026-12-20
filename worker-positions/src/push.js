@@ -14,7 +14,7 @@
 // site in sweep.js wraps it in its own try/catch besides. A push failure must never fail the sweep,
 // block a D1 write, or surface to the caller as an error.
 
-import { isoUtc } from "./time.js";
+import { etDateStr, isoUtc } from "./time.js";
 
 // ── VAPID JWT signer + send (ported VERBATIM from distil/src/cron/webpush.ts) ───────────────────
 
@@ -441,6 +441,138 @@ export async function dispatchExitPushes(db, { intents, vapid, sendPushFn = send
       }
     } catch {
       // Best-effort: a D1 failure on this intent is swallowed so the rest still dispatch.
+    }
+  }
+
+  return { sent, pruned, skipped };
+}
+
+// ── Earnings-approach push (POS-EARNINGS-PUSH, owner yes 2026-12-19) ─────────────────────────────
+// One push per open/managing/closing position when its `days_to_earnings`, aged by the calendar days
+// since the bar it came from (earningsDaysFrom), is 0..EARNINGS_PUSH_DAYS.
+// `days_to_earnings` is the engine column: advance() refreshes it from each ticker_quotes bar
+// (typed column, else parsed from Finviz raw "Earnings") and persistAdvance() writes it back, so it
+// is as fresh as the position's last advance (a `closing` position keeps its last value). FLAG ONLY:
+// the engine never auto-exits on earnings; this is a heads-up, no advice.
+//
+// EARNINGS_PUSH_DAYS: largest days-to-earnings that triggers the reminder (0 = report day, inclusive).
+// Raise to remind earlier; lower to 0 for report-day only. Also in README § Configurable parameters.
+export const EARNINGS_PUSH_DAYS = 3;
+
+// Dedupe window: a position that already has an 'earnings_notified' event within this many calendar
+// days is skipped. Earnings recur ~90 days apart, so 7 days covers one event with margin and needs
+// no per-event key (no migration — position_events is append-only).
+export const EARNINGS_PUSH_DEDUPE_DAYS = 7;
+
+/** Earnings-approach push payload (JSON string). Facts only; same url shape as the exit payload. */
+export function buildEarningsPushPayload({ ticker, days }) {
+  const when = days === 0 ? "earnings today" : days === 1 ? "earnings tomorrow" : `earnings in ${days} days`;
+  return JSON.stringify({
+    title: `📅 ${ticker} — ${when}`,
+    body: `You hold ${ticker}. Earnings flag only — the engine never auto-exits on earnings.`,
+    ticker,
+    tag: `earnings-${ticker}`,
+    url: "#positions",
+  });
+}
+
+function shiftIsoDate(isoDate, deltaDays) {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  return d.toISOString().slice(0, 10);
+}
+
+// days_to_earnings is calendar days counted from the bar it was read from (last_advanced_date),
+// or from the log day (ET date of opened_at) before the first advance. A held name whose bars
+// stop arriving, and a `closing` position (never advanced), keep an old value: age it by the
+// calendar days since that anchor, so a report that has passed stops sending (it used to repeat
+// every EARNINGS_PUSH_DEDUPE_DAYS + 1 days). Returns the days left as of trade_date, or null
+// when outside 0..EARNINGS_PUSH_DAYS.
+export function earningsDaysFrom(row, trade_date) {
+  const stored = Number(row && row.days_to_earnings);
+  if (!Number.isFinite(stored)) return null;
+  let anchor = row.last_advanced_date || null;
+  if (!anchor && row.opened_at) {
+    const t = Date.parse(row.opened_at);
+    if (Number.isFinite(t)) anchor = etDateStr(new Date(t));
+  }
+  let age = 0;
+  if (anchor && trade_date) {
+    const a = Date.parse(`${anchor}T00:00:00Z`);
+    const b = Date.parse(`${trade_date}T00:00:00Z`);
+    if (Number.isFinite(a) && Number.isFinite(b)) age = Math.max(0, Math.round((b - a) / 86400000));
+  }
+  const days = Math.trunc(stored) - age;
+  return days >= 0 && days <= EARNINGS_PUSH_DAYS ? days : null;
+}
+
+// NEVER THROWS (same contract as dispatchExitPushes). Marker 'earnings_notified' only after a real
+// successful send, payload {days, earnings_date} (earnings_date = trade_date + days).
+export async function dispatchEarningsPushes(db, { vapid, sendPushFn = sendPush, now_iso, trade_date }) {
+  let sent = 0;
+  let pruned = 0;
+  let skipped = 0;
+
+  if (!vapid) return { sent, pruned, skipped };
+
+  let rows;
+  try {
+    const res = await db
+      .prepare(
+        `SELECT trade_id, user_id, ticker, days_to_earnings, last_advanced_date, opened_at FROM positions
+         WHERE state IN ('open', 'managing', 'closing')
+           AND days_to_earnings IS NOT NULL AND days_to_earnings >= 0`
+      )
+      .all();
+    rows = res.results ?? [];
+  } catch {
+    return { sent, pruned, skipped };
+  }
+
+  const since = shiftIsoDate(trade_date, -EARNINGS_PUSH_DEDUPE_DAYS);
+  for (const row of rows) {
+    if (earningsDaysFrom(row, trade_date) === null) continue;
+    try {
+      const already = await db
+        .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND event_type = 'earnings_notified' AND trade_date >= ? LIMIT 1`)
+        .bind(row.trade_id, since)
+        .first();
+      if (already) {
+        skipped++;
+        continue;
+      }
+
+      const subs = await listSubscriptionsForUser(db, row.user_id);
+      if (subs.length === 0) continue; // no marker — retries once a device subscribes
+
+      const days = earningsDaysFrom(row, trade_date);
+      if (days === null) continue;
+      const payload = buildEarningsPushPayload({ ticker: row.ticker, days });
+
+      let anySuccess = false;
+      for (const sub of subs) {
+        try {
+          const res = await sendPushFn(sub, vapid, payload);
+          if (res && res.gone) {
+            await pruneSubscriptionById(db, sub.id);
+            pruned++;
+          } else if (res && res.ok) {
+            anySuccess = true;
+            sent++;
+          }
+        } catch {
+          // Best-effort: continue to the next subscription.
+        }
+      }
+
+      if (anySuccess) {
+        await db
+          .prepare(`INSERT INTO position_events (trade_id, user_id, ts, trade_date, event_type, payload) VALUES (?, ?, ?, ?, ?, ?)`)
+          .bind(row.trade_id, row.user_id, now_iso, trade_date, "earnings_notified", JSON.stringify({ days, earnings_date: shiftIsoDate(trade_date, days) }))
+          .run();
+      }
+    } catch {
+      // Best-effort: a D1 failure on this position is swallowed so the rest still dispatch.
     }
   }
 

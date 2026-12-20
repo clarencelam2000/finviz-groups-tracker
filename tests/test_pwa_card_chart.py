@@ -216,8 +216,8 @@ def test_position_card_chart_draws_entry_and_stop_and_remembers_tradingview():
             page.goto(f"http://localhost:{server.port}/", wait_until="domcontentloaded")
             wait_app_ready(page)
             page.click("[data-tab='positions']")
+            # POS-CLEAN (2026-12-19): Positions charts open by default, no click needed.
             page.locator(".pos-chart-toggle").first.wait_for()
-            page.locator(".pos-chart-toggle").first.click()
             page.locator(".card-chart .price-chart").first.wait_for()
 
             tags = page.locator(".card-chart .pc-level").all_inner_texts()

@@ -16,6 +16,25 @@
 import { confirmExit, stillHolding, correctExit, reopen, effectiveConfig } from "./advance.js";
 import { etDateStr, isoUtc } from "./time.js";
 
+// VOID_WINDOW_MINUTES (POS-UNDO, 2026-12-19): how long after a position is created (`opened_at`) the owner
+// may void it ("Undo" toast in the PWA lasts 10 s; the server window is wider so a slow tap or a
+// retry still works). Void is allowed only while state = 'open' AND last_advanced_date IS NULL (the
+// engine never touched it) AND age <= this many minutes. Voiding never deletes: it sets state =
+// 'voided' and appends a 'voided' event (position_events stays append-only). 'voided' is excluded from
+// every state list (ALL_STATES, LIVE_STATES, HELD_STATES, ADVANCEABLE_STATES) and from the no-filter
+// GET /positions. Documented in README § Configurable parameters + worker-positions/CLAUDE.md.
+export const VOID_WINDOW_MINUTES = 15;
+
+// UNCONFIRM_WINDOW_MINUTES (POS-CLOSE-UNDO, 2026-12-19): how long after the owner confirms an exit
+// (`closed_at`) the PWA's "Closed X · Undo" toast may take it back. `POST /positions/:id/unconfirm`
+// works only for state 'closed' with confirmation_status 'confirmed' (the owner's own confirm, never
+// the nightly auto-confirm) within this many minutes. It returns the row to 'closing' exactly as it
+// was before the confirm: exit_price / closed_at cleared, confirmation_status 'unconfirmed'; the exit
+// signal (expected_exit_price, exit_signal_date, exit_reason) was never cleared by confirmExit, so it
+// is still there. Appends an 'unconfirmed' event. Documented in README § Configurable parameters +
+// worker-positions/README.md + worker-positions/CLAUDE.md.
+export const UNCONFIRM_WINDOW_MINUTES = 15;
+
 function isNum(x) {
   return typeof x === "number" && Number.isFinite(x);
 }
@@ -212,6 +231,46 @@ export async function applyTransition(db, { user_id, trade_id, action, body = {}
     if (pos.state !== "closed") return { error: `cannot reopen from state '${pos.state}'`, status: 409 };
     outcome = reopen(pos, { trade_date });
     expectedState = "closed";
+  } else if (action === "unconfirm") {
+    if (pos.state !== "closed") return { error: `cannot unconfirm from state '${pos.state}'`, status: 409 };
+    if (pos.confirmation_status !== "confirmed") {
+      return { error: "cannot unconfirm: only a close you confirmed can be undone", status: 409 };
+    }
+    const closedMs = Date.parse(pos.closed_at || "");
+    if (!Number.isFinite(closedMs)) return { error: "cannot unconfirm: position has no close time", status: 409 };
+    if (now.getTime() - closedMs > UNCONFIRM_WINDOW_MINUTES * 60 * 1000) {
+      return { error: `cannot unconfirm: more than ${UNCONFIRM_WINDOW_MINUTES} minutes since it was closed`, status: 409 };
+    }
+    // correctExit() sets 'confirmed' on any close, the nightly auto-confirm included, and keeps
+    // closed_at: a corrected close is not a plain confirm to take back (going to closing would let
+    // the next sweep auto-confirm at the modeled price and drop the correction).
+    const corrected = await db
+      .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND user_id = ? AND event_type = 'exit_corrected' AND ts >= ? LIMIT 1`)
+      .bind(trade_id, user_id, pos.closed_at)
+      .first();
+    if (corrected) return { error: "cannot unconfirm: this close's fill was corrected", status: 409 };
+    outcome = {
+      position: { ...pos, state: "closing", exit_price: null, closed_at: null, confirmation_status: "unconfirmed" },
+      events: [{ event_type: "unconfirmed", payload: { prior_exit_price: pos.exit_price, closed_at: pos.closed_at } }],
+      trade_date,
+    };
+    expectedState = "closed";
+  } else if (action === "void") {
+    if (pos.state !== "open") return { error: `cannot void from state '${pos.state}'`, status: 409 };
+    if (pos.last_advanced_date != null) {
+      return { error: "cannot void: the daily engine has already processed this position", status: 409 };
+    }
+    const openedMs = Date.parse(pos.opened_at || "");
+    if (!Number.isFinite(openedMs)) return { error: "cannot void: position has no creation time", status: 409 };
+    if (now.getTime() - openedMs > VOID_WINDOW_MINUTES * 60 * 1000) {
+      return { error: `cannot void: more than ${VOID_WINDOW_MINUTES} minutes since it was logged`, status: 409 };
+    }
+    outcome = {
+      position: { ...pos, state: "voided" },
+      events: [{ event_type: "voided", payload: { opened_at: pos.opened_at, ticker: pos.ticker } }],
+      trade_date,
+    };
+    expectedState = "open";
   } else {
     return { error: "unknown transition", status: 400 };
   }

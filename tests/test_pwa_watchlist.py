@@ -80,6 +80,10 @@ def _launch_server():
 def _base_routes(page, morning_csv=MORNING_WATCHLIST_CSV):
     """Stub CDNs + CSVs the same way test_pwa_positions.py does. Route glob form per
     knowledge/investigations/playwright-cloud-session-testing.md ("**/filename.ext")."""
+    # POS-FACTS: Positions lazy-loads radar_recent.json; answer at once so no late re-render
+    # lands mid page.fill().
+    page.route("**/radar_recent.json", lambda r: r.fulfill(status=404, body=""))
+    page.route("**/theme_members.json", lambda r: r.fulfill(status=404, body=""))  # POS-SNAPSHOT prefetch
     papaparse_js = (ROOT / "tests" / "fixtures" / "papaparse.min.js").read_text(encoding="utf-8")
     page.route("**/cdn.tailwindcss.com/**",
                lambda r: r.fulfill(body="/* tailwind stub */", content_type="application/javascript"))
@@ -306,9 +310,9 @@ def test_add_to_watchlist_flow_posts_correct_payload(server):
         _mock_worker(page, capture=capture)
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
-        page.wait_for_selector("text=＋ Add to watchlist")
+        page.wait_for_selector("button.pos-watch-btn")
 
-        page.locator("text=＋ Add to watchlist").dispatch_event("click")
+        page.locator("button.pos-watch-btn").dispatch_event("click")
         page.wait_for_selector("#watch-ticker")
 
         page.fill("#watch-ticker", "msft")

@@ -1,9 +1,9 @@
 {
-  "current": "2026.12.18.3",
+  "current": "2026.12.20.3",
   "releases": [
     {
-      "version": "2026.12.18.3",
-      "date": "2026-12-18",
+      "version": "2026.12.20.3",
+      "date": "2026-12-20",
       "title": "Gap zones on price charts",
       "tag": "feature",
       "tab": "lookup",
@@ -14,6 +14,99 @@
         "Picks: a ▭ chip says how the last session met a gap: undercut and closed back over, tested, closed inside, or closed below.",
         "Picks: the ▭ chip adds the nearest unfilled down gap within 3 ATR above. See Guide → Gap zones.",
         "Lab: gap study rerun on these rules, with every Drendel idea tested. See Lab → Gap zones."
+      ]
+    },
+    {
+      "version": "2026.12.20.2",
+      "date": "2026-12-20",
+      "title": "Clearer RS line under every chart",
+      "tag": "improvement",
+      "tab": "lookup",
+      "notes": [
+        "Lookup: RS strip under charts is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
+        "Lookup: RS caption and tap read show days above/below the 21EMA; bigger benchmark button; dot marks the latest value",
+        "Themes: group detail charts add an RS line vs SPY with the same 21EMA shading; drag a price chart to see a dot on its RS line"
+      ]
+    },
+    {
+      "version": "2026.12.20",
+      "date": "2026-12-20",
+      "title": "Exposure by theme, with group rank",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "Positions → Exposure: a By theme list, and each industry and theme shows its 1M rank and % of stocks above the 21EMA"
+      ]
+    },
+    {
+      "version": "2026.12.19.13",
+      "date": "2026-12-19",
+      "title": "Earnings reminder on your phone",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "Positions: phone reminder 3 days before a held stock reports (with alerts on)",
+        "Positions: fixes — Your week counts weekend and Friday-evening closes; earnings reminder stops after the report; one Undo per tap",
+        "Positions: Sold at uses a fill you typed; evening closes count on their own day in your record; class shares map in Exposure",
+        "Positions: Undo for 10 seconds after you confirm a close"
+      ]
+    },
+    {
+      "version": "2026.12.19.9",
+      "date": "2026-12-19",
+      "title": "One-tap close; Took a trade on Morning",
+      "tag": "improvement",
+      "tab": "positions",
+      "notes": [
+        "Positions: each closing row in the confirmation strip has a \"Sold at $X\" button that confirms at the expected exit price.",
+        "Morning: the \"Took a trade today?\" strip now also sits at the top of Morning; hiding it hides it on both tabs.",
+        "Positions: tapping a name in that strip while a half-typed trade is open asks before replacing it.",
+        "Positions: Undo for 10 seconds after you log a trade",
+        "Positions: Exposure — your open trades by sector and group, with $ and open risk",
+        "Positions: Your week — last week's trades, R, best and worst; on Today over the weekend"
+      ]
+    },
+    {
+      "version": "2026.12.19.5",
+      "date": "2026-12-19",
+      "title": "Log trades from Today; one-tap stops; trade snapshots",
+      "tag": "improvement",
+      "tab": "positions",
+      "notes": [
+        "Today: signed in, a \"Took a trade today?\" strip at the top lists today's Morning, Top RS and watchlist names. Tap one to log it.",
+        "Positions: each card shows the stock's RS rating, trend-template score (n/8), % below its 52w high and close vs 21EMA in ATRs.",
+        "Positions: Log a trade has one-tap stops under Stop price: LoD, prior-day low, 21EMA, 50SMA, RMVP coil low.",
+        "Positions: each logged trade saves its industry, themes, RS, trend facts, levels and market state, for replays and stats later.",
+        "Positions: on weekends and before the open, LoD / prior-day low stops and the Today strip use the last session (e.g. Fri).",
+        "Positions: Log a trade → Paste from your broker: paste a Fidelity fill (Live Text from a screenshot) to fill ticker, shares, price, date."
+      ]
+    },
+    {
+      "version": "2026.12.19.1",
+      "date": "2026-12-19",
+      "title": "Cleaner Positions cards, charts open, record by setup",
+      "tag": "improvement",
+      "tab": "positions",
+      "notes": [
+        "Positions: each card leads with P&L in $ and R, then Entry / Stop / Last / Shares in one row.",
+        "Positions: a thin line shows where the price sits between your stop, entry, +1R and +2R.",
+        "Positions: charts open by default; trim, 20MA, earnings and risk-free are small chips. One ＋ Log a trade / ＋ Watch row up top.",
+        "Positions: no more \"Earnings in null days\". The earnings field is gone from Log a trade; the nightly Finviz read fills it.",
+        "Positions: your record adds a By setup · by month table (trades, win rate, avg and total R).",
+        "Today: a failed data load no longer breaks Refresh until you reload the app."
+      ]
+    },
+    {
+      "version": "2026.12.18.3",
+      "date": "2026-12-18",
+      "title": "Positions: totals, broker to-do and your record",
+      "tag": "feature",
+      "tab": "positions",
+      "notes": [
+        "Positions: totals at the top (open P&L, open risk in $ and R, locked-in gains).",
+        "Positions: stop moves to make at your broker in one list, each with ✓ Updated, plus Copy stops.",
+        "Positions: Closed now opens with your record (win rate, avg R, total R) and a cumulative R line.",
+        "Positions: ＋ Log a trade button by the header; Enter signs in and your password manager can save it."
       ]
     },
     {
@@ -43,6 +136,7 @@
         "Themes: Participation adds a change column (vs 5/10/20 sessions), a Rising sort and each group's 1M rank; your choices are saved.",
         "Themes: clearer sparklines and a short key under each list; Ranks rows show % above 21EMA.",
         "Lab: new section on what 10 years of bars showed for participation and group strength.",
+        "Positions: stay signed in while you use the app (no more 30-day sign-out).",
         "Lab: new section on gap zones (Drendel gaps) as entries and stops over 10 years."
       ]
     },
