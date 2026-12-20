@@ -1,0 +1,107 @@
+"""RESTED-LEG (2026-12-20) PWA helpers in Node, no browser: the chip's states, the card (story, what to
+look for with prices, the honest history block), Today's card, chart levels and the overlay boxes.
+Fixture items come from scripts/theme_radar.rested_leg_item on real cached bars (AXTI Nov 2025, HYMC
+Dec 2025, FIGS Nov 2026) plus one hand-made "running" item."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+INDEX = ROOT / "docs" / "index.html"
+EX = json.loads((ROOT / "tests" / "fixtures" / "rested_leg_examples.json").read_text())
+
+_HARNESS = r"""
+const fs = require('fs');
+const s = fs.readFileSync(process.argv[1], 'utf8');
+const a = s.indexOf('    // ── RESTED-LEG (owner ask 2026-12-20)');
+const b = s.indexOf('    // The "M40 #k" chip for one ticker');
+const grabFn = f => { const i = s.indexOf('\n    function ' + f + '('); if (i < 0) throw new Error(f); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
+const [fn, args, ctx] = JSON.parse(process.argv[2]);
+const state = { radarWaves: ctx.waves || null, radarData: null, marketState: ctx.ms || null, tab: 'x' };
+function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
+function loadRadarWaves() { return Promise.resolve(); }
+function loadMarketState() { return Promise.resolve(); }
+const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor})');
+const v = api[fn];
+console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
+"""
+
+
+def _js(fn, *args, **ctx):
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args), ctx])],
+                       capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+RUNNING = {"st": "running", "leg": 2.02, "ld": 30, "lo": ["2026-10-30", 17.3], "hi": ["2026-12-18", 35.1], "rest": 0,
+           "hd": "2026-12-18", "off": -1.2, "spk": 0.47, "vdu": 1.1, "quiet": False, "c": 34.7, "s50": 25.0, "atr": 1.9}
+ITEMS = {"AXTI": EX["AXTI@2025-11-20"], "HYMC": EX["HYMC@2025-12-08"], "FIGS": EX["FIGS@2026-11-05"], "NTSK": RUNNING}
+WAVES = {"schema": 8, "rested": {"date": "2026-12-18", "items": ITEMS, "rules": {}}}
+ON = {"indices": {"QQQ": {"above_sma200": True}}}
+OFF = {"indices": {"QQQ": {"above_sma200": False}}}
+
+
+def test_fixture_states():
+    assert [ITEMS[t]["st"] for t in ("AXTI", "HYMC", "FIGS")] == ["forming", "triggered", "forming"]
+    assert ITEMS["AXTI"]["quiet"] and not ITEMS["FIGS"]["quiet"]
+
+
+def test_chip_states():
+    assert "Rested leg · quiet" in _js("restedChipHtml", "AXTI", waves=WAVES, ms=ON)
+    assert "◆ Rested leg · triggered" in _js("restedChipHtml", "HYMC", waves=WAVES, ms=ON)
+    assert "volume heavy" in _js("restedChipHtml", "FIGS", waves=WAVES, ms=ON)
+    assert "Big leg, still running" in _js("restedChipHtml", "ntsk", waves=WAVES, ms=ON)   # case-insensitive
+    assert "QQQ &lt; 200-day" in _js("restedChipHtml", "AXTI", waves=WAVES, ms=OFF)
+    assert _js("restedChipHtml", "NOPE", waves=WAVES, ms=ON) == ""
+    assert _js("restedChipHtml", "AXTI", waves={**WAVES, "schema": 7}, ms=ON) == ""      # older radar: nothing
+
+
+def test_card_forming_quiet_says_what_to_look_for_and_the_honest_history():
+    h = _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON)
+    assert "What to look for" in h and "Wait for the trigger" in h
+    for k, p in ITEMS["AXTI"]["lines"].items():
+        assert f"${p:.2f}" in h                       # every trigger line as a price
+    assert "+6.5R</b> average" in h and "−1R</b> typical trade" in h and "4 in 5" in h   # never the average alone
+    assert "2020 and 2025 made most of it" in h and "Longest losing run: 48" in h
+    assert "not a forecast" in h and "openLab('stockbee-rested')" in h
+    assert "size" in h and "shares" not in h       # says nothing about size; gives no sizing
+
+
+def test_card_heavy_triggered_off_and_running():
+    heavy = _js("restedCardHtml", "FIGS", waves=WAVES, ms=ON)
+    assert "+0.78R a trade" in heavy and "+6.5R" not in heavy
+    trig = _js("restedCardHtml", "HYMC", waves=WAVES, ms=ON)
+    assert "Triggered at today's close" in trig and f"${ITEMS['HYMC']['stop']:.2f}" in trig
+    off = _js("restedCardHtml", "AXTI", waves=WAVES, ms=OFF)
+    assert "+0.04R a trade" in off and "+6.5R" not in off
+    run = _js("restedCardHtml", "NTSK", waves=WAVES, ms=ON)
+    assert "Not a setup yet" in run and "What to look for" not in run
+
+
+def test_today_card():
+    h = _js("restedTodayHtml", WAVES["rested"], True)
+    assert "3 rested legs tonight · 2 on quiet volume" in h and "QQQ above its 200-day" in h
+    assert h.index("HYMC") < h.index("AXTI") < h.index("FIGS") < h.index("NTSK")   # triggered, quiet, heavy, running
+    assert "Big legs still running" in h
+    none = _js("restedTodayHtml", {"date": "2026-12-18", "items": {}}, None)
+    assert "No rested legs tonight" in none and "about 2 a month" in none
+    assert "this setup made about nothing here" in _js("restedTodayHtml", WAVES["rested"], False)
+    assert _js("restedTodayHtml", None, True) == ""
+
+
+def test_chart_levels_and_overlay():
+    lv = _js("restedChartLevels", ITEMS["AXTI"])
+    assert [x["label"] for x in lv][-1] == "Exit: 50-day" and lv[0]["label"].startswith("Trigger: ")
+    assert [x["label"] for x in _js("restedChartLevels", ITEMS["HYMC"])] == ["Tested stop", "Exit: 50-day"]
+    assert _js("restedChartLevels", RUNNING) == []
+    it = ITEMS["AXTI"]
+    dates = list(dict.fromkeys([it["lo"][0], "2025-10-20", it["hi"][0], it["hd"], "2025-11-20"]))
+    ov = _js("restedOverlay", it, dates)
+    assert ov["legFrom"] == 0 and ov["legTo"] == dates.index(it["hi"][0]) and ov["restFrom"] == dates.index(it["hd"])
+    assert ov["quiet"] is True and ov["pct"] == round((it["leg"] - 1) * 100)
+    assert _js("restedOverlay", ITEMS["AXTI"], ["2020-01-01"]) is None

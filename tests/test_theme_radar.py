@@ -705,3 +705,67 @@ def test_payload_names_carry_mom40_and_waves_carry_top_ranks():
     w = tr.waves_payload(p)
     assert w["m40_ranks"] == {t: r for r, t in ranked if r <= tr.MOM_WAVES_MAX_RANK}
     assert tr.m40_ranks({"name_fields": ["rs"], "names": {"A": [90]}}) is None
+
+
+# ── RESTED-LEG (2026-12-20) ───────────────────────────────────────────────────
+def _rl_bars(last_low_gap=None, quiet=True, spike=False):
+    """A 90%+ leg (10 → 20 over 30 sessions), 5 sessions of rest, then optionally one more bar whose
+    low is `last_low_gap` under the close (a big gap = an undercut of the prior low / EMAs)."""
+    c = np.r_[np.linspace(9, 10, 80), np.linspace(10, 20, 30), [19.6, 19.2, 19.4, 19.0, 19.3]]
+    if spike:
+        c = np.r_[np.full(80, 10.0), np.full(29, 10.0), [20.0], [19.6, 19.2, 19.4, 19.0, 19.3]]
+    h, low, v = c + 0.9, c - 0.9, np.full(len(c), 1e6)
+    if quiet:
+        v[-5:] = 0.5e6
+    if last_low_gap is not None:
+        nc = c[-1] + 0.2
+        c, h, low, v = np.r_[c, nc], np.r_[h, nc + 0.3], np.r_[low, nc - last_low_gap], np.r_[v, 0.6e6]
+    idx = pd.bdate_range("2026-01-01", periods=len(c))
+    return pd.DataFrame({"close": c, "high": h, "low": low, "volume": v}, index=idx)
+
+
+def test_rested_leg_forming_reads_and_lines():
+    b = _rl_bars()
+    r = tr._rl_reads(*(b[k].to_numpy(float) for k in ("high", "low", "close", "volume")), len(b) - 1)
+    assert r["ok"] and r["rest"] == 5 and r["leg"] > 1.9 and r["vdu"] == 0.5
+    b2 = _rl_bars(last_low_gap=0.05)   # the next bar stays above every line: still forming, not triggered
+    it = tr.rested_leg_item(b2, b2.index[-1])
+    assert it["st"] == "forming" and it["quiet"] is True
+    assert set(it["lines"]) <= set(tr.RL_LINES) and all(p < it["c"] for p in it["lines"].values())
+    assert it["lo"][0] < it["hi"][0] and it["rest"] == 6
+
+
+def test_rested_leg_triggered_on_an_undercut_and_reclaim():
+    b = _rl_bars(last_low_gap=1.4)
+    it = tr.rested_leg_item(b, b.index[-1])
+    assert it["st"] == "triggered" and "pdl" in it["hit"] and it["stop"] == round(b["low"].iloc[-1], 4)
+    assert 0 < it["sa"] <= tr.RL_STOP_MAX_ATR and it["quiet"] is True
+
+
+def test_rested_leg_excludes_a_one_day_spike_and_short_history():
+    b = _rl_bars(spike=True)
+    assert tr.rested_leg_item(b, b.index[-1]) is None
+    assert tr.rested_leg_item(_rl_bars().iloc[:30], _rl_bars().index[29]) is None
+
+
+def test_rested_legs_only_the_top_rs_set_and_signal_rows():
+    fields = ["rs", "dv", "h52", "ttm"]
+    names = {"AAA": [99, 50, -5, 16], "BBB": [98, 5, -5, 16], "CCC": [97, 50, -50, 16]}
+    bars = {t: _rl_bars(last_low_gap=1.4) for t in names}
+    out = tr.rested_legs(names, fields, bars, bars["AAA"].index[-1])
+    assert list(out["items"]) == ["AAA"] and out["items"]["AAA"]["rsk"] == 1   # BBB: $ volume, CCC: far from the high
+    rows = tr.rested_signal_rows(out, set(), "t0")
+    assert len(rows) == 1 and rows[0][:3] == [out["date"], "AAA", "|".join(out["items"]["AAA"]["hit"])]
+    assert tr.rested_signal_rows(out, {(out["date"], "AAA")}, "t1") == []   # never logged twice
+    assert json.loads(json.dumps(out))["items"]["AAA"]["st"] == "triggered"
+
+
+def test_append_rested_signals_writes_header_once(tmp_path):
+    rd = {"date": "2026-12-18", "items": {"AAA": {"st": "triggered", "hit": ["e21"], "c": 10, "stop": 9.5, "sa": 0.5,
+                                                  "leg": 2.1, "ld": 20, "rest": 4, "vdu": 0.7, "quiet": True, "rs": 99, "rsk": 1},
+                                          "BBB": {"st": "forming"}}}
+    p = tmp_path / "s.csv"
+    assert tr.append_rested_signals(rd, p, "x") == 1
+    assert tr.append_rested_signals(rd, p, "y") == 0
+    lines = p.read_text().splitlines()
+    assert lines[0].split(",") == tr.RL_SIGNAL_COLS and len(lines) == 2 and lines[1].startswith("2026-12-18,AAA,e21")

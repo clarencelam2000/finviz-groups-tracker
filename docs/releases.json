@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.20.7",
+  "current": "2026.12.20.8",
   "releases": [
+    {
+      "version": "2026.12.20.8",
+      "date": "2026-12-20",
+      "title": "Rested legs: Stockbee's setup, live in the app",
+      "tag": "feature",
+      "tab": "today",
+      "notes": [
+        "Today: a Rested legs card with tonight's setups and whether QQQ is above its 200-day; tap a name or flip their charts",
+        "Picks, Morning, Watch, Positions: ◇ forming / ◆ triggered chip; the open row says what to look for, with trigger prices",
+        "The open row also shows how setups like it went in the backtest: 4 in 5 lost about 1R, a few ran 10R+, and which years",
+        "Charts on a live setup shade the run and the rest, tint the quiet volume and draw the trigger and 50-day exit lines",
+        "Positions: a trade taken from a rested leg shows how this setup's winners and losers behaved",
+        "Every triggered setup is logged each evening, taken or not, to check live results against the backtest"
+      ]
+    },
     {
       "version": "2026.12.20.7",
       "date": "2026-12-20",
