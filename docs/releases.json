@@ -12,8 +12,7 @@
         "Positions: fixes — Your week counts weekend and Friday-evening closes; earnings reminder stops after the report; one Undo per tap",
         "Positions: Sold at uses a fill you typed; evening closes count on their own day in your record; class shares map in Exposure",
         "Positions: Undo for 10 seconds after you confirm a close",
-        "Picks: violet M40 #k chip when a stock's close ÷ its 40-day average ranks in the top 20 of the Top RS set",
-        "Leaders → Stocks: M40 rank column; Picks and Leaders filters: Close ÷ 40-day avg, rank",
+        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
         "Lab: Stockbee's ranking on top of Top RS, backtested"
       ]
     },
