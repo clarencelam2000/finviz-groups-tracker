@@ -10581,7 +10581,10 @@
     // PC-GUTTER: width of the price gutter right of the bars (rem), and the smallest gap
     // between two gutter labels as % of the 160px plot height (12px label ≈ 7.5%).
     const PC_GUTTER_REM = 2.6;
-    const PC_GUTTER_LABEL_PCT = 7.5;
+    // PC-TALL (2026-12-20): price plot height in px (was 160); labels are ~12px, so the
+    // label gap is 12 ÷ PC_PLOT_PX of the height.
+    const PC_PLOT_PX = 200;
+    const PC_GUTTER_LABEL_PCT = 12 / PC_PLOT_PX * 100;
     // pure: spread labels [{y (0–100), ...}] so no two sit closer than gap; keeps order by y,
     // clamps to [gap/2, 100 − gap/2]; returns copies with `at` = where to draw.
     function pcGutterLabels(items, gap) {
@@ -10739,11 +10742,11 @@
           </div>
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
-              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full h-40 block" aria-label="Daily price chart">
+              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full block" style="height:${PC_PLOT_PX}px" aria-label="Daily price chart">
                 ${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
               </svg>
 ${lvTags}${rlTags}${pivTags}${tagMarks}
-              ${gutterTags}
+              ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="left:calc(100% + 3px)"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
             ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { ema: m.rsEma, bench: m.rsBench, chartId })}
@@ -11216,6 +11219,14 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
         pcReadHold(read, m, i);
       }
       const cur = plot.querySelector('.pc-cursor');
+      // PC-CROSS: the day's close in the price gutter, at its height, while scrubbing.
+      const cp = plot.querySelector('.pc-cur-price');
+      if (cp && Number.isFinite(m.c[i])) {
+        const k = cp.dataset, yy = (+k.pad + (1 - (m.c[i] - +k.lo) / (+k.span || 1)) * (+k.h - 2 * +k.pad)) / +k.h * 100;
+        cp.textContent = m.c[i] >= 100 ? m.c[i].toFixed(0) : m.c[i].toFixed(2);
+        cp.style.top = `calc(${Math.max(0, Math.min(100, yy)).toFixed(1)}% - 0.375rem)`;
+        cp.classList.remove('hidden');
+      }
       if (cur) { cur.classList.remove('hidden'); cur.style.left = `calc((100% - ${PC_GUTTER_REM}rem) * ${((i + 0.5) / m.n).toFixed(4)})`; }
       // RS-STRIP-NEXT: a dot on the RS line at the cursor's session (hidden on a day with no value).
       const rdot = plot.querySelector('.pc-rs-cur');
@@ -11242,6 +11253,8 @@ ${lvTags}${rlTags}${pivTags}${tagMarks}
       if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
       const cur = plot.querySelector('.pc-cursor');
       if (cur) cur.classList.add('hidden');
+      const cp = plot.querySelector('.pc-cur-price');
+      if (cp) cp.classList.add('hidden');
       const rdot = plot.querySelector('.pc-rs-cur');
       if (rdot) rdot.classList.add('hidden');
     });
