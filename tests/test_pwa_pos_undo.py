@@ -143,6 +143,7 @@ def test_undo_after_watch_graduation_adds_the_watch_back(server):
         page.wait_for_timeout(800)
         page.evaluate("watchGraduate(42, 'AAPL')")
         page.wait_for_selector("#manual-entry")
+        me._wait_positions_settled(page)
         page.fill("#manual-entry", "100")
         page.fill("#manual-stopprice", "95")
         page.fill("#manual-risk", "100")
