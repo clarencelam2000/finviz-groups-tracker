@@ -38,3 +38,6 @@
 **Not verified locally:** browser tests (no Chromium), real vitest, a live push. CI covers the first two.
 
 **Review (PR 594, reviewer subagent):** no blocking issues. Fixed: baseline also resets when the bell goes back on or a deleted scan comes back (+ test); the bell shows what the server holds after a PUT; an existing push subscription is re-sent to the worker; GET /scans retries only on a network/sign-in error (not every render while the table is missing); `setup-node` can't fail the job; doc corrections (two meanings of "new", undelivered names gap, delete while signed out). Left as is: cap message shows as a plain HTTP 400 (local cap is the same 12); Back after a cold open on `#themes/leaders` can reopen Leaders.
+
+
+**Update 2026-12-20:** owner asked "Anything specific that is risky... If not then merge this pr". Nothing beyond the push rules already walked through on 12-19; merged PR 594 on his word. Follow-up ideas on SPRINT: SCAN-ALERTS-RICHER, SCAN-ALERTS-REPING. First push can come the second trading night after a bell is turned on (~2:25 PM PST).
