@@ -1,0 +1,186 @@
+stack trades 1515, rs20 trades 6334; stack names a day (median over list days): 1
+
+== Size curve inside Top 20 RS: C/SMA40 rank <= k (any market / both)
+rs20 & C/SMA40 rank <= 5                     n    408 exp +2.035 win 15.0 avgW  20.5 avgL -1.20 5R+  9.3% 10R+  6.4% big  96% h +2.01/+2.06 yrs+ 5/9 worst -0.90 tail_n 26 tail_dates 25 tail_syms 14
+   [both]                                    n    203 exp +3.077 win 14.8 avgW  27.5 avgL -1.15 5R+ 11.3% 10R+  6.9% big  98% h +3.33/+2.82 yrs+ 4/9 worst -1.18 tail_n 14 tail_dates 13 tail_syms 8
+rs20 & C/SMA40 rank <= 10                    n    789 exp +1.566 win 14.2 avgW  18.4 avgL -1.22 5R+  8.2% 10R+  5.3% big  94% h +1.88/+1.28 yrs+ 5/9 worst -0.73 tail_n 42 tail_dates 40 tail_syms 22
+   [both]                                    n    377 exp +2.558 win 15.6 avgW  22.8 avgL -1.20 5R+ 10.1% 10R+  6.4% big  96% h +3.66/+1.46 yrs+ 4/9 worst -1.21 tail_n 24 tail_dates 22 tail_syms 13
+rs20 & C/SMA40 rank <= 15                    n   1180 exp +1.464 win 14.2 avgW  17.7 avgL -1.23 5R+  8.0% 10R+  5.2% big  94% h +1.56/+1.37 yrs+ 5/9 worst -0.57 tail_n 61 tail_dates 57 tail_syms 30
+   [both]                                    n    569 exp +2.678 win 16.0 avgW  23.2 avgL -1.23 5R+ 10.5% 10R+  7.2% big  96% h +3.39/+2.04 yrs+ 5/9 worst -0.87 tail_n 41 tail_dates 37 tail_syms 21
+rs20 & C/SMA40 rank <= 20                    n   1515 exp +1.183 win 13.7 avgW  16.5 avgL -1.25 5R+  7.1% 10R+  4.7% big  93% h +1.31/+1.07 yrs+ 4/9 worst -0.54 tail_n 71 tail_dates 67 tail_syms 36
+   [both]                                    n    738 exp +2.258 win 14.9 avgW  22.2 avgL -1.24 5R+  9.1% 10R+  6.4% big  96% h +3.03/+1.61 yrs+ 5/9 worst -0.96 tail_n 47 tail_dates 43 tail_syms 25
+rs20 & C/SMA40 rank <= 25                    n   1819 exp +0.992 win 13.0 avgW  16.0 avgL -1.24 5R+  6.7% 10R+  4.5% big  93% h +1.00/+0.99 yrs+ 5/9 worst -0.58 tail_n 81 tail_dates 74 tail_syms 40
+   [both]                                    n    880 exp +1.868 win 13.5 avgW  21.7 avgL -1.23 5R+  8.0% 10R+  5.7% big  95% h +2.40/+1.43 yrs+ 5/9 worst -0.98 tail_n 50 tail_dates 46 tail_syms 26
+rs20 & C/SMA40 rank <= 30                    n   2093 exp +0.923 win 13.0 avgW  15.4 avgL -1.23 5R+  6.8% 10R+  4.4% big  93% h +0.83/+1.00 yrs+ 5/9 worst -0.59 tail_n 93 tail_dates 86 tail_syms 45
+   [both]                                    n   1012 exp +1.693 win 13.6 avgW  20.1 avgL -1.22 5R+  8.0% 10R+  5.6% big  95% h +2.08/+1.38 yrs+ 6/9 worst -0.94 tail_n 57 tail_dates 53 tail_syms 31
+rs20 & C/SMA40 rank <= 40                    n   2592 exp +0.796 win 12.8 avgW  14.6 avgL -1.23 5R+  6.8% 10R+  4.1% big  92% h +0.76/+0.82 yrs+ 5/9 worst -0.59 tail_n 107 tail_dates 99 tail_syms 50
+   [both]                                    n   1277 exp +1.408 win 12.8 avgW  19.2 avgL -1.21 5R+  7.4% 10R+  5.2% big  95% h +1.80/+1.08 yrs+ 5/9 worst -0.91 tail_n 66 tail_dates 61 tail_syms 35
+rs20 & C/SMA40 rank <= 50                    n   2997 exp +0.684 win 12.6 avgW  14.0 avgL -1.24 5R+  6.6% 10R+  3.9% big  92% h +0.67/+0.70 yrs+ 5/9 worst -0.60 tail_n 117 tail_dates 109 tail_syms 54
+   [both]                                    n   1500 exp +1.137 win 12.3 avgW  18.0 avgL -1.23 5R+  7.2% 10R+  4.7% big  94% h +1.54/+0.79 yrs+ 4/9 worst -0.88 tail_n 71 tail_dates 66 tail_syms 38
+rs20 & C/SMA40 rank <= 100                   n   4184 exp +0.674 win 12.8 avgW  13.7 avgL -1.24 5R+  6.6% 10R+  3.9% big  92% h +0.79/+0.58 yrs+ 5/9 worst -0.62 tail_n 164 tail_dates 146 tail_syms 68
+   [both]                                    n   2191 exp +1.063 win 12.4 avgW  17.4 avgL -1.25 5R+  7.2% 10R+  4.8% big  94% h +1.59/+0.62 yrs+ 4/9 worst -0.95 tail_n 106 tail_dates 95 tail_syms 51
+
+== Neighbouring horizons inside Top 20 RS (rank <= 20)
+rs20 & C/SMA10 top 20                        n    726 exp +0.173 win 10.1 avgW  12.8 avgL -1.24 5R+  5.2% 10R+  3.3% big  91% h +0.08/+0.25 yrs+ 3/9 worst -0.69 tail_n 24 tail_dates 24 tail_syms 20
+   rest of rs20                              n   5606 exp +0.523 win 12.5 avgW  12.8 avgL -1.23 5R+  6.2% 10R+  3.8% big  92% h +0.69/+0.40 yrs+ 5/9 worst -0.69 tail_n 210 tail_dates 181 tail_syms 82
+rs20 & C/SMA20 top 20                        n   1123 exp +0.630 win 13.1 avgW  12.9 avgL -1.22 5R+  6.7% 10R+  4.1% big  91% h +0.94/+0.37 yrs+ 5/9 worst -0.59 tail_n 46 tail_dates 45 tail_syms 35
+   rest of rs20                              n   5209 exp +0.452 win 12.0 avgW  12.8 avgL -1.24 5R+  5.9% 10R+  3.6% big  92% h +0.54/+0.38 yrs+ 5/9 worst -0.86 tail_n 188 tail_dates 165 tail_syms 72
+rs20 & C/SMA30 top 20                        n   1356 exp +1.299 win 13.9 avgW  17.0 avgL -1.23 5R+  7.4% 10R+  4.7% big  94% h +1.40/+1.21 yrs+ 6/9 worst -0.65 tail_n 64 tail_dates 60 tail_syms 36
+   rest of rs20                              n   4976 exp +0.261 win 11.8 avgW  11.5 avgL -1.24 5R+  5.7% 10R+  3.4% big  90% h +0.38/+0.17 yrs+ 5/9 worst -0.84 tail_n 170 tail_dates 152 tail_syms 70
+rs20 & C/SMA40 top 20                        n   1515 exp +1.183 win 13.7 avgW  16.5 avgL -1.25 5R+  7.1% 10R+  4.7% big  93% h +1.31/+1.07 yrs+ 4/9 worst -0.54 tail_n 71 tail_dates 67 tail_syms 36
+   rest of rs20                              n   4817 exp +0.263 win 11.8 avgW  11.5 avgL -1.23 5R+  5.7% 10R+  3.4% big  91% h +0.38/+0.18 yrs+ 5/9 worst -0.85 tail_n 163 tail_dates 144 tail_syms 70
+rs20 & C/SMA60 top 20                        n   2018 exp +1.079 win 13.5 avgW  15.9 avgL -1.24 5R+  7.3% 10R+  4.6% big  94% h +1.18/+1.00 yrs+ 6/9 worst -0.69 tail_n 93 tail_dates 85 tail_syms 38
+   rest of rs20                              n   4314 exp +0.205 win 11.6 avgW  11.2 avgL -1.23 5R+  5.5% 10R+  3.3% big  90% h +0.34/+0.11 yrs+ 5/9 worst -0.82 tail_n 141 tail_dates 128 tail_syms 67
+rs20 & C/SMA120 top 20                       n   3309 exp +0.784 win 12.9 avgW  14.3 avgL -1.22 5R+  6.4% 10R+  4.0% big  92% h +0.99/+0.62 yrs+ 6/9 worst -0.69 tail_n 133 tail_dates 120 tail_syms 51
+   rest of rs20                              n   3023 exp +0.154 win 11.4 avgW  11.1 avgL -1.25 5R+  5.7% 10R+  3.3% big  90% h +0.18/+0.14 yrs+ 5/9 worst -0.99 tail_n 101 tail_dates 92 tail_syms 53
+
+== Markets
+stack [my_up]                                n    810 exp +2.173 win 14.7 avgW  21.9 avgL -1.23 5R+  9.0% 10R+  6.4% big  96% h +2.74/+1.66 yrs+ 5/9 worst -0.90 tail_n 52 tail_dates 48 tail_syms 27
+rs20 [my_up]                                 n   3981 exp +0.694 win 11.6 avgW  15.5 avgL -1.24 5R+  6.5% 10R+  4.3% big  94% h +1.03/+0.41 yrs+ 5/9 worst -0.93 tail_n 171 tail_dates 145 tail_syms 67
+stack [up_or_ftd]                            n    939 exp +1.677 win 13.7 avgW  20.0 avgL -1.24 5R+  7.7% 10R+  5.3% big  95% h +2.15/+1.26 yrs+ 4/9 worst -0.89 tail_n 50 tail_dates 46 tail_syms 25
+rs20 [up_or_ftd]                             n   4345 exp +0.579 win 11.4 avgW  14.6 avgL -1.24 5R+  6.1% 10R+  4.0% big  93% h +0.91/+0.31 yrs+ 5/9 worst -0.78 tail_n 173 tail_dates 146 tail_syms 69
+stack [both]                                 n    738 exp +2.258 win 14.9 avgW  22.2 avgL -1.24 5R+  9.1% 10R+  6.4% big  96% h +3.03/+1.61 yrs+ 5/9 worst -0.96 tail_n 47 tail_dates 43 tail_syms 25
+rs20 [both]                                  n   3572 exp +0.777 win 11.7 avgW  16.0 avgL -1.24 5R+  6.7% 10R+  4.5% big  94% h +1.18/+0.44 yrs+ 5/9 worst -0.93 tail_n 159 tail_dates 133 tail_syms 65
+stack [neither up nor ftd]                   n    576 exp +0.378 win 13.5 avgW  10.8 avgL -1.26 5R+  6.2% 10R+  3.6% big  88% h -0.09/+0.77 yrs+ 7/9 worst -0.80 tail_n 21 tail_dates 21 tail_syms 16
+rs20 [neither]                               n   1987 exp +0.273 win 13.9 avgW   9.6 avgL -1.23 5R+  5.9% 10R+  3.1% big  88% h -0.14/+0.52 yrs+ 4/9 worst -0.55 tail_n 61 tail_dates 53 tail_syms 40
+
+== Tape (owner question pattern 5): SPY / QQQ at the prior close, on and off
+stack [SPY>e21]                              n    798 exp +2.027 win 14.3 avgW  21.5 avgL -1.22 5R+  8.7% 10R+  6.3% big  95% h +2.21/+1.86 yrs+ 4/9 worst -0.77 tail_n 50 tail_dates 46 tail_syms 25
+stack [not SPY>e21]                          n    717 exp +0.244 win 13.0 avgW  10.4 avgL -1.27 5R+  5.4% 10R+  2.9% big  87% h +0.24/+0.25 yrs+ 5/9 worst -0.49 tail_n 21 tail_dates 21 tail_syms 17
+rest [SPY>e21]                               n   3113 exp +0.334 win 11.1 avgW  12.9 avgL -1.24 5R+  6.0% 10R+  3.8% big  92% h +0.59/+0.12 yrs+ 5/9 worst -0.84 tail_n 118 tail_dates 104 tail_syms 54
+rest [not SPY>e21]                           n   1704 exp +0.135 win 12.9 avgW   9.3 avgL -1.22 5R+  5.3% 10R+  2.6% big  88% h -0.12/+0.28 yrs+ 5/9 worst -0.92 tail_n 45 tail_dates 40 tail_syms 31
+stack [SPY>s50]                              n    813 exp +1.972 win 14.8 avgW  20.5 avgL -1.24 5R+  8.5% 10R+  5.9% big  95% h +2.17/+1.78 yrs+ 5/9 worst -0.98 tail_n 48 tail_dates 44 tail_syms 25
+stack [not SPY>s50]                          n    702 exp +0.269 win 12.4 avgW  11.1 avgL -1.26 5R+  5.6% 10R+  3.3% big  88% h +0.23/+0.30 yrs+ 5/9 worst -0.58 tail_n 23 tail_dates 23 tail_syms 16
+rest [SPY>s50]                               n   3239 exp +0.262 win 10.7 avgW  12.8 avgL -1.24 5R+  5.5% 10R+  3.5% big  92% h +0.45/+0.10 yrs+ 5/9 worst -0.92 tail_n 114 tail_dates 102 tail_syms 53
+rest [not SPY>s50]                           n   1578 exp +0.265 win 13.9 avgW   9.4 avgL -1.21 5R+  6.2% 10R+  3.1% big  89% h +0.17/+0.32 yrs+ 6/9 worst -0.79 tail_n 49 tail_dates 42 tail_syms 33
+stack [SPY>s200]                             n    974 exp +1.672 win 14.9 avgW  18.2 avgL -1.22 5R+  8.2% 10R+  5.2% big  94% h +1.24/+2.08 yrs+ 5/9 worst -0.54 tail_n 51 tail_dates 48 tail_syms 28
+stack [not SPY>s200]                         n    541 exp +0.302 win 11.5 avgW  12.6 avgL -1.29 5R+  5.2% 10R+  3.7% big  89% h +1.45/-0.56 yrs+ 3/7 worst -1.16 tail_n 20 tail_dates 19 tail_syms 12
+rest [SPY>s200]                              n   3762 exp +0.181 win 10.9 avgW  11.9 avgL -1.25 5R+  5.3% 10R+  3.1% big  91% h +0.09/+0.25 yrs+ 4/9 worst -1.11 tail_n 118 tail_dates 107 tail_syms 54
+rest [not SPY>s200]                          n   1055 exp +0.557 win 14.9 avgW  10.4 avgL -1.17 5R+  7.2% 10R+  4.3% big  91% h +1.86/-0.02 yrs+ 5/7 worst -0.93 tail_n 45 tail_dates 37 tail_syms 23
+stack [SPY stage2]                           n    931 exp +1.765 win 15.0 avgW  18.6 avgL -1.21 5R+  8.4% 10R+  5.3% big  94% h +1.31/+2.21 yrs+ 5/9 worst -0.54 tail_n 49 tail_dates 46 tail_syms 26
+stack [not SPY stage2]                       n    584 exp +0.255 win 11.5 avgW  12.2 avgL -1.30 5R+  5.1% 10R+  3.8% big  88% h +1.31/-0.51 yrs+ 3/7 worst -1.21 tail_n 22 tail_dates 21 tail_syms 14
+rest [SPY stage2]                            n   3586 exp +0.213 win 11.0 avgW  11.9 avgL -1.24 5R+  5.4% 10R+  3.2% big  91% h +0.05/+0.35 yrs+ 5/9 worst -1.10 tail_n 115 tail_dates 105 tail_syms 54
+rest [not SPY stage2]                        n   1231 exp +0.409 win 13.8 avgW  10.5 avgL -1.20 5R+  6.6% 10R+  3.9% big  91% h +1.83/-0.20 yrs+ 5/7 worst -1.00 tail_n 48 tail_dates 39 tail_syms 23
+stack [SPY stage4]                           n    375 exp +0.296 win 10.4 avgW  13.5 avgL -1.23 5R+  5.1% 10R+  3.7% big  91% h +1.33/-0.63 yrs+ 3/6 worst -1.16 tail_n 14 tail_dates 13 tail_syms 7
+stack [not SPY stage4]                       n   1140 exp +1.475 win 14.7 avgW  17.2 avgL -1.25 5R+  7.8% 10R+  5.0% big  94% h +1.31/+1.62 yrs+ 6/9 worst -0.54 tail_n 57 tail_dates 54 tail_syms 32
+rest [SPY stage4]                            n    712 exp +0.595 win 13.6 avgW  11.6 avgL -1.15 5R+  7.3% 10R+  4.6% big  94% h +2.45/-0.40 yrs+ 4/6 worst -1.12 tail_n 33 tail_dates 27 tail_syms 16
+rest [not SPY stage4]                        n   4105 exp +0.206 win 11.4 avgW  11.4 avgL -1.25 5R+  5.5% 10R+  3.2% big  90% h +0.08/+0.30 yrs+ 5/9 worst -0.78 tail_n 130 tail_dates 117 tail_syms 61
+stack [SPY rebound]                          n    226 exp +1.844 win 14.2 avgW  20.3 avgL -1.21 5R+ 10.2% 10R+  8.0% big  96% h +2.81/+0.75 yrs+ 3/6 worst -1.07 tail_n 18 tail_dates 17 tail_syms 11
+stack [not SPY rebound]                      n   1289 exp +1.067 win 13.6 avgW  15.8 avgL -1.25 5R+  6.6% 10R+  4.1% big  92% h +1.00/+1.12 yrs+ 4/9 worst -0.54 tail_n 53 tail_dates 50 tail_syms 30
+rest [SPY rebound]                           n    772 exp +0.678 win 14.4 avgW  11.9 avgL -1.20 5R+  7.6% 10R+  4.9% big  92% h +1.71/-0.39 yrs+ 3/7 worst -0.76 tail_n 38 tail_dates 31 tail_syms 19
+rest [not SPY rebound]                       n   4045 exp +0.184 win 11.2 avgW  11.4 avgL -1.24 5R+  5.4% 10R+  3.1% big  90% h +0.05/+0.27 yrs+ 5/9 worst -0.88 tail_n 125 tail_dates 113 tail_syms 59
+stack [QQQ>e21]                              n    780 exp +2.047 win 14.1 avgW  22.1 avgL -1.24 5R+  8.5% 10R+  6.0% big  96% h +2.46/+1.66 yrs+ 5/9 worst -0.99 tail_n 47 tail_dates 44 tail_syms 24
+stack [not QQQ>e21]                          n    735 exp +0.266 win 13.2 avgW  10.3 avgL -1.26 5R+  5.7% 10R+  3.3% big  87% h +0.00/+0.48 yrs+ 7/9 worst -0.58 tail_n 24 tail_dates 23 tail_syms 18
+rest [QQQ>e21]                               n   2957 exp +0.390 win 11.1 avgW  13.4 avgL -1.23 5R+  6.2% 10R+  3.9% big  92% h +0.67/+0.16 yrs+ 5/9 worst -0.92 tail_n 116 tail_dates 102 tail_syms 53
+rest [not QQQ>e21]                           n   1860 exp +0.062 win 12.7 avgW   8.9 avgL -1.23 5R+  5.0% 10R+  2.5% big  87% h -0.20/+0.21 yrs+ 5/9 worst -0.87 tail_n 47 tail_dates 42 tail_syms 32
+stack [QQQ>s50]                              n    794 exp +2.144 win 14.7 avgW  21.6 avgL -1.22 5R+  8.8% 10R+  6.3% big  96% h +2.72/+1.62 yrs+ 5/9 worst -0.96 tail_n 50 tail_dates 46 tail_syms 28
+stack [not QQQ>s50]                          n    721 exp +0.125 win 12.5 avgW  10.0 avgL -1.28 5R+  5.3% 10R+  2.9% big  86% h -0.30/+0.48 yrs+ 5/9 worst -0.91 tail_n 21 tail_dates 21 tail_syms 13
+rest [QQQ>s50]                               n   3120 exp +0.310 win 10.6 avgW  13.4 avgL -1.24 5R+  5.7% 10R+  3.7% big  92% h +0.54/+0.12 yrs+ 5/9 worst -0.92 tail_n 116 tail_dates 103 tail_syms 53
+rest [not QQQ>s50]                           n   1697 exp +0.177 win 13.8 avgW   8.8 avgL -1.22 5R+  5.8% 10R+  2.8% big  87% h +0.01/+0.27 yrs+ 5/9 worst -0.86 tail_n 47 tail_dates 41 tail_syms 33
+stack [QQQ>s200]                             n   1033 exp +1.823 win 14.9 avgW  19.3 avgL -1.24 5R+  8.3% 10R+  5.4% big  95% h +1.62/+2.04 yrs+ 4/9 worst -1.05 tail_n 56 tail_dates 52 tail_syms 29
+stack [not QQQ>s200]                         n    482 exp -0.188 win 11.0 avgW   8.6 avgL -1.27 5R+  4.6% 10R+  3.1% big  82% h +0.35/-0.48 yrs+ 2/7 worst -1.22 tail_n 15 tail_dates 15 tail_syms 10
+rest [QQQ>s200]                              n   3757 exp +0.374 win 11.3 avgW  13.1 avgL -1.24 5R+  5.9% 10R+  3.6% big  92% h +0.32/+0.42 yrs+ 4/9 worst -1.04 tail_n 136 tail_dates 120 tail_syms 58
+rest [not QQQ>s200]                          n   1060 exp -0.129 win 13.3 avgW   6.8 avgL -1.19 5R+  5.3% 10R+  2.5% big  82% h +0.78/-0.42 yrs+ 3/7 worst -0.99 tail_n 27 tail_dates 24 tail_syms 18
+stack [QQQ stage2]                           n    994 exp +1.911 win 15.1 avgW  19.6 avgL -1.24 5R+  8.6% 10R+  5.5% big  95% h +1.65/+2.21 yrs+ 4/9 worst -1.05 tail_n 55 tail_dates 51 tail_syms 28
+stack [not QQQ stage2]                       n    521 exp -0.206 win 10.9 avgW   8.3 avgL -1.26 5R+  4.4% 10R+  3.1% big  82% h +0.32/-0.48 yrs+ 2/7 worst -1.22 tail_n 16 tail_dates 16 tail_syms 11
+rest [QQQ stage2]                            n   3642 exp +0.405 win 11.5 avgW  13.1 avgL -1.24 5R+  5.9% 10R+  3.7% big  92% h +0.30/+0.50 yrs+ 4/9 worst -1.04 tail_n 134 tail_dates 119 tail_syms 58
+rest [not QQQ stage2]                        n   1175 exp -0.177 win 12.6 avgW   6.9 avgL -1.20 5R+  5.1% 10R+  2.5% big  83% h +0.81/-0.50 yrs+ 2/7 worst -0.99 tail_n 29 tail_dates 25 tail_syms 19
+stack [QQQ stage4]                           n    260 exp -0.437 win  9.6 avgW   7.3 avgL -1.26 5R+  3.5% 10R+  2.3% big  78% h +0.74/-0.68 yrs+ 1/5 worst -0.98 tail_n 6 tail_dates 6 tail_syms 4
+stack [not QQQ stage4]                       n   1255 exp +1.519 win 14.5 avgW  17.8 avgL -1.24 5R+  7.9% 10R+  5.2% big  94% h +1.35/+1.71 yrs+ 5/9 worst -0.54 tail_n 65 tail_dates 61 tail_syms 33
+rest [QQQ stage4]                            n    558 exp -0.087 win 13.6 avgW   6.7 avgL -1.16 5R+  5.7% 10R+  3.2% big  86% h +1.92/-0.38 yrs+ 3/5 worst -1.05 tail_n 18 tail_dates 15 tail_syms 10
+rest [not QQQ stage4]                        n   4259 exp +0.309 win 11.5 avgW  12.2 avgL -1.24 5R+  5.7% 10R+  3.4% big  91% h +0.32/+0.30 yrs+ 5/9 worst -0.84 tail_n 145 tail_dates 129 tail_syms 63
+stack [QQQ rebound]                          n    385 exp +2.509 win 14.3 avgW  25.0 avgL -1.24 5R+  9.3% 10R+  6.8% big  96% h +4.83/+0.03 yrs+ 4/9 worst -1.09 tail_n 26 tail_dates 25 tail_syms 12
+stack [not QQQ rebound]                      n   1130 exp +0.732 win 13.5 avgW  13.5 avgL -1.25 5R+  6.4% 10R+  4.0% big  91% h -0.07/+1.38 yrs+ 4/9 worst -0.44 tail_n 45 tail_dates 42 tail_syms 28
+rest [QQQ rebound]                           n   1478 exp +0.346 win 12.9 avgW  10.9 avgL -1.22 5R+  7.0% 10R+  4.1% big  91% h +1.24/-0.42 yrs+ 4/9 worst -1.13 tail_n 60 tail_dates 51 tail_syms 32
+rest [not QQQ rebound]                       n   3339 exp +0.227 win 11.2 avgW  11.8 avgL -1.24 5R+  5.2% 10R+  3.1% big  90% h -0.06/+0.42 yrs+ 5/9 worst -0.88 tail_n 103 tail_dates 93 tail_syms 51
+
+== By year (stack vs rest of rs20, R/trade (n))
+stack  2018:-0.30(165) 2019:+0.74(170) 2020:+4.62(203) 2021:-0.54(167) 2022:-0.41(224) 2023:+0.60(171) 2024:-0.12(142) 2025:+5.09(177) 2026:-0.29(96)
+rest   2018:-0.85(435) 2019:+0.24(642) 2020:+2.77(443) 2021:-0.51(496) 2022:-0.62(626) 2023:+0.67(575) 2024:+1.33(435) 2025:+0.51(469) 2026:-0.44(698)
+
+== Month concentration
+stack  total    1793R best5   1632R (91%) months 106 positive 44; without best 5: +0.11R/trade
+rest   total    1268R best5   1751R (138%) months 108 positive 43; without best 5: -0.10R/trade
+rs20   total    3060R best5   2797R (91%) months 108 positive 46; without best 5: +0.04R/trade
+
+== Stock concentration: share of total R from the 5 best symbols, and R/trade without them
+stack  total    1793R top5   1741R (97%) [AXTI 684, RIOT 487, NIO 257, TSLA 177, MRNA 137]; without them n 1442 +0.04R/trade
+rest   total    1268R top5   1476R (116%) [NIO 453, DOCU 311, VRT 300, ENPH 215, SKYW 197]; without them n 4714 -0.04R/trade
+rs20   total    3060R top5   2604R (85%) [AXTI 795, NIO 710, RIOT 482, TSLA 309, DOCU 308]; without them n 6203 +0.07R/trade
+
+== Best symbols by year (stack / rest), to explain the years
+stack  2018: n 165 -0.30R; best TNDM +23, CVNA +15, VIRT +15
+stack  2019: n 170 +0.74R; best AXSM +106, ENPH +50, SBSW +41
+stack  2020: n 203 +4.62R; best RIOT +496, NIO +257, TSLA +177
+stack  2021: n 167 -0.54R; best AEHR +19, MRNA +18, SM +17
+stack  2022: n 224 -0.41R; best VET +41, IMVT +40, CNQ +13
+stack  2023: n 171 +0.60R; best SMCI +105, ANF +89, LPG +29
+stack  2024: n 142 -0.12R; best ASTS +67, CAVA +14, SMCI +8
+stack  2025: n 177 +5.09R; best AXTI +658, HYMC +128, AMPX +56
+stack  2026: n 96 -0.29R; best AXTI +26, CDNA +8, NTSK +5
+rest   2018: n 435 -0.85R; best HAE +25, CROX +11, XYZ +10
+rest   2019: n 642 +0.24R; best ENPH +148, SE +88, TTD +61
+rest   2020: n 443 +2.77R; best NIO +465, DOCU +311, TSLA +132
+rest   2021: n 496 -0.51R; best CAR +56, CHRD +42, SGRY +14
+rest   2022: n 626 -0.62R; best HRB +71, TDW +36, AR +23
+rest   2023: n 575 +0.67R; best SKYW +197, VRT +182, ANF +179
+rest   2024: n 435 +1.33R; best SMCI +151, FTAI +127, VRT +117
+rest   2025: n 469 +0.51R; best HYMC +108, AHR +72, LITE +70
+rest   2026: n 698 -0.44R; best CDNA +130, AXTI +111, SNDK +17
+
+== Checks
+stack, stop >= 0.1 ATR                       n   1458 exp +1.280 win 13.9 avgW  16.7 avgL -1.21 5R+  7.1% 10R+  4.7% big  93% h +1.42/+1.16 yrs+ 4/9 worst -0.54 tail_n 68 tail_dates 64 tail_syms 34
+rest of rs20, stop >= 0.1 ATR                n   4649 exp +0.329 win 12.1 avgW  11.4 avgL -1.19 5R+  5.9% 10R+  3.5% big  91% h +0.46/+0.24 yrs+ 5/9 worst -0.75 tail_n 161 tail_dates 143 tail_syms 69
+stack, one position per stock                n    830 exp +0.561 win 13.4 avgW  12.3 avgL -1.25 5R+  6.3% 10R+  3.9% big  89% h +0.41/+0.69 yrs+ 4/9 worst -0.67 tail_n 32 tail_dates 32 tail_syms 31
+rs20, one position per stock                 n   2566 exp +0.235 win 12.2 avgW  10.9 avgL -1.24 5R+  5.8% 10R+  3.4% big  89% h +0.28/+0.20 yrs+ 5/9 worst -0.64 tail_n 86 tail_dates 83 tail_syms 70
+rest of rs20, one position per stock         n   2116 exp +0.164 win 11.8 avgW  10.6 avgL -1.23 5R+  5.5% 10R+  3.2% big  89% h +0.25/+0.10 yrs+ 5/9 worst -0.77 tail_n 68 tail_dates 66 tail_syms 57
+stack, exit close < 21EMA                    n   1515 exp +0.268 win 17.7 avgW   7.3 avgL -1.24 5R+  7.2% 10R+  3.9% big  83% h +0.34/+0.21 yrs+ 4/9 worst -0.74 tail_n 59 tail_dates 57 tail_syms 35
+rs20, exit close < 21EMA                     n   6332 exp +0.153 win 17.4 avgW   6.6 avgL -1.21 5R+  6.0% 10R+  3.3% big  82% h +0.26/+0.08 yrs+ 5/9 worst -0.47 tail_n 209 tail_dates 184 tail_syms 90
+lag1: rs20 (yesterday) & C/SMA40 top20 (yesterday) n   1925 exp +1.062 win 14.3 avgW  14.8 avgL -1.22 5R+  7.4% 10R+  4.6% big  93% h +1.02/+1.10 yrs+ 5/9 worst -0.66 tail_n 89 tail_dates 82 tail_syms 44
+lag1: rest                                   n   4449 exp +0.253 win 11.1 avgW  12.3 avgL -1.25 5R+  5.3% 10R+  3.3% big  91% h +0.31/+0.21 yrs+ 5/9 worst -0.89 tail_n 145 tail_dates 133 tail_syms 67
+mixed: rs20 (yesterday) & C/SMA40 top20 (today) n   1478 exp +1.271 win 14.1 avgW  16.7 avgL -1.25 5R+  7.5% 10R+  4.9% big  94% h +1.47/+1.11 yrs+ 5/9 worst -0.48 tail_n 73 tail_dates 69 tail_syms 38
+mixed: rest                                  n   4896 exp +0.263 win 11.5 avgW  11.9 avgL -1.24 5R+  5.5% 10R+  3.3% big  91% h +0.23/+0.29 yrs+ 5/9 worst -0.83 tail_n 161 tail_dates 142 tail_syms 72
+
+== Against the round-3 checklist items (inside Top 20 RS): with the stack vs without
+rs98 & stack                                 n   1131 exp +1.798 win 14.4 avgW  19.9 avgL -1.25 5R+  8.6% 10R+  5.9% big  95% h +2.31/+1.45 yrs+ 5/9 worst -0.68 tail_n 67 tail_dates 63 tail_syms 33
+rs98 & not stack                             n   3101 exp +0.385 win 11.8 avgW  12.4 avgL -1.23 5R+  6.0% 10R+  3.6% big  92% h +0.90/+0.14 yrs+ 5/9 worst -0.95 tail_n 112 tail_dates 103 tail_syms 50
+dvol175 & stack                              n    534 exp +2.101 win 16.9 avgW  18.7 avgL -1.26 5R+  9.7% 10R+  6.9% big  95% h +4.49/+0.43 yrs+ 4/9 worst -1.20 tail_n 37 tail_dates 35 tail_syms 18
+dvol175 & not stack                          n   1545 exp +0.771 win 14.0 avgW  13.2 avgL -1.26 5R+  6.8% 10R+  4.1% big  92% h +1.96/+0.13 yrs+ 4/9 worst -1.12 tail_n 63 tail_dates 59 tail_syms 29
+adr3 & stack                                 n   1497 exp +1.200 win 13.7 avgW  16.6 avgL -1.25 5R+  7.2% 10R+  4.7% big  93% h +1.34/+1.08 yrs+ 4/9 worst -0.54 tail_n 70 tail_dates 66 tail_syms 35
+adr3 & not stack                             n   4531 exp +0.247 win 11.9 avgW  11.2 avgL -1.23 5R+  5.7% 10R+  3.4% big  90% h +0.47/+0.10 yrs+ 5/9 worst -0.86 tail_n 152 tail_dates 136 tail_syms 66
+stop1pct & stack                             n   1389 exp +1.409 win 14.5 avgW  16.7 avgL -1.18 5R+  7.3% 10R+  4.8% big  93% h +1.59/+1.25 yrs+ 4/9 worst -0.51 tail_n 67 tail_dates 63 tail_syms 33
+stop1pct & not stack                         n   4230 exp +0.362 win 12.7 avgW  10.8 avgL -1.16 5R+  6.0% 10R+  3.4% big  90% h +0.58/+0.21 yrs+ 5/9 worst -0.67 tail_n 145 tail_dates 132 tail_syms 66
+ext21_045 & stack                            n   1424 exp +1.259 win 13.6 avgW  17.3 avgL -1.25 5R+  7.2% 10R+  4.8% big  94% h +1.37/+1.16 yrs+ 4/9 worst -0.51 tail_n 68 tail_dates 64 tail_syms 36
+ext21_045 & not stack                        n   3597 exp +0.366 win 11.2 avgW  13.2 avgL -1.26 5R+  6.0% 10R+  3.7% big  92% h +0.46/+0.30 yrs+ 5/9 worst -0.82 tail_n 133 tail_dates 120 tail_syms 63
+  points (5 of the 6 round-3 items; 'fresh' not rebuilt here)
+  pts 0 & stack                              n      1 exp -1.070 win  0.0 avgW   0.0 avgL -1.07 5R+  0.0% 10R+  0.0% big   0% h +nan/+nan yrs+ 0/1 worst -1.07 tail_n 0 tail_dates 0 tail_syms 0
+  pts 0 & not stack                          n      7 exp -1.067 win  0.0 avgW   0.0 avgL -1.07 5R+  0.0% 10R+  0.0% big   0% h +nan/+nan yrs+ 0/5 worst -1.08 tail_n 0 tail_dates 0 tail_syms 0
+  pts 1 & stack                              n      9 exp -1.119 win  0.0 avgW   0.0 avgL -1.12 5R+  0.0% 10R+  0.0% big   0% h +nan/+nan yrs+ 0/5 worst -1.52 tail_n 0 tail_dates 0 tail_syms 0
+  pts 1 & not stack                          n     99 exp +0.669 win  6.1 avgW  33.4 avgL -1.45 5R+  5.0% 10R+  5.0% big  98% h -1.04/+3.80 yrs+ 1/9 worst -3.95 tail_n 5 tail_dates 5 tail_syms 3
+  pts 2 & stack                              n     53 exp -1.236 win  9.4 avgW   5.8 avgL -1.96 5R+  5.7% 10R+  1.9% big  88% h -0.81/+nan yrs+ 0/8 worst -2.60 tail_n 1 tail_dates 1 tail_syms 1
+  pts 2 & not stack                          n    562 exp -0.258 win 10.7 avgW   8.6 avgL -1.32 5R+  4.6% 10R+  2.5% big  87% h -0.56/+0.16 yrs+ 2/9 worst -0.98 tail_n 14 tail_dates 14 tail_syms 11
+  pts 3 & stack                              n    331 exp -0.664 win 10.3 avgW   4.2 avgL -1.22 5R+  2.1% 10R+  0.9% big  53% h -0.60/-0.77 yrs+ 0/9 worst -3.69 tail_n 3 tail_dates 3 tail_syms 3
+  pts 3 & not stack                          n   1546 exp -0.158 win 10.5 avgW   8.9 avgL -1.23 5R+  4.5% 10R+  2.6% big  86% h -0.27/-0.04 yrs+ 4/9 worst -0.71 tail_n 40 tail_dates 40 tail_syms 26
+  pts 4 & stack                              n    738 exp +1.281 win 13.6 avgW  17.2 avgL -1.22 5R+  7.7% 10R+  5.0% big  94% h +0.28/+2.00 yrs+ 5/9 worst -0.31 tail_n 37 tail_dates 37 tail_syms 20
+  pts 4 & not stack                          n   1872 exp +0.368 win 12.8 avgW  11.0 avgL -1.20 5R+  6.5% 10R+  3.6% big  91% h +0.85/+0.12 yrs+ 5/9 worst -0.84 tail_n 68 tail_dates 63 tail_syms 37
+  pts 5 & stack                              n    383 exp +2.987 win 17.8 avgW  22.5 avgL -1.22 5R+ 10.7% 10R+  7.8% big  96% h +6.79/+0.62 yrs+ 4/9 worst -1.11 tail_n 30 tail_dates 28 tail_syms 15
+  pts 5 & not stack                          n    731 exp +1.245 win 13.3 avgW  17.3 avgL -1.22 5R+  7.5% 10R+  4.9% big  94% h +3.45/+0.42 yrs+ 3/9 worst -1.23 tail_n 36 tail_dates 35 tail_syms 22
+  stack share of trades with ext21 >= 0.45 ATR: 94% vs rest 75%
+  median facts stack / rest: rs 98.00/98.00, ma40 1.23/1.10, ma120 1.52/1.34, ext21_atr 1.29/0.82, ext50_atr 3.15/2.19, adr 6.87/5.13, dv 92.58/83.82, stop_atr 0.44/0.46, stop_pct 3.12/2.37
+
+== Biggest stack winners
+  AXTI   2025-11-21 uar_ema21 R +188.1 move  77.1 ATR stop 0.39 ATR hold 120 C/SMA40 1.37 RS 99
+  AXTI   2025-12-01 uar_pdl   R +175.7 move 106.0 ATR stop 0.58 ATR hold 120 C/SMA40 1.42 RS 99
+  RIOT   2020-12-11 uar_pdl   R +159.5 move  29.2 ATR stop 0.16 ATR hold 84 C/SMA40 1.71 RS 99
+  RIOT   2020-12-14 uar_ema9  R +145.6 move  28.6 ATR stop 0.18 ATR hold 83 C/SMA40 1.55 RS 99
+  AXTI   2025-12-29 uar_ema10 R +128.7 move  39.1 ATR stop 0.28 ATR hold 109 C/SMA40 1.33 RS 99
+  AXTI   2025-12-03 uar_pdl   R +115.2 move  86.5 ATR stop 0.73 ATR hold 120 C/SMA40 1.50 RS 99
+  TSLA   2020-04-21 uar_ema9  R +106.4 move  29.9 ATR stop 0.26 ATR hold 120 C/SMA40 1.24 RS 99
+  HYMC   2025-12-08 uar_ema10 R  +99.1 move  28.8 ATR stop 0.27 ATR hold 65 C/SMA40 1.28 RS 98
+  RIOT   2020-12-18 uar_ema9  R  +88.6 move  26.3 ATR stop 0.28 ATR hold 79 C/SMA40 1.66 RS 99
+  RIOT   2020-12-09 uar_ema10 R  +76.0 move  30.2 ATR stop 0.38 ATR hold 86 C/SMA40 1.91 RS 99
+  NIO    2020-06-25 uar_ema10 R  +73.8 move  56.1 ATR stop 0.74 ATR hold 120 C/SMA40 1.43 RS 98
+  NIO    2020-06-29 uar_ema10 R  +72.7 move  60.5 ATR stop 0.81 ATR hold 120 C/SMA40 1.38 RS 98
+  TSLA   2020-05-01 uar_ema21 R  +72.6 move  24.6 ATR stop 0.32 ATR hold 120 C/SMA40 1.30 RS 98
+  SMCI   2023-05-12 uar_pdl   R  +66.7 move  16.6 ATR stop 0.23 ATR hold 60 C/SMA40 1.23 RS 98
+  NIO    2020-07-17 uar_ema21 R  +65.1 move  26.5 ATR stop 0.39 ATR hold 120 C/SMA40 1.68 RS 99

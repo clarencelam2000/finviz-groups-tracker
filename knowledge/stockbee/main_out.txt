@@ -1,0 +1,338 @@
+symbols with a list day 1862
+trades 291936
+{
+ "buyout_pin": {
+  "universe_days": 85,
+  "sb10_20": {
+   "list_days": 19465,
+   "flagged": 0,
+   "examples": []
+  },
+  "sb20_20": {
+   "list_days": 16059,
+   "flagged": 0,
+   "examples": []
+  },
+  "sb40_20": {
+   "list_days": 12748,
+   "flagged": 0,
+   "examples": []
+  },
+  "sbpure10_20": {
+   "list_days": 5364,
+   "flagged": 0,
+   "examples": []
+  },
+  "sbpure20_20": {
+   "list_days": 4894,
+   "flagged": 0,
+   "examples": []
+  },
+  "rs20": {
+   "list_days": 26050,
+   "flagged": 0,
+   "examples": []
+  },
+  "sb20_top20_his_filter_only": {
+   "list_days": 44680,
+   "flagged": 29,
+   "examples": [
+    "SAFT 2026-07-30",
+    "MKTX 2026-08-05",
+    "ARX 2026-08-19",
+    "ARX 2026-08-20",
+    "ARX 2026-08-21",
+    "ARX 2026-08-24",
+    "PTC 2026-10-12",
+    "BMBL 2026-10-19"
+   ]
+  }
+ },
+ "one_day_spike": {
+  "universe_days": 503,
+  "sb10_20": {
+   "list_days": 19465,
+   "flagged": 10,
+   "examples": [
+    "GME 2021-01-29",
+    "VFS 2023-08-22",
+    "VFS 2023-08-24",
+    "QUBT 2024-11-20",
+    "QBTS 2024-12-13",
+    "RGTI 2024-12-20"
+   ]
+  },
+  "sb20_20": {
+   "list_days": 16059,
+   "flagged": 10,
+   "examples": [
+    "GME 2021-01-29",
+    "VFS 2023-08-22",
+    "VFS 2023-08-24",
+    "QUBT 2024-11-20",
+    "QBTS 2024-12-13",
+    "RGTI 2024-12-20"
+   ]
+  },
+  "sb40_20": {
+   "list_days": 12748,
+   "flagged": 9,
+   "examples": [
+    "GME 2021-01-29",
+    "VFS 2023-08-22",
+    "VFS 2023-08-24",
+    "QUBT 2024-11-20",
+    "QBTS 2024-12-13",
+    "RGTI 2024-12-20"
+   ]
+  },
+  "sbpure10_20": {
+   "list_days": 5364,
+   "flagged": 10,
+   "examples": [
+    "GME 2021-01-29",
+    "VFS 2023-08-22",
+    "VFS 2023-08-24",
+    "QUBT 2024-11-20",
+    "QBTS 2024-12-13",
+    "RGTI 2024-12-20"
+   ]
+  },
+  "sbpure20_20": {
+   "list_days": 4894,
+   "flagged": 10,
+   "examples": [
+    "GME 2021-01-29",
+    "VFS 2023-08-22",
+    "VFS 2023-08-24",
+    "QUBT 2024-11-20",
+    "QBTS 2024-12-13",
+    "RGTI 2024-12-20"
+   ]
+  },
+  "rs20": {
+   "list_days": 26050,
+   "flagged": 9,
+   "examples": [
+    "GME 2021-01-29",
+    "VFS 2023-08-22",
+    "VFS 2023-08-24",
+    "QUBT 2024-11-20",
+    "QBTS 2024-12-13",
+    "RGTI 2024-12-20"
+   ]
+  },
+  "sb20_top20_his_filter_only": {
+   "list_days": 44680,
+   "flagged": 299,
+   "examples": [
+    "TBCH 2018-04-13",
+    "MARA 2018-04-24",
+    "TBCH 2018-05-10",
+    "TBCH 2018-05-11",
+    "ASTH 2018-06-22",
+    "TLRY 2018-09-18",
+    "TLRY 2018-09-19",
+    "AXSM 2019-01-08"
+   ]
+  }
+ }
+}
+
+== uar_all: any U&R, 9&21 rising, stop <= 1.0 ATR, exit close < SMA50
+rs10                                         n   3062 exp +0.777 win 12.4 avgW  14.8 avgL -1.22 5R+  6.5% 10R+  4.0% big  93% h +1.27/+0.41 yrs+ 4/9 worst -0.61
+sb10_10                                      n   1299 exp +0.143 win 12.9 avgW   9.4 avgL -1.22 5R+  7.0% 10R+  4.0% big  88% h +0.27/+0.04 yrs+ 5/9 worst -0.50
+sb20_10                                      n   1448 exp +0.272 win 11.9 avgW  11.3 avgL -1.21 5R+  7.0% 10R+  4.1% big  91% h +0.50/+0.08 yrs+ 4/9 worst -0.42
+sb30_10                                      n   1458 exp +0.957 win 13.6 avgW  14.9 avgL -1.23 5R+  8.6% 10R+  5.2% big  94% h +1.35/+0.62 yrs+ 7/9 worst -0.34
+sb40_10                                      n   1417 exp +0.991 win 13.1 avgW  15.8 avgL -1.24 5R+  8.0% 10R+  5.0% big  94% h +1.25/+0.76 yrs+ 6/9 worst -0.39
+sb60_10                                      n   1630 exp +1.094 win 13.8 avgW  15.6 avgL -1.23 5R+  7.9% 10R+  5.3% big  94% h +1.11/+1.08 yrs+ 6/9 worst -0.55
+sb120_10                                     n   2327 exp +1.353 win 13.8 avgW  17.4 avgL -1.22 5R+  7.9% 10R+  5.5% big  94% h +1.48/+1.25 yrs+ 7/9 worst -0.48
+sbshort_10                                   n   2684 exp +0.684 win 13.3 avgW  13.1 avgL -1.23 5R+  7.5% 10R+  4.7% big  92% h +1.00/+0.42 yrs+ 5/9 worst -0.31
+rs20                                         n   6332 exp +0.483 win 12.2 avgW  12.8 avgL -1.23 5R+  6.1% 10R+  3.7% big  92% h +0.62/+0.38 yrs+ 5/9 worst -0.69
+sb10_20                                      n   3246 exp +0.075 win 12.5 avgW   9.3 avgL -1.25 5R+  6.6% 10R+  3.5% big  89% h +0.20/-0.02 yrs+ 5/9 worst -0.41
+sb20_20                                      n   3580 exp +0.266 win 12.7 avgW  10.6 avgL -1.24 5R+  6.8% 10R+  4.0% big  90% h +0.53/+0.05 yrs+ 5/9 worst -0.51
+sb30_20                                      n   3498 exp +0.633 win 12.9 avgW  13.3 avgL -1.24 5R+  7.0% 10R+  4.5% big  92% h +0.81/+0.49 yrs+ 5/9 worst -0.31
+sb40_20                                      n   3402 exp +0.665 win 13.2 avgW  13.3 avgL -1.26 5R+  7.2% 10R+  4.7% big  92% h +0.80/+0.56 yrs+ 5/9 worst -0.27
+sb60_20                                      n   3713 exp +0.691 win 13.2 avgW  13.4 avgL -1.24 5R+  7.3% 10R+  4.4% big  93% h +0.85/+0.56 yrs+ 7/9 worst -0.30
+sb120_20                                     n   5028 exp +0.693 win 13.0 avgW  13.5 avgL -1.22 5R+  7.0% 10R+  4.4% big  93% h +0.76/+0.64 yrs+ 8/9 worst -0.45
+sbshort_20                                   n   6393 exp +0.371 win 13.0 avgW  11.3 avgL -1.26 5R+  6.9% 10R+  4.1% big  91% h +0.52/+0.25 yrs+ 5/9 worst -0.30
+rs30                                         n   9701 exp +0.379 win 12.3 avgW  12.0 avgL -1.24 5R+  6.1% 10R+  3.6% big  91% h +0.41/+0.36 yrs+ 5/9 worst -0.60
+sb10_30                                      n   5592 exp +0.122 win 12.3 avgW   9.9 avgL -1.25 5R+  6.6% 10R+  3.7% big  90% h +0.32/-0.04 yrs+ 5/9 worst -0.56
+sb20_30                                      n   5982 exp +0.247 win 12.6 avgW  10.8 avgL -1.27 5R+  6.7% 10R+  3.9% big  90% h +0.39/+0.13 yrs+ 5/9 worst -0.59
+sb30_30                                      n   5831 exp +0.378 win 12.6 avgW  11.8 avgL -1.26 5R+  6.5% 10R+  4.0% big  91% h +0.52/+0.26 yrs+ 5/9 worst -0.49
+sb40_30                                      n   5634 exp +0.409 win 12.7 avgW  11.8 avgL -1.25 5R+  6.7% 10R+  4.1% big  91% h +0.47/+0.37 yrs+ 5/9 worst -0.37
+sb60_30                                      n   6014 exp +0.500 win 12.9 avgW  12.2 avgL -1.24 5R+  7.0% 10R+  4.2% big  92% h +0.67/+0.37 yrs+ 6/9 worst -0.42
+sb120_30                                     n   7744 exp +0.444 win 12.4 avgW  12.2 avgL -1.23 5R+  6.3% 10R+  3.8% big  91% h +0.60/+0.32 yrs+ 5/9 worst -0.48
+sbshort_30                                   n  10544 exp +0.270 win 12.6 avgW  10.9 avgL -1.26 5R+  6.6% 10R+  3.9% big  91% h +0.39/+0.17 yrs+ 5/9 worst -0.44
+rs50                                         n  16549 exp +0.300 win 12.0 avgW  11.7 avgL -1.25 5R+  6.0% 10R+  3.6% big  91% h +0.30/+0.30 yrs+ 5/9 worst -0.52
+sb10_50                                      n  10770 exp +0.103 win 12.5 avgW   9.8 avgL -1.28 5R+  6.4% 10R+  3.7% big  90% h +0.23/-0.00 yrs+ 5/9 worst -0.58
+sb20_50                                      n  11470 exp +0.192 win 12.4 avgW  10.5 avgL -1.27 5R+  6.4% 10R+  3.8% big  90% h +0.38/+0.04 yrs+ 5/9 worst -0.60
+sb30_50                                      n  11054 exp +0.262 win 12.5 avgW  11.0 avgL -1.27 5R+  6.4% 10R+  3.8% big  90% h +0.34/+0.20 yrs+ 5/9 worst -0.50
+sb40_50                                      n  10803 exp +0.273 win 12.5 avgW  11.1 avgL -1.27 5R+  6.3% 10R+  3.7% big  90% h +0.35/+0.22 yrs+ 6/9 worst -0.49
+sb60_50                                      n  11143 exp +0.267 win 12.4 avgW  11.0 avgL -1.25 5R+  6.2% 10R+  3.7% big  90% h +0.53/+0.06 yrs+ 5/9 worst -0.47
+sb120_50                                     n  13555 exp +0.242 win 12.0 avgW  11.2 avgL -1.25 5R+  6.0% 10R+  3.5% big  90% h +0.41/+0.11 yrs+ 5/9 worst -0.54
+sbshort_50                                   n  19463 exp +0.185 win 12.4 avgW  10.5 avgL -1.27 5R+  6.3% 10R+  3.7% big  90% h +0.29/+0.10 yrs+ 5/9 worst -0.52
+sbraw10_20                                   n   4624 exp +0.225 win 12.8 avgW  10.3 avgL -1.25 5R+  6.8% 10R+  3.9% big  90% h +0.32/+0.15 yrs+ 5/9 worst -0.44
+sbpure10_20                                  n    786 exp +0.172 win 11.6 avgW  10.8 avgL -1.22 5R+  7.0% 10R+  3.3% big  91% h +0.34/+0.04 yrs+ 6/9 worst -0.59
+sbpure10_50                                  n   3127 exp -0.013 win 11.7 avgW   9.3 avgL -1.26 5R+  6.3% 10R+  3.4% big  90% h +0.12/-0.13 yrs+ 4/9 worst -0.48
+sbraw20_20                                   n   4465 exp +0.598 win 12.7 avgW  13.4 avgL -1.28 5R+  6.8% 10R+  4.4% big  92% h +0.60/+0.59 yrs+ 5/9 worst -0.46
+sbpure20_20                                  n   1026 exp +0.146 win 11.5 avgW  10.8 avgL -1.24 5R+  6.2% 10R+  3.2% big  90% h +0.49/-0.13 yrs+ 5/9 worst -0.59
+sbpure20_50                                  n   4036 exp +0.260 win 12.3 avgW  11.2 avgL -1.27 5R+  6.7% 10R+  4.0% big  91% h +0.42/+0.13 yrs+ 5/9 worst -0.40
+sbraw40_20                                   n   4132 exp +0.702 win 13.1 avgW  13.5 avgL -1.23 5R+  7.2% 10R+  4.4% big  92% h +0.92/+0.54 yrs+ 6/9 worst -0.65
+sbpure40_20                                  n   1347 exp +1.012 win 14.0 avgW  14.8 avgL -1.23 5R+  8.6% 10R+  5.2% big  94% h +1.45/+0.66 yrs+ 5/9 worst -0.32
+sbpure40_50                                  n   4741 exp +0.523 win 12.9 avgW  12.6 avgL -1.25 5R+  6.9% 10R+  4.4% big  92% h +0.45/+0.58 yrs+ 6/9 worst -0.41
+sbraw120_20                                  n   6338 exp +0.548 win 12.6 avgW  12.9 avgL -1.23 5R+  6.4% 10R+  4.0% big  92% h +0.72/+0.42 yrs+ 6/9 worst -0.54
+sbpure120_20                                 n   2777 exp +1.138 win 13.7 avgW  16.0 avgL -1.22 5R+  7.6% 10R+  5.2% big  94% h +1.51/+0.88 yrs+ 8/9 worst -0.39
+sbpure120_50                                 n   8101 exp +0.469 win 12.5 avgW  12.5 avgL -1.24 5R+  6.3% 10R+  3.9% big  91% h +0.67/+0.32 yrs+ 5/9 worst -0.45
+rs20_live                                    n   6374 exp +0.497 win 12.1 avgW  13.2 avgL -1.24 5R+  6.0% 10R+  3.7% big  92% h +0.54/+0.47 yrs+ 5/9 worst -0.68
+rspure_20                                    n   3285 exp +0.755 win 12.3 avgW  14.9 avgL -1.23 5R+  6.4% 10R+  4.1% big  93% h +1.28/+0.41 yrs+ 5/9 worst -0.76
+g_rs5                                        n   2845 exp +0.869 win 12.4 avgW  15.7 avgL -1.24 5R+  6.7% 10R+  4.2% big  94% h +1.29/+0.55 yrs+ 5/9 worst -0.66
+g_sb10_5                                     n   1696 exp +0.170 win 12.3 avgW  10.3 avgL -1.24 5R+  7.0% 10R+  4.0% big  91% h +0.42/-0.01 yrs+ 4/9 worst -0.57
+g_sb20_5                                     n   2387 exp +0.303 win 11.8 avgW  11.8 avgL -1.23 5R+  6.5% 10R+  4.1% big  91% h +0.66/+0.03 yrs+ 5/9 worst -0.54
+g_sb30_5                                     n   2763 exp +0.613 win 12.2 avgW  14.0 avgL -1.24 5R+  6.9% 10R+  4.5% big  93% h +0.87/+0.41 yrs+ 6/9 worst -0.57
+g_sb40_5                                     n   3026 exp +0.783 win 12.5 avgW  14.8 avgL -1.23 5R+  7.5% 10R+  5.0% big  94% h +0.82/+0.75 yrs+ 6/9 worst -0.35
+g_sb60_5                                     n   3150 exp +0.775 win 13.0 avgW  14.2 avgL -1.22 5R+  7.4% 10R+  4.6% big  93% h +0.95/+0.64 yrs+ 6/9 worst -0.37
+g_sb120_5                                    n   3009 exp +1.014 win 13.0 avgW  16.0 avgL -1.22 5R+  7.4% 10R+  4.8% big  94% h +1.27/+0.82 yrs+ 6/9 worst -0.48
+g_raw20_5                                    n   3110 exp +0.503 win 11.5 avgW  14.0 avgL -1.26 5R+  6.5% 10R+  4.1% big  93% h +0.68/+0.36 yrs+ 4/9 worst -0.63
+g_raw40_5                                    n   2933 exp +0.866 win 13.0 avgW  14.9 avgL -1.22 5R+  7.3% 10R+  4.9% big  93% h +1.12/+0.68 yrs+ 7/9 worst -0.78
+g_raw120_5                                   n   2795 exp +0.884 win 12.8 avgW  15.3 avgL -1.23 5R+  6.7% 10R+  4.4% big  94% h +1.25/+0.62 yrs+ 6/9 worst -0.64
+g_mix_5                                      n   3053 exp +0.673 win 12.1 avgW  14.6 avgL -1.24 5R+  6.9% 10R+  4.5% big  93% h +0.66/+0.68 yrs+ 6/9 worst -0.40
+g_rsmix_5                                    n   3069 exp +0.803 win 12.9 avgW  14.5 avgL -1.23 5R+  7.0% 10R+  4.3% big  93% h +0.78/+0.82 yrs+ 5/9 worst -0.60
+g_rs10                                       n   5554 exp +0.508 win 11.9 avgW  13.4 avgL -1.24 5R+  6.0% 10R+  3.7% big  92% h +0.64/+0.41 yrs+ 5/9 worst -0.65
+g_sb10_10                                    n   3656 exp +0.058 win 11.9 avgW   9.8 avgL -1.25 5R+  6.3% 10R+  3.6% big  89% h +0.18/-0.03 yrs+ 4/9 worst -0.45
+g_sb20_10                                    n   4922 exp +0.291 win 12.1 avgW  11.5 avgL -1.25 5R+  6.8% 10R+  4.1% big  91% h +0.52/+0.12 yrs+ 5/9 worst -0.62
+g_sb30_10                                    n   5653 exp +0.416 win 11.9 avgW  12.7 avgL -1.25 5R+  6.5% 10R+  4.2% big  92% h +0.52/+0.33 yrs+ 6/9 worst -0.46
+g_sb40_10                                    n   5928 exp +0.388 win 11.9 avgW  12.6 avgL -1.25 5R+  6.4% 10R+  3.9% big  92% h +0.43/+0.36 yrs+ 5/9 worst -0.49
+g_sb60_10                                    n   6131 exp +0.426 win 12.0 avgW  12.7 avgL -1.24 5R+  6.5% 10R+  4.0% big  92% h +0.67/+0.23 yrs+ 6/9 worst -0.55
+g_sb120_10                                   n   5875 exp +0.577 win 12.2 avgW  13.6 avgL -1.23 5R+  6.5% 10R+  4.1% big  92% h +0.76/+0.43 yrs+ 6/9 worst -0.53
+g_raw20_10                                   n   6337 exp +0.322 win 11.2 avgW  13.0 avgL -1.27 5R+  6.2% 10R+  3.8% big  92% h +0.30/+0.34 yrs+ 4/9 worst -0.50
+g_raw40_10                                   n   5837 exp +0.504 win 12.2 avgW  13.1 avgL -1.24 5R+  6.6% 10R+  4.2% big  92% h +0.79/+0.28 yrs+ 6/9 worst -0.59
+g_raw120_10                                  n   5526 exp +0.565 win 12.3 avgW  13.4 avgL -1.23 5R+  6.3% 10R+  3.9% big  92% h +0.73/+0.44 yrs+ 6/9 worst -0.63
+g_mix_10                                     n   6055 exp +0.371 win 11.9 avgW  12.4 avgL -1.25 5R+  6.6% 10R+  4.0% big  92% h +0.42/+0.33 yrs+ 5/9 worst -0.51
+g_rsmix_10                                   n   6091 exp +0.468 win 11.7 avgW  13.3 avgL -1.24 5R+  6.3% 10R+  3.9% big  92% h +0.54/+0.41 yrs+ 5/9 worst -0.49
+g_rs20                                       n  10861 exp +0.420 win 11.9 avgW  12.8 avgL -1.25 5R+  6.0% 10R+  3.6% big  92% h +0.41/+0.43 yrs+ 5/9 worst -0.61
+g_sb10_20                                    n   7882 exp +0.129 win 11.7 avgW  10.6 avgL -1.26 5R+  6.4% 10R+  3.6% big  91% h +0.22/+0.06 yrs+ 5/9 worst -0.63
+g_sb20_20                                    n  10019 exp +0.168 win 11.4 avgW  11.3 avgL -1.26 5R+  6.2% 10R+  3.7% big  91% h +0.31/+0.06 yrs+ 5/9 worst -0.59
+g_sb30_20                                    n  11239 exp +0.236 win 11.5 avgW  11.7 avgL -1.26 5R+  6.1% 10R+  3.7% big  91% h +0.23/+0.24 yrs+ 6/9 worst -0.50
+g_sb40_20                                    n  11879 exp +0.158 win 11.4 avgW  11.2 avgL -1.26 5R+  5.9% 10R+  3.5% big  90% h +0.19/+0.13 yrs+ 5/9 worst -0.60
+g_sb60_20                                    n  12070 exp +0.213 win 11.5 avgW  11.5 avgL -1.25 5R+  6.0% 10R+  3.6% big  91% h +0.44/+0.04 yrs+ 4/9 worst -0.57
+g_sb120_20                                   n  11506 exp +0.269 win 11.7 avgW  11.7 avgL -1.25 5R+  5.9% 10R+  3.6% big  91% h +0.44/+0.14 yrs+ 5/9 worst -0.55
+g_raw20_20                                   n  12314 exp +0.111 win 10.9 avgW  11.4 avgL -1.27 5R+  5.8% 10R+  3.4% big  91% h +0.16/+0.07 yrs+ 4/9 worst -0.61
+g_raw40_20                                   n  11423 exp +0.181 win 11.4 avgW  11.4 avgL -1.26 5R+  5.8% 10R+  3.5% big  91% h +0.35/+0.05 yrs+ 4/9 worst -0.60
+g_raw120_20                                  n  10954 exp +0.347 win 11.8 avgW  12.2 avgL -1.24 5R+  6.1% 10R+  3.7% big  92% h +0.46/+0.26 yrs+ 5/9 worst -0.56
+g_mix_20                                     n  12038 exp +0.166 win 11.5 avgW  11.2 avgL -1.27 5R+  6.0% 10R+  3.5% big  90% h +0.23/+0.12 yrs+ 5/9 worst -0.56
+g_rsmix_20                                   n  12020 exp +0.245 win 11.3 avgW  12.0 avgL -1.25 5R+  5.9% 10R+  3.6% big  91% h +0.33/+0.18 yrs+ 5/9 worst -0.52
+g_rs30                                       n  16137 exp +0.311 win 11.7 avgW  12.0 avgL -1.24 5R+  6.0% 10R+  3.6% big  91% h +0.29/+0.33 yrs+ 5/9 worst -0.53
+g_sb10_30                                    n  12107 exp +0.077 win 11.6 avgW  10.4 avgL -1.27 5R+  6.0% 10R+  3.5% big  90% h +0.20/-0.02 yrs+ 5/9 worst -0.65
+g_sb20_30                                    n  15211 exp +0.132 win 11.5 avgW  10.9 avgL -1.27 5R+  6.0% 10R+  3.6% big  90% h +0.24/+0.05 yrs+ 5/9 worst -0.68
+g_sb30_30                                    n  16980 exp +0.153 win 11.4 avgW  11.2 avgL -1.27 5R+  6.0% 10R+  3.6% big  90% h +0.20/+0.11 yrs+ 5/9 worst -0.58
+g_sb40_30                                    n  17572 exp +0.097 win 11.1 avgW  11.0 avgL -1.27 5R+  5.7% 10R+  3.4% big  90% h +0.17/+0.04 yrs+ 5/9 worst -0.57
+g_sb60_30                                    n  17827 exp +0.144 win 11.2 avgW  11.3 avgL -1.27 5R+  5.8% 10R+  3.5% big  91% h +0.24/+0.07 yrs+ 4/9 worst -0.57
+g_sb120_30                                   n  16966 exp +0.216 win 11.4 avgW  11.6 avgL -1.25 5R+  5.8% 10R+  3.5% big  91% h +0.34/+0.12 yrs+ 5/9 worst -0.55
+g_raw20_30                                   n  18216 exp +0.053 win 10.9 avgW  10.8 avgL -1.27 5R+  5.7% 10R+  3.3% big  90% h +0.09/+0.03 yrs+ 4/9 worst -0.58
+g_raw40_30                                   n  16894 exp +0.066 win 11.2 avgW  10.6 avgL -1.27 5R+  5.6% 10R+  3.4% big  90% h +0.20/-0.03 yrs+ 4/9 worst -0.64
+g_raw120_30                                  n  16314 exp +0.329 win 11.5 avgW  12.4 avgL -1.24 5R+  5.9% 10R+  3.6% big  92% h +0.30/+0.35 yrs+ 5/9 worst -0.59
+g_mix_30                                     n  17824 exp +0.086 win 11.3 avgW  10.7 avgL -1.27 5R+  5.8% 10R+  3.4% big  90% h +0.13/+0.06 yrs+ 6/9 worst -0.58
+g_rsmix_30                                   n  17909 exp +0.227 win 11.3 avgW  11.9 avgL -1.26 5R+  6.0% 10R+  3.6% big  91% h +0.29/+0.18 yrs+ 5/9 worst -0.63
+g_sb40_20_lag1                               n  11431 exp +0.177 win 11.3 avgW  11.4 avgL -1.25 5R+  5.8% 10R+  3.4% big  90% h +0.20/+0.16 yrs+ 6/9 worst -0.54
+g_rs20_lag1                                  n   9771 exp +0.350 win 11.7 avgW  12.3 avgL -1.24 5R+  5.8% 10R+  3.5% big  91% h +0.37/+0.34 yrs+ 5/9 worst -0.57
+rand20                                       n  10573 exp -0.002 win 11.9 avgW   9.5 avgL -1.28 5R+  6.0% 10R+  3.3% big  89% h +0.09/-0.07 yrs+ 5/9 worst -0.45
+
+== uar_both: any U&R, 9&21 rising, stop <= 1.0 ATR, exit close < SMA50
+rs10                                         n   1753 exp +1.173 win 11.8 avgW  19.1 avgL -1.23 5R+  7.4% 10R+  4.9% big  96% h +2.22/+0.36 yrs+ 4/9 worst -1.01
+sb10_10                                      n    546 exp +0.296 win 11.7 avgW  11.4 avgL -1.18 5R+  7.1% 10R+  3.9% big  90% h +0.18/+0.40 yrs+ 4/9 worst -0.92
+sb20_10                                      n    593 exp +0.629 win 11.3 avgW  14.8 avgL -1.18 5R+  7.9% 10R+  4.5% big  95% h +0.69/+0.57 yrs+ 5/9 worst -0.86
+sb30_10                                      n    615 exp +1.836 win 15.3 avgW  18.7 avgL -1.20 5R+ 10.7% 10R+  6.0% big  96% h +2.38/+1.25 yrs+ 5/9 worst -1.17
+sb40_10                                      n    619 exp +1.781 win 14.2 avgW  19.8 avgL -1.20 5R+  9.1% 10R+  5.3% big  95% h +2.43/+1.10 yrs+ 5/9 worst -1.23
+sb60_10                                      n    739 exp +1.977 win 15.3 avgW  19.6 avgL -1.20 5R+  9.7% 10R+  6.5% big  95% h +2.53/+1.45 yrs+ 6/9 worst -0.84
+sb120_10                                     n   1218 exp +2.192 win 14.1 avgW  22.8 avgL -1.20 5R+  9.5% 10R+  6.7% big  97% h +2.85/+1.63 yrs+ 7/9 worst -0.62
+sbshort_10                                   n   1148 exp +1.244 win 13.0 avgW  17.5 avgL -1.19 5R+  8.4% 10R+  5.2% big  95% h +1.60/+0.88 yrs+ 6/9 worst -0.81
+rs20                                         n   3572 exp +0.777 win 11.7 avgW  16.0 avgL -1.24 5R+  6.7% 10R+  4.5% big  94% h +1.18/+0.44 yrs+ 5/9 worst -0.93
+sb10_20                                      n   1445 exp +0.330 win 12.4 avgW  11.3 avgL -1.23 5R+  7.3% 10R+  3.7% big  91% h +0.38/+0.28 yrs+ 4/9 worst -1.04
+sb20_20                                      n   1541 exp +0.720 win 13.2 avgW  13.4 avgL -1.21 5R+  7.9% 10R+  4.7% big  93% h +0.99/+0.46 yrs+ 4/9 worst -0.75
+sb30_20                                      n   1528 exp +1.392 win 13.8 avgW  17.8 avgL -1.23 5R+  8.6% 10R+  5.8% big  95% h +1.54/+1.26 yrs+ 6/9 worst -0.86
+sb40_20                                      n   1494 exp +1.399 win 14.5 avgW  17.0 avgL -1.25 5R+  8.7% 10R+  5.8% big  94% h +1.64/+1.19 yrs+ 7/9 worst -0.27
+sb60_20                                      n   1716 exp +1.161 win 13.1 avgW  16.9 avgL -1.22 5R+  8.1% 10R+  5.0% big  95% h +1.66/+0.73 yrs+ 7/9 worst -1.02
+sb120_20                                     n   2619 exp +1.074 win 12.3 avgW  17.4 avgL -1.21 5R+  7.5% 10R+  4.9% big  95% h +1.31/+0.87 yrs+ 5/9 worst -0.59
+sbshort_20                                   n   2904 exp +0.815 win 13.4 avgW  14.2 avgL -1.25 5R+  8.0% 10R+  4.9% big  93% h +0.94/+0.70 yrs+ 6/9 worst -0.57
+rs30                                         n   5499 exp +0.617 win 11.8 avgW  14.7 avgL -1.26 5R+  6.6% 10R+  4.3% big  93% h +0.78/+0.48 yrs+ 5/9 worst -0.92
+sb10_30                                      n   2605 exp +0.276 win 11.7 avgW  11.6 avgL -1.23 5R+  7.0% 10R+  3.8% big  92% h +0.24/+0.31 yrs+ 4/9 worst -0.75
+sb20_30                                      n   2691 exp +0.593 win 12.7 avgW  13.3 avgL -1.26 5R+  7.4% 10R+  4.5% big  93% h +0.62/+0.57 yrs+ 5/9 worst -0.82
+sb30_30                                      n   2590 exp +0.852 win 13.1 avgW  14.8 avgL -1.25 5R+  7.3% 10R+  4.8% big  93% h +0.96/+0.76 yrs+ 4/9 worst -0.39
+sb40_30                                      n   2511 exp +0.910 win 13.5 avgW  14.7 avgL -1.24 5R+  7.7% 10R+  4.8% big  94% h +1.05/+0.79 yrs+ 5/9 worst -0.41
+sb60_30                                      n   2828 exp +0.862 win 12.7 avgW  15.2 avgL -1.23 5R+  7.7% 10R+  4.6% big  94% h +1.16/+0.60 yrs+ 6/9 worst -0.47
+sb120_30                                     n   4059 exp +0.699 win 11.6 avgW  15.4 avgL -1.22 5R+  6.6% 10R+  4.1% big  94% h +0.99/+0.43 yrs+ 5/9 worst -0.63
+sbshort_30                                   n   4968 exp +0.541 win 12.6 avgW  13.0 avgL -1.26 5R+  7.2% 10R+  4.3% big  93% h +0.58/+0.51 yrs+ 5/9 worst -0.52
+rs50                                         n   9592 exp +0.460 win 11.6 avgW  13.7 avgL -1.26 5R+  6.2% 10R+  3.9% big  92% h +0.45/+0.47 yrs+ 5/9 worst -0.80
+sb10_50                                      n   5260 exp +0.227 win 12.1 avgW  11.1 avgL -1.27 5R+  6.9% 10R+  4.0% big  92% h +0.11/+0.34 yrs+ 6/9 worst -0.72
+sb20_50                                      n   5382 exp +0.381 win 12.2 avgW  12.2 avgL -1.26 5R+  6.6% 10R+  4.2% big  91% h +0.40/+0.36 yrs+ 5/9 worst -0.82
+sb30_50                                      n   5080 exp +0.510 win 12.3 avgW  13.2 avgL -1.27 5R+  6.9% 10R+  4.3% big  92% h +0.45/+0.57 yrs+ 5/9 worst -0.62
+sb40_50                                      n   4964 exp +0.562 win 12.4 avgW  13.4 avgL -1.26 5R+  6.8% 10R+  4.2% big  92% h +0.64/+0.50 yrs+ 6/9 worst -0.60
+sb60_50                                      n   5384 exp +0.523 win 11.9 avgW  13.6 avgL -1.25 5R+  6.6% 10R+  4.2% big  93% h +0.93/+0.15 yrs+ 4/9 worst -0.63
+sb120_50                                     n   7255 exp +0.439 win 11.4 avgW  13.6 avgL -1.25 5R+  6.3% 10R+  3.9% big  93% h +0.67/+0.23 yrs+ 5/9 worst -0.72
+sbshort_50                                   n   9591 exp +0.337 win 12.0 avgW  12.1 avgL -1.27 5R+  6.6% 10R+  4.0% big  92% h +0.31/+0.36 yrs+ 6/9 worst -0.58
+sbraw10_20                                   n   2152 exp +0.394 win 12.6 avgW  11.6 avgL -1.22 5R+  6.8% 10R+  4.0% big  90% h +0.43/+0.36 yrs+ 5/9 worst -0.89
+sbpure10_20                                  n    356 exp +0.158 win 10.4 avgW  11.6 avgL -1.17 5R+  6.2% 10R+  2.8% big  89% h -0.09/+0.36 yrs+ 3/9 worst -0.92
+sbpure10_50                                  n   1523 exp +0.103 win 11.0 avgW  10.9 avgL -1.23 5R+  6.6% 10R+  3.3% big  91% h +0.14/+0.07 yrs+ 4/9 worst -0.81
+sbraw20_20                                   n   2142 exp +1.095 win 13.4 avgW  16.4 avgL -1.27 5R+  7.8% 10R+  5.0% big  94% h +0.99/+1.19 yrs+ 5/9 worst -0.63
+sbpure20_20                                  n    454 exp +0.479 win 11.2 avgW  13.7 avgL -1.20 5R+  6.8% 10R+  3.1% big  93% h +0.85/+0.16 yrs+ 4/9 worst -1.09
+sbpure20_50                                  n   1791 exp +0.498 win 11.6 avgW  13.9 avgL -1.26 5R+  6.8% 10R+  4.0% big  93% h +0.47/+0.52 yrs+ 4/9 worst -0.67
+sbraw40_20                                   n   2053 exp +1.025 win 13.0 avgW  16.1 avgL -1.22 5R+  7.7% 10R+  4.7% big  94% h +1.67/+0.45 yrs+ 5/9 worst -1.12
+sbpure40_20                                  n    606 exp +1.585 win 14.7 avgW  17.8 avgL -1.20 5R+  9.6% 10R+  5.5% big  95% h +2.40/+0.82 yrs+ 4/9 worst -0.98
+sbpure40_50                                  n   2089 exp +1.012 win 13.1 avgW  15.9 avgL -1.23 5R+  7.8% 10R+  5.0% big  94% h +0.95/+1.07 yrs+ 7/9 worst -0.50
+sbraw120_20                                  n   3517 exp +0.874 win 12.1 avgW  16.3 avgL -1.25 5R+  6.9% 10R+  4.5% big  94% h +1.30/+0.52 yrs+ 5/9 worst -0.70
+sbpure120_20                                 n   1488 exp +1.757 win 13.6 avgW  20.5 avgL -1.20 5R+  8.7% 10R+  6.0% big  96% h +2.42/+1.22 yrs+ 6/9 worst -0.56
+sbpure120_50                                 n   4310 exp +0.736 win 11.9 avgW  15.4 avgL -1.24 5R+  6.6% 10R+  4.2% big  94% h +1.07/+0.44 yrs+ 5/9 worst -0.63
+rs20_live                                    n   3674 exp +0.782 win 11.3 avgW  16.8 avgL -1.26 5R+  6.5% 10R+  4.3% big  94% h +1.05/+0.56 yrs+ 5/9 worst -0.93
+rspure_20                                    n   2048 exp +1.057 win 12.0 avgW  17.9 avgL -1.25 5R+  7.2% 10R+  4.9% big  96% h +2.01/+0.39 yrs+ 5/9 worst -1.15
+g_rs5                                        n   1825 exp +1.147 win 12.1 avgW  18.6 avgL -1.25 5R+  7.2% 10R+  4.8% big  95% h +1.87/+0.56 yrs+ 5/9 worst -1.09
+g_sb10_5                                     n   1006 exp +0.246 win 11.5 avgW  11.6 avgL -1.23 5R+  6.9% 10R+  3.9% big  92% h +0.35/+0.16 yrs+ 4/9 worst -1.03
+g_sb20_5                                     n   1435 exp +0.559 win 11.8 avgW  13.8 avgL -1.22 5R+  6.9% 10R+  4.2% big  92% h +0.77/+0.36 yrs+ 4/9 worst -0.67
+g_sb30_5                                     n   1677 exp +0.940 win 12.1 avgW  16.6 avgL -1.22 5R+  7.5% 10R+  4.8% big  94% h +1.13/+0.76 yrs+ 4/9 worst -0.91
+g_sb40_5                                     n   1861 exp +1.065 win 12.6 avgW  16.9 avgL -1.21 5R+  7.7% 10R+  5.3% big  94% h +1.02/+1.11 yrs+ 6/9 worst -0.46
+g_sb60_5                                     n   1943 exp +1.072 win 12.9 avgW  16.5 avgL -1.20 5R+  7.7% 10R+  4.9% big  94% h +1.35/+0.82 yrs+ 5/9 worst -1.01
+g_sb120_5                                    n   1882 exp +1.385 win 12.5 avgW  19.5 avgL -1.21 5R+  8.0% 10R+  5.4% big  96% h +1.83/+1.00 yrs+ 5/9 worst -0.88
+g_raw20_5                                    n   1931 exp +0.733 win 11.7 avgW  15.7 avgL -1.24 5R+  6.8% 10R+  4.3% big  94% h +0.83/+0.65 yrs+ 3/9 worst -0.75
+g_raw40_5                                    n   1854 exp +0.938 win 12.2 avgW  16.3 avgL -1.21 5R+  7.3% 10R+  4.6% big  94% h +1.46/+0.48 yrs+ 4/9 worst -1.08
+g_raw120_5                                   n   1771 exp +1.148 win 12.0 avgW  18.7 avgL -1.24 5R+  7.3% 10R+  4.8% big  96% h +1.95/+0.52 yrs+ 4/9 worst -0.95
+g_mix_5                                      n   1862 exp +0.967 win 12.0 avgW  17.1 avgL -1.23 5R+  7.1% 10R+  4.8% big  94% h +0.89/+1.03 yrs+ 7/9 worst -0.52
+g_rsmix_5                                    n   1912 exp +1.089 win 12.9 avgW  16.6 avgL -1.22 5R+  7.6% 10R+  4.9% big  94% h +1.22/+0.97 yrs+ 5/9 worst -0.93
+g_rs10                                       n   3527 exp +0.761 win 11.3 avgW  16.5 avgL -1.25 5R+  6.5% 10R+  4.3% big  94% h +1.04/+0.53 yrs+ 5/9 worst -1.02
+g_sb10_10                                    n   2198 exp +0.165 win 11.6 avgW  10.9 avgL -1.24 5R+  6.4% 10R+  3.5% big  90% h +0.15/+0.18 yrs+ 5/9 worst -0.98
+g_sb20_10                                    n   2975 exp +0.538 win 12.2 avgW  13.3 avgL -1.24 5R+  7.2% 10R+  4.5% big  93% h +0.68/+0.41 yrs+ 5/9 worst -0.80
+g_sb30_10                                    n   3459 exp +0.640 win 11.7 avgW  14.7 avgL -1.23 5R+  6.8% 10R+  4.5% big  93% h +0.62/+0.66 yrs+ 5/9 worst -0.50
+g_sb40_10                                    n   3688 exp +0.558 win 11.6 avgW  14.4 avgL -1.24 5R+  6.5% 10R+  4.1% big  93% h +0.55/+0.56 yrs+ 5/9 worst -0.62
+g_sb60_10                                    n   3840 exp +0.585 win 12.1 avgW  13.9 avgL -1.24 5R+  6.7% 10R+  4.0% big  93% h +0.92/+0.27 yrs+ 4/9 worst -1.09
+g_sb120_10                                   n   3695 exp +0.770 win 11.6 avgW  16.0 avgL -1.23 5R+  6.8% 10R+  4.4% big  94% h +1.05/+0.52 yrs+ 5/9 worst -0.67
+g_raw20_10                                   n   3926 exp +0.489 win 11.2 avgW  14.4 avgL -1.26 5R+  6.4% 10R+  4.0% big  93% h +0.36/+0.60 yrs+ 3/9 worst -0.66
+g_raw40_10                                   n   3722 exp +0.666 win 12.3 avgW  14.2 avgL -1.23 5R+  7.0% 10R+  4.4% big  93% h +1.07/+0.30 yrs+ 5/9 worst -1.11
+g_raw120_10                                  n   3492 exp +0.742 win 11.5 avgW  16.0 avgL -1.25 5R+  6.6% 10R+  4.1% big  94% h +1.14/+0.40 yrs+ 5/9 worst -0.82
+g_mix_10                                     n   3744 exp +0.581 win 12.0 avgW  13.9 avgL -1.24 5R+  6.9% 10R+  4.3% big  93% h +0.57/+0.59 yrs+ 5/9 worst -0.59
+g_rsmix_10                                   n   3779 exp +0.663 win 11.4 avgW  15.5 avgL -1.23 5R+  6.6% 10R+  4.1% big  94% h +0.82/+0.52 yrs+ 4/9 worst -0.67
+g_rs20                                       n   6912 exp +0.627 win 11.4 avgW  15.2 avgL -1.26 5R+  6.3% 10R+  4.1% big  93% h +0.66/+0.60 yrs+ 5/9 worst -0.94
+g_sb10_20                                    n   4772 exp +0.298 win 11.5 avgW  12.1 avgL -1.24 5R+  6.6% 10R+  3.8% big  92% h +0.24/+0.35 yrs+ 6/9 worst -0.69
+g_sb20_20                                    n   6068 exp +0.322 win 11.1 avgW  12.9 avgL -1.25 5R+  6.3% 10R+  3.9% big  92% h +0.36/+0.29 yrs+ 5/9 worst -0.78
+g_sb30_20                                    n   6879 exp +0.368 win 11.3 avgW  13.1 avgL -1.25 5R+  6.2% 10R+  3.9% big  92% h +0.29/+0.44 yrs+ 6/9 worst -0.65
+g_sb40_20                                    n   7370 exp +0.271 win 11.2 avgW  12.4 avgL -1.26 5R+  6.1% 10R+  3.6% big  92% h +0.30/+0.25 yrs+ 5/9 worst -0.69
+g_sb60_20                                    n   7621 exp +0.313 win 11.2 avgW  12.8 avgL -1.25 5R+  6.2% 10R+  3.7% big  92% h +0.57/+0.08 yrs+ 4/9 worst -0.66
+g_sb120_20                                   n   7337 exp +0.370 win 11.1 avgW  13.3 avgL -1.25 5R+  6.1% 10R+  3.8% big  92% h +0.62/+0.15 yrs+ 4/9 worst -0.66
+g_raw20_20                                   n   7657 exp +0.205 win 10.8 avgW  12.4 avgL -1.27 5R+  6.0% 10R+  3.5% big  92% h +0.20/+0.21 yrs+ 4/9 worst -0.68
+g_raw40_20                                   n   7371 exp +0.255 win 11.0 avgW  12.5 avgL -1.26 5R+  5.9% 10R+  3.6% big  92% h +0.47/+0.06 yrs+ 4/9 worst -1.07
+g_raw120_20                                  n   7026 exp +0.490 win 11.3 avgW  14.2 avgL -1.25 5R+  6.5% 10R+  4.0% big  93% h +0.67/+0.33 yrs+ 5/9 worst -0.65
+g_mix_20                                     n   7467 exp +0.274 win 11.4 avgW  12.2 avgL -1.26 5R+  6.1% 10R+  3.6% big  91% h +0.33/+0.22 yrs+ 5/9 worst -0.71
+g_rsmix_20                                   n   7486 exp +0.298 win 10.8 avgW  13.1 avgL -1.25 5R+  5.9% 10R+  3.7% big  92% h +0.43/+0.18 yrs+ 5/9 worst -0.74
+g_rs30                                       n  10409 exp +0.418 win 11.2 avgW  13.7 avgL -1.25 5R+  6.1% 10R+  3.9% big  93% h +0.40/+0.43 yrs+ 5/9 worst -0.79
+g_sb10_30                                    n   7315 exp +0.190 win 11.1 avgW  11.8 avgL -1.26 5R+  6.3% 10R+  3.7% big  92% h +0.15/+0.23 yrs+ 6/9 worst -0.72
+g_sb20_30                                    n   9245 exp +0.242 win 11.2 avgW  12.1 avgL -1.26 5R+  6.2% 10R+  3.8% big  91% h +0.23/+0.25 yrs+ 6/9 worst -0.89
+g_sb30_30                                    n  10450 exp +0.213 win 10.9 avgW  12.3 avgL -1.27 5R+  5.9% 10R+  3.6% big  91% h +0.16/+0.26 yrs+ 6/9 worst -0.77
+g_sb40_30                                    n  10908 exp +0.199 win 10.8 avgW  12.3 avgL -1.26 5R+  5.9% 10R+  3.6% big  92% h +0.23/+0.17 yrs+ 5/9 worst -0.74
+g_sb60_30                                    n  11296 exp +0.222 win 10.8 avgW  12.5 avgL -1.26 5R+  6.0% 10R+  3.7% big  92% h +0.32/+0.14 yrs+ 4/9 worst -0.80
+g_sb120_30                                   n  10941 exp +0.340 win 10.9 avgW  13.3 avgL -1.26 5R+  6.1% 10R+  3.8% big  93% h +0.46/+0.23 yrs+ 5/9 worst -0.81
+g_raw20_30                                   n  11388 exp +0.116 win 10.6 avgW  11.7 avgL -1.26 5R+  5.8% 10R+  3.4% big  91% h +0.11/+0.12 yrs+ 5/9 worst -0.69
+g_raw40_30                                   n  10926 exp +0.097 win 10.7 avgW  11.5 avgL -1.27 5R+  5.6% 10R+  3.4% big  91% h +0.28/-0.07 yrs+ 3/9 worst -1.05
+g_raw120_30                                  n  10545 exp +0.470 win 11.0 avgW  14.4 avgL -1.25 5R+  6.1% 10R+  3.9% big  93% h +0.41/+0.52 yrs+ 5/9 worst -0.80
+g_mix_30                                     n  11025 exp +0.173 win 10.9 avgW  11.9 avgL -1.27 5R+  5.9% 10R+  3.6% big  91% h +0.19/+0.16 yrs+ 6/9 worst -0.76
+g_rsmix_30                                   n  11264 exp +0.333 win 10.9 avgW  13.4 avgL -1.27 5R+  6.1% 10R+  3.8% big  92% h +0.39/+0.28 yrs+ 5/9 worst -0.85
+g_sb40_20_lag1                               n   6886 exp +0.268 win 10.8 avgW  12.8 avgL -1.25 5R+  5.8% 10R+  3.5% big  92% h +0.25/+0.28 yrs+ 6/9 worst -0.73
+g_rs20_lag1                                  n   6224 exp +0.526 win 11.0 avgW  14.9 avgL -1.24 5R+  6.1% 10R+  3.9% big  93% h +0.58/+0.48 yrs+ 5/9 worst -0.91
+rand20                                       n   6823 exp +0.023 win 11.8 avgW   9.8 avgL -1.30 5R+  6.3% 10R+  3.5% big  90% h +0.03/+0.02 yrs+ 4/9 worst -0.61
