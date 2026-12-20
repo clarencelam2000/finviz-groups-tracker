@@ -405,7 +405,7 @@ def work(sym):
                 cls, tests = "none", np.nan
                 cand = [g for g in ups if alive(g, j)]
 
-                def dist(g):
+                def dist(g, j=j):
                     t_ = top_at(g, j)
                     return 0.0 if g["bottom0"] <= l[j] <= t_ else min(abs(l[j] - g["bottom0"]), abs(l[j] - t_))
                 for g in sorted(cand, key=dist):
