@@ -9,7 +9,7 @@ import pytest
 
 HTML = Path(__file__).resolve().parent.parent / "docs" / "index.html"
 FUNCS = ["posEtDay", "posWeekRange", "posWeekCardShowToday", "posDerive", "posSummaryModel",
-         "posClosedOutcome", "posRecordStats", "posWeekModel"]
+         "posClosedOutcome", "posEtDate", "posRecordStats", "posWeekModel"]
 
 # A trimmed holiday set is enough: Thanksgiving + Christmas 2026 + MLK 2027.
 _HARNESS = r"""
@@ -222,6 +222,42 @@ def test_today_card_on_a_saturday_loads_history_and_dismisses():
             assert "NaN" not in txt
             page.click("#today-week button[aria-label]")
             assert page.inner_text("#today-week").strip() == ""
+            browser.close()
+    finally:
+        proc.terminate()
+        proc.wait()
+
+
+def test_week_card_closed_history_error_has_a_retry():
+    pytest.importorskip("playwright")
+    from playwright.sync_api import sync_playwright
+    import tests.test_pwa_positions as tp
+    proc = tp._launch_server()
+    tp.PORT = proc.port
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            tp._base_routes(page)
+            tp._mock_worker(page, positions_rows=[])
+            calls = []
+
+            def closed(route):
+                calls.append(1)
+                if len(calls) == 1:
+                    route.fulfill(status=500, body="{}", content_type="application/json")
+                else:
+                    route.fulfill(status=200, body=json.dumps({"positions": []}), content_type="application/json")
+            # Registered last, so it wins for the 60-session closed history only.
+            page.route(lambda url: "state=closed&" in url, closed)
+            tp._boot(page, signed_in=True)
+            page.click("[data-tab='positions']")
+            page.wait_for_selector("#pos-week-details", state="attached")
+            page.click("#pos-week-details > summary")
+            page.wait_for_selector("#pos-week-card .pos-week-retry")
+            page.click("#pos-week-card .pos-week-retry")
+            page.wait_for_function("document.getElementById('pos-week-card').innerText.includes('Week of')")
+            assert len(calls) == 2
             browser.close()
     finally:
         proc.terminate()
