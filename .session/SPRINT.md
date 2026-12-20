@@ -804,6 +804,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **TAP-24 + TAPE-SCRUB** (2026-12-20): smoke check's small-tap-target warnings 92 → 0 (CSS min 24 px hit box on why-links, ⓘ/? buttons, brief labels, pills, range pills, Morning jump links; treemap marked `data-tap-exempt`); Today tape day strip is one drag-to-scrub slider (arrow keys, tap open day to close).
 - **POS-CLEAN** (2026-12-19): Positions cards: P&L + R chip, Entry/Stop/Last/Shares strip, stop→entry→+1R→+2R ladder, chips for trim/caution/earnings, charts open by default; Earnings-in-null-days fix + earnings field dropped from manual log; record By setup · by month; ERR-RECOVER (failed load no longer breaks Refresh); DATA-LOCAL (Themes browser tests read data/ from the checkout).
 - **POS-HUB** (2026-12-18): Positions totals strip, broker to-do + Copy stops, track record + cumulative R in Closed, header Log-a-trade button, Enter-to-sign-in, sliding sign-in (`/auth/refresh`).
 - **THEME-HOME + BREADTH-NULL-LAST + HEAT-MORE + GROUP-EV** (2026-12-18) — themes keep pure plays (4+ themes → 2 home themes by sub-theme votes; Cybersecurity 6 → 16), theme breadth history rebuilt; Participation no longer hides groups on a thin Yahoo day (12/17 repaired, keep-fuller guard, steady size); heat maps on Leaders and ETFs; Lookup ★ counted themes; flipper Template n/8 (misses); Lab `groups_ev` (strong groups as trades, 10 years).

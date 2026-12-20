@@ -38,6 +38,23 @@
        computed font-size under 16px (ticker/search/guide-search are text-sm,
        i.e. 14px). Forcing 16px while focused avoids the zoom. */
     input:focus, textarea:focus, select:focus { font-size: 16px; }
+    /* TAP-24 (2026-12-20): small text controls get a hit box of at least TAP_MIN (24 px, WCAG 2.2
+       AA 2.5.8; same number as TAP_MIN_PX in scripts/dev/pwa_smoke.js). Element+class selectors
+       outrank Tailwind's one-class utilities (block, py-0.5), so these win whatever the order.
+       .tap is the opt-in class for one-off buttons and pill links. */
+    button.why-link, button.ai-brief-label, button.market-strip-open, button.chart-flip-btn,
+    button.pc-range, button.tape-cell-clear, .tap { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; column-gap: 0.25em; }
+    /* A fixed min-width replaces a flex item's auto minimum, so without this a row of these
+       (Morning's bucket jump links) shrinks them until the labels overlap. */
+    .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
+    button.why-link.block { display: flex; justify-content: flex-start; }
+    button.group-chip { padding-block: 2px; }
+    /* Inline ⓘ next to a label: 24 px box, negative block margin so the line doesn't grow. */
+    button.guide-info { min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; margin-block: -5px; }
+    /* Market tape day strip: one drag/tap target over all cells (TAPE-SCRUB). pan-y keeps
+       vertical page scroll; a sideways drag scrubs the days. */
+    .tape-strip { display: flex; gap: 1px; touch-action: pan-y; cursor: pointer; user-select: none; -webkit-user-select: none; }
+    .tape-strip .tape-cell { display: block; flex: 1 1 0; min-width: 0; height: 24px; line-height: 24px; }
 
     /* WS5-7 Positions managing-card — mirrors planning/mocks/ws5-7-positions-card.html.
        Prefixed pos- to avoid colliding with existing PWA classes. Tailwind's Play CDN can't
@@ -367,7 +384,7 @@
         <span class="text-emerald-400 font-medium">≤4× actionable</span> ·
         <span class="text-amber-400 font-medium">4–8× caution</span> ·
         <span class="text-red-400 font-medium">≥8× trim</span>
-        <button class="underline text-slate-500 hover:text-slate-300" onclick="__openHub('guide','atr_ext_50')">why this matters</button>
+        <button class="tap underline text-slate-500 hover:text-slate-300" onclick="__openHub('guide','atr_ext_50')">why this matters</button>
       </div>
       <!-- All / Focus toggle (Phase 3b). Selection persists across tab navigation
            (A4 reversed 2026-06-30 — see PICKS-STATE-PERSIST in SPRINT.md). -->
@@ -386,7 +403,7 @@
         <button id="picks-toggle-basis-hod"
                 class="px-3 py-1 text-xs rounded-full font-medium bg-slate-700 text-slate-400"
                 onclick="__setPicksBasis('hod')">HoD</button>
-        <button class="text-xs text-slate-500 hover:text-slate-300 underline ml-1 self-center" onclick="__openHub('guide','price_basis')">?</button>
+        <button class="tap text-xs text-slate-500 hover:text-slate-300 underline ml-1 self-center" onclick="__openHub('guide','price_basis')">?</button>
       </div>
       <!-- Ariel match filter (Phase 4). Opt-in, defaults to Off — a new lens on the existing
            list, not a change to what's shown by default. Applies inside both All and Focus. -->
@@ -401,7 +418,7 @@
         <button id="picks-toggle-ariel-both"
                 class="px-2.5 py-1 text-xs rounded-full font-medium bg-slate-700 text-slate-400"
                 onclick="__setPicksArielFilter('both')">Full+Soft</button>
-        <button class="text-xs text-slate-500 hover:text-slate-300 underline ml-1" onclick="__openHub('guide','ariel_match')">?</button>
+        <button class="tap text-xs text-slate-500 hover:text-slate-300 underline ml-1" onclick="__openHub('guide','ariel_match')">?</button>
       </div>
       <!-- Pick filters (PICK-FILTERS) — filled by renderPicks() via pickFiltersBarHtml(). -->
       <div id="picks-market"></div>
@@ -2852,7 +2869,7 @@
       const lines = res.checks.map(c => `<div class="top-rs-check-line flex gap-1.5 ${c.pass === false ? 'text-slate-500' : 'text-slate-300'}" data-check="${c.key}"><span class="w-3 text-center flex-shrink-0">${c.pass === true ? '✓' : (c.pass === false ? '✗' : '–')}</span><span>${escapeHtml(c.detail)}</span></div>`).join('');
       return `<div class="top-rs-checklist mt-2 pt-2 border-t border-slate-700/50">
         <div class="flex items-center justify-between mb-1"><span class="text-slate-400 font-semibold">Checklist · ${res.passed}/${res.available}</span>
-          <button class="text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();openLab('checklist')">What is this? → Lab</button></div>
+          <button class="tap text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();openLab('checklist')">What is this? → Lab</button></div>
         <div class="space-y-0.5">${lines}</div>${tbBlock}
         <div class="text-[0.65rem] text-slate-500 mt-1">${escapeHtml(TOP_RS_CHECK_CAPTION)}</div></div>`;
     }
@@ -2902,7 +2919,7 @@
       const detail = where === 'today' && haveWb.length
         ? `<div class="mt-1 space-y-0.5 text-slate-400">${haveWb.map(k => `<div>${escapeHtml(websterDetail(k, ms.indices[k].webster))}</div>`).join('')}</div>` : '';
       return `<div class="market-reminder market-reminder-${where} ${size} text-slate-300 bg-slate-800/70 rounded-lg px-3 py-2 border-l-2 ${amber ? 'border-amber-500/80 market-reminder-amber' : 'border-slate-600'}" title="${escapeHtml(tip)}">`
-        + `<span>${escapeHtml(parts.join(' · '))}</span> <button class="text-slate-400 hover:text-slate-200 underline whitespace-nowrap" onclick="event.stopPropagation();openLab('market')">Why this matters → Lab</button>${detail}</div>`;
+        + `<span>${escapeHtml(parts.join(' · '))}</span> <button class="tap text-slate-400 hover:text-slate-200 underline whitespace-nowrap" onclick="event.stopPropagation();openLab('market')">Why this matters → Lab</button>${detail}</div>`;
     }
     // Fills #elId with the reminder; loads market_state.json first when it isn't loaded yet.
     function renderMarketReminder(elId, where) {
@@ -3693,12 +3710,13 @@
       if (sl.length < 2) return '';
       const n = sl.length;
       const fmtD = (d) => { const [, m, dd] = d.split('-'); return `${+m}/${+dd}`; };
+      const selIdx = sl.findIndex(h => h.end === selDate);
       const cells = sl.map(h => {
         const bg = h.quad ? TAPE_CELL_BG[h.quad] : 'bg-slate-700';
         const on = selDate === h.end;
         // Directional reads get a ▲/▼ so a trending-down day can't pass for a good one by colour.
         const dirn = h.quad === 'trending' || h.quad === 'drifting' ? (h.net < 0 ? '▼' : '▲') : '';
-        return `<button type="button" class="tape-cell flex-1 h-4 rounded-sm ${bg} ${on ? 'ring-2 ring-white' : ''} text-[8px] leading-4 text-white/90 text-center overflow-hidden" data-date="${h.end}" aria-label="${fmtD(h.end)} ${tapeLabel(h)}">${dirn}</button>`;
+        return `<span class="tape-cell rounded-sm ${bg} ${on ? 'ring-2 ring-white' : ''} text-[8px] text-white/90 text-center overflow-hidden" data-date="${h.end}" title="${fmtD(h.end)} ${tapeLabel(h)}">${dirn}</span>`;
       }).join('');
       // SPY path: level compounded over every SPY row (so a session between two cells still
       // counts), read at each cell's date, min–max scaled.
@@ -3726,8 +3744,8 @@
           ${partPts ? `<span><span class="inline-block w-3 h-0.5 bg-sky-400 align-middle mr-1"></span>% above 21EMA</span>` : ''}
           <span class="ml-auto">${fmtD(sl[0].end)} → ${fmtD(sl[n - 1].end)}</span></div>`;
       return `<div class="tape-history">
-          <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">Last ${n} sessions · tap a day</div>
-          <div class="flex gap-px">${cells}</div>${svg}${legend}</div>`;
+          <div class="text-[11px] text-slate-500 uppercase tracking-wider mb-1">Last ${n} sessions · tap or drag across the days</div>
+          <div class="tape-strip" role="slider" tabindex="0" aria-label="Tape day" aria-valuemin="0" aria-valuemax="${n - 1}" aria-valuenow="${selIdx >= 0 ? selIdx : n - 1}" aria-valuetext="${escapeHtml(selIdx >= 0 ? `${fmtD(sl[selIdx].end)} ${tapeLabel(sl[selIdx])}` : 'Today')}">${cells}</div>${svg}${legend}</div>`;
     }
 
     function tapeReadoutHtml(h, part) {
@@ -7364,7 +7382,7 @@
         const title = `${t.name} (${t.sector}) · ${groupMapFmt(t.v, unit)}`;
         const dot = picked.has(t.name) && t.w >= 14 && t.h >= 12
           ? '<span class="absolute top-0.5 right-1 text-sky-300 text-[10px] leading-none" aria-hidden="true">•</span>' : '';
-        return `<button class="gmap-tile absolute overflow-hidden text-left px-0.5 py-0.5 border border-slate-900 active:opacity-70"
+        return `<button data-tap-exempt="treemap" class="gmap-tile absolute overflow-hidden text-left px-0.5 py-0.5 border border-slate-900 active:opacity-70"
             style="left:${pct(t.x, W)};top:${pct(t.y, H)};width:${pct(t.w, W)};height:${pct(t.h, H)};background:${groupMapColor(t.v, m.scale)}"
             data-gmap-name="${escapeHtml(t.name)}" title="${escapeHtml(title)}" aria-label="${escapeHtml(title)}">${dot}${showName
               ? `<span class="block text-[9px] leading-[10px] text-white" style="text-shadow:0 1px 1px rgba(0,0,0,.6);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${nameLines};overflow:hidden;overflow-wrap:break-word">${escapeHtml(groupMapShortName(t.name))}</span>` : ''}${showVal
@@ -7372,7 +7390,7 @@
       }).join('');
       const outlinesHtml = m.sectors.map(s => `<div class="absolute pointer-events-none border-2 border-slate-900" style="left:${pct(s.x, W)};top:${pct(s.y, H)};width:${pct(s.w, W)};height:${pct(s.h, H)}"></div>`).join('');
       const headersHtml = m.sectors.filter(s => s.header).map(s =>
-        `<button class="gmap-sector absolute overflow-hidden text-left px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-200 bg-slate-900 truncate active:text-sky-300"
+        `<button data-tap-exempt="treemap" class="gmap-sector absolute overflow-hidden text-left px-1 text-[10px] font-semibold uppercase tracking-wide text-slate-200 bg-slate-900 truncate active:text-sky-300"
             style="left:${pct(s.x, W)};top:${pct(s.y, H)};width:${pct(s.w, W)};height:${GROUP_MAP_HEADER_PX}px;line-height:${GROUP_MAP_HEADER_PX}px"
             ${s.name === 'Other' ? '' : `data-gmap-sector="${escapeHtml(s.name)}" `}title="${escapeHtml(s.name)} · ${groupMapFmt(s.v, unit)}">${escapeHtml(s.name)} <span class="font-mono normal-case ${s.v > 0 ? 'text-emerald-400' : s.v < 0 ? 'text-red-400' : 'text-slate-500'}">${groupMapFmt(s.v, unit)}</span></button>`).join('');
       // Highest / lowest industries on this metric (small tiles hide their labels).
@@ -11135,8 +11153,8 @@
       const symEnc = encodeURIComponent(sym);
       const links = `<div class="flex gap-2 items-center flex-wrap">
           <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30" data-sym="${escapeHtml(sym)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(sym)} in Lookup ›</button>
-          <a href="https://finviz.com/quote.ashx?t=${symEnc}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Finviz ↗</a>
-          <a href="https://www.tradingview.com/symbols/${symEnc}/" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">TradingView ↗</a>
+          <a href="https://finviz.com/quote.ashx?t=${symEnc}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Finviz ↗</a>
+          <a href="https://www.tradingview.com/symbols/${symEnc}/" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">TradingView ↗</a>
         </div>`;
       const overlay = kind === 'sector' || overlayNeedsData() ? ''
         : overlayChartHtml(etfBasketOverlay(state.etfBoard, state.radarData, kind, name, ch.etfs.map(e => e.t), overlayWin().n), 'basket-etf-overlay');
@@ -11398,7 +11416,7 @@
               <div class="flex items-center justify-between mb-1.5">
                 <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Largest stocks</span>
                 <span class="flex gap-1.5 items-center">${chartFlipDeckButton('lookup-members', m.list.map((x, i) => chartFlipStockItem(x.ticker, `${escapeHtml(industryName)} · #${i + 1} by market cap${x.pick ? ' · in picks' : ''}`)), industryName, `Flip ${m.list.length}`)}
-                <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a></span>
+                <a href="${escapeHtml(chartsUrl)}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Charts of all ${m.total} ↗</a></span>
               </div>
               <div class="flex flex-wrap gap-1.5">${first.map(chip).join('')}</div>
               ${rest.length ? `<details class="mt-1.5"><summary class="text-[0.7rem] text-sky-400 cursor-pointer">Show all ${m.total}</summary><div class="flex flex-wrap gap-1.5 mt-1.5">${rest.map(chip).join('')}</div></details>` : ''}
@@ -11431,9 +11449,9 @@
           </div>
           <div class="text-xs text-slate-400 mt-0.5">${members.length ? `${members.length} stocks worth $1B+` : ''}${rets ? `${members.length ? ' · ' : ''}median stock ${rets}` : ''}</div>
           <div class="flex gap-2 mt-1.5 flex-wrap">
-            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(name)}" onclick="__openRadar(this.dataset.g,'theme')">Radar ›</button>
+            <button class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(name)}" onclick="__openRadar(this.dataset.g,'theme')">Radar ›</button>
             ${members.length ? chartFlipDeckButton('lookup-theme', members.map((t, i) => chartFlipStockItem(t, `${escapeHtml(name)} · #${i + 1} by market cap`)), name, `Flip ${members.length} charts`) : ''}
-            ${members.length ? `<a href="${escapeHtml(buildChartsUrl(members))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Charts of all ${members.length} ↗</a>` : ''}
+            ${members.length ? `<a href="${escapeHtml(buildChartsUrl(members))}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">Charts of all ${members.length} ↗</a>` : ''}
           </div>
         </div>`;
       const pctCls = v => v === null ? 'text-slate-500' : v >= PART_THRUST_HI ? 'text-emerald-400' : v <= PART_THRUST_LO ? 'text-red-400' : 'text-slate-200';
@@ -11480,7 +11498,7 @@
         <div class="border-t border-slate-700 mt-2.5 pt-2">
           <div class="flex items-center justify-between">
             <span class="text-[0.65rem] uppercase tracking-wider text-slate-500">Radar today ${guideInfoBtn('theme_radar')}</span>
-            <button class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" data-k="${kind}" onclick="__openRadar(this.dataset.g,this.dataset.k)">Radar ›</button>
+            <button class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300" data-g="${escapeHtml(industryName)}" data-k="${kind}" onclick="__openRadar(this.dataset.g,this.dataset.k)">Radar ›</button>
           </div>
           <div class="text-[0.7rem] text-slate-300 mt-1"><span class="text-amber-400">⚡ ${f.burst ?? '—'}</span> bursting · <span class="text-sky-400">◆ ${f.surge ?? '—'}</span> volume surge · <span class="text-fuchsia-400">★ ${f.bonde ?? '—'}</span> +15% in 10d</div>
           <div class="text-[0.7rem] text-slate-400 mt-0.5">Leading ${f.lead ?? '—'} · Mediocre ${f.mid ?? '—'} · Lagging ${f.lag ?? '—'}${wave}</div>
@@ -11819,9 +11837,9 @@
       const links = `
         <div class="flex gap-2 mt-1.5 items-center flex-wrap">
           <a href="https://finviz.com/quote.ashx?t=${symEnc}" target="_blank" rel="noopener noreferrer"
-            class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Finviz ↗</a>
+            class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">Finviz ↗</a>
           <a href="https://www.tradingview.com/symbols/${symEnc}/" target="_blank" rel="noopener noreferrer"
-            class="text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">TradingView ↗</a>
+            class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">TradingView ↗</a>
           ${quickWatchButtonHtml(data.symbol, qwMountKey)}
         </div>`;
       const chartPanel = chartToggleFooterHtml(
@@ -13749,7 +13767,7 @@
             <div class="mt-2 pt-2 border-t border-slate-700/50 text-xs">
               <div class="flex items-center justify-between mb-1">
                 <span class="${arielInfo.tier === 'full' ? 'text-emerald-400' : 'text-amber-400'} font-semibold">${arielInfo.tier === 'full' ? '✓ Ariel — full match' : '~ Ariel — soft match'}</span>
-                <button class="text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();__openHub('guide','ariel_match')">why this matters</button>
+                <button class="tap text-slate-500 hover:text-slate-300 underline" onclick="event.stopPropagation();__openHub('guide','ariel_match')">why this matters</button>
               </div>
               ${gateRow('Group top ' + ARIEL_GROUP_TOP_N_FULL, g.groupTier, r.group || '—', `(full ≤${ARIEL_GROUP_TOP_N_FULL}, soft ≤${ARIEL_GROUP_TOP_N_SOFT})`)}
               ${gateRow('$ Volume', dolVolTier, fmtDollarVol(g.dolVol), `(≥ ${fmtDollarVol(ARIEL_DOLLAR_VOL_MIN)})`)}
@@ -13790,9 +13808,9 @@
             ${scoreDebug}
             ${arielBreakdown}
             <div class="flex flex-wrap gap-2 mt-2 pt-2 border-t border-slate-700/50">
-              <a href="https://finviz.com/quote.ashx?t=${encodeURIComponent(ticker)}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Finviz ↗</a>
-              <a href="https://www.tradingview.com/symbols/${encodeURIComponent(ticker)}/" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">TradingView ↗</a>
-              ${r.group ? `<a href="${escapeHtml(buildScreenerUrl('ind', slugifyGroup(r.group)))}" target="_blank" rel="noopener noreferrer" class="text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Peers in group ↗</a>` : ''}
+              <a href="https://finviz.com/quote.ashx?t=${encodeURIComponent(ticker)}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Finviz ↗</a>
+              <a href="https://www.tradingview.com/symbols/${encodeURIComponent(ticker)}/" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">TradingView ↗</a>
+              ${r.group ? `<a href="${escapeHtml(buildScreenerUrl('ind', slugifyGroup(r.group)))}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium" onclick="event.stopPropagation()">Peers in group ↗</a>` : ''}
               ${quickWatchButtonHtml(ticker, 'qw_pick_' + key)}
             </div>
             <div id="quickwatch-panel-qw_pick_${key}">${quickWatchPanelHtml(ticker, 'qw_pick_' + key)}</div>
@@ -15965,7 +15983,7 @@
       const label = submitting ? 'Adding…' : watched ? '✓ Watching' : '＋ Watch';
       const cls = watched
         ? 'text-[0.65rem] px-2 py-1 rounded bg-sky-900/50 text-sky-300 font-medium'
-        : 'text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium';
+        : 'tap text-[0.65rem] px-2 py-1 rounded bg-slate-700 text-slate-300 hover:bg-slate-600 transition-colors font-medium';
       const mkJs = mountKey.replace(/'/g, "\\'");
       const tkJs = ticker.replace(/'/g, "\\'");
       return `<button id="quickwatch-btn-${escapeHtml(mountKey)}" ${submitting ? 'disabled' : ''} class="${cls}" onclick="event.stopPropagation();__toggleQuickWatch('${mkJs}','${tkJs}')">${label}${panelOpen ? ' ▲' : ''}</button>`;
@@ -20131,7 +20149,7 @@
       const items = bucketOrder.map(status => {
         const meta = MORNING_STATUS_META[status] || MORNING_STATUS_META.no_quote;
         const n = buckets.get(status).length;
-        return `<button onclick="__jumpToMorningBucket('${status}')" class="text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap">${meta.label} <span class="tabular-nums text-slate-500">(${n})</span></button>`;
+        return `<button onclick="__jumpToMorningBucket('${status}')" class="tap text-xs text-slate-400 hover:text-slate-200 whitespace-nowrap">${meta.label} <span class="tabular-nums text-slate-500">(${n})</span></button>`;
       }).join('<span class="text-slate-700">·</span> ');
       return `<div class="flex items-center gap-2 overflow-x-auto mb-3 pb-1.5 sticky top-0 bg-slate-900/95 backdrop-blur-sm z-10 -mx-1 px-1 border-b border-slate-800">${items}</div>`;
     }
@@ -21298,14 +21316,57 @@
     document.getElementById('update-banner-see').addEventListener('click', () => openHub('whatsnew'));
     document.getElementById('update-banner-x').addEventListener('click', clearUnseen);
     document.getElementById('ai-share-btn').addEventListener('click', shareAI);
+    // TAPE-SCRUB (2026-12-20): the day strip is one target. Tap a day to open it (tap it again to
+    // close), or drag sideways to scrub through the days; arrow keys step when it has focus. The
+    // tape re-renders on each change, so the strip is looked up again on every move.
+    (() => {
+      const tape = document.getElementById('market-tape');
+      const dayAt = (x) => {
+        const strip = tape.querySelector('.tape-strip'); if (!strip) return null;
+        const cells = strip.querySelectorAll('.tape-cell'); if (!cells.length) return null;
+        const r = strip.getBoundingClientRect();
+        const k = Math.max(0, Math.min(cells.length - 1, Math.floor((x - r.left) / r.width * cells.length)));
+        return cells[k].dataset.date;
+      };
+      const show = (d, refocus) => {
+        if (d === state.tapeDay) return;
+        state.tapeDay = d; renderMarketTape();
+        if (refocus) tape.querySelector('.tape-strip')?.focus();
+      };
+      // Nothing is selected on pointerdown: a vertical scroll that starts on the strip fires
+      // pointercancel and must leave the tape as it was. A tap selects on pointerup.
+      let drag = null;
+      tape.addEventListener('pointerdown', e => {
+        if (!e.target.closest('.tape-strip') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        drag = { x: e.clientX, moved: false };
+      });
+      document.addEventListener('pointermove', e => {
+        if (!drag) return;
+        if (Math.abs(e.clientX - drag.x) > 6) drag.moved = true;
+        if (drag.moved) show(dayAt(e.clientX), true);
+      });
+      document.addEventListener('pointerup', e => {
+        if (drag && !drag.moved) { const d = dayAt(drag.x); show(d === state.tapeDay ? null : d, true); }
+        drag = null;
+      });
+      document.addEventListener('pointercancel', () => { drag = null; });
+      tape.addEventListener('keydown', e => {
+        const strip = e.target.closest('.tape-strip'); if (!strip) return;
+        const ds = [...strip.querySelectorAll('.tape-cell')].map(c => c.dataset.date);
+        const i = state.tapeDay ? ds.indexOf(state.tapeDay) : ds.length;
+        let j = null;
+        if (e.key === 'ArrowLeft') j = Math.max(0, i - 1);
+        else if (e.key === 'ArrowRight') j = i + 1;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End' || e.key === 'Escape') j = ds.length;
+        if (j === null) return;
+        e.preventDefault();
+        show(j >= ds.length ? null : ds[j], true);
+      });
+    })();
     // Delegated: market tape chips re-render on every renderToday() pass.
     document.getElementById('market-tape').addEventListener('click', e => {
-      const cellBtn = e.target.closest('.tape-cell');
-      if (cellBtn) {
-        state.tapeDay = state.tapeDay === cellBtn.dataset.date ? null : cellBtn.dataset.date;
-        renderMarketTape();
-        return;
-      }
+      if (e.target.closest('.tape-strip')) return; // handled by the pointer/keyboard scrub below
       if (e.target.closest('.tape-cell-clear')) { state.tapeDay = null; renderMarketTape(); return; }
       if (e.target.closest('.tape-open-part')) { openThemesView('participation'); return; }
       const pk = e.target.closest('.tape-chip-picks');

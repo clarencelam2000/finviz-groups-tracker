@@ -26,6 +26,8 @@ const LOOKUP_QUERIES = ['NVDA', 'Semiconductors', 'Energy'];
 const LOOKUP_SETTLE_MS = 3000;       // Lookup cards fetch per-stock data (worker /bars) after render
 // Accessibility warnings, printed but never failing the run: tap targets under TAP_MIN_PX
 // (WCAG 2.2 AA minimum is 24px) and buttons with no text, title or aria-label.
+// An element marked data-tap-exempt="<reason>" is left out of the tap-target count (the group-map
+// treemap, whose tile sizes are the data); it still counts for unlabeled buttons.
 const TAP_MIN_PX = 24;
 const SMOKE_DEEP = process.env.SMOKE_DEEP !== '0';
 // SMOKE_REQUESTS_FAIL=0 (used by CI): failed/4xx requests are printed but don't fail the run,
@@ -72,7 +74,7 @@ const fs = require('fs');
         const b = e.getBoundingClientRect();
         const label = (e.getAttribute('aria-label') || e.getAttribute('title') || e.innerText || e.value || e.placeholder || '').trim().replace(/\s+/g, ' ');
         const inline = e.tagName === 'A' && getComputedStyle(e).display === 'inline'; // WCAG 2.5.8 inline exception
-        if (!inline && (b.width < tapMin || b.height < tapMin)) small.push(`${Math.round(b.width)}x${Math.round(b.height)} "${label.slice(0, 30)}"`);
+        if (!inline && !e.closest('[data-tap-exempt]') && (b.width < tapMin || b.height < tapMin)) small.push(`${Math.round(b.width)}x${Math.round(b.height)} "${label.slice(0, 30)}"`);
         if (!label && e.tagName === 'BUTTON') unnamed.push(e.id || e.className.split(' ')[0] || 'button');
       }
       return { overflow: document.documentElement.scrollWidth - innerWidth, small, unnamed };
