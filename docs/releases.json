@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.20.10",
+  "current": "2026.12.20.11",
   "releases": [
+    {
+      "version": "2026.12.20.11",
+      "date": "2026-12-20",
+      "title": "Watchlist: Focus, Ready and Later lists",
+      "tag": "feature",
+      "tab": "morning",
+      "notes": [
+        "Morning → Watchlist: sort names into Focus (today), Ready (this week) or Later (this month); Later names stay 21 mornings",
+        "Morning → Watchlist: compact rows with price, % since added and vs SPY, RS, template and a note; Details opens the full card",
+        "Charts flipper: press 1, 2 or 3 to put the chart on a list; in the grid, put every ★ marked chart on a list at once",
+        "Today: a Focus list strip with each name's day move; tap a name to look it up or flip all their charts",
+        "Morning → Watchlist: Copy all puts each list in TradingView's watchlist format; Copy on a list copies that list"
+      ]
+    },
     {
       "version": "2026.12.20.10",
       "date": "2026-12-20",
@@ -12,7 +26,8 @@
         "Picks, Morning, Watch: ◇/◆ Rested leg chip; the open row shows what to look for, with prices, and how such setups went",
         "Charts on a live setup shade the run and the rest, tint the quiet volume and draw the trigger and 50-day exit lines",
         "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
-        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both"
+        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
+        "Picks, Morning, Lookup: the + Watch panel takes a note on why you're watching (up to 140 characters)"
       ]
     },
     {
