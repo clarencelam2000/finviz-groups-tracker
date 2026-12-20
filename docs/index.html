@@ -1607,7 +1607,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its % change since the first day in view.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed line = its 21EMA. Tap SPY on the strip to measure vs the sector ETF or closest group ETF."] },
+          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its change since the view's start.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed = its 21EMA; shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -9830,6 +9830,79 @@
         return seen >= span ? e : null;
       });
     }
+    // RS-STRIP (2026-12-20): the RS strip's height in px (was 28) — tall enough to read the
+    // line against its 21EMA and to scrub on a phone.
+    const RS_STRIP_PX = 52;
+    // rsEmaCrosses(rs, ema): pure. Sessions where the RS line crossed its EMA: up = closed above
+    // it after a session at or below it (and the reverse). Days missing either value are
+    // skipped, comparing with the last session that had both. → [{ i, up }]
+    // RS_CROSS_HOLD — a cross mark shows only when the line then stays on the new side for this
+    // many sessions (the newest cross always shows), so chop around the EMA doesn't fill the strip.
+    const RS_CROSS_HOLD = 3;
+    // rsEmaCrossesHeld(rs, ema, hold): pure. rsEmaCrosses minus those reversed within `hold`
+    // sessions (counted in sessions with both values); the last cross is kept.
+    function rsEmaCrossesHeld(rs, ema, hold = RS_CROSS_HOLD) {
+      const all = rsEmaCrosses(rs, ema);
+      const idx = [];
+      (rs || []).forEach((v, i) => { const e = (ema || [])[i]; if (v !== null && v !== undefined && e !== null && e !== undefined) idx.push(i); });
+      const pos = {}; idx.forEach((i, k) => { pos[i] = k; });
+      return all.filter((c, j) => j === all.length - 1 || pos[all[j + 1].i] - pos[c.i] >= hold);
+    }
+    function rsEmaCrosses(rs, ema) {
+      const out = [];
+      let prev = null;
+      (rs || []).forEach((v, i) => {
+        const e = (ema || [])[i];
+        if (v === null || v === undefined || e === null || e === undefined) return;
+        const above = v > e;
+        if (prev !== null && above !== prev) out.push({ i, up: above });
+        prev = above;
+      });
+      return out;
+    }
+    // rsEmaStreak(rs, ema, i): pure. Whether the RS line is above its EMA on session i and for
+    // how many sessions in a row (counting sessions with both values), or null.
+    function rsEmaStreak(rs, ema, i) {
+      const ok = k => rs[k] !== null && rs[k] !== undefined && ema[k] !== null && ema[k] !== undefined;
+      if (!rs || !ema || !ok(i)) return null;
+      const above = rs[i] > ema[i];
+      let n = 0;
+      for (let k = i; k >= 0; k--) {
+        if (!ok(k)) continue;
+        if ((rs[k] > ema[k]) !== above) break;
+        n++;
+      }
+      return { above, n };
+    }
+    // rsEmaBands(rs, ema, x, y): pure. Polygons (SVG points strings) filling the gap between the
+    // line and its EMA, split where they cross (linear interpolation), tagged up = line above.
+    function rsEmaBands(rs, ema, x, y) {
+      const bands = [];
+      let cur = null;
+      const push = (up, px, pl, pe) => {
+        if (!cur || cur.up !== up) { if (cur) bands.push(cur); cur = { up, top: [], bot: [] }; }
+        cur.top.push(`${px.toFixed(2)},${y(pl)}`); cur.bot.push(`${px.toFixed(2)},${y(pe)}`);
+      };
+      let pi = null;
+      for (let i = 0; i < (rs || []).length; i++) {
+        const v = rs[i], e = (ema || [])[i];
+        if (v === null || v === undefined || e === null || e === undefined) { if (cur) bands.push(cur); cur = null; pi = null; continue; }
+        if (pi !== null) {
+          const d0 = rs[pi] - ema[pi], d1 = v - e;
+          if ((d0 > 0) !== (d1 > 0) && d0 !== d1) {
+            const t = d0 / (d0 - d1), xc = x(pi) + t * (x(i) - x(pi)), lc = rs[pi] + t * (v - rs[pi]);
+            push(d0 > 0, xc, lc, lc);
+            if (cur) bands.push(cur);
+            cur = null;
+            push(d1 > 0, xc, lc, lc);
+          }
+        }
+        push(v > e, x(i), v, e);
+        pi = i;
+      }
+      if (cur) bands.push(cur);
+      return bands.filter(b => b.top.length > 1).map(b => ({ up: b.up, pts: b.top.concat(b.bot.slice().reverse()).join(' ') }));
+    }
     // RS benchmark (RS-LINE-BENCH, 2026-12-16): what the chart's RS line divides by. 'spy'
     // (default), 'sector' = the stock's sector SPDR (SECTOR_ETFS), 'group' = its industry's
     // closest ETF (basketEtfFit's best in basket_etfs.json). The RS strip's benchmark button
@@ -10241,8 +10314,12 @@
       if (!m.rs) return '';
       const ch = rsLineChange(m.rs, i);
       const mark = m.rsLead && m.rsLead[i] ? ' <span class="text-blue-300">RS high before price</span>' : (m.rsNh && m.rsNh[i] ? ' <span class="text-teal-300">RS high</span>' : '');
-      if (ch === null && !mark) return '';
-      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}`;
+      const st = m.rsEma ? rsEmaStreak(m.rs, m.rsEma, i) : null;
+      const xs = m.rsEma ? rsEmaCrosses(m.rs, m.rsEma).find(c => c.i === i) : null;
+      const emaMark = xs ? ` <span class="pc-rs-read-x ${xs.up ? 'text-teal-300' : 'text-rose-300'}">RS ${xs.up ? '▲ crossed above' : '▼ crossed below'} ${RS_LINE_EMA}EMA</span>`
+        : (st ? ` <span class="pc-rs-read-x text-slate-500">RS ${st.above ? 'above' : 'below'} ${RS_LINE_EMA}EMA ${st.n}d</span>` : '');
+      if (ch === null && !mark) return emaMark;
+      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}${emaMark}`;
     }
 
     // opts.levels (CARD-CHART): [{ p, label, cls }] horizontal dashed lines with a label, for
@@ -10341,31 +10418,40 @@
       const ema = extra.ema || [];
       const evals = ema.filter(v => v !== null && v !== undefined);
       const lo = Math.min(...vals, ...evals), hi = Math.max(...vals, ...evals), span = hi - lo || 1;
-      const yy = v => (2 + (1 - (v - lo) / span) * 24).toFixed(2);
+      const SH = RS_STRIP_PX;   // viewBox height = px height, so dots and marks line up
+      const yy = v => (3 + (1 - (v - lo) / span) * (SH - 6)).toFixed(2);
       const pts = [], epts = [];
       rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
       ema.forEach((v, i) => { if (v !== null && v !== undefined) epts.push(`${i * 10 + 5},${yy(v)}`); });
       const n = nh.filter(Boolean).length, nLead = lead.filter(Boolean).length;
       const L = nh.length - 1, lastNh = nh[L], lastLead = lead[L];
       const dots = rs.map((v, i) => (nh[i] && v !== null)
-        ? `<span class="pc-rs-dot absolute w-1.5 h-1.5 rounded-full ${lead[i] ? 'bg-blue-400' : 'bg-teal-300'} pointer-events-none" data-lead="${lead[i] ? 1 : 0}" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / 28 * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
+        ? `<span class="pc-rs-dot absolute w-1.5 h-1.5 rounded-full ${lead[i] ? 'bg-blue-400' : 'bg-teal-300'} pointer-events-none" data-lead="${lead[i] ? 1 : 0}" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / SH * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
+      // RS-STRIP: shade the gap to the 21EMA (teal above, rose below), ▲/▼ where the line
+      // crossed it, the line's last value marked, and its high in view as a faint guide.
+      const bands = rsEmaBands(rs, ema, i => i * 10 + 5, yy).map(b => `<polygon class="pc-rs-band ${b.up ? 'text-teal-400' : 'text-rose-400'}" data-up="${b.up ? 1 : 0}" points="${b.pts}" fill="currentColor" fill-opacity="${b.up ? 0.22 : 0.18}" stroke="none"/>`).join('');
+      const crosses = rsEmaCrossesHeld(rs, ema).map(c => `<span class="pc-rs-x absolute leading-none pointer-events-none text-[0.5rem] ${c.up ? 'text-teal-300' : 'text-rose-300'}" data-up="${c.up ? 1 : 0}" style="left:calc(${((c.i + 0.5) / rs.length * 100).toFixed(2)}% - 0.25rem);${c.up ? `top:calc(${(+yy(Math.min(rs[c.i], ema[c.i])) / SH * 100).toFixed(1)}% + 2px)` : `top:calc(${(+yy(Math.max(rs[c.i], ema[c.i])) / SH * 100).toFixed(1)}% - 0.7rem)`}">${c.up ? '▲' : '▼'}</span>`).join('');
+      const hiY = yy(Math.max(...vals));
+      const lastI = (() => { for (let k = rs.length - 1; k >= 0; k--) if (rs[k] !== null) return k; return -1; })();
+      const nowDot = lastI < 0 ? '' : `<span class="pc-rs-now absolute w-2 h-2 rounded-full ring-2 ring-slate-900 ${lead[lastI] ? 'bg-blue-400' : 'bg-teal-200'} pointer-events-none" style="left:calc(${((lastI + 0.5) / rs.length * 100).toFixed(2)}% - 4px);top:calc(${(+yy(rs[lastI]) / SH * 100).toFixed(1)}% - 4px)"></span>`;
       const ch = rsLineChange(rs, L);
       const at = pullLen >= 240 ? 'at a 1-year high' : `at its high in ${pullLen} sessions of data`;
       const b = extra.bench || { kind: 'spy', t: 'SPY', choices: [] };
       const kindLabel = { sector: 'sector', group: 'group ETF' }[b.kind];
       const benchHtml = (b.choices || []).length > 1 && extra.chartId
-        ? `<button type="button" class="pc-rs-bench pointer-events-auto font-mono text-slate-200 underline decoration-dotted" data-chart="${escapeHtml(extra.chartId)}" data-kind="${b.kind}" title="Switch what the RS line is measured against" onclick="event.stopPropagation();__rsBench(this.dataset.chart)">${escapeHtml(b.t)}${kindLabel ? ` <span class="font-sans text-slate-500">(${kindLabel})</span>` : ''} ⇄</button>`
+        ? `<button type="button" class="pc-rs-bench pointer-events-auto inline-flex items-center min-h-[24px] px-1 -my-1 rounded border border-slate-700 font-mono text-slate-200" data-chart="${escapeHtml(extra.chartId)}" data-kind="${b.kind}" title="Switch what the RS line is measured against" onclick="event.stopPropagation();__rsBench(this.dataset.chart)">${escapeHtml(b.t)}${kindLabel ? ` <span class="font-sans text-slate-500">(${kindLabel})</span>` : ''} ⇄</button>`
         : escapeHtml(b.t);
       const pend = b.pending ? ` <span class="text-slate-500">(${escapeHtml(b.pending.t)} ${b.pending.failed ? "didn't load" : 'loading…'})</span>` : '';
       const eL = ema[L], vL = rs[L];
+      const stk = rsEmaStreak(rs, ema, L);
       const emaTxt = eL === null || eL === undefined || vL === null ? ''
-        : ` · <span class="pc-rs-ema ${vL >= eL ? 'text-teal-300' : 'text-slate-400'}">${vL >= eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA</span>`;
+        : ` · <span class="pc-rs-ema ${vL >= eL ? 'text-teal-300' : 'text-slate-400'}">${vL >= eL ? 'above' : 'below'} its ${RS_LINE_EMA}EMA${stk ? ` ${stk.n}d` : ''}</span>`;
       // Caption on its own line above the strip (overlaid, it covered the newest dots).
       return `<div class="pc-rs mt-0.5">
-          <div class="pc-rs-cap text-[0.55rem] leading-tight text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
+          <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
-            <svg viewBox="0 0 ${W} 28" preserveAspectRatio="none" class="w-full h-7 block" aria-hidden="true">${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/></svg>
-            ${dots}
+            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+            ${dots}${crosses}${nowDot}
           </div>
         </div>`;
     }
