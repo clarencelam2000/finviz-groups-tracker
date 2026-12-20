@@ -10568,9 +10568,17 @@
     // tallest, so even the first drag never moves the plot.
     function pcReadHold(read, m, i) {
       if (!read.dataset.hold && m) {
-        let max = 0;
-        for (let k = 0; k < m.n; k++) { read.innerHTML = priceChartReadHtml(m, k); max = Math.max(max, read.offsetHeight); }
-        read.innerHTML = priceChartReadHtml(m, i);
+        // One layout pass: every day's read in a hidden box at the read's width, heights read once.
+        const box = document.createElement('div');
+        box.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;width:${read.clientWidth}px`;
+        box.className = read.className;
+        let html = '';
+        for (let k = 0; k < m.n; k++) html += `<div>${priceChartReadHtml(m, k)}</div>`;
+        box.innerHTML = html;
+        read.parentNode.appendChild(box);
+        let max = read.offsetHeight;
+        for (const c of box.children) max = Math.max(max, c.offsetHeight);
+        box.remove();
         read.dataset.hold = max; read.style.minHeight = max + 'px';
         return;
       }
@@ -10668,7 +10676,7 @@
       // candles; pcGutterLabels spreads labels that would overlap and a thin tick marks the
       // real level. Blue = RMVP (legend), white = last close.
       const gl = pcGutterLabels([
-        ...piv.filter(L => L.live).map(L => ({ y: +y(L.price) / H * 100, txt: fmtP(L.price), cls: 'pc-rmvp-tag bg-blue-600 text-white', title: `RMVP ${L.price.toFixed(2)}` })),
+        ...piv.filter(L => L.live).map(L => ({ y: +y(L.price) / H * 100, txt: L.price < 1000 ? L.price.toFixed(2) : fmtP(L.price), cls: 'pc-rmvp-tag bg-blue-600 text-white', title: `RMVP ${L.price.toFixed(2)}` })),
         { y: lastY / H * 100, txt: fmtP(m.c[last]), cls: 'pc-last-tag bg-slate-200 text-slate-900 font-semibold', last: true },
         { y: pad / H * 100, txt: fmtP(hi), cls: 'pc-axis-tag text-slate-500', axis: true },
         { y: (H - pad) / H * 100, txt: fmtP(lo), cls: 'pc-axis-tag text-slate-500', axis: true },
