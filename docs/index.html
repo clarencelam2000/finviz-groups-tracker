@@ -10546,6 +10546,23 @@
       return m;
     }
 
+    // PC-READ-STEADY (2026-12-20): the scrub read wraps to 1–5 lines depending on the day's tags
+    // and gaps, which pushed the chart up and down while scrubbing. The read reserves
+    // PC_READ_MIN_LINES lines and only ever grows (pcReadHold), so the plot stays put.
+    const PC_READ_MIN_LINES = 3;
+    // On the first scrub of a drawn chart it measures every day's read once and reserves the
+    // tallest, so even the first drag never moves the plot.
+    function pcReadHold(read, m, i) {
+      if (!read.dataset.hold && m) {
+        let max = 0;
+        for (let k = 0; k < m.n; k++) { read.innerHTML = priceChartReadHtml(m, k); max = Math.max(max, read.offsetHeight); }
+        read.innerHTML = priceChartReadHtml(m, i);
+        read.dataset.hold = max; read.style.minHeight = max + 'px';
+        return;
+      }
+      const h = read.offsetHeight;
+      if (h > (+read.dataset.hold || 0)) { read.dataset.hold = h; read.style.minHeight = h + 'px'; }
+    }
     function priceChartReadHtml(m, i) {
       const f = x => x === null || x === undefined ? '—' : x.toFixed(2);
       const p = m.pct[i];
@@ -10639,10 +10656,15 @@
         return `<span class="pc-tag absolute leading-none pointer-events-none ${MA_TAG_COLOR[t.ma]} ${t.kind === 'ur' ? 'text-[0.7rem] font-bold' : 'text-[0.6rem]'}" data-kind="${t.kind}" style="opacity:${op};left:calc(${((+k + 0.5) / m.n * 100).toFixed(2)}% - 0.25rem);top:calc(${(+y(m.l[k]) / H * 100).toFixed(1)}% + ${2 + j * 9}px)">${glyph}</span>`;
       }).join('')).join('');
       const lvTags = lv.map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:12%;top:calc(${(+y(l.p) / H * 100).toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
+      // PC-READ-STEADY: reserve the read's tallest height once the chart is in the page.
+      if (chartId && typeof document !== 'undefined') setTimeout(() => {
+        const el = document.getElementById(chartId), read = el && el.querySelector('.pc-read');
+        if (read && read.offsetParent !== null) pcReadHold(read, m, last);
+      }, 0);
       return `<div id="${escapeHtml(chartId)}" class="price-chart" data-chart="${escapeHtml(chartId)}">
-          <div class="flex items-center justify-between gap-2">
-            <div class="pc-read text-[0.7rem] min-w-0 leading-tight" aria-live="polite">${priceChartReadHtml(m, last)}</div>
-            <div class="flex gap-1 shrink-0">${pills}</div>
+          <div class="pc-head">
+            <div class="flex gap-1 float-right ml-2 mb-1">${pills}</div>
+            <div class="pc-read text-[0.7rem] min-w-0 leading-tight tabular-nums" style="min-height:${PC_READ_MIN_LINES * 1.25}em" aria-live="polite">${priceChartReadHtml(m, last)}</div>
           </div>
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
@@ -11118,7 +11140,10 @@
       const i = Math.max(0, Math.min(m.n - 1, Math.floor((ev.clientX - box.left) / box.width * m.n)));
       const wrap = plot.closest('.price-chart');
       const read = wrap && wrap.querySelector('.pc-read');
-      if (read) read.innerHTML = priceChartReadHtml(m, i);
+      if (read) {
+        read.innerHTML = priceChartReadHtml(m, i);
+        pcReadHold(read, m, i);
+      }
       const cur = plot.querySelector('.pc-cursor');
       if (cur) { cur.classList.remove('hidden'); cur.style.left = `${((i + 0.5) / m.n * 100).toFixed(2)}%`; }
       // RS-STRIP-NEXT: a dot on the RS line at the cursor's session (hidden on a day with no value).
