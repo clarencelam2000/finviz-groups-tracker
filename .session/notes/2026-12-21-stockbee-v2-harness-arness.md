@@ -13,3 +13,11 @@
 **Second reviewer addendum (2026-12-21):** `distribution()` adds `by_year`; checked against all five legacy `ev()` copies (`evlib.py`, `analyze_momentum_rank.py`, `analyze_rested_leg_features.py`, `analyze_group_ev.py`, `analyze_gap_zones.py`): only evlib's per-trade weights aren't covered (noted in the docstring). Each copy has a one-line "Legacy" pointer; callers untouched. Harness § 4 says to pass `years=`/`dates=`; § 5 adds a rule 6 row. Study § F adds the same-trade comparison (129 trades: close +11.0R vs buy-stop +4.60R). Card wording now "about 30% less R a trade (+4.6R vs +6.5R)". The 2026.12.20.10 Lookup note stays: PR #617 (848b29c4) shipped `restedCardHtml` under Lookup charts.
 
 **Next:** owner merges #628. SPRINT: STOCKBEE-NW-GATE (owner's call), STOCKBEE-V2-SURVIVORSHIP, STOCKBEE-V2-BUYSTOP-PATH, RESTED-LEG-ALERT, RESTED-LEG-SKIPPED-TALLY, RESTED-LEG-PORTFOLIO-SIM.
+
+## 2026-12-21 — Rested card breakout line (branch claude/rested-breakout-card)
+
+**Ask (09:04 UTC):** the owner picked "Add the trigger" for RESTED-BREAKOUT-ENTRY.
+
+**What landed:** `theme_radar.rested_leg_item` adds `bo` / `bol` / `bsa` (the label day's high, low, and their gap in ATR) whenever the label is on at the close; `rules.bo_rs_rank_max` = RL_BO_RS_RANK_MAX = 10. The rested card's "What to look for" adds an "Or a breakout" line for RS rank ≤ 10 (buy stop over that high, stop that low, same 50-day exit, +2.01R a trade over 436 trades with the 9/21 EMAs rising, +1.23R without NIO; a QQQ-below-200 caveat); chart levels add "Breakout: buy stop". Guide, Lab note, release 2026.12.21.1, cache v215. Figures: knowledge/rested-leg-entries-2026-12.md (PR #632), ledger rows 137 and 145.
+
+**Next:** owner merges; the live tally (#630) should log breakout fills too.

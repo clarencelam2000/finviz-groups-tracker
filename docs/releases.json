@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.20.12",
+  "current": "2026.12.21.1",
   "releases": [
+    {
+      "version": "2026.12.21.1",
+      "date": "2026-12-21",
+      "title": "Rested legs: a breakout entry for the top 10 by RS",
+      "tag": "feature",
+      "tab": "picks",
+      "notes": [
+        "Picks: a rested leg in the top 10 by RS shows a second entry, a buy stop over the label day's high with its stop, and what it tested",
+        "Lookup: the rested-leg chart draws that buy-stop level",
+        "Lab → Rested leg: what catching the setups that never dip made, and what didn't hold up"
+      ]
+    },
     {
       "version": "2026.12.20.12",
       "date": "2026-12-20",

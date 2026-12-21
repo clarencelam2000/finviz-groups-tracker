@@ -60,6 +60,7 @@
 - **STOCKBEE-V2-BUYSTOP-PATH** (same § Limits) — the buy-stop and next-session cuts reuse the close trade's exit price; model the buy-stop trade's own path (its own stop-out day) and confirm rows 130–131.
 - **RESTED-LEG-ALERT** (deferred from PR #617) — a 15:30 ET push when a forming rested leg dips under a trigger line intraday, so a 3:55 PM / closing-auction entry is possible. Needs an intraday quote source in the worker.
 - **RESTED-LEG-SKIPPED-TALLY** (deferred from PR #617) — from `data/themes/rested_signals.csv`, show how logged triggers (taken or not) went since launch, so the live record sits beside the backtest.
+- **RESTED-BREAKOUT-TALLY** (from the rested card breakout line, 2026-12-21) — the signal log only records U&R triggers; log the next session's breakout fills (high over `bo`) for RS rank ≤ 10 so the live tally (#630) can compare them with the backtest.
 - **RESTED-LEG-PORTFOLIO-SIM** (deferred from PR #617) — simulate rows 122/126 as a portfolio (risk per trade, at most N open, cash) to show drawdown in account %, not summed R.
 - **PICKS-SOURCES-LIVE** — after v7 merges: the picks run log prints `top_rs: N of M candidates (radar <date>, lag 1)` and `top_rs rows: ~12-18 of 20`; Picks shows a Top RS section. After ~4 weeks, rerun `analyze_picks_sources.py --picks` on real top_rs rows.
 - **PICKS-SOURCES-RS-CHIP** (idea) — show each pick's own RS rating (1–99) on Picks rows. Needs per-name `rs` in `radar_waves.json` (theme_radar waves payload) or a lazy `radar_recent.json` load.
