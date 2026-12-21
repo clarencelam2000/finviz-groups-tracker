@@ -13,3 +13,13 @@
 **Second reviewer addendum (2026-12-21):** `distribution()` adds `by_year`; checked against all five legacy `ev()` copies (`evlib.py`, `analyze_momentum_rank.py`, `analyze_rested_leg_features.py`, `analyze_group_ev.py`, `analyze_gap_zones.py`): only evlib's per-trade weights aren't covered (noted in the docstring). Each copy has a one-line "Legacy" pointer; callers untouched. Harness § 4 says to pass `years=`/`dates=`; § 5 adds a rule 6 row. Study § F adds the same-trade comparison (129 trades: close +11.0R vs buy-stop +4.60R). Card wording now "about 30% less R a trade (+4.6R vs +6.5R)". The 2026.12.20.10 Lookup note stays: PR #617 (848b29c4) shipped `restedCardHtml` under Lookup charts.
 
 **Next:** owner merges #628. SPRINT: STOCKBEE-NW-GATE (owner's call), STOCKBEE-V2-SURVIVORSHIP, STOCKBEE-V2-BUYSTOP-PATH, RESTED-LEG-ALERT, RESTED-LEG-SKIPPED-TALLY, RESTED-LEG-PORTFOLIO-SIM.
+
+## 2026-12-21 — Entries that don't need a dip (branch claude/rested-no-pullback)
+
+**Ask (06:32 UTC):** catch the rested-leg setups that never dip to a U&R line (2026: +12.2% vs +3.4% median); try many entries, filters (incl. moaty metrics, MA slope / 2nd derivative, MACD, RSI, ADX), stops and combinations; run autonomously; show the missed winners' charts. He risks < 0.5% a trade, never 1%.
+
+**What landed:** `scripts/analyze_rested_leg_entries.py` (build → pickle, report → sections 0, A–H), `knowledge/rested-leg-entries-2026-12.md`, outputs `knowledge/rested_leg/entries_out.txt` / `entries.json`, ledger rows 136–144 [m], SPRINT RESTED-BREAKOUT-ENTRY (owner's call) and RESTED-ENTRIES-INTRADAY. Examples artifact: new Missed winners page (`missed.html`, `missed.json`). A brainstorm subagent supplied the shape / peer / breadth features and managed exits.
+
+**Findings:** prior-day-high buy stop trades 77% of never-dipped setups but earns +0.27R on them (−0.34R in 2026); never-dipped vs dipped 20-day median +3.4% vs +3.2% over 10 years (ahead 5 of 9 years). Breakouts on every setup +1.21R (1,069); RS rank ≤ 10 → +1.83R (693), the one filter that holds without AXTI. 2,690 cells + 73 features + stacks lose walk-forward to simple rules; managed exits lose to the 50SMA exit. Targets: catch ≥ half of 2026 never-dipped = met (69%); beat +3.27R on unseen years = missed.
+
+**Next:** owner's call on RESTED-BREAKOUT-ENTRY; PR #631 (price vs R) still open, its RESTED-NO-PULLBACK item is answered here.
