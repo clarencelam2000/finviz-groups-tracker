@@ -71,3 +71,11 @@ rewritten around it, harness § 4 App display section, owner-question patterns 2
 section (§ 4c, the twin as first case), issue #646 (TOP-DETECTOR), sprint rows FACT-BAR, TOP-DETECTOR,
 BILLBOARD, FACT-TAP, FACT-AUDIT, TWIN-DISPLAY. Open owner question: whether the billboard ever says "hold off" /
 "size down" (his rule bars sizing copy; our pick: no, until the cluster count is tested).
+
+**Update 2026-12-21 18:13 UTC (owner):** billboard tags name the reading, not a verdict ("st overbought doesn't
+really make sense to call a top"); he wants more tags (short-term overbought / oversold to start), what to do with
+signs that fit no tag, tags and counts on the board; "No it shouldn't say hold off or size down. At least not
+yet." Situational reads like "short term overbought" are what he infers from (he shared a trader's post reading
+breadth as little edge for new longs after 3 up days; added to #646 as a claim to test). Done: rule 15 billboard
+text, BILLBOARD sprint row, issue #647 CHIP-MEANING (chips/markers he can't read; holds FACT-AUDIT and FACT-TAP),
+#646 comment.

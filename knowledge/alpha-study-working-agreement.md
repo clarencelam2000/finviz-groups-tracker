@@ -250,9 +250,16 @@ think.").** "Doesn't go on the app at all" means the trading screens; the Lab ta
    what was tested, never as an instruction.
 3. Card plus markers on the rows it applies to (e.g. Picks breakout rows while the twin is on).
 4. The billboard (owner idea, sprint BILLBOARD, in design): one place where signs that passed the bar get
-   posted as they turn on, tagged by kind (the owner named top-ish signs, overbought things, and new 90% leg names that could
-   become rested-leg trades; a bottom-ish tag and counts by side are ours). A count is itself a combined stat, so the board says what a cluster
-   means only after the count has been tested (issue #646).
+   posted as they turn on, each with its tested result and one or more **tags** that say what it reads, and a
+   count per tag. The owner: tags like "short term overbought" are "something I can read and infer" from (a
+   situational read, like a trader's "breadth suggests little edge in new longs" post), and "st overbought
+   doesn't really make sense to call a top", so tags name the reading, not a verdict. The board "shouldn't say
+   hold off or size down. At least not yet." Starting tags: short-term overbought and short-term oversold (the
+   owner's); late in a long run, washout / reset, turning up, names to watch (e.g. a new 90% leg that could
+   become a rested-leg trade), and a top warning only for a sign tested as a top (ours). A sign may carry more
+   than one tag; one that fits none goes under "other" with its own one-line read. The study's App display
+   section picks a sign's tags. What a count means (e.g. three short-term overbought signs at once) is stated
+   only after the count itself is tested (issue #646).
 
 Fact lines may get tap targets for more (owner idea, sprint FACT-TAP: "case by case though, like inline vs pop
 up vs Labs vs Guide"). Starting mapping (ours): a definition opens inline, a tested result or dose ladder in a
