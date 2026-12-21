@@ -16,19 +16,24 @@ Script: `scripts/analyze_rested_leg_price_vs_r.py`. Output: `knowledge/rested_le
 Three things, in order of size:
 
 1. **The stop is hit before the move, most of the time.** The stop is the trigger day's low, a median 0.44 ATR
-   (3.9% of price) under the entry. 81% of trades hit it, 65% within 5 sessions. In **31% of all trades** the
-   stop was hit and the stock was still higher 20 sessions after the entry (median +15.8%). So the stock is up
-   20 sessions later about half the time (48%), but the trade wins 17% of the time. That is the gap between
-   the page's "% higher" and the trades' win rate.
-2. **The best-moving setups often never trigger a trade.** A U&R needs a dip under a line. In 2026, the 45
-   setups that never gave one rose a median **+12.2%** in 20 sessions; the 52 that did, +3.4%. Much of 2026's
-   green price column is stocks that kept going without pulling back. (In 2025 it was the other way round:
-   −9.5% without a trade, +5.0% with one.)
-3. **R comes from a few huge runners, and 2024 and 2026 had few.** Average winners: 22R in 2024, 37R in 2025,
-   7.6R in 2026; 10R+ trades 5.2%, 7.7% and 3.3%. Same stop, same exits: the year's big runners decide it.
+   (3.9% of price) under the entry. 81% of trades hit it, 65% within 5 sessions. The stock was higher 20
+   sessions after the entry in 48% of trades, but **65% of those rising trades were stopped out first**
+   (2024 81%, 2025 65%, 2026 60%); that's 31% of all trades, with the stock up a median +15.8%. So the trade
+   wins 17% of the time. That is the gap between the page's "% higher" and the trades' win rate.
+2. **Each year failed in its own way.**
+   - **2024: too few winners.** 6 of 77 trades won (7.8%; 90% were stopped). The winners were normal size (22R
+     average), and one, RKLB +50R, made the whole year: without it, +0.02R a trade.
+   - **2026: small winners.** 18 of 92 won (19.6%, about the usual rate), but the average winner was 7.6R. The
+     biggest was AXTI +51R; without it, +0.06R a trade.
+   - **2025: big winners.** 20 of 104 won, averaging 37R. AXTI +188R alone is worth 1.81R a trade; without it
+     the year is still +4.26R.
+3. **In 2026 only, the best-moving setups never traded.** A U&R needs a dip under a line. In 2026 the 45
+   setups that never gave one rose a median **+12.2%** in 20 sessions; the 52 that did, +3.4%. In 2024 and 2025
+   it was the other way round (+0.5% and −9.5% without a trade), and over all years the two are equal (+3.3%
+   vs +3.4%). "Never traded" is known only after the setup ends, so this group can't be picked in advance.
 
-**A wider stop raises the win rate and lowers R in every year.** Over all years, the same entries with a stop
-1 / 1.5 / 2 ATR under the entry won 27% / 34% / 36% of the time (vs 17%) but made +1.79R / +1.50R / +1.10R
+**A wider fixed stop raises the win rate and lowers R in every year.** Over all years, the same entries with a
+stop 1 / 1.5 / 2 ATR under the entry won 27% / 34% / 36% of the time (vs 17%) but made +1.79R / +1.50R / +1.10R
 (vs +3.27R); the low of the rest made +2.01R. In 2026 nothing beat the day's low by more than +0.12R (low of
 the rest +0.73R vs +0.61R). The tight stop is what turns a 2-ATR move into a 5R trade, so it's the price of the
 tail, not the reason R is low. Working agreement rule 7 keeps it as the main read.
@@ -48,8 +53,10 @@ R per trade jumps around for every feature: no steady rise or fall.
 
 The first trade usually comes the session after the label day, at about the same price (median +0.1% over all
 years), so late entries don't explain it. The counts differ slightly from the pages (2024: 79 setups and 78
-trades here vs 81 and 77 there): this script counts a setup's trades through one session after its last label
-day, and the page counts trades inside the year's label calendar. The R per trade matches to 0.01–0.14R.
+trades here vs 81 and 77 there). The page builds each year's setups from that year's label days only, so a
+setup that runs over New Year is split in two and the second part starts mid-setup; its trade count is by the
+trade's year. This script groups setups across years and counts a setup's trades by the setup. The page's
+2026 median (+8.2%, 64% up, quoted above) is +8.9% (65%) here for the same reason.
 
 ## B. Each trade: the stock vs the trade
 
@@ -60,16 +67,21 @@ day, and the page counts trades inside the year's label calendar. The R per trad
 | 2026 | 90 | 47% | 18% | 79% (53%) | 28% (+16.5%) | 0.54 ATR, 4.7% |
 | All years | 520 | 48% | 17% | 81% (65%) | 31% (+15.8%) | 0.44 ATR, 3.9% |
 
-## C. Stop width
+## C. Stop width (working agreement rule 7's bins)
 
-| Stop (ATR) | Trades | Stopped (within 5) | Stock up 20 sessions later | Stopped yet up | R per trade | 10R+ |
-|---|---|---|---|---|---|---|
-| 0–0.25 | 111 | 92% (82%) | 44% | 36% | +2.71 | 7.2% |
-| 0.25–0.5 | 196 | 86% (72%) | 45% | 32% | +3.55 | 6.1% |
-| 0.5–0.75 | 139 | 71% (53%) | 55% | 29% | +3.50 | 7.9% |
-| 0.75–1 | 74 | 72% (45%) | 49% | 24% | +2.90 | 9.5% |
+| Stop (ATR) | Trades | R per trade | Win % | Avg win | Avg loss | 10R+ | Halves | Stopped (within 5) | Stopped yet stock up 20 sessions later |
+|---|---|---|---|---|---|---|---|---|---|
+| 0–0.05 | 8 | +0.25 | 12.5% | 11.6 | −1.37 | 12.5% | — | 88% (62%) | 25% |
+| 0.05–0.1 | 14 | −0.63 | 7.1% | 13.3 | −1.70 | 7.1% | — | 93% (93%) | 43% |
+| 0.1–0.25 | 89 | +3.46 | 7.9% | 62.1 | −1.55 | 6.7% | +10.14 / −1.08 | 92% (82%) | 36% |
+| 0.25–0.5 | 196 | +3.55 | 12.8% | 35.8 | −1.16 | 6.1% | +3.14 / +3.83 | 86% (72%) | 32% |
+| 0.5–1 | 215 | +3.29 | 26.0% | 15.7 | −1.08 | 8.4% | +5.76 / +2.15 | 71% (50%) | 28% |
+| **Check: ≥ 0.1** | 500 | +3.42 | 17.6% | 25.1 | −1.20 | 7.2% | +5.49 / +2.23 | | |
 
-Wider stops get hit less, and R per trade stays about the same across the bins: every bin pays through its tail.
+(The entry filter caps stops at 1 ATR, so there is no 1+ bin.) The narrow-stop bins lose more than 1R on their
+losers (−1.37R and −1.70R): the next open gaps through a stop that close, as the working agreement warns. They
+are 22 trades, and dropping them lifts the setup slightly (+3.42R). Wider stops are hit less and win more often,
+and R per trade stays about the same from 0.1 ATR up: every bin pays through its tail.
 
 ## D. Same entries, other stops (rows 132–135)
 
@@ -109,17 +121,17 @@ Nothing here says which stopped trade would have run.
 ## What it means
 
 - The price column on the pages answers "did the stock go up?"; R answers "did this entry with this stop
-  pay?". With a stop a third of a day's range away, most trades are stopped by ordinary noise even in stocks
+  pay?". With a stop under half a day's range away, most trades are stopped by ordinary noise even in stocks
   that rise. The setup earns its R from the few that never come back to the stop.
-- Setups that never pull back to a line are a separate opportunity the U&R rules can't take. Row 115 (flag
+- Setups that never pull back to a line were 2026's best movers; the U&R rules can't take them. Row 115 (flag
   breakout on big-leg names) made +1.07R; a test of an entry made for them is SPRINT RESTED-NO-PULLBACK.
 - Nothing in the app changes. The rested-leg card already says 4 in 5 trades lose about 1R and most are out
   in a couple of days.
 
 ## Limits
 
-Today's member lists (survivorship). Other-stop variants reuse the same entries; a wider stop would change
-which re-entries happen (rule 6 counts them as trades) and that isn't modelled. Features are read at the
+Today's member lists (survivorship). Other-stop variants reuse the same entries (under rule 6 every trigger is
+its own trade, so the entries don't depend on the stop). Features are read at the
 prior close as in the features study.
 
 ## Rerun

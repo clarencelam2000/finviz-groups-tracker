@@ -11,11 +11,17 @@
   2026        90 trades: stock up 20 sessions after entry 47%, trade won 18% | stopped 79% (53% within 5 sessions); stopped yet stock up 20 sessions later 28% of trades (median +16.5%) | stop median 0.54 ATR = 4.7% of price | R mean +0.55, median -1.03
   all years  520 trades: stock up 20 sessions after entry 48%, trade won 17% | stopped 81% (65% within 5 sessions); stopped yet stock up 20 sessions later 31% of trades (median +15.8%) | stop median 0.44 ATR = 3.9% of price | R mean +3.27, median -1.04
 
-== C. Stop width (all years): how often the day's-low stop is hit, and what the stock did anyway ==
-  stop [0.0, 0.25)   n  111: stopped 92% (82% within 5), stock up 20d later 44%, stopped yet up 36% | +2.71R, 10R+ 7.2%, stock's 20d move median -0.21 ATR
-  stop [0.25, 0.5)   n  196: stopped 86% (72% within 5), stock up 20d later 45%, stopped yet up 32% | +3.55R, 10R+ 6.1%, stock's 20d move median -0.31 ATR
-  stop [0.5, 0.75)   n  139: stopped 71% (53% within 5), stock up 20d later 55%, stopped yet up 29% | +3.50R, 10R+ 7.9%, stock's 20d move median +0.63 ATR
-  stop [0.75, 1.01)  n   74: stopped 72% (45% within 5), stock up 20d later 49%, stopped yet up 24% | +2.90R, 10R+ 9.5%, stock's 20d move median -0.06 ATR
+== C. Stop width (all years; rule 7 bins): how often the day's-low stop is hit, and what the stock did anyway ==
+  stop [0.0, 0.05)                             n    8  +0.25R  median -1.32  win 12.5%  avg win  11.6  avg loss -1.37  10R+ 12.5% | stopped 88% (62% within 5), stock up 20d later 38%, stopped yet up 25%
+  stop [0.05, 0.1)                             n   14  -0.63R  median -1.23  win  7.1%  avg win  13.3  avg loss -1.70  10R+  7.1% | stopped 93% (93% within 5), stock up 20d later 50%, stopped yet up 43%
+  stop [0.1, 0.25)                             n   89  +3.46R  median -1.11  win  7.9%  avg win  62.1  avg loss -1.55  10R+  6.7%  halves +10.14 / -1.08 | stopped 92% (82% within 5), stock up 20d later 44%, stopped yet up 36%
+  stop [0.25, 0.5)                             n  196  +3.55R  median -1.05  win 12.8%  avg win  35.8  avg loss -1.16  10R+  6.1%  halves +3.14 / +3.83 | stopped 86% (72% within 5), stock up 20d later 45%, stopped yet up 32%
+  stop [0.5, 1.0)                              n  215  +3.29R  median -1.03  win 26.0%  avg win  15.7  avg loss -1.08  10R+  8.4%  halves +5.76 / +2.15 | stopped 71% (50% within 5), stock up 20d later 53%, stopped yet up 28%
+  check run: stops >= 0.1 ATR                  n  500  +3.42R  median -1.04  win 17.6%  avg win  25.1  avg loss -1.20  10R+  7.2%  halves +5.49 / +2.23
+  of the trades whose stock was higher 20 sessions after entry, share stopped first: 2024 81%, 2025 65%, 2026 60%, all years 65%
+  2024: 6 winners of 77 trades, average winner 22.2R; biggest RKLB +50R (worth +0.65R a trade; without it +0.02R)
+  2025: 20 winners of 104 trades, average winner 37.0R; biggest AXTI +188R (worth +1.81R a trade; without it +4.26R)
+  2026: 18 winners of 92 trades, average winner 7.6R; biggest AXTI +51R (worth +0.55R a trade; without it +0.06R)
 
 == D. Same entries, other stops (a check: rule 7 keeps the day's low as the main read) ==
   -- 2024 --

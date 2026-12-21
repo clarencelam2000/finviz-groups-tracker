@@ -172,22 +172,42 @@ def main(argv=None) -> int:
                    f"{row['stopped_then_stock_up20'] * 100:.0f}% of trades (median +{row['stopped_then_up_med_pct'] * 100:.1f}%) | "
                    f"stop median {row['stop_atr_med']:.2f} ATR = {row['stop_pct_med']:.1f}% of price | R mean {row['r_mean']:+.2f}, median {row['r_median']:+.2f}")
 
-    # ── C. stop width ──
+    # ── C. stop width: working-agreement rule 7's bins, full EV notes per bin, and the >= 0.1 ATR check run ──
     out.append("")
-    out.append("== C. Stop width (all years): how often the day's-low stop is hit, and what the stock did anyway ==")
-    bins = [0, 0.25, 0.5, 0.75, 1.01]
+    out.append("== C. Stop width (all years; rule 7 bins): how often the day's-low stop is hit, and what the stock did anyway ==")
+    bins = [0, 0.05, 0.1, 0.25, 0.5, 1.0, np.inf]
     UT["sbin"] = pd.cut(UT["stop_atr"], bins, right=False)
     res["C"] = []
-    for b, d in UT[UT["stk20"].notna()].groupby("sbin", observed=True):
-        st = d["stopped"]
+    d_all = UT[UT["stk20"].notna()]
+    rose = d_all["stk20"] > 0
+    for b, d in UT.groupby("sbin", observed=True):
+        dd = d[d["stk20"].notna()]
+        st = dd["stopped"]
         e = eh.distribution(d["r_s50"], years=d["year"], dates=d["date"])
-        row = {"bin": str(b), "n": len(d), "stopped": float(st.mean()), "stopped_in_5": float(d["quick"].mean()),
-               "stopped_then_up": float((st & (d["stk20"] > 0)).mean()), "stock_up20": float((d["stk20"] > 0).mean()),
-               "r": e["mean"], "share_10r": e["share_10r"], "move20_atr_med": float(d["stk20_atr"].median())}
+        row = {"bin": str(b), "n": len(d), "stopped": float(st.mean()), "stopped_in_5": float(dd["quick"].mean()),
+               "stopped_then_up": float((st & (dd["stk20"] > 0)).mean()), "stock_up20": float((dd["stk20"] > 0).mean()), "ev": e}
         res["C"].append(row)
-        out.append(f"  stop {str(b):<13} n {row['n']:>4}: stopped {row['stopped'] * 100:.0f}% ({row['stopped_in_5'] * 100:.0f}% within 5), "
-                   f"stock up 20d later {row['stock_up20'] * 100:.0f}%, stopped yet up {row['stopped_then_up'] * 100:.0f}% | "
-                   f"{row['r']:+.2f}R, 10R+ {row['share_10r'] * 100:.1f}%, stock's 20d move median {row['move20_atr_med']:+.2f} ATR")
+        out.append(fmt(f"stop {b}", e) + f" | stopped {row['stopped'] * 100:.0f}% ({row['stopped_in_5'] * 100:.0f}% within 5), "
+                   f"stock up 20d later {row['stock_up20'] * 100:.0f}%, stopped yet up {row['stopped_then_up'] * 100:.0f}%")
+    chk = UT[UT["stop_atr"] >= 0.1]
+    res["C_check_ge_0.1"] = eh.distribution(chk["r_s50"], years=chk["year"], dates=chk["date"])
+    out.append(fmt("check run: stops >= 0.1 ATR", res["C_check_ge_0.1"]))
+    res["C_stopped_share_of_risers"] = {yl: float((d_all.loc[m & rose, "stopped"]).mean())
+                                        for yl, m in [(str(y), d_all["year"] == y) for y in YEARS] + [("all years", d_all["year"] > 0)]}
+    out.append("  of the trades whose stock was higher 20 sessions after entry, share stopped first: " + ", ".join(
+        f"{k} {v * 100:.0f}%" for k, v in res["C_stopped_share_of_risers"].items()))
+    # winners per year and the biggest trade's weight
+    res["winners"] = {}
+    for y in YEARS:
+        d = UT[UT["year"] == y]
+        w = d[d["r_s50"] > 0]
+        top = d.nlargest(1, "r_s50")
+        res["winners"][str(y)] = {"n": len(d), "winners": len(w), "avg_win": float(w["r_s50"].mean()) if len(w) else float("nan"),
+                                  "top": f"{top.iloc[0]['sym']} {top.iloc[0]['r_s50']:+.0f}R", "top_per_trade": float(top.iloc[0]["r_s50"] / len(d)),
+                                  "r_without_top": float(d.drop(top.index)["r_s50"].mean())}
+        v = res["winners"][str(y)]
+        out.append(f"  {y}: {v['winners']} winners of {v['n']} trades, average winner {v['avg_win']:.1f}R; biggest {v['top']} "
+                   f"(worth {v['top_per_trade']:+.2f}R a trade; without it {v['r_without_top']:+.2f}R)")
 
     # ── D. other stops on the same entries ──
     out.append("")

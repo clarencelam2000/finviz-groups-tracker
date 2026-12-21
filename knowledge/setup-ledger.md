@@ -161,10 +161,10 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 129 | Row 126, bought at the next session's open (row 124's rule) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | QQQ > 200SMA | 206 | +6.59 | 20.9 | 35.8 | −1.11 | 11.7% | +8.43 / +5.04 | [k] |
 | 130 | Row 126, **buy-stop** over the trigger day's high the next session (fills 57%) | U&R, then a break of its high | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | QQQ > 200SMA | 129 | +4.60 | 28.7 | 18.6 | −1.04 | 11.6% | +6.90 / +3.05 | [k] |
 | 131 | Row 126, sold at the next close when the next session doesn't trade above the trigger day's high | any U&R | 9 & 21 rising | ≤ 1 ATR | next-day check, then close < 50SMA | QQQ > 200SMA | 228 | +5.92 | 25 | — | — | — | +7.75 / +4.43 | [k] |
-| 132 | Row 111, stop at entry − 1 ATR instead of the trigger day's low | any U&R | 9 & 21 rising | — | close < 50SMA | any | 522 | +1.79 | 26.6 | 9.5 | −0.99 | 5.9% | +3.07 / +1.05 | [l] |
-| 133 | Row 111, stop at entry − 1.5 ATR | any U&R | 9 & 21 rising | — | close < 50SMA | any | 522 | +1.50 | 33.7 | 6.2 | −0.87 | 5.7% | +2.29 / +1.04 | [l] |
-| 134 | Row 111, stop at entry − 2 ATR | any U&R | 9 & 21 rising | — | close < 50SMA | any | 522 | +1.10 | 36.0 | 4.4 | −0.75 | 4.8% | +1.69 / +0.76 | [l] |
-| 135 | Row 111, stop at the low of the rest (lowest low since the 10-day high) | any U&R | 9 & 21 rising | — | close < 50SMA | any | 522 | +2.01 | 23.9 | 11.8 | −1.08 | 6.7% | +3.48 / +1.16 | [l] |
+| 132 | Row 111, stop at entry − 1 ATR instead of the trigger day's low | any U&R | 9 & 21 rising | ≤ 1 ATR entry filter; stop as named | close < 50SMA | any | 522 | +1.79 | 26.6 | 9.5 | −0.99 | 5.9% | +3.07 / +1.05 | [l] |
+| 133 | Row 111, stop at entry − 1.5 ATR | any U&R | 9 & 21 rising | ≤ 1 ATR entry filter; stop as named | close < 50SMA | any | 522 | +1.50 | 33.7 | 6.2 | −0.87 | 5.7% | +2.29 / +1.04 | [l] |
+| 134 | Row 111, stop at entry − 2 ATR | any U&R | 9 & 21 rising | ≤ 1 ATR entry filter; stop as named | close < 50SMA | any | 522 | +1.10 | 36.0 | 4.4 | −0.75 | 4.8% | +1.69 / +0.76 | [l] |
+| 135 | Row 111, stop at the low of the rest (lowest low since the 10-day high) | any U&R | 9 & 21 rising | ≤ 1 ATR entry filter; stop as named | close < 50SMA | any | 522 | +2.01 | 23.9 | 11.8 | −1.08 | 6.7% | +3.48 / +1.16 | [l] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
