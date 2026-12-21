@@ -255,6 +255,12 @@ Python (P2, not yet built) and is unioned into `scripts/collect_morning.py`'s sc
   for graduation cleanup (`watchGraduate` deletes the watch row right after `POST /positions`
   succeeds) — a graduated ticker becoming a real position isn't "removed," it should just vanish
   from the watchlist entirely, no bin.
+- **Lists live in `meta`, not columns (WATCH-TIERS, 2026-12-20).** `meta` (unused JSON column since
+  0003) holds `{tier, note, added_date}`; no migration. `validateWatchMeta` / `mergeAddMeta` /
+  `ttlForTier` in `src/watchlist.js`; `addWatch` and `patchWatch` read the old meta first and write
+  the merged JSON. Renew/restore and a list change use `ttlForTier(tier)` (`WATCH_TIER_TTL`, Later
+  21), so a Later name isn't cut back to 10 by a renew. `tickWatchlist` is unchanged (it decrements
+  whatever count the row has). Constants: README § Watchlist constants.
 - **Migration 0003 is applied out-of-band**, exactly like 0001/0002 — `wrangler deploy` does not run
   it. `test/helpers/d1.js`'s `MIGRATIONS` array runs it for real in tests (real SQLite, real schema),
   plus `_seedWatchlist()`/`_watchlist()` test-only conveniences mirroring `_seedQuote()`/`_quotes()`.

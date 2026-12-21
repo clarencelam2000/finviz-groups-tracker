@@ -143,6 +143,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `WATCHLIST_TTL_SESSIONS` | `10` | Watch card "N mornings left" — display-only mirror of the worker's `WATCHLIST_TTL_SESSIONS` (worker-positions), which owns the real `sessions_remaining` counter. |
 | `WATCHLIST_EXPIRING_AT` | `1` | Watch card footer: `sessions_remaining <= this` shows the amber "expiring" cue (e.g. "1 morning left" in amber). |
 | `WATCHLIST_GAUGE_PAD` | `0.08` | Fraction of the price domain padded on each end of a watch card's levels gauge so end markers (prior high/low, your level) aren't clipped at the track edges. |
+| `WATCH_TIERS` / `WATCH_TIER_TTL` / `WATCH_NOTE_MAX` / `WATCH_PREFS_KEY` / `WATCH_BARS_MAX` | Focus·Ready·Later / `{10,10,21}` / `140` / `fvt_watch_prefs_v1` / `40` | WATCH-TIERS (owner ask 2026-12-20): see § Watchlist lists below. TTL and note max mirror the worker (`tests/test_pwa_watch_tiers.py` checks). |
 | `TOP_RS_ENGINE_PRESET` | `{TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none"}` | ENGINE-20SMA-TAIL (owner 2026-12-17): sent as `meta.config` (+ `meta.list_category: "top_rs"`) by `ws5BuildPayload` for `top_rs` pick rows; "I took it" confirm step shows a checkbox (checked by default, `ws5ToggleTopRs`), Positions Details shows "Exit rules: Top RS". Mirrors `scripts/analyze_r_expectancy.py`. Tests: `tests/test_pwa_top_rs_preset.py`. **TOP-RS-EXIT-SWITCH (owner 2026-12-18):** the checkbox became a 3-way radio (`ws5SetTopRsRule`: Standard / "Top RS: 50SMA close" = the preset above / "Top RS: 20SMA close until +5R, then 50SMA" = `TOP_RS_SWITCH_PRESET` `{TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999, TRIM_START_ATR: 999, SEVERE_BREAKDOWN_ATR: 999, EXIT_SWITCH_R: 5}`, mirrors the study: initial stop only, close-based exits; the study also capped holds at 120 sessions, the engine does not). Default for `top_rs` picks stays the 50SMA preset. `posExitRuleKind(cfg)` → `'switch'`/`'top_rs'`/null; Positions Details "Exit rules" shows the label (`POS_EXIT_RULE_LABEL`). Needs migration `0008_peak_r.sql` applied to prod D1 before the worker deploy (the sweep UPDATE writes `peak_r`). |
 | `POS_UNDO_MS` | `10000` | POS-UNDO (2026-12-19): how long the "Logged TICKER · Undo" toast shows after a successful `POST /positions` (manual form confirm and ws5 "I took it" confirm). Display only; the worker's `VOID_WINDOW_MINUTES` (15) is the real limit. Undo → `window.posUndoLog(id)` → `POST /positions/<id>/void`, then re-fetches positions; the ws5 path also removes the `taken:<date>:<ticker>` marker. A 409's reason (`err.reason`, kept by `posApi`) is shown. Tests: `tests/test_pwa_pos_undo.py`. |
 | `POS_VISIBLE_STATES` | `{'open','managing','closing'}` | Positions tab: worker `state` values that always render as a live card. Since WS5-5 the live fetch is `?state=open,managing,closing,closed&closed_within_sessions=POS_GRACE_SESSIONS` — `posIsLiveVisible(p)` (not a bare `POS_VISIBLE_STATES.has()`) is the real client-side gate, additionally keeping `closed` rows within the grace window. |
@@ -233,6 +234,34 @@ window, with an optional private "level of interest" overlay.
   `WATCHLIST_EXPIRING_AT`, `WATCHLIST_GAUGE_PAD`). The worker's `WATCHLIST_TTL_SESSIONS` (source
   of truth for the real countdown) and `WATCHLIST_PURGE_DAYS` are documented in
   `worker-positions/README.md`.
+
+### Watchlist lists: Focus / Ready / Later (WATCH-TIERS, owner ask 2026-12-20)
+
+Spec, user stories and KPIs: `planning/watchlist-v2.md`.
+
+- **Stored on the worker, in `watchlist.meta`** (`{tier, note, added_date}`; no migration). `POST
+  /watchlist` takes optional `tier`/`note`; `PATCH /watchlist/:id` takes `{tier}` and/or `{note}`
+  alone (level untouched). A list change restarts the count at `WATCH_TIER_TTL[tier]` (Later 21).
+  A re-add of an active name keeps its list, note and `added_date`; a re-add after expiry/removal
+  starts a new period (list cleared, note kept, `added_date` = today).
+- **Morning → Watchlist** groups active names by list (`watchGroupByTier`; sections always shown for
+  the three lists, "Not sorted" only when non-empty), each sorted by `MORNING_STATUS_META` order then
+  A–Z (`watchSortEntries`). A row (`watchRowHtml`) = ticker, ★ if marked today, status pill, list
+  buttons (`watchTierBarHtml` → `__watchSetTier`; tapping the lit list = not sorted), facts (price,
+  day %, % since added vs SPY via `watchSinceAdded` on `/bars`, RS, TT, ext21 from `posFactsModel`),
+  note, mornings left; the old full card (`watchCardHtml`) sits under "Details ▾" (`state.watchOpen`),
+  so every older card test still finds its markup. Header: `watchHealth` counts. Each list has a Flip
+  deck (`watch-<tier>`), Copy (TradingView text, `watchCopyAllText`), Finviz ↗ and the median since
+  added; sections fold (`WATCH_PREFS_KEY`). Late loads re-render through `watchSafeRerender()`
+  (skips while a field in the section has focus).
+- **Chart flipper:** a "Watch on" list row under the chart; keys 1/2/3; the grid's marked block adds
+  "Watch all marked on [list]" (`__watchMarkedTo`, one request per name, in order).
+- **Today:** `#today-watch` Focus strip (`renderTodayWatch`), signed in and non-empty only. It never
+  fetches while the took strip's load runs (WATCHLIST-LOOP).
+- **Note:** quick-watch panel field (`.qw-note`, sent only if changed). **KPI hook:** a log from a
+  watch card's "I took it →" adds `meta.from_watch = {tier, added_date, note}` to the position.
+- Tests: `tests/test_pwa_watch_tiers.py` (Node), `tests/test_pwa_watch_tiers_ui.py` (Playwright),
+  `worker-positions/test/watchlist.test.js`, `test/index.test.js`.
 
 ### Inline "+ Watch" quick-add (2026-09-04)
 
