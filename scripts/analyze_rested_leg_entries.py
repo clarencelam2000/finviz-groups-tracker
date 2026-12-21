@@ -171,7 +171,8 @@ def managed_exit(j: int, entry: float, stop: float, o, h, l, c, e10, s50, kind: 
     r1 = entry - stop
     if intra and l[j] <= stop:
         return stop, j
-    st, mfe = stop, h[j] - entry
+    st = stop
+    mfe = h[j] - entry if intra else 0.0   # a close entry hasn't seen its own bar's high
     end = min(n - 1, j + max_hold)
     if end <= j:
         return np.nan, j
@@ -188,6 +189,29 @@ def managed_exit(j: int, entry: float, stop: float, o, h, l, c, e10, s50, kind: 
         if kind == "t5" and k == j + 5 and mfe < r1:
             return c[k], k
     return c[end], end
+
+
+def excursion_row(j, en, atr, o, h, l, c, days=(1, 5, 10, 20)) -> dict:
+    """Harness pillars 2-3 for one trade, from the bars after the entry bar (j+1 ...): MFE / MAE in ATR by day,
+    the +2 / -1 ATR race over 20 sessions (stop first on a tie), and the squat (a close under the entry bar's low
+    within 3 / 5 sessions; green the next day). NaN where the window runs past the data."""
+    n = len(c)
+    out = {}
+    for d in days:
+        if j + d < n:
+            out[f"mfe{d}"] = (h[j + 1:j + d + 1].max() - en) / atr
+            out[f"mae{d}"] = (l[j + 1:j + d + 1].min() - en) / atr
+    if j + 20 < n:
+        up, dn = h[j + 1:j + 21] >= en + 2 * atr, l[j + 1:j + 21] <= en - atr
+        iu = np.argmax(up) if up.any() else 99
+        idn = np.argmax(dn) if dn.any() else 99
+        out["race21"] = 0.0 if iu == idn == 99 else (1.0 if iu < idn else -1.0)
+    for d in (3, 5):
+        if j + d < n:
+            out[f"squat{d}"] = float((c[j + 1:j + d + 1] < l[j]).any())
+    if j + 1 < n:
+        out["green1"] = float(c[j + 1] > en)
+    return out
 
 
 def shape_feats(p, o, h, l, c, v, a, ep) -> dict:
@@ -253,7 +277,7 @@ def peer_feats(p: int, ci: int, win: int = 120, k: int = 10) -> dict:
     pe = [idx[i] for i in order if idx[i] != ci][:k]
     rr = G["rr"][p, pe]
     Hc = G["g"]["F"]["high"].to_numpy()
-    hi20 = sum(Hc[p - 4:p + 1, q].max() >= np.nanmax(Hc[p - 24:p + 1, q]) for q in pe)
+    hi20 = sum(any(Hc[k, q] >= np.nanmax(Hc[k - 19:k + 1, q]) for k in range(p - 4, p + 1)) for q in pe)
     q = G["qret"][p - 19:p + 1]
     s_ = G["lret"][p - 19:p + 1, ci]
     wd = q <= -0.01
@@ -285,7 +309,7 @@ def build_globals(cache: Path) -> None:
     lead_br = ((hi20 & top50).sum(axis=1) - ((C < S50) & top50).sum(axis=1)).rolling(5, min_periods=1).mean()
     qr = np.log(qc).diff()
     qvol = qr.rolling(20).std()
-    G.update(g=g, lab=lab, qqq_on=(qc > qc.rolling(200).mean()).to_numpy(), rank_rs=rr,
+    G.update(dates=g["C"].index, qc=qc.to_numpy(), g=g, lab=lab, qqq_on=(qc > qc.rolling(200).mean()).to_numpy(), rank_rs=rr,
              br50=br50.to_numpy(), br50_d10=(br50 - br50.shift(10)).to_numpy(), lead_br=lead_br.to_numpy(),
              qvol_low=(qvol < qvol.rolling(250, min_periods=120).median()).to_numpy(),
              qvol_fall=(qvol < qvol.shift(5)).to_numpy(), qret=qr.to_numpy(),
@@ -400,7 +424,8 @@ def work(sym: str) -> list[dict]:
               "j_tr": (max(h[j], c[p]) - min(l[j], c[p])) / a[p], "j_vrest": v[j] / rest_v if rest_v and rest_v > 0 else np.nan,
               "j_ret": c[j] / c[p] - 1}
         for nm, en, intra, extra in trig:
-            row = dict(base, entry=nm, fill=en, intra=intra, **jf, j_hold=float(c[j] > en))
+            row = dict(base, entry=nm, fill=en, intra=intra, **jf)
+            row.update(excursion_row(j, en, a[p], o, h, l, c))
             stops = dict(stops_common, **extra)
             if not intra:
                 stops["dl"] = l[j]
@@ -427,6 +452,12 @@ def work(sym: str) -> list[dict]:
                 hz = min(n - 1, j + 20)
                 if sn in ("pdl", "dl"):
                     row[f"mfe20_{sn}"] = (h[j:hz + 1].max() - en) / (en - sp)
+                    k = j + row.get(f"h_{sn}_s50", 0)
+                    if f"r_{sn}_s50" in row and k < n:
+                        qq = G["qc"]
+                        row[f"ret_{sn}_s50"] = (row[f"r_{sn}_s50"] * risk + en + slip) / (en + slip) - 1
+                        row[f"qret_{sn}_s50"] = qq[k] / qq[j] - 1 if qq[j] > 0 else np.nan
+                        row[f"xyear_{sn}_s50"] = int(G["dates"][k].year)
             out.append(row)
     # forward move of the stock from the first label day of each episode (owner's page measure)
     for row in out:
@@ -580,7 +611,10 @@ def report(T: pd.DataFrame, js: Path | None) -> int:
     dipped = set(led["ep_id"])
     nodip = set(alleps.index) - dipped
     nodip26 = {e for e in nodip if alleps.loc[e, "year"] == 2026}
-    P(f"  setups: {len(alleps)}; with a ledger trade {len(dipped)}; never dipped to a trigger {len(nodip)} "
+    anyuar = set(T.loc[T["entry"] == "uar", "ep_id"])
+    P(f"  'never dipped' below = no row-111 trade; {len(nodip - anyuar)} of them had no U&R trigger at all, "
+      f"{len(nodip & anyuar)} had one that failed the trend-up or <= 1 ATR rule")
+    P(f"  setups: {len(alleps)}; with a ledger trade {len(dipped)}; no ledger trade {len(nodip)} "
       f"(2026: {len(nodip26)}); 20-day move median: never dipped {alleps.loc[list(nodip), 'f20'].median() * 100:+.1f}%, "
       f"dipped {alleps.loc[list(dipped), 'f20'].median() * 100:+.1f}%")
     by = alleps.assign(nd=alleps.index.isin(nodip)).groupby(["year", "nd"])["f20"].agg(["count", "median"]).unstack()
@@ -607,12 +641,14 @@ def report(T: pd.DataFrame, js: Path | None) -> int:
     res["grid"] = Gd.to_dict("records")
     Gs = Gd.sort_values("mean", ascending=False)
     fmtg = ("  {entry:<12} {stop:<6} {exit:<4} cap {cap!s:<4} n {n:>4} {mean:+5.2f}R med {median:+5.2f} win {winp:4.1f}% "
+            "avgW {avg_win:5.1f} avgL {avg_loss:+5.2f} 10R+ {r10p:4.1f}% "
             "halves {h1:+5.2f}/{h2:+5.2f} yrs+ {years_pos!s:<5} ex-top {mean_ex_top1:+5.2f} R/yr {total_per_year:+6.1f} "
             "stop {stop_med:.2f}ATR catch {catchp:3.0f}% c26 {c26p:3.0f}% ndR {ndR:+5.2f}")
 
     def gl(r):
         rr = dict(r)
         rr["winp"], rr["catchp"], rr["c26p"] = r["win"] * 100, r["catch"] * 100, r["c26"] * 100
+        rr["r10p"] = (r["share_10r"] or 0) * 100
         for k in ("h1", "h2", "ndR"):
             rr[k] = rr[k] if rr[k] == rr[k] and rr[k] is not None else float("nan")
         return fmtg.format(**rr)
@@ -732,7 +768,8 @@ STACK = {"RS rank <= 10": lambda d: d["rank_rs"] <= 10, "volume dry-up <= 0.8": 
          "trend up": lambda d: d["e9_up"] & d["e21_up"], "under 3 ATR above SMA50": lambda d: d["ext50"] <= 3}
 FOCUS = (("uar", "dl", 1.0, True), ("hi1_a1", "pdl", None, False), ("open", "pdl", 1.0, False),
          ("hi1_a1_cc", "dl", None, False), ("hi3_a1", "pdl", None, False), ("pp", "dl", None, False))
-SKIP_FEAT = {"sym", "p", "j", "ep", "entry", "fill", "intra", "date", "year", "ep_id", "ep_p0", "ep_f20", "atr", "c_p", "ep_day"}
+SKIP_FEAT = {"sym", "p", "j", "ep", "entry", "fill", "intra", "date", "year", "ep_id", "ep_p0", "ep_f20", "atr", "c_p", "ep_day",
+             "mfe1", "mfe5", "mfe10", "mfe20", "mae1", "mae5", "mae10", "mae20", "race21", "squat3", "squat5", "green1"}
 BLIND_Q = (0.2, 0.4, 0.6, 0.8)
 
 
@@ -778,9 +815,11 @@ def blind(d: pd.DataFrame, f: str, years=range(2021, 2027)) -> dict | None:
             "lift_ex_top": float(np.sort(K["R"])[:-1].mean() - np.sort(A["R"])[:-1].mean())}
 
 
-def portfolio(parts: dict[str, pd.DataFrame]) -> dict:
+def portfolio(parts: dict[str, pd.DataFrame], start: int = 2019) -> dict:
+    """Trades entered from `start` on; R a year grouped by the exit's year."""
     D = pd.concat(parts.values())
-    y = D.groupby("year")["R"].sum().reindex(range(2019, 2027), fill_value=0)
+    D = D[D["year"] >= start]
+    y = D.groupby("xyear")["R"].sum().reindex(range(start, 2027), fill_value=0)
     ev_ = sorted([(int(r.j), 1) for r in D.itertuples()] + [(int(r.j + r.hold + 1), -1) for r in D.itertuples()])
     cur = mx = 0
     for _, k in ev_:
@@ -807,7 +846,7 @@ def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) ->
             res["exits"][f"{e}/{s}/{cap}/{ex}"] = {"n": x["n"], "mean": x["mean"], "nodip_mean": float(nd["R"].mean())}
 
     P("\n== F. Every feature, threshold and side picked blind on earlier years, applied to the next (2021-26) ==")
-    feats = [c for c in T.columns if c not in SKIP_FEAT and not c.startswith(("r_", "sa_", "h_", "mfe20"))]
+    feats = [c for c in T.columns if c not in SKIP_FEAT and not c.startswith(("r_", "sa_", "h_", "mfe20_", "ret_", "qret_"))]
     res["blind"] = {}
     for e, s, cap, trend in FOCUS[:5]:
         d = focus_cell(T, e, s, cap, trend)
@@ -825,11 +864,12 @@ def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) ->
               f"better years {r.years_better}  lift without the top trade {r.lift_ex_top:+5.2f}")
         res["blind"][f"{e}/{s}/{cap}"] = R.to_dict("records")
 
-    P("\n== G. Plain thresholds, stacked (pattern 17): all trades, and without AXTI (the largest R in every cell) ==")
+    P("\n== G. Plain thresholds, stacked (pattern 17): all trades, and without the cell's top stock by summed R ==")
     res["stack"] = {}
     for e, s, cap, trend in FOCUS[:5]:
         d0 = focus_cell(T, e, s, cap, trend)
-        for lab, d in (("all", d0), ("without AXTI", d0[d0["sym"] != "AXTI"])):
+        top = d0.groupby("sym")["R"].sum().idxmax()
+        for lab, d in (("all", d0), (f"without {top}", d0[d0["sym"] != top])):
             P(line(f"{e}/{s}/{cap or 'none'}, {lab}", ev(d)))
             out = {}
             for k, f in STACK.items():
@@ -886,15 +926,15 @@ def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) ->
         P(line("    walk-forward stack 2021-26", ev(pd.concat(oos))))
         P(line("    no filter 2021-26", ev(d0[d0["year"] >= 2021])))
 
-    P("\n== H. Portfolios: every trade risks the same, R summed; max open = most trades open on one day ==")
-    ledh = led.assign(hold=led["h_dl_s50"])
+    P("\n== H. Books, 2019-26 entries: every trade risks the same, R summed by exit year; max open = most open on one day ==")
+    ledh = led.assign(hold=led["h_dl_s50"], xyear=led["xyear_dl_s50"])
     pdh = cell(T, "hi1_a1", "pdl", "s50", None)
-    pdh = pdh.assign(hold=pdh["h_pdl_s50"])
+    pdh = pdh.assign(hold=pdh["h_pdl_s50"], xyear=pdh["xyear_pdl_s50"])
     first = pdh.sort_values("j").drop_duplicates("ep_id")
     combos = {"ledger row 111": {"L": ledh}, "ledger, quiet rests only (row 122)": {"L": ledh[ledh["vdu"] <= 0.8]},
               "prior-day-high buy stop alone": {"P": pdh}, "ledger + prior-day-high": {"L": ledh, "P": pdh},
               "ledger + prior-day-high, RS rank <= 10": {"L": ledh, "P": pdh[pdh["rank_rs"] <= 10]},
-              "ledger + prior-day-high on setups with no U&R trade": {"L": ledh, "P": pdh[~pdh["ep_id"].isin(set(led["ep_id"]))]},
+              "ledger + prior-day-high before the setup's first U&R trade": {"L": ledh, "P": pdh[pdh["j"] < pdh["ep_id"].map(led.groupby("ep_id")["j"].min()).fillna(1e9)]},
               "ledger + first prior-day-high per setup": {"L": ledh, "P": first}}
     res["portfolio"] = {}
     for k, parts in combos.items():
@@ -902,6 +942,76 @@ def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) ->
         res["portfolio"][k] = x
         P(f"  {k:<52} {x['trades']:>5} trades {x['mean']:+5.2f}R  {x['r_per_year']:+6.1f}R a year (2019-26)  worst year "
           f"{x['worst_year']:+6.1f}  {x['years_pos']} years up  max open {x['max_open']}  worst drawdown {x['drawdown_r']:+.0f}R")
+
+
+    # ── I. Never-dipped detail, rows 136-142 checks, stop bins (rule 7), harness pillars 2-5 ──
+    P("\n== I. Detail behind the study doc ==")
+    res["detail"] = {}
+    strict = nodip - set(T.loc[T["entry"] == "uar", "ep_id"])
+    P("  prior-day-high buy stop on setups with no ledger trade, by stop (50SMA exit):")
+    for st in ("pdl", "low3", "low5", "low10", "rest", "swl2", "swl3", "atr1", "atr1.5", "atr2"):
+        d = cell(T, "hi1_a1", st, "s50", None)
+        nd, n26, ns = d[d["ep_id"].isin(nodip)], None, d[d["ep_id"].isin(strict)]
+        n26 = nd[nd["year"] == 2026]
+        P(f"    {st:<7} every setup {d['R'].mean():+5.2f}R ({len(d)})  no ledger trade {nd['R'].mean():+5.2f}R ({len(nd)}, "
+          f"{nd['ep_id'].nunique()} setups)  2026 {n26['R'].mean():+5.2f}R ({len(n26)})  no U&R trigger at all "
+          f"{ns['R'].mean():+5.2f}R ({len(ns)})")
+    pdh = cell(T, "hi1_a1", "pdl", "s50", None)
+    alleps = T.groupby("ep_id").agg(year=("year", "min"), f20=("ep_f20", "first"), sym=("sym", "first"))
+    w26 = alleps[alleps.index.isin(nodip) & (alleps["year"] == 2026)].sort_values("f20", ascending=False).head(10)
+    P("  2026 setups with no ledger trade, the 10 biggest 20-day moves, and their prior-day-high trades (R):")
+    for ep, r in w26.iterrows():
+        tr = pdh[pdh["ep_id"] == ep].sort_values("j")["R"].round(2).tolist()
+        P(f"    {r['sym']:<6} {r['f20'] * 100:+5.0f}%  {tr if tr else 'no trade'}")
+    P("  Rows 136-142: without the top stock, without the top trade, stopped share, median hold (sessions):")
+    rows = {"136 prior-day high": pdh, "137 + RS rank <= 10": pdh[pdh["rank_rs"] <= 10],
+            "138 next open, <= 1 ATR": cell(T, "open", "pdl", "s50", 1.0), "139 close over prior-day high": cell(T, "hi1_a1_cc", "dl", "s50", None),
+            "140 pocket pivot": cell(T, "pp", "dl", "s50", None), "141 RMVP, <= 2 ATR": cell(T, "rmvp", "pdl", "s50", 2.0),
+            "142 136 on no-ledger-trade setups": pdh[pdh["ep_id"].isin(nodip)], "111 ledger": led}
+    for k, d in rows.items():
+        top = d.groupby("sym")["R"].sum().idxmax()
+        hc = [c for c in d.columns if c.startswith("h_") and d[c].notna().any() and c.endswith("_s50")]
+        st = d["stop_name"].iloc[0] if "stop_name" in d else None
+        hold = d["hold_"] if "hold_" in d else None
+        r = np.sort(d["R"].to_numpy())
+        stopped = float((d["R"] <= -0.9).mean())
+        P(f"    {k:<34} {d['R'].mean():+5.2f}R ({len(d)})  without {top} {d[d['sym'] != top]['R'].mean():+5.2f}R  "
+          f"without the top trade {r[:-1].mean():+5.2f}R  stopped (R <= -0.9) {stopped * 100:3.0f}%")
+        res["detail"][k] = {"n": len(d), "mean": float(d["R"].mean()), "top_stock": top,
+                            "without_top_stock": float(d[d["sym"] != top]["R"].mean()), "without_top_trade": float(r[:-1].mean())}
+        del hc, st, hold
+    P("  Stop width (rule 7 bins, ATR) with EV notes, and the >= 0.1 ATR check:")
+    for k in ("136 prior-day high", "137 + RS rank <= 10", "111 ledger"):
+        d = rows[k]
+        P(f"   {k}:")
+        for lo, hi in ((0, 0.05), (0.05, 0.1), (0.1, 0.25), (0.25, 0.5), (0.5, 1.0), (1.0, 99)):
+            b = d[(d["SA"] >= lo) & (d["SA"] < hi)]
+            if len(b):
+                P(line(f"     {lo:g}-{hi:g} ATR" if hi < 99 else f"     {lo:g}+ ATR", ev(b)))
+        P(line("     check: stop >= 0.1 ATR", ev(d[d["SA"] >= 0.1])))
+    P("  Harness pillars 2-5 (from the bars after the entry bar; QQQ over the same hold):")
+    for k in ("111 ledger", "136 prior-day high", "137 + RS rank <= 10"):
+        d = rows[k]
+        st = "dl" if k.startswith("111") else "pdl"
+        er = {dd: d[f"mfe{dd}"].clip(lower=0).mean() / d[f"mae{dd}"].clip(upper=0).abs().mean() for dd in (1, 5, 10, 20)}
+        rc = d["race21"].dropna()
+        ex = (d[f"ret_{st}_s50"] - d[f"qret_{st}_s50"]).dropna()
+        rr = eh.risk_ratios(d["R"].to_numpy())
+        eq = d.assign(xj=d["j"] + d[f"h_{st}_s50"]).groupby("xj")["R"].sum().sort_index().cumsum().to_numpy()
+        ul = eh.ulcer(eq, kind="r")
+        months = d["date"].dt.to_period("M")
+        span = pd.period_range(months.min(), months.max(), freq="M")
+        topshare = d.groupby("sym")["R"].sum().max() / d["R"].sum() if d["R"].sum() > 0 else np.nan
+        P(f"   {k}: E-ratio d1 {er[1]:.2f} d5 {er[5]:.2f} d10 {er[10]:.2f} d20 {er[20]:.2f} | +2/-1 ATR race (20d) hit "
+          f"{(rc == 1).mean() * 100:.0f}% stop {(rc == -1).mean() * 100:.0f}% | squat 3d {d['squat3'].mean() * 100:.0f}% 5d "
+          f"{d['squat5'].mean() * 100:.0f}%, green day 1 {d['green1'].mean() * 100:.0f}% | excess vs QQQ over the hold median "
+          f"{ex.median() * 100:+.1f}% | Sortino {rr['sortino']:.2f} | summed-R drawdown {ul.get('max_dd', np.nan):+.0f}R, "
+          f"Ulcer {ul.get('ulcer', np.nan):.1f} | {len(d) / len(span):.1f} trades a month, months with none "
+          f"{(~span.isin(months.unique())).mean() * 100:.0f}% | top stock {topshare * 100:.0f}% of R")
+    P("  robustness_cuts.suite, RS rank <= 10 inside row 136:")
+    import robustness_cuts as rcu
+    dd = pdh.assign(r=pdh["R"])
+    P("    " + rcu.fmt("RS rank <= 10 vs row 136", rcu.suite(dd, dd["rank_rs"] <= 10)))
 
 
 def main(argv=None) -> int:

@@ -1,7 +1,7 @@
 # Rested leg: entries that don't need a dip (2026-12-21)
 
 Research only. Script: `scripts/analyze_rested_leg_entries.py`; output `knowledge/rested_leg/entries_out.txt`
-(sections 0, A–H) and `entries.json`. Ledger rows 136–144 [m]. Charts: the examples artifact's new
+(sections 0, A–I) and `entries.json`. Ledger rows 136–144 [m]. Charts: the examples artifact's new
 **Missed winners** page (setups that never dipped, and setups stopped first that then rose, with the
 prior-day-high fills drawn on).
 
@@ -56,6 +56,9 @@ day's own volume, close location, range and return (close entries only).
 
 ## Results
 
+"Never dipped" below means **no row-111 trade**: 238 of 528 setups. 145 of them had no U&R trigger at all; 93
+had one that failed the trend-up or ≤ 1 ATR rule (section 0).
+
 ### 1. You can catch the never-dipped setups
 
 | Entry (stop prior-day low, 50SMA exit) | Never-dipped setups traded | 2026 never-dipped traded |
@@ -69,64 +72,88 @@ Target 1 met: the prior-day-high buy stop trades 69% of the 2026 never-dipped se
 
 ### 2. But on those setups the trades earn little
 
-Prior-day-high buy stop on the never-dipped setups: **336 trades +0.27R**, 2026 **−0.34R** (65 trades). No
-stop fixes it (section A / "pdh on never-dipped" check): prior-day low +0.27R, low of 10 sessions +0.36R,
-2 ATR +0.24R. The big 2026 names were caught (ALM, AAOI, AXTI, HYMC, LITE each paid +2 to +6R), and the rest
-were stopped. And the group isn't special in advance: across all years the never-dipped setups' 20-day
-median was **+3.4% vs +3.2%** for the dipped ones. They ran ahead in 5 of 9 years (2019, 2021, 2022, 2023,
-2026) and behind in 4 (2018, 2020, 2024, 2025); 2026 had the widest gap (+12.2% vs +3.4%) and 2025 the widest
-the other way (−9.6% vs +4.8%).
+Prior-day-high buy stop on the never-dipped setups: **336 trades +0.27R** (+0.14R without its top trade),
+2026 **−0.34R** (65 trades). On the 145 setups with no U&R trigger at all it does better, +0.74R (130 trades).
+No stop fixes it (section I): prior-day low +0.27R, low of 10 sessions +0.36R, 2 ATR +0.24R. Of the 2026
+names with the biggest 20-day moves, the breakout caught ALM (+3.1, +1.7R), AAOI (+2.0, +4.0, +2.5R), HYMC
+(+2.8R), LITE (+1.7, +1.1R) and AXTI (+5.7R and +1.8R, each with a −1R re-entry); AXTI's best (+99%) never
+broke its prior-day high while labelled, and TTMI, ALAB and two AAOI trades were stopped.
+
+The group isn't stronger in advance: across all years the never-dipped setups' 20-day median was
+**+3.4% vs +3.2%** for the dipped ones. They were ahead in 5 of 9 years (2019 +17 points, 2023 +13, 2026 +9,
+2021 +7, 2022 +3) and behind in 4 (2018 −15, 2025 −14, 2020 −5, 2024 −4).
 
 ### 3. Breakouts as a second entry on every setup are positive, thinner than U&R
 
-| Row | Entry / stop | Trades | Mean R | Win % | Halves | Without AXTI |
-|---|---|---:|---:|---:|---|---:|
-| 111 | U&R / day's low ≤ 1 ATR (ledger) | 524 | +3.25 | 17.2 | +5.10 / +2.16 | +2.15 |
-| 136 | prior-day-high / prior-day low | 1,069 | +1.21 | 21.5 | +1.88 / +0.84 | +0.64 |
-| 137 | row 136, RS rank ≤ 10 | 693 | **+1.83** | 21.8 | +2.66 / +1.35 | +0.96 |
-| 138 | next open / prior-day low ≤ 1 ATR | 1,588 | +1.33 | 13.2 | +1.86 / +1.00 | +0.66 |
-| 139 | close over prior-day high / day's low | 570 | +0.87 | 18.9 | +2.29 / +0.10 | +0.72 |
-| 140 | pocket pivot / day's low | 139 | +2.05 | 25.9 | +6.09 / −0.08 | +2.05 |
-| 141 | RMVP level / prior-day low ≤ 2 ATR | 327 | +1.70 | 22.3 | +3.80 / +0.57 | +1.11 |
+| Row | Entry / stop | Trades | Mean R | Win % | Halves | Without top stock | Without top trade |
+|---|---|---:|---:|---:|---|---:|---:|
+| 111 | U&R / day's low ≤ 1 ATR (ledger) | 524 | +3.25 | 17.2 | +5.10 / +2.16 | +2.15 (AXTI) | +2.89 |
+| 136 | prior-day-high / prior-day low | 1,069 | +1.21 | 21.5 | +1.88 / +0.84 | +0.64 (AXTI) | +1.02 |
+| 137 | row 136, RS rank ≤ 10 | 693 | **+1.83** | 21.8 | +2.66 / +1.35 | +0.96 (AXTI) | +1.54 |
+| 138 | next open / prior-day low ≤ 1 ATR | 1,588 | +1.33 | 13.2 | +1.86 / +1.00 | +0.66 (AXTI) | +1.11 |
+| 139 | close over prior-day high / day's low | 570 | +0.87 | 18.9 | +2.29 / +0.10 | +0.41 (NIO) | +0.71 |
+| 140 | pocket pivot / day's low | 139 | +2.05 | 25.9 | +6.09 / −0.08 | +0.77 (RIOT) | +1.01 |
+| 141 | RMVP level / prior-day low ≤ 2 ATR | 327 | +1.70 | 22.3 | +3.80 / +0.57 | +1.11 (AXTI) | +1.41 |
 
-97% of the breakout cells are positive in 2020–26 (median cell +0.55R). Longer highs and "high set K
-days back" add little: N-day high with the prior-day-low stop runs +0.19R to +1.73R and falls as K rises for
-N = 3 and 5, rises slightly for N = 7 (section A). Prior-day low beats the day's low as a stop for
-close-confirmed breakouts (+1.13R vs +0.87R) because the day's low sits under a wide breakout bar.
+97% of the breakout cells are positive in 2019–26 (median cell +0.55R). Longer highs and "high set K days
+back" add little: the N-day high with the prior-day-low stop runs +0.19R to +1.73R, falls as K rises for N = 3
+and 5, and rises slightly for N = 7 (section A). For close-confirmed breakouts the prior-day low beats the
+day's low as a stop (+1.13R vs +0.87R): it is the wider stop (median 1.19 vs 0.71 ATR) and wins more often
+(26.8% vs 18.9%). Stop width for row 136 (rule 7 bins): 0.25–0.5 ATR +2.13R (101), 0.5–1 ATR +1.21R (659),
+1+ ATR +0.90R (308); the ≥ 0.1 ATR check is the whole row (one trade is under 0.25 ATR). 74% of row 136's
+trades end at about −1R, against 81% for the ledger.
 
 ### 4. The search can't beat simple rules out of sample
 
-- **Best cell each year, chosen on earlier years** (section B): breakout cells +2.01R out of sample (320
-  trades), but that is 2020 (+3.20R on 206 trades); from 2021 on the picks lost in 4 of 6 years (2021 RMVP
-  −0.21R; 2022–26 the pocket pivot, the best cell on paper each year: −1.02, −1.74, +0.62, −0.17, −0.07R).
-  Halves +2.65 / −0.10. Row 111 in the same years: +3.28R. **Target 2 missed:** no breakout rule beats
+- **Best cell each year, chosen on earlier years** (section B; 2,736 cells): breakout cells +2.01R out of
+  sample (320 trades), but that is 2020 (+3.20R on 206 trades). From 2021 the picks lost in 5 of 6 years
+  (2021 RMVP −0.21R on 40 trades; 2022–26 the pocket pivot, the best cell on paper each year: −1.02R, −1.74R,
+  +0.62R, −0.17R, −0.07R on 5, 5, 20, 27 and 17 trades). Over every cell, U&R included, the walk-forward pick
+  made +3.15R, also all 2020. Row 111 in 2019–26: +3.28R. **Target 2 missed:** no breakout rule beats
   +3.27R on unseen years.
+- **Filters picked walk-forward** (section D, 1,248 configs): about 49 trades out of sample, too few to read.
 - **Blind thresholds** (section F; threshold and side picked on earlier years, applied to the next, 2021–26):
-  lifts look large (base before the leg, leg's worst day, biggest-volume day up) but most help in only
-  2–3 of 6 years; the steadiest are peer correlation and peer strength (4–6 of 6) with small lifts.
-- **Stacks** (section G): in-sample stacks reach +5 to +7R but rest on AXTI 2025 (pdh stack by year:
-  2025 +24.7R a trade, 2021 and 2024 negative). Walk-forward greedy stacks 2021–26: prior-day high +1.44R
-  (131 trades) vs +0.69R unfiltered; next open +1.08R vs +0.73R; 3-day high +0.61R vs +0.63R.
-- **Without AXTI** (the largest R in every cell), one filter still helps breakouts most years: **RS rank ≤ 10**
-  (prior-day high +0.96R vs +0.07R, better in 5 of 7 years; next open 6 of 7). Volume dry-up, which holds for
-  U&R in 7 of 7 years even without AXTI (+3.86R vs +0.57R), adds little to breakouts once AXTI is out (2 of 7).
-  Low peer correlation (lone movers) looked steady (6 of 7 years) but is mostly AXTI: +0.71R vs +0.60R without it.
-- **Managed exits** (section E) all lose to the 50SMA close exit, on U&R and on breakouts: staged trail
-  +2.39R vs +3.25R (U&R), +0.72R vs +1.21R (prior-day high); breakeven at +2R +2.62R / +1.12R; the day-5 time
-  stop ties. Rule 7 holds: don't trim the tail.
+  on breakouts the lifts that look large (base before the leg, leg's worst day, biggest-volume day up) help in
+  only 2–4 of 6 years; peer correlation and peer strength help in 4–6 of 6 with smaller lifts. On U&R, the
+  5-day / 50-day volume dry-up held in 6 of 6 years (lift +2.59R), as in rows 119 and 122.
+- **Stacks** (section G): in-sample stacks run +2.8R to +10.0R and rest on single years (prior-day-high stack:
+  2025 +13.98R a trade, 2021 and 2024 negative; the U&R stack: 2020 +25.9R, 2025 +17.8R). Walk-forward greedy
+  stacks, 2021–26: U&R +4.30R (115 trades) vs +1.69R unfiltered, but 2 of 6 years positive; prior-day high
+  +1.44R (131) vs +0.69R; next open +1.08R vs +0.73R; 3-day high +0.61R vs +0.63R.
+- **Without each cell's top stock**, one filter still helps breakouts most years: **RS rank ≤ 10** (prior-day
+  high +0.96R vs +0.07R without AXTI, better in 5 of 7 years; next open 6 of 7). `robustness_cuts.suite` on it:
+  edge +0.62R over row 136, both halves, odd and even years positive, 5 of 9 years and 10 of 17 six-month blocks,
+  bootstrap 100% above zero, but the edge falls to +0.06R after dropping the top 3 trades and −0.02R after the
+  top 5. Volume dry-up, which holds for U&R in 7 of 7 years without AXTI (+3.86R vs +0.57R), adds little to
+  breakouts once AXTI is out (2 of 7). Low peer correlation (lone movers) looked steady (6 of 7 years) but is
+  mostly AXTI: +0.71R vs +0.60R without it.
+- **Managed exits** (section E) all lose to the 50SMA close exit: staged trail +2.39R vs +3.25R (U&R) and
+  +0.72R vs +1.21R (prior-day high); breakeven at +2R +2.61R / +1.12R; the day-5 time stop ties. Rule 7 holds:
+  don't trim the tail.
 
-### 5. What a second entry does to the whole book (section H)
+### 5. Harness pillars 2–5 (section I)
 
-Every trade risks the same; R summed by exit date, 2019–26.
+| | E-ratio day 5 / 20 | +2 / −1 ATR race, hit | Squat in 5 days | Sortino | Trades a month | Top stock's share of R |
+|---|---|---:|---:|---:|---:|---:|
+| Row 111 | 1.55 / 1.77 | 38% | 51% | 2.60 | 4.8 | 35% |
+| Row 136 | 1.44 / 1.80 | 38% | 52% | 1.29 | 9.8 | 48% |
+| Row 137 | 1.41 / 1.78 | 37% | 52% | 1.94 | 6.4 | 49% |
+
+The two entries look alike in the first 20 sessions; the gap is in how far the winners run under the 50SMA
+exit (average win 24.8R for U&R vs 9.4R for the prior-day high).
+
+### 6. What a second entry does to the whole book (section H)
+
+Every trade risks the same; entries 2019–26; R summed by exit year.
 
 | Book | Trades | Mean R | R a year | Worst year | Most open at once | Worst drawdown |
 |---|---:|---:|---:|---:|---:|---:|
-| Ledger row 111 | 524 | +3.25 | +212 | −34 | 19 | −107R |
-| Quiet rests only (row 122) | 253 | +5.91 | +187 | −23 | 12 | −69R |
-| Ledger + prior-day high | 1,593 | +1.88 | +371 | −83 | 60 | −289R |
-| Ledger + prior-day high, RS rank ≤ 10 | 1,217 | +2.44 | +369 | −64 | 48 | −229R |
-| Ledger + prior-day high only where no U&R came | 860 | +2.08 | +223 | −42 | 33 | −145R |
-| Ledger + first prior-day high per setup | 956 | +2.08 | +247 | −51 | 38 | −166R |
+| Ledger row 111 | 517 | +3.28 | +212 | −62 | 19 | −107R |
+| Quiet rests only (row 122) | 248 | +6.03 | +187 | −41 | 12 | −69R |
+| Ledger + prior-day high | 1,570 | +1.89 | +371 | −144 | 60 | −289R |
+| Ledger + prior-day high, RS rank ≤ 10 | 1,195 | +2.47 | +369 | −123 | 48 | −229R |
+| Ledger + prior-day high before a setup's first U&R trade | 957 | +1.82 | +218 | −66 | 36 | −177R |
+| Ledger + first prior-day high per setup | 939 | +2.10 | +247 | −73 | 38 | −166R |
 
 Adding the prior-day high with RS rank ≤ 10 keeps almost all the extra R a year of adding every breakout,
 with fewer trades and a smaller drawdown. At 0.5% risk a trade, 48 open trades is 24% of the account at risk
@@ -140,19 +167,21 @@ compounding, no cap on open trades), which RESTED-LEG-PORTFOLIO-SIM is for.
    can't tell the runners from the ones that stall, and the never-dipped group is ahead in some years and
    behind in others (+3.4% vs +3.2% over 10 years).
 2. **The best addition is a prior-day-high buy stop on rested legs in the top 10 by RS rank**, stop at the
-   prior day's low, exit on a close under the 50SMA: +1.83R a trade (+0.96R without AXTI), better than the
-   rest of the label in 5 of 7 years, and +157R a year on top of the ledger in the summed book. It earns
-   about half of what the U&R entry earns a trade, so it adds trades rather than replacing the pullback.
-3. **Neither the search nor the new features beat simple rules out of sample.** 2,690 cells and 1,400 filter
-   combinations, picked year by year on earlier data, gave smaller and less steady results than RS rank
-   alone. The features that hold are the ones we already had (volume dry-up for U&R, RS rank for breakouts).
+   prior day's low, exit on a close under the 50SMA: +1.83R a trade (+0.96R without AXTI, +1.54R without its top
+   trade), better than the rest of the label in 5 of 7 years, and +157R a year on top of the ledger in the summed
+   book. Its edge over every prior-day-high trade rests on a few big trades. It earns about half of what the U&R
+   entry earns a trade, so it adds trades rather than replacing the pullback.
+3. **Neither the search nor the new features beat simple rules out of sample.** 2,736 cells and 1,248 filter
+   configs, picked year by year on earlier data, gave smaller and less steady results than RS rank alone. The
+   features that hold are the ones we already had (volume dry-up for U&R, RS rank for breakouts).
 
 ## Limits
 
 - Daily bars only: an intraday fill and an intraday stop on the same bar take the worse case; the day's-low
   stop can't be used for an intraday fill.
-- Survivorship (today's radar members), AXTI and NIO carry most of the R in every cell; reported with and
-  without AXTI.
+- Survivorship (today's radar members). AXTI, NIO or RIOT carry most of the R in every cell; each row is
+  reported without its top stock and without its top trade.
+- Pillar 2–3 fields read the bars after the entry bar, so an intraday entry's own bar isn't in its MFE / MAE.
 - Peer groups are correlation-based, not real industries; summed-R portfolios ignore position caps and cash.
 
 ## Rerun
@@ -165,3 +194,11 @@ python3 scripts/analyze_rested_leg_entries.py report --trades /tmp/rle/entries.p
 ```
 
 Build ~1.5 min, report ~1 min. Check figure: section 0 prints 524 trades, +3.25R.
+
+## Who ran what
+
+The main session wrote the script, ran every section and checked each number in this doc against
+`entries_out.txt`. A brainstorm subagent (same model, no tools used) proposed the shape, peer, breadth and
+managed-exit ideas from a written brief; all were coded and tested here. A fresh-context reviewer subagent read
+the PR and reran the report; its findings (a look-ahead in the managed exits, a hindsight book, wording and
+figures) are fixed in this version.

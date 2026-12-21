@@ -20,6 +20,8 @@
 
 **What landed:** `scripts/analyze_rested_leg_entries.py` (build → pickle, report → sections 0, A–H), `knowledge/rested-leg-entries-2026-12.md`, outputs `knowledge/rested_leg/entries_out.txt` / `entries.json`, ledger rows 136–144 [m], SPRINT RESTED-BREAKOUT-ENTRY (owner's call) and RESTED-ENTRIES-INTRADAY. Examples artifact: new Missed winners page (`missed.html`, `missed.json`). A brainstorm subagent supplied the shape / peer / breadth features and managed exits.
 
+**Review:** fresh-context reviewer, 8 findings; fixed the managed-exit look-ahead (close entries saw their own bar's high), the hindsight book (now "before the first U&R"), the "never dipped" definition (= no row-111 trade), figures, and added section I (stop bins, pillars 2–5, robustness_cuts, the doc's detail figures).
+
 **Findings:** prior-day-high buy stop trades 77% of never-dipped setups but earns +0.27R on them (−0.34R in 2026); never-dipped vs dipped 20-day median +3.4% vs +3.2% over 10 years (ahead 5 of 9 years). Breakouts on every setup +1.21R (1,069); RS rank ≤ 10 → +1.83R (693), the one filter that holds without AXTI. 2,690 cells + 73 features + stacks lose walk-forward to simple rules; managed exits lose to the 50SMA exit. Targets: catch ≥ half of 2026 never-dipped = met (69%); beat +3.27R on unseen years = missed.
 
 **Next:** owner's call on RESTED-BREAKOUT-ENTRY; PR #631 (price vs R) still open, its RESTED-NO-PULLBACK item is answered here.
