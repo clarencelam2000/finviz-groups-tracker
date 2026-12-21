@@ -209,6 +209,11 @@ def test_check_lab_shape_schema2():
         sec = {**good["sections"][0], **kw}
         return vd.check_lab_shape("lab.json", {"sections": [sec]})
     assert bad(callout=5)
+    # issue #643: notes/paras as a bare string threw in the PWA (sec.notes.map is not a function)
+    assert bad(notes="one long string")
+    assert bad(paras="one long string")
+    assert bad(notes=["ok", 3])
+    assert not bad(notes=["a", "b"], paras=["c"])
     assert bad(kpis=[{"label": "x"}])
     assert bad(kpis=[{"label": "x", "value": 1}] * 5)
     assert bad(chart={"type": "pie", "labels": ["a"], "values": [1]})
