@@ -32,14 +32,29 @@ import pandas as pd
 
 PCTS = (10, 25, 50, 75, 90, 95)
 E_RATIO_DAYS = (1, 3, 5, 10, 20)
+HALF_SPLIT_YEAR = 2022   # the repo's halves: 2017–21 / 2022–26
 RACES = ((1.0, 1.0), (2.0, 1.0), (3.0, 1.0), (2.0, 1.5), (3.0, 1.5))   # (up ATR, down ATR)
 
 
 # ── pillar 1 ─────────────────────────────────────────────────────────────
-def distribution(r) -> dict:
-    """Return distribution and payoff asymmetry of per-trade results `r` (returns or R)."""
+def distribution(r, years=None, dates=None, tail_r=(5, 10), half_split: int = HALF_SPLIT_YEAR, min_half: int = 30) -> dict:
+    """Pillar 1 for per-trade results `r` (R or returns). This is the repo's EV notes (owner-question pattern
+    18, `knowledge/picks-sources/evlib.ev()`) plus the harness's percentiles: new studies use this one; the
+    older ev() copies stay as they are.
+
+    Always: n, mean (= expectancy), median, p10..p95, max, min, win share, average win and loss, payoff,
+    profit factor, tail ratio.
+    tail_r (R thresholds, default 5 and 10): share of trades at or above each (`share_5r`, `share_10r`) and the
+    share of the winners' R that came from trades at or above the lowest one (`big_share`, evlib's "big").
+    Pass tail_r=() for % returns.
+    years: per-trade year → halves (`h1` ≤ half_split − 1, `h2` from half_split; NaN under min_half trades,
+    as evlib), `years_pos` ("k/n" years with a positive mean), `worst_year` (lowest yearly mean).
+    dates: entry order for `streak` (longest run of trades ≤ 0); without it, the order given."""
     r = np.asarray(r, float)
-    r = r[np.isfinite(r)]
+    ok = np.isfinite(r)
+    y = None if years is None else np.asarray(years)[ok]
+    dt = None if dates is None else np.asarray(dates)[ok]
+    r = r[ok]
     n = len(r)
     if n == 0:
         return {"n": 0}
@@ -50,7 +65,7 @@ def distribution(r) -> dict:
     avg_l = float(lo.mean()) if len(lo) else 0.0
     win = len(w) / n
     p10 = p[0]
-    return {
+    out = {
         "n": n, "mean": float(r.mean()), "median": float(np.median(r)),
         **{f"p{k}": float(v) for k, v in zip(PCTS, p)},
         "max": float(r.max()), "min": float(r.min()),
@@ -60,6 +75,24 @@ def distribution(r) -> dict:
         "expectancy": win * avg_w - (1 - win) * abs(avg_l),
         "tail_ratio": float(p[4] / abs(p10)) if p10 < 0 else math.inf,
     }
+    if tail_r:
+        for t in tail_r:
+            out[f"share_{t:g}r"] = float((r >= t).mean())
+        lo_t = min(tail_r)
+        out["big_share"] = float(r[r >= lo_t].sum() / gw) if gw > 0 else math.nan
+    if y is not None:
+        h1 = y < half_split
+        half = lambda m: float(r[m].mean()) if m.sum() >= min_half else math.nan  # noqa: E731
+        ys = pd.Series(r).groupby(y).mean()
+        out.update({"h1": half(h1), "h2": half(~h1), "years_pos": f"{int((ys > 0).sum())}/{len(ys)}",
+                    "worst_year": float(ys.min()), "worst_year_at": ys.idxmin().item() if hasattr(ys.idxmin(), "item") else ys.idxmin()})
+    order = np.argsort(dt, kind="stable") if dt is not None else np.arange(n)
+    run = best = 0
+    for x in r[order]:
+        run = run + 1 if x <= 0 else 0
+        best = max(best, run)
+    out["streak"] = int(best)
+    return out
 
 
 # ── windows ──────────────────────────────────────────────────────────────
@@ -142,7 +175,7 @@ def barrier_races(Hw, Lw, entry, atr, races=RACES) -> dict:
         out[f"+{u:g}/-{d:g}"] = {"n": n, "hit": float((r == 1).mean()) if n else math.nan,
                                  "stop": float((r == -1).mean()) if n else math.nan,
                                  "timeout": float((r == 0).mean()) if n else math.nan,
-                                 "exp_r_ex_timeout": float(((r == 1) * (u / d) - (r == -1)).mean()) if n else math.nan}
+                                 "bracket_r_timeout_0": float(((r == 1) * (u / d) - (r == -1)).mean()) if n else math.nan}
     return out
 
 

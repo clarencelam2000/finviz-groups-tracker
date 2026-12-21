@@ -612,35 +612,35 @@
      "hit": 0.50845,
      "stop": 0.48929,
      "timeout": 0.00226,
-     "exp_r_ex_timeout": 0.01916
+     "bracket_r_timeout_0": 0.01916
     },
     "+2/-1": {
      "n": 68250,
      "hit": 0.34029,
      "stop": 0.6341,
      "timeout": 0.02561,
-     "exp_r_ex_timeout": 0.04649
+     "bracket_r_timeout_0": 0.04649
     },
     "+3/-1": {
      "n": 68250,
      "hit": 0.23086,
      "stop": 0.68961,
      "timeout": 0.07953,
-     "exp_r_ex_timeout": 0.00296
+     "bracket_r_timeout_0": 0.00296
     },
     "+2/-1.5": {
      "n": 68250,
      "hit": 0.41924,
      "stop": 0.51758,
      "timeout": 0.06318,
-     "exp_r_ex_timeout": 0.0414
+     "bracket_r_timeout_0": 0.0414
     },
     "+3/-1.5": {
      "n": 68250,
      "hit": 0.28347,
      "stop": 0.56863,
      "timeout": 0.1479,
-     "exp_r_ex_timeout": -0.00168
+     "bracket_r_timeout_0": -0.00168
     }
    },
    "squat": {
@@ -1384,35 +1384,35 @@
      "hit": 0.50822,
      "stop": 0.48829,
      "timeout": 0.00349,
-     "exp_r_ex_timeout": 0.01993
+     "bracket_r_timeout_0": 0.01993
     },
     "+2/-1": {
      "n": 68250,
      "hit": 0.33543,
      "stop": 0.63294,
      "timeout": 0.03163,
-     "exp_r_ex_timeout": 0.03792
+     "bracket_r_timeout_0": 0.03792
     },
     "+3/-1": {
      "n": 68250,
      "hit": 0.22311,
      "stop": 0.68859,
      "timeout": 0.08831,
-     "exp_r_ex_timeout": -0.01927
+     "bracket_r_timeout_0": -0.01927
     },
     "+2/-1.5": {
      "n": 68250,
      "hit": 0.41109,
      "stop": 0.51616,
      "timeout": 0.07275,
-     "exp_r_ex_timeout": 0.03196
+     "bracket_r_timeout_0": 0.03196
     },
     "+3/-1.5": {
      "n": 68250,
      "hit": 0.27228,
      "stop": 0.56787,
      "timeout": 0.15985,
-     "exp_r_ex_timeout": -0.02331
+     "bracket_r_timeout_0": -0.02331
     }
    },
    "squat": {
@@ -2156,35 +2156,35 @@
      "hit": 0.50966,
      "stop": 0.48643,
      "timeout": 0.00391,
-     "exp_r_ex_timeout": 0.02322
+     "bracket_r_timeout_0": 0.02322
     },
     "+2/-1": {
      "n": 68250,
      "hit": 0.33404,
      "stop": 0.63281,
      "timeout": 0.03316,
-     "exp_r_ex_timeout": 0.03527
+     "bracket_r_timeout_0": 0.03527
     },
     "+3/-1": {
      "n": 68250,
      "hit": 0.22084,
      "stop": 0.68801,
      "timeout": 0.09115,
-     "exp_r_ex_timeout": -0.02551
+     "bracket_r_timeout_0": -0.02551
     },
     "+2/-1.5": {
      "n": 68250,
      "hit": 0.40885,
      "stop": 0.51493,
      "timeout": 0.07622,
-     "exp_r_ex_timeout": 0.0302
+     "bracket_r_timeout_0": 0.0302
     },
     "+3/-1.5": {
      "n": 68250,
      "hit": 0.26913,
      "stop": 0.56574,
      "timeout": 0.16513,
-     "exp_r_ex_timeout": -0.02749
+     "bracket_r_timeout_0": -0.02749
     }
    },
    "squat": {
@@ -2928,35 +2928,35 @@
      "hit": 0.51427,
      "stop": 0.48199,
      "timeout": 0.00374,
-     "exp_r_ex_timeout": 0.03228
+     "bracket_r_timeout_0": 0.03228
     },
     "+2/-1": {
      "n": 68250,
      "hit": 0.33883,
      "stop": 0.63184,
      "timeout": 0.02933,
-     "exp_r_ex_timeout": 0.04582
+     "bracket_r_timeout_0": 0.04582
     },
     "+3/-1": {
      "n": 68250,
      "hit": 0.22577,
      "stop": 0.69026,
      "timeout": 0.08397,
-     "exp_r_ex_timeout": -0.01294
+     "bracket_r_timeout_0": -0.01294
     },
     "+2/-1.5": {
      "n": 68250,
      "hit": 0.41899,
      "stop": 0.51212,
      "timeout": 0.06889,
-     "exp_r_ex_timeout": 0.04653
+     "bracket_r_timeout_0": 0.04653
     },
     "+3/-1.5": {
      "n": 68250,
      "hit": 0.279,
      "stop": 0.56588,
      "timeout": 0.15512,
-     "exp_r_ex_timeout": -0.00787
+     "bracket_r_timeout_0": -0.00787
     }
    },
    "squat": {
@@ -3700,35 +3700,35 @@
      "hit": 0.5209,
      "stop": 0.47643,
      "timeout": 0.00266,
-     "exp_r_ex_timeout": 0.04447
+     "bracket_r_timeout_0": 0.04447
     },
     "+2/-1": {
      "n": 67260,
      "hit": 0.34923,
      "stop": 0.62574,
      "timeout": 0.02504,
-     "exp_r_ex_timeout": 0.07272
+     "bracket_r_timeout_0": 0.07272
     },
     "+3/-1": {
      "n": 67260,
      "hit": 0.23707,
      "stop": 0.68547,
      "timeout": 0.07746,
-     "exp_r_ex_timeout": 0.02572
+     "bracket_r_timeout_0": 0.02572
     },
     "+2/-1.5": {
      "n": 67260,
      "hit": 0.42837,
      "stop": 0.50901,
      "timeout": 0.06262,
-     "exp_r_ex_timeout": 0.06215
+     "bracket_r_timeout_0": 0.06215
     },
     "+3/-1.5": {
      "n": 67260,
      "hit": 0.29045,
      "stop": 0.56285,
      "timeout": 0.1467,
-     "exp_r_ex_timeout": 0.01806
+     "bracket_r_timeout_0": 0.01806
     }
    },
    "squat": {
@@ -4472,35 +4472,35 @@
      "hit": 0.5207,
      "stop": 0.47672,
      "timeout": 0.00259,
-     "exp_r_ex_timeout": 0.04398
+     "bracket_r_timeout_0": 0.04398
     },
     "+2/-1": {
      "n": 526058,
      "hit": 0.34899,
      "stop": 0.6222,
      "timeout": 0.02881,
-     "exp_r_ex_timeout": 0.07579
+     "bracket_r_timeout_0": 0.07579
     },
     "+3/-1": {
      "n": 526058,
      "hit": 0.23486,
      "stop": 0.67805,
      "timeout": 0.08708,
-     "exp_r_ex_timeout": 0.02653
+     "bracket_r_timeout_0": 0.02653
     },
     "+2/-1.5": {
      "n": 526058,
      "hit": 0.42699,
      "stop": 0.50666,
      "timeout": 0.06636,
-     "exp_r_ex_timeout": 0.06265
+     "bracket_r_timeout_0": 0.06265
     },
     "+3/-1.5": {
      "n": 526058,
      "hit": 0.28566,
      "stop": 0.55727,
      "timeout": 0.15707,
-     "exp_r_ex_timeout": 0.01405
+     "bracket_r_timeout_0": 0.01405
     }
    },
    "squat": {
@@ -6536,35 +6536,35 @@
      "hit": 0.51923,
      "stop": 0.47885,
      "timeout": 0.00192,
-     "exp_r_ex_timeout": 0.04038
+     "bracket_r_timeout_0": 0.04038
     },
     "+2/-1": {
      "n": 520,
      "hit": 0.37692,
      "stop": 0.59231,
      "timeout": 0.03077,
-     "exp_r_ex_timeout": 0.16154
+     "bracket_r_timeout_0": 0.16154
     },
     "+3/-1": {
      "n": 520,
      "hit": 0.27115,
      "stop": 0.65385,
      "timeout": 0.075,
-     "exp_r_ex_timeout": 0.15962
+     "bracket_r_timeout_0": 0.15962
     },
     "+2/-1.5": {
      "n": 520,
      "hit": 0.45962,
      "stop": 0.45,
      "timeout": 0.09038,
-     "exp_r_ex_timeout": 0.16282
+     "bracket_r_timeout_0": 0.16282
     },
     "+3/-1.5": {
      "n": 520,
      "hit": 0.32115,
      "stop": 0.51154,
      "timeout": 0.16731,
-     "exp_r_ex_timeout": 0.13077
+     "bracket_r_timeout_0": 0.13077
     }
    },
    "squat": {
@@ -6879,35 +6879,35 @@
      "hit": 0.5119,
      "stop": 0.4881,
      "timeout": 0.0,
-     "exp_r_ex_timeout": 0.02381
+     "bracket_r_timeout_0": 0.02381
     },
     "+2/-1": {
      "n": 252,
      "hit": 0.38095,
      "stop": 0.59127,
      "timeout": 0.02778,
-     "exp_r_ex_timeout": 0.17063
+     "bracket_r_timeout_0": 0.17063
     },
     "+3/-1": {
      "n": 252,
      "hit": 0.27778,
      "stop": 0.64683,
      "timeout": 0.0754,
-     "exp_r_ex_timeout": 0.18651
+     "bracket_r_timeout_0": 0.18651
     },
     "+2/-1.5": {
      "n": 252,
      "hit": 0.46429,
      "stop": 0.44444,
      "timeout": 0.09127,
-     "exp_r_ex_timeout": 0.1746
+     "bracket_r_timeout_0": 0.1746
     },
     "+3/-1.5": {
      "n": 252,
      "hit": 0.33333,
      "stop": 0.50397,
      "timeout": 0.1627,
-     "exp_r_ex_timeout": 0.1627
+     "bracket_r_timeout_0": 0.1627
     }
    },
    "squat": {
@@ -7222,35 +7222,35 @@
      "hit": 0.50877,
      "stop": 0.49123,
      "timeout": 0.0,
-     "exp_r_ex_timeout": 0.01754
+     "bracket_r_timeout_0": 0.01754
     },
     "+2/-1": {
      "n": 228,
      "hit": 0.38158,
      "stop": 0.58772,
      "timeout": 0.0307,
-     "exp_r_ex_timeout": 0.17544
+     "bracket_r_timeout_0": 0.17544
     },
     "+3/-1": {
      "n": 228,
      "hit": 0.27632,
      "stop": 0.64912,
      "timeout": 0.07456,
-     "exp_r_ex_timeout": 0.17982
+     "bracket_r_timeout_0": 0.17982
     },
     "+2/-1.5": {
      "n": 228,
      "hit": 0.46491,
      "stop": 0.45175,
      "timeout": 0.08333,
-     "exp_r_ex_timeout": 0.16813
+     "bracket_r_timeout_0": 0.16813
     },
     "+3/-1.5": {
      "n": 228,
      "hit": 0.33333,
      "stop": 0.51754,
      "timeout": 0.14912,
-     "exp_r_ex_timeout": 0.14912
+     "bracket_r_timeout_0": 0.14912
     }
    },
    "squat": {
@@ -7565,35 +7565,35 @@
      "hit": 0.49606,
      "stop": 0.50394,
      "timeout": 0.0,
-     "exp_r_ex_timeout": -0.00787
+     "bracket_r_timeout_0": -0.00787
     },
     "+2/-1": {
      "n": 127,
      "hit": 0.4252,
      "stop": 0.5748,
      "timeout": 0.0,
-     "exp_r_ex_timeout": 0.27559
+     "bracket_r_timeout_0": 0.27559
     },
     "+3/-1": {
      "n": 127,
      "hit": 0.28346,
      "stop": 0.66142,
      "timeout": 0.05512,
-     "exp_r_ex_timeout": 0.18898
+     "bracket_r_timeout_0": 0.18898
     },
     "+2/-1.5": {
      "n": 127,
      "hit": 0.48819,
      "stop": 0.45669,
      "timeout": 0.05512,
-     "exp_r_ex_timeout": 0.19423
+     "bracket_r_timeout_0": 0.19423
     },
     "+3/-1.5": {
      "n": 127,
      "hit": 0.34646,
      "stop": 0.54331,
      "timeout": 0.11024,
-     "exp_r_ex_timeout": 0.14961
+     "bracket_r_timeout_0": 0.14961
     }
    },
    "squat": {
@@ -7908,35 +7908,35 @@
      "hit": 0.52475,
      "stop": 0.47525,
      "timeout": 0.0,
-     "exp_r_ex_timeout": 0.0495
+     "bracket_r_timeout_0": 0.0495
     },
     "+2/-1": {
      "n": 101,
      "hit": 0.32673,
      "stop": 0.60396,
      "timeout": 0.06931,
-     "exp_r_ex_timeout": 0.0495
+     "bracket_r_timeout_0": 0.0495
     },
     "+3/-1": {
      "n": 101,
      "hit": 0.26733,
      "stop": 0.63366,
      "timeout": 0.09901,
-     "exp_r_ex_timeout": 0.16832
+     "bracket_r_timeout_0": 0.16832
     },
     "+2/-1.5": {
      "n": 101,
      "hit": 0.43564,
      "stop": 0.44554,
      "timeout": 0.11881,
-     "exp_r_ex_timeout": 0.13531
+     "bracket_r_timeout_0": 0.13531
     },
     "+3/-1.5": {
      "n": 101,
      "hit": 0.31683,
      "stop": 0.48515,
      "timeout": 0.19802,
-     "exp_r_ex_timeout": 0.14851
+     "bracket_r_timeout_0": 0.14851
     }
    },
    "squat": {
@@ -8251,35 +8251,35 @@
      "hit": 0.52612,
      "stop": 0.47015,
      "timeout": 0.00373,
-     "exp_r_ex_timeout": 0.05597
+     "bracket_r_timeout_0": 0.05597
     },
     "+2/-1": {
      "n": 268,
      "hit": 0.37313,
      "stop": 0.59328,
      "timeout": 0.03358,
-     "exp_r_ex_timeout": 0.15299
+     "bracket_r_timeout_0": 0.15299
     },
     "+3/-1": {
      "n": 268,
      "hit": 0.26493,
      "stop": 0.66045,
      "timeout": 0.07463,
-     "exp_r_ex_timeout": 0.13433
+     "bracket_r_timeout_0": 0.13433
     },
     "+2/-1.5": {
      "n": 268,
      "hit": 0.45522,
      "stop": 0.45522,
      "timeout": 0.08955,
-     "exp_r_ex_timeout": 0.15174
+     "bracket_r_timeout_0": 0.15174
     },
     "+3/-1.5": {
      "n": 268,
      "hit": 0.3097,
      "stop": 0.51866,
      "timeout": 0.17164,
-     "exp_r_ex_timeout": 0.10075
+     "bracket_r_timeout_0": 0.10075
     }
    },
    "squat": {
@@ -8594,35 +8594,35 @@
      "hit": 0.54167,
      "stop": 0.45833,
      "timeout": 0.0,
-     "exp_r_ex_timeout": 0.08333
+     "bracket_r_timeout_0": 0.08333
     },
     "+2/-1": {
      "n": 24,
      "hit": 0.375,
      "stop": 0.625,
      "timeout": 0.0,
-     "exp_r_ex_timeout": 0.125
+     "bracket_r_timeout_0": 0.125
     },
     "+3/-1": {
      "n": 24,
      "hit": 0.29167,
      "stop": 0.625,
      "timeout": 0.08333,
-     "exp_r_ex_timeout": 0.25
+     "bracket_r_timeout_0": 0.25
     },
     "+2/-1.5": {
      "n": 24,
      "hit": 0.45833,
      "stop": 0.375,
      "timeout": 0.16667,
-     "exp_r_ex_timeout": 0.23611
+     "bracket_r_timeout_0": 0.23611
     },
     "+3/-1.5": {
      "n": 24,
      "hit": 0.33333,
      "stop": 0.375,
      "timeout": 0.29167,
-     "exp_r_ex_timeout": 0.29167
+     "bracket_r_timeout_0": 0.29167
     }
    },
    "squat": {

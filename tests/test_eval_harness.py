@@ -97,3 +97,31 @@ def test_rank_ic_quintiles_and_double_sort():
     g = eh.double_sort(df, "f", "g", lambda d: len(d))
     assert g.shape == (3, 3) and sum(int(x) for x in g.to_numpy().ravel()) == n
     assert eh.monotonic([1, 3, 2]) == "peak Q2" and eh.monotonic([3, 2, 1]) == "down"
+
+
+def test_distribution_ev_notes_match_evlib():
+    # pattern 18 / evlib.ev(): tail shares, big share, halves, years positive, worst year, losing streak
+    r = [12.0, -1, -1, -1, 6, -1] * 10 + [-1, -1, -1, 2] * 10
+    years = [2018] * 60 + [2023] * 40
+    dates = list(range(100))
+    d = eh.distribution(r, years=years, dates=dates)
+    assert math.isclose(d["share_5r"], 20 / 100) and math.isclose(d["share_10r"], 10 / 100)
+    assert math.isclose(d["big_share"], (120 + 60) / (120 + 60 + 20))
+    assert math.isclose(d["h1"], 14 / 6) and math.isclose(d["h2"], -1 / 4)
+    assert d["years_pos"] == "1/2" and math.isclose(d["worst_year"], -0.25) and d["worst_year_at"] == 2023
+    assert d["streak"] == 4   # the first part ends on −1, then −1, −1, −1
+
+
+def test_distribution_halves_need_30_trades_and_streak_uses_dates():
+    d = eh.distribution([1.0] * 10 + [-1.0] * 40, years=[2019] * 10 + [2024] * 40)
+    assert math.isnan(d["h1"]) and d["h2"] == -1.0
+    d = eh.distribution([-1.0, 5.0, -1.0, -1.0], dates=[3, 0, 1, 2])   # in date order: 5, -1, -1, -1
+    assert d["streak"] == 3
+    assert "share_5r" not in eh.distribution([0.01, -0.02], tail_r=())
+
+
+def test_bracket_key_name():
+    H = np.array([[12.5, 13]], float)
+    L = np.array([[9.8, 9.9]], float)
+    races = eh.barrier_races(H, L, [10], [1], races=((2, 1),))
+    assert races["+2/-1"]["bracket_r_timeout_0"] == 2.0

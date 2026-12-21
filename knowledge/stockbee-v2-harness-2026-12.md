@@ -32,7 +32,7 @@ Ledger rows 127–131 (source [k]). Run by the main thread loop; no subagents.
    ran to 25R, 43R and 99R.
 4. **Stockbee's ranking alone, at fixed horizons, is about zero against SPY** in the $100M+ universe: top 30
    by C/AVGC_10/20/40 made −0.01% / +0.02% / +0.06% over 10 sessions (C/AVGC_120 +0.30%). Top 30 by our RS
-   rating made **+0.74%** (Newey–West t 2.0), and a 10-day-hold portfolio of it compounded +24.5% a year vs
+   rating made **+0.74%**, and a 10-day-hold portfolio of it compounded +24.5% a year vs
    QQQ's +17.8% (with a deeper fall, −46% vs −36%). Same order as the earlier study (RS beat every Stockbee key).
 5. **None of the v2's 16 OHLCV features predicts 10-day returns inside the momentum cohort** (top 50 by
    C/AVGC_20). The largest rank IC was −0.015 (ma20) and the largest positive +0.013 (the v2's "meaningful"
@@ -85,6 +85,11 @@ Mostly, in PR #616 (`knowledge/rested-leg-robustness-2026-12.md`, `rested-leg-fe
   halves) is used to sort features, not to veto anything (see the harness doc § 5).
 
 ## A. Stockbee's lists and Top RS through the full harness
+
+**These are buy-at-close reads** (every name on the list, bought at the close, held h sessions). Working
+agreement rule 10 tests a list through entries; § F is the main read, and the earlier study
+(`stockbee-momentum-rank-2026-12.md`, ledger rows 97+) has these lists through entries in R. This section is
+the v2's extra view.
 
 Top 30 a day, $100M+ universe, close + 10 bps. 10-day numbers unless named.
 
@@ -245,10 +250,11 @@ outcomes doc). A target would cut it off.
 ## Rerun
 
 ```
-tar -xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp          # -> /tmp/bars10y
-python3 scripts/analyze_rested_leg_features.py --bars-cache /tmp/bars10y ...   # rl_trades.pkl, see the robustness doc § Rerun
+tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp          # -> /tmp/bars10y; no fetching
+python3 scripts/analyze_rested_leg_features.py --bars-cache /tmp/bars10y --out knowledge/rested_leg > knowledge/rested_leg/rl_out.txt      # the longest step; writes rl_trades.pkl
 python3 scripts/analyze_stockbee_v2.py --bars-cache /tmp/bars10y --label knowledge/rested_leg/rl_trades.pkl \
     --json knowledge/stockbee_v2/v2_results.json > knowledge/stockbee_v2/v2_out.txt
 ```
 
-About 6 minutes on 4 cores. Check figure: § F row 126 reads n 228, +6.47R (study fill), +6.76R (C + 10 bps).
+To skip the rebuild, use `stockbee/momrank/rl_trades.pkl` in the project files folder (the pickle is not
+committed). The study step takes about 6 minutes on 4 cores. Check figure: § F row 126 reads n 228, +6.47R (study fill), +6.76R (C + 10 bps).

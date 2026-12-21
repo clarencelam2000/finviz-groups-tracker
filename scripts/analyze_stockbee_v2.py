@@ -244,7 +244,7 @@ def section_a(G: dict, out: list[str], res: dict, start: int) -> None:
             f"d{d}: +{v['mfe_atr']:.2f}/{v['mae_atr']:.2f} E {v['e_ratio']:.2f}" for d, v in exc["by_day"].items()))
         out.append(f"  time to MFE (20d window) median {exc['time_to_mfe']['median']:.0f}, to MAE {exc['time_to_mae']['median']:.0f}")
         out.append("  ATR races (20 sessions): " + "  ".join(
-            f"{k}: hit {v['hit'] * 100:.0f}% stop {v['stop'] * 100:.0f}% timeout {v['timeout'] * 100:.0f}% (bracket {v['exp_r_ex_timeout']:+.2f}R)" for k, v in races.items()))
+            f"{k}: hit {v['hit'] * 100:.0f}% stop {v['stop'] * 100:.0f}% timeout {v['timeout'] * 100:.0f}% (bracket R, timeout 0R: {v['bracket_r_timeout_0']:+.2f}R)" for k, v in races.items()))
         out.append(f"  squat: below entry-day low within 3d {sq['below_low_3d'] * 100:.0f}%, within 5d {sq['below_low_5d'] * 100:.0f}%; green day+1 {sq['green_d1'] * 100:.0f}%")
         fr10 = fwd_ret(C, rows, cols, 10)
         R["risk10"] = eh.risk_ratios(fr10)

@@ -204,12 +204,11 @@ A tested setup also gets its row in the setup ledger. A study missing any of the
 ### 14. Record the standard metrics harness (2026-12-20)
 
 The owner: *"the eval metrics harness metrics and info must be added into and committed and saved into our
-codebase so we apply and use these in future as well"*. Every setup, list or feature study records the five
-pillars in **`knowledge/eval-metrics-harness.md`** (payoff shape, MFE / MAE and E-ratio, ATR races and squat
-rate, excess / beta-adjusted / Sortino / drawdown, signal counts and concentration) with
-`scripts/eval_harness.py`, plus the three entry cuts (close + 10 bps, next open, buy-stop). Feature tests
-show all five quintile buckets, rank IC with IC_IR and a Newey–West t. That file's § 5 says how its
-t-stat bar sits with rules 4 and 9: shown, not a veto, until the owner decides otherwise.
+codebase so we apply and use these in future as well"*. Each study records what
+**`knowledge/eval-metrics-harness.md` § 4** lists for its type (stock setup, stock list, feature, group or
+theme list), with `scripts/eval_harness.py`. Managed R with the EV notes still decides (rules 7, 8, 10, 11);
+the path pillars describe a setup and never rank one whose edge comes from long holds. A Newey–West t is
+shown, never a headline or a veto (rule 4), until the owner decides otherwise.
 
 ### Where findings go: the setup ledger
 

@@ -1,8 +1,13 @@
 # Evaluation metrics harness: what every study records (2026-12-20)
 
-**Read this with `knowledge/alpha-study-working-agreement.md` before any setup, list, scan or feature
-study.** It is the standard set of measurements. The working agreement still decides how results are read
-and reported. Where the two differ, § 5 says which wins and why.
+**Read this with `knowledge/alpha-study-working-agreement.md` and `knowledge/owner-question-patterns.md`
+before any setup, list, scan or feature study.** It is the standard set of measurements. The working
+agreement still decides how results are read and reported. Where the two differ, § 5 says which wins.
+
+**The decision rule:** managed R with the EV notes decides (working agreement rules 7, 8, 10, 11; pattern 18).
+Lists are tested through entries (rule 10). Everything else in this file describes the path, the market
+and the running costs. Pillars 2–3 (MFE / MAE, ATR races) never rank setups whose edge comes from long holds:
+the rested leg's winners held a median 52 sessions, past any 20-session window.
 
 **Code:** `scripts/eval_harness.py` (pure functions, tests in `tests/test_eval_harness.py`).
 **Worked example:** `scripts/analyze_stockbee_v2.py` runs every pillar on the Stockbee lists, a feature
@@ -27,9 +32,11 @@ owner ruling, § 5 says how the two fit.
 
 1. **Measure the plain baseline first.** Run the simplest form of the signal (the list, or every trigger
    with no extra filter) as the control before adding anything. Our studies already do this; keep doing it.
-2. **Add or remove one feature at a time** while everything else stays fixed. Don't stack five new rules
-   and try to say afterwards which one helped. (The rested-leg hill climbs showed why: a stacked rule fitted
-   noise, −0.23R walk-forward.)
+2. **Test each feature alone first, then stack the survivors** (owner-question pattern 17): winners vs
+   losers, bin each feature and check the shape, stack the ones that survive into a points score, drop each
+   once (leave-one-out), check by year. What not to do is add five new rules at once and guess afterwards
+   which one helped (a machine-searched stack fitted noise in the rested-leg study, −0.23R walk-forward).
+   Bucket overlap is a signal, not contamination (rule 2).
 3. **Prefer scores and sort orders to stacks of hard cut-offs.** Keep the universe and liquidity as the only
    hard gates where you can; test features as ranks or within-day percentiles so a good setup isn't dropped
    for missing one arbitrary line. When a hard rule wins anyway (the rested-leg label did; its cohort-
@@ -38,8 +45,8 @@ owner ruling, § 5 says how the two fit.
    feels and what sizing it needs, never as a reason to reject a low-win-rate setup. Same as working
    agreement rule 7.
 5. **Test the fill you actually use.** The handoff assumes entries at 3:55 PM ET or in the closing auction,
-   which makes C[t] plus 5–15 bps a valid main fill (the owner hasn't said how he fills; our ledger's study
-   fill, the close plus 0.02 ATR, is close to it). Run the next open O[t+1] and an intraday buy-stop
+   which makes C[t] plus 5–15 bps a valid main fill (the owner hasn't said how they fill; our ledger's
+   study fill, the close plus 0.02 ATR, is close to it). Run the next open O[t+1] and an intraday buy-stop
    max(O[t+1], trigger) as extra cuts, not replacements.
 
 ## 2. The five pillars (record per horizon)
@@ -47,10 +54,20 @@ owner ruling, § 5 says how the two fit.
 Horizons: **5, 10 and 20 sessions** always; **1 and 3** for follow-through; **40 and 60** for position
 trades. For a managed trade (stop + trailing exit), also record the same pillars over the actual hold.
 
-### Pillar 1: return distribution and payoff shape — `distribution(r)`
+### Pillar 1: the EV notes plus the distribution — `distribution(r, years=, dates=, tail_r=(5, 10))`
+
+Pillar 1 **is** the repo's EV notes (pattern 18, `knowledge/picks-sources/evlib.py` `ev()`) with the
+harness's percentiles added. `distribution()` is the one `ev()` for new studies; the older copies stay as
+they are. Pass `years=` and `dates=` for every trade set, so the halves, years and streak come with it.
 
 | Metric | Definition |
 |---|---|
+| n, R per trade, win %, average win, average loss, payoff | as `ev()` |
+| 5R+ and 10R+ share (`share_5r`, `share_10r`) | share of trades at or above each (rule 7: the tail is the point) |
+| Share of profit from 5R+ (`big_share`) | R from 5R+ trades ÷ R from all winners |
+| Halves (`h1`, `h2`) | mean of 2017–21 and 2022–26, NaN under 30 trades (as `ev()`) |
+| Years positive, worst year (`years_pos`, `worst_year`) | years with a positive mean, and the lowest yearly mean |
+| Longest losing streak (`streak`) | longest run of trades ≤ 0 in entry order |
 | Mean and median | arithmetic mean and p50 (the gap between them shows the skew) |
 | Percentiles | p10, p25, p50, p75, p90, p95 |
 | Max gain, max loss | single best and worst result |
@@ -80,7 +97,7 @@ ATR is the simple 14-session mean true range read at entry (`analyze_radar_tails
 |---|---|
 | Symmetric race | share reaching +1 ATR before −1 ATR, and share hitting neither (timeout) |
 | Uneven races | +2/−1, +3/−1, +2/−1.5, +3/−1.5 ATR |
-| Bracket R | R of a fixed stop / target with no timeout credit |
+| Bracket R (`bracket_r_timeout_0`) | R of a fixed stop / target, a timeout counted as 0R; windows that run past the data are left out |
 | Squat rate | share closing below the entry day's low within 3 and 5 sessions; share green on day +1 |
 
 Our choices: the window is 20 sessions; a bar that touches both barriers counts as the stop (a daily bar
@@ -121,19 +138,27 @@ can't show which came first).
    which inflates a plain t by about √H. Use lag ≥ H − 1 (9 for 10-day, 19 for 20-day). This is for the daily
    series of a list's or a feature's forward return. It is not a reason to drop or merge trades (working
    agreement rule 6 stands).
-5. **Halves and market regimes**: the repo's halves (2017–21 / 2022–26) and the tape (QQQ above / below its
-   200-day, or bull / chop / bear) for every headline number.
+   Newey–West replaces the older fix for overlapping windows (the 2026-12-06 rank-new-high study took the
+   mean of 10 non-overlapping subsample t-stats) for new work.
+5. **More cuts than halves**: the halves (2017–21 / 2022–26) and the tape (QQQ above / below its 200-day, or
+   bull / chop / bear) for every headline number, then `scripts/robustness_cuts.py` for the main result:
+   odd / even years, leave one year out, 6-month blocks, month bootstrap, random month halves, drop the top
+   1 / 3 / 5 stocks. The owner asked for more than halves on 2026-12-20.
+6. **Winners vs losers and stacking** (pattern 17): `knowledge/picks-sources/feat*.py`, `mono.py`, `combo.py`.
+7. **Facts after entry** (day 1, day 2 close, "did the next session clear the trigger high"):
+   `scripts/analyze_r_in_trade.py` is the existing tool. Such a fact is fair for a decision taken at or after
+   that close, and is tested as a management rule in R (the rested-leg "next session" result is one).
 
-## 4. What a study reports
+## 4. What a study records, by study type
 
-Every setup or list study, on top of working agreement rules 8, 11 and 13:
-- Pillar 1 on its main result, in R for a managed trade and in % excess at fixed horizons.
-- Pillar 2's E-ratio by day and time to MFE / MAE (they show where the edge lives).
-- Pillar 3's +1/−1 and +2/−1 races and the squat rate.
-- Pillar 4: excess vs SPY and QQQ, beta-adjusted alpha, Sortino, and the drawdown / Ulcer of the summed-R curve.
-- Pillar 5: signals a month, zero-signal share, largest industry share, most positions open at once.
-- The entry cuts: C[t] + 10 bps, next open, buy-stop.
-- For a feature: the five buckets, rank IC with IC_IR and Newey–West t, both halves.
+On top of working agreement rules 8, 10, 11 and 13. Pillar 1 is always the EV notes (§ 2).
+
+| Study type | Main read | Also record | Leave out |
+|---|---|---|---|
+| Stock setup in R (an entry, stop and exit) | Pillar 1 in R over the managed trade | Pillar 2 E-ratio by day and time to MFE / MAE; pillar 3 squat rate and +2/−1 race; pillar 4 excess vs SPY / QQQ over the hold, beta-adjusted alpha, Sortino, summed-R drawdown / Ulcer; pillar 5 trades a month, zero-signal share, largest industry share, most open at once; entry cuts (close + 10 bps, next open, buy-stop); `robustness_cuts.py` | — |
+| Stock list (where to look) | The list **through entries** in managed R, pillar 1 (rule 10) | A fixed-horizon excess read of the list (buy every name at the close, hold h sessions) as an extra view; pillars 4–5 on it | Never the fixed-horizon read as the main one |
+| Feature (inside a list or setup) | Pillar 1 by bucket on the setup's managed R; winners vs losers and stacking (pattern 17) | § 3 quintiles, rank IC, IC_IR and Newey–West t on fixed horizons, both halves | The t as a headline (rule 4) |
+| Group or theme list (`analyze_signals.py` and kin) | Its existing harness (excess vs the average group, per date) and, for entries, managed R | Pillar 1 fields that apply, halves, tape, pillar 5 counts | Pillars 2–3: they need a stock's high, low and ATR |
 
 ## 5. How this sits with the owner's earlier rulings
 
@@ -143,9 +168,10 @@ take any ruling back. Until the owner says otherwise, studies apply both like th
 | Harness says | Earlier ruling | How studies apply it |
 |---|---|---|
 | Newey–West t ≥ 2.0 is the minimum bar; 2.5–3.0 out of sample before live risk | Rule 4: no publication vocabulary, no p-values as the headline. Rule 9: a check is not a veto. | Compute and show the t and the IC in one line per feature. They rank features and flag ones that are likely noise. They don't veto a setup, and they're never the headline. |
-| Fixed-horizon forward returns (5 / 10 / 20d) | Rule 8: a trader's entry is tested as a managed trade in R | Both. Fixed horizons for lists and features (pp view); managed R stays the main read for anything that enters a trade. |
+| Fixed-horizon forward returns (5 / 10 / 20d) | Rule 8: a trader's entry is tested as a managed trade in R. Rule 10: a list is tested through entries, never as "buy every name at the close" | Lists are tested through entries in managed R. A fixed-horizon excess read of a list is an extra view, never the main read. Features get fixed horizons for § 3, beside their bucket results in managed R. |
 | Keep an untouched out-of-sample period | Rule 9: tune openly; halves are a check | Tune openly, then show the halves and a walk-forward pick where one is cheap (the rested-leg dry-up cut-off). |
-| Score and sort, no boolean stacks | Studies found hard labels that work (rested leg) | Test both. Keep what wins and say which. |
+| Score and sort, no boolean stacks | Studies found hard labels that work (rested leg); rule 2 and pattern 17(c) stack features that survive | Test each feature alone, then stack the survivors. Keep what wins and say which. |
+| Long-tail payoffs (principle 4) | Rule 7: never penalise the tail; pattern 18: EV notes on every row | Agree. Pillar 1 carries the tail fields. |
 
 Whether a Newey–West t ≥ 2 should become a gate is the owner's call; it would reverse rule 4 for features.
 The change would be: in `analyze_stockbee_v2.section_b`, a feature that misses |t| ≥ 2 on the 10-day IC is
