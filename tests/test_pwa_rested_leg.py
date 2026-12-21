@@ -135,7 +135,8 @@ def test_review_fixes_ticker_mapping_and_leg_order():
 
 def test_v2_entry_facts():
     # STOCKBEE-V2 (ledger rows 130-131): measured on quiet rests with QQQ above its 200-day only
-    assert "buy-stop over the trigger day's high" in _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON)
+    forming = _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON)
+    assert "buy-stop over the trigger day's high" in forming and "about 30% less R a trade (+4.6R vs +6.5R)" in forming
     trig = _js("restedCardHtml", "HYMC", waves=WAVES, ms=ON)
     assert "almost all of the gains" in trig and "Selling those early still tested worse" in trig
     # not on heavy volume (a buy-stop did better there), QQQ below its 200-day, or market unknown

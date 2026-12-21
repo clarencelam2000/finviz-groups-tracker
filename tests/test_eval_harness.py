@@ -109,6 +109,8 @@ def test_distribution_ev_notes_match_evlib():
     assert math.isclose(d["big_share"], (120 + 60) / (120 + 60 + 20))
     assert math.isclose(d["h1"], 14 / 6) and math.isclose(d["h2"], -1 / 4)
     assert d["years_pos"] == "1/2" and math.isclose(d["worst_year"], -0.25) and d["worst_year_at"] == 2023
+    assert math.isclose(d["by_year"][2018], 14 / 6) and math.isclose(d["by_year"][2023], -0.25)
+    assert "profit_factor" in d and "tail_ratio" in d and "payoff" in d   # a strict superset of evlib.ev()
     assert d["streak"] == 4   # the first part ends on −1, then −1, −1, −1
 
 

@@ -151,7 +151,9 @@ can't show which came first).
 
 ## 4. What a study records, by study type
 
-On top of working agreement rules 8, 10, 11 and 13. Pillar 1 is always the EV notes (§ 2).
+On top of working agreement rules 6, 7, 8, 10, 11 and 13. Pillar 1 is always the EV notes (§ 2): call
+`distribution(r, years=..., dates=...)` whenever the trade set has years and entry dates, so the halves,
+years positive, worst year and the losing streak in entry order are never silently skipped.
 
 | Study type | Main read | Also record | Leave out |
 |---|---|---|---|
@@ -171,7 +173,8 @@ take any ruling back. Until the owner says otherwise, studies apply both like th
 | Fixed-horizon forward returns (5 / 10 / 20d) | Rule 8: a trader's entry is tested as a managed trade in R. Rule 10: a list is tested through entries, never as "buy every name at the close" | Lists are tested through entries in managed R. A fixed-horizon excess read of a list is an extra view, never the main read. Features get fixed horizons for § 3, beside their bucket results in managed R. |
 | Keep an untouched out-of-sample period | Rule 9: tune openly; halves are a check | Tune openly, then show the halves and a walk-forward pick where one is cheap (the rested-leg dry-up cut-off). |
 | Score and sort, no boolean stacks | Studies found hard labels that work (rested leg); rule 2 and pattern 17(c) stack features that survive | Test each feature alone, then stack the survivors. Keep what wins and say which. |
-| Long-tail payoffs (principle 4) | Rule 7: never penalise the tail; pattern 18: EV notes on every row | Agree. Pillar 1 carries the tail fields. |
+| Long-tail payoffs (principle 4) | Rule 7: never penalise the tail; pattern 18: EV notes on every row | Agree. Pillar 1 carries the tail fields; nothing is capped, trimmed or winsorised. |
+| Overlap-adjusted t for H-day returns | Rule 6: every valid trigger is its own trade; never dedupe or merge overlapping trades | Newey–West corrects the t of a daily series only. Trade sets stay as they are. |
 
 Whether a Newey–West t ≥ 2 should become a gate is the owner's call; it would reverse rule 4 for features.
 The change would be: in `analyze_stockbee_v2.section_b`, a feature that misses |t| ≥ 2 on the 10-day IC is

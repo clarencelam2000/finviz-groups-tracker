@@ -215,6 +215,12 @@ Entry cuts (R per trade, trades):
 | Row 126 | +6.47 (228) | +6.76 (228) | +6.59 (206) | +4.60 (129) |
 | Row 126, $100M+ | +6.91 (127) | +7.23 (127) | +7.63 (110) | +4.85 (75) |
 
+**The same trades, two entries.** On the 129 row-126 trades where the next session broke the trigger day's
+high, buying the trigger close made **+11.0R** a trade; the buy-stop over that high made **+4.60R** on the
+same trades. The buy-stop pays up and keeps the same stop at the trigger day's low, so each trade carries
+more risk for the same move. The card's "about 30% less R" compares the buy-stop with every trade bought at
+the close (+4.60R vs +6.47R), the choice a trader faces before knowing the next day.
+
 The day after the trigger (row 126): next session above the trigger day's high **+11.01R (129)**; not above
 it **+0.57R (99, 6% won)**. Selling the second group at the next close: −0.71R each, setup +5.92R vs +6.47R.
 Same pattern for rows 111 and 122 and both universes (`v2_out.txt` § F).

@@ -48,7 +48,9 @@ def distribution(r, years=None, dates=None, tail_r=(5, 10), half_split: int = HA
     share of the winners' R that came from trades at or above the lowest one (`big_share`, evlib's "big").
     Pass tail_r=() for % returns.
     years: per-trade year → halves (`h1` ≤ half_split − 1, `h2` from half_split; NaN under min_half trades,
-    as evlib), `years_pos` ("k/n" years with a positive mean), `worst_year` (lowest yearly mean).
+    as evlib; the gap-zones copy used 20, pass min_half=20 to match it), `years_pos` ("k/n" years with a
+    positive mean), `worst_year` (lowest yearly mean) and `by_year` (each year's mean).
+    Not covered: evlib's per-trade weights (`w=`), used by its weighted EV runs; keep evlib for those.
     dates: entry order for `streak` (longest run of trades ≤ 0); without it, the order given."""
     r = np.asarray(r, float)
     ok = np.isfinite(r)
@@ -85,6 +87,7 @@ def distribution(r, years=None, dates=None, tail_r=(5, 10), half_split: int = HA
         half = lambda m: float(r[m].mean()) if m.sum() >= min_half else math.nan  # noqa: E731
         ys = pd.Series(r).groupby(y).mean()
         out.update({"h1": half(h1), "h2": half(~h1), "years_pos": f"{int((ys > 0).sum())}/{len(ys)}",
+                    "by_year": {(k.item() if hasattr(k, "item") else k): float(v) for k, v in ys.items()},
                     "worst_year": float(ys.min()), "worst_year_at": ys.idxmin().item() if hasattr(ys.idxmin(), "item") else ys.idxmin()})
     order = np.argsort(dt, kind="stable") if dt is not None else np.arange(n)
     run = best = 0

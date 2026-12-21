@@ -271,6 +271,7 @@ def line(lab: str, d: pd.DataFrame, col: str = "r_s50") -> str:
     return tri.line(lab, d, col)
 
 
+# Legacy: use scripts/eval_harness.py:distribution() for new studies
 def ev(d: pd.DataFrame, col: str = "r_s50") -> dict:
     return amr.ev(d[col].to_numpy(float), d["year"].to_numpy())
 
