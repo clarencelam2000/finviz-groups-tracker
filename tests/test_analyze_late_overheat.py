@@ -70,4 +70,24 @@ def test_path_facts_recomputes_r_and_mae():
     assert np.isclose(row["entry"], ent)
     assert np.isclose(row["risk"], ent - bars["low"].iloc[j])
     assert row["mae_r_sma50"] <= 0 and row["mfe_r_sma50"] >= 0
-    assert np.isfinite(row["rr_ema21"]) and np.isfinite(row["rr_sma50"])
+    # R matches exit_trade's own exit, computed the way the list builders do
+    from analyze_radar_stages import exit_trade, next_below
+    c_ = bars["close"].to_numpy(float)
+    s50 = pd.Series(c_).rolling(50, min_periods=50).mean().to_numpy()
+    px, _ = exit_trade(j, c_[j], bars["low"].iloc[j], bars["open"].to_numpy(float), bars["low"].to_numpy(float), c_,
+                       next_below(c_, s50), max_hold=120)
+    assert np.isclose(row["rr_sma50"], (px - SLIPPAGE_ATR * a - ent) / row["risk"])
+
+
+def test_path_facts_stopped_trade_mae_is_the_fill():
+    """A stop fill ends the trade: MAE is the fill, not the stop bar's lower low."""
+    cal = pd.Index([f"2020-02-{d:02d}" for d in range(1, 29)])
+    c = np.r_[np.linspace(10, 12, 20), [12.0, 12.1, 9.0, 9.0, 9.0, 9.0, 9.0, 9.0]]
+    bars = pd.DataFrame({"open": c, "high": c + 0.2, "low": c - 0.2, "close": c}, index=cal)
+    bars.iloc[22, bars.columns.get_loc("low")] = 7.0     # the stop bar trades far below the stop
+    bars.iloc[22, bars.columns.get_loc("open")] = 12.0   # open above the stop: filled at the stop
+    T = pd.DataFrame({"date": [cal[20]], "sym": ["X"], "setup": ["uar_pdl"], "r_ema21": [np.nan], "r_sma50": [np.nan]})
+    row = alo.path_facts(T, {"X": bars}, cal, max_hold=120).iloc[0]
+    stop = bars["low"].iloc[20]
+    assert row["held_sma50"] == 2                          # stopped on bar 22
+    assert np.isclose(row["mae_r_sma50"], (stop - row["entry"]) / row["risk"])

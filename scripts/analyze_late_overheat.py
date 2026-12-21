@@ -170,7 +170,12 @@ def path_facts(T: pd.DataFrame, bars: dict[str, pd.DataFrame], calendar: pd.Inde
                                    nbs[ex], max_hold=max_hold, check_entry_day=(t.setup == "pdh"))
                 row[f"rr_{ex}"] = (px - SLIPPAGE_ATR * aa - ent) / risk if np.isfinite(px) else np.nan
                 if np.isfinite(px):
-                    seg = lo[j + 1:k + 1]
+                    # MAE while in the trade: lows after the entry bar up to the exit. A stop fill on bar k
+                    # ends the trade at px, so that bar's low (at or below the stop) is not counted; px is.
+                    # The entry bar is not counted (harness pillar 2); for pdh its low after the intraday
+                    # entry is unknown in order, and a stop that bar already shows as px.
+                    stopped = k > j and lo[k] <= st
+                    seg = lo[j + 1:k] if stopped else lo[j + 1:k + 1]
                     worst = min(np.nanmin(seg) if len(seg) and np.isfinite(seg).any() else px, px)
                     best = np.nanmax(h[j + 1:k + 1]) if k > j and np.isfinite(h[j + 1:k + 1]).any() else px
                     row[f"mae_r_{ex}"] = min(0.0, (worst - ent) / risk)
@@ -258,6 +263,29 @@ def rows_for(T: pd.DataFrame, P: pd.DataFrame, conds, list_name: str, span_month
     return rows
 
 
+def by_year_rows(T: pd.DataFrame, P: pd.DataFrame, list_name: str) -> list:
+    """Per year: the rule's n and R next to the list's R that year, and the rule's R without its best trade."""
+    out = []
+    for setup in agm.SETUPS:
+        for ex in agm.EXITS:
+            d = T[(T.setup == setup) & T[ex].notna()]
+            base = d.groupby("year")[ex].mean()
+            for cname in HEADLINES:
+                m = P.loc[d.index, cname].to_numpy(bool)
+                g = d[m]
+                if g.empty:
+                    continue
+                r = g[ex].to_numpy(float)
+                top = g.loc[g[ex].idxmax()]
+                yrs = {int(y): {"n": int(len(x)), "rule": float(x.mean()), "list": float(base.get(y, np.nan))}
+                       for y, x in g.groupby("year")[ex]}
+                out.append({"list": list_name, "setup": setup, "exit": ex, "cond": cname, "years": yrs,
+                            "below_list": sum(v["rule"] < v["list"] for v in yrs.values()), "n_years": len(yrs),
+                            "best": {"sym": top["sym"], "date": top["date"], "r": float(top[ex])},
+                            "mean_without_best": float((r.sum() - r.max()) / (len(r) - 1)) if len(r) > 1 else np.nan})
+    return out
+
+
 def robust_rows(T: pd.DataFrame, P: pd.DataFrame, list_name: str) -> list:
     out = []
     for setup in agm.SETUPS:
@@ -286,16 +314,16 @@ def fmt_row(row) -> str:
     w20 = row.get("window20", {}).get(20, {})
     dd = row.get("dd", {})
     pm = row.get("per_month", {})
-    extra = (f"{f(mae.get('median_r'))} | {f(w20.get('e_ratio'), sign=False)} | {f(dd.get('max_dd'), 1)} | "
-             f"{f(pm.get('per_active_month'), 1, sign=False)}") if mae else " | | | "
+    extra = (f"{f(mae.get('mean_atr'))} | {f(w20.get('e_ratio'), sign=False)} | {f(dd.get('max_dd'), 1)} | "
+             f"{f(pm.get('per_active_month'), 1, sign=False)} / {f(pm.get('per_span_month'), 1, sign=False)}") if mae else " | | | "
     return (f"| {row['cond']} | {on['n']:,} | {f(on['mean'])} | {f(on['per_date'])} | {on['win'] * 100:.0f}% | "
             f"{f(on['avg_win'])} / {f(on['avg_loss'])} | {on['share_10r'] * 100:.1f}% | {f(on['h1'])} / {f(on['h2'])} | "
             f"{on['years_pos']} | {f(on['worst_year'])} ({on['worst_year_at']}) | {on['streak']} | {rest} | {extra} |")
 
 
 HDR = ("| condition (prior close) | n | R/trade | per-date R | win | avg win / loss | 10R+ | 2017-21 / 2022-26 | "
-       "years + | worst year | losing run | rest R (n) | MAE median (R) | E-ratio 20d | summed-R max DD | "
-       "trades / active month |\n|" + "---|" * 16)
+       "years + | worst year | losing run | rest R (n) | MAE mean (ATR) | E-ratio 20d | summed-R max DD | "
+       "trades a month (active / span) |\n|" + "---|" * 16)
 
 
 def _clean(o):
@@ -345,7 +373,7 @@ def main(argv=None) -> int:
     lists["index_top20_2005"] = (Ti, ibars, ical)
 
     res["recompute_check"] = {}
-    all_rows, all_robust = [], []
+    all_rows, all_robust, all_years = [], [], []
     for ln, (t, bars, cal) in lists.items():
         t = t.copy()
         t["year"] = pd.Series(t["date"]).str[:4].astype(int)
@@ -356,21 +384,23 @@ def main(argv=None) -> int:
                                                      "max_abs": float(diff.max())}
             if bad > 0.001:
                 raise SystemExit(f"recomputed R differs on {bad:.2%} of {ln} {ex} trades")
-        P = agm.prior_values(D, t["date"])
+        P = agm.prior_values(D, t["date"]).fillna(False).astype(bool)
         P.index = t.index
         H, L = window_hl(t, bars, cal)
         span = pd.Period(t["date"].max(), "M") - pd.Period(t["date"].min(), "M")
         all_rows += rows_for(t, P, conds, ln, int(span.n) + 1, H, L)
         all_robust += robust_rows(t, P, ln)
+        all_years += by_year_rows(t, P, ln)
         print(f"{ln}: {len(t):,} trades", flush=True)
     res["rows"] = all_rows
+    res["by_year"] = all_years
     res["robust"] = [{k: v for k, v in r.items() if k != "line"} | {"line": r["line"]} for r in all_robust]
-    (args.out / "late_overheat.json").write_text(json.dumps(_clean(res), indent=1))
+    (args.out / "late_overheat.json").write_text(json.dumps(_clean(res), separators=(",", ":")))
 
     md = ["# Late overheat on the app's list (BREADTH-LATE-OVERHEAT-CHECK)", "",
           "Generated by `scripts/analyze_late_overheat.py`. Condition read at the prior session's close. "
           "2017-21 / 2022-26 = halves (radar and index_top20_2017; index_top20_2005 splits 2005-21 / 2022-26). "
-          "MAE median = worst low after the entry bar during the managed hold, in R. E-ratio 20d = mean MFE / mean "
+          "MAE mean = worst low after the entry bar while in the trade (a stop fill counts as the fill), in ATR; its median in R is -1.0 for nearly every row because losers stop at about -1R. E-ratio 20d = mean MFE / mean "
           "|MAE| in ATR over the 20 sessions after entry. Summed-R max DD = deepest fall of the running sum of R "
           "in entry order. Trades / active month = trades / months with at least one such trade.", "",
           "## Session overlap since 2017 (late overheat vs each twin)", "", "```",
@@ -383,6 +413,13 @@ def main(argv=None) -> int:
                 md += [f"## {ln}: {setup}, exit {ex}", "", HDR]
                 md += [fmt_row(r) for r in all_rows if r["list"] == ln and r["setup"] == setup and r["exit"] == ex]
                 md.append("")
+    md += ["## By year (rule R and n vs the list's R that year; best trade; rule R without it)", ""]
+    for y in all_years:
+        yy = "; ".join(f"{k} {v['rule']:+.2f} ({v['n']}) vs {v['list']:+.2f}" for k, v in sorted(y["years"].items()))
+        md.append(f"- {y['list']} {y['setup']} {y['exit']} {y['cond']}: below the list in {y['below_list']}/{y['n_years']} "
+                  f"years; best {y['best']['sym']} {y['best']['date']} {y['best']['r']:+.1f}R, without it "
+                  f"{y['mean_without_best']:+.3f}R. {yy}")
+    md.append("")
     md += ["## Robustness (robustness_cuts.suite; base = all trades of the list, setup and exit)", "", "```"]
     md += [r["line"] for r in all_robust]
     md += ["```", "", "## Recompute check (R rebuilt from bars vs the list builder's R)", "", "```",

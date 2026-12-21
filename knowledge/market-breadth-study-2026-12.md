@@ -13,18 +13,19 @@ Study ID `BREADTH-STUDY`; app feature `MARKET-BREADTH`. Code: `scripts/market_br
 
 ## Headline
 
-1. **Late overheat (a breadth reading) hurt index-member entries, not the list the app picks from; a price
-   version hurt both.** Rechecked after review (§ 4b). On index-member Top 20 RS, 80%+ of Nasdaq-100 names
-   above their 50-day with no washout (a close under 20%) in 120 sessions: undercut-and-rally **−0.44R** a
-   trade (1,261, 3 of 15 years positive), prior-day-high breaks −0.28R. On the radar **Top 30 RS list the app
-   uses**, the same cut sits at the list's own base: undercut-and-rally **+0.23R vs +0.23R** (451 trades, 5 of
-   7 years positive), prior-day-high −0.03R vs +0.09R; on the Top 20 list +0.06R vs +0.21R. The price-only
-   twin the reviewer proposed, **QQQ RSI(14) > 70 with no 8% QQQ drawdown in 120 sessions**, is negative on
-   every list, setup and exit: Top 30 undercut-and-rally **−0.19R vs +0.23R** (555, below the list in all 6
-   years it occurs), prior-day-high **−0.57R vs +0.09R** (1,112, negative in all 6 years, month bootstrap
-   0.00). It is on 6% of sessions since 2017 and overlaps late overheat only partly (Jaccard 0.31). Breadth
-   adds nothing to it on the app's list: late overheat without the twin was positive there. Neither reading
-   says sell QQQ: the index did about as well as on any day after the first close over 85 or 90.
+1. **Late overheat (a breadth reading) hurt index-member entries; on the list the app picks from it is mixed;
+   a price version hurt every list.** Rechecked after review (§ 4b). On index-member Top 20 RS, 80%+ of
+   Nasdaq-100 names above their 50-day with no washout (a close under 20%) in 120 sessions: undercut-and-rally
+   **−0.44R** a trade (1,261, 3 of 15 years positive), prior-day-high breaks −0.28R. On the radar **Top 30 RS
+   list the app uses**, undercut-and-rally made **+0.23R vs +0.23R** for the list (451 trades), but +0.09R
+   without its best trade (NIO, +61R), below the list in 4 of 7 years, −0.17R in 2022–26; prior-day-high
+   −0.03R vs +0.09R (below the list in 6 of 7 years); on the Top 20 list +0.06R vs +0.21R. With the 21 EMA exit
+   it read higher than the list (+0.51R vs +0.17R). The price-only twin the reviewer proposed, **QQQ RSI(14) >
+   70 with no 8% QQQ drawdown in 120 sessions**, is negative on every list, setup and exit: Top 30
+   undercut-and-rally **−0.19R vs +0.23R** (555, below the list in all 6 years it occurs), prior-day-high
+   **−0.57R vs +0.09R** (1,112, negative in all 6 years, month bootstrap 0.00). It is on 6% of sessions since
+   2017 and overlaps late overheat only partly (Jaccard 0.31). Late overheat without the twin was positive on
+   the app's list. QQQ itself did about as well as on any day after the first close over 85 or 90.
 2. **The owner's washout marks the zone, not the low.** First close under 20% (56 times since 2004): QQQ's
    60-session return beat the all-sessions average by +3.2 points, but it fell a further 6.0% on average inside 20
    sessions (MAE20), and buying that close with a stop under the 10-day low lost −0.85R. Under 10 (30 times)
@@ -164,9 +165,9 @@ no** — QQQ 8% off its high within 20 sessions matches it, and they agree most 
 an 8% QQQ drop": +0.62R but 314 trades from 8 episodes, mostly March 2007; don't size on it). **For overheat,
 no either** (corrected 2026-12-21, § 4b): this paragraph first said the late-overheat split "is what breadth
 adds", but no price version of it had been tested. The reviewer's price twin (QQQ RSI > 70 and no 8% QQQ
-drawdown in 120 sessions) matches late overheat on index members (−0.18R vs −0.44R on undercut-and-rally,
-−0.43R vs −0.29R on prior-day-high breaks, 2005–26) and beats it on the app's list, where late overheat
-reads near the base.
+drawdown in 120 sessions) was also negative on index members (undercut-and-rally −0.18R vs −0.44R for late
+overheat; prior-day-high −0.43R vs −0.28R, 2005–26) and is the consistent negative on the app's list, where
+late overheat is mixed.
 
 **Sibling, the radar list** (`part_sibling.md`; 2,302 names, 39,500 trades 2016–26, today's members): the
 washout window replicates (uar +0.40 vs +0.28 rest, 8/10 years; pdh +0.35 vs +0.10, 9/10). Plain overheat
@@ -196,6 +197,10 @@ SMA50) / ATR ≤ 4, $15M+/day, within 20% of the 52-week closing high):
   next to the radar lists and 2005+ as in PR #634.
 - Gaps: no market-cap history, so the app's $2B floor is replaced by the $15M/day floor every earlier study
   used; the radar names are today's members (survivorship).
+- Timing: the list is built in the evening from the radar file of the session before, so on the entry day
+  the RS rank is two sessions old (as deployed); the Focus gate and the market reading are at the prior close.
+- One-group universe: every radar name is eligible (the earlier `analyze_picks_sources` runs dropped names
+  in industries with fewer than 5 priced members and theme-only names), which is closer to the app.
 
 Trades 2017-01 → 2026-12, every trigger its own trade, 0.02 ATR slippage a side, uncapped. Each trade's R
 was rebuilt from the bars and matched the list builder's R on every trade (recompute check in the output).
@@ -203,18 +208,18 @@ was rebuilt from the bars and matched the list builder's R on every trade (recom
 **Main read, radar Top 30, exit a close under the 50 SMA** (both exits and all lists:
 `knowledge/market_breadth/late_overheat.md`):
 
-| Condition (prior close) | Setup | Trades | R | Per date | Win | Avg win / loss | 10R+ | 2017–21 / 2022–26 | Years + | Losing run | MAE median | E-ratio 20d | Summed-R max DD | Trades / active month |
+| Condition (prior close) | Setup | Trades | R | Per date | Win | Avg win / loss | 10R+ | 2017–21 / 2022–26 | Years + | Losing run | MAE mean (ATR) | E-ratio 20d | Summed-R max DD | Trades a month (active / span) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| all (base) | U&R prior low | 10,821 | +0.23 | +0.26 | 15% | 8.3 / −1.16 | 3.4% | +0.23 / +0.22 | 6/10 | 176 | −1.46R | 1.24 | −1,124R | 90 |
-| late overheat | U&R prior low | 451 | +0.23 | +0.31 | 12% | 9.9 / −1.15 | 4.4% | +0.29 / −0.17 | 5/7 | 49 | −1.49R | 1.14 | −106R | 28 |
-| NDX % above 50 ≥ 80 | U&R prior low | 1,142 | +0.48 | +0.44 | 14% | 10.4 / −1.15 | 4.7% | +0.58 / +0.18 | 4/9 | 72 | −1.48R | 1.37 | −220R | 30 |
-| **QQQ RSI > 70, no 8% drawdown in 120** | U&R prior low | 555 | **−0.19** | −0.33 | 8% | 10.2 / −1.13 | 2.5% | −0.10 / −0.89 | 2/6 | 54 | −1.56R | 0.89 | −235R | 29 |
-| QQQ ≥ 3 ATR over 50 SMA, no 8% drawdown in 120 | U&R prior low | 1,045 | −0.17 | −0.27 | 10% | 9.1 / −1.15 | 2.5% | −0.17 / −0.16 | 2/7 | 126 | −1.58R | 0.92 | −342R | 44 |
-| all (base) | prior-day-high break | 24,169 | +0.09 | −0.01 | 17% | 5.6 / −1.04 | 2.6% | +0.21 / −0.02 | 6/10 | 232 | −1.09R | 1.26 | −3,068R | 201 |
-| late overheat | prior-day-high break | 968 | −0.03 | −0.16 | 16% | 5.4 / −1.05 | 2.7% | +0.06 / −0.59 | 2/7 | 77 | −1.09R | 1.43 | −351R | 61 |
-| NDX % above 50 ≥ 80 | prior-day-high break | 2,539 | +0.12 | −0.01 | 17% | 5.9 / −1.03 | 2.6% | +0.24 / −0.24 | 4/9 | 62 | −1.10R | 1.48 | −363R | 67 |
-| **QQQ RSI > 70, no 8% drawdown in 120** | prior-day-high break | 1,112 | **−0.57** | −0.61 | 9% | 4.4 / −1.04 | 1.2% | −0.59 / −0.44 | 0/6 | 86 | −1.17R | 0.79 | −652R | 56 |
-| QQQ ≥ 3 ATR over 50 SMA, no 8% drawdown in 120 | prior-day-high break | 2,241 | −0.45 | −0.49 | 11% | 4.5 / −1.04 | 1.4% | −0.44 / −0.51 | 0/7 | 143 | −1.16R | 0.93 | −1,061R | 93 |
+| all (base) | U&R prior low | 10,821 | +0.23 | +0.26 | 15% | 8.3 / −1.16 | 3.4% | +0.23 / +0.22 | 6/10 | 176 | −0.62 | 1.24 | −1,124R | 90 / 90.2 |
+| late overheat | U&R prior low | 451 | +0.23 | +0.31 | 12% | 9.9 / −1.15 | 4.4% | +0.29 / −0.17 | 5/7 | 49 | −0.63 | 1.14 | −106R | 28 / 3.8 |
+| NDX % above 50 ≥ 80 | U&R prior low | 1,142 | +0.48 | +0.44 | 14% | 10.4 / −1.15 | 4.7% | +0.58 / +0.18 | 4/9 | 72 | −0.60 | 1.37 | −220R | 30 / 9.5 |
+| **QQQ RSI > 70, no 8% drawdown in 120** | U&R prior low | 555 | **−0.19** | −0.33 | 8% | 10.2 / −1.13 | 2.5% | −0.10 / −0.89 | 2/6 | 54 | −0.66 | 0.89 | −235R | 29 / 4.6 |
+| QQQ ≥ 3 ATR over 50 SMA, no 8% drawdown in 120 | U&R prior low | 1,045 | −0.17 | −0.27 | 10% | 9.1 / −1.15 | 2.5% | −0.17 / −0.16 | 2/7 | 126 | −0.64 | 0.92 | −342R | 44 / 8.7 |
+| all (base) | prior-day-high break | 24,169 | +0.09 | −0.01 | 17% | 5.6 / −1.04 | 2.6% | +0.21 / −0.02 | 6/10 | 232 | −0.87 | 1.26 | −3,068R | 201 / 201.4 |
+| late overheat | prior-day-high break | 968 | −0.03 | −0.16 | 16% | 5.4 / −1.05 | 2.7% | +0.06 / −0.59 | 2/7 | 77 | −0.89 | 1.43 | −351R | 60 / 8.1 |
+| NDX % above 50 ≥ 80 | prior-day-high break | 2,539 | +0.12 | −0.01 | 17% | 5.9 / −1.03 | 2.6% | +0.24 / −0.24 | 4/9 | 62 | −0.85 | 1.48 | −363R | 67 / 21.2 |
+| **QQQ RSI > 70, no 8% drawdown in 120** | prior-day-high break | 1,112 | **−0.57** | −0.61 | 9% | 4.4 / −1.04 | 1.2% | −0.59 / −0.44 | 0/6 | 86 | −0.92 | 0.79 | −652R | 56 / 9.3 |
+| QQQ ≥ 3 ATR over 50 SMA, no 8% drawdown in 120 | prior-day-high break | 2,241 | −0.45 | −0.49 | 11% | 4.5 / −1.04 | 1.4% | −0.44 / −0.51 | 0/7 | 143 | −0.92 | 0.93 | −1,061R | 93 / 18.7 |
 
 21 EMA exit, same list: base +0.17 (U&R) / +0.02 (pdh); late overheat +0.51 / +0.12; twin −0.14 / −0.45.
 
@@ -229,13 +234,16 @@ was rebuilt from the bars and matched the list builder's R on every trade (recom
 | index Top 20, 2017+ | U&R prior low | +0.03 / −0.01 | −0.43 / −0.37 (558) | −0.26 / −0.39 (628) |
 | index Top 20, 2017+ | prior-day-high | −0.08 / −0.09 | −0.40 / −0.39 (1,333) | −0.43 / −0.36 (1,558) |
 | index Top 20, 2005+ | U&R prior low | +0.09 / −0.01 | −0.44 / −0.46 (1,261) | −0.18 / −0.41 (864) |
-| index Top 20, 2005+ | prior-day-high | −0.02 / −0.09 | −0.29 / −0.39 (3,041) | −0.43 / −0.40 (2,114) |
+| index Top 20, 2005+ | prior-day-high | −0.02 / −0.09 | −0.28 / −0.39 (3,041) | −0.43 / −0.40 (2,114) |
 
 **By year, radar Top 30, 50 SMA exit, twin vs the list that year:** U&R 2017 +0.33 vs +0.73, 2018 −0.52 vs
 −0.30, 2019 +0.11 vs +0.24, 2020 −1.00 vs +1.07, 2021 −0.60 vs −0.45, 2024 −0.89 vs +1.05 (below the list in
 all 6 years); prior-day-high −0.46 / −0.58 / −0.30 / −0.95 / −0.86 / −0.44 (negative in all 6). Late
-overheat U&R by year: 2017 +0.19, 2018 −0.46, 2019 +0.31, 2020 +0.75, 2021 +0.59 (11), 2023 −0.82, 2024
-+12.01 (3 trades; without them +0.15R).
+overheat U&R by year (list in brackets): 2017 +0.19 (+0.73), 2018 −0.46 (−0.30), 2019 +0.31 (+0.24), 2020
++0.75 (+1.07), 2021 +0.59 on 11 trades (−0.45), 2023 −0.82 (+0.42), 2024 +12.01 on 3 trades (+1.05): below the
+list in 4 of 7 years; without its best trade (NIO 2020-10-13, +61R) +0.09R. Prior-day-high: below the list
+in 6 of 7 years. The twin without its best trade (NVDA 2017-05-08, +106R): U&R −0.38R. All by-year rows:
+`late_overheat.md` § By year.
 
 **Robustness** (`robustness_cuts.suite`, base = all trades of the list and setup, 50 SMA exit), radar Top 30:
 twin U&R edge −0.42, halves −0.32 / −1.11, odd/even years −0.12 / −0.99, beat the base 0 of 6 years, 1 of 8
@@ -252,11 +260,13 @@ calm part matters, mostly for the undercut-and-rally entry.
 late overheat without the twin: +0.87 / +0.44 (202 / 507 trades); the twin without late overheat: −0.11 /
 −0.58 (306 / 651). On the app's list the damage follows QQQ's RSI after a calm run, not the breadth reading.
 
-**What this changes:** the late-overheat headline (−0.44R) holds only on index members. On the list the app
-picks from it is about the base, and the price twin is the reading that lines up with worse entries. Where
-the losses come from: fewer winners (8–9% win vs 15–17%) and smaller ones on breakouts (avg win 4.4R vs 5.6R),
-with E-ratio under 1 over 20 sessions (0.79–0.89 vs 1.24–1.26); the MAE in R barely changes, because the
-stop sits under the trigger bar either way. `BREADTH-ENTRY-GATE` (a Picks note) stays an owner call; if it
+**What this changes:** the late-overheat headline (−0.44R) holds on index members. On the list the app
+picks from it is mixed (at the list's average on undercut-and-rally only with one +61R trade, under it on
+breakouts, above it with the 21 EMA exit), and the price twin is the reading that lines up with worse entries.
+Where the twin's losses come from: fewer winners (8–9% win vs 15–17%) and smaller ones on breakouts (avg win
+4.4R vs 5.6R), with E-ratio under 1 over 20 sessions (0.79–0.89 vs 1.24–1.26). The worst low while in the
+trade is a little deeper (MAE mean −0.66 vs −0.62 ATR on undercut-and-rally, −0.92 vs −0.87 on breakouts); its
+median in R is −1.0 everywhere, since a losing trade stops at about −1R. `BREADTH-ENTRY-GATE` (a Picks note) stays an owner call; if it
 is built, the twin, not breadth, is the reading the tests support.
 
 **Low confidence:** the twin is on in ~19 short runs since 2017 (6 calendar years: 2017, 2018, 2019, 2020,
@@ -272,7 +282,7 @@ missing $2B floor (above) apply.
 | Washout then turn back up | ours | yes | +0.29 to +0.40R QQQ trades | Lab only |
 | Breadth thrust (under 20 → over 60 in 15) | ours (Whaley-style) | yes | best index signal, 25 events, 76% up at 20 | **card: last thrust** (facts) |
 | Zweig breadth thrust (EMA10 of adv share 0.40 → 0.615 in 10) | Zweig | yes | nothing at 20–60 sessions | no |
-| Overheat (% above 50 ≥ 80/85/90) | DeanFi interpretation text, ours | yes | entries −0.12R; late overheat −0.44R on index members, about the base on the app's Top 30 list (+0.23R vs +0.23R, § 4b); index: nothing | **card: run of 80%+ sessions** (facts) |
+| Overheat (% above 50 ≥ 80/85/90) | DeanFi interpretation text, ours | yes | entries −0.12R; late overheat −0.44R on index members, mixed on the app's Top 30 list (+0.23R vs +0.23R, +0.09R without one trade, § 4b); index: nothing | **card: run of 80%+ sessions** (facts) |
 | Price twin: QQQ RSI > 70, no 8% drawdown in 120 | review of PR #634 | yes (§ 4b) | negative on every list, setup and exit; app list U&R −0.19R vs +0.23R, prior-day-high −0.57R vs +0.09R | Lab only; candidate for BREADTH-ENTRY-GATE (owner call) |
 | % above 20-day under 15/10/5 | DeanFi field | yes | like the 50-day, noisier | chart toggle only |
 | % above 200-day under 30/20 | DeanFi field | yes | 16–21 events, mixed | chart toggle only |
@@ -310,8 +320,9 @@ missing $2B floor (above) apply.
 
 - Early years lean to survivors (coverage ~50% of members 2003–08). Old washouts read shallower than they were.
 - Late overheat: 1,261 / 3,041 trades on 274 / 289 entry dates (5% of sessions) on index members. On the
-  app's radar Top 30 list it is about the base (+0.23R vs +0.23R undercut-and-rally, § 4b); the earlier
-  sibling (+0.20R vs +0.31R) was the study's own top-20 rebuild with RS at the prior close.
+  app's radar Top 30 list it is mixed (+0.23R vs +0.23R undercut-and-rally, +0.09R without one +61R trade;
+  breakouts −0.03R vs +0.09R; § 4b); the earlier sibling (+0.20R vs +0.31R) was the study's own top-20
+  rebuild with RS at the prior close.
 - The price twin (§ 4b) rests on 6 calendar years of episodes; its 2022–26 half is one run (mid-2024).
 - Plain overheat (≥ 80) has opposite signs on index members (−0.12R) and on the wider radar list (+0.68R).
 - 90%+ above the 50-day did well (+0.34R, 777 trades) while 80–90 did badly: the overheat isn't one line.
@@ -354,6 +365,7 @@ Check figures: step 3, `p50_below_20` 56 events, MAE20 −6.0%; step 5, uar_pdl 
 n 4,085, −0.116R; late overheat n 1,261, −0.436R; all uar_pdl n 22,757, +0.090R. Rebuild check vs DeanFi: S&P 500 % above 50-day corr 0.998,
 median gap 1.5 points (303 sessions to 2026-12-18). Step 6: radar Top 30 uar_pdl r_sma50 base n 10,821,
 +0.225R; late overheat n 451, +0.229R; twin n 555, −0.192R; recompute check share_off 0.0 on every list.
+The committed `knowledge/market_breadth/late_overheat.{md,json}` are the files step 6 writes (compact JSON).
 
 **Who ran what.** Main loop (Opus 5.5): plan, `market_breadth.py`, `breadth_bars.py`, the rebuild check,
 index events, `stock_trades`, the first gate tables, `market_breadth_live.py`, this doc. Subagents (same
