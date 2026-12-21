@@ -1,0 +1,75 @@
+== A. Setups (label episodes, Top 20 RS) and the trades taken on them ==
+   price = first label day's close to the close 20 sessions later; trades = the ledger's U&R trades while labelled
+  2024        79 setups, 20d median +2.2% (54% up) | 44 with a trade (20d median +4.6%), 35 without (+0.5%) | 78 trades +0.67R | first trade 1 sessions after the label day, price -1.2% by then
+  2025        96 setups, 20d median +0.9% (50% up) | 55 with a trade (20d median +5.0%), 41 without (-9.5%) | 102 trades +6.17R | first trade 1 sessions after the label day, price -1.0% by then
+  2026        97 setups, 20d median +8.9% (65% up) | 52 with a trade (20d median +3.4%), 45 without (+12.2%) | 91 trades +0.62R | first trade 1 sessions after the label day, price +0.6% by then
+  all years  528 setups, 20d median +3.4% (56% up) | 288 with a trade (20d median +3.4%), 240 without (+3.3%) | 522 trades +3.27R | first trade 1 sessions after the label day, price +0.1% by then
+
+== B. Each trade: what the stock did vs what the trade made ==
+  2024        77 trades: stock up 20 sessions after entry 47%, trade won 8% | stopped 90% (71% within 5 sessions); stopped yet stock up 20 sessions later 38% of trades (median +14.6%) | stop median 0.41 ATR = 4.0% of price | R mean +0.66, median -1.05
+  2025       104 trades: stock up 20 sessions after entry 52%, trade won 19% | stopped 80% (66% within 5 sessions); stopped yet stock up 20 sessions later 34% of trades (median +13.7%) | stop median 0.40 ATR = 4.0% of price | R mean +6.03, median -1.05
+  2026        90 trades: stock up 20 sessions after entry 47%, trade won 18% | stopped 79% (53% within 5 sessions); stopped yet stock up 20 sessions later 28% of trades (median +16.5%) | stop median 0.54 ATR = 4.7% of price | R mean +0.55, median -1.03
+  all years  520 trades: stock up 20 sessions after entry 48%, trade won 17% | stopped 81% (65% within 5 sessions); stopped yet stock up 20 sessions later 31% of trades (median +15.8%) | stop median 0.44 ATR = 3.9% of price | R mean +3.27, median -1.04
+
+== C. Stop width (all years; rule 7 bins): how often the day's-low stop is hit, and what the stock did anyway ==
+  stop [0.0, 0.05)                             n    8  +0.25R  median -1.32  win 12.5%  avg win  11.6  avg loss -1.37  10R+ 12.5% | stopped 88% (62% within 5), stock up 20d later 38%, stopped yet up 25%
+  stop [0.05, 0.1)                             n   14  -0.63R  median -1.23  win  7.1%  avg win  13.3  avg loss -1.70  10R+  7.1% | stopped 93% (93% within 5), stock up 20d later 50%, stopped yet up 43%
+  stop [0.1, 0.25)                             n   89  +3.46R  median -1.11  win  7.9%  avg win  62.1  avg loss -1.55  10R+  6.7%  halves +10.14 / -1.08 | stopped 92% (82% within 5), stock up 20d later 44%, stopped yet up 36%
+  stop [0.25, 0.5)                             n  196  +3.55R  median -1.05  win 12.8%  avg win  35.8  avg loss -1.16  10R+  6.1%  halves +3.14 / +3.83 | stopped 86% (72% within 5), stock up 20d later 45%, stopped yet up 32%
+  stop [0.5, 1.0)                              n  215  +3.29R  median -1.03  win 26.0%  avg win  15.7  avg loss -1.08  10R+  8.4%  halves +5.76 / +2.15 | stopped 71% (50% within 5), stock up 20d later 53%, stopped yet up 28%
+  check run: stops >= 0.1 ATR                  n  500  +3.42R  median -1.04  win 17.6%  avg win  25.1  avg loss -1.20  10R+  7.2%  halves +5.49 / +2.23
+  of the trades whose stock was higher 20 sessions after entry, share stopped first: 2024 81%, 2025 65%, 2026 60%, all years 65%
+  2024: 6 winners of 77 trades, average winner 22.2R; biggest RKLB +50R (worth +0.65R a trade; without it +0.02R)
+  2025: 20 winners of 104 trades, average winner 37.0R; biggest AXTI +188R (worth +1.81R a trade; without it +4.26R)
+  2026: 18 winners of 92 trades, average winner 7.6R; biggest AXTI +51R (worth +0.55R a trade; without it +0.06R)
+
+== D. Same entries, other stops (a check: rule 7 keeps the day's low as the main read) ==
+  -- 2024 --
+  day's low (main)                             n   77  +0.66R  median -1.05  win  7.8%  avg win  22.2  avg loss -1.16  10R+  5.2%
+  entry − 1 ATR                                n   77  +0.32R  median -1.02  win 15.6%  avg win   7.3  avg loss -0.96  10R+  3.9%
+  entry − 1.5 ATR                              n   77  +0.24R  median -1.01  win 23.4%  avg win   3.9  avg loss -0.88  10R+  3.9%
+  entry − 2 ATR                                n   77  +0.17R  median -0.67  win 27.3%  avg win   2.6  avg loss -0.73  10R+  3.9%
+  low of the rest                              n   77  +0.01R  median -1.02  win 13.0%  avg win   7.3  avg loss -1.08  10R+  3.9%
+  -- 2025 --
+  day's low (main)                             n  104  +6.03R  median -1.05  win 19.2%  avg win  37.0  avg loss -1.35  10R+  7.7%
+  entry − 1 ATR                                n  104  +2.89R  median -1.02  win 30.8%  avg win  11.7  avg loss -1.02  10R+  6.7%
+  entry − 1.5 ATR                              n  104  +3.11R  median -0.58  win 40.4%  avg win   9.0  avg loss -0.88  10R+  7.7%
+  entry − 2 ATR                                n  104  +2.36R  median -0.15  win 42.3%  avg win   6.5  avg loss -0.70  10R+  7.7%
+  low of the rest                              n  104  +3.17R  median -1.02  win 25.0%  avg win  16.0  avg loss -1.12  10R+  5.8%
+  -- 2026 --
+  day's low (main)                             n   92  +0.61R  median -1.03  win 19.6%  avg win   7.6  avg loss -1.08  10R+  3.3%
+  entry − 1 ATR                                n   92  +0.52R  median -1.02  win 27.2%  avg win   4.5  avg loss -0.96  10R+  5.4%
+  entry − 1.5 ATR                              n   92  +0.32R  median -0.59  win 32.6%  avg win   2.6  avg loss -0.80  10R+  2.2%
+  entry − 2 ATR                                n   92  +0.20R  median -0.37  win 33.7%  avg win   1.9  avg loss -0.68  10R+  0.0%
+  low of the rest                              n   92  +0.73R  median -1.02  win 26.1%  avg win   5.7  avg loss -1.02  10R+  4.3%
+  -- all years --
+  day's low (main)                             n  522  +3.27R  median -1.04  win 17.2%  avg win  24.8  avg loss -1.22  10R+  7.3%  halves +5.17 / +2.16
+  entry − 1 ATR                                n  522  +1.79R  median -1.02  win 26.6%  avg win   9.5  avg loss -0.99  10R+  5.9%  halves +3.07 / +1.05
+  entry − 1.5 ATR                              n  522  +1.50R  median -0.77  win 33.7%  avg win   6.2  avg loss -0.87  10R+  5.7%  halves +2.29 / +1.04
+  entry − 2 ATR                                n  522  +1.10R  median -0.48  win 36.0%  avg win   4.4  avg loss -0.75  10R+  4.8%  halves +1.69 / +0.76
+  low of the rest                              n  522  +2.01R  median -1.02  win 23.9%  avg win  11.8  avg loss -1.08  10R+  6.7%  halves +3.48 / +1.16
+  (check: the main variant reproduces the ledger's R to a mean gap of 0.000R)
+
+== E. Features: stopped while the stock rose vs held; 10R+ winners vs stop-outs (all years, medians) ==
+  feature       stopped, rose       held       10R+  stop-outs   quintile R/trade Q1..Q5 (all trades)
+  stop_atr               0.41       0.58       0.47       0.41   +2.70 +4.15 +2.69 +3.91 +2.89  (peak Q2)
+  stop_pct               3.60       4.94       3.77       3.74   +1.78 +4.09 +2.97 +5.62 +1.87  (peak Q4)
+  ext50_atr              3.04       2.88       2.82       3.05   +1.28 +6.81 +1.78 +4.54 +1.91  (peak Q2)
+  ext10_atr              0.10       0.04       0.13       0.10   +2.32 +1.62 +3.83 +4.69 +3.87  (peak Q4)
+  vol_dry                0.98       0.93       0.82       0.99   +5.10 +5.26 +0.07 +4.10 +1.81  (peak Q2)
+  vdu_add                0.81       0.79       0.75       0.82   +3.51 +8.14 +2.90 +0.65 +1.13  (peak Q2)
+  rvol                   0.70       0.78       0.67       0.73   +6.66 +3.43 +3.95 +0.47 +1.83  (mixed)
+  clv                   -0.29      -0.35      -0.22      -0.21   +4.64 +2.52 +2.74 +4.20 +2.24  (mixed)
+  gap_open               0.00       0.00       0.00       0.00   +3.54 +2.23 +4.94 +1.38 +4.25  (peak Q3)
+  range5                 0.18       0.19       0.18       0.18   +1.69 +4.78 +0.37 +5.28 +4.21  (peak Q4)
+  tight5                 2.01       2.13       2.13       1.95   +1.52 +1.88 +5.71 +6.25 +0.98  (peak Q4)
+  off_hi20              -0.13      -0.14      -0.11      -0.13   +3.64 +2.41 +1.05 +3.64 +5.59  (mixed)
+  since_hi10             5.00       4.00       4.00       5.00   +3.26 +3.35 +5.55 +1.15  (peak Q3)
+  leg40                  2.26       2.35       2.38       2.37   +2.14 +1.74 +5.09 +4.11 +3.36  (peak Q3)
+  flag_depth            -0.12      -0.13      -0.11      -0.12   +5.64 +0.84 +0.68 +5.98 +3.19  (peak Q4)
+  flag_atr               2.41       2.34       2.33       2.33   +2.72 +2.43 +4.93 +2.99 +3.26  (peak Q3)
+  atr_pct                9.05       9.00       9.11       9.15   +4.68 +2.10 +0.65 +1.59 +7.32  (mixed)
+  rank_rs                9.00       7.00       5.50       7.00   +5.81 +4.13 +3.49 +0.51 +1.73  (mixed)
+  spike40                0.31       0.30       0.31       0.30   +3.70 +3.39 +3.85 +4.05 +1.46  (peak Q4)
+  qqq_s200               1.00       1.00       1.00       1.00   +3.27  (—)
+  groups: stopped while the stock rose n 162, held n 97, 10R+ n 38, stop-outs n 423

@@ -14,6 +14,29 @@
 
 **Next:** owner merges #628. SPRINT: STOCKBEE-NW-GATE (owner's call), STOCKBEE-V2-SURVIVORSHIP, STOCKBEE-V2-BUYSTOP-PATH, RESTED-LEG-ALERT, RESTED-LEG-SKIPPED-TALLY, RESTED-LEG-PORTFOLIO-SIM.
 
+### Follow-up PR: why rested-leg prices rise but R doesn't (RESTED-PRICE-VS-R)
+- Owner asked (2026-12-21) why the examples pages show a positive 20-day median and a decent % higher but low R in 2024 and 2026. `scripts/analyze_rested_leg_price_vs_r.py`, `knowledge/rested-leg-price-vs-r-2026-12.md`, outputs `knowledge/rested_leg/price_vs_r*`; ledger rows 132–135 [l]; one Lab note in `stockbee-rested`.
+- Answer: 65% of the trades whose stock rose over 20 sessions were stopped at the trigger day's low first (31% of all trades; win 17% vs stock up 48%). 2024 had too few winners (6 of 77; RKLB +50R made the year), 2026 small winners (7.6R average). In 2026 only, the best setups never pulled back so never traded. Wider stops win more but make less R in every year. No feature separates stopped-then-rose from held.
+- GitHub issue #630 opened for the live signal tally (SPRINT SIGNAL-TALLY, replaces RESTED-LEG-SKIPPED-TALLY); SPRINT RESTED-NO-PULLBACK added.
+
+## 2026-12-21 — Entries that don't need a dip (branch claude/rested-no-pullback)
+
+**Ask (06:32 UTC):** catch the rested-leg setups that never dip to a U&R line (2026: +12.2% vs +3.4% median); try many entries, filters (incl. moaty metrics, MA slope / 2nd derivative, MACD, RSI, ADX), stops and combinations; run autonomously; show the missed winners' charts. He risks < 0.5% a trade, never 1%.
+
+**What landed:** `scripts/analyze_rested_leg_entries.py` (build → pickle, report → sections 0, A–H), `knowledge/rested-leg-entries-2026-12.md`, outputs `knowledge/rested_leg/entries_out.txt` / `entries.json`, ledger rows 136–144 [m], SPRINT RESTED-BREAKOUT-ENTRY (owner's call) and RESTED-ENTRIES-INTRADAY. Examples artifact: new Missed winners page (`missed.html`, `missed.json`). A brainstorm subagent supplied the shape / peer / breadth features and managed exits.
+
+**Review:** fresh-context reviewer, 8 findings; fixed the managed-exit look-ahead (close entries saw their own bar's high), the hindsight book (now "before the first U&R"), the "never dipped" definition (= no row-111 trade), figures, and added section I (stop bins, pillars 2–5, robustness_cuts, the doc's detail figures).
+
+**Findings:** prior-day-high buy stop trades 77% of never-dipped setups but earns +0.27R on them (−0.34R in 2026); never-dipped vs dipped 20-day median +3.4% vs +3.2% over 10 years (ahead 5 of 9 years). Breakouts on every setup +1.21R (1,069); RS rank ≤ 10 → +1.83R (693), the one filter that holds without AXTI. 2,690 cells + 73 features + stacks lose walk-forward to simple rules; managed exits lose to the 50SMA exit. Targets: catch ≥ half of 2026 never-dipped = met (69%); beat +3.27R on unseen years = missed.
+
+**Next:** owner's call on RESTED-BREAKOUT-ENTRY; PR #631 (price vs R) still open, its RESTED-NO-PULLBACK item is answered here.
+
+## 2026-12-21 09:07 UTC — cool-offs, up-day skips, replication index (branch claude/rested-no-pullback)
+
+**Ask:** test the 5-session setup gap, no cool-off, cool-offs after entries and stop-outs, and skipping entries after 2/3/4 up days (with an ATR threshold); write up everything needed to replicate the alternate entries since U&R and put it in the code base and the artifact.
+
+**What landed:** section J (`cool_off`, `first_per_setup`, `uprun`/`uprun_atr`/`mvN_atr` features), study § 8, ledger rows 146–147, `knowledge/rested-leg-alt-entries-replication.md` (rows 115–147: definitions, scripts, commands, check figures). No cool-off beats every trigger; up-day skips barely bind on a rested label. Caught and fixed a look-ahead in my first stop-out cool-off draft (a future stop-out was counted).
+
 ## 2026-12-21 — Rested card breakout line (branch claude/rested-breakout-card)
 
 **Ask (09:04 UTC):** the owner picked "Add the trigger" for RESTED-BREAKOUT-ENTRY.
