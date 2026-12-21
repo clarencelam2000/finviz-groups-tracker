@@ -1,0 +1,1296 @@
+{
+ "all": {
+  "5": [
+   -2.208,
+   0.7959
+  ],
+  "10": [
+   -4.4153,
+   1.5919
+  ]
+ },
+ "ctrl_dd10": {
+  "5": [
+   -3.547,
+   1.2409
+  ],
+  "10": [
+   -7.0107,
+   2.4534
+  ]
+ },
+ "levels": {
+  "20": {
+   "stats": {
+    "after5": [
+     -4.0216,
+     1.3036,
+     56
+    ],
+    "before5": [
+     -6.1171,
+     2.2143,
+     56
+    ],
+    "after10": [
+     -7.7606,
+     2.4643,
+     56
+    ],
+    "before10": [
+     -9.7123,
+     3.6429,
+     56
+    ]
+   },
+   "episodes": [
+    {
+     "date": "2004-03-22",
+     "offset": 1,
+     "drop": -0.82,
+     "len": 8,
+     "recovered": true,
+     "down5_after": -1.1556,
+     "down5_before": -3.3864
+    },
+    {
+     "date": "2004-08-06",
+     "offset": 4,
+     "drop": -0.76,
+     "len": 21,
+     "recovered": true,
+     "down5_after": -2.2402,
+     "down5_before": -6.5763
+    },
+    {
+     "date": "2005-01-24",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 28,
+     "recovered": true,
+     "down5_after": -0.6198,
+     "down5_before": -5.7766
+    },
+    {
+     "date": "2005-04-14",
+     "offset": 4,
+     "drop": -2.39,
+     "len": 22,
+     "recovered": true,
+     "down5_after": -3.1073,
+     "down5_before": -4.2998
+    },
+    {
+     "date": "2006-05-22",
+     "offset": 15,
+     "drop": -4.41,
+     "len": 28,
+     "recovered": true,
+     "down5_after": -3.1276,
+     "down5_before": -3.7541
+    },
+    {
+     "date": "2006-07-13",
+     "offset": 6,
+     "drop": -1.68,
+     "len": 23,
+     "recovered": true,
+     "down5_after": -2.4936,
+     "down5_before": -5.5428
+    },
+    {
+     "date": "2007-03-05",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -0.4898,
+     "down5_before": -6.8529
+    },
+    {
+     "date": "2007-08-16",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -0.2728,
+     "down5_before": -5.4855
+    },
+    {
+     "date": "2007-11-23",
+     "offset": 1,
+     "drop": -1.73,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -2.4799,
+     "down5_before": -2.3359
+    },
+    {
+     "date": "2008-01-04",
+     "offset": 44,
+     "drop": -14.75,
+     "len": 53,
+     "recovered": true,
+     "down5_after": -5.0289,
+     "down5_before": -7.2213
+    },
+    {
+     "date": "2008-02-06",
+     "offset": 22,
+     "drop": -3.62,
+     "len": 31,
+     "recovered": true,
+     "down5_after": -0.5673,
+     "down5_before": -6.2207
+    },
+    {
+     "date": "2008-03-06",
+     "offset": 2,
+     "drop": -2.16,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -2.4427,
+     "down5_before": -5.5069
+    },
+    {
+     "date": "2008-03-17",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 4,
+     "recovered": true,
+     "down5_after": -2.4694,
+     "down5_before": -3.9382
+    },
+    {
+     "date": "2008-06-26",
+     "offset": 11,
+     "drop": -3.11,
+     "len": 30,
+     "recovered": true,
+     "down5_after": -3.6316,
+     "down5_before": -8.0946
+    },
+    {
+     "date": "2008-09-15",
+     "offset": 48,
+     "drop": -39.26,
+     "len": 65,
+     "recovered": true,
+     "down5_after": -9.8961,
+     "down5_before": -5.6196
+    },
+    {
+     "date": "2008-09-22",
+     "offset": 43,
+     "drop": -37.48,
+     "len": 60,
+     "recovered": true,
+     "down5_after": -9.7061,
+     "down5_before": -9.8961
+    },
+    {
+     "date": "2009-02-23",
+     "offset": 10,
+     "drop": -7.61,
+     "len": 16,
+     "recovered": true,
+     "down5_after": -7.6268,
+     "down5_before": -9.0138
+    },
+    {
+     "date": "2009-02-27",
+     "offset": 6,
+     "drop": -6.5,
+     "len": 12,
+     "recovered": true,
+     "down5_after": -7.1004,
+     "down5_before": -7.8924
+    },
+    {
+     "date": "2010-01-29",
+     "offset": 4,
+     "drop": -0.4,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -2.8936,
+     "down5_before": -4.3178
+    },
+    {
+     "date": "2010-02-08",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 8,
+     "recovered": true,
+     "down5_after": -0.2088,
+     "down5_before": -3.6149
+    },
+    {
+     "date": "2010-05-07",
+     "offset": 39,
+     "drop": -6.47,
+     "len": 46,
+     "recovered": true,
+     "down5_after": -3.6111,
+     "down5_before": -9.3529
+    },
+    {
+     "date": "2010-05-14",
+     "offset": 34,
+     "drop": -9.5,
+     "len": 41,
+     "recovered": true,
+     "down5_after": -5.8901,
+     "down5_before": -3.6111
+    },
+    {
+     "date": "2010-06-29",
+     "offset": 3,
+     "drop": -2.08,
+     "len": 10,
+     "recovered": true,
+     "down5_after": -2.0845,
+     "down5_before": -6.3181
+    },
+    {
+     "date": "2011-06-10",
+     "offset": 5,
+     "drop": -1.56,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -2.8204,
+     "down5_before": -3.244
+    },
+    {
+     "date": "2011-08-04",
+     "offset": 11,
+     "drop": -7.64,
+     "len": 29,
+     "recovered": true,
+     "down5_after": -10.7386,
+     "down5_before": -7.9681
+    },
+    {
+     "date": "2011-09-02",
+     "offset": 4,
+     "drop": -0.19,
+     "len": 8,
+     "recovered": true,
+     "down5_after": -2.6822,
+     "down5_before": -3.2541
+    },
+    {
+     "date": "2011-10-03",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 3,
+     "recovered": true,
+     "down5_after": -0.6614,
+     "down5_before": -7.8252
+    },
+    {
+     "date": "2012-05-17",
+     "offset": 10,
+     "drop": -1.95,
+     "len": 22,
+     "recovered": true,
+     "down5_after": -2.0658,
+     "down5_before": -4.0724
+    },
+    {
+     "date": "2012-11-15",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 8,
+     "recovered": true,
+     "down5_after": 0.0,
+     "down5_before": -2.2219
+    },
+    {
+     "date": "2014-10-10",
+     "offset": 4,
+     "drop": -2.81,
+     "len": 10,
+     "recovered": true,
+     "down5_after": -2.8404,
+     "down5_before": -5.7463
+    },
+    {
+     "date": "2015-08-21",
+     "offset": 2,
+     "drop": -4.21,
+     "len": 33,
+     "recovered": true,
+     "down5_after": -4.2424,
+     "down5_before": -8.31
+    },
+    {
+     "date": "2015-09-22",
+     "offset": 5,
+     "drop": -4.45,
+     "len": 12,
+     "recovered": true,
+     "down5_after": -4.5795,
+     "down5_before": -3.1566
+    },
+    {
+     "date": "2016-01-06",
+     "offset": 23,
+     "drop": -11.03,
+     "len": 34,
+     "recovered": true,
+     "down5_after": -7.4003,
+     "down5_before": -5.3898
+    },
+    {
+     "date": "2016-02-02",
+     "offset": 5,
+     "drop": -5.71,
+     "len": 16,
+     "recovered": true,
+     "down5_after": -5.8015,
+     "down5_before": -4.6561
+    },
+    {
+     "date": "2016-06-27",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 3,
+     "recovered": true,
+     "down5_after": -0.6107,
+     "down5_before": -6.3455
+    },
+    {
+     "date": "2018-03-28",
+     "offset": 2,
+     "drop": -1.11,
+     "len": 13,
+     "recovered": true,
+     "down5_after": -2.8852,
+     "down5_before": -9.4898
+    },
+    {
+     "date": "2018-10-10",
+     "offset": 29,
+     "drop": -7.32,
+     "len": 34,
+     "recovered": true,
+     "down5_after": -2.4507,
+     "down5_before": -8.1511
+    },
+    {
+     "date": "2018-11-20",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 5,
+     "recovered": true,
+     "down5_after": -0.7233,
+     "down5_before": -6.1511
+    },
+    {
+     "date": "2018-12-07",
+     "offset": 11,
+     "drop": -11.08,
+     "len": 22,
+     "recovered": true,
+     "down5_after": -2.4349,
+     "down5_before": -7.1372
+    },
+    {
+     "date": "2018-12-17",
+     "offset": 5,
+     "drop": -8.85,
+     "len": 16,
+     "recovered": true,
+     "down5_after": -9.7624,
+     "down5_before": -4.7008
+    },
+    {
+     "date": "2019-06-03",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 6,
+     "recovered": true,
+     "down5_after": 0.0,
+     "down5_before": -4.9957
+    },
+    {
+     "date": "2020-02-27",
+     "offset": 12,
+     "drop": -17.67,
+     "len": 35,
+     "recovered": true,
+     "down5_after": -6.2449,
+     "down5_before": -13.5039
+    },
+    {
+     "date": "2020-03-06",
+     "offset": 6,
+     "drop": -18.61,
+     "len": 29,
+     "recovered": true,
+     "down5_after": -20.4711,
+     "down5_before": -7.9322
+    },
+    {
+     "date": "2021-03-04",
+     "offset": 2,
+     "drop": -1.37,
+     "len": 7,
+     "recovered": true,
+     "down5_after": -3.1169,
+     "down5_before": -6.1426
+    },
+    {
+     "date": "2021-09-30",
+     "offset": 2,
+     "drop": -1.49,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -2.099,
+     "down5_before": -4.1593
+    },
+    {
+     "date": "2022-01-19",
+     "offset": 37,
+     "drop": -13.18,
+     "len": 41,
+     "recovered": true,
+     "down5_after": -6.5463,
+     "down5_before": -6.0894
+    },
+    {
+     "date": "2022-04-29",
+     "offset": 33,
+     "drop": -13.36,
+     "len": 54,
+     "recovered": true,
+     "down5_after": -6.2345,
+     "down5_before": -8.3942
+    },
+    {
+     "date": "2022-05-05",
+     "offset": 29,
+     "drop": -13.29,
+     "len": 50,
+     "recovered": true,
+     "down5_after": -8.313,
+     "down5_before": -9.5363
+    },
+    {
+     "date": "2022-06-10",
+     "offset": 4,
+     "drop": -6.04,
+     "len": 25,
+     "recovered": true,
+     "down5_after": -8.6843,
+     "down5_before": -6.9252
+    },
+    {
+     "date": "2022-06-28",
+     "offset": 2,
+     "drop": -1.15,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -1.2403,
+     "down5_before": -3.9257
+    },
+    {
+     "date": "2022-09-16",
+     "offset": 20,
+     "drop": -9.88,
+     "len": 30,
+     "recovered": true,
+     "down5_after": -5.4467,
+     "down5_before": -7.7605
+    },
+    {
+     "date": "2023-09-21",
+     "offset": 3,
+     "drop": -1.02,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -1.5016,
+     "down5_before": -5.2394
+    },
+    {
+     "date": "2023-10-25",
+     "offset": 1,
+     "drop": -1.91,
+     "len": 7,
+     "recovered": true,
+     "down5_after": -1.9067,
+     "down5_before": -4.8751
+    },
+    {
+     "date": "2024-04-19",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 17,
+     "recovered": true,
+     "down5_after": -0.483,
+     "down5_before": -5.5048
+    },
+    {
+     "date": "2025-04-04",
+     "offset": 2,
+     "drop": -1.56,
+     "len": 19,
+     "recovered": true,
+     "down5_after": -6.0541,
+     "down5_before": -11.5685
+    },
+    {
+     "date": "2026-03-20",
+     "offset": 6,
+     "drop": -4.09,
+     "len": 16,
+     "recovered": true,
+     "down5_after": -5.0241,
+     "down5_before": -3.5582
+    }
+   ],
+   "low_within": {
+    "5": 0.5893,
+    "10": 0.6964,
+    "20": 0.8036
+   },
+   "median_drop": -2.2745,
+   "median_offset": 4.0,
+   "share_after5_lighter": 0.7857
+  },
+  "15": {
+   "stats": {
+    "after5": [
+     -3.848,
+     1.2045,
+     44
+    ],
+    "before5": [
+     -6.5003,
+     2.3864,
+     44
+    ],
+    "after10": [
+     -7.6312,
+     2.4091,
+     44
+    ],
+    "before10": [
+     -10.2071,
+     3.7955,
+     44
+    ]
+   },
+   "episodes": [
+    {
+     "date": "2004-03-22",
+     "offset": 1,
+     "drop": -0.82,
+     "len": 8,
+     "recovered": true,
+     "down5_after": -1.1556,
+     "down5_before": -3.3864
+    },
+    {
+     "date": "2004-08-06",
+     "offset": 4,
+     "drop": -0.76,
+     "len": 21,
+     "recovered": true,
+     "down5_after": -2.2402,
+     "down5_before": -6.5763
+    },
+    {
+     "date": "2005-04-15",
+     "offset": 3,
+     "drop": -0.12,
+     "len": 21,
+     "recovered": true,
+     "down5_after": -2.3167,
+     "down5_before": -5.7661
+    },
+    {
+     "date": "2006-06-08",
+     "offset": 3,
+     "drop": -2.99,
+     "len": 16,
+     "recovered": true,
+     "down5_after": -3.018,
+     "down5_before": -3.4029
+    },
+    {
+     "date": "2006-07-14",
+     "offset": 5,
+     "drop": -0.67,
+     "len": 22,
+     "recovered": true,
+     "down5_after": -2.5278,
+     "down5_before": -5.4597
+    },
+    {
+     "date": "2006-07-21",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 17,
+     "recovered": true,
+     "down5_after": -0.7378,
+     "down5_before": -2.5278
+    },
+    {
+     "date": "2008-01-04",
+     "offset": 44,
+     "drop": -14.75,
+     "len": 53,
+     "recovered": true,
+     "down5_after": -5.0289,
+     "down5_before": -7.2213
+    },
+    {
+     "date": "2008-02-06",
+     "offset": 22,
+     "drop": -3.62,
+     "len": 31,
+     "recovered": true,
+     "down5_after": -0.5673,
+     "down5_before": -6.2207
+    },
+    {
+     "date": "2008-03-07",
+     "offset": 1,
+     "drop": -1.93,
+     "len": 10,
+     "recovered": true,
+     "down5_after": -4.041,
+     "down5_before": -3.0922
+    },
+    {
+     "date": "2008-06-26",
+     "offset": 11,
+     "drop": -3.11,
+     "len": 30,
+     "recovered": true,
+     "down5_after": -3.6316,
+     "down5_before": -8.0946
+    },
+    {
+     "date": "2008-09-17",
+     "offset": 46,
+     "drop": -36.43,
+     "len": 63,
+     "recovered": true,
+     "down5_after": -5.4669,
+     "down5_before": -8.6858
+    },
+    {
+     "date": "2008-09-22",
+     "offset": 43,
+     "drop": -37.48,
+     "len": 60,
+     "recovered": true,
+     "down5_after": -9.7061,
+     "down5_before": -9.8961
+    },
+    {
+     "date": "2009-03-02",
+     "offset": 5,
+     "drop": -3.38,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -5.9969,
+     "down5_before": -7.6268
+    },
+    {
+     "date": "2010-05-07",
+     "offset": 39,
+     "drop": -6.47,
+     "len": 46,
+     "recovered": true,
+     "down5_after": -3.6111,
+     "down5_before": -9.3529
+    },
+    {
+     "date": "2010-05-20",
+     "offset": 30,
+     "drop": -4.24,
+     "len": 37,
+     "recovered": true,
+     "down5_after": -1.52,
+     "down5_before": -7.8128
+    },
+    {
+     "date": "2010-06-29",
+     "offset": 3,
+     "drop": -2.08,
+     "len": 10,
+     "recovered": true,
+     "down5_after": -2.0845,
+     "down5_before": -6.3181
+    },
+    {
+     "date": "2011-06-13",
+     "offset": 4,
+     "drop": -1.56,
+     "len": 13,
+     "recovered": true,
+     "down5_after": -2.8204,
+     "down5_before": -2.4277
+    },
+    {
+     "date": "2011-08-04",
+     "offset": 11,
+     "drop": -7.64,
+     "len": 29,
+     "recovered": true,
+     "down5_after": -10.7386,
+     "down5_before": -7.9681
+    },
+    {
+     "date": "2011-10-03",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 3,
+     "recovered": true,
+     "down5_after": -0.6614,
+     "down5_before": -7.8252
+    },
+    {
+     "date": "2012-05-18",
+     "offset": 9,
+     "drop": -0.66,
+     "len": 21,
+     "recovered": true,
+     "down5_after": -0.8961,
+     "down5_before": -5.3553
+    },
+    {
+     "date": "2014-10-10",
+     "offset": 4,
+     "drop": -2.81,
+     "len": 10,
+     "recovered": true,
+     "down5_after": -2.8404,
+     "down5_before": -5.7463
+    },
+    {
+     "date": "2015-08-21",
+     "offset": 2,
+     "drop": -4.21,
+     "len": 33,
+     "recovered": true,
+     "down5_after": -4.2424,
+     "down5_before": -8.31
+    },
+    {
+     "date": "2015-09-22",
+     "offset": 5,
+     "drop": -4.45,
+     "len": 12,
+     "recovered": true,
+     "down5_after": -4.5795,
+     "down5_before": -3.1566
+    },
+    {
+     "date": "2016-01-07",
+     "offset": 22,
+     "drop": -8.15,
+     "len": 33,
+     "recovered": true,
+     "down5_after": -4.269,
+     "down5_before": -7.62
+    },
+    {
+     "date": "2016-02-05",
+     "offset": 2,
+     "drop": -1.83,
+     "len": 13,
+     "recovered": true,
+     "down5_after": -1.984,
+     "down5_before": -6.1268
+    },
+    {
+     "date": "2018-04-02",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -2.5023,
+     "down5_before": -7.2715
+    },
+    {
+     "date": "2018-04-06",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 7,
+     "recovered": true,
+     "down5_after": -1.0947,
+     "down5_before": -5.3875
+    },
+    {
+     "date": "2018-10-10",
+     "offset": 29,
+     "drop": -7.32,
+     "len": 34,
+     "recovered": true,
+     "down5_after": -2.4507,
+     "down5_before": -8.1511
+    },
+    {
+     "date": "2018-12-19",
+     "offset": 3,
+     "drop": -7.14,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -7.3069,
+     "down5_before": -7.1563
+    },
+    {
+     "date": "2020-02-27",
+     "offset": 12,
+     "drop": -17.67,
+     "len": 35,
+     "recovered": true,
+     "down5_after": -6.2449,
+     "down5_before": -13.5039
+    },
+    {
+     "date": "2020-03-09",
+     "offset": 5,
+     "drop": -12.54,
+     "len": 28,
+     "recovered": true,
+     "down5_after": -25.5034,
+     "down5_before": -14.8786
+    },
+    {
+     "date": "2021-10-04",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 9,
+     "recovered": true,
+     "down5_after": -1.2656,
+     "down5_before": -5.4601
+    },
+    {
+     "date": "2022-01-24",
+     "offset": 34,
+     "drop": -9.94,
+     "len": 38,
+     "recovered": true,
+     "down5_after": -3.4817,
+     "down5_before": -7.6595
+    },
+    {
+     "date": "2022-02-18",
+     "offset": 15,
+     "drop": -6.83,
+     "len": 19,
+     "recovered": true,
+     "down5_after": -3.5659,
+     "down5_before": -4.1402
+    },
+    {
+     "date": "2022-05-06",
+     "offset": 28,
+     "drop": -12.24,
+     "len": 49,
+     "recovered": true,
+     "down5_after": -7.1149,
+     "down5_before": -6.2345
+    },
+    {
+     "date": "2022-06-10",
+     "offset": 4,
+     "drop": -6.04,
+     "len": 25,
+     "recovered": true,
+     "down5_after": -8.6843,
+     "down5_before": -6.9252
+    },
+    {
+     "date": "2022-06-28",
+     "offset": 2,
+     "drop": -1.15,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -1.2403,
+     "down5_before": -3.9257
+    },
+    {
+     "date": "2022-09-21",
+     "offset": 17,
+     "drop": -8.05,
+     "len": 27,
+     "recovered": true,
+     "down5_after": -3.2727,
+     "down5_before": -4.8646
+    },
+    {
+     "date": "2023-09-26",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -1.755,
+     "down5_before": -4.7751
+    },
+    {
+     "date": "2023-10-03",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 6,
+     "recovered": true,
+     "down5_after": -0.2946,
+     "down5_before": -1.755
+    },
+    {
+     "date": "2023-10-26",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 6,
+     "recovered": true,
+     "down5_after": 0.0,
+     "down5_before": -5.8461
+    },
+    {
+     "date": "2025-04-04",
+     "offset": 2,
+     "drop": -1.56,
+     "len": 19,
+     "recovered": true,
+     "down5_after": -6.0541,
+     "down5_before": -11.5685
+    },
+    {
+     "date": "2025-04-21",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 9,
+     "recovered": true,
+     "down5_after": -0.0317,
+     "down5_before": -5.508
+    },
+    {
+     "date": "2026-03-27",
+     "offset": 1,
+     "drop": -0.76,
+     "len": 11,
+     "recovered": true,
+     "down5_after": -0.7643,
+     "down5_before": -5.0241
+    }
+   ],
+   "low_within": {
+    "5": 0.6364,
+    "10": 0.6591,
+    "20": 0.7727
+   },
+   "median_drop": -2.9004,
+   "median_offset": 4.0,
+   "share_after5_lighter": 0.8182
+  },
+  "10": {
+   "stats": {
+    "after5": [
+     -4.4407,
+     1.4,
+     30
+    ],
+    "before5": [
+     -7.4084,
+     2.4333,
+     30
+    ],
+    "after10": [
+     -8.4395,
+     2.5333,
+     30
+    ],
+    "before10": [
+     -11.57,
+     3.9,
+     30
+    ]
+   },
+   "episodes": [
+    {
+     "date": "2004-08-06",
+     "offset": 4,
+     "drop": -0.76,
+     "len": 21,
+     "recovered": true,
+     "down5_after": -2.2402,
+     "down5_before": -6.5763
+    },
+    {
+     "date": "2004-08-13",
+     "offset": 0,
+     "drop": 0.0,
+     "len": 16,
+     "recovered": true,
+     "down5_after": -0.5318,
+     "down5_before": -2.2402
+    },
+    {
+     "date": "2005-04-18",
+     "offset": 2,
+     "drop": -0.14,
+     "len": 20,
+     "recovered": true,
+     "down5_after": -2.3167,
+     "down5_before": -5.3295
+    },
+    {
+     "date": "2006-06-12",
+     "offset": 1,
+     "drop": -0.4,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -2.0117,
+     "down5_before": -3.5987
+    },
+    {
+     "date": "2008-01-11",
+     "offset": 39,
+     "drop": -12.31,
+     "len": 48,
+     "recovered": true,
+     "down5_after": -5.3535,
+     "down5_before": -5.0289
+    },
+    {
+     "date": "2008-06-27",
+     "offset": 10,
+     "drop": -3.11,
+     "len": 29,
+     "recovered": true,
+     "down5_after": -3.6316,
+     "down5_before": -5.3265
+    },
+    {
+     "date": "2008-09-23",
+     "offset": 42,
+     "drop": -37.0,
+     "len": 59,
+     "recovered": true,
+     "down5_after": -8.9478,
+     "down5_before": -10.6544
+    },
+    {
+     "date": "2010-05-20",
+     "offset": 30,
+     "drop": -4.24,
+     "len": 37,
+     "recovered": true,
+     "down5_after": -1.52,
+     "down5_before": -7.8128
+    },
+    {
+     "date": "2010-06-07",
+     "offset": 19,
+     "drop": -4.07,
+     "len": 26,
+     "recovered": true,
+     "down5_after": -1.04,
+     "down5_before": -6.1665
+    },
+    {
+     "date": "2010-06-29",
+     "offset": 3,
+     "drop": -2.08,
+     "len": 10,
+     "recovered": true,
+     "down5_after": -2.0845,
+     "down5_before": -6.3181
+    },
+    {
+     "date": "2011-06-16",
+     "offset": 1,
+     "drop": -0.54,
+     "len": 10,
+     "recovered": true,
+     "down5_after": -1.2605,
+     "down5_before": -3.816
+    },
+    {
+     "date": "2011-08-04",
+     "offset": 11,
+     "drop": -7.64,
+     "len": 29,
+     "recovered": true,
+     "down5_after": -10.7386,
+     "down5_before": -7.9681
+    },
+    {
+     "date": "2014-10-13",
+     "offset": 3,
+     "drop": -1.26,
+     "len": 9,
+     "recovered": true,
+     "down5_after": -1.2733,
+     "down5_before": -7.0996
+    },
+    {
+     "date": "2015-08-24",
+     "offset": 1,
+     "drop": -0.38,
+     "len": 32,
+     "recovered": true,
+     "down5_after": -1.635,
+     "down5_before": -12.1577
+    },
+    {
+     "date": "2015-09-01",
+     "offset": 19,
+     "drop": -1.56,
+     "len": 26,
+     "recovered": true,
+     "down5_after": -2.8039,
+     "down5_before": -4.3845
+    },
+    {
+     "date": "2015-09-28",
+     "offset": 1,
+     "drop": -0.52,
+     "len": 8,
+     "recovered": true,
+     "down5_after": -0.5201,
+     "down5_before": -5.5545
+    },
+    {
+     "date": "2016-01-07",
+     "offset": 22,
+     "drop": -8.15,
+     "len": 33,
+     "recovered": true,
+     "down5_after": -4.269,
+     "down5_before": -7.62
+    },
+    {
+     "date": "2016-02-05",
+     "offset": 2,
+     "drop": -1.83,
+     "len": 13,
+     "recovered": true,
+     "down5_after": -1.984,
+     "down5_before": -6.1268
+    },
+    {
+     "date": "2018-10-10",
+     "offset": 29,
+     "drop": -7.32,
+     "len": 34,
+     "recovered": true,
+     "down5_after": -2.4507,
+     "down5_before": -8.1511
+    },
+    {
+     "date": "2018-10-24",
+     "offset": 19,
+     "drop": -3.74,
+     "len": 24,
+     "recovered": true,
+     "down5_after": -4.6303,
+     "down5_before": -7.3553
+    },
+    {
+     "date": "2018-12-19",
+     "offset": 3,
+     "drop": -7.14,
+     "len": 14,
+     "recovered": true,
+     "down5_after": -7.3069,
+     "down5_before": -7.1563
+    },
+    {
+     "date": "2020-02-28",
+     "offset": 11,
+     "drop": -17.74,
+     "len": 34,
+     "recovered": true,
+     "down5_after": -7.9322,
+     "down5_before": -11.5829
+    },
+    {
+     "date": "2020-03-09",
+     "offset": 5,
+     "drop": -12.54,
+     "len": 28,
+     "recovered": true,
+     "down5_after": -25.5034,
+     "down5_before": -14.8786
+    },
+    {
+     "date": "2022-02-23",
+     "offset": 13,
+     "drop": -3.42,
+     "len": 17,
+     "recovered": true,
+     "down5_after": -1.5311,
+     "down5_before": -7.7061
+    },
+    {
+     "date": "2022-05-11",
+     "offset": 25,
+     "drop": -7.01,
+     "len": 46,
+     "recovered": true,
+     "down5_after": -6.3046,
+     "down5_before": -13.113
+    },
+    {
+     "date": "2022-05-18",
+     "offset": 20,
+     "drop": -6.78,
+     "len": 41,
+     "recovered": true,
+     "down5_after": -2.9728,
+     "down5_before": -6.3046
+    },
+    {
+     "date": "2022-06-13",
+     "offset": 3,
+     "drop": -1.46,
+     "len": 24,
+     "recovered": true,
+     "down5_after": -4.0347,
+     "down5_before": -11.5748
+    },
+    {
+     "date": "2022-09-22",
+     "offset": 16,
+     "drop": -6.9,
+     "len": 26,
+     "recovered": true,
+     "down5_after": -4.9247,
+     "down5_before": -4.43
+    },
+    {
+     "date": "2022-10-07",
+     "offset": 5,
+     "drop": -3.11,
+     "len": 15,
+     "recovered": true,
+     "down5_after": -5.4134,
+     "down5_before": -4.6509
+    },
+    {
+     "date": "2025-04-04",
+     "offset": 2,
+     "drop": -1.56,
+     "len": 19,
+     "recovered": true,
+     "down5_after": -6.0541,
+     "down5_before": -11.5685
+    }
+   ],
+   "low_within": {
+    "5": 0.5,
+    "10": 0.5333,
+    "20": 0.8
+   },
+   "median_drop": -3.2629,
+   "median_offset": 7.5,
+   "share_after5_lighter": 0.8
+  }
+ }
+}

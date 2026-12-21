@@ -22,6 +22,11 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **BREADTH-INTRADAY** (2026-12-21, deferred from BREADTH-STUDY): test DeanFi's intraday breadth archive (git history of `daily_breadth.json`, 4,849 snapshots, dense since Sep 2026; filter `total_stocks >= 495`): does the 3:30 PM reading say anything about the close or the next sessions? Extract script: subagent's `/tmp/deanfi_audit_scripts/intraday.py` logic, described in `knowledge/market_breadth/deanfi-audit.md`.
+- **BREADTH-DIVERGENCE** (2026-12-21, deferred): A/D line / % near 52-week highs vs the index at a 52-week high as a top warning, on the point-in-time rebuild (`knowledge/market-breadth-study-2026-12.md` § 8).
+- **BREADTH-ENTRY-GATE** (2026-12-21, owner call): late overheat (NDX % above 50 ≥ 80, no washout in 120 sessions) cost Top 20 RS U&R −0.44R a trade on index members; should Picks/Morning show it beside entries? Today the card shows the facts. Also rerun rested-leg and radar Top RS with the cut.
+- **DEANFI-IV / DEANFI-FLOWS** (2026-12-21, deferred): DeanFi's implied-volatility intraday archive and ETF fund-flow files; first look only in `knowledge/market_breadth/deanfi-audit.md` § 5.
+- **BREADTH-PIT-SURVIVORSHIP** (2026-12-21): ~half of 2003–08 index members have no Yahoo bars (delisted); find a source for delisted prices to firm up the early-year breadth readings.
 - **BREADTH-LATE-OVERHEAT-CHECK** (from PR #634 review, 2026-12-21): rerun "late overheat" (NDX % above 50 ≥ 80, no washout in 120) on the radar Top RS list the app picks from, plus a price-only twin (QQQ RSI > 70 and no 8% drawdown in 120). Index-member result −0.44R; radar list +0.20R vs +0.31R base. Owner: the PR #634 session (has the bar cache). Blocks BREADTH-ENTRY-GATE.
 - **WATCH-TIERS-PUSH** (idea, 2026-12-20): push when a Focus-list name triggers in the 10:05 read. Needs the morning job to call the worker; owner call on noise. Spec: `planning/watchlist-v2.md`.
 - **WATCH-TIERS-RECORD** (idea, 2026-12-20): Positions → Closed record split by `meta.from_watch.tier` (Focus/Ready/Later/none) once a few weeks of trades exist; KPI G3.
@@ -825,6 +830,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **BREADTH-STUDY + MARKET-BREADTH** (2026-12-21): DeanFi advance-decline data audited (5 files, rebuilt from today's S&P 500 list and revised each run; intraday archive in its git history); Nasdaq-100 + S&P 500 breadth rebuilt 2000/2003–2026 with point-in-time members; washout / thrust / overheat tested on QQQ and on 79k stock entries (late overheat −0.44R); Today Market breadth card + evening job + Lab section. `knowledge/market-breadth-study-2026-12.md`.
 - **WATCH-TIERS** (2026-12-20): watchlist Focus / Ready / Later lists (worker meta, Later 21 mornings), compact rows with % since added vs SPY + note, per-list Flip/Copy/Finviz, flipper keys 1/2/3 + "watch all marked", Today Focus strip, `meta.from_watch` on positions. Spec + KPIs `planning/watchlist-v2.md`.
 - **TAP-24 + TAPE-SCRUB** (2026-12-20): smoke check's small-tap-target warnings 92 → 0 (CSS min 24 px hit box on why-links, ⓘ/? buttons, brief labels, pills, range pills, Morning jump links; treemap marked `data-tap-exempt`); Today tape day strip is one drag-to-scrub slider (arrow keys, tap open day to close).
 - **POS-CLEAN** (2026-12-19): Positions cards: P&L + R chip, Entry/Stop/Last/Shares strip, stop→entry→+1R→+2R ladder, chips for trim/caution/earnings, charts open by default; Earnings-in-null-days fix + earnings field dropped from manual log; record By setup · by month; ERR-RECOVER (failed load no longer breaks Refresh); DATA-LOCAL (Themes browser tests read data/ from the checkout).

@@ -1,0 +1,31 @@
+## 2026-12-21 — Market breadth: DeanFi advance-decline data, Nasdaq-100 washouts, Today card
+
+**Status:** PR open (owner tier: docs/ + new workflow step). Safe to close once merged; check the first
+evening `theme_breadth.yml` run writes `data/market/breadth.json` (step "Market breadth").
+
+**Ask (owner, 2026-12-21):** deep look at DeanFi's `advance-decline/` folder, every data set, every use;
+his idea: Nasdaq-100 members under their 50-day < 20 / teens / 10 as a washout. Run autonomously, report
+coverage, our decisions, low-confidence items, one surprise.
+
+**What landed:**
+- `scripts/market_breadth.py` (definitions), `scripts/market_breadth_live.py` (evening file
+  `data/market/breadth.json`, member refresh, DeanFi cross-check), step in `theme_breadth.yml`,
+  freshness store `market_breadth`, validate_data parses `data/market/*.json`.
+- `data/market/ndx_membership.csv` (jmccarrell/n100tickers, 2003→) and `sp500_membership.csv`
+  (fja05680/sp500), point-in-time.
+- PWA: Today → Market breadth card (`BREADTH_*`, `renderTodayBreadth`, live DeanFi S&P 500 line), Guide
+  `market_breadth`, release 2026.12.21.2, sw CACHE bump. Lab section `market-breadth`.
+- Research: `scripts/breadth_bars.py`, `scripts/analyze_market_breadth.py` (--build / --trades / events),
+  `scripts/analyze_market_breadth_gates.py`; outputs `knowledge/market_breadth/`; study
+  `knowledge/market-breadth-study-2026-12.md`; ledger rows 148–155.
+
+**Findings:** late overheat (NDX % above 50 ≥ 80, no washout in 120) → Top 20 RS U&R −0.44R (1,261),
+pdh −0.29R; washout marks the zone not the low (QQQ MAE20 −6.0%); entries within 20 sessions of a washout
++0.18R vs +0.09R, a QQQ 8%-off-high rule does as well; deeper (<10) is worse; thrust 20→60 in 15 best index
+signal; no index-level sell signal from overheat; plain overheat flips positive on the radar list.
+
+**Caches (not in git):** bars `/tmp/bcache` (lost with the container; rebuild with breadth_bars.py),
+panels + trades `/mnt/project-files/breadth-study/`.
+
+**Next:** SPRINT BREADTH-INTRADAY, BREADTH-DIVERGENCE, BREADTH-ENTRY-GATE (owner call), DEANFI-IV/FLOWS,
+BREADTH-PIT-SURVIVORSHIP.

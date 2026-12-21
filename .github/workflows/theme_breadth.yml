@@ -76,12 +76,20 @@ jobs:
         # data/themes/etf_board.json (ETF-BOARD) from the same prices. Never blocks the commit.
         continue-on-error: true
         run: python scripts/basket_etfs.py
+      - name: Market breadth (Nasdaq-100 + S&P 500)
+        # MARKET-BREADTH: % of each index's members above their 20/50/200-day, up/down, washout and
+        # thrust facts (~530 Yahoo chart requests, < 2 min) -> derived data/market/breadth.json for the
+        # Today card; refreshes the member lists from public GitHub files (keeps the committed lists on
+        # failure). Under 90% of members priced it keeps yesterday's file and exits 1 (red step, job
+        # continues); the app shows the file's date and an amber note when it is behind.
+        continue-on-error: true
+        run: python scripts/market_breadth_live.py --refresh-members
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/themes/
-          git diff --cached --quiet || git commit -m "data: industry breadth $(TZ=America/New_York date +%Y-%m-%d)"
+          git add data/themes/ data/market/
+          git diff --cached --quiet || git commit -m "data: industry and market breadth $(TZ=America/New_York date +%Y-%m-%d)"
           git pull --rebase
           git push
       - uses: actions/setup-node@v4
