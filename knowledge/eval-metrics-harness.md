@@ -78,7 +78,19 @@ they are. Pass `years=` and `dates=` for every trade set, so the halves, years a
 | Expectancy | win% × avg win − loss% × \|avg loss\| (equals the mean) |
 | Tail ratio | p90 ÷ \|p10\| |
 
-Works on % returns and on R alike.
+Works on % returns and on R alike; for % returns pass `tail_r=()` (the 5R / 10R fields mean nothing there).
+
+**Name map, legacy `ev()` → `distribution()`** (same numbers, different keys; note the win-rate unit):
+
+| `evlib.ev()` | `distribution()` |
+|---|---|
+| `exp` | `mean` (= `expectancy`) |
+| `win` (percent, 0–100) | `win` (**fraction, 0–1**) |
+| `avgW`, `avgL` | `avg_win`, `avg_loss` |
+| `ge5`, `ge10` (percent) | `share_5r`, `share_10r` (fraction) |
+| `big_share` (percent) | `big_share` (fraction) |
+| `yrs_pos`, `worst_yr` | `years_pos`, `worst_year` (+ `worst_year_at`, `by_year`) |
+| `h1`, `h2`, `streak` | same names |
 
 ### Pillar 2: path during the hold (MFE / MAE) — `fwd_window`, `excursions`
 

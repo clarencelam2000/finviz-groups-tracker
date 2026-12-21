@@ -197,6 +197,11 @@ def daily_mean(rows, vals) -> pd.Series:
     return pd.Series(vals).groupby(rows).mean().dropna()
 
 
+def dist_pct(x) -> dict:
+    """Pillar 1 on % returns: no R tail fields (harness § 2, tail_r=())."""
+    return eh.distribution(x, tail_r=())
+
+
 # ── A ────────────────────────────────────────────────────────────────────
 def section_a(G: dict, out: list[str], res: dict, start: int) -> None:
     C, H, L, O, A = (G[k].to_numpy(float) for k in ("C", "H", "L", "O", "A"))
@@ -219,11 +224,11 @@ def section_a(G: dict, out: list[str], res: dict, start: int) -> None:
         for h in HORIZONS:
             fr = fwd_ret(C, rows, cols, h)
             ex = fr - bench_fwd(spy, rows, h)
-            R[h] = {"raw": eh.distribution(fr), "x_spy": eh.distribution(ex),
-                    "x_qqq": eh.distribution(fr - bench_fwd(qqq, rows, h)),
+            R[h] = {"raw": dist_pct(fr), "x_spy": dist_pct(ex),
+                    "x_qqq": dist_pct(fr - bench_fwd(qqq, rows, h)),
                     "nw_t_x_spy": eh.newey_west_t(daily_mean(rows, ex).to_numpy(), h - 1)}
             if h in grp:
-                R[h]["x_group"] = eh.distribution(fr - grp[h][rows, cols])
+                R[h]["x_group"] = dist_pct(fr - grp[h][rows, cols])
                 R[h]["alpha_beta"] = eh.relative(fr, bench_fwd(spy, rows, h), beta=beta[rows, cols], atr_pct=A[rows, cols] / C[rows, cols])
             out.append(dist_line(f"{h}d excess vs SPY", R[h]["x_spy"]) + f"  NW t {R[h]['nw_t_x_spy']:.2f}")
         for h in (10, 20):
@@ -255,8 +260,8 @@ def section_a(G: dict, out: list[str], res: dict, start: int) -> None:
         x10 = C[rr + 11, cc] * (1 - ENTRY_BPS / 1e4)
         fill = (H[rr + 1, cc] >= H[rr, cc])
         bs = np.maximum(O[rr + 1, cc], H[rr, cc]) * (1 + ENTRY_BPS / 1e4)
-        R["cuts10"] = {"close": eh.distribution(fwd_ret(C, rr, cc, 10)), "next_open": eh.distribution(x10 / o1 - 1),
-                       "buy_stop": eh.distribution((x10 / bs - 1)[fill]), "buy_stop_fill_rate": float(fill.mean())}
+        R["cuts10"] = {"close": dist_pct(fwd_ret(C, rr, cc, 10)), "next_open": dist_pct(x10 / o1 - 1),
+                       "buy_stop": dist_pct((x10 / bs - 1)[fill]), "buy_stop_fill_rate": float(fill.mean())}
         out.append(f"  10d by entry: close {R['cuts10']['close']['mean'] * 100:+.2f}%  next open {R['cuts10']['next_open']['mean'] * 100:+.2f}%  "
                    f"buy-stop over day's high {R['cuts10']['buy_stop']['mean'] * 100:+.2f}% (fills {R['cuts10']['buy_stop_fill_rate'] * 100:.0f}%)")
         out.append(f"  10d per-trade Sharpe {R['risk10']['sharpe']:.3f}  Sortino {R['risk10']['sortino']:.3f}")
@@ -290,7 +295,7 @@ def section_a(G: dict, out: list[str], res: dict, start: int) -> None:
         cut = {}
         for lab, m in (("2017–21", years[rows] < HALF_SPLIT_YEAR), ("2022–26", years[rows] >= HALF_SPLIT_YEAR),
                        *((f"QQQ {g}", reg[rows] == g) for g in ("bull", "chop", "bear"))):
-            dd = eh.distribution(ex10[m])
+            dd = dist_pct(ex10[m])
             cut[lab] = {"n": dd["n"], "mean": dd.get("mean"), "median": dd.get("median"),
                         "nw_t": eh.newey_west_t(daily_mean(rows[m], ex10[m]).to_numpy(), 9)}
         R["cuts"] = cut
@@ -364,7 +369,9 @@ def section_b(D: pd.DataFrame, out: list[str], res: dict) -> list[str]:
         shape = eh.monotonic(qt["x10_mean"].tolist())
         spread = qt["x10_mean"].iloc[-1] - qt["x10_mean"].iloc[0]
         both = np.sign(qt["x10_h1"].iloc[-1] - qt["x10_h1"].iloc[0]) == np.sign(qt["x10_h2"].iloc[-1] - qt["x10_h2"].iloc[0])
-        ok = abs(ic[10]["nw_t"]) >= 2 and np.sign(h1["mean_ic"]) == np.sign(h2["mean_ic"]) and both
+        # harness § 5 / rule 4: the NW t is shown, never a gate; a feature goes on to § C when its IC and
+        # its Q5−Q1 spread keep the same sign in both halves
+        ok = np.sign(h1["mean_ic"]) == np.sign(h2["mean_ic"]) and both
         if ok:
             passed.append(f)
         res["B"][f] = {"quintiles": qt.round(5).to_dict("records"), "ic": ic, "ic_h1": h1, "ic_h2": h2, "shape10": shape,
@@ -373,7 +380,7 @@ def section_b(D: pd.DataFrame, out: list[str], res: dict) -> list[str]:
                    f"{ic[5]['mean_ic']:+.3f} / {ic[10]['mean_ic']:+.3f} / {ic[20]['mean_ic']:+.3f}, IC_IR(10d) {ic[10]['ic_ir']:.2f}, "
                    f"NW t(10d) {ic[10]['nw_t']:.1f}; halves IC {h1['mean_ic']:+.3f} / {h2['mean_ic']:+.3f}  -> {'PASSES' if ok else 'no'}")
         out.extend(qline(qt))
-    out.append(f"   Passed the 1D bar (|NW t| >= 2 on the 10d IC, same sign both halves, same Q5−Q1 sign both halves): {', '.join(passed) or 'none'}")
+    out.append(f"   Passed the 1D bar (10d IC and Q5−Q1 same sign in both halves; NW t shown, not a gate): {', '.join(passed) or 'none'}")
     return passed
 
 
@@ -492,11 +499,12 @@ def section_f(G: dict, T: pd.DataFrame, out: list[str], res: dict) -> None:
         if not m.any():
             continue
         d = {}
-        d["R"] = eh.distribution(R[m])
+        yrs_ev = pd.to_datetime(T["date"]).dt.year.to_numpy()
+        d["R"] = eh.distribution(R[m], years=yrs_ev[m], dates=dates[m])
         ret_hold = exitp[m] / e[m] - 1
-        d["x_qqq_hold"] = eh.distribution(ret_hold - (qqq[xi[m]] / qqq[j[m]] - 1))
-        d["x_spy_hold"] = eh.distribution(ret_hold - (spy[xi[m]] / spy[j[m]] - 1))
-        d["alpha_beta_hold"] = eh.distribution(ret_hold - beta[m] * (spy[xi[m]] / spy[j[m]] - 1))
+        d["x_qqq_hold"] = eh.distribution(ret_hold - (qqq[xi[m]] / qqq[j[m]] - 1), tail_r=())
+        d["x_spy_hold"] = eh.distribution(ret_hold - (spy[xi[m]] / spy[j[m]] - 1), tail_r=())
+        d["alpha_beta_hold"] = eh.distribution(ret_hold - beta[m] * (spy[xi[m]] / spy[j[m]] - 1), tail_r=())
         ok = m & np.isfinite(a) & (a > 0)
         d["exc"] = eh.excursions(Hw[ok], Lw[ok], e[ok], a[ok])
         d["races"] = eh.barrier_races(Hw[ok], Lw[ok], e[ok], a[ok])
@@ -514,7 +522,8 @@ def section_f(G: dict, T: pd.DataFrame, out: list[str], res: dict) -> None:
         # same exit as the close trade; a next-day stop-out already ends that trade on j+1 (hold 1) at the study's
         # stop fill, so it carries over (review of PR #628: a separate same-day branch never fired)
         r_bs = (exitp[m] * (1 - b) - bsp) / (bsp - stop[m])
-        d["entry_cuts"] = {"study_fill": eh.distribution(R[m]), "close_10bps": eh.distribution(r_bps),
+        d["entry_cuts"] = {"study_fill": eh.distribution(R[m], years=yrs_ev[m], dates=dates[m]),
+                           "close_10bps": eh.distribution(r_bps, years=yrs_ev[m], dates=dates[m]),
                            "next_open": eh.distribution(T["r_open"].to_numpy()[m]), "buy_stop": eh.distribution(r_bs[bsf]),
                            "buy_stop_fill_rate": float(bsf.mean())}
         # operations: triggers per session and positions open at once

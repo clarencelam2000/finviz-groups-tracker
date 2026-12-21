@@ -253,6 +253,11 @@ outcomes doc). A target would cut it off.
 - § B uses fixed horizons (a pp view). The working agreement's rule 8 still makes managed R the main read for
   any entry; that's why § F decides the app changes, not § B.
 
+- Review fix (2026-12-21): § B no longer uses |NW t| ≥ 2 to choose which features go on to § C (harness § 5,
+  rule 4: the t is shown, not a gate); § F's R sets now carry halves, years and the losing streak via
+  `distribution(years=, dates=)`; % return sets no longer get R tail fields. Headline numbers don't change;
+  § C may gain a pair. The committed outputs predate this fix until the script is rerun (SPRINT STOCKBEE-V2-RERUN).
+
 ## Rerun
 
 ```
