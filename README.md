@@ -817,6 +817,11 @@ These constants control when visual indicators appear or change state. All are n
 | `WATCHLIST_TTL_SESSIONS` | `10` | Personal watchlist (WS5 §8b): display-only mirror of the worker's `WATCHLIST_TTL_SESSIONS` — drives the watch card's "N mornings left" readout. The worker (`worker-positions`) owns the real `sessions_remaining` counter; see its README for the source-of-truth constant. |
 | `WATCHLIST_EXPIRING_AT` | `1` | Personal watchlist: `sessions_remaining <=` this shows the amber "expiring" cue on a watch card's footer. |
 | `WATCHLIST_GAUGE_PAD` | `0.08` | Personal watchlist: fraction of the price domain padded on each end of a watch card's levels gauge, so end markers aren't clipped. |
+| `WATCH_TIERS` | Focus / Ready / Later | Watchlist lists (WATCH-TIERS, 2026-12-20; `docs/index.html`): id, label, hint, flipper key (1/2/3) and colours. Ids must match the worker's `WATCH_TIERS` (test `tests/test_pwa_watch_tiers.py`). |
+| `WATCH_TIER_TTL` | `{focus: 10, ready: 10, later: 21}` | Mornings a watch entry stays per list. Display mirror of the worker's `WATCH_TIER_TTL`, which owns the real countdown; putting a name on a list restarts its count. |
+| `WATCH_NOTE_MAX` | `140` | Max characters of a watch note. Mirror of the worker's `WATCH_NOTE_MAX` (the worker rejects longer). |
+| `WATCH_PREFS_KEY` | `fvt_watch_prefs_v1` | localStorage: which watchlist sections are folded (`{closed:[tier ids]}`). |
+| `WATCH_BARS_MAX` | `40` | Watchlist "since added": most watched tickers whose daily bars are loaded (plus SPY) per app session. |
 | `POS_VISIBLE_STATES` | `{'open','managing','closing'}` | Positions tab: worker `state` values that always render as a live card. Since WS5-5 (#332) the live fetch also pulls `closed` rows bounded by `closed_within_sessions=POS_GRACE_SESSIONS`; the real client-side gate is `posIsLiveVisible(p)`, not a bare `POS_VISIBLE_STATES.has()` check. |
 | `POS_STATE_BADGE` | see code | Positions tab: small uppercase badge shown on `managing` ("managing") and `closing` ("exit pending", amber) cards; `open` shows no badge (default/expected state). |
 | `POS_GRACE_SESSIONS` | `2` | Positions tab (WS5-5, #332): trading sessions a `closed` position keeps showing in the live list (read-only "closed" badge) before it drops to the Closed section only. |

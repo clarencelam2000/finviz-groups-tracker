@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.20.11",
+  "current": "2026.12.20.12",
   "releases": [
+    {
+      "version": "2026.12.20.12",
+      "date": "2026-12-20",
+      "title": "Watchlist: Focus, Ready and Later lists",
+      "tag": "feature",
+      "tab": "morning",
+      "notes": [
+        "Morning → Watchlist: sort names into Focus (today), Ready (this week) or Later (this month); Later names stay 21 mornings",
+        "Morning → Watchlist: compact rows with price, % since added and vs SPY, RS, template and a note; Details opens the full card",
+        "Charts flipper: press 1, 2 or 3 to put the chart on a list; in the grid, put every ★ marked chart on a list at once"
+      ]
+    },
     {
       "version": "2026.12.20.11",
       "date": "2026-12-20",
@@ -10,7 +22,10 @@
       "notes": [
         "Picks: a quiet rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
         "Picks: a triggered quiet rested leg says how the next session split the results, and why selling early still tested worse",
-        "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style"
+        "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style",
+        "Picks, Morning, Lookup: the + Watch panel takes a note on why you're watching (up to 140 characters)",
+        "Today: a Focus list strip with each name's day move; tap a name to look it up or flip all their charts",
+        "Morning → Watchlist: Copy all puts each list in TradingView's watchlist format; Copy on a list copies that list"
       ]
     },
     {

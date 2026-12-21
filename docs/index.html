@@ -185,6 +185,7 @@
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
       <div id="today-took"></div>
+      <div id="today-watch"></div>
       <div id="today-week"></div>
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
@@ -1020,6 +1021,8 @@
       // from the original "collapsed?" polarity (absent/false = shown) on purpose so the default
       // needs no per-ticker initialization — a ticker just never in this map reads as hidden.
       watchGauge: {},
+      // WATCH-TIERS: tickers whose full card is unfolded under their watchlist row (session-only).
+      watchOpen: new Set(),
       // tickers with the watch section's chart panel open; mirrors morningChartOpen but kept
       // independent so the Morning picks chart and watch chart panels don't interfere.
       watchChartOpen: new Set(),
@@ -3927,6 +3930,7 @@
 
     function renderToday() {
       renderTodayTook('today-took');
+      renderTodayWatch();
       renderTodayWeek();
       renderSinceLast();
       renderMarketTape();
@@ -11057,7 +11061,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
             <button class="flip-copy text-[0.7rem] px-2 py-1 rounded bg-slate-700 text-slate-300" data-t="${escapeHtml(inDeck.join(','))}" onclick="__chartFlipCopy(this)">Copy tickers</button>
             <button class="text-[0.7rem] px-2 py-1 rounded bg-slate-800 text-slate-400" onclick="__chartFlipClearMarks()">Clear marks</button>
           </div>
-        </div>` : `<div class="text-xs text-slate-500 mb-3">Tap ☆ Mark (or press M) on a chart to keep it on a list here. Marks clear tomorrow.</div>`;
+          ${posIsSignedIn() ? `<div class="flip-marked-watch flex flex-wrap items-center gap-1.5 mt-2 pt-2 border-t border-amber-500/20">
+            <span class="text-[0.7rem] text-slate-400">Watch all marked on</span>
+            ${WATCH_TIERS.map(tt => `<button class="tap text-[0.7rem] px-2 py-1 rounded border ${tt.on}" onclick="__watchMarkedTo('${tt.id}')" ${_watchMarkedBusy ? 'disabled' : ''}>${tt.label}</button>`).join('')}
+            ${_watchMarkedMsg ? `<span class="flip-marked-msg text-[0.7rem] text-slate-300">${escapeHtml(_watchMarkedMsg)}</span>` : ''}
+          </div>` : ''}
+        </div>` : `<div class="text-xs text-slate-500 mb-3">Tap ☆ Mark (or press M) on a chart to keep it on a list here. Marks clear tomorrow${posIsSignedIn() ? '; to keep a name, put it on a watchlist (1 Focus, 2 Ready, 3 Later)' : ''}.</div>`;
       return `${markedHtml}<div class="flex flex-wrap gap-1.5">${deck.items.map(cell).join('')}</div>`;
     }
     function chartFlipHtml() {
@@ -11096,6 +11105,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
           <div class="mt-2 rounded-xl p-2 bg-slate-900 border border-slate-800">
             ${cardChartHtml(t, 'pc-flip')}
           </div>
+          ${posIsSignedIn() ? `<div class="flip-tiers mt-2">${watchTierBarHtml(t, (quickWatchEntry(t) && watchTierOf(quickWatchEntry(t))) || null, { keys: true, label: 'Watch on' })}</div>` : ''}
           ${chartFlipNavHtml(n)}
           <div class="flex flex-wrap gap-2 mt-3 items-center">
             <button class="text-[0.7rem] px-2 py-1 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30" data-sym="${escapeHtml(t)}" onclick="__closeChartFlip();__lookupSym(this.dataset.sym)">Lookup ›</button>
@@ -11115,6 +11125,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       if (!deck || !deck.items.length) return;
       _flipDeck = deckId;
       _flipGrid = false;
+      _watchMarkedMsg = '';
+      // The list row needs the watchlist to light the name's current list (and list taps load it
+      // before saving anyway); ask once if it isn't here yet.
+      ensureWatchlistLoaded(() => { if (_flipDeck) renderChartFlip(); });
       _flipIdx = Math.max(0, Math.min(deck.items.length - 1, i || 0));
       let el = document.getElementById('chart-flip');
       if (!el) {
@@ -11206,6 +11220,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       if (ev.key === 'ArrowRight') __chartFlipStep(1);
       else if (ev.key === 'ArrowLeft') __chartFlipStep(-1);
       else if (ev.key === 'm' || ev.key === 'M') { if (!_flipGrid) __chartFlipMark(); }
+      else if (ev.key === '1' || ev.key === '2' || ev.key === '3') {
+        // WATCH-TIERS: 1/2/3 = Focus/Ready/Later for the chart on screen.
+        const deck = _flipDecks[_flipDeck], it = deck && deck.items[_flipIdx];
+        if (!_flipGrid && it && posIsSignedIn()) __watchSetTier(it.ticker, WATCH_TIERS[+ev.key - 1].id);
+      }
       else if (ev.key === 'g' || ev.key === 'G') __chartFlipGrid(!_flipGrid);
       else if (ev.key === 'Escape') { if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip(); }
     });
@@ -16438,11 +16457,21 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
     function isTickerWatched(ticker) {
       return state.quickWatchAdded.has(ticker) || !!quickWatchEntry(ticker);
     }
-    function quickWatchFormFor(mountKey) {
+    // WATCH-TIERS: the form also carries the ticker (so a list change can re-draw the open panel)
+    // and the note being typed (`note`, vs `noteOrig` = what the entry had when the panel opened).
+    function quickWatchFormFor(mountKey, ticker) {
       if (!state.quickWatchForm[mountKey]) {
-        state.quickWatchForm[mountKey] = { levelType: '', levelValue: '', submitting: false, error: '', justAdded: false };
+        const e = ticker ? quickWatchEntry(ticker) : null;
+        state.quickWatchForm[mountKey] = { levelType: '', levelValue: '', submitting: false, error: '', justAdded: false, ticker: ticker || '', note: watchNoteOf(e), noteOrig: watchNoteOf(e) };
       }
-      return state.quickWatchForm[mountKey];
+      const f = state.quickWatchForm[mountKey];
+      if (ticker && !f.ticker) f.ticker = ticker;
+      // Made before the watchlist loaded? Pick up the stored note while the box is untouched.
+      if (f.ticker && f.note === f.noteOrig && !f.submitting) {
+        const stored = watchNoteOf(quickWatchEntry(f.ticker));
+        if (stored !== f.noteOrig) { f.note = stored; f.noteOrig = stored; }
+      }
+      return f;
     }
 
     // Picks/Lookup never otherwise trigger loadWatchlist() (only Morning/Positions tab renders
@@ -16492,7 +16521,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
             Session expired — <button onclick="event.stopPropagation();switchTab('positions')" class="text-sky-400 hover:text-sky-300 underline">sign in on the Positions tab</button> to add to your watchlist.
           </div>`;
       }
-      const f = quickWatchFormFor(mountKey);
+      const f = quickWatchFormFor(mountKey, ticker);
       const watched = isTickerWatched(ticker);
       const mkJs = mountKey.replace(/'/g, "\\'");
       const tkJs = ticker.replace(/'/g, "\\'");
@@ -16524,10 +16553,14 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
             <div class="flex border border-slate-700 rounded-md overflow-hidden">${seg}</div>
             ${priceField}
           </div>
+          <div class="qw-tiers">${watchTierBarHtml(ticker, (quickWatchEntry(ticker) && watchTierOf(quickWatchEntry(ticker))) || null, { label: 'List' })}</div>
+          <input id="quickwatch-note-${escapeHtml(mountKey)}" type="text" maxlength="${WATCH_NOTE_MAX}" value="${escapeHtml(f.note || '')}"
+            onclick="event.stopPropagation()" oninput="__quickWatchNoteInput('${mkJs}', this.value)" placeholder="Note — why you're watching (optional)"
+            class="qw-note w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-slate-100 text-xs" />
           ${errRow}
           <div class="flex justify-end">
             <button onclick="__quickWatchSaveLevel('${mkJs}','${tkJs}')" ${f.submitting ? 'disabled' : ''}
-              class="py-1 px-3 rounded-lg text-xs font-semibold bg-sky-500 text-sky-950 hover:bg-sky-400 disabled:opacity-50">${f.submitting ? 'Saving…' : 'Save level'}</button>
+              class="py-1 px-3 rounded-lg text-xs font-semibold bg-sky-500 text-sky-950 hover:bg-sky-400 disabled:opacity-50">${f.submitting ? 'Saving…' : 'Save level & note'}</button>
           </div>
         </div>`;
     }
@@ -16553,6 +16586,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
           levelType: entry ? (entry.level_type || '') : '',
           levelValue: entry && entry.level_value != null ? String(entry.level_value) : '',
           submitting: false, error: '', justAdded: false,
+          ticker, note: watchNoteOf(entry), noteOrig: watchNoteOf(entry),
         };
         renderQuickWatchButton(mountKey, ticker);
         renderQuickWatchPanel(mountKey, ticker);
@@ -16567,7 +16601,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       }
 
       // Not watched yet, signed in: instant add fires now — no second tap required to persist.
-      const f = quickWatchFormFor(mountKey);
+      const f = quickWatchFormFor(mountKey, ticker);
       f.submitting = true;
       renderQuickWatchButton(mountKey, ticker);
       try {
@@ -16592,6 +16626,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
     window.__quickWatchLevelValueInput = function (mountKey, v) {
       quickWatchFormFor(mountKey).levelValue = v;
     };
+    window.__quickWatchNoteInput = function (mountKey, v) {
+      quickWatchFormFor(mountKey).note = v;
+    };
 
     window.__quickWatchSaveLevel = async function (mountKey, ticker) {
       const f = quickWatchFormFor(mountKey);
@@ -16614,6 +16651,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       } else if (f.levelType === 'reclaim_20ma' || f.levelType === 'reclaim_50ma') {
         body.level_type = f.levelType;
       }
+      // WATCH-TIERS: the note rides the same upsert only when it changed (an add that leaves it
+      // out keeps the stored note; the worker keeps the list too).
+      const note = String(f.note || '').trim();
+      if (note !== String(f.noteOrig || '').trim()) body.note = note || null;
       f.error = '';
       f.submitting = true;
       renderQuickWatchPanel(mountKey, ticker);
@@ -19303,7 +19344,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       m.submitting = true;
       renderPositions();
       try {
-        const created = await posApi('/positions', { method: 'POST', body: posWithSnapshot(m.confirm.payload) });
+        // WATCH-TIERS: a trade logged from a watch card records where it came from (list, add
+        // date, note), so the record can later be split by list (Focus vs Ready vs Later).
+        const gw0 = m.graduateWatchId && (state.watchlistData || []).find(w => String(w.id) === String(m.graduateWatchId));
+        const payload = gw0 ? { ...m.confirm.payload, meta: { ...(m.confirm.payload.meta || {}), from_watch: { tier: watchTierOf(gw0), added_date: watchAddedDate(gw0) || null, note: watchNoteOf(gw0) || null } } } : m.confirm.payload;
+        const created = await posApi('/positions', { method: 'POST', body: posWithSnapshot(payload) });
         const loggedTicker = (m.confirm.payload && m.confirm.payload.ticker) || '';
         // Invalidate the positions cache so the new lot shows up immediately, same as
         // ws5ConfirmTakeIt.
@@ -19523,7 +19568,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
         if (state.positionsData === null && !state.positionsError) need.push(posLoadPositions());
         if (!need.length) need.push(Promise.resolve());
         _tookLoading = true;
-        Promise.allSettled(need).then(() => { _tookLoading = false; if (state.tab === 'today') renderTodayTook('today-took'); else if (state.tab === 'morning') renderTodayTook('morning-took'); });
+        Promise.allSettled(need).then(() => { _tookLoading = false; if (state.tab === 'today') { renderTodayTook('today-took'); renderTodayWatch(); } else if (state.tab === 'morning') renderTodayTook('morning-took'); });
       }
       // Wait for positions: until they load, held names would show as names to log.
       if (state.positionsData === null) { el.innerHTML = ''; return; }
@@ -19744,9 +19789,367 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       return {
         ticker: entry.ticker, company: (pub && pub.Company) || '', group: (pub && pub.group) || null, levels: lv,
         badge: meta ? `<span class="text-xs px-2 py-0.5 rounded ${meta.pill}">${escapeHtml(meta.label)}</span>` : '',
-        sub: left !== null && left !== undefined ? `${left} morning${left === 1 ? '' : 's'} left` : '',
-        facts: [lvTxt, pub ? chartFlipFactsHtml(pub) : ''].filter(Boolean).join(' · '),
+        sub: [watchTierOf(entry) ? watchTierMeta(watchTierOf(entry)).label : '', left !== null && left !== undefined ? `${left} morning${left === 1 ? '' : 's'} left` : ''].filter(Boolean).join(' · '),
+        facts: [lvTxt, pub ? chartFlipFactsHtml(pub) : '', watchNoteOf(entry) ? `<span class="italic text-slate-300">“${escapeHtml(watchNoteOf(entry))}”</span>` : ''].filter(Boolean).join(' · '),
       };
+    }
+
+    // ── WATCH-TIERS (2026-12-20, owner ask): Focus / Ready / Later sub-lists ─────────────────
+    // Three horizons in the owner's words: Focus = might go today, Ready = setting up well, might
+    // take it this week, Later = strength worth watching but extended / overheated short term or
+    // needs time, maybe this month. Stored server-side in the watch row's meta (worker-positions
+    // WATCH_TIERS), so phone and laptop agree. Tap a list on a name (row, chart flipper, + Watch
+    // panel) to move it; tap the lit one again to unsort. 1 / 2 / 3 in the chart flipper.
+    // Display ids/labels; the worker validates the ids.
+    const WATCH_TIERS = [
+      { id: 'focus', label: 'Focus', hint: 'might go today', key: '1', on: 'bg-emerald-500/20 text-emerald-200 border-emerald-500/60', dot: 'bg-emerald-400' },
+      { id: 'ready', label: 'Ready', hint: 'setting up · this week', key: '2', on: 'bg-sky-500/20 text-sky-200 border-sky-500/60', dot: 'bg-sky-400' },
+      { id: 'later', label: 'Later', hint: 'needs time · this month', key: '3', on: 'bg-violet-500/20 text-violet-200 border-violet-500/60', dot: 'bg-violet-400' },
+    ];
+    // WATCH_TIER_TTL — mornings a name stays on each list (display mirror of worker-positions
+    // WATCH_TIER_TTL; the worker owns the real counter). Moving a name to another list restarts it.
+    const WATCH_TIER_TTL = { focus: 10, ready: 10, later: 21 };
+    // WATCH_NOTE_MAX — longest "why I'm watching" note (mirror of worker-positions WATCH_NOTE_MAX).
+    const WATCH_NOTE_MAX = 140;
+    // WATCH_PREFS_KEY — localStorage {closed: [list ids folded]} for the watchlist view.
+    const WATCH_PREFS_KEY = 'fvt_watch_prefs_v1';
+    // WATCH_BARS_MAX — most active watch names whose daily bars load for "since added" (one worker
+    // /bars call each, edge-cached; the rest show no since-added figure).
+    const WATCH_BARS_MAX = 40;
+
+    // The worker sends meta parsed; accept a JSON string too (an older client cache, a test stub).
+    function watchMetaOf(entry) {
+      const m = entry && entry.meta;
+      if (m && typeof m === 'string') { try { const o = JSON.parse(m); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+      return m && typeof m === 'object' ? m : {};
+    }
+    function watchTierOf(entry) {
+      const t = watchMetaOf(entry).tier;
+      return WATCH_TIERS.some(x => x.id === t) ? t : null;
+    }
+    function watchTierMeta(id) { return WATCH_TIERS.find(t => t.id === id) || null; }
+    function watchNoteOf(entry) {
+      const n = watchMetaOf(entry).note;
+      return typeof n === 'string' ? n : '';
+    }
+    // The ET date the name went on the list: meta.added_date (written since WATCH-TIERS), else
+    // the ET date of created_at (rows added before it).
+    function watchAddedDate(entry) {
+      const d = watchMetaOf(entry).added_date;
+      return (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) ? d : posEtDate(entry && entry.created_at);
+    }
+    // pure: entries split by list, input order kept. 'none' = not sorted yet.
+    function watchGroupByTier(entries) {
+      const g = { focus: [], ready: [], later: [], none: [] };
+      for (const e of entries || []) g[watchTierOf(e) || 'none'].push(e);
+      return g;
+    }
+    // pure: order inside a list — today's read first by the Morning status order (Triggered on
+    // top), names with no read after, then A–Z. statusOf(ticker) → status string or ''.
+    function watchSortEntries(entries, statusOf) {
+      const ord = t => { const m = MORNING_STATUS_META[statusOf(t) || '']; return m ? m.order : 99; };
+      return [...(entries || [])].sort((a, b) => (ord(a.ticker) - ord(b.ticker)) || String(a.ticker).localeCompare(String(b.ticker)));
+    }
+    // pure: index of the last date on or before `date` in a sorted YYYY-MM-DD array, else -1.
+    function watchIdxOnOrBefore(dates, date) {
+      let i = -1;
+      for (let k = 0; k < (dates || []).length; k++) { if (dates[k] <= date) i = k; else break; }
+      return i;
+    }
+    // pure: change since the close on the add date (last bar on or before it) to the newest bar,
+    // and SPY over the same two dates when its bars are passed. null when there is no close on or
+    // before the add date or no bar after it (added today).
+    function watchSinceAdded(bars, addedDate, spyBars) {
+      if (!bars || !Array.isArray(bars.d) || !Array.isArray(bars.c) || !addedDate) return null;
+      const i = watchIdxOnOrBefore(bars.d, addedDate), n = bars.c.length - 1;
+      if (i < 0 || n <= i) return null;
+      const a = bars.c[i], z = bars.c[n];
+      if (!(a > 0) || !(z > 0)) return null;
+      const out = { pct: (z / a - 1) * 100, base: bars.d[i], sessions: n - i, last: bars.d[n], spyPct: null };
+      if (spyBars && Array.isArray(spyBars.d) && Array.isArray(spyBars.c)) {
+        const sa = watchIdxOnOrBefore(spyBars.d, out.base), sz = watchIdxOnOrBefore(spyBars.d, out.last);
+        if (sa >= 0 && sz > sa && spyBars.c[sa] > 0 && spyBars.c[sz] > 0) out.spyPct = (spyBars.c[sz] / spyBars.c[sa] - 1) * 100;
+      }
+      return out;
+    }
+    // pure: median of the finite numbers, null for none.
+    function watchMedian(xs) {
+      const v = (xs || []).filter(x => typeof x === 'number' && Number.isFinite(x)).sort((a, b) => a - b);
+      if (!v.length) return null;
+      const m = Math.floor(v.length / 2);
+      return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+    }
+    // pure: every list as one text, TradingView's sections format ("###Focus,NVDA,AMD,###Ready,…"),
+    // empty lists left out. groups = watchGroupByTier output.
+    function watchCopyAllText(groups) {
+      const parts = [];
+      for (const t of [...WATCH_TIERS, { id: 'none', label: 'Not sorted' }]) {
+        const names = (groups[t.id] || []).map(e => e.ticker);
+        if (names.length) parts.push('###' + t.label, ...names);
+      }
+      return parts.join(',');
+    }
+    // pure: list health line facts for the header.
+    function watchHealth(active) {
+      const n = (active || []).length;
+      const sorted = (active || []).filter(e => watchTierOf(e)).length;
+      const expiring = (active || []).filter(e => { const s = parseInt(e.sessions_remaining, 10); return !isNaN(s) && s <= WATCHLIST_EXPIRING_AT; }).length;
+      return { n, sorted, expiring };
+    }
+
+    function watchPrefs() {
+      try { const p = JSON.parse(localStorage.getItem(WATCH_PREFS_KEY) || 'null'); return p && Array.isArray(p.closed) ? p : { closed: [] }; } catch (_) { return { closed: [] }; }
+    }
+    window.__watchFoldTier = function (id) {
+      const p = watchPrefs();
+      p.closed = p.closed.includes(id) ? p.closed.filter(x => x !== id) : [...p.closed, id];
+      try { localStorage.setItem(WATCH_PREFS_KEY, JSON.stringify(p)); } catch (_) {}
+      renderWatchlistSection();
+    };
+
+    // Bars for "since added": loaded once per session for the active names (plus SPY), then one
+    // re-render. Uses the shared loadBars cache, so a chart opened later costs nothing.
+    let _watchBarsAsked = new Set();
+    function ensureWatchBars(active) {
+      const want = (active || []).slice(0, WATCH_BARS_MAX).map(e => e.ticker).filter(t => !_watchBarsAsked.has(t));
+      if (!want.length) return;
+      want.forEach(t => _watchBarsAsked.add(t));
+      Promise.allSettled([loadBars('SPY'), ...want.map(t => loadBars(t))]).then(() => {
+        if (state.tab === 'morning') watchSafeRerender();
+        if (state.tab === 'today') renderTodayWatch();
+      });
+    }
+    // A late data load (bars, radar) re-draws the watchlist only when nothing in it is being typed
+    // in; the next render shows the figures anyway.
+    function watchSafeRerender() {
+      const a = document.activeElement, sec = document.getElementById('watchlist-section');
+      if (a && sec && sec.contains(a) && a.matches && a.matches('input,textarea,select')) return;
+      renderWatchlistSection();
+    }
+    function watchSinceFor(entry) {
+      const b = _barsCache[entry.ticker], s = _barsCache.SPY;
+      if (!b || b.status !== 'ok') return null;
+      return watchSinceAdded(b.bars, watchAddedDate(entry), s && s.status === 'ok' ? s.bars : null);
+    }
+    function watchSinceHtml(entry) {
+      const s = watchSinceFor(entry);
+      const added = watchAddedDate(entry);
+      if (!s) return added ? `<span class="text-slate-500">added ${escapeHtml(posFmtDate(added) || added)}</span>` : '';
+      const sign = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1);
+      const vs = s.spyPct !== null ? ` · vs SPY ${sign(s.pct - s.spyPct)} pts` : '';
+      const tip = `From the ${s.base} close (the add date's close, or the last one before it) to the ${s.last} bar, ${s.sessions} session${s.sessions === 1 ? '' : 's'}.`;
+      return `<span class="watch-since" title="${escapeHtml(tip)}"><span class="${s.pct >= 0 ? 'text-emerald-400' : 'text-red-400'}">${sign(s.pct)}%</span> since ${escapeHtml(posFmtDate(s.base) || s.base)} (${s.sessions}d${vs})</span>`;
+    }
+
+    // One list bar: Focus / Ready / Later buttons for a ticker. `cur` = its list now (null = none
+    // or not watched). Tap = move there; tap the lit one = unsort. Signed out → nothing.
+    let _watchTierBusy = new Set();
+    let _watchTierErr = null;   // ticker whose last list change failed
+    function watchTierBarHtml(ticker, cur, opts = {}) {
+      if (!posIsSignedIn()) return '';
+      const busy = _watchTierBusy.has(ticker);
+      const btns = WATCH_TIERS.map(t => {
+        const on = cur === t.id;
+        return `<button class="watch-tier-btn tap text-[0.65rem] px-2 py-1 rounded border ${on ? t.on + ' font-semibold' : 'bg-slate-800 text-slate-400 border-slate-600'}" aria-pressed="${on}" ${busy ? 'disabled' : ''} data-t="${escapeHtml(ticker)}" data-tier="${t.id}" title="${escapeHtml(t.label + ': ' + t.hint)}${opts.keys ? ' (key ' + t.key + ')' : ''}" onclick="event.stopPropagation();__watchSetTier(this.dataset.t,this.dataset.tier)">${opts.keys ? `<span class="text-slate-500 mr-0.5">${t.key}</span>` : ''}${t.label}</button>`;
+      }).join('');
+      const err = _watchTierErr === ticker ? `<span class="text-[0.65rem] text-red-400">Couldn't save — try again</span>` : '';
+      return `<span class="watch-tier-bar inline-flex items-center gap-1 flex-wrap">${opts.label ? `<span class="text-[0.65rem] text-slate-500 mr-0.5">${opts.label}</span>` : ''}${btns}${err}</span>`;
+    }
+    function watchTierRerender() {
+      if (document.getElementById('chart-flip')) renderChartFlip();
+      if (state.tab === 'morning') { renderWatchlistSection(); renderMorningSubtabs(); }
+      if (state.tab === 'today') renderTodayWatch();
+      Object.keys(state.quickWatchForm || {}).forEach(mk => {
+        if (state.quickWatchOpenPanels.has(mk)) { const t = state.quickWatchForm[mk].ticker; if (t) renderQuickWatchPanel(mk, t); }
+      });
+    }
+    // A list change must know whether the name is already watched: on an unloaded list a watched
+    // name looks new, and the POST upsert would wipe its saved level (review of PR #629). So load
+    // first; if the list still isn't there, save nothing.
+    async function watchListReady() {
+      if (state.watchlistData === null) await loadWatchlist(true).catch(() => {});
+      return state.watchlistData !== null;
+    }
+    window.__watchSetTier = async function (ticker, tier) {
+      if (!posIsSignedIn() || !ticker || _watchTierBusy.has(ticker)) return;
+      if (state.watchlistData === null) {
+        _watchTierBusy.add(ticker); watchTierRerender();
+        const ready = await watchListReady();
+        _watchTierBusy.delete(ticker);
+        if (!ready) { _watchTierErr = ticker; watchTierRerender(); return; }
+      }
+      const entry = quickWatchEntry(ticker);
+      const next = entry && watchTierOf(entry) === tier ? null : tier;
+      const prevMeta = entry ? entry.meta : null;
+      if (entry) entry.meta = { ...watchMetaOf(entry), tier: next };   // shows at once
+      _watchTierBusy.add(ticker);
+      _watchTierErr = null;
+      watchTierRerender();
+      try {
+        if (entry) await watchPatchApi(entry.id, { tier: next });
+        else { await watchAddApi({ ticker, tier: next }); state.quickWatchAdded.add(ticker); }
+        await loadWatchlist(true);
+      } catch (e) {
+        if (entry) entry.meta = prevMeta;
+        _watchTierErr = ticker;
+      }
+      _watchTierBusy.delete(ticker);
+      watchTierRerender();
+    };
+    // Chart flipper grid: every marked name in the deck onto one list (added if not watched).
+    let _watchMarkedMsg = '', _watchMarkedBusy = false;
+    window.__watchMarkedTo = async function (tier) {
+      const deck = _flipDecks[_flipDeck];
+      if (!deck || !posIsSignedIn()) return;
+      const marks = chartFlipMarks();
+      const names = deck.items.map(it => it.ticker).filter(t => marks.includes(t));
+      if (!names.length) return;
+      if (_watchMarkedBusy) return;
+      const tm = watchTierMeta(tier);
+      _watchMarkedBusy = true;
+      _watchMarkedMsg = `Adding ${names.length} to ${tm ? tm.label : tier}…`;
+      renderChartFlip();
+      if (!(await watchListReady())) {
+        _watchMarkedBusy = false;
+        _watchMarkedMsg = 'Your watchlist didn\'t load, so nothing was saved — try again';
+        renderChartFlip();
+        return;
+      }
+      let ok = 0;
+      for (const t of names) {
+        const entry = quickWatchEntry(t);
+        try {
+          if (entry) { if (watchTierOf(entry) !== tier) await watchPatchApi(entry.id, { tier }); }
+          else { await watchAddApi({ ticker: t, tier }); state.quickWatchAdded.add(t); }
+          ok++;
+        } catch (_) { /* counted below */ }
+      }
+      await loadWatchlist(true).catch(() => {});
+      _watchMarkedBusy = false;
+      _watchMarkedMsg = ok === names.length ? `✓ ${ok} on ${tm ? tm.label : tier}` : `${ok} of ${names.length} saved — try again for the rest`;
+      renderChartFlip();
+    };
+    window.__watchCopy = function (btn) {
+      const txt = btn.dataset.t || '';
+      const done = () => { btn.textContent = 'Copied ✓'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, () => { btn.textContent = txt; });
+      else btn.textContent = txt;
+    };
+
+    // The compact row: ticker, today's read, list buttons; facts on one line; note; the full card
+    // (levels, chart, I took it, ⋯) folded under "Details".
+    function watchRowHtml(entry, pub) {
+      const t = entry.ticker, tJs = t.replace(/'/g, "\\'");
+      const meta = pub ? (MORNING_STATUS_META[pub.status] || null) : null;
+      const stripe = meta ? meta.stripe : 'border-slate-600';
+      const pill = meta ? `<span class="text-[0.6rem] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full ${meta.pill}">${escapeHtml(meta.label)}</span>` : '';
+      const open = state.watchOpen.has(t) || String(state.watchMenu) === String(entry.id) || state.quickWatchOpenPanels.has('qw_watch_' + t);
+      const facts = [];
+      const px = pub ? parseFloat(pub.price) : NaN;
+      if (Number.isFinite(px)) facts.push(`${_mNum(pub.price)} ${_mChange(pub.change)}`);
+      const since = watchSinceHtml(entry);
+      if (since) facts.push(since);
+      const f = posFactsModel(state.radarData, t);
+      if (f) {
+        if (f.rs !== null) facts.push(`RS ${Math.round(f.rs)}`);
+        if (f.tt !== null) facts.push(`TT ${Math.round(f.tt)}/8`);
+        if (f.ext21 !== null) facts.push(`${f.ext21 >= 0 ? '+' : '−'}${Math.abs(f.ext21).toFixed(1)} ATR vs 21EMA`);
+      }
+      const left = parseInt(entry.sessions_remaining, 10);
+      const expiring = !isNaN(left) && left <= WATCHLIST_EXPIRING_AT;
+      const note = watchNoteOf(entry);
+      const marked = chartFlipMarks().includes(t);
+      return `
+        <div class="watch-row bg-slate-800 border border-slate-700 border-l-4 ${stripe} rounded-lg" data-ticker="${escapeHtml(t)}">
+          <div class="flex items-center gap-2 px-3 pt-2 flex-wrap">
+            <button class="font-mono font-bold text-sm text-white" data-sym="${escapeHtml(t)}" onclick="__lookupSym(this.dataset.sym)">${escapeHtml(t)}</button>
+            ${marked ? '<span class="text-amber-300 text-xs" title="Marked today in the chart flipper">★</span>' : ''}${pill}
+            <span class="flex-1"></span>
+            ${watchTierBarHtml(t, watchTierOf(entry))}
+          </div>
+          ${facts.length ? `<div class="watch-row-facts px-3 mt-1 text-[11px] text-slate-400 tabular-nums">${facts.join(' · ')}</div>` : ''}
+          ${note ? `<div class="watch-note px-3 mt-1 text-[11px] text-slate-300 italic break-words">“${escapeHtml(note)}”</div>` : ''}
+          <div class="flex items-center gap-2 px-3 pb-2 pt-1">
+            ${!isNaN(left) ? `<span class="text-[10.5px] ${expiring ? 'text-amber-400' : 'text-slate-500'} tabular-nums">${left} morning${left === 1 ? '' : 's'} left</span>` : ''}
+            <span class="flex-1"></span>
+            <button class="watch-details-btn tap text-[11px] font-semibold text-sky-400" aria-expanded="${open}" onclick="__watchToggleOpen('${tJs}')">${open ? 'Less ▴' : 'Details ▾'}</button>
+          </div>
+          <div id="watch-card-${escapeHtml(t)}" class="${open ? '' : 'hidden'} px-1 pb-1">${watchCardHtml(entry, pub)}</div>
+        </div>`;
+    }
+    window.__watchToggleOpen = function (t) {
+      if (state.watchOpen.has(t)) state.watchOpen.delete(t); else state.watchOpen.add(t);
+      const el = document.getElementById('watch-card-' + t);
+      const open = state.watchOpen.has(t);
+      if (el) {
+        el.classList.toggle('hidden', !open);
+        const btn = el.parentElement && el.parentElement.querySelector('.watch-details-btn');
+        if (btn) { btn.textContent = open ? 'Less ▴' : 'Details ▾'; btn.setAttribute('aria-expanded', String(open)); }
+      }
+    };
+
+    // One list section: header (dot, name, horizon, count, median since added, Flip, Copy,
+    // Finviz charts) and its rows. Empty lists show one line on how to fill them.
+    function watchTierSectionHtml(t, entries, folded) {
+      const n = entries.length;
+      const deckId = 'watch-' + t.id;
+      const flip = chartFlipDeckButton(deckId, entries.map(watchFlipItem), `Watchlist · ${t.label}`);
+      const med = watchMedian(entries.map(e => { const s = watchSinceFor(e); return s ? s.pct : null; }));
+      const medTxt = med !== null && n > 1 ? `<span class="text-[10.5px] text-slate-500 tabular-nums" title="Median change since each name was added">median ${med >= 0 ? '+' : '−'}${Math.abs(med).toFixed(1)}% since added</span>` : '';
+      const tickers = entries.map(e => e.ticker);
+      const tools = n ? `${flip}
+            <button class="tap text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 text-slate-300" data-t="${escapeHtml(tickers.join(', '))}" onclick="__watchCopy(this)">Copy</button>
+            <a href="${escapeHtml(buildChartsUrl(tickers))}" target="_blank" rel="noopener noreferrer" class="tap text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 text-slate-300">Finviz ↗</a>` : '';
+      const empty = t.id === 'none' ? '' : `<p class="text-[11px] text-slate-500 px-1 pb-1">Empty. Tap ${escapeHtml(t.label)} on a name below, or press ${t.key} in the chart flipper.</p>`;
+      return `
+        <div class="watch-tier mb-3" data-tier="${t.id}">
+          <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+            <button class="tap flex items-center gap-1.5 text-left" aria-expanded="${!folded}" onclick="__watchFoldTier('${t.id}')">
+              <span class="w-2 h-2 rounded-full ${t.dot || 'bg-slate-500'}"></span>
+              <span class="text-sm font-semibold text-slate-100">${escapeHtml(t.label)}</span>
+              <span class="text-xs text-slate-400 tabular-nums">${n}</span>
+              <span class="text-[10.5px] text-slate-500">${escapeHtml(t.hint || '')}</span>
+              <span class="text-slate-500 text-xs">${folded ? '▸' : '▾'}</span>
+            </button>
+            ${medTxt}
+            <span class="flex-1"></span>
+            ${folded ? '' : tools}
+          </div>
+          ${folded ? '' : (n ? `<div class="space-y-2">${entries.map(e => watchRowHtml(e, findWatchPub(e.ticker))).join('')}</div>` : empty)}
+        </div>`;
+    }
+
+    // Today: the Focus list as chips (today's read + day move), ▶ Flip. Signed in, Focus not empty.
+    function renderTodayWatch() {
+      const el = document.getElementById('today-watch');
+      if (!el) return;
+      if (!posIsSignedIn()) { el.innerHTML = ''; return; }
+      if (state.watchlistData === null) {
+        // The took strip above loads the watchlist on Today; asking here too while it runs sent a
+        // second request that raced its error flag (WATCHLIST-LOOP test). Only ask when it isn't.
+        if (!_tookLoading) ensureWatchlistLoaded(() => { if (state.tab === 'today') renderTodayWatch(); });
+        el.innerHTML = ''; return;
+      }
+      const statusOf = tk => { const p = findWatchPub(tk); return p ? p.status : ''; };
+      const focus = watchSortEntries((state.watchlistData || []).filter(e => e.status === 'active' && watchTierOf(e) === 'focus'), statusOf);
+      if (!focus.length) { el.innerHTML = ''; return; }
+      const flip = chartFlipDeckButton('watch-focus-today', focus.map(watchFlipItem), 'Watchlist · Focus');
+      const chips = focus.map(e => {
+        const p = findWatchPub(e.ticker);
+        const m = p ? MORNING_STATUS_META[p.status] : null;
+        const ch = p ? _pF(p.change) : NaN;
+        return `<button class="today-watch-chip text-xs font-semibold px-2 py-1 rounded-md bg-slate-800 border border-slate-600 text-slate-100" data-sym="${escapeHtml(e.ticker)}" onclick="__lookupSym(this.dataset.sym)" title="${escapeHtml(m ? m.label : 'No morning read')}">${escapeHtml(e.ticker)}${m ? ` <span class="text-[9.5px] font-normal ${m.pill} px-1 rounded">${escapeHtml(m.label)}</span>` : ''}${Number.isFinite(ch) ? ` <span class="text-[10px] font-normal ${ch >= 0 ? 'text-emerald-400' : 'text-red-400'} tabular-nums">${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%</span>` : ''}</button>`;
+      }).join('');
+      el.innerHTML = `
+        <div class="today-watch mb-3 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <button class="text-xs font-semibold text-emerald-200" onclick="switchTab('morning');__setMorningSubtab('watchlist')">Focus list · ${focus.length}</button>
+            <span class="text-[10.5px] text-slate-500">might go today</span>
+            <span class="flex-1"></span>${flip}
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+        </div>`;
     }
 
     function renderWatchlistSection() {
@@ -19762,9 +20165,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
         return;
       }
 
+      const activeNow = (state.watchlistData || []).filter(e => e.status === 'active');
+      const health = watchHealth(activeNow);
+      const healthTxt = health.n ? `<div class="watch-health text-[10.5px] text-slate-500 tabular-nums">${health.n} name${health.n === 1 ? '' : 's'} · ${health.sorted} on a list${health.expiring ? ` · <span class="text-amber-400">${health.expiring} expiring</span>` : ''}</div>` : '';
       const head = `
         <div class="flex justify-between items-center mb-2">
-          <div class="text-sm font-semibold text-slate-200">Your watchlist</div>
+          <div><div class="text-sm font-semibold text-slate-200">Your watchlist</div>${healthTxt}</div>
           <button onclick="watchQuickAdd()" class="text-[11px] font-semibold text-sky-400 hover:text-sky-300">＋ Watch a ticker</button>
         </div>`;
 
@@ -19795,7 +20201,20 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       const expired = entries.filter(e => e.status === 'expired');
       const removed = entries.filter(e => e.status === 'removed');
 
-      const activeHtml = active.map(entry => watchCardHtml(entry, findWatchPub(entry.ticker))).join('');
+      // WATCH-TIERS: rows grouped by list (Focus / Ready / Later / Not sorted), each list with its
+      // own Flip deck; the full card sits under each row's Details. Bars (since added) and the
+      // radar (RS, template, 21EMA distance) load once, then re-render.
+      ensureWatchBars(active);
+      if (state.radarData === null && !_radarLoading) {
+        loadRadar().then(() => { if (state.tab === 'morning') watchSafeRerender(); }).catch(() => {});
+      }
+      const statusOf = tk => { const p = findWatchPub(tk); return p ? p.status : ''; };
+      const groups = watchGroupByTier(watchSortEntries(active, statusOf));
+      const folded = watchPrefs().closed;
+      const tierDefs = [...WATCH_TIERS, { id: 'none', label: 'Not sorted', hint: 'pick a list for each', dot: 'bg-slate-500' }];
+      const activeHtml = tierDefs
+        .filter(t => t.id !== 'none' || groups.none.length)
+        .map(t => watchTierSectionHtml(t, groups[t.id], folded.includes(t.id))).join('');
 
       let expiredHtml = '';
       if (expired.length > 0) {
@@ -19826,9 +20245,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
           </div>`;
       }
 
-      // CHART-FLIP-MORE: flip the active watchlist with your level drawn.
-      const watchFlip = chartFlipDeckButton('watchlist', active.map(watchFlipItem), 'Watchlist');
-      el.innerHTML = head + (watchFlip ? `<div class="flex items-center gap-2 mb-2">${watchFlip}</div>` : '') + `<div class="space-y-2">${activeHtml}</div>` + expiredHtml + removedHtml;
+      // CHART-FLIP-MORE: flip the whole active watchlist (list order) with your level drawn.
+      const allOrdered = [...groups.focus, ...groups.ready, ...groups.later, ...groups.none];
+      const watchFlip = chartFlipDeckButton('watchlist', allOrdered.map(watchFlipItem), 'Watchlist');
+      const copyAll = active.length ? `<button class="tap text-[0.65rem] px-2 py-0.5 rounded bg-slate-700 text-slate-300" title="All lists in TradingView's import format (###List,TICKER,…)" data-t="${escapeHtml(watchCopyAllText(groups))}" onclick="__watchCopy(this)">Copy all</button>` : '';
+      el.innerHTML = head + (watchFlip ? `<div class="flex items-center gap-2 mb-3">${watchFlip}${copyAll}</div>` : '') + `<div class="watch-tiers">${activeHtml}</div>` + expiredHtml + removedHtml;
     }
 
     window.__toggleWatchExpired = function (btn) {
@@ -20033,9 +20454,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       state.watchMenu = null;
       const mountKey = 'qw_watch_' + ticker;
       state.quickWatchOpenPanels.add(mountKey);
+      const e = quickWatchEntry(ticker);
       state.quickWatchForm[mountKey] = {
         levelType: levelType || '', levelValue: (levelValue != null) ? String(levelValue) : '',
         submitting: false, error: '', justAdded: false,
+        ticker, note: watchNoteOf(e), noteOrig: watchNoteOf(e),
       };
       renderWatchlistSection();
     };
@@ -20086,7 +20509,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       const menu = isOpen ? `
         <div class="mt-2 pt-2 border-t border-slate-700 flex justify-end gap-3 text-[11px] font-semibold">
           <button onclick="watchRenew('${entry.id}')" class="text-sky-400 hover:text-sky-300">Renew</button>
-          <button onclick="watchEditLevel('${escapeHtml(entry.ticker)}','${entry.level_type || ''}',${entry.level_value != null ? entry.level_value : 'null'})" class="text-slate-300 hover:text-slate-100">Edit level</button>
+          <button onclick="watchEditLevel('${escapeHtml(entry.ticker)}','${entry.level_type || ''}',${entry.level_value != null ? entry.level_value : 'null'})" class="text-slate-300 hover:text-slate-100">Edit level & note</button>
           <button onclick="watchRemove('${entry.id}')" class="text-red-400 hover:text-red-300">Remove</button>
         </div>` : '';
       return `<button onclick="__toggleWatchMenu('${entry.id}')" class="text-slate-500 hover:text-slate-300 text-[17px] leading-none px-1.5">⋯</button>${menu}`;

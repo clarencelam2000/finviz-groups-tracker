@@ -22,6 +22,10 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **WATCH-TIERS-PUSH** (idea, 2026-12-20): push when a Focus-list name triggers in the 10:05 read. Needs the morning job to call the worker; owner call on noise. Spec: `planning/watchlist-v2.md`.
+- **WATCH-TIERS-RECORD** (idea, 2026-12-20): Positions → Closed record split by `meta.from_watch.tier` (Focus/Ready/Later/none) once a few weeks of trades exist; KPI G3.
+- **WATCH-TIERS-AGE** (idea, 2026-12-20): show how long a name has sat on its current list (`tier_since` in watchlist meta, set on list change).
+- **QW-LOOKUP-FLAKE** (2026-12-20): `tests/test_pwa_quick_watch.py::test_lookup_ticker_result_has_working_watch_button` fails ~1 in 4 local runs, on unchanged code too; passes alone. Likely a late re-render of the Lookup card.
 - [x] **RS-STRIP-NEXT** (done 2026-12-20, group RS panel + scrub dot) (2026-12-20): RS strip follow-ups — draw the same strip on Themes group-detail charts; a scrub dot on the RS line at the cursor. Base shipped in RS-STRIP.
 - **POS-TOOK-TODAY** (owner yes 2026-12-19, ✅ v1 built: Today strip; Morning-tab copy not added yet) — idea #1: "What did you take today?" card at the TOP of the Today tab (also Morning), listing today's candidates from every source (Top RS, Picks, Morning, watchlist), not only Morning triggers. One tap = log prefilled.
 - **POS-PASTE-FILL** (✅ v1 text paste built 2026-12-19; screenshot OCR not built — iOS Live Text copy covers it; owner yes 2026-12-19, "refine onto it"; Fidelity samples received 2026-12-19: Activity detail = Symbol / Shares / Price / Date rows, list = "YOU BOUGHT … (LFST)", preview = "Buy 59 shares of APG") — idea #2: paste a broker fill ("Bought 50 NVDA @ 120.15") or screenshot → ticker/qty/price parsed → confirm. Needs one real broker fill sample from the owner.
@@ -55,7 +59,8 @@
 - **STOCKBEE-V2-RERUN** (PR #628 review, 2026-12-21) — rerun `scripts/analyze_stockbee_v2.py` (needs the `bars10y` cache and `rl_trades.pkl` from the project files folder) so `knowledge/stockbee_v2/` reflects the review fix: § C pairs chosen without the t gate, § F halves / years / streak recorded. No headline number is expected to move.
 - **STOCKBEE-V2-BUYSTOP-PATH** (same § Limits) — the buy-stop and next-session cuts reuse the close trade's exit price; model the buy-stop trade's own path (its own stop-out day) and confirm rows 130–131.
 - **RESTED-LEG-ALERT** (deferred from PR #617) — a 15:30 ET push when a forming rested leg dips under a trigger line intraday, so a 3:55 PM / closing-auction entry is possible. Needs an intraday quote source in the worker.
-- **RESTED-LEG-SKIPPED-TALLY** (deferred from PR #617) — from `data/themes/rested_signals.csv`, show how logged triggers (taken or not) went since launch, so the live record sits beside the backtest.
+- **SIGNAL-TALLY** (owner ask 2026-12-21; GitHub issue #630; replaces RESTED-LEG-SKIPPED-TALLY) — log every app signal and Lab finding with a live trigger the evening it fires, score it by its ledger row's rules with `eval_harness.distribution()`, and show "Live since <date>" beside the backtest in each Lab section and on the rested-leg card. Start from `data/themes/rested_signals.csv`.
+- ✅ **RESTED-NO-PULLBACK** (done 2026-12-21, PR #632) — entries for setups that never dip: a prior-day-high buy stop trades 77% of them at +0.27R; see `knowledge/rested-leg-entries-2026-12.md`.
 - **RESTED-BREAKOUT-ENTRY** (owner's call, from `knowledge/rested-leg-entries-2026-12.md`) — row 137: a buy stop over the prior-day high on rested legs in the top 10 by RS rank (stop = prior-day low, close < 50SMA exit) made +1.83R a trade (693 trades, +0.96R without AXTI, better than the rest of the label in 5 of 7 years) and traded 45% of the setups that never dipped. Decide whether the rested card shows that trigger beside the U&R lines.
 - **RESTED-ENTRIES-INTRADAY** — rows 136–144 take the worse case when the fill and the stop fall on the same daily bar, and can't use the day's low as a stop for an intraday fill; rerun the leading breakout cells on 30-minute bars where we have them.
 - **RESTED-LEG-PORTFOLIO-SIM** (deferred from PR #617) — simulate rows 122/126 (and 111 + 137 together; summed-R drawdown −229R, 48 open at once) as a portfolio (risk per trade, at most N open, cash) to show drawdown in account %, not summed R.
@@ -818,6 +823,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **WATCH-TIERS** (2026-12-20): watchlist Focus / Ready / Later lists (worker meta, Later 21 mornings), compact rows with % since added vs SPY + note, per-list Flip/Copy/Finviz, flipper keys 1/2/3 + "watch all marked", Today Focus strip, `meta.from_watch` on positions. Spec + KPIs `planning/watchlist-v2.md`.
 - **TAP-24 + TAPE-SCRUB** (2026-12-20): smoke check's small-tap-target warnings 92 → 0 (CSS min 24 px hit box on why-links, ⓘ/? buttons, brief labels, pills, range pills, Morning jump links; treemap marked `data-tap-exempt`); Today tape day strip is one drag-to-scrub slider (arrow keys, tap open day to close).
 - **POS-CLEAN** (2026-12-19): Positions cards: P&L + R chip, Entry/Stop/Last/Shares strip, stop→entry→+1R→+2R ladder, chips for trim/caution/earnings, charts open by default; Earnings-in-null-days fix + earnings field dropped from manual log; record By setup · by month; ERR-RECOVER (failed load no longer breaks Refresh); DATA-LOCAL (Themes browser tests read data/ from the checkout).
 - **POS-HUB** (2026-12-18): Positions totals strip, broker to-do + Copy stops, track record + cumulative R in Closed, header Log-a-trade button, Enter-to-sign-in, sliding sign-in (`/auth/refresh`).

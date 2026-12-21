@@ -14,6 +14,11 @@
 
 **Next:** owner merges #628. SPRINT: STOCKBEE-NW-GATE (owner's call), STOCKBEE-V2-SURVIVORSHIP, STOCKBEE-V2-BUYSTOP-PATH, RESTED-LEG-ALERT, RESTED-LEG-SKIPPED-TALLY, RESTED-LEG-PORTFOLIO-SIM.
 
+### Follow-up PR: why rested-leg prices rise but R doesn't (RESTED-PRICE-VS-R)
+- Owner asked (2026-12-21) why the examples pages show a positive 20-day median and a decent % higher but low R in 2024 and 2026. `scripts/analyze_rested_leg_price_vs_r.py`, `knowledge/rested-leg-price-vs-r-2026-12.md`, outputs `knowledge/rested_leg/price_vs_r*`; ledger rows 132–135 [l]; one Lab note in `stockbee-rested`.
+- Answer: 65% of the trades whose stock rose over 20 sessions were stopped at the trigger day's low first (31% of all trades; win 17% vs stock up 48%). 2024 had too few winners (6 of 77; RKLB +50R made the year), 2026 small winners (7.6R average). In 2026 only, the best setups never pulled back so never traded. Wider stops win more but make less R in every year. No feature separates stopped-then-rose from held.
+- GitHub issue #630 opened for the live signal tally (SPRINT SIGNAL-TALLY, replaces RESTED-LEG-SKIPPED-TALLY); SPRINT RESTED-NO-PULLBACK added.
+
 ## 2026-12-21 — Entries that don't need a dip (branch claude/rested-no-pullback)
 
 **Ask (06:32 UTC):** catch the rested-leg setups that never dip to a U&R line (2026: +12.2% vs +3.4% median); try many entries, filters (incl. moaty metrics, MA slope / 2nd derivative, MACD, RSI, ADX), stops and combinations; run autonomously; show the missed winners' charts. He risks < 0.5% a trade, never 1%.

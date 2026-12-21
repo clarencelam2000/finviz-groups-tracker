@@ -256,6 +256,9 @@ a trade ticket). These two constants govern its TTL lifecycle.
 |---|---|---|
 | `WATCHLIST_TTL_SESSIONS` | `10` | Trading mornings a watch entry survives before expiring; `sessions_remaining`'s starting/renew value. Decremented once per ET trading date on which the ticker has a real read — i.e. at least one `ticker_quotes` bar exists — by `tickWatchlist()`. The TTL clock counts mornings with a real read, not calendar mornings since add: an "awaiting_first_read" ticker (no bar yet) is skipped, so a weekend/holiday gap before its first EOD read never burns TTL (`WS-POSITIONS-TTL-BURN`). |
 | `WATCHLIST_PURGE_DAYS` | `14` | Calendar days an `expired` OR `removed` entry lingers (collapsed bin) before `tickWatchlist()` purges it (keyed off `expired_at`/`removed_at` respectively, not trading sessions). |
+| `WATCH_TIERS` | `["focus","ready","later"]` | WATCH-TIERS (2026-12-20): the lists a watch entry can be on, stored in `watchlist.meta.tier` (no migration). `null` = not sorted. Mirrored by the PWA's `WATCH_TIERS` ids. |
+| `WATCH_TIER_TTL` | `{focus: 10, ready: 10, later: 21}` | Trading mornings a new, renewed, restored or re-listed entry gets, by list (`ttlForTier`; not sorted → `WATCHLIST_TTL_SESSIONS`). Changing a list restarts the count; a same-list PATCH or a note edit doesn't. |
+| `WATCH_NOTE_MAX` | `140` | Max characters of `meta.note` (trimmed; empty clears it). Longer → 400. |
 
 ### Scan alert constants (`src/scans.js`, SCAN-ALERTS)
 
