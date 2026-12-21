@@ -79,3 +79,10 @@ yet." Situational reads like "short term overbought" are what he infers from (he
 breadth as little edge for new longs after 3 up days; added to #646 as a claim to test). Done: rule 15 billboard
 text, BILLBOARD sprint row, issue #647 CHIP-MEANING (chips/markers he can't read; holds FACT-AUDIT and FACT-TAP),
 #646 comment.
+
+**Update 2026-12-21 18:25 UTC:** owner said "Merge": PR #641 merged (873ffa6b), FACT-BAR rule checked on default.
+Mock of the twin card and billboard made as a canvas artifact (three phone screens, example day 2024-07-10:
+QQQ RSI 79.6, 0.0% below its high, 172 sessions since an 8% drop, twin on 6 sessions); source committed in
+`planning/mocks/twin-billboard-2026-12-21/`. Next: owner's look at the mock, then the TWIN-DISPLAY build (data:
+add QQQ RSI / % off high / sessions since an 8% drop / twin state to `data/market/breadth.json` or
+`market_state.json`, both derived; no ground-truth CSV change).

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today billboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0f172a}
+a{color:#38bdf8}a:hover{color:#7dd3fc}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 844px; box-sizing: border-box; background: #0f172a; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h1 style="margin: 0; font-size: 20px; font-weight: 700">Billboard</h1>
+<span style="font-size: 12px; color: #94a3b8">Example day: Jul 10, 2024 close</span>
+</div>
+<p style="margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.4">Signs that passed our tests, posted while they're on. Each tag says what the sign reads. Counts are per tag.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 6px">
+<span style="font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #78350f; color: #fde68a">Short-term overbought · 1</span>
+<span style="font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #78350f; color: #fde68a">Late in a long run · 1</span>
+<span style="font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #1e3a8a; color: #bfdbfe">Names to watch · 1</span>
+<span style="font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #1e293b; color: #94a3b8; border: 1px solid #334155">Short-term oversold · 0</span>
+<span style="font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #1e293b; color: #94a3b8; border: 1px solid #334155">Washout / reset · 0</span>
+<span style="font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #1e293b; color: #94a3b8; border: 1px solid #334155">Turning up · 0</span>
+<span style="font-size: 12px; padding: 5px 9px; border-radius: 999px; background: #1e293b; color: #94a3b8; border: 1px solid #334155">Other · 0</span>
+</div>
+<section style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 650">QQQ overbought after a long calm run</h2>
+<span style="font-size: 11px; color: #94a3b8; white-space: nowrap">on 6 sessions</span>
+</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<span style="font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #78350f; color: #fde68a">Short-term overbought</span>
+<span style="font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #78350f; color: #fde68a">Late in a long run</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #0f172a; border-radius: 8px; padding: 8px"><div style="font-size: 11px; color: #94a3b8">QQQ RSI(14)</div><div style="font-size: 18px; font-weight: 700">79.6</div></div>
+<div style="background: #0f172a; border-radius: 8px; padding: 8px"><div style="font-size: 11px; color: #94a3b8">Below its high</div><div style="font-size: 18px; font-weight: 700">0.0%</div></div>
+<div style="background: #0f172a; border-radius: 8px; padding: 8px"><div style="font-size: 11px; color: #94a3b8">Since an 8% drop</div><div style="font-size: 18px; font-weight: 700">172</div></div>
+</div>
+<div style="font-size: 13px; line-height: 1.45; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em">Tested 2017–26, radar Top 30 RS, 50 SMA exit</div>
+<div><strong>Prior-day-high breaks:</strong> −0.57R a trade vs +0.09R for the list. Under the list in 6 of 6 years with it on, both halves.</div>
+<div><strong>Undercut-and-rally:</strong> −0.19R vs +0.23R, inside the noise line.</div>
+<div style="color: #94a3b8">Rested leg: not tested enough (2 trades).</div>
+</div>
+<a href="Popup.dc.html" style="display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 8px; border: 1px solid #334155; font-size: 13px; text-decoration: none">See the curve and how it was tested</a>
+</section>
+<section style="background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 650">New 90% leg, resting</h2>
+<span style="font-size: 11px; color: #94a3b8; white-space: nowrap">[N] names</span>
+</div>
+<div><span style="font-size: 11px; padding: 3px 7px; border-radius: 6px; background: #1e3a8a; color: #bfdbfe">Names to watch</span></div>
+<div style="font-size: 13px; line-height: 1.45">[TICKER] · [TICKER]: up 90%+ in 40 sessions, resting [N] sessions. The rested-leg card has their trigger lines.</div>
+</section>
+<p style="margin: 0; font-size: 11px; color: #64748b; line-height: 1.4">Backtest results, not advice. Tap a sign for how it was tested.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
