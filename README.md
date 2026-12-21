@@ -432,6 +432,31 @@ Participation, follow-through and orderliness measures (`scripts/radar_measures.
 | `N_QUINT` / `P21_BANDS` | `5` / `30, 50, 70` | Quintiles for the cross-sectional reads; fixed participation bands for the level read. |
 | `CUT_EXTREMES` / `OLD_KEY_FEATURES` | `0.2, 0.8` / x10s, x21, range5, rs20_gap, lin20, gbursts20 | The pair search uses only q20/q80 cuts of the new measures plus these earlier features (runtime). |
 
+### Market breadth (`scripts/market_breadth_live.py`, `scripts/market_breadth.py`, MARKET-BREADTH)
+
+Nasdaq-100 and S&P 500 breadth for the Today card, written each evening to the derived
+`data/market/breadth.json` by `theme_breadth.yml` (today's members; study in
+`knowledge/market-breadth-study-2026-12.md`). Member lists: `data/market/ndx_membership.csv`,
+`data/market/sp500_membership.csv` (refreshed with `--refresh-members`; a failed refresh keeps them).
+
+| Parameter | Default | What it controls |
+|---|---|---|
+| `MA_LENGTHS` | `(20, 50, 200)` | `market_breadth.py`: the simple averages in "% above"; a name with fewer closes counts as not above. |
+| `HL_WINDOW` / `NEAR_HIGH_RATIO` / `NEAR_LOW_RATIO` | `252` / `0.99` / `1.01` | Near 52-week high/low (DeanFi's definitions: close vs the intraday high/low of the window). |
+| `MCCLELLAN_FAST` / `MCCLELLAN_SLOW` / `ZWEIG_SPAN` | `19` / `39` / `10` | Standard McClellan oscillator and Zweig thrust EMAs (study only). |
+| `BREADTH_SESSIONS` | `252` | Sessions written (history per member = `theme_radar.RANGE`, 2y). The first 200 sessions are a warm-up and are dropped (else they read 0% and look like a washout). |
+| `WASHOUT_LEVEL` | `20` | % above the 50-day under which a session counts as a washout (the owner's number). Card: last one, sessions since, low. |
+| `THRUST_FROM` / `THRUST_TO` / `THRUST_WITHIN` | `20` / `60` / `15` | Thrust: from under 20% to over 60% within 15 sessions (our definition). |
+| `OVERHEAT_LEVEL` | `80` | % at/over which the card counts a run of sessions (study: late overheat). |
+| `MIN_PRICED_SHARE` | `0.9` | Under this share of members priced the old file is kept and the step exits 1 (red, job continues). |
+| `MARKET_SETTLED_ET` | `16:15` | A Yahoo bar dated today is dropped before this ET time. |
+| `DEANFI_URL` | raw.githubusercontent.com DeanFi `daily_breadth.json` | Cross-check stored in the JSON (`deanfi`); the PWA reads the same file live. |
+
+Research constants (`analyze_market_breadth.py`: `FWD_H`, `START`, `SLIPPAGE_ATR`, `STOP_LOOKBACK`,
+`STOP_BUFFER_ATR`, `EXIT_EMA`, `MAX_HOLD`, `REARM_GAP`, `TOP_RS_N`, `STOCK_*`, `GATE_*`;
+`analyze_market_breadth_gates.py`: `WASH_*`, `OVERHEAT_LEVELS`, `THRUST_*`, `QQQ_OFF_HIGH`,
+`EPISODE_*`) are documented in each script's docstring.
+
 ### Agent feed (`scripts/build_signals.py`)
 
 Publishes `data/api/manifest.json` + `data/api/latest_signals.json` — a small, versioned,
@@ -691,6 +716,7 @@ These constants control when visual indicators appear or change state. All are n
 | `PART_THEME_MAX_SHARED` / `PART_THEME_HOME_N` | `3` / `2` | Participation Themes toggle: label-only mirrors of `THEME_MAX_SHARED` / `THEME_HOME_N` ("a stock in 4+ themes counts in its 2 main ones"). Keep equal (tested). |
 | `PART_SIZE_SESSIONS` / `PART_COVERAGE_WARN` | `5` / `0.9` | Participation (BREADTH-NULL-LAST): a group's size for Min stocks and broad-thrust eligibility = the largest `nn` over its last 5 sessions (`partSize`), so one thin session can't hide groups; an amber note shows when the last session's stocks counted fall below 90% of the prior session's (`partCoverage`). Display-only. |
 | `LEADERS_HEAT_SESSIONS` / `LEADERS_HEAT_FULL_PCT` | `40` / `50` | Themes → Leaders "Show: Heat map" (HEAT-MORE, 2026-12-18): sessions shown per group row, and the share of members passing that colours a cell full green (`leaderHeatValues`). Only for screens with a stored history. Display-only. |
+| `BREADTH_URL` / `DEANFI_LIVE_URL` / `BREADTH_CHANGE_SESSIONS` / `BREADTH_RECENT_WASHOUT` / `BREADTH_CHART_SESSIONS` / `BREADTH_DEANFI_MIN_STOCKS` / `BREADTH_SERIES_COLOR` | `data/market/breadth.json` / DeanFi live file / `5` / `20` / `252` / `495` / sky, violet | PWA Today → Market breadth card (MARKET-BREADTH, `docs/index.html`): the evening file and DeanFi's live S&P 500 file (shown only for a session newer than the evening file, with ≥ 495 names counted); "N sessions ago" comparison; a washout this recent leads its row; chart length; chart colours. Washout/thrust/80%+ levels come from the JSON's `constants` (set in `scripts/market_breadth_live.py`). Display only. |
 | `RADAR_MIN_NAMES` / `RADAR_QUIET_SESSIONS` / `RADAR_NEW_WAVE_SESSIONS` | `3` / `20` / `5` | Themes → Radar (THEME-RADAR, `radarFacts()`): a burst day = 3+ bursting names in a group; burst days under 20 sessions apart are one wave; the "New burst waves" strip lists waves that started in the last 5 sessions. Client-side, not stored. Picks rows show "⚡ wave M/D" when the pick's industry is in a new wave (THEME-RADAR-PICKS, display-only). |
 | `RADAR_TRADERS` / `RADAR_PREFS_KEY` / `THEMES_INTRO_KEY` / `TODAY_RADAR_MAX` | 5 traders / `fvt_radar_prefs_v1` / `fvt_themes_intro_v1` / `6` | Themes tab (`docs/index.html`): which trader each Radar read is attributed to (and which columns/sort a trader pick shows), localStorage keys for the saved sort/trader/sub-view and the intro card, and how many new-wave chips the Today line shows. Display-only. |
 | `GD_RANGES` / `GD_RANGE_DEFAULT` / `GD_RANK_WIN` / `GD_BASKET_EMA` / `GD_NEAR_MA_ATR` / `GD_GUTTER_PX` | 1M/3M/6M = 21/63/130 sessions / `3m` / `21` / `21` / `0.5` / `28` | Themes group detail (GROUP-DETAIL, 2026-12-18; tap a Participation or Ranks row, `groupDetailModel()`): chart range pills, the rank window (1M return), basket EMA span for "basket vs its 21EMA", the ATR distance that counts a stock as near its 21EMA, and the chart's left label gutter. Display-only. |

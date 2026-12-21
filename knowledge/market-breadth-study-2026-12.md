@@ -1,0 +1,267 @@
+# Market breadth study: DeanFi's advance-decline data, Nasdaq-100 washouts and overheat (2026-12-21)
+
+**Owner ask (2026-12-21):** take a deep look at https://github.com/DeanFinancials/deanfi-data/tree/main/advance-decline,
+every data set in it, every way we can use it. Starting idea, his: *"constituents of the QQQ under their 50
+moving average … if that is under like 20 or something, or under in the teens or under 10, that's commonly a
+pretty good way to know that everything is washed out. And at least in the short term, we should expect the
+selling to decrease because there are no more sellers left."* Build the best of it into the app.
+
+Study ID `BREADTH-STUDY`; app feature `MARKET-BREADTH`. Code: `scripts/market_breadth.py` (definitions),
+`scripts/breadth_bars.py` (bar cache), `scripts/analyze_market_breadth.py` (index events + stock trades),
+`scripts/analyze_market_breadth_gates.py` (stock-entry gates, robustness, sibling, thesis, exits),
+`scripts/market_breadth_live.py` (the app's evening file). Outputs: `knowledge/market_breadth/`.
+
+## Headline
+
+1. **Late overheat is the strongest result.** When 80%+ of Nasdaq-100 names close above their 50-day and
+   there has been no washout (a close under 20%) in the last 120 sessions, Top 20 RS undercut-and-rally
+   entries lost **−0.44R a trade** (1,261 trades, 9% won, halves −0.44 / −0.43, 3 of 15 years positive,
+   4 of 17 six-month blocks beat the base, month bootstrap 0%); prior-day-high breaks **−0.28R** (3,041). It is
+   on 5% of sessions (274 / 289 entry dates). It is about new stock entries late in a long broad run, not the index: QQQ itself did
+   no worse than average after the first close over 85 or 90.
+2. **The owner's washout marks the zone, not the low.** First close under 20% (56 times since 2004): QQQ's
+   60-session return beat the all-sessions average by +3.2 points, but it fell a further 6.0% on average inside 20
+   sessions (MAE20), and buying that close with a stop under the 10-day low lost −0.85R. Under 10 (30 times)
+   is not better: 2008, March 2020 and 2022 kept falling.
+3. **Selling eases from the panic, not to normal.** In the 5 sessions after the first close under 20, QQQ's
+   summed down days were −4.02% vs −6.12% in the 5 before (lighter in 79% of cases), but the 5 before always
+   hold the selloff that made the reading. Against the fair control, any week with QQQ 10%+ off its high
+   (−3.55%), selling after a washout was slightly heavier, and well above an ordinary week (−2.21%). The episode's lowest close came within 5 sessions in 59% of cases, a median 2.3% lower, after a
+   median 4 sessions. Under 10: 50% within 5 sessions, median −3.3%.
+4. **For his stock entries the washout window helps a little, and a price rule does as well.**
+   Entries within 20 sessions after a close under 20: **+0.18R** (uar_pdl, 4,930 trades) vs +0.09R for all,
+   15 of 20 years better; on the app's radar list +0.40R vs +0.28R. "QQQ was 8% off its 52-week closing high
+   in the last 20 sessions" gives +0.21R. Under 25 is best (+0.28R); under 10 is worse (−0.10R).
+5. **Turns and thrusts beat the dip for an index trade.** "Under 15, then back over 20" +0.40R a QQQ trade
+   (51, half won, 12 of 19 years); "under 20 to over 60 within 15 sessions" (a breadth thrust, 25 times):
+   QQQ up 20 sessions later 76% of the time, MAE20 only −2.9%, +0.51R, 14 of 18 years.
+6. **DeanFi's files are a good live feed and a poor history.** Everything is rebuilt from today's S&P 500
+   list every 15 minutes, past values are rewritten (17% of dates moved > 2 points on % above the 200-day),
+   and the A/D line's level restarts each download window. Its git history, though, is an intraday archive
+   (4,849 snapshots since Nov 2025).
+
+What shipped (PR, owner tier): a **Market breadth** card on Today (Nasdaq-100 and S&P 500: % above the
+20/50/200-day, up/down, last washout and how long ago, last thrust, a run of 80%+, a 1-year chart, a live S&P
+500 line from DeanFi in market hours), the evening job that writes it, and a Lab section with the results.
+Facts only on the card; backtest numbers in the Lab tab.
+
+## 1. Data set coverage (every file in the folder)
+
+| File | What it holds | History | Used? | How |
+|---|---|---|---|---|
+| `daily_breadth.json` | latest S&P 500 session: advances/declines, up/down volume, near 52-week high/low counts, % above 20/50/200-day | 1 session, refreshed every 15 min 8am–5pm ET + post-close | **Yes** | the card's live S&P 500 line (client-side fetch from raw.githubusercontent.com, CORS open); the evening job stores its latest reading as a cross-check |
+| `ad_line_historical.json` | advances, declines, net, A/D line | 501 sessions (Dec 2024 →) | Checked, not used live | our rebuild matches its advances at 0.998 correlation (median 6 names off); its A/D line level restarts at 0 per download, so use net advances |
+| `ma_percentage_historical.json` | % above 20/50/200-day | 303 sessions | Checked, not used live | our rebuild: corr 0.999 / 0.998 / 0.990; DeanFi reads ~1 / 1.5 / 3 points higher (dividend-adjusted prices lower old averages) |
+| `highs_lows_historical.json` | % within 1% of the 52-week high / low (intraday high/low, 252 rows) | 302 sessions | Checked | corr 0.993 / 0.984 with our rebuild; "near" ≠ "new" high |
+| `volume_metrics_historical.json` | up / down / total volume, up-volume % | 60 sessions | Checked | corr 0.999 with our rebuild |
+| `README.md` | update schedule, access URL (r2.deanfi.com, blocked from our cloud sessions; raw.githubusercontent.com works) | — | read | |
+
+The audit (`knowledge/market_breadth/deanfi-audit.md`, by a subagent) read DeanFi's collector code
+(`deanfi-collectors/advancedecline`, file:line cited there): today's Wikipedia S&P 500 list for all history
+(survivorship; GOOG/GOOGL and other share classes count twice, 503 names), yfinance `auto_adjust=True`,
+SMA of adjusted closes with "above" = strictly greater, a name too young for an average counted "not above"
+but kept in the denominator, intraday readings use the live partial bar, everything recomputed each run.
+Revisions (first after-close read vs today's file): % above 50-day median 0.65 points, p90 1.6, 5% of dates
+over 2 points; % above 200-day 17% over 2 points; single dates moved up to 54 points (2026-07-28 17.5 → 71.9)
+when a run priced few names. Two price caches disagreed Sep 9 – Nov 18 2026 and the published history flipped
+twice a day for ten weeks. **So the history files are not as-of-the-day.** Defects to filter in the archive:
+1,008 snapshots priced < 500 names (9 under 100), filter `total_stocks >= 495`.
+
+**Other DeanFi folders (out of scope, deferred):** implied-volatility (15-min ATM IV for VIX, SPY/QQQ/IWM/DIA
+and 11 sector ETFs; its git history is an intraday IV archive since Nov 2025) and etf-fund-flows (daily ETF
+creations/redemptions, 250 days) are worth a later look; major-indexes, meanreversion, economy-breadth
+(FRED macro, not stock breadth), supportresistence, whale trades, fundamentals and news are low value for us.
+
+## 2. Method
+
+- **Rebuild, not DeanFi's history.** DeanFi has no Nasdaq-100 and 1–2 years of revised S&P 500 history, too
+  few washouts to test a level. We rebuilt the same measures (`scripts/market_breadth.py`) from Yahoo daily
+  bars, 2000 → 2026-12-18, with **point-in-time members**: Nasdaq-100 from jmccarrell/n100tickers (2003 →,
+  replays every dated change, checked TSLA 2013, ARM 2024, PLTR/MSTR/AXON Dec 2024; committed as
+  `data/market/ndx_membership.csv`), S&P 500 from fja05680/sp500 `sp500_ticker_start_end.csv` (committed as
+  `data/market/sp500_membership.csv`). Yahoo no longer serves many delisted members: coverage of the
+  members of each date is ~46–58% in 2003–08, 61–70% 2009–15, 76–90% 2016–19, 90%+ since 2020 (both indices).
+  The early years lean to survivors (survivors are stronger, so early washout readings are less deep).
+- **Definitions** (per session, members with a close that day): % above N = close strictly above its own
+  simple N-session average (N = 20/50/200); a name with fewer than N closes counts "not above" (DeanFi's rule);
+  adv/dec vs the prior close; near high = close ≥ 0.99 × highest intraday high of 252 sessions (DeanFi's);
+  new high/low = a 252-session closing high/low; McClellan = EMA19 − EMA39 of 1000·net/(adv+dec); Zweig EMA =
+  EMA10 of adv/(adv+dec); up-volume % = up volume ÷ (up + down volume).
+- **Index events** (`analyze_market_breadth.py`): one per episode, read at the close; forward QQQ (Nasdaq-100
+  breadth) or SPY (S&P 500) returns 5/10/20/40/60 sessions vs every session since 2004, MAE/MFE over 20
+  sessions, and a managed ETF trade (entry at the signal close + 0.02 ATR, stop 0.1 ATR under the 10-session
+  low, exit at the first close under the 21 EMA after a close above it, 60 sessions max, 0.02 ATR slippage).
+- **Stock entries** (`stock_trades`, the main read, working agreement rules 7/8/10): every S&P 500 /
+  Nasdaq-100 member on the entry date, Focus gate at the prior close (0 < (close − SMA50)/ATR ≤ 4, $15M+/day,
+  within 20% of the 52-week closing high), top 20 by the radar's RS raw score at the prior close; entries
+  `uar_pdl` (undercut & rally of the prior low, stop = the day's low) and `pdh` (prior-day-high break, stop =
+  prior low); exits a close under the 50 SMA (main) or 21 EMA; 0.02 ATR slippage a side, no cap; every trigger
+  its own trade; 2005–2026, 79,402 trades. Market condition read at the session BEFORE entry (no look-ahead).
+- **Sibling** (owner pattern 8): the same trades on the app's radar list (2,302 names today, 2016–2026,
+  survivorship), and "radar breadth" (% of radar names above their 50-day) as the gate.
+- **Checks**: `eval_harness.distribution` EV notes on every row (halves for the index-member trades are
+  2005–15 / 2016–26; radar trades 2016–21 / 2022–26), per-date means, `robustness_cuts.suite` (odd/even years,
+  leave one year out, 6-month blocks, month bootstrap, random halves, drop top 1/3/5 names), dose curves.
+
+## 3. Index-level results (QQQ after Nasdaq-100 breadth signals, 2004–2026)
+
+Full tables: `knowledge/market_breadth/events_ndx.md` and `events_spx.md`. Baseline: QQQ +1.14% over 20
+sessions (up 64%), MAE20 −3.91%; managed trade every 5th session +0.23R.
+
+| Signal (Nasdaq-100 % above 50-day) | Events | Excess 20 / 60 (pp) | Up at 20 | MAE20 | Managed R | Win | Years + |
+|---|---|---|---|---|---|---|---|
+| first close under 25 | 70 | +0.84 / +1.74 | 65% | −5.8% | −0.55 | 23% | 6/21 |
+| first close under 20 (owner's level) | 56 | +1.16 / +3.22 | 66% | −6.0% | −0.85 | 23% | 7/21 |
+| first close under 15 | 44 | +1.80 / +4.31 | 68% | −5.7% | −1.09 | 23% | 5/18 |
+| first close under 10 | 30 | +0.43 / +2.19 | 67% | −5.9% | −1.24 | 17% | 2/13 |
+| under 20, then back over 25 | 67 | +1.25 / +2.09 | 70% | −5.1% | +0.29 | 48% | 15/21 |
+| under 15, then back over 20 | 51 | +0.98 / +1.77 | 63% | −5.3% | +0.40 | 51% | 12/19 |
+| thrust: under 20 → over 60 within 15 sessions | 25 | +1.96 / +2.02 | 76% | −2.9% | +0.51 | 72% | 14/18 |
+| Zweig breadth thrust | 48 | +0.04 / −0.23 | 75% | −4.1% | +0.10 | 44% | 9/18 |
+| first close over 85 | 58 | −0.55 / +0.69 | 62% | −3.6% | +0.09 | 40% | 11/20 |
+
+Index-level exits: after the first close over 85 (58), QQQ +0.6 / +2.3 / +4.2% over 20/40/60 sessions vs
++1.1 / +2.3 / +3.5% for all sessions, MAE40 −5.1%; over 90 (27) +1.6 / +4.4 / +4.6% (`part_exits.md`). No drawdown
+avoided: **breadth overheat is not a reason to sell the index.** The "dip" rows lose in managed R because the
+stop under the 10-session low sits close and the selling usually goes on (losses average −2.7R: gaps through
+the stop, e.g. 2025-04-07 −9.8R).
+
+## 4. Stock entries (the owner's setups) by market breadth at the prior close
+
+Exit a close under the 50 SMA. Full table (both exits, all conditions, share of sessions on):
+`knowledge/market_breadth/part_gates.md`; generated report `report.md`.
+
+| Rule (prior close) | Setup | Trades | R | Per date | Win | Avg win / loss | 10R+ | Halves | Years + | Sessions on |
+|---|---|---|---|---|---|---|---|---|---|---|
+| all | U&R prior low | 22,757 | +0.09 | +0.07 | 15% | 7.2 / −1.18 | 3.2% | +0.10 / +0.08 | 10/22 | 100% |
+| within 20 of NDX % above 50 < 20 | U&R prior low | 4,930 | **+0.18** | +0.29 | 19% | 5.8 / −1.17 | 3.4% | +0.06 / +0.31 | 14/20 | 23% |
+| QQQ ≥ 8% off its high within 20 (price control) | U&R prior low | 9,244 | +0.21 | +0.25 | 17% | 6.7 / −1.16 | 3.7% | +0.18 / +0.24 | 14/21 | 41% |
+| NDX % above 50 ≥ 80 | U&R prior low | 4,085 | −0.12 | −0.15 | 13% | 7.2 / −1.21 | 3.2% | −0.07 / −0.19 | 6/21 | 17% |
+| ≥ 80 and no washout in 120 (late overheat) | U&R prior low | 1,261 | **−0.44** | −0.43 | 9% | 7.1 / −1.20 | 2.1% | −0.44 / −0.43 | 3/15 | 5% |
+| ≥ 80 and a washout within 60 (early overheat) | U&R prior low | 1,959 | −0.14 | −0.26 | 14% | 6.9 / −1.25 | 3.3% | −0.21 / −0.05 | 5/20 | 8% |
+| QQQ RSI(14) > 70 (price control) | U&R prior low | 2,512 | −0.09 | −0.12 | 11% | 9.2 / −1.24 | 3.3% | +0.21 / −0.36 | 6/20 | 11% |
+| the app's follow-through-day window | U&R prior low | 5,446 | +0.07 | +0.10 | 16% | 6.8 / −1.18 | 3.4% | +0.01 / +0.12 | 10/21 | 24% |
+| all | prior-day-high break | 56,629 | −0.02 | −0.12 | 18% | 4.7 / −1.03 | 2.1% | +0.01 / −0.06 | 10/22 | 100% |
+| within 20 of a washout | prior-day-high break | 13,433 | +0.12 | −0.03 | 22% | 4.2 / −1.02 | 2.0% | +0.11 / +0.12 | 12/20 | 23% |
+| late overheat | prior-day-high break | 3,041 | **−0.28** | −0.32 | 13% | 4.7 / −1.05 | 1.5% | −0.19 / −0.40 | 3/15 | 5% |
+| QQQ RSI(14) > 70 | prior-day-high break | 6,149 | −0.24 | −0.22 | 14% | 4.8 / −1.06 | 1.7% | −0.07 / −0.37 | 4/20 | 11% |
+
+Robustness (`part_robust.md`): late overheat beat the base in 2/14 (uar) and 2/15 (pdh) years and 4/17 and
+4/19 six-month blocks, month bootstrap P(rule beats base) 0.00 / 0.00, dropping its top 5 names leaves
+−0.65 / −0.39 edge. Washout window: bootstrap 0.80 / 0.92, blocks 24/30 and 25/31. Plain ≥ 80: bootstrap
+0.05 / 0.25, 6/33 and 9/36 blocks. Dose: washout window 5/10/15/20 sessions all
++0.15–0.18R, fading at 30–40; washout level under 25 +0.28R, under 30 +0.26R, under 10 −0.10R (deeper is
+worse for entries); overheat is not a straight line: 80–90 −0.22R, 90+ +0.34R (777 trades, 5/14 years).
+
+Breadth vs a price rule (working agreement § 3, "does our filter beat a simpler one?"): **for the washout,
+no** — QQQ 8% off its high within 20 sessions matches it, and they agree most of the time ("washout without
+an 8% QQQ drop": +0.62R but 314 trades from 8 episodes, mostly March 2007; don't size on it). **For overheat,
+partly** — on undercut-and-rally entries NDX ≥ 80 (−0.12R) is about the same as QQQ RSI > 70 (−0.09R); on
+prior-day-high breaks RSI > 70 is worse (−0.24R). The late-overheat split (no washout in 120 sessions) is what
+breadth adds: it uses the breadth history, not a price reading.
+
+**Sibling, the radar list** (`part_sibling.md`; 2,302 names, 39,500 trades 2016–26, today's members): the
+washout window replicates (uar +0.40 vs +0.28 rest, 8/10 years; pdh +0.35 vs +0.10, 9/10). Plain overheat
+flips sign (NDX ≥ 80: +0.68 vs +0.25, bootstrap 0.91) because of 2021 and 2024 (RIOT, PLUG, DQ, NIO, NVDA).
+Late overheat stays below the rest: uar +0.20 vs +0.31 (beat the base 1 of 6 years, drop the top name
+−0.25 edge), pdh −0.11 vs +0.17 (1 of 7). The index-member trades since 2016 read plain ≥ 80 −0.19R and late
+overheat −0.43R, but index members inside the radar run did well at ≥ 80 too (uar +1.25R vs +1.04R, 151
+trades). So the flip comes from which stocks each run picks (top 20 RS among ~2,300 names vs ~550), not
+from index membership: the wider list's leaders are higher-momentum names, and the 2020–21 and 2024 runs
+favoured them. Survivorship of today's list inflates the 2020–21 mania tail. Radar breadth tracks NDX breadth
+(corr 0.87); its ≥ 80 reading looked strong (+1.87R) but from ~9 episodes.
+
+## 5. Concepts identified, how each did, chosen or not
+
+| Concept | Source | Tested? | Result | Chosen |
+|---|---|---|---|---|
+| % above 50-day washout (under 20 / teens / 10), Nasdaq-100 | owner | yes | zone, not the low; index dip-buy −0.85R; entries after it +0.18R | **card: last washout + sessions since** (facts) |
+| Washout then turn back up | ours | yes | +0.29 to +0.40R QQQ trades | Lab only |
+| Breadth thrust (under 20 → over 60 in 15) | ours (Whaley-style) | yes | best index signal, 25 events, 76% up at 20 | **card: last thrust** (facts) |
+| Zweig breadth thrust (EMA10 of adv share 0.40 → 0.615 in 10) | Zweig | yes | nothing at 20–60 sessions | no |
+| Overheat (% above 50 ≥ 80/85/90) | DeanFi interpretation text, ours | yes | entries −0.12R; late overheat −0.44R; index: nothing; radar list: plain ≥ 80 positive | **card: run of 80%+ sessions** (facts) |
+| % above 20-day under 15/10/5 | DeanFi field | yes | like the 50-day, noisier | chart toggle only |
+| % above 200-day under 30/20 | DeanFi field | yes | 16–21 events, mixed | chart toggle only |
+| A/D line, net advances | DeanFi file | rebuilt | used in McClellan; divergence not tested | up/down count on the card |
+| McClellan oscillator < −80 | classic | yes | −1.03R index trade, 5/23 years | no |
+| 90% down days, 90% up day after one (Lowry) | classic, DeanFi volume | yes | up-90 after down-90: +0.23R, 14/21 | no (≈ baseline) |
+| New 52-week lows > 20% / > 10% within 20 | DeanFi highs/lows | yes | −0.17R on pdh entries | no |
+| Near 52-week high share (DeanFi's "near") | DeanFi | rebuilt | tracked, not tested as a signal | in the JSON, not on the card |
+| Up-volume % | DeanFi volume file | rebuilt | used in the 90% days | latest in the JSON |
+| Intraday breadth (15-min) | DeanFi daily_breadth + git history | archive found | not tested (DEFERRED) | live S&P 500 line on the card |
+| A/D line vs index divergence | DeanFi interpretation | **not tested** (DEFERRED) | | |
+| SPX breadth vs NDX breadth | sibling | yes | similar; NDX slightly stronger on entries | both on the card |
+| Radar-universe breadth | sibling | yes | corr 0.87 with NDX; few episodes | no |
+
+## 6. Decisions we made ourselves (not the owner's)
+
+- Rebuild from Yahoo with point-in-time members instead of using DeanFi's history (it is revised and short).
+- Washout rearm: a new "first close under X" needs the reading back at X + 10 first (`REARM_GAP`).
+- The thrust definition (under 20 → over 60 within 15 sessions) and the 80% overheat level are ours, picked
+  from the study; 20 is the owner's number. The card shows all three as facts.
+- "Late overheat" = ≥ 80 with no close under 20 in 120 sessions: added while tuning, after the overheat row
+  turned out to be carried by the late cases.
+- Index trade rules (stop under the 10-session low − 0.1 ATR, exit on a close under the 21 EMA after one
+  above it, 60 sessions max); halves for the index-member trades split at 2016; the thesis episode ends at a
+  close back over 50 (cap 120). Event sets get halves at ≥ 10 events each (`min_half=10`).
+- The app's file uses **today's members** (not point-in-time) over its 1-year window; the study uses
+  point-in-time members. Bars are split-adjusted, not dividend-adjusted (DeanFi reads ~1.5 points higher on
+  the 50-day).
+- The live S&P 500 line reads DeanFi's file in the browser and hides when DeanFi priced < 495 names.
+- The Nasdaq-100 member refresh applies only changes dated on or before the run, each with its own date.
+- What the card does NOT say: no "buy", "washout = bottom", "overheated = don't buy". Facts only, per the
+  owner directive; the backtest numbers are in the Lab tab.
+
+## 7. Low confidence / open to interpretation
+
+- Early years lean to survivors (coverage ~50% of members 2003–08). Old washouts read shallower than they were.
+- Late overheat: 1,261 / 3,041 trades on 274 / 289 entry dates (5% of sessions); on the
+  radar list it stays below the base (1 of 6 years better) but is still positive for undercut-and-rally (+0.20R).
+- Plain overheat (≥ 80) has opposite signs on index members (−0.12R) and on the wider radar list (+0.68R).
+- 90%+ above the 50-day did well (+0.34R, 777 trades) while 80–90 did badly: the overheat isn't one line.
+- Index event counts are 25–70; the managed index trade is one rule we chose; other stops would read differently.
+- Our S&P 500 numbers sit ~1–3 points under DeanFi's (dividends), so a DeanFi live 20.5 and our 19.0 can
+  both be "right".
+
+## 8. Deferred (tracked in SPRINT)
+
+- `BREADTH-INTRADAY`: test DeanFi's intraday archive (does the 3:30 PM breadth reading predict the close, the
+  next day?). Needs `total_stocks ≥ 495` filtering; dense data only since Sep 2026.
+- `BREADTH-DIVERGENCE`: A/D line or % near highs vs the index at a 52-week high (a top warning).
+- `BREADTH-ENTRY-GATE`: whether the app should show a Lab-style note on Picks when late overheat is on (an
+  owner call; the card shows the facts today).
+- `DEANFI-IV` / `DEANFI-FLOWS`: DeanFi's implied-volatility archive and ETF fund flows.
+- Rerun the rested leg and Top RS radar trades with the late-overheat cut (the rested leg's QQQ-200 switch is
+  the current market rule there).
+
+## Rerun
+
+```bash
+# 1. bars (~10 min; Yahoo rate-limits, rerun until nothing new loads; cached per symbol)
+python3 scripts/breadth_bars.py --cache CACHE --file SYMS.txt   # SYMS = every ticker in data/market/*_membership.csv + QQQ SPY
+#    (+ the radar names, keys of data/themes/radar_recent.json "names", for the sibling part)
+# 2. breadth panels (point-in-time members) -> BREADTH_DIR/breadth_ndx.csv, breadth_spx.csv
+python3 scripts/analyze_market_breadth.py --build --breadth-dir BREADTH_DIR --bars-cache CACHE
+# 3. index events -> events_ndx.md/json, events_spx.md/json
+python3 scripts/analyze_market_breadth.py --breadth-dir BREADTH_DIR --bars-cache CACHE --out OUT
+# 4. stock trades -> BREADTH_DIR/stock_trades.pkl (~1 min)
+python3 scripts/analyze_market_breadth.py --trades --breadth-dir BREADTH_DIR --bars-cache CACHE
+# 5. gates, robustness, thesis, exits, sibling (sibling needs the radar names in CACHE too)
+python3 scripts/analyze_market_breadth_gates.py --breadth-dir BREADTH_DIR --cache CACHE --out OUT --parts gates,robust,thesis,exits
+python3 scripts/analyze_market_breadth_gates.py --breadth-dir BREADTH_DIR --cache CACHE --out OUT --parts sibling
+```
+Check figures: step 3, `p50_below_20` 56 events, MAE20 −6.0%; step 5, uar_pdl r_sma50 "NDX p50 >= 80"
+n 4,085, −0.116R; late overheat n 1,261, −0.436R; all uar_pdl n 22,757, +0.090R. Rebuild check vs DeanFi: S&P 500 % above 50-day corr 0.998,
+median gap 1.5 points (303 sessions to 2026-12-18).
+
+**Who ran what.** Main loop (Opus 5.5): plan, `market_breadth.py`, `breadth_bars.py`, the rebuild check,
+index events, `stock_trades`, the first gate tables, `market_breadth_live.py`, this doc. Subagents (same
+model, default effort): (1) DeanFi audit (full git history, collector code, revisions, intraday archive;
+re-checked: its definitions match our rebuild at 0.998); (2) Nasdaq-100 point-in-time members (re-checked:
+101 members today, matches the n100tickers 2026 file replay); (3) `analyze_market_breadth_gates.py` (ported
+the main loop's exploratory gate scripts; re-checked: its first-run figures matched the main loop's to 3 dp;
+the published numbers are a full rerun by the main loop on the final bar cache, which had a few more members);
+(4) the PWA card (re-checked: tests, screenshots).
+
+Data snapshot used: bars to 2026-12-18, members as of 2026-12-21 (n100tickers commit of 2026-12-18; fja05680
+commit of 2026-12-20). Survivorship notes above.
