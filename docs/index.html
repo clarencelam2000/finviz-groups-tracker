@@ -1684,6 +1684,9 @@
         { id: 'rmvp', label: 'RMVP pivot', tabs: ['lookup', 'picks', 'morning'],
           oneLiner: "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low.",
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Picks and Morning: RMVP +0.4 ATR = the nearest live level is 0.4 ATR above the price (− = below)."] },
+        { id: 'ext50_dot', label: 'ATR from 50MA (yellow dots)', tabs: ['lookup', 'picks'],
+          oneLiner: "Price chart: a yellow dot over a bar that closed at least 7 ATR above its 50-day average. The tap read gives every day's distance from the 50MA in ATR.",
+          detail: ["Distance = (close − 50-day simple average) ÷ ATR (Wilder, 14 days) on that day. Today's still-trading bar uses the live price, so a dot can show before the close.", "The chart legend also turns on a 9EMA line and RSI (14) and MACD (12, 26, 9) panels; each choice is saved on this device."] },
         { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
           oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
           detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
@@ -10437,6 +10440,41 @@
       return { h, l, c };
     }
 
+    // CHART-IND (2026-12-21): pure indicator series for the price chart's RSI / MACD panels.
+    // RSI_PERIOD — Wilder RSI length (14). MACD_FAST / MACD_SLOW / MACD_SIGNAL — EMA spans of the
+    // MACD line (12 − 26) and its signal line (9); histogram = MACD − signal.
+    // EXT50_DOT_ATR — yellow dot over a bar whose close is at least this many ATR (Wilder 14)
+    // above the 50SMA; the still-trading bar counts too (live close). Display only.
+    const RSI_PERIOD = 14, MACD_FAST = 12, MACD_SLOW = 26, MACD_SIGNAL = 9, EXT50_DOT_ATR = 7;
+    // rsiSeries(c, period): Wilder RSI, null until `period` changes have been seen.
+    function rsiSeries(c, period = RSI_PERIOD) {
+      const out = new Array(c.length).fill(null);
+      let ag = 0, al = 0;
+      for (let i = 1; i < c.length; i++) {
+        const d = c[i] - c[i - 1], g = d > 0 ? d : 0, ls = d < 0 ? -d : 0;
+        if (i <= period) { ag += g / period; al += ls / period; if (i < period) continue; }
+        else { ag = (ag * (period - 1) + g) / period; al = (al * (period - 1) + ls) / period; }
+        out[i] = al === 0 ? (ag === 0 ? 50 : 100) : 100 - 100 / (1 + ag / al);
+      }
+      return out;
+    }
+    // macdSeries(c): { macd, signal, hist }; MACD null until MACD_SLOW closes, signal until
+    // MACD_SLOW + MACD_SIGNAL − 1.
+    function macdSeries(c, fast = MACD_FAST, slow = MACD_SLOW, sig = MACD_SIGNAL) {
+      const ef = _setupEmaSeries(c, fast, 1), es = _setupEmaSeries(c, slow, 1);
+      const macd = c.map((_, i) => i + 1 >= slow ? ef[i] - es[i] : null);
+      const signal = new Array(c.length).fill(null), a = 2 / (sig + 1);
+      let e = null, k = 0;
+      macd.forEach((v, i) => { if (v === null) return; e = e === null ? v : a * v + (1 - a) * e; if (++k >= sig) signal[i] = e; });
+      const hist = macd.map((v, i) => v !== null && signal[i] !== null ? v - signal[i] : null);
+      return { macd, signal, hist };
+    }
+    // ext50Series(h, l, c): (close − 50SMA) ÷ ATR per bar, null without both.
+    function ext50Series(h, l, c) {
+      const atr = _wilderAtrSeries(h, l, c);
+      return c.map((x, i) => { const s = _setupSma(c, 50, i); return s !== null && atr[i] > 0 ? (x - s) / atr[i] : null; });
+    }
+
     // rmvpLevels(bars, maxLevels): pure. → levels, most recent run first:
     // { price, coilLow, spanStart, runStart, runEnd, freeze (bar index or null), live, age,
     //   stale, forming, pctAway, atrAway, ema21Compressed }. maxLevels null = every level.
@@ -10687,8 +10725,9 @@
       return { rmvp: o.rmvp, tags: o.tags.filter(t => t.i !== n - 1), gaps: o.gaps.map(g => g.i === n - 1 ? { ...g, forming: true } : g) };
     }
     function chartOverlayPrefs() {
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false }; }
-      catch (_) { return { pivots: true, tags: true, gaps: true }; }
+      // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, rsi: p.rsi === true, macd: p.macd === true }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, rsi: false, macd: false }; }
     }
     window.__chartOverlay = function (chartId, key) {
       const p = chartOverlayPrefs(); p[key] = !p[key];
@@ -10757,7 +10796,9 @@
       const from = Math.max(0, N - n);
       const ema = _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS);
       const d = bars.d || [], o = bars.o || [], h = bars.h || [], l = bars.l || [], v = bars.v || [];
-      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema21: [], sma50: [], sma200: [] };
+      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema9: [], ema21: [], sma50: [], sma200: [], ext50: [], rsi: [], macd: [], macdSig: [], macdHist: [] };
+      const ema9 = _setupEmaSeries(c, 9, SETUP_EMA_MIN_BARS), hlc = _barsHLC(bars);
+      const ext50 = ext50Series(hlc.h, hlc.l, c), rsi = rsiSeries(c), md = macdSeries(c);
       for (let i = from; i < N; i++) {
         const ci = c[i];
         m.d.push(d[i] || null); m.c.push(ci);
@@ -10765,6 +10806,8 @@
         m.v.push(v[i] > 0 ? v[i] : 0);
         m.pct.push(i > 0 && c[i - 1] ? (ci / c[i - 1] - 1) * 100 : null);
         m.ema21.push(ema[i]); m.sma50.push(_setupSma(c, 50, i)); m.sma200.push(_setupSma(c, 200, i));
+        m.ema9.push(ema9[i]); m.ext50.push(ext50[i]); m.rsi.push(rsi[i]);
+        m.macd.push(md.macd[i]); m.macdSig.push(md.signal[i]); m.macdHist.push(md.hist[i]);
       }
       const ys = [...m.h, ...m.l, ...m.ema21, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
       m.lo = Math.min(...ys); m.hi = Math.max(...ys);
@@ -10780,6 +10823,7 @@
     function priceChartView(bars, n, symbol) {
       const m = priceChartModel(bars, n);
       if (!m) return m;
+      const ip = chartOverlayPrefs(); m.showRsi = ip.rsi; m.showMacd = ip.macd;
       m.tagsAt = {};
       chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
       m.gapAt = {};
@@ -10853,6 +10897,9 @@
       return `<span class="text-slate-300">${m.d[i] ? _setupFmtD(m.d[i]) : ''}</span> <span class="text-white font-semibold">$${f(m.c[i])}</span>`
         + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%</span>`)
         + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`
+        + (m.ext50 && m.ext50[i] !== null && m.ext50[i] !== undefined ? ` <span class="pc-ext-read ${m.ext50[i] >= EXT50_DOT_ATR ? 'text-yellow-300' : 'text-slate-400'}">· ${m.ext50[i] > 0 ? '+' : ''}${m.ext50[i].toFixed(1)} ATR from 50MA</span>` : '')
+        + (m.showRsi && m.rsi[i] !== null ? ` <span class="pc-rsi-read text-fuchsia-300">· RSI ${m.rsi[i].toFixed(0)}</span>` : '')
+        + (m.showMacd && m.macd[i] !== null ? ` <span class="pc-macd-read text-slate-400">· MACD ${m.macd[i].toFixed(2)}${m.macdSig[i] !== null ? ` / sig ${m.macdSig[i].toFixed(2)}` : ''}</span>` : '')
         + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${maTagText(t)}</span>`).join('')
         + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
         + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
@@ -10964,6 +11011,8 @@
         const op = t.kind === 'ur' || t.under ? 1 : 0.6;   // touch from above fainter than an undercut
         return `<span class="pc-tag absolute leading-none pointer-events-none ${MA_TAG_COLOR[t.ma]} ${t.kind === 'ur' ? 'text-[0.7rem] font-bold' : 'text-[0.6rem]'}" data-kind="${t.kind}" style="opacity:${op};left:calc(${((+k + 0.5) / m.n * 100).toFixed(2)}% - 0.25rem);top:calc(${(+y(m.l[k]) / H * 100).toFixed(1)}% + ${2 + j * 9}px)">${glyph}</span>`;
       }).join('')).join('');
+      // CHART-IND: yellow dot above a bar whose close is ≥ EXT50_DOT_ATR ATR over the 50SMA.
+      const extDots = !ovp.ext ? '' : m.ext50.map((e, k) => e === null || e < EXT50_DOT_ATR ? '' : `<span class="pc-ext-dot absolute rounded-full bg-yellow-300 pointer-events-none" title="${e.toFixed(1)} ATR above 50MA" style="width:5px;height:5px;left:calc(${((k + 0.5) / m.n * 100).toFixed(2)}% - 2.5px);top:calc(${(+y(m.h[k]) / H * 100).toFixed(1)}% - 9px)"></span>`).join('');
       const lvTags = lv.map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:12%;top:calc(${(+y(l.p) / H * 100).toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
       // PC-READ-STEADY: reserve the read's tallest height once the chart is in the page.
       if (chartId && typeof document !== 'undefined') setTimeout(() => {
@@ -10978,22 +11027,57 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full block" style="height:${PC_PLOT_PX}px" aria-label="Daily price chart">
-                ${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${lvLines}${pivSvg}${candles}
+                ${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}
               </svg>
-${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
+${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
             ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { ema: m.rsEma, bench: m.rsBench, chartId })}
+            ${ovp.rsi ? rsiPanelHtml(m, W) : ''}${ovp.macd ? macdPanelHtml(m, W) : ''}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
-            ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
+            ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${has(m.ema9) ? `<button type="button" class="pc-ov pc-ov-ema9 ${ovp.ema9 ? 'text-pink-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.ema9}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'ema9')">— 9EMA</button>` : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
             <button type="button" class="pc-ov ${ovp.pivots ? 'text-blue-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.pivots}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'pivots')">━ RMVP</button>${guideInfoBtn('rmvp')}
             <button type="button" class="pc-ov ${ovp.tags ? 'text-sky-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.tags}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'tags')">▴ MA tags</button>${guideInfoBtn('ma_tag')}
             <button type="button" class="pc-ov ${ovp.gaps ? 'text-emerald-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.gaps}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'gaps')">▭ Gaps</button>${guideInfoBtn('gap_zones')}
+            <button type="button" class="pc-ov pc-ov-ext ${ovp.ext ? 'text-yellow-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.ext}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'ext')">● ${EXT50_DOT_ATR}+ ATR</button>${guideInfoBtn('ext50_dot')}
+            <button type="button" class="pc-ov pc-ov-rsi ${ovp.rsi ? 'text-fuchsia-300' : 'text-slate-400'}" aria-pressed="${ovp.rsi}" aria-expanded="${ovp.rsi}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'rsi')">${ovp.rsi ? '▾' : '▸'} RSI</button>
+            <button type="button" class="pc-ov pc-ov-macd ${ovp.macd ? 'text-sky-300' : 'text-slate-400'}" aria-pressed="${ovp.macd}" aria-expanded="${ovp.macd}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'macd')">${ovp.macd ? '▾' : '▸'} MACD</button>
             <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
           </div>
+        </div>`;
+    }
+
+    // CHART-IND: RSI / MACD panels under the chart, opened from the legend (saved per device).
+    // IND_PANEL_PX — each panel's height in px (viewBox = px so guides stay crisp).
+    const IND_PANEL_PX = 44;
+    function _indLine(arr, x, yv, cls, dash) {
+      const pts = [];
+      arr.forEach((v, i) => { if (v !== null && v !== undefined) pts.push(`${x(i)},${yv(v).toFixed(2)}`); });
+      return pts.length > 1 ? `<polyline points="${pts.join(' ')}" fill="none" class="${cls}" stroke="currentColor" stroke-width="1.2"${dash ? ' stroke-dasharray="3 2"' : ''} vector-effect="non-scaling-stroke"/>` : '';
+    }
+    function rsiPanelHtml(m, W) {
+      const P = IND_PANEL_PX, yv = v => 2 + (1 - v / 100) * (P - 4), x = i => i * 10 + 5;
+      const g = v => `<line x1="0" x2="${W}" y1="${yv(v).toFixed(2)}" y2="${yv(v).toFixed(2)}" class="text-slate-500/50" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`;
+      const lastV = [...m.rsi].reverse().find(v => v !== null);
+      return `<div class="pc-rsi relative mt-1 border-t border-slate-800">
+          <svg viewBox="0 0 ${W} ${P}" preserveAspectRatio="none" class="w-full block" style="height:${P}px" aria-label="RSI ${RSI_PERIOD}">${g(70)}${g(30)}${_indLine(m.rsi, x, yv, 'text-fuchsia-300/90')}</svg>
+          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">RSI ${RSI_PERIOD}${lastV === undefined ? '' : ` <span class="text-fuchsia-300">${lastV.toFixed(0)}</span>`}</span>
+          <span class="absolute text-[0.5rem] text-slate-600 pointer-events-none tabular-nums" style="right:-${PC_GUTTER_REM}rem;top:calc(${(yv(70) / P * 100).toFixed(0)}% - 0.3rem)">70</span>
+          <span class="absolute text-[0.5rem] text-slate-600 pointer-events-none tabular-nums" style="right:-${PC_GUTTER_REM}rem;top:calc(${(yv(30) / P * 100).toFixed(0)}% - 0.3rem)">30</span>
+        </div>`;
+    }
+    function macdPanelHtml(m, W) {
+      const P = IND_PANEL_PX, vals = [...m.macd, ...m.macdSig, ...m.macdHist].filter(v => v !== null && Number.isFinite(v));
+      const amp = Math.max(1e-9, ...vals.map(Math.abs)), yv = v => P / 2 - v / amp * (P / 2 - 2), x = i => i * 10 + 5;
+      const bw = m.n > 150 ? 7 : 6;
+      const bars = m.macdHist.map((v, i) => v === null ? '' : `<rect x="${x(i) - bw / 2}" y="${Math.min(yv(v), P / 2).toFixed(2)}" width="${bw}" height="${Math.max(0.4, Math.abs(yv(v) - P / 2)).toFixed(2)}" fill="currentColor" class="${v >= 0 ? 'text-emerald-500/45' : 'text-red-500/45'}"/>`).join('');
+      const li = m.macd.length - 1;
+      return `<div class="pc-macd relative mt-1 border-t border-slate-800">
+          <svg viewBox="0 0 ${W} ${P}" preserveAspectRatio="none" class="w-full block" style="height:${P}px" aria-label="MACD ${MACD_FAST} ${MACD_SLOW} ${MACD_SIGNAL}"><line x1="0" x2="${W}" y1="${P / 2}" y2="${P / 2}" class="text-slate-500/50" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>${bars}${_indLine(m.macd, x, yv, 'text-sky-300/90')}${_indLine(m.macdSig, x, yv, 'text-orange-300/80', true)}</svg>
+          <span class="absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">MACD ${MACD_FAST},${MACD_SLOW},${MACD_SIGNAL}${m.macd[li] === null ? '' : ` <span class="text-sky-300">${m.macd[li].toFixed(2)}</span>`}${m.macdSig[li] === null ? '' : ` <span class="text-orange-300">${m.macdSig[li].toFixed(2)}</span>`}</span>
         </div>`;
     }
 
