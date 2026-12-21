@@ -454,7 +454,8 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
 
     # --- JSON files the PWA and agents parse ---
     for p in (sorted((d / "api").glob("*.json")) + sorted((d / "picks").glob("*.json"))
-              + sorted((d / "themes").glob("*.json")) + sorted((d / "research").glob("*.json"))):
+              + sorted((d / "themes").glob("*.json")) + sorted((d / "research").glob("*.json"))
+              + sorted((d / "market").glob("*.json"))):
         try:
             obj = json.loads(p.read_text())
         except json.JSONDecodeError as e:

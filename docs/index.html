@@ -190,6 +190,7 @@
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
       <div id="today-market-state"></div>
+      <div id="today-breadth"></div>
       <div id="today-rested"></div>
       <div id="today-radar-line"></div>
       <div id="today-leaders-line"></div>
@@ -864,6 +865,9 @@
       picksData: null,   // rows from picks_latest.csv; null = not yet loaded
       labData: null,     // lab.json; null = not loaded, false = failed
       trendData: null,   // trend_latest.json {date, tickers:{T:{e9,e9_up,e21,e21_up,atr,low,close,prior_low,uar_pdl,stop_atr}}}; null = not loaded/failed
+      breadth: null,     // MARKET-BREADTH: data/market/breadth.json; null = not loaded, false = failed
+      breadthLive: null, // DeanFi's live S&P 500 breadth (DEANFI_LIVE_URL); null = not loaded, false = failed
+      breadthSeries: 'p50', // Market breadth chart series (p20/p50/p200), session-only
       marketState: null, // market_state.json {date, ftd:{...}, indices:{SPY:{...},QQQ:{...}}}; null = not loaded/failed
       rmvpData: null,    // rmvp_latest.json {date, tickers:{T:[{p,low,pct,atr,age,forming,ema21,stale,start,end}]}}; null = not loaded/failed
       atrpData: null,    // atrp_latest.json {date, tickers:{T:{atrp,avg50,ratio,streak,base_pre}}}; null = not loaded/failed
@@ -1103,6 +1107,28 @@
     // Sector breadth "top half" cutoff, shared by the Strength-tab breadth table
     // and the Today-tab breadth bar/drill-down (computeSectorBreadth() below).
     const BREADTH_TOP_HALF_FRACTION = 0.5;   // fraction of the universe considered "top half"
+
+    // ── MARKET-BREADTH constants (2026-12-21): Today tab "Market breadth" card ──────────────
+    // Nasdaq-100 and S&P 500 % of today's members above their 20/50/200-day averages, from
+    // data/market/breadth.json (scripts/market_breadth_live.py, DERIVED, rebuilt each evening).
+    // Levels (washout 20, thrust 20→60 in 15, broad 80) come from the JSON's `constants`, not here.
+    //  - BREADTH_URL: the evening file. Missing/failed → the card renders nothing.
+    //  - DEANFI_LIVE_URL: DeanFi's public S&P 500 breadth (MIT licence, refreshed every 15 min in
+    //    market hours, CORS open). Read only for a session newer than breadth.json's S&P 500 date.
+    //  - BREADTH_CHANGE_SESSIONS: the "(N sessions ago X%)" comparison on each index row.
+    //  - BREADTH_RECENT_WASHOUT: a washout this many sessions old or newer leads its row, brighter (sky).
+    //  - BREADTH_CHART_SESSIONS: sessions drawn in the chart (the file holds 252).
+    //  - BREADTH_DEANFI_MIN_STOCKS: DeanFi snapshots with fewer stocks counted are skipped (it has
+    //    published bad snapshots with few names priced).
+    //  - BREADTH_SERIES_COLOR: chart line per index (two neutral colours; not a verdict).
+    const BREADTH_URL = `${BASE}/market/breadth.json`;
+    const DEANFI_LIVE_URL = 'https://raw.githubusercontent.com/DeanFinancials/deanfi-data/main/advance-decline/daily_breadth.json';
+    const BREADTH_CHANGE_SESSIONS = 5;
+    const BREADTH_RECENT_WASHOUT = 20;
+    const BREADTH_CHART_SESSIONS = 252;
+    const BREADTH_DEANFI_MIN_STOCKS = 495;
+    const BREADTH_SERIES_COLOR = { ndx: '#38bdf8', spx: '#c4b5fd' };
+    // ── end MARKET-BREADTH constants
 
     // Market tape rotation chips (Today tab): how many industries to list in each of the
     // "Gaining strength vs own trend" (top by regime_short_long) and "Fading vs own trend"
@@ -1673,6 +1699,9 @@
         { id: 'market_state', label: 'Market state (uptrend, follow-through)', tabs: ['today'],
           oneLiner: "SPY and QQQ: whether each is in an uptrend, and where it stands in a follow-through day count after an 8% drop from its 52-week closing high.",
           detail: ["Uptrend = yes when the close is above the 21EMA, the 21EMA is above its value 5 sessions earlier and above the 50SMA, and the 50SMA is above its value 5 sessions earlier.", "Follow-through day: after a close 8% under the 52-week closing high, day 1 = the lowest close; from day 4 on, a close up 1.25%+ on higher volume than the day before. Counted for 40 sessions; a close under the rally low ends it."] },
+        { id: 'market_breadth', label: 'Market breadth (Nasdaq-100, S&P 500)', tabs: ['today'],
+          oneLiner: "Share of Nasdaq-100 and S&P 500 members closing above their 20, 50 and 200-day averages, with the last washout under 20% above the 50-day and the last thrust.",
+          detail: ["Above = close over its own simple 20/50/200-day average; up/down = vs the prior close. Today's members (Nasdaq-100: jmccarrell/n100tickers, S&P 500: fja05680/sp500), Yahoo daily bars.", "Washout = a close under 20% above the 50-day. Thrust = under 20% to over 60% within 15 sessions. 80%+ = broad.", "S&P 500 now = DeanFi's feed (MIT), every 15 min in market hours, until the evening file has that day."] },
         { id: 'top_rs_uar', label: 'Top RS chip: U&R prior low', tabs: ['picks', 'morning'],
           oneLiner: "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR.",
           detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
@@ -2994,6 +3023,198 @@
       el.innerHTML = `<div class="rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3 space-y-0.5" onclick="__openHub('guide','market_state')">${rows}<div class="text-[0.65rem] text-slate-500">as of ${+m}/${+d} close · rising = above its value 5 sessions earlier · definitions in the Guide</div></div>${marketReminderHtml(ms, 'today') ? `<div class="mb-3 -mt-1">${marketReminderHtml(ms, 'today')}</div>` : ''}`;
     }
 
+    // ── MARKET-BREADTH (2026-12-21): Today "Market breadth" card ──────────────────────────────
+    // Facts only (owner directive): readings, dates, sessions since. No verdict words or colours,
+    // no backtest numbers (those are in the Lab). Pure helpers are run under Node by
+    // tests/test_pwa_market_breadth.py; constants are BREADTH_* near the top of the script.
+    const BREADTH_INDEX_ORDER = ['ndx', 'spx'];
+    const BREADTH_SERIES_LABEL = { p20: '20-day', p50: '50-day', p200: '200-day' };
+    function breadthDay(d) { const [, m, dd] = String(d).split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd); }
+    function breadthMD(d) { const [, m, dd] = String(d).split('-'); return `${+m}/${+dd}`; }
+    function breadthPct(v) { return v == null || !isFinite(v) ? '–' : `${Math.round(v)}%`; }
+    function breadthAgo(s) { return s === 0 ? 'the last close' : `${s} session${s === 1 ? '' : 's'} ago`; }
+    // Pure: one index block → "% above 50-day: 48% (5 sessions ago 23%) · 20-day 64% · 200-day 51% · 84 up / 17 down".
+    function breadthIndexRowText(idx, n = BREADTH_CHANGE_SESSIONS) {
+      if (!idx || !idx.latest) return '';
+      const L = idx.latest;
+      const p50 = idx.p50 || [];
+      const back = p50.length > n ? p50[p50.length - 1 - n] : null;
+      const was = back == null ? '' : ` (${n} sessions ago ${breadthPct(back)})`;
+      const ud = L.adv == null || L.dec == null ? '' : ` · ${L.adv} up / ${L.dec} down`;
+      return `% above 50-day: ${breadthPct(L.p50)}${was} · 20-day ${breadthPct(L.p20)} · 200-day ${breadthPct(L.p200)}${ud}`;
+    }
+    // Pure: the last washout (a close under the JSON's washout_level % above the 50-day) →
+    // {text, recent} (recent = within recentN sessions), or null when the block has no washout facts.
+    function breadthWashoutText(idx, constants, recentN = BREADTH_RECENT_WASHOUT) {
+      const w = idx && idx.washout;
+      if (!w) return null;
+      const lvl = (constants && constants.washout_level) ?? w.level;
+      const head = `Last close under ${lvl}% above the 50-day`;
+      if (!w.last_date) return { text: `${head}: none in the 2 years of data`, recent: false };
+      const low = w.low == null ? '' : ` (low ${breadthPct(w.low)}${w.low_date && w.low_date !== w.last_date ? ` on ${breadthDay(w.low_date)}` : ''})`;
+      const recent = w.sessions_since != null && w.sessions_since <= recentN;
+      return { text: `${head}: ${breadthDay(w.last_date)}, ${breadthAgo(w.sessions_since)}${low}`, recent };
+    }
+    // Pure: the last thrust (under thrust_from to over thrust_to % above the 50-day within thrust_within sessions), '' when none.
+    function breadthThrustText(idx, constants) {
+      const t = idx && idx.thrust;
+      if (!t || !t.last_date) return '';
+      const c = constants || {};
+      const lo = c.thrust_from ?? t.from, hi = c.thrust_to ?? t.to, within = c.thrust_within ?? t.within;
+      return `Last thrust (under ${lo}% to over ${hi}% above the 50-day within ${within} sessions): ${breadthDay(t.last_date)}, ${breadthAgo(t.sessions_since)}`;
+    }
+    // Pure: sessions in a row at/over overheat_level, '' when 0.
+    function breadthOverheatText(idx, constants) {
+      const o = idx && idx.overheat;
+      if (!o || !(o.streak > 0)) return '';
+      const lvl = (constants && constants.overheat_level) ?? o.level;
+      return `${lvl}%+ above the 50-day for ${o.streak} session${o.streak === 1 ? '' : 's'}`;
+    }
+    // Pure: "99 of 101 priced" when not every member loaded, else ''.
+    function breadthPricedNote(idx) {
+      if (!idx || idx.members == null || idx.priced == null || idx.priced >= idx.members) return '';
+      return `${idx.priced} of ${idx.members} priced`;
+    }
+    // Pure: amber note when the file stops before the newest group data (a failed evening run).
+    function breadthStaleNote(doc, newestDate) {
+      if (!doc || !doc.date || !newestDate || !(doc.date < newestDate)) return '';
+      return `Breadth stops at ${breadthMD(doc.date)}; the newest group data is ${breadthMD(newestDate)}`;
+    }
+    // Pure: DeanFi's live S&P 500 file → one line, only for a session newer than ours (ourDate =
+    // breadth.json's S&P 500 latest date) and only when it counted minStocks+ names. '' otherwise.
+    function deanfiLiveText(doc, ourDate, minStocks = BREADTH_DEANFI_MIN_STOCKS) {
+      const d = doc && doc.data;
+      if (!d || !d.date || !ourDate || !(d.date > ourDate)) return '';
+      const ad = d.advances_declines || {};
+      const total = ad.total_stocks ?? (doc.metadata && doc.metadata.total_stocks_analyzed);
+      if (!(total >= minStocks)) return '';
+      const ma = d.moving_averages || {};
+      const pc = k => (ma[k] && ma[k].percentage != null ? Number(ma[k].percentage) : null);
+      if (pc('above_50_day_ma') == null) return '';
+      let when = '';
+      const gen = doc.metadata && doc.metadata.generated_at;
+      const t = gen ? new Date(gen) : null;
+      if (t && !isNaN(t)) {
+        const tz = { timeZone: 'America/New_York' };
+        const hm = new Intl.DateTimeFormat('en-US', { ...tz, hour: 'numeric', minute: '2-digit' }).format(t);
+        const ymd = new Intl.DateTimeFormat('en-CA', { ...tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(t);
+        when = `, ${ymd === d.date ? '' : breadthMD(ymd) + ' '}${hm} ET`;
+      }
+      const ud = ad.advances == null || ad.declines == null ? '' : ` · ${ad.advances} up / ${ad.declines} down`;
+      return `S&P 500 now (DeanFi${when}): ${breadthPct(pc('above_50_day_ma'))} above 50-day · 20-day ${breadthPct(pc('above_20_day_ma'))} · 200-day ${breadthPct(pc('above_200_day_ma'))}${ud}`;
+    }
+    // Pure: % above the `key` average (p20/p50/p200) for both indices over the last n sessions,
+    // fixed 0–100 scale, dashed guides at the JSON's washout and overheat levels, month ticks.
+    function breadthChartSvg(doc, key = 'p50', n = BREADTH_CHART_SESSIONS) {
+      if (!doc || !doc.indices) return '';
+      const keys = BREADTH_INDEX_ORDER.filter(k => doc.indices[k] && Array.isArray(doc.indices[k][key]) && Array.isArray(doc.indices[k].dates) && doc.indices[k][key].length > 1);
+      if (!keys.length) return '';
+      const dates = doc.indices[keys[0]].dates.slice(-n);
+      const len = dates.length;
+      if (len < 2) return '';
+      const W = 320, H = 118, padL = 2, padR = 16, top = 4, padB = 13;
+      const plotW = W - padL - padR, plotH = H - top - padB;
+      const x = i => (padL + i / (len - 1) * plotW).toFixed(1);
+      const y = v => (top + (1 - Math.max(0, Math.min(100, v)) / 100) * plotH).toFixed(1);
+      const c = doc.constants || {};
+      const guides = [c.washout_level, c.overheat_level].filter(v => v != null).map(v =>
+        `<line class="breadth-guide" data-level="${v}" x1="${padL}" x2="${padL + plotW}" y1="${y(v)}" y2="${y(v)}" stroke="#64748b" stroke-width="0.8" stroke-dasharray="3 3"/>`
+        + `<text x="${W - 1}" y="${(+y(v) + 3).toFixed(1)}" text-anchor="end" font-size="8" fill="#94a3b8">${v}</text>`).join('');
+      let ticks = '';
+      for (let i = 1; i < len; i++) {
+        if (dates[i].slice(5, 7) === dates[i - 1].slice(5, 7)) continue;
+        const m = +dates[i].slice(5, 7);
+        ticks += `<line x1="${x(i)}" x2="${x(i)}" y1="${top + plotH}" y2="${top + plotH + 3}" stroke="#475569" stroke-width="0.8"/>`
+          + `<text x="${x(i)}" y="${H - 1}" text-anchor="middle" font-size="7" fill="#64748b">${m === 1 ? "'" + dates[i].slice(2, 4) : ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]}</text>`;
+      }
+      const lines = keys.map(k => {
+        const b = doc.indices[k];
+        const val = new Map(b.dates.map((d, i) => [d, b[key][i]]));
+        let path = '', pen = false;
+        dates.forEach((d, i) => {
+          const v = val.get(d);
+          if (v == null || !isFinite(v)) { pen = false; return; }
+          path += `${pen ? 'L' : 'M'}${x(i)},${y(v)}`;
+          pen = true;
+        });
+        return path ? `<path class="breadth-line-${k}" d="${path}" fill="none" stroke="${BREADTH_SERIES_COLOR[k] || '#e2e8f0'}" stroke-width="1.3" stroke-linejoin="round"/>` : '';
+      }).join('');
+      const axis = `<line x1="${padL}" x2="${padL + plotW}" y1="${top + plotH}" y2="${top + plotH}" stroke="#334155" stroke-width="0.8"/>`;
+      return `<svg viewBox="0 0 ${W} ${H}" width="100%" class="breadth-chart block" role="img" aria-label="% of members above the ${BREADTH_SERIES_LABEL[key] || key} average, last ${len} sessions">${axis}${guides}${ticks}${lines}</svg>`;
+    }
+    // Pure: the whole card. live = DeanFi's doc (or null); newestDate = newest group data date.
+    function breadthCardHtml(doc, live, newestDate, key = 'p50') {
+      if (!doc || !doc.indices) return '';
+      const c = doc.constants || {};
+      const keys = BREADTH_INDEX_ORDER.filter(k => doc.indices[k] && doc.indices[k].latest);
+      if (!keys.length) return '';
+      const blocks = keys.map(k => {
+        const b = doc.indices[k];
+        const w = breadthWashoutText(b, c);
+        const priced = breadthPricedNote(b);
+        const live1 = k === 'spx' ? deanfiLiveText(live, b.latest.date) : '';
+        const lines = [
+          w && w.recent ? `<div class="breadth-washout breadth-washout-recent text-xs text-sky-300">${escapeHtml(w.text)}</div>` : '',
+          `<div class="breadth-row text-xs text-slate-200">${escapeHtml(breadthIndexRowText(b))}</div>`,
+          live1 ? `<div class="breadth-live text-xs text-slate-300">${escapeHtml(live1)}</div>` : '',
+          w && !w.recent ? `<div class="breadth-washout text-[0.65rem] text-slate-400">${escapeHtml(w.text)}</div>` : '',
+          breadthThrustText(b, c) ? `<div class="breadth-thrust text-[0.65rem] text-slate-400">${escapeHtml(breadthThrustText(b, c))}</div>` : '',
+          breadthOverheatText(b, c) ? `<div class="breadth-overheat text-[0.65rem] text-slate-300">${escapeHtml(breadthOverheatText(b, c))}</div>` : '',
+        ].join('');
+        return `<div class="breadth-index mt-1.5 space-y-0.5" data-index="${k}">
+          <div class="text-xs font-semibold text-slate-300"><span style="color:${BREADTH_SERIES_COLOR[k] || '#e2e8f0'}">●</span> ${escapeHtml(b.label || k)}${priced ? ` <span class="breadth-priced font-normal text-amber-300">· ${escapeHtml(priced)}</span>` : ''}</div>${lines}</div>`;
+      }).join('');
+      const sel = BREADTH_SERIES_LABEL[key] ? key : 'p50';
+      const pills = Object.entries(BREADTH_SERIES_LABEL).map(([k, lbl]) =>
+        `<button class="breadth-series-btn tap px-2 py-0.5 rounded-full border ${k === sel ? 'border-sky-500 text-sky-300' : 'border-slate-600 text-slate-400'}" data-series="${k}">${lbl}</button>`).join('');
+      const legend = keys.map(k => {
+        const b = doc.indices[k];
+        const arr = b[sel] || [];
+        return `<span><span style="color:${BREADTH_SERIES_COLOR[k] || '#e2e8f0'}">●</span> ${escapeHtml(b.label || k)} ${breadthPct(arr[arr.length - 1])}</span>`;
+      }).join('');
+      const chart = breadthChartSvg(doc, sel);
+      const stale = breadthStaleNote(doc, newestDate);
+      return `<div class="today-breadth rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
+        <div class="flex items-center justify-between"><span class="text-xs font-semibold text-slate-200">Market breadth</span><button class="tap text-[0.65rem] text-sky-400" onclick="__openHub('guide','market_breadth')">ⓘ Guide</button></div>
+        ${blocks}
+        ${chart ? `<div class="mt-2"><div class="flex items-center justify-between gap-2 text-[0.65rem] text-slate-500 mb-1"><span>% above the ${BREADTH_SERIES_LABEL[sel]} average</span><span class="flex gap-1">${pills}</span></div>${chart}
+          <div class="flex gap-3 text-[0.65rem] text-slate-400 mt-0.5">${legend}<span class="text-slate-500">dashed: ${[c.washout_level, c.overheat_level].filter(v => v != null).join(' and ')}</span></div></div>` : ''}
+        <div class="text-[0.65rem] text-slate-500 mt-1">as of ${breadthMD(doc.date)} close · today's members, Yahoo daily bars · definitions in the Guide</div>
+        ${stale ? `<div class="breadth-stale text-[0.65rem] text-amber-300">${escapeHtml(stale)}</div>` : ''}
+      </div>`;
+    }
+    let _breadthP = null, _breadthLiveP = null;
+    function loadBreadth() {
+      if (state.breadth !== null) return Promise.resolve();
+      if (!_breadthP) _breadthP = fetch(BREADTH_URL, { cache: 'default' })
+        .then(r => (r.ok ? r.json() : false)).catch(() => false)
+        .then(v => { state.breadth = v || false; _breadthP = null; });
+      return _breadthP;
+    }
+    function loadBreadthLive() {
+      if (state.breadthLive !== null) return Promise.resolve();
+      if (!_breadthLiveP) _breadthLiveP = fetch(DEANFI_LIVE_URL, { cache: 'default' })
+        .then(r => (r.ok ? r.json() : false)).catch(() => false)
+        .then(v => { state.breadthLive = v || false; _breadthLiveP = null; });
+      return _breadthLiveP;
+    }
+    function renderTodayBreadth() {
+      const el = document.getElementById('today-breadth');
+      if (!el) return;
+      const again = () => { if (state.tab === 'today') renderTodayBreadth(); };
+      if (state.breadth === null) loadBreadth().then(again);
+      if (state.breadthLive === null) loadBreadthLive().then(again);
+      const doc = state.breadth;
+      if (!doc || !doc.indices) { el.innerHTML = ''; return; }
+      el.innerHTML = breadthCardHtml(doc, state.breadthLive || null, state.latestSnapshotDate, state.breadthSeries);
+      el.querySelectorAll('.breadth-series-btn').forEach(b => b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        state.breadthSeries = b.dataset.series;
+        renderTodayBreadth();
+      }));
+    }
+    // ── end MARKET-BREADTH
+
     // rmvpFor(ticker) → {date, levels} or null (no read). levels may be [].
     // A file older than the picks it would sit beside (its writer failed one evening, the old file
     // stayed) is ignored: yesterday's pivots must never read as today's.
@@ -3935,6 +4156,7 @@
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
+      renderTodayBreadth();
       renderTodayRested();
       renderTodayRadarLine();
       renderTodayLeadersLine();
@@ -22116,6 +22338,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       state.participationThemeData = null;
       state.radarData = null;
       state.radarWaves = null;
+      state.breadth = null;
+      state.breadthLive = null;
       state.basketEtfs = null;
       state.etfBoard = null;
       state.membersData = null;

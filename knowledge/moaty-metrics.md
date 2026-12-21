@@ -943,6 +943,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** a facts-only Today line per index, no verdict colour.
 - **User one-liner:** "SPY and QQQ: whether each is in an uptrend, and where it stands in a follow-through day count after an 8% drop from its 52-week closing high."
 
+## Market breadth — Nasdaq-100 / S&P 500 % above averages (MARKET-BREADTH, 2026-12-21)
+- **Source:** `scripts/market_breadth_live.py` (definitions in `scripts/market_breadth.py`; Yahoo daily bars of today's members: Nasdaq-100 from jmccarrell/n100tickers, S&P 500 from fja05680/sp500) → DERIVED `data/market/breadth.json` (last 252 sessions of % above the 20/50/200-day SMA, up/down counts, last washout / thrust / 80%+ streak). Live S&P 500 line: DeanFi's `advance-decline/daily_breadth.json` (MIT), read by the app only for a session newer than the evening file and only with ≥ `BREADTH_DEANFI_MIN_STOCKS` (495) names counted.
+- **Definitions:** above = close strictly above its own simple N-day average of closes; up/down vs the prior close; washout = a close under `washout_level` (20, the owner's number) % above the 50-day; thrust = under `thrust_from` (20) to over `thrust_to` (60) within `thrust_within` (15) sessions; broad = at or over `overheat_level` (80). Levels come from the JSON's `constants`.
+- **Display:** Today card (`breadthCardHtml`, `BREADTH_*` in `docs/index.html`): per index the readings, the last washout (first and sky when ≤ `BREADTH_RECENT_WASHOUT` 20 sessions old), the last thrust, the 80%+ streak; a two-index chart of % above the 20/50/200-day; amber notes for unpriced members and a file older than the newest group data. Facts only; study results stay in the Lab.
+- **User one-liner:** "Share of Nasdaq-100 and S&P 500 members closing above their 20, 50 and 200-day averages, with the last washout under 20% above the 50-day and the last thrust."
+
 ## Top RS chip — U&R prior low (TREND-PICKS, 2026-12-17)
 - **Source:** `price_history.trend_read` on the picks run's 1y pull → DERIVED `data/picks/trend_latest.json` (`TREND_*`). `uar_pdl` = last low < prior bar's low and last close > prior low; `e9_up`/`e21_up` = EMA 9/21 above its value 5 sessions earlier; `stop_atr` = (close − low) ÷ ATR(14).
 - **Display:** a chip on `list_category = top_rs` Picks rows when `uar_pdl` is true; on Morning/pre-close `reclaim` cards (`reclaim_ref = prior_low`) of Top RS names, with the stop from the live price and low. Neutral colour, facts only.
