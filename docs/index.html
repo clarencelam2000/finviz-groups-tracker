@@ -10149,11 +10149,11 @@
     // ── Price chart (PRICE-CHART, 2026-12-15) ──────────────────────────────────
     // Daily candles from the worker's /bars (1 year) with the 21EMA / 50MA / 200MA and a
     // volume strip. Tap or drag to read one session; range pills re-draw just this chart.
-    // PRICE_CHART_RANGES — range pills, in sessions (1Y shows every bar the worker sends).
+    // PRICE_CHART_RANGES — range pills, in sessions (1Y shows every bar the worker sends; 1M = 21 for a close read).
     // PRICE_CHART_DEFAULT / PRICE_CHART_RANGE_KEY — first range, and where the pick is saved.
     // MAs are computed on the whole year, so a 3M view still has its 50MA from the first bar;
     // the 200MA starts ~200 sessions in (a 1-year pull can't draw it further back).
-    const PRICE_CHART_RANGES = [{ key: '3M', n: 63 }, { key: '6M', n: 126 }, { key: '1Y', n: 252 }];
+    const PRICE_CHART_RANGES = [{ key: '1M', n: 21 }, { key: '3M', n: 63 }, { key: '6M', n: 126 }, { key: '1Y', n: 252 }];
     const PRICE_CHART_DEFAULT = '6M';
     const PRICE_CHART_RANGE_KEY = 'fvt_price_chart_range_v1';
     const _priceCharts = {};   // chartId → bars (for range re-draw and scrub)
@@ -11037,19 +11037,24 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
             ${ovp.rsi ? rsiPanelHtml(m, W) : ''}${ovp.macd ? macdPanelHtml(m, W) : ''}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
-          <div class="flex flex-wrap gap-x-3 text-[0.6rem] text-slate-500 mt-0.5">
-            ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${has(m.ema9) ? `<button type="button" class="pc-ov pc-ov-ema9 ${ovp.ema9 ? 'text-pink-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.ema9}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'ema9')">— 9EMA</button>` : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
-            <button type="button" class="pc-ov ${ovp.pivots ? 'text-blue-400' : 'text-slate-600 line-through'}" aria-pressed="${ovp.pivots}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'pivots')">━ RMVP</button>${guideInfoBtn('rmvp')}
-            <button type="button" class="pc-ov ${ovp.tags ? 'text-sky-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.tags}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'tags')">▴ MA tags</button>${guideInfoBtn('ma_tag')}
-            <button type="button" class="pc-ov ${ovp.gaps ? 'text-emerald-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.gaps}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'gaps')">▭ Gaps</button>${guideInfoBtn('gap_zones')}
-            <button type="button" class="pc-ov pc-ov-ext ${ovp.ext ? 'text-yellow-300' : 'text-slate-600 line-through'}" aria-pressed="${ovp.ext}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'ext')">● ${EXT50_DOT_ATR}+ ATR</button>${guideInfoBtn('ext50_dot')}
-            <button type="button" class="pc-ov pc-ov-rsi ${ovp.rsi ? 'text-fuchsia-300' : 'text-slate-400'}" aria-pressed="${ovp.rsi}" aria-expanded="${ovp.rsi}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'rsi')">${ovp.rsi ? '▾' : '▸'} RSI</button>
-            <button type="button" class="pc-ov pc-ov-macd ${ovp.macd ? 'text-sky-300' : 'text-slate-400'}" aria-pressed="${ovp.macd}" aria-expanded="${ovp.macd}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'macd')">${ovp.macd ? '▾' : '▸'} MACD</button>
+          <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
+            ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${has(m.ema9) ? `${ovToggle(chartId, 'ema9', ovp.ema9, 'text-pink-400', `— 9EMA`)}` : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
+            ${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', `━ RMVP`)}${guideInfoBtn('rmvp')}
+            ${ovToggle(chartId, 'tags', ovp.tags, 'text-sky-300', `▴ MA tags`)}${guideInfoBtn('ma_tag')}
+            ${ovToggle(chartId, 'gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps`)}${guideInfoBtn('gap_zones')}
+            ${ovToggle(chartId, 'ext', ovp.ext, 'text-yellow-300', `● ${EXT50_DOT_ATR}+ ATR`)}${guideInfoBtn('ext50_dot')}
+            ${ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`)}
+            ${ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
           </div>
         </div>`;
     }
 
+    // CHART-TOGGLES (2026-12-21): every switchable legend item is a small outlined chip; off =
+    // dim + struck through, same for overlays and the RSI / MACD panels. Plain text = always drawn.
+    function ovToggle(chartId, key, on, onCls, label) {
+      return `<button type="button" class="pc-ov pc-ov-${key} rounded border px-1 leading-4 ${on ? onCls + ' border-slate-500 bg-slate-800/70' : 'text-slate-600 line-through border-slate-700/70'}" aria-pressed="${on}" title="${on ? 'Tap to hide' : 'Tap to show'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'${key}')">${label}</button>`;
+    }
     // CHART-IND: RSI / MACD panels under the chart, opened from the legend (saved per device).
     // IND_PANEL_PX — each panel's height in px (viewBox = px so guides stay crisp).
     const IND_PANEL_PX = 44;
