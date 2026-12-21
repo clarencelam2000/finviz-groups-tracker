@@ -162,6 +162,7 @@ def spec_events(g, l, c):
     return out
 
 
+# Legacy: use scripts/eval_harness.py:distribution() for new studies
 def ev(r, years, dates=None):
     r = np.asarray(r, float); ok = np.isfinite(r); r = r[ok]; y = np.asarray(years)[ok]
     if len(r) == 0:

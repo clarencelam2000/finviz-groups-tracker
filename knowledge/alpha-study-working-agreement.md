@@ -201,6 +201,15 @@ Every study, by the main loop or a subagent, commits:
    so rule 11's exit mix isn't reported) and the SPRINT item that would close it.
 A tested setup also gets its row in the setup ledger. A study missing any of these is not done.
 
+### 14. Record the standard metrics harness (2026-12-20)
+
+The owner: *"the eval metrics harness metrics and info must be added into and committed and saved into our
+codebase so we apply and use these in future as well"*. Each study records what
+**`knowledge/eval-metrics-harness.md` § 4** lists for its type (stock setup, stock list, feature, group or
+theme list), with `scripts/eval_harness.py`. Managed R with the EV notes still decides (rules 7, 8, 10, 11);
+the path pillars describe a setup and never rank one whose edge comes from long holds. A Newey–West t is
+shown, never a headline or a veto (rule 4), until the owner decides otherwise.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

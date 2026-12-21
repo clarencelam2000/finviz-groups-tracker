@@ -131,3 +131,19 @@ def test_review_fixes_ticker_mapping_and_leg_order():
     assert ov["legFrom"] <= ov["legTo"]
     card = _js("restedCardHtml", "AXTI", waves={**WAVES, "rested": {**WAVES["rested"], "items": {"AXTI": it}}}, ms=ON)
     assert "ran <b>" not in card and "40-session high" in card
+
+
+def test_v2_entry_facts():
+    # STOCKBEE-V2 (ledger rows 130-131): measured on quiet rests with QQQ above its 200-day only
+    forming = _js("restedCardHtml", "AXTI", waves=WAVES, ms=ON)
+    assert "buy-stop over the trigger day's high" in forming and "about 30% less R a trade (+4.6R vs +6.5R)" in forming
+    trig = _js("restedCardHtml", "HYMC", waves=WAVES, ms=ON)
+    assert "almost all of the gains" in trig and "Selling those early still tested worse" in trig
+    # not on heavy volume (a buy-stop did better there), QQQ below its 200-day, or market unknown
+    assert "buy-stop" not in _js("restedCardHtml", "FIGS", waves=WAVES, ms=ON)
+    assert "buy-stop" not in _js("restedCardHtml", "AXTI", waves=WAVES, ms=OFF)
+    assert "buy-stop" not in _js("restedCardHtml", "AXTI", waves=WAVES)
+    assert "Next session" not in _js("restedCardHtml", "HYMC", waves=WAVES, ms=OFF)
+    heavy_trig = {**ITEMS["HYMC"], "quiet": False, "vdu": 1.1}
+    w = {**WAVES, "rested": {**WAVES["rested"], "items": {**ITEMS, "HYMC": heavy_trig}}}
+    assert "Next session" not in _js("restedCardHtml", "HYMC", waves=w, ms=ON)

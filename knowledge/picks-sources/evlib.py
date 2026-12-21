@@ -1,5 +1,6 @@
 import numpy as np, pandas as pd
 R = "r_close_s50"
+# Legacy: use scripts/eval_harness.py:distribution() for new studies
 def ev(d, rc=R, w=None):
     """EV notes for a trade set: n, R/trade, win %, avg win, avg loss, payoff, 5R+/10R+ %, share of profit from 5R+,
     halves (2017-21 / 2022-26), positive years, worst year, longest losing streak (entry order)."""
