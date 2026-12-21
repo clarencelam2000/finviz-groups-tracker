@@ -35,3 +35,13 @@ BREADTH-PIT-SURVIVORSHIP.
 (PIT-MEMBERS-EPIC, rerun studies on dated members) and #637 (MARKET-BOTTOM-PACKAGE, breadth + DeanFi +
 VIX/VIX3M) opened; SPRINT rows added; BREADTH-ENTRY-GATE marked blocked until BREADTH-LATE-OVERHEAT-CHECK.
 Next: reviewer follow-up PR (late overheat on the radar Top RS list, price-only twin, harness pillars).
+
+**Update 2026-12-21, review follow-up (BREADTH-LATE-OVERHEAT-CHECK):** `scripts/analyze_late_overheat.py`
+reruns late overheat on the radar Top RS lists the app picks from (Top 30 = selector v9, Top 20) via
+`analyze_picks_sources.build_sets` `live_rs_top*`, plus a price twin (QQQ RSI > 70, no 8% drawdown in 120),
+dose rows and harness pillars (MAE, E-ratio 20d, summed-R drawdown, trades a month, robustness suite).
+Every trade's R is rebuilt from bars and matched the list builders exactly. Result: late overheat ≈ base on
+the app's list (Top 30 U&R +0.23R vs +0.23R); −0.44R holds only on index members. The twin is negative on every
+list, setup and exit (Top 30 U&R −0.19R, pdh −0.57R; all 6 years below the list). Study § 4b, Lab, ledger
+rows 156–163, CLAUDE.md row updated; BREADTH-ENTRY-GATE stays an owner call, now pointing at the twin.
+Outputs `knowledge/market_breadth/late_overheat.{md,json}`; cache `/mnt/project-files/breadth-study/overheat/`.
