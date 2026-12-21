@@ -79,3 +79,13 @@ Trades: the rested-leg label (analyze_rested_leg_features.py), every trigger its
 | twin RSI>75 & no 8% dd 120 | 0 | | | | | | 477 | +1.31 |
 | late overheat (NDX p50>=80, no washout 120) | 14 | +3.04 | 21% | 14.3% | – / – | 2/3 | 463 | +1.26 |
 | QQQ > 200SMA | 477 | +1.31 | 22% | 7.5% | +2.23 / +0.71 | 6/8 | 0 | – |
+
+
+## Why the twin barely overlaps the rested leg (Top 20 RS trades)
+
+- Trades 522; twin on at the prior close for 2; QQQ RSI > 70 for 50.
+- Twin on 3.1% of sessions since 2018-07-01: about 16 overlaps if trade days and twin sessions were unrelated.
+- Trades with QQQ RSI > 70 came a median 48 sessions after an 8% QQQ drop (2 after more than 120).
+- Trades by year: 2018 5, 2019 14, 2020 101, 2021 72, 2022 29, 2023 28, 2024 77, 2025 104, 2026 92
+- Twin sessions by year: 2018 0, 2019 14, 2020 23, 2021 13, 2022 0, 2023 0, 2024 15, 2025 0, 2026 0
+- Overlapping trades: ACMR 2020-02-11, ACMR 2020-02-19

@@ -315,7 +315,7 @@ QQQ being short-term overbought, and more so after a long calm run.
 there to say anything, 2 trades (the label starts mid-2018 and the twin's biggest year was 2017). Plain QQQ
 RSI > 70 at the prior close covers 50 of the 522: **−0.29R vs +3.65R** for the other 472 (50 SMA exit; 21 EMA
 exit −0.19R vs +1.34R), 3 of 7 years positive, 2 of the 50 at 10R+. Inside the card's on state (QQQ above its
-200-day) it is the same 50 trades: −0.29R vs +4.03R. That is the one reading worth a look for the rested leg,
+200-day) it is the same 50 trades: −0.29R vs +4.03R. Why so little overlap (end of `rested_twin.md`): rested legs cluster in rebounds after a correction (101 / 104 / 92 Top 20 RS trades in 2020 / 2025 / 2026, when the twin was on 0 sessions in 2025–26 and only Jan–Feb in 2020); about 16 overlaps were expected if the two were unrelated, 2 were seen; the 50 RSI > 70 trades came a median 48 sessions after an 8% QQQ drop. That is the one reading worth a look for the rested leg,
 with low confidence: 50 trades in a payoff that lives on a few 10R+ winners.
 
 **Low confidence:** the noise line is wide (±0.5R) because any condition on a few percent of sessions picks

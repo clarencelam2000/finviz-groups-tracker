@@ -76,3 +76,8 @@ def test_noise_band_flags_a_real_effect():
     lo, hi = tws.noise_band(mask, s, c, base=base, valid=np.ones(600, bool), shifts=100, min_shift=60)
     edge = s[mask].mean() - base
     assert edge < lo <= hi
+
+
+def test_sessions_since_counts_from_last_hit():
+    out = tws.sessions_since(np.array([False, True, False, False, True, False]))
+    assert np.isnan(out[0]) and out[1:].tolist() == [0, 1, 2, 0, 1]

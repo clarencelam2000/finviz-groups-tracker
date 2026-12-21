@@ -204,6 +204,45 @@ def rested_split(T: pd.DataFrame, Fm: pd.DataFrame) -> str:
     return "\n".join(md)
 
 
+def sessions_since(hit: np.ndarray) -> np.ndarray:
+    """PURE. Sessions since the last True in `hit` (0 on a True session; NaN before the first)."""
+    out = np.full(len(hit), np.nan)
+    last = None
+    for i, h in enumerate(hit):
+        if h:
+            last = i
+        if last is not None:
+            out[i] = i - last
+    return out
+
+
+def rested_overlap(T: pd.DataFrame, Fm: pd.DataFrame, dd_level=0.08, label_from="2018-07-01") -> str:
+    """Markdown: why the twin barely touches the rested-leg label (Top 20 RS trades). Compares the overlap seen
+    with the overlap expected if trade days and twin sessions were unrelated, and says when the trades come
+    relative to QQQ's last 8% drop. All readings at the prior close."""
+    cal = Fm.index
+    rsi, dd = Fm["qqq_rsi"].to_numpy(float), Fm["qqq_dd"].to_numpy(float)
+    twin = twin_mask(rsi, dd, 70, 120, dd_level)
+    since = sessions_since(dd <= -dd_level)
+    T = T[T["rank_rs"] <= 20].copy()
+    T["date"] = T["date"].astype(str).str[:10]
+    idx = prior_index(cal, T["date"])
+    T["since"], T["rsi"], T["twin"] = since[idx], rsi[idx], twin[idx]
+    span = np.asarray(cal >= label_from)
+    yrs = pd.Index(cal[span]).str[:4]
+    hot = T[T["rsi"] > 70]
+    md = ["", "## Why the twin barely overlaps the rested leg (Top 20 RS trades)", "",
+          f"- Trades {len(T)}; twin on at the prior close for {int(T['twin'].sum())}; QQQ RSI > 70 for {len(hot)}.",
+          f"- Twin on {twin[span].mean() * 100:.1f}% of sessions since {label_from}: about "
+          f"{len(T) * twin[span].mean():.0f} overlaps if trade days and twin sessions were unrelated.",
+          f"- Trades with QQQ RSI > 70 came a median {hot['since'].median():.0f} sessions after an "
+          f"{dd_level:.0%} QQQ drop ({int((hot['since'] > 120).sum())} after more than 120).",
+          "- Trades by year: " + ", ".join(f"{k} {v}" for k, v in T["date"].str[:4].value_counts().sort_index().items()),
+          "- Twin sessions by year: " + ", ".join(f"{k} {int(v)}" for k, v in pd.Series(twin[span]).groupby(yrs).sum().items()),
+          "- Overlapping trades: " + ", ".join(f"{r.sym} {r.date}" for r in T[T["twin"]].itertuples())]
+    return "\n".join(md)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--breadth-dir", type=Path, required=True)
@@ -217,7 +256,8 @@ def main(argv=None) -> int:
     qqq, ndx, spx, _ = agm.load_inputs(args.breadth_dir, args.cache)
     Fm = agm.market_frame(qqq, ndx, spx)
     if args.rested:
-        md = rested_split(pd.read_pickle(args.rested), Fm)
+        R = pd.read_pickle(args.rested)
+        md = rested_split(R, Fm) + "\n" + rested_overlap(R, Fm) + "\n"
         (args.out / "rested_twin.md").write_text(md)
         print(md)
     cal = Fm.index

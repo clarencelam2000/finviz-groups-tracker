@@ -59,5 +59,5 @@ fact / more-than-fact split and a "shift left" reading (graded ladder from RSI 6
 and Picks); waiting on his confirmation before a mock. Why the twin barely overlaps the rested leg (checked):
 rested-leg trades cluster in post-correction rebounds (2020 101, 2025 104, 2026 92 trades; twin on 0 sessions in
 2025–26, 2020's twin sessions were Jan–Feb pre-crash); ~16 overlaps expected if independent, 2 seen (ACMR Feb 2020);
-RSI > 70 rested trades came a median 48 sessions after an 8% QQQ drop. Check script: /tmp/why_overlap.py (not
-committed; one-off answer, no published number beyond the reply).
+RSI > 70 rested trades came a median 48 sessions after an 8% QQQ drop. Committed as `rested_overlap()` in
+`scripts/analyze_overheat_twin_sweep.py`, output at the end of `knowledge/market_breadth/rested_twin.md`.
