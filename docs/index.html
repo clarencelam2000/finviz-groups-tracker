@@ -21525,13 +21525,19 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
         return head + labSectionHtml(s, i === 0);
       }).join('');
     }
+    // Pure (LAB-NOTES-STR, issue #643): paras/notes as a list; a lone string counts as one item, anything else as none,
+    // so one hand-written section can't throw and blank the whole Lab tab.
+    function labList(v) {
+      if (Array.isArray(v)) return v.filter(x => x != null && x !== '');
+      return typeof v === 'string' && v.trim() ? [v] : [];
+    }
     // Pure: one lab section → HTML (<details id="lab-<id>">, callout, kpis, paragraphs, chart, scrollable table, examples, notes).
     function labSectionHtml(sec, open) {
       if (!sec || !sec.title) return '';
       const callout = sec.callout ? `<p class="lab-callout text-base font-bold text-slate-50 leading-snug mt-2">${labInline(sec.callout)}</p>` : '';
       const kpis = Array.isArray(sec.kpis) && sec.kpis.length
         ? `<div class="lab-kpis grid gap-2 mt-3" style="grid-template-columns:repeat(${Math.min(sec.kpis.length, 4)},minmax(0,1fr))">${sec.kpis.slice(0, 4).map(k => k ? `<div class="lab-kpi rounded-md bg-slate-900/50 border border-slate-700/60 px-2 py-1.5 text-center"><div class="text-[0.6rem] text-slate-500 uppercase tracking-wide">${escapeHtml(k.label)}</div><div class="text-base font-bold text-slate-50 tabular-nums">${labToneHtml(k.value)}</div>${k.sub ? `<div class="text-[0.6rem] text-slate-400">${labInline(k.sub)}</div>` : ''}</div>` : '').join('')}</div>` : '';
-      const paras = (sec.paras || []).map(p => `<p class="text-sm text-slate-300 mt-2">${labInline(p)}</p>`).join('');
+      const paras = labList(sec.paras).map(p => `<p class="text-sm text-slate-300 mt-2">${labInline(p)}</p>`).join('');
       const chart = sec.chart && sec.chart.type === 'bar' ? labBarChartSvg(sec.chart) : '';
       let table = '';
       const t = sec.table;
@@ -21545,8 +21551,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
           + (t.caption ? `<div class="lab-table-caption text-[0.65rem] text-slate-500 mt-1">${labInline(t.caption)}</div>` : '');
       }
       const examples = labExamplesHtml(sec.examples);
-      const notes = (sec.notes || []).length
-        ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${sec.notes.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
+      const noteList = labList(sec.notes);
+      const notes = noteList.length
+        ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${noteList.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
       const idAttr = sec.id ? ` id="lab-${escapeHtml(String(sec.id).replace(/[^A-Za-z0-9_-]/g, ''))}"` : '';
       const added = labAddedLabel(sec.added);
       const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';

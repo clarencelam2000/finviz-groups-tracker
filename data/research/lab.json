@@ -2035,7 +2035,11 @@
     ],
     "caption": "QQQ trade: buy the signal close, stop under the 10-session low, sell on a close under the 21 EMA after one above it. Study: knowledge/market-breadth-study-2026-12.md."
    },
-   "notes": "Survivorship: Yahoo has no bars for many delisted members, about half of 2003–08 members are missing; the radar list is today's names, and the app's $2B floor has no history ($15M/day volume used instead). Every trigger is its own trade; 0.02 ATR slippage a side. The thrust and 80% levels are ours; 20% is the owner's number; RSI 70 / 8% / 120 came from a review of the study."
+   "notes": [
+    "Survivorship: Yahoo has no bars for many delisted members, about half of 2003–08 members are missing; the radar list is today's names, and the app's $2B floor has no history ($15M/day volume used instead).",
+    "Every trigger is its own trade; 0.02 ATR slippage a side.",
+    "The thrust and 80% levels are ours; 20% is the owner's number; RSI 70 / 8% / 120 came from a review of the study."
+   ]
   }
  ]
 }
