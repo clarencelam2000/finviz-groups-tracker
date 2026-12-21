@@ -25,7 +25,7 @@ const ecd = s.match(/const EARNINGS_CAUTION_DAYS\s*= [^;]+;/)[0];
 const rs = s.slice(s.indexOf('    function rsDvolFmt('), s.indexOf('    function rsDvolText('));
 const api = eval(ecd + grabFn('_pF') + grabFn('_pVolRaw') + grabFn('focusDollarVol') + grabFn('escapeHtml') + grabFn('pickRowGroup') + rs
   + s.slice(a, b) + s.slice(c, d)
-  + ';({topRsTiebreaks, marketTemplateChange, topRsChecks, topRsChipHtml, topRsChecklistBlockHtml, topRsIndustryCount, marketReminderHtml, websterShort, websterDetail, labInline, labToneHtml, labBarChartSvg, labSectionHtml, labHtml, labExamplesHtml, labAddedLabel, labSectionsHtml})');
+  + ';({topRsTiebreaks, marketTemplateChange, topRsChecks, topRsChipHtml, topRsChecklistBlockHtml, topRsIndustryCount, marketReminderHtml, websterShort, websterDetail, labInline, labToneHtml, labBarChartSvg, labSectionHtml, labHtml, labExamplesHtml, labAddedLabel, labSectionsHtml, labList})');
 console.log(JSON.stringify(api[fn](...args)));
 """
 
@@ -266,3 +266,12 @@ def test_chip_and_block_show_tiebreaks():
     assert "+4/4" in chip
     block = _js("topRsChecklistBlockHtml", row, trend=trend, picks=[row], mkt=MKT_UP)
     assert "Tiebreaks · 4/4" in block and 'data-tb="young"' in block
+
+
+def test_lab_section_takes_string_notes_and_paras():
+    """Issue #643: a section whose notes (or paras) is one string, not a list, threw
+    'sec.notes.map is not a function' and blanked the Lab tab. A string now reads as one item."""
+    h = _js("labSectionHtml", {"title": "T", "paras": "One para.", "notes": "One note."}, False)
+    assert "One para." in h and "<li>One note.</li>" in h
+    assert _js("labList", ["a", None, "", "b"]) == ["a", "b"]
+    assert _js("labList", "  ") == [] and _js("labList", 5) == [] and _js("labList", None) == []
