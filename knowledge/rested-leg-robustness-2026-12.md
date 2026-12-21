@@ -1,6 +1,6 @@
 # Rested-leg label: other ways to cut the history, and Gemini's addendum (STOCKBEE-ROBUST, 2026-12-20)
 
-Research only. Nothing here goes into app copy as a verdict (root CLAUDE.md § The app shows facts).
+Research only. Nothing here goes into app copy as a verdict unless it passes the bar (working agreement rule 15; root CLAUDE.md § The app shows facts).
 Written so another session can rerun every number, review the method and change it. Parent studies:
 `knowledge/stockbee-momentum-rank-2026-12.md` § 5 (the label, ledger row 111) and
 `knowledge/rested-leg-features-2026-12.md` (winners vs losers inside the label).

@@ -219,13 +219,15 @@ sessions can pick it up earlier and know what to do without my input." So every 
 time**, how the app should show its finding, and the session builds it (the PR still reaches the owner at
 merge; app changes are owner tier).
 
-**The Thaddeus Young test (owner).** A Fox Sports Indiana graphic put Thaddeus Young next to Magic, Bird,
-Jordan and LeBron by setting six thresholds at his exact career averages. If a number is cherry-picked like
+**The Thaddeus Young test (owner).** (Our summary of the screenshots he sent: a 2018 Fox Sports Indiana graphic
+put Thaddeus Young next to Magic, Bird, Jordan and LeBron as "players with 800 games to average 13.5 pts, 5.9
+rebs, 1.4 stls, 49% FGs, 30% 3-pt FGs", thresholds set at his own career averages.) His test: if a number is cherry-picked like
 that, mixes several stats that look random, or leaves it unclear what is good and what isn't, it "cannot be
 slapped onto the app as a fact line". Its opposite is RS: "High RS generally good, low RS generally not good."
 "Either it makes it as more than fact line or it doesn't go on the app at all."
 
-**The bar (the thresholds are ours, not the owner's; on the proposal he said "these are mostly good yes", 2026-12-21).** A finding earns more than a fact
+**The bar (the floors, checklist and display levels are ours; on 2026-12-21 he called the restatement's inferences
+"mostly good" but has not reviewed these thresholds).** A finding earns more than a fact
 line when it passes all the floors and most of the checklist:
 - Floors: both halves (2017–21 / 2022–26 or the study's own split) point the same way; it clears the
   shuffled-noise line (or the study's own noise test); it does not rest on one or two trades (drop the top
@@ -234,25 +236,30 @@ line when it passes all the floors and most of the checklist:
   threshold a notch either side keeps the sign (the anti-Thaddeus-Young check for any combined rule); most
   years point the same way; it holds on more than one list or entry; the pieces of a combined rule each point
   the same way on their own.
-- The twin passes for breakouts (curve over RSI 55–80 on Top 10/20/30/50, neighbours hold, both halves, 6/6
-  years) and fails for U&R (inside the noise), so breakouts get a card and U&R stays a fact.
+- The twin passes for breakouts (50 SMA exit: curve over RSI 55–80 on Top 10/20/30/50, neighbours hold in the
+  one-at-a-time sweep, both halves, 6/6 years) and fails for U&R (inside the noise), so breakouts get a card
+  and a marker, and U&R rows get none (the twin's shared facts still show on its card).
 
-**Display levels (starting set; the owner: "Good start … It's still not enough").**
-1. Fact only, when its direction is plain on its own (RS rating, % above the 50-day).
+**Display levels (starting set, ours; the owner: "Good start. We can start with these. But It's still not enough I
+think.").** "Doesn't go on the app at all" means the trading screens; the Lab tab still carries every study.
+1. Fact only, when its direction is plain on its own (RS rating). A reading whose direction a momentum trader
+   could read either way (QQQ RSI, % of stocks above the 50-day) is not level 1: it shows inside a card.
 2. Fact plus a results card: the tested result in plain words, by entry type, with years and halves,
    the payoff shape (never the average alone) and what was not tested. No position size, no "skip" or
-   "size down" (CLAUDE.md § facts, not advice).
+   "size down" (CLAUDE.md § facts, not advice). Where an entry, stop or exit was tested, the card names it as
+   what was tested, never as an instruction.
 3. Card plus markers on the rows it applies to (e.g. Picks breakout rows while the twin is on).
 4. The billboard (owner idea, sprint BILLBOARD, in design): one place where signs that passed the bar get
-   posted as they turn on, tagged top-ish / bottom-ish / names to watch (e.g. a new 90% leg that could become a
-   rested-leg trade), with counts by side. A count is itself a combined stat, so the board says what a cluster
+   posted as they turn on, tagged by kind (the owner named top-ish signs, overbought things, and new 90% leg names that could
+   become rested-leg trades; a bottom-ish tag and counts by side are ours). A count is itself a combined stat, so the board says what a cluster
    means only after the count has been tested (issue #646).
 
-Fact lines get tap targets for more (owner idea, sprint FACT-TAP), case by case: a definition opens inline,
-a tested result or dose ladder in a small pop-up, the full study in Lab, the glossary in the Guide.
+Fact lines may get tap targets for more (owner idea, sprint FACT-TAP: "case by case though, like inline vs pop
+up vs Labs vs Guide"). Starting mapping (ours): a definition opens inline, a tested result or dose ladder in a
+small pop-up, the full study in Lab, the glossary in the Guide.
 
 **Every study report ends with an "App display" section**: the level it earns under this bar, the checks
-it passed and failed, and what stays fact (`knowledge/eval-metrics-harness.md` § 4).
+it passed and failed, and what goes on the app as a plain fact or not at all (`knowledge/eval-metrics-harness.md` § 4).
 
 ### Where findings go: the setup ledger
 

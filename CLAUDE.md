@@ -476,9 +476,12 @@ baselines, as-of dates. They do **not** tell the owner how to trade:
 - **Study results reach the app only through the bar (FACT-BAR, owner 2026-12-21).** A finding from our
   own outcome studies goes on a trading screen only if it passes the bar in
   `knowledge/alpha-study-working-agreement.md` rule 15; otherwise it stays in `knowledge/` and the Lab tab.
-  The owner: the twin should show "more than a fact line … Definitely not" just a fact line, because "if it's
-  just a fact line I don't know what to do with it", and future sessions should "pick it up earlier and know
+  The owner: the twin should show "more than a fact line" ("A fact line for this is not enough. Definitely
+  not."), because "if it's just a fact line I don't know what to do with it", and future sessions should "pick it up earlier and know
   what to do without my input". So the study decides how the app shows it, at study time, and builds it.
+  A card or marker states the tested result (and, where tested, the entry, stop and exit as what was tested);
+  it never says skip, avoid or size down, and no colour or chip implies good or bad beyond that result. App
+  changes stay owner-tier merges.
 - **No Thaddeus Young stats (owner, 2026-12-21).** A plain fact line is allowed only when its direction is
   obvious on its own ("High RS generally good, low RS generally not good"). Something cherry-picked, a mix of
   thresholds that looks random, or a number where it isn't clear what is good and what isn't "cannot be
