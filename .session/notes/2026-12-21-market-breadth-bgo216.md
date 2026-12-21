@@ -40,8 +40,9 @@ Next: reviewer follow-up PR (late overheat on the radar Top RS list, price-only 
 reruns late overheat on the radar Top RS lists the app picks from (Top 30 = selector v9, Top 20) via
 `analyze_picks_sources.build_sets` `live_rs_top*`, plus a price twin (QQQ RSI > 70, no 8% drawdown in 120),
 dose rows and harness pillars (MAE, E-ratio 20d, summed-R drawdown, trades a month, robustness suite).
-Every trade's R is rebuilt from bars and matched the list builders exactly. Result: late overheat ≈ base on
-the app's list (Top 30 U&R +0.23R vs +0.23R); −0.44R holds only on index members. The twin is negative on every
+Every trade's R is rebuilt from bars and matched the list builders exactly. Result: late overheat is mixed on
+the app's list (Top 30 U&R +0.23R vs +0.23R, +0.09R without one +61R trade); −0.44R holds on index members. The twin is negative on every
 list, setup and exit (Top 30 U&R −0.19R, pdh −0.57R; all 6 years below the list). Study § 4b, Lab, ledger
 rows 156–163, CLAUDE.md row updated; BREADTH-ENTRY-GATE stays an owner call, now pointing at the twin.
 Outputs `knowledge/market_breadth/late_overheat.{md,json}`; cache `/mnt/project-files/breadth-study/overheat/`.
+Reviewer subagent on PR #639: 1 must-fix (Lab chart breakout bar used the Top 20 value) + 4 should-fix ("didn't hurt" wording rested on one trade -> "mixed"; "matched" -> "also negative"; MAE counted the stop bar's low after the fill -> fixed + test; by-year numbers now printed by the script, committed JSON = what the run writes) + nits, all fixed.

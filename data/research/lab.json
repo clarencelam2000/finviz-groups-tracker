@@ -1929,7 +1929,7 @@
    "title": "Market breadth: Nasdaq-100 washouts, and overheat rechecked on the app's list",
    "added": "2026-12-21",
    "batch": "Market breadth",
-   "callout": "**On the Top 30 RS list the app picks from, late overheat didn't hurt**: with 80%+ of Nasdaq-100 names above their 50-day and no washout for 120+ sessions, undercut-and-rallies made **+0.23R**, the list's own average (the **−0.44R** was on index members only). **A price reading did hurt**: QQQ RSI(14) above 70 with no 8% QQQ drop in 120 sessions, undercut-and-rallies **−0.19R** and prior-day-high breaks **−0.57R**. **A washout marks the zone, not the low**: QQQ fell another 6% on average in the next 20 sessions after the first close under 20%.",
+   "callout": "**On the Top 30 RS list the app picks from, late overheat was mixed**: with 80%+ of Nasdaq-100 names above their 50-day and no washout for 120+ sessions, undercut-and-rallies made **+0.23R**, the list's average, but **+0.09R** without one +61R trade, and breakouts **−0.03R** vs +0.09R (the **−0.44R** was on index members). **A price reading was negative on every list**: QQQ RSI(14) above 70 with no 8% QQQ drop in 120 sessions, undercut-and-rallies **−0.19R** and prior-day-high breaks **−0.57R**. **A washout marks the zone, not the low**: QQQ fell another 6% on average in the next 20 sessions after the first close under 20%.",
    "kpis": [
     {
      "label": "QQQ RSI > 70, calm 120 sessions: breakouts",
@@ -1939,7 +1939,7 @@
     {
      "label": "Late overheat, Top 30 RS U&R",
      "value": "+0.23R",
-     "sub": "vs +0.23R all; index members −0.44R"
+     "sub": "list +0.23R; +0.09R without one trade"
     },
     {
      "label": "QQQ after first close under 20%",
@@ -1956,11 +1956,11 @@
     "Rebuilt from Yahoo for **2003–2026 with the members of each date** (Nasdaq-100) and 2000–2026 (S&P 500): DeanFi's own files cover only the S&P 500, 1–2 years, and rewrite past values every run. Our S&P 500 numbers match DeanFi's at 0.998.",
     "**Stock entries** = Top RS stocks, Focus gate, undercut & rally of the prior low or a prior-day-high break, exit on a close under the 50-day, market read at the prior close. The app's list is the **Top 30 by the prior day's RS among the ~2,300 radar names**; the first tables used Top 20 among index members. **Within 20 sessions after a washout** index-member entries did a little better (+0.18R vs +0.09R), but a simpler price rule (QQQ 8% off its high in the last 20 sessions) did as well (+0.21R). **Deeper wasn't better**: under 10% entries lost −0.10R; under 25% was best (+0.28R).",
     "**Selling eased from the panic, not to normal**: QQQ's down days in the 5 sessions after the first close under 20% added to −4.0% vs −6.1% in the 5 before (lighter 79% of the time), but that was a bit heavier than any week with QQQ 10%+ off its high (−3.6%) and well above a normal week (−2.2%). The low came within 5 sessions 59% of the time, a median 2.3% lower.",
-    "**Overheat, rechecked on the app's list (2026-12-21)**: late overheat sat at the Top 30 list's average for undercut-and-rallies (+0.23R vs +0.23R, 451 trades) and a little under it for breakouts (−0.03R vs +0.09R). QQQ RSI(14) above 70 with no 8% QQQ drop in 120 sessions was below the list in every year it happened (6 years, mid-2024 the only recent one): −0.19R vs +0.23R and −0.57R vs +0.09R; on index members it matched late overheat. Neither is a reason to sell QQQ: after the first close over 85%, QQQ did about as well as on any day."
+    "**Overheat, rechecked on the app's list (2026-12-21)**: late overheat sat at the Top 30 list's average for undercut-and-rallies (+0.23R vs +0.23R, 451 trades) only because of one +61R trade (NIO, Oct 2020); without it +0.09R, and below the list in 4 of 7 years. Breakouts: −0.03R vs +0.09R. With the 21 EMA exit it read above the list (+0.51R vs +0.17R). QQQ RSI(14) above 70 with no 8% QQQ drop in 120 sessions was below the list in every year it happened (6 years, mid-2024 the only recent one): −0.19R vs +0.23R and −0.57R vs +0.09R; on index members it was also negative (−0.18R vs −0.44R for late overheat). QQQ itself did about as well as on any day after the first close over 85%."
    ],
    "chart": {
     "type": "bar",
-    "title": "Top 30 RS (app list), U&R entries, R a trade, by market reading at the prior close",
+    "title": "Top 30 RS (app list), R a trade by market reading at the prior close",
     "labels": [
      "all",
      "80%+, no washout in 120",
@@ -1975,7 +1975,7 @@
     ],
     "series2": [
      0.09,
-     0.07,
+     -0.03,
      -0.57,
      0.12
     ],
