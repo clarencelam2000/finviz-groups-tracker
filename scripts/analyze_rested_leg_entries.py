@@ -1008,6 +1008,23 @@ def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) ->
           f"{ex.median() * 100:+.1f}% | Sortino {rr['sortino']:.2f} | summed-R drawdown {ul.get('max_dd', np.nan):+.0f}R, "
           f"Ulcer {ul.get('ulcer', np.nan):.1f} | {len(d) / len(span):.1f} trades a month, months with none "
           f"{(~span.isin(months.unique())).mean() * 100:.0f}% | top stock {topshare * 100:.0f}% of R")
+    P("  The app's rested card (PR #633): row 137 with the 9/21 EMAs rising (ledger row 145), the pullback on the same names, splits:")
+    card = pdh[(pdh["rank_rs"] <= 10) & pdh["e9_up"] & pdh["e21_up"]]
+    same = led[led["rank_rs"] <= 10]
+    yr = card.groupby("year")["R"].sum()
+    other = card[~card["year"].isin(yr.nlargest(2).index)]
+    P(line("    145 breakout, top 10 RS, EMAs rising", ev(card)))
+    P(line("    U&R (row 111) on the same names", ev(same)))
+    for lab, d in (("quiet (vdu <= 0.8)", card[card["vdu"] <= 0.8]), ("heavy", card[card["vdu"] > 0.8]),
+                   ("QQQ above 200-day", card[card["qqq_on"] > 0]), ("QQQ below 200-day", card[card["qqq_on"] == 0])):
+        P(line(f"      {lab}", ev(d)))
+    top = card.groupby("sym")["R"].sum().idxmax()
+    P(f"    without {top} {card[card['sym'] != top]['R'].mean():+.2f}R; lost about 1R (R <= -0.9) {(card['R'] <= -0.9).mean() * 100:.0f}%; "
+      f"share of R from {', '.join(map(str, yr.nlargest(2).index))}: {yr.nlargest(2).sum() / yr.sum() * 100:.0f}%; other years "
+      f"{other['R'].mean():+.2f}R ({len(other)}); never-dipped setups traded by row 137: "
+      f"{pdh[(pdh['rank_rs'] <= 10) & pdh['ep_id'].isin(nodip)]['ep_id'].nunique()} of {len(nodip)}")
+    res["card"] = {"n": len(card), "mean": float(card["R"].mean()), "without_top": float(card[card["sym"] != top]["R"].mean()),
+                   "pullback_same_names": float(same["R"].mean()), "pullback_n": len(same)}
     P("  robustness_cuts.suite, RS rank <= 10 inside row 136:")
     import robustness_cuts as rcu
     dd = pdh.assign(r=pdh["R"])

@@ -1,7 +1,7 @@
 # Rested leg: entries that don't need a dip (2026-12-21)
 
 Research only. Script: `scripts/analyze_rested_leg_entries.py`; output `knowledge/rested_leg/entries_out.txt`
-(sections 0, A–I) and `entries.json`. Ledger rows 136–144 [m]. Charts: the examples artifact's new
+(sections 0, A–I) and `entries.json`. Ledger rows 136–145 [m]. Charts: the examples artifact's new
 **Missed winners** page (setups that never dipped, and setups stopped first that then rose, with the
 prior-day-high fills drawn on).
 
@@ -159,6 +159,14 @@ Adding the prior-day high with RS rank ≤ 10 keeps almost all the extra R a yea
 with fewer trades and a smaller drawdown. At 0.5% risk a trade, 48 open trades is 24% of the account at risk
 at once, and a −229R summed drawdown is far deeper than the ledger alone; summed R isn't account % (no
 compounding, no cap on open trades), which RESTED-LEG-PORTFOLIO-SIM is for.
+
+### 7. The app's card population (ledger row 145, section I)
+
+The rested card shows the breakout only on names it already lists as forming, which need the 9/21 EMAs rising:
+row 137 with the EMAs rising is **436 trades, +2.01R** (+1.23R without NIO, +1.80R without the top trade; 73%
+lost about 1R). The U&R entry on the same names made +4.41R (335). 2020 and 2025 gave 92% of the breakout's R;
+the other years made +0.26R a trade (261). Quiet rests +2.26R (217), heavy +1.75R (219); QQQ above its 200-day
++2.17R (404), below −0.06R (32). Row 137 traded 107 of the 238 never-dipped setups.
 
 ## What this means
 
