@@ -210,6 +210,50 @@ theme list), with `scripts/eval_harness.py`. Managed R with the EV notes still d
 the path pillars describe a setup and never rank one whose edge comes from long holds. A Newey–West t is
 shown, never a headline or a veto (rule 4), until the owner decides otherwise.
 
+### 15. The bar for putting a study result in the app (FACT-BAR, 2026-12-21)
+
+The owner, on the QQQ price twin: "I think we should show this twin thing on app, more than a fact line …
+It's not a lucky setting, it's monotonical, holds up consistently. It's not a Thaddeus Young stat line. And also
+if it's just a fact line I don't know what to do with it." And on the process: "shifting it left so future
+sessions can pick it up earlier and know what to do without my input." So every study decides, **at study
+time**, how the app should show its finding, and the session builds it (the PR still reaches the owner at
+merge; app changes are owner tier).
+
+**The Thaddeus Young test (owner).** A Fox Sports Indiana graphic put Thaddeus Young next to Magic, Bird,
+Jordan and LeBron by setting six thresholds at his exact career averages. If a number is cherry-picked like
+that, mixes several stats that look random, or leaves it unclear what is good and what isn't, it "cannot be
+slapped onto the app as a fact line". Its opposite is RS: "High RS generally good, low RS generally not good."
+"Either it makes it as more than fact line or it doesn't go on the app at all."
+
+**The bar (the thresholds are ours, not the owner's; on the proposal he said "these are mostly good yes", 2026-12-21).** A finding earns more than a fact
+line when it passes all the floors and most of the checklist:
+- Floors: both halves (2017–21 / 2022–26 or the study's own split) point the same way; it clears the
+  shuffled-noise line (or the study's own noise test); it does not rest on one or two trades (drop the top
+  1 and top 3 and say what's left).
+- Checklist: it moves steadily one way as each setting is tightened (a dose curve, not one cell); moving each
+  threshold a notch either side keeps the sign (the anti-Thaddeus-Young check for any combined rule); most
+  years point the same way; it holds on more than one list or entry; the pieces of a combined rule each point
+  the same way on their own.
+- The twin passes for breakouts (curve over RSI 55–80 on Top 10/20/30/50, neighbours hold, both halves, 6/6
+  years) and fails for U&R (inside the noise), so breakouts get a card and U&R stays a fact.
+
+**Display levels (starting set; the owner: "Good start … It's still not enough").**
+1. Fact only, when its direction is plain on its own (RS rating, % above the 50-day).
+2. Fact plus a results card: the tested result in plain words, by entry type, with years and halves,
+   the payoff shape (never the average alone) and what was not tested. No position size, no "skip" or
+   "size down" (CLAUDE.md § facts, not advice).
+3. Card plus markers on the rows it applies to (e.g. Picks breakout rows while the twin is on).
+4. The billboard (owner idea, sprint BILLBOARD, in design): one place where signs that passed the bar get
+   posted as they turn on, tagged top-ish / bottom-ish / names to watch (e.g. a new 90% leg that could become a
+   rested-leg trade), with counts by side. A count is itself a combined stat, so the board says what a cluster
+   means only after the count has been tested (issue #646).
+
+Fact lines get tap targets for more (owner idea, sprint FACT-TAP), case by case: a definition opens inline,
+a tested result or dose ladder in a small pop-up, the full study in Lab, the glossary in the Guide.
+
+**Every study report ends with an "App display" section**: the level it earns under this bar, the checks
+it passed and failed, and what stays fact (`knowledge/eval-metrics-harness.md` § 4).
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

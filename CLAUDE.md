@@ -466,24 +466,32 @@ the point of asking me? If there is no point then don't ask me."*
   how strongly. "Your call" with no recommendation, or a recommendation with no reason, is not
   allowed. If you'd build it either way, it isn't their call: decide.
 
-### The app shows facts, not advice or preliminary conclusions (2026-12-05, owner directive)
+### The app shows facts, not advice or preliminary conclusions (2026-12-05, owner directive; bar added 2026-12-21)
 
 The PWA and dashboard show **data the owner uses to decide**: values, ratios, streaks,
 baselines, as-of dates. They do **not** tell the owner how to trade:
 - **No sizing, stop or entry advice in UI copy.** No "size down", "use a wider stop", "fewer
   shares", "skip", "tight entries get chopped". The owner called this "overreach". This covers
   chips, tooltips, ticket notes, GUIDE entries and release notes.
-- **No study conclusions in the app.** Findings from our own outcome studies (a few months of
-  data, overlapping windows, preliminary methods) stay in `knowledge/`. They never become a
-  verdict chip, a colour that implies good or bad, or a sentence like "picks like this
-  underperform". Example: the ATRP study (`knowledge/atrp-sensitivity-2026-12.md`) found
-  21+ session streaks lagged, but the app only shows the streak count.
+- **Study results reach the app only through the bar (FACT-BAR, owner 2026-12-21).** A finding from our
+  own outcome studies goes on a trading screen only if it passes the bar in
+  `knowledge/alpha-study-working-agreement.md` rule 15; otherwise it stays in `knowledge/` and the Lab tab.
+  The owner: the twin should show "more than a fact line … Definitely not" just a fact line, because "if it's
+  just a fact line I don't know what to do with it", and future sessions should "pick it up earlier and know
+  what to do without my input". So the study decides how the app shows it, at study time, and builds it.
+- **No Thaddeus Young stats (owner, 2026-12-21).** A plain fact line is allowed only when its direction is
+  obvious on its own ("High RS generally good, low RS generally not good"). Something cherry-picked, a mix of
+  thresholds that looks random, or a number where it isn't clear what is good and what isn't "cannot be
+  slapped onto the app as a fact line. … Either it makes it as more than fact line or it doesn't go on the app
+  at all." Fact lines already in the app that may fail this test are listed under FACT-AUDIT on the sprint
+  board; none is removed without the owner.
 - Existing rule-based flags the owner explicitly set (e.g. Focus penalties, extension bands)
-  are the owner's own rules and stay. Don't add new verdict-style flags without the owner's ask.
-- **Exception, rested leg (owner, 2026-12-20):** "I think you might be a bit afraid to cross the line
-  of producing more than plain facts but here is where I think that can be relaxed a bit." The rested-leg
-  card states the backtest's results in plain words (payoff shape, years, losing runs; never the average
-  alone) and the tested entry, stop and exit. Still no position size. Other features keep the rule.
+  are the owner's own rules and stay.
+- **Worked examples:** the rested leg (owner, 2026-12-20: "I think you might be a bit afraid to cross the line
+  of producing more than plain facts but here is where I think that can be relaxed a bit"; the card states the
+  backtest's results in plain words, payoff shape, years, losing runs, never the average alone, and the tested
+  entry, stop and exit) and the QQQ price twin (owner, 2026-12-21; `knowledge/market-breadth-study-2026-12.md`
+  § 4c). Still no position size on either.
 
 ### Restate intent before acting on a long or multi-ask message (2026-09-29)
 

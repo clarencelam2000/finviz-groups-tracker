@@ -61,3 +61,13 @@ rested-leg trades cluster in post-correction rebounds (2020 101, 2025 104, 2026 
 2025–26, 2020's twin sessions were Jan–Feb pre-crash); ~16 overlaps expected if independent, 2 seen (ACMR Feb 2020);
 RSI > 70 rested trades came a median 48 sessions after an 8% QQQ drop. Committed as `rested_overlap()` in
 `scripts/analyze_overheat_twin_sweep.py`, output at the end of `knowledge/market_breadth/rested_twin.md`.
+
+**Update 2026-12-21 17:42 UTC (owner):** "shift left" = process: future sessions decide at study time how a
+finding shows in the app. He confirmed the restatement ("yes you got it nice", inferences "mostly good"), added
+the Thaddeus Young test (cherry-picked / unclear-direction / random-mix stats can't be fact lines; "Either it
+makes it as more than fact line or it doesn't go on the app at all"; RS is the opposite), the billboard idea,
+tap targets on fact lines, and a top detector. Done in PR #641: working agreement rule 15, CLAUDE.md § facts
+rewritten around it, harness § 4 App display section, owner-question patterns 20–21, the study's App display
+section (§ 4c, the twin as first case), issue #646 (TOP-DETECTOR), sprint rows FACT-BAR, TOP-DETECTOR,
+BILLBOARD, FACT-TAP, FACT-AUDIT, TWIN-DISPLAY. Open owner question: whether the billboard ever says "hold off" /
+"size down" (his rule bars sizing copy; our pick: no, until the cluster count is tested).

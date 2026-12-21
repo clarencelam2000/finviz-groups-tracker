@@ -326,6 +326,18 @@ pick a best cell. "Years under" counts a year even when the cell has one trade i
 200 shifts, `NOISE_MIN_SHIFT` 60 sessions, `NOISE_SEED` 11, `MIN_CELL_TRADES` 30 for a half's edge. QQQ readings
 (RSI, drawdown, the rested leg's QQQ > 200-day) are all at the prior close.
 
+**App display (working agreement rule 15, FACT-BAR; the first worked case):**
+- *Breakouts under the twin*: passes. Both halves negative, clears noise at RSI 65–75 and calm 30–120 (Top 30),
+  a curve over RSI on every list, neighbours of each threshold keep the sign, RSI alone points the same way,
+  6 of 6 years under the list. Level 3: a results card plus a marker on Picks breakout rows while it is on.
+- *U&R under the twin*: fails the noise floor (most cells inside the line). Stays a fact.
+- *Rested leg*: not tested enough (2 overlapping trades). Nothing on the rested-leg card.
+- *Late breadth overheat*: fails (mixed on the radar Top 30 list, rests on one +61R trade). Stays a fact on
+  the Market breadth card.
+- *Facts shown whatever the state* (each has a plain direction): QQQ RSI(14), % below its 52-week closing
+  high, sessions since its last 8% drop, twin on / off. Also a top-detector sign (issue #646) and a billboard
+  post once BILLBOARD is built.
+
 ## 5. Concepts identified, how each did, chosen or not
 
 | Concept | Source | Tested? | Result | Chosen |
