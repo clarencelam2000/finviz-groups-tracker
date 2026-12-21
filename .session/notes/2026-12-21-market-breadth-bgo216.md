@@ -29,3 +29,9 @@ panels + trades `/mnt/project-files/breadth-study/`.
 
 **Next:** SPRINT BREADTH-INTRADAY, BREADTH-DIVERGENCE, BREADTH-ENTRY-GATE (owner call), DEANFI-IV/FLOWS,
 BREADTH-PIT-SURVIVORSHIP.
+
+**Update 2026-12-21 (after owner yes):** PR #634 description rewritten to the template and merged; PR #635
+(harness market-wide gate rules) merged after syncing default into it. Tracking issues #636
+(PIT-MEMBERS-EPIC, rerun studies on dated members) and #637 (MARKET-BOTTOM-PACKAGE, breadth + DeanFi +
+VIX/VIX3M) opened; SPRINT rows added; BREADTH-ENTRY-GATE marked blocked until BREADTH-LATE-OVERHEAT-CHECK.
+Next: reviewer follow-up PR (late overheat on the radar Top RS list, price-only twin, harness pillars).
