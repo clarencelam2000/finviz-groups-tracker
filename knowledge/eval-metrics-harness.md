@@ -173,6 +173,7 @@ years positive, worst year and the losing streak in entry order are never silent
 | Stock list (where to look) | The list **through entries** in managed R, pillar 1 (rule 10) | A fixed-horizon excess read of the list (buy every name at the close, hold h sessions) as an extra view; pillars 4–5 on it | Never the fixed-horizon read as the main one |
 | Feature (inside a list or setup) | Pillar 1 by bucket on the setup's managed R; winners vs losers and stacking (pattern 17) | § 3 quintiles, rank IC, IC_IR and Newey–West t on fixed horizons, both halves | The t as a headline (rule 4) |
 | Group or theme list (`analyze_signals.py` and kin) | Its existing harness (excess vs the average group, per date) and, for entries, managed R | Pillar 1 fields that apply, halves, tape, pillar 5 counts | Pillars 2–3: they need a stock's high, low and ATR |
+| Market-wide gate (a condition every stock shares that day: breadth, tape, FTD; BREADTH-STUDY 2026-12-21) | Pillar 1 on the setup's managed R, trades in vs out of the gate, **on the list the owner trades** (today the radar Top RS list) | A price-only twin of every breadth or composite rule (e.g. "QQQ 8% off its high" for a washout, "QQQ RSI > 70 and no 8% drawdown in 120 sessions" for late overheat); the dose curve of the level; a fair control period for any "after X, Y happens" claim (compare with other weeks like it, e.g. any week QQQ was 10%+ off its high, not the week that produced the reading); pillar 2 MAE and the summed-R drawdown of trades taken under the gate | Rank IC and quintiles inside a day (every stock has the same value) |
 
 ## 5. How this sits with the owner's earlier rulings
 
@@ -198,3 +199,13 @@ The handoff accepts a small survivorship bias for a $100M+ daily-dollar-volume u
 (takeovers, rare large-cap collapses) and requires survivorship-free data for sub-$10M small caps. Our bars
 are today's radar member lists (~2,300 $1B+ names) over 10 years, so the bias is larger than the handoff's
 case. State it once per study and move on (working agreement rule 9).
+
+**Sign flips between lists (BREADTH-STUDY, 2026-12-21).** A gate can read opposite ways on two stock
+lists: NDX % above the 50-day ≥ 80 was −0.12R on index-member Top 20 RS entries and +0.68R on the radar
+list, and "late overheat" −0.44R vs +0.20R. When the base lists differ, the list the owner trades is the
+main read; the other is the sibling (pattern 8). Say the base list's own R next to every gate result.
+
+**Third-party data with history (BREADTH-STUDY).** Before backtesting on a vendor's history files, check
+whether past values are rewritten (compare an early copy with today's, or its git history) and whose
+member list built them. DeanFi's advance-decline history is rebuilt from today's S&P 500 every run and 17%
+of dates moved more than 2 points; the study rebuilt the measures from point-in-time members instead.

@@ -22,6 +22,7 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **BREADTH-LATE-OVERHEAT-CHECK** (from PR #634 review, 2026-12-21): rerun "late overheat" (NDX % above 50 ≥ 80, no washout in 120) on the radar Top RS list the app picks from, plus a price-only twin (QQQ RSI > 70 and no 8% drawdown in 120). Index-member result −0.44R; radar list +0.20R vs +0.31R base. Owner: the PR #634 session (has the bar cache). Blocks BREADTH-ENTRY-GATE.
 - **WATCH-TIERS-PUSH** (idea, 2026-12-20): push when a Focus-list name triggers in the 10:05 read. Needs the morning job to call the worker; owner call on noise. Spec: `planning/watchlist-v2.md`.
 - **WATCH-TIERS-RECORD** (idea, 2026-12-20): Positions → Closed record split by `meta.from_watch.tier` (Focus/Ready/Later/none) once a few weeks of trades exist; KPI G3.
 - **WATCH-TIERS-AGE** (idea, 2026-12-20): show how long a name has sat on its current list (`tier_since` in watchlist meta, set on list change).
