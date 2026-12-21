@@ -785,5 +785,6 @@ def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the
     prev = {"date": prev_s, "items": {"SLIP": {"st": "forming", "rs": 99, "rsk": 4}}}
     out = tr.rested_legs(names, fields, bars, d, prev=prev, prev_session=prev_s)
     assert out["items"]["SLIP"]["st"] == "triggered" and out["items"]["SLIP"]["rsk"] == 4 and out["items"]["SLIP"]["carried"] == 1
+    assert "bo" not in out["items"]["SLIP"]   # not in tonight's top 20: no breakout level
     assert tr.rested_legs(names, fields, bars, d)["items"] == {}                                  # no prev: dropped
     assert tr.rested_legs(names, fields, bars, d, prev=prev, prev_session="2000-01-01")["items"] == {}   # stale prev

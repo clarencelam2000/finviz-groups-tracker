@@ -1648,7 +1648,7 @@
           detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
         { id: 'rested_leg', label: 'Rested leg', tabs: ['today', 'picks', 'lookup', 'morning'],
           oneLiner: "A Top RS leader after a 90%+ 40-day run, paused 3+ sessions with no one-day spike. ◇ forming: tomorrow can trigger; ◆ triggered: dipped under a line, closed above.",
-          detail: ["Quiet = last 5 sessions' volume ≤ 0.8× the 15 before. Quiet rests with QQQ above its 200-day made +6.5R a trade over 228 backtest trades, but 4 in 5 lost ~1R and 2020/2025 made most of it.", "Trigger lines: prior low, 9/10/21EMA, 50-day. Entry: that close; stop: its low (≤ 1 ATR); exit: a close under the 50-day. Top 10 RS: also a buy stop over its high.", "↗ = a big leg still making highs, not a setup. Lab → Rested leg."] },
+          detail: ["Quiet = last 5 sessions' volume ≤ 0.8× the 15 before. Quiet rests with QQQ above its 200-day made +6.5R a trade over 228 backtest trades, but 4 in 5 lost ~1R and 2020/2025 made most of it.", "Trigger lines: prior low, 9/10/21EMA, 50-day. Entry: that close; stop: its low (≤ 1 ATR); exit: a close under the 50-day. Top 10 RS: also a breakout over the last high.", "↗ = a big leg still making highs, not a setup. Lab → Rested leg."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -14414,7 +14414,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
     // rested legs in the top 10 by RS with the 9/21 EMAs rising, a buy stop over the label day's high the next
     // session, stop that day's low, exit a close under the 50-day. Shown only to RS rank <= RESTED_BO_RS_MAX.
     const RESTED_BO_RS_MAX = 10;
-    const RESTED_BO = { n: 436, r: 2.01, lostShare: '3 in 4', noTop: 'NIO', rNoTop: 1.23, pullback: 3.25, offN: 32, offR: -0.06 };
+    // pullback = the U&R entry on the same names (top 10 by RS, EMAs rising): +4.41R over 335 trades.
+    const RESTED_BO = { n: 436, r: 2.01, lostShare: '3 in 4', noTop: 'NIO', rNoTop: 1.23, pullback: 4.41, pullbackN: 335,
+      otherYearsR: 0.26, otherYearsN: 261, offN: 32, offR: -0.06 };
     // Pure: the `rested` block of a radar file (waves or full), or null below schema 8.
     function restedData(data) {
       return data && data.schema >= RESTED_MIN_SCHEMA && data.rested && data.rested.items ? data.rested : null;
@@ -14495,10 +14497,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
     // Pure: the breakout line for an item, or '' (label on at the close, RS rank within boMax).
     function restedBreakoutLine(it, qOn, boMax, date) {
       const mx = Number.isFinite(boMax) ? boMax : RESTED_BO_RS_MAX;
-      if (!it || it.st === 'running' || !Number.isFinite(it.bo) || !Number.isFinite(it.bol) || !(it.rsk >= 1 && it.rsk <= mx)) return '';
+      if (!it || it.st === 'running' || it.carried || !Number.isFinite(it.bo) || !Number.isFinite(it.bol) || !(it.rsk >= 1 && it.rsk <= mx)) return '';
       const B = RESTED_BO;
       const mkt = qOn === false ? ` With QQQ below its 200-day it made about nothing (${B.offR.toFixed(2)}R, ${B.offN} trades).` : '';
-      return `<b>Or a breakout</b> (top ${mx} by RS): next session, a buy stop over the ${date ? _rlDay(date) + ' ' : 'last '}high <b>${_rlPx(it.bo)}</b>, stop the ${date ? _rlDay(date) + ' ' : 'last '}low <b>${_rlPx(it.bol)}</b>${Number.isFinite(it.bsa) ? ` (${it.bsa.toFixed(2)} ATR)` : ''}, same 50-day exit. Since 2017 it made <b>+${B.r.toFixed(1)}R a trade</b> over ${B.n} trades (+${B.rNoTop.toFixed(1)}R without ${B.noTop}), against +${B.pullback.toFixed(1)}R for the pullback entry; ${B.lostShare} lost about 1R.${mkt}`;
+      return `<b>Or a breakout</b> (top ${mx} by RS): next session, a buy stop over the ${date ? _rlDay(date) + ' ' : 'last '}high <b>${_rlPx(it.bo)}</b>, stop the ${date ? _rlDay(date) + ' ' : 'last '}low <b>${_rlPx(it.bol)}</b>${Number.isFinite(it.bsa) ? ` (${it.bsa.toFixed(2)} ATR under the buy stop)` : ''}, same 50-day exit. Since 2017 it made <b>+${B.r.toFixed(1)}R a trade</b> over ${B.n} trades (+${B.rNoTop.toFixed(1)}R without ${B.noTop}), against +${B.pullback.toFixed(1)}R for the pullback on the same names; ${B.lostShare} lost about 1R. 2020 and 2025 made most of it; other years about +${B.otherYearsR.toFixed(1)}R a trade.${mkt}`;
     }
     function restedLookFor(it, date, qOn, boMax) {
       const tested = !!it && !!it.quiet && it.vdu != null && qOn === true;
@@ -14636,7 +14638,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}
       } else {
         restedLevels(it).slice(0, 2).forEach(l => out.push({ p: l.p, label: 'Trigger: ' + l.label, cls: 'text-emerald-300' }));
       }
-      if (restedBreakoutLine(it, null)) out.push({ p: it.bo, label: 'Breakout: buy stop', cls: 'text-sky-300' });
+      const rd = restedRadar();
+      if (restedBreakoutLine(it, null, rd && rd.rules ? rd.rules.bo_rs_rank_max : undefined)) out.push({ p: it.bo, label: 'Breakout: buy stop', cls: 'text-sky-300' });
       if (Number.isFinite(it.s50)) out.push({ p: it.s50, label: 'Exit: 50-day', cls: 'text-amber-300' });
       return out.filter(l => Number.isFinite(l.p));
     }

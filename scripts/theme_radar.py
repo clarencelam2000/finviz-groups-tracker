@@ -743,7 +743,7 @@ def rested_leg_item(b: pd.DataFrame, d) -> dict | None:
                  "vdu": None if r["vdu"] is None else round(r["vdu"], 2),
                  "quiet": bool(r["vdu"] is not None and r["vdu"] <= RL_QUIET_MAX),
                  "c": _sig(c[t]), "s50": _sig(s50[t]), "atr": _sig(a14[t])})
-    if now and now["ok"] and item["st"] != "running" and a14[t] > 0 and h[t] > l[t]:
+    if now and now["ok"] and item["st"] != "running" and rising(t) and gated(t) and a14[t] > 0 and h[t] > l[t]:
         # The label is on at this close, so tomorrow's break of today's high is a tested breakout entry
         # (ledger rows 136-137): buy stop over today's high, stop today's low, exit a close under the 50-day.
         item.update({"bo": _sig(h[t]), "bol": _sig(l[t]), "bsa": round(float((h[t] - l[t]) / a14[t]), 2)})
@@ -782,6 +782,8 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
                 continue
             it = rested_leg_item(bars[t], d)
             if it and it["st"] == "triggered":
+                for k in ("bo", "bol", "bsa"):   # out of tonight's top 20: not a labelled day, so no breakout level
+                    it.pop(k, None)
                 it.update({"rs": names[t][i["rs"]] if t in names else old.get("rs"), "rsk": old.get("rsk"), "carried": 1})
                 items[t] = it
     return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items,

@@ -158,7 +158,9 @@ BO_WAVES = {"schema": 8, "rested": {"date": "2026-12-18", "items": {"AXTI": BO, 
 def test_breakout_line_only_for_top10_with_levels():
     line = _js("restedBreakoutLine", BO, True, 10, "2026-12-18")
     assert "Or a breakout" in line and "$12.50" in line and "$11.20" in line and "0.85 ATR" in line and "Dec 18" in line
-    assert "+2.0R a trade" in line and "436 trades" in line and "QQQ below" not in line
+    assert "+2.0R a trade" in line and "436 trades" in line and "QQQ below" not in line and "+4.4R" in line and "2020 and 2025" in line
+    assert "QQQ below" not in _js("restedBreakoutLine", BO, None, 10, "2026-12-18")                  # market unknown
+    assert _js("restedBreakoutLine", dict(BO, carried=1), True, 10, None) == ""                     # held over, not labelled tonight
     assert "made about nothing" in _js("restedBreakoutLine", BO, False, 10, "2026-12-18")
     assert _js("restedBreakoutLine", dict(BO, rsk=11), True, 10, None) == ""          # outside the top 10
     assert _js("restedBreakoutLine", {k: v for k, v in BO.items() if k != "bo"}, True, 10, None) == ""   # older file: no level
