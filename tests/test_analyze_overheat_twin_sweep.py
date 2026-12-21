@@ -4,9 +4,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 import analyze_overheat_twin_sweep as tws  # noqa: E402
+import analyze_market_breadth_gates as agm  # noqa: E402
 
 
 def test_twin_mask_rsi_and_calm():
@@ -46,3 +48,31 @@ def test_noise_band_brackets_zero_for_a_flat_series():
     mask[100:120] = True
     lo, hi = tws.noise_band(mask, s, c, base=1.0, valid=np.ones(400, bool), shifts=50, min_shift=20)
     assert lo == 0.0 and hi == 0.0
+
+
+def test_prior_index_matches_prior_values():
+    """Look-ahead guard: the sweep reads a condition at the same session as agm.prior_values (shift 1)."""
+    cal = ["2017-01-03", "2017-01-04", "2017-01-05", "2017-01-06"]
+    F = pd.DataFrame({"x": [10.0, 20.0, 30.0, 40.0]}, index=cal)
+    dates = ["2017-01-06", "2017-01-04", "2017-01-05"]
+    idx = tws.prior_index(cal, dates)
+    assert idx.tolist() == [2, 0, 1]
+    assert F["x"].to_numpy()[idx].tolist() == agm.prior_values(F, dates)["x"].tolist()
+
+
+def test_scored_priors_keeps_first_entry_day():
+    cal = pd.Index(["2016-12-29", "2016-12-30", "2017-01-03", "2017-01-04"])
+    assert tws.scored_priors(cal, "2017-01-01").tolist() == [False, True, True, True]
+
+
+def test_noise_band_flags_a_real_effect():
+    """A mask on the one stretch of losing sessions sits below the 5th percentile of its shifted copies."""
+    s = np.ones(600)
+    s[300:330] = -2.0
+    c = np.ones(600)
+    mask = np.zeros(600, bool)
+    mask[300:330] = True
+    base = s.mean()
+    lo, hi = tws.noise_band(mask, s, c, base=base, valid=np.ones(600, bool), shifts=100, min_shift=60)
+    edge = s[mask].mean() - base
+    assert edge < lo <= hi

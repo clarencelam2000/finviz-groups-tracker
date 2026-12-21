@@ -50,6 +50,6 @@ Reviewer subagent on PR #639: 1 must-fix (Lab chart breakout bar used the Top 20
 **Update 2026-12-21, TWIN-SWEEP (owner ask: monotonic tests of the twin's settings):** PRs 639 + 640 merged
 (640 carried the review fix commit that missed 639's merge). `scripts/analyze_overheat_twin_sweep.py` crosses
 QQQ RSI 55–80 × calm 0–250 sessions × drop 6–12% × radar Top 10/20/30/50 with a circular-shift noise line.
-Breakouts: smooth slope (deeper as RSI rises and calm lengthens, every Top N, clears noise at RSI 65–75 /
-calm 30–120); U&R negative from RSI 60 up but noisier. Study § 4c; outputs `knowledge/market_breadth/
+Breakouts: worse step by step as RSI rises on every Top N (clears noise at RSI 65–75 / calm 30–120 on
+Top 30; calm length matters mainly at Top 20/30); U&R negative from RSI 60 up but noisier. Study § 4c; outputs `knowledge/market_breadth/
 twin_sweep.{md,csv}`. Rested leg: twin covers 2 of 522 Top 20 RS label trades; plain QQQ RSI > 70 covers 50, −0.29R vs +3.65R (low confidence). Outputs `knowledge/market_breadth/rested_twin.md`.

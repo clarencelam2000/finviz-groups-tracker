@@ -285,15 +285,19 @@ rolling the cell's on-sessions to 200 random places in the calendar (same number
 "clears noise" when its edge is below the 5th percentile. Full curves and grids: `knowledge/market_breadth/
 twin_sweep.md`; every cell: `twin_sweep.csv`.
 
-**Prior-day-high breaks: a smooth slope, not one lucky cell.** Top 30, 50 SMA exit (list +0.09R), calm 120,
+**Prior-day-high breaks: worse step by step, not one lucky cell.** Top 30, 50 SMA exit (list +0.09R), calm 120,
 8% drop, edge by RSI level: 55 −0.27, 60 −0.43, 65 −0.54, 70 −0.66, 75 −0.71, 80 −0.74 (65–75 clear noise).
-By calm length at RSI 70: none −0.32, 30 −0.44, 60 −0.51, 90 −0.53, 120 −0.66, 180 −0.69 (30–120 clear noise).
+By calm length at RSI 70: none −0.32, 30 −0.44, 60 −0.51, 90 −0.53, 120 −0.66, 180 −0.69, 250 −0.59 (30–120
+clear noise; 180 and 250 rest on 7 and 5 runs).
 From RSI 60 up, both halves are negative in every one of those cells (at RSI 55 the 2022–26 half is
-+0.33), and the cells sit under the list in 6 of 6 years at the review's setting and 7 of 8–9 years at the
++0.33), and the cells sit under the list in 6 of 6 years at the review's setting and 6–8 of 7–9 years at the
 looser ones.
-Top N barely matters: −0.80 / −0.74 / −0.66 / −0.53 for Top 10 / 20 / 30 / 50, all clearing noise. A 6, 8 or
-10% drop reads the same; 12% (which counts smaller dips as calm) is weaker (−0.46). The review's cell (RSI 70,
-calm 120, 8%) sits in the middle of the plateau, not at its edge.
+Same sign and clears noise on every list, strongest on the shortest: −0.80 / −0.73 / −0.66 / −0.53 for Top 10 /
+20 / 30 / 50. A 6, 8 or 10% drop reads about the same (−0.59 / −0.66 / −0.66); 12% (which counts smaller dips as
+calm) is weaker (−0.46). Along RSI the edge deepens steadily on every list. Along calm it is less tidy: Top 10/20
+are flat to 90 sessions and step down at 120 (Top 10 −0.33 / −0.39 / −0.34 / −0.31 / −0.80 for calm 0–120), and
+Top 50 moves within −0.35 to −0.53. So the review's cell (RSI 70, calm 120, 8%) sits at that step, not inside a plateau; the calm
+length matters mainly at Top 20/30.
 
 **Undercut-and-rally: negative from RSI 60 up, flatter and noisier.** Top 30, 50 SMA exit (list +0.23R),
 calm 120: RSI 55 +0.10, 60 −0.31, 65 −0.29, 70 −0.42, 75 −0.37, 80 −1.40 (54 trades). Most of these do not
@@ -301,8 +305,9 @@ clear the noise line (its 5th percentile is about −0.5); the ones that do are 
 30–60 sessions, and RSI 80. Halves
 are negative from RSI 60 up. Read it as "worse, less sure" for this entry.
 
-**The pieces:** calm alone (any RSI, no 8% drop in 120 sessions) is not bad: +0.26 / +0.06 edge. QQQ RSI > 70
-alone (calm 0) already costs −0.28 / −0.32 on 64 runs; the calm stretch deepens it. So the hurt comes from
+**The pieces** (Top 30, U&R / breakouts, 50 SMA exit): calm alone (any RSI, no 8% drop in 120 sessions, 5 runs)
+is not bad: +0.26 / +0.06 edge. QQQ RSI > 70 alone (calm 0) already costs −0.28 / −0.32 on 64 runs, though
+neither clears noise on its own (5th percentiles −0.39 / −0.33); the calm stretch deepens it. So the hurt comes from
 QQQ being short-term overbought, and more so after a long calm run.
 
 **Rested leg** (`knowledge/market_breadth/rested_twin.md`; the label's trades rebuilt with
@@ -314,8 +319,12 @@ exit −0.19R vs +1.34R), 3 of 7 years positive, 2 of the 50 at 10R+. Inside the
 with low confidence: 50 trades in a payoff that lives on a few 10R+ winners.
 
 **Low confidence:** the noise line is wide (±0.5R) because any condition on a few percent of sessions picks
-up whatever those weeks did; 2022–26 has one or two episodes (mid-2024) in most cells; cells above RSI 75 or
-calm 180 rest on 5–8 runs. We report curves and did not pick a best cell (the grid would find one by luck).
+up whatever those weeks did; 2022–26 has one episode (May–Jul 2024) at the review's cell, and looser cells
+(calm 60/90, RSI 60) add late 2025; cells above RSI 75 or calm 180 rest on 5–8 runs. "Clears noise" is a
+one-sided 5% test repeated over 2,784 correlated cells, so some stars are chance: we report curves and did not
+pick a best cell. "Years under" counts a year even when the cell has one trade in it. Settings: `NOISE_SHIFTS`
+200 shifts, `NOISE_MIN_SHIFT` 60 sessions, `NOISE_SEED` 11, `MIN_CELL_TRADES` 30 for a half's edge. QQQ readings
+(RSI, drawdown, the rested leg's QQQ > 200-day) are all at the prior close.
 
 ## 5. Concepts identified, how each did, chosen or not
 
@@ -411,8 +420,9 @@ n 4,085, −0.116R; late overheat n 1,261, −0.436R; all uar_pdl n 22,757, +0.0
 median gap 1.5 points (303 sessions to 2026-12-18). Step 6: radar Top 30 uar_pdl r_sma50 base n 10,821,
 +0.225R; late overheat n 451, +0.229R; twin n 555, −0.192R; recompute check share_off 0.0 on every list.
 The committed `knowledge/market_breadth/late_overheat.{md,json}` are the files step 6 writes (compact JSON).
-Step 7: Top 30, pdh, r_sma50, RSI 70 / calm 120 / 8% → n 1,112, −0.57R (= § 4b's twin); outputs
-`knowledge/market_breadth/twin_sweep.{md,csv}`. Rested-leg split: add `--rested /tmp/rl_out/rl_trades.pkl`
+Step 7: Top 30, pdh, r_sma50, RSI 70 / calm 120 / 8% → n 1,112, −0.57R (= § 4b's twin); the
+committed `knowledge/market_breadth/twin_sweep.{md,csv}` and `rested_twin.md` are copies of what it writes to OUT3.
+Rested-leg split: add `--rested /tmp/rl_out/rl_trades.pkl`
 after `python3 scripts/analyze_rested_leg_features.py --bars-cache /tmp/bars10y --out /tmp/rl_out` (its own
 10-year bar cache, fetched by `analyze_momentum_rank.py --prefetch`); check: Top 20 RS n 522, +3.27R.
 

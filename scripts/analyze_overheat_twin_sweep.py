@@ -22,7 +22,7 @@ the edge's 5th / 95th percentile over NOISE_SHIFTS circular shifts of the on-ses
 condition on ~6% of sessions in a few runs picks up whatever those weeks did.
 
 How to read: look for curves that move one way as a setting tightens, and at the worse half, not at the single
-best cell (owner-question pattern; working agreement rule on tuning). About 19 runs of on-sessions since 2017
+best cell (owner-question pattern; working agreement rule on tuning). About 24 runs of on-sessions since 2017
 at the review's setting; tighter cells have fewer.
 
 Inputs: the bar cache of scripts/breadth_bars.py (radar names, QQQ, SPY) and BREADTH_DIR (breadth_ndx.csv,
@@ -121,6 +121,19 @@ def noise_band(mask: np.ndarray, s: np.ndarray, c: np.ndarray, base: float, vali
     return (float(np.percentile(out, 5)), float(np.percentile(out, 95))) if out else (np.nan, np.nan)
 
 
+def prior_index(cal, dates) -> np.ndarray:
+    """PURE. Position in `cal` of the session before each trade date (-1 for the first session; -2 when a date
+    is not in the calendar). Same reading as agm.prior_values (F.shift(1) at the trade date)."""
+    pos = {d: i for i, d in enumerate(cal)}
+    return np.array([pos.get(d, -1) - 1 for d in dates], int)
+
+
+def scored_priors(cal, trades_from: str) -> np.ndarray:
+    """PURE. Prior sessions whose NEXT session (the entry day) is on or after `trades_from`, so the first
+    trading day of the period (prior session in the year before) stays in the base and the cells."""
+    return np.r_[np.asarray(pd.Index(cal) >= trades_from)[1:], True]
+
+
 # ── assembly ─────────────────────────────────────────────────────────────────────────────────────────────
 def radar_trades_topn(cache: Path, out: Path, rebuild=False) -> pd.DataFrame:
     tp = out / "radar_trades_topn.pkl"
@@ -209,10 +222,9 @@ def main(argv=None) -> int:
         print(md)
     cal = Fm.index
     rsi, dd = Fm["qqq_rsi"].to_numpy(float), Fm["qqq_dd"].to_numpy(float)
-    valid = np.asarray(cal >= alo.TRADES_FROM)
+    valid = scored_priors(cal, alo.TRADES_FROM)   # keeps the 2017-01-03 trades (prior 2016-12-30)
     T = radar_trades_topn(args.cache, args.out, args.rebuild)
-    pos = {d: i for i, d in enumerate(cal)}
-    T["prior"] = [pos.get(d, -1) - 1 for d in T["date"]]
+    T["prior"] = prior_index(cal, T["date"])
     T["year"] = T["date"].str[:4].astype(int)
     print(f"trades {len(T):,}", flush=True)
 
