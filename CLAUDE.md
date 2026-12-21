@@ -746,6 +746,10 @@ buckets", "this might just be momentum", publication vocabulary, and elevating a
 the owner does not trade. Re-proposing any of them wastes a round. The owner is a
 momentum swing trader; the standard is whether an analysis changes where money goes.
 
+**Every study records the standard metrics in `knowledge/eval-metrics-harness.md`** (owner, 2026-12-20),
+with `scripts/eval_harness.py`: what its § 4 lists for the study type. Managed R with the EV notes decides;
+lists are tested through entries (working agreement rule 10).
+
 **Tuning is the job (owner, 2026-12-17):** finding the market conditions, entries, stops and
 exits to trade a list in is wanted. Tune openly; read the 2017–21 / 2022–26 halves and the years as
 a check, not a veto; never park a result as "candidate until you answer". Every tested setup goes

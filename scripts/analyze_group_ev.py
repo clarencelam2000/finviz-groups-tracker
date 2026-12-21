@@ -60,6 +60,7 @@ FEATS = ["stop_atr", "x10", "x10s", "x21", "contract", "range5", "adr", "dv", "g
          "off_high", "lin20", "er20", "worst5", "gbursts20", "nhnl", "spy_up"]
 
 
+# Legacy: use scripts/eval_harness.py:distribution() for new studies
 def ev(r, y, jj=None):
     """EV notes. r float array (NaN dropped), y year array, jj entry order (arrays already sorted by j)."""
     ok = np.isfinite(r); r = r[ok]; y = y[ok]

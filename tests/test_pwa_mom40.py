@@ -92,3 +92,10 @@ def test_lab_section_renders():
     sec = next(x for x in lab["sections"] if x.get("id") == "stockbee")
     html = _js("labSectionHtml", sec, True)
     assert "lab-stockbee" in html and "+1.18R" in html and "AXTI" in html
+
+
+def test_lab_stockbee_v2_section_renders():
+    lab = json.loads((ROOT / "data" / "research" / "lab.json").read_text())
+    sec = next(x for x in lab["sections"] if x.get("id") == "stockbee-v2")
+    html = _js("labSectionHtml", sec, True)
+    assert "lab-stockbee-v2" in html and "+6.76R" in html and "Buy-stop over the trigger day" in html

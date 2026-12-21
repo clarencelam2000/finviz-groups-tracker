@@ -153,6 +153,7 @@ def sb_prefilter(C: pd.DataFrame, V: pd.DataFrame) -> pd.DataFrame:
     return (C >= SB_MIN_CLOSE) & (V.shift(1).rolling(3, min_periods=3).min() >= SB_MIN_VOL)
 
 
+# Legacy: use scripts/eval_harness.py:distribution() for new studies
 def ev(r: np.ndarray, years: np.ndarray) -> dict:
     """PURE. EV notes (knowledge/picks-sources/evlib.py shape): n, R/trade, win %, avg win/loss,
     5R+/10R+ %, share of profit from 5R+ trades, halves 2017-21 / 2022-26, years positive, worst year."""
