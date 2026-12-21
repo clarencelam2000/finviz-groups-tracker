@@ -831,6 +831,7 @@ Full plan: `planning/PLAN_sector_industry_hierarchy.md` — 22 features across 5
 ---
 
 ### ✅ Done
+- **LAB-NOTES-STR** (2026-12-21, issue #643): Lab tab blanked by `sec.notes.map is not a function` (Market breadth `notes` was a string). `labList()` accepts string or list for paras/notes; lab.json fixed; `check_lab_shape` now requires lists of strings.
 - **CHART-IND** (2026-12-21): price charts get opt-in ▸ RSI (14) / ▸ MACD (12,26,9) panels, a 9EMA toggle, "±N ATR from 50MA" in the tap read, and yellow dots over bars closing ≥ 7 ATR above the 50SMA (live bar included). Lab smoke error found on default → #643.
 - **BREADTH-STUDY + MARKET-BREADTH** (2026-12-21): DeanFi advance-decline data audited (5 files, rebuilt from today's S&P 500 list and revised each run; intraday archive in its git history); Nasdaq-100 + S&P 500 breadth rebuilt 2000/2003–2026 with point-in-time members; washout / thrust / overheat tested on QQQ and on 79k stock entries (late overheat −0.44R); Today Market breadth card + evening job + Lab section. `knowledge/market-breadth-study-2026-12.md`.
 - **BREADTH-LATE-OVERHEAT-CHECK** (2026-12-21, from the PR #634 review): late overheat rerun on the radar Top RS lists the app picks from (`scripts/analyze_late_overheat.py`, study § 4b): mixed there (Top 30 U&R +0.23R vs +0.23R, +0.09R without one trade), −0.44R on index members; price twin QQQ RSI > 70 + no 8% drawdown in 120 negative on every list (Top 30 U&R −0.19R, prior-day-high −0.57R). Study, Lab, ledger rows 156–163 and CLAUDE.md row updated.

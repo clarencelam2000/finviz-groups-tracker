@@ -224,7 +224,7 @@ def check_lab_shape(label, obj):
     and any table must have cols[] and rows[][] no wider than cols. LAB-V2 (schema 2) keys are
     type-checked when present: callout (str), kpis [{label, value}] (1-4), chart {type "bar", labels[],
     values[] of numbers, same length; optional series2[] same length + labels2[2]}, table.tone_cols /
-    bold_rows (int lists), table.caption (str), examples [{ticker, r, note}]. Returns a list of error strings."""
+    bold_rows (int lists), table.caption (str), examples [{ticker, r, note}], paras / notes (lists of strings). Returns a list of error strings."""
     errs = []
     secs = obj.get("sections") if isinstance(obj, dict) else None
     if not isinstance(secs, list):
@@ -244,6 +244,10 @@ def check_lab_shape(label, obj):
             errs.append(f"{w}.added must be YYYY-MM-DD")
         if "batch" in sec and not isinstance(sec["batch"], str):
             errs.append(f"{w}.batch must be a string")
+        # LAB-NOTES-STR (issue #643): a string here (not a list) threw in the PWA and blanked the Lab tab.
+        for key in ("paras", "notes"):
+            if key in sec and (not isinstance(sec[key], list) or any(not isinstance(x, str) for x in sec[key])):
+                errs.append(f"{w}.{key} must be a list of strings")
         if "kpis" in sec:
             k = sec["kpis"]
             if not isinstance(k, list) or not 1 <= len(k) <= 4 or any(
