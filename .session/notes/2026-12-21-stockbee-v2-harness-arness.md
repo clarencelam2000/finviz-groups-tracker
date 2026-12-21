@@ -49,6 +49,6 @@
 
 **Ask:** how was the 10 chosen, why not 20 or 30, and can the display show 30?
 
-**What landed:** `build --rs-top N` (label on the top N by RS; 20 is the default and matches the app) and a `bands` subcommand; study § 9, ledger rows 164–169 (source [p]), replication index row, `knowledge/rested_leg/rs_bands_out.txt`. The 10 had been picked by hand. By band, row 145's breakout makes +1.93R (ranks 1–5), +2.14R (6–10), −0.01R (11–15), +0.68R (16–20, +0.12R without RKLB), −0.21R (21–25), −0.39R (26–30). Showing 30 would take the card from 436 trades at +2.01R to 843 at +1.05R. No app change; the code comment on RL_BO_RS_RANK_MAX now cites § 9.
+**What landed:** `build --rs-top N` (label on the top N by RS; 20 is the default and matches the app) and a `bands` subcommand; study § 9, ledger rows 164–169 (source [p]), replication index row, `knowledge/rested_leg/rs_bands_out.txt`. The 10 had been picked by hand. By band, row 145's breakout makes +1.93R (ranks 1–5), +2.14R (6–10), −0.01R (11–15), +0.68R (16–20, +0.12R without RKLB), −0.21R (21–25), −0.39R (26–30). Showing 30 would take the card from 436 trades at +2.01R to 675 at +1.39R (line limit only; the label stops at 20) or 843 at +1.05R (label raised to 30 too). Review: 7 findings (cut-off curve, both readings of 30, recommendation not a decision, docstring rerun); all fixed. No app change; the code comment on RL_BO_RS_RANK_MAX now cites § 9.
 
 **Next:** owner's call on keeping 10 or showing 30 anyway.

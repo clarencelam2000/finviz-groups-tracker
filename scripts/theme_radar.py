@@ -648,7 +648,7 @@ RL_QUIET_MAX = 0.8
 RL_RS_RANK_MAX = 20
 RL_EXT_MAX_ATR = 4.0       # = analyze_picks_sources.EXT_MAX_ATR (the ledger's gate)
 RL_STOP_MAX_ATR = 1.0      # the ledger's stop cap
-RL_BO_RS_RANK_MAX = 10     # breakout line on the card: RS rank <= 10 (ledger rows 137, 164-168: ranks 11-30 make ~0R; knowledge/rested-leg-entries-2026-12.md § 9)
+RL_BO_RS_RANK_MAX = 10     # breakout line on the card: RS rank <= 10 (ledger rows 137, 164-168: ranks 11-30 make ~+0.03R; knowledge/rested-leg-entries-2026-12.md § 9)
 RL_RISING_LOOKBACK = 5
 RL_LEG_SESSIONS = 40
 RL_REST_SESSIONS = 10

@@ -1,4 +1,5 @@
 label list: top 30 by RS; every trigger its own trade (rule 6); EV notes per band
+(1st/setup differs from `report` for ranks 1-20: a wider label merges setups; the trades and R are the same)
 
 == breakout card: prior-day-high buy stop, stop prior-day low, EMA9 & EMA21 rising (row 145's rule)
   RS rank 1-5                                                n  273  +1.93R  med -1.02  win 20.5%  avgW  13.4  avgL -1.04  10R+  5.9%  halves +3.56/+0.86  yrs+ 6/10  ex-top +1.59  R/yr  +52.6  1st/setup 146 +1.38
@@ -34,6 +35,8 @@ label list: top 30 by RS; every trigger its own trade (rule 6); EV notes per ban
   RS rank 1-30                                               n  843  +1.05R  med -1.02  win 22.9%  avgW   8.1  avgL -1.05  10R+  4.9%  halves +1.99/+0.49  yrs+ 6/10  ex-top +0.94  R/yr  +88.6  1st/setup 430 +0.68
      without NIO +0.64R | other years than 2020, 2025 +0.06R (496) | lost about 1R 74% | QQQ above 200-day +1.15R (784)
      by year: 2017 -1.07 (2) 2018 +2.16 (6) 2019 +2.24 (22) 2020 +3.06 (187) 2021 -0.04 (98) 2022 -0.14 (35) 2023 -0.92 (45) 2024 +0.08 (129) 2025 +1.77 (160) 2026 +0.07 (159)
+  cumulative cuts (top N): 10: 436 +2.01R | 12: 490 +1.77R | 15: 581 +1.50R | 20: 675 +1.39R | 25: 755 +1.22R | 30: 843 +1.05R
+  ranks 11-20 one by one: 11: -0.27 (25) 12: +0.04 (29) 13: -0.80 (35) 14: -0.23 (30) 15: +1.49 (26) 16: +1.07 (24) 17: +0.67 (23) 18: -0.75 (15) 19: +1.25 (23) 20: +0.65 (9)
 
 == breakout, no trend filter (row 136's rule)
   RS rank 1-5                                                n  425  +2.26R  med -1.02  win 20.9%  avgW  14.7  avgL -1.03  10R+  5.4%  halves +2.95/+1.85  yrs+ 6/10  ex-top +1.79  R/yr  +96.0  1st/setup 188 +1.37
@@ -69,6 +72,8 @@ label list: top 30 by RS; every trigger its own trade (rule 6); EV notes per ban
   RS rank 1-30                                               n 1346  +0.95R  med -1.02  win 20.8%  avgW   8.5  avgL -1.03  10R+  4.1%  halves +1.55/+0.63  yrs+ 5/10  ex-top +0.80  R/yr +127.2  1st/setup 532 +0.47
      without AXTI +0.49R | other years than 2025, 2020 -0.08R (828) | lost about 1R 75% | QQQ above 200-day +1.04R (1248)
      by year: 2017 -1.07 (2) 2018 +0.99 (16) 2019 +1.28 (35) 2020 +2.44 (264) 2021 +0.12 (146) 2022 -0.40 (57) 2023 -0.59 (96) 2024 -0.22 (212) 2025 +2.75 (254) 2026 -0.07 (264)
+  cumulative cuts (top N): 10: 693 +1.83R | 12: 778 +1.60R | 15: 911 +1.37R | 20: 1069 +1.21R | 25: 1217 +1.05R | 30: 1346 +0.95R
+  ranks 11-20 one by one: 11: -0.21 (40) 12: -0.28 (45) 13: -0.49 (51) 14: -0.26 (43) 15: +0.92 (39) 16: +0.82 (38) 17: -0.03 (39) 18: -0.49 (27) 19: +0.79 (33) 20: +0.15 (21)
 
 == U&R pullback, row 111's rule
   RS rank 1-5                                                n  203  +4.88R  med -1.04  win 17.7%  avgW  33.2  avgL -1.22  10R+  9.4%  halves +5.03/+4.77  yrs+ 5/10  ex-top +3.97  R/yr  +99.0  1st/setup 116 +1.78
@@ -104,3 +109,5 @@ label list: top 30 by RS; every trigger its own trade (rule 6); EV notes per ban
   RS rank 1-30                                               n  651  +2.71R  med -1.04  win 16.3%  avgW  22.8  avgL -1.21  10R+  7.1%  halves +4.08/+1.89  yrs+ 7/10  ex-top +2.42  R/yr +176.1  1st/setup 363 +1.69
      without AXTI +1.82R | other years than 2020, 2025 +0.47R (409) | lost about 1R 82% | QQQ above 200-day +2.96R (596)
      by year: 2017 -1.40 (3) 2018 +1.49 (6) 2019 +3.53 (19) 2020 +7.73 (124) 2021 -0.44 (91) 2022 +0.18 (35) 2023 -1.08 (32) 2024 +1.22 (88) 2025 +5.19 (118) 2026 +0.58 (135)
+  cumulative cuts (top N): 10: 335 +4.41R | 12: 381 +4.09R | 15: 447 +3.65R | 20: 524 +3.25R | 25: 590 +2.87R | 30: 651 +2.71R
+  ranks 11-20 one by one: 11: +4.29 (25) 12: -1.18 (21) 13: -0.57 (29) 14: +0.02 (21) 15: +5.46 (16) 16: +0.76 (19) 17: +1.17 (18) 18: -1.08 (9) 19: +2.11 (25) 20: -1.23 (6)

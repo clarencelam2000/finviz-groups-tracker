@@ -9,7 +9,7 @@ second derivative, MACD, ADX, the moaty metrics we can compute per stock), and s
 low, swing lows of several windows, RMVP coil lows), and their combinations.
 
 What is fixed (so rows compare with ledger row 111):
-  - the label: Top 20 RS after the gate, 40-day high / 40-day low >= 1.9, >= 3 sessions since the 10-day high,
+  - the label: Top 20 RS after the gate (`build --rs-top 30` widens it to the top 30 for the `bands` check), 40-day high / 40-day low >= 1.9, >= 3 sessions since the 10-day high,
     no one-day event (spike40 < 0.6), all at the prior close p; the trade is on bar j = p + 1;
   - exits: the first close below the 50SMA (main, `s50`) or the 21EMA (`e21`), max hold 120;
   - slippage 0.02 ATR a side; ATR = 14-session mean true range at p; every trigger is its own trade (rule 6).
@@ -35,7 +35,10 @@ Rerun (bars from the cache; nothing is fetched):
     python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --out /tmp/rle/entries.pkl
     python3 scripts/analyze_rested_leg_entries.py report --trades /tmp/rle/entries.pkl \
         --json knowledge/rested_leg/entries.json > knowledge/rested_leg/entries_out.txt
-Check figure: `uar` + `dl` + trend up + stop <= 1 ATR + s50 exit reproduces ledger row 111 (522 trades, +3.27R).
+    python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --rs-top 30 --out /tmp/rle/entries30.pkl
+    python3 scripts/analyze_rested_leg_entries.py bands --trades /tmp/rle/entries30.pkl > knowledge/rested_leg/rs_bands_out.txt
+Check figure: `uar` + `dl` + trend up + stop <= 1 ATR + s50 exit reproduces ledger row 111 (522 trades, +3.27R);
+`bands` prints RS rank 1-10 as 436 breakouts, +2.01R (ledger row 145).
 """
 from __future__ import annotations
 
@@ -1116,6 +1119,7 @@ def bands(T: pd.DataFrame) -> int:
             "breakout, no trend filter (row 136's rule)": pdh,
             "U&R pullback, row 111's rule": led[led["e9_up"] & led["e21_up"]]}
     print(f"label list: top {int(T['rank_rs'].max())} by RS; every trigger its own trade (rule 6); EV notes per band")
+    print("(1st/setup differs from `report` for ranks 1-20: a wider label merges setups; the trades and R are the same)")
     for name, D in rows.items():
         print(f"\n== {name}")
         for a, b in RS_BANDS:
@@ -1132,6 +1136,10 @@ def bands(T: pd.DataFrame) -> int:
                   f"{oth['R'].mean():+.2f}R ({len(oth)}) | lost about 1R {(d['R'] <= -0.9).mean() * 100:.0f}% | "
                   f"QQQ above 200-day {d[d['qqq_on'] > 0]['R'].mean():+.2f}R ({int((d['qqq_on'] > 0).sum())})")
             print("     by year: " + " ".join(f"{y} {r['mean']:+.2f} ({int(r['count'])})" for y, r in yr.iterrows()))
+        print("  cumulative cuts (top N): " + " | ".join(
+            f"{n}: {int((D['rank_rs'] <= n).sum())} {D[D['rank_rs'] <= n]['R'].mean():+.2f}R" for n in (10, 12, 15, 20, 25, 30)))
+        r1 = D[D["rank_rs"].between(11, 20)].groupby("rank_rs")["R"].agg(["count", "mean"])
+        print("  ranks 11-20 one by one: " + " ".join(f"{int(k)}: {v['mean']:+.2f} ({int(v['count'])})" for k, v in r1.iterrows()))
     return 0
 
 
