@@ -171,6 +171,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 143 | Row 111's label, best of the breakout cells picked **walk-forward** each year, 2020–26 | as picked | as picked | as picked | as picked | any | 320 | +2.01 | 29.4 | 9.5 | −1.09 | 6.2% | +2.65 / −0.10 | [m] |
 | 144 | Row 136 with a greedy 3-filter stack picked **walk-forward** each year, 2021–26 (unfiltered, same years: +0.69R) | prior-day-high buy stop, stop = prior-day low | as picked | none | close < 50SMA | as picked | 131 | +1.44 | 26.7 | 8.4 | −1.09 | 6.1% | +0.21 / +2.02 | [m] |
 | 145 | **Row 137 AND EMA9 & EMA21 rising (the app's rested card, PR #633)** | prior-day-high buy stop, stop = prior-day low | 9 & 21 rising | none | close < 50SMA | any | 436 | **+2.01** | 24.3 | 11.5 | −1.05 | 7.1% | +3.68 / +0.99 | [m] |
+| 146 | Row 111, only the **first trade of each setup** (a setup ends after the label is off 5+ sessions; the examples pages' grouping) | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 290 | +1.89 | 16.6 | 17.4 | −1.19 | 5.9% | +3.32 / +1.01 | [m] |
+| 147 | Row 111, skipping entries after 3+ up closes in a row | any U&R | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 504 | +3.39 | 17.3 | 25.5 | −1.22 | 7.5% | +5.38 / +2.22 | [m] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

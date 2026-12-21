@@ -1,9 +1,11 @@
 # Rested leg: entries that don't need a dip (2026-12-21)
 
 Research only. Script: `scripts/analyze_rested_leg_entries.py`; output `knowledge/rested_leg/entries_out.txt`
-(sections 0, A–I) and `entries.json`. Ledger rows 136–145 [m]. Charts: the examples artifact's new
+(sections 0, A–J) and `entries.json`. Ledger rows 136–147 [m]. Charts: the examples artifact's new
 **Missed winners** page (setups that never dipped, and setups stopped first that then rose, with the
 prior-day-high fills drawn on).
+
+Replication index for every entry other than the U&R: `knowledge/rested-leg-alt-entries-replication.md`.
 
 ## The ask
 
@@ -167,6 +169,35 @@ row 137 with the EMAs rising is **436 trades, +2.01R** (+1.23R without NIO, +1.8
 lost about 1R). The U&R entry on the same names made +4.41R (335). 2020 and 2025 gave 92% of the breakout's R;
 the other years made +0.26R a trade (261). Quiet rests +2.26R (217), heavy +1.75R (219); QQQ above its 200-day
 +2.17R (404), below −0.06R (32). Row 137 traded 107 of the 238 never-dipped setups.
+
+### 8. Cool-offs and skipping entries after up days (section J; owner ask 2026-12-21)
+
+The owner asked whether the 5-session gap holds up, and about cool-offs after an entry or a stop-out, and skipping
+entries after 2–4 up days, optionally only when that run rose some ATR multiple. The 5-session gap was never a
+trading rule: it only groups label days into "setups" for the examples pages and the catch counts. The trades
+have always counted every trigger (rule 6). Each line: trades kept, and the R of the trades the rule drops.
+
+| Rule | Row 111 (U&R) | Row 122 (quiet U&R) | Row 136 (prior-day high) | Row 145 (app card) |
+|---|---|---|---|---|
+| Every trigger (today) | 524, +3.25R | 253, +5.91R | 1,069, +1.21R | 436, +2.01R |
+| Skip 3 days after an entry | 347, +2.71R; dropped +4.30R | 176, +5.64R; dropped +6.50R | 629, +1.02R; dropped +1.47R | 286, +1.57R; dropped +2.84R |
+| Skip while a trade is open | 301, +2.10R; dropped +4.80R | 158, +4.19R; dropped +8.77R | 448, +0.72R; dropped +1.56R | 204, +1.58R; dropped +2.38R |
+| Skip 1 day after a stop-out | 489, +2.85R; dropped +8.74R | 237, +5.93R; dropped +5.56R | 973, +1.14R; dropped +1.92R | 409, +1.82R; dropped +4.75R |
+| Skip 10 days after a stop-out | 422, +3.00R; dropped +4.26R | 211, +6.69R; dropped +1.95R | 683, +0.64R; dropped +2.20R | 340, +1.23R; dropped +4.75R |
+| First trade per setup, gap 5 | 290, +1.89R; dropped +4.94R | 152, +5.38R; dropped +6.69R | 432, +0.66R; dropped +1.58R | 228, +1.36R; dropped +2.71R |
+| Skip after 2+ up closes | 442, +3.20R; dropped +3.50R | 207, +5.96R; dropped +5.64R | 779, +1.50R; dropped +0.43R | 332, +2.02R; dropped +1.96R |
+| Skip after 3+ up closes | 504, +3.39R; dropped −0.25R (20) | 238, +6.32R; dropped −0.67R (15) | 967, +1.29R; dropped +0.46R | 406, +1.91R; dropped +3.34R |
+
+- **No cool-off beats counting every trigger.** The later trades in a setup, and the re-entries after a stop-out,
+  made more R a trade than the first ones (U&R re-entries within 1 day of a stop-out: +8.74R on 35). Gap 1–20
+  for "first per setup" all lose against every trigger. The one exception in mean R is quiet rests skipping
+  10+ days after a stop-out (+6.69R vs +5.91R), but the trades it drops still made +1.95R each, so the total falls.
+- **Skipping after up days barely binds.** A rested leg has gone 3+ sessions without a new 10-day high, so runs of
+  2+ up closes worth 2+ ATR are rare (0–8 trades per row). Skipping after 3+ up closes drops 15–20 U&R trades
+  that lost about −0.3 to −0.7R each, a small gain on a small count (ledger row 147: +3.39R vs +3.25R). On
+  breakouts, skipping after 2+ up closes lifts row 136 to +1.50R but drops 290 trades that made +0.43R each;
+  on the app card's names it changes nothing (+2.02R vs +2.01R).
+- Checked for look-ahead: a stop-out counts only once its exit bar is behind the entry bar.
 
 ## What this means
 

@@ -360,6 +360,13 @@ def work(sym: str) -> list[dict]:
         for k, x in fe.items():
             base[k] = x[p]
         base["rs_d5"] = rsv[p] - rsv[p - 5]
+        run = 0
+        while run < 10 and c[p - run] > c[p - run - 1]:
+            run += 1
+        base["uprun"] = float(run)                                   # consecutive up closes ending at p
+        base["uprun_atr"] = (c[p] - c[p - run]) / a[p] if run else 0.0   # that run's move in ATR
+        for nn in (2, 3, 4):
+            base[f"mv{nn}_atr"] = (c[p] - c[p - nn]) / a[p]          # last N sessions' move in ATR
         base.update(shape_feats(p, o, h, l, c, v, a, ep))
         base.update(peer_feats(p, ci))
         for k in ("br50", "br50_d10", "lead_br", "qvol_low", "qvol_fall"):
@@ -769,6 +776,7 @@ STACK = {"RS rank <= 10": lambda d: d["rank_rs"] <= 10, "volume dry-up <= 0.8": 
 FOCUS = (("uar", "dl", 1.0, True), ("hi1_a1", "pdl", None, False), ("open", "pdl", 1.0, False),
          ("hi1_a1_cc", "dl", None, False), ("hi3_a1", "pdl", None, False), ("pp", "dl", None, False))
 SKIP_FEAT = {"sym", "p", "j", "ep", "entry", "fill", "intra", "date", "year", "ep_id", "ep_p0", "ep_f20", "atr", "c_p", "ep_day",
+             "uprun", "uprun_atr", "mv2_atr", "mv3_atr", "mv4_atr",
              "mfe1", "mfe5", "mfe10", "mfe20", "mae1", "mae5", "mae10", "mae20", "race21", "squat3", "squat5", "green1"}
 BLIND_Q = (0.2, 0.4, 0.6, 0.8)
 
@@ -828,6 +836,38 @@ def portfolio(parts: dict[str, pd.DataFrame], start: int = 2019) -> dict:
     eq = D.assign(xj=D["j"] + D["hold"]).groupby("xj")["R"].sum().sort_index().cumsum()
     return {"trades": len(D), "mean": float(D["R"].mean()), "r_per_year": float(y.mean()), "worst_year": float(y.min()),
             "years_pos": f"{int((y > 0).sum())}/8", "max_open": int(mx), "drawdown_r": float((eq - eq.cummax()).min())}
+
+
+def cool_off(d: pd.DataFrame, k: int, kind: str) -> pd.DataFrame:
+    """Trades kept under a cool-off, per stock in entry order. kind "entry": skip a trigger within k sessions of
+    the last taken entry; "open": skip while a taken trade is still open; "stop": skip a trigger 1..k sessions
+    after a taken trade's stop-out exit (R <= -0.9). Only exits already behind the entry bar count."""
+    keep = []
+    for _, g in d.sort_values("j").groupby("sym"):
+        last_e, open_until, stops = -10 ** 9, -1, []
+        for r in g.itertuples():
+            ok = not ((kind == "entry" and r.j - last_e <= k) or (kind == "open" and r.j <= open_until)
+                      or (kind == "stop" and any(1 <= r.j - x <= k for x in stops)))
+            if ok:
+                keep.append(r.Index)
+                last_e, open_until = r.j, r.j + r.hold
+                if r.R <= -0.9:
+                    stops.append(r.j + r.hold)
+    return d.loc[keep]
+
+
+def first_per_setup(d: pd.DataFrame, labp: pd.DataFrame, gap: int) -> pd.DataFrame:
+    """The first trade of each setup when a setup ends after the label has been off more than `gap` sessions."""
+    ep = {}
+    for s_, g in labp.groupby("sym"):
+        ps = np.sort(g["p"].to_numpy())
+        k = 0
+        for i, p in enumerate(ps):
+            if i and p - ps[i - 1] > gap:
+                k += 1
+            ep[(s_, p)] = k
+    key = [(s_, ep.get((s_, p))) for s_, p in zip(d["sym"], d["p"])]
+    return d.assign(_e=key).sort_values("j").drop_duplicates("_e").drop(columns="_e")
 
 
 def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) -> None:
@@ -1025,6 +1065,37 @@ def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) ->
       f"{pdh[(pdh['rank_rs'] <= 10) & pdh['ep_id'].isin(nodip)]['ep_id'].nunique()} of {len(nodip)}")
     res["card"] = {"n": len(card), "mean": float(card["R"].mean()), "without_top": float(card[card["sym"] != top]["R"].mean()),
                    "pullback_same_names": float(same["R"].mean()), "pullback_n": len(same)}
+    P("\n== J. Cool-offs and skipping entries after up days (owner ask 2026-12-21) ==")
+    P("   every row: the trades kept | the trades the rule drops; rule 6's baseline counts every trigger")
+    labp = T[T["entry"] == "open"][["sym", "p"]].drop_duplicates()
+    res["cool"] = {}
+    for k_, d in {"ledger row 111": led.assign(hold=led["h_dl_s50"]),
+                  "quiet rests, row 122": led[led["vdu"] <= 0.8].assign(hold=led["h_dl_s50"]),
+                  "prior-day high, row 136": pdh.assign(hold=pdh["h_pdl_s50"]),
+                  "app card, row 145": card.assign(hold=card["h_pdl_s50"])}.items():
+        P(f"  {k_}:")
+        rules = {"every trigger": d}
+        for kk in (1, 2, 3, 5, 10):
+            rules[f"skip {kk}d after an entry"] = cool_off(d, kk, "entry")
+        rules["skip while a trade is open"] = cool_off(d, 0, "open")
+        for kk in (1, 3, 5, 10, 20):
+            rules[f"skip {kk}d after a stop-out"] = cool_off(d, kk, "stop")
+        for g in (1, 3, 5, 10, 20):
+            rules[f"first trade per setup, gap {g}"] = first_per_setup(d, labp, g)
+        for nn in (2, 3, 4):
+            rules[f"skip after {nn}+ up closes"] = d[d["uprun"] < nn]
+            for kk in (1, 2):
+                rules[f"  ... {nn}+ up closes only when they rose >= {kk} ATR"] = d[~((d["uprun"] >= nn) & (d["uprun_atr"] >= kk))]
+            rules[f"skip when the last {nn} days rose >= 2 ATR"] = d[d[f"mv{nn}_atr"] < 2]
+        out = {}
+        for lab, x in rules.items():
+            dr = d.loc[d.index.difference(x.index)]
+            top = x.groupby("sym")["R"].sum().idxmax()
+            P(line(f"    {lab}", ev(x)) + f"  without {top} {x[x['sym'] != top]['R'].mean():+5.2f}R | dropped {len(dr)} "
+              f"{dr['R'].mean() if len(dr) else float('nan'):+5.2f}R")
+            out[lab] = {"n": len(x), "mean": float(x["R"].mean()), "dropped_n": len(dr),
+                        "dropped_mean": float(dr["R"].mean()) if len(dr) else None}
+        res["cool"][k_] = out
     P("  robustness_cuts.suite, RS rank <= 10 inside row 136:")
     import robustness_cuts as rcu
     dd = pdh.assign(r=pdh["R"])
