@@ -53,3 +53,11 @@ QQQ RSI 55–80 × calm 0–250 sessions × drop 6–12% × radar Top 10/20/30/5
 Breakouts: worse step by step as RSI rises on every Top N (clears noise at RSI 65–75 / calm 30–120 on
 Top 30; calm length matters mainly at Top 20/30); U&R negative from RSI 60 up but noisier. Study § 4c; outputs `knowledge/market_breadth/
 twin_sweep.{md,csv}`. Rested leg: twin covers 2 of 522 Top 20 RS label trades; plain QQQ RSI > 70 covers 50, −0.29R vs +3.65R (low confidence). Outputs `knowledge/market_breadth/rested_twin.md`.
+
+**Update 2026-12-21 15:54 UTC (owner):** wants the twin in the app as more than a fact line. Thread proposed the
+fact / more-than-fact split and a "shift left" reading (graded ladder from RSI 60–65, shown on Morning, pre-close
+and Picks); waiting on his confirmation before a mock. Why the twin barely overlaps the rested leg (checked):
+rested-leg trades cluster in post-correction rebounds (2020 101, 2025 104, 2026 92 trades; twin on 0 sessions in
+2025–26, 2020's twin sessions were Jan–Feb pre-crash); ~16 overlaps expected if independent, 2 seen (ACMR Feb 2020);
+RSI > 70 rested trades came a median 48 sessions after an 8% QQQ drop. Check script: /tmp/why_overlap.py (not
+committed; one-off answer, no published number beyond the reply).
