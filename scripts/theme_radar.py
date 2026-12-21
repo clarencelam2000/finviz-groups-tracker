@@ -648,6 +648,7 @@ RL_QUIET_MAX = 0.8
 RL_RS_RANK_MAX = 20
 RL_EXT_MAX_ATR = 4.0       # = analyze_picks_sources.EXT_MAX_ATR (the ledger's gate)
 RL_STOP_MAX_ATR = 1.0      # the ledger's stop cap
+RL_BO_RS_RANK_MAX = 10     # breakout line on the card: RS rank <= 10 (ledger row 137, knowledge/rested-leg-entries-2026-12.md)
 RL_RISING_LOOKBACK = 5
 RL_LEG_SESSIONS = 40
 RL_REST_SESSIONS = 10
@@ -742,6 +743,10 @@ def rested_leg_item(b: pd.DataFrame, d) -> dict | None:
                  "vdu": None if r["vdu"] is None else round(r["vdu"], 2),
                  "quiet": bool(r["vdu"] is not None and r["vdu"] <= RL_QUIET_MAX),
                  "c": _sig(c[t]), "s50": _sig(s50[t]), "atr": _sig(a14[t])})
+    if now and now["ok"] and item["st"] != "running" and rising(t) and gated(t) and a14[t] > 0 and h[t] > l[t]:
+        # The label is on at this close, so tomorrow's break of today's high is a tested breakout entry
+        # (ledger rows 136-137): buy stop over today's high, stop today's low, exit a close under the 50-day.
+        item.update({"bo": _sig(h[t]), "bol": _sig(l[t]), "bsa": round(float((h[t] - l[t]) / a14[t]), 2)})
     return item
 
 
@@ -777,12 +782,14 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
                 continue
             it = rested_leg_item(bars[t], d)
             if it and it["st"] == "triggered":
+                for k in ("bo", "bol", "bsa"):   # out of tonight's top 20: not a labelled day, so no breakout level
+                    it.pop(k, None)
                 it.update({"rs": names[t][i["rs"]] if t in names else old.get("rs"), "rsk": old.get("rsk"), "carried": 1})
                 items[t] = it
     return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items,
             "rules": {"leg_min": RL_LEG_MIN, "rest_min": RL_REST_MIN, "spike_max": RL_SPIKE_MAX,
                       "quiet_max": RL_QUIET_MAX, "rs_rank_max": RL_RS_RANK_MAX, "ext_max_atr": RL_EXT_MAX_ATR,
-                      "stop_max_atr": RL_STOP_MAX_ATR}}
+                      "stop_max_atr": RL_STOP_MAX_ATR, "bo_rs_rank_max": RL_BO_RS_RANK_MAX}}
 
 
 def rested_signal_rows(rested: dict | None, existing: set, logged_at: str | None) -> list[list]:

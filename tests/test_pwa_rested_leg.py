@@ -24,7 +24,7 @@ const state = { radarWaves: ctx.waves || null, radarData: null, marketState: ctx
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
 function loadMarketState() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor})');
+const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor, restedBreakoutLine, restedLookFor})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -147,3 +147,31 @@ def test_v2_entry_facts():
     heavy_trig = {**ITEMS["HYMC"], "quiet": False, "vdu": 1.1}
     w = {**WAVES, "rested": {**WAVES["rested"], "items": {**ITEMS, "HYMC": heavy_trig}}}
     assert "Next session" not in _js("restedCardHtml", "HYMC", waves=w, ms=ON)
+
+
+# Breakout line (owner pick 2026-12-21): top 10 by RS, label on at the close (bo / bol from theme_radar).
+BO = dict(EX["AXTI@2025-11-20"], rsk=3, bo=12.5, bol=11.2, bsa=0.85)
+BO_WAVES = {"schema": 8, "rested": {"date": "2026-12-18", "items": {"AXTI": BO, "FIGS": dict(EX["FIGS@2026-11-05"], rsk=14, bo=9.0, bol=8.5, bsa=0.6)},
+                                    "rules": {"bo_rs_rank_max": 10}}}
+
+
+def test_breakout_line_only_for_top10_with_levels():
+    line = _js("restedBreakoutLine", BO, True, 10, "2026-12-18")
+    assert "Or a breakout" in line and "$12.50" in line and "$11.20" in line and "0.85 ATR" in line and "Dec 18" in line
+    assert "+2.0R a trade" in line and "436 trades" in line and "QQQ below" not in line and "+4.4R" in line and "2020 and 2025" in line
+    assert "QQQ below" not in _js("restedBreakoutLine", BO, None, 10, "2026-12-18")                  # market unknown
+    assert _js("restedBreakoutLine", dict(BO, carried=1), True, 10, None) == ""                     # held over, not labelled tonight
+    assert "made about nothing" in _js("restedBreakoutLine", BO, False, 10, "2026-12-18")
+    assert _js("restedBreakoutLine", dict(BO, rsk=11), True, 10, None) == ""          # outside the top 10
+    assert _js("restedBreakoutLine", {k: v for k, v in BO.items() if k != "bo"}, True, 10, None) == ""   # older file: no level
+    assert _js("restedBreakoutLine", RUNNING | {"rsk": 1, "bo": 1.0, "bol": 0.9}, True, 10, None) == ""
+
+
+def test_breakout_on_card_and_chart_levels():
+    card = _js("restedCardHtml", "AXTI", waves=BO_WAVES, ms=ON)
+    assert "Or a breakout" in card and "$12.50" in card
+    assert "Or a breakout" not in _js("restedCardHtml", "FIGS", waves=BO_WAVES, ms=ON)   # RS rank 14
+    lv = _js("restedChartLevels", BO)
+    assert any(x["label"] == "Breakout: buy stop" and x["p"] == 12.5 for x in lv)
+    assert not any(x["label"] == "Breakout: buy stop" for x in _js("restedChartLevels", dict(BO, rsk=15)))
+    assert "Or a breakout" in "".join(_js("restedLookFor", dict(EX["HYMC@2025-12-08"], rsk=2, bo=5.0, bol=4.6, bsa=0.7), "2026-12-18", True, 10))

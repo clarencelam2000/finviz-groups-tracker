@@ -36,3 +36,11 @@
 **Ask:** test the 5-session setup gap, no cool-off, cool-offs after entries and stop-outs, and skipping entries after 2/3/4 up days (with an ATR threshold); write up everything needed to replicate the alternate entries since U&R and put it in the code base and the artifact.
 
 **What landed:** section J (`cool_off`, `first_per_setup`, `uprun`/`uprun_atr`/`mvN_atr` features), study § 8, ledger rows 146–147, `knowledge/rested-leg-alt-entries-replication.md` (rows 115–147: definitions, scripts, commands, check figures). No cool-off beats every trigger; up-day skips barely bind on a rested label. Caught and fixed a look-ahead in my first stop-out cool-off draft (a future stop-out was counted).
+
+## 2026-12-21 — Rested card breakout line (branch claude/rested-breakout-card)
+
+**Ask (09:04 UTC):** the owner picked "Add the trigger" for RESTED-BREAKOUT-ENTRY.
+
+**What landed:** `theme_radar.rested_leg_item` adds `bo` / `bol` / `bsa` (the label day's high, low, and their gap in ATR) whenever the label is on at the close; `rules.bo_rs_rank_max` = RL_BO_RS_RANK_MAX = 10. The rested card's "What to look for" adds an "Or a breakout" line for RS rank ≤ 10 (buy stop over that high, stop that low, same 50-day exit, +2.01R a trade over 436 trades with the 9/21 EMAs rising, +1.23R without NIO; a QQQ-below-200 caveat); chart levels add "Breakout: buy stop". Guide, Lab note, release 2026.12.21.1, cache v215. Figures: knowledge/rested-leg-entries-2026-12.md (PR #632), ledger rows 137 and 145.
+
+**Next:** owner merges; the live tally (#630) should log breakout fills too.

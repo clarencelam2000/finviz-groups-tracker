@@ -733,6 +733,8 @@ def test_rested_leg_forming_reads_and_lines():
     assert it["st"] == "forming" and it["quiet"] is True
     assert set(it["lines"]) <= set(tr.RL_LINES) and all(p < it["c"] for p in it["lines"].values())
     assert it["lo"][0] < it["hi"][0] and it["rest"] == 6
+    last = b2.iloc[-1]   # label on at this close: tomorrow's breakout level is today's high, stop today's low
+    assert it["bo"] == round(last["high"], 4) and it["bol"] == round(last["low"], 4) and it["bsa"] > 0
 
 
 def test_rested_leg_triggered_on_an_undercut_and_reclaim():
@@ -740,6 +742,7 @@ def test_rested_leg_triggered_on_an_undercut_and_reclaim():
     it = tr.rested_leg_item(b, b.index[-1])
     assert it["st"] == "triggered" and "pdl" in it["hit"] and it["stop"] == round(b["low"].iloc[-1], 4)
     assert 0 < it["sa"] <= tr.RL_STOP_MAX_ATR and it["quiet"] is True
+    assert ("bo" in it) == tr._rl_reads(*(b[k].to_numpy(float) for k in ("high", "low", "close", "volume")), len(b) - 1)["ok"]
 
 
 def test_rested_leg_excludes_a_one_day_spike_and_short_history():
@@ -754,6 +757,7 @@ def test_rested_legs_only_the_top_rs_set_and_signal_rows():
     bars = {t: _rl_bars(last_low_gap=1.4) for t in names}
     out = tr.rested_legs(names, fields, bars, bars["AAA"].index[-1])
     assert list(out["items"]) == ["AAA"] and out["items"]["AAA"]["rsk"] == 1   # BBB: $ volume, CCC: far from the high
+    assert out["rules"]["bo_rs_rank_max"] == tr.RL_BO_RS_RANK_MAX == 10
     rows = tr.rested_signal_rows(out, set(), "t0")
     assert len(rows) == 1 and rows[0][:3] == [out["date"], "AAA", "|".join(out["items"]["AAA"]["hit"])]
     assert tr.rested_signal_rows(out, {(out["date"], "AAA")}, "t1") == []   # never logged twice
@@ -781,5 +785,6 @@ def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the
     prev = {"date": prev_s, "items": {"SLIP": {"st": "forming", "rs": 99, "rsk": 4}}}
     out = tr.rested_legs(names, fields, bars, d, prev=prev, prev_session=prev_s)
     assert out["items"]["SLIP"]["st"] == "triggered" and out["items"]["SLIP"]["rsk"] == 4 and out["items"]["SLIP"]["carried"] == 1
+    assert "bo" not in out["items"]["SLIP"]   # not in tonight's top 20: no breakout level
     assert tr.rested_legs(names, fields, bars, d)["items"] == {}                                  # no prev: dropped
     assert tr.rested_legs(names, fields, bars, d, prev=prev, prev_session="2000-01-01")["items"] == {}   # stale prev
