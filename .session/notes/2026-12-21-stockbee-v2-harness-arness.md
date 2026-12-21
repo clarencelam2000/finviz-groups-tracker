@@ -44,3 +44,11 @@
 **What landed:** `theme_radar.rested_leg_item` adds `bo` / `bol` / `bsa` (the label day's high, low, and their gap in ATR) whenever the label is on at the close; `rules.bo_rs_rank_max` = RL_BO_RS_RANK_MAX = 10. The rested card's "What to look for" adds an "Or a breakout" line for RS rank ≤ 10 (buy stop over that high, stop that low, same 50-day exit, +2.01R a trade over 436 trades with the 9/21 EMAs rising, +1.23R without NIO; a QQQ-below-200 caveat); chart levels add "Breakout: buy stop". Guide, Lab note, release 2026.12.21.1, cache v215. Figures: knowledge/rested-leg-entries-2026-12.md (PR #632), ledger rows 137 and 145.
 
 **Next:** owner merges; the live tally (#630) should log breakout fills too.
+
+## 2026-12-21 15:46 UTC — why top 10 RS for the breakout line (branch claude/rested-breakout-rs-bands)
+
+**Ask:** how was the 10 chosen, why not 20 or 30, and can the display show 30?
+
+**What landed:** `build --rs-top N` (label on the top N by RS; 20 is the default and matches the app) and a `bands` subcommand; study § 9, ledger rows 164–169 (source [p]), replication index row, `knowledge/rested_leg/rs_bands_out.txt`. The 10 had been picked by hand. By band, row 145's breakout makes +1.93R (ranks 1–5), +2.14R (6–10), −0.01R (11–15), +0.68R (16–20, +0.12R without RKLB), −0.21R (21–25), −0.39R (26–30). Showing 30 would take the card from 436 trades at +2.01R to 843 at +1.05R. No app change; the code comment on RL_BO_RS_RANK_MAX now cites § 9.
+
+**Next:** owner's call on keeping 10 or showing 30 anyway.

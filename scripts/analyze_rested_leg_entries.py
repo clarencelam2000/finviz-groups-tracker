@@ -292,11 +292,12 @@ def peer_feats(p: int, ci: int, win: int = 120, k: int = 10) -> dict:
 
 
 # ── Build ──────────────────────────────────────────────────────────────────
-def build_globals(cache: Path) -> None:
+def build_globals(cache: Path, rs_top: int = 20) -> None:
     tri.build(cache)
     g = tri.G
     Fe = g["Fe"]
-    lab = (g["Lf"]["rs20"] & (Fe["leg40"] >= 1.9) & (Fe["since_hi10"] >= 3) & ~(Fe["spike40"] >= 0.6)).fillna(False)
+    rsl = g["Lf"]["rs20"] if rs_top == 20 else amr.G["Lframes"][f"rs{rs_top}"].fillna(False).astype(bool)
+    lab = (rsl & (Fe["leg40"] >= 1.9) & (Fe["since_hi10"] >= 3) & ~(Fe["spike40"] >= 0.6)).fillna(False)
     q = json.loads((cache / "QQQ.json").read_text())["chart"]["result"][0]
     qc = pd.Series(q["indicators"]["quote"][0]["close"], index=pd.to_datetime(q["timestamp"], unit="s").normalize())
     qc = qc[~qc.index.duplicated(keep="last")].reindex(g["C"].index).ffill()
@@ -474,8 +475,8 @@ def work(sym: str) -> list[dict]:
     return out
 
 
-def build(cache: Path, out: Path, procs: int) -> None:
-    build_globals(cache)
+def build(cache: Path, out: Path, procs: int, rs_top: int = 20) -> None:
+    build_globals(cache, rs_top)
     syms = [s for s in G["lab"].columns if G["lab"][s].any()]
     with Pool(procs) as pool:
         rows = [r for part in pool.imap_unordered(work, syms, chunksize=4) for r in part]
@@ -1102,6 +1103,38 @@ def report_more(T: pd.DataFrame, led: pd.DataFrame, nodip: set, P, res: dict) ->
     P("    " + rcu.fmt("RS rank <= 10 vs row 136", rcu.suite(dd, dd["rank_rs"] <= 10)))
 
 
+RS_BANDS = ((1, 5), (6, 10), (11, 15), (16, 20), (21, 25), (26, 30), (1, 10), (11, 20), (21, 30), (1, 20), (1, 30))
+
+
+def bands(T: pd.DataFrame) -> int:
+    """Owner ask 2026-12-21: why top 10 RS for the breakout line, why not 20 or 30? Rerun on a table built with
+    `build --rs-top 30` (the label on the top 30 by RS instead of 20; ranks 1-20 match the default table)."""
+    pdh = cell(T, "hi1_a1", "pdl", "s50", None)
+    led = cell(T, "uar", "dl", "s50", 1.0)
+    rows = {"breakout card: prior-day-high buy stop, stop prior-day low, EMA9 & EMA21 rising (row 145's rule)":
+            pdh[pdh["e9_up"] & pdh["e21_up"]],
+            "breakout, no trend filter (row 136's rule)": pdh,
+            "U&R pullback, row 111's rule": led[led["e9_up"] & led["e21_up"]]}
+    print(f"label list: top {int(T['rank_rs'].max())} by RS; every trigger its own trade (rule 6); EV notes per band")
+    for name, D in rows.items():
+        print(f"\n== {name}")
+        for a, b in RS_BANDS:
+            d = D[D["rank_rs"].between(a, b)]
+            if not len(d):
+                print(f"  RS rank {a}-{b}: no trades")
+                continue
+            print(line(f"RS rank {a}-{b}", ev(d)))
+            top = d.groupby("sym")["R"].sum().idxmax()
+            yr = d.groupby("year")["R"].agg(["sum", "count", "mean"])
+            t2 = yr["sum"].nlargest(2).index
+            oth = d[~d["year"].isin(t2)]
+            print(f"     without {top} {d[d['sym'] != top]['R'].mean():+.2f}R | other years than {', '.join(map(str, t2))} "
+                  f"{oth['R'].mean():+.2f}R ({len(oth)}) | lost about 1R {(d['R'] <= -0.9).mean() * 100:.0f}% | "
+                  f"QQQ above 200-day {d[d['qqq_on'] > 0]['R'].mean():+.2f}R ({int((d['qqq_on'] > 0).sum())})")
+            print("     by year: " + " ".join(f"{y} {r['mean']:+.2f} ({int(r['count'])})" for y, r in yr.iterrows()))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1109,12 +1142,18 @@ def main(argv=None) -> int:
     b.add_argument("--bars-cache", type=Path, default=Path("/tmp/bars10y"))
     b.add_argument("--out", type=Path, default=Path("/tmp/rle/entries.pkl"))
     b.add_argument("--procs", type=int, default=4)
+    b.add_argument("--rs-top", type=int, default=20, choices=(10, 20, 30, 50),
+                   help="label list: top N by RS after the gate (the label and the app use 20)")
     r = sub.add_parser("report")
     r.add_argument("--trades", type=Path, default=Path("/tmp/rle/entries.pkl"))
     r.add_argument("--json", type=Path)
+    bd = sub.add_parser("bands", help="R by RS rank band (run on a --rs-top 30 table)")
+    bd.add_argument("--trades", type=Path, default=Path("/tmp/rle/entries30.pkl"))
     a = ap.parse_args(argv)
+    if a.cmd == "bands":
+        return bands(pd.read_pickle(a.trades))
     if a.cmd == "build":
-        build(a.bars_cache, a.out, a.procs)
+        build(a.bars_cache, a.out, a.procs, a.rs_top)
         return 0
     return report(pd.read_pickle(a.trades), a.json)
 
