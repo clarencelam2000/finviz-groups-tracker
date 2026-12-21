@@ -46,3 +46,10 @@ list, setup and exit (Top 30 U&R −0.19R, pdh −0.57R; all 6 years below the l
 rows 156–163, CLAUDE.md row updated; BREADTH-ENTRY-GATE stays an owner call, now pointing at the twin.
 Outputs `knowledge/market_breadth/late_overheat.{md,json}`; cache `/mnt/project-files/breadth-study/overheat/`.
 Reviewer subagent on PR #639: 1 must-fix (Lab chart breakout bar used the Top 20 value) + 4 should-fix ("didn't hurt" wording rested on one trade -> "mixed"; "matched" -> "also negative"; MAE counted the stop bar's low after the fill -> fixed + test; by-year numbers now printed by the script, committed JSON = what the run writes) + nits, all fixed.
+
+**Update 2026-12-21, TWIN-SWEEP (owner ask: monotonic tests of the twin's settings):** PRs 639 + 640 merged
+(640 carried the review fix commit that missed 639's merge). `scripts/analyze_overheat_twin_sweep.py` crosses
+QQQ RSI 55–80 × calm 0–250 sessions × drop 6–12% × radar Top 10/20/30/50 with a circular-shift noise line.
+Breakouts: smooth slope (deeper as RSI rises and calm lengthens, every Top N, clears noise at RSI 65–75 /
+calm 30–120); U&R negative from RSI 60 up but noisier. Study § 4c; outputs `knowledge/market_breadth/
+twin_sweep.{md,csv}`. Rested leg: twin covers 2 of 522 Top 20 RS label trades; plain QQQ RSI > 70 covers 50, −0.29R vs +3.65R (low confidence). Outputs `knowledge/market_breadth/rested_twin.md`.
