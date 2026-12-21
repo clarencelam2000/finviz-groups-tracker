@@ -182,7 +182,7 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 150 | Row 148 | U&R prior low | none | none | close < 50SMA | QQQ ≥ 8% under its 52-week closing high within 20 sessions (price control) | 9,244 | +0.21 | 17.3 | 6.7 | −1.16 | 3.7% | +0.18 / +0.24 | [n] |
 | 151 | Row 148 | U&R prior low | none | none | close < 50SMA | NDX % above 50-day ≥ 80 | 4,085 | −0.12 | 13.0 | 7.2 | −1.21 | 3.2% | −0.07 / −0.19 | [n] |
 | 152 | Row 148 | U&R prior low | none | none | close < 50SMA | **NDX % above 50-day ≥ 80, no washout in 120 sessions (late overheat)** | 1,261 | **−0.44** | 9.2 | 7.1 | −1.20 | 2.1% | −0.44 / −0.43 | [n] |
-| 153 | Row 148 | prior-day-high break, stop = prior low | none | none | close < 50SMA | late overheat (as row 152) | 3,041 | −0.29 | 13.4 | 4.7 | −1.05 | 1.5% | −0.19 / −0.40 | [n] |
+| 153 | Row 148 | prior-day-high break, stop = prior low | none | none | close < 50SMA | late overheat (as row 152) | 3,041 | −0.28 | 13.4 | 4.7 | −1.05 | 1.5% | −0.19 / −0.40 | [n] |
 | 154 | Top 20 RS among today's radar names passing the Focus gate (study rebuild, RS at the prior close), 2016–26 | U&R prior low | none | none | close < 50SMA | within 20 sessions of a washout | 2,488 | +0.40 | 18.0 | 7.5 | −1.15 | 4.0% | +0.52 / +0.29 | [n] |
 | 155 | Row 154 | U&R prior low | none | none | close < 50SMA | late overheat (as row 152) | 547 | +0.20 | 12.0 | 10.5 | −1.16 | 3.8% | +0.27 / −0.26 | [n] |
 

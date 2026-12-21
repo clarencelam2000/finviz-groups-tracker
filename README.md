@@ -444,7 +444,7 @@ Nasdaq-100 and S&P 500 breadth for the Today card, written each evening to the d
 | `MA_LENGTHS` | `(20, 50, 200)` | `market_breadth.py`: the simple averages in "% above"; a name with fewer closes counts as not above. |
 | `HL_WINDOW` / `NEAR_HIGH_RATIO` / `NEAR_LOW_RATIO` | `252` / `0.99` / `1.01` | Near 52-week high/low (DeanFi's definitions: close vs the intraday high/low of the window). |
 | `MCCLELLAN_FAST` / `MCCLELLAN_SLOW` / `ZWEIG_SPAN` | `19` / `39` / `10` | Standard McClellan oscillator and Zweig thrust EMAs (study only). |
-| `BREADTH_RANGE` / `BREADTH_SESSIONS` | `2y` / `252` | Yahoo history per member; sessions written. The first 200 sessions are a warm-up and are dropped (else they read 0% and look like a washout). |
+| `BREADTH_SESSIONS` | `252` | Sessions written (history per member = `theme_radar.RANGE`, 2y). The first 200 sessions are a warm-up and are dropped (else they read 0% and look like a washout). |
 | `WASHOUT_LEVEL` | `20` | % above the 50-day under which a session counts as a washout (the owner's number). Card: last one, sessions since, low. |
 | `THRUST_FROM` / `THRUST_TO` / `THRUST_WITHIN` | `20` / `60` / `15` | Thrust: from under 20% to over 60% within 15 sessions (our definition). |
 | `OVERHEAT_LEVEL` | `80` | % at/over which the card counts a run of sessions (study: late overheat). |

@@ -3050,7 +3050,7 @@
       if (!w) return null;
       const lvl = (constants && constants.washout_level) ?? w.level;
       const head = `Last close under ${lvl}% above the 50-day`;
-      if (!w.last_date) return { text: `${head}: none in the 2 years of data`, recent: false };
+      if (!w.last_date) return { text: `${head}: none${w.window_start ? ` since ${breadthDay(w.window_start)}, ${String(w.window_start).slice(0, 4)}` : ' in the file'}`, recent: false };
       const low = w.low == null ? '' : ` (low ${breadthPct(w.low)}${w.low_date && w.low_date !== w.last_date ? ` on ${breadthDay(w.low_date)}` : ''})`;
       const recent = w.sessions_since != null && w.sessions_since <= recentN;
       return { text: `${head}: ${breadthDay(w.last_date)}, ${breadthAgo(w.sessions_since)}${low}`, recent };

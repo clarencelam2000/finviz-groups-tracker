@@ -9,7 +9,7 @@ Inputs (built by the earlier BREADTH-STUDY steps, see knowledge/market-breadth-s
   BREADTH_DIR/breadth_ndx.csv, breadth_spx.csv   point-in-time Nasdaq-100 / S&P 500 breadth
                                                  (scripts/market_breadth.py, ~1 min)
   BREADTH_DIR/stock_trades.pkl                   79,402 managed stock trades 2005-2026
-                                                 (scripts/analyze_market_breadth.stock_trades, ~10 min)
+                                                 (scripts/analyze_market_breadth.stock_trades, ~1 min)
   CACHE/<SYM>.csv.gz                             Yahoo daily bars (scripts/breadth_bars.py): index members,
                                                  QQQ, SPY, and (for --parts sibling) the radar universe
 
@@ -55,8 +55,9 @@ Rerun (from the repo root; gates/robust/thesis/exits ~10 s, sibling ~3 min the f
     python3 scripts/analyze_market_breadth_gates.py --breadth-dir /mnt/project-files/breadth-study \
         --cache /tmp/bcache --out /mnt/project-files/breadth-study/gates --parts sibling
   (sibling writes radar_trades.pkl + breadth_radar.csv to --out and reuses them on a rerun; --rebuild to
-  redo them.) Check figure: gates, uar_pdl r_sma50, "NDX p50 >= 80" should read n 4,097, -0.135R
-  (all uar_pdl trades n 22,763, +0.086R; "NDX p50<20 within 20" n 4,882, +0.183R).
+  redo them.) Check figure: gates, uar_pdl r_sma50, "NDX p50 >= 80" should read n 4,085, -0.116R
+  (all uar_pdl trades n 22,757, +0.090R; "NDX p50<20 within 20" n 4,930, +0.178R; late overheat n 1,261,
+  -0.436R), on the bar cache of 2026-12-18 (2,415 symbols).
 """
 from __future__ import annotations
 
@@ -627,10 +628,10 @@ def part_sibling(qqq, ndx, spx, Tidx, cache: Path, out: Path, rebuild=False, bdi
     # Why the radar universe can disagree with the index trades: split radar trades by whether the name was an
     # S&P 500 / Nasdaq-100 member on the entry date (point in time), and run the robustness suite.
     extra = {}
-    inp = bdir / "inputs"
-    if (inp / "ndx_membership.csv").exists() and (inp / "sp500_ticker_start_end.csv").exists():
-        iv = pd.concat([pd.read_csv(inp / "ndx_membership.csv", dtype=str),
-                        pd.read_csv(inp / "sp500_ticker_start_end.csv", dtype=str)[["ticker", "start_date", "end_date"]]]
+    root = Path(__file__).resolve().parent.parent / "data" / "market"   # the committed point-in-time lists
+    if (root / "ndx_membership.csv").exists() and (root / "sp500_membership.csv").exists():
+        iv = pd.concat([pd.read_csv(root / "ndx_membership.csv", dtype=str),
+                        pd.read_csv(root / "sp500_membership.csv", dtype=str)[["ticker", "start_date", "end_date"]]]
                        ).fillna("")
         iv["ticker"] = iv["ticker"].str.replace(".", "-", regex=False)
         ud = pd.Index(sorted(T["date"].unique()))

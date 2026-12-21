@@ -140,3 +140,46 @@ def test_deanfi_check_reads_fields_and_never_raises():
 def test_committed_member_lists_have_current_members():
     assert 95 <= len(live.current_members(live.NDX_MEMBERS)) <= 110
     assert 495 <= len(live.current_members(live.SPX_MEMBERS)) <= 510
+
+
+def test_ndx_changes_skip_future_dates_and_stamp_their_own_date():
+    doc = {"tickers_on_Jan_1": ["AAA", "BBB"],
+           "changes": {"2026-03-01": {"difference": ["AAA"], "union": ["CCC"]},
+                       "2026-12-22": {"difference": ["BBB"], "union": ["EEE"]}}}
+    assert live.replay_ndx_year(doc, "2026-12-21") == ["BBB", "CCC"]
+    d = pd.DataFrame({"ticker": ["AAA", "BBB"], "start_date": ["2003-01-02", "2010-05-01"], "end_date": ["", ""]})
+    out = live.apply_ndx_changes(d, live.ndx_changes(doc, "2026-12-21"))
+    assert out.loc[out.ticker == "AAA", "end_date"].tolist() == ["2026-03-01"]
+    assert out.loc[out.ticker == "CCC", ["start_date", "end_date"]].values.tolist() == [["2026-03-01", ""]]
+    assert "EEE" not in set(out.ticker) and out.loc[out.ticker == "BBB", "end_date"].tolist() == [""]
+    # idempotent: a second run changes nothing
+    again = live.apply_ndx_changes(out, live.ndx_changes(doc, "2026-12-21"))
+    assert again.equals(out)
+    # a name added and removed earlier in the year is not re-added by a later replay
+    doc2 = {"tickers_on_Jan_1": [], "changes": {"2026-01-05": {"union": ["VSN"]},
+                                                 "2026-01-09": {"difference": ["VSN"]}}}
+    d2 = pd.DataFrame({"ticker": ["VSN"], "start_date": ["2026-01-05"], "end_date": ["2026-01-09"]})
+    assert live.apply_ndx_changes(d2, live.ndx_changes(doc2, "2026-12-21")).equals(d2)
+
+
+def test_refresh_members_writes_only_sane_lists(tmp_path, monkeypatch):
+    ndx = tmp_path / "ndx.csv"
+    rows = [f"T{i},2003-01-02," for i in range(100)]
+    ndx.write_text("ticker,start_date,end_date\n" + "\n".join(rows) + "\n")
+    spx = tmp_path / "spx.csv"
+    spx.write_text("ticker,start_date,end_date\nA,2000-01-01,\n")
+    monkeypatch.setattr(live, "NDX_MEMBERS", ndx)
+    monkeypatch.setattr(live, "SPX_MEMBERS", spx)
+    year = ("tickers_on_Jan_1:\n" + "".join(f"  - T{i}\n" for i in range(100))
+            + 'changes:\n  "2026-06-01":\n    difference:\n      - T0\n    union:\n      - NEW\n')
+
+    def get(url):
+        if "n100" in url:
+            return year.encode()
+        return b"ticker,start_date,end_date\nA,2000-01-01,\n"   # too few S&P rows: must be ignored
+    from datetime import date
+    live.refresh_members(get=get, today=date(2026, 12, 21))
+    d = pd.read_csv(ndx, dtype=str).fillna("")
+    assert d.loc[d.ticker == "T0", "end_date"].tolist() == ["2026-06-01"]
+    assert d.loc[d.ticker == "NEW", "start_date"].tolist() == ["2026-06-01"]
+    assert spx.read_text().count("\n") == 2   # untouched

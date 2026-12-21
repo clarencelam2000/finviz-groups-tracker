@@ -16,7 +16,7 @@ The app shows facts only (owner directive): readings, dates, sessions since. Bac
 Lab tab and knowledge/market-breadth-study-2026-12.md.
 
 Constants (3-places rule: here, README § Configurable parameters, CLAUDE.md):
-  BREADTH_RANGE        "2y"    Yahoo history per member (200-day average + a year of output)
+  (history per member = theme_radar.RANGE, "2y": the 200-day average + ~300 sessions of output)
   BREADTH_SESSIONS     252     sessions of each series written to the JSON
   WASHOUT_LEVEL        20      % above the 50-day under which a session counts as a washout (the owner's
                                starting number, 2026-12-21; he also named the teens and 10)
@@ -24,7 +24,8 @@ Constants (3-places rule: here, README § Configurable parameters, CLAUDE.md):
   THRUST_TO            60      … to over THRUST_TO …
   THRUST_WITHIN        15      … within this many sessions (our definition, study § Thrust)
   OVERHEAT_LEVEL       80      % above the 50-day at or over which a session counts as broad (study:
-                               Top RS undercut & rally lost −0.14R a trade there, 5 of 21 years positive)
+                               Top RS undercut & rally lost −0.12R a trade there, 6 of 21 years positive;
+                               −0.44R with no washout in the prior 120 sessions)
   MIN_PRICED_SHARE     0.9     write nothing (keep the old file, exit 1) if fewer members than this share load
   MARKET_SETTLED_ET    16:15   a Yahoo bar dated today is dropped before this ET time (partial session)
   DEANFI_URL           DeanFi's daily_breadth.json on raw.githubusercontent.com (MIT licence)
@@ -51,7 +52,6 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "market" / "breadth.json"
 NDX_MEMBERS = ROOT / "data" / "market" / "ndx_membership.csv"
 SPX_MEMBERS = ROOT / "data" / "market" / "sp500_membership.csv"
-BREADTH_RANGE = "2y"
 BREADTH_SESSIONS = 252
 WASHOUT_LEVEL = 20
 THRUST_FROM = 20
@@ -80,15 +80,16 @@ def episode_facts(p50: pd.Series, level=WASHOUT_LEVEL) -> dict:
     """PURE. The latest washout episode in a % above 50-day series (oldest first): the last session under
     `level`, sessions since it (0 = today), the episode's lowest reading and its date."""
     below = p50 < level
+    window = {"window_start": p50.index[0] if len(p50) else None, "window_sessions": int(len(p50))}
     if not below.any():
-        return {"level": level, "last_date": None, "sessions_since": None, "low": None, "low_date": None}
+        return {"level": level, "last_date": None, "sessions_since": None, "low": None, "low_date": None, **window}
     last = int(np.nonzero(below.to_numpy())[0][-1])
     first = last
     while first > 0 and below.iat[first - 1]:
         first -= 1
     ep = p50.iloc[first:last + 1]
     return {"level": level, "last_date": p50.index[last], "sessions_since": len(p50) - 1 - last,
-            "low": round(float(ep.min()), 1), "low_date": ep.idxmin(), "start_date": p50.index[first]}
+            "low": round(float(ep.min()), 1), "low_date": ep.idxmin(), "start_date": p50.index[first], **window}
 
 
 def thrust_facts(p50: pd.Series, lo=THRUST_FROM, hi=THRUST_TO, within=THRUST_WITHIN) -> dict:
@@ -204,16 +205,46 @@ def parse_n100_year(text: str) -> dict:
     return doc
 
 
-def replay_ndx_year(doc: dict) -> list[str]:
-    """PURE. n100tickers year file (tickers_on_Jan_1 + dated union/difference changes) → today's members."""
-    cur = set(doc["tickers_on_Jan_1"])
-    for day in sorted((doc.get("changes") or {})):
+def ndx_changes(doc: dict, today: str) -> list[tuple[str, str, str]]:
+    """PURE. (date, op, ticker) for every change dated on or before `today` (YYYY-MM-DD), in date order,
+    removals before additions on the same day. n100tickers often lists a reconstitution before it takes
+    effect; those later-dated changes are left for the run on or after their date."""
+    out = []
+    for day in sorted(doc.get("changes") or {}):
+        if day > today:
+            continue
         ops = doc["changes"][day]
-        for t in ops.get("difference", []) or []:
-            cur.discard(t)
-        for t in ops.get("union", []) or []:
-            cur.add(t)
+        out += [(day, "difference", t) for t in ops.get("difference", []) or []]
+        out += [(day, "union", t) for t in ops.get("union", []) or []]
+    return out
+
+
+def replay_ndx_year(doc: dict, today: str = "9999-12-31") -> list[str]:
+    """PURE. n100tickers year file (tickers_on_Jan_1 + dated union/difference changes) → the members on
+    `today` (changes dated after it are not applied)."""
+    cur = set(doc["tickers_on_Jan_1"])
+    for _, op, t in ndx_changes(doc, today):
+        (cur.discard if op == "difference" else cur.add)(t)
     return sorted(cur)
+
+
+def apply_ndx_changes(d: pd.DataFrame, changes: list[tuple[str, str, str]]) -> pd.DataFrame:
+    """PURE. Apply dated changes to the interval table (ticker, start_date, end_date; blank end = member),
+    stamping each with ITS OWN date. Idempotent: a removal of a non-member, an addition of a current member
+    or an addition already on file (same ticker and start date, e.g. one that has since left) changes
+    nothing, so replaying the whole year every night leaves the file as it is."""
+    d = d.copy()
+    for day, op, t in changes:
+        open_rows = (d["ticker"] == t) & (d["end_date"] == "")
+        if op == "difference" and open_rows.any():
+            d.loc[open_rows, "end_date"] = day
+        elif op == "union" and not open_rows.any() and not ((d["ticker"] == t) & (d["start_date"] == day)).any():
+            closed_same_day = (d["ticker"] == t) & (d["end_date"] == day)
+            if closed_same_day.any():  # removed and re-added the same day: keep one open row
+                d.loc[closed_same_day, "end_date"] = ""
+            else:
+                d.loc[len(d)] = [t, day, ""]
+    return d
 
 
 def refresh_members(get=_get, today=None) -> None:
@@ -222,22 +253,19 @@ def refresh_members(get=_get, today=None) -> None:
     try:
         raw = get(SPX_MEMBERS_URL)
         d = pd.read_csv(io.BytesIO(raw), dtype=str)
-        if {"ticker", "start_date", "end_date"} <= set(d.columns) and (d["end_date"].isna().sum() >= 480):
+        if ({"ticker", "start_date", "end_date"} <= set(d.columns) and 480 <= d["end_date"].isna().sum() <= 520
+                and len(d) >= 1000):
             SPX_MEMBERS.write_bytes(raw)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::market_breadth_live: S&P 500 member refresh failed ({e}); kept the file")
     try:
+        iso = today.isoformat()
         doc = parse_n100_year(get(NDX_CHANGES_URL.format(branch=NDX_BRANCH, year=today.year)).decode())
-        now = replay_ndx_year(doc)
-        if 95 <= len(now) <= 110:
+        if 95 <= len(replay_ndx_year(doc, iso)) <= 110:
             d = pd.read_csv(NDX_MEMBERS, dtype=str).fillna("")
-            cur = set(d.loc[d.end_date == "", "ticker"])
-            iso = today.isoformat()
-            for t in cur - set(now):
-                d.loc[(d.ticker == t) & (d.end_date == ""), "end_date"] = iso
-            for t in sorted(set(now) - cur):
-                d.loc[len(d)] = [t, iso, ""]
-            d.to_csv(NDX_MEMBERS, index=False)
+            new = apply_ndx_changes(d, ndx_changes(doc, iso))
+            if 95 <= int((new["end_date"] == "").sum()) <= 110 and not new.equals(d):
+                new.to_csv(NDX_MEMBERS, index=False)
     except Exception as e:  # noqa: BLE001
         print(f"::warning::market_breadth_live: Nasdaq-100 member refresh failed ({e}); kept the file")
 

@@ -90,14 +90,15 @@ def test_washout_old_recent_null():
                            "low_date": "2026-12-08"})
     today = _idx(washout={"level": 20, "last_date": "2026-12-18", "sessions_since": 0, "low": 15.0,
                           "low_date": "2026-12-18"})
-    none = _idx(washout={"level": 20, "last_date": None, "sessions_since": None, "low": None, "low_date": None})
+    none = _idx(washout={"level": 20, "last_date": None, "sessions_since": None, "low": None, "low_date": None,
+                         "window_start": "2025-10-07", "window_sessions": 302})
     a, b, c, d, e = _run(["breadthWashoutText", [old, CONST]], ["breadthWashoutText", [recent, CONST]],
                          ["breadthWashoutText", [today, CONST]], ["breadthWashoutText", [none, CONST]],
                          ["breadthWashoutText", [{"label": "x"}, CONST]])
     assert a == {"text": "Last close under 20% above the 50-day: Mar 30, 183 sessions ago (low 13%)", "recent": False}
     assert b == {"text": "Last close under 20% above the 50-day: Dec 10, 6 sessions ago (low 12% on Dec 8)", "recent": True}
     assert c["recent"] is True and "Dec 18, the last close" in c["text"]
-    assert d == {"text": "Last close under 20% above the 50-day: none in the 2 years of data", "recent": False}
+    assert d == {"text": "Last close under 20% above the 50-day: none since Oct 7, 2025", "recent": False}
     assert e is None
 
 
