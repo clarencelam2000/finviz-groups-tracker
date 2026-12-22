@@ -237,7 +237,9 @@ The cut as a trade-off (each line includes everything above it):
   +1.05R. Either way the added trades make about +0.03R each (407 trades, +11.8R in all, for the top 30).
 - **The pullback holds a little further down**, ranks 11–20 +1.19R, but 21–30 make +0.47R (127) and that
   rests on RKLB, so widening the label itself to 30 adds little.
-- Recommendation, the owner's call: keep the breakout line at the top 10 (ledger rows 164–169).
+- Our recommendation was to keep the top 10 (ledger rows 164–169). **Owner's pick, 2026-12-22: show the top 20.**
+  The card now shows the breakout for RS ranks 1–20, and each name carries its own band's history: ranks 1–10
+  from row 145, ranks 11–20 from row 166 (+0.26R a trade, +1.19R for the pullback on the same names).
 
 ## What this means
 
@@ -253,8 +255,8 @@ The cut as a trade-off (each line includes everything above it):
 3. **Neither the search nor the new features beat simple rules out of sample.** 2,736 cells and 1,248 filter
    configs, picked year by year on earlier data, gave smaller and less steady results than RS rank alone. The
    features that hold are the ones we already had (volume dry-up for U&R, RS rank for breakouts).
-4. **Top 10 by RS is our pick for the breakout cut.** Ranks 11–30 add 407 trades that make about +0.03R each;
-   wider cuts trade more for less a trade (§ 9).
+4. **Top 10 by RS was our pick for the breakout cut.** Ranks 11–30 add 407 trades that make about +0.03R each;
+   wider cuts trade more for less a trade (§ 9). The owner picked the top 20; the card shows each band's history.
 
 ## Limits
 
