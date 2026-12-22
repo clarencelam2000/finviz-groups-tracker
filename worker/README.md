@@ -8,6 +8,7 @@ Streamlit dashboard can join it to the performance CSVs.
 ```
 GET /bars?t=AAPL   → { symbol, bars: { d, o, h, l, c, v }, splits, fetched_at }   (1y daily, Yahoo)
 GET /bars?t=AAPL&tf=5 → { symbol, tf: '5', day, session, prev, npre, bars }   (latest session, 5-minute bars)
+GET /bars?t=AAPL&tf=15 → { symbol, tf: '15', day, session, prev, bars }   (last five sessions, 15-minute bars)
 GET /bars?t=AAPL&tf=w → same shape plus tf: 'w'   (5y of weekly bars)
 GET /lookup?t=AAPL → { symbol, company_name, finviz_sector, finviz_industry,
                        industry_confidence, market_cap_b, exchange, image, ... }
@@ -230,6 +231,10 @@ running is the last bar. The reply says `tf: 'w'`; it has its own cache entry.
 **5-minute (CHART-TODAY-5M, 2026-12-22):** `&tf=5` returns the latest session (`dayBars`): `bars.d` = `YYYY-MM-DD HH:MM`
 exchange time, the first `npre` bars pre-market, `prev` = prior close, after-hours left out, the last bar ending on the
 official close. Before a name's first trade the answer is `no_bars`. Cached `DAY_CACHE_SECONDS` (60).
+
+**Five days (CHART-5D, 2026-12-22):** `&tf=15` returns the last five sessions in 15-minute bars, regular hours only
+(`fiveDayBars`): `day` = the newest session, `prev` = the close before the first one. Yahoo's `tradingPeriods` give each
+session's hours, so a half day ends at 13:00. Splits are fixed with `splitAdjustChart`. Same 60 s cache and 429 back-off.
 
 > **Known gap:** whether Yahoo serves Cloudflare's egress IPs wasn't testable before deploy
 > (no remote preview from a cloud session). Check after the deploy:
