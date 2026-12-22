@@ -279,7 +279,7 @@ async function attachEventsAndAck(db, user_id, positions) {
       `SELECT trade_id, ts, trade_date, event_type, payload
        FROM position_events
        WHERE user_id = ? AND trade_id IN (${marks})
-       ORDER BY ts DESC`
+       ORDER BY ts DESC, id DESC`
     )
     .bind(user_id, ...positions.map((p) => p.trade_id))
     .all();

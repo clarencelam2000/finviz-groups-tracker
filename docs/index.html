@@ -10843,6 +10843,10 @@
       m.vmax = Math.max(1, ...m.v);
       m.n = m.c.length;
       m.from = from;
+      // The sessions just before the view, so a swing reads the same on every range
+      // (pcSwing uses the nearest PC_SWING_BARS of these 5).
+      const pre = [...Array(from).keys()].slice(-5);
+      m.preL = pre.map(i => Math.min(l[i] ?? c[i], c[i])); m.preH = pre.map(i => Math.max(h[i] ?? c[i], c[i]));
       m.chg = m.c[0] ? (m.c[m.n - 1] / m.c[0] - 1) * 100 : null;
       return m;
     }
@@ -11063,14 +11067,21 @@
       const buyAt = m.story ? pcStoryAt(m, m.story.d0) : null, tagLeft = buyAt !== null && buyAt >= 0 && buyAt < m.n * 0.45 ? 60 : 12;
       const lvTags = lv.map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:${tagLeft}%;top:calc(${(+y(l.p) / H * 100).toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
       // PC-READ-STEADY: reserve the read's tallest height once the chart is in the page.
+      // A redraw keeps the day being read; opening the chart afresh starts on the newest day
+      // (a pinned measurement always keeps its days).
+      const shown = typeof document !== 'undefined' && document.getElementById(chartId);
+      if (!_pcPin[toolKey] && !(shown && shown.dataset.key === toolKey)) delete _pcSel[toolKey];
+      const held = pcHeldDay(chartId, m);
       if (chartId && typeof document !== 'undefined') setTimeout(() => {
         const el = document.getElementById(chartId), read = el && el.querySelector('.pc-read');
-        if (read && read.offsetParent !== null) pcReadHold(read, m, last);
+        if (!read || read.offsetParent === null) return;
+        const at = pcHeldDay(chartId, m);
+        if (at !== last || _pcPin[pcToolKey(chartId)]) pcShowDay(el.querySelector('.pc-plot'), m, at); else pcReadHold(read, m, last);
       }, 0);
-      return `<div id="${escapeHtml(chartId)}" class="price-chart" data-chart="${escapeHtml(chartId)}">
+      return `<div id="${escapeHtml(chartId)}" class="price-chart" data-chart="${escapeHtml(chartId)}" data-key="${escapeHtml(toolKey)}">
           <div class="pc-head">
             <div class="flex gap-1 float-right ml-2 mb-1">${pills}</div>
-            <div class="pc-read text-[0.7rem] min-w-0 leading-tight tabular-nums" style="min-height:${PC_READ_MIN_LINES * 1.25}em" aria-live="polite">${pcReadHtml(chartId, m, last)}</div>
+            <div class="pc-read text-[0.7rem] min-w-0 leading-tight tabular-nums" style="min-height:${PC_READ_MIN_LINES * 1.25}em" aria-live="polite">${pcReadHtml(chartId, m, held)}</div>
           </div>
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
@@ -11083,7 +11094,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
             ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { ema: m.rsEma, bench: m.rsBench, chartId })}
             ${ovp.rsi ? rsiPanelHtml(m, W) : ''}${ovp.macd ? macdPanelHtml(m, W) : ''}
-            ${pcPinLayerHtml(chartId, m, last)}
+            ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           ${pcToolsHtml(chartId, m)}
@@ -11184,6 +11195,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (m) m.story = o.story || null;
       return m;
     }
+    // The day the chart should show when no finger or mouse is on it: the one last picked, if it is
+    // in view, else the newest. Redraws, a leaving mouse and the ‹ › buttons all use it.
+    function pcHeldDay(chartId, m) {
+      const at = m.d.indexOf(_pcSel[pcToolKey(chartId)]);
+      return at < 0 ? m.n - 1 : at;
+    }
     function pcRerender(chartId) {
       const el = document.getElementById(chartId), bars = _priceCharts[chartId];
       if (el && bars) el.outerHTML = priceChartHtml(chartId, bars, _priceChartOpts[chartId]);
@@ -11192,7 +11209,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     // MEASURE-DIV (owner ask, 2026-12-22): Measure also reads RSI and MACD on both days, and names
     // a divergence when both days are swings of the same kind.
     // PC_SWING_BARS — a day is a swing low (high) when its low (high) is the lowest (highest) of
-    // this many sessions on each side; near the chart's edges, of the sessions there are.
+    // this many sessions on each side. Sessions left of the view count too; a day too new to have
+    // them all after it is still read, with `wait` = how many are missing.
     const PC_SWING_BARS = 2;
     // PC_DIV_RSI_MIN — RSI points the two swings must differ by to count (1 = ignore rounding).
     const PC_DIV_RSI_MIN = 1;
@@ -11200,19 +11218,20 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     // or null when the two days aren't swings of one kind. Bullish = a lower low with a higher
     // indicator; bearish = a higher high with a lower one (the textbook definitions).
     function pcSwing(m, a, b, rsi, macd) {
-      const is = (arr, k, best) => {
-        const w = arr.slice(Math.max(0, k - PC_SWING_BARS), k + PC_SWING_BARS + 1);
-        return arr[k] === best(...w);
+      const is = (pre, arr, k, best) => {
+        const all = [...(pre || []), ...arr], at = k + all.length - arr.length;
+        return all[at] === best(...all.slice(Math.max(0, at - PC_SWING_BARS), at + PC_SWING_BARS + 1));
       };
-      const lows = is(m.l, a, Math.min) && is(m.l, b, Math.min), highs = is(m.h, a, Math.max) && is(m.h, b, Math.max);
+      const lows = is(m.preL, m.l, a, Math.min) && is(m.preL, m.l, b, Math.min), highs = is(m.preH, m.h, a, Math.max) && is(m.preH, m.h, b, Math.max);
       if (lows === highs) return null;   // neither, or an inside stretch where both hold
-      const p = lows ? [m.l[a], m.l[b]] : [m.h[a], m.h[b]], s = lows ? 1 : -1;
+      // Compared as shown (2 decimals): a gap you can't see in the read never names a divergence.
+      const r2 = v => Math.round(v * 100) / 100, p = (lows ? [m.l[a], m.l[b]] : [m.h[a], m.h[b]]).map(r2), s = lows ? 1 : -1;
       const by = [];
       if ((p[1] - p[0]) * s < 0) {
         if (rsi && (rsi[1] - rsi[0]) * s >= PC_DIV_RSI_MIN) by.push('RSI');
-        if (macd && (macd[1] - macd[0]) * s > 0) by.push('MACD');
+        if (macd && (r2(macd[1]) - r2(macd[0])) * s > 0) by.push('MACD');
       }
-      return { kind: lows ? 'low' : 'high', p, div: by.length ? (lows ? 'bullish' : 'bearish') : null, by };
+      return { kind: lows ? 'low' : 'high', p, div: by.length ? (lows ? 'bullish' : 'bearish') : null, by, wait: Math.max(0, PC_SWING_BARS - (m.l.length - 1 - b)) };
     }
     // pure: the move between two sessions of a chart model, always earlier → later, close to
     // close. atr = the move in ATRs of the start day; bench / rel = the benchmark's own move and
@@ -11240,7 +11259,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (!w) return '';
       const up = w.p[1] > w.p[0], word = w.p[1] === w.p[0] ? 'Equal' : up ? 'Higher' : 'Lower';
       return ` <span class="pc-m-swing text-slate-200">· ${word} ${w.kind} ${w.p[0].toFixed(2)} → ${w.p[1].toFixed(2)}`
-        + (w.div ? `, ${w.kind === 'low' ? 'higher' : 'lower'} ${w.by.join(' and ')}: <b>${w.div} divergence</b>` : '') + '</span>';
+        + (w.div ? `, ${w.kind === 'low' ? 'higher' : 'lower'} ${w.by.join(' and ')}: <b>${w.div} divergence</b>` : '')
+        + (w.wait ? ` <span class="pc-m-wait text-slate-400">(swing not confirmed: ${w.wait} more session${w.wait === 1 ? '' : 's'} needed)</span>` : '') + '</span>';
     }
     // MACD panel scale: its largest value either way (shared by the panel and the swing line).
     function macdAmp(m) { return Math.max(1e-9, ...[...m.macd, ...m.macdSig, ...m.macdHist].filter(v => v !== null && Number.isFinite(v)).map(Math.abs)); }
@@ -11278,7 +11298,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     function pcMeasureLabel(chartId) {
       const k = pcToolKey(chartId);
       if (_pcPin[k]) return `✕ From ${_setupFmtD(_pcPin[k])}`;
-      if (_pcArm[k]) return 'Pick the start day…';
+      if (_pcArm[k]) return _pcSel[k] ? `⇤ Start at ${_setupFmtD(_pcSel[k])}` : 'Pick the start day…';
       return _pcSel[k] ? `⇤ Measure from ${_setupFmtD(_pcSel[k])}` : '⇤ Measure';
     }
     function pcToolsHtml(chartId, m) {
@@ -11295,8 +11315,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     window.__pcNudge = function (chartId, d) {
       const k = pcToolKey(chartId), m = pcModel(chartId), plot = document.querySelector(`#${CSS.escape(chartId)} .pc-plot`);
       if (!m || !plot) return;
-      delete _pcArm[k];
-      const at = _pcSel[k] ? m.d.indexOf(_pcSel[k]) : -1, i = Math.max(0, Math.min(m.n - 1, (at < 0 ? m.n - 1 : at) + d));
+      const i = Math.max(0, Math.min(m.n - 1, pcHeldDay(chartId, m) + d));
       _pcSel[k] = m.d[i];
       pcMeasureSync(chartId);
       pcShowDay(plot, m, i);
@@ -11309,6 +11328,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     window.__pcMeasure = function (chartId) {
       const k = pcToolKey(chartId), m = pcModel(chartId);
       if (!m) return;
+      if (_pcArm[k] && _pcSel[k]) delete _pcArm[k];   // start day picked with ‹ ›: this tap pins it
       if (_pcPin[k] || _pcArm[k]) { delete _pcPin[k]; delete _pcArm[k]; delete _pcSel[k]; }
       else {
         delete _pcRuler[k];
@@ -12034,7 +12054,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     });
 
     // Scrub: one delegated listener for every chart. On touch the reading stays after lift;
-    // leaving the plot with a mouse goes back to the last session.
+    // leaving the plot with a mouse goes back to the clicked day, else the last session.
     function _priceChartScrub(ev) {
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
       if (!plot || _pcDrag || ev.target.closest('.pc-rl-h')) return;   // a ruler handle never reads a day
@@ -12105,7 +12125,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (!plot || plot.contains(ev.relatedTarget)) return;
       const m = pcModel(plot.dataset.chart);
       const wrap = plot.closest('.price-chart');
-      if (m && wrap) pcShowDay(plot, m, m.n - 1);
+      if (m && wrap) pcShowDay(plot, m, pcHeldDay(plot.dataset.chart, m));
+      if (m && _pcSel[pcToolKey(plot.dataset.chart)]) return;   // a clicked day stays, cursor and all
       const cur = plot.querySelector('.pc-cursor');
       if (cur) cur.classList.add('hidden');
       const cp = plot.querySelector('.pc-cur-price');

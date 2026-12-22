@@ -20,7 +20,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
 for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['pcSwing', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const f of ['pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -68,7 +68,7 @@ def test_measure_names_a_bullish_divergence_low_to_low():
     macd = [0, -1, -2, -1, 0, 0, 0, -1, -1.5, -1, 0]
     x = _js("pcMeasure", _swings(LOWS, h, rsi, macd), 8, 2)
     assert x["rsi"] == [25, 33] and x["macd"] == [-2, -1.5]
-    assert x["swing"] == {"kind": "low", "p": [10, 9], "div": "bullish", "by": ["RSI", "MACD"]}
+    assert x["swing"] == {"kind": "low", "p": [10, 9], "div": "bullish", "by": ["RSI", "MACD"], "wait": 0}
     # RSI also lower, MACD unknown: the swings are still read, with no divergence.
     y = _js("pcMeasure", _swings(LOWS, h, [30 if i == 2 else 20 for i in range(11)], [None] * 11), 2, 8)
     assert y["macd"] is None and y["swing"]["div"] is None
@@ -80,8 +80,34 @@ def test_measure_names_a_bullish_divergence_low_to_low():
 def test_measure_names_a_bearish_divergence_high_to_high_only():
     highs = [30 - x for x in LOWS]                         # swing highs at 2 and 8, the second higher
     m = _swings([x - 1 for x in highs], highs, [75 if i == 2 else 60 for i in range(11)], [2 if i == 2 else 3 for i in range(11)])
-    assert _js("pcMeasure", m, 2, 8)["swing"] == {"kind": "high", "p": [20, 21], "div": "bearish", "by": ["RSI"]}
+    assert _js("pcMeasure", m, 2, 8)["swing"] == {"kind": "high", "p": [20, 21], "div": "bearish", "by": ["RSI"], "wait": 0}
     assert _js("pcMeasure", m, 2, 5)["swing"] is None      # high to low: no comparison
+
+
+def test_swing_counts_the_sessions_left_of_the_view():
+    full = [95, 94, 100, 103, 104, 103, 102, 99, 101, 102, 103]    # 100 is not a swing low: 94 came before
+    rsi = [20, 19, 30, 40, 40, 40, 40, 35, 40, 40, 40]
+    cut = _swings(full[2:], [x + 1 for x in full[2:]], rsi[2:], [None] * 9)
+    assert _js("pcMeasure", cut, 0, 5)["swing"]["div"] == "bullish"
+    cut["preL"], cut["preH"] = full[:2], [x + 1 for x in full[:2]]
+    assert _js("pcMeasure", cut, 0, 5)["swing"] is None
+
+
+def test_a_new_swing_says_how_many_sessions_are_missing():
+    for extra, wait in ((0, 2), (1, 1), (2, 0)):
+        lows = LOWS[:9 + extra]
+        m = _swings(lows, [x + 1 for x in lows], [30] * 8 + [40] * (1 + extra), [None] * len(lows))
+        w = _js("pcMeasure", m, 2, 8)["swing"]
+        assert (w["div"], w["wait"]) == ("bullish", wait)
+        assert ("not confirmed" in _js("pcSwingHtml", w)) == (wait > 0)
+
+
+def test_a_difference_too_small_to_show_names_no_divergence():
+    h = [x + 1 for x in LOWS]
+    macd = [-0.501 if i == 2 else -0.499 for i in range(11)]
+    assert _js("pcMeasure", _swings(LOWS, h, [None] * 11, macd), 2, 8)["swing"]["div"] is None
+    near = [9.996 if i == 8 else x for i, x in enumerate(LOWS)]
+    assert _js("pcMeasure", _swings(near, h, [30] * 8 + [40] * 3, [None] * 11), 2, 8)["swing"]["div"] is None
 
 
 def test_trade_story_stop_holds_from_the_next_session():
@@ -220,4 +246,37 @@ def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
         assert loc(".pc-rl-use").count() == 0               # no ticket outside Morning
         tap(".pc-tool-ruler")
         assert loc(".pc-rl-h").count() == 0
+    _run(check, _lookup_any)
+
+
+def test_a_measurement_survives_redraws_and_a_leaving_mouse():
+    """Opening the RSI panel, changing range or moving the mouse to the buttons keeps both days."""
+    def check(page, _):
+        _search(page, "AVGO", "vs 50MA")
+        loc = lambda s: page.locator("#pc-setup " + s)
+        tap = lambda k: loc(".pc-nudge").nth(k).dispatch_event("click")
+        settle = lambda: page.wait_for_timeout(60)
+        days = lambda: loc(".pc-measure span").first.inner_text()
+        # Armed: step to the start day, a second tap pins it.
+        loc(".pc-tool-measure").dispatch_event("click")
+        for _i in range(12):
+            tap(0)
+        assert "Start at" in loc(".pc-tool-measure").inner_text()
+        loc(".pc-tool-measure").dispatch_event("click")
+        for _i in range(5):
+            tap(1)
+        settle()
+        want = days()
+        page.evaluate("__chartOverlay('pc-setup','rsi')")
+        settle()
+        assert days() == want
+        assert loc(".pc-sw-r").evaluate("e => e.style.display") == ""
+        page.evaluate("__priceChartRange('pc-setup','1Y')")
+        settle()
+        assert days() == want
+        loc(".pc-plot").dispatch_event("pointerout", {"pointerType": "mouse", "bubbles": True})
+        assert days() == want
+        tap(1)
+        tap(0)
+        assert days() == want
     _run(check, _lookup_any)
