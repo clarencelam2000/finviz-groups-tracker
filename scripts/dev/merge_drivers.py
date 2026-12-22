@@ -55,7 +55,7 @@ INTERNAL_MARKER_SIZE = 23
 
 # Caps mirrored from tests/test_guide_releases.py, only used for the warning printed after a
 # releases.json merge (the test is the enforcement). Keep equal to the test's constants.
-RELEASE_MAX_PER_DATE = 2
+RELEASE_MAX_PER_DATE = 4
 RELEASE_MAX_NOTES = 6
 
 # `const CACHE = 'finviz-v170';` in docs/sw.js.
@@ -449,7 +449,7 @@ def merge_releases(ours: str, base: str, theirs: str) -> tuple[str, list[str]]:
         n = per_date.get(e.get("date", ""), 0)
         if n > RELEASE_MAX_PER_DATE:
             warnings.append(f"{n} entries dated {e.get('date')} (max {RELEASE_MAX_PER_DATE}): "
-                            "fold the newest into the one below it")
+                            "merge two on the same topic")
     return json.dumps(ordered, indent=2, ensure_ascii=False) + "\n", list(dict.fromkeys(warnings))
 
 
