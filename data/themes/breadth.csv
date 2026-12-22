@@ -59088,7 +59088,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-15,industry,Biotechnology,35.0,52.5,40
 2026-12-15,industry,Building Materials,8.3,25.0,12
 2026-12-15,industry,Building Products & Equipment,10.0,30.0,20
-2026-12-15,industry,Capital Markets,5.0,5.0,40
+2026-12-15,industry,Capital Markets,2.6,2.6,39
 2026-12-15,industry,Communication Equipment,21.1,42.1,19
 2026-12-15,industry,Computer Hardware,27.8,44.4,18
 2026-12-15,industry,Conglomerates,11.1,22.2,9
@@ -59188,7 +59188,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-15,theme,Energy - Renewable,11.3,9.7,62
 2026-12-15,theme,Energy - Traditional,1.8,3.6,56
 2026-12-15,theme,Environmental Sustainability,2.4,14.6,41
-2026-12-15,theme,FinTech,8.7,13.0,46
+2026-12-15,theme,FinTech,6.7,11.1,45
 2026-12-15,theme,Hardware,18.2,31.8,44
 2026-12-15,theme,Healthcare & Biotech,25.0,26.3,76
 2026-12-15,theme,Healthy Food & Nutrition,28.6,38.1,21
@@ -59223,7 +59223,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-16,industry,Biotechnology,32.5,45.0,40
 2026-12-16,industry,Building Materials,8.3,33.3,12
 2026-12-16,industry,Building Products & Equipment,25.0,35.0,20
-2026-12-16,industry,Capital Markets,5.0,2.5,40
+2026-12-16,industry,Capital Markets,2.6,0.0,39
 2026-12-16,industry,Communication Equipment,44.4,50.0,18
 2026-12-16,industry,Computer Hardware,55.6,55.6,18
 2026-12-16,industry,Conglomerates,11.1,11.1,9
@@ -59323,7 +59323,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-16,theme,Energy - Renewable,27.4,21.0,62
 2026-12-16,theme,Energy - Traditional,5.4,8.9,56
 2026-12-16,theme,Environmental Sustainability,9.5,9.5,42
-2026-12-16,theme,FinTech,10.9,13.0,46
+2026-12-16,theme,FinTech,8.9,11.1,45
 2026-12-16,theme,Hardware,52.3,47.7,44
 2026-12-16,theme,Healthcare & Biotech,37.7,37.7,77
 2026-12-16,theme,Healthy Food & Nutrition,19.0,28.6,21
@@ -59358,7 +59358,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-17,industry,Biotechnology,42.5,67.5,40
 2026-12-17,industry,Building Materials,8.3,25.0,12
 2026-12-17,industry,Building Products & Equipment,42.1,42.1,19
-2026-12-17,industry,Capital Markets,52.5,25.0,40
+2026-12-17,industry,Capital Markets,51.3,23.1,39
 2026-12-17,industry,Communication Equipment,84.2,68.4,19
 2026-12-17,industry,Computer Hardware,83.3,83.3,18
 2026-12-17,industry,Conglomerates,11.1,22.2,9
@@ -59458,7 +59458,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-17,theme,Energy - Renewable,51.6,32.3,62
 2026-12-17,theme,Energy - Traditional,19.6,14.3,56
 2026-12-17,theme,Environmental Sustainability,23.8,23.8,42
-2026-12-17,theme,FinTech,34.8,28.3,46
+2026-12-17,theme,FinTech,33.3,26.7,45
 2026-12-17,theme,Hardware,84.1,72.7,44
 2026-12-17,theme,Healthcare & Biotech,47.4,48.7,76
 2026-12-17,theme,Healthy Food & Nutrition,14.3,28.6,21
@@ -59488,11 +59488,11 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,industry,Auto Parts,44.0,24.0,25
 2026-12-18,industry,Banks - Diversified,26.3,0.0,19
 2026-12-18,industry,Banks - Regional,17.5,7.5,40
-2026-12-18,industry,Beverages - Non-Alcoholic,46.2,38.5,13
+2026-12-18,industry,Beverages - Non-Alcoholic,41.7,41.7,12
 2026-12-18,industry,Biotechnology,42.5,62.5,40
 2026-12-18,industry,Building Materials,8.3,33.3,12
 2026-12-18,industry,Building Products & Equipment,35.0,40.0,20
-2026-12-18,industry,Capital Markets,62.5,37.5,40
+2026-12-18,industry,Capital Markets,61.5,35.9,39
 2026-12-18,industry,Communication Equipment,94.7,89.5,19
 2026-12-18,industry,Computer Hardware,100.0,94.4,18
 2026-12-18,industry,Conglomerates,66.7,44.4,9
@@ -59510,7 +59510,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,industry,Financial Data & Stock Exchanges,18.2,36.4,11
 2026-12-18,industry,"Furnishings, Fixtures & Appliances",37.5,25.0,8
 2026-12-18,industry,Gold,6.5,16.1,31
-2026-12-18,industry,Health Information Services,76.9,61.5,13
+2026-12-18,industry,Health Information Services,75.0,58.3,12
 2026-12-18,industry,Healthcare Plans,63.6,45.5,11
 2026-12-18,industry,Household & Personal Products,15.4,7.7,13
 2026-12-18,industry,Industrial Distribution,37.5,31.2,16
@@ -59562,7 +59562,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,industry,Specialty Chemicals,27.8,16.7,36
 2026-12-18,industry,Specialty Industrial Machinery,70.0,52.5,40
 2026-12-18,industry,Specialty Retail,33.3,16.7,18
-2026-12-18,industry,Steel,50.0,40.0,10
+2026-12-18,industry,Steel,55.6,44.4,9
 2026-12-18,industry,Telecom Services,90.9,81.8,33
 2026-12-18,industry,Tools & Accessories,37.5,25.0,8
 2026-12-18,industry,Travel Services,41.7,75.0,12
@@ -59571,7 +59571,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,industry,Utilities - Regulated Gas,15.4,15.4,13
 2026-12-18,industry,Utilities - Renewable,80.0,80.0,10
 2026-12-18,theme,Aging Population & Longevity,43.3,43.3,30
-2026-12-18,theme,Agriculture & FoodTech,32.4,14.7,34
+2026-12-18,theme,Agriculture & FoodTech,33.3,15.2,33
 2026-12-18,theme,Artificial Intelligence,83.7,67.4,43
 2026-12-18,theme,Autonomous Systems,61.9,57.1,21
 2026-12-18,theme,Big Data,58.6,51.7,29
@@ -59591,7 +59591,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,theme,Energy - Renewable,67.7,45.2,62
 2026-12-18,theme,Energy - Traditional,58.9,39.3,56
 2026-12-18,theme,Environmental Sustainability,26.2,26.2,42
-2026-12-18,theme,FinTech,56.5,47.8,46
+2026-12-18,theme,FinTech,55.6,46.7,45
 2026-12-18,theme,Hardware,97.7,86.4,44
 2026-12-18,theme,Healthcare & Biotech,59.7,48.1,77
 2026-12-18,theme,Healthy Food & Nutrition,28.6,42.9,21
@@ -59610,3 +59610,136 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,theme,Transportation & Logistics,40.0,25.5,55
 2026-12-18,theme,Virtual & Augmented Reality,56.2,62.5,16
 2026-12-18,theme,Wearables,57.9,57.9,19
+2026-12-21,industry,Advertising Agencies,90.0,80.0,10
+2026-12-21,industry,Aerospace & Defense,97.5,92.5,40
+2026-12-21,industry,Airlines,61.5,46.2,13
+2026-12-21,industry,Apparel Manufacturing,16.7,16.7,12
+2026-12-21,industry,Apparel Retail,38.5,7.7,13
+2026-12-21,industry,Asset Management,62.5,25.0,40
+2026-12-21,industry,Auto & Truck Dealerships,92.3,92.3,13
+2026-12-21,industry,Auto Manufacturers,100.0,92.3,13
+2026-12-21,industry,Auto Parts,64.0,40.0,25
+2026-12-21,industry,Banks - Diversified,57.9,5.3,19
+2026-12-21,industry,Banks - Regional,45.0,15.0,40
+2026-12-21,industry,Beverages - Non-Alcoholic,38.5,23.1,13
+2026-12-21,industry,Biotechnology,35.0,52.5,40
+2026-12-21,industry,Building Materials,25.0,33.3,12
+2026-12-21,industry,Building Products & Equipment,30.0,35.0,20
+2026-12-21,industry,Capital Markets,66.7,35.9,39
+2026-12-21,industry,Communication Equipment,89.5,89.5,19
+2026-12-21,industry,Computer Hardware,100.0,88.9,18
+2026-12-21,industry,Conglomerates,77.8,66.7,9
+2026-12-21,industry,Credit Services,68.0,36.0,25
+2026-12-21,industry,Diagnostics & Research,86.2,82.8,29
+2026-12-21,industry,Discount Stores,22.2,22.2,9
+2026-12-21,industry,Drug Manufacturers - General,6.7,20.0,15
+2026-12-21,industry,Drug Manufacturers - Specialty & Generic,63.6,63.6,33
+2026-12-21,industry,Education & Training Services,84.6,61.5,13
+2026-12-21,industry,Electrical Equipment & Parts,88.2,76.5,17
+2026-12-21,industry,Electronic Components,95.8,87.5,24
+2026-12-21,industry,Engineering & Construction,85.7,75.0,28
+2026-12-21,industry,Entertainment,70.4,85.2,27
+2026-12-21,industry,Farm & Heavy Construction Machinery,70.0,50.0,10
+2026-12-21,industry,Financial Data & Stock Exchanges,36.4,45.5,11
+2026-12-21,industry,"Furnishings, Fixtures & Appliances",50.0,37.5,8
+2026-12-21,industry,Gold,12.9,16.1,31
+2026-12-21,industry,Health Information Services,92.3,76.9,13
+2026-12-21,industry,Healthcare Plans,90.9,63.6,11
+2026-12-21,industry,Household & Personal Products,0.0,7.7,13
+2026-12-21,industry,Industrial Distribution,50.0,31.2,16
+2026-12-21,industry,Information Technology Services,57.5,55.0,40
+2026-12-21,industry,Insurance - Diversified,77.8,33.3,9
+2026-12-21,industry,Insurance - Life,35.7,7.1,14
+2026-12-21,industry,Insurance - Property & Casualty,44.1,35.3,34
+2026-12-21,industry,Insurance - Specialty,66.7,11.1,9
+2026-12-21,industry,Insurance Brokers,35.7,42.9,14
+2026-12-21,industry,Integrated Freight & Logistics,54.5,36.4,11
+2026-12-21,industry,Internet Content & Information,69.2,73.1,26
+2026-12-21,industry,Internet Retail,55.6,55.6,18
+2026-12-21,industry,Leisure,27.3,18.2,11
+2026-12-21,industry,Lodging,0.0,12.5,8
+2026-12-21,industry,Marine Shipping,78.6,78.6,14
+2026-12-21,industry,Medical Care Facilities,71.0,71.0,31
+2026-12-21,industry,Medical Devices,77.5,72.5,40
+2026-12-21,industry,Medical Instruments & Supplies,62.1,48.3,29
+2026-12-21,industry,Metal Fabrication,100.0,87.5,8
+2026-12-21,industry,Oil & Gas Drilling,100.0,100.0,8
+2026-12-21,industry,Oil & Gas E&P,43.2,10.8,37
+2026-12-21,industry,Oil & Gas Equipment & Services,84.6,65.4,26
+2026-12-21,industry,Oil & Gas Integrated,81.2,31.2,16
+2026-12-21,industry,Oil & Gas Midstream,95.0,90.0,40
+2026-12-21,industry,Oil & Gas Refining & Marketing,76.9,53.8,13
+2026-12-21,industry,Other Industrial Metals & Mining,58.3,41.7,12
+2026-12-21,industry,Packaged Foods,32.0,28.0,25
+2026-12-21,industry,Packaging & Containers,18.8,13.3,15
+2026-12-21,industry,REIT - Healthcare Facilities,85.7,92.9,14
+2026-12-21,industry,REIT - Hotel & Motel,0.0,0.0,9
+2026-12-21,industry,REIT - Industrial,46.2,30.8,13
+2026-12-21,industry,REIT - Mortgage,100.0,100.0,9
+2026-12-21,industry,REIT - Office,55.6,44.4,9
+2026-12-21,industry,REIT - Residential,71.4,57.1,14
+2026-12-21,industry,REIT - Retail,27.3,27.3,22
+2026-12-21,industry,REIT - Specialty,66.7,53.3,15
+2026-12-21,industry,Real Estate Services,75.0,66.7,12
+2026-12-21,industry,Rental & Leasing Services,68.8,56.2,16
+2026-12-21,industry,Residential Construction,0.0,0.0,12
+2026-12-21,industry,Resorts & Casinos,33.3,41.7,12
+2026-12-21,industry,Restaurants,39.1,47.8,23
+2026-12-21,industry,Scientific & Technical Instruments,93.3,73.3,15
+2026-12-21,industry,Security & Protection Services,66.7,77.8,9
+2026-12-21,industry,Semiconductor Equipment & Materials,96.0,60.0,25
+2026-12-21,industry,Semiconductors,100.0,90.0,40
+2026-12-21,industry,Software - Application,40.0,32.5,40
+2026-12-21,industry,Software - Infrastructure,92.5,77.5,40
+2026-12-21,industry,Specialty Business Services,60.0,55.0,20
+2026-12-21,industry,Specialty Chemicals,50.0,27.8,36
+2026-12-21,industry,Specialty Industrial Machinery,85.0,62.5,40
+2026-12-21,industry,Specialty Retail,16.7,11.1,18
+2026-12-21,industry,Steel,80.0,60.0,10
+2026-12-21,industry,Telecom Services,84.8,84.8,33
+2026-12-21,industry,Tools & Accessories,62.5,50.0,8
+2026-12-21,industry,Travel Services,50.0,50.0,12
+2026-12-21,industry,Trucking,77.8,33.3,9
+2026-12-21,industry,Utilities - Regulated Electric,30.6,16.7,36
+2026-12-21,industry,Utilities - Regulated Gas,30.8,23.1,13
+2026-12-21,industry,Utilities - Renewable,100.0,90.0,10
+2026-12-21,theme,Aging Population & Longevity,43.3,46.7,30
+2026-12-21,theme,Agriculture & FoodTech,35.3,26.5,34
+2026-12-21,theme,Artificial Intelligence,86.0,65.1,43
+2026-12-21,theme,Autonomous Systems,85.7,61.9,21
+2026-12-21,theme,Big Data,62.1,51.7,29
+2026-12-21,theme,Biometrics,66.7,60.0,15
+2026-12-21,theme,Cloud Computing,78.6,66.7,42
+2026-12-21,theme,Commodities - Agriculture,61.5,46.2,26
+2026-12-21,theme,Commodities - Energy,75.0,37.5,40
+2026-12-21,theme,Commodities - Metals,55.6,31.5,54
+2026-12-21,theme,Consumer Goods,50.0,41.3,46
+2026-12-21,theme,Crypto & Blockchain,71.4,33.3,21
+2026-12-21,theme,Cybersecurity,93.8,93.8,16
+2026-12-21,theme,Defense & Aerospace,91.2,85.3,34
+2026-12-21,theme,Digital Entertainment,71.0,77.4,31
+2026-12-21,theme,E-commerce,50.0,42.1,38
+2026-12-21,theme,Education Technology,71.4,52.4,21
+2026-12-21,theme,Electric Vehicles,88.1,54.8,42
+2026-12-21,theme,Energy - Renewable,83.9,50.0,62
+2026-12-21,theme,Energy - Traditional,87.5,44.6,56
+2026-12-21,theme,Environmental Sustainability,42.9,31.0,42
+2026-12-21,theme,FinTech,57.8,53.3,45
+2026-12-21,theme,Hardware,100.0,86.4,44
+2026-12-21,theme,Healthcare & Biotech,61.0,51.9,77
+2026-12-21,theme,Healthy Food & Nutrition,42.9,42.9,21
+2026-12-21,theme,Industrial Automation,93.8,75.0,32
+2026-12-21,theme,Internet of Things,94.7,94.7,19
+2026-12-21,theme,Nanotechnology,66.7,53.8,39
+2026-12-21,theme,Quantum Computing,93.3,86.7,15
+2026-12-21,theme,Real Estate & REITs,50.0,43.3,60
+2026-12-21,theme,Robotics,79.2,70.8,24
+2026-12-21,theme,Semiconductors,100.0,85.0,40
+2026-12-21,theme,Smart Home,78.3,65.2,23
+2026-12-21,theme,Social Media,84.6,84.6,13
+2026-12-21,theme,Software,41.2,37.3,51
+2026-12-21,theme,Space Tech,95.7,78.3,23
+2026-12-21,theme,Telecommunications,84.6,80.8,26
+2026-12-21,theme,Transportation & Logistics,67.3,38.2,55
+2026-12-21,theme,Virtual & Augmented Reality,87.5,87.5,16
+2026-12-21,theme,Wearables,78.9,73.7,19
