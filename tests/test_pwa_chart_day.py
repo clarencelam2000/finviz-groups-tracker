@@ -265,6 +265,10 @@ def test_1d_draws_the_daily_levels_and_its_switches_work():
         for want in ("Daily:", "21EMA", "50MA"):
             assert want in text, text
         assert _loc(page, ".pc-ov-gaps").count() == 0                 # switches are folded away
+        # No RSI / MACD on 1D, whatever the daily chart has on; the candles get the room.
+        page.evaluate("__chartOverlay('pc-setup','rsi')")
+        assert _loc(page, ".pc-rsi").count() == 0 and _loc(page, ".pc-ov-rsi").count() == 0
+        assert _loc(page, ".pc-svg").bounding_box()["height"] == 290
         page.evaluate("__chartOverlay('pc-setup','open')")
         assert _loc(page, ".pc-ov-gaps").count() == 1 and _loc(page, ".pc-ov-pivots").count() == 1
         assert "NaN" not in text and "undefined" not in text

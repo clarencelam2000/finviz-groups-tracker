@@ -1254,11 +1254,11 @@ class TestPWACardDeeplink:
 
 @pytest.mark.functional
 class TestPWALookupChart:
-    """Ticker lookup's lazy-loaded TradingView chart toggle.
+    """Ticker lookup's Quick chart / TradingView switch.
 
     Covers part of Gap 6 (see the TODO(PWA-TEST-GAP) block at top of file): intercepts the
     Worker /lookup endpoint and drives a ticker search, then verifies the
-    chart panel is absent until the user opens it (no iframe on every
+    TradingView iframe is absent until the user picks it (no iframe on every
     lookup) and correctly targets the looked-up symbol once opened.
     """
 
@@ -1296,40 +1296,21 @@ class TestPWALookupChart:
             server.terminate()
             server.wait()
 
-    def test_chart_hidden_until_toggled_open(self):
-        """No iframe renders on a fresh ticker lookup; the toggle button is present."""
+    def test_quick_chart_by_default_and_tradingview_on_a_tap(self):
+        """No iframe on a plain lookup; the TradingView pill loads one for the looked-up symbol."""
         def check(page):
+            page.route("**/bars*", lambda r: r.fulfill(status=502, body='{"error":"upstream"}',
+                                                       content_type="application/json"))
             page.locator("[data-tab='lookup']").click()
             page.fill("#ticker-input", "AAPL")
             page.locator("#ticker-submit").click()
-            page.wait_for_selector(".lookup-chart-toggle", state="attached")
-            page.wait_for_timeout(200)  # negative check: iframe must NOT appear after the toggle rendered
-            assert page.locator("#lookup-result iframe").count() == 0, \
-                "Chart iframe must not load until the user opens the panel"
-            toggle = page.locator(".lookup-chart-toggle")
-            assert toggle.count() == 1
-            assert "Show chart" in toggle.inner_text()
-        self._run(check)
-
-    def test_toggle_opens_chart_with_symbol_and_closes(self):
-        """Clicking the toggle lazily inserts an iframe scoped to the looked-up symbol."""
-        def check(page):
-            page.locator("[data-tab='lookup']").click()
-            page.fill("#ticker-input", "AAPL")
-            page.locator("#ticker-submit").click()
-            page.wait_for_selector(".lookup-chart-toggle", state="attached")
-
-            page.locator(".lookup-chart-toggle").click()
-            page.wait_for_selector("#lookup-result iframe", state="attached")
-            iframe = page.locator("#lookup-result iframe")
-            assert iframe.count() == 1
-            src = iframe.get_attribute("src")
-            assert src.startswith("https://s.tradingview.com/embed-widget/advanced-chart/")
-            assert "AAPL" in src
-            assert "Hide chart" in page.locator(".lookup-chart-toggle").inner_text()
-
-            page.locator(".lookup-chart-toggle").click()
-            page.wait_for_selector("#lookup-result iframe", state="detached")
+            page.wait_for_selector("#lookup-setup .cc-src", state="attached")
             assert page.locator("#lookup-result iframe").count() == 0
-            assert "Show chart" in page.locator(".lookup-chart-toggle").inner_text()
+            assert page.locator(".lookup-chart-toggle").count() == 0
+            page.locator("#lookup-setup .cc-src[data-src='tv']").click()
+            page.wait_for_selector("#lookup-setup iframe", state="attached")
+            src = page.locator("#lookup-setup iframe").get_attribute("src")
+            assert src.startswith("https://s.tradingview.com/embed-widget/advanced-chart/") and "AAPL" in src
+            page.locator("#lookup-setup .cc-src[data-src='quick']").click()
+            page.wait_for_selector("#lookup-setup iframe", state="detached")
         self._run(check)

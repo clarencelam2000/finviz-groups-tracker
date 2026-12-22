@@ -120,7 +120,8 @@ class TestLookupSetupAndInside:
 
     def test_bars_failure_shows_retry_not_an_error_page(self):
         def check(page, calls):
-            _search(page, "AVGO", "Price history didn")
+            _search(page, "AVGO", "Chart didn")
+            assert page.locator("#lookup-setup .cc-src").count() == 2          # TradingView stays one tap away
             assert page.locator("#lookup-setup button", has_text="Retry").count() == 1
             assert "SIGNAL:" in page.locator("#lookup-result").inner_text()
         _run(check, _lookup_any, bars_ok=False)
