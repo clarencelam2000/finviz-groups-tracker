@@ -1,9 +1,9 @@
 {
-  "current": "2026.12.21.5",
+  "current": "2026.12.22",
   "releases": [
     {
-      "version": "2026.12.21.5",
-      "date": "2026-12-21",
+      "version": "2026.12.22",
+      "date": "2026-12-22",
       "title": "Market breadth on Today; RSI and MACD on charts",
       "tag": "feature",
       "tab": "today",
@@ -12,7 +12,7 @@
         "Today: each index's last close under 20% above the 50-day, the last thrust, and a one-year chart",
         "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day",
         "Lab: fixed the tab erroring on the Market breadth study's notes",
-        "Lookup charts: RSI and MACD panels, a 9EMA, and a 1M range; every switchable legend item is now an outlined chip, struck through when off",
+        "Charts: a 1M range scaled to the candles, RSI and MACD panels, a 9EMA; what you can switch is an outlined chip, struck through when off",
         "Lookup: tap a day for its ATR distance from the 50MA; a yellow dot marks closes 7+ ATR above it (live bar too)"
       ]
     },

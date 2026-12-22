@@ -43,7 +43,7 @@
        outrank Tailwind's one-class utilities (block, py-0.5), so these win whatever the order.
        .tap is the opt-in class for one-off buttons and pill links. */
     button.why-link, button.ai-brief-label, button.market-strip-open, button.chart-flip-btn,
-    button.pc-range, button.tape-cell-clear, .tap { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; column-gap: 0.25em; }
+    button.pc-range, button.pc-ov, button.tape-cell-clear, .tap { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; column-gap: 0.25em; }
     /* A fixed min-width replaces a flex item's auto minimum, so without this a row of these
        (Morning's bucket jump links) shrinks them until the labels overlap. */
     .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
@@ -10154,6 +10154,13 @@
     // MAs are computed on the whole year, so a 3M view still has its 50MA from the first bar;
     // the 200MA starts ~200 sessions in (a 1-year pull can't draw it further back).
     const PRICE_CHART_RANGES = [{ key: '1M', n: 21 }, { key: '3M', n: 63 }, { key: '6M', n: 126 }, { key: '1Y', n: 252 }];
+    // PC-CLOSE (2026-12-22): on ranges of up to PC_CLOSE_SESSIONS the price scale follows the
+    // candles: a moving average widens it only where it is within PC_CLOSE_MA_SLACK of the
+    // candles' own high-low range (0.25 = a quarter of it), so a far 200MA can't squash a 1M view.
+    // An average fully off the scale shows ↑ / ↓ and its price in the legend. Longer ranges
+    // always fit every average. 0 = candles only.
+    const PC_CLOSE_SESSIONS = 21;
+    const PC_CLOSE_MA_SLACK = 0.25;
     const PRICE_CHART_DEFAULT = '6M';
     const PRICE_CHART_RANGE_KEY = 'fvt_price_chart_range_v1';
     const _priceCharts = {};   // chartId → bars (for range re-draw and scrub)
@@ -10809,7 +10816,10 @@
         m.ema9.push(ema9[i]); m.ext50.push(ext50[i]); m.rsi.push(rsi[i]);
         m.macd.push(md.macd[i]); m.macdSig.push(md.signal[i]); m.macdHist.push(md.hist[i]);
       }
-      const ys = [...m.h, ...m.l, ...m.ema21, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
+      const mas = [...m.ema21, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
+      const bLo = Math.min(...m.l), bHi = Math.max(...m.h);
+      const slack = n <= PC_CLOSE_SESSIONS ? (bHi - bLo) * PC_CLOSE_MA_SLACK : Infinity;
+      const ys = [bLo, bHi, ...mas.filter(x => x >= bLo - slack && x <= bHi + slack)];
       m.lo = Math.min(...ys); m.hi = Math.max(...ys);
       m.vmax = Math.max(1, ...m.v);
       m.n = m.c.length;
@@ -11038,11 +11048,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${has(m.ema21) ? '<span class="text-sky-400/90">— 21EMA</span>' : ''}${has(m.sma50) ? '<span class="text-amber-400/90">— 50MA</span>' : ''}${has(m.sma200) ? '<span class="text-violet-400/90">— 200MA</span>' : ''}${has(m.ema9) ? `${ovToggle(chartId, 'ema9', ovp.ema9, 'text-pink-400', `— 9EMA`)}` : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
-            ${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', `━ RMVP`)}${guideInfoBtn('rmvp')}
-            ${ovToggle(chartId, 'tags', ovp.tags, 'text-sky-300', `▴ MA tags`)}${guideInfoBtn('ma_tag')}
-            ${ovToggle(chartId, 'gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps`)}${guideInfoBtn('gap_zones')}
-            ${ovToggle(chartId, 'ext', ovp.ext, 'text-yellow-300', `● ${EXT50_DOT_ATR}+ ATR`)}${guideInfoBtn('ext50_dot')}
+            ${has(m.ema21) ? `<span class="text-sky-400/90">— 21EMA${pcOffScale(m.ema21, lo, hi)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— 50MA${pcOffScale(m.sma50, lo, hi)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— 200MA${pcOffScale(m.sma200, lo, hi)}</span>` : ''}${has(m.ema9) ? ovToggle(chartId, 'ema9', ovp.ema9, 'text-pink-400', '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
+            ${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', `━ RMVP`, 'rmvp')}
+            ${ovToggle(chartId, 'tags', ovp.tags, 'text-sky-300', `▴ MA tags`, 'ma_tag')}
+            ${ovToggle(chartId, 'gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps`, 'gap_zones')}
+            ${ovToggle(chartId, 'ext', ovp.ext, 'text-yellow-300', `● ${EXT50_DOT_ATR}+ ATR`, 'ext50_dot')}
             ${ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`)}
             ${ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
@@ -11050,10 +11060,20 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
         </div>`;
     }
 
+    // pure: legend note for a line fully outside the drawn price range: ' ↑ 146' / ' ↓ 97.20'
+    // (its latest value), or '' when any of it is in view.
+    function pcOffScale(arr, lo, hi) {
+      const v = arr.filter(x => x !== null && x !== undefined);
+      if (!v.length) return '';
+      const last = v[v.length - 1], txt = last >= 100 ? last.toFixed(0) : last.toFixed(2);
+      return v.every(x => x > hi) ? ` ↑ ${txt}` : v.every(x => x < lo) ? ` ↓ ${txt}` : '';
+    }
     // CHART-TOGGLES (2026-12-21): every switchable legend item is a small outlined chip; off =
-    // dim + struck through, same for overlays and the RSI / MACD panels. Plain text = always drawn.
-    function ovToggle(chartId, key, on, onCls, label) {
-      return `<button type="button" class="pc-ov pc-ov-${key} rounded border px-1 leading-4 ${on ? onCls + ' border-slate-500 bg-slate-800/70' : 'text-slate-600 line-through border-slate-700/70'}" aria-pressed="${on}" title="${on ? 'Tap to hide' : 'Tap to show'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'${key}')">${label}</button>`;
+    // struck through on a dim border, same for overlays and the RSI / MACD panels. Plain text = always drawn.
+    function ovToggle(chartId, key, on, onCls, label, guideId) {
+      const btn = `<button type="button" class="pc-ov pc-ov-${key} rounded border px-1 ${on ? onCls + ' border-slate-500 bg-slate-800/70' : 'text-slate-400 line-through border-slate-700'}" aria-pressed="${on}" title="${on ? 'Tap to hide' : 'Tap to show'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'${key}')">${label}</button>`;
+      // The ⓘ stays on its chip's line, so it can't wrap next to a neighbour.
+      return guideId ? `<span class="inline-flex items-center whitespace-nowrap">${btn}${guideInfoBtn(guideId)}</span>` : btn;
     }
     // CHART-IND: RSI / MACD panels under the chart, opened from the legend (saved per device).
     // IND_PANEL_PX — each panel's height in px (viewBox = px so guides stay crisp).
