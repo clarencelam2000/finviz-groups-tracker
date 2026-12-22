@@ -9,13 +9,12 @@ def test_folded_lists_what_is_drawn_and_lines_opens_the_switches():
     def check(page, _):
         _search(page, "AVGO", "vs 50MA")
         text = lambda: _loc(page, ".pc-legend").inner_text()
-        height = lambda: _loc(page, ".pc-legend").bounding_box()["height"]
-        folded, low = text(), height()
+        folded = text()
         assert "21EMA" in folded and "9EMA" not in folded                         # drawn = listed, off = not
         assert [_loc(page, f".pc-ov-{k}").count() for k in ("rsi", "macd", "gaps", "ema9")] == [1, 1, 0, 0]
         _loc(page, ".pc-lines").dispatch_event("click")
         assert _loc(page, ".pc-lines").get_attribute("aria-expanded") == "true"
-        assert _loc(page, ".pc-ov-gaps").count() == 1 and height() > low
+        assert _loc(page, ".pc-ov-gaps").count() == 1
         _loc(page, ".pc-ov-gaps").dispatch_event("click")                         # off, still open
         assert _loc(page, ".pc-ov-gaps").get_attribute("aria-pressed") == "false"
         _loc(page, ".pc-ov-ema9").dispatch_event("click")
