@@ -11326,7 +11326,7 @@
       // CHART-WATCH-MARK: the day a name on your watchlist was added (not on 1D, which is one day; on 5D that day's last bar).
       const wEntry = opts.symbol ? quickWatchEntry(opts.symbol) : null, wAt = pcWatchAtFor(m, opts.symbol);
       m.watchAt = ovp.watch ? wAt : -1;
-      const earn = pcEarningsFor(opts.symbol, _priceCharts[chartId] || bars);
+      const earn = pcEarningsFor(opts.symbol, _priceCharts[chartId] || bars, bars);
       m.earnAt = ovp.earn ? pcEarnAt(m, earn) : -1;
       let farLv = [], dayPiv = [];
       const dayFit = [];   // daily averages and RMVP levels near enough to widen the 1D scale
@@ -11496,7 +11496,7 @@
           </div>
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
+            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
             ${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
               + (htf ? tog('pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp', !dayPiv.length)
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
@@ -11562,20 +11562,22 @@
     // pure: daily bars + { day, session ('a' after the close, 'b' before the open, null) } →
     // { day, session, react: the session that traded on it (null = not yet in the bars), move: its %
     // vs the close before, since: % from its close to the last one (null on that last bar), next },
-    // null when the report is older than the bars. next = the date is after the last bar.
-    function pcEarnings(daily, e) {
+    // null when the report is older than the bars. next = not out yet by `now` (etClock): before the
+    // open on its day for 'b', before the close otherwise.
+    function pcEarnings(daily, e, now) {
       const d = daily.d || [], c = daily.c || [], n = d.length;
       if (!e || !n) return null;
-      if (e.day > d[n - 1]) return { ...e, react: null, next: true };
       const k = d.findIndex(x => (e.session === 'a' ? x > e.day : x >= e.day));
       if (k === 0) return null;
-      if (k < 0) return { ...e, react: null, next: false };
+      if (k < 0) return { ...e, react: null, next: e.day > now.date || (e.day === now.date && now.mins < (e.session === 'b' ? 570 : 960)) };
       return { ...e, react: d[k], move: (c[k] / c[k - 1] - 1) * 100, since: k < n - 1 ? (c[n - 1] / c[k] - 1) * 100 : null, next: false };
     }
     const PC_EARN_WHEN = { a: ' after the close', b: ' before the open' };
-    function pcEarningsFor(symbol, daily) {
+    // `drawn` = the bars on the chart: on 1D / 5D they hold today before the daily bars do.
+    function pcEarningsFor(symbol, daily, drawn) {
       if (!symbol) return null;
-      const rows = state.picksData || _pcEarnRows;
+      if (drawn.tf === '5' || drawn.tf === '15') daily = dailyWithToday(daily, drawn.tf === '15' ? { ...drawn, npre: drawn.s0 } : drawn);
+      const rows = (state.picksData && state.picksData.length ? state.picksData : null) || _pcEarnRows;   // [] = a failed load
       if (!rows) {
         // The picks list alone: loadPicks() also waits for 14 MB of industry history a chart doesn't need.
         if (Date.now() - _pcEarnAsked > PC_EARN_RETRY_MS) {
@@ -11584,10 +11586,10 @@
         }
         return null;
       }
-      const row = rows.find(x => (x.Ticker || x.ticker) === symbol), i = row && parseEarningsInfo(row['Earnings']);
+      const row = rows.find(x => (x.Ticker || x.ticker) === symbol.replace(/\./g, '-')), i = row && parseEarningsInfo(row['Earnings']);
       if (!i) return null;
       const p2 = x => String(x).padStart(2, '0');
-      return pcEarnings(daily, { day: `${i.date.getFullYear()}-${p2(i.date.getMonth() + 1)}-${p2(i.date.getDate())}`, session: i.session });
+      return pcEarnings(daily, { day: `${i.date.getFullYear()}-${p2(i.date.getMonth() + 1)}-${p2(i.date.getDate())}`, session: i.session }, etClock());
     }
     // PC_EARN_RETRY_MS — a failed or stuck load of the list is asked for again at the next redraw after this long.
     const PC_EARN_RETRY_MS = 30 * 1000;
@@ -11668,7 +11670,7 @@
     function pcModel(chartId) {
       const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
       const m = dr ? priceChartView(dr.bars, dr.n, o.symbol) : null;
-      if (m) { m.story = m.m5 ? null : o.story || null; const p = chartOverlayPrefs(); m.watchAt = p.watch ? pcWatchAtFor(m, o.symbol) : -1; m.earnAt = p.earn ? pcEarnAt(m, pcEarningsFor(o.symbol, _priceCharts[chartId])) : -1; }
+      if (m) { m.story = m.m5 ? null : o.story || null; const p = chartOverlayPrefs(); m.watchAt = p.watch ? pcWatchAtFor(m, o.symbol) : -1; m.earnAt = p.earn ? pcEarnAt(m, pcEarningsFor(o.symbol, _priceCharts[chartId], dr.bars)) : -1; }
       return m;
     }
     // The day the chart should show when no finger or mouse is on it: the one last picked, if it is

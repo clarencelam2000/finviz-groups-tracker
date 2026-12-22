@@ -310,6 +310,22 @@ def test_a_new_listings_average_starts_the_same_day_as_on_daily(monkeypatch):
     assert x["ema21"][:2] == [None, None] and x["ema21"][-1] == pytest.approx(now)
 
 
+def test_1d_reads_last_nights_report_before_the_daily_bars_have_today():
+    def check(page, _):
+        prev = _bars()["c"][-1]
+        page.clock.install(time=dt.datetime(2026, 12, 22, 18))
+        page.route("**/picks_latest.csv", lambda r: r.fulfill(body="date,list_category,ticker,Ticker,Earnings\n2026-12-21,leaders,AVGO,AVGO,Dec 21/a\n", content_type="text/plain"))
+        page.reload(wait_until="domcontentloaded")
+        page.locator("[data-tab='lookup']").click()
+        _serve(page, {"AVGO": _reply(prev=prev), "SPY": _reply("SPY")}, [])
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_function("document.querySelector('#pc-setup .pc-legend').innerText.includes('12/21 after the close: no session since')")
+        _loc(page, ".pc-day").dispatch_event("click")
+        page.wait_for_selector("#pc-setup .pc-earn-mark", state="attached")
+        assert f"E 12/21 after the close: {(1 + 0.1 * 13 + 1e-9) / prev * 100:+.1f}% next session" in _loc(page, ".pc-legend").inner_text()
+    _run(check, _lookup_any)
+
+
 # ── 5D (CHART-5D) ─────────────────────────────────────────────────────────────
 def _five_reply(daily, sym="AVGO", days=5, per=6, session="regular"):
     """The last days - 1 daily sessions plus 12/22 in 15-minute bars. A settled session's last bar

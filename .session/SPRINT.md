@@ -1016,6 +1016,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#653) **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
   - **CHART-GROUP-GHOST**: faint line of the stock's industry (radar idx) behind the candles.
   - **CHART-REPLAY**: hide the future and step forward bar by bar.
+  - **EARN-YEAR-WORKER**: `worker-positions/src/advance.js` `parseEarningsToDays` still dates a December report read in January to next December (the app's `parseEarningsInfo` was fixed in #664). No visible effect: `EARNINGS_WARN_SESSIONS` ignores both values.
   - 🟡 In review 2026-12-22 **CHART-EARNINGS**: E on the first session after the last report, its % and the % since, or the next date (Finviz date, names in Picks).
   - **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
   - **CHART-SHARE**: save the chart as an image; auto-kept with a logged trade.

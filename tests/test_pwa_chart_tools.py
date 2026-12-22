@@ -134,11 +134,15 @@ def test_watch_mark_sits_on_the_day_added_or_the_session_before():
 
 def test_earnings_mark_the_session_that_traded_on_the_report():
     daily = {"d": ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21"], "c": [100, 110, 121, 133.1]}
-    say = lambda day, s, **k: _js("((b, e) => { const x = pcEarnings(b, e); return x && [x.react, pcEarnText(x, true)]; })", {**daily, **k}, {"day": day, "session": s})
+    say = lambda day, s, now=("2026-12-21", 1000): _js("((b, e, n) => { const x = pcEarnings(b, e, { date: n[0], mins: n[1] }); return x && [x.react, pcEarnText(x, true)]; })", daily, {"day": day, "session": s}, now)
     assert say("2026-12-17", "a") == ["2026-12-18", "E 12/17 after the close: +10.0% next session, +10.0% since"]
     assert say("2026-12-17", "b") == ["2026-12-17", "E 12/17 before the open: +10.0% that session, +21.0% since"]
     assert say("2026-12-19", None) == ["2026-12-21", "E 12/19: +10.0% that session so far"]
     assert say("2026-12-21", "a") == [None, "E 12/21 after the close: no session since"]
+    assert say("2026-12-21", "a", ("2026-12-21", 900)) == [None, "E next: 12/21 after the close"]          # due tonight
+    assert say("2026-12-22", "b", ("2026-12-22", 500)) == [None, "E next: 12/22 before the open"]
+    assert say("2026-12-22", "b", ("2026-12-22", 600)) == [None, "E 12/22 before the open: no session since"]
+    assert say("2026-12-20", "a", ("2026-12-21", 500))[0] == "2026-12-21"
     assert say("2027-01-07", "b") == [None, "E next: 1/7 before the open"]
     assert say("2026-11-01", "a") is None                                                 # older than the bars
     e = {"react": "2026-12-17"}
@@ -385,6 +389,8 @@ def test_the_earnings_mark_shows_without_opening_picks_and_switches_off():
         for _i in range(5):
             loc(".pc-nudge").nth(0).dispatch_event("click")
         assert "E first session after earnings" in loc(".pc-read").inner_text()
+        page.evaluate("__chartOverlay('pc-setup','open')")            # the switch is short, so it can't push the page wide
+        assert "E Earnings" in loc(".pc-legend").inner_text()
         page.evaluate("__chartOverlay('pc-setup','earn')")
         assert loc(".pc-earn-mark").count() == 0 and "earnings" not in loc(".pc-read").inner_text()
     _run(check, _lookup_any)
