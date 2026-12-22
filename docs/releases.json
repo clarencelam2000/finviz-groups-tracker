@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.22.6",
+  "current": "2026.12.22.7",
   "releases": [
     {
-      "version": "2026.12.22.6",
+      "version": "2026.12.22.7",
       "date": "2026-12-22",
       "title": "Charts: today in 5 minutes, weekly, full screen, tools",
       "tag": "feature",
@@ -31,7 +31,7 @@
         }
       ],
       "notes": [
-        "Charts: 1D draws today in 5-minute candles: pre-market, VWAP, the first 30 minutes, prior day's high and low, vs SPY; updates by itself",
+        "Charts: 1D draws today in 5-minute candles with your daily levels on it: averages, MA tags, gaps, RMVP; plus VWAP, first 30 minutes, vs SPY",
         "Charts: W turns every chart to weekly candles, with 10 and 40-week averages and 1, 2 or 5 years back; tap it again for daily",
         "Charts: ⛶ opens any chart full screen with the same tools, wider with the phone sideways; ⓘ in the flipper now shows the Guide",
         "Charts: Measure from any day, then slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD; names a divergence and flags a swing too new to confirm",

@@ -30,7 +30,7 @@ NEXT_DAY = 1798027200000          # any time after the 12/21 close
 
 
 def _day(monkeypatch, j, daily, at=NEXT_DAY):
-    monkeypatch.setattr(node, "FUNCS", [*dict.fromkeys(node.FUNCS + ["dayChartBars", "priorDaySettled", "etClock"])])
+    monkeypatch.setattr(node, "FUNCS", [*dict.fromkeys(node.FUNCS + ["dayChartBars", "priorDaySettled", "dailySettled", "etClock"])])
     monkeypatch.setattr(node, "CONSTS", [*dict.fromkeys(node.CONSTS + ["PC_OR_MINUTES", "DAILY_SETTLED_MINS", "NYSE_HOLIDAYS"])])
     return node._js("dayChartBars", j, daily, at)
 
@@ -83,7 +83,7 @@ def test_1d_reads_the_day_measures_minutes_and_gives_daily_picks_back():
         last = prev + 1 + 0.1 * 13
         assert "12/22 10:25" in read and f"{(last / prev - 1) * 100:+.2f}% vs prior close" in read
         assert f"{(last / prev - 1.002) * 100:+.1f} pts" in read and "VWAP" in read
-        assert "First 30 min" in text and "Pre-market" in text and "RMVP" not in text and "NaN" not in text
+        assert "First 30 min" in text and "Daily:" not in text and "NaN" not in text
         assert _loc(page, ".pc-rs").count() == 0
         for _i in range(9):
             _loc(page, ".pc-nudge").nth(0).dispatch_event("click")
@@ -181,3 +181,123 @@ def test_tapping_1d_again_retries_a_failed_load():
         _loc(page, ".pc-day").dispatch_event("click")
         page.wait_for_selector("#pc-setup .pc-svg[aria-label='5-minute price chart']", state="attached")
     _run(check, _lookup_any)
+
+
+# ── CHART-1D-DAILY: daily levels on the 1D chart ─────────────────────────────────────────────
+HTF = ["dayHtf", "dailySettled", "etClock", "gapEventsByBar", "dailyWithToday", "gapZones", "maTagEvents", "rmvpLevels"]
+
+
+def _long_daily(n=230):
+    """Daily bars to 12/21 with a slow climb, a gap up at bar 200 (never closed) and a last close of 100."""
+    c = [round(60 + 0.1 * i + (15 if i >= 200 else 0) + (i % 3) * 0.2, 4) for i in range(n)]
+    c = [round(x * 100 / c[-1], 4) for x in c]
+    day, d = dt.date(2026, 12, 21), []
+    while len(d) < n:
+        if day.weekday() < 5:
+            d.append(day.isoformat())
+        day -= dt.timedelta(days=1)
+    return {"d": d[::-1], "o": c, "h": [x + 0.8 for x in c], "l": [x - 0.8 for x in c], "c": c, "v": [1] * n}
+
+
+def _htf(monkeypatch, reply, daily, at=NEXT_DAY):
+    monkeypatch.setattr(node, "FUNCS", [*dict.fromkeys(node.FUNCS + HTF)])
+    monkeypatch.setattr(node, "CONSTS", [*dict.fromkeys(node.CONSTS + CONSTS_HTF)])
+    b = {**reply["bars"], "day": reply["day"], "npre": reply["npre"], "session": reply["session"]}
+    return b, node._js("dayHtf", b, daily, at)
+
+
+CONSTS_HTF = ["DAILY_SETTLED_MINS", "RMVP", "MA_TAG_BAND_ATR", "MA_TAG_STOP_ATR", "GAP_LOOKBACK_SESSIONS", "GAP_MIN_ATR"]
+
+
+def test_daily_averages_on_1d_equal_the_daily_charts(monkeypatch):
+    daily = _long_daily()
+    b, x = _htf(monkeypatch, _reply(), daily)
+    full = node._js("dailyWithToday", daily, b)
+    was, now = node._js("priceChartModel", daily, 63), node._js("priceChartModel", full, 63)
+    for k in ("ema9", "ema21", "sma50", "sma200"):
+        assert x[k][:2] == [pytest.approx(was[k][-1])] * 2, k          # before the open: yesterday's
+        assert x[k][-1] == pytest.approx(now[k][-1]), k                # now: what the daily chart shows
+        assert len(x[k]) == len(b["c"])
+    # Today's daily bar already being there changes nothing.
+    assert _htf(monkeypatch, _reply(), full)[1] == x
+
+
+def test_before_the_open_nothing_of_today_is_drawn(monkeypatch):
+    _b, x = _htf(monkeypatch, _reply(npre=14, session="pre"), _long_daily())
+    assert x["today"] is None and x["tags"] == [] and len(set(x["ema21"])) == 1
+    assert [g["dir"] for g in x["gaps"] if g["active"]] == ["up"]
+
+
+def test_todays_tag_uses_the_daily_rule_and_sits_on_the_low(monkeypatch):
+    daily = _long_daily()
+    ema = node._js("priceChartModel", daily, 63)["ema21"][-1]
+    r = _reply()
+    r["bars"]["l"][6] = ema - 0.3                                     # undercut, price now back over it
+    b, x = _htf(monkeypatch, r, daily)
+    tags = [t for t in x["tags"] if t["ma"] == "ema21"]
+    assert tags and tags[0]["under"] and tags[0]["soFar"] and x["lowAt"] == 6
+    r["session"] = "post"
+    assert _htf(monkeypatch, r, daily)[1]["tags"][0]["soFar"] is False
+
+
+def test_an_average_missing_on_daily_is_missing_on_1d(monkeypatch):
+    _b, x = _htf(monkeypatch, _reply(), _long_daily(120))
+    assert set(x["sma200"]) == {None} and x["sma50"][-1] > 0
+
+
+def test_1d_draws_the_daily_levels_and_its_switches_work():
+    daily = _bars()
+    last = daily["c"][-1]
+
+    def check(page, _):
+        r = _reply(prev=last)
+        prior = dt.date.fromisoformat(daily["d"][-1])
+        nxt = prior + dt.timedelta(days=1)
+        while nxt.weekday() > 4:
+            nxt += dt.timedelta(days=1)
+        r["day"] = nxt.isoformat()
+        r["bars"]["d"] = [f"{r['day']} {x[11:]}" for x in r["bars"]["d"]]
+        _serve(page, {"AVGO": r, "SPY": r}, [])
+        _search(page, "AVGO", "vs 50MA")
+        _loc(page, ".pc-day").dispatch_event("click")
+        page.wait_for_selector("#pc-setup .pc-svg[aria-label='5-minute price chart']", state="attached")
+        text = _loc(page, "", "pc-setup").inner_text()
+        for want in ("Daily:", "21EMA", "50MA", "RMVP", "Gaps"):
+            assert want in text, text
+        assert "NaN" not in text and "undefined" not in text
+        if _loc(page, ".pc-gap").count():
+            assert _loc(page, ".pc-gap-leg").count() >= 1
+        _loc(page, ".pc-ov-gaps").dispatch_event("click")
+        assert _loc(page, ".pc-gap").count() == 0
+        assert _loc(page, ".pc-ov-gaps").get_attribute("aria-pressed") == "false"
+    _run(check, _lookup_any)
+
+
+def _live(levels):
+    return [round(x["price"], 6) for x in levels if x["live"]]
+
+
+def test_after_the_close_everything_equals_the_daily_chart(monkeypatch):
+    daily = _long_daily()
+    r = _reply(session="post")
+    b, _x = _htf(monkeypatch, r, daily)
+    settled = node._js("dailyWithToday", daily, b)
+    settled["l"][-1] -= 0.2                                           # Yahoo's daily low differs from the 5-minute one
+    x = _htf(monkeypatch, r, settled)[1]
+    want = node._js("gapZones", settled)
+    assert [(g["i"], g["bottom"], g["top"]) for g in x["gaps"]] == [(g["i"], g["bottom"], g["top"]) for g in want]
+    assert _live(x["rmvp"]) == _live(node._js("rmvpLevels", settled)) and x["rmvpPrior"] is False
+    # Read before the close, that daily bar is unfinished: the 5-minute bars are used.
+    early = int(dt.datetime(2026, 12, 22, 18, tzinfo=dt.timezone.utc).timestamp() * 1000)
+    assert _htf(monkeypatch, r, settled, early)[1]["gaps"][-1]["bottom0"] == want[-1]["bottom0"]
+    assert _htf(monkeypatch, r, settled, early)[1]["gaps"][-1]["top0"] == pytest.approx(min(b["l"][2:]))
+    # While it trades, RMVP is as of the last close and says so.
+    live = _htf(monkeypatch, _reply(), settled)[1]
+    assert _live(live["rmvp"]) == _live(node._js("rmvpLevels", daily)) and live["rmvpPrior"] is True
+
+
+def test_a_new_listings_average_starts_the_same_day_as_on_daily(monkeypatch):
+    daily = _long_daily(62)
+    b, x = _htf(monkeypatch, _reply(), daily)
+    now = node._js("priceChartModel", node._js("dailyWithToday", daily, b), 63)["ema21"][-1]
+    assert x["ema21"][:2] == [None, None] and x["ema21"][-1] == pytest.approx(now)
