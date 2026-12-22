@@ -846,7 +846,7 @@
         obs.disconnect(); clearTimeout(timer);
         ends.forEach(t => window.removeEventListener(t, stop, true));
         _navScrollStop = null;
-        navNoteScroll();
+        _navScroll[_navIndex] = y;  // the wanted spot, not the clamped one; a real scroll overwrites it
       }
       _navScrollStop = stop;
       ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
