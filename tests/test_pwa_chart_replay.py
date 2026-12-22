@@ -105,6 +105,13 @@ def test_a_practice_stop_can_trail_and_stepping_back_undoes_it():
         e = float(full(".pc-rl-in").nth(0).input_value())
         put = lambda s: page.evaluate(f"__pcRulerSet('pc-full','s','{s}',true)")
         put(e - 2.5)
+        page.evaluate("__pcReplayStep(1)")
+        page.evaluate("__pcReplayStep(-1)")
+        put(e + 1)                                              # still the day it was set: no stop over the entry
+        assert "has to be under" in full(".pc-rl-sum").inner_text()
+        page.evaluate("__pcReplayStep(1)")
+        assert "1 session" in trade() and "no trade" not in trade()
+        page.evaluate("__pcReplayStep(-1)")
         page.evaluate("__pcReplayStep(10)")                     # close +5, low +4
         full(".pc-tool-ruler").dispatch_event("click")          # off and on again keeps the running trade
         full(".pc-tool-ruler").dispatch_event("click")

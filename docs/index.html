@@ -11431,7 +11431,7 @@
       let earn = pcEarningsFor(opts.symbol, _priceCharts[chartId] || bars, bars);
       if (rp && earn && !earn.react) earn = null;   // that report wasn't known yet
       m.earnAt = ovp.earn ? pcEarnAt(m, earn) : -1;
-      const since = opts.symbol && !rp && !wk && !m5 ? pcSince(bars.d, bars.c, pcSeenAll()[opts.symbol]) : null;
+      const since = opts.symbol && !rp && !wk && !m5 ? pcSince(bars.d, bars.c, pcSeenAll()[opts.symbol], pcSeenDay()) : null;
       let farLv = [], dayPiv = [];
       const dayFit = [];   // daily averages and RMVP levels near enough to widen the 1D scale
       if (m5) {
@@ -11570,8 +11570,8 @@
       if (chartId && typeof document !== 'undefined') setTimeout(() => {
         const el = document.getElementById(chartId), read = el && el.querySelector('.pc-read');
         if (!read || read.offsetParent === null) return;
-        const box = el.getBoundingClientRect();
-        if (box.bottom > 0 && box.top < innerHeight) pcSeenChart(chartId);
+        const plot = el.querySelector('.pc-plot');
+        if (plot && _pcSeenEye) _pcSeenEye.observe(plot);
         const at = pcHeldDay(chartId, m);
         if (at !== last || _pcPin[pcToolKey(chartId)]) pcShowDay(el.querySelector('.pc-plot'), m, at); else pcReadHold(read, m, last);
         if (chartId === PC_FULL_ID) {
@@ -11590,7 +11590,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since ? `<rect class="pc-since text-slate-200" x="${Math.max(0, since.k - m.from) * 10}" y="0" width="${(m.n - Math.max(0, since.k - m.from)) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
               </svg>
 <div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
@@ -11666,29 +11666,40 @@
     }
     // CHART-SINCE (2026-12-22): shade the sessions since you last looked at this chart on an earlier
     // day, with the % since that day's close. Kept on this device: { symbol: { d: newest session it was
-    // seen with, w: the one before that } }, so the shade stays until the next session's first look.
+    // seen with, w: the same for the visit before, t: ET date of the look } }.
     const PC_SEEN_KEY = 'fvt_chart_seen_v1';
     // PC_SEEN_MIN — sessions passed before it shows: after one, it would only repeat the day's %.
     const PC_SEEN_MIN = 2;
     // PC_SEEN_MAX — symbols remembered; the ones seen longest ago go first.
     const PC_SEEN_MAX = 400;
-    function pcSeenAll() { try { return JSON.parse(localStorage.getItem(PC_SEEN_KEY)) || {}; } catch (_) { return {}; } }
-    // pure: e = one symbol's entry → { day, k: the first bar after it, n, pct } or null.
-    function pcSince(d, c, e) {
-      const L = d.length - 1, day = e ? (e.d < d[L] ? e.d : e.w) : null;
+    function pcSeenAll() {
+      try { const x = JSON.parse(localStorage.getItem(PC_SEEN_KEY)); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch (_) { return {}; }
+    }
+    function pcSeenDay() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }
+    // pure: e = one symbol's entry, today = the ET date → { day, k: the first bar after it, n, pct } or null.
+    // Looks on one day are one visit (before the open and after it), and so are looks at the same last bar.
+    function pcSince(d, c, e, today) {
+      const L = d.length - 1, day = e ? (e.t === today || e.d >= d[L] ? e.w : e.d) : null;
       const k = day ? d.filter(x => x <= day).length : 0;
       return k > 0 && L - k + 1 >= PC_SEEN_MIN && c[k - 1] > 0 ? { day: d[k - 1], k, n: L - k + 1, pct: (c[L] / c[k - 1] - 1) * 100 } : null;
     }
-    // A daily chart counts as looked at when it is drawn on screen, or touched.
-    function pcSeenChart(chartId) {
-      const o = _priceChartOpts[chartId] || {}, b = (_pcDrawn[chartId] || {}).bars;
-      if (o.symbol && !o.replay && b && !b.tf) pcSeenMark(o.symbol, b.d[b.d.length - 1]);
+    // pure: the entry after a look today at bars ending on `last`.
+    function pcSeenNext(e, last, today) {
+      if (!e) return { d: last, w: null, t: today };
+      return { d: e.d > last ? e.d : last, w: e.t === today || e.d >= last ? e.w : e.d, t: today };
     }
+    // A chart counts as looked at once half of its plot is on screen, on any view (W, 1D, 5D too).
+    const _pcSeenEye = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(es => es.forEach(x => {
+      if (!x.isIntersecting) return;
+      _pcSeenEye.unobserve(x.target);
+      const id = x.target.dataset.chart, o = _priceChartOpts[id] || {}, b = _priceCharts[id];
+      if (o.symbol && !o.replay && b && b.d && b.d.length) pcSeenMark(o.symbol, b.d[b.d.length - 1]);
+    }), { threshold: 0.5 });
     function pcSeenMark(symbol, last) {
-      const all = pcSeenAll(), e = all[symbol];
-      if (e && e.d >= last) return;
+      const all = pcSeenAll(), e = all[symbol], x = pcSeenNext(e, last, pcSeenDay());
+      if (e && e.d === x.d && e.t === x.t) return;
       delete all[symbol];                                   // re-added at the end: newest last
-      all[symbol] = { d: last, w: e ? e.d : null };
+      all[symbol] = x;
       Object.keys(all).slice(0, -PC_SEEN_MAX).forEach(k => { delete all[k]; });
       try { localStorage.setItem(PC_SEEN_KEY, JSON.stringify(all)); } catch (_) {}
     }
@@ -12169,7 +12180,7 @@
         const t = rp.trade, ok = pcRulerCalc(ru.e, ru.s, null).ok;
         // Once bought, the stop may go to the entry or above it.
         if (!t || t.e !== ru.e) { if (ok) rp.trade = { d: rp.d, e: ru.e, stops: [{ d: rp.d, s: ru.s }] }; }
-        else if (ru.s > 0 && t.stops[t.stops.length - 1].s !== ru.s && (ok || pcReplayTrade(all, t, rp.d).state === 'open')) t.stops = [...t.stops.filter(x => x.d < rp.d), { d: rp.d, s: ru.s }];
+        else if (ru.s > 0 && t.stops[t.stops.length - 1].s !== ru.s && (ok || (rp.d > t.d && pcReplayTrade(all, t, rp.d).state === 'open'))) t.stops = [...t.stops.filter(x => x.d < rp.d), { d: rp.d, s: ru.s }];
       }
       const to = wk ? wk[last + n] || (n > 0 ? all.d[L] : wk[0]) : all.d[Math.min(L, Math.max(0, all.d.indexOf(rp.d) + n))];
       rp.d = all.d[Math.max(PC_REPLAY_MIN, all.d.filter(d => d <= to).length - 1)];
@@ -12269,7 +12280,7 @@
       if (_pcRuler[k]) delete _pcRuler[k];
       else if (rt && pcReplayTrade(pcReplayAll(), rt, _pcReplay.d).state in { wait: 1, open: 1 }) { delete _pcPin[k]; delete _pcArm[k]; _pcRuler[k] = { e: rt.e, s: rt.stops[rt.stops.length - 1].s }; }   // the running practice trade
       else {
-        [_pcPin, _pcArm, ...Object.values(_pcPicksAside).flatMap(v => [v[1], v[2]])].forEach(t => { delete t[k]; });   // one tool at a time, 1D or daily
+        [_pcPin, _pcArm, ...(_pcReplay ? [] : Object.values(_pcPicksAside).flatMap(v => [v[1], v[2]]))].forEach(t => { delete t[k]; });   // one tool at a time, 1D or daily
         // Opens on the trade's own entry and stop when the chart has them, else the last close
         // and the nearest choice under it.
         const lv = Object.fromEntries((((_priceChartOpts[chartId] || {}).levels) || []).map(l => [l.label, l.p]));
@@ -12303,7 +12314,7 @@
     function pcRulerPx(p) { return p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2); }
     function pcRulerSumHtml(ru, atr) {
       const q = pcRulerCalc(ru.e, ru.s, atr);
-      const rt = _pcReplay && _pcReplay.trade, x = !q.ok && rt && rt.e === ru.e ? pcReplayTrade(pcReplayAll(), rt, _pcReplay.d) : null;
+      const rt = _pcReplay && _pcReplay.trade, x = !q.ok && rt && rt.e === ru.e && _pcReplay.d > rt.d ? pcReplayTrade(pcReplayAll(), rt, _pcReplay.d) : null;
       if (x && x.state === 'open') return `<span class="text-emerald-300">Stop at or above your entry: ${pcSigned((ru.s - x.fill.p) / x.risk, 1)}R if hit there</span>`;
       if (!q.ok) return '<span class="text-slate-400">The stop has to be under the entry.</span>';
       return `<div>Risk <b class="text-white">$${q.risk.toFixed(2)}</b> a share · <b class="text-white">${q.pct.toFixed(1)}%</b>${q.atr === null ? '' : ` · <b class="text-white">${q.atr.toFixed(1)} ATR</b>`}</div>`
@@ -12993,7 +13004,6 @@
       // The day Measure starts from: any touch, or a click (hovering a mouse doesn't choose).
       if (ev.pointerType !== 'mouse' || ev.type === 'pointerdown' || ev.buttons) {
         if (_pcSel[key] !== m.d[i]) {
-          pcSeenChart(id);
           _pcSel[key] = m.d[i];
           pcMeasureSync(id);
         }

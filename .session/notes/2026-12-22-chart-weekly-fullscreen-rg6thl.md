@@ -40,3 +40,4 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 #664 merged by the owner (f63be5dd); live checks green. Owner went to bed: work on, autonomously.
 - CHART-REPLAY (next PR).
 - #667: replay reviewed (12 findings, 10 fixed), CI green; the merge is left to the owner. CHART-SINCE added to the same PR (one branch only).
+- CHART-SINCE reviewed (9 findings, 8 fixed; the all-digit symbol one left, no US ticker is). Status: waiting on the owner's merge of #667. Next: CHART-DOUBLE-TAP, CHART-SHARE.
