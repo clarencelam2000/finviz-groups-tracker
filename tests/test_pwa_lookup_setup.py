@@ -120,7 +120,8 @@ class TestLookupSetupAndInside:
 
     def test_bars_failure_shows_retry_not_an_error_page(self):
         def check(page, calls):
-            _search(page, "AVGO", "Price history didn")
+            _search(page, "AVGO", "Chart didn")
+            assert page.locator("#lookup-setup .cc-src").count() == 2          # TradingView stays one tap away
             assert page.locator("#lookup-setup button", has_text="Retry").count() == 1
             assert "SIGNAL:" in page.locator("#lookup-result").inner_text()
         _run(check, _lookup_any, bars_ok=False)
@@ -165,3 +166,56 @@ def test_rs_strip_switches_benchmark_spy_sector_group_and_remembers():
         assert cap().startswith("RS vs SPY")
         assert "NaN" not in cap() and "undefined" not in cap()
     _run(check, _lookup_any)
+
+
+def test_tradingview_frame_survives_lookup_redraws():
+    def check(page, _):
+        page.route("**/s.tradingview.com/**", lambda r: r.fulfill(body="<p>tv</p>", content_type="text/html"))
+        page.evaluate("localStorage.setItem('fvt_card_chart_src_v1','tv')")
+        _search(page, "AVGO", "vs 50MA")
+        page.evaluate("""() => { const f = document.querySelector('#lookup-setup iframe'); f.mark = 1; window.__loads = 0; f.addEventListener('load', () => window.__loads++); }""")
+        page.wait_for_function("window.__loads === 1 || document.querySelector('#lookup-setup iframe').contentWindow")
+        page.wait_for_timeout(300)
+        before, was = page.evaluate("window.__loads"), page.locator("#lookup-result").inner_text()
+        page.evaluate("document.querySelector('#lookup-result .lookup-pin-btn').click()")   # redraws Lookup
+        page.wait_for_timeout(300)
+        assert page.evaluate("document.querySelector('#lookup-setup iframe').mark") == 1
+        assert page.evaluate("window.__loads") == before and page.locator("#lookup-setup iframe").count() == 1
+        now = page.locator("#lookup-result").inner_text()
+        assert now != was and [now.count(x) for x in ("vs 50MA", "SIGNAL:")] == [was.count(x) for x in ("vs 50MA", "SIGNAL:")]
+        _search(page, "NVDA", "vs 50MA")
+        assert "NVDA" in page.locator("#lookup-setup iframe").get_attribute("src")
+    _run(check, _lookup_any)
+
+
+def test_failed_prices_on_tradingview_say_so_with_retry():
+    def check(page, _):
+        page.evaluate("localStorage.setItem('fvt_card_chart_src_v1','tv')")
+        _search(page, "AVGO", "Price history didn")
+        assert page.locator("#lookup-setup button", has_text="Retry").count() == 1
+        assert page.locator("#lookup-setup iframe").count() == 1
+    _run(check, _lookup_any, bars_ok=False)
+
+
+def test_group_etf_retry_draws_the_chart():
+    def check(page, _):
+        _search(page, "Semiconductors", "Chart didn")
+        page.route("**/bars*", lambda r: r.fulfill(body=json.dumps({"bars": _bars()}), content_type="application/json",
+                                                   headers={"Access-Control-Allow-Origin": "*"}))
+        page.locator("#lookup-group-etf button", has_text="Retry").click()
+        page.wait_for_selector("#lookup-group-etf .pc-svg", state="attached", timeout=5000)
+    _run(check, _lookup_any, bars_ok=False)
+
+
+def test_a_failed_load_stays_failed_when_spy_lands_later():
+    """SPY landing after the stock's own failure used to start a silent refetch and stick on Loading."""
+    def check(page, calls):
+        page.evaluate("""() => { const f = window.fetch; window.fetch = (u, o) => /bars\\?t=SPY/.test(String(u))
+            ? new Promise(ok => setTimeout(ok, 1200)).then(() => f(u, o)) : f(u, o); }""")
+        _search(page, "Semiconductors", "Loading price history")
+        page.wait_for_timeout(500)
+        page.evaluate("document.querySelector('#lookup-result .lookup-pin-btn').click()")      # a redraw in between
+        page.wait_for_timeout(1500)
+        assert "Chart didn't load" in page.locator("#lookup-group-etf").inner_text()
+        assert calls.count("SOXX") == 1
+    _run(check, _lookup_any, bars_ok=False)

@@ -20,7 +20,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
 for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const f of ['weekMonday', 'pcSwingKind', 'pcMeasureLine', 'pcWatchAt', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -82,6 +82,31 @@ def test_measure_names_a_bearish_divergence_high_to_high_only():
     m = _swings([x - 1 for x in highs], highs, [75 if i == 2 else 60 for i in range(11)], [2 if i == 2 else 3 for i in range(11)])
     assert _js("pcMeasure", m, 2, 8)["swing"] == {"kind": "high", "p": [20, 21], "div": "bearish", "by": ["RSI"], "wait": 0}
     assert _js("pcMeasure", m, 2, 5)["swing"] is None      # high to low: no comparison
+
+
+def test_measure_line_joins_the_same_kind_of_price():
+    h = [30 - x for x in LOWS]                             # swing highs at 2 and 8
+    m = _swings([x - 1 for x in h], h, [None] * 11, [None] * 11)
+    line = lambda a, b, mm=m: _js("pcMeasure", mm, a, b)["line"]
+    assert line(2, 8) == {"k": ["high", "high"], "p": [20, 21]}
+    assert line(2, 7) == {"k": ["high", "high"], "p": [20, 19.5]}      # one day short of the swing: still high to high
+    assert line(2, 5) == {"k": ["high", "low"], "p": [20, 16]}         # a swing low is held at its low
+    flat = {**m, "l": [1, 1, 1, 1], "h": [2, 2, 2, 2], "c": [1.4, 1.5, 1.6, 1.7]}
+    assert _js("pcMeasure", {k: v for k, v in flat.items() if k in ("l", "h", "c")}, 0, 3)["line"] == {"k": ["close", "close"], "p": [1.4, 1.7]}
+
+
+def test_measure_gives_the_rs_line_change():
+    m = {"c": [100, 110, 120], "l": [99, 109, 119], "h": [101, 111, 121], "rs": [2.0, 2.1, 2.2]}
+    assert _js("pcMeasure", m, 0, 2)["rs"] == pytest.approx(10)
+    assert _js("pcMeasure", {**m, "rs": [None, 2.1, 2.2]}, 0, 2)["rs"] is None
+
+
+def test_watch_mark_sits_on_the_day_added_or_the_session_before():
+    d = ["2026-12-17", "2026-12-18", "2026-12-21"]
+    at = lambda day, days=d, **k: _js("pcWatchAt", {"d": days, "n": len(days), **k}, day)
+    assert [at("2026-12-18"), at("2026-12-20"), at("2026-12-22"), at("2026-12-01"), at("")] == [1, 1, 2, -1, -1]
+    assert at("2026-12-16", ["2026-12-11", "2026-12-18"], wk=True) == 1
+    assert at("2026-12-19", ["2026-12-11", "2026-12-18", "2026-12-22"], wk=True) == 1      # a Saturday add stays in its week
 
 
 def test_swing_counts_the_sessions_left_of_the_view():
@@ -205,6 +230,8 @@ def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
         # RSI / MACD both days, a line on the price chart, and one-day steps for the end day.
         assert "RSI" in read.inner_text() and "MACD" in read.inner_text()
         assert loc(".pc-sw-p").evaluate("e => e.style.display") == ""
+        assert "RS line" in read.inner_text() and loc(".pc-sw-s").evaluate("e => e.style.display") == ""
+        assert loc(".pc-rs-now").count() == 0
         start, was, top = measure.inner_text(), read.inner_text(), loc(".pc-plot").bounding_box()["y"]
         loc(".pc-nudge").nth(1).dispatch_event("click")
         assert measure.inner_text() == start and read.inner_text() != was

@@ -10106,7 +10106,7 @@
       Promise.all([loadBars(symbol), loadBars('SPY')]).then(() => {
         if (state.tab === 'lookup' && state.lookup.data && state.lookup.data.symbol === symbol) {
           const el = document.getElementById('lookup-setup');
-          if (el) el.outerHTML = stockSetupHtml(symbol);
+          if (el) lookupPaint(el, stockSetupHtml(symbol), true);
         }
       });
     }
@@ -10126,15 +10126,20 @@
       const entry = _barsCache[symbol];
       const wrap = inner => inner;
       if (!entry || entry.status === 'loading') return wrap('<div class="text-xs text-slate-500">Loading price history…</div>');
+      if (!_cardCharts[chartId] || _cardCharts[chartId].symbol !== symbol) cardChartRegister(symbol, chartId, []);
       if (entry.status === 'error') {
-        return wrap(`<div class="text-xs text-slate-500">${entry.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Price history didn\'t load.'} <button class="text-sky-400" data-sym="${escapeHtml(symbol)}" onclick="__retrySetup(this.dataset.sym)">Retry</button></div>`);
+        // The chart card says what went wrong, with Retry and TradingView one tap away.
+        // On TradingView the card can't say it, so the missing numbers get their own line and Retry.
+        return wrap((cardChartSrc() === 'tv' ? `<div class="text-xs text-slate-500">${entry.error === 'ticker_not_found' ? 'No price history for this symbol.' : "Price history didn't load."} <button class="text-sky-400" data-sym="${escapeHtml(symbol)}" onclick="__retrySetup(this.dataset.sym)">Retry</button></div>` : '') + cardChartHtml(symbol, chartId));
       }
+      // The Quick chart carries this note itself; the numbers under a TradingView chart need it too.
+      const brkNote = cardChartSrc() === 'tv' ? barsBreakNote(entry) : '';
       const spy = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
       const s = computeStockSetup(entry.bars, spy);
       if (!s) {
         // A price break (PRICE-BREAK) can leave under a month of clean bars: say why, and still chart them.
-        if (entry.brk) return wrap(barsBreakNote(entry) + priceChartHtml(chartId, entry.bars, { symbol }));
-        return wrap('<div class="text-xs text-slate-500">Not enough price history yet (under a month).</div>');
+        if (entry.brk) return wrap(brkNote + cardChartHtml(symbol, chartId));
+        return wrap('<div class="text-xs text-slate-500">Not enough price history yet (under a month).</div>' + cardChartHtml(symbol, chartId));
       }
       const sign = x => (x > 0 ? '+' : '');
       const row = (label, val, info) => `<div class="flex justify-between items-center text-xs gap-2"><span class="text-slate-400 shrink-0">${label}${info ? guideInfoBtn(info) : ''}</span><span class="text-right">${val}</span></div>`;
@@ -10153,7 +10158,7 @@
           <span class="text-lg font-semibold text-white">$${s.close.toFixed(2)} ${s.dayPct === null ? '' : `<span class="text-xs ${perfColor(s.dayPct)}">${sign(s.dayPct)}${s.dayPct.toFixed(2)}%</span>`}</span>
           ${chips ? `<span class="flex flex-wrap gap-1 justify-end">${chips}</span>` : ''}
         </div>
-        ${barsBreakNote(entry)}${priceChartHtml(chartId, entry.bars, { symbol })}
+        ${brkNote}${cardChartHtml(symbol, chartId)}
         ${row('vs 21EMA', maVal(s.vsMa.ema21, false))}
         ${row('vs 50MA', maVal(s.vsMa.sma50, true), 'atr_ext_50')}
         ${row('vs 200MA', maVal(s.vsMa.sma200, false))}
@@ -10163,7 +10168,7 @@
         ${rmvpSetupRowsHtml(entry.bars, row)}
         ${chartId === 'pc-setup' ? restedCardHtml(symbol) : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
-        <div class="text-[0.6rem] text-slate-600">From Yahoo daily bars, so it can differ slightly from Finviz. Last bar may be today's, still trading.</div>`);
+        <div class="text-[0.6rem] text-slate-600">Numbers from Yahoo daily bars, so they can differ slightly from Finviz.</div>`);
     }
 
     window.__retrySetup = function (symbol) {
@@ -10171,7 +10176,7 @@
       if (_barsCache.SPY && _barsCache.SPY.status === 'error') delete _barsCache.SPY;
       ensureSetupBars(symbol);
       const el = document.getElementById('lookup-setup');
-      if (el) el.outerHTML = stockSetupHtml(symbol);
+      if (el) lookupPaint(el, stockSetupHtml(symbol), true);
       if (document.getElementById('lookup-group-etf')) renderLookup();
     };
 
@@ -10959,8 +10964,8 @@
     }
     function chartOverlayPrefs() {
       // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
-      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, rsi: false, macd: false, open: false }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, rsi: false, macd: false, open: false }; }
     }
     // CHART-LEGEND-FOLD (2026-12-22): `open` = the line switches are showing (☰ Lines), for every
     // chart, kept per device; starts folded.
@@ -11080,7 +11085,7 @@
     function priceChartView(bars, n, symbol) {
       const m = priceChartModel(bars, n);
       if (!m) return m;
-      const ip = chartOverlayPrefs(); m.showRsi = ip.rsi; m.showMacd = ip.macd;
+      const ip = chartOverlayPrefs(); m.showRsi = ip.rsi && !m.m5; m.showMacd = ip.macd && !m.m5;
       m.tagsAt = {};
       chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
       m.gapAt = {};
@@ -11137,6 +11142,9 @@
     // PC-TALL (2026-12-20): price plot height in px (was 160); labels are ~12px, so the
     // label gap is 12 ÷ PC_PLOT_PX of the height.
     const PC_PLOT_PX = 200;
+    // PC_DAY_PLOT_PX — the same on 1D, which has no RS, RSI or MACD strip under it (14 five-minute
+    // bars before RSI starts and about 3 hours before MACD does), so the candles get the room.
+    const PC_DAY_PLOT_PX = 290;
     const PC_GUTTER_LABEL_PCT = 12 / PC_PLOT_PX * 100;
     // pure: spread labels [{y (0–100), ...}] so no two sit closer than gap; keeps order by y,
     // clamps to [gap/2, 100 − gap/2]; returns copies with `at` = where to draw.
@@ -11198,6 +11206,7 @@
         + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${m.m5 ? 'Daily ' : ''}${maTagText(t)}${t.soFar ? ', so far' : ''}</span>`).join('')
         + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
         + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
+        + (m.watchAt === i ? ' <span class="pc-watch-read text-white">· ★ added to watchlist</span>' : '')
         + pcStoryReadHtml(m, i)
         + rsReadHtml(m, i);
     }
@@ -11254,7 +11263,10 @@
       // passed its own levels (a position's entry and stop), the trigger / exit lines.
       const rlItem = opts.symbol ? (restedItemFor(state.radarWaves, opts.symbol) || restedItemFor(state.radarData, opts.symbol)) : null;
       const lv = (opts.levels && opts.levels.length ? opts.levels : restedChartLevels(rlItem)).filter(l => l && Number.isFinite(l.p) && l.p > 0);
-      const ovp = chartOverlayPrefs(), htf = m5 ? bars.htf : null;
+      const ovp = chartOverlayPrefs(), htf = m5 ? bars.htf : null, plotPx = m5 ? PC_DAY_PLOT_PX : PC_PLOT_PX;
+      // CHART-WATCH-MARK: the day a name on your watchlist was added (not on 1D, which is one day).
+      const wEntry = opts.symbol ? quickWatchEntry(opts.symbol) : null, wAt = pcWatchAtFor(m, opts.symbol);
+      m.watchAt = ovp.watch ? wAt : -1;
       let farLv = [], dayPiv = [];
       const dayFit = [];   // daily averages and RMVP levels near enough to widen the 1D scale
       if (m5) {
@@ -11361,9 +11373,11 @@
           { y: pad / H * 100, txt: fmtP(hi), cls: 'pc-axis-tag text-slate-500', axis: true },
           { y: (H - pad) / H * 100, txt: fmtP(lo), cls: 'pc-axis-tag text-slate-500', axis: true },
         ] : []),
-      ], PC_GUTTER_LABEL_PCT * PC_PLOT_PX / (chartId === PC_FULL_ID ? _pcFullPx : PC_PLOT_PX));
+      ], PC_GUTTER_LABEL_PCT * PC_PLOT_PX / (chartId === PC_FULL_ID ? _pcFullPx : plotPx));
+      // A level line at the very top or bottom already carries that price: no scale label under it.
+      const lvAt = v => m5 && lv.some(l => Math.abs(+y(l.p) - v) < 5);
       const axisLeft = PC_AXIS_SIDE === 'left'
-        ? `<span class="pc-axis-tag absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span><span class="pc-axis-tag absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>` : '';
+        ? `${lvAt(pad) ? '' : `<span class="pc-axis-tag absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span>`}${lvAt(H - pad) ? '' : `<span class="pc-axis-tag absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>`}` : '';
       // While the stop ruler is open its two handles own the gutter.
       const gutterTags = rulerSt ? '' : gl.map(g => `<span class="${g.cls} pc-gtag absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums" ${g.title ? `title="${escapeHtml(g.title)}" aria-label="${escapeHtml(g.title)}" ` : ''}style="right:-${PC_GUTTER_REM}rem;top:calc(${g.at.toFixed(1)}% - 0.375rem)">${g.txt}</span>`
         + (!g.axis && Math.abs(g.at - g.y) > 0.5 ? `<span class="absolute pointer-events-none ${g.last ? 'bg-slate-300' : 'bg-blue-500'}" style="left:100%;width:3px;height:1px;top:${g.y.toFixed(1)}%"></span>` : '')).join('');
@@ -11397,23 +11411,24 @@
             <div class="flex gap-1 float-right ml-2 mb-1">${pills}</div>
             <div class="pc-read text-[0.7rem] min-w-0 leading-tight tabular-nums" style="min-height:${PC_READ_MIN_LINES * 1.25}em" aria-live="polite">${pcReadHtml(chartId, m, held)}</div>
           </div>
+          ${wEntry && ovp.watch ? `<div class="pc-watch-since text-[0.65rem] text-slate-400"><span class="text-white">★</span> On your watchlist: ${watchSinceHtml(wEntry)}</div>` : ''}
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
-              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${PC_PLOT_PX}px)" aria-label="${m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
+              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
                 ${m5 ? pcDaySvg(m, bars, y, line) : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${PC_SWING_LINE('p')}
               </svg>
-${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
+${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
             ${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId })}
-            ${ovp.rsi ? rsiPanelHtml(m, W) : ''}${ovp.macd ? macdPanelHtml(m, W) : ''}
+            ${m.showRsi ? rsiPanelHtml(m, W) : ''}${m.showMacd ? macdPanelHtml(m, W) : ''}
             ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>` : ''}
+            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}
             ${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
               + (htf ? tog('pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp', !dayPiv.length)
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
@@ -11423,9 +11438,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
             ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag', !Object.keys(m.tagsAt).length)}
             ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones', !gz.length)}
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
-            ${(!wk && !m5) || htf || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
-            ${ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`)}
-            ${ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
+            ${(!wk && !m5) || htf || wEntry || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
+            ${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s</span>
           </div>
         </div>`;
@@ -11460,6 +11474,28 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
         for (const [sd, p] of st.stops.slice(1)) if (sd < d) v = p;
         return v;
       });
+    }
+    // pure: the day a name went on the watchlist → its bar in view: that session, or the last one
+    // before it (the close "since added" is measured from); on W its week. -1 when not in view.
+    function pcWatchAt(m, d) {
+      if (!d) return -1;
+      const at = m.wk ? weekMonday : x => x;
+      let i = -1;
+      for (let k = 0; k < m.n; k++) { if (at(m.d[k]) <= at(d)) i = k; else break; }
+      return i;
+    }
+    // The same for a symbol's chart: -1 when it isn't on your watchlist, and on 1D.
+    function pcWatchAtFor(m, symbol) {
+      const e = symbol && !m.m5 ? quickWatchEntry(symbol) : null;
+      return e ? pcWatchAt(m, watchAddedDate(e)) : -1;
+    }
+    // A star over that day's high and a thin line down through the price chart.
+    function pcWatchMarkHtml(m, y) {
+      const i = m.watchAt;
+      if (!(i >= 0)) return '';
+      const x = ((i + 0.5) / m.n * 100).toFixed(2);
+      return `<span class="pc-watch-line absolute top-0 bottom-0 border-l border-dotted border-slate-300/50 pointer-events-none" style="left:${x}%"></span>`
+        + `<span class="pc-watch-mark absolute text-[0.7rem] leading-none text-white pointer-events-none" title="Added to your watchlist" style="left:calc(${x}% - 0.35rem);top:max(0px, calc(${(+y(m.h[i])).toFixed(1)}% - 21px))">★</span>`;
     }
     function pcStorySvg(m, st, y) {
       if (!st) return '';
@@ -11512,7 +11548,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     function pcModel(chartId) {
       const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
       const m = dr ? priceChartView(dr.bars, dr.n, o.symbol) : null;
-      if (m) m.story = m.m5 ? null : o.story || null;
+      if (m) { m.story = m.m5 ? null : o.story || null; m.watchAt = chartOverlayPrefs().watch ? pcWatchAtFor(m, o.symbol) : -1; }
       return m;
     }
     // The day the chart should show when no finger or mouse is on it: the one last picked, if it is
@@ -11540,6 +11576,24 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     const PC_SWING_BARS = 2;
     // PC_DIV_RSI_MIN — RSI points the two swings must differ by to count (1 = ignore rounding).
     const PC_DIV_RSI_MIN = 1;
+    // pure: is session k a swing high or low? null for neither, or for a bar that is both.
+    function pcSwingKind(m, k) {
+      const is = (pre, arr, best) => {
+        const all = [...(pre || []), ...arr], at = k + all.length - arr.length;
+        return all[at] === best(...all.slice(Math.max(0, at - PC_SWING_BARS), at + PC_SWING_BARS + 1));
+      };
+      const lo = is(m.preL, m.l, Math.min), hi = is(m.preH, m.h, Math.max);
+      return lo === hi ? null : lo ? 'low' : 'high';
+    }
+    // pure: what Measure's line on the price chart joins. A swing high is held at its high and a
+    // swing low at its low (that is what a divergence compares); a day that is neither follows the
+    // other end, so a line from a swing high runs high to high. Neither end a swing: close to close.
+    function pcMeasureLine(m, a, b, swing) {
+      const ka = pcSwingKind(m, a), kb = pcSwingKind(m, b);
+      const k = swing ? [swing.kind, swing.kind] : [ka || kb || 'close', kb || ka || 'close'];
+      const at = (kind, i) => (kind === 'low' ? m.l : kind === 'high' ? m.h : m.c)[i];
+      return { k, p: [at(k[0], a), at(k[1], b)] };
+    }
     // pure: { kind: 'low'|'high', p: [first, second], div: 'bullish'|'bearish'|null, by: ['RSI','MACD'] }
     // or null when the two days aren't swings of one kind. Bullish = a lower low with a higher
     // indicator; bearish = a higher high with a lower one (the textbook definitions).
@@ -11569,8 +11623,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       const ra = m.rs ? m.rs[a] : null, rb = m.rs ? m.rs[b] : null;
       const bench = ra > 0 && rb > 0 ? ((cb / ca) / (rb / ra) - 1) * 100 : null;
       const two = arr => arr && Number.isFinite(arr[a]) && Number.isFinite(arr[b]) ? [arr[a], arr[b]] : null;
-      const rsi = two(m.rsi), macd = two(m.macd);
-      return { rsi, macd, swing: pcSwing(m, a, b, rsi, macd), a, b, n: b - a, pct, usd: cb - ca, atr, bench, rel: bench === null ? null : pct - bench };
+      const rsi = m.m5 ? null : two(m.rsi), macd = m.m5 ? null : two(m.macd);   // no RSI / MACD on 1D
+      const swing = pcSwing(m, a, b, rsi, macd);
+      // rs: % change of the RS line itself (stock ÷ benchmark; the ratio's level means nothing alone). Not on 1D, which has no RS strip.
+      return { rsi, macd, rs: !m.m5 && ra > 0 && rb > 0 ? (rb / ra - 1) * 100 : null, swing, line: pcMeasureLine(m, a, b, swing), a, b, n: b - a, pct, usd: cb - ca, atr, bench, rel: bench === null ? null : pct - bench };
     }
     // pure: time between two 'YYYY-MM-DD HH:MM' of one day: '35 min', '2h 10m'.
     function pcMinutes(a, b) {
@@ -11584,6 +11640,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
         + (x.bench === null ? '' : ` <span class="text-slate-400">· ${bt} ${sg(x.bench, 1)}%, <span class="${perfColor(x.rel)}">${sg(x.rel, 1)} pts</span> vs ${bt}</span>`)
         + (x.rsi ? ` <span class="pc-m-rsi text-fuchsia-300 whitespace-nowrap">· RSI ${x.rsi[0].toFixed(0)} → ${x.rsi[1].toFixed(0)} (${sg(x.rsi[1] - x.rsi[0], 0)})</span>` : '')
         + (x.macd ? ` <span class="pc-m-macd text-sky-300 whitespace-nowrap">· MACD ${x.macd[0].toFixed(2)} → ${x.macd[1].toFixed(2)} (${sg(x.macd[1] - x.macd[0], 2)})</span>` : '')
+        + (x.rs === null ? '' : ` <span class="pc-m-rs text-teal-300 whitespace-nowrap">· RS line ${sg(x.rs, 1)}%</span>`)
+        + (x.swing || x.line.k[0] === 'close' ? '' : ` <span class="pc-m-line text-slate-400 whitespace-nowrap">· line: ${x.line.k[0]} ${x.line.p[0].toFixed(2)} → ${x.line.k[1]} ${x.line.p[1].toFixed(2)}</span>`)
         + pcSwingHtml(x.swing, pcUnit(m)) + '</span>';
     }
     function pcSwingHtml(w, unit = 'session') {
@@ -11606,7 +11664,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
         if (v) [['x1', x.a * 10 + 5], ['x2', x.b * 10 + 5], ['y1', y(v[0]).toFixed(2)], ['y2', y(v[1]).toFixed(2)]].forEach(([n, q]) => el.setAttribute(n, q));
       };
       const P = IND_PANEL_PX, amp = macdAmp(m);
-      set('p', x && (x.swing ? x.swing.p : [m.c[x.a], m.c[x.b]]), v => 3 + (1 - (v - lo) / (span || 1)) * 94);
+      set('p', x && x.line.p, v => 3 + (1 - (v - lo) / (span || 1)) * 94);
+      const k = (plot.querySelector('.pc-rs-cur') || { dataset: {} }).dataset;   // the RS strip's own scale
+      set('s', x && x.rs !== null ? [m.rs[x.a], m.rs[x.b]] : null, v => 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (RS_STRIP_PX - 6));
       set('r', x && x.rsi, v => 2 + (1 - v / 100) * (P - 4));
       set('m', x && x.macd, v => P / 2 - v / amp * (P / 2 - 2));
     }
@@ -12010,12 +12070,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       const dots = rs.map((v, i) => (nh[i] && v !== null)
         ? `<span class="pc-rs-dot absolute w-1.5 h-1.5 rounded-full ${lead[i] ? 'bg-blue-400' : 'bg-teal-300'} pointer-events-none" data-lead="${lead[i] ? 1 : 0}" style="left:calc(${((i + 0.5) / rs.length * 100).toFixed(2)}% - 3px);top:calc(${(+yy(v) / SH * 100).toFixed(1)}% - 3px)"></span>` : '').join('');
       // RS-STRIP: shade the gap to the 21EMA (teal above, rose below), ▲/▼ where the line
-      // crossed it, the line's last value marked, and its high in view as a faint guide.
+      // crossed it, and its high in view as a faint guide.
       const bands = rsEmaBands(rs, ema, i => i * 10 + 5, yy).map(b => `<polygon class="pc-rs-band ${b.up ? 'text-teal-400' : 'text-rose-400'}" data-up="${b.up ? 1 : 0}" points="${b.pts}" fill="currentColor" fill-opacity="${b.up ? 0.22 : 0.18}" stroke="none"/>`).join('');
       const crosses = rsEmaCrossesHeld(rs, ema).map(c => `<span class="pc-rs-x absolute leading-none pointer-events-none text-[0.5rem] ${c.up ? 'text-teal-300' : 'text-rose-300'}" data-up="${c.up ? 1 : 0}" style="left:calc(${((c.i + 0.5) / rs.length * 100).toFixed(2)}% - 0.25rem);${c.up ? `top:calc(${(+yy(Math.min(rs[c.i], ema[c.i])) / SH * 100).toFixed(1)}% + 2px)` : `top:calc(${(+yy(Math.max(rs[c.i], ema[c.i])) / SH * 100).toFixed(1)}% - 0.7rem)`}">${c.up ? '▲' : '▼'}</span>`).join('');
       const hiY = yy(Math.max(...vals));
-      const lastI = (() => { for (let k = rs.length - 1; k >= 0; k--) if (rs[k] !== null) return k; return -1; })();
-      const nowDot = lastI < 0 ? '' : `<span class="pc-rs-now absolute w-2 h-2 rounded-full ring-2 ring-slate-900 ${lead[lastI] ? 'bg-blue-400' : 'bg-teal-200'} pointer-events-none" style="left:calc(${((lastI + 0.5) / rs.length * 100).toFixed(2)}% - 4px);top:calc(${(+yy(rs[lastI]) / SH * 100).toFixed(1)}% - 4px)"></span>`;
       const ch = rsLineChange(rs, L);
       const at = extra.wk ? `at its high in ${pullLen} weeks of data` : pullLen >= 240 ? 'at a 1-year high' : `at its high in ${pullLen} sessions of data`;
       const b = extra.bench || { kind: 'spy', t: 'SPY', choices: [] };
@@ -12037,8 +12095,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       return `<div class="pc-rs mt-0.5">
           <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
-            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
-            ${dots}${crosses}${nowDot}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}"></span>
+            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${PC_SWING_LINE('s')}</svg>
+            ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}"></span>
           </div>
         </div>`;
     }
@@ -12055,7 +12113,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     // chart as Lookup ("Quick chart", from the worker's /bars, loads in a moment) or the
     // TradingView embed; one pill switches, and the choice is saved for every card.
     // CARD_CHART_SRC_KEY — localStorage key for that choice: 'quick' (default) | 'tv'.
-    // Lookup keeps TradingView behind its toggle: its "This stock" card already shows the chart.
+    // Lookup's "This stock" and group ETF cards show the same card, always open.
     const CARD_CHART_SRC_KEY = 'fvt_card_chart_src_v1';
     const _cardCharts = {};    // chartId → { symbol, levels } (registered when the card renders)
     function cardChartSrc() {
@@ -12069,25 +12127,31 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       _cardCharts[chartId] = { symbol, levels: levels || [], story: story || null };
       return chartId;
     }
+    // The Quick chart | TradingView switch (one saved choice for every chart in the app).
+    function cardChartSrcHtml(chartId) {
+      const src = cardChartSrc();
+      const pill = (k, label) => `<button type="button" class="cc-src px-2.5 py-1 rounded-md ${k === src ? 'bg-slate-600 text-slate-100' : 'text-slate-400'}" aria-pressed="${k === src}" data-chart="${escapeHtml(chartId)}" data-src="${k}" onclick="event.stopPropagation();__cardChartSrc(this.dataset.chart,this.dataset.src)">${label}</button>`;
+      return `<div class="mb-1.5"><div class="inline-flex text-xs rounded-lg bg-slate-800 border border-slate-700 p-0.5" role="group" aria-label="Chart source">${pill('quick', 'Quick chart')}${pill('tv', 'TradingView')}</div></div>`;
+    }
     function cardChartHtml(symbol, chartId) {
       if (!_cardCharts[chartId]) cardChartRegister(symbol, chartId, []);
       const levels = _cardCharts[chartId].levels;
       const src = cardChartSrc();
-      const pill = (k, label) => `<button type="button" class="cc-src px-2.5 py-1 rounded-md ${k === src ? 'bg-slate-600 text-slate-100' : 'text-slate-400'}" aria-pressed="${k === src}" data-chart="${escapeHtml(chartId)}" data-src="${k}" onclick="event.stopPropagation();__cardChartSrc(this.dataset.chart,this.dataset.src)">${label}</button>`;
       const body = src === 'tv' ? tradingViewChartHtml(symbol) : cardChartBodyHtml(symbol, chartId, levels);
       return `<div id="cc-${escapeHtml(chartId)}" class="card-chart" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation()">
-          <div class="mb-1.5"><div class="inline-flex text-xs rounded-lg bg-slate-800 border border-slate-700 p-0.5" role="group" aria-label="Chart source">${pill('quick', 'Quick chart')}${pill('tv', 'TradingView')}</div></div>
+          ${cardChartSrcHtml(chartId)}
           ${body}
         </div>`;
     }
     function cardChartBodyHtml(symbol, chartId, levels) {
       const e = _barsCache[symbol], spy = _barsCache.SPY;
+      // A failed load comes first: asking again here would go back to "Loading" with nobody waiting.
+      if (e && e.status === 'error') {
+        return `<div class="text-xs text-slate-500 py-3">${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Chart didn\'t load.'} <button class="text-sky-400" data-chart="${escapeHtml(chartId)}" data-sym="${escapeHtml(symbol)}" onclick="event.stopPropagation();__retryCardChart(this.dataset.chart,this.dataset.sym)">Retry</button> · TradingView is one tap above.</div>`;
+      }
       if (!e || e.status === 'loading' || !spy || spy.status === 'loading') {
         Promise.all([loadBars(symbol), loadBars('SPY')]).then(() => rerenderCardChart(chartId));
         return '<div class="text-xs text-slate-500 py-6 text-center">Loading chart…</div>';
-      }
-      if (e.status === 'error') {
-        return `<div class="text-xs text-slate-500 py-3">${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Chart didn\'t load.'} <button class="text-sky-400" data-chart="${escapeHtml(chartId)}" data-sym="${escapeHtml(symbol)}" onclick="event.stopPropagation();__retryCardChart(this.dataset.chart,this.dataset.sym)">Retry</button> · TradingView is one tap above.</div>`;
       }
       const d = e.bars.d || [];
       return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels, symbol, story: (_cardCharts[chartId] || {}).story })
@@ -12103,6 +12167,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       document.querySelectorAll('.card-chart').forEach(el => rerenderCardChart(el.dataset.chart));
     };
     window.__retryCardChart = function (chartId, sym) {
+      if (chartId === 'pc-setup' || chartId === 'pc-group-etf') { __retrySetup(sym); return; }   // the rows around it need the bars too
       Promise.all([loadBars(sym), loadBars('SPY')]).then(() => rerenderCardChart(chartId));
     };
     // Levels drawn on a card chart: the trader's own numbers only.
@@ -12602,8 +12667,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       const key = `${kind}:${name}`;
       const sel = ch.etfs.find(e => e.t === state.groupEtfSel[key]) || ch.etfs[0];
       const sym = sel.t;
-      if (!_barsCache[sym] || !_barsCache.SPY) {
-        Promise.all([loadBars(sym), loadBars('SPY')]).then(() => {
+      const waits = s => !_barsCache[s] || _barsCache[s].status === 'loading';   // also when something else began the load (Retry)
+      if (waits(sym) || waits('SPY')) {
+        // Only what hasn't answered: asking for a failed one again on each redraw would never settle.
+        Promise.all([sym, 'SPY'].filter(waits).map(loadBars)).then(() => {
           const g = state.lookup.groupResult;
           if (state.tab === 'lookup' && g && document.getElementById('lookup-group-etf')) renderLookup();
         });
@@ -13077,7 +13144,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     }
 
     // Lazy-loaded TradingView "Advanced Chart" embed (free public widget, no API key/subscription —
-    // see knowledge/ for eval notes). Only built when the user opens the panel (state.lookup.chartOpen)
+    // see knowledge/ for eval notes). Only built when TradingView is the chosen chart source
     // so the iframe never loads on every lookup. StockCharts.com has no equivalent free embed, so it
     // stays an outbound link only (see the "TradingView ↗" / "Finviz ↗" links above).
     // Indicators drawn on every embedded chart. Object form {id, inputs} is required to set a
@@ -13160,12 +13227,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     // Chart-toggle footer (CHART-TAP-1): full-width drawer bar + tall edge rails, all three
     // wired to the same toggle call. Replaces the old corner pill (~34x24pt, under Apple's
     // 44x44pt tap-target minimum) with one target that's easy to hit one-handed. Shared across
-    // Lookup/Picks/Morning/Positions — each caller passes its own toggle call string since the
-    // four toggle functions address by different keys (symbol vs. key+expandKey vs. ticker vs.
+    // Picks/Morning/Watch/Positions — each caller passes its own toggle call string since the
+    // toggle functions address by different keys (key+expandKey vs. ticker vs.
     // trade_id). The rails run the full height of .chart-toggle-wrap, which grows to include
     // the chart panel once open, so closing has the same reach as opening.
     // extraClass carries each surface's pre-existing class name (pick-chart-toggle,
-    // lookup-chart-toggle, etc.) forward onto the drawer bar so existing test selectors and any
+    // etc.) forward onto the drawer bar so existing test selectors and any
     // future per-surface styling keep working unchanged.
     function chartToggleFooterHtml(wrapId, panelId, onToggleCall, isOpen, panelInnerHtml, extraClass, dataAttrs) {
       const label = isOpen ? 'Hide chart' : 'Show chart';
@@ -13194,14 +13261,26 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (label) label.textContent = isOpen ? 'Hide chart' : 'Show chart';
     }
 
-    // Lazy-load the TradingView chart panel only when the user explicitly opens it. Lookup is a
-    // single-result panel (not a per-row list), so unlike the Picks/Morning/Positions toggles
-    // below it does a full renderLookup() rather than a DOM patch — same behavior as the event
-    // delegation this replaced, just invoked directly by the chart-toggle-wrap's onclick.
-    window.__toggleLookupChart = function () {
-      state.lookup.chartOpen = !state.lookup.chartOpen;
-      renderLookup();
-    };
+    // Redraws `el` (its inside, or the element itself with `outer`) around a live TradingView frame
+    // for the same symbol. Lookup redraws as each load lands, and a frame that is replaced, or even
+    // moved, starts over and loses its zoom; so everything is swapped except the path down to it.
+    function lookupPaint(el, html, outer) {
+      const tpl = document.createElement('div');
+      tpl.innerHTML = html;
+      const box = el.querySelector('.card-chart .tv-chart-box');
+      const next = box && [...tpl.querySelectorAll('.card-chart .tv-chart-box')].find(b => b.dataset.symbol === box.dataset.symbol);
+      const path = (n, root) => { const out = []; for (; n && n !== root; n = n.parentNode) out.unshift(n); return out; };
+      const olds = box ? path(box, outer ? el.parentNode : el) : [], news = next ? path(next, tpl) : [];
+      if (!next || olds.length !== news.length) { if (outer) el.outerHTML = html; else el.innerHTML = html; return; }
+      olds.forEach((o, k) => {
+        const n = news[k], from = n.parentNode, into = o.parentNode;
+        if (k || !outer) [...into.childNodes].forEach(c => { if (c !== o) c.remove(); });
+        const kids = [...from.childNodes], at = kids.indexOf(n);
+        kids.slice(0, at).forEach(c => into.insertBefore(c, o));
+        kids.slice(at + 1).reverse().forEach(c => into.insertBefore(c, o.nextSibling));
+        if (o !== box) [...n.attributes].forEach(a => o.setAttribute(a.name, a.value));
+      });
+    }
 
     function renderLookup() {
       const el = document.getElementById('lookup-result');
@@ -13244,7 +13323,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
           : renderLookupStage2(null, name);
         const inside = groupKey === 'industries' ? lookupInsideHtml(name, null, null, false) : lookupInsideHtml(null, name, null, false);
         const etfCard = groupEtfCardHtml(groupKey === 'industries' ? 'industry' : 'sector', name);
-        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + etfCard + inside + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary();
+        lookupPaint(el, pinRow + groupPerfCard(name, groupKey, label, true) + etfCard + inside + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary());
         renderLookupChips();
         return;
       }
@@ -13306,11 +13385,6 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
             class="tap text-[0.65rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 hover:bg-slate-600">TradingView ↗</a>
           ${quickWatchButtonHtml(data.symbol, qwMountKey)}
         </div>`;
-      const chartPanel = chartToggleFooterHtml(
-        'lookup-chart-wrap', 'lookup-chart-panel', '__toggleLookupChart()', state.lookup.chartOpen,
-        state.lookup.chartOpen ? tradingViewChartHtml(data.symbol) : '',
-        'lookup-chart-toggle', ` data-symbol="${escapeHtml(data.symbol)}"`
-      );
       const quickWatchPanel = `<div id="quickwatch-panel-${escapeHtml(qwMountKey)}" class="mt-2">${quickWatchPanelHtml(data.symbol, qwMountKey)}</div>`;
       ensureWatchlistLoaded(() => renderLookup());
 
@@ -13326,7 +13400,6 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
             ${meta ? `<div class="text-xs text-slate-400 mt-0.5">${meta}</div>` : ''}
             ${classificationLine}
             ${links}
-            ${chartPanel}
             ${quickWatchPanel}
             <div class="mt-2">
               <button onclick="manualOpenFromLookup('${escapeHtml(data.symbol)}')"
@@ -13356,7 +13429,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       }
       html += lookupGlossary();
 
-      el.innerHTML = html;
+      lookupPaint(el, html);
     }
 
     async function doLookup() {
@@ -15707,7 +15780,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
           else if (state.tab === 'today') renderTodayRested();
           else if (state.tab === 'lookup' && state.lookup && state.lookup.data) {
             const el = document.getElementById('lookup-setup');
-            if (el) el.outerHTML = stockSetupHtml(state.lookup.data.symbol);
+            if (el) lookupPaint(el, stockSetupHtml(state.lookup.data.symbol), true);
           }
         } catch (_) { /* a redraw failing must not break the tab */ }
       });
@@ -17737,6 +17810,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       try {
         const data = await posApi(WATCHLIST_API_PATH, { method: 'GET' });
         state.watchlistData = (data && data.watchlist) || [];
+        lateRedraw();   // charts already open get their ★
       } catch (e) {
         if (e && e.unauth) { state.watchlistData = null; }
         else { state.watchlistData = null; state.watchlistError = true; }

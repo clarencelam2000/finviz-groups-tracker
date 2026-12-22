@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.22.8",
+  "current": "2026.12.22.9",
   "releases": [
+    {
+      "version": "2026.12.22.9",
+      "date": "2026-12-22",
+      "title": "Charts mark your trade and the day you watched it",
+      "tag": "feature",
+      "tab": "positions",
+      "why": "See where you bought, trimmed and raised the stop, against what the stock did.",
+      "notes": [
+        "Positions: each chart marks your buy (B) and trims (T), and draws how the stop moved as red steps",
+        "Positions: +1R to +3R lines from your first stop, and sliding shows the trade's R at that day's close",
+        "Charts: ★ marks the day you put a name on your watchlist, with the % since then on top; switch it off in ☰ Lines",
+        "Lookup: Show chart is gone; the chart itself now switches between Quick chart and TradingView, like the rest of the app",
+        "Charts: 1D is taller and drops the RSI and MACD panels; the RS strip loses the dot at its right end"
+      ]
+    },
     {
       "version": "2026.12.22.8",
       "date": "2026-12-22",
@@ -34,21 +49,9 @@
         "Charts: 1D draws today in 5-minute candles with your daily levels on it: averages, MA tags, gaps, RMVP; plus VWAP, first 30 minutes, vs SPY",
         "Charts: W turns every chart to weekly candles, with 10 and 40-week averages and 1, 2 or 5 years back; tap it again for daily",
         "Charts: ⛶ = full screen, same tools, wider sideways; flipper: buttons at the bottom, Mark moves on with Undo, ⓘ shows the Guide",
-        "Charts: Measure from any day, then slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD; names a divergence and flags a swing too new to confirm",
+        "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names a divergence, flags a swing too new to confirm",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
         "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
-      ]
-    },
-    {
-      "version": "2026.12.22.3",
-      "date": "2026-12-22",
-      "title": "Your trade, drawn on its Positions chart",
-      "tag": "feature",
-      "tab": "positions",
-      "why": "See where you bought, trimmed and raised the stop, against what the stock did.",
-      "notes": [
-        "Positions: each chart marks your buy (B) and trims (T), and draws how the stop moved as red steps",
-        "Positions: +1R to +3R lines from your first stop, and sliding shows the trade's R at that day's close"
       ]
     },
     {
@@ -151,7 +154,7 @@
       "tab": "lookup",
       "notes": [
         "Charts: the RS strip is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
-        "Charts: RS benchmark is one button per choice (SPY, sector ETF, group ETF); shows days above/below the 21EMA, a dot marks the latest value",
+        "Charts: RS benchmark is one button per choice (SPY, sector ETF, group ETF); shows days above/below the 21EMA",
         "Themes, Charts: group detail adds an RS line vs SPY, same shading; drag a price chart to see a dot on its RS line",
         "Charts: steadier scrubbing, taller chart, RMVP and price labels in a strip right of the bars, and the scrubbed day's price shown there",
         "Today: drag a finger across the market tape's day strip to scrub through the last 30 sessions; tap a day again to close it",

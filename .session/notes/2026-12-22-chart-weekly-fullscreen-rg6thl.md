@@ -18,3 +18,8 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 #658 merged; live check done 10:10 ET: release 2026.12.22.7, 1D daily levels right on NVDA and AAPL, live smoke clear.
 - CHART-LEGEND-FOLD (next PR): the legend had grown to 5–6 rows; switches fold behind ☰ Lines (`open` in the overlay prefs). Also fixed: a daily average cut off at the chart's edge on 1D in pre-market.
 - #659 review: 5 findings fixed (lines on but not drawn were listed; ☰ Lines tap size; button with nothing behind it; Guide text; "last close" on far RMVP).
+
+#659 merged; live check done: release 2026.12.22.8, all runs on the merge green, live smoke clear.
+- CHART-FEEDBACK-1222 (next PR, owner asks): Measure's line now joins like with like, RS in Measure, ★ watchlist day, RS end dot gone, 1D taller without RSI / MACD, Lookup uses the chart source switch. Checked on APG (11/3 → 12/2 and 12/3, the owner's screenshots) and BOX 1D on live prices.
+- MEASURE-FIB waits for the owner to confirm the restated intent. CHART-5D is the next own idea.
+- #660 review: 9 findings fixed (TradingView frame kept through Lookup redraws with `lookupPaint`; Retry on failed prices; watchlist redraw waits for the finger; weekend adds on W; note on cut history). Found while testing: a failed load was asked for again when SPY landed later and stuck on "Loading…"; `cardChartBodyHtml` and the group ETF card now only wait for loads that haven't answered.
