@@ -30,7 +30,7 @@ NEXT_DAY = 1798027200000          # any time after the 12/21 close
 
 
 def _day(monkeypatch, j, daily, at=NEXT_DAY):
-    monkeypatch.setattr(node, "FUNCS", [*dict.fromkeys(node.FUNCS + ["dayChartBars", "priorDaySettled", "etClock"])])
+    monkeypatch.setattr(node, "FUNCS", [*dict.fromkeys(node.FUNCS + ["dayChartBars", "priorDaySettled", "dailySettled", "etClock"])])
     monkeypatch.setattr(node, "CONSTS", [*dict.fromkeys(node.CONSTS + ["PC_OR_MINUTES", "DAILY_SETTLED_MINS", "NYSE_HOLIDAYS"])])
     return node._js("dayChartBars", j, daily, at)
 
@@ -184,7 +184,7 @@ def test_tapping_1d_again_retries_a_failed_load():
 
 
 # ── CHART-1D-DAILY: daily levels on the 1D chart ─────────────────────────────────────────────
-HTF = ["dayHtf", "dailyWithToday", "gapZones", "maTagEvents", "rmvpLevels"]
+HTF = ["dayHtf", "dailySettled", "etClock", "gapEventsByBar", "dailyWithToday", "gapZones", "maTagEvents", "rmvpLevels"]
 
 
 def _long_daily(n=230):
@@ -199,14 +199,14 @@ def _long_daily(n=230):
     return {"d": d[::-1], "o": c, "h": [x + 0.8 for x in c], "l": [x - 0.8 for x in c], "c": c, "v": [1] * n}
 
 
-def _htf(monkeypatch, reply, daily):
+def _htf(monkeypatch, reply, daily, at=NEXT_DAY):
     monkeypatch.setattr(node, "FUNCS", [*dict.fromkeys(node.FUNCS + HTF)])
     monkeypatch.setattr(node, "CONSTS", [*dict.fromkeys(node.CONSTS + CONSTS_HTF)])
     b = {**reply["bars"], "day": reply["day"], "npre": reply["npre"], "session": reply["session"]}
-    return b, node._js("dayHtf", b, daily)
+    return b, node._js("dayHtf", b, daily, at)
 
 
-CONSTS_HTF = ["RMVP", "MA_TAG_BAND_ATR", "MA_TAG_STOP_ATR", "GAP_LOOKBACK_SESSIONS", "GAP_MIN_ATR"]
+CONSTS_HTF = ["DAILY_SETTLED_MINS", "RMVP", "MA_TAG_BAND_ATR", "MA_TAG_STOP_ATR", "GAP_LOOKBACK_SESSIONS", "GAP_MIN_ATR"]
 
 
 def test_daily_averages_on_1d_equal_the_daily_charts(monkeypatch):
@@ -265,7 +265,39 @@ def test_1d_draws_the_daily_levels_and_its_switches_work():
         for want in ("Daily:", "21EMA", "50MA", "RMVP", "Gaps"):
             assert want in text, text
         assert "NaN" not in text and "undefined" not in text
+        if _loc(page, ".pc-gap").count():
+            assert _loc(page, ".pc-gap-leg").count() >= 1
         _loc(page, ".pc-ov-gaps").dispatch_event("click")
         assert _loc(page, ".pc-gap").count() == 0
         assert _loc(page, ".pc-ov-gaps").get_attribute("aria-pressed") == "false"
     _run(check, _lookup_any)
+
+
+def _live(levels):
+    return [round(x["price"], 6) for x in levels if x["live"]]
+
+
+def test_after_the_close_everything_equals_the_daily_chart(monkeypatch):
+    daily = _long_daily()
+    r = _reply(session="post")
+    b, _x = _htf(monkeypatch, r, daily)
+    settled = node._js("dailyWithToday", daily, b)
+    settled["l"][-1] -= 0.2                                           # Yahoo's daily low differs from the 5-minute one
+    x = _htf(monkeypatch, r, settled)[1]
+    want = node._js("gapZones", settled)
+    assert [(g["i"], g["bottom"], g["top"]) for g in x["gaps"]] == [(g["i"], g["bottom"], g["top"]) for g in want]
+    assert _live(x["rmvp"]) == _live(node._js("rmvpLevels", settled)) and x["rmvpPrior"] is False
+    # Read before the close, that daily bar is unfinished: the 5-minute bars are used.
+    early = int(dt.datetime(2026, 12, 22, 18, tzinfo=dt.timezone.utc).timestamp() * 1000)
+    assert _htf(monkeypatch, r, settled, early)[1]["gaps"][-1]["bottom0"] == want[-1]["bottom0"]
+    assert _htf(monkeypatch, r, settled, early)[1]["gaps"][-1]["top0"] == pytest.approx(min(b["l"][2:]))
+    # While it trades, RMVP is as of the last close and says so.
+    live = _htf(monkeypatch, _reply(), settled)[1]
+    assert _live(live["rmvp"]) == _live(node._js("rmvpLevels", daily)) and live["rmvpPrior"] is True
+
+
+def test_a_new_listings_average_starts_the_same_day_as_on_daily(monkeypatch):
+    daily = _long_daily(62)
+    b, x = _htf(monkeypatch, _reply(), daily)
+    now = node._js("priceChartModel", node._js("dailyWithToday", daily, b), 63)["ema21"][-1]
+    assert x["ema21"][:2] == [None, None] and x["ema21"][-1] == pytest.approx(now)

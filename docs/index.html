@@ -10275,7 +10275,10 @@
     function priorDaySettled(d, day, at) {
       let t = Date.parse(`${day}T00:00:00Z`), x;
       do { t -= 86400000; x = new Date(t); } while (x.getUTCDay() % 6 === 0 || NYSE_HOLIDAYS.has(x.toISOString().slice(0, 10)));
-      if (d !== x.toISOString().slice(0, 10)) return false;
+      return d === x.toISOString().slice(0, 10) && dailySettled(d, at);
+    }
+    // Had day `d` closed, with Yahoo's daily bar final, by time `at`?
+    function dailySettled(d, at) {
       const c = etClock(new Date(at));
       return c.date > d || (c.date === d && c.mins >= DAILY_SETTLED_MINS);
     }
@@ -10306,8 +10309,9 @@
       if (e.status !== 'ok') return daily;
       // Daily bars from before the prior close (a page left open) are asked for again.
       const de = _barsCache[symbol], src = de && de.status === 'ok' ? de : { bars: daily, at: Date.now() };
-      if (e.src !== src.bars) { e.src = src.bars; e.bars = dayChartBars(e.j, src.bars, src.at); e.bars.htf = e.bars.stale ? null : dayHtf(e.bars, src.bars); }
-      if (e.bars.stale) refreshBars(symbol);
+      if (e.src !== src.bars) { e.src = src.bars; e.bars = dayChartBars(e.j, src.bars, src.at); e.bars.htf = e.bars.stale ? null : dayHtf(e.bars, src.bars, src.at); }
+      // After the close, a daily bar read while it was still trading is asked for again too.
+      if (e.bars.stale || (e.j.session === 'post' && dailySettled(e.j.day, Date.now()) && !dailySettled(e.j.day, src.at))) refreshBars(symbol);
       return e.bars;
     }
     // CHART-1D-DAILY (2026-12-22): the daily levels on a 1D chart, worked out from DAILY bars with the
@@ -10315,23 +10319,32 @@
     // sma200 (one value per 5-minute bar), rmvp, gaps, tags (today's only), today, lowAt }.
     // An average is the daily one as it stood at that minute: yesterday's value before the open,
     // then with the price so far as today's close, so the last value is what the daily chart shows.
-    function dayHtf(b, daily) {
+    // Once the session has closed everything equals the daily chart: its settled daily bar is used
+    // when it is here (`at` = when the daily bars were read), else the day is built from the
+    // 5-minute bars. RMVP during the session is as of the last close: today's own high is no
+    // level to break yet.
+    function dayHtf(b, daily, at) {
       const d = daily.d || [], k0 = d.findIndex(x => x >= b.day), k = k0 < 0 ? d.length : k0;
       const past = Object.fromEntries(Object.entries(daily).map(([key, a]) => [key, Array.isArray(a) ? a.slice(0, k) : a]));
       const c = past.c, per = f => b.c.map((x, i) => (i < b.npre ? f(null) : f(x)));
       const ema = span => {
-        const e = _setupEmaSeries(c, span, SETUP_EMA_MIN_BARS)[k - 1], a = 2 / (span + 1);
-        return per(x => (e === null || e === undefined ? null : x === null ? e : a * x + (1 - a) * e));
+        // Today counts toward the shortest history an EMA needs.
+        const e = _setupEmaSeries(c, span, SETUP_EMA_MIN_BARS - 1)[k - 1], a = 2 / (span + 1);
+        return per(x => (e === null || e === undefined ? null : x === null ? (k < SETUP_EMA_MIN_BARS ? null : e) : a * x + (1 - a) * e));
       };
       const sma = n => {
         const was = _setupSma(c, n, k - 1), sum = k >= n - 1 ? c.slice(k - n + 1).reduce((x, y) => x + y, 0) : null;
         return per(x => (x === null ? was : sum === null ? null : (sum + x) / n));
       };
-      const full = dailyWithToday(past, b), n = full.c.length, today = n > k ? k : null, open = b.session === 'regular';
+      const open = b.session === 'regular', done = !open && d[k] === b.day && dailySettled(b.day, at);
+      const full = done ? Object.fromEntries(Object.entries(daily).map(([key, a]) => [key, Array.isArray(a) ? a.slice(0, k + 1) : a])) : dailyWithToday(past, b);
+      const n = full.c.length, today = n > k ? k : null;
       const lows = b.l.slice(b.npre), lowAt = today === null ? null : b.npre + lows.indexOf(Math.min(...lows));
+      const gaps = gapZones(full, GAP_LOOKBACK_SESSIONS, GAP_MIN_ATR, open && today !== null);
       return { ema9: ema(9), ema21: ema(21), sma50: sma(50), sma200: sma(200), today, lowAt,
-        rmvp: rmvpLevels(past).filter(L => L.live),   // as of the last close: today's own high is no level to break yet
-        gaps: gapZones(full, GAP_LOOKBACK_SESSIONS, GAP_MIN_ATR, open && today !== null).map(g => (g.i === today && open ? { ...g, forming: true } : g)),
+        rmvp: rmvpLevels(open ? past : full).filter(L => L.live), rmvpPrior: open,
+        gapEvt: open || today === null ? [] : gapEventsByBar(gaps, today, full.d)[0] || [],
+        gaps: gaps.map(g => ({ ...g, day: full.d[g.i], ...(g.i === today && open ? { forming: true } : {}) })),
         tags: today === null ? [] : maTagEvents(full).filter(t => t.i === today).map(t => ({ ...t, soFar: open })) };
     }
     // On / off. Days and 5-minute bars are picked separately: each view gets its own picks back.
@@ -10961,7 +10974,7 @@
       return d > 0 && d < 0.005 ? '<0.01' : d.toFixed(2);
     }
     function maTagText(t) {
-      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${maTagDepth(t.depthAtr)} ATR under, closed above` : `${MA_TAG_LABEL[t.ma]} tag`;
+      if (t.kind === 'tag') return t.under ? `${MA_TAG_LABEL[t.ma]} undercut · ${maTagDepth(t.depthAtr)} ATR under, ${t.soFar ? 'now' : 'closed'} above` : `${MA_TAG_LABEL[t.ma]} tag`;
       return `U&R ${MA_TAG_LABEL[t.ma]} · ${maTagDepth(t.depthAtr)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
     }
 
@@ -11077,6 +11090,7 @@
         const x = bars.htf;
         if (x.tags.length) m.tagsAt[x.lowAt] = x.tags;
         x.gaps.forEach(g => { if (g.i === x.today) m.gapAt[bars.npre] = g; });
+        if (x.gapEvt.length) m.gapEvt[m.n - 1] = x.gapEvt;   // which gaps the day's close tested or closed
       }
       if (m.m5) {
         // vs SPY at the same minute (no RS strip on 1D): the read, and Measure through m.rs.
@@ -11261,9 +11275,16 @@
       // The scale fits every level, and a position's stops through the visible sessions.
       const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? pcStopSteps(m, m.story).filter(v => v !== null) : [])];
       const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...drawn), Math.max(m.hi, ...drawn)) : { piv: [], lo: Math.min(m.lo, ...drawn), hi: Math.max(m.hi, ...drawn) };
-      const piv = m5 ? dayPiv : pv.piv;
       const toolKey = pcToolKey(chartId), rulerSt = _pcRuler[toolKey] || null;
       const { lo, hi } = rulerSt ? pcRulerScale(pv.lo, pv.hi, rulerSt) : pv;
+      // Entry & stop can widen the scale: a level that now fits is drawn, not listed as far.
+      if (htf && rulerSt) {
+        const fits = l => l.p >= lo && l.p <= hi;
+        if (ovp.pivots) dayPiv = htf.rmvp.filter(L => L.price >= lo && L.price <= hi).map(L => ({ ...L, runStart: 0, runEnd: -1 }));
+        lv.push(...farLv.filter(l => fits(l) && l.label !== 'RMVP'));
+        farLv = farLv.filter(l => !fits(l));
+      }
+      const piv = m5 ? dayPiv : pv.piv;
       // A pinned day outside the new range is dropped, so "Measure" never reads from an unseen day.
       // On W a day is drawn as its week, but the day itself is kept for going back to daily.
       [_pcPin, _pcSel].forEach(t => { if (t[toolKey] && pcDayIx(m, t[toolKey]) < 0) delete t[toolKey]; });
@@ -11389,9 +11410,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
             ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? ovToggle(chartId, 'ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
             ${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
-              + (htf ? ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}`, 'rmvp')
-                + ovToggle(chartId, 'tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ Today: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag')
-                + ovToggle(chartId, 'gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps${ovp.gaps && !gz.length ? ': none near' : ''}`, 'gap_zones') : '') : wk ? '' : `${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp')}
+              + (htf ? ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp')
+                + ovToggle(chartId, 'tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag')
+                + ovToggle(chartId, 'gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps${ovp.gaps && !gz.length ? ': none near' : ''}`, 'gap_zones')
+                // The two nearest zones by date and price: the day they came from isn't on this chart to slide to.
+                + gz.slice(0, 2).map(g => `<span class="pc-gap-leg ${GAP_CLS[g.role]}">Gap ${g.dir} ${_setupFmtD(g.day)} ${g.bottom.toFixed(2)}–${g.top.toFixed(2)}</span>`).join('') : '') : wk ? '' : `${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp')}
             ${ovToggle(chartId, 'tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag')}
             ${ovToggle(chartId, 'gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones')}
             ${ovToggle(chartId, 'ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot')}`}

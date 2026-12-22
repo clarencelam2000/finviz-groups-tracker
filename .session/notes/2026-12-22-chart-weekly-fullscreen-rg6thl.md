@@ -13,3 +13,4 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 
 #657 merged; live check done 08:46 ET: `/bars?tf=5` right for NVDA, SPY, BRK.B; WBX and STEM had no pre-market trades (`no_bars`); prices moved between two reads; live smoke clear.
 - CHART-1D-DAILY (next PR, owner ask): daily levels on 1D (`dayHtf`). CHART-TAP-LEVEL dropped.
+- #658 review: 7 findings fixed. After the close, RMVP, gaps and tags use the settled daily bar, so 1D equals the daily chart; during the session RMVP is as of the last close and says so.
