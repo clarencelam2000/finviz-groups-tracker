@@ -10215,17 +10215,107 @@
     }
     // The bars a chart draws now: its weekly ones when W is on and they are here, else the daily.
     function pcBars(daily, symbol) {
+      if (_pcDay.on && symbol) return pcDayBars(daily, symbol);
       if (!_pcWeek.on || !symbol) return daily;
       loadWeekBars(symbol);
       const e = _weekCache[symbol];
       return e.status === 'ok' ? e.bars : daily;
     }
     window.__pcWeekly = function () {
+      pcSetDay(false);
       _pcWeek.on = !_pcWeek.on;
       // Turning W on again retries what failed.
       if (_pcWeek.on) Object.keys(_weekCache).forEach(k => { if (_weekCache[k].status === 'error') delete _weekCache[k]; });
       rerenderPriceCharts();
     };
+    // CHART-TODAY-5M (2026-12-22): the 1D pill draws the latest session in 5-minute candles, pre-market
+    // shaded, from the worker's /bars?tf=5. For every chart until another range is tapped or the app
+    // is reopened. Bars carry tf '5', the prior close (`pc`), npre and the daily facts.
+    // PC_DAY_REFRESH_MS / PC_DAY_IDLE_MS — an open 1D chart on screen is asked for again this often
+    // while the market trades (pre-market or regular) / otherwise. PC_DAY_TICK_MS — how often that is checked.
+    // PC_DAY_LEVEL_X — a level line shows on 1D only within this many times the day's range of it,
+    // so a far one can't squash the candles (the legend still gives the price).
+    // PC_OR_MINUTES — opening range length, the same 30 minutes the Morning tab reads.
+    const PC_DAY_REFRESH_MS = 60 * 1000;
+    const PC_DAY_IDLE_MS = 15 * 60 * 1000;
+    const PC_DAY_TICK_MS = 15 * 1000;
+    const PC_DAY_LEVEL_X = 0.25;
+    const PC_OR_MINUTES = 30;
+    const _pcDay = { on: false };
+    const _dayCache = {};      // symbol → { status: 'loading'|'ok'|'none'|'error', j, at, bars, src }
+    function loadDayBars(symbol, refresh) {
+      const old = _dayCache[symbol];
+      if (old && !refresh) return;
+      if (old) old.at = Date.now(); else _dayCache[symbol] = { status: 'loading', at: Date.now() };
+      const keep = status => (old && old.status === 'ok' ? old : { status, at: Date.now() });
+      fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(symbol)}&tf=5`).then(r => r.ok ? r.json() : null).then(j => {
+        // One bar isn't a chart yet; an older worker ignores tf and sends daily bars.
+        const ok = j && j.tf === '5' && j.bars && j.bars.c.length > 1;
+        _dayCache[symbol] = ok ? { status: 'ok', j, at: Date.now() } : keep(j && (j.tf === '5' || j.error === 'no_bars') ? 'none' : 'error');
+      }).catch(() => { _dayCache[symbol] = keep('error'); }).then(rerenderPriceCharts);
+    }
+    // pure: the worker's 5-minute reply + the daily bars → what a 1D chart draws. The prior
+    // session's high, low and ATR come from the daily bars, and are left out when those don't end
+    // on the same prior close (a page left open overnight).
+    function dayChartBars(j, daily) {
+      const d = daily.d || [];
+      let k = d.length - 1;
+      while (k >= 0 && d[k] >= j.day) k--;
+      const pc = j.prev > 0 ? j.prev : k >= 0 ? daily.c[k] : null;
+      const same = k >= 0 && pc > 0 && Math.abs(daily.c[k] / pc - 1) < 0.005;
+      const hlc = _barsHLC(daily), b = j.bars, n0 = j.npre, vwap = [];
+      let pv = 0, vol = 0;
+      b.c.forEach((c, i) => {
+        if (i >= n0) { pv += (b.h[i] + b.l[i] + c) / 3 * b.v[i]; vol += b.v[i]; }
+        vwap.push(i >= n0 && vol > 0 ? pv / vol : null);
+      });
+      const mins = x => +x.slice(11, 13) * 60 + +x.slice(14, 16), open = 9 * 60 + 30;
+      const or = b.d.map((x, i) => i).filter(i => i >= n0 && mins(b.d[i]) < open + PC_OR_MINUTES);
+      return { ...b, tf: '5', day: j.day, session: j.session, npre: n0, pc, vwap,
+        atr: same ? _wilderAtrSeries(hlc.h, hlc.l, daily.c)[k] : null,
+        prevH: same ? hlc.h[k] : null, prevL: same ? hlc.l[k] : null,
+        orH: or.length ? Math.max(...or.map(i => b.h[i])) : null, orL: or.length ? Math.min(...or.map(i => b.l[i])) : null,
+        orDone: b.d.some(x => mins(x) >= open + PC_OR_MINUTES) };
+    }
+    function pcDayBars(daily, symbol) {
+      loadDayBars(symbol);
+      if (symbol !== 'SPY') loadDayBars('SPY');
+      const e = _dayCache[symbol];
+      if (e.status !== 'ok') return daily;
+      if (e.src !== daily) { e.src = daily; e.bars = dayChartBars(e.j, daily); }
+      return e.bars;
+    }
+    // On / off. Days and 5-minute bars are picked separately: each view gets its own picks back.
+    let _pcPicksAside = [{}, {}, {}];
+    function pcSetDay(on) {
+      if (_pcDay.on === on) return;
+      _pcDay.on = on;
+      _pcPicksAside = [_pcSel, _pcPin, _pcArm].map((t, i) => {
+        const was = { ...t };
+        Object.keys(t).forEach(k => { delete t[k]; });
+        Object.assign(t, _pcPicksAside[i]);
+        return was;
+      });
+      if (!on) return;
+      _pcWeek.on = false;
+      Object.keys(_dayCache).forEach(k => { if (_dayCache[k].status === 'error' || _dayCache[k].status === 'none') delete _dayCache[k]; });
+    }
+    function pcDayTick() {
+      if (!_pcDay.on || document.visibilityState === 'hidden') return;
+      const seen = new Set();
+      document.querySelectorAll('.price-chart').forEach(el => {
+        const b = el.offsetParent !== null || el.closest('.fixed') ? el.getBoundingClientRect() : null;
+        const sym = (_priceChartOpts[el.dataset.chart] || {}).symbol;
+        if (b && b.height && b.bottom > 0 && b.top < innerHeight && sym) { seen.add(sym); seen.add('SPY'); }
+      });
+      seen.forEach(sym => {
+        const e = _dayCache[sym];
+        if (!e || e.status === 'loading') return;
+        const live = extWindow(new Date(), true) !== 'post';
+        if (Date.now() - e.at >= (live ? PC_DAY_REFRESH_MS : PC_DAY_IDLE_MS)) loadDayBars(sym, true);
+      });
+    }
+    if (typeof setInterval !== 'undefined') setInterval(pcDayTick, PC_DAY_TICK_MS);
     const _pcDrawn = {};       // chartId → { bars, n } as last drawn: reads always use these
     const _priceCharts = {};   // chartId → bars (for range re-draw and scrub)
     const _priceChartOpts = {}; // chartId → opts (levels) so a range re-draw keeps them
@@ -10792,7 +10882,7 @@
 
     function chartOverlays(bars) {
       // RMVP, MA tags and gap zones are rules for daily bars.
-      if (!bars || typeof bars !== 'object' || bars.tf === 'w') return { rmvp: [], tags: [], gaps: [] };
+      if (!bars || typeof bars !== 'object' || bars.tf) return { rmvp: [], tags: [], gaps: [] };
       // Cache the pure results; apply the still-trading filter on every read so a page left
       // open across 16:00 ET shows the closed bar's tag without a refetch.
       let o = _overlayCache.get(bars);
@@ -10857,7 +10947,8 @@
       return out.join('');
     }
 
-    function priceChartRange(weekly) {
+    function priceChartRange(weekly, fiveMin) {
+      if (fiveMin) return { key: '1D', n: Infinity };
       if (weekly) return PRICE_CHART_WEEK_RANGES.find(r => r.key === _pcWeek.range);
       let k = null;
       try { k = localStorage.getItem(PRICE_CHART_RANGE_KEY); } catch (_) {}
@@ -10898,11 +10989,21 @@
       m.n = m.c.length;
       m.wk = wk;
       m.from = from;
+      if (bars.tf === '5') {
+        // 1D: % vs the prior close, ATR = the daily ATR; the daily averages don't apply.
+        m.m5 = true; m.npre = bars.npre; m.vwap = bars.vwap;
+        const none = m.c.map(() => null);
+        m.ema9 = m.ema21 = m.sma50 = m.sma200 = m.ext50 = none;
+        m.atr = m.c.map(() => bars.atr);
+        m.pct = m.c.map(x => (bars.pc > 0 ? (x / bars.pc - 1) * 100 : null));
+        const vw = bars.vwap.filter(x => x !== null);
+        m.lo = Math.min(bLo, ...vw); m.hi = Math.max(bHi, ...vw);
+      }
       // The sessions just before the view, so a swing reads the same on every range
       // (pcSwing uses the nearest PC_SWING_BARS of these 5).
       const pre = [...Array(from).keys()].slice(-5);
       m.preL = pre.map(i => Math.min(l[i] ?? c[i], c[i])); m.preH = pre.map(i => Math.max(h[i] ?? c[i], c[i]));
-      m.chg = m.c[0] ? (m.c[m.n - 1] / m.c[0] - 1) * 100 : null;
+      m.chg = m.m5 ? m.pct[m.n - 1] : m.c[0] ? (m.c[m.n - 1] / m.c[0] - 1) * 100 : null;
       return m;
     }
 
@@ -10918,6 +11019,14 @@
       chartOverlays(bars).gaps.forEach(g => { if (g.i >= m.from) m.gapAt[g.i - m.from] = g; });
       // Same day's gap events (DRENDEL-SPEC): which older gaps this close tested, shrank or closed.
       m.gapEvt = gapEventsByBar(chartOverlays(bars).gaps, m.from, bars.d || []);
+      if (m.m5) {
+        // vs SPY at the same minute (no RS strip on 1D): the read, and Measure through m.rs.
+        const e = symbol !== 'SPY' && _dayCache.SPY, spy = e && e.status === 'ok' && e.j.day === bars.day ? e.j : null;
+        const at = spy ? Object.fromEntries(spy.bars.d.map((d, i) => [d, spy.bars.c[i]])) : {};
+        m.rs = spy ? m.c.map((c, i) => (at[m.d[i]] ? c / at[m.d[i]] : null)) : null;
+        m.rel = m.c.map((c, i) => (spy && spy.prev > 0 && at[m.d[i]] && m.pct[i] !== null ? m.pct[i] - (at[m.d[i]] / spy.prev - 1) * 100 : null));
+        return m;
+      }
       // RS line on the visible sessions, for the strip and the tap read: vs SPY, or the sector /
       // group ETF picked on the strip (RS-LINE-BENCH; symbol unknown → SPY). Needs the
       // benchmark's bars in the session cache; SPY's own chart has none.
@@ -10991,12 +11100,20 @@
       if (h > (+read.dataset.hold || 0)) { read.dataset.hold = h; read.style.minHeight = h + 'px'; }
     }
     // A chart date as read: M/D, with the year on weekly charts (they span several).
-    function pcDay(m, i) { return _setupFmtD(m.d[i]) + (m.wk ? `/${m.d[i].slice(2, 4)}` : ''); }
+    function pcDay(m, i) {
+      if (m.m5) return m.d[i].slice(11).replace(/^0/, '');
+      return _setupFmtD(m.d[i]) + (m.wk ? `/${m.d[i].slice(2, 4)}` : '');
+    }
+    // What one bar is called on this chart.
+    function pcUnit(m) { return m.m5 ? '5-min bar' : m.wk ? 'week' : 'session'; }
+    function pcUnitDay(m) { return m.m5 ? 'bar' : m.wk ? 'week' : 'day'; }
     function priceChartReadHtml(m, i) {
       const f = x => x === null || x === undefined ? '—' : x.toFixed(2);
       const p = m.pct[i];
-      return `<span class="text-slate-300">${m.d[i] ? (m.wk ? 'Week to ' : '') + pcDay(m, i) : ''}</span> <span class="text-white font-semibold">$${f(m.c[i])}</span>`
-        + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%</span>`)
+      return `<span class="text-slate-300">${m.d[i] ? (m.m5 ? _setupFmtD(m.d[i].slice(0, 10)) + ' ' : m.wk ? 'Week to ' : '') + pcDay(m, i) : ''}${m.m5 && i < m.npre ? ' pre-market' : ''}</span> <span class="text-white font-semibold">$${f(m.c[i])}</span>`
+        + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%${m.m5 ? ' vs prior close' : ''}</span>`)
+        + (m.m5 && m.rel[i] !== null ? ` <span class="pc-rel-read text-slate-400">· <span class="${perfColor(m.rel[i])}">${m.rel[i] > 0 ? '+' : ''}${m.rel[i].toFixed(1)} pts</span> vs SPY</span>` : '')
+        + (m.m5 && m.vwap[i] !== null ? ` <span class="pc-vwap-read text-orange-300">· VWAP ${f(m.vwap[i])}</span>` : '')
         + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`
         + (m.ext50 && m.ext50[i] !== null && m.ext50[i] !== undefined ? ` <span class="pc-ext-read ${m.ext50[i] >= EXT50_DOT_ATR ? 'text-yellow-300' : 'text-slate-400'}">· ${m.ext50[i] > 0 ? '+' : ''}${m.ext50[i].toFixed(1)} ATR from 50MA</span>` : '')
         + (m.showRsi && m.rsi[i] !== null ? ` <span class="pc-rsi-read text-fuchsia-300">· RSI ${m.rsi[i].toFixed(0)}</span>` : '')
@@ -11016,7 +11133,7 @@
     // The tap read's RS part: the RS line's change since the first session in view, and the
     // day's RS high / before-price mark.
     function rsReadHtml(m, i) {
-      if (!m.rs) return '';
+      if (!m.rs || m.m5) return '';
       const ch = rsLineChange(m.rs, i);
       const mark = m.rsLead && m.rsLead[i] ? ' <span class="text-blue-300">RS high before price</span>' : (m.rsNh && m.rsNh[i] ? ' <span class="text-teal-300">RS high</span>' : '');
       const st = m.rsEma ? rsEmaStreak(m.rs, m.rsEma, i) : null;
@@ -11030,21 +11147,42 @@
     // opts.levels (CARD-CHART): [{ p, label, cls }] horizontal dashed lines with a label, for
     // the trader's own numbers (a position's entry and stop, a watch level). Levels widen the
     // price range so they always show.
+    // A price in the gutter: whole dollars from 100 up, with cents on 1D (moves are small there).
+    function pcTag(x, m5) { return m5 && x < 1000 ? x.toFixed(x < 100 ? 2 : 1) : x >= 100 ? x.toFixed(0) : x.toFixed(2); }
+    // 1D only: pre-market shading, the opening range from the open on, and VWAP.
+    function pcDaySvg(m, b, y, line) {
+      const x0 = m.npre * 10, W = m.n * 10;
+      return (x0 ? `<rect class="pc-pre text-slate-400" x="0" y="0" width="${x0}" height="100" fill="currentColor" fill-opacity="0.1"/>` : '')
+        + (b.orH > 0 ? `<rect class="pc-or text-sky-400" x="${x0}" y="${y(b.orH)}" width="${W - x0}" height="${Math.max(0.6, +y(b.orL) - +y(b.orH)).toFixed(2)}" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-opacity="0.35" stroke-width="1" vector-effect="non-scaling-stroke"/>` : '')
+        + line(m.vwap, 'pc-vwap text-orange-300/90');
+    }
+    function pcDayLegendHtml(b) {
+      const p = x => x.toFixed(2);
+      return (b.vwap.some(v => v !== null) ? '<span class="text-orange-300">— VWAP</span>' : '')
+        + (b.orH > 0 ? `<span class="pc-or-leg text-sky-300">▭ First ${PC_OR_MINUTES} min ${p(b.orL)}–${p(b.orH)}${b.orDone ? '' : ' (so far)'}</span>` : '')
+        + (b.npre ? '<span class="text-slate-400">░ Pre-market</span>' : '')
+        + (b.prevH > 0 ? `<span class="pc-prev-leg text-slate-300">- - Prior day ${p(b.prevL)}–${p(b.prevH)}</span>` : '');
+    }
     function priceChartHtml(chartId, bars, opts) {
       opts = opts || {};
       _priceCharts[chartId] = bars;
       _priceChartOpts[chartId] = opts;
       bars = pcBars(bars, opts.symbol);
-      const wk = bars.tf === 'w', rng = priceChartRange(wk);
+      const wk = bars.tf === 'w', m5 = bars.tf === '5', rng = priceChartRange(wk, m5);
       if (chartId) _pcDrawn[chartId] = { bars, n: rng.n };
       const m = priceChartView(bars, rng.n, opts.symbol);
       if (!m) return '';
-      m.story = opts.story || null;
-      const rs = chartId && m.rs ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
+      m.story = m5 ? null : opts.story || null;
+      const rs = chartId && m.rs && !m5 ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       // RESTED-LEG: a live setup on this symbol adds its leg / rest boxes and, unless the caller
       // passed its own levels (a position's entry and stop), the trigger / exit lines.
       const rlItem = opts.symbol ? (restedItemFor(state.radarWaves, opts.symbol) || restedItemFor(state.radarData, opts.symbol)) : null;
       const lv = (opts.levels && opts.levels.length ? opts.levels : restedChartLevels(rlItem)).filter(l => l && Number.isFinite(l.p) && l.p > 0);
+      if (m5) {
+        lv.push({ label: 'Prior high', p: bars.prevH, cls: 'text-slate-300' }, { label: 'Prior low', p: bars.prevL, cls: 'text-slate-300' });
+        const room = (m.hi - m.lo) * PC_DAY_LEVEL_X;
+        lv.splice(0, lv.length, ...lv.filter(l => l.p > 0 && l.p >= m.lo - room && l.p <= m.hi + room));
+      }
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ovp = chartOverlayPrefs(), ov = chartOverlays(bars), N = (bars.c || []).length;
       // The scale fits every level, and a position's stops through the visible sessions.
@@ -11060,7 +11198,7 @@
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
       let candles = '', vols = '';
-      const rlo = wk ? null : restedOverlay(rlItem, m.d), _rlRestFrom = rlo ? rlo.restFrom : null;
+      const rlo = wk || m5 ? null : restedOverlay(rlItem, m.d), _rlRestFrom = rlo ? rlo.restFrom : null;
       for (let i = 0; i < m.n; i++) {
         const up = m.c[i] >= m.o[i];
         const cls = up ? 'text-emerald-400' : 'text-red-400';
@@ -11081,11 +11219,13 @@
       const stSvg = pcStorySvg(m, m.story, y);
       const wkState = _pcWeek.on && opts.symbol ? (_weekCache[opts.symbol] || {}).status : null;
       const wkPill = !opts.symbol ? '' : `<button type="button" class="pc-week text-[0.6rem] px-1.5 py-0.5 rounded mr-1 ${_pcWeek.on ? 'bg-amber-500 text-slate-900 font-semibold' : 'bg-slate-700 text-slate-300'}" aria-pressed="${_pcWeek.on}" aria-label="Weekly candles" title="Weekly candles" onclick="event.stopPropagation();__pcWeekly()">W</button>`;
-      const wkNote = wkState === 'loading' ? 'Weekly candles loading…' : wkState === 'error' ? "Weekly candles didn't load: showing daily" : '';
-      const pills = wkPill + (wk ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES).map(r => `<button class="pc-range text-[0.6rem] px-1.5 py-0.5 rounded ${r.key === rng.key ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" data-chart="${escapeHtml(chartId)}" data-range="${r.key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${r.key}</button>`).join('');
+      const dayState = _pcDay.on && opts.symbol ? (_dayCache[opts.symbol] || {}).status : null;
+      const dayPill = !opts.symbol || wk ? '' : `<button type="button" class="pc-day text-[0.6rem] px-1.5 py-0.5 rounded ${_pcDay.on ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" aria-pressed="${_pcDay.on}" title="Latest session, 5-minute candles" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,'1D')">1D</button>`;
+      const wkNote = dayState === 'loading' ? '5-minute candles loading…' : dayState === 'none' ? 'No trades to draw yet today: showing daily' : dayState === 'error' ? "5-minute candles didn't load: showing daily" : wkState === 'loading' ? 'Weekly candles loading…' : wkState === 'error' ? "Weekly candles didn't load: showing daily" : '';
+      const pills = wkPill + dayPill + (wk ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES).map(r => `<button class="pc-range text-[0.6rem] px-1.5 py-0.5 rounded ${r.key === rng.key && !(_pcDay.on && opts.symbol) ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" data-chart="${escapeHtml(chartId)}" data-range="${r.key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${r.key}</button>`).join('');
       const has = arr => arr.some(v => v !== null && v !== undefined);
       const lastY = +y(m.c[last]);
-      const fmtP = x => x >= 100 ? x.toFixed(0) : x.toFixed(2);
+      const fmtP = x => pcTag(x, m5);
       // DRENDEL-GAPS: boxes from the gap bar to the right edge; green = support (tested up gap),
       // red = resistance (tested down gap), slate = untested; dashed outline = today's gap, still trading.
       const gz = ovp.gaps ? chartGapsInView(ov.gaps, m.from, m.c[m.n - 1], lo, hi) : [];
@@ -11154,8 +11294,8 @@
           </div>
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
-              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${PC_PLOT_PX}px)" aria-label="${wk ? 'Weekly' : 'Daily'} price chart">
-                ${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${PC_SWING_LINE('p')}
+              <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${PC_PLOT_PX}px)" aria-label="${m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${PC_SWING_LINE('p')}
               </svg>
 ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
@@ -11169,13 +11309,13 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
             ${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${pcOffScale(m.ema21, lo, hi)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${pcOffScale(m.sma50, lo, hi)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${pcOffScale(m.sma200, lo, hi)}</span>` : ''}${has(m.ema9) ? ovToggle(chartId, 'ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
-            ${wk ? '' : `${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp')}
+            ${m5 ? pcDayLegendHtml(bars) : wk ? '' : `${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp')}
             ${ovToggle(chartId, 'tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag')}
             ${ovToggle(chartId, 'gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones')}
             ${ovToggle(chartId, 'ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot')}`}
             ${ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`)}
             ${ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
-            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.n} ${wk ? 'weeks' : 'sessions'}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${wk ? 'weeks' : 'days'}</span>
+            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s</span>
           </div>
         </div>`;
     }
@@ -11261,7 +11401,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     function pcModel(chartId) {
       const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
       const m = dr ? priceChartView(dr.bars, dr.n, o.symbol) : null;
-      if (m) m.story = o.story || null;
+      if (m) m.story = m.m5 ? null : o.story || null;
       return m;
     }
     // The day the chart should show when no finger or mouse is on it: the one last picked, if it is
@@ -11321,21 +11461,26 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       const rsi = two(m.rsi), macd = two(m.macd);
       return { rsi, macd, swing: pcSwing(m, a, b, rsi, macd), a, b, n: b - a, pct, usd: cb - ca, atr, bench, rel: bench === null ? null : pct - bench };
     }
+    // pure: time between two 'YYYY-MM-DD HH:MM' of one day: '35 min', '2h 10m'.
+    function pcMinutes(a, b) {
+      const t = s => +s.slice(11, 13) * 60 + +s.slice(14, 16), n = t(b) - t(a);
+      return n < 60 ? `${n} min` : `${Math.floor(n / 60)}h${n % 60 ? ` ${n % 60}m` : ''}`;
+    }
     function pcMeasureHtml(m, x) {
-      const sg = (v, d) => `${v > 0 ? '+' : ''}${v.toFixed(d)}`, bt = escapeHtml((m.rsBench && m.rsBench.t) || 'SPY');
-      return `<span class="pc-measure"><span class="text-amber-300">${pcDay(m, x.a)} → ${pcDay(m, x.b)}</span> <span class="text-slate-400">${x.n} ${m.wk ? 'week' : 'session'}${x.n === 1 ? '' : 's'}</span>`
-        + ` <span class="font-semibold ${perfColor(x.pct)}">${sg(x.pct, 1)}%</span> <span class="text-slate-300">${x.usd < 0 ? '−' : '+'}$${Math.abs(x.usd).toFixed(2)}${x.atr === null ? '' : ` · ${sg(x.atr, 1)} ${m.wk ? 'weekly ATR' : 'ATR'}`}</span>`
+      const sg = (v, d) => { const t = v.toFixed(d); return +t === 0 ? t.replace('-', '') : (v > 0 ? '+' : '') + t; }, bt = escapeHtml((m.rsBench && m.rsBench.t) || 'SPY');
+      return `<span class="pc-measure"><span class="text-amber-300">${pcDay(m, x.a)} → ${pcDay(m, x.b)}</span> <span class="text-slate-400">${m.m5 ? pcMinutes(m.d[x.a], m.d[x.b]) : `${x.n} ${pcUnit(m)}${x.n === 1 ? '' : 's'}`}</span>`
+        + ` <span class="font-semibold ${perfColor(x.pct)}">${sg(x.pct, 1)}%</span> <span class="text-slate-300">${x.usd < 0 ? '−' : '+'}$${Math.abs(x.usd).toFixed(2)}${x.atr === null ? '' : ` · ${sg(x.atr, 1)} ${m.wk ? 'weekly ATR' : m.m5 ? 'daily ATR' : 'ATR'}`}</span>`
         + (x.bench === null ? '' : ` <span class="text-slate-400">· ${bt} ${sg(x.bench, 1)}%, <span class="${perfColor(x.rel)}">${sg(x.rel, 1)} pts</span> vs ${bt}</span>`)
         + (x.rsi ? ` <span class="pc-m-rsi text-fuchsia-300 whitespace-nowrap">· RSI ${x.rsi[0].toFixed(0)} → ${x.rsi[1].toFixed(0)} (${sg(x.rsi[1] - x.rsi[0], 0)})</span>` : '')
         + (x.macd ? ` <span class="pc-m-macd text-sky-300 whitespace-nowrap">· MACD ${x.macd[0].toFixed(2)} → ${x.macd[1].toFixed(2)} (${sg(x.macd[1] - x.macd[0], 2)})</span>` : '')
-        + pcSwingHtml(x.swing, m.wk) + '</span>';
+        + pcSwingHtml(x.swing, pcUnit(m)) + '</span>';
     }
-    function pcSwingHtml(w, wk) {
+    function pcSwingHtml(w, unit = 'session') {
       if (!w) return '';
       const up = w.p[1] > w.p[0], word = w.p[1] === w.p[0] ? 'Equal' : up ? 'Higher' : 'Lower';
       return ` <span class="pc-m-swing text-slate-200">· ${word} ${w.kind} ${w.p[0].toFixed(2)} → ${w.p[1].toFixed(2)}`
         + (w.div ? `, ${w.kind === 'low' ? 'higher' : 'lower'} ${w.by.join(' and ')}: <b>${w.div} divergence</b>` : '')
-        + (w.wait ? ` <span class="pc-m-wait text-slate-400">(swing not confirmed: ${w.wait} more ${wk ? 'week' : 'session'}${w.wait === 1 ? '' : 's'} needed)</span>` : '') + '</span>';
+        + (w.wait ? ` <span class="pc-m-wait text-slate-400">(swing not confirmed: ${w.wait} more ${unit}${w.wait === 1 ? '' : 's'} needed)</span>` : '') + '</span>';
     }
     // MACD panel scale: its largest value either way (shared by the panel and the swing line).
     function macdAmp(m) { return Math.max(1e-9, ...[...m.macd, ...m.macdSig, ...m.macdHist].filter(v => v !== null && Number.isFinite(v)).map(Math.abs)); }
@@ -11371,10 +11516,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       return `<div class="pc-pin-band absolute top-0 bottom-0 bg-amber-300/10 pointer-events-none" style="left:${q.left};width:${q.width}"></div><div class="pc-pin absolute top-0 bottom-0 border-l border-dashed border-amber-300 pointer-events-none" style="left:${q.at}"></div>`;
     }
     function pcMeasureLabel(chartId) {
-      const k = pcToolKey(chartId), m = (_pcDrawn[chartId] || { bars: {} }).bars.tf === 'w' ? pcModel(chartId) : null;
+      const k = pcToolKey(chartId), m = (_pcDrawn[chartId] || { bars: {} }).bars.tf ? pcModel(chartId) : null;
       const dt = d => m ? pcDay(m, Math.max(0, pcDayIx(m, d))) : _setupFmtD(d);
       if (_pcPin[k]) return `✕ From ${dt(_pcPin[k])}`;
-      if (_pcArm[k]) return _pcSel[k] ? `⇤ Start at ${dt(_pcSel[k])}` : `Pick the start ${m ? 'week' : 'day'}…`;
+      if (_pcArm[k]) return _pcSel[k] ? `⇤ Start at ${dt(_pcSel[k])}` : `Pick the start ${m ? pcUnitDay(m) : 'day'}…`;
       return _pcSel[k] ? `⇤ Measure from ${dt(_pcSel[k])}` : '⇤ Measure';
     }
     function pcToolsHtml(chartId, m) {
@@ -11384,7 +11529,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
             <button type="button" class="${cls(on)} pc-tool-measure" aria-pressed="${on}" data-chart="${id}" onclick="event.stopPropagation();__pcMeasure(this.dataset.chart)">${pcMeasureLabel(chartId)}</button>
             <button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : '⇕ Entry & stop'}</button>
             ${chartId === PC_FULL_ID ? '' : `<button type="button" class="${cls(false)} pc-full-btn touch-manipulation" aria-label="Full screen" title="Full screen" data-chart="${id}" onclick="event.stopPropagation();__pcFull(this.dataset.chart)">⛶</button>`}
-            <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${m.wk ? 'week' : 'day'}`], [1, '›', `Next ${m.wk ? 'week' : 'day'}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
+            <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${pcUnitDay(m)}`], [1, '›', `Next ${pcUnitDay(m)}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
           </div>${ru ? pcRulerPanelHtml(chartId, pcDailyModel(chartId), ru) : ''}`;
     }
     // CHART-FULLSCREEN (owner ask, 2026-12-22): ⛶ under any chart opens the same chart over the whole
@@ -11773,8 +11918,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     }
 
     window.__priceChartRange = function (chartId, key) {
-      if (_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w') _pcWeek.range = key;
-      else try { localStorage.setItem(PRICE_CHART_RANGE_KEY, key); } catch (_) {}
+      if (key === '1D') pcSetDay(true);
+      else if (_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w') _pcWeek.range = key;
+      else try { pcSetDay(false); localStorage.setItem(PRICE_CHART_RANGE_KEY, key); } catch (_) {}
       rerenderPriceCharts();
     };
 
@@ -12044,7 +12190,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (_flipGrid) return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">${chartFlipTopHtml(deck, n)}${chartFlipGridHtml(deck)}${chartFlipUndoHtml('fixed left-0 right-0 bottom-6')}</div>`;
       const t = it.ticker, r = it.r;
       cardChartRegister(t, 'pc-flip', it.levels || [], it.story);
-      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) { loadBars(nx.ticker); if (_pcWeek.on) loadWeekBars(nx.ticker); } }
+      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) { loadBars(nx.ticker); if (_pcWeek.on) loadWeekBars(nx.ticker); if (_pcDay.on) loadDayBars(nx.ticker); } }
       const tEnc = encodeURIComponent(t), qw = 'qw_flip_' + t;
       const company = it.company !== undefined ? it.company : (r && r.Company) || '';
       let sub = it.sub, facts = it.facts, badge = it.badge || '';
@@ -12241,7 +12387,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       const cp = plot.querySelector('.pc-cur-price');
       if (cp && !_pcRuler[pcToolKey(id)] && Number.isFinite(m.c[i])) {
         const k = cp.dataset, yy = (+k.pad + (1 - (m.c[i] - +k.lo) / (+k.span || 1)) * (+k.h - 2 * +k.pad)) / +k.h * 100;
-        cp.textContent = m.c[i] >= 100 ? m.c[i].toFixed(0) : m.c[i].toFixed(2);
+        cp.textContent = pcTag(m.c[i], m.m5);
         cp.style.top = `calc(${Math.max(0, Math.min(100, yy)).toFixed(1)}% - 0.375rem)`;
         cp.classList.remove('hidden');
       }
