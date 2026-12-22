@@ -160,14 +160,14 @@ def test_breakout_line_for_top20_with_levels_and_band_history():
     line = _js("restedBreakoutLine", BO, True, 20, "2026-12-18")
     assert "Or a breakout" in line and "$12.50" in line and "$11.20" in line and "0.85 ATR" in line and "Dec 18" in line
     assert "(top 10 by RS)" in line and "+2.0R a trade" in line and "436 trades" in line and "+4.4R" in line
-    assert "2020 and 2025 made most of it" in line and "QQQ below" not in line and "The top 10 by RS made" not in line
+    assert "2020 and 2025 made most of it" in line and "Since 2017" in line and "about +0.26R a trade" in line and "QQQ below" not in line and "The top 10 by RS made" not in line
     assert "QQQ below" not in _js("restedBreakoutLine", BO, None, 20, "2026-12-18")                  # market unknown
     assert _js("restedBreakoutLine", dict(BO, carried=1), True, 20, None) == ""                     # held over, not labelled tonight
     assert "QQQ below its 200-day it made −0.06R a trade (32 trades)" in _js("restedBreakoutLine", BO, False, 20, "2026-12-18")
     mid = _js("restedBreakoutLine", dict(BO, rsk=14), True, 20, None)                # ranks 11-20: their own, weaker history
-    assert "(RS rank 11–20)" in mid and "+0.3R a trade" in mid and "239 trades" in mid and "+0.04R without RKLB" in mid
-    assert "+1.2R for the pullback" in mid and "2020 and 2024 made all of it" in mid and "about −0.3R a trade" in mid
-    assert "The top 10 by RS made +2.0R a trade." in mid
+    assert "(RS rank 11–20)" in mid and "+0.26R a trade" in mid and "239 trades" in mid and "+0.04R without RKLB" in mid
+    assert "+1.2R for the pullback" in mid and "2020 and 2024 made all of it" in mid and "about −0.25R a trade" in mid and "Since 2020" in mid
+    assert "Ranks 11–20 tested far weaker: the top 10 by RS made +2.0R a trade." in mid
     assert "−0.41R a trade (20 trades)" in _js("restedBreakoutLine", dict(BO, rsk=14), False, 20, None)
     assert _js("restedBreakoutLine", dict(BO, rsk=21), True, 20, None) == ""          # outside the top 20
     assert _js("restedBreakoutLine", dict(BO, rsk=11), True, 10, None) == ""          # an older file's top-10 rule still holds

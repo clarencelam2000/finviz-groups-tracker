@@ -1134,7 +1134,8 @@ def bands(T: pd.DataFrame) -> int:
             oth = d[~d["year"].isin(t2)]
             print(f"     without {top} {d[d['sym'] != top]['R'].mean():+.2f}R | other years than {', '.join(map(str, t2))} "
                   f"{oth['R'].mean():+.2f}R ({len(oth)}) | lost about 1R {(d['R'] <= -0.9).mean() * 100:.0f}% | "
-                  f"QQQ above 200-day {d[d['qqq_on'] > 0]['R'].mean():+.2f}R ({int((d['qqq_on'] > 0).sum())})")
+                  f"QQQ above 200-day {d[d['qqq_on'] > 0]['R'].mean():+.2f}R ({int((d['qqq_on'] > 0).sum())}), below "
+                  f"{d[d['qqq_on'] == 0]['R'].mean():+.2f}R ({int((d['qqq_on'] == 0).sum())}) | first trade {int(d['year'].min())}")
             print("     by year: " + " ".join(f"{y} {r['mean']:+.2f} ({int(r['count'])})" for y, r in yr.iterrows()))
         print("  cumulative cuts (top N): " + " | ".join(
             f"{n}: {int((D['rank_rs'] <= n).sum())} {D[D['rank_rs'] <= n]['R'].mean():+.2f}R" for n in (10, 12, 15, 20, 25, 30)))
