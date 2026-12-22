@@ -20,8 +20,8 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'rsLowerLow', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['weekMonday', 'rsLowerLow', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcSince', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -434,4 +434,36 @@ def test_tall_rs_draws_the_benchmark_and_is_remembered():
         page.wait_for_selector("#pc-setup .pc-rs-bn", state="attached")
         loc(".pc-ov-rsTall").dispatch_event("click")
         assert px() == 52 and loc(".pc-rs-bn").count() == 0
+    _run(check, _lookup_any)
+
+
+def test_since_you_last_looked():
+    d, c = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], [100, 110, 99, 121]
+    at = lambda seen, was=None: _js("pcSince", d, c, {"d": seen, "w": was})
+    x = at("2026-12-16")
+    assert (x["day"], x["k"], x["n"]) == ("2026-12-16", 2, 2) and x["pct"] == pytest.approx(10)
+    assert at("2026-12-18", "2026-12-16") == x                       # looked again today: the shade stays
+    assert at("2026-12-17") is None                                  # one session: that is just the day's %
+    assert at("2026-12-18") is None and _js("pcSince", d, c, None) is None and at("2026-12-01") is None
+
+
+def test_last_looked_shade_shows_after_a_few_sessions_and_is_remembered():
+    d = _bars()["d"]
+
+    def check(page, _):
+        loc = lambda sel: page.locator("#pc-setup " + sel)
+        seen = "JSON.parse(localStorage.getItem('fvt_chart_seen_v1') || '{}').AVGO"
+        _search(page, "AVGO", "vs 50MA")
+        page.locator("#pc-setup").scroll_into_view_if_needed()
+        page.evaluate("__priceChartRange('pc-setup','6M')")
+        page.wait_for_function(f"{seen}")
+        assert page.evaluate(seen) == {"d": d[-1], "w": None} and loc(".pc-since").count() == 0      # first look
+        page.evaluate(f"localStorage.setItem('fvt_chart_seen_v1', JSON.stringify({{ AVGO: {{ d: '{d[-6]}', w: null }} }}))")
+        page.evaluate("__priceChartRange('pc-setup','3M')")
+        assert loc(".pc-since").count() == 1 and "% since that close" in loc(".pc-since-leg").inner_text()
+        page.wait_for_function(f"{seen}.d === '{d[-1]}'")
+        page.evaluate("__priceChartRange('pc-setup','1M')")
+        assert loc(".pc-since").count() == 1                          # the look just now doesn't clear it
+        page.evaluate("__chartOverlay('pc-setup','since')")
+        assert loc(".pc-since").count() == 0
     _run(check, _lookup_any)

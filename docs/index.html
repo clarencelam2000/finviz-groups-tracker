@@ -11098,8 +11098,8 @@
     }
     function chartOverlayPrefs() {
       // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
-      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, earn: true, rsTall: false, fib: true, rsi: false, macd: false, open: false }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, since: p.since !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, since: true, earn: true, rsTall: false, fib: true, rsi: false, macd: false, open: false }; }
     }
     // CHART-LEGEND-FOLD (2026-12-22): `open` = the line switches are showing (☰ Lines), for every
     // chart, kept per device; starts folded.
@@ -11431,6 +11431,7 @@
       let earn = pcEarningsFor(opts.symbol, _priceCharts[chartId] || bars, bars);
       if (rp && earn && !earn.react) earn = null;   // that report wasn't known yet
       m.earnAt = ovp.earn ? pcEarnAt(m, earn) : -1;
+      const since = opts.symbol && !rp && !wk && !m5 ? pcSince(bars.d, bars.c, pcSeenAll()[opts.symbol]) : null;
       let farLv = [], dayPiv = [];
       const dayFit = [];   // daily averages and RMVP levels near enough to widen the 1D scale
       if (m5) {
@@ -11569,6 +11570,8 @@
       if (chartId && typeof document !== 'undefined') setTimeout(() => {
         const el = document.getElementById(chartId), read = el && el.querySelector('.pc-read');
         if (!read || read.offsetParent === null) return;
+        const box = el.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < innerHeight) pcSeenChart(chartId);
         const at = pcHeldDay(chartId, m);
         if (at !== last || _pcPin[pcToolKey(chartId)]) pcShowDay(el.querySelector('.pc-plot'), m, at); else pcReadHold(read, m, last);
         if (chartId === PC_FULL_ID) {
@@ -11587,7 +11590,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since ? `<rect class="pc-since text-slate-200" x="${Math.max(0, since.k - m.from) * 10}" y="0" width="${(m.n - Math.max(0, since.k - m.from)) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
               </svg>
 <div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
@@ -11600,7 +11603,7 @@
           </div>
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
+            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${since ? tog('since', ovp.since, 'pc-since-leg text-slate-200', ovp.open ? '▒ Last looked' : `▒ Last looked ${_setupFmtD(since.day)}: ${pcSigned(since.pct, 1)}% since that close`) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
             ${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
               + (htf ? tog('pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp', !dayPiv.length)
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
@@ -11660,6 +11663,34 @@
     function pcWatchAtFor(m, symbol) {
       const e = symbol && (!m.m5 || m.d5) ? quickWatchEntry(symbol) : null;
       return e ? pcWatchAt(m, watchAddedDate(e)) : -1;
+    }
+    // CHART-SINCE (2026-12-22): shade the sessions since you last looked at this chart on an earlier
+    // day, with the % since that day's close. Kept on this device: { symbol: { d: newest session it was
+    // seen with, w: the one before that } }, so the shade stays until the next session's first look.
+    const PC_SEEN_KEY = 'fvt_chart_seen_v1';
+    // PC_SEEN_MIN — sessions passed before it shows: after one, it would only repeat the day's %.
+    const PC_SEEN_MIN = 2;
+    // PC_SEEN_MAX — symbols remembered; the ones seen longest ago go first.
+    const PC_SEEN_MAX = 400;
+    function pcSeenAll() { try { return JSON.parse(localStorage.getItem(PC_SEEN_KEY)) || {}; } catch (_) { return {}; } }
+    // pure: e = one symbol's entry → { day, k: the first bar after it, n, pct } or null.
+    function pcSince(d, c, e) {
+      const L = d.length - 1, day = e ? (e.d < d[L] ? e.d : e.w) : null;
+      const k = day ? d.filter(x => x <= day).length : 0;
+      return k > 0 && L - k + 1 >= PC_SEEN_MIN && c[k - 1] > 0 ? { day: d[k - 1], k, n: L - k + 1, pct: (c[L] / c[k - 1] - 1) * 100 } : null;
+    }
+    // A daily chart counts as looked at when it is drawn on screen, or touched.
+    function pcSeenChart(chartId) {
+      const o = _priceChartOpts[chartId] || {}, b = (_pcDrawn[chartId] || {}).bars;
+      if (o.symbol && !o.replay && b && !b.tf) pcSeenMark(o.symbol, b.d[b.d.length - 1]);
+    }
+    function pcSeenMark(symbol, last) {
+      const all = pcSeenAll(), e = all[symbol];
+      if (e && e.d >= last) return;
+      delete all[symbol];                                   // re-added at the end: newest last
+      all[symbol] = { d: last, w: e ? e.d : null };
+      Object.keys(all).slice(0, -PC_SEEN_MAX).forEach(k => { delete all[k]; });
+      try { localStorage.setItem(PC_SEEN_KEY, JSON.stringify(all)); } catch (_) {}
     }
     // CHART-EARNINGS (2026-12-22): Finviz's earnings date for a name in Picks: the last report until
     // the next one is set, so a chart has one or the other.
@@ -12962,6 +12993,7 @@
       // The day Measure starts from: any touch, or a click (hovering a mouse doesn't choose).
       if (ev.pointerType !== 'mouse' || ev.type === 'pointerdown' || ev.buttons) {
         if (_pcSel[key] !== m.d[i]) {
+          pcSeenChart(id);
           _pcSel[key] = m.d[i];
           pcMeasureSync(id);
         }

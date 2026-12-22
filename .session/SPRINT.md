@@ -1013,7 +1013,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#660) **CHART-FEEDBACK-1222** (owner asks): MEASURE-LINE (high to high / low to low, RS line drawn and read), CHART-WATCH-MARK (★ on the watchlist day), no RS end dot, 1D without RSI / MACD and taller, Lookup's Show chart replaced by the Quick chart | TradingView switch.
   - ✅ Done 2026-12-22 (#661) **MEASURE-FIB** (owner yes: on by default, no upside targets yet): Fibonacci pullback levels on the measured move; divergences now on closes.
   - ✅ Done 2026-12-22 (#662) **CHART-5D**: last five sessions in 15-minute candles with the same daily levels as 1D.
-  - **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
+  - 🟡 In review 2026-12-22 **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
   - ✅ Done 2026-12-22 (#653) **MEASURE-DIV / PC-NUDGE** (owner ask): Measure shows RSI and MACD on both days, names swing divergences; ‹ › step one day.
   - ✅ Done 2026-12-22 (#653) **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
   - ✅ Done 2026-12-22 (#664) **RS-TALL** (owner idea; replaces CHART-GROUP-GHOST): taller RS panel with SPY / sector / group ETF as a faint line, and the latest benchmark lower low where the stock made a higher low.
