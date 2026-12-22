@@ -10106,7 +10106,7 @@
       Promise.all([loadBars(symbol), loadBars('SPY')]).then(() => {
         if (state.tab === 'lookup' && state.lookup.data && state.lookup.data.symbol === symbol) {
           const el = document.getElementById('lookup-setup');
-          if (el) el.outerHTML = stockSetupHtml(symbol);
+          if (el) lookupPaint(el, stockSetupHtml(symbol), true);
         }
       });
     }
@@ -10129,13 +10129,16 @@
       if (!_cardCharts[chartId] || _cardCharts[chartId].symbol !== symbol) cardChartRegister(symbol, chartId, []);
       if (entry.status === 'error') {
         // The chart card says what went wrong, with Retry and TradingView one tap away.
-        return wrap(cardChartHtml(symbol, chartId));
+        // On TradingView the card can't say it, so the missing numbers get their own line and Retry.
+        return wrap((cardChartSrc() === 'tv' ? `<div class="text-xs text-slate-500">${entry.error === 'ticker_not_found' ? 'No price history for this symbol.' : "Price history didn't load."} <button class="text-sky-400" data-sym="${escapeHtml(symbol)}" onclick="__retrySetup(this.dataset.sym)">Retry</button></div>` : '') + cardChartHtml(symbol, chartId));
       }
+      // The Quick chart carries this note itself; the numbers under a TradingView chart need it too.
+      const brkNote = cardChartSrc() === 'tv' ? barsBreakNote(entry) : '';
       const spy = _barsCache.SPY && _barsCache.SPY.status === 'ok' ? _barsCache.SPY.bars : null;
       const s = computeStockSetup(entry.bars, spy);
       if (!s) {
         // A price break (PRICE-BREAK) can leave under a month of clean bars: say why, and still chart them.
-        if (entry.brk) return wrap(cardChartHtml(symbol, chartId));
+        if (entry.brk) return wrap(brkNote + cardChartHtml(symbol, chartId));
         return wrap('<div class="text-xs text-slate-500">Not enough price history yet (under a month).</div>' + cardChartHtml(symbol, chartId));
       }
       const sign = x => (x > 0 ? '+' : '');
@@ -10155,7 +10158,7 @@
           <span class="text-lg font-semibold text-white">$${s.close.toFixed(2)} ${s.dayPct === null ? '' : `<span class="text-xs ${perfColor(s.dayPct)}">${sign(s.dayPct)}${s.dayPct.toFixed(2)}%</span>`}</span>
           ${chips ? `<span class="flex flex-wrap gap-1 justify-end">${chips}</span>` : ''}
         </div>
-        ${cardChartHtml(symbol, chartId)}
+        ${brkNote}${cardChartHtml(symbol, chartId)}
         ${row('vs 21EMA', maVal(s.vsMa.ema21, false))}
         ${row('vs 50MA', maVal(s.vsMa.sma50, true), 'atr_ext_50')}
         ${row('vs 200MA', maVal(s.vsMa.sma200, false))}
@@ -10173,7 +10176,7 @@
       if (_barsCache.SPY && _barsCache.SPY.status === 'error') delete _barsCache.SPY;
       ensureSetupBars(symbol);
       const el = document.getElementById('lookup-setup');
-      if (el) el.outerHTML = stockSetupHtml(symbol);
+      if (el) lookupPaint(el, stockSetupHtml(symbol), true);
       if (document.getElementById('lookup-group-etf')) renderLookup();
     };
 
@@ -11476,9 +11479,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
     // before it (the close "since added" is measured from); on W its week. -1 when not in view.
     function pcWatchAt(m, d) {
       if (!d) return -1;
-      if (m.wk) { const i = pcStoryAt(m, d); return i === null ? -1 : i; }
+      const at = m.wk ? weekMonday : x => x;
       let i = -1;
-      for (let k = 0; k < m.n; k++) { if (m.d[k] <= d) i = k; else break; }
+      for (let k = 0; k < m.n; k++) { if (at(m.d[k]) <= at(d)) i = k; else break; }
       return i;
     }
     // The same for a symbol's chart: -1 when it isn't on your watchlist, and on 1D.
@@ -11573,9 +11576,6 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
     const PC_SWING_BARS = 2;
     // PC_DIV_RSI_MIN — RSI points the two swings must differ by to count (1 = ignore rounding).
     const PC_DIV_RSI_MIN = 1;
-    // pure: { kind: 'low'|'high', p: [first, second], div: 'bullish'|'bearish'|null, by: ['RSI','MACD'] }
-    // or null when the two days aren't swings of one kind. Bullish = a lower low with a higher
-    // indicator; bearish = a higher high with a lower one (the textbook definitions).
     // pure: is session k a swing high or low? null for neither, or for a bar that is both.
     function pcSwingKind(m, k) {
       const is = (pre, arr, best) => {
@@ -11594,6 +11594,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
       const at = (kind, i) => (kind === 'low' ? m.l : kind === 'high' ? m.h : m.c)[i];
       return { k, p: [at(k[0], a), at(k[1], b)] };
     }
+    // pure: { kind: 'low'|'high', p: [first, second], div: 'bullish'|'bearish'|null, by: ['RSI','MACD'] }
+    // or null when the two days aren't swings of one kind. Bullish = a lower low with a higher
+    // indicator; bearish = a higher high with a lower one (the textbook definitions).
     function pcSwing(m, a, b, rsi, macd) {
       const is = (pre, arr, k, best) => {
         const all = [...(pre || []), ...arr], at = k + all.length - arr.length;
@@ -11622,8 +11625,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
       const two = arr => arr && Number.isFinite(arr[a]) && Number.isFinite(arr[b]) ? [arr[a], arr[b]] : null;
       const rsi = m.m5 ? null : two(m.rsi), macd = m.m5 ? null : two(m.macd);   // no RSI / MACD on 1D
       const swing = pcSwing(m, a, b, rsi, macd);
-      // rs: % change of the RS line itself (stock ÷ benchmark; the ratio's level means nothing alone).
-      return { rsi, macd, rs: ra > 0 && rb > 0 ? (rb / ra - 1) * 100 : null, swing, line: pcMeasureLine(m, a, b, swing), a, b, n: b - a, pct, usd: cb - ca, atr, bench, rel: bench === null ? null : pct - bench };
+      // rs: % change of the RS line itself (stock ÷ benchmark; the ratio's level means nothing alone). Not on 1D, which has no RS strip.
+      return { rsi, macd, rs: !m.m5 && ra > 0 && rb > 0 ? (rb / ra - 1) * 100 : null, swing, line: pcMeasureLine(m, a, b, swing), a, b, n: b - a, pct, usd: cb - ca, atr, bench, rel: bench === null ? null : pct - bench };
     }
     // pure: time between two 'YYYY-MM-DD HH:MM' of one day: '35 min', '2h 10m'.
     function pcMinutes(a, b) {
@@ -12110,7 +12113,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
     // chart as Lookup ("Quick chart", from the worker's /bars, loads in a moment) or the
     // TradingView embed; one pill switches, and the choice is saved for every card.
     // CARD_CHART_SRC_KEY — localStorage key for that choice: 'quick' (default) | 'tv'.
-    // Lookup keeps TradingView behind its toggle: its "This stock" card already shows the chart.
+    // Lookup's "This stock" and group ETF cards show the same card, always open.
     const CARD_CHART_SRC_KEY = 'fvt_card_chart_src_v1';
     const _cardCharts = {};    // chartId → { symbol, levels } (registered when the card renders)
     function cardChartSrc() {
@@ -12142,12 +12145,13 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
     }
     function cardChartBodyHtml(symbol, chartId, levels) {
       const e = _barsCache[symbol], spy = _barsCache.SPY;
+      // A failed load comes first: asking again here would go back to "Loading" with nobody waiting.
+      if (e && e.status === 'error') {
+        return `<div class="text-xs text-slate-500 py-3">${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Chart didn\'t load.'} <button class="text-sky-400" data-chart="${escapeHtml(chartId)}" data-sym="${escapeHtml(symbol)}" onclick="event.stopPropagation();__retryCardChart(this.dataset.chart,this.dataset.sym)">Retry</button> · TradingView is one tap above.</div>`;
+      }
       if (!e || e.status === 'loading' || !spy || spy.status === 'loading') {
         Promise.all([loadBars(symbol), loadBars('SPY')]).then(() => rerenderCardChart(chartId));
         return '<div class="text-xs text-slate-500 py-6 text-center">Loading chart…</div>';
-      }
-      if (e.status === 'error') {
-        return `<div class="text-xs text-slate-500 py-3">${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : 'Chart didn\'t load.'} <button class="text-sky-400" data-chart="${escapeHtml(chartId)}" data-sym="${escapeHtml(symbol)}" onclick="event.stopPropagation();__retryCardChart(this.dataset.chart,this.dataset.sym)">Retry</button> · TradingView is one tap above.</div>`;
       }
       const d = e.bars.d || [];
       return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels, symbol, story: (_cardCharts[chartId] || {}).story })
@@ -12663,8 +12667,10 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
       const key = `${kind}:${name}`;
       const sel = ch.etfs.find(e => e.t === state.groupEtfSel[key]) || ch.etfs[0];
       const sym = sel.t;
-      if (!_barsCache[sym] || !_barsCache.SPY) {
-        Promise.all([loadBars(sym), loadBars('SPY')]).then(() => {
+      const waits = s => !_barsCache[s] || _barsCache[s].status === 'loading';   // also when something else began the load (Retry)
+      if (waits(sym) || waits('SPY')) {
+        // Only what hasn't answered: asking for a failed one again on each redraw would never settle.
+        Promise.all([sym, 'SPY'].filter(waits).map(loadBars)).then(() => {
           const g = state.lookup.groupResult;
           if (state.tab === 'lookup' && g && document.getElementById('lookup-group-etf')) renderLookup();
         });
@@ -13221,12 +13227,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
     // Chart-toggle footer (CHART-TAP-1): full-width drawer bar + tall edge rails, all three
     // wired to the same toggle call. Replaces the old corner pill (~34x24pt, under Apple's
     // 44x44pt tap-target minimum) with one target that's easy to hit one-handed. Shared across
-    // Lookup/Picks/Morning/Positions — each caller passes its own toggle call string since the
-    // four toggle functions address by different keys (symbol vs. key+expandKey vs. ticker vs.
+    // Picks/Morning/Watch/Positions — each caller passes its own toggle call string since the
+    // toggle functions address by different keys (key+expandKey vs. ticker vs.
     // trade_id). The rails run the full height of .chart-toggle-wrap, which grows to include
     // the chart panel once open, so closing has the same reach as opening.
     // extraClass carries each surface's pre-existing class name (pick-chart-toggle,
-    // lookup-chart-toggle, etc.) forward onto the drawer bar so existing test selectors and any
+    // etc.) forward onto the drawer bar so existing test selectors and any
     // future per-surface styling keep working unchanged.
     function chartToggleFooterHtml(wrapId, panelId, onToggleCall, isOpen, panelInnerHtml, extraClass, dataAttrs) {
       const label = isOpen ? 'Hide chart' : 'Show chart';
@@ -13253,6 +13259,27 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
       if (bar) bar.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
       const label = wrap.querySelector('.chart-toggle-label');
       if (label) label.textContent = isOpen ? 'Hide chart' : 'Show chart';
+    }
+
+    // Redraws `el` (its inside, or the element itself with `outer`) around a live TradingView frame
+    // for the same symbol. Lookup redraws as each load lands, and a frame that is replaced, or even
+    // moved, starts over and loses its zoom; so everything is swapped except the path down to it.
+    function lookupPaint(el, html, outer) {
+      const tpl = document.createElement('div');
+      tpl.innerHTML = html;
+      const box = el.querySelector('.card-chart .tv-chart-box');
+      const next = box && [...tpl.querySelectorAll('.card-chart .tv-chart-box')].find(b => b.dataset.symbol === box.dataset.symbol);
+      const path = (n, root) => { const out = []; for (; n && n !== root; n = n.parentNode) out.unshift(n); return out; };
+      const olds = box ? path(box, outer ? el.parentNode : el) : [], news = next ? path(next, tpl) : [];
+      if (!next || olds.length !== news.length) { if (outer) el.outerHTML = html; else el.innerHTML = html; return; }
+      olds.forEach((o, k) => {
+        const n = news[k], from = n.parentNode, into = o.parentNode;
+        if (k || !outer) [...into.childNodes].forEach(c => { if (c !== o) c.remove(); });
+        const kids = [...from.childNodes], at = kids.indexOf(n);
+        kids.slice(0, at).forEach(c => into.insertBefore(c, o));
+        kids.slice(at + 1).reverse().forEach(c => into.insertBefore(c, o.nextSibling));
+        if (o !== box) [...n.attributes].forEach(a => o.setAttribute(a.name, a.value));
+      });
     }
 
     function renderLookup() {
@@ -13296,7 +13323,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
           : renderLookupStage2(null, name);
         const inside = groupKey === 'industries' ? lookupInsideHtml(name, null, null, false) : lookupInsideHtml(null, name, null, false);
         const etfCard = groupEtfCardHtml(groupKey === 'industries' ? 'industry' : 'sector', name);
-        el.innerHTML = pinRow + groupPerfCard(name, groupKey, label, true) + etfCard + inside + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary();
+        lookupPaint(el, pinRow + groupPerfCard(name, groupKey, label, true) + etfCard + inside + aiMentionsHtml(name, groupKey) + stage2 + lookupGlossary());
         renderLookupChips();
         return;
       }
@@ -13402,7 +13429,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
       }
       html += lookupGlossary();
 
-      el.innerHTML = html;
+      lookupPaint(el, html);
     }
 
     async function doLookup() {
@@ -15753,7 +15780,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
           else if (state.tab === 'today') renderTodayRested();
           else if (state.tab === 'lookup' && state.lookup && state.lookup.data) {
             const el = document.getElementById('lookup-setup');
-            if (el) el.outerHTML = stockSetupHtml(state.lookup.data.symbol);
+            if (el) lookupPaint(el, stockSetupHtml(state.lookup.data.symbol), true);
           }
         } catch (_) { /* a redraw failing must not break the tab */ }
       });
@@ -17783,7 +17810,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m,
       try {
         const data = await posApi(WATCHLIST_API_PATH, { method: 'GET' });
         state.watchlistData = (data && data.watchlist) || [];
-        rerenderPriceCharts();   // charts already open get their ★
+        lateRedraw();   // charts already open get their ★
       } catch (e) {
         if (e && e.unauth) { state.watchlistData = null; }
         else { state.watchlistData = null; state.watchlistError = true; }

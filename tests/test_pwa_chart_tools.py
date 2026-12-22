@@ -106,6 +106,7 @@ def test_watch_mark_sits_on_the_day_added_or_the_session_before():
     at = lambda day, days=d, **k: _js("pcWatchAt", {"d": days, "n": len(days), **k}, day)
     assert [at("2026-12-18"), at("2026-12-20"), at("2026-12-22"), at("2026-12-01"), at("")] == [1, 1, 2, -1, -1]
     assert at("2026-12-16", ["2026-12-11", "2026-12-18"], wk=True) == 1
+    assert at("2026-12-19", ["2026-12-11", "2026-12-18", "2026-12-22"], wk=True) == 1      # a Saturday add stays in its week
 
 
 def test_swing_counts_the_sessions_left_of_the_view():
