@@ -20,6 +20,7 @@ Run with Playwright installed:
     python3 -m pytest tests/test_pwa_trade_ticket.py -v
 """
 
+import json
 import datetime
 from pathlib import Path
 
@@ -386,4 +387,51 @@ def test_no_eod_match_degrades_without_crash(server):
         html = page.inner_html("#morning-list")
         assert "no EOD match" in html
         assert "id=\"ws4-price-VRT\"" in html
+        browser.close()
+
+
+def test_chart_ruler_hands_entry_and_stop_to_the_ticket(server):
+    """CHART-STOP-RULER: "Use in trade ticket" on a Morning card's chart opens the ticket with that
+    entry and a Chart stop basis; no Chart basis exists before, and a stop over the entry isn't sent."""
+    from playwright.sync_api import sync_playwright
+    from tests.test_pwa_lookup_setup import _bars
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*",
+                   lambda r: r.fulfill(body=json.dumps({"symbol": "X", "bars": _bars()}), content_type="application/json",
+                                       headers={"Access-Control-Allow-Origin": "*"}))
+        _open_morning_tab(page)
+        page.evaluate("ws4ToggleTicket('AXON')")
+        assert page.locator("[onclick*=\"ws4SetStopBasis('AXON','chart')\"]").count() == 0
+        page.evaluate("ws4ToggleTicket('AXON')")
+        page.evaluate("__toggleMorningChart('AXON')")
+        chart = page.locator("#pc-morning-AXON")
+        chart.wait_for(state="attached")
+        chart.locator(".pc-tool-ruler").dispatch_event("click")
+
+        def set_line(k, v):
+            page.evaluate("([k, v]) => __pcRulerSet('pc-morning-AXON', k, v, true)", [k, v])
+
+        set_line("e", "180")
+        set_line("s", "190")
+        chart.locator(".pc-rl-use").dispatch_event("click")
+        assert page.locator("#ws4-price-AXON").count() == 0      # stop over the entry: nothing sent
+        set_line("s", "171.25")
+        chart.locator(".pc-rl-use").dispatch_event("click")
+        wait_html(page, "#morning-list", 'id="ws4-price-AXON"')
+        assert page.locator("#ws4-price-AXON").input_value() == "180.00"
+        assert "8.75" in page.locator("#ws4-riskshare-AXON").inner_text()
+        assert "171.25" in page.locator("[onclick*=\"ws4SetStopBasis('AXON','chart')\"]").inner_text()
+        # The next session's row drops yesterday's chart entry and stop.
+        nxt = MORNING_FIXTURE.read_text(encoding="utf-8").replace("2026-08-09", "2026-08-10")
+        page.route("**/sessions/morning_latest.csv*", lambda r: r.fulfill(body=nxt, content_type="text/plain"))
+        page.route("**/pre_close_latest.csv*", lambda r: r.fulfill(body=nxt.splitlines()[0] + "\n", content_type="text/plain"))
+        page.evaluate("__refresh()")
+        page.wait_for_function("() => { const e = document.getElementById('ws4-price-AXON'); return e && e.value !== '180.00'; }")
+        assert page.locator("[onclick*=\"ws4SetStopBasis('AXON','chart')\"]").count() == 0
+        chart.locator(".pc-rl-use").dispatch_event("click")      # sent again for the new session
+        assert "8.75" in page.locator("#ws4-riskshare-AXON").inner_text()
+        page.evaluate("ws4SetStopBasis('AXON', 'prior_low')")    # the other choices still work
+        assert "8.75" not in page.locator("#ws4-riskshare-AXON").inner_text()
         browser.close()

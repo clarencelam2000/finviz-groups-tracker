@@ -145,9 +145,8 @@ def test_flipper_key_moves_the_chart_on_screen_and_watch_all_marked(server):
         # Wait for the save + reload to finish (buttons enabled again) before the next keys.
         wait_until(page, lambda: page.locator("#chart-flip .flip-tiers .watch-tier-btn[disabled]").count() == 0)
 
-        # Mark it, open the grid, put every marked name on Ready.
+        # Mark it (the last chart, so the grid opens by itself), put every marked name on Ready.
         page.keyboard.press("m")
-        page.keyboard.press("g")
         page.wait_for_selector("#chart-flip .flip-marked-watch")
         page.locator("#chart-flip .flip-marked-watch button:has-text('Ready')").click()
         wait_until(page, lambda: len(patches) == 2)

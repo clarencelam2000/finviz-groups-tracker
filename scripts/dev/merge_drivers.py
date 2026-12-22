@@ -3,7 +3,7 @@
 
 Why: after notes went one-file-per-PR (NOTES-PER-PR), the merges that still conflicted were
 almost all "two PRs added a line at the same spot": `docs/releases.json` (both prepend an entry
-or fold into the newest one, both set `current`), `docs/sw.js` (both bump CACHE from vN to
+or add to a recent one, both set `current`), `docs/sw.js` (both bump CACHE from vN to
 vN+1), and markdown tables/lists every PR appends to (`.session/SPRINT.md`, `docs/CLAUDE.md`,
 README/CLAUDE.md constant rows). Nothing about those conflicts needs judgement, so these drivers
 resolve them and leave anything else (both sides rewrote the same line) as a normal conflict.
@@ -55,7 +55,7 @@ INTERNAL_MARKER_SIZE = 23
 
 # Caps mirrored from tests/test_guide_releases.py, only used for the warning printed after a
 # releases.json merge (the test is the enforcement). Keep equal to the test's constants.
-RELEASE_MAX_PER_DATE = 2
+RELEASE_MAX_PER_DATE = 4
 RELEASE_MAX_NOTES = 6
 
 # `const CACHE = 'finviz-v170';` in docs/sw.js.
@@ -328,11 +328,9 @@ def merge_releases(ours: str, base: str, theirs: str) -> tuple[str, list[str]]:
 
     Ours' entries are of three kinds (each compared with base as a whole object):
     - new (no base entry it came from): goes on top, renumbered above everything in theirs;
-    - folded (edited from a base entry AND given a new version, the What's New "fold into the
-      newest entry" rule): on top if that base entry is still theirs' newest or the fold is
-      dated as late as theirs' newest (hand merge 59f42822), else edited in place with its old
-      version and theirs' newest entry gets the next version, so the dot still fires (hand
-      merge ed215c3b);
+    - folded (edited from a base entry AND given a new version, the What's New "add to the
+      entry on its topic" rule): on top, renumbered like a new one. Left in place under its old
+      version, its new bullet would never be marked NEW in the app (WHATS-NEW-2 review);
     - quiet edit (same version, e.g. a typo): edited in place.
     An entry theirs also edited gets ours' changes folded into theirs' copy, with a warning.
     An entry theirs already has (same object, or same title with theirs' bullets a subset) is
@@ -392,18 +390,10 @@ def merge_releases(ours: str, base: str, theirs: str) -> tuple[str, list[str]]:
         if slot is None:  # theirs dropped it (rolled up): keep ours' text as a new entry
             top.append(e)
             continue
-        # A fold goes on top when its base entry is still theirs' newest, or when it is dated
-        # as late as theirs' newest (a fold made today stays the newest news). An older fold
-        # into an entry theirs has since covered is edited in place.
-        newest_date = result[0].get("date", "") if result else ""
-        if folded and (slot == 0 or e.get("date", "") >= newest_date):
+        if folded:
             result.pop(slot)
             top.append(e)
             continue
-        if folded:
-            e = dict(e, version=result[slot].get("version", src.get("version")),
-                     date=result[slot].get("date", src.get("date")))
-            bump_newest = True
         result[slot] = e
     # Base entries ours dropped (a roll-up) that theirs left unchanged go too.
     for x in o_gone:
@@ -445,11 +435,16 @@ def merge_releases(ours: str, base: str, theirs: str) -> tuple[str, list[str]]:
         if len(e.get("notes") or []) > RELEASE_MAX_NOTES:
             warnings.append(f"entry {e.get('version')} has {len(e['notes'])} bullets "
                             f"(max {RELEASE_MAX_NOTES}): merge or trim bullets")
+    where: dict[str, int] = {}
+    for n in (n for e in releases for n in e.get("notes") or []):
+        where[n] = where.get(n, 0) + 1
+    warnings += [f"bullet is in {k} entries (both sides moved it?), keep one: {n[:70]}"
+                 for n, k in where.items() if k > 1]
     for e in top:
         n = per_date.get(e.get("date", ""), 0)
         if n > RELEASE_MAX_PER_DATE:
             warnings.append(f"{n} entries dated {e.get('date')} (max {RELEASE_MAX_PER_DATE}): "
-                            "fold the newest into the one below it")
+                            "merge two on the same topic")
     return json.dumps(ordered, indent=2, ensure_ascii=False) + "\n", list(dict.fromkeys(warnings))
 
 

@@ -210,6 +210,64 @@ theme list), with `scripts/eval_harness.py`. Managed R with the EV notes still d
 the path pillars describe a setup and never rank one whose edge comes from long holds. A Newey–West t is
 shown, never a headline or a veto (rule 4), until the owner decides otherwise.
 
+### 15. The bar for putting a study result in the app (FACT-BAR, 2026-12-21)
+
+The owner, on the QQQ price twin: "I think we should show this twin thing on app, more than a fact line …
+It's not a lucky setting, it's monotonical, holds up consistently. It's not a Thaddeus Young stat line. And also
+if it's just a fact line I don't know what to do with it." And on the process: "shifting it left so future
+sessions can pick it up earlier and know what to do without my input." So every study decides, **at study
+time**, how the app should show its finding, and the session builds it (the PR still reaches the owner at
+merge; app changes are owner tier).
+
+**The Thaddeus Young test (owner).** (Our summary of the screenshots he sent: a 2018 Fox Sports Indiana graphic
+put Thaddeus Young next to Magic, Bird, Jordan and LeBron as "players with 800 games to average 13.5 pts, 5.9
+rebs, 1.4 stls, 49% FGs, 30% 3-pt FGs", thresholds set at his own career averages.) His test: if a number is cherry-picked like
+that, mixes several stats that look random, or leaves it unclear what is good and what isn't, it "cannot be
+slapped onto the app as a fact line". Its opposite is RS: "High RS generally good, low RS generally not good."
+"Either it makes it as more than fact line or it doesn't go on the app at all."
+
+**The bar (the floors, checklist and display levels are ours; on 2026-12-21 he called the restatement's inferences
+"mostly good" but has not reviewed these thresholds).** A finding earns more than a fact
+line when it passes all the floors and most of the checklist:
+- Floors: both halves (2017–21 / 2022–26 or the study's own split) point the same way; it clears the
+  shuffled-noise line (or the study's own noise test); it does not rest on one or two trades (drop the top
+  1 and top 3 and say what's left).
+- Checklist: it moves steadily one way as each setting is tightened (a dose curve, not one cell); moving each
+  threshold a notch either side keeps the sign (the anti-Thaddeus-Young check for any combined rule); most
+  years point the same way; it holds on more than one list or entry; the pieces of a combined rule each point
+  the same way on their own.
+- The twin passes for breakouts (50 SMA exit: curve over RSI 55–80 on Top 10/20/30/50, neighbours hold in the
+  one-at-a-time sweep, both halves, 6/6 years) and fails for U&R (inside the noise), so breakouts get a card
+  and a marker, and U&R rows get none (the twin's shared facts still show on its card).
+
+**Display levels (starting set, ours; the owner: "Good start. We can start with these. But It's still not enough I
+think.").** "Doesn't go on the app at all" means the trading screens; the Lab tab still carries every study.
+1. Fact only, when its direction is plain on its own (RS rating). A reading whose direction a momentum trader
+   could read either way (QQQ RSI, % of stocks above the 50-day) is not level 1: it shows inside a card.
+2. Fact plus a results card: the tested result in plain words, by entry type, with years and halves,
+   the payoff shape (never the average alone) and what was not tested. No position size, no "skip" or
+   "size down" (CLAUDE.md § facts, not advice). Where an entry, stop or exit was tested, the card names it as
+   what was tested, never as an instruction.
+3. Card plus markers on the rows it applies to (e.g. Picks breakout rows while the twin is on).
+4. The billboard (owner idea, sprint BILLBOARD, in design): one place where signs that passed the bar get
+   posted as they turn on, each with its tested result and one or more **tags** that say what it reads, and a
+   count per tag. The owner: tags like "short term overbought" are "something I can read and infer" from (a
+   situational read, like a trader's "breadth suggests little edge in new longs" post), and "st overbought
+   doesn't really make sense to call a top", so tags name the reading, not a verdict. The board "shouldn't say
+   hold off or size down. At least not yet." Starting tags: short-term overbought and short-term oversold (the
+   owner's); late in a long run, washout / reset, turning up, names to watch (e.g. a new 90% leg that could
+   become a rested-leg trade), and a top warning only for a sign tested as a top (ours). A sign may carry more
+   than one tag; one that fits none goes under "other" with its own one-line read. The study's App display
+   section picks a sign's tags. What a count means (e.g. three short-term overbought signs at once) is stated
+   only after the count itself is tested (issue #646).
+
+Fact lines may get tap targets for more (owner idea, sprint FACT-TAP: "case by case though, like inline vs pop
+up vs Labs vs Guide"). Starting mapping (ours): a definition opens inline, a tested result or dose ladder in a
+small pop-up, the full study in Lab, the glossary in the Guide.
+
+**Every study report ends with an "App display" section**: the level it earns under this bar, the checks
+it passed and failed, and what goes on the app as a plain fact or not at all (`knowledge/eval-metrics-harness.md` § 4).
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,

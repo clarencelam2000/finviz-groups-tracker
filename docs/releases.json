@@ -1,28 +1,91 @@
 {
-  "current": "2026.12.21.2",
+  "current": "2026.12.22.2",
   "releases": [
     {
-      "version": "2026.12.21.2",
-      "date": "2026-12-21",
-      "title": "Market breadth on Today: Nasdaq-100 and S&P 500",
+      "version": "2026.12.22.2",
+      "date": "2026-12-22",
+      "title": "What's New: pictures, demos and Catch me up",
+      "tag": "feature",
+      "why": "Updates now show you the thing instead of only describing it, and each change sits with its own topic.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-whatsnew-after.webp",
+          "before": "whatsnew/2026-12-22-whatsnew-before.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "This page before and after: drag the handle"
+        }
+      ],
+      "notes": [
+        "What's New: Catch me up plays what changed since your last visit as full-screen slides; tap or swipe through",
+        "What's New: a topic filter on top, so one tap on Charts or Picks lists every change to it",
+        "What's New: some updates have pictures (loaded only when you tap), before / after sliders, or the real tool to try in place",
+        "What's New: Charts has its own tag, and one bullet can carry several tags; tap one to go there",
+        "What's New: an update that grew says +1 NEW and marks the added bullet; December is re-sorted by topic",
+        "Fixes: scrolling up inside the Guide or What's New no longer pulls to refresh the app behind it"
+      ]
+    },
+    {
+      "version": "2026.12.22.1",
+      "date": "2026-12-22",
+      "title": "Chart tools: measure a move, set entry and stop",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "Work out a move, or a trade's risk and R targets, right on the chart without a calculator.",
+      "demo": "chart-tools",
+      "go": "#lookup/NVDA",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-chart-tools.webp",
+          "w": 680,
+          "h": 1040,
+          "cap": "Entry and stop on a chart, with the +1R to +3R lines"
+        }
+      ],
+      "notes": [
+        "Charts: slide to read any day, tool open or not; Measure from, then slide: % move, ATRs, sessions and vs SPY from that day",
+        "Charts: Entry & stop has two handles right of the bars (or type, or tap a low); shows risk and the +1R to +3R prices",
+        "Morning: Use in trade ticket sends the chart's entry and stop to that card's ticket",
+        "Charts: in the flipper Prev, Mark and Next stay at the bottom, and Mark moves to the next chart (with Undo)",
+        "Charts: a 1M range scaled to the candles, RSI and MACD panels, a 9EMA; what you can switch is an outlined chip, struck through when off",
+        "Charts: on Lookup, tap a day for its ATR distance from the 50MA; a yellow dot marks closes 7+ ATR above it (live bar too)"
+      ]
+    },
+    {
+      "version": "2026.12.22",
+      "date": "2026-12-22",
+      "title": "Market breadth on Today",
       "tag": "feature",
       "tab": "today",
+      "why": "See whether most stocks are holding up or washed out, not only what the index did.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-breadth.webp",
+          "w": 732,
+          "h": 980,
+          "cap": "Market breadth on Today, Dec 18 close"
+        }
+      ],
       "notes": [
         "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
         "Today: each index's last close under 20% above the 50-day, the last thrust, and a one-year chart",
-        "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day"
+        "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day",
+        "Lab: fixed the tab erroring on the Market breadth study's notes"
       ]
     },
     {
       "version": "2026.12.21.1",
       "date": "2026-12-21",
-      "title": "Rested legs: a breakout entry for the top 10 by RS",
+      "title": "Rested legs: a breakout entry, and what was tested",
       "tag": "feature",
       "tab": "picks",
       "notes": [
         "Picks: a rested leg in the top 10 by RS shows a second entry, a buy stop over the label day's high with its stop, and what it tested",
-        "Lookup: the rested-leg chart draws that buy-stop level",
-        "Lab → Rested leg: what catching the setups that never dip made, and what didn't hold up"
+        "Picks: a quiet rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
+        "Picks: a triggered quiet rested leg says how the next session split the results, and why selling early still tested worse",
+        "Lab → Rested leg: what catching the setups that never dip made, and what didn't hold up",
+        "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style",
+        "Lab: Stockbee's ranking on Top RS, and the rested-leg study: volume dry-up and QQQ above its 200-day"
       ]
     },
     {
@@ -31,22 +94,11 @@
       "title": "Watchlist: Focus, Ready and Later lists",
       "tag": "feature",
       "tab": "morning",
+      "go": "#morning/watchlist",
       "notes": [
         "Morning → Watchlist: sort names into Focus (today), Ready (this week) or Later (this month); Later names stay 21 mornings",
         "Morning → Watchlist: compact rows with price, % since added and vs SPY, RS, template and a note; Details opens the full card",
-        "Charts flipper: press 1, 2 or 3 to put the chart on a list; in the grid, put every ★ marked chart on a list at once"
-      ]
-    },
-    {
-      "version": "2026.12.20.11",
-      "date": "2026-12-20",
-      "title": "Rested legs: how to enter, and the metrics harness",
-      "tag": "feature",
-      "tab": "lab",
-      "notes": [
-        "Picks: a quiet rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
-        "Picks: a triggered quiet rested leg says how the next session split the results, and why selling early still tested worse",
-        "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style",
+        "Charts: in the flipper press 1, 2 or 3 to put the chart on a list; in the grid, put every ★ marked chart on a list at once",
         "Picks, Morning, Lookup: the + Watch panel takes a note on why you're watching (up to 140 characters)",
         "Today: a Focus list strip with each name's day move; tap a name to look it up or flip all their charts",
         "Morning → Watchlist: Copy all puts each list in TradingView's watchlist format; Copy on a list copies that list"
@@ -60,8 +112,8 @@
       "tab": "today",
       "notes": [
         "Today: a Rested legs card with tonight's setups and whether QQQ is above its 200-day; tap a name or flip their charts",
-        "Picks, Morning, Watch: ◇/◆ Rested leg chip; the open row shows what to look for, with prices, and how such setups went",
-        "Charts on a live setup shade the run and the rest, tint the quiet volume and draw the trigger and 50-day exit lines",
+        "Picks, Morning: ◇/◆ Rested leg chip (Watchlist too); the open row shows what to look for, with prices, and how such setups went",
+        "Charts: a live setup shades the run and rest, tints quiet volume, draws the trigger, 50-day exit and (top 10 by RS) buy-stop lines",
         "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
         "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
         "Lookup: a stock with a live rested leg shows the same card, prices and history under its chart"
@@ -70,57 +122,65 @@
     {
       "version": "2026.12.20.9",
       "date": "2026-12-20",
-      "title": "Exposure by theme, tape drag, easier taps",
-      "tag": "feature",
+      "title": "Clearer RS line, steadier charts, easier taps",
+      "tag": "improvement",
+      "tab": "lookup",
       "notes": [
-        "Positions → Exposure: a By theme list, and each industry and theme shows its 1M rank and % of stocks above the 21EMA",
-        "Today: drag a finger across the market tape's day strip to scrub through the last 30 sessions; tap a day again to close it",
-        "Every small link, ⓘ and ? button across the app now has a hit area of at least 24 px, so they're easier to tap",
-        "Lookup: the RS line's benchmark is now one button per choice (SPY, sector ETF, group ETF), so you tap the one you want",
+        "Charts: the RS strip is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
+        "Charts: RS benchmark is one button per choice (SPY, sector ETF, group ETF); shows days above/below the 21EMA, a dot marks the latest value",
+        "Themes, Charts: group detail adds an RS line vs SPY, same shading; drag a price chart to see a dot on its RS line",
         "Charts: steadier scrubbing, taller chart, RMVP and price labels in a strip right of the bars, and the scrubbed day's price shown there",
-        "Lab: Stockbee's ranking on Top RS, and the rested-leg study: volume dry-up and QQQ above its 200-day"
+        "Today: drag a finger across the market tape's day strip to scrub through the last 30 sessions; tap a day again to close it",
+        "App: every small link, ⓘ and ? button now has a hit area of at least 24 px, so they're easier to tap"
       ]
     },
     {
       "version": "2026.12.20.4",
       "date": "2026-12-20",
-      "title": "Gap zones on charts; clearer RS line",
+      "title": "Gap zones on charts",
       "tag": "feature",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-20-gaps.webp",
+          "w": 680,
+          "h": 580,
+          "cap": "Unfilled gaps, shaded on NVDA"
+        }
+      ],
       "notes": [
-        "Lookup: charts shade unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
+        "Charts: shaded unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
         "Picks: ▭ chip says how the last session met a gap (undercut and back over, tested, closed inside or below) and earlier tests",
-        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones",
-        "Lookup: RS strip under charts is taller, shaded teal/rose vs its 21EMA, with ▲/▼ where the line crossed it and held",
-        "Lookup: RS caption and tap read show days above/below the 21EMA; bigger benchmark button; dot marks the latest value",
-        "Themes: group detail charts add an RS line vs SPY with the same 21EMA shading; drag a price chart to see a dot on its RS line"
+        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones"
       ]
     },
     {
       "version": "2026.12.19.13",
       "date": "2026-12-19",
-      "title": "Earnings reminder on your phone",
+      "title": "Closing a trade, Your week, earnings reminder",
       "tag": "feature",
       "tab": "positions",
       "notes": [
-        "Positions: phone reminder 3 days before a held stock reports (with alerts on)",
-        "Positions: fixes — Your week counts weekend and Friday-evening closes; earnings reminder stops after the report; one Undo per tap",
+        "Positions: each closing row in the confirmation strip has a \"Sold at $X\" button that confirms at the expected exit price.",
+        "Positions: Undo for 10 seconds after you confirm a close",
         "Positions: Sold at uses a fill you typed; evening closes count on their own day in your record; class shares map in Exposure",
-        "Positions: Undo for 10 seconds after you confirm a close"
+        "Positions: Your week — last week's trades, R, best and worst; on Today over the weekend",
+        "Positions: phone reminder 3 days before a held stock reports (with alerts on)",
+        "Positions: fixes — Your week counts weekend and Friday-evening closes; earnings reminder stops after the report; one Undo per tap"
       ]
     },
     {
       "version": "2026.12.19.9",
       "date": "2026-12-19",
-      "title": "One-tap close; Took a trade on Morning",
-      "tag": "improvement",
+      "title": "Positions: totals, exposure, broker to-do, your record",
+      "tag": "feature",
       "tab": "positions",
       "notes": [
-        "Positions: each closing row in the confirmation strip has a \"Sold at $X\" button that confirms at the expected exit price.",
-        "Morning: the \"Took a trade today?\" strip now also sits at the top of Morning; hiding it hides it on both tabs.",
-        "Positions: tapping a name in that strip while a half-typed trade is open asks before replacing it.",
-        "Positions: Undo for 10 seconds after you log a trade",
+        "Positions: totals at the top (open P&L, open risk in $ and R, locked-in gains).",
         "Positions: Exposure — your open trades by sector and group, with $ and open risk",
-        "Positions: Your week — last week's trades, R, best and worst; on Today over the weekend"
+        "Positions → Exposure: a By theme list, and each industry and theme shows its 1M rank and % of stocks above the 21EMA",
+        "Positions: stop moves to make at your broker in one list, each with ✓ Updated, plus Copy stops.",
+        "Positions: Closed now opens with your record (win rate, avg R, total R) and a cumulative R line.",
+        "Positions: your record adds a By setup · by month table (trades, win rate, avg and total R)."
       ]
     },
     {
@@ -130,8 +190,8 @@
       "tag": "improvement",
       "tab": "positions",
       "notes": [
-        "Today: signed in, a \"Took a trade today?\" strip at the top lists today's Morning, Top RS and watchlist names. Tap one to log it.",
-        "Positions: each card shows the stock's RS rating, trend-template score (n/8), % below its 52w high and close vs 21EMA in ATRs.",
+        "Today, Morning: signed in, a \"Took a trade today?\" strip lists Morning, Top RS and watchlist names; tap to log. Hiding it hides both.",
+        "Positions: a tap in that strip while a half-typed trade is open asks first; Undo for 10 seconds after you log a trade",
         "Positions: Log a trade has one-tap stops under Stop price: LoD, prior-day low, 21EMA, 50SMA, RMVP coil low.",
         "Positions: each logged trade saves its industry, themes, RS, trend facts, levels and market state, for replays and stats later.",
         "Positions: on weekends and before the open, LoD / prior-day low stops and the Today strip use the last session (e.g. Fri).",
@@ -141,29 +201,16 @@
     {
       "version": "2026.12.19.1",
       "date": "2026-12-19",
-      "title": "Cleaner Positions cards, charts open, record by setup",
+      "title": "Cleaner Positions cards, charts open",
       "tag": "improvement",
       "tab": "positions",
       "notes": [
         "Positions: each card leads with P&L in $ and R, then Entry / Stop / Last / Shares in one row.",
         "Positions: a thin line shows where the price sits between your stop, entry, +1R and +2R.",
         "Positions: charts open by default; trim, 20MA, earnings and risk-free are small chips. One ＋ Log a trade / ＋ Watch row up top.",
-        "Positions: no more \"Earnings in null days\". The earnings field is gone from Log a trade; the nightly Finviz read fills it.",
-        "Positions: your record adds a By setup · by month table (trades, win rate, avg and total R).",
-        "Today: a failed data load no longer breaks Refresh until you reload the app."
-      ]
-    },
-    {
-      "version": "2026.12.18.3",
-      "date": "2026-12-18",
-      "title": "Positions: totals, broker to-do and your record",
-      "tag": "feature",
-      "tab": "positions",
-      "notes": [
-        "Positions: totals at the top (open P&L, open risk in $ and R, locked-in gains).",
-        "Positions: stop moves to make at your broker in one list, each with ✓ Updated, plus Copy stops.",
-        "Positions: Closed now opens with your record (win rate, avg R, total R) and a cumulative R line.",
-        "Positions: ＋ Log a trade button by the header; Enter signs in and your password manager can save it."
+        "Positions: each card shows the stock's RS rating, trend-template score (n/8), % below its 52w high and close vs 21EMA in ATRs.",
+        "Positions: ＋ Log a trade button by the header; Enter signs in and your password manager can save it.",
+        "Fixes: no more \"Earnings in null days\"; Log a trade drops the earnings field (filled nightly); failed loads no longer break Refresh on Today"
       ]
     },
     {
@@ -176,7 +223,7 @@
         "Themes: a stock in 4+ Finviz themes now counts in its 2 main ones instead of none, so Cybersecurity has 16 stocks, not 6.",
         "Themes: Leaders and ETFs add a Heat map view, one cell per session.",
         "Lookup: a stock's Finviz themes mark with ★ the ones theme breadth counts it in.",
-        "Picks: chart flipper reads 'Template 7/8 (misses …)' for a stock and 'N of M pass template' for a group.",
+        "Charts: the flipper reads 'Template 7/8 (misses …)' for a stock and 'N of M pass template' for a group.",
         "Lab: new section, strong groups as trades (R, win rate, years). Fix: Participation no longer hides groups after a thin data day.",
         "Morning: \"I took it\" on a Top RS pick offers three exit rules; the 3rd is 20SMA close until +5R, then 50SMA. Positions shows the rule."
       ]
@@ -204,8 +251,8 @@
       "tab": "themes",
       "notes": [
         "Themes → Leaders: tap the bell on a saved scan to get a push in the evening when it matches names it didn't match the night before.",
-        "Themes: scan alerts need Positions sign-in and notifications on; one push covers all your scans, and tapping it opens Leaders.",
-        "Back and Forward step between Themes views, Picks All/Focus and Morning Picks/Watchlist; …/#themes/leaders links open that view.",
+        "Themes → Leaders: scan alerts need Positions sign-in and notifications on; one push covers all your scans, and tapping it opens Leaders.",
+        "App: Back and Forward step between Themes views, Picks All/Focus and Morning Picks/Watchlist; …/#themes/leaders links open that view.",
         "Lookup: an MA undercut shallower than 0.01 ATR reads <0.01, not 0.00."
       ]
     },
@@ -220,7 +267,7 @@
         "Picks: a market line (SPY/QQQ vs 50SMA, FTD window, Webster state) tops Picks, Morning, the ticket and Today, linking to the Lab.",
         "Morning: \"I took it\" on a Top RS pick offers Top RS exit rules (on by default); the position's Details show them.",
         "Picks, Morning, Lookup, Positions: premarket, live and after-hours prices (Pre / Live / AH); positions add R and ATRs over the stop.",
-        "Picks and Leaders: type your own distance from the 9/21 EMA or 10/20/50/200 SMA in ATRs or %, radar ranges, last-bar facts; scans on Today."
+        "Picks, Themes: Filters and Leaders take any distance from 9/21 EMA, 10/20/50/200 SMA (ATR or %), radar ranges, last-bar facts; scans: Today"
       ]
     },
     {
@@ -246,7 +293,7 @@
       "tab": "today",
       "notes": [
         "Today: Since you last looked shows what changed since your last visit: SPY, the tape, top 10 industries in and out, climbers.",
-        "Back and Forward: the installed app has ‹ › buttons (hold ‹ for history); Back closes an open sheet; …/#lookup/NVDA links open.",
+        "App: Back and Forward: the installed app has ‹ › buttons (hold ‹ for history); Back closes an open sheet; …/#lookup/NVDA links open.",
         "Picks: Focus lists each stock once and has Next-session levels: trigger, stop, risk in ATR and %, Copy levels.",
         "Picks and Morning: an RMVP chip and card row show the nearest live pivot in ATRs; Filters keep names within N ATR of one.",
         "Picks and Morning: a Market strip (tape, SPY/QQQ vs 20/50MA, % above 21EMA, trend template); Morning cards show Vs trigger.",
@@ -279,7 +326,7 @@
         "Themes: ETFs → Rotation maps ETFs vs SPY, Radar and Lookup chart a group vs its ETFs; vs Mkt Map names no longer overlap.",
         "Lookup: search themes by name; groups show their closest ETF and chart (sectors their SPDR); ETFs list groups they track.",
         "Lookup: candle charts with 21EMA/50/200-day lines, volume, RS vs SPY, RMVP pivots, MA tags incl. undercuts. Splits fixed.",
-        "Flip charts (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
+        "Charts: flip through them (▶) on Picks, Morning, Positions, Leaders, Radar, Lookup; ★ Mark (M) keeps a list, counter opens a grid.",
         "Strength: Map tiles every industry in its sector by return, vs SPY or rank change. New 🔍 (or /) finds any ticker, group or screen."
       ]
     },
@@ -396,8 +443,8 @@
         "Picks: Focus adds a $ volume floor and earnings risk; less weight on the group, more on a quiet setup.",
         "Picks: Last / HoD switch re-ranks Focus. Freshness badge and Ariel match badges.",
         "Today: sector breadth bars with industry drill-down. Lookup: sector leaders and laggards.",
-        "TradingView charts on Lookup and Picks. AI: tap a group name for a snapshot.",
-        "iPhone fixes: header position, fewer accidental refreshes, copyable text."
+        "Charts: TradingView on Lookup and Picks. AI: tap a group name for a snapshot.",
+        "Fixes: on iPhone, header position, fewer accidental refreshes, copyable text."
       ]
     },
     {

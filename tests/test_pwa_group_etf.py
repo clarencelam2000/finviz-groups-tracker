@@ -18,8 +18,8 @@ import pytest
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "docs" / "index.html"
 
-FUNCS = ["_setupSma", "_setupEmaSeries", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext", "chartPivotsInView"]
-CONSTS = ["SETUP_EMA_MIN_BARS", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS", "RS_LINE_EMA"]
+FUNCS = ["_setupSma", "_setupEmaSeries", "_barsHLC", "_wilderAtrSeries", "rsiSeries", "macdSeries", "ext50Series", "priceChartModel", "basketEtfFit", "groupEtfChoices", "rsLineSeries", "rsLineChange", "rsLineEma", "rsBenchChoices", "rsBenchPick", "rsBenchNext", "chartPivotsInView"]
+CONSTS = ["PC_CLOSE_SESSIONS", "PC_CLOSE_MA_SLACK", "SETUP_EMA_MIN_BARS", "RSI_PERIOD", "BASKET_ETF_MIN_R", "SECTOR_ETFS", "RS_LINE_MIN_SESSIONS", "RS_LINE_EMA"]
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');

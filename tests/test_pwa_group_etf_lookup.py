@@ -89,7 +89,7 @@ def _search(page, q, marker):
 class TestGroupEtfLookup:
     def test_industry_lookup_shows_closest_etf_with_its_chart(self):
         def check(page, calls):
-            _search(page, "Semiconductors", "tap to read a day")
+            _search(page, "Semiconductors", "slide to read days")
             card = page.locator("#lookup-group-etf").inner_text()
             assert "SOXX" in card and "r .99" in card and "vs 50MA" in card
             assert "NaN" not in card and "undefined" not in card
@@ -103,7 +103,7 @@ class TestGroupEtfLookup:
 
     def test_range_pills_redraw_and_stick(self):
         def check(page, calls):
-            _search(page, "AVGO", "tap to read a day")
+            _search(page, "AVGO", "slide to read days")
             assert "126 sessions" in page.locator("#pc-setup").inner_text()
             page.locator("#pc-setup .pc-range[data-range='3M']").click()
             assert "63 sessions" in page.locator("#pc-setup").inner_text()

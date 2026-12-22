@@ -11,9 +11,13 @@ Covers plan §7.4 (anti-drift) and §7.5 (release/cache coupling):
 The Playwright UI assertions (hub opens, dot clears, deep-link scroll) live in
 tests/test_functional_playwright.py and run only when Playwright is installed.
 """
+import importlib.util
 import json
+import subprocess
 import re
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "index.html"
@@ -134,8 +138,13 @@ def test_guide_one_liners_match_metrics_md():
 RELEASE_TITLE_MAX = 60       # chars; one line on a phone
 RELEASE_NOTES_MAX = 6        # bullets per entry
 RELEASE_NOTE_MAX = 140       # chars per bullet; about two lines on a phone
-RELEASES_PER_DATE_MAX = 2    # entries per date before every older one that day must be full
-                             # (RELEASE_NOTES_MAX bullets); a full entry never blocks a PR
+RELEASES_PER_DATE_MAX = 4    # entries per date; one per topic, so past this two topics are
+                             # probably one (WHATS-NEW-2 dropped "fill 6 bullets first")
+RELEASE_WHY_MAX = 160        # chars; the one-line pitch above the bullets
+RELEASE_WHY_FROM = "2026-12-22"  # `feature` entries from this date need a `why`
+RELEASE_SHOTS_MAX = 3        # pictures per entry
+SHOT_MAX_KB = 90             # per picture; same as MAX_KB in scripts/dev/whatsnew_shot.js
+SHOTS_TOTAL_MAX_KB = 3000    # docs/whatsnew/ in all; drop the oldest pictures at roll-up
 GUIDE_ONELINER_MAX = 170     # chars; shown on the closed row, clamped to 2 lines
 GUIDE_DETAIL_ITEMS_MAX = 3   # bullets in an opened Guide entry
 GUIDE_DETAIL_CHARS_MAX = 420 # chars across those bullets
@@ -155,21 +164,54 @@ def test_release_entries_stay_short():
             assert len(n) <= RELEASE_NOTE_MAX, f"{v}: note over {RELEASE_NOTE_MAX} chars: {n[:60]}…"
 
 
-def test_same_day_changes_share_an_entry():
-    # Past RELEASES_PER_DATE_MAX entries on one date, a new entry is allowed only once the
-    # one before it is full: every entry on that date except the newest has RELEASE_NOTES_MAX.
-    from collections import defaultdict
-    by_date = defaultdict(list)
-    for r in _releases():  # newest first
-        by_date[r["date"]].append(r)
-    bad = {d: [r["version"] for r in rs[1:] if len(r["notes"]) < RELEASE_NOTES_MAX]
-           for d, rs in by_date.items() if len(rs) > RELEASES_PER_DATE_MAX}
-    bad = {d: v for d, v in bad.items() if v}
-    assert not bad, f"fold into the newest same-day entry until it has {RELEASE_NOTES_MAX} bullets: {bad}"
+def test_no_bullet_is_in_two_entries():
+    from collections import Counter
+    twice = [n for n, k in Counter(n for r in _releases() for n in r["notes"]).items() if k > 1]
+    assert not twice, f"two sessions may have moved the same bullet, keep one: {twice}"
 
 
-# Lead words that are deliberately not tabs (render as plain text). Add here when needed.
-NON_TAB_NOTE_LEADS = {"Fixes", "Charts", "Guide", "iPhone fixes"}
+def test_few_entries_per_day():
+    from collections import Counter
+    per_day = Counter(r["date"] for r in _releases())
+    bad = {d: n for d, n in per_day.items() if n > RELEASES_PER_DATE_MAX}
+    assert not bad, f"over {RELEASES_PER_DATE_MAX} entries on a date, merge two on the same topic: {bad}"
+
+
+def test_feature_entries_have_a_pitch():
+    for r in _releases():
+        if r["tag"] == "feature" and r["date"] >= RELEASE_WHY_FROM:
+            assert r.get("why"), f"{r['version']}: say in one line what the owner can now do (`why`)"
+        assert len(r.get("why", "")) <= RELEASE_WHY_MAX, f"{r['version']}: why over {RELEASE_WHY_MAX} chars"
+
+
+def _webp_size(path):
+    """(width, height) from a .webp header (VP8, VP8L or VP8X), without an image library."""
+    b = path.read_bytes()
+    assert b[:4] == b"RIFF" and b[8:12] == b"WEBP", f"{path.name} is not a webp"
+    if b[12:16] == b"VP8 ":
+        return tuple(int.from_bytes(b[i:i + 2], "little") & 0x3FFF for i in (26, 28))
+    if b[12:16] == b"VP8L":
+        bits = int.from_bytes(b[21:25], "little")
+        return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
+    return tuple(int.from_bytes(b[i:i + 3], "little") + 1 for i in (24, 27))
+
+
+def test_pictures_exist_are_small_and_all_used():
+    used = set()
+    for r in _releases():
+        shots = r.get("shots", [])
+        assert len(shots) <= RELEASE_SHOTS_MAX, f"{r['version']}: over {RELEASE_SHOTS_MAX} pictures"
+        for x in shots:
+            assert x.get("cap"), f"{r['version']}: a picture needs a caption"
+            for src in filter(None, (x["src"], x.get("before"))):
+                assert re.fullmatch(r"whatsnew/[\w.-]+\.webp", src), src
+                f = ROOT / "docs" / src
+                assert f.stat().st_size <= SHOT_MAX_KB * 1024, f"{src} is over {SHOT_MAX_KB} KB"
+                assert _webp_size(f) == (x["w"], x["h"]), f"{src}: w/h don't match the file"
+                used.add(f.name)
+    files = {f.name: f.stat().st_size for f in (ROOT / "docs" / "whatsnew").iterdir()}
+    assert set(files) == used, f"pictures no entry uses: {sorted(set(files) - used)}"
+    assert sum(files.values()) <= SHOTS_TOTAL_MAX_KB * 1024, "docs/whatsnew/ is too big: drop the oldest"
 
 
 def test_release_note_tab_prefixes_are_real_tabs():
@@ -180,13 +222,25 @@ def test_release_note_tab_prefixes_are_real_tabs():
     assert m, "RELEASE_NOTE_TABS not found in index.html"
     labels = dict(re.findall(r"'([^']+)':\s*'([^']+)'", m.group(1)))
     assert set(labels.values()) <= VALID_GUIDE_TABS | {"positions", "lab"}
+    m = re.search(r"const RELEASE_NOTE_AREAS = \{([^}]*)\}", html)
+    areas = {a or b for a, b in re.findall(r"(?:'([^']+)'|\"([^\"]+)\"):", m.group(1))}
+    assert "Charts" in areas
+    known = set(labels) | areas
+    demos = re.search(r"const WN_DEMOS = \{(.*?)\n    \};", html, re.S).group(1)
     for r in _releases():
         if r.get("tab"):
             assert r["tab"] in labels.values(), f"{r['version']}: unknown tab {r['tab']}"
+        if r.get("demo"):
+            assert f"'{r['demo']}': {{" in demos, f"{r['version']}: no demo {r['demo']!r} in WN_DEMOS"
         for n in r["notes"]:
-            lead = re.match(r"^([A-Za-z ]{2,12}): ", n)
-            if lead and lead.group(1) not in labels and lead.group(1) not in NON_TAB_NOTE_LEADS:
-                raise AssertionError(f"{r['version']}: note starts with unknown tab label {lead.group(1)!r}")
+            lead = re.match(r"^([A-Za-z' ,]{2,60}?)( → [^:]+)?: ", n)
+            if not lead:
+                continue
+            names = [lead[1]] if lead[2] else re.split(r", (?:and )?| and ", lead[1])
+            bad = [x for x in names if x not in known]
+            assert not bad or not any(x in known for x in names) and len(lead[1]) > 12, (
+                f"{r['version']}: unknown tag {bad} in {n[:50]!r}")
+
 
 
 def _guide_entries():
@@ -209,3 +263,34 @@ def test_guide_entries_stay_short():
         assert len(one) <= GUIDE_ONELINER_MAX, f"{mid}: oneLiner over {GUIDE_ONELINER_MAX} chars"
         assert 1 <= len(det) <= GUIDE_DETAIL_ITEMS_MAX, f"{mid}: 1–{GUIDE_DETAIL_ITEMS_MAX} detail bullets"
         assert sum(map(len, det)) <= GUIDE_DETAIL_CHARS_MAX, f"{mid}: detail over {GUIDE_DETAIL_CHARS_MAX} chars"
+
+
+# ── WHATS-NEW-2: bullet tags and the tidy tool (the browser tests are in test_whats_new.py) ──
+@pytest.mark.parametrize("note,labels,text", [
+    ("Picks: a", ["Picks"], "a"), ("Today and Picks: a", ["Today", "Picks"], "a"),
+    ("Picks, Morning, Lookup: a: b", ["Picks", "Morning", "Lookup"], "a: b"),
+    ("Morning → Watchlist: a", ["Morning → Watchlist"], "a"),
+    ("Lab → Stockbee v2 and the harness: a", ["Lab"], "Stockbee v2 and the harness: a"),
+    ("Picks, Nowhere: a", [], "Picks, Nowhere: a"), ("no lead", [], "no lead"),
+    ("constructor: a", [], "constructor: a")])
+def test_note_tags(note, labels, text):
+    html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    code = "".join(re.search(rf"    {p}.*?\n    \}};?\n", html, re.S).group(0) for p in ("const NAV_VIEWS = ", "function releaseNoteParts"))
+    code += "".join(re.search(rf"    const {c} = .*?;[^\n]*\n", html, re.S).group(0) for c in ("RELEASE_NOTE_TABS", "RELEASE_NOTE_AREAS", "WN_SUB_MAX"))
+    r = subprocess.run(["node", "-e", f"{code}\nconsole.log(JSON.stringify(releaseNoteParts({json.dumps(note)})))"],
+                       capture_output=True, text=True, check=True)
+    got = json.loads(r.stdout)
+    assert [t["label"] for t in got["tags"]] == labels and got["text"] == text
+
+
+def test_tidy_tool_reports_moves_and_rewordings():
+    spec = importlib.util.spec_from_file_location("whatsnew", ROOT / "scripts/dev/whatsnew.py")
+    wn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(wn)
+    base = {"releases": [{"title": "A", "date": "2026-12-20", "notes": ["Picks: one", "Charts: slide to read a day"]},
+                         {"title": "B", "date": "2026-12-01", "notes": ["Lab: z"]}]}
+    head = {"releases": [{"title": "C", "date": "2026-12-21", "notes": ["Charts: slide to read any day", "Picks: one"]},
+                         {"title": "B", "date": "2026-12-01", "notes": ["Lab: z"]}]}
+    moved, gone = wn.compare(base, head)
+    assert moved == 1 and [(a, b) for a, b, _ in gone] == [("Charts: slide to read a day", "Charts: slide to read any day")]
+    assert [r["title"] for r in wn.recent(head)] == ["C"]

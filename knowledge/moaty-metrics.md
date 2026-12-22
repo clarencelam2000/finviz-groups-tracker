@@ -978,3 +978,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Source:** `scripts/theme_radar.py` (radar schema 8): top-level `rested` {date, items, rules} in `radar_recent.json`, copied to `radar_waves.json`. Per Top RS name (RS rank ≤ `RL_RS_RANK_MAX` 20 in the m40r pre-filter, 0 < (close − 50SMA) ÷ ATR ≤ `RL_EXT_MAX_ATR` 4, 9 and 21 EMA rising): 40-session high ÷ low ≥ `RL_LEG_MIN` 1.9, ≥ `RL_REST_MIN` 3 sessions since the 10-session high, no day ≥ `RL_SPIKE_MAX` 60% of the 40-session log move; `vdu` = 5-session ÷ prior 15-session volume, quiet ≤ `RL_QUIET_MAX` 0.8. States running / forming / triggered (undercut-and-reclaim of the prior low, 9/10/21 EMA or 50 SMA, low within 1 ATR). Triggered rows go to `data/themes/rested_signals.csv` (append-only). QQQ vs its 200-day: `market_state.json` `above_sma200`.
 - **Display:** chip on Picks, Morning, Watch and Positions; card in the expanded Picks row and on Lookup (story, what to look for with trigger prices, the reads, the backtest's payoff shape); Today card; chart overlay (leg box, rest shading, quiet-volume tint, trigger / stop / 50-day exit lines); Positions line for trades taken from one (`meta.setup`). The owner relaxed the facts-only rule for this setup (2026-12-20): the card states the backtest's results in plain words; no position size. Research: `knowledge/rested-leg-robustness-2026-12.md` (Lab section `stockbee-rested`).
 - **User one-liner:** "A Top RS leader after a 90%+ 40-day run, paused 3+ sessions with no one-day spike. ◇ forming: tomorrow can trigger; ◆ triggered: dipped under a line, closed above."
+
+## ATR from 50MA dots, 9EMA, RSI and MACD panels on the price chart (CHART-IND, 2026-12-21)
+- **Formula:** ext = (close − SMA50) ÷ Wilder ATR(14), per bar on the 1-year pull (`ext50Series`). Yellow dot
+  over the bar when ext ≥ `EXT50_DOT_ATR` (7), including the still-trading last bar (live close). Tap read shows
+  "±N.N ATR from 50MA" for every day. RSI = Wilder `RSI_PERIOD` (14); MACD = EMA `MACD_FAST` (12) − EMA
+  `MACD_SLOW` (26), signal EMA `MACD_SIGNAL` (9), histogram = difference. 9EMA = EMA(9) of closes.
+- **UI:** legend buttons (saved in `fvt_chart_overlays_v1`): 9EMA off by default, dots on, RSI / MACD panels
+  closed by default (`IND_PANEL_PX` 44 px each). Display only.
+- **User one-liner:** "Price chart: a yellow dot over a bar that closed at least 7 ATR above its 50-day average. The tap read gives every day's distance from the 50MA in ATR."
