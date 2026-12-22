@@ -1,9 +1,8 @@
 """WHATS-NEW-2 (2026-12-22): What's New tags, partial-NEW logic, pictures on tap, the live demo,
 the topic filter and Catch me up. Copy rules are in tests/test_guide_releases.py."""
-import importlib.util
+import base64
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -12,7 +11,9 @@ from playwright.sync_api import sync_playwright
 from tests.static_server import start_static_server
 
 ROOT = Path(__file__).resolve().parent.parent
-SHOT = json.loads((ROOT / "docs/releases.json").read_text())["releases"][0]["shots"][0]
+# A 1x1 webp, served for every picture, so the test needs none of the files in docs/whatsnew/.
+WEBP = base64.b64decode("UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA")
+SHOT = {"src": "whatsnew/a.webp", "before": "whatsnew/b.webp", "w": 780, "h": 1688, "cap": "Before and after"}
 OLD_NOTES = ["Picks: old one", "Charts: old two"]
 DOC = {"current": "2026.12.03", "releases": [
     {"version": "2026.12.03", "date": "2026-12-03", "title": "Pictures", "tag": "feature", "why": "A <b>pitch</b>.",
@@ -49,12 +50,13 @@ def browser_url():
 @pytest.fixture
 def page(browser_url):
     b, url = browser_url
-    ctx = b.new_context(viewport={"width": 390, "height": 844}, service_workers="block")
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, has_touch=True, service_workers="block")
     pg = ctx.new_page()
     pg.pics = []
     pg.on("request", lambda r: pg.pics.append(r.url) if ".webp" in r.url else None)
     pg.route(re.compile(r"^https?://(?!localhost)"), lambda r: r.abort())
     pg.route("**/releases.json", lambda r: r.fulfill(body=json.dumps(DOC), content_type="application/json"))
+    pg.route("**/whatsnew/*.webp", lambda r: r.fulfill(body=WEBP, content_type="image/webp"))
     n = 60
     bars = {"d": [f"2026-{9 + i // 28:02d}-{i % 28 + 1:02d}" for i in range(n)], "o": [100 + i for i in range(n)],
             "h": [102 + i for i in range(n)], "l": [99 + i for i in range(n)], "c": [101 + i for i in range(n)], "v": [1e6] * n}
@@ -128,31 +130,34 @@ def test_catch_me_up_shows_only_what_is_new_and_back_closes_it(page):
     assert story.count() == 0
 
 
-@pytest.mark.parametrize("note,labels,text", [
-    ("Picks: a", ["Picks"], "a"), ("Today and Picks: a", ["Today", "Picks"], "a"),
-    ("Picks, Morning, Lookup: a: b", ["Picks", "Morning", "Lookup"], "a: b"),
-    ("Morning → Watchlist: a", ["Morning → Watchlist"], "a"),
-    ("Lab → Stockbee v2 and the harness: a", ["Lab"], "Stockbee v2 and the harness: a"),
-    ("Picks, Nowhere: a", [], "Picks, Nowhere: a"), ("no lead", [], "no lead"),
-    ("constructor: a", [], "constructor: a")])
-def test_note_tags(note, labels, text):
-    html = (ROOT / "docs/index.html").read_text(encoding="utf-8")
-    code = "".join(re.search(rf"    {p}.*?\n    \}};?\n", html, re.S).group(0) for p in ("const NAV_VIEWS = ", "function releaseNoteParts"))
-    code += "".join(re.search(rf"    const {c} = .*?;[^\n]*\n", html, re.S).group(0) for c in ("RELEASE_NOTE_TABS", "RELEASE_NOTE_AREAS", "WN_SUB_MAX"))
-    r = subprocess.run(["node", "-e", f"{code}\nconsole.log(JSON.stringify(releaseNoteParts({json.dumps(note)})))"],
-                       capture_output=True, text=True, check=True)
-    got = json.loads(r.stdout)
-    assert [t["label"] for t in got["tags"]] == labels and got["text"] == text
+def _swipe(page, x0, x1, y):
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y}]})
+    for k in range(1, 9):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [{"x": x0 + (x1 - x0) * k / 8, "y": y}]})
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
 
-def test_tidy_tool_reports_moves_and_rewordings():
-    spec = importlib.util.spec_from_file_location("whatsnew", ROOT / "scripts/dev/whatsnew.py")
-    wn = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(wn)
-    base = {"releases": [{"title": "A", "date": "2026-12-20", "notes": ["Picks: one", "Charts: slide to read a day"]},
-                         {"title": "B", "date": "2026-12-01", "notes": ["Lab: z"]}]}
-    head = {"releases": [{"title": "C", "date": "2026-12-21", "notes": ["Charts: slide to read any day", "Picks: one"]},
-                         {"title": "B", "date": "2026-12-01", "notes": ["Lab: z"]}]}
-    moved, gone = wn.compare(base, head)
-    assert moved == 1 and [(a, b) for a, b, _ in gone] == [("Charts: slide to read a day", "Charts: slide to read any day")]
-    assert [r["title"] for r in wn.recent(head)] == ["C"]
+def test_swipe_on_the_slide_body_changes_the_slide(page):
+    # Tailwind is blocked here, so set by hand what matters: full-screen (touches need on-screen
+    # points) and the slide body as its own scroller (that is what made the browser take the swipe).
+    page.add_style_tag(content="#wn-story { position: fixed; inset: 0; z-index: 99; }"
+                               "#wn-story .overflow-y-auto { height: 60vh; overflow-y: auto; }")
+    page.locator("[data-wn-story]").click()
+    body = page.locator("#wn-story h2").bounding_box()
+    y = body["y"] + body["height"] / 2
+    _swipe(page, 300, 60, y)
+    page.wait_for_function("document.getElementById('wn-story').innerText.includes('2 of 2')", timeout=5000)
+    _swipe(page, 60, 300, y)
+    page.wait_for_function("document.getElementById('wn-story').innerText.includes('1 of 2')")
+
+
+def test_story_keeps_focus_and_search_stays_shut(page):
+    page.locator("[data-wn-story]").click()
+    page.keyboard.press("/")
+    assert page.locator("#qs-overlay.hidden").count() == 1
+    page.locator("#wn-story [data-st='1']").focus()
+    page.keyboard.press("Enter")
+    assert "2 of 2" in page.locator("#wn-story").inner_text()
+    page.keyboard.press("Enter")
+    assert page.locator("#wn-story").count() == 0

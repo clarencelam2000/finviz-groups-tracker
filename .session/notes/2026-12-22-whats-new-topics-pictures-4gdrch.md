@@ -8,4 +8,6 @@ Status: PR open, waiting for the owner's merge (owner tier: new feature release)
 - Tried and dropped: a "this bullet may belong elsewhere" guesser; 44 suggestions, nearly all wrong, because a topic isn't a tab.
 - Fixed on the way: scrolling up inside the hub sheet could trigger pull-to-refresh.
 - Gotcha: the app is one closure; browser tests can't call its functions. Pictures need `--ls` / `--click`, not app calls.
+- Independent review: 8 findings, all fixed. The two that mattered: swiping on a Catch me up slide did nothing on a phone (`touch-action` must be set on the scroller itself), and an older entry that gained a bullet in a merge kept its old version, so the bullet never showed NEW (`merge_drivers.py` now puts it on top, renumbered, and warns when both sides moved the same bullet).
+- Gotcha: Tailwind is blocked in browser tests, so a touch test must set the overlay and scroller styles itself or it passes without the fix.
 Next: owner feedback on the phone; more demos as features ship.

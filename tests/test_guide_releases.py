@@ -11,9 +11,13 @@ Covers plan §7.4 (anti-drift) and §7.5 (release/cache coupling):
 The Playwright UI assertions (hub opens, dot clears, deep-link scroll) live in
 tests/test_functional_playwright.py and run only when Playwright is installed.
 """
+import importlib.util
 import json
+import subprocess
 import re
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "index.html"
@@ -160,6 +164,12 @@ def test_release_entries_stay_short():
             assert len(n) <= RELEASE_NOTE_MAX, f"{v}: note over {RELEASE_NOTE_MAX} chars: {n[:60]}…"
 
 
+def test_no_bullet_is_in_two_entries():
+    from collections import Counter
+    twice = [n for n, k in Counter(n for r in _releases() for n in r["notes"]).items() if k > 1]
+    assert not twice, f"two sessions may have moved the same bullet, keep one: {twice}"
+
+
 def test_few_entries_per_day():
     from collections import Counter
     per_day = Counter(r["date"] for r in _releases())
@@ -253,3 +263,34 @@ def test_guide_entries_stay_short():
         assert len(one) <= GUIDE_ONELINER_MAX, f"{mid}: oneLiner over {GUIDE_ONELINER_MAX} chars"
         assert 1 <= len(det) <= GUIDE_DETAIL_ITEMS_MAX, f"{mid}: 1–{GUIDE_DETAIL_ITEMS_MAX} detail bullets"
         assert sum(map(len, det)) <= GUIDE_DETAIL_CHARS_MAX, f"{mid}: detail over {GUIDE_DETAIL_CHARS_MAX} chars"
+
+
+# ── WHATS-NEW-2: bullet tags and the tidy tool (the browser tests are in test_whats_new.py) ──
+@pytest.mark.parametrize("note,labels,text", [
+    ("Picks: a", ["Picks"], "a"), ("Today and Picks: a", ["Today", "Picks"], "a"),
+    ("Picks, Morning, Lookup: a: b", ["Picks", "Morning", "Lookup"], "a: b"),
+    ("Morning → Watchlist: a", ["Morning → Watchlist"], "a"),
+    ("Lab → Stockbee v2 and the harness: a", ["Lab"], "Stockbee v2 and the harness: a"),
+    ("Picks, Nowhere: a", [], "Picks, Nowhere: a"), ("no lead", [], "no lead"),
+    ("constructor: a", [], "constructor: a")])
+def test_note_tags(note, labels, text):
+    html = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    code = "".join(re.search(rf"    {p}.*?\n    \}};?\n", html, re.S).group(0) for p in ("const NAV_VIEWS = ", "function releaseNoteParts"))
+    code += "".join(re.search(rf"    const {c} = .*?;[^\n]*\n", html, re.S).group(0) for c in ("RELEASE_NOTE_TABS", "RELEASE_NOTE_AREAS", "WN_SUB_MAX"))
+    r = subprocess.run(["node", "-e", f"{code}\nconsole.log(JSON.stringify(releaseNoteParts({json.dumps(note)})))"],
+                       capture_output=True, text=True, check=True)
+    got = json.loads(r.stdout)
+    assert [t["label"] for t in got["tags"]] == labels and got["text"] == text
+
+
+def test_tidy_tool_reports_moves_and_rewordings():
+    spec = importlib.util.spec_from_file_location("whatsnew", ROOT / "scripts/dev/whatsnew.py")
+    wn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(wn)
+    base = {"releases": [{"title": "A", "date": "2026-12-20", "notes": ["Picks: one", "Charts: slide to read a day"]},
+                         {"title": "B", "date": "2026-12-01", "notes": ["Lab: z"]}]}
+    head = {"releases": [{"title": "C", "date": "2026-12-21", "notes": ["Charts: slide to read any day", "Picks: one"]},
+                         {"title": "B", "date": "2026-12-01", "notes": ["Lab: z"]}]}
+    moved, gone = wn.compare(base, head)
+    assert moved == 1 and [(a, b) for a, b, _ in gone] == [("Charts: slide to read a day", "Charts: slide to read any day")]
+    assert [r["title"] for r in wn.recent(head)] == ["C"]

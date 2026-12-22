@@ -34,6 +34,9 @@
     /* What's New: a tag is a 24 px target without making its line taller; a picture that failed
        to load keeps its caption and says so. */
     button.wn-tag { min-height: 24px; margin-block: -3px; vertical-align: middle; }
+    /* touch-action doesn't inherit into a scroller, so set it on the slide body too: without it
+       the browser takes a sideways swipe as its own pan and the slide never changes. */
+    #wn-story, #wn-story * { touch-action: pan-y; }
     .wn-bad-note { display: none; }
     .wn-shot-bad img, .wn-shot-bad .wn-cmp { display: none; }
     .wn-shot-bad .wn-bad-note { display: inline; }
@@ -22608,11 +22611,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     function openWnStory() {
       const items = wnStoryItems();
       if (!items.length || document.getElementById('wn-story')) return;
-      _wnStory = { items, i: 0 };
+      const total = RELEASES.releases.filter(r => releaseNews(r, hubSeenBefore, hubNotesBefore).kind).length;
+      _wnStory = { items, i: 0, more: Math.max(0, total - items.length) };
       const el = document.createElement('div');
       el.id = 'wn-story';
       el.className = 'fixed inset-0 z-[55] bg-slate-950 flex flex-col';
-      el.style.cssText = 'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);touch-action:pan-y';
+      el.style.cssText = 'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-modal', 'true');
       el.setAttribute('aria-label', 'Catch me up');
@@ -22657,9 +22661,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
       if (i >= _wnStory.items.length) { closeWnStory(); return; }
       _wnStory.i = Math.max(0, i);
       renderWnStory();
+      // The buttons were redrawn: keep keyboard focus on the one that advances.
+      document.querySelector('#wn-story [data-st="1"]').focus({ preventScroll: true });
     }
     function renderWnStory() {
-      const el = document.getElementById('wn-story'), { items, i } = _wnStory, { r, notes } = items[i];
+      const el = document.getElementById('wn-story'), { items, i, more } = _wnStory, { r, notes } = items[i];
       const shot = wnShots(r)[0], link = releaseOpenLink(r), last = i === items.length - 1;
       el.innerHTML = `
         <div class="flex gap-1 px-4 pt-3" aria-hidden="true">${items.map((_, k) => `<span class="h-1 flex-1 rounded-full ${k <= i ? 'bg-sky-400' : 'bg-slate-700'}"></span>`).join('')}</div>
@@ -22670,6 +22676,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
           ${r.why ? `<p class="text-sm text-slate-200 leading-relaxed mb-4">${escapeHtml(r.why)}</p>` : ''}
           ${shot ? `<div class="mb-4">${wnShotHtml(shot, 'block mx-auto w-auto h-auto max-w-full max-h-[44vh] rounded-lg border border-slate-700')}</div>` : ''}
           <ul class="list-disc marker:text-slate-600 pl-4 space-y-2 text-sm text-slate-300">${notes.map(n => releaseNoteHtml(n, false)).join('')}</ul>
+          ${last && more ? `<p class="wn-story-more text-xs text-slate-400 mt-4">${more} older update${more === 1 ? '' : 's'} since you last looked ${more === 1 ? 'is' : 'are'} in the list, marked NEW.</p>` : ''}
         </div>
         <div class="flex gap-2 px-4 pb-3 pt-2 border-t border-slate-800 w-full max-w-lg mx-auto">
           ${i ? '<button type="button" data-st="-1" class="px-4 py-3 rounded-xl bg-slate-800 text-slate-200 text-sm" aria-label="Previous update">‹</button>' : ''}
@@ -23220,8 +23227,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     document.addEventListener('keydown', e => {
       const ov = document.getElementById('qs-overlay');
       if (!ov || !ov.classList.contains('hidden')) return;
-      // Not over the chart flipper or the first-run intro (both full-screen, own keys).
-      if (document.getElementById('chart-flip')) return;
+      // Not over the chart flipper, Catch me up or the first-run intro (full-screen, own keys).
+      if (document.getElementById('chart-flip') || document.getElementById('wn-story')) return;
       const intro = document.getElementById('intro-overlay');
       if (intro && !intro.classList.contains('hidden')) return;
       const inField = e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
@@ -23542,6 +23549,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
       // new shell HTML is rendered without requiring a manual refresh.
       navigator.serviceWorker.addEventListener('message', e => {
         if (e.data?.type === 'SW_RELOAD') location.reload();
+        if (/^OPEN_/.test(e.data?.type || '')) closeWnStory();   // a tapped push must not open under it
         if (e.data?.type === 'OPEN_POSITIONS') switchTab('positions');
         // A push's own target (SCAN-ALERTS: '#themes/leaders'); only hashes this app parses.
         if (e.data?.type === 'OPEN_URL') {
