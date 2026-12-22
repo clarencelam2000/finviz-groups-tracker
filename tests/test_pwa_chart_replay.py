@@ -10,6 +10,7 @@ import subprocess
 import pytest
 from playwright.sync_api import sync_playwright  # noqa: F401  (CI finds browser tests by this line)
 
+from tests import test_pwa_chart_day as day, test_pwa_chart_weekly as weekly
 from tests.test_pwa_card_chart import HTML
 from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search
 
@@ -83,6 +84,71 @@ def test_practice_orders_above_and_under_the_close():
     low = {**BARS, "o": [99, 97, 105, 93, 90], "l": [98, 96, 104, 90, 88]}
     assert _trade(99.5, [(D[0], 98)], D[1], low)[1] == "Practice: 12/2 opened under your stop, no trade"
 
+    # a stop moved before the buy is the one R is measured against
+    x, _ = _trade(108, [(D[0], 100), (D[1], 106)], D[3])
+    assert x["fill"]["d"] == D[2] and x["state"] == "out" and x["r"] == -1
+    assert _trade(4.57, [(D[0], 4)], D[0], {**BARS, "c": [4.567, 5, 5, 5, 5]})[0]["state"] == "open"    # the ruler rounds to cents
+
+
+def _start(page):
+    _search(page, "AVGO", "vs 50MA")
+    page.locator("#pc-setup .pc-full-btn").dispatch_event("click")
+    page.locator("#chart-full .pc-replay-btn").dispatch_event("click")
+
+
+def test_a_practice_stop_can_trail_and_stepping_back_undoes_it():
+    def check(page, _):
+        full = lambda sel: page.locator("#chart-full " + sel)
+        trade = lambda: full(".pc-replay-trade").inner_text()
+        _start(page)
+        full(".pc-tool-ruler").dispatch_event("click")
+        e = float(full(".pc-rl-in").nth(0).input_value())
+        put = lambda s: page.evaluate(f"__pcRulerSet('pc-full','s','{s}',true)")
+        put(e - 2.5)
+        page.evaluate("__pcReplayStep(10)")                     # close +5, low +4
+        full(".pc-tool-ruler").dispatch_event("click")          # off and on again keeps the running trade
+        full(".pc-tool-ruler").dispatch_event("click")
+        assert float(full(".pc-rl-in").nth(0).input_value()) == e
+        put(e + 5)
+        assert "+2.0R if hit there" in full(".pc-rl-sum").inner_text()
+        page.evaluate("__pcReplayStep(1)")                      # low +4.5: under the raised stop
+        assert "stopped" in trade() and "+2.0R" in trade()
+        page.evaluate("__pcReplayStep(-6)")
+        assert float(full(".pc-rl-in").nth(1).input_value()) == e - 2.5
+        page.evaluate("__pcReplayStep(5)")
+        assert "10 sessions · now +2.0R" in trade()
+    _run(check, _lookup_any)
+
+
+def test_1d_replay_on_weekly_then_close_keeps_the_daily_measurement():
+    def check(page, _):
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        day._serve(page, {"AVGO": day._reply(prev=_bars()["c"][-1]), "SPY": day._reply("SPY")}, [])
+        weekly._serve(page, {"ok": True}, [])
+        card = lambda sel: page.locator("#pc-setup " + sel)
+        full = lambda sel: page.locator("#chart-full " + sel)
+        _search(page, "AVGO", "vs 50MA")
+        for _i in range(6):
+            card(".pc-nudge").nth(0).dispatch_event("click")
+        card(".pc-tool-measure").dispatch_event("click")
+        mine = card(".pc-tool-measure").inner_text()
+        assert mine.startswith("✕ From")
+        card(".pc-day").dispatch_event("click")
+        page.wait_for_selector("#pc-setup .pc-svg[aria-label='5-minute price chart']", state="attached")
+        card(".pc-nudge").nth(0).dispatch_event("click")          # a minute picked on 1D
+        card(".pc-full-btn").dispatch_event("click")
+        full(".pc-replay-btn").dispatch_event("click")
+        full(".pc-tool-measure").dispatch_event("click")
+        full(".pc-week").dispatch_event("click")
+        page.wait_for_function("document.querySelector('#chart-full .pc-replay-next').innerText.includes('week')")
+        full(".pc-replay-btn").dispatch_event("click")
+        page.evaluate("__pcFullClose()")
+        assert errs == []
+        card(".pc-week").dispatch_event("click")
+        assert card(".pc-tool-measure").inner_text() == mine
+    _run(check, _lookup_any)
+
 
 def test_replay_steps_and_gives_the_card_its_view_back():
     d = _bars()["d"]
@@ -97,7 +163,7 @@ def test_replay_steps_and_gives_the_card_its_view_back():
         page.locator("#pc-setup .pc-full-btn").dispatch_event("click")
         mine = [i.input_value() for i in full(".pc-rl-in").all()]
         full(".pc-replay-btn").dispatch_event("click")
-        assert read().startswith(fmt(d[-41])) and "40 sessions hidden" in full(".pc-replay-read").inner_text()
+        assert read().startswith(fmt(d[-41])) and "40 hidden" in full(".pc-replay-read").inner_text()
         assert full(".pc-rl-in").count() == 0 and full(".pc-day").count() == 0
         full(".pc-replay-next").dispatch_event("click")
         page.keyboard.press("ArrowRight")
@@ -115,7 +181,7 @@ def test_replay_steps_and_gives_the_card_its_view_back():
         page.evaluate("__pcReplayStep(500)")
         assert read().startswith(fmt(d[-1])) and full(".pc-replay-next").is_disabled()
         full(".pc-replay-dice").dispatch_event("click")
-        assert int(re.search(r"(\d+) sessions hidden", full(".pc-replay-read").inner_text())[1]) >= 20
+        assert int(re.search(r"(\d+) hidden", full(".pc-replay-read").inner_text())[1]) >= 20
         page.keyboard.press("Escape")
         assert page.locator("#chart-full").count() == 0
         assert page.locator("#pc-setup .pc-read").inner_text().startswith(fmt(d[-1]))
