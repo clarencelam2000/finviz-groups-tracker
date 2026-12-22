@@ -5,6 +5,7 @@
  *   - KV cache (30d TTL) keyed by uppercased symbol.
  *   - On miss, calls FMP `stable/profile` (see knowledge/fmp-api-findings.md:
  *     the plan's legacy /api/v3/profile/ endpoint is dead for new free keys).
+ * GET /bars?t=AAPL&tf=5 → the latest session's 5-minute bars, pre-market included
  * GET /bars?t=AAPL&tf=w → 5y of weekly bars (CHART-WEEKLY)
  * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card,
  *   splits Yahoo left unadjusted applied (`splits` lists them; SPLIT-ADJ).
@@ -265,6 +266,10 @@ export const BARS_CACHE_SECONDS = 900;
 // bars (5y ≈ 261 weeks, enough for a 40-week average on a multi-year view), so the phone downloads
 // a tenth of the daily data and splits are fixed by the same rule first.
 export const WEEK_RANGE = '5y';
+// CHART-TODAY-5M (2026-12-22): GET /bars?t=X&tf=5 → the latest session's 5-minute bars, pre-market
+// included. DAY_CACHE_SECONDS: how long one answer is reused; also the most often Yahoo is asked
+// for a symbol, per Cloudflare location. The app refreshes an open 1D chart about this often.
+export const DAY_CACHE_SECONDS = 60;
 const BARS_TIMEOUT_MS = 6000;
 const BARS_SYMBOL_RE = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 
@@ -418,12 +423,43 @@ export function lastBarClose(res, q, off) {
   return p <= h * 1.001 && p >= l * 0.999 ? p : null;
 }
 
+// PURE. Yahoo 1d/5m includePrePost chart → { day, session, prev, npre, bars } or null (no bars yet).
+// bars.d = 'YYYY-MM-DD HH:MM' (exchange time, the 5 minutes starting then), oldest first; the first
+// `npre` are pre-market. After-hours bars are left out (/ext has that price). Yahoo's extra
+// off-grid point (the latest trade) joins the 5 minutes it falls in, and the last regular bar
+// ends on the official close once there is one. prev = the prior session's close.
+export function dayBars(payload, nowSec) {
+  const e = extFromChart(payload, nowSec);
+  if (!e) return null;
+  const res = payload.chart.result[0], ts = res.timestamp || [], q = (res.indicators.quote || [])[0] || {};
+  const { pre, reg } = extWindows({ ...res, timestamp: ts }, nowSec), off = Number(res.meta.gmtoffset || 0);
+  const b = { d: [], o: [], h: [], l: [], c: [], v: [] };
+  let slot = null, k = -1, npre = 0;
+  const px = x => Number(x.toPrecision(7));
+  ts.forEach((t, i) => {
+    const c = q.close ? q.close[i] : null;
+    if (t < pre.start || t >= reg.end || !(c > 0)) return;
+    const at = Math.floor(t / 300) * 300, g = key => (q[key] && q[key][i] > 0 ? q[key][i] : c);
+    if (at !== slot) {
+      slot = at; k++;
+      if (at < reg.start) npre++;
+      b.d.push(new Date((at + off) * 1000).toISOString().slice(0, 16).replace('T', ' '));
+      b.o.push(px(g('open'))); b.h.push(px(Math.max(g('high'), c))); b.l.push(px(Math.min(g('low'), c))); b.c.push(px(c)); b.v.push(q.volume && q.volume[i] > 0 ? q.volume[i] : 0);
+    } else {
+      b.h[k] = px(Math.max(b.h[k], g('high'), c)); b.l[k] = px(Math.min(b.l[k], g('low'), c)); b.c[k] = px(c); b.v[k] += q.volume && q.volume[i] > 0 ? q.volume[i] : 0;
+    }
+  });
+  if (k < 0) return null;
+  if (k >= npre && e.regClose > 0) { b.c[k] = px(e.regClose); b.h[k] = Math.max(b.h[k], b.c[k]); b.l[k] = Math.min(b.l[k], b.c[k]); }
+  return { day: e.date, session: e.session, prev: e.prevClose, npre, bars: b };
+}
+
 async function handleBars(url, request) {
   const symbol = (url.searchParams.get('t') || '').trim().toUpperCase();
   if (!BARS_SYMBOL_RE.test(symbol)) return jsonResponse({ error: 'bad_symbol' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const weekly = url.searchParams.get('tf') === 'w';
-  const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}${weekly ? '&tf=w' : ''}`);
+  const tf = url.searchParams.get('tf'), weekly = tf === 'w', fiveMin = tf === '5';
+  const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}${weekly ? '&tf=w' : fiveMin ? '&tf=5' : ''}`);
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -433,7 +469,7 @@ async function handleBars(url, request) {
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
-    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`, {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
     });
@@ -445,6 +481,21 @@ async function handleBars(url, request) {
   if (!resp.ok) {
     log({ symbol, level: 'error', message: `bars upstream ${resp.status}` });
     return jsonResponse({ error: resp.status === 429 ? 'rate_limited' : 'upstream_unavailable' });
+  }
+  const answer = async (body, seconds) => {
+    const out = new Response(JSON.stringify({ symbol, ...body, fetched_at: new Date().toISOString() }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${seconds}`, ...CORS_HEADERS },
+    });
+    if (cache) {
+      try { await cache.put(cacheKey, out.clone()); } catch (_) { /* best-effort */ }
+    }
+    return out;
+  };
+  if (fiveMin) {
+    let d = null;
+    try { d = dayBars(await resp.json(), Math.floor(Date.now() / 1000)); } catch (_) { /* no bars */ }
+    return d ? answer({ tf: '5', ...d }, DAY_CACHE_SECONDS) : jsonResponse({ error: 'no_bars' });
   }
   let bars, splits = [];
   try {
@@ -459,14 +510,7 @@ async function handleBars(url, request) {
     bars = weeklyBars(cut.bars);
     brk = cut.brk;
   }
-  const out = new Response(JSON.stringify({ symbol, ...(weekly ? { tf: 'w', brk } : {}), bars, splits, fetched_at: new Date().toISOString() }), {
-    status: 200,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${BARS_CACHE_SECONDS}`, ...CORS_HEADERS },
-  });
-  if (cache) {
-    try { await cache.put(cacheKey, out.clone()); } catch (_) { /* best-effort */ }
-  }
-  return out;
+  return answer({ ...(weekly ? { tf: 'w', brk } : {}), bars, splits }, BARS_CACHE_SECONDS);
 }
 
 // ── Extended hours + live (EXT-HOURS, 2026-12-16; EXT-GUARD / EXT-LIVE, 2026-12-17) ─────────
@@ -489,6 +533,31 @@ export const EXT_CONCURRENCY = 6;
 const EXT_TIMEOUT_MS = 5000;
 // Errors worth retrying soon: never cached, and they make the whole answer no-store.
 const EXT_TRANSIENT = new Set(['rate_limited', 'upstream_unavailable', 'upstream_timeout']);
+
+// PURE. The pre / regular / after-hours windows (epoch seconds) of the session the bars are from.
+// Shared by /ext and the 5-minute bars. `res` = Yahoo's chart result with a timestamp array.
+function extWindows(res, nowSec) {
+  const m = res.meta, tp = m.currentTradingPeriod;
+  const lastTs = res.timestamp.length ? res.timestamp[res.timestamp.length - 1] : null;
+  let shift = 0;
+  // Only before 04:00 ET: a premarket with no trade yet today must not fall back to yesterday.
+  if (lastTs !== null && lastTs < tp.pre.start && nowSec < tp.pre.start) shift = Math.ceil((tp.pre.start - lastTs) / 86400) * 86400;
+  const per = k => ({ start: tp[k].start - shift, end: tp[k].end - shift });
+  let pre = per('pre'), reg = per('regular'), post = per('post');
+  // EXT-DST: whole-day shifts are an hour off across a DST change (Mon EDT → Fri EST). Yahoo's
+  // regularMarketTime is the last session's 16:00 close, so when it sits within an hour of the
+  // shifted close the day is rebuilt from it (04:00 / 09:30 / 16:00 / 20:00 ET; no DST change
+  // happens inside those hours).
+  if (shift && m.regularMarketTime > 0) {
+    const E = Math.round(m.regularMarketTime / 300) * 300;
+    if (Math.abs(E - reg.end) <= 3600) {
+      pre = { start: E - 12 * 3600, end: E - 6.5 * 3600 };
+      reg = { start: E - 6.5 * 3600, end: E };
+      post = { start: E, end: E + 4 * 3600 };
+    }
+  }
+  return { pre, reg, post };
+}
 
 // PURE. Yahoo 1d/5m includePrePost chart → { date, session, prevClose, regClose, pre, reg, post }
 // or null. session = where `nowSec` falls: 'pre' | 'regular' | 'post' | 'closed'.
@@ -514,24 +583,7 @@ export function extFromChart(payload, nowSec) {
   const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
   const off = Number(m.gmtoffset || 0);
   const day = t => new Date((t + off) * 1000).toISOString().slice(0, 10);
-  const lastTs = res.timestamp.length ? res.timestamp[res.timestamp.length - 1] : null;
-  let shift = 0;
-  // Only before 04:00 ET: a premarket with no trade yet today must not fall back to yesterday.
-  if (lastTs !== null && lastTs < tp.pre.start && nowSec < tp.pre.start) shift = Math.ceil((tp.pre.start - lastTs) / 86400) * 86400;
-  const per = k => ({ start: tp[k].start - shift, end: tp[k].end - shift });
-  let pre = per('pre'), reg = per('regular'), post = per('post');
-  // EXT-DST: whole-day shifts are an hour off across a DST change (Mon EDT → Fri EST). Yahoo's
-  // regularMarketTime is the last session's 16:00 close, so when it sits within an hour of the
-  // shifted close the day is rebuilt from it (04:00 / 09:30 / 16:00 / 20:00 ET; no DST change
-  // happens inside those hours).
-  if (shift && m.regularMarketTime > 0) {
-    const E = Math.round(m.regularMarketTime / 300) * 300;
-    if (Math.abs(E - reg.end) <= 3600) {
-      pre = { start: E - 12 * 3600, end: E - 6.5 * 3600 };
-      reg = { start: E - 6.5 * 3600, end: E };
-      post = { start: E, end: E + 4 * 3600 };
-    }
-  }
+  const { pre, reg, post } = extWindows(res, nowSec);
   // EXT-PREV (checked live 2026-12-17 08:47 ET): before the open Yahoo's chartPreviousClose is
   // the close of the session BEFORE yesterday (NVDA 119.22 = Dec 15) while regularMarketPrice
   // still holds yesterday's close (123.28 = Dec 16), so premarket % was a two-day move. When the

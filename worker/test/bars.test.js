@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak } from '../src/index.js';
+import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars } from '../src/index.js';
 
 function chart(closes, { off = -18000 } = {}) {
   // Two trading days, 16:00 ET closes (21:00 UTC).
@@ -158,5 +158,34 @@ describe('splitAdjustChart edge cases', () => {
     const p = fx('EMBJ');
     p.chart.result[0].events.splits.bad = { numerator: 2, denominator: 1 };
     expect(splitAdjustChart(p).splits.map(s => s.d)).toEqual(['2026-11-16']);
+  });
+});
+
+describe('5-minute bars (CHART-TODAY-5M)', () => {
+  const D = Date.UTC(2026, 11, 21, 5) / 1000, T = (h, m = 0, s = 0) => D + h * 3600 + m * 60 + s;   // ET midnight
+  const mk = (rows, meta = {}) => ({ chart: { result: [{ meta: { gmtoffset: -18000, chartPreviousClose: 100, currentTradingPeriod: {
+    pre: { start: T(4), end: T(9, 30) }, regular: { start: T(9, 30), end: T(16) }, post: { start: T(16), end: T(20) } }, ...meta },
+    timestamp: rows.map(r => r[0]), indicators: { quote: [{ open: rows.map(r => r[1]), high: rows.map(r => r[2]), low: rows.map(r => r[3]), close: rows.map(r => r[4]), volume: rows.map(r => r[5]) }] } }] } });
+  const rows = [[T(9, 25), 101, 102, 100, 101.5, 0], [T(9, 30), 102, 104, 101, 103, 500], [T(9, 35), 103, 105, 102, null, null], [T(9, 40), 103, 106, 103, 105, 400], [T(9, 42, 10), 107, 107, 107, 107, 0]];
+  it('keeps pre-market apart, skips empty bars and folds the latest trade into its 5 minutes', () => {
+    const r = dayBars(mk(rows), T(9, 43));
+    expect(r).toMatchObject({ day: '2026-12-21', session: 'regular', prev: 100, npre: 1 });
+    expect(r.bars).toEqual({ d: ['2026-12-21 09:25', '2026-12-21 09:30', '2026-12-21 09:40'], o: [101, 102, 103], h: [102, 104, 107], l: [100, 101, 103], c: [101.5, 103, 107], v: [0, 500, 400] });
+  });
+  it('ends on the official close and leaves after-hours out', () => {
+    const r = dayBars(mk([[T(15, 55), 110, 111, 109, 110, 900], [T(16), 112, 112, 112, 112, 0], [T(16, 5), 113, 114, 113, 114, 0]], { regularMarketPrice: 112, regularMarketTime: T(16) }), T(17));
+    expect(r.bars.d).toEqual(['2026-12-21 15:55']);
+    expect([r.bars.c[0], r.bars.h[0], r.session]).toEqual([112, 112, 'post']);
+  });
+  it('says no_bars before the first trade, and tf=5 asks for 5-minute bars, reused for a minute', async () => {
+    expect(dayBars(mk([]), T(5))).toBeNull();
+    const f = vi.fn(async () => new Response(JSON.stringify(mk(rows)), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const resp = await handleRequest(req('/bars?t=NVDA&tf=5'), env);
+    expect(f.mock.calls[0][0]).toContain('range=1d&interval=5m&includePrePost=true');
+    expect(resp.headers.get('Cache-Control')).toBe('public, max-age=60');
+    expect((await resp.json()).tf).toBe('5');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(mk([])), { status: 200 })));
+    expect((await (await handleRequest(req('/bars?t=NVDA&tf=5'), env)).json()).error).toBe('no_bars');
   });
 });
