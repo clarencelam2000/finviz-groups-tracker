@@ -826,7 +826,7 @@ class TestPWAHub:
                 entry = page.locator(f".wn-entry[data-version='{ver}']")
                 if entry.get_attribute("open") is None:
                     entry.locator("summary").click()
-                entry.locator("button:text-is('vs Mkt')").first.click()
+                entry.locator("button.wn-tag:has-text('vs Mkt')").first.click()
                 page.wait_for_selector("#tab-vsmarket:not(.hidden)", state="attached")
                 browser.close()
         finally:

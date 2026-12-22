@@ -2,7 +2,7 @@
 
 The release cases mirror real hand merges found in the replay
 (knowledge/investigations/merge-conflicts-2026-12-16.md): 59f42822 (fold made today goes on top),
-ed215c3b (older fold stays in place, newest entry re-versioned).
+ed215c3b (older fold; since WHATS-NEW-2 it goes on top).
 """
 import json
 import subprocess
@@ -150,8 +150,9 @@ def test_releases_fold_made_today_goes_on_top():
         ("Old", "2026.12.14")]
 
 
-def test_releases_older_fold_stays_in_place_and_newest_is_reversioned():
-    """Hand merge ed215c3b: yesterday's fold into an entry theirs has since covered."""
+def test_releases_older_fold_goes_on_top_so_its_bullet_is_marked_new():
+    """Yesterday's bullet in an entry theirs has since covered (hand merge ed215c3b left it in
+    place; the app then never marked it NEW)."""
     etf = entry("2026.12.15.11", "ETF board", ["Themes: e"])
     base = [etf, OLD]
     ours = [entry("2026.12.15.12", "ETF board", ["Themes: e", "Lookup: tags"]), OLD]
@@ -159,9 +160,19 @@ def test_releases_older_fold_stays_in_place_and_newest_is_reversioned():
               entry("2026.12.16.1", "Picks", ["Picks: p"]), etf, OLD]
     rel, _ = merged(ours, base, theirs)
     assert [(e["title"], e["version"]) for e in rel] == [
-        ("RS line", "2026.12.16.3"), ("Picks", "2026.12.16.1"),
-        ("ETF board", "2026.12.15.11"), ("Old", "2026.12.14")]
-    assert rel[2]["notes"] == ["Themes: e", "Lookup: tags"]
+        ("ETF board", "2026.12.16.3"), ("RS line", "2026.12.16.2"),
+        ("Picks", "2026.12.16.1"), ("Old", "2026.12.14")]
+    assert rel[0]["notes"] == ["Themes: e", "Lookup: tags"] and rel[0]["date"] == "2026-12-16"
+
+
+def test_releases_warns_when_both_sides_moved_the_same_bullet():
+    def three(p, q, n):
+        return [entry("2026.12.16.2", "P", p), entry("2026.12.16.1", "Q", q), entry("2026.12.16", "N", n), OLD]
+    base = three(["Picks: a", "Picks: m"], ["Lab: q"], ["Today: n"])
+    ours = three(["Picks: a"], ["Lab: q", "Picks: m"], ["Today: n"])
+    theirs = three(["Picks: a"], ["Lab: q"], ["Today: n", "Picks: m"])
+    _, warnings = merged(ours, base, theirs)
+    assert any("bullet is in 2 entries" in w for w in warnings)
 
 
 def test_releases_quiet_edit_stays_in_place_without_a_bump():
@@ -188,10 +199,10 @@ def test_releases_both_folded_into_the_same_entry():
 
 def test_releases_warns_past_the_caps():
     base = [OLD]
-    theirs = [entry("2026.12.16.2", "B", ["x"]), entry("2026.12.16", "A", ["y"]), OLD]
+    theirs = [entry(f"2026.12.16.{i}", f"T{i}", [f"x{i}"]) for i in (4, 3, 2)] + [entry("2026.12.16", "A", ["y"]), OLD]
     ours = [entry("2026.12.16", "C", [f"Picks: {i}" for i in range(7)]), OLD]
     _, warnings = merged(ours, base, theirs)
-    assert any("3 entries dated 2026-12-16" in w for w in warnings)
+    assert any("5 entries dated 2026-12-16" in w for w in warnings)
     assert any("7 bullets" in w for w in warnings)
 
 

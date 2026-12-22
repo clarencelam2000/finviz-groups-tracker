@@ -50,6 +50,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `LOOKUP_MEMBERS_SHOWN` | `12` | Lookup "Inside <industry>" member chips before "Show all N" (LOOKUP-INSIDE). See § Lookup additions. |
 | `PRICE_CHART_RANGES` / `PRICE_CHART_DEFAULT` / `PRICE_CHART_RANGE_KEY` / `RS_LINE_MIN_SESSIONS` | 21/63/126/252 / `6M` / `fvt_price_chart_range_v1` / `21` | Lookup price chart (PRICE-CHART, 2026-12-15): replaced the "This stock" sparkline. Pure `priceChartModel(bars, n)` (last n bars; 21EMA/50MA/200MA computed on the whole 1y pull, then cut; `pct` vs the prior close) → `priceChartHtml(chartId, bars)` (SVG candles + MA polylines + volume, `preserveAspectRatio="none"`, labels as HTML overlays). `_priceCharts[chartId]` keeps bars for `__priceChartRange` (re-draws just that chart) and the one delegated scrub listener (`_priceChartScrub`, `.pc-plot`, `touch-action:pan-y`). RS strip: pure `rsLineSeries(bars, spyBars, min)` (close ÷ SPY close by date, `nh` = at/above every earlier value after `min` values) → `rsPanelHtml()`; needs `_barsCache.SPY`. Guide `rs_line`. Tests: `tests/test_pwa_group_etf.py` (Node). **RS-LINE-LEAD (2026-12-16):** `rsLineSeries().lead` (RS high while the close is below its own pull high, blue dot), `rsLineChange(rs, i)` (% vs SPY since the first value in view) in the strip caption and the tap read (`rsReadHtml`); `priceChartView()` now carries `m.rs/rsNh/rsLead`. |
 | `PC_CLOSE_SESSIONS` / `PC_CLOSE_MA_SLACK` | `21` / `0.25` | PC-CLOSE (2026-12-22): on 1M the price scale follows the candles; an MA counts only within 25% of their range (else a far 200MA squashed them), pure `pcOffScale` puts ↑/↓ + price in the legend for a line fully off the scale. CHART-TOGGLES: legend switches come from `ovToggle(chartId, key, on, onCls, label, guideId)` (`.pc-ov`, TAP-24, struck through when off, ⓘ kept on the chip's line); plain text = always drawn. Tests: `tests/test_pwa_chart_toggles.py` (Node). |
+| `WN_STORY_MAX` / `WN_STORY_REPLAY` / `WN_SUB_MAX` / `WN_DEMO_SYMBOL` / `WN_CHART_FALLBACK` | `6` / `3` / `14` / `SPY` / `NVDA` | What's New (WHATS-NEW-2): most Catch me up slides; slides when nothing is new; longest view name kept in a "Tab → View" tag; the live demo's symbol; what the Charts tag opens with no recent ticker. |
 | `PC_RULER_ROOM` / `PC_RULER_HANDLE_PX` / `PC_SETTLE_MS` / `FLIP_UNDO_MS` / `FLIP_MARK_GUARD_MS` | `0.08` / `32` / `350` / `5000` / `350` | Chart tools (2026-12-22). **Touch rule (owner, 2026-12-22): a finger sliding on the chart always reads day by day; a new chart feature does not change that slide or use press-and-hold.** CHART-MEASURE: `.pc-tool-measure` pins the day last read (`_pcSel` → `_pcPin`, keyed chart + symbol), then `pcReadHtml` shows pure `pcMeasure(m, i, j)` (close to close, ATR of the start day, benchmark via the RS line); no day read yet → armed, the next one is the start. CHART-STOP-RULER (`.pc-tool-ruler`, label "Entry & stop"): `_pcRuler` {e, s}; lines move only by `.pc-rl-h` handles in the gutter (relative drag, `touch-action:none` on them alone), typing, or `pcRulerStops` chips; pure `pcRulerCalc`, `pcRulerScale`, `pcRulerHandles`; `__pcRulerUse` (Morning actionable cards only) sets the ticket's price and a `chart` stop basis (`ts.chartStop` in `ws4StopLevels`), drops an open "I took it" confirm, and expires when the row's date changes (`ws4ExpireChart`). Redraws wait while a handle is dragged or a price is typed (`pcBusy` / `pcSettle`). FLIP-THUMB-BAR: `chartFlipNavHtml(n, marked)` sticky `.flip-bar`; Mark advances, `.flip-undo`. Tests: `tests/test_pwa_chart_tools.py`, `test_pwa_card_chart.py`, `test_pwa_trade_ticket.py`. |
 | `RS_LINE_MIN_SCHEMA` | `5` | RS-LINE-RADAR (2026-12-16): radar schema 5 name field `rsl` (% below the RS line's 52-week high, 0 = at a high), basket counts `rsl`/`rslp`, waves `market.rsl/rslp` + `rsl_names` {high, lead}. Pure `rsLineState(f)` → 'lead' / 'high' / null; Leaders toggles `scr.rsl` / `scr.rslp` (`leaderPass`, `leaderEligible`, `leaderSeriesKey` → 'rsl'/'rslp', switched off on an older file), `rsLineDot()` on chips + Stocks rows, market card line; Picks chip `pickRsLine(ticker)` (`.pick-rsl-chip`); Today `.today-leaders-rsl`; Lookup `rsLineText()` (`.radar-me-rsl`); chart-flip facts. Display only. Tests: `tests/test_pwa_rs_line_radar.py`. |
 | `RS_LINE_EMA` / `RS_BENCH_KINDS` / `RS_BENCH_KEY` | `21` / spy·sector·group / `fvt_rs_bench_v1` | RS-LINE-MA / RS-LINE-BENCH (2026-12-16): the chart's RS strip draws pure `rsLineEma(rs)` (dashed, `.pc-rs-ema-line`; caption `.pc-rs-ema` above/below) and `.pc-rs-bench` pills (RS-BENCH-PILLS 2026-12-20: one `.pc-rs-bench-opt` button per choice, 28 px, `__rsBench(chartId, kind)`; no kind = step to the next) over pure `rsBenchChoices(symbol, info, etfData)` (SPY, `SECTOR_ETFS[sector]`, `basketEtfFit` best; never the symbol itself) via `rsBenchPick` / `rsBenchNext`. `rsBenchFor(symbol)` (impure) reads `rsBenchInfo()` (Lookup result → picks row → `industry_members.json`; sector via `state.taxonomy`), loads each side file once (`_rsBenchLoads`) and the ETF's bars, stays on SPY until they land; `rerenderPriceCharts()` re-draws every chart. Charts now carry `opts.symbol` (`priceChartView(bars, n, symbol)`). Tests: `tests/test_pwa_group_etf.py` (Node), `tests/test_pwa_lookup_setup.py` (Playwright). **RS-LINE-MORNING:** the same chip (`rsLineChipHtml(ticker)`, shared with Picks rows) on Morning cards (`morningCardHtml`) and Watch cards (`watchCardHtml`); `renderMorning()` loads `radar_waves.json` once. Test: `tests/test_pwa_morning.py`. |
@@ -855,12 +856,12 @@ The PWA's **What's New** hub reads `docs/releases.json`. Release versions use th
 releases on the same calendar day, append `.N` (e.g. `2026.06.21.1`, `2026.06.21.2`).
 When you ship a user-facing change, do **all three** of these in the same PR:
 
-1. **Prepend** a new entry to `releases.json` `releases[]` (newest-first) **or fold into the
-   newest one** (see § Writing What's New and Guide copy below): `version`
+1. **Prepend** a new entry to `releases.json` `releases[]` (newest-first) **or add to the recent
+   entry on the same topic and move it to the top** (see § Writing What's New and Guide copy below): `version`
    (`YYYY.MM.DD` or `YYYY.MM.DD.N` for same-day releases), `date`, `title`, `tag`
    (`feature|fix|data|improvement`), optional
-   `tab` (deep-links the entry to a tab), and a short user-facing `notes[]`. Folding = add a
-   bullet to the newest entry and give it the new `version`/`date`, so the dot still fires.
+   `tab` (deep-links the entry to a tab), and a short user-facing `notes[]`; also `why`, `shots`,
+   `demo`, `go`. The entry on top always carries the new `version`/`date`, so the dot fires.
 2. **Update** the top-level `current` to the new `version` (this drives the unseen-update
    dot). `tests/test_guide_releases.py` asserts `current === releases[0].version`.
 3. **Bump** `CACHE` in `docs/sw.js` (e.g. `finviz-v10` → `v11`) so the new shell +
@@ -891,26 +892,53 @@ The owner stopped reading both: 135 release entries (8 on Dec 11 alone) and Guid
 to 1,400 characters. Copy is for a trader glancing at a phone, not a changelog for engineers.
 `tests/test_guide_releases.py` enforces the numbers below (constants at the bottom of the file).
 
-**What's New: one entry per thing a user would notice.**
-- **New entry** only for a new view, tab, chip, filter, bucket or alert, or a change to how a
-  number is computed or what a label means. Everything else (fixes, renames, layout, copy,
-  a moved button) **folds into the newest entry** if it's from the last 7 days: add one bullet,
-  set that entry's `version`/`date` to today. Up to 2 entries per date; past that, start another
-  only once the newest is full (6 bullets) — a full entry never blocks a PR (test, owner 2026-12-17).
+**What's New: one entry per topic, and every bullet with its topic (WHATS-NEW-2, owner 2026-12-22).**
+The owner: bullets were "packaged up with other sections in a miscellaneous fashion", and filling an
+entry to 6 bullets before opening another caused "bad categorization". That rule is gone.
+- **Where a bullet goes:** (1) an entry on the same topic from the last 7 days, *wherever it is in the
+  list*: add it there, move that entry to the top, give it the new `version`/`date`; (2) else a new
+  entry, if it's something a user would notice as new; (3) else (a lone fix or copy change) the newest
+  entry, as a `Fixes:` bullet. A topic is a feature ("Rested legs", "Chart tools"), not a tab: a bullet
+  about the feature's chip on Picks stays with the feature. Never put a bullet somewhere because there
+  is room, and never start a grab-bag title ("X on Today; Y on charts" is two entries).
+- **Tidy as you go. You may move, merge, split and reword bullets and entries** from the last ~2 weeks,
+  yours or not, whenever they'd read better. The one condition: no information lost. Run
+  `python3 scripts/dev/whatsnew.py`: it lists the last week's entries and pairs every bullet whose
+  text changed with its closest match now; read the pairs. A superseded fact may go. A tidied entry
+  with nothing new keeps its `version`; merged entries keep the newest one's. The app marks only
+  bullets the user hasn't seen, so a move never shows as NEW (a rewording does if that entry is new).
 - **Title** ≤ 60 chars, names the thing: "Rotation map on vs Mkt", not "Improvements".
-- **Bullets** ≤ 6 per entry, ≤ 140 chars each (test). One fact per bullet: what you'll see and
-  where. Start with a tab name and colon (`"Picks: ..."`, labels in `RELEASE_NOTE_TABS`) and
-  the app turns it into a button that opens the tab.
+- **Bullets** ≤ 6 per entry, ≤ 140 chars each, ≤ 4 entries per date (tests). Over 6 on one topic?
+  Merge overlapping bullets, or split by sub-topic. One fact per bullet: what you'll see and where.
+- **Tags:** start a bullet with one or more names and a colon: `"Picks: "`, `"Charts: "`,
+  `"Picks, Morning: "`, `"Morning → Watchlist: "`. Names are the tabs (`RELEASE_NOTE_TABS`) plus
+  `RELEASE_NOTE_AREAS`: **Charts** (anything on a price chart, whichever tab shows it), Guide, What's
+  New, App (everywhere), Fixes. Tags open the screen and feed the topic filter. An unknown name in a
+  list leaves the whole lead as plain text, and the test fails.
+- **`why`** (≤ 160 chars; required on `feature` entries): the pitch, above the bullets. What the owner
+  can do or see now that they couldn't, in their words. A fact about the app, not trading advice.
+- **`shots`** (≤ 3; optional, use for anything visual): `{src, w, h, cap}`, plus `before` (same size)
+  for a before/after slider when a screen changed. Make them with `scripts/dev/whatsnew_shot.js` (it
+  prints the JSON); ≤ 90 KB each, 3 MB in all, in `docs/whatsnew/`, fetched only on tap. A new picture
+  needs a new file name. **`docs/` is public: public market data only, never a signed-in screen**
+  (Positions, watchlist). Open the picture and check it shows the feature, not an empty state.
+- **`demo`** (optional): an id in `WN_DEMOS` that mounts the app's *real* component in the entry
+  (`chart-tools` = the live SPY chart with Entry & stop open). Don't build a look-alike; it goes stale.
+- **`go`** (optional): the exact screen as a hash, `#themes/leaders`, `#lookup/NVDA`; beats `tab`.
+- **Catch me up** plays the unseen entries (up to `WN_STORY_MAX` 6; the latest `WN_STORY_REPLAY` 3 when
+  nothing is new) from the same fields: `why` and the first picture are what the owner sees first.
 - **Leave out:** the why behind a bug ("the previous update stopped..."), internal names
   (`regime_short_long`, constants, phase/issue ids), exact thresholds unless the user sets or
   reads them, and examples longer than a few words. If it takes a paragraph, it belongs in the
   Guide entry, and the bullet can say "see Guide".
-- **Fixes:** one bullet per entry, comma-separated: "Fixes: no false Stale after holidays, ...".
+- **Fixes:** one bullet per entry, comma-separated: "Fixes: no false Stale after holidays, ...". A fix
+  to the entry's own feature can keep the feature's tag.
 - **Roll-up:** once entries are older than ~4 weeks, merge a week (or a month, once a month is
   over) into one entry titled "Week of Dec 7: ..." (or just the theme, under its month header),
-  keeping the last `version` of that span. Full pre-rewrite history:
-  `knowledge/changelog/releases-full-2026-06-09_to_2026-12-14.json`.
-- Notes stay plain strings (an old app shell escapes them as text).
+  keeping the last `version` of that span; delete pictures no entry uses (test). Full pre-rewrite
+  history: `knowledge/changelog/releases-full-2026-06-09_to_2026-12-14.json`.
+- Notes stay plain strings, and new fields stay optional (an old app shell escapes notes as text and
+  ignores fields it doesn't know).
 
 **Guide: closed row = what it means; open = how it's worked out.**
 - `oneLiner` ≤ 170 chars (shown on the closed row, clamped to 2 lines): what the number tells
