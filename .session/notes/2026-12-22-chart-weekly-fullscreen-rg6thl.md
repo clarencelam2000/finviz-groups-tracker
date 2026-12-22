@@ -23,3 +23,6 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 - CHART-FEEDBACK-1222 (next PR, owner asks): Measure's line now joins like with like, RS in Measure, ★ watchlist day, RS end dot gone, 1D taller without RSI / MACD, Lookup uses the chart source switch. Checked on APG (11/3 → 12/2 and 12/3, the owner's screenshots) and BOX 1D on live prices.
 - MEASURE-FIB waits for the owner to confirm the restated intent. CHART-5D is the next own idea.
 - #660 review: 9 findings fixed (TradingView frame kept through Lookup redraws with `lookupPaint`; Retry on failed prices; watchlist redraw waits for the finger; weekend adds on W; note on cut history). Found while testing: a failed load was asked for again when SPY landed later and stuck on "Loading…"; `cardChartBodyHtml` and the group ETF card now only wait for loads that haven't answered.
+
+#660 merged by the owner; live: release 2026.12.22.9, smoke clear. The owner allowed merging own PRs this session, following the process.
+- MEASURE-FIB (next PR). Divergences moved from wicks to closes (owner's question; RSI peaks on the closing peak). Trade-off: an undercut that only the wick made, closing higher, is no longer called a lower low.

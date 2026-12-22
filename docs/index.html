@@ -11570,7 +11570,7 @@
 
     // MEASURE-DIV (owner ask, 2026-12-22): Measure also reads RSI and MACD on both days, and names
     // a divergence when both days are swings of the same kind.
-    // PC_SWING_BARS — a day is a swing low (high) when its low (high) is the lowest (highest) of
+    // PC_SWING_BARS — a day is a swing low (high) when its close is the lowest (highest) of
     // this many sessions on each side. Sessions left of the view count too; a day too new to have
     // them all after it is still read, with `wait` = how many are missing.
     const PC_SWING_BARS = 2;
