@@ -124,3 +124,63 @@ def test_full_screen_carries_the_measurement_in_and_out_and_closes_first():
         assert page.locator("#chart-full").count() == 0
         assert page.evaluate("!document.getElementById('hub-overlay').classList.contains('hidden')")
     _run(check, _lookup_any)
+
+
+def test_weekly_rs_matches_by_week_but_the_newest_bar_by_day():
+    a = {"tf": "w", "d": ["2026-12-04", "2026-12-10", "2026-12-18"], "c": [10, 20, 30]}
+    b = {"tf": "w", "d": ["2026-12-04", "2026-12-11", "2026-12-18"], "c": [10, 10, 10]}
+    assert node._js("rsLineSeries", a, b)["rs"] == [1, 2, 3]
+    b["d"][2] = "2026-12-17"                                # one day behind: not the same close
+    assert node._js("rsLineSeries", a, b)["rs"] == [1, 2, None]
+
+
+def test_a_daily_measurement_survives_a_trip_to_weekly():
+    def check(page, _):
+        _serve(page, {"ok": True}, [])
+        _search(page, "AVGO", "vs 50MA")
+        for _i in range(9):
+            _loc(page, ".pc-nudge").nth(0).dispatch_event("click")
+        _loc(page, ".pc-tool-measure").dispatch_event("click")
+        for _i in range(3):
+            _loc(page, ".pc-nudge").nth(1).dispatch_event("click")
+        want = _loc(page, ".pc-measure").inner_text()
+        assert "3 sessions" in want
+        _loc(page, ".pc-week").dispatch_event("click")
+        page.wait_for_selector("#pc-setup .pc-svg[aria-label='Weekly price chart']", state="attached")
+        _loc(page, ".pc-week").dispatch_event("click")
+        page.wait_for_function("w => (document.querySelector('#pc-setup .pc-measure') || {}).innerText === w", arg=want)
+    _run(check, _lookup_any)
+
+
+def test_a_benchmark_without_weekly_bars_falls_back_to_spy():
+    def check(page, _):
+        _serve(page, {"ok": True}, [])
+        page.route("**/bars?t=XLK&tf=w", lambda r: r.fulfill(body='{"error":"rate_limited"}', content_type="application/json", headers=CORS))
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_selector("#pc-setup .pc-rs-bench-opt[data-kind='sector']", state="attached")
+        page.evaluate("__rsBench('pc-setup', 'sector')")
+        _loc(page, ".pc-week").dispatch_event("click")
+        page.wait_for_function("(document.querySelector('#pc-setup .pc-rs-cap') || {textContent: ''}).textContent.includes(\"XLK didn't load\")")
+        assert _loc(page, ".pc-rs-bench-opt").count() >= 2 and _loc(page, ".pc-svg").get_attribute("aria-label") == "Weekly price chart"
+    _run(check, _lookup_any)
+
+
+def test_weekly_bars_landing_mid_slide_wait_for_the_finger():
+    def check(page, _):
+        held = []
+        page.route("**/bars?*tf=w", lambda r: held.append(r))
+        _search(page, "AVGO", "vs 50MA")
+        _loc(page, ".pc-week").dispatch_event("click")
+        page.wait_for_function("(document.querySelector('.pc-week-note') || {}).textContent === 'Weekly candles loading…'")
+        touch = {"pointerType": "touch", "bubbles": True, "clientX": 100, "clientY": 100, "buttons": 1}
+        _loc(page, ".pc-plot").dispatch_event("pointerdown", touch)
+        with page.expect_response("**/bars?*tf=w"):
+            for r in held:
+                r.fulfill(body=json.dumps({"symbol": "X", "tf": "w", "bars": _weeks(tf=None)}), content_type="application/json", headers=CORS)
+        page.wait_for_timeout(500)
+        _loc(page, ".pc-plot").dispatch_event("pointermove", touch)
+        assert _loc(page, ".pc-svg").get_attribute("aria-label") == "Daily price chart"
+        assert "Week to" not in _loc(page, ".pc-read").inner_text()
+        _loc(page, ".pc-plot").dispatch_event("pointerup", touch)
+        page.wait_for_selector("#pc-setup .pc-svg[aria-label='Weekly price chart']", state="attached")
+    _run(check, _lookup_any)

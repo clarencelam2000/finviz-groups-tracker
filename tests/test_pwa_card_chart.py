@@ -138,7 +138,8 @@ def test_break_constants_match_the_pipeline():
         m = re.search(rf"const {name} = ([0-9.]+);", src)
         assert m and float(m.group(1)) == getattr(ys, name), name
     wsrc = (ROOT / "worker" / "src" / "index.js").read_text(encoding="utf-8")
-    for name in ["SPLIT_MATCH_MARGIN", "SPLIT_MIN_FACTOR"]:
+    for name in ["SPLIT_MATCH_MARGIN", "SPLIT_MIN_FACTOR", "PRICE_BREAK_RATIO", "BREAK_REAL_VOLUME_X",
+                 "BREAK_VOLUME_LOOKBACK", "BREAK_STALE_SHARE"]:
         m = re.search(rf"export const {name} = ([0-9.]+);", wsrc)
         assert m and float(m.group(1)) == getattr(ys, name), name
 

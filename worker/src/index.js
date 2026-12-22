@@ -356,6 +356,31 @@ export function barsFromChart(payload, { adjust = true } = {}) {
   return out.d.length ? out : null;
 }
 
+// Bad-data jumps with no listed split, cut on the DAILY bars before weeks are built: a real
+// multi-day move can look like a jump in weeks, and a bad week would mix two price scales.
+// Same rule and constants as docs/index.html barsAfterBreak / breakIsReal (test-enforced).
+export const PRICE_BREAK_RATIO = 2.5;
+export const BREAK_REAL_VOLUME_X = 3;
+export const BREAK_VOLUME_LOOKBACK = 20;
+export const BREAK_STALE_SHARE = 0.5;
+const median = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function breakIsReal(v, c, i) {
+  const lo = Math.max(0, i - BREAK_VOLUME_LOOKBACK), n = i - lo, vols = [], dols = [];
+  for (let k = lo; k < i; k++) if (v[k] > 0) { vols.push(v[k]); if (c[k] > 0) dols.push(v[k] * c[k]); }
+  if (!vols.length || !dols.length || n - vols.length >= BREAK_STALE_SHARE * n || !(v[i] > 0)) return false;
+  return v[i] >= BREAK_REAL_VOLUME_X * median(vols) && v[i] * c[i] >= BREAK_REAL_VOLUME_X * median(dols);
+}
+export function barsAfterBreak(bars) {
+  const c = bars.c;
+  for (let i = c.length - 1; i >= 1; i--) {
+    const r = c[i] / c[i - 1];
+    if (!(c[i] > 0) || !(c[i - 1] > 0) || (r <= PRICE_BREAK_RATIO && r >= 1 / PRICE_BREAK_RATIO) || breakIsReal(bars.v, c, i)) continue;
+    if (c.length - i < 2) break;
+    return { bars: Object.fromEntries(Object.entries(bars).map(([k, x]) => [k, x.slice(i)])), brk: { d: bars.d[i], from: c[i - 1], to: c[i] } };
+  }
+  return { bars, brk: null };
+}
+
 // PURE. Daily bars → weekly (Mon–Fri), oldest first. Each bar is dated by its LAST session, so a
 // holiday week or the week still running shows the day it is read to. Missing values are skipped.
 export function weeklyBars(b) {
@@ -428,8 +453,13 @@ async function handleBars(url, request) {
     bars = barsFromChart(adj.payload, { adjust: false });
   } catch (_) { bars = null; }
   if (!bars) return jsonResponse({ error: 'no_bars' });
-  if (weekly) bars = weeklyBars(bars);
-  const out = new Response(JSON.stringify({ symbol, ...(weekly ? { tf: 'w' } : {}), bars, splits, fetched_at: new Date().toISOString() }), {
+  let brk = null;
+  if (weekly) {
+    const cut = barsAfterBreak(bars);
+    bars = weeklyBars(cut.bars);
+    brk = cut.brk;
+  }
+  const out = new Response(JSON.stringify({ symbol, ...(weekly ? { tf: 'w', brk } : {}), bars, splits, fetched_at: new Date().toISOString() }), {
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${BARS_CACHE_SECONDS}`, ...CORS_HEADERS },
   });

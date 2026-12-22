@@ -222,7 +222,8 @@ and `splits: [{ d, ratio }]` lists what was applied (the PWA shows a grey note).
 (test-enforced). Jumps with no listed split are handled client-side (`barsAfterBreak`).
 
 **Weekly (CHART-WEEKLY, 2026-12-22):** `&tf=w` pulls `WEEK_RANGE` (5y) of daily bars, fixes splits the
-same way, then `weeklyBars()` groups them Mon–Fri. Each bar is dated by its last session, so the week still
+same way, cuts bad-data jumps on the daily bars (`barsAfterBreak`, reported as `brk`),
+then `weeklyBars()` groups them Mon–Fri. Each bar is dated by its last session, so the week still
 running is the last bar. The reply says `tf: 'w'`; it has its own cache entry.
 
 > **Known gap:** whether Yahoo serves Cloudflare's egress IPs wasn't testable before deploy

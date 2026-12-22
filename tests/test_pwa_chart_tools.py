@@ -20,7 +20,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
 for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const f of ['weekMonday', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -280,3 +280,8 @@ def test_a_measurement_survives_redraws_and_a_leaving_mouse():
         tap(0)
         assert days() == want
     _run(check, _lookup_any)
+
+
+def test_a_midweek_day_lands_in_its_week():
+    m = {"wk": True, "n": 2, "d": ["2026-12-11", "2026-12-17"]}
+    assert [_js("pcStoryAt", m, d) for d in ("2026-12-04", "2026-12-07", "2026-12-14", "2026-12-18", "2026-12-21")] == [-1, 0, 1, 1, None]

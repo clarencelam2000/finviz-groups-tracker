@@ -10057,12 +10057,12 @@
       }
       return { bars, brk: null };
     }
-    function barsBreakNote(entry) {
+    function barsBreakNote(entry, year) {
       const b = entry && entry.brk;
       const sp = (entry && entry.splits) || [];
       let html = '';
       if (sp.length) html += `<div class="text-[0.65rem] text-slate-400">Yahoo left the ${sp.map(x => `${x.ratio} split of ${_setupFmtD(x.d)}`).join(' and ')} unadjusted; prices before it are adjusted here.</div>`;
-      if (b) html += `<div class="text-[0.65rem] text-amber-300/90">Price history jumps ${b.to < b.from ? 'down' : 'up'} ×${(b.to / b.from).toFixed(2)} in one session on ${b.d ? _setupFmtD(b.d) : '?'} ($${b.from.toFixed(2)} → $${b.to.toFixed(2)}) with no split listed and no volume surge, likely bad data. Chart, averages and ATR start after it.</div>`;
+      if (b) html += `<div class="text-[0.65rem] text-amber-300/90">Price history jumps ${b.to < b.from ? 'down' : 'up'} ×${(b.to / b.from).toFixed(2)} in one session on ${b.d ? _setupFmtD(b.d) + (year ? `/${b.d.slice(2, 4)}` : '') : '?'} ($${b.from.toFixed(2)} → $${b.to.toFixed(2)}) with no split listed and no volume surge, likely bad data. Chart, averages and ATR start after it.</div>`;
       return html;
     }
 
@@ -10193,14 +10193,25 @@
     const PC_WEEK_EMA_MIN = 42;
     const _pcWeek = { on: false, range: PRICE_CHART_WEEK_DEFAULT };
     const _weekCache = {};     // symbol → { status: 'loading'|'ok'|'error', bars }
-    function loadWeekBars(symbol) {
-      if (_weekCache[symbol]) return;
-      _weekCache[symbol] = { status: 'loading' };
+    // PC_WEEK_STALE_MS — when a stock's and its benchmark's newest weekly bars end on different
+    // days, the older one is asked for again after this long (the worker caches 15 minutes).
+    const PC_WEEK_STALE_MS = 15 * 60 * 1000;
+    function loadWeekBars(symbol, refresh) {
+      const old = _weekCache[symbol];
+      if (old && !refresh) return;
+      if (old) old.at = Date.now(); else _weekCache[symbol] = { status: 'loading', at: Date.now() };
+      const keep = old && old.status === 'ok' ? old : { status: 'error', at: Date.now() };
       fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(symbol)}&tf=w`).then(r => r.ok ? r.json() : null).then(j => {
-        // An older worker ignores tf and sends daily bars: never draw those as weeks.
-        const bars = j && j.tf === 'w' && j.bars ? barsAfterBreak(j.bars).bars : null;
-        _weekCache[symbol] = bars && bars.c.length > 1 ? { status: 'ok', bars: { ...bars, tf: 'w' } } : { status: 'error' };
-      }).catch(() => { _weekCache[symbol] = { status: 'error' }; }).then(rerenderPriceCharts);
+        // An older worker ignores tf and sends daily bars: never draw those as weeks. Bad-data jumps
+        // are cut in the worker, on the daily bars (a real multi-day move can look like one in weeks).
+        const ok = j && j.tf === 'w' && j.bars && j.bars.c.length > 1;
+        _weekCache[symbol] = ok ? { status: 'ok', bars: { ...j.bars, tf: 'w' }, brk: j.brk || null, at: Date.now() } : keep;
+      }).catch(() => { _weekCache[symbol] = keep; }).then(rerenderPriceCharts);
+    }
+    // pure: the Monday of a date's week ('YYYY-MM-DD').
+    function weekMonday(d) {
+      const t = Date.parse(`${d}T00:00:00Z`);
+      return new Date(t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
     }
     // The bars a chart draws now: its weekly ones when W is on and they are here, else the daily.
     function pcBars(daily, symbol) {
@@ -10215,6 +10226,7 @@
       if (_pcWeek.on) Object.keys(_weekCache).forEach(k => { if (_weekCache[k].status === 'error') delete _weekCache[k]; });
       rerenderPriceCharts();
     };
+    const _pcDrawn = {};       // chartId → { bars, n } as last drawn: reads always use these
     const _priceCharts = {};   // chartId → bars (for range re-draw and scrub)
     const _priceChartOpts = {}; // chartId → opts (levels) so a range re-draw keeps them
     // RS_LINE_MIN_SESSIONS — sessions of RS line needed before a "new high" dot can show
@@ -10229,10 +10241,14 @@
     // → { rs, nh, lead } aligned to bars, or null without SPY bars.
     function rsLineSeries(bars, spyBars, minSessions = RS_LINE_MIN_SESSIONS) {
       if (!bars || !spyBars || !Array.isArray(spyBars.d)) return null;
-      const spy = {};
-      spyBars.d.forEach((d, i) => { if (spyBars.c[i]) spy[d] = spyBars.c[i]; });
-      const cs = bars.c || [];
-      const rs = cs.map((c, i) => (spy[(bars.d || [])[i]] ? c / spy[bars.d[i]] : null));
+      // Weekly bars match by week (a stock with no Friday print ends its week a day early); the
+      // newest bar still needs the same day on both, or it would compare two different closes.
+      const spy = {}, wk = bars.tf === 'w', cs = bars.c || [], key = wk ? weekMonday : d => d;
+      spyBars.d.forEach((d, i) => { if (spyBars.c[i]) spy[key(d)] = [spyBars.c[i], d]; });
+      const rs = cs.map((c, i) => {
+        const q = spy[key((bars.d || [])[i])];
+        return q && !(wk && i === cs.length - 1 && q[1] !== bars.d[i]) ? c / q[0] : null;
+      });
       let hi = -Infinity, seen = 0, phi = -Infinity;
       const lead = [];
       const nh = rs.map((v, i) => {
@@ -10418,7 +10434,7 @@
     // The benchmark one chart's RS line uses now: { kind, t, choices, want }. Starts the loads
     // a non-SPY pick needs (taxonomy, ETF fits, members, the ETF's bars) and re-draws once they
     // land; until then (or if the ETF's bars fail) it stays on SPY.
-    function rsBenchFor(symbol) {
+    function rsBenchFor(symbol, wk) {
       const want = rsBenchPref();
       // Each side file is asked for once (loadTaxonomy / loadIndustryMembers don't share an
       // in-flight fetch, and this runs on every scrub move). Loaded on SPY too, so the strip's
@@ -10436,8 +10452,8 @@
       let c = rsBenchPick(choices, want) || { kind: 'spy', t: 'SPY' };
       let pending = null;
       if (c.t !== 'SPY') {
-        const e = _barsCache[c.t];
-        if (!e) loadBars(c.t).then(rerenderPriceCharts);
+        const e = (wk ? _weekCache : _barsCache)[c.t];
+        if (!e) { if (wk) loadWeekBars(c.t); else loadBars(c.t).then(rerenderPriceCharts); }
         if (!e || e.status !== 'ok') { pending = { t: c.t, failed: !!e && e.status === 'error' }; c = { kind: 'spy', t: 'SPY' }; }
       }
       return { ...c, choices, want, pending };
@@ -10905,10 +10921,15 @@
       // RS line on the visible sessions, for the strip and the tap read: vs SPY, or the sector /
       // group ETF picked on the strip (RS-LINE-BENCH; symbol unknown → SPY). Needs the
       // benchmark's bars in the session cache; SPY's own chart has none.
-      const bench = symbol ? rsBenchFor(symbol) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
+      const bench = symbol ? rsBenchFor(symbol, m.wk) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
       if (m.wk) loadWeekBars(bench.t);
       const be = (m.wk ? _weekCache : _barsCache)[bench.t];
       const benchBars = be && be.status === 'ok' ? be.bars : null;
+      if (m.wk && symbol && symbol !== bench.t) {
+        m.rsWait = benchBars ? null : { t: bench.t, failed: !!be && be.status === 'error' };
+        const a = bars.d[bars.d.length - 1], b = benchBars ? benchBars.d[benchBars.d.length - 1] : a, old = a < b ? symbol : bench.t;
+        if (a !== b && _weekCache[old] && Date.now() - _weekCache[old].at > PC_WEEK_STALE_MS) loadWeekBars(old, true);
+      }
       const rsAll = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(bars, benchBars) : null;
       if (rsAll) {
         m.rs = rsAll.rs.slice(m.from); m.rsNh = rsAll.nh.slice(m.from); m.rsLead = rsAll.lead.slice(m.from);
@@ -10953,7 +10974,7 @@
         box.className = read.className;
         let html = '';
         const id = (read.closest('.price-chart') || { dataset: {} }).dataset.chart, pin = id && _pcPin[pcToolKey(id)];
-        const from = Math.max(0, pin ? m.d.indexOf(pin) : 0);
+        const from = Math.max(0, pin ? pcDayIx(m, pin) : 0);
         for (let k = 0; k < m.n; k++) {
           const x = pcMeasure(m, from, k);
           html += `<div>${priceChartReadHtml(m, k)}</div>${x ? `<div>${pcMeasureHtml(m, x)}</div>` : ''}`;
@@ -11015,6 +11036,7 @@
       _priceChartOpts[chartId] = opts;
       bars = pcBars(bars, opts.symbol);
       const wk = bars.tf === 'w', rng = priceChartRange(wk);
+      if (chartId) _pcDrawn[chartId] = { bars, n: rng.n };
       const m = priceChartView(bars, rng.n, opts.symbol);
       if (!m) return '';
       m.story = opts.story || null;
@@ -11032,12 +11054,8 @@
       const toolKey = pcToolKey(chartId), rulerSt = _pcRuler[toolKey] || null;
       const { lo, hi } = rulerSt ? pcRulerScale(pv.lo, pv.hi, rulerSt) : pv;
       // A pinned day outside the new range is dropped, so "Measure" never reads from an unseen day.
-      // On W a day becomes the week it is in.
-      [_pcPin, _pcSel].forEach(t => {
-        if (!t[toolKey] || m.d.includes(t[toolKey])) return;
-        const at = pcStoryAt(m, t[toolKey]);
-        if (at === null || at < 0) delete t[toolKey]; else t[toolKey] = m.d[at];
-      });
+      // On W a day is drawn as its week, but the day itself is kept for going back to daily.
+      [_pcPin, _pcSel].forEach(t => { if (t[toolKey] && pcDayIx(m, t[toolKey]) < 0) delete t[toolKey]; });
       const W = m.n * 10, H = 100, pad = 3, span = hi - lo || 1;
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
@@ -11099,7 +11117,7 @@
           { y: pad / H * 100, txt: fmtP(hi), cls: 'pc-axis-tag text-slate-500', axis: true },
           { y: (H - pad) / H * 100, txt: fmtP(lo), cls: 'pc-axis-tag text-slate-500', axis: true },
         ] : []),
-      ], PC_GUTTER_LABEL_PCT);
+      ], PC_GUTTER_LABEL_PCT * PC_PLOT_PX / (chartId === PC_FULL_ID ? _pcFullPx : PC_PLOT_PX));
       const axisLeft = PC_AXIS_SIDE === 'left'
         ? `<span class="pc-axis-tag absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span><span class="pc-axis-tag absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>` : '';
       // While the stop ruler is open its two handles own the gutter.
@@ -11143,12 +11161,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId })}
+            ${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId })}
             ${ovp.rsi ? rsiPanelHtml(m, W) : ''}${ovp.macd ? macdPanelHtml(m, W) : ''}
             ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
-          ${pcToolsHtml(chartId, m)}
+          ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
             ${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${pcOffScale(m.ema21, lo, hi)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${pcOffScale(m.sma50, lo, hi)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${pcOffScale(m.sma200, lo, hi)}</span>` : ''}${has(m.ema9) ? ovToggle(chartId, 'ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
             ${wk ? '' : `${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp')}
@@ -11178,9 +11196,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     }
     // pure: a date → its bar in view: the first session on or after it; -1 left of the view, null past it.
     function pcStoryAt(m, d) {
-      if (d < m.d[0]) return -1;
+      if (d < (m.wk ? weekMonday(m.d[0]) : m.d[0])) return -1;
       const i = m.d.findIndex(x => x >= d);
-      return i < 0 ? null : i;
+      return i >= 0 ? i : m.wk && weekMonday(d) === weekMonday(m.d[m.n - 1]) ? m.n - 1 : null;
     }
     // pure: the stop in force on each visible session (null before the buy). A move is worked out
     // from that day's close, so it holds from the next session.
@@ -11241,15 +11259,21 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     const _pcRuler = {};   // key → { e, s } entry and stop prices
     function pcToolKey(chartId) { return `${chartId}|${(_priceChartOpts[chartId] || {}).symbol || ''}`; }
     function pcModel(chartId) {
-      const o = _priceChartOpts[chartId] || {}, bars = _priceCharts[chartId] && pcBars(_priceCharts[chartId], o.symbol);
-      const m = bars ? priceChartView(bars, priceChartRange(bars.tf === 'w').n, o.symbol) : null;
+      const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
+      const m = dr ? priceChartView(dr.bars, dr.n, o.symbol) : null;
       if (m) m.story = o.story || null;
       return m;
     }
     // The day the chart should show when no finger or mouse is on it: the one last picked, if it is
     // in view, else the newest. Redraws, a leaving mouse and the ‹ › buttons all use it.
+    // A picked day's bar in this view (-1 = not in it); on weekly, the week it is in.
+    function pcDayIx(m, d) {
+      if (!d) return -1;
+      const i = m.wk ? pcStoryAt(m, d) : m.d.indexOf(d);
+      return i === null ? -1 : i;
+    }
     function pcHeldDay(chartId, m) {
-      const at = m.d.indexOf(_pcSel[pcToolKey(chartId)]);
+      const at = pcDayIx(m, _pcSel[pcToolKey(chartId)]);
       return at < 0 ? m.n - 1 : at;
     }
     function pcRerender(chartId) {
@@ -11332,7 +11356,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     }
     // The line above the chart: the day under the finger, or the move from the pinned day.
     function pcReadHtml(chartId, m, i) {
-      const pin = _pcPin[pcToolKey(chartId)], pi = pin ? m.d.indexOf(pin) : -1;
+      const pin = _pcPin[pcToolKey(chartId)], pi = pin ? pcDayIx(m, pin) : -1;
       const x = pi < 0 ? null : pcMeasure(m, pi, i);
       return x ? pcMeasureHtml(m, x) : priceChartReadHtml(m, i);
     }
@@ -11341,15 +11365,16 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       return { left: `calc((100% - ${PC_GUTTER_REM}rem) * ${f(Math.min(pi, i)).toFixed(4)})`, width: `calc((100% - ${PC_GUTTER_REM}rem) * ${(Math.abs(i - pi) / m.n).toFixed(4)})`, at: `calc((100% - ${PC_GUTTER_REM}rem) * ${f(pi).toFixed(4)})` };
     }
     function pcPinLayerHtml(chartId, m, i) {
-      const pin = _pcPin[pcToolKey(chartId)], pi = pin ? m.d.indexOf(pin) : -1;
+      const pin = _pcPin[pcToolKey(chartId)], pi = pin ? pcDayIx(m, pin) : -1;
       if (pi < 0) return '';
       const q = pcPinPos(m, pi, i);
       return `<div class="pc-pin-band absolute top-0 bottom-0 bg-amber-300/10 pointer-events-none" style="left:${q.left};width:${q.width}"></div><div class="pc-pin absolute top-0 bottom-0 border-l border-dashed border-amber-300 pointer-events-none" style="left:${q.at}"></div>`;
     }
     function pcMeasureLabel(chartId) {
-      const k = pcToolKey(chartId), dt = d => _setupFmtD(d) + (_pcWeek.on ? `/${d.slice(2, 4)}` : '');
+      const k = pcToolKey(chartId), m = (_pcDrawn[chartId] || { bars: {} }).bars.tf === 'w' ? pcModel(chartId) : null;
+      const dt = d => m ? pcDay(m, Math.max(0, pcDayIx(m, d))) : _setupFmtD(d);
       if (_pcPin[k]) return `✕ From ${dt(_pcPin[k])}`;
-      if (_pcArm[k]) return _pcSel[k] ? `⇤ Start at ${dt(_pcSel[k])}` : 'Pick the start day…';
+      if (_pcArm[k]) return _pcSel[k] ? `⇤ Start at ${dt(_pcSel[k])}` : `Pick the start ${m ? 'week' : 'day'}…`;
       return _pcSel[k] ? `⇤ Measure from ${dt(_pcSel[k])}` : '⇤ Measure';
     }
     function pcToolsHtml(chartId, m) {
@@ -11359,14 +11384,14 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
             <button type="button" class="${cls(on)} pc-tool-measure" aria-pressed="${on}" data-chart="${id}" onclick="event.stopPropagation();__pcMeasure(this.dataset.chart)">${pcMeasureLabel(chartId)}</button>
             <button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : '⇕ Entry & stop'}</button>
             ${chartId === PC_FULL_ID ? '' : `<button type="button" class="${cls(false)} pc-full-btn touch-manipulation" aria-label="Full screen" title="Full screen" data-chart="${id}" onclick="event.stopPropagation();__pcFull(this.dataset.chart)">⛶</button>`}
-            <span class="ml-auto flex gap-1">${[[-1, '‹', 'Previous day'], [1, '›', 'Next day']].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
+            <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${m.wk ? 'week' : 'day'}`], [1, '›', `Next ${m.wk ? 'week' : 'day'}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
           </div>${ru ? pcRulerPanelHtml(chartId, pcDailyModel(chartId), ru) : ''}`;
     }
     // CHART-FULLSCREEN (owner ask, 2026-12-22): ⛶ under any chart opens the same chart over the whole
     // screen, same tools, same slide. The drawing takes the height the rest leaves (pcFullFit, never
     // under PC_PLOT_PX; then the page scrolls). A measurement or ruler goes in and comes back out.
     const PC_FULL_ID = 'pc-full';
-    let _pcFullFrom = null, _pcFullOverflow = '';
+    let _pcFullPx = PC_PLOT_PX, _pcFullFrom = null, _pcFullOverflow = '';
     function pcCopyTools(from, to) {
       [_pcSel, _pcPin, _pcArm, _pcRuler].forEach(t => {
         const v = t[from];
@@ -11378,7 +11403,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (!svg) return;
       const cs = getComputedStyle(el), room = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       const rest = body.offsetHeight - svg.getBoundingClientRect().height;
-      el.style.setProperty('--pc-h', `${Math.max(PC_PLOT_PX, Math.floor(room - rest))}px`);
+      const px = Math.max(PC_PLOT_PX, Math.floor(room - rest));
+      el.style.setProperty('--pc-h', `${px}px`);
+      pcRulerPaint(PC_FULL_ID);
+      // Price labels are spaced for the plot's height: redraw once when it changed.
+      if (px !== _pcFullPx) { _pcFullPx = px; if (pcBusy()) pcSettle(); else pcRerender(PC_FULL_ID); }
     }
     window.__pcFull = function (chartId) {
       const daily = _priceCharts[chartId], o = _priceChartOpts[chartId] || {};
@@ -11408,15 +11437,18 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       el.remove();
       document.body.style.overflow = _pcFullOverflow;
       if (_priceCharts[from]) { pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
-      delete _priceCharts[PC_FULL_ID];
+      delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
     };
     window.addEventListener('resize', pcFullFit);
     // Before the flipper's own keys (capture): Esc closes this first, ‹ › step the day read.
     document.addEventListener('keydown', ev => {
       if (!document.getElementById('chart-full') || ev.altKey || ev.ctrlKey || ev.metaKey) return;
       if (ev.key === 'Escape') { ev.stopImmediatePropagation(); __pcFullClose(); return; }
-      if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable],.pc-rl-h')) return;
+      if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable]')) return;
+      const onHandle = ev.target && ev.target.closest && ev.target.closest('.pc-rl-h');
+      if (onHandle && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) return;   // moves that line
       ev.stopImmediatePropagation();
+      if (onHandle) return;
       if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); __pcNudge(PC_FULL_ID, ev.key === 'ArrowLeft' ? -1 : 1); }
     }, true);
     // PC-NUDGE: step the day being read by one session (a day is 2-3 px wide on 6M, too narrow to
@@ -11493,8 +11525,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     // Same y mapping as the candles (3% padding top and bottom).
     function pcRulerY(p, lo, hi) { return Math.max(0, Math.min(100, 3 + (1 - (p - lo) / ((hi - lo) || 1)) * 94)); }
     // pure: handle centres in % of the plot, kept PC_RULER_HANDLE_PX apart so both stay grabbable.
-    function pcRulerHandles(ru, lo, hi) {
-      const at = pcGutterLabels([{ k: 'e', y: pcRulerY(ru.e, lo, hi) }, { k: 's', y: pcRulerY(ru.s, lo, hi) }], PC_RULER_HANDLE_PX / PC_PLOT_PX * 100);
+    function pcRulerHandles(ru, lo, hi, px = PC_PLOT_PX) {
+      const at = pcGutterLabels([{ k: 'e', y: pcRulerY(ru.e, lo, hi) }, { k: 's', y: pcRulerY(ru.s, lo, hi) }], PC_RULER_HANDLE_PX / px * 100);
       return Object.fromEntries(at.map(h => [h.k, h.at]));
     }
     function pcRulerLayerHtml(ru, lo, hi) {
@@ -11539,7 +11571,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       const z = layer.querySelector('.pc-rl-risk');
       z.classList.toggle('hidden', !q.ok);
       if (q.ok) { z.style.top = `${y(ru.e).toFixed(2)}%`; z.style.height = `${(y(ru.s) - y(ru.e)).toFixed(2)}%`; }
-      const h = pcRulerHandles(ru, lo, hi);
+      const h = pcRulerHandles(ru, lo, hi, layer.getBoundingClientRect().height || PC_PLOT_PX);
       wrap.querySelectorAll('.pc-rl-h').forEach(el => {
         const k = el.dataset.k;
         el.style.top = `calc(${h[k].toFixed(1)}% - ${PC_RULER_HANDLE_PX / 2}px)`;
@@ -11557,20 +11589,25 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (l) pcRulerPaintEl(l);
     }
     let _pcDrag = null;   // the handle being dragged
-    let _pcPtrDown = false, _pcSettleTimer = null;
+    let _pcPtrDown = false, _pcSliding = false, _pcSettleTimer = null;
     // PC_SETTLE_MS — wait after typing before the chart redraws to fit the typed price, so the
     // tap that ended the typing still lands on its button.
     const PC_SETTLE_MS = 350;
     function pcTyping() { const a = document.activeElement; return !!(a && a.classList && a.classList.contains('pc-rl-in')); }
-    function pcBusy() { return !!_pcDrag || pcTyping(); }
+    function pcBusy() { return !!_pcDrag || _pcSliding || pcTyping(); }
     function pcSettle() {
       clearTimeout(_pcSettleTimer);
       _pcSettleTimer = setTimeout(() => { if (pcBusy() || _pcPtrDown) pcSettle(); else rerenderPriceCharts(); }, PC_SETTLE_MS);
     }
     document.addEventListener('focusout', ev => { if (ev.target.classList && ev.target.classList.contains('pc-rl-in')) pcSettle(); });
-    document.addEventListener('pointerdown', () => { _pcPtrDown = true; }, true);
+    document.addEventListener('pointerdown', ev => {
+      _pcPtrDown = true;
+      // A finger reading days: late bars wait for it to lift, so the chart never changes under it.
+      const t = ev.target;
+      _pcSliding = !!(t && t.closest && t.closest('.pc-plot') && !t.closest('button,.pc-rl-h'));
+    }, true);
     // The click follows pointerup, so "down" ends a moment later.
-    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => setTimeout(() => { _pcPtrDown = false; }, 60), true));
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => setTimeout(() => { _pcPtrDown = _pcSliding = false; }, 60), true));
     // iOS keeps the box focused when a button is tapped: end the typing before the button acts.
     document.addEventListener('click', ev => { if (pcTyping() && ev.target !== document.activeElement) document.activeElement.blur(); }, true);
     document.addEventListener('pointerdown', ev => {
@@ -11736,12 +11773,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     }
 
     window.__priceChartRange = function (chartId, key) {
-      const wk = (pcBars(_priceCharts[chartId], (_priceChartOpts[chartId] || {}).symbol) || {}).tf === 'w';
-      if (wk) _pcWeek.range = key;
+      if (_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w') _pcWeek.range = key;
       else try { localStorage.setItem(PRICE_CHART_RANGE_KEY, key); } catch (_) {}
-      const bars = _priceCharts[chartId];
-      const el = document.getElementById(chartId);
-      if (el && bars) el.outerHTML = priceChartHtml(chartId, bars, _priceChartOpts[chartId]);
+      rerenderPriceCharts();
     };
 
     // ── Card charts (CARD-CHART, 2026-12-15) ────────────────────────────────────
@@ -12010,7 +12044,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (_flipGrid) return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">${chartFlipTopHtml(deck, n)}${chartFlipGridHtml(deck)}${chartFlipUndoHtml('fixed left-0 right-0 bottom-6')}</div>`;
       const t = it.ticker, r = it.r;
       cardChartRegister(t, 'pc-flip', it.levels || [], it.story);
-      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) loadBars(nx.ticker); }
+      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) { loadBars(nx.ticker); if (_pcWeek.on) loadWeekBars(nx.ticker); } }
       const tEnc = encodeURIComponent(t), qw = 'qw_flip_' + t;
       const company = it.company !== undefined ? it.company : (r && r.Company) || '';
       let sub = it.sub, facts = it.facts, badge = it.badge || '';
@@ -12152,6 +12186,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     }
     document.addEventListener('keydown', ev => {
       if (!document.getElementById('chart-flip')) return;
+      // The Guide open over the flipper gets the keys; Esc closes it.
+      if (hubIsUp()) { if (ev.key === 'Escape') closeHub(); return; }
       // Typing in the + Watch price box, or Alt/Ctrl/Cmd + arrow (browser back), never flips.
       if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
       if (ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable]')) return;
@@ -12191,7 +12227,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     // measured band when a start day is pinned.
     function pcShowDay(plot, m, i) {
       const id = plot.dataset.chart, wrap = plot.closest('.price-chart');
-      const pin = _pcPin[pcToolKey(id)], pi = pin ? m.d.indexOf(pin) : -1, band = plot.querySelector('.pc-pin-band');
+      const pin = _pcPin[pcToolKey(id)], pi = pin ? pcDayIx(m, pin) : -1, band = plot.querySelector('.pc-pin-band');
       if (band && pi >= 0) { const q = pcPinPos(m, pi, i); band.style.left = q.left; band.style.width = q.width; }
       const sc = plot.querySelector('.pc-cur-price');
       if (sc) pcSwingLines(plot, m, pi < 0 ? null : pcMeasure(m, pi, i), +sc.dataset.lo, +sc.dataset.span);
@@ -22509,6 +22545,15 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       setHubSection(section || 'whatsnew', anchorId);
     }
 
+    // Open and not already sliding away.
+    function hubIsUp() {
+      return !document.getElementById('hub-overlay').classList.contains('hidden') && !document.getElementById('hub-sheet').classList.contains('translate-y-full');
+    }
+    // Full-screen chart and flipper both cover the app: close them before going somewhere.
+    function closeChartLayers() {
+      __pcFullClose();
+      if (document.getElementById('chart-flip')) __closeChartFlip();
+    }
     function closeHub() {
       const overlay = document.getElementById('hub-overlay');
       const sheet = document.getElementById('hub-sheet');
@@ -22764,6 +22809,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       if (go === 'guide') { closeWnStory(); setHubSection('guide'); return; }
       closeWnStory();
       closeHub();
+      closeChartLayers();
       setTimeout(() => {
         if (go === 'chart') {
           let last = null;
@@ -23829,7 +23875,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
       // new shell HTML is rendered without requiring a manual refresh.
       navigator.serviceWorker.addEventListener('message', e => {
         if (e.data?.type === 'SW_RELOAD') location.reload();
-        if (/^OPEN_/.test(e.data?.type || '')) closeWnStory();   // a tapped push must not open under it
+        if (/^OPEN_/.test(e.data?.type || '')) { closeWnStory(); closeChartLayers(); }   // a tapped push must not open under it
         if (e.data?.type === 'OPEN_POSITIONS') switchTab('positions');
         // A push's own target (SCAN-ALERTS: '#themes/leaders'); only hashes this app parses.
         if (e.data?.type === 'OPEN_URL') {
@@ -23848,7 +23894,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
     function navCloseTopOverlay() {
       if (document.getElementById('chart-full')) { __pcFullClose(); return true; }
       // The Guide opens over the chart flipper: Back closes it first.
-      if (document.getElementById('chart-flip') && !document.getElementById('hub-overlay').classList.contains('hidden') && !document.getElementById('hub-sheet').classList.contains('translate-y-full')) { closeHub(); return true; }
+      if (document.getElementById('chart-flip') && hubIsUp()) { closeHub(); return true; }
       if (document.getElementById('chart-flip')) {
         if (_flipGrid) __chartFlipGrid(false); else __closeChartFlip();
         return true;
