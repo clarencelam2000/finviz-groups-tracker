@@ -21,7 +21,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
 for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const f of ['weekMonday', 'rsLowerLow', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -393,4 +393,35 @@ def test_the_earnings_mark_shows_without_opening_picks_and_switches_off():
         assert "E Earnings" in loc(".pc-legend").inner_text()
         page.evaluate("__chartOverlay('pc-setup','earn')")
         assert loc(".pc-earn-mark").count() == 0 and "earnings" not in loc(".pc-read").inner_text()
+    _run(check, _lookup_any)
+
+
+def test_a_benchmark_lower_low_with_a_higher_low_in_the_stock():
+    spy = [100, 99, 96, 98, 99, 97, 95, 97, 98, 99]
+    stock = [50, 48, 47, 46, 50, 49, 48, 49, 52, 53]
+    find = lambda c, b, done=10, frm=0: _js("rsLowerLow", c, [x / y for x, y in zip(c, b)], done, frm)
+    w = find(stock, spy)
+    assert (w["a"], w["b"], w["sa"], w["sb"]) == (2, 6, 3, 6)             # the stock bottomed a day after SPY
+    assert (w["bench"], w["stock"]) == (-1.0, 4.3)
+    assert find(stock, spy, 8) is None                                    # the 2nd session after the low hasn't finished
+    assert find(stock, spy, 10, 3) is None                                # the first low is left of the view
+    assert find([50, 48, 47, 46, 50, 47, 45, 49, 52, 53], spy) is None    # the stock made a lower low too
+    assert find(stock, [100, 99, 95, 98, 99, 97, 96, 97, 98, 99]) is None # SPY's low was higher
+
+
+def test_tall_rs_draws_the_benchmark_and_is_remembered():
+    def check(page, _):
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_selector("#pc-setup .pc-rs", state="attached")
+        loc = lambda sel: page.locator("#pc-setup " + sel)
+        px = lambda: int(loc(".pc-rs-cur").get_attribute("data-px"))
+        assert px() == 52 and loc(".pc-rs-bn").count() == 0
+        loc(".pc-ov-rsTall").dispatch_event("click")
+        assert px() == 120 and loc(".pc-rs-bn").count() == 1 and "— SPY" in loc(".pc-legend").inner_text()
+        page.reload(wait_until="domcontentloaded")
+        page.locator("[data-tab='lookup']").click()
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_selector("#pc-setup .pc-rs-bn", state="attached")
+        loc(".pc-ov-rsTall").dispatch_event("click")
+        assert px() == 52 and loc(".pc-rs-bn").count() == 0
     _run(check, _lookup_any)
