@@ -47,6 +47,7 @@ def _lists(moves):
             page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
             page.goto(f"http://127.0.0.1:{server.port}/")
             wait_app_ready(page)
+            page.click("#legacy-tab")
             page.click('.tab-btn[data-tab="movers"]')
             wait_html(page, "#losers-list", "over")
             out = page.evaluate("""() => ({

@@ -71,6 +71,7 @@ def test_pill_hidden_in_a_browser_tab_by_default():
     try:
         with sync_playwright() as p:
             b, page, errors = _page(p, server.port)
+            page.click("#legacy-tab")
             page.click("[data-tab='movers']")
             assert not _visible(page)
             assert not errors, errors

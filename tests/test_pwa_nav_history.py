@@ -124,7 +124,9 @@ def test_back_walks_tabs_and_closes_search_first():
         with sync_playwright() as p:
             b, page, errors = _page(p, server.port)
             assert _where(page) == ["", "today"]
+            page.click("#legacy-tab")
             page.click("[data-tab='movers']")
+            page.click("#legacy-tab")
             page.click("[data-tab='strength']")
             assert _where(page) == ["#strength", "strength"]
             page.go_back()
@@ -211,6 +213,7 @@ def test_unreplayable_lookup_and_peek_order_add_no_stray_entries():
             wait_until(page, lambda: _where(page)[1] == "lookup")
             assert _where(page) == ["#lookup", "lookup"]
             # A group result from another tab: one entry, and the URL names the group.
+            page.click("#legacy-tab")
             page.click("[data-tab='movers']")
             n1 = page.evaluate("history.length")
             page.evaluate("window.__lookupGroup('Semiconductors', 'industries')")
