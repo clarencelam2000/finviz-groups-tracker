@@ -1,16 +1,22 @@
 {
-  "current": "2026.12.22.4",
+  "current": "2026.12.22.5",
   "releases": [
     {
-      "version": "2026.12.22.4",
+      "version": "2026.12.22.5",
       "date": "2026-12-22",
-      "title": "Chart tools: swings, divergence, entry and stop",
+      "title": "Charts: weekly candles, full screen and tools",
       "tag": "feature",
       "tab": "lookup",
-      "why": "Check a swing for divergence, or work out a trade's risk and R targets, right on the chart.",
+      "why": "See the long trend in weeks, or give a chart the whole screen, with the same measuring and entry and stop tools.",
       "demo": "chart-tools",
       "go": "#lookup/NVDA",
       "shots": [
+        {
+          "src": "whatsnew/2026-12-22-weekly-full.webp",
+          "w": 680,
+          "h": 1158,
+          "cap": "NVDA in weekly candles, full screen"
+        },
         {
           "src": "whatsnew/2026-12-22-divergence.webp",
           "w": 680,
@@ -25,12 +31,12 @@
         }
       ],
       "notes": [
-        "Charts: Measure shows RSI and MACD on both days, names a divergence between two swing lows or highs, and flags a swing too new to confirm",
-        "Charts: ‹ › under the chart step one day at a time, to land on the exact swing; a line joins the two days on each panel",
-        "Charts: slide to read any day, tool open or not; Measure from, then slide: % move, ATRs, sessions and vs SPY from that day",
+        "Charts: W turns every chart to weekly candles, with 10 and 40-week averages and 1, 2 or 5 years back; tap it again for daily",
+        "Charts: ⛶ opens any chart full screen with the same tools, wider with the phone sideways; ⓘ in the flipper now shows the Guide",
+        "Charts: slide to read any day; Measure from, then slide: % move, ATRs, sessions, vs SPY, RSI and MACD; ‹ › step one day at a time",
+        "Charts: Measure names a divergence between two swing lows or highs, flags a swing too new to confirm, and draws a line on each panel",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
-        "Charts: in the flipper Prev, Mark and Next stay at the bottom, and Mark moves to the next chart (with Undo)",
-        "Charts: a 1M range, RSI, MACD and 9EMA you can switch on, ATR distance from the 50MA, a yellow dot on closes 7+ ATR above it"
+        "Charts: 1M range, RSI, MACD, 9EMA switches, ATRs from 50MA, yellow dot at 7+; flipper buttons at the bottom, Mark moves on, with Undo"
       ]
     },
     {

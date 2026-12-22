@@ -1001,15 +1001,15 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
 - **CHART-QOL** (ideas offered to the owner 2026-12-22, build what they pick; supersedes the 12-21 list, whose tap readout mostly exists already):
   - ✅ Done 2026-12-22 (#651) **CHART-STOP-RULER**: hold on the chart to drop entry + stop lines, drag them; shows risk in $, %, ATR and the +1R/2R/3R prices; button fills the trade ticket.
   - ✅ Done 2026-12-22 (#651) **CHART-MEASURE**: drag shows the move between two days (%, ATR, sessions, vs SPY), like the Lookup rank chart already does.
-  - **CHART-WEEKLY** (blocked: the worker's `/bars` sends 1 year, so 52 weekly bars and no long average; needs a 2-3 year pull first): D / W switch on the Quick chart: weekly candles + 10-week MA built from the daily bars (today only in the TradingView embed).
-  - **CHART-FULLSCREEN** (owner idea 2026-12-22): a full-screen mode for any chart.
+  - 🟡 In review 2026-12-22 **CHART-WEEKLY** (owner ask): W pill = weekly candles, 10 / 40-week averages, 1Y / 2Y / 5Y; worker `/bars?tf=w` (5y from Yahoo, nothing stored).
+  - 🟡 In review 2026-12-22 **CHART-FULLSCREEN** (owner idea): ⛶ under any chart, same tools; also ⓘ in the flipper opened the Guide behind it (fixed).
   - **CHART-TODAY-5M**: 1D range: today's 5m candles with opening range, prior-day high/low, pre-market shading (worker already asks Yahoo for this in fetchExtOne; bars not returned yet).
   - ✅ Done 2026-12-22 (#651) **FLIP-THUMB-BAR**: flipper: Prev / Mark / Next pinned to the bottom, and Mark moves to the next chart (today __chartFlipMark stays put); undo toast.
   - **CHART-TAP-LEVEL**: tap a drawn line (RMVP, gap edge, MA) → save as the watch level, no typing.
   - **CHART-LOOKS**: one-tap looks: Clean / Mine / Everything; legend folds to one row.
   - **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
-  - 🟡 In review 2026-12-22 **MEASURE-DIV / PC-NUDGE** (owner ask): Measure shows RSI and MACD on both days, names swing divergences; ‹ › step one day.
-  - 🟡 In review 2026-12-22 **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
+  - ✅ Done 2026-12-22 (#653) **MEASURE-DIV / PC-NUDGE** (owner ask): Measure shows RSI and MACD on both days, names swing divergences; ‹ › step one day.
+  - ✅ Done 2026-12-22 (#653) **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
   - **CHART-GROUP-GHOST**: faint line of the stock's industry (radar idx) behind the candles.
   - **CHART-REPLAY**: hide the future and step forward bar by bar.
   - **CHART-EARNINGS**: next earnings date as a flag right of the last bar.
