@@ -217,11 +217,17 @@ describe('five days of 15-minute bars (CHART-5D)', () => {
     expect(fiveDayBars(mk([]), T(21, 8))).toBeNull();
     expect(fiveDayBars({}, 1)).toBeNull();
   });
+  it('keeps five of six sessions, each on its own clock', () => {
+    const per = [16, 17, 18, 21, 22, 23].map((n, i) => ({ start: T(n, 9, 30) - (i < 3 ? 3600 : 0), end: T(n, 16) - (i < 3 ? 3600 : 0), gmtoffset: i < 3 ? -14400 : -18000 }));
+    const r = fiveDayBars(mk(per.map((p, i) => [p.start, 100 + i, 100 + i, 100 + i, 100 + i, 1]), { tradingPeriods: per.map(p => [p]) }), T(23, 10));
+    expect(r.bars.d).toEqual([17, 18, 21, 22, 23].map(n => `2026-12-${n} 09:30`));
+    expect([r.prev, r.bars.c[0]]).toEqual([100, 101]);
+  });
   it('tf=15 asks for five days of 15-minute bars, reused for a minute', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify(mk(rows)), { status: 200 }));
     vi.stubGlobal('fetch', f);
     const resp = await handleRequest(req('/bars?t=NVDA&tf=15'), env);
-    expect(f.mock.calls[0][0]).toContain('range=5d&interval=15m');
+    expect(f.mock.calls[0][0]).toContain('range=6d&interval=15m');
     expect(resp.headers.get('Cache-Control')).toBe('public, max-age=60');
     expect(await resp.json()).toMatchObject({ tf: '15', day: '2026-12-21' });
   });

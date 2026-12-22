@@ -10355,6 +10355,9 @@
         tags: today === null ? [] : maTagEvents(full).filter(t => t.i === today).map(t => ({ ...t, soFar: open })) };
     }
     // CHART-5D (2026-12-22): the last five sessions in 15-minute candles, regular hours.
+    // PC_FIVE_CLOSE_TOL — how far a session's last 15-minute trade may be from its daily close (0-1).
+    // Thin stocks close well off it (IQMX 3.4%); the smallest split applied (1.2×) must still fail.
+    const PC_FIVE_CLOSE_TOL = 0.1;
     // pure: the worker's 15-minute reply + the daily bars → what a 5D chart draws. days = each
     // session's { day, s, e } (first and last bar); pcs = the prior close each bar's % is against.
     // A settled session ends on its daily close. stale (no daily levels) when the daily bars miss
@@ -10366,7 +10369,7 @@
       days.forEach((z, n) => {
         const k = dd.indexOf(z.day);
         if (n === days.length - 1 && (j.session === 'regular' || k < 0 || !dailySettled(z.day, at))) return;
-        if (k < 0 || !dailySettled(z.day, at) || !(Math.abs(daily.c[k] / c[z.e] - 1) < 0.01) || (n && k !== dd.indexOf(days[n - 1].day) + 1)) stale = true;
+        if (k < 0 || !dailySettled(z.day, at) || !(Math.abs(daily.c[k] / c[z.e] - 1) < PC_FIVE_CLOSE_TOL) || (n && k !== dd.indexOf(days[n - 1].day) + 1)) stale = true;
         else c[z.e] = daily.c[k];
       });
       const last = days[days.length - 1], k0 = dd.indexOf(days[0].day), hlc = _barsHLC(daily);
@@ -10388,18 +10391,20 @@
       return { ...x, ema9: join('ema9'), ema21: join('ema21'), sma50: join('sma50'), sma200: join('sma200'), lowAt: null,
         days: b.days.map((z, n) => ({ s: z.s, e: z.e, i: each[n].today, tags: each[n].tags, gapEvt: each[n].gapEvt, lowAt: each[n].lowAt === null ? null : z.s + each[n].lowAt })) };
     }
-    // On / off. Days and 5-minute bars are picked separately: each view gets its own picks back.
-    let _pcPicksAside = [{}, {}, {}];
+    // On / off. Days, 5-minute and 15-minute bars are picked separately: each view gets its own picks back.
+    const _pcPicksAside = { daily: [{}, {}, {}], '1D': [{}, {}, {}], '5D': [{}, {}, {}] };
     function pcSetDay(on, five) {
+      const view = () => (!_pcDay.on ? 'daily' : _pcDay.five ? '5D' : '1D'), from = view();
       _pcDay.five = !!(on && five);
       if (on) Object.entries(dayCache()).forEach(([k, e]) => { if (e.status === 'error' || e.status === 'none') delete dayCache()[k]; });
-      if (_pcDay.on === on) return;
       _pcDay.on = on;
-      _pcPicksAside = [_pcSel, _pcPin, _pcArm].map((t, i) => {
+      const to = view();
+      if (to === from) return;
+      [_pcSel, _pcPin, _pcArm].forEach((t, i) => {
         const was = { ...t };
         Object.keys(t).forEach(k => { delete t[k]; });
-        Object.assign(t, _pcPicksAside[i]);
-        return was;
+        Object.assign(t, _pcPicksAside[to][i]);
+        _pcPicksAside[from][i] = was; _pcPicksAside[to][i] = {};
       });
       if (!on) return;
       _pcWeek.on = false;
@@ -11386,7 +11391,7 @@
         return `<button type="button" class="${key === '1D' ? 'pc-day' : 'pc-day5'} text-[0.6rem] px-1.5 py-0.5 rounded ${on ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" aria-pressed="${on}" title="${title}" data-chart="${escapeHtml(chartId)}" data-range="${key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${key}</button>`;
       }).join('');
       const barMin = _pcDay.five ? '15' : '5';
-      const wkNote = dayState === 'loading' ? `${barMin}-minute candles loading…` : dayState === 'none' ? `Not enough ${barMin}-minute bars yet: showing daily` : dayState === 'error' ? `${barMin}-minute candles didn't load: showing daily` : wkState === 'loading' ? 'Weekly candles loading…' : wkState === 'error' ? "Weekly candles didn't load: showing daily" : '';
+      const wkNote = m.d5 && bars.stale ? 'Daily levels not available yet' : dayState === 'loading' ? `${barMin}-minute candles loading…` : dayState === 'none' ? `Not enough ${barMin}-minute bars yet: showing daily` : dayState === 'error' ? `${barMin}-minute candles didn't load: showing daily` : wkState === 'loading' ? 'Weekly candles loading…' : wkState === 'error' ? "Weekly candles didn't load: showing daily" : '';
       const pills = wkPill + dayPill + (wk ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES).map(r => `<button class="pc-range text-[0.6rem] px-1.5 py-0.5 rounded ${r.key === rng.key && !(_pcDay.on && opts.symbol) ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" data-chart="${escapeHtml(chartId)}" data-range="${r.key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${r.key}</button>`).join('');
       // 1D gives each daily average's price; the other ranges only when it is off the chart.
       const maOff = arr => { if (!m5) return pcOffScale(arr, lo, hi); const v = arr[arr.length - 1]; return ` ${v.toFixed(2)}${v > hi ? ' ↑' : v < lo ? ' ↓' : ''}`; };
@@ -11810,7 +11815,7 @@
     const PC_FULL_ID = 'pc-full';
     let _pcFullPx = PC_PLOT_PX, _pcFullFrom = null, _pcFullOverflow = '';
     function pcCopyTools(from, to) {
-      [_pcSel, _pcPin, _pcArm, _pcRuler, ..._pcPicksAside].forEach(t => {
+      [_pcSel, _pcPin, _pcArm, _pcRuler, ...Object.values(_pcPicksAside).flat()].forEach(t => {
         const v = t[from];
         if (v === undefined) delete t[to]; else t[to] = typeof v === 'object' ? { ...v } : v;
       });
@@ -11854,7 +11859,7 @@
       el.remove();
       document.body.style.overflow = _pcFullOverflow;
       if (_priceCharts[from]) { pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
-      [_pcSel, _pcPin, _pcArm, _pcRuler, ..._pcPicksAside].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
+      [_pcSel, _pcPin, _pcArm, _pcRuler, ...Object.values(_pcPicksAside).flat()].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
     };
     window.addEventListener('resize', pcFullFit);
@@ -11938,7 +11943,7 @@
       if (!m) return;
       if (_pcRuler[k]) delete _pcRuler[k];
       else {
-        [_pcPin, _pcArm, _pcPicksAside[1], _pcPicksAside[2]].forEach(t => { delete t[k]; });   // one tool at a time, 1D or daily
+        [_pcPin, _pcArm, ...Object.values(_pcPicksAside).flatMap(v => [v[1], v[2]])].forEach(t => { delete t[k]; });   // one tool at a time, 1D or daily
         // Opens on the trade's own entry and stop when the chart has them, else the last close
         // and the nearest choice under it.
         const lv = Object.fromEntries((((_priceChartOpts[chartId] || {}).levels) || []).map(l => [l.label, l.p]));

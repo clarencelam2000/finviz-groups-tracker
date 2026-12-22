@@ -328,7 +328,7 @@ def _five_reply(daily, sym="AVGO", days=5, per=6, session="regular"):
 
 def _five(monkeypatch, reply, daily, at=NEXT_DAY):
     monkeypatch.setattr(node, "FUNCS", [*dict.fromkeys(node.FUNCS + HTF + ["fiveDayChartBars", "fiveDayHtf", "priorDaySettled"])])
-    monkeypatch.setattr(node, "CONSTS", [*dict.fromkeys(node.CONSTS + CONSTS_HTF + ["NYSE_HOLIDAYS"])])
+    monkeypatch.setattr(node, "CONSTS", [*dict.fromkeys(node.CONSTS + CONSTS_HTF + ["NYSE_HOLIDAYS", "PC_FIVE_CLOSE_TOL"])])
     b = node._js("fiveDayChartBars", reply, daily, at)
     return b, None if b["stale"] else node._js("fiveDayHtf", b, daily, at)
 
@@ -353,6 +353,8 @@ def test_5d_drops_the_daily_levels_when_the_two_sources_disagree(monkeypatch):
     daily = _long_daily()
     r = _five_reply(daily)
     assert _five(monkeypatch, r, {k: v[:-1] for k, v in daily.items()})[0]["stale"]        # a session missing
+    thin = {**daily, "c": daily["c"][:-1] + [daily["c"][-1] * 0.966]}
+    assert not _five(monkeypatch, r, thin)[0]["stale"]                                     # closed well off its last trade
     split = {**daily, "c": [x / 2 for x in daily["c"]]}
     b = _five(monkeypatch, r, split)[0]
     assert b["stale"] and b["atr"] is None and b["pcs"][0] == r["prev"]                    # % stays on one basis
@@ -365,6 +367,7 @@ def test_5d_pill_reads_measures_across_days_and_goes_back():
     def check(page, _):
         state = {}
         page.route("**/bars?*tf=15", lambda r: r.fulfill(body=json.dumps(state[r.request.url.split("t=")[1].split("&")[0]]), content_type="application/json", headers=CORS))
+        _serve(page, {"AVGO": _reply(), "SPY": _reply("SPY")}, [])
         state.update(AVGO=_five_reply(daily), SPY=_five_reply(daily, "SPY"))
         _search(page, "AVGO", "vs 50MA")
         _loc(page, ".pc-day5").dispatch_event("click")
@@ -381,6 +384,11 @@ def test_5d_pill_reads_measures_across_days_and_goes_back():
         for _i in range(7):
             _loc(page, ".pc-nudge").nth(1).dispatch_event("click")
         assert "12/18 10:45 → 12/22 9:30 2 sessions" in _loc(page, ".pc-measure").inner_text()
+        _loc(page, ".pc-day").dispatch_event("click")            # 1D has its own picks, and 5D gets these back
+        page.wait_for_selector("#pc-setup .pc-svg[aria-label='5-minute price chart']", state="attached")
+        assert "From" not in _loc(page, ".pc-tool-measure").inner_text()
+        _loc(page, ".pc-day5").dispatch_event("click")
+        assert "12/18 10:45 → 12/22 9:30" in _loc(page, ".pc-measure").inner_text()
         page.evaluate("__priceChartRange('pc-setup','3M')")
         assert _loc(page, ".pc-svg").get_attribute("aria-label") == "Daily price chart"
         assert "From" not in _loc(page, ".pc-tool-measure").inner_text()      # the 5D pick stays on 5D

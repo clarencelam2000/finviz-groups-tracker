@@ -228,7 +228,9 @@ def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
             loc(sel).dispatch_event("click")
 
         def slide_days(fx0, fx1, dy=2):
-            b = loc(".pc-plot").bounding_box()
+            b = None
+            for _i in range(20):        # None when SPY's bars land and redraw the chart just then
+                b = b or loc(".pc-plot").bounding_box()
             slide(b["x"] + b["width"] * fx0, b["y"] + 80, b["x"] + b["width"] * fx1, b["y"] + 80 + dy)
 
         measure, read = loc(".pc-tool-measure"), loc(".pc-read")

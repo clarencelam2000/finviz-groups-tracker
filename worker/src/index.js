@@ -460,6 +460,9 @@ export function dayBars(payload, nowSec) {
 // prev (the close before the first session), bars } or null. Yahoo lists each session's hours
 // (tradingPeriods, half days included): its extra latest-trade point joins the 15 minutes it falls
 // in, one stamped at the close only sets the last bar's close. The newest session ends on the official close.
+// FIVE_DAYS — sessions returned. One more is asked for (range=6d): before the open Yahoo may count
+// today, still empty, as one of them.
+export const FIVE_DAYS = 5;
 export function fiveDayBars(payload, nowSec) {
   let res;
   try { res = payload.chart.result[0]; } catch (_) { return null; }
@@ -474,7 +477,7 @@ export function fiveDayBars(payload, nowSec) {
     const at = p.start + Math.floor((t - p.start) / 900) * 900;
     if (t < p.end && at !== slot) {
       slot = at; k++; last = p;
-      b.d.push(new Date((at + off) * 1000).toISOString().slice(0, 16).replace('T', ' '));
+      b.d.push(new Date((at + Number(p.gmtoffset ?? off)) * 1000).toISOString().slice(0, 16).replace('T', ' '));   // each session's own offset: a clock change can fall inside
       b.o.push(px(g('open'))); b.h.push(px(Math.max(g('high'), c))); b.l.push(px(Math.min(g('low'), c))); b.c.push(px(c)); b.v.push(v);
     } else if (last === p) {
       b.h[k] = px(Math.max(b.h[k], g('high'), c)); b.l[k] = px(Math.min(b.l[k], g('low'), c)); b.c[k] = px(c); b.v[k] += v;
@@ -484,7 +487,9 @@ export function fiveDayBars(payload, nowSec) {
   if (m.regularMarketPrice > 0 && m.regularMarketTime >= last.end - 60 && m.regularMarketTime < last.end + 3600) {
     b.c[k] = px(m.regularMarketPrice); b.h[k] = Math.max(b.h[k], b.c[k]); b.l[k] = Math.min(b.l[k], b.c[k]);
   }
-  return { day: b.d[k].slice(0, 10), session: nowSec < last.end ? 'regular' : 'post', prev: m.chartPreviousClose > 0 ? m.chartPreviousClose : null, bars: b };
+  const days = [...new Set(b.d.map(x => x.slice(0, 10)))], from = days.length > FIVE_DAYS ? b.d.findIndex(x => x.startsWith(days[days.length - FIVE_DAYS])) : 0;
+  const prev = from > 0 ? b.c[from - 1] : m.chartPreviousClose > 0 ? m.chartPreviousClose : null;
+  return { day: days[days.length - 1], session: nowSec < last.end ? 'regular' : 'post', prev, bars: Object.fromEntries(Object.entries(b).map(([key, a]) => [key, a.slice(from)])) };
 }
 
 async function handleBars(url, request) {
@@ -507,7 +512,7 @@ async function handleBars(url, request) {
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
-    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay ? 'range=5d&interval=15m&events=split' : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay ? `range=${FIVE_DAYS + 1}d&interval=15m&events=split` : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
     });
@@ -536,7 +541,13 @@ async function handleBars(url, request) {
   if (intraday) {
     let d = null;
     const now = Math.floor(Date.now() / 1000);
-    try { const j = await resp.json(); d = fiveDay ? fiveDayBars(splitAdjustChart(j).payload, now) : dayBars(j, now); } catch (_) { /* no bars */ }
+    try { const j = await resp.json(); 
+      if (fiveDay) {
+        const adj = splitAdjustChart(j);
+        if (adj.splits.length) adj.payload.chart.result[0].meta.chartPreviousClose = null;   // still on the old price basis
+        d = fiveDayBars(adj.payload, now);
+      } else d = dayBars(j, now);
+     } catch (_) { /* no bars */ }
     return d ? answer({ tf, ...d }, DAY_CACHE_SECONDS) : jsonResponse({ error: 'no_bars' });
   }
   let bars, splits = [];

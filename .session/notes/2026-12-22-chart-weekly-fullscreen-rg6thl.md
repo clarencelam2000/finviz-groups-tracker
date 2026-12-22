@@ -30,3 +30,4 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 
 #661 merged (bc779600) and live as 2026.12.22.10; smoke clear.
 - CHART-5D (next PR): 5D pill, new worker answer `/bars?tf=15`. The worker deploys on merge, so 5D says "didn't load" for the minute between Pages and the worker.
+- #662 review: 4 findings, all fixed (picks kept per view, clock changes, thin closes, split and `prev`); asks Yahoo for 6 days and keeps 5. Not checked: 5D before 09:30 ET on live data.
