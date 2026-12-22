@@ -2,8 +2,9 @@
 
 Writes one JSON: for each ticker, the last OHLC_SESSIONS daily bars (date, open, high, low, close) and up to
 VOL_SESSIONS daily volumes (so the page can find highest-volume-in-a-year and in ~10 years). Tickers: the radar's
-top RS names that pass the app's Top RS pre-filter (dv >= MIN_DV_M $M/day, within NEAR_HIGH_PCT of the 52-week
-high), TOP_N of them, plus EXTRA. Yahoo daily chart, split-adjusted. Public market data only.
+top RS names with dv >= MIN_DV_M $M/day (ours, stricter than the app's $15M floor) within NEAR_HIGH_PCT of the
+52-week high (no 50-SMA gate: a demo list, not the app's Top RS bucket), TOP_N of them, plus EXTRA.
+Yahoo's range=10y returns a little under VOL_SESSIONS bars. Yahoo daily chart, split-adjusted. Public market data only.
 
     python3 scripts/dev/enhanced_volume_page_data.py --out /tmp/evpage/bars.json
 """
@@ -60,6 +61,7 @@ def main() -> None:
         if b:
             out["bars"][s] = b
         time.sleep(0.6)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(out, separators=(",", ":")))
     print(len(out["bars"]), "tickers,", args.out.stat().st_size // 1024, "KB")
 

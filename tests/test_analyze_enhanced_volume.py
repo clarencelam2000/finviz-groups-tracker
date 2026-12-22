@@ -17,7 +17,8 @@ def _bars(n=300, vol=1_000_000):
 
 def test_heavy_strong_close_is_lime_and_weak_close_is_not():
     df = _bars()
-    df.iloc[-2, df.columns.get_loc("volume")] = 3_000_000   # heavy, close at the midpoint -> lime (>= 0.5)
+    df.iloc[-2, df.columns.get_loc("volume")] = 3_000_000   # heavy, strong close -> lime
+    df.iloc[-2, df.columns.get_loc("close")] = df["high"].iloc[-2] - 0.1
     df.iloc[-1, df.columns.get_loc("volume")] = 3_000_000
     df.iloc[-1, df.columns.get_loc("close")] = df["low"].iloc[-1] + 0.1   # weak close
     X = ev.volume_features(df)
@@ -45,3 +46,28 @@ def test_up_down_volume_ratio():
     df["close"] = df["close"].to_numpy() * np.where(np.arange(120) % 2, 1.01, 0.99)
     X = ev.volume_features(df)
     assert 0.5 < X["ud"].iloc[-1] < 2.0
+
+
+def test_close_entry_buys_the_breakout_close_with_its_low_as_stop():
+    df = _bars(120)
+    j = 100
+    js = np.array([j, j])
+    out = ev.close_entry(df, js, np.array(["pdh", "uar_pdl"]))
+    a = ev.atr(df["high"], df["low"], df["close"]).iloc[j - 1]
+    assert abs(out["rc_stop_atr"].iloc[0] - (df["close"].iloc[j] - df["low"].iloc[j]) / a) < 1e-9
+    assert np.isfinite(out["rc_sma50"].iloc[0]) and out["rc_sma50"].iloc[0] > 0   # steady uptrend: no stop, no MA break
+    assert np.isnan(out["rc_sma50"].iloc[1])   # U&R rows are left alone
+
+
+def test_attach_reads_the_session_before_the_entry(tmp_path):
+    df = _bars(300)
+    df["volume"] = np.random.default_rng(2).integers(800_000, 1_200_000, len(df))
+    df.index.name = "date"
+    df.to_csv(tmp_path / "XYZ.csv.gz")
+    d = df.index[250]
+    T = pd.DataFrame({"sym": ["XYZ"], "setup": ["pdh"], "date": [d], "stop_atr": [1.0], "r_sma50": [0.0],
+                      "r_ema21": [0.0], "top20": [True]})
+    D = ev.attach(T, tmp_path)
+    X = ev.volume_features(df)
+    assert abs(D["p_rv"].iloc[0] - X["rv"].iloc[249]) < 1e-12
+    assert abs(D["e_rv"].iloc[0] - X["rv"].iloc[250]) < 1e-12

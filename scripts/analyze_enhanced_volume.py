@@ -31,12 +31,17 @@ known at entry. For pdh (an intraday buy-stop) they are look-ahead; the script t
 pdh trigger as a buy at the breakout day's CLOSE (rc_sma50 / rc_ema21, stop = that day's low) so the breakout
 day's own volume can be tested without look-ahead.
 
+Every number in the study doc comes from this script's report (enhanced_volume.md): reads, doses (volume multiple at a
+weak close, close position, neighbours, controls) and, for the Top 20 cells, the rule-7 checks (stop-width table,
+stops >= 0.1 ATR, without the worst trade, share of the winners' R in the top 10). The joined table is cached as
+OUT/ev_trades.pkl; pass --rebuild after changing the features or the inputs.
+
 Rerun (~3 min):
     mkdir -p /tmp/bc && tar xzf /mnt/project-files/breadth-study/cache/bars_daily_2000_2026-12-18.tar.gz -C /tmp/bc
     python3 scripts/analyze_overheat_twin_sweep.py --breadth-dir /mnt/project-files/breadth-study \
         --cache /tmp/bc/bcache --out /mnt/project-files/breadth-study/twin_sweep   # only if the pickle is missing
     python3 scripts/analyze_enhanced_volume.py --cache /tmp/bc/bcache \
-        --trades /mnt/project-files/breadth-study/twin_sweep/radar_trades_topn.pkl --out /tmp/ev_out
+        --trades /mnt/project-files/breadth-study/twin_sweep/radar_trades_topn.pkl --out /tmp/ev_out --rebuild
 Check figures: Top 20 RS, uar_pdl, r_sma50, all trades -> n 7,070, R +0.213; pdh after a heavy (>= 2x),
 weak-close prior day -> n 174, R -0.79 (ledger row 181).
 """
@@ -232,12 +237,45 @@ def doses(D: pd.DataFrame) -> dict[str, list[tuple[str, np.ndarray]]]:
         "prior-day volume x avg (<=)": [(f"<= {t}", (D["p_rv"] <= t).fillna(False).to_numpy(bool)) for t in (1.0, 0.85, 0.7, 0.6, 0.5, 0.4)],
         "U/D volume 50d (>=)": [(f">= {t}", (D["p_ud"] >= t).fillna(False).to_numpy(bool)) for t in (0.8, 1.0, 1.2, 1.5, 1.8, 2.2)],
         "HV1 up day within the last N sessions": [(f"N={k}", D[f"p_hv1up_{k}"].fillna(False).to_numpy(bool)) for k in (5, 10, 15, 20, 30, 40, 60)],
-        "prior day >= 1.5x avg, close position <= (weak close)": [(f"<= {t}", ((D["p_rv"] >= 1.5) & (D["p_pos"] <= t)).fillna(False).to_numpy(bool)) for t in (0.7, 0.5, 0.35, 0.2)],
+        "prior day >= 1.5x avg, close position < (weak close)": [(f"< {t}", ((D["p_rv"] >= 1.5) & (D["p_pos"] < t)).fillna(False).to_numpy(bool)) for t in (0.7, 0.5, 0.35, 0.2)],
+        "prior day close in the lower half, volume x avg (>=)": [(f">= {t}", ((D["p_rv"] >= t) & (D["p_pos"] < UPPER_POS)).fillna(False).to_numpy(bool)) for t in (1.0, 1.25, 1.5, 2.0, 2.5, 3.0)],
+        "prior day close in the upper half, volume x avg (>=)": [(f">= {t}", ((D["p_rv"] >= t) & (D["p_pos"] >= UPPER_POS)).fillna(False).to_numpy(bool)) for t in (1.0, 1.5, 2.0, 3.0)],
+        "weak-close neighbours (close position < p, volume >= v)": [(f"p {p_} v {v_}", ((D["p_rv"] >= v_) & (D["p_pos"] < p_)).fillna(False).to_numpy(bool)) for p_, v_ in ((0.4, 2.0), (0.6, 2.0), (0.5, 1.75), (0.5, 2.25))],
+        "controls": [("weak close, volume < 1x", ((D["p_pos"] < UPPER_POS) & (D["p_rv"] < 1)).fillna(False).to_numpy(bool)),
+                     ("down day, volume >= 2x", ((~D["p_up"].astype(bool)) & (D["p_rv"] >= 2)).fillna(False).to_numpy(bool)),
+                     ("up day, >= 2x, weak close", (D["p_up"].astype(bool) & D["p_hi_weak"]).fillna(False).to_numpy(bool)),
+                     ("down day, >= 2x, weak close", ((~D["p_up"].astype(bool)) & D["p_hi_weak"]).fillna(False).to_numpy(bool))],
         "prior day close position <= (any volume)": [(f"<= {t}", (D["p_pos"] <= t).fillna(False).to_numpy(bool)) for t in (0.7, 0.5, 0.35, 0.2)],
         "lime bars in the last 20 (>=)": [(f">= {t}", (D["p_lime_20"] >= t).fillna(False).to_numpy(bool)) for t in (1, 2, 3, 4)],
         "[entry day] entry-day volume x avg (>=)": [(f">= {t}", (D["e_rv"] >= t).fillna(False).to_numpy(bool)) for t in (1.0, 1.5, 2.0, 3.0)],
     }
     return out
+
+
+STOP_BINS = (0, 0.05, 0.1, 0.25, 0.5, 1.0, np.inf)   # working agreement rule 7 stop-width table, in ATR
+
+
+def checks(sub: pd.DataFrame, m: np.ndarray, ex: str, stop_col: str) -> list[str]:
+    """Rule 7 / 11 checks for one read: stops >= 0.1 ATR, the stop-width table, median stop, the worst and best
+    trades and the R without the worst one or the top 3 / top 10 (how much rests on the tail)."""
+    r, st = sub[ex].to_numpy(float), sub[stop_col].to_numpy(float)
+    ok = np.isfinite(r) & np.isfinite(st)
+    r, st, m = r[ok], st[ok], m[ok]
+    md = [f"Checks, exit {ex}: median stop {np.median(st[m]):.2f} ATR with the read vs {np.median(st[~m]):.2f} without; "
+          f"stops >= 0.1 ATR: {fmt(r[m & (st >= 0.1)].mean())} vs {fmt(r[~m & (st >= 0.1)].mean())}; "
+          f"without the worst trade {fmt(np.sort(r[m])[1:].mean())}; top 10 trades = "
+          f"{np.sort(r[m])[::-1][:10].sum() / max(r[m][r[m] > 0].sum(), 1e-9) * 100:.0f}% of the read's winning R "
+          f"(rest {np.sort(r[~m])[::-1][:10].sum() / max(r[~m][r[~m] > 0].sum(), 1e-9) * 100:.0f}%); "
+          f"without the top 10: {fmt(np.sort(r[m])[::-1][10:].mean())} vs {fmt(np.sort(r[~m])[::-1][10:].mean())}", "",
+          "| stop ATR | n with | R with | n without | R without |", "|---|---|---|---|---|"]
+    for a, b in zip(STOP_BINS[:-1], STOP_BINS[1:]):
+        w = (st >= a) & (st < b)
+        md.append(f"| {a:g}-{b:g} | {int((w & m).sum())} | {fmt(r[w & m].mean()) if (w & m).any() else ''} | "
+                  f"{int((w & ~m).sum())} | {fmt(r[w & ~m].mean()) if (w & ~m).any() else ''} |")
+    return md + [""]
+
+
+CHECK_READS = ("prior day high volume, close lower half", "[entry day] entry day lime", "prior day lime (>= 2x avg, close upper half)")
 
 
 def fmt(x, d=2, sign=True):
@@ -267,12 +305,13 @@ def main() -> None:
     ap.add_argument("--cache", type=Path, default=Path("/tmp/bc/bcache"))
     ap.add_argument("--trades", type=Path, default=Path("/mnt/project-files/breadth-study/twin_sweep/radar_trades_topn.pkl"))
     ap.add_argument("--out", type=Path, default=Path("/tmp/ev_out"))
+    ap.add_argument("--rebuild", action="store_true", help="rebuild the joined trade table (ev_trades.pkl) from --trades/--cache")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     T = pd.read_pickle(args.trades)
     T = T[T["setup"].isin(SETUPS)].reset_index(drop=True)
     fp = args.out / "ev_trades.pkl"
-    D = pd.read_pickle(fp) if fp.exists() else attach(T, args.cache)
+    D = pd.read_pickle(fp) if fp.exists() and not args.rebuild else attach(T, args.cache)
     for k in [c for c in D.columns if c.startswith(("p_", "e_")) and D[c].dtype == object]:
         D[k] = D[k].astype("boolean")
     D.to_pickle(fp)
@@ -296,6 +335,9 @@ def main() -> None:
                 md += table(rows) + [""]
                 res[key] = {"base": {k: base[k] for k in ("n", "mean", "win", "share_10r", "h1", "h2", "years_pos")}, "reads": rows}
                 if full:
+                    stop_col = "rc_stop_atr" if ex.startswith("rc_") else "stop_atr"
+                    for cr in CHECK_READS:
+                        md += [f"Read: {cr}"] + checks(sub, R[cr], ex, stop_col)
                     for dn, steps in doses(sub).items():
                         md += [f"Dose: {dn}", ""] + table([row(f"{dn} {lab}", sub, m, ex, rng, noise=False) for lab, m in steps]) + [""]
     (args.out / "enhanced_volume.md").write_text("\n".join(md))
