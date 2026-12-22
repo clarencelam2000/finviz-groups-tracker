@@ -1002,6 +1002,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#651) **CHART-STOP-RULER**: hold on the chart to drop entry + stop lines, drag them; shows risk in $, %, ATR and the +1R/2R/3R prices; button fills the trade ticket.
   - ✅ Done 2026-12-22 (#651) **CHART-MEASURE**: drag shows the move between two days (%, ATR, sessions, vs SPY), like the Lookup rank chart already does.
   - **CHART-WEEKLY** (blocked: the worker's `/bars` sends 1 year, so 52 weekly bars and no long average; needs a 2-3 year pull first): D / W switch on the Quick chart: weekly candles + 10-week MA built from the daily bars (today only in the TradingView embed).
+  - **CHART-FULLSCREEN** (owner idea 2026-12-22): a full-screen mode for any chart.
   - **CHART-TODAY-5M**: 1D range: today's 5m candles with opening range, prior-day high/low, pre-market shading (worker already asks Yahoo for this in fetchExtOne; bars not returned yet).
   - ✅ Done 2026-12-22 (#651) **FLIP-THUMB-BAR**: flipper: Prev / Mark / Next pinned to the bottom, and Mark moves to the next chart (today __chartFlipMark stays put); undo toast.
   - **CHART-TAP-LEVEL**: tap a drawn line (RMVP, gap edge, MA) → save as the watch level, no typing.

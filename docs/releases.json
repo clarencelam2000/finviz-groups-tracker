@@ -25,7 +25,7 @@
         }
       ],
       "notes": [
-        "Charts: Measure now shows RSI and MACD on both days, and names a divergence between two swing lows or two swing highs",
+        "Charts: Measure shows RSI and MACD on both days, names a divergence between two swing lows or highs, and flags a swing too new to confirm",
         "Charts: ‹ › under the chart step one day at a time, to land on the exact swing; a line joins the two days on each panel",
         "Charts: slide to read any day, tool open or not; Measure from, then slide: % move, ATRs, sessions and vs SPY from that day",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
