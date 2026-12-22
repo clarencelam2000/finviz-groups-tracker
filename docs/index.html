@@ -52,7 +52,7 @@
        outrank Tailwind's one-class utilities (block, py-0.5), so these win whatever the order.
        .tap is the opt-in class for one-off buttons and pill links. */
     button.why-link, button.ai-brief-label, button.market-strip-open, button.chart-flip-btn,
-    button.pc-range, button.pc-ov, button.tape-cell-clear, .tap { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; column-gap: 0.25em; }
+    button.pc-range, button.pc-lines, button.pc-ov, button.tape-cell-clear, .tap { min-height: 24px; min-width: 24px; display: inline-flex; align-items: center; justify-content: center; column-gap: 0.25em; }
     /* A fixed min-width replaces a flex item's auto minimum, so without this a row of these
        (Morning's bucket jump links) shrinks them until the labels overlap. */
     .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
@@ -1698,7 +1698,7 @@
           detail: ["Tight bar = its 5-day range under 3× the average daily range (20 days) and its own range under 2×. A coil = 3+ tight bars; the line is their highest high. Your locked RMVP spec (Oct 10).", "The line stops after a close 1.5 average ranges above it or 1 below the coil low. Levels within 0.3% merge; the 2 latest show.", "Picks and Morning: RMVP +0.4 ATR = the nearest live level is 0.4 ATR above the price (− = below)."] },
         { id: 'ext50_dot', label: 'ATR from 50MA (yellow dots)', tabs: ['lookup', 'picks'],
           oneLiner: "Price chart: a yellow dot over a bar that closed at least 7 ATR above its 50-day average. The tap read gives every day's distance from the 50MA in ATR.",
-          detail: ["Distance = (close − 50-day simple average) ÷ ATR (Wilder, 14 days) on that day. Today's still-trading bar uses the live price, so a dot can show before the close.", "The chart legend also turns on a 9EMA line and RSI (14) and MACD (12, 26, 9) panels; each choice is saved on this device."] },
+          detail: ["Distance = (close − 50-day simple average) ÷ ATR (Wilder, 14 days) on that day. Today's still-trading bar uses the live price, so a dot can show before the close.", "☰ Lines under the chart turns on a 9EMA line; RSI (14) and MACD (12, 26, 9) add panels. Each choice is saved on this device."] },
         { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
           oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
           detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
@@ -11263,7 +11263,7 @@
         if (htf) {
           if (ovp.pivots) {
             dayPiv = htf.rmvp.filter(L => near(L.price)).map(L => ({ ...L, runStart: 0, runEnd: -1 }));   // full width, no coil line
-            farLv.push(...htf.rmvp.filter(L => !near(L.price)).map(L => ({ label: 'RMVP', p: L.price, cls: 'text-blue-400' })));
+            farLv.push(...htf.rmvp.filter(L => !near(L.price)).map(L => ({ label: htf.rmvpPrior ? 'RMVP (last close)' : 'RMVP', p: L.price, cls: 'text-blue-400' })));
           }
           const last = a => a[a.length - 1];
           dayFit.push(...dayPiv.map(L => L.price), ...[m.ema21, m.sma50, m.sma200, ovp.ema9 ? m.ema9 : []].filter(a => a.length && last(a) !== null && near(last(a))).flat().filter(v => v !== null && near(v)));
@@ -11283,7 +11283,7 @@
       if (htf && rulerSt) {
         const fits = l => l.p >= lo && l.p <= hi;
         if (ovp.pivots) dayPiv = htf.rmvp.filter(L => L.price >= lo && L.price <= hi).map(L => ({ ...L, runStart: 0, runEnd: -1 }));
-        lv.push(...farLv.filter(l => fits(l) && l.label !== 'RMVP'));
+        lv.push(...farLv.filter(l => fits(l) && !l.label.startsWith('RMVP')));
         farLv = farLv.filter(l => !fits(l));
       }
       const piv = m5 ? dayPiv : pv.piv;
@@ -11419,11 +11419,11 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcStoryLayerHtml(m
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
                 + tog('gaps', ovp.gaps, 'text-emerald-300', `▭ Gaps${ovp.gaps && !gz.length ? ': none near' : ''}`, 'gap_zones', true)
                 // The two nearest zones by date and price: the day they came from isn't on this chart to slide to.
-                + gz.slice(0, 2).map(g => `<span class="pc-gap-leg ${GAP_CLS[g.role]}">Gap ${g.dir} ${_setupFmtD(g.day)} ${g.bottom.toFixed(2)}–${g.top.toFixed(2)}</span>`).join('') : '') : wk ? '' : `${tog('pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp')}
-            ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag')}
-            ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones')}
-            ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot')}`}
-            <button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>
+                + gz.slice(0, 2).map(g => `<span class="pc-gap-leg ${GAP_CLS[g.role]}">Gap ${g.dir} ${_setupFmtD(g.day)} ${g.bottom.toFixed(2)}–${g.top.toFixed(2)}</span>`).join('') : '') : wk ? '' : `${tog('pivots', ovp.pivots, 'text-blue-400', '━ RMVP', 'rmvp', !piv.length)}
+            ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag', !Object.keys(m.tagsAt).length)}
+            ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones', !gz.length)}
+            ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
+            ${(!wk && !m5) || htf || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
             ${ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`)}
             ${ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s</span>

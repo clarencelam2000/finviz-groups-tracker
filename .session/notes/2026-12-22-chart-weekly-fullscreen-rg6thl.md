@@ -17,3 +17,4 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 
 #658 merged; live check done 10:10 ET: release 2026.12.22.7, 1D daily levels right on NVDA and AAPL, live smoke clear.
 - CHART-LEGEND-FOLD (next PR): the legend had grown to 5–6 rows; switches fold behind ☰ Lines (`open` in the overlay prefs). Also fixed: a daily average cut off at the chart's edge on 1D in pre-market.
+- #659 review: 5 findings fixed (lines on but not drawn were listed; ☰ Lines tap size; button with nothing behind it; Guide text; "last close" on far RMVP).

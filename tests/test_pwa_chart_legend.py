@@ -22,3 +22,15 @@ def test_folded_lists_what_is_drawn_and_lines_opens_the_switches():
         _loc(page, ".pc-lines").dispatch_event("click")
         assert "Gaps" not in text() and "9EMA" in text() and _loc(page, ".pc-ema9").count() == 1
     _run(check, _lookup_any)
+
+
+def test_a_line_that_is_on_but_not_drawn_is_not_listed():
+    def check(page, _):
+        _search(page, "AVGO", "vs 50MA")
+        for r in ("1M", "3M", "1Y"):
+            page.evaluate(f"__priceChartRange('pc-setup','{r}')")
+            text = _loc(page, ".pc-legend").inner_text()
+            for word, mark in (("7+ ATR", ".pc-ext-dot"), ("MA tags", ".pc-tag"), ("RMVP", ".pc-rmvp"), ("Gaps", ".pc-gap")):
+                assert (word in text) == (_loc(page, mark).count() > 0), (r, word)
+        assert _loc(page, ".pc-lines").bounding_box()["height"] >= 24
+    _run(check, _lookup_any)
