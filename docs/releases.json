@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.21.4",
+  "current": "2026.12.21.5",
   "releases": [
     {
-      "version": "2026.12.21.4",
+      "version": "2026.12.21.5",
       "date": "2026-12-21",
       "title": "Market breadth on Today; RSI and MACD on charts",
       "tag": "feature",
