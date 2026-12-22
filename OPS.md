@@ -118,7 +118,7 @@ number (a clean merge that ships no bump) it sets CACHE / `current` above defaul
 that. Then it runs `tests/test_guide_releases.py` and `check_pr_guards.py`. It stops on a file
 that still needs a hand (both sides rewrote the same lines; usually `docs/index.html`): fix,
 `git add`, `git commit --no-edit`, run it again, push. A `WARNING` about bullets or entries per
-date means fold or trim the What's New copy before pushing. GitHub's web "Update branch" button
+date means merge or trim the What's New copy before pushing. GitHub's web "Update branch" button
 does not use the drivers. Why and the numbers: `knowledge/investigations/merge-conflicts-2026-12-16.md`.
 
 ---

@@ -87,9 +87,10 @@ change skip the release surface entirely.
 When a PR ships a user-facing change, update the release surface in the **same PR** — all
 three together, or the unseen-update dot and cache will desync:
 
-0. Small change (fix, rename, layout, copy)? Fold it into the newest entry if it's from the
-   last 7 days: one bullet, and give that entry today's `version`/`date`. New entry only for
-   something a user would notice as new. Rules: `docs/CLAUDE.md` § Writing What's New and Guide copy.
+0. Is there an entry on the same topic from the last 7 days? Add the bullet there and move that
+   entry to the top with today's `version`/`date`. Else a new entry for something a user would
+   notice as new; a lone small fix joins the newest entry. You may move, merge and reword recent
+   bullets as long as nothing is lost (`python3 scripts/dev/whatsnew.py` checks). Rules: `docs/CLAUDE.md` § Writing What's New and Guide copy.
 1. Prepend an entry to `docs/releases.json` `releases[]` (newest-first), `version` =
    `YYYY.MM.DD` (or `YYYY.MM.DD.N` for a second/third release on the same calendar day),
    with `title`, `tag` (`feature|fix|data|improvement`), optional `tab`, and `notes[]`.

@@ -1004,7 +1004,12 @@ The PWA's ℹ️ hub shows release notes from `docs/releases.json` and flags uns
 | Version | `YYYY.MM.DD` (or `YYYY.MM.DD.N` for same-day releases) | Human-scannable, monotonic, no semver. `current` must equal the newest entry's `version`. |
 | `tag` | `feature` / `fix` / `data` / `improvement` | Colors the entry badge. |
 | `tab` (optional) | a PWA tab id (e.g. `momentum`) | Adds an "Open {tab} →" deep-link to the entry. |
-| Unseen tracking | `localStorage` key `fvt_seen_release_v1` | First visit seeds to `current` (no backlog nag); dot clears on opening the hub. |
+| `why`, `shots`, `demo`, `go` (optional) | one-line pitch · pictures in `docs/whatsnew/` (loaded on tap, `before` = slider) · a `WN_DEMOS` id · an exact screen (`#themes/leaders`) | Rules and caps: `docs/CLAUDE.md` § Writing What's New. Pictures: `scripts/dev/whatsnew_shot.js`. |
+| Bullet tags | `RELEASE_NOTE_TABS` + `RELEASE_NOTE_AREAS` (Charts, Guide, What's New, App, Fixes) in `docs/index.html` | Lead of a bullet (`"Picks, Morning: ..."`); links to the screen and feeds the topic filter. |
+| `WN_STORY_MAX` / `WN_STORY_REPLAY` | `6` / `3` | Slides in Catch me up; slides when nothing is new. |
+| `WN_SUB_MAX` | `14` | Longest view name kept inside a "Tab → View" tag. |
+| `WN_DEMO_SYMBOL` / `WN_CHART_FALLBACK` | `SPY` / `NVDA` | Symbol of the live chart demo; what the Charts tag opens with no recent ticker. |
+| Unseen tracking | `localStorage` keys `fvt_seen_release_v1`, `fvt_seen_notes_v1` | First visit seeds to `current` (no backlog nag); dot clears on opening the hub. The second holds bullet hashes, so only unseen bullets are marked ("+1 NEW") and moved ones aren't. |
 
 > **Cutting a release = 3 steps, always together:** (1) prepend an entry to `releases.json`,
 > (2) update `current`, (3) bump `CACHE` in `docs/sw.js`. See CLAUDE.md § Automation.

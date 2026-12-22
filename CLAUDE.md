@@ -73,6 +73,7 @@ python scripts/export_db.py
 | `scripts/merge_tier.py` | Labels each PR auto / watched / owner (`PATH_RULES`, `SENSITIVE_JS_FUNCS` + their callees, threshold constants from `docs/CLAUDE.md`, test-weakening checks). CI runs the base branch's copy. See `OPS.md` § 1. | ~250 |
 | `scripts/check_static.py` | `node --check` on the PWA's inline script and `docs/sw.js`, JSON parse of `releases.json`/`manifest.json` (`lint` job). | ~60 |
 | `scripts/dev/merge_drivers.py` | Git merge drivers (MERGE-DRIVERS, 2026-12-16; `.gitattributes`): `docs/releases.json` entries, `docs/sw.js` CACHE (both bumped → max+1), markdown added lines/rows (table rows matched by first cell, merged word by word). `sync` = merge default + fix an identical CACHE/`current` bump + release checks. `install` runs from the SessionStart hook. OPS.md § 3b. | ~300 |
+| `scripts/dev/whatsnew.py` / `scripts/dev/whatsnew_shot.js` | What's New helpers (WHATS-NEW-2, 2026-12-22): the tidy check (bullets moved / reworded / gone vs default, last week's entries; `RECENT_DAYS` 7) and the picture maker (phone viewport → `docs/whatsnew/*.webp`, `MAX_KB` 90). Rules: `docs/CLAUDE.md` § Writing What's New. | ~110 |
 | `scripts/smoke_live.py` | After a merge or worker deploy: Pages serves the merged `index.html` (`PAGES_WAIT_SECONDS`), the live app renders Picks with no page errors, all three workers' `/health`. `smoke_live.yml` opens an issue on failure. | ~120 |
 | `scripts/seed_taxonomy.py` | Seeds `data/finviz_sector_industry_map.{json,csv}` by parsing fasiha/finviz-git-scraper's `map-sec_all.json` (plain HTTP — no Playwright, no Cloudflare). Run once; re-run only after Finviz restructures taxonomy. Validates against snapshot CSVs automatically. | ~80 |
 | `dashboard/app.py` | Streamlit dashboard: Snapshot, Top Movers, Time Series, Momentum tabs | ~100 |
@@ -417,7 +418,7 @@ All Playwright-in-cloud work should first read
 
 **Hard rule:** shipping a user-facing change requires updating `docs/releases.json` +
 bumping `docs/sw.js`'s cache version **in the same PR** as the code change — never split
-them. CI enforces it (`pr-guards` job; `no-release` label for non-user-facing edits). **Keep it short (HUB-READ, 2026-12-14):** small changes fold into the newest entry as one bullet; a new entry only for something a user would notice as new. Caps (title 60, 6 bullets × 140 chars, Guide detail 3 bullets × 420 chars) are tested; rules in `docs/CLAUDE.md` § Writing What's New and Guide copy. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
+them. CI enforces it (`pr-guards` job; `no-release` label for non-user-facing edits). **Keep it short (HUB-READ, 2026-12-14):** one entry per topic; a new bullet joins the last week's entry on its topic (which moves to the top), else a new entry. You may move, merge and reword recent bullets if nothing is lost (`scripts/dev/whatsnew.py`; WHATS-NEW-2, 2026-12-22). Feature entries carry a one-line `why`; pictures (`scripts/dev/whatsnew_shot.js`, public data only) and live demos are welcome. Caps (title 60, 6 bullets × 140 chars, 4 entries a day, Guide detail 3 bullets × 420 chars) are tested; rules in `docs/CLAUDE.md` § Writing What's New and Guide copy. Full steps, the Guide-glossary sync, and the "Start Here" intro carousel: see
 **`docs/CLAUDE.md`** (this only loads when touching `docs/`, where all three live).
 
 ---
