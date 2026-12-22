@@ -1003,9 +1003,10 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#651) **CHART-MEASURE**: drag shows the move between two days (%, ATR, sessions, vs SPY), like the Lookup rank chart already does.
   - ✅ Done 2026-12-22 (#654) **CHART-WEEKLY** (owner ask): W pill = weekly candles, 10 / 40-week averages, 1Y / 2Y / 5Y; worker `/bars?tf=w` (5y from Yahoo, nothing stored).
   - ✅ Done 2026-12-22 (#654) **CHART-FULLSCREEN** (owner idea): ⛶ under any chart, same tools; also ⓘ in the flipper opened the Guide behind it (fixed).
-  - 🟡 In review 2026-12-22 **CHART-TODAY-5M**: 1D pill = latest session in 5-minute candles: pre-market shading, VWAP, first 30 minutes, prior-day high / low, vs SPY; worker `/bars?tf=5`.
+  - ✅ Done 2026-12-22 (#657) **CHART-TODAY-5M**: 1D pill = latest session in 5-minute candles: pre-market shading, VWAP, first 30 minutes, prior-day high / low, vs SPY; worker `/bars?tf=5`.
   - ✅ Done 2026-12-22 (#651) **FLIP-THUMB-BAR**: flipper: Prev / Mark / Next pinned to the bottom, and Mark moves to the next chart (today __chartFlipMark stays put); undo toast.
-  - **CHART-TAP-LEVEL**: tap a drawn line (RMVP, gap edge, MA) → save as the watch level, no typing.
+  - 🟡 In review 2026-12-22 **CHART-1D-DAILY** (owner ask): daily averages, RMVP, gaps and today's MA tag on the 1D chart, from daily bars.
+  - ❌ Dropped 2026-12-22 **CHART-TAP-LEVEL**: tap a drawn line to save it as the watch level. Owner unsure of its value; typing one level is quick, and taps compete with the slide read.
   - **CHART-LOOKS**: one-tap looks: Clean / Mine / Everything; legend folds to one row.
   - **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
   - ✅ Done 2026-12-22 (#653) **MEASURE-DIV / PC-NUDGE** (owner ask): Measure shows RSI and MACD on both days, names swing divergences; ‹ › step one day.
