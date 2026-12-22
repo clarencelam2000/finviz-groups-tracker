@@ -997,4 +997,18 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
 
 - CHART-POLISH-NEXT: price chart polish follow-ups (taller phone plot, y-axis crosshair price, shorter gap text in scrub read). See .session/notes/2026-12-20-chart-steady-c8hoh4.md
 
-- **CHART-QOL** (backlog, 2026-12-21): price chart ideas — pinch/drag zoom, crosshair readout of OHLC+MA distances, remember overlay set per chart type, show/hide volume, log scale for 1Y.
+- **CHART-QOL** (ideas offered to the owner 2026-12-22, none built; build what they pick; supersedes the 12-21 list, whose tap readout mostly exists already):
+  - **CHART-STOP-RULER**: hold on the chart to drop entry + stop lines, drag them; shows risk in $, %, ATR and the +1R/2R/3R prices; button fills the trade ticket.
+  - **CHART-MEASURE**: drag shows the move between two days (%, ATR, sessions, vs SPY), like the Lookup rank chart already does.
+  - **CHART-WEEKLY**: D / W switch on the Quick chart: weekly candles + 10-week MA built from the daily bars (today only in the TradingView embed).
+  - **CHART-TODAY-5M**: 1D range: today's 5m candles with opening range, prior-day high/low, pre-market shading (worker already asks Yahoo for this in fetchExtOne; bars not returned yet).
+  - **FLIP-THUMB-BAR**: flipper: Prev / Mark / Next pinned to the bottom, and Mark moves to the next chart (today __chartFlipMark stays put); undo toast.
+  - **CHART-TAP-LEVEL**: tap a drawn line (RMVP, gap edge, MA) → save as the watch level, no typing.
+  - **CHART-LOOKS**: one-tap looks: Clean / Mine / Everything; legend folds to one row.
+  - **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
+  - **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
+  - **CHART-GROUP-GHOST**: faint line of the stock's industry (radar idx) behind the candles.
+  - **CHART-REPLAY**: hide the future and step forward bar by bar.
+  - **CHART-EARNINGS**: next earnings date as a flag right of the last bar.
+  - **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
+  - **CHART-SHARE**: save the chart as an image; auto-kept with a logged trade.
