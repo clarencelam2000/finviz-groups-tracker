@@ -1,6 +1,30 @@
 {
-  "current": "2026.12.22.12",
+  "current": "2026.12.22.13",
   "releases": [
+    {
+      "version": "2026.12.22.13",
+      "date": "2026-12-22",
+      "title": "Market reads on Today: breadth and a billboard",
+      "tag": "feature",
+      "tab": "today",
+      "why": "See whether most stocks are holding up or washed out, and when a market sign we tested is on.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-breadth.webp",
+          "w": 732,
+          "h": 980,
+          "cap": "Market breadth on Today, Dec 18 close"
+        }
+      ],
+      "notes": [
+        "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
+        "Today: each index's last close under 20% above the 50-day, the last thrust, and a one-year chart",
+        "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day",
+        "Today: a Billboard posts market signs that passed our tests while they're on, with tags and results; empty most days",
+        "Picks: while QQQ is overbought after a long calm run, a banner shows how breakouts tested; tap it for the curve",
+        "Lab: fixed the tab erroring on the Market breadth study's notes"
+      ]
+    },
     {
       "version": "2026.12.22.12",
       "date": "2026-12-22",
@@ -77,28 +101,6 @@
         "Charts: ★ marks the day you put a name on your watchlist, with the % since then on top; switch it off in ☰ Lines",
         "Lookup: Show chart is gone; the chart itself now switches between Quick chart and TradingView, like the rest of the app",
         "Charts: 1D also has VWAP, the first 30 minutes and vs SPY; it is taller, without RSI and MACD; the RS strip loses the dot at its right end"
-      ]
-    },
-    {
-      "version": "2026.12.22",
-      "date": "2026-12-22",
-      "title": "Market breadth on Today",
-      "tag": "feature",
-      "tab": "today",
-      "why": "See whether most stocks are holding up or washed out, not only what the index did.",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-22-breadth.webp",
-          "w": 732,
-          "h": 980,
-          "cap": "Market breadth on Today, Dec 18 close"
-        }
-      ],
-      "notes": [
-        "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
-        "Today: each index's last close under 20% above the 50-day, the last thrust, and a one-year chart",
-        "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day",
-        "Lab: fixed the tab erroring on the Market breadth study's notes"
       ]
     },
     {

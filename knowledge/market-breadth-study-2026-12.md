@@ -340,6 +340,13 @@ pick a best cell. "Years under" counts a year even when the cell has one trade i
   since its last 8% drop, twin on / off. Not standalone fact lines: a momentum trader could read a high RSI
   either way, so they show inside the card. Also a top-detector sign (issue #646) and a billboard post once
   BILLBOARD is built.
+- *Tags* (rule 15: the study picks them): **short-term overbought** (the owner's words) and **late in a long run**
+  (ours). Not a top warning: no top was tested (issue #646).
+- *Built* (TWIN-DISPLAY, 2026-12-22): data `market_state.json` `qqq_overbought` (`scripts/market_state.py` `OB_*`;
+  matches the study's mask on 486 sampled sessions, 0 mismatches); Today billboard (one light line when off),
+  a pop-up with the RSI curve and Top N line, and a Picks banner while on. The owner chose **banner only** over a
+  per-row breakout marker (a market-wide marker would read the same on every breakout row; issue #647), and the
+  app calls it "QQQ overbought after a long calm run" (the study's "twin" is a temporary name).
 
 ## 5. Concepts identified, how each did, chosen or not
 
