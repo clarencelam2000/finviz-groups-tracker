@@ -10803,9 +10803,9 @@
       const from = Math.max(0, N - n);
       const ema = _setupEmaSeries(c, 21, SETUP_EMA_MIN_BARS);
       const d = bars.d || [], o = bars.o || [], h = bars.h || [], l = bars.l || [], v = bars.v || [];
-      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema9: [], ema21: [], sma50: [], sma200: [], ext50: [], rsi: [], macd: [], macdSig: [], macdHist: [] };
+      const m = { d: [], o: [], h: [], l: [], c: [], v: [], pct: [], ema9: [], ema21: [], sma50: [], sma200: [], ext50: [], atr: [], rsi: [], macd: [], macdSig: [], macdHist: [] };
       const ema9 = _setupEmaSeries(c, 9, SETUP_EMA_MIN_BARS), hlc = _barsHLC(bars);
-      const ext50 = ext50Series(hlc.h, hlc.l, c), rsi = rsiSeries(c), md = macdSeries(c);
+      const atrS = _wilderAtrSeries(hlc.h, hlc.l, c), ext50 = ext50Series(hlc.h, hlc.l, c), rsi = rsiSeries(c), md = macdSeries(c);
       for (let i = from; i < N; i++) {
         const ci = c[i];
         m.d.push(d[i] || null); m.c.push(ci);
@@ -10813,7 +10813,7 @@
         m.v.push(v[i] > 0 ? v[i] : 0);
         m.pct.push(i > 0 && c[i - 1] ? (ci / c[i - 1] - 1) * 100 : null);
         m.ema21.push(ema[i]); m.sma50.push(_setupSma(c, 50, i)); m.sma200.push(_setupSma(c, 200, i));
-        m.ema9.push(ema9[i]); m.ext50.push(ext50[i]); m.rsi.push(rsi[i]);
+        m.ema9.push(ema9[i]); m.ext50.push(ext50[i]); m.atr.push(atrS[i]); m.rsi.push(rsi[i]);
         m.macd.push(md.macd[i]); m.macdSig.push(md.signal[i]); m.macdHist.push(md.hist[i]);
       }
       const mas = [...m.ema21, ...m.sma50, ...m.sma200].filter(x => x !== null && x !== undefined && Number.isFinite(x));
@@ -10953,7 +10953,12 @@
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ovp = chartOverlayPrefs(), ov = chartOverlays(bars), N = (bars.c || []).length;
       const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...lv.map(l => l.p)), Math.max(m.hi, ...lv.map(l => l.p))) : { piv: [], lo: Math.min(m.lo, ...lv.map(l => l.p)), hi: Math.max(m.hi, ...lv.map(l => l.p)) };
-      const piv = pv.piv, lo = pv.lo, hi = pv.hi;
+      const piv = pv.piv;
+      const toolKey = pcToolKey(chartId), rulerSt = _pcRuler[toolKey] || null;
+      const { lo, hi } = rulerSt ? pcRulerScale(pv.lo, pv.hi, rulerSt) : pv;
+      // A pinned day outside the new range is dropped, so "Measure" never reads from an unseen day.
+      if (_pcPin[toolKey] && !m.d.includes(_pcPin[toolKey])) delete _pcPin[toolKey];
+      if (_pcSel[toolKey] && !m.d.includes(_pcSel[toolKey])) delete _pcSel[toolKey];
       const W = m.n * 10, H = 100, pad = 3, span = hi - lo || 1;
       const y = p => (pad + (1 - (p - lo) / span) * (H - 2 * pad)).toFixed(2);
       const bw = m.n > 150 ? 7 : 6;
@@ -11013,7 +11018,8 @@
       ], PC_GUTTER_LABEL_PCT);
       const axisLeft = PC_AXIS_SIDE === 'left'
         ? `<span class="pc-axis-tag absolute left-0.5 top-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(hi)}</span><span class="pc-axis-tag absolute left-0.5 bottom-0 text-[0.55rem] text-slate-500 pointer-events-none">${fmtP(lo)}</span>` : '';
-      const gutterTags = gl.map(g => `<span class="${g.cls} pc-gtag absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums" ${g.title ? `title="${escapeHtml(g.title)}" aria-label="${escapeHtml(g.title)}" ` : ''}style="right:-${PC_GUTTER_REM}rem;top:calc(${g.at.toFixed(1)}% - 0.375rem)">${g.txt}</span>`
+      // While the stop ruler is open its two handles own the gutter.
+      const gutterTags = rulerSt ? '' : gl.map(g => `<span class="${g.cls} pc-gtag absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums" ${g.title ? `title="${escapeHtml(g.title)}" aria-label="${escapeHtml(g.title)}" ` : ''}style="right:-${PC_GUTTER_REM}rem;top:calc(${g.at.toFixed(1)}% - 0.375rem)">${g.txt}</span>`
         + (!g.axis && Math.abs(g.at - g.y) > 0.5 ? `<span class="absolute pointer-events-none ${g.last ? 'bg-slate-300' : 'bg-blue-500'}" style="left:100%;width:3px;height:1px;top:${g.y.toFixed(1)}%"></span>` : '')).join('');
       const pivTags = '';
       const tagMarks = !ovp.tags ? '' : Object.entries(m.tagsAt).map(([k, ts]) => ts.map((t, j) => {
@@ -11032,21 +11038,23 @@
       return `<div id="${escapeHtml(chartId)}" class="price-chart" data-chart="${escapeHtml(chartId)}">
           <div class="pc-head">
             <div class="flex gap-1 float-right ml-2 mb-1">${pills}</div>
-            <div class="pc-read text-[0.7rem] min-w-0 leading-tight tabular-nums" style="min-height:${PC_READ_MIN_LINES * 1.25}em" aria-live="polite">${priceChartReadHtml(m, last)}</div>
+            <div class="pc-read text-[0.7rem] min-w-0 leading-tight tabular-nums" style="min-height:${PC_READ_MIN_LINES * 1.25}em" aria-live="polite">${pcReadHtml(chartId, m, last)}</div>
           </div>
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="w-full block" style="height:${PC_PLOT_PX}px" aria-label="Daily price chart">
                 ${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}
               </svg>
-${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
+${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
             ${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { ema: m.rsEma, bench: m.rsBench, chartId })}
             ${ovp.rsi ? rsiPanelHtml(m, W) : ''}${ovp.macd ? macdPanelHtml(m, W) : ''}
+            ${pcPinLayerHtml(chartId, m, last)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
+          ${pcToolsHtml(chartId, m)}
           <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
             ${has(m.ema21) ? `<span class="text-sky-400/90">— 21EMA${pcOffScale(m.ema21, lo, hi)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— 50MA${pcOffScale(m.sma50, lo, hi)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— 200MA${pcOffScale(m.sma200, lo, hi)}</span>` : ''}${has(m.ema9) ? ovToggle(chartId, 'ema9', ovp.ema9, 'text-pink-400', '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${guideInfoBtn('rs_line')}</span>` : ''}
             ${ovToggle(chartId, 'pivots', ovp.pivots, 'text-blue-400', `━ RMVP`, 'rmvp')}
@@ -11055,10 +11063,252 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
             ${ovToggle(chartId, 'ext', ovp.ext, 'text-yellow-300', `● ${EXT50_DOT_ATR}+ ATR`, 'ext50_dot')}
             ${ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`)}
             ${ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
-            <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · tap to read a day</span>
+            <span class="ml-auto">${m.n} sessions${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read days</span>
           </div>
         </div>`;
     }
+
+    // ── Chart tools: Measure and Stop ruler (CHART-MEASURE / CHART-STOP-RULER, 2026-12-22) ─────
+    // THE TOUCH RULE: a finger sliding on the chart always reads day by day. No tool changes
+    // what that slide does, and nothing here uses press-and-hold:
+    //  - Measure pins the day being read (a button tap); the same slide then reads "from there".
+    //  - The ruler's lines move only by their handles in the price gutter, right of the bars
+    //    (touch-action none on the handles alone), by typing, or by a chip.
+    // One tool at a time. State lives in memory per chart + symbol, so flipping to the next
+    // chart starts clean.
+    // PC_RULER_ROOM — room kept beyond the ruler's lines, as a share of the price range drawn
+    // (0.08 = 8%), so a line at the edge can still be dragged further; 0 = none.
+    const PC_RULER_ROOM = 0.08;
+    // PC_RULER_HANDLE_PX — height of each drag handle; also the least distance between the two.
+    const PC_RULER_HANDLE_PX = 32;
+    const _pcSel = {};     // key → date last read by touch / click
+    const _pcPin = {};     // key → date Measure starts from
+    const _pcArm = {};     // key → true: Measure was tapped with no day read yet; the next one is the start
+    const _pcRuler = {};   // key → { e, s } entry and stop prices
+    function pcToolKey(chartId) { return `${chartId}|${(_priceChartOpts[chartId] || {}).symbol || ''}`; }
+    function pcModel(chartId) {
+      const bars = _priceCharts[chartId];
+      return bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[chartId] || {}).symbol) : null;
+    }
+    function pcRerender(chartId) {
+      const el = document.getElementById(chartId), bars = _priceCharts[chartId];
+      if (el && bars) el.outerHTML = priceChartHtml(chartId, bars, _priceChartOpts[chartId]);
+    }
+
+    // pure: the move between two sessions of a chart model, always earlier → later, close to
+    // close. atr = the move in ATRs of the start day; bench / rel = the benchmark's own move and
+    // the difference in points (null without an RS line on both days).
+    function pcMeasure(m, i, j) {
+      const a = Math.min(i, j), b = Math.max(i, j), ca = m.c[a], cb = m.c[b];
+      if (a === b || !(ca > 0) || !Number.isFinite(cb)) return null;
+      const pct = (cb / ca - 1) * 100, atr = m.atr && m.atr[a] > 0 ? (cb - ca) / m.atr[a] : null;
+      const ra = m.rs ? m.rs[a] : null, rb = m.rs ? m.rs[b] : null;
+      const bench = ra > 0 && rb > 0 ? ((cb / ca) / (rb / ra) - 1) * 100 : null;
+      return { a, b, n: b - a, pct, usd: cb - ca, atr, bench, rel: bench === null ? null : pct - bench };
+    }
+    function pcMeasureHtml(m, x) {
+      const sg = (v, d) => `${v > 0 ? '+' : ''}${v.toFixed(d)}`, bt = escapeHtml((m.rsBench && m.rsBench.t) || 'SPY');
+      return `<span class="pc-measure"><span class="text-amber-300">${_setupFmtD(m.d[x.a])} → ${_setupFmtD(m.d[x.b])}</span> <span class="text-slate-400">${x.n} session${x.n === 1 ? '' : 's'}</span>`
+        + ` <span class="font-semibold ${perfColor(x.pct)}">${sg(x.pct, 1)}%</span> <span class="text-slate-300">${x.usd < 0 ? '−' : '+'}$${Math.abs(x.usd).toFixed(2)}${x.atr === null ? '' : ` · ${sg(x.atr, 1)} ATR`}</span>`
+        + (x.bench === null ? '' : ` <span class="text-slate-400">· ${bt} ${sg(x.bench, 1)}%, <span class="${perfColor(x.rel)}">${sg(x.rel, 1)} pts</span> vs ${bt}</span>`)
+        + ` <span class="text-slate-500">close to close</span></span>`;
+    }
+    // The line above the chart: the day under the finger, or the move from the pinned day.
+    function pcReadHtml(chartId, m, i) {
+      const pin = _pcPin[pcToolKey(chartId)], pi = pin ? m.d.indexOf(pin) : -1;
+      const x = pi < 0 ? null : pcMeasure(m, pi, i);
+      return x ? pcMeasureHtml(m, x) : priceChartReadHtml(m, i);
+    }
+    function pcPinPos(m, pi, i) {
+      const f = k => (k + 0.5) / m.n;
+      return { left: `calc((100% - ${PC_GUTTER_REM}rem) * ${f(Math.min(pi, i)).toFixed(4)})`, width: `calc((100% - ${PC_GUTTER_REM}rem) * ${(Math.abs(i - pi) / m.n).toFixed(4)})`, at: `calc((100% - ${PC_GUTTER_REM}rem) * ${f(pi).toFixed(4)})` };
+    }
+    function pcPinLayerHtml(chartId, m, i) {
+      const pin = _pcPin[pcToolKey(chartId)], pi = pin ? m.d.indexOf(pin) : -1;
+      if (pi < 0) return '';
+      const q = pcPinPos(m, pi, i);
+      return `<div class="pc-pin-band absolute top-0 bottom-0 bg-amber-300/10 pointer-events-none" style="left:${q.left};width:${q.width}"></div><div class="pc-pin absolute top-0 bottom-0 border-l border-dashed border-amber-300 pointer-events-none" style="left:${q.at}"></div>`;
+    }
+    function pcMeasureLabel(chartId) {
+      const k = pcToolKey(chartId);
+      if (_pcPin[k]) return `✕ From ${_setupFmtD(_pcPin[k])}`;
+      if (_pcArm[k]) return 'Pick the start day…';
+      return _pcSel[k] ? `⇤ Measure from ${_setupFmtD(_pcSel[k])}` : '⇤ Measure';
+    }
+    function pcToolsHtml(chartId, m) {
+      const k = pcToolKey(chartId), on = !!(_pcPin[k] || _pcArm[k]), ru = _pcRuler[k], id = escapeHtml(chartId);
+      const cls = o => `tap pc-tool text-[0.7rem] px-2.5 rounded-lg border ${o ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}`;
+      return `<div class="pc-tools flex gap-2 mt-1.5">
+            <button type="button" class="${cls(on)} pc-tool-measure" aria-pressed="${on}" data-chart="${id}" onclick="event.stopPropagation();__pcMeasure(this.dataset.chart)">${pcMeasureLabel(chartId)}</button>
+            <button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : '⇕ Entry & stop'}</button>
+          </div>${ru ? pcRulerPanelHtml(chartId, m, ru) : ''}`;
+    }
+    window.__pcMeasure = function (chartId) {
+      const k = pcToolKey(chartId), m = pcModel(chartId);
+      if (!m) return;
+      if (_pcPin[k] || _pcArm[k]) { delete _pcPin[k]; delete _pcArm[k]; delete _pcSel[k]; }
+      else {
+        delete _pcRuler[k];
+        if (_pcSel[k]) _pcPin[k] = _pcSel[k]; else _pcArm[k] = true;
+      }
+      const day = _pcPin[k];
+      pcRerender(chartId);
+      // Keep the cursor on the pinned day: nothing jumps, the next slide measures from it.
+      const plot = day && document.querySelector(`#${CSS.escape(chartId)} .pc-plot`);
+      if (plot) pcShowDay(plot, m, m.d.indexOf(day));
+    };
+
+    // pure: entry + stop → the trader's own arithmetic. ok false when the stop isn't under the entry.
+    function pcRulerCalc(e, st, atr) {
+      if (!(e > 0) || !(st > 0) || st >= e) return { ok: false };
+      const risk = e - st;
+      return { ok: true, risk, pct: risk / e * 100, atr: atr > 0 ? risk / atr : null, r: [1, 2, 3].map(k => e + k * risk) };
+    }
+    // pure: the drawn price range with PC_RULER_ROOM beyond either line.
+    function pcRulerScale(lo, hi, ru) {
+      const v = [ru.e, ru.s].filter(x => x > 0), room = (Math.max(hi, ...v) - Math.min(lo, ...v)) * PC_RULER_ROOM;
+      return { lo: Math.max(0.01, Math.min(lo, ...v.map(x => x - room))), hi: Math.max(hi, ...v.map(x => x + room)) };
+    }
+    // pure: stop choices under the entry, nearest first: the last two lows, 21EMA, 50MA.
+    function pcRulerStops(m, e) {
+      const L = m.n - 1, md = d => { const [, mo, da] = String(d || '').split('-'); return da ? `${+mo}/${+da} low` : 'Low'; };
+      return [[md(m.d[L]), m.l[L]], [md(m.d[L - 1]), m.l[L - 1]], ['21EMA', m.ema21[L]], ['50MA', m.sma50[L]]]
+        .filter(([, p]) => p > 0 && p < e).map(([label, p]) => ({ label, p: Math.round(p * 100) / 100 })).sort((a, b) => b.p - a.p);
+    }
+    window.__pcRulerToggle = function (chartId) {
+      const k = pcToolKey(chartId), m = pcModel(chartId);
+      if (!m) return;
+      if (_pcRuler[k]) delete _pcRuler[k];
+      else {
+        delete _pcPin[k]; delete _pcArm[k];
+        // Opens on the trade's own entry and stop when the chart has them, else the last close
+        // and the nearest choice under it.
+        const lv = Object.fromEntries((((_priceChartOpts[chartId] || {}).levels) || []).map(l => [l.label, l.p]));
+        const e = lv.Entry > 0 ? lv.Entry : Math.round(m.c[m.n - 1] * 100) / 100, near = pcRulerStops(m, e)[0];
+        _pcRuler[k] = { e, s: lv.Stop > 0 ? lv.Stop : near ? near.p : Math.round((e - (m.atr[m.n - 1] || e * 0.05)) * 100) / 100 };
+      }
+      pcRerender(chartId);
+    };
+    window.__pcRulerSet = function (chartId, which, v, done) {
+      const ru = _pcRuler[pcToolKey(chartId)], p = parseFloat(v);
+      if (!ru) return;
+      if (p > 0) ru[which] = p;
+      if (done) pcRerender(chartId); else pcRulerPaint(chartId);
+    };
+    // Same y mapping as the candles (3% padding top and bottom).
+    function pcRulerY(p, lo, hi) { return Math.max(0, Math.min(100, 3 + (1 - (p - lo) / ((hi - lo) || 1)) * 94)); }
+    // pure: handle centres in % of the plot, kept PC_RULER_HANDLE_PX apart so both stay grabbable.
+    function pcRulerHandles(ru, lo, hi) {
+      const at = pcGutterLabels([{ k: 'e', y: pcRulerY(ru.e, lo, hi) }, { k: 's', y: pcRulerY(ru.s, lo, hi) }], PC_RULER_HANDLE_PX / PC_PLOT_PX * 100);
+      return Object.fromEntries(at.map(h => [h.k, h.at]));
+    }
+    function pcRulerLayerHtml(ru, lo, hi) {
+      const line = (k, cls) => `<div class="pc-rl-line absolute left-0 right-0 border-t pointer-events-none ${cls}" data-k="${k}"></div>`;
+      const h = pcRulerHandles(ru, lo, hi);
+      const handle = (k, name, cls) => `<div class="pc-rl-h absolute flex flex-col items-center justify-center rounded text-[0.55rem] leading-tight tabular-nums cursor-ns-resize z-20 ${cls}" data-k="${k}" role="slider" tabindex="0" aria-label="${name} price" aria-valuenow="${ru[k]}" style="touch-action:none;right:-${PC_GUTTER_REM}rem;width:${PC_GUTTER_REM}rem;height:${PC_RULER_HANDLE_PX}px;top:calc(${h[k].toFixed(1)}% - ${PC_RULER_HANDLE_PX / 2}px)"><span>${name} ⇕</span><b class="pc-rl-p">${pcRulerPx(ru[k])}</b></div>`;
+      setTimeout(() => document.querySelectorAll('.pc-rl').forEach(el => pcRulerPaintEl(el)), 0);
+      return `<div class="pc-rl absolute inset-0 pointer-events-none" data-lo="${lo}" data-hi="${hi}"><div class="pc-rl-risk absolute left-0 right-0 bg-red-500/10"></div>${line('r1', 'border-dotted border-emerald-400/70')}${line('r2', 'border-dotted border-emerald-400/70')}${line('r3', 'border-dotted border-emerald-400/70')}${line('e', 'border-slate-200')}${line('s', 'border-red-400')}</div>`
+        + handle('e', 'Entry', 'bg-slate-200 text-slate-900') + handle('s', 'Stop', 'bg-red-600 text-white');
+    }
+    function pcRulerPx(p) { return p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2); }
+    function pcRulerSumHtml(ru, atr) {
+      const q = pcRulerCalc(ru.e, ru.s, atr);
+      if (!q.ok) return '<span class="text-slate-400">The stop has to be under the entry.</span>';
+      return `<div>Risk <b class="text-white">$${q.risk.toFixed(2)}</b> a share · <b class="text-white">${q.pct.toFixed(1)}%</b>${q.atr === null ? '' : ` · <b class="text-white">${q.atr.toFixed(1)} ATR</b>`}</div>`
+        + `<div class="text-emerald-300">${q.r.map((p, i) => `+${i + 1}R ${p.toFixed(2)}`).join(' · ')}</div>`;
+    }
+    function pcRulerPanelHtml(chartId, m, ru) {
+      const id = escapeHtml(chartId), sym = (_priceChartOpts[chartId] || {}).symbol || '';
+      const inp = (k, name) => `<label class="flex items-center gap-1.5 text-slate-400">${name}<input type="number" inputmode="decimal" step="0.01" min="0" class="pc-rl-in w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-right text-slate-100 text-sm tabular-nums" data-k="${k}" data-chart="${id}" value="${ru[k].toFixed(2)}" oninput="__pcRulerSet(this.dataset.chart,'${k}',this.value)" onchange="__pcRulerSet(this.dataset.chart,'${k}',this.value,true)"></label>`;
+      const chips = pcRulerStops(m, ru.e).map(c => `<button type="button" class="tap pc-rl-chip px-2 rounded border border-slate-600 bg-slate-800 text-slate-300 text-[0.65rem] tabular-nums" data-chart="${id}" data-p="${c.p}" onclick="event.stopPropagation();__pcRulerSet(this.dataset.chart,'s',this.dataset.p,true)">${c.label} ${c.p.toFixed(2)}</button>`).join('');
+      return `<div class="pc-rl-panel mt-1.5 rounded-lg border border-slate-700 bg-slate-900/60 p-2 text-xs space-y-1.5" data-atr="${m.atr[m.n - 1] || ''}" onclick="event.stopPropagation()">
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5">${inp('e', 'Entry')}${inp('s', 'Stop')}</div>
+            ${chips ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Stop at</span>${chips}</div>` : ''}
+            <div class="pc-rl-sum text-slate-300 tabular-nums">${pcRulerSumHtml(ru, m.atr[m.n - 1])}</div>
+            ${pcTicketRow(sym) ? `<button type="button" class="tap pc-rl-use px-2.5 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/40 text-[0.7rem]" data-chart="${id}" onclick="event.stopPropagation();__pcRulerUse(this.dataset.chart)">Use in trade ticket ›</button>` : ''}
+          </div>`;
+    }
+    // Moves lines, handles, numbers and boxes in place (no re-draw while a finger is down).
+    function pcRulerPaintEl(layer) {
+      const wrap = layer.closest('.price-chart'), ru = wrap && _pcRuler[pcToolKey(wrap.dataset.chart)];
+      if (!ru) return;
+      const lo = +layer.dataset.lo, hi = +layer.dataset.hi, y = p => pcRulerY(p, lo, hi);
+      const panel = wrap.querySelector('.pc-rl-panel'), atr = panel ? parseFloat(panel.dataset.atr) : NaN;
+      const q = pcRulerCalc(ru.e, ru.s, atr), P = { e: ru.e, s: ru.s };
+      if (q.ok) q.r.forEach((p, i) => { P['r' + (i + 1)] = p; });
+      layer.querySelectorAll('.pc-rl-line').forEach(l => {
+        const p = P[l.dataset.k], show = p > 0 && p >= lo && p <= hi;
+        l.classList.toggle('hidden', !show);
+        if (show) l.style.top = `${y(p).toFixed(2)}%`;
+      });
+      const z = layer.querySelector('.pc-rl-risk');
+      z.classList.toggle('hidden', !q.ok);
+      if (q.ok) { z.style.top = `${y(ru.e).toFixed(2)}%`; z.style.height = `${(y(ru.s) - y(ru.e)).toFixed(2)}%`; }
+      const h = pcRulerHandles(ru, lo, hi);
+      wrap.querySelectorAll('.pc-rl-h').forEach(el => {
+        const k = el.dataset.k;
+        el.style.top = `calc(${h[k].toFixed(1)}% - ${PC_RULER_HANDLE_PX / 2}px)`;
+        el.setAttribute('aria-valuenow', ru[k].toFixed(2));
+        el.querySelector('.pc-rl-p').textContent = pcRulerPx(ru[k]);
+      });
+      wrap.querySelectorAll('.pc-rl-in').forEach(el => { if (el !== document.activeElement) el.value = ru[el.dataset.k].toFixed(2); });
+      const sum = wrap.querySelector('.pc-rl-sum');
+      if (sum) sum.innerHTML = pcRulerSumHtml(ru, atr);
+    }
+    function pcRulerPaint(chartId) {
+      const l = document.querySelector(`#${CSS.escape(chartId)} .pc-rl`);
+      if (l) pcRulerPaintEl(l);
+    }
+    let _pcDrag = null;   // the handle being dragged
+    document.addEventListener('pointerdown', ev => {
+      const h = ev.target && ev.target.closest ? ev.target.closest('.pc-rl-h') : null;
+      if (!h || _pcDrag) return;
+      const wrap = h.closest('.price-chart'), layer = wrap.querySelector('.pc-rl'), ru = _pcRuler[pcToolKey(wrap.dataset.chart)];
+      if (!ru) return;
+      ev.preventDefault();
+      if (document.activeElement && document.activeElement.classList.contains('pc-rl-in')) document.activeElement.blur();
+      // Relative drag: the price moves by the finger's distance, so a handle nudged off its line
+      // (two lines close together) never makes the price jump on touch.
+      _pcDrag = { id: ev.pointerId, chart: wrap.dataset.chart, k: h.dataset.k, y0: ev.clientY, p0: ru[h.dataset.k], lo: +layer.dataset.lo, hi: +layer.dataset.hi, px: layer.getBoundingClientRect().height };
+    });
+    document.addEventListener('pointermove', ev => {
+      const d = _pcDrag;
+      if (!d || ev.pointerId !== d.id) return;
+      const ru = _pcRuler[pcToolKey(d.chart)];
+      if (!ru) { _pcDrag = null; return; }
+      const p = d.p0 - (ev.clientY - d.y0) / (d.px * 0.94) * (d.hi - d.lo);
+      ru[d.k] = Math.round(Math.max(d.lo, Math.min(d.hi, p)) * 100) / 100;
+      pcRulerPaint(d.chart);
+    });
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, ev => {
+      if (!_pcDrag || ev.pointerId !== _pcDrag.id) return;
+      const c = _pcDrag.chart;
+      _pcDrag = null;
+      pcRerender(c);   // re-fit the scale so there is room to drag again
+    }));
+    document.addEventListener('keydown', ev => {
+      const h = ev.target && ev.target.closest ? ev.target.closest('.pc-rl-h') : null;
+      if (!h || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+      ev.preventDefault();
+      const c = h.closest('.price-chart').dataset.chart, ru = _pcRuler[pcToolKey(c)];
+      if (ru) __pcRulerSet(c, h.dataset.k, ru[h.dataset.k] + (ev.key === 'ArrowUp' ? 0.01 : -0.01));
+    });
+    // The ticket exists only on the Morning tab's actionable cards, so the button shows only there.
+    function pcTicketRow(sym) {
+      if (!sym || state.tab !== 'morning' || typeof activeSessionRows !== 'function') return null;
+      const r = activeSessionRows().find(x => x.ticker === sym);
+      return r && ['triggered', 'gapped_through', 'reclaim'].includes(r.status) ? r : null;
+    }
+    window.__pcRulerUse = function (chartId) {
+      const sym = (_priceChartOpts[chartId] || {}).symbol, ru = _pcRuler[pcToolKey(chartId)];
+      if (!ru || !pcRulerCalc(ru.e, ru.s, null).ok || !pcTicketRow(sym)) return;
+      const ts = ws4GetTicket(sym);
+      ts.priceOverride = ru.e.toFixed(2); ts.chartStop = ru.s; ts.stopBasis = 'chart'; ts.expanded = true;
+      if (document.getElementById('chart-flip')) __closeChartFlip();
+      renderMorning();
+      const el = document.getElementById(`ws4-price-${sym}`);
+      if (el) el.scrollIntoView({ block: 'center' });
+    };
 
     // pure: legend note for a line fully outside the drawn price range: ' ↑ 146' / ' ↓ 97.20'
     // (its latest value), or '' when any of it is in view.
@@ -11245,7 +11495,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
     // renders: Picks (Focus score order / All's on-screen order), Morning (status order) and
     // your watchlist, Positions, Themes → Leaders, Radar members, Lookup "Largest stocks".
     // ★ Mark (or the M key) keeps a name on a list for the day (CHART_FLIP_MARKS_KEY, cleared
-    // the next ET day); the counter / the end of the deck opens a grid of the deck with the
+    // the next ET day) and moves to the next chart; the counter / the end of the deck opens a grid of the deck with the
     // marked names, "Flip marked", a Finviz grid of them and Copy.
     // CHART_FLIP_PRELOAD — how many of the next names' bars load ahead (worker /bars calls).
     const CHART_FLIP_PRELOAD = 2;
@@ -11362,13 +11612,34 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
       return { ticker: sym, company: pick ? pick.Company : '', sub: sub || '', facts: chartFlipRadarFacts(f), group: pick ? pick.group : null };
     }
 
-    function chartFlipNavHtml(n) {
-      const navBtn = (d, label, dis) => `<button class="flex-1 py-3 rounded-lg text-lg font-semibold ${dis ? 'bg-slate-800/50 text-slate-600' : 'bg-slate-800 text-slate-200 active:bg-slate-700'}" ${dis ? 'disabled' : ''} onclick="__chartFlipStep(${d})" aria-label="${d < 0 ? 'Previous' : 'Next'} chart">${label}</button>`;
-      const last = _flipIdx >= n - 1;
-      return `<div class="flex gap-2 mt-3">${navBtn(-1, '‹ Prev', _flipIdx === 0)}${last
-        ? `<button class="flex-1 py-3 rounded-lg text-lg font-semibold bg-sky-700/60 text-sky-100" onclick="__chartFlipGrid(true)" aria-label="End of list">Done ▦</button>`
-        : navBtn(1, 'Next ›', false)}</div>`;
+    // FLIP-THUMB-BAR (2026-12-22): Prev / Mark / Next stay at the bottom of the screen however far
+    // the chart scrolls. ☆ Mark keeps the name and moves on; Undo sits above the bar (over the
+    // page, so no button moves under the thumb). Un-marking stays on the chart.
+    // FLIP_UNDO_MS — how long "Marked · Undo" stays up.
+    const FLIP_UNDO_MS = 5000;
+    let _flipUndo = null;   // { t, i, deck } of the last mark
+    let _flipUndoTimer = null;
+    function chartFlipNavHtml(n, marked) {
+      const last = _flipIdx >= n - 1, b = 'touch-manipulation py-3 rounded-lg font-semibold';
+      const undo = _flipUndo && _flipUndo.deck === _flipDeck
+        ? `<div class="flip-undo absolute left-0 right-0 bottom-full mb-2 flex justify-center pointer-events-none"><div class="pointer-events-auto flex items-center gap-2 rounded-lg bg-slate-700 border border-slate-600 pl-3 pr-1 text-xs text-slate-100 shadow-lg" role="status">★ ${escapeHtml(_flipUndo.t)} marked<button class="tap px-3 py-2 text-sky-300 font-semibold" onclick="__chartFlipUndo()">Undo</button></div></div>` : '';
+      return `<div class="flip-bar sticky bottom-0 mt-auto -mx-3 px-3 pt-2 bg-slate-950 border-t border-slate-800 z-30" style="padding-bottom:max(0.5rem, env(safe-area-inset-bottom))">${undo}<div class="flex gap-2">
+          <button class="${b} w-1/4 text-base ${_flipIdx === 0 ? 'bg-slate-800/50 text-slate-600' : 'bg-slate-800 text-slate-200 active:bg-slate-700'}" ${_flipIdx === 0 ? 'disabled' : ''} onclick="__chartFlipStep(-1)" aria-label="Previous chart">‹ Prev</button>
+          <button class="flip-mark ${b} flex-1 text-base border ${marked ? 'bg-amber-500/20 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-200 border-slate-600 active:bg-amber-500/20'}" aria-pressed="${marked}" onclick="__chartFlipMark()">${marked ? '★ Marked' : '☆ Mark'}</button>
+          ${last ? `<button class="${b} flex-1 text-base bg-sky-700/60 text-sky-100" onclick="__chartFlipGrid(true)" aria-label="End of list">Done ▦</button>`
+        : `<button class="${b} flex-1 text-base bg-slate-800 text-slate-200 active:bg-slate-700" onclick="__chartFlipStep(1)" aria-label="Next chart">Next ›</button>`}
+        </div></div>`;
     }
+    window.__chartFlipUndo = function () {
+      const u = _flipUndo;
+      if (!u || u.deck !== _flipDeck) return;
+      _flipUndo = null;
+      chartFlipSaveMarks(chartFlipMarks().filter(t => t !== u.t));
+      const deck = _flipDecks[_flipDeck], j = deck.items.findIndex(it => it.ticker === u.t);
+      if (j >= 0) _flipIdx = j;
+      _flipGrid = false;
+      renderChartFlip();
+    };
     function chartFlipTopHtml(deck, n) {
       return `<div class="flex items-center justify-between mb-2 gap-2">
             <button class="chart-flip-count text-xs text-slate-400 text-left min-w-0 truncate" onclick="__chartFlipGrid(${!_flipGrid})" aria-label="${_flipGrid ? 'Back to the chart' : 'All names in this list'}">${escapeHtml(deck.label)} · <span class="tabular-nums text-slate-200">${_flipIdx + 1} / ${n}</span> <span class="text-sky-400">${_flipGrid ? '‹ chart' : '▦'}</span></button>
@@ -11423,13 +11694,12 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
       const marked = chartFlipMarks().includes(t);
       const groupBtn = group ? `<button class="text-slate-300 underline decoration-slate-600" data-g="${escapeHtml(group)}" onclick="__closeChartFlip();__lookupGroup(this.dataset.g,'industries')">${escapeHtml(group)}</button>` : '';
       const subLine = [groupBtn, sub || ''].filter(Boolean).join(' · ');
-      return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">
+      return `<div class="max-w-xl mx-auto px-3 min-h-full flex flex-col" style="padding-top:max(0.75rem, env(safe-area-inset-top))">
           ${chartFlipTopHtml(deck, n)}
           <div class="flex items-baseline justify-between gap-2">
             <div class="min-w-0"><span class="font-mono text-2xl font-bold text-white">${escapeHtml(t)}</span>
               <span class="text-xs text-slate-400 ml-1 truncate">${escapeHtml(company || '')}</span></div>
-            <div class="flex items-center gap-1.5 shrink-0">${badge}
-              <button class="flip-mark text-xs px-2 py-1 rounded border ${marked ? 'bg-amber-500/20 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${marked}" onclick="__chartFlipMark()">${marked ? '★ Marked' : '☆ Mark'}</button></div>
+            <div class="flex items-center gap-1.5 shrink-0">${badge}</div>
           </div>
           ${subLine ? `<div class="text-xs text-slate-400 mt-0.5">${subLine}</div>` : ''}
           ${facts ? `<div class="flip-facts text-xs text-slate-300 mt-1">${facts}</div>` : ''}
@@ -11437,14 +11707,14 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
             ${cardChartHtml(t, 'pc-flip')}
           </div>
           ${posIsSignedIn() ? `<div class="flip-tiers mt-2">${watchTierBarHtml(t, (quickWatchEntry(t) && watchTierOf(quickWatchEntry(t))) || null, { keys: true, label: 'Watch on' })}</div>` : ''}
-          ${chartFlipNavHtml(n)}
           <div class="flex flex-wrap gap-2 mt-3 items-center">
             <button class="text-[0.7rem] px-2 py-1 rounded bg-sky-500/10 text-sky-300 border border-sky-500/30" data-sym="${escapeHtml(t)}" onclick="__closeChartFlip();__lookupSym(this.dataset.sym)">Lookup ›</button>
             <a href="https://finviz.com/quote.ashx?t=${tEnc}" target="_blank" rel="noopener noreferrer" class="text-[0.7rem] px-2 py-1 rounded bg-slate-700 text-slate-300">Finviz ↗</a>
             <a href="https://www.tradingview.com/symbols/${tEnc}/" target="_blank" rel="noopener noreferrer" class="text-[0.7rem] px-2 py-1 rounded bg-slate-700 text-slate-300">TradingView ↗</a>
             ${quickWatchButtonHtml(t, qw)}
           </div>
-          <div id="quickwatch-panel-${escapeHtml(qw)}">${quickWatchPanelHtml(t, qw)}</div>
+          <div id="quickwatch-panel-${escapeHtml(qw)}" class="mb-3">${quickWatchPanelHtml(t, qw)}</div>
+          ${chartFlipNavHtml(n, marked)}
         </div>`;
     }
     function renderChartFlip() {
@@ -11507,8 +11777,14 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
     window.__chartFlipMark = function () {
       const deck = _flipDecks[_flipDeck], it = deck && deck.items[_flipIdx];
       if (!it) return;
+      const adding = !chartFlipMarks().includes(it.ticker);
       chartFlipSaveMarks(chartFlipToggleMark(chartFlipMarks(), it.ticker));
-      renderChartFlip();
+      _flipUndo = adding ? { t: it.ticker, deck: _flipDeck } : null;
+      clearTimeout(_flipUndoTimer);
+      if (adding) {
+        _flipUndoTimer = setTimeout(() => { _flipUndo = null; document.querySelectorAll('.flip-undo').forEach(e => e.remove()); }, FLIP_UNDO_MS);
+        __chartFlipStep(1);   // the last chart's step opens the list, with the marked names on top
+      } else renderChartFlip();
     };
     window.__chartFlipMarked = function () {
       const deck = _flipDecks[_flipDeck];
@@ -11564,23 +11840,39 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
     // leaving the plot with a mouse goes back to the last session.
     function _priceChartScrub(ev) {
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
-      if (!plot) return;
+      if (!plot || ev.target.closest('.pc-rl-h')) return;   // a ruler handle never reads a day
       const id = plot.dataset.chart, bars = _priceCharts[id];
       const m = bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[id] || {}).symbol) : null;
       if (!m) return;
       const box = plot.getBoundingClientRect();
       const gut = parseFloat(getComputedStyle(plot).paddingRight) || 0;
       const i = Math.max(0, Math.min(m.n - 1, Math.floor((ev.clientX - box.left) / Math.max(1, box.width - gut) * m.n)));
-      const wrap = plot.closest('.price-chart');
+      const key = pcToolKey(id);
+      // The day Measure starts from: any touch, or a click (hovering a mouse doesn't choose).
+      if (ev.pointerType !== 'mouse' || ev.type === 'pointerdown' || ev.buttons) {
+        if (_pcSel[key] !== m.d[i]) {
+          _pcSel[key] = m.d[i];
+          const b = document.querySelector(`#${CSS.escape(id)} .pc-tool-measure`);
+          if (b) b.textContent = pcMeasureLabel(id);
+        }
+      }
+      pcShowDay(plot, m, i);
+    }
+    // Draw one day as read: the line above, the cursor, the gutter price, the RS dot, and the
+    // measured band when a start day is pinned.
+    function pcShowDay(plot, m, i) {
+      const id = plot.dataset.chart, wrap = plot.closest('.price-chart');
+      const pin = _pcPin[pcToolKey(id)], pi = pin ? m.d.indexOf(pin) : -1, band = plot.querySelector('.pc-pin-band');
+      if (band && pi >= 0) { const q = pcPinPos(m, pi, i); band.style.left = q.left; band.style.width = q.width; }
       const read = wrap && wrap.querySelector('.pc-read');
       if (read) {
-        read.innerHTML = priceChartReadHtml(m, i);
+        read.innerHTML = pcReadHtml(id, m, i);
         pcReadHold(read, m, i);
       }
       const cur = plot.querySelector('.pc-cursor');
       // PC-CROSS: the day's close in the price gutter, at its height, while scrubbing.
       const cp = plot.querySelector('.pc-cur-price');
-      if (cp && Number.isFinite(m.c[i])) {
+      if (cp && !_pcRuler[pcToolKey(id)] && Number.isFinite(m.c[i])) {
         const k = cp.dataset, yy = (+k.pad + (1 - (m.c[i] - +k.lo) / (+k.span || 1)) * (+k.h - 2 * +k.pad)) / +k.h * 100;
         cp.textContent = m.c[i] >= 100 ? m.c[i].toFixed(0) : m.c[i].toFixed(2);
         cp.style.top = `calc(${Math.max(0, Math.min(100, yy)).toFixed(1)}% - 0.375rem)`;
@@ -11601,7 +11893,15 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
       }
     }
     document.addEventListener('pointerdown', _priceChartScrub);
-    document.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) _priceChartScrub(ev); });
+    document.addEventListener('pointermove', ev => { if (!_pcDrag && (ev.pointerType === 'mouse' || ev.buttons)) _priceChartScrub(ev); });
+    // Measure was armed with no day read yet: the day the finger lifts on becomes the start.
+    document.addEventListener('pointerup', ev => {
+      const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null, id = plot && plot.dataset.chart;
+      const k = id && pcToolKey(id);
+      if (!k || !_pcArm[k] || !_pcSel[k] || ev.target.closest('.pc-rl-h')) return;
+      delete _pcArm[k];
+      __pcMeasure(id);
+    });
     document.addEventListener('pointerout', ev => {
       if (ev.pointerType !== 'mouse') return;
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
@@ -11609,7 +11909,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
       const bars = _priceCharts[plot.dataset.chart];
       const m = bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[plot.dataset.chart] || {}).symbol) : null;
       const wrap = plot.closest('.price-chart');
-      if (m && wrap) wrap.querySelector('.pc-read').innerHTML = priceChartReadHtml(m, m.n - 1);
+      if (m && wrap) pcShowDay(plot, m, m.n - 1);
       const cur = plot.querySelector('.pc-cursor');
       if (cur) cur.classList.add('hidden');
       const cp = plot.querySelector('.pc-cur-price');
@@ -16280,6 +16580,8 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
         today_low: { label: 'Today low', value: ts ? ws4LowForCalc(r, ts) : _pF(r.low) },
         '20ma':    { label: '20MA',      value: dm ? dm.sma20Price : NaN },
         '50ma':    { label: '50MA',      value: dm ? dm.sma50Price : NaN },
+        // CHART-STOP-RULER: the stop set on the chart, once "Use in trade ticket" was tapped.
+        ...(ts && ts.chartStop > 0 ? { chart: { label: 'Chart', value: ts.chartStop } } : {}),
       };
     }
 
@@ -16409,7 +16711,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}
       }
 
       const stops = ws4StopLevels(r, dm, ts);
-      const basisOrder = ['prior_low', 'today_low', '20ma', '50ma'];
+      const basisOrder = ['prior_low', 'today_low', '20ma', '50ma', ...(stops.chart ? ['chart'] : [])];
       const sel = stops[ts.stopBasis] || stops.prior_low;
       const riskShare = (!isNaN(priceForCalc) && !isNaN(sel.value)) ? priceForCalc - sel.value : NaN;
       const pctRisk = (!isNaN(riskShare) && priceForCalc > 0) ? (riskShare / priceForCalc * 100) : NaN;
