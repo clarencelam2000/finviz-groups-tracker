@@ -408,6 +408,16 @@ def test_a_benchmark_lower_low_with_a_higher_low_in_the_stock():
     assert find([50, 48, 47, 46, 50, 47, 45, 49, 52, 53], spy) is None    # the stock made a lower low too
     assert find(stock, [100, 99, 95, 98, 99, 97, 96, 97, 98, 99]) is None # SPY's low was higher
 
+    # the stock's second low can come days before SPY's (MU, December 2026)
+    spy2 = [100, 99, 96, 98, 99, 98, 97, 96.5, 95, 97, 98]
+    s2 = [50, 48, 45, 47, 49, 47, 50, 51, 52, 53, 54]
+    w = find(s2, spy2, 11)
+    assert (w["sa"], w["sb"], w["stock"]) == (2, 5, 4.4)
+    assert find([50, 48, 45, 47, 49, 44, 50, 51, 52, 53, 54], spy2, 11) is None   # that low undercut the first (WDC)
+    assert find([*s2[:8], 48, 47.5, 46], spy2, 11) is None                        # still falling: no low yet (CRWD)
+    assert find([*s2[:10], 44], spy2, 11) is None                                 # undercut since (AAPL)
+    assert find([50, 48, 45, 46, 47, 48, 49, 50, 51, 52, 53], spy2, 11) is None   # a straight run up has no second low (LLY)
+
 
 def test_tall_rs_draws_the_benchmark_and_is_remembered():
     def check(page, _):
