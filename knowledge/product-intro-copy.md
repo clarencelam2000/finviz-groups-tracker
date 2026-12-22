@@ -50,22 +50,24 @@ Added 2026-07-03: Picks/Focus has become the product's flagship surface (group s
 
 ---
 
-## Slide 5 — Your 11 tabs
+## Slide 5 — Your tabs
+
+Movers, Momentum, Strength and vs Mkt share the Legacy tab, last in the row.
 
 | Tab | Description |
 |-----|-------------|
 | Today | Every group ranked by current strength. |
 | Themes | Inside each group: how many of its stocks are bursting, surging on volume or trending, and what share is above its averages. |
-| Movers | Biggest rank climbers and fallers. |
-| Momentum | Broad strength scores and the Rotation view. |
-| Strength | Proven, sustained leaders. |
-| vs Mkt | Which groups are actually beating the S&P 500 — not just their peers. |
 | AI | A plain-English daily rotation briefing. |
 | Lookup | Type any ticker — see if its group is a tailwind or headwind. |
 | Picks | Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first. |
 | Morning | How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET. |
 | Positions | Your logged trades: stop, risk and P&L, updated each evening. Sign-in required. |
 | Lab | Backtest findings on 10 years of daily bars. Research only: past results, not advice. |
+| Movers | Biggest rank climbers and fallers. |
+| Momentum | Broad strength scores and the Rotation view. |
+| Strength | Proven, sustained leaders. |
+| vs Mkt | Which groups are actually beating the S&P 500 — not just their peers. |
 
 Themes added 2026-12-14 (THEME-RADAR-TAB): Radar and Participation moved off Strength into their own tab.
 

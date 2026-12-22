@@ -193,6 +193,7 @@ class TestPWALookbackWindows:
                 wait_app_ready(page)
 
                 # Navigate to Movers tab.
+                page.click("#legacy-tab")
                 movers_tab = page.locator("[data-tab='movers'], button:has-text('Movers')")
                 if movers_tab.count() > 0:
                     movers_tab.first.click()
@@ -277,6 +278,7 @@ class TestPWALookbackWindows:
                           timeout=15000)
                 wait_app_ready(page)
 
+                page.click("#legacy-tab")
                 movers_tab = page.locator("[data-tab='movers'], button:has-text('Movers')")
                 if movers_tab.count() > 0:
                     movers_tab.first.click()
@@ -335,6 +337,7 @@ class TestPWALookbackWindows:
                 wait_app_ready(page)
 
                 # Navigate to Movers tab.
+                page.click("#legacy-tab")
                 movers_tab = page.locator("[data-tab='movers'], button:has-text('Movers')")
                 if movers_tab.count() > 0:
                     movers_tab.first.click()
@@ -775,6 +778,7 @@ class TestPWAHub:
                 # Smart default: from the Movers tab, opening the Guide scopes to movers.
                 page.locator("#hub-close").click()
                 page.wait_for_selector("#hub-overlay.hidden", state="attached")
+                page.click("#legacy-tab")
                 page.locator("[data-tab='movers']").click()
                 page.wait_for_selector("#tab-movers:not(.hidden)", state="attached")
                 page.locator("#hub-btn").click()
@@ -987,6 +991,7 @@ class TestPWAMomentum:
                 page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
                 page.goto(f"http://localhost:{port}/", wait_until="networkidle", timeout=15000)
                 wait_app_ready(page)
+                page.click("#legacy-tab")
                 page.locator("[data-tab='momentum']").click()
                 wait_html(page, "#momentum-list", "Technology")
                 fn(page)
@@ -1146,6 +1151,7 @@ class TestPWACardDeeplink:
     def test_momentum_card_tap_opens_lookup(self):
         """Click a Momentum card; assert Lookup tab becomes active and shows that group."""
         def check(page):
+            page.click("#legacy-tab")
             page.locator("[data-tab='momentum']").click()
             wait_html(page, "#momentum-list", "data-group-name")
             self._click_card_assert_lookup(page, "momentum-list", "Technology")
@@ -1154,6 +1160,7 @@ class TestPWACardDeeplink:
     def test_rotation_card_tap_opens_lookup(self):
         """Switch to Rotation view on Momentum tab; click a card; assert Lookup opens."""
         def check(page):
+            page.click("#legacy-tab")
             page.locator("[data-tab='momentum']").click()
             wait_html(page, "#momentum-list", "data-group-name")
             page.locator(".momentum-view-btn[data-mview='rotation']").click()
@@ -1164,6 +1171,7 @@ class TestPWACardDeeplink:
     def test_strength_card_tap_opens_lookup(self):
         """Click a Sustained Strength card; assert Lookup tab opens."""
         def check(page):
+            page.click("#legacy-tab")
             page.locator("[data-tab='strength']").click()
             wait_html(page, "#strength-list", "data-group-name")
             self._click_card_assert_lookup(page, "strength-list", "Technology")
@@ -1172,6 +1180,7 @@ class TestPWACardDeeplink:
     def test_allgreen_card_tap_opens_lookup(self):
         """Switch to All Green view on Strength tab; click a card; assert Lookup opens."""
         def check(page):
+            page.click("#legacy-tab")
             page.locator("[data-tab='strength']").click()
             wait_html(page, "#strength-list", "data-group-name")
             page.locator(".strength-view-btn[data-view='allgreen']").click()
@@ -1181,6 +1190,7 @@ class TestPWACardDeeplink:
     def test_rscore_card_tap_opens_lookup(self):
         """Click an RS Score card on vs Market tab; assert Lookup tab opens."""
         def check(page):
+            page.click("#legacy-tab")
             page.locator("[data-tab='vsmarket']").click()
             wait_html(page, "#vsmarket-list", "data-group-name")
             self._click_card_assert_lookup(page, "vsmarket-list", "Technology")
@@ -1189,6 +1199,7 @@ class TestPWACardDeeplink:
     def test_rsregime_card_tap_opens_lookup(self):
         """Switch to RS Regime view; click a card; assert Lookup tab opens."""
         def check(page):
+            page.click("#legacy-tab")
             page.locator("[data-tab='vsmarket']").click()
             wait_html(page, "#vsmarket-list", "data-group-name")
             page.locator(".vsmarket-view-btn[data-mview='regime']").click()
@@ -1223,6 +1234,7 @@ class TestPWACardDeeplink:
         (Playwright returns the decoded DOM value, not the raw HTML entity).
         """
         def check(page):
+            page.click("#legacy-tab")
             page.locator("[data-tab='momentum']").click()
             wait_html(page, "#momentum-list", "data-group-name")
             # Switch to Industries so cards with '&' in their names appear.

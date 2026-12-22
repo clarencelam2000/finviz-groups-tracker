@@ -173,6 +173,7 @@ def test_map_view_draws_and_opens_group(static_server):
         page.route("**/sectors/deltas.csv", lambda r: r.fulfill(body=delta, content_type="text/plain"))
         page.goto(static_server(ROOT / "docs").url, wait_until="domcontentloaded")
         wait_app_ready(page)
+        page.click("#legacy-tab")
         page.locator("[data-tab='strength']").click()
         page.locator(".strength-view-btn[data-view='map']").click()
         wait_until(page, lambda: page.locator(".gmap-tile").count() == 3)

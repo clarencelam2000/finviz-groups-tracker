@@ -21,6 +21,7 @@
     }
     html, body { overscroll-behavior: none; }
     .tab-active { border-bottom: 2px solid #38bdf8; color: #38bdf8; }
+    .legacy-btn.tab-active { border-bottom: 0; background: #475569; color: #fff; }
     .spinning { animation: spin 1s linear infinite; }
     @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     details > summary { list-style: none; cursor: pointer; }
@@ -108,8 +109,12 @@
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans">
 
   <!-- Header -->
-  <header id="header" class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur-sm border-b border-slate-700 px-4 pb-2"
-          style="padding-top: calc(env(safe-area-inset-top) + 0.6rem)">
+  <!-- LANDSCAPE-NAV (2026-12-22): header and tab bar stick as ONE block. Before, the tab bar had its
+       own sticky top measured in JS at load; rotating the phone changes the header's height (the
+       notch inset), so the tabs floated mid-page. Together there is nothing to measure. -->
+  <div id="top-bar" class="sticky top-0 z-20">
+  <header id="header" class="bg-slate-900/95 backdrop-blur-sm border-b border-slate-700 pb-2"
+          style="padding-top: calc(env(safe-area-inset-top) + 0.6rem); padding-left: max(1rem, env(safe-area-inset-left)); padding-right: max(1rem, env(safe-area-inset-right))">
     <div class="flex items-center justify-between">
       <div>
         <h1 class="text-lg font-bold text-white leading-tight cursor-pointer" id="title-scroll-top">Finviz Tracker</h1>
@@ -144,10 +149,30 @@
     </div>
   </header>
 
+  <!-- Tab bar -->
+  <!-- TAB-SCROLL (2026-12-14): 10 tabs don't fit a 390px phone at flex-1 (39px each), so labels
+       ran together, "vs Mkt" wrapped and "Positions" was cut off. Tabs now keep their natural
+       width (px-3, nowrap) and the bar scrolls sideways; on a wide screen flex-auto still fills
+       the row. switchTab() scrolls the active tab into view (scrollActiveTabIntoView). -->
+  <nav id="tab-bar" class="flex overflow-x-auto scrollbar-none bg-slate-800 border-b border-slate-700 text-xs font-medium"
+       style="padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right)">
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap tab-active" data-tab="today">Today</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="themes">Themes</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="ai">AI</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lookup">Lookup</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="picks">Picks</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="morning">Morning</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="positions">Positions</button>
+    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lab">Lab</button>
+    <!-- LEGACY-TAB: opens the last Movers / Momentum / Strength / vs Mkt view (#legacy-bar). -->
+    <button id="legacy-tab" class="flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400">Legacy</button>
+  </nav>
+  </div>
+
   <!-- NAV-BUTTONS: Back / Forward pill for the installed app (no browser bar). Shown by
        navRenderButtons() only when installed and there is a screen to go to. Hold Back = history list. -->
-  <div id="nav-pill" class="hidden fixed z-40 left-3 flex items-center rounded-full bg-slate-800/90 backdrop-blur-sm border border-slate-600 shadow-lg select-none"
-       style="bottom: calc(env(safe-area-inset-bottom) + 12px); -webkit-touch-callout: none">
+  <div id="nav-pill" class="hidden fixed z-40 flex items-center rounded-full bg-slate-800/90 backdrop-blur-sm border border-slate-600 shadow-lg select-none"
+       style="left: max(0.75rem, env(safe-area-inset-left)); bottom: calc(env(safe-area-inset-bottom) + 12px); -webkit-touch-callout: none">
     <button id="nav-back" class="w-11 h-10 flex items-center justify-center text-slate-200 active:bg-slate-700 rounded-l-full" aria-label="Back">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
     </button>
@@ -171,28 +196,18 @@
     <span id="pull-label">↓ Pull to refresh</span>
   </div>
 
-  <!-- Tab bar -->
-  <!-- TAB-SCROLL (2026-12-14): 10 tabs don't fit a 390px phone at flex-1 (39px each), so labels
-       ran together, "vs Mkt" wrapped and "Positions" was cut off. Tabs now keep their natural
-       width (px-3, nowrap) and the bar scrolls sideways; on a wide screen flex-auto still fills
-       the row. switchTab() scrolls the active tab into view (scrollActiveTabIntoView). -->
-  <nav id="tab-bar" class="sticky z-20 flex overflow-x-auto scrollbar-none bg-slate-800 border-b border-slate-700 text-xs font-medium"
-       style="top: calc(env(safe-area-inset-top) + 58px)">
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap tab-active" data-tab="today">Today</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="themes">Themes</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="movers">Movers</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="momentum">Momentum</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="strength">Strength</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="vsmarket">vs Mkt</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="ai">AI</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lookup">Lookup</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="picks">Picks</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="morning">Morning</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="positions">Positions</button>
-    <button class="tab-btn flex-auto shrink-0 px-3 py-2.5 whitespace-nowrap text-slate-400" data-tab="lab">Lab</button>
-  </nav>
+  <main style="padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right)">
 
-  <main>
+    <!-- LEGACY-TAB (owner 2026-12-22): the pre-October tabs share one "Legacy" slot after Lab. They
+         keep their own tab ids, sections and links (#movers, …); this row switches between them. -->
+    <div id="legacy-bar" class="hidden px-3 pt-3">
+      <div class="flex bg-slate-800 rounded-lg p-1">
+        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="movers">Movers</button>
+        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="momentum">Momentum</button>
+        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="strength">Strength</button>
+        <button class="tab-btn legacy-btn flex-1 py-2 rounded-md text-sm font-medium whitespace-nowrap text-slate-400" data-tab="vsmarket">vs Mkt</button>
+      </div>
+    </div>
 
     <!-- TAB: Today -->
     <section id="tab-today" class="px-3 pt-3 pb-24">
@@ -692,6 +707,8 @@
     // Hashes: #<tab> · #lookup/<TICKER> · #lookup/<industries|sectors|themes>/<group name>.
     // NAV_TABS must list every data-tab id (tests/test_pwa_nav_history.py checks).
     const NAV_TABS = ['today', 'themes', 'movers', 'momentum', 'strength', 'vsmarket', 'ai', 'lookup', 'picks', 'morning', 'positions', 'lab'];
+    // LEGACY-TAB: tabs shown under the one "Legacy" button (last in the tab bar); order = #legacy-bar.
+    const LEGACY_TABS = ['movers', 'momentum', 'strength', 'vsmarket'];
     const NAV_GROUP_KEYS = ['industries', 'sectors', 'themes'];
     // NAV-HISTORY-VIEWS (2026-12-16): sub-views carried in the hash (#themes/leaders,
     // #picks/focus, #morning/watchlist) so Back steps between them too. First = default.
@@ -773,8 +790,11 @@
       try {
         history[step === 'replace' ? 'replaceState' : 'pushState']({ nav: hash, navI: i }, '', hash);
       } catch (e) { return; }
+      if (_navScrollStop) _navScrollStop();  // before the index moves: it belongs to the old screen
       _navCurrent = hash;
       _navIndex = i;
+      _navScroll.length = Math.min(_navScroll.length, i);  // a push drops the forward entries
+      navNoteScroll();
       _navLog = navLogSet(_navLog, i, hash, step === 'push');
       navSaveLog();
     }
@@ -790,6 +810,48 @@
     const NAV_LONG_PRESS_MS = 450;
     let _navIndex = 0;
     let _navLog = [];
+
+    // NAV-SCROLL (2026-12-22): scroll position per history entry. The browser's own restore is off
+    // ('manual'): it saved the list's position after a tap had already scrolled the page to the top,
+    // then on Back scrolled to 0 while render() scrolled to the saved spot. In Chromium and WebKitGTK
+    // the list came back at the top; on the owner's iPhone the header also vanished.
+    // NAV_SCROLL_WAIT_MS: how long Back / Forward waits for a screen that is still loading to grow
+    // tall enough for its saved position. A touch, wheel, key or new screen ends the wait.
+    const NAV_SCROLL_KEY = 'fvt_nav_scroll';
+    const NAV_SCROLL_WAIT_MS = 4000;
+    let _navScroll = [];
+    let _navScrollStop = null;
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    function navNoteScroll() {
+      if (!_navScrollStop) _navScroll[_navIndex] = Math.max(0, Math.round(window.scrollY));
+    }
+    window.addEventListener('scroll', navNoteScroll, { passive: true });
+    // A reload keeps the log (sessionStorage), so keep the positions with it.
+    window.addEventListener('pagehide', () => {
+      navNoteScroll();
+      try { sessionStorage.setItem(NAV_SCROLL_KEY, JSON.stringify(_navScroll)); } catch (e) {}
+    });
+
+    function navRestoreScroll(y) {
+      if (_navScrollStop) _navScrollStop();
+      if (!Number.isFinite(y)) return;
+      const tall = () => document.documentElement.scrollHeight - window.innerHeight >= y;
+      const go = () => window.scrollTo(0, y);
+      go();
+      if (tall()) { _navScroll[_navIndex] = y; return; }
+      const ends = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
+      const obs = new ResizeObserver(() => { go(); if (tall()) stop(); });
+      const timer = setTimeout(() => stop(), NAV_SCROLL_WAIT_MS);
+      function stop() {
+        obs.disconnect(); clearTimeout(timer);
+        ends.forEach(t => window.removeEventListener(t, stop, true));
+        _navScrollStop = null;
+        _navScroll[_navIndex] = y;  // the wanted spot, not the clamped one; a real scroll overwrites it
+      }
+      _navScrollStop = stop;
+      ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
+      obs.observe(document.body);
+    }
 
     // Pure: write hash at index i. A push drops the forward entries (as the browser does).
     function navLogSet(log, i, hash, truncate) {
@@ -853,6 +915,7 @@
       benchLatest: {},  // TAPE-5: newest benchmark row per ticker (index rows under the tape)
       tapeDay: null,    // TAPE-5: date of the tapped history cell (null = latest), session-only
       tab: 'today',
+      legacyTab: 'movers',  // LEGACY-TAB: the view the Legacy button opens = the last one used (session)
       group: 'sectors',
       lookback: '5d',   // corrected to windows[0] after CSV load if needed
       windows: [],      // populated from deltas.csv header at load time
@@ -1900,21 +1963,21 @@
       },
       {
         id: 'tabs-tour',
-        title: 'Your 11 tabs',
-        body: '',
+        title: 'Your tabs',
+        body: 'Movers, Momentum, Strength and vs Mkt share the Legacy tab, last in the row.',
         items: [
           { label: 'Today',    tab: 'today',    icon: '📊', desc: 'Every group ranked by current strength.' },
           { label: 'Themes',   tab: 'themes',   icon: '📡', desc: 'Inside each group: how many of its stocks are bursting, surging on volume or trending, and what share is above its averages.' },
-          { label: 'Movers',   tab: 'movers',   icon: '↕️', desc: 'Biggest rank climbers and fallers.' },
-          { label: 'Momentum', tab: 'momentum', icon: '⚡', desc: 'Broad strength scores and the Rotation view.' },
-          { label: 'Strength', tab: 'strength', icon: '💪', desc: 'Proven, sustained leaders.' },
-          { label: 'vs Mkt',   tab: 'vsmarket', icon: '⚖️', desc: 'Which groups are actually beating the S&P 500 — not just their peers.' },
           { label: 'AI',       tab: 'ai',       icon: '🤖', desc: 'A plain-English daily rotation briefing.' },
           { label: 'Lookup',   tab: 'lookup',   icon: '🔍', desc: 'Type any ticker — see if its group is a tailwind or headwind.' },
           { label: 'Picks',    tab: 'picks',    icon: '🎯', desc: 'Daily stock picks inside leading groups, scored and ranked so the strongest setups surface first.' },
           { label: 'Morning',  tab: 'morning',  icon: '🌅', desc: "How the open treated yesterday's picks and your watchlist, read at 10:05 and 3:30 ET." },
           { label: 'Positions', tab: 'positions', icon: '📒', desc: 'Your logged trades: stop, risk and P&L, updated each evening. Sign-in required.' },
           { label: 'Lab', tab: 'lab', icon: '🧪', desc: 'Backtest findings on 10 years of daily bars. Research only: past results, not advice.' },
+          { label: 'Movers',   tab: 'movers',   icon: '↕️', desc: 'Biggest rank climbers and fallers.' },
+          { label: 'Momentum', tab: 'momentum', icon: '⚡', desc: 'Broad strength scores and the Rotation view.' },
+          { label: 'Strength', tab: 'strength', icon: '💪', desc: 'Proven, sustained leaders.' },
+          { label: 'vs Mkt',   tab: 'vsmarket', icon: '⚖️', desc: 'Which groups are actually beating the S&P 500 — not just their peers.' },
         ],
       },
       {
@@ -1932,14 +1995,14 @@
       { id: 'all',      label: 'All'      },
       { id: 'today',    label: 'Today'    },
       { id: 'themes',   label: 'Themes'   },
-      { id: 'movers',   label: 'Movers'   },
-      { id: 'momentum', label: 'Momentum' },
-      { id: 'strength',  label: 'Strength' },
-      { id: 'vsmarket', label: 'vs Mkt'  },
       { id: 'ai',       label: 'AI'       },
       { id: 'lookup',   label: 'Lookup'   },
       { id: 'picks',    label: 'Picks'    },
       { id: 'morning',  label: 'Morning'  },
+      { id: 'movers',   label: 'Movers'   },
+      { id: 'momentum', label: 'Momentum' },
+      { id: 'strength',  label: 'Strength' },
+      { id: 'vsmarket', label: 'vs Mkt'  },
     ];
     // Active Guide chip. Reset on each hub open from context (see setHubSection):
     // the metric you deep-linked to, or the tab you opened the hub from.
@@ -22705,7 +22768,7 @@
     const TAB_SCROLL_MARGIN_PX = 24;  // space left beside the active tab after scrolling; display only
     function scrollActiveTabIntoView() {
       const bar = document.getElementById('tab-bar');
-      const btn = bar && bar.querySelector('.tab-btn.tab-active');
+      const btn = bar && bar.querySelector('.tab-active');
       if (!bar || !btn || bar.scrollWidth <= bar.clientWidth) return;
       const bRect = btn.getBoundingClientRect(), barRect = bar.getBoundingClientRect();
       const left = bRect.left - barRect.left + bar.scrollLeft, right = left + bRect.width;
@@ -22910,6 +22973,12 @@
       // comment), so the saved position always matches whatever sub-view is showing.
       state.scrollPos[state.tab] = window.scrollY;
       state.tab = tab;
+      const legacy = LEGACY_TABS.includes(tab);
+      if (legacy) state.legacyTab = tab;
+      document.getElementById('legacy-bar').classList.toggle('hidden', !legacy);
+      const legacyBtn = document.getElementById('legacy-tab');
+      legacyBtn.classList.toggle('tab-active', legacy);
+      legacyBtn.classList.toggle('text-slate-400', !legacy);
       state.restoreScrollOnRender = true;
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
@@ -23000,24 +23069,12 @@
       try { localStorage.setItem(SEEN_NOTES_KEY, JSON.stringify(all)); } catch (e) {}
     }
 
-    function updateTabBarPosition() {
-      const header = document.getElementById('header');
-      const tabBar = document.getElementById('tab-bar');
-      if (!tabBar) return;
-      // header.offsetHeight already includes the safe-area-inset-top from the header's
-      // own internal padding; don't add safe area again. The banner scrolls naturally
-      // with page content — the tab bar should always stick just below the header.
-      const headerHeight = header ? header.offsetHeight : 58;
-      tabBar.style.top = `${headerHeight}px`;
-    }
-
     function clearUnseen() {
       if (RELEASES && RELEASES.current) { setSeenRelease(RELEASES.current); setSeenNotes(); }
       const dot = document.getElementById('hub-dot');
       if (dot) dot.classList.add('hidden');
       const banner = document.getElementById('update-banner');
       if (banner) banner.classList.add('hidden');
-      updateTabBarPosition();
     }
 
     function applyUnseenIndicator() {
@@ -23041,7 +23098,6 @@
         const txt = document.getElementById('update-banner-text');
         if (txt) txt.textContent = rel.title ? `What's new: ${rel.title}` : "What's new";
         if (banner) banner.classList.remove('hidden');
-        updateTabBarPosition();
       }
     }
 
@@ -23941,6 +23997,7 @@
 
     document.querySelectorAll('.tab-btn').forEach(btn =>
       btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('legacy-tab').addEventListener('click', () => switchTab(state.legacyTab));
 
     document.querySelectorAll('.group-toggle-btn').forEach(btn =>
       btn.addEventListener('click', () => switchGroup(btn.dataset.group)));
@@ -24370,7 +24427,6 @@
     loadPickFilters();
     initUIFromState();
     loadAndRender();
-    updateTabBarPosition();
     loadReleases();
     _wireIntroControls();
     // Show first-run carousel once; fvt_intro_seen_v1 persists across reloads.
@@ -24454,13 +24510,21 @@
         const t = (st0 && Number.isInteger(st0.navI) ? st0.navI : _navIndex - 1) + 1;
         try { history.pushState({ nav: back, navI: t }, '', back); } catch (e) {}
         _navIndex = t;
+        _navScroll.length = Math.min(_navScroll.length, t);
+        navNoteScroll();
         _navLog = navLogSet(_navLog, t, back, true);
         navSaveLog();
         return;
       }
       const st = history.state;
+      if (_navScrollStop) _navScrollStop(); else navNoteScroll();  // the screen being left
       if (st && Number.isInteger(st.navI)) _navIndex = st.navI;
-      navRoute(location.hash);
+      const y = _navScroll[_navIndex];
+      if (navRoute(location.hash)) {
+        // A tab still loading its data renders later and scrolls to scrollPos then.
+        if (Number.isFinite(y)) state.scrollPos[state.tab] = y;
+        navRestoreScroll(y);
+      }
       _navLog = navLogSet(_navLog, _navIndex, location.hash || '#today', false);
       navSaveLog();
     });
@@ -24494,7 +24558,7 @@
 
     function navTabNames() {
       const out = {};
-      document.querySelectorAll('#tab-bar .tab-btn').forEach(el => { out[el.dataset.tab] = el.textContent.trim(); });
+      document.querySelectorAll('.tab-btn').forEach(el => { out[el.dataset.tab] = el.textContent.trim(); });
       return out;
     }
 
@@ -24508,8 +24572,9 @@
       const names = navTabNames();
       const m = document.createElement('div');
       m.id = 'nav-menu';
-      m.className = 'fixed z-50 left-3 max-h-[60vh] overflow-y-auto w-60 rounded-xl bg-slate-800 border border-slate-600 shadow-xl text-sm py-1';
+      m.className = 'fixed z-50 max-h-[60vh] overflow-y-auto w-60 rounded-xl bg-slate-800 border border-slate-600 shadow-xl text-sm py-1';
       m.style.bottom = 'calc(env(safe-area-inset-bottom) + 64px)';
+      m.style.left = 'max(0.75rem, env(safe-area-inset-left))';
       const rows = [];
       for (let k = _navLog.length - 1; k >= 0; k--) {
         if (_navLog[k] == null) continue;
@@ -24562,6 +24627,7 @@
       try { saved = JSON.parse(sessionStorage.getItem(NAV_LOG_KEY) || 'null'); } catch (e) {}
       if (st && Number.isInteger(st.navI) && Array.isArray(saved) && st.navI < saved.length) {
         _navIndex = st.navI; _navLog = saved;  // a reload: keep the log
+        try { _navScroll = JSON.parse(sessionStorage.getItem(NAV_SCROLL_KEY) || '[]') || []; } catch (e) {}
       } else if (st && Number.isInteger(st.navI)) {
         // Relaunch that kept history but lost sessionStorage: keep the real index, older slots unknown.
         _navIndex = st.navI; _navLog = navLogSet([], st.navI, _navCurrent, false);
@@ -24570,7 +24636,9 @@
         try { history.replaceState({ nav: _navCurrent, navI: 0 }, '', location.hash || location.pathname + location.search); } catch (e) {}
       }
     }
+    const navBootY = _navScroll[_navIndex];
     if (location.hash) navRoute(location.hash);
+    if (navBootY) { state.scrollPos[state.tab] = navBootY; navRestoreScroll(navBootY); }  // reload
     _navLog = navLogSet(_navLog, _navIndex, _navCurrent, false);
     navSaveLog();
 
