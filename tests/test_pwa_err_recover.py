@@ -23,6 +23,7 @@ def test_refresh_after_failed_load_does_not_throw():
             page.add_init_script("localStorage.setItem('fvt_intro_seen_v3','true');")
             page.goto(server.url, wait_until="domcontentloaded")
             page.wait_for_timeout(1500)
+            page.click("#legacy-tab")
             page.click('.tab-btn[data-tab="movers"]')
             page.wait_for_timeout(1000)
             page.evaluate("window.__refresh && window.__refresh()")

@@ -73,6 +73,7 @@ def _open(p, server, width=390, industries=None):
 
 
 def _map(page):
+    page.click("#legacy-tab")
     page.click('.tab-btn[data-tab="vsmarket"]')
     page.click('#tab-vsmarket .group-toggle-btn[data-group="sectors"]')
     page.click('.vsmarket-view-btn[data-mview="map"]')
@@ -173,6 +174,7 @@ def test_industries_map_rings_groups_with_picks_and_links_to_them():
     try:
         with sync_playwright() as p:
             browser, page = _open(p, server, industries=(picked, "No Such Group A", "No Such Group B"))
+            page.click("#legacy-tab")
             page.click('.tab-btn[data-tab="vsmarket"]')
             page.click('#tab-vsmarket .group-toggle-btn[data-group="industries"]')
             page.click('.vsmarket-view-btn[data-mview="map"]')

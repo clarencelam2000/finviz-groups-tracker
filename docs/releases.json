@@ -1,6 +1,30 @@
 {
-  "current": "2026.12.22.11",
+  "current": "2026.12.22.12",
   "releases": [
+    {
+      "version": "2026.12.22.12",
+      "date": "2026-12-22",
+      "title": "Getting around: Legacy tab, Back, What's New",
+      "tag": "feature",
+      "why": "Fewer tabs in the row, Back that keeps your place in a list, and updates that show you the thing.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-whatsnew-after.webp",
+          "before": "whatsnew/2026-12-22-whatsnew-before.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "This page before and after: drag the handle"
+        }
+      ],
+      "notes": [
+        "App: Movers, Momentum, Strength and vs Mkt now share one Legacy tab, last in the row; same screens, same links",
+        "Fixes: Back and Forward return to where you were in the list, on every tab, instead of the top",
+        "Fixes: with the phone sideways, the tabs stay under the title; scrolling up in the Guide or What's New no longer refreshes the app",
+        "What's New: Catch me up plays what changed since your last visit as full-screen slides; tap or swipe through",
+        "What's New: filter by topic on top; Charts has its own tag, and a bullet can carry several tags: tap one to go there",
+        "What's New: pictures (load on tap), before / after sliders, tools to try in place; +1 NEW marks an added bullet; December sorted by topic"
+      ]
+    },
     {
       "version": "2026.12.22.11",
       "date": "2026-12-22",
@@ -53,30 +77,6 @@
         "Charts: ★ marks the day you put a name on your watchlist, with the % since then on top; switch it off in ☰ Lines",
         "Lookup: Show chart is gone; the chart itself now switches between Quick chart and TradingView, like the rest of the app",
         "Charts: 1D also has VWAP, the first 30 minutes and vs SPY; it is taller, without RSI and MACD; the RS strip loses the dot at its right end"
-      ]
-    },
-    {
-      "version": "2026.12.22.2",
-      "date": "2026-12-22",
-      "title": "What's New: pictures, demos and Catch me up",
-      "tag": "feature",
-      "why": "Updates now show you the thing instead of only describing it, and each change sits with its own topic.",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-22-whatsnew-after.webp",
-          "before": "whatsnew/2026-12-22-whatsnew-before.webp",
-          "w": 780,
-          "h": 1688,
-          "cap": "This page before and after: drag the handle"
-        }
-      ],
-      "notes": [
-        "What's New: Catch me up plays what changed since your last visit as full-screen slides; tap or swipe through",
-        "What's New: a topic filter on top, so one tap on Charts or Picks lists every change to it",
-        "What's New: some updates have pictures (loaded only when you tap), before / after sliders, or the real tool to try in place",
-        "What's New: Charts has its own tag, and one bullet can carry several tags; tap one to go there",
-        "What's New: an update that grew says +1 NEW and marks the added bullet; December is re-sorted by topic",
-        "Fixes: scrolling up inside the Guide or What's New no longer pulls to refresh the app behind it"
       ]
     },
     {

@@ -91,6 +91,8 @@ const fs = require('fs');
 
   for (const t of await p.$$eval('.tab-btn', bs => bs.map(x => x.dataset.tab))) {
     let before = errs.length;
+    // LEGACY-TAB: Movers / Momentum / Strength / vs Mkt buttons show only once Legacy is open.
+    if (await p.$(`.legacy-btn[data-tab="${t}"]`)) await p.click('#legacy-tab');
     await p.click(`.tab-btn[data-tab="${t}"]`);
     await p.waitForTimeout(TAB_SETTLE_MS);
     await inspect(t, before, `#tab-${t}`);

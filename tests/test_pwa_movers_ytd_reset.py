@@ -49,6 +49,7 @@ def _movers_placeholder(month_delta: bool):
             page.route("**/data/ai/**", lambda r: r.fulfill(status=404))
             page.goto(f"http://127.0.0.1:{server.port}/")
             wait_app_ready(page)
+            page.click("#legacy-tab")
             page.click('.tab-btn[data-tab="movers"]')
             page.wait_for_function(
                 "!document.getElementById('movers-placeholder').classList.contains('hidden')",

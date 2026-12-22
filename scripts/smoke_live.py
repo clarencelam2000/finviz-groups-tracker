@@ -122,6 +122,9 @@ def check_browser() -> list[str]:
             if page.locator(sel).count() == 0:
                 errors.append(f"app: tab '{tab}' is missing")
                 continue
+            # LEGACY-TAB: the old tabs' buttons are hidden until the Legacy tab is open.
+            if page.locator(f".legacy-btn{sel}").count():
+                page.locator("#legacy-tab").click()
             page.locator(sel).first.click()
             page.wait_for_timeout(1500)
         page.locator("[data-tab='picks']").first.click()
