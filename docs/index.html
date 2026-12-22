@@ -3083,7 +3083,7 @@
     const QQQ_OB_TESTED = {
       list: 'radar Top 30 RS', exit: '50 SMA exit', span: '2017–26',
       pdh: { r: -0.57, listR: 0.09, n: 1112, win: 9, listWin: 17, avgWin: 4.4, listAvgWin: 5.6,
-             big: 1.2, listBig: 2.6, years: '6 of 6', h1: -0.79, h2: -0.42, runs: 24 },
+             big: 1.2, listBig: 2.6, years: '6 of 6', edgeH1: -0.79, edgeH2: -0.42, runs: 24 },  // edgeH* = R minus the list's, per half
       uar: { r: -0.19, listR: 0.23, win: 8, listWin: 15, big: 2.5, listBig: 3.4 },
       restedTrades: 2,
       // Breakouts (prior-day-high break) edge vs the list, by QQQ RSI level (calm 120, drop 8%,
@@ -3153,7 +3153,7 @@
             <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${escapeHtml(QQQ_OB_TITLE)}</span><span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">on ${o.on_sessions} session${o.on_sessions === 1 ? '' : 's'}</span></div>
             <div class="flex gap-1.5 mt-1.5">${fact('QQQ RSI(14)', Number(o.rsi14).toFixed(1))}${fact('Below its high', below)}${fact('Since an 8% drop', since)}</div>
             <div class="text-[0.65rem] text-slate-400 mt-1.5">Tested ${T.span}, ${escapeHtml(T.list)}, ${T.exit}</div>
-            <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5"><b>Prior-day-high breaks: ${_obR(p.r)} a trade</b> vs ${_obR(p.listR)} for the list (${p.n.toLocaleString('en-US')} trades). Under the list in ${p.years} years it was on, and in both halves (2017–21, 2022–26). Wins ${p.win}% vs ${p.listWin}%, average win +${p.avgWin}R vs +${p.listAvgWin}R, 10R+ ${p.big}% vs ${p.listBig}% of trades.</div>
+            <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5"><b>Prior-day-high breaks: ${_obR(p.r)} a trade</b> vs ${_obR(p.listR)} for the list (${p.n.toLocaleString('en-US')} trades). Under the list in ${p.years} years it was on, and in both halves (2017–21, 2022–26; the second is one stretch, mid-2024). Wins ${p.win}% vs ${p.listWin}%, average win +${p.avgWin}R vs +${p.listAvgWin}R, 10R+ ${p.big}% vs ${p.listBig}% of trades.</div>
             <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Undercut-and-rally: ${_obR(u.r)} vs ${_obR(u.listR)}, inside the noise line. Wins ${u.win}% vs ${u.listWin}%, 10R+ ${u.big}% vs ${u.listBig}%. Rested leg: not tested enough (${T.restedTrades} trades).</div>
             <button class="billboard-ob tap text-[0.65rem] text-sky-400 mt-1.5">See the curve and how it was tested ›</button>
           </div>
@@ -3176,10 +3176,10 @@
       return `<div class="qqq-ob-popup space-y-2 text-slate-300">
           <div class="text-[0.75rem] leading-snug">On when QQQ's RSI(14) is over 70 at the close and QQQ hasn't closed 8% under its 52-week closing high in the last 120 sessions. Our settings, from the study.</div>
           ${state}
-          <div class="text-xs font-semibold text-slate-200 pt-1">Prior-day-high breaks: R a trade under the list's ${_obR(T.pdh.listR)}, by QQQ RSI</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Prior-day-high breaks: how far under the list's ${_obR(T.pdh.listR)} a trade, by QQQ RSI</div>
           <div class="space-y-1">${bars}</div>
           <div class="text-[0.6rem] text-slate-500">Amber: cleared the shuffled-noise line.${nowLevel != null ? ` Bold: where QQQ's RSI sits now (${now.toFixed(1)}).` : ''} ${escapeHtml(T.list)}, ${T.exit}, calm 120 sessions, ${T.span}.</div>
-          <div class="text-xs font-semibold text-slate-200 pt-1">Same setting (RSI 70), how far under each list</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Same setting (RSI 70), how far under each list's own R</div>
           <div class="text-[0.7rem]">${T.topN.map(([n, e]) => `Top ${n} ${_obR(e)}`).join(' · ')}</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">Not shown by this test</div>
           <div class="text-[0.7rem] leading-snug">Undercut-and-rally is worse too, but inside the noise line. At RSI 70 and 120 calm sessions, 2022–26 has one stretch (May–Jul 2024); looser settings add late 2025. The rested leg barely meets it (${T.restedTrades} trades). It was on in ${T.pdh.runs} separate stretches since 2017 and none in 2022, 2023, 2025 or 2026 as of the study (Dec 2026).</div>
