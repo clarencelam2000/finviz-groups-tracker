@@ -466,6 +466,11 @@ async function handleBars(url, request) {
       if (hit) return hit;
     } catch (_) { /* cache is best-effort */ }
   }
+  // 5-minute bars back off with /ext after a Yahoo 429 (same marker): both are asked every few minutes.
+  const coolKey = new Request(`${url.origin}/ext-cooldown`);
+  if (cache && fiveMin) {
+    try { if (await cache.match(coolKey)) return jsonResponse({ error: 'rate_limited' }); } catch (_) { /* best-effort */ }
+  }
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
@@ -480,6 +485,9 @@ async function handleBars(url, request) {
   if (resp.status === 404) return jsonResponse({ error: 'ticker_not_found' });
   if (!resp.ok) {
     log({ symbol, level: 'error', message: `bars upstream ${resp.status}` });
+    if (cache && fiveMin && resp.status === 429) {
+      try { await cache.put(coolKey, new Response('1', { headers: { 'Cache-Control': `public, max-age=${EXT_COOLDOWN_SECONDS}` } })); } catch (_) { /* best-effort */ }
+    }
     return jsonResponse({ error: resp.status === 429 ? 'rate_limited' : 'upstream_unavailable' });
   }
   const answer = async (body, seconds) => {
@@ -536,6 +544,8 @@ const EXT_TRANSIENT = new Set(['rate_limited', 'upstream_unavailable', 'upstream
 
 // PURE. The pre / regular / after-hours windows (epoch seconds) of the session the bars are from.
 // Shared by /ext and the 5-minute bars. `res` = Yahoo's chart result with a timestamp array.
+// HALF_DAY_SECONDS — length of an early-close session (09:30–13:00 ET).
+const HALF_DAY_SECONDS = 3.5 * 3600;
 function extWindows(res, nowSec) {
   const m = res.meta, tp = m.currentTradingPeriod;
   const lastTs = res.timestamp.length ? res.timestamp[res.timestamp.length - 1] : null;
@@ -554,6 +564,10 @@ function extWindows(res, nowSec) {
       pre = { start: E - 12 * 3600, end: E - 6.5 * 3600 };
       reg = { start: E - 6.5 * 3600, end: E };
       post = { start: E, end: E + 4 * 3600 };
+    } else if (Math.abs(E - (reg.start + HALF_DAY_SECONDS)) <= 300) {
+      // A half day (closed 13:00 ET): the shifted windows are a full day's, so after-hours trades
+      // would read as the regular session.
+      reg.end = post.start = reg.start + HALF_DAY_SECONDS;
     }
   }
   return { pre, reg, post };

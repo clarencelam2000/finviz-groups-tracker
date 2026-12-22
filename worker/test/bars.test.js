@@ -177,6 +177,14 @@ describe('5-minute bars (CHART-TODAY-5M)', () => {
     expect(r.bars.d).toEqual(['2026-12-21 15:55']);
     expect([r.bars.c[0], r.bars.h[0], r.session]).toEqual([112, 112, 'post']);
   });
+  it('overnight after a half day keeps after-hours trades out of the session', () => {
+    const j = mk([[T(12, 55), 110, 111, 109, 110, 900], [T(13), 112, 112, 112, 112, 0], [T(13, 5), 113, 114, 113, 114, 0], [T(15, 55), 90, 90, 90, 90, 0]], { regularMarketPrice: 112, regularMarketTime: T(13) });
+    const p = j.chart.result[0].meta.currentTradingPeriod;            // Yahoo already reports the next day
+    for (const k of Object.keys(p)) { p[k].start += 86400; p[k].end += 86400; }
+    const r = dayBars(j, T(25));
+    expect(r.bars.d).toEqual(['2026-12-21 12:55']);
+    expect(r.bars.c).toEqual([112]);
+  });
   it('says no_bars before the first trade, and tf=5 asks for 5-minute bars, reused for a minute', async () => {
     expect(dayBars(mk([]), T(5))).toBeNull();
     const f = vi.fn(async () => new Response(JSON.stringify(mk(rows)), { status: 200 }));
