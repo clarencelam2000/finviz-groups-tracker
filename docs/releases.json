@@ -1,13 +1,13 @@
 {
-  "current": "2026.12.22.5",
+  "current": "2026.12.22.6",
   "releases": [
     {
-      "version": "2026.12.22.5",
+      "version": "2026.12.22.6",
       "date": "2026-12-22",
-      "title": "Charts: weekly candles, full screen and tools",
+      "title": "Charts: today in 5 minutes, weekly, full screen, tools",
       "tag": "feature",
       "tab": "lookup",
-      "why": "See the long trend in weeks, or give a chart the whole screen, with the same measuring and entry and stop tools.",
+      "why": "Read the open, the day or the long trend on the same chart, full screen if you like, with the same measuring and entry and stop tools.",
       "demo": "chart-tools",
       "go": "#lookup/NVDA",
       "shots": [
@@ -31,10 +31,10 @@
         }
       ],
       "notes": [
+        "Charts: 1D draws today in 5-minute candles: pre-market, VWAP, the first 30 minutes, prior day's high and low, vs SPY; updates by itself",
         "Charts: W turns every chart to weekly candles, with 10 and 40-week averages and 1, 2 or 5 years back; tap it again for daily",
         "Charts: ⛶ opens any chart full screen with the same tools, wider with the phone sideways; ⓘ in the flipper now shows the Guide",
-        "Charts: slide to read any day; Measure from, then slide: % move, ATRs, sessions, vs SPY, RSI and MACD; ‹ › step one day at a time",
-        "Charts: Measure names a divergence between two swing lows or highs, flags a swing too new to confirm, and draws a line on each panel",
+        "Charts: Measure from any day, then slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD; names a divergence and flags a swing too new to confirm",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
         "Charts: 1M range, RSI, MACD, 9EMA switches, ATRs from 50MA, yellow dot at 7+; flipper buttons at the bottom, Mark moves on, with Undo"
       ]

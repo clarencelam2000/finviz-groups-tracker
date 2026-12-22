@@ -1001,9 +1001,9 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
 - **CHART-QOL** (ideas offered to the owner 2026-12-22, build what they pick; supersedes the 12-21 list, whose tap readout mostly exists already):
   - ✅ Done 2026-12-22 (#651) **CHART-STOP-RULER**: hold on the chart to drop entry + stop lines, drag them; shows risk in $, %, ATR and the +1R/2R/3R prices; button fills the trade ticket.
   - ✅ Done 2026-12-22 (#651) **CHART-MEASURE**: drag shows the move between two days (%, ATR, sessions, vs SPY), like the Lookup rank chart already does.
-  - 🟡 In review 2026-12-22 **CHART-WEEKLY** (owner ask): W pill = weekly candles, 10 / 40-week averages, 1Y / 2Y / 5Y; worker `/bars?tf=w` (5y from Yahoo, nothing stored).
-  - 🟡 In review 2026-12-22 **CHART-FULLSCREEN** (owner idea): ⛶ under any chart, same tools; also ⓘ in the flipper opened the Guide behind it (fixed).
-  - **CHART-TODAY-5M**: 1D range: today's 5m candles with opening range, prior-day high/low, pre-market shading (worker already asks Yahoo for this in fetchExtOne; bars not returned yet).
+  - ✅ Done 2026-12-22 (#654) **CHART-WEEKLY** (owner ask): W pill = weekly candles, 10 / 40-week averages, 1Y / 2Y / 5Y; worker `/bars?tf=w` (5y from Yahoo, nothing stored).
+  - ✅ Done 2026-12-22 (#654) **CHART-FULLSCREEN** (owner idea): ⛶ under any chart, same tools; also ⓘ in the flipper opened the Guide behind it (fixed).
+  - 🟡 In review 2026-12-22 **CHART-TODAY-5M**: 1D pill = latest session in 5-minute candles: pre-market shading, VWAP, first 30 minutes, prior-day high / low, vs SPY; worker `/bars?tf=5`.
   - ✅ Done 2026-12-22 (#651) **FLIP-THUMB-BAR**: flipper: Prev / Mark / Next pinned to the bottom, and Mark moves to the next chart (today __chartFlipMark stays put); undo toast.
   - **CHART-TAP-LEVEL**: tap a drawn line (RMVP, gap edge, MA) → save as the watch level, no typing.
   - **CHART-LOOKS**: one-tap looks: Clean / Mine / Everything; legend folds to one row.
