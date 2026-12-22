@@ -14,7 +14,7 @@ import pytest
 from playwright.sync_api import sync_playwright  # noqa: F401  (CI finds browser tests by this line)
 
 from tests.test_pwa_card_chart import HTML
-from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search
+from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search, _set_clock
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
@@ -378,7 +378,7 @@ def test_the_earnings_mark_shows_without_opening_picks_and_switches_off():
 
     def check(page, _):
         loc = lambda sel: page.locator("#pc-setup " + sel)
-        page.clock.install(time=dt.datetime.combine(day + dt.timedelta(days=9), dt.time(18)))
+        _set_clock(page, dt.datetime.combine(day + dt.timedelta(days=9), dt.time(18)))
         page.route("**/picks_latest.csv", lambda r: r.fulfill(
             body=f"date,list_category,ticker,Ticker,Earnings\n2026-07-01,leaders,AVGO,AVGO,{day:%b %d}/b\n", content_type="text/plain"))
         page.reload(wait_until="domcontentloaded")

@@ -9,6 +9,7 @@ Playwright tests for the Lookup additions of 2026-12-14:
 Reuses the stubbing harness of tests/test_pwa_lookup_signal.py.
 """
 
+import datetime as dt
 import json
 from pathlib import Path
 
@@ -85,6 +86,13 @@ def _run(fn, lookup_body, bars_ok=True):
     finally:
         server.terminate()
         server.wait()
+
+
+def _set_clock(page, when):
+    """The page's clock starts at `when` (UTC) from its next load. CI's Playwright 1.44 has no page.clock."""
+    ms = int(when.replace(tzinfo=dt.timezone.utc).timestamp() * 1000)
+    page.add_init_script(f"""(() => {{ const R = Date, off = {ms} - R.now();
+      window.Date = class extends R {{ constructor(...a) {{ if (a.length) super(...a); else super(R.now() + off); }} static now() {{ return R.now() + off; }} }}; }})()""")
 
 
 def _lookup_any(url):
