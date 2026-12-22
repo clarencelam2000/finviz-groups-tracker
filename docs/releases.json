@@ -1,6 +1,44 @@
 {
-  "current": "2026.12.22.13",
+  "current": "2026.12.22.14",
   "releases": [
+    {
+      "version": "2026.12.22.14",
+      "date": "2026-12-22",
+      "title": "Charts: Replay, 1D, 5D, weekly, full screen, tools",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "Read the open, the week or the long trend on the same chart, full screen if you like, with the same measuring and entry and stop tools.",
+      "demo": "chart-tools",
+      "go": "#lookup/NVDA",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-weekly-full.webp",
+          "w": 680,
+          "h": 1158,
+          "cap": "NVDA in weekly candles, full screen"
+        },
+        {
+          "src": "whatsnew/2026-12-22-divergence.webp",
+          "w": 680,
+          "h": 1216,
+          "cap": "NVDA: a lower closing low, higher RSI and MACD"
+        },
+        {
+          "src": "whatsnew/2026-12-22-chart-tools.webp",
+          "w": 680,
+          "h": 1040,
+          "cap": "Entry and stop on a chart, with the +1R to +3R lines"
+        }
+      ],
+      "notes": [
+        "Charts: ↺ Replay in full screen hides the future: step day by day, set entry & stop, and see the practice trade in R; 🎲 = random day",
+        "Charts: 1D draws today in 5-minute candles, 5D the last five sessions in 15-minute; both with your daily averages, MA tags, gaps, RMVP",
+        "Charts: W = weekly (10, 40-week averages, 1 to 5 years), ⛶ = full screen; flipper: buttons at the bottom, Mark moves on, Undo, ⓘ = Guide",
+        "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
+        "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
+        "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
+      ]
+    },
     {
       "version": "2026.12.22.13",
       "date": "2026-12-22",
@@ -39,44 +77,6 @@
         "What's New: Catch me up plays what changed since your last visit as full-screen slides; tap or swipe through",
         "What's New: filter by topic on top; Charts has its own tag, and a bullet can carry several tags: tap one to go there",
         "What's New: pictures (load on tap), before / after sliders, tools to try in place; +1 NEW marks an added bullet; December sorted by topic"
-      ]
-    },
-    {
-      "version": "2026.12.22.11",
-      "date": "2026-12-22",
-      "title": "Charts: 1D, 5D, weekly, full screen, tools",
-      "tag": "feature",
-      "tab": "lookup",
-      "why": "Read the open, the week or the long trend on the same chart, full screen if you like, with the same measuring and entry and stop tools.",
-      "demo": "chart-tools",
-      "go": "#lookup/NVDA",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-22-weekly-full.webp",
-          "w": 680,
-          "h": 1158,
-          "cap": "NVDA in weekly candles, full screen"
-        },
-        {
-          "src": "whatsnew/2026-12-22-divergence.webp",
-          "w": 680,
-          "h": 1216,
-          "cap": "NVDA: a lower closing low, higher RSI and MACD"
-        },
-        {
-          "src": "whatsnew/2026-12-22-chart-tools.webp",
-          "w": 680,
-          "h": 1040,
-          "cap": "Entry and stop on a chart, with the +1R to +3R lines"
-        }
-      ],
-      "notes": [
-        "Charts: 1D draws today in 5-minute candles, 5D the last five sessions in 15-minute; both with your daily averages, MA tags, gaps, RMVP",
-        "Charts: W turns every chart to weekly candles, with 10 and 40-week averages and 1, 2 or 5 years back; tap it again for daily",
-        "Charts: ⛶ = full screen, same tools, wider sideways; flipper: buttons at the bottom, Mark moves on with Undo, ⓘ shows the Guide",
-        "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
-        "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
-        "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
       ]
     },
     {
