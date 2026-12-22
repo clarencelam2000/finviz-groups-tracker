@@ -589,27 +589,27 @@ events 857549 {('nh', 'bear'): 104106, ('nh', 'bull'): 79975, ('piv3', 'bear'): 
     rsi   rs_nh10  strong: div +0.166R/   519 ctl +0.056R/  2422 pen +0.109 | weak: div +0.061R/ 17869 ctl +0.042R/ 57020 pen +0.019 | DiD +0.090 (-0.067..+0.214)
     rsi   rs80     strong: div +0.087R/  1634 ctl +0.039R/  9036 pen +0.049 | weak: div +0.062R/ 16754 ctl +0.044R/ 50406 pen +0.018 | DiD +0.030 (-0.042..+0.091)
     rsi   rs_hh    strong: div +0.047R/ 12027 ctl +0.035R/ 51680 pen +0.012 | weak: div +0.096R/  6361 ctl +0.092R/  7762 pen +0.005 | DiD +0.007 (-0.077..+0.108)
-    macd  rs_s50   strong: div +0.052R/  3786 ctl +0.055R/ 17200 pen -0.003 | weak: div +0.062R/ 12660 ctl +0.041R/ 44184 pen +0.022 | DiD -0.025 (-0.076..+0.027)
-    macd  rs_e21   strong: div +0.035R/  6541 ctl +0.047R/ 22064 pen -0.012 | weak: div +0.076R/  9905 ctl +0.043R/ 39320 pen +0.033 | DiD -0.045 (-0.089..-0.001)
-    macd  rs_up20  strong: div +0.050R/  6196 ctl +0.052R/ 14120 pen -0.002 | weak: div +0.066R/ 10250 ctl +0.042R/ 47264 pen +0.024 | DiD -0.026 (-0.074..+0.021)
-    macd  rs_up10  strong: div +0.056R/  6937 ctl +0.053R/ 23710 pen +0.003 | weak: div +0.063R/  9509 ctl +0.039R/ 37674 pen +0.024 | DiD -0.020 (-0.069..+0.028)
-    macd  rs_nh10  strong: div +0.018R/   380 ctl +0.084R/  2561 pen -0.066 | weak: div +0.061R/ 16066 ctl +0.043R/ 58823 pen +0.018 | DiD -0.084 (-0.209..+0.023)
-    macd  rs80     strong: div +0.098R/  1069 ctl +0.040R/  9601 pen +0.057 | weak: div +0.057R/ 15377 ctl +0.045R/ 51783 pen +0.012 | DiD +0.045 (-0.038..+0.125)
-    macd  rs_hh    strong: div +0.041R/ 11711 ctl +0.037R/ 51996 pen +0.004 | weak: div +0.108R/  4735 ctl +0.087R/  9388 pen +0.021 | DiD -0.018 (-0.101..+0.075)
-    hist  rs_s50   strong: div +0.033R/  5591 ctl +0.062R/ 15395 pen -0.029 | weak: div +0.051R/ 21763 ctl +0.042R/ 35081 pen +0.009 | DiD -0.038 (-0.086..+0.010)
-    hist  rs_e21   strong: div +0.043R/ 10300 ctl +0.045R/ 18305 pen -0.003 | weak: div +0.051R/ 17054 ctl +0.049R/ 32171 pen +0.001 | DiD -0.004 (-0.048..+0.043)
-    hist  rs_up20  strong: div +0.034R/  7786 ctl +0.062R/ 12530 pen -0.027 | weak: div +0.053R/ 19568 ctl +0.044R/ 37946 pen +0.009 | DiD -0.037 (-0.091..+0.012)
-    hist  rs_up10  strong: div +0.053R/ 12695 ctl +0.054R/ 17952 pen -0.001 | weak: div +0.043R/ 14659 ctl +0.045R/ 32524 pen -0.002 | DiD +0.000 (-0.047..+0.041)
-    hist  rs_nh10  strong: div +0.049R/   757 ctl +0.085R/  2184 pen -0.036 | weak: div +0.048R/ 26597 ctl +0.046R/ 48292 pen +0.001 | DiD -0.038 (-0.186..+0.079)
-    hist  rs80     strong: div +0.044R/  3278 ctl +0.047R/  7392 pen -0.003 | weak: div +0.048R/ 24076 ctl +0.048R/ 43084 pen -0.000 | DiD -0.003 (-0.060..+0.055)
-    hist  rs_hh    strong: div +0.037R/ 21150 ctl +0.038R/ 42557 pen -0.001 | weak: div +0.083R/  6204 ctl +0.102R/  7919 pen -0.019 | DiD +0.018 (-0.074..+0.137)
-    stoch rs_s50   strong: div +0.028R/  6252 ctl +0.066R/ 14734 pen -0.038 | weak: div +0.085R/ 20592 ctl +0.023R/ 36252 pen +0.062 | DiD -0.100 (-0.144..-0.058)
-    stoch rs_e21   strong: div +0.031R/ 10000 ctl +0.052R/ 18605 pen -0.021 | weak: div +0.096R/ 16844 ctl +0.026R/ 32381 pen +0.070 | DiD -0.091 (-0.145..-0.039)
-    stoch rs_up20  strong: div +0.023R/  7587 ctl +0.068R/ 12729 pen -0.045 | weak: div +0.091R/ 19257 ctl +0.025R/ 38257 pen +0.066 | DiD -0.111 (-0.165..-0.063)
-    stoch rs_up10  strong: div +0.046R/ 11607 ctl +0.058R/ 19040 pen -0.012 | weak: div +0.091R/ 15237 ctl +0.022R/ 31946 pen +0.069 | DiD -0.081 (-0.137..-0.030)
-    stoch rs_nh10  strong: div +0.072R/   823 ctl +0.077R/  2118 pen -0.005 | weak: div +0.071R/ 26021 ctl +0.034R/ 48868 pen +0.038 | DiD -0.043 (-0.140..+0.052)
-    stoch rs80     strong: div +0.051R/  3074 ctl +0.044R/  7596 pen +0.008 | weak: div +0.074R/ 23770 ctl +0.034R/ 43390 pen +0.040 | DiD -0.033 (-0.086..+0.021)
-    stoch rs_hh    strong: div +0.068R/ 19599 ctl +0.024R/ 44108 pen +0.044 | weak: div +0.080R/  7245 ctl +0.108R/  6878 pen -0.028 | DiD +0.072 (-0.004..+0.174)
+    macd  rs_s50   strong: div +0.052R/  3786 ctl +0.055R/ 17200 pen -0.003 | weak: div +0.062R/ 12660 ctl +0.041R/ 44058 pen +0.021 | DiD -0.024 (-0.075..+0.027)
+    macd  rs_e21   strong: div +0.035R/  6541 ctl +0.047R/ 22023 pen -0.012 | weak: div +0.076R/  9905 ctl +0.044R/ 39235 pen +0.033 | DiD -0.045 (-0.089..-0.001)
+    macd  rs_up20  strong: div +0.050R/  6196 ctl +0.052R/ 14090 pen -0.002 | weak: div +0.066R/ 10250 ctl +0.043R/ 47168 pen +0.023 | DiD -0.026 (-0.074..+0.021)
+    macd  rs_up10  strong: div +0.056R/  6937 ctl +0.053R/ 23663 pen +0.003 | weak: div +0.063R/  9509 ctl +0.040R/ 37595 pen +0.023 | DiD -0.020 (-0.068..+0.029)
+    macd  rs_nh10  strong: div +0.018R/   380 ctl +0.084R/  2561 pen -0.066 | weak: div +0.061R/ 16066 ctl +0.043R/ 58697 pen +0.018 | DiD -0.084 (-0.209..+0.023)
+    macd  rs80     strong: div +0.098R/  1069 ctl +0.040R/  9601 pen +0.057 | weak: div +0.057R/ 15377 ctl +0.046R/ 51657 pen +0.012 | DiD +0.046 (-0.038..+0.126)
+    macd  rs_hh    strong: div +0.041R/ 11711 ctl +0.037R/ 51886 pen +0.003 | weak: div +0.108R/  4735 ctl +0.087R/  9372 pen +0.021 | DiD -0.017 (-0.101..+0.076)
+    hist  rs_s50   strong: div +0.033R/  5591 ctl +0.062R/ 15393 pen -0.029 | weak: div +0.051R/ 21763 ctl +0.042R/ 34896 pen +0.009 | DiD -0.038 (-0.086..+0.011)
+    hist  rs_e21   strong: div +0.043R/ 10300 ctl +0.046R/ 18244 pen -0.003 | weak: div +0.051R/ 17054 ctl +0.050R/ 32045 pen +0.001 | DiD -0.004 (-0.049..+0.042)
+    hist  rs_up20  strong: div +0.034R/  7786 ctl +0.062R/ 12486 pen -0.028 | weak: div +0.053R/ 19568 ctl +0.044R/ 37803 pen +0.009 | DiD -0.037 (-0.092..+0.012)
+    hist  rs_up10  strong: div +0.053R/ 12695 ctl +0.055R/ 17886 pen -0.002 | weak: div +0.043R/ 14659 ctl +0.045R/ 32403 pen -0.002 | DiD +0.000 (-0.047..+0.041)
+    hist  rs_nh10  strong: div +0.049R/   757 ctl +0.085R/  2184 pen -0.036 | weak: div +0.048R/ 26597 ctl +0.047R/ 48105 pen +0.001 | DiD -0.037 (-0.186..+0.079)
+    hist  rs80     strong: div +0.044R/  3278 ctl +0.047R/  7392 pen -0.003 | weak: div +0.048R/ 24076 ctl +0.049R/ 42897 pen -0.001 | DiD -0.003 (-0.059..+0.056)
+    hist  rs_hh    strong: div +0.037R/ 21150 ctl +0.038R/ 42391 pen -0.001 | weak: div +0.083R/  6204 ctl +0.103R/  7898 pen -0.020 | DiD +0.019 (-0.073..+0.138)
+    stoch rs_s50   strong: div +0.028R/  6252 ctl +0.066R/ 14734 pen -0.038 | weak: div +0.085R/ 20592 ctl +0.023R/ 36201 pen +0.062 | DiD -0.099 (-0.144..-0.057)
+    stoch rs_e21   strong: div +0.031R/ 10000 ctl +0.052R/ 18586 pen -0.021 | weak: div +0.096R/ 16844 ctl +0.026R/ 32349 pen +0.070 | DiD -0.091 (-0.145..-0.039)
+    stoch rs_up20  strong: div +0.023R/  7587 ctl +0.068R/ 12717 pen -0.045 | weak: div +0.091R/ 19257 ctl +0.025R/ 38218 pen +0.066 | DiD -0.111 (-0.165..-0.063)
+    stoch rs_up10  strong: div +0.046R/ 11607 ctl +0.058R/ 19020 pen -0.012 | weak: div +0.091R/ 15237 ctl +0.022R/ 31915 pen +0.069 | DiD -0.081 (-0.137..-0.030)
+    stoch rs_nh10  strong: div +0.072R/   823 ctl +0.077R/  2118 pen -0.005 | weak: div +0.071R/ 26021 ctl +0.034R/ 48817 pen +0.038 | DiD -0.043 (-0.140..+0.052)
+    stoch rs80     strong: div +0.051R/  3074 ctl +0.044R/  7596 pen +0.008 | weak: div +0.074R/ 23770 ctl +0.034R/ 43339 pen +0.040 | DiD -0.032 (-0.085..+0.021)
+    stoch rs_hh    strong: div +0.068R/ 19599 ctl +0.024R/ 44064 pen +0.044 | weak: div +0.080R/  7245 ctl +0.109R/  6871 pen -0.029 | DiD +0.073 (-0.003..+0.176)
     obv   rs_s50   strong: div +0.022R/  7169 ctl +0.071R/ 13817 pen -0.049 | weak: div +0.035R/ 12897 ctl +0.048R/ 43947 pen -0.013 | DiD -0.036 (-0.069..-0.003)
     obv   rs_e21   strong: div +0.019R/  8906 ctl +0.056R/ 19699 pen -0.037 | weak: div +0.040R/ 11160 ctl +0.053R/ 38065 pen -0.013 | DiD -0.024 (-0.060..+0.007)
     obv   rs_up20  strong: div +0.029R/  7093 ctl +0.063R/ 13223 pen -0.033 | weak: div +0.031R/ 12973 ctl +0.051R/ 44541 pen -0.020 | DiD -0.014 (-0.048..+0.021)
@@ -897,53 +897,101 @@ events 857549 {('nh', 'bear'): 104106, ('nh', 'bull'): 79975, ('piv3', 'bear'): 
 
 === F2. Robustness of the headline trade results (robustness_cuts.suite: rule = 'div', base = all) ===
 Top 20 RS U&R (ledger co bear piv5 any K10 div n  2004 rule +0.12 base +0.48 edge -0.36 | halves -0.56/-0.22 odd/even -0.23/-0.47 | worst year-out -0.43 (2021) | years 4/9 | 6m blocks 8/18 | boot P 0.02 [-0.66 -0.07] | rand halves +0.00 | drop top 1/3/5 -0.41/-0.47/-0.52
+      edge with each year left out: 2018:-0.42 2019:-0.37 2020:-0.14 2021:-0.43 2022:-0.42 2023:-0.29 2024:-0.37 2025:-0.42 2026:-0.40  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear piv5 any K10 no div n  4328 rule +0.65 base +0.48 edge +0.17 | halves +0.26/+0.10 odd/even +0.10/+0.22 | worst year-out +0.07 (2020) | years 5/9 | 6m blocks 10/18 | boot P 0.98 [+0.03 +0.31] | rand halves +0.96 | drop top 1/3/5 +0.13/+0.12/+0.07
+      edge with each year left out: 2018:+0.19 2019:+0.17 2020:+0.07 2021:+0.20 2022:+0.19 2023:+0.14 2024:+0.17 2025:+0.20 2026:+0.18  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear piv5 macd K10 div n   961 rule -0.07 base +0.48 edge -0.55 | halves -0.25/-0.78 odd/even -0.66/-0.46 | worst year-out -0.67 (2021) | years 3/9 | 6m blocks 6/18 | boot P 0.02 [-1.01 -0.09] | rand halves +0.00 | drop top 1/3/5 -0.65/-0.76/-0.88
+      edge with each year left out: 2018:-0.59 2019:-0.65 2020:-0.43 2021:-0.67 2022:-0.67 2023:-0.51 2024:-0.51 2025:-0.32 2026:-0.61  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear piv5 macd K10 no div n  5371 rule +0.58 base +0.48 edge +0.10 | halves +0.04/+0.14 odd/even +0.13/+0.08 | worst year-out +0.06 (2025) | years 6/9 | 6m blocks 12/18 | boot P 0.98 [+0.02 +0.18] | rand halves +0.95 | drop top 1/3/5 +0.08/+0.05/+0.04
+      edge with each year left out: 2018:+0.10 2019:+0.11 2020:+0.08 2021:+0.12 2022:+0.12 2023:+0.09 2024:+0.09 2025:+0.06 2026:+0.11  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear piv5 rsi K10 div n  1112 rule +0.23 base +0.48 edge -0.26 | halves -0.49/-0.09 odd/even -0.14/-0.36 | worst year-out -0.37 (2025) | years 7/9 | 6m blocks 8/18 | boot P 0.16 [-0.66 +0.17] | rand halves +0.00 | drop top 1/3/5 -0.28/-0.41/-0.49
+      edge with each year left out: 2018:-0.29 2019:-0.31 2020:+0.02 2021:-0.33 2022:-0.30 2023:-0.07 2024:-0.32 2025:-0.37 2026:-0.33  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear piv5 rsi K10 no div n  5220 rule +0.54 base +0.48 edge +0.05 | halves +0.10/+0.02 odd/even +0.03/+0.07 | worst year-out -0.00 (2020) | years 2/9 | 6m blocks 10/18 | boot P 0.84 [-0.04 +0.14] | rand halves +0.68 | drop top 1/3/5 +0.03/+0.02/-0.00
+      edge with each year left out: 2018:+0.06 2019:+0.07 2020:-0.00 2021:+0.07 2022:+0.06 2023:+0.01 2024:+0.07 2025:+0.08 2026:+0.07  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear nh any K20 div n  4872 rule +0.47 base +0.48 edge -0.02 | halves -0.16/+0.09 odd/even +0.01/-0.04 | worst year-out -0.05 (2024) | years 5/9 | 6m blocks 8/18 | boot P 0.43 [-0.17 +0.11] | rand halves +0.00 | drop top 1/3/5 -0.02/+0.00/-0.01
+      edge with each year left out: 2018:-0.02 2019:-0.01 2020:+0.04 2021:-0.01 2022:-0.02 2023:-0.02 2024:-0.05 2025:-0.04 2026:-0.03  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear nh any K20 no div n  1460 rule +0.54 base +0.48 edge +0.06 | halves +0.54/-0.31 odd/even -0.03/+0.14 | worst year-out -0.14 (2020) | years 4/9 | 6m blocks 10/18 | boot P 0.57 [-0.37 +0.57] | rand halves +0.14 | drop top 1/3/5 -0.08/-0.24/-0.33
+      edge with each year left out: 2018:+0.06 2019:+0.03 2020:-0.14 2021:+0.05 2022:+0.07 2023:+0.08 2024:+0.17 2025:+0.12 2026:+0.08  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear nh rsl K20 div n  1411 rule +0.85 base +0.48 edge +0.36 | halves +0.08/+0.63 odd/even +0.17/+0.56 | worst year-out +0.11 (2024) | years 4/9 | 6m blocks 11/18 | boot P 0.86 [-0.15 +0.96] | rand halves +0.71 | drop top 1/3/5 +0.18/-0.07/-0.24
+      edge with each year left out: 2018:+0.36 2019:+0.43 2020:+0.42 2021:+0.39 2022:+0.37 2023:+0.46 2024:+0.11 2025:+0.31 2026:+0.41  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear nh rsl K20 no div n  4921 rule +0.38 base +0.48 edge -0.10 | halves -0.03/-0.14 odd/even -0.06/-0.13 | worst year-out -0.13 (2023) | years 5/9 | 6m blocks 7/18 | boot P 0.14 [-0.27 +0.04] | rand halves +0.00 | drop top 1/3/5 -0.14/-0.19/-0.22
+      edge with each year left out: 2018:-0.11 2019:-0.11 2020:-0.12 2021:-0.11 2022:-0.11 2023:-0.13 2024:-0.03 2025:-0.09 2026:-0.12  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear piv5 rsl K10 div n   298 rule -0.05 base +0.48 edge -0.54 | halves +0.13/-1.17 odd/even -0.47/-0.60 | worst year-out -0.81 (2021) | years 3/9 | 6m blocks 5/15 | boot P 0.12 [-1.22 +0.23] | rand halves +0.00 | drop top 1/3/5 -0.74/-1.12/-1.25
+      edge with each year left out: 2018:-0.59 2019:-0.80 2020:-0.34 2021:-0.81 2022:-0.43 2023:-0.25 2024:-0.64 2025:-0.34 2026:-0.63  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS U&R (ledger co bear piv5 rsl K10 no div n  6034 rule +0.51 base +0.48 edge +0.03 | halves -0.01/+0.05 odd/even +0.02/+0.03 | worst year-out +0.01 (2023) | years 6/9 | 6m blocks 13/18 | boot P 0.89 [-0.01 +0.06] | rand halves +0.77 | drop top 1/3/5 +0.02/+0.01/+0.01
+      edge with each year left out: 2018:+0.03 2019:+0.04 2020:+0.02 2021:+0.04 2022:+0.02 2023:+0.01 2024:+0.03 2025:+0.02 2026:+0.03  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 any K10 div n  3094 rule +0.18 base +0.38 edge -0.20 | halves -0.55/+0.07 odd/even -0.02/-0.33 | worst year-out -0.26 (2022) | years 5/9 | 6m blocks 10/18 | boot P 0.08 [-0.43 +0.04] | rand halves +0.00 | drop top 1/3/5 -0.23/-0.31/-0.35
+      edge with each year left out: 2018:-0.22 2019:-0.20 2020:+0.02 2021:-0.23 2022:-0.26 2023:-0.23 2024:-0.24 2025:-0.22 2026:-0.22  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 any K10 no div n  6607 rule +0.47 base +0.38 edge +0.09 | halves +0.26/-0.03 odd/even +0.01/+0.16 | worst year-out -0.01 (2020) | years 4/9 | 6m blocks 8/18 | boot P 0.92 [-0.02 +0.21] | rand halves +0.81 | drop top 1/3/5 +0.07/+0.02/+0.01
+      edge with each year left out: 2018:+0.10 2019:+0.09 2020:-0.01 2021:+0.11 2022:+0.12 2023:+0.11 2024:+0.11 2025:+0.10 2026:+0.10  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 macd K10 div n  1534 rule +0.07 base +0.38 edge -0.31 | halves -0.40/-0.24 odd/even -0.25/-0.37 | worst year-out -0.44 (2023) | years 4/9 | 6m blocks 7/18 | boot P 0.09 [-0.68 +0.06] | rand halves +0.00 | drop top 1/3/5 -0.38/-0.48/-0.56
+      edge with each year left out: 2018:-0.31 2019:-0.32 2020:-0.18 2021:-0.36 2022:-0.40 2023:-0.44 2024:-0.25 2025:-0.14 2026:-0.36  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 macd K10 no div n  8167 rule +0.44 base +0.38 edge +0.06 | halves +0.08/+0.04 odd/even +0.05/+0.06 | worst year-out +0.03 (2025) | years 5/9 | 6m blocks 11/18 | boot P 0.91 [-0.01 +0.13] | rand halves +0.82 | drop top 1/3/5 +0.04/+0.03/+0.01
+      edge with each year left out: 2018:+0.06 2019:+0.06 2020:+0.04 2021:+0.07 2022:+0.08 2023:+0.08 2024:+0.05 2025:+0.03 2026:+0.07  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 rsi K10 div n  1734 rule +0.17 base +0.38 edge -0.21 | halves -0.62/+0.07 odd/even -0.19/-0.22 | worst year-out -0.31 (2024) | years 5/9 | 6m blocks 8/18 | boot P 0.16 [-0.54 +0.13] | rand halves +0.00 | drop top 1/3/5 -0.30/-0.37/-0.45
+      edge with each year left out: 2018:-0.21 2019:-0.21 2020:+0.01 2021:-0.25 2022:-0.29 2023:-0.10 2024:-0.31 2025:-0.29 2026:-0.25  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 rsi K10 no div n  7967 rule +0.42 base +0.38 edge +0.05 | halves +0.13/-0.02 odd/even +0.04/+0.05 | worst year-out -0.00 (2020) | years 4/9 | 6m blocks 10/18 | boot P 0.84 [-0.03 +0.12] | rand halves +0.71 | drop top 1/3/5 +0.03/+0.02/-0.00
+      edge with each year left out: 2018:+0.05 2019:+0.05 2020:-0.00 2021:+0.05 2022:+0.06 2023:+0.02 2024:+0.07 2025:+0.06 2026:+0.05  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear nh any K20 div n  7470 rule +0.38 base +0.38 edge +0.01 | halves -0.10/+0.08 odd/even +0.01/+0.00 | worst year-out -0.02 (2023) | years 5/9 | 6m blocks 10/18 | boot P 0.56 [-0.10 +0.09] | rand halves +0.07 | drop top 1/3/5 +0.01/-0.01/-0.04
+      edge with each year left out: 2018:+0.01 2019:+0.01 2020:+0.03 2021:+0.02 2022:+0.00 2023:-0.02 2024:-0.01 2025:+0.01 2026:+0.00  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear nh any K20 no div n  2231 rule +0.36 base +0.38 edge -0.02 | halves +0.34/-0.28 odd/even -0.03/-0.01 | worst year-out -0.12 (2020) | years 4/9 | 6m blocks 8/18 | boot P 0.44 [-0.32 +0.34] | rand halves +0.00 | drop top 1/3/5 -0.11/-0.22/-0.27
+      edge with each year left out: 2018:-0.02 2019:-0.05 2020:-0.12 2021:-0.06 2022:-0.00 2023:+0.07 2024:+0.05 2025:-0.03 2026:-0.00  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear nh rsl K20 div n  2216 rule +0.62 base +0.38 edge +0.24 | halves +0.02/+0.48 odd/even +0.14/+0.34 | worst year-out +0.06 (2024) | years 4/9 | 6m blocks 11/18 | boot P 0.83 [-0.15 +0.68] | rand halves +0.65 | drop top 1/3/5 +0.13/-0.03/-0.15
+      edge with each year left out: 2018:+0.25 2019:+0.29 2020:+0.29 2021:+0.28 2022:+0.25 2023:+0.28 2024:+0.06 2025:+0.21 2026:+0.28  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear nh rsl K20 no div n  7485 rule +0.31 base +0.38 edge -0.07 | halves -0.01/-0.11 odd/even -0.05/-0.09 | worst year-out -0.09 (2026) | years 5/9 | 6m blocks 7/18 | boot P 0.17 [-0.20 +0.04] | rand halves +0.00 | drop top 1/3/5 -0.10/-0.13/-0.14
+      edge with each year left out: 2018:-0.08 2019:-0.08 2020:-0.08 2021:-0.08 2022:-0.08 2023:-0.08 2024:-0.02 2025:-0.07 2026:-0.09  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 rsl K10 div n   449 rule -0.07 base +0.38 edge -0.45 | halves -0.14/-0.74 odd/even -0.28/-0.60 | worst year-out -0.63 (2021) | years 2/9 | 6m blocks 5/17 | boot P 0.09 [-0.96 +0.13] | rand halves +0.00 | drop top 1/3/5 -0.59/-0.83/-0.99
+      edge with each year left out: 2018:-0.46 2019:-0.57 2020:-0.32 2021:-0.63 2022:-0.40 2023:-0.34 2024:-0.46 2025:-0.36 2026:-0.51  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 30 RS U&R (ledger co bear piv5 rsl K10 no div n  9252 rule +0.40 base +0.38 edge +0.02 | halves +0.01/+0.03 odd/even +0.01/+0.03 | worst year-out +0.02 (2020) | years 7/9 | 6m blocks 13/18 | boot P 0.91 [-0.01 +0.05] | rand halves +0.84 | drop top 1/3/5 +0.02/+0.01/+0.01
+      edge with each year left out: 2018:+0.02 2019:+0.03 2020:+0.02 2021:+0.03 2022:+0.02 2023:+0.02 2024:+0.02 2025:+0.02 2026:+0.03  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 any K10 div n  1918 rule -0.06 base +0.11 edge -0.17 | halves -0.20/-0.16 odd/even -0.34/-0.06 | worst year-out -0.22 (2021) | years 3/9 | 6m blocks 6/18 | boot P 0.10 [-0.39 +0.04] | rand halves +0.00 | drop top 1/3/5 -0.22/-0.28/-0.31
+      edge with each year left out: 2018:-0.19 2019:-0.08 2020:-0.18 2021:-0.22 2022:-0.17 2023:-0.17 2024:-0.21 2025:-0.14 2026:-0.19  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 any K10 no div n  3923 rule +0.20 base +0.11 edge +0.08 | halves +0.10/+0.07 odd/even +0.15/+0.03 | worst year-out +0.04 (2019) | years 6/9 | 6m blocks 12/18 | boot P 0.90 [-0.02 +0.19] | rand halves +0.79 | drop top 1/3/5 +0.05/+0.02/+0.01
+      edge with each year left out: 2018:+0.09 2019:+0.04 2020:+0.09 2021:+0.11 2022:+0.08 2023:+0.09 2024:+0.10 2025:+0.07 2026:+0.09  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 macd K10 div n   946 rule +0.05 base +0.11 edge -0.06 | halves +0.19/-0.32 odd/even -0.48/+0.29 | worst year-out -0.21 (2020) | years 4/9 | 6m blocks 8/18 | boot P 0.38 [-0.47 +0.39] | rand halves +0.00 | drop top 1/3/5 -0.18/-0.31/-0.38
+      edge with each year left out: 2018:-0.09 2019:+0.03 2020:-0.21 2021:-0.11 2022:-0.07 2023:+0.00 2024:-0.04 2025:+0.04 2026:-0.10  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 macd K10 no div n  4895 rule +0.12 base +0.11 edge +0.01 | halves -0.04/+0.06 odd/even +0.09/-0.05 | worst year-out -0.01 (2025) | years 5/9 | 6m blocks 10/18 | boot P 0.62 [-0.07 +0.09] | rand halves +0.09 | drop top 1/3/5 +0.00/-0.01/-0.02
+      edge with each year left out: 2018:+0.02 2019:-0.01 2020:+0.04 2021:+0.02 2022:+0.01 2023:-0.00 2024:+0.01 2025:-0.01 2026:+0.02  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 rsi K10 div n  1035 rule -0.08 base +0.11 edge -0.20 | halves -0.42/-0.01 odd/even -0.19/-0.20 | worst year-out -0.29 (2021) | years 3/9 | 6m blocks 7/18 | boot P 0.09 [-0.44 +0.04] | rand halves +0.00 | drop top 1/3/5 -0.26/-0.34/-0.40
+      edge with each year left out: 2018:-0.21 2019:-0.12 2020:-0.05 2021:-0.29 2022:-0.21 2023:-0.19 2024:-0.24 2025:-0.19 2026:-0.26  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 rsi K10 no div n  4806 rule +0.16 base +0.11 edge +0.04 | halves +0.09/+0.00 odd/even +0.04/+0.04 | worst year-out +0.01 (2020) | years 6/9 | 6m blocks 11/18 | boot P 0.91 [-0.01 +0.10] | rand halves +0.83 | drop top 1/3/5 +0.03/+0.02/+0.00
+      edge with each year left out: 2018:+0.05 2019:+0.02 2020:+0.01 2021:+0.06 2022:+0.05 2023:+0.04 2024:+0.05 2025:+0.04 2026:+0.06  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear nh any K20 div n  4376 rule +0.09 base +0.11 edge -0.02 | halves -0.18/+0.10 odd/even -0.08/+0.02 | worst year-out -0.05 (2025) | years 5/9 | 6m blocks 12/18 | boot P 0.37 [-0.14 +0.08] | rand halves +0.00 | drop top 1/3/5 -0.00/-0.02/-0.04
+      edge with each year left out: 2018:-0.03 2019:+0.05 2020:-0.02 2021:-0.02 2022:-0.04 2023:-0.04 2024:-0.03 2025:-0.05 2026:-0.04  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear nh any K20 no div n  1465 rule +0.19 base +0.11 edge +0.07 | halves +0.54/-0.29 odd/even +0.23/-0.06 | worst year-out -0.14 (2019) | years 4/9 | 6m blocks 6/18 | boot P 0.63 [-0.23 +0.41] | rand halves +0.24 | drop top 1/3/5 +0.01/-0.12/-0.16
+      edge with each year left out: 2018:+0.09 2019:-0.14 2020:+0.05 2021:+0.06 2022:+0.11 2023:+0.13 2024:+0.08 2025:+0.16 2026:+0.12  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear nh rsl K20 div n  1265 rule +0.10 base +0.11 edge -0.02 | halves -0.39/+0.33 odd/even +0.18/-0.22 | worst year-out -0.12 (2023) | years 4/9 | 6m blocks 9/18 | boot P 0.45 [-0.32 +0.30] | rand halves +0.00 | drop top 1/3/5 -0.10/-0.19/-0.29
+      edge with each year left out: 2018:-0.01 2019:+0.11 2020:+0.12 2021:-0.07 2022:-0.02 2023:-0.12 2024:-0.02 2025:-0.08 2026:-0.04  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear nh rsl K20 no div n  4576 rule +0.12 base +0.11 edge +0.00 | halves +0.15/-0.07 odd/even -0.06/+0.05 | worst year-out -0.03 (2020) | years 5/9 | 6m blocks 9/18 | boot P 0.55 [-0.08 +0.09] | rand halves +0.07 | drop top 1/3/5 -0.02/-0.03/-0.05
+      edge with each year left out: 2018:+0.00 2019:-0.03 2020:-0.03 2021:+0.02 2022:+0.01 2023:+0.03 2024:+0.01 2025:+0.02 2026:+0.01  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 rsl K10 div n   250 rule -0.28 base +0.11 edge -0.40 | halves -0.11/-0.73 odd/even -0.25/-0.52 | worst year-out -0.65 (2021) | years 2/9 | 6m blocks 3/16 | boot P 0.10 [-0.88 +0.13] | rand halves +0.00 | drop top 1/3/5 -0.60/-0.79/-0.90
+      edge with each year left out: 2018:-0.41 2019:-0.39 2020:-0.30 2021:-0.65 2022:-0.34 2023:-0.29 2024:-0.43 2025:-0.32 2026:-0.41  (for a rule that lowers R, the least negative of these is the cautious read)
 Top 20 RS prior-day-high bear piv5 rsl K10 no div n  5591 rule +0.13 base +0.11 edge +0.02 | halves +0.01/+0.03 odd/even +0.01/+0.02 | worst year-out +0.01 (2023) | years 7/9 | 6m blocks 14/18 | boot P 0.90 [-0.01 +0.04] | rand halves +0.78 | drop top 1/3/5 +0.01/+0.01/+0.01
+      edge with each year left out: 2018:+0.02 2019:+0.02 2020:+0.01 2021:+0.03 2022:+0.01 2023:+0.01 2024:+0.02 2025:+0.02 2026:+0.02  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 any K10 div n   186 rule +2.17 base +3.27 edge -1.10 | halves -3.48/+0.21 odd/even +1.15/-2.51 | worst year-out -1.84 (2025) | years 2/7 | 6m blocks 5/13 | boot P 0.16 [-3.06 +0.59] | rand halves +0.00 | drop top 1/3/5 -1.68/-2.21/-2.36
+      edge with each year left out: 2018:-1.14 2019:-1.11 2020:+0.36 2021:-1.45 2022:-1.08 2023:-1.05 2024:-1.49 2025:-1.84 2026:-1.03  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 any K10 no div n   336 rule +3.88 base +3.27 edge +0.61 | halves +1.40/-0.14 odd/even -0.54/+1.55 | worst year-out -0.21 (2020) | years 6/8 | 6m blocks 10/16 | boot P 0.84 [-0.34 +1.67] | rand halves +0.67 | drop top 1/3/5 +0.17/+0.15/-0.03
+      edge with each year left out: 2018:+0.63 2019:+0.62 2020:-0.21 2021:+0.88 2022:+0.60 2023:+0.56 2024:+0.78 2025:+1.04 2026:+0.54  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 macd K10 div n    33 rule -0.55 base +3.27 edge -3.81 | halves +0.39/-3.55 odd/even -2.78/-4.68 | worst year-out -4.65 (2021) | years 0/4 | 6m blocks 0/4 | boot P 0.00 [-6.22 -1.52] | rand halves +0.00 | drop top 1/3/5 -4.33/-4.61/-4.75
+      edge with each year left out: 2018:-3.81 2019:-4.34 2020:-2.31 2021:-4.65 2022:-3.98 2023:-3.93 2024:-4.16 2025:-2.63 2026:-4.13  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 macd K10 no div n   489 rule +3.52 base +3.27 edge +0.26 | halves -0.01/+0.34 odd/even +0.22/+0.28 | worst year-out +0.16 (2025) | years 5/8 | 6m blocks 8/16 | boot P 1.00 [+0.08 +0.48] | rand halves +0.97 | drop top 1/3/5 +0.19/+0.09/+0.07
+      edge with each year left out: 2018:+0.25 2019:+0.29 2020:+0.19 2021:+0.36 2022:+0.29 2023:+0.24 2024:+0.28 2025:+0.16 2026:+0.23  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 rsi K10 div n    85 rule +2.93 base +3.27 edge -0.34 | halves -0.76/+0.40 odd/even +0.34/-0.82 | worst year-out -1.27 (2024) | years 3/6 | 6m blocks 2/6 | boot P 0.42 [-2.92 +2.64] | rand halves +0.00 | drop top 1/3/5 -0.73/-2.23/-2.57
+      edge with each year left out: 2018:-0.39 2019:-0.21 2020:+0.53 2021:-0.69 2022:-0.12 2023:-0.39 2024:-1.27 2025:-0.50 2026:+0.04  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 rsi K10 no div n   437 rule +3.33 base +3.27 edge +0.07 | halves +0.07/-0.10 odd/even -0.07/+0.16 | worst year-out -0.12 (2020) | years 4/8 | 6m blocks 8/16 | boot P 0.58 [-0.47 +0.59] | rand halves +0.16 | drop top 1/3/5 +0.14/-0.15/-0.22
+      edge with each year left out: 2018:+0.07 2019:+0.04 2020:-0.12 2021:+0.15 2022:+0.02 2023:+0.08 2024:+0.23 2025:+0.09 2026:-0.01  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear nh any K20 div n   455 rule +2.42 base +3.27 edge -0.85 | halves -1.62/-0.33 odd/even -0.70/-0.95 | worst year-out -1.06 (2026) | years 4/9 | 6m blocks 7/16 | boot P 0.08 [-1.99 +0.07] | rand halves +0.00 | drop top 1/3/5 -0.64/-0.18/-0.25
+      edge with each year left out: 2018:-0.86 2019:-0.79 2020:-0.33 2021:-1.01 2022:-0.88 2023:-0.88 2024:-1.00 2025:-0.79 2026:-1.06  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear nh any K20 no div n    67 rule +9.04 base +3.27 edge +5.77 | halves +6.78/+3.29 odd/even +5.43/+5.92 | worst year-out +2.81 (2020) | years 2/5 | 6m blocks 3/6 | boot P 0.92 [-0.48 +13.21] | rand halves +0.74 | drop top 1/3/5 +2.30/-0.31/-1.40
+      edge with each year left out: 2018:+5.76 2019:+5.56 2020:+2.81 2021:+6.98 2022:+5.60 2023:+5.84 2024:+6.81 2025:+4.91 2026:+6.77  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear nh rsl K20 div n    93 rule +5.57 base +3.27 edge +2.30 | halves +4.84/+0.97 odd/even -0.31/+4.39 | worst year-out +0.82 (2020) | years 4/8 | 6m blocks 5/9 | boot P 0.75 [-1.77 +8.28] | rand halves +0.38 | drop top 1/3/5 -0.16/-2.26/-3.00
+      edge with each year left out: 2018:+2.29 2019:+2.64 2020:+0.82 2021:+2.24 2022:+2.75 2023:+3.15 2024:+1.38 2025:+2.53 2026:+2.76  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear nh rsl K20 no div n   429 rule +2.77 base +3.27 edge -0.50 | halves -1.00/-0.21 odd/even +0.07/-0.91 | worst year-out -0.62 (2026) | years 4/9 | 6m blocks 7/15 | boot P 0.25 [-1.74 +0.38] | rand halves +0.00 | drop top 1/3/5 -0.76/-1.00/-1.11
+      edge with each year left out: 2018:-0.50 2019:-0.54 2020:-0.17 2021:-0.53 2022:-0.57 2023:-0.61 2024:-0.31 2025:-0.59 2026:-0.62  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 rsl K10 div n     8 rule -1.66 base +3.27 edge -4.93 | halves   nan/-3.82 odd/even -5.47/-4.65 | worst year-out -6.47 (2026) | years 0/1 | 6m blocks 0/0 | boot P 0.00 [-7.38 -2.74] | rand halves   nan | drop top 1/3/5 -5.08/-6.83/  nan
+      edge with each year left out: 2018:-4.94 2019:-4.90 2020:-3.44 2021:-5.53 2022:-5.10 2023:-5.27 2024:-5.38 2025:-3.65 2026:-6.47  (for a rule that lowers R, the least negative of these is the cautious read)
 Rested leg (ledger row 1 bear piv5 rsl K10 no div n   514 rule +3.34 base +3.27 edge +0.08 | halves +0.00/+0.09 odd/even +0.08/+0.08 | worst year-out +0.05 (2026) | years 2/9 | 6m blocks 3/17 | boot P 0.98 [+0.02 +0.15] | rand halves +0.85 | drop top 1/3/5 +0.06/+0.04/+0.03
+      edge with each year left out: 2018:+0.08 2019:+0.08 2020:+0.07 2021:+0.10 2022:+0.08 2023:+0.08 2024:+0.10 2025:+0.05 2026:+0.05  (for a rule that lowers R, the least negative of these is the cautious read)
 
 === F3. Dose on the trades: sessions since the newest bearish divergence (piv5), and stops >= 0.1 ATR ===
   -- Top 20 RS U&R (ledger cond) --
@@ -1357,6 +1405,46 @@ Rested leg (ledger row 1 bear piv5 rsl K10 no div n   514 rule +3.34 base +3.27 
   bear nh any K20        rs_e10    |   +2.65R/  254  +10.99R/   46  -8.34 |   +2.12R/  201   +4.74R/   21  -2.62 |  -5.72 -14.70.. +2.51 | -1.83/-9.06
   bear nh any K20        rs_up10   |   +3.05R/  322   +7.36R/   46  -4.31 |   +0.87R/  133  +12.70R/   21 -11.82 |  +7.52  -9.74..+26.87 | +20.81/-7.95
 
+=== G2. RS read on the day the divergence printed (not at entry): R / n for divergence trades ===
+  -- Top 20 RS U&R (ledger cond) (base +0.48R) --
+    nh rsi   K20 rs_e10  at d: true +0.47/ 4134  false -1.05/   4  (no divergence +0.51)
+    nh rsi   K20 rs_e21  at d: true +0.47/ 4138  false +nan/   0  (no divergence +0.51)
+    nh rsi   K20 rs_up20 at d: true +0.48/ 4028  false -0.02/ 110  (no divergence +0.51)
+    nh hist  K20 rs_e10  at d: true +0.47/ 3691  false -1.05/   3  (no divergence +0.50)
+    nh hist  K20 rs_e21  at d: true +0.47/ 3694  false +nan/   0  (no divergence +0.50)
+    nh hist  K20 rs_up20 at d: true +0.47/ 3618  false +0.47/  76  (no divergence +0.50)
+    nh macd  K20 rs_e10  at d: true +0.51/ 4016  false -1.05/   4  (no divergence +0.44)
+    nh macd  K20 rs_e21  at d: true +0.51/ 4020  false +nan/   0  (no divergence +0.44)
+    nh macd  K20 rs_up20 at d: true +0.53/ 3905  false -0.07/ 115  (no divergence +0.44)
+    piv5 rsi   K10 rs_e10  at d: true +0.34/  696  false +0.03/ 416  (no divergence +0.54)
+    piv5 rsi   K10 rs_e21  at d: true +0.36/  879  false -0.27/ 233  (no divergence +0.54)
+    piv5 rsi   K10 rs_up20 at d: true +0.26/  959  false +0.05/ 153  (no divergence +0.54)
+    piv5 hist  K10 rs_e10  at d: true +0.39/  644  false -0.15/ 403  (no divergence +0.54)
+    piv5 hist  K10 rs_e21  at d: true +0.31/  852  false -0.40/ 195  (no divergence +0.54)
+    piv5 hist  K10 rs_up20 at d: true +0.21/  902  false -0.02/ 145  (no divergence +0.54)
+    piv5 macd  K10 rs_e10  at d: true -0.10/  607  false -0.02/ 354  (no divergence +0.58)
+    piv5 macd  K10 rs_e21  at d: true +0.01/  761  false -0.35/ 200  (no divergence +0.58)
+    piv5 macd  K10 rs_up20 at d: true -0.06/  771  false -0.09/ 190  (no divergence +0.58)
+  -- Top 30 RS U&R (ledger cond) (base +0.38R) --
+    nh rsi   K20 rs_e10  at d: true +0.36/ 6314  false +1.28/  14  (no divergence +0.41)
+    nh rsi   K20 rs_e21  at d: true +0.36/ 6327  false -1.03/   1  (no divergence +0.41)
+    nh rsi   K20 rs_up20 at d: true +0.36/ 6147  false +0.41/ 181  (no divergence +0.41)
+    nh hist  K20 rs_e10  at d: true +0.30/ 5593  false +2.58/   9  (no divergence +0.49)
+    nh hist  K20 rs_e21  at d: true +0.30/ 5601  false -1.03/   1  (no divergence +0.49)
+    nh hist  K20 rs_up20 at d: true +0.30/ 5493  false +0.43/ 109  (no divergence +0.49)
+    nh macd  K20 rs_e10  at d: true +0.44/ 6152  false +1.28/  14  (no divergence +0.28)
+    nh macd  K20 rs_e21  at d: true +0.44/ 6165  false -1.03/   1  (no divergence +0.28)
+    nh macd  K20 rs_up20 at d: true +0.44/ 5978  false +0.35/ 188  (no divergence +0.28)
+    piv5 rsi   K10 rs_e10  at d: true +0.14/ 1035  false +0.20/ 699  (no divergence +0.42)
+    piv5 rsi   K10 rs_e21  at d: true +0.14/ 1366  false +0.28/ 368  (no divergence +0.42)
+    piv5 rsi   K10 rs_up20 at d: true +0.08/ 1466  false +0.66/ 268  (no divergence +0.42)
+    piv5 hist  K10 rs_e10  at d: true +0.14/  978  false +0.19/ 697  (no divergence +0.42)
+    piv5 hist  K10 rs_e21  at d: true +0.07/ 1344  false +0.54/ 331  (no divergence +0.42)
+    piv5 hist  K10 rs_up20 at d: true +0.03/ 1427  false +0.90/ 248  (no divergence +0.42)
+    piv5 macd  K10 rs_e10  at d: true -0.02/  951  false +0.22/ 583  (no divergence +0.44)
+    piv5 macd  K10 rs_e21  at d: true -0.00/ 1206  false +0.34/ 328  (no divergence +0.44)
+    piv5 macd  K10 rs_up20 at d: true -0.03/ 1213  false +0.46/ 321  (no divergence +0.44)
+
 === H. Winners vs losers: share with a divergence active (<= 20 sessions) at entry ===
   -- Top 20 RS U&R (ledger cond): 10R+ 234, stop-outs 5439
     bear piv5 rsi  : 10R+  28.2%  stop-outs  31.3%  all  31.3%
@@ -1413,10 +1501,26 @@ Rested leg (ledger row 1 bear piv5 rsl K10 no div n   514 rule +3.34 base +3.27 
 
 === L. Setup-ledger rows ===
   164 Top 20 RS U&R, MACD-line bearish divergenc n    961  R -0.07  win   10%  avgW +10.74  avgL -1.31  10R+  2.8%  h1 +0.37 h2 -0.40  yrs+ 3/9   [164 Top 20 RS U&R, MACD-line bearish divergence (piv5) within 10]
+      stop median 0.45 ATR / 2.3%; exits {'stop': 87.0, 'ma_close': 12.0, 'max_hold': 1.0}; hold median 2 sessions, 10R+ winners' median hold 80
+      without the top 1 / 3 / 5 stocks: -0.20R / -0.39R / -0.53R
   165 Top 20 RS U&R, higher swing high MACD conf n   2037  R +0.66  win   13%  avgW +13.62  avgL -1.22  10R+  3.7%  h1 +0.43 h2 +0.85  yrs+ 5/9   [165 Top 20 RS U&R, higher swing high MACD confirmed within 10]
+      stop median 0.44 ATR / 2.7%; exits {'stop': 86.0, 'ma_close': 13.0, 'max_hold': 1.0}; hold median 2 sessions, 10R+ winners' median hold 76
+      without the top 1 / 3 / 5 stocks: +0.35R / +0.13R / +0.01R
   166 Top 30 RS U&R, MACD-line bearish divergenc n   1534  R +0.07  win   11%  avgW +11.38  avgL -1.27  10R+  3.2%  h1 +0.01 h2 +0.12  yrs+ 4/9   [166 Top 30 RS U&R, MACD-line bearish divergence (piv5) within 10]
+      stop median 0.45 ATR / 2.2%; exits {'stop': 87.0, 'ma_close': 13.0, 'max_hold': 1.0}; hold median 2 sessions, 10R+ winners' median hold 75
+      without the top 1 / 3 / 5 stocks: -0.02R / -0.18R / -0.29R
   167 Top 30 RS U&R, higher swing high MACD conf n   2995  R +0.52  win   13%  avgW +12.81  avgL -1.25  10R+  3.6%  h1 +0.41 h2 +0.61  yrs+ 5/9   [167 Top 30 RS U&R, higher swing high MACD confirmed within 10]
+      stop median 0.44 ATR / 2.5%; exits {'stop': 86.0, 'ma_close': 13.0, 'max_hold': 1.0}; hold median 2 sessions, 10R+ winners' median hold 78
+      without the top 1 / 3 / 5 stocks: +0.31R / +0.10R / -0.05R
   168 Top 20 RS U&R, RSI/hist divergence at a 60 n    302  R -0.54  win   10%  avgW +5.29  avgL -1.18  10R+  2.0%  h1 -0.53 h2 -0.55  yrs+ 1/9   [168 Top 20 RS U&R, RSI/hist divergence at a 60-day closing high within 20, RS line down 20d]
+      stop median 0.48 ATR / 2.4%; exits {'stop': 86.0, 'ma_close': 14.0}; hold median 2 sessions, 10R+ winners' median hold 60
+      without the top 1 / 3 / 5 stocks: -0.62R / -0.74R / -0.83R
   169 Top 20 RS U&R, RSI/hist divergence at a 60 n   4067  R +0.53  win   12%  avgW +13.79  avgL -1.24  10R+  3.7%  h1 +0.52 h2 +0.54  yrs+ 5/9   [169 Top 20 RS U&R, RSI/hist divergence at a 60-day closing high within 20, RS line up 20d]
+      stop median 0.46 ATR / 2.6%; exits {'stop': 87.0, 'ma_close': 12.0, 'max_hold': 1.0}; hold median 2 sessions, 10R+ winners' median hold 72
+      without the top 1 / 3 / 5 stocks: +0.39R / +0.18R / +0.06R
   170 Rested leg (row 111), MACD-line bearish di n     33  R -0.55  win    9%  avgW +8.43  avgL -1.44  10R+  3.0%  h1 +nan h2 +nan  yrs+ 2/8   [170 Rested leg (row 111), MACD-line bearish divergence (piv5) within 10]
+      stop median 0.55 ATR / 4.4%; exits {}; hold median 3 sessions, 10R+ winners' median hold 49
+      without the top 1 / 3 / 5 stocks: -1.11R / -1.38R / -1.40R
   171 Rested leg (row 111), MACD-line bearish di n     88  R +4.47  win   18%  avgW +30.14  avgL -1.24  10R+  9.1%  h1 +nan h2 +0.05  yrs+ 4/8   [171 Rested leg (row 111), MACD-line bearish divergence (piv3) within 10]
+      stop median 0.49 ATR / 3.8%; exits {}; hold median 4 sessions, 10R+ winners' median hold 74
+      without the top 1 / 3 / 5 stocks: +1.07R / -0.21R / -0.85R

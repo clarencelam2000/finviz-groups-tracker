@@ -46,10 +46,17 @@ already take, (3) his hypothesis that good RS cancels a bearish divergence, test
      divergence penalty stayed (any indicator −0.46R; MACD −0.80R).
    - **Nothing cancels the MACD-line version.** Every RS reading left a penalty on Top 20 RS U&R.
    - **It doesn't carry to breakouts.** On Top 20 RS prior-day-high breaks the RS split didn't hold.
-4. **Weak RS does not cancel a bullish divergence.** Bullish divergence as an entry (lower swing low, buy the first
-   prior-day-high break within 5 sessions, stop at the pivot low) made about +0.05R, the same as the control; with
-   weak RS the divergence did very slightly *better* than its control (difference in differences −0.03R to −0.13R),
-   and on the event level a bullish divergence helped only on weak-RS names (§ D).
+   - **When RS is read matters.** On the day of a divergence at a new high the RS line is almost always still rising,
+     so that reading splits nothing; the signal is the RS line turning down between the divergent high and the
+     pullback buy (§ G2).
+4. **Weak RS and bullish divergence: it depends on which low.** At a lower *swing* low (5-bar pivot), weak RS does
+   not cancel it: a bullish divergence helped only on weak-RS names over 20 sessions (§ D), and as an entry (buy the
+   first prior-day-high break within 5 sessions, stop at the pivot low) it made about +0.05R, the same as its control,
+   with weak RS changing that by at most a tenth of an R. At a **60-day closing low** the reverse holds and supports
+   his idea: a MACD-histogram divergence beat its control by 1.6 points over 20 sessions with the RS line above its
+   SMA50 and by 0.2 points below it (difference in differences +1.37%, range +0.63..+2.05%, halves +1.81 / +0.91);
+   stochastic × RS up over 20 sessions +0.92% (+0.22..+1.69%); RSI × RS above SMA50 +0.63% (+0.04..+1.22%). Those
+   strong-RS groups are small (4–7% of the 60-day-low events) and were not tested as trades.
    As a feature, a fresh lower swing low before a Top 20 RS U&R hurts whether or not an indicator diverged.
 
 ## Definitions (all ours unless quoted; the owner set none)
@@ -98,9 +105,10 @@ piv5, every liquid name: RSI +0.36% (5–95% +0.01..+0.73%), MACD +0.40%, histog
 ### C. RS and the bearish events (§ C)
 
 On the event level the RS split moved the 20-day difference by only a few tenths of a percent, mostly inside the
-month-resampled range: no reading reliably cancelled a penalty, because there was no penalty to cancel. One clear
-counter-sign: an OBV divergence with the RS line at a new high did worse (difference in differences −1.01%, range
-−1.51..−0.51%).
+month-resampled range: no reading reliably cancelled a penalty, because there was no penalty to cancel. Several
+readings pointed against his hypothesis: an OBV divergence with the RS line at a new high did worse (difference in
+differences −1.01%, range −1.51..−0.51%); a MACD swing-high divergence with the RS line up over 20 sessions −0.50%
+(−0.86..−0.13%, both halves negative); an RS-line divergence with the RS line up over 10 sessions −0.39%.
 
 ### D. RS and the bullish events (§ D)
 
@@ -120,8 +128,9 @@ trades.
 | RS rating ≥ 80 | +0.09R | +0.04R | +0.10R | +0.04R |
 
 Prior-day-low stop, 50-day exit and a 20-session hold read the same. No edge either way. With weak RS (RS line
-under its SMA50 / EMA21, down over 10 or 20 sessions) the divergence beat its control by +0.03R to +0.14R, with strong
-RS by about 0: weak RS does not cancel a bullish divergence.
+under its SMA50 / EMA21, down over 10 or 20 sessions) the divergence beat its control by −0.02R to +0.14R, with strong
+RS by about 0 (difference in differences +0.00R to −0.13R): at swing lows, weak RS does not cancel a bullish
+divergence. Only the 5-bar swing-low detector was traded; the 60-day-low events (§ D) were not.
 
 ### F. Divergence as a feature on our trades (§ F, F2–F5)
 
@@ -138,8 +147,12 @@ Top 20 RS U&R (base +0.48R, 6,332), piv5, K = 10:
 | Any of the six | +0.12R (2,004) | +1.04R (994, all confirmed) | +0.54R |
 
 - **Robustness (F2):** MACD, divergence trades vs the base: −0.55R; halves −0.25 / −0.78; odd/even −0.66 / −0.46;
-  leave-one-year-out −0.32 to −0.67; month bootstrap 5–95% −1.01..−0.09 (2% of resamples above the base);
-  dropping the top 1/3/5 stocks −0.65 / −0.76 / −0.88. "Any": −0.36R, but without 2020 only −0.14R (Top 30: +0.02R),
+  with each year left out −0.32 (2025 out, the cautious read) to −0.67; month bootstrap 5–95% −1.01..−0.09 (2% of resamples above the base);
+  dropping the top 1/3/5 stocks −0.65 / −0.76 / −0.88. Row 164 itself without its top 1/3/5 stocks: −0.20 / −0.39 /
+  −0.53R; row 165 (MACD confirmed): +0.35 / +0.13 / +0.01R, so the confirmed side's lead rests partly on a few
+  stocks, but the gap stays about half an R.
+- **Shape (§ L, rule 11):** row 164: median stop 0.45 ATR (2.3%), 87% end at the stop, 12% on the 50-day close,
+  median hold 2 sessions, 10R+ winners held a median 80; row 165 the same stops and exits, winners 76 sessions. "Any": −0.36R, but without 2020 only −0.14R (Top 30: +0.02R),
   so the "any" version leans on 2020; the MACD version does not (−0.43R without 2020).
 - **Age (F3):** the penalty sits 4–10 sessions after the signal (any: 0–3 +0.48R, 4–6 −0.16R, 7–10 −0.03R, 11–20
   +0.63R, 21–40 +1.19R). MACD rises steadily with age: +0.03 / −0.25 / −0.02 / +0.40 / +0.53 / +0.68R.
@@ -166,6 +179,12 @@ Top 20 RS U&R (base +0.48R, 6,332), piv5, K = 10:
 | Any at a swing high, K 10 | RS at a new high (10d) | +0.27 / +0.73 | −0.20 / +0.51 | +0.24 (−0.48..+1.15) | −0.72 / +0.98 |
 | MACD at a swing high, K 10 | RS at a new high (10d) | −0.09 / +0.71 | −0.01 / +0.35 | −0.43 (−1.69..+0.72) | −1.61 / +0.66 |
 
+**RS read on the divergence day instead (§ G2).** The hypothesis as he worded it is about RS at the time of the
+divergence. At a 60-day closing high the RS line is almost always rising and above its averages (110 of 4,138 Top 20
+RSI cases had it down over 20 sessions), so that reading can't split anything. What carries the result is the RS line
+turning down **between the divergent high and the pullback buy**. At swing highs, RS above its EMA21 on the
+divergence day split histogram divergences on Top 20 (+0.31R vs −0.40R) but not on Top 30 (+0.07R vs +0.54R).
+
 Top 30 RS: RSI at the high × RS up 20d +0.94R (+0.23..+1.63), histogram +0.83R (+0.09..+1.59), RSI swing × RS above
 EMA10 +0.79R (+0.25..+1.35). Prior-day-high breaks: no reading holds (RSI at the high × RS up 20d −0.33R).
 Rested leg: groups of 10–60 trades; the swing-high RSI/histogram × RS above EMA10 split points the same way (+3.7R)
@@ -189,7 +208,18 @@ extension and year. Everything is in `report_out.txt`.
 - MACD settings (12/26/9) and RSI length (14) were not varied; the swing window and K were.
 - Bearish divergence as an **exit** for an open position (sell or tighten when one prints) was not tested; it is a
   management question (`analyze_r_in_trade.py`). SPRINT **DIVERGENCE-EXIT**.
-- The RS × divergence groups with RS falling are small (285–454 trades over 10 years on Top 20 / Top 30).
+- The RS × divergence groups with RS falling are small (266–454 trades over 10 years on Top 20 / Top 30).
+- Prior-day-low stops in § E: an outside bar on the entry day is booked as a stop (−1R), since a daily bar can't
+  order the two. Trades still open when the data ends are booked at the last close.
+- Harness § 3 feature reads (quintiles of divergence size, rank IC, Newey–West t) were not run; the RSI-points dose
+  in § A2 is the only size read. § E got pillar 1 only (no MFE/MAE, races, entry cuts or robustness_cuts).
+- Pattern 17 (c)–(e), stacking divergence with the existing features, was not run; nothing passed alone strongly
+  enough on every list to stack.
+- No top-N curve (only Top 20 and Top 30) and no tape split beyond QQQ's 200-day.
+- Why the rested leg flips between 5-bar and 3-bar swings is our reading, not tested: a 3-bar swing marks small
+  wiggles inside the rest itself, where MACD is naturally falling, while a 5-bar swing marks the top of the leg.
+- Why "any indicator" leans on 2020: the no-divergence trades held the post-March 2020 leaders' biggest runs
+  (+4.29R vs +1.08R that year); our reading of the year table in § F4.
 
 ## App display (working agreement rule 15)
 
@@ -198,7 +228,7 @@ extension and year. Everything is in `report_out.txt`.
 | Candidate | Floors | Checklist | Verdict |
 |---|---|---|---|
 | MACD-line divergence at a swing high within 10 sessions, on Top 20/30 RS pullback buys | Pass: both halves negative, month resampling clear of zero, worse without the top stocks | Mixed: steady with age (pass); every window below "confirmed" on Top 20/30 (pass) but level with "no fresh high" for piv3 (fail); most years (pass); more than one list (pass) but the rested leg flips sign with the window and breakouts show nothing (fail) | Lab. A marker that turns positive on the rested leg with one notch of the window is the Thaddeus Young case. |
-| RSI / histogram divergence at a 60-day high **with the RS line down over 20 sessions**, on Top 20/30 RS pullback buys | Pass: halves −0.53 / −0.55, 1/9 years positive, DiD range clear of zero | Mixed: holds on two lists (pass), neighbouring RS readings (EMA10 / EMA21 / SMA50) keep the sign (pass); the pieces don't point the same way alone (RS down alone and divergence alone are both fine: fail); breakouts don't hold (fail); no dose curve of the RS slope yet (not run) | Lab. Rare (about 30 trades a year on Top 20). Closest to more than a fact line; SPRINT **DIVERGENCE-RS-CARD** names the dose test that would decide it. |
+| RSI / histogram divergence at a 60-day high **with the RS line down over 20 sessions**, on Top 20/30 RS pullback buys | Pass: halves −0.53 / −0.55, 1/9 years positive, DiD range clear of zero, without the top 1 / 3 / 5 stocks −0.62 / −0.74 / −0.83R | Mixed: holds on two lists (pass); neighbouring RS readings keep the sign on average but RSI × EMA21 and × EMA10 have a negative first half and RSI × SMA50 rests on 22 trades (partial); the pieces don't point the same way alone (RS down alone and divergence alone are both fine: fail); breakouts don't hold (fail); no dose curve of the RS slope yet (not run) | Lab. Rare (about 30 trades a year on Top 20). Closest to more than a fact line; SPRINT **DIVERGENCE-RS-CARD** names the dose test that would decide it. |
 | Divergence on its own (any indicator, any list) | Fails the noise floor | — | Off the app. |
 
 ## Rerun

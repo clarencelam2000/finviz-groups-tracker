@@ -583,8 +583,14 @@ def attach_div(T: pd.DataFrame, inp: Path) -> pd.DataFrame:
         T[f"age_{k}"] = np.where(last >= 0, p - last, 9999)
     for k in ("rs_nh10", "rs_nh0", "rs_e10", "rs_e21", "rs_s50", "rs_up10", "rs_up20"):
         T[k] = RS[k][p, ci]
+    # the same RS states read on the day the newest divergence was signalled (d = p - age), where there is one
+    for dk in ("bear_nh_rsi", "bear_nh_hist", "bear_nh_macd", "bear_piv5_rsi", "bear_piv5_hist", "bear_piv5_macd"):
+        age = T[f"age_{dk}"].to_numpy()
+        dd = np.clip(p - np.where(age < 9999, age, 0), 0, None)
+        for k in ("rs_e10", "rs_e21", "rs_up20"):
+            T[f"{k}@{dk}"] = np.where(age < 9999, RS[k][dd, ci], False)
     T["qqq200"] = RS["qqq200"][p]
-    return T
+    return T.copy()
 
 
 def trade_sets(M: pd.DataFrame, Tr: pd.DataFrame) -> dict[str, pd.DataFrame]:
@@ -658,6 +664,9 @@ def section_robust(sets: dict, out: dict, P) -> None:
             for lab, m in (("div", st == 2), ("no div", st != 2)):
                 su = rc.suite(d, pd.Series(m))
                 P(rc.fmt(f"{name[:24]} {side} {det} {nm} K{K} {lab}", su))
+                yo = su["loyo"]["by_year_out"]
+                P("      edge with each year left out: " + " ".join(f"{y}:{v:+.2f}" for y, v in yo.items())
+                  + "  (for a rule that lowers R, the least negative of these is the cautious read)")
                 res[f"{name}|{side}|{det}|{nm}|{K}|{lab}"] = su
 
 
@@ -793,7 +802,39 @@ def section_ledger(sets: dict, out: dict, P) -> None:
     for lab, (T, m) in rows.items():
         sline, e = ev_line(lab[:46], T["r"][m], T["year"][m], T["date"][m])
         P(sline + f"   [{lab}]")
+        z = T[m]
+        why = (z["why_s50"].value_counts(normalize=True) * 100).round(0).to_dict() if "why_s50" in z else {}
+        big = z[z["r"] >= 10]
+        P(f"      stop median {z['stop_atr'].median():.2f} ATR / {z['stop_pct'].median():.1f}%; exits {why}; "
+          f"hold median {z['hold_s50'].median():.0f} sessions, 10R+ winners' median hold "
+          f"{big['hold_s50'].median() if len(big) else float('nan'):.0f}")
+        tot = z.groupby("sym")["r"].sum().sort_values(ascending=False)
+        P("      without the top 1 / 3 / 5 stocks: " + " / ".join(
+            f"{z.loc[~z['sym'].isin(tot.index[:k]), 'r'].mean():+.2f}R" for k in (1, 3, 5)))
+        e = dict(e, stop_atr_med=float(z["stop_atr"].median()), stop_pct_med=float(z["stop_pct"].median()),
+                 exits=why, hold_med=float(z["hold_s50"].median()))
         res[lab] = e
+
+
+def section_rs_at_d(sets: dict, out: dict, P) -> None:
+    """G2. His hypothesis with RS read on the divergence day d instead of the entry's prior close p."""
+    P("\n=== G2. RS read on the day the divergence printed (not at entry): R / n for divergence trades ===")
+    res = out.setdefault("rs_at_d", {})
+    for name in ("Top 20 RS U&R (ledger cond)", "Top 30 RS U&R (ledger cond)"):
+        T = sets[name].dropna(subset=["r"])
+        r = T["r"].to_numpy()
+        P(f"  -- {name} (base {r.mean():+.2f}R) --")
+        for det, K in (("nh", 20), ("piv5", 10)):
+            for nm in ("rsi", "hist", "macd"):
+                m = div_state(T, "bear", det, nm, K) == 2
+                nd = r[~m].mean()
+                for cond in ("rs_e10", "rs_e21", "rs_up20"):
+                    c = T[f"{cond}@bear_{det}_{nm}"].to_numpy().astype(bool)
+                    a_, b_ = r[m & c], r[m & ~c]
+                    P(f"    {det} {nm:5s} K{K:<2d} {cond:7s} at d: true {a_.mean():+.2f}/{len(a_):5d}  false "
+                      f"{b_.mean() if len(b_) else np.nan:+.2f}/{len(b_):4d}  (no divergence {nd:+.2f})")
+                    res[f"{name}|{det}|{nm}|{cond}"] = {"true": [len(a_), a_.mean()], "false": [len(b_), b_.mean() if len(b_) else None],
+                                                       "nodiv": nd}
 
 
 def section_winners(sets: dict, out: dict, P) -> None:
@@ -840,18 +881,19 @@ def section_bull_entry(E: pd.DataFrame, BT: pd.DataFrame, out: dict, P) -> None:
     X = X.assign(rs80=X["rs"] >= 80)
     for nm in INDS:
         dv_ = (X[f"v_{nm}"] > 0)
+        ctl = X[f"v_{nm}"].notna() & ~dv_
         for cond in ("rs_s50", "rs_e21", "rs_up20", "rs_up10", "rs_nh10", "rs80", "rs_hh"):
             if nm == "rsl" and cond == "rs_hh":
                 continue
             c = X[cond].astype(bool)
             cells = []
             for cc in (c, ~c):
-                for d_ in (dv_, ~dv_):
+                for d_ in (dv_, ctl):
                     z = X.loc[cc & d_, "r_piv_e21a"].dropna()
                     cells.append((len(z), z.mean()))
             if min(x[0] for x in cells) < 30:
                 continue
-            Y = pd.DataFrame({"r": X["r_piv_e21a"], "div": dv_, "cnd": c, "date": X["date"]})
+            Y = pd.DataFrame({"r": X["r_piv_e21a"], "div": dv_, "cnd": c, "date": X["date"]})[dv_ | ctl]
             lo, _, hi = did_boot(Y, "r", "div", "cnd", n=500)
             pt, pf = cells[0][1] - cells[1][1], cells[2][1] - cells[3][1]
             P(f"    {nm:5s} {cond:8s} strong: div {cells[0][1]:+.3f}R/{cells[0][0]:6d} ctl {cells[1][1]:+.3f}R/{cells[1][0]:6d}"
@@ -897,6 +939,7 @@ def report(inp: Path, momrank: Path, triage: Path, js: Path | None) -> None:
     section_strata(sets, out, P)
     section_neighbours(sets, out, P)
     section_trades_rs(sets, out, P)
+    section_rs_at_d(sets, out, P)
     section_winners(sets, out, P)
     section_ledger(sets, out, P)
     if js:
