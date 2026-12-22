@@ -208,7 +208,10 @@ def test_one_tap_409_with_a_typed_fill_says_it_was_not_saved(server):
         page.click("[data-tab='positions']")
         wait_html(page, "#positions-content", "Sold at $167.44")
         page.locator("text=1 · show").first.click()
+        from tests.test_pwa_manual_entry import _wait_positions_settled
+        _wait_positions_settled(page)   # a background redraw mid-fill dropped the typed value in CI
         page.locator("#positions-content input[type='number']").first.fill("166.10")
+        assert page.locator("#positions-content input[type='number']").first.input_value() == "166.10"
         page.locator("text=hide ▴").first.click()
         page.click("button.pos-sold-btn")
         page.wait_for_function("document.getElementById('pos-undo-toast') && document.getElementById('pos-undo-toast').textContent.includes(\"wasn't saved\")")
