@@ -19,8 +19,8 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'pcSwingKind', 'pcMeasureLine', 'pcWatchAt', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['weekMonday', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -54,45 +54,67 @@ def test_measure_same_day_and_missing_reads():
     assert x["atr"] is None and x["bench"] is None and x["rel"] is None
 
 
-def _swings(l, h, rsi, macd):
-    n = len(l)
-    return {"c": [(a + b) / 2 for a, b in zip(l, h)], "l": l, "h": h, "rsi": rsi, "macd": macd, "atr": [1] * n}
+def _swings(c, rsi, macd):
+    """Closes decide a swing; the wicks point the other way on purpose (bigger on every other day)."""
+    w = [0.1 + 3 * (i % 2) for i in range(len(c))]
+    return {"c": c, "l": [x - y for x, y in zip(c, w)], "h": [x + y for x, y in zip(c, w)], "rsi": rsi, "macd": macd, "atr": [1] * len(c)}
 
 
 LOWS = [12, 11, 10, 11, 12, 13, 12, 10.5, 9, 10, 11]      # swing lows at 2 and 8
 
 
 def test_measure_names_a_bullish_divergence_low_to_low():
-    h = [x + 1 for x in LOWS]
     rsi = [40, 35, 25, 40, 50, 55, 50, 40, 33, 40, 45]
     macd = [0, -1, -2, -1, 0, 0, 0, -1, -1.5, -1, 0]
-    x = _js("pcMeasure", _swings(LOWS, h, rsi, macd), 8, 2)
+    x = _js("pcMeasure", _swings(LOWS, rsi, macd), 8, 2)
     assert x["rsi"] == [25, 33] and x["macd"] == [-2, -1.5]
     assert x["swing"] == {"kind": "low", "p": [10, 9], "div": "bullish", "by": ["RSI", "MACD"], "wait": 0}
     # RSI also lower, MACD unknown: the swings are still read, with no divergence.
-    y = _js("pcMeasure", _swings(LOWS, h, [30 if i == 2 else 20 for i in range(11)], [None] * 11), 2, 8)
+    y = _js("pcMeasure", _swings(LOWS, [30 if i == 2 else 20 for i in range(11)], [None] * 11), 2, 8)
     assert y["macd"] is None and y["swing"]["div"] is None
     # Less than PC_DIV_RSI_MIN apart is rounding, not a divergence.
-    z = _js("pcMeasure", _swings(LOWS, h, [30.0 if i == 2 else 30.5 for i in range(11)], [None] * 11), 2, 8)
+    z = _js("pcMeasure", _swings(LOWS, [30.0 if i == 2 else 30.5 for i in range(11)], [None] * 11), 2, 8)
     assert z["swing"]["div"] is None
 
 
 def test_measure_names_a_bearish_divergence_high_to_high_only():
     highs = [30 - x for x in LOWS]                         # swing highs at 2 and 8, the second higher
-    m = _swings([x - 1 for x in highs], highs, [75 if i == 2 else 60 for i in range(11)], [2 if i == 2 else 3 for i in range(11)])
+    m = _swings(highs, [75 if i == 2 else 60 for i in range(11)], [2 if i == 2 else 3 for i in range(11)])
     assert _js("pcMeasure", m, 2, 8)["swing"] == {"kind": "high", "p": [20, 21], "div": "bearish", "by": ["RSI"], "wait": 0}
     assert _js("pcMeasure", m, 2, 5)["swing"] is None      # high to low: no comparison
 
 
-def test_measure_line_joins_the_same_kind_of_price():
-    h = [30 - x for x in LOWS]                             # swing highs at 2 and 8
-    m = _swings([x - 1 for x in h], h, [None] * 11, [None] * 11)
-    line = lambda a, b, mm=m: _js("pcMeasure", mm, a, b)["line"]
-    assert line(2, 8) == {"k": ["high", "high"], "p": [20, 21]}
-    assert line(2, 7) == {"k": ["high", "high"], "p": [20, 19.5]}      # one day short of the swing: still high to high
-    assert line(2, 5) == {"k": ["high", "low"], "p": [20, 16]}         # a swing low is held at its low
-    flat = {**m, "l": [1, 1, 1, 1], "h": [2, 2, 2, 2], "c": [1.4, 1.5, 1.6, 1.7]}
-    assert _js("pcMeasure", {k: v for k, v in flat.items() if k in ("l", "h", "c")}, 0, 3)["line"] == {"k": ["close", "close"], "p": [1.4, 1.7]}
+def test_fib_levels_run_wick_to_wick_and_say_how_much_was_given_back():
+    m = {"c": [102, 110, 118, 112, 109, 115], "l": [100, 108, 115, 111, 107, 113], "h": [104, 112, 120, 116, 111, 119]}
+    f = _js("pcMeasure", m, 2, 0)["fib"]
+    assert (f["up"], f["from"], f["to"], f["ext"]) == (True, 100, 120, None)
+    assert [round(x["p"], 2) for x in f["levels"]] == [115.28, 112.36, 110, 107.64, 104.28]
+    assert f["deep"] == {"p": 107, "k": 4, "f": pytest.approx(0.65)}
+    # Picked a day early, or across a dip: the real low-to-high move inside is used.
+    dip = {"c": [110, 101, 118, 112], "l": [108, 99, 115, 110], "h": [112, 104, 120, 116]}
+    f = _js("pcFib", dip, 0, 2)
+    assert (f["from"], f["to"], f["kf"], f["kt"]) == (99, 120, 1, 2)
+    # A new high ends the leg: what came after it doesn't count.
+    g = _js("pcFib", {**m, "h": [104, 112, 120, 121, 111, 119]}, 0, 2)
+    assert g["ext"] == 3 and g["deep"] is None
+    # A fall reads the other way round: high to low, and the bounce wins it back.
+    d = {"c": [118, 102, 110], "l": [116, 100, 107], "h": [120, 105, 112]}
+    f = _js("pcFib", d, 0, 1)
+    assert (f["up"], f["from"], f["to"]) == (False, 120, 100) and f["levels"][3]["p"] == pytest.approx(112.36)
+    assert f["deep"]["f"] == pytest.approx(0.6)
+    assert _js("pcFib", {"c": [5, 5], "l": [4, 4], "h": [6, 6]}, 0, 1) is None
+
+
+def test_fib_after_the_leg_names_days_and_never_passes_100_percent():
+    say = lambda m, a, b: _js("((m, a, b) => pcFibHtml(pcFib(m, a, b), k => 'd' + k).replace(/<[^>]+>/g, '').trim())", m, a, b)
+    m = {"c": [102, 118, 110, 99, 90], "l": [100, 115, 107, 98, 80], "h": [104, 120, 114, 105, 95]}
+    assert say(m, 0, 1) == "· Fib 100.00 → 120.00, then gave back all of it by d3"
+    assert say({k: v[:3] for k, v in m.items()}, 0, 1) == "· Fib 100.00 → 120.00, then gave back 65% (107.00 on d2)"
+    assert say({"c": [102, 118, 121], "l": [100, 115, 117], "h": [104, 120, 122]}, 0, 1) == "· Fib 100.00 → 120.00, then new high d2"
+    # A pullback that closes just under the start, still over its low: the rally is kept.
+    assert say({"c": [102, 118, 101], "l": [100, 115, 100.5], "h": [104, 120, 114]}, 0, 2).startswith("· Fib 100.00 → 120.00, then gave back 98%")
+    # The mirror: the spike came on the first day, and price closed a little higher.
+    assert say({"c": [101, 80, 102], "l": [98, 78, 99], "h": [120, 90, 103]}, 0, 2).startswith("· Fib 120.00 → 78.00, then won back 60%")
 
 
 def test_measure_gives_the_rs_line_change():
@@ -112,27 +134,26 @@ def test_watch_mark_sits_on_the_day_added_or_the_session_before():
 def test_swing_counts_the_sessions_left_of_the_view():
     full = [95, 94, 100, 103, 104, 103, 102, 99, 101, 102, 103]    # 100 is not a swing low: 94 came before
     rsi = [20, 19, 30, 40, 40, 40, 40, 35, 40, 40, 40]
-    cut = _swings(full[2:], [x + 1 for x in full[2:]], rsi[2:], [None] * 9)
+    cut = _swings(full[2:], rsi[2:], [None] * 9)
     assert _js("pcMeasure", cut, 0, 5)["swing"]["div"] == "bullish"
-    cut["preL"], cut["preH"] = full[:2], [x + 1 for x in full[:2]]
+    cut["preC"] = full[:2]
     assert _js("pcMeasure", cut, 0, 5)["swing"] is None
 
 
 def test_a_new_swing_says_how_many_sessions_are_missing():
     for extra, wait in ((0, 2), (1, 1), (2, 0)):
         lows = LOWS[:9 + extra]
-        m = _swings(lows, [x + 1 for x in lows], [30] * 8 + [40] * (1 + extra), [None] * len(lows))
+        m = _swings(lows, [30] * 8 + [40] * (1 + extra), [None] * len(lows))
         w = _js("pcMeasure", m, 2, 8)["swing"]
         assert (w["div"], w["wait"]) == ("bullish", wait)
         assert ("not confirmed" in _js("pcSwingHtml", w)) == (wait > 0)
 
 
 def test_a_difference_too_small_to_show_names_no_divergence():
-    h = [x + 1 for x in LOWS]
     macd = [-0.501 if i == 2 else -0.499 for i in range(11)]
-    assert _js("pcMeasure", _swings(LOWS, h, [None] * 11, macd), 2, 8)["swing"]["div"] is None
+    assert _js("pcMeasure", _swings(LOWS, [None] * 11, macd), 2, 8)["swing"]["div"] is None
     near = [9.996 if i == 8 else x for i, x in enumerate(LOWS)]
-    assert _js("pcMeasure", _swings(near, h, [30] * 8 + [40] * 3, [None] * 11), 2, 8)["swing"]["div"] is None
+    assert _js("pcMeasure", _swings(near, [30] * 8 + [40] * 3, [None] * 11), 2, 8)["swing"]["div"] is None
 
 
 def test_trade_story_stop_holds_from_the_next_session():
@@ -232,6 +253,13 @@ def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
         assert loc(".pc-sw-p").evaluate("e => e.style.display") == ""
         assert "RS line" in read.inner_text() and loc(".pc-sw-s").evaluate("e => e.style.display") == ""
         assert loc(".pc-rs-now").count() == 0
+        # Fib is on from the start, only while measuring, and its button turns it off.
+        assert loc(".pc-fib-line").count() == 5 and "Fib" in read.inner_text()
+        loc(".pc-tool-fib").dispatch_event("click")
+        page.wait_for_function("!document.querySelector('.pc-fib-line')")
+        assert "Fib" not in read.inner_text() and "✕ From" in measure.inner_text()
+        loc(".pc-tool-fib").dispatch_event("click")
+        page.wait_for_function("document.querySelectorAll('.pc-fib-line').length === 5")
         start, was, top = measure.inner_text(), read.inner_text(), loc(".pc-plot").bounding_box()["y"]
         loc(".pc-nudge").nth(1).dispatch_event("click")
         assert measure.inner_text() == start and read.inner_text() != was
