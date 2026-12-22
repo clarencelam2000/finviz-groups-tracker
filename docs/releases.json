@@ -1,6 +1,22 @@
 {
-  "current": "2026.12.22.2",
+  "current": "2026.12.22.3",
   "releases": [
+    {
+      "version": "2026.12.22.3",
+      "date": "2026-12-22",
+      "title": "Rested legs: a breakout entry for the top 20 by RS",
+      "tag": "feature",
+      "tab": "picks",
+      "why": "A second way into a rested leg, with how it tested for the name's RS rank: +2.01R a trade for the top 10, +0.26R for ranks 11–20.",
+      "notes": [
+        "Picks: a rested leg in the top 20 by RS shows a second entry, a buy stop over the label day's high with its stop, and how its RS band tested",
+        "Picks: a quiet rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
+        "Picks: a triggered quiet rested leg says how the next session split the results, and why selling early still tested worse",
+        "Lab → Rested leg: what catching the setups that never dip made, and what didn't hold up",
+        "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style",
+        "Lab: Stockbee's ranking on Top RS, and the rested-leg study: volume dry-up and QQQ above its 200-day"
+      ]
+    },
     {
       "version": "2026.12.22.2",
       "date": "2026-12-22",
@@ -74,21 +90,6 @@
       ]
     },
     {
-      "version": "2026.12.21.1",
-      "date": "2026-12-21",
-      "title": "Rested legs: a breakout entry, and what was tested",
-      "tag": "feature",
-      "tab": "picks",
-      "notes": [
-        "Picks: a rested leg in the top 10 by RS shows a second entry, a buy stop over the label day's high with its stop, and what it tested",
-        "Picks: a quiet rested leg's open row says a buy-stop over the trigger day's high tested worse than buying the close",
-        "Picks: a triggered quiet rested leg says how the next session split the results, and why selling early still tested worse",
-        "Lab → Rested leg: what catching the setups that never dip made, and what didn't hold up",
-        "Lab → Stockbee v2 and the metrics harness: Stockbee's lists vs Top RS at 1–40 days, 16 chart reads, every entry style",
-        "Lab: Stockbee's ranking on Top RS, and the rested-leg study: volume dry-up and QQQ above its 200-day"
-      ]
-    },
-    {
       "version": "2026.12.20.12",
       "date": "2026-12-20",
       "title": "Watchlist: Focus, Ready and Later lists",
@@ -113,7 +114,7 @@
       "notes": [
         "Today: a Rested legs card with tonight's setups and whether QQQ is above its 200-day; tap a name or flip their charts",
         "Picks, Morning: ◇/◆ Rested leg chip (Watchlist too); the open row shows what to look for, with prices, and how such setups went",
-        "Charts: a live setup shades the run and rest, tints quiet volume, draws the trigger, 50-day exit and (top 10 by RS) buy-stop lines",
+        "Charts: a live setup shades the run and rest, tints quiet volume, draws the trigger, 50-day exit and (top 20 by RS) buy-stop lines",
         "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
         "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
         "Lookup: a stock with a live rested leg shows the same card, prices and history under its chart"

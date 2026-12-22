@@ -149,20 +149,28 @@ def test_v2_entry_facts():
     assert "Next session" not in _js("restedCardHtml", "HYMC", waves=w, ms=ON)
 
 
-# Breakout line (owner pick 2026-12-21): top 10 by RS, label on at the close (bo / bol from theme_radar).
+# Breakout line (owner picks 2026-12-21 and 2026-12-22): top 20 by RS, label on at the close (bo / bol from
+# theme_radar); ranks 1-10 and 11-20 each carry their own history.
 BO = dict(EX["AXTI@2025-11-20"], rsk=3, bo=12.5, bol=11.2, bsa=0.85)
 BO_WAVES = {"schema": 8, "rested": {"date": "2026-12-18", "items": {"AXTI": BO, "FIGS": dict(EX["FIGS@2026-11-05"], rsk=14, bo=9.0, bol=8.5, bsa=0.6)},
-                                    "rules": {"bo_rs_rank_max": 10}}}
+                                    "rules": {"bo_rs_rank_max": 20}}}
 
 
-def test_breakout_line_only_for_top10_with_levels():
-    line = _js("restedBreakoutLine", BO, True, 10, "2026-12-18")
+def test_breakout_line_for_top20_with_levels_and_band_history():
+    line = _js("restedBreakoutLine", BO, True, 20, "2026-12-18")
     assert "Or a breakout" in line and "$12.50" in line and "$11.20" in line and "0.85 ATR" in line and "Dec 18" in line
-    assert "+2.0R a trade" in line and "436 trades" in line and "QQQ below" not in line and "+4.4R" in line and "2020 and 2025" in line
-    assert "QQQ below" not in _js("restedBreakoutLine", BO, None, 10, "2026-12-18")                  # market unknown
-    assert _js("restedBreakoutLine", dict(BO, carried=1), True, 10, None) == ""                     # held over, not labelled tonight
-    assert "made about nothing" in _js("restedBreakoutLine", BO, False, 10, "2026-12-18")
-    assert _js("restedBreakoutLine", dict(BO, rsk=11), True, 10, None) == ""          # outside the top 10
+    assert "(top 10 by RS)" in line and "+2.0R a trade" in line and "436 trades" in line and "+4.4R" in line
+    assert "2020 and 2025 made most of it" in line and "Since 2017" in line and "about +0.26R a trade" in line and "QQQ below" not in line and "The top 10 by RS made" not in line
+    assert "QQQ below" not in _js("restedBreakoutLine", BO, None, 20, "2026-12-18")                  # market unknown
+    assert _js("restedBreakoutLine", dict(BO, carried=1), True, 20, None) == ""                     # held over, not labelled tonight
+    assert "QQQ below its 200-day it made −0.06R a trade (32 trades)" in _js("restedBreakoutLine", BO, False, 20, "2026-12-18")
+    mid = _js("restedBreakoutLine", dict(BO, rsk=14), True, 20, None)                # ranks 11-20: their own, weaker history
+    assert "(RS rank 11–20)" in mid and "+0.26R a trade" in mid and "239 trades" in mid and "+0.04R without RKLB" in mid
+    assert "+1.2R for the pullback" in mid and "2020 and 2024 made all of it" in mid and "about −0.25R a trade" in mid and "Since 2020" in mid
+    assert "Ranks 11–20 tested far weaker: the top 10 by RS made +2.0R a trade." in mid
+    assert "−0.41R a trade (20 trades)" in _js("restedBreakoutLine", dict(BO, rsk=14), False, 20, None)
+    assert _js("restedBreakoutLine", dict(BO, rsk=21), True, 20, None) == ""          # outside the top 20
+    assert _js("restedBreakoutLine", dict(BO, rsk=11), True, 10, None) == ""          # an older file's top-10 rule still holds
     assert _js("restedBreakoutLine", {k: v for k, v in BO.items() if k != "bo"}, True, 10, None) == ""   # older file: no level
     assert _js("restedBreakoutLine", RUNNING | {"rsk": 1, "bo": 1.0, "bol": 0.9}, True, 10, None) == ""
 
@@ -170,8 +178,11 @@ def test_breakout_line_only_for_top10_with_levels():
 def test_breakout_on_card_and_chart_levels():
     card = _js("restedCardHtml", "AXTI", waves=BO_WAVES, ms=ON)
     assert "Or a breakout" in card and "$12.50" in card
-    assert "Or a breakout" not in _js("restedCardHtml", "FIGS", waves=BO_WAVES, ms=ON)   # RS rank 14
+    assert "RS rank 11–20" in _js("restedCardHtml", "FIGS", waves=BO_WAVES, ms=ON)       # RS rank 14
+    old = {**BO_WAVES, "rested": {**BO_WAVES["rested"], "rules": {"bo_rs_rank_max": 10}}}
+    assert "Or a breakout" not in _js("restedCardHtml", "FIGS", waves=old, ms=ON)       # older file: top 10 only
     lv = _js("restedChartLevels", BO)
     assert any(x["label"] == "Breakout: buy stop" and x["p"] == 12.5 for x in lv)
-    assert not any(x["label"] == "Breakout: buy stop" for x in _js("restedChartLevels", dict(BO, rsk=15)))
+    assert any(x["label"] == "Breakout: buy stop" for x in _js("restedChartLevels", dict(BO, rsk=15)))
+    assert not any(x["label"] == "Breakout: buy stop" for x in _js("restedChartLevels", dict(BO, rsk=21)))
     assert "Or a breakout" in "".join(_js("restedLookFor", dict(EX["HYMC@2025-12-08"], rsk=2, bo=5.0, bol=4.6, bsa=0.7), "2026-12-18", True, 10))

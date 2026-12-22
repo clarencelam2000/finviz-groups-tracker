@@ -199,6 +199,48 @@ have always counted every trigger (rule 6). Each line: trades kept, and the R of
   on the app card's names it changes nothing (+2.02R vs +2.01R).
 - Checked for look-ahead: a stop-out counts only once its exit bar is behind the entry bar.
 
+### 9. Why top 10 by RS for the breakout, not 20 or 30 (`bands`; owner ask 2026-12-21)
+
+The 10 was picked by hand when the breakout line went into the app (row 137 against row 136); no other cut
+was tried. This section checks it by RS rank band. Ranks 21–30 aren't rested legs today (the label is the top
+20), so the trade table was rebuilt with the label on the top 30 by RS (`build --rs-top 30`). Its ranks 1–20
+are the same trades with the same R as the default table (675 breakouts +1.39R, 524 U&R +3.25R); only the
+setup IDs differ, because a wider label merges setups. Row 145's rule throughout (prior-day-high buy stop,
+prior-day-low stop, EMA9 and EMA21 rising, exit on a close under the 50SMA).
+
+| RS rank | Breakouts | R / trade | Without top stock | Average win | Years positive | U&R on the same band |
+|---|---|---|---|---|---|---|
+| 1–5 | 273 | +1.93 | +0.91 (NIO) | 13.4R | 6 / 10 | +4.88 (203) |
+| 6–10 | 163 | +2.14 | +1.63 (RIOT) | 9.4R | 7 / 9 | +3.69 (132) |
+| 11–15 | 145 | −0.01 | −0.20 (W) | 3.6R | 4 / 7 | +1.37 (112) |
+| 16–20 | 94 | +0.68 | +0.12 (RKLB) | 5.2R | 4 / 7 | +0.92 (77) |
+| 21–25 | 80 | −0.21 | −0.41 (CRDO) | 3.9R | 2 / 9 | −0.09 (66) |
+| 26–30 | 88 | −0.39 | −0.49 (FRPT) | 2.8R | 0 / 7 | +1.08 (61; +0.01 without RKLB) |
+
+The cut as a trade-off (each line includes everything above it):
+
+| Cut | Breakouts | R / trade | Without NIO |
+|---|---|---|---|
+| Top 10 (the app) | 436 | +2.01 | +1.23 |
+| Top 12 | 490 | +1.77 | +1.08 |
+| Top 15 | 581 | +1.50 | +0.92 |
+| Top 20 (the label as it is) | 675 | +1.39 | +0.88 |
+| Top 30 (label widened) | 843 | +1.05 | +0.64 |
+
+- **The breakout drops after rank 10.** Ranks 11–20 make +0.26R a trade (+0.04R without RKLB, −0.25R outside
+  2020 and 2024); ranks 21–30 lose −0.30R. It isn't a clean step: one by one, ranks 11–14 are weak (−0.80 to
+  +0.04R) while 15, 16 and 19 make over +1R, on about 25 trades each, too few to pick ranks by.
+- **What separates the bands is the size of the wins, not how often they lose.** Every band loses about 1R
+  roughly three times in four; the average win is 11.5R for ranks 1–10, 4.3R for 11–20 and 3.3R for 21–30.
+- **What "show 30" would mean depends on the label.** Raising only the breakout line's limit to 30 shows it for
+  the label's top 20: 675 trades at +1.39R. Raising the label to the top 30 as well (row 168): 843 trades at
+  +1.05R. Either way the added trades make about +0.03R each (407 trades, +11.8R in all, for the top 30).
+- **The pullback holds a little further down**, ranks 11–20 +1.19R, but 21–30 make +0.47R (127) and that
+  rests on RKLB, so widening the label itself to 30 adds little.
+- Our recommendation was to keep the top 10 (ledger rows 164–169). **Owner's pick, 2026-12-22: show the top 20.**
+  The card now shows the breakout for RS ranks 1–20, and each name carries its own band's history: ranks 1–10
+  from row 145, ranks 11–20 from row 166 (+0.26R a trade, +1.19R for the pullback on the same names).
+
 ## What this means
 
 1. **The never-dipped winners can be caught, but catching them isn't where the money is.** A prior-day-high
@@ -213,6 +255,8 @@ have always counted every trigger (rule 6). Each line: trades kept, and the R of
 3. **Neither the search nor the new features beat simple rules out of sample.** 2,736 cells and 1,248 filter
    configs, picked year by year on earlier data, gave smaller and less steady results than RS rank alone. The
    features that hold are the ones we already had (volume dry-up for U&R, RS rank for breakouts).
+4. **Top 10 by RS was our pick for the breakout cut.** Ranks 11–30 add 407 trades that make about +0.03R each;
+   wider cuts trade more for less a trade (§ 9). The owner picked the top 20; the card shows each band's history.
 
 ## Limits
 
@@ -230,9 +274,12 @@ tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp
 python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --out /tmp/rle/entries.pkl
 python3 scripts/analyze_rested_leg_entries.py report --trades /tmp/rle/entries.pkl \
     --json knowledge/rested_leg/entries.json > knowledge/rested_leg/entries_out.txt
+python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --rs-top 30 --out /tmp/rle/entries30.pkl
+python3 scripts/analyze_rested_leg_entries.py bands --trades /tmp/rle/entries30.pkl > knowledge/rested_leg/rs_bands_out.txt
 ```
 
-Build ~1.5 min, report ~1 min. Check figure: section 0 prints 524 trades, +3.25R.
+Build ~1.5 min, report ~1 min. Check figure: section 0 prints 524 trades, +3.25R; `bands` prints RS rank 1-10
+as 436 breakouts, +2.01R.
 
 ## Who ran what
 

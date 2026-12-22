@@ -44,3 +44,21 @@
 **What landed:** `theme_radar.rested_leg_item` adds `bo` / `bol` / `bsa` (the label day's high, low, and their gap in ATR) whenever the label is on at the close; `rules.bo_rs_rank_max` = RL_BO_RS_RANK_MAX = 10. The rested card's "What to look for" adds an "Or a breakout" line for RS rank ≤ 10 (buy stop over that high, stop that low, same 50-day exit, +2.01R a trade over 436 trades with the 9/21 EMAs rising, +1.23R without NIO; a QQQ-below-200 caveat); chart levels add "Breakout: buy stop". Guide, Lab note, release 2026.12.21.1, cache v215. Figures: knowledge/rested-leg-entries-2026-12.md (PR #632), ledger rows 137 and 145.
 
 **Next:** owner merges; the live tally (#630) should log breakout fills too.
+
+## 2026-12-21 15:46 UTC — why top 10 RS for the breakout line (branch claude/rested-breakout-rs-bands)
+
+**Ask:** how was the 10 chosen, why not 20 or 30, and can the display show 30?
+
+**What landed:** `build --rs-top N` (label on the top N by RS; 20 is the default and matches the app) and a `bands` subcommand; study § 9, ledger rows 164–169 (source [p]), replication index row, `knowledge/rested_leg/rs_bands_out.txt`. The 10 had been picked by hand. By band, row 145's breakout makes +1.93R (ranks 1–5), +2.14R (6–10), −0.01R (11–15), +0.68R (16–20, +0.12R without RKLB), −0.21R (21–25), −0.39R (26–30). Showing 30 would take the card from 436 trades at +2.01R to 675 at +1.39R (line limit only; the label stops at 20) or 843 at +1.05R (label raised to 30 too). Review: 7 findings (cut-off curve, both readings of 30, recommendation not a decision, docstring rerun); all fixed. No app change; the code comment on RL_BO_RS_RANK_MAX now cites § 9.
+
+**Next:** owner's call on keeping 10 or showing 30 anyway.
+
+## 2026-12-22 09:52 UTC — breakout line widened to the top 20 (same branch, PR #642)
+
+**Ask:** the owner picked "Show top 20" (we had recommended keeping 10).
+
+**What landed:** `RL_BO_RS_RANK_MAX` 20 in `theme_radar.py`; in the PWA `RESTED_BO_RS_MAX` 20 and `RESTED_BO_BANDS`, so the
+breakout line shows each name's own band: ranks 1–10 (row 145: +2.01R, 436) or ranks 11–20 (row 166: +0.26R, 239, +0.04R
+without RKLB, pullback on the same names +1.19R, 2020 and 2024 made all of it), plus the top 10's figure for comparison.
+Older radar files keep their own `bo_rs_rank_max` (10). Guide bullet, Lab note, What's New (the Rested legs entry moved
+up as 2026.12.22.3), cache v222. Tests cover rank 14, rank 21 and an older file.

@@ -34,6 +34,7 @@ ledger row and a check figure. Findings and reasoning live in the study docs it 
 | 132–135 | Row 111 with a wider stop: entry − 1 / 1.5 / 2 ATR; lowest low since the 10-day high | as named | `analyze_rested_leg_price_vs_r.py` → `sim_stop` (PR #631) | 132: 522, +1.79R; 135: 522, +2.01R |
 | 136–145 | Prior-day-high, N-day-high (high set K+ days back), swing-high, RMVP, pocket-pivot and next-open entries; close-confirmed forms; 12 stops, 5 exits, 73 features | as named | `analyze_rested_leg_entries.py` (PR #632) | 136: 1,069, +1.21R; 145: 436, +2.01R |
 | 146–147 | Cool-offs and up-day skips (section J) | as the row they cut | `analyze_rested_leg_entries.py` → `cool_off`, `first_per_setup` | 146: 290, +1.89R; 147: 504, +3.39R |
+| 164–169 | Row 145's rule (and row 111's) by RS rank band, label on the top 30 by RS for ranks 21–30 | as named | `analyze_rested_leg_entries.py build --rs-top 30`, then `bands` | 1–10: 436, +2.01R; 11–20: 239, +0.26R; 21–30: 168, −0.30R |
 
 Commands (bars from the cache; nothing is fetched):
 
@@ -49,6 +50,9 @@ python3 scripts/analyze_rested_leg_price_vs_r.py --bars-cache /tmp/bars10y \
 python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --out /tmp/rle/entries.pkl
 python3 scripts/analyze_rested_leg_entries.py report --trades /tmp/rle/entries.pkl \
     --json knowledge/rested_leg/entries.json > knowledge/rested_leg/entries_out.txt                         # 136-147 (PR #632)
+python3 scripts/analyze_rested_leg_entries.py build --bars-cache /tmp/bars10y --rs-top 30 --out /tmp/rle/entries30.pkl
+python3 scripts/analyze_rested_leg_entries.py bands --trades /tmp/rle/entries30.pkl \
+    > knowledge/rested_leg/rs_bands_out.txt                                                                 # 164-169
 ```
 
 Each script's docstring has its exact flags; outputs are committed next to each study doc, so a rerun can be

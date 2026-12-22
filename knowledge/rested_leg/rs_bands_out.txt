@@ -1,0 +1,113 @@
+label list: top 30 by RS; every trigger its own trade (rule 6); EV notes per band
+(1st/setup differs from `report` for ranks 1-20: a wider label merges setups; the trades and R are the same)
+
+== breakout card: prior-day-high buy stop, stop prior-day low, EMA9 & EMA21 rising (row 145's rule)
+  RS rank 1-5                                                n  273  +1.93R  med -1.02  win 20.5%  avgW  13.4  avgL -1.04  10R+  5.9%  halves +3.56/+0.86  yrs+ 6/10  ex-top +1.59  R/yr  +52.6  1st/setup 146 +1.38
+     without NIO +0.91R | other years than 2020, 2025 +0.25R (173) | lost about 1R 77% | QQQ above 200-day +2.06R (259), below -0.54R (14) | first trade 2017
+     by year: 2017 -1.11 (1) 2018 +1.88 (4) 2019 +2.34 (19) 2020 +7.17 (46) 2021 +0.09 (38) 2022 -1.02 (8) 2023 -1.03 (15) 2024 -0.44 (48) 2025 +2.83 (54) 2026 +0.84 (40)
+  RS rank 6-10                                               n  163  +2.14R  med -1.02  win 30.7%  avgW   9.4  avgL -1.08  10R+  9.2%  halves +3.89/+1.19  yrs+ 7/9  ex-top +1.74  R/yr  +38.7  1st/setup 106 +2.03
+     without RIOT +1.63R | other years than 2020, 2025 +0.27R (88) | lost about 1R 67% | QQQ above 200-day +2.36R (145), below +0.32R (18) | first trade 2018
+     by year: 2018 +2.73 (2) 2019 +2.94 (2) 2020 +5.43 (39) 2021 -0.08 (14) 2022 +0.55 (12) 2023 +0.01 (4) 2024 -0.58 (23) 2025 +3.13 (36) 2026 +0.65 (31)
+  RS rank 11-15                                              n  145  -0.01R  med -1.02  win 22.1%  avgW   3.6  avgL -1.02  10R+  2.1%  halves +0.38/-0.23  yrs+ 4/7  ex-top -0.18  R/yr   -0.3  1st/setup  93 +0.03
+     without W -0.20R | other years than 2020, 2025 -0.43R (83) | lost about 1R 74% | QQQ above 200-day +0.00R (133), below -0.15R (12) | first trade 2020
+     by year: 2020 +0.82 (35) 2021 -0.58 (16) 2022 +0.47 (7) 2023 -1.07 (15) 2024 +0.23 (18) 2025 +0.19 (27) 2026 -0.65 (27)
+  RS rank 16-20                                              n   94  +0.68R  med -1.02  win 27.7%  avgW   5.2  avgL -1.03  10R+  5.3%  halves +0.18/+1.00  yrs+ 4/7  ex-top +0.33  R/yr   +9.1  1st/setup  73 +0.56
+     without RKLB +0.12R | other years than 2024, 2020 -0.03R (54) | lost about 1R 71% | QQQ above 200-day +0.82R (86), below -0.81R (8) | first trade 2020
+     by year: 2020 +0.46 (23) 2021 -0.27 (14) 2022 -1.03 (4) 2023 -0.69 (5) 2024 +3.24 (17) 2025 +0.42 (19) 2026 +0.15 (12)
+  RS rank 21-25                                              n   80  -0.21R  med -1.02  win 17.5%  avgW   3.9  avgL -1.09  10R+  2.5%  halves    – /  –   yrs+ 2/9  ex-top -0.41  R/yr   -1.6  1st/setup  59 -0.13
+     without CRDO -0.41R | other years than 2021, 2025 -0.55R (57) | lost about 1R 75% | QQQ above 200-day -0.20R (75), below -0.36R (5) | first trade 2017
+     by year: 2017 -1.04 (1) 2019 -1.11 (1) 2020 -0.06 (19) 2021 +1.38 (7) 2022 -1.02 (2) 2023 -1.09 (3) 2024 -0.26 (9) 2025 +0.31 (16) 2026 -0.91 (22)
+  RS rank 26-30                                              n   88  -0.39R  med -1.02  win 17.0%  avgW   2.8  avgL -1.04  10R+  0.0%  halves -0.33/-0.42  yrs+ 0/7  ex-top -0.49  R/yr   -4.9  1st/setup  63 -0.23
+     without FRPT -0.49R | other years than 2022, 2025 -0.42R (78) | lost about 1R 83% | QQQ above 200-day -0.39R (86), below -0.15R (2) | first trade 2020
+     by year: 2020 -0.34 (25) 2021 -0.29 (9) 2022 -0.15 (2) 2023 -1.03 (3) 2024 -0.84 (14) 2025 -0.09 (8) 2026 -0.26 (27)
+  RS rank 1-10                                               n  436  +2.01R  med -1.02  win 24.3%  avgW  11.5  avgL -1.05  10R+  7.1%  halves +3.68/+0.99  yrs+ 6/10  ex-top +1.80  R/yr  +87.4  1st/setup 228 +1.36
+     without NIO +1.23R | other years than 2020, 2025 +0.26R (261) | lost about 1R 73% | QQQ above 200-day +2.17R (404), below -0.06R (32) | first trade 2017
+     by year: 2017 -1.11 (1) 2018 +2.16 (6) 2019 +2.40 (21) 2020 +6.37 (85) 2021 +0.05 (52) 2022 -0.08 (20) 2023 -0.81 (19) 2024 -0.48 (71) 2025 +2.95 (90) 2026 +0.76 (71)
+  RS rank 11-20                                              n  239  +0.26R  med -1.02  win 24.3%  avgW   4.3  avgL -1.03  10R+  3.3%  halves +0.30/+0.24  yrs+ 3/7  ex-top +0.12  R/yr   +8.9  1st/setup 145 +0.20
+     without RKLB +0.04R | other years than 2024, 2020 -0.25R (146) | lost about 1R 73% | QQQ above 200-day +0.32R (219), below -0.41R (20) | first trade 2020
+     by year: 2020 +0.68 (58) 2021 -0.44 (30) 2022 -0.07 (11) 2023 -0.98 (20) 2024 +1.69 (35) 2025 +0.28 (46) 2026 -0.41 (39)
+  RS rank 21-30                                              n  168  -0.30R  med -1.02  win 17.3%  avgW   3.3  avgL -1.06  10R+  1.2%  halves -0.08/-0.43  yrs+ 2/9  ex-top -0.40  R/yr   -5.0  1st/setup 110 -0.14
+     without CRDO -0.40R | other years than 2021, 2025 -0.48R (128) | lost about 1R 79% | QQQ above 200-day -0.30R (161), below -0.30R (7) | first trade 2017
+     by year: 2017 -1.04 (1) 2019 -1.11 (1) 2020 -0.22 (44) 2021 +0.44 (16) 2022 -0.59 (4) 2023 -1.06 (6) 2024 -0.61 (23) 2025 +0.18 (24) 2026 -0.55 (49)
+  RS rank 1-20                                               n  675  +1.39R  med -1.02  win 24.3%  avgW   9.0  avgL -1.04  10R+  5.8%  halves +2.50/+0.72  yrs+ 6/10  ex-top +1.25  R/yr  +93.7  1st/setup 341 +0.90
+     without NIO +0.88R | other years than 2020, 2025 +0.19R (396) | lost about 1R 73% | QQQ above 200-day +1.52R (623), below -0.20R (52) | first trade 2017
+     by year: 2017 -1.11 (1) 2018 +2.16 (6) 2019 +2.40 (21) 2020 +4.06 (143) 2021 -0.13 (82) 2022 -0.08 (31) 2023 -0.89 (39) 2024 +0.23 (106) 2025 +2.05 (136) 2026 +0.34 (110)
+  RS rank 1-30                                               n  843  +1.05R  med -1.02  win 22.9%  avgW   8.1  avgL -1.05  10R+  4.9%  halves +1.99/+0.49  yrs+ 6/10  ex-top +0.94  R/yr  +88.6  1st/setup 430 +0.68
+     without NIO +0.64R | other years than 2020, 2025 +0.06R (496) | lost about 1R 74% | QQQ above 200-day +1.15R (784), below -0.21R (59) | first trade 2017
+     by year: 2017 -1.07 (2) 2018 +2.16 (6) 2019 +2.24 (22) 2020 +3.06 (187) 2021 -0.04 (98) 2022 -0.14 (35) 2023 -0.92 (45) 2024 +0.08 (129) 2025 +1.77 (160) 2026 +0.07 (159)
+  cumulative cuts (top N): 10: 436 +2.01R | 12: 490 +1.77R | 15: 581 +1.50R | 20: 675 +1.39R | 25: 755 +1.22R | 30: 843 +1.05R
+  ranks 11-20 one by one: 11: -0.27 (25) 12: +0.04 (29) 13: -0.80 (35) 14: -0.23 (30) 15: +1.49 (26) 16: +1.07 (24) 17: +0.67 (23) 18: -0.75 (15) 19: +1.25 (23) 20: +0.65 (9)
+
+== breakout, no trend filter (row 136's rule)
+  RS rank 1-5                                                n  425  +2.26R  med -1.02  win 20.9%  avgW  14.7  avgL -1.03  10R+  5.4%  halves +2.95/+1.85  yrs+ 6/10  ex-top +1.79  R/yr  +96.0  1st/setup 188 +1.37
+     without AXTI +0.84R | other years than 2025, 2020 +0.01R (284) | lost about 1R 75% | QQQ above 200-day +2.45R (398), below -0.56R (27) | first trade 2017
+     by year: 2017 -1.11 (1) 2018 +0.98 (9) 2019 +1.40 (30) 2020 +6.05 (68) 2021 +0.08 (50) 2022 -0.92 (16) 2023 -0.69 (34) 2024 -0.46 (73) 2025 +7.49 (73) 2026 +0.28 (71)
+  RS rank 6-10                                               n  268  +1.14R  med -1.02  win 23.1%  avgW   8.4  avgL -1.04  10R+  6.3%  halves +2.19/+0.58  yrs+ 6/9  ex-top +0.89  R/yr  +33.9  1st/setup 151 +1.30
+     without RIOT +0.82R | other years than 2020, 2025 -0.06R (154) | lost about 1R 72% | QQQ above 200-day +1.25R (239), below +0.20R (29) | first trade 2018
+     by year: 2018 +0.47 (5) 2019 +0.96 (4) 2020 +3.55 (56) 2021 -0.05 (28) 2022 +0.19 (18) 2023 -0.59 (11) 2024 -0.71 (39) 2025 +2.00 (58) 2026 +0.33 (49)
+  RS rank 11-15                                              n  218  -0.10R  med -1.02  win 19.7%  avgW   3.6  avgL -1.01  10R+  1.8%  halves +0.29/-0.27  yrs+ 3/8  ex-top -0.21  R/yr   -2.4  1st/setup 121 -0.08
+     without W -0.22R | other years than 2020, 2025 -0.45R (124) | lost about 1R 75% | QQQ above 200-day -0.08R (197), below -0.30R (21) | first trade 2018
+     by year: 2018 +4.60 (1) 2020 +0.57 (46) 2021 -0.62 (19) 2022 -0.15 (12) 2023 -0.53 (26) 2024 -0.25 (29) 2025 +0.17 (48) 2026 -0.70 (37)
+  RS rank 16-20                                              n  158  +0.29R  med -1.02  win 22.8%  avgW   4.8  avgL -1.03  10R+  3.8%  halves +0.35/+0.26  yrs+ 2/7  ex-top +0.08  R/yr   +6.6  1st/setup 110 +0.26
+     without RKLB -0.03R | other years than 2024, 2020 -0.34R (91) | lost about 1R 75% | QQQ above 200-day +0.36R (149), below -0.83R (9) | first trade 2020
+     by year: 2020 +0.87 (36) 2021 -0.47 (23) 2022 -1.03 (5) 2023 -0.62 (8) 2024 +1.47 (31) 2025 -0.14 (32) 2026 -0.24 (23)
+  RS rank 21-25                                              n  148  -0.11R  med -1.02  win 17.6%  avgW   4.3  avgL -1.05  10R+  2.0%  halves +0.47/-0.37  yrs+ 1/9  ex-top -0.28  R/yr   -1.6  1st/setup  91 +0.13
+     without DAC -0.28R | other years than 2021, 2023 -0.41R (125) | lost about 1R 76% | QQQ above 200-day -0.08R (141), below -0.56R (7) | first trade 2017
+     by year: 2017 -1.04 (1) 2019 -1.11 (1) 2020 -0.42 (30) 2021 +2.60 (14) 2022 -1.02 (2) 2023 -0.03 (9) 2024 -0.66 (19) 2025 -0.24 (27) 2026 -0.35 (45)
+  RS rank 26-30                                              n  129  -0.01R  med -1.02  win 18.6%  avgW   4.4  avgL -1.02  10R+  1.6%  halves -0.25/+0.10  yrs+ 3/8  ex-top -0.23  R/yr   -0.2  1st/setup  92 -0.01
+     without IREN -0.35R | other years than 2025, 2021 -0.41R (101) | lost about 1R 79% | QQQ above 200-day +0.01R (124), below -0.68R (5) | first trade 2018
+     by year: 2018 +0.08 (1) 2020 -0.42 (28) 2021 +0.12 (12) 2022 -0.59 (4) 2023 -0.98 (8) 2024 -0.56 (21) 2025 +2.41 (16) 2026 -0.21 (39)
+  RS rank 1-10                                               n  693  +1.83R  med -1.02  win 21.8%  avgW  12.1  avgL -1.04  10R+  5.8%  halves +2.66/+1.35  yrs+ 6/10  ex-top +1.54  R/yr +126.5  1st/setup 286 +1.18
+     without AXTI +0.96R | other years than 2025, 2020 -0.02R (438) | lost about 1R 74% | QQQ above 200-day +2.00R (637), below -0.17R (56) | first trade 2017
+     by year: 2017 -1.11 (1) 2018 +0.80 (14) 2019 +1.35 (34) 2020 +4.92 (124) 2021 +0.03 (78) 2022 -0.33 (34) 2023 -0.67 (45) 2024 -0.55 (112) 2025 +5.06 (131) 2026 +0.30 (120)
+  RS rank 11-20                                              n  376  +0.07R  med -1.02  win 21.0%  avgW   4.1  avgL -1.02  10R+  2.7%  halves +0.32/-0.06  yrs+ 4/8  ex-top -0.02  R/yr   +2.7  1st/setup 199 +0.04
+     without RKLB -0.07R | other years than 2020, 2024 -0.31R (234) | lost about 1R 75% | QQQ above 200-day +0.11R (346), below -0.46R (30) | first trade 2018
+     by year: 2018 +4.60 (1) 2020 +0.70 (82) 2021 -0.54 (42) 2022 -0.41 (17) 2023 -0.55 (34) 2024 +0.64 (60) 2025 +0.05 (80) 2026 -0.52 (60)
+  RS rank 21-30                                              n  277  -0.06R  med -1.02  win 18.1%  avgW   4.4  avgL -1.04  10R+  1.8%  halves +0.13/-0.15  yrs+ 3/10  ex-top -0.16  R/yr   -1.7  1st/setup 156 -0.05
+     without IREN -0.21R | other years than 2021, 2025 -0.42R (208) | lost about 1R 78% | QQQ above 200-day -0.04R (265), below -0.61R (12) | first trade 2017
+     by year: 2017 -1.04 (1) 2018 +0.08 (1) 2019 -1.11 (1) 2020 -0.42 (58) 2021 +1.46 (26) 2022 -0.74 (6) 2023 -0.48 (17) 2024 -0.61 (40) 2025 +0.75 (43) 2026 -0.29 (84)
+  RS rank 1-20                                               n 1069  +1.21R  med -1.02  win 21.5%  avgW   9.4  avgL -1.03  10R+  4.7%  halves +1.88/+0.84  yrs+ 5/10  ex-top +1.02  R/yr +129.0  1st/setup 429 +0.67
+     without AXTI +0.64R | other years than 2020, 2025 -0.07R (652) | lost about 1R 74% | QQQ above 200-day +1.34R (983), below -0.27R (86) | first trade 2017
+     by year: 2017 -1.11 (1) 2018 +1.05 (15) 2019 +1.35 (34) 2020 +3.24 (206) 2021 -0.17 (120) 2022 -0.36 (51) 2023 -0.62 (79) 2024 -0.13 (172) 2025 +3.16 (211) 2026 +0.03 (180)
+  RS rank 1-30                                               n 1346  +0.95R  med -1.02  win 20.8%  avgW   8.5  avgL -1.03  10R+  4.1%  halves +1.55/+0.63  yrs+ 5/10  ex-top +0.80  R/yr +127.2  1st/setup 532 +0.47
+     without AXTI +0.49R | other years than 2025, 2020 -0.08R (828) | lost about 1R 75% | QQQ above 200-day +1.04R (1248), below -0.31R (98) | first trade 2017
+     by year: 2017 -1.07 (2) 2018 +0.99 (16) 2019 +1.28 (35) 2020 +2.44 (264) 2021 +0.12 (146) 2022 -0.40 (57) 2023 -0.59 (96) 2024 -0.22 (212) 2025 +2.75 (254) 2026 -0.07 (264)
+  cumulative cuts (top N): 10: 693 +1.83R | 12: 778 +1.60R | 15: 911 +1.37R | 20: 1069 +1.21R | 25: 1217 +1.05R | 30: 1346 +0.95R
+  ranks 11-20 one by one: 11: -0.21 (40) 12: -0.28 (45) 13: -0.49 (51) 14: -0.26 (43) 15: +0.92 (39) 16: +0.82 (38) 17: -0.03 (39) 18: -0.49 (27) 19: +0.79 (33) 20: +0.15 (21)
+
+== U&R pullback, row 111's rule
+  RS rank 1-5                                                n  203  +4.88R  med -1.04  win 17.7%  avgW  33.2  avgL -1.22  10R+  9.4%  halves +5.03/+4.77  yrs+ 5/10  ex-top +3.97  R/yr  +99.0  1st/setup 116 +1.78
+     without AXTI +2.04R | other years than 2025, 2020 +0.76R (125) | lost about 1R 81% | QQQ above 200-day +5.20R (192), below -0.69R (11) | first trade 2017
+     by year: 2017 -2.07 (1) 2018 +11.26 (1) 2019 +4.28 (14) 2020 +9.99 (36) 2021 -0.20 (32) 2022 -1.04 (7) 2023 -1.16 (7) 2024 -0.69 (33) 2025 +12.74 (42) 2026 +2.37 (30)
+  RS rank 6-10                                               n  132  +3.69R  med -1.04  win 18.9%  avgW  24.9  avgL -1.26  10R+  6.8%  halves +10.11/-0.10  yrs+ 3/8  ex-top +2.50  R/yr  +54.1  1st/setup  92 +3.13
+     without RIOT +1.40R | other years than 2020, 2025 -0.66R (81) | lost about 1R 78% | QQQ above 200-day +4.45R (113), below -0.84R (19) | first trade 2018
+     by year: 2018 +0.38 (2) 2020 +19.02 (27) 2021 -0.96 (20) 2022 -0.96 (13) 2023 -1.49 (6) 2024 -1.01 (10) 2025 +1.12 (24) 2026 -0.12 (30)
+  RS rank 11-15                                              n  112  +1.37R  med -1.04  win 19.6%  avgW  12.1  avgL -1.26  10R+  5.4%  halves +1.85/+1.15  yrs+ 3/8  ex-top +0.49  R/yr  +17.1  1st/setup  74 +1.99
+     without HYMC +0.49R | other years than 2025, 2020 +0.00R (74) | lost about 1R 79% | QQQ above 200-day +1.26R (102), below +2.56R (10) | first trade 2018
+     by year: 2018 -1.04 (2) 2020 +3.59 (19) 2021 -0.10 (14) 2022 +5.08 (6) 2023 -1.17 (12) 2024 -0.56 (19) 2025 +4.48 (19) 2026 -0.10 (21)
+  RS rank 16-20                                              n   77  +0.92R  med -1.05  win  9.1%  avgW  21.4  avgL -1.12  10R+  5.2%  halves    – /  –   yrs+ 3/8  ex-top +0.28  R/yr   +7.1  1st/setup  55 -0.22
+     without RKLB -0.50R | other years than 2024, 2020 -0.89R (43) | lost about 1R 91% | QQQ above 200-day +0.99R (72), below -0.04R (5) | first trade 2017
+     by year: 2017 -1.08 (1) 2020 +0.79 (19) 2021 -1.11 (6) 2022 +0.61 (3) 2023 -1.06 (3) 2024 +6.31 (15) 2025 -1.06 (19) 2026 -0.84 (11)
+  RS rank 21-25                                              n   66  -0.09R  med -1.04  win 15.2%  avgW   5.9  avgL -1.17  10R+  4.5%  halves +0.79/-0.83  yrs+ 3/9  ex-top -0.42  R/yr   -0.7  1st/setup  54 -0.03
+     without RUN -0.42R | other years than 2020, 2019 -0.59R (50) | lost about 1R 83% | QQQ above 200-day -0.08R (61), below -0.26R (5) | first trade 2018
+     by year: 2018 -1.03 (1) 2019 +3.17 (3) 2020 +1.07 (13) 2021 +0.10 (13) 2022 -1.04 (2) 2023 -0.06 (4) 2024 -1.03 (1) 2025 -1.06 (10) 2026 -0.84 (19)
+  RS rank 26-30                                              n   61  +1.08R  med -1.04  win  9.8%  avgW  21.3  avgL -1.14  10R+  8.2%  halves    – /  –   yrs+ 2/8  ex-top +0.51  R/yr   +6.6  1st/setup  43 +0.99
+     without RKLB +0.01R | other years than 2024, 2026 -1.14R (27) | lost about 1R 89% | QQQ above 200-day +1.26R (56), below -1.04R (5) | first trade 2017
+     by year: 2017 -1.06 (1) 2019 -1.15 (2) 2020 -1.16 (10) 2021 -1.23 (6) 2022 -1.04 (4) 2024 +5.77 (10) 2025 -1.04 (4) 2026 +1.61 (24)
+  RS rank 1-10                                               n  335  +4.41R  med -1.04  win 18.2%  avgW  29.8  avgL -1.24  10R+  8.4%  halves +6.90/+2.77  yrs+ 5/10  ex-top +3.86  R/yr +147.7  1st/setup 190 +2.47
+     without AXTI +2.71R | other years than 2020, 2025 +0.20R (206) | lost about 1R 80% | QQQ above 200-day +4.92R (305), below -0.79R (30) | first trade 2017
+     by year: 2017 -2.07 (1) 2018 +4.01 (3) 2019 +4.28 (14) 2020 +13.86 (63) 2021 -0.49 (52) 2022 -0.99 (20) 2023 -1.31 (13) 2024 -0.77 (43) 2025 +8.51 (66) 2026 +1.12 (60)
+  RS rank 11-20                                              n  189  +1.19R  med -1.04  win 15.3%  avgW  14.4  avgL -1.20  10R+  5.3%  halves +1.18/+1.19  yrs+ 4/9  ex-top +0.67  R/yr  +22.5  1st/setup 121 +0.84
+     without RKLB +0.66R | other years than 2024, 2020 +0.49R (117) | lost about 1R 84% | QQQ above 200-day +1.15R (174), below +1.69R (15) | first trade 2017
+     by year: 2017 -1.08 (1) 2018 -1.04 (2) 2020 +2.19 (38) 2021 -0.40 (20) 2022 +3.59 (9) 2023 -1.15 (15) 2024 +2.47 (34) 2025 +1.71 (38) 2026 -0.36 (32)
+  RS rank 21-30                                              n  127  +0.47R  med -1.04  win 12.6%  avgW  11.7  avgL -1.15  10R+  6.3%  halves +0.03/+0.75  yrs+ 4/10  ex-top +0.20  R/yr   +5.9  1st/setup  89 +0.56
+     without RKLB -0.05R | other years than 2024, 2026 -0.27R (73) | lost about 1R 86% | QQQ above 200-day +0.56R (117), below -0.65R (10) | first trade 2017
+     by year: 2017 -1.06 (1) 2018 -1.03 (1) 2019 +1.44 (5) 2020 +0.10 (23) 2021 -0.32 (19) 2022 -1.04 (6) 2023 -0.06 (4) 2024 +5.15 (11) 2025 -1.06 (14) 2026 +0.53 (43)
+  RS rank 1-20                                               n  524  +3.25R  med -1.04  win 17.2%  avgW  24.8  avgL -1.22  10R+  7.3%  halves +5.10/+2.16  yrs+ 7/10  ex-top +2.89  R/yr +170.2  1st/setup 290 +1.89
+     without AXTI +2.15R | other years than 2020, 2025 +0.37R (319) | lost about 1R 81% | QQQ above 200-day +3.55R (479), below +0.04R (45) | first trade 2017
+     by year: 2017 -1.58 (2) 2018 +1.99 (5) 2019 +4.28 (14) 2020 +9.47 (101) 2021 -0.47 (72) 2022 +0.43 (29) 2023 -1.22 (28) 2024 +0.66 (77) 2025 +6.03 (104) 2026 +0.61 (92)
+  RS rank 1-30                                               n  651  +2.71R  med -1.04  win 16.3%  avgW  22.8  avgL -1.21  10R+  7.1%  halves +4.08/+1.89  yrs+ 7/10  ex-top +2.42  R/yr +176.1  1st/setup 363 +1.69
+     without AXTI +1.82R | other years than 2020, 2025 +0.47R (409) | lost about 1R 82% | QQQ above 200-day +2.96R (596), below -0.09R (55) | first trade 2017
+     by year: 2017 -1.40 (3) 2018 +1.49 (6) 2019 +3.53 (19) 2020 +7.73 (124) 2021 -0.44 (91) 2022 +0.18 (35) 2023 -1.08 (32) 2024 +1.22 (88) 2025 +5.19 (118) 2026 +0.58 (135)
+  cumulative cuts (top N): 10: 335 +4.41R | 12: 381 +4.09R | 15: 447 +3.65R | 20: 524 +3.25R | 25: 590 +2.87R | 30: 651 +2.71R
+  ranks 11-20 one by one: 11: +4.29 (25) 12: -1.18 (21) 13: -0.57 (29) 14: +0.02 (21) 15: +5.46 (16) 16: +0.76 (19) 17: +1.17 (18) 18: -1.08 (9) 19: +2.11 (25) 20: -1.23 (6)

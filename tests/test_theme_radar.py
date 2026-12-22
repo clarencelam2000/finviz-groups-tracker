@@ -757,7 +757,7 @@ def test_rested_legs_only_the_top_rs_set_and_signal_rows():
     bars = {t: _rl_bars(last_low_gap=1.4) for t in names}
     out = tr.rested_legs(names, fields, bars, bars["AAA"].index[-1])
     assert list(out["items"]) == ["AAA"] and out["items"]["AAA"]["rsk"] == 1   # BBB: $ volume, CCC: far from the high
-    assert out["rules"]["bo_rs_rank_max"] == tr.RL_BO_RS_RANK_MAX == 10
+    assert out["rules"]["bo_rs_rank_max"] == tr.RL_BO_RS_RANK_MAX == 20
     rows = tr.rested_signal_rows(out, set(), "t0")
     assert len(rows) == 1 and rows[0][:3] == [out["date"], "AAA", "|".join(out["items"]["AAA"]["hit"])]
     assert tr.rested_signal_rows(out, {(out["date"], "AAA")}, "t1") == []   # never logged twice
