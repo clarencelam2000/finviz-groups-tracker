@@ -188,10 +188,10 @@ def test_releases_both_folded_into_the_same_entry():
 
 def test_releases_warns_past_the_caps():
     base = [OLD]
-    theirs = [entry("2026.12.16.2", "B", ["x"]), entry("2026.12.16", "A", ["y"]), OLD]
+    theirs = [entry(f"2026.12.16.{i}", f"T{i}", [f"x{i}"]) for i in (4, 3, 2)] + [entry("2026.12.16", "A", ["y"]), OLD]
     ours = [entry("2026.12.16", "C", [f"Picks: {i}" for i in range(7)]), OLD]
     _, warnings = merged(ours, base, theirs)
-    assert any("3 entries dated 2026-12-16" in w for w in warnings)
+    assert any("5 entries dated 2026-12-16" in w for w in warnings)
     assert any("7 bullets" in w for w in warnings)
 
 
