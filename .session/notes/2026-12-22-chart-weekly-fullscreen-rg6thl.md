@@ -27,3 +27,6 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 #660 merged by the owner; live: release 2026.12.22.9, smoke clear. The owner allowed merging own PRs this session, following the process.
 - MEASURE-FIB (next PR). Divergences moved from wicks to closes (owner's question; RSI peaks on the closing peak). Trade-off: an undercut that only the wick made, closing higher, is no longer called a lower low.
 - #661 review: findings fixed (dated "gave back", capped; full screen repaints after its height is set; a leg the other way when the closes give none; new high always named; What's New picture retaken on closes). Left as is: the read can be a line taller, and at 320 px ‹ › wrap while measuring.
+
+#661 merged (bc779600) and live as 2026.12.22.10; smoke clear.
+- CHART-5D (next PR): 5D pill, new worker answer `/bars?tf=15`. The worker deploys on merge, so 5D says "didn't load" for the minute between Pages and the worker.

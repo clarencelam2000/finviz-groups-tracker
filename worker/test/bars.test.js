@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars } from '../src/index.js';
+import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars, fiveDayBars } from '../src/index.js';
 
 function chart(closes, { off = -18000 } = {}) {
   // Two trading days, 16:00 ET closes (21:00 UTC).
@@ -195,5 +195,34 @@ describe('5-minute bars (CHART-TODAY-5M)', () => {
     expect((await resp.json()).tf).toBe('5');
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(mk([])), { status: 200 })));
     expect((await (await handleRequest(req('/bars?t=NVDA&tf=5'), env)).json()).error).toBe('no_bars');
+  });
+});
+
+describe('five days of 15-minute bars (CHART-5D)', () => {
+  const day = n => Date.UTC(2026, 11, n, 5) / 1000, T = (n, h, m = 0, s = 0) => day(n) + h * 3600 + m * 60 + s;   // ET
+  const mk = (rows, meta = {}) => ({ chart: { result: [{ meta: { gmtoffset: -18000, chartPreviousClose: 99,
+    tradingPeriods: [[{ start: T(18, 9, 30), end: T(18, 13) }], [{ start: T(21, 9, 30), end: T(21, 16) }]], ...meta },
+    timestamp: rows.map(r => r[0]), indicators: { quote: [{ open: rows.map(r => r[1]), high: rows.map(r => r[2]), low: rows.map(r => r[3]), close: rows.map(r => r[4]), volume: rows.map(r => r[5]) }] } }] } });
+  const rows = [[T(18, 9, 30), 100, 102, 99, 101, 10], [T(18, 12, 45), 101, 103, 100, 102, 20], [T(18, 13), 102.5, 102.5, 102.5, 102.5, 0], [T(18, 13, 5), 90, 90, 90, 90, 5],
+    [T(21, 9, 30), 104, 106, 103, 105, 30], [T(21, 9, 45), 105, 107, 104, null, null], [T(21, 10), 105, 107, 104, 106, 40], [T(21, 10, 7, 12), 108, 108, 108, 108, 0]];
+  it('keeps each session to its hours, folds the close print and the latest trade in', () => {
+    const r = fiveDayBars(mk(rows), T(21, 10, 7));
+    expect(r).toMatchObject({ day: '2026-12-21', session: 'regular', prev: 99 });
+    expect(r.bars).toEqual({ d: ['2026-12-18 09:30', '2026-12-18 12:45', '2026-12-21 09:30', '2026-12-21 10:00'],
+      o: [100, 101, 104, 105], h: [102, 103, 106, 108], l: [99, 100, 103, 104], c: [101, 102.5, 105, 108], v: [10, 20, 30, 40] });
+  });
+  it('ends on the official close, and before the next open still reads as closed', () => {
+    const r = fiveDayBars(mk(rows, { regularMarketPrice: 109, regularMarketTime: T(21, 16) }), T(22, 8));
+    expect([r.bars.c[3], r.bars.h[3], r.session]).toEqual([109, 109, 'post']);
+    expect(fiveDayBars(mk([]), T(21, 8))).toBeNull();
+    expect(fiveDayBars({}, 1)).toBeNull();
+  });
+  it('tf=15 asks for five days of 15-minute bars, reused for a minute', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify(mk(rows)), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const resp = await handleRequest(req('/bars?t=NVDA&tf=15'), env);
+    expect(f.mock.calls[0][0]).toContain('range=5d&interval=15m');
+    expect(resp.headers.get('Cache-Control')).toBe('public, max-age=60');
+    expect(await resp.json()).toMatchObject({ tf: '15', day: '2026-12-21' });
   });
 });
