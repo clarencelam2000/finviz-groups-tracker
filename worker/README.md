@@ -7,6 +7,7 @@ Streamlit dashboard can join it to the performance CSVs.
 
 ```
 GET /bars?t=AAPL   → { symbol, bars: { d, o, h, l, c, v }, splits, fetched_at }   (1y daily, Yahoo)
+GET /bars?t=AAPL&tf=w → same shape plus tf: 'w'   (5y of weekly bars)
 GET /lookup?t=AAPL → { symbol, company_name, finviz_sector, finviz_industry,
                        industry_confidence, market_cap_b, exchange, image, ... }
 GET /health        → { status, timestamp, kv_ok }
@@ -219,6 +220,10 @@ any split Yahoo lists but left unadjusted (EMBJ 4:1 read $78.73 → $18.90) befo
 and `splits: [{ d, ratio }]` lists what was applied (the PWA shows a grey note). Constants
 `SPLIT_MATCH_MARGIN` (0.5) / `SPLIT_MIN_FACTOR` (1.2) equal `scripts/yahoo_splits.py`'s
 (test-enforced). Jumps with no listed split are handled client-side (`barsAfterBreak`).
+
+**Weekly (CHART-WEEKLY, 2026-12-22):** `&tf=w` pulls `WEEK_RANGE` (5y) of daily bars, fixes splits the
+same way, then `weeklyBars()` groups them Mon–Fri. Each bar is dated by its last session, so the week still
+running is the last bar. The reply says `tf: 'w'`; it has its own cache entry.
 
 > **Known gap:** whether Yahoo serves Cloudflare's egress IPs wasn't testable before deploy
 > (no remote preview from a cloud session). Check after the deploy:

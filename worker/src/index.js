@@ -5,6 +5,7 @@
  *   - KV cache (30d TTL) keyed by uppercased symbol.
  *   - On miss, calls FMP `stable/profile` (see knowledge/fmp-api-findings.md:
  *     the plan's legacy /api/v3/profile/ endpoint is dead for new free keys).
+ * GET /bars?t=AAPL&tf=w → 5y of weekly bars (CHART-WEEKLY)
  * GET /bars?t=AAPL → 1y of daily OHLCV from Yahoo (edge-cached 15 min) for Lookup's setup card,
  *   splits Yahoo left unadjusted applied (`splits` lists them; SPLIT-ADJ).
  * GET /health → liveness + KV ping.
@@ -260,6 +261,10 @@ async function handleCacheBust(url, env) {
 export const YAHOO_CHART_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/';
 export const BARS_RANGE = '1y';
 export const BARS_CACHE_SECONDS = 900;
+// CHART-WEEKLY (2026-12-22): GET /bars?t=X&tf=w → weekly bars built here from WEEK_RANGE of daily
+// bars (5y ≈ 261 weeks, enough for a 40-week average on a multi-year view), so the phone downloads
+// a tenth of the daily data and splits are fixed by the same rule first.
+export const WEEK_RANGE = '5y';
 const BARS_TIMEOUT_MS = 6000;
 const BARS_SYMBOL_RE = /^[A-Z0-9][A-Z0-9.\-]{0,9}$/;
 
@@ -351,6 +356,26 @@ export function barsFromChart(payload, { adjust = true } = {}) {
   return out.d.length ? out : null;
 }
 
+// PURE. Daily bars → weekly (Mon–Fri), oldest first. Each bar is dated by its LAST session, so a
+// holiday week or the week still running shows the day it is read to. Missing values are skipped.
+export function weeklyBars(b) {
+  const out = { d: [], o: [], h: [], l: [], c: [], v: [] };
+  const px = x => (x === null ? null : Number(x.toPrecision(7)));
+  let wk = null, k = -1;
+  b.d.forEach((d, i) => {
+    const t = Date.parse(`${d}T00:00:00Z`), monday = t - ((new Date(t).getUTCDay() + 6) % 7) * 86400000;
+    const c = b.c[i], o = b.o[i] ?? c, h = Math.max(b.h[i] ?? c, c), l = Math.min(b.l[i] ?? c, c);
+    if (monday !== wk) {
+      wk = monday; k++;
+      out.d.push(d); out.o.push(o); out.h.push(h); out.l.push(l); out.c.push(c); out.v.push(b.v[i] || 0);
+    } else {
+      out.d[k] = d; out.h[k] = Math.max(out.h[k], h); out.l[k] = Math.min(out.l[k], l); out.c[k] = c; out.v[k] += b.v[i] || 0;
+    }
+  });
+  for (const key of ['o', 'h', 'l', 'c']) out[key] = out[key].map(px);
+  return out;
+}
+
 // PURE (BARS-LAST-CLOSE, 2026-12-16). After the close Yahoo can send the day's bar with
 // open/high/low/volume filled but close null (SPY on 2026-12-15 at 22:15 ET), so the bar was
 // dropped and evening charts ended a day early. meta.regularMarketPrice is that day's last
@@ -372,7 +397,8 @@ async function handleBars(url, request) {
   const symbol = (url.searchParams.get('t') || '').trim().toUpperCase();
   if (!BARS_SYMBOL_RE.test(symbol)) return jsonResponse({ error: 'bad_symbol' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
-  const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}`);
+  const weekly = url.searchParams.get('tf') === 'w';
+  const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}${weekly ? '&tf=w' : ''}`);
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -382,7 +408,7 @@ async function handleBars(url, request) {
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
-    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=${BARS_RANGE}&interval=1d&events=split`, {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
     });
@@ -402,7 +428,8 @@ async function handleBars(url, request) {
     bars = barsFromChart(adj.payload, { adjust: false });
   } catch (_) { bars = null; }
   if (!bars) return jsonResponse({ error: 'no_bars' });
-  const out = new Response(JSON.stringify({ symbol, bars, splits, fetched_at: new Date().toISOString() }), {
+  if (weekly) bars = weeklyBars(bars);
+  const out = new Response(JSON.stringify({ symbol, ...(weekly ? { tf: 'w' } : {}), bars, splits, fetched_at: new Date().toISOString() }), {
     status: 200,
     headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${BARS_CACHE_SECONDS}`, ...CORS_HEADERS },
   });
