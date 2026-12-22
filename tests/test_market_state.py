@@ -190,3 +190,39 @@ def test_above_sma200_fact_and_null_under_200_closes():
     assert r["above_sma200"] is True and r["sma200"] > 0
     short = ms.market_state(up[:150], v[:150])
     assert short["above_sma200"] is None and short["sma200"] is None
+
+
+# ── QQQ overbought read (TWIN-DISPLAY) ─────────────────────────────────────────────────────────────
+def test_rsi_wilder_matches_pandas_ewm():
+    import pandas as pd
+    c = [100, 101, 100.5, 102, 103, 102.2, 104, 104.5, 103.9, 105, 106, 105.5, 107, 108, 107.4, 109]
+    d = pd.Series(c).diff()
+    up = d.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+    dn = (-d.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
+    want = (100 - 100 / (1 + up / dn)).tolist()
+    got = ms.rsi_wilder(c)
+    assert got[0] is None
+    assert all(abs(g - w) < 1e-9 for g, w in zip(got[1:], want[1:]))
+
+
+def test_overbought_on_after_long_calm_rise():
+    c = _rise(300, g=0.004)  # steady rise: RSI high, never 8% under the high
+    r = ms.overbought_read(c, [f"d{i}" for i in range(300)])
+    assert r["on"] is True and r["rsi14"] > 70 and r["pct_below_high"] == 0.0
+    assert r["since_drop_capped"] is True and r["sessions_since_drop"] == 299
+    assert r["on_sessions"] == 300 - 121  # on from the first session past 120 calm ones
+    assert r["last_date"] == "d299"
+
+
+def test_overbought_off_soon_after_a_drop():
+    c = _rise(150, g=0.004)
+    pk = c[-1]
+    c += [pk * 0.9]  # a close 10% under the high
+    c += [c[-1] * (1.004) ** i for i in range(1, 80)]  # strong rally, RSI high again
+    r = ms.overbought_read(c)
+    assert r["sessions_since_drop"] == 74 and r["since_drop_capped"] is False  # last close 8%+ under: 5 sessions in
+    assert r["on"] is False and r["on_sessions"] == 0
+
+
+def test_overbought_none_when_short():
+    assert ms.overbought_read(_rise(50)) is None

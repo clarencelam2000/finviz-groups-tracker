@@ -118,7 +118,7 @@ data/
     history/picks_YYYY-MM.csv # append-only picks history, ONE FILE PER MONTH (PICKS-CSV-SIZE #455); read/write only via scripts/picks_store.py
     picks_latest.csv          # max-date slice of the history — what the PWA reads
     atrp_latest.json / rmvp_latest.json / trend_latest.json  # DERIVED each EOD picks run: ATRP facts / live RMVP pivots / trend+U&R facts (EMA9/21 rising, prior-low U&R, stop in ATR; TREND-PICKS, `TREND_*` in price_history.py) plus `rs` (RS rating, radar file) and `dvol20_m` (20-session $ volume, `DVOL_SESSIONS`; TOP-RS-CHIP-FACTS) per ticker (same Yahoo pull)
-    market_state.json         # DERIVED each EOD picks run (`scripts/market_state.py`, MARKET-STATE; `MS_*`/`FTD_*` constants): SPY/QQQ uptrend facts + follow-through-day state; Today line
+    market_state.json         # DERIVED each EOD picks run (`scripts/market_state.py`, MARKET-STATE; `MS_*`/`FTD_*` constants): SPY/QQQ uptrend facts + follow-through-day state; Today line; `qqq_overbought` (TWIN-DISPLAY: QQQ RSI(14) > `OB_RSI_LEVEL` 70 with no `OB_DROP` 8% drop for `OB_CALM_SESSIONS` 120 sessions, the study's tested reading) for the Today billboard and Picks banner
     display_methodology.json  # versioned display/scoring constants for Picks (All/Focus); see § Picks pipeline
     ariel_match_config.json   # documentation-only Ariel-match constants; no anti-drift guard (see § Picks pipeline)
     eval/group_scores.csv     # DERIVED (rebuilt daily, not append-only): picks alpha scoreboard; see scripts/evaluate_picks.py
