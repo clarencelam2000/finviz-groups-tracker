@@ -47,6 +47,8 @@
     /* A fixed min-width replaces a flex item's auto minimum, so without this a row of these
        (Morning's bucket jump links) shrinks them until the labels overlap. */
     .tap, button.pc-range, button.chart-flip-btn, button.market-strip-open, button.ai-brief-label { flex-shrink: 0; }
+    /* Chart tools sit under a sliding thumb, so they get the ruler handles' height. */
+    button.pc-tool, button.pc-rl-chip, button.pc-rl-use { min-height: 32px; }
     button.why-link.block { display: flex; justify-content: flex-start; }
     button.group-chip { padding-block: 2px; }
     /* RS benchmark pills under price charts (RS-BENCH-PILLS): roomier than TAP-24, they sit
@@ -10356,6 +10358,8 @@
       return { industry, sector };
     }
     function rerenderPriceCharts() {
+      // A redraw would take the box or handle out from under the finger: wait (pcSettle).
+      if (pcBusy()) { pcSettle(); return; }
       document.querySelectorAll('.price-chart').forEach(el => {
         const id = el.dataset.chart, bars = _priceCharts[id];
         if (bars) el.outerHTML = priceChartHtml(id, bars, _priceChartOpts[id]);
@@ -11184,8 +11188,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
         // Opens on the trade's own entry and stop when the chart has them, else the last close
         // and the nearest choice under it.
         const lv = Object.fromEntries((((_priceChartOpts[chartId] || {}).levels) || []).map(l => [l.label, l.p]));
-        const e = lv.Entry > 0 ? lv.Entry : Math.round(m.c[m.n - 1] * 100) / 100, near = pcRulerStops(m, e)[0];
-        _pcRuler[k] = { e, s: lv.Stop > 0 ? lv.Stop : near ? near.p : Math.round((e - (m.atr[m.n - 1] || e * 0.05)) * 100) / 100 };
+        // A stop trailed to or above the entry measures from the last close instead.
+        const e = lv.Entry > 0 && !(lv.Stop >= lv.Entry) ? lv.Entry : Math.round(m.c[m.n - 1] * 100) / 100, near = pcRulerStops(m, e)[0];
+        _pcRuler[k] = { e, s: lv.Stop > 0 && lv.Stop < e ? lv.Stop : near ? near.p : Math.round((e - (m.atr[m.n - 1] || e * 0.05)) * 100) / 100 };
       }
       pcRerender(chartId);
     };
@@ -11219,13 +11224,13 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     }
     function pcRulerPanelHtml(chartId, m, ru) {
       const id = escapeHtml(chartId), sym = (_priceChartOpts[chartId] || {}).symbol || '';
-      const inp = (k, name) => `<label class="flex items-center gap-1.5 text-slate-400">${name}<input type="number" inputmode="decimal" step="0.01" min="0" class="pc-rl-in w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-right text-slate-100 text-sm tabular-nums" data-k="${k}" data-chart="${id}" value="${ru[k].toFixed(2)}" oninput="__pcRulerSet(this.dataset.chart,'${k}',this.value)" onchange="__pcRulerSet(this.dataset.chart,'${k}',this.value,true)"></label>`;
+      const inp = (k, name) => `<label class="flex items-center gap-1.5 text-slate-400">${name}<input type="number" inputmode="decimal" step="0.01" min="0" class="pc-rl-in w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-right text-slate-100 text-sm tabular-nums" data-k="${k}" data-chart="${id}" value="${ru[k].toFixed(2)}" oninput="__pcRulerSet(this.dataset.chart,'${k}',this.value)"></label>`;
       const chips = pcRulerStops(m, ru.e).map(c => `<button type="button" class="tap pc-rl-chip px-2 rounded border border-slate-600 bg-slate-800 text-slate-300 text-[0.65rem] tabular-nums" data-chart="${id}" data-p="${c.p}" onclick="event.stopPropagation();__pcRulerSet(this.dataset.chart,'s',this.dataset.p,true)">${c.label} ${c.p.toFixed(2)}</button>`).join('');
       return `<div class="pc-rl-panel mt-1.5 rounded-lg border border-slate-700 bg-slate-900/60 p-2 text-xs space-y-1.5" data-atr="${m.atr[m.n - 1] || ''}" onclick="event.stopPropagation()">
             <div class="flex flex-wrap gap-x-4 gap-y-1.5">${inp('e', 'Entry')}${inp('s', 'Stop')}</div>
             ${chips ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Stop at</span>${chips}</div>` : ''}
             <div class="pc-rl-sum text-slate-300 tabular-nums">${pcRulerSumHtml(ru, m.atr[m.n - 1])}</div>
-            ${pcTicketRow(sym) ? `<button type="button" class="tap pc-rl-use px-2.5 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/40 text-[0.7rem]" data-chart="${id}" onclick="event.stopPropagation();__pcRulerUse(this.dataset.chart)">Use in trade ticket ›</button>` : ''}
+            ${pcTicketRow(sym) ? `<button type="button" ${pcRulerCalc(ru.e, ru.s, null).ok ? '' : 'disabled'} class="tap pc-rl-use disabled:opacity-40 px-2.5 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/40 text-[0.7rem]" data-chart="${id}" onclick="event.stopPropagation();__pcRulerUse(this.dataset.chart)">Use in trade ticket ›</button>` : ''}
           </div>`;
     }
     // Moves lines, handles, numbers and boxes in place (no re-draw while a finger is down).
@@ -11254,22 +11259,42 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
       wrap.querySelectorAll('.pc-rl-in').forEach(el => { if (el !== document.activeElement) el.value = ru[el.dataset.k].toFixed(2); });
       const sum = wrap.querySelector('.pc-rl-sum');
       if (sum) sum.innerHTML = pcRulerSumHtml(ru, atr);
+      const use = wrap.querySelector('.pc-rl-use');
+      if (use) use.disabled = !q.ok;
     }
     function pcRulerPaint(chartId) {
       const l = document.querySelector(`#${CSS.escape(chartId)} .pc-rl`);
       if (l) pcRulerPaintEl(l);
     }
     let _pcDrag = null;   // the handle being dragged
+    let _pcPtrDown = false, _pcSettleTimer = null;
+    // PC_SETTLE_MS — wait after typing before the chart redraws to fit the typed price, so the
+    // tap that ended the typing still lands on its button.
+    const PC_SETTLE_MS = 350;
+    function pcTyping() { const a = document.activeElement; return !!(a && a.classList && a.classList.contains('pc-rl-in')); }
+    function pcBusy() { return !!_pcDrag || pcTyping(); }
+    function pcSettle() {
+      clearTimeout(_pcSettleTimer);
+      _pcSettleTimer = setTimeout(() => { if (pcBusy() || _pcPtrDown) pcSettle(); else rerenderPriceCharts(); }, PC_SETTLE_MS);
+    }
+    document.addEventListener('focusout', ev => { if (ev.target.classList && ev.target.classList.contains('pc-rl-in')) pcSettle(); });
+    document.addEventListener('pointerdown', () => { _pcPtrDown = true; }, true);
+    // The click follows pointerup, so "down" ends a moment later.
+    ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => setTimeout(() => { _pcPtrDown = false; }, 60), true));
+    // iOS keeps the box focused when a button is tapped: end the typing before the button acts.
+    document.addEventListener('click', ev => { if (pcTyping() && ev.target !== document.activeElement) document.activeElement.blur(); }, true);
     document.addEventListener('pointerdown', ev => {
       const h = ev.target && ev.target.closest ? ev.target.closest('.pc-rl-h') : null;
       if (!h || _pcDrag) return;
       const wrap = h.closest('.price-chart'), layer = wrap.querySelector('.pc-rl'), ru = _pcRuler[pcToolKey(wrap.dataset.chart)];
       if (!ru) return;
       ev.preventDefault();
-      if (document.activeElement && document.activeElement.classList.contains('pc-rl-in')) document.activeElement.blur();
+      if (pcTyping()) document.activeElement.blur();
+      const px = layer.getBoundingClientRect().height;
+      if (!(px > 0)) return;
       // Relative drag: the price moves by the finger's distance, so a handle nudged off its line
       // (two lines close together) never makes the price jump on touch.
-      _pcDrag = { id: ev.pointerId, chart: wrap.dataset.chart, k: h.dataset.k, y0: ev.clientY, p0: ru[h.dataset.k], lo: +layer.dataset.lo, hi: +layer.dataset.hi, px: layer.getBoundingClientRect().height };
+      _pcDrag = { id: ev.pointerId, chart: wrap.dataset.chart, k: h.dataset.k, y0: ev.clientY, p0: ru[h.dataset.k], lo: +layer.dataset.lo, hi: +layer.dataset.hi, px };
     });
     document.addEventListener('pointermove', ev => {
       const d = _pcDrag;
@@ -11284,7 +11309,9 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
       if (!_pcDrag || ev.pointerId !== _pcDrag.id) return;
       const c = _pcDrag.chart;
       _pcDrag = null;
-      pcRerender(c);   // re-fit the scale so there is room to drag again
+      // Re-fit the scale so there is room to drag again; after the touchend, which the page
+      // never gets if the touched handle is already gone.
+      setTimeout(() => { if (!pcBusy()) pcRerender(c); }, 60);
     }));
     document.addEventListener('keydown', ev => {
       const h = ev.target && ev.target.closest ? ev.target.closest('.pc-rl-h') : null;
@@ -11300,10 +11327,13 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
       return r && ['triggered', 'gapped_through', 'reclaim'].includes(r.status) ? r : null;
     }
     window.__pcRulerUse = function (chartId) {
-      const sym = (_priceChartOpts[chartId] || {}).symbol, ru = _pcRuler[pcToolKey(chartId)];
-      if (!ru || !pcRulerCalc(ru.e, ru.s, null).ok || !pcTicketRow(sym)) return;
+      const sym = (_priceChartOpts[chartId] || {}).symbol, ru = _pcRuler[pcToolKey(chartId)], row = pcTicketRow(sym);
+      if (!ru || !pcRulerCalc(ru.e, ru.s, null).ok || !row) return;
+      const card = state.ws5Card[sym];
+      if (card && card.submitting) return;   // that trade is being logged right now
+      delete state.ws5Card[sym];             // an open "I took it" confirm holds the old numbers
       const ts = ws4GetTicket(sym);
-      ts.priceOverride = ru.e.toFixed(2); ts.chartStop = ru.s; ts.stopBasis = 'chart'; ts.expanded = true;
+      ts.priceOverride = ts.chartPrice = ru.e.toFixed(2); ts.chartStop = ru.s; ts.chartDate = row.date; ts.stopBasis = 'chart'; ts.expanded = true;
       if (document.getElementById('chart-flip')) __closeChartFlip();
       renderMorning();
       const el = document.getElementById(`ws4-price-${sym}`);
@@ -11617,12 +11647,19 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     // page, so no button moves under the thumb). Un-marking stays on the chart.
     // FLIP_UNDO_MS — how long "Marked · Undo" stays up.
     const FLIP_UNDO_MS = 5000;
+    // FLIP_MARK_GUARD_MS — after Mark moves on, a second tap this soon is a double tap, not the
+    // next name.
+    const FLIP_MARK_GUARD_MS = 350;
+    let _flipMarkAt = 0;
     let _flipUndo = null;   // { t, i, deck } of the last mark
     let _flipUndoTimer = null;
+    function chartFlipUndoHtml(pos) {
+      if (!_flipUndo || _flipUndo.deck !== _flipDeck) return '';
+      return `<div class="flip-undo ${pos} flex justify-center pointer-events-none z-30"><div class="pointer-events-auto flex items-center gap-2 rounded-lg bg-slate-700 border border-slate-600 pl-3 pr-1 text-xs text-slate-100 shadow-lg" role="status">★ ${escapeHtml(_flipUndo.t)} marked<button class="tap px-3 py-2 text-sky-300 font-semibold" onclick="__chartFlipUndo()">Undo</button></div></div>`;
+    }
     function chartFlipNavHtml(n, marked) {
       const last = _flipIdx >= n - 1, b = 'touch-manipulation py-3 rounded-lg font-semibold';
-      const undo = _flipUndo && _flipUndo.deck === _flipDeck
-        ? `<div class="flip-undo absolute left-0 right-0 bottom-full mb-2 flex justify-center pointer-events-none"><div class="pointer-events-auto flex items-center gap-2 rounded-lg bg-slate-700 border border-slate-600 pl-3 pr-1 text-xs text-slate-100 shadow-lg" role="status">★ ${escapeHtml(_flipUndo.t)} marked<button class="tap px-3 py-2 text-sky-300 font-semibold" onclick="__chartFlipUndo()">Undo</button></div></div>` : '';
+      const undo = chartFlipUndoHtml('absolute left-0 right-0 bottom-full mb-2');
       return `<div class="flip-bar sticky bottom-0 mt-auto -mx-3 px-3 pt-2 bg-slate-950 border-t border-slate-800 z-30" style="padding-bottom:max(0.5rem, env(safe-area-inset-bottom))">${undo}<div class="flex gap-2">
           <button class="${b} w-1/4 text-base ${_flipIdx === 0 ? 'bg-slate-800/50 text-slate-600' : 'bg-slate-800 text-slate-200 active:bg-slate-700'}" ${_flipIdx === 0 ? 'disabled' : ''} onclick="__chartFlipStep(-1)" aria-label="Previous chart">‹ Prev</button>
           <button class="flip-mark ${b} flex-1 text-base border ${marked ? 'bg-amber-500/20 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-200 border-slate-600 active:bg-amber-500/20'}" aria-pressed="${marked}" onclick="__chartFlipMark()">${marked ? '★ Marked' : '☆ Mark'}</button>
@@ -11677,7 +11714,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
       if (n && _flipIdx >= n) _flipIdx = n - 1;   // the list re-rendered shorter while open
       const it = deck && deck.items[_flipIdx];
       if (!it) return '';
-      if (_flipGrid) return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">${chartFlipTopHtml(deck, n)}${chartFlipGridHtml(deck)}</div>`;
+      if (_flipGrid) return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">${chartFlipTopHtml(deck, n)}${chartFlipGridHtml(deck)}${chartFlipUndoHtml('fixed left-0 right-0 bottom-6')}</div>`;
       const t = it.ticker, r = it.r;
       cardChartRegister(t, 'pc-flip', it.levels || []);
       for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) loadBars(nx.ticker); }
@@ -11776,13 +11813,14 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     window.__chartFlipJump = function (i) { _flipIdx = i; _flipGrid = false; renderChartFlip(); };
     window.__chartFlipMark = function () {
       const deck = _flipDecks[_flipDeck], it = deck && deck.items[_flipIdx];
-      if (!it) return;
+      if (!it || Date.now() - _flipMarkAt < FLIP_MARK_GUARD_MS) return;
       const adding = !chartFlipMarks().includes(it.ticker);
       chartFlipSaveMarks(chartFlipToggleMark(chartFlipMarks(), it.ticker));
       _flipUndo = adding ? { t: it.ticker, deck: _flipDeck } : null;
       clearTimeout(_flipUndoTimer);
       if (adding) {
         _flipUndoTimer = setTimeout(() => { _flipUndo = null; document.querySelectorAll('.flip-undo').forEach(e => e.remove()); }, FLIP_UNDO_MS);
+        _flipMarkAt = Date.now();
         __chartFlipStep(1);   // the last chart's step opens the list, with the marked names on top
       } else renderChartFlip();
     };
@@ -11840,7 +11878,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     // leaving the plot with a mouse goes back to the last session.
     function _priceChartScrub(ev) {
       const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-plot') : null;
-      if (!plot || ev.target.closest('.pc-rl-h')) return;   // a ruler handle never reads a day
+      if (!plot || _pcDrag || ev.target.closest('.pc-rl-h')) return;   // a ruler handle never reads a day
       const id = plot.dataset.chart, bars = _priceCharts[id];
       const m = bars ? priceChartView(bars, priceChartRange().n, (_priceChartOpts[id] || {}).symbol) : null;
       if (!m) return;
@@ -16464,6 +16502,18 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
       return state.morningTicket[ticker];
     }
 
+    // Entry and stop sent from the chart belong to that session's card: once the row is another
+    // day's they are dropped, with any "I took it" confirm built on them.
+    function ws4ExpireChart(r) {
+      const ts = state.morningTicket[r.ticker];
+      if (!ts || !ts.chartStop || ts.chartDate === r.date) return;
+      if (ts.priceOverride === ts.chartPrice) ts.priceOverride = '';
+      if (ts.stopBasis === 'chart') ts.stopBasis = 'prior_low';
+      delete ts.chartStop; delete ts.chartPrice; delete ts.chartDate;
+      const card = state.ws5Card[r.ticker];
+      if (card && !card.submitting) delete state.ws5Card[r.ticker];
+    }
+
     window.ws4ToggleTicket = function (ticker) {
       const ts = ws4GetTicket(ticker);
       ts.expanded = !ts.expanded;
@@ -17379,6 +17429,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     function ws5BuildPayload(ticker) {
       const r = activeSessionRows().find(x => x.ticker === ticker);
       if (!r) return { ok: false, error: "Open the trade ticket and set your fill + stop first" };
+      ws4ExpireChart(r);
       const ts = ws4GetTicket(ticker);
       const picksRow = ws4FindPicksRow(ticker);
       const dm = picksRow ? deriveRiskMetrics(picksRow) : null;
@@ -21432,6 +21483,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     function renderMorning() {
       const el = document.getElementById('morning-list');
       if (!el) return;
+      activeSessionRows().forEach(ws4ExpireChart);
       renderMarketReminder('morning-market', 'morning');
       renderTodayTook('morning-took');
       // RS-LINE-MORNING: the cards' RS line chip reads the radar (small waves file unless the full
@@ -23150,6 +23202,7 @@ ${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${rulerSt ? pcRulerL
     });
 
     document.addEventListener('touchstart', e => {
+      if (e.target.closest && e.target.closest('.pc-rl-h')) { pullStartY = 0; return; }   // dragging a stop down is not a pull
       if (window.scrollY === 0 && !state.loading) pullStartY = e.touches[0].clientY;
     }, { passive: true });
 

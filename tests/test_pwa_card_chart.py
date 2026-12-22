@@ -298,7 +298,11 @@ def test_picks_flip_charts_steps_through_the_list_in_order():
             page.locator("#chart-flip .flip-undo button").click()
             assert f"1 / {n}" in page.locator("#chart-flip").inner_text()
             assert "☆" in page.locator("#chart-flip .flip-mark").inner_text()
+            page.wait_for_timeout(400)                               # past FLIP_MARK_GUARD_MS
             page.locator("#chart-flip .flip-mark").click()
+            page.keyboard.press("m")                                 # double tap: ignored
+            assert "☆" in page.locator("#chart-flip .flip-mark").inner_text()
+            page.wait_for_timeout(400)
             page.keyboard.press("m")
             page.keyboard.press("ArrowLeft")
             assert f"2 / {n}" in page.locator("#chart-flip").inner_text()

@@ -138,6 +138,27 @@ def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
         before = read.inner_text()
         slide_days(0.7, 0.2, dy=30)
         assert stop() == s1 and read.inner_text() != before  # the slide read a day, moved no line
+        # Typing a price and then dragging moves by the finger's distance, no jump to the edge.
+        box = loc(".pc-rl-in[data-k='s']")
+        typed = round(s1 - 3, 2)
+        box.click()
+        box.press("Control+a")
+        page.keyboard.type(str(typed))
+        page.evaluate("__chartOverlay('pc-setup', 'ema9')")   # a redraw arrives while typing
+        assert page.evaluate("document.activeElement.classList.contains('pc-rl-in')") and stop() == typed
+        h = loc(".pc-rl-h[data-k='s']").bounding_box()
+        slide(h["x"] + 12, h["y"] + 16, h["x"] + 12, h["y"] + 20)
+        page.wait_for_timeout(500)
+        assert 0 < typed - stop() < 8
+        assert "Release" not in page.locator("#pull-label").inner_text()
+        # The first tap after typing reaches its button.
+        box.click()
+        page.keyboard.type("1")
+        chip = loc(".pc-rl-chip").first
+        want = float(chip.get_attribute("data-p"))
+        chip.click()
+        assert stop() == want
+        page.wait_for_timeout(500)
         loc(".pc-rl-in[data-k='s']").fill("999")
         assert "under the entry" in loc(".pc-rl-sum").inner_text()
         assert loc(".pc-rl-use").count() == 0               # no ticket outside Morning

@@ -423,6 +423,15 @@ def test_chart_ruler_hands_entry_and_stop_to_the_ticket(server):
         assert page.locator("#ws4-price-AXON").input_value() == "180.00"
         assert "8.75" in page.locator("#ws4-riskshare-AXON").inner_text()
         assert "171.25" in page.locator("[onclick*=\"ws4SetStopBasis('AXON','chart')\"]").inner_text()
+        # The next session's row drops yesterday's chart entry and stop.
+        nxt = MORNING_FIXTURE.read_text(encoding="utf-8").replace("2026-08-09", "2026-08-10")
+        page.route("**/sessions/morning_latest.csv*", lambda r: r.fulfill(body=nxt, content_type="text/plain"))
+        page.route("**/pre_close_latest.csv*", lambda r: r.fulfill(body=nxt.splitlines()[0] + "\n", content_type="text/plain"))
+        page.evaluate("__refresh()")
+        page.wait_for_function("() => { const e = document.getElementById('ws4-price-AXON'); return e && e.value !== '180.00'; }")
+        assert page.locator("[onclick*=\"ws4SetStopBasis('AXON','chart')\"]").count() == 0
+        chart.locator(".pc-rl-use").dispatch_event("click")      # sent again for the new session
+        assert "8.75" in page.locator("#ws4-riskshare-AXON").inner_text()
         page.evaluate("ws4SetStopBasis('AXON', 'prior_low')")    # the other choices still work
         assert "8.75" not in page.locator("#ws4-riskshare-AXON").inner_text()
         browser.close()

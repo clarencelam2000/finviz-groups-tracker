@@ -408,6 +408,40 @@ def test_cancel_reverts_to_button(server):
         browser.close()
 
 
+def test_chart_entry_and_stop_replace_an_open_confirm(server):
+    # CHART-STOP-RULER: a confirm opened before "Use in trade ticket" holds the old numbers, so it
+    # closes; the trade logged after carries the chart's entry and stop.
+    from playwright.sync_api import sync_playwright
+    from tests.test_pwa_lookup_setup import _bars
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*",
+                   lambda r: r.fulfill(body=json.dumps({"symbol": "X", "bars": _bars()}), content_type="application/json",
+                                       headers={"Access-Control-Allow-Origin": "*"}))
+        capture = []
+        _mock_worker(page, capture=capture)
+        _boot(page, signed_in=True)
+        page.click("[data-tab='morning']")
+        wait_html(page, "#morning-list", "I took it →")
+        page.evaluate("ws5TakeIt('AXON')")
+        wait_html(page, "#morning-list", "Confirm — log it")
+        page.evaluate("__toggleMorningChart('AXON')")
+        chart = page.locator("#pc-morning-AXON")
+        chart.wait_for(state="attached")
+        chart.locator(".pc-tool-ruler").dispatch_event("click")
+        page.evaluate("() => { __pcRulerSet('pc-morning-AXON', 'e', '180', true); __pcRulerSet('pc-morning-AXON', 's', '171.25', true); }")
+        chart.locator(".pc-rl-use").dispatch_event("click")
+        assert "Confirm — log it" not in page.inner_html("#morning-list")
+        page.evaluate("ws5TakeIt('AXON')")
+        wait_html(page, "#morning-list", "Confirm — log it")
+        page.locator("text=Confirm — log it").first.dispatch_event("click")
+        wait_until(page, lambda: len(capture) >= 1)
+        assert capture[0]["entry_price"] == 180 and capture[0]["initial_stop"] == 171.25
+        browser.close()
+
+
 def test_confirm_double_submit_guard_posts_once(server):
     # Regression for the submitting-guard fix (PR #311 review): two confirms fired in the same
     # JS tick (a double-tap) must create only ONE position. The guard is synchronous — the first
