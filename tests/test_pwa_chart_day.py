@@ -262,8 +262,11 @@ def test_1d_draws_the_daily_levels_and_its_switches_work():
         _loc(page, ".pc-day").dispatch_event("click")
         page.wait_for_selector("#pc-setup .pc-svg[aria-label='5-minute price chart']", state="attached")
         text = _loc(page, "", "pc-setup").inner_text()
-        for want in ("Daily:", "21EMA", "50MA", "RMVP", "Gaps"):
+        for want in ("Daily:", "21EMA", "50MA"):
             assert want in text, text
+        assert _loc(page, ".pc-ov-gaps").count() == 0                 # switches are folded away
+        page.evaluate("__chartOverlay('pc-setup','open')")
+        assert _loc(page, ".pc-ov-gaps").count() == 1 and _loc(page, ".pc-ov-pivots").count() == 1
         assert "NaN" not in text and "undefined" not in text
         if _loc(page, ".pc-gap").count():
             assert _loc(page, ".pc-gap-leg").count() >= 1

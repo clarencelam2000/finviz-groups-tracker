@@ -120,6 +120,7 @@ def test_full_screen_carries_the_measurement_in_and_out_and_closes_first():
         page.wait_for_function("document.querySelector('#pc-setup .pc-read').innerText.includes('4 sessions')")
         # An ⓘ in full screen shows the Guide, not a sheet hidden under the chart.
         _loc(page, ".pc-full-btn").dispatch_event("click")
+        page.evaluate("__chartOverlay('pc-full','open')")     # the ⓘs sit behind Lines
         _loc(page, ".guide-info", "pc-full").first.dispatch_event("click")
         assert page.locator("#chart-full").count() == 0
         assert page.evaluate("!document.getElementById('hub-overlay').classList.contains('hidden')")

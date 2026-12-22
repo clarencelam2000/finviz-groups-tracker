@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.22.7",
+  "current": "2026.12.22.8",
   "releases": [
     {
-      "version": "2026.12.22.7",
+      "version": "2026.12.22.8",
       "date": "2026-12-22",
       "title": "Charts: today in 5 minutes, weekly, full screen, tools",
       "tag": "feature",
@@ -33,10 +33,10 @@
       "notes": [
         "Charts: 1D draws today in 5-minute candles with your daily levels on it: averages, MA tags, gaps, RMVP; plus VWAP, first 30 minutes, vs SPY",
         "Charts: W turns every chart to weekly candles, with 10 and 40-week averages and 1, 2 or 5 years back; tap it again for daily",
-        "Charts: ⛶ opens any chart full screen with the same tools, wider with the phone sideways; ⓘ in the flipper now shows the Guide",
+        "Charts: ⛶ = full screen, same tools, wider sideways; flipper: buttons at the bottom, Mark moves on with Undo, ⓘ shows the Guide",
         "Charts: Measure from any day, then slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD; names a divergence and flags a swing too new to confirm",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
-        "Charts: 1M range, RSI, MACD, 9EMA switches, ATRs from 50MA, yellow dot at 7+; flipper buttons at the bottom, Mark moves on, with Undo"
+        "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
       ]
     },
     {

@@ -1005,9 +1005,9 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#654) **CHART-FULLSCREEN** (owner idea): ⛶ under any chart, same tools; also ⓘ in the flipper opened the Guide behind it (fixed).
   - ✅ Done 2026-12-22 (#657) **CHART-TODAY-5M**: 1D pill = latest session in 5-minute candles: pre-market shading, VWAP, first 30 minutes, prior-day high / low, vs SPY; worker `/bars?tf=5`.
   - ✅ Done 2026-12-22 (#651) **FLIP-THUMB-BAR**: flipper: Prev / Mark / Next pinned to the bottom, and Mark moves to the next chart (today __chartFlipMark stays put); undo toast.
-  - 🟡 In review 2026-12-22 **CHART-1D-DAILY** (owner ask): daily averages, RMVP, gaps and today's MA tag on the 1D chart, from daily bars.
+  - ✅ Done 2026-12-22 (#658) **CHART-1D-DAILY** (owner ask): daily averages, RMVP, gaps and today's MA tag on the 1D chart, from daily bars.
   - ❌ Dropped 2026-12-22 **CHART-TAP-LEVEL**: tap a drawn line to save it as the watch level. Owner unsure of its value; typing one level is quick, and taps compete with the slide read.
-  - **CHART-LOOKS**: one-tap looks: Clean / Mine / Everything; legend folds to one row.
+  - 🟡 In review 2026-12-22 **CHART-LEGEND-FOLD** (from CHART-LOOKS; the Clean / Everything looks are left out, the switches cover them): line switches fold behind ☰ Lines, what is drawn stays listed.
   - **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
   - ✅ Done 2026-12-22 (#653) **MEASURE-DIV / PC-NUDGE** (owner ask): Measure shows RSI and MACD on both days, names swing divergences; ‹ › step one day.
   - ✅ Done 2026-12-22 (#653) **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
