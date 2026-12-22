@@ -19,8 +19,8 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['pcSwing', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -39,7 +39,7 @@ def _js(call, *args):
 
 def test_measure_reads_earlier_to_later_whichever_way_the_finger_goes():
     # stock +20%, RS line (stock / SPY) +10% → SPY moved 1.2 / 1.1 − 1
-    m = {"c": [100, 110, 120], "atr": [5, 5, 6], "rs": [1.0, 1.05, 1.1]}
+    m = {"c": [100, 110, 120], "l": [99, 109, 119], "h": [101, 111, 121], "atr": [5, 5, 6], "rs": [1.0, 1.05, 1.1]}
     x = _js("pcMeasure", m, 0, 2)
     assert x == _js("pcMeasure", m, 2, 0)
     assert (x["a"], x["b"], x["n"]) == (0, 2, 2)
@@ -49,9 +49,56 @@ def test_measure_reads_earlier_to_later_whichever_way_the_finger_goes():
 
 
 def test_measure_same_day_and_missing_reads():
-    assert _js("pcMeasure", {"c": [100, 110]}, 1, 1) is None
-    x = _js("pcMeasure", {"c": [100, 110], "atr": [None, 3], "rs": [None, 1]}, 0, 1)
+    assert _js("pcMeasure", {"c": [100, 110], "l": [99, 109], "h": [101, 111]}, 1, 1) is None
+    x = _js("pcMeasure", {"c": [100, 110], "l": [99, 109], "h": [101, 111], "atr": [None, 3], "rs": [None, 1]}, 0, 1)
     assert x["atr"] is None and x["bench"] is None and x["rel"] is None
+
+
+def _swings(l, h, rsi, macd):
+    n = len(l)
+    return {"c": [(a + b) / 2 for a, b in zip(l, h)], "l": l, "h": h, "rsi": rsi, "macd": macd, "atr": [1] * n}
+
+
+LOWS = [12, 11, 10, 11, 12, 13, 12, 10.5, 9, 10, 11]      # swing lows at 2 and 8
+
+
+def test_measure_names_a_bullish_divergence_low_to_low():
+    h = [x + 1 for x in LOWS]
+    rsi = [40, 35, 25, 40, 50, 55, 50, 40, 33, 40, 45]
+    macd = [0, -1, -2, -1, 0, 0, 0, -1, -1.5, -1, 0]
+    x = _js("pcMeasure", _swings(LOWS, h, rsi, macd), 8, 2)
+    assert x["rsi"] == [25, 33] and x["macd"] == [-2, -1.5]
+    assert x["swing"] == {"kind": "low", "p": [10, 9], "div": "bullish", "by": ["RSI", "MACD"]}
+    # RSI also lower, MACD unknown: the swings are still read, with no divergence.
+    y = _js("pcMeasure", _swings(LOWS, h, [30 if i == 2 else 20 for i in range(11)], [None] * 11), 2, 8)
+    assert y["macd"] is None and y["swing"]["div"] is None
+    # Less than PC_DIV_RSI_MIN apart is rounding, not a divergence.
+    z = _js("pcMeasure", _swings(LOWS, h, [30.0 if i == 2 else 30.5 for i in range(11)], [None] * 11), 2, 8)
+    assert z["swing"]["div"] is None
+
+
+def test_measure_names_a_bearish_divergence_high_to_high_only():
+    highs = [30 - x for x in LOWS]                         # swing highs at 2 and 8, the second higher
+    m = _swings([x - 1 for x in highs], highs, [75 if i == 2 else 60 for i in range(11)], [2 if i == 2 else 3 for i in range(11)])
+    assert _js("pcMeasure", m, 2, 8)["swing"] == {"kind": "high", "p": [20, 21], "div": "bearish", "by": ["RSI"]}
+    assert _js("pcMeasure", m, 2, 5)["swing"] is None      # high to low: no comparison
+
+
+def test_trade_story_stop_holds_from_the_next_session():
+    p = {"entry_price": 100, "initial_stop": 95, "entry_date": "2026-08-11",
+         "story": {"stops": [["2026-08-12", 97], ["2026-08-13", 101]], "trims": [["2026-08-13", 120, 7]]}}
+    st = _js("posStory", p)
+    assert st["r"] == 5 and st["trims"] == [["2026-08-13", 120, 7]]
+    m = {"d": ["2026-08-10", "2026-08-11", "2026-08-12", "2026-08-13", "2026-08-14"]}
+    assert _js("pcStopSteps", m, st) == [None, 95, 95, 97, 101]
+    assert [_js("pcStoryAt", m, d) for d in ("2026-08-07", "2026-08-12", "2026-08-20")] == [-1, 2, None]
+
+
+def test_trade_story_without_worker_history_draws_no_stop_line():
+    st = _js("posStory", {"entry_price": 100, "initial_stop": 95, "entry_date": "2026-08-11"})
+    assert st["stops"] == [] and st["trims"] == [] and st["r"] == 5
+    assert _js("posStory", {"entry_price": None, "entry_date": "2026-08-11"}) is None
+    assert _js("posStory", {"entry_price": 100, "initial_stop": 101, "entry_date": "2026-08-11"})["r"] is None
 
 
 def test_ruler_arithmetic_and_stop_above_entry():
@@ -128,6 +175,15 @@ def test_sliding_always_reads_days_and_only_handles_move_the_ruler():
         assert "✕ From" in measure.inner_text()
         slide_days(0.3, 0.6)
         assert "→" in read.inner_text() and "sessions" in read.inner_text() and "ATR" in read.inner_text()
+
+        # RSI / MACD both days, a line on the price chart, and one-day steps for the end day.
+        assert "RSI" in read.inner_text() and "MACD" in read.inner_text()
+        assert loc(".pc-sw-p").evaluate("e => e.style.display") == ""
+        start, was, top = measure.inner_text(), read.inner_text(), loc(".pc-plot").bounding_box()["y"]
+        loc(".pc-nudge").nth(1).dispatch_event("click")
+        assert measure.inner_text() == start and read.inner_text() != was
+        loc(".pc-nudge").nth(0).dispatch_event("click")
+        assert read.inner_text() == was and loc(".pc-plot").bounding_box()["y"] == top
 
         tap(".pc-tool-ruler")                               # one tool at a time
         assert loc(".pc-pin").count() == 0
