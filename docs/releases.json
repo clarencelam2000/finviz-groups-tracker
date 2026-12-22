@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.22",
+  "current": "2026.12.22.1",
   "releases": [
+    {
+      "version": "2026.12.22.1",
+      "date": "2026-12-22",
+      "title": "Chart tools: measure a move, set entry and stop",
+      "tag": "feature",
+      "tab": "lookup",
+      "notes": [
+        "Charts: slide to a day, tap Measure from, keep sliding: % move, ATRs, sessions and vs SPY from that day",
+        "Charts: Entry & stop has two handles right of the bars (or type, or tap a low); shows risk and the +1R to +3R prices",
+        "Charts: sliding still reads day by day, whichever tool is open",
+        "Morning: Use in trade ticket sends the chart's entry and stop to that card's ticket",
+        "Charts: in the flipper Prev, Mark and Next stay at the bottom, and Mark moves to the next chart (with Undo)"
+      ]
+    },
     {
       "version": "2026.12.22",
       "date": "2026-12-22",

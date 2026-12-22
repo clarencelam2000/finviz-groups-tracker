@@ -292,9 +292,20 @@ def test_picks_flip_charts_steps_through_the_list_in_order():
             page.keyboard.press("ArrowLeft")
             assert f"1 / {n}" in page.locator("#chart-flip").inner_text()
             # CHART-FLIP-MORE: mark the first two (button, then the M key), open the grid, flip only those.
+            # FLIP-THUMB-BAR: marking moves on; Undo unmarks and comes back.
             page.locator("#chart-flip .flip-mark").click()
-            page.keyboard.press("ArrowRight")
+            assert f"2 / {n}" in page.locator("#chart-flip").inner_text()
+            page.locator("#chart-flip .flip-undo button").click()
+            assert f"1 / {n}" in page.locator("#chart-flip").inner_text()
+            assert "☆" in page.locator("#chart-flip .flip-mark").inner_text()
+            page.wait_for_timeout(400)                               # past FLIP_MARK_GUARD_MS
+            page.locator("#chart-flip .flip-mark").click()
+            page.keyboard.press("m")                                 # double tap: ignored
+            assert "☆" in page.locator("#chart-flip .flip-mark").inner_text()
+            page.wait_for_timeout(400)
             page.keyboard.press("m")
+            page.keyboard.press("ArrowLeft")
+            assert f"2 / {n}" in page.locator("#chart-flip").inner_text()
             assert "Marked" in page.locator("#chart-flip .flip-mark").inner_text()
             page.locator("#chart-flip .chart-flip-count").click()
             assert "Marked in this list · 2" in page.locator("#chart-flip .flip-marked").inner_text()
