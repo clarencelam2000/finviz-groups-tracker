@@ -59088,7 +59088,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-15,industry,Biotechnology,35.0,52.5,40
 2026-12-15,industry,Building Materials,8.3,25.0,12
 2026-12-15,industry,Building Products & Equipment,10.0,30.0,20
-2026-12-15,industry,Capital Markets,5.0,5.0,40
+2026-12-15,industry,Capital Markets,2.6,2.6,39
 2026-12-15,industry,Communication Equipment,21.1,42.1,19
 2026-12-15,industry,Computer Hardware,27.8,44.4,18
 2026-12-15,industry,Conglomerates,11.1,22.2,9
@@ -59188,7 +59188,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-15,theme,Energy - Renewable,11.3,9.7,62
 2026-12-15,theme,Energy - Traditional,1.8,3.6,56
 2026-12-15,theme,Environmental Sustainability,2.4,14.6,41
-2026-12-15,theme,FinTech,8.7,13.0,46
+2026-12-15,theme,FinTech,6.7,11.1,45
 2026-12-15,theme,Hardware,18.2,31.8,44
 2026-12-15,theme,Healthcare & Biotech,25.0,26.3,76
 2026-12-15,theme,Healthy Food & Nutrition,28.6,38.1,21
@@ -59223,7 +59223,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-16,industry,Biotechnology,32.5,45.0,40
 2026-12-16,industry,Building Materials,8.3,33.3,12
 2026-12-16,industry,Building Products & Equipment,25.0,35.0,20
-2026-12-16,industry,Capital Markets,5.0,2.5,40
+2026-12-16,industry,Capital Markets,2.6,0.0,39
 2026-12-16,industry,Communication Equipment,44.4,50.0,18
 2026-12-16,industry,Computer Hardware,55.6,55.6,18
 2026-12-16,industry,Conglomerates,11.1,11.1,9
@@ -59323,7 +59323,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-16,theme,Energy - Renewable,27.4,21.0,62
 2026-12-16,theme,Energy - Traditional,5.4,8.9,56
 2026-12-16,theme,Environmental Sustainability,9.5,9.5,42
-2026-12-16,theme,FinTech,10.9,13.0,46
+2026-12-16,theme,FinTech,8.9,11.1,45
 2026-12-16,theme,Hardware,52.3,47.7,44
 2026-12-16,theme,Healthcare & Biotech,37.7,37.7,77
 2026-12-16,theme,Healthy Food & Nutrition,19.0,28.6,21
@@ -59358,7 +59358,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-17,industry,Biotechnology,42.5,67.5,40
 2026-12-17,industry,Building Materials,8.3,25.0,12
 2026-12-17,industry,Building Products & Equipment,42.1,42.1,19
-2026-12-17,industry,Capital Markets,52.5,25.0,40
+2026-12-17,industry,Capital Markets,51.3,23.1,39
 2026-12-17,industry,Communication Equipment,84.2,68.4,19
 2026-12-17,industry,Computer Hardware,83.3,83.3,18
 2026-12-17,industry,Conglomerates,11.1,22.2,9
@@ -59458,7 +59458,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-17,theme,Energy - Renewable,51.6,32.3,62
 2026-12-17,theme,Energy - Traditional,19.6,14.3,56
 2026-12-17,theme,Environmental Sustainability,23.8,23.8,42
-2026-12-17,theme,FinTech,34.8,28.3,46
+2026-12-17,theme,FinTech,33.3,26.7,45
 2026-12-17,theme,Hardware,84.1,72.7,44
 2026-12-17,theme,Healthcare & Biotech,47.4,48.7,76
 2026-12-17,theme,Healthy Food & Nutrition,14.3,28.6,21
@@ -59488,11 +59488,11 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,industry,Auto Parts,44.0,24.0,25
 2026-12-18,industry,Banks - Diversified,26.3,0.0,19
 2026-12-18,industry,Banks - Regional,17.5,7.5,40
-2026-12-18,industry,Beverages - Non-Alcoholic,46.2,38.5,13
+2026-12-18,industry,Beverages - Non-Alcoholic,41.7,41.7,12
 2026-12-18,industry,Biotechnology,42.5,62.5,40
 2026-12-18,industry,Building Materials,8.3,33.3,12
 2026-12-18,industry,Building Products & Equipment,35.0,40.0,20
-2026-12-18,industry,Capital Markets,62.5,37.5,40
+2026-12-18,industry,Capital Markets,61.5,35.9,39
 2026-12-18,industry,Communication Equipment,94.7,89.5,19
 2026-12-18,industry,Computer Hardware,100.0,94.4,18
 2026-12-18,industry,Conglomerates,66.7,44.4,9
@@ -59562,7 +59562,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,industry,Specialty Chemicals,27.8,16.7,36
 2026-12-18,industry,Specialty Industrial Machinery,70.0,52.5,40
 2026-12-18,industry,Specialty Retail,33.3,16.7,18
-2026-12-18,industry,Steel,50.0,40.0,10
+2026-12-18,industry,Steel,55.6,44.4,9
 2026-12-18,industry,Telecom Services,90.9,81.8,33
 2026-12-18,industry,Tools & Accessories,37.5,25.0,8
 2026-12-18,industry,Travel Services,41.7,75.0,12
@@ -59571,7 +59571,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,industry,Utilities - Regulated Gas,15.4,15.4,13
 2026-12-18,industry,Utilities - Renewable,80.0,80.0,10
 2026-12-18,theme,Aging Population & Longevity,43.3,43.3,30
-2026-12-18,theme,Agriculture & FoodTech,32.4,14.7,34
+2026-12-18,theme,Agriculture & FoodTech,33.3,15.2,33
 2026-12-18,theme,Artificial Intelligence,83.7,67.4,43
 2026-12-18,theme,Autonomous Systems,61.9,57.1,21
 2026-12-18,theme,Big Data,58.6,51.7,29
@@ -59591,7 +59591,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-18,theme,Energy - Renewable,67.7,45.2,62
 2026-12-18,theme,Energy - Traditional,58.9,39.3,56
 2026-12-18,theme,Environmental Sustainability,26.2,26.2,42
-2026-12-18,theme,FinTech,56.5,47.8,46
+2026-12-18,theme,FinTech,55.6,46.7,45
 2026-12-18,theme,Hardware,97.7,86.4,44
 2026-12-18,theme,Healthcare & Biotech,59.7,48.1,77
 2026-12-18,theme,Healthy Food & Nutrition,28.6,42.9,21
@@ -59625,7 +59625,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-21,industry,Biotechnology,35.0,52.5,40
 2026-12-21,industry,Building Materials,25.0,33.3,12
 2026-12-21,industry,Building Products & Equipment,30.0,35.0,20
-2026-12-21,industry,Capital Markets,67.5,37.5,40
+2026-12-21,industry,Capital Markets,66.7,35.9,39
 2026-12-21,industry,Communication Equipment,89.5,89.5,19
 2026-12-21,industry,Computer Hardware,100.0,88.9,18
 2026-12-21,industry,Conglomerates,77.8,66.7,9
@@ -59724,7 +59724,7 @@ date,basket_type,basket,pct_above_10sma,pct_above_21ema,n
 2026-12-21,theme,Energy - Renewable,83.9,50.0,62
 2026-12-21,theme,Energy - Traditional,87.5,44.6,56
 2026-12-21,theme,Environmental Sustainability,42.9,31.0,42
-2026-12-21,theme,FinTech,58.7,54.3,46
+2026-12-21,theme,FinTech,57.8,53.3,45
 2026-12-21,theme,Hardware,100.0,86.4,44
 2026-12-21,theme,Healthcare & Biotech,61.0,51.9,77
 2026-12-21,theme,Healthy Food & Nutrition,42.9,42.9,21
