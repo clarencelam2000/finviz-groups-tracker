@@ -31,3 +31,8 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 #661 merged (bc779600) and live as 2026.12.22.10; smoke clear.
 - CHART-5D (next PR): 5D pill, new worker answer `/bars?tf=15`. The worker deploys on merge, so 5D says "didn't load" for the minute between Pages and the worker.
 - #662 review: 4 findings, all fixed (picks kept per view, clock changes, thin closes, split and `prev`); asks Yahoo for 6 days and keeps 5. Not checked: 5D before 09:30 ET on live data.
+
+#662 merged by the owner; worker deployed, live 5D answer and smoke checked.
+- CHART-EARNINGS (next PR). Yahoo's chart API has no earnings (`events=earn` comes back empty), so only names in today's Picks have a date.
+- #664 review: 7 findings, 6 fixed; the worker's copy of the date parser is tracked as EARN-YEAR-WORKER.
+- RS-TALL added to #664 (owner idea). Five layouts screenshotted on live MU / AVGO; reasons for the pick are in `docs/CLAUDE.md` § `RS_TALL_PX`.

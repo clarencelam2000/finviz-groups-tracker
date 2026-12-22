@@ -1743,7 +1743,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its change since the view's start.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed = its 21EMA; shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch."] },
+          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY's own closes, faint, on their own scale (crossings mean nothing). White lines: SPY's newest closing low was lower, the stock's higher and still holding."] },
         { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
           oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
           detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
@@ -1888,9 +1888,9 @@
         { id: 'avg_dollar_volume', label: 'Avg $ volume', tabs: ['picks'],
           oneLiner: "The average dollar amount traded per day — Last Price × Avg Volume — a liquidity check independent of the raw share count.",
           detail: ["Price × average daily share volume.","Focus needs $30M a day; up to $60M a day the Focus score is cut a little."] },
-        { id: 'earnings_proximity', label: 'Earnings proximity', tabs: ['picks'],
+        { id: 'earnings_proximity', label: 'Earnings proximity', tabs: ['picks', 'lookup'],
           oneLiner: "The stock's next known earnings date, color-flagged when it falls within the next 10 days — a binary event that adds risk regardless of the technical setup.",
-          detail: ["From Finviz's Earnings column (b = before the open, a = after the close). Amber within 10 days, red within 3.","A past date shows grey: Finviz hasn't updated it yet."] },
+          detail: ["From Finviz's Earnings column (b = before the open, a = after the close). Amber within 10 days, red within 3.","A past date shows grey: Finviz hasn't updated it yet.","On charts, E marks the first session that traded on the last report; under the chart: that session's % and the % since. Names in today's Picks only."] },
         { id: 'burst_3up', label: '3-up burst', tabs: ['picks'],
           oneLiner: "Flags a stock that closed higher 3 days running and rose more than 2 ATRs over those days. Its Focus score is cut.",
           detail: ["The cut ramps from 0% at 2 ATRs up to 50% at 4 ATRs. Three small up days get no cut.","In our study, 3-up with a burst over 2 ATRs hit a −1 ATR stop 48% of the time vs 41% for the rest."] },
@@ -10552,6 +10552,35 @@
     // RS-STRIP (2026-12-20): the RS strip's height in px (was 28) — tall enough to read the
     // line against its 21EMA and to scrub on a phone.
     const RS_STRIP_PX = 52;
+    // RS_TALL_PX — RS-TALL (owner idea, 2026-12-22): height with ▤ Tall RS on, which also draws the
+    // benchmark's own closes as a faint line on its own scale (so SPY's lows show next to a stock
+    // that moves five times as much) and marks rsLowerLow().
+    const RS_TALL_PX = 120;
+    // pure: the benchmark's newest lower closing low, if the stock held a higher one; null otherwise
+    // (an older pair is never shown in its place). c = the stock's closes, rs = its RS line (c ÷ rs is
+    // the benchmark's close), done = how many bars have finished, from = the first bar that may be used.
+    // a, b = two neighbouring benchmark swing lows (lowest close of PC_SWING_BARS sessions each side).
+    // sa = the stock's lowest close around a; sb = its lowest from there to just after b. sb counts only
+    // as a real low that held: a higher close before it and right after it, and no finished close at or
+    // under sa's since. → { a, b, sa, sb, bench: %, stock: % } or null.
+    function rsLowerLow(c, rs, done, from = 0) {
+      const S = PC_SWING_BARS, b = c.map((v, i) => (rs[i] > 0 && v > 0 ? v / rs[i] : null)), lows = [];
+      for (let i = S; i + S < done; i++) {
+        const w = b.slice(i - S, i + S + 1);
+        if (!w.includes(null) && b[i] === Math.min(...w) && b[i] < b[i - 1]) lows.push(i);
+      }
+      const low = (i, j) => { let k = i; for (; i <= j; i++) if (c[i] < c[k]) k = i; return k; };
+      const pct = (x, y) => Math.round((y / x - 1) * 1000) / 10;   // compared as shown: 0.0% is not a lower low
+      for (let k = lows.length - 1; k > 0; k--) {
+        const a = lows[k - 1], y = lows[k], bench = pct(b[a], b[y]);
+        if (bench >= 0) continue;
+        const sa = low(a - S, a + S), sb = low(a + S + 1, Math.max(a + S + 1, y + S));
+        const stock = pct(c[sa], c[sb]), top = Math.max(...c.slice(sa + 1, sb));
+        const held = sb + 1 < done && c[sb + 1] > c[sb] && top > c[sb] && Math.min(...c.slice(sa + 1, done)) > c[sa];
+        return Math.min(a, sa) >= from && stock > 0 && held ? { a, b: y, sa, sb, bench, stock } : null;
+      }
+      return null;
+    }
     // rsEmaCrosses(rs, ema): pure. Sessions where the RS line crossed its EMA: up = closed above
     // it after a session at or below it (and the reverse). Days missing either value are
     // skipped, comparing with the last session that had both. → [{ i, up }]
@@ -11069,8 +11098,8 @@
     }
     function chartOverlayPrefs() {
       // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
-      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, fib: true, rsi: false, macd: false, open: false }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, earn: true, rsTall: false, fib: true, rsi: false, macd: false, open: false }; }
     }
     // CHART-LEGEND-FOLD (2026-12-22): `open` = the line switches are showing (☰ Lines), for every
     // chart, kept per device; starts folded.
@@ -11237,6 +11266,13 @@
       if (rsAll) {
         m.rs = rsAll.rs.slice(m.from); m.rsNh = rsAll.nh.slice(m.from); m.rsLead = rsAll.lead.slice(m.from);
         m.rsEma = rsLineEma(rsAll.rs).slice(m.from); m.rsBench = bench;
+        if (ip.rsTall) {
+          m.rsBn = m.rs.map((v, i) => (v ? m.c[i] / v : null));
+          const N = bars.d.length, now = etClock(), end = bars.d[N - 1];
+          const open = m.wk ? now.dow % 6 !== 0 && weekMonday(end) === weekMonday(now.date) : barsLastIsOpen(end);
+          const w = rsLowerLow(bars.c, rsAll.rs, open ? N - 1 : N, m.from);
+          m.rsLL = w && { ...w, a: w.a - m.from, b: w.b - m.from, sa: w.sa - m.from, sb: w.sb - m.from };
+        }
       }
       return m;
     }
@@ -11321,6 +11357,7 @@
         + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
         + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
         + (m.watchAt === i ? ' <span class="pc-watch-read text-white">· ★ added to watchlist</span>' : '')
+        + (m.earnAt === i ? ` <span class="pc-earn-read text-violet-300">· E first ${m.wk ? 'week' : 'session'} after earnings</span>` : '')
         + pcStoryReadHtml(m, i)
         + rsReadHtml(m, i);
     }
@@ -11388,6 +11425,8 @@
       // CHART-WATCH-MARK: the day a name on your watchlist was added (not on 1D, which is one day; on 5D that day's last bar).
       const wEntry = opts.symbol ? quickWatchEntry(opts.symbol) : null, wAt = pcWatchAtFor(m, opts.symbol);
       m.watchAt = ovp.watch ? wAt : -1;
+      const earn = pcEarningsFor(opts.symbol, _priceCharts[chartId] || bars, bars);
+      m.earnAt = ovp.earn ? pcEarnAt(m, earn) : -1;
       let farLv = [], dayPiv = [];
       const dayFit = [];   // daily averages and RMVP levels near enough to widen the 1D scale
       if (m5) {
@@ -11543,20 +11582,20 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
               </svg>
-<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
+<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId })}
+            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, ll: m.rsLL, symbol: opts.symbol, day: k => pcDay(m, k) })}
             ${m.showRsi ? rsiPanelHtml(m, W) : ''}${m.showMacd ? macdPanelHtml(m, W) : ''}
             ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}
+            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
             ${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
               + (htf ? tog('pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp', !dayPiv.length)
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
@@ -11566,8 +11605,8 @@
             ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag', !Object.keys(m.tagsAt).length)}
             ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones', !gz.length)}
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
-            ${(!wk && !m5) || htf || wEntry || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
-            ${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
+            ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
+            ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s</span>
           </div>
         </div>`;
@@ -11616,6 +11655,60 @@
     function pcWatchAtFor(m, symbol) {
       const e = symbol && (!m.m5 || m.d5) ? quickWatchEntry(symbol) : null;
       return e ? pcWatchAt(m, watchAddedDate(e)) : -1;
+    }
+    // CHART-EARNINGS (2026-12-22): Finviz's earnings date for a name in Picks: the last report until
+    // the next one is set, so a chart has one or the other.
+    // pure: daily bars + { day, session ('a' after the close, 'b' before the open, null) } →
+    // { day, session, react: the session that traded on it (null = not yet in the bars), move: its %
+    // vs the close before, since: % from its close to the last one (null on that last bar), next },
+    // null when the report is older than the bars. next = not out yet by `now` (etClock): before the
+    // open on its day for 'b', before the close otherwise.
+    function pcEarnings(daily, e, now) {
+      const d = daily.d || [], c = daily.c || [], n = d.length;
+      if (!e || !n) return null;
+      const k = d.findIndex(x => (e.session === 'a' ? x > e.day : x >= e.day));
+      if (k === 0) return null;
+      if (k < 0) return { ...e, react: null, next: e.day > now.date || (e.day === now.date && now.mins < (e.session === 'b' ? 570 : 960)) };
+      return { ...e, react: d[k], move: (c[k] / c[k - 1] - 1) * 100, since: k < n - 1 ? (c[n - 1] / c[k] - 1) * 100 : null, next: false };
+    }
+    const PC_EARN_WHEN = { a: ' after the close', b: ' before the open' };
+    // `drawn` = the bars on the chart: on 1D / 5D they hold today before the daily bars do.
+    function pcEarningsFor(symbol, daily, drawn) {
+      if (!symbol) return null;
+      if (drawn.tf === '5' || drawn.tf === '15') daily = dailyWithToday(daily, drawn.tf === '15' ? { ...drawn, npre: drawn.s0 } : drawn);
+      const rows = (state.picksData && state.picksData.length ? state.picksData : null) || _pcEarnRows;   // [] = a failed load
+      if (!rows) {
+        // The picks list alone: loadPicks() also waits for 14 MB of industry history a chart doesn't need.
+        if (Date.now() - _pcEarnAsked > PC_EARN_RETRY_MS) {
+          _pcEarnAsked = Date.now();
+          fetchCSV(PICKS_URL).then(res => { _pcEarnRows = res.data || []; lateRedraw(); }).catch(() => {});
+        }
+        return null;
+      }
+      const row = rows.find(x => (x.Ticker || x.ticker) === symbol.replace(/\./g, '-')), i = row && parseEarningsInfo(row['Earnings']);
+      if (!i) return null;
+      const p2 = x => String(x).padStart(2, '0');
+      return pcEarnings(daily, { day: `${i.date.getFullYear()}-${p2(i.date.getMonth() + 1)}-${p2(i.date.getDate())}`, session: i.session }, etClock());
+    }
+    // PC_EARN_RETRY_MS — a failed or stuck load of the list is asked for again at the next redraw after this long.
+    const PC_EARN_RETRY_MS = 30 * 1000;
+    let _pcEarnAsked = 0, _pcEarnRows = null;
+    // The bar that shows the reaction: that session, its week on W, its first regular bar on 1D / 5D.
+    function pcEarnAt(m, e) {
+      if (!e || !e.react) return -1;
+      return m.wk ? m.d.findIndex(d => weekMonday(d) === weekMonday(e.react)) : m.d.findIndex((d, i) => d.slice(0, 10) === e.react && i >= (m.npre || 0));
+    }
+    function pcEarnMarkHtml(m) {
+      if (!(m.earnAt >= 0)) return '';
+      return `<span class="pc-earn-mark absolute bottom-0 text-[0.55rem] leading-[0.7rem] px-0.5 rounded-sm bg-violet-300 text-slate-900 font-bold pointer-events-none" title="First session after earnings" style="left:calc(${((m.earnAt + 0.5) / m.n * 100).toFixed(2)}% - 0.3rem)">E</span>`;
+    }
+    // pure: the legend's line: the last report and what price did, or the next date.
+    function pcEarnText(e, open) {
+      const when = _setupFmtD(e.day) + (PC_EARN_WHEN[e.session] || '');
+      if (e.next) return `E next: ${when}`;
+      if (!e.react) return `E ${when}: no session since`;
+      const now = e.since === null && open;
+      return `E ${when}: ${pcSigned(e.move, 1)}% ${e.session === 'a' ? 'next session' : 'that session'}${now ? ' so far' : ''}${e.since === null ? '' : `, ${pcSigned(e.since, 1)}% since`}`;
     }
     // A star over that day's high and a thin line down through the price chart.
     function pcWatchMarkHtml(m, y) {
@@ -11676,7 +11769,7 @@
     function pcModel(chartId) {
       const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
       const m = dr ? priceChartView(dr.bars, dr.n, o.symbol) : null;
-      if (m) { m.story = m.m5 ? null : o.story || null; m.watchAt = chartOverlayPrefs().watch ? pcWatchAtFor(m, o.symbol) : -1; }
+      if (m) { m.story = m.m5 ? null : o.story || null; const p = chartOverlayPrefs(); m.watchAt = p.watch ? pcWatchAtFor(m, o.symbol) : -1; m.earnAt = p.earn ? pcEarnAt(m, pcEarningsFor(o.symbol, _priceCharts[chartId], dr.bars)) : -1; }
       return m;
     }
     // The day the chart should show when no finger or mouse is on it: the one last picked, if it is
@@ -11823,6 +11916,8 @@
     function macdAmp(m) { return Math.max(1e-9, ...[...m.macd, ...m.macdSig, ...m.macdHist].filter(v => v !== null && Number.isFinite(v)).map(Math.abs)); }
     // A line between the two measured days on each panel: close to close on price, and the same
     // two days on the RS line, RSI and MACD.
+    // RS-TALL: low to low, on the price (higher) and on the benchmark's line (lower).
+    const pcLowLine = (a, b, v, y) => `<line class="pc-ll text-white" x1="${a * 10 + 5}" x2="${b * 10 + 5}" y1="${y(v[a])}" y2="${y(v[b])}" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     const PC_SWING_LINE = k => `<line class="pc-sw pc-sw-${k} text-amber-200" x1="0" x2="0" y1="0" y2="0" style="display:none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
     function pcSwingLines(plot, m, x, lo, span) {
       const set = (k, v, y) => {
@@ -11834,7 +11929,7 @@
       const P = IND_PANEL_PX, amp = macdAmp(m);
       set('p', x && [m.c[x.a], m.c[x.b]], v => 3 + (1 - (v - lo) / (span || 1)) * 94);
       const k = (plot.querySelector('.pc-rs-cur') || { dataset: {} }).dataset;   // the RS strip's own scale
-      set('s', x && x.rs !== null ? [m.rs[x.a], m.rs[x.b]] : null, v => 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (RS_STRIP_PX - 6));
+      set('s', x && x.rs !== null ? [m.rs[x.a], m.rs[x.b]] : null, v => 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (+k.px - 6));
       set('r', x && x.rsi, v => 2 + (1 - v / 100) * (P - 4));
       set('m', x && x.macd, v => P / 2 - v / amp * (P / 2 - 2));
     }
@@ -12229,7 +12324,11 @@
       const ema = extra.ema || [];
       const evals = ema.filter(v => v !== null && v !== undefined);
       const lo = Math.min(...vals, ...evals), hi = Math.max(...vals, ...evals), span = hi - lo || 1;
-      const SH = RS_STRIP_PX;   // viewBox height = px height, so dots and marks line up
+      const bv = (extra.bn || []).filter(v => v !== null), tall = bv.length > 1;
+      const SH = tall ? RS_TALL_PX : RS_STRIP_PX;   // viewBox height = px height, so dots and marks line up
+      const blo = Math.min(...bv), bspan = Math.max(...bv) - blo || 1, by = v => (3 + (1 - (v - blo) / bspan) * (SH - 6)).toFixed(2);
+      const bnSvg = !tall ? '' : `<polyline class="pc-rs-bn text-slate-300/60" points="${extra.bn.map((v, i) => (v === null ? '' : `${i * 10 + 5},${by(v)}`)).filter(Boolean).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
+      const ll = tall ? extra.ll : null;
       const yy = v => (3 + (1 - (v - lo) / span) * (SH - 6)).toFixed(2);
       const pts = [], epts = [];
       rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
@@ -12264,9 +12363,10 @@
       return `<div class="pc-rs mt-0.5">
           <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
-            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${PC_SWING_LINE('s')}</svg>
-            ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}"></span>
+            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${bnSvg}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${ll ? pcLowLine(ll.a, ll.b, extra.bn, by) : ''}${PC_SWING_LINE('s')}</svg>
+            ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}" data-px="${SH}"></span>
           </div>
+          ${ll ? `<div class="pc-ll-read text-[0.6rem] leading-snug text-slate-300 pointer-events-none">${escapeHtml(b.t)} lower closing low ${extra.day(ll.a)} → ${extra.day(ll.b)} (${pcSigned(ll.bench, 1)}%) · ${escapeHtml(extra.symbol || 'stock')} higher (${pcSigned(ll.stock, 1)}%)</div>` : ''}
         </div>`;
     }
 
@@ -12758,10 +12858,10 @@
         const v = m.rs ? m.rs[i] : null, k = rdot.dataset;
         if (v === null || v === undefined || !Number.isFinite(+k.lo)) rdot.classList.add('hidden');
         else {
-          const top = 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (RS_STRIP_PX - 6);
+          const top = 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (+k.px - 6);
           rdot.classList.remove('hidden');
           rdot.style.left = `calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 4px)`;
-          rdot.style.top = `calc(${(top / RS_STRIP_PX * 100).toFixed(1)}% - 4px)`;
+          rdot.style.top = `calc(${(top / +k.px * 100).toFixed(1)}% - 4px)`;
         }
       }
     }
@@ -14721,7 +14821,8 @@
     // (before open); "-" when none known. No year given — infer the nearest occurrence by
     // assuming the current year, then rolling forward one year if that lands more than 180
     // days in the past (handles Dec->Jan wraparound without misflagging an already-stale
-    // same-year date, e.g. a name Finviz hasn't refreshed since its last report, as "upcoming").
+    // same-year date, e.g. a name Finviz hasn't refreshed since its last report, as "upcoming"),
+    // and back one year when it lands more than 180 days ahead (a December report read in January).
     const EARNINGS_MONTH_ABBR = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
     function parseEarningsInfo(v, now) {
       now = now || new Date();
@@ -14737,6 +14838,7 @@
       const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let date = new Date(today0.getFullYear(), month, day);
       if ((today0 - date) / msPerDay > 180) date = new Date(today0.getFullYear() + 1, month, day);
+      else if ((date - today0) / msPerDay > 180) date = new Date(today0.getFullYear() - 1, month, day);
       const daysUntil = Math.round((date - today0) / msPerDay);
       return { date, daysUntil, session };
     }
