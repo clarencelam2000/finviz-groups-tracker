@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-21",
+ "updated": "2026-12-22",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -2039,6 +2039,98 @@
     "Survivorship: Yahoo has no bars for many delisted members, about half of 2003–08 members are missing; the radar list is today's names, and the app's $2B floor has no history ($15M/day volume used instead).",
     "Every trigger is its own trade; 0.02 ATR slippage a side.",
     "The thrust and 80% levels are ours; 20% is the owner's number; RSI 70 / 8% / 120 came from a review of the study."
+   ]
+  },
+  {
+   "id": "divergence",
+   "added": "2026-12-22",
+   "batch": "Divergence",
+   "title": "RSI and MACD divergences, and whether RS cancels them",
+   "callout": "**On their own, divergences predicted nothing**: across ~2,300 liquid stocks, a bearish RSI or MACD divergence did no worse over 20 and 40 sessions than the same higher high with the indicator confirming it. **On Top 20 RS pullback buys it mattered**: a MACD-line divergence at a swing high in the 10 sessions before the buy made **−0.07R** vs **+0.66R** when MACD confirmed the high. **RS still rising cancelled RSI and MACD-histogram divergences** (+0.53R); with the RS line down over 20 sessions those trades made **−0.54R**. RS at new highs did not cancel them.",
+   "kpis": [
+    {
+     "label": "MACD divergence before a Top 20 RS U&R",
+     "sub": "961 trades; MACD confirmed the high: +0.66R",
+     "value": "−0.07R"
+    },
+    {
+     "label": "RSI/hist divergence, RS line down 20 sessions",
+     "sub": "302 trades, 1 of 9 years positive",
+     "value": "−0.54R"
+    },
+    {
+     "label": "Same divergence, RS line still rising",
+     "sub": "4,067 trades; list +0.48R",
+     "value": "+0.53R"
+    },
+    {
+     "label": "Bullish divergence as an entry",
+     "sub": "same as its control (+0.04R)",
+     "value": "+0.06R"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "Top 20 RS U&R, R a trade by what happened at the last swing high (10 sessions before the buy)",
+    "labels": [
+     "MACD-line divergence",
+     "MACD confirmed the high",
+     "No fresh high",
+     "All trades"
+    ],
+    "values": [
+     -0.07,
+     0.66,
+     0.54,
+     0.48
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**What a divergence is here:** price makes a higher swing high (5 bars each side) than the previous one 5–60 sessions earlier, but the indicator is lower than it was at the earlier high (bearish); the mirror at lows (bullish). A second version fires on the day of a 60-session closing high. Indicators: RSI 14, MACD line and histogram (12/26/9), stochastic 14, on-balance volume, and the RS line itself. **Every one of these settings is ours**; the owner set none.",
+    "**Events, every liquid stock (2017–26):** bearish divergences in uptrends were followed by 20-session returns vs SPY **0.0 to 0.2 points better** than their control, in 6–8 of 9 years; they closed under the 50-day more often (61% vs 55% for RSI) and came back. A first peak with RSI over 70 changed nothing. The one exception: **Top 30 RS names at a 60-day closing high**, where an RSI, MACD or OBV divergence lagged by about **1 point over 20 sessions** (6 of 9 years).",
+    "**On the trades we take:** on Top 20 RS undercut-and-rally buys, the MACD-line divergence result holds without any single year (−0.32R to −0.67R vs the list), gets worse without the top stocks, and holds with stops of 0.1 ATR or more. It is a **fewer-big-winners** effect (win 10% vs 13%, average win +10.7R vs +13.6R) and shows only above QQQ's 200-day. The damage sits 4–10 sessions after the divergence and fades after 20. Breakouts (prior-day-high breaks) showed no difference. On the rested leg it flips sign when the swing window changes from 5 bars to 3, so it is not a rule.",
+    "**The owner's hypothesis, tested on every RS reading he named:** an RSI or MACD-histogram divergence at a new high did no harm when the RS line was still rising over 20 sessions (+0.53R vs +0.50R without one) and turned trades negative when it had turned down (−0.54R; RS down with no divergence +0.60R). Above its EMA21, EMA10 or SMA50 pointed the same way. **RS at a new high did not cancel** a swing-high divergence, and **nothing cancelled the MACD-line one**. Top 30 RS read the same; breakouts didn't.",
+    "**Weak RS does not cancel a bullish divergence; it is the other way round.** Bought on the first prior-day-high break after a lower low with a higher RSI or MACD low, with the stop at that low, the trade made about +0.05R, the same as its control. Bullish divergences only helped a little on weak-RS names (RS line down over 20 sessions)."
+   ],
+   "table": {
+    "caption": "Top 20 RS U&R (EMA9 and EMA21 rising, stop ≤ 1 ATR, close under the 50-day exit). R a trade / trades. Study: knowledge/divergence-study-2026-12.md, ledger rows 164–171.",
+    "cols": [
+     "Bearish divergence before the buy",
+     "RS line up 20 sessions",
+     "RS line down 20 sessions"
+    ],
+    "rows": [
+     [
+      "RSI at a 60-day high, within 20",
+      "+0.54 / 3,853",
+      "−0.51 / 285"
+     ],
+     [
+      "MACD histogram at a 60-day high",
+      "+0.56 / 3,428",
+      "−0.65 / 266"
+     ],
+     [
+      "No RSI divergence",
+      "+0.50 / 1,816",
+      "+0.60 / 378"
+     ],
+     [
+      "MACD line at a swing high, within 10",
+      "−0.00 / 864",
+      "−0.64 / 97"
+     ]
+    ],
+    "tone_cols": [
+     1,
+     2
+    ]
+   },
+   "notes": [
+    "Every divergence definition, window (5-bar swings, 5–60 sessions apart, 10 and 20 session look-backs) and RS reading is ours; 3-bar swings and 5/15/20 sessions were also run.",
+    "Survivorship: today's ~2,300 radar names; every trigger is its own trade; 0.02 ATR slippage a side.",
+    "Not on the trading screens: the MACD result flips on the rested leg with one notch of the swing window, and the RS-falling case needs both pieces together (each alone is fine)."
    ]
   }
  ]
