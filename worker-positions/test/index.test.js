@@ -359,6 +359,10 @@ describe("WS5-7 — GET /positions inline events + stop_ack_value", () => {
     expect(positions[0].events).toHaveLength(8);
     expect(positions[0].events[0].payload.to).toBe(99); // newest (i=9) first
     expect(positions[0].events[7].payload.to).toBe(92); // 8th newest (i=2)
+    // CHART-TRADE-STORY: the chart's story has every stop move, oldest first, past the cap.
+    expect(positions[0].story.stops).toHaveLength(10);
+    expect(positions[0].story.stops[0]).toEqual(["2026-08-11", 90]);
+    expect(positions[0].story.trims).toEqual([]);
   });
 
   it("zero positions skips the events query and does not throw", async () => {

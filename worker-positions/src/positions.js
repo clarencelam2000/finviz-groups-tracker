@@ -279,7 +279,7 @@ async function attachEventsAndAck(db, user_id, positions) {
       `SELECT trade_id, ts, trade_date, event_type, payload
        FROM position_events
        WHERE user_id = ? AND trade_id IN (${marks})
-       ORDER BY ts DESC`
+       ORDER BY ts DESC, id DESC`
     )
     .bind(user_id, ...positions.map((p) => p.trade_id))
     .all();
@@ -299,8 +299,24 @@ async function attachEventsAndAck(db, user_id, positions) {
     // a trade with >8 non-ack events since the last ack must not hide/stale-ify the ack value.
     const latestAck = all.find((e) => e.event_type === "stop_ack");
     const stop_ack_value = latestAck && typeof latestAck.payload.value === "number" ? latestAck.payload.value : null;
-    return { ...p, events: all.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value };
+    return { ...p, events: all.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all) };
   });
+}
+
+// CHART-TRADE-STORY: every stop move and trim, oldest first, as small arrays for the PWA's chart
+// (`events` is capped for the card's list, and a trailing stop moves on most sessions).
+// stops: [trade_date, new stop]; trims: [trade_date, price, ATR multiple]. Read-only.
+export function tradeStory(newestFirst) {
+  const pick = (type, f) =>
+    newestFirst
+      .filter((e) => e.event_type === type)
+      .map(f)
+      .filter((x) => typeof x[1] === "number")
+      .reverse();
+  return {
+    stops: pick("stop_moved", (e) => [e.trade_date, e.payload.to]),
+    trims: pick("partial_exit", (e) => [e.trade_date, e.payload.price, e.payload.at_atr ?? null]),
+  };
 }
 
 function safeParse(s) {

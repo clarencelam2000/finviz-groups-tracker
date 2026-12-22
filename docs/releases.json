@@ -1,6 +1,50 @@
 {
-  "current": "2026.12.22.2",
+  "current": "2026.12.22.4",
   "releases": [
+    {
+      "version": "2026.12.22.4",
+      "date": "2026-12-22",
+      "title": "Chart tools: swings, divergence, entry and stop",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "Check a swing for divergence, or work out a trade's risk and R targets, right on the chart.",
+      "demo": "chart-tools",
+      "go": "#lookup/NVDA",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-divergence.webp",
+          "w": 680,
+          "h": 1256,
+          "cap": "NVDA: a lower low in price, higher RSI and MACD"
+        },
+        {
+          "src": "whatsnew/2026-12-22-chart-tools.webp",
+          "w": 680,
+          "h": 1040,
+          "cap": "Entry and stop on a chart, with the +1R to +3R lines"
+        }
+      ],
+      "notes": [
+        "Charts: Measure shows RSI and MACD on both days, names a divergence between two swing lows or highs, and flags a swing too new to confirm",
+        "Charts: ‹ › under the chart step one day at a time, to land on the exact swing; a line joins the two days on each panel",
+        "Charts: slide to read any day, tool open or not; Measure from, then slide: % move, ATRs, sessions and vs SPY from that day",
+        "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
+        "Charts: in the flipper Prev, Mark and Next stay at the bottom, and Mark moves to the next chart (with Undo)",
+        "Charts: a 1M range, RSI, MACD and 9EMA you can switch on, ATR distance from the 50MA, a yellow dot on closes 7+ ATR above it"
+      ]
+    },
+    {
+      "version": "2026.12.22.3",
+      "date": "2026-12-22",
+      "title": "Your trade, drawn on its Positions chart",
+      "tag": "feature",
+      "tab": "positions",
+      "why": "See where you bought, trimmed and raised the stop, against what the stock did.",
+      "notes": [
+        "Positions: each chart marks your buy (B) and trims (T), and draws how the stop moved as red steps",
+        "Positions: +1R to +3R lines from your first stop, and sliding shows the trade's R at that day's close"
+      ]
+    },
     {
       "version": "2026.12.22.2",
       "date": "2026-12-22",
@@ -23,32 +67,6 @@
         "What's New: Charts has its own tag, and one bullet can carry several tags; tap one to go there",
         "What's New: an update that grew says +1 NEW and marks the added bullet; December is re-sorted by topic",
         "Fixes: scrolling up inside the Guide or What's New no longer pulls to refresh the app behind it"
-      ]
-    },
-    {
-      "version": "2026.12.22.1",
-      "date": "2026-12-22",
-      "title": "Chart tools: measure a move, set entry and stop",
-      "tag": "feature",
-      "tab": "lookup",
-      "why": "Work out a move, or a trade's risk and R targets, right on the chart without a calculator.",
-      "demo": "chart-tools",
-      "go": "#lookup/NVDA",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-22-chart-tools.webp",
-          "w": 680,
-          "h": 1040,
-          "cap": "Entry and stop on a chart, with the +1R to +3R lines"
-        }
-      ],
-      "notes": [
-        "Charts: slide to read any day, tool open or not; Measure from, then slide: % move, ATRs, sessions and vs SPY from that day",
-        "Charts: Entry & stop has two handles right of the bars (or type, or tap a low); shows risk and the +1R to +3R prices",
-        "Morning: Use in trade ticket sends the chart's entry and stop to that card's ticket",
-        "Charts: in the flipper Prev, Mark and Next stay at the bottom, and Mark moves to the next chart (with Undo)",
-        "Charts: a 1M range scaled to the candles, RSI and MACD panels, a 9EMA; what you can switch is an outlined chip, struck through when off",
-        "Charts: on Lookup, tap a day for its ATR distance from the 50MA; a yellow dot marks closes 7+ ATR above it (live bar too)"
       ]
     },
     {

@@ -166,7 +166,8 @@ column list to keep out of sync because there is no column write. `stop_ack` is 
 `position_events.event_type` — no migration needed, since `event_type` has no CHECK constraint (see
 migration 0001). `GET /positions` (`src/positions.js::listPositions`) surfaces the latest ack as
 `stop_ack_value`, computed from the full per-trade event history (not the capped inline `events`
-display slice), so it stays correct even if the display cap hides the ack event itself.
+display slice), so it stays correct even if the display cap hides the ack event itself. `story`
+(`tradeStory()`, CHART-TRADE-STORY) is built from the same full history for the PWA's chart.
 
 - **`listPositions()` (`src/positions.js`) surfaces three session-calendar fields** (PR after
   WS5-7's `stop_ack_value`, backing the WS5-4a confirmation countdown and WS5-5 closed-history

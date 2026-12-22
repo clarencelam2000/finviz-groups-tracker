@@ -550,6 +550,35 @@ def test_risk_free_locked_pending_ack(server):
         browser.close()
 
 
+def test_position_chart_draws_the_trade_story(server):
+    # CHART-TRADE-STORY: buy and trim badges, the stop staircase and the day's R, from `story`.
+    from playwright.sync_api import sync_playwright
+    from tests.test_pwa_lookup_setup import _bars
+    b = _bars()
+    entry_i, trim_i = len(b["c"]) - 40, len(b["c"]) - 10
+    row = _pos_row(entry_price=b["c"][entry_i], initial_stop=b["c"][entry_i] - 5, current_stop=b["c"][entry_i] + 2,
+                   entry_date=b["d"][entry_i], last_close=b["c"][-1],
+                   story={"stops": [[b["d"][entry_i + 10], b["c"][entry_i] + 2]],
+                          "trims": [[b["d"][trim_i], b["c"][trim_i], 7]]})
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*",
+                   lambda r: r.fulfill(body=json.dumps({"symbol": "X", "bars": b}), content_type="application/json",
+                                       headers={"Access-Control-Allow-Origin": "*"}))
+        _mock_worker(page, positions_rows=[row])
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        chart = page.locator("#pc-pos-t1")
+        chart.locator(".pc-story-stop").wait_for(state="attached")
+        assert chart.locator(".pc-story-B").count() == 1 and chart.locator(".pc-story-T").count() == 1
+        assert chart.locator(".pc-story-r").count() >= 1
+        # 39 sessions × 0.5 over a 5-point first risk
+        assert "+3.9R" in chart.locator(".pc-read").inner_text()
+        browser.close()
+
+
 def test_risk_free_locked_acked(server):
     # Same position, already acked server-side (stop_ack_value == current_stop) — plain "locked",
     # no pending chip, banner resolved.
