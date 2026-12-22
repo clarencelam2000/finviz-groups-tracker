@@ -1,6 +1,22 @@
 {
-  "current": "2026.12.22.11",
+  "current": "2026.12.22.12",
   "releases": [
+    {
+      "version": "2026.12.22.12",
+      "date": "2026-12-22",
+      "title": "Charts mark your trade, watch day and earnings",
+      "tag": "feature",
+      "tab": "positions",
+      "why": "See where you bought, trimmed and raised the stop, against what the stock did.",
+      "notes": [
+        "Charts: E marks the first session after earnings, with its % and the % since, or the next date; names in Picks; off in ☰ Lines",
+        "Positions: charts mark your buy (B), trims (T) and stop moves (red steps), with +1R to +3R lines; slide for the trade's R at that close",
+        "Charts: Measure draws Fibonacci pullback levels (23.6 to 78.6%), wick to wick, and how much was given back; Fib turns it off",
+        "Charts: ★ marks the day you put a name on your watchlist, with the % since then on top; switch it off in ☰ Lines",
+        "Lookup: Show chart is gone; the chart itself now switches between Quick chart and TradingView, like the rest of the app",
+        "Charts: 1D also has VWAP, the first 30 minutes and vs SPY; it is taller, without RSI and MACD; the RS strip loses the dot at its right end"
+      ]
+    },
     {
       "version": "2026.12.22.11",
       "date": "2026-12-22",
@@ -37,22 +53,6 @@
         "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
         "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
-      ]
-    },
-    {
-      "version": "2026.12.22.10",
-      "date": "2026-12-22",
-      "title": "Charts mark your trade and the day you watched it",
-      "tag": "feature",
-      "tab": "positions",
-      "why": "See where you bought, trimmed and raised the stop, against what the stock did.",
-      "notes": [
-        "Positions: each chart marks your buy (B) and trims (T), and draws how the stop moved as red steps",
-        "Positions: +1R to +3R lines from your first stop, and sliding shows the trade's R at that day's close",
-        "Charts: Measure draws Fibonacci pullback levels (23.6 to 78.6%), wick to wick, and how much was given back; Fib turns it off",
-        "Charts: ★ marks the day you put a name on your watchlist, with the % since then on top; switch it off in ☰ Lines",
-        "Lookup: Show chart is gone; the chart itself now switches between Quick chart and TradingView, like the rest of the app",
-        "Charts: 1D also has VWAP, the first 30 minutes and vs SPY; it is taller, without RSI and MACD; the RS strip loses the dot at its right end"
       ]
     },
     {

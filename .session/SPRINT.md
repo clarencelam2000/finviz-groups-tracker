@@ -1010,12 +1010,12 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#659) **CHART-LEGEND-FOLD** (from CHART-LOOKS; the Clean / Everything looks are left out, the switches cover them): line switches fold behind ☰ Lines, what is drawn stays listed.
   - ✅ Done 2026-12-22 (#660) **CHART-FEEDBACK-1222** (owner asks): MEASURE-LINE (high to high / low to low, RS line drawn and read), CHART-WATCH-MARK (★ on the watchlist day), no RS end dot, 1D without RSI / MACD and taller, Lookup's Show chart replaced by the Quick chart | TradingView switch.
   - ✅ Done 2026-12-22 (#661) **MEASURE-FIB** (owner yes: on by default, no upside targets yet): Fibonacci pullback levels on the measured move; divergences now on closes.
-  - 🟡 In review 2026-12-22 **CHART-5D**: last five sessions in 15-minute candles with the same daily levels as 1D.
+  - ✅ Done 2026-12-22 (#662) **CHART-5D**: last five sessions in 15-minute candles with the same daily levels as 1D.
   - **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
   - ✅ Done 2026-12-22 (#653) **MEASURE-DIV / PC-NUDGE** (owner ask): Measure shows RSI and MACD on both days, names swing divergences; ‹ › step one day.
   - ✅ Done 2026-12-22 (#653) **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
   - **CHART-GROUP-GHOST**: faint line of the stock's industry (radar idx) behind the candles.
   - **CHART-REPLAY**: hide the future and step forward bar by bar.
-  - **CHART-EARNINGS**: next earnings date as a flag right of the last bar.
+  - 🟡 In review 2026-12-22 **CHART-EARNINGS**: E on the first session after the last report, its % and the % since, or the next date (Finviz date, names in Picks).
   - **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
   - **CHART-SHARE**: save the chart as an image; auto-kept with a logged trade.
