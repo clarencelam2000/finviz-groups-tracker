@@ -201,6 +201,9 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 169 | Row 164's list | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA | as row 168 with the RS line **higher** than 20 sessions back | 4,067 | +0.53 | 12.0 | 13.8 | −1.24 | 3.7% | +0.52 / +0.54 | [p] |
 | 170 | Rested leg (row 111) | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA | MACD-line bearish divergence (as row 164) | 33 | −0.55 | 9.0 | 8.4 | −1.44 | 3.0% | — / — | [p] |
 | 171 | Rested leg (row 111) | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA | MACD-line bearish divergence with a 3-bar swing window (piv3): **flips sign vs row 170** | 88 | +4.47 | 18.0 | 30.1 | −1.24 | 9.1% | — / +0.05 | [p] |
+| 172 | Row 164's list (base +0.48R) | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA, **or sell at the close of the first MACD-line bearish divergence (piv5) after entry** | any | 6,332 | +0.35 | — | — | — | — | +0.46 / +0.26 | [p] |
+| 173 | Row 164's list | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA, stop moved to the low of the first MACD-line divergence day after entry | any | 6,332 | +0.47 | — | — | — | — | +0.63 / +0.34 | [p] |
+| 174 | Row 164's list | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA, or sell at the close of the first swing high MACD **confirmed** after entry (control for 172) | any | 6,332 | +0.03 | — | — | — | — | +0.02 / +0.03 | [p] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

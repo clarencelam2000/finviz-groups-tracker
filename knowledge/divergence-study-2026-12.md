@@ -19,13 +19,17 @@ already take, (3) his hypothesis that good RS cancels a bearish divergence, test
 
 ## Answers in one place
 
-1. **On their own, divergences predict almost nothing.** Across ~2,300 liquid names over 10 years (79k bearish
-   swing-high events in uptrends), stocks after a bearish RSI / MACD / histogram / stochastic / OBV divergence did
-   *no worse* over the next 20 and 40 sessions than stocks making the same higher high with the indicator confirming
-   it (20-day excess return vs SPY, divergence minus control: +0.04% to +0.23%). They did close under the 50-day more
-   often within 20 sessions (RSI 61% vs 55%), so a divergence marks a wobble that comes back. The classic "first peak
-   RSI ≥ 70" version was no different. Bullish divergences after a lower swing low did a little better than the
-   control over 20 sessions (RSI +0.36%, MACD +0.40% excess), but not in uptrends.
+1. **On their own, MACD divergences predict the path, not the return; RSI divergences predict neither.**
+   (Corrected 2026-12-22 after the methodology review, § A3; the first version said "almost nothing", which tested
+   only the mean return.) Across ~2,300 liquid names over 10 years (79k bearish swing-high events in uptrends), the
+   20- and 40-session return vs SPY after a bearish divergence matched the same higher high with the indicator
+   confirming it (matched difference −0.06 to +0.19 points; an effect of ~0.4 points would have shown). But with a
+   matched control, a **MACD-line or MACD-histogram divergence** made the high **~5 points less likely to be taken
+   out within 20 sessions** and **4–6 points more likely to see a 10% pullback first**, about a third of an ATR
+   deeper. Bigger RSI divergences paused more too (new-high odds 62% → 58% across quintiles), but RSI divergences as
+   a group did not. Bullish MACD divergences mirror it: the low held more often and bounced 10% first more often.
+   In Top 30 RS names the event samples are too small to pin any of this down. As a **sell signal** on open Top 20
+   RS trades, no divergence beat holding by more than 0.02R (§ X).
 2. **The one place they matter is in the names we trade, and at the next pullback.** On the Top 20 RS U&R trades
    (ledger condition, close < 50SMA exit, base +0.48R), a **MACD-line bearish divergence at a swing high in the 10
    sessions before the entry** cut R to **−0.07R (961 trades)**, against **+0.66R** when the same fresh higher high
@@ -69,6 +73,7 @@ already take, (3) his hypothesis that good RS cancels a bearish divergence, test
 | `nh` detector (no lag) | d is a 60-session closing high (low); q = the highest (lowest) close in [d − 60, d − 5]; bearish if the indicator at d is under its value at q. 10-session cool-off per stock and side. Control as above. |
 | Event outcomes | Excess log return vs SPY at 5/10/20/40 sessions from the close of d; first passage −2 ATR before +2 ATR within 20; a close under the SMA50 within 20; MAE / MFE in ATR. |
 | RS readings at d (or the trade's p) | `rs_nh10` RS line at a 252-day high within 10 sessions; `rs_nh0` at a high today; `rs_hh` RS line higher at the new price high than at the old one; `rs_e10` / `rs_e21` / `rs_s50` above its EMA10 / EMA21 / SMA50; `rs_up10` / `rs_up20` above its value 10 / 20 sessions back; RS rating ≥ 90 / ≥ 80; Top 30 by RS. |
+| Details that live in the code | Pivots use highs (lows), not closes; only the immediately previous pivot is compared, and if that pair is outside 5–60 sessions there is no event. A tie (indicator equal) counts as confirmed. A run with no down day has RSI 100. nh: a 60-session closing high includes equal closes; the q-window [d − 60, d − 5]; the cool-off counts from events taken. Liquid = `aps.MIN_DOLLAR_VOL_M` = $15M a day (20-day mean of close × volume). ATR = `aps.atr()` (14-session mean true range). Excess return x_h = log(c[d+h]/c[d]) − log(SPY[d+h]/SPY[d]). "Within K" = age p − d ≤ K, so the signal day counts. piv5, piv3 and nh events are separate rows, never de-duplicated. Halves: ≤ 2021 vs ≥ 2022; years out of 9 because of the 260-bar warm-up. Month bootstrap: calendar months resampled with replacement, sums pooled, 1,000 draws, seed 7; for DiD the 2×2 cells are resampled together by month. |
 | Trades | `momrank_trades.pkl` (`analyze_momentum_rank.py`): Top 20 / Top 30 RS U&R with the ledger condition (EMA9 and EMA21 rising, stop ≤ 1 ATR, close < 50SMA exit), Top 20 RS prior-day-high breaks (same condition); `triage_trades.pkl`: the rested leg (ledger row 111, check figure **n 522, +3.27R**, reproduced). Features read at the prior close p = j − 1. |
 | Feature states | "div": a divergence on that indicator signalled within K sessions of p (K = 10 main, 5/15/20 checked); "confirmed": the same kind of fresh high within K, indicator confirmed, no divergence; "none": no fresh high within K. |
 | Bullish entry (section E) | After a piv5 lower-low event: buy the first prior-day-high break within 5 sessions (no low under the pivot low first), fill max(open, prior high); stop the pivot low (main) or the prior-day low; exit `e21a` = first close under EMA21 after a close above it (a bounce starts under its EMA21, so a plain close-under rule would exit at once), `s50a` same with SMA50, `h20` = 20 sessions; slippage 0.02 ATR a side. |
@@ -144,7 +149,7 @@ Top 20 RS U&R (base +0.48R, 6,332), piv5, K = 10:
 | Stochastic | +0.25R (1,307) | +0.56R (1,691) | +0.54R |
 | OBV | −0.13R (552) | +0.55R (2,446) | +0.54R |
 | RS line | −0.05R (298) | +0.48R (2,700) | +0.54R |
-| Any of the six | +0.12R (2,004) | +1.04R (994, all confirmed) | +0.54R |
+| Any of the six | +0.12R (2,004) | +1.04R (994: at least one confirmed, none diverged) | +0.54R |
 
 - **Robustness (F2):** MACD, divergence trades vs the base: −0.55R; halves −0.25 / −0.78; odd/even −0.66 / −0.46;
   with each year left out −0.32 (2025 out, the cautious read) to −0.67; month bootstrap 5–95% −1.01..−0.09 (2% of resamples above the base);
@@ -161,13 +166,18 @@ Top 20 RS U&R (base +0.48R, 6,332), piv5, K = 10:
   only above QQQ's 200-day (below it, both ~−0.2R).
 - **Neighbours (F5):** divergence below confirmed in every window tried on Top 20 and Top 30 (piv5 and piv3, K 5 /
   10 / 15 / 20). Against "no fresh high" it is below for piv5 and level for piv3. **The rested leg flips**: piv5
-  MACD −0.55R (33 trades) but piv3 +4.47R (88). Prior-day-high breaks: no difference in any window.
+  MACD −0.55R (33 trades) but piv3 +4.47R (88), and that +4.47R falls to +1.07 / −0.21 / −0.85R without its top
+  1 / 3 / 5 stocks, so the rested-leg cell is too thin to read either way. Prior-day-high breaks: no difference in any window.
 - **Winners vs losers (H, pattern 17):** a MACD piv5 divergence within 20 sessions sat before 21.8% of the 10R+
   winners and 27.0% of the stop-outs (all trades 26.8%); on the rested leg 2.6% vs 12.8%.
 
 ### G. His hypothesis on the trades (§ G)
 
-`pen` = R(divergence) − R(no divergence) inside an RS state; DiD = pen(true) − pen(false).
+`pen` = R(divergence) − R(no divergence) inside an RS state; DiD = pen(true) − pen(false). Ledger rows 168/169 use
+RSI **or** histogram (their union); the table below shows each indicator alone. **Multiple comparisons:** of 253
+cells in § G, about 12% have a 5–95% range clear of zero, against ~10% by chance (methodology review); the RSI and
+histogram × RS-up-20-sessions cells are the strongest because both halves agree and both lists agree, but the table
+as a whole is close to what chance gives.
 
 | Top 20 RS U&R, bearish divergence | RS reading | RS true: div / no div | RS false: div / no div | DiD (5–95%) | Halves |
 |---|---|---|---|---|---|
@@ -195,6 +205,55 @@ a stock whose line against SPY is still climbing keeps working (+0.53R, the list
 turned down over 20 sessions stops working (−0.54R). Either piece alone is fine: RS line down with no divergence
 +0.60R; divergence with RS up +0.53R.
 
+### A3. The full harness on the events (methodology review, `report_out.txt` § A3)
+
+Owner, 2026-12-22: "What does predict mean? ... Was there the full evals run on it?" It wasn't: the first pass
+read only the mean log excess return. § A3 adds pillar 1 percentiles on the 20-session simple return vs SPY, pillar 2
+(MAE / MFE medians, E-ratio, time to MFE), pillar 3 (+2/−1 and +3/−1 ATR races), **path outcomes** (`path()`: a high
+above the new price high within `PATH_K` = 20 sessions; the deepest low before it, as a 10%+ pullback flag and in
+ATR), a **matched control** (`cem_diff`: coarsened exact matching on year × quintile of the move between the two
+points × RS rating band × ATR% tercile, plus the first-point indicator quintile for RSI and stochastic; strata need 3+
+in each group; month-clustered SE), a Newey–West t (lag 19) of the daily divergence − control series, quintiles of RSI
+divergence size and a monthly rank IC.
+
+Bearish swing-high (piv5) events, liquid & close > SMA50, matched divergence − control (SE):
+
+| Indicator | 20d return vs SPY | New high within 20 | 10% pullback first | Pullback depth | NW t |
+|---|---|---|---|---|---|
+| RSI | +0.19 (0.24) | +1.7 pts (1.1) | −1.4 pts (0.8) | +0.16 ATR | +1.35 |
+| MACD line | +0.11 (0.21) | **−4.6 pts (1.0)** | **+4.2 pts (0.8)** | **−0.27 ATR** | +0.76 |
+| MACD histogram | +0.15 (0.18) | **−4.9 pts (0.8)** | **+5.8 pts (0.8)** | **−0.36 ATR** | +0.58 |
+| Stochastic | −0.05 (0.22) | −1.8 pts (1.2) | +0.9 pts (0.8) | −0.06 ATR | −0.59 |
+| OBV | −0.06 (0.17) | +0.7 pts (0.8) | +0.1 pts (0.9) | +0.08 ATR | +0.47 |
+| RS line | +0.14 (0.28) | −1.3 pts (1.1) | +1.9 pts (1.0) | −0.09 ATR | −0.55 |
+
+Unmatched, the groups look alike (61% vs 60% take out the high) because the divergence highs are smaller second
+pushes after stronger first legs (median second push +2.4% vs +7.3%, first-peak RSI 70 vs 58: methodology review).
+Percentiles, E-ratio (1.01–1.06), time to MFE (11 sessions) and the ATR races are the same for both groups. RSI
+dose: new-high odds 62 / 63 / 62 / 60 / 58% and 10% pullbacks 39 / 40 / 41 / 43 / 47% from the smallest to the
+largest fifth; monthly rank IC with the return +0.004. At 60-day closing highs (nh) only stochastic shows a path
+effect (−5.5 / +6.0 pts). Top 30 RS: SEs of 3–8 points, too few events. Bullish swing lows mirror it (MACD: −5.4 pts
+odds of breaking the low within 20, +6.7 pts odds of a 10% bounce first; return +0.48, SE 0.38).
+
+### X. As a sell signal on open trades (`exits` subcommand, `knowledge/divergence/exits_out.txt`)
+
+Top 20 RS U&R (6,332 trades, base +0.48R): on the first bearish divergence after entry and before the trade's own
+exit, either sell at that close or move the stop to that day's low. Control: the same on a higher high the indicator
+confirmed.
+
+| Signal | Trades hit | Sell | Stop to the day's low |
+|---|---|---|---|
+| MACD line, swing high | 859 | +0.35R | +0.47R |
+| MACD histogram, swing high | 964 | +0.27R | +0.47R |
+| RSI, swing high | 994 | +0.27R | +0.41R |
+| RS line, swing high | 310 | +0.49R | +0.50R |
+| RSI, 60-day high | 1,302 | +0.09R | +0.22R |
+| Control: MACD confirmed a swing high | 1,285 | +0.03R | +0.24R |
+
+No rule beat holding by more than 0.02R: the RS-line divergence tied it (+0.49R / +0.50R vs +0.48R, 310 trades
+hit), every other one lost. Selling on a divergence costs far less than selling on a confirmed high, the path result
+again. Top 30 RS (base +0.38R) reads the same (MACD sell +0.24R, stop +0.34R; RS line +0.39R / +0.38R). Ledger rows 172–174.
+
 ## What was run that didn't make the headline
 
 piv3 for events and trades; K 5/15/20; all six indicators per section; three RS-rating cuts and Top 30 membership;
@@ -208,6 +267,12 @@ extension and year. Everything is in `report_out.txt`.
 - MACD settings (12/26/9) and RSI length (14) were not varied; the swing window and K were.
 - Bearish divergence as an **exit** for an open position (sell or tighten when one prints) was not tested; it is a
   management question (`analyze_r_in_trade.py`). SPRINT **DIVERGENCE-EXIT**.
+- The rested-leg trade table (`triage_trades.pkl`) has no exit reason, so rows 170–171 carry no exit mix.
+- F2's "rand halves +0.00" on every divergence row is a share: the rule never beat its base in both halves of any
+  random month split (consistent with a rule that lowers R), not a missing value.
+- Power (methodology review): across the universe a 20-day effect of ~0.4 points would have shown at 80% power;
+  in Top 30 RS only a gap above ~2 points would show.
+- Survivorship pushes toward a null here: today's member lists drop the tops that became collapses.
 - The RS × divergence groups with RS falling are small (266–454 trades over 10 years on Top 20 / Top 30).
 - Prior-day-low stops in § E: an outside bar on the entry day is booked as a stop (−1R), since a daily bar can't
   order the two. Trades still open when the data ends are booked at the last close.
@@ -237,8 +302,12 @@ extension and year. Everything is in `report_out.txt`.
 tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp            # -> /tmp/bars10y
 python3 scripts/analyze_divergence.py build --bars-cache /tmp/bars10y --out /tmp/div    # ~5 min on 4 cores
 python3 scripts/analyze_divergence.py report --in /tmp/div \
-    --momrank <momrank_trades.pkl> --triage <triage_trades.pkl> \
-    --json knowledge/divergence/results.json > knowledge/divergence/report_out.txt     # ~1 min
+    --momrank /mnt/project-files/stockbee/momrank/momrank_trades.pkl \
+    --triage /mnt/project-files/stockbee/momrank/triage_trades.pkl \
+    --json knowledge/divergence/results.json > knowledge/divergence/report_out.txt     # ~3 min
+python3 scripts/analyze_divergence.py exits --bars-cache /tmp/bars10y --in /tmp/div \
+    --momrank /mnt/project-files/stockbee/momrank/momrank_trades.pkl \
+    --out-txt knowledge/divergence/exits_out.txt                                       # ~6 min
 ```
 
 The trade pickles come from `scripts/analyze_momentum_rank.py` and `scripts/analyze_momentum_rank_triage.py` (their
@@ -248,5 +317,10 @@ reads n 961, −0.07R.
 
 ## Who ran what
 
-Built and run by the thread session (Claude, Opus 5.5) on 2026-12-22. No subagent produced a number; the PR's
-reviewer subagent checked the code and the doc.
+Built and run by the thread session (Claude, Opus 5.5) on 2026-12-22. Three fresh-context subagents (same model,
+no effort setting): a code reviewer on the PR (no look-ahead bug; 12 items fixed); a cold replicator that followed
+only this doc and the Rerun block in fresh folders and got a byte-identical report; a methodology reviewer that
+challenged "predicts nothing" and ran its own path check on `events.pkl` (MACD-histogram matched: −4.6 pts new high,
++6.6 pts 10% pullback). The main loop then built § A3 and § X in the script and reran them; the harness numbers in
+§ A3 are the script's, not the reviewer's (they agree within a point). The "second push +2.4% vs +7.3%, first-peak
+RSI 70 vs 58" balance figures are the reviewer's.

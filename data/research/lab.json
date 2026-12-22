@@ -2046,7 +2046,7 @@
    "added": "2026-12-22",
    "batch": "Divergence",
    "title": "RSI and MACD divergences, and whether RS cancels them",
-   "callout": "**On their own, divergences predicted nothing**: across ~2,300 liquid stocks, a bearish RSI or MACD divergence did no worse over 20 and 40 sessions than the same higher high with the indicator confirming it. **On Top 20 RS pullback buys it mattered**: a MACD-line divergence at a swing high in the 10 sessions before the buy made **−0.07R** vs **+0.66R** when MACD confirmed the high. **RS still rising cancelled RSI and MACD-histogram divergences** (+0.53R); with the RS line down over 20 sessions those trades made **−0.54R**. RS at new highs did not cancel them.",
+   "callout": "**On their own, MACD divergences predicted the path, not the return**: across ~2,300 liquid stocks, a bearish MACD divergence at a swing high made the high about 5 points less likely to be taken out within 20 sessions and 4–6 points more likely to see a 10% pullback first, with the same 20-session return. RSI divergences predicted neither. **Selling on a divergence never beat holding.** **On Top 20 RS pullback buys it mattered**: a MACD-line divergence at a swing high in the 10 sessions before the buy made **−0.07R** vs **+0.66R** when MACD confirmed the high. **RS still rising cancelled RSI and MACD-histogram divergences** (+0.53R); with the RS line down over 20 sessions those trades made **−0.54R**. RS at new highs did not cancel them.",
    "kpis": [
     {
      "label": "MACD divergence before a Top 20 RS U&R",
@@ -2064,9 +2064,9 @@
      "value": "+0.53R"
     },
     {
-     "label": "Bullish divergence as an entry",
-     "sub": "same as its control (+0.04R)",
-     "value": "+0.06R"
+     "label": "Sell on a MACD divergence while in a trade",
+     "sub": "Top 20 RS U&R, holding +0.48R",
+     "value": "+0.35R"
     }
    ],
    "chart": {
@@ -2088,10 +2088,11 @@
    },
    "paras": [
     "**What a divergence is here:** price makes a higher swing high (5 bars each side) than the previous one 5–60 sessions earlier, but the indicator is lower than it was at the earlier high (bearish); the mirror at lows (bullish). A second version fires on the day of a 60-session closing high. Indicators: RSI 14, MACD line and histogram (12/26/9), stochastic 14, on-balance volume, and the RS line itself. **Every one of these settings is ours**; the owner set none.",
-    "**Events, every liquid stock (2017–26):** bearish divergences in uptrends were followed by 20-session returns vs SPY **0.0 to 0.2 points better** than their control, in 5–8 of 9 years; they closed under the 50-day more often (61% vs 55% for RSI) and came back. A first peak with RSI over 70 changed nothing. The one exception: **Top 30 RS names at a 60-day closing high**, where an RSI, MACD or OBV divergence lagged by about **1 point over 20 sessions** (6 of 9 years).",
+    "**Events, every liquid stock (2017–26), with a matched control** (same size of move, RS band, ATR% and year): after a bearish MACD-line or MACD-histogram divergence at a swing high, the high was taken out within 20 sessions **about 5 points less often** (base about 60%) and a 10% pullback came first **4–6 points more often** (base about 43%), about a third of an ATR deeper. The 20- and 40-session return vs SPY was the same (an effect of about 0.4 points would have shown). RSI, stochastic and OBV divergences showed no path effect; bigger RSI divergences paused a little more. Bullish MACD divergences mirror it: the low held and bounced more often. The first version of this section said divergences predicted nothing; it had tested only the average return.",
     "**On the trades we take:** on Top 20 RS undercut-and-rally buys, the MACD-line divergence result holds without any single year (−0.32R to −0.67R vs the list), gets worse without the top stocks, and holds with stops of 0.1 ATR or more. It is a **fewer-big-winners** effect (win 10% vs 13%, average win +10.7R vs +13.6R) and shows only above QQQ's 200-day. The damage sits 4–10 sessions after the divergence and fades after 20. Breakouts (prior-day-high breaks) showed no difference. On the rested leg it flips sign when the swing window changes from 5 bars to 3, so it is not a rule.",
     "**The owner's hypothesis, tested on every RS reading he named:** an RSI or MACD-histogram divergence at a new high did no harm when the RS line was still rising over 20 sessions (+0.53R vs +0.50R without one) and turned trades negative when it had turned down (−0.54R; RS down with no divergence +0.60R). RS above its EMA21, EMA10 or SMA50 pointed the same way on average, though not in both halves. **RS at a new high did not cancel** a swing-high divergence, and **nothing cancelled the MACD-line one**. Top 30 RS read the same; breakouts didn't.",
-    "**Weak RS and bullish divergences: it depends on the low.** At a lower swing low, bought on the first prior-day-high break with the stop at that low, the trade made about +0.05R, the same as its control, and weak RS changed that by a tenth of an R at most; over 20 sessions those divergences helped only weak-RS names. At a **60-day closing low** it went his way: a MACD-histogram divergence beat its control by 1.6 points with the RS line above its 50-day and by 0.2 below it. Those cases are rare and were not tested as trades."
+    "**Weak RS and bullish divergences: it depends on the low.** At a lower swing low, bought on the first prior-day-high break with the stop at that low, the trade made about +0.05R, the same as its control, and weak RS changed that by a tenth of an R at most; over 20 sessions those divergences helped only weak-RS names. At a **60-day closing low** it went his way: a MACD-histogram divergence beat its control by 1.6 points with the RS line above its 50-day and by 0.2 below it. Those cases are rare and were not tested as trades.",
+    "**As a sell signal:** on Top 20 RS undercut-and-rally trades (+0.48R holding), selling at the first bearish MACD, histogram or RSI divergence after entry gave +0.27R to +0.35R, and moving the stop to that day's low gave +0.41R to +0.47R. An RS-line divergence tied holding (+0.49R). Selling at a high the indicator confirmed was far worse (+0.03R). No version beat holding."
    ],
    "table": {
     "caption": "Top 20 RS U&R (EMA9 and EMA21 rising, stop ≤ 1 ATR, close under the 50-day exit). R a trade / trades. Study: knowledge/divergence-study-2026-12.md, ledger rows 164–171.",

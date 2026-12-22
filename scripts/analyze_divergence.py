@@ -62,7 +62,7 @@ import analyze_momentum_rank as amr  # noqa: E402
 import analyze_picks_sources as aps  # noqa: E402
 import eval_harness as eh  # noqa: E402
 import robustness_cuts as rc  # noqa: E402
-from analyze_radar_stages import SLIPPAGE_ATR  # noqa: E402
+from analyze_radar_stages import SLIPPAGE_ATR, exit_trade, next_below  # noqa: E402
 from analyze_radar_tails import ohlc_from_chart  # noqa: E402
 from theme_radar import fetch_one  # noqa: E402
 
@@ -74,6 +74,7 @@ PIV_GAP = (5, 60)              # sessions between the two pivots (ours)
 NH_N, NH_SKIP, NH_COOL = 60, 5, 10   # nh detector: 60-session closing high, q in [d-60, d-5], 10-session cool-off
 HORIZ = (5, 10, 20, 40)
 RACE_K, RACE_ATR = 20, 2.0
+PATH_K = 20                    # path outcomes: look this many sessions ahead for a new high (low) (ours)
 RS_HI_N, RS_NH_WITHIN = 252, 10
 ACTIVE_K = (10, 20)            # a divergence is "active" on a trade if signalled within K sessions of p (ours)
 WARM = 260
@@ -200,7 +201,7 @@ def _fwd(c, spy, d, h):
 def _ctx(ci, d, out):
     g = G
     c = g["F"]["close"][:, ci]
-    out.update(dv=g["dv"][d, ci], pre=bool(g["pre"][d, ci]), rs=g["rs"][d, ci], rank_rs=g["rank_rs"][d, ci],
+    out.update(atrp=g["A"][d, ci] / c[d] * 100 if c[d] > 0 else np.nan, dv=g["dv"][d, ci], pre=bool(g["pre"][d, ci]), rs=g["rs"][d, ci], rank_rs=g["rank_rs"][d, ci],
                up50=bool(c[d] > g["S50"][d, ci]), qqq200=bool(g["qqq200"][d]),
                my_up=bool(g["mkt"]["my_up"][d]))
     for k, v in g["RSD"].items():
@@ -228,8 +229,43 @@ def work_events(sym: str) -> list[dict]:
             row["mfe"] = float((np.nanmax(hw) - c[d]) / a[d]) if len(hw) else np.nan
             cw, sw = c[d + 1:e], s50[d + 1:e]
             row["brk50"] = bool(np.any(cw < sw)) if len(cw) == RACE_K else np.nan
+            if len(hw) == RACE_K:
+                row["race21"] = race(hw, lw, c[d], a[d], up=2.0, dn=1.0)
+                row["race31"] = race(hw, lw, c[d], a[d], up=3.0, dn=1.0)
+                row["t_mfe"] = int(np.nanargmax(hw)) + 1
+                row["t_mae"] = int(np.nanargmin(lw)) + 1
+                row["sx20"] = float(c[d + RACE_K] / c[d] - spy[d + RACE_K] / spy[d]) if c[d] > 0 else np.nan
+            path(d, row)
         else:
             row.update(race=np.nan, mae=np.nan, mfe=np.nan, brk50=np.nan)
+
+    def path(d, row):
+        """PATH outcomes (methodology review 2026-12-22): for a bearish event, sessions until a high above the new
+        price high (x at i for piv, the close high at d for nh) within PATH_K, the deepest low before that (or within
+        PATH_K if none) in % of that high and in ATR; mirror for a bullish event (a low under the new low first, the
+        highest high before it)."""
+        ref = row.get("_ref")
+        e = min(n, d + 1 + PATH_K)
+        if ref is None or e - d - 1 < PATH_K:
+            return
+        if row["side"] == "bear":
+            hit = np.nonzero(h[d + 1:e] > ref)[0]
+            t = int(hit[0]) + 1 if len(hit) else None
+            seg = l[d + 1:d + 1 + (t if t else PATH_K)]
+            ext = np.nanmin(seg) if len(seg) else ref
+            row["new_ext"] = t is not None
+            row["t_new"] = t if t else np.nan
+            row["pb_pct"] = float(ext / ref - 1)
+            row["pb_atr"] = float((ext - ref) / a[d])
+        else:
+            hit = np.nonzero(l[d + 1:e] < ref)[0]
+            t = int(hit[0]) + 1 if len(hit) else None
+            seg = h[d + 1:d + 1 + (t if t else PATH_K)]
+            ext = np.nanmax(seg) if len(seg) else ref
+            row["new_ext"] = t is not None
+            row["t_new"] = t if t else np.nan
+            row["pb_pct"] = float(ext / ref - 1)
+            row["pb_atr"] = float((ext - ref) / a[d])
 
     for kind, side in (("h", "bear"), ("l", "bull")):
         x = h if kind == "h" else l
@@ -238,7 +274,7 @@ def work_events(sym: str) -> list[dict]:
                 d = i + w
                 if d < WARM or d >= n or not (a[d] > 0):
                     continue
-                row = {"sym": sym, "d": d, "det": f"piv{w}", "side": side, "i": i, "k": k,
+                row = {"sym": sym, "d": d, "det": f"piv{w}", "side": side, "i": i, "k": k, "_ref": x[i],
                        "px_move": float(x[i] / x[k] - 1), "gap": int(i - k),
                        "rs_hh": bool(rsl[i] > rsl[k]) if kind == "h" else bool(rsl[i] < rsl[k])}
                 for nm, v in I.items():
@@ -247,11 +283,12 @@ def work_events(sym: str) -> list[dict]:
                     row[f"k_{nm}"] = vk
                 _ctx(ci, d, row)
                 outcome(d, row)
+                row.pop("_ref", None)
                 rows.append(row)
         for d, q in nh_events(c, kind):
             if d < WARM or not (a[d] > 0):
                 continue
-            row = {"sym": sym, "d": d, "det": "nh", "side": side, "i": d, "k": q, "px_move": float(c[d] / c[q] - 1),
+            row = {"sym": sym, "d": d, "det": "nh", "side": side, "i": d, "k": q, "_ref": h[d] if kind == "h" else l[d], "px_move": float(c[d] / c[q] - 1),
                    "gap": int(d - q), "rs_hh": bool(rsl[d] > rsl[q]) if kind == "h" else bool(rsl[d] < rsl[q])}
             for nm, v in I.items():
                 vi, vk = v[d], v[q]
@@ -259,6 +296,7 @@ def work_events(sym: str) -> list[dict]:
                 row[f"k_{nm}"] = vk
             _ctx(ci, d, row)
             outcome(d, row)
+            row.pop("_ref", None)
             rows.append(row)
     return rows
 
@@ -365,6 +403,78 @@ def build(cache: Path, out: Path, procs: int = 4) -> None:
         json.dump({"cols": syms, "dates": [str(x.date()) for x in G["index"]]}, f)
     RS = {k: v for k, v in G["RSD"].items()}
     np.savez_compressed(out / "rs_states.npz", **RS, rs=G["rs"], qqq200=G["qqq200"])
+
+
+# ── Exits: divergence as a sell signal on an open trade (methodology review, 2026-12-22) ────────────────────
+EXIT_RULES = ("sell", "tighten")   # sell at the signal day's close / move the stop to the signal day's low (ours)
+
+
+def exits(cache: Path, inp: Path, momrank: Path, out_txt: Path | None) -> None:
+    """Top 20 / Top 30 RS U&R trades (ledger condition, close < SMA50 exit): when a bearish divergence (piv5 or nh,
+    per indicator) or, as the control, a higher high the indicator CONFIRMED, is signalled on a day d strictly
+    after the entry and before the trade's own exit, either sell at the close of d or tighten the stop to d's low and
+    let the trade run on. Every other trade is unchanged. R uses the trade's own risk and slippage."""
+    prepare(cache)
+    E = pd.read_pickle(inp / "events.pkl")
+    E = E[(E["side"] == "bear") & E["det"].isin(["piv5", "nh"])]
+    T0 = pd.read_pickle(momrank)
+    U = amr.uar_trades(T0)
+    lines = []
+    P = lambda *x: (print(*x, flush=True), lines.append(" ".join(str(y) for y in x)))  # noqa: E731
+    P("=== X. Bearish divergence as a sell signal on open trades (managed R, close < SMA50 base exit) ===")
+    cols = {s_: i for i, s_ in enumerate(G["cols"])}
+    for lst in ("rs20", "rs30"):
+        T = U[U[f"in_{lst}"]].dropna(subset=["r_s50"]).reset_index(drop=True)
+        base = T["r_s50"].to_numpy()
+        P(f"\n  -- Top {lst[2:]} RS U&R: {len(T)} trades, base {base.mean():+.2f}R --")
+        sig = {}
+        for (det, sym), g in E.groupby(["det", "sym"]):
+            for nm in INDS:
+                v = g[f"v_{nm}"].to_numpy()
+                sig[(det, sym, nm, "div")] = np.sort(g["d"].to_numpy()[v < 0])
+                sig[(det, sym, nm, "ctl")] = np.sort(g["d"].to_numpy()[v >= 0])
+        for det in ("piv5", "nh"):
+            for nm in INDS:
+                for kind in ("div", "ctl"):
+                    newr = {rule: base.copy() for rule in EXIT_RULES}
+                    hit = np.zeros(len(T), bool)
+                    cut10 = 0
+                    for t, row in enumerate(T.itertuples(index=False)):
+                        ds = sig.get((det, row.sym, nm, kind))
+                        if ds is None or row.sym not in cols:
+                            continue
+                        j, k = row.j, row.j + row.hold_s50
+                        cand = ds[(ds > j) & (ds < k)]
+                        if not len(cand):
+                            continue
+                        d = int(cand[0])
+                        ci = cols[row.sym]
+                        o, h, l, c = (G["F"][x_][:, ci] for x_ in ("open", "high", "low", "close"))
+                        a = G["A"][j - 1, ci]
+                        en, sp = c[j], l[j]
+                        slip = SLIPPAGE_ATR * a
+                        risk = en + slip - sp
+                        if not (risk > 0):
+                            continue
+                        hit[t] = True
+                        newr["sell"][t] = (c[d] - slip - (en + slip)) / risk
+                        nb = next_below(c, G["S50"][:, ci])
+                        px, _ = exit_trade(d, en, max(sp, l[d]), o, l, c, nb, max_hold=MAX_HOLD - (d - j))
+                        if np.isfinite(px):
+                            newr["tighten"][t] = (px - slip - (en + slip)) / risk
+                        cut10 += base[t] >= 10
+                    if hit.sum() < 30:
+                        continue
+                    b = base[hit]
+                    msg = (f"    {det:4s} {nm:5s} {kind}: signal in {hit.sum():5d} trades ({hit.mean()*100:4.1f}%), their base "
+                           f"{b.mean():+.2f}R (10R+ {int((b >= 10).sum())})")
+                    for rule in EXIT_RULES:
+                        e_all = eh.distribution(newr[rule], years=T["year"].to_numpy(), dates=T["date"].to_numpy())
+                        msg += (f" | {rule}: hit trades {newr[rule][hit].mean():+.2f}R, all {e_all['mean']:+.2f}R "
+                                f"(h1 {e_all['h1']:+.2f} h2 {e_all['h2']:+.2f}, 10R+ {e_all['share_10r']*100:.1f}%)")
+                    P(msg)
+    if out_txt:
+        out_txt.write_text("\n".join(lines) + "\n")
 
 
 # ── Report helpers ─────────────────────────────────────────────────────────
@@ -479,6 +589,111 @@ def section_events(E: pd.DataFrame, side: str, out: dict, P) -> None:
                                             "race_neg_div": rneg(a), "race_neg_ctl": rneg(b),
                                             "brk50_div": a["brk50"].mean(), "brk50_ctl": b["brk50"].mean(),
                                             "h1": hd(h1), "h2": hd(h2), "years_same_sign": f"{same}/{len(yr)}"}
+
+
+def cem_diff(X: pd.DataFrame, y: str, nm: str) -> tuple[float, float, int]:
+    """Matched (coarsened exact matching) div - control difference in y: strata = year x quintile of the price
+    move between the two points x RS rating band x ATR% tercile (x first-point indicator quintile for RSI and
+    stochastic, whose scale is the same across stocks). Each stratum's difference is weighted by its divergence
+    count; the SE is from the spread of the monthly weighted differences (month-clustered). Returns (diff, se, n_div)."""
+    Z = X.dropna(subset=[y, "div"]).copy()
+    if len(Z) < 200:
+        return np.nan, np.nan, 0
+    Z["q_move"] = pd.qcut(Z["px_move"].rank(method="first"), 5, labels=False)
+    Z["q_rs"] = pd.cut(Z["rs"], [-1, 50, 80, 90, 100], labels=False)
+    Z["q_atr"] = pd.qcut(Z["atrp"].rank(method="first"), 3, labels=False)
+    keys = ["year", "q_move", "q_rs", "q_atr"]
+    if nm in ("rsi", "stoch"):
+        Z["q_k"] = pd.qcut(Z[f"k_{nm}"].rank(method="first"), 5, labels=False)
+        keys.append("q_k")
+    Z["mo"] = Z["date"].dt.to_period("M")
+    g = Z.groupby(keys + ["div"])[y].agg(["mean", "count"]).unstack("div")
+    g = g.dropna()
+    g = g[(g[("count", True)] >= 3) & (g[("count", False)] >= 3)]
+    if g.empty:
+        return np.nan, np.nan, 0
+    w = g[("count", True)]
+    diff = float(((g[("mean", True)] - g[("mean", False)]) * w).sum() / w.sum())
+    # month-clustered SE: the same matched difference inside each month, spread across months
+    Z = Z.merge(g.index.to_frame(index=False), on=keys)
+    m = Z.groupby(keys + ["mo", "div"])[y].mean().unstack("div").dropna()
+    m["d"] = m[True] - m[False]
+    by_mo = m.groupby("mo")["d"].mean()
+    se = float(by_mo.std() / np.sqrt(len(by_mo))) if len(by_mo) > 5 else np.nan
+    return diff, se, int(w.sum())
+
+
+def section_harness(E: pd.DataFrame, out: dict, P) -> None:
+    """A3. The full harness on the bearish (and bullish) events (methodology review, 2026-12-22): pillar 1 on 20-day
+    simple excess return, pillar 2 MAE / MFE / E-ratio / time to each, pillar 3 races, PATH outcomes (new high within
+    20 sessions, the pullback before it), a matched control (cem_diff), Newey-West t of the daily div - control
+    series, quintiles of RSI divergence size, and monthly rank IC of divergence size against the outcome."""
+    P("\n=== A3. Full harness on the events (what 'predict' can mean) ===")
+    P("  sx20 = 20-session simple return minus SPY's; new = high above the new price high within 20 sessions;"
+      " pb10 = a 10%+ pullback from that high before it is taken out (or within 20 if it isn't); pb_atr = depth of"
+      " that pullback in ATR (median); E = mean MFE / mean |MAE| over 20; race 2/1 = +2 ATR before -1 ATR;"
+      " matched = coarsened exact match (year x move size x RS band x ATR% [x first-point level for RSI/stoch]),"
+      " month-clustered SE; NW t = Newey-West t (lag 19) of the daily mean div - control sx20.")
+    res = out.setdefault("harness", {})
+    liquid = E["dv"] >= aps.MIN_DOLLAR_VOL_M
+    E = E.assign(pb10=lambda z: np.where(z["pb_pct"].notna(), z["pb_pct"] <= -0.10, np.nan),
+                 pb10b=lambda z: np.where(z["pb_pct"].notna(), z["pb_pct"] >= 0.10, np.nan))
+    subsets = (("bear", "piv5", "liquid & close>SMA50", liquid & E["up50"]),
+               ("bear", "nh", "liquid (60-day closing highs)", liquid),
+               ("bear", "piv5", "top 30 RS", E["pre"] & (E["rank_rs"] <= 30)),
+               ("bear", "nh", "top 30 RS", E["pre"] & (E["rank_rs"] <= 30)),
+               ("bull", "piv5", "liquid, any trend", liquid))
+    for side, det, sub, sm in subsets:
+        D = E[(E["det"] == det) & (E["side"] == side) & sm]
+        pbc = "pb10" if side == "bear" else "pb10b"
+        P(f"\n  [{side} {det}] {sub}: events {len(D)}")
+        P(f"  {'ind':5s} {'grp':4s} {'n':>6s} {'sx20 mean':>9s} {'p10':>6s} {'p50':>6s} {'p90':>6s} {'MAE p50':>7s} {'MFE p50':>7s}"
+          f" {'E':>5s} {'tMFE':>4s} {'race2/1':>7s} {'race3/1':>7s} {'new':>5s} {'t_new':>5s} {'pb10':>5s} {'pb_atr':>6s}")
+        for nm in INDS:
+            X = D.assign(div=diverges(D, nm)).dropna(subset=["div"])
+            X["div"] = X["div"].astype(bool)
+            if X["div"].sum() < 50 or (~X["div"]).sum() < 50:
+                continue
+            for lab, z in (("div", X[X["div"]]), ("ctl", X[~X["div"]])):
+                q = z["sx20"].dropna()
+                if len(q) == 0:
+                    continue
+                pct_ = np.percentile(q, [10, 50, 90]) * 100
+                e_ratio = z["mfe"].mean() / abs(z["mae"].mean()) if z["mae"].mean() < 0 else np.nan
+                r21, r31 = (z["race21"] == 1).mean() * 100, (z["race31"] == 1).mean() * 100
+                P(f"  {nm:5s} {lab:4s} {len(z):6d} {q.mean()*100:+8.2f}% {pct_[0]:+6.1f} {pct_[1]:+6.1f} {pct_[2]:+6.1f} "
+                  f"{z['mae'].median():+7.2f} {z['mfe'].median():+7.2f} {e_ratio:5.2f} {z['t_mfe'].median():4.0f} "
+                  f"{r21:6.1f}% {r31:6.1f}% {z['new_ext'].mean()*100:4.0f}% {z['t_new'].median():5.0f} "
+                  f"{np.nanmean(z[pbc].astype(float))*100:4.0f}% {z['pb_atr'].median():+6.2f}")
+                res[f"{side}|{det}|{sub}|{nm}|{lab}"] = {
+                    "n": len(z), "sx20": q.mean(), "p10": pct_[0], "p50": pct_[1], "p90": pct_[2],
+                    "mae_p50": z["mae"].median(), "mfe_p50": z["mfe"].median(), "e_ratio": e_ratio,
+                    "race21_up": r21, "race31_up": r31, "new_ext": z["new_ext"].mean(), "pb10": np.nanmean(z[pbc].astype(float)),
+                    "pb_atr_p50": z["pb_atr"].median()}
+            # matched control and Newey-West
+            parts = []
+            Xm = X.assign(new_f=X["new_ext"].astype(float), pb_f=X[pbc].astype(float))
+            for y, lab, sc in (("sx20", "sx20", 100), ("new_f", "new high", 100), ("pb_f", "pb10", 100), ("pb_atr", "pb_atr", 1)):
+                dfx, se, nd = cem_diff(Xm, y, nm)
+                parts.append(f"{lab} {dfx*sc:+.2f} (SE {se*sc:.2f})")
+                res[f"{side}|{det}|{sub}|{nm}|matched|{lab}"] = {"diff": dfx, "se": se, "n_div": nd}
+            daily = X.groupby(["date", "div"])["sx20"].mean().unstack().dropna()
+            nw = eh.newey_west_t((daily[True] - daily[False]).to_numpy(), 19) if len(daily) > 60 else np.nan
+            res[f"{side}|{det}|{sub}|{nm}|nw_t"] = nw
+            P("        matched div - ctl: " + "; ".join(parts) + f"; NW t (sx20) {nw:+.2f}")
+    # dose: quintiles of RSI divergence size inside the divergence events, and monthly rank IC
+    P("\n  Dose inside bearish piv5 RSI divergences (liquid & close>SMA50): quintile of RSI points lost (Q5 = biggest)")
+    D = E[(E["det"] == "piv5") & (E["side"] == "bear") & liquid & E["up50"] & (E["v_rsi"] < 0)].dropna(subset=["sx20"])
+    D = D.assign(size=-D["v_rsi"], q=pd.qcut((-D["v_rsi"]).rank(method="first"), 5, labels=[1, 2, 3, 4, 5]))
+    for qv, g in D.groupby("q", observed=True):
+        P(f"    Q{qv}: RSI -{g['size'].min():.1f}..-{g['size'].max():.1f}  n {len(g):5d}  sx20 {g['sx20'].mean()*100:+.2f}%"
+          f"  new {g['new_ext'].mean()*100:.0f}%  pb10 {np.nanmean(g['pb10'].astype(float))*100:.0f}%  pb_atr {g['pb_atr'].median():+.2f}")
+        res[f"dose_rsi_q{qv}"] = {"n": len(g), "sx20": g["sx20"].mean(), "new": g["new_ext"].mean()}
+    mo = D["date"].dt.to_period("M")
+    ic = D.groupby(mo).apply(lambda z: z["size"].rank().corr(z["sx20"].rank()) if len(z) >= 20 else np.nan).dropna()
+    P(f"    monthly rank IC (size vs sx20): mean {ic.mean():+.3f}, IC_IR {ic.mean() / ic.std():+.2f}, months > 0 "
+      f"{(ic > 0).mean()*100:.0f}% ({len(ic)} months)")
+    res["dose_rsi_ic"] = {"mean": ic.mean(), "ir": ic.mean() / ic.std(), "pos": (ic > 0).mean()}
 
 
 def section_dose(E: pd.DataFrame, out: dict, P) -> None:
@@ -925,6 +1140,7 @@ def report(inp: Path, momrank: Path, triage: Path, js: Path | None) -> None:
     P("events", len(E), E.groupby(["det", "side"]).size().to_dict())
     for side in ("bear", "bull"):
         section_events(E, side, out, P)
+    section_harness(E, out, P)
     section_dose(E, out, P)
     for side in ("bear", "bull"):
         section_rs(E, side, out, P)
@@ -960,9 +1176,16 @@ def main(argv=None) -> int:
     r.add_argument("--momrank", type=Path, required=True)
     r.add_argument("--triage", type=Path, required=True)
     r.add_argument("--json", type=Path)
+    x = sub.add_parser("exits")
+    x.add_argument("--bars-cache", type=Path, required=True)
+    x.add_argument("--in", dest="inp", type=Path, required=True)
+    x.add_argument("--momrank", type=Path, required=True)
+    x.add_argument("--out-txt", type=Path)
     a = ap.parse_args(argv)
     if a.cmd == "build":
         build(a.bars_cache, a.out, a.procs)
+    elif a.cmd == "exits":
+        exits(a.bars_cache, a.inp, a.momrank, a.out_txt)
     else:
         report(a.inp, a.momrank, a.triage, a.json)
     return 0
