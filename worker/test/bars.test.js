@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { handleRequest, barsFromChart } from '../src/index.js';
+import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak } from '../src/index.js';
 
 function chart(closes, { off = -18000 } = {}) {
   // Two trading days, 16:00 ET closes (21:00 UTC).
@@ -47,6 +47,41 @@ describe('barsFromChart', () => {
   it('returns null on a malformed payload', () => {
     expect(barsFromChart({})).toBeNull();
     expect(barsFromChart({ chart: { result: [] } })).toBeNull();
+  });
+});
+
+describe('weekly bars (CHART-WEEKLY)', () => {
+  it('groups Mon-Fri, dates each week by its last session, keeps the running week', () => {
+    const b = { d: ['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-18', '2026-12-21'], o: [10, 11, 12, 13, 14],
+      h: [12, 15, 13, 16, 14.5], l: [9, 10, 8, 12, 13], c: [11, 12, 12.5, 15, 14.2], v: [1, 2, 3, null, 5] };
+    expect(weeklyBars(b)).toEqual({ d: ['2026-12-11', '2026-12-18', '2026-12-21'], o: [10, 12, 14], h: [15, 16, 14.5],
+      l: [9, 8, 13], c: [12, 15, 14.2], v: [3, 3, 5] });
+  });
+  it('a week across New Year is one bar; a missing open or low falls back to the close', () => {
+    const w = weeklyBars({ d: ['2025-12-31', '2026-01-02'], o: [null, 5], h: [null, 6], l: [null, 4], c: [5, 5.5], v: [1, 1] });
+    expect(w).toEqual({ d: ['2026-01-02'], o: [5], h: [6], l: [4], c: [5.5], v: [2] });
+  });
+  it('cuts a bad-data jump on daily bars and keeps a real move that spans days', () => {
+    const mk = c => ({ d: c.map((_, i) => `d${i}`), o: c, h: c, l: c, c, v: c.map(() => 100) });
+    const bad = barsAfterBreak(mk([10, 10, 1, 1.1, 1.2]));
+    expect(bad.bars.c).toEqual([1, 1.1, 1.2]);
+    expect(bad.brk).toEqual({ d: 'd2', from: 10, to: 1 });
+    expect(barsAfterBreak(mk([10, 6, 3.5, 2, 2.1])).brk).toBeNull();   // -80% over three days
+    const real = mk([10, 10, 30, 31, 32]);
+    real.v[2] = 900;
+    expect(barsAfterBreak(real).brk).toBeNull();
+  });
+  it('tf=w asks Yahoo for 5 years and says it is weekly; plain /bars is unchanged', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify(chart([10, 11])), { status: 200 }));
+    vi.stubGlobal('fetch', f);
+    const w = await (await handleRequest(req('/bars?t=NVDA&tf=w'), env)).json();
+    expect(f.mock.calls[0][0]).toContain('range=5y&interval=1d&events=split');
+    expect(w.tf).toBe('w');
+    expect(w.bars.d).toEqual(['2026-12-11']);
+    const d = await (await handleRequest(req('/bars?t=NVDA'), env)).json();
+    expect(f.mock.calls[1][0]).toContain('range=1y');
+    expect(d.tf).toBeUndefined();
+    expect(d.bars.d).toHaveLength(2);
   });
 });
 
