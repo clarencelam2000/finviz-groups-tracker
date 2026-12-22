@@ -20,7 +20,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
 for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'pcFib', 'pcWatchAt', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const f of ['weekMonday', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -103,6 +103,18 @@ def test_fib_levels_run_wick_to_wick_and_say_how_much_was_given_back():
     assert (f["up"], f["from"], f["to"]) == (False, 120, 100) and f["levels"][3]["p"] == pytest.approx(112.36)
     assert f["deep"]["f"] == pytest.approx(0.6)
     assert _js("pcFib", {"c": [5, 5], "l": [4, 4], "h": [6, 6]}, 0, 1) is None
+
+
+def test_fib_after_the_leg_names_days_and_never_passes_100_percent():
+    say = lambda m, a, b: _js("((m, a, b) => pcFibHtml(pcFib(m, a, b), k => 'd' + k).replace(/<[^>]+>/g, '').trim())", m, a, b)
+    m = {"c": [102, 118, 110, 99, 90], "l": [100, 115, 107, 98, 80], "h": [104, 120, 114, 105, 95]}
+    assert say(m, 0, 1) == "· Fib 100.00 → 120.00, then gave back all of it by d3"
+    assert say({k: v[:3] for k, v in m.items()}, 0, 1) == "· Fib 100.00 → 120.00, then gave back 65% (107.00 on d2)"
+    assert say({"c": [102, 118, 121], "l": [100, 115, 117], "h": [104, 120, 122]}, 0, 1) == "· Fib 100.00 → 120.00, then new high d2"
+    # A pullback that closes just under the start, still over its low: the rally is kept.
+    assert say({"c": [102, 118, 101], "l": [100, 115, 100.5], "h": [104, 120, 114]}, 0, 2).startswith("· Fib 100.00 → 120.00, then gave back 98%")
+    # The mirror: the spike came on the first day, and price closed a little higher.
+    assert say({"c": [101, 80, 102], "l": [98, 78, 99], "h": [120, 90, 103]}, 0, 2).startswith("· Fib 120.00 → 78.00, then won back 60%")
 
 
 def test_measure_gives_the_rs_line_change():

@@ -11403,7 +11403,10 @@
         if (!read || read.offsetParent === null) return;
         const at = pcHeldDay(chartId, m);
         if (at !== last || _pcPin[pcToolKey(chartId)]) pcShowDay(el.querySelector('.pc-plot'), m, at); else pcReadHold(read, m, last);
-        if (chartId === PC_FULL_ID) pcFullFit();
+        if (chartId === PC_FULL_ID) {
+          pcFullFit();   // sets the plot's height, which decides which Fib lines and labels fit
+          if (_pcPin[pcToolKey(chartId)] && el.isConnected) pcShowDay(el.querySelector('.pc-plot'), m, at);
+        }
         pcDayTick();   // an older 5-minute answer refreshes now, not at the next tick
       }, 0);
       return `<div id="${escapeHtml(chartId)}" class="price-chart" data-chart="${escapeHtml(chartId)}" data-key="${escapeHtml(toolKey)}">
@@ -11608,29 +11611,35 @@
     const PC_FIB_LABEL_PX = 9;
     // pure: the leg inside the measured days, wick to wick: when price closed higher, the highest
     // high (kt) and the lowest low before it (kf); lower, the mirror. So a pick a day off the
-    // turn, or a measurement across a dip, still gets the real move. Then its levels, and how much
-    // was given back since: the furthest price against the leg after its end, until a bar takes out
-    // that end (`ext` = when; the leg has then moved on).
+    // turn, or a measurement across a dip, still gets the real move. No leg that way (a deep
+    // pullback closed just under the start): the other way is read.
     function pcFib(m, a, b) {
-      if (m.c[a] === m.c[b]) return null;
-      const up = m.c[b] > m.c[a];
+      const up = m.c[b] >= m.c[a];
+      return pcFibLeg(m, a, b, up) || pcFibLeg(m, a, b, !up);
+    }
+    // One direction's leg, its levels, and what came after its end: `deep` = the furthest price
+    // against it (and its day), until a bar takes out the end (`ext`) or the start (`gone`).
+    function pcFibLeg(m, a, b, up) {
       let kt = a, kf = a;
       for (let k = a; k <= b; k++) if (up ? m.h[k] >= m.h[kt] : m.l[k] <= m.l[kt]) kt = k;
       for (let k = a; k <= kt; k++) if (up ? m.l[k] <= m.l[kf] : m.h[k] >= m.h[kf]) kf = k;
       const from = up ? m.l[kf] : m.h[kf], to = up ? m.h[kt] : m.l[kt], size = to - from;
       if (kf === kt || !(up ? size > 0 : size < 0)) return null;
-      let deep = null, ext = null;
+      let deep = null, ext = null, gone = null;
       for (let k = kt + 1; k < m.c.length; k++) {
         if (up ? m.h[k] > to : m.l[k] < to) { ext = k; break; }
         const p = up ? m.l[k] : m.h[k];
         if (deep === null || (up ? p < deep.p : p > deep.p)) deep = { p, k };
+        if (up ? p <= from : p >= from) { gone = k; break; }
       }
-      return { up, from, to, kf, kt, levels: PC_FIB_LEVELS.map(f => ({ f, p: to - size * f })), deep: deep && { ...deep, f: (to - deep.p) / size }, ext };
+      return { up, from, to, kf, kt, levels: PC_FIB_LEVELS.map(f => ({ f, p: to - size * f })), deep: deep && { ...deep, f: (to - deep.p) / size }, ext, gone };
     }
-    function pcFibHtml(f) {
+    function pcFibHtml(f, day) {
       if (!f) return '';
-      return ` <span class="pc-m-fib text-amber-200/90">· Fib ${f.from.toFixed(2)} → ${f.to.toFixed(2)}`
-        + (f.deep && f.deep.f > 0 ? `, ${f.up ? 'gave back' : 'won back'} ${(f.deep.f * 100).toFixed(0)}% (${f.deep.p.toFixed(2)})${f.ext === null ? '' : ` before a new ${f.up ? 'high' : 'low'}`}` : '') + '</span>';
+      const back = f.up ? 'gave back' : 'won back';
+      const after = f.gone !== null ? `${back} all of it by ${day(f.gone)}`
+        : [f.deep && f.deep.f > 0 ? `${back} ${Math.min(99, Math.round(f.deep.f * 100))}% (${f.deep.p.toFixed(2)} on ${day(f.deep.k)})` : '', f.ext === null ? '' : `new ${f.up ? 'high' : 'low'} ${day(f.ext)}`].filter(Boolean).join(', ');
+      return ` <span class="pc-m-fib text-amber-200/90">· Fib ${f.from.toFixed(2)} → ${f.to.toFixed(2)}${after ? `, then ${after}` : ''}</span>`;
     }
     // The level lines, from the leg's start to the right edge. Labels sit left of the start, or
     // inside it when there is no room there.
@@ -11643,7 +11652,7 @@
       PC_FIB_ORDER.forEach(q => { const v = y(f.levels.find(l => l.f === q).p) / 100 * px; if (named.every(n => Math.abs(n.v - v) >= PC_FIB_LABEL_PX)) named.push({ q, v }); });
       const left = (f.kf + 0.5) / m.n * 100, out = left / 100 * el.clientWidth >= 68;
       el.innerHTML = f.levels.map(l => `<div class="pc-fib-line absolute right-0 border-t border-dashed ${l.f === 0.5 || l.f === 0.618 ? 'border-amber-200/70' : 'border-amber-200/35'}" style="left:${left.toFixed(2)}%;top:${y(l.p).toFixed(2)}%">`
-        + (named.some(n => n.q === l.f) ? `<span class="pc-fib-tag absolute text-[0.5rem] leading-none whitespace-nowrap tabular-nums text-amber-100 bg-slate-900/80 px-0.5 rounded-sm" style="${out ? 'right:100%;margin-right:2px' : 'left:2px'};top:-0.25rem">${(l.f * 100).toFixed(1).replace('.0', '')}% ${l.p.toFixed(2)}</span>` : '') + '</div>').join('');
+        + (named.some(n => n.q === l.f) ? `<span class="pc-fib-tag absolute text-[0.5rem] leading-none whitespace-nowrap tabular-nums text-amber-100 ${out ? 'bg-slate-900/80' : 'bg-slate-900/50'} px-0.5 rounded-sm" style="${out ? 'right:100%;margin-right:2px' : 'left:2px'};top:-0.25rem">${(l.f * 100).toFixed(1).replace('.0', '')}% ${l.p.toFixed(2)}</span>` : '') + '</div>').join('');
     }
     function pcMeasure(m, i, j) {
       const a = Math.min(i, j), b = Math.max(i, j), ca = m.c[a], cb = m.c[b];
@@ -11670,7 +11679,7 @@
         + (x.rsi ? ` <span class="pc-m-rsi text-fuchsia-300 whitespace-nowrap">· RSI ${x.rsi[0].toFixed(0)} → ${x.rsi[1].toFixed(0)} (${sg(x.rsi[1] - x.rsi[0], 0)})</span>` : '')
         + (x.macd ? ` <span class="pc-m-macd text-sky-300 whitespace-nowrap">· MACD ${x.macd[0].toFixed(2)} → ${x.macd[1].toFixed(2)} (${sg(x.macd[1] - x.macd[0], 2)})</span>` : '')
         + (x.rs === null ? '' : ` <span class="pc-m-rs text-teal-300 whitespace-nowrap">· RS line ${sg(x.rs, 1)}%</span>`)
-        + (m.fibOn ? pcFibHtml(x.fib) : '')
+        + (m.fibOn ? pcFibHtml(x.fib, k => pcDay(m, k)) : '')
         + pcSwingHtml(x.swing, pcUnit(m)) + '</span>';
     }
     function pcSwingHtml(w, unit = 'session') {
@@ -11682,8 +11691,8 @@
     }
     // MACD panel scale: its largest value either way (shared by the panel and the swing line).
     function macdAmp(m) { return Math.max(1e-9, ...[...m.macd, ...m.macdSig, ...m.macdHist].filter(v => v !== null && Number.isFinite(v)).map(Math.abs)); }
-    // A line between the two measured days on each panel: low to low or high to high on price
-    // when both are swings (else close to close), and the same two days on RSI and MACD.
+    // A line between the two measured days on each panel: close to close on price, and the same
+    // two days on the RS line, RSI and MACD.
     const PC_SWING_LINE = k => `<line class="pc-sw pc-sw-${k} text-amber-200" x1="0" x2="0" y1="0" y2="0" style="display:none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
     function pcSwingLines(plot, m, x, lo, span) {
       const set = (k, v, y) => {
