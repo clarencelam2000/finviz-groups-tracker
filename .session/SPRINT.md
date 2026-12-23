@@ -1012,12 +1012,19 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#659) **CHART-LEGEND-FOLD** (from CHART-LOOKS; the Clean / Everything looks are left out, the switches cover them): line switches fold behind ☰ Lines, what is drawn stays listed.
   - ✅ Done 2026-12-22 (#660) **CHART-FEEDBACK-1222** (owner asks): MEASURE-LINE (high to high / low to low, RS line drawn and read), CHART-WATCH-MARK (★ on the watchlist day), no RS end dot, 1D without RSI / MACD and taller, Lookup's Show chart replaced by the Quick chart | TradingView switch.
   - ✅ Done 2026-12-22 (#661) **MEASURE-FIB** (owner yes: on by default, no upside targets yet): Fibonacci pullback levels on the measured move; divergences now on closes.
-  - 🟡 In review 2026-12-22 **CHART-5D**: last five sessions in 15-minute candles with the same daily levels as 1D.
-  - **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
+  - ✅ Done 2026-12-22 (#662) **CHART-5D**: last five sessions in 15-minute candles with the same daily levels as 1D.
+  - ✅ Done 2026-12-22 (#667) **CHART-SINCE**: shade the sessions since this chart was last opened + the % move since.
   - ✅ Done 2026-12-22 (#653) **MEASURE-DIV / PC-NUDGE** (owner ask): Measure shows RSI and MACD on both days, names swing divergences; ‹ › step one day.
   - ✅ Done 2026-12-22 (#653) **CHART-TRADE-STORY**: Positions chart: buy, trims, stop raises as a staircase, +1R/2R lines, R on the tapped day (position_events).
-  - **CHART-GROUP-GHOST**: faint line of the stock's industry (radar idx) behind the candles.
-  - **CHART-REPLAY**: hide the future and step forward bar by bar.
-  - **CHART-EARNINGS**: next earnings date as a flag right of the last bar.
-  - **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
+  - ✅ Done 2026-12-22 (#664) **RS-TALL** (owner idea; replaces CHART-GROUP-GHOST): taller RS panel with SPY / sector / group ETF as a faint line, and the latest benchmark lower low where the stock made a higher low.
+  - ✅ Done 2026-12-22 (#667) **CHART-REPLAY**: hide the future and step forward bar by bar, in full screen, with a practice trade in R.
+  - **EARN-YEAR-WORKER**: `worker-positions/src/advance.js` `parseEarningsToDays` still dates a December report read in January to next December (the app's `parseEarningsInfo` was fixed in #664). No visible effect: `EARNINGS_WARN_SESSIONS` ignores both values.
+  - ✅ Done 2026-12-22 (#664) **CHART-EARNINGS**: E on the first session after the last report, its % and the % since, or the next date (Finviz date, names in Picks).
+  - ✅ Done 2026-12-23 (#668) **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
   - **CHART-SHARE**: save the chart as an image; auto-kept with a logged trade.
+  - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
+  - ✅ Done 2026-12-23 (#671) **TRADE-FILLS** (owner yes, #670): ✎ My sales records real early sales and the sale date; $ and R use them.
+  - ✅ Done 2026-12-23 (#672) **TRADE-STOPS** (2026-12-23, #670): record the stop really set at the broker, next to the app's trailing stop.
+  - **ENGINE-RULES** (2026-12-23, #670): study whether the 7+ ATR trim, its size and the MA trail are the right defaults; owner decides.
+  - 🟡 In review 2026-12-23 **REPLAY-ORDERS**: practice Buy / Sell at close, What's New Replay demo, app updates on resume.
+  - ✅ Done 2026-12-23 (#673) **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.

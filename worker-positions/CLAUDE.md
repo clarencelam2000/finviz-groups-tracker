@@ -411,6 +411,23 @@ push reaches a device (no VAPID keys, no subscription, every send failing) uses 
 names; `last_push_date` records the nights a push did go out.
 Constants: README § Scan alert constants.
 
+## Owner's real sales (TRADE-FILLS, 2026-12-23, #670)
+
+`partial_exit` is the engine's trim RULE firing, not a sale, and a close has no fill date. The owner's own
+record is an `owner_sales` ledger event (`src/sales.js`): `POST /positions/:id/sales` `{trims:[{date,price,qty}],
+exit_date?, rev}`, and an optional `exit_date` on `confirm-exit`. No migration and no `positions` column;
+`advance()` and the sweep never read it. Newest event carrying a key wins; `trims: []` = "sold nothing
+early", `null` = not recorded (sending `null` clears it). `rev` = id of the record edited (409 if a newer one exists). `exit_date` counts
+only when its event is at or after `closed_at`, so a reopen drops it. GET rows carry `sales: {trims, exit_date, rev}`.
+
+## Owner's broker stop (TRADE-STOPS, 2026-12-23, #670)
+
+`POST /positions/:id/stop` `{price, seen}` (open/managing only) appends an `owner_stop` event `{value, app}`; no
+migration, `current_stop` stays the engine's and still drives exits. A price equal to the current app stop is written
+as `stop_ack` ("same as the app's"). `seen` = the app's stop on the owner's screen: if the sweep moved it since, the
+move stays to do, and `ack-stop` with a stale `seen` answers 409. The newer of the two events (by id) is in force:
+`brokerStops()` in `positions.js` → `broker: {at, date, fresh, stops}` on GET rows and in both responses.
+
 ## Tests
 
 `npm test` (vitest, no network). `test/advance.test.js` is the engine's spec-lock — every design-§9

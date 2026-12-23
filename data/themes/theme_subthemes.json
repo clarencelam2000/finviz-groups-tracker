@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-10",
+ "fetched": "2026-12-20",
  "note": "THEME-HOME: read by scripts/theme_breadth.theme_baskets to pick a widely shared stock's home themes. Refreshed a slice per daily run (refresh_subthemes); `dates` = when each list was fetched, `fetched` = the oldest.",
  "source": "https://finviz.com/screener/stocks?v=111&f=subtheme_{value}&o=-marketcap",
  "dates": {
@@ -270,7 +270,7 @@
   "Wearables - Health Monitoring & Medical Devices": "2026-12-21",
   "Wearables - Smartwatches & Fitness Devices": "2026-12-21",
   "Wearables - Software & Ecosystems": "2026-12-21",
-  "Wearables - Sports, Fitness & Lifestyle Applications": "2026-12-10"
+  "Wearables - Sports, Fitness & Lifestyle Applications": "2026-12-22"
  },
  "subthemes": {
   "AI - AGI, general intelligence": [
@@ -3189,8 +3189,8 @@
    "AAPL",
    "GOOGL",
    "GRMN",
-   "LULU",
    "NKE",
+   "LULU",
    "PTON",
    "UAA"
   ]

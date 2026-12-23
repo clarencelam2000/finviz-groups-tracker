@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright  # noqa: F401  (CI finds browser
 
 from tests import test_pwa_group_etf as node
 from tests.test_pwa_chart_weekly import CORS, _loc
-from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search
+from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search, _set_clock
 
 
 def _reply(sym="AVGO", prev=100.0, step=0.1, n=14, npre=2, **kw):
@@ -308,6 +308,22 @@ def test_a_new_listings_average_starts_the_same_day_as_on_daily(monkeypatch):
     b, x = _htf(monkeypatch, _reply(), daily)
     now = node._js("priceChartModel", node._js("dailyWithToday", daily, b), 63)["ema21"][-1]
     assert x["ema21"][:2] == [None, None] and x["ema21"][-1] == pytest.approx(now)
+
+
+def test_1d_reads_last_nights_report_before_the_daily_bars_have_today():
+    def check(page, _):
+        prev = _bars()["c"][-1]
+        _set_clock(page, dt.datetime(2026, 12, 22, 18))
+        page.route("**/picks_latest.csv", lambda r: r.fulfill(body="date,list_category,ticker,Ticker,Earnings\n2026-12-21,leaders,AVGO,AVGO,Dec 21/a\n", content_type="text/plain"))
+        page.reload(wait_until="domcontentloaded")
+        page.locator("[data-tab='lookup']").click()
+        _serve(page, {"AVGO": _reply(prev=prev), "SPY": _reply("SPY")}, [])
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_function("document.querySelector('#pc-setup .pc-legend').innerText.includes('12/21 after the close: no session since')")
+        _loc(page, ".pc-day").dispatch_event("click")
+        page.wait_for_selector("#pc-setup .pc-earn-mark", state="attached")
+        assert f"E 12/21 after the close: {(1 + 0.1 * 13 + 1e-9) / prev * 100:+.1f}% next session" in _loc(page, ".pc-legend").inner_text()
+    _run(check, _lookup_any)
 
 
 # ── 5D (CHART-5D) ─────────────────────────────────────────────────────────────

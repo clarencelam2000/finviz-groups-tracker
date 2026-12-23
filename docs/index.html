@@ -1046,6 +1046,10 @@
       // Absent/empty = unedited -> posConfirmExit sends no exit_price (server defaults to
       // expected_exit_price).
       posConfirmFill: {},
+      posConfirmDate: {},            // TRADE-FILLS: trade_id -> the day typed in "Sold on"
+      // TRADE-FILLS: trade_id -> { rows: [{date, price, qty}], exit, rev, busy, err } while its editor is open.
+      posSales: {},
+      posMyStop: {},                 // TRADE-STOPS: trade_id -> { px, busy, err } while its editor is open
       // WS5-5 (#332) — lazy-loaded "Closed" history section (past POS_CLOSED_HISTORY_SESSIONS
       // sessions), collapsed by default. closedExpanded: user has expanded the section.
       // closedData: null = not yet fetched (distinct from [] = fetched, genuinely none) — same
@@ -1131,6 +1135,7 @@
       picksChartOpen: new Set(), // stable "ticker_category" keys with the TradingView chart panel open; survives re-renders, same lifecycle as picksExpanded
       morningChartOpen: new Set(), // tickers with the TradingView chart panel open on the Morning tab; same lifecycle as picksChartOpen (morning rows are one-per-ticker, so ticker alone is a stable key)
       posExposureOpen: false,   // POS-EXPOSURE: Positions → Exposure panel open (session-only)
+      posClosedChartOpen: new Set(), // TRADE-REPLAY: closed trades whose chart is open (shut by default)
       posChartClosed: new Set(), // POS-CLEAN (2026-12-19): charts open by default; this holds trade_ids the owner closed. Was posChartOpen. // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
       provenanceData: null,
       latestAiDate: null,
@@ -1745,7 +1750,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close each day; only the shape matters. Dots start after 21 sessions. Tap a day for its change since the view's start.", "Leaders, Picks and Lookup read the radar's 2 years of bars: a high = the top of the last 252 sessions; before price = the close isn't at its own 52-week closing high.", "Dashed = its 21EMA; shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch."] },
+          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY's own closes, faint, on their own scale (crossings mean nothing). White lines: SPY's newest closing low was lower, the stock's higher and still holding."] },
         { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
           oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
           detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
@@ -1893,9 +1898,9 @@
         { id: 'avg_dollar_volume', label: 'Avg $ volume', tabs: ['picks'],
           oneLiner: "The average dollar amount traded per day — Last Price × Avg Volume — a liquidity check independent of the raw share count.",
           detail: ["Price × average daily share volume.","Focus needs $30M a day; up to $60M a day the Focus score is cut a little."] },
-        { id: 'earnings_proximity', label: 'Earnings proximity', tabs: ['picks'],
+        { id: 'earnings_proximity', label: 'Earnings proximity', tabs: ['picks', 'lookup'],
           oneLiner: "The stock's next known earnings date, color-flagged when it falls within the next 10 days — a binary event that adds risk regardless of the technical setup.",
-          detail: ["From Finviz's Earnings column (b = before the open, a = after the close). Amber within 10 days, red within 3.","A past date shows grey: Finviz hasn't updated it yet."] },
+          detail: ["From Finviz's Earnings column (b = before the open, a = after the close). Amber within 10 days, red within 3.","A past date shows grey: Finviz hasn't updated it yet.","On charts, E marks the first session that traded on the last report; under the chart: that session's % and the % since. Names in today's Picks only."] },
         { id: 'burst_3up', label: '3-up burst', tabs: ['picks'],
           oneLiner: "Flags a stock that closed higher 3 days running and rose more than 2 ATRs over those days. Its Focus score is cut.",
           detail: ["The cut ramps from 0% at 2 ATRs up to 50% at 4 ATRs. Three small up days get no cut.","In our study, 3-up with a burst over 2 ATRs hit a −1 ATR stop 48% of the time vs 41% for the rest."] },
@@ -10787,6 +10792,35 @@
     // RS-STRIP (2026-12-20): the RS strip's height in px (was 28) — tall enough to read the
     // line against its 21EMA and to scrub on a phone.
     const RS_STRIP_PX = 52;
+    // RS_TALL_PX — RS-TALL (owner idea, 2026-12-22): height with ▤ Tall RS on, which also draws the
+    // benchmark's own closes as a faint line on its own scale (so SPY's lows show next to a stock
+    // that moves five times as much) and marks rsLowerLow().
+    const RS_TALL_PX = 120;
+    // pure: the benchmark's newest lower closing low, if the stock held a higher one; null otherwise
+    // (an older pair is never shown in its place). c = the stock's closes, rs = its RS line (c ÷ rs is
+    // the benchmark's close), done = how many bars have finished, from = the first bar that may be used.
+    // a, b = two neighbouring benchmark swing lows (lowest close of PC_SWING_BARS sessions each side).
+    // sa = the stock's lowest close around a; sb = its lowest from there to just after b. sb counts only
+    // as a real low that held: a higher close before it and right after it, and no finished close at or
+    // under sa's since. → { a, b, sa, sb, bench: %, stock: % } or null.
+    function rsLowerLow(c, rs, done, from = 0) {
+      const S = PC_SWING_BARS, b = c.map((v, i) => (rs[i] > 0 && v > 0 ? v / rs[i] : null)), lows = [];
+      for (let i = S; i + S < done; i++) {
+        const w = b.slice(i - S, i + S + 1);
+        if (!w.includes(null) && b[i] === Math.min(...w) && b[i] < b[i - 1]) lows.push(i);
+      }
+      const low = (i, j) => { let k = i; for (; i <= j; i++) if (c[i] < c[k]) k = i; return k; };
+      const pct = (x, y) => Math.round((y / x - 1) * 1000) / 10;   // compared as shown: 0.0% is not a lower low
+      for (let k = lows.length - 1; k > 0; k--) {
+        const a = lows[k - 1], y = lows[k], bench = pct(b[a], b[y]);
+        if (bench >= 0) continue;
+        const sa = low(a - S, a + S), sb = low(a + S + 1, Math.max(a + S + 1, y + S));
+        const stock = pct(c[sa], c[sb]), top = Math.max(...c.slice(sa + 1, sb));
+        const held = sb + 1 < done && c[sb + 1] > c[sb] && top > c[sb] && Math.min(...c.slice(sa + 1, done)) > c[sa];
+        return Math.min(a, sa) >= from && stock > 0 && held ? { a, b: y, sa, sb, bench, stock } : null;
+      }
+      return null;
+    }
     // rsEmaCrosses(rs, ema): pure. Sessions where the RS line crossed its EMA: up = closed above
     // it after a session at or below it (and the reverse). Days missing either value are
     // skipped, comparing with the last session that had both. → [{ i, up }]
@@ -11304,8 +11338,8 @@
     }
     function chartOverlayPrefs() {
       // CHART-IND: ema9 / rsi / macd start off (opt-in), ext dots start on.
-      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
-      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, fib: true, rsi: false, macd: false, open: false }; }
+      try { const p = JSON.parse(localStorage.getItem(CHART_OVERLAYS_KEY) || '{}'); return { pivots: p.pivots !== false, tags: p.tags !== false, gaps: p.gaps !== false, ema9: p.ema9 === true, ext: p.ext !== false, watch: p.watch !== false, since: p.since !== false, earn: p.earn !== false, rsTall: p.rsTall === true, fib: p.fib !== false, rsi: p.rsi === true, macd: p.macd === true, open: p.open === true }; }
+      catch (_) { return { pivots: true, tags: true, gaps: true, ema9: false, ext: true, watch: true, since: true, earn: true, rsTall: false, fib: true, rsi: false, macd: false, open: false }; }
     }
     // CHART-LEGEND-FOLD (2026-12-22): `open` = the line switches are showing (☰ Lines), for every
     // chart, kept per device; starts folded.
@@ -11466,12 +11500,19 @@
       if (m.wk && symbol && symbol !== bench.t) {
         m.rsWait = benchBars ? null : { t: bench.t, failed: !!be && be.status === 'error' };
         const a = bars.d[bars.d.length - 1], b = benchBars ? benchBars.d[benchBars.d.length - 1] : a, old = a < b ? symbol : bench.t;
-        if (a !== b && _weekCache[old] && Date.now() - _weekCache[old].at > PC_WEEK_STALE_MS) loadWeekBars(old, true);
+        if (a !== b && !bars.cut && _weekCache[old] && Date.now() - _weekCache[old].at > PC_WEEK_STALE_MS) loadWeekBars(old, true);
       }
       const rsAll = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(bars, benchBars) : null;
       if (rsAll) {
         m.rs = rsAll.rs.slice(m.from); m.rsNh = rsAll.nh.slice(m.from); m.rsLead = rsAll.lead.slice(m.from);
         m.rsEma = rsLineEma(rsAll.rs).slice(m.from); m.rsBench = bench;
+        if (ip.rsTall) {
+          m.rsBn = m.rs.map((v, i) => (v ? m.c[i] / v : null));
+          const N = bars.d.length, now = etClock(), end = bars.d[N - 1];
+          const open = m.wk ? now.dow % 6 !== 0 && weekMonday(end) === weekMonday(now.date) : barsLastIsOpen(end);
+          const w = rsLowerLow(bars.c, rsAll.rs, open ? N - 1 : N, m.from);
+          m.rsLL = w && { ...w, a: w.a - m.from, b: w.b - m.from, sa: w.sa - m.from, sb: w.sb - m.from };
+        }
       }
       return m;
     }
@@ -11556,6 +11597,7 @@
         + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
         + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
         + (m.watchAt === i ? ' <span class="pc-watch-read text-white">· ★ added to watchlist</span>' : '')
+        + (m.earnAt === i ? ` <span class="pc-earn-read text-violet-300">· E first ${m.wk ? 'week' : 'session'} after earnings</span>` : '')
         + pcStoryReadHtml(m, i)
         + rsReadHtml(m, i);
     }
@@ -11606,9 +11648,12 @@
     }
     function priceChartHtml(chartId, bars, opts) {
       opts = opts || {};
+      const rp = opts.replay || null;
+      if (rp) bars = pcCut(bars, rp.d);
       _priceCharts[chartId] = bars;
       _priceChartOpts[chartId] = opts;
       bars = pcBars(bars, opts.symbol);
+      if (rp) bars = pcCut(bars, rp.d);
       const wk = bars.tf === 'w', m5 = bars.tf === '5' || bars.tf === '15', rng = priceChartRange(wk, m5);
       if (chartId) _pcDrawn[chartId] = { bars, n: rng.n };
       const m = priceChartView(bars, rng.n, opts.symbol);
@@ -11617,12 +11662,16 @@
       const rs = chartId && m.rs && !m5 ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       // RESTED-LEG: a live setup on this symbol adds its leg / rest boxes and, unless the caller
       // passed its own levels (a position's entry and stop), the trigger / exit lines.
-      const rlItem = opts.symbol ? (restedItemFor(state.radarWaves, opts.symbol) || restedItemFor(state.radarData, opts.symbol)) : null;
+      const rlItem = opts.symbol && !rp ? (restedItemFor(state.radarWaves, opts.symbol) || restedItemFor(state.radarData, opts.symbol)) : null;
       const lv = (opts.levels && opts.levels.length ? opts.levels : restedChartLevels(rlItem)).filter(l => l && Number.isFinite(l.p) && l.p > 0);
       const ovp = chartOverlayPrefs(), htf = m5 ? bars.htf : null, plotPx = m5 ? PC_DAY_PLOT_PX : PC_PLOT_PX;
       // CHART-WATCH-MARK: the day a name on your watchlist was added (not on 1D, which is one day; on 5D that day's last bar).
-      const wEntry = opts.symbol ? quickWatchEntry(opts.symbol) : null, wAt = pcWatchAtFor(m, opts.symbol);
-      m.watchAt = ovp.watch ? wAt : -1;
+      const wEntry = opts.symbol && !rp ? quickWatchEntry(opts.symbol) : null, wAt = pcWatchAtFor(m, opts.symbol);
+      m.watchAt = ovp.watch && !rp ? wAt : -1;
+      let earn = pcEarningsFor(opts.symbol, _priceCharts[chartId] || bars, bars);
+      if (rp && earn && !earn.react) earn = null;   // that report wasn't known yet
+      m.earnAt = ovp.earn ? pcEarnAt(m, earn) : -1;
+      const since = opts.symbol && !rp && !wk && !m5 ? pcSince(bars.d, bars.c, pcSeenAll()[opts.symbol], pcSeenDay()) : null;
       let farLv = [], dayPiv = [];
       const dayFit = [];   // daily averages and RMVP levels near enough to widen the 1D scale
       if (m5) {
@@ -11643,7 +11692,8 @@
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ov = htf ? { rmvp: [], tags: [], gaps: htf.gaps } : chartOverlays(bars), N = (bars.c || []).length;
       // The scale fits every level, and a position's stops through the visible sessions.
-      const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? pcStopSteps(m, m.story).filter(v => v !== null) : [])];
+      const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? [...pcStopSteps(m, m.story), ...pcMySteps(m, m.story)].filter(v => v !== null) : []),
+        ...(m.story && m.story.exit && pcWatchAt(m, m.story.exit.d) >= 0 ? [m.story.exit.p] : [])];
       const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...drawn), Math.max(m.hi, ...drawn)) : { piv: [], lo: Math.min(m.lo, ...drawn), hi: Math.max(m.hi, ...drawn) };
       const toolKey = pcToolKey(chartId), rulerSt = _pcRuler[toolKey] || null;
       const { lo, hi } = rulerSt ? pcRulerScale(pv.lo, pv.hi, rulerSt) : pv;
@@ -11684,7 +11734,7 @@
       const wkState = _pcWeek.on && opts.symbol ? (_weekCache[opts.symbol] || {}).status : null;
       const wkPill = !opts.symbol ? '' : `<button type="button" class="pc-week text-[0.6rem] px-1.5 py-0.5 rounded mr-1 ${_pcWeek.on ? 'bg-amber-500 text-slate-900 font-semibold' : 'bg-slate-700 text-slate-300'}" aria-pressed="${_pcWeek.on}" aria-label="Weekly candles" title="Weekly candles" onclick="event.stopPropagation();__pcWeekly()">W</button>`;
       const dayState = _pcDay.on && opts.symbol ? (dayCache()[opts.symbol] || {}).status : null;
-      const dayPill = !opts.symbol || wk ? '' : [['1D', 'Latest session, 5-minute candles'], ['5D', 'Last five sessions, 15-minute candles']].map(([key, title]) => {
+      const dayPill = !opts.symbol || wk || rp ? '' : [['1D', 'Latest session, 5-minute candles'], ['5D', 'Last five sessions, 15-minute candles']].map(([key, title]) => {
         const on = _pcDay.on && _pcDay.five === (key === '5D');
         return `<button type="button" class="${key === '1D' ? 'pc-day' : 'pc-day5'} text-[0.6rem] px-1.5 py-0.5 rounded ${on ? 'bg-sky-600 text-white' : 'bg-slate-700 text-slate-300'}" aria-pressed="${on}" title="${title}" data-chart="${escapeHtml(chartId)}" data-range="${key}" onclick="event.stopPropagation();__priceChartRange(this.dataset.chart,this.dataset.range)">${key}</button>`;
       }).join('');
@@ -11715,7 +11765,7 @@
       const rlTags = !rlo ? '' : `<span class="pc-rested-tag absolute text-[0.55rem] px-1 rounded bg-emerald-900/80 text-emerald-200 pointer-events-none" style="left:${(rlo.legFrom / m.n * 100).toFixed(1)}%;top:calc(${(+y(rlo.hi) / H * 100).toFixed(1)}% + 2px)">+${rlo.pct}% · ${rlo.days}d leg</span>`
         + (rlo.restFrom === null ? '' : `<span class="pc-rested-tag absolute text-[0.55rem] px-1 rounded bg-slate-900/80 text-slate-200 pointer-events-none" style="left:${(rlo.restFrom / m.n * 100).toFixed(1)}%;bottom:2px">rest ${rlo.rest}d${rlo.vdu == null ? '' : ` · vol ${rlo.vdu.toFixed(2)}×`}</span>`);
       // The trade story's staircase already draws the stop up to today: keep the label, not a second line.
-      const lvLines = lv.filter(l => !(stSvg && /^Stop/.test(l.label) && pcStopSteps(m, m.story).some(v => v !== null && Math.abs(v - l.p) < 0.005))).map(l => `<line x1="0" x2="${W}" y1="${y(l.p)}" y2="${y(l.p)}" class="${l.cls || 'text-slate-300'}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`).join('');
+      const lvLines = lv.filter(l => !(stSvg && /stop$/i.test(l.label) && (l.label === 'My stop' ? pcMySteps : pcStopSteps)(m, m.story).some(v => v !== null && Math.abs(v - l.p) < 0.005))).map(l => `<line x1="0" x2="${W}" y1="${y(l.p)}" y2="${y(l.p)}" class="${l.cls || 'text-slate-300'}" stroke="currentColor" stroke-width="1" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`).join('');
       const pivSvg = piv.map((L, j) => {
         const a = Math.max(L.runStart - m.from, 0), b = (L.freeze === null ? N - 1 : L.freeze) - m.from;
         const op = L.live ? (j === 0 ? 1 : 0.75) : 0.4;
@@ -11751,7 +11801,8 @@
       const extDots = !ovp.ext ? '' : m.ext50.map((e, k) => e === null || e < EXT50_DOT_ATR ? '' : `<span class="pc-ext-dot absolute rounded-full bg-yellow-300 pointer-events-none" title="${e.toFixed(1)} ATR above 50MA" style="width:5px;height:5px;left:calc(${((k + 0.5) / m.n * 100).toFixed(2)}% - 2.5px);top:calc(${(+y(m.h[k]) / H * 100).toFixed(1)}% - 9px)"></span>`).join('');
       // Level tags sit left, or right of the middle when the trade's own B badge is there.
       const buyAt = m.story ? pcStoryAt(m, m.story.d0) : null, tagLeft = buyAt !== null && buyAt >= 0 && buyAt < m.n * 0.45 ? 60 : 12;
-      const lvTags = lv.map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:${tagLeft}%;top:calc(${(+y(l.p) / H * 100).toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
+      // Close levels (your stop, the app's, the entry) are spread so each stays readable.
+      const lvTags = pcGutterLabels(lv.map(l => ({ ...l, y: +y(l.p) / H * 100 })), PC_GUTTER_LABEL_PCT * PC_PLOT_PX / (chartId === PC_FULL_ID ? _pcFullPx : plotPx)).map(l => `<span class="pc-level absolute text-[0.55rem] px-1 rounded bg-slate-900/80 pointer-events-none ${l.cls || 'text-slate-300'}" style="left:${tagLeft}%;top:calc(${l.at.toFixed(1)}% - 0.45rem)">${escapeHtml(l.label)} ${l.p.toFixed(2)}</span>`).join('');
       // PC-READ-STEADY: reserve the read's tallest height once the chart is in the page.
       // A redraw keeps the day being read; opening the chart afresh starts on the newest day
       // (a pinned measurement always keeps its days).
@@ -11761,9 +11812,12 @@
       if (chartId && typeof document !== 'undefined') setTimeout(() => {
         const el = document.getElementById(chartId), read = el && el.querySelector('.pc-read');
         if (!read || read.offsetParent === null) return;
+        const plot = el.querySelector('.pc-plot');
+        if (plot && _pcSeenEye) _pcSeenEye.observe(plot);
         const at = pcHeldDay(chartId, m);
         if (at !== last || _pcPin[pcToolKey(chartId)]) pcShowDay(el.querySelector('.pc-plot'), m, at); else pcReadHold(read, m, last);
         if (chartId === PC_FULL_ID) {
+          pcReplayBar();
           pcFullFit();   // sets the plot's height, which decides which Fib lines and labels fit
           if (_pcPin[pcToolKey(chartId)] && el.isConnected) pcShowDay(el.querySelector('.pc-plot'), m, at);
         }
@@ -11778,20 +11832,20 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
               </svg>
-<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
+<div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId })}
+            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, ll: m.rsLL, symbol: opts.symbol, day: k => pcDay(m, k) })}
             ${m.showRsi ? rsiPanelHtml(m, W) : ''}${m.showMacd ? macdPanelHtml(m, W) : ''}
             ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
           </div>
           ${wk && !(_barsCache[opts.symbol] || {}).brk ? barsBreakNote(_weekCache[opts.symbol], true) : ''}${pcToolsHtml(chartId, m)}
           <div class="pc-legend flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.6rem] text-slate-500 mt-1">
-            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}
+            ${m5 ? pcDayLegendHtml(bars) + (htf ? '<span class="pc-daily-leg text-slate-300 font-semibold">Daily:</span>' : '') : ''}${has(m.ema21) ? `<span class="text-sky-400/90">— ${wk ? '21-week EMA' : '21EMA'}${maOff(m.ema21)}</span>` : ''}${has(m.sma50) ? `<span class="text-amber-400/90">— ${wk ? `${PC_WEEK_MAS[0]}-week MA` : '50MA'}${maOff(m.sma50)}</span>` : ''}${has(m.sma200) ? `<span class="text-violet-400/90">— ${wk ? `${PC_WEEK_MAS[1]}-week MA` : '200MA'}${maOff(m.sma200)}</span>` : ''}${has(m.ema9) ? tog('ema9', ovp.ema9, 'text-pink-400', wk ? '— 9-week EMA' : m5 ? `— 9EMA${maOff(m.ema9)}` : '— 9EMA') : ''}${rs ? `<span class="text-teal-300/90">— RS line ${ovp.open ? guideInfoBtn('rs_line') : ''}</span>${m.rsBn ? `<span class="pc-bn-leg text-slate-300/80">— ${escapeHtml(m.rsBench.t)}</span>` : ''}` : ''}${wEntry ? tog('watch', ovp.watch, 'text-white', '★ Watchlist', null, wAt < 0) : ''}${since ? tog('since', ovp.since, 'pc-since-leg text-slate-200', ovp.open ? '▒ Last looked' : `▒ Last looked ${_setupFmtD(since.day)}: ${pcSigned(since.pct, 1)}% since that close`) : ''}${earn ? tog('earn', ovp.earn, 'pc-earn-leg text-violet-300', ovp.open ? 'E Earnings' : pcEarnText(earn, barsLastIsOpen(earn.react)), 'earnings_proximity') : ''}
             ${m5 ? farLv.map(l => `<span class="pc-far-lv ${l.cls || 'text-slate-300'}">${escapeHtml(l.label)} ${l.p.toFixed(2)} ${l.p > m.hi ? '↑' : '↓'}</span>`).join('')
               + (htf ? tog('pivots', ovp.pivots, 'text-blue-400', `━ RMVP${ovp.pivots && !htf.rmvp.length ? ': none' : ''}${htf.rmvpPrior ? ' (last close)' : ''}`, 'rmvp', !dayPiv.length)
                 + tog('tags', ovp.tags, 'text-sky-300', htf.tags.length ? `▴ ${bars.day === etClock().date ? 'Today' : _setupFmtD(bars.day)}: ${htf.tags.map(t => (t.kind === 'ur' ? 'U&amp;R ' : '') + MA_TAG_LABEL[t.ma] + (t.kind === 'ur' ? '' : t.under ? ' undercut' : ' tag')).join(', ')}${htf.tags[0].soFar ? ' so far' : ''}` : '▴ MA tags', 'ma_tag', !htf.tags.length)
@@ -11801,9 +11855,9 @@
             ${tog('tags', ovp.tags, 'text-sky-300', '▴ MA tags', 'ma_tag', !Object.keys(m.tagsAt).length)}
             ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones', !gz.length)}
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
-            ${(!wk && !m5) || htf || wEntry || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
-            ${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
-            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s</span>
+            ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
+            ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
+            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span>
           </div>
         </div>`;
     }
@@ -11812,15 +11866,56 @@
     // A position's chart also draws what happened on it: the buy, each trim, the stop as a
     // staircase, +1R/+2R/+3R from the first stop, and the day's R in the read. Recorded facts from
     // the positions worker (`story`: every stop move and trim); nothing is modelled here.
-    // pure: position row → { entry, d0, r, stops: [[date, price]], trims: [[date, price, atATR]] },
-    // null without an entry. stops starts with the first stop; [] when the worker sent no story.
+    // pure: position row → { entry, d0, r, stops: [[date, price]], trims: [[date, price, atATR]],
+    // exit: { d, p } once closed, real: trims are your recorded sales ([date, price, null, qty]), qty: shares
+    // bought, mine: the stops at your broker [[date, price]] once you recorded one }, null without an entry. stops starts with the first stop; [] when the worker sent no story.
     function posStory(p) {
       const n = v => (v === null || v === undefined || v === '' ? NaN : parseFloat(v));
       const entry = n(p.entry_price), s0 = n(p.initial_stop), d0 = p.entry_date;
       if (!(entry > 0) || !d0) return null;
-      const st = p.story, ok = v => Array.isArray(v) ? v.filter(x => x && x[0] && n(x[1]) > 0) : [];
+      const st = p.story, mine = p.sales && Array.isArray(p.sales.trims) ? p.sales.trims : null, ok = v => Array.isArray(v) ? v.filter(x => x && x[0] && n(x[1]) > 0) : [];
       return { entry, d0, r: s0 > 0 && s0 < entry ? entry - s0 : null,
-        stops: st && s0 > 0 ? [[d0, s0], ...ok(st.stops).map(x => [x[0], n(x[1])])] : [], trims: st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [] };
+        stops: st && s0 > 0 ? [[d0, s0], ...ok(st.stops).map(x => [x[0], n(x[1])])] : [], 
+        trims: mine ? mine.map(x => [x[0], x[1], null, x[2]]) : st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [], real: !!mine,
+        mine: p.broker && Array.isArray(p.broker.stops) ? p.broker.stops : null, qty: n(p.initial_qty), exit: posStoryExit(p) };
+    }
+    // TRADE-REPLAY (2026-12-23). pure: how a closed trade ended: { d: day of the exit signal (else the ET day
+    // you closed it), p: your fill, c: the ET day it was closed, auto: no fill was confirmed, p is modeled }.
+    // The worker keeps no fill date; pcStoryOnBars works it out from the prices.
+    function posStoryExit(p) {
+      if (p.state !== 'closed') return null;
+      const c = posEtDate(p.closed_at), px = parseFloat(p.exit_price != null ? p.exit_price : p.expected_exit_price), d = p.exit_signal_date || c;
+      const auto = p.exit_price == null || p.confirmation_status === 'auto', on = p.sales && p.sales.exit_date;
+      if (px > 0 && on) return { d: on, p: px, c: on, auto, sig: d, how: auto ? 'modeled' : on > d ? 'later' : 'day' };   // the day you recorded
+      return px > 0 && d && d >= p.entry_date ? { d, p: px, c: c > d ? c : d, auto } : null;
+    }
+    // pure: the story with its exit put on the day it traded: the first session from the signal to the
+    // confirm whose range holds your fill. how: 'modeled' | 'day' (the signal day itself) | 'later' |
+    // 'unknown' (no session holds it: it stays on the last one it can be). sig = the signal day.
+    function pcStoryOnBars(b, st) {
+      if (!st || !st.exit || st.exit.how) return st;
+      const x = st.exit, put = (d, how) => ({ ...st, exit: { ...x, d, sig: x.d, how } });
+      if (x.auto) return put(x.d, 'modeled');
+      // Your last early sale came before the rest was sold.
+      const early = st.real && st.trims.length ? st.trims[st.trims.length - 1][0] : '', from = early > x.d ? early : x.d, to = early > x.c ? early : x.c;
+      const at = b.d.map((d, i) => i).filter(i => b.d[i] >= x.d && b.d[i] <= to), k = at.find(i => b.d[i] >= from && x.p <= b.h[i] * 1.001 && x.p >= b.l[i] * 0.999);
+      if (k === undefined) return put(at.length ? b.d[at[at.length - 1]] : x.d, 'unknown');
+      return put(b.d[k], b.d[k] === x.d || k === at[0] ? 'day' : 'later');
+    }
+    function pcExitWord(x) { return x.how === 'modeled' ? 'modeled exit' : 'sold'; }
+    // PC_STORY_FIT_X — a trade is drawn only when its buy is within this many times the buy day's range
+    // (1.15 = up to 15% over the high or under the low). Past that the chart was adjusted for a split, or the
+    // date is off, and every R on it would be wrong. Keep under 1.25, a 5-for-4 split.
+    const PC_STORY_FIT_X = 1.15;
+    // pure: do the recorded prices belong to these bars? A buy outside the bars can't be checked: yes.
+    function pcStoryFits(b, st) {
+      const i = st && b.d && b.d[0] <= st.d0 ? b.d.findIndex(d => d >= st.d0) : -1;
+      return i < 0 || (st.entry <= b.h[i] * PC_STORY_FIT_X && st.entry >= b.l[i] / PC_STORY_FIT_X);
+    }
+    // pure: what was known of the trade at the close of `day`; null before the buy.
+    function pcStoryCut(st, day) {
+      if (!st || day < st.d0) return null;
+      return { ...st, stops: st.stops.filter(x => x[0] <= day), mine: st.mine && st.mine.filter(x => x[0] <= day), trims: st.trims.filter(x => x[0] <= day), exit: st.exit && st.exit.d <= day ? st.exit : null };
     }
     // pure: a date → its bar in view: the first session on or after it; -1 left of the view, null past it.
     function pcStoryAt(m, d) {
@@ -11831,8 +11926,9 @@
     // pure: the stop in force on each visible session (null before the buy). A move is worked out
     // from that day's close, so it holds from the next session.
     function pcStopSteps(m, st) {
-      return m.d.map(d => {
-        if (!st.stops.length || d < st.d0) return null;
+      const end = st.exit ? pcWatchAt({ ...m, n: m.d.length }, st.exit.d) : Infinity;
+      return m.d.map((d, i) => {
+        if (!st.stops.length || d < st.d0 || i > end) return null;
         let v = st.stops[0][1];
         for (const [sd, p] of st.stops.slice(1)) if (sd < d) v = p;
         return v;
@@ -11852,6 +11948,99 @@
       const e = symbol && (!m.m5 || m.d5) ? quickWatchEntry(symbol) : null;
       return e ? pcWatchAt(m, watchAddedDate(e)) : -1;
     }
+    // CHART-SINCE (2026-12-22): shade the sessions since you last looked at this chart on an earlier
+    // day, with the % since that day's close. Kept on this device: { symbol: { d: newest session it was
+    // seen with, w: the same for the visit before, t: ET date of the look } }.
+    const PC_SEEN_KEY = 'fvt_chart_seen_v1';
+    // PC_SEEN_MIN — sessions passed before it shows: after one, it would only repeat the day's %.
+    const PC_SEEN_MIN = 2;
+    // PC_SEEN_MAX — symbols remembered; the ones seen longest ago go first.
+    const PC_SEEN_MAX = 400;
+    function pcSeenAll() {
+      try { const x = JSON.parse(localStorage.getItem(PC_SEEN_KEY)); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; } catch (_) { return {}; }
+    }
+    function pcSeenDay() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); }
+    // pure: e = one symbol's entry, today = the ET date → { day, k: the first bar after it, n, pct } or null.
+    // Looks on one day are one visit (before the open and after it), and so are looks at the same last bar.
+    function pcSince(d, c, e, today) {
+      const L = d.length - 1, day = e ? (e.t === today || e.d >= d[L] ? e.w : e.d) : null;
+      const k = day ? d.filter(x => x <= day).length : 0;
+      return k > 0 && L - k + 1 >= PC_SEEN_MIN && c[k - 1] > 0 ? { day: d[k - 1], k, n: L - k + 1, pct: (c[L] / c[k - 1] - 1) * 100 } : null;
+    }
+    // pure: the entry after a look today at bars ending on `last`.
+    function pcSeenNext(e, last, today) {
+      if (!e) return { d: last, w: null, t: today };
+      return { d: e.d > last ? e.d : last, w: e.t === today || e.d >= last ? e.w : e.d, t: today };
+    }
+    // A chart counts as looked at once half of its plot is on screen, on any view (W, 1D, 5D too).
+    const _pcSeenEye = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(es => es.forEach(x => {
+      if (!x.isIntersecting) return;
+      _pcSeenEye.unobserve(x.target);
+      const id = x.target.dataset.chart, o = _priceChartOpts[id] || {}, b = _priceCharts[id];
+      if (o.symbol && !o.replay && b && b.d && b.d.length) pcSeenMark(o.symbol, b.d[b.d.length - 1]);
+    }), { threshold: 0.5 });
+    function pcSeenMark(symbol, last) {
+      const all = pcSeenAll(), e = all[symbol], x = pcSeenNext(e, last, pcSeenDay());
+      if (e && e.d === x.d && e.t === x.t) return;
+      delete all[symbol];                                   // re-added at the end: newest last
+      all[symbol] = x;
+      Object.keys(all).slice(0, -PC_SEEN_MAX).forEach(k => { delete all[k]; });
+      try { localStorage.setItem(PC_SEEN_KEY, JSON.stringify(all)); } catch (_) {}
+    }
+    // CHART-EARNINGS (2026-12-22): Finviz's earnings date for a name in Picks: the last report until
+    // the next one is set, so a chart has one or the other.
+    // pure: daily bars + { day, session ('a' after the close, 'b' before the open, null) } →
+    // { day, session, react: the session that traded on it (null = not yet in the bars), move: its %
+    // vs the close before, since: % from its close to the last one (null on that last bar), next },
+    // null when the report is older than the bars. next = not out yet by `now` (etClock): before the
+    // open on its day for 'b', before the close otherwise.
+    function pcEarnings(daily, e, now) {
+      const d = daily.d || [], c = daily.c || [], n = d.length;
+      if (!e || !n) return null;
+      const k = d.findIndex(x => (e.session === 'a' ? x > e.day : x >= e.day));
+      if (k === 0) return null;
+      if (k < 0) return { ...e, react: null, next: e.day > now.date || (e.day === now.date && now.mins < (e.session === 'b' ? 570 : 960)) };
+      return { ...e, react: d[k], move: (c[k] / c[k - 1] - 1) * 100, since: k < n - 1 ? (c[n - 1] / c[k] - 1) * 100 : null, next: false };
+    }
+    const PC_EARN_WHEN = { a: ' after the close', b: ' before the open' };
+    // `drawn` = the bars on the chart: on 1D / 5D they hold today before the daily bars do.
+    function pcEarningsFor(symbol, daily, drawn) {
+      if (!symbol) return null;
+      if (drawn.tf === '5' || drawn.tf === '15') daily = dailyWithToday(daily, drawn.tf === '15' ? { ...drawn, npre: drawn.s0 } : drawn);
+      const rows = (state.picksData && state.picksData.length ? state.picksData : null) || _pcEarnRows;   // [] = a failed load
+      if (!rows) {
+        // The picks list alone: loadPicks() also waits for 14 MB of industry history a chart doesn't need.
+        if (Date.now() - _pcEarnAsked > PC_EARN_RETRY_MS) {
+          _pcEarnAsked = Date.now();
+          fetchCSV(PICKS_URL).then(res => { _pcEarnRows = res.data || []; lateRedraw(); }).catch(() => {});
+        }
+        return null;
+      }
+      const row = rows.find(x => (x.Ticker || x.ticker) === symbol.replace(/\./g, '-')), i = row && parseEarningsInfo(row['Earnings']);
+      if (!i) return null;
+      const p2 = x => String(x).padStart(2, '0');
+      return pcEarnings(daily, { day: `${i.date.getFullYear()}-${p2(i.date.getMonth() + 1)}-${p2(i.date.getDate())}`, session: i.session }, etClock());
+    }
+    // PC_EARN_RETRY_MS — a failed or stuck load of the list is asked for again at the next redraw after this long.
+    const PC_EARN_RETRY_MS = 30 * 1000;
+    let _pcEarnAsked = 0, _pcEarnRows = null;
+    // The bar that shows the reaction: that session, its week on W, its first regular bar on 1D / 5D.
+    function pcEarnAt(m, e) {
+      if (!e || !e.react) return -1;
+      return m.wk ? m.d.findIndex(d => weekMonday(d) === weekMonday(e.react)) : m.d.findIndex((d, i) => d.slice(0, 10) === e.react && i >= (m.npre || 0));
+    }
+    function pcEarnMarkHtml(m) {
+      if (!(m.earnAt >= 0)) return '';
+      return `<span class="pc-earn-mark absolute bottom-0 text-[0.55rem] leading-[0.7rem] px-0.5 rounded-sm bg-violet-300 text-slate-900 font-bold pointer-events-none" title="First session after earnings" style="left:calc(${((m.earnAt + 0.5) / m.n * 100).toFixed(2)}% - 0.3rem)">E</span>`;
+    }
+    // pure: the legend's line: the last report and what price did, or the next date.
+    function pcEarnText(e, open) {
+      const when = _setupFmtD(e.day) + (PC_EARN_WHEN[e.session] || '');
+      if (e.next) return `E next: ${when}`;
+      if (!e.react) return `E ${when}: no session since`;
+      const now = e.since === null && open;
+      return `E ${when}: ${pcSigned(e.move, 1)}% ${e.session === 'a' ? 'next session' : 'that session'}${now ? ' so far' : ''}${e.since === null ? '' : `, ${pcSigned(e.since, 1)}% since`}`;
+    }
     // A star over that day's high and a thin line down through the price chart.
     function pcWatchMarkHtml(m, y) {
       const i = m.watchAt;
@@ -11860,33 +12049,46 @@
       return `<span class="pc-watch-line absolute top-0 bottom-0 border-l border-dotted border-slate-300/50 pointer-events-none" style="left:${x}%"></span>`
         + `<span class="pc-watch-mark absolute text-[0.7rem] leading-none text-white pointer-events-none" title="Added to your watchlist" style="left:calc(${x}% - 0.35rem);top:max(0px, calc(${(+y(m.h[i])).toFixed(1)}% - 21px))">★</span>`;
     }
+    // TRADE-STOPS. pure: your own broker stop on each visible session; [] until you recorded one.
+    // It counts from the day you recorded it: nothing is claimed for the days before.
+    function pcMySteps(m, st) {
+      if (!st.mine) return [];
+      const end = st.exit ? pcWatchAt({ ...m, n: m.d.length }, st.exit.d) : Infinity;
+      return m.d.map((d, i) => { const x = i > end ? [] : st.mine.filter(s => s[0] <= d); return x.length ? x[x.length - 1][1] : null; });
+    }
     function pcStorySvg(m, st, y) {
       if (!st) return '';
-      const steps = pcStopSteps(m, st), pts = [];
-      steps.forEach((v, i) => { if (v !== null) pts.push(`${i * 10},${y(v)}`, `${i * 10 + 10},${y(v)}`); });
-      return pts.length ? `<polyline class="pc-story-stop text-red-400" points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>` : '';
+      const line = (steps, cls, dash) => {
+        const pts = [];
+        steps.forEach((v, i) => { if (v !== null) pts.push(`${i * 10},${y(v)}`, `${i * 10 + 10},${y(v)}`); });
+        return pts.length ? `<polyline class="${cls}" points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.8" ${dash}vector-effect="non-scaling-stroke"/>` : '';
+      };
+      return line(pcStopSteps(m, st), 'pc-story-stop text-red-400', '') + line(pcMySteps(m, st), 'pc-story-mine text-sky-300', 'stroke-dasharray="4 3" ');
     }
     // B / T badges, and the +R lines that fall inside the drawn price range.
     function pcStoryLayerHtml(m, st, y, lo, hi, withR) {
       if (!st) return '';
-      const badge = (d, p, t, cls, title) => {
-        const i = pcStoryAt(m, d);
+      const badge = (d, p, t, cls, title, at) => {
+        const i = at === undefined ? pcStoryAt(m, d) : at;
         return i === null || i < 0 || p < lo || p > hi ? '' : `<span class="pc-story-${t} absolute flex items-center justify-center rounded-full text-[0.55rem] font-bold leading-none pointer-events-none z-10 ring-1 ring-slate-900 ${cls}" title="${title}" style="width:14px;height:14px;left:calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 7px);top:calc(${(+y(p)).toFixed(1)}% - 7px)">${t}</span>`;
       };
       const rl = !withR || !st.r ? '' : [1, 2, 3].map(k => [k, st.entry + k * st.r]).filter(([, p]) => p >= lo && p <= hi).map(([k, p]) =>
         `<div class="pc-story-r absolute left-0 right-0 border-t border-dotted border-emerald-400/60 pointer-events-none" style="top:${(+y(p)).toFixed(1)}%"><span class="absolute left-0.5 bottom-0 text-[0.55rem] leading-none text-emerald-300">+${k}R</span></div>`).join('');
       return rl + badge(st.d0, st.entry, 'B', 'bg-sky-500 text-white', `Bought ${st.entry.toFixed(2)}`)
-        + st.trims.map(([d, p]) => badge(d, p, 'T', 'bg-amber-400 text-slate-900', `Trimmed ${p.toFixed(2)}`)).join('');
+        + st.trims.map(([d, p, , q]) => badge(d, p, 'T', 'bg-amber-400 text-slate-900', st.real ? `Sold ${q} at ${p.toFixed(2)}` : `Rule trim ${p.toFixed(2)}`)).join('')
+        + (st.exit ? badge(st.exit.d, st.exit.p, 'S', 'bg-slate-100 text-slate-900', `${pcExitWord(st.exit)} ${st.exit.p.toFixed(2)}`, pcWatchAt(m, st.exit.d)) : '');
     }
     // The day's part of the read: R at the close, and what happened that day.
     function pcStoryReadHtml(m, i) {
       const st = m.story, d = m.d[i];
-      if (!st || !d || d < st.d0) return '';
+      const end = st && st.exit ? pcWatchAt(m, st.exit.d) : -1;
+      if (!st || !d || d < st.d0 || (st.exit && i > end)) return '';
       const rv = st.r ? (m.c[i] - st.entry) / st.r : null, on = dd => pcStoryAt(m, dd) === i, bits = [];
       if (on(st.d0)) bits.push(`bought ${st.entry.toFixed(2)}`);
-      st.trims.filter(t => on(t[0])).forEach(t => bits.push(`trimmed at ${t[1].toFixed(2)}`));
-      st.stops.slice(1).filter(x => on(x[0])).slice(-1).forEach(x => bits.push(`stop → ${x[1].toFixed(2)}`));
-      return (rv === null ? '' : ` <span class="pc-story-read ${perfColor(rv)}">· ${rv > 0 ? '+' : ''}${rv.toFixed(1)}R</span>`)
+      st.trims.filter(t => on(t[0])).forEach(t => bits.push(st.real ? `sold ${t[3]} at ${t[1].toFixed(2)}` : `rule trim at ${t[1].toFixed(2)}`));
+      if (i === end) bits.push(`${pcExitWord(st.exit)} ${st.exit.p.toFixed(2)}${st.r ? ` (${pcSigned((st.exit.p - st.entry) / st.r, 1)}R)` : ''}`);
+      else st.stops.slice(1).filter(x => on(x[0])).slice(-1).forEach(x => bits.push(`app stop → ${x[1].toFixed(2)}`));
+      return (rv === null || i === end ? '' : ` <span class="pc-story-read ${perfColor(rv)}">· ${rv > 0 ? '+' : ''}${rv.toFixed(1)}R</span>`)
         + (bits.length ? ` <span class="text-slate-200">· ${bits.join(' · ')}</span>` : '');
     }
 
@@ -11911,7 +12113,7 @@
     function pcModel(chartId) {
       const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
       const m = dr ? priceChartView(dr.bars, dr.n, o.symbol) : null;
-      if (m) { m.story = m.m5 ? null : o.story || null; m.watchAt = chartOverlayPrefs().watch ? pcWatchAtFor(m, o.symbol) : -1; }
+      if (m) { m.story = m.m5 ? null : o.story || null; const p = chartOverlayPrefs(); m.watchAt = p.watch && !o.replay ? pcWatchAtFor(m, o.symbol) : -1; m.earnAt = p.earn ? pcEarnAt(m, pcEarningsFor(o.symbol, _priceCharts[chartId], dr.bars)) : -1; }
       return m;
     }
     // The day the chart should show when no finger or mouse is on it: the one last picked, if it is
@@ -12058,6 +12260,8 @@
     function macdAmp(m) { return Math.max(1e-9, ...[...m.macd, ...m.macdSig, ...m.macdHist].filter(v => v !== null && Number.isFinite(v)).map(Math.abs)); }
     // A line between the two measured days on each panel: close to close on price, and the same
     // two days on the RS line, RSI and MACD.
+    // RS-TALL: low to low, on the price (higher) and on the benchmark's line (lower).
+    const pcLowLine = (a, b, v, y) => `<line class="pc-ll text-white" x1="${a * 10 + 5}" x2="${b * 10 + 5}" y1="${y(v[a])}" y2="${y(v[b])}" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     const PC_SWING_LINE = k => `<line class="pc-sw pc-sw-${k} text-amber-200" x1="0" x2="0" y1="0" y2="0" style="display:none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
     function pcSwingLines(plot, m, x, lo, span) {
       const set = (k, v, y) => {
@@ -12069,7 +12273,7 @@
       const P = IND_PANEL_PX, amp = macdAmp(m);
       set('p', x && [m.c[x.a], m.c[x.b]], v => 3 + (1 - (v - lo) / (span || 1)) * 94);
       const k = (plot.querySelector('.pc-rs-cur') || { dataset: {} }).dataset;   // the RS strip's own scale
-      set('s', x && x.rs !== null ? [m.rs[x.a], m.rs[x.b]] : null, v => 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (RS_STRIP_PX - 6));
+      set('s', x && x.rs !== null ? [m.rs[x.a], m.rs[x.b]] : null, v => 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (+k.px - 6));
       set('r', x && x.rsi, v => 2 + (1 - v / 100) * (P - 4));
       set('m', x && x.macd, v => P / 2 - v / amp * (P / 2 - 2));
     }
@@ -12101,7 +12305,7 @@
       const cls = o => `tap pc-tool text-[0.7rem] px-2.5 rounded-lg border ${o ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}`;
       return `<div class="pc-tools flex flex-wrap gap-2 mt-1.5">
             <button type="button" class="${cls(on)} pc-tool-measure" aria-pressed="${on}" data-chart="${id}" onclick="event.stopPropagation();__pcMeasure(this.dataset.chart)">${pcMeasureLabel(chartId)}</button>
-            <button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-label="Entry and stop" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : _pcPin[k] ? '⇕ Entry' : '⇕ Entry & stop'}</button>
+            ${((_priceChartOpts[chartId] || {}).replay || {}).story ? '' : `<button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-label="Entry and stop" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : _pcPin[k] ? '⇕ Entry' : '⇕ Entry & stop'}</button>`}
             ${chartId === PC_FULL_ID ? '' : `<button type="button" class="${cls(false)} pc-full-btn touch-manipulation" aria-label="Full screen" title="Full screen" data-chart="${id}" onclick="event.stopPropagation();__pcFull(this.dataset.chart)">⛶</button>`}
             ${_pcPin[k] ? `<button type="button" class="${cls(m.fibOn)} pc-tool-fib" aria-pressed="${m.fibOn}" title="Fibonacci pullback levels of the measured move" data-chart="${id}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'fib')">Fib</button>` : ''}
             <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${pcUnitDay(m)}`], [1, '›', `Next ${pcUnitDay(m)}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
@@ -12142,7 +12346,9 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Full-screen chart');
       el.innerHTML = `<div class="pc-full-body"><div class="flex items-center justify-between mb-1"><span class="font-mono text-lg font-bold text-white">${escapeHtml(o.symbol || '')}</span>
-          <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div></div>`;
+          <span class="pc-replay-read ml-2 text-xs text-amber-200"></span>
+          <button type="button" class="tap pc-replay-btn ml-auto mr-2 px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
+          <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       document.body.appendChild(el);
@@ -12154,11 +12360,303 @@
       const el = document.getElementById('chart-full');
       if (!el) return;
       const from = _pcFullFrom;
+      if (_pcReplay) pcReplayEnd();   // the card gets its own tools and view back
       el.remove();
       document.body.style.overflow = _pcFullOverflow;
       if (_priceCharts[from]) { pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
       [_pcSel, _pcPin, _pcArm, _pcRuler, ...Object.values(_pcPicksAside).flat()].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
+    };
+    // CHART-REPLAY (2026-12-22): ↺ in full screen cuts every bar after a day, so the averages, gaps,
+    // tags, RMVP and RS are what they were then; Next day adds one bar. What isn't known from bars
+    // (your trade, watchlist star, live setup lines) is left out, and prices never reach the trade ticket.
+    // PC_REPLAY_BACK — sessions hidden when no day was picked. PC_REPLAY_MIN — earliest start, so the
+    // 50-day average exists. PC_REPLAY_ROOM — sessions 🎲 leaves to step through (when there are that many).
+    const PC_REPLAY_BACK = 40;
+    const PC_REPLAY_MIN = 60;
+    const PC_REPLAY_ROOM = 20;
+    let _pcReplay = null;   // { d: last day shown, sym, opts, tools, day, trade: { d, e, stops: [{ d, s }] } }
+    const _pcCutMemo = new WeakMap();
+    // pure (memoised: chartOverlays caches by object): bars up to and including day d. `cut` marks them.
+    function pcCut(bars, d) {
+      const n = bars.d.length, k = bars.d.filter(x => x <= d).length;
+      if (k === n) return bars;
+      const was = _pcCutMemo.get(bars);
+      if (was && was.k === k) return was.out;
+      const out = { cut: true };
+      Object.entries(bars).forEach(([key, v]) => { out[key] = Array.isArray(v) && v.length === n ? v.slice(0, k) : v; });
+      _pcCutMemo.set(bars, { k, out });
+      return out;
+    }
+    // pure: a practice trade followed on daily bars from the close of day t.d to `day`. Entry above that
+    // close = a buy stop, under it = a limit, at it = bought on that close; a gap past it fills at the
+    // open. A stop counts from the session after it was set, a gap under it exits at the open. R is
+    // against the stop held when it was bought. → { state: 'wait' | 'none' | 'open' | 'out', fill, r, best, n, exit, same, risk }
+    function pcReplayTrade(b, t, day) {
+      const i0 = b.d.indexOf(t.d), end = b.d.indexOf(day), c0 = b.c[i0], near = Math.abs(t.e / c0 - 1) < 0.0005 || Math.abs(t.e - c0) < 0.0051, up = t.e > c0;
+      let k = near ? i0 : -1, p = t.e;
+      for (let i = i0 + 1; k < 0 && i <= end; i++) {
+        if (up ? b.h[i] >= t.e : b.l[i] <= t.e) { k = i; p = up ? Math.max(b.o[i], t.e) : Math.min(b.o[i], t.e); }
+      }
+      if (k < 0) return { state: 'wait', up };
+      const live = near ? t.stops : t.stops.filter(x => x.d < b.d[k]);   // a stop moved before the buy is the first stop
+      const risk = p - live[near ? 0 : live.length - 1].s, R = x => (x - p) / risk, fill = { d: b.d[k], p };
+      if (!(risk > 0)) return { state: 'none', fill };
+      let best = null;
+      for (let i = near ? k + 1 : k; i <= end; i++) {
+        const set = t.stops.filter(x => x.d < b.d[i]), s = set[set.length - 1].s;
+        if (b.l[i] <= s) {
+          const x = i === k ? s : Math.min(b.o[i], s);
+          return { state: 'out', fill, r: R(x), best, n: i - k, exit: { d: b.d[i], p: x }, same: i === k };
+        }
+        best = Math.max(best === null ? -Infinity : best, R(b.c[i]));
+        if (b.d[i] === t.sold) return { state: 'out', fill, r: R(b.c[i]), best, n: i - k, exit: { d: b.d[i], p: b.c[i] }, sold: true };
+      }
+      return { state: 'open', fill, r: R(b.c[end]), best, n: end - k, risk, stop: t.stops[t.stops.length - 1].s };
+    }
+    function pcReplayTradeText(t, x) {
+      const r = v => `${pcSigned(v, 1)}R`, day = d => _setupFmtD(d);
+      if (x.state === 'wait') return `Practice: waiting since ${day(t.d)} for the price to ${x.up ? 'rise' : 'fall'} to your entry, ${t.e.toFixed(2)}. Next day keeps waiting.`;
+      if (x.state === 'none') return `Practice: ${day(x.fill.d)} opened under your stop, no trade`;
+      const head = `Practice: bought ${day(x.fill.d)} at ${x.fill.p.toFixed(2)}`, best = x.best === null ? '' : `, best close ${r(x.best)}`;
+      return x.state === 'out' ? `${head} · ${x.sold ? 'sold' : 'stopped'} ${day(x.exit.d)} at ${x.exit.p.toFixed(2)}: ${r(x.r)}${best}${x.same ? ' (same day: the stop is assumed to come after the buy)' : ''}`
+        : `${head} · ${x.n} session${x.n === 1 ? '' : 's'} · now ${r(x.r)}${best} · stop ${x.stop.toFixed(2)}`;
+    }
+    // TRADE-REPLAY: on a chart that carries your own trade, Replay follows that trade instead of a practice one.
+    // pure: the real trade at the close of `day`; `from` = the day shown before, so a step of five or a week
+    // names everything it passed. best = the best close while you held it. → null before the buy.
+    // pure: R of the whole trade, early sales and the rest by shares; null until it is over or without your sales.
+    function pcTradeWhole(st, out) {
+      if (!out || !st.real || !st.trims.length || !st.r || !(st.qty > 0) || st.trims.some(x => x[0] > out.d)) return null;
+      const sold = st.trims.reduce((s, x) => s + x[3], 0), usd = st.trims.reduce((s, x) => s + x[3] * (x[1] - st.entry), 0);
+      return (usd + (st.qty - sold) * (out.p - st.entry)) / (st.qty * st.r);
+    }
+    function pcTradeAt(b, st, day, from) {
+      if (day < st.d0) return null;
+      const i0 = b.d.findIndex(d => d >= st.d0), end = b.d.indexOf(day), R = p => (st.r ? (p - st.entry) / st.r : null);
+      const out = st.exit && st.exit.d <= day ? st.exit : null, last = out ? b.d.filter(d => d <= out.d).length - 1 : end;
+      const held = b.c.slice(i0, out ? last : end + 1), now = x => x[0] > from && x[0] <= day, set = st.stops.filter(x => x[0] <= day);
+      return { n: last - i0, r: R(out ? out.p : b.c[end]), best: held.length ? R(Math.max(...held)) : null, out, stop: set.length ? set[set.length - 1][1] : null,
+        mine: st.mine ? (st.mine.filter(x => x[0] <= day).pop() || [])[1] ?? null : null,
+        trims: st.trims.filter(now).map(x => ({ d: x[0], p: x[1], q: x[3], r: R(x[1]) })), whole: pcTradeWhole(st, out), moved: !out && set.length > 1 && now(set[set.length - 1]),
+        sig: !out && st.exit && st.exit.sig && st.exit.sig <= day ? st.exit.sig : null };
+    }
+    function pcTradeAtText(st, x) {
+      const r = v => (v === null ? '' : `${pcSigned(v, 1)}R`), day = d => _setupFmtD(d), at = v => (v === null ? '' : `, ${r(v)}`);
+      if (!x) return 'Before your buy';
+      const trims = x.trims.map(t => `${st.real ? `sold ${t.q} on` : 'rule trim'} ${day(t.d)} at ${t.p.toFixed(2)}${at(t.r)}`);
+      const bits = [...(x.out ? trims : []), x.out ? `${x.out.how === 'later' ? `exit signal ${day(x.out.sig)}, ` : ''}${pcExitWord(x.out)}${x.out.how === 'unknown' ? '' : ` ${day(x.out.d)}`} at ${x.out.p.toFixed(2)}${x.out.how === 'unknown' ? ` (day unclear, confirmed ${day(x.out.c)})` : ''}${st.r ? `: ${r(x.r)}` : ''}` : x.n ? `${x.n} session${x.n === 1 ? '' : 's'}${st.r ? ` · now ${r(x.r)}` : ''}` : `buy day${st.r ? ` · closed ${r(x.r)}` : ''}`];
+      if (!x.out) bits.push(...trims);
+      if (x.sig) bits.push(`exit signal ${day(x.sig)}`);
+      if (!x.out && x.stop !== null) bits.push(x.moved ? `app stop moved to ${x.stop.toFixed(2)}` : `app stop ${x.stop.toFixed(2)}`);
+      if (!x.out && x.mine !== null && x.mine !== x.stop) bits.push(`your stop ${x.mine.toFixed(2)}`);
+      if (x.whole !== null) bits.push(`whole trade ${r(x.whole)}`);
+      if (x.best !== null && (x.n || x.out)) bits.push(`best close ${r(x.best)}`);
+      return `Bought ${day(st.d0)} at ${st.entry.toFixed(2)} · ${bits.join(' · ')}`;
+    }
+    // TRADE-WHATIF (2026-12-23). pure: the trade at the close of `day` with your changes: w.stops [{ d, s }] (a
+    // stop set at the close of d, watched from the next session, replaces the real exit) and w.skip (dates of
+    // recorded sales not made). No changes = the trade as it was. A gap fills at the open; a sale on the day the
+    // stop is hit counts as made. Without your recorded sales it is R per share, rule trims left out.
+    // → { r, out: { d, p }|null, stop: { d, s }|null, trims: the recorded sales that could be skipped }
+    function pcWhatIf(b, st, day, w) {
+      const end = b.d.indexOf(day), stops = w.stops.filter(x => x.d <= day);
+      let out = null;
+      if (!stops.length) out = st.exit && st.exit.d <= day ? { d: st.exit.d, p: st.exit.p, how: st.exit.how } : null;
+      for (let i = b.d.findIndex(d => d >= st.d0) + 1; stops.length && !out && i <= end; i++) {
+        const set = stops.filter(x => x.d < b.d[i]);
+        const s = set.length ? set[set.length - 1].s : 0;
+        if (s && (b.l[i] ?? b.c[i]) <= s) out = { d: b.d[i], p: Math.min(b.o[i] ?? s, s) };   // a bar can miss its open or low
+      }
+      const trims = st.real && st.qty > 0 ? st.trims.filter(x => x[0] <= (out ? out.d : day)) : [], made = trims.filter(x => !w.skip.includes(x[0]));
+      const sold = made.reduce((s, x) => s + x[3], 0), q = st.real && st.qty > 0 ? st.qty : 1;
+      const usd = made.reduce((s, x) => s + x[3] * (x[1] - st.entry), 0) + (q - sold) * ((out ? out.p : b.c[end]) - st.entry);
+      return { r: usd / (q * st.r), out, stop: stops.length ? stops[stops.length - 1] : null, trims };
+    }
+    // pure: the day a stop set now counts from: the day shown, or the last session of the real trade if that came
+    // first and no what-if stop is holding on past it. (A recorded sale date can be a market holiday.)
+    function pcWhatDay(b, st, day, w) {
+      if (!st.exit || st.exit.d >= day || w.stops.some(x => x.d <= day)) return day;
+      return b.d.filter(d => d <= st.exit.d).pop();
+    }
+    // pure: both results on the day shown. '' until something is changed.
+    function pcWhatText(b, st, day, w) {
+      const x = pcWhatIf(b, st, day, w), was = pcWhatIf(b, st, day, { stops: [], skip: [] }), skip = [...new Set(x.trims.map(t => t[0]))].filter(d => w.skip.includes(d));
+      if (!x.stop && !skip.length) return '';
+      const r = v => `${pcSigned(v, 1)}R`, end = v => (v.out ? `${v.out.how === 'modeled' ? 'modeled exit' : 'out'} ${v.out.how === 'unknown' ? '(day unclear)' : _setupFmtD(v.out.d)} at ${v.out.p.toFixed(2)}` : 'still held');
+      const did = [x.stop ? `stop ${x.stop.s.toFixed(2)} from ${_setupFmtD(x.stop.d)}` : '', skip.length ? `no sale ${skip.map(d => _setupFmtD(d)).join(', ')}` : ''].filter(Boolean).join(', ');
+      return `What if ${did}: ${end(x)}, ${r(x.r)} · as it was: ${end(was)}, ${r(was.r)} · difference ${r(+x.r.toFixed(1) - +was.r.toFixed(1))}${st.real ? ' (whole trade)' : ''}`;
+    }
+    function pcReplayAll() { const e = _barsCache[_pcReplay.sym]; return e && e.status === 'ok' ? e.bars : _pcReplay.full; }
+    function pcReplayDraw() {
+      const rp = _pcReplay;
+      _priceCharts[PC_FULL_ID] = pcReplayAll();
+      delete _pcSel[pcToolKey(PC_FULL_ID)];
+      const st = pcStoryCut(rp.story, rp.d);
+      _priceChartOpts[PC_FULL_ID] = { symbol: rp.sym, replay: rp, story: st, levels: st ? [{ p: st.entry, label: 'Entry', cls: 'text-slate-300' }, ...pcWhatLevel(rp)] : [] };
+      pcRerender(PC_FULL_ID);
+      pcReplayBar();
+    }
+    function pcWhatLevel(rp) {
+      const s = rp.what && pcWhatIf(pcReplayAll(), rp.story, rp.d, rp.what).stop;
+      return s ? [{ p: s.s, label: 'What-if stop', cls: 'text-amber-300' }] : [];
+    }
+    // TRADE-WHATIF: tap only, under the chart: nothing here drags, so sliding over the bars still reads them.
+    function pcWhatHtml(rp, all) {
+      const w = rp.what, st = rp.story;
+      if (!w) return '';
+      if (rp.d < st.d0) return '<div class="pc-what mt-1.5 text-xs text-slate-500">What if starts on your buy day.</div>';
+      const x = pcWhatIf(all, st, rp.d, w), from = pcWhatDay(all, st, rp.d, w), c = all.c[all.d.indexOf(from)], text = pcWhatText(all, st, rp.d, w), gone = x.stop && x.out;
+      const chip = (cls, on, fn, txt) => `<button type="button" class="${cls} shrink-0 whitespace-nowrap tap touch-manipulation px-2 rounded border text-[0.7rem] tabular-nums ${on ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : 'border-slate-600 bg-slate-800 text-slate-300'}" aria-pressed="${on}" onclick="${fn}">${txt}</button>`;
+      // Levels of the day shown only: on an earlier exit day they would be known too soon.
+      const near = from === rp.d ? pcRulerStops(pcDailyModel(PC_FULL_ID), c).filter(l => !/ low$/.test(l.label) || l.label.startsWith(_setupFmtD(from))) : [];
+      const at = [...(st.stops.length ? [{ label: 'First stop', p: st.stops[0][1] }] : []), { label: 'Entry', p: st.entry }, ...near].filter(l => l.p < c);
+      const clear = w.stops.length || w.skip.length ? chip('pc-what-clear', false, '__pcWhatClear()', 'Clear') : '';
+      const stopRow = gone ? `<div class="text-[0.7rem] text-slate-500">Stopped out ${_setupFmtD(x.out.d)}. Step back before it to try another stop.</div>` : `<div class="flex items-center gap-1.5"><span class="text-[0.7rem] text-slate-400 flex-1">Stop from ${_setupFmtD(from)}'s close</span>
+            <input type="number" inputmode="decimal" step="any" aria-label="What-if stop" value="${escapeHtml(w.typed)}" oninput="__pcWhatType(this.value)" class="pc-what-in w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-right text-base text-slate-100 tabular-nums">${chip('pc-what-set', false, "__pcWhatStop(document.querySelector('#chart-full .pc-what-in').value)", 'Set')}${x.stop ? clear : ''}</div>
+            <div class="flex gap-1.5 overflow-x-auto">${at.map(l => chip('pc-what-at', !!x.stop && x.stop.s === l.p, `__pcWhatStop(${l.p})`, `${l.label} ${l.p.toFixed(2)}`)).join('')}</div>`;
+      const skips = [...new Set(x.trims.map(t => t[0]))].map(d => { const on = w.skip.includes(d); return chip('pc-what-skip', on, `__pcWhatSkip('${d}')`, `${on ? '✕ ' : ''}Skip sale ${_setupFmtD(d)}`); }).join('');
+      const late = st.real && x.out && !x.stop && st.trims.some(t => t[0] > x.out.d && t[0] <= rp.d);
+      return `<div class="pc-what mt-1.5 rounded-lg border border-slate-700 bg-slate-900/60 p-2 space-y-1.5">
+          ${stopRow}${w.err ? `<div class="pc-what-err text-[0.7rem] text-red-400">${w.err}</div>` : ''}
+          ${skips || (gone && clear) ? `<div class="flex gap-1.5 overflow-x-auto">${skips}${!x.stop || gone ? clear : ''}</div>` : ''}
+          ${text ? `<div class="pc-what-text text-xs text-amber-200 tabular-nums">${text}</div>` : ''}
+          ${st.real ? '' : `<div class="text-[0.65rem] text-slate-500">R per share; the app's rule trims are left out. Sales added in ✎ My sales count.</div>`}
+          ${late ? '<div class="text-[0.65rem] text-slate-500">A recorded sale after the exit isn\'t counted.</div>' : ''}
+        </div>`;
+    }
+    window.__pcWhat = function () { const rp = _pcReplay; rp.what = rp.what ? null : { stops: [], skip: [], err: '', typed: '' }; pcReplayDraw(); };
+    window.__pcWhatClear = function () { _pcReplay.what = { stops: [], skip: [], err: '', typed: '' }; pcReplayDraw(); };
+    window.__pcWhatType = function (v) { if (_pcReplay && _pcReplay.what) _pcReplay.what.typed = v; };
+    window.__pcWhatStop = function (v) {
+      const rp = _pcReplay, all = pcReplayAll(), d = pcWhatDay(all, rp.story, rp.d, rp.what), c = all.c[all.d.indexOf(d)], s = parseFloat(v);
+      rp.what.err = s > 0 && s < c ? '' : `Enter a stop under ${_setupFmtD(d)}'s close, ${c.toFixed(2)}`;
+      // A stop set on an earlier day replaces the ones that came after it.
+      if (!rp.what.err) rp.what.typed = '';
+      if (!rp.what.err) rp.what.stops = [...rp.what.stops.filter(x => x.d < d), { d, s }];
+      pcReplayDraw();
+    };
+    window.__pcWhatSkip = function (d) {
+      const w = _pcReplay.what;
+      w.err = '';
+      w.skip = w.skip.includes(d) ? w.skip.filter(x => x !== d) : [...w.skip, d];
+      pcReplayDraw();
+    };
+    // REPLAY-ORDERS (2026-12-23, owner: "how do I manage the trade?"): the practice trade's own buttons.
+    // Nothing held: buy at this close. Holding: move the stop, or sell at this close (from the next session on).
+    function pcPracticeHtml(t, x, c, d, b) {
+      const go = 'flex-1 border-emerald-600/60 bg-emerald-600/20 text-emerald-200', red = 'flex-1 border-red-500/60 bg-red-500/15 text-red-200';
+      const held = x && x.state === 'open', ru = _pcRuler[pcToolKey(PC_FULL_ID)];
+      return `<div class="pc-practice flex gap-2 mt-1.5">${held ? `${ru ? '' : b("__pcRulerToggle('pc-full')", 'Move stop', 'pc-practice-stop flex-1 border-slate-600 bg-slate-800 text-slate-200')}${b('__pcPracticeSell()', `Sell at close ${c.toFixed(2)}`, `pc-practice-sell ${red}`, d === x.fill.d)}`
+        : b('__pcPracticeBuy()', `Buy at close ${c.toFixed(2)}`, `pc-practice-buy ${go}`)}</div>`;
+    }
+    // PC_PRACTICE_MIN_ATR (0-1): Buy at close skips a starting stop closer than this many ATR, where 1R is a few cents.
+    const PC_PRACTICE_MIN_ATR = 0.5;
+    window.__pcPracticeBuy = function () {
+      const rp = _pcReplay, all = pcReplayAll(), k = pcToolKey(PC_FULL_ID), m = pcDailyModel(PC_FULL_ID), was = rp.trade;
+      const c = all.c[all.d.indexOf(rp.d)], e = Math.round(c * 100) / 100, atr = m.atr[m.n - 1] || e * 0.05;
+      // Your stop if you set one for this buy (not one left from a finished trade), else the nearest low or average
+      // that leaves some room, else 1 ATR under; always editable.
+      const fresh = !was || pcReplayTrade(all, was, rp.d).state === 'wait', mine = !fresh ? 0 : _pcRuler[k] ? _pcRuler[k].s : was ? was.stops[was.stops.length - 1].s : 0;
+      const near = pcRulerStops(m, e).find(x => e - x.p >= atr * PC_PRACTICE_MIN_ATR);
+      const s = mine > 0 && mine < e ? mine : near ? near.p : Math.round((e - atr) * 100) / 100;
+      rp.trade = { d: rp.d, e, stops: [{ d: rp.d, s }], tapped: true };
+      [_pcPin, _pcArm].forEach(t => { delete t[k]; });
+      _pcRuler[k] = { e, s };
+      pcReplayDraw();
+    };
+    window.__pcPracticeSell = function () {
+      _pcReplay.trade.sold = _pcReplay.d;
+      delete _pcRuler[pcToolKey(PC_FULL_ID)];
+      pcReplayDraw();
+    };
+    // Also run after any other redraw (W, a late load): the button's word follows the bars drawn.
+    function pcReplayWeeks() { const b = (_pcDrawn[PC_FULL_ID] || {}).bars; return !!b && b.tf === 'w'; }
+    function pcReplayBar() {
+      const rp = _pcReplay, el = document.getElementById('chart-full');
+      if (!rp || !el) return;
+      const all = pcReplayAll(), t = rp.trade, at = all.d.indexOf(rp.d), left = all.d.length - 1 - at;
+      el.querySelector('.pc-replay-read').textContent = `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)} · ${left ? `${left} hidden` : 'latest bar'}`;
+      el.querySelector('.pc-replay-btn').textContent = '✕ Replay';
+      const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
+      const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or open Entry & stop to wait for a price. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all.c[at], rp.d, b)}
+          <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
+      const bar = el.querySelector('.pc-replay-bar'), on = bar.contains(document.activeElement) ? document.activeElement : null, had = on && (on.getAttribute('onclick') || 'in');
+      if (rp.html === html && bar.firstChild) return;
+      rp.html = html; bar.innerHTML = html;
+      pcFullFit();   // the panel takes its height from the drawing
+      // By what it does, not its place: the what-if chips change from day to day.
+      const again = had && [...bar.querySelectorAll('button,input')].find(x => (x.getAttribute('onclick') || 'in') === had);
+      if (again) again.focus();
+    }
+    // pure: why this trade can't be followed on these bars; '' when it can.
+    function pcTradeNo(d, st) {
+      const i0 = d.findIndex(x => x >= st.d0);
+      return d[0] > st.d0 || i0 === 0 ? 'Bought before this chart starts' : i0 < 0 || i0 >= d.length - 1 ? 'No session after your buy yet' : '';
+    }
+    window.__pcReplay = function () {
+      if (_pcReplay) { pcReplayEnd(); pcRerender(PC_FULL_ID); return; }
+      const all = _priceCharts[PC_FULL_ID], opts = _priceChartOpts[PC_FULL_ID] || {}, L = all.d.length - 1;
+      // A trade that can't be followed gets the ordinary replay.
+      const st = opts.story && !pcTradeNo(all.d, opts.story) ? opts.story : null, i0 = st ? all.d.findIndex(d => d >= st.d0) : -1;
+      const no = !st && (!opts.symbol || L <= PC_REPLAY_MIN) ? `Replay needs ${PC_REPLAY_MIN + 2} sessions` : '';
+      if (no) { document.querySelector('#chart-full .pc-replay-read').textContent = no; return; }
+      const k = pcToolKey(PC_FULL_ID), day = _pcDay.on ? { five: _pcDay.five } : null, sel = (_pcPin[k] || _pcSel[k] || '').slice(0, 10);
+      if (day) pcSetDay(false);   // sets the 1D / 5D picks aside itself: what is kept here is the daily chart's
+      const tools = [_pcSel, _pcPin, _pcArm, _pcRuler].map(t => (t[k] && typeof t[k] === 'object' ? { ...t[k] } : t[k]));
+      [_pcSel, _pcPin, _pcArm, _pcRuler].forEach(t => { delete t[k]; });
+      const at = st ? i0 : sel ? all.d.filter(d => d <= sel).length - 1 : L, min = st ? Math.min(PC_REPLAY_MIN, i0 - 1) : PC_REPLAY_MIN;
+      const d0 = all.d[Math.max(min, at < L ? at : L - PC_REPLAY_BACK)];
+      _pcReplay = { d: d0, from: all.d[Math.max(0, i0 - 1)], min, story: st, buy: d0, sym: opts.symbol, full: all, opts, tools, day, trade: null };
+      pcReplayDraw();
+    };
+    // Back to the live chart, with the tools and the 1D / 5D view it had.
+    function pcReplayEnd() {
+      const rp = _pcReplay, k = pcToolKey(PC_FULL_ID), el = document.getElementById('chart-full');
+      _priceCharts[PC_FULL_ID] = pcReplayAll();
+      _pcReplay = null;
+      _priceChartOpts[PC_FULL_ID] = rp.story && rp.story.sample ? { ...rp.opts, story: null } : rp.opts;
+      [_pcSel, _pcPin, _pcArm, _pcRuler].forEach((t, i) => { if (rp.tools[i] === undefined) delete t[k]; else t[k] = rp.tools[i]; });
+      if (rp.day && !_pcWeek.on) pcSetDay(true, rp.day.five);
+      el.querySelector('.pc-replay-read').textContent = el.querySelector('.pc-replay-bar').innerHTML = '';
+      el.querySelector('.pc-replay-btn').textContent = '↺ Replay';
+    }
+    window.__pcReplayStep = function (n) {
+      const rp = _pcReplay, all = pcReplayAll(), ru = _pcRuler[pcToolKey(PC_FULL_ID)], L = all.d.length - 1;
+      const wk = pcReplayWeeks() ? _weekCache[rp.sym].bars.d : null, last = wk && wk.filter(d => d <= rp.d).length - 1;
+      // The prices on the ruler when you step on are the order; a stop moved later is a moved stop.
+      if (n > 0 && ru) {
+        const t = rp.trade;
+        // While you hold it the entry is a fact: a nudged Entry handle goes back.
+        if (t && t.e !== ru.e && pcReplayTrade(all, t, rp.d).state === 'open') ru.e = t.e;
+        const ok = pcRulerCalc(ru.e, ru.s, null).ok;
+        // Once bought, the stop may go to the entry or above it.
+        if (!t || t.e !== ru.e) { if (ok) rp.trade = { d: rp.d, e: ru.e, stops: [{ d: rp.d, s: ru.s }] }; }
+        else if (ru.s > 0 && t.stops[t.stops.length - 1].s !== ru.s && (ok || (rp.d > t.d && pcReplayTrade(all, t, rp.d).state === 'open'))) t.stops = [...t.stops.filter(x => x.d < rp.d), { d: rp.d, s: ru.s }];
+      }
+      const to = wk ? wk[last + n] || (n > 0 ? all.d[L] : wk[0]) : all.d[Math.min(L, Math.max(0, all.d.indexOf(rp.d) + n))];
+      const at = Math.max(rp.min, all.d.filter(d => d <= to).length - 1);
+      if (rp.what) rp.what.err = rp.what.typed = '';
+      rp.from = n > 0 ? rp.d : all.d[Math.max(0, at - 1)];
+      rp.d = all.d[at];
+      if (rp.trade && rp.trade.sold > rp.d) delete rp.trade.sold;   // stepped back to before the sale
+      if (rp.trade) { if (rp.d < rp.trade.d) { if (rp.trade.tapped) delete _pcRuler[pcToolKey(PC_FULL_ID)]; rp.trade = null; } else rp.trade.stops = rp.trade.stops.filter((x, i) => !i || x.d <= rp.d); }
+      // Stepped back: the ruler shows the stop as it was, or it would count as moved on that earlier day.
+      if (n < 0 && ru && rp.trade) { ru.e = rp.trade.e; ru.s = rp.trade.stops[rp.trade.stops.length - 1].s; }
+      pcReplayDraw();
+    };
+    window.__pcReplayBuy = function () {
+      const rp = _pcReplay, all = pcReplayAll();
+      if (rp.what) rp.what.err = rp.what.typed = '';   // an error names a later close
+      rp.d = rp.buy; rp.from = all.d[Math.max(0, all.d.indexOf(rp.buy) - 1)];
+      pcReplayDraw();
+    };
+    window.__pcReplayRandom = function () {
+      const all = pcReplayAll(), top = Math.max(PC_REPLAY_MIN, all.d.length - 1 - PC_REPLAY_ROOM);
+      _pcReplay.d = all.d[PC_REPLAY_MIN + Math.floor(Math.random() * (top - PC_REPLAY_MIN + 1))];
+      _pcReplay.trade = null;
+      [_pcPin, _pcArm, _pcRuler].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
+      pcReplayDraw();
     };
     window.addEventListener('resize', pcFullFit);
     // Before the flipper's own keys (capture): Esc closes this first, ‹ › step the day read.
@@ -12170,7 +12668,7 @@
       if (onHandle && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) return;   // moves that line
       ev.stopImmediatePropagation();
       if (onHandle) return;
-      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); __pcNudge(PC_FULL_ID, ev.key === 'ArrowLeft' ? -1 : 1); }
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); if (_pcReplay) __pcReplayStep(ev.key === 'ArrowLeft' ? -1 : 1); else __pcNudge(PC_FULL_ID, ev.key === 'ArrowLeft' ? -1 : 1); }
     }, true);
     // PC-NUDGE: step the day being read by one session (a day is 2-3 px wide on 6M, too narrow to
     // land on by finger). With Measure on it moves the end day; the start stays.
@@ -12223,7 +12721,8 @@
     // Entry & stop always works from daily bars (lows, averages, ATR), on W too.
     // On 1D the day so far comes from the 5-minute bars, which are newer than the daily ones.
     function pcDailyModel(chartId) {
-      const b = (_pcDrawn[chartId] || {}).bars, five = b && (b.tf === '5' || b.tf === '15');
+      const b = (_pcDrawn[chartId] || {}).bars, five = b && (b.tf === '5' || b.tf === '15'), rp = (_priceChartOpts[chartId] || {}).replay;
+      if (rp) _priceCharts[chartId] = pcCut(_priceCharts[chartId], rp.d);   // a refresh may just have put the full bars back
       const m = priceChartModel(five ? dailyWithToday(_priceCharts[chartId], b.tf === '15' ? { ...b, npre: b.s0 } : b) : _priceCharts[chartId], PC_CLOSE_SESSIONS);
       if (m) m.px = five ? b.c[b.c.length - 1] : m.c[m.n - 1];
       return m;
@@ -12239,15 +12738,17 @@
     window.__pcRulerToggle = function (chartId) {
       const k = pcToolKey(chartId), m = pcDailyModel(chartId);
       if (!m) return;
+      const rt = chartId === PC_FULL_ID && _pcReplay && _pcReplay.trade;
       if (_pcRuler[k]) delete _pcRuler[k];
+      else if (rt && pcReplayTrade(pcReplayAll(), rt, _pcReplay.d).state in { wait: 1, open: 1 }) { delete _pcPin[k]; delete _pcArm[k]; _pcRuler[k] = { e: rt.e, s: rt.stops[rt.stops.length - 1].s }; }   // the running practice trade
       else {
-        [_pcPin, _pcArm, ...Object.values(_pcPicksAside).flatMap(v => [v[1], v[2]])].forEach(t => { delete t[k]; });   // one tool at a time, 1D or daily
+        [_pcPin, _pcArm, ...(_pcReplay ? [] : Object.values(_pcPicksAside).flatMap(v => [v[1], v[2]]))].forEach(t => { delete t[k]; });   // one tool at a time, 1D or daily
         // Opens on the trade's own entry and stop when the chart has them, else the last close
         // and the nearest choice under it.
         const lv = Object.fromEntries((((_priceChartOpts[chartId] || {}).levels) || []).map(l => [l.label, l.p]));
         // A stop trailed to or above the entry measures from the last close instead.
-        const e = lv.Entry > 0 && !(lv.Stop >= lv.Entry) ? lv.Entry : Math.round(m.px * 100) / 100, near = pcRulerStops(m, e)[0];
-        _pcRuler[k] = { e, s: lv.Stop > 0 && lv.Stop < e ? lv.Stop : near ? near.p : Math.round((e - (m.atr[m.n - 1] || e * 0.05)) * 100) / 100 };
+        const stop = lv['My stop'] || lv.Stop, e = lv.Entry > 0 && !(stop >= lv.Entry) ? lv.Entry : Math.round(m.px * 100) / 100, near = pcRulerStops(m, e)[0];
+        _pcRuler[k] = { e, s: stop > 0 && stop < e ? stop : near ? near.p : Math.round((e - (m.atr[m.n - 1] || e * 0.05)) * 100) / 100 };
       }
       pcRerender(chartId);
     };
@@ -12275,6 +12776,8 @@
     function pcRulerPx(p) { return p >= 1000 ? p.toFixed(0) : p >= 100 ? p.toFixed(1) : p.toFixed(2); }
     function pcRulerSumHtml(ru, atr) {
       const q = pcRulerCalc(ru.e, ru.s, atr);
+      const rt = _pcReplay && _pcReplay.trade, x = !q.ok && rt && rt.e === ru.e && _pcReplay.d > rt.d ? pcReplayTrade(pcReplayAll(), rt, _pcReplay.d) : null;
+      if (x && x.state === 'open') return `<span class="text-emerald-300">Stop at or above your entry: ${pcSigned((ru.s - x.fill.p) / x.risk, 1)}R if hit there</span>`;
       if (!q.ok) return '<span class="text-slate-400">The stop has to be under the entry.</span>';
       return `<div>Risk <b class="text-white">$${q.risk.toFixed(2)}</b> a share · <b class="text-white">${q.pct.toFixed(1)}%</b>${q.atr === null ? '' : ` · <b class="text-white">${q.atr.toFixed(1)} ATR</b>`}</div>`
         + `<div class="text-emerald-300">${q.r.map((p, i) => `+${i + 1}R ${p.toFixed(2)}`).join(' · ')}</div>`;
@@ -12287,7 +12790,7 @@
             <div class="flex flex-wrap gap-x-4 gap-y-1.5">${inp('e', 'Entry')}${inp('s', 'Stop')}</div>
             ${chips ? `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Stop at</span>${chips}</div>` : ''}
             <div class="pc-rl-sum text-slate-300 tabular-nums">${pcRulerSumHtml(ru, m.atr[m.n - 1])}</div>
-            ${pcTicketRow(sym) ? `<button type="button" ${pcRulerCalc(ru.e, ru.s, null).ok ? '' : 'disabled'} class="tap pc-rl-use disabled:opacity-40 px-2.5 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/40 text-[0.7rem]" data-chart="${id}" onclick="event.stopPropagation();__pcRulerUse(this.dataset.chart)">Use in trade ticket ›</button>` : ''}
+            ${!(_priceChartOpts[chartId] || {}).replay && pcTicketRow(sym) ? `<button type="button" ${pcRulerCalc(ru.e, ru.s, null).ok ? '' : 'disabled'} class="tap pc-rl-use disabled:opacity-40 px-2.5 rounded-lg bg-sky-600/20 text-sky-300 border border-sky-600/40 text-[0.7rem]" data-chart="${id}" onclick="event.stopPropagation();__pcRulerUse(this.dataset.chart)">Use in trade ticket ›</button>` : ''}
           </div>`;
     }
     // Moves lines, handles, numbers and boxes in place (no re-draw while a finger is down).
@@ -12464,7 +12967,11 @@
       const ema = extra.ema || [];
       const evals = ema.filter(v => v !== null && v !== undefined);
       const lo = Math.min(...vals, ...evals), hi = Math.max(...vals, ...evals), span = hi - lo || 1;
-      const SH = RS_STRIP_PX;   // viewBox height = px height, so dots and marks line up
+      const bv = (extra.bn || []).filter(v => v !== null), tall = bv.length > 1;
+      const SH = tall ? RS_TALL_PX : RS_STRIP_PX;   // viewBox height = px height, so dots and marks line up
+      const blo = Math.min(...bv), bspan = Math.max(...bv) - blo || 1, by = v => (3 + (1 - (v - blo) / bspan) * (SH - 6)).toFixed(2);
+      const bnSvg = !tall ? '' : `<polyline class="pc-rs-bn text-slate-300/60" points="${extra.bn.map((v, i) => (v === null ? '' : `${i * 10 + 5},${by(v)}`)).filter(Boolean).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
+      const ll = tall ? extra.ll : null;
       const yy = v => (3 + (1 - (v - lo) / span) * (SH - 6)).toFixed(2);
       const pts = [], epts = [];
       rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
@@ -12499,13 +13006,76 @@
       return `<div class="pc-rs mt-0.5">
           <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
-            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${PC_SWING_LINE('s')}</svg>
-            ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}"></span>
+            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${bnSvg}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${ll ? pcLowLine(ll.a, ll.b, extra.bn, by) : ''}${PC_SWING_LINE('s')}</svg>
+            ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}" data-px="${SH}"></span>
           </div>
+          ${ll ? `<div class="pc-ll-read text-[0.6rem] leading-snug text-slate-300 pointer-events-none">${escapeHtml(b.t)} lower closing low ${extra.day(ll.a)} → ${extra.day(ll.b)} (${pcSigned(ll.bench, 1)}%) · ${escapeHtml(extra.symbol || 'stock')} higher (${pcSigned(ll.stock, 1)}%)</div>` : ''}
         </div>`;
     }
 
+    // CHART-DOUBLE-TAP (2026-12-23): two quick taps on one spot = the shortest range (1M, on W 1Y), and
+    // again = the range before it. Each tap still reads its bar at once; the tap is only counted when
+    // the finger lifts without sliding.
+    // PC_TAP_MS — longest a tap may be held; also the longest wait between the two taps.
+    const PC_TAP_MS = 300;
+    // PC_TAP_MOVE_PX — how far a finger may move and still be a tap; more is a slide.
+    const PC_TAP_MOVE_PX = 8;
+    // PC_TAP_APART_PX — how far apart the two taps may be. Under one 1M bar (13px on a 320px phone), so
+    // tapping along neighbouring bars stays reading. Raising it past that brings accidental switches.
+    const PC_TAP_APART_PX = 10;
+    // The range left for 1M / 1Y: { d: daily, 1D or 5D; w: weekly }. Kept on the device, as the range is.
+    const PC_RANGE_BACK_KEY = 'fvt_price_chart_back_v1';
+    const _pcRangeBack = {};
+    try {
+      const x = JSON.parse(localStorage.getItem(PC_RANGE_BACK_KEY)) || {};
+      if (['1D', '5D'].includes(x.d) || PRICE_CHART_RANGES.some(r => r.key === x.d)) _pcRangeBack.d = x.d;
+      if (PRICE_CHART_WEEK_RANGES.some(r => r.key === x.w)) _pcRangeBack.w = x.w;
+    } catch (_) {}
+    let _pcTapDown = null, _pcTapLast = null;
+    // pure: a finished press { t0, t1, x0, y0, x, y } → was it a tap; and did it follow `last` closely enough.
+    function pcIsTap(p) { return p.t1 - p.t0 <= PC_TAP_MS && Math.hypot(p.x - p.x0, p.y - p.y0) <= PC_TAP_MOVE_PX; }
+    function pcIsDouble(last, p) { return !!last && last.chart === p.chart && p.t0 - last.t1 <= PC_TAP_MS && Math.hypot(p.x - last.x, p.y - last.y) <= PC_TAP_APART_PX; }
+    function pcRangeNow(chartId) {
+      const w = !!_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w';
+      return { w, key: w ? _pcWeek.range : _pcDay.on ? (_pcDay.five ? '5D' : '1D') : priceChartRange().key };
+    }
+    // The range a double tap goes to.
+    function pcDoubleTapKey(chartId) {
+      const now = pcRangeNow(chartId), short = (now.w ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES)[0].key;
+      if (now.key !== short) return short;
+      const back = _pcRangeBack[now.w ? 'w' : 'd'];
+      // Replay has no 1D / 5D.
+      return back && !(_pcReplay && (back === '1D' || back === '5D')) ? back : now.w ? PRICE_CHART_WEEK_DEFAULT : PRICE_CHART_DEFAULT;
+    }
+    document.addEventListener('pointerdown', ev => {
+      const plot = ev.target && ev.target.closest && !ev.target.closest('button,.pc-rl-h') ? ev.target.closest('.pc-plot') : null, id = plot && plot.dataset.chart;
+      // Not while a start day is being chosen, or with the entry and stop handles out. A second finger cancels.
+      _pcTapDown = id && ev.isPrimary !== false && !ev.button && !_pcArm[pcToolKey(id)] && !_pcRuler[pcToolKey(id)]
+        ? { chart: id, ptr: ev.pointerId, t0: ev.timeStamp, x0: ev.clientX, y0: ev.clientY, far: false } : null;
+      if (!_pcTapDown) _pcTapLast = null;
+    });
+    document.addEventListener('pointermove', ev => {
+      const p = _pcTapDown;
+      if (p && ev.pointerId === p.ptr && Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) > PC_TAP_MOVE_PX) p.far = true;   // out and back is a slide
+    });
+    document.addEventListener('pointercancel', () => { _pcTapDown = _pcTapLast = null; });
+    document.addEventListener('pointerup', ev => {
+      const d = _pcTapDown;
+      _pcTapDown = null;
+      if (!d || ev.pointerId !== d.ptr) return;
+      const p = { ...d, t1: ev.timeStamp, x: ev.clientX, y: ev.clientY }, last = _pcTapLast;
+      _pcTapLast = null;
+      if (p.far || !pcIsTap(p)) return;
+      if (!pcIsDouble(last, p)) { _pcTapLast = p; return; }
+      // After the finger's click, like every other redraw a touch causes.
+      setTimeout(() => { if (!pcBusy() && document.getElementById(p.chart)) __priceChartRange(p.chart, pcDoubleTapKey(p.chart)); }, 70);
+    });
     window.__priceChartRange = function (chartId, key) {
+      const was = pcRangeNow(chartId), short = (was.w ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES)[0].key;
+      if (key === short && was.key !== short) {
+        _pcRangeBack[was.w ? 'w' : 'd'] = was.key;
+        try { localStorage.setItem(PC_RANGE_BACK_KEY, JSON.stringify(_pcRangeBack)); } catch (_) {}
+      }
       if (key === '1D' || key === '5D') pcSetDay(true, key === '5D');
       else if (_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w') _pcWeek.range = key;
       else try { pcSetDay(false); localStorage.setItem(PRICE_CHART_RANGE_KEY, key); } catch (_) {}
@@ -12558,7 +13128,10 @@
         return '<div class="text-xs text-slate-500 py-6 text-center">Loading chart…</div>';
       }
       const d = e.bars.d || [];
-      return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels, symbol, story: (_cardCharts[chartId] || {}).story })
+      const story = pcStoryOnBars(e.bars, (_cardCharts[chartId] || {}).story), fits = !story || pcStoryFits(e.bars, story);
+      const seen = l => l.p >= Math.min(...e.bars.l) && l.p <= Math.max(...e.bars.h);   // a split level would squash the chart
+      return barsBreakNote(e) + (fits ? '' : '<div class="pc-story-off text-[0.7rem] text-amber-300 mb-1">Your buy price isn\'t near that day\'s prices (a split since, or another date?), so the trade isn\'t drawn.</div>')
+        + priceChartHtml(chartId, e.bars, { levels: fits ? levels : levels.filter(seen), symbol, story: fits ? story : null })
         + `<div class="text-[0.6rem] text-slate-500 mt-0.5">${_pcDay.on ? '' : d.length ? `Daily bars to ${_setupFmtD(d[d.length - 1])} · ` : ''}Yahoo; the last bar may be today's, still trading</div>`;
     }
     function rerenderCardChart(chartId) {
@@ -12577,8 +13150,9 @@
     // Levels drawn on a card chart: the trader's own numbers only.
     function posChartLevels(p) {
       const n = v => (v === null || v === undefined || v === '' ? NaN : parseFloat(v));
-      const stop = n(p.current_stop != null ? p.current_stop : p.initial_stop);
-      return [{ p: n(p.entry_price), label: 'Entry', cls: 'text-slate-300' }, { p: stop, label: 'Stop', cls: 'text-red-400' }]
+      const stop = p.state === 'closed' ? NaN : n(p.current_stop != null ? p.current_stop : p.initial_stop);   // closed: the red steps show it
+      const d = posDerive(p), mine = d.ownStop ? d.curStop : NaN;
+      return [{ p: n(p.entry_price), label: 'Entry', cls: 'text-slate-300' }, { p: stop, label: mine > 0 ? 'App stop' : 'Stop', cls: 'text-red-400' }, { p: mine, label: 'My stop', cls: 'text-sky-300' }]
         .filter(l => Number.isFinite(l.p) && l.p > 0);
     }
     function watchChartLevels(entry) {
@@ -12993,10 +13567,10 @@
         const v = m.rs ? m.rs[i] : null, k = rdot.dataset;
         if (v === null || v === undefined || !Number.isFinite(+k.lo)) rdot.classList.add('hidden');
         else {
-          const top = 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (RS_STRIP_PX - 6);
+          const top = 3 + (1 - (v - +k.lo) / (+k.span || 1)) * (+k.px - 6);
           rdot.classList.remove('hidden');
           rdot.style.left = `calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 4px)`;
-          rdot.style.top = `calc(${(top / RS_STRIP_PX * 100).toFixed(1)}% - 4px)`;
+          rdot.style.top = `calc(${(top / +k.px * 100).toFixed(1)}% - 4px)`;
         }
       }
     }
@@ -14956,7 +15530,8 @@
     // (before open); "-" when none known. No year given — infer the nearest occurrence by
     // assuming the current year, then rolling forward one year if that lands more than 180
     // days in the past (handles Dec->Jan wraparound without misflagging an already-stale
-    // same-year date, e.g. a name Finviz hasn't refreshed since its last report, as "upcoming").
+    // same-year date, e.g. a name Finviz hasn't refreshed since its last report, as "upcoming"),
+    // and back one year when it lands more than 180 days ahead (a December report read in January).
     const EARNINGS_MONTH_ABBR = { Jan:0, Feb:1, Mar:2, Apr:3, May:4, Jun:5, Jul:6, Aug:7, Sep:8, Oct:9, Nov:10, Dec:11 };
     function parseEarningsInfo(v, now) {
       now = now || new Date();
@@ -14972,6 +15547,7 @@
       const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let date = new Date(today0.getFullYear(), month, day);
       if ((today0 - date) / msPerDay > 180) date = new Date(today0.getFullYear() + 1, month, day);
+      else if ((date - today0) / msPerDay > 180) date = new Date(today0.getFullYear() - 1, month, day);
       const daysUntil = Math.round((date - today0) / msPerDay);
       return { date, daysUntil, session };
     }
@@ -18858,12 +19434,19 @@
     function posDerive(p) {
       const entry     = parseFloat(p.entry_price);
       const initStop  = parseFloat(p.initial_stop);
-      const curStop   = parseFloat(p.current_stop != null ? p.current_stop : p.initial_stop);
-      const qty       = parseFloat(p.remaining_qty != null ? p.remaining_qty : p.initial_qty);
+      const appStop   = parseFloat(p.current_stop != null ? p.current_stop : p.initial_stop);
+      // TRADE-STOPS: the stop really at your broker, once you recorded one; else the app's.
+      const atBroker  = p.broker && p.broker.at > 0 && p.state !== 'closed' ? p.broker.at : NaN;
+      const ownStop   = isFinite(atBroker) && !(Math.abs(atBroker - appStop) <= 0.0051);     // half a cent: the same stop
+      const curStop   = ownStop ? atBroker : appStop;
       const initQty   = parseFloat(p.initial_qty != null ? p.initial_qty : p.remaining_qty);
+      // TRADE-FILLS: once you record your sales they set the shares held; until then the app's trim rule does.
+      const sold      = p.sales && Array.isArray(p.sales.trims) ? p.sales.trims : null;     // [[date, price, qty]]
+      const real      = !!sold && isFinite(initQty);
+      const qty       = real ? +(initQty - sold.reduce((s, x) => s + x[2], 0)).toFixed(6) : parseFloat(p.remaining_qty != null ? p.remaining_qty : p.initial_qty);
       const last      = (p.last_close != null) ? parseFloat(p.last_close) : NaN;
       const oneR      = (isFinite(entry) && isFinite(initStop)) ? entry - initStop : NaN;   // per-share 1R
-      const stopMoved = isFinite(curStop) && isFinite(initStop) && Math.abs(curStop - initStop) > 1e-9;
+      const stopMoved = isFinite(appStop) && isFinite(initStop) && Math.abs(appStop - initStop) > 1e-9;
       const riskFree  = isFinite(entry) && isFinite(curStop) && curStop >= entry;
       const hasLast   = isFinite(last);
       const lockedIn  = riskFree ? Math.max(curStop - entry, 0) * qty : 0;                   // $ total, floored ≥0
@@ -18871,10 +19454,13 @@
       const unrealized= hasLast ? (last - entry) * qty : NaN;                                // $ total, signed
       const plannedRisk = (isFinite(oneR) && isFinite(qty)) ? oneR * qty : NaN;              // US-7 fallback
       const trimmed   = isFinite(initQty) && isFinite(qty) && qty < initQty - 1e-9;
-      const acked     = (p.stop_ack_value != null) && isFinite(curStop)
-                        && Math.abs(parseFloat(p.stop_ack_value) - curStop) < 1e-9;
+      const banked    = real && isFinite(entry) ? sold.reduce((s, x) => s + (x[1] - entry) * x[2], 0) : 0;   // $ from your recorded sales
+      const acked     = !ownStop && isFinite(appStop) && (isFinite(atBroker)
+                        || ((p.stop_ack_value != null) && Math.abs(parseFloat(p.stop_ack_value) - appStop) < 1e-9));
+      // To do: the app raised its stop since your last word, and yours isn't already tighter.
+      const pending   = stopMoved && !acked && isFinite(appStop) && !(ownStop && (p.broker.fresh || curStop > appStop));
       return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, riskFree, hasLast,
-               lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked };
+               lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked, appStop, ownStop, pending, real, sold: sold || [], banked };
     }
 
     // ── POS-HUB (2026-12-18): one-glance summary, broker to-do, track record ─────────────
@@ -18884,22 +19470,24 @@
     // only the rows with a last close (n_priced); openR = open risk in units of each trade's
     // own planned 1R, summed. pendingStops = engine stop moves not yet marked ✓ Updated.
     function posSummaryModel(rows) {
-      const out = { n: 0, nPriced: 0, unrealized: 0, openRisk: 0, openR: 0, lockedIn: 0,
+      const out = { n: 0, banked: 0, nPriced: 0, unrealized: 0, openRisk: 0, openR: 0, lockedIn: 0,
                     riskFree: 0, pendingStops: [] };
       for (const p of rows || []) {
         const d = posDerive(p);
         out.n++;
+        out.banked += d.banked;
         if (d.riskFree) { out.riskFree++; out.lockedIn += d.lockedIn; }
         if (d.hasLast) {
           out.nPriced++;
           if (isFinite(d.unrealized)) out.unrealized += d.unrealized;
           if (isFinite(d.openRisk)) {
             out.openRisk += d.openRisk;
-            if (isFinite(d.plannedRisk) && d.plannedRisk > 0) out.openR += d.openRisk / d.plannedRisk;
+            const r1 = d.real ? d.oneR * d.initQty : d.plannedRisk;   // your sales recorded: 1R on every share bought, as a closed trade counts it
+            if (isFinite(r1) && r1 > 0) out.openR += d.openRisk / r1;
           }
         }
-        if (d.stopMoved && !d.acked && isFinite(d.curStop)) {
-          out.pendingStops.push({ trade_id: p.trade_id, ticker: p.ticker, stop: d.curStop, qty: d.qty });
+        if (d.pending) {
+          out.pendingStops.push({ trade_id: p.trade_id, ticker: p.ticker, stop: d.appStop, qty: d.qty });
         }
       }
       return out;
@@ -19043,12 +19631,13 @@
 
     // posClosedOutcome(p): realized $ and R of a closed trade. Exit = exit_price, else the
     // modeled expected_exit_price; R = realized $ ÷ planned risk (1R × qty). Same math the
-    // closed card shows. NaN when an input is missing.
+    // closed card shows. NaN when an input is missing. With your sales recorded (TRADE-FILLS) it is
+    // the whole trade: early sales + the rest, over 1R × every share bought.
     function posClosedOutcome(p) {
       const d = posDerive(p);
       const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
-      const usd = isFinite(exitPx) ? (exitPx - d.entry) * d.qty : NaN;
-      const r = (isFinite(usd) && isFinite(d.plannedRisk) && d.plannedRisk !== 0) ? usd / d.plannedRisk : NaN;
+      const usd = isFinite(exitPx) ? d.banked + (exitPx - d.entry) * d.qty : NaN, risk = d.real ? d.oneR * d.initQty : d.plannedRisk;
+      const r = (isFinite(usd) && isFinite(risk) && risk !== 0) ? usd / risk : NaN;
       return { exitPx, usd, r };
     }
 
@@ -19065,7 +19654,7 @@
 
     // posRecordStats(closed): the owner's track record over the closed trades passed in.
     // Trades with no computable R are counted in `n` but left out of the R figures (nR).
-    // win = R > 0. holdDays = calendar days entry_date → closed_at (its ET date).
+    // win = R > 0. holdDays = calendar days entry_date → the sale date you recorded, else closed_at (its ET date).
     function posRecordStats(closed) {
       const rs = [], wins = [], losses = [], holds = [];
       let usd = 0, best = null, worst = null;
@@ -19079,7 +19668,7 @@
           if (!worst || o.r < worst.r) worst = { ticker: p.ticker, r: o.r };
         }
         const a = Date.parse(posEtDate(p.entry_date || p.created_at) + 'T00:00:00Z');
-        const b = Date.parse(posEtDate(p.closed_at) + 'T00:00:00Z');
+        const b = Date.parse(((p.sales && p.sales.exit_date) || posEtDate(p.closed_at)) + 'T00:00:00Z');
         if (isFinite(a) && isFinite(b) && b >= a) holds.push((b - a) / 86400000);
       }
       const mean = xs => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN;
@@ -19103,7 +19692,7 @@
       return 'Manual';
     }
     function posRecordGroups(closed, by) {
-      const keyOf = by === 'month' ? (p => posEtDate(p.closed_at).slice(0, 7)) : posSetupLabel;
+      const keyOf = by === 'month' ? (p => ((p.sales && p.sales.exit_date) || posEtDate(p.closed_at)).slice(0, 7)) : posSetupLabel;
       const groups = new Map();
       for (const p of closed || []) {
         const k = keyOf(p);
@@ -19147,7 +19736,7 @@
       const d = posDerive(p);
       const bits = [];
       if (isFinite(d.entry)) bits.push(`entry ${fmtPerSh(d.entry)}`);
-      if (isFinite(d.curStop)) bits.push(`stop ${fmtPerSh(d.curStop)}${d.stopMoved ? ' (trailed)' : ''}`);
+      if (isFinite(d.curStop)) bits.push(`stop ${fmtPerSh(d.curStop)}${d.ownStop ? ' (yours)' : d.stopMoved ? ' (trailed)' : ''}`);
       if (d.hasLast && isFinite(d.oneR) && d.oneR > 0) {
         const rm = (d.last - d.entry) / d.oneR;
         bits.push(`<span class="${rm >= 0 ? 'text-emerald-400' : 'text-red-400'}">${rm >= 0 ? '+' : ''}${rm.toFixed(1)}R</span>`);
@@ -19239,9 +19828,9 @@
       return `
         <div class="pos-levels grid grid-cols-4 gap-2 mt-2.5 bg-slate-900/50 rounded-lg px-2.5 py-2">
           ${cell('Entry', px(d.entry))}
-          ${cell('Stop', px(d.curStop), d.riskFree ? 'text-emerald-300' : 'text-red-300')}
+          ${cell(d.ownStop ? 'My stop' : 'Stop', px(d.curStop), d.riskFree ? 'text-emerald-300' : 'text-red-300')}
           ${cell('Last', px(d.last))}
-          ${cell('Shares', isFinite(d.qty) ? String(Math.round(d.qty)) : '—')}
+          ${cell('Shares', isFinite(d.qty) ? String(posShares(d, d.qty)) : '—')}
         </div>${posLadderHtml(d)}`;
     }
     // POS-FACTS (2026-12-19): one quiet line of the stock's radar facts on each live card —
@@ -19320,7 +19909,7 @@
 
       if (d.riskFree) {
         let lockLine;
-        if (d.lockedIn > 0 && d.acked) {
+        if (d.lockedIn > 0 && (d.acked || d.ownStop)) {
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free · locked ${fmtSigned(d.lockedIn)}</span>`;
         } else if (d.lockedIn > 0) {
           lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free · ${fmtSigned(d.lockedIn)} once you raise your stop</span>`;
@@ -19390,7 +19979,9 @@
       const err = state.posAckError[p.trade_id];
 
       let row2;
-      if (d.acked) {
+      if (d.ownStop && !d.pending) {
+        row2 = `<span class="text-xs text-sky-300 font-semibold">✓ Yours is ${fmtPerSh(d.curStop)}</span>`;
+      } else if (d.acked) {
         const ackEvent = posNewestEvent(p, 'stop_ack');
         const ackDate = ackEvent ? posFmtDate(ackEvent.trade_date) : '';
         row2 = `<span class="text-xs text-emerald-400 font-semibold">✓ Updated${ackDate ? ' ' + escapeHtml(ackDate) : ''}</span>`;
@@ -19416,18 +20007,23 @@
         </div>`;
     }
 
+    // Recorded sales keep fractions of a share; the rule's trims are shown whole.
+    function posShares(d, q) { return d.real ? +q.toFixed(2) : Math.round(q); }
+
     // ── Overlays (spec §2b — trim + caution + earnings (#335)) ───
     function posOverlaysHtml(p, d) {
       let html = '';
-      if (d.trimmed) {
+      if (d.real && d.trimmed) {
+        html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Sold ${+(d.initQty - d.qty).toFixed(2)} sh · last ${escapeHtml(posFmtDate(d.sold[d.sold.length - 1][0]))} · ${fmtSigned(d.banked)} — ${+d.qty.toFixed(2)} of ${+d.initQty.toFixed(2)} held</span>`;
+      } else if (d.trimmed) {
         const trimEvent = posNewestEvent(p, 'partial_exit');
         const trimQty = Math.round(d.initQty - d.qty);
         if (trimEvent && trimEvent.payload) {
           const atAtr = trimEvent.payload.at_atr;
           const trimDate = posFmtDate(trimEvent.trade_date);
-          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300" title="The app's trim rule, not a sale you recorded">✂ Rule trim ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         } else {
-          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Rule trim ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         }
       }
       if (p.caution_flag >= 1) {
@@ -19472,10 +20068,10 @@
       const rows = [];
       rows.push(_mKv('Entry', fmtPerSh(d.entry)));
 
-      const stopBasis = d.stopMoved
+      const appBasis = d.stopMoved
         ? 'trailed · ' + posBasisLabel((posNewestEvent(p, 'stop_moved') || {}).payload && posNewestEvent(p, 'stop_moved').payload.basis || p.stop_basis)
         : posBasisLabel(p.stop_basis);
-      rows.push(_mKv('Stop', fmtPerSh(d.curStop) + ' <span class="text-slate-500">(' + escapeHtml(stopBasis) + ')</span>'));
+      rows.push(_mKv('Stop', fmtPerSh(d.curStop) + ' <span class="text-slate-500">(' + (d.ownStop ? `yours; the app\'s is ${fmtPerSh(d.appStop)}, ` : '') + escapeHtml(appBasis) + ')</span>'));
 
       const exitKind = posExitRuleKind(p.meta && p.meta.config);
       if (exitKind) {
@@ -19490,11 +20086,11 @@
       if (d.hasLast) {
         const perShare = Math.max(d.last - d.curStop, 0);
         rows.push(_mKv('Open risk', fmtUsd(d.openRisk) + ' (' + fmtPerSh(perShare) + '/sh)'));
-        rows.push(`<div class="pos-formula">${d.last.toFixed(2)} − ${d.curStop.toFixed(2)} = ${fmtPerSh(perShare)}/sh × ${Math.round(d.qty)} = ${fmtUsd(d.openRisk)}</div>`);
+        rows.push(`<div class="pos-formula">${d.last.toFixed(2)} − ${d.curStop.toFixed(2)} = ${fmtPerSh(perShare)}/sh × ${posShares(d, d.qty)} = ${fmtUsd(d.openRisk)}</div>`);
 
         const uCls = d.unrealized >= 0 ? 'text-emerald-400' : 'text-red-400';
         rows.push(_mKv('Unrealized P&amp;L', `<span class="${uCls}">${fmtSigned(d.unrealized)}</span>`));
-        rows.push(`<div class="pos-formula">(${d.last.toFixed(2)} − ${d.entry.toFixed(2)}) × ${Math.round(d.qty)} = ${fmtSigned(d.unrealized)}</div>`);
+        rows.push(`<div class="pos-formula">(${d.last.toFixed(2)} − ${d.entry.toFixed(2)}) × ${posShares(d, d.qty)} = ${fmtSigned(d.unrealized)}</div>`);
 
         // RS-SINCE-ENTRY: the stock vs SPY since the entry date. SPY's bars load once (worker /bars).
         const spyE = _barsCache.SPY;
@@ -19516,24 +20112,23 @@
       if (d.riskFree) {
         const lockedLabel = d.lockedIn > 0 ? `<span class="text-emerald-400">${fmtSigned(d.lockedIn)}</span>` : '$0 (breakeven)';
         rows.push(_mKv('Locked-in', lockedLabel));
-        rows.push(`<div class="pos-formula">(${d.curStop.toFixed(2)} − ${d.entry.toFixed(2)}) × ${Math.round(d.qty)}</div>`);
+        rows.push(`<div class="pos-formula">(${d.curStop.toFixed(2)} − ${d.entry.toFixed(2)}) × ${posShares(d, d.qty)}</div>`);
       }
 
       if (p.state === 'closing') {
         const expected = parseFloat(p.expected_exit_price);
         if (isFinite(expected) && isFinite(d.entry) && isFinite(d.qty)) {
-          const rDollar = (expected - d.entry) * d.qty;
-          const rMultiple = (isFinite(d.plannedRisk) && d.plannedRisk !== 0) ? rDollar / d.plannedRisk : NaN;
+          const { usd: rDollar, r: rMultiple } = posClosedOutcome({ ...p, exit_price: null });
           const rCls = rDollar >= 0 ? 'text-emerald-400' : 'text-red-400';
           const rLabel = `${fmtSigned(rDollar)} (${isFinite(rMultiple) ? (rMultiple >= 0 ? '+' : '−') + Math.abs(rMultiple).toFixed(1) + 'R' : '—'})`;
           rows.push(_mKv('Realized (modeled)', `<span class="${rCls}">${rLabel}</span>`));
-          rows.push(`<div class="pos-formula">(${expected.toFixed(2)} − ${d.entry.toFixed(2)}) × ${Math.round(d.qty)} = ${fmtSigned(rDollar)}</div>`);
+          rows.push(`<div class="pos-formula">${d.banked ? fmtSigned(d.banked) + ' + ' : ''}(${expected.toFixed(2)} − ${d.entry.toFixed(2)}) × ${posShares(d, d.qty)} = ${fmtSigned(rDollar)}</div>`);
         }
       }
 
       const qtyLabel = d.trimmed
-        ? `${Math.round(d.qty)} of ${Math.round(d.initQty)} <span class="text-slate-500">(trimmed ${Math.round(d.initQty - d.qty)})</span>`
-        : `${isFinite(d.qty) ? Math.round(d.qty) : '—'} of ${isFinite(d.initQty) ? Math.round(d.initQty) : '—'}`;
+        ? `${posShares(d, d.qty)} of ${posShares(d, d.initQty)} <span class="text-slate-500">(${d.real ? 'sold' : 'rule trim'} ${posShares(d, d.initQty - d.qty)})</span>`
+        : `${isFinite(d.qty) ? posShares(d, d.qty) : '—'} of ${isFinite(d.initQty) ? posShares(d, d.initQty) : '—'}`;
       rows.push(_mKv('Qty', qtyLabel));
 
       const bar = posTodayBarHtml(p, d);
@@ -19587,7 +20182,12 @@
         case 'stop_ack':
           return `You updated your broker stop → ${isFinite(parseFloat(payload.value)) ? parseFloat(payload.value).toFixed(2) : '—'}`;
         case 'partial_exit':
-          return `Trimmed ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
+          return `Rule trim ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
+        case 'owner_stop':
+          return `You set your own broker stop → ${isFinite(parseFloat(payload.value)) ? parseFloat(payload.value).toFixed(2) : '—'}${isFinite(parseFloat(payload.app)) ? ` (app's ${parseFloat(payload.app).toFixed(2)})` : ''}`;
+        case 'owner_sales':
+          if (payload.trims === null && !payload.exit_date) return 'You cleared your sales record';
+          return Array.isArray(payload.trims) ? (payload.trims.length ? `You recorded ${payload.trims.length} sale${payload.trims.length === 1 ? '' : 's'}` : 'You recorded no early sales') : 'You recorded the sale date';
         case 'earnings_notified':
           return 'Earnings reminder sent';
         case 'closed':
@@ -19623,19 +20223,25 @@
       delete state.posAckError[tradeId];
       renderPositions();
       try {
-        const resp = await posApi('/positions/' + encodeURIComponent(tradeId) + '/ack-stop', { method: 'POST' });
+        const resp = await posApi('/positions/' + encodeURIComponent(tradeId) + '/ack-stop', { method: 'POST', body: { seen: posDerive(posById(tradeId) || {}).appStop } });
         const ackedValue = (resp && resp.stop_ack_value != null) ? resp.stop_ack_value : null;
         const row = (state.positionsData || []).find(x => x.trade_id === tradeId);
         if (row) {
           // Optimistic local update — a full re-fetch would also pick this up, but resolving
           // the chip/banner immediately avoids a visible flash back to "pending" on re-render.
           row.stop_ack_value = ackedValue != null ? ackedValue : row.current_stop;
+          if (resp && resp.broker) row.broker = resp.broker;
         }
       } catch (e) {
         if (e && e.unauth) {
           state.positionsData = null; // posApi already cleared the token; fall back to sign-in
         } else {
           state.posAckError[tradeId] = "Couldn't update — try again";
+          if (e && e.status === 409) {
+            // The nightly run moved the stop since this screen loaded: show the new one before you confirm it.
+            state.posAckError[tradeId] = `Not marked: ${e.reason || 'the stop moved'}`;
+            try { await posLoadPositions(); } catch (e2) { /* the message still shows */ }
+          }
         }
       } finally {
         delete state.posAckBusy[tradeId];
@@ -19820,7 +20426,7 @@
           const useTyped = isFinite(typed) && typed > 0;
           const px = useTyped ? typed : exp;
           const sold = (isFinite(px) && px > 0)
-            ? `<button onclick="posConfirmExit('${tid}'${useTyped ? '' : ', true'})" ${busy ? 'disabled' : ''} aria-label="${ticker} sold at ${escapeHtml(fmtPerSh(px))}" class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(px))}</button>`
+            ? `<button onclick="posConfirmExit('${tid}'${useTyped ? '' : ', true'})" ${busy ? 'disabled' : ''} aria-label="${ticker} sold at ${escapeHtml(fmtPerSh(px))}" class="pos-sold-btn shrink-0 text-[11px] font-bold text-sky-950 bg-sky-400 hover:bg-sky-300 disabled:opacity-60 rounded-md px-2 py-1">${busy ? 'Confirming…' : 'Sold at ' + escapeHtml(fmtPerSh(px)) + (state.posConfirmDate[p.trade_id] ? ' · ' + escapeHtml(posFmtDate(state.posConfirmDate[p.trade_id])) : '')}</button>`
             : '';
           const errRow = err ? `<div class="text-[11px] text-red-400">${escapeHtml(err)}</div>` : '';
           return `<div class="flex items-center justify-between gap-2 py-1"><span><b class="text-slate-100">${ticker}</b> ${short}</span>${sold}</div>${errRow}`;
@@ -19842,6 +20448,7 @@
     // discipline as manualRecompute's id-patch handlers). Exposed on window (not an inline
     // `state.posConfirmFill[...] = ...` attribute) because inline event-handler attributes run
     // in the global scope and can't see `state`, which is closed over inside this script's IIFE.
+    window.posSetConfirmDate = function (tradeId, value) { state.posConfirmDate[tradeId] = value; };
     window.posSetConfirmFill = function (tradeId, value) {
       state.posConfirmFill[tradeId] = value;
     };
@@ -19859,8 +20466,7 @@
       const expected = parseFloat(p.expected_exit_price);
 
       // Reason · modeled fill · R — same math as the retired posClosingHeroHtml.
-      const rDollar = (isFinite(expected) && isFinite(d.entry) && isFinite(d.qty)) ? (expected - d.entry) * d.qty : NaN;
-      const rMultiple = (isFinite(rDollar) && isFinite(d.plannedRisk) && d.plannedRisk !== 0) ? rDollar / d.plannedRisk : NaN;
+      const { usd: rDollar, r: rMultiple } = posClosedOutcome({ ...p, exit_price: null });
       const rCls = isFinite(rDollar) && rDollar < 0 ? 'text-red-400' : 'text-emerald-400';
       const rPart = isFinite(rDollar)
         ? `<span class="${rCls}">${fmtSigned(rDollar)} (${isFinite(rMultiple) ? (rMultiple >= 0 ? '+' : '−') + Math.abs(rMultiple).toFixed(1) + 'R' : '—'})</span>`
@@ -19896,7 +20502,7 @@
             <span><span class="font-bold text-sm tracking-wide">${ticker}</span> <span class="text-xs text-slate-500">· exit signalled${signalDate ? ' ' + signalDate : ''}</span></span>
             <span class="text-[10.5px] font-bold uppercase tracking-wide bg-red-500/15 text-red-400 rounded-full px-2 py-0.5">${reasonLabel}</span>
           </div>
-          <div class="text-xs text-slate-400 mt-1.5 tabular-nums">Expected fill ${isFinite(expected) ? fmtPerSh(expected) : '—'} · ${rPart}</div>
+          <div class="text-xs text-slate-400 mt-1.5 tabular-nums">Expected fill ${isFinite(expected) ? fmtPerSh(expected) : '—'} · ${rPart}${d.real && d.trimmed ? ` with ${d.sold.length} earlier sale${d.sold.length === 1 ? '' : 's'}` : ''}</div>
           <div class="flex items-center justify-between gap-2 mt-2">
             <span class="text-xs font-semibold text-slate-200">Your actual fill</span>
             <input id="${inputId}" type="number" step="0.01" value="${escapeHtml(String(fillVal))}"
@@ -19904,6 +20510,12 @@
                    class="tabular-nums text-sm text-slate-100 bg-sky-500/10 border border-sky-500 rounded-md px-2 py-1 w-24 text-right" />
           </div>
           <div class="text-[11px] text-slate-500 mt-1">Pre-filled with the modeled price — overwrite if your real fill differed.</div>
+          <label class="flex items-center justify-between gap-2 mt-2">
+            <span class="text-xs font-semibold text-slate-200">Sold on <span class="font-normal text-slate-500">(optional)</span></span>
+            <input type="date" min="${escapeHtml(p.entry_date || '')}" max="${posEtDate(new Date().toISOString())}" value="${escapeHtml(state.posConfirmDate[p.trade_id] || '')}"
+                   onchange="posSetConfirmDate('${tradeId}', this.value)" aria-label="${ticker} sold on"
+                   class="pos-sold-on tabular-nums text-sm text-slate-100 bg-slate-900 border border-slate-600 rounded-md px-2 py-1" />
+          </label>
           ${countdownHtml}
           ${errRow}
           <div class="flex gap-2 mt-2.5">
@@ -19940,6 +20552,7 @@
         }
         body = { exit_price: n };
       }
+      if (state.posConfirmDate[tradeId]) body.exit_date = state.posConfirmDate[tradeId];
 
       try {
         await posApi('/positions/' + encodeURIComponent(tradeId) + '/confirm-exit', { method: 'POST', body });
@@ -19947,6 +20560,7 @@
         // the open,managing,closing set and it vanishes from the strip (PR C surfaces it in the
         // grace list). Never hand-mutate state into a fake closed card.
         delete state.posConfirmFill[tradeId];
+        delete state.posConfirmDate[tradeId];
         delete state.posConfirmBusy[tradeId];
         const closedRow = (state.positionsData || []).find(x => x.trade_id === tradeId);
         posShowCloseUndo(tradeId, closedRow ? closedRow.ticker : '');
@@ -19968,9 +20582,11 @@
           // typed fill was not saved: say so, so it can be corrected another way.
           delete state.posConfirmBusy[tradeId];
           delete state.posConfirmFill[tradeId];
+          delete state.posConfirmDate[tradeId];
+          if (body.exit_price == null && body.exit_date) posUndoNote('Already confirmed; your sale date wasn\'t saved. Add it in ✎ My sales on the closed trade.', 8000);
           if (body.exit_price != null) {
             const row = (state.positionsData || []).find(x => x.trade_id === tradeId);
-            posUndoNote(`${row ? row.ticker : 'This trade'} was already confirmed; your fill ${fmtPerSh(body.exit_price)} wasn't saved`, 8000);
+            posUndoNote(`${row ? row.ticker : 'This trade'} was already confirmed; your fill ${fmtPerSh(body.exit_price)} ${body.exit_date ? ' and sale date weren\'t' : ' wasn\'t'} saved`, 8000);
           }
           state.closedData = null;
           posReloadClosedIfShown();
@@ -19978,7 +20594,7 @@
           renderPositions();
           return;
         } else {
-          state.posConfirmError[tradeId] = "Couldn't confirm — try again";
+          state.posConfirmError[tradeId] = e && e.status === 400 && e.reason ? `Couldn't confirm: ${e.reason}` : "Couldn't confirm — try again";
         }
         delete state.posConfirmBusy[tradeId];
         renderPositions();
@@ -19995,6 +20611,7 @@
       try {
         await posApi('/positions/' + encodeURIComponent(tradeId) + '/still-holding', { method: 'POST' });
         delete state.posConfirmFill[tradeId];
+        delete state.posConfirmDate[tradeId];
         delete state.posConfirmBusy[tradeId];
         await posLoadPositions();
       } catch (e) {
@@ -20020,13 +20637,8 @@
       const source = escapeHtml((p.meta && p.meta.source) || p.source || 'manual');
       // closed_at is ISO-UTC (e.g. "2026-08-18T21:00:00Z"); posFmtDate expects a bare
       // YYYY-MM-DD, so take its ET date (posEtDate), the trading day the close belongs to.
-      const closedDate = posFmtDate(posEtDate(p.closed_at));
-      const d = posDerive(p);
-
-      const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
-      const realized$ = isFinite(exitPx) ? (exitPx - d.entry) * d.qty : NaN;
-      const realizedR = (isFinite(realized$) && isFinite(d.plannedRisk) && d.plannedRisk !== 0)
-        ? realized$ / d.plannedRisk : NaN;
+      const closedDate = posFmtDate(posSoldOn(p) || posEtDate(p.closed_at));
+      const d = posDerive(p), { exitPx, usd: realized$, r: realizedR } = posClosedOutcome(p);
       const rCls = isFinite(realized$) && realized$ < 0 ? 'text-red-400' : 'text-emerald-400';
       // Omit any NaN part rather than render "NaN"/"undefined" — same discipline as
       // posStripItemHtml's rPart.
@@ -20035,6 +20647,7 @@
       if (isFinite(realized$)) {
         const rSuffix = isFinite(realizedR) ? ` (${realizedR >= 0 ? '+' : '−'}${Math.abs(realizedR).toFixed(1)}R)` : '';
         outcomeParts.push(`<span class="${rCls}">${fmtSigned(realized$)}${rSuffix}</span>`);
+        if (d.trimmed) outcomeParts.push(d.real ? `with ${d.sold.length} earlier sale${d.sold.length === 1 ? '' : 's'}` : `on the ${Math.round(d.qty)} of ${Math.round(d.initQty)} sh left by the app's trim rule`);
       }
       const outcomeHtml = outcomeParts.length
         ? `<div class="text-xs text-slate-400 mt-1.5 tabular-nums">${outcomeParts.join(' · ')}</div>`
@@ -20056,8 +20669,147 @@
           </div>
           ${outcomeHtml}
           ${reasonHtml}
+          ${posSalesHtml(p)}
+          ${posClosedChartHtml(p)}
         </div>`;
     }
+
+    // ── TRADE-STOPS (2026-12-23, #670): the stop you really set ───────────────────────────────────
+    // Recorded as of now. It becomes the card's stop (risk, locked in, Copy stops); the app's own stop keeps
+    // trailing beside it and still decides the exit signals. "✓ Updated" = same as the app's again.
+    // POS_STOP_FAR (0-1): a typed stop this far under the last close, or at/above it, asks for a second tap.
+    const POS_STOP_FAR = 0.3;
+    function posMyStopHtml(p, d) {
+      const id = String(p.trade_id || ''), js = escapeHtml(id).replace(/'/g, "\\'"), s = state.posMyStop[id];
+      if (!id || (p.state !== 'open' && p.state !== 'managing')) return '';
+      const b = 'tap touch-manipulation text-xs px-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-300';
+      const now = d.ownStop ? `set ${posFmtDate(p.broker.date)} · app's ${fmtPerSh(d.appStop)}` : d.acked ? "same as the app's" : '';
+      if (!s) return `<div class="mt-2 flex items-center gap-2 flex-wrap"><button type="button" class="pos-stop-open ${b}" onclick="posMyStopOpen('${js}')">✎ My stop</button><span class="pos-stop-now text-[11px] text-slate-500">${now}</span></div>`;
+      return `<div class="pos-stop-edit mt-2 p-2.5 rounded-lg border border-slate-600 bg-slate-900/50">
+          <label class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">Stop at your broker now</span>
+            <input type="number" inputmode="decimal" step="any" value="${escapeHtml(s.px)}" aria-label="My stop" oninput="posMyStopSet('${js}',this.value)" class="w-28 min-w-0 text-right text-base tabular-nums text-slate-100 bg-slate-900 border border-slate-600 rounded-md px-1.5 py-1.5"></label>
+          <div class="text-[11px] text-slate-500 mt-1">App's stop: ${fmtPerSh(d.appStop)}. Exit signals still use the app's.</div>
+          ${s.err ? `<div class="pos-stop-err text-[11px] text-red-400 mt-1.5">${escapeHtml(s.err)}</div>` : ''}
+          <div class="flex gap-2 mt-2.5"><button type="button" class="pos-stop-save tap touch-manipulation flex-1 text-xs font-bold text-sky-950 bg-sky-400 disabled:opacity-60 rounded-lg px-2.5 py-2" ${s.busy ? 'disabled' : ''} onclick="posMyStopSave('${js}')">${s.busy ? 'Saving…' : 'Save'}</button>
+          <button type="button" class="${b}" onclick="posMyStopClose('${js}')">Cancel</button></div>
+        </div>`;
+    }
+    window.posMyStopOpen = function (id) { const p = posById(id), d = p && posDerive(p); if (d) { state.posMyStop[id] = { px: isFinite(d.curStop) ? String(+d.curStop.toFixed(2)) : '' }; renderPositions(); } };
+    window.posMyStopClose = function (id) { delete state.posMyStop[id]; renderPositions(); };
+    window.posMyStopSet = function (id, v) { const s = state.posMyStop[id]; if (s) { s.px = v; s.odd = null; } };
+    window.posMyStopSave = async function (id) {
+      const s = state.posMyStop[id], p = posById(id);
+      if (!s || !p || s.busy) return;
+      const price = parseFloat(s.px), d = posDerive(p), ref = d.hasLast ? d.last : d.entry;
+      s.err = price > 0 ? '' : 'Enter a stop price';
+      // A likely typo needs a second tap; it is never refused, the last close can lag the live price.
+      if (!s.err && s.odd !== price && (price >= ref || price < ref * (1 - POS_STOP_FAR))) {
+        s.odd = price;
+        s.err = `${fmtPerSh(price)} is ${price >= ref ? 'at or above' : 'far under'} the ${d.hasLast ? 'last close' : 'entry'}, ${fmtPerSh(ref)}. Tap Save again to keep it.`;
+      }
+      if (s.err) { renderPositions(); return; }
+      s.busy = true;
+      renderPositions();
+      try {
+        // The server compares it with the app's stop as it is now; the same price = "same as the app's".
+        const res = await posApi('/positions/' + encodeURIComponent(id) + '/stop', { method: 'POST', body: { price, seen: d.appStop } });
+        (state.positionsData || []).forEach(x => {
+          if (String(x.trade_id) !== id) return;
+          x.broker = res.broker;
+          if (res.current_stop != null) x.current_stop = res.current_stop;
+          if (res.stop_ack_value != null) x.stop_ack_value = res.stop_ack_value;
+        });
+        delete state.posMyStop[id];
+      } catch (e) {
+        s.busy = false;
+        if (e && e.unauth) state.positionsData = null;
+        else s.err = `Not saved: ${(e && e.reason) || 'try again'}`;
+      }
+      renderPositions();
+    };
+
+    // ── TRADE-FILLS (2026-12-23, owner; #670): your real sales ────────────────────────────────────
+    // The app's trims are its rule firing, not sales. "My sales" records what you sold (day, price, shares)
+    // and, on a closed trade, the day you sold the rest. Saved as ledger events by the positions worker
+    // (POST /positions/:id/sales); the daily engine never reads them.
+    function posSalesHtml(p) {
+      const id = String(p.trade_id || ''), e = escapeHtml(id), s = state.posSales[id], js = e.replace(/'/g, "\\'");
+      if (!id || !(parseFloat(p.initial_qty) > 0)) return '';
+      const b = 'tap touch-manipulation text-xs px-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-300';
+      const has = p.sales && Array.isArray(p.sales.trims), sold = posSoldOn(p);
+      if (!s) return `<div class="mt-2 flex items-center gap-2 flex-wrap"><button type="button" class="pos-sales-open ${b}" onclick="posSalesOpen('${js}')">✎ My sales</button><span class="text-[11px] text-slate-500">${has ? (p.sales.trims.length ? `${p.sales.trims.length} recorded` : 'no early sales') : 'not recorded'}${sold ? ` · rest sold ${posFmtDate(sold)}` : ''}</span></div>`;
+      const inp = 'min-w-0 text-base tabular-nums text-slate-100 bg-slate-900 border border-slate-600 rounded-md px-1.5 py-1.5', lim = `min="${escapeHtml(p.entry_date || '')}" max="${posEtDate(new Date().toISOString())}"`;
+      const row = (r, i) => `<div class="pos-sale flex flex-wrap items-center gap-1.5 mt-2.5">
+            <input type="date" ${lim} value="${escapeHtml(r.date)}" aria-label="Sale ${i + 1} date" class="${inp} grow" oninput="posSalesSet('${js}',${i},'date',this.value)">
+            <button type="button" class="tap touch-manipulation px-2 text-slate-400" aria-label="Remove sale ${i + 1}" onclick="posSalesDrop('${js}',${i})">✕</button><span class="basis-full h-0"></span>
+            <input type="number" inputmode="decimal" step="any" placeholder="Price" value="${escapeHtml(r.price)}" aria-label="Sale ${i + 1} price" class="${inp} flex-1" oninput="posSalesSet('${js}',${i},'price',this.value)">
+            <input type="number" inputmode="decimal" step="any" placeholder="Shares" value="${escapeHtml(r.qty)}" aria-label="Sale ${i + 1} shares" class="${inp} flex-1" oninput="posSalesSet('${js}',${i},'qty',this.value)">
+            </div>`;
+      const rule = (p.story && p.story.trims || []).filter(t => !s.rows.some(r => r.date === t[0]));
+      return `<div class="pos-sales mt-2 p-2.5 rounded-lg border border-slate-600 bg-slate-900/50">
+          <div class="text-xs font-semibold text-slate-200">Sales before the final exit</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${+parseFloat(p.initial_qty).toFixed(2)} shares bought. These set your shares held, $ and R.</div>
+          ${s.rows.map(row).join('')}
+          ${s.rows.length ? '' : `<label class="flex items-center gap-2 mt-2 text-xs text-slate-300 tap"><input type="checkbox" class="pos-sales-none w-5 h-5" ${s.none ? 'checked' : ''} onchange="posSalesSet('${js}',-1,'none',this.checked)"> I sold nothing early</label>`}
+          <div class="flex flex-wrap gap-1.5 mt-2"><button type="button" class="pos-sales-add ${b}" onclick="posSalesAdd('${js}')">+ Add a sale</button>${rule.map(t => `<button type="button" class="pos-sales-rule ${b}" title="Start from the app's rule trim" onclick="posSalesAdd('${js}','${escapeHtml(String(t[0]))}',${+t[1]})">+ ${posFmtDate(t[0])} at ${(+t[1]).toFixed(2)} (rule)</button>`).join('')}</div>
+          ${p.state === 'closed' ? `<label class="flex items-center justify-between gap-2 mt-2.5"><span class="text-xs font-semibold text-slate-200">Sold the rest on <span class="font-normal text-slate-500">(optional)</span></span><input type="date" ${lim} value="${escapeHtml(s.exit)}" class="pos-sales-exit ${inp}" oninput="posSalesSet('${js}',-1,'exit',this.value)"></label>
+          <label class="flex items-center justify-between gap-2 mt-2"><span class="text-xs font-semibold text-slate-200">At${p.confirmation_status === 'auto' ? ' <span class="font-normal text-amber-400">(the app\'s price so far)</span>' : ''}</span><input type="number" inputmode="decimal" step="any" value="${escapeHtml(s.px)}" aria-label="Exit price" class="pos-sales-px w-28 text-right ${inp}" oninput="posSalesSet('${js}',-1,'px',this.value)"></label>` : ''}
+          ${s.err ? `<div class="pos-sales-err text-[11px] text-red-400 mt-1.5">${escapeHtml(s.err)}</div>` : ''}
+          <div class="flex gap-2 mt-2.5"><button type="button" class="pos-sales-save tap touch-manipulation flex-1 text-xs font-bold text-sky-950 bg-sky-400 disabled:opacity-60 rounded-lg px-2.5 py-2" ${s.busy ? 'disabled' : ''} onclick="posSalesSave('${js}')">${s.busy ? 'Saving…' : 'Save'}</button>
+          <button type="button" class="${b}" onclick="posSalesClose('${js}')">Cancel</button></div>
+        </div>`;
+    }
+    // pure: the ET day a closed trade was sold, when you recorded it; '' otherwise.
+    function posSoldOn(p) { return (p.state === 'closed' && p.sales && p.sales.exit_date) || ''; }
+    window.posSalesOpen = function (id) {
+      const p = posById(id), t = p && p.sales && p.sales.trims;
+      if (!p) return;
+      state.posSales[id] = { rows: (t || []).map(x => ({ date: x[0], price: String(x[1]), qty: String(x[2]) })), none: !!t && !t.length, exit: posSoldOn(p), px: p.exit_price != null ? String(p.exit_price) : '', rev: (p.sales && p.sales.rev) || 0 };
+      renderPositions();
+    };
+    window.posSalesClose = function (id) { delete state.posSales[id]; renderPositions(); };
+    // No re-render while typing: it would take the keyboard away.
+    window.posSalesSet = function (id, i, k, v) { const s = state.posSales[id]; if (s) (i < 0 ? s : s.rows[i])[k] = v; };
+    window.posSalesAdd = function (id, date, price) { state.posSales[id].rows.push({ date: date || '', price: price ? String(price) : '', qty: '' }); renderPositions(); };
+    window.posSalesDrop = function (id, i) { state.posSales[id].rows.splice(i, 1); renderPositions(); };
+    window.posSalesSave = async function (id) {
+      const s = state.posSales[id], p = posById(id);
+      if (!s || !p || s.busy) return;
+      const trims = s.rows.map(r => ({ date: r.date, price: parseFloat(r.price), qty: parseFloat(r.qty) }));
+      s.err = trims.some(t => !t.date || !(t.price > 0) || !(t.qty > 0)) ? 'Each sale needs a date, a price and shares' : '';
+      const px = parseFloat(s.px), fix = p.state === 'closed' && px > 0 && px !== parseFloat(p.exit_price);
+      if (!s.err && p.state === 'closed' && s.px !== '' && !(px > 0)) s.err = 'The exit price must be above 0';
+      if (s.err) { renderPositions(); return; }
+      // No rows and no tick = not recorded: the app's trim rule keeps setting the shares.
+      const body = { trims: trims.length || s.none ? trims : null, rev: s.rev };
+      if (p.state === 'closed') body.exit_date = s.exit || null;
+      s.busy = true;
+      renderPositions();
+      try {
+        const res = await posApi('/positions/' + encodeURIComponent(id) + '/sales', { method: 'POST', body });
+        const patch = o => [state.positionsData, state.closedData].forEach(l => (l || []).forEach(x => { if (String(x.trade_id) === id) Object.assign(x, o); }));
+        patch({ sales: res.sales });
+        s.rev = res.sales.rev;
+        if (fix) {
+          await posApi('/positions/' + encodeURIComponent(id) + '/correct-exit', { method: 'POST', body: { exit_price: px } });
+          patch({ exit_price: px, confirmation_status: 'confirmed' });
+        }
+        delete state.posSales[id];
+      } catch (e) {
+        s.busy = false;
+        if (e && e.unauth) state.positionsData = null;
+        else if (e && e.status === 409) {
+          // The trade changed since this was opened: take in where it is now, keep what was typed.
+          state.closedData = null;
+          posReloadClosedIfShown();
+          try { await posLoadPositions(); } catch (e2) { /* the message below still shows */ }
+          const now = posById(id), t = now && now.sales && now.sales.trims;
+          s.rev = (now && now.sales && now.sales.rev) || 0;
+          s.err = `Not saved: this trade changed since you opened it (${t ? `${t.length} sale${t.length === 1 ? '' : 's'} on file` : 'no sales on file'}). Save again to replace that.`;
+        } else s.err = `Not all saved: ${(e && e.reason) || 'try again'}`;
+      }
+      renderPositions();
+    };
 
     // RESTED-LEG: one line on a position taken from a rested-leg setup (meta.setup from the ticket).
     function posRestedLineHtml(p) {
@@ -20090,6 +20842,8 @@
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
+          ${posMyStopHtml(p, d)}
+          ${posSalesHtml(p)}
           ${posChartAffordance(p)}
           ${posDetailsHtml(p, d)}
         </div>`;
@@ -20110,6 +20864,7 @@
       const chartId = cardChartRegister(ticker, cardChartId('pos', tradeId), posChartLevels(p), posStory(p));
       return `
         <div class="mt-2.5 pt-2 border-t border-slate-700/50">
+          <div class="mb-1.5">${posReplayBtnHtml(p)}</div>
           ${chartToggleFooterHtml(
             'pos-chart-wrap-' + escapeHtml(tradeId), 'pos-chart-panel-' + escapeHtml(tradeId),
             `__togglePosChart('${tradeIdJs}','${tickerJs}')`, isOpen,
@@ -20119,6 +20874,52 @@
         </div>`;
     }
 
+    // TRADE-REPLAY: one tap from a card to its replay, whether or not its chart is open.
+    const _posReplaySay = {};     // trade_id → what its button says now (it outlives a redraw of the tab)
+    function posReplayBtnHtml(p) {
+      const id = escapeHtml(String(p.trade_id || '')), said = _posReplaySay[p.trade_id];
+      return posStory(p) ? `<button type="button" class="pos-replay tap touch-manipulation text-xs px-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-300" data-trade="${id}" title="Hide what came after your buy, then step forward" onclick="event.stopPropagation();__posReplay(this)"${said === 'Loading…' ? ' disabled' : ''}>${said || '↺ Replay trade'}</button>` : '';
+    }
+    function posById(id) { return [...(state.positionsData || []), ...(state.closedData || [])].find(p => String(p.trade_id) === id); }
+    window.__posReplay = async function (btn) {
+      const id = btn.dataset.trade, p = posById(id), go = '↺ Replay trade';
+      if (!p || _posReplaySay[id] === 'Loading…') return;
+      // Positions may have redrawn while the bars loaded: speak through the button there now.
+      const say = t => {
+        if (t === go) delete _posReplaySay[id]; else _posReplaySay[id] = t;
+        const b = document.querySelector(`.pos-replay[data-trade="${CSS.escape(id)}"]`);
+        if (b) { b.textContent = t; b.disabled = t === 'Loading…'; }
+      };
+      say('Loading…');
+      const [e] = await Promise.all([loadBars(p.ticker), loadBars('SPY')]);
+      const over = document.getElementById('chart-full') || document.getElementById('chart-flip') || hubIsUp() || !document.getElementById('qs-overlay').classList.contains('hidden');
+      if (state.tab !== 'positions' || over) { say(go); return; }
+      if (!e || e.status !== 'ok') { say('Chart didn\'t load, tap to retry'); return; }
+      const story = pcStoryOnBars(e.bars, posStory(p)), chartId = cardChartRegister(p.ticker, cardChartId('pos', id), posChartLevels(p), story);
+      if (!document.getElementById(chartId)) rerenderCardChart(chartId);   // open on a failed load: the prices are here now
+      const no = pcStoryFits(e.bars, story) ? pcTradeNo(e.bars.d, story) : 'Buy price isn\'t near that day\'s prices (a split?)';
+      say(no || go);
+      if (no) return;
+      if (!document.getElementById(chartId)) { _priceCharts[chartId] = e.bars; _priceChartOpts[chartId] = { symbol: p.ticker, levels: posChartLevels(p), story }; }
+      __pcFull(chartId);
+      __pcReplay();
+    };
+    // A closed trade's chart: shut until asked for (a list of them would load a chart each).
+    function posClosedChartHtml(p) {
+      const id = String(p.trade_id || ''), story = posStory(p);
+      if (!id || !story) return '';
+      const isOpen = state.posClosedChartOpen.has(id), chartId = cardChartRegister(p.ticker, cardChartId('pos', id), posChartLevels(p), story), e = escapeHtml(id);
+      return `<div class="mt-2 pt-2 border-t border-slate-700/50"><div class="mb-1.5">${posReplayBtnHtml(p)}</div>
+          ${chartToggleFooterHtml('pos-chart-wrap-' + e, 'pos-chart-panel-' + e, `__togglePosClosedChart('${e.replace(/'/g, "\\'")}')`, isOpen, isOpen ? cardChartHtml(p.ticker, chartId) : '')}
+        </div>`;
+    }
+    window.__togglePosClosedChart = function (id) {
+      const panel = document.getElementById('pos-chart-panel-' + id), p = posById(id), open = !state.posClosedChartOpen.has(id);
+      if (!panel || !p) return;
+      state.posClosedChartOpen[open ? 'add' : 'delete'](id);
+      panel.innerHTML = open ? cardChartHtml(p.ticker, cardChartId('pos', id)) : '';
+      updateChartToggleFooterState('pos-chart-wrap-' + id, open);
+    };
     window.__togglePosChart = function (tradeId, ticker) {
       const panel = document.getElementById('pos-chart-panel-' + tradeId);
       if (!panel) return;
@@ -20136,7 +20937,7 @@
     // POS-HUB: cumulative R after each closed trade, oldest close first (trades with no R
     // skipped). Returns [{ticker, date, r, cum}].
     function posEquityCurve(closed) {
-      const xs = (closed || []).map(p => ({ p, o: posClosedOutcome(p), t: String(p.closed_at || '') }))
+      const xs = (closed || []).map(p => ({ p, o: posClosedOutcome(p), t: String((p.sales && p.sales.exit_date) || p.closed_at || '') }))
         .filter(x => isFinite(x.o.r) && x.t)
         .sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
       let cum = 0;
@@ -20178,7 +20979,7 @@
       return `
         <div class="pos-summary grid grid-cols-4 gap-1.5 mb-2">
           ${tile('Open', String(m.n), '', m.riskFree ? `${m.riskFree} risk-free` : '')}
-          ${tile('P&amp;L', pnl, pnlCls, partial)}
+          ${tile('Open P&amp;L', pnl, pnlCls, [partial, m.banked ? `${fmtSigned(m.banked)} banked` : ''].filter(Boolean).join(' · '))}
           ${tile('Open risk', priced ? fmtUsd(m.openRisk) : '—', '', priced && m.openR > 0 ? `${m.openR.toFixed(1)}R to stops` : '')}
           ${tile('Locked in', m.riskFree ? fmtUsd(m.lockedIn) : '—', m.riskFree ? 'text-emerald-400' : 'text-slate-400', '')}
         </div>`;
@@ -20392,7 +21193,7 @@
       const byId = new Map();
       for (const p of [...(closedRows || []), ...(liveRows || [])]) byId.set(p.trade_id != null ? p.trade_id : p, p);
       const all = [...byId.values()];
-      const closedWk = all.filter(p => p.state === 'closed' && inWk(p.closed_at));
+      const closedWk = all.filter(p => p.state === 'closed' && inWk((p.sales && p.sales.exit_date) || p.closed_at));
       const st = posRecordStats(closedWk);
       const live = all.filter(p => p.state !== 'closed');
       const sum = posSummaryModel(live);
@@ -23537,6 +24338,42 @@
           if (document.getElementById(id) && !_pcRuler[pcToolKey(id)]) __pcRulerToggle(id);
         },
       },
+      // The real full-screen Replay on public prices: a practice trade, or What if on a made-up sample trade.
+      'replay': {
+        label: 'Try Replay here',
+        async mount(el) {
+          el.innerHTML = '<p class="text-xs text-slate-500 py-3">Loading prices…</p>';
+          const e = await loadBars(WN_DEMO_SYMBOL);
+          if (!el.isConnected) return;
+          if (e.status !== 'ok') { el.innerHTML = '<p class="text-xs text-slate-500 py-3">Couldn’t load prices. Close this and tap Try Replay here again.</p>'; return 'failed'; }
+          const row = (kind, title, steps) => `<div class="rounded-lg border border-slate-700 bg-slate-900/60 p-2.5 mb-2"><ol class="list-decimal pl-4 space-y-1 text-xs text-slate-300">${steps.map(s => `<li>${s}</li>`).join('')}</ol>
+              <button type="button" class="wn-replay-${kind} tap touch-manipulation mt-2 w-full rounded-lg bg-sky-600 text-white text-sm font-semibold px-3 py-2" onclick="wnReplayDemo('${kind}')">${title}</button></div>`;
+          el.innerHTML = row('practice', `Practice on ${WN_DEMO_SYMBOL}`, ['Tap <b>Buy at close</b>: you own it, with a starting stop you can change.', 'Tap <b>Next day</b>: see the trade in R after each close.', 'Drag <b>Stop</b> to raise it, or tap <b>Sell at close</b>.'])
+            + row('what', 'What if, on a sample trade', ['A made-up SPY trade with one early sale and an exit.', 'Tap a stop, or <b>Skip sale</b>.', 'Tap <b>Next day</b>: your version and the sample side by side, in R.']);
+        },
+      },
+    };
+
+    // pure: a made-up trade on these bars: 10 bought, 5 sold 8 sessions later, the rest 7 after that. The newest
+    // stretch at least 25 sessions back whose stop was never touched and whose early sale was a gain.
+    function wnSampleTrade(b) {
+      const stop = k => Math.min(...b.l.slice(k - 4, k + 1)) * 0.995, top = b.d.length - 26;
+      let i = top;
+      while (i > 50 && !(b.c[i + 8] > b.c[i] && Math.min(...b.l.slice(i + 1, i + 16)) > stop(i))) i--;
+      if (i <= 50) i = top;
+      const e = b.c[i], s = stop(i);
+      return { sample: true, entry: e, d0: b.d[i], r: e - s, stops: [[b.d[i], s]], trims: [[b.d[i + 8], b.c[i + 8], null, 5]], real: true, mine: null, qty: 10,
+        exit: { d: b.d[i + 15], p: b.c[i + 15], c: b.d[i + 15], auto: false, sig: b.d[i + 15], how: 'day' } };
+    }
+    window.wnReplayDemo = function (kind) {
+      const e = _barsCache[WN_DEMO_SYMBOL], id = 'wn-demo-replay';
+      if (!e || e.status !== 'ok') return;
+      _pcWeek.on = false;   // the steps below are days
+      _priceCharts[id] = e.bars;
+      _priceChartOpts[id] = { symbol: WN_DEMO_SYMBOL, story: kind === 'what' ? wnSampleTrade(e.bars) : null };
+      __pcFull(id);
+      __pcReplay();
+      if (kind === 'what') { __pcReplayStep(5); __pcReplayStep(5); __pcWhat(); }
     };
 
     // pure: the entry's main link: { go, label } or null. `go` (an exact screen) beats `tab`.
@@ -24609,7 +25446,21 @@
     // Show first-run carousel once; fvt_intro_seen_v1 persists across reloads.
     if (!getIntroSeen()) showIntroOverlay();
 
+    // A new version waits while something would be lost: a full-screen chart or replay, the flipper, a measurement
+    // or ruler, an open form (its draft lives in `state`, focused or not), or a field being typed in.
+    function swBusy() {
+      const a = document.activeElement;
+      const any = o => Object.keys(o || {}).length > 0;
+      if (state.manualEntry.open || any(state.posSales) || any(state.posMyStop) || any(state.posConfirmFill) || any(state.posConfirmDate) || any(state.posConfirmBusy)) return true;
+      if (Object.values(state.ws5Card).some(c => c && c.mode === 'confirm') || state.quickWatchOpenPanels.size || any(_pcRuler) || any(_pcPin)) return true;
+      return !!document.querySelector('#chart-full, #chart-flip') || !!(a && a.matches('input:not([type=checkbox]), textarea, select'));
+    }
+    function swReloadWhenFree() { if (swBusy()) setTimeout(swReloadWhenFree, 1500); else location.reload(); }
     if ('serviceWorker' in navigator) {
+      // An installed app is resumed, not reopened, so it would never look for a new version by itself.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+      });
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/finviz-groups-tracker/sw.js')
           .catch(() => {}); // silently ignore in non-Pages environments
@@ -24618,7 +25469,7 @@
       // The SW broadcasts SW_RELOAD after claiming all clients; we reload so the
       // new shell HTML is rendered without requiring a manual refresh.
       navigator.serviceWorker.addEventListener('message', e => {
-        if (e.data?.type === 'SW_RELOAD') location.reload();
+        if (e.data?.type === 'SW_RELOAD') swReloadWhenFree();
         if (/^OPEN_/.test(e.data?.type || '')) { closeWnStory(); closeChartLayers(); }   // a tapped push must not open under it
         if (e.data?.type === 'OPEN_POSITIONS') switchTab('positions');
         // A push's own target (SCAN-ALERTS: '#themes/leaders'); only hashes this app parses.

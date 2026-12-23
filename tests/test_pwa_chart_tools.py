@@ -5,6 +5,7 @@ whatever tool is open; ruler lines move only by their handles in the price gutte
 Node: pcMeasure, pcRulerCalc, pcRulerScale, pcRulerStops, pcRulerHandles (pure).
 Playwright: real touch events on Lookup's chart at phone size. The ruler → trade ticket hand-off is
 in test_pwa_trade_ticket.py."""
+import datetime as dt
 import json
 import shutil
 import subprocess
@@ -13,14 +14,14 @@ import pytest
 from playwright.sync_api import sync_playwright  # noqa: F401  (CI finds browser tests by this line)
 
 from tests.test_pwa_card_chart import HTML
-from tests.test_pwa_lookup_setup import _lookup_any, _run, _search
+from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search, _set_clock
 
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['weekMonday', 'rsLowerLow', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -129,6 +130,33 @@ def test_watch_mark_sits_on_the_day_added_or_the_session_before():
     assert [at("2026-12-18"), at("2026-12-20"), at("2026-12-22"), at("2026-12-01"), at("")] == [1, 1, 2, -1, -1]
     assert at("2026-12-16", ["2026-12-11", "2026-12-18"], wk=True) == 1
     assert at("2026-12-19", ["2026-12-11", "2026-12-18", "2026-12-22"], wk=True) == 1      # a Saturday add stays in its week
+
+
+def test_earnings_mark_the_session_that_traded_on_the_report():
+    daily = {"d": ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21"], "c": [100, 110, 121, 133.1]}
+    say = lambda day, s, now=("2026-12-21", 1000): _js("((b, e, n) => { const x = pcEarnings(b, e, { date: n[0], mins: n[1] }); return x && [x.react, pcEarnText(x, true)]; })", daily, {"day": day, "session": s}, now)
+    assert say("2026-12-17", "a") == ["2026-12-18", "E 12/17 after the close: +10.0% next session, +10.0% since"]
+    assert say("2026-12-17", "b") == ["2026-12-17", "E 12/17 before the open: +10.0% that session, +21.0% since"]
+    assert say("2026-12-19", None) == ["2026-12-21", "E 12/19: +10.0% that session so far"]
+    assert say("2026-12-21", "a") == [None, "E 12/21 after the close: no session since"]
+    assert say("2026-12-21", "a", ("2026-12-21", 900)) == [None, "E next: 12/21 after the close"]          # due tonight
+    assert say("2026-12-22", "b", ("2026-12-22", 500)) == [None, "E next: 12/22 before the open"]
+    assert say("2026-12-22", "b", ("2026-12-22", 600)) == [None, "E 12/22 before the open: no session since"]
+    assert say("2026-12-20", "a", ("2026-12-21", 500))[0] == "2026-12-21"
+    assert say("2027-01-07", "b") == [None, "E next: 1/7 before the open"]
+    assert say("2026-11-01", "a") is None                                                 # older than the bars
+    e = {"react": "2026-12-17"}
+    assert _js("pcEarnAt", {"d": daily["d"]}, e) == 1
+    assert _js("pcEarnAt", {"d": ["2026-12-11", "2026-12-18"], "wk": True}, e) == 1
+    assert _js("pcEarnAt", {"d": ["2026-12-17 09:25", "2026-12-17 09:30"], "npre": 1}, e) == 1
+    assert _js("pcEarnAt", {"d": ["2026-12-21"]}, e) == -1
+
+
+def test_a_december_report_read_in_january_is_last_years():
+    f = "((v, y, mo, d) => { const x = parseEarningsInfo(v, new Date(y, mo, d)); return [x.date.getFullYear(), x.daysUntil]; })"
+    assert _js(f, "Dec 17/a", 2027, 0, 5) == [2026, -19]
+    assert _js(f, "Jan 07/b", 2026, 11, 22) == [2027, 16]
+    assert _js(f, "Nov 03/a", 2026, 11, 22) == [2026, -49]
 
 
 def test_swing_counts_the_sessions_left_of_the_view():
@@ -342,3 +370,112 @@ def test_a_measurement_survives_redraws_and_a_leaving_mouse():
 def test_a_midweek_day_lands_in_its_week():
     m = {"wk": True, "n": 2, "d": ["2026-12-11", "2026-12-17"]}
     assert [_js("pcStoryAt", m, d) for d in ("2026-12-04", "2026-12-07", "2026-12-14", "2026-12-18", "2026-12-21")] == [-1, 0, 1, 1, None]
+
+
+def test_the_earnings_mark_shows_without_opening_picks_and_switches_off():
+    d = _bars()["d"][-6]                                   # a report before the open, 5 sessions before the last bar
+    day = dt.date.fromisoformat(d)
+
+    def check(page, _):
+        loc = lambda sel: page.locator("#pc-setup " + sel)
+        _set_clock(page, dt.datetime.combine(day + dt.timedelta(days=9), dt.time(18)))
+        page.route("**/picks_latest.csv", lambda r: r.fulfill(
+            body=f"date,list_category,ticker,Ticker,Earnings\n2026-07-01,leaders,AVGO,AVGO,{day:%b %d}/b\n", content_type="text/plain"))
+        page.reload(wait_until="domcontentloaded")
+        page.locator("[data-tab='lookup']").click()
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_selector("#pc-setup .pc-earn-mark", state="attached")
+        assert f"E {day.month}/{day.day} before the open: +0.3% that session, +1.4% since" in loc(".pc-earn-leg, .pc-key").all_inner_texts()
+        for _i in range(5):
+            loc(".pc-nudge").nth(0).dispatch_event("click")
+        assert "E first session after earnings" in loc(".pc-read").inner_text()
+        page.evaluate("__chartOverlay('pc-setup','open')")            # the switch is short, so it can't push the page wide
+        assert "E Earnings" in loc(".pc-legend").inner_text()
+        page.evaluate("__chartOverlay('pc-setup','earn')")
+        assert loc(".pc-earn-mark").count() == 0 and "earnings" not in loc(".pc-read").inner_text()
+    _run(check, _lookup_any)
+
+
+def test_a_benchmark_lower_low_with_a_higher_low_in_the_stock():
+    spy = [100, 99, 96, 98, 99, 97, 95, 97, 98, 99]
+    stock = [50, 48, 47, 46, 50, 49, 48, 49, 52, 53]
+    find = lambda c, b, done=10, frm=0: _js("rsLowerLow", c, [x / y for x, y in zip(c, b)], done, frm)
+    w = find(stock, spy)
+    assert (w["a"], w["b"], w["sa"], w["sb"]) == (2, 6, 3, 6)             # the stock bottomed a day after SPY
+    assert (w["bench"], w["stock"]) == (-1.0, 4.3)
+    assert find(stock, spy, 8) is None                                    # the 2nd session after the low hasn't finished
+    assert find(stock, spy, 10, 3) is None                                # the first low is left of the view
+    assert find([50, 48, 47, 46, 50, 47, 45, 49, 52, 53], spy) is None    # the stock made a lower low too
+    assert find(stock, [100, 99, 95, 98, 99, 97, 96, 97, 98, 99]) is None # SPY's low was higher
+
+    # the stock's second low can come days before SPY's (MU, December 2026)
+    spy2 = [100, 99, 96, 98, 99, 98, 97, 96.5, 95, 97, 98]
+    s2 = [50, 48, 45, 47, 49, 47, 50, 51, 52, 53, 54]
+    w = find(s2, spy2, 11)
+    assert (w["sa"], w["sb"], w["stock"]) == (2, 5, 4.4)
+    assert find([50, 48, 45, 47, 49, 44, 50, 51, 52, 53, 54], spy2, 11) is None   # that low undercut the first (WDC)
+    assert find([*s2[:8], 48, 47.5, 46], spy2, 11) is None                        # still falling: no low yet (CRWD)
+    assert find([*s2[:10], 44], spy2, 11) is None                                 # undercut since (AAPL)
+    assert find([50, 48, 45, 46, 47, 48, 49, 50, 51, 52, 53], spy2, 11) is None   # a straight run up has no second low (LLY)
+
+
+def test_tall_rs_draws_the_benchmark_and_is_remembered():
+    def check(page, _):
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_selector("#pc-setup .pc-rs", state="attached")
+        loc = lambda sel: page.locator("#pc-setup " + sel)
+        px = lambda: int(loc(".pc-rs-cur").get_attribute("data-px"))
+        assert px() == 52 and loc(".pc-rs-bn").count() == 0
+        loc(".pc-ov-rsTall").dispatch_event("click")
+        assert px() == 120 and loc(".pc-rs-bn").count() == 1 and "— SPY" in loc(".pc-legend").inner_text()
+        page.reload(wait_until="domcontentloaded")
+        page.locator("[data-tab='lookup']").click()
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_selector("#pc-setup .pc-rs-bn", state="attached")
+        loc(".pc-ov-rsTall").dispatch_event("click")
+        assert px() == 52 and loc(".pc-rs-bn").count() == 0
+    _run(check, _lookup_any)
+
+
+def test_since_you_last_looked():
+    d, c = ["2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"], [100, 110, 99, 121]
+    at = lambda seen, was=None: _js("pcSince", d, c, {"d": seen, "w": was, "t": "2026-12-17"}, "2026-12-18")
+    x = at("2026-12-16")
+    assert (x["day"], x["k"], x["n"]) == ("2026-12-16", 2, 2) and x["pct"] == pytest.approx(10)
+    assert at("2026-12-18", "2026-12-16") == x                       # looked again today: the shade stays
+    assert at("2026-12-17") is None                                  # one session: that is just the day's %
+    assert at("2026-12-18") is None and _js("pcSince", d, c, None, "x") is None and at("2026-12-01") is None
+
+
+def test_looks_on_one_day_are_one_visit():
+    look = lambda e, last, today: _js("pcSeenNext", e, last, today)
+    e = look({"d": "2026-12-10", "w": None, "t": "2026-12-10"}, "2026-12-18", "2026-12-21")          # before the open
+    assert e == {"d": "2026-12-18", "w": "2026-12-10", "t": "2026-12-21"}
+    e = look(e, "2026-12-21", "2026-12-21")                                                         # the new bar is in
+    assert e["w"] == "2026-12-10"
+    assert look(e, "2026-12-22", "2026-12-22")["w"] == "2026-12-21"
+    # A weekend look at the same last bar doesn't use up Friday's shade.
+    assert look({"d": "2026-12-18", "w": "2026-12-10", "t": "2026-12-18"}, "2026-12-18", "2026-12-19")["w"] == "2026-12-10"
+
+
+def test_last_looked_shade_shows_after_a_few_sessions_and_is_remembered():
+    d = _bars()["d"]
+
+    def check(page, _):
+        loc = lambda sel: page.locator("#pc-setup " + sel)
+        seen = "JSON.parse(localStorage.getItem('fvt_chart_seen_v1') || '{}').AVGO"
+        _search(page, "AVGO", "vs 50MA")
+        page.evaluate("window.scrollTo(0, 0)")
+        page.evaluate("document.getElementById('pc-setup').scrollIntoView()")      # scrolling to it is a look
+        page.wait_for_function(f"{seen}")
+        got = page.evaluate(seen)
+        assert (got["d"], got["w"]) == (d[-1], None) and loc(".pc-since").count() == 0      # first look
+        page.evaluate(f"localStorage.setItem('fvt_chart_seen_v1', JSON.stringify({{ AVGO: {{ d: '{d[-6]}', w: null, t: '2026-01-01' }} }}))")
+        page.evaluate("__priceChartRange('pc-setup','3M')")
+        assert loc(".pc-since").count() == 1 and "% since that close" in loc(".pc-since-leg").inner_text()
+        page.wait_for_function(f"{seen}.d === '{d[-1]}'")
+        page.evaluate("__priceChartRange('pc-setup','1M')")
+        assert loc(".pc-since").count() == 1                          # the look just now doesn't clear it
+        page.evaluate("__chartOverlay('pc-setup','since')")
+        assert loc(".pc-since").count() == 0
+    _run(check, _lookup_any)
