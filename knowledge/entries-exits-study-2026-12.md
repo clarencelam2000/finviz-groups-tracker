@@ -101,6 +101,31 @@ U&Rs open at or under their stop next day; bought at the close they lost about 2
 **Big winners:** SMCI 2024-01-05, 8 closes under, stop 0.30 ATR: +125R, a 38 ATR move. AXTI 2025-11-26: +93R, 91 ATR.
 The typical trade is a full stop: 21% win, median −1.02R.
 
+## 21EMA pullbacks: which plain reading is it? (U&R-21-BENT, 2026-12-23)
+
+"The 9EMA is falling" depended on counting 5 sessions back. The plainer version: **had the stock already closed under its
+9EMA before the day it undercut the 21EMA, or did it drop there in one day?** (A close under the 9EMA is exactly what makes
+the 9EMA fall, so this is also "the 9EMA fell yesterday".) Same trades as above, R a trade:
+
+| 21EMA U&R | 2022–26 | 2018–21 | App's exits, 2022–26 / 2018–21 |
+|---|---|---|---|
+| after 1+ closes under the 9EMA | **+0.71** (1,369) | **+0.38** (966) | +0.68 / +0.42 |
+| straight down from above the 9EMA | −0.21 (798) | +0.04 (613) | −0.20 / −0.12 |
+
+- Ahead in **9 of 9 years**, on the Top 10, 20, 30 and 50 in both windows, with the market up or not, with 5–6 checks or
+  fewer, at stops of 0.1 ATR and wider, and with the best 1, 3 or 5 trades taken off both sides. It also holds inside each half of the
+  10-session slope that flipped the first reading.
+- **It does not clear noise.** 12 cuts of four readings were tried; 9 have 200+ trades on both sides. Shuffling the readings among each year's trades and
+  keeping the best of those 9 matches it in 32% of runs with the 50-day exit and 10% with the app's exits (bar: 5%); with all 12, about 54% and 29% (PR #689 review).
+  The gap in 2018–21 alone runs −0.19 to +0.89R with the 50-day exit, +0.15 to +1.03R with the app's.
+- More closes under is not steadily better: 1 / 2 / 3 / 4–5 / 6+ closes made +0.35 / −0.03 / +1.41 / +2.50 / +0.57R
+  (before +0.51 / +0.44 / −0.09 / +0.58 / −0.59R).
+- **Depth** (2+ ATR off the 20-day high): +0.59R vs +0.23R, before +0.95R vs −0.26R, 7 of 9 years. **9EMA within 0.25 ATR of the 21EMA**:
+  −0.54R vs +0.56R, before −0.08R vs +0.33R, 2 of 9 years better. Same direction in both windows, but two of the 12 cuts tried; noise was not run on each alone.
+- The **prior-low** U&R doesn't care: +0.10R vs +0.30R, before +0.16R vs +0.11R.
+
+Tables: `knowledge/entries_exits/uar21_pullback.md`.
+
 ## Definitions
 
 In the docstring of `scripts/analyze_entries_exits.py`. "Recent list" = in the Top 30 on any of the last 25 closes, $15M+ a day,
@@ -124,7 +149,9 @@ Working agreement rule 15. Nothing here changes a trading screen in this PR.
 |---|---|---|---|---|
 | Buying the first close back above the 9EMA after 1–10 closes under it | +0.13R vs −0.01R any close (7,074); before +0.55R vs +0.41R | Passed: both windows, noise (in ATR), top 3, four list sizes, 9EMA and 21EMA. Failed: days-under curve isn't steady, R edge band touches zero, −0.09R since 2022 without the 5 best stocks | Lab only: 85% fit the U&R rule. Names that slipped off the list: SPRINT RECLAIM-WATCH | 2026-12-23, chat |
 | 11 or more closes under the 9EMA | −0.33R vs +0.13R for 1–10 (755); before +0.07R vs +0.55R | Passed: both windows, four list sizes. Noise not run on its own: SPRINT RECLAIM-WATCH | Lab only | 2026-12-23, chat |
-| U&R of the 21EMA while the 9EMA is falling | +1.07R vs +0.04R rising (710); before +0.46R vs +0.14R | Passed: both windows, noise since 2022 and all years, top 3, 8 of 9 years, four list sizes. Failed: slope over 10 sessions flips it, noise in 2018–21 alone, uneven slope curve | Lab only until SPRINT U&R-21-BENT settles the slope reading | 2026-12-23, chat |
+| U&R of the 21EMA while the 9EMA is falling | +1.07R vs +0.04R rising (710); before +0.46R vs +0.14R | Passed: both windows, noise since 2022 and all years, top 3, 8 of 9 years, four list sizes. Failed: slope over 10 sessions flips it, noise in 2018–21 alone, uneven slope curve | Lab only: replaced by the plainer row below | 2026-12-23, chat |
+| U&R of the 21EMA after a close under the 9EMA, vs straight down from above it | +0.71R vs −0.21R (1,369 / 798); before +0.38R vs +0.04R | Passed: both windows, 9 of 9 years, four list sizes, top 1/3/5, both exits, stop ≥ 0.1 ATR. Failed: noise (10–32% of shuffled runs match it on the 9 larger cuts, bar 5%), uneven dose curve | Lab only, no card or Picks marker | 2026-12-23, chat |
+| U&R of the 21EMA 2+ ATR off the 20-day high; with the 9EMA within 0.25 ATR of the 21EMA | +0.59R vs +0.23R (before +0.95R vs −0.26R); −0.54R vs +0.56R (before −0.08R vs +0.33R) | Passed: both windows, 7 of 9 years each. Not run: noise on each alone | Study only | 2026-12-23, chat |
 | U&R of the prior low while the 9EMA is falling | −0.12R vs +0.31R rising (741); before −0.15R vs +0.18R | Passed: both windows, noise since 2022 and all years, 8 of 9 years, four list sizes, slope over 10 sessions. Failed: uneven slope curve, thin at 3 sessions (+0.08R vs +0.28R) | Lab; the Picks chip already says "9EMA ↓" on these rows as a fact | 2026-12-23, chat |
 | Live exit rules vs the old ones | +0.11R vs +0.05R (6,267); before +0.24R vs +0.18R | Passed: both windows, 6 of 9 years, 3 of 4 list sizes. Noise: band −0.00 to +0.14, touches zero | Already live | 2026-12-23, chat |
 | Leaving out "two closes under the 20-day" | +0.23R vs +0.11R; before +0.30R vs +0.24R | Passed: both windows, four list sizes, reclaims and 5–6 check trades. Failed: noise on U&Rs (−0.09 to +0.35), 5 of 9 years | Owner's decision, SPRINT TWO-CLOSE-RULE | 2026-12-23, chat |
@@ -141,8 +168,9 @@ python3 scripts/analyze_entries_exits.py build  --cache /tmp/bars10y --out /tmp/
 python3 scripts/analyze_entries_exits.py report --out /tmp/ee --md knowledge/entries_exits/report.md   # ~1 min
 for n in 10 20 30 50; do python3 scripts/analyze_entries_exits.py build --cache /tmp/bars10y --out /tmp/ee/top$n --top $n; done
 python3 scripts/analyze_entries_exits.py sizes --out /tmp/ee --md knowledge/entries_exits/sizes.md   # list sizes
+python3 scripts/analyze_uar21_pullback.py --cache /tmp/bars10y --out /tmp/ee --md knowledge/entries_exits/uar21_pullback.md   # ~1 min
 ```
-Check figure: U&R prior low, list `now`, 50-day exit, 2022–26 = +0.21R on 5,577 trades (ledger row 156: +0.22R). 2018–21 is +0.10R;
+Check figure: U&R prior low, list `now`, 50-day exit, 2022–26 = +0.21R on 5,577 trades (ledger row 156: +0.22R); 21EMA U&R after a close under the 9EMA +0.71R on 1,369. 2018–21 is +0.10R;
 row 156's first half also has 2017 and shows +0.23R. That gap was not traced.
 The engine exit matches the app's on every shared case it can express (live, old and Top RS switch rules) (`tests/test_analyze_entries_exits.py`). The study ran in the main loop; a Sonnet reviewer
 recomputed the tables and found the double counting and unmatched next-open rows fixed here.
