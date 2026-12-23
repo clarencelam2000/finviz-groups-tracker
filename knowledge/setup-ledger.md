@@ -248,6 +248,7 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 214 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **#1 RS in its industry** (rest: −0.17 on 1,591) | ≤ 1 ATR | app rules (no two-close) | any | 1,640 | +0.91 | 12 | 15.9 | −1.04 | 3.3% | +0.64 / +1.10 | [wl] |
 | 215 | Off the Top 30 RS but on it within 25 closes, 2018–26 | first close back above the 9 or 21EMA after 1–10 closes under | **#1 RS in its industry** (rest: +0.11 on 5,851) | none | app rules (no two-close) | any | 3,037 | +0.42 | 22 | 5.3 | −0.93 | 3.1% | +0.42 / +0.42 | [wl] |
 | 216 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, closest fifth by 60-day correlation with SPY (least-linked: −0.38 on 753) | ≤ 1 ATR | app rules (no two-close) | any | 753 | +1.40 | 11 | 22.0 | −1.08 | 3.6% | +0.19 / +2.28 | [wl] |
+| 217 | Off the app's Top 30 (same-close RS, ties by $ volume) but on it within 25 evenings, 2018–26 | first close back above the 9 or 21EMA after 1–10 closes under | none (same-day baseline +0.08) | none | app rules (no two-close) | any | 9,998 | +0.25 | 21 | 4.6 | −0.91 | 2.3% | +0.43 / +0.11 | [rw] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,

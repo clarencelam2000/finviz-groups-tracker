@@ -412,7 +412,7 @@ def symbols() -> list[str]:
     return sorted({yahoo_symbol(t) for kind in load_baskets().values() for v in kind.values() for t in v})
 
 
-def build(cache: Path, out: Path, top: int = TOP_N) -> None:
+def build(cache: Path, out: Path, top: int = TOP_N, app_list: bool = False) -> None:
     F = load_bars(cache, [s for s in symbols() if s not in ("SPY", "QQQ")], "10y")
     ix = {s: ohlc_from_chart(fetch_one(s, rng="10y", cache_dir=cache)) for s in ("SPY", "QQQ")}
     F = {k: v.reindex(ix["SPY"].index) for k, v in F.items()}
@@ -422,6 +422,9 @@ def build(cache: Path, out: Path, top: int = TOP_N) -> None:
     dv = (C * F["volume"]).rolling(20, min_periods=20).mean() / 1e6
     pre = ((C > s50) & (dv >= aps.MIN_DOLLAR_VOL_M) & (tt["h52"] >= -aps.NEAR_HIGH_PCT)).shift(1, fill_value=False).astype(bool)
     on = aps.top_n_per_row(tt["rs"].shift(1), pre, top)
+    if app_list:    # the list as the app shows it the evening before the entry: same-close ratings, ties by dollar volume
+        pre = (C > s50) & (dv >= aps.MIN_DOLLAR_VOL_M) & (tt["h52"] >= -aps.NEAR_HIGH_PCT)
+        on = aps.top_n_per_row(tt["rs"] + dv.rank(axis=1, pct=True) * .5, pre & tt["rs"].notna(), top)
     now = (on & S["base"]).fillna(False).astype(bool)       # = build_sets' live_rs_top30 at 30
     recent = on.rolling(RECENT_SESSIONS, min_periods=1).max().astype(bool) & (dv >= aps.MIN_DOLLAR_VOL_M) & ((C - s50) / A <= aps.EXT_MAX_ATR)
     elig = (now | recent).to_numpy().copy()
@@ -473,11 +476,12 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path)
     ap.add_argument("--md", type=Path)
     ap.add_argument("--top", type=int, default=TOP_N, help="build: list size (the size curve uses 10, 20, 50)")
+    ap.add_argument("--app-list", action="store_true", help="build: rank as the app does (same-close ratings, ties by dollar volume)")
     a = ap.parse_args(argv)
     if a.cmd == "fetch":
         fetch(a.cache)
     elif a.cmd == "build":
-        build(a.cache, a.out, a.top)
+        build(a.cache, a.out, a.top, a.app_list)
     elif a.cmd == "sizes":      # --out holds topN folders, one per build --top N
         from entries_exits_report import sizes
         sizes({n: a.out / f"top{n}" for n in (10, 20, 30, 50) if (a.out / f"top{n}").exists()}, a.md)
