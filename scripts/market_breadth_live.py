@@ -8,7 +8,7 @@ the same definitions (scripts/market_breadth.py) and today's members, and keeps 
 reading beside ours as a cross-check. The PWA reads DeanFi's file directly for the intraday S&P 500 line.
 
 Members: data/market/ndx_membership.csv (jmccarrell/n100tickers, rebuilt 2026-12-21) and
-data/market/sp500_membership.csv (fja05680/sp500 sp500_ticker_start_end.csv). `--refresh-members`
+data/market/sp500_membership.csv (fja05680/sp500 "S&P 500 Ticker Intervals.csv", formerly sp500_ticker_start_end.csv). `--refresh-members`
 re-downloads the S&P 500 table and replays this year's Nasdaq-100 changes; a failed refresh keeps the
 committed files. Rows with an empty end_date are today's members.
 
@@ -61,7 +61,9 @@ OVERHEAT_LEVEL = 80
 MIN_PRICED_SHARE = 0.9
 MARKET_SETTLED_ET = (16, 15)
 DEANFI_URL = "https://raw.githubusercontent.com/DeanFinancials/deanfi-data/main/advance-decline/daily_breadth.json"
-SPX_MEMBERS_URL = "https://raw.githubusercontent.com/fja05680/sp500/master/sp500_ticker_start_end.csv"
+# fja05680 renamed its sp500_ticker_start_end.csv (404 since ~2026-12-21) to "S&P 500 Ticker Intervals.csv",
+# same columns (ticker, company, start_date, end_date). BREADTH-CRASH, issue #690.
+SPX_MEMBERS_URL = "https://raw.githubusercontent.com/fja05680/sp500/master/S%26P%20500%20Ticker%20Intervals.csv"
 NDX_CHANGES_URL = ("https://raw.githubusercontent.com/jmccarrell/n100tickers/{branch}/src/nasdaq_100_ticker_history/"
                    "n100-ticker-changes-{year}.yaml")
 NDX_BRANCH = "main"
@@ -270,6 +272,18 @@ def refresh_members(get=_get, today=None) -> None:
         print(f"::warning::market_breadth_live: Nasdaq-100 member refresh failed ({e}); kept the file")
 
 
+def session_strings(bars: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    """PURE. Index every frame by 'YYYY-MM-DD' strings. theme_radar.fetch_bars returns a DatetimeIndex,
+    and Timestamps in the JSON made every evening run crash at json.dumps (BREADTH-CRASH, issue #690:
+    breadth.json stuck at 2026-12-18 while the step showed green). Idempotent."""
+    out = {}
+    for s, b in bars.items():
+        if isinstance(b.index, pd.DatetimeIndex):
+            b = b.set_axis(pd.Index(b.index.strftime("%Y-%m-%d")), axis=0)
+        out[s] = b
+    return out
+
+
 def drop_unsettled(bars: dict[str, pd.DataFrame], now_utc=None) -> dict[str, pd.DataFrame]:
     """PURE. Drop a bar dated today (ET) before MARKET_SETTLED_ET: it is a partial session."""
     now = (now_utc or datetime.now(timezone.utc)).astimezone(ZoneInfo("America/New_York"))
@@ -286,6 +300,7 @@ def build(bars: dict[str, pd.DataFrame], members: dict[str, list[str]], deanfi=N
                          "thrust_within": THRUST_WITHIN, "overheat_level": OVERHEAT_LEVEL,
                          "near_high_ratio": mb.NEAR_HIGH_RATIO, "hl_window": mb.HL_WINDOW},
            "indices": {}}
+    bars = session_strings(bars)
     for key, label, _ in INDICES:
         out["indices"][key] = index_payload(label, members[key], bars)
     dates = [v["latest"]["date"] for v in out["indices"].values() if v.get("latest")]
@@ -304,7 +319,7 @@ def main(argv=None) -> int:
     members = {key: current_members(path) for key, _, path in INDICES}
     syms = sorted(set().union(*members.values()))
     bars = fetch_bars(syms, throttle=Throttle())
-    bars = drop_unsettled({s: b for s, b in bars.items() if b is not None and len(b)})
+    bars = drop_unsettled(session_strings({s: b for s, b in bars.items() if b is not None and len(b)}))
     share = len(bars) / max(1, len(syms))
     if share < MIN_PRICED_SHARE:
         print(f"::error::market_breadth_live: only {len(bars)}/{len(syms)} members priced; kept the old file")

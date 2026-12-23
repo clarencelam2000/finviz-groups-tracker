@@ -6,7 +6,7 @@ is washed out". DeanFi publishes S&P 500 breadth only, ~1–2 years, rebuilt and
 test runs on our own rebuild (scripts/market_breadth.py) with point-in-time members:
 
   * Nasdaq-100: jmccarrell/n100tickers (2003 → today), see knowledge/market-breadth-study-2026-12.md
-  * S&P 500:    fja05680/sp500 sp500_ticker_start_end.csv (2000 → today)
+  * S&P 500:    fja05680/sp500 sp500_ticker_start_end.csv (renamed upstream to "S&P 500 Ticker Intervals.csv" in Dec 2026) (2000 → today)
   * bars:       scripts/breadth_bars.py (Yahoo daily, split-adjusted, not dividend-adjusted)
   Delisted members Yahoo no longer serves are missing (coverage ~50% of members in 2003–08, 90%+ since
   2019): the early years lean to survivors.

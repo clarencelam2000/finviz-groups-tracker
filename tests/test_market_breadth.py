@@ -183,3 +183,35 @@ def test_refresh_members_writes_only_sane_lists(tmp_path, monkeypatch):
     assert d.loc[d.ticker == "T0", "end_date"].tolist() == ["2026-06-01"]
     assert d.loc[d.ticker == "NEW", "start_date"].tolist() == ["2026-06-01"]
     assert spx.read_text().count("\n") == 2   # untouched
+
+
+def _dt_bars(n=400, syms=("A", "B", "C")):
+    """Bars the way theme_radar.fetch_bars returns them: a DatetimeIndex, not strings."""
+    idx = pd.DatetimeIndex(pd.bdate_range("2025-01-01", periods=n))
+    out = {}
+    for k, s in enumerate(syms):
+        c = pd.Series(np.linspace(10, 20 + k, n), index=idx)
+        out[s] = pd.DataFrame({"close": c, "high": c * 1.01, "low": c * 0.99, "volume": 1e6})
+    return out
+
+
+def test_build_with_datetime_index_serialises(tmp_path):
+    """BREADTH-CRASH (issue #690): fetch_bars gives a DatetimeIndex; json.dumps of build() crashed on
+    Timestamps in every evening run. The whole document must serialise with ISO date strings."""
+    import json
+    bars = _dt_bars()
+    doc = live.build(bars, {"ndx": ["A", "B", "C"], "spx": ["A", "B"]}, None,
+                     now_utc=datetime(2026, 12, 23, 23, 0, tzinfo=timezone.utc))
+    text = json.dumps(doc)                       # raised TypeError before the fix
+    back = json.loads(text)
+    nd = back["indices"]["ndx"]
+    assert all(isinstance(d, str) and len(d) == 10 for d in nd["dates"])
+    assert nd["latest"]["date"] == bars["A"].index[-1].strftime("%Y-%m-%d") == back["date"]
+
+
+def test_session_strings_is_idempotent_and_drop_unsettled_works_after():
+    b = live.session_strings(_dt_bars(n=3, syms=("X",)))
+    assert list(b["X"].index) == ["2025-01-01", "2025-01-02", "2025-01-03"]
+    assert list(live.session_strings(b)["X"].index) == list(b["X"].index)
+    early = datetime(2025, 1, 3, 15, 0, tzinfo=timezone.utc)   # 10:00 ET on the last bar's day
+    assert list(live.drop_unsettled(b, early)["X"].index) == ["2025-01-01", "2025-01-02"]
