@@ -611,7 +611,9 @@ null = no template read; `price_history.template_streak_by_ticker`) for the PWA'
 `market_state.json` gains per index `above_sma50`/`sma50` and `webster` {state up/out/rally/ftd/trouble, day, ftd_date,
 line = the FTD day's low, rally_low} (`webster_states`, checked bar-for-bar against `knowledge/picks-sources/lab.py`
 `webster` on live SPY/QQQ 2026-12-17: identical), and a top-level `groups` {my_up, up_or_ftd, segment, webster_trouble_both}
-(`groups_read`; segments are the Lab study's tape splits). All additive; an old file without them shows nothing new in the PWA.
+(`groups_read`; segments are the Lab study's tape splits). TWIN-DISPLAY (2026-12-22): top-level `qqq_overbought`
+(`overbought_read`, `OB_*`), the study's tested reading behind the Today billboard and Picks banner; retuning `OB_*` breaks the
+match with the results the app shows. New billboard sign: `docs/CLAUDE.md` § Billboard signs. All additive; an old file without them shows nothing new in the PWA.
 
 ## ATRP regime read (ATRP-REGIME, 2026-12-04)
 

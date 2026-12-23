@@ -949,6 +949,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Display:** Today card (`breadthCardHtml`, `BREADTH_*` in `docs/index.html`): per index the readings, the last washout (first and sky when ≤ `BREADTH_RECENT_WASHOUT` 20 sessions old), the last thrust, the 80%+ streak; a two-index chart of % above the 20/50/200-day; amber notes for unpriced members and a file older than the newest group data. Facts only; study results stay in the Lab.
 - **User one-liner:** "Share of Nasdaq-100 and S&P 500 members closing above their 20, 50 and 200-day averages, with the last washout under 20% above the 50-day and the last thrust."
 
+## Billboard and QQQ overbought read (TWIN-DISPLAY, 2026-12-22)
+- **Source:** `scripts/market_state.py` `overbought_read()` (`OB_*`) → key `qqq_overbought` in DERIVED `data/picks/market_state.json`: `on`, `rsi14` (Wilder 14), `pct_below_high` (vs the 252-session closing high), `sessions_since_drop` (since the last close 8%+ under it; `since_drop_capped` = none in the 2y pull), `on_sessions` (run length).
+- **Tested results:** `knowledge/market-breadth-study-2026-12.md` § 4c and `knowledge/market_breadth/twin_sweep.md` (radar Top 30 RS, 50 SMA exit, 2017–26); copied into `QQQ_OB_TESTED` in `docs/index.html`, not recomputed.
+- **Display:** Today billboard (`billboardHtml` over the `BILLBOARD_SIGNS` registry; one light line when nothing is posted), a pop-up with the RSI curve and Top N line (`qqqObPopupHtml`), and a Picks banner while it is on (`billboardPicksHtml`; banner only, owner 2026-12-22). Adding a sign: `docs/CLAUDE.md` § Billboard signs. Tags `BILLBOARD_TAGS`: short-term overbought / oversold are the owner's words, the rest ours. No skip / size advice (rule 15).
+- **User one-liner:** "Signs that passed our backtest tests, posted on Today while they're on, each with tags for what it reads and its tested results. Empty most days."
+
 ## Top RS chip — U&R prior low (TREND-PICKS, 2026-12-17)
 - **Source:** `price_history.trend_read` on the picks run's 1y pull → DERIVED `data/picks/trend_latest.json` (`TREND_*`). `uar_pdl` = last low < prior bar's low and last close > prior low; `e9_up`/`e21_up` = EMA 9/21 above its value 5 sessions earlier; `stop_atr` = (close − low) ÷ ATR(14).
 - **Display:** a chip on `list_category = top_rs` Picks rows when `uar_pdl` is true; on Morning/pre-close `reclaim` cards (`reclaim_ref = prior_low`) of Top RS names, with the stop from the live price and low. Neutral colour, facts only.

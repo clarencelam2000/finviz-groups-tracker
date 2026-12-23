@@ -1,6 +1,30 @@
 {
-  "current": "2026.12.23.9",
+  "current": "2026.12.23.10",
   "releases": [
+    {
+      "version": "2026.12.23.10",
+      "date": "2026-12-23",
+      "title": "Market reads on Today: breadth and a billboard",
+      "tag": "feature",
+      "tab": "today",
+      "why": "See whether most stocks are holding up or washed out, and when a market sign we tested is on.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-breadth.webp",
+          "w": 732,
+          "h": 980,
+          "cap": "Market breadth on Today, Dec 18 close"
+        }
+      ],
+      "notes": [
+        "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
+        "Today: each index's last close under 20% above the 50-day, the last thrust, and a one-year chart",
+        "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day",
+        "Today: a Billboard posts market signs that passed our tests while they're on, with tags and results; empty most days",
+        "Picks: while QQQ is overbought after a long calm run, a banner shows how breakouts tested; tap it for the curve",
+        "Lab: fixed the tab erroring on the Market breadth study's notes"
+      ]
+    },
     {
       "version": "2026.12.23.9",
       "date": "2026-12-23",
@@ -54,8 +78,39 @@
       ]
     },
     {
-      "version": "2026.12.23.7",
+      "version": "2026.12.23.5",
       "date": "2026-12-23",
+      "title": "Positions: your real stops and sales; trade replay",
+      "tag": "feature",
+      "tab": "positions",
+      "why": "See a trade again one day at a time, without knowing how it ends.",
+      "notes": [
+        "Positions: What if, in Replay: try another stop or skip a sale you made, and compare the R with the trade as it was",
+        "Positions: ✎ My stop records the stop you really set; open risk and Copy stops use it; the chart dashes it by the red \"app stop\" steps",
+        "Positions: ✎ My sales records what you really sold and when; shares, $ and R use it, not the trim rule. Confirming an exit takes a day too",
+        "Positions: ↺ Replay trade steps from your buy day with R at each close; closed trades have a chart (B bought, T rule trim, S sold)",
+        "Charts: double-tap a chart = 1M, again = the range you were on; on W it is 1Y; sliding and single taps still read bar by bar",
+        "Fixes: a new version now arrives when you come back to the app, not only after closing it; it waits while a chart or form is open"
+      ],
+      "demo": "replay",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-23-what-if.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "What if on a made-up SPY trade: the early sale skipped"
+        },
+        {
+          "src": "whatsnew/2026-12-23-replay-orders.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "Replay practice: Buy at close, then Sell at close, in R"
+        }
+      ]
+    },
+    {
+      "version": "2026.12.23.7",
+      "date": "2026-12-22",
       "title": "Charts: Replay, 1D, 5D, weekly, full screen, tools",
       "tag": "feature",
       "tab": "lookup",
@@ -89,37 +144,6 @@
         "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
         "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
-      ]
-    },
-    {
-      "version": "2026.12.23.5",
-      "date": "2026-12-23",
-      "title": "Positions: your real stops and sales; trade replay",
-      "tag": "feature",
-      "tab": "positions",
-      "why": "See a trade again one day at a time, without knowing how it ends.",
-      "notes": [
-        "Positions: What if, in Replay: try another stop or skip a sale you made, and compare the R with the trade as it was",
-        "Positions: ✎ My stop records the stop you really set; open risk and Copy stops use it; the chart dashes it by the red \"app stop\" steps",
-        "Positions: ✎ My sales records what you really sold and when; shares, $ and R use it, not the trim rule. Confirming an exit takes a day too",
-        "Positions: ↺ Replay trade steps from your buy day with R at each close; closed trades have a chart (B bought, T rule trim, S sold)",
-        "Charts: double-tap a chart = 1M, again = the range you were on; on W it is 1Y; sliding and single taps still read bar by bar",
-        "Fixes: a new version now arrives when you come back to the app, not only after closing it; it waits while a chart or form is open"
-      ],
-      "demo": "replay",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-23-what-if.webp",
-          "w": 780,
-          "h": 1688,
-          "cap": "What if on a made-up SPY trade: the early sale skipped"
-        },
-        {
-          "src": "whatsnew/2026-12-23-replay-orders.webp",
-          "w": 780,
-          "h": 1688,
-          "cap": "Replay practice: Buy at close, then Sell at close, in R"
-        }
       ]
     },
     {
@@ -160,28 +184,6 @@
         "What's New: Catch me up plays what changed since your last visit as full-screen slides; tap or swipe through",
         "What's New: filter by topic on top; Charts has its own tag, and a bullet can carry several tags: tap one to go there",
         "What's New: pictures (load on tap), before / after sliders, tools to try in place; +1 NEW marks an added bullet; December sorted by topic"
-      ]
-    },
-    {
-      "version": "2026.12.22",
-      "date": "2026-12-22",
-      "title": "Market breadth on Today",
-      "tag": "feature",
-      "tab": "today",
-      "why": "See whether most stocks are holding up or washed out, not only what the index did.",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-22-breadth.webp",
-          "w": 732,
-          "h": 980,
-          "cap": "Market breadth on Today, Dec 18 close"
-        }
-      ],
-      "notes": [
-        "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
-        "Today: each index's last close under 20% above the 50-day, the last thrust, and a one-year chart",
-        "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day",
-        "Lab: fixed the tab erroring on the Market breadth study's notes"
       ]
     },
     {

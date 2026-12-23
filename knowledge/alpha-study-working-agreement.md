@@ -237,8 +237,9 @@ line when it passes all the floors and most of the checklist:
   years point the same way; it holds on more than one list or entry; the pieces of a combined rule each point
   the same way on their own.
 - The twin passes for breakouts (50 SMA exit: curve over RSI 55–80 on Top 10/20/30/50, neighbours hold in the
-  one-at-a-time sweep, both halves, 6/6 years) and fails for U&R (inside the noise), so breakouts get a card
-  and a marker, and U&R rows get none (the twin's shared facts still show on its card).
+  one-at-a-time sweep, both halves, 6/6 years) and fails for U&R (inside the noise), so breakouts get the
+  tested result (billboard post plus a Picks banner; the owner chose "Banner only" on 2026-12-22, no per-row
+  marker) and U&R gets no claim (the post says it is inside the noise line).
 
 **Display levels (starting set, ours; the owner: "Good start. We can start with these. But It's still not enough I
 think.").** "Doesn't go on the app at all" means the trading screens; the Lab tab still carries every study.
@@ -248,8 +249,11 @@ think.").** "Doesn't go on the app at all" means the trading screens; the Lab ta
    the payoff shape (never the average alone) and what was not tested. No position size, no "skip" or
    "size down" (CLAUDE.md § facts, not advice). Where an entry, stop or exit was tested, the card names it as
    what was tested, never as an instruction.
-3. Card plus markers on the rows it applies to (e.g. Picks breakout rows while the twin is on).
-4. The billboard (owner idea, sprint BILLBOARD, in design): one place where signs that passed the bar get
+3. Card plus markers on the rows it applies to, when it differs row by row (e.g. the rested-leg chip). A
+   market-wide reading would say the same on every row, so it gets one banner instead (owner, 2026-12-22, on the
+   twin: "Banner only").
+4. The billboard (owner idea; built 2026-12-22, TWIN-DISPLAY, with its first sign, QQQ overbought after a long calm
+   run; how to add a sign: `docs/CLAUDE.md` § Billboard signs): one place where signs that passed the bar get
    posted as they turn on, each with its tested result and one or more **tags** that say what it reads, and a
    count per tag. The owner: tags like "short term overbought" are "something I can read and infer" from (a
    situational read, like a trader's "breadth suggests little edge in new longs" post), and "st overbought
@@ -260,6 +264,13 @@ think.").** "Doesn't go on the app at all" means the trading screens; the Lab ta
    than one tag; one that fits none goes under "other" with its own one-line read. The study's App display
    section picks a sign's tags. What a count means (e.g. three short-term overbought signs at once) is stated
    only after the count itself is tested (issue #646).
+   Levels 3 and 4 say where a result shows, not how strong it is; a finding can have both (the QQQ read does).
+   **When a finding goes on the board** (ours, so future sessions don't ask): it passes the floors and most of
+   the checklist above; it is a market-wide reading, the same for every stock that day (market, breadth, tape, an
+   index), or a market-wide count of names (names to watch: e.g. how many new 90% legs are resting, tapping
+   through to their own cards), since a result for one setup or one stock belongs on its own rows and cards; and its study's App display section says "billboard" and
+   picks the tags. Then the session builds it (owner-tier PR). A rerun that fails the bar takes the sign off in
+   the same PR. A new tag is added to this list first.
 
 Fact lines may get tap targets for more (owner idea, sprint FACT-TAP: "case by case though, like inline vs pop
 up vs Labs vs Guide"). Starting mapping (ours): a definition opens inline, a tested result or dose ladder in a
