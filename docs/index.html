@@ -19230,7 +19230,8 @@
     // 20SMA trail (the global default too since ENGINE-RULES, 2026-12-23). The worker's
     // effectiveConfig() layers it over ENGINE_CONFIG; the 50SMA close exit, stop, 3-ATR drop and the
     // +3R rule are the standard ones. Mirrors TOP_RS_ENGINE_PRESET in scripts/analyze_r_expectancy.py
-    // (guarded by tests/test_engine_parity.py). The ticket checkbox can turn it off per trade.
+    // (guarded by tests/test_engine_parity.py). TWO-CLOSE-RULE (2026-12-23) made these the standard rules,
+    // so new trades no longer send it; kept to read trades opened with it.
     const TOP_RS_ENGINE_PRESET = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" };
     // TOP-RS-EXIT-SWITCH (owner 2026-12-18): "exit on a close under the 20SMA until the trade has
     // reached +5R (intraday high >= entry + 5 x (entry - initial stop)), then on a close under the
@@ -19249,7 +19250,7 @@
     // ENGINE-RULES (owner 2026-12-23, #670). POS_ENGINE_DEFAULTS mirrors the worker's ENGINE_CONFIG
     // (worker-positions/src/advance.js; held equal by tests/test_pwa_engine_rules.py): the rules a position
     // runs on unless its meta.config overrides them. A value of 999 turns a rule off (the Top RS presets).
-    const POS_ENGINE_DEFAULTS = { BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 2, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false };
+    const POS_ENGINE_DEFAULTS = { BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 999, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false };
     function posEngineCfg(p) { return { ...POS_ENGINE_DEFAULTS, ...((p && p.meta && p.meta.config) || {}) }; }
     // A stop already at entry under the older +1R rule still has the +3R suggestion ahead of it.
     function posTrimDue(p, c) { return c.ADVISE_TRIM_PCT > 0 && isFinite(parseFloat(p.initial_stop)) && !(p.peak_r != null && Number(p.peak_r) >= c.BREAKEVEN_R); }
@@ -19293,7 +19294,6 @@
       const card = state.ws5Card[ticker];
       if (!card || card.mode !== 'confirm' || card.submitting) return;
       if (kind === 'switch') card.payload.meta.config = { ...TOP_RS_SWITCH_PRESET };
-      else if (kind === 'top_rs') card.payload.meta.config = { ...TOP_RS_ENGINE_PRESET };
       else delete card.payload.meta.config;
       renderMorning();
     };
@@ -19335,7 +19335,7 @@
       const listCat = r.list_category || (picksRow && picksRow.list_category) || '';
       if (listCat === 'top_rs') {
         meta.list_category = 'top_rs';
-        meta.config = { ...TOP_RS_ENGINE_PRESET }; // on by default; unticked on the ticket per trade
+        // No meta.config: the standard rules are the Top RS ones since TWO-CLOSE-RULE (2026-12-23).
       }
       // RESTED-LEG: remember the setup the trade was taken from, so Positions can show its history.
       const rl = restedItemFor(state.radarWaves, ticker) || restedItemFor(state.radarData, ticker);
@@ -19385,15 +19385,14 @@
       const risk = card.display ? card.display.riskTotal : (p.entry_price - p.initial_stop) * p.qty;
       const basisLabel = card.display ? card.display.basisLabel : (POS_STOP_BASIS_LABEL[p.stop_basis] || p.stop_basis);
       const errRow = card.error ? `<div class="text-center text-[11px] text-red-400 mb-1.5">${escapeHtml(card.error)}</div>` : '';
-      // Top RS rows only: per-trade switch for the TOP_RS_ENGINE_PRESET exit rules.
+      // Top RS rows only: per-trade choice, standard or TOP_RS_SWITCH_PRESET.
       const curKind = posExitRuleKind(p.meta && p.meta.config);
       const ruleOpt = (kind, label) => `<label class="flex items-center gap-2">
              <input type="radio" name="ws5-rule-${ticker}" ${curKind === kind ? 'checked' : ''} ${card.submitting ? 'disabled' : ''}
                onchange="ws5SetTopRsRule('${ticker}', ${kind ? `'${kind}'` : 'null'})"> ${label}</label>`;
       const topRsRow = (p.meta && p.meta.list_category === 'top_rs')
         ? `<div class="ws5-top-rs-opt mt-2 flex flex-col items-start gap-1 text-[11px] text-slate-300 mx-auto w-fit">
-             ${ruleOpt(null, 'Standard exit rules')}
-             ${ruleOpt('top_rs', POS_EXIT_RULE_LABEL.top_rs)}
+             ${ruleOpt(null, 'Standard: 50SMA close')}
              ${ruleOpt('switch', POS_EXIT_RULE_LABEL.switch)}</div>` : '';
       // While a POST is in flight, drop the Confirm/Cancel buttons entirely — this is what
       // prevents both a double-tap double-submit and a Cancel racing an already-sent request
@@ -20259,7 +20258,7 @@
         html += `<span class="pos-chip pos-trim-sug bg-sky-950/70 border border-sky-700 text-sky-300">✂ Reached +${sug.r}R: your rule says trim about ${sug.pct}% (${sug.qty} sh). Record it in ✎ My sales</span>`;
       }
       const closesOut = posEngineCfg(p).TWO_CLOSE_EXIT;
-      if (p.caution_flag >= 1 && closesOut < 999) {   // Top RS rules don't exit on the 20-day
+      if (p.caution_flag >= 1 && closesOut < 999) {   // only a trade with its own two-close rule (off by default, TWO-CLOSE-RULE)
         html += `<span class="pos-chip bg-amber-500/10 border border-amber-500/40 text-amber-400">⚠ ${p.caution_flag} of ${closesOut} closes below the 20MA — exits on the next close below</span>`;
       }
       // POS-CLEAN: Number.isFinite, not isFinite — isFinite(null) is true (null → 0), which

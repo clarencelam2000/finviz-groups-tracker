@@ -917,7 +917,8 @@ def test_trimmed_overlay_shows_n_of_m(server):
 
 
 def test_caution_overlay_shows(server):
-    # Overlay: caution_flag counter -> soft-exit warning surfaced (was hidden pre-WS5-7).
+    # Overlay: caution_flag counter -> soft-exit warning, only for a trade with its own two-close rule
+    # (off by default since TWO-CLOSE-RULE, 2026-12-23).
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -925,15 +926,18 @@ def test_caution_overlay_shows(server):
         _base_routes(page)
         row = _pos_row(
             ticker="SMCI", entry_price=40.00, initial_stop=34.50, current_stop=34.50,
-            remaining_qty=25, initial_qty=25, last_close=43.50, caution_flag=1,
+            remaining_qty=25, initial_qty=25, last_close=43.50, caution_flag=1, meta={"config": {"TWO_CLOSE_EXIT": 2}},
         )
-        _mock_worker(page, positions_rows=[row])
+        plain = _pos_row(ticker="PLAIN", trade_id="plain-1", entry_price=40.00, initial_stop=34.50, current_stop=34.50,
+                         remaining_qty=25, initial_qty=25, last_close=43.50, caution_flag=1)
+        _mock_worker(page, positions_rows=[row, plain])
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
         wait_html(page, "#positions-content", "closes below the 20MA")
 
         html = page.inner_html("#positions-content")
         assert "1 of 2 closes below the 20MA" in html
+        assert "PLAIN" in html and html.count("closes below the 20MA") == 1
         browser.close()
 
 

@@ -57,9 +57,11 @@ export const ENGINE_CONFIG = Object.freeze({
   // Fraction of REMAINING quantity trimmed at each newly-crossed whole ATR level. Trimming the
   // remainder (not the initial) is asymptotic — a lot is never fully trimmed to zero by the engine.
   TRIM_PCT: 0.1,
-  // Consecutive closes below the 20MA that force a winner's soft exit. caution_flag counts them
-  // (see below); exit fires when the count reaches this. Default 2 == the design's boolean caution.
-  TWO_CLOSE_EXIT: 2,
+  // Consecutive closes below the 20MA that force a soft exit (caution_flag counts them, see below).
+  // 999 = off, the default since 2026-12-23 (TWO-CLOSE-RULE, owner: "drop the two-close exit, including
+  // for trades I already hold"; knowledge/entries-exits-study-2026-12.md). 2 = the rule before that; it
+  // still works as a per-position override. Mirrored by ENGINE_TWO_CLOSE_EXIT in analyze_r_expectancy.py.
+  TWO_CLOSE_EXIT: 999,
   // Close below this MA is an immediate hard exit regardless of the two-close rule. "20ma"|"50ma".
   HARD_EXIT_BASIS: "50ma",
   // Single-day drop (in ATRs, prev_close→close) that counts as "really breaks" — a one-day crash
@@ -264,11 +266,14 @@ export function advance(pos, bar, cfg = ENGINE_CONFIG) {
 
   // (c) Stateful two-close-below-20MA soft exit. Fires even after the trail widened to the 50MA
   // (price can lose the 20MA while still above the 50MA stop) — deliberate (§7 "two-close above 50MA").
-  // caution_flag is used as a COUNTER of consecutive closes below the 20MA; the boolean design case
-  // (default TWO_CLOSE_EXIT=2) is exactly count 0→1 (caution) then 1→2 (exit).
-  if (isNum(bar.sma20) && bar.close < bar.sma20) {
+  // caution_flag is used as a COUNTER of consecutive closes below the 20MA; with TWO_CLOSE_EXIT=2 it
+  // goes 0→1 (caution) then 1→2 (exit). With the rule off (>= 999, the default) nothing is counted and
+  // no caution event is written: a close below the 20MA leads to nothing, so there is nothing to warn of.
+  const twoCloseExit = isNum(cfg.TWO_CLOSE_EXIT) ? cfg.TWO_CLOSE_EXIT : ENGINE_CONFIG.TWO_CLOSE_EXIT;
+  if (twoCloseExit >= 999) {
+    next.caution_flag = 0;
+  } else if (isNum(bar.sma20) && bar.close < bar.sma20) {
     const count = (next.caution_flag || 0) + 1;
-    const twoCloseExit = isNum(cfg.TWO_CLOSE_EXIT) ? cfg.TWO_CLOSE_EXIT : 2;
     if (count >= twoCloseExit) {
       return signalExit(next, bar, bar.close, "two_close_below_20ma");
     }

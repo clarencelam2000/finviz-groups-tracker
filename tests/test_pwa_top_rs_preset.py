@@ -47,17 +47,18 @@ def test_preset_value_and_posHasTopRsPreset():
     assert got["sw"]["EXIT_SWITCH_R"] == 5
 
 
-def test_payload_adds_preset_only_for_top_rs():
+def test_payload_tags_top_rs_and_sends_no_rules():
     m = re.search(r"const meta = \{ source: 'picks' \};(.*?)return \{\s*ok: true", SRC, re.S)
     assert m
     body = m.group(1)
     assert "listCat === 'top_rs'" in body
     assert "meta.list_category = 'top_rs'" in body
-    assert "meta.config = { ...TOP_RS_ENGINE_PRESET }" in body
+    assert "meta.config =" not in body   # the standard rules are the Top RS ones since TWO-CLOSE-RULE
 
 
-def test_ticket_three_way_choice_only_for_top_rs():
-    assert "Top RS: 50SMA close" in SRC
+def test_ticket_choice_only_for_top_rs():
+    assert "Standard: 50SMA close" in SRC
+    assert "ruleOpt('top_rs'" not in SRC   # same rules as standard now
     assert "Top RS: 20SMA close until +5R, then 50SMA" in SRC
     assert "p.meta.list_category === 'top_rs'" in SRC
     assert "ws5SetTopRsRule" in SRC and "ws5ToggleTopRs" not in SRC

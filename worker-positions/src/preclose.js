@@ -66,7 +66,7 @@ export function day1Fact(pos, bar) {
 }
 
 // What this position's own rules needed from the quote and didn't get, in words; null when nothing is missing.
-// Only the averages its rules read count (a Top RS trade never uses the 20-day).
+// Only the averages its rules read count (the standard rules never use the 20-day).
 function missingInputs(pos, bar, cfg) {
   const no = (v) => typeof v !== "number";
   const on = (v) => typeof v === "number" && v < 999;

@@ -6,6 +6,9 @@ the chart, because if I tell you to show it on the chart, that means that I look
 entry or an exit." 44 entries plus a buy-any-close control, 22 exits, 529,987 trades. Every table: `knowledge/entries_exits/report.md`.
 Main window 2022 to 2026-12-18; 2018–21 is the check ("before").
 
+**"Live app rules" below = the rules when the study ran.** The owner dropped the two-close exit the same day, held trades
+included (TWO-CLOSE-RULE), so the app now runs the row "Live, without two closes in a row under the 20-day".
+
 ## What we found
 
 1. **Delayed reclaims are worth buying, about as much as the same-day U&R.** First close back above the 9EMA after
@@ -23,15 +26,15 @@ Main window 2022 to 2026-12-18; 2018–21 is the check ("before").
    | the 21EMA | +0.04R (before +0.14R) | +1.07R (before +0.46R) |
 
    A pullback deep enough to reach the 21EMA usually bends the 9EMA down. On the 21EMA, falling beat rising in 8 of 9
-   years and on the Top 10, 20, 30 and 50, in both windows. It is 1,241 trades carried by big winners: +0.31R without its
-   3 best (rising: −0.08R), but −0.26R since 2022 without its 5 best stocks (rising: −0.44R). It depends on how the slope is
+   years and on the Top 10, 20, 30 and 50, in both windows. It is 1,241 trades, ahead with or without the
+   biggest winners on both sides (without the 3 best trades +0.31R vs −0.08R; without the 5 best stocks −0.26R vs −0.44R). It depends on how the slope is
    measured: over 3 or 5 sessions it holds, over 10 it flips (+0.05R vs +0.44R).
 4. **Waiting for the base high to break did not help.** Buying over the high of the days under the average made
    −0.02R on both the 9EMA and 21EMA (before +0.31R / +0.22R), behind buying the close back above.
 5. **The new exit rules beat the old ones**, +0.11R vs +0.05R (before +0.24R vs +0.18R), better in 6 of 9 years and on the Top 20, 30 and 50 (about even on the Top 10).
    Selling only on a close under the 50-day still made more: +0.25R (before +0.38R).
-6. **Everything here lives on a few very big winners.** Without its 5 best stocks today's U&R entry goes from +0.25R to
-   −0.08R and the 1–10 day reclaim from +0.13R to −0.09R (before: +0.38R to −0.10R, +0.55R to +0.32R). 2021, 2022 and 2026 lost
+6. **The payoff is long-tailed, as swing trading is:** the median trade is a full stop and the big winners pay for them
+   (top-3 and top-5 rows are in the report, for comparing rules). 2021, 2022 and 2026 lost
    money on nearly every entry; 2020 and 2023–25 made it.
 
 ## Exits (same 10,943 U&R trades, 9 & 21 rising, stop ≤ 1 ATR)
@@ -53,7 +56,7 @@ A day that undercuts several levels counts once.
 
 - **Two closes under the 20-day** is the costliest live rule: dropping it added +0.11R (before +0.06R) here, +0.07R (+1.60R)
   with 5–6 checks and the market up, and +0.13R (+0.06R) on 4–10 day reclaims (7 of 9 years). On the U&R the range is −0.09R to +0.35R and it was better in
-  5 of 9 years: leaving it out pays in the years with big runners. On list size, leaving it out was better on all four lists since 2022 (Top 50: +0.20R vs +0.04R) and before. The Top RS exit rules in Positions already leave the rule out.
+  5 of 9 years: leaving it out pays in the years with big runners. On list size, leaving it out was better on all four lists since 2022 (Top 50: +0.20R vs +0.04R) and before. Dropped from the app on 2026-12-23.
 - **The +3R trim** costs 0.03–0.05R a trade (0.10–0.18R with 5–6 checks and the market up) and lifts the share of winners from 13% to 27%. That is a comfort trade.
 - **7 ATR over the 50-day**: selling it all was +0.09R better than the 50-day close since 2022 (5–95%: +0.01 to +0.17)
   and 0.07R worse before. Not settled. On 4–10 day reclaims it did nothing (−0.01R) or hurt (−0.19R before).
