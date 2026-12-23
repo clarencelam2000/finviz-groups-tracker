@@ -26,7 +26,7 @@ def test_same_exits_as_the_studies_and_nothing_known_early():
         for seed in range(6):
             o, h, l, c = _walk(seed)  # noqa: E741
             bars = {"d": [f"d{i}" for i in range(len(c))], **{k: v.tolist() for k, v in zip("ohlc", (o, h, l, c))}, "v": [1] * len(c)}
-            got = _ev(page, "(b => maTagEvents(b).filter(t => t.under).map(t => ({ i: t.i, s: t.stop ?? t.pierceLow, x: undercutNext(b, [t]) })))(%s)" % json.dumps(bars))
+            got = _ev(page, "(b => maTagEvents(b).filter(t => t.under || t.kind === 'ur').map(t => ({ i: t.i, s: t.stop ?? t.pierceLow, x: undercutNext(b, [t]) })))(%s)" % json.dumps(bars))
             sma = np.array([np.nan if i < 49 else c[i - 49:i + 1].mean() for i in range(len(c))])
             nb = next_below(c, sma)
             for g in got:
@@ -41,6 +41,12 @@ def test_same_exits_as_the_studies_and_nothing_known_early():
         assert "→ +2.4R, sold 11/4, under the 50MA" in html
         # a touch from above is no undercut; today's unfinished bar has no outcome
         assert _ev(page, "undercutNext({ d: ['a','b'], o: [1,1], l: [1,1], c: [2,2] }, [{ i: 0, under: false }])") is None
+        # an unfinished bar under the 50MA hasn't closed there; a U&R's shown stop beats a same-day tag's low
+        b = "(() => { const c = Array(60).fill(10).concat([11, 9.9]); return { d: c.map((_, i) => 'd' + i), o: c, h: c, l: c.map((x, i) => i === 60 ? 9 : x), c }; })()"
+        tag = "{ i: 60, kind: 'tag', under: true, pierceLow: 9, stop: null }"
+        assert _ev(page, f"[undercutNext({b}, [{tag}]).how, undercutNext({b}, [{tag}], true).how]") == ["ma", "now"]
+        r = _ev(page, f"undercutNext({b}, [{tag}, {{ i: 60, kind: 'ur', under: false, pierceLow: 9, stop: 9.5 }}], true).r")
+        assert r == pytest.approx(-1.1 / 1.5)
         # the chart's own model carries it, and Replay's cut bars hide what came later
         o, h, l, c = _walk(1)  # noqa: E741
         d = [f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}" for i in range(len(c))]

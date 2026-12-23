@@ -13,6 +13,10 @@ def test_the_picture_is_the_chart_without_its_buttons():
         loc, tap, _legend = _tools(page)
         text = _ev(page, "(() => { const c = pcImageCard('pc-setup'), t = c.innerText + '|' + c.querySelectorAll('.pc-tools,.pc-range,.pc-img-btn,[id]').length; c.remove(); return t; })()")
         assert text.startswith("AVGO") and "6M" in text and "21EMA" in text and text.endswith("|0") and "slide to read" not in text
+        tap(".pc-tool-ruler")
+        entry = loc(".pc-rl-in >> nth=0").input_value()
+        assert entry in _ev(page, "(() => { const c = pcImageCard('pc-setup'), t = c.innerText; c.remove(); return t; })()")   # typed prices are in it
+        tap(".pc-tool-ruler")
         # size, and that candles and text really landed on it: many colours, not one flat fill
         page.evaluate("""() => { window.__shot = pcId => __ev(`(async () => { const c = pcImageCard('${pcId}'); try { const cv = await pcImageCanvas(c), g = cv.getContext('2d'), px = g.getImageData(0, 0, cv.width, cv.height).data, s = new Set();
           for (let i = 0; i < px.length; i += 4 * 7) s.add(px[i] >> 4 << 8 | px[i + 1] >> 4 << 4 | px[i + 2] >> 4); return [cv.width / c.getBoundingClientRect().width, s.size]; } finally { c.remove(); } })()`) }""")

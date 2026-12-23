@@ -11488,9 +11488,10 @@
     // PC_NEXT_MAX — sessions it is followed for, as in the studies (MAX_HOLD in analyze_radar_stages.py).
     const PC_NEXT_MAX = 120;
     const _sma50Memo = new WeakMap();
-    // pure: tags = one day's. → { r, how: 'stop' | 'ma' | 'end' | 'now', d } or null (no undercut, or nothing after it yet).
-    function undercutNext(b, tags) {
-      const u = tags.filter(t => t.under && !t.soFar);
+    // pure: tags = one day's; open = the last bar isn't a finished day, so it has no close to sell on. → { r, how: 'stop' | 'ma' | 'end' | 'now', d } or null (no undercut, or nothing after it yet).
+    function undercutNext(b, tags, open = false) {
+      // A U&R counts even when its last day stayed above the average, and its shown stop beats a same-day tag's low.
+      const ur = tags.filter(t => t.kind === 'ur' && !t.soFar), u = ur.length ? ur : tags.filter(t => t.under && !t.soFar);
       if (!u.length) return null;
       const i = u[0].i, e = b.c[i], stop = Math.min(...u.map(t => t.stop ?? t.pierceLow)), n = b.c.length;
       if (!(e > stop) || i >= n - 1) return null;
@@ -11498,13 +11499,13 @@
       const ma = _sma50Memo.get(b), out = (how, k, p) => ({ how, d: b.d[k], r: (p - e) / (e - stop) }), end = Math.min(n - 1, i + PC_NEXT_MAX);
       for (let k = i + 1; k <= end; k++) {
         if (b.l[k] <= stop) return out('stop', k, Math.min(b.o[k] ?? stop, stop));
-        if (ma[k] !== null && b.c[k] < ma[k]) return out('ma', k, b.c[k]);
+        if (ma[k] !== null && b.c[k] < ma[k] && !(k === n - 1 && open)) return out('ma', k, b.c[k]);
       }
       return out(end - i === PC_NEXT_MAX ? 'end' : 'now', end, b.c[end]);
     }
     function undercutNextHtml(x) {
       if (!x) return '';
-      const how = { stop: `stopped ${_setupFmtD(x.d)}`, ma: `sold ${_setupFmtD(x.d)}, under the 50MA`, end: `sold after ${PC_NEXT_MAX} sessions`, now: 'still going' }[x.how];
+      const how = { stop: `stopped ${_setupFmtD(x.d)}`, ma: `sold ${_setupFmtD(x.d)}, under the 50MA`, end: `sold after ${PC_NEXT_MAX} sessions`, now: 'so far' }[x.how];
       return ` <span class="pc-next-read ${x.r >= 0 ? 'text-emerald-300' : 'text-red-300'}">→ ${pcSigned(x.r, 1)}R, ${how}</span>`;
     }
     // "This stock" card rows: live RMVP levels + the latest MA tag (last MA_TAG_RECENT sessions).
@@ -11623,7 +11624,8 @@
       ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
       // From all the bars drawn from (in Replay: up to the day shown), also when zoomed into the past.
       m.nextAt = {};
-      if (!m.wk && !m.m5) Object.entries(m.tagsAt).forEach(([k, ts]) => { m.nextAt[k] = undercutNext(bars, ts); });
+      const lastOpen = barsLastIsOpen(bars.d[bars.d.length - 1]);
+      if (!m.wk && !m.m5) Object.entries(m.tagsAt).forEach(([k, ts]) => { m.nextAt[k] = undercutNext(bars, ts, lastOpen); });
       m.gapAt = {};
       ov.gaps.forEach(g => { if (g.i >= m.from && g.i < m.to) m.gapAt[g.i - m.from] = g; });
       // Same day's gap events (DRENDEL-SPEC): which older gaps this close tested, shrank or closed.
@@ -12376,12 +12378,22 @@
       [c, ...c.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
       c.querySelectorAll('.pc-av-x').forEach(x => { x.textContent = x.textContent.replace(' ✕', ''); });
       c.querySelector('.pc-read').style.minHeight = '';
+      // A copied input loses what was typed, and the canvas paints text only.
+      const typed = src.querySelectorAll('input');
+      c.querySelectorAll('input').forEach((x, i) => {
+        const s = document.createElement('span');
+        s.className = x.className; s.style.cssText = x.style.cssText; s.textContent = typed[i].value;
+        x.replaceWith(s);
+      });
+      c.querySelectorAll('.pc-rs-bench-opt').forEach(x => { x.className = 'font-mono text-slate-300'; });   // the one picked, as text
       c.classList.remove('price-chart');   // a redraw must not touch the copy
       card.className = 'pc-img-card bg-slate-950 text-slate-200';
       card.style.cssText = `position:fixed;top:0;left:-9999px;box-sizing:content-box;padding:${PC_IMG_PAD}px;width:${src.getBoundingClientRect().width}px;--pc-h:${src.querySelector('.pc-svg').getBoundingClientRect().height}px`;
-      const key = m.zoom ? '' : (src.querySelector('.pc-range.bg-sky-600') || {}).textContent || '';
-      card.innerHTML = `<div class="flex items-baseline gap-2 mb-1"><span class="font-mono text-lg font-bold text-white">${escapeHtml(o.title || o.symbol || '')}</span><span class="text-xs text-slate-400">${[m.wk ? 'Weekly' : '', key.trim(), `to ${m.noYear ? _setupFmtD(last) : `${_setupFmtD(last)}/${last.slice(0, 4)}`}`].filter(Boolean).join(' · ')}</span></div>`;
+      const key = m.zoom ? '' : m.d5 ? '5D' : m.m5 ? '1D' : (src.querySelector('.pc-range.bg-sky-600') || {}).textContent || '', note = o.replay && document.querySelector('#chart-full .pc-replay-trade');
+      card.innerHTML = `<div class="flex items-baseline gap-2 mb-1"><span class="font-mono text-lg font-bold text-white">${escapeHtml(o.title || o.symbol || '')}</span><span class="text-xs text-slate-400">${[o.replay ? 'Replay' : '', m.wk ? 'Weekly' : '', key.trim(), `to ${m.noYear ? _setupFmtD(last) : `${_setupFmtD(last)}/${last.slice(0, 4)}`}`].filter(Boolean).join(' · ')}</span></div>`;
       card.appendChild(c);
+      // The trade's own line under a Replay, once there is one (before that it is only how-to).
+      if (note && (o.replay.trade || o.replay.story)) card.insertAdjacentHTML('beforeend', `<div class="pc-img-trade mt-2 text-xs text-slate-300">${escapeHtml(note.innerText)}</div>`);
       document.body.appendChild(card);
       return card;
     }
@@ -12458,7 +12470,7 @@
       if (!card) return null;
       try {
         const cv = await pcImageCanvas(card), blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), m = pcModel(chartId), o = _priceChartOpts[chartId] || {};
-        return blob && new File([blob], `${(o.symbol || 'chart').replace(/[^A-Za-z0-9.-]/g, '')}${m.noYear ? '' : `-${m.d[m.n - 1].slice(0, 10)}`}.png`, { type: 'image/png' });
+        return blob && new File([blob], `${(o.symbol || (!m.noYear && o.title ? o.title.split(' ')[0] : '') || 'chart').replace(/[^A-Za-z0-9.-]/g, '')}${m.noYear ? '' : `-${m.d[m.n - 1].slice(0, 10)}`}.png`, { type: 'image/png' });
       } finally { card.remove(); }
     }
     let _pcImgBusy = false;
@@ -12477,7 +12489,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 60000);
       } catch (_) {
         const b = document.querySelector(`#${CSS.escape(chartId)} .pc-img-btn`);
-        if (b) b.textContent = "Couldn't make the picture";
+        if (b) { b.textContent = "Couldn't make the picture"; setTimeout(() => { b.textContent = '⇩ Image'; }, 4000); }
       } finally { _pcImgBusy = false; }
     };
     const _pcZoom = {};    // key → { tf, a, b } first and last day of a zoomed view (CHART-ZOOM)
