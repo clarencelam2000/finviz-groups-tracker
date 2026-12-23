@@ -32,6 +32,12 @@ Constants (documented in README § Configurable parameters and CLAUDE.md as well
   MARKET_STATE_JSON_NAME  file name under data/picks/ the PWA reads
   MARKET_STATE_INDICES    ("SPY", "QQQ")
   MARKET_STATE_SETTLED_ET 16:15 ET — a bar dated today is dropped before this (partial session)
+  OB_RSI_N            14    QQQ overbought read (TWIN-DISPLAY, 2026-12-21): Wilder RSI length
+  OB_RSI_LEVEL        70    on when RSI(14) is above this at the close ...
+  OB_CALM_SESSIONS    120   ... and QQQ has not closed OB_DROP under its PEAK_WINDOW closing high for more than
+  OB_DROP             0.08  this many sessions. The tested definition of knowledge/market-breadth-study-2026-12.md
+                            § 4b–4c ("QQQ overbought after a long calm run"; the study calls it the price twin).
+                            Retuning these changes what the study tested; the app shows the study's results.
 """
 import argparse
 import json
@@ -70,6 +76,13 @@ MARKET_CHART_URL = yahoo_splits.with_split_events(
     "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=2y&interval=1d")
 YAHOO_TIMEOUT_S = 15
 MS_SMA200_LEN = 200  # "above the 200SMA" fact (RESTED-LEG); null under 200 closes
+# QQQ overbought read (TWIN-DISPLAY): the study's tested setting; see the docstring. The 2y pull gives ~500
+# sessions, so "sessions since the drop" is capped at what was fetched (`since_drop_capped`).
+OB_RSI_N = 14
+OB_RSI_LEVEL = 70
+OB_CALM_SESSIONS = 120
+OB_DROP = 0.08
+OB_INDEX = "QQQ"
 MIN_BARS = 80  # enough for SMA50 + a rising check and a peak with PEAK_MIN history
 
 
@@ -244,6 +257,51 @@ def groups_read(records, closes):
             "webster_trouble_both": bool(all(w and w["state"] == "trouble" for w in wb))}
 
 
+def rsi_wilder(close, n=OB_RSI_N):
+    """PURE. Wilder RSI per bar (list, None until the first change). Same recursion as pandas
+    ewm(alpha=1/n, adjust=False) on the gains and losses, seeded with the first change, which is what
+    the study used (scripts/analyze_market_breadth_gates.rsi_wilder)."""
+    out = [None] * len(close)
+    up = dn = None
+    a = 1.0 / n
+    for i in range(1, len(close)):
+        d = close[i] - close[i - 1]
+        g, l = max(d, 0.0), max(-d, 0.0)
+        up = g if up is None else (1 - a) * up + a * g
+        dn = l if dn is None else (1 - a) * dn + a * l
+        out[i] = 100.0 if dn == 0 else 100 - 100 / (1 + up / dn)
+    return out
+
+
+def overbought_read(close, dates=None):
+    """PURE. QQQ overbought after a long calm run (TWIN-DISPLAY), as of the last bar:
+    {on, rsi14, pct_below_high, sessions_since_drop, since_drop_capped, on_sessions, rsi_level,
+     calm_sessions, drop, last_date}. On = RSI(OB_RSI_N) > OB_RSI_LEVEL and no close OB_DROP under the
+    PEAK_WINDOW closing high (min PEAK_MIN) for more than OB_CALM_SESSIONS sessions. None when too short."""
+    if len(close) < MIN_BARS:
+        return None
+    rsi = rsi_wilder(close)
+    since, last, on = [], None, []
+    for i, c in enumerate(close):
+        lo = max(0, i - PEAK_WINDOW + 1)
+        peak = max(close[lo:i + 1]) if i + 1 >= PEAK_MIN else None
+        if peak is not None and c / peak - 1 <= -OB_DROP:
+            last = i
+        since.append(i - last if last is not None else i)
+        on.append(bool(rsi[i] is not None and rsi[i] > OB_RSI_LEVEL and since[i] > OB_CALM_SESSIONS))
+    run = 0
+    for v in reversed(on):
+        if not v:
+            break
+        run += 1
+    peak = max(close[-PEAK_WINDOW:])
+    return {"on": on[-1], "rsi14": None if rsi[-1] is None else round(rsi[-1], 1),
+            "pct_below_high": round((1 - close[-1] / peak) * 100, 2),
+            "sessions_since_drop": since[-1], "since_drop_capped": last is None,
+            "on_sessions": run, "rsi_level": OB_RSI_LEVEL, "calm_sessions": OB_CALM_SESSIONS, "drop": OB_DROP,
+            "last_date": dates[-1] if dates else None}
+
+
 def market_state(close, volume, dates=None, high=None, low=None):
     """PURE. One index: arrays (oldest first) → the JSON record, or None when too short.
     {state, ftd_date, ftd_day, drawdown_pct, rally_low, last_date, close, uptrend, parts...,
@@ -331,7 +389,7 @@ def _unsettled_today(now_utc=None):
 def build(fetch=_fetch, indices=MARKET_STATE_INDICES, now_utc=None):
     """→ the full document. An index that fails is omitted; raises when none worked."""
     drop = _unsettled_today(now_utc)
-    out, closes = {}, {}
+    out, closes, overbought = {}, {}, None
     for i, sym in enumerate(indices):
         try:
             b = ohlcv_from_chart(fetch(sym), drop_date=drop)
@@ -339,6 +397,10 @@ def build(fetch=_fetch, indices=MARKET_STATE_INDICES, now_utc=None):
             if rec:
                 out[sym] = rec
                 closes[sym] = b["close"]
+                if sym == OB_INDEX:
+                    ob = overbought_read(b["close"], b["dates"])
+                    if ob:
+                        overbought = ob
         except Exception as exc:
             print(f"  [warn] market_state {sym} failed: {exc}")
         if i < len(indices) - 1:
@@ -352,6 +414,8 @@ def build(fetch=_fetch, indices=MARKET_STATE_INDICES, now_utc=None):
     g = groups_read(out, closes)
     if g:
         doc["groups"] = g
+    if overbought:
+        doc["qqq_overbought"] = overbought
     return doc
 
 
@@ -365,6 +429,7 @@ def main():
         print(f"  {sym}: {r['last_date']} uptrend={r['uptrend']} state={r['state']} "
               f"ftd_day={r['ftd_day']} dd={r['drawdown_pct']}% webster={r.get('webster')}")
     print(f"  groups: {doc.get('groups')}")
+    print(f"  qqq_overbought: {doc.get('qqq_overbought')}")
 
 
 if __name__ == "__main__":

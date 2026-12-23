@@ -302,7 +302,7 @@ async function attachEventsAndAck(db, user_id, positions) {
     const stop_ack_value = latestAck && typeof latestAck.payload.value === "number" ? latestAck.payload.value : null;
     // Edits of the owner's sales and broker stop would crowd out stop moves and trims: only the newest one is shown.
     const newest = ["owner_sales", "owner_stop"].map((t) => all.find((e) => e.event_type === t));
-    const display = all.filter((e) => !["owner_sales", "owner_stop"].includes(e.event_type) || newest.includes(e));
+    const display = all.filter((e) => !["owner_sales", "owner_stop", "trim_push_sent"].includes(e.event_type) || newest.includes(e));
     return { ...p, events: display.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all), sales: ownerSales(all, p), broker: brokerStops(all, p.current_stop) };
   });
 }
@@ -314,9 +314,10 @@ async function attachEventsAndAck(db, user_id, positions) {
 export function brokerStops(newestFirst, current_stop) {
   const said = newestFirst.filter((e) => (e.event_type === "owner_stop" || e.event_type === "stop_ack") && typeof e.payload.value === "number")
     .sort((a, b) => b.id - a.id);
-  if (!said.some((e) => e.event_type === "owner_stop")) return { at: null, date: null, fresh: false, stops: null };
+  if (!said.some((e) => e.event_type === "owner_stop")) return { at: null, date: null, fresh: false, own: false, stops: null };
   const now = said[0], app = now.event_type === "owner_stop" ? now.payload.app : now.payload.value;
   return { at: now.payload.value, date: now.trade_date, fresh: sameStop(app, current_stop),
+    own: now.event_type === "owner_stop", // your own price; false = you last said "I set the app's stop"
     stops: said.map((e) => [e.trade_date, e.payload.value]).reverse() };
 }
 
@@ -338,6 +339,7 @@ export function tradeStory(newestFirst) {
   return {
     stops: pick("stop_moved", (e) => [e.trade_date, e.payload.to]),
     trims: pick("partial_exit", (e) => [e.trade_date, e.payload.price, e.payload.at_atr ?? null]),
+    trim_suggested: newestFirst.find((e) => e.event_type === "trim_suggested")?.trade_date ?? null, // the +3R day
   };
 }
 

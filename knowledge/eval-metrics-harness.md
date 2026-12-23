@@ -177,7 +177,8 @@ years positive, worst year and the losing streak in entry order are never silent
 
 Every study type above also ends its report with an **App display** section (working agreement rule 15,
 FACT-BAR): the display level the finding earns, which floors and checks it passed or failed, and what stays a
-fact or stays off the app (the Thaddeus Young test).
+fact or stays off the app (the Thaddeus Young test). A market-wide finding that earns the billboard is added as one
+sign: `docs/CLAUDE.md` § Billboard signs.
 
 ## 5. How this sits with the owner's earlier rulings
 

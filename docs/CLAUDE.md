@@ -122,6 +122,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `TOP_RS_TB_RS` / `TOP_RS_TB_STOP_PCT` / `TOP_RS_TB_TTS_MAX` / `TOP_RS_TB_MKT_PTS` / `TOP_RS_TB_MKT_SESSIONS` | `99` / `3.4` / `47` / `0.5` / `10` | PWA Picks (TOP-RS-TIEBREAKS, round 4, `knowledge/rs-lab-round4-2026-12.md` § 4): the four tiebreak facts on Top RS rows ("+n/4" on the checklist pill, a Tiebreaks block when expanded): RS rating at least N; stop at least N % of price (U&R day only); trend template passing fewer than N sessions in a row (radar `tts`, written to `trend_latest.json` by `merge_rs_dvol`); market-wide template share up more than N points over M sessions (`radar_waves.json` `market`). Edit in `docs/index.html`; facts only. |
 | `MARKET_SEGMENT_LABEL` / `MARKET_AMBER_SEGMENTS` | see code / `{ftd_only, neither}` | MARKET-REMINDERS (2026-12-17): pure `marketReminderHtml(ms, where)` (`where` = picks / morning / ticket / today) renders one line from `market_state.json`: SPY/QQQ vs the 50SMA (`above_sma50`), the tape segment (`groups.segment`: both / ftd_only / up_only / my_up_only / neither) and each index's Webster state (`websterShort`; Today adds `websterDetail` with the line in the sand and rally low), plus "Why this matters → Lab" (`openLab('market')`). Amber left border only for `ftd_only`, `neither`, or `webster_trouble_both`: a colour for the market's state, not a verdict. Mounted by `renderMarketReminder(elId, where)` at `#picks-market`, `#morning-market`, under the Today market-state card, and in the "I took it" confirm sheets (`ws5ConfirmHtml`, `manualConfirmHtml`). An older `market_state.json` without the new keys renders nothing. Guide `market_reminder`. |
 | `LAB_URL` / `LAB_CAPTION` | `${BASE}/research/lab.json` / "Backtests on 10 years of daily bars. Research only: past results, not advice." | LAB-TAB (owner ask 2026-12-17): last tab before Legacy (`data-tab="lab"`, after Positions). `loadLab()` (lazy, `fetchSide`, `state.labData` null = not loaded, false = failed), pure `labHtml(data)` / `labSectionHtml(sec, open)`, `renderLab()`, `window.__labRetry`. Schema 1: `{schema, updated, title, intro[], sections:[{id, title, paras[], table:{cols[], rows[][]}, notes[]}]}`, every key optional except `sections[].title`; all text escaped; **LAB-V2 (2026-12-17) schema 2**, same file, schema 1 still renders: per section `callout` (big bold headline), `kpis` [{label, value, sub}] (1–4 tiles), `chart` {type:'bar', title, labels[], values[], unit, optional `series2[]` + `labels2` = [legend of values, legend of series2]} → pure `labBarChartSvg` (horizontal bars by sign, zero line, value labels), `table.tone_cols` (column indices whose numbers are coloured by sign via pure `labToneHtml`; a leading `-`/`−`/`–` is read as negative, so don't tone a year range), `table.bold_rows`, `table.caption`, `examples` [{ticker, date, r, note}] (ticker → `__lookupSym`). Every text field takes `**bold**`, `==highlight==`, `__underline__` (pure `labInline`: escape first, then markup). Sections with an `id` render as `<details id="lab-<id>">`; `openLab(id)` switches to Lab, opens and scrolls to it (used by the Top RS checklist link → `checklist` and the market reminder link → `market`). `validate_data.check_lab_shape` type-checks the new keys. **LAB-BATCH (2026-12-18):** per section `added` (YYYY-MM-DD, shown as "· added Dec 18" in the summary via pure `labAddedLabel`) and `batch` (round name); pure `labSectionsHtml` prints a heading wherever `batch` changes, so each round of studies reads as its own group (owner: separate new studies from the ones already there). Give every new section both keys. Tests: `tests/test_pwa_checklist_reminders_lab.py` (Node), `tests/test_pwa_top_rs_checklist_lab.py` (Playwright). Original schema-1 notes: first section open, table scrolls sideways with a sticky first column; a cell longer than `LAB_WRAP_CHARS` (40) wraps at min 12rem instead. This is the place for study results that haven't passed the bar (working agreement rule 15, FACT-BAR); findings that pass may also show on trading screens (owner's explicit ask): clearly labelled research, no advice. Content is `data/research/lab.json` (checked by `validate_data.check_lab_shape`); fill it from `knowledge/`. Tests: `tests/test_pwa_lab_tab.py`. |
+| `LAB_TRADES_URL` / `LAB_LIVE_URL` + `LAB_*` | see README | LAB-LIVE (owner ask 2026-12-23). A `lab.json` section with `trades: {name, where:[[column, op, value]…], one, said, note?, tune[]}` gets a block above its write-up (`#labt-<id>`, `labTradesHtml`, filled by `labPaint` when opened): **Meet it now** (`labNowRows` → pure `labNowHit`: list names from `lab_live.json` `now`; what only the entry day settles becomes "stop 3.4%+ away"), entered in the last `LAB_RECENT` sessions, the EV tiles (`labEv`, ended trades only), since `added`, the dot plot (`labDotsHtml`, year buttons), Winners/Losers/Random/Latest, cutoff boxes (`labTuneHtml`, each box = `labEv` with that one cutoff changed). Ops = `LAB_OPS` = `lab_trades.match()`; facts and their cutoffs = `LAB_F`. `one` = one open position per stock. **Top card** `#lab-now-card` (`labNowCardHtml`): market segment, list, live counts; on a weekday after 09:31 ET with an older file, `labDayBars` loads the list's bars and `labToday` finds undercut-and-back-above names. **A trade's chart** = `labShow` → `labTradeBars` (worker `/bars` with `from`/`to`; a reply without `from` is an older worker = error) → `labStory` (entry = close, stop = low, exit day from the table) → `__pcFull` with `opts.title`, `opts.note` (HTML under the chart, hidden in Replay), `opts.range` (a view of its own, never saved) and `bars.bench` (SPY of the same dates). **Practice** = `__labPractice` → Replay with `opts.lab.quiz` (no name, no year: `m.noYear`; facts above the chart on the day only), Pass/Finish = `__labReveal`, score `LAB_SCORE_KEY`. Without the files the Lab reads as before. Facts only: no advice, no sizing. Tests: `tests/test_pwa_lab_trades.py` (Node, counts equal Python's), `tests/test_pwa_lab_live.py` (browser). |
 | `RS_DVOL_TIP` / `RS_DVOL_TIP_20D` / `RS_DVOL_TIP_AVG` | RS part / 20-day $ volume part / Price × Avg Volume part | TOP-RS-CHIP-FACTS tooltip on the "RS 98 · $312M/day" chip (`rsDvolChipHtml`, `morningRsDvolHtml`): the $ part names the source actually used (`dvol20_m` from trend_latest.json, else the Picks row's Price × Avg Volume); "RS as of <rs_date>" is appended. $ volume of 0 or missing hides that half. |
 | `NAV_SCROLL_KEY` / `NAV_SCROLL_WAIT_MS` | `fvt_nav_scroll` / 4000 | NAV-SCROLL (2026-12-22): scroll position per history entry (`_navScroll[navI]`, sessionStorage on `pagehide`). `history.scrollRestoration = 'manual'`: the browser's restore and `render()`'s used to scroll to two different places on Back. `navNoteScroll()` records, `navRestoreScroll(y)` restores after `navRoute` and, for up to `NAV_SCROLL_WAIT_MS`, again as a loading screen grows (a touch, wheel or key ends it). Tab taps still use `state.scrollPos[tab]`. Tests: `tests/test_pwa_nav_scroll.py`. |
 | `LEGACY_TABS` | movers, momentum, strength, vsmarket | LEGACY-TAB (owner 2026-12-22): these share one `#legacy-tab` button, last in the tab bar; `#legacy-bar` (in `main`) holds their `.tab-btn.legacy-btn` buttons. Tab ids, sections and `#movers`-style links are unchanged; the button opens `state.legacyTab` (last used, session only). A browser test must click `#legacy-tab` before one of them. The header and tab bar stick together as `#top-bar` (LANDSCAPE-NAV): never give the tab bar its own sticky offset. |
@@ -162,6 +163,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `ARIEL_DOLLAR_VOL_MIN` | `100_000_000` | Ariel match: hard floor on avg $ volume (Price × Avg Volume, same formula as `FOCUS_MIN_DOLLAR_VOL`); no soft band — a liquidity floor, not a strength signal. |
 | `ARIEL_ATR_PCT_FLOOR_SOFT` / `ARIEL_ATR_PCT_CEIL_SOFT` | `3.0` / `9.0` | Ariel match: daily-move gate (ATR/Price %) is excluded entirely outside this range — too quiet below the floor, too volatile above the ceiling. |
 | `BREADTH_URL` / `DEANFI_LIVE_URL` / `BREADTH_CHANGE_SESSIONS` / `BREADTH_RECENT_WASHOUT` / `BREADTH_CHART_SESSIONS` / `BREADTH_DEANFI_MIN_STOCKS` / `BREADTH_SERIES_COLOR` | `${BASE}/market/breadth.json` / DeanFi `advance-decline/daily_breadth.json` / `5` / `20` / `252` / `495` / `{ndx: sky, spx: violet}` | Today → Market breadth card (MARKET-BREADTH, 2026-12-21; `breadthCardHtml()`, `renderTodayBreadth()`, `#today-breadth`): per index (Nasdaq-100 first) % above the 50-day with its value 5 sessions earlier, 20/200-day, up/down; last washout (first and sky when ≤ 20 sessions old), last thrust, 80%+ streak; chart of % above the 20/50/200-day (pills, `state.breadthSeries`, session-only) over 252 sessions with dashed guides at the JSON's `constants.washout_level`/`overheat_level` (levels are never hard-coded here). Live S&P 500 line from DeanFi (`deanfiLiveText()`, fetched client-side) only for a session newer than the file's S&P 500 date and with ≥ 495 names counted. Amber notes: `breadthPricedNote()` (priced < members), `breadthStaleNote()` (file date < `state.latestSnapshotDate`). Facts only. Failed fetch = no card / no live line. Tests: `tests/test_pwa_market_breadth.py` (Node). |
+| `BILLBOARD_TAGS` / `BILLBOARD_SIGNS` / `QQQ_OB_TESTED` / `QQQ_OB_TITLE` | 8 tags / 1 sign / study numbers / `QQQ overbought after a long calm run` | Today Billboard + Picks banners (TWIN-DISPLAY, 2026-12-22). A registry of signs and one generic renderer: see § Billboard signs below for the contract and how to add one. `QQQ_OB_TESTED` = the study's figures (§ 4c, `knowledge/market_breadth/twin_sweep.md`): update when it is rerun. Tests: `tests/test_pwa_billboard.py` (Node). |
 | `ARIEL_ATR_PCT_FULL_LOW` / `ARIEL_ATR_PCT_FULL_HIGH` | `4.0` / `7.0` | Ariel match: full-qualify band for the daily-move gate; the two outer bands (floor–low, high–ceiling) are soft-qualify. |
 | `ARIEL_GROWTH_MIN_FULL` | `25` | Ariel match: EPS YoY TTM AND Sales YoY TTM must each be ≥ this % for the growth gate to fully qualify (AND, not OR). |
 | `ARIEL_GROWTH_MIN_SOFT` | `15` | Ariel match: soft-qualify floor for EPS YoY TTM AND Sales YoY TTM — either metric below this fails the growth gate outright. |
@@ -177,7 +179,51 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `POS_CLOSED_HISTORY_SESSIONS` | `60` | Positions tab (WS5-5): how many trading sessions back the lazy-loaded Closed section fetches (`?closed_within_sessions=60`) once expanded — ~3 trading months. |
 | `POS_EXIT_REASON_LABEL` | see code | Positions tab (WS5-7 / WS5-4a): maps `advance()`'s exit-check reason enum (`stop_hit`, `gap_down_below_stop`, `close_below_50ma`, `close_below_20ma`, `severe_breakdown`, `two_close_below_20ma`) to the plain-English phrase shown in the confirmation strip's expanded reason pill and the Activity trail. |
 | `POS_EXIT_REASON_SHORT` | see code | Positions tab (WS5-4a): terse companion to `POS_EXIT_REASON_LABEL` for the confirmation strip's collapsed one-line summary (e.g. `stop_hit` → "stop hit", `gap_down_below_stop` → "gap-down"). |
-| `POS_PRECLOSE_SEVERITY_META` | see code | Positions tab (WS5-8): pre-close advisory band item severity (`act`/`heads_up`) → pill label + Tailwind classes. Display strings/classes, not a numeric threshold — see § Pre-close read below. |
+| `POS_PRECLOSE_SEVERITY_META` | see code | Positions tab (WS5-8): pre-close advisory band item severity (`act`/`close`/old `heads_up`) → pill label + Tailwind classes. Display strings/classes, not a numeric threshold — see § Pre-close read below. |
+| `POS_ENGINE_DEFAULTS` | `{BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 2, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false}` | ENGINE-RULES (2026-12-23, #670): mirror of the worker's `ENGINE_CONFIG` for "How this trade exits" (`posExitRuleLines`), the +3R trim chip (`posTrimSuggestion`) and the old-stop note (`posOldRuleStop`). Held equal by `tests/test_pwa_engine_rules.py`; change the worker first. |
+
+## Billboard signs (TWIN-DISPLAY, 2026-12-22)
+
+The Billboard (Today, `#today-billboard`) is level 4 of working agreement rule 15: market signs that passed
+the bar, posted while they're on, each with tags that say what it reads, its facts and its tested results.
+Empty most days (owner 2026-12-22: "fine if the billboard is empty or light"). Picks shows a banner for a
+posted sign whose study put it there (`#picks-billboard`). Code: `docs/index.html` § Billboard.
+
+**When a sign goes on (decided in the study, not by asking the owner):** the study's App display section
+says it passes the rule 15 floors and most of the checklist, says "billboard", and picks its tags from
+`BILLBOARD_TAGS`. The board is for market-wide readings, the same for every stock that day (market, breadth,
+tape, an index), and market-wide counts of names (`names_watch`: e.g. how many new 90% legs are resting, each
+tapping through to its own card). A result for one setup or one stock belongs on its rows or cards, not here. The PR is owner tier anyway (`docs/index.html`), so he sees it at merge.
+
+**How to add one (no renderer change):**
+1. Data: the reading has to be in a file the app loads. Prefer an existing evening file (market_state.json:
+   add a key in `scripts/market_state.py`, with a parity test against the study's own mask). A new file needs
+   a loader: add its key to `billboardCtx()` and its load to `billboardEnsure()`.
+2. Its tested numbers as one constant (like `QQQ_OB_TESTED`), copied from the study with the study path in a
+   comment, never recomputed in the app.
+3. One entry in `BILLBOARD_SIGNS` following the contract in the comment above it: `id`, `title` (the app's
+   name, never a study's working name), `tags`, `lab` (a `data/research/lab.json` section), `study` (repo
+   path), `read(ctx)`, `asOf` (the close it is from; the board header shows the newest), `on`, `facts` (2–3
+   tiles), `offText`, `results` (rule 15 level 2: plain words, by entry type, halves and years, payoff shape,
+   what wasn't tested); optional `run`, `popup` + `more` (its button label), `banner` (only if the study puts it
+   on Picks). While any sign is posted, signs that are off are hidden; with none posted, each live sign's
+   `offText` line shows.
+4. A row in `SIGNS` in `tests/test_pwa_billboard.py` (an on and an off ctx). The contract tests then check
+   its tags, Lab section, study file, as-of date, both states, and that nothing it renders says skip / avoid / hold off /
+   size down or a working name.
+5. Guide entry `billboard`: add the sign in a detail bullet if room allows (caps in § Writing What's New),
+   and `knowledge/moaty-metrics.md`. A What's New bullet.
+
+**Tags:** `BILLBOARD_TAGS` mirrors rule 15's list (a test fails if a label is missing there). A sign that fits none uses `other` and its own one-line
+read. A new tag needs the rule 15 list edited in the same PR (the owner reads that list). `top_warning` only
+for a sign tested as a top (issue #646). Tag counts are shown; what a count means (several overbought signs at
+once) is stated only once the count is tested.
+
+**Keeping it true:** when a study is rerun, update its constant. If a rerun fails the bar, remove the sign in
+the same PR as the study update: registry entry, its constant and helpers, fixture row, Guide bullet and its
+`knowledge/moaty-metrics.md` block (kept in sync), its data key if nothing else reads it, a What's New bullet
+saying it was taken off, and a line in the study's App display section. The board never says what to do: no skip, avoid, hold off or size down (owner 2026-12-21:
+"At least not yet"); colours stay neutral (sky border, slate chips).
 
 ## Watchlist (Morning + Positions, WS5 §8b)
 
@@ -764,8 +810,10 @@ A ~15:40 ET advisory computed off a held scrape, so the owner can place broker o
 **in-hours** instead of learning at 17:30 that a stop was hit. Design authority:
 `planning/mocks/ws5-8-preclose-read.html`. Source: owner-bearer `GET
 /positions/preclose` on `finviz-positions`, returning `{ ran_at, n_checked, n_flagged,
-items: [{ trade_id, ticker, category:"exit", severity:"act"|"heads_up", signal, price,
-ref_level }] }`. `ran_at: null` means no read ran yet today (or the fetch failed/signed
+items: [{ trade_id, ticker, category:"exit", severity:"act"|"close", signal, price,
+ref_level }] }` (older rows may hold `"heads_up"`). Items of `category` `"trim"` (+3R suggestion) and
+`"unchecked"` (no quote or averages for a held name) render on their own lines above the band
+(`posPrecloseLinesHtml`), and unchecked names are taken off the all-clear count. `ran_at: null` means no read ran yet today (or the fetch failed/signed
 out) — a null-safe empty shape.
 
 - **Fetch:** `posLoadPreclose()` mirrors `posLoadPositions()` — fired alongside it from
@@ -783,10 +831,10 @@ out) — a null-safe empty shape.
     deliberately distinct from the **red** settled confirmation strip), collapsible via
     `state.precloseStripExpanded` / `window.posTogglePreclose()` (inline handlers go
     through `window.*`, not a bare `state.x=` attribute — see the `posSetConfirmFill`
-    comment above `posStripItemHtml` for why). Items sort `act` before `heads_up`. Each
+    comment above `posStripItemHtml` for why). Items sort `act`, `close`, `heads_up` (`posPrecloseRank`). Each
     row: ticker, severity pill (`POS_PRECLOSE_SEVERITY_META`), copy using
     `POS_EXIT_REASON_SHORT`/reason phrasing, and an aside — green "place your order
-    before the close" for `act`, muted "may firm up at the bell" for `heads_up`.
+    before the close" for `act`, "The close decides this exit" for `close`, muted "may firm up at the bell" for old `heads_up` rows.
     `price`/`ref_level` reuse `fmtPerSh`; a null `ref_level` omits the "· your stop
     $Y"/"vs $Y" clause rather than printing `$null`.
 - **Slot order:** header → advisory band → the red confirm strip → cards (advisory sits

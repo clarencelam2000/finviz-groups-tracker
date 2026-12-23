@@ -20,7 +20,7 @@ const one = [{ date: "2026-02-03", price: 130, qty: 10 }];
 describe("owner sales (TRADE-FILLS)", () => {
   it("records, replaces and clears trims without touching the engine's columns", async () => {
     const p = seed(), before = JSON.stringify(db._positions()[0]);
-    expect((await row()).sales).toEqual({ trims: null, exit_date: null, rev: 0 });
+    expect((await row()).sales).toEqual({ trims: null, trims_date: null, exit_date: null, rev: 0 });
     const a = await save(p, { trims: [{ date: "2026-02-05", price: 131, qty: 5 }, ...one], rev: 0 });
     expect(a.sales.trims).toEqual([["2026-02-03", 130, 10], ["2026-02-05", 131, 5]]);
     const b = await save(p, { trims: [], rev: a.sales.rev });

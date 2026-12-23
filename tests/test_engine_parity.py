@@ -63,7 +63,7 @@ def test_engine_constants_mirror_engine_config():
     assert _js_config("EXIT_SWITCH_R") == "null" and are.ENGINE_EXIT_SWITCH_R is None
     assert _js_config("BREAKEVEN_TRIGGER") == "high"
     assert _js_config("HARD_EXIT_BASIS") == "50ma"
-    assert _js_config("WIDEN_TRAIL_BASIS") == "true"
+    assert _js_config("WIDEN_TRAIL_BASIS") == str(are.ENGINE_WIDEN_TRAIL_BASIS).lower()
 
 
 def test_fixture_covers_every_exit_path():
@@ -76,6 +76,7 @@ def test_fixture_covers_every_exit_path():
 def test_fixture_has_knob_cases_and_top_rs_preset_matches():
     knob = [c for c in FIXTURE["cases"] if c.get("config")]
     assert any(c["config"].get("PRE_WIDEN_TRAIL") == "none" for c in knob)
+    assert any(c["config"] == are.ENGINE_RULES_V1 for c in knob), "the pre-2026-12-23 rules lost their cases"
     assert any(c["config"].get("TWO_CLOSE_EXIT") == 999 for c in knob)
     both = [c for c in knob if c["config"] == are.TOP_RS_ENGINE_PRESET]
     assert both, "no fixture case runs the full Top RS preset"

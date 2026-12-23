@@ -318,12 +318,26 @@ def mdays(rows, sma20, sma50, atr=1.0, sma10=None):
 ENTRY = {"fill": 10.0, "stop": 9.0, "bar": None, "ambiguous": False, "void": None}
 
 
+V1_ENTRY = {**ENTRY, "engine_cfg": rx.ENGINE_RULES_V1}   # the rules before ENGINE-RULES (2026-12-23)
+
+
+def test_engine_rules_3r_breakeven_and_no_trailing_stop():
+    # Day 1 high +1.2R: the stop stays at 9. Day 2 dips under both averages, closes above: held.
+    # Day 3 high +3R -> stop to entry; day 4 touches entry -> out at 10.
+    d = mdays([(10, 10.2, 9.9, 10.1), (10.1, 11.2, 10.0, 11.0), (11.0, 11.5, 10.3, 11.2),
+               (11.5, 13.0, 11.4, 12.8), (12.5, 12.6, 9.9, 11.5)], sma20=10.8, sma50=10.6)
+    res = rx.manage(ENTRY, d, None, "engine")
+    assert res["reason"] == "stop_hit" and res["hold"] == 5 and res["r"] == pytest.approx(0.0)
+    # the older rules sold the day-2 dip on the trailing stop
+    assert rx.manage(V1_ENTRY, d, None, "engine")["hold"] == 3
+
+
 def test_engine_trails_to_20sma_and_gaps():
     d = mdays([(10, 10.2, 9.9, 10.1), (10.1, 10.2, 9.95, 10.0), (10.0, 10.1, 9.95, 9.98)],
               sma20=10.05, sma50=8.0)
     # Day 1 (first advanced bar) trails the stop up to the 20SMA (10.05); day 2 opens at
     # 10.0, under it -> filled at the open (advance.js gap_down_below_stop).
-    res = rx.manage(ENTRY, d, None, "engine")
+    res = rx.manage(V1_ENTRY, d, None, "engine")
     assert res["reason"] == "gap_down_below_stop" and res["hold"] == 3 and res["r"] == pytest.approx(0.0)
 
 
@@ -333,7 +347,7 @@ def test_engine_two_closes_below_20sma():
     # closes under the risen 9.4.
     d = mdays([(10, 10.2, 9.9, 10.1), (10.1, 10.2, 9.1, 9.15), (9.3, 9.4, 9.25, 9.3)], sma20=9.2, sma50=8.0)
     d.loc[2, "sma20"] = 9.4
-    res = rx.manage(ENTRY, d, None, "engine")
+    res = rx.manage(V1_ENTRY, d, None, "engine")
     assert res["reason"] == "two_close_below_20ma" and res["hold"] == 3 and res["r"] == pytest.approx(-0.7)
 
 
@@ -341,7 +355,7 @@ def test_engine_breakeven_and_trim():
     # +1R high on day 1 ratchets the floor to entry; 50SMA far below, ATR 0.1 -> ext >= 7 trims.
     d = mdays([(10, 10.1, 9.9, 10.0), (10.0, 11.2, 9.95, 11.0), (11.0, 11.1, 9.5, 9.6)],
               sma20=float("nan"), sma50=10.2, atr=0.1)
-    res = rx.manage(ENTRY, d, None, "engine")
+    res = rx.manage(V1_ENTRY, d, None, "engine")
     # Day 1: (11.0 - 10.2)/0.1 = 8 ATR -> trims at 7 and 8 (10% then 10% of the rest) at 11.0.
     # Day 2: stop = max(floor 10.0, 50SMA 10.2) = 10.2 is hit.
     sold = 1 - 0.9 * 0.9

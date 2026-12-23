@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars, fiveDayBars } from '../src/index.js';
+import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars, fiveDayBars, barsWindow, WINDOW_CACHE_SECONDS, WINDOW_MAX_DAYS } from '../src/index.js';
 
 function chart(closes, { off = -18000 } = {}) {
   // Two trading days, 16:00 ET closes (21:00 UTC).
@@ -230,5 +230,42 @@ describe('five days of 15-minute bars (CHART-5D)', () => {
     expect(f.mock.calls[0][0]).toContain('range=6d&interval=15m');
     expect(resp.headers.get('Cache-Control')).toBe('public, max-age=60');
     expect(await resp.json()).toMatchObject({ tf: '15', day: '2026-12-21' });
+  });
+});
+
+describe('/bars past window (LAB-LIVE)', () => {
+  const now = Date.UTC(2026, 11, 23), q = s => new URLSearchParams(s);
+  it('reads a window, both days included', () => {
+    expect(barsWindow(q('t=X'), now)).toBe(null);
+    expect(barsWindow(q('from=2024-01-02&to=2024-03-01'), now)).toEqual(
+      { from: '2024-01-02', to: '2024-03-01', p1: Date.UTC(2024, 0, 2) / 1000, p2: Date.UTC(2024, 2, 2) / 1000, settled: true });
+    expect(barsWindow(q('from=2026-01-02&to=2026-12-22'), now).settled).toBe(false);
+  });
+  it('refuses half a window, bad dates, a reversed, future or too long one', () => {
+    for (const s of ['from=2024-01-02', 'to=2024-01-02', 'from=2024-1-2&to=2024-03-01', 'from=2024-02-31&to=2024-05-01',
+      'from=2024-03-01&to=2024-01-02', 'from=2027-01-02&to=2027-02-02', 'from=2024-01-02&to=2026-12-01', 'from=&to=']) {
+      expect(barsWindow(q(s), now), s).toBe(false);
+    }
+    expect(WINDOW_MAX_DAYS).toBeLessThan(1064);
+  });
+  it('asks Yahoo for that window, repeats it and keeps it for days', async () => {
+    let asked = '';
+    vi.stubGlobal('fetch', async u => { asked = String(u); return new Response(JSON.stringify(chart([10, 11]))); });
+    const r = await handleRequest(req('/bars?t=NVDA&from=2024-01-02&to=2024-03-01'), env), j = await r.json();
+    expect(asked).toContain(`period1=${Date.UTC(2024, 0, 2) / 1000}&period2=${Date.UTC(2024, 2, 2) / 1000}&interval=1d&events=split`);
+    expect(asked).not.toContain('range=');
+    expect([j.symbol, j.from, j.to, j.bars.c]).toEqual(['NVDA', '2024-01-02', '2024-03-01', [10, 11]]);
+    expect(r.headers.get('Cache-Control')).toBe(`public, max-age=${WINDOW_CACHE_SECONDS}`);
+  });
+  it('a bad window never reaches Yahoo; a plain request is unchanged', async () => {
+    const f = vi.fn(async () => new Response(JSON.stringify(chart([10, 11]))));
+    vi.stubGlobal('fetch', f);
+    for (const s of ['from=2024-03-01&to=2024-01-02', 'from=2024-01-02&to=2024-03-01&tf=w']) {
+      expect((await (await handleRequest(req(`/bars?t=NVDA&${s}`), env)).json()).error).toBe('bad_window');
+    }
+    expect(f).not.toHaveBeenCalled();
+    const j = await (await handleRequest(req('/bars?t=NVDA'), env)).json();
+    expect('from' in j).toBe(false);
+    expect(String(f.mock.calls[0][0])).toContain('range=1y');
   });
 });

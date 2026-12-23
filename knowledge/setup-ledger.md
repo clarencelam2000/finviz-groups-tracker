@@ -1,5 +1,7 @@
 # Setup ledger — every entry/exit/market combination we have tested, in one table
 
+> **Note (2026-12-23, #670):** "engine (live)" in this table means the rules live when each row was run (stop trailed on the 20/50-day, breakeven at +1R). The live engine changed on 2026-12-23; rerun old rows with `ENGINE_RULES=v1`. The new rules have not been tested yet.
+
 > Started 2026-12-17 (owner ask: "a table … that future Claude sessions can keep adding to").
 > **Add a row whenever a study tests a setup.** Keep the columns. Put the definition of any new
 > list, entry, stop, exit or market rule in § Definitions, and how to rerun it in § Replicate.

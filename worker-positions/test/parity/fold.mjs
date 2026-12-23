@@ -7,7 +7,7 @@ import { advance, effectiveConfig } from "../../src/advance.js";
 export function foldEngine({ fill, stop, bars, config }) {
   let pos = {
     state: "open", entry_price: fill, initial_stop: stop, profit_floor: stop, current_stop: stop,
-    trail_basis: "20ma", remaining_qty: 1, caution_flag: 0, highest_trim_atr: 0,
+    trail_basis: "20ma", initial_qty: 1, remaining_qty: 1, caution_flag: 0, highest_trim_atr: 0,
     days_to_earnings: null, last_advanced_date: null, meta: config ? { widen_enabled: true, config } : { widen_enabled: true },
   };
   let proceeds = 0;
