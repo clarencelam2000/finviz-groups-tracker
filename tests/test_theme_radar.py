@@ -838,3 +838,76 @@ def test_fetch_one_repairs_a_blank_day_and_survives_a_rate_limit(monkeypatch, ca
     assert tr.fetch_one("ABC", get_json=limited, throttle=th) == {"daily": 1}
     assert th.limited == 1
     assert "ABC: blank daily bar not rebuilt: HTTP 429" in capsys.readouterr().out
+
+
+# ── RECLAIM-CARD (2026-12-23) ─────────────────────────────────────────────────
+def _rc_frames(last):
+    """40 rising stocks for 330 sessions. SLIP leads the RS list, closes 3 sessions under its 9EMA, then prints
+    `last` (x its high). _rc(off=k) drops its rating for the last k sessions, so it leaves the list."""
+    n = 330
+    idx = pd.bdate_range("2025-06-02", periods=n)
+    t = np.arange(n)
+    C = pd.DataFrame({f"S{k:02d}": 20 * np.exp(t * (0.0030 + k * 0.00002)) for k in range(40)}, index=idx)
+    s = 20 * np.exp(t * 0.0042)
+    s[-4:-1] = s[-5] * np.array([0.955, 0.945, 0.94])
+    s[-1] = s[-5] * last
+    C["SLIP"] = s
+    H, L = C * 1.025, C * 0.975
+    V = pd.DataFrame(2e6, index=idx, columns=C.columns)
+    return C, H, L, V
+
+
+def _rc(last, **kw):
+    C, H, L, V = _rc_frames(last)
+    flags = tr.name_flags(C, V)
+    if "off" in kw:                                     # force SLIP's rating down for the last sessions
+        flags["_rs"].loc[C.index[-kw["off"]:], "SLIP"] = 1
+    ind = {"Chips": ["SLIP", "S39", "S38", "S37", "S36"], "Tiny": ["S35", "S34"]}
+    return tr.reclaims(C, H, L, flags, ind, C.index[-1]), C
+
+
+def test_reclaims_lists_a_slipped_stock_that_closed_back_above():
+    r, C = _rc(1.0, off=4)
+    it = r["items"]["SLIP"]
+    assert it["ma"] in ("e21", "e9") and it["n"] == 3 and it["left"] == 3 and it["ind"] == "Chips"
+    assert it["stop"] == pytest.approx(C["SLIP"].iloc[-1] * 0.975, rel=1e-3) and "SLIP" not in r["watch"]
+    assert "i1" not in it                               # the industry mark didn't hold on these trades
+    assert json.loads(json.dumps(r)) == r
+
+
+def test_reclaims_watch_gives_the_price_to_close_over():
+    r, C = _rc(0.94, off=4)
+    it = r["watch"]["SLIP"]
+    e9 = C["SLIP"].ewm(span=9, adjust=False).mean().iloc[-1]
+    assert it["lv"]["e9"] == [pytest.approx(e9, rel=1e-4), 4] and it["gap"] > 0 and "SLIP" not in r["items"]
+
+
+def test_reclaims_leaves_out_names_still_on_the_list_or_too_long_under():
+    r, _ = _rc(1.0)                                     # never dropped off: nothing to come back to
+    assert "SLIP" not in r["items"] and "SLIP" not in r["watch"]
+    r, _ = _rc(1.0, off=30)                             # last on the list over RC_LIST_SESSIONS ago
+    assert "SLIP" not in r["items"]
+
+
+def test_industry_firsts_needs_five_scored_members():
+    sc = pd.Series({"A": 1.0, "B": 3.0, "C": 2.0, "D": 0.5, "E": 0.1, "F": 9.0})
+    assert tr.industry_firsts(sc, {"X": list("ABCDE"), "Y": ["F", "A"]}) == {"B": "X"}
+    r, _ = _rc(1.0)
+    assert "S39" in r["first"] or "SLIP" in r["first"]
+    assert not {"S35", "S34"} & set(r["first"])
+
+
+def test_list_ranks_tie_goes_to_dollar_volume():
+    rk = tr._list_ranks(pd.Series({"A": 99, "B": 99, "C": 98}), pd.Series({"A": 20, "B": 50, "C": 900}),
+                        pd.Series({"A": True, "B": True, "C": True}))
+    assert rk.to_dict() == {"B": 1, "A": 2, "C": 3}
+
+
+def test_a_failing_reclaim_list_never_costs_the_radar(monkeypatch):
+    def boom(*a, **k):
+        raise ValueError("x")
+    monkeypatch.setattr(tr, "reclaims", boom)
+    b = {f"T{k}": _rl_bars() for k in range(6)}
+    p = tr.build_payload({"industry": {"X": list(b)}}, b)
+    assert p["dates"] and "reclaims" not in p and "reclaims" not in tr.waves_payload(p)
+    assert tr.RC_LIST_N == __import__("picks_config").TOP_RS_SLOTS

@@ -891,6 +891,108 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
                       "stop_max_atr": RL_STOP_MAX_ATR, "bo_rs_rank_max": RL_BO_RS_RANK_MAX}}
 
 
+# RECLAIM-CARD (2026-12-23, owner yes; study knowledge/reclaim-study-2026-12.md): stocks that slipped off the Top RS
+# list and close back above a short average. The list is the app's own Top RS bucket (same pre-filter as mom_ranks,
+# ranked by RS rating, ties by $ volume). Definitions are the study's (scripts/analyze_entries_exits.py --app-list), so
+# changing one means rerunning it.
+#   RC_LIST_N        = picks_config.TOP_RS_SLOTS: the list a stock must have been on
+#   RC_LIST_SESSIONS   on that list on any of this many evenings before the reclaim, and not on the last one
+#   RC_MAX_UNDER       closes under the average before it: 1 to this (11-20 did worse than the baseline)
+RC_LIST_N = 30
+RC_LIST_SESSIONS = 25
+RC_MAX_UNDER = 10
+RC_MIN_INDUSTRY = 5        # an industry needs this many scored members to have a #1 (study: 5+)
+RC_MAS = (("e21", BURST_EMA_SPAN), ("e9", LEVEL_EMA_FAST))   # 21EMA first: it names the item when both are crossed
+
+
+def _list_ranks(rs: pd.Series, dv: pd.Series, ok: pd.Series) -> pd.Series:
+    """PURE. One session's Top RS ranks (1 = best): RS rating, then $ volume, then ticker."""
+    t = pd.DataFrame({"rs": -rs, "dv": -dv})[ok & rs.notna() & dv.notna()]
+    t = t.loc[sorted(t.index)].sort_values(["rs", "dv"], kind="stable")
+    return pd.Series(np.arange(1, len(t) + 1), index=t.index)
+
+
+def industry_firsts(score: pd.Series, industries: dict[str, list[str]]) -> dict[str, str]:
+    """PURE. {ticker: industry} for the highest rs_score of each industry with RC_MIN_INDUSTRY+ scored members."""
+    out = {}
+    for ind, tickers in industries.items():
+        v = score.reindex(list(dict.fromkeys(yahoo_symbol(t) for t in tickers))).dropna()
+        if len(v) >= RC_MIN_INDUSTRY:
+            out[v.idxmax()] = ind
+    return out
+
+
+def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, industries: dict[str, list[str]], d) -> dict | None:
+    """PURE. {date, items, watch, rules}: off-list stocks on session d.
+
+    items: closed back above the 21 or 9EMA on d after 1..RC_MAX_UNDER closes under it; gates read the evening before (p).
+    watch: closed under one on d with 1..RC_MAX_UNDER closes under so far, same gates read on d: the next session's
+    candidates, with the average's value now (`lv`). first: tonight's list members with the highest rs_score of their
+    industry (the Picks "#1 in industry" chip; not on items: it failed the same-day check there). None with too little history."""
+    k = C.index.get_loc(d)
+    if k < RC_LIST_SESSIONS + 1:
+        return None
+    s50 = C.rolling(LEVEL_SMA_MID, min_periods=LEVEL_SMA_MID).mean()
+    pc = C.shift(1)
+    tr_ = np.fmax(np.fmax((H - L).to_numpy(), (H - pc).abs().to_numpy()), (L - pc).abs().to_numpy())
+    atr = pd.DataFrame(tr_, index=C.index, columns=C.columns).iloc[max(0, k - 40):k + 1].rolling(
+        LEVEL_ATR_PERIOD, min_periods=LEVEL_ATR_PERIOD).mean()
+    rs, dv, h52 = flags["_rs"], flags["_dv"], flags["_h52"]
+    pre = (C > s50) & (dv >= MOM_RANK_MIN_DOLLAR_VOL_M) & (h52 >= -MOM_RANK_NEAR_HIGH_PCT)
+    ranks = {i: _list_ranks(rs.iloc[i], dv.iloc[i], pre.iloc[i]) for i in range(k - RC_LIST_SESSIONS, k + 1)}
+    on = {i: set(r.index[r <= RC_LIST_N]) for i, r in ranks.items()}
+    F = C.ffill()
+    ema = {name: F.ewm(span=span, adjust=False).mean() for name, span in RC_MAS}
+    ind_of = {yahoo_symbol(t): g for g, v in industries.items() for t in v}
+
+    def off_list(i):
+        """{ticker: sessions since it was last on the list}, gates read on session i."""
+        seen = {}
+        for back in range(1, RC_LIST_SESSIONS):
+            for t in on[i - back]:
+                seen.setdefault(t, back)
+        ext = (C.iloc[i] - s50.iloc[i]) / atr.loc[C.index[i]]
+        return {t: b for t, b in seen.items() if t not in on[i] and dv.iloc[i][t] >= MOM_RANK_MIN_DOLLAR_VOL_M
+                and ext[t] <= RL_EXT_MAX_ATR}
+
+    def under(t, name, i):
+        """Closes in a row under the average, ending on session i."""
+        n = 0
+        while n <= RC_MAX_UNDER and i - n >= 0 and F[t].iloc[i - n] < ema[name][t].iloc[i - n]:
+            n += 1
+        return n
+
+    def item(t, left):
+        r = rs.iloc[k][t]
+        return {"rs": None if pd.isna(r) else int(r), "left": left, "ind": ind_of.get(t),
+                "c": _sig(C.iloc[k][t]), "dv": _r(dv.iloc[k][t], 0)}
+
+    items, watch = {}, {}
+    for t, left in off_list(k - 1).items():
+        c, lo, a = C.iloc[k][t], L.iloc[k][t], atr[t].iloc[-2]
+        if pd.isna(c) or pd.isna(lo) or not c > lo or not a > 0:
+            continue
+        got = [(name, under(t, name, k - 1)) for name, _ in RC_MAS if c > ema[name][t].iloc[k]]
+        got = [(name, n) for name, n in got if n]       # it was under it the evening before
+        if not got or not 1 <= got[0][1] <= RC_MAX_UNDER:
+            continue
+        items[t] = {**item(t, left), "ma": got[0][0], "n": got[0][1], "both": int(len(got) > 1),
+                    "stop": _sig(lo), "sa": round(float((c - lo) / a), 2), "on": int(t in on[k])}
+    first = industry_firsts(rs_score(C).iloc[k], industries)
+    for t, left in off_list(k).items():
+        got = [(name, under(t, name, k)) for name, _ in RC_MAS]
+        got = [(name, n) for name, n in got if 1 <= n <= RC_MAX_UNDER]
+        if not got or pd.isna(C.iloc[k][t]) or not atr[t].iloc[-1] > 0:
+            continue
+        a = atr[t].iloc[-1]
+        watch[t] = {**item(t, left), "lv": {name: [_sig(ema[name][t].iloc[k]), n] for name, n in got},
+                    "gap": round(float(min(ema[name][t].iloc[k] for name, _ in got) - C.iloc[k][t]) / float(a), 2)}
+    tonight = {t: g for t, g in sorted(first.items()) if t in on[k]}   # the Top RS list's industry leaders
+    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items, "watch": watch, "first": tonight,
+            "rules": {"list_n": RC_LIST_N, "list_sessions": RC_LIST_SESSIONS, "max_under": RC_MAX_UNDER,
+                      "ext_max_atr": RL_EXT_MAX_ATR}}
+
+
 def rested_signal_rows(rested: dict | None, existing: set, logged_at: str | None) -> list[list]:
     """PURE. New RL_SIGNALS_CSV rows for the triggered items of `rested` whose (date, ticker) isn't in
     `existing`."""
@@ -1011,6 +1113,12 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         prev_s = dates[-2].strftime("%Y-%m-%d") if len(dates) > 1 else None
         payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d, prev=prev_rested, prev_session=prev_s,
                                         sessions=[x.strftime("%Y-%m-%d") for x in dates])
+        try:
+            H, L = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
+                    for f in ("high", "low"))
+            payload["reclaims"] = reclaims(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d)
+        except Exception as e:  # noqa: BLE001  (one card must never cost the night's radar)
+            print(f"::warning::theme_radar: reclaim list failed, left out this run: {e!r}")
     return payload
 
 
@@ -1058,6 +1166,8 @@ def waves_payload(payload: dict) -> dict:
         out["m40_ranks"] = mr
     if payload.get("rested") is not None:
         out["rested"] = payload["rested"]
+    if payload.get("reclaims") is not None:
+        out["reclaims"] = payload["reclaims"]
     return out
 
 
