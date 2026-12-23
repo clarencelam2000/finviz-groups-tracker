@@ -32,6 +32,7 @@ MA_TOUCH_ATR = 0.25   # "met the 50-day" = low within this many ATR of the SMA(5
 MA_MIN_DIST = 1.0     # only events at least this far from the SMA(50) can "go back to" it
 SLIP = 0.02           # ATR per side, as in analyze_r_expectancy
 MIN_DVOL = 15e6       # 20-session dollar volume floor for stocks
+BASE_STEP = 20        # every Nth session sampled as an ordinary day
 WAIT_ENTRY = 10       # sessions after confirmation in which an entry may trigger
 INDEX = {"GSPC": "^GSPC", "IXIC": "^IXIC", "NDX": "^NDX", "SPY": "SPY", "QQQ": "QQQ"}
 # First year Yahoo carries a real daily high/low (before: close only).
@@ -161,11 +162,12 @@ def entries(z, E):
     WAIT_ENTRY sessions after a bullish event is known; stop = prior day's low (break) or entry-day low (U&R,
     bought at the close); plus buying the confirmation close."""
     o, h, l, c, A, s50, e21 = (z[k].to_numpy() for k in ("open", "high", "low", "close", "atr", "s50", "e21")); n = len(c); out = []
-    def trade(j, px, stop, ma, intraday):
+    def trade(j, px, stop, ma, intraday, wait_above=False):
+        # ledger exit: first close below the average after entry; wait_above: only once it has closed above it
         en = px + SLIP * A[j]; R = en - stop
         if not R > 0: return np.nan
         if intraday and l[j] <= stop: return (min(stop, px) - SLIP * A[j] - en) / R  # order unknown: count as stopped
-        arm = c[j] > ma[j]
+        arm = not wait_above or c[j] > ma[j]
         for t in range(j + 1, min(n, j + 121)):
             if l[t] <= stop: return (min(o[t], stop) - SLIP * A[t] - en) / R
             if arm and c[t] < ma[t]: return (c[t] - SLIP * A[t] - en) / R
@@ -180,14 +182,25 @@ def entries(z, E):
             if "ur_swing" not in got and l[j] < l[i] and c[j] > l[i]: got["ur_swing"] = (j, c[j], l[j], False)
         for k, (j, px, st, intr) in got.items():
             out.append(dict(sym=e["sym"], date=z.index[j], setup=k, div=e["rd"] and e["pd_"], conf=not e["rd"] and not e["pd_"],
-                            owner=e["r0"] <= 30 < e["r1"], stop=(px - st) / A[j], r50=trade(j, px, st, s50, intr), r21=trade(j, px, st, e21, intr)))
+                            owner=e["r0"] <= 30 < e["r1"], stop=(px - st) / A[j], r50=trade(j, px, st, s50, intr), r21=trade(j, px, st, e21, intr), r50w=trade(j, px, st, s50, intr, True)))
     return out
+
+
+def hash_day(s):
+    """Fixed per-symbol offset so ordinary days are not the same dates for every stock."""
+    return sum(map(ord, s)) % BASE_STEP
 
 
 def job(a):
     f, quick = a; d = load(f)
     if len(d) < 260: return [], []
     s = Path(f).stem; z = indicators(d); dv = (d.close * d.volume).rolling(20).mean().to_numpy(); ev, tr = [], []
+    c, m, A, l = (z[k].to_numpy() for k in ("close", "s50", "atr", "low")); n = len(c)
+    for t in range(60 + hash_day(s), n - 1, BASE_STEP):             # ordinary days, for the 50-day question
+        if A[t] > 0 and dv[t] >= MIN_DVOL and (c[t] - m[t]) / A[t] >= MA_MIN_DIST:
+            b = l[t + 1:t + 121] <= m[t + 1:t + 121] + MA_TOUCH_ATR * A[t]
+            ev.append(dict(sym=s, d=t, date=z.index[t], side="base", right=5, ma=(c[t] - m[t]) / A[t], rd=False, pd_=False,
+                           t_ma=int(np.argmax(b)) + 1 if b.any() else 9999, left=n - 1 - t, t_new=9999, t_cl=9999, t_dn=9999, t_up=9999, t_5=9999))
     for side in ("bear", "bull"):
         for R in ((5,) if quick else RIGHTS) if side == "bear" else ((2, 5) if quick else (0, 2, 5)):
             X = [dict(e, right=R) for e in events(s, z, side, R) if dv[e["d"]] >= MIN_DVOL]; ev += X
@@ -216,6 +229,9 @@ def stocks(a):
             Y = E[(E.side == side) & (E.right == R_)]; ma_table(Y, f"{side} wait {R_}")
         for lab, f in (("2016-21", Y.date.dt.year <= 2021), ("2022-26", Y.date.dt.year >= 2022), ("ma 1-3 ATR", Y.ma.between(1, 3)), ("ma 3-6 ATR", Y.ma.between(3, 6)), ("ma > 6 ATR", Y.ma > 6)):
             ma_table(Y[f], f"  {side} wait 5, {lab}")
+    Y = E[(E.right == 5) & (E.ma >= MA_MIN_DIST)]
+    for lab, k in (("divergence", "div"), ("confirmed high", "conf")):
+        X = Y[((Y.side == "bear") & Y[k]) | (Y.side == "base")]; row(f"{lab} v ordinary day", X.assign(t=X.side == "bear"), ("ma10", "ma20", "ma40"), ("ma",))
     print("\n## 4. Bullish divergence + real entries (R after slippage; 50SMA / 21EMA close exits)")
     T["yr"] = pd.to_datetime(T.date).dt.year; T = T[T.r50.notna()]
     f = lambda x, k: f"{x[k].mean():+.2f}R" if len(x) else "-"
@@ -225,7 +241,7 @@ def stocks(a):
             for lab, x in (("div", t[t["div"]]), ("div & RSI<=30 then >30", t[t["div"] & t.owner]), ("no div (both confirm)", t[t.conf])):
                 h1, h2 = x[x.yr <= 2021], x[x.yr >= 2022]; w = x.r50 > 0; chk = x[x.stop >= .1]
                 yy = x.groupby("yr").r50.mean()
-                print(f"wait {R_} {su:9s}{lab:24s} n {len(x):6d} stop {x.stop.median():.2f} | 50SMA {f(x,'r50')} (stops>=.1 {f(chk,'r50')}) win {w.mean()*100:.0f}% avg win {x.r50[w].mean():.1f} loss {x.r50[~w].mean():.2f} 10R+ {(x.r50>=10).mean()*100:.1f}% ex-top3 {np.sort(x.r50)[:-3].mean():+.2f} | halves {f(h1,'r50')} {f(h2,'r50')} yrs+ {(yy>0).sum()}/{len(yy)} | 21EMA {f(x,'r21')}")
+                print(f"wait {R_} {su:9s}{lab:24s} n {len(x):6d} stop {x.stop.median():.2f} | 50SMA {f(x,'r50')} (stops>=.1 {f(chk,'r50')}) win {w.mean()*100:.0f}% avg win {x.r50[w].mean():.1f} loss {x.r50[~w].mean():.2f} 10R+ {(x.r50>=10).mean()*100:.1f}% ex-top3 {np.sort(x.r50)[:-3].mean():+.2f} | halves {f(h1,'r50')} {f(h2,'r50')} yrs+ {(yy>0).sum()}/{len(yy)} | 21EMA {f(x,'r21')} | 50SMA exit only after a close above it {f(x,'r50w')}")
 
 
 def index(a):
@@ -266,8 +282,8 @@ def index(a):
         z = [matched(X.assign(t=np.roll(L, int(g.integers(5, len(L) - 5)))), "new20")[0] for _ in range(500)]
         print(s, f"{e0*100:+.1f}", "share", np.mean(np.array(z) <= e0), "5th pct", round(np.nanpercentile(z, 5) * 100, 1))
     print("-- the reading at the close of the high itself (wait 0), 3 ATR down before 3 ATR up")
-    for s, cuts in (("GSPC", (1962, 1978, 1993, 2010, 2027)), ("NDX", (1985, 1999, 2010, 2027)), ("IXIC", (1985, 1999, 2010, 2027))):
-        E = dc(ev(s, right=0)).reset_index(drop=True); row(f"{s} all", E, ("against", "ret10", "ret20", "ret40"))
+    for s, cuts in (("GSPC", (1962, 1978, 1993, 2010, 2027)), ("NDX", (1985, 1999, 2010, 2027)), ("IXIC", (1985, 1999, 2010, 2027)), ("SPY", (1993, 2010, 2027)), ("QQQ", (1999, 2010, 2027))):
+        E = dc(ev(s, right=0)).reset_index(drop=True); row(f"{s} all", E, ("against", "new20", "ret10", "ret20", "ret40"))
         for lo, hi in zip(cuts, cuts[1:]): row(f"  {lo}-{hi-1}", E[E.date.dt.year.between(lo, hi - 1)], ("against", "ret20"))
         L = E.t.to_numpy(); e0 = matched(E, "against")[0]
         z = [matched(E.assign(t=np.roll(L, int(g.integers(20, len(L) - 20)))), "against")[0] for _ in range(300)]
@@ -282,7 +298,7 @@ def gate(a):
     """Do long entries do worse in the K sessions after SPY / QQQ shows a divergence? State known at the prior close.
 
     U&R = the ledger's any-U&R trade (uar_trades: 9/21 EMA rising, stop cap). Noise = the on-sessions moved along
-    the calendar (circular shift), same count and run lengths; `grid` = share of shifts whose best cell in the whole
+    the calendar (circular shift), same count and run lengths; the latest event sets the state (a confirmed high ends a window); `grid` = share of shifts whose best cell in the whole
     K x wait x index grid of that list / setup is as bad as the real best (in z units)."""
     from analyze_momentum_rank import uar_trades
     T = pd.read_pickle(a.trades); dates = load(Path(a.bars) / "SPY.json").index; n = len(dates)

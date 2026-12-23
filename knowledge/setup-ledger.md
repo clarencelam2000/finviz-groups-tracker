@@ -195,8 +195,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 163 | Row 162's list | U&R prior low | none | none | close < 50SMA | price twin (as row 158) | 362 | −0.13 | 8.6 | 10.5 | −1.12 | 1.9% | −0.05 / −0.80 | [o] |
 | 175 | Top 20 RS by prior day | any U&R | 9 & 21 EMA rising | <= 1 ATR | close < 50SMA | SPY RSI + PPO bearish divergence confirmed (wait 5) in the last 10 sessions | 764 | **−0.43** | 8.9 | 8.2 | −1.28 | 2.0% | −0.66 / −0.23 | [dv2] |
 | 176 | Row 175 | prior-day-high break, stop = prior low | none | none | close < 50SMA | as row 175 | 1,662 | −0.19 | 15.3 | 4.4 | −1.01 | 1.4% | −0.12 / −0.25 | [dv2] |
-| 177 | Stocks with a bullish RSI + PPO divergence (wait 5), next 10 sessions | U&R of the prior day low | none | none | close < 50SMA | none | 9,814 | +0.15 (no divergence: +0.21) | 21 | 5.2 | −1.19 | 2.4% | +0.29 / +0.09 | [dv2] |
-| 178 | Row 177 | prior-day-high break, stop = prior low | none | none | close < 50SMA | none | 10,620 | −0.08 (no divergence: +0.01) | 24 | 2.9 | −1.03 | 1.3% | 0.00 / −0.12 | [dv2] |
+| 177 | Stocks with a bullish RSI + PPO divergence (wait 5), next 10 sessions | U&R of the prior day low | none | none | close < 50SMA | none | 9,814 | +0.02 (no divergence: +0.06) | 33 | 2.1 | −1.02 | 1.2% | +0.13 / −0.02 | [dv2] |
+| 178 | Row 177 | prior-day-high break, stop = prior low | none | none | close < 50SMA | none | 10,620 | −0.13 (no divergence: −0.11) | 33 | 1.3 | −0.84 | 0.5% | −0.05 / −0.16 | [dv2] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
