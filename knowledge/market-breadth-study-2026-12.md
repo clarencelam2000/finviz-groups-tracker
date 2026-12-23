@@ -375,7 +375,7 @@ read at the prior close. Full tables (four list sizes, both exits, neighbours, y
   Why a trader would expect it: leaders holding up through an index shakeout, inside a long uptrend.
 - **Its weak spots.** On Top 10 neither entry clears noise, and U&R there made −0.04R in 2022–26. It was the best of about a dozen combinations tried that day, so expect less live. 2020
   carries a lot (breakouts +1.62R, 1,168 trades); without 2020 it is +0.24R vs −0.03R (breakouts) and +0.49R vs +0.14R
-  (U&R). 2021 was −0.54R / −0.34R, 2026 so far −0.19R / −0.35R (vs the list's −0.36R / −0.33R). Wins stay rare: 20% and 17%.
+  (U&R). 2021 was −0.54R / −0.34R, 2026 so far −0.19R / −0.35R (vs the list's −0.36R / −0.33R). Wins stay rare: 20% and 16%.
 - **The clock.** Breakouts, RSI over 70 and more than 120 sessions since: the last 8% close (shipped) −0.57R; the
   low of the drop −0.57R; the recovery to a new high −0.59R; the **first** 8% close −0.31R. The 459 trades the
   first-close clock adds made +0.33R. "Last" is the complacency reading: nobody has been through an 8% drop for
@@ -389,7 +389,7 @@ pullback sign on while the last 8% close is 20 or fewer sessions back. Last on: 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
 | QQQ overbought after a long calm run (§ 4c) | Breakouts −0.57R vs +0.09R | Passed for breakouts; U&R inside noise | Billboard and Picks banner (built) | 2026-12-21 |
-| QQQ pullback above its 200-day (§ 4d) | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | Passed: halves, noise, top trades, neighbours keep the sign, Top 20–50 lists, 7/9 years. Weak: Top 10, U&R neighbours mostly inside noise, 2020 heavy, best of about a dozen tried | **Billboard**, tag `washout` (washout / reset); builds after he sees the mock (BILLBOARD-WATCHLIST) | 2026-12-23, chat |
+| QQQ pullback above its 200-day (§ 4d) | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | Passed: halves, noise, top trades, neighbours keep the sign, Top 20–50 lists, 7/9 years. Weak: Top 10, U&R neighbours mostly inside noise, 2020 heavy, best of about a dozen tried | **Billboard**, tag `washout` (washout / reset); built (`QQQ_PB_TESTED`, BILLBOARD-WATCHLIST) | 2026-12-23, chat |
 | Breadth thrust | QQQ up 75–76% vs 64% any day, 68% after any pullback; no edge on the app's list | Failed: halves, noise, neighbours | Lab, with the baseline; Today's bare "last thrust" line goes on FACT-AUDIT | 2026-12-23, chat |
 | Washout (under 20%) helps entries | Breakouts +0.22R vs +0.09R; U&R +0.28R vs +0.22R | Failed: noise. Passed: halves, 8/9 years (breakouts) | Lab; the washout line on Today goes on FACT-AUDIT | not yet |
 | A washout marks the zone, not the low | QQQ fell another 6.0% on average inside 20 sessions | An index fact, no entry rule | Lab | 2026-12-21 |

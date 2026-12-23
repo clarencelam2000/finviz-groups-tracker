@@ -1791,8 +1791,8 @@
           oneLiner: "Share of Nasdaq-100 and S&P 500 members closing above their 20, 50 and 200-day averages, with the last washout under 20% above the 50-day and the last thrust.",
           detail: ["Above = close over its own simple 20/50/200-day average; up/down = vs the prior close. Today's members (Nasdaq-100: jmccarrell/n100tickers, S&P 500: fja05680/sp500), Yahoo daily bars.", "Washout = a close under 20% above the 50-day. Thrust = under 20% to over 60% within 15 sessions. 80%+ = broad.", "S&P 500 now = DeanFi's feed (MIT), every 15 min in market hours, until the evening file has that day."] },
         { id: 'billboard', label: 'Billboard (signs posted)', tabs: ['today', 'picks'],
-          oneLiner: "Signs that passed our backtest tests, posted on Today while they're on, each with tags for what it reads and its tested results. Empty most days.",
-          detail: ["QQQ overbought after a long calm run: QQQ RSI(14) over 70 at the close, no close 8% under its 52-week high in 120 sessions (our settings).", "Tested 2017–26, radar Top 30 RS, 50 SMA exit: prior-day-high breaks −0.57R a trade vs +0.09R. Picks shows a banner while it's on.", "Tags say what a sign reads (short-term overbought, late in a long run, ...); a count = signs carrying that tag tonight."] },
+          oneLiner: "Market signs that passed our backtests: posted on Today while they're on, and listed with what would turn them on while they're off.",
+          detail: ["Pullback: QQQ closed 8%+ under its 52-week closing high in the last 20 sessions and is above its 200-day. Overbought: RSI(14) over 70 and no such close in 120 sessions.", "R per trade: backtests 2017–26, Top 30 RS list, sold on a close under the 50-day. Sign on = trades while it was on; whole list = all.", "Tag count = posted signs with that tag. Picks shows a banner while overbought is on."] },
         { id: 'top_rs_uar', label: 'Top RS chip: U&R prior low', tabs: ['picks', 'morning'],
           oneLiner: "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR.",
           detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
@@ -3082,9 +3082,11 @@
     // ── Billboard (TWIN-DISPLAY, 2026-12-22) ─────────────────────────────────────────────
     // One place on Today where market signs that passed the bar (knowledge/alpha-study-working-
     // agreement.md rule 15, level 4) are posted while they're on, each with tags that say what it
-    // reads, its facts and its tested results. Empty most days, by design (owner 2026-12-22).
-    // ADDING A SIGN: docs/CLAUDE.md § Billboard signs. In short: the study's App display section
-    // says "billboard" and picks the tags; add one entry to BILLBOARD_SIGNS (contract below), its
+    // reads, its facts and its tested results. Under them, "Signs we watch" lists the signs that are off
+    // with their result and what would turn them on, then the tested signs that didn't make it
+    // (BILLBOARD-WATCHLIST, owner 2026-12-23). Nothing posted on most days, by design.
+    // ADDING A SIGN: docs/CLAUDE.md § Billboard signs. In short: the study's "Where each
+    // finding goes" table says "billboard" and picks the tags; add one entry to BILLBOARD_SIGNS (contract below), its
     // tested numbers as a constant, and a row in tests/test_pwa_billboard.py's SIGNS. The renderer,
     // tag counts, pop-up, Picks banner and contract tests need no change.
     //
@@ -3105,7 +3107,7 @@
     // Sign contract, one entry per sign in BILLBOARD_SIGNS:
     //   id         unique key (data-sign attribute, pop-up)
     //   title      the app's name for it; never a study's working name
-    //   tags       ids from BILLBOARD_TAGS, as the study's App display section picked them
+    //   tags       ids from BILLBOARD_TAGS, as the study's "Where each finding goes" table picked them
     //   lab        lab.json section id for "Full study → Lab"
     //   study      repo path of the study doc (the contract test checks it exists)
     //   read(ctx)  → the sign's record, or null when its data isn't loaded or predates it (not shown)
@@ -3113,14 +3115,15 @@
     //   asOf(r)    → 'YYYY-MM-DD' of the close the reading is from (the board shows the newest)
     //   run(r)     → optional: short state label while on ('on 6 sessions'), or ''
     //   facts(r)   → 2–3 [label, value] tiles: the reading itself, shown whatever the tested result
-    //   offText(r) → one plain line for the board when nothing is posted, '' to stay silent
-    //   results(r) → HTML: the tested result in plain words, payoff shape, what wasn't tested (level 2)
+    //   tested(r)  → 1–3 rows [entry type, R with the sign on, the whole list's R, note or '']: shown on or off
+    //   base       → one line: the list, exit and years the rows were tested on
+    //   needs(r)   → one or two plain sentences: what would turn it on, with today's numbers
+    //   lastOn(r)  → optional: 'Last on ...' line while off, or ''
+    //   results(r) → HTML while posted, under the rows: years, halves, payoff shape, what wasn't tested (level 2)
     //   popup(r)   → optional: HTML for the tap pop-up (dose curve, neighbours), or '' for none
     //   more       → optional: the label of the button that opens it (default 'How it was tested ›')
     //   banner(r)  → optional: HTML for the Picks banner while on, '' for none (level 3: only when the
-    //                study's App display section puts it on Picks)
-    // While any sign is posted, signs that are off are not shown; with none posted, each live sign's
-    // offText line shows.
+    //                study's table puts it on Picks)
     // ctx = billboardCtx(); add a key there and its loader in billboardEnsure() when a sign needs data
     // other than market_state.json. No sign gives trading advice (rule 15 and CLAUDE.md § facts; the
     // contract test checks every sign's HTML against the banned words).
@@ -3133,7 +3136,8 @@
     // the close with no close 8% under its 52-week closing high in the last 120 sessions. The
     // numbers below are the study's backtest (knowledge/market-breadth-study-2026-12.md § 4c,
     // knowledge/market_breadth/twin_sweep.md): radar Top 30 RS, 50 SMA exit, trades 2017–26.
-    // They are fixed results, not recomputed in the app; a rerun of the study updates them here.
+    // They are fixed results, not recomputed in the app; a rerun of the study updates them here
+    // (uar.listR is the 2026-12-23 rerun, § 4d, so every sign on the board shows the same list).
     // Rule 15 put breakouts under this read at level 3 (results card + Picks banner; the owner chose
     // banner only, no per-row marker, 2026-12-22). U&R stays inside the noise line, the rested leg
     // has 2 trades: both said as such, no claim.
@@ -3141,7 +3145,7 @@
       list: 'radar Top 30 RS', exit: '50 SMA exit', span: '2017–26',
       pdh: { r: -0.57, listR: 0.09, n: 1112, win: 9, listWin: 17, avgWin: 4.4, listAvgWin: 5.6,
              big: 1.2, listBig: 2.6, years: '6 of 6', edgeH1: -0.79, edgeH2: -0.42, runs: 24 },  // edgeH* = R minus the list's, per half
-      uar: { r: -0.19, listR: 0.23, win: 8, listWin: 15, big: 2.5, listBig: 3.4 },
+      uar: { r: -0.19, listR: 0.22, win: 8, listWin: 15, big: 2.5, listBig: 3.4 },
       restedTrades: 2,
       // Breakouts (prior-day-high break) edge vs the list, by QQQ RSI level (calm 120, drop 8%,
       // Top 30). [rsi, edge, clears the shuffled-noise line]
@@ -3163,9 +3167,8 @@
     }
     function qqqObResultsHtml() {
       const T = QQQ_OB_TESTED, p = T.pdh, u = T.uar;
-      return `<div class="text-[0.65rem] text-slate-400">Tested ${T.span}, ${escapeHtml(T.list)}, ${T.exit}</div>
-            <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5"><b>Prior-day-high breaks: ${_obR(p.r)} a trade</b> vs ${_obR(p.listR)} for the list (${p.n.toLocaleString('en-US')} trades). Under the list in ${p.years} years it was on, and in both halves (2017–21, 2022–26; the second is one stretch, mid-2024). Wins ${p.win}% vs ${p.listWin}%, average win +${p.avgWin}R vs +${p.listAvgWin}R, 10R+ ${p.big}% vs ${p.listBig}% of trades.</div>
-            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Undercut-and-rally: ${_obR(u.r)} vs ${_obR(u.listR)}, inside the noise line. Wins ${u.win}% vs ${u.listWin}%, 10R+ ${u.big}% vs ${u.listBig}%. Rested leg: not tested enough (${T.restedTrades} trades).</div>`;
+      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Prior-day-high breaks: under the list in ${p.years} years it was on, and in both halves (2017–21, 2022–26; the second is one stretch, mid-2024). ${p.n.toLocaleString('en-US')} trades. Wins ${p.win}% vs ${p.listWin}%, average win +${p.avgWin}R vs +${p.listAvgWin}R, 10R+ ${p.big}% vs ${p.listBig}% of trades.</div>
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Undercut & rally: wins ${u.win}% vs ${u.listWin}%, 10R+ ${u.big}% vs ${u.listBig}%. Rested leg: not tested enough (${T.restedTrades} trades).</div>`;
     }
     // Pure: (read) → the pop-up body (RSI curve, Top N, what the test doesn't show).
     function qqqObPopupHtml(o) {
@@ -3199,8 +3202,100 @@
           <div class="mt-0.5">Prior-day-high breaks tested <b>${_obR(p.r)}</b> a trade vs ${_obR(p.listR)} for the ${escapeHtml(QQQ_OB_TESTED.list)} list. <span class="text-sky-400">Curve ›</span></div></div>`;
     }
 
+    // ── Sign: QQQ pullback above its 200-day ──
+    // market_state.json `qqq_pullback` (scripts/market_state.py PB_WINDOW): QQQ closed 8% or more under its
+    // 52-week closing high in the last 20 sessions and closes above its 200-day average. Backtest numbers from
+    // knowledge/market-breadth-study-2026-12.md § 4d and knowledge/market_breadth/billboard_signs.md, bars to
+    // 2026-12-22; fixed results, updated here when the study is rerun. Not on Picks (the study's table says
+    // Billboard only).
+    const QQQ_PB_TITLE = 'QQQ pullback above its 200-day';
+    const QQQ_PB_TESTED = {
+      pdh: { r: 0.56, listR: 0.09, n: 5133, win: 20, listWin: 17, big: 4.6, listBig: 2.6, no2020: [0.24, -0.03] },
+      uar: { r: 0.63, listR: 0.22, n: 2223, win: 16, listWin: 15, big: 4.4, listBig: 3.4, no2020: [0.49, 0.14] },
+      years: '7 of 9', neighbours: 12, uarClear: 3, runs: 30,
+      // [Top N, breaks with it on, that list's own, U&R with it on, that list's own]
+      topN: [[10, 0.68, 0.20, 0.40, 0.18], [20, 0.58, 0.11, 0.58, 0.21], [30, 0.56, 0.09, 0.63, 0.22], [50, 0.51, 0.09, 0.62, 0.16]],
+    };
+    // Pure: market_state doc → the read, or null when the file predates it.
+    function qqqPbRead(ms) {
+      const o = ms && ms.qqq_pullback;
+      return o && typeof o === 'object' && o.close != null && o.sma200 != null ? o : null;
+    }
+    const _obPct = v => `${Math.abs(Number(v)).toFixed(1)}%`;
+    // Pure: how far the close is from the 200-day: over it → % above; under it → the % rise that reaches it.
+    const _pbGap = o => (o.above_sma200 ? (o.close / o.sma200 - 1) : (o.sma200 / o.close - 1)) * 100;
+    // Pure: what would turn it on. Two halves: a recent 8% close, and a close over the 200-day.
+    function qqqPbNeeds(o) {
+      const s = o.sessions_since_drop, recent = s != null && s <= o.window;
+      const avg = `its 200-day (${Number(o.sma200).toFixed(2)})`, last = `Last close ${Number(o.close).toFixed(2)}`;
+      if (recent) return `Needs a QQQ close above ${avg} while its last close 8% off the high is ${o.window} sessions back or fewer (now ${s}). ${last}, so ${_obPct(_pbGap(o))} away.`;
+      const drop = `a close 8% off its high (now ${_obPct(o.pct_below_high)} off)`;
+      return o.above_sma200 ? `Needs QQQ to have ${drop} and still be above ${avg}. ${last}.`
+        : `Needs QQQ to have ${drop} and a close above ${avg}. ${last}, ${_obPct(_pbGap(o))} away.`;
+    }
+    // The two caveats that must show on or off: under the results while posted, in the pop-up always.
+    const _pbCaveats = () => { const p = QQQ_PB_TESTED.pdh.no2020, u = QQQ_PB_TESTED.uar.no2020;
+      return `2020 is a big part: without it, ${_obR(p[0])} vs ${_obR(p[1])} for prior-day-high breaks and ${_obR(u[0])} vs ${_obR(u[1])} for undercut & rally. It was the best of about a dozen rules tried, so live results may be smaller.`; };
+    function qqqPbResultsHtml() {
+      const T = QQQ_PB_TESTED, p = T.pdh, u = T.uar;
+      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Better than the list in ${T.years} years and in both halves (2017–21, 2022–26). Wins are rare: ${p.win}% and ${u.win}% of trades (list ${p.listWin}% and ${u.listWin}%). 10R+ ${p.big}% vs ${p.listBig}%, and ${u.big}% vs ${u.listBig}%.</div>
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">${_pbCaveats()} Rested leg: not tested.</div>`;
+    }
+    // Pure: (read) → the pop-up body.
+    function qqqPbPopupHtml(o) {
+      const T = QQQ_PB_TESTED, c = 'text-right tabular-nums';
+      const st = `Last close (${escapeHtml(_obMon(o.last_date))}): <b>${o.on ? `on, ${_plural(o.on_sessions, 'session')}` : 'off'}</b> · QQQ ${Number(o.close).toFixed(2)}, 200-day ${Number(o.sma200).toFixed(2)}, ${_obPct(o.pct_below_high)} off its high`;
+      return `<div class="qqq-pb-popup space-y-2 text-slate-300">
+          <div class="text-[0.75rem] leading-snug">On when QQQ closed 8% or more under its 52-week closing high in the last 20 sessions and closes above its 200-day average. Our settings, from the study.</div>
+          <div class="text-[0.7rem]">${st}</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">By list size, R per trade: sign on (whole list)</div>
+          <div class="grid grid-cols-3 gap-y-1 text-[0.7rem]"><span></span><span class="${c} text-slate-400">Prior-day-high</span><span class="${c} text-slate-400">Undercut & rally</span>
+            ${T.topN.map(([n, a, al, b, bl]) => `<span>Top ${n}</span><span class="${c}">${_obR(a)} (${_obR(al)})</span><span class="${c}">${_obR(b)} (${_obR(bl)})</span>`).join('')}</div>
+          <div class="text-[0.6rem] text-slate-500">On the Top 10 both gaps are small enough to be luck; so is undercut & rally on the Top 20.</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Nearby rules</div>
+          <div class="text-[0.7rem] leading-snug">${T.neighbours} nearby rules (5–12% off, 0–60 sessions back, 100 to 250-day) all beat the list. For undercut & rally only ${T.uarClear} of them did by more than luck gives.</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">With the pieces apart</div>
+          <div class="text-[0.7rem] leading-snug">Pullback with QQQ under its 200-day: −0.25R and −0.13R, inside the noise line. Above the 200-day with no pullback: +0.03R and +0.20R, about the list.</div>
+          <div class="text-xs font-semibold text-slate-200 pt-1">Weak spots</div>
+          <div class="text-[0.7rem] leading-snug">${_pbCaveats()}</div>
+          <div class="text-[0.7rem] leading-snug">On in ${T.runs} stretches since 2017. It trailed the list in 2 of 9 years for each entry, and both entries lost money in 2021 and 2026. Today's stocks are used for past years.</div>
+        </div>`;
+    }
+    const _lastOn = (r, fallback = '') => r.last_on ? `Last on ${_obMon(r.last_on.start)}${r.last_on.end !== r.last_on.start ? `–${_obMon(r.last_on.end)}` : ''}, ${String(r.last_on.end).slice(0, 4)}.` : fallback;
+    const BILLBOARD_BASE = 'Top 30 RS list, 2017–26, sold on a close under the 50-day';
+
+    // Tested market signs that didn't pass rule 15's floors, listed in the board's last fold so a tested
+    // result isn't left untold (owner 2026-12-23). From the study's "Where each finding goes" table;
+    // R figures = prior-day-high breaks vs the list unless said. Add a row when a tested sign fails.
+    const BILLBOARD_FAILED = [
+      { title: 'Breadth thrust', study: 'knowledge/market-breadth-study-2026-12.md',
+        note: 'QQQ was up 20 sessions later 75% of the time, vs 68% after any pullback. Breaks +0.12R vs +0.09R, undercut & rally +0.18R vs +0.22R: better in 2017–21, worse since.' },
+      { title: 'QQQ pullback, 200-day ignored', study: 'knowledge/market-breadth-study-2026-12.md',
+        note: 'Breaks +0.16R vs +0.09R, undercut & rally +0.25R vs +0.22R: better in 2017–21, a little under the list since 2022.' },
+      { title: 'Washout: under 20% of the Nasdaq-100 above the 50-day, within 20 sessions', study: 'knowledge/market-breadth-study-2026-12.md',
+        note: 'Breaks +0.22R vs +0.09R and better in 8 of 9 years, but the gap is small enough to be luck. Undercut & rally +0.28R vs +0.22R.' },
+      { title: 'Breadth over 80% with no washout in 120 sessions', study: 'knowledge/market-breadth-study-2026-12.md',
+        note: 'Breaks −0.03R vs +0.09R, undercut & rally +0.23R vs +0.23R (+0.09R without its best trade). Mixed: the gaps are small enough to be luck.' },
+    ];
+
     // ── The registry: every billboard sign, in display order ──
     const BILLBOARD_SIGNS = [
+      { id: 'qqq_pullback', title: QQQ_PB_TITLE, tags: ['washout'],
+        lab: 'market-breadth', study: 'knowledge/market-breadth-study-2026-12.md',
+        read: ctx => qqqPbRead(ctx.ms),
+        asOf: o => o.last_date,
+        on: o => !!o.on,
+        run: o => `on ${_plural(o.on_sessions, 'session')}`,
+        facts: o => [['QQQ vs 200-day', `${o.above_sma200 ? '+' : '−'}${_obPct((o.close / o.sma200 - 1) * 100)}`],
+                     ['Below its high', _obPct(o.pct_below_high)],
+                     ['Since 8% off', o.sessions_since_drop == null ? '–' : `${o.sessions_since_drop}`]],
+        base: BILLBOARD_BASE,
+        tested: () => [['Prior-day-high breaks', QQQ_PB_TESTED.pdh.r, QQQ_PB_TESTED.pdh.listR, ''],
+                       ['Undercut & rally', QQQ_PB_TESTED.uar.r, QQQ_PB_TESTED.uar.listR, `less certain: ${QQQ_PB_TESTED.uarClear} of ${QQQ_PB_TESTED.neighbours} nearby rules beat luck`]],
+        needs: o => qqqPbNeeds(o),
+        lastOn: o => _lastOn(o),
+        results: () => qqqPbResultsHtml(),
+        popup: o => qqqPbPopupHtml(o) },
       { id: 'qqq_overbought', title: QQQ_OB_TITLE, tags: ['st_overbought', 'late_run'],
         lab: 'market-breadth', study: 'knowledge/market-breadth-study-2026-12.md',
         read: ctx => qqqObRead(ctx.ms),
@@ -3210,7 +3305,11 @@
         facts: o => [['QQQ RSI(14)', Number(o.rsi14).toFixed(1)],
                      ['Below its high', o.pct_below_high == null ? '–' : `${Number(o.pct_below_high).toFixed(1)}%`],
                      ['Since an 8% drop', o.sessions_since_drop == null ? '–' : `${o.since_drop_capped ? '>' : ''}${o.sessions_since_drop}`]],
-        offText: o => `${QQQ_OB_TITLE}: off · ${qqqObFacts(o)}`,
+        base: BILLBOARD_BASE,
+        tested: () => [['Prior-day-high breaks', QQQ_OB_TESTED.pdh.r, QQQ_OB_TESTED.pdh.listR, ''],
+                       ['Undercut & rally', QQQ_OB_TESTED.uar.r, QQQ_OB_TESTED.uar.listR, 'could be luck']],
+        needs: o => `Needs QQQ RSI(14) over ${o.rsi_level} (now ${Number(o.rsi14).toFixed(1)}) and more than ${o.calm_sessions} sessions since a close 8% off its high (now ${o.since_drop_capped ? 'over ' : ''}${o.sessions_since_drop}).`,
+        lastOn: o => _lastOn(o, 'Last on in mid-2024.'),   // the study's last stretch, older than last_on reaches; update when the sign fires again
         results: () => qqqObResultsHtml(),
         popup: o => qqqObPopupHtml(o), more: 'See the curve and how it was tested ›',
         banner: o => qqqObBannerHtml(o) },
@@ -3240,32 +3339,40 @@
       if (!live.length) return '';
       const posts = live.filter(x => x.sign.on(x.r));
       const day = _obMon(live.map(x => (x.sign.asOf && x.sign.asOf(x.r)) || '').sort().pop());
-      if (!posts.length) {
-        const lines = live.map(x => ({ x, t: x.sign.offText(x.r) })).filter(y => y.t)
-          .map(({ x, t }) => `<button class="billboard-open tap text-left text-[0.65rem] text-slate-500 hover:text-slate-300 mt-0.5" data-sign="${escapeHtml(x.sign.id)}">${escapeHtml(t)}</button>`).join('');
-        return `<div class="billboard billboard-empty rounded-xl bg-slate-800/60 border border-slate-700/70 px-3 py-1.5 mb-3 text-[0.7rem] text-slate-400">
-            <div class="flex items-center justify-between gap-2"><span><span class="text-slate-300 font-semibold">Billboard</span> · nothing posted ${guideInfoBtn('billboard')}</span><span class="text-[0.6rem] text-slate-500">${escapeHtml(day)} close</span></div>
-            ${lines}
+      const more = (sign, r) => sign.popup && sign.popup(r) ? `<button class="billboard-open tap text-[0.7rem] text-sky-400 mt-1.5" data-sign="${escapeHtml(sign.id)}">${escapeHtml(sign.more || 'How it was tested ›')}</button>` : '';
+      const head = (sign, pill, cls) => `<div class="flex items-start justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${escapeHtml(sign.title)}</span><span class="shrink-0 text-[0.65rem] px-1.5 py-0.5 rounded ${cls}">${escapeHtml(pill)}</span></div>`;
+      const rows = (sign, r) => `<div class="billboard-tested grid gap-x-3 gap-y-0.5 text-[0.7rem] mt-1.5" style="grid-template-columns:minmax(0,1fr) auto auto">
+            <span class="text-slate-500">R per trade</span><span class="text-right text-slate-500">sign on</span><span class="text-right text-slate-500">whole list</span>
+            ${sign.tested(r).map(([name, on, list, note]) => `<span class="text-slate-300">${escapeHtml(name)}${note ? `<span class="block text-[0.65rem] text-slate-500">${escapeHtml(note)}</span>` : ''}</span><b class="text-right tabular-nums text-slate-100">${_obR(on)}</b><span class="text-right tabular-nums text-slate-300">${_obR(list)}</span>`).join('')}
           </div>`;
-      }
-      const tags = billboardTagCounts(posts).map(t => `<span class="billboard-tag text-[0.6rem] px-1.5 py-0.5 rounded-full border border-slate-600 text-slate-300">${escapeHtml(t.label)} · ${t.n}</span>`).join('');
       const tile = ([label, val]) => `<div class="flex-1 min-w-0 rounded-lg bg-slate-900/60 px-2 py-1"><div class="text-[0.6rem] text-slate-500">${escapeHtml(label)}</div><div class="text-sm font-semibold text-slate-100">${escapeHtml(val)}</div></div>`;
-      const post = ({ sign, r }) => {
-        const run = sign.run ? sign.run(r) : '';
-        const hasPopup = !!(sign.popup && sign.popup(r));
-        return `<div class="billboard-post mt-2 pt-2 border-t border-slate-700/60" data-post="${escapeHtml(sign.id)}">
-            <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${escapeHtml(sign.title)}</span>${run ? `<span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">${escapeHtml(run)}</span>` : ''}</div>
+      const post = ({ sign, r }) => `<div class="billboard-post mt-2 pt-2 border-t border-slate-700/60" data-post="${escapeHtml(sign.id)}">
+            ${head(sign, (sign.run && sign.run(r)) || 'on', 'bg-sky-700 text-white')}
             <div class="flex gap-1.5 mt-1.5">${sign.facts(r).map(tile).join('')}</div>
+            ${rows(sign, r)}
             <div class="mt-1.5">${sign.results(r)}</div>
-            ${hasPopup ? `<button class="billboard-open tap text-[0.65rem] text-sky-400 mt-1.5" data-sign="${escapeHtml(sign.id)}">${escapeHtml(sign.more || 'How it was tested ›')}</button>` : ''}
+            ${more(sign, r)}
+          </div>`;
+      const watch = ({ sign, r }) => {
+        const last = sign.lastOn ? sign.lastOn(r) : '';
+        return `<div class="billboard-watch mt-2 pt-2 border-t border-slate-700/60" data-watch="${escapeHtml(sign.id)}">
+            ${head(sign, 'off', 'bg-slate-700 text-slate-300')}
+            ${rows(sign, r)}
+            <div class="text-[0.7rem] text-slate-300 leading-snug mt-1.5">${escapeHtml(sign.needs(r))}${last ? ` <span class="text-slate-500">${escapeHtml(last)}</span>` : ''}</div>
+            ${more(sign, r)}
           </div>`;
       };
-      return `<div class="billboard billboard-on rounded-xl bg-slate-800 border border-sky-700/60 px-3 py-2 mb-3">
-          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">Billboard ${guideInfoBtn('billboard')}</span><span class="text-[0.6rem] text-slate-500">${escapeHtml(day)} close</span></div>
-          <div class="text-[0.65rem] text-slate-400 mt-0.5">Signs that passed our tests, posted while they're on. Counts are per tag.</div>
-          <div class="flex flex-wrap gap-1 mt-1.5">${tags}</div>
+      const off = live.filter(x => !x.sign.on(x.r));
+      const tags = billboardTagCounts(posts).map(t => `<span class="billboard-tag text-[0.6rem] px-1.5 py-0.5 rounded-full border border-slate-600 text-slate-300">${escapeHtml(t.label)} · ${t.n}</span>`).join('');
+      const failed = BILLBOARD_FAILED.map(f => `<div class="pt-1.5"><b class="text-slate-200 font-semibold">${escapeHtml(f.title)}</b><div class="text-slate-400 leading-snug">${escapeHtml(f.note)}</div></div>`).join('');
+      const bases = [...new Set(live.map(x => x.sign.base).filter(Boolean))];
+      return `<div class="billboard ${posts.length ? 'billboard-on border-sky-700/60' : 'billboard-empty border-slate-700/70'} rounded-xl bg-slate-800 border px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">Billboard ${guideInfoBtn('billboard')}</span><span class="text-[0.65rem] text-slate-500">${escapeHtml(day)} close</span></div>
+          ${posts.length ? `<div class="flex flex-wrap gap-1 mt-1">${tags}</div>` : '<div class="text-[0.7rem] text-slate-400">Nothing posted</div>'}
           ${posts.map(post).join('')}
-          <div class="text-[0.6rem] text-slate-500 mt-1.5">Backtest results, not a forecast; they say nothing about size.</div>
+          ${off.length ? `<div class="text-xs font-semibold text-slate-200 mt-3">Signs we watch</div>${off.map(watch).join('')}` : ''}
+          <details class="billboard-failed mt-2 pt-1 border-t border-slate-700/60 text-[0.7rem]"><summary class="tap cursor-pointer text-sky-400 py-1.5">Tested, didn't make the board (${BILLBOARD_FAILED.length})</summary>${failed}</details>
+          <div class="text-[0.6rem] text-slate-500 mt-1.5">${escapeHtml(bases.join(' · '))}. Backtest results, not a forecast; they say nothing about size.</div>
         </div>`;
     }
     // Pure: (ctx) → the Picks banners of posted signs that have one.
@@ -3300,7 +3407,9 @@
       const el = document.getElementById('today-billboard');
       if (!el) return;
       billboardEnsure(() => { if (state.tab === 'today') renderTodayBillboard(); });
+      const open = !!el.querySelector('.billboard-failed[open]');   // Today re-renders often: keep the fold as it was
       el.innerHTML = billboardHtml(billboardCtx());
+      if (open && el.querySelector('.billboard-failed')) el.querySelector('.billboard-failed').open = true;
       _wireBillboard(el);
     }
     function renderPicksBillboard() {

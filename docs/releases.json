@@ -1,14 +1,20 @@
 {
-  "current": "2026.12.23.10",
+  "current": "2026.12.23.11",
   "releases": [
     {
-      "version": "2026.12.23.10",
+      "version": "2026.12.23.11",
       "date": "2026-12-23",
       "title": "Market reads on Today: breadth and a billboard",
       "tag": "feature",
       "tab": "today",
-      "why": "See whether most stocks are holding up or washed out, and when a market sign we tested is on.",
+      "why": "See whether most stocks are holding up or washed out, which market signs we tested are on, and what would turn on the rest.",
       "shots": [
+        {
+          "src": "whatsnew/2026-12-23-billboard-watch.webp",
+          "w": 732,
+          "h": 1090,
+          "cap": "Signs we watch on Today, Dec 22 close"
+        },
         {
           "src": "whatsnew/2026-12-22-breadth.webp",
           "w": 732,
@@ -18,11 +24,11 @@
       ],
       "notes": [
         "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
-        "Today: each index's last close under 20% above the 50-day, the last thrust, and a one-year chart",
-        "Today: during market hours, a live S&P 500 line from DeanFi until the evening file has the day",
-        "Today: a Billboard posts market signs that passed our tests while they're on, with tags and results; empty most days",
-        "Picks: while QQQ is overbought after a long calm run, a banner shows how breakouts tested; tap it for the curve",
-        "Lab: fixed the tab erroring on the Market breadth study's notes"
+        "Today: each index's last close under 20%, last thrust and 1-year chart; live S&P 500 line (DeanFi) in market hours until the evening file",
+        "Today: a Billboard posts market signs that passed our backtests while they're on, with tags and results; most days nothing is posted",
+        "Today: new Signs we watch list shows each sign's result beside the whole list's, what would turn it on, and the ones that failed",
+        "Today: a second sign, QQQ pullback above its 200-day; breakouts tested +0.56R a trade vs +0.09R for the whole list",
+        "Picks: while QQQ is overbought after a long calm run, a banner shows how breakouts tested; tap it for the curve"
       ]
     },
     {
@@ -58,7 +64,8 @@
         "Lab: Winners, Losers, Random or Latest; tap a year for only that one. Charts show entry, stop, exit and that day's facts; ↺ Replay works",
         "Lab: Change the cutoffs: each box shows R a trade and how many trades with that cutoff; tap to use it, one tap back to the study's rule",
         "Lab: Right now, on top: the market, tonight's list, how many meet each finding; in market hours, names back above an undercut line",
-        "Lab: Practice: a real past setup, name and year hidden. Buy or pass, then see what the rule made; your score stays on this device"
+        "Lab: Practice: a real past setup, name and year hidden. Buy or pass, then see what the rule made; your score stays on this device",
+        "Fixes: the Lab tab no longer errors on the Market breadth study's notes"
       ]
     },
     {
