@@ -9,6 +9,10 @@ coupling: `knowledge/decisions/ADR-011-session-dimension.md` § Coupling.
 exits are governed entirely by trailing risk rules and price action. Every rule below is a tunable
 config constant, triple-documented per `CLAUDE.md` § "Configurable items."
 
+> **Note (ENGINE-RULES, 2026-12-23, #670):** the trailing rules below are history. No moving average is a resting stop any
+> more; breakeven is at +3R with a 15% trim suggestion; the 50MA exits on a close only. Current rules:
+> `worker-positions/CLAUDE.md` § ENGINE-RULES and `ENGINE_CONFIG` in `worker-positions/src/advance.js`.
+
 ---
 
 ## 1. State machine
@@ -278,8 +282,8 @@ membership queries independent so neither silently constrains the other.
 
 | Constant | Default | Controls |
 |---|---|---|
-| `BREAKEVEN_R` | `1.0` | R-multiple at which `profit_floor` ratchets up to entry (breakeven) |
-| `WIDEN_TRAIL_BASIS` | `true` | Whether to widen the trail from 20MA to 50MA once 50MA > entry |
+| `BREAKEVEN_R` | `3.0` (was `1.0` until 2026-12-23) | R-multiple at which `profit_floor` ratchets up to entry (breakeven) |
+| `WIDEN_TRAIL_BASIS` | `false` (was `true` until 2026-12-23) | Whether to widen the trail from 20MA to 50MA once 50MA > entry |
 | `TRIM_START_ATR` | `7` | First whole ATR-extension-from-50MA level that triggers a trim |
 | `TRIM_PCT` | `0.10` | Fraction of **remaining** quantity trimmed at each new whole ATR level |
 | `TWO_CLOSE_EXIT` | `2` | Consecutive closes below the 20MA that force a winner's exit |
@@ -535,9 +539,9 @@ All four implementation questions are now closed; recorded here so they aren't r
 
 - **`SEVERE_BREAKDOWN_ATR` = 3.0** ✅ (owner, 2026-08-07). Recalibrate after real triggers; phase 3
   may ship on the close-below-50MA hard-exit alone and add this later.
-- **Widen policy = automatic, per-position toggle** ✅ (owner, 2026-08-10). `WIDEN_TRAIL_BASIS = true`
+- *(superseded 2026-12-23: no moving-average trail, #670)* **Widen policy = automatic, per-position toggle** ✅ (owner, 2026-08-10). `WIDEN_TRAIL_BASIS = true`
   global default + `meta.widen_enabled` per position.
-- **Breakeven trigger = +1R** ✅ (owner, 2026-08-10). `BREAKEVEN_R = 1.0`; not a price-buffer variant.
+- *(superseded 2026-12-23: +3R, #670)* **Breakeven trigger = +1R** ✅ (owner, 2026-08-10). `BREAKEVEN_R = 1.0`; not a price-buffer variant.
 - **Ticker-quote store = D1, append-only** ✅ (stream-owner call, 2026-08-10; owner-endorsed; ADR-011
   § Coupling). `ticker_quotes(ticker, trade_date)` append-only (§ 5) — not the latest-bar-only shape
   ADR-012 originally implied. Chosen because the feed's only consumer is the D1-resident engine

@@ -40,7 +40,39 @@
    "paras": [
     "The gap between 2017–21 and 2022–26 is mostly **2020**: TSLA, RIOT and NIO each ran 70R+ that year. 2018, 2021 and 2022 lost money on every version of the list.",
     "__Tiebreaks__ (1 point each): RS 99 · stop ≥ 3.4% of price · trend template passing for < 47 sessions · market-wide template count up over 10 sessions."
-   ]
+   ],
+   "trades": {
+    "name": "6/6 + 2 tiebreaks",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ],
+     [
+      "pts",
+      ">=",
+      6
+     ],
+     [
+      "tb",
+      ">=",
+      2
+     ]
+    ],
+    "one": true,
+    "said": "217 positions, +3.40R",
+    "tune": [
+     "rs",
+     "tts",
+     "adr"
+    ]
+   }
   },
   {
    "id": "chase3r",
@@ -152,7 +184,39 @@
    "notes": [
     "3 of 4 trades lose (median −1.03R); 11% make 10R+. The R comes from the tail.",
     "Notes: knowledge/rs-lab-round5-3r-2026-12.md."
-   ]
+   ],
+   "trades": {
+    "name": "6/6 + 2 tiebreaks, every trigger",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ],
+     [
+      "pts",
+      ">=",
+      6
+     ],
+     [
+      "tb",
+      ">=",
+      2
+     ]
+    ],
+    "one": false,
+    "said": "+4.9R a trade",
+    "tune": [
+     "rs",
+     "tts",
+     "adr"
+    ]
+   }
   },
   {
    "id": "market",
@@ -266,7 +330,28 @@
    "notes": [
     "The checklist adds the most in the **both** market: 6/6 in my_up only or neither lost. FTD only and uptrend only have few 6/6 positions (25 and 8), too few to read.",
     "— = fewer than 10 positions."
-   ]
+   ],
+   "trades": {
+    "name": "Whole list, market: both",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ]
+    ],
+    "one": true,
+    "said": "2,529 positions, +0.46R",
+    "tune": [
+     "br50",
+     "q200"
+    ]
+   }
   },
   {
    "id": "checklist",
@@ -381,7 +466,36 @@
    "notes": [
     "The single strongest tiebreak: a template streak of **47+ sessions** turned 6/6 into −0.11R (79 positions). Old leaders gave back.",
     "— = fewer than 30 positions in that half."
-   ]
+   ],
+   "trades": {
+    "name": "Checklist 6/6",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ],
+     [
+      "pts",
+      ">=",
+      6
+     ]
+    ],
+    "one": true,
+    "said": "273 positions, +2.52R",
+    "tune": [
+     "rs",
+     "dv",
+     "adr",
+     "stp",
+     "e21"
+    ]
+   }
   },
   {
    "id": "years",
@@ -490,7 +604,33 @@
    "notes": [
     "Bad years: in 2018, 2021 and 2022 the best 6/6 position was ≤ +1.5R (TWLO, ENPH, FSLR).",
     "Survivorship: early years only hold stocks that still exist; the median member lagged SPY most years anyway, but the big winners are likely flattered."
-   ]
+   ],
+   "trades": {
+    "name": "Checklist 6/6",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ],
+     [
+      "pts",
+      ">=",
+      6
+     ]
+    ],
+    "one": true,
+    "said": "273 positions, +2.52R",
+    "tune": [
+     "mkt",
+     "rs"
+    ]
+   }
   },
   {
    "id": "topn",
@@ -521,7 +661,27 @@
    },
    "notes": [
     "Almost no stock outside the top 30 has RS ≥ 98, so the 6/6 set barely grows past 30 (240 → 273 → 276 positions at top 20 / 30 / 50)."
-   ]
+   ],
+   "trades": {
+    "name": "Whole list",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ]
+    ],
+    "one": true,
+    "said": "+0.46R at 30, +0.48R at 20",
+    "tune": [
+     "rs"
+    ]
+   }
   },
   {
    "id": "build",
@@ -986,7 +1146,38 @@
    },
    "notes": [
     "Distance above the 9EMA at the prior close (both market): under 0: +0.48 · 0–0.3 ATR: +0.35 · 0.3–0.6: +1.40 · 0.6–1: +0.23 · 1+: +0.60. A bump, not a slope."
-   ]
+   ],
+   "trades": {
+    "name": "First 21EMA pullback",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      20
+     ],
+     [
+      "su",
+      "&",
+      8
+     ],
+     [
+      "pk",
+      ">=",
+      3
+     ],
+     [
+      "tch",
+      "<=",
+      0
+     ]
+    ],
+    "one": false,
+    "said": "235 trades, +1.44R",
+    "tune": [
+     "mkt"
+    ],
+    "note": "The study had no 9/21EMA trend filter; this table does, so it holds fewer trades."
+   }
   },
   {
    "id": "groups",
@@ -1517,7 +1708,34 @@
     "Tight stops carry the biggest R: check run with stops ≥ 0.1 ATR gives +1.07R for gap tests (731).",
     "Years for gap tests: 2018 −0.73, 2019 +1.01, 2020 +4.07, 2021 −1.00, 2022 −0.76, 2023 +2.00, 2024 +1.69, 2025 +2.33, 2026 −0.30.",
     "Selling on the first new down-gap day cut the result to +0.13R. Today's radar members (survivorship). Notes: knowledge/gap-zones-study-2026-12.md."
-   ]
+   ],
+   "trades": {
+    "name": "Tested an up gap",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ],
+     [
+      "gap",
+      "==",
+      1
+     ]
+    ],
+    "one": false,
+    "said": "751 days, +1.13R",
+    "tune": [
+     "gpt",
+     "sta"
+    ],
+    "note": "Rebuilt here with this week’s stock lists, so it can differ a little. Low near a gap without a test comes out at about 0R here, not the −0.16R above; still well under the tested ones."
+   }
   },
   {
    "id": "stockbee",
@@ -1678,7 +1896,28 @@
     "**Against the six-point checklist:** it adds on top of every item. 5 of the checklist items met and in the stack +2.99R (383 trades) vs 5 met and not +1.25R (731).",
     "About 1–3 names a day. On Dec 18: ATEX and PANW. Rows on Picks show **M40 #k** (k ≤ 20); Leaders → Stocks shows the rank and both screens filter on it.",
     "Limits: today's member lists for the past (survivorship); every trigger counted (re-entries are trades); slippage 0.02 ATR per side. Notes: knowledge/stockbee-momentum-rank-2026-12.md. Research only: past results, not advice."
-   ]
+   ],
+   "trades": {
+    "name": "Also top 20 by M40",
+    "where": [
+     [
+      "rk0",
+      "<=",
+      20
+     ],
+     [
+      "m40",
+      "<=",
+      20
+     ]
+    ],
+    "one": false,
+    "said": "1,515 trades, +1.18R",
+    "tune": [
+     "mkt",
+     "leg"
+    ]
+   }
   },
   {
    "id": "stockbee-rested",
@@ -1821,7 +2060,38 @@
     "**My earlier 3-day ÷ 50-day dry-up** (+7.89R on 114) is a bigger number on fewer trades and failed more of the cuts above; the 5 ÷ 15 form is the one to trust.",
     "**Why the price rises but the R doesn't:** the stock was higher 20 sessions after the entry in 48% of trades, but only 17% of trades won. Two thirds of the trades whose stock rose were stopped first at the trigger day's low (a median 0.44 ATR, 3.9% of price); that's a third of all trades, with the stock up a median +15.8%. A wider stop won more often (36% at 2 ATR) but made less (+1.10R vs +3.27R): the tight stop is what makes the few big runs worth 10R+. In 2026 the setups that never dipped to a line rose most (+12.2% median) and so never became trades.",
     "Limits: today's member lists for the past (survivorship); every trigger counted (re-entries are trades); slippage 0.02 ATR per side. Notes: knowledge/rested-leg-robustness-2026-12.md and knowledge/rested-leg-features-2026-12.md (research PR #616). Research only: past results, not advice."
-   ]
+   ],
+   "trades": {
+    "name": "Rested leg",
+    "where": [
+     [
+      "rk0",
+      "<=",
+      20
+     ],
+     [
+      "leg",
+      ">=",
+      1.9
+     ],
+     [
+      "rest",
+      ">=",
+      3
+     ],
+     [
+      "spk",
+      "!>=",
+      0.6
+     ]
+    ],
+    "one": false,
+    "said": "522 trades, +3.27R",
+    "tune": [
+     "vdu",
+     "q200"
+    ]
+   }
   },
   {
    "id": "stockbee-v2",
@@ -2039,7 +2309,28 @@
     "Survivorship: Yahoo has no bars for many delisted members, about half of 2003–08 members are missing; the radar list is today's names, and the app's $2B floor has no history ($15M/day volume used instead).",
     "Every trigger is its own trade; 0.02 ATR slippage a side.",
     "The thrust and 80% levels are ours; 20% is the owner's number; RSI 70 / 8% / 120 came from a review of the study."
-   ]
+   ],
+   "trades": {
+    "name": "QQQ overheated",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "twin",
+      "==",
+      1
+     ]
+    ],
+    "one": false,
+    "said": "555 trades, −0.19R",
+    "tune": [
+     "br50"
+    ],
+    "note": "The study had no 9/21EMA trend filter and no 1 ATR cap on the stop; this table does, so it holds fewer trades."
+   }
   }
  ]
 }

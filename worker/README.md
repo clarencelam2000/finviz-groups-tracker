@@ -9,6 +9,7 @@ Streamlit dashboard can join it to the performance CSVs.
 GET /bars?t=AAPL   → { symbol, bars: { d, o, h, l, c, v }, splits, fetched_at }   (1y daily, Yahoo)
 GET /bars?t=AAPL&tf=5 → { symbol, tf: '5', day, session, prev, npre, bars }   (latest session, 5-minute bars)
 GET /bars?t=AAPL&tf=15 → { symbol, tf: '15', day, session, prev, bars }   (last five sessions, 15-minute bars)
+GET /bars?t=AAPL&from=2024-01-02&to=2025-03-14 → same shape plus from, to   (daily bars of a past window)
 GET /bars?t=AAPL&tf=w → same shape plus tf: 'w'   (5y of weekly bars)
 GET /lookup?t=AAPL → { symbol, company_name, finviz_sector, finviz_industry,
                        industry_confidence, market_cap_b, exchange, image, ... }
@@ -235,6 +236,11 @@ official close. Before a name's first trade the answer is `no_bars`. Cached `DAY
 **Five days (CHART-5D, 2026-12-22):** `&tf=15` returns the last five sessions in 15-minute bars, regular hours only
 (`fiveDayBars`): `day` = the newest session, `prev` = the close before the first one. Yahoo's `tradingPeriods` give each
 session's hours, so a half day ends at 13:00. Splits are fixed with `splitAdjustChart`. Same 60 s cache and 429 back-off.
+
+**Past window (LAB-LIVE, 2026-12-23):** `&from=YYYY-MM-DD&to=YYYY-MM-DD` returns the daily bars of that window, both days
+included (`barsWindow`; at most `WINDOW_MAX_DAYS` 800 calendar days), for the Lab tab's past-trade charts. The reply repeats
+`from` / `to` so the PWA can tell it from an older worker. A window that ended more than 5 days ago is cached
+`WINDOW_CACHE_SECONDS` (7 days). A bad window, or one combined with `tf`, answers `bad_window` without asking Yahoo.
 
 > **Known gap:** whether Yahoo serves Cloudflare's egress IPs wasn't testable before deploy
 > (no remote preview from a cloud session). Check after the deploy:

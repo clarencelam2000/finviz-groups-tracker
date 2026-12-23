@@ -219,6 +219,34 @@ RADAR_SERIES_KEYS = ("n", "lead_n", "tt_n", "burst", "lead", "lag", "bonde", "su
                      "rsl", "rslp")
 
 
+# LAB-LIVE: the comparisons a finding's `trades.where` may use (scripts/lab_trades.py match(), PWA LAB_OPS).
+LAB_TRADE_OPS = (">=", "<=", ">", "<", "==", "!>=", "&")
+
+
+def check_lab_trades_shape(label, obj):
+    """LAB-LIVE: lab_trades.json / lab_live.json are columnar: every column as long as `n`, `sym` / `j`
+    indices inside syms[] / dates[], and lab_live.json's `now` (the list) has a date and rows."""
+    if not isinstance(obj, dict) or not isinstance(obj.get("cols"), dict) or not isinstance(obj.get("dates"), list):
+        return [f"{label}: needs cols{{}} and dates[]"]
+    errs, n, cols = [], obj.get("n"), obj["cols"]
+    bad = [k for k, v in cols.items() if not isinstance(v, list) or len(v) != n]
+    if bad:
+        errs.append(f"{label}: columns not {n} long: {bad[:5]}")
+    for k, pool in (("sym", obj.get("syms") or []), ("j", obj["dates"])):
+        if k not in cols:
+            errs.append(f"{label}: no {k} column")
+        elif not bad and any(not isinstance(x, int) or not 0 <= x < len(pool) for x in cols[k]):
+            errs.append(f"{label}: {k} points outside its list")
+    if len(obj.get("inds") or []) != len(obj.get("syms") or []):
+        errs.append(f"{label}: inds[] and syms[] differ in length")
+    if obj["dates"] != sorted(set(obj["dates"])):
+        errs.append(f"{label}: dates[] not sorted and unique")
+    if "now" in obj and (not isinstance(obj["now"], dict) or not obj["now"].get("date")
+                         or not isinstance(obj["now"].get("rows"), list) or not isinstance(obj["now"].get("mkt"), dict)):
+        errs.append(f"{label}: now needs date, rows[] and mkt{{}}")
+    return errs
+
+
 def check_lab_shape(label, obj):
     """LAB-TAB: data/research/lab.json (the Lab tab's file) must have sections[] with a title each,
     and any table must have cols[] and rows[][] no wider than cols. LAB-V2 (schema 2) keys are
@@ -248,6 +276,13 @@ def check_lab_shape(label, obj):
         for key in ("paras", "notes"):
             if key in sec and (not isinstance(sec[key], list) or any(not isinstance(x, str) for x in sec[key])):
                 errs.append(f"{w}.{key} must be a list of strings")
+        # LAB-LIVE: the trades behind a finding: where = [[column, op, number]...].
+        if "trades" in sec:
+            t = sec["trades"]
+            where = t.get("where") if isinstance(t, dict) else None
+            if (not sec.get("id") or not isinstance(where, list) or not where or any(
+                    not isinstance(x, list) or len(x) != 3 or x[1] not in LAB_TRADE_OPS or not isnum(x[2]) for x in where)):
+                errs.append(f"{w}.trades needs a section id and where[] of [column, op, number]")
         if "kpis" in sec:
             k = sec["kpis"]
             if not isinstance(k, list) or not 1 <= len(k) <= 4 or any(
@@ -467,8 +502,20 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
             continue
         if p.name == "lab.json":
             errors += check_lab_shape(str(p.relative_to(root)), obj)
+        if p.name in ("lab_trades.json", "lab_live.json"):
+            errors += check_lab_trades_shape(str(p.relative_to(root)), obj)
         if p.name in ("radar_recent.json", "radar_waves.json"):
             errors += check_radar_shape(str(p.relative_to(root)), obj)
+
+    # LAB-LIVE: the two trade files must meet at the same date, else the app shows the history alone.
+    lab_files = [d / "research" / f for f in ("lab_trades.json", "lab_live.json")]
+    if all(p.exists() for p in lab_files):
+        try:
+            cuts = [json.loads(p.read_text()).get("cut") for p in lab_files]
+            if cuts[0] != cuts[1]:
+                errors.append(f"research/lab_trades.json ends at {cuts[0]} but lab_live.json starts at {cuts[1]}")
+        except (json.JSONDecodeError, AttributeError):
+            pass   # already reported above
 
     # --- append-only vs base ---
     if base:

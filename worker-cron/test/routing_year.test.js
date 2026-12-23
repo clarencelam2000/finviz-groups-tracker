@@ -10,7 +10,7 @@
 // day). This test pins that on purpose so a change is deliberate. See REPO-GUARDS-7 in SPRINT.
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { computeEtNow, jobsInWindow, jobsForTick, JOB_SCHEDULE } from "../src/routing.js";
+import { computeEtNow, jobsInWindow, jobsForTick, jobTarget, JOB_SCHEDULE } from "../src/routing.js";
 
 // 2027 NYSE holidays, read from scripts/market_calendar.py NYSE_HOLIDAYS so the list can't drift.
 const NYSE_HOLIDAYS_2027 = [...new Set(
@@ -61,7 +61,7 @@ describe("cron dispatcher over every tick of 2027 (REPO-GUARDS-3)", () => {
         expect(runs.every((r) => r.weekday >= 1 && r.weekday <= 5)).toBe(true);
       });
       it("fires at exactly its ET target time, across both DST switches", () => {
-        const off = runs.filter((r) => r.hour !== job.hour || r.minute !== job.minute);
+        const off = runs.filter((r) => { const t = jobTarget(job, r.dateStr); return r.hour !== t.hour || r.minute !== t.minute; });
         expect(off).toEqual([]);
         // Spot-check the days right after each 2027 switch (Mar 14, Nov 7).
         for (const d of ["2027-03-12", "2027-03-15", "2027-11-05", "2027-11-08"]) {
