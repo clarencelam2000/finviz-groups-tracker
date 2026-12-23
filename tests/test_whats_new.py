@@ -187,6 +187,10 @@ def test_replay_demo_buys_sells_and_shows_what_if(page):
     tap(".pc-replay-next")
     assert "1 session " in text()
     page.evaluate("window.__same = 1; navigator.serviceWorker && navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {data: {type: 'SW_RELOAD'}}))")
+    tap(".pc-practice-some")
+    assert full(".pc-practice-part").all_inner_texts() == ["15%", "25%", "33%", "50%"]
+    tap(".pc-practice-part")
+    assert "15% sold early" in text()
     tap(".pc-practice-sell")
     sold = text()
     assert "sold" in sold and full(".pc-practice-buy").count() == 1
@@ -229,13 +233,24 @@ def test_practice_back_buying_again_and_a_nudged_entry(page):
     # Undone with Back: no order is left behind for Next to place.
     page.evaluate("__pcPracticeBuy();__pcReplayStep(-1);__pcReplayStep(1)")
     assert "tap Buy at close" in text() and page.locator("#chart-full .pc-rl-h").count() == 0
+    # The button follows a typed price; on its own day the order can still be re-priced.
+    lo, hi = page.evaluate("(() => { const r = document.querySelector('#chart-full .pc-practice-buy').textContent.match(/[\\d.]+$/)[0]; return [r - 1, +r + 0.5]; })()")
+    page.evaluate("__pcRulerToggle('pc-full')")
+    page.evaluate(f"__pcRulerSet('pc-full', 'e', {lo});__pcRulerSet('pc-full', 's', {lo - 9})")
+    assert page.locator("#chart-full .pc-practice-buy").inner_text() == f"Buy at {lo:.2f}"
+    page.evaluate("__pcReplayStep(1);__pcReplayStep(-1)")
+    assert f"at {lo:.2f} during the day" in text()
+    page.evaluate(f"__pcRulerSet('pc-full', 'e', {hi}, true);__pcReplayStep(1)")
+    assert f"at {hi:.2f} during the day" in text()
+    page.locator("#chart-full .pc-practice-sell").evaluate("e => e.click()")
+    page.evaluate("for (let i = 0; i < 3; i++) __pcReplayStep(-1)")        # before the trade: it is gone
     # A nudged Entry handle doesn't throw the trade away.
     page.evaluate("__pcPracticeBuy();__pcReplayStep(1)")
     held = text()
     page.evaluate("__pcRulerSet('pc-full', 'e', 150.5, true);__pcReplayStep(1);__pcReplayStep(-1)")
     assert text() == held and "bought" in held
     # Stopped out on the way down; the next buy gets its own stop.
-    page.evaluate("for (let i = 0; i < 25; i++) __pcReplayStep(1)")
+    page.evaluate("for (let i = 0; i < 27; i++) __pcReplayStep(1)")
     assert "stopped" in text()
     page.evaluate("__pcReplayStep(-3)") if "latest" in page.locator("#chart-full .pc-replay-read").inner_text() else None
     old = page.locator("#chart-full .pc-rl-in[data-k='s']").input_value()
@@ -255,3 +270,35 @@ def test_a_new_version_waits_for_an_open_form(page):
     assert page.evaluate("window.__same") == 1
     page.evaluate("manualCloseForm()")
     page.wait_for_function("window.__same === undefined", timeout=6000)
+
+
+def test_replay_on_a_phone_with_a_year_of_uneven_prices_settles(page):
+    """#675: the Buy button's label update made the bar and the chart height redraw each other forever."""
+    n = 251
+    c = [round(500 + 60 * ((i * 37 % 101) / 101) + i * 0.7, 4) for i in range(n)]
+    bars = {"d": [str(date(2026, 1, 1) + timedelta(days=i)) for i in range(n)], "v": [5e7 + i * 1e5 for i in range(n)], "c": c,
+            "o": [x - 2.1 for x in c], "h": [x + 4.03 for x in c], "l": [x - 5.02 for x in c]}
+    page.route("**/bars?t=*", lambda r: r.fulfill(body=json.dumps({"bars": bars}), content_type="application/json",
+                                                headers={"access-control-allow-origin": "*"}))
+    page.set_viewport_size({"width": 393, "height": 800})
+    page.set_default_timeout(8000)
+    page.reload()
+    page.locator("#hub-btn").evaluate("e => e.click()")
+    page.locator("[data-wn-demo]").evaluate("e => e.click()")
+    page.wait_for_selector("#wn-demo-chart .pc-rl-h", state="attached")
+    page.evaluate("wnReplayDemo('practice')")
+    page.evaluate("window.__n = 0; new MutationObserver(() => { window.__n++; }).observe(document.querySelector('#chart-full .pc-replay-bar'), { childList: true })")
+    page.wait_for_timeout(600)
+    # A redraw with nothing changed must not rebuild the bar: with the real styles each rebuild asks for another redraw.
+    page.evaluate("__pcRulerToggle('pc-full');__pcRulerToggle('pc-full')")
+    page.wait_for_timeout(100)
+    page.evaluate("window.__n = 0; __pcRulerToggle('pc-full'); __pcRulerToggle('pc-full')")
+    page.wait_for_timeout(100)
+    assert page.evaluate("window.__n") == 0
+    page.evaluate("__pcReplayStep(1);__pcRulerToggle('pc-full')")
+    buy = page.locator("#chart-full .pc-practice-buy")
+    e = float(buy.inner_text().split()[-1]) - 1
+    page.evaluate(f"__pcRulerSet('pc-full', 'e', {e})")
+    assert buy.inner_text() == f"Buy at {e:.2f}"
+    page.evaluate("__pcRulerToggle('pc-full')")                      # ruler closed: the close again
+    assert buy.inner_text().startswith("Buy at close")
