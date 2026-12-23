@@ -17408,7 +17408,7 @@
       switch (w.k) {
         case 'leg': return `The 40-session high is ${Math.round((v - 1) * 100)}% above the low (needs ${Math.round((lim(R.leg_min, 1.9) - 1) * 100)}%+)`;
         case 'spike': return `One day${w.day ? ` (${_rlDay(w.day)})` : ''} is ${Math.round(v * 100)}% of the 40-day move (needs under ${Math.round(lim(R.spike_max, 0.6) * 100)}%)`;
-        case 'ext': return `${v.toFixed(1)} ATR above the 50-day (${lim(R.ext_max_atr, 4)} or less)`;
+        case 'ext': return `${v.toFixed(2)} ATR above the 50-day (${lim(R.ext_max_atr, 4)} or less)`;
         case 'below50': return 'Closed at or under the 50-day';
         case 'ema': return 'The 9 or 21 EMA is no longer above where it was 5 sessions ago';
         case 'rank': return `RS rank ${v} among the leaders (top ${lim(R.rs_rank_max, 20)} only)`;

@@ -786,6 +786,8 @@ def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the
     out = tr.rested_legs(names, fields, bars, d, prev=prev, prev_session=prev_s)
     assert out["items"]["SLIP"]["st"] == "triggered" and out["items"]["SLIP"]["rsk"] == 4 and out["items"]["SLIP"]["carried"] == 1
     assert "bo" not in out["items"]["SLIP"]   # not in tonight's top 20: no breakout level
+    again = tr.rested_legs(names, fields, bars, d, prev=out, prev_session=prev_s)   # second run, same session
+    assert again["items"]["SLIP"]["carried"] == 1 and again["gone"] == {}
     assert tr.rested_legs(names, fields, bars, d)["items"] == {}                                  # no prev: dropped
     assert tr.rested_legs(names, fields, bars, d, prev=prev, prev_session="2000-01-01")["items"] == {}   # stale prev
 
@@ -808,9 +810,9 @@ def test_rested_gone_keeps_a_departed_name_for_five_sessions():
     out = tr.rested_gone({}, prev, {"AAA": 1}, {"AAA": b}, d, days)
     assert out["AAA"]["last"] == days[-2] and out["AAA"]["was"] == "running"
     assert any(w["k"] == "spike" for w in out["AAA"]["why"])
-    # listed again: gone no more. Same-session re-run: stored items are tonight's own, only `gone` carries.
+    # listed again: gone no more. Same-session re-run: a name only the first run listed is gone too.
     assert tr.rested_gone({"AAA": {}}, prev, {}, {}, d, days) == {}
-    assert tr.rested_gone({}, {"date": days[-1], "items": {"AAA": {}}}, {}, {}, d, days) == {}
+    assert tr.rested_gone({}, {"date": days[-1], "items": {"AAA": {}}}, {}, {}, d, days)["AAA"]["last"] == days[-1]
     carried = {"date": days[-1], "items": {}, "gone": {"AAA": {"last": days[-6], "was": "forming"}}}
     assert list(tr.rested_gone({}, carried, {}, {"AAA": b}, d, days)) == ["AAA"]
     carried["gone"]["AAA"]["last"] = days[-7]

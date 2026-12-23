@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import random
 import sys
 import threading
@@ -776,7 +777,7 @@ def rested_leg_item(b: pd.DataFrame, d) -> dict | None:
 
 def rested_why(b: pd.DataFrame | None, d) -> list[dict]:
     """PURE. The reads of rested_leg_item that fail on session d, as [{k, v?, day?}]; [] when the bars
-    pass them all (then the name left on the Top RS set, see rested_top_why). k: nodata, leg (v = high ÷
+    pass them all (then the name left on the Top RS set, see rested_gone). k: nodata, leg (v = high ÷
     low), spike (v = share, day = the biggest day), below50, ext (v = ATRs over the 50 SMA), ema."""
     if b is None:
         return [{"k": "nodata"}]
@@ -796,15 +797,15 @@ def rested_why(b: pd.DataFrame | None, d) -> list[dict]:
     a14 = float(pd.Series(trng).rolling(LEVEL_ATR_PERIOD, min_periods=LEVEL_ATR_PERIOD).mean().iloc[-1])
     out = []
     if r["leg"] < RL_LEG_MIN:
-        out.append({"k": "leg", "v": round(r["leg"], 2)})
+        out.append({"k": "leg", "v": math.floor(r["leg"] * 100) / 100})   # rounded to the failing side
     if r["spike"] is not None and r["spike"] >= RL_SPIKE_MAX:
         lr = np.log(c[t - RL_LEG_SESSIONS + 1:t + 1] / c[t - RL_LEG_SESSIONS:t])
         i = t - RL_LEG_SESSIONS + 1 + int(np.nanargmax(lr))
-        out.append({"k": "spike", "v": round(r["spike"], 2), "day": b.index[i].strftime("%Y-%m-%d")})
+        out.append({"k": "spike", "v": math.ceil(r["spike"] * 100) / 100, "day": b.index[i].strftime("%Y-%m-%d")})
     if a14 > 0 and c[t] <= s50[t]:
         out.append({"k": "below50"})
     elif a14 > 0 and (c[t] - s50[t]) / a14 > RL_EXT_MAX_ATR:
-        out.append({"k": "ext", "v": round(float((c[t] - s50[t]) / a14), 2)})
+        out.append({"k": "ext", "v": math.ceil(float((c[t] - s50[t]) / a14) * 100) / 100})
     for span in (LEVEL_EMA_FAST, BURST_EMA_SPAN):
         e = ema(span)
         if not e[t] > e[t - RL_RISING_LOOKBACK]:
@@ -816,18 +817,18 @@ def rested_why(b: pd.DataFrame | None, d) -> list[dict]:
 def rested_gone(items: dict, prev: dict | None, ranks: dict[str, int], bars: dict[str, pd.DataFrame], d,
                 sessions: list[str]) -> dict:
     """PURE. {ticker: {last, was, why}} for names listed within the last RL_GONE_SESSIONS sessions that
-    are not in tonight's items. sessions: the radar's dates, oldest first, ending on d. A re-run of the
-    same session keeps the stored entries (the stored items are tonight's own, not an earlier list)."""
+    are not in tonight's items. sessions: the radar's dates, oldest first, ending on d. On a re-run of
+    the same session, a name the first run listed and this one doesn't is gone too (last = today)."""
     if not prev or not sessions:
         return {}
     today = sessions[-1]
     seen = {t: {"last": g.get("last"), "was": g.get("was")} for t, g in (prev.get("gone") or {}).items()}
-    if prev.get("date") and prev["date"] < today:
+    if prev.get("date") and prev["date"] <= today:
         for t, it in (prev.get("items") or {}).items():
             seen[t] = {"last": prev["date"], "was": it.get("st")}
     out = {}
     for t, g in seen.items():
-        if t in items or g["last"] not in sessions or not 1 <= len(sessions) - 1 - sessions.index(g["last"]) <= RL_GONE_SESSIONS:
+        if t in items or g["last"] not in sessions or not 0 <= len(sessions) - 1 - sessions.index(g["last"]) <= RL_GONE_SESSIONS:
             continue
         why = rested_why(bars.get(t), d)
         rank = ranks.get(t)
@@ -864,9 +865,12 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
         if it:
             it.update({"rs": names[t][i["rs"]], "rsk": rank})
             items[t] = it
-    if prev and prev_session and prev.get("date") == prev_session:
+    today = pd.Timestamp(d).strftime("%Y-%m-%d")
+    if prev and prev_session and prev.get("date") in (prev_session, today):
+        rerun = prev["date"] == today   # second run of a session: keep what the first run carried
         for t, old in (prev.get("items") or {}).items():
-            if old.get("st") != "forming" or t in items or t not in bars:
+            was_due = old.get("carried") if rerun else old.get("st") == "forming"
+            if not was_due or t in items or t not in bars:
                 continue
             it = rested_leg_item(bars[t], d)
             if it and it["st"] == "triggered":

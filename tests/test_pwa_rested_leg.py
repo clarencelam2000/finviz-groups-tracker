@@ -92,7 +92,7 @@ def test_a_name_that_left_says_why_on_the_card_and_today():
     h = _js("restedCardHtml", "ntsk", waves=GONE, ms=ON)
     assert "Left the rested-leg list" in h and "last listed Dec 21" in h and "Big leg, still running" in h
     assert "One day (Dec 3) is 67% of the 40-day move (needs under 60%)" in h
-    assert "4.6 ATR above the 50-day (4 or less)" in h
+    assert "4.58 ATR above the 50-day (4 or less)" in h
     assert _js("restedChipHtml", "NTSK", waves=GONE, ms=ON) == ""
     assert _js("restedCardHtml", "NOPE", waves=GONE, ms=ON) == ""
     t = _js("restedTodayHtml", GONE["rested"], True)
