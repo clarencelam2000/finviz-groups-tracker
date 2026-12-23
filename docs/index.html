@@ -1753,7 +1753,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY's own closes, faint, on their own scale (crossings mean nothing). White lines: SPY closed under an earlier low; the stock's was higher, its first low holds."] },
+          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY's closes, faint, own scale. White: SPY lower low, stock higher low. Orange: SPY higher high, stock lower high. The stock's first low / high still holds."] },
         { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
           oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
           detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
@@ -10918,9 +10918,9 @@
     const RS_STRIP_PX = 52;
     // RS_TALL_PX — RS-TALL (owner idea, 2026-12-22): height with ▤ Tall RS on, which also draws the
     // benchmark's own closes as a faint line on its own scale (so SPY's lows show next to a stock
-    // that moves five times as much) and marks rsLowerLow().
+    // that moves five times as much) and marks rsDivergence().
     const RS_TALL_PX = 120;
-    // pure: the benchmark's newest lower closing low, if the stock held a higher one; null otherwise
+    // pure, side 'low': the benchmark's newest lower closing low, if the stock held a higher one; null otherwise
     // (an older pair is never shown in its place). c = the stock's closes, rs = its RS line (c ÷ rs is
     // the benchmark's close), done = how many bars have finished, from = the first bar that may be used.
     // Swing low = lowest close of PC_SWING_BARS sessions each side, all finished.
@@ -10929,29 +10929,33 @@
     // neighbouring lows missed SPY 11/20 → 12/15 because of a small 12/7 low between: RS-LOW-PAIR.)
     // sa = the stock's own lowest swing low around a; sb = its last one up to just after b, with no lower
     // close by then; so each line ends on real lows of its own panel, and the days can differ.
-    // No finished close at or under sa's since. → { a, b, sa, sb, bench: %, stock: % } or null.
-    function rsLowerLow(c, rs, done, from = 0) {
-      const S = PC_SWING_BARS, b = c.map((v, i) => (rs[i] > 0 && v > 0 ? v / rs[i] : null));
+    // No finished close at or under sa's since.
+    // side 'high' (RS-HIGH-PAIR, owner ask 2026-12-23) is the same upside down: the benchmark's newest higher
+    // closing high against the high it broke, if the stock's own high was lower and its first one not
+    // reached since. Closes are negated, so there is one set of rules. → { a, b, sa, sb, bench: %, stock: % } or null.
+    function rsDivergence(closes, rs, done, from = 0, side = 'low') {
+      const S = PC_SWING_BARS, up = side === 'high' ? -1 : 1, c = closes.map(v => v * up);
+      const b = c.map((v, i) => (rs[i] > 0 && v * up > 0 ? v / rs[i] : null));
       const swing = (x, i) => {
         if (i < S || i + S >= done) return false;
         const w = x.slice(i - S, i + S + 1);
         return !w.includes(null) && x[i] === Math.min(...w) && x[i] < x[i - 1];
       };
       const lowest = (x, i, j) => { let k = -1; for (; i <= j; i++) if (swing(x, i) && (k < 0 || x[i] <= x[k])) k = i; return k; };
-      const pct = (x, y) => Math.round((y / x - 1) * 1000) / 10;   // compared as shown: 0.0% is not a lower low
+      const pct = (x, y) => Math.round((y / x - 1) * 1000) / 10;   // compared as shown: 0.0% is not a lower low; negated closes give the same %
       for (let y = done - 1 - S; y > S; y--) {
         if (!swing(b, y)) continue;
         let k = y - 1;
         while (k >= 0 && (b[k] === null || b[k] > b[y])) k--;
         const a = lowest(b, k + 1, y - 1), bench = a < 0 ? 0 : pct(b[a], b[y]);
-        if (bench >= 0) continue;
+        if (bench * up >= 0) continue;
         const sa = lowest(c, a - S, a + S);
         let sb = y + S;
         while (sb > sa && !swing(c, sb)) sb--;
         if (sa < 0 || sb <= sa) return null;
         const stock = pct(c[sa], c[sb]);
         const held = Math.min(...c.slice(sb, y + S + 1)) >= c[sb] && Math.min(...c.slice(sa + 1, done)) > c[sa];
-        return Math.min(a, sa) >= from && stock > 0 && held ? { a, b: y, sa, sb, bench, stock } : null;
+        return Math.min(a, sa) >= from && stock * up > 0 && held ? { a, b: y, sa, sb, bench, stock } : null;
       }
       return null;
     }
@@ -11686,8 +11690,9 @@
           m.rsBn = m.rs.map((v, i) => (v ? m.c[i] / v : null));
           const N = bars.d.length, now = etClock(), end = bars.d[N - 1];
           const open = m.wk ? now.dow % 6 !== 0 && weekMonday(end) === weekMonday(now.date) : barsLastIsOpen(end);
-          const w = rsLowerLow(bars.c, rsAll.rs, open ? N - 1 : N, m.from);
-          m.rsLL = w && Math.max(w.b, w.sb) < m.to && { ...w, a: w.a - m.from, b: w.b - m.from, sa: w.sa - m.from, sb: w.sb - m.from };
+          m.rsDiv = ['high', 'low'].map(side => ({ side, ...rsDivergence(bars.c, rsAll.rs, open ? N - 1 : N, m.from, side) }))
+            .filter(w => w.b && Math.max(w.b, w.sb) < m.to)
+            .map(w => ({ ...w, a: w.a - m.from, b: w.b - m.from, sa: w.sa - m.from, sb: w.sb - m.from }));
         }
       }
       return m;
@@ -12018,13 +12023,13 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${lvLines}${pivSvg}${candles}${stSvg}${rs ? (m.rsDiv || []).map(w => pcDivLine(w, w.sa, w.sb, m.c, y)).join('') : ''}${PC_SWING_LINE('p')}
               </svg>
 <div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, ll: m.rsLL, symbol: opts.symbol, asOf: m.past ? pcDay(m, m.n - 1) : '', day: k => pcDay(m, k) })}
+            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, div: m.rsDiv, symbol: opts.symbol, asOf: m.past ? pcDay(m, m.n - 1) : '', day: k => pcDay(m, k) })}
             ${m.showRsi ? rsiPanelHtml(m, W) : ''}${m.showMacd ? macdPanelHtml(m, W) : ''}
             ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
@@ -12713,7 +12718,9 @@
     // A line between the two measured days on each panel: close to close on price, and the same
     // two days on the RS line, RSI and MACD.
     // RS-TALL: low to low, on the price (higher) and on the benchmark's line (lower).
-    const pcLowLine = (a, b, v, y) => `<line class="pc-ll text-white" x1="${a * 10 + 5}" x2="${b * 10 + 5}" y1="${y(v[a])}" y2="${y(v[b])}" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+    // PC_DIV_CLS — line and caption colour of the two pairs: lows white, highs orange (so a caption finds its line).
+    const PC_DIV_CLS = { low: ['text-white', 'text-slate-300'], high: ['text-orange-300', 'text-orange-300'] };
+    const pcDivLine = (w, a, b, v, y) => `<line class="pc-ll ${PC_DIV_CLS[w.side][0]}" data-side="${w.side}" x1="${a * 10 + 5}" x2="${b * 10 + 5}" y1="${y(v[a])}" y2="${y(v[b])}" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
     const PC_SWING_LINE = k => `<line class="pc-sw pc-sw-${k} text-amber-200" x1="0" x2="0" y1="0" y2="0" style="display:none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
     function pcSwingLines(plot, m, x, lo, span) {
       const set = (k, v, y) => {
@@ -13586,7 +13593,7 @@
       const SH = tall ? RS_TALL_PX : RS_STRIP_PX;   // viewBox height = px height, so dots and marks line up
       const blo = Math.min(...bv), bspan = Math.max(...bv) - blo || 1, by = v => (3 + (1 - (v - blo) / bspan) * (SH - 6)).toFixed(2);
       const bnSvg = !tall ? '' : `<polyline class="pc-rs-bn text-slate-300/60" points="${extra.bn.map((v, i) => (v === null ? '' : `${i * 10 + 5},${by(v)}`)).filter(Boolean).join(' ')}" fill="none" stroke="currentColor" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
-      const ll = tall ? extra.ll : null;
+      const div = (tall && extra.div) || [];
       const yy = v => (3 + (1 - (v - lo) / span) * (SH - 6)).toFixed(2);
       const pts = [], epts = [];
       rs.forEach((v, i) => { if (v !== null) pts.push(`${i * 10 + 5},${yy(v)}`); });
@@ -13621,10 +13628,10 @@
       return `<div class="pc-rs mt-0.5">
           <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${extra.asOf ? ` <span class="pc-rs-asof">to ${extra.asOf}:</span>` : ''}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
-            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${bnSvg}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${ll ? pcLowLine(ll.a, ll.b, extra.bn, by) : ''}${PC_SWING_LINE('s')}</svg>
+            <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${bnSvg}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${div.map(w => pcDivLine(w, w.a, w.b, extra.bn, by)).join('')}${PC_SWING_LINE('s')}</svg>
             ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}" data-px="${SH}"></span>
           </div>
-          ${ll ? `<div class="pc-ll-read text-[0.6rem] leading-snug text-slate-300 pointer-events-none">${escapeHtml(b.t)} lower closing low ${extra.day(ll.a)} → ${extra.day(ll.b)} (${pcSigned(ll.bench, 1)}%) · ${escapeHtml(extra.symbol || 'stock')} higher${ll.sa === ll.a && ll.sb === ll.b ? '' : ` ${extra.day(ll.sa)} → ${extra.day(ll.sb)}`} (${pcSigned(ll.stock, 1)}%)</div>` : ''}
+          ${div.map(w => `<div class="pc-ll-read text-[0.6rem] leading-snug ${PC_DIV_CLS[w.side][1]} pointer-events-none" data-side="${w.side}">${escapeHtml(b.t)} ${w.side === 'low' ? 'lower closing low' : 'higher closing high'} ${extra.day(w.a)} → ${extra.day(w.b)} (${pcSigned(w.bench, 1)}%) · ${escapeHtml(extra.symbol || 'stock')} ${w.side === 'low' ? 'higher' : 'lower'}${w.sa === w.a && w.sb === w.b ? '' : ` ${extra.day(w.sa)} → ${extra.day(w.sb)}`} (${pcSigned(w.stock, 1)}%)</div>`).join('')}
         </div>`;
     }
 

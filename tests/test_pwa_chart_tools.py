@@ -21,7 +21,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
 for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'rsLowerLow', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const f of ['weekMonday', 'rsDivergence', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -399,7 +399,7 @@ def test_the_earnings_mark_shows_without_opening_picks_and_switches_off():
 def test_a_benchmark_lower_low_with_a_higher_low_in_the_stock():
     spy = [100, 99, 96, 98, 99, 97, 95, 97, 98, 99]
     stock = [50, 48, 47, 46, 50, 49, 48, 49, 52, 53]
-    find = lambda c, b, done=10, frm=0: _js("rsLowerLow", c, [x / y for x, y in zip(c, b)], done, frm)
+    find = lambda c, b, done=10, frm=0: _js("rsDivergence", c, [x / y for x, y in zip(c, b)], done, frm)
     w = find(stock, spy)
     assert (w["a"], w["b"], w["sa"], w["sb"]) == (2, 6, 3, 6)             # the stock bottomed a day after SPY
     assert (w["bench"], w["stock"]) == (-1.0, 4.3)
@@ -428,7 +428,7 @@ def test_the_benchmark_low_is_measured_from_the_low_it_broke():
     ew = [105.43, 105.23, 103.88, 101.85, 105.06, 106.12, 106.36, 106, 104.94, 104.11, 104.91, 104.96, 107.67, 107.88, 107.05, 106.31, 105.06, 105.83, 105.5, 104.61, 106.69, 106.3, 105.9]
 
     def find(c, b, frm=0):
-        w = _js("rsLowerLow", c, [x / y for x, y in zip(c, b)], len(c), frm)
+        w = _js("rsDivergence", c, [x / y for x, y in zip(c, b)], len(c), frm)
         return w and ([d[w[k]] for k in ("a", "b", "sa", "sb")], w["bench"], w["stock"])
     # Missed before: SPY's small 12-07 low was the only one compared with 12-15.
     assert find(txg, spy) == (["11-20", "12-15", "11-20", "12-10"], -0.2, 12.9)
@@ -439,6 +439,24 @@ def test_the_benchmark_low_is_measured_from_the_low_it_broke():
     assert find([*txg[:16], 51.5, *txg[17:]], spy) is None
     # Before a deeper benchmark low the comparison stops: 12-15 is a higher low than 11-20 here.
     assert find(txg, [*spy[:3], 650, *spy[4:]])[0][:2] == ["11-25", "12-15"]
+
+
+def test_a_benchmark_higher_high_with_a_lower_high_in_the_stock():
+    """The same rules upside down (owner ask 2026-12-23): mirrored closes give the same days."""
+    find = lambda c, b, side, done=None, frm=0: _js("rsDivergence", c, [x / y for x, y in zip(c, b)], done or len(c), frm, side)
+    spy, stock = [100, 101, 104, 102, 101, 103, 105, 103, 102, 101], [50, 52, 53, 54, 50, 51, 52, 51, 48, 47]
+    w = find(stock, spy, "high")
+    assert (w["a"], w["b"], w["sa"], w["sb"], w["bench"], w["stock"]) == (2, 6, 3, 6, 1.0, -3.7)
+    assert find(stock, spy, "low") is None
+    assert find(stock, spy, "high", 8) is None                                      # the 2nd session after hasn't finished
+    assert find(stock, spy, "high", 10, 3) is None                                  # the first high is left of the view
+    assert find([50, 52, 53, 54, 50, 51, 55, 51, 48, 47], spy, "high") is None      # the stock made a higher high too
+    assert find([*stock[:9], 54], spy, "high") is None                              # back at its first high since
+    assert find(stock, [100, 101, 106, 102, 101, 103, 105, 103, 102, 101], "high") is None   # SPY's high was lower
+    # A small high in between doesn't hide the one SPY broke.
+    spy2 = [100, 101, 104, 101, 99, 100, 102, 100, 99, 103, 105, 103, 102]
+    w = find([50, 52, 60, 54, 50, 51, 52, 51, 50, 55, 57, 53, 52], spy2, "high")
+    assert (w["a"], w["b"], w["sa"], w["sb"], w["stock"]) == (2, 10, 2, 10, -5.0)
 
 
 def test_tall_rs_draws_the_benchmark_and_is_remembered():
