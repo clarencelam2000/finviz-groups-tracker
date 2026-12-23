@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.22.13",
+  "current": "2026.12.22.15",
   "releases": [
     {
-      "version": "2026.12.22.13",
+      "version": "2026.12.22.15",
       "date": "2026-12-22",
       "title": "Charts: SPY behind the RS line, your trade, earnings",
       "tag": "feature",
@@ -12,39 +12,15 @@
         "Charts: ▤ Tall RS: taller RS panel with SPY (or its sector / group ETF) as a faint line; marks SPY lower low, stock higher low",
         "Positions: charts mark your buy (B), trims (T) and stop moves (red steps), with +1R to +3R lines; slide for the trade's R at that close",
         "Charts: Measure draws Fibonacci pullback levels (23.6 to 78.6%), wick to wick, and how much was given back; Fib turns it off",
-        "Charts: ★ = the day you added a name to your watchlist, E = first session after earnings (Picks names), with the % since; ☰ Lines hides them",
+        "Charts: ★ = day added to your watchlist, E = first session after earnings (Picks names), shaded = since you last looked; % since for each",
         "Lookup: Show chart is gone; the chart itself now switches between Quick chart and TradingView, like the rest of the app",
         "Charts: 1D also has VWAP, the first 30 minutes and vs SPY; it is taller, without RSI and MACD; the RS strip loses the dot at its right end"
       ]
     },
     {
-      "version": "2026.12.22.12",
+      "version": "2026.12.22.14",
       "date": "2026-12-22",
-      "title": "Getting around: Legacy tab, Back, What's New",
-      "tag": "feature",
-      "why": "Fewer tabs in the row, Back that keeps your place in a list, and updates that show you the thing.",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-22-whatsnew-after.webp",
-          "before": "whatsnew/2026-12-22-whatsnew-before.webp",
-          "w": 780,
-          "h": 1688,
-          "cap": "This page before and after: drag the handle"
-        }
-      ],
-      "notes": [
-        "App: Movers, Momentum, Strength and vs Mkt now share one Legacy tab, last in the row; same screens, same links",
-        "Fixes: Back and Forward return to where you were in the list, on every tab, instead of the top",
-        "Fixes: with the phone sideways, the tabs stay under the title; scrolling up in the Guide or What's New no longer refreshes the app",
-        "What's New: Catch me up plays what changed since your last visit as full-screen slides; tap or swipe through",
-        "What's New: filter by topic on top; Charts has its own tag, and a bullet can carry several tags: tap one to go there",
-        "What's New: pictures (load on tap), before / after sliders, tools to try in place; +1 NEW marks an added bullet; December sorted by topic"
-      ]
-    },
-    {
-      "version": "2026.12.22.11",
-      "date": "2026-12-22",
-      "title": "Charts: 1D, 5D, weekly, full screen, tools",
+      "title": "Charts: Replay, 1D, 5D, weekly, full screen, tools",
       "tag": "feature",
       "tab": "lookup",
       "why": "Read the open, the week or the long trend on the same chart, full screen if you like, with the same measuring and entry and stop tools.",
@@ -71,12 +47,36 @@
         }
       ],
       "notes": [
+        "Charts: ↺ Replay in full screen hides the future: step day by day, set entry & stop, and see the practice trade in R; 🎲 = random day",
         "Charts: 1D draws today in 5-minute candles, 5D the last five sessions in 15-minute; both with your daily averages, MA tags, gaps, RMVP",
-        "Charts: W turns every chart to weekly candles, with 10 and 40-week averages and 1, 2 or 5 years back; tap it again for daily",
-        "Charts: ⛶ = full screen, same tools, wider sideways; flipper: buttons at the bottom, Mark moves on with Undo, ⓘ shows the Guide",
+        "Charts: W = weekly (10, 40-week averages, 1 to 5 years), ⛶ = full screen; flipper: buttons at the bottom, Mark moves on, Undo, ⓘ = Guide",
         "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
         "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
+      ]
+    },
+    {
+      "version": "2026.12.22.12",
+      "date": "2026-12-22",
+      "title": "Getting around: Legacy tab, Back, What's New",
+      "tag": "feature",
+      "why": "Fewer tabs in the row, Back that keeps your place in a list, and updates that show you the thing.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-whatsnew-after.webp",
+          "before": "whatsnew/2026-12-22-whatsnew-before.webp",
+          "w": 780,
+          "h": 1688,
+          "cap": "This page before and after: drag the handle"
+        }
+      ],
+      "notes": [
+        "App: Movers, Momentum, Strength and vs Mkt now share one Legacy tab, last in the row; same screens, same links",
+        "Fixes: Back and Forward return to where you were in the list, on every tab, instead of the top",
+        "Fixes: with the phone sideways, the tabs stay under the title; scrolling up in the Guide or What's New no longer refreshes the app",
+        "What's New: Catch me up plays what changed since your last visit as full-screen slides; tap or swipe through",
+        "What's New: filter by topic on top; Charts has its own tag, and a bullet can carry several tags: tap one to go there",
+        "What's New: pictures (load on tap), before / after sliders, tools to try in place; +1 NEW marks an added bullet; December sorted by topic"
       ]
     },
     {

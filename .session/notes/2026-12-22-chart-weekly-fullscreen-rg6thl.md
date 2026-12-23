@@ -36,3 +36,8 @@ Review round (PR #654): 9 findings plus one older bug, all fixed. Main ones: wee
 - CHART-EARNINGS (next PR). Yahoo's chart API has no earnings (`events=earn` comes back empty), so only names in today's Picks have a date.
 - #664 review: 7 findings, 6 fixed; the worker's copy of the date parser is tracked as EARN-YEAR-WORKER.
 - RS-TALL added to #664 (owner idea). Five layouts screenshotted on live MU / AVGO; reasons for the pick are in `docs/CLAUDE.md` § `RS_TALL_PX`.
+
+#664 merged by the owner (f63be5dd); live checks green. Owner went to bed: work on, autonomously.
+- CHART-REPLAY (next PR).
+- #667: replay reviewed (12 findings, 10 fixed), CI green; the merge is left to the owner. CHART-SINCE added to the same PR (one branch only).
+- CHART-SINCE reviewed (9 findings, 8 fixed; the all-digit symbol one left, no US ticker is). Status: waiting on the owner's merge of #667. Next: CHART-DOUBLE-TAP, CHART-SHARE.

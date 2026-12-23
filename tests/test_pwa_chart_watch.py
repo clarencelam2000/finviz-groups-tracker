@@ -21,6 +21,10 @@ def test_star_since_line_and_switch():
         _search(page, "AVGO", "vs 50MA")
         _loc(page, ".pc-watch-mark").wait_for(state="attached")
         assert "since" in _loc(page, ".pc-watch-since").inner_text() and "%" in _loc(page, ".pc-watch-since").inner_text()
+        # Replay starts 40 sessions back, before it was on the list: no star.
+        page.evaluate("__pcFull('pc-setup');__pcReplay()")
+        assert _loc(page, ".pc-read", "pc-full").count() == 1 and _loc(page, ".pc-watch-mark", "pc-full").count() == 0
+        page.evaluate("__pcFullClose()")
         for _i in range(9):
             _loc(page, ".pc-nudge").nth(0).dispatch_event("click")
         assert "added to watchlist" in _loc(page, ".pc-read").inner_text()
