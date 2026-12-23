@@ -24526,7 +24526,7 @@
         const box = (t, e, on, call) => `<button type="button" class="lab-cell touch-manipulation flex-1 min-w-0 rounded px-0.5 py-1 text-center border ${on ? 'border-sky-400 bg-sky-600/30' : 'border-slate-700 bg-slate-900/40'} ${e.n < LAB_THIN_N ? 'opacity-50' : ''}" aria-pressed="${on}" onclick="${call}"><span class="block text-[0.65rem] text-slate-300 ${ui.bands ? 'leading-tight' : 'truncate'}">${escapeHtml(t)}</span><span class="block text-xs font-bold tabular-nums ${labCls(e.r)}">${e.r === null ? '—' : pcSigned(e.r, 1).replace('-', '−')}</span><span class="block text-[0.55rem] text-slate-500 tabular-nums">${e.n}</span></button>`;
         const rest = w.filter(x => x[0] !== k), mine = JSON.stringify(w.filter(x => x[0] === k)), band = ui.bands && F.op !== '==' && F.op !== '&' ? labBands(k, o) : null;
         if (band) return `<div class="lab-knob mt-2"><div class="text-[0.7rem] text-slate-300">${escapeHtml(F.n)}</div><div class="flex gap-1 mt-0.5">${band.map(b => box(b.t, labEv(T, labRows(T, tr, [...rest, ...b.w])), mine === JSON.stringify(b.w), `__labBand('${id}','${k}',${escapeHtml(JSON.stringify(b.w))})`)).join('')}</div></div>`;
-        const cell = v => { const e = labEv(T, labRows(T, tr, labSwap(w, k, v))), on = cur ? cur[2] === v && w.filter(x => x[0] === k).length === 1 : v === null;
+        const cell = v => { const e = labEv(T, labRows(T, tr, labSwap(w, k, v))), on = cur ? cur[2] === v && cur[1] === (labSwap(w, k, v).find(x => x[0] === k) || [])[1] && w.filter(x => x[0] === k).length === 1 : v === null;
           return box(v === null ? 'any' : F.f(v), e, on, `__labCut('${id}','${k}',${v})`); };
         return `<div class="lab-knob mt-2"><div class="text-[0.7rem] text-slate-300">${escapeHtml(F.n)} <span class="text-slate-500">${{ '>=': 'at least', '<=': 'at most', '>': 'over', '<': 'under', '!>=': 'under', '==': '', '&': '' }[F.op]}${was ? '' : ' · not in the study’s rule'}</span></div><div class="flex gap-1 mt-0.5">${[null, ...o].map(cell).join('')}</div></div>`;
       };
@@ -24550,7 +24550,7 @@
         ${labEvHtml(e, tr)}
         <div class="text-[0.7rem] text-slate-400 mt-1">2018–21 <span class="${labCls(e.h1)}">${labR(e.h1, 2)}</span> · 2022 on <span class="${labCls(e.h2)}">${labR(e.h2, 2)}</span>${e.open ? ` · ${e.open} still open, not counted` : ''}</div>
         ${since ? `<div class="lab-since text-[0.7rem] text-slate-400 mt-0.5">Since this was written (${labAddedLabel(sec.added)}): ${since.n + since.open ? `${since.n + since.open} new${since.n ? `, ${since.n} ended at <span class="${labCls(since.r)}">${labR(since.r, 2)}</span> each` : ', none ended yet'}` : 'none yet'}. Redone nightly with this week’s stock lists, so a name can drop out</div>` : ''}
-        ${changed ? '' : `<div class="lab-said text-[0.65rem] text-slate-500 mt-0.5">${tr.said ? `The study: ${escapeHtml(tr.said)}. ` : ''}${escapeHtml(tr.note || 'Rebuilt here with this week’s stock lists, so it can differ a little.')}</div>`}
+        ${ui.door ? `<div class="lab-said text-[0.65rem] text-slate-500 mt-0.5">The study’s line: ${escapeHtml(ui.printed)}. ${escapeHtml(tr.note || 'Rebuilt here with this week’s stock lists, so it can differ a little.')}</div>` : changed ? '' : `<div class="lab-said text-[0.65rem] text-slate-500 mt-0.5">${tr.said ? `The study: ${escapeHtml(tr.said)}. ` : ''}${escapeHtml(tr.note || 'Rebuilt here with this week’s stock lists, so it can differ a little.')}</div>`}
         ${labDotsHtml(id, T, ix, e, ui.year)}
         <div class="flex gap-1.5 mt-2 overflow-x-auto">${LAB_PICKS.map(([k, t]) => labBtn(`__labPick('${id}','${k}')`, t, ui.pick === k)).join('')}</div>
         <div class="lab-list mt-1">${ui.list.slice(0, ui.shown).map((i, k) => labTradeRow(T, i, id, k, keys)).join('') || '<div class="text-xs text-slate-500 py-2">None.</div>'}</div>
@@ -24582,13 +24582,13 @@
     window.__labAll = function (id) { labUi(id).all = true; labPaint(id); };
     window.__labMore = function (id) { labUi(id).more = true; labPaint(id); };
     window.__labReset = function (id) { Object.assign(labUi(id), { where: null, door: '', ex: labSec(id).trades.exit || '' }); labPaint(id); };
-    window.__labSet = function (id, k, v) { labUi(id)[k] = v; labPaint(id); };
+    window.__labSet = function (id, k, v) { const ui = labUi(id); ui[k] = v; if (k === 'ex') { ui.door = ''; ui.printed = ''; } labPaint(id); };
     // The other entry starts from its own rule: the two don't share every fact.
     window.__labEnt = function (id, ent) { const ui = labUi(id); if (ui.ent === ent) return; Object.assign(ui, { ent, where: null, door: '', year: null, shown: LAB_ROWS }); labPaint(id); };
     // A line of the study's table or chart: show its own trades above.
     window.__labDoor = function (id, kind, k) {
       const sec = labSec(id), d = sec.trades[kind][k], ui = labUi(id), src = d.label || (kind === 'rows' ? sec.table.rows[k][0] : sec.chart.labels[k]);
-      Object.assign(ui, { ent: d.pdh ? 'pdh' : 'ur', ex: d.exit || '', where: d.where, door: String(src), year: null, shown: LAB_ROWS });
+      Object.assign(ui, { ent: d.pdh ? 'pdh' : 'ur', ex: d.exit || '', where: d.where, door: String(src), printed: kind === 'rows' ? sec.table.rows[k].slice(1, 4).map((x, i) => `${sec.table.cols[i + 1]} ${x}`).join(', ').replace(/\*\*|==|__/g, '') : `${sec.chart.values[k]}${sec.chart.unit || ''}`, year: null, shown: LAB_ROWS });
       labPaint(id);
       const el = document.getElementById(`labt-${id}`), at = el && el.querySelector('.lab-past');
       if (at) at.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -24677,7 +24677,7 @@
       if (i < 0) { window.__lookupSym(sym); return; }
       labShow({ ids: [i], k: 0 });
     };
-    window.__labNowChart = function (id, k) { labShow({ now: labUi(id).now.map(x => x.row), k }); };   // the names as painted: a fresh read could have re-sorted them
+    window.__labNowChart = function (id, k) { labShow({ now: labUi(id).now.map(x => x.row), k, pdh: labUi(id).ent === 'pdh' }); };   // the names as painted: a fresh read could have re-sorted them
     window.__labNowSym = function (sym) { const rows = state.labLive.now.rows; labShow({ now: rows, k: rows.findIndex(r => r.sym === sym) }); };
     window.__labStep = function (n) { if (_labView) labShow({ ..._labView, k: _labView.k + n }); };
     const LAB_CHART_ID = 'lab-trade';
@@ -24720,8 +24720,8 @@
         _labView = { ...v, k };
         const t = labTodayOf(row), f = { ...row, ...state.labLive.now.mkt, ...(t && t.ur ? { su: t.su, stp: t.stp, sta: t.sta } : {}) };
         const lines = LAB_LINES.filter(([, key]) => key !== 'l10' && row[key] > 0 && row[key] <= row.c).map(([l, key]) => `${l} ${row[key].toFixed(2)} <span class="text-slate-500">(${((row.c - row[key]) / row.atr).toFixed(1)} ATR under the close)</span>`).join(' · ');
-        labOpenChart(e.bars, { symbol: row.sym, levels: [{ p: row.pl, label: 'Prior low', cls: 'text-slate-300' }, ...(t && t.ur ? [{ p: t.lo, label: "Today's low", cls: 'text-red-300' }] : [])],
-          note: `${nav()}${labFactsHtml(f)}<div class="text-[0.7rem] text-slate-300 mt-1">${lines}</div>${t ? `<div class="text-[0.7rem] mt-0.5 ${t.ur ? 'text-emerald-300' : 'text-slate-400'}">Today: low ${t.lo.toFixed(2)}, now ${t.px.toFixed(2)}${t.su ? `, back above its ${labSu(t.su)}; the day’s low is ${t.stp.toFixed(1)}% (${t.sta.toFixed(2)} ATR) away` : t.under.length ? `, under its ${t.under.join(', ')}` : ', no line undercut'}</div>` : ''}` });
+        labOpenChart(e.bars, { symbol: row.sym, levels: [{ p: row.pl, label: 'Prior low', cls: 'text-slate-300' }, ...(v.pdh ? [{ p: row.ph, label: 'Prior high', cls: 'text-emerald-300' }] : []), ...(t && t.ur ? [{ p: t.lo, label: "Today's low", cls: 'text-red-300' }] : [])],
+          note: `${nav()}${labFactsHtml(f)}<div class="text-[0.7rem] text-slate-300 mt-1">${lines}</div>${t ? `<div class="text-[0.7rem] mt-0.5 ${(v.pdh ? t.br : t.ur) ? 'text-emerald-300' : 'text-slate-400'}">Today: low ${t.lo.toFixed(2)}, now ${t.px.toFixed(2)}${v.pdh ? (t.br ? `, traded over the prior high ${row.ph.toFixed(2)}` : `, not over the prior high ${row.ph.toFixed(2)}`) : t.su ? `, back above its ${labSu(t.su)}; the day’s low is ${t.stp.toFixed(1)}% (${t.sta.toFixed(2)} ATR) away` : t.under.length ? `, under its ${t.under.join(', ')}` : ', no line undercut'}</div>` : ''}` });
         return;
       }
       const T = v.T || _labT, i = list[k], b = await labTradeBars(T, i);
@@ -24770,7 +24770,7 @@
       const seq = ++_labSeq;
       labBusy('Finding a setup…');
       await loadLabTrades();
-      const T = _labT, sec = _labQuizSec && labSec(_labQuizSec);
+      const sec = _labQuizSec && labSec(_labQuizSec), T = labExit(_labT, sec ? labUi(sec.id).ex : '');   // scored by the exit on screen
       if (seq !== _labSeq) return;
       if (!T) { labFail('network_error'); return; }
       const s = labScore(), seen = new Set(s ? s.seen.map(String) : []), name = i => `${T.sym[i]}${T.d[T.c.j[i]]}`;
@@ -24783,8 +24783,8 @@
         labBusy('');
         _labView = null;
         const f = labRowFacts(T, i), day = T.d[T.c.j[i]];
-        labOpenChart(b.bars, { title: 'Which stock?', range: { key: '6M', n: PRICE_CHART_RANGES[2].n, fit: PRICE_CHART_RANGES[2].n }, lab: { quiz: true, row: i, name: name(i), day, low: b.story.entry - b.story.r, b },
-          note: `<div class="lab-ask text-xs text-slate-200 mb-1">A real setup, drawn at random from ${all.length.toLocaleString("en-US")}: it undercut its ${escapeHtml(labSu(f.su))} and closed back above. The day’s low is the stop.</div>${labFactsHtml(f, true)}` });
+        labOpenChart(b.bars, { title: 'Which stock?', range: { key: '6M', n: PRICE_CHART_RANGES[2].n, fit: PRICE_CHART_RANGES[2].n }, lab: { quiz: true, T, row: i, name: name(i), day, low: b.story.entry - b.story.r, b },
+          note: `<div class="lab-ask text-xs text-slate-200 mb-1">A real setup, drawn at random from ${all.length.toLocaleString("en-US")}: it undercut its ${escapeHtml(labSu(f.su))} and closed back above. The day’s low is the stop.${T.ex ? ` The rule here sells when ${LAB_EXITS[T.ex][2].replace('closed', T.ex === 'q' ? 'closes' : 'it closes')}.` : ''}</div>${labFactsHtml(f, true)}` });
         _pcSel[pcToolKey(PC_FULL_ID)] = day;
         __pcReplay();
         return;
@@ -24796,7 +24796,7 @@
     // Add this setup to the score, once: your R so far (null = passed, or your price never came) beside the rule's.
     function labScoreQuiz(rp) {
       if (rp.scored) return rp.scored;
-      const q = rp.opts.lab, x = rp.trade ? pcReplayTrade(pcReplayAll(), rp.trade, rp.d) : null, r = _labT.c.r[q.row];
+      const q = rp.opts.lab, x = rp.trade ? pcReplayTrade(pcReplayAll(), rp.trade, rp.d) : null, r = q.T.c.r[q.row];
       const mine = x && (x.state === 'open' || x.state === 'out') ? labNet(x.r, x.risk, q.b.story.r / _labT.c.sta[q.row]) : null;
       const s = labScoreAdd(labScore(), q.name, mine, r);
       try { localStorage.setItem(LAB_SCORE_KEY, JSON.stringify(s)); } catch (_) {}
@@ -24805,7 +24805,7 @@
     }
     // Pass, or done with your trade: name the stock, show what the rule did next to what you did.
     window.__labReveal = function () {
-      const rp = _pcReplay, q = rp && rp.opts.lab, T = _labT;
+      const rp = _pcReplay, q = rp && rp.opts.lab, T = q ? q.T : _labT;
       if (!q || !q.quiz) return;
       const { mine, r, s, open } = labScoreQuiz(rp);
       const head = `<div class="lab-reveal rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 mb-1.5"><div class="text-sm text-slate-100">${mine === null ? 'You passed.' : `You made <b class="${labCls(mine)}">${labR(mine)}</b>${open ? ' so far, still holding' : ''}.`} The rule made <b class="${labCls(r)}">${labR(r)}</b>.</div><div class="text-[0.7rem] text-slate-400 mt-0.5">${labScoreText(s)}</div></div>`;
@@ -25890,7 +25890,7 @@
       state.etfBoard = null;
       state.membersData = null;
       state.themeMembersData = null;
-      state.labData = null; state.labLive = null; _labT = null; _labTp = null; _labDayAt = 0;
+      state.labData = null; state.labLive = null; _labT = null; _labTp = null; _labB = null; _labBp = null; _labDayAt = 0;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];

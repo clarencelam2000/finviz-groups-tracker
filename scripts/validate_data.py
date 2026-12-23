@@ -518,15 +518,16 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
         if p.name in ("radar_recent.json", "radar_waves.json"):
             errors += check_radar_shape(str(p.relative_to(root)), obj)
 
-    # LAB-LIVE: the two trade files must meet at the same date, else the app shows the history alone.
-    lab_files = [d / "research" / f for f in ("lab_trades.json", "lab_live.json")]
-    if all(p.exists() for p in lab_files):
-        try:
-            cuts = [json.loads(p.read_text()).get("cut") for p in lab_files]
-            if cuts[0] != cuts[1]:
-                errors.append(f"research/lab_trades.json ends at {cuts[0]} but lab_live.json starts at {cuts[1]}")
-        except (json.JSONDecodeError, AttributeError):
-            pass   # already reported above
+    # LAB-LIVE: the two trade files of each entry must meet at the same date, else the app shows the history alone.
+    for hist, new in (("lab_trades.json", "lab_live.json"), ("lab_pdh.json", "lab_pdh_live.json")):
+        lab_files = [d / "research" / f for f in (hist, new)]
+        if all(p.exists() for p in lab_files):
+            try:
+                cuts = [json.loads(p.read_text()).get("cut") for p in lab_files]
+                if cuts[0] != cuts[1]:
+                    errors.append(f"research/{hist} ends at {cuts[0]} but {new} starts at {cuts[1]}")
+            except (json.JSONDecodeError, AttributeError):
+                pass   # already reported above
 
     # --- append-only vs base ---
     if base:

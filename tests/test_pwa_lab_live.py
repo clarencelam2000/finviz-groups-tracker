@@ -148,6 +148,9 @@ def test_the_other_entry_exit_and_the_studys_own_lines():
             assert page.locator("tr.lab-door").count() == 1
             page.click("tr.lab-door")
             assert "+5.00R" in ev() and "RS 99" in page.inner_text(".lab-changed")
+            assert "The study’s line: R +5" in page.inner_text(".lab-said")
+            page.click(".lab-ex-21")                                       # another exit: no longer that line
+            assert "RS 99" not in page.inner_text(".lab-changed") and page.locator(".lab-said").count() == 0
             # added up
             page.click("button:has-text('Added up')")
             assert page.locator(".lab-sum").count() == 1 and page.locator(".lab-dots circle").count() == 0

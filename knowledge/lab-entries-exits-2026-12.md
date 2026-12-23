@@ -7,7 +7,9 @@ but QQQ overheated. Since 2022 that lead is gone on the 6/6 list: the three exit
 
 ## Why
 The Lab's past trades (PR #676) all used one entry (U&R) and one exit (close under the 50SMA), even where a study had tested others.
-The app now carries both entries and three exits, so this is the full table behind those buttons.
+The app now carries both entries and three exits, so this compares them on one
+set of rules. A button can use its own study's rule instead: the rested-leg break has no EMA rule there (as its study), the overheated U&R
+needs a prior-low undercut, and headline, market and checklist count one position per stock.
 
 ## Method
 - **Lists:** Top 30 RS by the prior session (rested leg: Top 20 by the same day, as its study), then each finding's rule (`COMPARE` in
@@ -76,8 +78,9 @@ The app now carries both entries and three exits, so this is the full table behi
 3. **Exits:** over the full span the 50SMA leads in R; the 21EMA about halves it and wins a little more often. On the 6/6 list that lead
    comes from 2018-21 (U&R +8.30R vs +3.09R); since 2022 it is +1.35R (50SMA), +1.22R (21EMA), +1.52R (with QQQ's). Studies `chase3r` (+4.86 / +2.35R) and
    `overlay` (+0.61 / +0.29R) said the same on their own rows.
-4. **QQQ overheated:** the one list where the 50SMA is the worst exit, for both entries. U&R −0.28R to 50SMA, +0.39R when also sold on
-   QQQ's 50SMA. 235 trades in 4 calendar years, and 2022 on is still negative: a lead, not a rule.
+4. **QQQ overheated:** over the full span, the one list where the 50SMA is the worst exit, for both entries. U&R −0.28R to 50SMA, +0.39R when also sold on
+   QQQ's 50SMA. Since 2022 it reverses: the 50SMA lost
+   least on both (U&R −0.14R vs −0.28R and −0.33R). 235 trades in 4 calendar years: not a rule.
 5. **Strong industries inside the Top RS list add nothing:** top 10 industry +0.23R vs +0.54R for any industry (SPY uptrend, U&R), and the
    break +0.15R vs +0.18R. The group studies' edge was over all liquid stocks; this list has already picked the leaders.
 
@@ -103,6 +106,6 @@ Newer trades are added nightly, so counts drift up. All numbers by the main sess
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
 | Undercut and rally beats the prior-day-high break in R, because its stop is half as wide | 6/6 list +3.55R (583) vs +1.42R (1,012); move +1.4 vs +1.3 ATR | Passed: both halves, all profitable lists. Not run: noise | Lab: the entry buttons on each finding | 2026-12-23, chat |
-| Selling under the 50SMA beats the 21EMA and the QQQ rule | 6/6 list +3.55R vs +1.81R and +2.58R | Passed: whole list and rested leg, both halves. Failed: 6/6 list since 2022, about even. Not run: noise | Lab: the exit buttons | 2026-12-23, chat |
-| With QQQ overheated, quicker exits did better | U&R −0.28R to +0.39R (235) | Failed: 2022 on still negative, 4 years only | Ledger only; SPRINT OVERHEAT-EXIT | 2026-12-23, chat |
+| Selling under the 50SMA beats the 21EMA and the QQQ rule | 6/6 list +3.55R vs +1.81R and +2.58R | Passed: U&R on the whole list and rested leg, both halves. Failed: 6/6 list and whole-list breaks since 2022, about even. Not run: noise | Lab: the exit buttons | 2026-12-23, chat |
+| With QQQ overheated, quicker exits did better | U&R −0.28R to +0.39R (235) | Failed: reverses since 2022, 4 years only | Ledger only; SPRINT OVERHEAT-EXIT | 2026-12-23, chat |
 | A strong industry adds nothing inside the Top RS list | +0.23R (1,222) vs +0.54R (5,854) | Passed: U&R, both halves. Mixed: breaks (+0.17R vs +0.08R since 2022). Not run: noise | Lab note on the two group findings | 2026-12-23, chat |
