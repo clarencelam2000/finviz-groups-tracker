@@ -1044,6 +1044,9 @@
       // Absent/empty = unedited -> posConfirmExit sends no exit_price (server defaults to
       // expected_exit_price).
       posConfirmFill: {},
+      posConfirmDate: {},            // TRADE-FILLS: trade_id -> the day typed in "Sold on"
+      // TRADE-FILLS: trade_id -> { rows: [{date, price, qty}], exit, rev, busy, err } while its editor is open.
+      posSales: {},
       // WS5-5 (#332) — lazy-loaded "Closed" history section (past POS_CLOSED_HISTORY_SESSIONS
       // sessions), collapsed by default. closedExpanded: user has expanded the section.
       // closedData: null = not yet fetched (distinct from [] = fetched, genuinely none) — same
@@ -11627,14 +11630,16 @@
     // staircase, +1R/+2R/+3R from the first stop, and the day's R in the read. Recorded facts from
     // the positions worker (`story`: every stop move and trim); nothing is modelled here.
     // pure: position row → { entry, d0, r, stops: [[date, price]], trims: [[date, price, atATR]],
-    // exit: { d, p } once closed }, null without an entry. stops starts with the first stop; [] when the worker sent no story.
+    // exit: { d, p } once closed, real: trims are your recorded sales ([date, price, null, qty]), qty: shares
+    // bought }, null without an entry. stops starts with the first stop; [] when the worker sent no story.
     function posStory(p) {
       const n = v => (v === null || v === undefined || v === '' ? NaN : parseFloat(v));
       const entry = n(p.entry_price), s0 = n(p.initial_stop), d0 = p.entry_date;
       if (!(entry > 0) || !d0) return null;
-      const st = p.story, ok = v => Array.isArray(v) ? v.filter(x => x && x[0] && n(x[1]) > 0) : [];
+      const st = p.story, mine = p.sales && Array.isArray(p.sales.trims) ? p.sales.trims : null, ok = v => Array.isArray(v) ? v.filter(x => x && x[0] && n(x[1]) > 0) : [];
       return { entry, d0, r: s0 > 0 && s0 < entry ? entry - s0 : null,
-        stops: st && s0 > 0 ? [[d0, s0], ...ok(st.stops).map(x => [x[0], n(x[1])])] : [], trims: st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [], exit: posStoryExit(p) };
+        stops: st && s0 > 0 ? [[d0, s0], ...ok(st.stops).map(x => [x[0], n(x[1])])] : [], 
+        trims: mine ? mine.map(x => [x[0], x[1], null, x[2]]) : st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [], real: !!mine, qty: n(p.initial_qty), exit: posStoryExit(p) };
     }
     // TRADE-REPLAY (2026-12-23). pure: how a closed trade ended: { d: day of the exit signal (else the ET day
     // you closed it), p: your fill, c: the ET day it was closed, auto: no fill was confirmed, p is modeled }.
@@ -11642,7 +11647,9 @@
     function posStoryExit(p) {
       if (p.state !== 'closed') return null;
       const c = posEtDate(p.closed_at), px = parseFloat(p.exit_price != null ? p.exit_price : p.expected_exit_price), d = p.exit_signal_date || c;
-      return px > 0 && d && d >= p.entry_date ? { d, p: px, c: c > d ? c : d, auto: p.exit_price == null || p.confirmation_status === 'auto' } : null;
+      const auto = p.exit_price == null || p.confirmation_status === 'auto', on = p.sales && p.sales.exit_date;
+      if (px > 0 && on) return { d: on, p: px, c: on, auto, sig: d, how: auto ? 'modeled' : on > d ? 'later' : 'day' };   // the day you recorded
+      return px > 0 && d && d >= p.entry_date ? { d, p: px, c: c > d ? c : d, auto } : null;
     }
     // pure: the story with its exit put on the day it traded: the first session from the signal to the
     // confirm whose range holds your fill. how: 'modeled' | 'day' (the signal day itself) | 'later' |
@@ -11818,7 +11825,7 @@
       const rl = !withR || !st.r ? '' : [1, 2, 3].map(k => [k, st.entry + k * st.r]).filter(([, p]) => p >= lo && p <= hi).map(([k, p]) =>
         `<div class="pc-story-r absolute left-0 right-0 border-t border-dotted border-emerald-400/60 pointer-events-none" style="top:${(+y(p)).toFixed(1)}%"><span class="absolute left-0.5 bottom-0 text-[0.55rem] leading-none text-emerald-300">+${k}R</span></div>`).join('');
       return rl + badge(st.d0, st.entry, 'B', 'bg-sky-500 text-white', `Bought ${st.entry.toFixed(2)}`)
-        + st.trims.map(([d, p]) => badge(d, p, 'T', 'bg-amber-400 text-slate-900', `Rule trim ${p.toFixed(2)}`)).join('')
+        + st.trims.map(([d, p, , q]) => badge(d, p, 'T', 'bg-amber-400 text-slate-900', st.real ? `Sold ${q} at ${p.toFixed(2)}` : `Rule trim ${p.toFixed(2)}`)).join('')
         + (st.exit ? badge(st.exit.d, st.exit.p, 'S', 'bg-slate-100 text-slate-900', `${pcExitWord(st.exit)} ${st.exit.p.toFixed(2)}`, pcWatchAt(m, st.exit.d)) : '');
     }
     // The day's part of the read: R at the close, and what happened that day.
@@ -11828,9 +11835,9 @@
       if (!st || !d || d < st.d0 || (st.exit && i > end)) return '';
       const rv = st.r ? (m.c[i] - st.entry) / st.r : null, on = dd => pcStoryAt(m, dd) === i, bits = [];
       if (on(st.d0)) bits.push(`bought ${st.entry.toFixed(2)}`);
-      st.trims.filter(t => on(t[0])).forEach(t => bits.push(`rule trim at ${t[1].toFixed(2)}`));
+      st.trims.filter(t => on(t[0])).forEach(t => bits.push(st.real ? `sold ${t[3]} at ${t[1].toFixed(2)}` : `rule trim at ${t[1].toFixed(2)}`));
       if (i === end) bits.push(`${pcExitWord(st.exit)} ${st.exit.p.toFixed(2)}${st.r ? ` (${pcSigned((st.exit.p - st.entry) / st.r, 1)}R)` : ''}`);
-      else st.stops.slice(1).filter(x => on(x[0])).slice(-1).forEach(x => bits.push(`stop → ${x[1].toFixed(2)}`));
+      else st.stops.slice(1).filter(x => on(x[0])).slice(-1).forEach(x => bits.push(`app stop → ${x[1].toFixed(2)}`));
       return (rv === null || i === end ? '' : ` <span class="pc-story-read ${perfColor(rv)}">· ${rv > 0 ? '+' : ''}${rv.toFixed(1)}R</span>`)
         + (bits.length ? ` <span class="text-slate-200">· ${bits.join(' · ')}</span>` : '');
     }
@@ -12167,23 +12174,30 @@
     // TRADE-REPLAY: on a chart that carries your own trade, Replay follows that trade instead of a practice one.
     // pure: the real trade at the close of `day`; `from` = the day shown before, so a step of five or a week
     // names everything it passed. best = the best close while you held it. → null before the buy.
+    // pure: R of the whole trade, early sales and the rest by shares; null until it is over or without your sales.
+    function pcTradeWhole(st, out) {
+      if (!out || !st.real || !st.trims.length || !st.r || !(st.qty > 0)) return null;
+      const sold = st.trims.reduce((s, x) => s + x[3], 0), usd = st.trims.reduce((s, x) => s + x[3] * (x[1] - st.entry), 0);
+      return (usd + (st.qty - sold) * (out.p - st.entry)) / (st.qty * st.r);
+    }
     function pcTradeAt(b, st, day, from) {
       if (day < st.d0) return null;
       const i0 = b.d.findIndex(d => d >= st.d0), end = b.d.indexOf(day), R = p => (st.r ? (p - st.entry) / st.r : null);
       const out = st.exit && st.exit.d <= day ? st.exit : null, last = out ? b.d.filter(d => d <= out.d).length - 1 : end;
       const held = b.c.slice(i0, out ? last : end + 1), now = x => x[0] > from && x[0] <= day, set = st.stops.filter(x => x[0] <= day);
       return { n: last - i0, r: R(out ? out.p : b.c[end]), best: held.length ? R(Math.max(...held)) : null, out, stop: set.length ? set[set.length - 1][1] : null,
-        trims: st.trims.filter(now).map(x => ({ d: x[0], p: x[1], r: R(x[1]) })), moved: !out && set.length > 1 && now(set[set.length - 1]),
+        trims: st.trims.filter(now).map(x => ({ d: x[0], p: x[1], q: x[3], r: R(x[1]) })), whole: pcTradeWhole(st, out), moved: !out && set.length > 1 && now(set[set.length - 1]),
         sig: !out && st.exit && st.exit.sig && st.exit.sig <= day ? st.exit.sig : null };
     }
     function pcTradeAtText(st, x) {
       const r = v => (v === null ? '' : `${pcSigned(v, 1)}R`), day = d => _setupFmtD(d), at = v => (v === null ? '' : `, ${r(v)}`);
       if (!x) return 'Before your buy';
-      const trims = x.trims.map(t => `rule trim ${day(t.d)} at ${t.p.toFixed(2)}${at(t.r)}`);
+      const trims = x.trims.map(t => `${st.real ? `sold ${t.q} on` : 'rule trim'} ${day(t.d)} at ${t.p.toFixed(2)}${at(t.r)}`);
       const bits = [...(x.out ? trims : []), x.out ? `${x.out.how === 'later' ? `exit signal ${day(x.out.sig)}, ` : ''}${pcExitWord(x.out)}${x.out.how === 'unknown' ? '' : ` ${day(x.out.d)}`} at ${x.out.p.toFixed(2)}${x.out.how === 'unknown' ? ` (day unclear, confirmed ${day(x.out.c)})` : ''}${st.r ? `: ${r(x.r)}` : ''}` : x.n ? `${x.n} session${x.n === 1 ? '' : 's'}${st.r ? ` · now ${r(x.r)}` : ''}` : `buy day${st.r ? ` · closed ${r(x.r)}` : ''}`];
       if (!x.out) bits.push(...trims);
       if (x.sig) bits.push(`exit signal ${day(x.sig)}`);
-      if (!x.out && x.stop !== null) bits.push(x.moved ? `stop moved to ${x.stop.toFixed(2)}` : `stop ${x.stop.toFixed(2)}`);
+      if (!x.out && x.stop !== null) bits.push(x.moved ? `app stop moved to ${x.stop.toFixed(2)}` : `app stop ${x.stop.toFixed(2)}`);
+      if (x.whole !== null) bits.push(`whole trade ${r(x.whole)}`);
       if (x.best !== null && (x.n || x.out)) bits.push(`best close ${r(x.best)}`);
       return `Bought ${day(st.d0)} at ${st.entry.toFixed(2)} · ${bits.join(' · ')}`;
     }
@@ -19051,8 +19065,11 @@
       const entry     = parseFloat(p.entry_price);
       const initStop  = parseFloat(p.initial_stop);
       const curStop   = parseFloat(p.current_stop != null ? p.current_stop : p.initial_stop);
-      const qty       = parseFloat(p.remaining_qty != null ? p.remaining_qty : p.initial_qty);
       const initQty   = parseFloat(p.initial_qty != null ? p.initial_qty : p.remaining_qty);
+      // TRADE-FILLS: once you record your sales they set the shares held; until then the app's trim rule does.
+      const sold      = p.sales && Array.isArray(p.sales.trims) ? p.sales.trims : null;     // [[date, price, qty]]
+      const real      = !!sold && isFinite(initQty);
+      const qty       = real ? initQty - sold.reduce((s, x) => s + x[2], 0) : parseFloat(p.remaining_qty != null ? p.remaining_qty : p.initial_qty);
       const last      = (p.last_close != null) ? parseFloat(p.last_close) : NaN;
       const oneR      = (isFinite(entry) && isFinite(initStop)) ? entry - initStop : NaN;   // per-share 1R
       const stopMoved = isFinite(curStop) && isFinite(initStop) && Math.abs(curStop - initStop) > 1e-9;
@@ -19063,10 +19080,11 @@
       const unrealized= hasLast ? (last - entry) * qty : NaN;                                // $ total, signed
       const plannedRisk = (isFinite(oneR) && isFinite(qty)) ? oneR * qty : NaN;              // US-7 fallback
       const trimmed   = isFinite(initQty) && isFinite(qty) && qty < initQty - 1e-9;
+      const banked    = real && isFinite(entry) ? sold.reduce((s, x) => s + (x[1] - entry) * x[2], 0) : 0;   // $ from your recorded sales
       const acked     = (p.stop_ack_value != null) && isFinite(curStop)
                         && Math.abs(parseFloat(p.stop_ack_value) - curStop) < 1e-9;
       return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, riskFree, hasLast,
-               lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked };
+               lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked, real, sold: sold || [], banked };
     }
 
     // ── POS-HUB (2026-12-18): one-glance summary, broker to-do, track record ─────────────
@@ -19235,12 +19253,13 @@
 
     // posClosedOutcome(p): realized $ and R of a closed trade. Exit = exit_price, else the
     // modeled expected_exit_price; R = realized $ ÷ planned risk (1R × qty). Same math the
-    // closed card shows. NaN when an input is missing.
+    // closed card shows. NaN when an input is missing. With your sales recorded (TRADE-FILLS) it is
+    // the whole trade: early sales + the rest, over 1R × every share bought.
     function posClosedOutcome(p) {
       const d = posDerive(p);
       const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
-      const usd = isFinite(exitPx) ? (exitPx - d.entry) * d.qty : NaN;
-      const r = (isFinite(usd) && isFinite(d.plannedRisk) && d.plannedRisk !== 0) ? usd / d.plannedRisk : NaN;
+      const usd = isFinite(exitPx) ? d.banked + (exitPx - d.entry) * d.qty : NaN, risk = d.real ? d.oneR * d.initQty : d.plannedRisk;
+      const r = (isFinite(usd) && isFinite(risk) && risk !== 0) ? usd / risk : NaN;
       return { exitPx, usd, r };
     }
 
@@ -19257,7 +19276,7 @@
 
     // posRecordStats(closed): the owner's track record over the closed trades passed in.
     // Trades with no computable R are counted in `n` but left out of the R figures (nR).
-    // win = R > 0. holdDays = calendar days entry_date → closed_at (its ET date).
+    // win = R > 0. holdDays = calendar days entry_date → the sale date you recorded, else closed_at (its ET date).
     function posRecordStats(closed) {
       const rs = [], wins = [], losses = [], holds = [];
       let usd = 0, best = null, worst = null;
@@ -19271,7 +19290,7 @@
           if (!worst || o.r < worst.r) worst = { ticker: p.ticker, r: o.r };
         }
         const a = Date.parse(posEtDate(p.entry_date || p.created_at) + 'T00:00:00Z');
-        const b = Date.parse(posEtDate(p.closed_at) + 'T00:00:00Z');
+        const b = Date.parse(((p.sales && p.sales.exit_date) || posEtDate(p.closed_at)) + 'T00:00:00Z');
         if (isFinite(a) && isFinite(b) && b >= a) holds.push((b - a) / 86400000);
       }
       const mean = xs => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN;
@@ -19295,7 +19314,7 @@
       return 'Manual';
     }
     function posRecordGroups(closed, by) {
-      const keyOf = by === 'month' ? (p => posEtDate(p.closed_at).slice(0, 7)) : posSetupLabel;
+      const keyOf = by === 'month' ? (p => ((p.sales && p.sales.exit_date) || posEtDate(p.closed_at)).slice(0, 7)) : posSetupLabel;
       const groups = new Map();
       for (const p of closed || []) {
         const k = keyOf(p);
@@ -19611,15 +19630,17 @@
     // ── Overlays (spec §2b — trim + caution + earnings (#335)) ───
     function posOverlaysHtml(p, d) {
       let html = '';
-      if (d.trimmed) {
+      if (d.real && d.trimmed) {
+        html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Sold ${+(d.initQty - d.qty).toFixed(2)} sh · last ${escapeHtml(posFmtDate(d.sold[d.sold.length - 1][0]))} · ${fmtSigned(d.banked)} — ${+d.qty.toFixed(2)} of ${+d.initQty.toFixed(2)} held</span>`;
+      } else if (d.trimmed) {
         const trimEvent = posNewestEvent(p, 'partial_exit');
         const trimQty = Math.round(d.initQty - d.qty);
         if (trimEvent && trimEvent.payload) {
           const atAtr = trimEvent.payload.at_atr;
           const trimDate = posFmtDate(trimEvent.trade_date);
-          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300" title="The app's trim rule, not a sale you recorded">✂ Rule trim ${trimQty} sh${isFinite(parseFloat(atAtr)) ? ' @ ' + atAtr + '× ATR' : ''}${trimDate ? ' · ' + escapeHtml(trimDate) : ''} — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         } else {
-          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Trimmed ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
+          html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Rule trim ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         }
       }
       if (p.caution_flag >= 1) {
@@ -19724,7 +19745,7 @@
       }
 
       const qtyLabel = d.trimmed
-        ? `${Math.round(d.qty)} of ${Math.round(d.initQty)} <span class="text-slate-500">(trimmed ${Math.round(d.initQty - d.qty)})</span>`
+        ? `${Math.round(d.qty)} of ${Math.round(d.initQty)} <span class="text-slate-500">(${d.real ? 'sold' : 'rule trim'} ${Math.round(d.initQty - d.qty)})</span>`
         : `${isFinite(d.qty) ? Math.round(d.qty) : '—'} of ${isFinite(d.initQty) ? Math.round(d.initQty) : '—'}`;
       rows.push(_mKv('Qty', qtyLabel));
 
@@ -19779,7 +19800,9 @@
         case 'stop_ack':
           return `You updated your broker stop → ${isFinite(parseFloat(payload.value)) ? parseFloat(payload.value).toFixed(2) : '—'}`;
         case 'partial_exit':
-          return `Trimmed ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
+          return `Rule trim ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
+        case 'owner_sales':
+          return Array.isArray(payload.trims) ? (payload.trims.length ? `You recorded ${payload.trims.length} sale${payload.trims.length === 1 ? '' : 's'}` : 'You recorded no early sales') : 'You recorded the sale date';
         case 'earnings_notified':
           return 'Earnings reminder sent';
         case 'closed':
@@ -20034,6 +20057,7 @@
     // discipline as manualRecompute's id-patch handlers). Exposed on window (not an inline
     // `state.posConfirmFill[...] = ...` attribute) because inline event-handler attributes run
     // in the global scope and can't see `state`, which is closed over inside this script's IIFE.
+    window.posSetConfirmDate = function (tradeId, value) { state.posConfirmDate[tradeId] = value; };
     window.posSetConfirmFill = function (tradeId, value) {
       state.posConfirmFill[tradeId] = value;
     };
@@ -20051,8 +20075,7 @@
       const expected = parseFloat(p.expected_exit_price);
 
       // Reason · modeled fill · R — same math as the retired posClosingHeroHtml.
-      const rDollar = (isFinite(expected) && isFinite(d.entry) && isFinite(d.qty)) ? (expected - d.entry) * d.qty : NaN;
-      const rMultiple = (isFinite(rDollar) && isFinite(d.plannedRisk) && d.plannedRisk !== 0) ? rDollar / d.plannedRisk : NaN;
+      const { usd: rDollar, r: rMultiple } = posClosedOutcome({ ...p, exit_price: null });
       const rCls = isFinite(rDollar) && rDollar < 0 ? 'text-red-400' : 'text-emerald-400';
       const rPart = isFinite(rDollar)
         ? `<span class="${rCls}">${fmtSigned(rDollar)} (${isFinite(rMultiple) ? (rMultiple >= 0 ? '+' : '−') + Math.abs(rMultiple).toFixed(1) + 'R' : '—'})</span>`
@@ -20096,6 +20119,12 @@
                    class="tabular-nums text-sm text-slate-100 bg-sky-500/10 border border-sky-500 rounded-md px-2 py-1 w-24 text-right" />
           </div>
           <div class="text-[11px] text-slate-500 mt-1">Pre-filled with the modeled price — overwrite if your real fill differed.</div>
+          <label class="flex items-center justify-between gap-2 mt-2">
+            <span class="text-xs font-semibold text-slate-200">Sold on <span class="font-normal text-slate-500">(optional)</span></span>
+            <input type="date" min="${escapeHtml(p.entry_date || '')}" max="${posEtDate(new Date().toISOString())}" value="${escapeHtml(state.posConfirmDate[p.trade_id] || '')}"
+                   onchange="posSetConfirmDate('${tradeId}', this.value)" aria-label="${ticker} sold on"
+                   class="pos-sold-on tabular-nums text-sm text-slate-100 bg-slate-900 border border-slate-600 rounded-md px-2 py-1" />
+          </label>
           ${countdownHtml}
           ${errRow}
           <div class="flex gap-2 mt-2.5">
@@ -20132,6 +20161,7 @@
         }
         body = { exit_price: n };
       }
+      if (!atModeled && state.posConfirmDate[tradeId]) body.exit_date = state.posConfirmDate[tradeId];
 
       try {
         await posApi('/positions/' + encodeURIComponent(tradeId) + '/confirm-exit', { method: 'POST', body });
@@ -20139,6 +20169,7 @@
         // the open,managing,closing set and it vanishes from the strip (PR C surfaces it in the
         // grace list). Never hand-mutate state into a fake closed card.
         delete state.posConfirmFill[tradeId];
+        delete state.posConfirmDate[tradeId];
         delete state.posConfirmBusy[tradeId];
         const closedRow = (state.positionsData || []).find(x => x.trade_id === tradeId);
         posShowCloseUndo(tradeId, closedRow ? closedRow.ticker : '');
@@ -20170,7 +20201,7 @@
           renderPositions();
           return;
         } else {
-          state.posConfirmError[tradeId] = "Couldn't confirm — try again";
+          state.posConfirmError[tradeId] = e && e.status === 400 && e.reason ? `Couldn't confirm: ${e.reason}` : "Couldn't confirm — try again";
         }
         delete state.posConfirmBusy[tradeId];
         renderPositions();
@@ -20212,13 +20243,8 @@
       const source = escapeHtml((p.meta && p.meta.source) || p.source || 'manual');
       // closed_at is ISO-UTC (e.g. "2026-08-18T21:00:00Z"); posFmtDate expects a bare
       // YYYY-MM-DD, so take its ET date (posEtDate), the trading day the close belongs to.
-      const closedDate = posFmtDate(posEtDate(p.closed_at));
-      const d = posDerive(p);
-
-      const exitPx = (p.exit_price != null) ? parseFloat(p.exit_price) : parseFloat(p.expected_exit_price);
-      const realized$ = isFinite(exitPx) ? (exitPx - d.entry) * d.qty : NaN;
-      const realizedR = (isFinite(realized$) && isFinite(d.plannedRisk) && d.plannedRisk !== 0)
-        ? realized$ / d.plannedRisk : NaN;
+      const closedDate = posFmtDate(posSoldOn(p) || posEtDate(p.closed_at));
+      const d = posDerive(p), { exitPx, usd: realized$, r: realizedR } = posClosedOutcome(p);
       const rCls = isFinite(realized$) && realized$ < 0 ? 'text-red-400' : 'text-emerald-400';
       // Omit any NaN part rather than render "NaN"/"undefined" — same discipline as
       // posStripItemHtml's rPart.
@@ -20227,6 +20253,7 @@
       if (isFinite(realized$)) {
         const rSuffix = isFinite(realizedR) ? ` (${realizedR >= 0 ? '+' : '−'}${Math.abs(realizedR).toFixed(1)}R)` : '';
         outcomeParts.push(`<span class="${rCls}">${fmtSigned(realized$)}${rSuffix}</span>`);
+        if (d.trimmed) outcomeParts.push(d.real ? `with ${d.sold.length} earlier sale${d.sold.length === 1 ? '' : 's'}` : `on the ${Math.round(d.qty)} of ${Math.round(d.initQty)} sh left by the app's trim rule`);
       }
       const outcomeHtml = outcomeParts.length
         ? `<div class="text-xs text-slate-400 mt-1.5 tabular-nums">${outcomeParts.join(' · ')}</div>`
@@ -20248,9 +20275,74 @@
           </div>
           ${outcomeHtml}
           ${reasonHtml}
+          ${posSalesHtml(p)}
           ${posClosedChartHtml(p)}
         </div>`;
     }
+
+    // ── TRADE-FILLS (2026-12-23, owner; #670): your real sales ────────────────────────────────────
+    // The app's trims are its rule firing, not sales. "My sales" records what you sold (day, price, shares)
+    // and, on a closed trade, the day you sold the rest. Saved as ledger events by the positions worker
+    // (POST /positions/:id/sales); the daily engine never reads them.
+    function posSalesHtml(p) {
+      const id = String(p.trade_id || ''), e = escapeHtml(id), s = state.posSales[id], js = e.replace(/'/g, "\\'");
+      if (!id || !(parseFloat(p.initial_qty) > 0)) return '';
+      const b = 'tap touch-manipulation text-xs px-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-300';
+      const has = p.sales && Array.isArray(p.sales.trims), sold = posSoldOn(p);
+      if (!s) return `<div class="mt-2 flex items-center gap-2 flex-wrap"><button type="button" class="pos-sales-open ${b}" onclick="posSalesOpen('${js}')">✎ My sales</button><span class="text-[11px] text-slate-500">${has ? (p.sales.trims.length ? `${p.sales.trims.length} recorded` : 'no early sales') : 'not recorded'}${sold ? ` · rest sold ${posFmtDate(sold)}` : ''}</span></div>`;
+      const inp = 'min-w-0 text-base tabular-nums text-slate-100 bg-slate-900 border border-slate-600 rounded-md px-1.5 py-1.5', lim = `min="${escapeHtml(p.entry_date || '')}" max="${posEtDate(new Date().toISOString())}"`;
+      const row = (r, i) => `<div class="pos-sale flex flex-wrap items-center gap-1.5 mt-2.5">
+            <input type="date" ${lim} value="${escapeHtml(r.date)}" aria-label="Sale ${i + 1} date" class="${inp} grow" oninput="posSalesSet('${js}',${i},'date',this.value)">
+            <button type="button" class="tap touch-manipulation px-2 text-slate-400" aria-label="Remove sale ${i + 1}" onclick="posSalesDrop('${js}',${i})">✕</button><span class="basis-full h-0"></span>
+            <input type="number" inputmode="decimal" step="any" placeholder="Price" value="${escapeHtml(r.price)}" aria-label="Sale ${i + 1} price" class="${inp} flex-1" oninput="posSalesSet('${js}',${i},'price',this.value)">
+            <input type="number" inputmode="decimal" step="any" placeholder="Shares" value="${escapeHtml(r.qty)}" aria-label="Sale ${i + 1} shares" class="${inp} flex-1" oninput="posSalesSet('${js}',${i},'qty',this.value)">
+            </div>`;
+      const rule = (p.story && p.story.trims || []).filter(t => !s.rows.some(r => r.date === t[0]));
+      return `<div class="pos-sales mt-2 p-2.5 rounded-lg border border-slate-600 bg-slate-900/50">
+          <div class="text-xs font-semibold text-slate-200">Sales before the final exit</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">${+parseFloat(p.initial_qty).toFixed(2)} shares bought. These set your shares held, $ and R.</div>
+          ${s.rows.map(row).join('')}
+          <div class="flex flex-wrap gap-1.5 mt-2"><button type="button" class="pos-sales-add ${b}" onclick="posSalesAdd('${js}')">+ Add a sale</button>${rule.map(t => `<button type="button" class="pos-sales-rule ${b}" title="Start from the app's rule trim" onclick="posSalesAdd('${js}','${escapeHtml(String(t[0]))}',${+t[1]})">+ ${posFmtDate(t[0])} at ${(+t[1]).toFixed(2)} (rule)</button>`).join('')}</div>
+          ${p.state === 'closed' ? `<label class="flex items-center justify-between gap-2 mt-2.5"><span class="text-xs font-semibold text-slate-200">Sold the rest on <span class="font-normal text-slate-500">(optional)</span></span><input type="date" ${lim} value="${escapeHtml(s.exit)}" class="pos-sales-exit ${inp}" oninput="posSalesSet('${js}',-1,'exit',this.value)"></label>` : ''}
+          ${s.err ? `<div class="pos-sales-err text-[11px] text-red-400 mt-1.5">${escapeHtml(s.err)}</div>` : ''}
+          <div class="flex gap-2 mt-2.5"><button type="button" class="pos-sales-save tap touch-manipulation flex-1 text-xs font-bold text-sky-950 bg-sky-400 disabled:opacity-60 rounded-lg px-2.5 py-2" ${s.busy ? 'disabled' : ''} onclick="posSalesSave('${js}')">${s.busy ? 'Saving…' : s.rows.length ? 'Save' : 'Save: no early sales'}</button>
+          <button type="button" class="${b}" onclick="posSalesClose('${js}')">Cancel</button></div>
+        </div>`;
+    }
+    // pure: the ET day a closed trade was sold, when you recorded it; '' otherwise.
+    function posSoldOn(p) { return (p.state === 'closed' && p.sales && p.sales.exit_date) || ''; }
+    window.posSalesOpen = function (id) {
+      const p = posById(id), t = p && p.sales && p.sales.trims;
+      if (!p) return;
+      state.posSales[id] = { rows: (t || []).map(x => ({ date: x[0], price: String(x[1]), qty: String(x[2]) })), exit: posSoldOn(p), rev: (p.sales && p.sales.rev) || 0 };
+      renderPositions();
+    };
+    window.posSalesClose = function (id) { delete state.posSales[id]; renderPositions(); };
+    // No re-render while typing: it would take the keyboard away.
+    window.posSalesSet = function (id, i, k, v) { const s = state.posSales[id]; if (s) (i < 0 ? s : s.rows[i])[k] = v; };
+    window.posSalesAdd = function (id, date, price) { state.posSales[id].rows.push({ date: date || '', price: price ? String(price) : '', qty: '' }); renderPositions(); };
+    window.posSalesDrop = function (id, i) { state.posSales[id].rows.splice(i, 1); renderPositions(); };
+    window.posSalesSave = async function (id) {
+      const s = state.posSales[id], p = posById(id);
+      if (!s || !p || s.busy) return;
+      const trims = s.rows.map(r => ({ date: r.date, price: parseFloat(r.price), qty: parseFloat(r.qty) }));
+      s.err = trims.some(t => !t.date || !(t.price > 0) || !(t.qty > 0)) ? 'Each sale needs a date, a price and shares' : '';
+      if (s.err) { renderPositions(); return; }
+      const body = { trims, rev: s.rev };
+      if (p.state === 'closed') body.exit_date = s.exit || null;
+      s.busy = true;
+      renderPositions();
+      try {
+        const res = await posApi('/positions/' + encodeURIComponent(id) + '/sales', { method: 'POST', body });
+        [state.positionsData, state.closedData].forEach(l => (l || []).forEach(x => { if (String(x.trade_id) === id) x.sales = res.sales; }));
+        delete state.posSales[id];
+      } catch (e) {
+        s.busy = false;
+        if (e && e.unauth) state.positionsData = null;
+        else s.err = `Not saved: ${(e && e.reason) || 'try again'}`;
+      }
+      renderPositions();
+    };
 
     // RESTED-LEG: one line on a position taken from a rested-leg setup (meta.setup from the ticket).
     function posRestedLineHtml(p) {
@@ -20283,6 +20375,7 @@
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
+          ${posSalesHtml(p)}
           ${posChartAffordance(p)}
           ${posDetailsHtml(p, d)}
         </div>`;
@@ -20376,7 +20469,7 @@
     // POS-HUB: cumulative R after each closed trade, oldest close first (trades with no R
     // skipped). Returns [{ticker, date, r, cum}].
     function posEquityCurve(closed) {
-      const xs = (closed || []).map(p => ({ p, o: posClosedOutcome(p), t: String(p.closed_at || '') }))
+      const xs = (closed || []).map(p => ({ p, o: posClosedOutcome(p), t: String((p.sales && p.sales.exit_date) || p.closed_at || '') }))
         .filter(x => isFinite(x.o.r) && x.t)
         .sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0);
       let cum = 0;
@@ -20632,7 +20725,7 @@
       const byId = new Map();
       for (const p of [...(closedRows || []), ...(liveRows || [])]) byId.set(p.trade_id != null ? p.trade_id : p, p);
       const all = [...byId.values()];
-      const closedWk = all.filter(p => p.state === 'closed' && inWk(p.closed_at));
+      const closedWk = all.filter(p => p.state === 'closed' && inWk((p.sales && p.sales.exit_date) || p.closed_at));
       const st = posRecordStats(closedWk);
       const live = all.filter(p => p.state !== 'closed');
       const sum = posSummaryModel(live);

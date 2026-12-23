@@ -908,7 +908,7 @@ def test_trimmed_overlay_shows_n_of_m(server):
 
         html = page.inner_html("#positions-content")
         assert "20 of 30" in html
-        assert "Trimmed" in html and "held" in html
+        assert "Rule trim" in html and "held" in html
         browser.close()
 
 
