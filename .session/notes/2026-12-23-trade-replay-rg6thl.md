@@ -7,3 +7,4 @@
 - Next: "what if" on a replayed trade (move the stop, skip a trim), then CHART-SHARE (saved images; Cloudflare storage needs the owner's OK).
 - Review: 8 findings, all fixed. Worth knowing: the worker's `partial_exit` is the engine's trim rule, not a sale the owner confirmed, and it stores no fill date for an exit (`pcStoryOnBars` infers the day from the prices). Follow-up: TRADE-FILLS.
 - TRADE-FILLS (owner yes 2026-12-23; #670): `owner_sales` ledger events, no migration, engine untouched. Next: TRADE-STOPS (real broker stop), ENGINE-RULES study, then TRADE-WHATIF on the real sales.
+- TRADE-FILLS review: 14 findings, 12 fixed. Left: market holidays aren't rejected as sale dates (the chart moves them to a session); a sale date sent while the app is live but the worker isn't yet deployed is lost (minutes, once).

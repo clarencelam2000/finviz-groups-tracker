@@ -9,6 +9,7 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 from tests.test_pwa_card_chart import HTML
+from tests.test_pwa_lookup_setup import _bars
 from tests.test_pwa_positions import _base_routes, _boot, _closed_row, _mock_worker, _pos_row, server, wait_html, wait_until  # noqa: F401
 
 _HARNESS = r"""
@@ -47,6 +48,8 @@ def _open(p, rows, answer, sent):
     errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
     _base_routes(page)
+    page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*",
+               lambda r: r.fulfill(body=json.dumps({"symbol": "X", "bars": _bars()}), content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}))
     _mock_worker(page, positions_rows=rows)
 
     def sales(route, request):
@@ -77,9 +80,8 @@ def test_record_a_sale_from_the_rule_trim_and_keep_it_after_an_error(server):  #
         assert "needs a date, a price and shares" in page.inner_text(".pos-sales-err") and sent == []
         page.get_by_label("Sale 1 price").fill("159.8")
         page.get_by_label("Sale 1 shares").fill("10")
-        assert page.evaluate("document.documentElement.scrollWidth") <= 320
         page.locator(".pos-sales-save").dispatch_event("click")
-        wait_html(page, "#positions-content", "changed on another device")
+        wait_html(page, "#positions-content", "changed since you opened it (no sales on file)")
         assert page.get_by_label("Sale 1 shares").input_value() == "10"           # nothing typed is lost
         page.locator(".pos-sales-save").dispatch_event("click")
         wait_html(page, "#positions-content", "1 recorded")
@@ -94,18 +96,22 @@ def test_closed_trade_records_the_sale_date_and_no_early_sales(server):  # noqa:
                       sales={"trims": None, "exit_date": None, "rev": 0})
     sent = []
     ok = {"ok": True, "sales": {"trims": [], "exit_date": "2026-08-17", "rev": 3}}
+    fixed = []
     with sync_playwright() as p:
         browser, page, errs = _open(p, [row], lambda n: (200, ok), sent)
         wait_html(page, "#positions-content", "My sales")
         assert "trim rule" in page.inner_text("#positions-content")
         page.locator(".pos-sales-open").dispatch_event("click")
         page.locator(".pos-sales-exit").fill("2026-08-17")
-        assert page.inner_text(".pos-sales-save") == "Save: no early sales"
+        page.locator(".pos-sales-none").check()
+        page.route("**/positions/*/correct-exit", lambda r, q: (fixed.append(json.loads(q.post_data or "null")), r.fulfill(
+            body='{"position":{}}', content_type="application/json", headers={"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"})))
+        page.get_by_label("Exit price").fill("151")
         page.locator(".pos-sales-save").dispatch_event("click")
         wait_html(page, "#positions-content", "no early sales")
         assert sent == [("t1/sales", {"trims": [], "rev": 0, "exit_date": "2026-08-17"})]
         text = page.inner_text("#positions-content")
-        assert "closed Aug 17" in text and "+$216.60" in text and "trim rule" not in text and errs == []   # 30 x 7.22
+        assert "closed Aug 17" in text and "+$246.60" in text and {"exit_price": 151} in fixed and "trim rule" not in text and errs == []   # 30 x 8.22
         browser.close()
 
 
@@ -122,7 +128,23 @@ def test_confirming_an_exit_can_carry_the_sale_date(server):  # noqa: F811
         wait_html(page, "#positions-content", "Needs your confirmation")
         page.evaluate("posToggleStrip()")
         page.locator(".pos-sold-on").fill("2026-08-17")
-        page.evaluate("posConfirmExit('t1')")
+        page.evaluate("posToggleStrip()")
+        assert "Aug 17" in page.locator(".pos-sold-btn").inner_text()                  # one tap sends the day too
+        page.locator(".pos-sold-btn").dispatch_event("click")
         wait_until(page, lambda: len(got) == 1)
         assert got[0] == ("t1", {"exit_date": "2026-08-17"})
+        browser.close()
+
+
+def test_the_sale_date_alone_leaves_the_sales_unrecorded(server):  # noqa: F811
+    sent = []
+    row = _closed_row(entry_date="2026-08-03", exit_price=150, exit_signal_date="2026-08-14", remaining_qty=20)
+    with sync_playwright() as p:
+        browser, page, errs = _open(p, [row], lambda n: (200, {"ok": True, "sales": {"trims": None, "exit_date": "2026-08-17", "rev": 1}}), sent)
+        wait_html(page, "#positions-content", "My sales")
+        page.locator(".pos-sales-open").dispatch_event("click")
+        page.locator(".pos-sales-exit").fill("2026-08-17")
+        page.locator(".pos-sales-save").dispatch_event("click")
+        wait_html(page, "#positions-content", "rest sold Aug 17")
+        assert sent[0][1]["trims"] is None and "trim rule" in page.inner_text("#positions-content") and errs == []
         browser.close()

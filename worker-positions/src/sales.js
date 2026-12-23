@@ -5,7 +5,8 @@
 // no `positions` column is written and advance()/the sweep never read it, so it can't change a signal.
 //
 // Payload (each key optional; the newest event carrying a key wins, so an edit is a new event):
-//   trims:     [[date, price, qty], ...]  the FULL list, oldest first; [] = "I sold nothing before the exit"
+//   trims:     [[date, price, qty], ...]  the FULL list, oldest first; [] = "I sold nothing before the exit";
+//              null = not recorded (also clears an earlier record)
 //   exit_date: 'YYYY-MM-DD' | null        the ET day the rest was sold; counts only for the close it was
 //                                         recorded on (event ts >= closed_at), so a reopen drops it
 
@@ -26,8 +27,9 @@ function dayError(d, name, entry_date, today) {
 // PURE. The owner's record from a trade's events (newest first, payload parsed).
 // → { trims: [...]|null, exit_date: string|null, rev }; rev = id of the newest owner_sales event (0 = none).
 export function ownerSales(newestFirst, pos) {
-  const evs = newestFirst.filter((e) => e.event_type === "owner_sales");
-  const trims = evs.find((e) => Array.isArray(e.payload.trims));
+  // By id, not clock: `rev` is what saveSales compares with MAX(id).
+  const evs = newestFirst.filter((e) => e.event_type === "owner_sales").sort((a, b) => b.id - a.id);
+  const trims = evs.find((e) => "trims" in e.payload);
   const exit = evs.find((e) => "exit_date" in e.payload);
   const live = exit && pos.state === "closed" && pos.closed_at && exit.ts >= pos.closed_at;
   return { trims: trims ? trims.payload.trims : null, exit_date: live ? exit.payload.exit_date : null, rev: evs.length ? evs[0].id : 0 };
@@ -35,10 +37,10 @@ export function ownerSales(newestFirst, pos) {
 
 // PURE. → { ok, value: { trims, exit_date? } } or { ok: false, error }. exit_date: undefined = not sent.
 export function validateSales(body, pos, today) {
-  if (!body || !Array.isArray(body.trims)) return { ok: false, error: "trims must be a list" };
-  if (body.trims.length > SALES_MAX) return { ok: false, error: `at most ${SALES_MAX} trims` };
+  if (!body || !(body.trims === null || Array.isArray(body.trims))) return { ok: false, error: "trims must be a list or null" };
+  if (body.trims && body.trims.length > SALES_MAX) return { ok: false, error: `at most ${SALES_MAX} trims` };
   const trims = [];
-  for (const t of body.trims) {
+  for (const t of body.trims || []) {
     const e = dayError(t && t.date, "trim date", pos.entry_date, today);
     if (e) return { ok: false, error: e };
     if (![t.price, t.qty].every((x) => typeof x === "number" && Number.isFinite(x) && x > 0)) {
@@ -50,7 +52,7 @@ export function validateSales(body, pos, today) {
   if (trims.length && !(trims.reduce((s, t) => s + t[2], 0) < pos.initial_qty)) {
     return { ok: false, error: "trims must leave some shares for the exit" };
   }
-  const value = { trims };
+  const value = { trims: body.trims ? trims : null };
   if (body.exit_date !== undefined) {
     if (pos.state !== "closed") return { ok: false, error: "exit_date needs a closed position" };
     const e = body.exit_date === null ? null : exitDateError(body.exit_date, pos, trims, today);
@@ -71,7 +73,7 @@ export async function loadSales(db, user_id, pos) {
   const { results } = await db
     .prepare(
       `SELECT id, ts, event_type, payload FROM position_events
-       WHERE trade_id = ? AND user_id = ? AND event_type = 'owner_sales' ORDER BY ts DESC, id DESC`
+       WHERE trade_id = ? AND user_id = ? AND event_type = 'owner_sales' ORDER BY id DESC`
     )
     .bind(pos.trade_id, user_id)
     .all();
@@ -88,7 +90,7 @@ export async function saveSales(db, { user_id, pos, body, now = new Date() }) {
   // An exit date already on file must stay on or after the last trim.
   if (v.value.exit_date === undefined) {
     const cur = await loadSales(db, user_id, pos);
-    if (cur.exit_date && v.value.trims.some((t) => t[0] > cur.exit_date)) return { error: "a trim is after the exit date", status: 400 };
+    if (cur.exit_date && (v.value.trims || []).some((t) => t[0] > cur.exit_date)) return { error: "a trim is after the exit date", status: 400 };
   }
   const res = await db
     .prepare(

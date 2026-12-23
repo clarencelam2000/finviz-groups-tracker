@@ -300,7 +300,10 @@ async function attachEventsAndAck(db, user_id, positions) {
     // a trade with >8 non-ack events since the last ack must not hide/stale-ify the ack value.
     const latestAck = all.find((e) => e.event_type === "stop_ack");
     const stop_ack_value = latestAck && typeof latestAck.payload.value === "number" ? latestAck.payload.value : null;
-    return { ...p, events: all.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all), sales: ownerSales(all, p) };
+    // Edits of the owner's sales record would crowd out stop moves and trims: only the newest one is shown.
+    const newestSales = all.find((e) => e.event_type === "owner_sales");
+    const display = all.filter((e) => e.event_type !== "owner_sales" || e === newestSales);
+    return { ...p, events: display.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all), sales: ownerSales(all, p) };
   });
 }
 

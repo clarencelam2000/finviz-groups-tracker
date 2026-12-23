@@ -38,6 +38,18 @@ describe("owner sales (TRADE-FILLS)", () => {
     expect((await save(p, { trims: [] })).status).toBe(400);
   });
 
+  it("null clears the record; edits don't crowd the card's events; a clock step back can't hide a save", async () => {
+    const p = seed();
+    await db.prepare("INSERT INTO position_events (trade_id, user_id, ts, trade_date, event_type, payload) VALUES (?, 'owner', '2026-02-02T22:00:00Z', '2026-02-02', 'stop_moved', '{\"to\":99}')").bind(p.trade_id).run();
+    let rev = 0;
+    for (let i = 0; i < 9; i++) rev = (await save(p, { trims: one, rev })).sales.rev;
+    expect((await row()).events.map((e) => e.event_type)).toEqual(["owner_sales", "stop_moved"]);
+    const back = await save(p, { trims: null, rev }, T("2026-02-19"));
+    expect(back.sales.trims).toBe(null);
+    expect(back.sales.rev).toBeGreaterThan(rev);
+    expect((await row()).sales).toEqual(back.sales);
+  });
+
   it("another user's trade is not found", async () => {
     expect((await save(seed(), { trims: one, rev: 0 }, NOW, "someone")).status).toBe(404);
     expect((await save(seed({ state: "voided" }), { trims: one, rev: 0 })).status).toBe(404);

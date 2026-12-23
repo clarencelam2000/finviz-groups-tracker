@@ -417,7 +417,7 @@ Constants: README § Scan alert constants.
 record is an `owner_sales` ledger event (`src/sales.js`): `POST /positions/:id/sales` `{trims:[{date,price,qty}],
 exit_date?, rev}`, and an optional `exit_date` on `confirm-exit`. No migration and no `positions` column;
 `advance()` and the sweep never read it. Newest event carrying a key wins; `trims: []` = "sold nothing
-early", `null` = not recorded. `rev` = id of the record edited (409 if a newer one exists). `exit_date` counts
+early", `null` = not recorded (sending `null` clears it). `rev` = id of the record edited (409 if a newer one exists). `exit_date` counts
 only when its event is at or after `closed_at`, so a reopen drops it. GET rows carry `sales: {trims, exit_date, rev}`.
 
 ## Tests

@@ -226,5 +226,9 @@ def test_your_sales_replace_the_rule_trims_and_the_sale_date_wins():
     assert "sold 10 on 12/3 at 104.00, +0.8R" in say(D[2], D[1]) and "rule trim" not in say(D[3], D[1])
     # (10 x 4 + 30 x 7.5) over 40 shares x a 5-point risk
     assert "exit signal 12/4, sold 12/7 at 107.50: +1.5R · whole trade +1.3R" in say(D[4], D[3])
+    # No sale date: the rest was sold on or after the last early sale, and nothing is told before its day.
+    late = {**mine, "exit_price": 109, "sales": {"trims": [[D[4], 107, 10]], "exit_date": None, "rev": 5}}
+    st = _js("pcStoryOnBars", BARS, _js("posStory", late))
+    assert st["exit"]["d"] == D[4] and "whole" not in say(D[3], D[2]) and "sold" not in say(D[3], D[2])
     none = _js("posStory", {**ROW, "sales": {"trims": [], "exit_date": None, "rev": 1}})
     assert none["trims"] == [] and none["real"] is True
