@@ -674,6 +674,9 @@ RL_RISING_LOOKBACK = 5
 RL_LEG_SESSIONS = 40
 RL_REST_SESSIONS = 10
 RL_LINES = ("pdl", "e9", "e10", "e21", "s50")
+# RESTED-GONE (owner ask 2026-12-23: the NTSK box vanished without a reason): a name that leaves the
+# list stays in `rested.gone` for this many sessions with the reads that fail at the latest close.
+RL_GONE_SESSIONS = 5
 # The live track record: every "triggered" item is appended once (date, ticker) to RL_SIGNALS_CSV, taken
 # or not, and rows are never rewritten, so forward results can be checked against the backtest.
 RL_SIGNALS_CSV = THEMES_DIR / "rested_signals.csv"
@@ -771,8 +774,72 @@ def rested_leg_item(b: pd.DataFrame, d) -> dict | None:
     return item
 
 
+def rested_why(b: pd.DataFrame | None, d) -> list[dict]:
+    """PURE. The reads of rested_leg_item that fail on session d, as [{k, v?, day?}]; [] when the bars
+    pass them all (then the name left on the Top RS set, see rested_top_why). k: nodata, leg (v = high ÷
+    low), spike (v = share, day = the biggest day), below50, ext (v = ATRs over the 50 SMA), ema."""
+    if b is None:
+        return [{"k": "nodata"}]
+    b = b.loc[:d]
+    if len(b) < 70 or b.index[-1] != d or not {"high", "low", "volume"} <= set(b.columns):
+        return [{"k": "nodata"}]
+    h, l, c, v = (b[k].to_numpy(float) for k in ("high", "low", "close", "volume"))
+    t = len(c) - 1
+    r = _rl_reads(h, l, c, v, t)
+    if r is None or np.isnan(c[t]) or np.isnan(l[t]):
+        return [{"k": "nodata"}]
+    cs = pd.Series(c).ffill()
+    ema = lambda span: cs.ewm(span=span, adjust=False).mean().to_numpy()  # noqa: E731
+    s50 = cs.rolling(LEVEL_SMA_MID, min_periods=LEVEL_SMA_MID).mean().to_numpy()
+    pc = np.r_[np.nan, c[:-1]]
+    trng = np.nanmax(np.vstack([h - l, np.abs(h - pc), np.abs(l - pc)]), axis=0)
+    a14 = float(pd.Series(trng).rolling(LEVEL_ATR_PERIOD, min_periods=LEVEL_ATR_PERIOD).mean().iloc[-1])
+    out = []
+    if r["leg"] < RL_LEG_MIN:
+        out.append({"k": "leg", "v": round(r["leg"], 2)})
+    if r["spike"] is not None and r["spike"] >= RL_SPIKE_MAX:
+        lr = np.log(c[t - RL_LEG_SESSIONS + 1:t + 1] / c[t - RL_LEG_SESSIONS:t])
+        i = t - RL_LEG_SESSIONS + 1 + int(np.nanargmax(lr))
+        out.append({"k": "spike", "v": round(r["spike"], 2), "day": b.index[i].strftime("%Y-%m-%d")})
+    if a14 > 0 and c[t] <= s50[t]:
+        out.append({"k": "below50"})
+    elif a14 > 0 and (c[t] - s50[t]) / a14 > RL_EXT_MAX_ATR:
+        out.append({"k": "ext", "v": round(float((c[t] - s50[t]) / a14), 2)})
+    for span in (LEVEL_EMA_FAST, BURST_EMA_SPAN):
+        e = ema(span)
+        if not e[t] > e[t - RL_RISING_LOOKBACK]:
+            out.append({"k": "ema"})
+            break
+    return out
+
+
+def rested_gone(items: dict, prev: dict | None, ranks: dict[str, int], bars: dict[str, pd.DataFrame], d,
+                sessions: list[str]) -> dict:
+    """PURE. {ticker: {last, was, why}} for names listed within the last RL_GONE_SESSIONS sessions that
+    are not in tonight's items. sessions: the radar's dates, oldest first, ending on d. A re-run of the
+    same session keeps the stored entries (the stored items are tonight's own, not an earlier list)."""
+    if not prev or not sessions:
+        return {}
+    today = sessions[-1]
+    seen = {t: {"last": g.get("last"), "was": g.get("was")} for t, g in (prev.get("gone") or {}).items()}
+    if prev.get("date") and prev["date"] < today:
+        for t, it in (prev.get("items") or {}).items():
+            seen[t] = {"last": prev["date"], "was": it.get("st")}
+    out = {}
+    for t, g in seen.items():
+        if t in items or g["last"] not in sessions or not 1 <= len(sessions) - 1 - sessions.index(g["last"]) <= RL_GONE_SESSIONS:
+            continue
+        why = rested_why(bars.get(t), d)
+        rank = ranks.get(t)
+        if why != [{"k": "nodata"}] and (rank is None or rank > RL_RS_RANK_MAX):
+            why.append({"k": "rank", "v": rank} if rank is not None else {"k": "prefilter"})
+        out[t] = {**g, "why": why}
+    return out
+
+
 def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.DataFrame], d,
-                prev: dict | None = None, prev_session: str | None = None) -> dict:
+                prev: dict | None = None, prev_session: str | None = None,
+                sessions: list[str] | None = None) -> dict:
     """PURE. {date, items: {ticker: item}, rules} for every name in the Top RS set (RS rank among the
     m40r pre-filter <= RL_RS_RANK_MAX) that is forming or triggered on d (rested_leg_item checks the
     50-SMA gate). prev: the stored `rested` block; when its date is prev_session (the session before d),
@@ -807,7 +874,9 @@ def rested_legs(names: dict[str, list], fields: list[str], bars: dict[str, pd.Da
                     it.pop(k, None)
                 it.update({"rs": names[t][i["rs"]] if t in names else old.get("rs"), "rsk": old.get("rsk"), "carried": 1})
                 items[t] = it
-    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items,
+    ranks = {t: rank for rank, (_, _, t) in enumerate(sorted(cands), start=1)}
+    gone = rested_gone(items, prev, ranks, bars, d, sessions or [])
+    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items, "gone": gone,
             "rules": {"leg_min": RL_LEG_MIN, "rest_min": RL_REST_MIN, "spike_max": RL_SPIKE_MAX,
                       "quiet_max": RL_QUIET_MAX, "rs_rank_max": RL_RS_RANK_MAX, "ext_max_atr": RL_EXT_MAX_ATR,
                       "stop_max_atr": RL_STOP_MAX_ATR, "bo_rs_rank_max": RL_BO_RS_RANK_MAX}}
@@ -931,7 +1000,8 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             names[t][i_r] = r
         payload["names"] = names
         prev_s = dates[-2].strftime("%Y-%m-%d") if len(dates) > 1 else None
-        payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d, prev=prev_rested, prev_session=prev_s)
+        payload["rested"] = rested_legs(names, NAME_FIELDS, bars, d, prev=prev_rested, prev_session=prev_s,
+                                        sessions=[x.strftime("%Y-%m-%d") for x in dates])
     return payload
 
 

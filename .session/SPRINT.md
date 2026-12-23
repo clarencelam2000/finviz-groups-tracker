@@ -22,6 +22,7 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- **LEFT-TOP-RS** (owner ask 2026-12-23, "similar boxes that might disappear"; follow-up to RESTED-GONE; owner's call) — a stock that drops off the Top RS picks takes its whole row and checklist with it. Option: a "Left Top RS" list under Picks and a line on Lookup with the failing rule (RS rank below the cut, more than N% off the 52-week high, under the 50-day, $ volume, market cap), 5 sessions. Needs `collect_picks.py` to write it from the picks history.
 - 🟡 In review 2026-12-23 (owner report, EW and TXG) **RS-LOW-PAIR**: Tall RS's "SPY lower low, stock higher low" compares with the low SPY broke, not the neighbouring one; lines end on each panel's own lows.
 - 🟡 In review 2026-12-23 (owner report) **BARS-HOLE**: Yahoo blanked 2026-12-22 in its daily feed; charts, picks reads and the radar rebuild it from 15-minute bars.
 - **BARS-HOLE-EXPIRY** (2026-12-23, deferred): the repair reaches back 7 days. If Yahoo still has 2026-12-22 blank around 12-29, charts and the radar lose it again: check by then; fix = a longer 15-minute range (Yahoo keeps ~60 days) or storing repaired days.

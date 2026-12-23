@@ -24,7 +24,7 @@ const state = { radarWaves: ctx.waves || null, radarData: null, marketState: ctx
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
 function loadMarketState() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor, restedBreakoutLine, restedLookFor})');
+const api = eval(grabFn('escapeHtml') + s.slice(a, b) + ';({restedChipHtml, restedCardHtml, restedTodayHtml, restedRadar, restedQqqOn, restedChartLevels, restedOverlay, restedState, restedLevels, restedItemFor, restedBreakoutLine, restedLookFor, restedWhyText})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -82,6 +82,23 @@ def test_card_heavy_triggered_off_and_running():
     assert "+0.04R a trade" in off and "+6.5R" not in off
     run = _js("restedCardHtml", "NTSK", waves=WAVES, ms=ON)
     assert "Not a setup yet" in run and "What to look for" not in run
+
+
+GONE = {**WAVES, "rested": {"date": "2026-12-23", "items": {}, "rules": {}, "gone": {"NTSK": {
+    "last": "2026-12-21", "was": "running", "why": [{"k": "spike", "v": 0.67, "day": "2026-12-03"}, {"k": "ext", "v": 4.58}]}}}}
+
+
+def test_a_name_that_left_says_why_on_the_card_and_today():
+    h = _js("restedCardHtml", "ntsk", waves=GONE, ms=ON)
+    assert "Left the rested-leg list" in h and "last listed Dec 21" in h and "Big leg, still running" in h
+    assert "One day (Dec 3) is 67% of the 40-day move (needs under 60%)" in h
+    assert "4.6 ATR above the 50-day (4 or less)" in h
+    assert _js("restedChipHtml", "NTSK", waves=GONE, ms=ON) == ""
+    assert _js("restedCardHtml", "NOPE", waves=GONE, ms=ON) == ""
+    t = _js("restedTodayHtml", GONE["rested"], True)
+    assert "No rested legs tonight" in t and "Left in the last 5 sessions" in t and 'data-sym="NTSK"' in t
+    for k in ("leg", "below50", "ema", "rank", "prefilter", "nodata"):
+        assert _js("restedWhyText", {"k": k, "v": 1.5}, {})
 
 
 def test_today_card():

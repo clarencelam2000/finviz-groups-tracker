@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.23.19",
+  "current": "2026.12.23.20",
   "releases": [
+    {
+      "version": "2026.12.23.20",
+      "date": "2026-12-20",
+      "title": "Rested legs: Stockbee's setup, live in the app",
+      "tag": "feature",
+      "tab": "today",
+      "notes": [
+        "Today: a Rested legs card with tonight's setups and whether QQQ is above its 200-day; tap a name or flip their charts",
+        "Picks, Morning: ◇/◆ Rested leg chip (Watchlist too); the open row shows what to look for, with prices, and how such setups went",
+        "Charts: a live setup shades the run and rest, tints quiet volume, draws the trigger, 50-day exit and (top 10 by RS) buy-stop lines",
+        "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
+        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
+        "Lookup: a live rested leg shows its card under the chart; one that left the list says which rule it fails, for 5 sessions (also Today)"
+      ]
+    },
     {
       "version": "2026.12.23.19",
       "date": "2026-12-20",
@@ -244,21 +259,6 @@
         "Picks, Morning, Lookup: the + Watch panel takes a note on why you're watching (up to 140 characters)",
         "Today: a Focus list strip with each name's day move; tap a name to look it up or flip all their charts",
         "Morning → Watchlist: Copy all puts each list in TradingView's watchlist format; Copy on a list copies that list"
-      ]
-    },
-    {
-      "version": "2026.12.20.10",
-      "date": "2026-12-20",
-      "title": "Rested legs: Stockbee's setup, live in the app",
-      "tag": "feature",
-      "tab": "today",
-      "notes": [
-        "Today: a Rested legs card with tonight's setups and whether QQQ is above its 200-day; tap a name or flip their charts",
-        "Picks, Morning: ◇/◆ Rested leg chip (Watchlist too); the open row shows what to look for, with prices, and how such setups went",
-        "Charts: a live setup shades the run and rest, tints quiet volume, draws the trigger, 50-day exit and (top 10 by RS) buy-stop lines",
-        "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
-        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
-        "Lookup: a stock with a live rested leg shows the same card, prices and history under its chart"
       ]
     },
     {

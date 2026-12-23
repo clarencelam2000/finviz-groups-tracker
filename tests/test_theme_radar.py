@@ -790,6 +790,37 @@ def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the
     assert tr.rested_legs(names, fields, bars, d, prev=prev, prev_session="2000-01-01")["items"] == {}   # stale prev
 
 
+def test_rested_why_names_the_failing_reads():
+    b = _rl_bars(spike=True)
+    why = tr.rested_why(b, b.index[-1])
+    spike = next(w for w in why if w["k"] == "spike")
+    assert spike["v"] >= tr.RL_SPIKE_MAX and spike["day"] in set(b.index.strftime("%Y-%m-%d"))
+    ok = _rl_bars()
+    assert tr.rested_why(ok, ok.index[-1]) == []
+    assert tr.rested_why(None, ok.index[-1]) == [{"k": "nodata"}]
+
+
+def test_rested_gone_keeps_a_departed_name_for_five_sessions():
+    b = _rl_bars(spike=True)
+    days = [x.strftime("%Y-%m-%d") for x in b.index]
+    d = b.index[-1]
+    prev = {"date": days[-2], "items": {"AAA": {"st": "running"}}}
+    out = tr.rested_gone({}, prev, {"AAA": 1}, {"AAA": b}, d, days)
+    assert out["AAA"]["last"] == days[-2] and out["AAA"]["was"] == "running"
+    assert any(w["k"] == "spike" for w in out["AAA"]["why"])
+    # listed again: gone no more. Same-session re-run: stored items are tonight's own, only `gone` carries.
+    assert tr.rested_gone({"AAA": {}}, prev, {}, {}, d, days) == {}
+    assert tr.rested_gone({}, {"date": days[-1], "items": {"AAA": {}}}, {}, {}, d, days) == {}
+    carried = {"date": days[-1], "items": {}, "gone": {"AAA": {"last": days[-6], "was": "forming"}}}
+    assert list(tr.rested_gone({}, carried, {}, {"AAA": b}, d, days)) == ["AAA"]
+    carried["gone"]["AAA"]["last"] = days[-7]
+    assert tr.rested_gone({}, carried, {}, {"AAA": b}, d, days) == {}
+    # dropped on rank alone
+    ok = _rl_bars()
+    prev = {"date": days[-2], "items": {"AAA": {"st": "forming"}}}
+    assert tr.rested_gone({}, prev, {"AAA": 25}, {"AAA": ok}, ok.index[-1], days)["AAA"]["why"] == [{"k": "rank", "v": 25}]
+
+
 # ── BARS-HOLE ───────────────────────────────────────────────────────────────
 def test_fetch_one_repairs_a_blank_day_and_survives_a_rate_limit(monkeypatch, capsys):
     monkeypatch.setattr(tr.yahoo_splits, "daily_holes", lambda p, now=None: ["2026-12-22"])
