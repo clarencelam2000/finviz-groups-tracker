@@ -18,7 +18,7 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = 'const _pcCutMemo = new WeakMap();\n' + src.match(/\n    (const _setupFmtD = [^\n]*;)/)[1] + '\n';
-for (const f of ['pcSigned', 'pcCut', 'pcReplayTrade', 'pcReplayTradeText']) {
+for (const f of ['pcTick', 'pcSigned', 'pcCut', 'pcReplayTrade', 'pcReplayTradeText']) {
   const i = src.indexOf('\n    function ' + f + '('), one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
 }
@@ -229,3 +229,13 @@ def test_selling_part_banks_it_and_the_rest_runs():
     assert x["state"] == "out" and round(x["r"], 6) == round(0.2 * 1 + 0.8 * -1.4, 6)
     t["parts"] = [{"d": D[4], "q": 0.5}]                                                          # after the stop: never happened
     assert _js("pcReplayTrade", BARS, t, D[4])["left"] == 1
+
+
+def test_the_exact_high_waits_with_yahoos_raw_prices():
+    b = {"d": D[:2], "o": [728.950012, 736.530029], "h": [736.530029296875, 741.559998], "l": [716.5800170898438, 732.090027], "c": [728.989990234375, 741]}
+    assert _trade(736.53, [(D[0], 716.58)], D[0], b)[0]["state"] == "wait"
+    assert _trade(716.58, [(D[0], 710)], D[0], b)[0]["state"] == "wait"
+    assert "also touched that day" in _trade(724.34, [(D[0], 716.58)], D[0], b)[1]
+    # SPY 7/9: a break order a few cents over a strong close never traded that day.
+    b = {"d": D[:1], "o": [747.35], "h": [751.969971], "l": [745.59], "c": [751.710022]}
+    assert _trade(751.99, [(D[0], 745)], D[0], b)[0]["state"] == "wait"

@@ -233,6 +233,17 @@ def test_practice_back_buying_again_and_a_nudged_entry(page):
     # Undone with Back: no order is left behind for Next to place.
     page.evaluate("__pcPracticeBuy();__pcReplayStep(-1);__pcReplayStep(1)")
     assert "tap Buy at close" in text() and page.locator("#chart-full .pc-rl-h").count() == 0
+    # The button follows a typed price; on its own day the order can still be re-priced.
+    lo, hi = page.evaluate("(() => { const r = document.querySelector('#chart-full .pc-practice-buy').textContent.match(/[\\d.]+$/)[0]; return [r - 1, +r + 0.5]; })()")
+    page.evaluate("__pcRulerToggle('pc-full')")
+    page.evaluate(f"__pcRulerSet('pc-full', 'e', {lo});__pcRulerSet('pc-full', 's', {lo - 9})")
+    assert page.locator("#chart-full .pc-practice-buy").inner_text() == f"Buy at {lo:.2f}"
+    page.evaluate("__pcReplayStep(1);__pcReplayStep(-1)")
+    assert f"at {lo:.2f} during the day" in text()
+    page.evaluate(f"__pcRulerSet('pc-full', 'e', {hi}, true);__pcReplayStep(1)")
+    assert f"at {hi:.2f} during the day" in text()
+    page.locator("#chart-full .pc-practice-sell").evaluate("e => e.click()")
+    page.evaluate("__pcReplayRandom()")
     # A nudged Entry handle doesn't throw the trade away.
     page.evaluate("__pcPracticeBuy();__pcReplayStep(1)")
     held = text()
