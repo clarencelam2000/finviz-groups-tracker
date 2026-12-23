@@ -230,8 +230,8 @@ def test_pullback_numbers_match_the_study_output():
             "| pullback, QQQ above its 200-day | Top 30 |")).strip("|").split("|")]
         e = t[key]
         assert (e["n"], e["r"], e["listR"]) == (int(c[2].replace(",", "")), float(c[3]), float(c[4])), key
-        assert c[9:12] == [f"{e['win']}% ({e['listWin']}%)", f"{e['big']}% ({e['listBig']}%)", str(t["runs"])], key
-        assert c[7] == t["years"].replace(" of ", "/")
+        assert c[10:13] == [f"{e['win']}% ({e['listWin']}%)", f"{e['big']}% ({e['listBig']}%)", str(t["runs"])], key
+        assert c[8] == t["years"].replace(" of ", "/")
         r, lst = re.match(r"([+-][\d.]+) \(\d+\); ([+-][\d.]+)", by_year[col].strip()).groups()
         assert e["no2020"] == [float(r), float(lst)], key
 
