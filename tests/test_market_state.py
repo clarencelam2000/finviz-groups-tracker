@@ -226,3 +226,51 @@ def test_overbought_off_soon_after_a_drop():
 
 def test_overbought_none_when_short():
     assert ms.overbought_read(_rise(50)) is None
+
+
+# ── QQQ pullback above its 200-day (BILLBOARD-WATCHLIST) ───────────────────────────────────────────
+def _pullback_path():
+    c = _rise(260, g=0.004)
+    return c + [c[-1] * 0.915] + [c[-1] * 0.95] * 40  # one close 8.5% off the high, then 5% off
+
+
+def test_pullback_window_and_run():
+    c = _pullback_path()
+    d = [f"d{i:03d}" for i in range(len(c))]
+    at = lambda n: ms.pullback_read(c[:261 + n], d[:261 + n])  # noqa: E731  n sessions after the drop
+    assert ms.pullback_read(c[:260], d[:260])["on"] is False      # no drop yet
+    assert ms.pullback_read(c[:260])["sessions_since_drop"] is None
+    assert at(0)["on"] is True and at(0)["on_sessions"] == 1
+    assert at(20)["on"] is True and at(20)["on_sessions"] == 21    # 20 sessions back still counts
+    r = at(21)
+    assert r["on"] is False and r["on_sessions"] == 0 and r["last_on"] == {"start": "d260", "end": "d280"}
+
+
+def test_pullback_needs_the_200_day():
+    c = _rise(260, g=0.004)
+    r = ms.pullback_read(c + [c[-1] * 0.5])
+    assert r["above_sma200"] is False and r["on"] is False and r["sessions_since_drop"] == 0
+    assert ms.pullback_read(_rise(199)) is None
+
+
+def test_signs_match_the_study_masks():
+    """Both Billboard reads, bar by bar, equal the masks scripts/analyze_billboard_signs.py tested."""
+    import numpy as np
+    import pandas as pd
+    import analyze_billboard_signs as bs
+    rng = np.random.default_rng(4)
+    c = list(100 * np.cumprod(1 + rng.normal(0.0006, 0.012, 700)))
+    s = pd.Series(c)
+    dd = (s / s.rolling(ms.PEAK_WINDOW, min_periods=ms.PEAK_MIN).max() - 1).to_numpy()
+    pull = bs.within(np.nan_to_num(dd, nan=0.0) <= -0.08, 20) & (s > s.rolling(200).mean()).to_numpy()
+    calm = bs.clock_since(np.array(c))["last"]
+    rsi = ms.rsi_wilder(c)
+    seen = set()
+    for i in range(199, 700):
+        got = ms.pullback_read(c[:i + 1])["on"]
+        assert got == pull[i], i
+        seen.add(got)
+        ob = ms.overbought_read(c[:i + 1])
+        if np.isfinite(calm[i]):
+            assert ob["sessions_since_drop"] == calm[i] and ob["on"] == bool(rsi[i] > 70 and calm[i] > 120), i
+    assert seen == {True, False}
