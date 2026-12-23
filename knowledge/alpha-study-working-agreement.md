@@ -262,8 +262,9 @@ think.").** "Doesn't go on the app at all" means the trading screens; the Lab ta
    section picks a sign's tags. What a count means (e.g. three short-term overbought signs at once) is stated
    only after the count itself is tested (issue #646).
    **When a finding goes on the board** (ours, so future sessions don't ask): it passes the floors and most of
-   the checklist above; it reads the same for every stock that day (market, breadth, tape, an index), since a
-   setup or a list belongs on its own rows and cards; and its study's App display section says "billboard" and
+   the checklist above; it is a market-wide reading, the same for every stock that day (market, breadth, tape, an
+   index), or a market-wide count of names (names to watch: e.g. how many new 90% legs are resting, tapping
+   through to their own cards), since a result for one setup or one stock belongs on its own rows and cards; and its study's App display section says "billboard" and
    picks the tags. Then the session builds it (owner-tier PR). A rerun that fails the bar takes the sign off in
    the same PR. A new tag is added to this list first.
 

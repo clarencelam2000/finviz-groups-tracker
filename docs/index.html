@@ -3107,13 +3107,17 @@
     //   study      repo path of the study doc (the contract test checks it exists)
     //   read(ctx)  → the sign's record, or null when its data isn't loaded or predates it (not shown)
     //   on(r)      → true while posted
-    //   run(r)     → short state label while on ('on 6 sessions'), or ''
+    //   asOf(r)    → 'YYYY-MM-DD' of the close the reading is from (the board shows the newest)
+    //   run(r)     → optional: short state label while on ('on 6 sessions'), or ''
     //   facts(r)   → 2–3 [label, value] tiles: the reading itself, shown whatever the tested result
     //   offText(r) → one plain line for the board when nothing is posted, '' to stay silent
     //   results(r) → HTML: the tested result in plain words, payoff shape, what wasn't tested (level 2)
-    //   popup(r)   → HTML for the tap pop-up (dose curve, neighbours), or '' for none
-    //   banner(r)  → HTML for the Picks banner while on, '' for none (level 3: only when the study's
-    //                App display section puts it on Picks)
+    //   popup(r)   → optional: HTML for the tap pop-up (dose curve, neighbours), or '' for none
+    //   more       → optional: the label of the button that opens it (default 'How it was tested ›')
+    //   banner(r)  → optional: HTML for the Picks banner while on, '' for none (level 3: only when the
+    //                study's App display section puts it on Picks)
+    // While any sign is posted, signs that are off are not shown; with none posted, each live sign's
+    // offText line shows.
     // ctx = billboardCtx(); add a key there and its loader in billboardEnsure() when a sign needs data
     // other than market_state.json. No sign may say skip / avoid / hold off / size down (rule 15; the
     // contract test greps every sign's HTML).
@@ -3197,6 +3201,7 @@
       { id: 'qqq_overbought', title: QQQ_OB_TITLE, tags: ['st_overbought', 'late_run'],
         lab: 'market-breadth', study: 'knowledge/market-breadth-study-2026-12.md',
         read: ctx => qqqObRead(ctx.ms),
+        asOf: o => o.last_date,
         on: o => !!o.on,
         run: o => `on ${_plural(o.on_sessions, 'session')}`,
         facts: o => [['QQQ RSI(14)', Number(o.rsi14).toFixed(1)],
@@ -3204,7 +3209,7 @@
                      ['Since an 8% drop', o.sessions_since_drop == null ? '–' : `${o.since_drop_capped ? '>' : ''}${o.sessions_since_drop}`]],
         offText: o => `${QQQ_OB_TITLE}: off · ${qqqObFacts(o)}`,
         results: () => qqqObResultsHtml(),
-        popup: o => qqqObPopupHtml(o),
+        popup: o => qqqObPopupHtml(o), more: 'See the curve and how it was tested ›',
         banner: o => qqqObBannerHtml(o) },
     ];
 
@@ -3231,8 +3236,7 @@
       const live = billboardLive(ctx, signs);
       if (!live.length) return '';
       const posts = live.filter(x => x.sign.on(x.r));
-      const ms = ctx && ctx.ms;
-      const day = _obMon((ms && ms.date) || (live[0].r && live[0].r.last_date));
+      const day = _obMon(live.map(x => (x.sign.asOf && x.sign.asOf(x.r)) || '').sort().pop());
       if (!posts.length) {
         const lines = live.map(x => ({ x, t: x.sign.offText(x.r) })).filter(y => y.t)
           .map(({ x, t }) => `<button class="billboard-open tap text-left text-[0.65rem] text-slate-500 hover:text-slate-300 mt-0.5" data-sign="${escapeHtml(x.sign.id)}">${escapeHtml(t)}</button>`).join('');
@@ -3245,12 +3249,12 @@
       const tile = ([label, val]) => `<div class="flex-1 min-w-0 rounded-lg bg-slate-900/60 px-2 py-1"><div class="text-[0.6rem] text-slate-500">${escapeHtml(label)}</div><div class="text-sm font-semibold text-slate-100">${escapeHtml(val)}</div></div>`;
       const post = ({ sign, r }) => {
         const run = sign.run ? sign.run(r) : '';
-        const hasPopup = sign.popup && sign.popup(r);
+        const hasPopup = !!(sign.popup && sign.popup(r));
         return `<div class="billboard-post mt-2 pt-2 border-t border-slate-700/60" data-post="${escapeHtml(sign.id)}">
             <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${escapeHtml(sign.title)}</span>${run ? `<span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">${escapeHtml(run)}</span>` : ''}</div>
             <div class="flex gap-1.5 mt-1.5">${sign.facts(r).map(tile).join('')}</div>
             <div class="mt-1.5">${sign.results(r)}</div>
-            ${hasPopup ? `<button class="billboard-open tap text-[0.65rem] text-sky-400 mt-1.5" data-sign="${escapeHtml(sign.id)}">See the curve and how it was tested ›</button>` : ''}
+            ${hasPopup ? `<button class="billboard-open tap text-[0.65rem] text-sky-400 mt-1.5" data-sign="${escapeHtml(sign.id)}">${escapeHtml(sign.more || 'How it was tested ›')}</button>` : ''}
           </div>`;
       };
       return `<div class="billboard billboard-on rounded-xl bg-slate-800 border border-sky-700/60 px-3 py-2 mb-3">

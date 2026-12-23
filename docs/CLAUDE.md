@@ -188,9 +188,9 @@ posted sign whose study put it there (`#picks-billboard`). Code: `docs/index.htm
 
 **When a sign goes on (decided in the study, not by asking the owner):** the study's App display section
 says it passes the rule 15 floors and most of the checklist, says "billboard", and picks its tags from
-`BILLBOARD_TAGS`. A finding that only applies to some stocks (a setup, a list) belongs on those rows or cards,
-not here: the board is for readings that are the same for every stock that day (market, breadth, tape, an
-index). The PR is owner tier anyway (`docs/index.html`), so he sees it at merge.
+`BILLBOARD_TAGS`. The board is for market-wide readings, the same for every stock that day (market, breadth,
+tape, an index), and market-wide counts of names (`names_watch`: e.g. how many new 90% legs are resting, each
+tapping through to its own card). A result for one setup or one stock belongs on its rows or cards, not here. The PR is owner tier anyway (`docs/index.html`), so he sees it at merge.
 
 **How to add one (no renderer change):**
 1. Data: the reading has to be in a file the app loads. Prefer an existing evening file (market_state.json:
@@ -200,23 +200,26 @@ index). The PR is owner tier anyway (`docs/index.html`), so he sees it at merge.
    comment, never recomputed in the app.
 3. One entry in `BILLBOARD_SIGNS` following the contract in the comment above it: `id`, `title` (the app's
    name, never a study's working name), `tags`, `lab` (a `data/research/lab.json` section), `study` (repo
-   path), `read(ctx)`, `on`, `run`, `facts` (2–3 tiles), `offText`, `results` (rule 15 level 2: plain words,
-   by entry type, halves and years, payoff shape, what wasn't tested), `popup` ('' for none), `banner` ('' unless
-   the study puts it on Picks).
+   path), `read(ctx)`, `asOf` (the close it is from; the board header shows the newest), `on`, `facts` (2–3
+   tiles), `offText`, `results` (rule 15 level 2: plain words, by entry type, halves and years, payoff shape,
+   what wasn't tested); optional `run`, `popup` + `more` (its button label), `banner` (only if the study puts it
+   on Picks). While any sign is posted, signs that are off are hidden; with none posted, each live sign's
+   `offText` line shows.
 4. A row in `SIGNS` in `tests/test_pwa_billboard.py` (an on and an off ctx). The contract tests then check
-   its tags, Lab section, study file, both states, and that nothing it renders says skip / avoid / hold off /
+   its tags, Lab section, study file, as-of date, both states, and that nothing it renders says skip / avoid / hold off /
    size down or a working name.
 5. Guide entry `billboard`: add the sign in a detail bullet if room allows (caps in § Writing What's New),
    and `knowledge/moaty-metrics.md`. A What's New bullet.
 
-**Tags:** `BILLBOARD_TAGS` mirrors rule 15's list. A sign that fits none uses `other` and its own one-line
+**Tags:** `BILLBOARD_TAGS` mirrors rule 15's list (a test fails if a label is missing there). A sign that fits none uses `other` and its own one-line
 read. A new tag needs the rule 15 list edited in the same PR (the owner reads that list). `top_warning` only
 for a sign tested as a top (issue #646). Tag counts are shown; what a count means (several overbought signs at
 once) is stated only once the count is tested.
 
-**Keeping it true:** when a study is rerun, update its constant. If a rerun fails the bar, remove the sign
-(registry entry, fixture row, Guide line) in the same PR as the study update and say so in the study's App
-display section. The board never says what to do: no skip, avoid, hold off or size down (owner 2026-12-21:
+**Keeping it true:** when a study is rerun, update its constant. If a rerun fails the bar, remove the sign in
+the same PR as the study update: registry entry, its constant and helpers, fixture row, Guide bullet and its
+`knowledge/moaty-metrics.md` block (kept in sync), its data key if nothing else reads it, a What's New bullet
+saying it was taken off, and a line in the study's App display section. The board never says what to do: no skip, avoid, hold off or size down (owner 2026-12-21:
 "At least not yet"); colours stay neutral (sky border, slate chips).
 
 ## Watchlist (Morning + Positions, WS5 §8b)

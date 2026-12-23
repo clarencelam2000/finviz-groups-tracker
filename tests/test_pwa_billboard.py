@@ -15,6 +15,7 @@ Two parts:
 """
 
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -45,7 +46,8 @@ if (req.tested) out.tested = F.QQQ_OB_TESTED;
 if (req.render) out.render = req.render.map(([id, ctx]) => {
   const g = F.BILLBOARD_SIGNS.find(x => x.id === id); const r = g.read(ctx);
   if (r == null) return null;
-  return { on: g.on(r), run: g.run(r), facts: g.facts(r), off: g.offText(r), results: g.results(r), popup: g.popup(r), banner: g.banner(r),
+  const opt = (f) => (typeof f === 'function' ? f(r) : '');
+  return { on: g.on(r), asOf: g.asOf(r), run: opt(g.run), facts: g.facts(r), off: g.offText(r), results: g.results(r), popup: opt(g.popup), banner: opt(g.banner),
            board: F.billboardHtml(ctx, [g]), picks: F.billboardPicksHtml(ctx, [g]) };
 });
 if (req.calls) out.calls = req.calls.map(([fn, args]) => F[fn](...args));
@@ -105,6 +107,7 @@ def test_every_sign_renders_on_and_off_without_advice():
         on, off = rendered[2 * i], rendered[2 * i + 1]
         assert on["on"] is True and off["on"] is False, sid
         assert 2 <= len(on["facts"]) <= 3, f"{sid}: 2-3 fact tiles"
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", on["asOf"] or ""), f"{sid}: asOf gives YYYY-MM-DD"
         assert "billboard-on" in on["board"] and "billboard-empty" in off["board"], sid
         assert off["picks"] == "", f"{sid}: no Picks banner while off"
         assert on["results"], f"{sid}: a posted sign states its tested result"
@@ -169,3 +172,15 @@ def test_qqq_curve_is_monotonic():
     edges = [e for _, e, _ in t["curve"]]
     assert edges == sorted(edges, reverse=True)       # worse as QQQ RSI rises
     assert t["pdh"]["r"] < t["pdh"]["listR"]
+
+
+def test_tags_match_rule_15_list():
+    """BILLBOARD_TAGS mirrors the tag list in the working agreement's rule 15 (the owner reads that one)."""
+    rule = (ROOT / "knowledge" / "alpha-study-working-agreement.md").read_text()
+    i = rule.index("4. The billboard")
+    block = rule[i:rule.index("\n\n", i)].lower()
+    res = subprocess.run(["node", "-e", _HARNESS.replace("const req = JSON.parse(process.argv[2]);",
+                          "console.log(JSON.stringify(F.BILLBOARD_TAGS)); process.exit(0);"), str(INDEX), "{}"],
+                         capture_output=True, text=True, check=True)
+    for tag in json.loads(res.stdout):
+        assert tag["label"].lower() in " ".join(block.split()), f"tag '{tag['label']}' missing from rule 15's list"
