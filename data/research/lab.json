@@ -2447,12 +2447,12 @@
      "sub": "the median trade is a full stop, −1.02R"
     },
     {
-     "label": "Without the 5 best stocks",
-     "value": "−0.09R",
-     "sub": "today's U&R entry: +0.25R falls to −0.08R"
+     "label": "App exits now, on U&Rs",
+     "value": "+0.23R",
+     "sub": "+0.11R with the two-close exit it dropped"
     },
     {
-     "label": "Live exit rules vs the old ones",
+     "label": "Dec 23 exit rules vs the old ones",
      "value": "+0.11 / +0.05R",
      "sub": "6,267 U&R trades, 2022–26"
     }
@@ -2487,9 +2487,9 @@
    "paras": [
     "**Late reclaims work about as well as a same-day undercut and rally.** What holds in both periods: 1–10 closes under the 9EMA works, 11 or more doesn't.",
     "**85% of them fit the U&R rule too**, since the low is still under yesterday's average. The app doesn't list most of them: 80% of the 4–10 day ones are on stocks that slipped off the Top 30, and the 9EMA is still falling on 99%.",
-    "**A falling 9EMA cuts both ways.** With the 21EMA rising, a U&R of the prior low made −0.12R with the 9EMA falling and +0.31R with it rising. A U&R of the 21EMA made +1.07R falling and +0.04R rising, ahead in 8 of 9 years, but a few stocks carry it: −0.26R without the best 5.",
+    "**A falling 9EMA cuts both ways.** With the 21EMA rising, a U&R of the prior low made −0.12R with the 9EMA falling and +0.31R with it rising. A U&R of the 21EMA made +1.07R falling and +0.04R rising, ahead in 8 of 9 years.",
     "**Waiting for the base high to break** made −0.02R, less than buying the close back above.",
-    "**Exits:** two closes in a row under the 20-day is the live rule that cost the most (+0.11R with it, +0.23R without; ahead in 5 of 9 years, inside the noise). Selling 15% at +3R cost 0.03R and lifted winners from 13% to 27%.",
+    "**Exits:** selling on two closes in a row under the 20-day cost the most (+0.11R with it, +0.23R without; ahead in 5 of 9 years, inside the noise). The app dropped it on Dec 23. Selling 15% at +3R cost 0.03R and lifted winners from 13% to 27%.",
     "**Chart signals as exits** (RS line under its 21EMA, MACD cross, bearish divergence, lost RMVP coil or gap zone) all made less than a close under the 50-day.",
     "**No edge as entries:** gap zones, Fibonacci pullbacks, a touch without an undercut, RMVP breaks, sitting on an average, 20-day highs."
    ],
@@ -2512,12 +2512,12 @@
           "+0.18"
         ],
         [
-          "Live app rules",
+          "App rules, with the two-close exit",
           "+0.11",
           "+0.24"
         ],
         [
-          "Live, no two-close rule",
+          "App rules now (no two-close exit)",
           "+0.23",
           "+0.30"
         ],

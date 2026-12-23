@@ -102,10 +102,9 @@ ENTRY_WINDOW_SESSIONS = 1
 #   "ema21" / "sma50": pass 1 — the stop, or the first daily close below that MA.
 #   "engine": pass 2 — the owner's real management, a line-for-line port of
 #             worker-positions/src/advance.js advance() with ENGINE_CONFIG defaults
-#             (first stop, to entry once the high reaches +3R; two closes below the 20SMA,
-#             close below the 50SMA, 3-ATR one-day drop, 10% trims at each whole ATR level
-#             >= 7 above the 50SMA). ENGINE-RULES, 2026-12-23. Studies published before that
-#             ran the older rules (20SMA/50SMA trailing stop, breakeven at +1R): rerun them
+#             (first stop, to entry once the high reaches +3R; close below the 50SMA, 3-ATR one-day drop, 10% trims at each whole ATR level
+#             >= 7 above the 50SMA). ENGINE-RULES + TWO-CLOSE-RULE, 2026-12-23. Studies published before that
+#             ran the older rules (20SMA/50SMA trailing stop, breakeven at +1R, two-close exit): rerun them
 #             with the env var ENGINE_RULES=v1. The +3R trim suggestion is advice, not modeled.
 #   "ariel": pass 3 — Ariel-style (secondhand sources, knowledge/r-expectancy-2026-12.md):
 #            cut at the close of the session after entry if below the fill, trim
@@ -118,7 +117,8 @@ EXIT_RULES = ["ema21", "sma50", "engine", "ariel"]
 # that advance.js generates (worker-positions/test/parity/gen_engine_parity.mjs).
 ENGINE_BREAKEVEN_R = 3.0
 ENGINE_TRIM_START_ATR, ENGINE_TRIM_PCT = 7, 0.1
-ENGINE_TWO_CLOSE_EXIT = 2
+# Closes in a row below the 20SMA that exit; 999 = off (default since TWO-CLOSE-RULE, 2026-12-23; 2 before).
+ENGINE_TWO_CLOSE_EXIT = 999
 # PRE_WIDEN_TRAIL (advance.js, ENGINE-20SMA-TAIL): what trails the stop while the wanted basis is the 20MA.
 # "none" (default since ENGINE-RULES, 2026-12-23) = no 20SMA trail, stop stays at max(first stop,
 # breakeven floor); "20ma" = trail the 20SMA. Per-trade override: entry["engine_cfg"].
@@ -128,7 +128,7 @@ ENGINE_PRE_WIDEN_TRAIL = "none"
 ENGINE_WIDEN_TRAIL_BASIS = False
 # The rules before ENGINE-RULES. ENGINE_RULES=v1 in the environment applies them under every trade's own
 # engine_cfg, so a study published before 2026-12-23 reruns to its published numbers.
-ENGINE_RULES_V1 = {"BREAKEVEN_R": 1.0, "PRE_WIDEN_TRAIL": "20ma", "WIDEN_TRAIL_BASIS": True}
+ENGINE_RULES_V1 = {"BREAKEVEN_R": 1.0, "PRE_WIDEN_TRAIL": "20ma", "WIDEN_TRAIL_BASIS": True, "TWO_CLOSE_EXIT": 2}
 ENGINE_BASE_CFG = ENGINE_RULES_V1 if os.environ.get("ENGINE_RULES") == "v1" else {}
 # EXIT_SWITCH_R (advance.js, TOP-RS-EXIT-SWITCH, owner 2026-12-18): None = off. A number k makes the
 # close-below hard exit use the 20SMA until the trade's peak intraday-high R has reached k, then the

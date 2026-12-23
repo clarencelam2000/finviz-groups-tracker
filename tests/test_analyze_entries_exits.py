@@ -17,10 +17,11 @@ FIXTURE = json.loads((ROOT / "tests/fixtures/engine_parity.json").read_text())
 
 # Shared-fixture configs this port can express, and its settings for each. Not covered: widening to the 50-day with the
 # 20-day trail off (the port ties the two together).
-OLD = {"BREAKEVEN_R": 1, "PRE_WIDEN_TRAIL": "20ma", "WIDEN_TRAIL_BASIS": True}
+OLD = {"BREAKEVEN_R": 1, "PRE_WIDEN_TRAIL": "20ma", "WIDEN_TRAIL_BASIS": True, "TWO_CLOSE_EXIT": 2}
 SWITCH = {"BREAKEVEN_R": 999, "EXIT_SWITCH_R": 5, "PRE_WIDEN_TRAIL": "none", "SEVERE_BREAKDOWN_ATR": 999,
           "TRIM_START_ATR": 999, "TWO_CLOSE_EXIT": 999, "WIDEN_TRAIL_BASIS": False}
-PORTS = [(None, "eng"), (OLD, "eng_v1"), (SWITCH, "eng_sw"), ({"TWO_CLOSE_EXIT": 999}, "eng_no2c")]
+# "eng" is the study's "live rules" (2026-12-23, two-close exit on); the app dropped that exit the same day, so its defaults are "eng_no2c".
+PORTS = [(None, "eng_no2c"), (OLD, "eng_v1"), (SWITCH, "eng_sw"), ({"TWO_CLOSE_EXIT": 2}, "eng")]
 
 
 @pytest.mark.parametrize("case,port", [(c, name) for c in FIXTURE["cases"] for cfg, name in PORTS if (c.get("config") or None) == cfg],

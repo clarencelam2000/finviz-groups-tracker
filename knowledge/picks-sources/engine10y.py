@@ -7,7 +7,9 @@ sys.path.insert(0, "/home/user/finviz-groups-tracker/scripts")
 import analyze_picks_sources as aps
 from analyze_radar_stages import load_bars, setup_triggers, SLIPPAGE_ATR, MAX_HOLD
 from analyze_r_expectancy import (ENGINE_TRIM_START_ATR, ENGINE_TRIM_PCT,
-                                  ENGINE_TWO_CLOSE_EXIT, ENGINE_SEVERE_BREAKDOWN_ATR)
+                                  ENGINE_SEVERE_BREAKDOWN_ATR)
+
+ENGINE_TWO_CLOSE_EXIT = 2  # the rule when this study ran (the app turned it off on 2026-12-23)
 ENGINE_BREAKEVEN_R = 1.0  # the engine's rules when this study ran (3.0 and no trailing stop since 2026-12-23, #670)
 from theme_radar import load_baskets
 from price_history import yahoo_symbol

@@ -77,7 +77,7 @@ def test_fixture_has_knob_cases_and_top_rs_preset_matches():
     knob = [c for c in FIXTURE["cases"] if c.get("config")]
     assert any(c["config"].get("PRE_WIDEN_TRAIL") == "none" for c in knob)
     assert any(c["config"] == are.ENGINE_RULES_V1 for c in knob), "the pre-2026-12-23 rules lost their cases"
-    assert any(c["config"].get("TWO_CLOSE_EXIT") == 999 for c in knob)
+    assert any(c["config"].get("TWO_CLOSE_EXIT") == 2 for c in knob)
     both = [c for c in knob if c["config"] == are.TOP_RS_ENGINE_PRESET]
     assert both, "no fixture case runs the full Top RS preset"
     html = (ROOT / "docs/index.html").read_text()

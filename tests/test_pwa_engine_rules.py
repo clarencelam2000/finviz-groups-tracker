@@ -50,11 +50,12 @@ def test_rule_lines_for_a_standard_trade():
     assert lines == [
         "Stop 90.00: exits when touched",
         "A close below the 50-day; a touch does nothing",
-        "2 closes in a row below the 20-day (now 1); a touch does nothing",
         "Down 3 ATR or more in one day, close to close",
         "High reaches +3R (130.00): stop to entry, trim about 15% suggested",
         "Trim 10% at 7 ATR above the 50-day, and at each ATR after",
     ]
+    own = {**ROW, "caution_flag": 1, "meta": {"config": {"TWO_CLOSE_EXIT": 2}}}
+    assert "2 closes in a row below the 20-day (now 1); a touch does nothing" in _js("posExitRuleLines", own)
     done = {**ROW, "profit_floor": 100, "current_stop": 100}
     assert "Stop is at entry" in _js("posExitRuleLines", {**done, "peak_r": 3.2})
     assert "Stop is at entry; at +3R (130.00) trim about 15% suggested" in _js("posExitRuleLines", {**done, "peak_r": 1.4})  # the old +1R rule
