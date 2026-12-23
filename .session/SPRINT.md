@@ -1023,4 +1023,5 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 (#668) **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
   - **CHART-SHARE**: save the chart as an image; auto-kept with a logged trade.
   - 🟡 In review 2026-12-23 **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
+  - **TRADE-FILLS** (2026-12-23): Positions records its rule trims, not your real partial sales, and no fill date for an exit. Let the owner confirm a trim's price and shares (worker + D1: owner sign-off).
   - **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.

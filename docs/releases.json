@@ -9,8 +9,8 @@
       "tab": "positions",
       "why": "See a trade again one day at a time, without knowing how it ends.",
       "notes": [
-        "Positions: ↺ Replay trade starts at your buy day; trims, stop moves and the sale appear as you step, with your R at each close",
-        "Positions: closed trades have a chart now: B bought, T trimmed, S sold, red steps = your stop",
+        "Positions: ↺ Replay trade starts at your buy day; rule trims, stop moves and the sale appear as you step, with R at each close",
+        "Positions: closed trades have a chart now: B bought, T = the 7+ ATR trim rule, S sold, red steps = the stop",
         "Charts: double-tap a chart = 1M, again = the range you were on; on W it is 1Y; sliding and single taps still read bar by bar"
       ]
     },

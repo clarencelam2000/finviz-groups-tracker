@@ -5,3 +5,4 @@
 - Landed here: a chart on closed Positions cards (B / T / S, stop steps), ↺ Replay trade on every Positions card. PWA only; the worker already sends stop moves, trims and the exit.
 - Limits: daily bars go back about a year; a trade whose prices don't fit the bars (split) isn't drawn.
 - Next: "what if" on a replayed trade (move the stop, skip a trim), then CHART-SHARE (saved images; Cloudflare storage needs the owner's OK).
+- Review: 8 findings, all fixed. Worth knowing: the worker's `partial_exit` is the engine's trim rule, not a sale the owner confirmed, and it stores no fill date for an exit (`pcStoryOnBars` infers the day from the prices). Follow-up: TRADE-FILLS.
