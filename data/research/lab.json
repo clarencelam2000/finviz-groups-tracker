@@ -2428,6 +2428,127 @@
     "Corrected 2026-12-23: an earlier draft said MACD divergences made a new high less likely. That did not hold once like highs were compared.",
     "Studies: knowledge/divergence-followup-2026-12.md and knowledge/divergence-study-2026-12.md. Ledger rows 170–188."
    ]
+  },
+  {
+   "id": "entries-exits",
+   "added": "2026-12-23",
+   "batch": "Entries and exits",
+   "title": "Late reclaims, and every entry and exit on the charts",
+   "callout": "Buying the first close back above the 9EMA after 4–10 closes under it made **+0.25R** a trade since 2022. Any day on the same stocks made **−0.01R**.",
+   "kpis": [
+    {
+     "label": "9EMA reclaim, 4–10 closes under",
+     "value": "+0.25R",
+     "sub": "2,377 trades, 2022–26; +0.45R in 2018–21"
+    },
+    {
+     "label": "Win rate",
+     "value": "21%",
+     "sub": "the median trade is a full stop, −1.02R"
+    },
+    {
+     "label": "Without the 5 best stocks",
+     "value": "+0.01R",
+     "sub": "today's U&R entry: +0.20R falls to −0.11R"
+    },
+    {
+     "label": "Live exit rules vs the old ones",
+     "value": "+0.10 / +0.03R",
+     "sub": "8,282 U&R trades, 2022–26"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "9EMA reclaim by closes under it: 2022–26 vs 2018–21",
+    "labels": [
+     "1",
+     "2–3",
+     "4–10",
+     "11–20"
+    ],
+    "values": [
+     0.04,
+     0.11,
+     0.25,
+     -0.33
+    ],
+    "series2": [
+     0.59,
+     0.6,
+     0.45,
+     0.07
+    ],
+    "labels2": [
+     "2022–26",
+     "2018–21"
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**Late reclaims work about as well as a same-day undercut and rally.** What holds in both periods: 1–10 closes under the 9EMA works, 11 or more doesn't.",
+    "**Most of them already count as a U&R.** On 85% of reclaim days the low is still under yesterday's average. They go missing because the stock slipped off the Top 30 (80% of the 4–10 day ones), or because the 9EMA is still falling (99%).",
+    "**A falling 9EMA cuts both ways.** With the 21EMA rising, a U&R of the prior low made −0.12R with the 9EMA falling and +0.31R with it rising. A U&R of the 21EMA made +1.07R falling and +0.04R rising, ahead in 8 of 9 years, but a few stocks carry it: −0.26R without the best 5.",
+    "**Waiting for the base high to break** made −0.02R, less than buying the close back above.",
+    "**Exits:** two closes in a row under the 20-day is the live rule that cost the most (+0.17R without it). Selling 15% at +3R cost 0.02R and lifted winners from 14% to 27%.",
+    "**Chart signals as exits** (RS line under its 21EMA, MACD cross, bearish divergence, lost RMVP coil or gap zone) all made less than a close under the 50-day.",
+    "**No edge as entries:** gap zones, Fibonacci pullbacks, a touch without an undercut, RMVP breaks, sitting on an average, 20-day highs."
+   ],
+   "table": {
+    "caption": "Same U&R trades (9EMA and 21EMA rising, stop ≤ 1 ATR), only the exit differs. R a trade. Ledger rows 189–204.",
+    "cols": [
+     "Exit",
+     "2022–26",
+     "2018–21"
+    ],
+    "rows": [
+     [
+      "Close under the 50-day",
+      "+0.20",
+      "+0.37"
+     ],
+     [
+      "Old app rules",
+      "+0.03",
+      "+0.19"
+     ],
+     [
+      "Live app rules",
+      "+0.10",
+      "+0.24"
+     ],
+     [
+      "Live, no two-close rule",
+      "+0.17",
+      "+0.28"
+     ],
+     [
+      "Live, no stop to entry at +3R",
+      "+0.13",
+      "+0.27"
+     ],
+     [
+      "Live, plus 15% sold at +3R",
+      "+0.08",
+      "+0.20"
+     ],
+     [
+      "All sold at 7 ATR over the 50-day",
+      "+0.30",
+      "+0.32"
+     ]
+    ],
+    "tone_cols": [
+     1,
+     2
+    ],
+    "bold_rows": [
+     2
+    ]
+   },
+   "notes": [
+    "Stocks in the Top 30 RS at any of the last 25 closes for reclaims, on the list that day for U&Rs. Bought at the close, stop at the day's low, sold on a close under the 50-day. Today's member lists, so failed stocks are missing.",
+    "44 entries and 22 exits were tried, so the best single cells are flattered. 2022 and 2026 lost money on nearly every entry."
+   ]
   }
  ]
 }

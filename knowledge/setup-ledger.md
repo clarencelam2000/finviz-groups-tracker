@@ -220,6 +220,22 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 186 | Row 185 | prior-day-high break, stop = prior low | none | none | close < 50SMA | QQQ RSI > 70, no 8% drop in 120 sessions, 2003–16 only | 548 | −0.23 (other days +0.23) | n/r | n/r | n/r | n/r | n/a | [dv3] |
 | 187 | Top 30 RS by prior day, 2017–26, trades that print a 2+ RSI + PPO string 3+ ATR above the 50SMA | prior-day-high break, stop = prior low | none | none | **sell at the string's close** (held to close < 50SMA: +5.36) | any | 1,924 | +4.71 | 98 | 4.8 | −0.21 | 13.2% | +4.39 / +5.02 (held +5.06 / +5.66) | [dv3] |
 | 188 | Top 30 RS by prior day, 2017–26, 2–4 ATR above the 50SMA | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA | 2+ RSI + PPO string at the last new high, within 10 sessions | 470 | −0.27 (both higher +0.62) | 9 | 9.4 | −1.17 | 2.6% | −0.05 / −0.46 | [dv3] |
+| 189 | Top 30 RS by prior day (Focus gate), 2018–26 | any U&R (prior low, 9EMA, 21EMA, 50SMA) | 9 & 21 rising | ≤ 1 ATR | close < 50SMA | any | 14,474 | +0.27 | 12 | 10.7 | −1.21 | 3.4% | +0.37 / +0.20 | [ee] |
+| 190 | Top 30 RS by prior day (Focus gate), 2018–26 | same as above | 9 & 21 rising | ≤ 1 ATR | app's exit rules before 2026-12-23 | any | 14,474 | +0.10 | 19 | 4.3 | −0.89 | 2.0% | +0.19 / +0.03 | [ee] |
+| 191 | Top 30 RS by prior day (Focus gate), 2018–26 | same as above | 9 & 21 rising | ≤ 1 ATR | **app's live exit rules** | any | 14,474 | +0.16 | 14 | 7.3 | −1.04 | 3.1% | +0.24 / +0.10 | [ee] |
+| 192 | Top 30 RS by prior day (Focus gate), 2018–26 | same as above | 9 & 21 rising | ≤ 1 ATR | live rules without the two-closes-under-the-20-day exit | any | 14,474 | +0.21 | 10 | 11.1 | −1.03 | 2.9% | +0.28 / +0.17 | [ee] |
+| 193 | Top 30 RS by prior day (Focus gate), 2018–26 | same as above | 9 & 21 rising | ≤ 1 ATR | live rules plus the 15% trim at +3R | any | 14,474 | +0.13 | 27 | 3.6 | −1.19 | 2.7% | +0.20 / +0.08 | [ee] |
+| 194 | Top 30 RS by prior day (Focus gate), 2018–26 | same as above | 9 & 21 rising | ≤ 1 ATR | sell all at 7 ATR over the 50SMA, else close < 50SMA | any | 14,474 | +0.31 | 13 | 10.9 | −1.21 | 3.9% | +0.32 / +0.30 | [ee] |
+| 195 | On that Top 30 at any of the last 25 closes, 2018–26 | any close (control for the rows below) | none | none | close < 50SMA (once it has been above) | any | 130,164 | +0.17 | 14 | 10.0 | −1.47 | 3.2% | +0.41 / −0.01 | [ee] |
+| 196 | On that Top 30 at any of the last 25 closes, 2018–26 | **first close back above the 9EMA after 1–10 closes under** | none | none | close < 50SMA (once it has been above) | any | 12,544 | +0.31 | 20 | 5.9 | −1.09 | 3.0% | +0.55 / +0.13 | [ee] |
+| 197 | On that Top 30 at any of the last 25 closes, 2018–26 | same, 4–10 closes under | none | none | close < 50SMA (once it has been above) | any | 4,205 | +0.33 | 22 | 5.2 | −1.06 | 2.9% | +0.45 / +0.25 | [ee] |
+| 198 | On that Top 30 at any of the last 25 closes, 2018–26 | same, 11–20 closes under | none | none | close < 50SMA (once it has been above) | any | 1,281 | −0.17 | 24 | 3.1 | −1.21 | 1.6% | +0.07 / −0.33 | [ee] |
+| 199 | On that Top 30 at any of the last 25 closes, 2018–26 | first close back above the 21EMA after 1–20 closes under | none | none | close < 50SMA (once it has been above) | any | 8,390 | +0.27 | 21 | 5.4 | −1.05 | 2.8% | +0.40 / +0.17 | [ee] |
+| 200 | On that Top 30 at any of the last 25 closes, 2018–26 | first close back above the 50SMA after 1–20 closes under | none | none | close < 50SMA (once it has been above) | any | 3,910 | +0.15 | 18 | 5.0 | −0.94 | 2.6% | +0.33 / +0.00 | [ee] |
+| 201 | On that Top 30 at any of the last 25 closes, 2018–26 | buy stop over the high of 1–20 days under the 9EMA, stop = base low | none | none | close < 50SMA (once it has been above) | any | 9,143 | +0.12 | 24 | 3.4 | −0.91 | 1.9% | +0.31 / −0.02 | [ee] |
+| 202 | On that Top 30 at any of the last 25 closes, 2018–26 | buy stop over the high of 1–20 days under the 21EMA, stop = base low | none | none | close < 50SMA (once it has been above) | any | 6,289 | +0.08 | 24 | 3.0 | −0.84 | 1.5% | +0.22 / −0.02 | [ee] |
+| 203 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **9 falling** | ≤ 1 ATR | close < 50SMA | any | 1,241 | +0.81 | 14 | 12.8 | −1.15 | 3.8% | +0.46 / +1.07 | [ee] |
+| 204 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R prior low | 21 rising, **9 falling** | ≤ 1 ATR | close < 50SMA | any | 1,277 | −0.14 | 13 | 6.8 | −1.14 | 2.5% | −0.15 / −0.12 | [ee] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -334,6 +350,8 @@ python3 knowledge/picks-sources/r5_mgmt.py   # round 5: exit re-simulation -> r5
 ```
 Rows 170–180: `python3 scripts/analyze_divergence.py build --bars-cache <CACHE> --out /tmp/div` then `report` (178–180: `exits`)
 (see `knowledge/divergence-study-2026-12.md` § Rerun; check figure row 170: n 961, −0.07R).
+Rows 189–204 ([ee], halves = 2018–21 / 2022–26): `python3 scripts/analyze_entries_exits.py fetch / build / report`
+(see `knowledge/entries-exits-study-2026-12.md` § Rerun; check figure: Top 30 U&R prior low, close < 50SMA, 2022–26 = +0.21R).
 Rows 88–95: `python3 scripts/analyze_gap_zones.py build --cache <CACHE> --out <DIR>` then `report`
 (`--model close`; check figure row 88: n 751, +1.13R).
 Paths at the top of each script point at a scratch folder; change `OUT`/`CACHE`. The scripts are
