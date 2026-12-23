@@ -52,6 +52,13 @@ def table(title: str, T: pd.DataFrame, rows: list[tuple], first: str) -> list[st
     return ["", f"### {title}", "", HEAD.format(first)] + [row(n, T, m, ex, MAIN_FROM) for n, m, ex in rows]
 
 
+def one_per_day(T: pd.DataFrame) -> pd.Series:
+    """PURE. True on one undercut-and-rally row per stock-day: a day that undercuts several levels has the same
+    entry and stop on each row, so pooled U&R rows would count it up to four times."""
+    u = T.setup.isin(UAR)
+    return u & ~T[u].duplicated(["sym", "j"]).reindex(T.index, fill_value=False)
+
+
 def next_open(T: pd.DataFrame, slip=0.02) -> pd.Series:
     """PURE. The 50-day-exit trade filled at the next session's open, same stop (NaN when it opens at or under it).
     A trade the entry-day bar already stopped keeps its result."""
@@ -84,11 +91,11 @@ def report(T: pd.DataFrame, md: Path | None = None) -> str:
     out.append(f"Check figure: uar_pdl, list now, s50, 2022+ = {chk.r_s50.mean():+.2f}R on {len(chk):,}; "
                f"before = {T[(T.setup == 'uar_pdl') & T.now & (T.year < 2022)].r_s50.mean():+.2f}R.")
     S = {k: (T.setup == k).to_numpy() for k in setups}
-    any_uar = T.setup.isin(UAR).to_numpy()
+    any_uar = one_per_day(T).to_numpy()
     rec = [k for k in setups if k.startswith(("rec_", "brk_"))]
     base = any_uar & T.now & T.rise & cap
     good = T.m_both & (T.checks >= 5)
-    out += table("Exits on today's entry (U&R, list now, 9 & 21 rising, stop <= 1 ATR)", T, [(x, base, x) for x in EXITS], "Exit")
+    out += table("Exits on today's entry (U&R once per stock-day, list now, 9 & 21 rising, stop <= 1 ATR)", T, [(x, base, x) for x in EXITS], "Exit")
     out += table("Exits, same trades with 5-6 checks and the market up", T, [(x, base & good, x) for x in EXITS], "Exit")
     slow = T.setup.isin(rec) & T.recent
     out += table("Exits on delayed reclaims and base breaks (list recent, any stop)", T, [(x, slow, x) for x in EXITS], "Exit")
@@ -134,7 +141,8 @@ def report(T: pd.DataFrame, md: Path | None = None) -> str:
     k = under["e9"] & T.days.between(4, 10)
     top = T[k & (T.year >= MAIN_FROM)].groupby("sym").r_s50a.sum().nlargest(5).index
     out += table("The 9EMA reclaim after 4-10 closes under, cut by cut", T, [(n, k & m, x) for n, m, x in (
-        ("all", T.recent, "s50a"), ("filled at the next open", T.recent, "open"), ("still on the list", T.now, "s50a"),
+        ("all", T.recent, "s50a"), ("opens above its stop next day, filled at the close", T.r_open.notna(), "s50a"), ("same trades, filled at the next open", T.r_open.notna(), "open"),
+        ("opens at or under its stop next day", T.r_open.isna(), "s50a"), ("still on the list", T.now, "s50a"),
         ("dropped off the list", ~T.now, "s50a"), ("9EMA rising", T.e9_up, "s50a"), ("9EMA not rising", ~T.e9_up, "s50a"),
         ("21EMA rising", T.e21_up, "s50a"), ("21EMA not rising", ~T.e21_up, "s50a"), ("market up", T.m_both, "s50a"),
         ("market not up", ~T.m_both, "s50a"), ("5-6 checks", T.checks >= 5, "s50a"), ("<= 4 checks", T.checks <= 4, "s50a"),
@@ -173,9 +181,11 @@ def report(T: pd.DataFrame, md: Path | None = None) -> str:
             best = d.groupby("sym").r_s50a.sum().nlargest(5).index
             cells += [f"{d.r_s50a.mean():+.2f}", f"{d[~d.sym.isin(best)].r_s50a.mean():+.2f}"]
         out.append(f"| {n} | " + " | ".join(cells) + " |")
-    U9 = S["uar_pdl"] & T.now & T.rise & cap
-    out += table("Next-open fill (50-day exit)", T, [(f"{n}, {fill}", m, x) for n, m in (("today's U&R rules, prior low", U9), ("any close", S["any"] & T.now))
-                 for fill, x in (("at the close", "s50a"), ("next open", "open"))], "Entry")
+    U9, can = S["uar_pdl"] & T.now & T.rise & cap, T.r_open.notna()
+    out += table("Next-open fill on matched trades (50-day exit; a next open at or under the stop can't be filled)", T, [
+        (f"{n}, {fill}", m & f, x) for n, m in (("today's U&R rules, prior low", U9), ("9EMA reclaim 1-10", under["e9"] & (T.days <= 10)),
+                                                ("9EMA reclaim 4-10", k), ("any close, list now", S["any"] & T.now))
+        for fill, f, x in (("at the close", can, "s50a"), ("next open", can, "open"), ("can't be filled, at the close", ~can, "s50a"))], "Entry")
     out += ["", "### Exits against a plain 50-day close, same trades (R/trade difference; 5-95% from resampled months)", "",
             "| Exit | U&R: main | 5-95% | U&R: before | 9EMA reclaim 4-10: main | 5-95% | before |", "|---|---|---|---|---|---|---|"]
     for x in EXITS:
@@ -239,7 +249,7 @@ def sizes(dirs: dict[int, Path], md: Path | None = None) -> str:
     for d in dirs.values():
         T = pd.read_pickle(Path(d) / "trades.pkl")
         cap, r = T.stop_atr <= 1, T.recent
-        u = T.setup.isin(UAR) & T.now & T.e9_up & T.e21_up & cap
+        u = one_per_day(T) & T.now & T.e9_up & T.e21_up & cap
         e9, e21, bent = (T.setup == "rec_e9_lod") & r, (T.setup == "rec_e21_lod") & r, T.now & cap & T.e21_up
         for name, m, ex in (
                 ("any close, recent list", (T.setup == "any") & r, "s50a"), ("9EMA reclaim, 1-10 closes under", e9 & (T.days <= 10), "s50a"),

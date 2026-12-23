@@ -15,15 +15,34 @@ import drendel_gaps as dg  # noqa: E402
 FIXTURE = json.loads((ROOT / "tests/fixtures/engine_parity.json").read_text())
 
 
-@pytest.mark.parametrize("case", [c for c in FIXTURE["cases"] if not c.get("config")], ids=lambda c: c["id"])
-def test_engine_matches_the_app(case):
+# Shared-fixture configs this port can express, and its settings for each. Not covered: widening to the 50-day with the
+# 20-day trail off (the port ties the two together).
+OLD = {"BREAKEVEN_R": 1, "PRE_WIDEN_TRAIL": "20ma", "WIDEN_TRAIL_BASIS": True}
+SWITCH = {"BREAKEVEN_R": 999, "EXIT_SWITCH_R": 5, "PRE_WIDEN_TRAIL": "none", "SEVERE_BREAKDOWN_ATR": 999,
+          "TRIM_START_ATR": 999, "TWO_CLOSE_EXIT": 999, "WIDEN_TRAIL_BASIS": False}
+PORTS = [(None, "eng"), (OLD, "eng_v1"), (SWITCH, "eng_sw"), ({"TWO_CLOSE_EXIT": 999}, "eng_no2c")]
+
+
+@pytest.mark.parametrize("case,port", [(c, name) for c in FIXTURE["cases"] for cfg, name in PORTS if (c.get("config") or None) == cfg],
+                         ids=lambda x: x if isinstance(x, str) else x["id"])
+def test_engine_matches_the_app(case, port):
     # The fixture's first bar is the entry day, which neither engine manages.
     bars = [[np.nan if x is None else float(x) for x in b] for b in case["bars"]]
     o, h, l, c, s20, s50, atr = (list(x) for x in zip(*bars))
-    value, k, why = ee.engine(0, case["fill"], case["stop"], o, h, l, c, s20, s50, atr, ee.ENGINES["eng"], max_hold=10**6)
+    value, k, why = ee.engine(0, case["fill"], case["stop"], o, h, l, c, s20, s50, atr, ee.ENGINES[port], max_hold=10**6)
     want = case["expected"]
     assert k == want["exit_index"]
     assert (value - case["fill"]) / (case["fill"] - case["stop"]) == pytest.approx(want["r"], abs=1e-6)
+
+
+def test_every_named_port_has_fixture_cases():
+    assert all(any((c.get("config") or None) == cfg for c in FIXTURE["cases"]) for cfg, _ in PORTS)
+
+
+def test_a_day_that_undercuts_two_levels_counts_once():
+    import entries_exits_report as rep
+    T = pd.DataFrame({"setup": ["any", "uar_e9", "uar_pdl", "uar_pdl"], "sym": ["A", "A", "A", "B"], "j": [5, 5, 5, 5]})
+    assert rep.one_per_day(T).tolist() == [False, True, False, True]
 
 
 def _events(c, h=None, l=None, setup=None, ma=None, days=None):
@@ -132,7 +151,7 @@ def test_sizes_reads_one_build_per_list_size(tmp_path):
     import entries_exits_report as rep
     row = dict(sym="A", recent=True, now=True, e9_up=True, e21_up=True, stop_atr=0.5, days=4,
                r_s50a=2.0, r_eng=1.0, r_eng_v1=0.5, r_eng_no2c=1.5)
-    df = pd.DataFrame([{**row, "setup": s, "year": y, "date": f"{y}-03-02"}
+    df = pd.DataFrame([{**row, "setup": s, "year": y, "date": f"{y}-03-02", "j": y}
                        for s in ("any", "rec_e9_lod", "uar_pdl") for y in (2020, 2024)])
     (tmp_path / "top10").mkdir()
     df.to_pickle(tmp_path / "top10" / "trades.pkl")

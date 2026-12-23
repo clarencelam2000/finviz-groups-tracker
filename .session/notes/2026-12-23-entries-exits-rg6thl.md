@@ -9,7 +9,7 @@
 - `TestStreamlitLookbackSelector` removed (owner: "let's just remove the Streamlit test? Seems a recurring dev issue"), with its
   streamlit install step in `tests.yml`. The Streamlit dashboard now has no browser test.
 
-**Findings:** delayed 9EMA reclaims (1–10 closes under) work about as well as same-day U&Rs; 85% already count as one; 11+ don't work.
+**Findings:** delayed 9EMA reclaims (1–10 closes under) work about as well as same-day U&Rs; 85% fit that rule too but most have left the Top 30; 11+ don't work.
 Live exits beat the old ones; the two-close rule costs the most. All of it rests on a few big winners.
 
 **Next:** TWO-CLOSE-RULE (owner decides), U&R-21-BENT, RECLAIM-WATCH, RECLAIM-INTRADAY, PRECLOSE-NO-RUN, REPLAY-OLDER.

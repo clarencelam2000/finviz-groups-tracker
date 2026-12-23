@@ -12,9 +12,9 @@ Main window 2022 to 2026-12-18; 2018–21 is the check ("before").
    1–10 closes under it: +0.13R a trade (before: +0.55R) against −0.01R (+0.41R) for buying any close of the same
    stocks. The 21EMA reclaim is close to it (+0.14R, before +0.43R). After 11+ closes under the 9EMA it stops
    working: −0.33R, no year of five above zero (before +0.07R).
-2. **The app already counts most of them.** On 85% of these reclaim days the low is still under yesterday's average,
-   so the day is a U&R by the same-day rule too. Two other things hide them: 80% of the 4–10 day reclaims are on
-   stocks that slipped off the Top 30 while they based, and the 9EMA is falling on 99% of them, so "9 & 21 rising" removes them.
+2. **The U&R rule already fits 85% of them; the app's list doesn't show them.** On most reclaim days the low is still under
+   yesterday's average, so the day is a U&R too. But 68% of the 1–10 day reclaims (80% of the 4–10 day ones) are on stocks that
+   slipped off the Top 30 while they based. After 4–10 closes under, the 9EMA is also falling 99% of the time, so "9 & 21 rising" drops the rest.
 3. **"9EMA rising" matters for one entry and not for another.** With the 21EMA rising and the stop within 1 ATR:
 
    | U&R of | 9EMA rising | 9EMA falling |
@@ -28,32 +28,35 @@ Main window 2022 to 2026-12-18; 2018–21 is the check ("before").
    measured: over 3 or 5 sessions it holds, over 10 it flips (+0.05R vs +0.44R).
 4. **Waiting for the base high to break did not help.** Buying over the high of the days under the average made
    −0.02R on both the 9EMA and 21EMA (before +0.31R / +0.22R), behind buying the close back above.
-5. **The new exit rules beat the old ones**, +0.10R vs +0.03R (before +0.24R vs +0.19R), better in 6 of 9 years and on the Top 20, 30 and 50 (about even on the Top 10).
-   Selling only on a close under the 50-day still made more: +0.20R (before +0.37R).
-6. **Everything here lives on a few very big winners.** Without its 5 best stocks today's U&R entry goes from +0.20R to
-   −0.11R and the 4–10 day reclaim from +0.25R to +0.01R. 2022 and 2026 lost money on nearly every entry; 2020 and 2023–25 made it.
+5. **The new exit rules beat the old ones**, +0.11R vs +0.05R (before +0.24R vs +0.18R), better in 6 of 9 years and on the Top 20, 30 and 50 (about even on the Top 10).
+   Selling only on a close under the 50-day still made more: +0.25R (before +0.38R).
+6. **Everything here lives on a few very big winners.** Without its 5 best stocks today's U&R entry goes from +0.25R to
+   −0.08R and the 1–10 day reclaim from +0.13R to −0.09R (before: +0.38R to −0.10R, +0.55R to +0.32R). 2021, 2022 and 2026 lost
+   money on nearly every entry; 2020 and 2023–25 made it.
 
-## Exits (same 14,474 U&R trades, 9 & 21 rising, stop ≤ 1 ATR)
+## Exits (same 10,943 U&R trades, 9 & 21 rising, stop ≤ 1 ATR)
+
+A day that undercuts several levels counts once.
 
 | Exit | 2022–26 | 2018–21 |
 |---|---|---|
-| Close under the 50-day | +0.20 | +0.37 |
-| Old app rules (before 2026-12-23) | +0.03 | +0.19 |
-| **Live app rules** | **+0.10** | **+0.24** |
-| Live, without "two closes in a row under the 20-day" | +0.17 | +0.28 |
-| Live, without moving the stop to entry at +3R | +0.13 | +0.27 |
-| Live, plus selling 15% at +3R | +0.08 | +0.20 |
-| Live, without the 7+ ATR trims | +0.09 | +0.24 |
-| 20-day close until +5R, then the 50-day | +0.16 | +0.32 |
-| Sell everything at 7 ATR over the 50-day (the yellow dot) | +0.30 | +0.32 |
-| Never sell but on the stop or after 120 sessions | +0.29 | +0.39 |
+| Close under the 50-day | +0.25 | +0.38 |
+| Old app rules (before 2026-12-23) | +0.05 | +0.18 |
+| **Live app rules** | **+0.11** | **+0.24** |
+| Live, without "two closes in a row under the 20-day" | +0.23 | +0.30 |
+| Live, without moving the stop to entry at +3R | +0.13 | +0.26 |
+| Live, plus selling 15% at +3R | +0.09 | +0.19 |
+| Live, without the 7+ ATR trims | +0.11 | +0.24 |
+| 20-day close until +5R, then the 50-day | +0.20 | +0.35 |
+| Sell everything at 7 ATR over the 50-day (the yellow dot) | +0.35 | +0.32 |
+| Never sell but on the stop or after 120 sessions | +0.32 | +0.37 |
 
-- **Two closes under the 20-day** is the costliest live rule: dropping it added +0.07R (before +0.03R) here, +0.08R (+1.37R)
-  with 5–6 checks and the market up, and +0.13R (+0.06R) on 4–10 day reclaims (7 of 9 years). On the U&R it was better in
-  only 4 of 9 years: it pays in the years with big runners. On list size, leaving it out was better on all four lists since 2022 (Top 50: +0.16R vs +0.03R) and on three of four before. The Top RS exit rules in Positions already leave the rule out.
-- **The +3R trim** costs 0.02–0.05R a trade and lifts the share of winners from 14% to 27%. That is a comfort trade.
-- **7 ATR over the 50-day**: selling it all was +0.10R better than the 50-day close since 2022 (5–95%: +0.03 to +0.16)
-  and 0.04R worse before. Not settled. On 4–10 day reclaims it did nothing (−0.01R) or hurt (−0.19R before).
+- **Two closes under the 20-day** is the costliest live rule: dropping it added +0.11R (before +0.06R) here, +0.07R (+1.60R)
+  with 5–6 checks and the market up, and +0.13R (+0.06R) on 4–10 day reclaims (7 of 9 years). On the U&R the range is −0.09R to +0.35R and it was better in
+  5 of 9 years: leaving it out pays in the years with big runners. On list size, leaving it out was better on all four lists since 2022 (Top 50: +0.20R vs +0.04R) and before. The Top RS exit rules in Positions already leave the rule out.
+- **The +3R trim** costs 0.03–0.05R a trade (0.10–0.18R with 5–6 checks and the market up) and lifts the share of winners from 13% to 27%. That is a comfort trade.
+- **7 ATR over the 50-day**: selling it all was +0.09R better than the 50-day close since 2022 (5–95%: +0.01 to +0.17)
+  and 0.07R worse before. Not settled. On 4–10 day reclaims it did nothing (−0.01R) or hurt (−0.19R before).
 - **Chart signals as exits all made less than the 50-day close, in both windows on the U&R**: RS line under its 21EMA for
   3 days, MACD cross down, bearish RSI divergence, close under an RMVP coil low, gap zone lost, close under the 9EMA, 21EMA or 20-day.
 
@@ -61,7 +64,7 @@ Main window 2022 to 2026-12-18; 2018–21 is the check ("before").
 
 "Edge" is the move per trade in ATR minus buying any close of the same list, main window, 5–95% from resampled months.
 
-| Entry | Trades | Main | Before | Edge in ATR |
+| Entry | Trades, all years | Main | Before | Edge in ATR |
 |---|---|---|---|---|
 | Any close, recent list (control) | 130,164 | −0.01 | +0.41 | |
 | 9EMA reclaim, 4–10 closes under | 4,205 | +0.25 | +0.45 | +0.25 (+0.09 to +0.44); before +0.07 |
@@ -76,19 +79,22 @@ Main window 2022 to 2026-12-18; 2018–21 is the check ("before").
 No edge over the control: gap zone undercut or test, Fibonacci pullbacks, all averages bunched together, sitting on an
 average for 5 days, a touch without an undercut (the faint triangle), RMVP breaks, 20-day highs, MACD cross up, weekly
 10-week reclaim, RS line back over its 21EMA. **Worse than the control since 2022:** RS line at a new high before price
-(−0.32R, before +0.27R) and holding up while SPY makes a lower low (−0.13R, before +0.54R): they flipped, so neither is a rule.
+(−0.32R, before +0.27R) and holding up while SPY makes a lower low (−0.13R, before +0.54R): the second flipped, and the first trailed the control in both windows.
 200-day reclaims look good (+0.19 to +0.29R) on 333 trades; bullish divergences only came 215 times.
 
 **Days under the 9EMA:** 1: +0.04R · 2–3: +0.11R · 4–10: +0.25R · 11–20: −0.33R. Before: +0.59, +0.60, +0.45, +0.07R. So
 4–10 is the best stretch only since 2022. What holds in both windows is that 1–10 works and 11+ doesn't.
 **Stops:** on reclaims a stop at the day's low beat one at the base low (4–10 days: +0.25R vs +0.16R). Reclaims with a stop
-wider than 1 ATR did fine: +0.42R on 655 (before +0.30R on 449) vs +0.18R (+0.50R) within 1 ATR. Stops under
-0.1 ATR lost 2.92R a trade on 172 reclaims; at stops ≥ 0.1 ATR the 4–10 day row is +0.28R (before +0.35R).
+wider than 1 ATR did fine: +0.42R on 655 (before +0.30R on 449) vs +0.18R (+0.50R) within 1 ATR. Across all reclaims, stops under
+0.1 ATR lost 2.92R a trade on 172 since 2022 (before +0.10R on 108); at stops ≥ 0.1 ATR the 4–10 day row is +0.28R (before +0.35R).
 **List size** (`knowledge/entries_exits/sizes.md`): the 1–10 day 9EMA reclaim made +0.13 to +0.15R on the Top 10, 20, 30 and 50 since 2022
 (any close: −0.01 to +0.05R), and +0.40 to +0.78R before (any close: +0.32 to +0.53R). 11–20 days did worse than 1–10 on every list.
-**5–6 checks vs 4 or fewer:** the checklist helps the same-day U&R (+0.28R vs +0.21R; before +1.90R vs +0.05R). On 4–10 day reclaims
+**5–6 checks vs 4 or fewer:** the checklist helps the same-day U&R (+0.36R vs +0.24R; before +2.19R vs +0.02R). On 4–10 day reclaims
 only 160 trades reach 5: −0.03R vs +0.26R (before +1.01R vs +0.43R). The checklist was built on U&Rs near the highs.
-**Next-open fill:** 4–10 day reclaim +0.24R (before +0.20R, down from +0.45R).
+**Buying the next open instead of the close costs about half**, on the same trades: 1–10 day reclaim +0.25R → +0.12R (before +0.64R
+→ +0.41R), 4–10 day +0.38R → +0.24R (+0.52R → +0.20R), prior-low U&R +0.52R → +0.27R (+0.36R → +0.14R). About 5% of reclaims and 8% of
+U&Rs open at or under their stop next day; bought at the close they lost about 2R each, and next-open buyers miss them.
+**11–20 days under the 21EMA** did fine (+0.49R, before +0.15R): "11+ doesn't work" is about the 9EMA only.
 **Big winners:** SMCI 2024-01-05, 8 closes under, stop 0.30 ATR: +125R, a 38 ATR move. AXTI 2025-11-26: +93R, 91 ATR.
 The typical trade is a full stop: 21% win, median −1.02R.
 
@@ -113,15 +119,15 @@ Working agreement rule 15. Nothing here changes a trading screen in this PR.
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Buying the first close back above the 9EMA after 1–10 closes under it | +0.13R vs −0.01R any close (7,074); before +0.55R vs +0.41R | Passed: both windows, noise (in ATR), top 3, four list sizes, 9EMA and 21EMA. Failed: days-under curve isn't steady, R edge band touches zero | Lab only: 85% already count as a U&R. Names that slipped off the list: SPRINT RECLAIM-WATCH | 2026-12-23, chat |
+| Buying the first close back above the 9EMA after 1–10 closes under it | +0.13R vs −0.01R any close (7,074); before +0.55R vs +0.41R | Passed: both windows, noise (in ATR), top 3, four list sizes, 9EMA and 21EMA. Failed: days-under curve isn't steady, R edge band touches zero, −0.09R since 2022 without the 5 best stocks | Lab only: 85% fit the U&R rule. Names that slipped off the list: SPRINT RECLAIM-WATCH | 2026-12-23, chat |
 | 11 or more closes under the 9EMA | −0.33R vs +0.13R for 1–10 (755); before +0.07R vs +0.55R | Passed: both windows, four list sizes. Noise not run on its own: SPRINT RECLAIM-WATCH | Lab only | 2026-12-23, chat |
 | U&R of the 21EMA while the 9EMA is falling | +1.07R vs +0.04R rising (710); before +0.46R vs +0.14R | Passed: both windows, noise since 2022 and all years, top 3, 8 of 9 years, four list sizes. Failed: slope over 10 sessions flips it, noise in 2018–21 alone, uneven slope curve | Lab only until SPRINT U&R-21-BENT settles the slope reading | 2026-12-23, chat |
 | U&R of the prior low while the 9EMA is falling | −0.12R vs +0.31R rising (741); before −0.15R vs +0.18R | Passed: both windows, noise since 2022 and all years, 8 of 9 years, four list sizes, slope over 10 sessions. Failed: uneven slope curve, thin at 3 sessions (+0.08R vs +0.28R) | Lab; the Picks chip already says "9EMA ↓" on these rows as a fact | 2026-12-23, chat |
-| Live exit rules vs the old ones | +0.10R vs +0.03R (8,282); before +0.24R vs +0.19R | Passed: both windows, 6 of 9 years, 3 of 4 list sizes. Noise: band −0.01 to +0.14, touches zero | Already live | 2026-12-23, chat |
-| Leaving out "two closes under the 20-day" | +0.17R vs +0.10R; before +0.28R vs +0.24R | Passed: both windows, four lists since 2022, reclaims and 5–6 check trades. Failed: noise on U&Rs (−0.10 to +0.28), 4 of 9 years | Owner's decision, SPRINT TWO-CLOSE-RULE | 2026-12-23, chat |
-| Selling 15% at +3R | +0.08R vs +0.10R; winners 27% vs 14% | Both windows cost a little | Stays a suggestion, as agreed | 2026-12-23, chat |
-| Selling everything at 7 ATR over the 50-day | +0.30R vs +0.20R; before +0.32R vs +0.37R | Failed: windows disagree | Lab only | 2026-12-23, chat |
-| Chart signals as exits (RS line, MACD, divergence, RMVP, gap) | all under the 50-day close (+0.20R / +0.37R) | Same in both windows | Lab only | 2026-12-23, chat |
+| Live exit rules vs the old ones | +0.11R vs +0.05R (6,267); before +0.24R vs +0.18R | Passed: both windows, 6 of 9 years, 3 of 4 list sizes. Noise: band −0.00 to +0.14, touches zero | Already live | 2026-12-23, chat |
+| Leaving out "two closes under the 20-day" | +0.23R vs +0.11R; before +0.30R vs +0.24R | Passed: both windows, four list sizes, reclaims and 5–6 check trades. Failed: noise on U&Rs (−0.09 to +0.35), 5 of 9 years | Owner's decision, SPRINT TWO-CLOSE-RULE | 2026-12-23, chat |
+| Selling 15% at +3R | +0.09R vs +0.11R; winners 27% vs 13% | Both windows cost a little | Stays a suggestion, as agreed | 2026-12-23, chat |
+| Selling everything at 7 ATR over the 50-day | +0.35R vs +0.25R; before +0.32R vs +0.38R | Failed: windows disagree | Lab only | 2026-12-23, chat |
+| Chart signals as exits (RS line, MACD, divergence, RMVP, gap) | all under the 50-day close (+0.25R / +0.38R) | Same in both windows | Lab only | 2026-12-23, chat |
 | Gap zones, Fibonacci, touches, RMVP breaks, 20-day highs as entries | about the same as any close | Failed: noise | Lab only | 2026-12-23, chat |
 
 ## Rerun
@@ -133,5 +139,7 @@ python3 scripts/analyze_entries_exits.py report --out /tmp/ee --md knowledge/ent
 for n in 10 20 30 50; do python3 scripts/analyze_entries_exits.py build --cache /tmp/bars10y --out /tmp/ee/top$n --top $n; done
 python3 scripts/analyze_entries_exits.py sizes --out /tmp/ee --md knowledge/entries_exits/sizes.md   # list sizes
 ```
-Check figure: U&R prior low, list `now`, 50-day exit, 2022–26 = +0.21R on 5,577 trades (ledger row 156: +0.22R).
-The engine exit matches the app's on every shared case (`tests/test_analyze_entries_exits.py`). Main loop only, no subagent.
+Check figure: U&R prior low, list `now`, 50-day exit, 2022–26 = +0.21R on 5,577 trades (ledger row 156: +0.22R). 2018–21 is +0.10R;
+row 156's first half also has 2017 and shows +0.23R. That gap was not traced.
+The engine exit matches the app's on every shared case it can express (live, old and Top RS switch rules) (`tests/test_analyze_entries_exits.py`). The study ran in the main loop; a Sonnet reviewer
+recomputed the tables and found the double counting and unmatched next-open rows fixed here.
