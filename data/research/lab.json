@@ -2337,16 +2337,16 @@
    "added": "2026-12-23",
    "batch": "Divergence",
    "title": "RSI, MACD and PPO divergences: do they matter?",
-   "callout": "**A divergence was not a reason to sell a strong stock.** Selling when a stretched stock made two falling-momentum highs in a row looked right **68%** of the time, but holding made more: **+5.36R** vs **+4.71R**. The misses were the big winners.",
+   "callout": "Selling a stretched stock at two falling-momentum highs in a row was the better choice **68%** of the time, yet made less overall: **+4.71R** sold vs **+5.36R** held. A few very big winners made the difference.",
    "kpis": [
     {
-     "label": "Held to a close under the 50-day",
+     "label": "Held to a close under the 50-day, the stop or 120 sessions",
      "sub": "1,924 Top 30 RS breakouts that printed a string 3+ ATR up, 2017–26",
      "value": "+5.36R"
     },
     {
      "label": "Sold at the string",
-     "sub": "same trades; lower in both halves",
+     "sub": "same trades; selling was better in 3 of 10 years",
      "value": "+4.71R"
     },
     {
@@ -2356,7 +2356,7 @@
     },
     {
      "label": "Back at the 50-day in 20 sessions",
-     "sub": "after a string 3+ ATR up; 34% after a normal new high",
+     "sub": "after 2 in a row, 3+ ATR up; normal new high 34%, any day that stretched 44%",
      "value": "52%"
     }
    ],
@@ -2379,10 +2379,11 @@
    },
    "paras": [
     "**What it is:** price makes a higher high while RSI and PPO make a lower one. A __string__ is two or more of those in a row.",
-    "**What it does tell you: time.** A stretched stock on a string got back to its 50-day sooner. That was mostly the average catching up: the 20-session return was no worse.",
-    "**Selling, trimming half, or switching to a 21EMA exit** on a string made less than holding, on breakouts and on undercut-and-rallies (+10.36R held, +9.01R sold, 702 trades). A new high with RSI and PPO both higher gives the same trade-off, so the divergence adds no sell information.",
-    "**Buying dips in a stretched stock on a string** was weaker: −0.27R on 470 undercut-and-rallies vs +0.62R when RSI and PPO were higher. It does not hold on every list size or on 2003–16, so it is not a rule.",
-    "**SPY and QQQ weekly, last 10 years:** an 8% drop within 13 weeks came 24% vs 19% of the time on SPY and 32% vs 27% on QQQ. Returns were no worse.",
+    "**Time to the 50-day:** a stretched stock on a string got back to its 50-day sooner than after a normal new high. Price came down about 3 ATR and the average rose about 2. The 20-session return was no worse.",
+    "**Where the gap comes from:** 83 of the 1,924 breakouts were still held after 120 sessions, averaging +31R. In the rest, selling was better by 0.27R. By year, selling was better in 2021, 2022 and 2026. Bought with QQQ under its 200-day, selling was better by 0.34R (334 trades).",
+    "**Same picture elsewhere:** undercut-and-rallies made +10.36R held and +9.01R sold (702 trades). Selling half or moving to a 21EMA exit also made less than holding. After a new high with RSI and PPO both higher, selling was better 68% of the time too.",
+    "**Buying dips 2–4 ATR above the 50-day on a string:** −0.27R on 470 undercut-and-rallies vs +0.62R when RSI and PPO were higher. Random shuffles match a gap that size 9% to 29% of the time depending on list size, and 2003–16 shows no gap.",
+    "**SPY and QQQ weekly, last 10 years:** an 8% drop within 13 weeks came 24% vs 19% of the time on SPY and 32% vs 27% on QQQ. Average returns 13 weeks later were no worse.",
     "**MACD before a Top 20 RS pullback buy:** a MACD-line divergence at a confirmed swing high in the 10 sessions before the buy made −0.07R vs +0.66R when MACD was higher. Four trades in one stock supply about 0.30R of that +0.66R.",
     "**Relative strength:** with an RSI or MACD-histogram divergence at a 60-day high, trades made +0.53R when the RS line was up over 20 sessions and −0.54R when it was down (302 trades)."
    ],
@@ -2421,7 +2422,7 @@
     ]
    },
    "notes": [
-    "Stocks: today's members, so failed companies are missing and levels run high. Compare the gaps, not the levels.",
+    "Stocks: today's members only. Stocks that topped and failed are missing, which lifts all levels and also favours holding over selling.",
     "RSI 14, PPO and MACD 12/26. The swing widths, look-backs and ATR bands are our choices.",
     "Corrected 2026-12-23: an earlier draft said MACD divergences made a new high less likely. That did not hold once like highs were compared.",
     "Studies: knowledge/divergence-followup-2026-12.md and knowledge/divergence-study-2026-12.md. Ledger rows 164–182."

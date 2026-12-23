@@ -212,7 +212,7 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 178 | Row 177 | prior-day-high break, stop = prior low | none | none | close < 50SMA | none | 10,620 | −0.13 (no divergence: −0.11) | 33 | 1.3 | −0.84 | 0.5% | −0.05 / −0.16 | [dv2] |
 | 179 | Top 30 RS by prior day, 25y bars (2003–26) | prior-day-high break, stop = prior low | none | none | close < 50SMA | SPY RSI + PPO divergence read the same day, last 10 sessions | 14,119 | −0.01 (other days +0.23) | 17 | 4.9 | −1.04 | 2.2% | −0.23 / −0.04 | [dv3] |
 | 180 | Row 179 | prior-day-high break, stop = prior low | none | none | close < 50SMA | QQQ RSI > 70, no 8% drop in 120 sessions, 2003–16 only | 548 | −0.23 (other days +0.23) | n/r | n/r | n/r | n/r | n/a | [dv3] |
-| 181 | Top 30 RS by prior day, 2017–26, trades that print a 2+ RSI + PPO string 3+ ATR above the 50SMA | prior-day-high break, stop = prior low | none | none | **sell at the string's close** (held to close < 50SMA: +5.36) | any | 1,924 | +4.71 | n/r | n/r | n/r | 13.2% | gap −0.67 / −0.64 | [dv3] |
+| 181 | Top 30 RS by prior day, 2017–26, trades that print a 2+ RSI + PPO string 3+ ATR above the 50SMA | prior-day-high break, stop = prior low | none | none | **sell at the string's close** (held to close < 50SMA: +5.36) | any | 1,924 | +4.71 | 98 | 4.8 | −0.21 | 13.2% | +4.39 / +5.02 (held +5.06 / +5.66) | [dv3] |
 | 182 | Top 30 RS by prior day, 2017–26, 2–4 ATR above the 50SMA | any U&R | 9 & 21 EMA rising | ≤ 1 ATR | close < 50SMA | 2+ RSI + PPO string at the last new high, within 10 sessions | 470 | −0.27 (both higher +0.62) | 9 | 9.4 | −1.17 | 2.6% | −0.05 / −0.46 | [dv3] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,

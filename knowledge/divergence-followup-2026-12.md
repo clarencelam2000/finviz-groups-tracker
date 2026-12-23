@@ -57,7 +57,7 @@ Everything here is read at the close of the new high (no wait) unless it says "5
    | 5 ATR | 27% | 38% (+11) | 44% (+17) | 53% (+25, n 181) |
 
    Both halves agree in every cell. Against an ORDINARY day at the same distance the plain divergence adds little (51 / 44 / 37 /
-   32%); part of the gap is that strong highs go back slowly. It is about time, not a fall: average 20-session return and
+   32%); part of the gap is that strong highs go back slowly. Price came down about 3 ATR and the average rose about 2 (reviewer, 700 symbols, 3+ ATR). It is about time, not a bigger fall: average 20-session return and
    the average low over 20 sessions are about the same (3 ATR: +0.7% v +0.4%, low -2.8 v -2.7 ATR), and the
    50-day comes before a further 2 ATR gain only 2 points more often. String events use looser swings (1 ATR dip, 3 bars after) than
    the control; the reviewer's like-for-like rerun on 25y bars gives the same picture (3 ATR: +10 / +16 / +18 for 1 / 2 / 3+ steps).
@@ -85,17 +85,23 @@ Everything here is read at the close of the new high (no wait) unless it says "5
 Owner asks: can the extended-stock / string finding be used; is data back to 1999 needed. Main read 2017–26, halves 2017–21 /
 2022–26, with 2003–16 as a repeat check. Same script, modes `usebuild`, `use`, `sell`, `dip`, `week10`; outputs `round3_*.txt`.
 
-12. **A string is not a reason to sell a winner.** Top 30 RS trades, sold at the close of the first 2+ string while 3+ ATR above
-    the 50-day, v held to the first close under the 50-day: prior-day-high breaks +4.71R v +5.36R (1,924), U&R +9.01R v +10.36R (702).
+12. **Selling at a string made less than holding, because of a few very big winners.** Top 30 RS trades, sold at the close of the first 2+ string while 3+ ATR above
+    the 50-day, v held to the first close under the 50-day, the stop or 120 sessions: prior-day-high breaks +4.71R v +5.36R (1,924), U&R +9.01R v +10.36R (702).
     Lower in both halves and in 2003–16 for both entries. Half off costs half of that; switching to a close under the 21EMA
     after the signal also lost (-0.44R / -0.94R over 10 years; U&R in 2017–21 alone gained, +0.27R). Levels are high because only trades that ran far enough to print
     a string count; read the gap.
     **Why it looks like it works:** selling was the better choice in 68% of the breaks and 69% of the U&Rs, saving 2.5R / 4.4R.
     In the other third it gave up 7.3R / 13.8R. A new high with both indicators HIGHER shows the same pattern (`round3_sell.txt`), so the
-    string adds no sell information. 3+ steps (365 / 153 trades) flips sign between halves: no claim.
+    string adds no sell information. **The gap sits in about 4% of trades:** 83 breakouts / 37 U&Rs reached the 120-session cap, held +31R / +52R; in the rest
+    selling was better by 0.27R / 0.49R (this split uses the outcome, so it explains the gap, it is not a rule). Reviewer's rerun without the cap: gaps -0.75R /
+    -1.37R. Selling was better in 3 of 10 / 4 of 10 years (breakouts 2021, 2022, 2026); 6% of month draws at or above zero; U&R 2017–21 only
+    -0.19R. List size, breakouts: Top 10 -1.40, Top 20 -0.99, Top 30 -0.65, Top 50 -0.66. Tape at entry: QQQ over its 200-day -0.86R / -1.76R, under it selling was BETTER
+    by +0.34R / +0.40R (334 / 132 trades; not checked further). The 1,924 trades are 663 stock-months in 306 stocks (`round3_sellcuts.txt`).
+    Missing failed stocks favour holding. 3+ steps (365 / 153 trades) flips sign between halves: no claim.
 13. **Buying a stretched stock on a string: weaker over 10 years, not solid.** U&R, 2-4 ATR above the 50-day, last new high in 10
     sessions: 2+ string -0.27R / 470 v both higher +0.62R / 3,339 (+0.47R without its top 3). Lower in both halves (-0.61, -1.14),
-    7 of 10 years, stops >= 0.1 ATR the same. Against it: 8.7% of label shuffles are as bad (labels swapped between stocks
+    7 of 10 years, stops >= 0.1 ATR the same. Against it: about 6 to 9% of label shuffles are as bad (their centre is -0.16R, so part of the gap is month mix); without 2020 the gap is -0.49R;
+    the 1-2 ATR band goes the other way (+0.91R / 161 v -0.05R) (labels swapped between stocks
     in the same month, 300 runs), Top 20 29% and Top 10 14%, one step shows nothing (-0.07R), 3+ is milder than 2, 2003–16 shows no gap
     (-0.06R), and prior-day-high breaks -0.23R with 30%. At 4+ ATR breaks go the other way (+0.77R v +0.12R; 2003–16 -0.36R v -0.01R).
 14. **Waiting for the pullback after a string: nothing extra.** U&R of the 21EMA or 50SMA within 20 sessions of a new high made 3+ ATR
@@ -137,6 +143,7 @@ Round 3 (~3 min to build, seconds to read):
 ```bash
 python3 scripts/analyze_divergence_streaks.py usebuild --bars /tmp/bars25y --out /tmp/use.pkl
 for m in use sell dip; do python3 scripts/analyze_divergence_streaks.py $m --trades /tmp/use.pkl; done
+python3 scripts/analyze_divergence_streaks.py sellcuts --trades /tmp/use.pkl --idx /tmp/idx
 python3 scripts/analyze_divergence_streaks.py week10 --idx /tmp/idx
 ```
 Check figure: `sell`, "pdh 2+ steps 3+ ATR": n 1924, hold +5.36, sell +4.71.
@@ -160,10 +167,13 @@ Check figures: stocks "bear wait 5" 12910/25196, ma10 49.5 v 32.5. Gate "Top 20 
 
 ## Gaps
 Exit mix, hold times and the full standard-metrics harness are not reported. Gate halves are 2018-21 / 2022-26 (the trade
-table starts in 2018). Weekly charts and intraday not in this script. Wait-0 index sales or trims not tested as trades. Round 3: no account-level drawdown; overlapping trades in one stock count separately.
+table starts in 2018). Weekly charts and intraday not in this script. Wait-0 index sales or trims not tested as trades. Round 3: no account-level drawdown, groups, themes or winners v losers; overlapping trades in one stock count separately.
 No year-by-year trade table, winners v losers,
 or price-only twin for the index gate. Owner's named charts were read by hand in the session, not scored here. SEs are
 clustered by month, so 40-session outcomes overlap and their SEs are probably too small. All numbers by the main session.
+
+Round 3 was run by the main session (Claude Opus 5.6). One fresh subagent, same model, reviewed it read-only (prompt: look-ahead, timing, controls, shuffles,
+every number, owner patterns): it rebuilt 12 trades from raw bars with its own code (all string states and sale R matched), and its wording and context points are applied above.
 
 ## App display
 - **SPY divergence: not on the billboard.** It is market-wide and points one way, but on 2003-17 alone random dates do as badly 25% of the

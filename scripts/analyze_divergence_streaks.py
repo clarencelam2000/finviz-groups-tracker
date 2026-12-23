@@ -9,7 +9,7 @@ higher highs with falling indicators, weekly charts, and long trades back to 200
 DIR10Y / DIR: as in analyze_divergence_followup.py. DIR25Y: the same symbols fetched with range=25y.
   python3 scripts/analyze_divergence_streaks.py bar    --idx DIR --bars DIR25Y --trades trades.pkl
   python3 scripts/analyze_divergence_streaks.py usebuild --bars DIR25Y --out use.pkl      # strings as trades (~3 min)
-  python3 scripts/analyze_divergence_streaks.py use|dip|sell --trades use.pkl ; week10 --idx DIR
+  python3 scripts/analyze_divergence_streaks.py use|dip|sell|sellcuts --trades use.pkl [--idx DIR] ; week10 --idx DIR
 Results and Rerun block: knowledge/divergence-followup-2026-12.md.
 
 String event, read at the close of day d: d's high is the highest of the last LEFT+1 bars and above the last
@@ -383,6 +383,22 @@ def sell(a):
                 print(f"{su} {nm:22s} {D}+ ATR n {len(Y):5d} | hold {Y.r.mean():+.2f} sell {n.mean():+.2f} | selling better {w.mean()*100:.0f}% of trades, by {q[w].mean():.2f}R; worse by {-q[~w].mean():.2f}R | 10R+ hold {(Y.r >= 10).mean()*100:.0f}% sell {(n >= 10).mean()*100:.0f}% | stop >= 0.1 ATR {q[Y.stop_atr >= .1].mean():+.2f}")
 
 
+def sellcuts(a):
+    """Hold v sell at the first 2+ string 3+ ATR up, last 10 years: list size, year, QQQ tape, 120-session cap, EV notes."""
+    T = pd.read_pickle(a.trades); T = T[T.date.dt.year >= 2017]; c = df.load(Path(a.idx) / "QQQ.json").close
+    up = {n: (c > c.rolling(n).mean()).shift() for n in (50, 200)}
+    for su in ("pdh", "uar"):
+        X = T[(T.setup == su) & T.now_s2_3.notna()]; g = lambda Y: f"n {len(Y):5d} hold {Y.r.mean():+.2f} sell {Y.now_s2_3.mean():+.2f} gap {(Y.now_s2_3 - Y.r).mean():+.2f}"
+        for n in (10, 20, 30, 50): print(su, f"Top {n}", g(X[X["rank"] <= n]))
+        X = X[X["rank"] <= 30]
+        for n, u in up.items():
+            m = u.reindex(X.date).to_numpy() == True  # noqa: E712
+            print(su, f"entered with QQQ over its {n}-day", g(X[m]), "| under", g(X[~m]))
+        k = X.hold >= 120; print(su, "at the 120-session cap", g(X[k]), "| rest", g(X[~k])); print(su, "stocks", X.sym.nunique(), "stock-months", X.groupby([X.sym, X.date.dt.to_period("M")]).ngroups)
+        for col, nm in (("r", "hold"), ("now_s2_3", "sell")): v = X[col]; w = v > 0; print(su, nm, f"win {w.mean()*100:.0f}% avg win {v[w].mean():+.1f} avg loss {v[~w].mean():+.2f} 10R+ {(v >= 10).mean()*100:.1f}%")
+        print(su, "gap by year", " ".join(f"{y}: {(Y.now_s2_3 - Y.r).mean():+.2f}/{len(Y)}" for y, Y in X.groupby(X.date.dt.year)))
+
+
 def week10(a):
     """SPY and QQQ weekly, last 10 years only (indicators warmed on earlier bars). Runs of adjacent new-high weeks count once in `legs`."""
     for s in ("SPY", "QQQ"):
@@ -435,6 +451,6 @@ def dip_part(w):
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=("dist", "index", "build", "trades", "bar", "usebuild", "use", "week10", "dip", "sell"))
+    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=("dist", "index", "build", "trades", "bar", "usebuild", "use", "week10", "dip", "sell", "sellcuts"))
     for o in ("bars", "idx", "trades", "out", "top"): ap.add_argument("--" + o)
     a = ap.parse_args(); (build if a.mode == "usebuild" else globals()[a.mode])(a)

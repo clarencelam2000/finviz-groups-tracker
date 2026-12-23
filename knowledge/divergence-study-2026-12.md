@@ -24,8 +24,8 @@ already take, (3) his hypothesis that good RS cancels a bearish divergence, test
    (79k bearish swing-high events in uptrends) the 20- and 40-session return vs SPY matched the same higher high with the indicator
    confirming it. The earlier text said MACD divergences made a new high ~5 points less likely. RSI had been matched on
    its level at the first peak, MACD had not. Matched alike (`scripts/analyze_divergence_level.py`): MACD line -4.6 becomes +0.2
-   points; without that match RSI shows -4.3 too. The histogram keeps -5.6 on level but 0.0 matched on how far price already
-   sits below the high. This says nothing about reads on the day of the high, weekly charts, strings of divergences or time to the 50-day:
+   points; without that match RSI shows -4.3 too. The histogram keeps -5.6 on level, 0.0 matched on how far price already
+   sits below the high and -2.2 on both. This says nothing about reads on the day of the high, weekly charts, strings of divergences or time to the 50-day:
    those do show effects (`divergence-followup-2026-12.md`). As a **sell signal** on open Top 20 RS trades, no
    divergence beat holding by more than 0.02R (§ X).
 2. **The one place they matter is in the names we trade, and at the next pullback.** On the Top 20 RS U&R trades
@@ -226,8 +226,8 @@ Bearish swing-high (piv5) events, liquid & close > SMA50, matched divergence −
 | RS line | +0.14 (0.28) | −1.3 pts (1.1) | +1.9 pts (1.0) | −0.09 ATR | −0.55 |
 
 > **Correction (2026-12-23): the bold MACD rows compare unlike highs.** Only RSI and stochastic were matched on the first
-> peak's level. Matched alike, MACD line: new high +0.2, 10% pullback −1.4. Histogram: −5.6 / +5.1 on level, but 0.0 / +1.0 matched on
-> distance below the high. Output `divergence/level_out.txt`.
+> peak's level. Matched alike, MACD line: new high +0.2, 10% pullback −1.4. Histogram: −5.6 / +5.1 on level, 0.0 / +1.0 matched on
+> distance below the high, −2.2 / −0.1 on both: weakened, not gone. No standard errors were run. The bullish MACD figures below use the same unlike match. Output `divergence/level_out.txt`.
 
 Unmatched, the groups look alike (61% vs 60% take out the high) because the divergence highs are smaller second
 pushes after stronger first legs (median second push +2.4% vs +7.3%, first-peak RSI 70 vs 58: methodology review).
@@ -295,7 +295,7 @@ extension and year. Everything is in `report_out.txt`.
 
 | Candidate | Floors | Checklist | Verdict |
 |---|---|---|---|
-| MACD-line divergence at a swing high within 10 sessions, on Top 20/30 RS pullback buys | Pass: both halves negative, month resampling clear of zero, worse without the top stocks | Mixed: steady with age (pass); every window below "confirmed" on Top 20/30 (pass) but level with "no fresh high" for piv3 (fail); most years (pass); more than one list (pass) but the rested leg flips sign with the window and breakouts show nothing (fail) | Lab. A marker that turns positive on the rested leg with one notch of the window is the Thaddeus Young case. |
+| MACD-line divergence at a swing high within 10 sessions, on Top 20/30 RS pullback buys | Partial: both halves negative, month resampling clear of zero, but four AXTI trades supply 0.30R of the control (see Gaps) | Mixed: steady with age (pass); every window below "confirmed" on Top 20/30 (pass) but level with "no fresh high" for piv3 (fail); most years (pass); more than one list (pass) but the rested leg flips sign with the window and breakouts show nothing (fail) | Lab. A marker that turns positive on the rested leg with one notch of the window is the Thaddeus Young case. |
 | RSI / histogram divergence at a 60-day high **with the RS line down over 20 sessions**, on Top 20/30 RS pullback buys | Pass: halves −0.53 / −0.55, 1/9 years positive, DiD range clear of zero, without the top 1 / 3 / 5 stocks −0.62 / −0.74 / −0.83R | Mixed: holds on two lists (pass); neighbouring RS readings keep the sign on average but RSI × EMA21 and × EMA10 have a negative first half and RSI × SMA50 rests on 22 trades (partial); the pieces don't point the same way alone (RS down alone and divergence alone are both fine: fail); breakouts don't hold (fail); no dose curve of the RS slope yet (not run) | Lab. Rare (about 30 trades a year on Top 20). Closest to more than a fact line; SPRINT **DIVERGENCE-RS-CARD** names the dose test that would decide it. |
 | Divergence on its own (any indicator, any list) | Fails the noise floor | — | Off the app. |
 
