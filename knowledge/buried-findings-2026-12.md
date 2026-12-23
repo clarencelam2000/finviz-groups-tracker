@@ -30,7 +30,7 @@ The gap state and the stop-width check come from that day's own bar: known at th
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Low near a gap zone without testing it | −0.01R vs +0.54R (1,413); read the evening before a U&R −0.13R vs +0.45R (1,419) | Passed: halves, noise, 0/9 years better, the rest is still +0.46R without its best 3, distances 0.15–0.5 ATR, Top 20 and 50, 21EMA exit. Failed: prior-day-high breaks (−0.07R vs +0.07R, inside noise), Top 10, stops ≥ 0.25 ATR, ranks 31–50 (§ Near a gap, second pass) | Results card behind the ▭ chip on Picks, Top RS rows only (GAP-NEAR-CARD, mock `planning/mocks/gap-near-card-2026-12-23.html`) | 2026-12-23, chat |
+| Low near a gap zone without testing it | −0.01R vs +0.54R (1,413); read the evening before a U&R −0.13R vs +0.45R (1,419) | Passed: halves, noise, 0/9 years better (evening before: 2/9); same-day version only: the rest is still +0.46R without its best 3, distances 0.15–0.5 ATR, Top 20 and 50, 21EMA exit. Failed: prior-day-high breaks (−0.07R vs +0.07R, inside noise), Top 10, stops ≥ 0.25 ATR, ranks 31–50, undercuts of the 21EMA / 50SMA (§ Near a gap, second pass) | Results card behind the ▭ chip on Picks, Top RS rows only (GAP-NEAR-CARD, mock `planning/mocks/gap-near-card-2026-12-23.html`) | 2026-12-23, chat |
 | 5+ of 6 Top RS checks | +1.44R vs −0.06R (3,108) | Passed: halves, noise, top trades, 7/9 years. Weak: cutoffs read off the same years | Result behind the "n/6" chip on Picks (CHECKS-RESULT) | 2026-12-23, chat |
 | Follow-through only, no uptrend | −0.27R vs +0.54R (972) | Passed: halves; rest still +0.46R without its best 3. Borderline: noise. 3/8 years better, lumpy (2024 +6.47R on 30) | Billboard candidate, needs its own dose curve (BILLBOARD-FTD-ONLY); the amber line has no result until then | 2026-12-23, chat |
 | Also top 20 by close ÷ 40-day average | +1.18R vs +0.27R (1,804) | Passed: halves, noise, top 3 trades, 6/9 years. Known: rests on a few stocks, and it is mostly the rested leg's big 40-day move | Lab; the rested leg card already carries the stronger form | not yet |
@@ -63,7 +63,8 @@ those studies tested the old ones.
 - **Distance is flat, not a cliff at 0.25:** every cut from 0.15 to 0.5 ATR is −0.11R to +0.02R and outside the band; 0.1 is
   inside it. By band the low 0.5–2 ATR above a gap did well (+0.54R, +0.81R), over 2 ATR +0.12R, so it is no dose curve.
 - **It is missing big winners, not more losers:** wins 11% vs 12%, average win +9.99R vs +12.67R, 10R+ 2.8% vs 3.7%, median the same.
-- **Where it does not hold:** prior-day-high breaks (−0.07R vs +0.07R), Top 10 (475, just inside), ranks 31–50 (+0.13R vs +0.20R),
+- **Where it does not hold:** undercuts of the 21EMA (+0.24R vs +0.12R) and 50SMA (+0.17R vs +0.15R, 93 trades); prior low, 9 and
+  10EMA carry it, and only the prior low is outside noise by itself; prior-day-high breaks (−0.07R vs +0.07R), Top 10 (475, just inside), ranks 31–50 (+0.13R vs +0.20R),
   stops ≥ 0.25 ATR (+0.20R vs +0.49R), and markets other than "both". The 21EMA exit agrees (−0.16R vs +0.22R).
 - Why it might be: price stopped short of the level, so it can still come down to it. A guess, not tested.
 

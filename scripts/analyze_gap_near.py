@@ -11,9 +11,9 @@ Rows: scripts/lab_trades.py's U&R trades (same list, base rule, fills, exits), p
 States: `k<w>` = gap_kind on the entry bar with the near distance set to w ATR; `kp` = gap_kind of bar p (the chip the
 evening before the entry), 0.25 ATR. `dist` = ATRs from the low down to the nearest open up-gap top under it.
 
-Rerun (repo root; bars: `python3 scripts/breadth_bars.py` cache of {SYM}.csv.gz; ~4 min on 4 cores):
+Rerun (repo root; bars: `python3 scripts/breadth_bars.py` cache of {SYM}.csv.gz; ~2 min on 4 cores):
   python3 scripts/analyze_gap_near.py --bars-cache <CACHE> > knowledge/gap-near-checks.md
-Check figure: first row, U&R Top 30 any market, near at 0.25 ATR (count and R printed there; the committed
+Check figure: first row, U&R Top 30 any market, near at 0.25 ATR: 1,514 trades, -0.08R vs +0.45R on bars to 2026-12-22 (the committed
 lab_trades.json, built on Yahoo bars of another day, gives 1,413 trades at -0.01R vs +0.54R).
 Limits: today's members only; the state was picked on these same years; daily bars can't order a pdh entry and its stop
 (the worse case is taken).

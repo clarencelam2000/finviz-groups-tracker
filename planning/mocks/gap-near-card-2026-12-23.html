@@ -31,15 +31,16 @@ ul{margin:4px 0;padding-left:18px;font-size:14px}li{margin:4px 0}.s{font-size:14
 <p class="s">Tuesday's low, 218.34, stopped 1.43 above the gap at 212.77–216.91. That is 0.10 ATR. It never traded into the gap.</p>
 <svg viewBox="0 0 340 128" role="img" aria-label="Daily bar with its low just above the gap zone"><rect x="0" y="86" width="340" height="30" fill="#0369a1" opacity=".45"/><text x="10" y="106">Unfilled gap</text><path d="M170 14V78M170 34h12M158 58h12" stroke="#e2e8f0" stroke-width="4" fill="none"/><path d="M196 78h12M196 86h12M202 78v8" stroke="#38bdf8" stroke-width="2" fill="none"/><text x="216" y="80">within 0.25 ATR</text><text x="188" y="38">close</text></svg>
 <h3>What happened after, R per trade</h3><div class="g" id="res"></div>
-<p class="s">About as many winners (11% vs 12%), but fewer big ones: 2.8% of trades made 10R or more, against 3.7%.</p>
+<p class="s">About as many winners (11% vs 12%), but fewer big ones: 2.8% of trades made 10R or more, against 3.7%. The middle trade lost about 1R either way.</p>
 <h3>By year, undercut &amp; rally the same day</h3><div class="key"><span><u style="background:#38bdf8"></u>low just above a gap</span><span><u style="background:#64748b"></u>rest of the list</span></div>
 <svg id="yr" viewBox="0 0 340 170" role="img" aria-label="R per trade by year: behind the rest of the list in all nine years"></svg>
-<p class="s">Behind the rest of the list in all 9 years. The next-session version was behind in 7 of 9. In 2020, 2023, 2024 and 2025 it still made money.</p>
+<p class="s">Behind the rest of the list in all 9 years. It still made money in 2020, 2023, 2024 and 2025. The next-session version was behind in 7 of 9.</p>
 <h3>Weak spots</h3><ul><li>Top 30 only. On names ranked 31 to 50 there was no real difference (+0.13R vs +0.20R).</li>
 <li>On the Top 10 alone (475 trades), and with stops of 0.25 ATR or wider, the difference could be luck (wider stops: +0.20R vs +0.49R).</li>
+<li>It comes from undercuts of the prior low and the 9 and 10 EMA. On undercuts of the 21 EMA (+0.24R vs +0.12R) and 50 SMA (+0.17R vs +0.15R) it wasn't worse.</li>
 <li>0.25 ATR is not a magic line. Anything from 0.15 to 0.5 ATR gave the same answer.</li>
 <li>It was found on these same years, using today's stocks.</li></ul>
-<h3>How it was tested</h3><p class="s">Top 30 RS list, 2018–26, 9 and 21 EMA rising, stop at the day's low and at most 1 ATR away, sold on a close under the 50-day. 1,514 same-day trades and 1,419 next-day trades. A backtest, not a forecast.</p>
+<h3>How it was tested</h3><p class="s">Top 30 RS list, 2018–26, 9 and 21 EMA rising, stop at the day's low (the prior day's low for a prior-day-high break), at most 1 ATR away, sold on a close under the 50-day. 9,816 undercut &amp; rally trades: 1,514 had the low just above a gap that day, 1,419 the day before. A backtest, not a forecast.</p>
 </div></section></div>
 </main><script>{
 const rows=[['OKTA','Software','225.95',1],['PANW','Software','492.88',1],['GMAB','Biotechnology','52.56',0,'▭ tested gap, closed above 51.60–52.32'],['MRNA','Biotechnology','249.31',1],['RBRK','Software','140.37',0]];
