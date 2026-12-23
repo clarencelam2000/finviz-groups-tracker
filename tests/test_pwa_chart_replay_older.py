@@ -118,3 +118,17 @@ def test_a_newer_choice_beats_the_one_waiting_and_a_short_benchmark_is_asked_onc
         page.evaluate("__pcReplayDate('2023-03-03')")
         assert page.locator("#pc-full .pc-svg").count() == 1 and _ev(page, "pcReplayWeeks()") is False
     _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_a_half_failed_load_is_asked_again_at_a_later_replay():
+    def check(page, _):
+        asked = []
+        _start(page, asked)
+        full = _ready(page)
+        page.evaluate("__pcReplay()")
+        _ev(page, "(() => { const e = _deepCache.AVGO, k = e.bars.d.length - 500; Object.keys(e.bars).forEach(x => { e.bars[x] = e.bars[x].slice(k); }); e.part = true; e.at = 0; _deepJoin.delete(_barsCache.AVGO.bars); pcDeepBars('AVGO', _barsCache.AVGO.bars); })()")
+        n = len(asked)
+        page.evaluate("__pcReplay()")
+        assert _ready(page) == full and len(asked) >= n + 2
+    _run(check, _lookup_any)
