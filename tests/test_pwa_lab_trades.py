@@ -19,7 +19,7 @@ const cut = (a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 |
 const pcSigned = (v, d = 1) => `${v < 0 ? '-' : '+'}${Math.abs(v).toFixed(d)}`;
 const _setupFmtD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const src = cut('    // ── LAB-LIVE (owner ask', '    // ── data ──') + cut('    function labStory(', '    // The point-in-time facts of a row,')
-  + cut('    const LAB_SLIP_ATR', '    // The point-in-time facts of a row,') + cut('    function labScoreAdd(', '    function labScoreHtml(') + cut('    function labPickRows(', '    function labTradeRow(');
+  + cut('    function labNet(', '    // Add this setup to the score') + cut('    const LAB_SLIP_ATR', '    // The point-in-time facts of a row,') + cut('    function labScoreAdd(', '    function labScoreHtml(') + cut('    function labPickRows(', '    function labTradeRow(');
 const read = f => JSON.parse(fs.readFileSync(f));
 const files = () => labJoin(read('data/research/lab_trades.json'), read('data/research/lab_live.json'));
 eval(src.replace(/^    (const|let) /gm, '    var ') + '\nconsole.log(JSON.stringify((' + process.argv[1] + ')(...JSON.parse(process.argv[2]))));');
@@ -93,6 +93,9 @@ def test_now_says_what_the_entry_day_still_has_to_do():
     assert _js(f, {**ROW, "dv": 40}, MKT, where, None) is None
     assert _js(f, ROW, {**MKT, "mkt": 4}, where, None) is None
     assert _js(f, {**ROW, "up": 0}, MKT, where, None) is None
+    # 6/6 only through the first-pullback point: the 21EMA has to be the line
+    near = {**ROW, "e21": 0.3, "pk": 3, "tch": 0}
+    assert _js(f, near, MKT, where, None) == {"wait": ["undercuts its 21EMA, not its 10EMA", "stop 1%+ away"]}
     gap = [["gap", "==", 1]]
     assert _js(f, ROW, MKT, gap, None)["wait"] == ["low inside the gap 95–97.5"]
     assert _js(f, {**ROW, "gz": None}, MKT, gap, None) is None
@@ -129,3 +132,8 @@ def test_picks_split_winners_losers_and_random_is_a_full_shuffle():
     assert _js(f, T, "best", 1) == [2, 0, 4] and _js(f, T, "worst", 1) == [1, 3]
     a, b = _js(f, T, "random", 1), _js(f, T, "random", 2)
     assert sorted(a) == sorted(b) == [0, 1, 2, 3, 4] and a == _js(f, T, "random", 1)
+
+
+def test_copying_the_rule_scores_the_same_as_the_rule():
+    # entry 100, stop 99, ATR 5 (0.2 ATR risk), exit 103: the table's R = (3 - 2 * 0.1) / (1 + 0.1)
+    assert _js("() => labNet(3, 1, 5)") == pytest.approx(2.8 / 1.1)

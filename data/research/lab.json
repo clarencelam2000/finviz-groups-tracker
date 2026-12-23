@@ -332,7 +332,7 @@
     "— = fewer than 10 positions."
    ],
    "trades": {
-    "name": "Whole list, both market",
+    "name": "Whole list, market: both",
     "where": [
      [
       "rk1",
@@ -1733,7 +1733,8 @@
     "tune": [
      "gpt",
      "sta"
-    ]
+    ],
+    "note": "Rebuilt here with this week’s stock lists, so it can differ a little. Low near a gap without a test comes out at about 0R here, not the −0.16R above; still well under the tested ones."
    }
   },
   {

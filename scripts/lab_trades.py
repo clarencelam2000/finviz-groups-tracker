@@ -367,6 +367,7 @@ def now_rows() -> dict:
 
 
 def payload(T: pd.DataFrame, dates: list[str], **extra) -> dict:
+    T = T[T["r"].notna()]   # a stock that stopped trading mid-trade has no result; no row rather than a blank one
     syms = sorted(set(T["sym"]))
     ind = dict(zip(G["cols"], G["ind"])) if G else {}
     pos = {s: i for i, s in enumerate(syms)}
