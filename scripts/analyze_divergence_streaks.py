@@ -8,7 +8,8 @@ higher highs with falling indicators, weekly charts, and long trades back to 200
   python3 scripts/analyze_divergence_streaks.py trades --idx DIR --bars DIR25Y --trades trades.pkl [--top 20]
 DIR10Y / DIR: as in analyze_divergence_followup.py. DIR25Y: the same symbols fetched with range=25y.
   python3 scripts/analyze_divergence_streaks.py bar    --idx DIR --bars DIR25Y --trades trades.pkl
-  python3 scripts/analyze_divergence_streaks.py usebuild --bars DIR25Y --out use.pkl ; ... use --trades use.pkl
+  python3 scripts/analyze_divergence_streaks.py usebuild --bars DIR25Y --out use.pkl      # strings as trades (~3 min)
+  python3 scripts/analyze_divergence_streaks.py use|dip|sell --trades use.pkl ; week10 --idx DIR
 Results and Rerun block: knowledge/divergence-followup-2026-12.md.
 
 String event, read at the close of day d: d's high is the highest of the last LEFT+1 bars and above the last
@@ -194,7 +195,7 @@ def build(a):
     wide = tt["rs"].where(pre).rank(axis=1, ascending=False, method="first")     # before the 0-4 ATR gate
     G.update(F=F, A=A, rank=rank, wide=wide, idx=ix)
     if a.mode == "usebuild":
-        todo = list(C.columns[(wide <= 30).any()])
+        todo = list(C.columns[((wide <= 30) | (rank <= 50)).any()])
         with Pool() as P: T = pd.DataFrame([r for x in P.imap_unordered(use_job, todo, chunksize=8) for r in x])
         T.to_pickle(a.out); print(len(T)); return
     todo = list(C.columns[(rank <= 50).any()])
@@ -309,7 +310,7 @@ def use_job(s):
     ev = np.flatnonzero(st >= 0)
     for j in range(WARM, n - 1):
         p = j - 1
-        if not wd[p] <= 30 or not a[p] > 0 or np.isnan(c[j]): continue
+        if not (wd[p] <= 30 or rk[p] <= 50) or not a[p] > 0 or np.isnan(c[j]): continue
         slip = SLIPPAGE_ATR * a[p]; T = []
         if h[j] > h[p]: T.append(("pdh", max(o[j], h[p]), l[p]))
         lev = {"pdl": l[p], "e9": e[9][p], "e10": e[10][p], "e21": e[21][p], "s50": s50[p]}; u = [q for q, v in lev.items() if l[j] < v < c[j]]
@@ -354,7 +355,7 @@ def use(a):
             for k, m in (("1 step", X.steps == 1), ("2 steps", X.steps == 2), ("3+ steps", X.steps >= 3), ("2+ steps", X.steps >= 2)): cmp(k, X, fr & m, C)
             for D in (2, 3):
                 Y = X[X.ext >= D]; fy = Y.age < 10; cmp(f"2+ steps, {D}-4 ATR over the 50-day", Y, fy & (Y.steps >= 2), fy & Y.conf)
-            Y = B[B.ext > 4]; fy = Y.age < 10; cmp("2+ steps, over 4 ATR (outside the list gate)", Y, fy & (Y.steps >= 2), fy & Y.conf)
+            Y = B[(B.ext > 4) & (B.wide <= 30)]; fy = Y.age < 10; cmp("2+ steps, over 4 ATR (outside the list gate)", Y, fy & (Y.steps >= 2), fy & Y.conf)
         for era, lo, hi in ERA:
             X = T[(T.setup == su) & T.y.between(lo, hi) & (T["rank"] <= 30)]; print(f"\n## B. Holding, {nm}, Top 30 RS, {era}: act at the first signal while held v the normal 50SMA exit, same trades")
             for lab, nl in (("s1", "1+ steps"), ("s2", "2+ steps"), ("s3", "3+ steps"), ("cf", "both higher (control)")):
@@ -372,7 +373,68 @@ def use(a):
         for k, m in (("1 step", X.best == 1), ("2+ steps", X.best >= 2)): cmp(k, X, m, C)
 
 
+def sell(a):
+    """How often selling at the close of the signal beat the 50SMA exit, and by how much each way. Top 30 RS, last 10 years."""
+    T = pd.read_pickle(a.trades); T = T[(T["rank"] <= 30) & (T.date.dt.year >= 2017)]
+    for su in ("pdh", "uar"):
+        for lab, nm in (("cf", "new high, both higher"), ("s1", "1+ steps"), ("s2", "2+ steps"), ("s3", "3+ steps")):
+            for D in (0, 3, 4):
+                Y = T[(T.setup == su) & T[f"now_{lab}_{D}"].notna()]; n = Y[f"now_{lab}_{D}"]; q = n - Y.r; w = q > 0
+                print(f"{su} {nm:22s} {D}+ ATR n {len(Y):5d} | hold {Y.r.mean():+.2f} sell {n.mean():+.2f} | selling better {w.mean()*100:.0f}% of trades, by {q[w].mean():.2f}R; worse by {-q[~w].mean():.2f}R | 10R+ hold {(Y.r >= 10).mean()*100:.0f}% sell {(n >= 10).mean()*100:.0f}% | stop >= 0.1 ATR {q[Y.stop_atr >= .1].mean():+.2f}")
+
+
+def week10(a):
+    """SPY and QQQ weekly, last 10 years only (indicators warmed on earlier bars). Runs of adjacent new-high weeks count once in `legs`."""
+    for s in ("SPY", "QQQ"):
+        z = df.indicators(weekly(df.load(Path(a.idx) / f"{s}.json"))); z["s10"] = z.close.rolling(10).mean(); E = outcomes(z, strings(z, "W"), (8, 13, 26), (5, 8, 10), "s10"); E = E[E.date >= z.index[-1] - pd.DateOffset(years=10)]
+        print(f"## {s} weekly, {E.date.min().date()} to {E.date.max().date()}")
+        for lab, m in (("both higher", E.conf), ("diverging", E.n >= 1), ("2+ in a row", E.n >= 2)):
+            X = E[m & E.ret13.notna()]; print(f"  {lab:12s} n {len(X):3d} legs {X.p1.nunique():2d} | 5% drop in 8w {X.drop5_8.mean()*100:3.0f}% | 8% drop in 13w {X.drop8_13.mean()*100:3.0f}% | 10% drop in 26w {X.drop10_26.mean()*100:3.0f}% | avg 13w {X.ret13.mean():+.1f}% 26w {X.ret26.mean():+.1f}% | up after 13w {(X.ret13 > 0).mean()*100:.0f}%")
+
+
+def shuffle_stat(X, t, c, g, n):
+    """Mean R gap (t - c) with the labels reassigned n times among a month's stocks: the whole stock keeps one draw a month,
+    so its several entries move together. Returns (actual gap, array of shuffled gaps)."""
+    Y = X[t | c]; r = Y.r.to_numpy(); lab = t[Y.index].to_numpy(); mo = Y.date.dt.to_period("M"); gid = Y.groupby([mo, Y.sym]).ngroup().to_numpy(); u = pd.DataFrame({"g": gid, "m": mo.to_numpy(), "l": lab.astype(float)}).groupby("g").agg(m=("m", "first"), l=("l", "mean"))
+    code = pd.factorize(u.m)[0]; share = u.l.to_numpy(); order = np.argsort(code, kind="stable"); gap = lambda w: (r * w).sum() / w.sum() - (r * (1 - w)).sum() / (1 - w).sum(); out = np.empty(n)
+    for i in range(n): z = np.empty(len(u)); z[order] = share[np.lexsort((g.random(len(u)), code))]; out[i] = gap(z[gid])
+    return gap(lab.astype(float)), out
+
+
+def dip(a):
+    """Split by entry and era so the shuffles run side by side."""
+    T = pd.read_pickle(a.trades); T["y"] = T.date.dt.year; G["dip"] = T[T.age < 10]
+    with Pool() as P: print("".join(P.map(dip_part, [(su, i) for su in ("uar", "pdh") for i in range(5)])) + dip_part(None))
+
+
+def dip_part(w):
+    """U&R in a stock stretched over its 50-day whose last new highs were a string: the full checks on the one entry result that stood out."""
+    T = G["dip"]; g = np.random.default_rng(2); buf = []; print = lambda *x: buf.append(" ".join(map(str, x)) + "\n")   # noqa: A001
+    def ev(r): w, q = r[r > 0], r[r <= 0]; s = np.sort(r); return f"{r.mean():+.2f}R /{len(r):<5d} win {len(w)/len(r)*100:2.0f}% (avg {w.mean():+.1f} / {q.mean():+.2f}) 10R+ {(r >= 10).mean()*100:.1f}% less top 1/3/5 {s[:-1].mean():+.2f} {s[:-3].mean():+.2f} {s[:-5].mean():+.2f}" if len(r) >= 20 else f"n {len(r)}"
+    ERA = (("last 10 years", 2017, 2026), ("2017-21", 2017, 2021), ("2022-26", 2022, 2026), ("2003-16", 2003, 2016), ("all", 2003, 2026))
+    def line(lab, X, k, noise=0, hi=99):
+        t, c = X.steps.between(k, hi), X.conf
+        if t.sum() < 20 or c.sum() < 20: print(f"  {lab:34s} too few ({t.sum()})"); return
+        A, B = X.r[t], X.r[c]; ya, yb = X[t].groupby("y").r.agg(["mean", "size"]), X[c].groupby("y").r.mean(); ya = ya[ya["size"] >= 5]; q = (ya["mean"] - yb).dropna(); s = f"  {lab:34s} {A.mean():+.2f}/{len(A):<4d} v {B.mean():+.2f}/{len(B):<5d} gap {A.mean()-B.mean():+.2f} (control less top 3 {np.sort(B)[:-3].mean():+.2f}) worse yrs {(q < 0).sum()}/{len(q)}"
+        if noise: v, sh = shuffle_stat(X, t, c, g, noise); s += f" | shuffles as bad {(sh <= v).mean()*100:.1f}%"
+        print(s)
+    for su, nm in (("uar", "U&R"), ("pdh", "prior-day-high break")):
+        for i, (era, lo, hi) in enumerate(ERA):
+            if w != (su, i): continue
+            X = T[(T.setup == su) & T.y.between(lo, hi)]; print(f"\n## {nm}, {era}: string (2+) v both higher, last new high in 10 sessions")
+            for d0, d1 in ((0, 1), (1, 2), (2, 3), (3, 4), (2, 4)): line(f"Top 30, {d0}-{d1} ATR over the 50-day", X[(X["rank"] <= 30) & (X.ext >= d0) & (X.ext < d1)], 2, 300)
+            line("Top 30 before the gate, 4+ ATR", X[(X.wide <= 30) & (X.ext >= 4)], 2, 300); Z = X[(X.ext >= 2) & (X.ext < 4)]
+            for k, h, kn in ((1, 1, "exactly 1 step"), (2, 2, "exactly 2"), (3, 99, "3+")): line(f"Top 30, 2-4 ATR, {kn}", Z[Z["rank"] <= 30], k, 0, h)
+            for n in (10, 20, 50): line(f"Top {n}, 2-4 ATR", Z[Z["rank"] <= n], 2, 300)
+            line("Top 30, 2-4 ATR, stop >= 0.1 ATR", Z[(Z["rank"] <= 30) & (Z.stop_atr >= .1)], 2)
+            for q in (5, 3): line(f"Top 30, 2-4 ATR, high in {q} sessions", Z[(Z["rank"] <= 30) & (Z.age < q)], 2)
+    if w: return "".join(buf)
+    X = T[(T.setup == "uar") & (T["rank"] <= 30) & T.ext.between(2, 4) & (T.y >= 2017)]; t = X.steps >= 2; print("\n## EV notes, U&R, Top 30, 2-4 ATR, last 10 years"); print("  string     ", ev(X.r[t].to_numpy())); print("  both higher", ev(X.r[X.conf].to_numpy()))
+    print("  by year string / both higher:", " ".join(f"{y}: {X.r[t & (X.y == y)].mean():+.2f}/{(t & (X.y == y)).sum()} {X.r[X.conf & (X.y == y)].mean():+.2f}" for y in sorted(set(X.y))))
+    return "".join(buf)
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=("dist", "index", "build", "trades", "bar", "usebuild", "use"))
+    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=("dist", "index", "build", "trades", "bar", "usebuild", "use", "week10", "dip", "sell"))
     for o in ("bars", "idx", "trades", "out", "top"): ap.add_argument("--" + o)
     a = ap.parse_args(); (build if a.mode == "usebuild" else globals()[a.mode])(a)

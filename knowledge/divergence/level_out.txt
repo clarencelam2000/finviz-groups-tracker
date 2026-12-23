@@ -1,0 +1,16 @@
+events 79149
+rsi
+  move, RS, ATR%, year     new high  -4.3 | 10% pullback first  +4.9 | 20d return +0.27 | matched 22337
+  + first-peak level       new high  +1.7 | 10% pullback first  -1.4 | 20d return +0.20 | matched 17693
+  + distance below high    new high  -0.4 | 10% pullback first  +0.8 | 20d return +0.27 | matched 20275
+  + both                   new high  +1.7 | 10% pullback first  -0.4 | 20d return +0.48 | matched 9145
+macd
+  move, RS, ATR%, year     new high  -4.6 | 10% pullback first  +4.2 | 20d return +0.11 | matched 19463
+  + first-peak level       new high  +0.2 | 10% pullback first  -1.4 | 20d return +0.05 | matched 17669
+  + distance below high    new high  -1.1 | 10% pullback first  +0.6 | 20d return +0.08 | matched 17943
+  + both                   new high  +0.5 | 10% pullback first  -1.4 | 20d return +0.15 | matched 10151
+hist
+  move, RS, ATR%, year     new high  -4.9 | 10% pullback first  +5.8 | 20d return +0.15 | matched 31924
+  + first-peak level       new high  -5.6 | 10% pullback first  +5.1 | 20d return -0.10 | matched 23963
+  + distance below high    new high  -0.0 | 10% pullback first  +1.0 | 20d return +0.15 | matched 29805
+  + both                   new high  -2.2 | 10% pullback first  -0.1 | 20d return -0.26 | matched 11526

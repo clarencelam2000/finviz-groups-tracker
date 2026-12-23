@@ -81,7 +81,32 @@ Everything here is read at the close of the new high (no wait) unless it says "5
     (2007 flat); 6% to 18% of shifts as bad. All years 2003-26: -0.46R v +0.20R / 1,755, 9 of 10 years, 0.5% of shifts. A SPY divergence
     on top adds nothing (-0.49R with both on). U&R 2003-16: Top 30 +0.10R v +0.40R (37% of shifts), Top 20 -0.42R relative (31%): no claim.
 
+## Round 3 (DIVERGENCE-USE, 2026-12-23): strings as trades, last 10 years first
+Owner asks: can the extended-stock / string finding be used; is data back to 1999 needed. Main read 2017–26, halves 2017–21 /
+2022–26, with 2003–16 as a repeat check. Same script, modes `usebuild`, `use`, `sell`, `dip`, `week10`; outputs `round3_*.txt`.
+
+12. **A string is not a reason to sell a winner.** Top 30 RS trades, sold at the close of the first 2+ string while 3+ ATR above
+    the 50-day, v held to the first close under the 50-day: prior-day-high breaks +4.71R v +5.36R (1,924), U&R +9.01R v +10.36R (702).
+    Lower in both halves and in 2003–16 for both entries. Half off costs half of that; switching to a close under the 21EMA
+    after the signal also lost (-0.44R / -0.94R over 10 years; U&R in 2017–21 alone gained, +0.27R). Levels are high because only trades that ran far enough to print
+    a string count; read the gap.
+    **Why it looks like it works:** selling was the better choice in 68% of the breaks and 69% of the U&Rs, saving 2.5R / 4.4R.
+    In the other third it gave up 7.3R / 13.8R. A new high with both indicators HIGHER shows the same pattern (`round3_sell.txt`), so the
+    string adds no sell information. 3+ steps (365 / 153 trades) flips sign between halves: no claim.
+13. **Buying a stretched stock on a string: weaker over 10 years, not solid.** U&R, 2-4 ATR above the 50-day, last new high in 10
+    sessions: 2+ string -0.27R / 470 v both higher +0.62R / 3,339 (+0.47R without its top 3). Lower in both halves (-0.61, -1.14),
+    7 of 10 years, stops >= 0.1 ATR the same. Against it: 8.7% of label shuffles are as bad (labels swapped between stocks
+    in the same month, 300 runs), Top 20 29% and Top 10 14%, one step shows nothing (-0.07R), 3+ is milder than 2, 2003–16 shows no gap
+    (-0.06R), and prior-day-high breaks -0.23R with 30%. At 4+ ATR breaks go the other way (+0.77R v +0.12R; 2003–16 -0.36R v -0.01R).
+14. **Waiting for the pullback after a string: nothing extra.** U&R of the 21EMA or 50SMA within 20 sessions of a new high made 3+ ATR
+    up: after a 2+ string +0.40R / 311 v +0.30R / 1,011; -0.37R without its top 3.
+15. **SPY / QQQ weekly, last 10 years: no useful warning.** 8% drop within 13 weeks, diverging v both higher: SPY 24% v 19%, QQQ 32% v 27%.
+    A 10% drop within 26 weeks was LESS common after a divergence (19 v 22%, 26 v 34%). Average 13 weeks later SPY +2.3% v +1.5%, QQQ
+    +3.4% v +3.0%. Only 15 to 19 separate legs in each group. The SPY gap in finding 8 mostly comes from before 2017.
+
 ## Definitions
+Round 3: "2+ string" = the newest new-high close with 2+ diverging steps; entry state read at the prior close, last new high no
+more than 10 sessions back; a sale is at the signal day's close with 0.02 ATR slippage.
 Swing high = highest high of 5 bars before and `wait` bars after. First peak = the highest confirmed swing high 5-60 sessions
 back. Event = higher high with a >= 2 ATR dip between. Divergence = RSI(14) (peak within a bar of the swing) and PPO(12,26)
 line both lower; control ("conf") = both higher. Lows mirror it. PPO = MACD as % of the 26 EMA. Everything is read at the close
@@ -108,6 +133,13 @@ python3 scripts/analyze_divergence_streaks.py build  --bars /tmp/bars25y --out /
 python3 scripts/analyze_divergence_streaks.py trades --idx /tmp/idx --bars /tmp/bars25y --trades /tmp/tr25.pkl   # Top 20/30/50; --top N for one
 python3 scripts/analyze_divergence_streaks.py bar    --idx /tmp/idx --bars /tmp/bars25y --trades /tmp/tr25.pkl
 ```
+Round 3 (~3 min to build, seconds to read):
+```bash
+python3 scripts/analyze_divergence_streaks.py usebuild --bars /tmp/bars25y --out /tmp/use.pkl
+for m in use sell dip; do python3 scripts/analyze_divergence_streaks.py $m --trades /tmp/use.pkl; done
+python3 scripts/analyze_divergence_streaks.py week10 --idx /tmp/idx
+```
+Check figure: `sell`, "pdh 2+ steps 3+ ATR": n 1924, hold +5.36, sell +4.71.
 Check figure: `bar`, first table, Top 30: -0.01 v +0.23, 14,119 trades. Round 2 `matched` = 50-day distance and
 year block only; string swings are 5 bars before, 3 after. A string step = higher price high AND lower RSI and PPO
 than the high before it, dip >= 1 ATR, highs <= 60 sessions (40 weeks) apart. Weekly swings: 3 weeks before, 2 after.
@@ -128,7 +160,7 @@ Check figures: stocks "bear wait 5" 12910/25196, ma10 49.5 v 32.5. Gate "Top 20 
 
 ## Gaps
 Exit mix, hold times and the full standard-metrics harness are not reported. Gate halves are 2018-21 / 2022-26 (the trade
-table starts in 2018). Weekly charts and intraday not in this script. Wait-0 index sales or trims not tested as trades.
+table starts in 2018). Weekly charts and intraday not in this script. Wait-0 index sales or trims not tested as trades. Round 3: no account-level drawdown; overlapping trades in one stock count separately.
 No year-by-year trade table, winners v losers,
 or price-only twin for the index gate. Owner's named charts were read by hand in the session, not scored here. SEs are
 clustered by month, so 40-session outcomes overlap and their SEs are probably too small. All numbers by the main session.
@@ -136,6 +168,7 @@ clustered by month, so 40-session outcomes overlap and their SEs are probably to
 ## App display
 - **SPY divergence: not on the billboard.** It is market-wide and points one way, but on 2003-17 alone random dates do as badly 25% of the
   time and 2022-26 shows almost nothing. Rule 15 noise floor passed only on the full span (4.6%), after several settings were tried.
-- **QQQ overbought (already posted): add the 2003-16 result, breakouts only, saying random dates matched it 6% to 18% of the time,** to its results card / pop-up. Not built here; waits for the owner.
-- **Stock divergences / strings:** per-stock, so never the billboard; no trade result yet, so nothing on the rows.
-- Lab: add both rounds once PR #655's Lab entry is settled.
+- **QQQ overbought (already posted): add the 2003-16 result, breakouts only, saying random dates matched it 6% to 18% of the time,** to its results card / pop-up. Not built; low value now that the owner wants the last 10 years to lead.
+- **Stock divergences / strings: Lab only.** As a sell signal they lose to holding (finding 12); as an entry filter they miss the noise floor and
+  the list-size and 2003–16 checks (finding 13).
+- Lab: one "divergence" section covers this and PR #655 (done 2026-12-23).
