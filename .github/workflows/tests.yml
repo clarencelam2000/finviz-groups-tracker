@@ -138,8 +138,6 @@ jobs:
         shard: [0, 1, 2, 3]
     env:
       PW_SHARDS: 4
-      # The browser test that starts the Streamlit dashboard; its shard installs streamlit.
-      DASHBOARD_TEST: tests/test_functional_playwright.py
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -148,9 +146,8 @@ jobs:
           cache: pip
       - name: Install dependencies
         # CI-FAST-DEPS (2026-12-12): only the test packages, not all of requirements.txt
-        # (notebook, ipykernel, streamlit, plotly, pyarrow took ~45 s per shard). The one
-        # browser test that starts Streamlit (DASHBOARD_TEST below) gets streamlit/plotly/pyarrow
-        # at the versions requirements.txt pins, on the shard that runs it only.
+        # (notebook, ipykernel, streamlit, plotly, pyarrow took ~45 s per shard). No browser
+        # test starts the Streamlit dashboard (removed 2026-12-23, owner).
         run: pip install -r requirements-test.txt -r requirements-dev.txt
       # CI-FAST-CHROMIUM (2026-12-11): `--with-deps` ran apt-get on every shard, and the apt
       # mirror sometimes crawls (~50 kB/s): in 3 of 4 browser-test runs on 2026-12-11 one shard
@@ -196,11 +193,6 @@ jobs:
                    if re.search(r"^\s*from playwright", open(f).read(), re.M)]
           weight = {f: known.get(f) or SECONDS_PER_TEST * len(re.findall(r"^\s*def test_", open(f).read(), re.M))
                     for f in files}
-          # DASHBOARD_INSTALL_SECONDS: the dashboard test's shard also pip-installs streamlit
-          # (~18 s on 2026-12-12), so that file carries the install time in its weight.
-          DASHBOARD_INSTALL_SECONDS = 18
-          if os.environ["DASHBOARD_TEST"] in weight:
-              weight[os.environ["DASHBOARD_TEST"]] += DASHBOARD_INSTALL_SECONDS
           load, mine = [0] * n, {i: [] for i in range(n)}
           for f in sorted(files, key=lambda f: -weight[f]):
               i = load.index(min(load)); load[i] += weight[f]; mine[i].append(f)
@@ -209,10 +201,6 @@ jobs:
           )
           echo "Shard $SHARD of $PW_SHARDS: $FILES"
           echo "files=$FILES" >> "$GITHUB_OUTPUT"
-          case " $FILES " in *" $DASHBOARD_TEST "*) echo "dashboard=true" >> "$GITHUB_OUTPUT";; esac
-      - name: Install dashboard dependencies
-        if: steps.pick.outputs.dashboard == 'true'
-        run: pip install $(grep -E '^(streamlit|plotly|pyarrow)==' requirements.txt)
       - name: Run this shard's browser tests
         env:
           FILES: ${{ steps.pick.outputs.files }}

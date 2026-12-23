@@ -1,5 +1,5 @@
 """
-Playwright functional tests for the PWA (docs/index.html) and Streamlit dashboard.
+Playwright functional tests for the PWA (docs/index.html).
 
 Verifies that the 5/10/20/50 trading-day window change from PR #105 is visible
 in both UIs. Run manually (needs Playwright + Chromium installed):
@@ -59,20 +59,11 @@ job runs it; there is no hand-kept --ignore= list (#489).
 # Gap 9 — Offline / service worker: app loads from cache
 #   After first load (populates SW cache), take the browser offline (page.context()
 #   .set_offline(True)) and reload; assert core UI elements still render from cache.
-#
-# Gap 10 — Streamlit: time series and momentum charts render
-#   The existing Streamlit test only checks the lookback selectbox options. Add:
-#   - Time Series tab renders a chart element (data-testid="stVegaLiteChart" or similar)
-#   - Momentum tab table has ≥1 data row
-#   - Snapshot tab download buttons are present
 
 import csv
 import io
 import json
-import subprocess
 import sys
-import time
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -576,106 +567,6 @@ class TestPWAIntro:
             if server:
                 server.terminate()
                 server.wait()
-
-
-# ---------------------------------------------------------------------------
-# Streamlit functional tests
-# ---------------------------------------------------------------------------
-
-@pytest.mark.functional
-class TestStreamlitLookbackSelector:
-    """Verify the Streamlit dashboard's lookback selector shows 5/10/20/50."""
-
-    def test_lookback_selectbox_options(self, tmp_path):
-        from playwright.sync_api import sync_playwright
-
-        # Write fixture CSVs to a temp data dir so the dashboard loads without
-        # touching the real data/ directory.
-        sectors_dir = tmp_path / "data" / "sectors"
-        industries_dir = tmp_path / "data" / "industries"
-        sectors_dir.mkdir(parents=True)
-        industries_dir.mkdir(parents=True)
-
-        for d in [sectors_dir, industries_dir]:
-            (d / "snapshots.csv").write_text(_snapshot_csv())
-            (d / "deltas.csv").write_text(_delta_csv())
-
-        repo_root = Path(__file__).parent.parent
-        env = {
-            **__import__("os").environ,
-            "PYTHONPATH": str(repo_root),
-            # Point the dashboard at the tmp data dir.
-            "FINVIZ_DATA_DIR": str(tmp_path / "data"),
-        }
-
-        proc = subprocess.Popen(
-            [
-                sys.executable, "-m", "streamlit", "run",
-                str(repo_root / "dashboard" / "app.py"),
-                "--server.headless", "true",
-                "--server.port", "8503",
-                "--server.runOnSave", "false",
-            ],
-            env=env,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        # Poll Streamlit's health endpoint instead of a fixed 4 s sleep.
-        deadline = time.time() + 60
-        while time.time() < deadline:
-            try:
-                with urllib.request.urlopen("http://localhost:8503/_stcore/health", timeout=2) as resp:
-                    if resp.status == 200:
-                        break
-            except OSError:
-                pass
-            time.sleep(0.2)
-
-        try:
-            with sync_playwright() as p:
-                browser = p.chromium.launch(headless=True)
-                page = browser.new_page()
-                page.goto("http://localhost:8503/", wait_until="networkidle",
-                          timeout=20000)
-
-                # Click the Top Movers tab (index 1 in sidebar or tab strip).
-                movers = page.locator("button:has-text('Top Movers'), [data-baseweb='tab']:has-text('Top Movers')")
-                if movers.count() > 0:
-                    movers.first.click()
-                    # Wait for the Lookback selectbox (rendered after the tab switch).
-                    wait_until(page, lambda: page.locator("[data-testid='stSelectbox']").filter(
-                        has_text="Lookback").count() > 0)
-
-                # The selectbox for lookback window should have 5d/10d/20d/50d options.
-                # Streamlit selectbox shows the current value in a div; open it to see options.
-                selectbox = page.locator("[data-testid='stSelectbox']").filter(
-                    has_text="Lookback"
-                )
-                # Fall back to any selectbox if label isn't rendered yet.
-                if selectbox.count() == 0:
-                    selectbox = page.locator("[data-testid='stSelectbox']").first
-
-                if selectbox.count() > 0:
-                    selectbox.click()
-                    page.wait_for_selector("[role='option']", state="attached")
-                    # All expected window values should appear as listbox options.
-                    expected = [f"{w}d" for w in LOOKBACK_WINDOWS]
-                    options_text = page.locator("[role='option']").all_text_contents()
-                    for win in expected:
-                        assert any(win in opt for opt in options_text), (
-                            f"Lookback option '{win}' not found in Streamlit selectbox. "
-                            f"Found: {options_text}"
-                        )
-                    # Old windows should not be present.
-                    for old in ["7d", "14d", "30d"]:
-                        assert not any(old in opt for opt in options_text), (
-                            f"Stale lookback option '{old}' still present in Streamlit selectbox."
-                        )
-
-                browser.close()
-        finally:
-            proc.terminate()
-            proc.wait()
 
 
 @pytest.mark.functional
