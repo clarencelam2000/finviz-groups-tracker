@@ -1026,4 +1026,5 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 (#671) **TRADE-FILLS** (owner yes, #670): ✎ My sales records real early sales and the sale date; $ and R use them.
   - ✅ Done 2026-12-23 (#672) **TRADE-STOPS** (2026-12-23, #670): record the stop really set at the broker, next to the app's trailing stop.
   - **ENGINE-RULES** (2026-12-23, #670): study whether the 7+ ATR trim, its size and the MA trail are the right defaults; owner decides.
-  - 🟡 In review 2026-12-23 **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.
+  - 🟡 In review 2026-12-23 **REPLAY-ORDERS**: practice Buy / Sell at close, What's New Replay demo, app updates on resume.
+  - ✅ Done 2026-12-23 (#673) **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.
