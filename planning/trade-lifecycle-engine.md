@@ -9,6 +9,10 @@ coupling: `knowledge/decisions/ADR-011-session-dimension.md` § Coupling.
 exits are governed entirely by trailing risk rules and price action. Every rule below is a tunable
 config constant, triple-documented per `CLAUDE.md` § "Configurable items."
 
+> **Note (ENGINE-RULES, 2026-12-23, #670):** the trailing rules below are history. No moving average is a resting stop any
+> more; breakeven is at +3R with a 15% trim suggestion; the 50MA exits on a close only. Current rules:
+> `worker-positions/CLAUDE.md` § ENGINE-RULES and `ENGINE_CONFIG` in `worker-positions/src/advance.js`.
+
 ---
 
 ## 1. State machine

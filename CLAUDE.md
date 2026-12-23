@@ -315,7 +315,7 @@ All Playwright-in-cloud work should first read
     D1's `positions`/`ticker_quotes` tables, and `--advisory` skips the `/advance` sweep entirely
     — no state mutation, safe to run ahead of the close. Dispatches `collect_held_preclose.yml`,
     KV key `last_dispatch_held_preclose`; writes to D1 via HTTP, **not** git, same as `held`
-    below. 15:40 ET threads between `preclose_status` (15:30) and `collect_preclose` (15:50) so
+    below. Every exit it finds pushes, close-decided ones included (PRECLOSE-CLOSE-EXITS); on `NYSE_EARLY_CLOSES` dates it runs at 12:35 ET. 15:40 ET threads between `preclose_status` (15:30) and `collect_preclose` (15:50) so
     it isn't a simultaneous second Finviz scrape, leaving ~20 min runway to place broker orders
     before the close), `collect_preclose`
     at 15:50 ET (pre-close snapshot, shifted from legacy `:48`), `collect_eod` at 17:00 ET (EOD
