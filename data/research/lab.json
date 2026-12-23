@@ -2430,6 +2430,70 @@
    ]
   },
   {
+   "id": "reclaim-watch",
+   "added": "2026-12-23",
+   "batch": "Entries and exits",
+   "title": "Buy the cross or the close, and stocks that slipped off the list",
+   "callout": "Buying a 21EMA undercut **as price crosses back over** made **−0.02R** a trade since 2024. Waiting for **3:30pm** made **+0.28R**, the **close +0.36R**. 37% of crosses were back under by the bell.",
+   "kpis": [
+    {
+     "label": "21EMA, on the cross",
+     "value": "−0.02R",
+     "sub": "2,524 trades, 2024–26"
+    },
+    {
+     "label": "At 3:30pm, if above",
+     "value": "+0.28R",
+     "sub": "1,541 trades; 91% held the last half hour"
+    },
+    {
+     "label": "Off-list reclaims",
+     "value": "+0.20R",
+     "sub": "10,279 trades, 2018–26, the app's exits"
+    },
+    {
+     "label": "Any other off-list stock, same day",
+     "value": "+0.04R",
+     "sub": "the baseline for those reclaims"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "On the cross vs at the close, by level",
+    "labels": [
+     "9EMA",
+     "21EMA",
+     "Prior low"
+    ],
+    "values": [
+     0.08,
+     -0.02,
+     0.17
+    ],
+    "series2": [
+     0.24,
+     0.36,
+     0.23
+    ],
+    "labels2": [
+     "On the cross",
+     "At the close"
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**The cross looks better in hindsight.** On days that did close back above, it made +0.66R against +0.44R for the close. The days that didn't lost 0.94R each, and you only know which is which at the bell.",
+    "**Slippage hits it harder**, because the stop is closer: from 0.02 to 0.10 ATR the 21EMA cross went from +0.08R to −0.13R, the close from +0.44R to +0.25R.",
+    "**The prior low is the closest call:** +0.29R on the cross vs +0.31R at the close with 0.02 ATR slippage.",
+    "**Stocks that slipped off the Top 30** in the last 25 sessions and closed back above the 9 or 21EMA after 1–10 closes under beat other off-list stocks bought the same day: +0.08R vs −0.16R since 2022, +0.36R vs +0.31R before. Ahead in 6 of 9 years and on the Top 10, 20, 30 and 50.",
+    "**After 11 or more closes under the 9EMA** the reclaim made −0.17R, against +0.15R for any off-list close."
+   ],
+   "notes": [
+    "The cross: hourly bars since January 2024, the first cross of each day, stop at the day's low so far, sold on a close under the 50-day, 0.05 ATR slippage on the way in unless it says otherwise. 5-minute bars since Sept 30 agree. 2026 lost money whichever way it was bought.",
+    "The reclaims: bought at the close, stop at the day's low. Random same-day picks do as well 3% of the time over all years, 33% in 2018–21 alone. Today's member lists, so failed stocks are missing."
+   ]
+  },
+  {
    "id": "entries-exits",
    "added": "2026-12-23",
    "batch": "Entries and exits",
@@ -2488,7 +2552,7 @@
     "**Late reclaims work about as well as a same-day undercut and rally.** What holds in both periods: 1–10 closes under the 9EMA works, 11 or more doesn't.",
     "**85% of them fit the U&R rule too**, since the low is still under yesterday's average. The app doesn't list most of them: 80% of the 4–10 day ones are on stocks that slipped off the Top 30, and the 9EMA is still falling on 99%.",
     "**A falling 9EMA cuts both ways.** With the 21EMA rising, a U&R of the prior low made −0.12R with the 9EMA falling and +0.31R with it rising. A U&R of the 21EMA made +1.07R falling and +0.04R rising, ahead in 8 of 9 years.",
-    "**21EMA U&R, plainer:** stocks that had already closed under the 9EMA made +0.71R (2018–21 +0.38R); ones that dropped straight from above it made −0.21R (+0.04R). Ahead in 9 of 9 years, but shuffled data matched it in 10–32% of runs, so it stays here.",
+    "**21EMA U&R, plainer:** stocks that had already closed under the 9EMA made +0.71R (2018–21 +0.38R); ones that dropped straight from above it made −0.21R (+0.04R). Ahead in 9 of 9 years. Corrected luck test: 3% with the app's exits (passes the 5% bar), 11% with the 50-day exit. It did not repeat on stocks off the Top 30, so it stays here.",
     "**Waiting for the base high to break** made −0.02R, less than buying the close back above.",
     "**Exits:** selling on two closes in a row under the 20-day cost the most (+0.11R with it, +0.23R without; ahead in 5 of 9 years, inside the noise). The app dropped it on Dec 23. Selling 15% at +3R, tested with the two-close exit on, cost 0.03R and lifted winners from 13% to 27%.",
     "**Chart signals as exits** (RS line under its 21EMA, MACD cross, bearish divergence, lost RMVP coil or gap zone) all made less than a close under the 50-day.",

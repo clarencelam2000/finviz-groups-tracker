@@ -39,6 +39,7 @@ def test_same_exits_as_the_studies_and_nothing_known_early():
         assert {"stop", "ma"} <= seen
         html = _ev(page, "undercutNextHtml({ r: 2.44, how: 'ma', d: '2026-11-04' })")
         assert "→ +2.4R, sold 11/4, under the 50MA" in html
+        assert "ATR wide" not in html and "(stop 3.2 ATR wide)" in _ev(page, "undercutNextHtml({ r: 0.02, how: 'now', d: null, w: 3.21 })")
         # a touch from above is no undercut; today's unfinished bar has no outcome
         assert _ev(page, "undercutNext({ d: ['a','b'], o: [1,1], l: [1,1], c: [2,2] }, [{ i: 0, under: false }])") is None
         # an unfinished bar under the 50MA hasn't closed there; a U&R's shown stop beats a same-day tag's low
@@ -47,6 +48,9 @@ def test_same_exits_as_the_studies_and_nothing_known_early():
         assert _ev(page, f"[undercutNext({b}, [{tag}]).how, undercutNext({b}, [{tag}], true).how]") == ["ma", "now"]
         r = _ev(page, f"undercutNext({b}, [{tag}, {{ i: 60, kind: 'ur', under: false, pierceLow: 9, stop: 9.5 }}], true).r")
         assert r == pytest.approx(-1.1 / 1.5)
+        # the stop's width is in that day's ATR
+        w = _ev(page, f"(b => [undercutNext(b, [{tag}]).w, 2 / _wilderAtrSeries(b.h, b.l, b.c)[60]])({b})")
+        assert w[0] == pytest.approx(w[1]) and w[0] > 0
         # the chart's own model carries it, and Replay's cut bars hide what came later
         o, h, l, c = _walk(1)  # noqa: E741
         d = [f"2026-{1 + i // 28:02d}-{1 + i % 28:02d}" for i in range(len(c))]

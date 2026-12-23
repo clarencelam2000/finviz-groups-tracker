@@ -13,6 +13,8 @@ analyze_entries_exits.py. Every reading is scored in bins (a dose curve), split 
 
 Rerun (inputs from analyze_entries_exits.py fetch / build; ~1 min):
     python3 scripts/analyze_uar21_pullback.py --cache /tmp/bars10y --out /tmp/ee --md knowledge/entries_exits/uar21_pullback.md
+NOTE: `noise_line` compares raw gaps across cuts of very different sizes, so its share is too high. The corrected test is in
+analyze_reclaim_watch.py (RECLAIM-WATCH, same day); this one is kept so the published table can be rebuilt.
 Check figure: uar_e21, 9EMA lower than 5 sessions ago, 2022-26 = +1.07R.
 Study: knowledge/entries-exits-study-2026-12.md § 21EMA pullbacks.
 """
@@ -54,6 +56,11 @@ def readings(h, c, atr) -> pd.DataFrame:
 def load(trades: Path, cache: Path, frames: dict) -> pd.DataFrame:
     T = pd.read_pickle(trades)
     T = T[T.setup.isin(["uar_e21", "uar_pdl"]) & T.now & T.e21_up & (T.stop_atr <= 1)].copy()
+    return with_readings(T, cache, frames)
+
+
+def with_readings(T: pd.DataFrame, cache: Path, frames: dict) -> pd.DataFrame:
+    """The trades plus each reading at the bar before the entry (`frames` caches the bars between calls)."""
     from analyze_radar_stages import load_bars
     from analyze_radar_tails import ohlc_from_chart
     from analyze_entries_exits import fetch_one
@@ -136,7 +143,7 @@ def closer(T: pd.DataFrame) -> list[str]:
             out.append(f"| {per} | " + " | ".join(f"{x[:len(x) - q].mean():+.2f} vs {z[:len(z) - q].mean():+.2f}" for q in (0, 1, 3, 5)) + " |")
         p95, share = noise_line(U, col)
         out += ["", f"Noise ({lab}): the best of all cuts on shuffled readings reaches {p95:+.2f}R in its worse period at the 95th percentile; "
-                f"{share * 100:.0f}% of runs match or beat this reading."]
+                f"{share * 100:.0f}% of runs match or beat this reading. (Too harsh: see the corrected test in reclaim_watch.md.)"]
         g = U.groupby(["year", a])[col].agg(["mean", "count"]).unstack()
         out += ["", "| Year | Closed under first | Straight |", "|---|---|---|"]
         out += [f"| {y} | {v[('mean', True)]:+.2f} ({v[('count', True)]:.0f}) | {v[('mean', False)]:+.2f} ({v[('count', False)]:.0f}) |" for y, v in g.iterrows()]

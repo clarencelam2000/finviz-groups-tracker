@@ -238,6 +238,13 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 204 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R prior low | 21 rising, **9 falling** | ≤ 1 ATR | close < 50SMA | any | 1,277 | −0.14 | 13 | 6.8 | −1.14 | 2.5% | −0.15 / −0.12 | [ee] |
 | 205 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **1+ closes under the 9EMA before it** | ≤ 1 ATR | close < 50SMA | any | 2,335 | +0.57 | 15 | 10.8 | −1.21 | 3.7% | +0.38 / +0.71 | [ee] |
 | 206 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **straight down from above the 9EMA** | ≤ 1 ATR | close < 50SMA | any | 1,411 | −0.10 | 11 | 9.8 | −1.28 | 2.3% | +0.04 / −0.21 | [ee] |
+| 207 | Off the Top 30 RS but on it within 25 closes, 2018–26 | first close back above the 9 or 21EMA after 1–10 closes under, once per stock-day | none | none | close < 50SMA (once it has been above) | any | 10,279 | +0.33 | 21 | 5.7 | −1.08 | 3.0% | +0.57 / +0.15 | [rw] |
+| 208 | Off the Top 30 RS but on it within 25 closes, 2018–26 | same | none | none | app rules (no two-close) | any | 10,279 | +0.20 | 21 | 4.4 | −0.92 | 2.3% | +0.36 / +0.08 | [rw] |
+| 209 | Off the Top 30 RS but on it within 25 closes, 2018–26 | first close back above the 9EMA after 11–20 closes under | none | none | close < 50SMA (once it has been above) | any | 982 | −0.17 | 25 | 3.2 | −1.31 | 1.7% | +0.15 / −0.38 | [rw] |
+| 210 | Off the Top 30 RS but on it within 25 closes, 2018–26 | any close (control) | none | none | close < 50SMA (once it has been above) | any | 73,988 | +0.15 | 15 | 10.0 | −1.54 | 3.3% | +0.42 / −0.03 | [rw] |
+| 211 | Top 30 RS by prior day (Focus gate), 2024–26 hourly bars | undercut of the 21EMA, bought **as price crosses back over**, 0.05 ATR slippage in | none | none | close < 50SMA (once it has been above) | any | 2,524 | −0.02 | 11 | 8.9 | −1.16 | 2.5% | +0.28 / −0.51 | [mc] |
+| 212 | Top 30 RS by prior day (Focus gate), 2024–26 hourly bars | same, bought **at 3:30pm if above** | none | none | close < 50SMA (once it has been above) | any | 1,541 | +0.28 | 16 | 7.6 | −1.14 | 3.0% | +0.63 / −0.31 | [mc] |
+| 213 | Top 30 RS by prior day (Focus gate), 2024–26 hourly bars | same, bought **at the close** | none | none | close < 50SMA (once it has been above) | any | 1,603 | +0.36 | 16 | 8.0 | −1.15 | 3.0% | +0.78 / −0.34 | [mc] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -352,6 +359,8 @@ python3 knowledge/picks-sources/r5_mgmt.py   # round 5: exit re-simulation -> r5
 ```
 Rows 170–180: `python3 scripts/analyze_divergence.py build --bars-cache <CACHE> --out /tmp/div` then `report` (178–180: `exits`)
 (see `knowledge/divergence-study-2026-12.md` § Rerun; check figure row 170: n 961, −0.07R).
+Rows 207–210 ([rw], halves = 2018–21 / 2022–26): `scripts/analyze_reclaim_watch.py`. Rows 211–213 ([mc], halves = 2024–25 / 2026): `scripts/analyze_ma_cross.py`. Study: `knowledge/reclaim-study-2026-12.md`.
+
 Rows 189–204 ([ee], halves = 2018–21 / 2022–26): `python3 scripts/analyze_entries_exits.py fetch / build / report` (205–206, 2018–21 / 2022–26 too: `scripts/analyze_uar21_pullback.py`)
 (see `knowledge/entries-exits-study-2026-12.md` § Rerun; check figure: Top 30 U&R prior low, close < 50SMA, 2022–26 = +0.21R; 2018–21 = +0.10R, while row 156 starts in 2017 and has +0.23R for its first half: gap not traced).
 Rows 88–95: `python3 scripts/analyze_gap_zones.py build --cache <CACHE> --out <DIR>` then `report`

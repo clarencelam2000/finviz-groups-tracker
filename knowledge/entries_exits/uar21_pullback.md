@@ -29,7 +29,7 @@ Check figure: uar_e21, 9EMA lower than 5 sessions ago, main = +1.07R on 710.
 | main | +0.71 vs -0.21 | +0.53 vs -0.32 | +0.23 vs -0.47 | +0.04 vs -0.58 |
 | before | +0.38 vs +0.04 | +0.30 vs -0.09 | +0.16 vs -0.31 | +0.05 vs -0.47 |
 
-Noise (50-day close exit): the best of all cuts on shuffled readings reaches +0.64R in its worse period at the 95th percentile; 32% of runs match or beat this reading.
+Noise (50-day close exit): the best of all cuts on shuffled readings reaches +0.64R in its worse period at the 95th percentile; 32% of runs match or beat this reading. (Too harsh: see the corrected test in reclaim_watch.md.)
 
 | Year | Closed under first | Straight |
 |---|---|---|
@@ -71,7 +71,7 @@ Noise (50-day close exit): the best of all cuts on shuffled readings reaches +0.
 | main | +0.68 vs -0.20 | +0.50 vs -0.32 | +0.23 vs -0.46 | +0.08 vs -0.57 |
 | before | +0.42 vs -0.12 | +0.27 vs -0.24 | +0.13 vs -0.40 | +0.02 vs -0.49 |
 
-Noise (the app's exit rules): the best of all cuts on shuffled readings reaches +0.61R in its worse period at the 95th percentile; 10% of runs match or beat this reading.
+Noise (the app's exit rules): the best of all cuts on shuffled readings reaches +0.61R in its worse period at the 95th percentile; 10% of runs match or beat this reading. (Too harsh: see the corrected test in reclaim_watch.md.)
 
 | Year | Closed under first | Straight |
 |---|---|---|
