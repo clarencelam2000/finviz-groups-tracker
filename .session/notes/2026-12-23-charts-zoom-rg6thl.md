@@ -4,5 +4,6 @@
 
 **Landed**
 - U&R-21-BENT: "closed under the 9EMA before the undercut" replaces the 5-session slope (+0.71R vs −0.21R since 2022, 9 of 9 years). Shuffled data matches it in 10–32% of runs, so Lab only.
+- CHART-ZOOM: ⤢ Zoom from Measure (`docs/CLAUDE.md` `PC_ZOOM_MIN`). Browser tests reach the app's private functions through `_expose` / `__ev` in `tests/test_pwa_chart_zoom.py`.
 
-**Next:** CHART-ZOOM, REPLAY-OLDER, CHART-AVWAP, past signals on this stock, CHART-SHARE (saving to the phone only; keeping one per trade needs new storage = ask). Study leftovers: RECLAIM-WATCH, RECLAIM-INTRADAY.
+**Next:** REPLAY-OLDER, CHART-AVWAP, past signals on this stock, CHART-SHARE (saving to the phone only; keeping one per trade needs new storage = ask). Study leftovers: RECLAIM-WATCH, RECLAIM-INTRADAY.

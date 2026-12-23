@@ -1048,7 +1048,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 **ENGINE-BACKTEST** + **ENTRY-EXIT-WIDE** (owner: "Do it all"): old vs live exit rules, delayed reclaims, and every chart marker as entry and exit; `knowledge/entries-exits-study-2026-12.md`, ledger rows 189–204, Lab section.
   - ✅ Done 2026-12-23 **TWO-CLOSE-RULE** (owner: "drop the two-close exit, including for trades I already hold"): `TWO_CLOSE_EXIT` 999 = off for every trade; the Top RS ticket choice "50SMA close" became the standard one. Study: +0.23R vs +0.11R since 2022.
   - ✅ Done 2026-12-23 **U&R-21-BENT**: the plain reading is "closed under the 9EMA first" (+0.71R vs −0.21R, 9 of 9 years), but it doesn't clear noise: Lab only (`entries-exits-study-2026-12.md` § 21EMA pullbacks, ledger rows 205–206).
-  - ⬜ **CHART-ZOOM** (2026-12-23, owner asked): zoom into the two days picked with Measure; no new drag gesture.
+  - ✅ Done 2026-12-23 **CHART-ZOOM** (owner asked): ⤢ Zoom fills the chart with the days picked with Measure; Earlier / Later / Zoom out buttons; no new gesture. Not on 1D / 5D.
   - ⬜ **RECLAIM-WATCH**: stocks that slipped off the Top 30 in the last 25 sessions and close back above the 9 or 21EMA (80% of the 4–10 day reclaims). Run noise on the 11+ day row, then decide whether a watch list earns a place.
   - ⬜ **RECLAIM-INTRADAY** (backlog, not tested): 5m/30m entries on delayed-reclaim days; weekly 10-week reclaims with a second signal.
   - **REPLAY-OLDER** (2026-12-23, owner asked): 🎲 and Replay reach back about 5 years, not 1 (daily bars from the worker on demand; weekly already loads 5y).

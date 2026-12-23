@@ -1,6 +1,44 @@
 {
-  "current": "2026.12.23.13",
+  "current": "2026.12.23.14",
   "releases": [
+    {
+      "version": "2026.12.23.14",
+      "date": "2026-12-22",
+      "title": "Charts: Zoom, Replay, 1D, 5D, weekly, full screen",
+      "tag": "feature",
+      "tab": "lookup",
+      "why": "Read the open, the week or the long trend on the same chart, full screen if you like, with the same measuring and entry and stop tools.",
+      "demo": "chart-tools",
+      "go": "#lookup/NVDA",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-22-weekly-full.webp",
+          "w": 680,
+          "h": 1158,
+          "cap": "NVDA in weekly candles, full screen"
+        },
+        {
+          "src": "whatsnew/2026-12-22-divergence.webp",
+          "w": 680,
+          "h": 1216,
+          "cap": "NVDA: a lower closing low, higher RSI and MACD"
+        },
+        {
+          "src": "whatsnew/2026-12-22-chart-tools.webp",
+          "w": 680,
+          "h": 1040,
+          "cap": "Entry and stop on a chart, with the +1R to +3R lines"
+        }
+      ],
+      "notes": [
+        "Charts: ⤢ Zoom: Measure two days, tap it, and they fill the chart; « Earlier / Later » move along; double-tap goes back out",
+        "Charts: ↺ Replay practice: Buy at the close or any price that traded that day (wicks count), Sell part or all, step in R; 🎲 = random day",
+        "Charts: 1D draws today in 5-minute candles, 5D the last five sessions in 15-minute; both with your daily averages, MA tags, gaps, RMVP",
+        "Charts: W = weekly (10, 40-week averages, 1 to 5 years), ⛶ = full screen; flipper: buttons at the bottom, Mark moves on, Undo, ⓘ = Guide",
+        "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
+        "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket"
+      ]
+    },
     {
       "version": "2026.12.23.13",
       "date": "2026-12-23",
@@ -113,44 +151,6 @@
           "h": 1688,
           "cap": "Replay practice: Buy at close, then Sell at close, in R"
         }
-      ]
-    },
-    {
-      "version": "2026.12.23.7",
-      "date": "2026-12-22",
-      "title": "Charts: Replay, 1D, 5D, weekly, full screen, tools",
-      "tag": "feature",
-      "tab": "lookup",
-      "why": "Read the open, the week or the long trend on the same chart, full screen if you like, with the same measuring and entry and stop tools.",
-      "demo": "chart-tools",
-      "go": "#lookup/NVDA",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-22-weekly-full.webp",
-          "w": 680,
-          "h": 1158,
-          "cap": "NVDA in weekly candles, full screen"
-        },
-        {
-          "src": "whatsnew/2026-12-22-divergence.webp",
-          "w": 680,
-          "h": 1216,
-          "cap": "NVDA: a lower closing low, higher RSI and MACD"
-        },
-        {
-          "src": "whatsnew/2026-12-22-chart-tools.webp",
-          "w": 680,
-          "h": 1040,
-          "cap": "Entry and stop on a chart, with the +1R to +3R lines"
-        }
-      ],
-      "notes": [
-        "Charts: ↺ Replay practice: Buy at the close or any price that traded that day (wicks count), Sell part or all, step in R; 🎲 = random day",
-        "Charts: 1D draws today in 5-minute candles, 5D the last five sessions in 15-minute; both with your daily averages, MA tags, gaps, RMVP",
-        "Charts: W = weekly (10, 40-week averages, 1 to 5 years), ⛶ = full screen; flipper: buttons at the bottom, Mark moves on, Undo, ⓘ = Guide",
-        "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
-        "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket",
-        "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
       ]
     },
     {
@@ -270,7 +270,8 @@
       "notes": [
         "Charts: shaded unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
         "Picks: ▭ chip says how the last session met a gap (undercut and back over, tested, closed inside or below) and earlier tests",
-        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones"
+        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones",
+        "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
       ]
     },
     {
