@@ -12159,33 +12159,40 @@
     // against the stop held when it was bought. → { state: 'wait' | 'none' | 'open' | 'out', fill, r, best, n, exit, same, risk }
     function pcReplayTrade(b, t, day) {
       const i0 = b.d.indexOf(t.d), end = b.d.indexOf(day), c0 = b.c[i0], near = Math.abs(t.e / c0 - 1) < 0.0005 || Math.abs(t.e - c0) < 0.0051, up = t.e > c0;
-      let k = near ? i0 : -1, p = t.e;
+      // A price inside the day's own candle was there to buy during that day (a wick counts). At its exact high or
+      // low it waits instead: that is an order for a break or a retest.
+      const intra = !near && t.e < b.h[i0] && t.e > b.l[i0], day0 = near || intra;
+      let k = day0 ? i0 : -1, p = t.e;
       for (let i = i0 + 1; k < 0 && i <= end; i++) {
         if (up ? b.h[i] >= t.e : b.l[i] <= t.e) { k = i; p = up ? Math.max(b.o[i], t.e) : Math.min(b.o[i], t.e); }
       }
       if (k < 0) return { state: 'wait', up };
-      const live = near ? t.stops : t.stops.filter(x => x.d < b.d[k]);   // a stop moved before the buy is the first stop
-      const risk = p - live[near ? 0 : live.length - 1].s, R = x => (x - p) / risk, fill = { d: b.d[k], p };
+      const live = day0 ? t.stops : t.stops.filter(x => x.d < b.d[k]);   // a stop moved before the buy is the first stop
+      const risk = p - live[day0 ? 0 : live.length - 1].s, R = x => (x - p) / risk, fill = { d: b.d[k], p };
       if (!(risk > 0)) return { state: 'none', fill };
-      let best = null;
+      // Parts sold (t.parts: { d, q } = share of the first size) bank their R; `whole` adds what is still held.
+      let best = null, banked = 0, left = 1;
+      const whole = x => banked + left * R(x);
       for (let i = near ? k + 1 : k; i <= end; i++) {
-        const set = t.stops.filter(x => x.d < b.d[i]), s = set[set.length - 1].s;
-        if (b.l[i] <= s) {
+        // Bought on the day shown: whether its low came before or after the buy isn't known, so the stop starts next session.
+        const set = t.stops.filter(x => x.d < b.d[i]), s = set.length ? set[set.length - 1].s : 0;
+        if (s && b.l[i] <= s) {
           const x = i === k ? s : Math.min(b.o[i], s);
-          return { state: 'out', fill, r: R(x), best, n: i - k, exit: { d: b.d[i], p: x }, same: i === k };
+          return { state: 'out', fill, intra, left, r: whole(x), best, n: i - k, exit: { d: b.d[i], p: x }, same: i === k };
         }
         best = Math.max(best === null ? -Infinity : best, R(b.c[i]));
-        if (b.d[i] === t.sold) return { state: 'out', fill, r: R(b.c[i]), best, n: i - k, exit: { d: b.d[i], p: b.c[i] }, sold: true };
+        if (b.d[i] === t.sold) return { state: 'out', fill, intra, left, r: whole(b.c[i]), best, n: i - k, exit: { d: b.d[i], p: b.c[i] }, sold: true };
+        (t.parts || []).filter(y => y.d === b.d[i]).forEach(y => { banked += y.q * R(b.c[i]); left -= y.q; });
       }
-      return { state: 'open', fill, r: R(b.c[end]), best, n: end - k, risk, stop: t.stops[t.stops.length - 1].s };
+      return { state: 'open', fill, intra, left, touched: intra && b.l[i0] <= t.stops[0].s, r: whole(b.c[end]), best, n: end - k, risk, stop: t.stops[t.stops.length - 1].s };
     }
     function pcReplayTradeText(t, x) {
       const r = v => `${pcSigned(v, 1)}R`, day = d => _setupFmtD(d);
       if (x.state === 'wait') return `Practice: waiting since ${day(t.d)} for the price to ${x.up ? 'rise' : 'fall'} to your entry, ${t.e.toFixed(2)}. Next day keeps waiting.`;
       if (x.state === 'none') return `Practice: ${day(x.fill.d)} opened under your stop, no trade`;
-      const head = `Practice: bought ${day(x.fill.d)} at ${x.fill.p.toFixed(2)}`, best = x.best === null ? '' : `, best close ${r(x.best)}`;
-      return x.state === 'out' ? `${head} · ${x.sold ? 'sold' : 'stopped'} ${day(x.exit.d)} at ${x.exit.p.toFixed(2)}: ${r(x.r)}${best}${x.same ? ' (same day: the stop is assumed to come after the buy)' : ''}`
-        : `${head} · ${x.n} session${x.n === 1 ? '' : 's'} · now ${r(x.r)}${best} · stop ${x.stop.toFixed(2)}`;
+      const head = `Practice: bought ${day(x.fill.d)} at ${x.fill.p.toFixed(2)}${x.intra ? ' during the day' : ''}${x.left < 1 ? ` · ${Math.round((1 - x.left) * 100)}% sold early` : ''}`, best = x.best === null ? '' : `, best close ${r(x.best)}`;
+      return x.state === 'out' ? `${head} · ${x.sold ? 'sold' : 'stopped'} ${day(x.exit.d)} at ${x.exit.p.toFixed(2)}: ${r(x.r)}${x.left < 1 ? ' (whole trade)' : ''}${best}${x.same ? ' (same day: the stop is assumed to come after the buy)' : ''}`
+        : `${head} · ${x.n} session${x.n === 1 ? '' : 's'} · now ${r(x.r)}${x.left < 1 ? ' (whole trade)' : ''}${best} · stop ${x.stop.toFixed(2)}${x.n === 0 && x.intra ? `${x.touched ? ', also touched that day;' : ''} counts from the next session` : ''}`;
     }
     // TRADE-REPLAY: on a chart that carries your own trade, Replay follows that trade instead of a practice one.
     // pure: the real trade at the close of `day`; `from` = the day shown before, so a step of five or a week
@@ -12309,17 +12316,27 @@
     };
     // REPLAY-ORDERS (2026-12-23, owner: "how do I manage the trade?"): the practice trade's own buttons.
     // Nothing held: buy at this close. Holding: move the stop, or sell at this close (from the next session on).
-    function pcPracticeHtml(t, x, c, d, b) {
+    // PC_PRACTICE_PARTS — the shares of what you still hold that "Sell part" offers, in %.
+    const PC_PRACTICE_PARTS = [15, 25, 33, 50];
+    // pure: the price the Buy button takes: your Entry when it traded during the day shown, else the close.
+    function pcPracticePrice(b, i, ru, fresh) {
+      return fresh && ru && ru.e < b.h[i] && ru.e > b.l[i] ? ru.e : Math.round(b.c[i] * 100) / 100;
+    }
+    function pcPracticeFresh(t, x) { return !t || (x && x.state === 'wait'); }
+    function pcPracticeHtml(t, x, all, at, b) {
+      const c = all.c[at], d = all.d[at];
       const go = 'flex-1 border-emerald-600/60 bg-emerald-600/20 text-emerald-200', red = 'flex-1 border-red-500/60 bg-red-500/15 text-red-200';
-      const held = x && x.state === 'open', ru = _pcRuler[pcToolKey(PC_FULL_ID)];
-      return `<div class="pc-practice flex gap-2 mt-1.5">${held ? `${ru ? '' : b("__pcRulerToggle('pc-full')", 'Move stop', 'pc-practice-stop flex-1 border-slate-600 bg-slate-800 text-slate-200')}${b('__pcPracticeSell()', `Sell at close ${c.toFixed(2)}`, `pc-practice-sell ${red}`, d === x.fill.d)}`
-        : b('__pcPracticeBuy()', `Buy at close ${c.toFixed(2)}`, `pc-practice-buy ${go}`)}</div>`;
+      const held = x && x.state === 'open', ru = _pcRuler[pcToolKey(PC_FULL_ID)], e = pcPracticePrice(all, at, ru, pcPracticeFresh(t, x)), atClose = Math.abs(e - c) < 0.0051;
+      const early = held && d === x.fill.d && !x.intra;   // bought at this very close
+      if (held && _pcReplay.part) return `<div class="pc-practice flex gap-2 mt-1.5">${PC_PRACTICE_PARTS.map(q => b(`__pcPracticePart(${q})`, `${q}%`, 'pc-practice-part flex-1 border-red-500/60 bg-red-500/15 text-red-200')).join('')}${b('__pcPracticePart(0)', '✕', 'border-slate-600 bg-slate-800 text-slate-200')}</div><div class="text-[0.65rem] text-slate-500 mt-1">of what you still hold, sold at this close, ${c.toFixed(2)}</div>`;
+      return `<div class="pc-practice flex gap-2 mt-1.5">${held ? `${ru ? '' : b("__pcRulerToggle('pc-full')", 'Move stop', 'pc-practice-stop flex-1 border-slate-600 bg-slate-800 text-slate-200')}${b('__pcPracticePart()', 'Sell part', `pc-practice-some ${red}`, early)}${b('__pcPracticeSell()', `Sell at close ${c.toFixed(2)}`, `pc-practice-sell ${red}`, early)}`
+        : b('__pcPracticeBuy()', `Buy at ${atClose ? 'close ' : ''}${e.toFixed(2)}`, `pc-practice-buy ${go}`)}</div>`;
     }
     // PC_PRACTICE_MIN_ATR (0-1): Buy at close skips a starting stop closer than this many ATR, where 1R is a few cents.
     const PC_PRACTICE_MIN_ATR = 0.5;
     window.__pcPracticeBuy = function () {
       const rp = _pcReplay, all = pcReplayAll(), k = pcToolKey(PC_FULL_ID), m = pcDailyModel(PC_FULL_ID), was = rp.trade;
-      const c = all.c[all.d.indexOf(rp.d)], e = Math.round(c * 100) / 100, atr = m.atr[m.n - 1] || e * 0.05;
+      const e = pcPracticePrice(all, all.d.indexOf(rp.d), _pcRuler[k], pcPracticeFresh(was, was && pcReplayTrade(all, was, rp.d))), atr = m.atr[m.n - 1] || e * 0.05;
       // Your stop if you set one for this buy (not one left from a finished trade), else the nearest low or average
       // that leaves some room, else 1 ATR under; always editable.
       const fresh = !was || pcReplayTrade(all, was, rp.d).state === 'wait', mine = !fresh ? 0 : _pcRuler[k] ? _pcRuler[k].s : was ? was.stops[was.stops.length - 1].s : 0;
@@ -12328,6 +12345,13 @@
       rp.trade = { d: rp.d, e, stops: [{ d: rp.d, s }], tapped: true };
       [_pcPin, _pcArm].forEach(t => { delete t[k]; });
       _pcRuler[k] = { e, s };
+      pcReplayDraw();
+    };
+    // No argument opens the choices, 0 closes them, else sell that % of what is held at this close.
+    window.__pcPracticePart = function (pct) {
+      const rp = _pcReplay, t = rp.trade;
+      rp.part = pct === undefined;
+      if (pct) t.parts = [...(t.parts || []), { d: rp.d, q: pcReplayTrade(pcReplayAll(), t, rp.d).left * pct / 100 }];
       pcReplayDraw();
     };
     window.__pcPracticeSell = function () {
@@ -12344,7 +12368,7 @@
       el.querySelector('.pc-replay-read').textContent = `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)} · ${left ? `${left} hidden` : 'latest bar'}`;
       el.querySelector('.pc-replay-btn').textContent = '✕ Replay';
       const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
-      const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or open Entry & stop to wait for a price. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all.c[at], rp.d, b)}
+      const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or set Entry & stop to buy at a price that traded this day, or wait for one. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all, at, b)}
           <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
       const bar = el.querySelector('.pc-replay-bar'), on = bar.contains(document.activeElement) ? document.activeElement : null, had = on && (on.getAttribute('onclick') || 'in');
       if (rp.html === html && bar.firstChild) return;
@@ -12404,6 +12428,8 @@
       if (rp.what) rp.what.err = rp.what.typed = '';
       rp.from = n > 0 ? rp.d : all.d[Math.max(0, at - 1)];
       rp.d = all.d[at];
+      rp.part = false;
+      if (rp.trade && rp.trade.parts) rp.trade.parts = rp.trade.parts.filter(x => x.d <= rp.d);
       if (rp.trade && rp.trade.sold > rp.d) delete rp.trade.sold;   // stepped back to before the sale
       if (rp.trade) { if (rp.d < rp.trade.d) { if (rp.trade.tapped) delete _pcRuler[pcToolKey(PC_FULL_ID)]; rp.trade = null; } else rp.trade.stops = rp.trade.stops.filter((x, i) => !i || x.d <= rp.d); }
       // Stepped back: the ruler shows the stop as it was, or it would count as moved on that earlier day.
@@ -12419,7 +12445,7 @@
     window.__pcReplayRandom = function () {
       const all = pcReplayAll(), top = Math.max(PC_REPLAY_MIN, all.d.length - 1 - PC_REPLAY_ROOM);
       _pcReplay.d = all.d[PC_REPLAY_MIN + Math.floor(Math.random() * (top - PC_REPLAY_MIN + 1))];
-      _pcReplay.trade = null;
+      _pcReplay.trade = null; _pcReplay.part = false;
       [_pcPin, _pcArm, _pcRuler].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       pcReplayDraw();
     };
@@ -21091,6 +21117,13 @@
         </div>`;
     }
 
+    // A redraw nobody asked for (a file finished loading) waits while a field on Positions is being typed in: it
+    // would swap the field out and lose what is typed next.
+    function posRedrawWhenFree() {
+      if (state.tab !== 'positions') return;
+      const a = document.activeElement, el = document.getElementById('positions-content');
+      if (a && el && el.contains(a) && a.matches('input, textarea, select')) setTimeout(posRedrawWhenFree, 700); else renderPositions();
+    }
     function renderPositions() {
       const el = document.getElementById('positions-content');
       if (!el) return;
@@ -21110,9 +21143,9 @@
         return;
       }
       // RS-LINE-POS (2026-12-16): the RS-line chip on cards reads radar_waves.json; load it once.
-      if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(() => { if (state.tab === 'positions') renderPositions(); });
+      if (state.radarWaves === null && !state.radarData) loadRadarWaves().then(posRedrawWhenFree);
       // POS-FACTS: the full radar file (per-stock RS / TT / 52w high / 21EMA) for the facts line.
-      if (state.radarData === null) loadRadar().then(() => { if (state.tab === 'positions' && state.radarData) renderPositions(); });
+      if (state.radarData === null) loadRadar().then(() => { if (state.radarData) posRedrawWhenFree(); });
 
       if (state.positionsData === null && state.positionsError) {
         // A real fetch failure (network/5xx) — distinct from "signed in with zero open

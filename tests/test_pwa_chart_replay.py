@@ -79,10 +79,11 @@ def test_practice_orders_above_and_under_the_close():
     assert x["state"] == "open" and x["fill"] == {"d": D[1], "p": 103} and x["r"] == pytest.approx(0.4)
     gap = {**BARS, "o": [99, 104, 105, 93, 90], "l": [98, 104, 104, 90, 88]}
     assert _trade(103, [(D[0], 98)], D[1], gap)[0]["fill"]["p"] == 104          # a buy stop gapped over fills at the open
-    x, _ = _trade(99.5, [(D[0], 98)], D[1])
-    assert x["fill"]["p"] == 99.5
+    dip = {**BARS, "l": [98, 97, 104, 90, 88]}
+    x, _ = _trade(97.5, [(D[0], 96)], D[1], dip)                # under the first day's low: waits for a dip
+    assert x["fill"] == {"d": D[1], "p": 97.5} and x["intra"] is False
     low = {**BARS, "o": [99, 97, 105, 93, 90], "l": [98, 96, 104, 90, 88]}
-    assert _trade(99.5, [(D[0], 98)], D[1], low)[1] == "Practice: 12/2 opened under your stop, no trade"
+    assert _trade(97.5, [(D[0], 97.2)], D[1], low)[1] == "Practice: 12/2 opened under your stop, no trade"
 
     # a stop moved before the buy is the one R is measured against
     x, _ = _trade(108, [(D[0], 100), (D[1], 106)], D[3])
@@ -205,3 +206,26 @@ def test_a_practice_sale_ends_the_trade_at_that_close():
     assert _js("pcReplayTrade", BARS, {**t, "sold": D[3]}, D[4])["r"] == -1.4                      # the stop came first
     x = _js("pcReplayTrade", BARS, {**t, "e": 97}, D[2])
     assert x["state"] == "wait" and x["up"] is False
+
+
+def test_a_price_inside_the_days_candle_is_bought_that_day():
+    # Owner, 2026-12-23: SPY 6/26, entry on the long lower wick, stop at its low.
+    b = {"d": D[:3], "o": [728.95, 736.53, 741.29], "h": [736.53, 741.56, 748.02], "l": [716.58, 732.09, 740.89], "c": [728.99, 741.00, 746.77]}
+    x, text = _trade(724.34, [(D[0], 716.58)], D[2], b)
+    assert (x["state"], x["fill"]) == ("open", {"d": D[0], "p": 724.34}) and round(x["r"], 2) == 2.89
+    assert "bought 12/1 at 724.34 during the day" in text
+    assert "also touched that day; counts from the next session" in _trade(724.34, [(D[0], 716.58)], D[0], b)[1]
+    # The exact high or low is an order for a break or a retest; the stop works from the next session.
+    assert _trade(736.53, [(D[0], 716.58)], D[0], b)[0]["state"] == "wait"
+    assert _trade(735, [(D[0], 733)], D[1], b)[0]["r"] == -1
+
+
+def test_selling_part_banks_it_and_the_rest_runs():
+    t = {"d": D[0], "e": 100, "stops": [{"d": D[0], "s": 95}], "parts": [{"d": D[1], "q": 0.2}]}
+    x = _js("pcReplayTrade", BARS, t, D[2])
+    assert round(x["r"], 6) == round(0.2 * 1 + 0.8 * 2, 6) and x["left"] == 0.8                    # +1R on 20%, +2R on 80%
+    assert "20% sold early" in _js("pcReplayTradeText", t, x) and "(whole trade)" in _js("pcReplayTradeText", t, x)
+    x = _js("pcReplayTrade", BARS, t, D[4])
+    assert x["state"] == "out" and round(x["r"], 6) == round(0.2 * 1 + 0.8 * -1.4, 6)
+    t["parts"] = [{"d": D[4], "q": 0.5}]                                                          # after the stop: never happened
+    assert _js("pcReplayTrade", BARS, t, D[4])["left"] == 1

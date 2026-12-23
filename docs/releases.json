@@ -1,8 +1,8 @@
 {
-  "current": "2026.12.23.6",
+  "current": "2026.12.23.7",
   "releases": [
     {
-      "version": "2026.12.23.6",
+      "version": "2026.12.23.7",
       "date": "2026-12-23",
       "title": "Charts: Replay, 1D, 5D, weekly, full screen, tools",
       "tag": "feature",
@@ -31,7 +31,7 @@
         }
       ],
       "notes": [
-        "Charts: ↺ Replay hides the future: Buy and Sell at the close, or wait at a price with Entry & stop, then step in R; 🎲 = random day",
+        "Charts: ↺ Replay practice: Buy at the close or any price that traded that day (wicks count), Sell part or all, step in R; 🎲 = random day",
         "Charts: 1D draws today in 5-minute candles, 5D the last five sessions in 15-minute; both with your daily averages, MA tags, gaps, RMVP",
         "Charts: W = weekly (10, 40-week averages, 1 to 5 years), ⛶ = full screen; flipper: buttons at the bottom, Mark moves on, Undo, ⓘ = Guide",
         "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",

@@ -796,6 +796,10 @@ def test_confirm_exit_edited_fill_sent_as_exit_price(server):
         wait_html(page, "#positions-content", "Confirm this fill")
 
         page.fill("#pos-fill-t1", "165.10")
+        # A file landing now must not swap the field out (failed so on CI after #674).
+        assert page.evaluate("document.activeElement.id") == "pos-fill-t1"
+        page.wait_for_timeout(900)
+        assert page.evaluate("document.activeElement.id") == "pos-fill-t1"
         gets_before = len(get_capture)
         page.click("button:has-text('Confirm this fill')")
         wait_until(page, lambda: len(confirm_capture) >= 1 and len(get_capture) > gets_before)

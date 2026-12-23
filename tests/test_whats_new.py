@@ -187,6 +187,10 @@ def test_replay_demo_buys_sells_and_shows_what_if(page):
     tap(".pc-replay-next")
     assert "1 session " in text()
     page.evaluate("window.__same = 1; navigator.serviceWorker && navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {data: {type: 'SW_RELOAD'}}))")
+    tap(".pc-practice-some")
+    assert full(".pc-practice-part").all_inner_texts() == ["15%", "25%", "33%", "50%"]
+    tap(".pc-practice-part")
+    assert "15% sold early" in text()
     tap(".pc-practice-sell")
     sold = text()
     assert "sold" in sold and full(".pc-practice-buy").count() == 1
