@@ -129,3 +129,39 @@ def test_session_notes_are_one_file_per_pr():
         assert lines and lines[0].startswith(f"## {m.group(1)}"), (
             f"{f.name}: first line should be '## {m.group(1)} — <workstream>'"
         )
+
+
+# Study docs written before the "Where each finding goes" table was required (2026-12-23). Don't add to this list.
+STUDIES_BEFORE_FINDINGS_TABLE = {
+    "atrp-regime-study-2026-12.md", "atrp-run20-2026-12.md", "atrp-sensitivity-2026-12.md",
+    "bars-entry-study-2026-12.md", "gap-zones-study-2026-12.md", "leaders-bottom-up-2026-12.md",
+    "picks-sources-study-2026-12.md", "r-expectancy-2026-12.md", "rank-chart-radar-waves-2026-12.md",
+    "rested-leg-entries-2026-12.md", "rested-leg-features-2026-12.md", "rested-leg-price-vs-r-2026-12.md",
+    "rested-leg-robustness-2026-12.md", "rmvp-study-2026-12.md", "rmvp-tune-study-2026-12.md",
+    "rotation-depth-recheck-2026-12-11.md", "rs-entry-conditions-2026-12.md", "rs-lab-round3-2026-12.md",
+    "rs-lab-round4-2026-12.md", "rs-lab-round5-3r-2026-12.md", "rs-winners-losers-features-2026-12.md",
+    "stockbee-momentum-rank-2026-12.md", "stockbee-v2-harness-2026-12.md", "theme-breadth-overheat-2026-12.md",
+    "theme-radar-study-2026-12.md", "theme-ranks-2026-12.md",
+}
+FINDINGS_HEADING = "## Where each finding goes"
+
+
+def _is_study(text: str) -> bool:
+    """A study reports results in R or has a rerun block (working agreement rule 13)."""
+    return bool(re.search(r"^#+ .*\bRerun\b", text, re.M) or re.search(r"[+−-]\d+\.\d+R\b", text))
+
+
+def test_studies_say_where_each_finding_goes():
+    """alpha-study-working-agreement.md rule 15: one table row per finding, so none is left untold.
+
+    The breadth-thrust result sat in a study and the Lab tab without the owner hearing of it (2026-12-23)."""
+    missing = []
+    for p in sorted((ROOT / "knowledge").glob("*-20[0-9][0-9]-[0-9][0-9]*.md")):
+        text = p.read_text()
+        if p.name in STUDIES_BEFORE_FINDINGS_TABLE or not _is_study(text):
+            continue
+        section = text.split(FINDINGS_HEADING, 1)[1].split("\n## ", 1)[0] if FINDINGS_HEADING in text else ""
+        rows = [ln for ln in section.splitlines() if ln.startswith("|")]
+        if len(rows) < 3 or "Told the owner" not in rows[0]:
+            missing.append(p.name)
+    assert not missing, f"add a '{FINDINGS_HEADING}' table (working agreement rule 15) to: {missing}"
