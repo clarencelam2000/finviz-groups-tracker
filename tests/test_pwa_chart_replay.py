@@ -56,7 +56,7 @@ def _trade(e, stops, day, bars=BARS):
 def test_practice_trade_bought_at_the_close():
     x, text = _trade(100, [(D[0], 95)], D[2])
     assert (x["state"], x["n"], x["r"], x["best"]) == ("open", 2, 2, 2)
-    assert text == "Practice: bought 12/1 at 100.00 · 2 sessions · now +2.0R, best close +2.0R"
+    assert text == "Practice: bought 12/1 at 100.00 · 2 sessions · now +2.0R, best close +2.0R · stop 95.00"
     x, text = _trade(100, [(D[0], 95)], D[4])
     assert x["exit"] == {"d": D[3], "p": 93}                    # opened under the stop: the open, not 95
     assert x["r"] == pytest.approx(-1.4) and x["best"] == 2
@@ -72,7 +72,7 @@ def test_practice_stop_moved_up_counts_from_the_next_session():
 
 
 def test_practice_orders_above_and_under_the_close():
-    assert _trade(103, [(D[0], 100)], D[0])[1] == "Practice: buy at 103.00, set 12/1: not reached yet"
+    assert _trade(103, [(D[0], 100)], D[0])[1] == "Practice: waiting since 12/1 for the price to rise to your entry, 103.00. Next day keeps waiting."
     x, _ = _trade(103, [(D[0], 100)], D[1])
     assert x["state"] == "out" and x["same"] and x["r"] == -1    # low 99 the same day: the worse order is assumed
     x, _ = _trade(103, [(D[0], 98)], D[1])
@@ -184,7 +184,7 @@ def test_replay_steps_and_gives_the_card_its_view_back():
         page.evaluate("__pcReplayStep(-5)")
         assert "now 0.0R" in full(".pc-replay-trade").inner_text()
         page.evaluate("__pcReplayStep(-1)")                      # before the trade: it is gone
-        assert "Practice:" not in full(".pc-replay-trade").inner_text()
+        assert "bought" not in full(".pc-replay-trade").inner_text()
         page.evaluate("__pcReplayStep(500)")
         assert read().startswith(fmt(d[-1])) and full(".pc-replay-next").is_disabled()
         full(".pc-replay-dice").dispatch_event("click")
@@ -194,3 +194,14 @@ def test_replay_steps_and_gives_the_card_its_view_back():
         assert page.locator("#pc-setup .pc-read").inner_text().startswith(fmt(d[-1]))
         assert [i.input_value() for i in page.locator("#pc-setup .pc-rl-in").all()] == mine
     _run(check, _lookup_any)
+
+
+def test_a_practice_sale_ends_the_trade_at_that_close():
+    t = {"d": D[0], "e": 100, "stops": [{"d": D[0], "s": 95}], "sold": D[2]}
+    x = _js("pcReplayTrade", BARS, t, D[4])
+    assert (x["state"], x["sold"], x["r"], x["exit"]) == ("out", True, 2, {"d": D[2], "p": 110})
+    assert "sold 12/3 at 110.00: +2.0R" in _js("pcReplayTradeText", t, x)
+    assert _js("pcReplayTrade", BARS, t, D[1])["state"] == "open"                                # not known yet
+    assert _js("pcReplayTrade", BARS, {**t, "sold": D[3]}, D[4])["r"] == -1.4                      # the stop came first
+    x = _js("pcReplayTrade", BARS, {**t, "e": 97}, D[2])
+    assert x["state"] == "wait" and x["up"] is False
