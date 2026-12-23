@@ -212,3 +212,46 @@ def test_what_if_demo_runs_on_a_sample_trade(page):
 
 def test_a_new_version_never_stores_the_browsers_old_page():
     assert "new Request(u, { cache: 'reload' })" in (ROOT / "docs" / "sw.js").read_text()
+
+
+def test_practice_back_buying_again_and_a_nudged_entry(page):
+    text = lambda: page.locator("#chart-full .pc-replay-trade").inner_text()
+    n = 130
+    bars = {"d": [str(date(2026, 1, 1) + timedelta(days=i)) for i in range(n)], "v": [1e6] * n,
+            **{k: [x + (i if i < 100 else 200 - i * 1.0) for i in range(n)] for k, x in {"o": 100, "h": 102, "l": 99, "c": 101}.items()}}
+    page.route("**/bars?t=*", lambda r: r.fulfill(body=json.dumps({"bars": bars}), content_type="application/json",
+                                                headers={"access-control-allow-origin": "*"}))
+    page.reload()
+    page.locator("#hub-btn").evaluate("e => e.click()")
+    page.locator("[data-wn-demo]").evaluate("e => e.click()")
+    page.wait_for_selector("#wn-demo-chart .pc-rl-h", state="attached", timeout=8000)
+    page.evaluate("wnReplayDemo('practice')")
+    # Undone with Back: no order is left behind for Next to place.
+    page.evaluate("__pcPracticeBuy();__pcReplayStep(-1);__pcReplayStep(1)")
+    assert "tap Buy at close" in text() and page.locator("#chart-full .pc-rl-h").count() == 0
+    # A nudged Entry handle doesn't throw the trade away.
+    page.evaluate("__pcPracticeBuy();__pcReplayStep(1)")
+    held = text()
+    page.evaluate("__pcRulerSet('pc-full', 'e', 150.5, true);__pcReplayStep(1);__pcReplayStep(-1)")
+    assert text() == held and "bought" in held
+    # Stopped out on the way down; the next buy gets its own stop.
+    page.evaluate("for (let i = 0; i < 25; i++) __pcReplayStep(1)")
+    assert "stopped" in text()
+    page.evaluate("__pcReplayStep(-3)") if "latest" in page.locator("#chart-full .pc-replay-read").inner_text() else None
+    old = page.locator("#chart-full .pc-rl-in[data-k='s']").input_value()
+    page.evaluate("__pcPracticeBuy()")
+    assert page.locator("#chart-full .pc-rl-in[data-k='s']").input_value() != old
+
+
+def test_a_new_version_waits_for_an_open_form(page):
+    """The Log a trade form, typed in and then left: reloading would lose the draft."""
+    if not page.evaluate("!!navigator.serviceWorker"):
+        pytest.skip("no service worker here")
+    page.evaluate("manualOpenFromLookup('NVDA')")
+    page.wait_for_selector("text=/log (it|a|this)/i", state="attached", timeout=8000)
+    page.evaluate("document.activeElement && document.activeElement.blur()")
+    page.evaluate("window.__same = 1; navigator.serviceWorker.dispatchEvent(new MessageEvent('message', {data: {type: 'SW_RELOAD'}}))")
+    page.wait_for_timeout(2000)
+    assert page.evaluate("window.__same") == 1
+    page.evaluate("manualCloseForm()")
+    page.wait_for_function("window.__same === undefined", timeout=6000)

@@ -48,7 +48,7 @@
       "why": "See a trade again one day at a time, without knowing how it ends.",
       "notes": [
         "Positions: What if, in Replay: try another stop or skip a sale you made, and compare the R with the trade as it was",
-        "Positions: ✎ My stop records the stop you really set; open risk and Copy stops use it, and the chart draws it dashed by the app's",
+        "Positions: ✎ My stop records the stop you really set; open risk and Copy stops use it; the chart dashes it by the red \"app stop\" steps",
         "Positions: ✎ My sales records what you really sold and when; shares, $ and R use it, not the trim rule. Confirming an exit takes a day too",
         "Positions: ↺ Replay trade steps from your buy day with R at each close; closed trades have a chart (B bought, T rule trim, S sold)",
         "Charts: double-tap a chart = 1M, again = the range you were on; on W it is 1Y; sliding and single taps still read bar by bar",
@@ -60,7 +60,7 @@
           "src": "whatsnew/2026-12-23-what-if.webp",
           "w": 780,
           "h": 1688,
-          "cap": "What if on a made-up SPY trade: another stop, no early sale"
+          "cap": "What if on a made-up SPY trade: the early sale skipped"
         },
         {
           "src": "whatsnew/2026-12-23-replay-orders.webp",
