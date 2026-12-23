@@ -583,6 +583,8 @@
     const ATRP_URL      = `${BASE}/picks/atrp_latest.json`;
     // LAB-TAB: backtest results for the Lab tab (schema: docs/CLAUDE.md § Lab tab); lazy, first open.
     const LAB_URL       = `${BASE}/research/lab.json`;
+    const LAB_TRADES_URL = `${BASE}/research/lab_trades.json`;   // LAB-LIVE: every trade behind the findings
+    const LAB_LIVE_URL  = `${BASE}/research/lab_live.json`;     // LAB-LIVE: the newest trades + tonight's list
     const TREND_URL     = `${BASE}/picks/trend_latest.json`;  // TREND-PICKS: EMA9/21 rising + prior-low U&R + stop in ATR per pick ticker
     const MARKET_STATE_URL = `${BASE}/picks/market_state.json`; // MARKET-STATE: SPY/QQQ uptrend + follow-through-day state (Today line)
     const RMVP_URL      = `${BASE}/picks/rmvp_latest.json`;   // RMVP-PICKS: live RMVP pivots per pick ticker
@@ -939,6 +941,7 @@
       aiData: null,
       picksData: null,   // rows from picks_latest.csv; null = not yet loaded
       labData: null,     // lab.json; null = not loaded, false = failed
+      labLive: null,     // lab_live.json, same
       trendData: null,   // trend_latest.json {date, tickers:{T:{e9,e9_up,e21,e21_up,atr,low,close,prior_low,uar_pdl,stop_atr}}}; null = not loaded/failed
       breadth: null,     // MARKET-BREADTH: data/market/breadth.json; null = not loaded, false = failed
       breadthLive: null, // DeanFi's live S&P 500 breadth (DEANFI_LIVE_URL); null = not loaded, false = failed
@@ -11261,7 +11264,7 @@
       const bench = symbol ? rsBenchFor(symbol, m.wk) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
       if (m.wk) loadWeekBars(bench.t);
       const be = (m.wk ? _weekCache : _barsCache)[bench.t];
-      const benchBars = be && be.status === 'ok' ? be.bars : null;
+      const benchBars = bars.bench || (be && be.status === 'ok' ? be.bars : null);   // bars.bench: SPY over the same past window (LAB-LIVE)
       if (m.wk && symbol && symbol !== bench.t) {
         m.rsWait = benchBars ? null : { t: bench.t, failed: !!be && be.status === 'error' };
         const a = bars.d[bars.d.length - 1], b = benchBars ? benchBars.d[benchBars.d.length - 1] : a, old = a < b ? symbol : bench.t;
@@ -11383,7 +11386,7 @@
       const emaMark = xs ? ` <span class="pc-rs-read-x ${xs.up ? 'text-teal-300' : 'text-rose-300'}">RS ${xs.up ? '▲ crossed above' : '▼ crossed below'} ${m.wk ? '21-week EMA' : `${RS_LINE_EMA}EMA`}</span>`
         : (st ? ` <span class="pc-rs-read-x text-slate-500">RS ${st.above ? 'above' : 'below'} ${m.wk ? '21-week EMA' : `${RS_LINE_EMA}EMA`} ${st.n}${m.wk ? 'w' : 'd'}</span>` : '');
       if (ch === null && !mark) return emaMark;
-      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.d[i])}`}</span>${mark}${emaMark}`;
+      return ` <span class="pc-rs-read text-slate-500">· RS${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span> vs ${escapeHtml((m.rsBench && m.rsBench.t) || 'SPY')} since ${rsSinceLabel(m.d[m.rs.findIndex(v => v !== null && v > 0)], m.noYear ? null : m.d[i])}`}</span>${mark}${emaMark}`;
     }
 
     // opts.levels (CARD-CHART): [{ p, label, cls }] horizontal dashed lines with a label, for
@@ -11419,9 +11422,10 @@
       _priceChartOpts[chartId] = opts;
       bars = pcBars(bars, opts.symbol);
       if (rp) bars = pcCut(bars, rp.d);
-      const wk = bars.tf === 'w', m5 = bars.tf === '5' || bars.tf === '15', rng = priceChartRange(wk, m5);
+      const wk = bars.tf === 'w', m5 = bars.tf === '5' || bars.tf === '15', rng = opts.range && !wk && !m5 ? opts.range : priceChartRange(wk, m5);   // opts.range: a past trade's own view (LAB-LIVE)
       if (chartId) _pcDrawn[chartId] = { bars, n: rng.n };
       const m = priceChartView(bars, rng.n, opts.symbol);
+      if (m) m.noYear = !!(opts.lab && opts.lab.quiz);   // a practice setup doesn't tell its year
       if (!m) return '';
       m.story = m5 ? null : opts.story || null;
       const rs = chartId && m.rs && !m5 ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
@@ -11837,7 +11841,9 @@
         const i = at === undefined ? pcStoryAt(m, d) : at;
         return i === null || i < 0 || p < lo || p > hi ? '' : `<span class="pc-story-${t} absolute flex items-center justify-center rounded-full text-[0.55rem] font-bold leading-none pointer-events-none z-10 ring-1 ring-slate-900 ${cls}" title="${title}" style="width:14px;height:14px;left:calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 7px);top:calc(${(+y(p)).toFixed(1)}% - 7px)">${t}</span>`;
       };
-      const rl = !withR || !st.r ? '' : [1, 2, 3].map(k => [k, st.entry + k * st.r]).filter(([, p]) => p >= lo && p <= hi).map(([k, p]) =>
+      // A study trade can run 100R (LAB-LIVE): its lines are spaced so their labels don't pile up.
+      const step = !st.rule ? 1 : [1, 2, 5, 10, 25, 50].find(k => st.r * k / (hi - lo) >= 0.09) || 100;
+      const rl = !withR || !st.r ? '' : [step, 2 * step, 3 * step].map(k => [k, st.entry + k * st.r]).filter(([, p]) => p >= lo && p <= hi).map(([k, p]) =>
         `<div class="pc-story-r absolute left-0 right-0 border-t border-dotted border-emerald-400/60 pointer-events-none" style="top:${(+y(p)).toFixed(1)}%"><span class="absolute left-0.5 bottom-0 text-[0.55rem] leading-none text-emerald-300">+${k}R</span></div>`).join('');
       return rl + badge(st.d0, st.entry, 'B', 'bg-sky-500 text-white', `Bought ${st.entry.toFixed(2)}`)
         + st.trims.map(([d, p, , q]) => badge(d, p, 'T', 'bg-amber-400 text-slate-900', st.real ? `Sold ${q} at ${p.toFixed(2)}` : `Rule trim ${p.toFixed(2)}`)).join('')
@@ -11878,6 +11884,7 @@
     function pcModel(chartId) {
       const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
       const m = dr ? priceChartView(dr.bars, dr.n, o.symbol) : null;
+      if (m) m.noYear = !!(o.lab && o.lab.quiz);
       if (m) { m.story = m.m5 ? null : o.story || null; const p = chartOverlayPrefs(); m.watchAt = p.watch && !o.replay ? pcWatchAtFor(m, o.symbol) : -1; m.earnAt = p.earn ? pcEarnAt(m, pcEarningsFor(o.symbol, _priceCharts[chartId], dr.bars)) : -1; }
       return m;
     }
@@ -12110,10 +12117,10 @@
       el.style.cssText = 'overscroll-behavior:contain;padding:max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left))';
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Full-screen chart');
-      el.innerHTML = `<div class="pc-full-body"><div class="flex items-center justify-between mb-1"><span class="font-mono text-lg font-bold text-white">${escapeHtml(o.symbol || '')}</span>
+      el.innerHTML = `<div class="pc-full-body"><div class="flex items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
           <span class="pc-replay-read ml-2 text-xs text-amber-200"></span>
           <button type="button" class="tap pc-replay-btn ml-auto mr-2 px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
-          <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
+          <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       document.body.appendChild(el);
@@ -12121,6 +12128,19 @@
       el.querySelector('.pc-full-chart').innerHTML = `<div id="${PC_FULL_ID}" data-key="${escapeHtml(pcToolKey(PC_FULL_ID))}"></div>`;
       document.getElementById(PC_FULL_ID).outerHTML = priceChartHtml(PC_FULL_ID, daily, o);
     };
+    // LAB-LIVE: a title of its own and a note under the chart (opts.title / opts.note). A followed trade's note
+    // gives its ending away, so Replay hides it; a practice setup's holds only what was known that evening.
+    function pcFullNote() {
+      const el = document.getElementById('chart-full'), o = _pcReplay ? _pcReplay.opts : _priceChartOpts[PC_FULL_ID] || {};
+      if (!el) return;
+      el.querySelector('.pc-full-title').textContent = o.title || o.symbol || '';
+      const quiz = !!(_pcReplay && o.lab && o.lab.quiz), html = o.note && (!_pcReplay || (quiz && _pcReplay.d === o.lab.day)) ? o.note : '', box = el.querySelector('.pc-full-note'), chart = el.querySelector('.pc-full-chart');
+      // Practice: the facts sit over the chart, where the buttons can't cover them.
+      if (quiz !== (box.nextElementSibling === chart)) chart[quiz ? 'before' : 'after'](box);
+      if (_pcNoteWas.el !== box || _pcNoteWas.html !== html) { _pcNoteWas = { el: box, html }; box.innerHTML = html; }
+      pcFullFit();
+    }
+    let _pcNoteWas = {};
     window.__pcFullClose = function () {
       const el = document.getElementById('chart-full');
       if (!el) return;
@@ -12223,7 +12243,7 @@
       const bits = [...(x.out ? trims : []), x.out ? `${x.out.how === 'later' ? `exit signal ${day(x.out.sig)}, ` : ''}${pcExitWord(x.out)}${x.out.how === 'unknown' ? '' : ` ${day(x.out.d)}`} at ${x.out.p.toFixed(2)}${x.out.how === 'unknown' ? ` (day unclear, confirmed ${day(x.out.c)})` : ''}${st.r ? `: ${r(x.r)}` : ''}` : x.n ? `${x.n} session${x.n === 1 ? '' : 's'}${st.r ? ` · now ${r(x.r)}` : ''}` : `buy day${st.r ? ` · closed ${r(x.r)}` : ''}`];
       if (!x.out) bits.push(...trims);
       if (x.sig) bits.push(`exit signal ${day(x.sig)}`);
-      if (!x.out && x.stop !== null) bits.push(x.moved ? `app stop moved to ${x.stop.toFixed(2)}` : `app stop ${x.stop.toFixed(2)}`);
+      if (!x.out && x.stop !== null) bits.push(st.rule ? `stop ${x.stop.toFixed(2)}` : x.moved ? `app stop moved to ${x.stop.toFixed(2)}` : `app stop ${x.stop.toFixed(2)}`);
       if (!x.out && x.mine !== null && x.mine !== x.stop) bits.push(`your stop ${x.mine.toFixed(2)}`);
       if (x.whole !== null) bits.push(`whole trade ${r(x.whole)}`);
       if (x.best !== null && (x.n || x.out)) bits.push(`best close ${r(x.best)}`);
@@ -12268,9 +12288,10 @@
       _priceCharts[PC_FULL_ID] = pcReplayAll();
       delete _pcSel[pcToolKey(PC_FULL_ID)];
       const st = pcStoryCut(rp.story, rp.d);
-      _priceChartOpts[PC_FULL_ID] = { symbol: rp.sym, replay: rp, story: st, levels: st ? [{ p: st.entry, label: 'Entry', cls: 'text-slate-300' }, ...pcWhatLevel(rp)] : [] };
+      _priceChartOpts[PC_FULL_ID] = { symbol: rp.sym, range: rp.opts.range, lab: rp.opts.lab, title: rp.opts.title, note: rp.opts.note, replay: rp, story: st, levels: st ? [{ p: st.entry, label: 'Entry', cls: 'text-slate-300' }, ...pcWhatLevel(rp)] : [] };
       pcRerender(PC_FULL_ID);
       pcReplayBar();
+      if (rp.opts.note) pcFullNote();
     }
     function pcWhatLevel(rp) {
       const s = rp.what && pcWhatIf(pcReplayAll(), rp.story, rp.d, rp.what).stop;
@@ -12355,7 +12376,7 @@
       // that leaves some room, else 1 ATR under; always editable.
       const fresh = pcPracticeFresh(was, was && pcReplayTrade(all, was, rp.d), _pcRuler[k]), mine = !fresh ? 0 : _pcRuler[k] ? _pcRuler[k].s : was ? was.stops[was.stops.length - 1].s : 0;
       const near = pcRulerStops(m, e).find(x => e - x.p >= atr * PC_PRACTICE_MIN_ATR);
-      const s = mine > 0 && mine < e ? mine : near ? near.p : Math.round((e - atr) * 100) / 100;
+      const s = mine > 0 && mine < e ? mine : rp.opts.lab && rp.opts.lab.quiz && rp.d === rp.opts.lab.day ? rp.opts.lab.low : near ? near.p : Math.round((e - atr) * 100) / 100;
       rp.trade = { d: rp.d, e, stops: [{ d: rp.d, s }], tapped: true };
       [_pcPin, _pcArm].forEach(t => { delete t[k]; });
       _pcRuler[k] = { e, s };
@@ -12376,14 +12397,14 @@
     // Also run after any other redraw (W, a late load): the button's word follows the bars drawn.
     function pcReplayWeeks() { const b = (_pcDrawn[PC_FULL_ID] || {}).bars; return !!b && b.tf === 'w'; }
     function pcReplayBar() {
-      const rp = _pcReplay, el = document.getElementById('chart-full');
+      const rp = _pcReplay, el = document.getElementById('chart-full'), quiz = !!(rp && rp.opts.lab && rp.opts.lab.quiz);
       if (!rp || !el) return;
       const all = pcReplayAll(), t = rp.trade, at = all.d.indexOf(rp.d), left = all.d.length - 1 - at;
-      el.querySelector('.pc-replay-read').textContent = `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)} · ${left ? `${left} hidden` : 'latest bar'}`;
-      el.querySelector('.pc-replay-btn').textContent = '✕ Replay';
+      el.querySelector('.pc-replay-read').textContent = `${quiz ? _setupFmtD(rp.d) : `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)} · `}${quiz ? '' : left ? `${left} hidden` : 'latest bar'}`;
+      el.querySelector('.pc-replay-btn').textContent = quiz ? 'Reveal' : '✕ Replay';
       const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
       const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or set Entry & stop to buy at a price that traded this day, or wait for one. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all, at, b)}
-          <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
+          <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${quiz ? b('__labReveal()', t ? 'Finish' : 'Pass', `pc-quiz-done ${t ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : dim}`) : rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
       const bar = el.querySelector('.pc-replay-bar'), on = bar.contains(document.activeElement) ? document.activeElement : null, had = on && (on.getAttribute('onclick') || 'in');
       if (rp.html === html && bar.firstChild) { pcBuyRelabel(); return; }
       rp.html = html; bar.innerHTML = html;
@@ -12398,11 +12419,12 @@
       return d[0] > st.d0 || i0 === 0 ? 'Bought before this chart starts' : i0 < 0 || i0 >= d.length - 1 ? 'No session after your buy yet' : '';
     }
     window.__pcReplay = function () {
-      if (_pcReplay) { pcReplayEnd(); pcRerender(PC_FULL_ID); return; }
+      if (_pcReplay && _pcReplay.opts.lab && _pcReplay.opts.lab.quiz) { __labReveal(); return; }   // leaving would show what came after
+      if (_pcReplay) { pcReplayEnd(); pcRerender(PC_FULL_ID); pcFullNote(); return; }
       const all = _priceCharts[PC_FULL_ID], opts = _priceChartOpts[PC_FULL_ID] || {}, L = all.d.length - 1;
       // A trade that can't be followed gets the ordinary replay.
       const st = opts.story && !pcTradeNo(all.d, opts.story) ? opts.story : null, i0 = st ? all.d.findIndex(d => d >= st.d0) : -1;
-      const no = !st && (!opts.symbol || L <= PC_REPLAY_MIN) ? `Replay needs ${PC_REPLAY_MIN + 2} sessions` : '';
+      const no = !st && (!(opts.symbol || opts.lab) || L <= PC_REPLAY_MIN) ? `Replay needs ${PC_REPLAY_MIN + 2} sessions` : '';
       if (no) { document.querySelector('#chart-full .pc-replay-read').textContent = no; return; }
       const k = pcToolKey(PC_FULL_ID), day = _pcDay.on ? { five: _pcDay.five } : null, sel = (_pcPin[k] || _pcSel[k] || '').slice(0, 10);
       if (day) pcSetDay(false);   // sets the 1D / 5D picks aside itself: what is kept here is the daily chart's
@@ -12412,6 +12434,7 @@
       const d0 = all.d[Math.max(min, at < L ? at : L - PC_REPLAY_BACK)];
       _pcReplay = { d: d0, from: all.d[Math.max(0, i0 - 1)], min, story: st, buy: d0, sym: opts.symbol, full: all, opts, tools, day, trade: null };
       pcReplayDraw();
+      pcFullNote();
     };
     // Back to the live chart, with the tools and the 1D / 5D view it had.
     function pcReplayEnd() {
@@ -12843,12 +12866,13 @@
     function pcIsDouble(last, p) { return !!last && last.chart === p.chart && p.t0 - last.t1 <= PC_TAP_MS && Math.hypot(p.x - last.x, p.y - last.y) <= PC_TAP_APART_PX; }
     function pcRangeNow(chartId) {
       const w = !!_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w';
-      return { w, key: w ? _pcWeek.range : _pcDay.on ? (_pcDay.five ? '5D' : '1D') : priceChartRange().key };
+      return { w, key: w ? _pcWeek.range : _pcDay.on ? (_pcDay.five ? '5D' : '1D') : ((_priceChartOpts[chartId] || {}).range || priceChartRange()).key };
     }
     // The range a double tap goes to.
     function pcDoubleTapKey(chartId) {
       const now = pcRangeNow(chartId), short = (now.w ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES)[0].key;
       if (now.key !== short) return short;
+      if ((_priceChartOpts[chartId] || {}).range) return 'fit';
       const back = _pcRangeBack[now.w ? 'w' : 'd'];
       // Replay has no 1D / 5D.
       return back && !(_pcReplay && (back === '1D' || back === '5D')) ? back : now.w ? PRICE_CHART_WEEK_DEFAULT : PRICE_CHART_DEFAULT;
@@ -12877,6 +12901,8 @@
       setTimeout(() => { if (!pcBusy() && document.getElementById(p.chart)) __priceChartRange(p.chart, pcDoubleTapKey(p.chart)); }, 70);
     });
     window.__priceChartRange = function (chartId, key) {
+      const own = (_priceChartOpts[chartId] || {}).range, r = own && PRICE_CHART_RANGES.find(x => x.key === key);
+      if (own) { Object.assign(own, r && own.key !== key ? r : { key: 'fit', n: own.fit }); rerenderPriceCharts(); return; }   // not saved; the lit pill again = the whole trade
       const was = pcRangeNow(chartId), short = (was.w ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES)[0].key;
       if (key === short && was.key !== short) {
         _pcRangeBack[was.w ? 'w' : 'd'] = was.key;
@@ -23656,7 +23682,7 @@
       const rows = list.map(e => {
         if (!e) return '';
         const t = String(e.ticker == null ? '' : e.ticker).toUpperCase().replace(/[^A-Z0-9.\-^]/g, '');
-        const tk = t ? `<button class="lab-ex-ticker font-bold text-sky-400 hover:text-sky-300 w-14 text-left flex-shrink-0" onclick="window.__lookupSym('${t}')">${escapeHtml(t)}</button>` : '<span class="w-14"></span>';
+        const tk = t ? `<button class="lab-ex-ticker font-bold text-sky-400 hover:text-sky-300 w-14 text-left flex-shrink-0" onclick="${/^\d{4}-\d{2}-\d{2}$/.test(e.date || '') ? `window.__labExample('${t}','${e.date}')` : `window.__lookupSym('${t}')`}">${escapeHtml(t)}</button>` : '<span class="w-14"></span>';
         return `<div class="lab-example flex items-baseline gap-2 py-1 border-t border-slate-700/50 first:border-0 text-xs">${tk}<span class="text-slate-500 w-20 flex-shrink-0 whitespace-nowrap">${escapeHtml(e.date || '')}</span>`
           + `<span class="tabular-nums w-14 flex-shrink-0 font-semibold">${labToneHtml(e.r)}</span><span class="text-slate-300">${labInline(e.note)}</span></div>`;
       }).join('');
@@ -23712,11 +23738,12 @@
       const noteList = labList(sec.notes);
       const notes = noteList.length
         ? `<ul class="list-disc pl-5 mt-3 text-xs text-slate-400 space-y-1">${noteList.map(n => `<li>${labInline(n)}</li>`).join('')}</ul>` : '';
-      const idAttr = sec.id ? ` id="lab-${escapeHtml(String(sec.id).replace(/[^A-Za-z0-9_-]/g, ''))}"` : '';
+      const id = String(sec.id || '').replace(/[^A-Za-z0-9_-]/g, ''), tr = !!(id && id === sec.id && sec.trades && Array.isArray(sec.trades.where));   // LAB-LIVE block, filled by labPaint()
+      const idAttr = sec.id ? ` id="lab-${escapeHtml(id)}"${tr ? ` ontoggle="__labToggle('${id}',this.open)"` : ''}` : '';
       const added = labAddedLabel(sec.added);
       const addedChip = added ? ` <span class="lab-added text-[0.6rem] font-normal text-slate-500 whitespace-nowrap">· added ${escapeHtml(added)}</span>` : '';
       return `<details${idAttr} class="lab-section bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 mb-2"${open ? ' open' : ''}>
-        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}</summary>${callout}${kpis}${paras}${chart}${table}${examples}${notes}</details>`;
+        <summary class="cursor-pointer text-sm font-semibold text-slate-100">${escapeHtml(sec.title)}${addedChip}${tr ? `<span class="lab-count hidden" data-sec="${id}"></span>` : ''}</summary>${callout}${kpis}${tr ? `<div id="labt-${id}" class="lab-trades mt-3"></div><div class="text-xs font-semibold text-slate-200 mt-4">The study</div>` : ''}${paras}${chart}${table}${examples}${notes}</details>`;
     }
     // Pure: whole file → HTML. false/null/no sections → the "didn't load" state with Retry.
     function labHtml(data) {
@@ -23727,7 +23754,8 @@
       const secs = labSectionsHtml(data.sections);
       return `<div class="mb-3"><div class="flex items-baseline justify-between gap-2"><h2 class="text-base font-bold text-slate-100">${escapeHtml(data.title || 'Backtest lab')}</h2>`
         + `${data.updated ? `<span class="text-xs text-slate-500 whitespace-nowrap">Updated ${escapeHtml(data.updated)}</span>` : ''}</div>`
-        + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>${intro}</div>${secs}`;
+        + `<p class="text-xs text-slate-500 mt-1">${escapeHtml(LAB_CAPTION)}</p>`
+        + (data.sections.some(s => s && s.trades) ? `<div id="lab-now-card" class="mt-3 rounded-lg border border-slate-600 bg-slate-800 px-3 py-2.5">${labNowCardHtml()}</div>${intro ? `<details class="lab-how mt-2 text-sm"><summary class="cursor-pointer text-xs text-slate-400">How these were tested</summary>${intro}</details>` : ''}` : intro) + `</div>${secs}`;
     }
     // Deep link: switch to the Lab tab, open section `lab-<id>` and scroll to it (loads lab.json first if needed).
     window.openLab = function (sectionId) {
@@ -23742,6 +23770,514 @@
       };
       pending.then(() => { if (state.tab === 'lab') renderLab(); setTimeout(go, 60); });
     };
+
+    // ── LAB-LIVE (owner ask 2026-12-23: "click or expand a certain finding and it shows the current and
+    // recent stocks meeting that criteria, plus past examples and winners and losers") ───────────────────
+    // data/research/lab_trades.json = every trade behind the findings (10 years), lab_live.json = the newest
+    // ones + the list at the last close (`now`), both from scripts/lab_trades.py. A section of lab.json with
+    // `trades: { where: [[column, op, value]…], one, said, tune[], note }` gets the block built here.
+    // Facts of past trades only: nothing here says what to do with a stock.
+    // LAB_ROWS — trades listed before "More". LAB_RECENT — sessions back that count as "entered lately".
+    const LAB_ROWS = 5;
+    const LAB_RECENT = 10;
+    // LAB_NOW_MAX — list names a finding shows before "All".
+    const LAB_NOW_MAX = 8;
+    // LAB_THIN_N — a cutoff with fewer trades than this is printed dim: too few to read.
+    const LAB_THIN_N = 30;
+    // LAB_CHART_BEFORE / _AFTER — calendar days of bars fetched before the entry (a 200-day average and the
+    // 60 sessions Replay needs) and after the exit. Both + 120 sessions must stay under the worker's WINDOW_MAX_DAYS.
+    const LAB_CHART_BEFORE = 430;
+    const LAB_CHART_AFTER = 45;
+    // LAB_VIEW_BEFORE — sessions before the entry in the first view of a past trade's chart.
+    const LAB_VIEW_BEFORE = 45;
+    // LAB_SCORE_KEY — practice score on this device. LAB_SEEN_MAX — setups remembered so they don't repeat.
+    const LAB_SCORE_KEY = 'fvt_lab_practice_v1';
+    const LAB_SEEN_MAX = 300;
+    const LAB_LINES = [['prior low', 'pl', 1], ['9EMA', 'l9', 2], ['10EMA', 'l10', 4], ['21EMA', 'l21', 8], ['50MA', 'l50', 16]];
+    // The checklist as studied: keep equal to CK / TB in scripts/lab_trades.py (test-enforced).
+    const LAB_CK = { rs: 98, dv: 175, adr: 3, stp: 1, e21: 0.45, peak: 2, clus: 2, days: 17 };
+    const LAB_TB = { rs: 99, stp: 3.4, tts: 47, brt: 0.5 };
+    const LAB_SEG = ['both (indexes above the 50-day, in an uptrend or follow-through)', 'follow-through only (indexes under the 50-day)', 'uptrend only (indexes under the 50-day)', 'above the 50-day only, no uptrend', 'neither'];
+    // Each fact: name, op its cutoffs use, the cutoffs offered, how a value prints. `ask` = only known once the entry day trades.
+    const _lx = (d, u = '') => v => `${(+v).toFixed(d)}${u}`;
+    const LAB_F = {
+      rk1: { n: 'RS rank', op: '<=', o: [5, 10, 20, 30], f: _lx(0) },
+      rk0: { n: 'RS rank (same day)', op: '<=', o: [5, 10, 20], f: _lx(0) },
+      rs: { n: 'RS rating', op: '>=', o: [95, 97, 98, 99], f: _lx(0) },
+      m40: { n: 'M40 rank', op: '<=', o: [5, 10, 20, 40, 80], f: _lx(0) },
+      dv: { n: '$ volume a day', op: '>=', o: [50, 100, 175, 300, 600], f: v => (v >= 1000 ? `$${(v / 1000).toFixed(1)}B` : `$${Math.round(v)}M`) },
+      adr: { n: 'ADR%', op: '>=', o: [3, 4, 5, 6, 8], f: _lx(1, '%') },
+      stp: { n: 'Stop distance', op: '>=', o: [1, 2, 3.4, 5], f: _lx(1, '%'), ask: 'the stop' },
+      sta: { n: 'Stop in ATR', op: '>=', o: [0.1, 0.25, 0.4, 0.6], f: _lx(2), ask: 'the stop' },
+      e21: { n: 'ATR above 21EMA', op: '>=', o: [0, 0.45, 1, 1.5, 2], f: _lx(1) },
+      pk: { n: 'Peak ATR above 21EMA, 20 days', op: '>=', o: [1, 2, 3, 4, 5], f: _lx(1) },
+      tch: { n: '21EMA touches since that peak', op: '<=', o: [0, 1, 2, 4], f: _lx(0) },
+      clus: { n: 'Names from its industry on the list', op: '<=', o: [1, 2, 3, 5], f: _lx(0) },
+      days: { n: 'Days on the list, last 20', op: '<', o: [5, 10, 17], f: _lx(0) },
+      tts: { n: 'Days passing the trend template', op: '<', o: [10, 20, 47, 100], f: _lx(0) },
+      brt: { n: 'Market template count, 10-day change', op: '>', o: [-2, 0.5, 2, 4], f: v => pcSigned(+v, 1) },
+      leg: { n: '40-day leg (high ÷ low)', op: '>=', o: [1.3, 1.6, 1.9, 2.3, 3], f: _lx(2, '×') },
+      rest: { n: 'Days since the 10-day high', op: '>=', o: [1, 2, 3, 5, 7], f: _lx(0) },
+      spk: { n: 'Biggest day’s share of the leg', op: '!>=', o: [0.4, 0.6, 0.8], f: v => `${Math.round(v * 100)}%` },
+      vdu: { n: 'Volume, last 5 vs 15 before', op: '<=', o: [0.6, 0.7, 0.8, 1, 1.2], f: _lx(2, '×') },
+      h52: { n: '% under the 52-week high', op: '>=', o: [-15, -10, -5, -2], f: _lx(0, '%') },
+      br50: { n: 'Stocks above their 50-day', op: '>=', o: [30, 40, 50, 60, 70], f: _lx(0, '%') },
+      chg: { n: 'Entry day’s move', op: '>=', o: [0, 2, 4, 7], f: v => `${pcSigned(+v, 1)}%`, ask: 'the day’s move' },
+      pts: { n: 'Checklist points', op: '>=', o: [3, 4, 5, 6], f: v => `${v}/6`, ask: 'the stop' },
+      tb: { n: 'Tiebreaks', op: '>=', o: [1, 2, 3, 4], f: v => `${v}/4`, ask: 'the stop' },
+      gpt: { n: 'Earlier tests of that gap', op: '<=', o: [0, 1, 2], f: _lx(0), ask: 'the gap test' },
+      mkt: { n: 'Market', op: '==', o: [0, 1, 2, 3, 4], f: v => ['both', 'FTD only', 'uptrend', '> 50-day', 'neither'][v] },
+      q200: { n: 'QQQ vs its 200-day', op: '==', o: [1, 0], f: v => (+v ? 'above' : 'under') },
+      twin: { n: 'QQQ RSI > 70, calm 120 days', op: '==', o: [1, 0], f: v => (+v ? 'yes' : 'no') },
+      gap: { n: 'Up gap at the low', op: '==', o: [1, 2, 3, 4, 0], f: v => ['none', 'tested', 'near', 'undercut', 'inside', 'lost'][v], ask: 'the gap test' },
+      su: { n: 'Undercut line', op: '&', o: [1, 2, 4, 8, 16], f: v => ({ 1: 'prior low', 2: '9EMA', 4: '10EMA', 8: '21EMA', 16: '50MA' })[v] || labSu(v), ask: 'the line' },
+    };
+    const LAB_OPS = {
+      '>=': (x, v) => x !== null && x >= v, '<=': (x, v) => x !== null && x <= v, '>': (x, v) => x !== null && x > v, '<': (x, v) => x !== null && x < v,
+      '==': (x, v) => x === v, '!>=': (x, v) => x === null || x < v, '&': (x, v) => (x & v) > 0,
+    };
+    // pure: setup bits → 'prior low, 21EMA'.
+    function labSu(bits) { return LAB_LINES.filter(x => bits & x[2]).map(x => x[0]).join(', '); }
+    // pure: the two files → one table { n, d: dates, sym: [text], ind, c: columns, live: first row from lab_live } (null = nothing usable).
+    // The live rows start at the history file's `cut`; files from two different nights that don't meet use the history alone.
+    function labJoin(h, v) {
+      if (!h || !h.cols || !h.cols.sym) return null;
+      const k = h.dates.indexOf(h.cut), ok = !!(v && v.cols && v.cols.sym && v.cut === h.cut && k >= 0), c = {};
+      Object.keys(h.cols).forEach(key => { c[key] = ok ? h.cols[key].concat(v.cols[key] || new Array(v.n).fill(null)) : h.cols[key]; });
+      const sym = h.cols.sym.map(i => h.syms[i]), ind = h.cols.sym.map(i => h.inds[i]);
+      if (ok) {
+        v.cols.sym.forEach(i => { sym.push(v.syms[i]); ind.push(v.inds[i]); });
+        c.j = h.cols.j.concat(v.cols.j.map(j => j + k));
+      }
+      return { n: sym.length, d: ok ? h.dates.slice(0, k).concat(v.dates) : h.dates, sym, ind, c, live: h.cols.sym.length };
+    }
+    // pure: rows meeting every [column, op, value]. Python twin: lab_trades.match().
+    function labHit(T, where) {
+      const w = where.map(([k, op, v]) => [T.c[k], LAB_OPS[op], v]), out = [];
+      for (let i = 0; i < T.n; i++) if (w.every(([a, f, v]) => a && f(a[i], v))) out.push(i);
+      return out;
+    }
+    // pure: one open position per stock. Python twin: lab_trades.positions().
+    function labOne(T, ix) {
+      const last = {};
+      return ix.filter(i => { const j = T.c.j[i], s = T.sym[i]; if (j <= (s in last ? last[s] : -1)) return false; last[s] = j + T.c.hold[i]; return true; });
+    }
+    function labRows(T, tr, where) { const ix = labHit(T, where || tr.where); return tr.one ? labOne(T, ix) : ix; }
+    // pure: what these trades made. Ended trades only; `open` counts the rest.
+    function labEv(T, ix) {
+      const done = ix.filter(i => T.c.why[i] !== 3 && T.c.r[i] !== null), r = done.map(i => T.c.r[i]), n = r.length;
+      const avg = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null), win = r.filter(x => x > 0), loss = r.filter(x => x <= 0), top = [...r].sort((a, b) => b - a), yr = {};
+      done.forEach(i => { const y = T.d[T.c.j[i]].slice(0, 4); (yr[y] = yr[y] || []).push(T.c.r[i]); });
+      let run = 0, worst = 0;
+      r.forEach(x => { run = x > 0 ? 0 : run + 1; worst = Math.max(worst, run); });
+      const half = f => avg(done.filter(i => f(T.d[T.c.j[i]])).map(i => T.c.r[i]));
+      return { n, open: ix.length - n, r: avg(r), win: n ? win.length / n * 100 : null, aw: avg(win), al: avg(loss), big: r.filter(x => x >= 10).length, less5: n > 5 ? avg(top.slice(5)) : null, worst,
+        h1: half(d => d < '2022'), h2: half(d => d >= '2022'), years: Object.fromEntries(Object.entries(yr).map(([y, a]) => [y, { n: a.length, r: avg(a) }])) };
+    }
+    // pure: checklist points and tiebreaks. stp null (no entry yet) → the most it can still reach.
+    function labPoints(f, stp, first21) {
+      const may = stp === null;
+      return { pts: [f.rs >= LAB_CK.rs, f.dv >= LAB_CK.dv, f.adr >= LAB_CK.adr, may || stp >= LAB_CK.stp, f.e21 >= LAB_CK.e21 || (may ? f.pk >= LAB_CK.peak && f.tch === 0 : first21), f.clus <= LAB_CK.clus && f.days < LAB_CK.days].filter(Boolean).length,
+        tb: [f.rs >= LAB_TB.rs, may || stp >= LAB_TB.stp, f.tts < LAB_TB.tts, f.brt > LAB_TB.brt].filter(Boolean).length };
+    }
+    // pure: today's bar against a list name's lines at the last close → null (no newer bar, or prices on another
+    // scale), else { px, lo, chg, sta, stp, su: lines undercut with the price back above, under: lines it trades under, ur }.
+    function labToday(row, bars, date) {
+      const i = bars && bars.d ? bars.d.length - 1 : -1;
+      if (i < 1 || bars.d[i] <= date || bars.d[i - 1] !== date || !(row.c > 0) || Math.abs(bars.c[i - 1] / row.c - 1) > 0.02) return null;
+      const px = bars.c[i], lo = bars.l[i], sta = (px - lo) / row.atr;
+      const su = LAB_LINES.filter(([, k]) => row[k] > 0 && lo < row[k] && px > row[k]).reduce((s, x) => s + x[2], 0);
+      return { px, lo, chg: (px / row.c - 1) * 100, sta, stp: (px - lo) / px * 100, su, under: LAB_LINES.filter(([, k]) => row[k] > 0 && px <= row[k]).map(x => x[0]), ur: su > 0 && row.up === 1 && sta <= 1 };
+    }
+    // pure: does a list name meet a finding? → null (no), else { wait: [facts only the entry day can settle] }.
+    // t = labToday() of a name undercutting and back above right now: then nothing is left to wait for.
+    function labNowHit(row, mkt, where, t) {
+      if (!row.up) return null;
+      const live = t && t.ur ? t : null, f = { ...row, ...mkt }, wait = [];
+      const p = labPoints(f, live ? live.stp : null, live ? !!(live.su & 8) && !(live.su & 4) && f.pk >= LAB_CK.peak && f.tch === 0 : false);
+      Object.assign(f, p);
+      if (live) Object.assign(f, { su: live.su, sta: live.sta, stp: live.stp, chg: live.chg, gap: row.gz && live.lo >= row.gz[0] && live.lo <= row.gz[1] && live.px >= row.gz[1] ? 1 : 0, gpt: row.gz ? row.gz[2] : null });
+      for (const [k, op, v] of where) {
+        if (LAB_F[k] && LAB_F[k].ask && !live) {
+          if (k === 'pts' || k === 'tb') { if (!LAB_OPS[op](f[k], v)) return null; if (!LAB_OPS[op](f[k] - 1, v)) wait.push(k === 'pts' ? `stop ${LAB_CK.stp}%+ away` : `stop ${LAB_TB.stp}%+ away`); continue; }
+          if (k === 'gap') { if (v === 1 && !row.gz) return null; wait.push(v === 1 ? `low inside the gap ${row.gz[0]}–${row.gz[1]}` : `gap: ${LAB_F.gap.f(v)}`); continue; }
+          if (k === 'su') { wait.push(`undercuts its ${LAB_F.su.f(v)}`); continue; }
+          if (k === 'gpt') { if (row.gz && !LAB_OPS[op](row.gz[2], v)) return null; continue; }
+          wait.push(labCond([k, op, v])); continue;
+        }
+        const x = f[k] === undefined ? null : f[k];
+        if (!LAB_OPS[op](x, v)) return null;
+      }
+      // One fact said once: a farther stop covers a nearer one.
+      return { wait: [...new Set(wait)].filter((x, i, a) => !(x === `stop ${LAB_CK.stp}%+ away` && a.includes(`stop ${LAB_TB.stp}%+ away`))) };
+    }
+    // pure: [column, op, value] → 'ADR% at least 3.0%'.
+    function labCond([k, op, v]) {
+      const F = LAB_F[k], x = F ? F.f(v) : v;
+      return `${F ? F.n : k} ${{ '>=': '≥', '<=': '≤', '>': '>', '<': '<', '!>=': 'under', '==': '=', '&': '=' }[op]} ${x}`;
+    }
+    // pure: `where` with one column's cutoff replaced (null removes it).
+    function labSwap(where, k, v) {
+      const w = where.filter(x => x[0] !== k);
+      return v === null ? w : [...w, [k, LAB_F[k].op, v]];
+    }
+    const labR = (v, d = 1) => (v === null || v === undefined ? '—' : `${pcSigned(v, d).replace('-', '−')}R`);
+    const labCls = v => (v === null || v === undefined || Math.abs(v) < 0.005 ? 'text-slate-400' : v > 0 ? 'text-emerald-400' : 'text-red-400');
+    const labDate = d => `${_setupFmtD(d)}/${d.slice(2, 4)}`;
+    const LAB_WHY_S = ['stopped', 'under 50MA', 'time limit', 'open'];
+    const LAB_WHY = ['stopped out', 'closed under the 50MA', 'sold after 120 sessions', 'still open'];
+
+    // ── data ──
+    let _labT = null, _labTp = null, _labDayAt = 0;
+    const _labUi = {}, _labOpen = new Set();
+    function labUi(id) { return _labUi[id] || (_labUi[id] = { pick: 'best', year: null, shown: LAB_ROWS, where: null, tune: false, seed: 1 }); }
+    function labSec(id) { return state.labData && (state.labData.sections || []).find(s => s && s.id === id); }
+    async function loadLabTrades() {
+      const get = async url => { try { const r = await fetchSide(url); return r.ok ? await r.json() : false; } catch (_) { return false; } };
+      if (!_labTp) {
+        const live = get(LAB_LIVE_URL).then(v => { state.labLive = v && v.now ? v : false; if (state.tab === 'lab') { labPaintNow(); labPaintChips(); } return v; });
+        _labTp = Promise.all([get(LAB_TRADES_URL), live]).then(([h, v]) => { _labT = labJoin(h, v) || false; if (!_labT) _labTp = null; if (state.tab === 'lab') { labPaintNow(); _labOpen.forEach(labPaint); } labDayBars(); });
+      }
+      return _labTp;
+    }
+    // Today's bars for the names on the list, while the last close's file is behind the market. The worker keeps
+    // each answer 15 minutes, so asking again on a later visit is cheap; four at a time.
+    async function labDayBars() {
+      const now = state.labLive && state.labLive.now, t = etClock();
+      if (!now || t.date <= now.date || t.dow % 6 === 0 || t.mins < 571 || Date.now() - _labDayAt < BARS_RETRY_MS) return;
+      _labDayAt = Date.now();
+      const todo = now.rows.map(r => r.sym);
+      await Promise.all([0, 1, 2, 3].map(async () => {
+        for (let s = todo.shift(); s; s = todo.shift()) {
+          const e = _barsCache[s];
+          if (e && e.status === 'ok' && Date.now() - e.at > BARS_RETRY_MS * 3) { const x = await fetchBars(s); if (x.status === 'ok') _barsCache[s] = x; } else await loadBars(s);
+        }
+      }));
+      if (state.tab === 'lab') { labPaintNow(); labPaintChips(); _labOpen.forEach(labPaint); }
+    }
+    function labTodayOf(row) { const e = _barsCache[row.sym]; return e && e.status === 'ok' ? labToday(row, e.bars, state.labLive.now.date) : null; }
+    // The list names meeting `where`, those doing it right now first.
+    function labNowRows(where) {
+      const now = state.labLive && state.labLive.now;
+      if (!now) return [];
+      return now.rows.map(row => { const t = labTodayOf(row), h = labNowHit(row, now.mkt, where, t); return h && { row, t, wait: h.wait, ur: !!(t && t.ur) }; }).filter(Boolean).sort((a, b) => b.ur - a.ur);
+    }
+
+    // ── the block inside a finding ──
+    const labBtn = (fn, txt, on, cls = '') => `<button type="button" class="tap touch-manipulation whitespace-nowrap px-2.5 rounded-full border text-xs ${on ? 'bg-sky-600 text-white border-sky-500' : 'bg-slate-800 text-slate-300 border-slate-600'} ${cls}" style="min-height:36px" ${on === null ? '' : `aria-pressed="${!!on}" `}onclick="${fn}">${txt}</button>`;
+    function labNowHtml(id, where) {
+      const live = state.labLive, now = live && live.now;
+      if (!now) return live === null ? '<div class="text-xs text-slate-500">Loading tonight’s list…</div>' : '';
+      const rows = labNowRows(where), T = _labT, mk = where.filter(x => x[0] in now.mkt), off = mk.filter(([k, op, v]) => !LAB_OPS[op](now.mkt[k], v));
+      const chip = (x, i) => { const w = x.wait.length ? ` <span class="text-slate-400 font-normal">${escapeHtml(x.wait.join(', '))}</span>` : '';
+        return `<button type="button" class="lab-now-chip tap touch-manipulation px-2 rounded-lg border text-left text-xs ${x.ur ? 'border-emerald-500/70 bg-emerald-500/15' : 'border-slate-600 bg-slate-900/50'}" style="min-height:36px" onclick="__labNowChart('${id}',${i})"><span class="font-bold text-slate-100">${escapeHtml(x.row.sym)}</span>${x.ur ? ` <span class="text-emerald-300">back above ${escapeHtml(labSu(x.t.su))}</span>` : w}</button>`; };
+      const list = rows.length ? `<div class="flex flex-wrap gap-1.5 mt-1.5">${rows.slice(0, _labUi[id].all ? rows.length : LAB_NOW_MAX).map(chip).join('')}${rows.length > LAB_NOW_MAX && !_labUi[id].all ? labBtn(`__labAll('${id}')`, `All ${rows.length}`, null) : ''}</div>`
+        : `<div class="text-xs text-slate-400 mt-1">None on the list.${off.length ? ` It needs ${escapeHtml(off.map(labCond).join(' and '))}; now it’s ${escapeHtml(off.map(([k]) => LAB_F[k].f(now.mkt[k])).join(', '))}.` : ''}</div>`;
+      const from = T ? T.d.length - LAB_RECENT : 0, lately = T ? labHit(T, where).filter(i => T.c.j[i] >= from).reverse() : [];
+      _labUi[id].lately = lately;
+      const late = lately.length ? `<div class="text-[0.7rem] text-slate-400 mt-2">Entered in the last ${LAB_RECENT} sessions</div><div class="flex flex-wrap gap-1.5 mt-1">${lately.slice(0, 12).map((i, k) => `<button type="button" class="lab-late-chip tap touch-manipulation px-2 rounded-lg border border-slate-700 bg-slate-900/50 text-xs" style="min-height:36px" onclick="__labTrade('${id}','late',${k})"><span class="font-bold text-slate-100">${escapeHtml(T.sym[i])}</span> <span class="text-slate-500">${_setupFmtD(T.d[T.c.j[i]])}</span> <span class="${labCls(T.c.r[i])}">${labR(T.c.r[i])}</span>${T.c.why[i] === 3 ? '' : ' <span class="text-slate-500">ended</span>'}</button>`).join('')}</div>` : '';
+      return `<div class="lab-now"><div class="text-xs font-semibold text-slate-200">Meet it now <span class="lab-now-n text-sky-300">${rows.length}</span> <span class="font-normal text-slate-500">· close of ${_setupFmtD(now.date)}${rows.length ? ', and need an undercut and close back above a line' : ''}</span></div>${list}${late}</div>`;
+    }
+    function labEvHtml(e, tr) {
+      if (!e.n) return '<div class="lab-ev text-xs text-slate-400">No past trades meet this.</div>';
+      const b = (v, l, c = 'text-slate-100') => `<div><div class="text-sm font-bold tabular-nums ${c}">${v}</div><div class="text-[0.6rem] text-slate-500 leading-tight">${l}</div></div>`;
+      return `<div class="lab-ev grid grid-cols-4 gap-x-2 gap-y-1.5 text-center rounded-md bg-slate-900/50 border border-slate-700/60 px-2 py-2">
+          ${b(labR(e.r, 2), tr.one ? 'a position' : 'a trade', labCls(e.r))}${b(e.n.toLocaleString('en-US'), tr.one ? 'positions' : 'trades')}${b(`${e.win.toFixed(0)}%`, 'made money')}${b(`${(e.big / e.n * 100).toFixed(0)}%`, `made 10R+ (${e.big})`)}
+          ${b(`${labR(e.aw)}`, 'average win', 'text-emerald-400')}${b(labR(e.al), 'average loss', 'text-red-400')}${b(labR(e.less5, 2), 'without the best 5', labCls(e.less5))}${b(e.worst, 'longest losing run')}</div>`;
+    }
+    // Every trade as a dot: when it was bought × what it made, on a squeezed (log) scale so −1R and +100R both show.
+    // Under it each year's average; tapping one keeps only that year.
+    const LAB_DOT_W = 340, LAB_DOT_H = 130;
+    const labSq = r => Math.sign(r) * Math.log1p(Math.abs(r));
+    function labDotXY(T, ix) {
+      const done = ix.filter(i => T.c.r[i] !== null), y0 = +T.d[T.c.j[0]].slice(0, 4), y1 = +T.d[T.d.length - 1].slice(0, 4) + 1, top = labSq(Math.max(12, ...done.map(i => T.c.r[i]))), bot = labSq(-2);
+      const y = r => 6 + (1 - (labSq(Math.max(r, -2)) - bot) / (top - bot)) * (LAB_DOT_H - 12);
+      const x = d => ((Date.parse(d) - Date.UTC(y0, 0, 1)) / (Date.UTC(y1, 0, 1) - Date.UTC(y0, 0, 1))) * LAB_DOT_W;
+      return { pts: done.map(i => ({ i, x: x(T.d[T.c.j[i]]), y: y(T.c.r[i]) })), y, y0, y1, top: Math.expm1(top) };
+    }
+    function labDotsHtml(id, T, ix, e, year) {
+      const g = labDotXY(T, ix), path = f => g.pts.filter(f).map(p => `M${p.x.toFixed(1)} ${p.y.toFixed(1)}h0`).join(''), n = g.y1 - g.y0, w = LAB_DOT_W / n;
+      const grid = [-1, 0, 5, 20, 100].filter(r => r < g.top).map(r => `<line x1="0" x2="${LAB_DOT_W}" y1="${g.y(r).toFixed(1)}" y2="${g.y(r).toFixed(1)}" stroke="${r ? '#334155' : '#64748b'}" stroke-width="${r ? 0.6 : 1}"/><text x="1" y="${(g.y(r) - 2).toFixed(1)}" font-size="8" fill="#94a3b8">${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}R</text>`).join('');
+      const yrs = Array.from({ length: n }, (_, k) => String(g.y0 + k));
+      return `<div class="lab-dots mt-3"><div class="flex items-baseline justify-between text-[0.7rem] text-slate-400"><span>Every past trade. Tap a dot for its chart.</span></div>
+          <svg viewBox="0 0 ${LAB_DOT_W} ${LAB_DOT_H}" width="100%" role="img" aria-label="Past trades by date and R" class="cursor-pointer touch-manipulation" onclick="__labDot(event,'${id}')">${year ? `<rect x="${((+year - g.y0) * w).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${LAB_DOT_H}" fill="#38bdf8" opacity="0.12"/>` : ''}${grid}
+            <path d="${path(p => T.c.r[p.i] <= 0)}" stroke="#f87171" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/><path d="${path(p => T.c.r[p.i] > 0)}" stroke="#34d399" stroke-width="4" stroke-linecap="round" opacity="0.8"/></svg>
+          <div class="lab-years grid" style="grid-template-columns:repeat(${n},minmax(0,1fr))">${yrs.map(y => { const q = e.years[y]; return `<button type="button" class="tap touch-manipulation flex-col rounded ${year === y ? 'bg-sky-600/40' : ''}" style="min-height:36px" aria-pressed="${year === y}" ${q ? '' : 'disabled'} onclick="__labYear('${id}','${y}')"><span class="text-[0.6rem] leading-tight text-slate-400">’${y.slice(2)}</span><span class="text-[0.65rem] leading-tight tabular-nums ${labCls(q ? q.r : null)}">${q ? pcSigned(q.r, 1).replace('-', '−') : '—'}</span></button>`; }).join('')}</div></div>`;
+    }
+    // Which trades the list under the dots shows, and in what order. "Random" draws evenly from all of them.
+    const LAB_PICKS = [['best', 'Winners'], ['worst', 'Losers'], ['random', '🎲 Random'], ['latest', 'Latest']];
+    function labPickRows(T, ix, ui) {
+      // Winners, losers and the random draw are ended trades; one still open could change sides.
+      const a = ix.filter(i => T.c.r[i] !== null && (ui.pick === 'latest' || T.c.why[i] !== 3) && (!ui.year || T.d[T.c.j[i]].startsWith(ui.year))), r = i => T.c.r[i];
+      if (ui.pick === 'latest') return a.reverse();
+      if (ui.pick === 'best') return a.filter(i => r(i) > 0).sort((x, y) => r(y) - r(x));
+      if (ui.pick === 'worst') return a.filter(i => r(i) <= 0).sort((x, y) => r(x) - r(y));
+      const key = i => { let h = (i + 1) * 2654435761 ^ ui.seed * 40503; h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ h >>> 13) >>> 0; };
+      return a.sort((x, y) => key(x) - key(y));
+    }
+    function labTradeRow(T, i, id, k, keys) {
+      const c = T.c, facts = keys.filter(x => c[x] && c[x][i] !== null && LAB_F[x]).map(x => `${escapeHtml(LAB_SHORT[x] || LAB_F[x].n)} ${escapeHtml(LAB_F[x].f(c[x][i]))}`).join(' · ');
+      return `<button type="button" class="lab-trade touch-manipulation w-full text-left border-t border-slate-700/50 py-1.5" onclick="__labTrade('${id}','list',${k})">
+          <span class="flex items-baseline gap-2 text-xs"><span class="font-bold text-sky-400 w-12">${escapeHtml(T.sym[i])}</span><span class="text-slate-400 w-14 tabular-nums">${labDate(T.d[c.j[i]])}</span><span class="font-bold tabular-nums w-16 ${labCls(c.r[i])}">${labR(c.r[i])}</span><span class="text-slate-400 min-w-0 truncate">${c.hold[i]} day${c.hold[i] === 1 ? '' : 's'}, ${LAB_WHY_S[c.why[i]]}</span><span class="ml-auto text-slate-500">›</span></span>
+          <span class="block text-[0.65rem] text-slate-500 truncate">${facts}</span></button>`;
+    }
+    const LAB_SHORT = { rk1: 'RS #', rk0: 'RS #', dv: '', adr: 'ADR', stp: 'stop', sta: 'stop ATR', e21: 'ATR over 21EMA', su: 'undercut', rs: 'RS', m40: 'M40 #', leg: 'leg', rest: 'rested', vdu: 'vol', pts: 'checklist', tb: 'tiebreaks', gap: 'gap', gpt: 'earlier tests', chg: 'day', pk: 'peak', tch: 'touches', mkt: 'market' };
+    // The cutoffs: each cell is what the trades would have made with that cutoff, everything else as set.
+    function labTuneHtml(id, T, tr, ui) {
+      const w = ui.where || tr.where, base = tr.where.map(x => x[0]);
+      const keys = [...new Set([...base, ...(tr.tune || []), ...w.map(x => x[0]), ...(ui.more ? Object.keys(LAB_F) : [])])].filter(k => LAB_F[k] && T.c[k]);
+      const row = k => {
+        const F = LAB_F[k], cur = w.find(x => x[0] === k), was = tr.where.find(x => x[0] === k), o = [...new Set([...F.o, ...(cur ? [cur[2]] : []), ...(was ? [was[2]] : [])])];
+        if (F.op !== '==' && F.op !== '&') o.sort((a, b) => a - b);
+        const cell = v => { const e = labEv(T, labRows(T, tr, labSwap(w, k, v))), on = cur ? cur[2] === v : v === null, thin = e.n < LAB_THIN_N;
+          return `<button type="button" class="lab-cell touch-manipulation flex-1 min-w-0 rounded px-0.5 py-1 text-center border ${on ? 'border-sky-400 bg-sky-600/30' : 'border-slate-700 bg-slate-900/40'} ${thin ? 'opacity-50' : ''}" aria-pressed="${on}" onclick="__labCut('${id}','${k}',${v})"><span class="block text-[0.65rem] text-slate-300 truncate">${v === null ? 'any' : escapeHtml(F.f(v))}</span><span class="block text-xs font-bold tabular-nums ${labCls(e.r)}">${e.r === null ? '—' : pcSigned(e.r, 1).replace('-', '−')}</span><span class="block text-[0.55rem] text-slate-500 tabular-nums">${e.n}</span></button>`; };
+        return `<div class="lab-knob mt-2"><div class="text-[0.7rem] text-slate-300">${escapeHtml(F.n)} <span class="text-slate-500">${{ '>=': 'at least', '<=': 'at most', '>': 'over', '<': 'under', '!>=': 'under', '==': '', '&': '' }[F.op]}${was ? '' : ' · not in the study’s rule'}</span></div><div class="flex gap-1 mt-0.5">${[null, ...o].map(cell).join('')}</div></div>`;
+      };
+      return `<div class="lab-tune mt-2 rounded-md border border-slate-700 bg-slate-900/30 px-2 py-2"><div class="text-[0.7rem] text-slate-400">Each box: the cutoff, R per ${tr.one ? 'position' : 'trade'} with it, and how many. Tap one to use it everywhere above. The studies picked their cutoffs on these same years, so one good box between poor ones is more likely luck than a rule.</div>${keys.map(row).join('')}<div class="flex gap-2 mt-3">${ui.more ? '' : labBtn(`__labMore('${id}')`, '+ All facts', null)}${ui.where ? labBtn(`__labReset('${id}')`, '↺ Back to the study’s rule', null, 'lab-reset') : ''}</div></div>`;
+    }
+    function labTradesHtml(sec) {
+      const tr = sec.trades, id = sec.id, ui = labUi(id), T = _labT;
+      const w = ui.where || tr.where, now = labNowHtml(id, w);
+      if (T === false) return `${now}<div class="text-xs text-slate-500 mt-2">The past trades didn’t load. <button class="text-sky-400" onclick="__labTradesRetry()">Retry</button></div>`;
+      if (!T) return `${now}<div class="text-xs text-slate-500 mt-2">Loading the past trades…</div>`;
+      const ix = labRows(T, tr, w), e = labEv(T, ix), since = sec.added ? labEv(T, ix.filter(i => T.d[T.c.j[i]] >= sec.added)) : null;
+      ui.list = labPickRows(T, ix, ui);
+      const keys = [...new Set([...w.map(x => x[0]).filter(k => k !== 'mkt' && k !== 'twin'), 'su', 'rs', 'adr', 'stp', 'dv'])].slice(0, 6);
+      const more = ui.list.length - ui.shown;
+      return `${now}
+        <div class="text-xs font-semibold text-slate-200 mt-4 mb-1">Past trades${ui.where ? ' <span class="lab-changed text-amber-300 font-normal">with your cutoffs</span>' : ''}</div>
+        ${labEvHtml(e, tr)}
+        <div class="text-[0.7rem] text-slate-400 mt-1">2018–21 <span class="${labCls(e.h1)}">${labR(e.h1, 2)}</span> · 2022–26 <span class="${labCls(e.h2)}">${labR(e.h2, 2)}</span>${e.open ? ` · ${e.open} still open, not counted` : ''}</div>
+        ${since ? `<div class="lab-since text-[0.7rem] text-slate-400 mt-0.5">Since this was written (${labAddedLabel(sec.added)}): ${since.n + since.open ? `${since.n + since.open} new${since.n ? `, ${since.n} ended at <span class="${labCls(since.r)}">${labR(since.r, 2)}</span> each` : ', none ended yet'}` : 'none yet'}</div>` : ''}
+        ${ui.where ? '' : `<div class="text-[0.65rem] text-slate-500 mt-0.5">The study: ${escapeHtml(tr.said || '')}. ${escapeHtml(tr.note || 'Rebuilt here with this week’s stock lists, so it can differ a little.')}</div>`}
+        ${labDotsHtml(id, T, ix, e, ui.year)}
+        <div class="flex gap-1.5 mt-2 overflow-x-auto">${LAB_PICKS.map(([k, t]) => labBtn(`__labPick('${id}','${k}')`, t, ui.pick === k)).join('')}</div>
+        <div class="lab-list mt-1">${ui.list.slice(0, ui.shown).map((i, k) => labTradeRow(T, i, id, k, keys)).join('') || '<div class="text-xs text-slate-500 py-2">None.</div>'}</div>
+        <div class="flex flex-wrap gap-2 mt-2">${more > 0 ? labBtn(`__labShow('${id}')`, `More (${more})`, null) : ''}${labBtn(`__labTune('${id}')`, '⚙ Change the cutoffs', ui.tune, 'lab-tune-btn')}${labBtn(`__labPractice('${id}')`, '▶ Practice on these', null, 'lab-practice-btn')}</div>
+        ${ui.tune ? labTuneHtml(id, T, tr, ui) : ''}`;
+    }
+    function labPaint(id) {
+      const el = document.getElementById(`labt-${id}`), sec = labSec(id);
+      if (el && sec && sec.trades) { el.innerHTML = labTradesHtml(sec); }
+    }
+    // How many list names meet each finding, on its closed card.
+    function labPaintChips() {
+      document.querySelectorAll('#lab-content .lab-count').forEach(el => {
+        const sec = labSec(el.dataset.sec), n = sec && state.labLive ? labNowRows(sec.trades.where).length : 0;
+        el.textContent = state.labLive ? `${n} now` : '';
+        el.className = `lab-count ml-1 text-[0.65rem] px-1.5 py-0.5 rounded-full whitespace-nowrap ${!state.labLive ? 'hidden' : n ? 'bg-sky-600/40 text-sky-200' : 'bg-slate-700 text-slate-400'}`;
+      });
+    }
+    window.__labToggle = function (id, open) {
+      const el = document.getElementById(`labt-${id}`);
+      if (open && _labOpen.has(id) && el && el.firstChild) return;   // the browser's own toggle event after a redraw
+      if (open) { _labOpen.add(id); labPaint(id); if (_labT === null) loadLabTrades(); } else _labOpen.delete(id);
+    };
+    window.__labPick = function (id, k) { const ui = labUi(id); if (k === 'random' && ui.pick === 'random') ui.seed++; ui.pick = k; ui.shown = LAB_ROWS; labPaint(id); };
+    window.__labYear = function (id, y) { const ui = labUi(id); ui.year = ui.year === y ? null : y; ui.shown = LAB_ROWS; labPaint(id); };
+    window.__labShow = function (id) { labUi(id).shown += 15; labPaint(id); };
+    window.__labTune = function (id) { const ui = labUi(id); ui.tune = !ui.tune; labPaint(id); };
+    window.__labAll = function (id) { labUi(id).all = true; labPaint(id); };
+    window.__labMore = function (id) { labUi(id).more = true; labPaint(id); };
+    window.__labReset = function (id) { labUi(id).where = null; labPaint(id); };
+    window.__labCut = function (id, k, v) {
+      const ui = labUi(id), was = labSec(id).trades.where, w = labSwap(ui.where || was, k, v), key = x => JSON.stringify([...x].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+      ui.where = key(w) === key(was) ? null : w;
+      ui.shown = LAB_ROWS;
+      labPaint(id);
+    };
+    window.__labTradesRetry = function () { _labT = null; _labTp = null; _labOpen.forEach(labPaint); loadLabTrades(); };
+    window.__labDot = function (ev, id) {
+      const svg = ev.currentTarget, b = svg.getBoundingClientRect(), x = (ev.clientX - b.left) / b.width * LAB_DOT_W, y = (ev.clientY - b.top) / b.height * LAB_DOT_H, sec = labSec(id), ui = labUi(id);
+      const near = labDotXY(_labT, labRows(_labT, sec.trades, ui.where)).pts.map(p => ({ i: p.i, q: Math.hypot(p.x - x, p.y - y) })).sort((a, c) => a.q - c.q)[0];
+      if (near && near.q < 26) { ui.dot = [near.i]; __labTrade(id, 'dot', 0); }
+    };
+
+    // ── "Right now" at the top of the tab ──
+    function labPaintNow() {
+      const el = document.getElementById('lab-now-card');
+      if (el) el.innerHTML = labNowCardHtml();
+    }
+    function labNowCardHtml() {
+      const live = state.labLive, now = live && live.now;
+      if (!now) return live === null ? '<div class="text-xs text-slate-500 py-2">Loading tonight’s list…</div>' : '<div class="text-xs text-slate-500 py-2">Tonight’s list didn’t load. The findings below are unaffected.</div>';
+      const up = now.rows.filter(r => r.up), hot = now.rows.map(row => ({ row, t: labTodayOf(row) })).filter(x => x.t && x.t.ur), day = now.rows.map(r => labTodayOf(r)).filter(Boolean).length;
+      const secs = (state.labData && state.labData.sections || []).filter(s => s && s.trades && !['years', 'topn', 'chase3r'].includes(s.id)).map(s => ({ s, n: labNowRows(s.trades.where).length, e: _labT ? labEv(_labT, labRows(_labT, s.trades)) : null }));
+      return `<div class="flex items-baseline justify-between gap-2"><span class="text-sm font-semibold text-slate-100">Right now</span><span class="text-xs text-slate-500">close of ${labDate(now.date)}</span></div>
+        <div class="text-xs text-slate-300 mt-1">Market: <b class="text-slate-100">${LAB_SEG[now.mkt.mkt]}</b> · QQQ ${now.mkt.q200 ? 'above' : 'under'} its 200-day · ${now.mkt.br50.toFixed(0)}% of stocks above their 50-day</div>
+        <div class="text-xs text-slate-300 mt-0.5">On the list: <b class="text-slate-100">${now.rows.length}</b> Top RS names, ${up.length} with the 9 and 21EMA rising</div>
+        ${hot.length ? `<div class="lab-hot text-xs text-emerald-300 mt-1.5">Undercut a line today and back above it: ${hot.map(x => `<button type="button" class="tap touch-manipulation font-bold underline px-1" onclick="__labNowSym('${escapeHtml(x.row.sym)}')">${escapeHtml(x.row.sym)}</button>`).join(' ')}</div>` : day ? '<div class="text-xs text-slate-500 mt-1.5">Today so far: none has undercut a line and come back above it.</div>' : ''}
+        <div class="grid grid-cols-2 gap-1.5 mt-2">${secs.map(x => `<button type="button" class="lab-jump tap touch-manipulation rounded-lg border px-2 text-xs ${x.n ? 'border-slate-500 bg-slate-900/60 text-slate-200' : 'border-slate-700 bg-slate-900/30 text-slate-500'}" style="min-height:40px;justify-content:space-between" onclick="openLab('${x.s.id}')"><span class="text-left leading-tight">${escapeHtml(x.s.trades.name || x.s.title)}${x.e && x.e.n ? `<span class="block text-[0.65rem] text-slate-500"><span class="${labCls(x.e.r)}">${labR(x.e.r, 1)}</span> each, ${x.e.n.toLocaleString('en-US')} past</span>` : ''}</span><b class="${x.n ? 'text-sky-300' : ''}">${x.n}</b></button>`).join('')}</div>
+        <button type="button" class="lab-practice-main tap touch-manipulation w-full mt-2 rounded-lg bg-sky-600 text-white text-sm font-semibold" style="min-height:44px" onclick="__labPractice(null)">▶ Practice on real past setups</button>${labScoreHtml()}`;
+    }
+    // ── one trade on its chart ──
+    const _labBars = {};   // 'SYM|from|to' → promise of bars, or { error }
+    function labWindow(sym, from, to) {
+      const key = `${sym}|${from}|${to}`;
+      return _labBars[key] || (_labBars[key] = fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(sym)}&from=${from}&to=${to}`).then(r => (r.ok ? r.json() : { error: `http_${r.status}` })).then(j => {
+        // An older worker ignores the dates and sends the last year.
+        if (!j || !j.bars || j.from !== from) { delete _labBars[key]; return { error: (j && j.error) || 'no_window' }; }
+        return barsAfterBreak(j.bars).bars;
+      }).catch(() => { delete _labBars[key]; return { error: 'network_error' }; }));
+    }
+    const labShift = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+    // pure: a table row on its bars → { story, at, r } or null when the bars don't hold the trade's days.
+    // Entry = that day's close, stop = its low; the exit day comes from the table, its price from why it ended.
+    function labStory(T, i, b) {
+      const c = T.c, j = c.j[i], at = b.d.indexOf(T.d[j]), xd = T.d[j + c.hold[i]], x = b.d.indexOf(xd);
+      if (at < 0) return null;
+      const e = b.c[at], s = b.l[at], open = c.why[i] === 3 || x < 0 || !(e > s);
+      if (!(e > s)) return null;
+      const p = open ? null : c.why[i] === 0 ? Math.min(b.o[x] ?? s, s) : b.c[x];
+      return { at, end: open ? b.d.length - 1 : x, r: open ? null : (p - e) / (e - s),
+        story: { rule: true, entry: e, d0: T.d[j], r: e - s, stops: [[T.d[j], s]], trims: [], real: true, mine: null, qty: 1, exit: open ? null : { d: xd, p, c: xd, auto: false, sig: xd, how: 'day' } } };
+    }
+    // pure: is the chart's R (no slippage) another result than the table's, after the study's slippage is taken off?
+    // LAB_SLIP_ATR = SLIPPAGE_ATR in scripts/analyze_radar_stages.py, per side.
+    const LAB_SLIP_ATR = 0.02;
+    function labOff(chartR, sta, r) {
+      if (chartR === null || r === null || !(sta > 0)) return false;
+      return Math.abs((chartR * sta - 2 * LAB_SLIP_ATR) / (sta + LAB_SLIP_ATR) - r) > Math.max(0.35, Math.abs(r) * 0.12);
+    }
+    // The point-in-time facts of a row, as known at the prior close plus the entry day itself.
+    function labFactsHtml(f, mk) {
+      const p = (k, l) => (f[k] === null || f[k] === undefined ? '' : `<span class="whitespace-nowrap"><span class="text-slate-500">${l}</span> ${escapeHtml(LAB_F[k].f(f[k]))}</span>`);
+      return `<div class="lab-facts flex flex-wrap gap-x-3 gap-y-0.5 text-[0.7rem] text-slate-200 tabular-nums">${[p('su', 'Undercut'), p('stp', 'Stop'), p('sta', 'Stop ATR'), p('rs', 'RS'), p('rk1', 'RS rank'), p('m40', 'M40 rank'), p('adr', 'ADR'), p('dv', '$ vol'), p('e21', 'ATR over 21EMA'), p('leg', '40-day leg'), p('rest', 'Days rested'), p('vdu', 'Volume'), p('pts', 'Checklist'), p('tb', 'Tiebreaks'), f.gap ? p('gap', 'Up gap') : '', p('clus', 'From its industry'), mk ? `<span class="whitespace-nowrap"><span class="text-slate-500">Market</span> ${LAB_F.mkt.f(f.mkt)}, QQQ ${f.q200 ? 'above' : 'under'} its 200-day, ${Math.round(f.br50)}% above 50-day</span>` : ''].join('')}</div>`;
+    }
+    function labRowFacts(T, i) { return Object.fromEntries(Object.keys(T.c).map(k => [k, T.c[k][i]])); }
+    const labNavBtn = (fn, txt, off, cls = 'bg-slate-800 border-slate-600 text-slate-200') => `<button type="button" class="tap touch-manipulation px-3 rounded-lg border text-sm disabled:opacity-40 ${cls}" style="min-height:40px" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`;
+    let _labView = null;   // { ids: rows (or list names), k, now, sec, seq }
+    window.__labTrade = function (id, from, k) {
+      const ui = labUi(id), ids = from === 'late' ? ui.lately : from === 'dot' ? ui.dot : ui.list;
+      labShow({ ids, k, sec: id });
+    };
+    window.__labExample = function (sym, date) {
+      const i = _labT ? _labT.sym.findIndex((s, n) => s === sym && _labT.d[_labT.c.j[n]] === date) : -1;
+      if (i < 0) { window.__lookupSym(sym); return; }
+      labShow({ ids: [i], k: 0 });
+    };
+    window.__labNowChart = function (id, k) { labShow({ now: labNowRows((labUi(id).where) || labSec(id).trades.where).map(x => x.row), k }); };
+    window.__labNowSym = function (sym) { const rows = state.labLive.now.rows; labShow({ now: rows, k: rows.findIndex(r => r.sym === sym) }); };
+    window.__labStep = function (n) { if (_labView) labShow({ ..._labView, k: _labView.k + n }); };
+    const LAB_CHART_ID = 'lab-trade';
+    // Open the full-screen chart on these bars, or swap what an open one shows.
+    function labOpenChart(bars, opts) {
+      _priceCharts[LAB_CHART_ID] = bars; _priceChartOpts[LAB_CHART_ID] = opts;
+      if (document.getElementById('chart-full')) {
+        if (_pcReplay) pcReplayEnd();
+        const k = pcToolKey(PC_FULL_ID);
+        [_pcSel, _pcPin, _pcArm, _pcRuler].forEach(t => { delete t[k]; });
+        _priceCharts[PC_FULL_ID] = bars; _priceChartOpts[PC_FULL_ID] = opts;
+        [_pcSel, _pcPin, _pcArm, _pcRuler].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
+        pcRerender(PC_FULL_ID);
+      } else {
+        if (_pcDay.on) pcSetDay(false);
+        __pcFull(LAB_CHART_ID);
+      }
+      pcFullNote();
+    }
+    function labBusy(txt) {
+      let el = document.getElementById('lab-busy');
+      if (!txt) { if (el) el.remove(); return; }
+      if (!el) { el = document.createElement('div'); el.id = 'lab-busy'; el.className = 'fixed left-1/2 -translate-x-1/2 bottom-24 z-[60] rounded-lg bg-slate-700 text-slate-100 text-sm px-4 py-2 shadow-lg'; el.setAttribute('role', 'status'); el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:6rem;z-index:60'; document.body.appendChild(el); }
+      el.textContent = txt;
+    }
+    function labFail(e) { labBusy(e === 'rate_limited' ? 'Too many requests, try again in a minute.' : e === 'trade_days' ? 'Yahoo no longer has bars for those days.' : 'That chart didn’t load. Try again.'); setTimeout(() => labBusy(''), 2600); }
+    let _labSeq = 0;
+    async function labShow(v) {
+      const seq = ++_labSeq, list = v.now || v.ids, k = Math.max(0, Math.min(list.length - 1, v.k)), live = () => seq === _labSeq;
+      if (!list.length) return;
+      const nav = () => (list.length > 1 ? `<div class="flex items-center gap-2 mb-1.5">${labNavBtn('__labStep(-1)', '‹ Prev', !k)}<span class="text-xs text-slate-400 flex-1 text-center">${k + 1} of ${list.length}</span>${labNavBtn('__labStep(1)', 'Next ›', k >= list.length - 1)}</div>` : '');
+      labBusy('Loading the chart…');
+      if (v.now) {
+        const row = list[k], [e] = await Promise.all([loadBars(row.sym), loadBars('SPY')]);
+        if (!live()) return;
+        if (e.status !== 'ok') { labFail(e.error); return; }
+        labBusy('');
+        _labView = { ...v, k };
+        const t = labTodayOf(row), f = { ...row, ...state.labLive.now.mkt, ...(t && t.ur ? { su: t.su, stp: t.stp, sta: t.sta } : {}) };
+        const lines = LAB_LINES.filter(([, key]) => key !== 'l10' && row[key] > 0 && row[key] <= row.c).map(([l, key]) => `${l} ${row[key].toFixed(2)} <span class="text-slate-500">(${((row.c - row[key]) / row.atr).toFixed(1)} ATR under the close)</span>`).join(' · ');
+        labOpenChart(e.bars, { symbol: row.sym, levels: [{ p: row.pl, label: 'Prior low', cls: 'text-slate-300' }, ...(t && t.ur ? [{ p: t.lo, label: "Today's low", cls: 'text-red-300' }] : [])],
+          note: `${nav()}${labFactsHtml(f)}<div class="text-[0.7rem] text-slate-300 mt-1">${lines}</div>${t ? `<div class="text-[0.7rem] mt-0.5 ${t.ur ? 'text-emerald-300' : 'text-slate-400'}">Today: low ${t.lo.toFixed(2)}, now ${t.px.toFixed(2)}${t.su ? `, back above its ${labSu(t.su)}; the day’s low is ${t.stp.toFixed(1)}% (${t.sta.toFixed(2)} ATR) away` : t.under.length ? `, under its ${t.under.join(', ')}` : ', no line undercut'}</div>` : ''}` });
+        return;
+      }
+      const T = _labT, i = list[k], b = await labTradeBars(T, i);
+      if (!live()) return;
+      if (b.error) { labFail(b.error); return; }
+      labBusy('');
+      _labView = { ...v, k };
+      labOpenPast(T, i, b, nav(), '');
+      if (list[k + 1] !== undefined) labTradeBars(T, list[k + 1]);   // the next one is ready when it's tapped
+    }
+    async function labTradeBars(T, i) {
+      const c = T.c, d0 = T.d[c.j[i]], today = etClock().date, xd = labShift(T.d[Math.min(T.d.length - 1, c.j[i] + c.hold[i])], LAB_CHART_AFTER), from = labShift(d0, -LAB_CHART_BEFORE), to = xd > today ? today : xd;
+      const [b, spy] = await Promise.all([labWindow(T.sym[i], from, to), labWindow('SPY', from, to)]);
+      if (b.error) return b;
+      const s = labStory(T, i, b);
+      return s ? { bars: spy.error ? b : { ...b, bench: spy }, ...s } : { error: 'trade_days' };
+    }
+    function labOpenPast(T, i, b, nav, head) {
+      const c = T.c, n = Math.max(PRICE_CHART_RANGES[1].n, b.bars.d.length - Math.max(0, b.at - LAB_VIEW_BEFORE)), r = c.r[i];
+      // The bars can have been corrected since the table was built: say so instead of showing two different results.
+      const off = labOff(b.r, c.sta[i], r);
+      labOpenChart(b.bars, { title: `${T.sym[i]} ${labDate(T.d[c.j[i]])}`, lab: { row: i }, range: { key: 'fit', n, fit: n }, story: b.story, levels: [{ p: b.story.entry, label: 'Entry', cls: 'text-slate-300' }],
+        note: `${head}${nav}<div class="lab-result text-xs mb-1"><b class="${labCls(r)}">${labR(r)}</b> <span class="text-slate-300">${LAB_WHY[c.why[i]]}${c.why[i] > 1 ? '' : ` after ${c.hold[i]} session${c.hold[i] === 1 ? '' : 's'}`} · best close ${labR(c.best[i])} · selling under the 21EMA instead: ${labR(c.r21[i])}</span></div>${labFactsHtml(labRowFacts(T, i), true)}
+          ${off ? '<div class="text-[0.65rem] text-amber-300 mt-0.5">Yahoo’s prices for these days have changed since the table was built.</div>' : ''}<div class="text-[0.6rem] text-slate-500 mt-0.5">${escapeHtml(T.ind[i] || '')}${T.ind[i] ? '. ' : ''}Facts as of the close before. Table R is after 0.02 ATR slippage a side; the chart’s is before it. <button type="button" class="text-sky-400 underline" onclick="__pcFullClose();__lookupSym('${escapeHtml(T.sym[i])}')">${escapeHtml(T.sym[i])} today</button></div>` });
+    }
+
+    // ── Practice: a real past setup with its name, year and future hidden ──
+    // The day of a real undercut and rally, everything known that evening, then Buy or Pass. Drawn evenly from all of
+    // them (not from the winners); the score keeps what you took next to what the rule made on the same ones.
+    function labScore() { try { const x = JSON.parse(localStorage.getItem(LAB_SCORE_KEY)); return x && x.took && x.passed ? x : null; } catch (_) { return null; } }
+    // pure: the score after one more setup. mine = your R, null when passed; rule = the study rule's R.
+    function labScoreAdd(s, i, mine, rule) {
+      const z = s || { took: { n: 0, r: 0, rule: 0 }, passed: { n: 0, rule: 0 }, seen: [] };
+      return { took: mine === null ? z.took : { n: z.took.n + 1, r: z.took.r + mine, rule: z.took.rule + rule }, passed: mine === null ? { n: z.passed.n + 1, rule: z.passed.rule + rule } : z.passed, seen: [...z.seen, i].slice(-LAB_SEEN_MAX) };
+    }
+    function labScoreText(s) {
+      if (!s || !(s.took.n + s.passed.n)) return '';
+      const a = (x, n) => labR(x / n, 2);
+      return [s.took.n ? `Took ${s.took.n}: ${a(s.took.r, s.took.n)} each, the rule ${a(s.took.rule, s.took.n)}` : '', s.passed.n ? `Passed ${s.passed.n}: the rule made ${a(s.passed.rule, s.passed.n)} each` : ''].filter(Boolean).join(' · ');
+    }
+    function labScoreHtml() { const s = labScore(), t = labScoreText(s); return t ? `<div class="lab-score text-[0.7rem] text-slate-400 mt-1.5">Your practice so far. ${t} <button type="button" class="text-sky-400 underline" onclick="__labScoreClear()">Clear</button></div>` : ''; }
+    window.__labScoreClear = function () { try { localStorage.removeItem(LAB_SCORE_KEY); } catch (_) {} labPaintNow(); };
+    let _labQuizSec = null;
+    window.__labPractice = async function (id) {
+      if (id !== undefined) _labQuizSec = id;
+      const seq = ++_labSeq;
+      labBusy('Finding a setup…');
+      await loadLabTrades();
+      const T = _labT, sec = _labQuizSec && labSec(_labQuizSec);
+      if (seq !== _labSeq) return;
+      if (!T) { labFail('network_error'); return; }
+      const s = labScore(), seen = new Set(s ? s.seen.map(String) : []), name = i => `${T.sym[i]}${T.d[T.c.j[i]]}`;
+      const all = labHit(T, sec ? labUi(sec.id).where || sec.trades.where : [['rk1', '<=', 30]]).filter(i => T.c.why[i] !== 3 && T.c.r[i] !== null), fresh = all.filter(i => !seen.has(name(i))), pool = fresh.length ? fresh : all;
+      for (let tries = 0; tries < 5 && pool.length; tries++) {
+        const i = pool.splice(Math.floor(Math.random() * pool.length), 1)[0], b = await labTradeBars(T, i);
+        if (seq !== _labSeq) return;
+        if (b.error === 'rate_limited' || b.error === 'network_error' || b.error === 'no_window') { labFail(b.error); return; }
+        if (b.error || b.at <= PC_REPLAY_MIN || b.bars.d.length - 1 <= b.at) continue;
+        labBusy('');
+        _labView = null;
+        const f = labRowFacts(T, i), day = T.d[T.c.j[i]];
+        labOpenChart(b.bars, { title: 'Which stock?', range: { key: '6M', n: PRICE_CHART_RANGES[2].n, fit: PRICE_CHART_RANGES[2].n }, lab: { quiz: true, row: i, name: name(i), day, low: b.story.entry - b.story.r, b },
+          note: `<div class="lab-ask text-xs text-slate-200 mb-1">A real setup, drawn at random from ${all.length.toLocaleString("en-US")}: it undercut its ${escapeHtml(labSu(f.su))} and closed back above. The day’s low is the stop.</div>${labFactsHtml(f, true)}` });
+        _pcSel[pcToolKey(PC_FULL_ID)] = day;
+        __pcReplay();
+        return;
+      }
+      labFail(pool.length || all.length ? 'trade_days' : 'network_error');
+    };
+    // Pass, or done with your trade: name the stock, show what the rule did next to what you did.
+    window.__labReveal = function () {
+      const rp = _pcReplay, q = rp && rp.opts.lab, T = _labT;
+      if (!q || !q.quiz) return;
+      const x = rp.trade ? pcReplayTrade(pcReplayAll(), rp.trade, rp.d) : null, mine = x && (x.state === 'open' || x.state === 'out') ? x.r : null, r = T.c.r[q.row], s = labScoreAdd(labScore(), q.name, mine, r);
+      try { localStorage.setItem(LAB_SCORE_KEY, JSON.stringify(s)); } catch (_) {}
+      labPaintNow();
+      const head = `<div class="lab-reveal rounded-lg border border-slate-600 bg-slate-900 px-2.5 py-2 mb-1.5"><div class="text-sm text-slate-100">${mine === null ? 'You passed.' : `You made <b class="${labCls(mine)}">${labR(mine)}</b>${x.state === 'open' ? ' so far, still holding' : ''}.`} The rule made <b class="${labCls(r)}">${labR(r)}</b>.</div><div class="text-[0.7rem] text-slate-400 mt-0.5">${labScoreText(s)}</div></div>`;
+      labOpenPast(T, q.row, q.b, `<div class="mb-1.5">${labNavBtn('__labPractice()', '▶ Next setup', false, 'w-full bg-sky-600 border-sky-500 text-white font-semibold')}</div>`, head);
+    };
     function renderLab() {
       const el = document.getElementById('lab-content');
       if (!el) return;
@@ -23750,7 +24286,15 @@
         loadLab().then(() => { if (state.tab === 'lab') renderLab(); });
         return;
       }
+      // A redraw keeps the findings that are open.
+      const shut = el.querySelector('details.lab-section') ? new Set([...el.querySelectorAll('details.lab-section')].filter(d => !d.open).map(d => d.id)) : null, had = shut && new Set([...el.querySelectorAll('details.lab-section')].map(d => d.id));
       el.innerHTML = labHtml(state.labData);
+      if (shut) el.querySelectorAll('details.lab-section').forEach(d => { if (had.has(d.id)) d.open = !shut.has(d.id); });
+      if (document.getElementById('lab-now-card')) {
+        _labOpen.clear();
+        el.querySelectorAll('details.lab-section[open]').forEach(d => { if (d.querySelector('.lab-trades')) __labToggle(d.id.slice(4), true); });
+        labPaintChips(); loadLabTrades(); labDayBars();
+      }
     }
     window.__labRetry = function () {
       const el = document.getElementById('lab-content');
@@ -24813,7 +25357,7 @@
       state.etfBoard = null;
       state.membersData = null;
       state.themeMembersData = null;
-      state.labData = null;
+      state.labData = null; state.labLive = null; _labT = null; _labTp = null; _labDayAt = 0;
       state.watchlistError = false; // WATCHLIST-LOOP: let a pull-to-refresh retry a failed watchlist load
       // Reset windows so they're re-derived from the fresh CSV on next load.
       state.windows = [];
