@@ -903,7 +903,9 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 ## What an undercut did next (PAST-SIGNALS, 2026-12-23)
 - **Formula:** R = (exit − entry) ÷ (entry − stop). Entry = the undercut day's close; stop = its low, or for a U&R the
   stop its label shows; exit = the stop (the open on a gap under it), else the first close under the 50SMA, else the
-  close 120 sessions later. The Lab studies' rule (`exit_trade`), without slippage. `undercutNext` in `docs/index.html`.
+  close 120 sessions later. The exit is the Lab studies' (`exit_trade`), without slippage; the stop isn't: a U&R uses the low
+  of the whole dip minus 0.1 ATR, the studies the entry day's low, so the read says how wide it is in ATR. `undercutNext` in `docs/index.html`.
+- **Why the close and not the cross:** on the 21EMA buying the cross made less; elsewhere about level (`knowledge/reclaim-study-2026-12.md`).
 - **Limits:** one day at a time; no per-stock average (a year holds too few).
 - **User one-liner:** "On a past day a stock traded under its 21EMA or 50MA and closed back above: what buying that close made, in R. +2.4R = 2.4 times the risk to the stop."
 
