@@ -3071,15 +3071,60 @@
       if (el.innerHTML) el.classList.add('mb-2');
     }
 
-    // ── QQQ overbought read + Today billboard (TWIN-DISPLAY, 2026-12-22) ─────────────────
+    // ── Billboard (TWIN-DISPLAY, 2026-12-22) ─────────────────────────────────────────────
+    // One place on Today where market signs that passed the bar (knowledge/alpha-study-working-
+    // agreement.md rule 15, level 4) are posted while they're on, each with tags that say what it
+    // reads, its facts and its tested results. Empty most days, by design (owner 2026-12-22).
+    // ADDING A SIGN: docs/CLAUDE.md § Billboard signs. In short: the study's App display section
+    // says "billboard" and picks the tags; add one entry to BILLBOARD_SIGNS (contract below), its
+    // tested numbers as a constant, and a row in tests/test_pwa_billboard.py's SIGNS. The renderer,
+    // tag counts, pop-up, Picks banner and contract tests need no change.
+    //
+    // Tags: what a posted sign reads, never a verdict. 'st_overbought' / 'st_oversold' are the
+    // owner's words (2026-12-21); the rest are ours (rule 15). A sign that fits none uses 'other'.
+    // A tag's count = signs posted under it tonight; what a count means is stated only once tested.
+    // A new tag needs a rule 15 edit first (the owner reads that list).
+    const BILLBOARD_TAGS = [
+      { id: 'st_overbought', label: 'Short-term overbought' },
+      { id: 'st_oversold', label: 'Short-term oversold' },
+      { id: 'late_run', label: 'Late in a long run' },
+      { id: 'washout', label: 'Washout / reset' },
+      { id: 'turning_up', label: 'Turning up' },
+      { id: 'names_watch', label: 'Names to watch' },
+      { id: 'top_warning', label: 'Top warning' },   // only for a sign tested as a top (rule 15, issue #646)
+      { id: 'other', label: 'Other' },
+    ];
+    // Sign contract, one entry per sign in BILLBOARD_SIGNS:
+    //   id         unique key (data-sign attribute, pop-up)
+    //   title      the app's name for it; never a study's working name
+    //   tags       ids from BILLBOARD_TAGS, as the study's App display section picked them
+    //   lab        lab.json section id for "Full study → Lab"
+    //   study      repo path of the study doc (the contract test checks it exists)
+    //   read(ctx)  → the sign's record, or null when its data isn't loaded or predates it (not shown)
+    //   on(r)      → true while posted
+    //   run(r)     → short state label while on ('on 6 sessions'), or ''
+    //   facts(r)   → 2–3 [label, value] tiles: the reading itself, shown whatever the tested result
+    //   offText(r) → one plain line for the board when nothing is posted, '' to stay silent
+    //   results(r) → HTML: the tested result in plain words, payoff shape, what wasn't tested (level 2)
+    //   popup(r)   → HTML for the tap pop-up (dose curve, neighbours), or '' for none
+    //   banner(r)  → HTML for the Picks banner while on, '' for none (level 3: only when the study's
+    //                App display section puts it on Picks)
+    // ctx = billboardCtx(); add a key there and its loader in billboardEnsure() when a sign needs data
+    // other than market_state.json. No sign may say skip / avoid / hold off / size down (rule 15; the
+    // contract test greps every sign's HTML).
+    const _obR = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
+    const _obMon = d => { const [, m, dd] = String(d || '').split('-'); return m ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd) : ''; };
+    const _plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+    // ── Sign: QQQ overbought after a long calm run ──
     // market_state.json `qqq_overbought` (scripts/market_state.py OB_*): QQQ RSI(14) over 70 at
     // the close with no close 8% under its 52-week closing high in the last 120 sessions. The
     // numbers below are the study's backtest (knowledge/market-breadth-study-2026-12.md § 4c,
     // knowledge/market_breadth/twin_sweep.md): radar Top 30 RS, 50 SMA exit, trades 2017–26.
     // They are fixed results, not recomputed in the app; a rerun of the study updates them here.
-    // Rule 15 (FACT-BAR) put breakouts under this read at level 3: a results card plus a Picks
-    // banner while it is on (the owner chose banner only, no per-row marker, 2026-12-22).
-    // U&R stays inside the noise line, the rested leg has 2 trades: both said as such, no claim.
+    // Rule 15 put breakouts under this read at level 3 (results card + Picks banner; the owner chose
+    // banner only, no per-row marker, 2026-12-22). U&R stays inside the noise line, the rested leg
+    // has 2 trades: both said as such, no claim.
     const QQQ_OB_TESTED = {
       list: 'radar Top 30 RS', exit: '50 SMA exit', span: '2017–26',
       pdh: { r: -0.57, listR: 0.09, n: 1112, win: 9, listWin: 17, avgWin: 4.4, listAvgWin: 5.6,
@@ -3091,78 +3136,27 @@
       curve: [[55, -0.27, false], [60, -0.43, false], [65, -0.54, true], [70, -0.66, true], [75, -0.71, true], [80, -0.74, false]],
       topN: [[10, -0.80], [20, -0.73], [30, -0.66], [50, -0.53]],
     };
-    // Billboard tags: what a posted sign reads. 'st_overbought' / 'st_oversold' are the owner's
-    // words (2026-12-21); the rest are ours (working agreement rule 15). A tag's count is the
-    // number of signs posted under it tonight; what a count means is stated only once tested.
-    const BILLBOARD_TAGS = [
-      { id: 'st_overbought', label: 'Short-term overbought' },
-      { id: 'st_oversold', label: 'Short-term oversold' },
-      { id: 'late_run', label: 'Late in a long run' },
-      { id: 'washout', label: 'Washout / reset' },
-      { id: 'turning_up', label: 'Turning up' },
-      { id: 'names_watch', label: 'Names to watch' },
-      { id: 'other', label: 'Other' },
-    ];
     const QQQ_OB_TITLE = 'QQQ overbought after a long calm run';
-    const _obR = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
-    const _obMon = d => { const [, m, dd] = String(d || '').split('-'); return m ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd) : ''; };
     // Pure: market_state doc → the read, or null when the file predates it.
     function qqqObRead(ms) {
       const o = ms && ms.qqq_overbought;
       if (!o || typeof o !== 'object' || o.rsi14 == null) return null;
       return o;
     }
-    // Pure: market_state doc → the signs posted tonight (each with its tags). Only the QQQ read
-    // exists so far; other signs join this list once they pass rule 15.
-    function billboardPosts(ms) {
-      const o = qqqObRead(ms);
-      return o && o.on ? [{ id: 'qqq_overbought', title: QQQ_OB_TITLE, tags: ['st_overbought', 'late_run'] }] : [];
-    }
-    // Pure: posts → [{id, label, n}] for tags with at least one post, in BILLBOARD_TAGS order.
-    function billboardTagCounts(posts) {
-      return BILLBOARD_TAGS.map(t => ({ ...t, n: posts.filter(p => p.tags.includes(t.id)).length })).filter(t => t.n > 0);
-    }
-    // Pure: the read's three facts as one line.
+    // Pure: the read's facts as one line.
     function qqqObFacts(o) {
       const below = o.pct_below_high == null ? '' : (Number(o.pct_below_high) === 0 ? 'at its 52-week closing high' : `${Number(o.pct_below_high).toFixed(1)}% below its 52-week closing high`);
-      const since = !o.sessions_since_drop ? '' : `${o.since_drop_capped ? 'over ' : ''}${o.sessions_since_drop} session${o.sessions_since_drop === 1 ? '' : 's'} since an 8% drop`;
+      const since = !o.sessions_since_drop ? '' : `${o.since_drop_capped ? 'over ' : ''}${_plural(o.sessions_since_drop, 'session')} since an 8% drop`;
       return [`QQQ RSI(14) ${Number(o.rsi14).toFixed(1)}`, below, since].filter(Boolean).join(' · ');
     }
-    // Pure: (market_state doc) → the Today billboard HTML; '' when the file has no read yet.
-    function billboardHtml(ms) {
-      const o = qqqObRead(ms);
-      if (!o) return '';
-      const posts = billboardPosts(ms);
-      const day = _obMon(o.last_date || (ms && ms.date));
-      if (!posts.length) {
-        return `<div class="billboard billboard-empty rounded-xl bg-slate-800/60 border border-slate-700/70 px-3 py-1.5 mb-3 text-[0.7rem] text-slate-400">
-            <div class="flex items-center justify-between gap-2"><span><span class="text-slate-300 font-semibold">Billboard</span> · nothing posted ${guideInfoBtn('billboard')}</span><span class="text-[0.6rem] text-slate-500">${escapeHtml(day)} close</span></div>
-            <button class="billboard-ob tap text-left text-[0.65rem] text-slate-500 hover:text-slate-300 mt-0.5">${escapeHtml(QQQ_OB_TITLE)}: off · ${escapeHtml(qqqObFacts(o))}</button>
-          </div>`;
-      }
+    function qqqObResultsHtml() {
       const T = QQQ_OB_TESTED, p = T.pdh, u = T.uar;
-      const tags = billboardTagCounts(posts).map(t => `<span class="billboard-tag text-[0.6rem] px-1.5 py-0.5 rounded-full border border-slate-600 text-slate-300">${escapeHtml(t.label)} · ${t.n}</span>`).join('');
-      const fact = (label, val) => `<div class="flex-1 min-w-0 rounded-lg bg-slate-900/60 px-2 py-1"><div class="text-[0.6rem] text-slate-500">${label}</div><div class="text-sm font-semibold text-slate-100">${val}</div></div>`;
-      const below = o.pct_below_high == null ? '–' : `${Number(o.pct_below_high).toFixed(1)}%`;
-      const since = o.sessions_since_drop == null ? '–' : `${o.since_drop_capped ? '>' : ''}${o.sessions_since_drop}`;
-      return `<div class="billboard billboard-on rounded-xl bg-slate-800 border border-sky-700/60 px-3 py-2 mb-3">
-          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">Billboard ${guideInfoBtn('billboard')}</span><span class="text-[0.6rem] text-slate-500">${escapeHtml(day)} close</span></div>
-          <div class="text-[0.65rem] text-slate-400 mt-0.5">Signs that passed our tests, posted while they're on. Counts are per tag.</div>
-          <div class="flex flex-wrap gap-1 mt-1.5">${tags}</div>
-          <div class="billboard-post mt-2 pt-2 border-t border-slate-700/60" data-post="qqq_overbought">
-            <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${escapeHtml(QQQ_OB_TITLE)}</span><span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">on ${o.on_sessions} session${o.on_sessions === 1 ? '' : 's'}</span></div>
-            <div class="flex gap-1.5 mt-1.5">${fact('QQQ RSI(14)', Number(o.rsi14).toFixed(1))}${fact('Below its high', below)}${fact('Since an 8% drop', since)}</div>
-            <div class="text-[0.65rem] text-slate-400 mt-1.5">Tested ${T.span}, ${escapeHtml(T.list)}, ${T.exit}</div>
+      return `<div class="text-[0.65rem] text-slate-400">Tested ${T.span}, ${escapeHtml(T.list)}, ${T.exit}</div>
             <div class="text-[0.7rem] text-slate-300 leading-snug mt-0.5"><b>Prior-day-high breaks: ${_obR(p.r)} a trade</b> vs ${_obR(p.listR)} for the list (${p.n.toLocaleString('en-US')} trades). Under the list in ${p.years} years it was on, and in both halves (2017–21, 2022–26; the second is one stretch, mid-2024). Wins ${p.win}% vs ${p.listWin}%, average win +${p.avgWin}R vs +${p.listAvgWin}R, 10R+ ${p.big}% vs ${p.listBig}% of trades.</div>
-            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Undercut-and-rally: ${_obR(u.r)} vs ${_obR(u.listR)}, inside the noise line. Wins ${u.win}% vs ${u.listWin}%, 10R+ ${u.big}% vs ${u.listBig}%. Rested leg: not tested enough (${T.restedTrades} trades).</div>
-            <button class="billboard-ob tap text-[0.65rem] text-sky-400 mt-1.5">See the curve and how it was tested ›</button>
-          </div>
-          <div class="text-[0.6rem] text-slate-500 mt-1.5">Backtest results, not a forecast; they say nothing about size.</div>
-        </div>`;
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Undercut-and-rally: ${_obR(u.r)} vs ${_obR(u.listR)}, inside the noise line. Wins ${u.win}% vs ${u.listWin}%, 10R+ ${u.big}% vs ${u.listBig}%. Rested leg: not tested enough (${T.restedTrades} trades).</div>`;
     }
-    // Pure: (market_state doc) → the pop-up body (RSI curve, Top N, what the test doesn't show).
-    function qqqObPopupHtml(ms) {
-      const o = qqqObRead(ms);
+    // Pure: (read) → the pop-up body (RSI curve, Top N, what the test doesn't show).
+    function qqqObPopupHtml(o) {
       const T = QQQ_OB_TESTED;
       const max = Math.max(...T.curve.map(c => Math.abs(c[1])));
       const now = o ? Number(o.rsi14) : null;
@@ -3172,63 +3166,139 @@
           <span class="flex-1 h-3 rounded bg-slate-800 overflow-hidden"><span class="block h-full ${sig ? 'bg-amber-500/80' : 'bg-slate-500/70'}" style="width:${Math.round(Math.abs(e) / max * 100)}%"></span></span>
           <span class="w-12 text-right ${lvl === nowLevel ? 'text-slate-100 font-semibold' : 'text-slate-300'}">${_obR(e)}</span>
         </div>`).join('');
-      const state = o ? `<div class="text-[0.7rem] text-slate-300 mt-2">Last close (${escapeHtml(_obMon(o.last_date))}): <b>${o.on ? `on, ${o.on_sessions} session${o.on_sessions === 1 ? '' : 's'}` : 'off'}</b> · ${escapeHtml(qqqObFacts(o))}</div>` : '';
+      const st = o ? `<div class="text-[0.7rem] text-slate-300 mt-2">Last close (${escapeHtml(_obMon(o.last_date))}): <b>${o.on ? `on, ${_plural(o.on_sessions, 'session')}` : 'off'}</b> · ${escapeHtml(qqqObFacts(o))}</div>` : '';
       return `<div class="qqq-ob-popup space-y-2 text-slate-300">
           <div class="text-[0.75rem] leading-snug">On when QQQ's RSI(14) is over 70 at the close and QQQ hasn't closed 8% under its 52-week closing high in the last 120 sessions. Our settings, from the study.</div>
-          ${state}
+          ${st}
           <div class="text-xs font-semibold text-slate-200 pt-1">Prior-day-high breaks: how far under the list's ${_obR(T.pdh.listR)} a trade, by QQQ RSI</div>
           <div class="space-y-1">${bars}</div>
           <div class="text-[0.6rem] text-slate-500">Amber: cleared the shuffled-noise line.${nowLevel != null ? ` Bold: where QQQ's RSI sits now (${now.toFixed(1)}).` : ''} ${escapeHtml(T.list)}, ${T.exit}, calm 120 sessions, ${T.span}.</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">Same setting (RSI 70), how far under each list's own R</div>
           <div class="text-[0.7rem]">${T.topN.map(([n, e]) => `Top ${n} ${_obR(e)}`).join(' · ')}</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">Not shown by this test</div>
-          <div class="text-[0.7rem] leading-snug">Undercut-and-rally is worse too, but inside the noise line. At RSI 70 and 120 calm sessions, 2022–26 has one stretch (May–Jul 2024); looser settings add late 2025. The rested leg barely meets it (${T.restedTrades} trades). It was on in ${T.pdh.runs} separate stretches since 2017 and none in 2022, 2023, 2025 or 2026 as of the study (Dec 2026).</div>
-          <button class="qqq-ob-lab tap text-[0.7rem] text-sky-400 underline">Full study → Lab</button>
+          <div class="text-[0.7rem] leading-snug">Undercut-and-rally is worse too, but inside the noise line. At RSI 70 and 120 calm sessions, 2022–26 has one stretch (May–Jul 2024); looser settings add late 2025. The rested leg barely meets it (${T.restedTrades} trades). It was on in ${T.pdh.runs} separate stretches since 2017, and none in 2022, 2023, 2025 or 2026 as of the study (Dec 2026).</div>
         </div>`;
     }
-    // Opens the pop-up in the shared slide-up sheet (the group-peek sheet; its × and back close it).
-    function openQqqObPopup() {
+    // Pure: (read) → the Picks banner, '' unless on.
+    function qqqObBannerHtml(o) {
+      if (!o || !o.on) return '';
+      const p = QQQ_OB_TESTED.pdh;
+      return `<div class="qqq-ob-banner"><span class="font-semibold text-slate-100">${escapeHtml(QQQ_OB_TITLE)}</span> <span class="text-slate-500">· on ${_plural(o.on_sessions, 'session')}</span>
+          <div class="mt-0.5">Prior-day-high breaks tested <b>${_obR(p.r)}</b> a trade vs ${_obR(p.listR)} for the ${escapeHtml(QQQ_OB_TESTED.list)} list. <span class="text-sky-400">Curve ›</span></div></div>`;
+    }
+
+    // ── The registry: every billboard sign, in display order ──
+    const BILLBOARD_SIGNS = [
+      { id: 'qqq_overbought', title: QQQ_OB_TITLE, tags: ['st_overbought', 'late_run'],
+        lab: 'market-breadth', study: 'knowledge/market-breadth-study-2026-12.md',
+        read: ctx => qqqObRead(ctx.ms),
+        on: o => !!o.on,
+        run: o => `on ${_plural(o.on_sessions, 'session')}`,
+        facts: o => [['QQQ RSI(14)', Number(o.rsi14).toFixed(1)],
+                     ['Below its high', o.pct_below_high == null ? '–' : `${Number(o.pct_below_high).toFixed(1)}%`],
+                     ['Since an 8% drop', o.sessions_since_drop == null ? '–' : `${o.since_drop_capped ? '>' : ''}${o.sessions_since_drop}`]],
+        offText: o => `${QQQ_OB_TITLE}: off · ${qqqObFacts(o)}`,
+        results: () => qqqObResultsHtml(),
+        popup: o => qqqObPopupHtml(o),
+        banner: o => qqqObBannerHtml(o) },
+    ];
+
+    // ── Renderer (generic: no sign-specific code below this line) ──
+    // The data the signs read. Add a key (and its loader in billboardEnsure) for a new source.
+    function billboardCtx() { return { ms: state.marketState }; }
+    function billboardEnsure(rerender) {
+      if (state.marketState === null) loadMarketState().then(rerender);
+    }
+    // Pure: ctx → [{sign, r}] for every sign whose data is loaded (r non-null).
+    function billboardLive(ctx, signs = BILLBOARD_SIGNS) {
+      return signs.map(sign => ({ sign, r: sign.read(ctx) })).filter(x => x.r != null);
+    }
+    // Pure: ctx → the posted signs (live and on).
+    function billboardPosts(ctx, signs = BILLBOARD_SIGNS) {
+      return billboardLive(ctx, signs).filter(x => x.sign.on(x.r));
+    }
+    // Pure: posts → [{id, label, n}] for tags with at least one post, in BILLBOARD_TAGS order.
+    function billboardTagCounts(posts) {
+      return BILLBOARD_TAGS.map(t => ({ ...t, n: posts.filter(p => p.sign.tags.includes(t.id)).length })).filter(t => t.n > 0);
+    }
+    // Pure: (ctx) → the Today billboard HTML; '' when no sign has its data yet.
+    function billboardHtml(ctx, signs = BILLBOARD_SIGNS) {
+      const live = billboardLive(ctx, signs);
+      if (!live.length) return '';
+      const posts = live.filter(x => x.sign.on(x.r));
+      const ms = ctx && ctx.ms;
+      const day = _obMon((ms && ms.date) || (live[0].r && live[0].r.last_date));
+      if (!posts.length) {
+        const lines = live.map(x => ({ x, t: x.sign.offText(x.r) })).filter(y => y.t)
+          .map(({ x, t }) => `<button class="billboard-open tap text-left text-[0.65rem] text-slate-500 hover:text-slate-300 mt-0.5" data-sign="${escapeHtml(x.sign.id)}">${escapeHtml(t)}</button>`).join('');
+        return `<div class="billboard billboard-empty rounded-xl bg-slate-800/60 border border-slate-700/70 px-3 py-1.5 mb-3 text-[0.7rem] text-slate-400">
+            <div class="flex items-center justify-between gap-2"><span><span class="text-slate-300 font-semibold">Billboard</span> · nothing posted ${guideInfoBtn('billboard')}</span><span class="text-[0.6rem] text-slate-500">${escapeHtml(day)} close</span></div>
+            ${lines}
+          </div>`;
+      }
+      const tags = billboardTagCounts(posts).map(t => `<span class="billboard-tag text-[0.6rem] px-1.5 py-0.5 rounded-full border border-slate-600 text-slate-300">${escapeHtml(t.label)} · ${t.n}</span>`).join('');
+      const tile = ([label, val]) => `<div class="flex-1 min-w-0 rounded-lg bg-slate-900/60 px-2 py-1"><div class="text-[0.6rem] text-slate-500">${escapeHtml(label)}</div><div class="text-sm font-semibold text-slate-100">${escapeHtml(val)}</div></div>`;
+      const post = ({ sign, r }) => {
+        const run = sign.run ? sign.run(r) : '';
+        const hasPopup = sign.popup && sign.popup(r);
+        return `<div class="billboard-post mt-2 pt-2 border-t border-slate-700/60" data-post="${escapeHtml(sign.id)}">
+            <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-100">${escapeHtml(sign.title)}</span>${run ? `<span class="text-[0.6rem] px-1.5 py-0.5 rounded bg-slate-700 text-slate-300">${escapeHtml(run)}</span>` : ''}</div>
+            <div class="flex gap-1.5 mt-1.5">${sign.facts(r).map(tile).join('')}</div>
+            <div class="mt-1.5">${sign.results(r)}</div>
+            ${hasPopup ? `<button class="billboard-open tap text-[0.65rem] text-sky-400 mt-1.5" data-sign="${escapeHtml(sign.id)}">See the curve and how it was tested ›</button>` : ''}
+          </div>`;
+      };
+      return `<div class="billboard billboard-on rounded-xl bg-slate-800 border border-sky-700/60 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">Billboard ${guideInfoBtn('billboard')}</span><span class="text-[0.6rem] text-slate-500">${escapeHtml(day)} close</span></div>
+          <div class="text-[0.65rem] text-slate-400 mt-0.5">Signs that passed our tests, posted while they're on. Counts are per tag.</div>
+          <div class="flex flex-wrap gap-1 mt-1.5">${tags}</div>
+          ${posts.map(post).join('')}
+          <div class="text-[0.6rem] text-slate-500 mt-1.5">Backtest results, not a forecast; they say nothing about size.</div>
+        </div>`;
+    }
+    // Pure: (ctx) → the Picks banners of posted signs that have one.
+    function billboardPicksHtml(ctx, signs = BILLBOARD_SIGNS) {
+      return billboardPosts(ctx, signs).map(({ sign, r }) => {
+        const b = sign.banner ? sign.banner(r) : '';
+        return b ? `<div role="button" tabindex="0" class="billboard-open cursor-pointer block w-full text-left rounded-lg bg-slate-800/70 border-l-2 border-sky-600/80 px-3 py-2 mb-2 text-xs text-slate-300" data-sign="${escapeHtml(sign.id)}">${b}</div>` : '';
+      }).join('');
+    }
+    // Opens a sign's pop-up in the shared slide-up sheet (the group-peek sheet; its × and back close it).
+    function openBillboardPopup(id) {
+      const sign = BILLBOARD_SIGNS.find(s => s.id === id);
       const overlay = document.getElementById('peek-overlay');
       const sheet = document.getElementById('peek-sheet');
-      if (!overlay) return;
-      document.getElementById('peek-title').textContent = QQQ_OB_TITLE;
+      if (!sign || !overlay) return;
+      const r = sign.read(billboardCtx());
+      document.getElementById('peek-title').textContent = sign.title;
       const body = document.getElementById('peek-body');
-      body.innerHTML = qqqObPopupHtml(state.marketState);
-      const lab = body.querySelector('.qqq-ob-lab');
-      if (lab) lab.addEventListener('click', () => { closeGroupPeek(); window.openLab('market-breadth'); });
+      body.innerHTML = (sign.popup && r ? sign.popup(r) : '') + (sign.lab ? `<button class="billboard-lab tap text-[0.7rem] text-sky-400 underline mt-2">Full study → Lab</button>` : '');
+      const lab = body.querySelector('.billboard-lab');
+      if (lab) lab.addEventListener('click', () => { closeGroupPeek(); window.openLab(sign.lab); });
       overlay.classList.remove('hidden');
       requestAnimationFrame(() => sheet.classList.remove('translate-y-full'));
     }
-    // Pure: (market_state doc) → the Picks banner, '' unless the read is on.
-    function qqqObPicksBannerHtml(ms) {
-      const o = qqqObRead(ms);
-      if (!o || !o.on) return '';
-      const p = QQQ_OB_TESTED.pdh;
-      return `<div role="button" tabindex="0" class="qqq-ob-banner billboard-ob cursor-pointer block w-full text-left rounded-lg bg-slate-800/70 border-l-2 border-sky-600/80 px-3 py-2 mb-2 text-xs text-slate-300">
-          <span class="font-semibold text-slate-100">${escapeHtml(QQQ_OB_TITLE)}</span> <span class="text-slate-500">· on ${o.on_sessions} session${o.on_sessions === 1 ? '' : 's'}</span>
-          <div class="mt-0.5">Prior-day-high breaks tested <b>${_obR(p.r)}</b> a trade vs ${_obR(p.listR)} for the ${escapeHtml(QQQ_OB_TESTED.list)} list. <span class="text-sky-400">Curve ›</span></div>
-        </div>`;
-    }
     function _wireBillboard(el) {
-      el.querySelectorAll('.billboard-ob').forEach(b => {
-        b.addEventListener('click', e => { e.stopPropagation(); openQqqObPopup(); });
-        b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQqqObPopup(); } });
+      el.querySelectorAll('.billboard-open').forEach(b => {
+        b.addEventListener('click', e => { e.stopPropagation(); openBillboardPopup(b.dataset.sign); });
+        b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openBillboardPopup(b.dataset.sign); } });
       });
     }
     function renderTodayBillboard() {
       const el = document.getElementById('today-billboard');
       if (!el) return;
-      if (state.marketState === null) { loadMarketState().then(() => { if (state.tab === 'today') renderTodayBillboard(); }); }
-      el.innerHTML = billboardHtml(state.marketState);
+      billboardEnsure(() => { if (state.tab === 'today') renderTodayBillboard(); });
+      el.innerHTML = billboardHtml(billboardCtx());
       _wireBillboard(el);
     }
     function renderPicksBillboard() {
       const el = document.getElementById('picks-billboard');
       if (!el) return;
-      if (state.marketState === null) { loadMarketState().then(() => { if (state.tab === 'picks') renderPicksBillboard(); }); }
-      el.innerHTML = qqqObPicksBannerHtml(state.marketState);
+      billboardEnsure(() => { if (state.tab === 'picks') renderPicksBillboard(); });
+      el.innerHTML = billboardPicksHtml(billboardCtx());
       _wireBillboard(el);
     }
+    // ── end Billboard
 
     // ── MARKET-STATE (2026-12-17): "SPY uptrend: yes/no" + follow-through day on Today ─────
     async function loadMarketState() {

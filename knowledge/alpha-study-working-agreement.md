@@ -249,7 +249,8 @@ think.").** "Doesn't go on the app at all" means the trading screens; the Lab ta
    "size down" (CLAUDE.md § facts, not advice). Where an entry, stop or exit was tested, the card names it as
    what was tested, never as an instruction.
 3. Card plus markers on the rows it applies to (e.g. Picks breakout rows while the twin is on).
-4. The billboard (owner idea, sprint BILLBOARD, in design): one place where signs that passed the bar get
+4. The billboard (owner idea; built 2026-12-22, TWIN-DISPLAY, with its first sign, QQQ overbought after a long calm
+   run; how to add a sign: `docs/CLAUDE.md` § Billboard signs): one place where signs that passed the bar get
    posted as they turn on, each with its tested result and one or more **tags** that say what it reads, and a
    count per tag. The owner: tags like "short term overbought" are "something I can read and infer" from (a
    situational read, like a trader's "breadth suggests little edge in new longs" post), and "st overbought
@@ -260,6 +261,11 @@ think.").** "Doesn't go on the app at all" means the trading screens; the Lab ta
    than one tag; one that fits none goes under "other" with its own one-line read. The study's App display
    section picks a sign's tags. What a count means (e.g. three short-term overbought signs at once) is stated
    only after the count itself is tested (issue #646).
+   **When a finding goes on the board** (ours, so future sessions don't ask): it passes the floors and most of
+   the checklist above; it reads the same for every stock that day (market, breadth, tape, an index), since a
+   setup or a list belongs on its own rows and cards; and its study's App display section says "billboard" and
+   picks the tags. Then the session builds it (owner-tier PR). A rerun that fails the bar takes the sign off in
+   the same PR. A new tag is added to this list first.
 
 Fact lines may get tap targets for more (owner idea, sprint FACT-TAP: "case by case though, like inline vs pop
 up vs Labs vs Guide"). Starting mapping (ours): a definition opens inline, a tested result or dose ladder in a

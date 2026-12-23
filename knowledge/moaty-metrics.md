@@ -952,7 +952,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 ## Billboard and QQQ overbought read (TWIN-DISPLAY, 2026-12-22)
 - **Source:** `scripts/market_state.py` `overbought_read()` (`OB_*`) → key `qqq_overbought` in DERIVED `data/picks/market_state.json`: `on`, `rsi14` (Wilder 14), `pct_below_high` (vs the 252-session closing high), `sessions_since_drop` (since the last close 8%+ under it; `since_drop_capped` = none in the 2y pull), `on_sessions` (run length).
 - **Tested results:** `knowledge/market-breadth-study-2026-12.md` § 4c and `knowledge/market_breadth/twin_sweep.md` (radar Top 30 RS, 50 SMA exit, 2017–26); copied into `QQQ_OB_TESTED` in `docs/index.html`, not recomputed.
-- **Display:** Today billboard (`billboardHtml`; one light line when nothing is posted), a pop-up with the RSI curve and Top N line (`qqqObPopupHtml`), and a Picks banner while it is on (`qqqObPicksBannerHtml`; banner only, owner 2026-12-22). Tags `BILLBOARD_TAGS`: short-term overbought / oversold are the owner's words, the rest ours. No skip / size advice (rule 15).
+- **Display:** Today billboard (`billboardHtml` over the `BILLBOARD_SIGNS` registry; one light line when nothing is posted), a pop-up with the RSI curve and Top N line (`qqqObPopupHtml`), and a Picks banner while it is on (`billboardPicksHtml`; banner only, owner 2026-12-22). Adding a sign: `docs/CLAUDE.md` § Billboard signs. Tags `BILLBOARD_TAGS`: short-term overbought / oversold are the owner's words, the rest ours. No skip / size advice (rule 15).
 - **User one-liner:** "Signs that passed our backtest tests, posted on Today while they're on, each with tags for what it reads and its tested results. Empty most days."
 
 ## Top RS chip — U&R prior low (TREND-PICKS, 2026-12-17)

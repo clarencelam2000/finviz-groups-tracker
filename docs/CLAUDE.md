@@ -151,7 +151,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `ARIEL_DOLLAR_VOL_MIN` | `100_000_000` | Ariel match: hard floor on avg $ volume (Price × Avg Volume, same formula as `FOCUS_MIN_DOLLAR_VOL`); no soft band — a liquidity floor, not a strength signal. |
 | `ARIEL_ATR_PCT_FLOOR_SOFT` / `ARIEL_ATR_PCT_CEIL_SOFT` | `3.0` / `9.0` | Ariel match: daily-move gate (ATR/Price %) is excluded entirely outside this range — too quiet below the floor, too volatile above the ceiling. |
 | `BREADTH_URL` / `DEANFI_LIVE_URL` / `BREADTH_CHANGE_SESSIONS` / `BREADTH_RECENT_WASHOUT` / `BREADTH_CHART_SESSIONS` / `BREADTH_DEANFI_MIN_STOCKS` / `BREADTH_SERIES_COLOR` | `${BASE}/market/breadth.json` / DeanFi `advance-decline/daily_breadth.json` / `5` / `20` / `252` / `495` / `{ndx: sky, spx: violet}` | Today → Market breadth card (MARKET-BREADTH, 2026-12-21; `breadthCardHtml()`, `renderTodayBreadth()`, `#today-breadth`): per index (Nasdaq-100 first) % above the 50-day with its value 5 sessions earlier, 20/200-day, up/down; last washout (first and sky when ≤ 20 sessions old), last thrust, 80%+ streak; chart of % above the 20/50/200-day (pills, `state.breadthSeries`, session-only) over 252 sessions with dashed guides at the JSON's `constants.washout_level`/`overheat_level` (levels are never hard-coded here). Live S&P 500 line from DeanFi (`deanfiLiveText()`, fetched client-side) only for a session newer than the file's S&P 500 date and with ≥ 495 names counted. Amber notes: `breadthPricedNote()` (priced < members), `breadthStaleNote()` (file date < `state.latestSnapshotDate`). Facts only. Failed fetch = no card / no live line. Tests: `tests/test_pwa_market_breadth.py` (Node). |
-| `QQQ_OB_TESTED` / `BILLBOARD_TAGS` / `QQQ_OB_TITLE` | study numbers / 7 tags / `QQQ overbought after a long calm run` | TWIN-DISPLAY (2026-12-22): Today `#today-billboard` (`renderTodayBillboard`, pure `billboardHtml`): one light line when nothing is posted (the read's facts, tap for the pop-up), else the posted signs (`billboardPosts`: only the QQQ read so far) with tag counts (`billboardTagCounts`), the read's three facts, the tested results with payoff shape. Pop-up `openQqqObPopup` in the shared peek sheet (`qqqObPopupHtml`: RSI curve, amber = cleared the noise line, bold = where RSI sits; Top N line; what the test doesn't show; Lab `market-breadth`). Picks `#picks-billboard` (`qqqObPicksBannerHtml`): banner only while on (owner 2026-12-22, no per-row marker). `QQQ_OB_TESTED` = the study's figures (§ 4c, `knowledge/market_breadth/twin_sweep.md`): update when it is rerun. Tags: short-term overbought/oversold are the owner's words, the rest ours. No skip/size words; the study's temporary name never shows. Guide `billboard`. Tests: `tests/test_pwa_qqq_overbought.py` (Node). |
+| `BILLBOARD_TAGS` / `BILLBOARD_SIGNS` / `QQQ_OB_TESTED` / `QQQ_OB_TITLE` | 8 tags / 1 sign / study numbers / `QQQ overbought after a long calm run` | Today Billboard + Picks banners (TWIN-DISPLAY, 2026-12-22). A registry of signs and one generic renderer: see § Billboard signs below for the contract and how to add one. `QQQ_OB_TESTED` = the study's figures (§ 4c, `knowledge/market_breadth/twin_sweep.md`): update when it is rerun. Tests: `tests/test_pwa_billboard.py` (Node). |
 | `ARIEL_ATR_PCT_FULL_LOW` / `ARIEL_ATR_PCT_FULL_HIGH` | `4.0` / `7.0` | Ariel match: full-qualify band for the daily-move gate; the two outer bands (floor–low, high–ceiling) are soft-qualify. |
 | `ARIEL_GROWTH_MIN_FULL` | `25` | Ariel match: EPS YoY TTM AND Sales YoY TTM must each be ≥ this % for the growth gate to fully qualify (AND, not OR). |
 | `ARIEL_GROWTH_MIN_SOFT` | `15` | Ariel match: soft-qualify floor for EPS YoY TTM AND Sales YoY TTM — either metric below this fails the growth gate outright. |
@@ -168,6 +168,46 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `POS_EXIT_REASON_LABEL` | see code | Positions tab (WS5-7 / WS5-4a): maps `advance()`'s exit-check reason enum (`stop_hit`, `gap_down_below_stop`, `close_below_50ma`, `close_below_20ma`, `severe_breakdown`, `two_close_below_20ma`) to the plain-English phrase shown in the confirmation strip's expanded reason pill and the Activity trail. |
 | `POS_EXIT_REASON_SHORT` | see code | Positions tab (WS5-4a): terse companion to `POS_EXIT_REASON_LABEL` for the confirmation strip's collapsed one-line summary (e.g. `stop_hit` → "stop hit", `gap_down_below_stop` → "gap-down"). |
 | `POS_PRECLOSE_SEVERITY_META` | see code | Positions tab (WS5-8): pre-close advisory band item severity (`act`/`heads_up`) → pill label + Tailwind classes. Display strings/classes, not a numeric threshold — see § Pre-close read below. |
+
+## Billboard signs (TWIN-DISPLAY, 2026-12-22)
+
+The Billboard (Today, `#today-billboard`) is level 4 of working agreement rule 15: market signs that passed
+the bar, posted while they're on, each with tags that say what it reads, its facts and its tested results.
+Empty most days (owner 2026-12-22: "fine if the billboard is empty or light"). Picks shows a banner for a
+posted sign whose study put it there (`#picks-billboard`). Code: `docs/index.html` § Billboard.
+
+**When a sign goes on (decided in the study, not by asking the owner):** the study's App display section
+says it passes the rule 15 floors and most of the checklist, says "billboard", and picks its tags from
+`BILLBOARD_TAGS`. A finding that only applies to some stocks (a setup, a list) belongs on those rows or cards,
+not here: the board is for readings that are the same for every stock that day (market, breadth, tape, an
+index). The PR is owner tier anyway (`docs/index.html`), so he sees it at merge.
+
+**How to add one (no renderer change):**
+1. Data: the reading has to be in a file the app loads. Prefer an existing evening file (market_state.json:
+   add a key in `scripts/market_state.py`, with a parity test against the study's own mask). A new file needs
+   a loader: add its key to `billboardCtx()` and its load to `billboardEnsure()`.
+2. Its tested numbers as one constant (like `QQQ_OB_TESTED`), copied from the study with the study path in a
+   comment, never recomputed in the app.
+3. One entry in `BILLBOARD_SIGNS` following the contract in the comment above it: `id`, `title` (the app's
+   name, never a study's working name), `tags`, `lab` (a `data/research/lab.json` section), `study` (repo
+   path), `read(ctx)`, `on`, `run`, `facts` (2–3 tiles), `offText`, `results` (rule 15 level 2: plain words,
+   by entry type, halves and years, payoff shape, what wasn't tested), `popup` ('' for none), `banner` ('' unless
+   the study puts it on Picks).
+4. A row in `SIGNS` in `tests/test_pwa_billboard.py` (an on and an off ctx). The contract tests then check
+   its tags, Lab section, study file, both states, and that nothing it renders says skip / avoid / hold off /
+   size down or a working name.
+5. Guide entry `billboard`: add the sign in a detail bullet if room allows (caps in § Writing What's New),
+   and `knowledge/moaty-metrics.md`. A What's New bullet.
+
+**Tags:** `BILLBOARD_TAGS` mirrors rule 15's list. A sign that fits none uses `other` and its own one-line
+read. A new tag needs the rule 15 list edited in the same PR (the owner reads that list). `top_warning` only
+for a sign tested as a top (issue #646). Tag counts are shown; what a count means (several overbought signs at
+once) is stated only once the count is tested.
+
+**Keeping it true:** when a study is rerun, update its constant. If a rerun fails the bar, remove the sign
+(registry entry, fixture row, Guide line) in the same PR as the study update and say so in the study's App
+display section. The board never says what to do: no skip, avoid, hold off or size down (owner 2026-12-21:
+"At least not yet"); colours stay neutral (sky border, slate chips).
 
 ## Watchlist (Morning + Positions, WS5 §8b)
 
