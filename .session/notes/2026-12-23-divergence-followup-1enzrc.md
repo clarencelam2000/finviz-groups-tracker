@@ -1,0 +1,12 @@
+## 2026-12-23 — Divergence follow-up study (review of PR #655, owner's chart examples)
+
+Status: study done, PR open. PR #655 itself was not changed; the owner has not decided on fixing it before merge.
+
+Landed: `scripts/analyze_divergence_followup.py`, tests, `knowledge/divergence-followup-2026-12.md`, ledger rows 175-178
+(164-174 belong to PR #655).
+Main results: 5-bar wait was inherited, not tuned; divergences reach the 50-day sooner (11 v 18 sessions) but most highs do;
+SPY/QQQ confirmed-swing "stall" note withdrawn; same-day index divergence carries more 3-ATR drops; longs after an index
+divergence weaker but inside luck across the grid; bullish divergence adds nothing to U&R or prior-day-high entries.
+Review points on PR #655 still open: MACD path claim is a matching artifact; "predict nothing" wording; ledger rerun omits rows
+172-174; limit the conclusion to the versions tested.
+Next: SPRINT DIVERGENCE-LIVE-GATE.

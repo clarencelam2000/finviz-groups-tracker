@@ -1,0 +1,63 @@
+## 1. How long to wait: single stocks, RSI+PPO both diverging v both confirming
+wait 0: median ATR below the high 0.39                                     79532/127374| against 43.1 v 42.3 [+2.2 (1.0)] | new20 87.4 v 88.0 [+0.7 (0.4)] | ret20 0.6 v 0.4 [+0.1 (0.2)] 
+wait 1: median ATR below the high 0.94                                     38765/59691 | against 41.5 v 40.7 [+1.9 (0.9)] | new20 74.8 v 74.8 [+1.6 (0.7)] | ret20 0.7 v 0.4 [+0.1 (0.2)] 
+wait 2: median ATR below the high 1.21                                     30108/45968 | against 41.0 v 39.9 [+1.9 (0.9)] | new20 68.3 v 67.9 [+1.9 (0.7)] | ret20 0.7 v 0.5 [+0.2 (0.2)] 
+wait 3: median ATR below the high 1.43                                     25376/38839 | against 41.0 v 39.1 [+2.7 (0.9)] | new20 63.1 v 62.7 [+1.7 (0.7)] | ret20 0.7 v 0.6 [+0.0 (0.2)] 
+wait 5: median ATR below the high 1.79                                     20125/30722 | against 40.3 v 38.7 [+2.2 (1.0)] | new20 55.3 v 54.6 [+2.8 (0.8)] | ret20 0.7 v 0.3 [+0.2 (0.2)] 
+wait 8: median ATR below the high 2.23                                     16152/24507 | against 38.3 v 38.5 [+0.6 (1.1)] | new20 47.2 v 46.3 [+4.2 (0.9)] | ret20 0.7 v 0.3 [+0.4 (0.3)] 
+
+## 2. Back to the 50-day (events >= 1 ATR from it), matched on distance to it + year
+bear wait 0                        78447/126914| ma10 29.8 v 15.7 [+7.8 (0.7)] | ma20 55.2 v 38.2 [+10.6 (0.9)] | ma40 82.0 v 75.3 [+4.4 (0.8)] | cl40 71.2 v 64.1 [+5.1 (1.0)] | ma_first 16.8 v 12.7 [+1.2 (0.4)] | held 52.1 v 52.5 [-0.6 (0.8)] 
+                                   median distance to 50-day 3.4 v 4.3 ATR; median sessions to touch, of those that did in 120: 18 v 26
+bear wait 5                        12910/25196 | ma10 49.5 v 32.5 [+9.5 (1.0)] | ma20 70.6 v 56.9 [+7.9 (1.0)] | ma40 89.0 v 84.4 [+3.1 (0.7)] | cl40 79.8 v 74.2 [+4.3 (0.9)] | ma_first 46.3 v 43.3 [+2.3 (0.8)] | held 52.0 v 52.5 [-0.3 (0.9)] 
+                                   median distance to 50-day 2.2 v 2.8 ATR; median sessions to touch, of those that did in 120: 11 v 18
+  bear wait 5, 2016-21              6145/10736 | ma10 47.7 v 31.9 [+8.3 (1.4)] | ma20 68.3 v 55.0 [+6.7 (1.2)] | ma40 87.7 v 82.7 [+2.7 (0.9)] | cl40 77.2 v 71.3 [+3.8 (1.2)] | ma_first 43.9 v 41.8 [+1.3 (1.2)] | held 53.6 v 54.6 [-0.9 (1.2)] 
+                                   median distance to 50-day 2.2 v 2.9 ATR; median sessions to touch, of those that did in 120: 11 v 18
+  bear wait 5, 2022-26              6765/14460 | ma10 51.2 v 32.9 [+10.5 (1.4)] | ma20 72.7 v 58.4 [+8.8 (1.6)] | ma40 90.2 v 85.7 [+3.4 (1.0)] | cl40 82.1 v 76.4 [+4.6 (1.3)] | ma_first 48.6 v 44.4 [+3.1 (1.2)] | held 50.6 v 50.9 [+0.5 (1.4)] 
+                                   median distance to 50-day 2.1 v 2.8 ATR; median sessions to touch, of those that did in 120: 10 v 17
+  bear wait 5, ma 1-3 ATR           9961/13760 | ma10 55.9 v 45.2 [+8.6 (1.1)] | ma20 74.8 v 68.0 [+6.1 (1.1)] | ma40 90.5 v 88.4 [+2.7 (0.8)] | cl40 81.5 v 78.6 [+3.8 (1.0)] | ma_first 52.1 v 54.0 [+2.3 (1.0)] | held 52.0 v 51.4 [+0.1 (1.0)] 
+                                   median distance to 50-day 1.9 v 2.1 ATR; median sessions to touch, of those that did in 120: 9 v 12
+  bear wait 5, ma 3-6 ATR           2900/10848 | ma10 28.1 v 17.7 [+9.3 (1.1)] | ma20 56.2 v 44.4 [+11.6 (1.4)] | ma40 83.9 v 80.0 [+4.4 (1.0)] | cl40 73.8 v 69.4 [+4.9 (1.2)] | ma_first 26.9 v 31.0 [-0.3 (1.2)] | held 52.1 v 53.6 [-1.3 (1.5)] 
+                                   median distance to 50-day 3.6 v 3.9 ATR; median sessions to touch, of those that did in 120: 18 v 23
+  bear wait 5, ma > 6 ATR             49/588   | ma10 16.3 v 5.8 [+10.9 (5.4)] | ma20 53.1 v 28.6 [+24.8 (7.7)] | ma40 81.6 v 71.3 [+10.8 (6.3)] | cl40 69.4 v 59.8 [+9.8 (8.0)] | ma_first 22.4 v 20.9 [+3.7 (6.7)] | held 60.0 v 60.9 [-0.9 (9.7)] 
+                                   median distance to 50-day 6.5 v 6.5 ATR; median sessions to touch, of those that did in 120: 20 v 29
+bull wait 0                        35759/93849 | ma10 31.5 v 16.8 [+9.2 (0.8)] | ma20 58.6 v 40.3 [+12.0 (1.1)] | ma40 86.1 v 79.7 [+4.5 (0.9)] | cl40 77.8 v 69.4 [+6.6 (1.1)] | ma_first 21.4 v 17.0 [+1.3 (0.7)] | held 44.8 v 46.0 [-1.3 (1.2)] 
+                                   median distance to 50-day 3.3 v 4.0 ATR; median sessions to touch, of those that did in 120: 17 v 24
+bull wait 5                         6548/21110 | ma10 52.9 v 33.2 [+11.2 (1.6)] | ma20 75.9 v 60.1 [+9.0 (1.2)] | ma40 92.3 v 88.6 [+2.1 (0.6)] | cl40 85.2 v 79.9 [+3.8 (0.8)] | ma_first 55.1 v 52.5 [+1.5 (1.8)] | held 45.0 v 46.0 [-1.3 (1.3)] 
+                                   median distance to 50-day 2.1 v 2.7 ATR; median sessions to touch, of those that did in 120: 10 v 16
+  bull wait 5, 2016-21              2032/8210  | ma10 52.2 v 33.8 [+9.5 (1.9)] | ma20 75.5 v 60.5 [+7.2 (1.9)] | ma40 92.0 v 88.7 [+1.9 (0.9)] | cl40 85.0 v 79.7 [+4.6 (1.2)] | ma_first 56.1 v 56.0 [-0.7 (1.7)] | held 44.1 v 46.7 [-2.0 (1.7)] 
+                                   median distance to 50-day 2.0 v 2.6 ATR; median sessions to touch, of those that did in 120: 10 v 16
+  bull wait 5, 2022-26              4516/12900 | ma10 53.2 v 32.9 [+11.9 (2.1)] | ma20 76.1 v 59.9 [+9.8 (1.5)] | ma40 92.4 v 88.6 [+2.2 (0.8)] | cl40 85.3 v 80.1 [+3.5 (1.1)] | ma_first 54.7 v 50.1 [+2.6 (2.5)] | held 45.4 v 45.6 [-1.1 (1.7)] 
+                                   median distance to 50-day 2.1 v 2.7 ATR; median sessions to touch, of those that did in 120: 10 v 16
+  bull wait 5, ma 1-3 ATR           5220/12660 | ma10 59.2 v 45.2 [+10.8 (1.6)] | ma20 79.3 v 69.9 [+7.4 (1.1)] | ma40 93.3 v 91.2 [+1.8 (0.5)] | cl40 86.6 v 82.9 [+3.6 (0.8)] | ma_first 59.5 v 60.2 [+1.6 (1.8)] | held 45.2 v 45.8 [-1.6 (1.5)] 
+                                   median distance to 50-day 1.9 v 2.1 ATR; median sessions to touch, of those that did in 120: 8 v 12
+  bull wait 5, ma 3-6 ATR           1293/7910  | ma10 28.4 v 16.1 [+10.4 (1.9)] | ma20 63.3 v 46.8 [+13.0 (2.5)] | ma40 88.3 v 85.1 [+2.6 (1.5)] | cl40 80.1 v 75.9 [+3.8 (1.6)] | ma_first 38.7 v 41.7 [+0.5 (2.1)] | held 44.2 v 46.5 [-1.5 (1.9)] 
+                                   median distance to 50-day 3.5 v 3.8 ATR; median sessions to touch, of those that did in 120: 16 v 22
+  bull wait 5, ma > 6 ATR             35/540   | ma10 8.6 v 3.0 [+5.8 (5.0)] | ma20 40.0 v 23.7 [+16.8 (8.4)] | ma40 80.0 v 80.6 [+0.0 (7.1)] | cl40 68.6 v 70.1 [+1.8 (8.1)] | ma_first 20.0 v 29.8 [-7.1 (7.3)] | held 33.3 v 45.1 [-9.9 (8.1)] 
+                                   median distance to 50-day 6.4 v 6.8 ATR; median sessions to touch, of those that did in 120: 23 v 28
+
+## 4. Bullish divergence + real entries (R after slippage; 50SMA / 21EMA close exits)
+wait 2 confirm  div                      n  14950 stop 1.27 | 50SMA +0.10R (stops>=.1 +0.07R) win 36% avg win 2.1 loss -1.02 10R+ 1.0% ex-top3 +0.07 | halves +0.15R +0.07R yrs+ 9/10 | 21EMA +0.06R
+wait 2 confirm  div & RSI<=30 then >30   n   6229 stop 1.28 | 50SMA +0.06R (stops>=.1 +0.05R) win 36% avg win 2.1 loss -1.05 10R+ 1.1% ex-top3 +0.02 | halves +0.11R +0.03R yrs+ 5/10 | 21EMA +0.06R
+wait 2 confirm  no div (both confirm)    n  36962 stop 1.16 | 50SMA +0.18R (stops>=.1 +0.18R) win 35% avg win 2.5 loss -1.08 10R+ 1.5% ex-top3 +0.17 | halves +0.30R +0.11R yrs+ 9/10 | 21EMA +0.11R
+wait 2 pdh      div                      n  14893 stop 0.81 | 50SMA -0.06R (stops>=.1 -0.06R) win 26% avg win 2.7 loss -1.04 10R+ 1.3% ex-top3 -0.08 | halves -0.02R -0.08R yrs+ 4/10 | 21EMA -0.09R
+wait 2 pdh      div & RSI<=30 then >30   n   6209 stop 0.81 | 50SMA -0.10R (stops>=.1 -0.10R) win 26% avg win 2.6 loss -1.06 10R+ 1.3% ex-top3 -0.11 | halves -0.08R -0.10R yrs+ 6/10 | 21EMA -0.09R
+wait 2 pdh      no div (both confirm)    n  36816 stop 0.79 | 50SMA -0.01R (stops>=.1 -0.01R) win 25% avg win 3.1 loss -1.07 10R+ 1.4% ex-top3 -0.01 | halves +0.13R -0.09R yrs+ 6/10 | 21EMA -0.06R
+wait 2 ur_prior div                      n  13569 stop 0.52 | 50SMA +0.12R (stops>=.1 +0.13R) win 22% avg win 4.9 loss -1.20 10R+ 2.4% ex-top3 +0.08 | halves +0.09R +0.13R yrs+ 7/10 | 21EMA +0.04R
+wait 2 ur_prior div & RSI<=30 then >30   n   5649 stop 0.52 | 50SMA +0.10R (stops>=.1 +0.12R) win 22% avg win 4.7 loss -1.19 10R+ 2.5% ex-top3 +0.06 | halves +0.14R +0.08R yrs+ 7/10 | 21EMA +0.06R
+wait 2 ur_prior no div (both confirm)    n  33828 stop 0.51 | 50SMA +0.14R (stops>=.1 +0.14R) win 21% avg win 5.3 loss -1.22 10R+ 2.7% ex-top3 +0.13 | halves +0.24R +0.08R yrs+ 8/10 | 21EMA +0.07R
+wait 2 ur_swing div                      n   5259 stop 0.59 | 50SMA +0.03R (stops>=.1 -0.01R) win 24% avg win 4.1 loss -1.23 10R+ 1.7% ex-top3 -0.05 | halves +0.09R +0.01R yrs+ 5/10 | 21EMA +0.06R
+wait 2 ur_swing div & RSI<=30 then >30   n   2211 stop 0.60 | 50SMA -0.01R (stops>=.1 -0.08R) win 23% avg win 4.3 loss -1.28 10R+ 1.9% ex-top3 -0.16 | halves +0.05R -0.04R yrs+ 3/10 | 21EMA -0.01R
+wait 2 ur_swing no div (both confirm)    n  13499 stop 0.58 | 50SMA +0.10R (stops>=.1 +0.10R) win 21% avg win 5.2 loss -1.27 10R+ 2.5% ex-top3 +0.07 | halves +0.14R +0.07R yrs+ 5/10 | 21EMA +0.07R
+wait 5 confirm  div                      n  10641 stop 1.89 | 50SMA +0.07R (stops>=.1 +0.08R) win 38% avg win 1.5 loss -0.79 10R+ 0.5% ex-top3 +0.06 | halves +0.12R +0.04R yrs+ 7/10 | 21EMA +0.05R
+wait 5 confirm  div & RSI<=30 then >30   n   4344 stop 1.90 | 50SMA +0.08R (stops>=.1 +0.08R) win 39% avg win 1.5 loss -0.80 10R+ 0.6% ex-top3 +0.06 | halves +0.11R +0.07R yrs+ 6/10 | 21EMA +0.08R
+wait 5 confirm  no div (both confirm)    n  26218 stop 1.73 | 50SMA +0.16R (stops>=.1 +0.16R) win 41% avg win 1.7 loss -0.92 10R+ 0.9% ex-top3 +0.15 | halves +0.22R +0.11R yrs+ 8/10 | 21EMA +0.09R
+wait 5 pdh      div                      n  10620 stop 0.77 | 50SMA -0.08R (stops>=.1 -0.08R) win 24% avg win 2.9 loss -1.03 10R+ 1.3% ex-top3 -0.10 | halves +0.00R -0.12R yrs+ 3/10 | 21EMA -0.08R
+wait 5 pdh      div & RSI<=30 then >30   n   4337 stop 0.78 | 50SMA -0.10R (stops>=.1 -0.10R) win 24% avg win 2.9 loss -1.03 10R+ 1.3% ex-top3 -0.13 | halves -0.05R -0.12R yrs+ 4/10 | 21EMA -0.09R
+wait 5 pdh      no div (both confirm)    n  26164 stop 0.75 | 50SMA +0.01R (stops>=.1 +0.01R) win 25% avg win 3.2 loss -1.05 10R+ 1.7% ex-top3 +0.01 | halves +0.09R -0.04R yrs+ 5/10 | 21EMA -0.05R
+wait 5 ur_prior div                      n   9814 stop 0.51 | 50SMA +0.15R (stops>=.1 +0.14R) win 21% avg win 5.2 loss -1.19 10R+ 2.4% ex-top3 +0.11 | halves +0.29R +0.09R yrs+ 7/10 | 21EMA +0.07R
+wait 5 ur_prior div & RSI<=30 then >30   n   4029 stop 0.51 | 50SMA +0.05R (stops>=.1 +0.07R) win 21% avg win 4.7 loss -1.19 10R+ 2.2% ex-top3 -0.01 | halves +0.18R -0.01R yrs+ 4/10 | 21EMA +0.02R
+wait 5 ur_prior no div (both confirm)    n  24240 stop 0.50 | 50SMA +0.21R (stops>=.1 +0.19R) win 21% avg win 5.6 loss -1.20 10R+ 2.7% ex-top3 +0.18 | halves +0.26R +0.17R yrs+ 7/10 | 21EMA +0.11R
+wait 5 ur_swing div                      n   2683 stop 0.59 | 50SMA +0.04R (stops>=.1 +0.09R) win 25% avg win 3.9 loss -1.26 10R+ 1.8% ex-top3 -0.06 | halves -0.07R +0.09R yrs+ 5/10 | 21EMA +0.04R
+wait 5 ur_swing div & RSI<=30 then >30   n   1093 stop 0.60 | 50SMA -0.03R (stops>=.1 +0.07R) win 25% avg win 3.6 loss -1.26 10R+ 1.7% ex-top3 -0.15 | halves -0.15R +0.02R yrs+ 6/10 | 21EMA +0.00R
+wait 5 ur_swing no div (both confirm)    n   6721 stop 0.61 | 50SMA +0.06R (stops>=.1 +0.07R) win 22% avg win 4.7 loss -1.24 10R+ 2.3% ex-top3 +0.02 | halves +0.10R +0.04R yrs+ 5/10 | 21EMA +0.05R
