@@ -199,6 +199,78 @@ def last_bar_close(payload):
     return None
 
 
+# HOLE_MAX_AGE_DAYS (BARS-HOLE, 2026-12-23) — how far back, in calendar days, a finished session that
+# Yahoo's DAILY feed blanks is rebuilt from 15-minute bars. 7: the intraday request covers 6 sessions;
+# older blanks stay dropped. Keep equal to the worker's constant (test-enforced).
+HOLE_MAX_AGE_DAYS = 7
+HOLE_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{sym}?range=6d&interval=15m"
+
+
+def daily_holes(payload, now=None) -> list[str]:
+    """PURE given `now` (epoch s). → finished sessions of a daily chart whose close is null.
+    On 2026-12-23 Yahoo returned 2026-12-22 all null for nearly every US symbol. Not holes: today's bar,
+    a null last close last_bar_close() can fill, a day on/before a listed split (two price bases).
+    Twin of the worker's dailyHoles()."""
+    res, q = _result(payload)
+    if res is None or (res.get("meta") or {}).get("dataGranularity") != "1d":
+        return []
+    stamps, closes = res.get("timestamp") or [], q.get("close") or []
+    if not stamps or len(stamps) != len(closes) or all(c is not None for c in closes[-10:]):
+        return []
+    now = datetime.now(timezone.utc).timestamp() if now is None else now
+    offset = int((res.get("meta") or {}).get("gmtoffset") or 0)
+    today, oldest = _local_date(now, offset), _local_date(now - HOLE_MAX_AGE_DAYS * 86400, offset)
+    splits = [d for d, _f, _r in split_events(payload)]
+    out = []
+    for i, (ts, c) in enumerate(zip(stamps, closes)):
+        d = _local_date(ts, offset)
+        if c is not None or not oldest <= d < today or any(s >= d for s in splits):
+            continue
+        if i == len(stamps) - 1 and last_bar_close(payload) is not None:
+            continue
+        out.append(d)
+    return out
+
+
+def fill_daily_holes(payload, intraday, now=None):
+    """PURE. Copy of `payload` with its daily_holes() rebuilt from an intraday chart payload; a day the
+    intraday chart lacks stays null. Close = the last 15-minute price (within ~0.2% of the official close
+    on the days checked); volume is approximate (Yahoo's intraday volume runs ~0.4–2x the daily figure)."""
+    holes = daily_holes(payload, now)
+    res, q = _result(intraday)
+    if not holes or res is None:
+        return payload
+    offset = int((res.get("meta") or {}).get("gmtoffset") or 0)
+    days = {}
+    for i, ts in enumerate(res.get("timestamp") or []):
+        row = [(q.get(k) or [])[i] if i < len(q.get(k) or []) else None for k in _PRICE_KEYS]
+        if all(x is not None and x > 0 for x in row):
+            vol = q.get("volume") or []
+            days.setdefault(_local_date(ts, offset), []).append(row + [(vol[i] if i < len(vol) else None) or 0])
+    out = copy.deepcopy(payload)
+    ores, oq = _result(out)
+    ooff = int((ores.get("meta") or {}).get("gmtoffset") or 0)
+    for i, ts in enumerate(ores["timestamp"]):
+        d = _local_date(ts, ooff)
+        rows = days.get(d)
+        if d not in holes or not rows:
+            continue
+        bar = {"open": rows[0][0], "high": max(r[1] for r in rows), "low": min(r[2] for r in rows),
+               "close": rows[-1][3], "volume": sum(r[4] for r in rows)}
+        for k, v in bar.items():
+            if oq.get(k) and i < len(oq[k]):
+                oq[k][i] = v
+    return out
+
+
+def repair_daily(payload, sym, get_json, now=None):
+    """`payload` with blank finished days rebuilt. `get_json(url)` is called only when a day is
+    blank; its errors propagate so the caller can count rate limits."""
+    if not daily_holes(payload, now):
+        return payload
+    return fill_daily_holes(payload, get_json(HOLE_CHART_URL.format(sym=sym)), now)
+
+
 def clean_chart(payload, trim=True, through=None, before=None):
     """PURE. → (payload, info). Step 1 (listed splits Yahoo left unadjusted) always; step 2
     (cut at the newest bad-data jump) when `trim`. `through` / `before` (YYYY-MM-DD) limit the

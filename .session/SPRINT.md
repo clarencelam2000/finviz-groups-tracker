@@ -22,6 +22,8 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
+- 🟡 In review 2026-12-23 (owner report) **BARS-HOLE**: Yahoo blanked 2026-12-22 in its daily feed; charts, picks reads and the radar rebuild it from 15-minute bars.
+- **BARS-HOLE-REST** (2026-12-23, deferred): `market_state.py` (follow-through days compare volume, and rebuilt volume is off, so it needs its own source) and `theme_breadth.py` (spark, closes only) still skip a blank day.
 - 🟡 In review 2026-12-23 (owner ask) **LAB-LIVE**: Lab findings open to who meets them now, every past trade on its chart, cutoff boxes, practice on hidden setups; `scripts/lab_trades.py`, worker `/bars?from=&to=`.
 - **LAB-LIVE-MORE** (2026-12-23, deferred): findings with no trade table yet (build, mono, webster, overlay, throttle, groups, groups_ev, stockbee-v2); they need group or portfolio rows, not one row per trade.
 - **LAB-LIVE-PDH** (2026-12-23, idea): the prior-day-high break as a second entry in `lab_trades.py`; every row today is an undercut and rally.

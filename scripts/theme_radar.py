@@ -239,6 +239,24 @@ class Throttle:
               + ("; stopping requests for this run)" if n >= RATE_LIMIT_ABORT else ")"))
 
 
+def _repair(payload, sym, get_json, throttle):
+    """BARS-HOLE: rebuild a finished day Yahoo's daily feed blanks (one more, throttled, request
+    per symbol, only on such a day). On failure the chart is used as it came."""
+    def get(url):
+        if throttle.aborted:
+            raise RuntimeError("rate limited")
+        throttle.wait()
+        return get_json(url)
+    try:
+        return yahoo_splits.repair_daily(payload, sym, get)
+    except urllib.error.HTTPError as e:
+        if e.code in (429, 403):
+            throttle.rate_limited(e.headers.get("Retry-After") if e.headers else None)
+    except Exception:  # noqa: BLE001
+        pass
+    return payload
+
+
 def fetch_one(sym: str, rng=RANGE, get_json=_get_json, cache_dir: Path | None = None,
               sleep=time.sleep, throttle: Throttle | None = None):
     """One symbol's chart payload (from cache_dir when present), or None after retries.
@@ -258,6 +276,7 @@ def fetch_one(sym: str, rng=RANGE, get_json=_get_json, cache_dir: Path | None = 
         throttle.wait()
         try:
             payload = get_json(CHART_URL.format(sym=sym, rng=rng))
+            payload = _repair(payload, sym, get_json, throttle)
             if cache_dir is not None:
                 cache_dir.mkdir(parents=True, exist_ok=True)
                 (cache_dir / f"{sym}.json").write_text(json.dumps(payload))

@@ -224,6 +224,12 @@ and `splits: [{ d, ratio }]` lists what was applied (the PWA shows a grey note).
 `SPLIT_MATCH_MARGIN` (0.5) / `SPLIT_MIN_FACTOR` (1.2) equal `scripts/yahoo_splits.py`'s
 (test-enforced). Jumps with no listed split are handled client-side (`barsAfterBreak`).
 
+**Blank day (BARS-HOLE, 2026-12-23):** Yahoo's daily feed can blank a finished session (2026-12-22 for nearly
+every US symbol). `dailyHoles` finds one from the last `HOLE_MAX_AGE_DAYS` (7) and `fillDailyHoles` rebuilds it from
+15-minute bars, with the official close from the 1-day request's `chartPreviousClose` when available. The reply lists
+the days in `filled`; volume is approximate. Two extra Yahoo requests, only when a day is blank; if they fail the day
+is dropped as before (logged). Covers daily, weekly and past-window replies.
+
 **Weekly (CHART-WEEKLY, 2026-12-22):** `&tf=w` pulls `WEEK_RANGE` (5y) of daily bars, fixes splits the
 same way, cuts bad-data jumps on the daily bars (`barsAfterBreak`, reported as `brk`),
 then `weeklyBars()` groups them Mon–Fri. Each bar is dated by its last session, so the week still

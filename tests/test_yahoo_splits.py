@@ -211,3 +211,52 @@ def test_break_start_ignores_null_close_bars_in_the_baseline():
     closes = [10.0] * 10 + [None] * 12 + [10.0] * 10 + [30.0]
     vols = [100] * 10 + [None] * 12 + [100] * 10 + [5000]
     assert ys.break_start(closes, vols) == 0
+
+
+# ── BARS-HOLE: a finished session blank in the daily feed (2026-12-22, seen 2026-12-23) ──
+def _hole_payloads():
+    from datetime import datetime, timezone
+    at = lambda d, h, m=0: int(datetime(2026, 12, d, h + 5, m, tzinfo=timezone.utc).timestamp())  # noqa: E731
+    chart = lambda ts, **q: {"chart": {"result": [{"meta": {"gmtoffset": -18000, "dataGranularity": "1d"},  # noqa: E731
+                                                  "timestamp": ts, "indicators": {"quote": [q]}}]}}
+    daily = chart([at(21, 9, 30), at(22, 9, 30), at(23, 9, 30)], open=[145, None, 133.9], high=[146, None, 136.6],
+                  low=[140, None, 133.6], close=[141.44, None, 135.3], volume=[8, None, 5])
+    intra = chart([at(22, 9, 30), at(22, 12), at(22, 15, 45)], open=[134.44, 135, 134.5], high=[136, 136.45, 135],
+                  low=[133.89, 134, 134.4], close=[135, 134.5, 134.91], volume=[10, 20, 30])
+    return daily, intra, at
+
+
+def test_blank_finished_day_is_rebuilt_from_intraday():
+    daily, intra, at = _hole_payloads()
+    now = at(23, 10, 20)
+    assert ys.daily_holes(daily, now) == ["2026-12-22"]
+    q = ys.fill_daily_holes(daily, intra, now)["chart"]["result"][0]["indicators"]["quote"][0]
+    assert [q[k][1] for k in ("open", "high", "low", "close", "volume")] == [134.44, 136.45, 133.89, 134.91, 60]
+    assert daily["chart"]["result"][0]["indicators"]["quote"][0]["close"][1] is None  # input untouched
+
+
+def test_daily_holes_leaves_today_old_split_and_intraday_charts_alone():
+    daily, _intra, at = _hole_payloads()
+    assert ys.daily_holes(daily, at(22, 18)) == []
+    assert ys.daily_holes(daily, at(23, 10) + (ys.HOLE_MAX_AGE_DAYS + 1) * 86400) == []
+    res = daily["chart"]["result"][0]
+    res["events"] = {"splits": {"a": {"date": at(23, 9, 30), "numerator": 4, "denominator": 1}}}
+    assert ys.daily_holes(daily, at(23, 10)) == []
+    res.pop("events")
+    res["meta"]["dataGranularity"] = "15m"
+    assert ys.daily_holes(daily, at(23, 10)) == []
+    assert ys.daily_holes({}, 0) == []
+
+
+def test_repair_daily_asks_only_when_a_day_is_blank():
+    daily, intra, at = _hole_payloads()
+    urls = []
+    get = lambda u: urls.append(u) or intra  # noqa: E731
+    fixed = ys.repair_daily(daily, "NVDA", get, at(23, 10))
+    assert urls == [ys.HOLE_CHART_URL.format(sym="NVDA")]
+    assert ys.repair_daily(fixed, "NVDA", get, at(23, 10)) is fixed and len(urls) == 1
+
+
+def test_hole_window_matches_the_worker():
+    js = (Path(__file__).resolve().parent.parent / "worker" / "src" / "index.js").read_text()
+    assert f"export const HOLE_MAX_AGE_DAYS = {ys.HOLE_MAX_AGE_DAYS};" in js

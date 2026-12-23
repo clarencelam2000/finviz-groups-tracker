@@ -788,3 +788,19 @@ def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the
     assert "bo" not in out["items"]["SLIP"]   # not in tonight's top 20: no breakout level
     assert tr.rested_legs(names, fields, bars, d)["items"] == {}                                  # no prev: dropped
     assert tr.rested_legs(names, fields, bars, d, prev=prev, prev_session="2000-01-01")["items"] == {}   # stale prev
+
+
+# ── BARS-HOLE ───────────────────────────────────────────────────────────────
+def test_fetch_one_repairs_a_blank_day_and_survives_a_rate_limit(monkeypatch):
+    monkeypatch.setattr(tr.yahoo_splits, "daily_holes", lambda p, now=None: ["2026-12-22"])
+    monkeypatch.setattr(tr.yahoo_splits, "fill_daily_holes", lambda p, i, now=None: {"fixed": i})
+    get = lambda u: "intra" if "interval=15m" in u else {"daily": 1}  # noqa: E731
+    assert tr.fetch_one("ABC", get_json=get) == {"fixed": "intra"}
+
+    def limited(u):
+        if "interval=15m" in u:
+            raise urllib.error.HTTPError(u, 429, "x", None, None)
+        return {"daily": 1}
+    th = tr.Throttle(gap=0, jitter=0, sleep=lambda s: None)
+    assert tr.fetch_one("ABC", get_json=limited, throttle=th) == {"daily": 1}
+    assert th.limited == 1

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars, fiveDayBars, barsWindow, WINDOW_CACHE_SECONDS, WINDOW_MAX_DAYS } from '../src/index.js';
+import { dailyHoles, fillDailyHoles, HOLE_MAX_AGE_DAYS, handleRequest, barsFromChart, weeklyBars, barsAfterBreak, dayBars, fiveDayBars, barsWindow, WINDOW_CACHE_SECONDS, WINDOW_MAX_DAYS } from '../src/index.js';
 
 function chart(closes, { off = -18000 } = {}) {
   // Two trading days, 16:00 ET closes (21:00 UTC).
@@ -267,5 +267,51 @@ describe('/bars past window (LAB-LIVE)', () => {
     const j = await (await handleRequest(req('/bars?t=NVDA'), env)).json();
     expect('from' in j).toBe(false);
     expect(String(f.mock.calls[0][0])).toContain('range=1y');
+  });
+});
+
+describe('blank finished day in the daily feed (BARS-HOLE)', () => {
+  const at = (d, h, m = 0) => Date.UTC(2026, 11, d, h + 5, m) / 1000;   // ET clock → epoch
+  const now = at(23, 10, 20);
+  const daily = () => ({ chart: { result: [{ meta: { gmtoffset: -18000, dataGranularity: '1d' }, timestamp: [at(18, 9, 30), at(21, 9, 30), at(22, 9, 30), at(23, 9, 30)],
+    indicators: { quote: [{ open: [137, 145, null, 133.9], high: [141, 146, null, 136.6], low: [134, 140, null, 133.6], close: [141.2, 141.44, null, 135.3], volume: [9, 8, null, 5] }] } }] } });
+  const m15 = () => ({ chart: { result: [{ meta: { gmtoffset: -18000, tradingPeriods: [[{ start: at(22, 9, 30), end: at(22, 16), gmtoffset: -18000 }]] }, timestamp: [at(22, 9, 30), at(22, 12), at(22, 15, 45)],
+    indicators: { quote: [{ open: [134.44, 135, 134.5], high: [136, 136.45, 135], low: [133.89, 134, 134.4], close: [135, 134.5, 134.91], volume: [10, 20, 30] }] } }] } });
+  const one = () => ({ chart: { result: [{ meta: { gmtoffset: -18000, chartPreviousClose: 134.93 }, timestamp: [at(23, 9, 30)], indicators: { quote: [{ close: [135] }] } }] } });
+  it('finds only finished, recent, unsplit days', () => {
+    expect(dailyHoles(daily(), now)).toEqual(['2026-12-22']);
+    expect(dailyHoles(daily(), at(22, 20))).toEqual([]);                                  // still that day
+    expect(dailyHoles(daily(), now + (HOLE_MAX_AGE_DAYS + 1) * 86400)).toEqual([]);       // too old
+    const s = daily(); s.chart.result[0].events = { splits: { a: { date: at(23, 9, 30), numerator: 4, denominator: 1 } } };
+    expect(dailyHoles(s, now)).toEqual([]);
+    expect(dailyHoles({}, now)).toEqual([]);
+  });
+  it('leaves the payload alone with no intraday bars for the day', () => {
+    const p = daily();
+    expect(fillDailyHoles(p, ['2026-12-22'], null)).toEqual({ payload: p, filled: [] });
+  });
+  const stub = fn => { vi.useFakeTimers({ now: now * 1000, toFake: ['Date'] }); const f = vi.fn(fn); vi.stubGlobal('fetch', f); return f; };
+  afterEach(() => vi.useRealTimers());
+  const ok = x => new Response(JSON.stringify(x), { status: 200 });
+  it('/bars rebuilds the day, with the official close', async () => {
+    stub(async u => ok(u.includes('range=6d') ? m15() : u.includes('range=1d') ? one() : daily()));
+    const r = await (await handleRequest(req('/bars?t=NVDA'), env)).json();
+    expect(r.filled).toEqual(['2026-12-22']);
+    expect(r.bars.d).toEqual(['2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23']);
+    expect(['o', 'h', 'l', 'c', 'v'].map(k => r.bars[k][2])).toEqual([134.44, 136.45, 133.89, 134.93, 60]);
+  });
+  it('falls back to the last 15-minute price, then to dropping the day', async () => {
+    stub(async u => (u.includes('range=6d') ? ok(m15()) : u.includes('range=1d') ? new Response('x', { status: 500 }) : ok(daily())));
+    expect((await (await handleRequest(req('/bars?t=NVDA'), env)).json()).bars.c[2]).toBe(134.91);
+    stub(async u => (u.includes('interval=15m') ? new Response('x', { status: 429 }) : ok(daily())));
+    const r = await (await handleRequest(req('/bars?t=NVDA'), env)).json();
+    expect(r.bars.d).toEqual(['2026-12-18', '2026-12-21', '2026-12-23']);
+    expect(r.filled).toBeUndefined();
+  });
+  it('asks Yahoo once when nothing is blank', async () => {
+    const p = daily(); p.chart.result[0].indicators.quote[0].close[2] = 134.93;
+    const f = stub(async () => ok(p));
+    await handleRequest(req('/bars?t=NVDA'), env);
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });

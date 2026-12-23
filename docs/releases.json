@@ -1,38 +1,8 @@
 {
-  "current": "2026.12.23.11",
+  "current": "2026.12.23.12",
   "releases": [
     {
-      "version": "2026.12.23.11",
-      "date": "2026-12-23",
-      "title": "Market reads on Today: breadth and a billboard",
-      "tag": "feature",
-      "tab": "today",
-      "why": "See whether most stocks are holding up or washed out, which market signs we tested are on, and what would turn on the rest.",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-23-billboard-watch.webp",
-          "w": 732,
-          "h": 1090,
-          "cap": "Signs we watch on Today, Dec 22 close"
-        },
-        {
-          "src": "whatsnew/2026-12-22-breadth.webp",
-          "w": 732,
-          "h": 980,
-          "cap": "Market breadth on Today, Dec 18 close"
-        }
-      ],
-      "notes": [
-        "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
-        "Today: each index's last close under 20%, last thrust and 1-year chart; live S&P 500 line (DeanFi) in market hours until the evening file",
-        "Today: a Billboard posts market signs that passed our backtests while they're on, with tags and results; most days nothing is posted",
-        "Today: new Signs we watch list shows each sign's result beside the whole list's, what would turn it on, and the ones that failed",
-        "Today: a second sign, QQQ pullback above its 200-day; breakouts tested +0.56R a trade vs +0.09R for the whole list",
-        "Picks: while QQQ is overbought after a long calm run, a banner shows how breakouts tested; tap it for the curve"
-      ]
-    },
-    {
-      "version": "2026.12.23.9",
+      "version": "2026.12.23.12",
       "date": "2026-12-23",
       "title": "Lab: open the trades behind each finding",
       "tag": "feature",
@@ -65,7 +35,37 @@
         "Lab: Change the cutoffs: each box shows R a trade and how many trades with that cutoff; tap to use it, one tap back to the study's rule",
         "Lab: Right now, on top: the market, tonight's list, how many meet each finding; in market hours, names back above an undercut line",
         "Lab: Practice: a real past setup, name and year hidden. Buy or pass, then see what the rule made; your score stays on this device",
-        "Fixes: the Lab tab no longer errors on the Market breadth study's notes"
+        "Fixes: charts show Dec 22 again (Yahoo had blanked the day); the Lab tab no longer errors on the Market breadth study's notes"
+      ]
+    },
+    {
+      "version": "2026.12.23.11",
+      "date": "2026-12-23",
+      "title": "Market reads on Today: breadth and a billboard",
+      "tag": "feature",
+      "tab": "today",
+      "why": "See whether most stocks are holding up or washed out, which market signs we tested are on, and what would turn on the rest.",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-23-billboard-watch.webp",
+          "w": 732,
+          "h": 1090,
+          "cap": "Signs we watch on Today, Dec 22 close"
+        },
+        {
+          "src": "whatsnew/2026-12-22-breadth.webp",
+          "w": 732,
+          "h": 980,
+          "cap": "Market breadth on Today, Dec 18 close"
+        }
+      ],
+      "notes": [
+        "Today: a Market breadth card with the % of Nasdaq-100 and S&P 500 stocks above their 20, 50 and 200-day averages",
+        "Today: each index's last close under 20%, last thrust and 1-year chart; live S&P 500 line (DeanFi) in market hours until the evening file",
+        "Today: a Billboard posts market signs that passed our backtests while they're on, with tags and results; most days nothing is posted",
+        "Today: new Signs we watch list shows each sign's result beside the whole list's, what would turn it on, and the ones that failed",
+        "Today: a second sign, QQQ pullback above its 200-day; breakouts tested +0.56R a trade vs +0.09R for the whole list",
+        "Picks: while QQQ is overbought after a long calm run, a banner shows how breakouts tested; tap it for the curve"
       ]
     },
     {
