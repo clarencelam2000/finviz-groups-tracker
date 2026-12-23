@@ -3,7 +3,7 @@
   "releases": [
     {
       "version": "2026.12.23.21",
-      "date": "2026-12-23",
+      "date": "2026-12-20",
       "title": "Rested legs: Stockbee's setup, live in the app",
       "tag": "feature",
       "tab": "today",
@@ -14,7 +14,8 @@
         "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
         "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
         "Lookup: a live rested leg shows its card under the chart; one that left the list says which rule it fails, for 5 sessions (also Today)"
-      ]
+      ],
+      "why": "See tonight's rested legs, what to look for on each, and why a name dropped off."
     },
     {
       "version": "2026.12.23.20",

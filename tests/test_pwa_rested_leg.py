@@ -96,7 +96,8 @@ def test_a_name_that_left_says_why_on_the_card_and_today():
     assert _js("restedChipHtml", "NTSK", waves=GONE, ms=ON) == ""
     assert _js("restedCardHtml", "NOPE", waves=GONE, ms=ON) == ""
     t = _js("restedTodayHtml", GONE["rested"], True)
-    assert "No rested legs tonight" in t and "Left in the last 5 sessions" in t and 'data-sym="NTSK"' in t
+    assert "No rested legs tonight" in t and "Left the list in the last 5 sessions" in t and 'data-sym="NTSK"' in t
+    assert "67% of the 40-day move" in t and "4.58 ATR above the 50-day" in t
     for k in ("leg", "below50", "ema", "rank", "prefilter", "nodata"):
         assert _js("restedWhyText", {"k": k, "v": 1.5}, {})
 

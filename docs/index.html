@@ -17578,6 +17578,16 @@
             <button class="tap underline hover:text-slate-300" onclick="event.stopPropagation();openLab('stockbee-rested')">Full study → Lab</button></div>
         </div>`;
     }
+    // Pure: Today's card — names that left in the last 5 sessions, newest first, each with its reasons.
+    function restedTodayGoneHtml(rd) {
+      const rows = Object.entries((rd && rd.gone) || {}).sort((a, b) => String(b[1].last).localeCompare(String(a[1].last)));
+      if (!rows.length) return '';
+      return `<div class="today-rested-gone mt-2 pt-1.5 border-t border-slate-700/50"><div class="text-[0.65rem] text-slate-400">Left the list in the last 5 sessions</div>${rows.map(([t, g]) => {
+        const why = (g.why || []).map(w => restedWhyText(w, rd.rules)).filter(Boolean);
+        return `<div class="today-rested-gone-row mt-1"><button class="today-rested-name tap text-[0.65rem] px-2 py-1 rounded-full border border-slate-700 text-slate-300" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b></button> <span class="text-[0.6rem] text-slate-500">last listed ${_rlDay(g.last)}</span>
+            <div class="text-[0.65rem] text-slate-400 leading-snug">${why.length ? why.map(x => `<div>✗ ${escapeHtml(x)}</div>`).join('') : 'No single read fails at the latest close; it had no trigger.'}</div></div>`;
+      }).join('')}</div>`;
+    }
     // Pure: (rested block, QQQ state) → Today's card HTML, or '' without a schema-8 file.
     function restedTodayHtml(rd, qqqOn) {
       if (!rd) return '';
@@ -17593,7 +17603,7 @@
           <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">◇ ${head} ${guideInfoBtn('rested_leg')}</span><span class="text-[0.6rem] text-slate-500">${_rlDay(rd.date)} close</span></div>
           ${mkt ? `<div class="text-[0.65rem] mt-0.5">${mkt}</div>` : ''}
           ${setups.length ? `<div class="flex flex-wrap gap-1 mt-1.5">${setups.map(chip).join('')}</div>` : `<div class="text-[0.65rem] text-slate-400 mt-0.5">A rare setup: about 2 a month. Seen 228 times since 2018 with quiet volume and QQQ above its 200-day.</div>`}
-          ${Object.keys(rd.gone || {}).length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">Left in the last 5 sessions (tap for why):</div><div class="flex flex-wrap gap-1 mt-0.5">${Object.entries(rd.gone).sort((a, b) => String(b[1].last).localeCompare(String(a[1].last))).map(([t, g]) => `<button class="today-rested-name tap text-[0.65rem] px-2 py-1 rounded-full border border-slate-700 text-slate-400" data-sym="${escapeHtml(t)}"><b>${escapeHtml(t)}</b> ${_rlDay(g.last)}</button>`).join('')}</div>` : ''}
+          ${restedTodayGoneHtml(rd)}
           ${running.length ? `<div class="text-[0.65rem] text-slate-400 mt-1.5">Big legs still running (not setups yet): </div><div class="flex flex-wrap gap-1 mt-0.5">${running.map(chip).join('')}</div>` : ''}
           <div class="flex gap-3 mt-1.5 text-[0.65rem]">${items.length ? `<button class="today-rested-flip tap text-sky-400">▶ Flip ${items.length} chart${items.length === 1 ? '' : 's'}</button>` : ''}<button class="today-rested-lab tap text-slate-400 underline" onclick="openLab('stockbee-rested')">What is this? → Lab</button></div>
         </div>`;
