@@ -756,6 +756,7 @@ These constants control when visual indicators appear or change state. All are n
 | `PC_SEEN_MIN` / `PC_SEEN_MAX` / `PC_SEEN_KEY` | `2` / `400` / `fvt_chart_seen_v1` | "Last looked" shade on daily charts (CHART-SINCE, `docs/index.html`): sessions passed before it shows; symbols remembered; where it is kept on the device. |
 | `SALES_MAX` | `30` | Most early sales one position can carry (TRADE-FILLS, `worker-positions/src/sales.js`). Only a payload bound. |
 | `PC_STORY_FIT_X` | `1.15` | Your trade on a chart (TRADE-REPLAY, `docs/index.html`): how far the recorded buy may sit outside the buy day's range before the chart counts as split-adjusted (or the date as wrong) and the trade isn't drawn; keep under 1.25, a 5-for-4 split. |
+| `PC_ZOOM_MIN` / `PC_ZOOM_PAD` | `5` / `0.05` | Chart zoom (CHART-ZOOM, `docs/index.html`): fewest bars a zoom may show; extra bars each side as a share of the picked days (at least 1). |
 | `PC_REPLAY_BACK` / `PC_REPLAY_MIN` / `PC_REPLAY_ROOM` | `40` / `60` / `20` | Chart replay (CHART-REPLAY, `docs/index.html`): sessions hidden when no day was picked; earliest session it can start on; sessions the random day leaves, history allowing. |
 | `RS_TALL_PX` | `120` | Height in px of the RS panel with ▤ Tall RS on (RS-TALL, `docs/index.html`), which adds the benchmark's own line. Swing lows use `PC_SWING_BARS`. Display only. |
 | `RS_STRIP_PX` | `52` | Height in px of the RS strip under every price chart (RS-STRIP, `docs/index.html`). Display only. |
