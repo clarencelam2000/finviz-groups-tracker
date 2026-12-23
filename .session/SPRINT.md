@@ -22,7 +22,14 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
-- 🟡 In review 2026-12-23 (owner report, EW and TXG) **RS-LOW-PAIR**: Tall RS's "SPY lower low, stock higher low" compares with the low SPY broke, not the neighbouring one; lines end on each panel's own lows.
+- 🟡 In review 2026-12-23 (owner ask) **RS-HIGH-PAIR**: the same mark for highs: SPY higher high, stock lower high (orange).
+- **RS-PAIR-GROUPS** (idea 2026-12-23): Themes → Ranks / ETFs: mark groups that held a higher low while SPY made a lower one (and the reverse). `rsDivergence` on the basket `idx` (130 sessions) and ETF board closes (84); no new data.
+- **RS-PAIR-SCREEN** (idea 2026-12-23): the same as a Leaders filter and group count across ~2,300 stocks; needs a radar field per name (nightly).
+- **RS-PAIR-STUDY** (idea 2026-12-23): does the pair change a trade? U&R / prior-day-high entries on Top 30 RS with and without it, in R, by year and tape; the orange pair as avoid / exit. Not in the setup ledger today.
+- **RS-PAIR-EARLY** (idea 2026-12-23): dashed line while SPY is under its earlier low and the stock holds, before the 2-session confirmation.
+- **RS-PAIR-LEVEL** (idea 2026-12-23): price tag on the stock's first low / high (the level that ends the read), offered as a stop in Entry & stop.
+- **RS-PAIR-HISTORY** (idea 2026-12-23): every pair in view, faint, with the newest solid; tap one to read what followed.
+- ✅ Done 2026-12-23 (#694, owner report, EW and TXG) **RS-LOW-PAIR**: Tall RS's "SPY lower low, stock higher low" compares with the low SPY broke, not the neighbouring one; lines end on each panel's own lows.
 - 🟡 In review 2026-12-23 (owner report) **BARS-HOLE**: Yahoo blanked 2026-12-22 in its daily feed; charts, picks reads and the radar rebuild it from 15-minute bars.
 - **BARS-HOLE-EXPIRY** (2026-12-23, deferred): the repair reaches back 7 days. If Yahoo still has 2026-12-22 blank around 12-29, charts and the radar lose it again: check by then; fix = a longer 15-minute range (Yahoo keeps ~60 days) or storing repaired days.
 - **BARS-HOLE-REST** (2026-12-23, deferred): `market_state.py` (follow-through days compare volume, and rebuilt volume is off, so it needs its own source) and `theme_breadth.py` (spark, closes only) still skip a blank day.
