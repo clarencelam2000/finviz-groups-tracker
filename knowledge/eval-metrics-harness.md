@@ -137,6 +137,8 @@ can't show which came first).
 
 ## 3. Testing a feature
 
+**Run the whole shared list first and add to it:** `knowledge/feature-library.md` (`scripts/analyze_feature_split.py`).
+
 1. **Quintiles inside the day's cohort** (`quintile_table`): each day, rank the cohort (e.g. the top 50 by the
    list's key) by **one** feature, split it into Q1..Q5, and show **all five buckets**: mean and median forward
    return, E-ratio, +2 ATR before −1 ATR. Look for a steady rise or fall, or an inner bucket that wins (an

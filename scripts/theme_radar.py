@@ -342,11 +342,16 @@ def _roll(C: pd.DataFrame, n: int, how: str) -> pd.DataFrame:
                         index=C.index, columns=C.columns)
 
 
+def rs_score(C: pd.DataFrame) -> pd.DataFrame:
+    """PURE. The unrounded number behind the RS rating: the weighted 12-month return. The rating stops at 99, so
+    several stocks can share it; this orders them."""
+    return sum(w * _pct_back(C, n) for n, w in zip(RS_WINDOWS, RS_WEIGHTS))
+
+
 def rs_rating(C: pd.DataFrame) -> pd.DataFrame:
     """PURE. RS rating 1..99 per session: the weighted 12-month return (RS_WINDOWS/RS_WEIGHTS)
     ranked across every name that has it that session. NaN until a name has RS_WINDOWS[-1] + 1 closes."""
-    raw = sum(w * _pct_back(C, n) for n, w in zip(RS_WINDOWS, RS_WEIGHTS))
-    pct = raw.rank(axis=1, pct=True, method="average")
+    pct = rs_score(C).rank(axis=1, pct=True, method="average")
     return (pct * 99).clip(lower=1).round()
 
 

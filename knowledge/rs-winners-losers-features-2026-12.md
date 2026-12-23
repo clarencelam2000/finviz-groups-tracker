@@ -4,6 +4,8 @@ Owner ask (2026-12-17): split the Top 20 RS trades into winners and losers and f
 sets them apart, and find out why 2021 lost money all year. Entries are listed in
 `knowledge/setup-ledger.md` rows 35–43.
 
+> **Price rows are hindsight (found 2026-12-23):** Yahoo divides old prices by later splits, so later winners look cheap. Don't quote them; see `feature-library.md` § Traps.
+
 ## Headline
 
 - **Two facts at entry split the trades in both halves of the 10 years.**

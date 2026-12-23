@@ -2486,6 +2486,8 @@
     "**Slippage hits it harder**, because the stop is closer: from 0.02 to 0.10 ATR the 21EMA cross went from +0.08R to −0.13R, the close from +0.44R to +0.25R.",
     "**How the cross is filled matters.** Hourly bars miss some of the timing. With the kindest fills the cross made +0.13R on the 21EMA, +0.22R on the 9EMA and +0.30R on the prior low: still behind the close on the 21EMA, about level on the other two.",
     "**Stocks that slipped off the Top 30** in the last 25 sessions and closed back above the 9 or 21EMA after 1–10 closes under beat other off-list stocks bought the same day: +0.08R vs −0.16R since 2022, +0.36R vs +0.31R before. Ahead in 6 of 9 years and on the Top 10, 20, 30 and 50.",
+    "**The strongest stock in its industry did better.** Off-list reclaims by the #1 RS stock of its industry made +0.42R, the rest +0.11R. On Top 30 21EMA undercuts it was +0.91R vs −0.17R. It held at the same RS rating, and on 21EMA undercuts by off-list stocks, which it wasn't found on: +0.94R vs +0.14R.",
+    "**Top 30 stocks that move with SPY did better, but only on the Top 30.** The closest fifth made +1.40R on 21EMA undercuts, the least-linked −0.38R. Off the list there was no difference.",
     "**After 11–20 closes under the 9EMA** the reclaim made −0.15R, against +0.13R for other off-list stocks bought the same day (sold on a close under the 50-day)."
    ],
    "notes": [

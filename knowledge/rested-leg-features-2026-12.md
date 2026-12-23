@@ -14,6 +14,8 @@ Owner ask (2026-12-20): bifurcate the rested-leg label's winners and losers, bui
 (RS, market, industry and theme strength, moving averages, tightness to the MAs, tightness in ATR) and
 hill-climb to make the label better, using cached data.
 
+> **Price rows are hindsight (found 2026-12-23):** Yahoo divides old prices by later splits, so later winners look cheap. Don't quote them; see `feature-library.md` § Traps.
+
 ## Headline
 
 **1. A greedy hill climb over 76 features (105 with the addendum's) fits noise.** In sample it lifts Top 20 RS label trades from
