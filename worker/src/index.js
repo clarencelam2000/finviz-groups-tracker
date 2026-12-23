@@ -514,6 +514,75 @@ export function barsWindow(params, nowMs) {
   return { from, to, p1: a / 1000, p2: b / 1000 + 86400, settled: b < nowMs - WINDOW_SETTLED_DAYS * DAY_MS };
 }
 
+// BARS-HOLE (2026-12-23): Yahoo can blank a whole finished session in the DAILY feed (2026-12-22 came
+// back all null for nearly every US symbol the next morning) while its intraday feed still has it. The
+// blank bar was dropped, so charts skipped a day and the next bar's % change covered two days.
+// dailyHoles finds such days, fillDailyHoles rebuilds them from 15-minute bars (volume is approximate:
+// Yahoo's intraday volume runs about 0.4–2× the daily figure). Python twin: scripts/yahoo_splits.py.
+// HOLE_MAX_AGE_DAYS — how far back (calendar days) a blank day is repaired. 7: the 15-minute request
+// covers 6 sessions; older blanks stay dropped.
+export const HOLE_MAX_AGE_DAYS = 7;
+// PURE. → [YYYY-MM-DD] finished sessions with a null close. Today's bar and a null last close that
+// lastBarClose can fill are not holes; nor is a day on/before a listed split (two price bases).
+export function dailyHoles(payload, nowSec) {
+  let res;
+  try { res = payload.chart.result[0]; } catch (_) { return []; }
+  const q = (res && res.indicators && res.indicators.quote && res.indicators.quote[0]) || {}, ts = (res && res.timestamp) || [];
+  if (!ts.length || !Array.isArray(q.close) || q.close.length !== ts.length) return [];
+  const off = Number((res.meta && res.meta.gmtoffset) || 0), today = localDate(nowSec, off), oldest = localDate(nowSec - HOLE_MAX_AGE_DAYS * 86400, off);
+  const splits = Object.values((res.events && res.events.splits) || {}).map(e => localDate(Number(e.date) || 0, off));
+  return ts.map((t, i) => ({ d: localDate(t, off), i }))
+    .filter(({ d, i }) => q.close[i] == null && d < today && d >= oldest && !splits.some(s => s >= d)
+      && !(i === ts.length - 1 && lastBarClose(res, q, off) !== null))
+    .map(x => x.d);
+}
+// PURE. → { payload, filled: [dates] }. `intraday` = fiveDayBars().bars. `closes` = { date: official close },
+// used instead of the last 15-minute price, which misses the closing auction. Input is never mutated.
+export function fillDailyHoles(payload, holes, intraday, closes = {}) {
+  const days = {};
+  ((intraday && intraday.d) || []).forEach((t, i) => { (days[t.slice(0, 10)] = days[t.slice(0, 10)] || []).push(i); });
+  const todo = holes.filter(d => days[d]);
+  if (!todo.length) return { payload, filled: [] };
+  const out = JSON.parse(JSON.stringify(payload)), res = out.chart.result[0], q = res.indicators.quote[0];
+  const off = Number((res.meta && res.meta.gmtoffset) || 0);
+  res.timestamp.forEach((t, i) => {
+    const d = localDate(t, off);
+    if (!todo.includes(d) || q.close[i] != null) return;
+    const ix = days[d], at = k => ix.map(j => intraday[k][j]), c = closes[d] > 0 ? closes[d] : intraday.c[ix[ix.length - 1]];
+    const bar = { open: intraday.o[ix[0]], high: Math.max(...at('h'), c), low: Math.min(...at('l'), c), close: c, volume: at('v').reduce((a, b) => a + b, 0) };
+    for (const k of Object.keys(bar)) if (Array.isArray(q[k])) q[k][i] = bar[k];
+  });
+  return { payload: out, filled: todo };
+}
+// Best effort: two more Yahoo requests, only when a day is blank; on any failure the day stays dropped as before.
+async function repairDaily(payload, ysym, symbol) {
+  const now = Math.floor(Date.now() / 1000), holes = dailyHoles(payload, now);
+  if (!holes.length) return { payload, filled: [] };
+  const get = async range => {
+    const r = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?range=${range}&interval=15m`, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(BARS_TIMEOUT_MS) });
+    if (!r.ok) throw new Error(`upstream ${r.status}`);
+    return r.json();
+  };
+  try {
+    const [days, day] = await Promise.all([get(`${FIVE_DAYS + 1}d`), get('1d').catch(() => null)]);
+    const five = fiveDayBars(days, now), closes = {};
+    // The 1-day answer's chartPreviousClose is the official close of the session before its own:
+    // the hole's, when the hole is the bar right before that session's.
+    const res = payload.chart.result[0], off = Number((res.meta && res.meta.gmtoffset) || 0), dates = res.timestamp.map(t => localDate(t, off));
+    const one = day && day.chart && day.chart.result && day.chart.result[0];
+    if (one && one.timestamp && one.timestamp.length && one.meta.chartPreviousClose > 0) {
+      const i = dates.indexOf(localDate(one.timestamp[0], off));
+      if (i > 0) closes[dates[i - 1]] = one.meta.chartPreviousClose;
+    }
+    const out = fillDailyHoles(payload, holes, five && five.bars, closes);
+    log({ symbol, level: 'warn', message: `daily bars blank for ${holes.join(',')}; rebuilt ${out.filled.join(',') || 'none'}` });
+    return out;
+  } catch (e) {
+    log({ symbol, level: 'error', message: `daily bars blank for ${holes.join(',')}; repair failed: ${e && e.message}` });
+    return { payload, filled: [] };
+  }
+}
+
 async function handleBars(url, request) {
   const symbol = (url.searchParams.get('t') || '').trim().toUpperCase();
   if (!BARS_SYMBOL_RE.test(symbol)) return jsonResponse({ error: 'bad_symbol' });
@@ -574,9 +643,11 @@ async function handleBars(url, request) {
      } catch (_) { /* no bars */ }
     return d ? answer({ tf, ...d }, DAY_CACHE_SECONDS) : jsonResponse({ error: 'no_bars' });
   }
-  let bars, splits = [];
+  let bars, splits = [], filled = [];
   try {
-    const adj = splitAdjustChart(await resp.json());
+    const fix = await repairDaily(await resp.json(), ysym, symbol);
+    filled = fix.filled;
+    const adj = splitAdjustChart(fix.payload);
     splits = adj.splits;   // listed for the PWA's note
     bars = barsFromChart(adj.payload, { adjust: false });
   } catch (_) { bars = null; }
@@ -587,7 +658,7 @@ async function handleBars(url, request) {
     bars = weeklyBars(cut.bars);
     brk = cut.brk;
   }
-  return answer({ ...(weekly ? { tf: 'w', brk } : win ? { from: win.from, to: win.to } : {}), bars, splits }, win && win.settled ? WINDOW_CACHE_SECONDS : BARS_CACHE_SECONDS);
+  return answer({ ...(weekly ? { tf: 'w', brk } : win ? { from: win.from, to: win.to } : {}), bars, splits, ...(filled.length ? { filled } : {}) }, win && win.settled ? WINDOW_CACHE_SECONDS : BARS_CACHE_SECONDS);
 }
 
 // ── Extended hours + live (EXT-HOURS, 2026-12-16; EXT-GUARD / EXT-LIVE, 2026-12-17) ─────────

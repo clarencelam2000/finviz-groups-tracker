@@ -100,10 +100,18 @@ def closes_from_chart(payload, date_str, n=CLOSE_SPARK_BARS, min_bars=CLOSE_SPAR
 
 
 def _default_fetch(sym, url_template=YAHOO_CHART_URL):
-    req = urllib.request.Request(url_template.format(sym=sym),
-                                 headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=YAHOO_TIMEOUT_S) as resp:
-        return json.load(resp)
+    def get_json(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=YAHOO_TIMEOUT_S) as resp:
+            return json.load(resp)
+
+    payload = get_json(url_template.format(sym=sym))
+    try:
+        # BARS-HOLE: a finished day Yahoo's daily feed blanks is rebuilt from 15-minute bars.
+        return yahoo_splits.repair_daily(payload, sym, get_json)
+    except Exception as exc:  # the day stays missing, as before
+        print(f"  [warn] {sym}: blank daily bar not rebuilt: {exc}")
+        return payload
 
 
 def fetch_close_sparks(tickers, date_str, fetch=_default_fetch, delay_s=YAHOO_DELAY_S,
