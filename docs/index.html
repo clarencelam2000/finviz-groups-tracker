@@ -12226,25 +12226,30 @@
     function pcWhatIf(b, st, day, w) {
       const end = b.d.indexOf(day), stops = w.stops.filter(x => x.d <= day);
       let out = null;
-      if (!stops.length) out = st.exit && st.exit.d <= day ? { d: st.exit.d, p: st.exit.p } : null;
+      if (!stops.length) out = st.exit && st.exit.d <= day ? { d: st.exit.d, p: st.exit.p, how: st.exit.how } : null;
       for (let i = b.d.findIndex(d => d >= st.d0) + 1; stops.length && !out && i <= end; i++) {
         const set = stops.filter(x => x.d < b.d[i]);
-        if (set.length && b.l[i] <= set[set.length - 1].s) out = { d: b.d[i], p: Math.min(b.o[i], set[set.length - 1].s) };
+        const s = set.length ? set[set.length - 1].s : 0;
+        if (s && (b.l[i] ?? b.c[i]) <= s) out = { d: b.d[i], p: Math.min(b.o[i] ?? s, s) };   // a bar can miss its open or low
       }
       const trims = st.real && st.qty > 0 ? st.trims.filter(x => x[0] <= (out ? out.d : day)) : [], made = trims.filter(x => !w.skip.includes(x[0]));
       const sold = made.reduce((s, x) => s + x[3], 0), q = st.real && st.qty > 0 ? st.qty : 1;
       const usd = made.reduce((s, x) => s + x[3] * (x[1] - st.entry), 0) + (q - sold) * ((out ? out.p : b.c[end]) - st.entry);
       return { r: usd / (q * st.r), out, stop: stops.length ? stops[stops.length - 1] : null, trims };
     }
-    // pure: the day a stop set now counts from: today's close, or the day the real trade ended if that came first.
-    function pcWhatDay(st, day) { return st.exit && st.exit.d < day ? st.exit.d : day; }
+    // pure: the day a stop set now counts from: the day shown, or the last session of the real trade if that came
+    // first and no what-if stop is holding on past it. (A recorded sale date can be a market holiday.)
+    function pcWhatDay(b, st, day, w) {
+      if (!st.exit || st.exit.d >= day || w.stops.some(x => x.d <= day)) return day;
+      return b.d.filter(d => d <= st.exit.d).pop();
+    }
     // pure: both results on the day shown. '' until something is changed.
     function pcWhatText(b, st, day, w) {
-      const x = pcWhatIf(b, st, day, w), was = pcWhatIf(b, st, day, { stops: [], skip: [] }), skip = x.trims.filter(t => w.skip.includes(t[0]));
+      const x = pcWhatIf(b, st, day, w), was = pcWhatIf(b, st, day, { stops: [], skip: [] }), skip = [...new Set(x.trims.map(t => t[0]))].filter(d => w.skip.includes(d));
       if (!x.stop && !skip.length) return '';
-      const r = v => `${pcSigned(v, 1)}R`, end = v => (v.out ? `out ${_setupFmtD(v.out.d)} at ${v.out.p.toFixed(2)}` : 'still held');
-      const did = [x.stop ? `stop ${x.stop.s.toFixed(2)} from ${_setupFmtD(x.stop.d)}` : '', skip.length ? `no sale ${skip.map(t => _setupFmtD(t[0])).join(', ')}` : ''].filter(Boolean).join(', ');
-      return `What if ${did}: ${end(x)}, ${r(x.r)} · as it was: ${end(was)}, ${r(was.r)} · difference ${r(x.r - was.r)}`;
+      const r = v => `${pcSigned(v, 1)}R`, end = v => (v.out ? `${v.out.how === 'modeled' ? 'modeled exit' : 'out'} ${v.out.how === 'unknown' ? '(day unclear)' : _setupFmtD(v.out.d)} at ${v.out.p.toFixed(2)}` : 'still held');
+      const did = [x.stop ? `stop ${x.stop.s.toFixed(2)} from ${_setupFmtD(x.stop.d)}` : '', skip.length ? `no sale ${skip.map(d => _setupFmtD(d)).join(', ')}` : ''].filter(Boolean).join(', ');
+      return `What if ${did}: ${end(x)}, ${r(x.r)} · as it was: ${end(was)}, ${r(was.r)} · difference ${r(+x.r.toFixed(1) - +was.r.toFixed(1))}${st.real ? ' (whole trade)' : ''}`;
     }
     function pcReplayAll() { const e = _barsCache[_pcReplay.sym]; return e && e.status === 'ok' ? e.bars : _pcReplay.full; }
     function pcReplayDraw() {
@@ -12265,33 +12270,39 @@
       const w = rp.what, st = rp.story;
       if (!w) return '';
       if (rp.d < st.d0) return '<div class="pc-what mt-1.5 text-xs text-slate-500">What if starts on your buy day.</div>';
-      const x = pcWhatIf(all, st, rp.d, w), from = pcWhatDay(st, rp.d), c = all.c[all.d.indexOf(from)], text = pcWhatText(all, st, rp.d, w), gone = x.stop && x.out;
-      const chip = (cls, on, fn, txt) => `<button type="button" class="${cls} tap touch-manipulation px-2 rounded border text-[0.7rem] tabular-nums ${on ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : 'border-slate-600 bg-slate-800 text-slate-300'}" aria-pressed="${on}" onclick="${fn}">${txt}</button>`;
+      const x = pcWhatIf(all, st, rp.d, w), from = pcWhatDay(all, st, rp.d, w), c = all.c[all.d.indexOf(from)], text = pcWhatText(all, st, rp.d, w), gone = x.stop && x.out;
+      const chip = (cls, on, fn, txt) => `<button type="button" class="${cls} shrink-0 whitespace-nowrap tap touch-manipulation px-2 rounded border text-[0.7rem] tabular-nums ${on ? 'border-amber-500/60 bg-amber-500/15 text-amber-200' : 'border-slate-600 bg-slate-800 text-slate-300'}" aria-pressed="${on}" onclick="${fn}">${txt}</button>`;
       // Levels of the day shown only: on an earlier exit day they would be known too soon.
       const near = from === rp.d ? pcRulerStops(pcDailyModel(PC_FULL_ID), c).filter(l => !/ low$/.test(l.label) || l.label.startsWith(_setupFmtD(from))) : [];
       const at = [...(st.stops.length ? [{ label: 'First stop', p: st.stops[0][1] }] : []), { label: 'Entry', p: st.entry }, ...near].filter(l => l.p < c);
-      const stopRow = gone ? `<div class="text-[0.7rem] text-slate-500">Stopped out here. Step back to try another stop.</div>` : `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.7rem] text-slate-400">Stop from ${_setupFmtD(from)}'s close</span>
-            <input type="number" inputmode="decimal" step="any" aria-label="What-if stop" class="pc-what-in w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-right text-base text-slate-100 tabular-nums">${chip('pc-what-set', false, "__pcWhatStop(document.querySelector('#chart-full .pc-what-in').value)", 'Set')}
-            ${at.map(l => chip('pc-what-at', !!x.stop && x.stop.s === l.p, `__pcWhatStop(${l.p})`, `${l.label} ${l.p.toFixed(2)}`)).join('')}</div>`;
-      const skips = x.trims.map(t => { const on = w.skip.includes(t[0]); return chip('pc-what-skip', on, `__pcWhatSkip('${t[0]}')`, `${on ? '✕ ' : ''}Skip sale ${_setupFmtD(t[0])}`); }).join('');
+      const clear = w.stops.length || w.skip.length ? chip('pc-what-clear', false, '__pcWhatClear()', 'Clear') : '';
+      const stopRow = gone ? `<div class="text-[0.7rem] text-slate-500">Stopped out ${_setupFmtD(x.out.d)}. Step back before it to try another stop.</div>` : `<div class="flex items-center gap-1.5"><span class="text-[0.7rem] text-slate-400 flex-1">Stop from ${_setupFmtD(from)}'s close</span>
+            <input type="number" inputmode="decimal" step="any" aria-label="What-if stop" value="${escapeHtml(w.typed)}" oninput="__pcWhatType(this.value)" class="pc-what-in w-20 bg-slate-900 border border-slate-600 rounded px-2 py-1.5 text-right text-base text-slate-100 tabular-nums">${chip('pc-what-set', false, "__pcWhatStop(document.querySelector('#chart-full .pc-what-in').value)", 'Set')}${x.stop ? clear : ''}</div>
+            <div class="flex gap-1.5 overflow-x-auto">${at.map(l => chip('pc-what-at', !!x.stop && x.stop.s === l.p, `__pcWhatStop(${l.p})`, `${l.label} ${l.p.toFixed(2)}`)).join('')}</div>`;
+      const skips = [...new Set(x.trims.map(t => t[0]))].map(d => { const on = w.skip.includes(d); return chip('pc-what-skip', on, `__pcWhatSkip('${d}')`, `${on ? '✕ ' : ''}Skip sale ${_setupFmtD(d)}`); }).join('');
+      const late = st.real && x.out && !x.stop && st.trims.some(t => t[0] > x.out.d && t[0] <= rp.d);
       return `<div class="pc-what mt-1.5 rounded-lg border border-slate-700 bg-slate-900/60 p-2 space-y-1.5">
           ${stopRow}${w.err ? `<div class="pc-what-err text-[0.7rem] text-red-400">${w.err}</div>` : ''}
-          ${skips || w.stops.length || w.skip.length ? `<div class="flex flex-wrap gap-1.5">${skips}${w.stops.length || w.skip.length ? chip('pc-what-clear ml-auto', false, '__pcWhatClear()', 'Clear') : ''}</div>` : ''}
+          ${skips || (gone && clear) ? `<div class="flex gap-1.5 overflow-x-auto">${skips}${!x.stop || gone ? clear : ''}</div>` : ''}
           ${text ? `<div class="pc-what-text text-xs text-amber-200 tabular-nums">${text}</div>` : ''}
-          ${st.real ? '' : `<div class="text-[0.65rem] text-slate-500">R per share; the app's rule trims are left out.${st.exit || rp.d > st.d0 ? ' Add your sales with ✎ My sales to count them.' : ''}</div>`}
+          ${st.real ? '' : `<div class="text-[0.65rem] text-slate-500">R per share; the app's rule trims are left out. Sales added in ✎ My sales count.</div>`}
+          ${late ? '<div class="text-[0.65rem] text-slate-500">A recorded sale after the exit isn\'t counted.</div>' : ''}
         </div>`;
     }
-    window.__pcWhat = function () { const rp = _pcReplay; rp.what = rp.what ? null : { stops: [], skip: [], err: '' }; pcReplayDraw(); };
-    window.__pcWhatClear = function () { _pcReplay.what = { stops: [], skip: [], err: '' }; pcReplayDraw(); };
+    window.__pcWhat = function () { const rp = _pcReplay; rp.what = rp.what ? null : { stops: [], skip: [], err: '', typed: '' }; pcReplayDraw(); };
+    window.__pcWhatClear = function () { _pcReplay.what = { stops: [], skip: [], err: '', typed: '' }; pcReplayDraw(); };
+    window.__pcWhatType = function (v) { if (_pcReplay && _pcReplay.what) _pcReplay.what.typed = v; };
     window.__pcWhatStop = function (v) {
-      const rp = _pcReplay, all = pcReplayAll(), d = pcWhatDay(rp.story, rp.d), c = all.c[all.d.indexOf(d)], s = parseFloat(v);
+      const rp = _pcReplay, all = pcReplayAll(), d = pcWhatDay(all, rp.story, rp.d, rp.what), c = all.c[all.d.indexOf(d)], s = parseFloat(v);
       rp.what.err = s > 0 && s < c ? '' : `Enter a stop under ${_setupFmtD(d)}'s close, ${c.toFixed(2)}`;
       // A stop set on an earlier day replaces the ones that came after it.
+      if (!rp.what.err) rp.what.typed = '';
       if (!rp.what.err) rp.what.stops = [...rp.what.stops.filter(x => x.d < d), { d, s }];
       pcReplayDraw();
     };
     window.__pcWhatSkip = function (d) {
       const w = _pcReplay.what;
+      w.err = '';
       w.skip = w.skip.includes(d) ? w.skip.filter(x => x !== d) : [...w.skip, d];
       pcReplayDraw();
     };
@@ -12306,11 +12317,13 @@
       const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
       const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Set Entry & stop, then step: the trade is followed in R.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}
           <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
-      const bar = el.querySelector('.pc-replay-bar'), had = [...bar.querySelectorAll('button')].indexOf(document.activeElement);
+      const bar = el.querySelector('.pc-replay-bar'), on = bar.contains(document.activeElement) ? document.activeElement : null, had = on && (on.getAttribute('onclick') || 'in');
       if (rp.html === html && bar.firstChild) return;
       rp.html = html; bar.innerHTML = html;
       pcFullFit();   // the panel takes its height from the drawing
-      if (had >= 0) bar.querySelectorAll('button')[had].focus();
+      // By what it does, not its place: the what-if chips change from day to day.
+      const again = had && [...bar.querySelectorAll('button,input')].find(x => (x.getAttribute('onclick') || 'in') === had);
+      if (again) again.focus();
     }
     // pure: why this trade can't be followed on these bars; '' when it can.
     function pcTradeNo(d, st) {
@@ -12356,7 +12369,7 @@
       }
       const to = wk ? wk[last + n] || (n > 0 ? all.d[L] : wk[0]) : all.d[Math.min(L, Math.max(0, all.d.indexOf(rp.d) + n))];
       const at = Math.max(rp.min, all.d.filter(d => d <= to).length - 1);
-      if (rp.what) rp.what.err = '';
+      if (rp.what) rp.what.err = rp.what.typed = '';
       rp.from = n > 0 ? rp.d : all.d[Math.max(0, at - 1)];
       rp.d = all.d[at];
       if (rp.trade) { if (rp.d < rp.trade.d) rp.trade = null; else rp.trade.stops = rp.trade.stops.filter((x, i) => !i || x.d <= rp.d); }
@@ -12366,6 +12379,7 @@
     };
     window.__pcReplayBuy = function () {
       const rp = _pcReplay, all = pcReplayAll();
+      if (rp.what) rp.what.err = rp.what.typed = '';   // an error names a later close
       rp.d = rp.buy; rp.from = all.d[Math.max(0, all.d.indexOf(rp.buy) - 1)];
       pcReplayDraw();
     };
