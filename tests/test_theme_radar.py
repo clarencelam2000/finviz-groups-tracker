@@ -791,7 +791,7 @@ def test_rested_legs_carries_last_nights_forming_names_when_they_slip_out_of_the
 
 
 # ── BARS-HOLE ───────────────────────────────────────────────────────────────
-def test_fetch_one_repairs_a_blank_day_and_survives_a_rate_limit(monkeypatch):
+def test_fetch_one_repairs_a_blank_day_and_survives_a_rate_limit(monkeypatch, capsys):
     monkeypatch.setattr(tr.yahoo_splits, "daily_holes", lambda p, now=None: ["2026-12-22"])
     monkeypatch.setattr(tr.yahoo_splits, "fill_daily_holes", lambda p, i, now=None: {"fixed": i})
     get = lambda u: "intra" if "interval=15m" in u else {"daily": 1}  # noqa: E731
@@ -804,3 +804,4 @@ def test_fetch_one_repairs_a_blank_day_and_survives_a_rate_limit(monkeypatch):
     th = tr.Throttle(gap=0, jitter=0, sleep=lambda s: None)
     assert tr.fetch_one("ABC", get_json=limited, throttle=th) == {"daily": 1}
     assert th.limited == 1
+    assert "ABC: blank daily bar not rebuilt: HTTP 429" in capsys.readouterr().out

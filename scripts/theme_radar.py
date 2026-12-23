@@ -252,8 +252,10 @@ def _repair(payload, sym, get_json, throttle):
     except urllib.error.HTTPError as e:
         if e.code in (429, 403):
             throttle.rate_limited(e.headers.get("Retry-After") if e.headers else None)
-    except Exception:  # noqa: BLE001
-        pass
+        why = f"HTTP {e.code}"
+    except Exception as e:  # noqa: BLE001
+        why = str(e)
+    print(f"  [warn] {sym}: blank daily bar not rebuilt: {why}")
     return payload
 
 
