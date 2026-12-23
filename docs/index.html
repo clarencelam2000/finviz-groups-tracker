@@ -12326,7 +12326,7 @@
     function pcAvwapLegendHtml(chartId, m) {
       return m.av.map(a => {
         const v = a.arr.filter(x => x > 0), last = v[v.length - 1];
-        return `<button type="button" class="pc-av-x rounded border px-1 border-slate-500 bg-slate-800/70 ${a.cls}" title="Remove this VWAP" aria-label="Remove the VWAP from ${pcAvwapDay(a.d)}" data-chart="${escapeHtml(chartId)}" data-d="${escapeHtml(a.d)}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">⚓${pcAvwapDay(a.d)} VWAP${a.far ? ': before these bars' : v.length ? ` ${last.toFixed(2)}` : ''} ✕</button>`;
+        return `<button type="button" class="pc-av-x tap rounded border px-1 border-slate-500 bg-slate-800/70 ${a.cls}" title="Remove this VWAP" aria-label="Remove the VWAP from ${pcAvwapDay(a.d)}" data-chart="${escapeHtml(chartId)}" data-d="${escapeHtml(a.d)}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">⚓${pcAvwapDay(a.d)} VWAP${a.far ? ': before these bars' : v.length ? ` ${last.toFixed(2)}` : ': starts after these bars'} ✕</button>`;
       }).join('') + (m.av.length ? guideInfoBtn('avwap') : '');
     }
     const _pcZoom = {};    // key → { tf, a, b } first and last day of a zoomed view (CHART-ZOOM)
@@ -12586,7 +12586,7 @@
             ${((_priceChartOpts[chartId] || {}).replay || {}).story ? '' : `<button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-label="Entry and stop" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : _pcPin[k] ? '⇕ Entry' : '⇕ Entry & stop'}</button>`}
             ${chartId === PC_FULL_ID ? '' : `<button type="button" class="${cls(false)} pc-full-btn touch-manipulation" aria-label="Full screen" title="Full screen" data-chart="${id}" onclick="event.stopPropagation();__pcFull(this.dataset.chart)">⛶</button>`}
             ${_pcPin[k] ? `<button type="button" class="${cls(m.fibOn)} pc-tool-fib" aria-pressed="${m.fibOn}" title="Fibonacci pullback levels of the measured move" data-chart="${id}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'fib')">Fib</button>` : ''}
-            ${/* ⚓ and Zoom share one place, so the row stays one line on a phone: Zoom once a stretch is measured */''}${pcAvwapPin(chartId, m) ? (on => `<button type="button" class="${cls(on)} pc-tool-av touch-manipulation${pcZoomNext(chartId, m) ? ' hidden' : ''}" aria-pressed="${on}" title="Average price paid since this day" data-chart="${id}" data-d="${escapeHtml(_pcPin[k])}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">⚓ VWAP</button>`)(m.av.some(a => a.d === _pcPin[k])) : ''}
+            ${/* ⚓ and Zoom share one place, so the row gets no longer: Zoom once a stretch is measured */''}${pcAvwapPin(chartId, m) ? (on => `<button type="button" class="${cls(on)} pc-tool-av touch-manipulation${pcZoomNext(chartId, m) ? ' hidden' : ''}" aria-pressed="${on}" title="Average price paid since this day" data-chart="${id}" data-d="${escapeHtml(_pcPin[k])}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">⚓ VWAP</button>`)(m.av.some(a => a.d === _pcPin[k])) : ''}
             ${_pcPin[k] && !m.m5 ? `<button type="button" class="${cls(false)} pc-zoom touch-manipulation disabled:opacity-40${pcAvwapPin(chartId, m) && !pcZoomNext(chartId, m) ? ' hidden' : ''}" aria-label="Zoom into the measured days" title="Zoom into the measured days" data-chart="${id}" ${pcZoomNext(chartId, m) ? '' : 'disabled '}onclick="event.stopPropagation();__pcZoom(this.dataset.chart)">⤢ Zoom</button>` : ''}
             ${pcZoomBarHtml(chartId, m)}
             <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${pcUnitDay(m)}`], [1, '›', `Next ${pcUnitDay(m)}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
@@ -12627,7 +12627,7 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Full-screen chart');
       el.innerHTML = `<div class="pc-full-body"><div class="flex items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
-          <label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="try{this.showPicker()}catch(_){}" onchange="__pcReplayDate(this.value)"></label>
+          <label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="__pcReplayPick(this)" onchange="__pcReplayDate(this.value)"></label>
           <button type="button" class="tap pc-replay-btn ml-auto mr-2 px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
           <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
@@ -12699,8 +12699,8 @@
     function loadDeepBars(sym) {
       const live = _barsCache[sym];
       const had = _deepCache[sym];
-      // One window failed: ask again at a later Replay, not while one is running.
-      if (had && !(had.part && !(_pcReplay && _deepJoin.has(live.bars)) && Date.now() - had.at > BARS_RETRY_MS)) return had.p;
+      // One window failed: a Replay started later asks again (nothing asks while one runs).
+      if (had && !(had.part && Date.now() - had.at > BARS_RETRY_MS)) return had.p;
       // Under a year of prices (a new listing) or a year cut at bad data: there is nothing usable before it.
       if (!live || live.status !== 'ok') return Promise.resolve();
       if (live.brk || live.bars.d.length < 240) return (_deepCache[sym] = { status: 'none', p: Promise.resolve() }).p;
@@ -12710,6 +12710,7 @@
       const e = _deepCache[sym] = { status: 'loading' };
       return e.p = Promise.all(parts.map(([from, to]) => fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(sym)}&from=${from}&to=${to}`).then(r => r.ok ? r.json() : null).then(j => (j && j.from === from && j.bars && j.bars.d.length ? j.bars : null)).catch(() => null))).then(got => {
         let b = got[0];
+        _deepJoin.delete(live.bars);
         for (const x of got.slice(1)) b = b && x ? pcJoinBars(x, b) || b : b;
         if (b) Object.assign(e, { status: 'ok', bars: b, part: got.some(x => !x), at: Date.now() }); else { e.status = 'none'; setTimeout(() => { if (_deepCache[sym] === e) delete _deepCache[sym]; }, BARS_RETRY_MS); }
       });
@@ -12872,6 +12873,8 @@
       });
       rp.loading = (_deepCache[rp.sym] || {}).status === 'loading';
     }
+    // A desktop browser opens the calendar only from its icon, which is invisible here; a phone opens it by itself.
+    window.__pcReplayPick = function (el) { try { el.showPicker(); } catch (_) {} };
     window.__pcReplayDate = function (d) {
       const rp = _pcReplay;
       if (!rp || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
