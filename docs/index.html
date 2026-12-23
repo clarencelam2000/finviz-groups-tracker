@@ -12327,6 +12327,15 @@
     }
     // pure: do the ruler's prices belong to the next buy? Not while they are left over from a finished trade.
     function pcPracticeFresh(t, x, ru) { return !t || x.state === 'wait' || (x.state !== 'open' && !!ru && ru.e !== t.e); }
+    // The Buy button says the price it takes, also while one is typed or dragged. Text only: rebuilding the bar from
+    // here made the bar and the chart's height redraw each other forever (#675).
+    function pcBuyRelabel() {
+      const btn = document.querySelector('#chart-full .pc-practice-buy');
+      if (!btn) return;
+      const all = pcReplayAll(), i = all.d.indexOf(_pcReplay.d), t = _pcReplay.trade, ru = _pcRuler[pcToolKey(PC_FULL_ID)];
+      const s = pcBuyLabel(pcPracticePrice(all, i, ru, pcPracticeFresh(t, t && pcReplayTrade(all, t, _pcReplay.d), ru)), all.c[i]);
+      if (btn.textContent !== s) btn.textContent = s;
+    }
     function pcBuyLabel(e, c) { return `Buy at ${Math.abs(e - c) < 0.0051 ? 'close ' : ''}${e.toFixed(2)}`; }
     function pcPracticeHtml(t, x, all, at, b) {
       const c = all.c[at], d = all.d[at];
@@ -12376,7 +12385,7 @@
       const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or set Entry & stop to buy at a price that traded this day, or wait for one. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all, at, b)}
           <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
       const bar = el.querySelector('.pc-replay-bar'), on = bar.contains(document.activeElement) ? document.activeElement : null, had = on && (on.getAttribute('onclick') || 'in');
-      if (rp.html === html && bar.firstChild) return;
+      if (rp.html === html && bar.firstChild) { pcBuyRelabel(); return; }
       rp.html = html; bar.innerHTML = html;
       pcFullFit();   // the panel takes its height from the drawing
       // By what it does, not its place: the what-if chips change from day to day.
@@ -12621,12 +12630,7 @@
     function pcRulerPaint(chartId) {
       const l = document.querySelector(`#${CSS.escape(chartId)} .pc-rl`);
       if (l) pcRulerPaintEl(l);
-      // The practice Buy button says the price it takes, also while one is typed or dragged.
-      const btn = _pcReplay && chartId === PC_FULL_ID ? document.querySelector('#chart-full .pc-practice-buy') : null;
-      if (!btn) return;
-      const all = pcReplayAll(), i = all.d.indexOf(_pcReplay.d), t = _pcReplay.trade, ru = _pcRuler[pcToolKey(chartId)];
-      btn.textContent = pcBuyLabel(pcPracticePrice(all, i, ru, pcPracticeFresh(t, t && pcReplayTrade(all, t, _pcReplay.d), ru)), all.c[i]);
-      _pcReplay.html = null;   // the bar no longer matches what was last written
+      if (_pcReplay && chartId === PC_FULL_ID) pcBuyRelabel();
     }
     let _pcDrag = null;   // the handle being dragged
     let _pcPtrDown = false, _pcSliding = false, _pcSettleTimer = null;
