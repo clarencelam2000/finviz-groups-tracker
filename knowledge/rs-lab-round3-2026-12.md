@@ -19,6 +19,8 @@ The rows are in `knowledge/setup-ledger.md` (rows 44–63). Scripts and outputs 
 - **Costs and time:** 0.02 ATR slippage per side, 2017–2026.
 - **Markets:** "any" = every session (10,799 trades, +0.39R). "both" = my_up AND up-or-FTD (6,110 trades, +0.61R).
 
+> **Price rows are hindsight (found 2026-12-23):** Yahoo divides old prices by later splits, so later winners look cheap. Don't quote them; see `feature-library.md` § Traps.
+
 ## Headline
 
 1. **The six-point checklist** is the clearest result. Each trade scores one point for each of six facts:

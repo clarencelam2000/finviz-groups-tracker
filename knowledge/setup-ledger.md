@@ -245,6 +245,9 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 211 | Top 30 RS by prior day (Focus gate), 2024–26 hourly bars | undercut of the 21EMA, bought **as price crosses back over**, 0.05 ATR slippage in (best-case fills +0.13R) | none | none | close < 50SMA (once it has been above) | any | 2,524 | −0.02 | 11 | 8.9 | −1.16 | 2.5% | +0.28 / −0.51 | [mc] |
 | 212 | Top 30 RS by prior day (Focus gate), 2024–26 hourly bars | same, bought **at 3:30pm if above** | none | none | close < 50SMA (once it has been above) | any | 1,541 | +0.28 | 16 | 7.6 | −1.14 | 3.0% | +0.63 / −0.31 | [mc] |
 | 213 | Top 30 RS by prior day (Focus gate), 2024–26 hourly bars | same, bought **at the close** | none | none | close < 50SMA (once it has been above) | any | 1,603 | +0.36 | 16 | 8.0 | −1.15 | 3.0% | +0.78 / −0.34 | [mc] |
+| 214 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **#1 RS in its industry** (rest: −0.17 on 1,591) | ≤ 1 ATR | app rules (no two-close) | any | 1,640 | +0.91 | 12 | 15.9 | −1.04 | 3.3% | +0.64 / +1.10 | [wl] |
+| 215 | Off the Top 30 RS but on it within 25 closes, 2018–26 | first close back above the 9 or 21EMA after 1–10 closes under | **#1 RS in its industry** (rest: +0.11 on 5,851) | none | app rules (no two-close) | any | 3,037 | +0.42 | 22 | 5.3 | −0.93 | 3.1% | +0.42 / +0.42 | [wl] |
+| 216 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, closest fifth by 60-day correlation with SPY (least-linked: −0.38 on 753) | ≤ 1 ATR | app rules (no two-close) | any | 753 | +1.40 | 11 | 22.0 | −1.08 | 3.6% | +0.19 / +2.28 | [wl] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -359,6 +362,7 @@ python3 knowledge/picks-sources/r5_mgmt.py   # round 5: exit re-simulation -> r5
 ```
 Rows 170–180: `python3 scripts/analyze_divergence.py build --bars-cache <CACHE> --out /tmp/div` then `report` (178–180: `exits`)
 (see `knowledge/divergence-study-2026-12.md` § Rerun; check figure row 170: n 961, −0.07R).
+Rows 214–216 ([wl], halves = 2018–21 / 2022–26): `scripts/analyze_market_link.py`, `scripts/analyze_feature_split.py`. Study: `knowledge/winners-losers-2026-12.md`.
 Rows 207–210 ([rw], halves = 2018–21 / 2022–26): `scripts/analyze_reclaim_watch.py`. Rows 211–213 ([mc], halves = 2024–25 / 2026): `scripts/analyze_ma_cross.py`. Study: `knowledge/reclaim-study-2026-12.md`.
 
 Rows 189–204 ([ee], halves = 2018–21 / 2022–26): `python3 scripts/analyze_entries_exits.py fetch / build / report` (205–206, 2018–21 / 2022–26 too: `scripts/analyze_uar21_pullback.py`)
