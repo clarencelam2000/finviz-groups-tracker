@@ -23873,7 +23873,9 @@
     // The checklist as studied: keep equal to CK / TB in scripts/lab_trades.py (test-enforced).
     const LAB_CK = { rs: 98, dv: 175, adr: 3, stp: 1, e21: 0.45, peak: 2, clus: 2, days: 17 };
     const LAB_TB = { rs: 99, stp: 3.4, tts: 47, brt: 0.5 };
-    const LAB_SEG = ['both (indexes above the 50-day, in an uptrend or follow-through)', 'follow-through only (indexes under the 50-day)', 'uptrend only (indexes under the 50-day)', 'above the 50-day only, no uptrend', 'neither'];
+    // The study's price test (market_states): SPY and QQQ both above their 50-day, OR either one rebounding (an 8% drop
+    // within 60 sessions, now back above a rising 21EMA). Both can be under the 50-day in a rebound, so the text says so.
+    const LAB_SEG = ['both (SPY and QQQ above the 50-day or one rebounding from an 8% drop, plus an uptrend or follow-through)', 'follow-through only (not above the 50-day, not rebounding)', 'uptrend only (not both above the 50-day, not rebounding)', 'above the 50-day or rebounding, no uptrend or follow-through', 'neither'];
     // Each fact: name, op its cutoffs use, the cutoffs offered, how a value prints. `ask` = only known once the entry day trades.
     const _lx = (d, u = '') => v => `${(+v).toFixed(d)}${u}`;
     const LAB_F = {

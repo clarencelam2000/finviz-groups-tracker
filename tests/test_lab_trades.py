@@ -100,3 +100,17 @@ def test_pwa_repeats_the_checklist_constants():
     assert _js_obj("LAB_CK") == {k: float(v) for k, v in lt.CK.items()}
     assert _js_obj("LAB_TB") == {k: float(v) for k, v in lt.TB.items()}
     assert float(re.search(r"const LAB_SLIP_ATR = ([\d.]+)", HTML).group(1)) == lt.SLIPPAGE_ATR
+
+
+def test_payload_keeps_tonights_entries_and_drops_dead_trades():
+    dates = ["2026-01-05", "2026-01-06", "2026-01-07"]
+    T = _T([dict(sym="AAA", j=0), dict(sym="DEAD", j=1, r=np.nan), dict(sym="NEW", j=2, r=np.nan, why=3, hold=0)])
+    P = lt.payload(T, dates, cut=dates[0])
+    assert P["syms"] == ["AAA", "NEW"]
+    assert P["cols"]["r"] == [1.0, None]
+
+
+def test_market_label_mentions_the_rebound_case():
+    # market_states() counts a rebound as passing with both indexes under their 50-day (true on 2026-12-22).
+    seg = re.search(r"const LAB_SEG = \[(.*?)\];", HTML).group(1)
+    assert "rebounding" in seg.split("', '")[0]

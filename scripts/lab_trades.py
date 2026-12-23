@@ -367,7 +367,9 @@ def now_rows() -> dict:
 
 
 def payload(T: pd.DataFrame, dates: list[str], **extra) -> dict:
-    T = T[T["r"].notna()]   # a stock that stopped trading mid-trade has no result; no row rather than a blank one
+    # A stock that stopped trading mid-trade has no result: no row rather than a blank one. A name bought at the
+    # last close has none yet either, but it belongs under "Entered in the last 10 sessions" the same night.
+    T = T[T["r"].notna() | (T["j"] == len(dates) - 1)]
     syms = sorted(set(T["sym"]))
     ind = dict(zip(G["cols"], G["ind"])) if G else {}
     pos = {s: i for i, s in enumerate(syms)}
