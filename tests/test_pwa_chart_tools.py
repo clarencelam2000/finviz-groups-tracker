@@ -20,8 +20,8 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'rsLowerLow', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['weekMonday', 'rsLowerLow', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
