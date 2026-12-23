@@ -498,7 +498,7 @@ baselines, as-of dates. They do **not** tell the owner how to trade:
   of producing more than plain facts but here is where I think that can be relaxed a bit"; the card states the
   backtest's results in plain words, payoff shape, years, losing runs, never the average alone, and the tested
   entry, stop and exit) and the QQQ price twin (owner, 2026-12-21; `knowledge/market-breadth-study-2026-12.md`
-  § 4c). Still no position size on either.
+  § 4c; shown as the first sign on Today's Billboard, the place for market-wide results that pass the bar: `docs/CLAUDE.md` § Billboard signs). Still no position size on either.
 
 ### Restate intent before acting on a long or multi-ask message (2026-09-29)
 

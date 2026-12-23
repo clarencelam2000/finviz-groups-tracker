@@ -329,7 +329,7 @@ pick a best cell. "Years under" counts a year even when the cell has one trade i
 **App display (working agreement rule 15, FACT-BAR; the first worked case):**
 - *Breakouts under the twin* (50 SMA exit): passes. Both halves negative, clears noise at RSI 65–75 and calm 30–120 (Top 30),
   a curve over RSI on every list, neighbours of each threshold keep the sign, RSI alone points the same way,
-  6 of 6 years under the list (5 of 6 with the 21 EMA exit). Level 3: a results card plus a marker on Picks breakout rows while it is on.
+  6 of 6 years under the list (5 of 6 with the 21 EMA exit). Levels 3 and 4: a billboard post with the results, plus a Picks banner while it is on (first proposed as a marker on breakout rows; the owner chose banner only, see *Built*).
 - *U&R under the twin*: fails the noise floor (most cells inside the line). No card or marker on U&R rows;
   the twin's shared facts still show.
 - *Rested leg*: not tested enough (2 overlapping trades). Nothing on the rested-leg card.
@@ -338,8 +338,7 @@ pick a best cell. "Years under" counts a year even when the cell has one trade i
   reads strong, the study finds late overheat mixed); nothing removed without the owner.
 - *Facts shown on the twin's card whatever the state*: QQQ RSI(14), % below its 52-week closing high, sessions
   since its last 8% drop, twin on / off. Not standalone fact lines: a momentum trader could read a high RSI
-  either way, so they show inside the card. Also a top-detector sign (issue #646) and a billboard post once
-  BILLBOARD is built.
+  either way, so they show inside the card. Also a candidate sign for the top detector (issue #646).
 - *Tags* (rule 15: the study picks them): **short-term overbought** (the owner's words) and **late in a long run**
   (ours). Not a top warning: no top was tested (issue #646).
 - *Built* (TWIN-DISPLAY, 2026-12-22): data `market_state.json` `qqq_overbought` (`scripts/market_state.py` `OB_*`;
