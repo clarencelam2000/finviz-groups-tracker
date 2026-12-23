@@ -1129,6 +1129,7 @@
       picksChartOpen: new Set(), // stable "ticker_category" keys with the TradingView chart panel open; survives re-renders, same lifecycle as picksExpanded
       morningChartOpen: new Set(), // tickers with the TradingView chart panel open on the Morning tab; same lifecycle as picksChartOpen (morning rows are one-per-ticker, so ticker alone is a stable key)
       posExposureOpen: false,   // POS-EXPOSURE: Positions → Exposure panel open (session-only)
+      posClosedChartOpen: new Set(), // TRADE-REPLAY: closed trades whose chart is open (shut by default)
       posChartClosed: new Set(), // POS-CLEAN (2026-12-19): charts open by default; this holds trade_ids the owner closed. Was posChartOpen. // trade_id (not ticker) with the TradingView chart panel open on a Positions card — a closed-and-reopened trade on the same ticker must not share panel state
       provenanceData: null,
       latestAiDate: null,
@@ -11452,7 +11453,8 @@
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ov = htf ? { rmvp: [], tags: [], gaps: htf.gaps } : chartOverlays(bars), N = (bars.c || []).length;
       // The scale fits every level, and a position's stops through the visible sessions.
-      const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? pcStopSteps(m, m.story).filter(v => v !== null) : [])];
+      const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? pcStopSteps(m, m.story).filter(v => v !== null) : []),
+        ...(m.story && m.story.exit && pcWatchAt(m, m.story.exit.d) >= 0 ? [m.story.exit.p] : [])];
       const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...drawn), Math.max(m.hi, ...drawn)) : { piv: [], lo: Math.min(m.lo, ...drawn), hi: Math.max(m.hi, ...drawn) };
       const toolKey = pcToolKey(chartId), rulerSt = _pcRuler[toolKey] || null;
       const { lo, hi } = rulerSt ? pcRulerScale(pv.lo, pv.hi, rulerSt) : pv;
@@ -11624,15 +11626,49 @@
     // A position's chart also draws what happened on it: the buy, each trim, the stop as a
     // staircase, +1R/+2R/+3R from the first stop, and the day's R in the read. Recorded facts from
     // the positions worker (`story`: every stop move and trim); nothing is modelled here.
-    // pure: position row → { entry, d0, r, stops: [[date, price]], trims: [[date, price, atATR]] },
-    // null without an entry. stops starts with the first stop; [] when the worker sent no story.
+    // pure: position row → { entry, d0, r, stops: [[date, price]], trims: [[date, price, atATR]],
+    // exit: { d, p } once closed }, null without an entry. stops starts with the first stop; [] when the worker sent no story.
     function posStory(p) {
       const n = v => (v === null || v === undefined || v === '' ? NaN : parseFloat(v));
       const entry = n(p.entry_price), s0 = n(p.initial_stop), d0 = p.entry_date;
       if (!(entry > 0) || !d0) return null;
       const st = p.story, ok = v => Array.isArray(v) ? v.filter(x => x && x[0] && n(x[1]) > 0) : [];
       return { entry, d0, r: s0 > 0 && s0 < entry ? entry - s0 : null,
-        stops: st && s0 > 0 ? [[d0, s0], ...ok(st.stops).map(x => [x[0], n(x[1])])] : [], trims: st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [] };
+        stops: st && s0 > 0 ? [[d0, s0], ...ok(st.stops).map(x => [x[0], n(x[1])])] : [], trims: st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [], exit: posStoryExit(p) };
+    }
+    // TRADE-REPLAY (2026-12-23). pure: how a closed trade ended: { d: day of the exit signal (else the ET day
+    // you closed it), p: your fill, c: the ET day it was closed, auto: no fill was confirmed, p is modeled }.
+    // The worker keeps no fill date; pcStoryOnBars works it out from the prices.
+    function posStoryExit(p) {
+      if (p.state !== 'closed') return null;
+      const c = posEtDate(p.closed_at), px = parseFloat(p.exit_price != null ? p.exit_price : p.expected_exit_price), d = p.exit_signal_date || c;
+      return px > 0 && d && d >= p.entry_date ? { d, p: px, c: c > d ? c : d, auto: p.exit_price == null || p.confirmation_status === 'auto' } : null;
+    }
+    // pure: the story with its exit put on the day it traded: the first session from the signal to the
+    // confirm whose range holds your fill. how: 'modeled' | 'day' (the signal day itself) | 'later' |
+    // 'unknown' (no session holds it: it stays on the last one it can be). sig = the signal day.
+    function pcStoryOnBars(b, st) {
+      if (!st || !st.exit || st.exit.how) return st;
+      const x = st.exit, put = (d, how) => ({ ...st, exit: { ...x, d, sig: x.d, how } });
+      if (x.auto) return put(x.d, 'modeled');
+      const at = b.d.map((d, i) => i).filter(i => b.d[i] >= x.d && b.d[i] <= x.c), k = at.find(i => x.p <= b.h[i] * 1.001 && x.p >= b.l[i] * 0.999);
+      if (k === undefined) return put(at.length ? b.d[at[at.length - 1]] : x.d, 'unknown');
+      return put(b.d[k], b.d[k] === x.d || k === at[0] ? 'day' : 'later');
+    }
+    function pcExitWord(x) { return x.how === 'modeled' ? 'modeled exit' : 'sold'; }
+    // PC_STORY_FIT_X — a trade is drawn only when its buy is within this many times the buy day's range
+    // (1.15 = up to 15% over the high or under the low). Past that the chart was adjusted for a split, or the
+    // date is off, and every R on it would be wrong. Keep under 1.25, a 5-for-4 split.
+    const PC_STORY_FIT_X = 1.15;
+    // pure: do the recorded prices belong to these bars? A buy outside the bars can't be checked: yes.
+    function pcStoryFits(b, st) {
+      const i = st && b.d && b.d[0] <= st.d0 ? b.d.findIndex(d => d >= st.d0) : -1;
+      return i < 0 || (st.entry <= b.h[i] * PC_STORY_FIT_X && st.entry >= b.l[i] / PC_STORY_FIT_X);
+    }
+    // pure: what was known of the trade at the close of `day`; null before the buy.
+    function pcStoryCut(st, day) {
+      if (!st || day < st.d0) return null;
+      return { ...st, stops: st.stops.filter(x => x[0] <= day), trims: st.trims.filter(x => x[0] <= day), exit: st.exit && st.exit.d <= day ? st.exit : null };
     }
     // pure: a date → its bar in view: the first session on or after it; -1 left of the view, null past it.
     function pcStoryAt(m, d) {
@@ -11643,8 +11679,9 @@
     // pure: the stop in force on each visible session (null before the buy). A move is worked out
     // from that day's close, so it holds from the next session.
     function pcStopSteps(m, st) {
-      return m.d.map(d => {
-        if (!st.stops.length || d < st.d0) return null;
+      const end = st.exit ? pcWatchAt({ ...m, n: m.d.length }, st.exit.d) : Infinity;
+      return m.d.map((d, i) => {
+        if (!st.stops.length || d < st.d0 || i > end) return null;
         let v = st.stops[0][1];
         for (const [sd, p] of st.stops.slice(1)) if (sd < d) v = p;
         return v;
@@ -11774,24 +11811,27 @@
     // B / T badges, and the +R lines that fall inside the drawn price range.
     function pcStoryLayerHtml(m, st, y, lo, hi, withR) {
       if (!st) return '';
-      const badge = (d, p, t, cls, title) => {
-        const i = pcStoryAt(m, d);
+      const badge = (d, p, t, cls, title, at) => {
+        const i = at === undefined ? pcStoryAt(m, d) : at;
         return i === null || i < 0 || p < lo || p > hi ? '' : `<span class="pc-story-${t} absolute flex items-center justify-center rounded-full text-[0.55rem] font-bold leading-none pointer-events-none z-10 ring-1 ring-slate-900 ${cls}" title="${title}" style="width:14px;height:14px;left:calc(${((i + 0.5) / m.n * 100).toFixed(2)}% - 7px);top:calc(${(+y(p)).toFixed(1)}% - 7px)">${t}</span>`;
       };
       const rl = !withR || !st.r ? '' : [1, 2, 3].map(k => [k, st.entry + k * st.r]).filter(([, p]) => p >= lo && p <= hi).map(([k, p]) =>
         `<div class="pc-story-r absolute left-0 right-0 border-t border-dotted border-emerald-400/60 pointer-events-none" style="top:${(+y(p)).toFixed(1)}%"><span class="absolute left-0.5 bottom-0 text-[0.55rem] leading-none text-emerald-300">+${k}R</span></div>`).join('');
       return rl + badge(st.d0, st.entry, 'B', 'bg-sky-500 text-white', `Bought ${st.entry.toFixed(2)}`)
-        + st.trims.map(([d, p]) => badge(d, p, 'T', 'bg-amber-400 text-slate-900', `Trimmed ${p.toFixed(2)}`)).join('');
+        + st.trims.map(([d, p]) => badge(d, p, 'T', 'bg-amber-400 text-slate-900', `Rule trim ${p.toFixed(2)}`)).join('')
+        + (st.exit ? badge(st.exit.d, st.exit.p, 'S', 'bg-slate-100 text-slate-900', `${pcExitWord(st.exit)} ${st.exit.p.toFixed(2)}`, pcWatchAt(m, st.exit.d)) : '');
     }
     // The day's part of the read: R at the close, and what happened that day.
     function pcStoryReadHtml(m, i) {
       const st = m.story, d = m.d[i];
-      if (!st || !d || d < st.d0) return '';
+      const end = st && st.exit ? pcWatchAt(m, st.exit.d) : -1;
+      if (!st || !d || d < st.d0 || (st.exit && i > end)) return '';
       const rv = st.r ? (m.c[i] - st.entry) / st.r : null, on = dd => pcStoryAt(m, dd) === i, bits = [];
       if (on(st.d0)) bits.push(`bought ${st.entry.toFixed(2)}`);
-      st.trims.filter(t => on(t[0])).forEach(t => bits.push(`trimmed at ${t[1].toFixed(2)}`));
-      st.stops.slice(1).filter(x => on(x[0])).slice(-1).forEach(x => bits.push(`stop → ${x[1].toFixed(2)}`));
-      return (rv === null ? '' : ` <span class="pc-story-read ${perfColor(rv)}">· ${rv > 0 ? '+' : ''}${rv.toFixed(1)}R</span>`)
+      st.trims.filter(t => on(t[0])).forEach(t => bits.push(`rule trim at ${t[1].toFixed(2)}`));
+      if (i === end) bits.push(`${pcExitWord(st.exit)} ${st.exit.p.toFixed(2)}${st.r ? ` (${pcSigned((st.exit.p - st.entry) / st.r, 1)}R)` : ''}`);
+      else st.stops.slice(1).filter(x => on(x[0])).slice(-1).forEach(x => bits.push(`stop → ${x[1].toFixed(2)}`));
+      return (rv === null || i === end ? '' : ` <span class="pc-story-read ${perfColor(rv)}">· ${rv > 0 ? '+' : ''}${rv.toFixed(1)}R</span>`)
         + (bits.length ? ` <span class="text-slate-200">· ${bits.join(' · ')}</span>` : '');
     }
 
@@ -12008,7 +12048,7 @@
       const cls = o => `tap pc-tool text-[0.7rem] px-2.5 rounded-lg border ${o ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}`;
       return `<div class="pc-tools flex flex-wrap gap-2 mt-1.5">
             <button type="button" class="${cls(on)} pc-tool-measure" aria-pressed="${on}" data-chart="${id}" onclick="event.stopPropagation();__pcMeasure(this.dataset.chart)">${pcMeasureLabel(chartId)}</button>
-            <button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-label="Entry and stop" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : _pcPin[k] ? '⇕ Entry' : '⇕ Entry & stop'}</button>
+            ${((_priceChartOpts[chartId] || {}).replay || {}).story ? '' : `<button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-label="Entry and stop" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : _pcPin[k] ? '⇕ Entry' : '⇕ Entry & stop'}</button>`}
             ${chartId === PC_FULL_ID ? '' : `<button type="button" class="${cls(false)} pc-full-btn touch-manipulation" aria-label="Full screen" title="Full screen" data-chart="${id}" onclick="event.stopPropagation();__pcFull(this.dataset.chart)">⛶</button>`}
             ${_pcPin[k] ? `<button type="button" class="${cls(m.fibOn)} pc-tool-fib" aria-pressed="${m.fibOn}" title="Fibonacci pullback levels of the measured move" data-chart="${id}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'fib')">Fib</button>` : ''}
             <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${pcUnitDay(m)}`], [1, '›', `Next ${pcUnitDay(m)}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
@@ -12124,12 +12164,36 @@
       return x.state === 'out' ? `${head} · stopped ${day(x.exit.d)} at ${x.exit.p.toFixed(2)}: ${r(x.r)}${best}${x.same ? ' (same day: the stop is assumed to come after the buy)' : ''}`
         : `${head} · ${x.n} session${x.n === 1 ? '' : 's'} · now ${r(x.r)}${best}`;
     }
+    // TRADE-REPLAY: on a chart that carries your own trade, Replay follows that trade instead of a practice one.
+    // pure: the real trade at the close of `day`; `from` = the day shown before, so a step of five or a week
+    // names everything it passed. best = the best close while you held it. → null before the buy.
+    function pcTradeAt(b, st, day, from) {
+      if (day < st.d0) return null;
+      const i0 = b.d.findIndex(d => d >= st.d0), end = b.d.indexOf(day), R = p => (st.r ? (p - st.entry) / st.r : null);
+      const out = st.exit && st.exit.d <= day ? st.exit : null, last = out ? b.d.filter(d => d <= out.d).length - 1 : end;
+      const held = b.c.slice(i0, out ? last : end + 1), now = x => x[0] > from && x[0] <= day, set = st.stops.filter(x => x[0] <= day);
+      return { n: last - i0, r: R(out ? out.p : b.c[end]), best: held.length ? R(Math.max(...held)) : null, out, stop: set.length ? set[set.length - 1][1] : null,
+        trims: st.trims.filter(now).map(x => ({ d: x[0], p: x[1], r: R(x[1]) })), moved: !out && set.length > 1 && now(set[set.length - 1]),
+        sig: !out && st.exit && st.exit.sig && st.exit.sig <= day ? st.exit.sig : null };
+    }
+    function pcTradeAtText(st, x) {
+      const r = v => (v === null ? '' : `${pcSigned(v, 1)}R`), day = d => _setupFmtD(d), at = v => (v === null ? '' : `, ${r(v)}`);
+      if (!x) return 'Before your buy';
+      const trims = x.trims.map(t => `rule trim ${day(t.d)} at ${t.p.toFixed(2)}${at(t.r)}`);
+      const bits = [...(x.out ? trims : []), x.out ? `${x.out.how === 'later' ? `exit signal ${day(x.out.sig)}, ` : ''}${pcExitWord(x.out)}${x.out.how === 'unknown' ? '' : ` ${day(x.out.d)}`} at ${x.out.p.toFixed(2)}${x.out.how === 'unknown' ? ` (day unclear, confirmed ${day(x.out.c)})` : ''}${st.r ? `: ${r(x.r)}` : ''}` : x.n ? `${x.n} session${x.n === 1 ? '' : 's'}${st.r ? ` · now ${r(x.r)}` : ''}` : `buy day${st.r ? ` · closed ${r(x.r)}` : ''}`];
+      if (!x.out) bits.push(...trims);
+      if (x.sig) bits.push(`exit signal ${day(x.sig)}`);
+      if (!x.out && x.stop !== null) bits.push(x.moved ? `stop moved to ${x.stop.toFixed(2)}` : `stop ${x.stop.toFixed(2)}`);
+      if (x.best !== null && (x.n || x.out)) bits.push(`best close ${r(x.best)}`);
+      return `Bought ${day(st.d0)} at ${st.entry.toFixed(2)} · ${bits.join(' · ')}`;
+    }
     function pcReplayAll() { const e = _barsCache[_pcReplay.sym]; return e && e.status === 'ok' ? e.bars : _pcReplay.full; }
     function pcReplayDraw() {
       const rp = _pcReplay;
       _priceCharts[PC_FULL_ID] = pcReplayAll();
       delete _pcSel[pcToolKey(PC_FULL_ID)];
-      _priceChartOpts[PC_FULL_ID] = { symbol: rp.sym, replay: rp };
+      const st = pcStoryCut(rp.story, rp.d);
+      _priceChartOpts[PC_FULL_ID] = { symbol: rp.sym, replay: rp, story: st, levels: st ? [{ p: st.entry, label: 'Entry', cls: 'text-slate-300' }] : [] };
       pcRerender(PC_FULL_ID);
       pcReplayBar();
     }
@@ -12141,24 +12205,33 @@
       const all = pcReplayAll(), t = rp.trade, at = all.d.indexOf(rp.d), left = all.d.length - 1 - at;
       el.querySelector('.pc-replay-read').textContent = `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)} · ${left ? `${left} hidden` : 'latest bar'}`;
       el.querySelector('.pc-replay-btn').textContent = '✕ Replay';
-      const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation rounded-lg border text-sm px-3 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
-      const html = `<div class="pc-replay-trade text-xs text-slate-300 mt-2 tabular-nums">${t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Set Entry & stop, then step: the trade is followed in R.'}</div>
-          <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= PC_REPLAY_MIN)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
+      const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
+      const html = `<div class="pc-replay-trade text-xs text-slate-300 mt-2 tabular-nums">${rp.story ? pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Set Entry & stop, then step: the trade is followed in R.'}</div>
+          <div class="flex gap-2 mt-1.5">${b('__pcReplayStep(-1)', '‹ Back', dim, at <= rp.min)}${b('__pcReplayStep(1)', `Next ${pcReplayWeeks() ? 'week' : 'day'} ›`, 'pc-replay-next flex-1 border-sky-500 bg-sky-600 text-white font-semibold', !left)}${b('__pcReplayStep(5)', '+5', dim, !left)}${rp.story ? b('__pcReplayBuy()', '⇤ Buy', `pc-replay-buy ${dim}`, rp.d === rp.buy) : b('__pcReplayRandom()', '🎲', `pc-replay-dice ${dim}`)}</div>`;
       const bar = el.querySelector('.pc-replay-bar'), had = [...bar.querySelectorAll('button')].indexOf(document.activeElement);
       if (rp.html === html && bar.firstChild) return;
       rp.html = html; bar.innerHTML = html;
       if (had >= 0) bar.querySelectorAll('button')[had].focus();
     }
+    // pure: why this trade can't be followed on these bars; '' when it can.
+    function pcTradeNo(d, st) {
+      const i0 = d.findIndex(x => x >= st.d0);
+      return d[0] > st.d0 || i0 === 0 ? 'Bought before this chart starts' : i0 < 0 || i0 >= d.length - 1 ? 'No session after your buy yet' : '';
+    }
     window.__pcReplay = function () {
       if (_pcReplay) { pcReplayEnd(); pcRerender(PC_FULL_ID); return; }
       const all = _priceCharts[PC_FULL_ID], opts = _priceChartOpts[PC_FULL_ID] || {}, L = all.d.length - 1;
-      if (!opts.symbol || L <= PC_REPLAY_MIN) { document.querySelector('#chart-full .pc-replay-read').textContent = `Replay needs ${PC_REPLAY_MIN + 2} sessions`; return; }
+      // A trade that can't be followed gets the ordinary replay.
+      const st = opts.story && !pcTradeNo(all.d, opts.story) ? opts.story : null, i0 = st ? all.d.findIndex(d => d >= st.d0) : -1;
+      const no = !st && (!opts.symbol || L <= PC_REPLAY_MIN) ? `Replay needs ${PC_REPLAY_MIN + 2} sessions` : '';
+      if (no) { document.querySelector('#chart-full .pc-replay-read').textContent = no; return; }
       const k = pcToolKey(PC_FULL_ID), day = _pcDay.on ? { five: _pcDay.five } : null, sel = (_pcPin[k] || _pcSel[k] || '').slice(0, 10);
       if (day) pcSetDay(false);   // sets the 1D / 5D picks aside itself: what is kept here is the daily chart's
       const tools = [_pcSel, _pcPin, _pcArm, _pcRuler].map(t => (t[k] && typeof t[k] === 'object' ? { ...t[k] } : t[k]));
       [_pcSel, _pcPin, _pcArm, _pcRuler].forEach(t => { delete t[k]; });
-      const at = sel ? all.d.filter(d => d <= sel).length - 1 : L;
-      _pcReplay = { d: all.d[Math.max(PC_REPLAY_MIN, at < L ? at : L - PC_REPLAY_BACK)], sym: opts.symbol, full: all, opts, tools, day, trade: null };
+      const at = st ? i0 : sel ? all.d.filter(d => d <= sel).length - 1 : L, min = st ? Math.min(PC_REPLAY_MIN, i0 - 1) : PC_REPLAY_MIN;
+      const d0 = all.d[Math.max(min, at < L ? at : L - PC_REPLAY_BACK)];
+      _pcReplay = { d: d0, from: all.d[Math.max(0, i0 - 1)], min, story: st, buy: d0, sym: opts.symbol, full: all, opts, tools, day, trade: null };
       pcReplayDraw();
     };
     // Back to the live chart, with the tools and the 1D / 5D view it had.
@@ -12183,10 +12256,17 @@
         else if (ru.s > 0 && t.stops[t.stops.length - 1].s !== ru.s && (ok || (rp.d > t.d && pcReplayTrade(all, t, rp.d).state === 'open'))) t.stops = [...t.stops.filter(x => x.d < rp.d), { d: rp.d, s: ru.s }];
       }
       const to = wk ? wk[last + n] || (n > 0 ? all.d[L] : wk[0]) : all.d[Math.min(L, Math.max(0, all.d.indexOf(rp.d) + n))];
-      rp.d = all.d[Math.max(PC_REPLAY_MIN, all.d.filter(d => d <= to).length - 1)];
+      const at = Math.max(rp.min, all.d.filter(d => d <= to).length - 1);
+      rp.from = n > 0 ? rp.d : all.d[Math.max(0, at - 1)];
+      rp.d = all.d[at];
       if (rp.trade) { if (rp.d < rp.trade.d) rp.trade = null; else rp.trade.stops = rp.trade.stops.filter((x, i) => !i || x.d <= rp.d); }
       // Stepped back: the ruler shows the stop as it was, or it would count as moved on that earlier day.
       if (n < 0 && ru && rp.trade) { ru.e = rp.trade.e; ru.s = rp.trade.stops[rp.trade.stops.length - 1].s; }
+      pcReplayDraw();
+    };
+    window.__pcReplayBuy = function () {
+      const rp = _pcReplay, all = pcReplayAll();
+      rp.d = rp.buy; rp.from = all.d[Math.max(0, all.d.indexOf(rp.buy) - 1)];
       pcReplayDraw();
     };
     window.__pcReplayRandom = function () {
@@ -12666,7 +12746,10 @@
         return '<div class="text-xs text-slate-500 py-6 text-center">Loading chart…</div>';
       }
       const d = e.bars.d || [];
-      return barsBreakNote(e) + priceChartHtml(chartId, e.bars, { levels, symbol, story: (_cardCharts[chartId] || {}).story })
+      const story = pcStoryOnBars(e.bars, (_cardCharts[chartId] || {}).story), fits = !story || pcStoryFits(e.bars, story);
+      const seen = l => l.p >= Math.min(...e.bars.l) && l.p <= Math.max(...e.bars.h);   // a split level would squash the chart
+      return barsBreakNote(e) + (fits ? '' : '<div class="pc-story-off text-[0.7rem] text-amber-300 mb-1">Your buy price isn\'t near that day\'s prices (a split since, or another date?), so the trade isn\'t drawn.</div>')
+        + priceChartHtml(chartId, e.bars, { levels: fits ? levels : levels.filter(seen), symbol, story: fits ? story : null })
         + `<div class="text-[0.6rem] text-slate-500 mt-0.5">${_pcDay.on ? '' : d.length ? `Daily bars to ${_setupFmtD(d[d.length - 1])} · ` : ''}Yahoo; the last bar may be today's, still trading</div>`;
     }
     function rerenderCardChart(chartId) {
@@ -12685,7 +12768,7 @@
     // Levels drawn on a card chart: the trader's own numbers only.
     function posChartLevels(p) {
       const n = v => (v === null || v === undefined || v === '' ? NaN : parseFloat(v));
-      const stop = n(p.current_stop != null ? p.current_stop : p.initial_stop);
+      const stop = p.state === 'closed' ? NaN : n(p.current_stop != null ? p.current_stop : p.initial_stop);   // closed: the red steps show it
       return [{ p: n(p.entry_price), label: 'Entry', cls: 'text-slate-300' }, { p: stop, label: 'Stop', cls: 'text-red-400' }]
         .filter(l => Number.isFinite(l.p) && l.p > 0);
     }
@@ -20165,6 +20248,7 @@
           </div>
           ${outcomeHtml}
           ${reasonHtml}
+          ${posClosedChartHtml(p)}
         </div>`;
     }
 
@@ -20219,6 +20303,7 @@
       const chartId = cardChartRegister(ticker, cardChartId('pos', tradeId), posChartLevels(p), posStory(p));
       return `
         <div class="mt-2.5 pt-2 border-t border-slate-700/50">
+          <div class="mb-1.5">${posReplayBtnHtml(p)}</div>
           ${chartToggleFooterHtml(
             'pos-chart-wrap-' + escapeHtml(tradeId), 'pos-chart-panel-' + escapeHtml(tradeId),
             `__togglePosChart('${tradeIdJs}','${tickerJs}')`, isOpen,
@@ -20228,6 +20313,52 @@
         </div>`;
     }
 
+    // TRADE-REPLAY: one tap from a card to its replay, whether or not its chart is open.
+    const _posReplaySay = {};     // trade_id → what its button says now (it outlives a redraw of the tab)
+    function posReplayBtnHtml(p) {
+      const id = escapeHtml(String(p.trade_id || '')), said = _posReplaySay[p.trade_id];
+      return posStory(p) ? `<button type="button" class="pos-replay tap touch-manipulation text-xs px-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-300" data-trade="${id}" title="Hide what came after your buy, then step forward" onclick="event.stopPropagation();__posReplay(this)"${said === 'Loading…' ? ' disabled' : ''}>${said || '↺ Replay trade'}</button>` : '';
+    }
+    function posById(id) { return [...(state.positionsData || []), ...(state.closedData || [])].find(p => String(p.trade_id) === id); }
+    window.__posReplay = async function (btn) {
+      const id = btn.dataset.trade, p = posById(id), go = '↺ Replay trade';
+      if (!p || _posReplaySay[id] === 'Loading…') return;
+      // Positions may have redrawn while the bars loaded: speak through the button there now.
+      const say = t => {
+        if (t === go) delete _posReplaySay[id]; else _posReplaySay[id] = t;
+        const b = document.querySelector(`.pos-replay[data-trade="${CSS.escape(id)}"]`);
+        if (b) { b.textContent = t; b.disabled = t === 'Loading…'; }
+      };
+      say('Loading…');
+      const [e] = await Promise.all([loadBars(p.ticker), loadBars('SPY')]);
+      const over = document.getElementById('chart-full') || document.getElementById('chart-flip') || hubIsUp() || !document.getElementById('qs-overlay').classList.contains('hidden');
+      if (state.tab !== 'positions' || over) { say(go); return; }
+      if (!e || e.status !== 'ok') { say('Chart didn\'t load, tap to retry'); return; }
+      const story = pcStoryOnBars(e.bars, posStory(p)), chartId = cardChartRegister(p.ticker, cardChartId('pos', id), posChartLevels(p), story);
+      if (!document.getElementById(chartId)) rerenderCardChart(chartId);   // open on a failed load: the prices are here now
+      const no = pcStoryFits(e.bars, story) ? pcTradeNo(e.bars.d, story) : 'Buy price isn\'t near that day\'s prices (a split?)';
+      say(no || go);
+      if (no) return;
+      if (!document.getElementById(chartId)) { _priceCharts[chartId] = e.bars; _priceChartOpts[chartId] = { symbol: p.ticker, levels: posChartLevels(p), story }; }
+      __pcFull(chartId);
+      __pcReplay();
+    };
+    // A closed trade's chart: shut until asked for (a list of them would load a chart each).
+    function posClosedChartHtml(p) {
+      const id = String(p.trade_id || ''), story = posStory(p);
+      if (!id || !story) return '';
+      const isOpen = state.posClosedChartOpen.has(id), chartId = cardChartRegister(p.ticker, cardChartId('pos', id), posChartLevels(p), story), e = escapeHtml(id);
+      return `<div class="mt-2 pt-2 border-t border-slate-700/50"><div class="mb-1.5">${posReplayBtnHtml(p)}</div>
+          ${chartToggleFooterHtml('pos-chart-wrap-' + e, 'pos-chart-panel-' + e, `__togglePosClosedChart('${e.replace(/'/g, "\\'")}')`, isOpen, isOpen ? cardChartHtml(p.ticker, chartId) : '')}
+        </div>`;
+    }
+    window.__togglePosClosedChart = function (id) {
+      const panel = document.getElementById('pos-chart-panel-' + id), p = posById(id), open = !state.posClosedChartOpen.has(id);
+      if (!panel || !p) return;
+      state.posClosedChartOpen[open ? 'add' : 'delete'](id);
+      panel.innerHTML = open ? cardChartHtml(p.ticker, cardChartId('pos', id)) : '';
+      updateChartToggleFooterState('pos-chart-wrap-' + id, open);
+    };
     window.__togglePosChart = function (tradeId, ticker) {
       const panel = document.getElementById('pos-chart-panel-' + tradeId);
       if (!panel) return;
