@@ -236,6 +236,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 202 | On that Top 30 at any of the last 25 closes, 2018–26 | buy stop over the high of 1–20 days under the 21EMA, stop = base low | none | none | close < 50SMA (once it has been above) | any | 6,289 | +0.08 | 24 | 3.0 | −0.84 | 1.5% | +0.22 / −0.02 | [ee] |
 | 203 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **9 falling** | ≤ 1 ATR | close < 50SMA | any | 1,241 | +0.81 | 14 | 12.8 | −1.15 | 3.8% | +0.46 / +1.07 | [ee] |
 | 204 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R prior low | 21 rising, **9 falling** | ≤ 1 ATR | close < 50SMA | any | 1,277 | −0.14 | 13 | 6.8 | −1.14 | 2.5% | −0.15 / −0.12 | [ee] |
+| 205 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **1+ closes under the 9EMA before it** | ≤ 1 ATR | close < 50SMA | any | 2,335 | +0.57 | 15 | 10.8 | −1.21 | 3.7% | +0.38 / +0.71 | [ee] |
+| 206 | Top 30 RS by prior day (Focus gate), 2018–26 | U&R 21EMA | 21 rising, **straight down from above the 9EMA** | ≤ 1 ATR | close < 50SMA | any | 1,411 | −0.10 | 11 | 9.8 | −1.28 | 2.3% | +0.04 / −0.21 | [ee] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -350,7 +352,7 @@ python3 knowledge/picks-sources/r5_mgmt.py   # round 5: exit re-simulation -> r5
 ```
 Rows 170–180: `python3 scripts/analyze_divergence.py build --bars-cache <CACHE> --out /tmp/div` then `report` (178–180: `exits`)
 (see `knowledge/divergence-study-2026-12.md` § Rerun; check figure row 170: n 961, −0.07R).
-Rows 189–204 ([ee], halves = 2018–21 / 2022–26): `python3 scripts/analyze_entries_exits.py fetch / build / report`
+Rows 189–204 ([ee], halves = 2018–21 / 2022–26): `python3 scripts/analyze_entries_exits.py fetch / build / report` (205–206, 2018–21 / 2022–26 too: `scripts/analyze_uar21_pullback.py`)
 (see `knowledge/entries-exits-study-2026-12.md` § Rerun; check figure: Top 30 U&R prior low, close < 50SMA, 2022–26 = +0.21R; 2018–21 = +0.10R, while row 156 starts in 2017 and has +0.23R for its first half: gap not traced).
 Rows 88–95: `python3 scripts/analyze_gap_zones.py build --cache <CACHE> --out <DIR>` then `report`
 (`--model close`; check figure row 88: n 751, +1.13R).
