@@ -1,6 +1,17 @@
 {
-  "current": "2026.12.22.15",
+  "current": "2026.12.23",
   "releases": [
+    {
+      "version": "2026.12.23",
+      "date": "2026-12-23",
+      "title": "Charts: double-tap for 1M and back",
+      "tag": "feature",
+      "tab": "positions",
+      "why": "One spot to tap for a closer read, without reaching for the small range buttons.",
+      "notes": [
+        "Charts: double-tap a chart = 1M, again = the range you were on; on W it is 1Y; sliding and single taps still read bar by bar"
+      ]
+    },
     {
       "version": "2026.12.22.15",
       "date": "2026-12-22",
