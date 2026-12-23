@@ -1,21 +1,21 @@
 {
-  "current": "2026.12.23.21",
+  "current": "2026.12.23.22",
   "releases": [
     {
-      "version": "2026.12.23.21",
+      "version": "2026.12.23.22",
       "date": "2026-12-20",
-      "title": "Rested legs: Stockbee's setup, live in the app",
+      "title": "Setups on Today: rested legs, off-list reclaims",
       "tag": "feature",
       "tab": "today",
       "notes": [
+        "Today: stocks off the Top 30 that closed back above the 21 or 9EMA, or need one close over a price. Picks: #1 in industry on Top 30 rows",
         "Today: a Rested legs card with tonight's setups and whether QQQ is above its 200-day; tap a name or flip their charts",
         "Picks, Morning: ◇/◆ Rested leg chip (Watchlist too); the open row shows what to look for, with prices, and how such setups went",
         "Charts: a live setup shades the run and rest, tints quiet volume, draws the trigger, 50-day exit and (top 10 by RS) buy-stop lines",
         "Positions: trades taken from a rested leg say how such trades went; each triggered setup is logged nightly, taken or not",
-        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both",
         "Lookup: a live rested leg shows its card under the chart; one that left the list says which rule it fails, for 5 sessions (also Today)"
       ],
-      "why": "See tonight's rested legs, what to look for on each, and why a name dropped off."
+      "why": "See tonight's setups, what to look for on each, and why a name dropped off."
     },
     {
       "version": "2026.12.23.20",
@@ -377,7 +377,8 @@
         "Themes → Leaders: tap the bell on a saved scan to get a push in the evening when it matches names it didn't match the night before.",
         "Themes → Leaders: scan alerts need Positions sign-in and notifications on; one push covers all your scans, and tapping it opens Leaders.",
         "App: Back and Forward step between Themes views, Picks All/Focus and Morning Picks/Watchlist; …/#themes/leaders links open that view.",
-        "Lookup: an MA undercut shallower than 0.01 ATR reads <0.01, not 0.00."
+        "Lookup: an MA undercut shallower than 0.01 ATR reads <0.01, not 0.00.",
+        "Picks: M40 #k chip when close ÷ 40-day avg ranks top 20 in the Top RS set; Leaders → Stocks column; a filter on both"
       ]
     },
     {

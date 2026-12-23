@@ -1,0 +1,65 @@
+"""RECLAIM-CARD (2026-12-23) PWA helpers in Node, no browser: Today's card, the watch order, the chart deck and the
+Picks "#1 in industry" chip."""
+import json
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+INDEX = Path(__file__).resolve().parent.parent / "docs" / "index.html"
+_HARNESS = r"""
+const s = require('fs').readFileSync(process.argv[1], 'utf8');
+const a = s.indexOf('    // ── RECLAIM-CARD (owner yes'), b = s.indexOf('    // The "M40 #k" chip for one ticker');
+const grab = f => { const i = s.indexOf('\n    function ' + f + '('); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
+const oneLine = f => { const i = s.indexOf('    function ' + f + '('); return s.slice(i, s.indexOf('\n', i) + 1); };
+const [fn, args, waves] = JSON.parse(process.argv[2]);
+const state = { radarWaves: waves };
+const guideInfoBtn = id => '<i data-guide="' + id + '"></i>';
+const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(a, b) + ';({reclaimTodayHtml, reclaimDeck, reclaimData, indFirstChipHtml, reclaimLevel, RECLAIM_WATCH_SHOWN})');
+console.log(JSON.stringify(typeof api[fn] === 'function' ? api[fn](...args) : api[fn]));
+"""
+ITEM = {"rs": 96, "left": 2, "ind": "Apparel Retail", "c": 179.5, "dv": 268, "ma": "e9", "n": 1, "both": 0, "stop": 177.08, "sa": .31, "on": 0}
+W = {"rs": 97, "left": 3, "ind": "X", "c": 10, "dv": 20, "lv": {"e21": [10.5, 2], "e9": [10.2, 4]}, "gap": .4}
+RD = {"date": "2026-12-22", "items": {"ANF": ITEM}, "watch": {f"W{k}": {**W, "gap": 1 - k / 10} for k in range(8)},
+      "first": {"BRK-B": "Insurance - Diversified"}}
+
+
+def _js(fn, *args, waves=None):
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    r = subprocess.run(["node", "-e", _HARNESS, str(INDEX), json.dumps([fn, list(args), waves])], capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+def test_card_lists_reclaims_then_the_nearest_watch_names():
+    h = _js("reclaimTodayHtml", RD, False)
+    assert "back above 9EMA" in h and "1d under · RS 96 · low 177.08" in h and "Dec 22 close" in h
+    assert h.count('class="today-reclaim-name') == 1 + _js("RECLAIM_WATCH_SHOWN") and "Show all 8" in h
+    assert h.index('data-sym="W7"') < h.index('data-sym="W6"')          # nearest first
+    assert "over 10.20" in h and "9EMA · 0.3 ATR away" in h               # the lower average is met first
+    assert _js("reclaimTodayHtml", RD, True).count('class="today-reclaim-name') == 9
+
+
+def test_card_shows_the_result_beside_its_baseline_and_no_advice():
+    h = _js("reclaimTodayHtml", RD, False)
+    assert "+0.25R</b> a trade, against +0.08R" in h and "+0.11R against −0.06R" in h and "+0.23R against −0.02R" in h
+    assert not any(w in h.lower() for w in ("skip", "avoid", "size", "should", "nan", "undefined"))
+
+
+def test_empty_night_and_missing_block():
+    h = _js("reclaimTodayHtml", {"date": "2026-12-22", "items": {}, "watch": {}}, False)
+    assert "None closed back above at this close" in h and "Flip" not in h and "Show all" not in h
+    assert _js("reclaimTodayHtml", None, False) == "" and _js("reclaimData", {"schema": 8}) is None
+
+
+def test_chart_deck_draws_the_stop_or_the_line_to_close_over():
+    d = _js("reclaimDeck", RD)
+    assert d[0]["ticker"] == "ANF" and d[0]["levels"][0]["p"] == 177.08 and len(d) == 9
+    assert d[1]["ticker"] == "W7" and d[1]["levels"][0] == {"p": 10.2, "label": "9EMA now", "cls": "text-emerald-300"}
+
+
+def test_industry_chip_only_for_tonights_list_leaders():
+    h = _js("indFirstChipHtml", "brk.b", waves={"reclaims": RD})
+    assert "#1 in industry" in h and "Insurance - Diversified" in h and "+0.91R" in h and "−0.15R" in h
+    assert _js("indFirstChipHtml", "ANF", waves={"reclaims": RD}) == "" and _js("indFirstChipHtml", "ANF", waves=False) == ""
