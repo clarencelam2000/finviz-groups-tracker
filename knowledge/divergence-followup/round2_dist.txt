@@ -1,0 +1,55 @@
+## 1. Back to the 50-day by starting distance, single stocks. 'first' = met the 50-day before trading 2 ATR higher
+
+at least 1 ATR above
+  ordinary day                  69058 avg 3.0 | 5d 21% 10d 37% 20d 59% 40d 84% 60d 94% | first 52% | 20d ret +0.8% low -2.6 high +2.8 ATR
+  new high, RSI & PPO higher   124071 avg 4.4 | 5d 6% 10d 16% 20d 38% 40d 75% 60d 91% | first 42% | 20d ret +0.4% low -2.6 high +2.8 ATR
+  new high, both diverging      77051 avg 3.5 | 5d 13% 10d 30% 20d 55% 40d 82% 60d 94% | first 48% | 20d ret +0.7% low -2.7 high +2.9 ATR | matched w10 +8.0 (0.7) w20 +10.7 (1.0) w40 +4.5 (0.8) first +2.4 (0.8) ret20 +0.1 (0.3) halves w20 +10.4 +10.9
+  2 diverging steps             10704 avg 3.9 | 5d 13% 10d 29% 20d 57% 40d 83% 60d 93% | first 47% | 20d ret +1.0% low -2.8 high +3.0 ATR | matched w10 +10.1 (0.9) w20 +15.3 (1.3) w40 +6.6 (1.2) first +3.2 (1.1) ret20 +0.5 (0.3) halves w20 +14.6 +16.1
+  3+ diverging steps             2036 avg 3.3 | 5d 20% 10d 38% 20d 64% 40d 85% 60d 95% | first 51% | 20d ret +1.0% low -2.8 high +3.0 ATR | matched w10 +15.8 (1.6) w20 +18.5 (2.0) w40 +7.4 (1.4) first +5.2 (1.6) ret20 +0.5 (0.5) halves w20 +13.6 +24.0
+  5 days later: confirmed       24541 avg 3.0 | 5d 16% 10d 32% 20d 57% 40d 84% 60d 95% | first 52% | 20d ret +0.5% low -2.4 high +2.6 ATR
+  5 days later: diverging       12644 avg 2.3 | 5d 30% 10d 49% 20d 71% 40d 89% 60d 96% | first 58% | 20d ret +0.7% low -2.6 high +2.8 ATR | matched w10 +8.4 (1.1) w20 +6.7 (1.0) w40 +2.2 (0.7) first +2.1 (1.1) ret20 +0.2 (0.3) halves w20 +5.1 +8.2
+
+at least 2 ATR above
+  ordinary day                  47335 avg 3.6 | 5d 11% 10d 26% 20d 51% 40d 81% 60d 93% | first 47% | 20d ret +0.7% low -2.6 high +2.8 ATR
+  new high, RSI & PPO higher   120498 avg 4.5 | 5d 5% 10d 15% 20d 37% 40d 75% 60d 91% | first 42% | 20d ret +0.4% low -2.6 high +2.8 ATR
+  new high, both diverging      69739 avg 3.7 | 5d 11% 10d 27% 20d 53% 40d 81% 60d 93% | first 46% | 20d ret +0.7% low -2.8 high +2.9 ATR | matched w10 +7.6 (0.7) w20 +10.9 (1.0) w40 +4.6 (0.8) first +2.2 (0.8) ret20 +0.1 (0.3) halves w20 +10.6 +11.2
+  2 diverging steps              9964 avg 4.0 | 5d 11% 10d 27% 20d 55% 40d 82% 60d 93% | first 46% | 20d ret +1.1% low -2.8 high +3.0 ATR | matched w10 +9.6 (0.9) w20 +15.3 (1.4) w40 +6.7 (1.3) first +2.8 (1.1) ret20 +0.5 (0.3) halves w20 +14.0 +16.5
+  3+ diverging steps             1773 avg 3.5 | 5d 17% 10d 35% 20d 62% 40d 85% 60d 95% | first 49% | 20d ret +1.0% low -2.8 high +3.0 ATR | matched w10 +15.2 (1.8) w20 +18.9 (2.2) w40 +8.0 (1.6) first +5.0 (1.8) ret20 +0.4 (0.6) halves w20 +13.6 +24.7
+  5 days later: confirmed       18583 avg 3.5 | 5d 9% 10d 24% 20d 51% 40d 82% 60d 94% | first 48% | 20d ret +0.6% low -2.4 high +2.6 ATR
+  5 days later: diverging        7122 avg 3.0 | 5d 17% 10d 38% 20d 63% 40d 86% 60d 95% | first 51% | 20d ret +0.8% low -2.6 high +2.8 ATR | matched w10 +9.5 (1.1) w20 +8.7 (1.1) w40 +2.9 (0.8) first +1.4 (1.1) ret20 +0.1 (0.2) halves w20 +7.6 +9.7
+
+at least 3 ATR above
+  ordinary day                  28755 avg 4.4 | 5d 6% 10d 18% 20d 44% 40d 79% 60d 92% | first 43% | 20d ret +0.6% low -2.7 high +2.8 ATR
+  new high, RSI & PPO higher   103238 avg 4.8 | 5d 4% 10d 12% 20d 34% 40d 74% 60d 91% | first 41% | 20d ret +0.4% low -2.7 high +2.8 ATR
+  new high, both diverging      48125 avg 4.2 | 5d 7% 10d 21% 20d 49% 40d 80% 60d 93% | first 43% | 20d ret +0.7% low -2.8 high +3.0 ATR | matched w10 +7.2 (0.7) w20 +11.8 (1.1) w40 +5.5 (1.0) first +1.8 (0.9) ret20 +0.2 (0.3) halves w20 +11.2 +12.5
+  2 diverging steps              7667 avg 4.5 | 5d 7% 10d 22% 20d 52% 40d 82% 60d 93% | first 43% | 20d ret +1.2% low -2.8 high +3.1 ATR | matched w10 +9.1 (1.0) w20 +16.1 (1.4) w40 +7.5 (1.4) first +2.3 (1.3) ret20 +0.7 (0.4) halves w20 +13.6 +18.6
+  3+ diverging steps             1127 avg 4.1 | 5d 11% 10d 27% 20d 57% 40d 84% 60d 94% | first 44% | 20d ret +1.4% low -2.9 high +3.2 ATR | matched w10 +12.3 (1.7) w20 +19.0 (2.4) w40 +9.3 (1.8) first +2.8 (1.9) ret20 +0.9 (0.8) halves w20 +13.0 +25.4
+  5 days later: confirmed       11191 avg 4.2 | 5d 5% 10d 17% 20d 44% 40d 80% 60d 93% | first 45% | 20d ret +0.7% low -2.5 high +2.6 ATR
+  5 days later: diverging        2909 avg 3.8 | 5d 9% 10d 28% 20d 56% 40d 84% 60d 94% | first 45% | 20d ret +1.0% low -2.7 high +3.0 ATR | matched w10 +8.6 (1.0) w20 +10.7 (1.4) w40 +3.6 (1.0) first -0.4 (1.2) ret20 +0.1 (0.3) halves w20 +9.3 +12.1
+
+at least 4 ATR above
+  ordinary day                  15221 avg 5.2 | 5d 3% 10d 12% 20d 37% 40d 76% 60d 91% | first 40% | 20d ret +0.6% low -2.8 high +2.9 ATR
+  new high, RSI & PPO higher    72175 avg 5.4 | 5d 2% 10d 9% 20d 30% 40d 72% 60d 90% | first 39% | 20d ret +0.3% low -2.8 high +2.8 ATR
+  new high, both diverging      24738 avg 5.0 | 5d 4% 10d 16% 20d 44% 40d 79% 60d 92% | first 40% | 20d ret +0.8% low -2.9 high +3.1 ATR | matched w10 +6.0 (0.7) w20 +12.2 (1.2) w40 +6.2 (1.1) first +0.6 (1.1) ret20 +0.4 (0.3) halves w20 +11.7 +12.7
+  2 diverging steps              4566 avg 5.1 | 5d 5% 10d 17% 20d 48% 40d 81% 60d 92% | first 41% | 20d ret +1.1% low -2.9 high +3.1 ATR | matched w10 +7.7 (0.9) w20 +17.0 (1.5) w40 +8.7 (1.6) first +1.7 (1.4) ret20 +0.6 (0.4) halves w20 +14.5 +19.4
+  3+ diverging steps              512 avg 4.9 | 5d 6% 10d 21% 20d 54% 40d 82% 60d 93% | first 43% | 20d ret +0.7% low -3.0 high +3.1 ATR | matched w10 +11.4 (2.1) w20 +21.4 (3.1) w40 +10.6 (2.6) first +3.7 (2.6) ret20 +0.2 (0.6) halves w20 +13.7 +29.8
+  5 days later: confirmed        5202 avg 5.0 | 5d 3% 10d 12% 20d 37% 40d 77% 60d 91% | first 41% | 20d ret +0.7% low -2.5 high +2.6 ATR
+  5 days later: diverging         855 avg 4.7 | 5d 5% 10d 20% 20d 52% 40d 81% 60d 93% | first 41% | 20d ret +0.7% low -2.8 high +3.1 ATR | matched w10 +8.3 (1.4) w20 +15.1 (2.1) w40 +4.9 (1.6) first +0.2 (1.7) ret20 -0.2 (0.4) halves w20 +12.1 +17.6
+
+at least 5 ATR above
+  ordinary day                   6911 avg 6.0 | 5d 2% 10d 8% 20d 32% 40d 73% 60d 90% | first 37% | 20d ret +0.6% low -2.8 high +2.9 ATR
+  new high, RSI & PPO higher    40378 avg 6.1 | 5d 2% 10d 7% 20d 27% 40d 70% 60d 89% | first 38% | 20d ret +0.3% low -2.9 high +2.9 ATR
+  new high, both diverging       9547 avg 5.8 | 5d 2% 10d 11% 20d 38% 40d 77% 60d 91% | first 37% | 20d ret +1.0% low -3.0 high +3.2 ATR | matched w10 +3.8 (0.6) w20 +10.8 (1.4) w40 +6.9 (1.3) first -1.3 (1.3) ret20 +0.5 (0.4) halves w20 +9.5 +12.0
+  2 diverging steps              2064 avg 5.9 | 5d 4% 10d 12% 20d 44% 40d 80% 60d 92% | first 39% | 20d ret +1.0% low -3.0 high +3.1 ATR | matched w10 +5.2 (1.0) w20 +16.5 (1.7) w40 +9.5 (1.7) first +1.2 (1.7) ret20 +0.6 (0.5) halves w20 +13.3 +19.3
+  3+ diverging steps              181 avg 5.6 | 5d 4% 10d 15% 20d 53% 40d 84% 60d 92% | first 44% | 20d ret -0.5% low -3.4 high +3.0 ATR | matched w10 +8.1 (3.3) w20 +25.3 (3.5) w40 +15.0 (3.5) first +6.4 (3.4) ret20 -1.0 (0.6) halves w20 +16.1 +35.9
+  5 days later: confirmed        1875 avg 5.9 | 5d 2% 10d 9% 20d 33% 40d 74% 60d 89% | first 40% | 20d ret +0.6% low -2.6 high +2.7 ATR
+  5 days later: diverging         205 avg 5.7 | 5d 3% 10d 16% 20d 48% 40d 83% 60d 94% | first 40% | 20d ret +0.8% low -3.0 high +3.1 ATR | matched w10 +6.9 (2.5) w20 +15.2 (4.1) w40 +9.0 (2.8) first -0.5 (3.5) ret20 +0.2 (0.7) halves w20 +13.3 +16.2
+
+at least 6 ATR above
+  ordinary day                   2721 avg 7.0 | 5d 1% 10d 5% 20d 26% 40d 70% 60d 88% | first 34% | 20d ret +0.7% low -2.9 high +3.0 ATR
+  new high, RSI & PPO higher    18313 avg 7.0 | 5d 1% 10d 5% 20d 23% 40d 68% 60d 87% | first 36% | 20d ret +0.5% low -3.0 high +3.0 ATR
+  new high, both diverging       2868 avg 6.7 | 5d 1% 10d 8% 20d 35% 40d 78% 60d 91% | first 33% | 20d ret +0.4% low -3.1 high +3.3 ATR | matched w10 +2.4 (0.9) w20 +11.3 (2.0) w40 +9.9 (1.8) first -2.4 (1.7) ret20 -0.1 (0.5) halves w20 +9.8 +12.7
+  2 diverging steps               727 avg 6.9 | 5d 2% 10d 7% 20d 40% 40d 77% 60d 91% | first 37% | 20d ret +1.0% low -3.2 high +3.1 ATR | matched w10 +2.5 (1.2) w20 +17.0 (2.2) w40 +10.2 (2.4) first +1.8 (2.5) ret20 +0.3 (0.5) halves w20 +12.5 +21.4
+  3+ diverging steps               37 too few
+  5 days later: confirmed         576 avg 7.0 | 5d 1% 10d 6% 20d 29% 40d 72% 60d 89% | first 38% | 20d ret +0.7% low -2.7 high +2.8 ATR
+  5 days later: diverging          49 too few

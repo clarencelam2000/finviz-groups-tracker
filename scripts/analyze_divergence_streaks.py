@@ -1,0 +1,291 @@
+#!/usr/bin/env python3
+"""Divergence, second follow-up (DIVERGENCE-STREAKS, 2026-12-23): distance above the 50-day, strings of
+higher highs with falling indicators, weekly charts, and long trades back to 2003.
+
+  python3 scripts/analyze_divergence_streaks.py dist   --bars DIR10Y
+  python3 scripts/analyze_divergence_streaks.py index  --idx DIR
+  python3 scripts/analyze_divergence_streaks.py build  --bars DIR25Y --out trades.pkl
+  python3 scripts/analyze_divergence_streaks.py trades --idx DIR --bars DIR25Y --trades trades.pkl [--top 20]
+DIR10Y / DIR: as in analyze_divergence_followup.py. DIR25Y: the same symbols fetched with range=25y.
+  python3 scripts/analyze_divergence_streaks.py bar    --idx DIR --bars DIR25Y --trades trades.pkl
+Results and Rerun block: knowledge/divergence-followup-2026-12.md.
+
+String event, read at the close of day d: d's high is the highest of the last LEFT+1 bars and above the last
+confirmed swing high (LEFT bars before, CONF after, so known by d). Walking back swing by swing, `n` = how many
+steps in a row had a higher price high AND a lower RSI and PPO line at that high (0 = the newest step did not
+diverge); `up` = steps in a row with a higher price high. One plain divergence = 1; three higher highs with
+falling indicators = 2. No look-ahead. Universe = today's members (survivorship).
+"""
+import argparse, sys, warnings
+from multiprocessing import Pool
+from pathlib import Path
+import numpy as np, pandas as pd
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import analyze_divergence_followup as df
+from analyze_radar_stages import SLIPPAGE_ATR, exit_trade, next_below
+from theme_radar import trend_template
+warnings.filterwarnings("ignore")
+
+LEFT, CONF = 5, 3          # daily swing: bars before / after
+W_LEFT, W_CONF = 3, 2      # weekly swing
+STEP_DIP_ATR = 1.0         # min dip between neighbouring highs of a string
+STEP_MAX = {"D": 60, "W": 40}   # max bars between neighbouring highs
+WARM = 280                 # sessions before the first trade (52-week template)
+MIN_DV_M, NEAR_HIGH, EXT_MAX = 15.0, -20.0, 4.0   # list gate, as analyze_picks_sources
+STOP_CAP = 1.0             # ledger U&R stop cap, ATR
+
+
+def weekly(d):
+    return d.resample("W-FRI").agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"}).dropna()
+
+
+def strings(z, tf="D", ind=("rsi", "ppo")):
+    """PURE. DataFrame per new-high bar: d, n (diverging steps), up, conf (newest step: every indicator higher)."""
+    L, R = (LEFT, CONF) if tf == "D" else (W_LEFT, W_CONF)
+    H, Lo, A = (z[k].to_numpy() for k in ("high", "low", "atr")); out = []
+    piv = df.swings(H, L, R); live = df.swings(H, L, 0)
+    val = {k: (z[k].rolling(3, center=True, min_periods=2).max().to_numpy(), np.fmax(z[k], z[k].shift()).to_numpy()) for k in ind}
+    for d in live:
+        P = piv[piv <= d - R]; P = P[P < d]
+        if d < 60 // (1 if tf == "D" else 2) or not len(P) or not A[d] > 0: continue
+        chain, cur = [], d
+        for p in P[::-1]:
+            if cur - p > STEP_MAX[tf]: break
+            if H[p] >= H[cur]: break
+            if H[p] - Lo[p:cur + 1].min() < STEP_DIP_ATR * A[p]: continue
+            chain.append((p, cur)); cur = p
+        if not chain: continue
+        lo = [[(val[k][1][b] if b == d else val[k][0][b]) < val[k][0][a] for k in ind] for a, b in chain]
+        n = 0
+        while n < len(lo) and all(lo[n]): n += 1
+        out.append((d, n, len(chain), not any(lo[0]), chain[0][0]))
+    return pd.DataFrame(out, columns=["d", "n", "up", "conf", "p1"])
+
+
+def outcomes(z, E, hor, drops, ma):
+    """Forward path from the close of d. drop{x}_{h} = close-to-low fall of x% within h bars; ma_{h} = met the average."""
+    C, L, H, A, M = (z[k].to_numpy() for k in ("close", "low", "high", "atr", ma)); n = len(C); E = E.copy(); d = E.d.to_numpy()
+    E["date"] = z.index[d]; E["ma"] = (C[d] - M[d]) / A[d]
+    for h in hor:
+        ok = d + h < n
+        lo = np.array([L[i + 1:i + 1 + h].min() if i + h < n else np.nan for i in d]); hi = np.array([H[i + 1:i + 1 + h].max() if i + h < n else np.nan for i in d])
+        E[f"ret{h}"] = [(C[i + h] / C[i] - 1) * 100 if i + h < n else np.nan for i in d]
+        E[f"dn{h}"], E[f"up{h}"] = (lo / C[d] - 1) * 100, (hi / C[d] - 1) * 100
+        for x in drops: E[f"drop{x}_{h}"] = np.where(ok, lo <= C[d] * (1 - x / 100), np.nan)
+        E[f"ma_{h}"] = [float((L[i + 1:i + 1 + h] <= M[i + 1:i + 1 + h] + .25 * A[i]).any()) if i + h < n else np.nan for i in d]
+    return E
+
+
+def table(E, cols, lab, noise=0, key=None):
+    """Rows: newest step confirmed / 1 / 2 / 3+ diverging steps, plus matched gaps against confirmed."""
+    print(f"-- {lab}")
+    G = [("RSI & PPO higher", E.conf)] + [("1 step diverging", E.n == 1), ("2 in a row", E.n == 2), ("3+ in a row", E.n >= 3), ("2+ in a row", E.n >= 2), ("any (1+)", E.n >= 1)]
+    m = lambda c: 1 if c[:3] in ("ret",) or c[:2] in ("dn",) or (c[:2] == "up") else 100
+    for g, b in G:
+        s = f"   {g:18s}{int(b.sum()):6d} "
+        if b.sum() < 15: print(s + "too few"); continue
+        for c in cols:
+            s += f"| {c} {E[c][b].mean()*m(c):5.1f}"
+            if g != "RSI & PPO higher":
+                X = E[b | E.conf].assign(t=b[b | E.conf]); e, se = df.matched(X, c, ("ma",)); s += f" [{e*m(c):+.1f} ({se*m(c):.1f})]"
+                if noise and c == key:
+                    r = np.random.default_rng(1); X = X.reset_index(drop=True); L = X.t.to_numpy()
+                    sh = [df.matched(X.assign(t=np.roll(L, int(r.integers(20, len(L) - 20)))), c, ("ma",))[0] for _ in range(noise)]
+                    s += f" shifts as high {np.mean(np.array(sh) >= e)*100:.0f}%"
+        print(s)
+
+
+# ---- 1. distance above the 50-day --------------------------------------------------------------------------
+def dist_job(f):
+    d = df.load(f)
+    if len(d) < 260: return []
+    z = df.indicators(d); dv = (d.close * d.volume).rolling(20).mean().to_numpy(); s = Path(f).stem; out = []
+    H, L, C, A, M = (z[k].to_numpy() for k in ("high", "low", "close", "atr", "s50")); n = len(C)
+    def rec(kind, t):
+        ma = (C[t] - M[t]) / A[t]
+        if not (A[t] > 0 and ma >= 1 and dv[t] >= df.MIN_DVOL) or t + 60 >= n: return
+        b = L[t + 1:t + 121] <= M[t + 1:t + 121] + .25 * A[t]; u = H[t + 1:t + 121] >= C[t] + 2 * A[t]
+        g = lambda x: int(np.argmax(x)) + 1 if x.any() else 999
+        tm, tu = g(b), g(u); e = dict(kind=kind, date=z.index[t], ma=ma, tm=tm, first=float(tm < tu))
+        for h in (5, 10, 20, 40, 60): e[f"w{h}"] = float(tm <= h)
+        for h in (20,): e["ret20"] = (C[t + 20] / C[t] - 1) * 100; e["dn20"] = (L[t + 1:t + 21].min() - C[t]) / A[t]; e["up20"] = (H[t + 1:t + 21].max() - C[t]) / A[t]
+        out.append(e)
+    for R in (0, 5):
+        for e in df.events(s, z, "bear", R, hor=()):
+            if e["rd"] == e["pd_"]: rec(("div" if e["rd"] else "conf") + str(R), e["d"])
+    S_ = strings(z)
+    for d_, n_ in zip(S_.d, S_.n):
+        if n_ >= 2: rec("str2" if n_ == 2 else "str3", d_)
+    for t in range(60 + df.hash_day(s), n - 61, df.BASE_STEP): rec("day", t)
+    return out
+
+
+def dist(a):
+    fs = [str(f) for f in sorted(Path(a.bars).glob("*.json")) if f.stem not in ("SPY", "QQQ")]
+    with Pool() as P: E = pd.DataFrame([e for r in P.imap_unordered(dist_job, fs, chunksize=25) for e in r])
+    E["yr"] = E.date.dt.year
+    print("## 1. Back to the 50-day by starting distance, single stocks. 'first' = met the 50-day before trading 2 ATR higher")
+    for lo in (1, 2, 3, 4, 5, 6):
+        X = E[E.ma >= lo]; print(f"\nat least {lo} ATR above")
+        for k, lab in (("day", "ordinary day"), ("conf0", "new high, RSI & PPO higher"), ("div0", "new high, both diverging"), ("str2", "2 diverging steps"), ("str3", "3+ diverging steps"), ("conf5", "5 days later: confirmed"), ("div5", "5 days later: diverging")):
+            Y = X[X.kind == k]
+            if len(Y) < 100: print(f"  {lab:28s}{len(Y):7d} too few"); continue
+            s = f"  {lab:28s}{len(Y):7d} avg {Y.ma.mean():.1f} | " + " ".join(f"{h}d {Y[f'w{h}'].mean()*100:.0f}%" for h in (5, 10, 20, 40, 60)) + f" | first {Y['first'].mean()*100:.0f}% | 20d ret {Y.ret20.mean():+.1f}% low {Y.dn20.mean():+.1f} high {Y.up20.mean():+.1f} ATR"
+            c = {"div0": "conf0", "str2": "conf0", "str3": "conf0", "div5": "conf5"}.get(k)
+            if c:
+                Z = X[X.kind.isin([k, c])]; Z = Z.assign(t=Z.kind == k); s += " | matched " + " ".join(f"{q} {e*(1 if q=='ret20' else 100):+.1f} ({v*(1 if q=='ret20' else 100):.1f})" for q in ("w10", "w20", "w40", "first", "ret20") for e, v in [df.matched(Z, q, ("ma",))])
+                h = [df.matched(Z[b], "w20", ("ma",))[0] * 100 for b in (Z.yr <= 2021, Z.yr >= 2022)]; s += f" halves w20 {h[0]:+.1f} {h[1]:+.1f}"
+            print(s)
+
+
+# ---- 2-3. strings and weekly on the indexes ----------------------------------------------------------------
+def index(a):
+    D = {s: df.load(Path(a.idx) / f"{s}.json") for s in df.INDEX}; D = {s: d[d.index.year >= df.INDEX_FROM[s]] for s, d in D.items()}
+    print("## 2. Daily strings, every new-high close; drops measured from that close")
+    for s, d in D.items():
+        z = df.indicators(d); E = outcomes(z, strings(z), (20, 40, 60), (3, 5, 8), "s50")
+        table(E, ("drop3_20", "drop5_40", "drop8_60", "ma_20", "dn40", "up40", "ret20", "ret60"), s, 200, "drop5_40")
+        if s in ("GSPC", "NDX"):
+            for lo, hi in ((1962, 1992), (1993, 2009), (2010, 2026)):
+                X = E[E.date.dt.year.between(lo, hi)]; table(X, ("drop5_40", "drop8_60", "ret20"), f"{s} {lo}-{hi}")
+        F = E.drop_duplicates("p1"); table(F, ("drop3_20", "drop5_40", "drop8_60", "ret20"), f"{s}, first new-high close of each leg only")
+    print("\n## 3. Weekly charts, every new-high weekly close; drops within 13 / 26 weeks; average = 10-week")
+    for s, d in D.items():
+        w = weekly(d); z = df.indicators(w); z["s10"] = z.close.rolling(10).mean()
+        E = outcomes(z, strings(z, "W"), (4, 8, 13, 26), (5, 8, 10), "s10")
+        table(E, ("drop5_8", "drop8_13", "drop10_26", "ma_4", "ma_8", "dn13", "up13", "ret8", "ret13", "ret26"), s, 200, "drop8_13")
+        for lab, k in (("RSI only", ("rsi",)), ("PPO only", ("ppo",))):
+            table(outcomes(z, strings(z, "W", k), (13,), (8,), "s10"), ("drop8_13", "ret13"), f"{s} {lab}")
+        if s in ("GSPC", "NDX"):
+            for lo, hi in ((1962, 1992), (1993, 2009), (2010, 2026)): table(E[E.date.dt.year.between(lo, hi)], ("drop8_13", "ret13"), f"{s} {lo}-{hi}")
+        if s in ("SPY", "QQQ"):
+            for _, e in E[(E.n >= 1) & (E.date >= "2018")].iterrows(): print(f"     {s} week {e.date.date()} steps {e.n} | 13w low {e.dn13:+.1f}% high {e.up13:+.1f}% ret {e.ret13:+.1f}%")
+
+
+# ---- 4. long trades back to 2003 ---------------------------------------------------------------------------
+G = {}
+
+
+def trade_job(s):
+    o, h, l, c = (G["F"][k][s].to_numpy() for k in ("open", "high", "low", "close")); a = G["A"][s].to_numpy(); rk = G["rank"][s].to_numpy(); n = len(c)
+    x = pd.Series(c); e = {k: x.ewm(span=k, adjust=False, min_periods=k).mean().to_numpy() for k in (9, 10, 21)}; s50 = x.rolling(50).mean().to_numpy(); nb = next_below(c, s50); out = []
+    for j in range(WARM, n - 1):
+        p = j - 1
+        if not rk[p] <= 50 or not a[p] > 0 or np.isnan(c[j]): continue
+        slip = SLIPPAGE_ATR * a[p]; T = []
+        if h[j] > h[p]: T.append(("pdh", max(o[j], h[p]), l[p]))
+        if e[9][p] > e[9][p - 5] and e[21][p] > e[21][p - 5] and any(l[j] < v < c[j] for v in (l[p], e[9][p], e[10][p], e[21][p], s50[p])) and (c[j] - l[j]) / a[p] <= STOP_CAP: T.append(("uar", c[j], l[j]))
+        for su, en, st in T:
+            risk = en + slip - st
+            if risk > 0:
+                px, _ = exit_trade(j, en, st, o, l, c, nb, check_entry_day=su == "pdh")
+                if px == px: out.append((s, G["idx"][j], su, rk[p], (en - st) / a[p], (px - slip - en - slip) / risk))
+    return out
+
+
+def build(a):
+    B = {f.stem: df.load(f) for f in sorted(Path(a.bars).glob("*.json"))}; spy = B.pop("SPY"); B.pop("QQQ", None); ix = spy.index
+    F = {k: pd.DataFrame({s: d[k] for s, d in B.items() if len(d) > WARM}).reindex(ix) for k in ("open", "high", "low", "close", "volume")}; del B
+    C, H, L = F["close"], F["high"], F["low"]; pc = C.shift()
+    A = pd.DataFrame(np.fmax(H - L, np.fmax((H - pc).abs(), (L - pc).abs()))).rolling(14).mean()
+    tt = trend_template(C); s50 = C.rolling(50, min_periods=50).mean(); dv = (C * F["volume"]).rolling(20).mean() / 1e6; ext = (C - s50) / A
+    pre = (C > s50) & (dv >= MIN_DV_M) & (tt["h52"] >= NEAR_HIGH); rank = tt["rs"].where(pre).rank(axis=1, ascending=False, method="first").where(ext <= EXT_MAX)
+    G.update(F=F, A=A, rank=rank, idx=ix); todo = list(C.columns[(rank <= 50).any()])
+    print("names in the pre-filter per day by year", pre.sum(axis=1).groupby(ix.year).median().astype(int).to_dict())
+    with Pool() as P: T = pd.DataFrame([r for x in P.imap_unordered(trade_job, todo, chunksize=10) for r in x], columns=["sym", "date", "setup", "rank", "stop_atr", "r"])
+    T.to_pickle(a.out); print(len(T), T.groupby(["setup", T.date.dt.year]).r.agg(["size", "mean"]).round(2).unstack(0).to_string())
+
+
+def states(a, ix):
+    """{(signal, K): bool array on ix}: session is within K sessions after the signal, known at the prior close."""
+    out = {}
+    for s in ("SPY", "QQQ"):
+        d = df.load(Path(a.idx) / f"{s}.json"); z = df.indicators(d); w = weekly(d); zw = df.indicators(w)
+        E0, E5 = (df.finish(pd.DataFrame(df.events(s, z, "bear", r))) for r in (0, 5)); X, W = strings(z), strings(zw, "W")
+        last = pd.Series(d.index, index=d.index).resample("W-FRI").last().reindex(w.index)   # last session of each week
+        sig = {"plain, day of high": E0.date[E0["div"]], "plain, 5 days later": E5.date[E5["div"]], "string 2+": z.index[X.d[X.n >= 2]], "string 3+": z.index[X.d[X.n >= 3]],
+               "new high, both higher": E0.date[E0.conf], "weekly 1+": last.iloc[W.d[W.n >= 1]], "weekly 2+": last.iloc[W.d[W.n >= 2]], "weekly both higher": last.iloc[W.d[W.conf]]}
+        for k, dd in sig.items():
+            for K in (5, 10, 20, 40):
+                v = np.zeros(len(ix), bool)
+                for p in ix.get_indexer(pd.DatetimeIndex(dd)):
+                    if p >= 0: v[p + 1:p + 1 + K] = True
+                out[s, k, K] = v
+    return out
+
+
+def trades(a):
+    T = pd.read_pickle(a.trades); ix = df.load(Path(a.bars) / "SPY.json").index; j = ix.get_indexer(T.date); T["y"] = T.date.dt.year; st = states(a, ix); n = len(ix)
+    lo = j.min(); g = np.random.default_rng(1); sh = g.integers(60, n - lo - 60, 1000)
+    print("## 4. Long entries after an index signal v every other session, R (50SMA exit, after slippage)")
+    for N in ([int(a.top)] if a.top else (20, 30, 50)):
+        for su in ("uar", "pdh"):
+            m = ((T["rank"] <= N) & (T.setup == su)).to_numpy(); r, y, jj = T.r.to_numpy()[m], T.y.to_numpy()[m], j[m] - lo; big = T.stop_atr.to_numpy()[m] >= .1
+            S1, C1 = np.bincount(jj, r, n - lo), np.bincount(jj, minlength=n - lo)
+            print(f"\n### Top {N} {'U&R' if su == 'uar' else 'prior-day-high'}: {r.mean():+.2f}R / {len(r)} | 2003-17 {r[y<=2017].mean():+.2f} 2018-26 {r[y>=2018].mean():+.2f}")
+            for (s, k, K), v in st.items():
+                if N != 20 and K != 10: continue
+                v = v[lo:].astype(float); d = v[jj] > 0
+                if d.sum() < 100: continue
+                gap = lambda q, S1=S1, C1=C1: (q @ S1) / (q @ C1) - (S1.sum() - q @ S1) / (C1.sum() - q @ C1)
+                G0 = gap(v); z = np.array([gap(np.roll(v, x)) for x in sh]); f = lambda b, r=r: f"{r[b].mean():+.2f}" if b.sum() >= 30 else " n/a"
+                yr = [r[d & (y == Y)].mean() - r[~d & (y == Y)].mean() for Y in np.unique(y) if (d & (y == Y)).sum() >= 20]; w = r[d] > 0
+                print(f"{s} {k:22s} K{K:<2d} {f(d)}R/{d.sum():<6d} rest {f(~d)} | " + " ".join(f"{A}-{B % 100:02d}: {f(d&(y>=A)&(y<=B))} v {f(~d&(y>=A)&(y<=B))}" for A, B in ((2003, 2009), (2010, 2017), (2018, 2026))) + f" | worse yrs {sum(q < 0 for q in yr)}/{len(yr)} | win {w.mean()*100:.0f} v {(r[~d]>0).mean()*100:.0f}% 10R+ {(r[d]>=10).mean()*100:.1f} v {(r[~d]>=10).mean()*100:.1f}% avg win {r[d][w].mean():.1f} loss {r[d][~w].mean():.2f} | ex-top3 rest {np.sort(r[~d])[:-3].mean():+.2f} | stops>=.1 {f(d&big)} v {f(~d&big)} | shifts as bad {np.mean(z<=G0)*100:.1f}%")
+
+
+def spells(v):
+    """PURE. Number of separate runs of True."""
+    v = np.asarray(v, bool); return int((v & ~np.r_[False, v[:-1]]).sum())
+
+
+def bar(a):
+    """Rule 15 checks for one sign: SPY plain divergence read on the day of the high, breakouts."""
+    T = pd.read_pickle(a.trades); ix = df.load(Path(a.bars) / "SPY.json").index; j = ix.get_indexer(T.date); lo = j.min(); y = T.date.dt.year.to_numpy()
+    D = {s: df.load(Path(a.idx) / f"{s}.json") for s in ("SPY", "QQQ", "GSPC", "NDX")}; Z = {s: df.indicators(d) for s, d in D.items()}
+    def sig(s="SPY", left=5, dip=2.0, look=60, kind="div"):
+        df.LEFT = left; E = pd.DataFrame(df.events(s, Z[s], "bear", 0, dip, (), look)); df.LEFT = 5
+        return E.date[{"div": E.rd & E.pd_, "rsi": E.rd, "ppo": E.pd_, "conf": ~E.rd & ~E.pd_, "any": E.rd | True}[kind]]
+    def on(dd, K=10):
+        v = np.zeros(len(ix), bool)
+        for p in ix.get_indexer(pd.DatetimeIndex(dd)):
+            if p >= 0: v[p + 1:p + 1 + K] = True
+        return v
+    c = D["QQQ"].close; dd = c / c.rolling(252, min_periods=60).max() - 1 <= -.08
+    since = (~dd).astype(int).groupby(dd.cumsum()).cumsum(); twin = ((Z["QQQ"].rsi > 70) & (since > 120)).reindex(ix).fillna(False).shift(1, fill_value=False).to_numpy(bool)
+    c = D["SPY"].close; near = (c >= c.rolling(252, min_periods=60).max() * .99).reindex(ix).fillna(False).shift(1, fill_value=False).to_numpy(bool)
+    sh = np.random.default_rng(1).integers(60, len(ix) - lo - 60, 1000)
+    def line(lab, v, m, base=None):
+        base = np.ones(len(ix), bool) if base is None else base
+        m = m & base[j]; r, d, yy = T.r.to_numpy()[m], v[j][m], y[m]; n = len(ix) - lo; S1, C1 = np.bincount(j[m] - lo, r, n), np.bincount(j[m] - lo, minlength=n); w = v[lo:].astype(float)
+        if d.sum() < 100: print(f"{lab:44s} too few ({d.sum()})"); return
+        g = lambda q: (q @ S1) / (q @ C1) - ((1 - q) @ S1) / ((1 - q) @ C1); G0 = g(w); z = np.array([g(np.roll(w, x)) for x in sh])
+        yr = [r[d & (yy == Y)].mean() - r[~d & (yy == Y)].mean() for Y in np.unique(yy) if (d & (yy == Y)).sum() >= 20 and (~d & (yy == Y)).sum() >= 20]
+        e = [r[d & b].mean() - r[~d & b].mean() if (d & b).sum() >= 30 and (~d & b).sum() >= 30 else np.nan for b in ((yy <= 2009), (yy >= 2010) & (yy <= 2017), yy >= 2018, yy <= 2017)]
+        x = lambda k: np.sort(r[d])[:-k].mean() - np.sort(r[~d])[:-k].mean()
+        print(f"{lab:44s} {r[d].mean():+.2f} v {r[~d].mean():+.2f} = {G0:+.2f}R /{d.sum():<6d} spells {spells((v & base)[lo:]):3d} on {(v & base)[lo:].sum()/base[lo:].sum()*100:3.0f}% | 03-09 {e[0]:+.2f} 10-17 {e[1]:+.2f} 18-26 {e[2]:+.2f} (03-17 {e[3]:+.2f}) | yrs {sum(q < 0 for q in yr)}/{len(yr)} | less top 1 {x(1):+.2f} top 3 {x(3):+.2f} | shifts as bad {np.mean(z <= G0)*100:.1f}%")
+    for su in ("pdh", "uar"):
+        M = {N: ((T["rank"] <= N) & (T.setup == su)).to_numpy() for N in (10, 20, 30, 50)}; m = M[30]; v0 = on(sig())
+        print(f"\n#### {'prior-day-high break' if su == 'pdh' else 'U&R'} (Top 30, 10 sessions unless said)")
+        for N in M: line(f"Top {N}", v0, M[N])
+        Y = ix.year.to_numpy()
+        for A, B in ((2003, 2017), (2018, 2026), (2017, 2021), (2022, 2026)): line(f"years {A}-{B} only", v0, m, (Y >= A) & (Y <= B))
+        line("this sign and QQQ overbought both on", v0 & twin, m); line("this sign on, QQQ overbought off", v0 & ~twin, m, ~twin)
+        for K in (3, 5, 8, 10, 12, 15, 20, 30, 40): line(f"sessions after: {K}", on(sig(), K), m)
+        for q in (3, 4, 5, 7, 10): line(f"swing bars {q}", on(sig(left=q)), m)
+        for q in (1., 1.5, 2., 2.5, 3.): line(f"dip {q} ATR", on(sig(dip=q)), m)
+        for q in (30, 45, 60, 90): line(f"first high up to {q} back", on(sig(look=q)), m)
+        for q, lab in (("rsi", "RSI lower alone"), ("ppo", "PPO lower alone"), ("div", "both lower"), ("conf", "both higher (control)"), ("any", "any such new high")): line(lab, on(sig(kind=q)), m)
+        for q in ("GSPC", "QQQ", "NDX"): line(f"read on {q}", on(sig(q)), m)
+        cf = on(sig(kind="conf")); line("diverging v both-higher days only", v0 & ~cf, m, v0 ^ cf)
+        line("among days SPY within 1% of 52w high", v0, m, near); line("without QQQ overbought days", v0, m, ~twin); line("QQQ overbought sign itself", twin, m)
+        for N in (10, 20, 30, 50): line(f"QQQ overbought sign, 2003-2016 only, Top {N}", twin, M[N], Y <= 2016)
+        line("QQQ overbought sign, 2003-2016, no divergence", twin & ~v0, m, (Y <= 2016) & ~v0)
+        big = T.stop_atr.to_numpy() >= .1; line("stops >= 0.1 ATR", v0, m & big)
+    print("\nsessions with both signs on", int((v0 & twin)[lo:].sum()), "of", int(v0[lo:].sum()), "divergence and", int(twin[lo:].sum()), "overbought")
+    print("sign starts since 2024:", ", ".join(str(ix[k].date()) for k in np.flatnonzero(v0 & ~np.r_[False, v0[:-1]]) if ix[k].year >= 2024), "| last session", ix[-1].date(), "on" if v0[-1] else "off")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=("dist", "index", "build", "trades", "bar"))
+    for o in ("bars", "idx", "trades", "out", "top"): ap.add_argument("--" + o)
+    a = ap.parse_args(); globals()[a.mode](a)

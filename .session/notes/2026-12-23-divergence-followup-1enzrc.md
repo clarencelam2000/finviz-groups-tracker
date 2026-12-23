@@ -9,4 +9,6 @@ SPY/QQQ confirmed-swing "stall" note withdrawn; same-day index divergence carrie
 divergence weaker but inside luck across the grid; bullish divergence adds nothing to U&R or prior-day-high entries.
 Review points on PR #655 still open: MACD path claim is a matching artifact; "predict nothing" wording; ledger rerun omits rows
 172-174; limit the conclusion to the versions tested.
-Next: SPRINT DIVERGENCE-LIVE-GATE.
+Round 2 (same day): `scripts/analyze_divergence_streaks.py`; distance, strings, weekly, trades back to 2003. SPY divergence is weaker
+for breakouts in every era but small outside 2017-21, so not a billboard sign; the QQQ overbought sign repeats on 2003-16.
+Next: SPRINT BILLBOARD-QQQ-2003 (owner yes needed), DIVERGENCE-LAB.
