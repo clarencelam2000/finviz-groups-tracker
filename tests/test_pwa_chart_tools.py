@@ -495,6 +495,12 @@ def test_older_pairs_say_what_followed_from_the_day_they_were_known():
     early = _pairs(stock, spy, done=14)                                              # before SPY's new low is confirmed
     assert early["live"]["b"] == 6 and early["old"] == []
     assert _pairs(stock, spy, frm=3)["old"] == []                                    # its first low is left of the view
+    # No benchmark close on the confirming day: no % is made up.
+    b, c = [100, 99, 96, 98, 99, 97, 95, 97, 98, 99, 100, 101, 102], [50, 48, 47, 46, 50, 49, 48.5, 47.5, 49, 52, 53, 45, 55]
+    rs = [p / q for p, q in zip(c, b)]
+    assert _js("rsPairs", c, rs, 13)["old"][0]["next"]["bench"] == 3.0
+    rs[9] = None
+    assert _js("rsPairs", c, rs, 13)["old"][0]["next"] is None
     # The newest pair moves to the list once a close ends it.
     r = _pairs([*HELD, 45], [*SPY10, 100])
     assert r["live"] is None and [(w["b"], w["end"]) for w in r["old"]] == [(6, 10)]

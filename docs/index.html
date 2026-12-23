@@ -5517,7 +5517,14 @@
       const board = state.etfBoard, spy = board && board.etfs && board.etfs[board.market || 'SPY'];
       if (!spy || !Array.isArray(spy.c) || !Array.isArray(closes)) return null;
       if (_pairMemo.board !== board || _pairMemo.src !== src) _pairMemo = { board, src, by: {} };
-      return _pairMemo.by[key] = _pairMemo.by[key] || groupPairs(dates, closes, board.dates, spy.c);
+      const by = _pairMemo.by;
+      // SPY's own breaks on this file's dates: a group missing some days (a new ETF) can't change them, and its arrow must answer them.
+      if (!by.spy) { const at = Object.fromEntries(board.dates.map((d, i) => [d, spy.c[i]])); by.spy = groupPairs(dates, dates.map(d => at[d]), board.dates, spy.c); }
+      if (!by[`g:${key}`]) {
+        const q = groupPairs(dates, closes, board.dates, spy.c), day = e => e && `${e.a}|${e.b}|${e.forming}`;
+        by[`g:${key}`] = Object.fromEntries(['low', 'high'].map(side => [side, { event: by.spy[side].event, pair: day(q[side].event) === day(by.spy[side].event) ? q[side].pair : null }]));
+      }
+      return by[`g:${key}`];
     }
     // One arrow per side on a row (the two buttons above the list say what each means).
     function pairMarkHtml(q) {
@@ -11047,7 +11054,7 @@
         while (end < done && c[end] > c[sa]) end++;
         if (first && end >= done) { out.live = w; continue; }
         const z = Math.min(L, k + RS_PAIR_NEXT);
-        out.old.push({ ...w, k, end: end < done ? end : null, next: z > k && b[z] !== null ? { n: z - k, stock: pct(c[k], c[z]), bench: pct(b[k], b[z]) } : null });
+        out.old.push({ ...w, k, end: end < done ? end : null, next: z > k && b[k] !== null && b[z] !== null ? { n: z - k, stock: pct(c[k], c[z]), bench: pct(b[k], b[z]) } : null });
       }
       return out;
     }
@@ -12865,7 +12872,7 @@
       const t = m.rsBench.t, unit = m.wk ? 'week' : 'session', w = old.find(x => x.on);
       const pills = old.slice().sort((a, b) => a.b - b.b).map(x => `<button type="button" class="tap pc-pair touch-manipulation px-2 rounded border text-[0.65rem] tabular-nums ${x.on ? 'bg-slate-600 border-slate-400' : 'bg-slate-800 border-slate-600'} ${PC_DIV_CLS[x.side][1]}" data-chart="${escapeHtml(chartId)}" data-key="${escapeHtml(pcPairKey(m, x))}" aria-pressed="${!!x.on}" aria-label="${x.side === 'low' ? 'Higher low' : 'Lower high'} ${pcDay(m, x.b)}" onclick="event.stopPropagation();__pcPair(this.dataset.chart,this.dataset.key)">${x.side === 'low' ? '↗' : '↘'} ${pcDay(m, x.b)}</button>`).join('');
       const what = w && (w.side === 'low' ? 'low' : 'high');
-      const read = !w ? '' : `<div class="pc-pair-read text-[0.65rem] leading-snug mt-1 ${PC_DIV_CLS[w.side][1]}">${escapeHtml(pcPairText(m, w, t, sym))}<div class="text-slate-300">${w.next ? `From the ${pcDay(m, w.k)} close, when both ${what}s were confirmed: ${escapeHtml(sym)} ${pcSigned(w.next.stock, 1)}%, ${escapeHtml(t)} ${pcSigned(w.next.bench, 1)}% in ${w.next.n} ${unit}${w.next.n === 1 ? '' : 's'}. ` : ''}${w.end === null ? `No close back ${w.side === 'low' ? 'at or under' : 'at or over'} the first ${what} since.` : `Closed ${w.side === 'low' ? 'at or under' : 'at or over'} the first ${what} on ${pcDay(m, w.end)}.`}</div></div>`;
+      const read = !w ? '' : `<div class="pc-pair-read text-[0.65rem] leading-snug mt-1 ${PC_DIV_CLS[w.side][1]}">${escapeHtml(pcPairText(m, w, t, sym))}<div class="text-slate-300">${w.next ? `From the ${pcDay(m, w.k)} close, when both ${what}s were confirmed: ${escapeHtml(sym)} ${pcSigned(w.next.stock, 1)}%, ${escapeHtml(t)} ${pcSigned(w.next.bench, 1)}% in ${w.next.n} ${unit}${w.next.n === 1 ? '' : 's'}. ` : ''}${w.end === null ? `No close back ${w.side === 'low' ? 'at or under' : 'at or over'} the first ${what} ${m.past ? `through ${pcDay(m, m.n - 1)}` : 'since'}.` : `Closed ${w.side === 'low' ? 'at or under' : 'at or over'} the first ${what} on ${pcDay(m, w.end)}.`}</div></div>`;
       return `<div class="pc-pairs mt-1.5" onclick="event.stopPropagation()"><div class="flex flex-wrap items-center gap-1.5"><span class="text-[0.65rem] text-slate-500">Earlier vs ${escapeHtml(t)}</span>${pills}</div>${read}</div>`;
     }
     const PC_SWING_LINE = k => `<line class="pc-sw pc-sw-${k} text-amber-200" x1="0" x2="0" y1="0" y2="0" style="display:none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;

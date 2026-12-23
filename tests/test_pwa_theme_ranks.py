@@ -143,7 +143,9 @@ def test_ranks_and_etfs_mark_groups_that_held_when_spy_broke(static_server):
     radar = json.dumps({"schema": 3, "dates": pad, "rules": {}, "name_fields": [], "names": {},
                         "baskets": {"theme": {"Held": bk(held), "Fell": bk(spy)}, "industry": {}}})
     board = json.dumps({"schema": 1, "as_of": pad[-1], "dates": pad, "market": "SPY", "etfs": {
-        "SPY": {"kind": "market", "c": spy}, "HLD": {"kind": "sector", "name": "Held Fund", "c": held}}})
+        "SPY": {"kind": "market", "c": spy}, "HLD": {"kind": "sector", "name": "Held Fund", "c": held},
+        # Listed 8 sessions ago and ranked first: too short to see SPY's break, which must still show.
+        "NEW": {"kind": "sector", "name": "New Fund", "c": [None] * 22 + [10, 12, 14, 16, 18, 20, 22, 24]}}})
     with sync_playwright() as p:
         b = p.chromium.launch()
         page = b.new_page(viewport={"width": 390, "height": 844})
@@ -161,11 +163,15 @@ def test_ranks_and_etfs_mark_groups_that_held_when_spy_broke(static_server):
             page.wait_for_selector(".pair-filter")
             btn = page.locator(".pair-filter[data-side='low']")
             assert "1 " in btn.inner_text() and "11/23 → 11/27 (-1.0%)" in btn.inner_text()
-            assert page.locator(row).count() == 2 and page.locator(row + " .spy-pair").count() == 1
+            if view == "etfs":
+                page.click(".etf-win-btn[data-win='1w']")
+                assert "NEW" in page.locator(row).first.inner_text()
+            total = page.locator(row).count()
+            assert total == (3 if view == "etfs" else 2) and page.locator(row + " .spy-pair").count() == 1
             btn.click()
             assert page.locator(row).count() == 1 and name in page.locator(row).inner_text()
             page.click(".pair-filter[data-side='low']")
-            assert page.locator(row).count() == 2
+            assert page.locator(row).count() == total
             if view == "ranks":
                 page.click(".theme-rank-row[data-name='Held']")
                 assert "Held higher 11/24 → 11/27 (+4.3%)" in page.locator(".gd-pair").inner_text()
