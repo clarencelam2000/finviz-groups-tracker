@@ -254,6 +254,9 @@ STORES: list[Store] = [
           "data/themes/basket_etfs.json"),
     Store("market_breadth", "Nasdaq-100 / S&P 500 breadth (Today card)", READY_THEMES,
           lambda r: newest_json_date(r / "data/market/breadth.json", "date"), "data/market/breadth.json"),
+    Store("lab_live", "Lab tab: tonight's list and newest trades", READY_THEMES,
+          lambda r: date.fromisoformat(json.loads((r / "data/research/lab_live.json").read_text())["now"]["date"]),
+          "data/research/lab_live.json"),
 ]
 
 

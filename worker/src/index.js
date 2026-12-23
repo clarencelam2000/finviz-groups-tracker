@@ -492,12 +492,36 @@ export function fiveDayBars(payload, nowSec) {
   return { day: days[days.length - 1], session: nowSec < last.end ? 'regular' : 'post', prev, bars: Object.fromEntries(Object.entries(b).map(([key, a]) => [key, a.slice(from)])) };
 }
 
+// LAB-LIVE (2026-12-23): GET /bars?t=X&from=YYYY-MM-DD&to=YYYY-MM-DD → daily bars of a past window, both
+// days included, for a past trade's chart on the Lab tab. The answer repeats from / to, so the PWA can tell
+// it from an older worker, which ignores them and sends the last year.
+// WINDOW_MAX_DAYS — longest window in calendar days (a trade is up to 120 sessions + a year of averages before it).
+// WINDOW_CACHE_SECONDS — a window that ended more than WINDOW_SETTLED_DAYS ago no longer changes: kept 7 days.
+export const WINDOW_MAX_DAYS = 800;
+export const WINDOW_CACHE_SECONDS = 7 * 86400;
+const WINDOW_SETTLED_DAYS = 5;
+const DAY_MS = 86400000;
+// PURE. null = no window asked for, false = a bad one, else { from, to, p1, p2, settled } (p1 / p2 epoch seconds).
+export function barsWindow(params, nowMs) {
+  const from = params.get('from'), to = params.get('to');
+  if (from === null && to === null) return null;
+  const ms = d => {
+    const t = /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? Date.parse(`${d}T00:00:00Z`) : NaN;
+    return t && new Date(t).toISOString().slice(0, 10) === d ? t : NaN;   // 2026-02-31 rolls over: refused
+  };
+  const a = ms(from), b = ms(to);
+  if (!(a < b) || b - a > WINDOW_MAX_DAYS * DAY_MS || a > nowMs) return false;
+  return { from, to, p1: a / 1000, p2: b / 1000 + 86400, settled: b < nowMs - WINDOW_SETTLED_DAYS * DAY_MS };
+}
+
 async function handleBars(url, request) {
   const symbol = (url.searchParams.get('t') || '').trim().toUpperCase();
   if (!BARS_SYMBOL_RE.test(symbol)) return jsonResponse({ error: 'bad_symbol' });
+  const win = barsWindow(url.searchParams, Date.now());
+  if (win === false || (win && url.searchParams.get('tf'))) return jsonResponse({ error: 'bad_window' });
   const cache = typeof caches !== 'undefined' ? caches.default : null;
   const tf = url.searchParams.get('tf'), weekly = tf === 'w', fiveMin = tf === '5', fiveDay = tf === '15', intraday = fiveMin || fiveDay;
-  const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}${weekly ? '&tf=w' : intraday ? `&tf=${tf}` : ''}`);
+  const cacheKey = new Request(`${url.origin}/bars?t=${encodeURIComponent(symbol)}${weekly ? '&tf=w' : intraday ? `&tf=${tf}` : win ? `&from=${win.from}&to=${win.to}` : ''}`);
   if (cache) {
     try {
       const hit = await cache.match(cacheKey);
@@ -512,7 +536,7 @@ async function handleBars(url, request) {
   const ysym = symbol.replace(/\./g, '-');   // BRK.B → BRK-B (Yahoo's share-class form)
   let resp;
   try {
-    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay ? `range=${FIVE_DAYS + 1}d&interval=15m&events=split` : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
+    resp = await fetch(`${YAHOO_CHART_URL}${encodeURIComponent(ysym)}?${fiveMin ? 'range=1d&interval=5m&includePrePost=true' : fiveDay ? `range=${FIVE_DAYS + 1}d&interval=15m&events=split` : win ? `period1=${win.p1}&period2=${win.p2}&interval=1d&events=split` : `range=${weekly ? WEEK_RANGE : BARS_RANGE}&interval=1d&events=split`}`, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       signal: AbortSignal.timeout(BARS_TIMEOUT_MS),
     });
@@ -563,7 +587,7 @@ async function handleBars(url, request) {
     bars = weeklyBars(cut.bars);
     brk = cut.brk;
   }
-  return answer({ ...(weekly ? { tf: 'w', brk } : {}), bars, splits }, BARS_CACHE_SECONDS);
+  return answer({ ...(weekly ? { tf: 'w', brk } : win ? { from: win.from, to: win.to } : {}), bars, splits }, win && win.settled ? WINDOW_CACHE_SECONDS : BARS_CACHE_SECONDS);
 }
 
 // ── Extended hours + live (EXT-HOURS, 2026-12-16; EXT-GUARD / EXT-LIVE, 2026-12-17) ─────────

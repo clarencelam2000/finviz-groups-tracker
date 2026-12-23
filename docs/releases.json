@@ -1,6 +1,42 @@
 {
-  "current": "2026.12.23.8",
+  "current": "2026.12.23.9",
   "releases": [
+    {
+      "version": "2026.12.23.9",
+      "date": "2026-12-23",
+      "title": "Lab: open the trades behind each finding",
+      "tag": "feature",
+      "tab": "lab",
+      "why": "See who meets a finding tonight, then look through its winners and losers on real charts, or practise on them without knowing the ending.",
+      "go": "#lab",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-23-lab-trades.webp",
+          "w": 680,
+          "h": 1360,
+          "cap": "A finding: who meets it now, and every past trade"
+        },
+        {
+          "src": "whatsnew/2026-12-23-lab-chart.webp",
+          "w": 680,
+          "h": 1360,
+          "cap": "A past trade on its own chart, with that day’s facts"
+        },
+        {
+          "src": "whatsnew/2026-12-23-lab-practice.webp",
+          "w": 680,
+          "h": 1360,
+          "cap": "Practice: a real setup with its name and year hidden"
+        }
+      ],
+      "notes": [
+        "Lab: open a finding: the names that meet it now, who entered lately and their R, then every past trade as a dot; tap one for its chart",
+        "Lab: Winners, Losers, Random or Latest; tap a year for only that one. Charts show entry, stop, exit and that day's facts; ↺ Replay works",
+        "Lab: Change the cutoffs: each box shows R a trade and how many trades with that cutoff; tap to use it, one tap back to the study's rule",
+        "Lab: Right now, on top: the market, tonight's list, how many meet each finding; in market hours, names back above an undercut line",
+        "Lab: Practice: a real past setup, name and year hidden. Buy or pass, then see what the rule made; your score stays on this device"
+      ]
+    },
     {
       "version": "2026.12.23.8",
       "date": "2026-12-23",
