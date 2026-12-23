@@ -230,7 +230,8 @@ describe("sweep — idempotency", () => {
 // ── 6. Exit signal mid-sequence: the fold breaks, no event carries a later bar's date ───────────
 describe("sweep — exit signal breaks the fold", () => {
   it("stop_hit on bar 3 of 4: closing, exit_signal_date/last_advanced_date == bar 3, bar 4 never touched", async () => {
-    seedPos(db, { state: "managing" });
+    // a per-position 20MA trail (the default before ENGINE-RULES) so the stop moves bar by bar
+    seedPos(db, { state: "managing", meta: JSON.stringify({ config: { PRE_WIDEN_TRAIL: "20ma" } }) });
     // bar1: sma20=95 -> current_stop ratchets 90->95 (no exit; low 99 > 90 pre-bar stop)
     db._seedQuote(quoteRow({ trade_date: "2026-08-02", close: 101, sma20: 95, sma50: 80, low: 99 }));
     // bar2: sma20=97 -> current_stop ratchets 95->97 (low 101 > 95)
@@ -337,8 +338,8 @@ describe("sweep — MAX_CATCHUP_BARS cap and continuation", () => {
 // ── 10. meta stored as a JSON string is parsed; widen_enabled:false actually suppresses the widen ─
 describe("sweep — meta JSON parsing feeds effectiveConfig/widen correctly", () => {
   it("widen_enabled:false keeps 20ma even when sma50 > entry; a true sibling widens to 50ma", async () => {
-    seedPos(db, { ticker: "WIDENOFF", state: "managing", meta: JSON.stringify({ widen_enabled: false }) });
-    seedPos(db, { ticker: "WIDENON", state: "managing", meta: JSON.stringify({ widen_enabled: true }) });
+    seedPos(db, { ticker: "WIDENOFF", state: "managing", meta: JSON.stringify({ widen_enabled: false, config: { WIDEN_TRAIL_BASIS: true } }) });
+    seedPos(db, { ticker: "WIDENON", state: "managing", meta: JSON.stringify({ widen_enabled: true, config: { WIDEN_TRAIL_BASIS: true } }) });
     // sma50 (105) > entry_price (100) is the widen trigger; sma20 (100) is lower still.
     db._seedQuote(quoteRow({ ticker: "WIDENOFF", trade_date: "2026-08-02", close: 112, sma20: 100, sma50: 105, low: 110 }));
     db._seedQuote(quoteRow({ ticker: "WIDENON", trade_date: "2026-08-02", close: 112, sma20: 100, sma50: 105, low: 110 }));

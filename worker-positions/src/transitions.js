@@ -43,12 +43,12 @@ function isNum(x) {
 
 // ── The columns persistTransition() may write. Deliberately the COMPLEMENT of persistAdvance()'s
 // set: state + the four exit-signal fields + the three settled-close fields + caution_flag. It
-// NEVER writes the engine-managed columns (profit_floor, current_stop, trail_basis, remaining_qty,
+// NEVER writes the other engine-managed columns (profit_floor, trail_basis, remaining_qty,
 // highest_trim_atr, days_to_earnings, last_advanced_date) — those are the sweep's, and keeping the
-// two write paths' column lists disjoint (except caution_flag, legitimately re-armed by
-// stillHolding/reopen) is what stops either path from clobbering the other's fields. caution_flag
-// is the one shared column, and only ever while the position is in closing/closed — a state the
-// sweep does not advance — so there is no live contention on it.
+// two write paths' column lists disjoint (except caution_flag and current_stop, legitimately reset by
+// stillHolding/reopen) is what stops either path from clobbering the other's fields. current_stop is
+// written ONLY by those two (RESUME_COLS, ENGINE-RULES): both start from closing/closed — a state the
+// sweep does not advance — so there is no live contention on either column.
 const TRANSITION_COLS = [
   "state",
   "expected_exit_price",
@@ -59,6 +59,7 @@ const TRANSITION_COLS = [
   "confirmation_status",
   "caution_flag",
 ];
+const RESUME_COLS = [...TRANSITION_COLS, "current_stop"];
 
 // ── loadPosition(db, user_id, trade_id) — a single position, user-scoped, meta parsed to an object.
 // User-scoped on purpose (the app-layer tenant boundary; D1 has no RLS): a trade_id belonging to
@@ -96,7 +97,7 @@ export async function loadPosition(db, user_id, trade_id) {
 // `state` is NOT NULL in the schema, so `state = ?` is a plain equality (unlike persistAdvance's
 // nullable last_advanced_date, which needs `IS`). user_id is in every guard too — defense in depth
 // on top of the user-scoped load, so no batch can ever touch another user's row.
-export async function persistTransition(db, { trade_id, user_id, expectedState, position, events, now_iso }) {
+export async function persistTransition(db, { trade_id, user_id, expectedState, position, events, now_iso, cols = TRANSITION_COLS }) {
   const stmts = [];
 
   for (const ev of events) {
@@ -125,10 +126,10 @@ export async function persistTransition(db, { trade_id, user_id, expectedState, 
   stmts.push(
     db
       .prepare(
-        `UPDATE positions SET ${TRANSITION_COLS.map((col) => `${col} = ?`).join(", ")}
+        `UPDATE positions SET ${cols.map((col) => `${col} = ?`).join(", ")}
          WHERE trade_id = ? AND user_id = ? AND state = ?`
       )
-      .bind(...TRANSITION_COLS.map((col) => position[col]), trade_id, user_id, expectedState)
+      .bind(...cols.map((col) => position[col]), trade_id, user_id, expectedState)
   );
 
   const results = await db.batch(stmts);
@@ -298,6 +299,7 @@ export async function applyTransition(db, { user_id, trade_id, action, body = {}
     position: outcome.position,
     events,
     now_iso,
+    cols: action === "still-holding" || action === "reopen" ? RESUME_COLS : TRANSITION_COLS,
   });
   // Lost the CAS race (another request/sweep changed the state between our load and our write): the
   // position is no longer in the pre-state we validated. Report a conflict rather than a stale 200.

@@ -74,6 +74,24 @@ export function computeEtNow(date = new Date()) {
 export const DISPATCH_WINDOW_MINUTES = 30;
 
 /**
+ * NYSE early closes (1:00 PM ET). On these dates a job with an `earlyClose` time runs then instead of its
+ * normal time: the 15:40 held-positions check would otherwise land 2h40m after the bell, too late to act on
+ * (PRECLOSE-CLOSE-EXITS, 2026-12-23). Extend with market_calendar.py NYSE_HOLIDAYS each time NYSE publishes a
+ * new year; a missing date just means the normal time.
+ */
+export const NYSE_EARLY_CLOSES = new Set([
+  '2026-11-27', '2026-12-24',
+  '2027-11-26',
+  '2028-07-03', '2028-11-24',
+  '2029-07-03', '2029-11-23', '2029-12-24',
+]);
+
+/** Pure: the ET hour/minute a job targets on this date (its early-close time on a 1:00 PM close). */
+export function jobTarget(job, dateStr) {
+  return job.earlyClose && NYSE_EARLY_CLOSES.has(dateStr) ? job.earlyClose : { hour: job.hour, minute: job.minute };
+}
+
+/**
  * The single source of truth for what fires when. Each entry replaces one of
  * the old `wrangler.toml` cron strings. Target hour/minute are ET wall-clock
  * and must land on the every-5-minutes tick grid (multiples of 5).
@@ -202,6 +220,9 @@ export const JOB_SCHEDULE = [
     weekdays: [1, 2, 3, 4, 5],
     hour: 15,
     minute: 40,
+    // 1:00 PM closes: 12:35, not 12:40. The dispatch → push takes ~2 min, and the window below is cut to end
+    // before the bell on those days by earlyClose.windowMinutes.
+    earlyClose: { hour: 12, minute: 35, windowMinutes: 20 },
     windowMinutes: DISPATCH_WINDOW_MINUTES,
   },
 ];
@@ -209,8 +230,9 @@ export const JOB_SCHEDULE = [
 function isWithinWindow(job, etNow) {
   if (!job.weekdays.includes(etNow.weekday)) return false;
   const nowMinutes = etNow.hour * 60 + etNow.minute;
-  const targetMinutes = job.hour * 60 + job.minute;
-  return nowMinutes >= targetMinutes && nowMinutes < targetMinutes + job.windowMinutes;
+  const target = jobTarget(job, etNow.dateStr);
+  const targetMinutes = target.hour * 60 + target.minute;
+  return nowMinutes >= targetMinutes && nowMinutes < targetMinutes + (target.windowMinutes || job.windowMinutes);
 }
 
 /**

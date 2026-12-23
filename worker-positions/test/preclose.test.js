@@ -57,8 +57,8 @@ describe("computePreCloseAdvisory", () => {
     db = makeD1();
   });
 
-  it("1. act signal: a bar whose low is below the stop -> stop_hit, ref_level = current_stop", async () => {
-    seedPos(db, { current_stop: 95 });
+  it("1. act signal: a bar whose low is below the stop -> stop_hit, ref_level = the rule stop", async () => {
+    seedPos(db, { initial_stop: 95, profit_floor: 95, current_stop: 95 });
     const result = await computePreCloseAdvisory(db, {
       quotes: [quote({ close: 100, sma20: 90, sma50: 80, low: 94, open: 101 })],
       trade_date: "2026-08-20",
@@ -80,7 +80,7 @@ describe("computePreCloseAdvisory", () => {
     expect(PRECLOSE_SEVERITY.stop_hit).toBe("act");
   });
 
-  it("2. heads-up signal: close_below_50ma -> severity heads_up, correct ref_level (sma50)", async () => {
+  it("2. close-decided signal: close_below_50ma -> severity close, correct ref_level (sma50)", async () => {
     // sma20 must stay ABOVE the close too, or the 20MA rule (checked after the 50MA rule but not
     // reached since 50MA returns first) would confuse the fixture's intent — keep both below close
     // so close_below_50ma (checked first) is the one that fires.
@@ -92,8 +92,55 @@ describe("computePreCloseAdvisory", () => {
     expect(result.flagged).toBe(1);
     const row = await readPreCloseAdvisory(db, "owner", "2026-08-20");
     expect(row.items[0].signal).toBe("close_below_50ma");
-    expect(row.items[0].severity).toBe("heads_up");
+    expect(row.items[0].severity).toBe("close");
     expect(row.items[0].ref_level).toBeCloseTo(100, 5);
+  });
+
+  it("2b. every close-type exit is severity close and carries the line it is measured against", async () => {
+    seedPos(db, { ticker: "TWO", caution_flag: 1 });
+    seedPos(db, { ticker: "CRASH" });
+    seedPos(db, { ticker: "SWITCH", meta: JSON.stringify({ config: { TWO_CLOSE_EXIT: 999, EXIT_SWITCH_R: 5 } }) });
+    await computePreCloseAdvisory(db, {
+      quotes: [
+        quote({ ticker: "TWO", close: 99, sma20: 100, sma50: 95 }),
+        quote({ ticker: "CRASH", close: 97, sma20: 96, sma50: 95, prev_close: 104 }),
+        quote({ ticker: "SWITCH", close: 99, sma20: 100, sma50: 95 }),
+      ],
+      trade_date: "2026-08-20",
+    });
+    const items = Object.fromEntries((await readPreCloseAdvisory(db, "owner", "2026-08-20")).items.map((i) => [i.ticker, i]));
+    expect(items.TWO).toMatchObject({ signal: "two_close_below_20ma", severity: "close" });
+    expect(items.TWO.ref_level).toBeCloseTo(100, 4);
+    expect(items.CRASH).toMatchObject({ signal: "severe_breakdown", severity: "close", ref_level: null });
+    expect(items.SWITCH).toMatchObject({ signal: "close_below_20ma", severity: "close" });
+    expect(items.SWITCH.ref_level).toBeCloseTo(100, 4);
+  });
+
+  it("2c. no quote or no moving averages -> an 'unchecked' line instead of a silent all-clear", async () => {
+    seedPos(db, { ticker: "NOQUOTE" });
+    seedPos(db, { ticker: "NOMA" });
+    const res = await computePreCloseAdvisory(db, { quotes: [quote({ ticker: "NOMA", close: 101 })], trade_date: "2026-08-20" });
+    expect(res.flagged).toBe(0);
+    const { items } = await readPreCloseAdvisory(db, "owner", "2026-08-20");
+    expect(items.map((i) => [i.ticker, i.category, i.missing]).sort()).toEqual([["NOMA", "unchecked", "moving averages"], ["NOQUOTE", "unchecked", "price"]]);
+  });
+
+  it("2c2. 'unchecked' asks only for what the trade's own rules read", async () => {
+    seedPos(db, { ticker: "TOP", meta: JSON.stringify({ config: { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" } }) });
+    seedPos(db, { ticker: "STD" });
+    const q = (ticker) => ({ ...quote({ ticker, close: 101, sma50: 95 }), sma20: null });
+    await computePreCloseAdvisory(db, { quotes: [q("TOP"), q("STD")], trade_date: "2026-08-20" });
+    const { items } = await readPreCloseAdvisory(db, "owner", "2026-08-20");
+    expect(items.map((i) => [i.ticker, i.missing])).toEqual([["STD", "moving averages"]]); // Top RS never reads the 20-day
+  });
+
+  it("2d. first +3R high -> a trim line with the shares; not counted as an exit", async () => {
+    seedPos(db);
+    const res = await computePreCloseAdvisory(db, { quotes: [quote({ close: 128, high: 130.5, low: 125, sma20: 121, sma50: 118 })], trade_date: "2026-08-20" });
+    expect(res.flagged).toBe(0);
+    const { items } = await readPreCloseAdvisory(db, "owner", "2026-08-20");
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ category: "trim", at_r: 3, pct: 0.15, qty: 15, price: 128 });
   });
 
   it("3. all-clear: a bar that signals nothing still upserts a receipt row (n_checked>=1, n_flagged=0)", async () => {

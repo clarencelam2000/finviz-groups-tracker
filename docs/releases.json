@@ -1,6 +1,22 @@
 {
-  "current": "2026.12.23.7",
+  "current": "2026.12.23.8",
   "releases": [
+    {
+      "version": "2026.12.23.8",
+      "date": "2026-12-23",
+      "title": "Positions: new exit rules, alerts before the close",
+      "tag": "feature",
+      "tab": "positions",
+      "why": "A dip to a moving average no longer sells a trade, and an exit the close decides reaches your phone while you can still act.",
+      "notes": [
+        "Positions: touching the 20 or 50-day no longer sells. Exits: a close below the 50-day, or 2 closes in a row below the 20-day",
+        "Positions: the first stop stays put until the high reaches +3R; then stop to entry and a suggestion to trim about 15%",
+        "Positions: trades you hold use these rules too; a stop that had been raised to an average goes back to the first stop",
+        "Positions: every exit the close decides now sends a push near 3:42 PM ET (12:37 on early-close days), not only stop hits",
+        "Positions: the pre-close check names any held stock it had no price or averages for, instead of saying all clear",
+        "Positions: open a trade's details for How this trade exits: its stop, its rules and the +3R price"
+      ]
+    },
     {
       "version": "2026.12.23.7",
       "date": "2026-12-23",

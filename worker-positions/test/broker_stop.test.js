@@ -15,17 +15,17 @@ const moved = async (d, to) => { await db.prepare("UPDATE positions SET current_
 describe("the owner's broker stop (TRADE-STOPS)", () => {
   it("nothing recorded: an ack alone changes nothing", async () => {
     await ack("2026-02-02");
-    expect(await broker()).toEqual({ at: null, date: null, fresh: false, stops: null });
+    expect(await broker()).toEqual({ at: null, date: null, fresh: false, own: false, stops: null });
   });
 
   it("the newest word wins; the engine's columns are never written", async () => {
     const r = await set(93.5, "2026-02-03");
-    expect(r.broker).toEqual({ at: 93.5, date: "2026-02-03", fresh: true, stops: [["2026-02-03", 93.5]] });
+    expect(r.broker).toEqual({ at: 93.5, date: "2026-02-03", fresh: true, own: true, stops: [["2026-02-03", 93.5]] });
     await moved("2026-02-04", 98);
     const before = JSON.stringify(db._positions()[0]);
     expect((await broker()).fresh).toBe(false);
     expect((await broker()).at).toBe(93.5);
-    expect((await ack("2026-02-05")).broker).toEqual({ at: 98, date: "2026-02-05", fresh: true, stops: [["2026-02-03", 93.5], ["2026-02-05", 98]] });
+    expect((await ack("2026-02-05")).broker).toEqual({ at: 98, date: "2026-02-05", fresh: true, own: false, stops: [["2026-02-03", 93.5], ["2026-02-05", 98]] });
     await set(94, "2026-02-06");
     expect(JSON.stringify(db._positions()[0])).toBe(before);
   });

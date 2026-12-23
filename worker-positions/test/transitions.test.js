@@ -120,8 +120,10 @@ describe("applyTransition — still-holding", () => {
     expect(row.exit_signal_date).toBeNull();
     expect(row.exit_reason).toBeNull();
     expect(row.caution_flag).toBe(0); // re-armed (CAUTION_REARM_ON_HOLD default)
+    // ENGINE-RULES: the stop goes back to the rules' (the first stop), with the move on record; the other
     // engine columns are untouched by this write path
-    expect(row.current_stop).toBe(96);
+    expect(row.current_stop).toBe(90);
+    expect(JSON.parse(db._events().find((e) => e.event_type === "stop_moved").payload)).toEqual({ from: 96, to: 90, basis: "first_stop" });
     expect(row.last_advanced_date).toBe("2026-02-10");
     const note = db._events().find((e) => e.event_type === "note");
     expect(JSON.parse(note.payload).still_holding).toBe(true);
