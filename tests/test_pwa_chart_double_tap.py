@@ -42,14 +42,22 @@ def test_double_tap_goes_to_1m_and_back_and_reading_is_untouched():
         press(TAP, [0.4, 0.4, 500, 120, 0])                                       # held
         press([0.4, 0.4, 60, 1000, 40], [0.4, 0.4, 60, 120, 40])                  # two short slides
         press([0.4, 0.4, 60, 1000, 40], AGAIN)                                    # a slide, then a tap
+        press([0.4, 0.4, 90, 1000, 14], [0.4, 0.4, 90, 120, 14])                  # two flicks shorter than a 1M bar
+        press(TAP, [0.4, 0.4, 90, 120, 12])                                       # a tap, then a short slide
         assert at("63 sessions")
 
         press(TAP, AGAIN)
         assert at("21 sessions") and at("double-tap: 3M")
+        w = loc(".pc-plot").evaluate("e => e.getBoundingClientRect().width")
+        bar = (w - loc(".pc-plot").evaluate("e => parseFloat(getComputedStyle(e).paddingRight)")) / 21 / w
+        press(*[[0.4 + k * bar, 0.4, 60, 120, 0] for k in range(4)])              # walking bar by bar, fast
+        assert at("21 sessions")
+        assert page.evaluate("JSON.parse(localStorage.getItem('fvt_price_chart_back_v1'))") == {"d": "3M"}
         press(TAP, AGAIN, AGAIN)                                                  # a third tap doesn't flip it again
         assert at("63 sessions")
 
         loc(".pc-tool-ruler").dispatch_event("click")                             # handles out: taps only read
+        assert "double-tap" not in loc(".pc-legend").locator("xpath=..").inner_text()
         press(TAP, AGAIN)
         assert at("63 sessions")
         loc(".pc-tool-ruler").dispatch_event("click")

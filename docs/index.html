@@ -11615,7 +11615,7 @@
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
             ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
             ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
-            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s · double-tap: ${pcDoubleTapKey(chartId)}</span>
+            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span>
           </div>
         </div>`;
     }
@@ -12556,14 +12556,23 @@
     // the finger lifts without sliding.
     // PC_TAP_MS — longest a tap may be held; also the longest wait between the two taps.
     const PC_TAP_MS = 300;
-    // PC_TAP_PX — how far a tap may move, and how far apart the two may be. Small, so quick taps on
-    // two different bars stay two reads.
-    const PC_TAP_PX = 20;
-    const _pcRangeBack = {};     // the range left for 1M / 1Y: { d: daily, 1D or 5D; w: weekly }
+    // PC_TAP_MOVE_PX — how far a finger may move and still be a tap; more is a slide.
+    const PC_TAP_MOVE_PX = 8;
+    // PC_TAP_APART_PX — how far apart the two taps may be. Under one 1M bar (13px on a 320px phone), so
+    // tapping along neighbouring bars stays reading. Raising it past that brings accidental switches.
+    const PC_TAP_APART_PX = 10;
+    // The range left for 1M / 1Y: { d: daily, 1D or 5D; w: weekly }. Kept on the device, as the range is.
+    const PC_RANGE_BACK_KEY = 'fvt_price_chart_back_v1';
+    const _pcRangeBack = {};
+    try {
+      const x = JSON.parse(localStorage.getItem(PC_RANGE_BACK_KEY)) || {};
+      if (['1D', '5D'].includes(x.d) || PRICE_CHART_RANGES.some(r => r.key === x.d)) _pcRangeBack.d = x.d;
+      if (PRICE_CHART_WEEK_RANGES.some(r => r.key === x.w)) _pcRangeBack.w = x.w;
+    } catch (_) {}
     let _pcTapDown = null, _pcTapLast = null;
     // pure: a finished press { t0, t1, x0, y0, x, y } → was it a tap; and did it follow `last` closely enough.
-    function pcIsTap(p) { return p.t1 - p.t0 <= PC_TAP_MS && Math.hypot(p.x - p.x0, p.y - p.y0) <= PC_TAP_PX; }
-    function pcIsDouble(last, p) { return !!last && last.chart === p.chart && p.t0 - last.t1 <= PC_TAP_MS && Math.hypot(p.x - last.x, p.y - last.y) <= PC_TAP_PX; }
+    function pcIsTap(p) { return p.t1 - p.t0 <= PC_TAP_MS && Math.hypot(p.x - p.x0, p.y - p.y0) <= PC_TAP_MOVE_PX; }
+    function pcIsDouble(last, p) { return !!last && last.chart === p.chart && p.t0 - last.t1 <= PC_TAP_MS && Math.hypot(p.x - last.x, p.y - last.y) <= PC_TAP_APART_PX; }
     function pcRangeNow(chartId) {
       const w = !!_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w';
       return { w, key: w ? _pcWeek.range : _pcDay.on ? (_pcDay.five ? '5D' : '1D') : priceChartRange().key };
@@ -12585,7 +12594,7 @@
     });
     document.addEventListener('pointermove', ev => {
       const p = _pcTapDown;
-      if (p && ev.pointerId === p.ptr && Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) > PC_TAP_PX) p.far = true;   // out and back is a slide
+      if (p && ev.pointerId === p.ptr && Math.hypot(ev.clientX - p.x0, ev.clientY - p.y0) > PC_TAP_MOVE_PX) p.far = true;   // out and back is a slide
     });
     document.addEventListener('pointercancel', () => { _pcTapDown = _pcTapLast = null; });
     document.addEventListener('pointerup', ev => {
@@ -12601,7 +12610,10 @@
     });
     window.__priceChartRange = function (chartId, key) {
       const was = pcRangeNow(chartId), short = (was.w ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES)[0].key;
-      if (key === short && was.key !== short) _pcRangeBack[was.w ? 'w' : 'd'] = was.key;
+      if (key === short && was.key !== short) {
+        _pcRangeBack[was.w ? 'w' : 'd'] = was.key;
+        try { localStorage.setItem(PC_RANGE_BACK_KEY, JSON.stringify(_pcRangeBack)); } catch (_) {}
+      }
       if (key === '1D' || key === '5D') pcSetDay(true, key === '5D');
       else if (_pcDrawn[chartId] && _pcDrawn[chartId].bars.tf === 'w') _pcWeek.range = key;
       else try { pcSetDay(false); localStorage.setItem(PRICE_CHART_RANGE_KEY, key); } catch (_) {}
