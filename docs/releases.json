@@ -1,14 +1,15 @@
 {
-  "current": "2026.12.23.3",
+  "current": "2026.12.23.4",
   "releases": [
     {
-      "version": "2026.12.23.3",
+      "version": "2026.12.23.4",
       "date": "2026-12-23",
-      "title": "Positions: your real sales, trade replay; charts: 1M tap",
+      "title": "Positions: your real stops and sales; trade replay",
       "tag": "feature",
       "tab": "positions",
       "why": "See a trade again one day at a time, without knowing how it ends.",
       "notes": [
+        "Positions: ✎ My stop records the stop you really set; open risk and Copy stops use it, and the chart draws it dashed by the app's",
         "Positions: ✎ My sales records what you really sold and when; shares held, $ and R then use it, not the app's trim rule",
         "Positions: confirming an exit takes an optional \"Sold on\" day; the red stop steps now say \"app stop\"",
         "Positions: ↺ Replay trade starts at your buy day; rule trims, stop moves and the sale appear as you step, with R at each close",

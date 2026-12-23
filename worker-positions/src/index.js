@@ -10,7 +10,7 @@ import { sweep } from "./sweep.js";
 import { subscribePush, unsubscribePush, readVapidConfig, dispatchPreClosePushes } from "./push.js";
 import { computePreCloseAdvisory, readPreCloseAdvisory } from "./preclose.js";
 import { etDateStr } from "./time.js";
-import { applyTransition, ackStop, recordSales } from "./transitions.js";
+import { applyTransition, ackStop, recordSales, recordStop } from "./transitions.js";
 import { seedTickerBar } from "./seed.js";
 import { validateScanPut, putScan, deleteScan, listScans, scanDefs, validateScanResults, applyScanResults, SCAN_ID_RE } from "./scans.js";
 import {
@@ -36,7 +36,7 @@ const SCAN_ID_PATH = /^\/scans\/([^/]+)$/;
 // Owner exit-transition actions (WS5 phase 3b-ii). The path is /positions/<trade_id>/<action>; the
 // trade_id is identity (in the path), not payload — the editable fill / corrected price ride in the
 // body. Anchored ^…$ so it can never shadow the exact /positions collection routes above it.
-const TRANSITION_PATH = /^\/positions\/([^/]+)\/(confirm-exit|still-holding|correct-exit|reopen|ack-stop|void|unconfirm|sales)$/;
+const TRANSITION_PATH = /^\/positions\/([^/]+)\/(confirm-exit|still-holding|correct-exit|reopen|ack-stop|void|unconfirm|sales|stop)$/;
 
 // ── CORS ──────────────────────────────────────────────────────────────────────────────────────
 // The PWA is a cross-origin GitHub-Pages page, so every response needs CORS headers scoped to the
@@ -560,12 +560,24 @@ export async function handleRequest(request, env, ctx) {
     if (action === "ack-stop") {
       let result;
       try {
-        result = await ackStop(env.POSITIONS_DB, { user_id: auth.user_id, trade_id });
+        result = await ackStop(env.POSITIONS_DB, { user_id: auth.user_id, trade_id, seen: body && body.seen });
       } catch (e) {
         return json({ error: "ack failed" }, 500, request, env);
       }
       if (result.error) return json({ error: result.error }, result.status, request, env);
-      return json({ ok: true, stop_ack_value: result.stop_ack_value }, 200, request, env);
+      return json({ ok: true, stop_ack_value: result.stop_ack_value, broker: result.broker }, 200, request, env);
+    }
+
+    // TRADE-STOPS: the owner's own broker stop; event-only (transitions.js recordStop).
+    if (action === "stop") {
+      let result;
+      try {
+        result = await recordStop(env.POSITIONS_DB, { user_id: auth.user_id, trade_id, body });
+      } catch (e) {
+        return json({ error: "save failed" }, 500, request, env);
+      }
+      if (result.error) return json({ error: result.error }, result.status, request, env);
+      return json({ ok: true, broker: result.broker, current_stop: result.current_stop, stop_ack_value: result.stop_ack_value ?? null }, 200, request, env);
     }
 
     // TRADE-FILLS: the owner's real trims and exit date; event-only too (sales.js).
