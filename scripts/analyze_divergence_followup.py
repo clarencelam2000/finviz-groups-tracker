@@ -324,14 +324,14 @@ def gate(a):
         for lab, B in (("U&R", U), ("prior-day-high", T[T.setup == "pdh"])):
             X = B[B[f"in_rs{N}"] & B.r_s50.notna()]; j = X.j.to_numpy(); r = X.r_s50.to_numpy(); y = X.year.to_numpy(); sa = X.stop_atr.to_numpy()
             S1, C1 = np.bincount(j, r, n), np.bincount(j, minlength=n)
-            def gap(m):
+            def gap(m, S1=S1, C1=C1):
                 a_, b_ = m @ S1, m @ C1; return a_ / b_ - (S1.sum() - a_) / (C1.sum() - b_)
             print(f"\n### Top {N} {lab}: all {r.mean():+.2f}R / {len(r)}"); zr, zs = [], np.zeros((0, len(shifts)))
             for (s, R_, K), v in st.items():
                 m = (v == 2).astype(float); G = gap(m); sh = np.array([gap(np.roll(m, k)) for k in shifts]); sd = sh.std()
                 zr.append((G - sh.mean()) / sd); zs = np.vstack([zs, (sh - sh.mean()) / sd])
                 if K not in (5, 10, 20, 40): continue
-                f = lambda b: f"{r[b].mean():+.2f}" if b.sum() > 20 else "  - "
+                f = lambda b, r=r: f"{r[b].mean():+.2f}" if b.sum() > 20 else "  - "
                 d, c, o = v[j] == 2, v[j] == 1, v[j] == 0; h = y <= 2021
                 yr = [(r[d & (y == Y)].mean() - r[~d & (y == Y)].mean()) for Y in np.unique(y) if (d & (y == Y)).sum() > 10]
                 w = r[d] > 0
