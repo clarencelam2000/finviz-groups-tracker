@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { computeEtNow, jobsInWindow, jobsForTick, JOB_SCHEDULE, DISPATCH_WINDOW_MINUTES } from '../src/routing.js';
+import { readFileSync } from 'node:fs';
+import { computeEtNow, jobsInWindow, jobsForTick, JOB_SCHEDULE, DISPATCH_WINDOW_MINUTES, NYSE_EARLY_CLOSES } from '../src/routing.js';
 
 describe('computeEtNow — ET wall-clock + auto-DST', () => {
   it('produces EDT (summer) wall-clock time, 4 hours behind UTC', () => {
@@ -198,6 +199,29 @@ describe('jobsInWindow — pure, no "already dispatched" awareness', () => {
   it('held_preclose is ungated (no `gated` flag)', () => {
     const job = JOB_SCHEDULE.find((j) => j.name === 'held_preclose');
     expect(job.gated).toBeUndefined();
+  });
+});
+
+describe('early closes (PRECLOSE-CLOSE-EXITS)', () => {
+  const at = (hour, minute, dateStr = '2026-12-24') => ({ hour, minute, weekday: 4, dateStr });
+  it('the held pre-close check runs at 12:35 on a 1:00 PM close, stops before the bell, and not at 15:40', () => {
+    expect(jobsInWindow(at(12, 30))).toEqual([]);
+    expect(jobsInWindow(at(12, 35))).toEqual(['held_preclose']);
+    expect(jobsInWindow(at(12, 50))).toEqual(['held_preclose']);
+    expect(jobsInWindow(at(12, 55))).toEqual([]);
+    expect(jobsInWindow(at(15, 40))).not.toContain('held_preclose');
+  });
+  it('a normal day keeps 15:40, and the other jobs keep their times on an early close', () => {
+    expect(jobsInWindow(at(12, 35, '2026-12-23'))).toEqual([]);
+    expect(jobsInWindow(at(15, 40, '2026-12-23'))).toContain('held_preclose');
+    expect(jobsInWindow(at(17, 30))).toContain('held');
+  });
+  it('every listed date is a weekday the exchange is open', () => {
+    const holidays = readFileSync(new URL('../../scripts/market_calendar.py', import.meta.url), 'utf8');
+    for (const d of NYSE_EARLY_CLOSES) {
+      expect([0, 6]).not.toContain(new Date(d + 'T12:00:00Z').getUTCDay());
+      expect(holidays).not.toContain(`"${d}"`);
+    }
   });
 });
 
