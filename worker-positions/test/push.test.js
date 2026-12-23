@@ -409,6 +409,18 @@ describe("sweep — Tier-1 push dispatch", () => {
     expect(result2.pushed).toBe(0);
   });
 
+  it("a +3R high first seen by the evening run pushes the trim suggestion once", async () => {
+    seedExitPos(db, { state: "managing" });
+    db._seedQuote(quoteRow({ trade_date: "2026-08-04", close: 128, high: 131, sma20: 121, sma50: 118, low: 125, open: 126, prev_close: 125 }));
+    await subscribePush(db, "owner", { endpoint: "https://push.example/a", p256dh: "p1", auth: "a1" });
+    const got = [];
+    const o = { now: new Date("2026-08-04T21:35:00Z"), push: { vapid: TEST_VAPID, sendPushFn: async (sub, v, p) => { got.push(JSON.parse(p)); return { ok: true, gone: false }; } } };
+    await sweep(db, o);
+    await sweep(db, o);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ title: "AAPL reached +3R", body: "Your rule: stop to entry, trim about 15% (15 sh)." });
+  });
+
   it("dry_run dispatches nothing: pushed:0, mock not called", async () => {
     seedExitPos(db, { state: "managing" });
     seedStopHitBars(db);

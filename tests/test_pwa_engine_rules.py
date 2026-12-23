@@ -55,7 +55,9 @@ def test_rule_lines_for_a_standard_trade():
         "High reaches +3R (130.00): stop to entry, trim about 15% suggested",
         "Trim 10% at 7 ATR above the 50-day, and at each ATR after",
     ]
-    assert "Stop is at entry" in _js("posExitRuleLines", {**ROW, "profit_floor": 100, "current_stop": 100})
+    done = {**ROW, "profit_floor": 100, "current_stop": 100}
+    assert "Stop is at entry" in _js("posExitRuleLines", {**done, "peak_r": 3.2})
+    assert "Stop is at entry; at +3R (130.00) trim about 15% suggested" in _js("posExitRuleLines", {**done, "peak_r": 1.4})  # the old +1R rule
 
 
 def test_rule_lines_follow_the_presets():
@@ -72,6 +74,9 @@ def test_trim_suggestion_once_at_3r_until_sales_are_recorded():
     assert _js("posTrimSuggestion", {**up, "sales": {"trims": []}}) is None      # "no early sales" is an answer too
     assert _js("posTrimSuggestion", {**up, "meta": SWITCH}) is None
     assert _js("posTrimSuggestion", {**up, "initial_qty": 3})["qty"] == 1
+    early = {**up, "story": {"trim_suggested": "2026-12-10"}, "sales": {"trims": [["2026-12-04", 110, 5]], "trims_date": "2026-12-04"}}
+    assert _js("posTrimSuggestion", early)["qty"] == 9                              # a sale from before +3R isn't the answer
+    assert _js("posTrimSuggestion", {**early, "sales": {"trims": [], "trims_date": "2026-12-10"}}) is None
 
 
 def test_an_exit_on_an_old_trailed_stop_is_named():
@@ -85,6 +90,10 @@ def test_stop_back_at_the_first_one_is_a_to_do_only_if_the_broker_had_another():
     assert _js("posDerive", {**ROW, "stop_ack_value": None})["pending"] is False
     assert _js("posDerive", {**ROW, "stop_ack_value": 98})["pending"] is True
     assert _js("posDerive", {**ROW, "stop_ack_value": 90})["pending"] is False
+    # Once an own stop was recorded: following the app at 98 → lower it; your own tighter 98 → nothing to do.
+    b = {"at": 98, "fresh": False, "stops": []}
+    assert _js("posDerive", {**ROW, "stop_ack_value": 98, "broker": {**b, "own": False}})["pending"] is True
+    assert _js("posDerive", {**ROW, "stop_ack_value": 98, "broker": {**b, "own": True}})["pending"] is False
 
 
 @pytest.mark.parametrize("signal,phrase", [

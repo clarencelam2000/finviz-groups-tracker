@@ -11,7 +11,7 @@
 import { advance, autoConfirm, normalizeBar, effectiveConfig, ENGINE_CONFIG } from "./advance.js";
 import { persistTransition } from "./transitions.js";
 import { etDateStr, isoUtc } from "./time.js";
-import { dispatchExitPushes, dispatchEarningsPushes } from "./push.js";
+import { dispatchExitPushes, dispatchEarningsPushes, dispatchTrimPushes } from "./push.js";
 
 // ── Configurable constants (triple-documented: here + README § Configurable parameters +
 // worker-positions/CLAUDE.md — see this repo's 3-places rule, CLAUDE.md § Code quality).
@@ -339,6 +339,7 @@ export async function sweep(db, { dry_run = false, now = new Date(), cfg, push =
   // Tier-1 exit-signal push intents (WS5-4b), collected in the advance loop below and dispatched
   // AFTER both loops complete — post-commit, best-effort, never inside a persist batch.
   const exitIntents = [];
+  const trimIntents = []; // +3R trim suggestions of trades still held after this run
 
   for (const pos of positions) {
     // Defensive: a position with no entry_date at all is a data-integrity gap (every position
@@ -431,6 +432,8 @@ export async function sweep(db, { dry_run = false, now = new Date(), cfg, push =
         });
       }
     }
+    const trim = applied && !dry_run && toState !== "closing" && outcome.events.find((e) => e.event_type === "trim_suggested");
+    if (trim) trimIntents.push({ user_id: pos.user_id, trade_id: pos.trade_id, ticker: pos.ticker, ...trim.payload, trade_date: trim.trade_date });
     if (outcome.staleBars > 0) staleCount++;
 
     results.push({
@@ -517,6 +520,11 @@ export async function sweep(db, { dry_run = false, now = new Date(), cfg, push =
     } catch (e) {
       // Best-effort: log and move on. A push failure must never fail the sweep.
       console.error("dispatchExitPushes failed", e);
+    }
+    try {
+      pushed += (await dispatchTrimPushes(db, { intents: trimIntents, vapid: push.vapid, sendPushFn: push.sendPushFn, now_iso })).sent;
+    } catch (e) {
+      console.error("dispatchTrimPushes failed", e);
     }
     // POS-EARNINGS-PUSH: earnings-approach reminders, AFTER the exit pushes and in their own
     // try/catch so a failure here can never fail the sweep or the exit pushes.

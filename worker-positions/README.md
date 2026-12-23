@@ -182,8 +182,9 @@ is `"act"` (already happened: stop touched, or opened below it) or `"close"` (th
 it is on track: close below the 50MA / 20MA, second close below the 20MA, 3-ATR day). **Both push**
 (PRECLOSE-CLOSE-EXITS, 2026-12-23; before that close-type exits were `"heads_up"` and never reached the
 phone). An unmapped reason counts as `"close"`. Other categories ride in the same list and are not counted in
-`n_flagged`: `"day1"` (entry-day fact), `"trim"` (first +3R high; pushed) and `"unchecked"` (no quote or no
-moving averages for a held name; shown in the app). `GET
+`n_flagged`: `"day1"` (entry-day fact), `"trim"` (first +3R high; pushed) and `"unchecked"` (the quote lacks
+something that trade's own rules read; shown in the app). A +3R high the 15:40 check missed is pushed by the
+evening sweep instead (`dispatchTrimPushes`, marker `trim_push_sent`). `GET
 /positions/preclose` (owner Bearer) reads today's ET-date row, or a null-safe empty shape if no
 15:40 run has landed yet.
 

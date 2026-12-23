@@ -18875,6 +18875,8 @@
     // runs on unless its meta.config overrides them. A value of 999 turns a rule off (the Top RS presets).
     const POS_ENGINE_DEFAULTS = { BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 2, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false };
     function posEngineCfg(p) { return { ...POS_ENGINE_DEFAULTS, ...((p && p.meta && p.meta.config) || {}) }; }
+    // A stop already at entry under the older +1R rule still has the +3R suggestion ahead of it.
+    function posTrimDue(p, c) { return c.ADVISE_TRIM_PCT > 0 && isFinite(parseFloat(p.initial_stop)) && !(p.peak_r != null && Number(p.peak_r) >= c.BREAKEVEN_R); }
     // pure: every way this position can exit or change, in plain words, from its own rules.
     function posExitRuleLines(p) {
       const c = posEngineCfg(p), on = v => typeof v === 'number' && v < 999;
@@ -18885,15 +18887,18 @@
       if (on(c.SEVERE_BREAKDOWN_ATR)) out.push(`Down ${c.SEVERE_BREAKDOWN_ATR} ATR or more in one day, close to close`);
       if (on(c.BREAKEVEN_R)) {
         const at = entry + c.BREAKEVEN_R * (entry - s0), done = parseFloat(p.profit_floor) >= entry;
-        out.push(done ? 'Stop is at entry' : `High reaches +${c.BREAKEVEN_R}R${isFinite(at) ? ` (${at.toFixed(2)})` : ''}: stop to entry, trim about ${Math.round(c.ADVISE_TRIM_PCT * 100)}% suggested`);
+        out.push(done ? `Stop is at entry${posTrimDue(p, c) ? `; at +${c.BREAKEVEN_R}R (${at.toFixed(2)}) trim about ${Math.round(c.ADVISE_TRIM_PCT * 100)}% suggested` : ''}` : `High reaches +${c.BREAKEVEN_R}R${isFinite(at) ? ` (${at.toFixed(2)})` : ''}: stop to entry, trim about ${Math.round(c.ADVISE_TRIM_PCT * 100)}% suggested`);
       }
       if (on(c.TRIM_START_ATR)) out.push(`Trim ${Math.round(c.TRIM_PCT * 100)}% at ${c.TRIM_START_ATR} ATR above the 50-day, and at each ATR after`);
       return out;
     }
-    // pure: shares the +3R rule suggests selling now, or null: not there yet, or you recorded your sales.
+    // pure: shares the +3R rule suggests selling now, or null: not there yet, or you recorded your sales since.
     function posTrimSuggestion(p) {
       const c = posEngineCfg(p), init = parseFloat(p.initial_qty), peak = p.peak_r == null ? NaN : Number(p.peak_r);
-      if (!(peak >= c.BREAKEVEN_R) || !(c.ADVISE_TRIM_PCT > 0) || !(init > 0) || (p.sales && Array.isArray(p.sales.trims))) return null;
+      if (!(peak >= c.BREAKEVEN_R) || !(c.ADVISE_TRIM_PCT > 0) || !(init > 0)) return null;
+      // Your sales record answers it once it is from that day or later; an earlier sale doesn't.
+      const on = p.story && p.story.trim_suggested, s = p.sales;
+      if (s && Array.isArray(s.trims) && !(on && s.trims_date && s.trims_date < on)) return null;
       return { r: c.BREAKEVEN_R, pct: Math.round(c.ADVISE_TRIM_PCT * 100), qty: Math.max(1, Math.round(init * c.ADVISE_TRIM_PCT)) };
     }
     // pure: a waiting exit that fired on a stop an older rule had raised onto a moving average → the stop
@@ -19266,7 +19271,7 @@
     // mock planning/mocks/ws5-7-positions-card.html) ────────────────────────────────────
     //
     // posDerive(p) is the whole bug fix: it replaces the phase-1 `riskShare = entry - stop`
-    // math (negative once the engine trails the stop past entry — EOG showed "Risk/sh −$0.12",
+    // math (negative once the stop is past entry — EOG showed "Risk/sh −$0.12",
     // "Open risk −$3.55", which is the LOCKED-IN GAIN with its sign flipped) with per-share-
     // first, floored-at-zero dollar figures. Pure/synchronous/DOM-free — the extraction target
     // for unit tests (see tests/test_pwa_positions.py's arithmetic-regression cases).
@@ -19299,7 +19304,7 @@
       // The stop went back to the first one after you had marked another price at your broker.
       const movedBack = !stopMoved && isFinite(appStop) && p.stop_ack_value != null && Math.abs(parseFloat(p.stop_ack_value) - appStop) > 0.0051;
       // To do: the app moved its stop since your last word, and yours isn't already tighter.
-      const pending   = (stopMoved || movedBack) && !acked && isFinite(appStop) && !(ownStop && (p.broker.fresh || curStop > appStop));
+      const pending   = (stopMoved || movedBack) && !acked && isFinite(appStop) && !(ownStop && (p.broker.fresh || (p.broker.own !== false && curStop > appStop)));
       return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, movedBack, riskFree, hasLast,
                lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked, appStop, ownStop, pending, real, sold: sold || [], banked };
     }
@@ -19754,6 +19759,8 @@
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free · locked ${fmtSigned(d.lockedIn)}</span>`;
         } else if (d.lockedIn > 0) {
           lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free · ${fmtSigned(d.lockedIn)} once you raise your stop</span>`;
+        } else if (d.pending) {
+          lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free once you raise your stop</span>`;
         } else {
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free</span>`;
         }

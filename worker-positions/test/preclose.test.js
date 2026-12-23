@@ -125,6 +125,15 @@ describe("computePreCloseAdvisory", () => {
     expect(items.map((i) => [i.ticker, i.category, i.missing]).sort()).toEqual([["NOMA", "unchecked", "moving averages"], ["NOQUOTE", "unchecked", "price"]]);
   });
 
+  it("2c2. 'unchecked' asks only for what the trade's own rules read", async () => {
+    seedPos(db, { ticker: "TOP", meta: JSON.stringify({ config: { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" } }) });
+    seedPos(db, { ticker: "STD" });
+    const q = (ticker) => ({ ...quote({ ticker, close: 101, sma50: 95 }), sma20: null });
+    await computePreCloseAdvisory(db, { quotes: [q("TOP"), q("STD")], trade_date: "2026-08-20" });
+    const { items } = await readPreCloseAdvisory(db, "owner", "2026-08-20");
+    expect(items.map((i) => [i.ticker, i.missing])).toEqual([["STD", "moving averages"]]); // Top RS never reads the 20-day
+  });
+
   it("2d. first +3R high -> a trim line with the shares; not counted as an exit", async () => {
     seedPos(db);
     const res = await computePreCloseAdvisory(db, { quotes: [quote({ close: 128, high: 130.5, low: 125, sma20: 121, sma50: 118 })], trade_date: "2026-08-20" });

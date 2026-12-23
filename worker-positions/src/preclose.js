@@ -65,6 +65,21 @@ export function day1Fact(pos, bar) {
   };
 }
 
+// What this position's own rules needed from the quote and didn't get, in words; null when nothing is missing.
+// Only the averages its rules read count (a Top RS trade never uses the 20-day).
+function missingInputs(pos, bar, cfg) {
+  const no = (v) => typeof v !== "number";
+  const on = (v) => typeof v === "number" && v < 999;
+  if (no(bar.close) || no(bar.low)) return "price";
+  const sw = typeof cfg.EXIT_SWITCH_R === "number";
+  const on50 = sw ? typeof pos.peak_r === "number" && pos.peak_r >= cfg.EXIT_SWITCH_R : cfg.HARD_EXIT_BASIS !== "20ma";
+  const need20 = !on50 || on(cfg.TWO_CLOSE_EXIT);
+  if ((on50 && no(bar.sma50)) || (need20 && no(bar.sma20))) return "moving averages";
+  if (on(cfg.SEVERE_BREAKDOWN_ATR) && (no(bar.atr) || no(bar.prev_close))) return "ATR or prior close";
+  if (on(cfg.BREAKEVEN_R) && no(bar.high)) return "day's high";
+  return null;
+}
+
 function refLevelFor(reason, pos, bar, cfg) {
   switch (reason) {
     case "stop_hit":
@@ -148,8 +163,8 @@ export async function computePreCloseAdvisory(db, { quotes, trade_date, now = ne
     // reading advance.js directly: `{ event_type: "exit_signal", payload: { reason, ... } }`.
     const exitEvent = events.find((e) => e.event_type === "exit_signal");
     if (!exitEvent) {
-      if (typeof bar.close !== "number" || typeof bar.low !== "number" || typeof bar.sma20 !== "number" || typeof bar.sma50 !== "number") {
-        const missing = typeof bar.close !== "number" || typeof bar.low !== "number" ? "price" : "moving averages";
+      const missing = missingInputs(pos, bar, cfg);
+      if (missing) {
         bucket.facts.push({ trade_id: pos.trade_id, ticker: pos.ticker, category: CATEGORY_UNCHECKED, missing });
       }
       const trim = events.find((e) => e.event_type === "trim_suggested");

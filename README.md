@@ -265,7 +265,7 @@ Full list, one row per value with where it lives and when it is known:
 | Ariel match | Opt-in gates (liquidity, trend, volatility) | Pick-day close |
 | Morning / pre-close reads | Status vs trigger and stop, ATRs from the low of day, reclaim reference, opening range | 10:05 / 15:30 ET |
 | Finviz fundamentals | ~85 columns per pick: ownership, float, short interest, earnings date, growth, valuation, analyst target | Pick-day close |
-| Positions engine | Stop trail, +1R breakeven, ATR-level trims, MA exits (private) | During the trade |
+| Positions engine | First stop, stop to entry at +3R, ATR-level trims, MA exits on a close (private) | During the trade |
 | AI note and agent feed | Daily Gemini read of the deltas; versioned public signal summary | After the EOD run |
 | Research-only | R-study features (close location, 20-day return, extension, gap, streak, days to earnings, MA bunching, in-trade day-1 facts) | Varies; not in the app |
 

@@ -612,3 +612,18 @@ describe("advance — EXIT_SWITCH_R", () => {
     expect(last).toBeCloseTo(1.5);
   });
 });
+
+// ── ENGINE-RULES review fixes ─────────────────────────────────────────────────────────────────
+describe("advance — +3R on the bar that also signals an exit; a bar with no low", () => {
+  it("'still holding' resumes with the stop at entry", () => {
+    const r = advance(pos(), bar({ high: 131, close: 101, low: 99, sma20: 95, sma50: 104, prev_close: 103 }));
+    expect(r.position).toMatchObject({ state: "closing", exit_reason: "close_below_50ma", profit_floor: 100 });
+    const back = stillHolding(r.position, ENGINE_CONFIG);
+    expect(back.position).toMatchObject({ state: "managing", current_stop: 100 });
+    expect(back.events).toContainEqual(expect.objectContaining({ event_type: "stop_moved", payload: { from: 90, to: 100, basis: "breakeven" } }));
+  });
+  it("no low: judged on the close, never a false stop hit", () => {
+    expect(advance(pos(), bar({ low: null, close: 105, high: 106, sma20: 100, sma50: 95 })).position.state).toBe("managing");
+    expect(advance(pos(), bar({ low: null, open: 95, close: 89, sma20: 100, sma50: 80 })).position.exit_reason).toBe("stop_hit");
+  });
+});

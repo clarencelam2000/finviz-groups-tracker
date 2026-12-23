@@ -225,7 +225,9 @@ export function advance(pos, bar, cfg = ENGINE_CONFIG) {
   // stop-move/trim/earnings event is ever emitted on the bar that signals an exit — pinned by test).
 
   // (a) Stop hit — including an honest gap-down (opened below the stop → fill at the open, worse).
-  if (isNum(next.current_stop) && bar.low <= next.current_stop) {
+  // A bar with no low (the feed allows it) is judged on its close: in JS null <= stop is true, a false stop-out.
+  const low = isNum(bar.low) ? bar.low : bar.close;
+  if (isNum(next.current_stop) && low <= next.current_stop) {
     const gap = isNum(bar.open) && bar.open < next.current_stop;
     const exitPrice = gap ? bar.open : next.current_stop;
     return signalExit(next, bar, exitPrice, gap ? "gap_down_below_stop" : "stop_hit");
@@ -236,6 +238,15 @@ export function advance(pos, bar, cfg = ENGINE_CONFIG) {
   const highR = rMultiple(next, bar.high);
   const peakBefore = next.peak_r;
   if (isNum(highR)) next.peak_r = isNum(next.peak_r) ? Math.max(next.peak_r, highR) : highR;
+
+  // Profit floor: monotonic non-decreasing (§4 the ONLY monotonic quantity). Ratchets to entry at
+  // +BREAKEVEN_R — "once past breakeven, never red again". Keys on BREAKEVEN_TRIGGER's price (high
+  // by default — protects a trade that tagged it intraday even if it closed back below; see #335).
+  // BEFORE the close exits: if this same bar also signals one and the owner says "still holding", the
+  // trade resumes with its stop at entry (peak_r would otherwise say +3R while the stop stayed behind).
+  const bkTriggerPrice = cfg.BREAKEVEN_TRIGGER === "close" ? bar.close : bar.high;
+  const atBreakeven = rMultiple(next, bkTriggerPrice) >= cfg.BREAKEVEN_R;
+  if (atBreakeven) next.profit_floor = Math.max(next.profit_floor, next.entry_price);
 
   // (b) Hard exit — two DISTINCT reasons, reported separately (§6 split of the old bundled hard_exit).
   // EXIT_SWITCH_R (numeric) overrides HARD_EXIT_BASIS: 20ma until peak_r >= k, then 50ma.
@@ -269,12 +280,7 @@ export function advance(pos, bar, cfg = ENGINE_CONFIG) {
 
   // ── STILL MANAGING: stop advancement ────────────────────────────────────────────────────────
 
-  // Profit floor: monotonic non-decreasing (§4 the ONLY monotonic quantity). Ratchets to entry at
-  // +BREAKEVEN_R — "once past breakeven, never red again". Keys on BREAKEVEN_TRIGGER's price (high
-  // by default — protects a trade that tagged it intraday even if it closed back below; see #335).
-  const bkTriggerPrice = cfg.BREAKEVEN_TRIGGER === "close" ? bar.close : bar.high;
-  if (rMultiple(next, bkTriggerPrice) >= cfg.BREAKEVEN_R) {
-    next.profit_floor = Math.max(next.profit_floor, next.entry_price);
+  if (atBreakeven) {
     // The first bar whose high got there: suggest a trim, once per trade (peak_r is monotonic). Advice only.
     if (!(isNum(peakBefore) && peakBefore >= cfg.BREAKEVEN_R) && cfg.ADVISE_TRIM_PCT > 0) {
       events.push({
@@ -402,7 +408,8 @@ export function stillHolding(pos, cfg = ENGINE_CONFIG, { trade_date } = {}) {
 // Put a resumed position's stop back on ruleStop(); returns the stop_moved event when that changes it.
 function resetStop(next, cfg) {
   const from = next.current_stop;
-  const to = ruleStop(next, cfg);
+  let to = ruleStop(next, cfg);
+  if (isNum(to) && isNum(next.profit_floor)) to = Math.max(to, next.profit_floor); // a trail override keeps the floor too
   if (to === from) return [];
   next.current_stop = to;
   return [{ event_type: "stop_moved", payload: { from, to, basis: ruleStopBasis(next, to) } }];

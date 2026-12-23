@@ -32,7 +32,7 @@ export function ownerSales(newestFirst, pos) {
   const trims = evs.find((e) => "trims" in e.payload);
   const exit = evs.find((e) => "exit_date" in e.payload);
   const live = exit && pos.state === "closed" && pos.closed_at && exit.ts >= pos.closed_at;
-  return { trims: trims ? trims.payload.trims : null, exit_date: live ? exit.payload.exit_date : null, rev: evs.length ? evs[0].id : 0 };
+  return { trims: trims ? trims.payload.trims : null, trims_date: trims && trims.payload.trims ? trims.trade_date : null, exit_date: live ? exit.payload.exit_date : null, rev: evs.length ? evs[0].id : 0 };
 }
 
 // PURE. → { ok, value: { trims, exit_date? } } or { ok: false, error }. exit_date: undefined = not sent.
@@ -72,7 +72,7 @@ export function exitDateError(d, pos, trims, today) {
 export async function loadSales(db, user_id, pos) {
   const { results } = await db
     .prepare(
-      `SELECT id, ts, event_type, payload FROM position_events
+      `SELECT id, ts, event_type, trade_date, payload FROM position_events
        WHERE trade_id = ? AND user_id = ? AND event_type = 'owner_sales' ORDER BY id DESC`
     )
     .bind(pos.trade_id, user_id)

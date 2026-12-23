@@ -347,8 +347,8 @@ export async function dispatchPreClosePushes(db, { trade_date, vapid, sendPushFn
       // dispatchExitPushes' per-intent try/catch.
       try {
         const already = await db
-          .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND trade_date = ? AND event_type = 'preclose_push_sent' LIMIT 1`)
-          .bind(item.trade_id, trade_date)
+          .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND trade_date = ? AND event_type = 'preclose_push_sent' AND (payload LIKE '%"category":"trim"%') = ? LIMIT 1`)
+          .bind(item.trade_id, trade_date, item.category === "trim" ? 1 : 0) // a trim push never uses up the exit's marker
           .first();
         if (already) {
           skipped++;
@@ -384,7 +384,7 @@ export async function dispatchPreClosePushes(db, { trade_date, vapid, sendPushFn
             .prepare(
               `INSERT INTO position_events (trade_id, user_id, ts, trade_date, event_type, payload) VALUES (?, ?, ?, ?, ?, ?)`
             )
-            .bind(item.trade_id, row.user_id, now_iso, trade_date, "preclose_push_sent", JSON.stringify({ ticker: item.ticker }))
+            .bind(item.trade_id, row.user_id, now_iso, trade_date, "preclose_push_sent", JSON.stringify({ ticker: item.ticker, ...(item.category === "trim" ? { category: "trim" } : {}) }))
             .run();
         }
       } catch {
@@ -470,6 +470,40 @@ export async function dispatchExitPushes(db, { intents, vapid, sendPushFn = send
   }
 
   return { sent, pruned, skipped };
+}
+
+// ── +3R trim suggestion from the evening run (ENGINE-RULES) ─────────────────────────────────────
+// The 15:40 check pushes a +3R high it saw; this covers one that came after it, or a day it didn't run.
+// `intents`: { user_id, trade_id, ticker, at_r, pct, qty, trade_date }. Skipped when the pre-close push
+// already told the owner about it that day. One send per trade: advance() emits trim_suggested once. NEVER THROWS.
+export async function dispatchTrimPushes(db, { intents, vapid, sendPushFn = sendPush, now_iso }) {
+  let sent = 0;
+  if (!vapid) return { sent };
+  for (const it of intents || []) {
+    try {
+      const told = await db
+        .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND trade_date = ? AND event_type IN ('preclose_push_sent', 'trim_push_sent') AND payload LIKE '%"category":"trim"%' LIMIT 1`)
+        .bind(it.trade_id, it.trade_date)
+        .first();
+      if (told) continue;
+      const payload = buildPreClosePushPayload({ ...it, category: "trim" });
+      let ok = false;
+      for (const sub of await listSubscriptionsForUser(db, it.user_id)) {
+        try {
+          const res = await sendPushFn(sub, vapid, payload);
+          if (res && res.gone) await pruneSubscriptionById(db, sub.id);
+          else if (res && res.ok) { ok = true; sent++; }
+        } catch { /* best-effort: next device */ }
+      }
+      if (ok) {
+        await db
+          .prepare(`INSERT INTO position_events (trade_id, user_id, ts, trade_date, event_type, payload) VALUES (?, ?, ?, ?, ?, ?)`)
+          .bind(it.trade_id, it.user_id, now_iso, it.trade_date, "trim_push_sent", JSON.stringify({ category: "trim" }))
+          .run();
+      }
+    } catch { /* best-effort: next intent */ }
+  }
+  return { sent };
 }
 
 // ── Earnings-approach push (POS-EARNINGS-PUSH, owner yes 2026-12-19) ─────────────────────────────
