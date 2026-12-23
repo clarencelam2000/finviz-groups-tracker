@@ -1753,7 +1753,7 @@
           detail: ["r = correlation of daily % moves with the group's basket (median stock) over the last 60 sessions; 1 = moved in step. Only ETFs with r ≥ 0.8 and above SPY's r are listed.", "β = the ETF's average move per 1% basket move. Picked from about 200 liquid ETFs ($5M+ a day), refreshed each evening. A close fit is about the past, not a promise it keeps tracking."] },
         { id: 'rs_line', label: 'RS line', tabs: ['lookup', 'themes', 'picks'],
           oneLiner: "The price divided by SPY's, drawn under every chart. Rising = beating SPY. Teal dot = a 1-year high; blue dot = a high while the price is still below its own high.",
-          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY's own closes, faint, on their own scale (crossings mean nothing). White lines: SPY's newest closing low was lower, the stock's higher and still holding."] },
+          detail: ["Close ÷ SPY's close; only the shape matters. Dashed = its 21EMA, shaded teal above, rose below; ▲/▼ = crossed it and held 3 days. Tap SPY to switch.", "Leaders, Picks, Lookup: high = the top of 252 sessions; before price = no 52-week closing high yet.", "Tall RS adds SPY's own closes, faint, on their own scale (crossings mean nothing). White lines: SPY closed under an earlier low; the stock's low was higher, still holds."] },
         { id: 'm40', label: 'M40 rank', tabs: ['picks', 'themes'],
           oneLiner: "M40 #18: the stock's close ÷ its 40-day average ranks 18th among stocks above their 50-day, within 20% of the 52-week closing high and trading $15M+/day.",
           detail: ["Close ÷ the simple average of the last 40 closes (today included), from Pradeep Bonde's (Stockbee) momentum ranking. Ranked only among the names the Top RS bucket ranks, so a stock outside that set shows no rank.", "The rank alone, on any Picks row with rank 1–20; it says nothing about RS. Leaders → Stocks shows every rank and both screens can filter on it. Read from the radar's last close. The Lab tab has the backtest."] },
@@ -10923,24 +10923,34 @@
     // pure: the benchmark's newest lower closing low, if the stock held a higher one; null otherwise
     // (an older pair is never shown in its place). c = the stock's closes, rs = its RS line (c ÷ rs is
     // the benchmark's close), done = how many bars have finished, from = the first bar that may be used.
-    // a, b = two neighbouring benchmark swing lows (lowest close of PC_SWING_BARS sessions each side).
-    // sa = the stock's lowest close around a; sb = its lowest from there to just after b. sb counts only
-    // as a real low that held: a higher close before it and right after it, and no finished close at or
-    // under sa's since. → { a, b, sa, sb, bench: %, stock: % } or null.
+    // Swing low = lowest close of PC_SWING_BARS sessions each side, all finished.
+    // b = the benchmark's newest swing low that undercut an earlier one; a = the low it broke: the lowest
+    // swing low before b, back to where the benchmark last closed at or under b. (Comparing only
+    // neighbouring lows missed SPY 11/20 → 12/15 because of a small 12/7 low between: RS-LOW-PAIR.)
+    // sa = the stock's own lowest swing low around a; sb = its last one up to just after b, with no lower
+    // close by then; so each line ends on real lows of its own panel, and the days can differ.
+    // No finished close at or under sa's since. → { a, b, sa, sb, bench: %, stock: % } or null.
     function rsLowerLow(c, rs, done, from = 0) {
-      const S = PC_SWING_BARS, b = c.map((v, i) => (rs[i] > 0 && v > 0 ? v / rs[i] : null)), lows = [];
-      for (let i = S; i + S < done; i++) {
-        const w = b.slice(i - S, i + S + 1);
-        if (!w.includes(null) && b[i] === Math.min(...w) && b[i] < b[i - 1]) lows.push(i);
-      }
-      const low = (i, j) => { let k = i; for (; i <= j; i++) if (c[i] < c[k]) k = i; return k; };
+      const S = PC_SWING_BARS, b = c.map((v, i) => (rs[i] > 0 && v > 0 ? v / rs[i] : null));
+      const swing = (x, i) => {
+        if (i < S || i + S >= done) return false;
+        const w = x.slice(i - S, i + S + 1);
+        return !w.includes(null) && x[i] === Math.min(...w) && x[i] < x[i - 1];
+      };
+      const lowest = (x, i, j) => { let k = -1; for (; i <= j; i++) if (swing(x, i) && (k < 0 || x[i] <= x[k])) k = i; return k; };
       const pct = (x, y) => Math.round((y / x - 1) * 1000) / 10;   // compared as shown: 0.0% is not a lower low
-      for (let k = lows.length - 1; k > 0; k--) {
-        const a = lows[k - 1], y = lows[k], bench = pct(b[a], b[y]);
+      for (let y = done - 1 - S; y > S; y--) {
+        if (!swing(b, y)) continue;
+        let k = y - 1;
+        while (k >= 0 && (b[k] === null || b[k] > b[y])) k--;
+        const a = lowest(b, k + 1, y - 1), bench = a < 0 ? 0 : pct(b[a], b[y]);
         if (bench >= 0) continue;
-        const sa = low(a - S, a + S), sb = low(a + S + 1, Math.max(a + S + 1, y + S));
-        const stock = pct(c[sa], c[sb]), top = Math.max(...c.slice(sa + 1, sb));
-        const held = sb + 1 < done && c[sb + 1] > c[sb] && top > c[sb] && Math.min(...c.slice(sa + 1, done)) > c[sa];
+        const sa = lowest(c, a - S, a + S);
+        let sb = y + S;
+        while (sb > sa && !swing(c, sb)) sb--;
+        if (sa < 0 || sb <= sa) return null;
+        const stock = pct(c[sa], c[sb]);
+        const held = Math.min(...c.slice(sb, y + S + 1)) >= c[sb] && Math.min(...c.slice(sa + 1, done)) > c[sa];
         return Math.min(a, sa) >= from && stock > 0 && held ? { a, b: y, sa, sb, bench, stock } : null;
       }
       return null;
@@ -13613,7 +13623,7 @@
             <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${bnSvg}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${ll ? pcLowLine(ll.a, ll.b, extra.bn, by) : ''}${PC_SWING_LINE('s')}</svg>
             ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}" data-px="${SH}"></span>
           </div>
-          ${ll ? `<div class="pc-ll-read text-[0.6rem] leading-snug text-slate-300 pointer-events-none">${escapeHtml(b.t)} lower closing low ${extra.day(ll.a)} → ${extra.day(ll.b)} (${pcSigned(ll.bench, 1)}%) · ${escapeHtml(extra.symbol || 'stock')} higher (${pcSigned(ll.stock, 1)}%)</div>` : ''}
+          ${ll ? `<div class="pc-ll-read text-[0.6rem] leading-snug text-slate-300 pointer-events-none">${escapeHtml(b.t)} lower closing low ${extra.day(ll.a)} → ${extra.day(ll.b)} (${pcSigned(ll.bench, 1)}%) · ${escapeHtml(extra.symbol || 'stock')} higher${ll.sa === ll.a && ll.sb === ll.b ? '' : ` ${extra.day(ll.sa)} → ${extra.day(ll.sb)}`} (${pcSigned(ll.stock, 1)}%)</div>` : ''}
         </div>`;
     }
 
