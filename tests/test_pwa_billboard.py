@@ -36,18 +36,19 @@ const escapeHtml = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 const guideInfoBtn = id => `[guide:${id}]`;
 const F = eval(
     grab('const BILLBOARD_TAGS', "    // Opens a sign's pop-up in the shared slide-up sheet")
-  + ';({qqqObRead, qqqObFacts, qqqObPopupHtml, billboardLive, billboardPosts, billboardTagCounts, billboardHtml, billboardPicksHtml, BILLBOARD_TAGS, BILLBOARD_SIGNS, QQQ_OB_TESTED})');
+  + ';({qqqObRead, qqqObFacts, qqqObPopupHtml, qqqPbNeeds, BILLBOARD_FAILED, billboardLive, billboardPosts, billboardTagCounts, billboardHtml, billboardPicksHtml, BILLBOARD_TAGS, BILLBOARD_SIGNS, QQQ_OB_TESTED})');
 const req = JSON.parse(process.argv[2]);
 const out = {};
 if (req.signs) out.signs = F.BILLBOARD_SIGNS.map(g => ({ id: g.id, title: g.title, tags: g.tags, lab: g.lab, study: g.study }));
 if (req.tags) out.tags = F.BILLBOARD_TAGS.map(t => t.id);
+if (req.failed) out.failed = F.BILLBOARD_FAILED;
 if (req.tested) out.tested = F.QQQ_OB_TESTED;
 // Every rendered piece of one sign for one ctx (on or off), for the contract checks.
 if (req.render) out.render = req.render.map(([id, ctx]) => {
   const g = F.BILLBOARD_SIGNS.find(x => x.id === id); const r = g.read(ctx);
   if (r == null) return null;
   const opt = (f) => (typeof f === 'function' ? f(r) : '');
-  return { on: g.on(r), asOf: g.asOf(r), run: opt(g.run), facts: g.facts(r), off: g.offText(r), results: g.results(r), popup: opt(g.popup), banner: opt(g.banner),
+  return { on: g.on(r), asOf: g.asOf(r), run: opt(g.run), facts: g.facts(r), needs: g.needs(r), tested: g.tested(r), base: g.base, last: opt(g.lastOn), results: g.results(r), popup: opt(g.popup), banner: opt(g.banner),
            board: F.billboardHtml(ctx, [g]), picks: F.billboardPicksHtml(ctx, [g]) };
 });
 if (req.calls) out.calls = req.calls.map(([fn, args]) => F[fn](...args));
@@ -69,12 +70,26 @@ def _ms(**kw):
     return {"date": ob["last_date"], "qqq_overbought": ob}
 
 
+def _pb(**kw):
+    """2026-08-20, a day the pullback sign was on."""
+    pb = {"on": True, "close": 710.93, "sma200": 652.37, "above_sma200": True, "pct_below_high": 4.7,
+          "sessions_since_drop": 15, "on_sessions": 20, "last_on": {"start": "2026-07-24", "end": "2026-08-20"},
+          "window": 20, "drop": 0.08, "last_date": "2026-08-20"}
+    pb.update(kw)
+    return {"date": pb["last_date"], "qqq_pullback": pb}
+
+
+PB_OFF = dict(on=False, close=669.19, sma200=687.84, above_sma200=False, pct_below_high=11.91, sessions_since_drop=0,
+              on_sessions=0, last_on={"start": "2026-11-11", "end": "2026-11-12"}, last_date="2026-12-22")
+
+
 OFF = dict(on=False, rsi14=56.2, pct_below_high=10.75, sessions_since_drop=0, on_sessions=0, last_date="2026-12-21")
 
 # One row per sign in BILLBOARD_SIGNS: a ctx where it is on and one where it is off.
 # Adding a sign = adding its row here (test_every_sign_has_a_fixture fails until you do).
 SIGNS = {
     "qqq_overbought": {"on": {"ms": _ms()}, "off": {"ms": _ms(**OFF)}},
+    "qqq_pullback": {"on": {"ms": _pb()}, "off": {"ms": _pb(**PB_OFF)}},
 }
 
 ADVICE = ("skip", "avoid", "size down", "hold off", "don't buy", "reduce", "sell now", "buy now")
@@ -111,7 +126,12 @@ def test_every_sign_renders_on_and_off_without_advice():
         assert "billboard-on" in on["board"] and "billboard-empty" in off["board"], sid
         assert off["picks"] == "", f"{sid}: no Picks banner while off"
         assert on["results"], f"{sid}: a posted sign states its tested result"
+        assert 1 <= len(on["tested"]) <= 3 and on["base"], f"{sid}: tested rows beside the list's"
+        assert off["needs"], f"{sid}: says what would turn it on"
         for part in (on, off):
+            for _, r_on, r_list, _note in part["tested"]:       # baseline beside every result, on or off
+                assert isinstance(r_on, (int, float)) and isinstance(r_list, (int, float)), sid
+            assert part["board"].count("whole list") >= 1, sid
             text = json.dumps(part).lower()
             for w in ADVICE + WORKING_NAMES:
                 assert w not in text, f"{sid}: '{w}' in app copy"
@@ -131,26 +151,84 @@ def test_tag_counts_follow_tag_order():
 
 # ── Sign: QQQ overbought after a long calm run ────────────────────────────────
 
-def test_qqq_off_is_one_light_line():
+def test_qqq_off_is_on_the_watch_list_with_its_result():
     [r] = _node(render=[["qqq_overbought", {"ms": _ms(**OFF)}]])["render"]
-    assert "nothing posted" in r["board"]
-    assert "off · QQQ RSI(14) 56.2 · 10.8% below its 52-week closing high" in r["board"]
-    assert "since an 8% drop" not in r["board"]       # 0 sessions: the % below already says it
-    assert "−0.57R" not in r["board"]                 # results only while posted
+    h = r["board"]
+    assert "Nothing posted" in h and "Signs we watch" in h and 'data-watch="qqq_overbought"' in h
+    assert "Needs QQQ RSI(14) over 70 (now 56.2) and more than 120 sessions since a close 8% off its high (now 0)." in h
+    assert "−0.57R" in h and "+0.09R" in h and "could be luck" in h
+    assert "Last on in mid-2024." in h                # older than the file's 2 years: the study's answer
 
 
 def test_qqq_on_posts_facts_results_and_tags():
     [r] = _node(render=[["qqq_overbought", {"ms": _ms()}]])["render"]
     h = r["board"]
     assert "QQQ overbought after a long calm run" in h and "on 6 sessions" in h
-    for v in ("79.6", "0.0%", "172"):
+    for v in ("79.6", "0.0%", "172", "−0.57R", "+0.09R"):
         assert v in h
-    assert "−0.57R a trade</b> vs +0.09R" in h
     assert "Wins 9% vs 17%" in h and "10R+ 1.2% vs 2.6%" in h       # payoff shape, not the average alone
-    assert "inside the noise line" in h and "not tested enough (2 trades)" in h
+    assert "could be luck" in h and "not tested enough (2 trades)" in h
     assert "Short-term overbought · 1" in h and "Late in a long run · 1" in h
-    assert "Washout" not in h                         # only tags with a post show
+    assert "Washout / reset" not in h                 # only tags with a post show
+    assert "Signs we watch" not in h                  # nothing else is off in this ctx
     assert "Prior-day-high breaks tested <b>−0.57R</b> a trade vs +0.09R" in r["picks"]
+
+
+def test_one_on_one_off_shows_both():
+    ctx = {"ms": {**_ms(**OFF), **_pb()}}
+    [h] = _node(calls=[["billboardHtml", [ctx]]])["calls"]
+    assert "billboard-on" in h and "Nothing posted" not in h
+    assert h.index('data-post="qqq_pullback"') < h.index("Signs we watch") < h.index('data-watch="qqq_overbought"')
+    assert "Washout / reset · 1" in h and "Short-term overbought ·" not in h    # counts are posted signs only
+
+
+# ── Sign: QQQ pullback above its 200-day ──────────────────────────────────────
+
+def test_pullback_needs_covers_each_way_it_can_be_off():
+    far = dict(PB_OFF, sessions_since_drop=33, pct_below_high=5.2)
+    cases = [PB_OFF, far, dict(far, close=700.0, sma200=650.0, above_sma200=True), dict(far, sessions_since_drop=None)]
+    near, both, above, never = _node(calls=[["qqqPbNeeds", [_pb(**c)["qqq_pullback"]]] for c in cases])["calls"]
+    assert near == ("Needs a QQQ close above its 200-day (687.84) while its last close 8% off the high is 20 sessions back "
+                    "or fewer (now 0). Last close 669.19, so 2.8% away.")
+    assert "a close 8% off its high (now 5.2% off) and a close above its 200-day (687.84)" in both and "2.8% away" in both
+    assert "still be above its 200-day (650.00)" in above and "away" not in above
+    assert never == both
+
+
+def test_pullback_off_and_on():
+    off, on = _node(render=[["qqq_pullback", {"ms": _pb(**PB_OFF)}], ["qqq_pullback", {"ms": _pb()}]])["render"]
+    assert "Last on Nov 11–Nov 12, 2026." in off["board"]
+    for h in (off["board"], on["board"]):
+        for v in ("+0.56R", "+0.09R", "+0.63R", "+0.22R", "3 of 12 nearby rules beat luck"):
+            assert v in h
+    assert "on 20 sessions" in on["board"] and "+9.0%" in on["board"]
+    assert "without it, +0.24R vs −0.03R and +0.49R vs +0.14R" in on["board"]
+    assert on["picks"] == ""                          # the study's table says Billboard only
+
+
+def test_pullback_numbers_match_the_study_output():
+    """QQQ_PB_TESTED is copied by hand from the study's output file: catch a typo or a rerun not carried over."""
+    src = INDEX.read_text()
+    block = src[src.index("const QQQ_PB_TESTED"):src.index("function qqqPbRead")]
+    top = [[float(x) for x in row.split(",")] for row in re.findall(r"\[((?:10|20|30|50), [^\]]+)\]", block)]
+    md = (ROOT / "knowledge" / "market_breadth" / "billboard_signs.md").read_text()
+    def cells(setup, n):
+        sec = md[md.index(f"## {setup}, r_sma50: every list"):]
+        row = next(ln for ln in sec.splitlines() if ln.startswith(f"| pullback, QQQ above its 200-day | Top {n} |"))
+        c = [x.strip().rstrip("*") for x in row.strip("|").split("|")]
+        return float(c[3]), float(c[4])
+    assert [int(t[0]) for t in top] == [10, 20, 30, 50]
+    for n, a, al, b, bl in top:
+        assert (a, al) == cells("pdh", int(n)) and (b, bl) == cells("uar_pdl", int(n)), n
+
+
+def test_failed_signs_are_listed_with_a_study_and_no_advice():
+    out = _node(failed=1, calls=[["billboardHtml", [{"ms": _pb(**PB_OFF)}]]])
+    assert f"didn't make the board ({len(out['failed'])})" in out["calls"][0]
+    for f in out["failed"]:
+        assert (ROOT / f["study"]).exists(), f["title"]
+        assert " vs " in f["note"] or "the same as the list" in f["note"], f"{f['title']}: baseline beside the result"
+        assert not any(w in f["note"].lower() for w in ADVICE + WORKING_NAMES), f["title"]
 
 
 def test_qqq_capped_since_reads_over():

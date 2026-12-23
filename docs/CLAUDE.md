@@ -163,7 +163,7 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `ARIEL_DOLLAR_VOL_MIN` | `100_000_000` | Ariel match: hard floor on avg $ volume (Price × Avg Volume, same formula as `FOCUS_MIN_DOLLAR_VOL`); no soft band — a liquidity floor, not a strength signal. |
 | `ARIEL_ATR_PCT_FLOOR_SOFT` / `ARIEL_ATR_PCT_CEIL_SOFT` | `3.0` / `9.0` | Ariel match: daily-move gate (ATR/Price %) is excluded entirely outside this range — too quiet below the floor, too volatile above the ceiling. |
 | `BREADTH_URL` / `DEANFI_LIVE_URL` / `BREADTH_CHANGE_SESSIONS` / `BREADTH_RECENT_WASHOUT` / `BREADTH_CHART_SESSIONS` / `BREADTH_DEANFI_MIN_STOCKS` / `BREADTH_SERIES_COLOR` | `${BASE}/market/breadth.json` / DeanFi `advance-decline/daily_breadth.json` / `5` / `20` / `252` / `495` / `{ndx: sky, spx: violet}` | Today → Market breadth card (MARKET-BREADTH, 2026-12-21; `breadthCardHtml()`, `renderTodayBreadth()`, `#today-breadth`): per index (Nasdaq-100 first) % above the 50-day with its value 5 sessions earlier, 20/200-day, up/down; last washout (first and sky when ≤ 20 sessions old), last thrust, 80%+ streak; chart of % above the 20/50/200-day (pills, `state.breadthSeries`, session-only) over 252 sessions with dashed guides at the JSON's `constants.washout_level`/`overheat_level` (levels are never hard-coded here). Live S&P 500 line from DeanFi (`deanfiLiveText()`, fetched client-side) only for a session newer than the file's S&P 500 date and with ≥ 495 names counted. Amber notes: `breadthPricedNote()` (priced < members), `breadthStaleNote()` (file date < `state.latestSnapshotDate`). Facts only. Failed fetch = no card / no live line. Tests: `tests/test_pwa_market_breadth.py` (Node). |
-| `BILLBOARD_TAGS` / `BILLBOARD_SIGNS` / `QQQ_OB_TESTED` / `QQQ_OB_TITLE` | 8 tags / 1 sign / study numbers / `QQQ overbought after a long calm run` | Today Billboard + Picks banners (TWIN-DISPLAY, 2026-12-22). A registry of signs and one generic renderer: see § Billboard signs below for the contract and how to add one. `QQQ_OB_TESTED` = the study's figures (§ 4c, `knowledge/market_breadth/twin_sweep.md`): update when it is rerun. Tests: `tests/test_pwa_billboard.py` (Node). |
+| `BILLBOARD_TAGS` / `BILLBOARD_SIGNS` / `BILLBOARD_FAILED` / `BILLBOARD_BASE` / `QQQ_PB_TESTED` / `QQQ_PB_TITLE` / `QQQ_OB_TESTED` / `QQQ_OB_TITLE` | 8 tags / 2 signs / 4 tested signs that failed / the test's list line / study numbers and app names | Today Billboard + Picks banners (TWIN-DISPLAY, 2026-12-22; "Signs we watch" and the pullback sign BILLBOARD-WATCHLIST, 2026-12-23). A registry of signs and one generic renderer: see § Billboard signs below for the contract and how to add one. `QQQ_OB_TESTED` = the study's figures (§ 4c, `knowledge/market_breadth/twin_sweep.md`): update when it is rerun. Tests: `tests/test_pwa_billboard.py` (Node). |
 | `ARIEL_ATR_PCT_FULL_LOW` / `ARIEL_ATR_PCT_FULL_HIGH` | `4.0` / `7.0` | Ariel match: full-qualify band for the daily-move gate; the two outer bands (floor–low, high–ceiling) are soft-qualify. |
 | `ARIEL_GROWTH_MIN_FULL` | `25` | Ariel match: EPS YoY TTM AND Sales YoY TTM must each be ≥ this % for the growth gate to fully qualify (AND, not OR). |
 | `ARIEL_GROWTH_MIN_SOFT` | `15` | Ariel match: soft-qualify floor for EPS YoY TTM AND Sales YoY TTM — either metric below this fails the growth gate outright. |
@@ -186,7 +186,10 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 
 The Billboard (Today, `#today-billboard`) is level 4 of working agreement rule 15: market signs that passed
 the bar, posted while they're on, each with tags that say what it reads, its facts and its tested results.
-Empty most days (owner 2026-12-22: "fine if the billboard is empty or light"). Picks shows a banner for a
+Nothing is posted most days (owner 2026-12-22: "fine if the billboard is empty or light"); under the posts, **Signs we
+watch** lists every sign that is off with its result beside the whole list's, what would turn it on and when it was last
+on, and a fold lists tested signs that failed (`BILLBOARD_FAILED`; owner yes 2026-12-23, mock
+`planning/mocks/billboard-watchlist-2026-12-23.html`). Picks shows a banner for a
 posted sign whose study put it there (`#picks-billboard`). Code: `docs/index.html` § Billboard.
 
 **When a sign goes on (decided in the study, not by asking the owner):** the study's "Where each finding goes" table
@@ -204,10 +207,11 @@ tapping through to its own card). A result for one setup or one stock belongs on
 3. One entry in `BILLBOARD_SIGNS` following the contract in the comment above it: `id`, `title` (the app's
    name, never a study's working name), `tags`, `lab` (a `data/research/lab.json` section), `study` (repo
    path), `read(ctx)`, `asOf` (the close it is from; the board header shows the newest), `on`, `facts` (2–3
-   tiles), `offText`, `results` (rule 15 level 2: plain words, by entry type, halves and years, payoff shape,
-   what wasn't tested); optional `run`, `popup` + `more` (its button label), `banner` (only if the study puts it
-   on Picks). While any sign is posted, signs that are off are hidden; with none posted, each live sign's
-   `offText` line shows.
+   tiles), `tested` (rows: entry, R with it on, the whole list's R, a caveat note),
+   `base` (the test's list and exit), `needs` (what would turn it on, with today's numbers), `results` (rule 15 level 2: plain words, by entry type, halves and years, payoff shape,
+   what wasn't tested); optional `run`, `lastOn`, `popup` + `more` (its button label), `banner` (only if the study puts it
+   on Picks). Signs that are off show in Signs we watch,
+   posted ones above it. **A market sign that fails the floors gets a `BILLBOARD_FAILED` row** in the PR that lands its study.
 4. A row in `SIGNS` in `tests/test_pwa_billboard.py` (an on and an off ctx). The contract tests then check
    its tags, Lab section, study file, as-of date, both states, and that nothing it renders says skip / avoid / hold off /
    size down or a working name.

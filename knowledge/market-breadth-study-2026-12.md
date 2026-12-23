@@ -389,7 +389,7 @@ pullback sign on while the last 8% close is 20 or fewer sessions back. Last on: 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
 | QQQ overbought after a long calm run (§ 4c) | Breakouts −0.57R vs +0.09R | Passed for breakouts; U&R inside noise | Billboard and Picks banner (built) | 2026-12-21 |
-| QQQ pullback above its 200-day (§ 4d) | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | Passed: halves, noise, top trades, neighbours keep the sign, Top 20–50 lists, 7/9 years. Weak: Top 10, U&R neighbours mostly inside noise, 2020 heavy, best of about a dozen tried | **Billboard**, tag `washout` (washout / reset); builds after he sees the mock (BILLBOARD-WATCHLIST) | 2026-12-23, chat |
+| QQQ pullback above its 200-day (§ 4d) | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | Passed: halves, noise, top trades, neighbours keep the sign, Top 20–50 lists, 7/9 years. Weak: Top 10, U&R neighbours mostly inside noise, 2020 heavy, best of about a dozen tried | **Billboard**, tag `washout` (washout / reset); built (`QQQ_PB_TESTED`, BILLBOARD-WATCHLIST) | 2026-12-23, chat |
 | Breadth thrust | QQQ up 75–76% vs 64% any day, 68% after any pullback; no edge on the app's list | Failed: halves, noise, neighbours | Lab, with the baseline; Today's bare "last thrust" line goes on FACT-AUDIT | 2026-12-23, chat |
 | Washout (under 20%) helps entries | Breakouts +0.22R vs +0.09R; U&R +0.28R vs +0.22R | Failed: noise. Passed: halves, 8/9 years (breakouts) | Lab; the washout line on Today goes on FACT-AUDIT | not yet |
 | A washout marks the zone, not the low | QQQ fell another 6.0% on average inside 20 sessions | An index fact, no entry rule | Lab | 2026-12-21 |
