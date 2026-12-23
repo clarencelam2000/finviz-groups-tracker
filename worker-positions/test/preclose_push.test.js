@@ -52,7 +52,30 @@ describe("buildPreClosePushPayload", () => {
 });
 
 describe("dispatchPreClosePushes", () => {
-  it("sends for an act item, does NOT send for a heads_up item", async () => {
+  it("close-type exits push with 'on track' copy; the trim suggestion pushes; facts and unchecked lines don't", async () => {
+    await subscribePush(db, "owner", { endpoint: "https://push.example/a", p256dh: "p1", auth: "a1" });
+    const signals = ["close_below_50ma", "close_below_20ma", "two_close_below_20ma", "severe_breakdown"];
+    seedAdvisory(db, {
+      trade_date: "2026-08-21",
+      items: [
+        ...signals.map((signal, i) => ({ trade_id: `t${i}`, ticker: `T${i}`, category: "exit", severity: "close", signal, price: 99.5, ref_level: i === 3 ? null : 100 })),
+        { trade_id: "t-trim", ticker: "UP", category: "trim", price: 128, at_r: 3, pct: 0.15, qty: 9 },
+        { trade_id: "t-day1", ticker: "NEW", category: "day1", price: 1 },
+        { trade_id: "t-un", ticker: "GAP", category: "unchecked", missing: "price" },
+      ],
+    });
+    const got = [];
+    const mock = async (sub, vapid, payload) => { got.push(JSON.parse(payload)); return { ok: true, status: 201, gone: false }; };
+    const res = await dispatchPreClosePushes(db, { trade_date: "2026-08-21", vapid: TEST_VAPID, sendPushFn: mock, now_iso: "2026-08-21T19:41:00Z" });
+    expect(res.sent).toBe(5);
+    expect(got.map((g) => g.ticker)).toEqual(["T0", "T1", "T2", "T3", "UP"]);
+    expect(got[0]).toMatchObject({ title: "⏰ T0: exit on track for the close", body: "On track to close below the 50-day. Now 99.50, line 100.00. Decided at the bell." });
+    expect(got[2].body).toContain("2nd close in a row below the 20-day");
+    expect(got[3].body).toBe("Down 3 ATR or more on the day. Now 99.50. Decided at the bell.");
+    expect(got[4]).toMatchObject({ title: "UP reached +3R", body: "Your rule: stop to entry, trim about 15% (9 sh)." });
+  });
+
+  it("sends for an act item, does NOT send for an unknown severity", async () => {
     await subscribePush(db, "owner", { endpoint: "https://push.example/a", p256dh: "p1", auth: "a1" });
     seedAdvisory(db, {
       trade_date: "2026-08-21",

@@ -97,9 +97,11 @@ function main() {
     cases.push(record(c));
   }
   // Knob cases (ENGINE-20SMA-TAIL): same paths, per-position meta.config overrides. Appended AFTER the
-  // default cases so those stay byte-identical. Cycles PRE_WIDEN_TRAIL "none", TWO_CLOSE_EXIT 999, both.
+  // default cases. Cycles: the rules before ENGINE-RULES (2026-12-23: both trails on, breakeven at +1R; the
+  // studies until then ran on them), the same with no 20MA trail, TWO_CLOSE_EXIT 999, the Top RS preset.
   const KNOB_CONFIGS = [
-    { PRE_WIDEN_TRAIL: "none" },
+    { BREAKEVEN_R: 1, PRE_WIDEN_TRAIL: "20ma", WIDEN_TRAIL_BASIS: true },
+    { BREAKEVEN_R: 1, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: true },
     { TWO_CLOSE_EXIT: 999 },
     { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" },
   ];

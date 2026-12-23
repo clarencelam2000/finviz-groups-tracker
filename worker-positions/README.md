@@ -177,10 +177,13 @@ applied out-of-band like 0001-0003). It does **not** call `ingestQuotes()` or `p
 sweep (`src/sweep.js`) stays the sole writer of those three. This is load-bearing: a 15:40 write to
 `ticker_quotes` or `positions.last_advanced_date` would make the 17:30 sweep a no-op.
 
-Each item is `{trade_id, ticker, category:"exit", severity, signal, price, ref_level}`. `severity`
-is `"act"` (a real intraday signal — stop hit/gap/severe breakdown) or `"heads_up"` (a
-close-referenced MA rule that may still firm up by the real close) — see `PRECLOSE_SEVERITY` in
-`src/preclose.js`. `category` is always `"exit"` in v1 (WS5-8b will add `"reclaim"`). `GET
+Each exit item is `{trade_id, ticker, category:"exit", severity, signal, price, ref_level}`. `severity`
+is `"act"` (already happened: stop touched, or opened below it) or `"close"` (the 4:00 close decides it and
+it is on track: close below the 50MA / 20MA, second close below the 20MA, 3-ATR day). **Both push**
+(PRECLOSE-CLOSE-EXITS, 2026-12-23; before that close-type exits were `"heads_up"` and never reached the
+phone). An unmapped reason counts as `"close"`. Other categories ride in the same list and are not counted in
+`n_flagged`: `"day1"` (entry-day fact), `"trim"` (first +3R high; pushed) and `"unchecked"` (no quote or no
+moving averages for a held name; shown in the app). `GET
 /positions/preclose` (owner Bearer) reads today's ET-date row, or a null-safe empty shape if no
 15:40 run has landed yet.
 
@@ -287,12 +290,13 @@ edit `ENGINE_CONFIG` (each has an in-code comment) — no other engine code refe
 
 | Name | Default | Controls |
 |---|---|---|
-| `BREAKEVEN_R` | `1.0` | R-multiple at which `profit_floor` ratchets up to entry (breakeven). The floor is the only monotonic quantity; `current_stop` is not (the widen lowers it on purpose). |
+| `BREAKEVEN_R` | `3.0` | R-multiple (on `BREAKEVEN_TRIGGER`) at which `profit_floor` ratchets up to entry and the one-time trim suggestion fires. `1.0` until ENGINE-RULES (owner 2026-12-23, #670). `999` = never. |
+| `ADVISE_TRIM_PCT` | `0.15` | ENGINE-RULES: share of `initial_qty` the app **suggests** selling the first time the high reaches `+BREAKEVEN_R` (`trim_suggested` event, pre-close push, PWA chip). Advice only: `remaining_qty` never changes. `0` = off. |
 | `BREAKEVEN_TRIGGER` | `'high'` | Price basis the breakeven ratchet keys on: `'high'` ratchets the moment the intraday high tags `+BREAKEVEN_R`; `'close'` requires the daily close to confirm it (spike-and-fade unprotected). Owner-set `'high'` 2026-08-19, issue #335. Flip via a per-position `meta.config.BREAKEVEN_TRIGGER` override or by editing the global default. |
-| `WIDEN_TRAIL_BASIS` | `true` | Widen the trail 20MA→50MA once the 50MA rises above entry. Per-position opt-out via `meta.widen_enabled=false`. |
+| `WIDEN_TRAIL_BASIS` | `false` | `true` = trail the resting stop on the 50MA once the 50MA rises above entry (default until ENGINE-RULES). `false`: only a **close** below the 50MA exits. Per-position opt-out via `meta.widen_enabled=false`. |
 | `TRIM_START_ATR` | `7` | First whole ATR-extension-from-50MA level that triggers a scale-out trim. |
 | `TRIM_PCT` | `0.10` | Fraction of **remaining** qty trimmed at each newly-crossed whole ATR level (asymptotic — never trims a lot to zero). Idempotent + catch-up-correct via the `highest_trim_atr` ledger. |
-| `PRE_WIDEN_TRAIL` | `"20ma"` | What trails the stop before the 50MA trail applies (50MA not above entry, or widen off). `"20ma"` = trail the 20SMA (default); `"none"` = no 20SMA trail, stop stays at max(stop, breakeven floor) until the 50MA trail applies, then switches as 20ma→50ma does. Per position via `meta.config`; the PWA sends `{TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none"}` for Top RS picks (ENGINE-20SMA-TAIL). |
+| `PRE_WIDEN_TRAIL` | `"none"` | What trails the stop while the 50MA trail does not apply. `"none"` (default since ENGINE-RULES) = nothing: with `WIDEN_TRAIL_BASIS` off the stop is `ruleStop()` = max(first stop, profit floor), applied before the stop check, so a stop the old rules had raised comes back. `"20ma"` = trail the 20SMA (the old default). |
 | `EXIT_SWITCH_R` | `null` | TOP-RS-EXIT-SWITCH (owner 2026-12-18). `null` = off (byte-identical). A number k: the close-below hard exit uses the 20SMA (`close_below_20ma`) until the position's `peak_r` (highest intraday-high R seen, new nullable column from `migrations/0008_peak_r.sql`, engine-owned, written by the sweep) is ≥ k, then the 50SMA (`close_below_50ma`); the bar whose high reaches k flips the line on that same bar. Replaces `HARD_EXIT_BASIS` for that position. Per position via `meta.config`; the PWA sends `{TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999, TRIM_START_ATR: 999, SEVERE_BREAKDOWN_ATR: 999, EXIT_SWITCH_R: 5}` as the third Top RS choice. Migration is applied out-of-band (`wrangler d1 execute finviz-positions --remote --file migrations/0008_peak_r.sql`) BEFORE the worker deploy. |
 | `TWO_CLOSE_EXIT` | `2` | Consecutive closes below the 20MA that force a winner's soft exit (`caution_flag` counts them). |
 | `HARD_EXIT_BASIS` | `50ma` | Close below this MA is an immediate hard exit — `close_below_50ma` (default) or `close_below_20ma` (per-position `20ma` override), reported distinct from `two_close_below_20ma`'s stateful two-consecutive-close rule so an immediate single-close exit is never mislabeled as two closes. `20ma` \| `50ma`. |

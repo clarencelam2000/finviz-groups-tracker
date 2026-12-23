@@ -14,6 +14,7 @@ import {
   normalizeBar,
   parseEarningsToDays,
   ENGINE_CONFIG,
+  ruleStop,
 } from "../src/advance.js";
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────────────
@@ -39,6 +40,10 @@ function bar(overrides = {}) {
   };
 }
 const types = (r) => r.events.map((e) => e.event_type);
+
+// The engine defaults before ENGINE-RULES (2026-12-23): stop trailed on the 20MA then the 50MA, breakeven at +1R.
+// The code paths still exist for per-position overrides, so they stay tested.
+const TRAIL_CFG = { ...ENGINE_CONFIG, BREAKEVEN_R: 1, PRE_WIDEN_TRAIL: "20ma", WIDEN_TRAIL_BASIS: true };
 
 // ── Pure helpers ──────────────────────────────────────────────────────────
 describe("pure helpers", () => {
@@ -81,7 +86,7 @@ describe("effectiveConfig", () => {
     const cfg = effectiveConfig(pos({ meta: { config: { BREAKEVEN_R: 0.5 } } }));
     expect(cfg.BREAKEVEN_R).toBe(0.5);
     expect(cfg.TRIM_START_ATR).toBe(ENGINE_CONFIG.TRIM_START_ATR); // untouched
-    expect(effectiveConfig(pos()).BREAKEVEN_R).toBe(1.0); // a sibling is unaffected
+    expect(effectiveConfig(pos()).BREAKEVEN_R).toBe(3); // a sibling is unaffected
   });
 });
 
@@ -158,9 +163,9 @@ describe("advance — two-close-below-20MA state", () => {
 // ── ENGINE-20SMA-TAIL knobs: PRE_WIDEN_TRAIL + TWO_CLOSE_EXIT=999 (Top RS preset) ───────
 describe("advance — PRE_WIDEN_TRAIL / Top RS preset", () => {
   const preset = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" };
-  it("default is '20ma' and trails the 20MA exactly as before", () => {
-    expect(ENGINE_CONFIG.PRE_WIDEN_TRAIL).toBe("20ma");
-    const r = advance(pos(), bar({ close: 105, sma20: 100, sma50: 95 }));
+  it("'20ma' (a per-position override now) trails the 20MA", () => {
+    expect(ENGINE_CONFIG.PRE_WIDEN_TRAIL).toBe("none");
+    const r = advance(pos(), bar({ close: 105, sma20: 100, sma50: 95 }), TRAIL_CFG);
     expect(r.position.current_stop).toBe(100);
   });
   it("'none' keeps the stop flat (no 20MA trail) before the 50MA trail applies", () => {
@@ -171,12 +176,12 @@ describe("advance — PRE_WIDEN_TRAIL / Top RS preset", () => {
   });
   it("'none' still enforces the breakeven floor", () => {
     const p = pos({ meta: { source: "manual", widen_enabled: true, config: { PRE_WIDEN_TRAIL: "none" } } });
-    const r = advance(p, bar({ close: 109, high: 110, low: 108, sma20: 101, sma50: 95 }), effectiveConfig(p));
+    const r = advance(p, bar({ close: 129, high: 130, low: 128, sma20: 121, sma50: 118, prev_close: 128 }), effectiveConfig(p));
     expect(r.position.profit_floor).toBe(100);
     expect(r.position.current_stop).toBe(100);
   });
   it("'none' -> 50MA switches exactly like 20ma -> 50ma (stop = max(floor, sma50), basis 50ma)", () => {
-    const p = pos({ profit_floor: 100, current_stop: 100, meta: { source: "manual", widen_enabled: true, config: { PRE_WIDEN_TRAIL: "none" } } });
+    const p = pos({ profit_floor: 100, current_stop: 100, meta: { source: "manual", widen_enabled: true, config: { PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: true } } });
     const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }), effectiveConfig(p));
     expect(r.position.trail_basis).toBe("50ma");
     expect(r.position.current_stop).toBe(105);
@@ -208,29 +213,29 @@ describe("advance — PRE_WIDEN_TRAIL / Top RS preset", () => {
 
 // ── Stop advancement: breakeven floor, widen, within-basis ratchet ──────────────────────
 describe("advance — stop advancement", () => {
-  it("profit_floor ratchets to entry at +1R (BREAKEVEN_R), keyed on the intraday HIGH by default", () => {
-    // high (110) tags +1R even though close (109) alone would not — proves the DEFAULT
+  it("profit_floor ratchets to entry at +3R (BREAKEVEN_R), keyed on the intraday HIGH by default", () => {
+    // high (130) tags +3R even though close (129) alone would not — proves the DEFAULT
     // BREAKEVEN_TRIGGER='high' basis, not a close-based coincidence (#335).
-    const r = advance(pos(), bar({ close: 109, high: 110, sma20: 101, sma50: 95, low: 108 }));
+    const r = advance(pos(), bar({ close: 129, high: 130, sma20: 121, sma50: 118, low: 128 }));
     expect(r.position.profit_floor).toBe(100); // = entry
     expect(r.position.current_stop).toBeGreaterThanOrEqual(100);
   });
   it("BREAKEVEN_TRIGGER='close' override does NOT ratchet on a high-only tag", () => {
-    const p = pos({ meta: { config: { BREAKEVEN_TRIGGER: "close" } } });
+    const p = pos({ meta: { config: { BREAKEVEN_TRIGGER: "close", BREAKEVEN_R: 1 } } });
     const cfg = effectiveConfig(p);
     const r = advance(p, bar({ close: 109, high: 110, sma20: 101, sma50: 95, low: 108 }), cfg);
     expect(r.position.profit_floor).toBe(90); // unchanged: close (109) is still < entry+1R (110)
   });
-  it("NVT tag-and-fade: high tags +1R, close does not — DEFAULT cfg still ratchets the floor", () => {
+  it("NVT tag-and-fade: high tags +1R, close does not — the default 'high' trigger still ratchets the floor", () => {
     // entry 100, initial_stop 95 → R = 5 → +1R = 105. High spikes to 105.5, closes back at 104.
-    const p = pos({ initial_stop: 95, profit_floor: 95, current_stop: 95 });
-    const r = advance(p, bar({ close: 104, high: 105.5, low: 103, sma20: 101, sma50: 95 }));
+    const p = pos({ initial_stop: 95, profit_floor: 95, current_stop: 95, meta: { config: { BREAKEVEN_R: 1 } } });
+    const r = advance(p, bar({ close: 104, high: 105.5, low: 103, sma20: 101, sma50: 95 }), effectiveConfig(p));
     expect(r.position.profit_floor).toBe(100); // = entry, protected despite the close-based fade
   });
   it("NVT tag-and-fade with BREAKEVEN_TRIGGER='close' does NOT ratchet (knob round-trip)", () => {
     const p = pos({
       initial_stop: 95, profit_floor: 95, current_stop: 95,
-      meta: { config: { BREAKEVEN_TRIGGER: "close" } },
+      meta: { config: { BREAKEVEN_TRIGGER: "close", BREAKEVEN_R: 1 } },
     });
     const cfg = effectiveConfig(p);
     const r = advance(p, bar({ close: 104, high: 105.5, low: 103, sma20: 101, sma50: 95 }), cfg);
@@ -238,22 +243,91 @@ describe("advance — stop advancement", () => {
   });
   it("20MA→50MA widen once 50MA > entry (may lower the stop, never below the floor)", () => {
     const p = pos({ profit_floor: 100, current_stop: 100 });
-    const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }));
+    const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }), TRAIL_CFG);
     expect(r.position.trail_basis).toBe("50ma");
     expect(r.position.current_stop).toBe(105); // max(floor 100, sma50 105), NOT the 108 the 20MA would give
     expect(types(r)).toContain("stop_moved");
   });
   it("meta.widen_enabled=false keeps the 20MA basis", () => {
     const p = pos({ profit_floor: 100, current_stop: 100, meta: { widen_enabled: false } });
-    const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }));
+    const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }), TRAIL_CFG);
     expect(r.position.trail_basis).toBe("20ma");
     expect(r.position.current_stop).toBe(108);
   });
   it("within a basis the stop ratchets UP only (never drops to a lower MA)", () => {
     const p = pos({ profit_floor: 100, current_stop: 100, trail_basis: "20ma" });
-    const r = advance(p, bar({ close: 101, sma20: 98, sma50: 95, low: 100.5, prev_close: 101 }));
+    const r = advance(p, bar({ close: 101, sma20: 98, sma50: 95, low: 100.5, prev_close: 101 }), TRAIL_CFG);
     expect(r.position.current_stop).toBe(100); // held, not lowered to 98
     expect(types(r)).not.toContain("stop_moved");
+  });
+});
+
+// ── ENGINE-RULES (owner 2026-12-23, #670) ───────────────────────────────────────────────
+describe("advance — ENGINE-RULES defaults", () => {
+  const day = (n, o) => bar({ trade_date: `2026-08-${String(n).padStart(2, "0")}`, ...o });
+
+  it("a touch of the 20MA or the 50MA sells nothing and moves no stop", () => {
+    const a = advance(pos(), day(5, { close: 105, high: 106, low: 104, sma20: 103, sma50: 101 }));
+    expect(a.position.current_stop).toBe(90);
+    expect(types(a)).not.toContain("stop_moved");
+    // next day trades under both averages, closes above both
+    const b = advance(a.position, day(6, { close: 106, high: 107, low: 100, open: 105, prev_close: 105, sma20: 103.5, sma50: 101.5 }));
+    expect(b.position.state).toBe("managing");
+    expect(b.position.caution_flag).toBe(0);
+  });
+  it("a close below the 50MA exits at that close; two closes in a row below the 20MA exit", () => {
+    const x = advance(pos(), day(5, { close: 100.5, low: 100, sma20: 100, sma50: 101 }));
+    expect(x.position).toMatchObject({ state: "closing", exit_reason: "close_below_50ma", expected_exit_price: 100.5 });
+    const a = advance(pos(), day(5, { close: 102, low: 101, sma20: 103, sma50: 95 }));
+    expect(a.position.state).toBe("managing");
+    const b = advance(a.position, day(6, { close: 101, low: 100.5, prev_close: 102, sma20: 103, sma50: 95 }));
+    expect(b.position.exit_reason).toBe("two_close_below_20ma");
+  });
+  it("+1R and +2.9R leave the stop; +3R moves it to entry and suggests 15% once, without selling a share", () => {
+    let r = advance(pos(), day(5, { close: 125, high: 129, low: 104, sma20: 120, sma50: 118 }));
+    expect(r.position.current_stop).toBe(90);
+    expect(types(r)).not.toContain("trim_suggested");
+    r = advance(r.position, day(6, { close: 129, high: 130, low: 125, prev_close: 125, sma20: 121, sma50: 119 }));
+    expect(r.position.current_stop).toBe(100);
+    expect(r.position.remaining_qty).toBe(100);
+    expect(r.events.find((e) => e.event_type === "trim_suggested").payload).toMatchObject({ at_r: 3, pct: 0.15, qty: 15, high: 130 });
+    expect(r.events.find((e) => e.event_type === "stop_moved").payload).toEqual({ from: 90, to: 100, basis: "breakeven" });
+    r = advance(r.position, day(7, { close: 131, high: 134, low: 128, prev_close: 129, sma20: 122, sma50: 120 }));
+    expect(types(r)).not.toContain("trim_suggested");
+    r = advance(r.position, day(8, { close: 121.5, high: 125, low: 100, open: 124, prev_close: 122, sma20: 110, sma50: 105 }));
+    expect(r.position).toMatchObject({ exit_reason: "stop_hit", expected_exit_price: 100 }); // entry is a resting stop
+  });
+  it("a held trade whose stop the old rules raised onto a moving average goes back to its first stop BEFORE the stop check", () => {
+    const p = pos({ state: "managing", current_stop: 98, last_advanced_date: "2026-08-04", peak_r: 0.6 });
+    const r = advance(p, day(5, { close: 101, high: 102, low: 97.5, sma20: 98, sma50: 95, prev_close: 101 }));
+    expect(r.position.state).toBe("managing"); // low 97.5 is under the old 98, over the first stop 90
+    expect(r.position.current_stop).toBe(90);
+    expect(r.events.find((e) => e.event_type === "stop_moved").payload).toEqual({ from: 98, to: 90, basis: "first_stop" });
+  });
+  it("a held trade already moved to breakeven by the old +1R rule keeps entry as its stop", () => {
+    const p = pos({ state: "managing", current_stop: 104, profit_floor: 100, trail_basis: "50ma", last_advanced_date: "2026-08-04", peak_r: 1.8 });
+    const r = advance(p, day(5, { close: 108, high: 109, low: 103, sma20: 106, sma50: 104.5, prev_close: 109 }));
+    // low 103 is under the old 50MA stop (104), over entry: held
+    expect(r.position).toMatchObject({ state: "managing", current_stop: 100, profit_floor: 100 });
+  });
+  it("Top RS preset: +3R rule applies, no 20MA exits; the switch preset gets neither breakeven nor a suggestion", () => {
+    const hi = day(5, { close: 129, high: 131, low: 125, prev_close: 128, sma20: 121, sma50: 119 });
+    const top = pos({ meta: { config: { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" } } });
+    const r = advance(top, hi, effectiveConfig(top));
+    expect(r.position.current_stop).toBe(100);
+    expect(types(r)).toContain("trim_suggested");
+    const sw = pos({ meta: { config: { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999, TRIM_START_ATR: 999, SEVERE_BREAKDOWN_ATR: 999, EXIT_SWITCH_R: 5 } } });
+    const s = advance(sw, hi, effectiveConfig(sw));
+    expect(s.position.current_stop).toBe(90);
+    expect(types(s)).toEqual([]);
+  });
+  it("stillHolding / reopen bring back the rule stop, not the moving average that sold it", () => {
+    const c = pos({ state: "closing", current_stop: 98, expected_exit_price: 98, exit_reason: "stop_hit" });
+    const r = stillHolding(c);
+    expect(r.position.current_stop).toBe(90);
+    expect(r.events.map((e) => e.event_type)).toEqual(["note", "stop_moved"]);
+    expect(reopen({ ...c, state: "closed", exit_price: 98 }).position.current_stop).toBe(90);
+    expect(ruleStop(pos({ current_stop: 98 }), TRAIL_CFG)).toBe(98); // a trail override keeps its own stop
   });
 });
 

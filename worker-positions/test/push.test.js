@@ -383,7 +383,7 @@ function seedStopHitBars(db) {
 
 describe("sweep — Tier-1 push dispatch", () => {
   it("fires one push on a fresh closing transition, pushed:1, push_sent event exists; a re-sweep with same trade_date does not re-dispatch", async () => {
-    seedExitPos(db, { state: "managing" });
+    seedExitPos(db, { state: "managing", meta: JSON.stringify({ config: { PRE_WIDEN_TRAIL: "20ma" } }) }); // a 20MA-trail override, so bar 3 hits it
     seedStopHitBars(db);
     await subscribePush(db, "owner", { endpoint: "https://push.example/a", p256dh: "p1", auth: "a1" });
 
