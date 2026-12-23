@@ -285,7 +285,7 @@ finding things but not telling me." Columns:
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| what happens, no working names | both numbers, n | say which; "not run" is allowed, silence isn't | billboard / results card / marker / fact / Lab only / nowhere, and why in a few words | date, or "this PR" |
+| what happens, no working names | both numbers, n | say which; "not run" is allowed, silence isn't | billboard / results card / marker / fact / Lab only / nowhere, and why in a few words | date it was said in chat, or "not yet" (a file, PR body or Lab entry doesn't count) |
 
 - **A finding with checks "not run" gets them run in the study, or a sprint row.** It can't sit as a line in Lab.
 - **Show the baseline beside every rate.** "QQQ up 76% of the time" needs "any day: 64%" next to it.

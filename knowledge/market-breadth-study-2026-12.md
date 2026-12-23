@@ -368,12 +368,12 @@ read at the prior close. Full tables (four list sizes, both exits, neighbours, y
   after any session with QQQ 8% off its high in the last 20**, and a thrust nearly always follows one. The neighbours run from
   62% to 77% up. The index-member stock result (§ 4, +0.24R vs +0.08R) did not carry to the app's list.
 - **Pullback in an uptrend passes.** Clears the noise line for both entries with the 50 SMA and the 21 EMA exit; both
-  halves; 7 of 9 years better (6 of 9 for breakouts on the 21 EMA exit); +0.43R of breakout edge and +0.26R of U&R edge without the best 3 trades. All 13
-  neighbours (drop 5–12%, window 0–60 sessions, 100/150/200/250-day) keep a positive edge for both entries and
-  both exits. Breakouts clear noise on Top 20, 30 and 50 with the 50 SMA exit; U&R on Top 30 and 50. The pieces: each alone is inside the noise, and
+  halves; 7 of 9 years better (6 of 9 for breakouts on the 21 EMA exit); +0.43R of breakout edge and +0.26R of U&R edge without the best 3 trades. All 12
+  neighbours (drop 5–12%, window 0–60 sessions, 100/150/250-day) keep a positive edge for both entries and
+  both exits, though for U&R only 3 of them clear the noise line (1 with the 21 EMA exit). Breakouts clear noise on Top 20, 30 and 50 with the 50 SMA exit; U&R on Top 30 and 50. The pieces: each alone is inside the noise, and
   "above the 200-day with no pullback" is slightly under the list for breakouts (+0.03R), so it is the combination.
   Why a trader would expect it: leaders holding up through an index shakeout, inside a long uptrend.
-- **Its weak spots.** It was the best of about a dozen combinations tried that day, so expect less live. 2020
+- **Its weak spots.** On Top 10 neither entry clears noise, and U&R there made −0.04R in 2022–26. It was the best of about a dozen combinations tried that day, so expect less live. 2020
   carries a lot (breakouts +1.62R, 1,168 trades); without 2020 it is +0.24R vs −0.03R (breakouts) and +0.49R vs +0.14R
   (U&R). 2021 was −0.54R / −0.34R, 2026 so far −0.19R / −0.35R (vs the list's −0.36R / −0.33R). Wins stay rare: 20% and 17%.
 - **The clock.** Breakouts, RSI over 70 and more than 120 sessions since: the last 8% close (shipped) −0.57R; the
@@ -389,12 +389,12 @@ pullback sign on while the last 8% close is 20 or fewer sessions back. Last on: 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
 | QQQ overbought after a long calm run (§ 4c) | Breakouts −0.57R vs +0.09R | Passed for breakouts; U&R inside noise | Billboard and Picks banner (built) | 2026-12-21 |
-| QQQ pullback above its 200-day (§ 4d) | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | Passed: halves, noise, top trades, neighbours, lists, 7/9 years. Weak: 2020 heavy, best of about a dozen tried | **Billboard**, tag `washout` (washout / reset); builds after he sees the mock (BILLBOARD-WATCHLIST) | 2026-12-23, chat |
+| QQQ pullback above its 200-day (§ 4d) | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | Passed: halves, noise, top trades, neighbours keep the sign, Top 20–50 lists, 7/9 years. Weak: Top 10, U&R neighbours mostly inside noise, 2020 heavy, best of about a dozen tried | **Billboard**, tag `washout` (washout / reset); builds after he sees the mock (BILLBOARD-WATCHLIST) | 2026-12-23, chat |
 | Breadth thrust | QQQ up 75–76% vs 64% any day, 68% after any pullback; no edge on the app's list | Failed: halves, noise, neighbours | Lab, with the baseline; Today's bare "last thrust" line goes on FACT-AUDIT | 2026-12-23, chat |
-| Washout (under 20%) helps entries | Breakouts +0.22R vs +0.09R; U&R +0.28R vs +0.22R | Failed: noise. Passed: halves, 8/9 years (breakouts) | Lab; the washout line on Today goes on FACT-AUDIT | 2026-12-23, this file |
+| Washout (under 20%) helps entries | Breakouts +0.22R vs +0.09R; U&R +0.28R vs +0.22R | Failed: noise. Passed: halves, 8/9 years (breakouts) | Lab; the washout line on Today goes on FACT-AUDIT | not yet |
 | A washout marks the zone, not the low | QQQ fell another 6.0% on average inside 20 sessions | An index fact, no entry rule | Lab | 2026-12-21 |
 | Late breadth overheat (80%+, no washout in 120) | U&R +0.23R vs +0.23R; −0.44R on index members only | Failed: mixed, one trade | Lab; the 80%+ streak on Today is on FACT-AUDIT | 2026-12-21 |
-| "Under 15%, back over 20%" QQQ trade | +0.40R vs +0.23R (51) | Not run: noise, top trades (sprint THRUST-SIBLINGS) | Lab until run | 2026-12-23, this file |
+| "Under 15%, back over 20%" QQQ trade | +0.40R vs +0.23R (51) | Not run: noise, top trades (sprint THRUST-SIBLINGS) | Lab until run | not yet |
 
 ## 5. Concepts identified, how each did, chosen or not
 

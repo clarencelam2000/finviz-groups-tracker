@@ -10,7 +10,8 @@ Edge = R of the group minus R of the list. Noise, 5th / 95th percentile over DRA
                       picked that day, not which day it was
   a market reading    the on-dates are shifted along the calendar as a block (circular), as the QQQ sign's test did
 A finding whose sign was chosen after seeing these years gets no out-of-sample credit here: this only says whether
-it could be luck of the draw inside them. U&R only: the file holds no prior-day-high breaks.
+it could be luck of the draw inside them. The within-date shuffle treats trades as independent though one stock keeps its
+label for days, so that band is somewhat narrow. U&R only: the file holds no prior-day-high breaks.
 
 Rerun (~30 s): python3 scripts/check_buried_findings.py > knowledge/buried-findings-checks.md
 Check figure: RS 98+ in "any market", Top 30: printed n and R are the first row.
@@ -71,17 +72,17 @@ def check(T: pd.DataFrame, on: pd.Series, market=False) -> dict:
     yrs = [v for v in np.unique(y) if (m & (y == v)).sum() >= 10 and (~m & (y == v)).any()]
     return {"n": int(m.sum()), "r": r[m].mean(), "rest": r[~m].mean(), "edge": r[m].mean() - base, "band": band,
             "h": (half(y < SPLIT), half(y >= SPLIT)), "years": (sum(r[m & (y == v)].mean() > r[~m & (y == v)].mean() for v in yrs), len(yrs)),
-            "drop": (top[:-1].mean() - base, top[:-3].mean() - base)}
+            "drop": (top[:-1].mean() - base, top[:-3].mean() - base), "rest3": np.sort(r[~m])[:-3].mean()}
 
 
 def main() -> int:
     T, segs = load()
     T["year"] = [int(str(x)[:4]) for x in T["date"]]
     print("# Buried findings against the bar's floors\n\nWritten by `scripts/check_buried_findings.py`. U&R of the Top 30 RS list, "
-          "close under the 50 SMA exit, 2017–26. Edge = R minus the list's. `*` = outside the noise band.\n")
+          "close under the 50 SMA exit, 2017–26. Edge = R minus the list's. `*` = outside the noise band. The without-best columns test a good sign; for a bad one read the last column.\n")
     for title, B in (("Any market", T[T.rk1 <= 30]), ("\"Both\" market", T[(T.rk1 <= 30) & (T.mkt == segs.index("both"))])):
         print(f"## {title}: {B.r.notna().sum():,} trades, {B.r.mean():+.2f}R\n")
-        print("| finding | n | R | rest | edge | noise 5th / 95th | halves (edge) | years better than the rest | edge without best 1 / 3 |\n" + "|---" * 9 + "|")
+        print("| finding | n | R | rest | edge | noise 5th / 95th | halves (edge) | years better than the rest | edge without best 1 / 3 | rest without its best 3 |\n" + "|---" * 10 + "|")
         rows = [("RS 98+", B.rs >= 98, 0), ("RS 99", B.rs >= 99, 0), ("$125M+ a day", B.dv >= 125, 0), ("$175M+ a day", B.dv >= 175, 0),
                 ("checklist 6 of 6", B.pts == 6, 0), ("checklist 5+ of 6", B.pts >= 5, 0), ("checklist 3 or less", B.pts <= 3, 0),
                 ("top 20 by close ÷ 40-day average", B.m40 <= 20, 0),
@@ -94,7 +95,7 @@ def main() -> int:
             c = check(B, on, bool(mk))
             star = "*" if not c["band"][0] <= c["edge"] <= c["band"][1] else ""
             print(f"| {name} | {c['n']:,} | {c['r']:+.2f} | {c['rest']:+.2f} | {c['edge']:+.2f}{star} | {c['band'][0]:+.2f} / {c['band'][1]:+.2f} | "
-                  f"{c['h'][0]:+.2f} / {c['h'][1]:+.2f} | {c['years'][0]}/{c['years'][1]} | {c['drop'][0]:+.2f} / {c['drop'][1]:+.2f} |")
+                  f"{c['h'][0]:+.2f} / {c['h'][1]:+.2f} | {c['years'][0]}/{c['years'][1]} | {c['drop'][0]:+.2f} / {c['drop'][1]:+.2f} | {c['rest3']:+.2f} |")
         print()
     return 0
 

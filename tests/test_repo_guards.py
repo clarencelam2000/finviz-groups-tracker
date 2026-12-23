@@ -147,8 +147,8 @@ FINDINGS_HEADING = "## Where each finding goes"
 
 
 def _is_study(text: str) -> bool:
-    """A study reports results in R or has a rerun block (working agreement rule 13)."""
-    return bool(re.search(r"^#+ .*\bRerun\b", text, re.M) or re.search(r"[+−-]\d+\.\d+R\b", text))
+    """A study reports results in R or pp, or has a rerun block (working agreement rule 13)."""
+    return bool(re.search(r"^#+ .*\bRerun\b", text, re.M) or re.search(r"[+−-]\d+(\.\d+)?\s?(R|pp)\b", text))
 
 
 def test_studies_say_where_each_finding_goes():
@@ -158,10 +158,11 @@ def test_studies_say_where_each_finding_goes():
     missing = []
     for p in sorted((ROOT / "knowledge").glob("*-20[0-9][0-9]-[0-9][0-9]*.md")):
         text = p.read_text()
-        if p.name in STUDIES_BEFORE_FINDINGS_TABLE or not _is_study(text):
+        if p.name in STUDIES_BEFORE_FINDINGS_TABLE or not ("study" in p.name or _is_study(text)):
             continue
         section = text.split(FINDINGS_HEADING, 1)[1].split("\n## ", 1)[0] if FINDINGS_HEADING in text else ""
         rows = [ln for ln in section.splitlines() if ln.startswith("|")]
-        if len(rows) < 3 or "Told the owner" not in rows[0]:
+        cells = [[c.strip() for c in ln.strip().strip("|").split("|")] for ln in rows[2:]]
+        if not cells or "Told the owner" not in rows[0] or any(len(c) != 5 or not all(c) for c in cells):
             missing.append(p.name)
     assert not missing, f"add a '{FINDINGS_HEADING}' table (working agreement rule 15) to: {missing}"
