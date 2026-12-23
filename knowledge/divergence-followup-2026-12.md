@@ -59,11 +59,13 @@ Everything here is read at the close of the new high (no wait) unless it says "5
    Both halves agree in every cell. Against an ORDINARY day at the same distance the plain divergence adds little (51 / 44 / 37 /
    32%); part of the gap is that strong highs go back slowly. It is about time, not a fall: average 20-session return and
    the average low over 20 sessions are about the same (3 ATR: +0.7% v +0.4%, low -2.8 v -2.7 ATR), and the
-   50-day comes before a further 2 ATR gain only 2 points more often.
-8. **Weekly: larger pullbacks more often on SPY and the Nasdaq-100, not a top.** After a weekly new high with both diverging v
+   50-day comes before a further 2 ATR gain only 2 points more often. String events use looser swings (1 ATR dip, 3 bars after) than
+   the control; the reviewer's like-for-like rerun on 25y bars gives the same picture (3 ATR: +10 / +16 / +18 for 1 / 2 / 3+ steps).
+8. **Weekly: larger pullbacks more often on SPY (1993-) and the Nasdaq-100 (1985-), not on QQQ or the longer S&P history, and not a top.** After a weekly new high with both diverging v
    both higher: SPY 8% drop within 13 weeks 24% v 15% (matched +8, 7% of date shifts as high), 5% drop within 8 weeks 34% v
    20%; Nasdaq-100 since 1985 8% drop 34% v 25% (+13, 4%); QQQ since 1999 24% v 25% (+4 matched, 34%); S&P since 1962 16% v
-   15%. Returns 13 weeks later stay positive (SPY +1.9% v +2.7%, QQQ +2.6% v +3.4%). Weekly strings of 2+ are 19 to 43 events per index.
+   15%. Returns 13 weeks later stay positive (SPY +1.9% v +2.7%, QQQ +2.6% v +3.4%). S&P 1962-92 goes the other way (matched -11). Shift
+   shares are not corrected for five indexes x several outcomes. Weekly strings of 2+ are 19 to 43 events per index.
 9. **Daily strings on indexes: no larger drop.** SPY 5% drop within 40 sessions: 30% both higher, 24% one step, 11% 2+ steps.
 10. **SPY divergence as a filter for new breakouts: lower in every era, small outside 2017-21.** Top 30 RS prior-day-high breaks
     in the 10 sessions after a same-day SPY divergence -0.01R / 14,119 v +0.23R; worse in 18 of 24 years; 2003-09 -0.07R, 2010-17 -0.22R,
@@ -71,12 +73,13 @@ Everything here is read at the close of the new high (no wait) unless it says "5
     3 ATR, RSI alone and PPO alone; both indicators higher is not worse (+0.25R). Gone with 10-bar swings and after 30 sessions.
     **But** 2003-17 alone (years round 1 never used): -0.15R, 9 of 15 years, 25% of shifts as bad; 2017-21 is -0.67R, 2022-26
     -0.06R; QQQ read -0.12R (22%). Strings: 2+ -0.05R v +0.20R, 3+ -0.21R v +0.19R (8 years), not steady across eras.
+    The sign is on 25% of all sessions, and 2017 sits inside both the 2010-17 and 2017-21 figures.
     U&R: -0.29R relative, 11% of shifts, +0.18R in 2022-26: no claim. Round 1's Top 20 U&R -0.43R (2018-26, 5 days later) is
     +0.63R in 2003-09 and +0.29R in 2010-17: it did not repeat on older data.
 11. **The billboard's QQQ overbought sign repeats on years it was not built on.** 2003-16, prior-day-high breaks relative to other days: Top 10
     -0.47R, Top 20 -0.56R, Top 30 -0.45R / 548, Top 50 -0.53R; on in only 4 years (2004, 2007, 2013, 2014 with 20+ trades), lower in 3
     (2007 flat); 6% to 18% of shifts as bad. All years 2003-26: -0.46R v +0.20R / 1,755, 9 of 10 years, 0.5% of shifts. A SPY divergence
-    on top adds nothing (-0.49R with both on).
+    on top adds nothing (-0.49R with both on). U&R 2003-16: Top 30 +0.10R v +0.40R (37% of shifts), Top 20 -0.42R relative (31%): no claim.
 
 ## Definitions
 Swing high = highest high of 5 bars before and `wait` bars after. First peak = the highest confirmed swing high 5-60 sessions
@@ -102,10 +105,11 @@ Round 2 (25y bars: the same symbols fetched with `theme_radar.fetch_one(sym, rng
 python3 scripts/analyze_divergence_streaks.py dist   --bars /tmp/bars10y
 python3 scripts/analyze_divergence_streaks.py index  --idx /tmp/idx
 python3 scripts/analyze_divergence_streaks.py build  --bars /tmp/bars25y --out /tmp/tr25.pkl    # ~2 min
-python3 scripts/analyze_divergence_streaks.py trades --idx /tmp/idx --bars /tmp/bars25y --trades /tmp/tr25.pkl --top 30
+python3 scripts/analyze_divergence_streaks.py trades --idx /tmp/idx --bars /tmp/bars25y --trades /tmp/tr25.pkl   # Top 20/30/50; --top N for one
 python3 scripts/analyze_divergence_streaks.py bar    --idx /tmp/idx --bars /tmp/bars25y --trades /tmp/tr25.pkl
 ```
-Check figure: `bar`, first table, Top 30: -0.01 v +0.23, 14,119 trades. A string step = higher price high AND lower RSI and PPO
+Check figure: `bar`, first table, Top 30: -0.01 v +0.23, 14,119 trades. Round 2 `matched` = 50-day distance and
+year block only; string swings are 5 bars before, 3 after. A string step = higher price high AND lower RSI and PPO
 than the high before it, dip >= 1 ATR, highs <= 60 sessions (40 weeks) apart. Weekly swings: 3 weeks before, 2 after.
 The 25y trade list ranks today's members by RS with the same gate as `analyze_picks_sources`; survivorship is
 heavier in the early years (levels too high; the comparison is between days, same names).
@@ -132,6 +136,6 @@ clustered by month, so 40-session outcomes overlap and their SEs are probably to
 ## App display
 - **SPY divergence: not on the billboard.** It is market-wide and points one way, but on 2003-17 alone random dates do as badly 25% of the
   time and 2022-26 shows almost nothing. Rule 15 noise floor passed only on the full span (4.6%), after several settings were tried.
-- **QQQ overbought (already posted): add the 2003-16 result** to its results card / pop-up. Not built here; waits for the owner.
+- **QQQ overbought (already posted): add the 2003-16 result, breakouts only, saying random dates matched it 6% to 18% of the time,** to its results card / pop-up. Not built here; waits for the owner.
 - **Stock divergences / strings:** per-stock, so never the billboard; no trade result yet, so nothing on the rows.
 - Lab: add both rounds once PR #655's Lab entry is settled.
