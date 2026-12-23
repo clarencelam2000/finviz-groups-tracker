@@ -1781,6 +1781,9 @@
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
           detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
+        { id: 'undercut_next', label: 'What an undercut did next (→ R)', tabs: ['lookup', 'picks'],
+          oneLiner: "On a past day a stock traded under its 21EMA or 50MA and closed back above: what buying that close made, in R. +2.4R = 2.4 times the risk to the stop.",
+          detail: ["Slide to a solid small triangle or a big one on a daily chart. Bought at that close, stop at the undercut's low (for a U&R, the stop shown), sold at the first close under the 50MA, or after 120 sessions. A gap under the stop sells at the open; no slippage.", "It is one past day, not an average. In Replay it only knows the days shown so far."] },
         { id: 'etf_board', label: 'ETF board', tabs: ['themes'],
           oneLiner: "Sector, industry, theme, country and commodity ETFs ranked by return, how far each rank moved, and whether each sits above its 21EMA, 50 and 200-day averages.",
           detail: ["Return = close to close over 1W, 1M or 3M; rank 1 = best in the set you pick. Change = rank now vs 5, 10 or 20 sessions ago.", "Off high = below the 52-week closing high. ≈ = the industry or theme whose stocks it tracks most closely (see Closest ETFs). ETFs trading $5M+ a day, refreshed each evening.", "RS = its RS line vs SPY above (green) or below (red) its 21EMA. ● = that line at a 1-year high; blue = before price."] },
@@ -11480,6 +11483,30 @@
       return `U&R ${MA_TAG_LABEL[t.ma]} · ${maTagDepth(t.depthAtr)} ATR under, ${t.daysBelow}d below · stop ${t.stop.toFixed(2)}`;
     }
 
+    // PAST-SIGNALS (2026-12-23): what an undercut day did next, by the rule the Lab studies tested: bought at that close,
+    // stop at the undercut's low (a U&R: the stop its label shows), sold at the first close under the 50MA.
+    // PC_NEXT_MAX — sessions it is followed for, as in the studies (MAX_HOLD in analyze_radar_stages.py).
+    const PC_NEXT_MAX = 120;
+    const _sma50Memo = new WeakMap();
+    // pure: tags = one day's. → { r, how: 'stop' | 'ma' | 'end' | 'now', d } or null (no undercut, or nothing after it yet).
+    function undercutNext(b, tags) {
+      const u = tags.filter(t => t.under && !t.soFar);
+      if (!u.length) return null;
+      const i = u[0].i, e = b.c[i], stop = Math.min(...u.map(t => t.stop ?? t.pierceLow)), n = b.c.length;
+      if (!(e > stop) || i >= n - 1) return null;
+      if (!_sma50Memo.has(b)) _sma50Memo.set(b, b.c.map((_, k) => _setupSma(b.c, 50, k)));
+      const ma = _sma50Memo.get(b), out = (how, k, p) => ({ how, d: b.d[k], r: (p - e) / (e - stop) }), end = Math.min(n - 1, i + PC_NEXT_MAX);
+      for (let k = i + 1; k <= end; k++) {
+        if (b.l[k] <= stop) return out('stop', k, Math.min(b.o[k] ?? stop, stop));
+        if (ma[k] !== null && b.c[k] < ma[k]) return out('ma', k, b.c[k]);
+      }
+      return out(end - i === PC_NEXT_MAX ? 'end' : 'now', end, b.c[end]);
+    }
+    function undercutNextHtml(x) {
+      if (!x) return '';
+      const how = { stop: `stopped ${_setupFmtD(x.d)}`, ma: `sold ${_setupFmtD(x.d)}, under the 50MA`, end: `sold after ${PC_NEXT_MAX} sessions`, now: 'still going' }[x.how];
+      return ` <span class="pc-next-read ${x.r >= 0 ? 'text-emerald-300' : 'text-red-300'}">→ ${pcSigned(x.r, 1)}R, ${how}</span>`;
+    }
     // "This stock" card rows: live RMVP levels + the latest MA tag (last MA_TAG_RECENT sessions).
     // MA_TAG_RECENT — how many sessions back the card row looks for a tag or U&R.
     const MA_TAG_RECENT = 10;
@@ -11594,6 +11621,9 @@
       m.tagsAt = {};
       const ov = pcOverlaysAt(m, bars);
       ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
+      // From all the bars drawn from (in Replay: up to the day shown), also when zoomed into the past.
+      m.nextAt = {};
+      if (!m.wk && !m.m5) Object.entries(m.tagsAt).forEach(([k, ts]) => { m.nextAt[k] = undercutNext(bars, ts); });
       m.gapAt = {};
       ov.gaps.forEach(g => { if (g.i >= m.from && g.i < m.to) m.gapAt[g.i - m.from] = g; });
       // Same day's gap events (DRENDEL-SPEC): which older gaps this close tested, shrank or closed.
@@ -11727,6 +11757,7 @@
         + (m.showRsi && m.rsi[i] !== null ? ` <span class="pc-rsi-read text-fuchsia-300">· RSI ${m.rsi[i].toFixed(0)}</span>` : '')
         + (m.showMacd && m.macd[i] !== null ? ` <span class="pc-macd-read text-slate-400">· MACD ${m.macd[i].toFixed(2)}${m.macdSig[i] !== null ? ` / sig ${m.macdSig[i].toFixed(2)}` : ''}</span>` : '')
         + ((m.tagsAt && m.tagsAt[i]) || []).map(t => ` <span class="${MA_TAG_COLOR[t.ma]}">· ${m.m5 ? 'Daily ' : ''}${maTagText(t)}${t.soFar ? ', so far' : ''}</span>`).join('')
+        + undercutNextHtml(m.nextAt && m.nextAt[i])
         + ((m.gapAt && m.gapAt[i]) ? ` <span class="pc-gap-read ${m.gapAt[i].dir === 'up' ? 'text-emerald-300' : 'text-red-300'}">· ${gapZoneText(m.gapAt[i])}</span>` : '')
         + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
         + (m.watchAt === i ? ' <span class="pc-watch-read text-white">· ★ added to watchlist</span>' : '')
