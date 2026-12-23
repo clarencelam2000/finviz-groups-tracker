@@ -51,3 +51,9 @@ def test_weekly_bars():
 
 def test_spells_counts_separate_runs():
     assert ds.spells([True, True, False, True, False]) == 2 and ds.spells([False]) == 0
+
+
+def test_exit_after_never_exits_later_than_the_normal_exit():
+    b = np.array([False, False, True, False, True, False])
+    assert ds.exit_after(5, None, b) == (5, 5) and ds.exit_after(5, 2, b) == (2, 4)
+    assert ds.exit_after(5, 4, b) == (4, 5) and ds.exit_after(3, 4, b) == (3, 3)

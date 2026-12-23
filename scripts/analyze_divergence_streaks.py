@@ -8,6 +8,7 @@ higher highs with falling indicators, weekly charts, and long trades back to 200
   python3 scripts/analyze_divergence_streaks.py trades --idx DIR --bars DIR25Y --trades trades.pkl [--top 20]
 DIR10Y / DIR: as in analyze_divergence_followup.py. DIR25Y: the same symbols fetched with range=25y.
   python3 scripts/analyze_divergence_streaks.py bar    --idx DIR --bars DIR25Y --trades trades.pkl
+  python3 scripts/analyze_divergence_streaks.py usebuild --bars DIR25Y --out use.pkl ; ... use --trades use.pkl
 Results and Rerun block: knowledge/divergence-followup-2026-12.md.
 
 String event, read at the close of day d: d's high is the highest of the last LEFT+1 bars and above the last
@@ -190,7 +191,13 @@ def build(a):
     A = pd.DataFrame(np.fmax(H - L, np.fmax((H - pc).abs(), (L - pc).abs()))).rolling(14).mean()
     tt = trend_template(C); s50 = C.rolling(50, min_periods=50).mean(); dv = (C * F["volume"]).rolling(20).mean() / 1e6; ext = (C - s50) / A
     pre = (C > s50) & (dv >= MIN_DV_M) & (tt["h52"] >= NEAR_HIGH); rank = tt["rs"].where(pre).rank(axis=1, ascending=False, method="first").where(ext <= EXT_MAX)
-    G.update(F=F, A=A, rank=rank, idx=ix); todo = list(C.columns[(rank <= 50).any()])
+    wide = tt["rs"].where(pre).rank(axis=1, ascending=False, method="first")     # before the 0-4 ATR gate
+    G.update(F=F, A=A, rank=rank, wide=wide, idx=ix)
+    if a.mode == "usebuild":
+        todo = list(C.columns[(wide <= 30).any()])
+        with Pool() as P: T = pd.DataFrame([r for x in P.imap_unordered(use_job, todo, chunksize=8) for r in x])
+        T.to_pickle(a.out); print(len(T)); return
+    todo = list(C.columns[(rank <= 50).any()])
     print("names in the pre-filter per day by year", pre.sum(axis=1).groupby(ix.year).median().astype(int).to_dict())
     with Pool() as P: T = pd.DataFrame([r for x in P.imap_unordered(trade_job, todo, chunksize=10) for r in x], columns=["sym", "date", "setup", "rank", "stop_atr", "r"])
     T.to_pickle(a.out); print(len(T), T.groupby(["setup", T.date.dt.year]).r.agg(["size", "mean"]).round(2).unstack(0).to_string())
@@ -285,7 +292,87 @@ def bar(a):
     print("sign starts since 2024:", ", ".join(str(ix[k].date()) for k in np.flatnonzero(v0 & ~np.r_[False, v0[:-1]]) if ix[k].year >= 2024), "| last session", ix[-1].date(), "on" if v0[-1] else "off")
 
 
+def exit_after(k, sig, below21):
+    """PURE. (index to sell at once, index of the first close under the 21EMA after the signal) for a trade whose
+    normal exit is bar k; sig = first signal bar while held, or None. Neither is ever later than k."""
+    if sig is None or sig >= k: return k, k
+    b = np.flatnonzero(below21[sig + 1:k + 1]); return sig, (sig + 1 + int(b[0]) if len(b) else k)
+
+
+def use_job(s):
+    """Top 30 RS entries of one stock with its own string state at the prior close, and exits driven by a string."""
+    d = pd.DataFrame({k: G["F"][k][s] for k in ("open", "high", "low", "close", "volume")}); o, h, l, c = (d[k].to_numpy() for k in ("open", "high", "low", "close"))
+    a, rk, wd, n = G["A"][s].to_numpy(), G["rank"][s].to_numpy(), G["wide"][s].to_numpy(), len(c); x = pd.Series(c)
+    z = df.indicators(d.dropna()); E = strings(z); E["g"] = G["idx"].get_indexer(z.index[E.d]); E = E[E.g >= 0]
+    st, cf = np.full(n, -1), np.zeros(n, bool); st[E.g] = E.n; cf[E.g[E.conf]] = True      # -1 = no new-high event that day
+    e = {k: x.ewm(span=k, adjust=False, min_periods=k).mean().to_numpy() for k in (9, 10, 21)}; s50 = x.rolling(50).mean().to_numpy(); nb = next_below(c, s50); ma = (c - s50) / a; b21 = c < e[21]; out = []
+    ev = np.flatnonzero(st >= 0)
+    for j in range(WARM, n - 1):
+        p = j - 1
+        if not wd[p] <= 30 or not a[p] > 0 or np.isnan(c[j]): continue
+        slip = SLIPPAGE_ATR * a[p]; T = []
+        if h[j] > h[p]: T.append(("pdh", max(o[j], h[p]), l[p]))
+        lev = {"pdl": l[p], "e9": e[9][p], "e10": e[10][p], "e21": e[21][p], "s50": s50[p]}; u = [q for q, v in lev.items() if l[j] < v < c[j]]
+        if u and (c[j] - l[j]) / a[p] <= STOP_CAP and e[9][p] > e[9][p - 5] and e[21][p] > e[21][p - 5]: T.append(("uar", c[j], l[j]))
+        q = ev[(ev <= p) & (ev > p - 20)]; last = q[-1] if len(q) else -1; w = q[ma[q] >= 3]
+        base = dict(sym=s, date=G["idx"][j], rank=rk[p], wide=wd[p], ext=ma[p], steps=st[last] if len(q) else -1, conf=bool(len(q) and cf[last]), age=p - last if len(q) else 99,
+                    best=st[w].max() if len(w) else -1, dma="e21" in u or "s50" in u)   # best = longest string at 3+ ATR in the last 20 sessions
+        for su, en, sp in T:
+            risk = en + slip - sp
+            if not risk > 0: continue
+            px, k = exit_trade(j, en, sp, o, l, c, nb, check_entry_day=su == "pdh")
+            if px != px: continue
+            r = lambda v, en=en, slip=slip, risk=risk: (v - slip - en - slip) / risk
+            row = dict(base, setup=su, stop_atr=(en - sp) / a[p], r=r(px), hold=k - j)
+            for lab, m in (("s1", st >= 1), ("s2", st >= 2), ("s3", st >= 3), ("cf", cf)):
+                for D in (0, 3, 4):
+                    f = np.flatnonzero(m[j + 1:k] & (ma[j + 1:k] >= D)) if k > j + 1 else []
+                    sig = j + 1 + int(f[0]) if len(f) else None; now, tr = exit_after(k, sig, b21)
+                    if sig is not None: row[f"now_{lab}_{D}"], row[f"tr_{lab}_{D}"] = r(c[now]), r(c[tr]) if tr < k else r(px)
+            out.append(row)
+    return out
+
+
+def use(a):
+    """Three uses of a stock's own string: at the entry, while holding, and for the pullback after it."""
+    T = pd.read_pickle(a.trades); T["y"] = T.date.dt.year; mo = T.date.dt.to_period("M"); g = np.random.default_rng(1)
+    def f(r): return f"{r.mean():+.2f}R /{len(r):<6d} win {(r > 0).mean()*100:2.0f}% 10R+ {(r >= 10).mean()*100:3.1f}%" if len(r) >= 40 else f"too few ({len(r)})"
+    def boot(num, den, m):          # months resampled; share of draws with the difference at or above zero
+        X = pd.DataFrame({"m": m, **{f"n{i}": v for i, v in enumerate(num)}, **{f"d{i}": v for i, v in enumerate(den)}}).groupby("m").sum().to_numpy(float); k = len(num)
+        W = g.multinomial(len(X), np.ones(len(X)) / len(X), 2000) @ X; v = W[:, :k] / np.maximum(W[:, k:], 1); q = v[:, 0] - v[:, 1] if k == 2 else v[:, 0]; return f"{np.mean(q >= 0)*100:.0f}% of month draws >= 0"
+    def cmp(lab, X, t, c):
+        A, B = X[t], X[c]; s = f"  {lab:38s} {f(A.r)}"
+        if len(A) >= 40:
+            yr = [(y, A.r[A.y == y].mean() - B.r[B.y == y].mean()) for y in sorted(set(A.y)) if (A.y == y).sum() >= 10 and (B.y == y).sum() >= 10]
+            s += f" | v control {A.r.mean()-B.r.mean():+.2f} worse yrs {sum(q < 0 for _, q in yr)}/{len(yr)} less top 3 {np.sort(A.r)[:-3].mean():+.2f} | " + boot((A.r.reindex(X.index).fillna(0), B.r.reindex(X.index).fillna(0)), (t * 1, c * 1), mo[X.index])
+        print(s)
+    ERA = (("2017-26", 2017, 2026), ("2017-21", 2017, 2021), ("2022-26", 2022, 2026), ("2003-16", 2003, 2016))
+    for su, nm in (("pdh", "prior-day-high break"), ("uar", "U&R")):
+        for era, lo, hi in ERA:
+            B = T[(T.setup == su) & T.y.between(lo, hi)]; X = B[B["rank"] <= 30]; print(f"\n## A. Buying, {nm}, Top 30 RS, {era}. State = the stock's last new high in 10 sessions"); fr = X.age < 10
+            print(f"  {'all entries':38s} {f(X.r)}"); C = fr & X.conf; print(f"  {'last high: both higher (control)':38s} {f(X.r[C])}")
+            for k, m in (("1 step", X.steps == 1), ("2 steps", X.steps == 2), ("3+ steps", X.steps >= 3), ("2+ steps", X.steps >= 2)): cmp(k, X, fr & m, C)
+            for D in (2, 3):
+                Y = X[X.ext >= D]; fy = Y.age < 10; cmp(f"2+ steps, {D}-4 ATR over the 50-day", Y, fy & (Y.steps >= 2), fy & Y.conf)
+            Y = B[B.ext > 4]; fy = Y.age < 10; cmp("2+ steps, over 4 ATR (outside the list gate)", Y, fy & (Y.steps >= 2), fy & Y.conf)
+        for era, lo, hi in ERA:
+            X = T[(T.setup == su) & T.y.between(lo, hi) & (T["rank"] <= 30)]; print(f"\n## B. Holding, {nm}, Top 30 RS, {era}: act at the first signal while held v the normal 50SMA exit, same trades")
+            for lab, nl in (("s1", "1+ steps"), ("s2", "2+ steps"), ("s3", "3+ steps"), ("cf", "both higher (control)")):
+                for D in (0, 3, 4):
+                    Y = X[X[f"now_{lab}_{D}"].notna()]
+                    if len(Y) < 40: print(f"  {nl:22s} {D}+ ATR too few ({len(Y)})"); continue
+                    s = f"  {nl:22s} {D}+ ATR /{len(Y):<5d} hold {Y.r.mean():+.2f}"
+                    for k, kn in (("now", "sell at the close"), ("tr", "then exit under 21EMA")):
+                        q = Y[f"{k}_{lab}_{D}"] - Y.r; yr = q.groupby(Y.y).mean()[Y.groupby("y").size() >= 10]; w = q.sort_values()
+                        s += f" | {kn} {Y[f'{k}_{lab}_{D}'].mean():+.2f} ({q.mean():+.2f}; half off {q.mean()/2:+.2f}; better yrs {(yr > 0).sum()}/{len(yr)}; less 3 biggest misses {w[3:].mean():+.2f}; " + boot((q,), (np.ones(len(q)),), mo[Y.index]) + ")"
+                    print(s)
+    print("\n## C. Buying the pullback: U&R of the 21EMA or 50SMA, within 20 sessions of a new high made 3+ ATR over the 50-day")
+    for era, lo, hi in ERA:
+        X = T[(T.setup == "uar") & T.dma & T.y.between(lo, hi) & (T["rank"] <= 30)]; C = X.best == 0; print(f" {era}: all {f(X.r)}\n  {'longest string 0 (control)':38s} {f(X.r[C])}")
+        for k, m in (("1 step", X.best == 1), ("2+ steps", X.best >= 2)): cmp(k, X, m, C)
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=("dist", "index", "build", "trades", "bar"))
+    ap = argparse.ArgumentParser(); ap.add_argument("mode", choices=("dist", "index", "build", "trades", "bar", "usebuild", "use"))
     for o in ("bars", "idx", "trades", "out", "top"): ap.add_argument("--" + o)
-    a = ap.parse_args(); globals()[a.mode](a)
+    a = ap.parse_args(); (build if a.mode == "usebuild" else globals()[a.mode])(a)
