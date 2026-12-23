@@ -86,7 +86,7 @@ creations/redemptions, 250 days) are worth a later look; major-indexes, meanreve
   few washouts to test a level. We rebuilt the same measures (`scripts/market_breadth.py`) from Yahoo daily
   bars, 2000 → 2026-12-18, with **point-in-time members**: Nasdaq-100 from jmccarrell/n100tickers (2003 →,
   replays every dated change, checked TSLA 2013, ARM 2024, PLTR/MSTR/AXON Dec 2024; committed as
-  `data/market/ndx_membership.csv`), S&P 500 from fja05680/sp500 `sp500_ticker_start_end.csv (renamed upstream to "S&P 500 Ticker Intervals.csv" in Dec 2026)` (committed as
+  `data/market/ndx_membership.csv`), S&P 500 from fja05680/sp500 `sp500_ticker_start_end.csv` (committed as
   `data/market/sp500_membership.csv`). Yahoo no longer serves many delisted members: coverage of the
   members of each date is ~46–58% in 2003–08, 61–70% 2009–15, 76–90% 2016–19, 90%+ since 2020 (both indices).
   The early years lean to survivors (survivors are stronger, so early washout readings are less deep).

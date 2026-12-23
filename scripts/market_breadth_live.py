@@ -8,7 +8,7 @@ the same definitions (scripts/market_breadth.py) and today's members, and keeps 
 reading beside ours as a cross-check. The PWA reads DeanFi's file directly for the intraday S&P 500 line.
 
 Members: data/market/ndx_membership.csv (jmccarrell/n100tickers, rebuilt 2026-12-21) and
-data/market/sp500_membership.csv (fja05680/sp500 "S&P 500 Ticker Intervals.csv", formerly sp500_ticker_start_end.csv). `--refresh-members`
+data/market/sp500_membership.csv (fja05680/sp500 sp500_ticker_start_end.csv). `--refresh-members`
 re-downloads the S&P 500 table and replays this year's Nasdaq-100 changes; a failed refresh keeps the
 committed files. Rows with an empty end_date are today's members.
 
@@ -61,9 +61,11 @@ OVERHEAT_LEVEL = 80
 MIN_PRICED_SHARE = 0.9
 MARKET_SETTLED_ET = (16, 15)
 DEANFI_URL = "https://raw.githubusercontent.com/DeanFinancials/deanfi-data/main/advance-decline/daily_breadth.json"
-# fja05680 renamed its sp500_ticker_start_end.csv (404 since ~2026-12-21) to "S&P 500 Ticker Intervals.csv",
-# same columns (ticker, company, start_date, end_date). BREADTH-CRASH, issue #690.
-SPX_MEMBERS_URL = "https://raw.githubusercontent.com/fja05680/sp500/master/S%26P%20500%20Ticker%20Intervals.csv"
+# NOTE (BREADTH-CRASH, issue #690): this file 404s since ~2026-12-21 (fja05680 renamed it to
+# "S&P 500 Ticker Intervals.csv", same columns), so the refresh warns and keeps the committed list.
+# Not switched yet: the renamed file revises ~117 start dates, and overwriting the committed list would
+# silently change the point-in-time S&P 500 study's reruns (rule 13). Tracked in SPRINT SPX-MEMBERS-URL.
+SPX_MEMBERS_URL = "https://raw.githubusercontent.com/fja05680/sp500/master/sp500_ticker_start_end.csv"
 NDX_CHANGES_URL = ("https://raw.githubusercontent.com/jmccarrell/n100tickers/{branch}/src/nasdaq_100_ticker_history/"
                    "n100-ticker-changes-{year}.yaml")
 NDX_BRANCH = "main"
@@ -326,7 +328,7 @@ def main(argv=None) -> int:
         return 1
     doc = build(bars, members, deanfi_check())
     a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(json.dumps(doc, separators=(",", ":")))
+    a.out.write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False))  # NaN would be invalid JSON
     for key in doc["indices"]:
         x = doc["indices"][key]
         print(f"{key}: {x['priced']}/{x['members']} priced, latest {x.get('latest')}")
