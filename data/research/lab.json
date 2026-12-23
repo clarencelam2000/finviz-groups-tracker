@@ -2489,7 +2489,7 @@
     "**85% of them fit the U&R rule too**, since the low is still under yesterday's average. The app doesn't list most of them: 80% of the 4–10 day ones are on stocks that slipped off the Top 30, and the 9EMA is still falling on 99%.",
     "**A falling 9EMA cuts both ways.** With the 21EMA rising, a U&R of the prior low made −0.12R with the 9EMA falling and +0.31R with it rising. A U&R of the 21EMA made +1.07R falling and +0.04R rising, ahead in 8 of 9 years.",
     "**Waiting for the base high to break** made −0.02R, less than buying the close back above.",
-    "**Exits:** selling on two closes in a row under the 20-day cost the most (+0.11R with it, +0.23R without; ahead in 5 of 9 years, inside the noise). The app dropped it on Dec 23. Selling 15% at +3R cost 0.03R and lifted winners from 13% to 27%.",
+    "**Exits:** selling on two closes in a row under the 20-day cost the most (+0.11R with it, +0.23R without; ahead in 5 of 9 years, inside the noise). The app dropped it on Dec 23. Selling 15% at +3R, tested with the two-close exit on, cost 0.03R and lifted winners from 13% to 27%.",
     "**Chart signals as exits** (RS line under its 21EMA, MACD cross, bearish divergence, lost RMVP coil or gap zone) all made less than a close under the 50-day.",
     "**No edge as entries:** gap zones, Fibonacci pullbacks, a touch without an undercut, RMVP breaks, sitting on an average, 20-day highs."
    ],
@@ -2522,12 +2522,12 @@
           "+0.30"
         ],
         [
-          "Live, no stop to entry at +3R",
+          "With two-close: no stop to entry at +3R",
           "+0.13",
           "+0.26"
         ],
         [
-          "Live, plus 15% sold at +3R",
+          "With two-close: plus 15% sold at +3R",
           "+0.09",
           "+0.19"
         ],
@@ -2542,7 +2542,7 @@
      2
     ],
     "bold_rows": [
-     2
+     3
     ]
    },
    "notes": [

@@ -134,7 +134,7 @@ ENGINE_BASE_CFG = ENGINE_RULES_V1 if os.environ.get("ENGINE_RULES") == "v1" else
 # close-below hard exit use the 20SMA until the trade's peak intraday-high R has reached k, then the
 # 50SMA (replaces the 50SMA hard exit). Per-trade override: entry["engine_cfg"]["EXIT_SWITCH_R"].
 ENGINE_EXIT_SWITCH_R = None
-# Top RS preset (owner 2026-12-17): the per-position overrides the PWA sends for top_rs picks
+# Top RS preset (owner 2026-12-17): the overrides the PWA sent for top_rs picks until 2026-12-23 (= the standard rules now)
 # (docs/index.html TOP_RS_ENGINE_PRESET). Pass as entry["engine_cfg"] to study it.
 TOP_RS_ENGINE_PRESET = {"TWO_CLOSE_EXIT": 999, "PRE_WIDEN_TRAIL": "none"}
 # Top RS "20SMA close until +5R, then 50SMA" preset (docs/index.html TOP_RS_SWITCH_PRESET): initial

@@ -56,7 +56,7 @@ A day that undercuts several levels counts once.
 
 - **Two closes under the 20-day** is the costliest live rule: dropping it added +0.11R (before +0.06R) here, +0.07R (+1.60R)
   with 5–6 checks and the market up, and +0.13R (+0.06R) on 4–10 day reclaims (7 of 9 years). On the U&R the range is −0.09R to +0.35R and it was better in
-  5 of 9 years: leaving it out pays in the years with big runners. On list size, leaving it out was better on all four lists since 2022 (Top 50: +0.20R vs +0.04R) and before. The Top RS exit rules in Positions already leave the rule out.
+  5 of 9 years: leaving it out pays in the years with big runners. On list size, leaving it out was better on all four lists since 2022 (Top 50: +0.20R vs +0.04R) and before. Dropped from the app on 2026-12-23.
 - **The +3R trim** costs 0.03–0.05R a trade (0.10–0.18R with 5–6 checks and the market up) and lifts the share of winners from 13% to 27%. That is a comfort trade.
 - **7 ATR over the 50-day**: selling it all was +0.09R better than the 50-day close since 2022 (5–95%: +0.01 to +0.17)
   and 0.07R worse before. Not settled. On 4–10 day reclaims it did nothing (−0.01R) or hurt (−0.19R before).

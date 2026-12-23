@@ -744,7 +744,7 @@ zero. See `planning/ws5-7-positions-managing-card.md` §2 for the formula table.
   can't express that selector as utility classes).
 - **Overlays** (decorate a `managing`/`open` card, can co-occur): partial trim
   (`remaining_qty < initial_qty` — "✂ Trimmed N sh @ M× ATR · date — Q of I held") and caution
-  (`caution_flag >= 1`, an integer counter, not a bool — "⚠ N of 2 closes below the 20MA — exits on
+  (`caution_flag >= 1`, an integer counter, not a bool — "⚠ N of 2 closes (only on a trade whose own config sets TWO_CLOSE_EXIT) below the 20MA — exits on
   the next close below"). Earnings (`days_to_earnings` within `EARNINGS_CAUTION_DAYS`=10, red within
   `EARNINGS_IMMINENT_DAYS`=3; its own `>= 0` client guard so a past-earnings date never shows even if
   the engine signal regresses — the engine-side negative-days guard fix is #335 / advance.js).
