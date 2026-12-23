@@ -261,14 +261,14 @@ think.").** "Doesn't go on the app at all" means the trading screens; the Lab ta
    hold off or size down. At least not yet." Starting tags: short-term overbought and short-term oversold (the
    owner's); late in a long run, washout / reset, turning up, names to watch (e.g. a new 90% leg that could
    become a rested-leg trade), and a top warning only for a sign tested as a top (ours). A sign may carry more
-   than one tag; one that fits none goes under "other" with its own one-line read. The study's App display
-   section picks a sign's tags. What a count means (e.g. three short-term overbought signs at once) is stated
+   than one tag; one that fits none goes under "other" with its own one-line read. The study's "Where
+   each finding goes" table picks a sign's tags. What a count means (e.g. three short-term overbought signs at once) is stated
    only after the count itself is tested (issue #646).
    Levels 3 and 4 say where a result shows, not how strong it is; a finding can have both (the QQQ read does).
    **When a finding goes on the board** (ours, so future sessions don't ask): it passes the floors and most of
    the checklist above; it is a market-wide reading, the same for every stock that day (market, breadth, tape, an
    index), or a market-wide count of names (names to watch: e.g. how many new 90% legs are resting, tapping
-   through to their own cards), since a result for one setup or one stock belongs on its own rows and cards; and its study's App display section says "billboard" and
+   through to their own cards), since a result for one setup or one stock belongs on its own rows and cards; and its study's "Where each finding goes" table says "billboard" and
    picks the tags. Then the session builds it (owner-tier PR). A rerun that fails the bar takes the sign off in
    the same PR. A new tag is added to this list first.
 
@@ -276,8 +276,32 @@ Fact lines may get tap targets for more (owner idea, sprint FACT-TAP: "case by c
 up vs Labs vs Guide"). Starting mapping (ours): a definition opens inline, a tested result or dose ladder in a
 small pop-up, the full study in Lab, the glossary in the Guide.
 
-**Every study report ends with an "App display" section**: the level it earns under this bar, the checks
-it passed and failed, and what goes on the app as a plain fact or not at all (`knowledge/eval-metrics-harness.md` § 4).
+**Every study report ends with a "Where each finding goes" section** (heading `## Where each finding goes`;
+before 2026-12-23 this was a paragraph called "App display"): **one table row for every finding in the study's
+headline and for any other tested result that would change where, when or whether he'd trade**, good side and
+bad side alike, not only the one the study set out to test. The breadth study (2026-12-21) judged the QQQ read
+and late overheat and said nothing about its breadth thrust, so the owner found out by accident: "Claude is
+finding things but not telling me." Columns:
+
+| Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
+|---|---|---|---|---|
+| what happens, no working names | both numbers, n | say which; "not run" is allowed, silence isn't | billboard / results card / marker / fact / Lab only / nowhere, and why in a few words | date it was said in chat, or "not yet" (a file, PR body or Lab entry doesn't count) |
+
+- **A finding with checks "not run" gets them run in the study, or a sprint row.** It can't sit as a line in Lab.
+- **Show the baseline beside every rate.** "QQQ up 76% of the time" needs "any day: 64%" next to it.
+- **A status that carries a tested result doesn't go on a trading screen without it** ("last thrust: Apr 15"
+  alone is a Thaddeus Young stat).
+
+**Tell the owner in chat.** The final message of any session that ran a study has a short part, **"Found along
+the way"**: up to three findings he hasn't been told about, plain words, result beside baseline, and where each one
+went. A Lab entry, a PR body or a release note doesn't count as telling him.
+
+**The rule has to make sense, not only score.** Before a setting is shown, write one sentence on why a trader
+would expect it (a clock that restarts, a level, a window), and test the more natural reading beside it. (Owner,
+2026-12-23, on the overbought sign counting from the last 8% close: "does it make sense? Conceptually in terms
+of overbought complacency?")
+
+A new study doc without the table fails `tests/test_repo_guards.py`.
 
 ### Where findings go: the setup ledger
 

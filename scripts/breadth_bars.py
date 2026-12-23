@@ -8,7 +8,8 @@ A symbol that 404s (delisted, renamed) is recorded in `_missing.txt` so a rerun 
 
 Constants:
   BREADTH_START     2000-01-01  first date requested
-  FETCH_WORKERS     4           parallel requests (theme_radar's Throttle spaces them)
+  FETCH_WORKERS     4           parallel requests (theme_radar's Throttle spaces them; --gap S sets the least
+                                seconds between request starts, for a day Yahoo answers 429 at the default pace)
 
 Usage:
     python scripts/breadth_bars.py --cache DIR SYM [SYM ...]
@@ -88,6 +89,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cache", type=Path, required=True)
     ap.add_argument("--file", type=Path)
+    ap.add_argument("--gap", type=float, default=None, help="least seconds between requests (default: theme_radar's)")
     ap.add_argument("syms", nargs="*")
     a = ap.parse_args(argv)
     syms = list(a.syms)
@@ -97,7 +99,7 @@ def main(argv=None) -> int:
     miss_p = a.cache / "_missing.txt"
     known_missing = set(miss_p.read_text().split()) if miss_p.exists() else set()
     syms = [s for s in dict.fromkeys(syms) if s not in known_missing]
-    th = Throttle()
+    th = Throttle() if a.gap is None else Throttle(gap=a.gap)
     counts: dict[str, int] = {}
     missing = []
     with ThreadPoolExecutor(FETCH_WORKERS) as ex:

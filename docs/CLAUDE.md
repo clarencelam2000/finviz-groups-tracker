@@ -189,7 +189,7 @@ the bar, posted while they're on, each with tags that say what it reads, its fac
 Empty most days (owner 2026-12-22: "fine if the billboard is empty or light"). Picks shows a banner for a
 posted sign whose study put it there (`#picks-billboard`). Code: `docs/index.html` § Billboard.
 
-**When a sign goes on (decided in the study, not by asking the owner):** the study's App display section
+**When a sign goes on (decided in the study, not by asking the owner):** the study's "Where each finding goes" table
 says it passes the rule 15 floors and most of the checklist, says "billboard", and picks its tags from
 `BILLBOARD_TAGS`. The board is for market-wide readings, the same for every stock that day (market, breadth,
 tape, an index), and market-wide counts of names (`names_watch`: e.g. how many new 90% legs are resting, each
@@ -222,7 +222,7 @@ once) is stated only once the count is tested.
 **Keeping it true:** when a study is rerun, update its constant. If a rerun fails the bar, remove the sign in
 the same PR as the study update: registry entry, its constant and helpers, fixture row, Guide bullet and its
 `knowledge/moaty-metrics.md` block (kept in sync), its data key if nothing else reads it, a What's New bullet
-saying it was taken off, and a line in the study's App display section. The board never says what to do: no skip, avoid, hold off or size down (owner 2026-12-21:
+saying it was taken off, and its row in the study's "Where each finding goes" table. The board never says what to do: no skip, avoid, hold off or size down (owner 2026-12-21:
 "At least not yet"); colours stay neutral (sky border, slate chips).
 
 ## Watchlist (Morning + Positions, WS5 §8b)
