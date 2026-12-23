@@ -96,3 +96,25 @@ def test_a_split_one_side_missed_is_put_on_todays_prices():
         assert _ev(page, "pcReplayAll().c.every((c, i, a) => !i || Math.abs(c - a[i - 1] - 0.1) < 0.001)")
         assert _ev(page, "pcReplayAll().v[5]") == 4000
     _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_a_newer_choice_beats_the_one_waiting_and_a_short_benchmark_is_asked_once():
+    def check(page, _):
+        _start(page, [])
+        _ready(page)
+        _ev(page, "(() => { const rp = _pcReplay; rp.loading = true; rp.min = 0; _priceCharts['pc-full'] = pcReplayAll(); })()")
+        page.evaluate("__pcReplayDate('2001-01-01')")
+        assert "loading" in page.locator("#chart-full .pc-replay-read").inner_text()
+        page.evaluate("__pcReplayStep(1)")
+        assert _ev(page, "_pcReplay.want") is None and "hidden" in page.locator("#chart-full .pc-replay-read").inner_text()
+
+        _ev(page, "(() => { const b = _barsCache.AVGO.bars, x = {}; ['d','o','h','l','c','v'].forEach(k => { x[k] = b[k].slice(-150); }); _barsCache.NEWX = { status: 'ok', bars: x }; })()")
+        assert _ev(page, "(() => { const a = pcDeepBench('NEWX', _barsCache.NEWX.bars); return [_deepCache.NEWX.status, a.d.length]; })()") == ["none", 150]
+        assert page.evaluate("new Promise(r => setTimeout(() => r(1), 50))") == 1                   # the page still answers
+
+        # W on, a day before the weekly bars start: days are drawn, not an empty chart
+        _ev(page, "(() => { const b = _barsCache.AVGO.bars; _weekCache.AVGO = { status: 'ok', at: Date.now(), bars: { tf: 'w', d: b.d.slice(-50), o: b.o.slice(-50), h: b.h.slice(-50), l: b.l.slice(-50), c: b.c.slice(-50), v: b.v.slice(-50) } }; _pcWeek.on = true; _pcReplay.loading = false; })()")
+        page.evaluate("__pcReplayDate('2023-03-03')")
+        assert page.locator("#pc-full .pc-svg").count() == 1 and _ev(page, "pcReplayWeeks()") is False
+    _run(check, _lookup_any)

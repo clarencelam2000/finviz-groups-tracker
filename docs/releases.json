@@ -1,6 +1,27 @@
 {
-  "current": "2026.12.23.15",
+  "current": "2026.12.23.16",
   "releases": [
+    {
+      "version": "2026.12.23.16",
+      "date": "2026-12-20",
+      "title": "Charts: anchored VWAP, gap zones",
+      "tag": "feature",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-20-gaps.webp",
+          "w": 680,
+          "h": 580,
+          "cap": "Unfilled gaps, shaded on NVDA"
+        }
+      ],
+      "notes": [
+        "Charts: ⚓ VWAP: Measure from earnings, a gap or a low, tap it: average price paid since, on every range until ✕; up to 3 a stock",
+        "Charts: shaded unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
+        "Picks: ▭ chip says how the last session met a gap (undercut and back over, tested, closed inside or below) and earlier tests",
+        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones",
+        "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
+      ]
+    },
     {
       "version": "2026.12.23.15",
       "date": "2026-12-22",
@@ -252,26 +273,6 @@
         "Charts: steadier scrubbing, taller chart, RMVP and price labels in a strip right of the bars, and the scrubbed day's price shown there",
         "Today: drag a finger across the market tape's day strip to scrub through the last 30 sessions; tap a day again to close it",
         "App: every small link, ⓘ and ? button now has a hit area of at least 24 px, so they're easier to tap"
-      ]
-    },
-    {
-      "version": "2026.12.20.4",
-      "date": "2026-12-20",
-      "title": "Gap zones on charts",
-      "tag": "feature",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-20-gaps.webp",
-          "w": 680,
-          "h": 580,
-          "cap": "Unfilled gaps, shaded on NVDA"
-        }
-      ],
-      "notes": [
-        "Charts: shaded unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
-        "Picks: ▭ chip says how the last session met a gap (undercut and back over, tested, closed inside or below) and earlier tests",
-        "Lab: gap zones study on the spec's rules, every Drendel idea tested. See Lab → Gap zones and Guide → Gap zones",
-        "Charts: shorter legend: ☰ Lines opens the switches (9EMA, RMVP, tags, gaps, yellow 7+ ATR dot); RSI, MACD one tap; 1M range; ATRs from 50MA"
       ]
     },
     {
