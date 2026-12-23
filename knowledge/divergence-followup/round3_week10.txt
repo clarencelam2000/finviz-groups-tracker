@@ -1,0 +1,8 @@
+## SPY weekly, 2017-01-27 to 2026-10-09
+  both higher  n 111 legs 16 | 5% drop in 8w  28% | 8% drop in 13w  19% | 10% drop in 26w  22% | avg 13w +1.5% 26w +5.1% | up after 13w 75%
+  diverging    n  59 legs 17 | 5% drop in 8w  29% | 8% drop in 13w  24% | 10% drop in 26w  19% | avg 13w +2.3% 26w +4.5% | up after 13w 76%
+  2+ in a row  n   9 legs  5 | 5% drop in 8w  44% | 8% drop in 13w  44% | 10% drop in 26w  44% | avg 13w +1.1% 26w +4.4% | up after 13w 56%
+## QQQ weekly, 2016-12-30 to 2026-10-09
+  both higher  n 111 legs 19 | 5% drop in 8w  34% | 8% drop in 13w  27% | 10% drop in 26w  34% | avg 13w +3.0% 26w +6.6% | up after 13w 76%
+  diverging    n  34 legs 15 | 5% drop in 8w  38% | 8% drop in 13w  32% | 10% drop in 26w  26% | avg 13w +3.4% 26w +8.8% | up after 13w 76%
+  2+ in a row  n   3 legs  3 | 5% drop in 8w   0% | 8% drop in 13w   0% | 10% drop in 26w   0% | avg 13w +8.9% 26w +14.1% | up after 13w 100%

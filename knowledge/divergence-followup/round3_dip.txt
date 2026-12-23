@@ -1,0 +1,176 @@
+
+## U&R, last 10 years: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    -0.10/33   v +0.10/491   gap -0.20 (control less top 3 -0.17) worse yrs 3/3 | shuffles as bad 48.7%
+  Top 30, 1-2 ATR over the 50-day    +0.91/161  v -0.05/1105  gap +0.96 (control less top 3 -0.29) worse yrs 5/10 | shuffles as bad 88.7%
+  Top 30, 2-3 ATR over the 50-day    -0.20/258  v +0.58/1649  gap -0.78 (control less top 3 +0.30) worse yrs 6/10 | shuffles as bad 20.0%
+  Top 30, 3-4 ATR over the 50-day    -0.36/212  v +0.66/1690  gap -1.02 (control less top 3 +0.43) worse yrs 9/10 | shuffles as bad 11.0%
+  Top 30, 2-4 ATR over the 50-day    -0.27/470  v +0.62/3339  gap -0.89 (control less top 3 +0.47) worse yrs 7/10 | shuffles as bad 8.7%
+  Top 30 before the gate, 4+ ATR     +0.09/229  v +0.02/2413  gap +0.07 (control less top 3 -0.08) worse yrs 7/10 | shuffles as bad 68.3%
+  Top 30, 2-4 ATR, exactly 1 step    +0.55/1579 v +0.62/3339  gap -0.07 (control less top 3 +0.47) worse yrs 6/10
+  Top 30, 2-4 ATR, exactly 2         -0.42/371  v +0.62/3339  gap -1.04 (control less top 3 +0.47) worse yrs 6/10
+  Top 30, 2-4 ATR, 3+                +0.26/99   v +0.62/3339  gap -0.36 (control less top 3 +0.47) worse yrs 6/9
+  Top 10, 2-4 ATR                    -0.16/160  v +0.97/1074  gap -1.12 (control less top 3 +0.51) worse yrs 7/9 | shuffles as bad 14.3%
+  Top 20, 2-4 ATR                    +0.04/301  v +0.75/2204  gap -0.71 (control less top 3 +0.53) worse yrs 5/10 | shuffles as bad 29.3%
+  Top 50, 2-4 ATR                    +0.02/739  v +0.41/5535  gap -0.40 (control less top 3 +0.31) worse yrs 4/10 | shuffles as bad 22.7%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   -0.28/452  v +0.68/3233  gap -0.96 (control less top 3 +0.53) worse yrs 7/10
+  Top 30, 2-4 ATR, high in 5 sessions -0.25/398  v +0.61/2480  gap -0.86 (control less top 3 +0.43) worse yrs 6/10
+  Top 30, 2-4 ATR, high in 3 sessions -0.22/295  v +0.33/1701  gap -0.56 (control less top 3 +0.16) worse yrs 7/10
+
+## U&R, 2017-21: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    too few (11)
+  Top 30, 1-2 ATR over the 50-day    +1.56/71   v +0.02/487   gap +1.54 (control less top 3 -0.36) worse yrs 1/5 | shuffles as bad 88.7%
+  Top 30, 2-3 ATR over the 50-day    +0.40/121  v +0.16/825   gap +0.25 (control less top 3 -0.20) worse yrs 2/5 | shuffles as bad 82.3%
+  Top 30, 3-4 ATR over the 50-day    -0.62/96   v +0.96/833   gap -1.58 (control less top 3 +0.59) worse yrs 5/5 | shuffles as bad 3.7%
+  Top 30, 2-4 ATR over the 50-day    -0.05/217  v +0.56/1658  gap -0.61 (control less top 3 +0.31) worse yrs 2/5 | shuffles as bad 39.0%
+  Top 30 before the gate, 4+ ATR     -0.86/112  v -0.10/1247  gap -0.76 (control less top 3 -0.26) worse yrs 5/5 | shuffles as bad 10.0%
+  Top 30, 2-4 ATR, exactly 1 step    +0.69/703  v +0.56/1658  gap +0.13 (control less top 3 +0.31) worse yrs 3/5
+  Top 30, 2-4 ATR, exactly 2         -0.18/171  v +0.56/1658  gap -0.74 (control less top 3 +0.31) worse yrs 2/5
+  Top 30, 2-4 ATR, 3+                +0.43/46   v +0.56/1658  gap -0.13 (control less top 3 +0.31) worse yrs 2/4
+  Top 10, 2-4 ATR                    +0.32/62   v +1.65/520   gap -1.33 (control less top 3 +0.86) worse yrs 3/4 | shuffles as bad 32.3%
+  Top 20, 2-4 ATR                    +0.40/132  v +0.82/1116  gap -0.42 (control less top 3 +0.45) worse yrs 2/5 | shuffles as bad 76.3%
+  Top 50, 2-4 ATR                    +0.00/363  v +0.41/2736  gap -0.41 (control less top 3 +0.26) worse yrs 2/5 | shuffles as bad 22.0%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   -0.01/210  v +0.65/1607  gap -0.66 (control less top 3 +0.39) worse yrs 2/5
+  Top 30, 2-4 ATR, high in 5 sessions -0.00/177  v +0.79/1188  gap -0.79 (control less top 3 +0.45) worse yrs 3/5
+  Top 30, 2-4 ATR, high in 3 sessions +0.29/123  v +0.36/798   gap -0.07 (control less top 3 +0.04) worse yrs 2/5
+
+## U&R, 2022-26: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    +0.30/22   v +0.01/240   gap +0.29 (control less top 3 -0.38) worse yrs 2/2 | shuffles as bad 50.7%
+  Top 30, 1-2 ATR over the 50-day    +0.40/90   v -0.10/618   gap +0.50 (control less top 3 -0.40) worse yrs 4/5 | shuffles as bad 65.0%
+  Top 30, 2-3 ATR over the 50-day    -0.73/137  v +1.00/824   gap -1.73 (control less top 3 +0.52) worse yrs 4/5 | shuffles as bad 4.0%
+  Top 30, 3-4 ATR over the 50-day    -0.15/116  v +0.38/857   gap -0.52 (control less top 3 +0.01) worse yrs 4/5 | shuffles as bad 42.7%
+  Top 30, 2-4 ATR over the 50-day    -0.46/253  v +0.68/1681  gap -1.14 (control less top 3 +0.42) worse yrs 5/5 | shuffles as bad 7.0%
+  Top 30 before the gate, 4+ ATR     +0.99/117  v +0.14/1166  gap +0.85 (control less top 3 -0.01) worse yrs 2/5 | shuffles as bad 94.3%
+  Top 30, 2-4 ATR, exactly 1 step    +0.44/876  v +0.68/1681  gap -0.24 (control less top 3 +0.42) worse yrs 3/5
+  Top 30, 2-4 ATR, exactly 2         -0.62/200  v +0.68/1681  gap -1.30 (control less top 3 +0.42) worse yrs 4/5
+  Top 30, 2-4 ATR, 3+                +0.12/53   v +0.68/1681  gap -0.56 (control less top 3 +0.42) worse yrs 4/5
+  Top 10, 2-4 ATR                    -0.46/98   v +0.33/554   gap -0.79 (control less top 3 -0.28) worse yrs 4/5 | shuffles as bad 26.0%
+  Top 20, 2-4 ATR                    -0.23/169  v +0.68/1088  gap -0.92 (control less top 3 +0.33) worse yrs 3/5 | shuffles as bad 15.7%
+  Top 50, 2-4 ATR                    +0.03/376  v +0.41/2799  gap -0.38 (control less top 3 +0.20) worse yrs 2/5 | shuffles as bad 47.7%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   -0.52/242  v +0.71/1626  gap -1.23 (control less top 3 +0.44) worse yrs 5/5
+  Top 30, 2-4 ATR, high in 5 sessions -0.45/221  v +0.44/1292  gap -0.90 (control less top 3 +0.19) worse yrs 3/5
+  Top 30, 2-4 ATR, high in 3 sessions -0.60/172  v +0.31/903   gap -0.90 (control less top 3 +0.01) worse yrs 5/5
+
+## U&R, 2003-16: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    +0.86/53   v +0.17/936   gap +0.70 (control less top 3 -0.06) worse yrs 4/6 | shuffles as bad 51.0%
+  Top 30, 1-2 ATR over the 50-day    +1.08/199  v +0.28/1599  gap +0.80 (control less top 3 +0.14) worse yrs 5/14 | shuffles as bad 86.0%
+  Top 30, 2-3 ATR over the 50-day    +0.54/294  v +0.18/2292  gap +0.35 (control less top 3 +0.02) worse yrs 6/14 | shuffles as bad 76.3%
+  Top 30, 3-4 ATR over the 50-day    -0.02/314  v +0.43/2268  gap -0.45 (control less top 3 +0.28) worse yrs 9/14 | shuffles as bad 53.0%
+  Top 30, 2-4 ATR over the 50-day    +0.25/608  v +0.31/4560  gap -0.06 (control less top 3 +0.22) worse yrs 8/14 | shuffles as bad 75.7%
+  Top 30 before the gate, 4+ ATR     -0.27/302  v +0.11/3109  gap -0.38 (control less top 3 -0.03) worse yrs 10/13 | shuffles as bad 30.0%
+  Top 30, 2-4 ATR, exactly 1 step    +0.42/2036 v +0.31/4560  gap +0.11 (control less top 3 +0.22) worse yrs 6/14
+  Top 30, 2-4 ATR, exactly 2         +0.35/484  v +0.31/4560  gap +0.04 (control less top 3 +0.22) worse yrs 8/14
+  Top 30, 2-4 ATR, 3+                -0.13/124  v +0.31/4560  gap -0.44 (control less top 3 +0.22) worse yrs 10/11
+  Top 10, 2-4 ATR                    +0.53/209  v +0.34/1435  gap +0.19 (control less top 3 +0.15) worse yrs 7/13 | shuffles as bad 82.3%
+  Top 20, 2-4 ATR                    +0.46/398  v +0.41/2981  gap +0.05 (control less top 3 +0.28) worse yrs 6/14 | shuffles as bad 65.3%
+  Top 50, 2-4 ATR                    +0.16/1000 v +0.26/7754  gap -0.10 (control less top 3 +0.21) worse yrs 7/14 | shuffles as bad 72.7%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   +0.29/583  v +0.33/4424  gap -0.04 (control less top 3 +0.25) worse yrs 7/14
+  Top 30, 2-4 ATR, high in 5 sessions +0.40/533  v +0.26/3366  gap +0.14 (control less top 3 +0.15) worse yrs 7/14
+  Top 30, 2-4 ATR, high in 3 sessions +0.50/407  v +0.23/2355  gap +0.27 (control less top 3 +0.08) worse yrs 7/14
+
+## U&R, all: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    +0.49/86   v +0.15/1427  gap +0.35 (control less top 3 -0.00) worse yrs 7/9 | shuffles as bad 44.7%
+  Top 30, 1-2 ATR over the 50-day    +1.00/360  v +0.15/2704  gap +0.86 (control less top 3 +0.04) worse yrs 10/24 | shuffles as bad 94.0%
+  Top 30, 2-3 ATR over the 50-day    +0.19/552  v +0.35/3941  gap -0.16 (control less top 3 +0.22) worse yrs 12/24 | shuffles as bad 44.3%
+  Top 30, 3-4 ATR over the 50-day    -0.16/526  v +0.53/3958  gap -0.68 (control less top 3 +0.42) worse yrs 18/24 | shuffles as bad 21.7%
+  Top 30, 2-4 ATR over the 50-day    +0.02/1078 v +0.44/7899  gap -0.42 (control less top 3 +0.37) worse yrs 15/24 | shuffles as bad 26.0%
+  Top 30 before the gate, 4+ ATR     -0.11/531  v +0.07/5522  gap -0.19 (control less top 3 -0.01) worse yrs 17/23 | shuffles as bad 50.3%
+  Top 30, 2-4 ATR, exactly 1 step    +0.48/3615 v +0.44/7899  gap +0.04 (control less top 3 +0.37) worse yrs 12/24
+  Top 30, 2-4 ATR, exactly 2         +0.02/855  v +0.44/7899  gap -0.42 (control less top 3 +0.37) worse yrs 14/24
+  Top 30, 2-4 ATR, 3+                +0.04/223  v +0.44/7899  gap -0.40 (control less top 3 +0.37) worse yrs 16/20
+  Top 10, 2-4 ATR                    +0.23/369  v +0.61/2509  gap -0.38 (control less top 3 +0.41) worse yrs 14/22 | shuffles as bad 48.7%
+  Top 20, 2-4 ATR                    +0.28/699  v +0.55/5185  gap -0.28 (control less top 3 +0.46) worse yrs 11/24 | shuffles as bad 46.7%
+  Top 50, 2-4 ATR                    +0.10/1739 v +0.32/13289 gap -0.23 (control less top 3 +0.28) worse yrs 11/24 | shuffles as bad 38.7%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   +0.04/1035 v +0.48/7657  gap -0.44 (control less top 3 +0.41) worse yrs 14/24
+  Top 30, 2-4 ATR, high in 5 sessions +0.12/931  v +0.41/5846  gap -0.29 (control less top 3 +0.33) worse yrs 13/24
+  Top 30, 2-4 ATR, high in 3 sessions +0.20/702  v +0.28/4056  gap -0.08 (control less top 3 +0.18) worse yrs 14/24
+
+## prior-day-high break, last 10 years: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    -0.41/128  v +0.00/961   gap -0.41 (control less top 3 -0.10) worse yrs 7/9 | shuffles as bad 32.0%
+  Top 30, 1-2 ATR over the 50-day    +0.18/260  v +0.34/1865  gap -0.16 (control less top 3 +0.23) worse yrs 6/10 | shuffles as bad 71.0%
+  Top 30, 2-3 ATR over the 50-day    -0.03/419  v +0.15/2885  gap -0.19 (control less top 3 +0.04) worse yrs 5/10 | shuffles as bad 42.7%
+  Top 30, 3-4 ATR over the 50-day    -0.16/454  v +0.11/3346  gap -0.28 (control less top 3 +0.05) worse yrs 5/10 | shuffles as bad 31.7%
+  Top 30, 2-4 ATR over the 50-day    -0.10/873  v +0.13/6231  gap -0.23 (control less top 3 +0.07) worse yrs 5/10 | shuffles as bad 30.3%
+  Top 30 before the gate, 4+ ATR     +0.77/550  v +0.12/6876  gap +0.65 (control less top 3 +0.08) worse yrs 3/10 | shuffles as bad 97.3%
+  Top 30, 2-4 ATR, exactly 1 step    +0.13/2805 v +0.13/6231  gap -0.00 (control less top 3 +0.07) worse yrs 4/10
+  Top 30, 2-4 ATR, exactly 2         -0.12/681  v +0.13/6231  gap -0.25 (control less top 3 +0.07) worse yrs 7/10
+  Top 30, 2-4 ATR, 3+                -0.04/192  v +0.13/6231  gap -0.17 (control less top 3 +0.07) worse yrs 6/10
+  Top 10, 2-4 ATR                    -0.11/310  v +0.27/1978  gap -0.38 (control less top 3 +0.09) worse yrs 5/10 | shuffles as bad 61.0%
+  Top 20, 2-4 ATR                    -0.08/568  v +0.18/4086  gap -0.26 (control less top 3 +0.10) worse yrs 5/10 | shuffles as bad 45.3%
+  Top 50, 2-4 ATR                    +0.04/1399 v +0.08/10380 gap -0.04 (control less top 3 +0.04) worse yrs 3/10 | shuffles as bad 71.3%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   -0.10/873  v +0.13/6231  gap -0.23 (control less top 3 +0.07) worse yrs 5/10
+  Top 30, 2-4 ATR, high in 5 sessions -0.22/681  v +0.12/4396  gap -0.33 (control less top 3 +0.07) worse yrs 5/10
+  Top 30, 2-4 ATR, high in 3 sessions -0.21/510  v +0.10/3309  gap -0.31 (control less top 3 +0.04) worse yrs 5/10
+
+## prior-day-high break, 2017-21: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    -0.78/52   v +0.19/478   gap -0.98 (control less top 3 -0.01) worse yrs 4/4 | shuffles as bad 16.0%
+  Top 30, 1-2 ATR over the 50-day    +0.52/125  v +0.37/892   gap +0.15 (control less top 3 +0.22) worse yrs 2/5 | shuffles as bad 81.0%
+  Top 30, 2-3 ATR over the 50-day    +0.34/204  v +0.33/1380  gap +0.01 (control less top 3 +0.20) worse yrs 2/5 | shuffles as bad 66.3%
+  Top 30, 3-4 ATR over the 50-day    -0.17/222  v +0.20/1657  gap -0.36 (control less top 3 +0.07) worse yrs 2/5 | shuffles as bad 47.3%
+  Top 30, 2-4 ATR over the 50-day    +0.07/426  v +0.26/3037  gap -0.18 (control less top 3 +0.18) worse yrs 2/5 | shuffles as bad 60.3%
+  Top 30 before the gate, 4+ ATR     +0.69/272  v +0.10/3491  gap +0.59 (control less top 3 +0.04) worse yrs 2/5 | shuffles as bad 92.3%
+  Top 30, 2-4 ATR, exactly 1 step    +0.32/1309 v +0.26/3037  gap +0.06 (control less top 3 +0.18) worse yrs 2/5
+  Top 30, 2-4 ATR, exactly 2         +0.09/333  v +0.26/3037  gap -0.17 (control less top 3 +0.18) worse yrs 3/5
+  Top 30, 2-4 ATR, 3+                +0.01/93   v +0.26/3037  gap -0.24 (control less top 3 +0.18) worse yrs 3/5
+  Top 10, 2-4 ATR                    +0.23/147  v +0.48/989   gap -0.25 (control less top 3 +0.27) worse yrs 2/5 | shuffles as bad 65.3%
+  Top 20, 2-4 ATR                    +0.13/254  v +0.34/2051  gap -0.21 (control less top 3 +0.23) worse yrs 2/5 | shuffles as bad 58.7%
+  Top 50, 2-4 ATR                    +0.13/680  v +0.29/4963  gap -0.16 (control less top 3 +0.24) worse yrs 2/5 | shuffles as bad 48.0%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   +0.07/426  v +0.26/3037  gap -0.18 (control less top 3 +0.18) worse yrs 2/5
+  Top 30, 2-4 ATR, high in 5 sessions -0.12/329  v +0.32/2113  gap -0.44 (control less top 3 +0.22) worse yrs 2/5
+  Top 30, 2-4 ATR, high in 3 sessions -0.11/232  v +0.38/1581  gap -0.49 (control less top 3 +0.25) worse yrs 2/5
+
+## prior-day-high break, 2022-26: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    -0.15/76   v -0.18/483   gap +0.04 (control less top 3 -0.29) worse yrs 3/5 | shuffles as bad 56.0%
+  Top 30, 1-2 ATR over the 50-day    -0.14/135  v +0.31/973   gap -0.45 (control less top 3 +0.14) worse yrs 4/5 | shuffles as bad 47.7%
+  Top 30, 2-3 ATR over the 50-day    -0.38/215  v -0.01/1505  gap -0.38 (control less top 3 -0.19) worse yrs 3/5 | shuffles as bad 30.3%
+  Top 30, 3-4 ATR over the 50-day    -0.16/232  v +0.03/1689  gap -0.19 (control less top 3 -0.08) worse yrs 3/5 | shuffles as bad 33.7%
+  Top 30, 2-4 ATR over the 50-day    -0.27/447  v +0.01/3194  gap -0.28 (control less top 3 -0.09) worse yrs 3/5 | shuffles as bad 31.3%
+  Top 30 before the gate, 4+ ATR     +0.84/278  v +0.13/3385  gap +0.70 (control less top 3 +0.06) worse yrs 1/5 | shuffles as bad 89.7%
+  Top 30, 2-4 ATR, exactly 1 step    -0.04/1496 v +0.01/3194  gap -0.05 (control less top 3 -0.09) worse yrs 2/5
+  Top 30, 2-4 ATR, exactly 2         -0.32/348  v +0.01/3194  gap -0.33 (control less top 3 -0.09) worse yrs 4/5
+  Top 30, 2-4 ATR, 3+                -0.08/99   v +0.01/3194  gap -0.10 (control less top 3 -0.09) worse yrs 3/5
+  Top 10, 2-4 ATR                    -0.41/163  v +0.06/989   gap -0.47 (control less top 3 -0.20) worse yrs 3/5 | shuffles as bad 56.7%
+  Top 20, 2-4 ATR                    -0.25/314  v +0.03/2035  gap -0.28 (control less top 3 -0.12) worse yrs 3/5 | shuffles as bad 33.7%
+  Top 50, 2-4 ATR                    -0.03/719  v -0.11/5417  gap +0.08 (control less top 3 -0.17) worse yrs 1/5 | shuffles as bad 76.3%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   -0.27/447  v +0.01/3194  gap -0.28 (control less top 3 -0.09) worse yrs 3/5
+  Top 30, 2-4 ATR, high in 5 sessions -0.31/352  v -0.08/2283  gap -0.23 (control less top 3 -0.13) worse yrs 3/5
+  Top 30, 2-4 ATR, high in 3 sessions -0.29/278  v -0.15/1728  gap -0.14 (control less top 3 -0.22) worse yrs 3/5
+
+## prior-day-high break, 2003-16: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    +0.24/173  v +0.18/1636  gap +0.07 (control less top 3 +0.12) worse yrs 9/12 | shuffles as bad 81.3%
+  Top 30, 1-2 ATR over the 50-day    +0.30/349  v +0.23/2957  gap +0.07 (control less top 3 +0.18) worse yrs 10/14 | shuffles as bad 55.3%
+  Top 30, 2-3 ATR over the 50-day    +0.33/579  v +0.13/4117  gap +0.20 (control less top 3 +0.09) worse yrs 7/14 | shuffles as bad 77.7%
+  Top 30, 3-4 ATR over the 50-day    -0.08/546  v +0.06/4421  gap -0.14 (control less top 3 +0.03) worse yrs 10/14 | shuffles as bad 33.0%
+  Top 30, 2-4 ATR over the 50-day    +0.13/1125 v +0.09/8538  gap +0.03 (control less top 3 +0.08) worse yrs 8/14 | shuffles as bad 72.7%
+  Top 30 before the gate, 4+ ATR     -0.36/722  v -0.01/7911  gap -0.34 (control less top 3 -0.04) worse yrs 10/14 | shuffles as bad 15.0%
+  Top 30, 2-4 ATR, exactly 1 step    +0.30/3626 v +0.09/8538  gap +0.20 (control less top 3 +0.08) worse yrs 4/14
+  Top 30, 2-4 ATR, exactly 2         +0.11/885  v +0.09/8538  gap +0.01 (control less top 3 +0.08) worse yrs 9/14
+  Top 30, 2-4 ATR, 3+                +0.20/240  v +0.09/8538  gap +0.11 (control less top 3 +0.08) worse yrs 8/13
+  Top 10, 2-4 ATR                    +0.29/434  v +0.13/2825  gap +0.16 (control less top 3 +0.08) worse yrs 9/14 | shuffles as bad 71.7%
+  Top 20, 2-4 ATR                    +0.27/791  v +0.13/5641  gap +0.14 (control less top 3 +0.10) worse yrs 7/14 | shuffles as bad 78.0%
+  Top 50, 2-4 ATR                    +0.10/1833 v +0.08/14378 gap +0.02 (control less top 3 +0.06) worse yrs 8/14 | shuffles as bad 71.7%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   +0.13/1125 v +0.09/8538  gap +0.03 (control less top 3 +0.08) worse yrs 8/14
+  Top 30, 2-4 ATR, high in 5 sessions +0.24/871  v +0.03/6093  gap +0.20 (control less top 3 +0.01) worse yrs 7/14
+  Top 30, 2-4 ATR, high in 3 sessions +0.20/669  v +0.03/4577  gap +0.17 (control less top 3 +0.00) worse yrs 9/14
+
+## prior-day-high break, all: string (2+) v both higher, last new high in 10 sessions
+  Top 30, 0-1 ATR over the 50-day    -0.03/301  v +0.11/2597  gap -0.15 (control less top 3 +0.07) worse yrs 16/21 | shuffles as bad 72.3%
+  Top 30, 1-2 ATR over the 50-day    +0.25/609  v +0.27/4822  gap -0.03 (control less top 3 +0.23) worse yrs 16/24 | shuffles as bad 62.7%
+  Top 30, 2-3 ATR over the 50-day    +0.18/998  v +0.14/7002  gap +0.04 (control less top 3 +0.09) worse yrs 12/24 | shuffles as bad 67.0%
+  Top 30, 3-4 ATR over the 50-day    -0.12/1000 v +0.08/7767  gap -0.20 (control less top 3 +0.06) worse yrs 15/24 | shuffles as bad 28.0%
+  Top 30, 2-4 ATR over the 50-day    +0.03/1998 v +0.11/14769 gap -0.08 (control less top 3 +0.09) worse yrs 13/24 | shuffles as bad 55.3%
+  Top 30 before the gate, 4+ ATR     +0.13/1272 v +0.05/14787 gap +0.08 (control less top 3 +0.03) worse yrs 13/24 | shuffles as bad 73.7%
+  Top 30, 2-4 ATR, exactly 1 step    +0.22/6431 v +0.11/14769 gap +0.11 (control less top 3 +0.09) worse yrs 8/24
+  Top 30, 2-4 ATR, exactly 2         +0.01/1566 v +0.11/14769 gap -0.10 (control less top 3 +0.09) worse yrs 16/24
+  Top 30, 2-4 ATR, 3+                +0.10/432  v +0.11/14769 gap -0.01 (control less top 3 +0.09) worse yrs 14/23
+  Top 10, 2-4 ATR                    +0.12/744  v +0.19/4803  gap -0.06 (control less top 3 +0.11) worse yrs 14/24 | shuffles as bad 76.0%
+  Top 20, 2-4 ATR                    +0.13/1359 v +0.15/9727  gap -0.03 (control less top 3 +0.12) worse yrs 12/24 | shuffles as bad 66.3%
+  Top 50, 2-4 ATR                    +0.08/3232 v +0.08/24758 gap -0.00 (control less top 3 +0.06) worse yrs 11/24 | shuffles as bad 76.0%
+  Top 30, 2-4 ATR, stop >= 0.1 ATR   +0.03/1998 v +0.11/14769 gap -0.08 (control less top 3 +0.09) worse yrs 13/24
+  Top 30, 2-4 ATR, high in 5 sessions +0.04/1552 v +0.07/10489 gap -0.03 (control less top 3 +0.05) worse yrs 12/24
+  Top 30, 2-4 ATR, high in 3 sessions +0.02/1179 v +0.06/7886  gap -0.04 (control less top 3 +0.03) worse yrs 14/24
+
+## EV notes, U&R, Top 30, 2-4 ATR, last 10 years
+  string      -0.27R /470   win  9% (avg +9.4 / -1.17) 10R+ 2.6% less top 1/3/5 -0.41 -0.57 -0.68
+  both higher +0.62R /3339  win 13% (avg +13.4 / -1.25) 10R+ 4.5% less top 1/3/5 +0.56 +0.47 +0.40
+  by year string / both higher: 2017: -0.10/49 -0.19 2018: -0.35/46 -0.66 2019: +1.31/48 -0.01 2020: -0.48/29 +3.81 2021: -0.85/45 -0.60 2022: -0.59/57 -0.53 2023: -1.15/60 +1.81 2024: +1.12/40 +2.01 2025: -0.66/35 +0.72 2026: -0.60/61 -0.19
+

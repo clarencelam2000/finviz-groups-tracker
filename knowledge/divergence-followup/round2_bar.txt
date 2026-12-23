@@ -1,0 +1,109 @@
+
+#### prior-day-high break (Top 30, 10 sessions unless said)
+Top 10                                       +0.00 v +0.27 = -0.27R /4510   spells  91 on  25% | 03-09 -0.23 10-17 +0.02 18-26 -0.52 (03-17 -0.10) | yrs 17/24 | less top 1 -0.27 top 3 -0.28 | shifts as bad 8.8%
+Top 20                                       -0.02 v +0.24 = -0.25R /9292   spells  91 on  25% | 03-09 -0.11 10-17 -0.25 18-26 -0.34 (03-17 -0.18) | yrs 17/24 | less top 1 -0.25 top 3 -0.26 | shifts as bad 4.8%
+Top 30                                       -0.01 v +0.23 = -0.24R /14119  spells  91 on  25% | 03-09 -0.07 10-17 -0.22 18-26 -0.34 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.25 | shifts as bad 4.6%
+Top 50                                       -0.04 v +0.20 = -0.23R /23994  spells  91 on  25% | 03-09 -0.13 10-17 -0.22 18-26 -0.29 (03-17 -0.18) | yrs 19/24 | less top 1 -0.24 top 3 -0.24 | shifts as bad 3.1%
+years 2003-2017 only                         +0.10 v +0.26 = -0.15R /7958   spells  55 on  23% | 03-09 -0.07 10-17 -0.22 18-26 +nan (03-17 -0.15) | yrs 9/15 | less top 1 -0.16 top 3 -0.18 | shifts as bad 24.5%
+years 2018-2026 only                         -0.15 v +0.19 = -0.34R /6161   spells  36 on  28% | 03-09 +nan 10-17 +nan 18-26 -0.34 (03-17 +nan) | yrs 9/9 | less top 1 -0.34 top 3 -0.34 | shifts as bad 4.6%
+years 2017-2021 only                         -0.23 v +0.44 = -0.67R /3869   spells  24 on  31% | 03-09 +nan 10-17 -0.63 18-26 -0.68 (03-17 -0.63) | yrs 5/5 | less top 1 -0.68 top 3 -0.69 | shifts as bad 1.2%
+years 2022-2026 only                         -0.04 v +0.02 = -0.06R /2848   spells  18 on  25% | 03-09 +nan 10-17 +nan 18-26 -0.06 (03-17 +nan) | yrs 5/5 | less top 1 -0.05 top 3 -0.05 | shifts as bad 42.4%
+this sign and QQQ overbought both on         -0.49 v +0.19 = -0.68R /838    spells  25 on   2% | 03-09 -1.20 10-17 -0.50 18-26 -0.79 (03-17 -0.54) | yrs 8/8 | less top 1 -0.70 top 3 -0.74 | shifts as bad 1.1%
+this sign on, QQQ overbought off             +0.02 v +0.25 = -0.22R /13281  spells 107 on  24% | 03-09 -0.06 10-17 -0.22 18-26 -0.31 (03-17 -0.14) | yrs 18/24 | less top 1 -0.22 top 3 -0.23 | shifts as bad 5.1%
+sessions after: 3                            -0.05 v +0.21 = -0.26R /6188   spells 135 on  12% | 03-09 -0.19 10-17 -0.09 18-26 -0.38 (03-17 -0.14) | yrs 15/24 | less top 1 -0.27 top 3 -0.29 | shifts as bad 4.7%
+sessions after: 5                            -0.01 v +0.21 = -0.22R /8626   spells 113 on  16% | 03-09 -0.11 10-17 -0.14 18-26 -0.32 (03-17 -0.13) | yrs 16/24 | less top 1 -0.23 top 3 -0.24 | shifts as bad 7.5%
+sessions after: 8                            -0.01 v +0.22 = -0.23R /12087  spells  97 on  22% | 03-09 -0.12 10-17 -0.19 18-26 -0.32 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.24 | shifts as bad 5.5%
+sessions after: 10                           -0.01 v +0.23 = -0.24R /14119  spells  91 on  25% | 03-09 -0.07 10-17 -0.22 18-26 -0.34 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.25 | shifts as bad 4.6%
+sessions after: 12                           -0.02 v +0.25 = -0.26R /16018  spells  89 on  28% | 03-09 -0.08 10-17 -0.24 18-26 -0.38 (03-17 -0.16) | yrs 17/24 | less top 1 -0.26 top 3 -0.27 | shifts as bad 2.3%
+sessions after: 15                           +0.01 v +0.25 = -0.25R /18670  spells  80 on  32% | 03-09 -0.09 10-17 -0.21 18-26 -0.36 (03-17 -0.15) | yrs 16/24 | less top 1 -0.25 top 3 -0.25 | shifts as bad 3.5%
+sessions after: 20                           +0.04 v +0.26 = -0.22R /23058  spells  68 on  39% | 03-09 -0.04 10-17 -0.17 18-26 -0.37 (03-17 -0.11) | yrs 17/24 | less top 1 -0.22 top 3 -0.22 | shifts as bad 4.9%
+sessions after: 30                           +0.13 v +0.22 = -0.09R /30045  spells  57 on  49% | 03-09 +0.07 10-17 -0.08 18-26 -0.20 (03-17 -0.01) | yrs 16/24 | less top 1 -0.10 top 3 -0.10 | shifts as bad 24.0%
+sessions after: 40                           +0.14 v +0.23 = -0.09R /36025  spells  45 on  58% | 03-09 +0.12 10-17 -0.11 18-26 -0.22 (03-17 -0.00) | yrs 15/24 | less top 1 -0.09 top 3 -0.09 | shifts as bad 26.0%
+swing bars 3                                 -0.04 v +0.24 = -0.28R /13297  spells  97 on  24% | 03-09 -0.16 10-17 -0.24 18-26 -0.37 (03-17 -0.20) | yrs 18/24 | less top 1 -0.28 top 3 -0.29 | shifts as bad 1.2%
+swing bars 4                                 -0.02 v +0.23 = -0.26R /13446  spells  95 on  24% | 03-09 -0.20 10-17 -0.23 18-26 -0.29 (03-17 -0.22) | yrs 18/24 | less top 1 -0.26 top 3 -0.27 | shifts as bad 1.7%
+swing bars 5                                 -0.01 v +0.23 = -0.24R /14119  spells  91 on  25% | 03-09 -0.07 10-17 -0.22 18-26 -0.34 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.25 | shifts as bad 4.6%
+swing bars 7                                 +0.03 v +0.22 = -0.19R /13661  spells  82 on  24% | 03-09 -0.14 10-17 -0.16 18-26 -0.22 (03-17 -0.15) | yrs 18/24 | less top 1 -0.19 top 3 -0.20 | shifts as bad 10.2%
+swing bars 10                                +0.11 v +0.19 = -0.08R /9980   spells  64 on  17% | 03-09 +0.03 10-17 -0.02 18-26 -0.21 (03-17 +0.00) | yrs 14/23 | less top 1 -0.08 top 3 -0.09 | shifts as bad 31.5%
+dip 1.0 ATR                                  +0.02 v +0.23 = -0.21R /15559  spells  99 on  28% | 03-09 -0.05 10-17 -0.14 18-26 -0.36 (03-17 -0.10) | yrs 18/24 | less top 1 -0.22 top 3 -0.22 | shifts as bad 6.8%
+dip 1.5 ATR                                  -0.00 v +0.24 = -0.24R /15345  spells  97 on  27% | 03-09 -0.05 10-17 -0.22 18-26 -0.35 (03-17 -0.14) | yrs 19/24 | less top 1 -0.24 top 3 -0.24 | shifts as bad 4.5%
+dip 2.0 ATR                                  -0.01 v +0.23 = -0.24R /14119  spells  91 on  25% | 03-09 -0.07 10-17 -0.22 18-26 -0.34 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.25 | shifts as bad 4.6%
+dip 2.5 ATR                                  -0.05 v +0.24 = -0.29R /12261  spells  81 on  22% | 03-09 -0.07 10-17 -0.35 18-26 -0.36 (03-17 -0.22) | yrs 14/23 | less top 1 -0.29 top 3 -0.30 | shifts as bad 2.1%
+dip 3.0 ATR                                  -0.02 v +0.21 = -0.23R /8678   spells  61 on  15% | 03-09 -0.01 10-17 -0.12 18-26 -0.38 (03-17 -0.07) | yrs 14/23 | less top 1 -0.23 top 3 -0.24 | shifts as bad 6.4%
+first high up to 30 back                     -0.02 v +0.23 = -0.25R /12854  spells  88 on  23% | 03-09 -0.17 10-17 -0.31 18-26 -0.25 (03-17 -0.24) | yrs 17/24 | less top 1 -0.26 top 3 -0.26 | shifts as bad 4.9%
+first high up to 45 back                     -0.02 v +0.24 = -0.25R /14128  spells  94 on  25% | 03-09 -0.11 10-17 -0.25 18-26 -0.32 (03-17 -0.18) | yrs 18/24 | less top 1 -0.25 top 3 -0.26 | shifts as bad 3.3%
+first high up to 60 back                     -0.01 v +0.23 = -0.24R /14119  spells  91 on  25% | 03-09 -0.07 10-17 -0.22 18-26 -0.34 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.25 | shifts as bad 4.6%
+first high up to 90 back                     -0.05 v +0.24 = -0.29R /13464  spells  85 on  24% | 03-09 -0.17 10-17 -0.22 18-26 -0.40 (03-17 -0.20) | yrs 19/24 | less top 1 -0.29 top 3 -0.30 | shifts as bad 1.9%
+RSI lower alone                              -0.01 v +0.24 = -0.25R /15111  spells  91 on  27% | 03-09 -0.06 10-17 -0.25 18-26 -0.36 (03-17 -0.16) | yrs 18/24 | less top 1 -0.25 top 3 -0.26 | shifts as bad 2.8%
+PPO lower alone                              +0.01 v +0.24 = -0.22R /16778  spells  95 on  30% | 03-09 -0.08 10-17 -0.18 18-26 -0.34 (03-17 -0.13) | yrs 18/24 | less top 1 -0.23 top 3 -0.23 | shifts as bad 4.8%
+both lower                                   -0.01 v +0.23 = -0.24R /14119  spells  91 on  25% | 03-09 -0.07 10-17 -0.22 18-26 -0.34 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.25 | shifts as bad 4.6%
+both higher (control)                        +0.25 v +0.17 = +0.08R /9498   spells  58 on  17% | 03-09 +0.47 10-17 -0.00 18-26 -0.11 (03-17 +0.19) | yrs 11/24 | less top 1 +0.07 top 3 +0.06 | shifts as bad 69.7%
+any such new high                            +0.09 v +0.24 = -0.15R /23621  spells  92 on  42% | 03-09 +0.06 10-17 -0.13 18-26 -0.31 (03-17 -0.04) | yrs 18/24 | less top 1 -0.15 top 3 -0.15 | shifts as bad 13.3%
+read on GSPC                                 +0.01 v +0.23 = -0.23R /14595  spells  98 on  26% | 03-09 -0.02 10-17 -0.30 18-26 -0.28 (03-17 -0.17) | yrs 20/24 | less top 1 -0.23 top 3 -0.23 | shifts as bad 5.5%
+read on QQQ                                  +0.09 v +0.20 = -0.12R /12287  spells  84 on  22% | 03-09 +0.10 10-17 -0.15 18-26 -0.23 (03-17 -0.04) | yrs 16/24 | less top 1 -0.12 top 3 -0.13 | shifts as bad 21.7%
+read on NDX                                  +0.08 v +0.20 = -0.12R /12289  spells  84 on  22% | 03-09 +0.13 10-17 -0.20 18-26 -0.21 (03-17 -0.06) | yrs 16/24 | less top 1 -0.12 top 3 -0.13 | shifts as bad 20.3%
+diverging v both-higher days only            -0.02 v +0.30 = -0.31R /12164  spells  91 on  61% | 03-09 -0.46 10-17 -0.22 18-26 -0.25 (03-17 -0.33) | yrs 16/24 | less top 1 -0.31 top 3 -0.31 | shifts as bad 2.4%
+among days SPY within 1% of 52w high         -0.12 v +0.15 = -0.26R /8830   spells 151 on  46% | 03-09 -0.19 10-17 -0.17 18-26 -0.39 (03-17 -0.16) | yrs 15/22 | less top 1 -0.26 top 3 -0.26 | shifts as bad 3.8%
+without QQQ overbought days                  +0.02 v +0.25 = -0.22R /13281  spells 107 on  24% | 03-09 -0.06 10-17 -0.22 18-26 -0.31 (03-17 -0.14) | yrs 18/24 | less top 1 -0.22 top 3 -0.23 | shifts as bad 6.2%
+QQQ overbought sign itself                   -0.46 v +0.20 = -0.66R /1755   spells  45 on   4% | 03-09 -0.42 10-17 -0.65 18-26 -0.76 (03-17 -0.59) | yrs 9/10 | less top 1 -0.67 top 3 -0.68 | shifts as bad 0.5%
+QQQ overbought sign, 2003-2016 only, Top 10  -0.25 v +0.22 = -0.47R /153    spells  21 on   2% | 03-09 -1.26 10-17 -0.28 18-26 +nan (03-17 -0.47) | yrs 2/2 | less top 1 -0.55 top 3 -0.68 | shifts as bad 17.5%
+QQQ overbought sign, 2003-2016 only, Top 20  -0.33 v +0.23 = -0.56R /340    spells  21 on   2% | 03-09 -1.02 10-17 -0.45 18-26 +nan (03-17 -0.56) | yrs 4/4 | less top 1 -0.61 top 3 -0.68 | shifts as bad 8.3%
+QQQ overbought sign, 2003-2016 only, Top 30  -0.23 v +0.23 = -0.45R /548    spells  21 on   2% | 03-09 -0.42 10-17 -0.48 18-26 +nan (03-17 -0.45) | yrs 3/4 | less top 1 -0.48 top 3 -0.53 | shifts as bad 12.1%
+QQQ overbought sign, 2003-2016 only, Top 50  -0.35 v +0.18 = -0.53R /886    spells  21 on   2% | 03-09 -0.59 10-17 -0.52 18-26 +nan (03-17 -0.53) | yrs 4/4 | less top 1 -0.56 top 3 -0.59 | shifts as bad 5.6%
+QQQ overbought sign, 2003-2016, no divergence -0.28 v +0.25 = -0.53R /294    spells  12 on   1% | 03-09 -0.12 10-17 -0.72 18-26 +nan (03-17 -0.53) | yrs 3/4 | less top 1 -0.58 top 3 -0.68 | shifts as bad 18.2%
+stops >= 0.1 ATR                             -0.01 v +0.23 = -0.24R /14119  spells  91 on  25% | 03-09 -0.07 10-17 -0.22 18-26 -0.34 (03-17 -0.15) | yrs 18/24 | less top 1 -0.24 top 3 -0.25 | shifts as bad 4.6%
+
+#### U&R (Top 30, 10 sessions unless said)
+Top 10                                       +0.31 v +0.43 = -0.12R /2261   spells  91 on  25% | 03-09 +0.08 10-17 +0.49 18-26 -0.72 (03-17 +0.30) | yrs 14/23 | less top 1 -0.15 top 3 -0.20 | shifts as bad 35.9%
+Top 20                                       +0.26 v +0.42 = -0.16R /4546   spells  91 on  25% | 03-09 -0.09 10-17 +0.13 18-26 -0.42 (03-17 +0.03) | yrs 14/24 | less top 1 -0.17 top 3 -0.19 | shifts as bad 27.7%
+Top 30                                       +0.14 v +0.44 = -0.29R /6893   spells  91 on  25% | 03-09 -0.40 10-17 -0.13 18-26 -0.34 (03-17 -0.25) | yrs 17/24 | less top 1 -0.30 top 3 -0.32 | shifts as bad 10.9%
+Top 50                                       +0.10 v +0.38 = -0.27R /11696  spells  91 on  25% | 03-09 -0.19 10-17 -0.17 18-26 -0.40 (03-17 -0.18) | yrs 17/24 | less top 1 -0.28 top 3 -0.29 | shifts as bad 9.2%
+years 2003-2017 only                         +0.22 v +0.47 = -0.25R /3999   spells  55 on  23% | 03-09 -0.40 10-17 -0.13 18-26 +nan (03-17 -0.25) | yrs 11/15 | less top 1 -0.26 top 3 -0.27 | shifts as bad 23.9%
+years 2018-2026 only                         +0.04 v +0.38 = -0.34R /2894   spells  36 on  28% | 03-09 +nan 10-17 +nan 18-26 -0.34 (03-17 +nan) | yrs 6/9 | less top 1 -0.36 top 3 -0.40 | shifts as bad 19.4%
+years 2017-2021 only                         -0.18 v +0.72 = -0.91R /1902   spells  24 on  31% | 03-09 +nan 10-17 -0.89 18-26 -0.91 (03-17 -0.89) | yrs 4/5 | less top 1 -0.91 top 3 -0.89 | shifts as bad 4.4%
+years 2022-2026 only                         +0.38 v +0.20 = +0.18R /1350   spells  18 on  25% | 03-09 +nan 10-17 +nan 18-26 +0.18 (03-17 +nan) | yrs 3/5 | less top 1 +0.12 top 3 +0.01 | shifts as bad 64.8%
+this sign and QQQ overbought both on         -0.39 v +0.38 = -0.77R /470    spells  25 on   2% | 03-09 -1.62 10-17 -0.61 18-26 -0.76 (03-17 -0.77) | yrs 7/8 | less top 1 -0.85 top 3 -0.93 | shifts as bad 9.1%
+this sign on, QQQ overbought off             +0.18 v +0.45 = -0.26R /6423   spells 107 on  24% | 03-09 -0.37 10-17 -0.08 18-26 -0.32 (03-17 -0.22) | yrs 17/24 | less top 1 -0.27 top 3 -0.29 | shifts as bad 13.2%
+sessions after: 3                            +0.12 v +0.40 = -0.29R /3428   spells 135 on  12% | 03-09 -0.65 10-17 +0.04 18-26 -0.26 (03-17 -0.30) | yrs 16/24 | less top 1 -0.31 top 3 -0.36 | shifts as bad 14.8%
+sessions after: 5                            +0.15 v +0.41 = -0.26R /4707   spells 113 on  16% | 03-09 -0.62 10-17 -0.01 18-26 -0.18 (03-17 -0.30) | yrs 14/24 | less top 1 -0.28 top 3 -0.31 | shifts as bad 16.9%
+sessions after: 8                            +0.15 v +0.43 = -0.28R /6111   spells  97 on  22% | 03-09 -0.37 10-17 -0.20 18-26 -0.27 (03-17 -0.28) | yrs 16/24 | less top 1 -0.29 top 3 -0.31 | shifts as bad 13.4%
+sessions after: 10                           +0.14 v +0.44 = -0.29R /6893   spells  91 on  25% | 03-09 -0.40 10-17 -0.13 18-26 -0.34 (03-17 -0.25) | yrs 17/24 | less top 1 -0.30 top 3 -0.32 | shifts as bad 10.9%
+sessions after: 12                           +0.13 v +0.45 = -0.32R /7711   spells  89 on  28% | 03-09 -0.49 10-17 +0.01 18-26 -0.46 (03-17 -0.22) | yrs 17/24 | less top 1 -0.33 top 3 -0.34 | shifts as bad 7.8%
+sessions after: 15                           +0.17 v +0.46 = -0.28R /9012   spells  80 on  32% | 03-09 -0.32 10-17 +0.04 18-26 -0.49 (03-17 -0.13) | yrs 17/24 | less top 1 -0.29 top 3 -0.30 | shifts as bad 11.3%
+sessions after: 20                           +0.24 v +0.44 = -0.20R /10764  spells  68 on  39% | 03-09 -0.12 10-17 +0.03 18-26 -0.42 (03-17 -0.04) | yrs 17/24 | less top 1 -0.21 top 3 -0.22 | shifts as bad 19.8%
+sessions after: 30                           +0.38 v +0.37 = +0.01R /14003  spells  57 on  49% | 03-09 -0.01 10-17 +0.18 18-26 -0.08 (03-17 +0.09) | yrs 15/24 | less top 1 +0.02 top 3 +0.02 | shifts as bad 49.9%
+sessions after: 40                           +0.40 v +0.33 = +0.07R /16591  spells  45 on  58% | 03-09 +0.17 10-17 +0.20 18-26 -0.07 (03-17 +0.18) | yrs 14/24 | less top 1 +0.08 top 3 +0.08 | shifts as bad 61.0%
+swing bars 3                                 +0.09 v +0.45 = -0.36R /6601   spells  97 on  24% | 03-09 -0.53 10-17 -0.22 18-26 -0.34 (03-17 -0.36) | yrs 17/24 | less top 1 -0.36 top 3 -0.38 | shifts as bad 7.6%
+swing bars 4                                 +0.15 v +0.43 = -0.29R /6633   spells  95 on  24% | 03-09 -0.55 10-17 -0.14 18-26 -0.21 (03-17 -0.33) | yrs 17/24 | less top 1 -0.29 top 3 -0.31 | shifts as bad 11.2%
+swing bars 5                                 +0.14 v +0.44 = -0.29R /6893   spells  91 on  25% | 03-09 -0.40 10-17 -0.13 18-26 -0.34 (03-17 -0.25) | yrs 17/24 | less top 1 -0.30 top 3 -0.32 | shifts as bad 10.9%
+swing bars 7                                 +0.23 v +0.41 = -0.18R /6683   spells  82 on  24% | 03-09 -0.56 10-17 +0.06 18-26 -0.11 (03-17 -0.23) | yrs 15/24 | less top 1 -0.20 top 3 -0.22 | shifts as bad 27.4%
+swing bars 10                                +0.38 v +0.37 = +0.01R /4863   spells  64 on  17% | 03-09 -0.26 10-17 +0.38 18-26 -0.13 (03-17 +0.09) | yrs 13/23 | less top 1 -0.02 top 3 -0.06 | shifts as bad 52.1%
+dip 1.0 ATR                                  +0.16 v +0.44 = -0.28R /7596   spells  99 on  28% | 03-09 -0.38 10-17 -0.10 18-26 -0.34 (03-17 -0.23) | yrs 18/24 | less top 1 -0.28 top 3 -0.30 | shifts as bad 13.4%
+dip 1.5 ATR                                  +0.14 v +0.45 = -0.31R /7502   spells  97 on  27% | 03-09 -0.38 10-17 -0.20 18-26 -0.33 (03-17 -0.28) | yrs 19/24 | less top 1 -0.31 top 3 -0.32 | shifts as bad 10.6%
+dip 2.0 ATR                                  +0.14 v +0.44 = -0.29R /6893   spells  91 on  25% | 03-09 -0.40 10-17 -0.13 18-26 -0.34 (03-17 -0.25) | yrs 17/24 | less top 1 -0.30 top 3 -0.32 | shifts as bad 10.9%
+dip 2.5 ATR                                  +0.14 v +0.43 = -0.29R /6080   spells  81 on  22% | 03-09 -0.30 10-17 -0.19 18-26 -0.33 (03-17 -0.25) | yrs 15/23 | less top 1 -0.30 top 3 -0.32 | shifts as bad 14.9%
+dip 3.0 ATR                                  +0.11 v +0.42 = -0.31R /4402   spells  61 on  15% | 03-09 -0.19 10-17 -0.01 18-26 -0.55 (03-17 -0.09) | yrs 16/23 | less top 1 -0.33 top 3 -0.36 | shifts as bad 13.1%
+first high up to 30 back                     +0.13 v +0.44 = -0.31R /6325   spells  88 on  23% | 03-09 -0.50 10-17 -0.27 18-26 -0.20 (03-17 -0.37) | yrs 16/24 | less top 1 -0.32 top 3 -0.34 | shifts as bad 9.5%
+first high up to 45 back                     +0.12 v +0.45 = -0.33R /6921   spells  94 on  25% | 03-09 -0.49 10-17 -0.22 18-26 -0.28 (03-17 -0.35) | yrs 16/24 | less top 1 -0.33 top 3 -0.35 | shifts as bad 8.5%
+first high up to 60 back                     +0.14 v +0.44 = -0.29R /6893   spells  91 on  25% | 03-09 -0.40 10-17 -0.13 18-26 -0.34 (03-17 -0.25) | yrs 17/24 | less top 1 -0.30 top 3 -0.32 | shifts as bad 10.9%
+first high up to 90 back                     +0.09 v +0.45 = -0.37R /6572   spells  85 on  24% | 03-09 -0.53 10-17 -0.14 18-26 -0.42 (03-17 -0.32) | yrs 18/24 | less top 1 -0.37 top 3 -0.39 | shifts as bad 6.6%
+RSI lower alone                              +0.17 v +0.44 = -0.27R /7361   spells  91 on  27% | 03-09 -0.22 10-17 -0.12 18-26 -0.40 (03-17 -0.17) | yrs 16/24 | less top 1 -0.28 top 3 -0.30 | shifts as bad 11.3%
+PPO lower alone                              +0.15 v +0.46 = -0.31R /8239   spells  95 on  30% | 03-09 -0.52 10-17 +0.05 18-26 -0.45 (03-17 -0.21) | yrs 18/24 | less top 1 -0.31 top 3 -0.32 | shifts as bad 8.9%
+both lower                                   +0.14 v +0.44 = -0.29R /6893   spells  91 on  25% | 03-09 -0.40 10-17 -0.13 18-26 -0.34 (03-17 -0.25) | yrs 17/24 | less top 1 -0.30 top 3 -0.32 | shifts as bad 10.9%
+both higher (control)                        +0.61 v +0.33 = +0.28R /4775   spells  58 on  17% | 03-09 +0.83 10-17 +0.52 18-26 -0.27 (03-17 +0.63) | yrs 12/24 | less top 1 +0.26 top 3 +0.21 | shifts as bad 85.6%
+any such new high                            +0.30 v +0.42 = -0.12R /11608  spells  92 on  42% | 03-09 -0.03 10-17 +0.29 18-26 -0.53 (03-17 +0.13) | yrs 14/24 | less top 1 -0.12 top 3 -0.13 | shifts as bad 29.5%
+read on GSPC                                 +0.15 v +0.44 = -0.29R /7296   spells  98 on  26% | 03-09 -0.40 10-17 -0.22 18-26 -0.25 (03-17 -0.31) | yrs 20/24 | less top 1 -0.29 top 3 -0.31 | shifts as bad 10.8%
+read on QQQ                                  +0.29 v +0.39 = -0.10R /6105   spells  84 on  22% | 03-09 +0.15 10-17 -0.22 18-26 -0.16 (03-17 -0.06) | yrs 17/24 | less top 1 -0.12 top 3 -0.14 | shifts as bad 37.3%
+read on NDX                                  +0.30 v +0.39 = -0.09R /6127   spells  84 on  22% | 03-09 +0.20 10-17 -0.20 18-26 -0.17 (03-17 -0.04) | yrs 17/24 | less top 1 -0.11 top 3 -0.13 | shifts as bad 40.0%
+diverging v both-higher days only            +0.11 v +0.67 = -0.56R /5931   spells  91 on  61% | 03-09 -1.09 10-17 -0.62 18-26 -0.02 (03-17 -0.82) | yrs 14/24 | less top 1 -0.54 top 3 -0.49 | shifts as bad 2.0%
+among days SPY within 1% of 52w high         -0.01 v +0.52 = -0.53R /4383   spells 151 on  46% | 03-09 -1.12 10-17 -0.24 18-26 -0.55 (03-17 -0.51) | yrs 13/22 | less top 1 -0.52 top 3 -0.51 | shifts as bad 4.1%
+without QQQ overbought days                  +0.18 v +0.45 = -0.26R /6423   spells 107 on  24% | 03-09 -0.37 10-17 -0.08 18-26 -0.32 (03-17 -0.22) | yrs 17/24 | less top 1 -0.27 top 3 -0.29 | shifts as bad 14.6%
+QQQ overbought sign itself                   -0.20 v +0.39 = -0.59R /898    spells  45 on   4% | 03-09 +0.30 10-17 -0.53 18-26 -0.81 (03-17 -0.47) | yrs 8/10 | less top 1 -0.70 top 3 -0.76 | shifts as bad 14.7%
+QQQ overbought sign, 2003-2016 only, Top 10  too few (78)
+QQQ overbought sign, 2003-2016 only, Top 20  -0.01 v +0.41 = -0.42R /164    spells  21 on   2% | 03-09 -0.58 10-17 -0.38 18-26 +nan (03-17 -0.42) | yrs 3/3 | less top 1 -0.63 top 3 -0.88 | shifts as bad 31.4%
+QQQ overbought sign, 2003-2016 only, Top 30  +0.10 v +0.40 = -0.30R /289    spells  21 on   2% | 03-09 +0.30 10-17 -0.42 18-26 +nan (03-17 -0.30) | yrs 3/4 | less top 1 -0.42 top 3 -0.57 | shifts as bad 36.7%
+QQQ overbought sign, 2003-2016 only, Top 50  -0.26 v +0.31 = -0.57R /475    spells  21 on   2% | 03-09 -0.23 10-17 -0.66 18-26 +nan (03-17 -0.57) | yrs 4/4 | less top 1 -0.64 top 3 -0.74 | shifts as bad 16.1%
+QQQ overbought sign, 2003-2016, no divergence +0.45 v +0.44 = +0.01R /143    spells  12 on   1% | 03-09 +1.77 10-17 -0.53 18-26 +nan (03-17 +0.01) | yrs 3/3 | less top 1 -0.16 top 3 -0.46 | shifts as bad 54.5%
+stops >= 0.1 ATR                             +0.20 v +0.47 = -0.27R /6664   spells  91 on  25% | 03-09 -0.33 10-17 -0.11 18-26 -0.34 (03-17 -0.21) | yrs 17/24 | less top 1 -0.27 top 3 -0.29 | shifts as bad 13.6%
+
+sessions with both signs on 104 of 1503 divergence and 211 overbought
+sign starts since 2024: 2024-01-12, 2024-06-06, 2024-09-18, 2024-11-07, 2024-11-26, 2025-01-24, 2025-06-04, 2025-08-13, 2025-10-02, 2025-12-26, 2026-01-28, 2026-05-27, 2026-08-05, 2026-10-07 | last session 2026-12-21 off

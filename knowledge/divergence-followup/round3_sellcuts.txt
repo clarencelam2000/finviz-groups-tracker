@@ -1,0 +1,22 @@
+pdh Top 10 n   656 hold +5.79 sell +4.39 gap -1.40
+pdh Top 20 n  1243 hold +5.33 sell +4.34 gap -0.99
+pdh Top 30 n  1924 hold +5.36 sell +4.71 gap -0.65
+pdh Top 50 n  3116 hold +5.48 sell +4.82 gap -0.66
+pdh entered with QQQ over its 50-day n  1289 hold +5.33 sell +4.69 gap -0.64 | under n   635 hold +5.41 sell +4.73 gap -0.68
+pdh entered with QQQ over its 200-day n  1590 hold +5.71 sell +4.85 gap -0.86 | under n   334 hold +3.68 sell +4.02 gap +0.34
+pdh at the 120-session cap n    83 hold +31.23 sell +10.16 gap -21.07 | rest n  1841 hold +4.19 sell +4.46 gap +0.27
+pdh stocks 306 stock-months 663
+pdh hold win 69% avg win +8.2 avg loss -0.93 10R+ 18.0%
+pdh sell win 98% avg win +4.8 avg loss -0.21 10R+ 13.2%
+pdh gap by year 2017: -0.41/184 2018: -0.69/150 2019: -1.17/241 2020: -1.60/218 2021: +1.04/164 2022: +1.09/162 2023: -1.71/215 2024: -0.87/200 2025: -2.52/210 2026: +1.53/180
+uar Top 10 n   236 hold +11.18 sell +7.93 gap -3.25
+uar Top 20 n   488 hold +10.20 sell +8.46 gap -1.75
+uar Top 30 n   702 hold +10.36 sell +9.01 gap -1.35
+uar Top 50 n  1092 hold +10.79 sell +9.04 gap -1.76
+uar entered with QQQ over its 50-day n   473 hold +10.99 sell +9.63 gap -1.35 | under n   229 hold +9.07 sell +7.72 gap -1.35
+uar entered with QQQ over its 200-day n   570 hold +11.42 sell +9.66 gap -1.76 | under n   132 hold +5.79 sell +6.19 gap +0.40
+uar at the 120-session cap n    37 hold +52.29 sell +17.88 gap -34.41 | rest n   665 hold +8.03 sell +8.52 gap +0.49
+uar stocks 218 stock-months 414
+uar hold win 65% avg win +16.4 avg loss -1.05 10R+ 29.8%
+uar sell win 99% avg win +9.1 avg loss -0.23 10R+ 24.9%
+uar gap by year 2017: -0.41/58 2018: +2.57/43 2019: -0.74/87 2020: -2.38/87 2021: +2.50/49 2022: +1.67/80 2023: -2.75/88 2024: -2.82/86 2025: -7.97/71 2026: +0.55/53
