@@ -36,7 +36,9 @@ Rerun (bars ~6 min once, build ~3.5 min on 4 cores, report ~1 min):
     python3 scripts/analyze_entries_exits.py fetch  --cache /tmp/bars10y
     python3 scripts/analyze_entries_exits.py build  --cache /tmp/bars10y --out /tmp/ee
     python3 scripts/analyze_entries_exits.py report --out /tmp/ee --md knowledge/entries_exits/report.md
-Check figure: uar_pdl, list `now`, exit s50, 2022-26 = +0.22R (setup ledger row 156, second half).
+    # size curve: build --top 10|20|30|50 --out /tmp/ee/topN for each, then
+    python3 scripts/analyze_entries_exits.py sizes --out /tmp/ee --md knowledge/entries_exits/sizes.md
+Check figure: uar_pdl, list `now`, exit s50, 2022-26 = +0.21R on 5,577 trades (setup ledger row 156, second half: +0.22R).
 Study: knowledge/entries-exits-study-2026-12.md. Main window from MAIN_FROM; the years before are the unseen check.
 """
 from __future__ import annotations
@@ -398,6 +400,7 @@ def work(sym: str) -> list[dict]:
             q = p - int(np.argmax(peak.to_numpy()[max(0, p - 19):p + 1][::-1]))
             row["peak21"], row["touch21"] = peak.iloc[q], bool((l[q + 1:p + 1] <= ma["e21"][q + 1:p + 1]).any())
             row.update(e9_up=ma["e9"][p] > ma["e9"][max(0, p - 5)], e21_up=ma["e21"][p] > ma["e21"][max(0, p - 5)],
+                       **{f"e9_s{k}": (ma["e9"][p] - ma["e9"][max(0, p - k)]) / a14[p] for k in (3, 5, 10)},   # 9EMA slope, ATR
                        ext21=(c[p] - ma["e21"][p]) / a14[p], ext50=(c[j] - ma["s50"][j]) / a14[p], zone=l[j] <= ma["e21"][j] + .25 * a14[p])
             rows.append(row)
     return rows
@@ -464,7 +467,7 @@ def fetch(cache: Path) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=("fetch", "build", "report"))
+    ap.add_argument("cmd", choices=("fetch", "build", "report", "sizes"))
     ap.add_argument("--cache", type=Path)
     ap.add_argument("--out", type=Path)
     ap.add_argument("--md", type=Path)
@@ -474,6 +477,9 @@ def main(argv=None) -> int:
         fetch(a.cache)
     elif a.cmd == "build":
         build(a.cache, a.out, a.top)
+    elif a.cmd == "sizes":      # --out holds topN folders, one per build --top N
+        from entries_exits_report import sizes
+        sizes({n: a.out / f"top{n}" for n in (10, 20, 30, 50) if (a.out / f"top{n}").exists()}, a.md)
     else:
         from entries_exits_report import report
         report(pd.read_pickle(a.out / "trades.pkl"), a.md)

@@ -16,6 +16,7 @@ EXITS = ["s50", "s50a", "e21", "e9", "s20", "e21x2", "w10", "hold", "ext7", "rs_
 MIN_N = 40           # rows under this many trades are not ranked
 NOISE_RUNS = 400     # month resamples for the entry-vs-control interval
 DAY_BINS = [0, 1, 3, 10, 20]
+SLOPE_BINS = [-9, -.5, -.25, 0, .25, .5, 1, 9]   # 9EMA change over 5 sessions, in ATR
 STOP_BINS = [0, .1, .25, .5, 1, 1.5, 2, 3, 99]
 
 
@@ -73,7 +74,7 @@ def month_edge(a: pd.DataFrame, b: pd.DataFrame, col: str, runs=NOISE_RUNS, seed
 def report(T: pd.DataFrame, md: Path | None = None) -> str:
     from analyze_entries_exits import MAIN_FROM
     T["r_open"] = next_open(T)
-    T = T[["sym", "j", "r_open", "rs", "ext50", "setup", "date", "year", "now", "recent", "days", "stop_atr", "checks", "m_both", "e9_up", "e21_up",
+    T = T[["e9_s3", "e9_s5", "e9_s10", "sym", "j", "r_open", "rs", "ext50", "setup", "date", "year", "now", "recent", "days", "stop_atr", "checks", "m_both", "e9_up", "e21_up",
            *(f"r_{x}" for x in EXITS)]].copy()
     T["rise"] = T.e9_up & T.e21_up
     cap = T.stop_atr <= 1
@@ -143,6 +144,23 @@ def report(T: pd.DataFrame, md: Path | None = None) -> str:
     out += table("Do the 9EMA and 21EMA need to be rising? (U&R, list now, stop <= 1 ATR, 50-day exit)", T, [
         (f"{n}, {lab}", m & T.now & cap & d, "s50a") for n, m in (("any U&R", any_uar), *((u, S[u]) for u in UAR))
         for lab, d in (("both rising", T.e9_up & T.e21_up), ("9 falling, 21 rising", ~T.e9_up & T.e21_up), ("both falling", ~T.e9_up & ~T.e21_up))], "Entry")
+    bent = T.now & cap & T.e21_up
+    rows = [(f"{u}, 9EMA slope {lo} to {hi} ATR", S[u] & bent & (T.e9_s5 > lo) & (T.e9_s5 <= hi), "s50a") for u in ("uar_e21", "uar_pdl")
+            for lo, hi in zip(SLOPE_BINS, SLOPE_BINS[1:])]
+    rows += [(f"{u}, 9EMA {lab} over {n} sessions", S[u] & bent & m, "s50a") for u in ("uar_e21", "uar_pdl") for n in (3, 5, 10)
+             for lab, m in (("falling", T[f"e9_s{n}"] <= 0), ("rising", T[f"e9_s{n}"] > 0))]
+    out += table("How far the 9EMA has bent (U&R, list now, 21EMA rising, stop <= 1 ATR, 50-day exit; slope over 5 sessions)", T, rows, "Entry")
+    out += ["", "### 9EMA falling minus rising, same trades as above (R/trade; 5-95% from resampled months)", "",
+            "| U&R | Main | 5-95% | Before | 5-95% | All years | 5-95% | Years falling was better |", "|---|---|---|---|---|---|---|---|"]
+    for u in ("uar_e21", "uar_pdl"):
+        d = T[S[u] & bent]
+        cells = []
+        for q in (d[d.year >= MAIN_FROM], d[d.year < MAIN_FROM], d):
+            dn, up = q[~q.e9_up], q[q.e9_up]
+            lo, hi = month_edge(dn, up, "r_s50a")
+            cells += [f"{dn.r_s50a.mean() - up.r_s50a.mean():+.2f}", f"{lo:+.2f} to {hi:+.2f}"]
+        y = d.groupby(["year", "e9_up"]).r_s50a.mean().unstack()
+        out.append(f"| {u} | " + " | ".join(cells) + f" | {(y[False] > y[True]).sum()}/{len(y)} |")
     out += ["", "### Without the 5 best stocks of each period (R/trade, 50-day exit)", "",
             "| Entry | Main: all | Main: without | Before: all | Before: without |", "|---|---|---|---|---|"]
     for n, m in (("today's U&R rules", base), ("prior-low U&R, same rules", base & S["uar_pdl"]), ("9EMA reclaim, 1-10 closes under", under["e9"] & T.days.between(1, 10)),
@@ -207,6 +225,33 @@ def report(T: pd.DataFrame, md: Path | None = None) -> str:
     text = "\n".join(out) + "\n"
     if md:
         md.parent.mkdir(parents=True, exist_ok=True)
+        md.write_text(text)
+    print(text)
+    return text
+
+
+def sizes(dirs: dict[int, Path], md: Path | None = None) -> str:
+    """The headline rows on each list size: {N: directory holding that build's trades.pkl}."""
+    from analyze_entries_exits import MAIN_FROM
+    out = ["### Headline rows by list size (50-day exit unless named; R/trade main / before, trades main)", "",
+           "| Row | " + " | ".join(f"Top {n}" for n in dirs) + " |", "|---|" + "---|" * len(dirs)]
+    cells: dict[str, list[str]] = {}
+    for d in dirs.values():
+        T = pd.read_pickle(Path(d) / "trades.pkl")
+        cap, r = T.stop_atr <= 1, T.recent
+        u = T.setup.isin(UAR) & T.now & T.e9_up & T.e21_up & cap
+        e9, e21, bent = (T.setup == "rec_e9_lod") & r, (T.setup == "rec_e21_lod") & r, T.now & cap & T.e21_up
+        for name, m, ex in (
+                ("any close, recent list", (T.setup == "any") & r, "s50a"), ("9EMA reclaim, 1-10 closes under", e9 & (T.days <= 10), "s50a"),
+                ("9EMA reclaim, 4-10", e9 & T.days.between(4, 10), "s50a"), ("9EMA reclaim, 11-20", e9 & (T.days > 10), "s50a"),
+                ("21EMA reclaim, 1-10", e21 & (T.days <= 10), "s50a"), ("today's U&R rules", u, "s50a"), ("same, old engine", u, "eng_v1"),
+                ("same, live engine", u, "eng"), ("same, live without two-close", u, "eng_no2c"),
+                *((f"U&R {w}, 9EMA {g}", bent & (T.setup == k) & (T.e9_up == v), "s50a") for w, k in (("prior low", "uar_pdl"), ("21EMA", "uar_e21"))
+                  for g, v in (("rising", True), ("falling", False)))):
+            a, b = ev(T[m & (T.year >= MAIN_FROM)], ex), ev(T[m & (T.year < MAIN_FROM)], ex)
+            cells.setdefault(name, []).append(f"{a['R']:+.2f} / {b['R']:+.2f} ({a['n']:,})")
+    text = "\n".join(out + [f"| {k} | " + " | ".join(v) + " |" for k, v in cells.items()]) + "\n"
+    if md:
         md.write_text(text)
     print(text)
     return text

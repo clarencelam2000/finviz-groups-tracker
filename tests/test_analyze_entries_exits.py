@@ -126,3 +126,17 @@ def test_next_open_fill_keeps_the_exit_and_the_stop():
     assert got[0] == pytest.approx(1.5 / 1.5) and np.isnan(got[1]) and got[2] == 2
     a = rep.ev(pd.DataFrame({"r_x": [3.0, -1, -1, -1], "year": [2022, 2022, 2023, 2023], "stop_atr": [1.0] * 4}), "x")
     assert (a["n"], a["win"], a["yp"], a["wy"]) == (4, 25, "1/2", -1)
+
+
+def test_sizes_reads_one_build_per_list_size(tmp_path):
+    import entries_exits_report as rep
+    row = dict(sym="A", recent=True, now=True, e9_up=True, e21_up=True, stop_atr=0.5, days=4,
+               r_s50a=2.0, r_eng=1.0, r_eng_v1=0.5, r_eng_no2c=1.5)
+    df = pd.DataFrame([{**row, "setup": s, "year": y, "date": f"{y}-03-02"}
+                       for s in ("any", "rec_e9_lod", "uar_pdl") for y in (2020, 2024)])
+    (tmp_path / "top10").mkdir()
+    df.to_pickle(tmp_path / "top10" / "trades.pkl")
+    text = rep.sizes({10: tmp_path / "top10"})
+    line = {ln.split(" | ")[0]: ln for ln in text.splitlines()}
+    assert "+2.00 / +2.00 (1)" in line["| 9EMA reclaim, 1-10 closes under"]
+    assert "+1.00 / +1.00 (1)" in line["| same, live engine"]
