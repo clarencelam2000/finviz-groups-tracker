@@ -172,7 +172,7 @@ No year-by-year trade table, winners v losers,
 or price-only twin for the index gate. Owner's named charts were read by hand in the session, not scored here. SEs are
 clustered by month, so 40-session outcomes overlap and their SEs are probably too small. All numbers by the main session.
 
-Round 3 was run by the main session (Claude Opus 5.6). One fresh subagent, same model, reviewed it read-only (prompt: look-ahead, timing, controls, shuffles,
+Round 3 was run by the main session. One fresh subagent, same model, reviewed it read-only (prompt: look-ahead, timing, controls, shuffles,
 every number, owner patterns): it rebuilt 12 trades from raw bars with its own code (all string states and sale R matched), and its wording and context points are applied above.
 
 ## App display
