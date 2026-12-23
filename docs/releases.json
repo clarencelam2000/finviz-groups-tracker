@@ -1,6 +1,21 @@
 {
-  "current": "2026.12.23.21",
+  "current": "2026.12.23.22",
   "releases": [
+    {
+      "version": "2026.12.23.22",
+      "date": "2026-12-22",
+      "title": "Who held up when SPY broke its low",
+      "tag": "feature",
+      "tab": "themes",
+      "why": "See which groups and stocks went the other way at SPY's last low or high, and the price that ends it.",
+      "notes": [
+        "Themes: Ranks and ETFs mark ↗ groups that held a higher low when SPY made a lower one, ↘ the reverse; tap a count to see only those",
+        "Charts: ▤ Tall RS: SPY (or sector / group ETF) behind the RS line; marks SPY lower low, stock higher low, and SPY higher high, stock lower",
+        "Charts: with Tall RS on, a dashed line shows a pair still forming, up to 2 closes before it is confirmed",
+        "Charts: the stock's first low or high is tagged with its price; a close back there ends the pair. Entry & stop lists the low",
+        "Charts: older pairs show faint; tap one under the chart for the next 10 sessions against SPY and the day it ended"
+      ]
+    },
     {
       "version": "2026.12.23.21",
       "date": "2026-12-20",
@@ -20,12 +35,11 @@
     {
       "version": "2026.12.23.20",
       "date": "2026-12-22",
-      "title": "Charts: SPY behind the RS line, your trade, earnings",
+      "title": "Charts: your trade, earnings, last looked",
       "tag": "feature",
       "tab": "positions",
       "why": "See where you bought, trimmed and raised the stop, against what the stock did.",
       "notes": [
-        "Charts: ▤ Tall RS: SPY (or sector / group ETF) behind the RS line; marks SPY lower low, stock higher low, and SPY higher high, stock lower",
         "Positions: charts mark your buy (B), trims (T) and stop moves (red steps), with +1R to +3R lines; slide for the trade's R at that close",
         "Charts: Measure draws Fibonacci pullback levels (23.6 to 78.6%), wick to wick, and how much was given back; Fib turns it off",
         "Charts: ★ = day added to your watchlist, E = first session after earnings (Picks names), shaded = since you last looked; % since for each",
