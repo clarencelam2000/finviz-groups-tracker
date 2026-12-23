@@ -10,3 +10,5 @@
 - TRADE-FILLS review: 14 findings, 12 fixed. Left: market holidays aren't rejected as sale dates (the chart moves them to a session); a sale date sent while the app is live but the worker isn't yet deployed is lost (minutes, once).
 - #671 merged, worker deployed, live app checked (no real sale was written). TRADE-STOPS PR open: `owner_stop` events, PWA ✎ My stop. Known limit: a stop is recorded as of now, not backdated. Next: TRADE-WHATIF, ENGINE-RULES study.
 - TRADE-STOPS review: 11 findings, fixed all but two small ones: a redraw while typing drops the keyboard (same in My sales), and reopening a trade keeps its recorded stop (reopen usually undoes a mistaken close).
+- #672 merged, worker deployed, live app checked (no real stop was written). TRADE-WHATIF PR open (PWA only, nothing saved). Next: ENGINE-RULES study (#670), CHART-SHARE.
+- TRADE-WHATIF review: 11 findings, 10 fixed. Left: on a very short screen (568 px) the panel covers part of the chart until you scroll or close it.

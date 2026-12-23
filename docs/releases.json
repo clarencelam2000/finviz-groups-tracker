@@ -1,19 +1,19 @@
 {
-  "current": "2026.12.23.4",
+  "current": "2026.12.23.5",
   "releases": [
     {
-      "version": "2026.12.23.4",
+      "version": "2026.12.23.5",
       "date": "2026-12-23",
       "title": "Positions: your real stops and sales; trade replay",
       "tag": "feature",
       "tab": "positions",
       "why": "See a trade again one day at a time, without knowing how it ends.",
       "notes": [
+        "Positions: What if, in Replay: try another stop or skip a sale you made, and compare the R with the trade as it was",
         "Positions: ✎ My stop records the stop you really set; open risk and Copy stops use it, and the chart draws it dashed by the app's",
         "Positions: ✎ My sales records what you really sold and when; shares held, $ and R then use it, not the app's trim rule",
         "Positions: confirming an exit takes an optional \"Sold on\" day; the red stop steps now say \"app stop\"",
-        "Positions: ↺ Replay trade starts at your buy day; rule trims, stop moves and the sale appear as you step, with R at each close",
-        "Positions: closed trades have a chart now: B bought, T = the 7+ ATR trim rule, S sold, red steps = the stop",
+        "Positions: ↺ Replay trade steps from your buy day with R at each close; closed trades have a chart (B bought, T rule trim, S sold)",
         "Charts: double-tap a chart = 1M, again = the range you were on; on W it is 1Y; sliding and single taps still read bar by bar"
       ]
     },
