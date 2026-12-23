@@ -900,6 +900,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
 - **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
 
+## What an undercut did next (PAST-SIGNALS, 2026-12-23)
+- **Formula:** R = (exit − entry) ÷ (entry − stop). Entry = the undercut day's close; stop = its low, or for a U&R the
+  stop its label shows; exit = the stop (the open on a gap under it), else the first close under the 50SMA, else the
+  close 120 sessions later. The Lab studies' rule (`exit_trade`), without slippage. `undercutNext` in `docs/index.html`.
+- **Limits:** one day at a time; no per-stock average (a year holds too few).
+- **User one-liner:** "On a past day a stock traded under its 21EMA or 50MA and closed back above: what buying that close made, in R. +2.4R = 2.4 times the risk to the stop."
+
 ## Anchored VWAP on the price chart (CHART-AVWAP, 2026-12-23)
 - **Formula:** from the anchor day on, Σ((high + low + close) ÷ 3 × volume) ÷ Σ volume, on daily bars
   (`avwapSeries` in `docs/index.html`). A week shows its last day's value; 1D / 5D each day's.

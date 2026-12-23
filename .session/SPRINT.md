@@ -1039,7 +1039,9 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#664) **CHART-EARNINGS**: E on the first session after the last report, its % and the % since, or the next date (Finviz date, names in Picks).
   - ✅ Done 2026-12-23 (#668) **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
   - ✅ Done 2026-12-23 **CHART-AVWAP** (owner approved): ⚓ VWAP in Measure's row, average price paid since a picked day, kept per stock on the device.
-  - **CHART-SHARE**: save the chart as an image; auto-kept with a logged trade.
+  - ✅ Done 2026-12-23 **PAST-SIGNALS** (owner approved): reading an undercut day says what it did next in R, by the studies' exit rule.
+  - ✅ Done 2026-12-23 **CHART-SHARE** (owner approved): ⇩ Image in the legend saves or shares the chart.
+  - **CHART-KEEP**: keep one chart picture per logged trade. Needs new Cloudflare storage: ask the owner first.
   - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
   - ✅ Done 2026-12-23 (#671) **TRADE-FILLS** (owner yes, #670): ✎ My sales records real early sales and the sale date; $ and R use them.
   - ✅ Done 2026-12-23 (#672) **TRADE-STOPS** (2026-12-23, #670): record the stop really set at the broker, next to the app's trailing stop.
