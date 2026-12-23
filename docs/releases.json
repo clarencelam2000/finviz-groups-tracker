@@ -3,43 +3,6 @@
   "releases": [
     {
       "version": "2026.12.23.14",
-      "date": "2026-12-23",
-      "title": "Lab: open the trades behind each finding",
-      "tag": "feature",
-      "tab": "lab",
-      "why": "See who meets a finding tonight, then look through its winners and losers on real charts, or practise on them without knowing the ending.",
-      "go": "#lab",
-      "shots": [
-        {
-          "src": "whatsnew/2026-12-23-lab-trades.webp",
-          "w": 680,
-          "h": 1360,
-          "cap": "A finding: who meets it now, and every past trade"
-        },
-        {
-          "src": "whatsnew/2026-12-23-lab-chart.webp",
-          "w": 680,
-          "h": 1360,
-          "cap": "A past trade on its own chart, with that day’s facts"
-        },
-        {
-          "src": "whatsnew/2026-12-23-lab-practice.webp",
-          "w": 680,
-          "h": 1360,
-          "cap": "Practice: a real setup with its name and year hidden"
-        }
-      ],
-      "notes": [
-        "Lab: open a finding: the names that meet it now, who entered lately and their R, then every past trade as a dot; tap one for its chart",
-        "Lab: Winners, Losers, Random or Latest; tap a year for only that one. Charts show entry, stop, exit and that day's facts; ↺ Replay works",
-        "Lab: Change the cutoffs: each box shows R a trade and how many trades with that cutoff; tap to use it, one tap back to the study's rule",
-        "Lab: Right now, on top: the market, tonight's list, how many meet each finding; in market hours, names back above an undercut line",
-        "Lab: Practice: a real past setup, name and year hidden. Buy or pass, then see what the rule made; your score stays on this device",
-        "Fixes: charts show Dec 22 again (Yahoo had blanked the day); the Lab tab no longer errors on the Market breadth study's notes"
-      ]
-    },
-    {
-      "version": "2026.12.23.13",
       "date": "2026-12-22",
       "title": "Charts: Zoom, Replay, 1D, 5D, weekly, full screen",
       "tag": "feature",
@@ -74,6 +37,43 @@
         "Charts: W = weekly (10, 40-week averages, 1 to 5 years), ⛶ = full screen; flipper: buttons at the bottom, Mark moves on, Undo, ⓘ = Guide",
         "Charts: Measure from any day, slide or ‹ ›: % move, ATRs, vs SPY, RSI, MACD, RS line; names divergences (on closes), flags ones too new",
         "Charts: Entry & stop: drag two handles, type, or tap a low; risk and +1R to +3R; on Morning, one tap fills that card's ticket"
+      ]
+    },
+    {
+      "version": "2026.12.23.13",
+      "date": "2026-12-23",
+      "title": "Lab: open the trades behind each finding",
+      "tag": "feature",
+      "tab": "lab",
+      "why": "See who meets a finding tonight, then look through its winners and losers on real charts, or practise on them without knowing the ending.",
+      "go": "#lab",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-23-lab-trades.webp",
+          "w": 680,
+          "h": 1360,
+          "cap": "A finding: who meets it now, and every past trade"
+        },
+        {
+          "src": "whatsnew/2026-12-23-lab-chart.webp",
+          "w": 680,
+          "h": 1360,
+          "cap": "A past trade on its own chart, with that day’s facts"
+        },
+        {
+          "src": "whatsnew/2026-12-23-lab-practice.webp",
+          "w": 680,
+          "h": 1360,
+          "cap": "Practice: a real setup with its name and year hidden"
+        }
+      ],
+      "notes": [
+        "Lab: open a finding: the names that meet it now, who entered lately and their R, then every past trade as a dot; tap one for its chart",
+        "Lab: Winners, Losers, Random or Latest; tap a year for only that one. Charts show entry, stop, exit and that day's facts; ↺ Replay works",
+        "Lab: Change the cutoffs: each box shows R a trade and how many trades with that cutoff; tap to use it, one tap back to the study's rule",
+        "Lab: Right now, on top: the market, tonight's list, how many meet each finding; in market hours, names back above an undercut line",
+        "Lab: Practice: a real past setup, name and year hidden. Buy or pass, then see what the rule made; your score stays on this device",
+        "Fixes: charts show Dec 22 again (Yahoo had blanked the day); the Lab tab no longer errors on the Market breadth study's notes"
       ]
     },
     {

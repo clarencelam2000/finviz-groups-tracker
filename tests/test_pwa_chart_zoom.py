@@ -170,6 +170,13 @@ def test_a_zoom_into_the_past_shows_only_what_was_there():
         assert loc(".pc-story-stop").count() == 1
         assert "Far 900.00" in loc(".pc-far-lv").inner_text() and loc(".pc-level").count() == 0
         assert _ev(page, "(m => m.hi - m.lo < 40)(pcModel('pc-setup'))")
+        assert "to " in loc(".pc-rs-asof").inner_text() and loc(".pc-last-tag").count() == 0   # nothing undated reads as today's
+        # A gap closed after the view was still open in it.
+        gaps = """(() => { const b = _barsCache.AVGO.bars, n = b.c.length, g = { d: b.d, v: b.v, o: [], h: [], l: [], c: [] };
+          for (let i = 0; i < n; i++) { const c = i < 100 || i > 200 ? 50 + (i % 2) : 70 + (i % 2); g.c.push(c); g.o.push(c); g.h.push(c + 1); g.l.push(c - 1); }
+          const at = to => { const m = priceChartModel(g, 60, to); return pcOverlaysAt(m, g).gaps.filter(x => x.i === 100 && x.filled === null).length; };
+          return [at(160), at(n)]; })()"""
+        assert _ev(page, gaps) == [1, 0]
         off = _ev(page, """[...document.querySelectorAll('#pc-setup .pc-plot svg *')].filter(e => { const x = +(e.getAttribute('x2') || e.getAttribute('x') || 0);
           return x > pcModel('pc-setup').n * 10 + 0.1; }).length""")
         assert off == 0

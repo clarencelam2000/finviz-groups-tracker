@@ -11577,6 +11577,9 @@
       return m;
     }
 
+    // Zoomed into the past, the gaps, pivots and tags are the ones known on the view's last day (as in Replay): a gap
+    // closed since was still open then.
+    function pcOverlaysAt(m, bars) { return chartOverlays(m.past ? pcCut(bars, bars.d[m.to - 1]) : bars); }
     // RMVP-CHART: the model plus the MA tags on the visible sessions (by visible index), for the
     // markers and the tap read. Kept apart so priceChartModel() stays pure.
     function priceChartView(bars, n, symbol, to) {
@@ -11584,11 +11587,12 @@
       if (!m) return m;
       const ip = chartOverlayPrefs(); m.showRsi = ip.rsi && !m.m5; m.showMacd = ip.macd && !m.m5; m.fibOn = ip.fib;
       m.tagsAt = {};
-      chartOverlays(bars).tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
+      const ov = pcOverlaysAt(m, bars);
+      ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
       m.gapAt = {};
-      chartOverlays(bars).gaps.forEach(g => { if (g.i >= m.from && g.i < m.to) m.gapAt[g.i - m.from] = g; });
+      ov.gaps.forEach(g => { if (g.i >= m.from && g.i < m.to) m.gapAt[g.i - m.from] = g; });
       // Same day's gap events (DRENDEL-SPEC): which older gaps this close tested, shrank or closed.
-      m.gapEvt = gapEventsByBar(chartOverlays(bars).gaps, m.from, bars.d || []);
+      m.gapEvt = gapEventsByBar(ov.gaps, m.from, bars.d || []);
       if (m.m5 && bars.htf) {
         // Today's daily tag sits under the bar that made the low; today's gap reads on the open.
         const x = bars.htf;
@@ -11816,7 +11820,7 @@
       // Zoomed in, a level from another time or price is listed under the chart, so it can't squash the candles.
       if (m.zoom) { farLv = lv.filter(l => !inZoom(l.p)); lv.splice(0, lv.length, ...lv.filter(l => inZoom(l.p))); }
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
-      const ovAll = htf ? { rmvp: [], tags: [], gaps: htf.gaps } : chartOverlays(bars), N = m.to;
+      const ovAll = htf ? { rmvp: [], tags: [], gaps: htf.gaps } : pcOverlaysAt(m, bars), N = m.to;
       const ov = !m.zoom ? ovAll : { rmvp: ovAll.rmvp.filter(L => L.runStart < N && inZoom(L.price)), gaps: ovAll.gaps.filter(g => g.i < N) };
       // The scale fits every level, and a position's stops through the visible sessions.
       const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? [...pcStopSteps(m, m.story), ...pcMySteps(m, m.story)].filter(v => v !== null && (!m.zoom || inZoom(v))) : []),
@@ -11905,7 +11909,7 @@
       // real level. Blue = RMVP (legend), white = last close.
       const gl = pcGutterLabels([
         ...piv.filter(L => L.live).map(L => ({ y: +y(L.price) / H * 100, txt: L.price < 1000 ? L.price.toFixed(2) : fmtP(L.price), cls: 'pc-rmvp-tag bg-blue-600 text-white', title: `RMVP ${L.price.toFixed(2)}` })),
-        { y: lastY / H * 100, txt: fmtP(m.c[last]), cls: 'pc-last-tag bg-slate-200 text-slate-900 font-semibold', last: true },
+        ...(m.past ? [] : [{ y: lastY / H * 100, txt: fmtP(m.c[last]), cls: 'pc-last-tag bg-slate-200 text-slate-900 font-semibold', last: true }]),
         ...(PC_AXIS_SIDE === 'gutter' ? [
           { y: pad / H * 100, txt: fmtP(hi), cls: 'pc-axis-tag text-slate-500', axis: true },
           { y: (H - pad) / H * 100, txt: fmtP(lo), cls: 'pc-axis-tag text-slate-500', axis: true },
@@ -11965,7 +11969,7 @@
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
             </div>
             <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-5 block" aria-hidden="true">${vols}</svg>
-            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, ll: m.rsLL, symbol: opts.symbol, day: k => pcDay(m, k) })}
+            ${pcDaysHtml(m)}${m.rsWait ? `<div class="pc-rs-wait text-[0.6rem] text-slate-500">RS vs ${escapeHtml(m.rsWait.t)}: ${m.rsWait.failed ? "weekly bars didn't load. Tap W off and on to retry" : 'loading…'}</div>` : ''}${rsPanelHtml(rs, rsNh, W, (bars.c || []).length, rsLead, { wk, ema: m.rsEma, bench: m.rsBench, chartId, bn: m.rsBn, ll: m.rsLL, symbol: opts.symbol, asOf: m.past ? pcDay(m, m.n - 1) : '', day: k => pcDay(m, k) })}
             ${m.showRsi ? rsiPanelHtml(m, W) : ''}${m.showMacd ? macdPanelHtml(m, W) : ''}
             ${pcPinLayerHtml(chartId, m, held)}
             <div class="pc-cursor hidden absolute top-0 bottom-0 w-px bg-slate-300/60 pointer-events-none"></div>
@@ -13255,7 +13259,7 @@
         : ` · <span class="pc-rs-ema ${vL > eL ? 'text-teal-300' : 'text-slate-400'}">${vL > eL ? 'above' : 'below'} its ${extra.wk ? '21-week EMA' : `${RS_LINE_EMA}EMA`}${stk ? ` ${stk.n}${extra.wk ? 'w' : 'd'}` : ''}</span>`;
       // Caption on its own line above the strip (overlaid, it covered the newest dots).
       return `<div class="pc-rs mt-0.5">
-          <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
+          <div class="pc-rs-cap text-[0.6rem] leading-snug text-slate-500 pointer-events-none">RS vs ${benchHtml}${pend}${extra.asOf ? ` <span class="pc-rs-asof">to ${extra.asOf}:</span>` : ''}${ch === null ? '' : ` <span class="${perfColor(ch)}">${ch > 0 ? '+' : ''}${ch.toFixed(1)}%</span>`}${lastNh ? ` · <span class="${lastLead ? 'text-blue-300' : 'text-teal-300'}">${at}${lastLead ? ', before price' : ''}</span>` : ''}${emaTxt}${n ? ` · ${n} high${n === 1 ? '' : 's'}${nLead ? ` (<span class="text-blue-300">${nLead}</span> before price)` : ''}` : ''}</div>
           <div class="relative">
             <svg viewBox="0 0 ${W} ${SH}" preserveAspectRatio="none" class="w-full block" style="height:${SH}px" aria-hidden="true"><line class="pc-rs-hi text-teal-300/25" x1="0" x2="${W}" y1="${hiY}" y2="${hiY}" stroke="currentColor" stroke-width="1" stroke-dasharray="1 3" vector-effect="non-scaling-stroke"/>${bands}${bnSvg}${epts.length > 1 ? `<polyline class="pc-rs-ema-line text-slate-400/70" points="${epts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` : ''}<polyline points="${pts.join(' ')}" fill="none" class="text-teal-300/80" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>${ll ? pcLowLine(ll.a, ll.b, extra.bn, by) : ''}${PC_SWING_LINE('s')}</svg>
             ${dots}${crosses}<span class="pc-rs-cur hidden absolute w-2 h-2 rounded-full bg-white ring-2 ring-teal-400 pointer-events-none" data-lo="${lo}" data-span="${span}" data-px="${SH}"></span>
@@ -13326,9 +13330,10 @@
     });
     window.__priceChartRange = function (chartId, key) {
       if (key === PC_ZOOM_OUT) { __pcZoomOut(chartId); return; }
+      const zoomed = !!_pcZoom[pcToolKey(chartId)];
       delete _pcZoom[pcToolKey(chartId)];
       const own = (_priceChartOpts[chartId] || {}).range, r = own && PRICE_CHART_RANGES.find(x => x.key === key);
-      if (own) { Object.assign(own, r && own.key !== key ? r : { key: 'fit', n: own.fit }); rerenderPriceCharts(); return; }   // not saved; the lit pill again = the whole trade
+      if (own) { Object.assign(own, r && (zoomed || own.key !== key) ? r : { key: 'fit', n: own.fit }); rerenderPriceCharts(); return; }   // not saved; the lit pill again = the whole trade
       const was = pcRangeNow(chartId), short = (was.w ? PRICE_CHART_WEEK_RANGES : PRICE_CHART_RANGES)[0].key;
       if (key === short && was.key !== short) {
         _pcRangeBack[was.w ? 'w' : 'd'] = was.key;
