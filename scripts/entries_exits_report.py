@@ -249,7 +249,8 @@ def sizes(dirs: dict[int, Path], md: Path | None = None) -> str:
                 *((f"U&R {w}, 9EMA {g}", bent & (T.setup == k) & (T.e9_up == v), "s50a") for w, k in (("prior low", "uar_pdl"), ("21EMA", "uar_e21"))
                   for g, v in (("rising", True), ("falling", False)))):
             a, b = ev(T[m & (T.year >= MAIN_FROM)], ex), ev(T[m & (T.year < MAIN_FROM)], ex)
-            cells.setdefault(name, []).append(f"{a['R']:+.2f} / {b['R']:+.2f} ({a['n']:,})")
+            ra, rb = (f"{e['R']:+.2f}" if e["n"] else "–" for e in (a, b))
+            cells.setdefault(name, []).append(f"{ra} / {rb} ({a['n']:,})")
     text = "\n".join(out + [f"| {k} | " + " | ".join(v) + " |" for k, v in cells.items()]) + "\n"
     if md:
         md.write_text(text)
