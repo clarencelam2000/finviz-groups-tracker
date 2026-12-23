@@ -3119,8 +3119,8 @@
     // While any sign is posted, signs that are off are not shown; with none posted, each live sign's
     // offText line shows.
     // ctx = billboardCtx(); add a key there and its loader in billboardEnsure() when a sign needs data
-    // other than market_state.json. No sign may say skip / avoid / hold off / size down (rule 15; the
-    // contract test greps every sign's HTML).
+    // other than market_state.json. No sign gives trading advice (rule 15 and CLAUDE.md § facts; the
+    // contract test checks every sign's HTML against the banned words).
     const _obR = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R';
     const _obMon = d => { const [, m, dd] = String(d || '').split('-'); return m ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + (+dd) : ''; };
     const _plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
