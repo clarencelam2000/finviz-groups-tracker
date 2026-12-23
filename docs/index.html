@@ -1047,6 +1047,7 @@
       posConfirmDate: {},            // TRADE-FILLS: trade_id -> the day typed in "Sold on"
       // TRADE-FILLS: trade_id -> { rows: [{date, price, qty}], exit, rev, busy, err } while its editor is open.
       posSales: {},
+      posMyStop: {},                 // TRADE-STOPS: trade_id -> { px, busy, err } while its editor is open
       // WS5-5 (#332) — lazy-loaded "Closed" history section (past POS_CLOSED_HISTORY_SESSIONS
       // sessions), collapsed by default. closedExpanded: user has expanded the section.
       // closedData: null = not yet fetched (distinct from [] = fetched, genuinely none) — same
@@ -11456,7 +11457,7 @@
       // RMVP-CHART: pivot segments that reach into the view, and tags inside it.
       const ov = htf ? { rmvp: [], tags: [], gaps: htf.gaps } : chartOverlays(bars), N = (bars.c || []).length;
       // The scale fits every level, and a position's stops through the visible sessions.
-      const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? pcStopSteps(m, m.story).filter(v => v !== null) : []),
+      const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? [...pcStopSteps(m, m.story), ...pcMySteps(m, m.story)].filter(v => v !== null) : []),
         ...(m.story && m.story.exit && pcWatchAt(m, m.story.exit.d) >= 0 ? [m.story.exit.p] : [])];
       const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...drawn), Math.max(m.hi, ...drawn)) : { piv: [], lo: Math.min(m.lo, ...drawn), hi: Math.max(m.hi, ...drawn) };
       const toolKey = pcToolKey(chartId), rulerSt = _pcRuler[toolKey] || null;
@@ -11631,7 +11632,7 @@
     // the positions worker (`story`: every stop move and trim); nothing is modelled here.
     // pure: position row → { entry, d0, r, stops: [[date, price]], trims: [[date, price, atATR]],
     // exit: { d, p } once closed, real: trims are your recorded sales ([date, price, null, qty]), qty: shares
-    // bought }, null without an entry. stops starts with the first stop; [] when the worker sent no story.
+    // bought, mine: the stops at your broker [[date, price]] once you recorded one }, null without an entry. stops starts with the first stop; [] when the worker sent no story.
     function posStory(p) {
       const n = v => (v === null || v === undefined || v === '' ? NaN : parseFloat(v));
       const entry = n(p.entry_price), s0 = n(p.initial_stop), d0 = p.entry_date;
@@ -11639,7 +11640,8 @@
       const st = p.story, mine = p.sales && Array.isArray(p.sales.trims) ? p.sales.trims : null, ok = v => Array.isArray(v) ? v.filter(x => x && x[0] && n(x[1]) > 0) : [];
       return { entry, d0, r: s0 > 0 && s0 < entry ? entry - s0 : null,
         stops: st && s0 > 0 ? [[d0, s0], ...ok(st.stops).map(x => [x[0], n(x[1])])] : [], 
-        trims: mine ? mine.map(x => [x[0], x[1], null, x[2]]) : st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [], real: !!mine, qty: n(p.initial_qty), exit: posStoryExit(p) };
+        trims: mine ? mine.map(x => [x[0], x[1], null, x[2]]) : st ? ok(st.trims).map(x => [x[0], n(x[1]), x[2] ?? null]) : [], real: !!mine,
+        mine: s0 > 0 && p.broker && Array.isArray(p.broker.stops) ? [[d0, s0], ...p.broker.stops] : null, qty: n(p.initial_qty), exit: posStoryExit(p) };
     }
     // TRADE-REPLAY (2026-12-23). pure: how a closed trade ended: { d: day of the exit signal (else the ET day
     // you closed it), p: your fill, c: the ET day it was closed, auto: no fill was confirmed, p is modeled }.
@@ -11677,7 +11679,7 @@
     // pure: what was known of the trade at the close of `day`; null before the buy.
     function pcStoryCut(st, day) {
       if (!st || day < st.d0) return null;
-      return { ...st, stops: st.stops.filter(x => x[0] <= day), trims: st.trims.filter(x => x[0] <= day), exit: st.exit && st.exit.d <= day ? st.exit : null };
+      return { ...st, stops: st.stops.filter(x => x[0] <= day), mine: st.mine && st.mine.filter(x => x[0] <= day), trims: st.trims.filter(x => x[0] <= day), exit: st.exit && st.exit.d <= day ? st.exit : null };
     }
     // pure: a date → its bar in view: the first session on or after it; -1 left of the view, null past it.
     function pcStoryAt(m, d) {
@@ -11811,11 +11813,16 @@
       return `<span class="pc-watch-line absolute top-0 bottom-0 border-l border-dotted border-slate-300/50 pointer-events-none" style="left:${x}%"></span>`
         + `<span class="pc-watch-mark absolute text-[0.7rem] leading-none text-white pointer-events-none" title="Added to your watchlist" style="left:calc(${x}% - 0.35rem);top:max(0px, calc(${(+y(m.h[i])).toFixed(1)}% - 21px))">★</span>`;
     }
+    // TRADE-STOPS. pure: your own broker stop on each visible session; [] until you recorded one.
+    function pcMySteps(m, st) { return st.mine ? pcStopSteps(m, { ...st, stops: st.mine }) : []; }
     function pcStorySvg(m, st, y) {
       if (!st) return '';
-      const steps = pcStopSteps(m, st), pts = [];
-      steps.forEach((v, i) => { if (v !== null) pts.push(`${i * 10},${y(v)}`, `${i * 10 + 10},${y(v)}`); });
-      return pts.length ? `<polyline class="pc-story-stop text-red-400" points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke"/>` : '';
+      const line = (steps, cls, dash) => {
+        const pts = [];
+        steps.forEach((v, i) => { if (v !== null) pts.push(`${i * 10},${y(v)}`, `${i * 10 + 10},${y(v)}`); });
+        return pts.length ? `<polyline class="${cls}" points="${pts.join(' ')}" fill="none" stroke="currentColor" stroke-width="1.8" ${dash}vector-effect="non-scaling-stroke"/>` : '';
+      };
+      return line(pcStopSteps(m, st), 'pc-story-stop text-red-400', '') + line(pcMySteps(m, st), 'pc-story-mine text-sky-300', 'stroke-dasharray="4 3" ');
     }
     // B / T badges, and the +R lines that fall inside the drawn price range.
     function pcStoryLayerHtml(m, st, y, lo, hi, withR) {
@@ -12188,6 +12195,7 @@
       const out = st.exit && st.exit.d <= day ? st.exit : null, last = out ? b.d.filter(d => d <= out.d).length - 1 : end;
       const held = b.c.slice(i0, out ? last : end + 1), now = x => x[0] > from && x[0] <= day, set = st.stops.filter(x => x[0] <= day);
       return { n: last - i0, r: R(out ? out.p : b.c[end]), best: held.length ? R(Math.max(...held)) : null, out, stop: set.length ? set[set.length - 1][1] : null,
+        mine: st.mine ? (st.mine.filter(x => x[0] <= day).pop() || [])[1] ?? null : null,
         trims: st.trims.filter(now).map(x => ({ d: x[0], p: x[1], q: x[3], r: R(x[1]) })), whole: pcTradeWhole(st, out), moved: !out && set.length > 1 && now(set[set.length - 1]),
         sig: !out && st.exit && st.exit.sig && st.exit.sig <= day ? st.exit.sig : null };
     }
@@ -12199,6 +12207,7 @@
       if (!x.out) bits.push(...trims);
       if (x.sig) bits.push(`exit signal ${day(x.sig)}`);
       if (!x.out && x.stop !== null) bits.push(x.moved ? `app stop moved to ${x.stop.toFixed(2)}` : `app stop ${x.stop.toFixed(2)}`);
+      if (!x.out && x.mine !== null && x.mine !== x.stop) bits.push(`your stop ${x.mine.toFixed(2)}`);
       if (x.whole !== null) bits.push(`whole trade ${r(x.whole)}`);
       if (x.best !== null && (x.n || x.out)) bits.push(`best close ${r(x.best)}`);
       return `Bought ${day(st.d0)} at ${st.entry.toFixed(2)} · ${bits.join(' · ')}`;
@@ -12785,7 +12794,8 @@
     function posChartLevels(p) {
       const n = v => (v === null || v === undefined || v === '' ? NaN : parseFloat(v));
       const stop = p.state === 'closed' ? NaN : n(p.current_stop != null ? p.current_stop : p.initial_stop);   // closed: the red steps show it
-      return [{ p: n(p.entry_price), label: 'Entry', cls: 'text-slate-300' }, { p: stop, label: 'Stop', cls: 'text-red-400' }]
+      const mine = p.state !== 'closed' && p.broker ? n(p.broker.own) : NaN;
+      return [{ p: n(p.entry_price), label: 'Entry', cls: 'text-slate-300' }, { p: stop, label: mine > 0 ? 'App stop' : 'Stop', cls: 'text-red-400' }, { p: mine, label: 'My stop', cls: 'text-sky-300' }]
         .filter(l => Number.isFinite(l.p) && l.p > 0);
     }
     function watchChartLevels(entry) {
@@ -19066,7 +19076,10 @@
     function posDerive(p) {
       const entry     = parseFloat(p.entry_price);
       const initStop  = parseFloat(p.initial_stop);
-      const curStop   = parseFloat(p.current_stop != null ? p.current_stop : p.initial_stop);
+      const appStop   = parseFloat(p.current_stop != null ? p.current_stop : p.initial_stop);
+      // TRADE-STOPS: the stop really at your broker, once you recorded one; else the app's.
+      const ownStop   = !!(p.broker && p.broker.own > 0 && p.state !== 'closed');
+      const curStop   = ownStop ? p.broker.own : appStop;
       const initQty   = parseFloat(p.initial_qty != null ? p.initial_qty : p.remaining_qty);
       // TRADE-FILLS: once you record your sales they set the shares held; until then the app's trim rule does.
       const sold      = p.sales && Array.isArray(p.sales.trims) ? p.sales.trims : null;     // [[date, price, qty]]
@@ -19074,7 +19087,7 @@
       const qty       = real ? +(initQty - sold.reduce((s, x) => s + x[2], 0)).toFixed(6) : parseFloat(p.remaining_qty != null ? p.remaining_qty : p.initial_qty);
       const last      = (p.last_close != null) ? parseFloat(p.last_close) : NaN;
       const oneR      = (isFinite(entry) && isFinite(initStop)) ? entry - initStop : NaN;   // per-share 1R
-      const stopMoved = isFinite(curStop) && isFinite(initStop) && Math.abs(curStop - initStop) > 1e-9;
+      const stopMoved = isFinite(appStop) && isFinite(initStop) && Math.abs(appStop - initStop) > 1e-9;
       const riskFree  = isFinite(entry) && isFinite(curStop) && curStop >= entry;
       const hasLast   = isFinite(last);
       const lockedIn  = riskFree ? Math.max(curStop - entry, 0) * qty : 0;                   // $ total, floored ≥0
@@ -19083,10 +19096,11 @@
       const plannedRisk = (isFinite(oneR) && isFinite(qty)) ? oneR * qty : NaN;              // US-7 fallback
       const trimmed   = isFinite(initQty) && isFinite(qty) && qty < initQty - 1e-9;
       const banked    = real && isFinite(entry) ? sold.reduce((s, x) => s + (x[1] - entry) * x[2], 0) : 0;   // $ from your recorded sales
-      const acked     = (p.stop_ack_value != null) && isFinite(curStop)
-                        && Math.abs(parseFloat(p.stop_ack_value) - curStop) < 1e-9;
+      const acked     = !ownStop && (p.stop_ack_value != null) && isFinite(appStop)
+                        && Math.abs(parseFloat(p.stop_ack_value) - appStop) < 1e-9;
+      const pending   = stopMoved && !acked && !(ownStop && p.broker.fresh) && isFinite(appStop);   // the app moved its stop since your last word
       return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, riskFree, hasLast,
-               lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked, real, sold: sold || [], banked };
+               lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked, appStop, ownStop, pending, real, sold: sold || [], banked };
     }
 
     // ── POS-HUB (2026-12-18): one-glance summary, broker to-do, track record ─────────────
@@ -19112,8 +19126,8 @@
             if (isFinite(r1) && r1 > 0) out.openR += d.openRisk / r1;
           }
         }
-        if (d.stopMoved && !d.acked && isFinite(d.curStop)) {
-          out.pendingStops.push({ trade_id: p.trade_id, ticker: p.ticker, stop: d.curStop, qty: d.qty });
+        if (d.pending) {
+          out.pendingStops.push({ trade_id: p.trade_id, ticker: p.ticker, stop: d.appStop, qty: d.qty });
         }
       }
       return out;
@@ -19362,7 +19376,7 @@
       const d = posDerive(p);
       const bits = [];
       if (isFinite(d.entry)) bits.push(`entry ${fmtPerSh(d.entry)}`);
-      if (isFinite(d.curStop)) bits.push(`stop ${fmtPerSh(d.curStop)}${d.stopMoved ? ' (trailed)' : ''}`);
+      if (isFinite(d.curStop)) bits.push(`stop ${fmtPerSh(d.curStop)}${d.ownStop ? ' (yours)' : d.stopMoved ? ' (trailed)' : ''}`);
       if (d.hasLast && isFinite(d.oneR) && d.oneR > 0) {
         const rm = (d.last - d.entry) / d.oneR;
         bits.push(`<span class="${rm >= 0 ? 'text-emerald-400' : 'text-red-400'}">${rm >= 0 ? '+' : ''}${rm.toFixed(1)}R</span>`);
@@ -19454,7 +19468,7 @@
       return `
         <div class="pos-levels grid grid-cols-4 gap-2 mt-2.5 bg-slate-900/50 rounded-lg px-2.5 py-2">
           ${cell('Entry', px(d.entry))}
-          ${cell('Stop', px(d.curStop), d.riskFree ? 'text-emerald-300' : 'text-red-300')}
+          ${cell(d.ownStop ? 'My stop' : 'Stop', px(d.curStop), d.riskFree ? 'text-emerald-300' : 'text-red-300')}
           ${cell('Last', px(d.last))}
           ${cell('Shares', isFinite(d.qty) ? String(posShares(d, d.qty)) : '—')}
         </div>${posLadderHtml(d)}`;
@@ -19535,7 +19549,7 @@
 
       if (d.riskFree) {
         let lockLine;
-        if (d.lockedIn > 0 && d.acked) {
+        if (d.lockedIn > 0 && (d.acked || d.ownStop)) {
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free · locked ${fmtSigned(d.lockedIn)}</span>`;
         } else if (d.lockedIn > 0) {
           lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free · ${fmtSigned(d.lockedIn)} once you raise your stop</span>`;
@@ -19605,7 +19619,9 @@
       const err = state.posAckError[p.trade_id];
 
       let row2;
-      if (d.acked) {
+      if (d.ownStop && !d.pending) {
+        row2 = `<span class="text-xs text-sky-300 font-semibold">✓ Yours is ${fmtPerSh(d.curStop)}</span>`;
+      } else if (d.acked) {
         const ackEvent = posNewestEvent(p, 'stop_ack');
         const ackDate = ackEvent ? posFmtDate(ackEvent.trade_date) : '';
         row2 = `<span class="text-xs text-emerald-400 font-semibold">✓ Updated${ackDate ? ' ' + escapeHtml(ackDate) : ''}</span>`;
@@ -19692,10 +19708,10 @@
       const rows = [];
       rows.push(_mKv('Entry', fmtPerSh(d.entry)));
 
-      const stopBasis = d.stopMoved
+      const appBasis = d.stopMoved
         ? 'trailed · ' + posBasisLabel((posNewestEvent(p, 'stop_moved') || {}).payload && posNewestEvent(p, 'stop_moved').payload.basis || p.stop_basis)
         : posBasisLabel(p.stop_basis);
-      rows.push(_mKv('Stop', fmtPerSh(d.curStop) + ' <span class="text-slate-500">(' + escapeHtml(stopBasis) + ')</span>'));
+      rows.push(_mKv('Stop', fmtPerSh(d.curStop) + ' <span class="text-slate-500">(' + (d.ownStop ? `yours; the app\'s is ${fmtPerSh(d.appStop)}, ` : '') + escapeHtml(appBasis) + ')</span>'));
 
       const exitKind = posExitRuleKind(p.meta && p.meta.config);
       if (exitKind) {
@@ -19807,6 +19823,8 @@
           return `You updated your broker stop → ${isFinite(parseFloat(payload.value)) ? parseFloat(payload.value).toFixed(2) : '—'}`;
         case 'partial_exit':
           return `Rule trim ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} @ ${payload.at_atr != null ? escapeHtml(String(payload.at_atr)) : '—'}× ATR`;
+        case 'owner_stop':
+          return `You set your own broker stop → ${isFinite(parseFloat(payload.value)) ? parseFloat(payload.value).toFixed(2) : '—'}${isFinite(parseFloat(payload.app)) ? ` (app's ${parseFloat(payload.app).toFixed(2)})` : ''}`;
         case 'owner_sales':
           if (payload.trims === null && !payload.exit_date) return 'You cleared your sales record';
           return Array.isArray(payload.trims) ? (payload.trims.length ? `You recorded ${payload.trims.length} sale${payload.trims.length === 1 ? '' : 's'}` : 'You recorded no early sales') : 'You recorded the sale date';
@@ -19852,6 +19870,7 @@
           // Optimistic local update — a full re-fetch would also pick this up, but resolving
           // the chip/banner immediately avoids a visible flash back to "pending" on re-render.
           row.stop_ack_value = ackedValue != null ? ackedValue : row.current_stop;
+          if (resp && resp.broker) row.broker = resp.broker;
         }
       } catch (e) {
         if (e && e.unauth) {
@@ -20290,6 +20309,49 @@
         </div>`;
     }
 
+    // ── TRADE-STOPS (2026-12-23, #670): the stop you really set ───────────────────────────────────
+    // Recorded as of now. It becomes the card's stop (risk, locked in, Copy stops); the app's own stop keeps
+    // trailing beside it and still decides the exit signals. "✓ Updated" = same as the app's again.
+    function posMyStopHtml(p, d) {
+      const id = String(p.trade_id || ''), js = escapeHtml(id).replace(/'/g, "\\'"), s = state.posMyStop[id];
+      if (!id || (p.state !== 'open' && p.state !== 'managing')) return '';
+      const b = 'tap touch-manipulation text-xs px-2.5 rounded-lg border border-slate-600 bg-slate-800 text-slate-300';
+      const now = d.ownStop ? `yours since ${posFmtDate(p.broker.date)} · app's ${fmtPerSh(d.appStop)}` : d.acked ? "same as the app's" : '';
+      if (!s) return `<div class="mt-2 flex items-center gap-2 flex-wrap"><button type="button" class="pos-stop-open ${b}" onclick="posMyStopOpen('${js}')">✎ My stop</button><span class="pos-stop-now text-[11px] text-slate-500">${now}</span></div>`;
+      return `<div class="pos-stop-edit mt-2 p-2.5 rounded-lg border border-slate-600 bg-slate-900/50">
+          <label class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">Stop at your broker now</span>
+            <input type="number" inputmode="decimal" step="any" value="${escapeHtml(s.px)}" aria-label="My stop" oninput="posMyStopSet('${js}',this.value)" class="w-28 min-w-0 text-right text-base tabular-nums text-slate-100 bg-slate-900 border border-slate-600 rounded-md px-1.5 py-1.5"></label>
+          <div class="text-[11px] text-slate-500 mt-1">App's stop: ${fmtPerSh(d.appStop)}. Exit signals still use the app's.</div>
+          ${s.err ? `<div class="pos-stop-err text-[11px] text-red-400 mt-1.5">${escapeHtml(s.err)}</div>` : ''}
+          <div class="flex gap-2 mt-2.5"><button type="button" class="pos-stop-save tap touch-manipulation flex-1 text-xs font-bold text-sky-950 bg-sky-400 disabled:opacity-60 rounded-lg px-2.5 py-2" ${s.busy ? 'disabled' : ''} onclick="posMyStopSave('${js}')">${s.busy ? 'Saving…' : 'Save'}</button>
+          <button type="button" class="${b}" onclick="posMyStopClose('${js}')">Cancel</button></div>
+        </div>`;
+    }
+    window.posMyStopOpen = function (id) { const p = posById(id), d = p && posDerive(p); if (d) { state.posMyStop[id] = { px: isFinite(d.curStop) ? String(d.curStop) : '' }; renderPositions(); } };
+    window.posMyStopClose = function (id) { delete state.posMyStop[id]; renderPositions(); };
+    window.posMyStopSet = function (id, v) { if (state.posMyStop[id]) state.posMyStop[id].px = v; };
+    window.posMyStopSave = async function (id) {
+      const s = state.posMyStop[id], p = posById(id);
+      if (!s || !p || s.busy) return;
+      const price = parseFloat(s.px), app = posDerive(p).appStop;
+      s.err = price > 0 ? '' : 'Enter a stop price';
+      if (s.err) { renderPositions(); return; }
+      s.busy = true;
+      renderPositions();
+      try {
+        // The app's own price typed in = "same as the app's".
+        const same = Math.abs(price - app) < 0.005;
+        const res = await posApi('/positions/' + encodeURIComponent(id) + (same ? '/ack-stop' : '/stop'), same ? { method: 'POST' } : { method: 'POST', body: { price } });
+        (state.positionsData || []).forEach(x => { if (String(x.trade_id) === id) { x.broker = res.broker; if (same) x.stop_ack_value = res.stop_ack_value; } });
+        delete state.posMyStop[id];
+      } catch (e) {
+        s.busy = false;
+        if (e && e.unauth) state.positionsData = null;
+        else s.err = `Not saved: ${(e && e.reason) || 'try again'}`;
+      }
+      renderPositions();
+    };
+
     // ── TRADE-FILLS (2026-12-23, owner; #670): your real sales ────────────────────────────────────
     // The app's trims are its rule firing, not sales. "My sales" records what you sold (day, price, shares)
     // and, on a closed trade, the day you sold the rest. Saved as ledger events by the positions worker
@@ -20404,6 +20466,7 @@
           ${extLineHtml(p.ticker, p)}
           ${posStopMovedHtml(p, d)}
           ${posOverlaysHtml(p, d)}
+          ${posMyStopHtml(p, d)}
           ${posSalesHtml(p)}
           ${posChartAffordance(p)}
           ${posDetailsHtml(p, d)}

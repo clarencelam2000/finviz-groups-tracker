@@ -303,8 +303,22 @@ async function attachEventsAndAck(db, user_id, positions) {
     // Edits of the owner's sales record would crowd out stop moves and trims: only the newest one is shown.
     const newestSales = all.find((e) => e.event_type === "owner_sales");
     const display = all.filter((e) => e.event_type !== "owner_sales" || e === newestSales);
-    return { ...p, events: display.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all), sales: ownerSales(all, p) };
+    return { ...p, events: display.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all), sales: ownerSales(all, p), broker: brokerStops(all) };
   });
+}
+
+// TRADE-STOPS (2026-12-23, #670): the stop really resting at the broker. Two events say it: `owner_stop` (the
+// owner's own price) and `stop_ack` ("same as the app's stop"); the newer one, by id, is in force.
+// → { own: price|null, date, fresh, stops }. own = null when it is the app's stop. fresh = the app hasn't
+// moved its stop since. stops = [[date, price], ...] oldest first, null until an own stop was ever recorded.
+export function brokerStops(newestFirst) {
+  const byId = [...newestFirst].sort((a, b) => b.id - a.id);
+  const said = byId.filter((e) => (e.event_type === "owner_stop" || e.event_type === "stop_ack") && typeof e.payload.value === "number");
+  if (!said.some((e) => e.event_type === "owner_stop")) return { own: null, date: null, fresh: false, stops: null };
+  const now = said[0], own = now.event_type === "owner_stop";
+  const moved = byId.find((e) => e.event_type === "stop_moved");
+  return { own: own ? now.payload.value : null, date: now.trade_date, fresh: !moved || moved.id < now.id,
+    stops: said.map((e) => [e.trade_date, e.payload.value]).reverse() };
 }
 
 // CHART-TRADE-STORY: every stop move and trim, oldest first, as small arrays for the PWA's chart

@@ -232,3 +232,11 @@ def test_your_sales_replace_the_rule_trims_and_the_sale_date_wins():
     assert st["exit"]["d"] == D[4] and "whole" not in say(D[3], D[2]) and "sold" not in say(D[3], D[2])
     none = _js("posStory", {**ROW, "sales": {"trims": [], "exit_date": None, "rev": 1}})
     assert none["trims"] == [] and none["real"] is True
+
+
+def test_your_broker_stop_shows_in_the_replay_from_its_day():
+    row = {**ROW, "state": "managing", "broker": {"own": 99, "date": D[3], "fresh": True, "stops": [[D[3], 99]]}}
+    st = _js("posStory", row)
+    say = lambda day, frm: _js("((b, st, d, f) => pcTradeAtText(st, pcTradeAt(b, st, d, f)))", BARS, st, day, frm)
+    assert "your stop 99.00" in say(D[3], D[2]) and "your stop 99" not in say(D[2], D[1])
+    assert _js("pcStoryCut", st, D[2])["mine"] == [[D[1], 95]] and _js("posStory", ROW)["mine"] is None
