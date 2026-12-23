@@ -419,6 +419,28 @@ def test_a_benchmark_lower_low_with_a_higher_low_in_the_stock():
     assert find([50, 48, 45, 46, 47, 48, 49, 50, 51, 52, 53], spy2, 11) is None   # a straight run up has no second low (LLY)
 
 
+def test_the_benchmark_low_is_measured_from_the_low_it_broke():
+    """Owner report 2026-12-23: closes from 2026-11-17 to 12-18 (12-22 not needed)."""
+    d = "11-17 11-18 11-19 11-20 11-23 11-24 11-25 11-27 11-30 12-01 12-02 12-03 12-04 12-07 12-08 12-09 12-10 12-11 12-14 12-15 12-16 12-17 12-18".split()
+    spy = [732.44, 730.2, 715.87, 689.81, 722.29, 718.78, 716.7, 728.32, 732.92, 739.05, 738.86, 739.18, 728.08, 721.14, 724.36, 724.75, 703.5, 705.29, 697.43, 688.57, 696.15, 719.14, 727.39]
+    ihi = [56.94, 56.89, 56.03, 55.38, 56.51, 57.48, 57.82, 57.91, 57.23, 56.52, 56.95, 55.91, 56.76, 57.07, 57, 56.21, 54.71, 55.57, 55.73, 55.31, 55.76, 55.69, 56.05]
+    txg = [56.3, 57.07, 57.38, 51.8, 57.65, 57.27, 55.68, 56.53, 58.21, 56.72, 62.12, 59.69, 60.79, 59.67, 62.47, 63.43, 58.49, 59.96, 60.35, 61.01, 71.67, 70.14, 71.33]
+    ew = [105.43, 105.23, 103.88, 101.85, 105.06, 106.12, 106.36, 106, 104.94, 104.11, 104.91, 104.96, 107.67, 107.88, 107.05, 106.31, 105.06, 105.83, 105.5, 104.61, 106.69, 106.3, 105.9]
+
+    def find(c, b, frm=0):
+        w = _js("rsLowerLow", c, [x / y for x, y in zip(c, b)], len(c), frm)
+        return w and ([d[w[k]] for k in ("a", "b", "sa", "sb")], w["bench"], w["stock"])
+    # Missed before: SPY's small 12-07 low was the only one compared with 12-15.
+    assert find(txg, spy) == (["11-20", "12-15", "11-20", "12-10"], -0.2, 12.9)
+    # Drawn from 12-01 on EW against 12-03 on IHI before: EW had no low on 12-03.
+    assert find(ew, ihi) == (["11-20", "12-10", "11-20", "12-10"], -1.2, 3.2)
+    assert find(txg, spy, 5) is None                        # the low it broke is left of the view
+    # A stock that has closed under its own November low since is not holding a higher one.
+    assert find([*txg[:16], 51.5, *txg[17:]], spy) is None
+    # Before a deeper benchmark low the comparison stops: 12-15 is a higher low than 11-20 here.
+    assert find(txg, [*spy[:3], 650, *spy[4:]])[0][:2] == ["11-25", "12-15"]
+
+
 def test_tall_rs_draws_the_benchmark_and_is_remembered():
     def check(page, _):
         _search(page, "AVGO", "vs 50MA")
