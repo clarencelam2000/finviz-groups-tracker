@@ -1022,6 +1022,8 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-22 (#664) **CHART-EARNINGS**: E on the first session after the last report, its % and the % since, or the next date (Finviz date, names in Picks).
   - ✅ Done 2026-12-23 (#668) **CHART-DOUBLE-TAP**: double-tap = 1M and back to the last range.
   - **CHART-SHARE**: save the chart as an image; auto-kept with a logged trade.
-  - 🟡 In review 2026-12-23 **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
-  - **TRADE-FILLS** (2026-12-23): Positions records its rule trims, not your real partial sales, and no fill date for an exit. Let the owner confirm a trim's price and shares (worker + D1: owner sign-off).
+  - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
+  - 🟡 In review 2026-12-23 **TRADE-FILLS** (owner yes, #670): ✎ My sales records real early sales and the sale date; $ and R use them.
+  - **TRADE-STOPS** (2026-12-23, #670): record the stop really set at the broker, next to the app's trailing stop.
+  - **ENGINE-RULES** (2026-12-23, #670): study whether the 7+ ATR trim, its size and the MA trail are the right defaults; owner decides.
   - **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.

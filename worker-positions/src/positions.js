@@ -5,6 +5,7 @@
 import { etDateStr, isoUtc } from "./time.js";
 import { distinctTradeDates, sessionsSince } from "./sweep.js";
 import { effectiveConfig } from "./advance.js";
+import { ownerSales } from "./sales.js";
 
 // Stop bases the WS4 ticket offers, plus 'manual' for the future free-entry form (§ 8a).
 export const STOP_BASES = ["prior_day_low", "todays_low", "20ma", "50ma", "manual"];
@@ -276,7 +277,7 @@ async function attachEventsAndAck(db, user_id, positions) {
   const marks = positions.map(() => "?").join(", ");
   const { results: eventRows } = await db
     .prepare(
-      `SELECT trade_id, ts, trade_date, event_type, payload
+      `SELECT id, trade_id, ts, trade_date, event_type, payload
        FROM position_events
        WHERE user_id = ? AND trade_id IN (${marks})
        ORDER BY ts DESC, id DESC`
@@ -299,7 +300,10 @@ async function attachEventsAndAck(db, user_id, positions) {
     // a trade with >8 non-ack events since the last ack must not hide/stale-ify the ack value.
     const latestAck = all.find((e) => e.event_type === "stop_ack");
     const stop_ack_value = latestAck && typeof latestAck.payload.value === "number" ? latestAck.payload.value : null;
-    return { ...p, events: all.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all) };
+    // Edits of the owner's sales record would crowd out stop moves and trims: only the newest one is shown.
+    const newestSales = all.find((e) => e.event_type === "owner_sales");
+    const display = all.filter((e) => e.event_type !== "owner_sales" || e === newestSales);
+    return { ...p, events: display.slice(0, EVENTS_DISPLAY_CAP), stop_ack_value, story: tradeStory(all), sales: ownerSales(all, p) };
   });
 }
 

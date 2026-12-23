@@ -14,6 +14,7 @@
 // §11; ADR-012. worker-positions/CLAUDE.md § Phase 3b-ii.
 
 import { confirmExit, stillHolding, correctExit, reopen, effectiveConfig } from "./advance.js";
+import { exitDateError, loadSales, saveSales } from "./sales.js";
 import { etDateStr, isoUtc } from "./time.js";
 
 // VOID_WINDOW_MINUTES (POS-UNDO, 2026-12-19): how long after a position is created (`opened_at`) the owner
@@ -217,6 +218,13 @@ export async function applyTransition(db, { user_id, trade_id, action, body = {}
       return { error: "exit_price must be a number > 0", status: 400 };
     }
     outcome = confirmExit(pos, { exit_price, trade_date, now_iso });
+    // TRADE-FILLS: the day it was really sold, in the same batch as the close (optional).
+    if (body.exit_date !== undefined && body.exit_date !== null) {
+      const cur = await loadSales(db, user_id, pos);
+      const e = exitDateError(body.exit_date, pos, cur.trims, trade_date);
+      if (e) return { error: e, status: 400 };
+      outcome.events.push({ event_type: "owner_sales", payload: { exit_date: body.exit_date } });
+    }
     expectedState = "closing";
   } else if (action === "still-holding") {
     if (pos.state !== "closing") return { error: `cannot still-holding from state '${pos.state}'`, status: 409 };
@@ -294,4 +302,11 @@ export async function applyTransition(db, { user_id, trade_id, action, body = {}
   // outcome.position.meta is already the parsed object (loadPosition parsed it, the pure fns spread
   // it through), so the response matches /positions' object-meta shape without re-parsing.
   return { position: outcome.position };
+}
+
+// TRADE-FILLS: the owner's real sales. Event-only like ackStop: no `positions` column is written.
+export async function recordSales(db, { user_id, trade_id, body, now = new Date() }) {
+  const pos = await loadPosition(db, user_id, trade_id);
+  if (!pos) return { error: "not found", status: 404 };
+  return saveSales(db, { user_id, pos, body, now });
 }

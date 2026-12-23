@@ -19,7 +19,7 @@ const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
 for (const c of ['_setupFmtD', 'PC_STORY_FIT_X']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['pcSigned', 'posEtDate', 'posStory', 'posStoryExit', 'pcStoryOnBars', 'pcExitWord', 'pcTradeNo', 'pcStoryFits', 'pcStoryCut', 'pcTradeAt', 'pcTradeAtText']) {
+for (const f of ['pcSigned', 'posEtDate', 'posStory', 'posStoryExit', 'pcStoryOnBars', 'pcExitWord', 'pcTradeNo', 'pcStoryFits', 'pcStoryCut', 'pcTradeWhole', 'pcTradeAt', 'pcTradeAtText']) {
   const i = src.indexOf('\n    function ' + f + '('), one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
 }
@@ -53,9 +53,9 @@ def test_each_day_shows_only_what_was_known():
     def say(day, came_from):
         return _js("((b, st, d, f) => pcTradeAtText(st, pcTradeAt(b, st, d, f)))", BARS, st, day, came_from)
     assert say(D[0], D[0]) == "Before your buy"
-    assert say(D[1], D[0]) == "Bought 12/2 at 100.00 · buy day · closed +0.2R · stop 95.00"
-    assert say(D[2], D[1]) == "Bought 12/2 at 100.00 · 1 session · now +1.0R · stop moved to 97.00 · best close +1.0R"
-    assert say(D[3], D[2]) == "Bought 12/2 at 100.00 · 2 sessions · now +2.4R · rule trim 12/4 at 110.00, +2.0R · stop moved to 103.00 · best close +2.4R"
+    assert say(D[1], D[0]) == "Bought 12/2 at 100.00 · buy day · closed +0.2R · app stop 95.00"
+    assert say(D[2], D[1]) == "Bought 12/2 at 100.00 · 1 session · now +1.0R · app stop moved to 97.00 · best close +1.0R"
+    assert say(D[3], D[2]) == "Bought 12/2 at 100.00 · 2 sessions · now +2.4R · rule trim 12/4 at 110.00, +2.0R · app stop moved to 103.00 · best close +2.4R"
     # Sold: the close after it (90) changes nothing.
     sold = "Bought 12/2 at 100.00 · sold 12/7 at 107.50: +1.5R · best close +2.4R"
     assert say(D[4], D[3]) == sold and say(D[5], D[4]) == sold
@@ -216,3 +216,19 @@ def test_the_sale_shows_on_its_day_when_it_gapped_under_everything(server):  # n
         page.evaluate("__pcReplayStep(1)")
         assert page.locator("#chart-full .pc-story-S").count() == 1 and "sold" in page.locator("#chart-full .pc-replay-trade").inner_text()
         browser.close()
+
+
+def test_your_sales_replace_the_rule_trims_and_the_sale_date_wins():
+    mine = {**ROW, "initial_qty": 40, "exit_signal_date": D[3], "closed_at": D[5] + "T22:00:00Z",
+            "sales": {"trims": [[D[2], 104, 10]], "exit_date": D[4], "rev": 5}}
+    st = _js("pcStoryOnBars", BARS, _js("posStory", mine))
+    say = lambda day, frm: _js("((b, st, d, f) => pcTradeAtText(st, pcTradeAt(b, st, d, f)))", BARS, st, day, frm)
+    assert "sold 10 on 12/3 at 104.00, +0.8R" in say(D[2], D[1]) and "rule trim" not in say(D[3], D[1])
+    # (10 x 4 + 30 x 7.5) over 40 shares x a 5-point risk
+    assert "exit signal 12/4, sold 12/7 at 107.50: +1.5R · whole trade +1.3R" in say(D[4], D[3])
+    # No sale date: the rest was sold on or after the last early sale, and nothing is told before its day.
+    late = {**mine, "exit_price": 109, "sales": {"trims": [[D[4], 107, 10]], "exit_date": None, "rev": 5}}
+    st = _js("pcStoryOnBars", BARS, _js("posStory", late))
+    assert st["exit"]["d"] == D[4] and "whole" not in say(D[3], D[2]) and "sold" not in say(D[3], D[2])
+    none = _js("posStory", {**ROW, "sales": {"trims": [], "exit_date": None, "rev": 1}})
+    assert none["trims"] == [] and none["real"] is True
