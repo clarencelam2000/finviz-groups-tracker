@@ -29,7 +29,7 @@ DAYS = _weekdays(date(2023, 1, 2), 400)
 CUT = 380
 FACTS = {"rk1": 3, "rk0": 3, "rs": 99, "dv": 300, "adr": 5, "e21": 1, "pk": 3, "tch": 1, "clus": 1, "days": 3, "tts": 9,
          "brt": 2, "m40": 4, "leg": 2, "rest": 1, "spk": 0.3, "vdu": 0.9, "h52": -3, "mkt": 0, "q200": 1, "twin": 0, "br50": 55,
-         "gap": 0, "gpt": 0, "pts": 6, "tb": 3, "chg": 1, "su": 1, "stp": 2, "sta": 0.4, "r21": 1, "hold21": 5, "best": 6, "mv": 3}
+         "gap": 0, "gpt": 0, "pts": 6, "tb": 3, "chg": 1, "su": 1, "stp": 2, "sta": 0.4, "r21": 1, "hold21": 5, "why21": 1, "rq": 0.5, "holdq": 4, "whyq": 1, "best": 6, "mv": 3}
 
 
 def _file(rows, dates, **extra):
@@ -46,10 +46,14 @@ NOW_ROW = {k: FACTS[k] for k in ("rk1", "rk0", "rs", "dv", "adr", "e21", "pk", "
 LIVE = _file([{"s": "OPEN", "j": 15, "r": 0.8, "why": 3, "hold": 4}], DAYS[CUT:], cut=DAYS[CUT], now={
     "date": DAYS[-1], "ranked": 1, "mkt": {"mkt": 0, "q200": 1, "twin": 0, "br50": 55, "brt": 2},
     "rows": [{"sym": "NOWX", "ind": "Semis", "up": 1, "c": 100, "atr": 4, "pl": 98, "l9": 97, "l10": 96, "l21": 92, "l50": 80, "gz": None, **NOW_ROW}]})
+PDH = _file([{"s": "WIN", "j": 200 + 5 * k, "r": 2.0, "why": 1, "hold": 9} for k in range(3)], DAYS, cut=DAYS[CUT])
+PDH_LIVE = _file([{"s": "OPEN", "j": 15, "r": 0.1, "why": 3, "hold": 4}], DAYS[CUT:], cut=DAYS[CUT])
 LAB = {"schema": 2, "updated": "2026-12-22", "title": "Lab", "intro": ["How it was done"], "sections": [
     {"id": "a", "title": "Finding A", "added": "2026-12-17", "paras": ["The write-up"],
      "examples": [{"ticker": "WIN", "date": DAYS[300], "r": "+5R", "note": "ran"}],
-     "trades": {"name": "A", "where": [["rk1", "<=", 30], ["rs", ">=", 98]], "one": True, "said": "3 trades, +1.17R", "tune": []}},
+     "trades": {"name": "A", "where": [["rk1", "<=", 30], ["rs", ">=", 98]], "one": True, "said": "3 trades, +1.17R", "tune": [],
+                "pdh": {"where": [["rk1", "<=", 30]], "said": "", "note": "Not in the study."}, "rows": [{"where": [["rs", ">=", 99]]}, None]},
+     "table": {"cols": ["Rule", "R"], "rows": [["RS 99", "+5"], ["Other", "0"]]}},
     {"title": "No trades here", "paras": ["Para two"]}]}
 
 
@@ -115,6 +119,45 @@ def test_finding_shows_now_past_trades_chart_and_cutoffs():
             # the write-up's example opens the same trade
             page.click(".lab-example button")
             page.wait_for_function("() => (document.querySelector('.pc-full-title') || {textContent: ''}).textContent.includes('WIN')")
+            assert not errors, errors
+            b.close()
+    finally:
+        server.terminate()
+
+
+def test_the_other_entry_exit_and_the_studys_own_lines():
+    server = start_static_server(ROOT / "docs")
+    try:
+        with sync_playwright() as p:
+            b, page, errors, _ = _open(p, server.port)
+            got = []
+            for name, obj in (("lab_pdh", PDH), ("lab_pdh_live", PDH_LIVE)):
+                def serve(r, _req, body=json.dumps(obj), name=name):
+                    got.append(name)
+                    r.fulfill(body=body, content_type="application/json")
+                page.route(f"**/raw.githubusercontent.com/**/research/{name}.json*", serve)
+            page.wait_for_selector(".lab-dots")
+            ev = lambda: page.inner_text(".lab-ev")  # noqa: E731
+            # another exit: its own R, and back again
+            page.click(".lab-ex-21")
+            assert "+1.00R" in ev() and "with another exit" in page.inner_text(".lab-changed")
+            assert "under 21EMA" in page.locator(".lab-trade").first.inner_text()
+            page.click(".lab-ex-50")
+            assert "+1.17R" in ev() and page.locator(".lab-changed").count() == 0
+            # a line of the study's table opens its own trades; a line without a rule does nothing
+            assert page.locator("tr.lab-door").count() == 1
+            page.click("tr.lab-door")
+            assert "+5.00R" in ev() and "RS 99" in page.inner_text(".lab-changed")
+            # added up
+            page.click("button:has-text('Added up')")
+            assert page.locator(".lab-sum").count() == 1 and page.locator(".lab-dots circle").count() == 0
+            page.click("button:text-is('Trades')")
+            # the prior-day-high break is fetched only now
+            assert not got
+            page.click(".lab-ent-pdh")
+            page.wait_for_function("() => document.querySelector('.lab-ev') && document.querySelector('.lab-ev').innerText.includes('+2.00R')")
+            assert sorted(set(got)) == ["lab_pdh", "lab_pdh_live"]
+            assert "Not in the study." in page.inner_text(".lab-said") and page.locator(".lab-practice-btn").count() == 0
             assert not errors, errors
             b.close()
     finally:
