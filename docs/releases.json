@@ -1,10 +1,10 @@
 {
-  "current": "2026.12.23.16",
+  "current": "2026.12.23.17",
   "releases": [
     {
-      "version": "2026.12.23.16",
+      "version": "2026.12.23.17",
       "date": "2026-12-20",
-      "title": "Charts: anchored VWAP, gap zones",
+      "title": "Charts: anchored VWAP, past undercuts, images",
       "tag": "feature",
       "shots": [
         {
@@ -15,6 +15,7 @@
         }
       ],
       "notes": [
+        "Charts: read an undercut (▲) day to see what it did next, e.g. → +2.4R, sold 11/4; ⇩ Image in the legend saves or shares the chart",
         "Charts: ⚓ VWAP: Measure from earnings, a gap or a low, tap it: average price paid since, on every range until ✕; up to 3 a stock",
         "Charts: shaded unfilled gaps (green support, red resistance, grey untested); only daily closes shrink or end one. ▭ Gaps toggles",
         "Picks: ▭ chip says how the last session met a gap (undercut and back over, tested, closed inside or below) and earlier tests",

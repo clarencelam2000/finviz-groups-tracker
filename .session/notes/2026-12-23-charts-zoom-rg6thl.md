@@ -7,5 +7,6 @@
 - CHART-ZOOM: ⤢ Zoom from Measure (`docs/CLAUDE.md` `PC_ZOOM_MIN`). Browser tests reach the app's private functions through `_expose` / `__ev` in `tests/test_pwa_chart_zoom.py`.
 - REPLAY-OLDER: older days from the worker's past windows, joined for Replay only; the date is a picker (`docs/CLAUDE.md` `PC_DEEP_DAYS`).
 - CHART-AVWAP: ⚓ VWAP shares Zoom's place in Measure's row (`PC_AVWAP_KEY`).
+- PAST-SIGNALS: `undercutNext`, checked against `exit_trade` in its test. CHART-SHARE: ⇩ Image (`PC_IMG_SCALE`); not tried on a real iPhone.
 
-**Next:** past signals on this stock, CHART-SHARE (saving to the phone only; keeping one per trade needs new storage = ask). Study leftovers: RECLAIM-WATCH, RECLAIM-INTRADAY.
+**Next:** CHART-KEEP (one picture per trade; new storage = ask). Study leftovers: RECLAIM-WATCH, RECLAIM-INTRADAY.

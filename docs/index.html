@@ -12031,7 +12031,8 @@
             ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
             ${pcAvwapLegendHtml(chartId, m)}
             ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
-            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span>
+            <button type="button" class="pc-img-btn tap rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" title="Save or share this chart as a picture" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcImage(this.dataset.chart)">⇩ Image</button>
+            <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} <span class="pc-hint">· slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span></span>
           </div>
         </div>`;
     }
@@ -12360,6 +12361,125 @@
         return `<button type="button" class="pc-av-x tap rounded border px-1 border-slate-500 bg-slate-800/70 ${a.cls}" title="Remove this VWAP" aria-label="Remove the VWAP from ${pcAvwapDay(a.d)}" data-chart="${escapeHtml(chartId)}" data-d="${escapeHtml(a.d)}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">⚓${pcAvwapDay(a.d)} VWAP${a.far ? ': before these bars' : v.length ? ` ${last.toFixed(2)}` : ': starts after these bars'} ✕</button>`;
       }).join('') + (m.av.length ? guideInfoBtn('avwap') : '');
     }
+    // CHART-SHARE (2026-12-23): ⇩ Image in the legend hands the chart, as drawn, to the phone's share sheet (Save
+    // Image is in it) or downloads it. Nothing is uploaded or kept. Painted here piece by piece: the lines as an
+    // SVG picture, boxes and text on the canvas (a whole page inside an SVG picture is unreliable on iPhones).
+    // PC_IMG_SCALE — picture pixels per screen pixel. PC_IMG_PAD — margin in screen pixels.
+    const PC_IMG_SCALE = 3;
+    const PC_IMG_PAD = 12;
+    // The chart without its buttons, under a line with the name, range and last day, laid out off screen.
+    function pcImageCard(chartId) {
+      const src = document.getElementById(chartId), o = _priceChartOpts[chartId] || {}, m = pcModel(chartId);
+      if (!src || !m) return null;
+      const card = document.createElement('div'), c = src.cloneNode(true), last = m.d[m.n - 1].slice(0, 10);
+      c.querySelectorAll('.pc-tools, .pc-lines, .pc-img-btn, .pc-hint, .guide-info, .pc-head > .float-right, [aria-pressed="false"]').forEach(x => x.remove());
+      [c, ...c.querySelectorAll('[id]')].forEach(x => x.removeAttribute('id'));
+      c.querySelectorAll('.pc-av-x').forEach(x => { x.textContent = x.textContent.replace(' ✕', ''); });
+      c.querySelector('.pc-read').style.minHeight = '';
+      c.classList.remove('price-chart');   // a redraw must not touch the copy
+      card.className = 'pc-img-card bg-slate-950 text-slate-200';
+      card.style.cssText = `position:fixed;top:0;left:-9999px;box-sizing:content-box;padding:${PC_IMG_PAD}px;width:${src.getBoundingClientRect().width}px;--pc-h:${src.querySelector('.pc-svg').getBoundingClientRect().height}px`;
+      const key = m.zoom ? '' : (src.querySelector('.pc-range.bg-sky-600') || {}).textContent || '';
+      card.innerHTML = `<div class="flex items-baseline gap-2 mb-1"><span class="font-mono text-lg font-bold text-white">${escapeHtml(o.title || o.symbol || '')}</span><span class="text-xs text-slate-400">${[m.wk ? 'Weekly' : '', key.trim(), `to ${m.noYear ? _setupFmtD(last) : `${_setupFmtD(last)}/${last.slice(0, 4)}`}`].filter(Boolean).join(' · ')}</span></div>`;
+      card.appendChild(c);
+      document.body.appendChild(card);
+      return card;
+    }
+    const PC_IMG_SVG_CSS = ['color', 'fill', 'stroke', 'opacity', 'fill-opacity', 'stroke-opacity', 'display', 'stroke-width', 'stroke-dasharray'];
+    // An <svg> as a picture: page styles written into it, line widths scaled with the picture.
+    function pcImageSvg(svg) {
+      const r = svg.getBoundingClientRect(), k = PC_IMG_SCALE, copy = svg.cloneNode(true), to = [copy, ...copy.querySelectorAll('*')];
+      [svg, ...svg.querySelectorAll('*')].forEach((x, i) => {
+        const cs = getComputedStyle(x), css = PC_IMG_SVG_CSS.map(p => [p, cs.getPropertyValue(p)]), fixed = x.getAttribute('vector-effect') === 'non-scaling-stroke';
+        to[i].removeAttribute('class');
+        to[i].setAttribute('style', css.filter(([, v]) => v).map(([p, v]) => `${p}:${fixed && /^stroke-(width|dash)/.test(p) ? v.replace(/[\d.]+/g, n => n * k) : v}`).join(';'));
+      });
+      copy.setAttribute('width', r.width * k); copy.setAttribute('height', r.height * k);
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+      return new Promise((ok, no) => { img.onload = () => ok(img); img.onerror = no; });
+    }
+    function pcImageBox(g, r, cs) {
+      const w = ['Top', 'Right', 'Bottom', 'Left'].map(s => (cs[`border${s}Style`] === 'none' ? 0 : parseFloat(cs[`border${s}Width`]) || 0));
+      const round = Math.min(parseFloat(cs.borderTopLeftRadius) || 0, r.width / 2, r.height / 2);
+      g.beginPath(); g.roundRect(r.left, r.top, r.width, r.height, round);
+      g.fillStyle = cs.backgroundColor; g.fill();
+      const side = (s, a) => { g.strokeStyle = cs[`border${s}Color`]; g.setLineDash(cs[`border${s}Style`] === 'dashed' ? [3, 3] : cs[`border${s}Style`] === 'dotted' ? [1, 2] : []); g.beginPath(); a(); g.stroke(); g.setLineDash([]); };
+      if (w.every(x => x > 0)) { g.lineWidth = w[0]; side('Top', () => g.roundRect(r.left + w[0] / 2, r.top + w[0] / 2, r.width - w[0], r.height - w[0], round)); return; }
+      [['Top', r.left, r.top, r.right, r.top], ['Right', r.right, r.top, r.right, r.bottom], ['Bottom', r.left, r.bottom, r.right, r.bottom], ['Left', r.left, r.top, r.left, r.bottom]].forEach(([s, x1, y1, x2, y2], i) => {
+        if (w[i]) { g.lineWidth = w[i]; side(s, () => { g.moveTo(x1, y1); g.lineTo(x2, y2); }); }
+      });
+    }
+    // One text node, word by word where the page put them; a word with digits one character at a time, since the
+    // app's equal-width digits don't exist on a canvas.
+    function pcImageText(g, node, cs) {
+      const range = document.createRange();
+      g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      g.fillStyle = cs.color;
+      const f = g.measureText('Hg'), a = f.fontBoundingBoxAscent, d = f.fontBoundingBoxDescent;
+      const put = (t, i) => {
+        range.setStart(node, i); range.setEnd(node, i + t.length);
+        const q = range.getClientRects()[0];
+        if (q && q.width) g.fillText(t, q.left + (q.width - g.measureText(t).width) / 2, q.top + (q.height - a - d) / 2 + a);
+      };
+      for (const w of node.data.matchAll(/\S+/g)) {
+        if (!/\d/.test(w[0])) { put(w[0], w.index); continue; }
+        let i = w.index;
+        for (const ch of w[0]) { put(ch, i); i += ch.length; }
+      }
+    }
+    async function pcImageCanvas(card) {
+      const svgs = [...card.querySelectorAll('svg')], imgs = new Map(await Promise.all(svgs.map(async s => [s, await pcImageSvg(s)])));
+      const box = card.getBoundingClientRect(), cv = document.createElement('canvas'), g = cv.getContext('2d'), front = [];
+      cv.width = Math.round(box.width * PC_IMG_SCALE); cv.height = Math.round(box.height * PC_IMG_SCALE);
+      g.scale(PC_IMG_SCALE, PC_IMG_SCALE); g.translate(-box.left, -box.top);
+      const paint = (el, alpha, top) => {
+        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+        if (cs.display === 'none' || cs.visibility === 'hidden') return;
+        if (!top && parseInt(cs.zIndex, 10) > 0) { front.push([el, alpha]); return; }
+        const a = alpha * parseFloat(cs.opacity);
+        g.globalAlpha = a;
+        if (imgs.has(el)) { 
+          // Drawn at its own size with no scale on the canvas: a browser may otherwise lay it out again and scale the line widths twice.
+          const im = imgs.get(el), k = PC_IMG_SCALE;
+          if (r.width && r.height) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(im, (r.left - box.left) * k, (r.top - box.top) * k, r.width * k, r.height * k); g.restore(); }
+          return;
+        }
+        // Inline text wrapped over lines has one box a line; only blocks and chips carry a background here.
+        if (r.width && r.height || cs.borderLeftWidth !== '0px') pcImageBox(g, r, cs);
+        el.childNodes.forEach(n => { g.globalAlpha = a; if (n.nodeType === 3) pcImageText(g, n, cs); else if (n.nodeType === 1) paint(n, a); });
+      };
+      paint(card, 1);
+      front.forEach(([el, a]) => paint(el, a, true));
+      return cv;
+    }
+    async function pcImageFile(chartId) {
+      const card = pcImageCard(chartId);
+      if (!card) return null;
+      try {
+        const cv = await pcImageCanvas(card), blob = await new Promise(ok => cv.toBlob(ok, 'image/png')), m = pcModel(chartId), o = _priceChartOpts[chartId] || {};
+        return blob && new File([blob], `${(o.symbol || 'chart').replace(/[^A-Za-z0-9.-]/g, '')}${m.noYear ? '' : `-${m.d[m.n - 1].slice(0, 10)}`}.png`, { type: 'image/png' });
+      } finally { card.remove(); }
+    }
+    let _pcImgBusy = false;
+    window.__pcImage = async function (chartId) {
+      if (_pcImgBusy) return;
+      _pcImgBusy = true;
+      try {
+        const file = await pcImageFile(chartId);
+        if (!file) throw new Error('no picture');
+        // Phones share; a computer downloads.
+        if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }   // closed the sheet
+        }
+        const a = document.createElement('a'), url = URL.createObjectURL(file);
+        a.href = url; a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      } catch (_) {
+        const b = document.querySelector(`#${CSS.escape(chartId)} .pc-img-btn`);
+        if (b) b.textContent = "Couldn't make the picture";
+      } finally { _pcImgBusy = false; }
+    };
     const _pcZoom = {};    // key → { tf, a, b } first and last day of a zoomed view (CHART-ZOOM)
     // CHART-ZOOM (owner ask, 2026-12-23): the two days picked with Measure become the view. Buttons only: a
     // sliding finger keeps reading days. Daily and weekly bars; 1D / 5D have none. Out again: ✕ Zoom out, a
