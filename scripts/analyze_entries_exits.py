@@ -160,6 +160,7 @@ def gap_events(h, l, c) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 # ── exits ────────────────────────────────────────────────────────────────────────────────────────────────
+# "eng" = the app's rules when the study ran; TWO-CLOSE-RULE (same day) made "eng_no2c" the live ones.
 ENG = dict(be_r=3.0, two=2, trail=False, trim_start=7, trim3=0.0, arm=False, switch=None, severe=3.0)
 ENGINES = {
     "eng_v1": {**ENG, "be_r": 1.0, "trail": True}, "eng": ENG, "eng_no2c": {**ENG, "two": 999},

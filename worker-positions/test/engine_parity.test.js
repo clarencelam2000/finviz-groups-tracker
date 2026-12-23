@@ -22,12 +22,12 @@ describe("engine parity fixture (REPO-GUARDS-2)", () => {
     expect(fixture.cases.some((c) => c.expected.trims > 0)).toBe(true);
   });
 
-  it("knob cases exist and the knobs change outcomes (PRE_WIDEN_TRAIL none, TWO_CLOSE_EXIT 999)", () => {
+  it("knob cases exist and the knobs change outcomes (PRE_WIDEN_TRAIL none, TWO_CLOSE_EXIT 2)", () => {
     const knob = fixture.cases.filter((c) => c.config);
     expect(knob.some((c) => c.config.PRE_WIDEN_TRAIL === "none")).toBe(true);
     expect(knob.some((c) => c.config.TWO_CLOSE_EXIT === 999)).toBe(true);
-    // 999 disables the exit: no 999-config case may exit on two_close_below_20ma.
-    expect(knob.filter((c) => c.config.TWO_CLOSE_EXIT === 999)
+    // Off by default (999): only a case that turns it on may exit on two_close_below_20ma.
+    expect(fixture.cases.filter((c) => c.config?.TWO_CLOSE_EXIT !== 2)
       .some((c) => c.expected.reason === "two_close_below_20ma")).toBe(false);
   });
 

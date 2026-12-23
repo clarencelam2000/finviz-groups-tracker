@@ -94,6 +94,13 @@ don't call a low win rate or a tail-driven mean a weakness in itself. What still
 measurement errors that create fake tails (wrong prices, hindsight fills, slippage
 assumptions). Those are worth flagging.
 
+**The wording too (owner, 2026-12-23):** *"Nothing wrong with a long tail - I don't know why we keep flagging
+'a few huge winners carry all of this' - I don't mind us getting the data but stop framing long tails as some big
+issue."* The top 5% of trades making most of the gains is normal for swing trading. So:
+- Keep the without-best-3 / best-5 rows in report tables, for comparing two rules or lists on the same trades.
+- Don't put them in a headline, KPI, "main caution", or "but" clause, and don't write "carried by a few winners".
+- Say the shape plainly when it helps: win rate, size of the wins, 10R+ count, losing runs.
+
 **Tight stops are not a measurement error (2026-12-14).** Both theme-radar R tests got this wrong:
 one clamped the stop to at least 0.5 ATR, the other labelled sub-0.25-ATR low-of-day stops "fake
 tails" and led with a 1-ATR stop. A stop at the entry day's low is known at entry, and a tight

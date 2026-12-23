@@ -90,6 +90,9 @@ describe("effectiveConfig", () => {
   });
 });
 
+// The two-close exit is off by default since TWO-CLOSE-RULE (2026-12-23); these tests turn it on.
+const TWO_CLOSE_CFG = { ...ENGINE_CONFIG, TWO_CLOSE_EXIT: 2 };
+
 // ── Exit checks (ordered; each SIGNALS → Closing, never Closed) ────────────────────────
 describe("advance — exit signals land in Closing (never Closed)", () => {
   it("(a) stop hit → Closing at the stop level", () => {
@@ -116,7 +119,7 @@ describe("advance — exit signals land in Closing (never Closed)", () => {
     expect(r.position.exit_reason).toBe("severe_breakdown");
   });
   it("(c) second consecutive close below 20MA → two_close_below_20ma", () => {
-    const r = advance(pos({ caution_flag: 1 }), bar({ close: 99, sma20: 100, sma50: 95, low: 95, prev_close: 100 }));
+    const r = advance(pos({ caution_flag: 1 }), bar({ close: 99, sma20: 100, sma50: 95, low: 95, prev_close: 100 }), TWO_CLOSE_CFG);
     expect(r.position.exit_reason).toBe("two_close_below_20ma");
   });
   it("(b) HARD_EXIT_BASIS='20ma' override → close_below_20ma on the FIRST close, not two_close_below_20ma", () => {
@@ -135,19 +138,19 @@ describe("advance — exit signals land in Closing (never Closed)", () => {
 // ── Two-close soft exit: caution counter, reset, and the deliberate 50MA-basis case ───────────
 describe("advance — two-close-below-20MA state", () => {
   it("first close below 20MA → caution (no exit), still advances the stop", () => {
-    const r = advance(pos(), bar({ close: 99, sma20: 100, sma50: 95, low: 98, prev_close: 100 }));
+    const r = advance(pos(), bar({ close: 99, sma20: 100, sma50: 95, low: 98, prev_close: 100 }), TWO_CLOSE_CFG);
     expect(r.position.state).toBe("managing");
     expect(r.position.caution_flag).toBe(1);
     expect(types(r)).toContain("caution");
     expect(types(r)).not.toContain("exit_signal");
   });
   it("close back at/above 20MA resets the caution counter", () => {
-    const r = advance(pos({ caution_flag: 1 }), bar({ close: 101, sma20: 100 }));
+    const r = advance(pos({ caution_flag: 1 }), bar({ close: 101, sma20: 100 }), TWO_CLOSE_CFG);
     expect(r.position.caution_flag).toBe(0);
   });
   it("two closes below 20MA while ABOVE the 50MA stop still exits (deliberate, §7)", () => {
     const p = pos({ caution_flag: 1, trail_basis: "50ma", current_stop: 95, profit_floor: 95 });
-    const r = advance(p, bar({ close: 98, sma20: 100, sma50: 95, low: 97, prev_close: 98 }));
+    const r = advance(p, bar({ close: 98, sma20: 100, sma50: 95, low: 97, prev_close: 98 }), TWO_CLOSE_CFG);
     expect(r.position.exit_reason).toBe("two_close_below_20ma");
   });
   it("TWO_CLOSE_EXIT=0 override exits on the FIRST close below 20MA (falsy-zero must not fall back to the default 2)", () => {
@@ -194,15 +197,16 @@ describe("advance — PRE_WIDEN_TRAIL / Top RS preset", () => {
     const r = advance(p, bar({ close: 112, sma20: 108, sma50: 105, low: 110 }), effectiveConfig(p));
     expect(r.position.current_stop).toBe(100);
   });
-  it("TWO_CLOSE_EXIT=999 never exits on closes below the 20MA (counter keeps counting)", () => {
+  it("TWO_CLOSE_EXIT=999 never exits on closes below the 20MA, counts nothing and writes no caution", () => {
     let p = pos({ meta: { source: "manual", widen_enabled: true, config: preset } });
     const cfg = effectiveConfig(p);
     for (let i = 0; i < 5; i++) {
       const r = advance(p, bar({ trade_date: `2026-08-0${i + 5}`, close: 99, sma20: 100, sma50: 95, low: 97, prev_close: 99 }), cfg);
       expect(r.position.state).not.toBe("closing");
+      expect(types(r)).not.toContain("caution");
       p = r.position;
     }
-    expect(p.caution_flag).toBe(5);
+    expect(p.caution_flag).toBe(0);
   });
   it("preset still exits on stop hit and close below 50MA", () => {
     const p = pos({ meta: { source: "manual", widen_enabled: true, config: preset } });
@@ -275,13 +279,17 @@ describe("advance — ENGINE-RULES defaults", () => {
     expect(b.position.state).toBe("managing");
     expect(b.position.caution_flag).toBe(0);
   });
-  it("a close below the 50MA exits at that close; two closes in a row below the 20MA exit", () => {
+  it("a close below the 50MA exits at that close; closes in a row below the 20MA do not (TWO-CLOSE-RULE), held trades included", () => {
     const x = advance(pos(), day(5, { close: 100.5, low: 100, sma20: 100, sma50: 101 }));
     expect(x.position).toMatchObject({ state: "closing", exit_reason: "close_below_50ma", expected_exit_price: 100.5 });
-    const a = advance(pos(), day(5, { close: 102, low: 101, sma20: 103, sma50: 95 }));
-    expect(a.position.state).toBe("managing");
+    // A held trade that already had its first close below when the rule was dropped: the count clears.
+    const held = pos({ state: "managing", caution_flag: 1, last_advanced_date: "2026-08-04" });
+    const a = advance(held, day(5, { close: 102, low: 101, sma20: 103, sma50: 95 }));
+    expect(a.position).toMatchObject({ state: "managing", caution_flag: 0 });
     const b = advance(a.position, day(6, { close: 101, low: 100.5, prev_close: 102, sma20: 103, sma50: 95 }));
-    expect(b.position.exit_reason).toBe("two_close_below_20ma");
+    expect(b.position).toMatchObject({ state: "managing", exit_reason: null });
+    const c = advance(b.position, day(7, { close: 94, low: 93.5, prev_close: 101, sma20: 102, sma50: 95 }));
+    expect(c.position.exit_reason).toBe("close_below_50ma");
   });
   it("+1R and +2.9R leave the stop; +3R moves it to entry and suggests 15% once, without selling a share", () => {
     let r = advance(pos(), day(5, { close: 125, high: 129, low: 104, sma20: 120, sma50: 118 }));

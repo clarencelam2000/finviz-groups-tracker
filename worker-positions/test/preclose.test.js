@@ -97,12 +97,14 @@ describe("computePreCloseAdvisory", () => {
   });
 
   it("2b. every close-type exit is severity close and carries the line it is measured against", async () => {
-    seedPos(db, { ticker: "TWO", caution_flag: 1 });
+    seedPos(db, { ticker: "TWO", caution_flag: 1, meta: JSON.stringify({ config: { TWO_CLOSE_EXIT: 2 } }) });
+    seedPos(db, { ticker: "PLAIN", caution_flag: 1 }); // standard rules: no two-close exit
     seedPos(db, { ticker: "CRASH" });
     seedPos(db, { ticker: "SWITCH", meta: JSON.stringify({ config: { TWO_CLOSE_EXIT: 999, EXIT_SWITCH_R: 5 } }) });
     await computePreCloseAdvisory(db, {
       quotes: [
         quote({ ticker: "TWO", close: 99, sma20: 100, sma50: 95 }),
+        quote({ ticker: "PLAIN", close: 99, sma20: 100, sma50: 95 }),
         quote({ ticker: "CRASH", close: 97, sma20: 96, sma50: 95, prev_close: 104 }),
         quote({ ticker: "SWITCH", close: 99, sma20: 100, sma50: 95 }),
       ],
@@ -110,6 +112,7 @@ describe("computePreCloseAdvisory", () => {
     });
     const items = Object.fromEntries((await readPreCloseAdvisory(db, "owner", "2026-08-20")).items.map((i) => [i.ticker, i]));
     expect(items.TWO).toMatchObject({ signal: "two_close_below_20ma", severity: "close" });
+    expect(items.PLAIN).toBeUndefined();
     expect(items.TWO.ref_level).toBeCloseTo(100, 4);
     expect(items.CRASH).toMatchObject({ signal: "severe_breakdown", severity: "close", ref_level: null });
     expect(items.SWITCH).toMatchObject({ signal: "close_below_20ma", severity: "close" });
@@ -128,10 +131,11 @@ describe("computePreCloseAdvisory", () => {
   it("2c2. 'unchecked' asks only for what the trade's own rules read", async () => {
     seedPos(db, { ticker: "TOP", meta: JSON.stringify({ config: { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" } }) });
     seedPos(db, { ticker: "STD" });
+    seedPos(db, { ticker: "TWO", meta: JSON.stringify({ config: { TWO_CLOSE_EXIT: 2 } }) });
     const q = (ticker) => ({ ...quote({ ticker, close: 101, sma50: 95 }), sma20: null });
-    await computePreCloseAdvisory(db, { quotes: [q("TOP"), q("STD")], trade_date: "2026-08-20" });
+    await computePreCloseAdvisory(db, { quotes: [q("TOP"), q("STD"), q("TWO")], trade_date: "2026-08-20" });
     const { items } = await readPreCloseAdvisory(db, "owner", "2026-08-20");
-    expect(items.map((i) => [i.ticker, i.missing])).toEqual([["STD", "moving averages"]]); // Top RS never reads the 20-day
+    expect(items.map((i) => [i.ticker, i.missing])).toEqual([["TWO", "moving averages"]]); // only a two-close trade reads the 20-day
   });
 
   it("2d. first +3R high -> a trim line with the shares; not counted as an exit", async () => {

@@ -179,7 +179,7 @@ sweep (`src/sweep.js`) stays the sole writer of those three. This is load-bearin
 
 Each exit item is `{trade_id, ticker, category:"exit", severity, signal, price, ref_level}`. `severity`
 is `"act"` (already happened: stop touched, or opened below it) or `"close"` (the 4:00 close decides it and
-it is on track: close below the 50MA / 20MA, second close below the 20MA, 3-ATR day). **Both push**
+it is on track: close below the 50MA / 20MA, 3-ATR day). **Both push**
 (PRECLOSE-CLOSE-EXITS, 2026-12-23; before that close-type exits were `"heads_up"` and never reached the
 phone). An unmapped reason counts as `"close"`. Other categories ride in the same list and are not counted in
 `n_flagged`: `"day1"` (entry-day fact), `"trim"` (first +3R high; pushed) and `"unchecked"` (the quote lacks
@@ -299,7 +299,7 @@ edit `ENGINE_CONFIG` (each has an in-code comment) — no other engine code refe
 | `TRIM_PCT` | `0.10` | Fraction of **remaining** qty trimmed at each newly-crossed whole ATR level (asymptotic — never trims a lot to zero). Idempotent + catch-up-correct via the `highest_trim_atr` ledger. |
 | `PRE_WIDEN_TRAIL` | `"none"` | What trails the stop while the 50MA trail does not apply. `"none"` (default since ENGINE-RULES) = nothing: with `WIDEN_TRAIL_BASIS` off the stop is `ruleStop()` = max(first stop, profit floor), applied before the stop check, so a stop the old rules had raised comes back. `"20ma"` = trail the 20SMA (the old default). |
 | `EXIT_SWITCH_R` | `null` | TOP-RS-EXIT-SWITCH (owner 2026-12-18). `null` = off (byte-identical). A number k: the close-below hard exit uses the 20SMA (`close_below_20ma`) until the position's `peak_r` (highest intraday-high R seen, new nullable column from `migrations/0008_peak_r.sql`, engine-owned, written by the sweep) is ≥ k, then the 50SMA (`close_below_50ma`); the bar whose high reaches k flips the line on that same bar. Replaces `HARD_EXIT_BASIS` for that position. Per position via `meta.config`; the PWA sends `{TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false, BREAKEVEN_R: 999, TRIM_START_ATR: 999, SEVERE_BREAKDOWN_ATR: 999, EXIT_SWITCH_R: 5}` as the third Top RS choice. Migration is applied out-of-band (`wrangler d1 execute finviz-positions --remote --file migrations/0008_peak_r.sql`) BEFORE the worker deploy. |
-| `TWO_CLOSE_EXIT` | `2` | Consecutive closes below the 20MA that force a winner's soft exit (`caution_flag` counts them). |
+| `TWO_CLOSE_EXIT` | `999` (off) | Consecutive closes below the 20MA that force a soft exit (`caution_flag` counts them). Off since TWO-CLOSE-RULE (owner 2026-12-23), held trades included: nothing is counted and no `caution` event is written. `2` = the rule before; still works in `meta.config`. |
 | `HARD_EXIT_BASIS` | `50ma` | Close below this MA is an immediate hard exit — `close_below_50ma` (default) or `close_below_20ma` (per-position `20ma` override), reported distinct from `two_close_below_20ma`'s stateful two-consecutive-close rule so an immediate single-close exit is never mislabeled as two closes. `20ma` \| `50ma`. |
 | `SEVERE_BREAKDOWN_ATR` | `3.0` | Single-day `prev_close→close` drop (in ATRs) counting as a one-day crash (`severe_breakdown`). `Infinity` disables it (rely on the 50MA hard-exit alone). |
 | `EARNINGS_WARN_SESSIONS` | `10` | Days-to-earnings at/under which the guardrail **flags** (never auto-exits). Reuses the Focus `EARNINGS_CAUTION_DAYS`. |
