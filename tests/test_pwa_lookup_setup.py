@@ -218,10 +218,11 @@ def test_group_etf_retry_draws_the_chart():
 def test_a_failed_load_stays_failed_when_spy_lands_later():
     """SPY landing after the stock's own failure used to start a silent refetch and stick on Loading."""
     def check(page, calls):
-        page.evaluate("""() => { const f = window.fetch; window.fetch = (u, o) => /bars\\?t=SPY/.test(String(u))
-            ? new Promise(ok => setTimeout(ok, 1200)).then(() => f(u, o)) : f(u, o); }""")
+        # The stock's failure is held 400 ms too, or it can land before "Loading" is ever seen (failed in CI, #674).
+        page.evaluate("""() => { const f = window.fetch; window.fetch = (u, o) => /bars\\?t=/.test(String(u))
+            ? new Promise(ok => setTimeout(ok, /t=SPY/.test(String(u)) ? 1600 : 400)).then(() => f(u, o)) : f(u, o); }""")
         _search(page, "Semiconductors", "Loading price history")
-        page.wait_for_timeout(500)
+        page.wait_for_timeout(900)
         page.evaluate("document.querySelector('#lookup-result .lookup-pin-btn').click()")      # a redraw in between
         page.wait_for_timeout(1500)
         assert "Chart didn't load" in page.locator("#lookup-group-etf").inner_text()
