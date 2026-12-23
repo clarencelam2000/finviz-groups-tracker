@@ -44,7 +44,7 @@ console.log(JSON.stringify(fn(...args)));
 def _js(call, *args):
     if shutil.which("node") is None:
         pytest.skip("node not installed")
-    funcs = ["cardChartId", "posChartLevels", "watchChartLevels", "breakIsReal", "barsAfterBreak", "chartFlipItems",
+    funcs = ["cardChartId", "posDerive", "posChartLevels", "watchChartLevels", "breakIsReal", "barsAfterBreak", "chartFlipItems",
              "chartFlipDedupe", "chartFlipMarksFor", "chartFlipToggleMark", "radarName", "radarFlipOrder",
              "fmtDollarVol", "rsLineState", "chartFlipRadarFacts"]
     r = subprocess.run(["node", "-e", _HARNESS, str(HTML), json.dumps([funcs, call, list(args)])],

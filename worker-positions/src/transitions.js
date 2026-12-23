@@ -14,7 +14,7 @@
 // §11; ADR-012. worker-positions/CLAUDE.md § Phase 3b-ii.
 
 import { confirmExit, stillHolding, correctExit, reopen, effectiveConfig } from "./advance.js";
-import { brokerStops } from "./positions.js";
+import { brokerStops, sameStop } from "./positions.js";
 import { exitDateError, loadSales, saveSales } from "./sales.js";
 import { etDateStr, isoUtc } from "./time.js";
 
@@ -152,13 +152,15 @@ export async function persistTransition(db, { trade_id, user_id, expectedState, 
 // migration needed, event_type has no CHECK constraint — see CLAUDE.md § the owner transitions).
 // Idempotent: a repeated tap while current_stop hasn't moved does not append a duplicate event, so
 // mashing the button doesn't spam the activity trail.
-export async function ackStop(db, { user_id, trade_id, now = new Date() }) {
+export async function ackStop(db, { user_id, trade_id, seen, now = new Date() }) {
   const pos = await loadPosition(db, user_id, trade_id); // user-scoped -> null 404s (no existence leak)
   if (!pos) return { error: "not found", status: 404 };
   const value = pos.current_stop;
   if (!isNum(value)) {
     return { error: "position has no current_stop to acknowledge", status: 409 };
   }
+  // The owner confirms the price on their screen; the sweep may have moved the stop since.
+  if (isNum(seen) && !sameStop(seen, value)) return { error: `the app's stop is now ${value.toFixed(2)}`, status: 409 };
   const now_iso = isoUtc(now);
   const trade_date = etDateStr(now);
   // Guarded insert: only append if the newest word on the broker's stop (an ack, or the owner's own
@@ -182,7 +184,7 @@ export async function ackStop(db, { user_id, trade_id, now = new Date() }) {
       trade_id, user_id, value, trade_id, user_id
     )
     .run();
-  return { ok: true, stop_ack_value: value, broker: await loadBroker(db, user_id, trade_id) };
+  return { ok: true, stop_ack_value: value, broker: await loadBroker(db, user_id, trade_id, value) };
 }
 
 // ── applyTransition(db, {...}) — the route handler's single entry point. ─────────────────────────
@@ -315,31 +317,34 @@ export async function recordSales(db, { user_id, trade_id, body, now = new Date(
 
 // TRADE-STOPS (2026-12-23, #670): the stop the owner really set at the broker, when it isn't the app's.
 // Event-only like ackStop: `current_stop` stays the engine's and still drives every exit signal.
-// "Same as the app's again" is ackStop.
+// body = { price, seen }: seen = the app's stop on the owner's screen, which the nightly sweep may have moved
+// since. A price equal to the app's stop NOW is an ack; anything else is kept exactly as typed.
 export async function recordStop(db, { user_id, trade_id, body, now = new Date() }) {
   const pos = await loadPosition(db, user_id, trade_id);
   if (!pos) return { error: "not found", status: 404 };
   if (pos.state !== "open" && pos.state !== "managing") return { error: `cannot set a stop in state '${pos.state}'`, status: 409 };
-  const price = body && body.price;
+  const price = body && body.price, app = pos.current_stop ?? null;
   if (!isNum(price) || price <= 0) return { error: "price must be a number > 0", status: 400 };
-  await db
+  if (sameStop(price, app)) return { ...(await ackStop(db, { user_id, trade_id, now })), current_stop: app };
+  const res = await db
     .prepare(
       `INSERT INTO position_events (trade_id, user_id, ts, trade_date, event_type, payload)
        SELECT ?, ?, ?, ?, 'owner_stop', ?
-       WHERE EXISTS (SELECT 1 FROM positions WHERE trade_id = ? AND user_id = ? AND state = ?)`
+       WHERE EXISTS (SELECT 1 FROM positions WHERE trade_id = ? AND user_id = ? AND state IN ('open', 'managing'))`
     )
-    .bind(trade_id, user_id, isoUtc(now), etDateStr(now), JSON.stringify({ value: price, app: pos.current_stop ?? null }), trade_id, user_id, pos.state)
+    .bind(trade_id, user_id, isoUtc(now), etDateStr(now), JSON.stringify({ value: price, app: isNum(body.seen) ? body.seen : app }), trade_id, user_id)
     .run();
-  return { broker: await loadBroker(db, user_id, trade_id) };
+  if (!res.meta || !res.meta.changes) return { error: "this trade just closed, reload", status: 409 };
+  return { broker: await loadBroker(db, user_id, trade_id, app), current_stop: app };
 }
 
-export async function loadBroker(db, user_id, trade_id) {
+export async function loadBroker(db, user_id, trade_id, current_stop) {
   const { results } = await db
     .prepare(
       `SELECT id, trade_date, event_type, payload FROM position_events
-       WHERE trade_id = ? AND user_id = ? AND event_type IN ('owner_stop', 'stop_ack', 'stop_moved')`
+       WHERE trade_id = ? AND user_id = ? AND event_type IN ('owner_stop', 'stop_ack')`
     )
     .bind(trade_id, user_id)
     .all();
-  return brokerStops(results.map((r) => ({ ...r, payload: JSON.parse(r.payload || "{}") })));
+  return brokerStops(results.map((r) => ({ ...r, payload: JSON.parse(r.payload || "{}") })), current_stop);
 }

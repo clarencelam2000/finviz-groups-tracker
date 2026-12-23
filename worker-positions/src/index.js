@@ -560,7 +560,7 @@ export async function handleRequest(request, env, ctx) {
     if (action === "ack-stop") {
       let result;
       try {
-        result = await ackStop(env.POSITIONS_DB, { user_id: auth.user_id, trade_id });
+        result = await ackStop(env.POSITIONS_DB, { user_id: auth.user_id, trade_id, seen: body && body.seen });
       } catch (e) {
         return json({ error: "ack failed" }, 500, request, env);
       }
@@ -577,7 +577,7 @@ export async function handleRequest(request, env, ctx) {
         return json({ error: "save failed" }, 500, request, env);
       }
       if (result.error) return json({ error: result.error }, result.status, request, env);
-      return json({ ok: true, broker: result.broker }, 200, request, env);
+      return json({ ok: true, broker: result.broker, current_stop: result.current_stop, stop_ack_value: result.stop_ack_value ?? null }, 200, request, env);
     }
 
     // TRADE-FILLS: the owner's real trims and exit date; event-only too (sales.js).

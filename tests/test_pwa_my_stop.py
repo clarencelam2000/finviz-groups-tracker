@@ -13,7 +13,7 @@ ROW = {"entry_price": 100, "initial_stop": 95, "current_stop": 104, "initial_qty
 
 
 def _own(price, fresh):
-    return {**ROW, "broker": {"own": price, "date": "2026-12-03", "fresh": fresh, "stops": [["2026-12-03", price]]}}
+    return {**ROW, "broker": {"at": price, "date": "2026-12-03", "fresh": fresh, "stops": [["2026-12-03", price]]}}
 
 
 def test_risk_uses_your_stop_and_the_app_keeps_its_own():
@@ -22,6 +22,10 @@ def test_risk_uses_your_stop_and_the_app_keeps_its_own():
     d = _js("posDerive", _own(98, True))
     assert (d["curStop"], d["appStop"], d["openRisk"], d["riskFree"], d["lockedIn"], d["pending"]) == (98, 104, 120, False, 0, False)
     assert _js("posDerive", _own(98, False))["pending"] is True                  # the app moved again: back on the to-do list
+    d = _js("posDerive", _own(105, False))                                        # yours is tighter: nothing to do
+    assert (d["curStop"], d["pending"]) == (105, False)
+    d = _js("posDerive", _own(104, False))                                        # the app caught up with yours
+    assert (d["ownStop"], d["acked"], d["pending"]) == (False, True, False)
     closed = _js("posDerive", {**_own(98, True), "state": "closed"})
     assert closed["curStop"] == 104 and closed["ownStop"] is False
 
@@ -36,12 +40,14 @@ def test_set_my_stop_then_back_to_the_apps(server):  # noqa: F811
     sent = []
     cors = {"Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*"}
 
-    def answer(own):
+    def answer():
         def go(route, request):
-            if request.method != "OPTIONS":
-                sent.append((request.url.rsplit("/", 1)[1], request.post_data))
+            own = json.loads(request.post_data)["price"] if request.method != "OPTIONS" else 0
+            if own:
+                sent.append(json.loads(request.post_data))
             route.fulfill(content_type="application/json", headers=cors, body=json.dumps(
-                {"ok": True, "stop_ack_value": e - 2, "broker": {"own": own, "date": b["d"][-5], "fresh": True, "stops": [[b["d"][-8], mine], [b["d"][-5], own or e - 2]]}}))
+                {"ok": True, "current_stop": e - 2, "stop_ack_value": None if own == mine else e - 2,
+                 "broker": {"at": own, "date": b["d"][-5], "fresh": True, "stops": [[b["d"][-8], mine], [b["d"][-5], own]]}}))
         return go
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
@@ -52,8 +58,7 @@ def test_set_my_stop_then_back_to_the_apps(server):  # noqa: F811
         page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*",
                    lambda r: r.fulfill(body=json.dumps({"symbol": "X", "bars": b}), content_type="application/json", headers=cors))
         _mock_worker(page, positions_rows=[row])
-        page.route("**/positions/t1/stop", answer(mine))
-        page.route("**/positions/t1/ack-stop", answer(None))
+        page.route("**/positions/t1/stop", answer())
         _boot(page, signed_in=True)
         page.click("[data-tab='positions']")
         page.locator("#pc-pos-t1 .pc-story-stop").wait_for(state="attached")
@@ -62,15 +67,23 @@ def test_set_my_stop_then_back_to_the_apps(server):  # noqa: F811
         page.get_by_label("My stop").fill("0")
         page.locator(".pos-stop-save").dispatch_event("click")
         assert "Enter a stop price" in page.inner_text(".pos-stop-err") and sent == []
+        page.get_by_label("My stop").fill("9999")
+        page.locator(".pos-stop-save").dispatch_event("click")
+        assert "Tap Save again" in page.inner_text(".pos-stop-err") and sent == []
         page.get_by_label("My stop").fill(str(mine))
         page.locator(".pos-stop-save").dispatch_event("click")
-        wait_html(page, "#positions-content", "yours since")
-        assert len(sent) == 1 and sent[0][0] == "stop" and json.loads(sent[0][1]) == {"price": mine}
+        wait_html(page, "#positions-content", "· app's")
+        assert sent == [{"price": mine, "seen": e - 2}]
         assert "My stop" in page.inner_text(".pos-levels") and "Update at your broker" not in page.inner_text("#positions-content")
         page.locator(".pc-story-mine").first.wait_for(state="attached")
+        tops = page.eval_on_selector_all("#pc-pos-t1 .pc-level", "els => els.map(e => [e.textContent.split(' ')[0], parseFloat(e.style.top.slice(5))])")
+        assert [t[0] for t in tops] == ["Entry", "App", "My"] and tops[1][1] - tops[0][1] >= 3 and tops[2][1] - tops[1][1] >= 3
+        page.evaluate("__pcRulerToggle('pc-pos-t1')")
+        assert page.locator("#pc-pos-t1").inner_html().count(str(mine)) > 1             # the ruler opens on your stop
+        page.evaluate("__pcRulerToggle('pc-pos-t1')")
         page.locator(".pos-stop-open").dispatch_event("click")
         page.get_by_label("My stop").fill(str(round(e - 2, 2)))
         page.locator(".pos-stop-save").dispatch_event("click")
         wait_html(page, "#positions-content", "same as the app's")
-        assert sent[1][0] == "ack-stop" and "My stop" not in page.inner_text(".pos-levels") and errs == []
+        assert sent[1]["price"] == round(e - 2, 2) and "My stop" not in page.inner_text(".pos-levels") and errs == []
         browser.close()
