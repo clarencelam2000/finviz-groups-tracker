@@ -1,0 +1,218 @@
+
+## A. Buying, prior-day-high break, Top 30 RS, 2017-26. State = the stock's last new high in 10 sessions
+  all entries                            +0.13R /26602  win 18% 10R+ 2.7%
+  last high: both higher (control)       +0.16R /9057   win 18% 10R+ 2.7%
+  1 step                                 +0.05R /3932   win 17% 10R+ 2.7% | v control -0.11 worse yrs 7/10 less top 3 -0.00 | 20% of month draws >= 0
+  2 steps                                -0.06R /983    win 15% 10R+ 2.8% | v control -0.22 worse yrs 6/10 less top 3 -0.18 | 10% of month draws >= 0
+  3+ steps                               -0.13R /278    win 14% 10R+ 2.5% | v control -0.29 worse yrs 6/10 less top 3 -0.38 | 18% of month draws >= 0
+  2+ steps                               -0.07R /1261   win 15% 10R+ 2.8% | v control -0.24 worse yrs 5/10 less top 3 -0.17 | 7% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      -0.10R /873    win 15% 10R+ 2.7% | v control -0.23 worse yrs 5/10 less top 3 -0.19 | 11% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.16R /454    win 16% 10R+ 2.2% | v control -0.28 worse yrs 5/10 less top 3 -0.32 | 9% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) +0.77R /550    win 18% 10R+ 4.9% | v control +0.65 worse yrs 3/10 less top 3 +0.42 | 93% of month draws >= 0
+
+## A. Buying, prior-day-high break, Top 30 RS, 2017-21. State = the stock's last new high in 10 sessions
+  all entries                            +0.25R /13214  win 19% 10R+ 3.1%
+  last high: both higher (control)       +0.27R /4407   win 19% 10R+ 3.2%
+  1 step                                 +0.16R /1831   win 19% 10R+ 2.7% | v control -0.11 worse yrs 3/5 less top 3 +0.04 | 30% of month draws >= 0
+  2 steps                                +0.11R /470    win 17% 10R+ 3.6% | v control -0.16 worse yrs 2/5 less top 3 -0.10 | 30% of month draws >= 0
+  3+ steps                               +0.02R /133    win 18% 10R+ 2.3% | v control -0.25 worse yrs 3/5 less top 3 -0.36 | 26% of month draws >= 0
+  2+ steps                               +0.09R /603    win 17% 10R+ 3.3% | v control -0.18 worse yrs 2/5 less top 3 -0.07 | 23% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      +0.07R /426    win 18% 10R+ 3.5% | v control -0.18 worse yrs 2/5 less top 3 -0.07 | 26% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.17R /222    win 18% 10R+ 1.8% | v control -0.36 worse yrs 2/5 less top 3 -0.36 | 9% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) +0.69R /272    win 18% 10R+ 4.4% | v control +0.59 worse yrs 2/5 less top 3 +0.05 | 89% of month draws >= 0
+
+## A. Buying, prior-day-high break, Top 30 RS, 2022-26. State = the stock's last new high in 10 sessions
+  all entries                            +0.01R /13388  win 17% 10R+ 2.3%
+  last high: both higher (control)       +0.05R /4650   win 18% 10R+ 2.2%
+  1 step                                 -0.05R /2101   win 16% 10R+ 2.7% | v control -0.10 worse yrs 4/5 less top 3 -0.12 | 25% of month draws >= 0
+  2 steps                                -0.22R /513    win 13% 10R+ 2.1% | v control -0.27 worse yrs 4/5 less top 3 -0.39 | 11% of month draws >= 0
+  3+ steps                               -0.26R /145    win 11% 10R+ 2.8% | v control -0.32 worse yrs 3/5 less top 3 -0.75 | 23% of month draws >= 0
+  2+ steps                               -0.23R /658    win 13% 10R+ 2.3% | v control -0.28 worse yrs 3/5 less top 3 -0.37 | 9% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      -0.27R /447    win 13% 10R+ 2.0% | v control -0.28 worse yrs 3/5 less top 3 -0.44 | 16% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.16R /232    win 13% 10R+ 2.6% | v control -0.19 worse yrs 3/5 less top 3 -0.47 | 26% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) +0.84R /278    win 18% 10R+ 5.4% | v control +0.70 worse yrs 1/5 less top 3 +0.39 | 79% of month draws >= 0
+
+## A. Buying, prior-day-high break, Top 30 RS, 2003-16. State = the stock's last new high in 10 sessions
+  all entries                            +0.22R /38217  win 19% 10R+ 3.0%
+  last high: both higher (control)       +0.13R /13131  win 18% 10R+ 2.8%
+  1 step                                 +0.37R /5315   win 21% 10R+ 3.2% | v control +0.23 worse yrs 4/14 less top 3 +0.34 | 99% of month draws >= 0
+  2 steps                                +0.17R /1285   win 21% 10R+ 2.4% | v control +0.03 worse yrs 7/14 less top 3 +0.04 | 57% of month draws >= 0
+  3+ steps                               +0.21R /362    win 18% 10R+ 3.6% | v control +0.08 worse yrs 9/14 less top 3 -0.01 | 58% of month draws >= 0
+  2+ steps                               +0.18R /1647   win 20% 10R+ 2.7% | v control +0.04 worse yrs 7/14 less top 3 +0.08 | 60% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      +0.13R /1125   win 19% 10R+ 2.7% | v control +0.03 worse yrs 8/14 less top 3 -0.01 | 55% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.08R /546    win 16% 10R+ 2.6% | v control -0.14 worse yrs 10/14 less top 3 -0.23 | 20% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) -0.36R /722    win 14% 10R+ 0.8% | v control -0.34 worse yrs 10/13 less top 3 -0.46 | 1% of month draws >= 0
+
+## B. Holding, prior-day-high break, Top 30 RS, 2017-26: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /7295  hold +2.88 | sell at the close +2.50 (-0.38; half off -0.19; better yrs 5/10; less 3 biggest misses -0.32; 3% of month draws >= 0) | then exit under 21EMA +2.65 (-0.23; half off -0.11; better yrs 5/10; less 3 biggest misses -0.18; 4% of month draws >= 0)
+  1+ steps               3+ ATR /5759  hold +3.58 | sell at the close +3.08 (-0.50; half off -0.25; better yrs 5/10; less 3 biggest misses -0.43; 2% of month draws >= 0) | then exit under 21EMA +3.27 (-0.31; half off -0.15; better yrs 3/10; less 3 biggest misses -0.24; 3% of month draws >= 0)
+  1+ steps               4+ ATR /3625  hold +5.12 | sell at the close +4.58 (-0.54; half off -0.27; better yrs 5/10; less 3 biggest misses -0.47; 3% of month draws >= 0) | then exit under 21EMA +4.69 (-0.43; half off -0.21; better yrs 4/10; less 3 biggest misses -0.35; 1% of month draws >= 0)
+  2+ steps               0+ ATR /2567  hold +4.52 | sell at the close +4.04 (-0.48; half off -0.24; better yrs 3/10; less 3 biggest misses -0.33; 7% of month draws >= 0) | then exit under 21EMA +4.17 (-0.35; half off -0.17; better yrs 6/10; less 3 biggest misses -0.20; 9% of month draws >= 0)
+  2+ steps               3+ ATR /1924  hold +5.36 | sell at the close +4.71 (-0.65; half off -0.33; better yrs 3/10; less 3 biggest misses -0.48; 6% of month draws >= 0) | then exit under 21EMA +4.92 (-0.44; half off -0.22; better yrs 6/10; less 3 biggest misses -0.29; 7% of month draws >= 0)
+  2+ steps               4+ ATR /1012  hold +6.50 | sell at the close +5.50 (-1.00; half off -0.50; better yrs 3/10; less 3 biggest misses -0.82; 2% of month draws >= 0) | then exit under 21EMA +5.98 (-0.52; half off -0.26; better yrs 5/10; less 3 biggest misses -0.34; 6% of month draws >= 0)
+  3+ steps               0+ ATR /591   hold +4.52 | sell at the close +3.98 (-0.55; half off -0.27; better yrs 5/10; less 3 biggest misses -0.25; 19% of month draws >= 0) | then exit under 21EMA +3.91 (-0.61; half off -0.31; better yrs 5/10; less 3 biggest misses -0.44; 4% of month draws >= 0)
+  3+ steps               3+ ATR /365   hold +5.45 | sell at the close +4.47 (-0.98; half off -0.49; better yrs 3/9; less 3 biggest misses -0.54; 11% of month draws >= 0) | then exit under 21EMA +4.83 (-0.62; half off -0.31; better yrs 5/9; less 3 biggest misses -0.35; 11% of month draws >= 0)
+  3+ steps               4+ ATR /108   hold +6.18 | sell at the close +6.57 (+0.39; half off +0.20; better yrs 4/6; less 3 biggest misses +0.75; 69% of month draws >= 0) | then exit under 21EMA +6.33 (+0.15; half off +0.08; better yrs 5/6; less 3 biggest misses +0.40; 62% of month draws >= 0)
+  both higher (control)  0+ ATR /8222  hold +2.54 | sell at the close +1.99 (-0.55; half off -0.28; better yrs 3/10; less 3 biggest misses -0.51; 0% of month draws >= 0) | then exit under 21EMA +2.32 (-0.23; half off -0.11; better yrs 3/10; less 3 biggest misses -0.18; 4% of month draws >= 0)
+  both higher (control)  3+ ATR /6925  hold +3.16 | sell at the close +2.53 (-0.63; half off -0.31; better yrs 3/10; less 3 biggest misses -0.57; 1% of month draws >= 0) | then exit under 21EMA +2.88 (-0.28; half off -0.14; better yrs 3/10; less 3 biggest misses -0.22; 4% of month draws >= 0)
+  both higher (control)  4+ ATR /5254  hold +4.29 | sell at the close +3.41 (-0.88; half off -0.44; better yrs 3/10; less 3 biggest misses -0.81; 0% of month draws >= 0) | then exit under 21EMA +3.93 (-0.36; half off -0.18; better yrs 3/10; less 3 biggest misses -0.29; 4% of month draws >= 0)
+
+## B. Holding, prior-day-high break, Top 30 RS, 2017-21: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /3623  hold +3.28 | sell at the close +2.71 (-0.57; half off -0.29; better yrs 2/5; less 3 biggest misses -0.52; 2% of month draws >= 0) | then exit under 21EMA +3.06 (-0.22; half off -0.11; better yrs 2/5; less 3 biggest misses -0.18; 9% of month draws >= 0)
+  1+ steps               3+ ATR /2925  hold +3.93 | sell at the close +3.28 (-0.66; half off -0.33; better yrs 2/5; less 3 biggest misses -0.59; 3% of month draws >= 0) | then exit under 21EMA +3.69 (-0.25; half off -0.12; better yrs 2/5; less 3 biggest misses -0.19; 11% of month draws >= 0)
+  1+ steps               4+ ATR /1991  hold +5.19 | sell at the close +4.63 (-0.56; half off -0.28; better yrs 2/5; less 3 biggest misses -0.46; 8% of month draws >= 0) | then exit under 21EMA +4.80 (-0.39; half off -0.19; better yrs 2/5; less 3 biggest misses -0.30; 6% of month draws >= 0)
+  2+ steps               0+ ATR /1245  hold +4.23 | sell at the close +3.71 (-0.52; half off -0.26; better yrs 1/5; less 3 biggest misses -0.37; 6% of month draws >= 0) | then exit under 21EMA +4.16 (-0.07; half off -0.04; better yrs 3/5; less 3 biggest misses +0.06; 42% of month draws >= 0)
+  2+ steps               3+ ATR /957   hold +5.06 | sell at the close +4.39 (-0.67; half off -0.33; better yrs 1/5; less 3 biggest misses -0.50; 5% of month draws >= 0) | then exit under 21EMA +4.85 (-0.20; half off -0.10; better yrs 3/5; less 3 biggest misses -0.03; 30% of month draws >= 0)
+  2+ steps               4+ ATR /505   hold +6.76 | sell at the close +5.34 (-1.42; half off -0.71; better yrs 1/5; less 3 biggest misses -1.12; 1% of month draws >= 0) | then exit under 21EMA +5.98 (-0.78; half off -0.39; better yrs 2/5; less 3 biggest misses -0.46; 10% of month draws >= 0)
+  3+ steps               0+ ATR /305   hold +5.84 | sell at the close +4.05 (-1.79; half off -0.89; better yrs 1/5; less 3 biggest misses -1.23; 2% of month draws >= 0) | then exit under 21EMA +4.72 (-1.11; half off -0.56; better yrs 2/5; less 3 biggest misses -0.78; 4% of month draws >= 0)
+  3+ steps               3+ ATR /190   hold +7.01 | sell at the close +4.26 (-2.75; half off -1.38; better yrs 1/5; less 3 biggest misses -1.94; 1% of month draws >= 0) | then exit under 21EMA +5.68 (-1.33; half off -0.66; better yrs 2/5; less 3 biggest misses -0.82; 6% of month draws >= 0)
+  3+ steps               4+ ATR /69    hold +6.19 | sell at the close +5.13 (-1.06; half off -0.53; better yrs 2/4; less 3 biggest misses -0.56; 14% of month draws >= 0) | then exit under 21EMA +5.97 (-0.22; half off -0.11; better yrs 3/4; less 3 biggest misses +0.16; 39% of month draws >= 0)
+  both higher (control)  0+ ATR /4161  hold +2.87 | sell at the close +2.12 (-0.74; half off -0.37; better yrs 1/5; less 3 biggest misses -0.69; 0% of month draws >= 0) | then exit under 21EMA +2.57 (-0.29; half off -0.15; better yrs 2/5; less 3 biggest misses -0.25; 4% of month draws >= 0)
+  both higher (control)  3+ ATR /3532  hold +3.51 | sell at the close +2.66 (-0.85; half off -0.43; better yrs 1/5; less 3 biggest misses -0.79; 0% of month draws >= 0) | then exit under 21EMA +3.14 (-0.37; half off -0.18; better yrs 2/5; less 3 biggest misses -0.31; 3% of month draws >= 0)
+  both higher (control)  4+ ATR /2760  hold +4.60 | sell at the close +3.59 (-1.01; half off -0.51; better yrs 1/5; less 3 biggest misses -0.94; 1% of month draws >= 0) | then exit under 21EMA +4.19 (-0.41; half off -0.21; better yrs 2/5; less 3 biggest misses -0.34; 5% of month draws >= 0)
+
+## B. Holding, prior-day-high break, Top 30 RS, 2022-26: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /3672  hold +2.48 | sell at the close +2.30 (-0.18; half off -0.09; better yrs 3/5; less 3 biggest misses -0.08; 28% of month draws >= 0) | then exit under 21EMA +2.25 (-0.23; half off -0.12; better yrs 3/5; less 3 biggest misses -0.13; 15% of month draws >= 0)
+  1+ steps               3+ ATR /2834  hold +3.22 | sell at the close +2.89 (-0.33; half off -0.17; better yrs 3/5; less 3 biggest misses -0.20; 18% of month draws >= 0) | then exit under 21EMA +2.84 (-0.37; half off -0.19; better yrs 1/5; less 3 biggest misses -0.24; 8% of month draws >= 0)
+  1+ steps               4+ ATR /1634  hold +5.03 | sell at the close +4.52 (-0.51; half off -0.26; better yrs 3/5; less 3 biggest misses -0.37; 8% of month draws >= 0) | then exit under 21EMA +4.55 (-0.48; half off -0.24; better yrs 2/5; less 3 biggest misses -0.31; 8% of month draws >= 0)
+  2+ steps               0+ ATR /1322  hold +4.79 | sell at the close +4.34 (-0.45; half off -0.23; better yrs 2/5; less 3 biggest misses -0.16; 23% of month draws >= 0) | then exit under 21EMA +4.18 (-0.61; half off -0.30; better yrs 3/5; less 3 biggest misses -0.32; 9% of month draws >= 0)
+  2+ steps               3+ ATR /967   hold +5.66 | sell at the close +5.02 (-0.64; half off -0.32; better yrs 2/5; less 3 biggest misses -0.29; 19% of month draws >= 0) | then exit under 21EMA +4.99 (-0.67; half off -0.33; better yrs 3/5; less 3 biggest misses -0.38; 8% of month draws >= 0)
+  2+ steps               4+ ATR /507   hold +6.23 | sell at the close +5.66 (-0.57; half off -0.29; better yrs 2/5; less 3 biggest misses -0.24; 19% of month draws >= 0) | then exit under 21EMA +5.97 (-0.26; half off -0.13; better yrs 3/5; less 3 biggest misses +0.05; 27% of month draws >= 0)
+  3+ steps               0+ ATR /286   hold +3.12 | sell at the close +3.90 (+0.78; half off +0.39; better yrs 4/5; less 3 biggest misses +1.05; 97% of month draws >= 0) | then exit under 21EMA +3.04 (-0.08; half off -0.04; better yrs 3/5; less 3 biggest misses +0.05; 38% of month draws >= 0)
+  3+ steps               3+ ATR /175   hold +3.77 | sell at the close +4.71 (+0.94; half off +0.47; better yrs 2/4; less 3 biggest misses +1.39; 92% of month draws >= 0) | then exit under 21EMA +3.92 (+0.15; half off +0.07; better yrs 3/4; less 3 biggest misses +0.34; 69% of month draws >= 0)
+  3+ steps               4+ ATR too few (39)
+  both higher (control)  0+ ATR /4061  hold +2.21 | sell at the close +1.86 (-0.36; half off -0.18; better yrs 2/5; less 3 biggest misses -0.26; 13% of month draws >= 0) | then exit under 21EMA +2.05 (-0.16; half off -0.08; better yrs 1/5; less 3 biggest misses -0.07; 25% of month draws >= 0)
+  both higher (control)  3+ ATR /3393  hold +2.80 | sell at the close +2.40 (-0.39; half off -0.20; better yrs 2/5; less 3 biggest misses -0.28; 16% of month draws >= 0) | then exit under 21EMA +2.61 (-0.19; half off -0.09; better yrs 1/5; less 3 biggest misses -0.08; 27% of month draws >= 0)
+  both higher (control)  4+ ATR /2494  hold +3.94 | sell at the close +3.21 (-0.73; half off -0.36; better yrs 2/5; less 3 biggest misses -0.57; 7% of month draws >= 0) | then exit under 21EMA +3.64 (-0.30; half off -0.15; better yrs 1/5; less 3 biggest misses -0.15; 20% of month draws >= 0)
+
+## B. Holding, prior-day-high break, Top 30 RS, 2003-16: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /10817 hold +3.05 | sell at the close +2.52 (-0.53; half off -0.26; better yrs 5/14; less 3 biggest misses -0.51; 0% of month draws >= 0) | then exit under 21EMA +2.61 (-0.45; half off -0.22; better yrs 5/14; less 3 biggest misses -0.43; 0% of month draws >= 0)
+  1+ steps               3+ ATR /8804  hold +3.69 | sell at the close +3.18 (-0.52; half off -0.26; better yrs 6/14; less 3 biggest misses -0.49; 0% of month draws >= 0) | then exit under 21EMA +3.19 (-0.50; half off -0.25; better yrs 5/14; less 3 biggest misses -0.48; 0% of month draws >= 0)
+  1+ steps               4+ ATR /5997  hold +4.87 | sell at the close +4.41 (-0.47; half off -0.23; better yrs 6/14; less 3 biggest misses -0.43; 3% of month draws >= 0) | then exit under 21EMA +4.34 (-0.53; half off -0.27; better yrs 6/14; less 3 biggest misses -0.51; 0% of month draws >= 0)
+  2+ steps               0+ ATR /3728  hold +5.16 | sell at the close +4.62 (-0.54; half off -0.27; better yrs 5/14; less 3 biggest misses -0.50; 1% of month draws >= 0) | then exit under 21EMA +4.83 (-0.33; half off -0.16; better yrs 9/14; less 3 biggest misses -0.30; 3% of month draws >= 0)
+  2+ steps               3+ ATR /2891  hold +5.86 | sell at the close +5.31 (-0.55; half off -0.28; better yrs 6/14; less 3 biggest misses -0.50; 2% of month draws >= 0) | then exit under 21EMA +5.56 (-0.30; half off -0.15; better yrs 9/14; less 3 biggest misses -0.26; 9% of month draws >= 0)
+  2+ steps               4+ ATR /1626  hold +7.51 | sell at the close +6.78 (-0.73; half off -0.37; better yrs 5/14; less 3 biggest misses -0.64; 4% of month draws >= 0) | then exit under 21EMA +7.13 (-0.38; half off -0.19; better yrs 9/14; less 3 biggest misses -0.31; 14% of month draws >= 0)
+  3+ steps               0+ ATR /990   hold +6.45 | sell at the close +6.07 (-0.38; half off -0.19; better yrs 9/13; less 3 biggest misses -0.27; 20% of month draws >= 0) | then exit under 21EMA +6.52 (+0.07; half off +0.03; better yrs 8/13; less 3 biggest misses +0.15; 59% of month draws >= 0)
+  3+ steps               3+ ATR /668   hold +7.31 | sell at the close +6.63 (-0.68; half off -0.34; better yrs 8/13; less 3 biggest misses -0.52; 11% of month draws >= 0) | then exit under 21EMA +7.31 (-0.00; half off -0.00; better yrs 8/13; less 3 biggest misses +0.11; 53% of month draws >= 0)
+  3+ steps               4+ ATR /266   hold +9.66 | sell at the close +9.53 (-0.14; half off -0.07; better yrs 4/8; less 3 biggest misses +0.18; 45% of month draws >= 0) | then exit under 21EMA +10.10 (+0.44; half off +0.22; better yrs 5/8; less 3 biggest misses +0.67; 79% of month draws >= 0)
+  both higher (control)  0+ ATR /12885 hold +2.56 | sell at the close +2.01 (-0.55; half off -0.27; better yrs 6/14; less 3 biggest misses -0.53; 0% of month draws >= 0) | then exit under 21EMA +2.16 (-0.40; half off -0.20; better yrs 5/14; less 3 biggest misses -0.38; 0% of month draws >= 0)
+  both higher (control)  3+ ATR /10960 hold +3.15 | sell at the close +2.54 (-0.61; half off -0.30; better yrs 6/14; less 3 biggest misses -0.59; 0% of month draws >= 0) | then exit under 21EMA +2.66 (-0.48; half off -0.24; better yrs 5/14; less 3 biggest misses -0.46; 0% of month draws >= 0)
+  both higher (control)  4+ ATR /8475  hold +4.14 | sell at the close +3.49 (-0.65; half off -0.33; better yrs 6/14; less 3 biggest misses -0.62; 0% of month draws >= 0) | then exit under 21EMA +3.62 (-0.52; half off -0.26; better yrs 6/14; less 3 biggest misses -0.49; 0% of month draws >= 0)
+
+## A. Buying, U&R, Top 30 RS, 2017-26. State = the stock's last new high in 10 sessions
+  all entries                            +0.33R /12590  win 12% 10R+ 3.7%
+  last high: both higher (control)       +0.42R /4935   win 13% 10R+ 4.1%
+  1 step                                 +0.33R /2076   win 11% 10R+ 3.7% | v control -0.09 worse yrs 5/10 less top 3 +0.15 | 37% of month draws >= 0
+  2 steps                                +0.03R /515    win 10% 10R+ 2.5% | v control -0.39 worse yrs 6/10 less top 3 -0.44 | 19% of month draws >= 0
+  3+ steps                               -0.01R /149    win  7% 10R+ 2.7% | v control -0.43 worse yrs 5/8 less top 3 -0.89 | 23% of month draws >= 0
+  2+ steps                               +0.02R /664    win 10% 10R+ 2.6% | v control -0.40 worse yrs 6/10 less top 3 -0.36 | 15% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      -0.27R /470    win  9% 10R+ 2.6% | v control -0.89 worse yrs 7/10 less top 3 -0.57 | 1% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.36R /212    win  7% 10R+ 3.3% | v control -1.02 worse yrs 9/10 less top 3 -0.80 | 3% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) +0.09R /229    win  8% 10R+ 3.9% | v control +0.07 worse yrs 6/9 less top 3 -0.68 | 48% of month draws >= 0
+
+## A. Buying, U&R, Top 30 RS, 2017-21. State = the stock's last new high in 10 sessions
+  all entries                            +0.44R /6086   win 13% 10R+ 4.0%
+  last high: both higher (control)       +0.41R /2396   win 12% 10R+ 4.1%
+  1 step                                 +0.46R /928    win 13% 10R+ 3.9% | v control +0.05 worse yrs 2/5 less top 3 +0.08 | 50% of month draws >= 0
+  2 steps                                +0.26R /232    win 12% 10R+ 2.6% | v control -0.15 worse yrs 2/5 less top 3 -0.51 | 38% of month draws >= 0
+  3+ steps                               +0.44R /67     win  9% 10R+ 3.0% | v control +0.03 worse yrs 2/4 less top 3 -0.93 | 46% of month draws >= 0
+  2+ steps                               +0.30R /299    win 11% 10R+ 2.7% | v control -0.11 worse yrs 2/5 less top 3 -0.42 | 42% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      -0.05R /217    win 10% 10R+ 2.8% | v control -0.61 worse yrs 2/5 less top 3 -0.57 | 14% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.62R /96     win  6% 10R+ 2.1% | v control -1.58 worse yrs 5/5 less top 3 -1.09 | 1% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) -0.86R /112    win  8% 10R+ 1.8% | v control -0.76 worse yrs 4/4 less top 3 -1.12 | 1% of month draws >= 0
+
+## A. Buying, U&R, Top 30 RS, 2022-26. State = the stock's last new high in 10 sessions
+  all entries                            +0.24R /6504   win 11% 10R+ 3.5%
+  last high: both higher (control)       +0.43R /2539   win 13% 10R+ 4.2%
+  1 step                                 +0.23R /1148   win 10% 10R+ 3.6% | v control -0.20 worse yrs 3/5 less top 3 -0.03 | 27% of month draws >= 0
+  2 steps                                -0.16R /283    win  9% 10R+ 2.5% | v control -0.58 worse yrs 4/5 less top 3 -0.69 | 12% of month draws >= 0
+  3+ steps                               -0.38R /82     win  5% 10R+ 2.4% | v control -0.81 worse yrs 3/4 less top 3 -1.24 | 17% of month draws >= 0
+  2+ steps                               -0.21R /365    win  8% 10R+ 2.5% | v control -0.63 worse yrs 4/5 less top 3 -0.64 | 9% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      -0.46R /253    win  8% 10R+ 2.4% | v control -1.14 worse yrs 5/5 less top 3 -0.87 | 0% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.15R /116    win  7% 10R+ 4.3% | v control -0.52 worse yrs 4/5 less top 3 -0.85 | 22% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) +0.99R /117    win  8% 10R+ 6.0% | v control +0.85 worse yrs 2/5 less top 3 -0.50 | 77% of month draws >= 0
+
+## A. Buying, U&R, Top 30 RS, 2003-16. State = the stock's last new high in 10 sessions
+  all entries                            +0.40R /17582  win 13% 10R+ 4.2%
+  last high: both higher (control)       +0.28R /7095   win 12% 10R+ 4.0%
+  1 step                                 +0.51R /2757   win 13% 10R+ 4.6% | v control +0.23 worse yrs 5/14 less top 3 +0.36 | 88% of month draws >= 0
+  2 steps                                +0.64R /672    win 14% 10R+ 5.5% | v control +0.36 worse yrs 6/14 less top 3 +0.24 | 85% of month draws >= 0
+  3+ steps                               -0.10R /188    win  6% 10R+ 3.2% | v control -0.38 worse yrs 7/9 less top 3 -0.79 | 22% of month draws >= 0
+  2+ steps                               +0.48R /860    win 12% 10R+ 5.0% | v control +0.20 worse yrs 7/14 less top 3 +0.15 | 72% of month draws >= 0
+  2+ steps, 2-4 ATR over the 50-day      +0.25R /608    win 11% 10R+ 4.6% | v control -0.06 worse yrs 8/14 less top 3 -0.05 | 42% of month draws >= 0
+  2+ steps, 3-4 ATR over the 50-day      -0.02R /314    win  9% 10R+ 4.8% | v control -0.45 worse yrs 9/13 less top 3 -0.37 | 7% of month draws >= 0
+  2+ steps, over 4 ATR (outside the list gate) -0.27R /302    win  8% 10R+ 2.3% | v control -0.38 worse yrs 9/12 less top 3 -0.70 | 15% of month draws >= 0
+
+## B. Holding, U&R, Top 30 RS, 2017-26: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /2524  hold +6.14 | sell at the close +5.11 (-1.03; half off -0.52; better yrs 5/10; less 3 biggest misses -0.83; 3% of month draws >= 0) | then exit under 21EMA +5.48 (-0.66; half off -0.33; better yrs 3/10; less 3 biggest misses -0.48; 2% of month draws >= 0)
+  1+ steps               3+ ATR /1993  hold +7.54 | sell at the close +6.16 (-1.38; half off -0.69; better yrs 4/10; less 3 biggest misses -1.13; 2% of month draws >= 0) | then exit under 21EMA +6.57 (-0.96; half off -0.48; better yrs 3/10; less 3 biggest misses -0.73; 1% of month draws >= 0)
+  1+ steps               4+ ATR /1238  hold +10.86 | sell at the close +9.53 (-1.33; half off -0.67; better yrs 4/10; less 3 biggest misses -1.02; 4% of month draws >= 0) | then exit under 21EMA +9.60 (-1.26; half off -0.63; better yrs 3/10; less 3 biggest misses -0.98; 1% of month draws >= 0)
+  2+ steps               0+ ATR /916   hold +9.10 | sell at the close +8.24 (-0.86; half off -0.43; better yrs 5/10; less 3 biggest misses -0.35; 16% of month draws >= 0) | then exit under 21EMA +8.49 (-0.61; half off -0.31; better yrs 6/10; less 3 biggest misses -0.11; 20% of month draws >= 0)
+  2+ steps               3+ ATR /702   hold +10.36 | sell at the close +9.01 (-1.35; half off -0.68; better yrs 4/10; less 3 biggest misses -0.77; 6% of month draws >= 0) | then exit under 21EMA +9.42 (-0.94; half off -0.47; better yrs 6/10; less 3 biggest misses -0.48; 7% of month draws >= 0)
+  2+ steps               4+ ATR /370   hold +11.60 | sell at the close +10.22 (-1.37; half off -0.69; better yrs 4/10; less 3 biggest misses -0.78; 6% of month draws >= 0) | then exit under 21EMA +10.85 (-0.75; half off -0.37; better yrs 5/10; less 3 biggest misses -0.13; 15% of month draws >= 0)
+  3+ steps               0+ ATR /219   hold +9.01 | sell at the close +9.14 (+0.13; half off +0.06; better yrs 5/9; less 3 biggest misses +0.97; 58% of month draws >= 0) | then exit under 21EMA +9.25 (+0.23; half off +0.12; better yrs 6/9; less 3 biggest misses +0.74; 68% of month draws >= 0)
+  3+ steps               3+ ATR /153   hold +9.63 | sell at the close +9.38 (-0.25; half off -0.13; better yrs 3/7; less 3 biggest misses +0.96; 45% of month draws >= 0) | then exit under 21EMA +9.93 (+0.30; half off +0.15; better yrs 5/7; less 3 biggest misses +1.04; 64% of month draws >= 0)
+  3+ steps               4+ ATR /48    hold +13.95 | sell at the close +13.41 (-0.54; half off -0.27; better yrs 0/1; less 3 biggest misses +1.44; 42% of month draws >= 0) | then exit under 21EMA +13.69 (-0.26; half off -0.13; better yrs 0/1; less 3 biggest misses +1.38; 43% of month draws >= 0)
+  both higher (control)  0+ ATR /2367  hold +6.69 | sell at the close +5.23 (-1.46; half off -0.73; better yrs 4/10; less 3 biggest misses -1.24; 1% of month draws >= 0) | then exit under 21EMA +5.91 (-0.78; half off -0.39; better yrs 3/10; less 3 biggest misses -0.57; 3% of month draws >= 0)
+  both higher (control)  3+ ATR /1977  hold +8.10 | sell at the close +6.36 (-1.75; half off -0.87; better yrs 4/10; less 3 biggest misses -1.49; 0% of month draws >= 0) | then exit under 21EMA +7.14 (-0.97; half off -0.48; better yrs 3/10; less 3 biggest misses -0.72; 2% of month draws >= 0)
+  both higher (control)  4+ ATR /1505  hold +10.64 | sell at the close +8.13 (-2.51; half off -1.26; better yrs 3/10; less 3 biggest misses -2.17; 0% of month draws >= 0) | then exit under 21EMA +9.23 (-1.41; half off -0.71; better yrs 3/10; less 3 biggest misses -1.08; 2% of month draws >= 0)
+
+## B. Holding, U&R, Top 30 RS, 2017-21: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /1206  hold +6.63 | sell at the close +5.40 (-1.22; half off -0.61; better yrs 2/5; less 3 biggest misses -0.88; 5% of month draws >= 0) | then exit under 21EMA +6.16 (-0.46; half off -0.23; better yrs 2/5; less 3 biggest misses -0.20; 14% of month draws >= 0)
+  1+ steps               3+ ATR /990   hold +7.70 | sell at the close +6.27 (-1.43; half off -0.72; better yrs 2/5; less 3 biggest misses -1.02; 5% of month draws >= 0) | then exit under 21EMA +7.11 (-0.59; half off -0.29; better yrs 2/5; less 3 biggest misses -0.27; 12% of month draws >= 0)
+  1+ steps               4+ ATR /661   hold +10.24 | sell at the close +8.82 (-1.41; half off -0.71; better yrs 2/5; less 3 biggest misses -0.83; 12% of month draws >= 0) | then exit under 21EMA +9.31 (-0.93; half off -0.46; better yrs 2/5; less 3 biggest misses -0.44; 9% of month draws >= 0)
+  2+ steps               0+ ATR /418   hold +7.43 | sell at the close +7.51 (+0.09; half off +0.04; better yrs 3/5; less 3 biggest misses +0.44; 58% of month draws >= 0) | then exit under 21EMA +7.90 (+0.47; half off +0.24; better yrs 4/5; less 3 biggest misses +0.82; 87% of month draws >= 0)
+  2+ steps               3+ ATR /324   hold +8.25 | sell at the close +8.06 (-0.19; half off -0.10; better yrs 2/5; less 3 biggest misses +0.26; 42% of month draws >= 0) | then exit under 21EMA +8.52 (+0.27; half off +0.14; better yrs 4/5; less 3 biggest misses +0.72; 73% of month draws >= 0)
+  2+ steps               4+ ATR /178   hold +9.67 | sell at the close +8.76 (-0.91; half off -0.46; better yrs 2/5; less 3 biggest misses -0.14; 23% of month draws >= 0) | then exit under 21EMA +9.34 (-0.33; half off -0.17; better yrs 2/5; less 3 biggest misses +0.48; 33% of month draws >= 0)
+  3+ steps               0+ ATR /106   hold +8.77 | sell at the close +7.97 (-0.80; half off -0.40; better yrs 3/5; less 3 biggest misses +0.46; 31% of month draws >= 0) | then exit under 21EMA +9.12 (+0.35; half off +0.17; better yrs 4/5; less 3 biggest misses +1.28; 65% of month draws >= 0)
+  3+ steps               3+ ATR /77    hold +10.03 | sell at the close +8.02 (-2.01; half off -1.01; better yrs 1/3; less 3 biggest misses -0.30; 19% of month draws >= 0) | then exit under 21EMA +10.25 (+0.22; half off +0.11; better yrs 2/3; less 3 biggest misses +1.52; 60% of month draws >= 0)
+  3+ steps               4+ ATR too few (31)
+  both higher (control)  0+ ATR /1167  hold +7.05 | sell at the close +5.53 (-1.53; half off -0.76; better yrs 2/5; less 3 biggest misses -1.15; 2% of month draws >= 0) | then exit under 21EMA +6.29 (-0.76; half off -0.38; better yrs 2/5; less 3 biggest misses -0.44; 8% of month draws >= 0)
+  both higher (control)  3+ ATR /1003  hold +8.33 | sell at the close +6.57 (-1.75; half off -0.88; better yrs 2/5; less 3 biggest misses -1.32; 2% of month draws >= 0) | then exit under 21EMA +7.45 (-0.88; half off -0.44; better yrs 2/5; less 3 biggest misses -0.50; 8% of month draws >= 0)
+  both higher (control)  4+ ATR /807   hold +10.38 | sell at the close +8.25 (-2.12; half off -1.06; better yrs 2/5; less 3 biggest misses -1.60; 4% of month draws >= 0) | then exit under 21EMA +9.22 (-1.16; half off -0.58; better yrs 2/5; less 3 biggest misses -0.69; 6% of month draws >= 0)
+
+## B. Holding, U&R, Top 30 RS, 2022-26: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /1318  hold +5.70 | sell at the close +4.85 (-0.86; half off -0.43; better yrs 3/5; less 3 biggest misses -0.50; 13% of month draws >= 0) | then exit under 21EMA +4.85 (-0.85; half off -0.42; better yrs 1/5; less 3 biggest misses -0.50; 7% of month draws >= 0)
+  1+ steps               3+ ATR /1003  hold +7.38 | sell at the close +6.06 (-1.32; half off -0.66; better yrs 2/5; less 3 biggest misses -0.85; 8% of month draws >= 0) | then exit under 21EMA +6.04 (-1.33; half off -0.67; better yrs 1/5; less 3 biggest misses -0.88; 2% of month draws >= 0)
+  1+ steps               4+ ATR /577   hold +11.58 | sell at the close +10.34 (-1.24; half off -0.62; better yrs 2/5; less 3 biggest misses -0.70; 11% of month draws >= 0) | then exit under 21EMA +9.94 (-1.65; half off -0.82; better yrs 1/5; less 3 biggest misses -1.05; 2% of month draws >= 0)
+  2+ steps               0+ ATR /498   hold +10.50 | sell at the close +8.84 (-1.66; half off -0.83; better yrs 2/5; less 3 biggest misses -0.72; 12% of month draws >= 0) | then exit under 21EMA +8.98 (-1.52; half off -0.76; better yrs 2/5; less 3 biggest misses -0.60; 9% of month draws >= 0)
+  2+ steps               3+ ATR /378   hold +12.17 | sell at the close +9.83 (-2.35; half off -1.17; better yrs 2/5; less 3 biggest misses -1.27; 6% of month draws >= 0) | then exit under 21EMA +10.19 (-1.99; half off -0.99; better yrs 2/5; less 3 biggest misses -1.13; 4% of month draws >= 0)
+  2+ steps               4+ ATR /192   hold +13.39 | sell at the close +11.58 (-1.80; half off -0.90; better yrs 2/5; less 3 biggest misses -0.65; 10% of month draws >= 0) | then exit under 21EMA +12.25 (-1.14; half off -0.57; better yrs 3/5; less 3 biggest misses +0.02; 16% of month draws >= 0)
+  3+ steps               0+ ATR /113   hold +9.24 | sell at the close +10.23 (+1.00; half off +0.50; better yrs 2/4; less 3 biggest misses +2.26; 82% of month draws >= 0) | then exit under 21EMA +9.36 (+0.12; half off +0.06; better yrs 2/4; less 3 biggest misses +0.72; 58% of month draws >= 0)
+  3+ steps               3+ ATR /76    hold +9.22 | sell at the close +10.76 (+1.53; half off +0.77; better yrs 2/4; less 3 biggest misses +3.46; 80% of month draws >= 0) | then exit under 21EMA +9.60 (+0.37; half off +0.19; better yrs 3/4; less 3 biggest misses +1.26; 65% of month draws >= 0)
+  3+ steps               4+ ATR too few (17)
+  both higher (control)  0+ ATR /1200  hold +6.33 | sell at the close +4.94 (-1.39; half off -0.70; better yrs 2/5; less 3 biggest misses -1.01; 7% of month draws >= 0) | then exit under 21EMA +5.53 (-0.80; half off -0.40; better yrs 1/5; less 3 biggest misses -0.41; 11% of month draws >= 0)
+  both higher (control)  3+ ATR /974   hold +7.88 | sell at the close +6.13 (-1.74; half off -0.87; better yrs 2/5; less 3 biggest misses -1.27; 6% of month draws >= 0) | then exit under 21EMA +6.82 (-1.06; half off -0.53; better yrs 1/5; less 3 biggest misses -0.59; 10% of month draws >= 0)
+  both higher (control)  4+ ATR /698   hold +10.95 | sell at the close +7.99 (-2.96; half off -1.48; better yrs 1/5; less 3 biggest misses -2.30; 2% of month draws >= 0) | then exit under 21EMA +9.25 (-1.70; half off -0.85; better yrs 1/5; less 3 biggest misses -1.05; 7% of month draws >= 0)
+
+## B. Holding, U&R, Top 30 RS, 2003-16: act at the first signal while held v the normal 50SMA exit, same trades
+  1+ steps               0+ ATR /3497  hold +6.40 | sell at the close +5.00 (-1.40; half off -0.70; better yrs 5/14; less 3 biggest misses -1.22; 0% of month draws >= 0) | then exit under 21EMA +5.27 (-1.13; half off -0.56; better yrs 5/14; less 3 biggest misses -1.01; 0% of month draws >= 0)
+  1+ steps               3+ ATR /2835  hold +7.68 | sell at the close +6.14 (-1.54; half off -0.77; better yrs 5/14; less 3 biggest misses -1.33; 0% of month draws >= 0) | then exit under 21EMA +6.33 (-1.35; half off -0.68; better yrs 5/14; less 3 biggest misses -1.21; 0% of month draws >= 0)
+  1+ steps               4+ ATR /1869  hold +10.20 | sell at the close +8.63 (-1.57; half off -0.79; better yrs 6/14; less 3 biggest misses -1.26; 0% of month draws >= 0) | then exit under 21EMA +8.72 (-1.48; half off -0.74; better yrs 5/14; less 3 biggest misses -1.26; 0% of month draws >= 0)
+  2+ steps               0+ ATR /1155  hold +10.42 | sell at the close +9.04 (-1.37; half off -0.69; better yrs 6/14; less 3 biggest misses -1.04; 3% of month draws >= 0) | then exit under 21EMA +9.18 (-1.23; half off -0.62; better yrs 6/14; less 3 biggest misses -0.90; 1% of month draws >= 0)
+  2+ steps               3+ ATR /899   hold +11.81 | sell at the close +10.03 (-1.78; half off -0.89; better yrs 6/14; less 3 biggest misses -1.35; 2% of month draws >= 0) | then exit under 21EMA +10.27 (-1.54; half off -0.77; better yrs 6/14; less 3 biggest misses -1.11; 1% of month draws >= 0)
+  2+ steps               4+ ATR /493   hold +15.22 | sell at the close +12.12 (-3.10; half off -1.55; better yrs 3/13; less 3 biggest misses -2.38; 1% of month draws >= 0) | then exit under 21EMA +12.98 (-2.24; half off -1.12; better yrs 6/13; less 3 biggest misses -1.46; 2% of month draws >= 0)
+  3+ steps               0+ ATR /295   hold +16.56 | sell at the close +12.84 (-3.72; half off -1.86; better yrs 5/12; less 3 biggest misses -2.56; 1% of month draws >= 0) | then exit under 21EMA +15.38 (-1.18; half off -0.59; better yrs 6/12; less 3 biggest misses -0.46; 8% of month draws >= 0)
+  3+ steps               3+ ATR /200   hold +18.77 | sell at the close +14.26 (-4.51; half off -2.26; better yrs 5/11; less 3 biggest misses -3.06; 1% of month draws >= 0) | then exit under 21EMA +17.53 (-1.24; half off -0.62; better yrs 5/11; less 3 biggest misses -0.33; 13% of month draws >= 0)
+  3+ steps               4+ ATR /88    hold +20.85 | sell at the close +18.59 (-2.26; half off -1.13; better yrs 3/4; less 3 biggest misses -0.30; 23% of month draws >= 0) | then exit under 21EMA +21.16 (+0.30; half off +0.15; better yrs 2/4; less 3 biggest misses +1.05; 61% of month draws >= 0)
+  both higher (control)  0+ ATR /3697  hold +6.26 | sell at the close +5.03 (-1.22; half off -0.61; better yrs 6/14; less 3 biggest misses -1.06; 0% of month draws >= 0) | then exit under 21EMA +5.23 (-1.03; half off -0.51; better yrs 5/14; less 3 biggest misses -0.91; 0% of month draws >= 0)
+  both higher (control)  3+ ATR /3109  hold +7.60 | sell at the close +6.18 (-1.43; half off -0.71; better yrs 6/14; less 3 biggest misses -1.23; 0% of month draws >= 0) | then exit under 21EMA +6.36 (-1.24; half off -0.62; better yrs 5/14; less 3 biggest misses -1.10; 0% of month draws >= 0)
+  both higher (control)  4+ ATR /2403  hold +9.76 | sell at the close +8.09 (-1.68; half off -0.84; better yrs 6/14; less 3 biggest misses -1.43; 0% of month draws >= 0) | then exit under 21EMA +8.31 (-1.45; half off -0.73; better yrs 5/14; less 3 biggest misses -1.27; 0% of month draws >= 0)
+
+## C. Buying the pullback: U&R of the 21EMA or 50SMA, within 20 sessions of a new high made 3+ ATR over the 50-day
+ 2017-26: all +0.21R /3284   win 14% 10R+ 3.4%
+  longest string 0 (control)             +0.30R /1011   win 12% 10R+ 3.5%
+  1 step                                 +0.09R /752    win 14% 10R+ 3.5% | v control -0.21 worse yrs 7/10 less top 3 -0.15 | 28% of month draws >= 0
+  2+ steps                               +0.40R /311    win 14% 10R+ 2.9% | v control +0.10 worse yrs 6/10 less top 3 -0.37 | 51% of month draws >= 0
+ 2017-21: all +0.30R /1576   win 15% 10R+ 3.9%
+  longest string 0 (control)             +0.48R /497    win 13% 10R+ 4.0%
+  1 step                                 +0.03R /357    win 14% 10R+ 3.4% | v control -0.45 worse yrs 3/5 less top 3 -0.32 | 19% of month draws >= 0
+  2+ steps                               +0.46R /143    win 20% 10R+ 4.2% | v control -0.02 worse yrs 2/5 less top 3 -0.04 | 48% of month draws >= 0
+ 2022-26: all +0.12R /1708   win 12% 10R+ 3.0%
+  longest string 0 (control)             +0.13R /514    win 11% 10R+ 2.9%
+  1 step                                 +0.15R /395    win 14% 10R+ 3.5% | v control +0.02 worse yrs 4/5 less top 3 -0.25 | 52% of month draws >= 0
+  2+ steps                               +0.35R /168    win  9% 10R+ 1.8% | v control +0.22 worse yrs 4/5 less top 3 -0.94 | 52% of month draws >= 0
+ 2003-16: all +0.36R /4869   win 15% 10R+ 4.1%
+  longest string 0 (control)             +0.43R /1412   win 14% 10R+ 4.3%
+  1 step                                 +0.62R /1080   win 16% 10R+ 5.1% | v control +0.19 worse yrs 7/14 less top 3 +0.41 | 71% of month draws >= 0
+  2+ steps                               +0.73R /359    win 14% 10R+ 3.1% | v control +0.29 worse yrs 8/13 less top 3 -0.16 | 65% of month draws >= 0
