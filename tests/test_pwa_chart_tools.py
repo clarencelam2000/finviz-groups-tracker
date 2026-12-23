@@ -20,8 +20,8 @@ _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
 let code = '';
-for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
-for (const f of ['weekMonday', 'rsDivergence', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
+for (const c of ['PC_PLOT_PX', 'PC_RULER_ROOM', 'PC_RULER_HANDLE_PX', 'PC_SWING_BARS', 'RS_PAIR_NEXT', 'PC_DIV_RSI_MIN', 'PC_FIB_LEVELS', 'PC_SEEN_MIN', 'PC_STORY_FIT_X', '_setupFmtD', 'PC_EARN_WHEN', 'EARNINGS_MONTH_ABBR']) code += src.match(new RegExp('\\n    (const ' + c + ' = [^\\n]*;)'))[1] + '\n';
+for (const f of ['weekMonday', 'rsDivergence', 'rsPairs', 'groupPairs', 'pcFib', 'pcFibLeg', 'pcFibHtml', 'pcWatchAt', 'posEtDate', 'posStoryExit', 'pcStoryFits', 'pcStoryCut', 'pcSince', 'pcSeenNext', 'pcEarnings', 'pcEarnAt', 'pcEarnText', 'pcSigned', 'parseEarningsInfo', 'pcSwing', 'pcSwingHtml', 'posStory', 'pcStoryAt', 'pcStopSteps', 'pcMeasure', 'pcRulerCalc', 'pcRulerScale', 'pcRulerStops', 'pcRulerY', 'pcGutterLabels', 'pcRulerHandles']) {
   const i = src.indexOf('\n    function ' + f + '(');
   const one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);
@@ -457,6 +457,103 @@ def test_a_benchmark_higher_high_with_a_lower_high_in_the_stock():
     spy2 = [100, 101, 104, 101, 99, 100, 102, 100, 99, 103, 105, 103, 102]
     w = find([50, 52, 60, 54, 50, 51, 52, 51, 50, 55, 57, 53, 52], spy2, "high")
     assert (w["a"], w["b"], w["sa"], w["sb"], w["stock"]) == (2, 10, 2, 10, -5.0)
+
+
+def _pairs(c, b, side="low", done=None, frm=0):
+    return _js("rsPairs", c, [x / y for x, y in zip(c, b)], done or len(c), frm, side)
+
+
+SPY10, HELD = [100, 99, 96, 98, 99, 97, 95, 97, 98, 99], [50, 48, 47, 46, 50, 49, 48, 49, 52, 53]
+
+
+def test_a_pair_shows_as_forming_until_its_low_is_confirmed():
+    """RS-PAIR-EARLY: SPY closes under its 96 on day 6; the low is confirmed two closes later."""
+    r = _pairs(HELD, SPY10, done=7)
+    f = r["forming"]
+    assert (f["a"], f["b"], f["sa"], f["sb"], f["wait"]) == (2, 6, 3, 6, 2) and r["live"] is None
+    assert (f["bench"], f["stock"]) == (-1.0, 4.3)
+    assert _pairs(HELD, SPY10, done=8)["forming"]["wait"] == 1
+    done = _pairs(HELD, SPY10, done=9)
+    assert done["forming"] is None and done["live"]["b"] == 6 and done["event"]["forming"] is False
+    assert _pairs(HELD, SPY10, done=6)["event"] is None                             # SPY hasn't broken its low yet
+    low = _pairs([*HELD[:6], 46, *HELD[7:]], SPY10, done=7)                          # the stock is back at its own low
+    assert low["forming"] is None and low["event"]["forming"] is True
+    # Highs are the same upside down.
+    up, down = [200 - x for x in SPY10], [100 - x for x in HELD]
+    g = _pairs(down, up, "high", 7)["forming"]
+    assert (g["a"], g["b"], g["sa"], g["sb"], g["wait"]) == (2, 6, 3, 6, 2)
+
+
+def test_older_pairs_say_what_followed_from_the_day_they_were_known():
+    """RS-PAIR-HISTORY: the count starts at the confirming close, and no later bar changes an earlier read."""
+    spy = [*SPY10, 98, 96, 94, 96, 97]                                               # a second break on day 12
+    stock = [*HELD, 52, 50, 49, 47, 45]                                              # day 14 closes under the first low (46)
+    r = _pairs(stock, spy)
+    old = r["old"][-1]
+    assert (old["b"], old["k"], old["end"]) == (6, 8, 14)
+    assert old["next"] == {"n": 6, "stock": round((45 / 52 - 1) * 100, 1), "bench": round((97 / 98 - 1) * 100, 1)}
+    early = _pairs(stock, spy, done=14)                                              # before SPY's new low is confirmed
+    assert early["live"]["b"] == 6 and early["old"] == []
+    assert _pairs(stock, spy, frm=3)["old"] == []                                    # its first low is left of the view
+    # The newest pair moves to the list once a close ends it.
+    r = _pairs([*HELD, 45], [*SPY10, 100])
+    assert r["live"] is None and [(w["b"], w["end"]) for w in r["old"]] == [(6, 10)]
+
+
+def test_groups_answer_spys_newest_break_on_shared_dates():
+    """RS-PAIR-GROUPS: joined by date, and only the pair for SPY's newest break counts."""
+    d = [f"2026-11-{i:02d}" for i in range(2, 12)]
+    q = _js("groupPairs", ["2026-10-30", *d], [51, *HELD], d, SPY10)
+    p = q["low"]["pair"]
+    assert (p["a"], p["b"], p["sa"], p["sb"], p["forming"]) == (d[2], d[6], d[3], d[6], False)
+    assert q["low"]["event"]["b"] == d[6] and q["high"]["pair"] is None
+    same = _js("groupPairs", d, SPY10, d, SPY10)["low"]                               # SPY itself
+    assert same["event"]["b"] == d[6] and same["pair"] is None
+    wait = _js("groupPairs", d[:7], HELD[:7], d, SPY10)["low"]
+    assert wait["event"]["forming"] is True and wait["pair"]["wait"] == 2
+    # An older pair isn't shown once SPY has broken lower again and the group with it.
+    d2 = [f"2026-11-{i:02d}" for i in range(2, 17)]
+    q = _js("groupPairs", d2, [*HELD, 52, 48, 45, 47, 48], d2, [*SPY10, 98, 96, 94, 96, 97])["low"]
+    assert q["event"]["b"] == d2[12] and q["pair"] is None
+    assert _js("groupPairs", [], [], d, SPY10)["low"] == {"event": None, "pair": None}
+
+
+def test_pairs_on_the_chart_levels_stop_chip_and_history():
+    b = _bars()
+    n, base = len(b["d"]), {"SPY": 100.0, "AVGO": 200.0}
+    # Last 25 sessions: an older SPY break the stock held (then lost), then the newest one it still holds.
+    spy = [104, 102, 99, 101, 103, 101, 98, 100, 102, 104, 106, 104, 101, 99, 96, 98, 100, 102, 100, 97, 95, 97, 99, 101, 102]
+    avg = [206, 202, 196, 200, 204, 203, 199, 202, 206, 204, 202, 200, 197, 193, 188, 192, 198, 204, 200, 196, 193, 197, 202, 206, 208]
+    data = {}
+    for s, tail in (("SPY", spy), ("AVGO", avg)):
+        c = [base[s] + 10 + 0.01 * i for i in range(n - 25)] + tail
+        data[s] = {"symbol": s, "bars": {**b, "o": c, "c": c, "h": [x + 0.5 for x in c], "l": [x - 0.5 for x in c]}}
+
+    def check(page, _):
+        page.unroute("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*")
+        page.route("**/finviz-ticker-lookup.salmonbaby8.workers.dev/bars*", lambda r: r.fulfill(
+            body=json.dumps(data["SPY" if "SPY" in r.request.url else "AVGO"]), content_type="application/json",
+            headers={"Access-Control-Allow-Origin": "*"}))
+        _search(page, "AVGO", "vs 50MA")
+        page.wait_for_selector("#pc-setup .pc-rs", state="attached")
+        loc = lambda sel: page.locator("#pc-setup " + sel)
+        assert loc(".pc-ll").count() == loc(".pc-pairs").count() == loc(".pc-pair-tag").count() == 0      # Tall RS is off
+        loc(".pc-ov-rsTall").dispatch_event("click")
+        assert loc(".pc-ll[data-kind='live']").count() == 2                                              # price and RS panel
+        assert loc(".pc-pair-tag[data-side='low']").inner_text() == "First low 188.00"
+        assert loc(".pc-pair").count() >= 1 and loc(".pc-pair-read").count() == 0
+        pill = loc(".pc-pair[aria-label^='Higher low']").first
+        pill.dispatch_event("click")
+        text = loc(".pc-pair-read").inner_text()
+        assert "SPY lower closing low" in text and "in 10 sessions" in text and "Closed at or under the first low on" in text
+        assert loc(".pc-ll[data-on='1']").count() == 2 and loc(".pc-pair-tag[data-side='low']").count() == 2
+        loc(".pc-pair[aria-pressed='true']").dispatch_event("click")
+        assert loc(".pc-pair-read").count() == 0
+        page.evaluate("__pcRulerToggle('pc-setup')")
+        chips = loc(".pc-rl-chip").all_inner_texts()
+        assert any(x.startswith("First low") and x.endswith("188.00") for x in chips)
+        assert loc(".pc-rl-in[data-k='s']").input_value() != "188.00"                                     # offered, never picked
+    _run(check, _lookup_any)
 
 
 def test_tall_rs_draws_the_benchmark_and_is_remembered():
