@@ -10,6 +10,8 @@
 
 **Landed (follow-up PR)**: `market_state.pullback_read` → `qqq_pullback` (parity-tested against the study masks), `last_on` on both reads, the watch list, `BILLBOARD_FAILED`. `market_state.json` was regenerated in the PR because the committed one predates `qqq_overbought`, so the live board was blank.
 
-**Next:** GAP-NEAR-CARD, CHECKS-RESULT. SPRINT has BILLBOARD-FTD-ONLY, GROUP-EV-FLOORS, THRUST-SIBLINGS, MARKET-READS-ONE-HOME.
+**GAP-NEAR-CARD (third PR):** #683 merged and live. Second pass on "low near a gap" (`scripts/analyze_gap_near.py`) and a mock; nothing in the app. The state read the evening before a U&R also holds (−0.13R vs +0.45R). **Blocking on:** the owner's yes on the mock before building.
+
+**Next:** build GAP-NEAR-CARD after his yes, then CHECKS-RESULT. SPRINT has BILLBOARD-FTD-ONLY, GROUP-EV-FLOORS, THRUST-SIBLINGS, MARKET-READS-ONE-HOME.
 
 **Gotchas:** Yahoo answered 429 at breadth_bars' default pace; `--gap 0.9` took ~40 min for 2,400 names. Corrected in chat: plain "QQQ 8% off" does not hold up on the app's list.
