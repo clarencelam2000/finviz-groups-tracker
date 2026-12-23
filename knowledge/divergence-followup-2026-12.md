@@ -175,10 +175,14 @@ clustered by month, so 40-session outcomes overlap and their SEs are probably to
 Round 3 was run by the main session. One fresh subagent, same model, reviewed it read-only (prompt: look-ahead, timing, controls, shuffles,
 every number, owner patterns): it rebuilt 12 trades from raw bars with its own code (all string states and sale R matched), and its wording and context points are applied above.
 
-## App display
-- **SPY divergence: not on the billboard.** It is market-wide and points one way, but on 2003-17 alone random dates do as badly 25% of the
-  time and 2022-26 shows almost nothing. Rule 15 noise floor passed only on the full span (4.6%), after several settings were tried.
-- **QQQ overbought (already posted): add the 2003-16 result, breakouts only, saying random dates matched it 6% to 18% of the time,** to its results card / pop-up. Not built; low value now that the owner wants the last 10 years to lead.
-- **Stock divergences / strings: Lab only.** As a sell signal they lose to holding (finding 12); as an entry filter they miss the noise floor and
-  the list-size and 2003–16 checks (finding 13).
-- Lab: one "divergence" section covers this and PR #655 (done 2026-12-23).
+## Where each finding goes
+
+| Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
+|---|---|---|---|---|
+| Selling a stretched stock at two or more divergences in a row | +4.71R vs +5.36R held (1,924 breakouts) | Passed: halves, U&R agrees, all list sizes. Weak: selling better in 3 of 10 years, gap sits in 4% of trades, 6% of month draws | Lab only: normal new highs show the same | 2026-12-23, chat |
+| The same sale when bought with QQQ under its 200-day | sold +4.02R vs held +3.68R (334); U&R +6.19R vs +5.79R (132) | Not run: halves, noise, top trades. A cut found after the fact | Lab line; SPRINT SELL-WEAK-TAPE | 2026-12-23, chat |
+| Buying a dip 2 to 4 ATR above the 50-day after such a string | −0.27R vs +0.62R (470) | Passed: halves. Failed: noise on most list sizes, 2003–16, 1 to 2 ATR band goes the other way | Lab only | 2026-12-23, chat |
+| Back at the 50-day within 20 sessions after a string, 3+ ATR up | 52% vs 34% after a normal new high, 44% any day | Passed: halves, distance bands. No entry made money from it (finding 14) | Lab only | 2026-12-23, chat |
+| SPY / QQQ weekly divergence, last 10 years | 8% drop in 13 weeks: SPY 24% vs 19%, QQQ 32% vs 27% | Failed: few legs (15 to 19), 26-week drops go the other way | Lab only | 2026-12-23, chat |
+| SPY daily divergence, then Top 30 breakouts | −0.01R vs +0.23R (14,119) | Passed: noise on the full span (4.6%). Failed: 2003–17 alone 25%, 2022–26 near nothing | Not on the billboard | 2026-12-23, chat |
+| QQQ overbought sign on 2003–16, breakouts | −0.23R vs +0.23R (548) | Lower on every list size; 6 to 18% of shifts as bad, 4 active years | Already on the billboard; SPRINT BILLBOARD-QQQ-2003 parked | 2026-12-23, chat |

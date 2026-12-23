@@ -2389,7 +2389,7 @@
     "**Relative strength:** with an RSI or MACD-histogram divergence at a 60-day high, trades made +0.53R when the RS line was up over 20 sessions and −0.54R when it was down (302 trades)."
    ],
    "table": {
-    "caption": "Top 20 RS U&R (EMA9 and EMA21 rising, stop ≤ 1 ATR, close under the 50-day exit). R a trade / trades. Ledger rows 164–171.",
+    "caption": "Top 20 RS U&R (EMA9 and EMA21 rising, stop ≤ 1 ATR, close under the 50-day exit). R a trade / trades. Ledger rows 170–177.",
     "cols": [
      "Bearish divergence before the buy",
      "RS line up 20 sessions",
@@ -2426,7 +2426,7 @@
     "Stocks: today's members only. Stocks that topped and failed are missing, which lifts all levels and also favours holding over selling.",
     "RSI 14, PPO and MACD 12/26. The swing widths, look-backs and ATR bands are our choices.",
     "Corrected 2026-12-23: an earlier draft said MACD divergences made a new high less likely. That did not hold once like highs were compared.",
-    "Studies: knowledge/divergence-followup-2026-12.md and knowledge/divergence-study-2026-12.md. Ledger rows 164–182."
+    "Studies: knowledge/divergence-followup-2026-12.md and knowledge/divergence-study-2026-12.md. Ledger rows 170–188."
    ]
   }
  ]

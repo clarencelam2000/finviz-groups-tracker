@@ -1011,8 +1011,8 @@ def section_ledger(sets: dict, out: dict, P) -> None:
         "167 Top 30 RS U&R, higher swing high MACD confirmed within 10": (t30, div_state(t30, "bear", "piv5", "macd", 10) == 1),
         "168 Top 20 RS U&R, RSI/hist divergence at a 60-day closing high within 20, RS line down 20d": (t20, nh_rs(t20, False)),
         "169 Top 20 RS U&R, RSI/hist divergence at a 60-day closing high within 20, RS line up 20d": (t20, nh_rs(t20, True)),
-        "170 Rested leg (row 111), MACD-line bearish divergence (piv5) within 10": (rl, div_state(rl, "bear", "piv5", "macd", 10) == 2),
-        "171 Rested leg (row 111), MACD-line bearish divergence (piv3) within 10": (rl, div_state(rl, "bear", "piv3", "macd", 10) == 2),
+        "176 Rested leg (row 111), MACD-line bearish divergence (piv5) within 10": (rl, div_state(rl, "bear", "piv5", "macd", 10) == 2),
+        "177 Rested leg (row 111), MACD-line bearish divergence (piv3) within 10": (rl, div_state(rl, "bear", "piv3", "macd", 10) == 2),
     }
     for lab, (T, m) in rows.items():
         sline, e = ev_line(lab[:46], T["r"][m], T["year"][m], T["date"][m])

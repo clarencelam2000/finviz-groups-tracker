@@ -2,7 +2,7 @@
 
 Status: research PR open (owner tier because of the Lab section in data/research/lab.json), waiting for the owner's merge.
 - Owner's ask: divergence studies (RSI, MACD, etc), divergence as a feature in our other studies, and his hypothesis that good RS (new highs, above RS MAs, still rising) cancels a bearish divergence; optionally weak RS cancelling a bullish one.
-- Script `scripts/analyze_divergence.py` (build ~5 min, report ~1 min); doc `knowledge/divergence-study-2026-12.md`; ledger rows 164–171 [p]; Lab section `divergence`.
+- Script `scripts/analyze_divergence.py` (build ~5 min, report ~1 min); doc `knowledge/divergence-study-2026-12.md`; ledger rows 170–177 [dv1]; Lab section `divergence`.
 - Findings: divergences alone predict nothing on 2,300 liquid names; on Top 20 RS U&R a MACD-line divergence at a swing high in the prior 10 sessions → −0.07R vs +0.66R confirmed (holds without any year); RS line still rising over 20 sessions cancels RSI/histogram divergences at a new high (+0.53R vs −0.54R when RS turned down); RS at new highs doesn't cancel; weak RS doesn't cancel bullish divergence (the reverse).
 - App display: Lab only (rested leg flips with a 3-bar window; the RS-falling combo's pieces don't point alone). SPRINT DIVERGENCE-RS-CARD / DIVERGENCE-EXIT / DIVERGENCE-LISTS.
 - Gotcha: a bounce entry starts under its EMA21, so "first close under EMA21" exits next day; the bull-entry test uses an armed exit (close under after a close above).

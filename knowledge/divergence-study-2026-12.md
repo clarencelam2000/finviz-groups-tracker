@@ -1,7 +1,7 @@
 # Divergence study: RSI, MACD and others, and whether RS cancels them (DIVERGENCE, 2026-12-22)
 
 **Script:** `scripts/analyze_divergence.py` (build + report). **Output:** `knowledge/divergence/report_out.txt`
-(every table), `knowledge/divergence/results.json`. **Ledger:** rows 164–174 (source [p]). Research only.
+(every table), `knowledge/divergence/results.json`. **Ledger:** rows 170–180 (source [dv1]). Research only.
 
 ## The owner's ask (2026-12-22, his words)
 
@@ -151,11 +151,11 @@ Top 20 RS U&R (base +0.48R, 6,332), piv5, K = 10:
 
 - **Robustness (F2):** MACD, divergence trades vs the base: −0.55R; halves −0.25 / −0.78; odd/even −0.66 / −0.46;
   with each year left out −0.32 (2025 out, the cautious read) to −0.67; month bootstrap 5–95% −1.01..−0.09 (2% of resamples above the base);
-  dropping the top 1/3/5 stocks −0.65 / −0.76 / −0.88. Row 164 itself without its top 1/3/5 stocks: −0.20 / −0.39 /
-  −0.53R; row 165 (MACD confirmed): +0.35 / +0.13 / +0.01R, so the confirmed side's lead rests partly on a few
+  dropping the top 1/3/5 stocks −0.65 / −0.76 / −0.88. Row 170 itself without its top 1/3/5 stocks: −0.20 / −0.39 /
+  −0.53R; row 171 (MACD confirmed): +0.35 / +0.13 / +0.01R, so the confirmed side's lead rests partly on a few
   stocks, but the gap stays about half an R.
-- **Shape (§ L, rule 11):** row 164: median stop 0.45 ATR (2.3%), 87% end at the stop, 12% on the 50-day close,
-  median hold 2 sessions, 10R+ winners held a median 80; row 165 the same stops and exits, winners 76 sessions. "Any": −0.36R, but without 2020 only −0.14R (Top 30: +0.02R),
+- **Shape (§ L, rule 11):** row 170: median stop 0.45 ATR (2.3%), 87% end at the stop, 12% on the 50-day close,
+  median hold 2 sessions, 10R+ winners held a median 80; row 171 the same stops and exits, winners 76 sessions. "Any": −0.36R, but without 2020 only −0.14R (Top 30: +0.02R),
   so the "any" version leans on 2020; the MACD version does not (−0.43R without 2020).
 - **Age (F3):** the penalty sits 4–10 sessions after the signal (any: 0–3 +0.48R, 4–6 −0.16R, 7–10 −0.03R, 11–20
   +0.63R, 21–40 +1.19R). MACD rises steadily with age: +0.03 / −0.25 / −0.02 / +0.40 / +0.53 / +0.68R.
@@ -171,7 +171,7 @@ Top 20 RS U&R (base +0.48R, 6,332), piv5, K = 10:
 
 ### G. His hypothesis on the trades (§ G)
 
-`pen` = R(divergence) − R(no divergence) inside an RS state; DiD = pen(true) − pen(false). Ledger rows 168/169 use
+`pen` = R(divergence) − R(no divergence) inside an RS state; DiD = pen(true) − pen(false). Ledger rows 174/175 use
 RSI **or** histogram (their union); the table below shows each indicator alone. **Multiple comparisons:** of 253
 cells in § G, about 12% have a 5–95% range clear of zero, against ~10% by chance (methodology review); the RSI and
 histogram × RS-up-20-sessions cells are the strongest because both halves agree and both lists agree, but the table
@@ -253,7 +253,7 @@ confirmed.
 | Control: MACD confirmed a swing high | 1,285 | +0.03R | +0.24R |
 
 No rule beat holding by more than 0.02R: the RS-line divergence tied it (+0.49R / +0.50R vs +0.48R, 310 trades
-hit), every other one lost. Selling on a divergence costs less than selling on a confirmed high. Top 30 RS (base +0.38R) reads the same (MACD sell +0.24R, stop +0.34R; RS line +0.39R / +0.38R). Ledger rows 172–174.
+hit), every other one lost. Selling on a divergence costs less than selling on a confirmed high. Top 30 RS (base +0.38R) reads the same (MACD sell +0.24R, stop +0.34R; RS line +0.39R / +0.38R). Ledger rows 178–180.
 
 ## What was run that didn't make the headline
 
@@ -271,7 +271,7 @@ extension and year. Everything is in `report_out.txt`.
 - MACD settings (12/26/9) and RSI length (14) were not varied; the swing window and K were.
 - Bearish divergence as an **exit** was tested only as sell-all and stop-to-day's-low (§ X); strings and a 21EMA exit are in
   `divergence-followup-2026-12.md`.
-- The rested-leg trade table (`triage_trades.pkl`) has no exit reason, so rows 170–171 carry no exit mix.
+- The rested-leg trade table (`triage_trades.pkl`) has no exit reason, so rows 176–177 carry no exit mix.
 - F2's "rand halves +0.00" on every divergence row is a share: the rule never beat its base in both halves of any
   random month split (consistent with a rule that lowers R), not a missing value.
 - Power (methodology review): across the universe a 20-day effect of ~0.4 points would have shown at 80% power;
@@ -289,15 +289,16 @@ extension and year. Everything is in `report_out.txt`.
 - Why "any indicator" leans on 2020: the no-divergence trades held the post-March 2020 leaders' biggest runs
   (+4.29R vs +1.08R that year); our reading of the year table in § F4.
 
-## App display (working agreement rule 15)
+## Where each finding goes
 
-**Level: Lab only. Nothing on the trading screens.** Our call; the bar's thresholds are ours too.
+Working agreement rule 15. Nothing here goes on a trading screen; the bar's thresholds are ours.
 
-| Candidate | Floors | Checklist | Verdict |
-|---|---|---|---|
-| MACD-line divergence at a swing high within 10 sessions, on Top 20/30 RS pullback buys | Partial: both halves negative, month resampling clear of zero, but four AXTI trades supply 0.30R of the control (see Gaps) | Mixed: steady with age (pass); every window below "confirmed" on Top 20/30 (pass) but level with "no fresh high" for piv3 (fail); most years (pass); more than one list (pass) but the rested leg flips sign with the window and breakouts show nothing (fail) | Lab. A marker that turns positive on the rested leg with one notch of the window is the Thaddeus Young case. |
-| RSI / histogram divergence at a 60-day high **with the RS line down over 20 sessions**, on Top 20/30 RS pullback buys | Pass: halves −0.53 / −0.55, 1/9 years positive, DiD range clear of zero, without the top 1 / 3 / 5 stocks −0.62 / −0.74 / −0.83R | Mixed: holds on two lists (pass); neighbouring RS readings keep the sign on average but RSI × EMA21 and × EMA10 have a negative first half and RSI × SMA50 rests on 22 trades (partial); the pieces don't point the same way alone (RS down alone and divergence alone are both fine: fail); breakouts don't hold (fail); no dose curve of the RS slope yet (not run) | Lab. Rare (about 30 trades a year on Top 20). Closest to more than a fact line; SPRINT **DIVERGENCE-RS-CARD** names the dose test that would decide it. |
-| Divergence on its own (any indicator, any list) | Fails the noise floor | — | Off the app. |
+| Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
+|---|---|---|---|---|
+| MACD-line divergence in the 10 sessions before a Top 20 RS pullback buy | −0.07R vs +0.66R when MACD was higher (961) | Passed: halves negative, neighbours. Failed: breakouts show nothing, flips on the rested leg with a 3-bar swing. Partial: four AXTI trades supply 0.30R of the baseline | Lab only | 2026-12-23, chat |
+| RSI or MACD-histogram divergence at a 60-day high with the RS line down over 20 sessions | −0.54R vs +0.53R with the RS line up (302) | Passed: halves, 8 of 9 years, two lists, look-backs 15 to 60. Failed: breakouts; each piece alone is fine. Not run: a dose curve of the RS slope | Lab; SPRINT DIVERGENCE-RS-CARD names the missing test | 2026-12-23, chat |
+| Selling at the first divergence while in a Top 20 RS trade | +0.35R vs +0.48R held | Same direction on Top 30. Noise not run | Lab only, merged with the string result | 2026-12-23, chat |
+| Any divergence on its own | same 20-session return as other new highs | Failed: noise floor | Nowhere | 2026-12-23, chat |
 
 ## Rerun
 
@@ -315,11 +316,11 @@ python3 scripts/analyze_divergence.py exits --bars-cache /tmp/bars10y --in /tmp/
 
 The trade pickles come from `scripts/analyze_momentum_rank.py` and `scripts/analyze_momentum_rank_triage.py` (their
 docstrings; copies at `/mnt/project-files/stockbee/momrank/`). **Check figures:** the rested-leg base row reads
-n 522, +3.27R (ledger row 111); § A piv5 liquid & close>SMA50 RSI reads 23,117 divergences, +0.22%; ledger row 164
+n 522, +3.27R (ledger row 111); § A piv5 liquid & close>SMA50 RSI reads 23,117 divergences, +0.22%; ledger row 170
 reads n 961, −0.07R.
 
 First-peak-level check: `python3 scripts/analyze_divergence_level.py --in /tmp/div --bars-cache /tmp/bars10y` (check figure: MACD
-line -4.6 → +0.2). Rows 172–174 come from the `exits` command above.
+line -4.6 → +0.2). Rows 178–180 come from the `exits` command above.
 
 ## Who ran what
 
