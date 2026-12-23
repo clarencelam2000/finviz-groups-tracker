@@ -11621,13 +11621,16 @@
       const bench = symbol ? rsBenchFor(symbol, m.wk) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
       if (m.wk) loadWeekBars(bench.t);
       const be = (m.wk ? _weekCache : _barsCache)[bench.t];
-      const benchBars = bars.bench || (be && be.status === 'ok' ? be.bars : null);   // bars.bench: SPY over the same past window (LAB-LIVE)
+      const benchBars = bars.bench || (be && be.status === 'ok' ? (bars.deep ? pcDeepBench(bench.t, be.bars) : be.bars) : null);   // bars.bench: SPY over the same past window (LAB-LIVE)
       if (m.wk && symbol && symbol !== bench.t) {
         m.rsWait = benchBars ? null : { t: bench.t, failed: !!be && be.status === 'error' };
         const a = bars.d[bars.d.length - 1], b = benchBars ? benchBars.d[benchBars.d.length - 1] : a, old = a < b ? symbol : bench.t;
         if (a !== b && !bars.cut && _weekCache[old] && Date.now() - _weekCache[old].at > PC_WEEK_STALE_MS) loadWeekBars(old, true);
       }
-      const rsAll = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(bars, benchBars) : null;
+      // Highs on the RS line are over the last year: with older days in front (Replay) the line starts a year before the view's end.
+      const rsFrom = bars.deep ? Math.max(0, Math.min(m.from, m.to - 252)) : 0, head = a => (rsFrom ? Array(rsFrom).fill(null).concat(a) : a);
+      const rsOne = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(rsFrom ? { ...bars, d: bars.d.slice(rsFrom), c: bars.c.slice(rsFrom) } : bars, benchBars) : null;
+      const rsAll = rsOne && { rs: head(rsOne.rs), nh: head(rsOne.nh), lead: head(rsOne.lead) };
       if (rsAll) {
         m.rs = rsAll.rs.slice(m.from, m.to); m.rsNh = rsAll.nh.slice(m.from, m.to); m.rsLead = rsAll.lead.slice(m.from, m.to);
         m.rsEma = rsLineEma(rsAll.rs).slice(m.from, m.to); m.rsBench = bench;
@@ -12540,7 +12543,7 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Full-screen chart');
       el.innerHTML = `<div class="pc-full-body"><div class="flex items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
-          <span class="pc-replay-read ml-2 text-xs text-amber-200"></span>
+          <label class="pc-replay-date tap relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="try{this.showPicker()}catch(_){}" onchange="__pcReplayDate(this.value)"></label>
           <button type="button" class="tap pc-replay-btn ml-auto mr-2 px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
           <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
@@ -12582,16 +12585,67 @@
     const PC_REPLAY_BACK = 40;
     const PC_REPLAY_MIN = 60;
     const PC_REPLAY_ROOM = 20;
+    // REPLAY-OLDER (owner ask, 2026-12-23): Replay reaches back about 5 years. The older days come from the worker's
+    // past windows when Replay starts, joined in front of the live year for Replay only: every other chart keeps
+    // its own year (its gaps, highs and RS read on that).
+    // PC_DEEP_DAYS — calendar days per request (the worker allows 800). PC_DEEP_PARTS — requests, newest first.
+    // PC_DEEP_OVERLAP — calendar days two parts share, so the join can check both are on one price basis.
+    // PC_REPLAY_KEEP — sessions kept before the day shown: enough for 1Y with a 200-day average and gaps from
+    // GAP_LOOKBACK_SESSIONS (500), and steps stay as quick as on one year.
+    const PC_DEEP_DAYS = 780;
+    const PC_DEEP_PARTS = 2;
+    const PC_DEEP_OVERLAP = 14;
+    const PC_REPLAY_KEEP = 560;
+    const _deepCache = {};   // symbol → { status: 'loading' | 'ok' | 'none', bars (older days only), p }
+    const _deepJoin = new WeakMap();
+    // pure: older bars in front of newer ones. They share days; when a shared close differs (a split one side
+    // hasn't been adjusted for) the older prices move to the newer basis. null without a shared day.
+    function pcJoinBars(old, now) {
+      const at = now.d.findIndex(d => old.d.includes(d)), i = at < 0 ? -1 : old.d.indexOf(now.d[at]);
+      if (i < 0 || !(old.c[i] > 0)) return null;
+      const r = now.c[at] / old.c[i], f = Math.abs(Math.log(r)) > 0.01 ? r : 1, out = {};
+      ['d', 'o', 'h', 'l', 'c', 'v'].forEach(k => {
+        const a = old[k].slice(0, i);
+        out[k] = (f === 1 || k === 'd' ? a : a.map(x => (k === 'v' ? x / f : x * f))).concat(now[k].slice(at));
+      });
+      return out;
+    }
+    function loadDeepBars(sym) {
+      const live = _barsCache[sym];
+      if (_deepCache[sym]) return _deepCache[sym].p;
+      // Under a year of prices (a new listing) or a year cut at bad data: there is nothing usable before it.
+      if (!live || live.status !== 'ok' || live.brk || live.bars.d.length < 240) return Promise.resolve();
+      const day = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+      const parts = [];
+      for (let to = day(live.bars.d[0], PC_DEEP_OVERLAP); parts.length < PC_DEEP_PARTS; to = day(parts[parts.length - 1][0], PC_DEEP_OVERLAP)) parts.push([day(to, -PC_DEEP_DAYS), to]);
+      const e = _deepCache[sym] = { status: 'loading' };
+      return e.p = Promise.all(parts.map(([from, to]) => fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(sym)}&from=${from}&to=${to}`).then(r => r.ok ? r.json() : null).then(j => (j && j.from === from && j.bars && j.bars.d.length ? j.bars : null)).catch(() => null))).then(got => {
+        let b = got[0];
+        for (const x of got.slice(1)) b = b && x ? pcJoinBars(x, b) || b : b;
+        if (b) Object.assign(e, { status: 'ok', bars: b }); else { e.status = 'none'; setTimeout(() => { if (_deepCache[sym] === e) delete _deepCache[sym]; }, BARS_RETRY_MS); }
+      });
+    }
+    function pcDeepBench(sym, live) {
+      if (!_deepCache[sym]) loadDeepBars(sym).then(lateRedraw);
+      return pcDeepBars(sym, live);
+    }
+    // The live year with its older days in front, once they are here.
+    function pcDeepBars(sym, live) {
+      const e = _deepCache[sym];
+      if (!live || !e || e.status !== 'ok') return live;
+      if (!_deepJoin.has(live)) { const b = pcJoinBars(e.bars, live); _deepJoin.set(live, b ? { ...barsAfterBreak(b).bars, deep: true } : live); }
+      return _deepJoin.get(live);
+    }
     let _pcReplay = null;   // { d: last day shown, sym, opts, tools, day, trade: { d, e, stops: [{ d, s }] } }
     const _pcCutMemo = new WeakMap();
     // pure (memoised: chartOverlays caches by object): bars up to and including day d. `cut` marks them.
     function pcCut(bars, d) {
-      const n = bars.d.length, k = bars.d.filter(x => x <= d).length;
-      if (k === n) return bars;
+      const n = bars.d.length, k = bars.d.filter(x => x <= d).length, from = Math.max(0, k - PC_REPLAY_KEEP);
+      if (k === n && !from) return bars;
       const was = _pcCutMemo.get(bars);
       if (was && was.k === k) return was.out;
       const out = { cut: true };
-      Object.entries(bars).forEach(([key, v]) => { out[key] = Array.isArray(v) && v.length === n ? v.slice(0, k) : v; });
+      Object.entries(bars).forEach(([key, v]) => { out[key] = Array.isArray(v) && v.length === n ? v.slice(from, k) : v; });
       _pcCutMemo.set(bars, { k, out });
       return out;
     }
@@ -12704,7 +12758,35 @@
       const did = [x.stop ? `stop ${x.stop.s.toFixed(2)} from ${_setupFmtD(x.stop.d)}` : '', skip.length ? `no sale ${skip.map(d => _setupFmtD(d)).join(', ')}` : ''].filter(Boolean).join(', ');
       return `What if ${did}: ${end(x)}, ${r(x.r)} · as it was: ${end(was)}, ${r(was.r)} · difference ${r(+x.r.toFixed(1) - +was.r.toFixed(1))}${st.real ? ' (whole trade)' : ''}`;
     }
-    function pcReplayAll() { const e = _barsCache[_pcReplay.sym]; return e && e.status === 'ok' ? e.bars : _pcReplay.full; }
+    function pcReplayLive() { const e = _barsCache[_pcReplay.sym]; return e && e.status === 'ok' ? e.bars : _pcReplay.full; }
+    function pcReplayAll() { return pcReplayDeep(_pcReplay) ? pcDeepBars(_pcReplay.sym, pcReplayLive()) : pcReplayLive(); }
+    // A trade's replay runs over its own days, and a Lab chart has its own bars.
+    function pcReplayDeep(rp) { return !!rp.sym && !rp.story && !rp.opts.lab; }
+    // To a day: the last session on or before it, within what can be replayed. Like 🎲, it starts over.
+    function pcReplayGo(d) {
+      const rp = _pcReplay, all = pcReplayAll();
+      rp.d = all.d[Math.max(rp.min, all.d.filter(x => x <= d).length - 1)];
+      rp.trade = null; rp.part = false;
+      [_pcPin, _pcArm, _pcRuler].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
+      pcReplayDraw();
+    }
+    // What was asked for before the older days arrived ({ d } or { dice }) runs once they have, or have failed.
+    function pcReplayLoad() {
+      const rp = _pcReplay;
+      if (!pcReplayDeep(rp)) return;
+      loadDeepBars(rp.sym).then(() => {
+        if (_pcReplay !== rp) return;
+        const w = rp.want;
+        rp.loading = false; rp.want = null;
+        if (w && w.d) pcReplayGo(w.d); else if (w) __pcReplayRandom(); else if (!pcBusy()) pcReplayDraw(); else pcReplayBar();
+      });
+      rp.loading = (_deepCache[rp.sym] || {}).status === 'loading';
+    }
+    window.__pcReplayDate = function (d) {
+      const rp = _pcReplay;
+      if (!rp || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      if (rp.loading && d < pcReplayAll().d[rp.min]) { rp.want = { d }; pcReplayBar(); } else pcReplayGo(d);
+    };
     function pcReplayDraw() {
       const rp = _pcReplay;
       _priceCharts[PC_FULL_ID] = pcReplayAll();
@@ -12822,7 +12904,11 @@
       const rp = _pcReplay, el = document.getElementById('chart-full'), quiz = !!(rp && rp.opts.lab && rp.opts.lab.quiz);
       if (!rp || !el) return;
       const all = pcReplayAll(), t = rp.trade, at = all.d.indexOf(rp.d), left = all.d.length - 1 - at;
-      el.querySelector('.pc-replay-read').textContent = `${quiz ? _setupFmtD(rp.d) : `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)} · `}${quiz ? '' : left ? `${left} hidden` : 'latest bar'}`;
+      el.querySelector('.pc-replay-read').textContent = `${quiz ? _setupFmtD(rp.d) : `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)}${pcReplayDeep(rp) ? ' ▾' : ''} · `}${quiz ? '' : rp.want ? 'loading older days…' : left ? `${left} hidden` : 'latest bar'}`;
+      // The date is a picker (the phone's own), over the text; not in a trade's replay or a Lab chart.
+      const pick = el.querySelector('.pc-replay-day'), can = pcReplayDeep(rp);
+      pick.classList.toggle('hidden', !can);
+      if (can && document.activeElement !== pick) { pick.min = rp.loading ? '' : all.d[rp.min]; pick.max = all.d[all.d.length - 1]; pick.value = rp.d; }
       el.querySelector('.pc-replay-btn').textContent = quiz ? 'Reveal' : '✕ Replay';
       const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
       const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or set Entry & stop to buy at a price that traded this day, or wait for one. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all, at, b)}
@@ -12855,6 +12941,8 @@
       const at = st ? i0 : sel ? all.d.filter(d => d <= sel).length - 1 : L, min = st ? Math.min(PC_REPLAY_MIN, i0 - 1) : PC_REPLAY_MIN;
       const d0 = all.d[Math.max(min, at < L ? at : L - PC_REPLAY_BACK)];
       _pcReplay = { d: d0, from: all.d[Math.max(0, i0 - 1)], min, story: st, buy: d0, sym: opts.symbol, full: all, opts, tools, day, trade: null };
+      if (!st && sel && sel < all.d[0]) _pcReplay.want = { d: sel };   // a week read on W, before this year
+      pcReplayLoad();
       pcReplayDraw();
       pcFullNote();
     };
@@ -12862,12 +12950,13 @@
     function pcReplayEnd() {
       if (_pcReplay.opts.lab && _pcReplay.opts.lab.quiz && _pcReplay.trade) labScoreQuiz(_pcReplay);   // closing on a trade you hold counts it
       const rp = _pcReplay, k = pcToolKey(PC_FULL_ID), el = document.getElementById('chart-full');
-      _priceCharts[PC_FULL_ID] = pcReplayAll();
+      _priceCharts[PC_FULL_ID] = pcReplayLive();
       _pcReplay = null;
       _priceChartOpts[PC_FULL_ID] = rp.story && rp.story.sample ? { ...rp.opts, story: null } : rp.opts;
       [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom].forEach((t, i) => { if (rp.tools[i] === undefined) delete t[k]; else t[k] = rp.tools[i]; });
       if (rp.day && !_pcWeek.on) pcSetDay(true, rp.day.five);
       el.querySelector('.pc-replay-read').textContent = el.querySelector('.pc-replay-bar').innerHTML = '';
+      el.querySelector('.pc-replay-day').classList.add('hidden');
       el.querySelector('.pc-replay-btn').textContent = '↺ Replay';
     }
     window.__pcReplayStep = function (n) {
@@ -12903,6 +12992,7 @@
       pcReplayDraw();
     };
     window.__pcReplayRandom = function () {
+      if (_pcReplay.loading) { _pcReplay.want = { dice: true }; pcReplayBar(); return; }
       const all = pcReplayAll(), top = Math.max(PC_REPLAY_MIN, all.d.length - 1 - PC_REPLAY_ROOM);
       _pcReplay.d = all.d[PC_REPLAY_MIN + Math.floor(Math.random() * (top - PC_REPLAY_MIN + 1))];
       _pcReplay.trade = null; _pcReplay.part = false;

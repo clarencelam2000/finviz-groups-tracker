@@ -1051,7 +1051,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 **CHART-ZOOM** (owner asked): ⤢ Zoom fills the chart with the days picked with Measure; Earlier / Later / Zoom out buttons; no new gesture. Not on 1D / 5D.
   - ⬜ **RECLAIM-WATCH**: stocks that slipped off the Top 30 in the last 25 sessions and close back above the 9 or 21EMA (80% of the 4–10 day reclaims). Run noise on the 11+ day row, then decide whether a watch list earns a place.
   - ⬜ **RECLAIM-INTRADAY** (backlog, not tested): 5m/30m entries on delayed-reclaim days; weekly 10-week reclaims with a second signal.
-  - **REPLAY-OLDER** (2026-12-23, owner asked): 🎲 and Replay reach back about 5 years, not 1 (daily bars from the worker on demand; weekly already loads 5y).
+  - ✅ Done 2026-12-23 **REPLAY-OLDER** (owner asked): Replay and 🎲 reach back about 5 years; tap the date to jump to a day. No worker change (past windows).
   - ✅ 2026-12-23 (#675) **REPLAY-WICK**: practice buys inside the shown day's candle, Sell part, Positions fields survive a background redraw.
   - ✅ Done 2026-12-23 (#674) **REPLAY-ORDERS**: practice Buy / Sell at close, What's New Replay demo, app updates on resume.
   - ✅ Done 2026-12-23 (#673) **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.
