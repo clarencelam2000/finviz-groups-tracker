@@ -178,7 +178,8 @@ parameters and, if it's a scoring/display constant tracked by the anti-drift gua
 | `POS_CLOSED_HISTORY_SESSIONS` | `60` | Positions tab (WS5-5): how many trading sessions back the lazy-loaded Closed section fetches (`?closed_within_sessions=60`) once expanded — ~3 trading months. |
 | `POS_EXIT_REASON_LABEL` | see code | Positions tab (WS5-7 / WS5-4a): maps `advance()`'s exit-check reason enum (`stop_hit`, `gap_down_below_stop`, `close_below_50ma`, `close_below_20ma`, `severe_breakdown`, `two_close_below_20ma`) to the plain-English phrase shown in the confirmation strip's expanded reason pill and the Activity trail. |
 | `POS_EXIT_REASON_SHORT` | see code | Positions tab (WS5-4a): terse companion to `POS_EXIT_REASON_LABEL` for the confirmation strip's collapsed one-line summary (e.g. `stop_hit` → "stop hit", `gap_down_below_stop` → "gap-down"). |
-| `POS_PRECLOSE_SEVERITY_META` | see code | Positions tab (WS5-8): pre-close advisory band item severity (`act`/`heads_up`) → pill label + Tailwind classes. Display strings/classes, not a numeric threshold — see § Pre-close read below. |
+| `POS_PRECLOSE_SEVERITY_META` | see code | Positions tab (WS5-8): pre-close advisory band item severity (`act`/`close`/old `heads_up`) → pill label + Tailwind classes. Display strings/classes, not a numeric threshold — see § Pre-close read below. |
+| `POS_ENGINE_DEFAULTS` | `{BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 2, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false}` | ENGINE-RULES (2026-12-23, #670): mirror of the worker's `ENGINE_CONFIG` for "How this trade exits" (`posExitRuleLines`), the +3R trim chip (`posTrimSuggestion`) and the old-stop note (`posOldRuleStop`). Held equal by `tests/test_pwa_engine_rules.py`; change the worker first. |
 
 ## Watchlist (Morning + Positions, WS5 §8b)
 
@@ -765,8 +766,10 @@ A ~15:40 ET advisory computed off a held scrape, so the owner can place broker o
 **in-hours** instead of learning at 17:30 that a stop was hit. Design authority:
 `planning/mocks/ws5-8-preclose-read.html`. Source: owner-bearer `GET
 /positions/preclose` on `finviz-positions`, returning `{ ran_at, n_checked, n_flagged,
-items: [{ trade_id, ticker, category:"exit", severity:"act"|"heads_up", signal, price,
-ref_level }] }`. `ran_at: null` means no read ran yet today (or the fetch failed/signed
+items: [{ trade_id, ticker, category:"exit", severity:"act"|"close", signal, price,
+ref_level }] }` (older rows may hold `"heads_up"`). Items of `category` `"trim"` (+3R suggestion) and
+`"unchecked"` (no quote or averages for a held name) render on their own lines above the band
+(`posPrecloseLinesHtml`), and unchecked names are taken off the all-clear count. `ran_at: null` means no read ran yet today (or the fetch failed/signed
 out) — a null-safe empty shape.
 
 - **Fetch:** `posLoadPreclose()` mirrors `posLoadPositions()` — fired alongside it from
@@ -784,10 +787,10 @@ out) — a null-safe empty shape.
     deliberately distinct from the **red** settled confirmation strip), collapsible via
     `state.precloseStripExpanded` / `window.posTogglePreclose()` (inline handlers go
     through `window.*`, not a bare `state.x=` attribute — see the `posSetConfirmFill`
-    comment above `posStripItemHtml` for why). Items sort `act` before `heads_up`. Each
+    comment above `posStripItemHtml` for why). Items sort `act`, `close`, `heads_up` (`posPrecloseRank`). Each
     row: ticker, severity pill (`POS_PRECLOSE_SEVERITY_META`), copy using
     `POS_EXIT_REASON_SHORT`/reason phrasing, and an aside — green "place your order
-    before the close" for `act`, muted "may firm up at the bell" for `heads_up`.
+    before the close" for `act`, "The close decides this exit" for `close`, muted "may firm up at the bell" for old `heads_up` rows.
     `price`/`ref_level` reuse `fmtPerSh`; a null `ref_level` omits the "· your stop
     $Y"/"vs $Y" clause rather than printing `$null`.
 - **Slot order:** header → advisory band → the red confirm strip → cards (advisory sits

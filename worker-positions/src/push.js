@@ -263,13 +263,38 @@ export function buildExitPushPayload({ ticker, reason, price }) {
   return JSON.stringify({ title, body, ticker, tag: "finviz-exit", url: "#positions" });
 }
 
+// PRECLOSE-CLOSE-EXITS: exits the closing price decides, worded as "on track" because the bell hasn't rung.
+const CLOSE_EXIT_PHRASE = {
+  close_below_50ma: "On track to close below the 50-day",
+  close_below_20ma: "On track to close below the 20-day",
+  two_close_below_20ma: "On track for a 2nd close in a row below the 20-day",
+  severe_breakdown: "Down 3 ATR or more on the day",
+};
+// Pre-close items that reach the phone: exits that already happened, exits the close decides, and the
+// +3R trim suggestion (category "trim"). day1 / unchecked lines stay in the app.
+const PUSHED_SEVERITIES = new Set(["act", "close"]);
+const isPushedItem = (it) => !!it && (it.category === "trim" || PUSHED_SEVERITIES.has(it.severity));
+
 /** Build the pre-close act-now push JSON payload string for one advisory item. Distinct copy from
  * `buildExitPushPayload` — different moment (15:40 provisional, not 17:30 settled) and different
  * call to action (place the order before the bell, not confirm an already-closed fill). Reuses the
  * SAME `EXIT_REASON_PHRASE` map so the reason wording stays consistent across both push tiers.
  * `tag: 'finviz-preclose'` is deliberately DISTINCT from Tier-1's `'finviz-exit'` so a later 17:30
  * push doesn't replace this one on the lockscreen (and vice versa) — see locked spec § A1. */
-export function buildPreClosePushPayload({ ticker, signal, price }) {
+export function buildPreClosePushPayload({ ticker, signal, price, severity, ref_level, category, at_r, pct, qty }) {
+  const tag = "finviz-preclose", url = "#positions";
+  const px = (x) => (typeof x === "number" ? x.toFixed(2) : null);
+  if (category === "trim") {
+    const n = typeof qty === "number" && qty > 0 ? Math.max(1, Math.round(qty)) : null;
+    return JSON.stringify({ title: `${ticker} reached +${at_r}R`, tag, url, ticker,
+      body: `Your rule: stop to entry, trim about ${Math.round(pct * 100)}%${n ? ` (${n} sh)` : ""}.` });
+  }
+  if (severity === "close") {
+    const what = CLOSE_EXIT_PHRASE[signal] || "An exit rule is met at this price";
+    const at = px(price) ? ` Now ${px(price)}${px(ref_level) ? `, line ${px(ref_level)}` : ""}.` : "";
+    return JSON.stringify({ title: `⏰ ${ticker}: exit on track for the close`, tag, url, ticker,
+      body: `${what}.${at} Decided at the bell.` });
+  }
   const title = `🚨 ${ticker} — act now before the close`;
   const phrase = signal && EXIT_REASON_PHRASE[signal];
   let body;
@@ -316,14 +341,14 @@ export async function dispatchPreClosePushes(db, { trade_date, vapid, sendPushFn
     }
 
     for (const item of items) {
-      if (!item || item.severity !== "act") continue;
+      if (!isPushedItem(item)) continue;
 
       // Per-item isolation: a D1 error on one item must not abort the rest, mirroring
       // dispatchExitPushes' per-intent try/catch.
       try {
         const already = await db
-          .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND trade_date = ? AND event_type = 'preclose_push_sent' LIMIT 1`)
-          .bind(item.trade_id, trade_date)
+          .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND trade_date = ? AND event_type = 'preclose_push_sent' AND (payload LIKE '%"category":"trim"%') = ? LIMIT 1`)
+          .bind(item.trade_id, trade_date, item.category === "trim" ? 1 : 0) // a trim push never uses up the exit's marker
           .first();
         if (already) {
           skipped++;
@@ -336,7 +361,7 @@ export async function dispatchPreClosePushes(db, { trade_date, vapid, sendPushFn
           continue;
         }
 
-        const payload = buildPreClosePushPayload({ ticker: item.ticker, signal: item.signal, price: item.price });
+        const payload = buildPreClosePushPayload(item);
 
         let anySuccess = false;
         for (const sub of subs) {
@@ -359,7 +384,7 @@ export async function dispatchPreClosePushes(db, { trade_date, vapid, sendPushFn
             .prepare(
               `INSERT INTO position_events (trade_id, user_id, ts, trade_date, event_type, payload) VALUES (?, ?, ?, ?, ?, ?)`
             )
-            .bind(item.trade_id, row.user_id, now_iso, trade_date, "preclose_push_sent", JSON.stringify({ ticker: item.ticker }))
+            .bind(item.trade_id, row.user_id, now_iso, trade_date, "preclose_push_sent", JSON.stringify({ ticker: item.ticker, ...(item.category === "trim" ? { category: "trim" } : {}) }))
             .run();
         }
       } catch {
@@ -445,6 +470,40 @@ export async function dispatchExitPushes(db, { intents, vapid, sendPushFn = send
   }
 
   return { sent, pruned, skipped };
+}
+
+// ── +3R trim suggestion from the evening run (ENGINE-RULES) ─────────────────────────────────────
+// The 15:40 check pushes a +3R high it saw; this covers one that came after it, or a day it didn't run.
+// `intents`: { user_id, trade_id, ticker, at_r, pct, qty, trade_date }. Skipped when the pre-close push
+// already told the owner about it that day. One send per trade: advance() emits trim_suggested once. NEVER THROWS.
+export async function dispatchTrimPushes(db, { intents, vapid, sendPushFn = sendPush, now_iso }) {
+  let sent = 0;
+  if (!vapid) return { sent };
+  for (const it of intents || []) {
+    try {
+      const told = await db
+        .prepare(`SELECT 1 FROM position_events WHERE trade_id = ? AND trade_date = ? AND event_type IN ('preclose_push_sent', 'trim_push_sent') AND payload LIKE '%"category":"trim"%' LIMIT 1`)
+        .bind(it.trade_id, it.trade_date)
+        .first();
+      if (told) continue;
+      const payload = buildPreClosePushPayload({ ...it, category: "trim" });
+      let ok = false;
+      for (const sub of await listSubscriptionsForUser(db, it.user_id)) {
+        try {
+          const res = await sendPushFn(sub, vapid, payload);
+          if (res && res.gone) await pruneSubscriptionById(db, sub.id);
+          else if (res && res.ok) { ok = true; sent++; }
+        } catch { /* best-effort: next device */ }
+      }
+      if (ok) {
+        await db
+          .prepare(`INSERT INTO position_events (trade_id, user_id, ts, trade_date, event_type, payload) VALUES (?, ?, ?, ?, ?, ?)`)
+          .bind(it.trade_id, it.user_id, now_iso, it.trade_date, "trim_push_sent", JSON.stringify({ category: "trim" }))
+          .run();
+      }
+    } catch { /* best-effort: next intent */ }
+  }
+  return { sent };
 }
 
 // ── Earnings-approach push (POS-EARNINGS-PUSH, owner yes 2026-12-19) ─────────────────────────────

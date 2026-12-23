@@ -18873,14 +18873,14 @@
     function posStopBasisEnum(tsKey) { return POS_STOP_BASIS_ENUM[tsKey] || 'manual'; }
 
     // Worker stop_basis enum -> human label, for the read-only Positions tab cards.
-    const POS_STOP_BASIS_LABEL = { prior_day_low: 'Prior low', todays_low: 'Today low', '20ma': '20MA', '50ma': '50MA', manual: 'Manual' };
+    const POS_STOP_BASIS_LABEL = { prior_day_low: 'Prior low', todays_low: 'Today low', '20ma': '20MA', '50ma': '50MA', manual: 'Manual', first_stop: 'your first stop', breakeven: 'entry' };
 
     // TOP-RS-ENGINE-PRESET (ENGINE-20SMA-TAIL, owner 2026-12-17, "option A"): per-position engine
     // overrides sent as meta.config for positions opened from a Top RS pick (list_category 'top_rs').
     // TWO_CLOSE_EXIT 999 = the two-closes-below-20SMA exit never fires; PRE_WIDEN_TRAIL 'none' = no
-    // 20SMA trail before the 50MA trail applies (stop stays at max(stop, breakeven)). The worker's
-    // effectiveConfig() layers it over ENGINE_CONFIG; the 50SMA close exit, stop, 3-ATR drop and
-    // breakeven are unchanged. Mirrors TOP_RS_ENGINE_PRESET in scripts/analyze_r_expectancy.py
+    // 20SMA trail (the global default too since ENGINE-RULES, 2026-12-23). The worker's
+    // effectiveConfig() layers it over ENGINE_CONFIG; the 50SMA close exit, stop, 3-ATR drop and the
+    // +3R rule are the standard ones. Mirrors TOP_RS_ENGINE_PRESET in scripts/analyze_r_expectancy.py
     // (guarded by tests/test_engine_parity.py). The ticket checkbox can turn it off per trade.
     const TOP_RS_ENGINE_PRESET = { TWO_CLOSE_EXIT: 999, PRE_WIDEN_TRAIL: "none" };
     // TOP-RS-EXIT-SWITCH (owner 2026-12-18): "exit on a close under the 20SMA until the trade has
@@ -18896,6 +18896,45 @@
       if (has(TOP_RS_SWITCH_PRESET)) return 'switch';
       if (has(TOP_RS_ENGINE_PRESET)) return 'top_rs';
       return null;
+    }
+    // ENGINE-RULES (owner 2026-12-23, #670). POS_ENGINE_DEFAULTS mirrors the worker's ENGINE_CONFIG
+    // (worker-positions/src/advance.js; held equal by tests/test_pwa_engine_rules.py): the rules a position
+    // runs on unless its meta.config overrides them. A value of 999 turns a rule off (the Top RS presets).
+    const POS_ENGINE_DEFAULTS = { BREAKEVEN_R: 3, ADVISE_TRIM_PCT: 0.15, TWO_CLOSE_EXIT: 2, SEVERE_BREAKDOWN_ATR: 3, TRIM_START_ATR: 7, TRIM_PCT: 0.1, EXIT_SWITCH_R: null, PRE_WIDEN_TRAIL: "none", WIDEN_TRAIL_BASIS: false };
+    function posEngineCfg(p) { return { ...POS_ENGINE_DEFAULTS, ...((p && p.meta && p.meta.config) || {}) }; }
+    // A stop already at entry under the older +1R rule still has the +3R suggestion ahead of it.
+    function posTrimDue(p, c) { return c.ADVISE_TRIM_PCT > 0 && isFinite(parseFloat(p.initial_stop)) && !(p.peak_r != null && Number(p.peak_r) >= c.BREAKEVEN_R); }
+    // pure: every way this position can exit or change, in plain words, from its own rules.
+    function posExitRuleLines(p) {
+      const c = posEngineCfg(p), on = v => typeof v === 'number' && v < 999;
+      const entry = parseFloat(p.entry_price), s0 = parseFloat(p.initial_stop), stop = parseFloat(p.current_stop != null ? p.current_stop : p.initial_stop);
+      const out = [`Stop ${isFinite(stop) ? stop.toFixed(2) : '—'}: exits when touched`];
+      out.push(on(c.EXIT_SWITCH_R) ? `A close below the 20-day until +${c.EXIT_SWITCH_R}R, then a close below the 50-day` : 'A close below the 50-day; a touch does nothing');
+      if (on(c.TWO_CLOSE_EXIT)) out.push(`${c.TWO_CLOSE_EXIT} closes in a row below the 20-day (now ${Math.min(p.caution_flag || 0, c.TWO_CLOSE_EXIT)}); a touch does nothing`);
+      if (on(c.SEVERE_BREAKDOWN_ATR)) out.push(`Down ${c.SEVERE_BREAKDOWN_ATR} ATR or more in one day, close to close`);
+      if (on(c.BREAKEVEN_R)) {
+        const at = entry + c.BREAKEVEN_R * (entry - s0), done = parseFloat(p.profit_floor) >= entry;
+        out.push(done ? `Stop is at entry${posTrimDue(p, c) ? `; at +${c.BREAKEVEN_R}R (${at.toFixed(2)}) trim about ${Math.round(c.ADVISE_TRIM_PCT * 100)}% suggested` : ''}` : `High reaches +${c.BREAKEVEN_R}R${isFinite(at) ? ` (${at.toFixed(2)})` : ''}: stop to entry, trim about ${Math.round(c.ADVISE_TRIM_PCT * 100)}% suggested`);
+      }
+      if (on(c.TRIM_START_ATR)) out.push(`Trim ${Math.round(c.TRIM_PCT * 100)}% at ${c.TRIM_START_ATR} ATR above the 50-day, and at each ATR after`);
+      return out;
+    }
+    // pure: shares the +3R rule suggests selling now, or null: not there yet, or you recorded your sales since.
+    function posTrimSuggestion(p) {
+      const c = posEngineCfg(p), init = parseFloat(p.initial_qty), peak = p.peak_r == null ? NaN : Number(p.peak_r);
+      if (!(peak >= c.BREAKEVEN_R) || !(c.ADVISE_TRIM_PCT > 0) || !(init > 0)) return null;
+      // Your sales record answers it once it is from that day or later; an earlier sale doesn't.
+      const on = p.story && p.story.trim_suggested, s = p.sales;
+      if (s && Array.isArray(s.trims) && !(on && s.trims_date && s.trims_date < on)) return null;
+      return { r: c.BREAKEVEN_R, pct: Math.round(c.ADVISE_TRIM_PCT * 100), qty: Math.max(1, Math.round(init * c.ADVISE_TRIM_PCT)) };
+    }
+    // pure: a waiting exit that fired on a stop an older rule had raised onto a moving average → the stop
+    // today's rules give this trade; null otherwise.
+    function posOldRuleStop(p) {
+      const c = posEngineCfg(p), s = parseFloat(p.current_stop), s0 = parseFloat(p.initial_stop), f = parseFloat(p.profit_floor);
+      if (c.PRE_WIDEN_TRAIL !== 'none' || c.WIDEN_TRAIL_BASIS || !['stop_hit', 'gap_down_below_stop'].includes(p.exit_reason)) return null;
+      const rule = isFinite(f) ? Math.max(s0, f) : s0;
+      return s > rule + 0.005 ? rule : null;
     }
     function posHasTopRsPreset(p) {
       return posExitRuleKind(p && p.meta && p.meta.config) !== null;
@@ -19259,7 +19298,7 @@
     // mock planning/mocks/ws5-7-positions-card.html) ────────────────────────────────────
     //
     // posDerive(p) is the whole bug fix: it replaces the phase-1 `riskShare = entry - stop`
-    // math (negative once the engine trails the stop past entry — EOG showed "Risk/sh −$0.12",
+    // math (negative once the stop is past entry — EOG showed "Risk/sh −$0.12",
     // "Open risk −$3.55", which is the LOCKED-IN GAIN with its sign flipped) with per-share-
     // first, floored-at-zero dollar figures. Pure/synchronous/DOM-free — the extraction target
     // for unit tests (see tests/test_pwa_positions.py's arithmetic-regression cases).
@@ -19289,9 +19328,11 @@
       const banked    = real && isFinite(entry) ? sold.reduce((s, x) => s + (x[1] - entry) * x[2], 0) : 0;   // $ from your recorded sales
       const acked     = !ownStop && isFinite(appStop) && (isFinite(atBroker)
                         || ((p.stop_ack_value != null) && Math.abs(parseFloat(p.stop_ack_value) - appStop) < 1e-9));
-      // To do: the app raised its stop since your last word, and yours isn't already tighter.
-      const pending   = stopMoved && !acked && isFinite(appStop) && !(ownStop && (p.broker.fresh || curStop > appStop));
-      return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, riskFree, hasLast,
+      // The stop went back to the first one after you had marked another price at your broker.
+      const movedBack = !stopMoved && isFinite(appStop) && p.stop_ack_value != null && Math.abs(parseFloat(p.stop_ack_value) - appStop) > 0.0051;
+      // To do: the app moved its stop since your last word, and yours isn't already tighter.
+      const pending   = (stopMoved || movedBack) && !acked && isFinite(appStop) && !(ownStop && (p.broker.fresh || (p.broker.own !== false && curStop > appStop)));
+      return { entry, initStop, curStop, qty, initQty, last, oneR, stopMoved, movedBack, riskFree, hasLast,
                lockedIn, openRisk, unrealized, plannedRisk, trimmed, acked, appStop, ownStop, pending, real, sold: sold || [], banked };
     }
 
@@ -19568,7 +19609,7 @@
       const d = posDerive(p);
       const bits = [];
       if (isFinite(d.entry)) bits.push(`entry ${fmtPerSh(d.entry)}`);
-      if (isFinite(d.curStop)) bits.push(`stop ${fmtPerSh(d.curStop)}${d.ownStop ? ' (yours)' : d.stopMoved ? ' (trailed)' : ''}`);
+      if (isFinite(d.curStop)) bits.push(`stop ${fmtPerSh(d.curStop)}${d.ownStop ? ' (yours)' : d.stopMoved ? ' (moved)' : ''}`);
       if (d.hasLast && isFinite(d.oneR) && d.oneR > 0) {
         const rm = (d.last - d.entry) / d.oneR;
         bits.push(`<span class="${rm >= 0 ? 'text-emerald-400' : 'text-red-400'}">${rm >= 0 ? '+' : ''}${rm.toFixed(1)}R</span>`);
@@ -19745,6 +19786,8 @@
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free · locked ${fmtSigned(d.lockedIn)}</span>`;
         } else if (d.lockedIn > 0) {
           lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free · ${fmtSigned(d.lockedIn)} once you raise your stop</span>`;
+        } else if (d.pending) {
+          lockLine = `<span class="pos-lock bg-amber-500/10 border border-amber-500/40 text-amber-400">🔒 Risk-free once you raise your stop</span>`;
         } else {
           lockLine = `<span class="pos-lock bg-emerald-500/10 border border-emerald-500/40 text-emerald-400">🔒 Risk-free</span>`;
         }
@@ -19786,11 +19829,13 @@
 
     // WS5-8 (PR-2) — pre-close advisory item severity -> pill label/classes (docs/CLAUDE.md
     // § Pre-close read). 'act' = a real intraday exit signal already fired (stop_hit-shaped);
-    // 'heads_up' = a close-referenced signal (e.g. trending below the 50MA) that's provisional
+    // 'close' = the 4:00 close decides it and it's on track (pushed too, PRECLOSE-CLOSE-EXITS 2026-12-23);
+    // 'heads_up' (rows stored before that) = a close-referenced signal (e.g. trending below the 50MA) that's provisional
     // until the 4:00 close prints. Display strings/classes only, not a numeric threshold — home
     // is docs/CLAUDE.md, not the README numeric-threshold table (3-places rule, adapted).
     const POS_PRECLOSE_SEVERITY_META = {
       act:      { label: 'Act now',   pillCls: 'bg-red-500/15 text-red-400' },
+      close:    { label: 'At the close', pillCls: 'bg-amber-500/15 text-amber-400' },
       heads_up: { label: 'Heads-up',  pillCls: 'bg-amber-500/15 text-amber-400' },
     };
 
@@ -19817,6 +19862,8 @@
         const ackEvent = posNewestEvent(p, 'stop_ack');
         const ackDate = ackEvent ? posFmtDate(ackEvent.trade_date) : '';
         row2 = `<span class="text-xs text-emerald-400 font-semibold">✓ Updated${ackDate ? ' ' + escapeHtml(ackDate) : ''}</span>`;
+      } else if (!d.pending && !d.stopMoved) {
+        row2 = '<span class="text-xs text-slate-400">The stop you set at entry</span>';
       } else {
         row2 = `
           <span class="text-xs text-sky-300">Update your broker's stop to ${isFinite(to) ? fmtPerSh(to) : '—'}</span>
@@ -19830,7 +19877,7 @@
       return `
         <div class="pos-moved mt-3 bg-sky-950/70 border border-sky-700">
           <div class="flex items-center gap-1.5 text-[12.5px] font-semibold text-sky-200 flex-wrap">
-            <span>⬆ Stop raised</span><span class="tabular-nums">${isFinite(from) ? from.toFixed(2) : '—'}</span>
+            <span>${to < from ? '⬇ Stop lowered' : '⬆ Stop raised'}</span><span class="tabular-nums">${isFinite(from) ? from.toFixed(2) : '—'}</span>
             <span class="text-sky-400">→</span><span class="tabular-nums">${isFinite(to) ? to.toFixed(2) : '—'}</span>
             <span class="text-sky-300">(${escapeHtml(basisLabel)})</span>
           </div>
@@ -19858,8 +19905,13 @@
           html += `<span class="pos-chip bg-sky-950/70 border border-sky-700 text-sky-300">✂ Rule trim ${trimQty} sh — ${Math.round(d.qty)} of ${Math.round(d.initQty)} held</span>`;
         }
       }
-      if (p.caution_flag >= 1) {
-        html += `<span class="pos-chip bg-amber-500/10 border border-amber-500/40 text-amber-400">⚠ ${p.caution_flag} of 2 closes below the 20MA — exits on the next close below</span>`;
+      const sug = posTrimSuggestion(p);
+      if (sug) {
+        html += `<span class="pos-chip pos-trim-sug bg-sky-950/70 border border-sky-700 text-sky-300">✂ Reached +${sug.r}R: your rule says trim about ${sug.pct}% (${sug.qty} sh). Record it in ✎ My sales</span>`;
+      }
+      const closesOut = posEngineCfg(p).TWO_CLOSE_EXIT;
+      if (p.caution_flag >= 1 && closesOut < 999) {   // Top RS rules don't exit on the 20-day
+        html += `<span class="pos-chip bg-amber-500/10 border border-amber-500/40 text-amber-400">⚠ ${p.caution_flag} of ${closesOut} closes below the 20MA — exits on the next close below</span>`;
       }
       // POS-CLEAN: Number.isFinite, not isFinite — isFinite(null) is true (null → 0), which
       // showed "Earnings in null days" on every trade logged without the optional field.
@@ -19901,7 +19953,7 @@
       rows.push(_mKv('Entry', fmtPerSh(d.entry)));
 
       const appBasis = d.stopMoved
-        ? 'trailed · ' + posBasisLabel((posNewestEvent(p, 'stop_moved') || {}).payload && posNewestEvent(p, 'stop_moved').payload.basis || p.stop_basis)
+        ? 'moved · ' + posBasisLabel((posNewestEvent(p, 'stop_moved') || {}).payload && posNewestEvent(p, 'stop_moved').payload.basis || p.stop_basis)
         : posBasisLabel(p.stop_basis);
       rows.push(_mKv('Stop', fmtPerSh(d.curStop) + ' <span class="text-slate-500">(' + (d.ownStop ? `yours; the app\'s is ${fmtPerSh(d.appStop)}, ` : '') + escapeHtml(appBasis) + ')</span>'));
 
@@ -19909,6 +19961,8 @@
       if (exitKind) {
         rows.push(_mKv('Exit rules', escapeHtml(POS_EXIT_RULE_LABEL[exitKind])));
       }
+
+      rows.push(`<div class="pos-rules text-xs text-slate-400 mt-1"><div class="text-slate-500">How this trade exits</div><ul class="list-disc pl-4 space-y-0.5 mt-0.5">${posExitRuleLines(p).map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul></div>`);
 
       if (isFinite(d.oneR)) {
         rows.push(_mKv('1R (initial)', fmtPerSh(d.oneR) + '/sh'));
@@ -20004,7 +20058,7 @@
       const payload = ev.payload || {};
       switch (ev.event_type) {
         case 'stop_moved':
-          return `Stop raised → ${isFinite(parseFloat(payload.to)) ? parseFloat(payload.to).toFixed(2) : '—'} (${escapeHtml(posBasisLabel(payload.basis))})`;
+          return `Stop ${parseFloat(payload.to) < parseFloat(payload.from) ? 'lowered' : 'raised'} → ${isFinite(parseFloat(payload.to)) ? parseFloat(payload.to).toFixed(2) : '—'} (${escapeHtml(posBasisLabel(payload.basis))})`;
         case 'entered':
           return `Entered @ ${isFinite(parseFloat(payload.entry_price)) ? parseFloat(payload.entry_price).toFixed(2) : '—'} · ${isFinite(parseFloat(payload.qty)) ? Math.round(payload.qty) : '—'} sh`;
         case 'exit_signal':
@@ -20020,6 +20074,8 @@
         case 'owner_sales':
           if (payload.trims === null && !payload.exit_date) return 'You cleared your sales record';
           return Array.isArray(payload.trims) ? (payload.trims.length ? `You recorded ${payload.trims.length} sale${payload.trims.length === 1 ? '' : 's'}` : 'You recorded no early sales') : 'You recorded the sale date';
+        case 'trim_suggested':
+          return `Reached +${escapeHtml(String(payload.at_r))}R · trim about ${Math.round(payload.pct * 100)}% suggested`;
         case 'earnings_notified':
           return 'Earnings reminder sent';
         case 'closed':
@@ -20097,11 +20153,13 @@
       // R-EXP-DAY1-FACT: positions entered today come back as category 'day1' facts (close vs
       // fill in R and ATR). They are not signals: kept out of the flagged list and shown as a
       // plain neutral line, no colour that implies good or bad.
-      const items = allItems.filter(it => it.category !== 'day1');
-      const day1Html = posDay1FactsHtml(allItems.filter(it => it.category === 'day1'));
+      const items = allItems.filter(it => !['day1', 'trim', 'unchecked'].includes(it.category));
+      const unchecked = allItems.filter(it => it.category === 'unchecked');
+      const day1Html = posDay1FactsHtml(allItems.filter(it => it.category === 'day1')) + posPrecloseLinesHtml(allItems);
 
       if (items.length === 0) {
-        const n = preclose.n_checked || 0;
+        const n = Math.max(0, (preclose.n_checked || 0) - unchecked.length);
+        if (!n && unchecked.length) return day1Html;
         return day1Html + `<div class="mb-3 rounded-lg border border-emerald-500/28 bg-emerald-500/[.06] px-3 py-2.5 text-xs font-semibold text-emerald-400">
           ✓ Pre-close checked at ${timeStr} · ${n} position${n === 1 ? '' : 's'} · nothing to act on before the close
         </div>`;
@@ -20109,7 +20167,7 @@
 
       // act before heads_up — the mock's "order = urgency" convention, same idea as the
       // confirm strip's oldest-exit-signal-first sort.
-      const sorted = items.slice().sort((a, b) => (a.severity === 'act' ? 0 : 1) - (b.severity === 'act' ? 0 : 1));
+      const sorted = items.slice().sort((a, b) => posPrecloseRank(a) - posPrecloseRank(b));
       const expanded = !!state.precloseStripExpanded;
 
       const headerHtml = `
@@ -20133,6 +20191,15 @@
       }
 
       return day1Html + `<div class="mb-3 rounded-lg overflow-hidden border border-amber-500/40 bg-amber-500/[.05]">${headerHtml}${bodyHtml}</div>`;
+    }
+
+    function posPrecloseRank(it) { return it.severity === 'act' ? 0 : it.severity === 'close' ? 1 : 2; }
+    // The +3R trim suggestion, and held names the check could not read (never folded into "nothing to act on").
+    function posPrecloseLinesHtml(items) {
+      const trim = items.filter(it => it.category === 'trim').map(it => `<div><b class="text-slate-100">${escapeHtml(it.ticker || '')}</b> reached +${escapeHtml(String(it.at_r))}R: your rule says stop to entry, trim about ${Math.round(it.pct * 100)}%${it.qty > 0 ? ` (${Math.max(1, Math.round(it.qty))} sh)` : ''}</div>`).join('');
+      const un = items.filter(it => it.category === 'unchecked').map(it => `<div>⚠ <b>${escapeHtml(it.ticker || '')}</b> not fully checked before the close: no ${escapeHtml(it.missing || 'price')} in the quote</div>`).join('');
+      return (trim ? `<div class="mb-3 rounded-lg border border-sky-700 bg-sky-950/70 px-3 py-2 text-xs text-sky-200">${trim}</div>` : '')
+        + (un ? `<div class="mb-3 rounded-lg border border-amber-500/40 px-3 py-2 text-xs text-amber-400">${un}</div>` : '');
     }
 
     // "Day 1: 303.21 vs fill 305.41 · −0.3R · −0.24 ATR" — one plain line per position entered
@@ -20200,6 +20267,13 @@
         }
         lineHtml = lead;
         asideHtml = `<div class="text-[11px] text-emerald-400 mt-1">Real intraday exit — place your order before the close.</div>`;
+      } else if (it.severity === 'close') {
+        const phrase = { two_close_below_20ma: 'On track for a <span class="tabular-nums font-bold">2nd close in a row below the 20MA</span>',
+          close_below_50ma: 'On track to <span class="tabular-nums font-bold">close below the 50MA</span>',
+          close_below_20ma: 'On track to <span class="tabular-nums font-bold">close below the 20MA</span>',
+          severe_breakdown: '<span class="font-bold">Down 3 ATR or more on the day</span>' }[it.signal] || escapeHtml(POS_EXIT_REASON_LABEL[it.signal] || 'An exit rule is met');
+        lineHtml = phrase + (refClause || (isFinite(price) ? ` <span class="text-slate-400">· ${priceStr}</span>` : ''));
+        asideHtml = `<div class="text-[11px] text-amber-400 mt-1">The close decides this exit. If it holds at the bell, tonight's run signals it.</div>`;
       } else {
         const phrase = it.signal === 'two_close_below_20ma'
           ? `On track for a <span class="tabular-nums font-bold">2nd close below the 20MA</span>`
@@ -20348,6 +20422,7 @@
                    onchange="posSetConfirmDate('${tradeId}', this.value)" aria-label="${ticker} sold on"
                    class="pos-sold-on tabular-nums text-sm text-slate-100 bg-slate-900 border border-slate-600 rounded-md px-2 py-1" />
           </label>
+          ${posOldRuleStop(p) !== null ? `<div class="pos-old-rule text-[11.5px] text-sky-300 mt-1.5">An older rule had raised this stop to ${fmtPerSh(d.appStop)}, a moving average. Today's rules keep it at ${fmtPerSh(posOldRuleStop(p))}; Still holding puts it back there.</div>` : ''}
           ${countdownHtml}
           ${errRow}
           <div class="flex gap-2 mt-2.5">

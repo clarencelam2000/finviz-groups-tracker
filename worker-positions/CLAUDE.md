@@ -59,12 +59,13 @@ Three things to internalize before editing the engine:
   change, not an engine rewrite. Every position's overrides are empty today, so effective == globals.
 
 Invariants (property-tested): `profit_floor` is the **only** monotonic quantity (ratchets to entry at
-+1R, never decreases); `current_stop >= profit_floor` **always** (the 20MA→50MA widen lowers the stop
-on purpose, but never below the floor); `remaining_qty` is non-increasing and stays > 0 (trims take a
++3R, never decreases); `current_stop >= profit_floor` **always**; `remaining_qty` is non-increasing and stays > 0 (trims take a
 fraction of the *remainder*). Trims are idempotent + catch-up-correct via the `highest_trim_atr`
 ledger; same-date re-runs are no-ops via the `last_advanced_date` guard.
 
-**`PRE_WIDEN_TRAIL` (ENGINE-20SMA-TAIL, owner 2026-12-17):** `"20ma"` (default, unchanged) or `"none"` (no 20SMA trail before the 50MA trail applies; stop = max(stop, breakeven floor)). Used only per position via `meta.config`, with `TWO_CLOSE_EXIT: 999` (an `isNum` value, never reached), as the PWA's Top RS preset (`TOP_RS_ENGINE_PRESET` in `docs/index.html`). `meta.config` passes through `validateCreatePayload` untouched. Parity fixture cases carry a `config` field.
+**ENGINE-RULES (owner 2026-12-23, #670), the rules every position runs on, held ones included:** no moving average is ever a resting stop. The stop is `ruleStop(pos, cfg)` = max(first stop, profit floor) and is applied BEFORE the stop check, so a stop the old trail had raised goes back by itself; `stillHolding()`/`reopen()` write it too (`RESUME_COLS` in `transitions.js`, the only transitions that touch `current_stop`). Exits: stop touched; close below the 50MA; two closes in a row below the 20MA; 3-ATR day. First high at `+BREAKEVEN_R` (3): floor to entry + one `trim_suggested` event (`ADVISE_TRIM_PCT` 0.15 of `initial_qty`, advice only). `WIDEN_TRAIL_BASIS: true` / `PRE_WIDEN_TRAIL: "20ma"` still work as per-position overrides (= the old trail).
+
+**`PRE_WIDEN_TRAIL` (ENGINE-20SMA-TAIL, owner 2026-12-17):** `"none"` (default since ENGINE-RULES) or `"20ma"` (trail the 20SMA). Until then `"none"` was used only per position via `meta.config`, with `TWO_CLOSE_EXIT: 999` (an `isNum` value, never reached), as the PWA's Top RS preset (`TOP_RS_ENGINE_PRESET` in `docs/index.html`). `meta.config` passes through `validateCreatePayload` untouched. Parity fixture cases carry a `config` field.
 
 **`EXIT_SWITCH_R` (TOP-RS-EXIT-SWITCH, owner 2026-12-18):** `null` (default, off) or k. advance() keeps `peak_r` (max intraday-high R, new column `positions.peak_r`, migration `0008_peak_r.sql`; updated after the stop-hit check so a stopped-out bar never counts, always on, NULL until first advance; `sweep.js persistAdvance` writes it, transitions never do). With k set the close-below hard exit uses the 20SMA until `peak_r >= k` (the bar's own high counts, same-bar flip), then the 50SMA, replacing `HARD_EXIT_BASIS`. The PWA's `TOP_RS_SWITCH_PRESET` (k = 5, no trail/breakeven/trims) reproduces `knowledge/picks-sources/r5_exit20.py` `switch_exit`. Migration must be applied to prod D1 before deploying the worker (the sweep UPDATE now names `peak_r`).
 
@@ -330,8 +331,9 @@ bar), so the advisory would contradict the settled engine. `test/preclose.test.j
 
 An exit surfaces as advance.js's single `exit_signal` event (`event_type: "exit_signal"`, the reason
 in `payload.reason` — NOT a reason-named `event_type`); `PRECLOSE_SEVERITY` maps that reason to
-`"act"` (stop_hit/gap_down_below_stop/severe_breakdown — real intraday) or `"heads_up"`
-(close_below_50ma/two_close_below_20ma — close-referenced, may still firm by the real close).
+`"act"` (stop_hit/gap_down_below_stop — real intraday) or `"close"` (every close-decided exit, and any
+unmapped reason). Both push (`isPushedItem` in `push.js`), as does a `category:"trim"` line; `"unchecked"`
+lines (no quote / no MAs) and `"day1"` facts stay in the app.
 `readPreCloseAdvisory(db, user_id, trade_date)` is `GET /positions/preclose`'s (Bearer) read path —
 null-safe empty shape when nothing has run yet today, never a 404.
 

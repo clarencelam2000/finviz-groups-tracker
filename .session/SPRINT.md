@@ -1028,8 +1028,11 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
   - ✅ Done 2026-12-23 (#671) **TRADE-FILLS** (owner yes, #670): ✎ My sales records real early sales and the sale date; $ and R use them.
   - ✅ Done 2026-12-23 (#672) **TRADE-STOPS** (2026-12-23, #670): record the stop really set at the broker, next to the app's trailing stop.
-  - **ENGINE-RULES** (2026-12-23, #670): agree the rules with the owner first, **no backtest before that**. Owner so far: breakeven stop at +3R, not +1R, and advise trimming about 15% there; a touch of the 20-day should not sell ("my first thought"), the two-close rule decides. Open: what the 50-day does (touch or close), trim basis, Top RS presets, open positions.
+  - 🟡 In review 2026-12-23 **ENGINE-RULES** (#670), rules agreed with the owner: first stop stays put (touch sells); 20-day touch does nothing, two closes in a row below = exit; high at +3R = stop to entry + suggest trimming 15%; 50-day exits on a close only ("go with close"); 3-ATR day and 7-ATR trims unchanged; held trades too; Top RS preset gets the +3R rule. No backtest before the rules are live.
+  - 🟡 In review 2026-12-23 **PRECLOSE-CLOSE-EXITS**: close-decided exits were in-app "heads-up" only, never a push; now all push, with a 12:35 ET run on early closes and "unchecked" lines for names without a quote.
+  - ⬜ **PRECLOSE-NO-RUN** (backlog): the app shows nothing when the pre-close run itself didn't happen; say "no check today" after ~3:55 PM ET on a trading day. Also: `preclose_status`, `collect_preclose` still run at their normal times on early closes.
+  - ⬜ **ENGINE-BACKTEST** (backlog, after ENGINE-RULES is live): discuss with the owner before running; new rules vs `ENGINE_RULES=v1`.
   - **REPLAY-OLDER** (2026-12-23, owner asked): 🎲 and Replay reach back about 5 years, not 1 (daily bars from the worker on demand; weekly already loads 5y).
-  - 🟡 In review 2026-12-23 **REPLAY-WICK**: practice buys inside the shown day's candle, Sell part, Positions fields survive a background redraw.
+  - ✅ 2026-12-23 (#675) **REPLAY-WICK**: practice buys inside the shown day's candle, Sell part, Positions fields survive a background redraw.
   - ✅ Done 2026-12-23 (#674) **REPLAY-ORDERS**: practice Buy / Sell at close, What's New Replay demo, app updates on resume.
   - ✅ Done 2026-12-23 (#673) **TRADE-WHATIF** (2026-12-23): in a trade replay, move the stop or skip a trim and compare the R with what was done.
