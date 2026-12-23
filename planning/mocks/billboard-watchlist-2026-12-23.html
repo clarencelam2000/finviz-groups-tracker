@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Billboard signs we watch</title>
+<meta name="claude:search" content="Mock of the Billboard card for a stock-tracking phone app: a quiet day and a day with a sign posted, plus a list of every tested market sign, its backtest result beside the baseline, and what would turn it on.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;line-height:1.1;margin:0 0 6px}.lead{color:#94a3b8;margin:0 0 16px;max-width:62ch}
+.seg{display:flex;gap:8px;margin-bottom:16px}.seg button{flex:1;max-width:240px;min-height:44px;border-radius:10px;border:1px solid #475569;background:#1e293b;color:#cbd5e1;font:inherit;font-size:14px}
+.seg button[aria-pressed=true]{background:#e2e8f0;color:#0f172a;font-weight:600}
+button:focus-visible,summary:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+.wrap{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:28px;align-items:start}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:14px}.card.on{border-color:#0369a1}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.top b{font-size:16px}.dim{color:#94a3b8;font-size:13px}
+.tag{display:inline-block;border:1px solid #64748b;border-radius:99px;padding:2px 9px;font-size:13px;margin:8px 0 2px}
+h2{font-size:15px;margin:18px 0 2px}.sign{border-top:1px solid #334155;padding:12px 0}.sign:last-child{padding-bottom:0}
+.name{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}.pill{flex:none;font-size:13px;font-weight:500;padding:1px 9px;border-radius:99px;background:#334155;color:#cbd5e1;height:23px}.pill.y{background:#0369a1;color:#fff}
+.res{display:grid;grid-template-columns:1fr auto auto;gap:2px 14px;font-size:14px;margin-top:8px}.res i{font-style:normal;color:#94a3b8;font-size:13px}.res b,.res span{font-variant-numeric:tabular-nums;text-align:right}.res .l{text-align:left}
+.turn{font-size:14px;margin:8px 0 0}.bar{height:6px;border-radius:9px;background:#334155;margin-top:7px;overflow:hidden}.bar u{display:block;height:100%;background:#38bdf8}
+details{border-top:1px solid #334155;margin-top:12px;padding-top:4px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;color:#7dd3fc}
+.no{font-size:14px;padding:8px 0;border-top:1px solid #334155}.no p{margin:2px 0 0;color:#cbd5e1}
+.side h2{font-size:18px;margin:0 0 8px}.side p{margin:0 0 14px;color:#cbd5e1;max-width:58ch}
+.foot{color:#94a3b8;font-size:13px;margin:12px 0 0}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1>Billboard: signs we watch</h1>
+<p class="lead">A mock. The top of the card is what's posted. The list under it is new: every tested sign, on or off.</p>
+<div class="seg"><button id="q" aria-pressed="true">Quiet day (Dec 22)</button><button id="p" aria-pressed="false">Sign posted (Aug 20)</button></div>
+<div class="wrap"><section id="card" class="card"></section>
+<section class="side"><h2>What's new here</h2>
+<p><b>A quiet board still says something.</b> Each sign shows what would turn it on and how close it is.</p>
+<p><b>Every result sits beside the normal result.</b> "+0.56R" means little without the list's own +0.09R next to it.</p>
+<p><b>Findings that failed are listed too.</b> That's the fold at the bottom, so nothing we test stays hidden.</p>
+<p><b>Results only.</b> No skip, avoid or size advice, and no green or red.</p></section></div>
+</main><script>{
+const signs=[
+{n:'QQQ pullback above its 200-day',tag:'Washout / reset',r:[['Breakouts','+0.56R','+0.09R'],['Undercut & rally','+0.63R','+0.22R']],
+ fine:'Better than the list in 7 of 9 years. 2020 is a big part; without it, +0.24R vs −0.03R and +0.49R vs +0.14R. Wins are rare: 20% and 17% of trades.',
+ q:{on:0,t:'Turns on if QQQ closes above its 200-day (687.84) while its last close 8% off the high is 20 sessions back or less. Last close 669.19, so 2.8% away.',w:'Last on Nov 11–12.'},
+ p:{on:1,run:'on 20 sessions',t:'QQQ 710.93, 4.7% off its high, 9% above its 200-day. 15 sessions since it was 8% off.'}},
+{n:'QQQ overbought after a long calm run',tag:'Short-term overbought',r:[['Breakouts','−0.57R','+0.09R'],['Undercut & rally (could be luck)','−0.19R','+0.22R']],
+ fine:'Breakouts trailed the list in all 6 years it was on. The undercut & rally gap is inside what random dates give.',
+ q:{on:0,t:'Needs QQQ RSI over 70 (now 53) and more than 120 sessions without a close 8% off its high (now 0).',w:'Last on in mid-2024.'},
+ p:{on:0,t:'Needs more than 120 sessions without a close 8% off its high (15 that day), and QQQ RSI over 70.',w:'Last on in mid-2024.'}}];
+const failed=[['Breadth thrust','QQQ was up 20 sessions later 75% of the time, but 68% after any pullback. No gain on Top 30 entries that held in both halves.'],
+['QQQ pullback on its own','Good in 2017–21, slightly worse than the list since 2022.'],
+['Washout (under 20% above the 50-day)','Breakouts +0.22R vs +0.09R and better in 8 of 9 years, but the gap could still be luck.'],
+['Breadth over 80% for a long time','No different from the list, and one trade carried it.']];
+const res=s=>`<div class="res"><i class="l">R per trade</i><i>sign on</i><i>whole list</i>${s.r.map(x=>`<span class="l">${x[0]}</span><b>${x[1]}</b><span>${x[2]}</span>`).join('')}</div>`;
+const row=(s,d)=>`<div class="sign"><div class="name"><span>${s.n}</span><span class="pill ${d.on?'y':''}">${d.on?d.run:'off'}</span></div>${res(s)}<p class="turn">${d.t}</p>${d.w?`<div class="dim">${d.w}</div>`:''}${d.on?`<p class="dim" style="margin:8px 0 0">${s.fine}</p>`:`<details style="border:0;margin:0;padding:0"><summary>How it was tested</summary><p class="dim" style="margin:0">${s.fine}</p></details>`}</div>`;
+const draw=m=>{const on=signs.filter(s=>s[m].on),off=signs.filter(s=>!s[m].on);
+card.className='card'+(on.length?' on':'');
+card.innerHTML=`<div class="top"><b>Billboard</b><span class="dim">${m=='q'?'Dec 22':'Aug 20'} close</span></div>`+
+(on.length?on.map(s=>`<span class="tag">${s.tag} · 1</span>`+row(s,s[m])).join(''):`<div class="dim" style="margin-top:4px">Nothing posted</div>`)+
+`<h2>Signs we watch</h2>`+off.map(s=>row(s,s[m])).join('')+
+`<details><summary>Tested, didn't make the board (${failed.length})</summary>${failed.map(f=>`<div class="no"><b>${f[0]}</b><p>${f[1]}</p></div>`).join('')}</details><p class="foot">Top 30 RS list, 2017–26, sold on a close under the 50-day. Backtests, not a forecast.</p>`;
+q.setAttribute('aria-pressed',m=='q');p.setAttribute('aria-pressed',m=='p')};
+const card=document.getElementById('card'),q=document.getElementById('q'),p=document.getElementById('p');
+q.onclick=()=>draw('q');p.onclick=()=>draw('p');draw('q');
+}</script></body></html>

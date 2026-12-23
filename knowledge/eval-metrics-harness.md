@@ -175,10 +175,11 @@ years positive, worst year and the losing streak in entry order are never silent
 | Group or theme list (`analyze_signals.py` and kin) | Its existing harness (excess vs the average group, per date) and, for entries, managed R | Pillar 1 fields that apply, halves, tape, pillar 5 counts | Pillars 2–3: they need a stock's high, low and ATR |
 | Market-wide gate (a condition every stock shares that day: breadth, tape, FTD; BREADTH-STUDY 2026-12-21) | Pillar 1 on the setup's managed R, trades in vs out of the gate, **on the list the owner trades** (today the radar Top RS list) | A price-only twin of every breadth or composite rule (e.g. "QQQ 8% off its high" for a washout, "QQQ RSI > 70 and no 8% drawdown in 120 sessions" for late overheat); the dose curve of the level; a fair control period for any "after X, Y happens" claim (compare with other weeks like it, e.g. any week QQQ was 10%+ off its high, not the week that produced the reading); pillar 2 MAE and the summed-R drawdown of trades taken under the gate | Rank IC and quintiles inside a day (every stock has the same value) |
 
-Every study type above also ends its report with an **App display** section (working agreement rule 15,
-FACT-BAR): the display level the finding earns, which floors and checks it passed or failed, and what stays a
-fact or stays off the app (the Thaddeus Young test). A market-wide finding that earns the billboard is added as one
-sign: `docs/CLAUDE.md` § Billboard signs.
+Every study type above also ends its report with a **Where each finding goes** table (working agreement rule 15,
+FACT-BAR): one row per finding, not only the one the study was about, with its baseline, the floors and checks it
+passed, failed or never had, where it goes (billboard, card, marker, fact, Lab, nowhere) and when the owner was
+told. A market-wide finding that earns the billboard is added as one sign: `docs/CLAUDE.md` § Billboard signs.
+The session's last message to the owner names the findings he hasn't heard ("Found along the way").
 
 ## 5. How this sits with the owner's earlier rulings
 
