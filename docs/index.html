@@ -3211,7 +3211,7 @@
     const QQQ_PB_TITLE = 'QQQ pullback above its 200-day';
     const QQQ_PB_TESTED = {
       pdh: { r: 0.56, listR: 0.09, n: 5133, win: 20, listWin: 17, big: 4.6, listBig: 2.6, no2020: [0.24, -0.03] },
-      uar: { r: 0.63, listR: 0.22, n: 2223, win: 17, listWin: 15, big: 4.4, listBig: 3.4, no2020: [0.49, 0.14] },
+      uar: { r: 0.63, listR: 0.22, n: 2223, win: 16, listWin: 15, big: 4.4, listBig: 3.4, no2020: [0.49, 0.14] },
       years: '7 of 9', neighbours: 12, uarClear: 3, runs: 30,
       // [Top N, breaks with it on, that list's own, U&R with it on, that list's own]
       topN: [[10, 0.68, 0.20, 0.40, 0.18], [20, 0.58, 0.11, 0.58, 0.21], [30, 0.56, 0.09, 0.63, 0.22], [50, 0.51, 0.09, 0.62, 0.16]],
@@ -3233,10 +3233,13 @@
       return o.above_sma200 ? `Needs QQQ to have ${drop} and still be above ${avg}. ${last}.`
         : `Needs QQQ to have ${drop} and a close above ${avg}. ${last}, ${_obPct(_pbGap(o))} away.`;
     }
+    // The two caveats that must show on or off: under the results while posted, in the pop-up always.
+    const _pbCaveats = () => { const p = QQQ_PB_TESTED.pdh.no2020, u = QQQ_PB_TESTED.uar.no2020;
+      return `2020 is a big part: without it, ${_obR(p[0])} vs ${_obR(p[1])} for prior-day-high breaks and ${_obR(u[0])} vs ${_obR(u[1])} for undercut & rally. It was the best of about a dozen rules tried, so live results may be smaller.`; };
     function qqqPbResultsHtml() {
       const T = QQQ_PB_TESTED, p = T.pdh, u = T.uar;
-      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Better than the list in ${T.years} years and in both halves (2017–21, 2022–26). 2020 is a big part: without it, ${_obR(p.no2020[0])} vs ${_obR(p.no2020[1])} and ${_obR(u.no2020[0])} vs ${_obR(u.no2020[1])}. Wins are rare: ${p.win}% and ${u.win}% of trades (list ${p.listWin}% and ${u.listWin}%). 10R+ ${p.big}% vs ${p.listBig}%, and ${u.big}% vs ${u.listBig}%.</div>
-            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">Best of about a dozen rules tried, so live results may be smaller. Rested leg: not tested.</div>`;
+      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Better than the list in ${T.years} years and in both halves (2017–21, 2022–26). Wins are rare: ${p.win}% and ${u.win}% of trades (list ${p.listWin}% and ${u.listWin}%). 10R+ ${p.big}% vs ${p.listBig}%, and ${u.big}% vs ${u.listBig}%.</div>
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">${_pbCaveats()} Rested leg: not tested.</div>`;
     }
     // Pure: (read) → the pop-up body.
     function qqqPbPopupHtml(o) {
@@ -3254,6 +3257,7 @@
           <div class="text-xs font-semibold text-slate-200 pt-1">With the pieces apart</div>
           <div class="text-[0.7rem] leading-snug">Pullback with QQQ under its 200-day: −0.25R and −0.13R, inside the noise line. Above the 200-day with no pullback: +0.03R and +0.20R, about the list.</div>
           <div class="text-xs font-semibold text-slate-200 pt-1">Not shown by this test</div>
+          <div class="text-[0.7rem] leading-snug">${_pbCaveats()}</div>
           <div class="text-[0.7rem] leading-snug">On in ${T.runs} stretches since 2017. It trailed the list in 2 of 9 years for each entry, and both entries lost money in 2021 and 2026. Today's stocks are used for past years.</div>
         </div>`;
     }
@@ -3268,10 +3272,10 @@
         note: 'QQQ was up 20 sessions later 75% of the time, vs 68% after any pullback. Breaks +0.12R vs +0.09R, undercut & rally +0.18R vs +0.22R: better in 2017–21, worse since.' },
       { title: 'QQQ pullback, 200-day ignored', study: 'knowledge/market-breadth-study-2026-12.md',
         note: 'Breaks +0.16R vs +0.09R, undercut & rally +0.25R vs +0.22R: better in 2017–21, a little under the list since 2022.' },
-      { title: 'Washout: under 20% of the Nasdaq-100 above the 50-day', study: 'knowledge/market-breadth-study-2026-12.md',
+      { title: 'Washout: under 20% of the Nasdaq-100 above the 50-day, within 20 sessions', study: 'knowledge/market-breadth-study-2026-12.md',
         note: 'Breaks +0.22R vs +0.09R and better in 8 of 9 years, but the gap is small enough to be luck. Undercut & rally +0.28R vs +0.22R.' },
       { title: 'Breadth over 80% with no washout in 120 sessions', study: 'knowledge/market-breadth-study-2026-12.md',
-        note: 'Undercut & rally +0.23R, the same as the list, and +0.09R without its best trade.' },
+        note: 'Breaks −0.03R vs +0.09R, undercut & rally +0.23R vs +0.23R (+0.09R without its best trade). Mixed: the gaps are small enough to be luck.' },
     ];
 
     // ── The registry: every billboard sign, in display order ──
@@ -3305,7 +3309,7 @@
         tested: () => [['Prior-day-high breaks', QQQ_OB_TESTED.pdh.r, QQQ_OB_TESTED.pdh.listR, ''],
                        ['Undercut & rally', QQQ_OB_TESTED.uar.r, QQQ_OB_TESTED.uar.listR, 'could be luck']],
         needs: o => `Needs QQQ RSI(14) over ${o.rsi_level} (now ${Number(o.rsi14).toFixed(1)}) and more than ${o.calm_sessions} sessions since a close 8% off its high (now ${o.since_drop_capped ? 'over ' : ''}${o.sessions_since_drop}).`,
-        lastOn: o => _lastOn(o, 'Last on in mid-2024.'),   // older than the 2 years the file reads; the study has it
+        lastOn: o => _lastOn(o, 'Last on in mid-2024.'),   // the study's last stretch, older than last_on reaches; update when the sign fires again
         results: () => qqqObResultsHtml(),
         popup: o => qqqObPopupHtml(o), more: 'See the curve and how it was tested ›',
         banner: o => qqqObBannerHtml(o) },
@@ -3403,7 +3407,9 @@
       const el = document.getElementById('today-billboard');
       if (!el) return;
       billboardEnsure(() => { if (state.tab === 'today') renderTodayBillboard(); });
+      const open = !!el.querySelector('.billboard-failed[open]');   // Today re-renders often: keep the fold as it was
       el.innerHTML = billboardHtml(billboardCtx());
+      if (open && el.querySelector('.billboard-failed')) el.querySelector('.billboard-failed').open = true;
       _wireBillboard(el);
     }
     function renderPicksBillboard() {

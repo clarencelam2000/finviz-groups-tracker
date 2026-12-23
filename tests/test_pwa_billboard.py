@@ -36,11 +36,12 @@ const escapeHtml = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 const guideInfoBtn = id => `[guide:${id}]`;
 const F = eval(
     grab('const BILLBOARD_TAGS', "    // Opens a sign's pop-up in the shared slide-up sheet")
-  + ';({qqqObRead, qqqObFacts, qqqObPopupHtml, qqqPbNeeds, BILLBOARD_FAILED, billboardLive, billboardPosts, billboardTagCounts, billboardHtml, billboardPicksHtml, BILLBOARD_TAGS, BILLBOARD_SIGNS, QQQ_OB_TESTED})');
+  + ';({qqqObRead, qqqObFacts, qqqObPopupHtml, qqqPbNeeds, BILLBOARD_FAILED, QQQ_PB_TESTED, billboardLive, billboardPosts, billboardTagCounts, billboardHtml, billboardPicksHtml, BILLBOARD_TAGS, BILLBOARD_SIGNS, QQQ_OB_TESTED})');
 const req = JSON.parse(process.argv[2]);
 const out = {};
 if (req.signs) out.signs = F.BILLBOARD_SIGNS.map(g => ({ id: g.id, title: g.title, tags: g.tags, lab: g.lab, study: g.study }));
 if (req.tags) out.tags = F.BILLBOARD_TAGS.map(t => t.id);
+if (req.pb) out.pb = F.QQQ_PB_TESTED;
 if (req.failed) out.failed = F.BILLBOARD_FAILED;
 if (req.tested) out.tested = F.QQQ_OB_TESTED;
 // Every rendered piece of one sign for one ctx (on or off), for the contract checks.
@@ -202,7 +203,8 @@ def test_pullback_off_and_on():
         for v in ("+0.56R", "+0.09R", "+0.63R", "+0.22R", "3 of 12 nearby rules beat luck"):
             assert v in h
     assert "on 20 sessions" in on["board"] and "+9.0%" in on["board"]
-    assert "without it, +0.24R vs −0.03R and +0.49R vs +0.14R" in on["board"]
+    for part in (on["board"], off["popup"]):          # the caveats show on or off
+        assert "without it, +0.24R vs −0.03R" in part and "+0.49R vs +0.14R" in part and "best of about a dozen" in part
     assert on["picks"] == ""                          # the study's table says Billboard only
 
 
@@ -220,6 +222,18 @@ def test_pullback_numbers_match_the_study_output():
     assert [int(t[0]) for t in top] == [10, 20, 30, 50]
     for n, a, al, b, bl in top:
         assert (a, al) == cells("pdh", int(n)) and (b, bl) == cells("uar_pdl", int(n)), n
+    t = _node(pb=1)["pb"]
+    by_year = next(ln for ln in md.splitlines() if ln.startswith("| all but 2020 |")).strip("|").split("|")
+    for key, setup, col in (("uar", "uar_pdl", 5), ("pdh", "pdh", 6)):
+        sec = md[md.index(f"## {setup}, r_sma50: every list"):]
+        c = [x.strip().rstrip("*") for x in next(ln for ln in sec.splitlines() if ln.startswith(
+            "| pullback, QQQ above its 200-day | Top 30 |")).strip("|").split("|")]
+        e = t[key]
+        assert (e["n"], e["r"], e["listR"]) == (int(c[2].replace(",", "")), float(c[3]), float(c[4])), key
+        assert c[9:12] == [f"{e['win']}% ({e['listWin']}%)", f"{e['big']}% ({e['listBig']}%)", str(t["runs"])], key
+        assert c[7] == t["years"].replace(" of ", "/")
+        r, lst = re.match(r"([+-][\d.]+) \(\d+\); ([+-][\d.]+)", by_year[col].strip()).groups()
+        assert e["no2020"] == [float(r), float(lst)], key
 
 
 def test_failed_signs_are_listed_with_a_study_and_no_advice():
@@ -227,7 +241,7 @@ def test_failed_signs_are_listed_with_a_study_and_no_advice():
     assert f"didn't make the board ({len(out['failed'])})" in out["calls"][0]
     for f in out["failed"]:
         assert (ROOT / f["study"]).exists(), f["title"]
-        assert " vs " in f["note"] or "the same as the list" in f["note"], f"{f['title']}: baseline beside the result"
+        assert " vs " in f["note"], f"{f['title']}: baseline beside the result"
         assert not any(w in f["note"].lower() for w in ADVICE + WORKING_NAMES), f["title"]
 
 

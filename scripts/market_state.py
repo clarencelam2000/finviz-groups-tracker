@@ -290,14 +290,15 @@ def sessions_since_drop(close, drop=OB_DROP):
 
 
 def _runs(on, dates):
-    """PURE. (length of the run that is on at the last bar, {start, end} of the newest run or None)."""
+    """PURE. (length of the run that is on at the last bar, {start, end} of the newest run or None).
+    The newest run is None when it ended inside the first PEAK_WINDOW bars: the 52-week high is partial there."""
     end = next((i for i in range(len(on) - 1, -1, -1) if on[i]), None)
     if end is None:
         return 0, None
     start = end
     while start > 0 and on[start - 1]:
         start -= 1
-    return (end - start + 1 if end == len(on) - 1 else 0), ({"start": dates[start], "end": dates[end]} if dates else None)
+    return (end - start + 1 if end == len(on) - 1 else 0), ({"start": dates[start], "end": dates[end]} if dates and end >= PEAK_WINDOW else None)
 
 
 def overbought_read(close, dates=None):

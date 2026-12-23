@@ -246,6 +246,12 @@ def test_pullback_window_and_run():
     assert r["on"] is False and r["on_sessions"] == 0 and r["last_on"] == {"start": "d260", "end": "d280"}
 
 
+def test_last_on_ignores_the_partial_first_year():
+    d = [f"d{i:03d}" for i in range(400)]
+    assert ms._runs([False] * 240 + [True] * 5 + [False] * 155, d) == (0, None)
+    assert ms._runs([False] * 300 + [True] * 5 + [False] * 95, d) == (0, {"start": "d300", "end": "d304"})
+
+
 def test_pullback_needs_the_200_day():
     c = _rise(260, g=0.004)
     r = ms.pullback_read(c + [c[-1] * 0.5])
