@@ -22,9 +22,10 @@
 - **TOP-RS-HOLD-CAP** (backlog) — the study capped holds at 120 sessions; the engine has no cap. Max-hold knob if wanted.
 
 ### 🔴 Backlog
-- 🟡 In review 2026-12-23 (owner ask) **LAB-LIVE**: Lab findings open to who meets them now, every past trade on its chart, cutoff boxes, practice on hidden setups; `scripts/lab_trades.py`, worker `/bars?from=&to=`.
-- **LAB-LIVE-MORE** (2026-12-23, deferred): findings with no trade table yet (build, mono, webster, overlay, throttle, groups, groups_ev, stockbee-v2); they need group or portfolio rows, not one row per trade.
-- **LAB-LIVE-PDH** (2026-12-23, idea): the prior-day-high break as a second entry in `lab_trades.py`; every row today is an undercut and rally.
+- ✅ Done 2026-12-23, PR #676 (owner ask) **LAB-LIVE**: Lab findings open to who meets them now, every past trade on its chart, cutoff boxes, practice on hidden setups; `scripts/lab_trades.py`, worker `/bars?from=&to=`.
+- 🟡 In review 2026-12-23 **LAB-LIVE-2** (LAB-LIVE-MORE + LAB-LIVE-PDH): every finding opens to trades; prior-day-high break and 21EMA / QQQ / string exits; the studies' own table rows and bars open their trades; `knowledge/lab-entries-exits-2026-12.md`.
+- **LAB-THROTTLE-REPLAY** (2026-12-23, deferred): replay the size-throttle rules on the Lab's trades; today that finding shows the plain running total only.
+- **OVERHEAT-EXIT** (2026-12-23, idea): with QQQ overheated, selling on the 21EMA or QQQ's 50SMA beat the stock's 50SMA (U&R +0.39R vs −0.28R, 235 trades), but reversed since 2022; needs 2003–17 bars and the noise line.
 - 🟡 In review 2026-12-22 (owner: go) **WHATS-NEW-2**: What's New by topic, Charts tag, pictures on tap, live chart demo, topic filter, Catch me up; rules in `docs/CLAUDE.md` § Writing What's New.
 - **BREADTH-INTRADAY** (2026-12-21, deferred from BREADTH-STUDY): test DeanFi's intraday breadth archive (git history of `daily_breadth.json`, 4,849 snapshots, dense since Sep 2026; filter `total_stocks >= 495`): does the 3:30 PM reading say anything about the close or the next sessions? Extract script: subagent's `/tmp/deanfi_audit_scripts/intraday.py` logic, described in `knowledge/market_breadth/deanfi-audit.md`.
 - ✅ Done 2026-12-23 **DIVERGENCE-FOLLOWUP** (owner ask): RSI + PPO divergences by confirmation wait, return to the 50-day, S&P 500 since 1962, long entries after an index divergence, bullish entries (`knowledge/divergence-followup-2026-12.md`).

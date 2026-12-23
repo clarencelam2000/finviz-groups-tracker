@@ -19,7 +19,7 @@ const cut = (a, b) => { const i = s.indexOf(a), j = s.indexOf(b, i); if (i < 0 |
 const pcSigned = (v, d = 1) => `${v < 0 ? '-' : '+'}${Math.abs(v).toFixed(d)}`;
 const _setupFmtD = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const src = cut('    // ── LAB-LIVE (owner ask', '    // ── data ──') + cut('    function labStory(', '    // The point-in-time facts of a row,')
-  + cut('    function labNet(', '    // Add this setup to the score') + cut('    const LAB_SLIP_ATR', '    // The point-in-time facts of a row,') + cut('    function labScoreAdd(', '    function labScoreHtml(') + cut('    function labPickRows(', '    function labTradeRow(');
+  + cut('    function labNet(', '    // Add this setup to the score') + cut('    const LAB_SLIP_ATR', '    // The point-in-time facts of a row,') + cut('    function labScoreAdd(', '    function labScoreHtml(') + cut('    function labBands(', '    // The cutoffs: each cell is') + cut('    function labPickRows(', '    function labTradeRow(');
 const read = f => JSON.parse(fs.readFileSync(f));
 const files = () => labJoin(read('data/research/lab_trades.json'), read('data/research/lab_live.json'));
 eval(src.replace(/^    (const|let) /gm, '    var ') + '\nconsole.log(JSON.stringify((' + process.argv[1] + ')(...JSON.parse(process.argv[2]))));');
@@ -34,16 +34,41 @@ def _js(expr, *args):
     return json.loads(r.stdout)
 
 
-def test_every_finding_counts_the_same_trades_as_python():
+def test_every_line_you_can_tap_counts_the_same_trades_as_python():
+    """Each finding, its prior-day-high twin and every table row / chart bar with a rule: same n and R both sides."""
     lab = json.loads(lt.LAB_JSON.read_text())
-    T = lt.unpack(json.loads(lt.TRADES_JSON.read_text()))
-    specs = [s for s in lab["sections"] if s.get("trades")]
-    got = _js("(specs) => { const T = labJoin(read('data/research/lab_trades.json'), null); return specs.map(t => { const e = labEv(T, labRows(T, t)); return [e.n, e.r]; }); }",
-              [s["trades"] for s in specs])
-    for s, (n, r) in zip(specs, got):
-        d = T[lt.match(T, s["trades"]["where"])]
-        d = lt.positions(d) if s["trades"].get("one") else d
-        assert n == len(d) and r == pytest.approx(d["r"].mean(), abs=1e-6), s["id"]
+    tabs = {"ur": lt.unpack(json.loads(lt.TRADES_JSON.read_text())), "pdh": lt.unpack(json.loads(lt.PDH_JSON.read_text()))}
+    doors = [d for s in lab["sections"] if s.get("trades") for d in lt.doors(s)]
+    got = _js("""(doors) => { const D = { ur: labJoin(read('data/research/lab_trades.json'), null), pdh: labJoin(read('data/research/lab_pdh.json'), null) };
+              return doors.map(([, tab, where, one, ex]) => { const T = labExit(D[tab], ex), e = labEv(T, labRows(T, { where, one })); return [e.n, e.r]; }); }""", doors)
+    for (name, tab, where, one, ex, _said), (n, r) in zip(doors, got):
+        d = tabs[tab][lt.match(tabs[tab], where)]
+        d = d.assign(r=d["r" + ex], hold=d["hold" + ex])
+        d = d[d["r"].notna()]
+        d = lt.positions(d) if one else d
+        assert n == len(d) and r == pytest.approx(d["r"].mean(), abs=1e-6), name
+
+
+def test_added_up_finds_the_deepest_fall():
+    T = {"d": [f"2020-01-0{k}" for k in range(1, 8)], "c": {"j": [0, 1, 2, 3, 4, 5], "hold": [1] * 6, "r": [5, -1, -1, 4, -1, 9], "why": [1, 0, 0, 1, 0, 3]}}
+    z = _js("(T) => labSum(T, [0, 1, 2, 3, 4, 5])", T)
+    assert z["total"] == 6 and z["fall"] == -2 and (z["from"], z["to"]) == ("2020-01-02", "2020-01-04") and len(z["pts"]) == 5
+
+
+def test_bands_cover_every_value_once():
+    for k in ("rs", "rk1"):
+        bands = _js("(k) => labBands(k, LAB_F[k].o).map(b => b.w)", k)
+        for v in (1, 5, 10, 20, 95, 97.4, 99):
+            hit = _js("(k, v, bs) => bs.map(w => w.every(([, op, x]) => LAB_OPS[op](v, x)))", k, v, bands)
+            assert sum(hit) == 1, (k, v)
+
+
+def test_break_waits_for_the_high_with_its_stop_known():
+    f = "(row, where, t) => labNowHit(row, { mkt: 0, tape: 1 }, where, t, true)"
+    row = {**ROW, "ph": 102}
+    assert _js(f, row, [["rk1", "<=", 30]], None)["wait"] == ["over 102.00"]
+    assert _js(f, row, [["rk1", "<=", 30]], {"br": True})["wait"] == []
+    assert _js(f, row, [["stp", ">=", 5]], None) is None                  # 102 to 98 is 3.9%
 
 
 def test_joined_files_keep_dates_and_split_at_the_cut():

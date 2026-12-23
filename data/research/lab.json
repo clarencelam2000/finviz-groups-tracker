@@ -71,7 +71,38 @@
      "rs",
      "tts",
      "adr"
-    ]
+    ],
+    "pdh": {
+     "where": [
+      [
+       "rk1",
+       "<=",
+       30
+      ],
+      [
+       "mkt",
+       "==",
+       0
+      ],
+      [
+       "pts",
+       ">=",
+       6
+      ],
+      [
+       "tb",
+       ">=",
+       2
+      ],
+      [
+       "up",
+       "==",
+       1
+      ]
+     ],
+     "said": "",
+     "note": "The study didn’t test this entry; the same rule run on breaks here, both EMAs rising."
+    }
    }
   },
   {
@@ -215,7 +246,115 @@
      "rs",
      "tts",
      "adr"
-    ]
+    ],
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        ">=",
+        6
+       ],
+       [
+        "tb",
+        ">=",
+        2
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        ">=",
+        6
+       ],
+       [
+        "tb",
+        ">=",
+        2
+       ]
+      ],
+      "exit": "21"
+     },
+     null,
+     null
+    ],
+    "bars": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        ">=",
+        6
+       ],
+       [
+        "tb",
+        ">=",
+        2
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        ">=",
+        6
+       ],
+       [
+        "tb",
+        ">=",
+        2
+       ]
+      ],
+      "exit": "21"
+     },
+     null,
+     null,
+     null
+    ],
+    "card": false
    }
   },
   {
@@ -350,6 +489,172 @@
     "tune": [
      "br50",
      "q200"
+    ],
+    "pdh": {
+     "where": [
+      [
+       "rk1",
+       "<=",
+       30
+      ],
+      [
+       "mkt",
+       "==",
+       0
+      ],
+      [
+       "up",
+       "==",
+       1
+      ]
+     ],
+     "said": "",
+     "note": "The study didn’t test this entry; the same rule run on breaks here, both EMAs rising."
+    },
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        1
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        2
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        3
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        4
+       ]
+      ]
+     },
+     null
+    ],
+    "bars": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        1
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        2
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        3
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        4
+       ]
+      ]
+     }
     ]
    }
   },
@@ -494,6 +799,361 @@
      "adr",
      "stp",
      "e21"
+    ],
+    "pdh": {
+     "where": [
+      [
+       "rk1",
+       "<=",
+       30
+      ],
+      [
+       "mkt",
+       "==",
+       0
+      ],
+      [
+       "pts",
+       ">=",
+       6
+      ],
+      [
+       "up",
+       "==",
+       1
+      ]
+     ],
+     "said": "",
+     "note": "The study didn’t test this entry; the same rule run on breaks here, both EMAs rising."
+    },
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        6
+       ],
+       [
+        "tb",
+        "==",
+        4
+       ]
+      ],
+      "label": "6 of 6, 4 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        6
+       ],
+       [
+        "tb",
+        "==",
+        3
+       ]
+      ],
+      "label": "6 of 6, 3 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        6
+       ],
+       [
+        "tb",
+        "==",
+        2
+       ]
+      ],
+      "label": "6 of 6, 2 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        6
+       ],
+       [
+        "tb",
+        "==",
+        1
+       ]
+      ],
+      "label": "6 of 6, 1 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        6
+       ],
+       [
+        "tb",
+        "==",
+        0
+       ]
+      ],
+      "label": "6 of 6, 0 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        5
+       ],
+       [
+        "tb",
+        "==",
+        4
+       ]
+      ],
+      "label": "5 of 6, 4 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        5
+       ],
+       [
+        "tb",
+        "==",
+        2
+       ]
+      ],
+      "label": "5 of 6, 2 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        5
+       ],
+       [
+        "tb",
+        "==",
+        1
+       ]
+      ],
+      "label": "5 of 6, 1 tiebreaks"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        5
+       ],
+       [
+        "tb",
+        "==",
+        0
+       ]
+      ],
+      "label": "5 of 6, 0 tiebreaks"
+     }
+    ],
+    "bars": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        2
+       ]
+      ],
+      "label": "2 of 6"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        3
+       ]
+      ],
+      "label": "3 of 6"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        4
+       ]
+      ],
+      "label": "4 of 6"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        5
+       ]
+      ],
+      "label": "5 of 6"
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        "==",
+        6
+       ]
+      ],
+      "label": "6 of 6"
+     }
     ]
    }
   },
@@ -629,7 +1289,8 @@
     "tune": [
      "mkt",
      "rs"
-    ]
+    ],
+    "card": false
    }
   },
   {
@@ -680,7 +1341,47 @@
     "said": "+0.46R at 30, +0.48R at 20",
     "tune": [
      "rs"
-    ]
+    ],
+    "bars": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        ">",
+        20
+       ],
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     null,
+     null,
+     null,
+     null
+    ],
+    "card": false
    }
   },
   {
@@ -773,7 +1474,179 @@
      ]
     ]
    },
-   "notes": []
+   "notes": [],
+   "trades": {
+    "name": "Every check at once",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      20
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ],
+     [
+      "pts",
+      ">=",
+      6
+     ]
+    ],
+    "one": false,
+    "said": "860 trades, +3.31R",
+    "note": "The study counted every line undercut as its own trade; this table keeps one trade per stock and day, so it holds fewer.",
+    "tune": [
+     "rs",
+     "dv",
+     "adr",
+     "stp"
+    ],
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "rs",
+        ">=",
+        98
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "rs",
+        ">=",
+        98
+       ],
+       [
+        "dv",
+        ">=",
+        175
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "rs",
+        ">=",
+        98
+       ],
+       [
+        "dv",
+        ">=",
+        175
+       ],
+       [
+        "adr",
+        ">=",
+        3
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "rs",
+        ">=",
+        98
+       ],
+       [
+        "dv",
+        ">=",
+        175
+       ],
+       [
+        "adr",
+        ">=",
+        3
+       ],
+       [
+        "stp",
+        ">=",
+        1
+       ]
+      ]
+     },
+     null,
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "pts",
+        ">=",
+        6
+       ]
+      ]
+     }
+    ],
+    "card": false
+   }
   },
   {
    "id": "mono",
@@ -819,7 +1692,35 @@
    },
    "notes": [
     "RS rating and rank are slopes. $ volume, ADR, stop % and 21EMA distance are steps (flat, then a jump)."
-   ]
+   ],
+   "trades": {
+    "name": "Split by one fact",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      20
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ]
+    ],
+    "one": false,
+    "said": "6,110 trades, +0.61R",
+    "note": "The study counted every line undercut as its own trade; this table keeps one trade per stock and day, so it holds fewer.",
+    "bands": true,
+    "tune": [
+     "rs",
+     "rk1",
+     "dv",
+     "adr",
+     "stp",
+     "e21"
+    ],
+    "card": false
+   }
   },
   {
    "id": "webster",
@@ -916,7 +1817,99 @@
    "notes": [
     "Trouble with the line moving to each new FTD (the default): 982 trades, +0.04R (halves +1.07 / −0.78).",
     "Out or rally in both indices: 2023 +4.26, 2024 +2.64, 2025 +3.50; every other year between −0.68 and +0.13."
-   ]
+   ],
+   "trades": {
+    "name": "Webster: correction, no follow-through yet",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      20
+     ],
+     [
+      "web",
+      "&",
+      8
+     ]
+    ],
+    "one": false,
+    "said": "2,084 trades, +0.82R",
+    "note": "The study counted every line undercut as its own trade; this table keeps one trade per stock and day, so it holds fewer.",
+    "tune": [
+     "web",
+     "mkt"
+    ],
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "web",
+        "&",
+        1
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "web",
+        "&",
+        2
+       ]
+      ]
+     },
+     null,
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "web",
+        "&",
+        8
+       ]
+      ]
+     },
+     null
+    ],
+    "card": false
+   }
   },
   {
    "id": "overlay",
@@ -988,7 +1981,65 @@
      ]
     ]
    },
-   "notes": []
+   "notes": [],
+   "trades": {
+    "name": "Sell when QQQ loses its 50-day",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      20
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ]
+    ],
+    "one": false,
+    "exit": "q",
+    "said": "6,110 trades, +0.29R",
+    "note": "The study counted every line undercut as its own trade; this table keeps one trade per stock and day, so it holds fewer.",
+    "tune": [
+     "rs",
+     "dv"
+    ],
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     null,
+     null,
+     null,
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ],
+      "exit": "q"
+     }
+    ],
+    "card": false
+   }
   },
   {
    "id": "throttle",
@@ -1060,7 +2111,31 @@
    },
    "notes": [
     "In any market (no market rule) the rolling rules do not help: last 100 → 0 has total ÷ DD 1.0, against 2.1 at full size."
-   ]
+   ],
+   "trades": {
+    "name": "Losing runs, added up",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      20
+     ],
+     [
+      "mkt",
+      "==",
+      0
+     ]
+    ],
+    "one": false,
+    "view": "sum",
+    "said": "6,110 trades, +0.61R, worst fall 1,881R at full size",
+    "note": "The study counted every line undercut as its own trade; this table keeps one trade per stock and day, so it holds fewer. The size rules themselves aren’t replayed here.",
+    "tune": [
+     "rs",
+     "dv"
+    ],
+    "card": false
+   }
   },
   {
    "id": "pullback",
@@ -1176,7 +2251,97 @@
     "tune": [
      "mkt"
     ],
-    "note": "The study had no 9/21EMA trend filter; this table does, so it holds fewer trades."
+    "note": "The study had no 9/21EMA trend filter; this table does, so it holds fewer trades.",
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "su",
+        "&",
+        8
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "su",
+        "&",
+        8
+       ],
+       [
+        "pk",
+        ">=",
+        2
+       ],
+       [
+        "tch",
+        "<=",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "su",
+        "&",
+        8
+       ],
+       [
+        "pk",
+        ">=",
+        3
+       ],
+       [
+        "tch",
+        "<=",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "su",
+        "&",
+        8
+       ],
+       [
+        "pk",
+        ">=",
+        3
+       ],
+       [
+        "tch",
+        ">=",
+        1
+       ]
+      ]
+     },
+     null,
+     null
+    ]
    }
   },
   {
@@ -1341,7 +2506,31 @@
     "**Weak markets (SPY under its 50SMA):** ranking groups by their 10-day return picked worse groups than average (top theme −1.2 to −1.9 points over 10 days, top industries −2.0 to −3.2); ranking by % above 21EMA stayed near average.",
     "**Thrusts:** a plain thrust's edge came from two Aprils. In broad thrusts (49 since 2017), the groups that thrust first beat the rest over the next 40 sessions in 30 of 48 (+1.2 points on average; Finviz themes, 2026-12-18 rerun). The first study had 9 episodes.",
     "Limits: today's member lists for the past (survivorship); equal-weight baskets; overlapping 20-session windows. Research only: past results, not advice."
-   ]
+   ],
+   "trades": {
+    "name": "Industry 80%+ above the 21EMA",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "gp",
+      ">=",
+      80
+     ]
+    ],
+    "one": false,
+    "said": "20.6% of stocks in the strongest fifth of groups gave a 5R+ trade, 17.7% in the weakest",
+    "note": "The study covered every liquid stock; this table holds Top RS names only.",
+    "tune": [
+     "gp",
+     "grk",
+     "tape"
+    ],
+    "card": false
+   }
   },
   {
    "id": "groups_ev",
@@ -1564,7 +2753,35 @@
     "**Winners vs stop-outs:** stock-level traits split them more than any group measure. Biggest gaps: smaller stop in ATR, lower 20-day efficiency (choppier run-up), mid-range distance above the 21EMA. Group measures were all small.",
     "**By stop width** (top 10 · up tape · U&R, 50SMA exit): under 0.05 ATR −1.22R (286 trades; avg loss −3.9R because opens gap through a stop that close), 0.05–0.1 +0.12R, 0.1–0.25 +0.22R, 0.25–0.5 +0.08R, 0.5–1 +0.25R, over 1 ATR +0.18R. Check with stops of at least 0.1 ATR (slippage 0.04 ATR is then at most ~30% of risk): **+0.18R, 6/10 years**, same as all stops (+0.17R).",
     "Limits: today's member lists for the past (survivorship); one position per signal (overlapping trades counted separately); slippage 0.02 ATR per side. Research only: past results, not advice."
-   ]
+   ],
+   "trades": {
+    "name": "Top 10 industry, SPY uptrend",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "grk",
+      "<=",
+      10
+     ],
+     [
+      "tape",
+      "==",
+      1
+     ]
+    ],
+    "one": false,
+    "said": "55,913 trades, +0.17R",
+    "note": "The study covered every liquid stock; this table holds Top RS names only. Inside that list the strongest industries did no better than the rest.",
+    "tune": [
+     "grk",
+     "gp",
+     "tape"
+    ]
+   }
   },
   {
    "id": "gaps",
@@ -1734,7 +2951,161 @@
      "gpt",
      "sta"
     ],
-    "note": "Rebuilt here with this week’s stock lists, so it can differ a little. Low near a gap without a test comes out at about 0R here, not the −0.16R above; still well under the tested ones."
+    "note": "Rebuilt here with this week’s stock lists, so it can differ a little. Low near a gap without a test comes out at about 0R here, not the −0.16R above; still well under the tested ones.",
+    "rows": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        20
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "gap",
+        "==",
+        1
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "gap",
+        "==",
+        1
+       ]
+      ]
+     },
+     null,
+     null
+    ],
+    "bars": [
+     null,
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "gap",
+        "==",
+        1
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "gap",
+        "==",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "gap",
+        "==",
+        3
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "gap",
+        "==",
+        2
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "mkt",
+        "==",
+        0
+       ],
+       [
+        "gap",
+        "==",
+        4
+       ]
+      ]
+     }
+    ]
    }
   },
   {
@@ -1916,6 +3287,115 @@
     "tune": [
      "mkt",
      "leg"
+    ],
+    "bars": [
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "m40",
+        "<=",
+        5
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "m40",
+        "<=",
+        10
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "m40",
+        "<=",
+        15
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "m40",
+        "<=",
+        20
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "m40",
+        "<=",
+        30
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "m40",
+        "<=",
+        50
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "m40",
+        "<=",
+        100
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ]
+      ]
+     }
     ]
    }
   },
@@ -2090,7 +3570,228 @@
     "tune": [
      "vdu",
      "q200"
-    ]
+    ],
+    "bars": [
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ],
+       [
+        "rest",
+        ">=",
+        3
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ],
+       [
+        "rest",
+        ">=",
+        3
+       ],
+       [
+        "spk",
+        "!>=",
+        0.6
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ],
+       [
+        "rest",
+        ">=",
+        3
+       ],
+       [
+        "spk",
+        "!>=",
+        0.6
+       ],
+       [
+        "vdu",
+        "<=",
+        0.8
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ],
+       [
+        "rest",
+        ">=",
+        3
+       ],
+       [
+        "spk",
+        "!>=",
+        0.6
+       ],
+       [
+        "vdu",
+        "<=",
+        0.8
+       ],
+       [
+        "q200",
+        "==",
+        1
+       ]
+      ]
+     }
+    ],
+    "rows": [
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ],
+       [
+        "rest",
+        ">=",
+        3
+       ],
+       [
+        "spk",
+        "!>=",
+        0.6
+       ],
+       [
+        "q200",
+        "==",
+        1
+       ]
+      ]
+     },
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ],
+       [
+        "rest",
+        ">=",
+        3
+       ],
+       [
+        "spk",
+        "!>=",
+        0.6
+       ],
+       [
+        "q200",
+        "==",
+        0
+       ]
+      ]
+     },
+     null,
+     null,
+     null,
+     null
+    ],
+    "pdh": {
+     "where": [
+      [
+       "rk0",
+       "<=",
+       20
+      ],
+      [
+       "leg",
+       ">=",
+       1.9
+      ],
+      [
+       "rest",
+       ">=",
+       3
+      ],
+      [
+       "spk",
+       "!>=",
+       0.6
+      ]
+     ],
+     "said": "1,069 trades, +1.21R; RS rank 10 or better 693, +1.83R (setup ledger rows 136–137)",
+     "note": ""
+    }
    }
   },
   {
@@ -2192,7 +3893,88 @@
     "**What didn't show up:** the addendum's 3–5 day and 2–4 week flag map lagged its own list; the most extended fifth of the short-term list did no worse than the rest, so there's no \"don't chase\" warning; tight 5-day ranges found buyout pins (ROG 2021, KDP 2018) but they're rare.",
     "**Stockbee's lists at fixed horizons:** every one has a median below zero against SPY; the short-term ones lost in choppy markets (C/AVGC_10 −1.61% over 10 days). Top 30 RS made +1.44% in chop and nothing in a falling market.",
     "Limits: today's member lists for the past (survivorship); fixed-horizon tables are a buy-and-hold view; the managed trades decide the app. Notes: knowledge/stockbee-v2-harness-2026-12.md and knowledge/eval-metrics-harness.md. Research only: past results, not advice."
-   ]
+   ],
+   "trades": {
+    "name": "Rested leg, quiet, QQQ above its 200-day",
+    "where": [
+     [
+      "rk0",
+      "<=",
+      20
+     ],
+     [
+      "leg",
+      ">=",
+      1.9
+     ],
+     [
+      "rest",
+      ">=",
+      3
+     ],
+     [
+      "spk",
+      "!>=",
+      0.6
+     ],
+     [
+      "vdu",
+      "<=",
+      0.8
+     ],
+     [
+      "q200",
+      "==",
+      1
+     ]
+    ],
+    "one": false,
+    "said": "228 trades, +6.47R at the trigger day’s close",
+    "tune": [
+     "vdu",
+     "dv"
+    ],
+    "rows": [
+     {
+      "where": [
+       [
+        "rk0",
+        "<=",
+        20
+       ],
+       [
+        "leg",
+        ">=",
+        1.9
+       ],
+       [
+        "rest",
+        ">=",
+        3
+       ],
+       [
+        "spk",
+        "!>=",
+        0.6
+       ],
+       [
+        "vdu",
+        "<=",
+        0.8
+       ],
+       [
+        "q200",
+        "==",
+        1
+       ]
+      ]
+     },
+     null,
+     null,
+     null,
+     null
+    ]
+   }
   },
   {
    "id": "market-breadth",
@@ -2323,6 +4105,11 @@
       "twin",
       "==",
       1
+     ],
+     [
+      "su",
+      "&",
+      1
      ]
     ],
     "one": false,
@@ -2330,7 +4117,60 @@
     "tune": [
      "br50"
     ],
-    "note": "The study had no 9/21EMA trend filter and no 1 ATR cap on the stop; this table does, so it holds fewer trades."
+    "note": "The study also had 2017 (this table starts in February 2018, once a stock has a year of prices) and no 9/21EMA trend filter or 1 ATR cap on the stop, so it holds more trades.",
+    "bars": [
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "su",
+        "&",
+        1
+       ]
+      ]
+     },
+     null,
+     {
+      "where": [
+       [
+        "rk1",
+        "<=",
+        30
+       ],
+       [
+        "twin",
+        "==",
+        1
+       ],
+       [
+        "su",
+        "&",
+        1
+       ]
+      ]
+     },
+     null
+    ],
+    "pdh": {
+     "where": [
+      [
+       "rk1",
+       "<=",
+       30
+      ],
+      [
+       "twin",
+       "==",
+       1
+      ]
+     ],
+     "said": "1,112 trades, −0.57R",
+     "note": "The study also had 2017 (this table starts in February 2018, once a stock has a year of prices), so it holds more trades. 41 of the 122 overheated days since 2017 were in that year."
+    }
    }
   },
   {
@@ -2427,7 +4267,47 @@
     "RSI 14, PPO and MACD 12/26. The swing widths, look-backs and ATR bands are our choices.",
     "Corrected 2026-12-23: an earlier draft said MACD divergences made a new high less likely. That did not hold once like highs were compared.",
     "Studies: knowledge/divergence-followup-2026-12.md and knowledge/divergence-study-2026-12.md. Ledger rows 170–188."
-   ]
+   ],
+   "trades": {
+    "name": "Breakout, then a string of divergences",
+    "only": "pdh",
+    "where": [
+     [
+      "rk1",
+      "<=",
+      30
+     ],
+     [
+      "rdv",
+      ">=",
+      -99
+     ]
+    ],
+    "one": false,
+    "said": "",
+    "tune": [
+     "stp",
+     "adr"
+    ],
+    "pdh": {
+     "where": [
+      [
+       "rk1",
+       "<=",
+       30
+      ],
+      [
+       "rdv",
+       ">=",
+       -99
+      ]
+     ],
+     "said": "1,924 trades, +5.36R held, +4.71R sold at the string",
+     "note": "The study also had 2017 (this table starts in February 2018, once a stock has a year of prices), so it holds more trades."
+    },
+    "card": false,
+    "hindsight": "Only breaks that went on to print a string 3+ ATR above the 50-day are here, so nobody could pick this set at the buy. Compare the two sales with each other, not with other findings."
+   }
   }
  ]
 }

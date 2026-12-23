@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""lab_trades.py — the trades behind the Lab tab's findings, one row each, plus tonight's list (LAB-LIVE).
+"""lab_trades.py — the trades behind the Lab tab's findings, one row each, plus tonight's list (LAB-LIVE, LAB-LIVE-2).
 
 The Lab studies published averages. This writes the trades themselves, so the PWA can show for each
 finding: which stocks meet it now, every past trade (winners, losers, a random draw) on its own chart,
@@ -13,20 +13,29 @@ One row = one undercut and rally (U&R) of a Top RS name that passed the base rul
   entry    the day's low undercut the prior low, 9/10/21EMA or 50SMA (their values at p) and the close is
            back above it: bought at that close, stop at that day's low, stop at most 1 ATR.
   trend    EMA9 and EMA21 above their values 5 sessions earlier, at p.
-  exit     the stop (at the open when it gaps under), else the first close under the 50SMA (`r`) or the
-           21EMA (`r21`), at most 120 sessions. 0.02 ATR slippage a side.
+  exit     the stop (at the open when it gaps under), else a close under a line, at most 120 sessions, 0.02 ATR
+           slippage a side. Three are kept, each with its R, days held and reason: the 50SMA (`r`), the 21EMA
+           (`r21`), and the 50SMA or QQQ closing under its own 50SMA (`rq`).
 Every fact in a row is known at the prior close, except `stp`, `sta`, `su`, `gap`, `chg` (the entry day itself).
+
+The second entry (lab_pdh*.json): the prior-day-high break. Same list, no trend filter (`up` says whether both EMAs
+were rising) and no cap on the stop, as the breadth, overheat and divergence studies had it. Bought at the prior
+high, or the open when it gaps over; stop at the prior day's low; a low through the stop on the entry day counts as
+stopped (a daily bar can't order the two). `rdv` = R when sold at the close of the first string of 2+ falling-RSI-and-
+PPO highs 3+ ATR above the 50SMA, blank when none came first (knowledge/divergence-followup-2026-12.md).
 No prices are stored: R, percent and ATR facts don't change when a stock later splits. The app fetches the
 bars of a trade's dates from the ticker worker (`/bars?t=X&from=…&to=…`) and draws entry, stop and exit on them.
 
 Files (both DERIVED, columnar: {"cols": {name: [...]}, "dates": [...], ...}):
   data/research/lab_trades.json   closed history, 10 years, up to `cut` (exclusive)
   data/research/lab_live.json     every row from `cut` on, rewritten each night, + `now` (tonight's list)
+  data/research/lab_pdh.json, lab_pdh_live.json   the same two for the prior-day-high break (no `now`)
 
 Rerun (repo root; ~2,300 Yahoo requests, ~7 min; then ~4 min of computing on 4 cores):
   python3 knowledge/picks-sources/fetch10y.py /tmp/bars10y
   python3 scripts/lab_trades.py build --bars-cache /tmp/bars10y        # writes both files, prints the checks
   python3 scripts/lab_trades.py live  --bars-cache /tmp/bars2y         # nightly job (theme_breadth.yml)
+  python3 scripts/lab_trades.py check | compare      # published vs rebuilt per finding | entry x exit table
 Check figures (published → printed by `build`): headline 6/6 + 2 tiebreaks 217 positions +3.40R; rested leg
 522 trades +3.27R; tested gap, Top 30 751 trades +1.13R. The published runs used the member lists of
 2026-12-16..20; the lists refresh weekly, so a rebuild moves a little (the study doc records by how much).
@@ -47,10 +56,14 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import analyze_momentum_rank as amr  # noqa: E402
+import analyze_divergence_followup as adf  # noqa: E402
+import analyze_divergence_streaks as ads  # noqa: E402
 import analyze_picks_sources as aps  # noqa: E402
 import drendel_gaps as dg  # noqa: E402
 from analyze_radar_stages import MAX_HOLD, SLIPPAGE_ATR, exit_trade, next_below  # noqa: E402
 from analyze_radar_tails import ohlc_from_chart  # noqa: E402
+import market_state as mst  # noqa: E402
+import radar_measures as rm  # noqa: E402
 from price_history import yahoo_symbol  # noqa: E402
 from theme_radar import Throttle, _now_et, drop_unsettled, fetch_one, load_baskets, trend_template  # noqa: E402
 from yahoo_splits import clean_chart  # noqa: E402
@@ -59,7 +72,9 @@ ROOT = Path(__file__).resolve().parent.parent
 TRADES_JSON = ROOT / "data" / "research" / "lab_trades.json"
 LAB_JSON = ROOT / "data" / "research" / "lab.json"
 LIVE_JSON = ROOT / "data" / "research" / "lab_live.json"
-SCHEMA = 1
+PDH_JSON = ROOT / "data" / "research" / "lab_pdh.json"
+PDH_LIVE_JSON = ROOT / "data" / "research" / "lab_pdh_live.json"
+SCHEMA = 2
 
 # ── Constants ──────────────────────────────────────────────────────────────
 LIST_N = 30              # rows and tonight's list: Top N by the prior session's RS rating (TOP_RS_SLOTS)
@@ -73,16 +88,17 @@ MIN_SYMBOL_SHARE = 0.9   # nightly run: fewer symbols loaded than this → keep 
 # the checklist and tiebreaks as studied (knowledge/rs-lab-round4-2026-12.md; PWA TOP_RS_CHECK / TOP_RS_TB_*)
 CK = {"rs": 98, "dv": 175, "adr": 3, "stp": 1, "e21": 0.45, "peak": 2, "clus": 2, "days": 17}
 TB = {"rs": 99, "stp": 3.4, "tts": 47, "brt": 0.5}
+STRING_N, STRING_ATR = 2, 3.0   # rdv: a string of this many diverging highs, this many ATR above the 50SMA
 TWIN_RSI, TWIN_DD, TWIN_CALM = 70, 0.08, 120   # QQQ price twin (knowledge/market-breadth-study-2026-12.md)
 
 # setups in the studies' order (one trade per stock and day; the first name is the one kept)
 SETUPS = (("uar_ema10", 4), ("uar_ema21", 8), ("uar_ema9", 2), ("uar_pdl", 1), ("uar_sma50", 16))
 SEGS = ("both", "ftd", "up", "above50", "none")          # market segment codes, index = `mkt`
 GAPS = ("none", "test", "near", "ur", "inside", "lost")  # how the entry day's low met an open up gap
-WHYS = ("stop", "ma", "max", "open")                     # why the trade ended
+WHYS = ("stop", "ma", "max", "open", "string")                  # why the trade ended
 # decimals per stored column (None = integer)
 DEC = {"sta": 2, "stp": 1, "adr": 1, "e21": 2, "leg": 2, "spk": 2, "vdu": 2, "brt": 1, "r": 2, "r21": 2,
-       "best": 1, "mv": 1, "pk": 1, "chg": 1, "h52": 0}
+       "rq": 2, "rdv": 2, "gp": 0, "best": 1, "mv": 1, "pk": 1, "chg": 1, "h52": 0}
 
 G: dict = {}
 
@@ -106,6 +122,15 @@ def segment(my_up, own, ftd) -> np.ndarray:
     """PURE. Market segment code per session (index into SEGS)."""
     my_up, own, ftd = (np.asarray(x, bool) for x in (my_up, own, ftd))
     return np.select([my_up & (own | ftd), ~my_up & own, ~my_up & ftd, my_up], [0, 2, 1, 3], 4)
+
+
+def webster_bits(spy: list, qqq: list) -> np.ndarray:
+    """PURE. Webster states of both indexes → bit flags per session: 1 = up or follow-through in either,
+    2 = follow-through in either, 4 = in trouble in both, 8 = out or in a rally try in both."""
+    s, q = np.asarray(spy), np.asarray(qqq)
+    a = lambda x, names: np.isin(x, names)  # noqa: E731
+    return (1 * (a(s, ("up", "ftd")) | a(q, ("up", "ftd"))) + 2 * ((s == "ftd") | (q == "ftd"))
+            + 4 * ((s == "trouble") & (q == "trouble")) + 8 * (a(s, ("out", "rally")) & a(q, ("out", "rally"))))
 
 
 def twin_on(c: pd.Series) -> pd.Series:
@@ -179,7 +204,8 @@ def pack(T: pd.DataFrame, columns: list[str]) -> dict:
 
 COLS = ["sym", "j", "su", "rk1", "rk0", "rs", "dv", "adr", "sta", "stp", "e21", "pk", "tch", "clus", "days", "tts",
         "brt", "m40", "leg", "rest", "spk", "vdu", "h52", "mkt", "q200", "twin", "br50", "gap", "gpt", "pts", "tb",
-        "chg", "r", "hold", "why", "r21", "hold21", "best", "mv"]
+        "chg", "web", "tape", "grk", "gp", "r", "hold", "why", "r21", "hold21", "why21", "rq", "holdq", "whyq", "best", "mv"]
+PDH_COLS = [c for c in COLS if c not in ("su", "gap", "gpt")] + ["up", "rdv", "holddv", "whydv"]
 
 
 # ── Build ──────────────────────────────────────────────────────────────────
@@ -266,13 +292,20 @@ def build(ind, F, spy, qqq) -> None:
          "leg": H.rolling(40, min_periods=40).max() / L.rolling(40, min_periods=40).min(), "rest": since,
          "spk": (lr.rolling(40, min_periods=40).max() / lr40).where(lr40 > 0.05),
          "vdu": V.rolling(5).mean() / V.shift(5).rolling(15).mean(), "h52": tt["h52"]}
-    mk = {"mkt": segment(ms["my_up"], own, ms["up_or_ftd"] & ~own), "q200": (qc > qc.rolling(200).mean()).to_numpy(),
+    gm = rm.group_measures(C, V, mem, sc)
+    grank = gm["g_ext21"].rank(axis=1, ascending=False, method="first")
+    of = lambda t: np.column_stack([t[mem_of[s]].to_numpy() if s in mem_of else np.full(n, np.nan) for s in C.columns])  # noqa: E731
+    f.update(grk=of(grank), gp=of(gm["p21"]))
+    web = [mst.webster_states(*(b[k].ffill().fillna(0).tolist() for k in ("high", "low", "close", "volume")))["states"] for b in (spy, qqq)]
+    se21 = sc.ewm(span=21, adjust=False, min_periods=21).mean()
+    mk = {"web": webster_bits(*web), "tape": ((sc > sc.rolling(50).mean()) & (se21 > se21.shift(5))).to_numpy(), "mkt": segment(ms["my_up"], own, ms["up_or_ftd"] & ~own), "q200": (qc > qc.rolling(200).mean()).to_numpy(),
           "twin": twin_on(qc).to_numpy(), "br50": ((C > s50).sum(axis=1) / ok.sum(axis=1) * 100).to_numpy(),
           "brt": (brtt - brtt.shift(10)).to_numpy()}
     arr = lambda x: x.to_numpy() if hasattr(x, "to_numpy") else x  # noqa: E731
     G.update(F={k: v.to_numpy() for k, v in F.items()}, A=A.to_numpy(), E9=E9.to_numpy(), E10=E10.to_numpy(),
              E21=E21.to_numpy(), S50=s50.to_numpy(), f={k: arr(v) for k, v in f.items()}, mk=mk,
              inlist=(((rk1 <= LIST_N) | (rk0 <= LIST_N0)) & gate).fillna(False).to_numpy(),
+             qoff=(qc < qc.rolling(50).mean()).to_numpy(),
              in30=((rk1 <= LIST_N) & gate).fillna(False).to_numpy(), pre30=(rk1 <= LIST_N).to_numpy(),
              cols=list(C.columns), ind=inds, dates=[d.strftime("%Y-%m-%d") for d in pd.DatetimeIndex(C.index)])
 
@@ -283,11 +316,29 @@ def facts_at(p: int, ci: int) -> dict:
     return d
 
 
-def work(ci: int) -> list[dict]:
-    """All base-rule rows of one symbol."""
+def exits(row: dict, j: int, en: float, sp: float, a_p: float, bars, nbs: dict, intraday: bool) -> None:
+    """Fill a row's R, days held and reason for each exit in `nbs` {suffix: next_below() indexes}, + best and mv."""
+    o, l, c = bars
+    n, slip = len(c), SLIPPAGE_ATR * a_p
+    risk = en + slip - sp
+    for key, nb in nbs.items():
+        px, k = exit_trade(j, en, sp, o, l, c, nb, check_entry_day=intraday)
+        ma = nb[j + 1] if j + 1 < n else n
+        row["r" + key] = (px - slip - (en + slip)) / risk
+        row["hold" + key] = k - j
+        row["why" + key] = 3 if np.isnan(px) else 0 if px <= sp else 1 if k == ma else 2 if k - j >= MAX_HOLD else 3
+        if key == "":
+            row["best"] = (np.nanmax(np.r_[c[j:k + 1]]) - en - 2 * slip) / risk
+            row["mv"] = row["r"] * risk / a_p
+    if j == n - 1 and np.isnan(row["r"]):   # bought on the last session: nothing has happened yet
+        row.update(best=np.nan, mv=np.nan)
+
+
+def work(ci: int) -> tuple[list[dict], list[dict]]:
+    """All rows of one symbol: (undercut and rally, prior-day-high break)."""
     mem = G["inlist"][:, ci]
     if not mem.any():
-        return []
+        return [], []
     o, h, l, c = (G["F"][x][:, ci] for x in ("open", "high", "low", "close"))
     a, e9, e10, e21, s50 = (G[k][:, ci] for k in ("A", "E9", "E10", "E21", "S50"))
     n = len(c)
@@ -295,52 +346,78 @@ def work(ci: int) -> list[dict]:
     lines = {"uar_pdl": lag(l), "uar_ema9": lag(e9), "uar_ema10": lag(e10), "uar_ema21": lag(e21), "uar_sma50": lag(s50)}
     with np.errstate(invalid="ignore"):
         hits = {k: (l < v) & (c > v) for k, v in lines.items()}
+        brk = (h > lag(h)) & ~np.isnan(o)
+        offq = np.where((c < s50) | (G["qoff"] & ~np.isnan(c)), 0.0, 2.0)   # under 1 = sell: next_below() reads it as a price
     any_ = np.logical_or.reduce(list(hits.values()))
-    nb50, nb21 = next_below(c, s50), next_below(c, e21)
+    nbs = {"": next_below(c, s50), "21": next_below(c, e21), "q": next_below(offq, np.ones(n))}
     first = int(np.argmax(np.isfinite(c)))
-    gaps = None
-    out = []
-    for j in np.nonzero(any_)[0]:
+    gaps, sold = None, None
+    ur, pdh = [], []
+    for j in np.nonzero(any_ | brk)[0]:
         p = j - 1
-        if j < aps.WARMUP or not mem[p] or not (a[p] > 0) or not (e9[p] > e9[p - 5]) or not (e21[p] > e21[p - 5]):
+        if j < aps.WARMUP or not mem[p] or not (a[p] > 0):
             continue
+        up = bool(e9[p] > e9[p - 5] and e21[p] > e21[p - 5])
+        f = facts_at(p, ci)
         en, sp = c[j], l[j]
         sta = (en - sp) / a[p]
-        slip = SLIPPAGE_ATR * a[p]
-        risk = en + slip - sp
-        if sta > STOP_CAP_ATR or not (risk > 0):
-            continue
-        if gaps is None:
-            gaps = dg.gap_zones(h[first:], l[first:], c[first:], atr=a[first:])
-        gk, gt = gap_kind(gaps, h[first:], l[first:], c[first:], a[p], j - first)
-        f = facts_at(p, ci)
-        stp = (en - sp) / en * 100
-        name = next(k for k, _ in SETUPS if hits[k][j])
-        first21 = name == "uar_ema21" and f["pk"] >= CK["peak"] and f["tch"] == 0
-        pts, tb = checklist(f, stp, first21)
-        row = {"sym": G["cols"][ci], "j": int(j), "su": sum(b for k, b in SETUPS if hits[k][j]), "sta": sta, "stp": stp,
-               "chg": (en / c[p] - 1) * 100, "gap": gk, "gpt": gt, "pts": pts, "tb": tb, **f}
-        for key, nb in (("", nb50), ("21", nb21)):
-            px, k = exit_trade(j, en, sp, o, l, c, nb)
-            row["r" + key] = (px - slip - (en + slip)) / risk
-            row["hold" + key] = k - j
-            if key == "":
-                ma = nb[j + 1] if j + 1 < n else n
-                row["why"] = 0 if px <= sp else 1 if k == ma else 2 if k - j >= MAX_HOLD else 3
-                row["best"] = (np.nanmax(c[j:k + 1]) - en - 2 * slip) / risk
-                row["mv"] = row["r"] * risk / a[p]
-        if j == n - 1:   # bought at the last close: nothing has happened yet
-            row.update(r=np.nan, r21=np.nan, hold=0, hold21=0, why=3, best=np.nan, mv=np.nan)
-        out.append(row)
-    return out
+        if any_[j] and up and sta <= STOP_CAP_ATR and en + SLIPPAGE_ATR * a[p] > sp:
+            if gaps is None:
+                gaps = dg.gap_zones(h[first:], l[first:], c[first:], atr=a[first:])
+            gk, gt = gap_kind(gaps, h[first:], l[first:], c[first:], a[p], j - first)
+            stp = (en - sp) / en * 100
+            name = next(k for k, _ in SETUPS if hits[k][j])
+            first21 = name == "uar_ema21" and f["pk"] >= CK["peak"] and f["tch"] == 0
+            pts, tb = checklist(f, stp, first21)
+            row = {"sym": G["cols"][ci], "j": int(j), "su": sum(b for k, b in SETUPS if hits[k][j]), "sta": sta, "stp": stp,
+                   "chg": (en / c[p] - 1) * 100, "gap": gk, "gpt": gt, "pts": pts, "tb": tb, **f}
+            exits(row, j, en, sp, a[p], (o, l, c), nbs, False)
+            ur.append(row)
+        en, sp = max(o[j], h[p]), l[p]
+        if brk[j] and en + SLIPPAGE_ATR * a[p] > sp:
+            stp = (en - sp) / en * 100
+            pts, tb = checklist(f, stp, False)
+            row = {"sym": G["cols"][ci], "j": int(j), "sta": (en - sp) / a[p], "stp": stp, "chg": (en / c[p] - 1) * 100,
+                   "pts": pts, "tb": tb, "up": int(up), **f}
+            exits(row, j, en, sp, a[p], (o, l, c), nbs, True)
+            if sold is None:
+                sold = string_days(o, h, l, c, G["F"]["volume"][:, ci], a, s50)
+            sell_at_string(row, j, en, sp, a[p], c, sold)
+            pdh.append(row)
+    return ur, pdh
 
 
-def trade_table(procs: int = 4) -> pd.DataFrame:
+def string_days(o, h, l, c, v, a, s50) -> np.ndarray:
+    """PURE. Sorted bars closing a string of STRING_N+ diverging highs, STRING_ATR+ ATR above the 50SMA."""
+    d = pd.DataFrame({"open": o, "high": h, "low": l, "close": c, "volume": v}).dropna()
+    if len(d) < 60:
+        return np.array([], int)
+    E = ads.strings(adf.indicators(d))
+    if not len(E):
+        return np.array([], int)
+    at = d.index.to_numpy()[E["d"].to_numpy()]
+    with np.errstate(invalid="ignore"):
+        return at[(E["n"].to_numpy() >= STRING_N) & ((c[at] - s50[at]) / a[at] >= STRING_ATR)]
+
+
+def sell_at_string(row: dict, j: int, en: float, sp: float, a_p: float, c, sold: np.ndarray) -> None:
+    """PURE. rdv / holddv / whydv: sold at the first string close after the entry and before the 50SMA exit; blank otherwise."""
+    x = sold[(sold > j) & (sold < j + row["hold"])]
+    row.update(rdv=np.nan, holddv=np.nan, whydv=np.nan)
+    if len(x) and np.isfinite(row["r"]):
+        slip = SLIPPAGE_ATR * a_p
+        row.update(rdv=(c[x[0]] - en - 2 * slip) / (en + slip - sp), holddv=int(x[0] - j), whydv=4)
+
+
+def trade_tables(procs: int = 4) -> tuple[pd.DataFrame, pd.DataFrame]:
     todo = [i for i in range(len(G["cols"])) if G["inlist"][:, i].any()]
     with Pool(procs) as pool:
-        res = [r for part in pool.imap_unordered(work, todo, chunksize=8) for r in part]
-    T = pd.DataFrame(res, columns=COLS)
-    return T.sort_values(["j", "sym"]).reset_index(drop=True)
+        res = list(pool.imap_unordered(work, todo, chunksize=8))
+    out = []
+    for k, cols in enumerate((COLS, PDH_COLS)):
+        T = pd.DataFrame([r for part in res for r in part[k]], columns=cols)
+        out.append(T.sort_values(["j", "sym"]).reset_index(drop=True))
+    return tuple(out)
 
 
 def now_rows() -> dict:
@@ -358,30 +435,30 @@ def now_rows() -> dict:
              and g["bottom"] < c[p] and c[p] - g["top"] <= STOP_CAP_ATR * 1.5 * a[p]]
         z = min(z, key=lambda g: abs(c[p] - g["top"])) if z else None
         rows.append({"sym": G["cols"][ci], "ind": str(G["ind"][ci]), "up": int(e9[p] > e9[p - 5] and e21[p] > e21[p - 5]),
-                     "c": sig(c[p]), "atr": sig(a[p]), "pl": sig(l[p]), "l9": sig(e9[p]), "l10": sig(G["E10"][p, ci]),
+                     "c": sig(c[p]), "atr": sig(a[p]), "pl": sig(l[p]), "ph": sig(h[p]), "l9": sig(e9[p]), "l10": sig(G["E10"][p, ci]),
                      "l21": sig(e21[p]), "l50": sig(G["S50"][p, ci]), "gz": [sig(z["bottom"]), sig(z["top"]), z["test_count"]] if z else None,
                      **{k: None if not np.isfinite(v) else round(v, DEC.get(k, 0)) for k, v in f.items() if k not in G["mk"]}})
     m = {k: float(v[p]) for k, v in G["mk"].items()}
     return {"date": G["dates"][p], "rows": sorted(rows, key=lambda r: (r["rk1"] or 999)), "ranked": int(G["pre30"][p].sum()),
-            "mkt": {"mkt": int(m["mkt"]), "q200": int(m["q200"]), "twin": int(m["twin"]), "br50": round(m["br50"], 1), "brt": round(m["brt"], 1)}}
+            "mkt": {"mkt": int(m["mkt"]), "q200": int(m["q200"]), "twin": int(m["twin"]), "web": int(m["web"]), "tape": int(m["tape"]), "br50": round(m["br50"], 1), "brt": round(m["brt"], 1)}}
 
 
-def payload(T: pd.DataFrame, dates: list[str], **extra) -> dict:
+def payload(T: pd.DataFrame, dates: list[str], cols: list[str] = COLS, **extra) -> dict:
     # A stock that stopped trading mid-trade has no result: no row rather than a blank one. A name bought at the
     # last close has none yet either, but it belongs under "Entered in the last 10 sessions" the same night.
     T = T[T["r"].notna() | (T["j"] == len(dates) - 1)]
     syms = sorted(set(T["sym"]))
     ind = dict(zip(G["cols"], G["ind"])) if G else {}
     pos = {s: i for i, s in enumerate(syms)}
-    cols = pack(T.assign(sym=T["sym"].map(pos)), COLS)
+    packed = pack(T.assign(sym=T["sym"].map(pos)), cols)
     return {"schema": SCHEMA, "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "n": len(T),
             "segs": SEGS, "gaps": GAPS, "whys": WHYS, "max_hold": MAX_HOLD, "dates": dates, "syms": syms,
-            "inds": [str(ind.get(s, "")) for s in syms], "cols": cols, **extra}
+            "inds": [str(ind.get(s, "")) for s in syms], "cols": packed, **extra}
 
 
 def unpack(P: dict) -> pd.DataFrame:
     """PURE. A stored file → DataFrame with `sym` as text and a `date` column."""
-    T = pd.DataFrame(P["cols"], columns=COLS)
+    T = pd.DataFrame(P["cols"])
     T["sym"] = [P["syms"][i] for i in T["sym"]]
     T["date"] = [P["dates"][j] for j in T["j"]]
     return T
@@ -404,35 +481,83 @@ def match(T: pd.DataFrame, where: list) -> pd.Series:
     return ok
 
 
-def checks(T: pd.DataFrame, lab: dict | None = None) -> list[tuple]:
-    """The findings the app shows, recomputed from the table: (name, count, R/trade, published)."""
-    T = T[T["r"].notna()]
+def doors(sec: dict) -> list[tuple]:
+    """PURE. Every rule a section opens: (name, table "ur"/"pdh", where, one position per stock, exit suffix, published).
+    `trades` itself, its `pdh` twin, and the rows / bars of the study's table and chart that have a rule of their own
+    ({where, pdh?: true, exit?: "21"|"q"|"dv"}); the published figure of those is the printed row."""
+    t = sec["trades"]
+    one, sid = bool(t.get("one")), sec["id"]
+    out = [(sid, "ur", t["where"], one, "", t.get("said", ""))] if not t.get("only") else []
+    if t.get("pdh"):
+        out.append((sid + " · break", "pdh", t["pdh"]["where"], one, "", t["pdh"].get("said", "")))
+    for kind, src in (("rows", (sec.get("table") or {}).get("rows") or []), ("bars", None)):
+        for i, d in enumerate(t.get(kind) or []):
+            if d:
+                ch = sec.get("chart") or {}
+                pub = " | ".join(map(str, src[i])) if src is not None else f"{ch['labels'][i]} | {ch['values'][i]:+.2f}"
+                out.append((f"{sid} {kind}[{i}]", "pdh" if d.get("pdh") else "ur", d["where"], one, d.get("exit", ""), pub))
+    return out
+
+
+def checks(T: pd.DataFrame, B: pd.DataFrame, lab: dict | None = None) -> list[tuple]:
+    """The findings the app shows, recomputed from the tables: (name, count, R/trade, published)."""
     lab = lab or json.loads(LAB_JSON.read_text())
     out = []
     for s in lab["sections"]:
-        t = s.get("trades")
-        if t:
-            d = T[match(T, t["where"])]
-            out.append((s["id"], positions(d) if t.get("one") else d, t.get("said", "")))
-    rest = match(T, next(s for s in lab["sections"] if s["id"] == "stockbee-rested")["trades"]["where"])
-    out += [("rested + dry-up", T[rest & (T["vdu"] <= 0.8)], "252, +5.93R"),
-            ("rested + dry-up + QQQ > 200d", T[rest & (T["vdu"] <= 0.8) & (T["q200"] == 1)], "228, +6.47R"),
-            ("FTD only, one position", positions(T[(T["rk1"] <= 30) & (T["mkt"] == 1)]), "621, -0.36R"),
-            ("near a gap, no test", T[(T["rk1"] <= 30) & (T["mkt"] == 0) & (T["gap"] == 2)], "841, -0.16R"),
-            ("Top 20 RS, any market", T[T["rk0"] <= 20], "6,332, +0.48R")]
+        for name, tab, where, one, ex, pub in doors(s) if s.get("trades") else []:
+            X = {"ur": T, "pdh": B}[tab]
+            d = X[match(X, where)]
+            d = d.assign(r=d["r" + ex], hold=d["hold" + ex])
+            d = d[d["r"].notna()]
+            out.append((name, positions(d) if one else d, pub))
+    out.append(("Top 20 RS, any market", T[T["rk0"] <= 20], "6,332, +0.48R"))
     return [(n, len(d), round(float(d["r"].mean()), 2), pub) for n, d, pub in out]
+
+
+# Move ATR = average result in ATRs whatever the stop's width; Stop ATR = the median stop.
+COMPARE = {   # the lists the entry x exit table is printed for (knowledge/lab-entries-exits-2026-12.md)
+    "Whole list, any market": [["rk1", "<=", 30]],
+    "Whole list, market both": [["rk1", "<=", 30], ["mkt", "==", 0]],
+    "6/6, market both": [["rk1", "<=", 30], ["mkt", "==", 0], ["pts", ">=", 6]],
+    "6/6 + 2 tiebreaks, market both": [["rk1", "<=", 30], ["mkt", "==", 0], ["pts", ">=", 6], ["tb", ">=", 2]],
+    "Rested leg": [["rk0", "<=", 20], ["leg", ">=", 1.9], ["rest", ">=", 3], ["spk", "!>=", 0.6]],
+    "QQQ overheated": [["rk1", "<=", 30], ["twin", "==", 1]],
+    "Top 10 industry, SPY uptrend": [["rk1", "<=", 30], ["grk", "<=", 10], ["tape", "==", 1]],
+    "Any industry, SPY uptrend": [["rk1", "<=", 30], ["tape", "==", 1]],
+}
+
+
+def compare(T: pd.DataFrame, B: pd.DataFrame) -> list[str]:
+    """Markdown rows: each list bought both ways and sold three ways. Breaks need both EMAs rising, like the U&Rs."""
+    out = ["| List | Entry | Sold under | Trades | R/trade | Win % | Avg win | Avg loss | 10R+ | 2018-21 / 2022 on | Years up | Move ATR | Stop ATR |",
+           "|---" * 13 + "|"]
+    for name, where in COMPARE.items():
+        for entry, D, more in (("U&R", T, []), ("Prior-day-high break", B, [["up", "==", 1]])):
+            d = D[match(D, where + more)]
+            for sold, r, why in (("50SMA", "r", "why"), ("21EMA", "r21", "why21"), ("50SMA or QQQ's", "rq", "whyq")):
+                e = d[(d[why] != 3) & d[r].notna()]
+                x, yr = e[r], e["date"].astype(str).str[:4]
+                by = x.groupby(yr).mean()
+                move = f"{e['mv'].mean():+.1f}" if r == "r" else ""      # `mv` belongs to the 50SMA exit
+                out.append(f"| {name} | {entry} | {sold} | {len(x):,} | {x.mean():+.2f} | {(x > 0).mean() * 100:.0f} | {x[x > 0].mean():.1f} | "
+                           f"{x[x <= 0].mean():.2f} | {(x >= 10).mean() * 100:.1f}% | {x[yr < '2022'].mean():+.2f} / {x[yr >= '2022'].mean():+.2f} | "
+                           f"{(by > 0).sum()}/{len(by)} | {move} | {e['sta'].median():.2f} |")
+    return out
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("mode", choices=("build", "live", "check"))
+    ap.add_argument("mode", choices=("build", "live", "check", "compare"))
     ap.add_argument("--bars-cache", type=Path, help="dir of {SYM}.json chart payloads; live reads and fills it")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    show = lambda T, B: [print("%-34s n %5d  %+.2fR   published %s" % row) for row in checks(T, B)]  # noqa: E731
     if a.mode == "check":
-        P = json.loads(TRADES_JSON.read_text())
-        for row in checks(unpack(P)):
-            print("%-40s n %5d  %+.2fR   published %s" % row)
+        show(*(unpack(json.loads(p.read_text())) for p in (TRADES_JSON, PDH_JSON)))
+        return 0
+    if a.mode == "compare":
+        print("\n".join(compare(*(pd.concat([unpack(json.loads(p.read_text())) for p in pair], ignore_index=True)
+                                  for pair in ((TRADES_JSON, LIVE_JSON), (PDH_JSON, PDH_LIVE_JSON))))))
         return 0
     live = a.mode == "live"
     ind, F, spy, qqq, share = load(a.bars_cache, LIVE_RANGE if live else "10y", fetch=live)
@@ -441,37 +566,37 @@ def main(argv=None) -> int:
         return 1
     build(ind, F, spy, qqq)
     dates = G["dates"]
-    T = trade_table()
-    print(f"{len(T)} rows, {dates[0]} to {dates[-1]}, {share:.1%} of symbols")
+    tabs = trade_tables()
+    print(f"{len(tabs[0])} undercuts and rallies, {len(tabs[1])} breaks, {dates[0]} to {dates[-1]}, {share:.1%} of symbols")
     now = now_rows()
+    files = ((tabs[0], COLS, TRADES_JSON, LIVE_JSON, {"now": now}), (tabs[1], PDH_COLS, PDH_JSON, PDH_LIVE_JSON, {}))
+    out = []   # written together at the end, so the two pairs never disagree on `cut`
     if not live:
-        for row in checks(T):
-            print("%-40s n %5d  %+.2fR   published %s" % row)
+        show(*(T[T["r"].notna()] for T in tabs))
         cut = len(dates) - LIVE_KEEP_SESSIONS
-        old, new = T[T["j"] < cut], T[T["j"] >= cut]
-        P = payload(old, dates[:cut + MAX_HOLD + 1], cut=dates[cut])
-        Q = payload(new, dates, cut=dates[cut], now=now)
-        if not a.dry_run:
-            write(TRADES_JSON, P); write(LIVE_JSON, trim(Q, dates[cut]))
-        return 0
-    hist = json.loads(TRADES_JSON.read_text())
-    prev = json.loads(LIVE_JSON.read_text()) if LIVE_JSON.exists() else {}
-    if prev.get("now", {}).get("date", "") > dates[-1]:
-        print(f"::warning::lab_trades: this run ends on {dates[-1]}, before the stored file; keeping it")
-        return 0
-    cut = hist["cut"]
-    if cut not in dates or dates.index(cut) < aps.WARMUP:
-        print(f"::error::lab_trades: {LIVE_RANGE} of bars no longer reaches {cut}; rerun `build`")
-        return 1
-    k = dates.index(cut)
-    if len(dates) - k > LIVE_FOLD_SESSIONS:
-        hist = fold(hist, T, dates, len(dates) - LIVE_KEEP_SESSIONS)
-        k, cut = dates.index(hist["cut"]), hist["cut"]
-        if not a.dry_run:
-            write(TRADES_JSON, hist)
-    Q = trim(payload(T[T["j"] >= k], dates, cut=cut, now=now), cut)
+        for T, cols, hist_p, live_p, extra in files:
+            out += [(hist_p, payload(T[T["j"] < cut], dates[:cut + MAX_HOLD + 1], cols, cut=dates[cut])),
+                    (live_p, trim(payload(T[T["j"] >= cut], dates, cols, cut=dates[cut], **extra), dates[cut]))]
+    else:
+        prev = json.loads(LIVE_JSON.read_text()) if LIVE_JSON.exists() else {}
+        if prev.get("now", {}).get("date", "") > dates[-1]:
+            print(f"::warning::lab_trades: this run ends on {dates[-1]}, before the stored file; keeping it")
+            return 0
+        for T, cols, hist_p, live_p, extra in files:
+            hist = json.loads(hist_p.read_text())
+            cut = hist["cut"]
+            if cut not in dates or dates.index(cut) < aps.WARMUP:
+                print(f"::error::lab_trades: {LIVE_RANGE} of bars no longer reaches {cut}; rerun `build`")
+                return 1
+            if len(dates) - dates.index(cut) > LIVE_FOLD_SESSIONS:
+                hist = fold(hist, T, dates, len(dates) - LIVE_KEEP_SESSIONS)
+                cut = hist["cut"]
+                out.append((hist_p, hist))
+            k = dates.index(cut)
+            out.append((live_p, trim(payload(T[T["j"] >= k], dates, cols, cut=cut, **extra), cut)))
     if not a.dry_run:
-        write(LIVE_JSON, Q)
+        for path, P in out:
+            write(path, P)
     return 0
 
 
@@ -491,8 +616,9 @@ def fold(hist: dict, T: pd.DataFrame, dates: list[str], new_cut: int) -> dict:
     alld = hist["dates"][:hist["dates"].index(hist["cut"])] + dates[k:min(len(dates), new_cut + MAX_HOLD + 1)]
     at = {d: i for i, d in enumerate(alld)}
     add["j"] = [at[dates[j]] for j in add["j"]]
-    both = pd.concat([H[COLS], add[COLS]], ignore_index=True)
-    P = payload(both, alld, cut=dates[new_cut])
+    cols = list(hist["cols"])
+    both = pd.concat([H[cols], add[cols]], ignore_index=True)
+    P = payload(both, alld, cols, cut=dates[new_cut])
     old = dict(zip(hist["syms"], hist["inds"]))   # a stock no longer in the member files keeps its industry
     P["inds"] = [i or old.get(s, "") for s, i in zip(P["syms"], P["inds"])]
     return P

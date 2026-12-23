@@ -283,6 +283,17 @@ def check_lab_shape(label, obj):
             if (not sec.get("id") or not isinstance(where, list) or not where or any(
                     not isinstance(x, list) or len(x) != 3 or x[1] not in LAB_TRADE_OPS or not isnum(x[2]) for x in where)):
                 errs.append(f"{w}.trades needs a section id and where[] of [column, op, number]")
+                continue
+            # LAB-LIVE-2: the prior-day-high twin and the rules behind the table's rows / the chart's bars.
+            sizes = {"rows": len((sec.get("table") or {}).get("rows") or []), "bars": len((sec.get("chart") or {}).get("labels") or [])}
+            for key, size in sizes.items():
+                if key in t and (not isinstance(t[key], list) or len(t[key]) != size):
+                    errs.append(f"{w}.trades.{key} must have one entry (a rule or null) per line it opens")
+            for d in [t.get("pdh")] + [x for k in sizes for x in (t.get(k) if isinstance(t.get(k), list) else [])]:
+                if d is not None and (not isinstance(d, dict) or not isinstance(d.get("where"), list) or any(
+                        not isinstance(x, list) or len(x) != 3 or x[1] not in LAB_TRADE_OPS or not isnum(x[2]) for x in d["where"])
+                        or d.get("exit", "") not in ("", "21", "q", "dv")):
+                    errs.append(f"{w}.trades: a pdh / rows / bars rule needs where[] of [column, op, number] and a known exit")
         if "kpis" in sec:
             k = sec["kpis"]
             if not isinstance(k, list) or not 1 <= len(k) <= 4 or any(
@@ -502,20 +513,21 @@ def run(root: Path = ROOT, base: str | None = None) -> tuple[list[str], list[str
             continue
         if p.name == "lab.json":
             errors += check_lab_shape(str(p.relative_to(root)), obj)
-        if p.name in ("lab_trades.json", "lab_live.json"):
+        if p.name in ("lab_trades.json", "lab_live.json", "lab_pdh.json", "lab_pdh_live.json"):
             errors += check_lab_trades_shape(str(p.relative_to(root)), obj)
         if p.name in ("radar_recent.json", "radar_waves.json"):
             errors += check_radar_shape(str(p.relative_to(root)), obj)
 
-    # LAB-LIVE: the two trade files must meet at the same date, else the app shows the history alone.
-    lab_files = [d / "research" / f for f in ("lab_trades.json", "lab_live.json")]
-    if all(p.exists() for p in lab_files):
-        try:
-            cuts = [json.loads(p.read_text()).get("cut") for p in lab_files]
-            if cuts[0] != cuts[1]:
-                errors.append(f"research/lab_trades.json ends at {cuts[0]} but lab_live.json starts at {cuts[1]}")
-        except (json.JSONDecodeError, AttributeError):
-            pass   # already reported above
+    # LAB-LIVE: the two trade files of each entry must meet at the same date, else the app shows the history alone.
+    for hist, new in (("lab_trades.json", "lab_live.json"), ("lab_pdh.json", "lab_pdh_live.json")):
+        lab_files = [d / "research" / f for f in (hist, new)]
+        if all(p.exists() for p in lab_files):
+            try:
+                cuts = [json.loads(p.read_text()).get("cut") for p in lab_files]
+                if cuts[0] != cuts[1]:
+                    errors.append(f"research/{hist} ends at {cuts[0]} but {new} starts at {cuts[1]}")
+            except (json.JSONDecodeError, AttributeError):
+                pass   # already reported above
 
     # --- append-only vs base ---
     if base:
