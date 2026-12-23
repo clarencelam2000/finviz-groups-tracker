@@ -180,8 +180,15 @@ def volume(x):
     yield "clv5", "Where the last 5 closes sat in their ranges, -1 to +1", clv.rolling(5, min_periods=3).mean()
     yield "clv20", "Same over 20 sessions", clv.rolling(20, min_periods=10).mean()
     yield "money_flow20", "Chaikin money flow, 20 sessions", (clv * V).rolling(20, min_periods=10).sum() / V.rolling(20, min_periods=10).sum()
-    vmax = V.rolling(40, min_periods=20).max()
-    yield "bigvol_up", "The heaviest day of the last 40 closed up (1/0)", ((r > 0) & (V == vmax)).where(V == vmax).ffill(limit=40).astype(float)
+    yield "bigvol_up", "The heaviest day of the last 40 closed up (1/0)", at_heaviest((r > 0).astype(float), V)
+
+
+def at_heaviest(flag, V, n=40, least=20):
+    """PURE. `flag` read on the heaviest-volume session of the last n, per session and stock."""
+    v = np.vstack([np.full((n - 1, V.shape[1]), -1.0), V.fillna(-1).to_numpy(float)])
+    top = np.lib.stride_tricks.sliding_window_view(v, n, axis=0).argmax(-1) + np.arange(len(V))[:, None] - (n - 1)
+    out = np.take_along_axis(flag.to_numpy(float), np.maximum(top, 0), 0)
+    return pd.DataFrame(out, V.index, V.columns).where(V.rolling(n, min_periods=1).count() >= least)
 
 
 def pullback(x):

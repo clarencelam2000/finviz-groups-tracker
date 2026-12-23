@@ -131,10 +131,11 @@ def main(argv=None) -> int:
         r = R(d)
         out.append(f"| {n} | " + " | ".join(f"{f(r[m].mean())} ({m.sum():,})" for m in (k == 1, (t == 1) & (k > 1), (t > 1) & (k > 1))) + " |")
     size = pd.Series({s: len(v) for v in load_baskets()["industry"].values() for s in map(yahoo_symbol, v)})
-    rec = T[T.setup.isin(["rec_e9_lod", "rec_e21_lod"]) & (T.days <= 10)].sort_values("setup").drop_duplicates(["sym", "date"])
+    rec = T[T.setup.isin(["rec_e9_lod", "rec_e21_lod"])].sort_values("setup").drop_duplicates(["sym", "date"])
+    rec = rec[rec.days <= 10]           # one row per stock-day first (the 21EMA's), as in analyze_reclaim_watch.split_watch
     N = {**S, "Off-list reclaims (the card)": rec[rec.recent & ~rec.now].sort_values(["date", "sym"], kind="stable")}
     out += ["", "### Is it only high RS, a small industry or one good year? #1 against the rest", "",
-            "| Trades | #1 / rest | Inside the same RS rating | Industries of 15+ stocks | Winners capped at 10R | Move in ATR | Years ahead | 5R+ share, #1 / rest | Moves with SPY least 4 fifths |", "|---|" + "---|" * 8]
+            "| Trades | #1 / rest | Inside the same RS rating | Industries of 15+ stocks | Winners capped at 10R | Move in ATR | Years ahead | 5R+ share, #1 / rest | Moves with SPY least 4 fifths | Same day's others: #1 / them (days with both) |", "|---|" + "---|" * 9]
     for n, d in N.items():
         k = top.to_numpy()[rs.index.get_indexer(d.date) - 1, rs.columns.get_indexer(d.sym)]
         r, y, hi, lo = R(d), d.year.to_numpy(), k == 1, k > 1
@@ -142,11 +143,13 @@ def main(argv=None) -> int:
         bins = pd.DataFrame({"r": r, "rs": d.rs.to_numpy().round(), "hi": hi})[hi | lo].groupby(["rs", "hi"]).r.agg(["mean", "size"]).unstack().dropna()
         w = bins["size"].min(axis=1)
         same = ((bins["mean"][True] - bins["mean"][False]) * w).sum() / w.sum()
+        day = pd.DataFrame({"r": r, "d": d.date.to_numpy(), "hi": hi})[hi | lo].groupby(["d", "hi"]).r.agg(["mean", "size"]).unstack().dropna()
+        nh = day["size"][True]
         ys = [gap(r, y == v) for v in np.unique(y)]
         link = at(d, "SPY60")
         calm = ~sides(link, y)[0]
         out.append(f"| {n} | {f(r[hi].mean())} ({hi.sum():,}) / {f(r[lo].mean())} ({lo.sum():,}) | {f(same)} | {f(gap(r, d.sym.map(size).to_numpy() >= 15))} | {f(gap(np.minimum(r, 10)))} | "
-                   f"{f(gap(r * d.stop_atr.to_numpy()))} | {sum(v > 0 for v in ys)}/{len(ys)} | {(r[hi] >= 5).mean() * 100:.1f}% / {(r[lo] >= 5).mean() * 100:.1f}% | {f(gap(r, calm))} |")
+                   f"{f(gap(r * d.stop_atr.to_numpy()))} | {sum(v > 0 for v in ys)}/{len(ys)} | {(r[hi] >= 5).mean() * 100:.1f}% / {(r[lo] >= 5).mean() * 100:.1f}% | {f(gap(r, calm))} | {f((day['mean'][True] * nh).sum() / nh.sum())} / {f((day['mean'][False] * nh).sum() / nh.sum())} ({len(day):,}) |")
     text = "\n".join(out) + "\n"
     if a.md:
         a.md.write_text(text)

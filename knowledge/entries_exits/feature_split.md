@@ -104,10 +104,10 @@
 | Stock's RS rank inside its industry, 1 = best (`ind_leader`) | -0.03 -0.25 +0.02 +1.29 +0.01 | +1.09 | +0.58 / +1.45 | 1.0% | 69% | +0.39 / +0.64 | 0.54 |
 | Beta to SPY over 60 sessions (`beta60`) | -0.42 +0.31 -0.03 +0.84 +0.77 | +1.19 | +1.28 / +1.12 | 1.9% | 86% | +0.31 / +0.52 | 0.53 |
 | Industry's rank by that return, 1 = best (`ind_rank20`) | +1.18 +0.31 -0.21 +0.54 +0.09 | -1.11 | -0.44 / -1.61 | 2.1% | 88% | -0.14 / +0.17 | 0.47 |
+| The heaviest day of the last 40 closed up (1/0) (`bigvol_up`) | -0.18 -0.03 +nan +0.52 +nan | +0.68 | +0.02 / +1.17 | 2.9% | 95% | +0.13 / +0.25 | 0.52 |
 | Share of 20 closes above the 10EMA (`above10_share`) | -0.16 +0.18 +0.35 +0.35 +0.78 | +0.85 | +0.09 / +1.43 | 3.9% | 98% | +0.09 / +0.26 | 0.52 |
 | Industry's 20-session return, % (`ind_ret20`) | +1.21 +0.09 +0.10 +0.39 +0.12 | -1.08 | +0.34 / -2.13 | 4.2% | 98% | +0.04 / +0.11 | 0.47 |
 | Close / 40-day average (Stockbee momentum) (`m40`) | -0.03 +0.35 +0.41 -0.15 +0.90 | +0.93 | +0.85 / +0.98 | 4.2% | 98% | +0.31 / +0.41 | 0.49 |
-| 9EMA change over 5 sessions, ATR (`slope_e9`) | +1.12 +0.26 +0.16 -0.23 +0.17 | -0.94 | -0.63 / -1.16 | 4.5% | 99% | +0.04 / +0.08 | 0.47 |
 
 ## Top 30 21EMA U&R, 50-day close exit: the 15 widest splits against their own luck
 
@@ -126,8 +126,8 @@
 | Stock's RS rank inside its industry, 1 = best (`ind_leader`) | -0.02 -0.11 -0.05 +1.28 -0.02 | +1.07 | +0.40 / +1.53 | 1.8% | 86% | +0.36 / +0.60 | 0.53 |
 | RS rating below its best of 25 sessions (`rs_off_best25`) | +nan +0.67 +nan -0.03 -0.05 | -0.70 | -0.43 / -0.89 | 2.3% | 91% | -0.28 / -0.61 | 0.51 |
 | Industry's rank by that return, 1 = best (`ind_rank20`) | +1.26 +0.21 -0.17 +0.49 +0.17 | -1.11 | -0.32 / -1.70 | 3.0% | 95% | -0.31 / +0.16 | 0.48 |
+| The heaviest day of the last 40 closed up (1/0) (`bigvol_up`) | -0.13 -0.17 +nan +0.55 +nan | +0.69 | -0.18 / +1.34 | 4.0% | 98% | +0.05 / +0.25 | 0.52 |
 | Largest daily range of 20 sessions, ATR (`big_bar`) | +0.80 +0.15 +0.04 +0.86 -0.23 | -1.01 | +0.19 / -1.89 | 4.6% | 99% | +0.01 / -0.51 | 0.49 |
-| Industry's 20-session return, % (`ind_ret20`) | +1.14 +0.11 +0.11 +0.58 +0.02 | -1.10 | +0.39 / -2.21 | 4.8% | 99% | -0.52 / +0.01 | 0.49 |
 
 ## Features that split the off-list trades AND the Top 30 trades the same way
 
@@ -144,7 +144,7 @@ Own luck <= 5% and the same sign on the off-list reclaims and on at least one To
 | Share price on the screen that day, $ (later splits undone) (`price`) | 50-day close exit | -0.61 (0.7%) | -0.59 (4.0%) | -0.53 (27.5%) | -1.22 / -0.15 |
 | Highest RS score in its industry, ties broken by the unrounded score (1/0) (`ind_first`) | 50-day close exit | +0.37 (2.4%) | +0.63 (0.2%) | +1.17 (0.0%) | -0.07 / +0.70 |
 
-How many features reach own luck <= 5% (chance alone: about 8): Off-list reclaims, the app's exits 11; Off-list reclaims, 50-day close exit 19; Top 30 reclaims, the app's exits 17; Top 30 reclaims, 50-day close exit 19; Top 30 21EMA U&R, the app's exits 16; Top 30 21EMA U&R, 50-day close exit 17.
+How many features reach own luck <= 5% (chance alone: about 8): Off-list reclaims, the app's exits 11; Off-list reclaims, 50-day close exit 19; Top 30 reclaims, the app's exits 17; Top 30 reclaims, 50-day close exit 19; Top 30 21EMA U&R, the app's exits 17; Top 30 21EMA U&R, 50-day close exit 18.
 
 ## Winners next to losers (median; off-list reclaims, the app's exits)
 
@@ -224,7 +224,7 @@ Big winner = 5R or more, stopped = -0.8R or worse. Sorted by how far apart they 
 | 2025 | +ind_leader, -qqq_ext21, -rs_off_best25, +orderly, +bursts60 | 225 | +0.66 | +0.78 |
 | 2026 | -qqq_ext21, -rs_off_best25, +corr60, -th_ext21, -tr_cv | 231 | -0.48 | -0.36 |
 
-### Top 30 21EMA U&R, the app's exits: kept +0.41R on 1,011, the rest +0.38R on 2,017; luck matches 41%
+### Top 30 21EMA U&R, the app's exits: kept +0.44R on 1,037, the rest +0.36R on 1,991; luck matches 34%
 
 | Year | Picked on earlier years | Kept | R kept | R of every trade |
 |---|---|---|---|---|
@@ -234,9 +234,9 @@ Big winner = 5R or more, stopped = -0.8R or worse. Sorted by how far apart they 
 | 2023 | +stop_pct, +atr_pct, -qqq_rsi, +d_close_pos, +bursts60 | 92 | -0.02 | +0.18 |
 | 2024 | -qqq_rsi, +same_day, -list_first, -ema_cross40, +d_ext50 | 124 | +0.94 | +1.16 |
 | 2025 | -qqq_rsi, +ind_first, +same_day, +corr60, -rsi2 | 126 | +1.97 | +1.38 |
-| 2026 | -qqq_rsi, +ind_first, +corr60, +d_spy, +range20 | 115 | -0.44 | -0.37 |
+| 2026 | -qqq_rsi, +ind_first, +corr60, +bigvol_up, +d_spy | 141 | -0.08 | -0.37 |
 
-### Top 30 21EMA U&R, 50-day close exit: kept +0.64R on 1,160, the rest +0.31R on 1,868; luck matches 19%
+### Top 30 21EMA U&R, 50-day close exit: kept +0.70R on 1,151, the rest +0.28R on 1,877; luck matches 14%
 
 | Year | Picked on earlier years | Kept | R kept | R of every trade |
 |---|---|---|---|---|
@@ -246,4 +246,4 @@ Big winner = 5R or more, stopped = -0.8R or worse. Sorted by how far apart they 
 | 2023 | +stop_pct, +atr_pct, +bursts60, +d_close_pos, -off_high | 106 | -0.47 | +0.10 |
 | 2024 | -ema_cross40, -qqq_rsi, +stop_pct, +d_ext50, +beta60 | 207 | +0.56 | +1.30 |
 | 2025 | -qqq_rsi, +ind_first, +same_day, +above10_share, +corr60 | 120 | +3.24 | +1.52 |
-| 2026 | +ind_first, -qqq_rsi, +corr60, +above10_share, -rs_off_best25 | 162 | -0.72 | -0.48 |
+| 2026 | +ind_first, -qqq_rsi, +corr60, +above10_share, +bigvol_up | 153 | -0.34 | -0.48 |

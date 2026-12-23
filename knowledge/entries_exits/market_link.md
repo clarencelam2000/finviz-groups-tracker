@@ -68,12 +68,12 @@ Closest fifth, Top 30: median correlation 0.58 (all trades 0.36); win 11%, 5R+ 6
 
 ### Is it only high RS, a small industry or one good year? #1 against the rest
 
-| Trades | #1 / rest | Inside the same RS rating | Industries of 15+ stocks | Winners capped at 10R | Move in ATR | Years ahead | 5R+ share, #1 / rest | Moves with SPY least 4 fifths |
-|---|---|---|---|---|---|---|---|---|
-| Top 30, 21EMA U&R (found here) | +0.91 (1,640) / -0.17 (1,591) | +0.93 | +0.91 | +0.17 | +0.40 | 7/9 | 6.2% / 4.4% | +0.71 |
-| FRESH: off the list, 21EMA U&R | +0.94 (1,298) / +0.14 (2,400) | +0.79 | +0.72 | +0.24 | +0.32 | 6/9 | 6.2% / 4.7% | +1.03 |
-| FRESH: ranked 31-50, 21EMA U&R | +0.73 (811) / +0.11 (1,548) | +0.61 | +1.12 | +0.21 | +0.24 | 3/9 | 5.8% / 5.2% | +0.72 |
-| Top 30, prior low / 9EMA / 50-day U&R | +0.71 (4,392) / -0.07 (4,278) | +0.55 | +0.69 | +0.16 | +0.33 | 7/9 | 6.1% / 4.2% | +0.74 |
-| Top 30, prior-day-high break | +0.27 (9,773) / -0.08 (9,006) | +0.26 | +0.28 | +0.15 | +0.32 | 5/9 | 5.8% / 4.5% | +0.37 |
-| Every close on the Top 30 | +0.43 (19,660) / -0.04 (18,331) | +0.33 | +0.44 | +0.13 | +0.21 | 6/9 | 5.5% / 4.5% | +0.51 |
-| Off-list reclaims (the card) | +0.42 (3,077) / +0.11 (5,964) | +0.27 | +0.40 | +0.13 | +0.22 | 6/9 | 5.4% / 3.9% | +0.22 |
+| Trades | #1 / rest | Inside the same RS rating | Industries of 15+ stocks | Winners capped at 10R | Move in ATR | Years ahead | 5R+ share, #1 / rest | Moves with SPY least 4 fifths | Same day's others: #1 / them (days with both) |
+|---|---|---|---|---|---|---|---|---|---|
+| Top 30, 21EMA U&R (found here) | +0.91 (1,640) / -0.17 (1,591) | +0.93 | +0.91 | +0.17 | +0.40 | 7/9 | 6.2% / 4.4% | +0.71 | +0.92 / -0.23 (574) |
+| FRESH: off the list, 21EMA U&R | +0.94 (1,298) / +0.14 (2,400) | +0.79 | +0.72 | +0.24 | +0.32 | 6/9 | 6.2% / 4.7% | +1.03 | +0.94 / +0.25 (571) |
+| FRESH: ranked 31-50, 21EMA U&R | +0.73 (811) / +0.11 (1,548) | +0.61 | +1.12 | +0.21 | +0.24 | 3/9 | 5.8% / 5.2% | +0.72 | +0.17 / +0.35 (336) |
+| Top 30, prior low / 9EMA / 50-day U&R | +0.71 (4,392) / -0.07 (4,278) | +0.55 | +0.69 | +0.16 | +0.33 | 7/9 | 6.1% / 4.2% | +0.74 | +0.55 / -0.18 (1,496) |
+| Top 30, prior-day-high break | +0.27 (9,773) / -0.08 (9,006) | +0.26 | +0.28 | +0.15 | +0.32 | 5/9 | 5.8% / 4.5% | +0.37 | +0.27 / -0.07 (1,899) |
+| Every close on the Top 30 | +0.43 (19,660) / -0.04 (18,331) | +0.33 | +0.44 | +0.13 | +0.21 | 6/9 | 5.5% / 4.5% | +0.51 | +0.42 / +0.01 (2,211) |
+| Off-list reclaims (the card) | +0.42 (3,037) / +0.11 (5,851) | +0.28 | +0.41 | +0.13 | +0.23 | 6/9 | 5.5% / 3.9% | +0.23 | +0.44 / +0.37 (1,188) |

@@ -121,3 +121,10 @@ def test_log_replaces_its_own_rows_and_keeps_other_studies(tmp_path):
 def test_library_page_lists_every_feature(full):
     page = (Path(__file__).resolve().parent.parent / "knowledge/feature-library.md").read_text()
     assert [n for n in full if f"`{n}`" not in page] == [], "rerun analyze_feature_split.py report --log, or add the row by hand as `not tested`"
+
+
+def test_heaviest_day_is_found_after_an_older_record_leaves_the_window():
+    V = pd.DataFrame({"A": [9.0, 1, 5, 2, 1, 1]})
+    up = pd.DataFrame({"A": [1.0, 0, 0, 1, 1, 1]})
+    got = fl.at_heaviest(up, V, n=3, least=2)["A"].tolist()
+    assert np.isnan(got[0]) and got[1:] == [1, 1, 0, 0, 1]     # windows: 9 | 9 | 5 | 5 | 2

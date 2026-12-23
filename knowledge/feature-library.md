@@ -27,14 +27,16 @@ The table below is redrawn from both.
   cheap years before. Off-list reclaims that split later made +0.71R against +0.16R for the rest. The library undoes the splits.
   **Older studies used the adjusted price:** `rs-winners-losers-features-2026-12.md` ("Price < $17.6: +2.50R") and the hill climb
   in `rested-leg-features-2026-12.md` ("price <= $16.41"). Don't quote those price results. Dollar volume, ATR and % moves are unaffected.
+- **Compare with the same day's other trades** before a feature becomes a way to pick between tonight's names. `corr60`, and `ind_first` on
+  off-list reclaims, looked good over all days and lost it there.
 - **Groups are today's members** and the universe is today's listed stocks: group readings lean kind.
 
 ## What has held up so far
 
 | Feature | Where | Result | Not yet |
 |---|---|---|---|
-| Moves with SPY (`corr60`) | Top 30, every entry tried | Closest fifth +1.40R, least-linked −0.38R on 21EMA U&Rs | Nothing on off-list stocks or ranks 31-50 |
-| **#1 RS in its own industry** (`ind_first`) | Every set, including two it wasn't found on | Top 30 21EMA U&R +0.91 vs −0.17R; off-list reclaims +0.42 vs +0.11R | Ranks 31-50: 17% luck |
+| Moves with SPY (`corr60`) | Top 30, every entry tried | Closest fifth +1.40R, least-linked −0.38R on 21EMA U&Rs | Nothing on off-list stocks or ranks 31-50; Top 30 gap inside luck against the same day's others |
+| **#1 RS in its own industry** (`ind_first`) | Top 30 entries and off-list 21EMA U&Rs, also against the same day's others | Top 30 21EMA U&R +0.91 vs −0.17R; off-list reclaims +0.42 vs +0.11R | Off-list reclaims and ranks 31-50, against the same day's others |
 | QQQ stretched (`qqq_rsi`, `qqq_ext21`) | Both Top 30 sets | Most stretched fifth loses, −0.18 to −0.51R | Weak on off-list stocks |
 
 Sources: `winners-losers-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
@@ -160,7 +162,7 @@ tried; treat a single 1-5% as nothing. Sets: `off` off-list reclaims, `on` Top 3
 | `clv5` | Where the last 5 closes sat in their ranges, -1 to +1 | 3 | on -0.50 (7.9%) | yes |
 | `clv20` | Same over 20 sessions | 3 | off +0.04 (83.2%) | no |
 | `money_flow20` | Chaikin money flow, 20 sessions | 3 | on +0.13 (66.5%) | no |
-| `bigvol_up` | The heaviest day of the last 40 closed up (1/0) | 3 | uar21 +0.38 (31.7%) | yes |
+| `bigvol_up` | The heaviest day of the last 40 closed up (1/0) | 3 | uar21 +0.68 (2.9%) | yes |
 
 ### Pullback (18)
 
