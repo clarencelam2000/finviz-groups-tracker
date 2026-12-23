@@ -10,6 +10,8 @@ Signs (all read at the PRIOR session's close; no look-ahead):
   thrust     Nasdaq-100 % above the 50-day first closes over `hi` within `span` sessions of a close under `lo`
              (60 / 20 / 15), on for WINDOW sessions from that close (agm.p50_thrust: one event per washout)
   pullback   a QQQ close `dd` or more under its 252-session closing high within the last `win` sessions (8% / 20)
+  pullback in an uptrend: the pullback while QQQ closes above its 200-day average (found here, one of about a dozen
+             combinations tried; read its neighbours, not the one cell)
   washout    Nasdaq-100 % above the 50-day under 20 within 20 sessions (comparison only)
 Clocks for the overbought sign (QQQ RSI(14) > 70 and more than 120 sessions since ...):
   last       the last close 8%+ under the high (the shipped, tested rule)
@@ -182,6 +184,7 @@ def main(argv=None) -> int:
     rsi, dd = F["qqq_rsi"].to_numpy(float), F["qqq_dd"].to_numpy(float)
     c = qqq["close"]
     a50, a200 = (c > c.rolling(50).mean()).to_numpy(), (c > c.rolling(200).mean()).to_numpy()
+    above = lambda n: (c > c.rolling(n).mean()).to_numpy()  # noqa: E731
     valid = tw.scored_priors(cal, alo.TRADES_FROM)
     T = tw.radar_trades_topn(a.cache, a.out)
     T["prior"], T["year"] = tw.prior_index(cal, T["date"]), T["date"].str[:4].astype(int)
@@ -190,7 +193,8 @@ def main(argv=None) -> int:
     pul = lambda d=0.08, w=20: within(np.nan_to_num(dd, nan=0.0) <= -d, w)  # noqa: E731
     clocks = clock_since(c.to_numpy())
     ref = {"thrust (20 → 60 in 15), 20 sessions": thr(), "pullback (QQQ 8% off, last 20)": pul(),
-           "washout (under 20%, last 20)": within((p50 < 20).to_numpy(), 20)}
+           "washout (under 20%, last 20)": within((p50 < 20).to_numpy(), 20),
+           "pullback, QQQ above its 200-day": pul() & a200}
     doses = {
         "Thrust, neighbours": {**{f"from under {x}": thr(lo=x) for x in (15, 20, 25, 30)},
                                **{f"to over {x}": thr(hi=x) for x in (50, 55, 60, 65, 70)},
@@ -203,11 +207,17 @@ def main(argv=None) -> int:
             "pullback, QQQ above its 50-day": pul() & a50, "pullback, QQQ below its 50-day": pul() & ~a50,
             "pullback, QQQ above its 200-day": pul() & a200, "pullback, QQQ below its 200-day": pul() & ~a200,
             "QQQ below its 50-day, no pullback": ~a50 & ~pul(), "QQQ above its 50-day (any)": a50},
+        "Pullback in an uptrend (QQQ above its long average), neighbours": {
+            **{f"{x:.0%} off, last 20, above 200-day": pul(d=x) & a200 for x in (.05, .06, .08, .10, .12)},
+            **{f"8% off, last {x}, above 200-day": pul(w=x) & a200 for x in (0, 5, 10, 20, 40, 60)},
+            **{f"8% off, last 20, above {n}-day": pul() & above(n) for n in (100, 150, 200, 250)},
+            "above 200-day, no pullback": a200 & ~pul(), "above 200-day (any)": a200, "below 200-day (any)": ~a200},
         "Overbought sign: which clock?": {
             **{f"RSI > 70, > {CALM} since {k}": (np.nan_to_num(rsi) > RSI_HOT) & (clocks[k] > CALM) for k in CLOCKS},
             "RSI > 70, first says on, last says off": (np.nan_to_num(rsi) > RSI_HOT) & (clocks["first"] > CALM) & ~(clocks["last"] > CALM),
             "RSI > 70, neither calm": (np.nan_to_num(rsi) > RSI_HOT) & ~(clocks["first"] > CALM)},
     }
+    BY_YEAR = [k for k in ref if not k.startswith("washout")]
     sub = {(n, s): T[T[f"top{n}"] & (T.setup == s)] for n in tw.TOP_NS for s in agm.SETUPS}
     md = ["# Billboard signs: thrust, pullback, and the overbought sign's clock (BILLBOARD-SIGNS)", "",
           "Written by `scripts/analyze_billboard_signs.py`. `*` = outside the shuffled-noise band. Halves = edge in "
@@ -218,24 +228,24 @@ def main(argv=None) -> int:
             md += [line(k, n, cell(sub[(n, s)], ex, m, valid)) for k, m in ref.items() for n in tw.TOP_NS] + [""]
     for title, group in doses.items():
         for s in agm.SETUPS:
-            for ex in (agm.EXITS if "clock" in title else ("r_sma50",)):
+            for ex in (agm.EXITS if "clock" in title or "uptrend" in title else ("r_sma50",)):
                 md += [f"## {title} · {s}, {ex}, Top 30", "", HDR]
                 md += [line(k, 30, cell(sub[(30, s)], ex, m, valid)) for k, m in group.items()] + [""]
     md += ["## By year, Top 30, 50 SMA exit (R with the sign on, n; list R)", "",
-           "| year | " + " | ".join(f"{k.split(' (')[0]} {s}" for k in list(ref)[:2] for s in agm.SETUPS) + " |", "|---" * 5 + "|"]
-    for yy in sorted(T["year"].unique()):
+           "| year | " + " | ".join(f"{k.split(' (')[0].replace('pullback, QQQ', 'pullback +')} {s}" for k in BY_YEAR for s in agm.SETUPS) + " |", "|---" * 7 + "|"]
+    for yy in [*sorted(T["year"].unique()), "all but 2020"]:
         cs = []
-        for m in list(ref.values())[:2]:
+        for m in (ref[k] for k in BY_YEAR):
             for s in agm.SETUPS:
                 t = sub[(30, s)]
-                t = t[(t.year == yy) & t.r_sma50.notna()]
+                t = t[((t.year != 2020) if yy == "all but 2020" else (t.year == yy)) & t.r_sma50.notna()]
                 on = m[t["prior"].to_numpy(int)]
                 cs.append(f"{f(t.r_sma50[on].mean())} ({on.sum()}); {f(t.r_sma50.mean())}" if on.any() else f"–; {f(t.r_sma50.mean())}")
         md.append(f"| {yy} | " + " | ".join(cs) + " |")
     md += ["", "## QQQ itself after a thrust", ""] + index_rows(p50, qqq, dd)
     md += ["", "## State at the last bar", "", f"{cal[-1]}: Nasdaq-100 % above 50-day {p50.iloc[-1]:.1f}; QQQ {dd[-1] * 100:.1f}% from its "
            f"high; RSI {rsi[-1]:.1f}; " + "; ".join(f"{k}: {'on' if m[-1] else 'off'}" for k, m in ref.items())
-           + "; sessions since " + ", ".join(f"{k} {clocks[k][-1]:.0f}" for k in CLOCKS)
+           + f"; 200-day {c.rolling(200).mean().iloc[-1]:.2f} vs close {c.iloc[-1]:.2f}; sessions since " + ", ".join(f"{k} {clocks[k][-1]:.0f}" for k in CLOCKS)
            + "; last thrust " + str(cal[agm.p50_thrust(p50).to_numpy()][-1]), ""]
     (a.out / "billboard_signs.md").write_text("\n".join(md))
     print("\n".join(md))

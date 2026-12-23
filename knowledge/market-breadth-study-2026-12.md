@@ -39,7 +39,8 @@ Study ID `BREADTH-STUDY`; app feature `MARKET-BREADTH`. Code: `scripts/market_br
    Entries within 20 sessions after a close under 20: **+0.18R** (uar_pdl, 4,930 trades) vs +0.09R for all,
    15 of 20 years better; on the app's radar list +0.40R vs +0.28R. "QQQ was 8% off its 52-week closing high
    in the last 20 sessions" gives +0.21R. Under 25 is best (+0.28R); under 10 is worse (−0.10R).
-5. **Turns and thrusts beat the dip for an index trade.** "Under 15, then back over 20" +0.40R a QQQ trade
+5. **Turns and thrusts beat the dip for an index trade** (but the thrust adds little over any pullback and nothing on
+   the app's list: § 4d). "Under 15, then back over 20" +0.40R a QQQ trade
    (51, half won, 12 of 19 years); "under 20 to over 60 within 15 sessions" (a breadth thrust, 25 times):
    QQQ up 20 sessions later 76% of the time, MAE20 only −2.9%, +0.51R, 14 of 18 years.
 6. **DeanFi's files are a good live feed and a poor history.** Everything is rebuilt from today's S&P 500
@@ -326,7 +327,7 @@ pick a best cell. "Years under" counts a year even when the cell has one trade i
 200 shifts, `NOISE_MIN_SHIFT` 60 sessions, `NOISE_SEED` 11, `MIN_CELL_TRADES` 30 for a half's edge. QQQ readings
 (RSI, drawdown, the rested leg's QQQ > 200-day) are all at the prior close.
 
-**App display (working agreement rule 15, FACT-BAR; the first worked case):**
+**App display (working agreement rule 15, FACT-BAR; the first worked case; every finding's row is in § Where each finding goes):**
 - *Breakouts under the twin* (50 SMA exit): passes. Both halves negative, clears noise at RSI 65–75 and calm 30–120 (Top 30),
   a curve over RSI on every list, neighbours of each threshold keep the sign, RSI alone points the same way,
   6 of 6 years under the list (5 of 6 with the 21 EMA exit). Levels 3 and 4: a billboard post with the results, plus a Picks banner while it is on (first proposed as a marker on breakout rows; the owner chose banner only, see *Built*).
@@ -346,6 +347,54 @@ pick a best cell. "Years under" counts a year even when the cell has one trade i
   a pop-up with the RSI curve and Top N line, and a Picks banner while on. The owner chose **banner only** over a
   per-row breakout marker (a market-wide marker would read the same on every breakout row; issue #647), and the
   app calls it "QQQ overbought after a long calm run" (the study's "twin" is a temporary name).
+
+## 4d. Thrust, pullback and the overbought sign's clock, on the app's list (BILLBOARD-SIGNS, 2026-12-23)
+
+The owner asked whether the breadth thrust is worth posting, and whether counting from the *last* 8% close makes
+sense for the overbought sign. Radar Top 30 by the prior day's RS, trades 2017–26, 50 SMA exit unless said, every sign
+read at the prior close. Full tables (four list sizes, both exits, neighbours, years):
+`knowledge/market_breadth/billboard_signs.md`.
+
+| Sign | Breakouts (list +0.09R) | U&R (list +0.22R) | Verdict |
+|---|---|---|---|
+| Breadth thrust, 20 sessions | +0.12R (1,964), halves of the edge +0.35 / −0.16 | +0.18R (1,000), +0.29 / −0.26 | fails: halves flip, inside noise, neighbours change sign |
+| QQQ 8% off its high in the last 20 | +0.16R (10,078), +0.40 / −0.07 | +0.25R (4,478), +0.28 / −0.10 | fails: halves flip, inside noise |
+| Same, **with QQQ above its 200-day** | **+0.56R** (5,133), +0.57 / +0.34 | **+0.63R** (2,223), +0.31 / +0.51 | passes |
+| Same, QQQ below its 200-day | −0.25R (4,945), −0.04 / −0.33 | −0.13R (2,255), +0.21 / −0.50 | inside noise; U&R halves flip |
+| Washout (under 20%), last 20 | +0.22R (6,035), +0.18 / +0.14, 8/9 years | +0.28R (2,623), +0.02 / +0.08 | consistent for breakouts but inside noise |
+
+- **The thrust's 76% was mostly the pullback.** QQQ was up 20 sessions later 75% of the time after a thrust (24
+  events here; 76% of 25 in § 3, one more event and slightly different members), 64% after any session, but **68%
+  after any session with QQQ 8% off its high in the last 20**, and a thrust nearly always follows one. The neighbours run from
+  62% to 77% up. The index-member stock result (§ 4, +0.24R vs +0.08R) did not carry to the app's list.
+- **Pullback in an uptrend passes.** Clears the noise line for both entries with the 50 SMA and the 21 EMA exit; both
+  halves; 7 of 9 years better (6 of 9 for breakouts on the 21 EMA exit); +0.43R of breakout edge and +0.26R of U&R edge without the best 3 trades. All 13
+  neighbours (drop 5–12%, window 0–60 sessions, 100/150/200/250-day) keep a positive edge for both entries and
+  both exits. Breakouts clear noise on Top 20, 30 and 50 with the 50 SMA exit; U&R on Top 30 and 50. The pieces: each alone is inside the noise, and
+  "above the 200-day with no pullback" is slightly under the list for breakouts (+0.03R), so it is the combination.
+  Why a trader would expect it: leaders holding up through an index shakeout, inside a long uptrend.
+- **Its weak spots.** It was the best of about a dozen combinations tried that day, so expect less live. 2020
+  carries a lot (breakouts +1.62R, 1,168 trades); without 2020 it is +0.24R vs −0.03R (breakouts) and +0.49R vs +0.14R
+  (U&R). 2021 was −0.54R / −0.34R, 2026 so far −0.19R / −0.35R (vs the list's −0.36R / −0.33R). Wins stay rare: 20% and 17%.
+- **The clock.** Breakouts, RSI over 70 and more than 120 sessions since: the last 8% close (shipped) −0.57R; the
+  low of the drop −0.57R; the recovery to a new high −0.59R; the **first** 8% close −0.31R. The 459 trades the
+  first-close clock adds made +0.33R. "Last" is the complacency reading: nobody has been through an 8% drop for
+  about six months. Counting from the first close can call a market calm while it is still down. Kept as shipped.
+
+State 2026-12-22: QQQ 669.19, 11.9% off its high, under its 200-day (687.84). A close over the 200-day would turn the
+pullback sign on while the last 8% close is 20 or fewer sessions back. Last on: Nov 11–12, 2026; before that Oct 30–Nov 4 and Jul 24–Aug 27.
+
+## Where each finding goes
+
+| Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
+|---|---|---|---|---|
+| QQQ overbought after a long calm run (§ 4c) | Breakouts −0.57R vs +0.09R | Passed for breakouts; U&R inside noise | Billboard and Picks banner (built) | 2026-12-21 |
+| QQQ pullback above its 200-day (§ 4d) | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | Passed: halves, noise, top trades, neighbours, lists, 7/9 years. Weak: 2020 heavy, best of about a dozen tried | **Billboard**, tag `washout` (washout / reset); builds after he sees the mock (BILLBOARD-WATCHLIST) | 2026-12-23, chat |
+| Breadth thrust | QQQ up 75–76% vs 64% any day, 68% after any pullback; no edge on the app's list | Failed: halves, noise, neighbours | Lab, with the baseline; Today's bare "last thrust" line goes on FACT-AUDIT | 2026-12-23, chat |
+| Washout (under 20%) helps entries | Breakouts +0.22R vs +0.09R; U&R +0.28R vs +0.22R | Failed: noise. Passed: halves, 8/9 years (breakouts) | Lab; the washout line on Today goes on FACT-AUDIT | 2026-12-23, this file |
+| A washout marks the zone, not the low | QQQ fell another 6.0% on average inside 20 sessions | An index fact, no entry rule | Lab | 2026-12-21 |
+| Late breadth overheat (80%+, no washout in 120) | U&R +0.23R vs +0.23R; −0.44R on index members only | Failed: mixed, one trade | Lab; the 80%+ streak on Today is on FACT-AUDIT | 2026-12-21 |
+| "Under 15%, back over 20%" QQQ trade | +0.40R vs +0.23R (51) | Not run: noise, top trades (sprint THRUST-SIBLINGS) | Lab until run | 2026-12-23, this file |
 
 ## 5. Concepts identified, how each did, chosen or not
 
@@ -408,7 +457,7 @@ pick a best cell. "Years under" counts a year even when the cell has one trade i
 - `BREADTH-INTRADAY`: test DeanFi's intraday archive (does the 3:30 PM breadth reading predict the close, the
   next day?). Needs `total_stocks ≥ 495` filtering; dense data only since Sep 2026.
 - `BREADTH-DIVERGENCE`: A/D line or % near highs vs the index at a 52-week high (a top warning).
-- `BREADTH-ENTRY-GATE`: whether the app should show a Lab-style note on Picks (an owner call; the card shows
+- `BREADTH-ENTRY-GATE` (closed: the QQQ read shipped as the Billboard sign, § 4c): whether the app should show a Lab-style note on Picks (an owner call; the card shows
   the breadth facts today). After § 4b, the reading the tests support is the price twin (QQQ RSI > 70 with no
   8% drawdown in 120 sessions), not late overheat.
 - `DEANFI-IV` / `DEANFI-FLOWS`: DeanFi's implied-volatility archive and ETF fund flows.
@@ -436,6 +485,12 @@ python3 scripts/analyze_late_overheat.py --breadth-dir BREADTH_DIR --cache CACHE
 # 7. the twin sweep (§ 4c; ~6 min first run, trades cached in OUT3 as radar_trades_topn.pkl)
 python3 scripts/analyze_overheat_twin_sweep.py --breadth-dir BREADTH_DIR --cache CACHE --out OUT3
 ```
+```bash
+# 8. thrust, pullback, clocks on the app's list (§ 4d; ~1 min once the bars are in; needs steps 1-2 only, and only
+#    Nasdaq-100 members + radar names + QQQ SPY; add --gap 0.9 to step 1 if Yahoo answers 429: ~40 min)
+python3 scripts/analyze_billboard_signs.py --breadth-dir BREADTH_DIR --cache CACHE --out OUT4
+```
+Step 8 check: Top 30, pdh, 50 SMA exit, clock "last": n 1,112, −0.57R. Bars to 2026-12-22 (main loop, no subagent).
 Check figures: step 3, `p50_below_20` 56 events, MAE20 −6.0%; step 5, uar_pdl r_sma50 "NDX p50 >= 80"
 n 4,085, −0.116R; late overheat n 1,261, −0.436R; all uar_pdl n 22,757, +0.090R. Rebuild check vs DeanFi: S&P 500 % above 50-day corr 0.998,
 median gap 1.5 points (303 sessions to 2026-12-18). Step 6: radar Top 30 uar_pdl r_sma50 base n 10,821,
