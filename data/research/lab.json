@@ -2434,7 +2434,7 @@
    "added": "2026-12-23",
    "batch": "Entries and exits",
    "title": "Buy the cross or the close, and stocks that slipped off the list",
-   "callout": "Buying a 21EMA undercut **as price crosses back over** made **−0.02R** a trade since 2024. Waiting for **3:30pm** made **+0.28R**, the **close +0.36R**. 37% of crosses were back under by the bell.",
+   "callout": "Buying a 21EMA undercut **as price crosses back over** made **−0.02R** a trade since 2024. Waiting for **3:30pm** made **+0.28R**, the **close +0.36R**. 37% of crosses were back under by the bell. On the 9EMA and prior low the gap was small.",
    "kpis": [
     {
      "label": "21EMA, on the cross",
@@ -2482,14 +2482,14 @@
     "unit": "R"
    },
    "paras": [
-    "**The cross looks better in hindsight.** On days that did close back above, it made +0.66R against +0.44R for the close. The days that didn't lost 0.94R each, and you only know which is which at the bell.",
+    "**The cross looks better in hindsight.** On days that did close back above the 21EMA (0.02 ATR slippage), it made +0.66R against +0.44R for the close. The days that didn't lost 0.94R each, and you only know which is which at the bell.",
     "**Slippage hits it harder**, because the stop is closer: from 0.02 to 0.10 ATR the 21EMA cross went from +0.08R to −0.13R, the close from +0.44R to +0.25R.",
-    "**The prior low is the closest call:** +0.29R on the cross vs +0.31R at the close with 0.02 ATR slippage.",
+    "**How the cross is filled matters.** Hourly bars miss some of the timing. With the kindest fills the cross made +0.13R on the 21EMA, +0.22R on the 9EMA and +0.30R on the prior low: still behind the close on the 21EMA, about level on the other two.",
     "**Stocks that slipped off the Top 30** in the last 25 sessions and closed back above the 9 or 21EMA after 1–10 closes under beat other off-list stocks bought the same day: +0.08R vs −0.16R since 2022, +0.36R vs +0.31R before. Ahead in 6 of 9 years and on the Top 10, 20, 30 and 50.",
-    "**After 11 or more closes under the 9EMA** the reclaim made −0.17R, against +0.15R for any off-list close."
+    "**After 11–20 closes under the 9EMA** the reclaim made −0.15R, against +0.13R for other off-list stocks bought the same day (sold on a close under the 50-day)."
    ],
    "notes": [
-    "The cross: hourly bars since January 2024, the first cross of each day, stop at the day's low so far, sold on a close under the 50-day, 0.05 ATR slippage on the way in unless it says otherwise. 5-minute bars since Sept 30 agree. 2026 lost money whichever way it was bought.",
+    "The cross: hourly bars since January 2024, the first cross of each day, stop at the day's low so far, sold on a close under the 50-day, 0.05 ATR slippage on the way in unless it says otherwise. 5-minute bars since Sept 30 agree, all of them losing. In 2026 the 9EMA, 21EMA and prior low lost money whichever way they were bought.",
     "The reclaims: bought at the close, stop at the day's low. Random same-day picks do as well 3% of the time over all years, 33% in 2018–21 alone. Today's member lists, so failed stocks are missing."
    ]
   },

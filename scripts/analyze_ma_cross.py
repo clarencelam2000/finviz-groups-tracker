@@ -10,6 +10,8 @@ WAYS TO BUY, first one of the day only, on every day that traded under the level
   cross   the bar before closed under the level (or the day opened under it, from bar 2 on): buy stop at the level,
           filled at the level or the bar's open if higher. A dip and recovery inside ONE bar is bought at that bar's
           close, the first moment these bars show it. Bought whether or not the day later closes above.
+  best    cross, but a day that opened under the level and reached it in its first bar is bought AT the level with that
+          bar's low as the stop, held or not. Kind to the cross: the low may have come after the buy.
   bar     the first bar that closes above the level after the undercut, at its close.
   close   the day's close, only when it is above the level (the entries study's same-day U&R).
   read330 at 3:30pm ET (the app's pre-close read) when price is above the level after an undercut. Full sessions only.
@@ -65,6 +67,8 @@ def walk(o, h, l, c, lev: float, pre: int = -1) -> dict:
         under = c[i] < lev
         if len(out) == 2:
             break
+    if "cross" in out or (o[0] < lev <= h[0]):
+        out["best"] = (0, lev, l[0], False) if o[0] < lev <= h[0] else out["cross"]
     if 0 <= pre < len(c) and min(l[:pre + 1]) < lev and c[pre] > lev:
         out["read330"] = (pre, c[pre], float(min(l[:pre + 1])), False)
     if min(l) < lev and c[-1] > lev:
@@ -81,14 +85,14 @@ def rest_of_day(o, l, i: int, stop: float):
 
 
 def intraday(path: Path) -> dict:
-    """{ET date: (o, h, l, c)} of regular-hours bars."""
+    """{ET date: (o, h, l, c, minute the bar starts)} of regular-hours bars."""
     r = json.loads(path.read_text())["chart"]["result"][0]
     q = r["indicators"]["quote"][0]
     d = pd.DataFrame({k: q[k] for k in ("open", "high", "low", "close")},
                      index=pd.to_datetime(r["timestamp"], unit="s", utc=True).tz_convert("America/New_York")).dropna()
     m = d.index.hour * 60 + d.index.minute
     d = d[(m >= 570) & (m < 960)]
-    return {k: tuple(g[x].to_numpy() for x in ("open", "high", "low", "close")) for k, g in d.groupby(d.index.date)}
+    return {k: (*(g[x].to_numpy() for x in ("open", "high", "low", "close")), (g.index.hour * 60 + g.index.minute).to_numpy()) for k, g in d.groupby(d.index.date)}
 
 
 def work(sym: str) -> list[dict]:
@@ -114,9 +118,11 @@ def work(sym: str) -> list[dict]:
         b = days.get(t["date"].date())
         if b is None or j is None or j >= n - 1 or len(b[3]) < G["minbars"] or abs(b[3][-1] / c[j] - 1) > SCALE_TOL:
             continue
+        pre = np.nonzero(b[4][:-1] == 930 - G["step"])[0]      # the bar that ends at 3:30pm, by its clock; none = no read
+        pre = int(pre[0]) if len(pre) else -1
         end, a = min(n - 1, j + MAX_HOLD), t["atr"]
 
-        def managed(stop, en):
+        def managed(stop, en, j=j, end=end):
             """(exit price by rule) for a trade still open at the close of day j."""
             hit = np.nonzero(l[j + 1:end + 1] <= stop)[0]
             hs = j + 1 + int(hit[0]) if len(hit) else n + 1
@@ -129,14 +135,16 @@ def work(sym: str) -> list[dict]:
             if not lev > 0 or min(b[2]) >= lev:
                 continue
             under = 0 if lv == "pdl" else int(run[lv][j - 1])
-            for way, (i, en, low, dead) in walk(*b, lev, G["pre"] if len(b[3]) > G["pre"] + 1 else -1).items():
+            for way, (i, en, low, dead) in walk(*b[:4], lev, pre).items():
                 stops = {"lod": low}
                 if under:
                     stops["base"] = min(low, l[j - under:j].min()) - .1 * a
                 for sn, st in stops.items():
                     if not en > st:
                         continue
-                    x = st if dead and sn == "lod" else rest_of_day(b[0], b[2], i, st)
+                    # filled at the level: a low at or under the stop in that same bar counts as stopped
+                    hit0 = dead if sn == "lod" else way == "cross" and en == max(b[0][i], lev) != b[3][i] and b[2][i] <= st
+                    x = st if hit0 else rest_of_day(b[0], b[2], i, st)
                     px = {"s50a": x, "eng_no2c": x} if x is not None else managed(st, en)
                     row = {"sym": sym, "date": t["date"], "level": lv, "way": way, "stopat": sn, "bar": i, "under": under,
                            "under9": int(run["e9"][j - 1]), "held": bool(c[j] > lev), "day1": x is not None, "now": t["now"], "recent": t["recent"],
@@ -154,7 +162,7 @@ def build(cache: Path, trades: Path, bars: Path, minbars: int, step: int) -> pd.
     T = T[T.setup == "any"][["sym", "date", "atr", "now", "recent"]]
     have = {p.stem for p in bars.glob("*.json")}
     T = T[T.sym.isin(have) & (T.date >= "2024-01-30")]
-    G.update(F=load_bars(cache, sorted(T.sym.unique()), "10y"), bars=bars, minbars=minbars, pre=360 // step - 1,
+    G.update(F=load_bars(cache, sorted(T.sym.unique()), "10y"), bars=bars, minbars=minbars, step=step,
              days={s: d.to_dict("records") for s, d in T.groupby("sym")})
     with Pool() as pool:
         R = pd.DataFrame([r for part in pool.imap_unordered(work, sorted(G["days"]), chunksize=8) for r in part])
@@ -186,7 +194,7 @@ def tables(R: pd.DataFrame, tag: str, step: int) -> list[str]:
             x = d[d.way == "cross"]
             same = x[x.set_index(key).index.isin(shut)]
             out += ["", f"### {lv}, list {ls}, stop at the day's low", "", HEAD.format("Buy")]
-            out += [line("on the cross", x), line("at the first bar close above", d[d.way == "bar"]), line("at 3:30pm if above", d[d.way == "read330"]), line("at the day's close", d[d.way == "close"]),
+            out += [line("on the cross", x), line("on the cross, best-case fills", d[d.way == "best"]), line("at the first bar close above", d[d.way == "bar"]), line("at 3:30pm if above", d[d.way == "read330"]), line("at the day's close", d[d.way == "close"]),
                     line("cross, days that closed back above", same), line("cross, days that closed under", x.drop(same.index)),
                     line("cross, stop 0.1 ATR or wider", x[x.stop_atr >= .1]), line("close, stop 0.1 ATR or wider", d[(d.way == "close") & (d.stop_atr >= .1)])]
             lo, hi = month_edge(x, d[d.way == "close"], "r_s50a_02")

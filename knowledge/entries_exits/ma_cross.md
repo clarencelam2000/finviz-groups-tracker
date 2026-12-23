@@ -5,8 +5,9 @@
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 4,131 | +0.17 | +0.08 | -0.04 | 11 | 0.40 | +0.12 | +711 | -0.00 | +0.45 / +0.54 / -0.38 | +0.24 |
+| on the cross, best-case fills | 4,488 | +0.35 | +0.22 | +0.07 | 10 | 0.35 | +0.12 | +1,579 | +0.19 | +0.78 / +0.59 / -0.21 | +0.43 |
 | at the first bar close above | 3,632 | +0.15 | +0.08 | -0.03 | 12 | 0.44 | +0.13 | +550 | +0.05 | +0.51 / +0.34 / -0.31 | +0.24 |
-| at 3:30pm if above | 2,449 | +0.34 | +0.26 | +0.16 | 16 | 0.61 | +0.23 | +822 | +0.18 | +0.77 / +0.61 / -0.22 | +0.30 |
+| at 3:30pm if above | 2,450 | +0.34 | +0.26 | +0.15 | 16 | 0.61 | +0.23 | +821 | +0.18 | +0.77 / +0.61 / -0.22 | +0.30 |
 | at the day's close | 2,545 | +0.31 | +0.24 | +0.14 | 15 | 0.62 | +0.19 | +786 | +0.17 | +0.69 / +0.65 / -0.25 | +0.26 |
 | cross, days that closed back above | 2,545 | +0.71 | +0.56 | +0.37 | 15 | 0.42 | +0.30 | +1,797 | +0.42 | +1.30 / +1.13 / -0.08 | +0.81 |
 | cross, days that closed under | 1,586 | -0.68 | -0.69 | -0.70 | 5 | 0.37 | -0.17 | -1,086 | -0.83 | -0.75 / -0.35 / -0.95 | -0.66 |
@@ -20,6 +21,7 @@ Cross minus close, 5-95% of resampled months: -0.35 to +0.09R a trade; -0.17 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 2,524 | +0.08 | -0.02 | -0.13 | 12 | 0.36 | +0.09 | +190 | -0.12 | +0.35 / +0.49 / -0.49 | +0.10 |
+| on the cross, best-case fills | 2,708 | +0.26 | +0.13 | -0.02 | 11 | 0.33 | +0.09 | +703 | +0.05 | +0.39 / +0.70 / -0.21 | +0.28 |
 | at the first bar close above | 2,229 | +0.12 | +0.05 | -0.04 | 13 | 0.41 | +0.16 | +271 | -0.04 | +0.37 / +0.55 / -0.44 | +0.14 |
 | at 3:30pm if above | 1,541 | +0.36 | +0.28 | +0.18 | 17 | 0.56 | +0.22 | +554 | +0.09 | +0.44 / +1.00 / -0.27 | +0.39 |
 | at the day's close | 1,603 | +0.44 | +0.36 | +0.25 | 17 | 0.58 | +0.24 | +705 | +0.07 | +0.83 / +0.94 / -0.32 | +0.43 |
@@ -35,6 +37,7 @@ Cross minus close, 5-95% of resampled months: -0.72 to -0.07R a trade; -0.32 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 547 | +0.85 | +0.59 | +0.30 | 16 | 0.34 | +0.15 | +466 | -0.44 | +3.63 / -0.36 / +0.16 | +0.55 |
+| on the cross, best-case fills | 565 | +0.92 | +0.66 | +0.36 | 15 | 0.31 | +0.15 | +520 | -0.33 | +3.52 / -0.16 / +0.20 | +0.63 |
 | at the first bar close above | 481 | +1.15 | +0.86 | +0.53 | 18 | 0.40 | +0.21 | +554 | -0.32 | +4.07 / -0.12 / +0.34 | +0.85 |
 | at 3:30pm if above | 345 | +0.70 | +0.55 | +0.37 | 20 | 0.63 | +0.34 | +242 | -0.21 | +0.92 / +0.11 / +1.08 | +0.64 |
 | at the day's close | 340 | +0.59 | +0.48 | +0.34 | 22 | 0.65 | +0.34 | +200 | -0.23 | +1.08 / -0.01 / +0.82 | +0.56 |
@@ -50,8 +53,9 @@ Cross minus close, 5-95% of resampled months: -0.69 to +1.46R a trade; -0.44 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 4,612 | +0.29 | +0.17 | +0.02 | 10 | 0.33 | +0.13 | +1,360 | +0.14 | +0.54 / +0.69 / -0.24 | +0.32 |
+| on the cross, best-case fills | 4,807 | +0.46 | +0.30 | +0.11 | 10 | 0.30 | +0.13 | +2,234 | +0.32 | +0.66 / +0.88 / -0.06 | +0.45 |
 | at the first bar close above | 4,062 | +0.41 | +0.29 | +0.13 | 12 | 0.38 | +0.16 | +1,680 | +0.25 | +0.75 / +0.73 / -0.12 | +0.42 |
-| at 3:30pm if above | 2,811 | +0.42 | +0.32 | +0.19 | 16 | 0.54 | +0.22 | +1,182 | +0.24 | +0.95 / +0.55 / -0.09 | +0.42 |
+| at 3:30pm if above | 2,812 | +0.42 | +0.32 | +0.19 | 16 | 0.54 | +0.22 | +1,181 | +0.24 | +0.95 / +0.55 / -0.09 | +0.42 |
 | at the day's close | 2,861 | +0.31 | +0.23 | +0.13 | 16 | 0.56 | +0.21 | +875 | +0.16 | +0.79 / +0.57 / -0.26 | +0.29 |
 | cross, days that closed back above | 2,861 | +0.93 | +0.73 | +0.50 | 14 | 0.35 | +0.32 | +2,664 | +0.69 | +1.37 / +1.55 / +0.11 | +0.97 |
 | cross, days that closed under | 1,751 | -0.74 | -0.75 | -0.76 | 4 | 0.29 | -0.18 | -1,304 | -0.85 | -0.66 / -0.65 / -0.92 | -0.75 |
@@ -65,8 +69,9 @@ Cross minus close, 5-95% of resampled months: -0.14 to +0.13R a trade; -0.17 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 11,936 | +0.01 | -0.06 | -0.15 | 13 | 0.42 | +0.05 | +176 | -0.05 | +0.17 / +0.34 / -0.45 | +0.01 |
+| on the cross, best-case fills | 13,120 | +0.16 | +0.04 | -0.09 | 12 | 0.37 | +0.05 | +2,068 | +0.09 | +0.30 / +0.49 / -0.29 | +0.17 |
 | at the first bar close above | 10,379 | +0.05 | -0.01 | -0.10 | 14 | 0.46 | +0.07 | +563 | +0.00 | +0.27 / +0.34 / -0.41 | +0.04 |
-| at 3:30pm if above | 7,063 | +0.15 | +0.09 | +0.01 | 17 | 0.61 | +0.13 | +1,088 | +0.09 | +0.41 / +0.44 / -0.34 | +0.11 |
+| at 3:30pm if above | 7,067 | +0.15 | +0.09 | +0.01 | 17 | 0.61 | +0.13 | +1,083 | +0.09 | +0.41 / +0.44 / -0.34 | +0.11 |
 | at the day's close | 7,283 | +0.10 | +0.04 | -0.04 | 17 | 0.63 | +0.09 | +724 | +0.02 | +0.40 / +0.35 / -0.38 | +0.07 |
 | cross, days that closed back above | 7,283 | +0.45 | +0.33 | +0.19 | 17 | 0.43 | +0.22 | +3,244 | +0.33 | +0.79 / +0.82 / -0.20 | +0.45 |
 | cross, days that closed under | 4,653 | -0.66 | -0.67 | -0.69 | 6 | 0.39 | -0.21 | -3,069 | -0.73 | -0.75 / -0.41 / -0.84 | -0.69 |
@@ -80,8 +85,9 @@ Cross minus close, 5-95% of resampled months: -0.24 to +0.06R a trade; -0.10 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 8,130 | +0.01 | -0.07 | -0.17 | 13 | 0.41 | +0.05 | +78 | -0.08 | +0.31 / +0.26 / -0.48 | -0.03 |
+| on the cross, best-case fills | 8,879 | +0.14 | +0.02 | -0.11 | 13 | 0.36 | +0.04 | +1,263 | +0.04 | +0.32 / +0.47 / -0.33 | +0.07 |
 | at the first bar close above | 7,061 | +0.00 | -0.06 | -0.14 | 14 | 0.45 | +0.07 | +28 | -0.07 | +0.26 / +0.27 / -0.46 | -0.04 |
-| at 3:30pm if above | 4,801 | +0.15 | +0.09 | +0.01 | 17 | 0.60 | +0.12 | +708 | +0.05 | +0.39 / +0.49 / -0.40 | +0.13 |
+| at 3:30pm if above | 4,803 | +0.15 | +0.09 | +0.01 | 17 | 0.60 | +0.12 | +706 | +0.05 | +0.39 / +0.49 / -0.40 | +0.13 |
 | at the day's close | 4,968 | +0.15 | +0.09 | +0.01 | 17 | 0.62 | +0.12 | +743 | +0.03 | +0.49 / +0.41 / -0.39 | +0.11 |
 | cross, days that closed back above | 4,968 | +0.47 | +0.35 | +0.20 | 18 | 0.42 | +0.24 | +2,344 | +0.33 | +0.94 / +0.77 / -0.21 | +0.45 |
 | cross, days that closed under | 3,162 | -0.72 | -0.72 | -0.74 | 6 | 0.39 | -0.26 | -2,266 | -0.80 | -0.70 / -0.54 / -0.91 | -0.78 |
@@ -95,8 +101,9 @@ Cross minus close, 5-95% of resampled months: -0.27 to -0.02R a trade; -0.15 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 3,953 | +0.15 | +0.04 | -0.09 | 15 | 0.41 | +0.05 | +586 | -0.04 | +0.54 / +0.22 / -0.24 | +0.09 |
+| on the cross, best-case fills | 4,328 | +0.39 | +0.15 | -0.04 | 15 | 0.36 | +0.04 | +1,694 | +0.09 | +0.47 / +0.57 / +0.14 | +0.35 |
 | at the first bar close above | 3,418 | +0.25 | +0.13 | -0.00 | 16 | 0.45 | +0.07 | +865 | +0.03 | +0.63 / +0.38 / -0.18 | +0.19 |
-| at 3:30pm if above | 2,290 | +0.27 | +0.17 | +0.05 | 18 | 0.62 | +0.11 | +619 | +0.12 | +0.28 / +0.46 / +0.05 | +0.25 |
+| at 3:30pm if above | 2,291 | +0.27 | +0.17 | +0.05 | 18 | 0.62 | +0.11 | +618 | +0.12 | +0.28 / +0.46 / +0.05 | +0.25 |
 | at the day's close | 2,355 | +0.17 | +0.10 | +0.00 | 19 | 0.62 | +0.09 | +397 | +0.05 | +0.39 / +0.27 / -0.12 | +0.16 |
 | cross, days that closed back above | 2,355 | +0.77 | +0.58 | +0.37 | 21 | 0.42 | +0.24 | +1,813 | +0.45 | +1.36 / +0.79 / +0.27 | +0.68 |
 | cross, days that closed under | 1,598 | -0.77 | -0.76 | -0.77 | 6 | 0.38 | -0.24 | -1,227 | -0.85 | -0.68 / -0.64 / -0.96 | -0.78 |
@@ -110,8 +117,9 @@ Cross minus close, 5-95% of resampled months: -0.16 to +0.14R a trade; -0.12 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 14,536 | +0.01 | -0.08 | -0.20 | 12 | 0.30 | +0.05 | +165 | -0.04 | +0.09 / +0.23 / -0.26 | -0.05 |
+| on the cross, best-case fills | 15,281 | +0.12 | -0.00 | -0.15 | 11 | 0.28 | +0.05 | +1,870 | +0.08 | +0.18 / +0.31 / -0.11 | +0.06 |
 | at the first bar close above | 12,792 | +0.13 | +0.03 | -0.09 | 13 | 0.35 | +0.08 | +1,624 | +0.07 | +0.25 / +0.33 / -0.15 | +0.06 |
-| at 3:30pm if above | 8,808 | +0.17 | +0.09 | -0.01 | 17 | 0.50 | +0.12 | +1,520 | +0.11 | +0.42 / +0.37 / -0.19 | +0.13 |
+| at 3:30pm if above | 8,812 | +0.17 | +0.09 | -0.01 | 17 | 0.50 | +0.12 | +1,525 | +0.11 | +0.42 / +0.37 / -0.19 | +0.13 |
 | at the day's close | 8,973 | +0.12 | +0.05 | -0.04 | 18 | 0.52 | +0.11 | +1,047 | +0.06 | +0.32 / +0.33 / -0.23 | +0.07 |
 | cross, days that closed back above | 8,973 | +0.54 | +0.38 | +0.20 | 16 | 0.32 | +0.21 | +4,821 | +0.46 | +0.71 / +0.85 / +0.12 | +0.44 |
 | cross, days that closed under | 5,563 | -0.84 | -0.83 | -0.84 | 4 | 0.27 | -0.21 | -4,656 | -0.89 | -0.81 / -0.76 / -0.94 | -0.83 |
@@ -129,7 +137,7 @@ Cross minus close, 5-95% of resampled months: -0.16 to -0.05R a trade; -0.12 to 
 | e9 close, low of the day | 3,232 | +0.18 | +0.12 | +0.04 | 19 | 0.72 | +0.15 | +583 | +0.03 | +0.11 / +0.67 / -0.27 | +0.08 |
 | e9 close, low of the dip - 0.1 ATR | 3,232 | +0.10 | +0.07 | +0.03 | 26 | 1.30 | +0.19 | +326 | +0.04 | +0.09 / +0.32 / -0.12 | +0.08 |
 | e21 cross, low of the day | 3,275 | +0.13 | +0.05 | -0.05 | 17 | 0.52 | +0.06 | +416 | -0.01 | +0.29 / +0.38 / -0.26 | +0.13 |
-| e21 cross, low of the dip - 0.1 ATR | 3,275 | +0.08 | +0.05 | -0.00 | 25 | 1.09 | +0.11 | +251 | +0.02 | +0.06 / +0.26 / -0.11 | +0.07 |
+| e21 cross, low of the dip - 0.1 ATR | 3,275 | +0.08 | +0.05 | -0.00 | 25 | 1.09 | +0.11 | +252 | +0.02 | +0.06 / +0.26 / -0.11 | +0.07 |
 | e21 close, low of the day | 1,933 | +0.15 | +0.10 | +0.03 | 19 | 0.74 | +0.15 | +289 | +0.01 | +0.56 / +0.20 / -0.23 | +0.19 |
 | e21 close, low of the dip - 0.1 ATR | 1,933 | +0.04 | +0.01 | -0.02 | 24 | 1.35 | +0.11 | +72 | -0.04 | +0.13 / +0.13 / -0.14 | +0.05 |
 | s50 cross, low of the day | 1,595 | +0.04 | -0.03 | -0.12 | 17 | 0.52 | -0.01 | +65 | -0.13 | +0.26 / +0.13 / -0.24 | +0.05 |
@@ -165,8 +173,9 @@ Cross minus close, 5-95% of resampled months: -0.16 to -0.05R a trade; -0.12 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 427 | -0.58 | -0.61 | -0.66 | 8 | 0.26 | -0.17 | -246 | -0.79 | +nan / +nan / -0.58 | -0.63 |
+| on the cross, best-case fills | 433 | -0.61 | -0.63 | -0.67 | 8 | 0.24 | -0.16 | -262 | -0.82 | +nan / +nan / -0.61 | -0.67 |
 | at the first bar close above | 408 | -0.60 | -0.63 | -0.67 | 9 | 0.30 | -0.19 | -244 | -0.80 | +nan / +nan / -0.60 | -0.57 |
-| at 3:30pm if above | 215 | -0.30 | -0.34 | -0.39 | 21 | 0.66 | -0.26 | -64 | -0.53 | +nan / +nan / -0.30 | -0.24 |
+| at 3:30pm if above | 216 | -0.30 | -0.34 | -0.40 | 22 | 0.65 | -0.25 | -65 | -0.53 | +nan / +nan / -0.30 | -0.25 |
 | at the day's close | 226 | -0.34 | -0.35 | -0.39 | 22 | 0.61 | -0.21 | -76 | -0.47 | +nan / +nan / -0.34 | -0.26 |
 | cross, days that closed back above | 226 | -0.10 | -0.19 | -0.30 | 14 | 0.24 | -0.00 | -22 | -0.50 | +nan / +nan / -0.10 | -0.20 |
 | cross, days that closed under | 201 | -1.12 | -1.08 | -1.05 | 1 | 0.29 | -0.36 | -224 | -1.19 | +nan / +nan / -1.12 | -1.11 |
@@ -180,8 +189,9 @@ Cross minus close, 5-95% of resampled months: -0.65 to -0.06R a trade; -0.25 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 236 | -0.75 | -0.74 | -0.75 | 7 | 0.21 | -0.15 | -176 | -0.89 | +nan / +nan / -0.75 | -0.74 |
+| on the cross, best-case fills | 238 | -0.75 | -0.74 | -0.75 | 7 | 0.19 | -0.14 | -178 | -0.95 | +nan / +nan / -0.75 | -0.72 |
 | at the first bar close above | 220 | -0.76 | -0.76 | -0.77 | 8 | 0.25 | -0.19 | -168 | -0.91 | +nan / +nan / -0.76 | -0.73 |
-| at 3:30pm if above | 116 | -0.46 | -0.48 | -0.53 | 16 | 0.56 | -0.32 | -53 | -0.67 | +nan / +nan / -0.46 | -0.39 |
+| at 3:30pm if above | 117 | -0.46 | -0.49 | -0.53 | 17 | 0.56 | -0.32 | -54 | -0.67 | +nan / +nan / -0.46 | -0.39 |
 | at the day's close | 121 | -0.39 | -0.42 | -0.46 | 20 | 0.63 | -0.30 | -48 | -0.60 | +nan / +nan / -0.39 | -0.26 |
 | cross, days that closed back above | 121 | -0.43 | -0.45 | -0.49 | 12 | 0.21 | -0.05 | -52 | -0.70 | +nan / +nan / -0.43 | -0.42 |
 | cross, days that closed under | 115 | -1.08 | -1.05 | -1.02 | 2 | 0.21 | -0.27 | -125 | -1.16 | +nan / +nan / -1.08 | -1.07 |
@@ -195,8 +205,9 @@ Cross minus close, 5-95% of resampled months: -1.74 to -0.08R a trade; -0.68 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 66 | -0.90 | -0.88 | -0.88 | 6 | 0.15 | -0.17 | -59 | -1.38 | +nan / +nan / -0.90 | -0.84 |
+| on the cross, best-case fills | 66 | -1.02 | -0.99 | -0.98 | 5 | 0.15 | -0.24 | -67 | -1.40 | +nan / +nan / -1.02 | -0.96 |
 | at the first bar close above | 59 | -0.96 | -0.93 | -0.92 | 7 | 0.17 | -0.20 | -57 | -1.35 | +nan / +nan / -0.96 | -0.90 |
-| at 3:30pm if above | 29 | -0.48 | -0.51 | -0.55 | 14 | 0.67 | -0.42 | -14 | -1.14 | +nan / +nan / -0.48 | -0.42 |
+| at 3:30pm if above | 33 | -0.56 | -0.58 | -0.62 | 12 | 0.64 | -0.41 | -19 | -1.14 | +nan / +nan / -0.56 | -0.51 |
 | at the day's close | 30 | -0.44 | -0.48 | -0.52 | 13 | 0.65 | -0.44 | -13 | -1.13 | +nan / +nan / -0.44 | -0.38 |
 | cross, days that closed back above | 30 | -0.46 | -0.49 | -0.54 | 13 | 0.13 | -0.04 | -14 | -1.54 | +nan / +nan / -0.46 | -0.33 |
 | cross, days that closed under | 36 | -1.26 | -1.20 | -1.15 | 0 | 0.16 | -0.28 | -45 | -1.28 | +nan / +nan / -1.26 | -1.26 |
@@ -210,8 +221,9 @@ Cross minus close, 5-95% of resampled months: -0.61 to -0.19R a trade; +0.06 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 486 | -0.59 | -0.61 | -0.65 | 7 | 0.18 | -0.12 | -287 | -0.78 | +nan / +nan / -0.59 | -0.67 |
+| on the cross, best-case fills | 494 | -0.74 | -0.71 | -0.71 | 7 | 0.17 | -0.10 | -368 | -0.93 | +nan / +nan / -0.74 | -0.84 |
 | at the first bar close above | 464 | -0.41 | -0.46 | -0.53 | 9 | 0.24 | -0.10 | -191 | -0.61 | +nan / +nan / -0.41 | -0.48 |
-| at 3:30pm if above | 236 | -0.16 | -0.22 | -0.29 | 19 | 0.56 | -0.14 | -39 | -0.48 | +nan / +nan / -0.16 | -0.35 |
+| at 3:30pm if above | 242 | -0.21 | -0.26 | -0.33 | 19 | 0.57 | -0.17 | -51 | -0.52 | +nan / +nan / -0.21 | -0.39 |
 | at the day's close | 259 | -0.31 | -0.32 | -0.36 | 19 | 0.56 | -0.17 | -80 | -0.53 | +nan / +nan / -0.31 | -0.24 |
 | cross, days that closed back above | 259 | -0.17 | -0.24 | -0.34 | 12 | 0.19 | -0.00 | -44 | -0.52 | +nan / +nan / -0.17 | -0.32 |
 | cross, days that closed under | 227 | -1.07 | -1.03 | -1.01 | 2 | 0.17 | -0.25 | -244 | -1.16 | +nan / +nan / -1.07 | -1.07 |
@@ -225,8 +237,9 @@ Cross minus close, 5-95% of resampled months: -0.36 to -0.20R a trade; -0.13 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 1,272 | -0.58 | -0.61 | -0.65 | 10 | 0.30 | -0.19 | -740 | -0.67 | +nan / +nan / -0.58 | -0.51 |
+| on the cross, best-case fills | 1,310 | -0.55 | -0.59 | -0.64 | 10 | 0.26 | -0.18 | -716 | -0.65 | +nan / +nan / -0.55 | -0.49 |
 | at the first bar close above | 1,203 | -0.60 | -0.62 | -0.65 | 11 | 0.35 | -0.21 | -718 | -0.69 | +nan / +nan / -0.60 | -0.49 |
-| at 3:30pm if above | 592 | -0.48 | -0.49 | -0.52 | 20 | 0.66 | -0.29 | -282 | -0.58 | +nan / +nan / -0.48 | -0.36 |
+| at 3:30pm if above | 622 | -0.46 | -0.48 | -0.52 | 20 | 0.65 | -0.29 | -286 | -0.56 | +nan / +nan / -0.46 | -0.34 |
 | at the day's close | 659 | -0.47 | -0.48 | -0.51 | 19 | 0.64 | -0.27 | -309 | -0.53 | +nan / +nan / -0.47 | -0.34 |
 | cross, days that closed back above | 659 | -0.15 | -0.22 | -0.32 | 16 | 0.28 | -0.02 | -96 | -0.32 | +nan / +nan / -0.15 | -0.04 |
 | cross, days that closed under | 613 | -1.05 | -1.02 | -1.00 | 4 | 0.33 | -0.36 | -645 | -1.08 | +nan / +nan / -1.05 | -1.01 |
@@ -240,8 +253,9 @@ Cross minus close, 5-95% of resampled months: -0.22 to -0.03R a trade; -0.08 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 776 | -0.73 | -0.72 | -0.72 | 12 | 0.30 | -0.18 | -568 | -0.79 | +nan / +nan / -0.73 | -0.70 |
+| on the cross, best-case fills | 790 | -0.71 | -0.70 | -0.72 | 11 | 0.26 | -0.18 | -559 | -0.79 | +nan / +nan / -0.71 | -0.67 |
 | at the first bar close above | 723 | -0.71 | -0.70 | -0.71 | 12 | 0.35 | -0.21 | -513 | -0.77 | +nan / +nan / -0.71 | -0.67 |
-| at 3:30pm if above | 361 | -0.59 | -0.60 | -0.61 | 17 | 0.62 | -0.32 | -214 | -0.66 | +nan / +nan / -0.59 | -0.47 |
+| at 3:30pm if above | 377 | -0.59 | -0.59 | -0.61 | 18 | 0.62 | -0.32 | -221 | -0.65 | +nan / +nan / -0.59 | -0.47 |
 | at the day's close | 388 | -0.47 | -0.48 | -0.51 | 20 | 0.64 | -0.27 | -181 | -0.54 | +nan / +nan / -0.47 | -0.36 |
 | cross, days that closed back above | 388 | -0.50 | -0.49 | -0.52 | 18 | 0.29 | -0.05 | -194 | -0.62 | +nan / +nan / -0.50 | -0.46 |
 | cross, days that closed under | 388 | -0.96 | -0.94 | -0.93 | 5 | 0.32 | -0.31 | -374 | -1.03 | +nan / +nan / -0.96 | -0.95 |
@@ -255,8 +269,9 @@ Cross minus close, 5-95% of resampled months: -0.45 to -0.10R a trade; -0.09 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 422 | -0.45 | -0.56 | -0.65 | 11 | 0.29 | -0.20 | -192 | -0.78 | +nan / +nan / -0.45 | -0.46 |
+| on the cross, best-case fills | 434 | -0.14 | -0.46 | -0.62 | 10 | 0.25 | -0.20 | -61 | -0.82 | +nan / +nan / -0.14 | -0.13 |
 | at the first bar close above | 401 | -0.47 | -0.57 | -0.65 | 10 | 0.32 | -0.23 | -189 | -0.81 | +nan / +nan / -0.47 | -0.45 |
-| at 3:30pm if above | 205 | +0.11 | -0.19 | -0.37 | 18 | 0.66 | -0.30 | +22 | -0.64 | +nan / +nan / +0.11 | +0.10 |
+| at 3:30pm if above | 226 | -0.02 | -0.24 | -0.40 | 17 | 0.66 | -0.31 | -5 | -0.64 | +nan / +nan / -0.02 | -0.03 |
 | at the day's close | 228 | -0.46 | -0.49 | -0.53 | 17 | 0.64 | -0.31 | -104 | -0.70 | +nan / +nan / -0.46 | -0.39 |
 | cross, days that closed back above | 228 | +0.08 | -0.14 | -0.33 | 18 | 0.27 | -0.07 | +18 | -0.52 | +nan / +nan / +0.08 | +0.05 |
 | cross, days that closed under | 194 | -1.08 | -1.05 | -1.02 | 3 | 0.31 | -0.36 | -210 | -1.12 | +nan / +nan / -1.08 | -1.05 |
@@ -270,8 +285,9 @@ Cross minus close, 5-95% of resampled months: -0.01 to +0.19R a trade; -0.07 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 1,663 | -0.66 | -0.67 | -0.70 | 7 | 0.18 | -0.12 | -1,093 | -0.72 | +nan / +nan / -0.66 | -0.57 |
+| on the cross, best-case fills | 1,691 | -0.73 | -0.72 | -0.74 | 7 | 0.16 | -0.11 | -1,228 | -0.80 | +nan / +nan / -0.73 | -0.63 |
 | at the first bar close above | 1,577 | -0.52 | -0.56 | -0.62 | 9 | 0.22 | -0.12 | -827 | -0.59 | +nan / +nan / -0.52 | -0.43 |
-| at 3:30pm if above | 824 | -0.38 | -0.41 | -0.45 | 17 | 0.49 | -0.18 | -311 | -0.48 | +nan / +nan / -0.38 | -0.34 |
+| at 3:30pm if above | 864 | -0.38 | -0.42 | -0.46 | 17 | 0.49 | -0.18 | -331 | -0.48 | +nan / +nan / -0.38 | -0.34 |
 | at the day's close | 867 | -0.37 | -0.40 | -0.44 | 18 | 0.52 | -0.19 | -320 | -0.45 | +nan / +nan / -0.37 | -0.27 |
 | cross, days that closed back above | 867 | -0.26 | -0.31 | -0.40 | 12 | 0.18 | -0.01 | -225 | -0.38 | +nan / +nan / -0.26 | -0.13 |
 | cross, days that closed under | 796 | -1.09 | -1.05 | -1.02 | 2 | 0.17 | -0.23 | -869 | -1.14 | +nan / +nan / -1.09 | -1.06 |
@@ -303,8 +319,8 @@ Cross minus close, 5-95% of resampled months: -0.42 to -0.11R a trade; -0.08 to 
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | cross, after 1+ closes under the 9EMA | 132 | -0.79 | -0.79 | -0.81 | 6 | 0.24 | -0.19 | -105 | -1.04 | +nan / +nan / -0.79 | -0.80 |
 | cross, straight down | 67 | -0.86 | -0.82 | -0.81 | 4 | 0.11 | -0.08 | -58 | -1.23 | +nan / +nan / -0.86 | -0.82 |
-| read330, after 1+ closes under the 9EMA | 52 | -0.15 | -0.22 | -0.31 | 17 | 0.44 | -0.13 | -8 | -0.60 | +nan / +nan / -0.15 | -0.06 |
-| read330, straight down | 34 | -0.98 | -0.95 | -0.93 | 6 | 0.52 | -0.35 | -33 | -1.23 | +nan / +nan / -0.98 | -0.95 |
+| read330, after 1+ closes under the 9EMA | 53 | -0.17 | -0.24 | -0.32 | 19 | 0.44 | -0.15 | -9 | -0.61 | +nan / +nan / -0.17 | -0.09 |
+| read330, straight down | 34 | -0.98 | -0.95 | -0.93 | 6 | 0.49 | -0.35 | -33 | -1.24 | +nan / +nan / -0.98 | -0.95 |
 | close, after 1+ closes under the 9EMA | 53 | -0.11 | -0.17 | -0.26 | 23 | 0.48 | -0.03 | -6 | -0.55 | +nan / +nan / -0.11 | +0.07 |
 | close, straight down | 35 | -0.82 | -0.81 | -0.80 | 11 | 0.57 | -0.34 | -29 | -1.18 | +nan / +nan / -0.82 | -0.79 |
 
@@ -325,6 +341,7 @@ Cross minus close, 5-95% of resampled months: -0.42 to -0.11R a trade; -0.08 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 342 | -0.40 | -0.42 | -0.47 | 15 | 0.40 | -0.16 | -137 | -0.52 | +nan / +nan / -0.40 | -0.36 |
+| on the cross, best-case fills | 378 | -0.48 | -0.50 | -0.53 | 13 | 0.38 | -0.16 | -180 | -0.60 | +nan / +nan / -0.48 | -0.42 |
 | at the first bar close above | 308 | -0.33 | -0.36 | -0.40 | 17 | 0.45 | -0.14 | -103 | -0.46 | +nan / +nan / -0.33 | -0.30 |
 | at 3:30pm if above | 207 | -0.26 | -0.31 | -0.36 | 23 | 0.65 | -0.22 | -54 | -0.50 | +nan / +nan / -0.26 | -0.22 |
 | at the day's close | 218 | -0.30 | -0.32 | -0.36 | 22 | 0.61 | -0.18 | -66 | -0.44 | +nan / +nan / -0.30 | -0.23 |
@@ -340,6 +357,7 @@ Cross minus close, 5-95% of resampled months: -0.32 to -0.00R a trade; -0.17 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 197 | -0.46 | -0.49 | -0.53 | 12 | 0.34 | -0.18 | -91 | -0.65 | +nan / +nan / -0.46 | -0.44 |
+| on the cross, best-case fills | 214 | -0.47 | -0.50 | -0.55 | 10 | 0.31 | -0.17 | -100 | -0.71 | +nan / +nan / -0.47 | -0.41 |
 | at the first bar close above | 171 | -0.37 | -0.41 | -0.46 | 14 | 0.40 | -0.20 | -64 | -0.59 | +nan / +nan / -0.37 | -0.35 |
 | at 3:30pm if above | 111 | -0.41 | -0.44 | -0.48 | 18 | 0.56 | -0.27 | -45 | -0.62 | +nan / +nan / -0.41 | -0.35 |
 | at the day's close | 116 | -0.34 | -0.37 | -0.42 | 21 | 0.62 | -0.25 | -40 | -0.55 | +nan / +nan / -0.34 | -0.22 |
@@ -355,6 +373,7 @@ Cross minus close, 5-95% of resampled months: -1.07 to +0.14R a trade; -0.42 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 55 | -0.73 | -0.75 | -0.77 | 7 | 0.30 | -0.31 | -40 | -1.17 | +nan / +nan / -0.73 | -0.70 |
+| on the cross, best-case fills | 56 | -0.84 | -0.85 | -0.86 | 7 | 0.30 | -0.30 | -47 | -1.28 | +nan / +nan / -0.84 | -0.81 |
 | at the first bar close above | 43 | -0.57 | -0.60 | -0.63 | 12 | 0.37 | -0.30 | -24 | -1.18 | +nan / +nan / -0.57 | -0.53 |
 | at 3:30pm if above | 33 | -0.56 | -0.58 | -0.62 | 12 | 0.64 | -0.41 | -19 | -1.14 | +nan / +nan / -0.56 | -0.51 |
 | at the day's close | 30 | -0.44 | -0.48 | -0.52 | 13 | 0.65 | -0.44 | -13 | -1.13 | +nan / +nan / -0.44 | -0.38 |
@@ -370,6 +389,7 @@ Cross minus close, 5-95% of resampled months: -0.75 to +0.18R a trade; -0.06 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 406 | -0.27 | -0.31 | -0.38 | 14 | 0.32 | -0.09 | -109 | -0.46 | +nan / +nan / -0.27 | -0.32 |
+| on the cross, best-case fills | 431 | -0.50 | -0.48 | -0.49 | 13 | 0.31 | -0.09 | -216 | -0.69 | +nan / +nan / -0.50 | -0.55 |
 | at the first bar close above | 358 | -0.20 | -0.25 | -0.33 | 15 | 0.37 | -0.10 | -73 | -0.41 | +nan / +nan / -0.20 | -0.27 |
 | at 3:30pm if above | 233 | -0.17 | -0.23 | -0.30 | 19 | 0.58 | -0.16 | -41 | -0.49 | +nan / +nan / -0.17 | -0.36 |
 | at the day's close | 252 | -0.28 | -0.30 | -0.34 | 19 | 0.56 | -0.15 | -72 | -0.51 | +nan / +nan / -0.28 | -0.21 |
@@ -385,6 +405,7 @@ Cross minus close, 5-95% of resampled months: -0.12 to +0.15R a trade; -0.03 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 1,015 | -0.47 | -0.49 | -0.53 | 15 | 0.44 | -0.21 | -476 | -0.56 | +nan / +nan / -0.47 | -0.38 |
+| on the cross, best-case fills | 1,143 | -0.39 | -0.45 | -0.52 | 13 | 0.40 | -0.21 | -451 | -0.49 | +nan / +nan / -0.39 | -0.29 |
 | at the first bar close above | 889 | -0.42 | -0.45 | -0.49 | 16 | 0.48 | -0.20 | -376 | -0.51 | +nan / +nan / -0.42 | -0.33 |
 | at 3:30pm if above | 584 | -0.43 | -0.46 | -0.50 | 20 | 0.65 | -0.28 | -253 | -0.54 | +nan / +nan / -0.43 | -0.32 |
 | at the day's close | 618 | -0.44 | -0.45 | -0.48 | 20 | 0.63 | -0.25 | -270 | -0.50 | +nan / +nan / -0.44 | -0.32 |
@@ -400,6 +421,7 @@ Cross minus close, 5-95% of resampled months: -0.18 to +0.05R a trade; -0.08 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 627 | -0.54 | -0.55 | -0.58 | 15 | 0.43 | -0.21 | -336 | -0.61 | +nan / +nan / -0.54 | -0.50 |
+| on the cross, best-case fills | 692 | -0.53 | -0.55 | -0.58 | 14 | 0.38 | -0.20 | -366 | -0.62 | +nan / +nan / -0.53 | -0.46 |
 | at the first bar close above | 551 | -0.55 | -0.56 | -0.59 | 15 | 0.48 | -0.25 | -303 | -0.63 | +nan / +nan / -0.55 | -0.49 |
 | at 3:30pm if above | 347 | -0.62 | -0.62 | -0.64 | 16 | 0.63 | -0.34 | -216 | -0.70 | +nan / +nan / -0.62 | -0.49 |
 | at the day's close | 359 | -0.48 | -0.49 | -0.52 | 19 | 0.64 | -0.27 | -172 | -0.56 | +nan / +nan / -0.48 | -0.36 |
@@ -415,6 +437,7 @@ Cross minus close, 5-95% of resampled months: -0.21 to +0.03R a trade; -0.07 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 355 | -0.30 | -0.44 | -0.55 | 13 | 0.42 | -0.26 | -108 | -0.70 | +nan / +nan / -0.30 | -0.30 |
+| on the cross, best-case fills | 387 | +0.13 | -0.26 | -0.47 | 13 | 0.37 | -0.23 | +51 | -0.67 | +nan / +nan / +0.13 | +0.16 |
 | at the first bar close above | 311 | -0.21 | -0.38 | -0.50 | 14 | 0.47 | -0.29 | -67 | -0.67 | +nan / +nan / -0.21 | -0.21 |
 | at 3:30pm if above | 216 | +0.03 | -0.21 | -0.38 | 17 | 0.65 | -0.31 | +5 | -0.63 | +nan / +nan / +0.03 | +0.02 |
 | at the day's close | 216 | -0.42 | -0.46 | -0.51 | 18 | 0.63 | -0.30 | -90 | -0.68 | +nan / +nan / -0.42 | -0.35 |
@@ -430,6 +453,7 @@ Cross minus close, 5-95% of resampled months: +0.04 to +0.57R a trade; -0.04 to 
 | Buy | Trades | R/trade | with 0.05 ATR | with 0.10 ATR | Win % | Stop, ATR (median) | ATR/trade | Total R | R minus top 3 | 2024 / 25 / 26 | App's exits |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | on the cross | 1,360 | -0.41 | -0.45 | -0.51 | 12 | 0.31 | -0.14 | -564 | -0.49 | +nan / +nan / -0.41 | -0.38 |
+| on the cross, best-case fills | 1,458 | -0.48 | -0.50 | -0.55 | 11 | 0.29 | -0.13 | -706 | -0.56 | +nan / +nan / -0.48 | -0.41 |
 | at the first bar close above | 1,225 | -0.38 | -0.42 | -0.48 | 13 | 0.35 | -0.16 | -470 | -0.46 | +nan / +nan / -0.38 | -0.34 |
 | at 3:30pm if above | 819 | -0.36 | -0.40 | -0.45 | 18 | 0.50 | -0.18 | -298 | -0.47 | +nan / +nan / -0.36 | -0.34 |
 | at the day's close | 829 | -0.35 | -0.38 | -0.43 | 18 | 0.52 | -0.18 | -289 | -0.43 | +nan / +nan / -0.35 | -0.26 |

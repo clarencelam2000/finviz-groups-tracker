@@ -77,7 +77,7 @@ def luck(r, year, real: int, cuts, parts, how, fair=True, runs=RUNS) -> tuple[fl
     if not fair:
         return float(g0), float(((G.max(0) >= g0).sum() + 1) / (runs + 1))
     rank = np.stack([np.searchsorted(np.sort(-x), -x, side="right") for x in G]).min(0)     # 1 = the run's best cut was that cut's top shuffle
-    return float(g0), float(((rank <= (G[real] >= g0).sum()).sum() + 1) / (runs + 1))
+    return float(g0), float(((rank <= (G[real] >= g0).sum() + 1).sum() + 1) / (runs + 1))
 
 
 def years_line(r, year, real: int, cuts, how, runs=RUNS) -> tuple[int, float]:
@@ -173,7 +173,7 @@ def watch(T: pd.DataFrame) -> list[str]:
     for ex, lab in EXITS.items():
         out += [f"### Against the same day's baseline, {lab}", "", "| Reclaim | Period | Trades | R/trade | Baseline | Luck matches | ATR/trade | Baseline | Luck matches |", "|---|---|---|---|---|---|---|---|---|"]
         for name, d in rows:
-            for per, m, bm in ((f"{MAIN_FROM}-26", d.year >= MAIN_FROM, base.year >= MAIN_FROM), ("before", d.year < MAIN_FROM, base.year < MAIN_FROM)):
+            for per, m, bm in (("all", d.year > 0, base.year > 0), (f"{MAIN_FROM}-26", d.year >= MAIN_FROM, base.year >= MAIN_FROM), ("before", d.year < MAIN_FROM, base.year < MAIN_FROM)):
                 x, b = d[m].copy(), base[bm].copy()
                 if len(x) < 30:
                     continue

@@ -23,6 +23,8 @@ def test_cross_that_opens_over_the_level_pays_the_open_and_a_new_low_in_that_bar
 
 
 def test_dip_inside_one_bar_is_bought_at_that_bars_close_and_no_undercut_is_no_trade():
+    # opened under, touched the level in bar 0 and failed: only the best-case way buys it
+    assert x.walk([99, 98], [101, 99], [98, 97], [99, 98], 100) == {"best": (0, 100, 98, False)}
     d = x.walk([101, 102], [103, 104], [99, 101], [102, 103], 100)
     assert d["cross"] == d["bar"] == (0, 102, 99, False) and d["close"] == (1, 103, 99, False)
     assert x.walk([101], [102], [100.5], [101], 100) == {}
