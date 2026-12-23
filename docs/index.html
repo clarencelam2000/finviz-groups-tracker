@@ -1775,6 +1775,9 @@
         { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
           oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
           detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
+        { id: 'avwap', label: 'Anchored VWAP (⚓)', tabs: ['lookup', 'picks'],
+          oneLiner: "The average price paid for the stock since a day you pick, such as earnings, a gap or a low. Close above it = the average buyer since then is up; below it = down.",
+          detail: ["On any chart: tap a day, tap Measure, then ⚓ VWAP. The line stays on that stock, on every range, until you tap its ✕. Up to 3 per stock.", "Worked out from daily bars: each day counts at (high + low + close) ÷ 3, weighted by its volume. A platform that uses minute bars can differ a little, most on the anchor day."] },
         { id: 'ma_tag', label: 'MA tag / U&R', tabs: ['lookup', 'picks'],
           oneLiner: "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally).",
           detail: ["Tag: low no more than 0.25 ATR above the MA (it may dip under), close above it. Faint = touched from above, solid = traded under. Your Oct 5 spec without its low-at-or-above-the-MA rule.", "U&R: depth = deepest low under the MA over those days and the reclaim day, in ATR; stop = that low − 0.1 ATR. A gap back above that never reaches the zone doesn't count. Tap a day to read it."] },
@@ -10655,7 +10658,9 @@
       if (!_pcWeek.on || !symbol) return daily;
       loadWeekBars(symbol);
       const e = _weekCache[symbol];
-      return e.status === 'ok' ? e.bars : daily;
+      if (e.status !== 'ok') return daily;
+      // A replay day before the weekly bars start (they can reach back less than the daily ones): the days are drawn.
+      return _pcReplay && e.bars.d.filter(d => d <= _pcReplay.d).length < PC_REPLAY_MIN_WEEKS ? daily : e.bars;
     }
     window.__pcWeekly = function () {
       pcSetDay(false);
@@ -11621,13 +11626,16 @@
       const bench = symbol ? rsBenchFor(symbol, m.wk) : { kind: 'spy', t: 'SPY', choices: [], want: 'spy' };
       if (m.wk) loadWeekBars(bench.t);
       const be = (m.wk ? _weekCache : _barsCache)[bench.t];
-      const benchBars = bars.bench || (be && be.status === 'ok' ? be.bars : null);   // bars.bench: SPY over the same past window (LAB-LIVE)
+      const benchBars = bars.bench || (be && be.status === 'ok' ? (bars.deep ? pcDeepBench(bench.t, be.bars) : be.bars) : null);   // bars.bench: SPY over the same past window (LAB-LIVE)
       if (m.wk && symbol && symbol !== bench.t) {
         m.rsWait = benchBars ? null : { t: bench.t, failed: !!be && be.status === 'error' };
         const a = bars.d[bars.d.length - 1], b = benchBars ? benchBars.d[benchBars.d.length - 1] : a, old = a < b ? symbol : bench.t;
         if (a !== b && !bars.cut && _weekCache[old] && Date.now() - _weekCache[old].at > PC_WEEK_STALE_MS) loadWeekBars(old, true);
       }
-      const rsAll = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(bars, benchBars) : null;
+      // Highs on the RS line are over the last year: with older days in front (Replay) the line starts a year before the view's end.
+      const rsFrom = bars.deep ? Math.max(0, Math.min(m.from, m.to - 252)) : 0, head = a => (rsFrom ? Array(rsFrom).fill(null).concat(a) : a);
+      const rsOne = benchBars && bars !== benchBars && symbol !== bench.t ? rsLineSeries(rsFrom ? { ...bars, d: bars.d.slice(rsFrom), c: bars.c.slice(rsFrom) } : bars, benchBars) : null;
+      const rsAll = rsOne && { rs: head(rsOne.rs), nh: head(rsOne.nh), lead: head(rsOne.lead) };
       if (rsAll) {
         m.rs = rsAll.rs.slice(m.from, m.to); m.rsNh = rsAll.nh.slice(m.from, m.to); m.rsLead = rsAll.lead.slice(m.from, m.to);
         m.rsEma = rsLineEma(rsAll.rs).slice(m.from, m.to); m.rsBench = bench;
@@ -11723,6 +11731,7 @@
         + ((m.gapEvt && m.gapEvt[i]) ? ` <span class="pc-gap-evt text-slate-300">· ${m.gapEvt[i].join(' · ')}</span>` : '')
         + (m.watchAt === i ? ' <span class="pc-watch-read text-white">· ★ added to watchlist</span>' : '')
         + (m.earnAt === i ? ` <span class="pc-earn-read text-violet-300">· E first ${m.wk ? 'week' : 'session'} after earnings</span>` : '')
+        + pcAvwapReadHtml(m, i)
         + pcStoryReadHtml(m, i)
         + rsReadHtml(m, i);
     }
@@ -11786,6 +11795,7 @@
       if (m) m.noYear = !!(opts.lab && opts.lab.quiz);   // a practice setup doesn't tell its year
       if (!m) return '';
       m.story = m5 ? null : opts.story || null;
+      pcAvwapSet(m, chartId, opts.symbol);
       const rs = chartId && m.rs && !m5 ? m.rs : null, rsNh = rs ? m.rsNh : null, rsLead = rs ? m.rsLead : null;
       // RESTED-LEG: a live setup on this symbol adds its leg / rest boxes and, unless the caller
       // passed its own levels (a position's entry and stop), the trigger / exit lines.
@@ -11823,7 +11833,8 @@
       const ovAll = htf ? { rmvp: [], tags: [], gaps: htf.gaps } : pcOverlaysAt(m, bars), N = m.to;
       const ov = !m.zoom ? ovAll : { rmvp: ovAll.rmvp.filter(L => L.runStart < N && inZoom(L.price)), gaps: ovAll.gaps.filter(g => g.i < N) };
       // The scale fits every level, and a position's stops through the visible sessions.
-      const drawn = [...lv.map(l => l.p), ...dayFit, ...(m.story ? [...pcStopSteps(m, m.story), ...pcMySteps(m, m.story)].filter(v => v !== null && (!m.zoom || inZoom(v))) : []),
+      // An anchored VWAP widens the scale only as far as a near level does; further off it is a price in the legend.
+      const drawn = [...lv.map(l => l.p), ...dayFit, ...m.av.flatMap(a => a.arr.filter(v => v > 0 && inZoom(v))), ...(m.story ? [...pcStopSteps(m, m.story), ...pcMySteps(m, m.story)].filter(v => v !== null && (!m.zoom || inZoom(v))) : []),
         ...(m.story && m.story.exit && !pcAfter(m, m.story.exit.d) && pcWatchAt(m, m.story.exit.d) >= 0 ? [m.story.exit.p] : [])];
       const pv = ovp.pivots ? chartPivotsInView(ov.rmvp, m.from, N, Math.min(m.lo, ...drawn), Math.max(m.hi, ...drawn)) : { piv: [], lo: Math.min(m.lo, ...drawn), hi: Math.max(m.hi, ...drawn) };
       const toolKey = pcToolKey(chartId), rulerSt = _pcRuler[toolKey] || null;
@@ -11963,7 +11974,7 @@
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
-                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
+                ${m5 ? pcDaySvg(m, bars, y, line) : ''}${since && ovp.since && since.k > m.from && since.k < m.to ? `<rect class="pc-since text-slate-200" x="${(since.k - m.from) * 10}" y="0" width="${(m.n - since.k + m.from) * 10}" height="${H}" fill="currentColor" fill-opacity="0.07"/>` : ''}${rlSvg}${gapSvg}${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${ovp.ema9 ? line(m.ema9, 'pc-ema9 text-pink-400/80') : ''}${m.av.map(a => line(a.arr, `pc-av ${a.cls}`)).join('')}${lvLines}${pivSvg}${candles}${stSvg}${m.rsLL && rs ? pcLowLine(m.rsLL.sa, m.rsLL.sb, m.c, y) : ''}${PC_SWING_LINE('p')}
               </svg>
 <div class="pc-fib absolute inset-0 pointer-events-none"></div>${axisLeft}${lvTags}${rlTags}${pivTags}${tagMarks}${extDots}${pcWatchMarkHtml(m, y)}${pcEarnMarkHtml(m)}${pcStoryLayerHtml(m, m.story, y, lo, hi, !rulerSt)}${rulerSt ? pcRulerLayerHtml(rulerSt, lo, hi) : ''}
               ${gutterTags}<span class="pc-cur-price hidden absolute text-[0.55rem] leading-[0.75rem] px-0.5 rounded-sm pointer-events-none tabular-nums bg-slate-600 text-white z-10" data-lo="${lo}" data-span="${span}" data-pad="${pad}" data-h="${H}" style="right:-${PC_GUTTER_REM}rem"></span>
@@ -11987,6 +11998,7 @@
             ${tog('gaps', ovp.gaps, 'text-emerald-300', '▭ Gaps', 'gap_zones', !gz.length)}
             ${tog('ext', ovp.ext, 'text-yellow-300', '● ' + EXT50_DOT_ATR + '+ ATR', 'ext50_dot', !m.ext50.some(e => e !== null && e >= EXT50_DOT_ATR))}`}
             ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
+            ${pcAvwapLegendHtml(chartId, m)}
             ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} · slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span>
           </div>
@@ -12243,6 +12255,80 @@
     const _pcSel = {};     // key → date last read by touch / click
     const _pcPin = {};     // key → date Measure starts from
     const _pcArm = {};     // key → true: Measure was tapped with no day read yet; the next one is the start
+    // CHART-AVWAP (2026-12-23): ⚓ VWAP in Measure's row draws the average price paid since the picked day, from the
+    // daily bars, on every range; kept per symbol on the device until its ✕. In Replay the anchors are the ones set
+    // there (yours would be hindsight), and they go when it ends.
+    // PC_AVWAP_KEY — localStorage: { symbol: [day, …] }. PC_AVWAP_MAX — anchors per symbol, one colour each; a new
+    // one past it replaces the oldest.
+    const PC_AVWAP_KEY = 'fvt_avwap_v1';
+    const PC_AVWAP_MAX = 3;
+    const PC_AVWAP_CLS = ['text-lime-300', 'text-fuchsia-400', 'text-orange-400'];
+    let _pcAvwapMem = null;
+    function pcAvwapAll() {
+      if (_pcAvwapMem) return _pcAvwapMem;
+      let x = null;
+      try { x = JSON.parse(localStorage.getItem(PC_AVWAP_KEY)); } catch (_) {}
+      return _pcAvwapMem = x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+    }
+    function pcAvwapDays(symbol) {
+      if (_pcReplay) return (_pcReplay.av || []).filter(d => d <= _pcReplay.d);
+      const a = pcAvwapAll()[symbol];
+      return Array.isArray(a) ? a.filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-PC_AVWAP_MAX) : [];
+    }
+    // pure: { day: average } from the anchor day on. Each day counts at its (high + low + close) / 3, weighted by
+    // volume. null when the anchor isn't one of the bars or nothing traded.
+    function avwapSeries(b, from) {
+      const at = b.d.indexOf(from), out = {};
+      if (at < 0) return null;
+      let pv = 0, vol = 0;
+      for (let i = at; i < b.d.length; i++) {
+        const v = b.v[i] > 0 && b.c[i] > 0 ? b.v[i] : 0;
+        pv += (b.h[i] + b.l[i] + b.c[i]) / 3 * v; vol += v;
+        if (vol > 0) out[b.d[i]] = pv / vol;
+      }
+      return vol > 0 ? out : null;
+    }
+    // The anchors on this chart: m.av = [{ d, cls, arr: value per bar, far: anchored before the bars }]. A week shows its last
+    // day's value; 1D / 5D show each day's (today's through now).
+    function pcAvwapSet(m, chartId, symbol) {
+      const daily = _priceCharts[chartId];
+      m.av = !symbol || !daily ? [] : pcAvwapDays(symbol).map((d, i) => {
+        const x = avwapSeries(daily, d), keys = x ? Object.keys(x) : [];
+        let j = -1;
+        const arr = m.d.map(t => {
+          const day = t.slice(0, 10);
+          while (j + 1 < keys.length && keys[j + 1] <= day) j++;
+          return j < 0 ? null : x[keys[j]];
+        });
+        return { d, cls: PC_AVWAP_CLS[i % PC_AVWAP_CLS.length], arr, far: !x };
+      });
+    }
+    // The day ⚓ would use: Measure's start, on a daily chart.
+    function pcAvwapPin(chartId, m) {
+      const pin = _pcPin[pcToolKey(chartId)];
+      return pin && !m.wk && !m.m5 && (_priceChartOpts[chartId] || {}).symbol ? pin : null;
+    }
+    window.__pcAvwap = function (chartId, d) {
+      const sym = (_priceChartOpts[chartId] || {}).symbol, now = pcAvwapDays(sym);
+      const next = now.includes(d) ? now.filter(x => x !== d) : [...now, d].slice(-PC_AVWAP_MAX);
+      if (_pcReplay) _pcReplay.av = next;
+      else {
+        const all = pcAvwapAll();
+        if (next.length) all[sym] = next; else delete all[sym];
+        try { localStorage.setItem(PC_AVWAP_KEY, JSON.stringify(all)); } catch (_) {}
+      }
+      rerenderPriceCharts();
+    };
+    function pcAvwapDay(d) { return `${_setupFmtD(d)}${d.slice(0, 4) === etClock().date.slice(0, 4) ? '' : `/${d.slice(2, 4)}`}`; }
+    function pcAvwapReadHtml(m, i) {
+      return (m.av || []).filter(a => a.arr[i] > 0).map(a => ` <span class="pc-av-read ${a.cls}">· ⚓${pcAvwapDay(a.d)} VWAP ${a.arr[i].toFixed(2)} (${pcSigned((m.c[i] / a.arr[i] - 1) * 100, 1)}%)</span>`).join('');
+    }
+    function pcAvwapLegendHtml(chartId, m) {
+      return m.av.map(a => {
+        const v = a.arr.filter(x => x > 0), last = v[v.length - 1];
+        return `<button type="button" class="pc-av-x tap rounded border px-1 border-slate-500 bg-slate-800/70 ${a.cls}" title="Remove this VWAP" aria-label="Remove the VWAP from ${pcAvwapDay(a.d)}" data-chart="${escapeHtml(chartId)}" data-d="${escapeHtml(a.d)}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">⚓${pcAvwapDay(a.d)} VWAP${a.far ? ': before these bars' : v.length ? ` ${last.toFixed(2)}` : ': starts after these bars'} ✕</button>`;
+      }).join('') + (m.av.length ? guideInfoBtn('avwap') : '');
+    }
     const _pcZoom = {};    // key → { tf, a, b } first and last day of a zoomed view (CHART-ZOOM)
     // CHART-ZOOM (owner ask, 2026-12-23): the two days picked with Measure become the view. Buttons only: a
     // sliding finger keeps reading days. Daily and weekly bars; 1D / 5D have none. Out again: ✕ Zoom out, a
@@ -12305,7 +12391,7 @@
       const o = _priceChartOpts[chartId] || {}, dr = _pcDrawn[chartId];
       const m = dr ? priceChartView(dr.bars, dr.n, o.symbol, dr.to) : null;
       if (m) m.noYear = !!(o.lab && o.lab.quiz);
-      if (m) { m.story = m.m5 ? null : o.story || null; const p = chartOverlayPrefs(); m.watchAt = p.watch && !o.replay ? pcWatchAtFor(m, o.symbol) : -1; m.earnAt = p.earn ? pcEarnAt(m, pcEarningsFor(o.symbol, _priceCharts[chartId], dr.bars)) : -1; }
+      if (m) { pcAvwapSet(m, chartId, o.symbol); m.story = m.m5 ? null : o.story || null; const p = chartOverlayPrefs(); m.watchAt = p.watch && !o.replay ? pcWatchAtFor(m, o.symbol) : -1; m.earnAt = p.earn ? pcEarnAt(m, pcEarningsFor(o.symbol, _priceCharts[chartId], dr.bars)) : -1; }
       return m;
     }
     // The day the chart should show when no finger or mouse is on it: the one last picked, if it is
@@ -12500,7 +12586,8 @@
             ${((_priceChartOpts[chartId] || {}).replay || {}).story ? '' : `<button type="button" class="${cls(!!ru)} pc-tool-ruler" aria-label="Entry and stop" aria-pressed="${!!ru}" data-chart="${id}" onclick="event.stopPropagation();__pcRulerToggle(this.dataset.chart)">${ru ? '✕ Entry & stop' : _pcPin[k] ? '⇕ Entry' : '⇕ Entry & stop'}</button>`}
             ${chartId === PC_FULL_ID ? '' : `<button type="button" class="${cls(false)} pc-full-btn touch-manipulation" aria-label="Full screen" title="Full screen" data-chart="${id}" onclick="event.stopPropagation();__pcFull(this.dataset.chart)">⛶</button>`}
             ${_pcPin[k] ? `<button type="button" class="${cls(m.fibOn)} pc-tool-fib" aria-pressed="${m.fibOn}" title="Fibonacci pullback levels of the measured move" data-chart="${id}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'fib')">Fib</button>` : ''}
-            ${_pcPin[k] && !m.m5 ? `<button type="button" class="${cls(false)} pc-zoom touch-manipulation disabled:opacity-40" aria-label="Zoom into the measured days" title="Zoom into the measured days" data-chart="${id}" ${pcZoomNext(chartId, m) ? '' : 'disabled '}onclick="event.stopPropagation();__pcZoom(this.dataset.chart)">⤢ Zoom</button>` : ''}
+            ${/* ⚓ and Zoom share one place, so the row gets no longer: Zoom once a stretch is measured */''}${pcAvwapPin(chartId, m) ? (on => `<button type="button" class="${cls(on)} pc-tool-av touch-manipulation${pcZoomNext(chartId, m) ? ' hidden' : ''}" aria-pressed="${on}" title="Average price paid since this day" data-chart="${id}" data-d="${escapeHtml(_pcPin[k])}" onclick="event.stopPropagation();__pcAvwap(this.dataset.chart,this.dataset.d)">⚓ VWAP</button>`)(m.av.some(a => a.d === _pcPin[k])) : ''}
+            ${_pcPin[k] && !m.m5 ? `<button type="button" class="${cls(false)} pc-zoom touch-manipulation disabled:opacity-40${pcAvwapPin(chartId, m) && !pcZoomNext(chartId, m) ? ' hidden' : ''}" aria-label="Zoom into the measured days" title="Zoom into the measured days" data-chart="${id}" ${pcZoomNext(chartId, m) ? '' : 'disabled '}onclick="event.stopPropagation();__pcZoom(this.dataset.chart)">⤢ Zoom</button>` : ''}
             ${pcZoomBarHtml(chartId, m)}
             <span class="ml-auto flex gap-1">${[[-1, '‹', `Previous ${pcUnitDay(m)}`], [1, '›', `Next ${pcUnitDay(m)}`]].map(([d, g, l]) => `<button type="button" class="${cls(false)} pc-nudge touch-manipulation" aria-label="${l}" data-chart="${id}" data-d="${d}" onclick="event.stopPropagation();__pcNudge(this.dataset.chart,+this.dataset.d)">${g}</button>`).join('')}</span>
           </div>${ru ? pcRulerPanelHtml(chartId, pcDailyModel(chartId), ru) : ''}`;
@@ -12540,7 +12627,7 @@
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Full-screen chart');
       el.innerHTML = `<div class="pc-full-body"><div class="flex items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
-          <span class="pc-replay-read ml-2 text-xs text-amber-200"></span>
+          <label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="__pcReplayPick(this)" onchange="__pcReplayDate(this.value)"></label>
           <button type="button" class="tap pc-replay-btn ml-auto mr-2 px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
           <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
@@ -12582,16 +12669,74 @@
     const PC_REPLAY_BACK = 40;
     const PC_REPLAY_MIN = 60;
     const PC_REPLAY_ROOM = 20;
+    // REPLAY-OLDER (owner ask, 2026-12-23): Replay reaches back about 5 years. The older days come from the worker's
+    // past windows when Replay starts, joined in front of the live year for Replay only: every other chart keeps
+    // its own year (its gaps, highs and RS read on that).
+    // PC_DEEP_DAYS — calendar days per request (the worker allows 800). PC_DEEP_PARTS — requests, newest first.
+    // PC_DEEP_OVERLAP — calendar days two parts share, so the join can check both are on one price basis.
+    // PC_REPLAY_KEEP — sessions kept before the day shown: enough for 1Y with a 200-day average and gaps from
+    // GAP_LOOKBACK_SESSIONS (500), and steps stay as quick as on one year.
+    const PC_DEEP_DAYS = 780;
+    const PC_DEEP_PARTS = 2;
+    const PC_DEEP_OVERLAP = 14;
+    const PC_REPLAY_KEEP = 560;
+    // PC_REPLAY_MIN_WEEKS — W in Replay needs this many weeks up to the day shown, else it draws days.
+    const PC_REPLAY_MIN_WEEKS = 10;
+    const _deepCache = {};   // symbol → { status: 'loading' | 'ok' | 'none', bars (older days only), p }
+    const _deepJoin = new WeakMap();
+    // pure: older bars in front of newer ones. They share days; when a shared close differs (a split one side
+    // hasn't been adjusted for) the older prices move to the newer basis. null without a shared day.
+    function pcJoinBars(old, now) {
+      const at = now.d.findIndex(d => old.d.includes(d)), i = at < 0 ? -1 : old.d.indexOf(now.d[at]);
+      if (i < 0 || !(old.c[i] > 0)) return null;
+      const r = now.c[at] / old.c[i], f = Math.abs(Math.log(r)) > 0.01 ? r : 1, out = {};
+      ['d', 'o', 'h', 'l', 'c', 'v'].forEach(k => {
+        const a = old[k].slice(0, i);
+        out[k] = (f === 1 || k === 'd' ? a : a.map(x => (k === 'v' ? x / f : x * f))).concat(now[k].slice(at));
+      });
+      return out;
+    }
+    function loadDeepBars(sym) {
+      const live = _barsCache[sym];
+      const had = _deepCache[sym];
+      // One window failed: a Replay started later asks again (nothing asks while one runs).
+      if (had && !(had.part && Date.now() - had.at > BARS_RETRY_MS)) return had.p;
+      // Under a year of prices (a new listing) or a year cut at bad data: there is nothing usable before it.
+      if (!live || live.status !== 'ok') return Promise.resolve();
+      if (live.brk || live.bars.d.length < 240) return (_deepCache[sym] = { status: 'none', p: Promise.resolve() }).p;
+      const day = (d, n) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+      const parts = [];
+      for (let to = day(live.bars.d[0], PC_DEEP_OVERLAP); parts.length < PC_DEEP_PARTS; to = day(parts[parts.length - 1][0], PC_DEEP_OVERLAP)) parts.push([day(to, -PC_DEEP_DAYS), to]);
+      const e = _deepCache[sym] = { status: 'loading' };
+      return e.p = Promise.all(parts.map(([from, to]) => fetch(`${WORKER_URL}/bars?t=${encodeURIComponent(sym)}&from=${from}&to=${to}`).then(r => r.ok ? r.json() : null).then(j => (j && j.from === from && j.bars && j.bars.d.length ? j.bars : null)).catch(() => null))).then(got => {
+        let b = got[0];
+        _deepJoin.delete(live.bars);
+        for (const x of got.slice(1)) b = b && x ? pcJoinBars(x, b) || b : b;
+        if (b) Object.assign(e, { status: 'ok', bars: b, part: got.some(x => !x), at: Date.now() }); else { e.status = 'none'; setTimeout(() => { if (_deepCache[sym] === e) delete _deepCache[sym]; }, BARS_RETRY_MS); }
+      });
+    }
+    function pcDeepBench(sym, live) {
+      // Redraw only for a load that started here: with nothing to load, each redraw would ask for the next.
+      if (!_deepCache[sym]) { const p = loadDeepBars(sym); if ((_deepCache[sym] || {}).status === 'loading') p.then(lateRedraw); }
+      return pcDeepBars(sym, live);
+    }
+    // The live year with its older days in front, once they are here.
+    function pcDeepBars(sym, live) {
+      const e = _deepCache[sym];
+      if (!live || !e || e.status !== 'ok') return live;
+      if (!_deepJoin.has(live)) { const b = pcJoinBars(e.bars, live); _deepJoin.set(live, b ? { ...barsAfterBreak(b).bars, deep: true } : live); }
+      return _deepJoin.get(live);
+    }
     let _pcReplay = null;   // { d: last day shown, sym, opts, tools, day, trade: { d, e, stops: [{ d, s }] } }
     const _pcCutMemo = new WeakMap();
     // pure (memoised: chartOverlays caches by object): bars up to and including day d. `cut` marks them.
     function pcCut(bars, d) {
-      const n = bars.d.length, k = bars.d.filter(x => x <= d).length;
-      if (k === n) return bars;
+      const n = bars.d.length, k = bars.d.filter(x => x <= d).length, from = Math.max(0, k - PC_REPLAY_KEEP);
+      if (k === n && !from) return bars;
       const was = _pcCutMemo.get(bars);
       if (was && was.k === k) return was.out;
       const out = { cut: true };
-      Object.entries(bars).forEach(([key, v]) => { out[key] = Array.isArray(v) && v.length === n ? v.slice(0, k) : v; });
+      Object.entries(bars).forEach(([key, v]) => { out[key] = Array.isArray(v) && v.length === n ? v.slice(from, k) : v; });
       _pcCutMemo.set(bars, { k, out });
       return out;
     }
@@ -12704,9 +12849,40 @@
       const did = [x.stop ? `stop ${x.stop.s.toFixed(2)} from ${_setupFmtD(x.stop.d)}` : '', skip.length ? `no sale ${skip.map(d => _setupFmtD(d)).join(', ')}` : ''].filter(Boolean).join(', ');
       return `What if ${did}: ${end(x)}, ${r(x.r)} · as it was: ${end(was)}, ${r(was.r)} · difference ${r(+x.r.toFixed(1) - +was.r.toFixed(1))}${st.real ? ' (whole trade)' : ''}`;
     }
-    function pcReplayAll() { const e = _barsCache[_pcReplay.sym]; return e && e.status === 'ok' ? e.bars : _pcReplay.full; }
+    function pcReplayLive() { const e = _barsCache[_pcReplay.sym]; return e && e.status === 'ok' ? e.bars : _pcReplay.full; }
+    function pcReplayAll() { return pcReplayDeep(_pcReplay) ? pcDeepBars(_pcReplay.sym, pcReplayLive()) : pcReplayLive(); }
+    // A trade's replay runs over its own days, and a Lab chart has its own bars.
+    function pcReplayDeep(rp) { return !!rp.sym && !rp.story && !rp.opts.lab; }
+    // To a day: the last session on or before it, within what can be replayed. Like 🎲, it starts over.
+    function pcReplayGo(d) {
+      const rp = _pcReplay, all = pcReplayAll();
+      rp.d = all.d[Math.max(rp.min, all.d.filter(x => x <= d).length - 1)];
+      rp.trade = null; rp.part = false;
+      [_pcPin, _pcArm, _pcRuler].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
+      pcReplayDraw();
+    }
+    // What was asked for before the older days arrived ({ d } or { dice }) runs once they have, or have failed.
+    function pcReplayLoad() {
+      const rp = _pcReplay;
+      if (!pcReplayDeep(rp)) return;
+      loadDeepBars(rp.sym).then(() => {
+        if (_pcReplay !== rp) return;
+        const w = rp.want;
+        rp.loading = false; rp.want = null;
+        if (w && w.d) pcReplayGo(w.d); else if (w) __pcReplayRandom(); else if (!pcBusy()) pcReplayDraw(); else pcReplayBar();
+      });
+      rp.loading = (_deepCache[rp.sym] || {}).status === 'loading';
+    }
+    // A desktop browser opens the calendar only from its icon, which is invisible here; a phone opens it by itself.
+    window.__pcReplayPick = function (el) { try { el.showPicker(); } catch (_) {} };
+    window.__pcReplayDate = function (d) {
+      const rp = _pcReplay;
+      if (!rp || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+      if (rp.loading && d < pcReplayAll().d[rp.min]) { rp.want = { d }; pcReplayBar(); } else pcReplayGo(d);
+    };
     function pcReplayDraw() {
       const rp = _pcReplay;
+      rp.want = null;   // a step, a buy or another day picked while loading is the newer choice
       _priceCharts[PC_FULL_ID] = pcReplayAll();
       [_pcSel, _pcZoom].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       const st = pcStoryCut(rp.story, rp.d);
@@ -12822,7 +12998,11 @@
       const rp = _pcReplay, el = document.getElementById('chart-full'), quiz = !!(rp && rp.opts.lab && rp.opts.lab.quiz);
       if (!rp || !el) return;
       const all = pcReplayAll(), t = rp.trade, at = all.d.indexOf(rp.d), left = all.d.length - 1 - at;
-      el.querySelector('.pc-replay-read').textContent = `${quiz ? _setupFmtD(rp.d) : `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)} · `}${quiz ? '' : left ? `${left} hidden` : 'latest bar'}`;
+      el.querySelector('.pc-replay-read').textContent = `${quiz ? _setupFmtD(rp.d) : `${_setupFmtD(rp.d)}/${rp.d.slice(2, 4)}${pcReplayDeep(rp) ? ' ▾' : ''} · `}${quiz ? '' : rp.want ? 'loading…' : left ? `${left} hidden` : 'latest bar'}`;
+      // The date is a picker (the phone's own), over the text; not in a trade's replay or a Lab chart.
+      const pick = el.querySelector('.pc-replay-day'), can = pcReplayDeep(rp);
+      pick.classList.toggle('hidden', !can);
+      if (can && document.activeElement !== pick) { pick.min = rp.loading ? '' : all.d[rp.min]; pick.max = all.d[all.d.length - 1]; pick.value = rp.d; }
       el.querySelector('.pc-replay-btn').textContent = quiz ? 'Reveal' : '✕ Replay';
       const b = (fn, txt, cls, off) => `<button type="button" style="min-height:44px" class="tap touch-manipulation whitespace-nowrap rounded-lg border text-sm px-2 disabled:opacity-40 ${cls}" ${off ? 'disabled' : ''} onclick="${fn}">${txt}</button>`, dim = 'border-slate-600 bg-slate-800 text-slate-200';
       const html = `<div class="flex items-start gap-2 mt-2"><div class="pc-replay-trade flex-1 min-w-0 text-xs text-slate-300 tabular-nums">${rp.story ? (rp.story.sample ? 'Made-up trade. ' : '') + pcTradeAtText(rp.story, pcTradeAt(all, rp.story, rp.d, rp.from)) : t ? pcReplayTradeText(t, pcReplayTrade(all, t, rp.d)) : 'Practice: tap Buy at close, or set Entry & stop to buy at a price that traded this day, or wait for one. Then Next day.'}</div>${rp.story && rp.story.r ? `<button type="button" class="pc-what-btn tap touch-manipulation shrink-0 whitespace-nowrap px-2.5 rounded-lg border text-xs ${rp.what ? 'bg-amber-500/15 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-300 border-slate-600'}" aria-pressed="${!!rp.what}" title="Try another stop, or skip a sale" onclick="__pcWhat()">What if</button>` : ''}</div>${pcWhatHtml(rp, all)}${rp.story ? '' : pcPracticeHtml(t, t ? pcReplayTrade(all, t, rp.d) : null, all, at, b)}
@@ -12855,19 +13035,22 @@
       const at = st ? i0 : sel ? all.d.filter(d => d <= sel).length - 1 : L, min = st ? Math.min(PC_REPLAY_MIN, i0 - 1) : PC_REPLAY_MIN;
       const d0 = all.d[Math.max(min, at < L ? at : L - PC_REPLAY_BACK)];
       _pcReplay = { d: d0, from: all.d[Math.max(0, i0 - 1)], min, story: st, buy: d0, sym: opts.symbol, full: all, opts, tools, day, trade: null };
+      pcReplayLoad();
       pcReplayDraw();
+      if (!st && _pcReplay.loading && sel && sel < all.d[0]) { _pcReplay.want = { d: sel }; pcReplayBar(); }   // a week read on W, before this year
       pcFullNote();
     };
     // Back to the live chart, with the tools and the 1D / 5D view it had.
     function pcReplayEnd() {
       if (_pcReplay.opts.lab && _pcReplay.opts.lab.quiz && _pcReplay.trade) labScoreQuiz(_pcReplay);   // closing on a trade you hold counts it
       const rp = _pcReplay, k = pcToolKey(PC_FULL_ID), el = document.getElementById('chart-full');
-      _priceCharts[PC_FULL_ID] = pcReplayAll();
+      _priceCharts[PC_FULL_ID] = pcReplayLive();
       _pcReplay = null;
       _priceChartOpts[PC_FULL_ID] = rp.story && rp.story.sample ? { ...rp.opts, story: null } : rp.opts;
       [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom].forEach((t, i) => { if (rp.tools[i] === undefined) delete t[k]; else t[k] = rp.tools[i]; });
       if (rp.day && !_pcWeek.on) pcSetDay(true, rp.day.five);
       el.querySelector('.pc-replay-read').textContent = el.querySelector('.pc-replay-bar').innerHTML = '';
+      el.querySelector('.pc-replay-day').classList.add('hidden');
       el.querySelector('.pc-replay-btn').textContent = '↺ Replay';
     }
     window.__pcReplayStep = function (n) {
@@ -12903,6 +13086,7 @@
       pcReplayDraw();
     };
     window.__pcReplayRandom = function () {
+      if (_pcReplay.loading) { _pcReplay.want = { dice: true }; pcReplayBar(); return; }
       const all = pcReplayAll(), top = Math.max(PC_REPLAY_MIN, all.d.length - 1 - PC_REPLAY_ROOM);
       _pcReplay.d = all.d[PC_REPLAY_MIN + Math.floor(Math.random() * (top - PC_REPLAY_MIN + 1))];
       _pcReplay.trade = null; _pcReplay.part = false;
@@ -12936,7 +13120,9 @@
       const b = document.querySelector(`#${CSS.escape(chartId)} .pc-tool-measure`);
       if (b) b.textContent = pcMeasureLabel(chartId);
       const z = document.querySelector(`#${CSS.escape(chartId)} .pc-zoom`), m = z && pcModel(chartId);
-      if (z) z.disabled = !(m && pcZoomNext(chartId, m));
+      const av = document.querySelector(`#${CSS.escape(chartId)} .pc-tool-av`), can = !!(m && pcZoomNext(chartId, m));
+      if (z) { z.disabled = !can; z.classList.toggle('hidden', !!av && !can); }
+      if (av) av.classList.toggle('hidden', can);
     }
     window.__pcMeasure = function (chartId) {
       const k = pcToolKey(chartId), m = pcModel(chartId);

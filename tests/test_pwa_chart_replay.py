@@ -17,7 +17,7 @@ from tests.test_pwa_lookup_setup import _bars, _lookup_any, _run, _search
 _HARNESS = r"""
 const src = require('fs').readFileSync(process.argv[1], 'utf8');
 const [call, args] = JSON.parse(process.argv[2]);
-let code = 'const _pcCutMemo = new WeakMap();\n' + src.match(/\n    (const _setupFmtD = [^\n]*;)/)[1] + '\n';
+let code = 'const _pcCutMemo = new WeakMap();\n' + src.match(/\n    (const PC_REPLAY_KEEP = [^\n]*;)/)[1] + src.match(/\n    (const _setupFmtD = [^\n]*;)/)[1] + '\n';
 for (const f of ['pcTick', 'pcSigned', 'pcCut', 'pcReplayTrade', 'pcReplayTradeText']) {
   const i = src.indexOf('\n    function ' + f + '('), one = src.slice(i + 1, src.indexOf('\n', i + 1));
   code += one.trimEnd().endsWith('}') ? one + '\n' : src.slice(i, src.indexOf('\n    }\n', i) + 7);

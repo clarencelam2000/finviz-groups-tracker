@@ -79,7 +79,7 @@ def test_measure_then_zoom_by_touch_and_back_out():
         tap(".pc-tool-measure")
         assert loc(".pc-zoom").is_disabled()                                  # only the start is picked
         slide(0.35, 0.5)
-        assert "126 sessions" in legend() and loc(".pc-zoom").is_enabled()    # the slide measured, it didn't zoom
+        assert "126 sessions" in legend() and loc(".pc-zoom").is_enabled() and loc(".pc-zoom").is_visible() and loc(".pc-tool-av").is_hidden()    # the slide measured, it didn't zoom
         read = loc(".pc-read").inner_text()
         tap(".pc-zoom")
         n = _ev(page, "pcModel('pc-setup').n")

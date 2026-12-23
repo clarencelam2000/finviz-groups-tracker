@@ -900,6 +900,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 - **Limits:** 21EMA and 50SMA only (the charted lines; the owner's 50EMA tag is not drawn).
 - **User one-liner:** "Small triangle = a day that reached the 21EMA (blue) or 50MA (amber), even trading under it, and closed above. Big = the same after 1+ closes below (undercut and rally)."
 
+## Anchored VWAP on the price chart (CHART-AVWAP, 2026-12-23)
+- **Formula:** from the anchor day on, Σ((high + low + close) ÷ 3 × volume) ÷ Σ volume, on daily bars
+  (`avwapSeries` in `docs/index.html`). A week shows its last day's value; 1D / 5D each day's.
+- **Limits:** daily bars, so the anchor day counts whole; a minute-bar VWAP differs a little. Kept on the device, up to 3 per stock.
+  An anchor older than the chart's year of daily bars can't be drawn and says so.
+- **User one-liner:** "The average price paid for the stock since a day you pick, such as earnings, a gap or a low. Close above it = the average buyer since then is up; below it = down."
+
 ## Gap zones on the price chart + Picks gap chip (DRENDEL-GAPS, 2026-12-18; DRENDEL-SPEC rewrite)
 - **Source:** the owner's spec distilled from Nick Drendel's own teaching ("Mastering Unfilled Gaps")
   plus the Deepvue "Drendel Gap Indicator" spec (both summarized in `knowledge/gap-zones-study-2026-12.md`
