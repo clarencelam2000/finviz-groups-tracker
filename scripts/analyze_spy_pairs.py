@@ -183,7 +183,7 @@ def stock(i: int):
                 continue
             if up == 1:
                 q = h[p]
-                g = lambda key: np.array([float(z[key]) for z in ps] + [np.nan])[q]  # noqa: E731
+                g = lambda key, ps=ps, q=q: np.array([float(z[key]) for z in ps] + [np.nan])[q]  # noqa: E731
                 sa = np.array([c[z["sa"]] for z in ps] + [np.nan])[q]
                 out["first_low"], out["age"] = sa, p - g("k")
                 out["margin"] = (c[p] - sa) / atr[p]
@@ -305,7 +305,7 @@ def row_(name: str, d: pd.DataFrame, m) -> str:
 
 def variant_luck(d: pd.DataFrame, runs=RUNS) -> dict[str, tuple[float, float, float]]:
     """{variant: (gap to the same day's rest, luck alone, luck paid for every variant)}: worst of flips by stock, month and quarter."""
-    out, names = {}, [v for v in VAR if d[f"lo_{v}"].sum() >= 60]
+    names = [v for v in VAR if d[f"lo_{v}"].sum() >= 60]
     E, M = [], []
     for v in names:
         b, h = d[f"brk_lo_{v}"].to_numpy(bool), d[f"lo_{v}"].to_numpy(bool)
@@ -343,7 +343,7 @@ def exit_test(D: pd.DataFrame, F: dict) -> pd.DataFrame:
                 out[t.Index] = (np.nan,) * 7
                 continue
 
-            def go(stop, cut=None, base=risk):
+            def go(stop, cut=None, base=risk, j=j, t=t, slip=slip, lists=lists):
                 v, x, _ = aee.engine(j, t.entry, stop, *lists, aee.ENGINES["eng_no2c"], aee.MAX_HOLD if cut is None else max(1, cut - j))
                 return (v - t.entry - 2 * slip) / base, x - j
             r0, h0 = go(t.stop)
@@ -674,7 +674,7 @@ def report(cache: Path, out_dir: Path, md: Path | None) -> None:
                 out.append(f"| {n.strip('*')} | {lab}, points | {p(v['newhi20'])} / {p(v['newhi60'])} / {p(v['newhi120'])} | {p(v['race31'])} | {p(v['race22'])} | {v['mfe20']:+.1f} / {-v['mae20']:+.1f} | mean {v['x20']:+.1f}% / {v['x60']:+.1f}% | {p(v['lead20'])} / {p(v['lead40'])} / {p(v['lead65'])} |")
                 continue
             z = d[m]
-            s = lambda *k: " / ".join(f"{z[c_].mean():.0%}" for c_ in k)  # noqa: E731
+            s = lambda *k, z=z: " / ".join(f"{z[c_].mean():.0%}" for c_ in k)  # noqa: E731
             out.append(f"| {n.strip('*')} | {lab} | {s('newhi20', 'newhi60', 'newhi120')} | {s('race31')} | {s('race22')} | {z.mfe20.mean():+.1f} / {-z.mae20.mean():+.1f} | {z.x20.median():+.1f}% / {z.x60.median():+.1f}% | {s('lead20', 'lead40', 'lead65')} |")
     out += ["", "New 252-day high within 20 sessions, held / the rest, by how far the high was the evening before (ATR):", "", "| Trades | Under 0.5 | 0.5-1 | 1-2 | 2-4 | 4+ |", "|---|---|---|---|---|---|"]
     for n, d in sets[:3]:
