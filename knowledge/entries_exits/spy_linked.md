@@ -178,4 +178,19 @@ Share of 2,000 runs where chance alone makes a gap this big: results flipped in 
 
 Industries of the low breakouts: no industry on file 9%, Biotechnology 8%, Gold 7%, Oil & Gas E&P 5%, Oil & Gas Midstream 4%. Win 12%, 5R+ 3.2%, 10R+ 1.2%.
 
+## K. Which stock, or when? (SPY-LINKED-WHEN)
+
+Fifths by trades, lowest first. *When* = share of the Top 30 that was linked the evening before. *Which* = the stock's correlation minus the average of that day's trades here.
+
+| Set | Read | 1 | 2 | 3 | 4 | 5 | Fifth minus first, before 2022 / since |
+|---|---|---|---|---|---|---|---|
+| Prior-day-high breaks, Top 30 | When | -0.07 (5,877) | -0.02 (4,925) | +0.05 (4,615) | +0.20 (4,385) | +0.46 (4,157) | +0.69 / +0.34 |
+| Prior-day-high breaks, Top 30 | Which | -0.20 (4,792) | +0.09 (4,792) | +0.14 (4,791) | +0.12 (4,792) | +0.38 (4,792) | +0.19 / +0.89 |
+| Prior-day-high breaks, 31-100 | When | -0.18 (14,654) | -0.05 (12,301) | -0.19 (11,133) | +0.01 (8,887) | +0.39 (11,250) | +0.43 / +0.71 |
+| Prior-day-high breaks, 31-100 | Which | -0.18 (11,645) | -0.01 (11,645) | +0.07 (11,645) | -0.02 (11,645) | +0.08 (11,645) | +0.15 / +0.36 |
+| Undercuts, Top 30 | When | +0.27 (3,585) | +0.14 (2,772) | +0.17 (1,943) | +0.34 (2,831) | +0.55 (2,677) | -0.04 / +0.57 |
+| Undercuts, Top 30 | Which | -0.13 (2,762) | +0.08 (2,761) | +0.51 (2,762) | +0.22 (2,761) | +0.81 (2,762) | +0.39 / +1.30 |
+| Undercuts, 31-100 | When | -0.11 (8,672) | +0.14 (6,716) | -0.09 (4,443) | +0.13 (6,603) | +0.60 (5,926) | +0.57 / +0.84 |
+| Undercuts, 31-100 | Which | -0.10 (6,472) | +0.11 (6,472) | +0.22 (6,472) | +0.13 (6,472) | +0.26 (6,472) | +0.32 / +0.39 |
+
 On the Top 30, 6 of 30 were linked on an average evening of the last year, 4 on 2026-12-18; under 0.2: 8, and 6.

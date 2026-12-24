@@ -66,7 +66,22 @@ Tables: `entries_exits/spy_linked.md`. The app's current exits, 2018-26.
 
 A mark on a row is for choosing between tonight's names, so the test that counts is against the same day's other trades. Away from the Top 30, where the idea came from, that
 is +0.04R on breakouts and mixed on ranks 31-50. Part of the edge is therefore *when* many stocks move with the market, not *which* one to buy. On the Top 30 the same-day gap is
-large (+0.53R on breaks), but that is where it was found. The weak end passes the same test in every band, so it gets the mark. Next test (sprint SPY-LINKED-WHEN): split it into a market reading (how many leaders are linked tonight) and a stock reading.
+large (+0.53R on breaks), but that is where it was found. The weak end passes the same test in every band, so it gets the mark.
+
+## Which stock, or when? (added the same day, table K)
+
+Both. Fifths by trades, lowest to highest:
+
+| | Top 30 breaks | Top 30 undercuts | 31-100 breaks | 31-100 undercuts |
+|---|---|---|---|---|
+| **When:** share of the Top 30 that follows SPY | −0.07 → +0.46R | +0.27 → +0.55R | −0.18 → +0.39R | −0.11 → +0.60R |
+| **Which:** the stock against that day's average | −0.20 → +0.38R | −0.13 → +0.81R | −0.18 → +0.08R | −0.10 → +0.26R |
+
+- On Top 30 breaks *when* climbs at every step (−0.07, −0.02, +0.05, +0.20, +0.46R), more before 2022 (+0.69R) than since (+0.34R).
+- On Top 30 undercuts it had nothing before 2022 (−0.04R).
+- *When* is a lead, not a result: days next to each other share the reading, so it needs the luck test by quarter and a comparison with the signs Today already has
+  (sprint LEADERS-LINKED).
+
 
 ## Limits
 
@@ -78,11 +93,12 @@ large (+0.53R on breaks), but that is where it was found. The weak end passes th
 
 | Finding (plain words) | Result vs its baseline | Floors and checks: passed / failed / not run | Where it goes | Told the owner |
 |---|---|---|---|---|
-| Linked stocks, undercuts | Ranks 51-100 +0.32 vs −0.02R; Top 30 +0.80 vs +0.14 to +0.20R | Passed: bar on new stocks, eras, neighbours. Weak: 5 of 9 years | Lab; no mark until SPY-LINKED-WHEN | 2026-12-24, chat |
+| Linked stocks, undercuts | Ranks 51-100 +0.32 vs −0.02R; Top 30 +0.80 vs +0.14 to +0.20R | Passed: bar on new stocks, eras, neighbours. Weak: 5 of 9 years | Lab; no mark: smaller and level with the same day's others off the Top 30 | 2026-12-24, chat |
 | Linked stocks, breakouts | Ranks 51-100 +0.10 vs −0.09R; Top 30 +0.58 vs −0.05R | Passed narrowly: level with the same day's others on 51-100 | Same | 2026-12-24, chat |
 | Linked and #1 in industry | Top 30 undercuts +1.50R; neither −0.17R | Failed on ranks 31-50 and 51-100 (#1 linked no better) | Lab | 2026-12-24, chat |
 | Moves on its own (under 0.2) | Breaks −0.29 vs +0.08R, undercuts −0.19 vs +0.26R | Passed: six of six cuts, both halves, same day's others, neighbours, luck ≤ 0.1%. Level drawn after the dose table | Mark on Picks rows (Top 30, drug industries left out), Lab | 2026-12-24, chat |
 | Drug and biotech stocks, under 0.2 | Top 30 breaks +0.09 vs −0.24R, undercuts +0.35 vs −0.50R | Failed as its own rule: loses money without its top three stocks, not on 31-50 | Left out of the mark | 2026-12-24, chat |
+| How many leaders follow SPY | Top 30 breaks −0.07R (fewest) to +0.46R (most) | Not run: luck by quarter, against Today's other signs. Weak: undercuts before 2022 | Sprint LEADERS-LINKED | 2026-12-24, chat |
 
 ## Rerun
 
