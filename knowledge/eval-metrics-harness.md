@@ -243,3 +243,5 @@ counts even when managed R is flat (the divergence follow-up's index result, a p
 that case). Rule 10 still stands: a list is tested through entries, and § 4's "Leave out" column still says which
 read is never the main one. For a market-wide gate, family 7's within-day lift can't be computed (§ 4), so "every
 family" means every family that applies to the study type.
+
+**Trims and shuffles (owner, 2026-12-24, working agreement rule 17):** take out as many worst as best trades, stocks or stretches; report it and the shuffle share as footnotes. Neither decides alone.

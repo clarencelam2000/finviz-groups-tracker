@@ -216,6 +216,7 @@
       <div id="today-week"></div>
       <div id="today-since-last"></div>
       <div id="market-tape" class="mb-3"></div>
+      <div id="today-stack"></div>
       <div id="today-billboard"></div>
       <div id="today-market-state"></div>
       <div id="today-breadth"></div>
@@ -1809,6 +1810,9 @@
         { id: 'off_list_reclaim', label: 'Slipped off the RS Top 30, coming back', tabs: ['today'],
           oneLiner: "Stocks that were in the radar's RS Top 30 in the last 25 sessions, dropped off, and closed back above the 21 or 9EMA after 1–10 closes under it.",
           detail: ["Green = closed back above. Grey = still under: a next close over the price shown is a close back above. 'Under X' = above X it also clears a 21EMA after 11+ closes, not listed.", "$15M+/day, at most 4 ATR over the 50-day. After 11–20 closes under the 9EMA it stopped working.", "The radar ranks $1B+ stocks by RS; Picks adds a $2B floor and Finviz's filters, so the lists differ. Names in tonight's Picks Top RS are left out."] },
+        { id: 'stack', label: 'RS Top 30, where the R was', tabs: ['today', 'picks', 'lookup', 'morning'],
+          oneLiner: "The radar's RS Top 30 on a map of nine boxes: its place in its industry by how closely it follows SPY, each with what trades there made since 2018.",
+          detail: ["Rows: #1 of its industry by RS and top 10 on the list, #1 ranked 11–30, or not #1. Columns: 60-session correlation with SPY under 0.2, 0.2–0.5, 0.5+.", "Next session's prices: over the high (break), or a dip under a line that closes back above (undercut). ATR = how far away. Only stocks within 4 ATR of the 50-day.", "Drug and biotech stocks under 0.2 sit in the middle column: on their own they did fine. Lab → Stacked edges."] },
         { id: 'ind_first', label: '#1 in industry', tabs: ['picks'],
           oneLiner: "The highest RS score among its Finviz industry's largest stocks ($1B+, up to 40), marked on stocks in the radar's RS Top 30.",
           detail: ["RS top 10 = also among the 10 strongest of that Top 30, by the unrounded 3/6/9/12-month score that breaks ties at 99.", "Top 30 21EMA undercuts, 2018–26 (21EMA rising, within 4 ATR of the 50MA, stop ≤ 1 ATR): #1 +0.91R a trade, the rest −0.15R. With RS top 10 +1.27R; top 10 but not #1 −0.38R; #1 ranked 11–30 +0.64R.", "Not shown off the list: it didn't beat the same day's others there."] },
@@ -1859,7 +1863,7 @@
           detail: ["Above = close over its own simple 20/50/200-day average; up/down = vs the prior close. Today's members (Nasdaq-100: jmccarrell/n100tickers, S&P 500: fja05680/sp500), Yahoo daily bars.", "Washout = a close under 20% above the 50-day. Thrust = under 20% to over 60% within 15 sessions. 80%+ = broad.", "S&P 500 now = DeanFi's feed (MIT), every 15 min in market hours, until the evening file has that day."] },
         { id: 'billboard', label: 'Billboard (signs posted)', tabs: ['today', 'picks'],
           oneLiner: "Market signs that passed our backtests: posted on Today while they're on, and listed with what would turn them on while they're off.",
-          detail: ["Pullback: QQQ closed 8%+ under its 52-week closing high in the last 20 sessions and is above its 200-day. Overbought: RSI(14) over 70 and no such close in 120 sessions.", "R per trade: backtests 2017–26, Top 30 RS list, sold on a close under the 50-day. Sign on = trades while it was on; whole list = all.", "Tag count = posted signs with that tag. Picks shows a banner while overbought is on."] },
+          detail: ["Pullback: QQQ closed 8%+ under its 52-week closing high in the last 20 sessions and is above its 200-day. Overbought: RSI(14) over 70 and no such close in 120 sessions.", "R: Top 30 RS backtests; QQQ signs 2017–26, 50-day exit; leaders 2018–26, app's exits. Sign on = trades while it was on; whole list = all.", "Leaders with the market: 40%+ of the RS Top 30 follow SPY (correlation 0.5+). Picks: a banner for overbought."] },
         { id: 'top_rs_uar', label: 'Top RS chip: U&R prior low', tabs: ['picks', 'morning'],
           oneLiner: "On Top RS names: the day traded under the prior day's low and closed above it, with whether the 9 and 21 EMAs are rising and the stop distance in ATR.",
           detail: ["9/21 rising = each EMA is above its value 5 sessions earlier, as of the prior close; otherwise the falling one shows (9EMA ↓ / 21EMA ↓).", "Stop = (close − the day's low) ÷ ATR(14). On Morning it uses the live price and the day's low so far. A fact only, no entry or exit rule."] },
@@ -3351,6 +3355,37 @@
     const _lastOn = (r, fallback = '') => r.last_on ? `Last on ${_obMon(r.last_on.start)}${r.last_on.end !== r.last_on.start ? `–${_obMon(r.last_on.end)}` : ''}, ${String(r.last_on.end).slice(0, 4)}.` : fallback;
     const BILLBOARD_BASE = 'Top 30 RS list, 2017–26, sold on a close under the 50-day';
 
+    // ── Sign: many of the RS Top 30 move with SPY ──
+    // radar_waves.json `stack.sign` (theme_radar.stack): share of the list whose 60-session correlation with SPY is 0.5+, on at 40%.
+    // Numbers: knowledge/leaders-linked-study-2026-12.md and knowledge/entries_exits/stacked_edges.md § H; fixed results, updated on a rerun.
+    const LINKED_TITLE = 'Leaders are moving with the market';
+    const LINKED_TESTED = {
+      pdh: { r: 0.47, listR: 0.11, off: 0.01, n: 4895, trim: 0.21 }, uar: { r: 0.55, listR: 0.30, off: 0.24, n: 2661, trim: -0.28 },
+      wide: { pdh: [0.39, -0.11], uar: [0.60, 0.02] }, entries: '23 of 25', wideEntries: '24 of 25', runs: 51,
+      against: [['21EMA undercuts', 0.15, 0.37], ['50-day undercuts', -0.11, 0.26]],
+    };
+    function linkedRead(w) {
+      const k = w && w.stack, s = k && k.sign, h = s && s.share;
+      return h && h.length && h[h.length - 1] != null ? { ...s, now: h[h.length - 1], date: k.date, level: k.rules.share, n: k.rules.list_n, week: h.length > 5 ? h[h.length - 6] : null } : null;
+    }
+    const _lkPct = v => `${Math.round(v * 100)}%`;
+    function linkedResultsHtml() {
+      const T = LINKED_TESTED, w = T.wide;
+      return `<div class="text-[0.7rem] text-slate-300 leading-snug">Ahead on ${T.entries} entries on the Top 30 and ${T.wideEntries} on ranks 31–100, in both halves (before 2022, since). Ranks 31–100: breaks ${_obR(w.pdh[0])} on, ${_obR(w.pdh[1])} off; undercuts ${_obR(w.uar[0])} and ${_obR(w.uar[1])}.</div>
+            <div class="text-[0.7rem] text-slate-400 leading-snug mt-1">The other way on the Top 30: ${T.against.map(([n, a, b]) => `${n} ${_obR(a)} on, ${_obR(b)} off`).join('; ')}. It also trailed in 2021 and 2026.</div>`;
+    }
+    // Pure: (read) → the pop-up body, with the share over the sessions on file.
+    function linkedPopupHtml(o) {
+      const T = LINKED_TESTED, h = o.share.map((v, i) => [i, v]).filter(x => x[1] != null), W = 300, H = 70, x = i => (i / Math.max(1, o.share.length - 1) * W).toFixed(1), y = v => (H - v * H).toFixed(1);
+      return `<div class="linked-popup space-y-2 text-slate-300 text-[0.7rem] leading-snug">
+          <div>On when ${_lkPct(o.level)} or more of the RS Top ${o.n} have daily moves that follow SPY's (correlation 0.5+ over 60 sessions). The idea: leaders then get the market's push as well as their own.</div>
+          <svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="Share of the Top 30 following SPY, last ${o.share.length} sessions"><line x1="0" x2="${W}" y1="${y(o.level)}" y2="${y(o.level)}" stroke="#94a3b8" stroke-dasharray="3 3"/><polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${h.map(([i, v]) => `${x(i)},${y(v)}`).join(' ')}"/></svg>
+          <div class="text-slate-500">Last ${o.share.length} sessions, dotted = ${_lkPct(o.level)}. Now ${_lkPct(o.now)}.</div>
+          <div class="text-xs font-semibold text-slate-200">How it holds up</div>
+          <div>${T.runs} separate stretches since 2018. Without its 3 best and 3 worst, breaks still gain ${_obR(T.pdh.trim)}; undercuts on the Top 30 don't (${_obR(T.uar.trim)}). Its best stretches were recoveries: Dec 2018, Mar 2020, Nov 2023, Apr 2025. About half the lift is SPY itself rising.</div>
+        </div>`;
+    }
+
     // Tested market signs that didn't pass rule 15's floors, listed in the board's last fold so a tested
     // result isn't left untold (owner 2026-12-23). From the study's "Where each finding goes" table;
     // R figures = prior-day-high breaks vs the list unless said. Add a row when a tested sign fails.
@@ -3367,6 +3402,20 @@
 
     // ── The registry: every billboard sign, in display order ──
     const BILLBOARD_SIGNS = [
+      { id: 'leaders_linked', title: LINKED_TITLE, tags: ['other'],
+        lab: 'stacked-edges', study: 'knowledge/leaders-linked-study-2026-12.md',
+        read: ctx => linkedRead(ctx.waves),
+        asOf: o => o.date,
+        on: o => !!o.on,
+        run: o => `on ${o.on_sessions >= o.share.length ? 'over ' : ''}${_plural(o.on_sessions, 'session')}`,
+        facts: o => [['Top 30 with SPY', _lkPct(o.now)], ['5 sessions ago', o.week == null ? '–' : _lkPct(o.week)], ['Turns on at', _lkPct(o.level)]],
+        base: 'Leaders sign: Top 30 RS list, 2018–26, the app\'s exits',
+        tested: () => [['Prior-day-high breaks', LINKED_TESTED.pdh.r, LINKED_TESTED.pdh.listR, ''],
+                       ['Undercut & rally', LINKED_TESTED.uar.r, LINKED_TESTED.uar.listR, 'less certain: not the 21EMA or 50-day ones']],
+        needs: o => `Needs ${Math.ceil(o.level * o.n - 1e-9)} of the Top ${o.n} following SPY (now ${Math.round(o.now * o.n)}).`,
+        lastOn: o => _lastOn(o),
+        results: () => linkedResultsHtml(),
+        popup: o => linkedPopupHtml(o) },
       { id: 'qqq_pullback', title: QQQ_PB_TITLE, tags: ['washout'],
         lab: 'market-breadth', study: 'knowledge/market-breadth-study-2026-12.md',
         read: ctx => qqqPbRead(ctx.ms),
@@ -3404,9 +3453,10 @@
 
     // ── Renderer (generic: no sign-specific code below this line) ──
     // The data the signs read. Add a key (and its loader in billboardEnsure) for a new source.
-    function billboardCtx() { return { ms: state.marketState }; }
+    function billboardCtx() { return { ms: state.marketState, waves: state.radarWaves }; }
     function billboardEnsure(rerender) {
       if (state.marketState === null) loadMarketState().then(rerender);
+      if (state.radarWaves === null) loadRadarWaves().then(() => { if (state.radarWaves !== null) rerender(); });
     }
     // Pure: ctx → [{sign, r}] for every sign whose data is loaded (r non-null).
     function billboardLive(ctx, signs = BILLBOARD_SIGNS) {
@@ -4681,6 +4731,7 @@
       renderSinceLast();
       renderMarketTape();
       renderMarketStateLine();
+      renderTodayStack();
       renderTodayBillboard();
       renderTodayBreadth();
       renderTodayRested();
@@ -10744,7 +10795,7 @@
         ${row('52-week high', s.offHigh === null ? '—' : `$${s.high52.toFixed(2)} <span class="${s.offHigh >= 0 ? 'text-emerald-400' : 'text-slate-300'}">${s.offHigh >= 0 ? 'at the high' : `${Math.abs(s.offHigh).toFixed(Math.abs(s.offHigh) < 0.1 ? 2 : 1)}% below`}</span>`)}
         ${s.relVol === null ? '' : row('Volume', `${s.relVol.toFixed(1)}× its 50-day average`)}
         ${rmvpSetupRowsHtml(entry.bars, row)}
-        ${chartId === 'pc-setup' ? restedCardHtml(symbol) : ''}
+        ${chartId === 'pc-setup' ? restedCardHtml(symbol) + (stackCardHtml(symbol) ? `<div class="text-[0.7rem]">${stackCardHtml(symbol)}</div>` : '') : ''}
         ${rets ? `<div class="text-[0.7rem] text-slate-300 pt-0.5">${rets}</div>` : ''}
         <div class="text-[0.6rem] text-slate-600">Numbers from Yahoo daily bars, so they can differ slightly from Finviz.</div>`);
     }
@@ -17517,6 +17568,7 @@
             </div>
             ${volSetupSectionHtml(r)}
             ${restedCardHtml(ticker)}
+            ${stackCardHtml(ticker)}
             ${topRsChecklistBlockHtml(r)}
             ${scoreDebug}
             ${arielBreakdown}
@@ -17534,7 +17586,7 @@
       // render on their own wrapping line under the row. Inside the fixed w-16 ticker column
       // they overflowed onto the extension number on phones (e.g. DEO "3-up +2.3 ATR" over
       // "4.7×"). The short Focus score and E badges stay beside the ticker.
-      const rowChipsHtml = `${restedChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${indFirstChipHtml(ticker)}${ownMovesChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
+      const rowChipsHtml = `${restedChipHtml(ticker)}${arielRowBadge}${launchReadyChip}${positionChips}${burstRowBadge}${waveChip}${ttChip}${rslChip}${mom40ChipHtml(ticker)}${rsDvolChipHtml(r)}${topRsChipHtml(r)}${stackChipHtml(ticker)}${trendChipHtml(r)}${gapPickChipHtml(r)}${rmvpChipHtml(ticker, opts.rmvpFilter ? state.pickFilters : null, _pF(r.Price), _pF(r.ATR))}${runRankChipHtml(r)}${extChipHtml(ticker)}`;
       const rowBorderCls = 'border-b border-slate-700/40 last:border-0';
 
       const rowClick = opts.expandable ? `onclick="__togglePickRow('${key}','${expandKey}')" style="cursor:pointer"` : '';
@@ -18273,6 +18325,155 @@
       if (typeof v !== 'number') return '';
       const H = OWN_MOVES_HISTORY, n = x => x.toLocaleString('en-US');
       return `<span class="pick-own-chip text-[0.55rem] px-1 rounded font-bold ml-1 bg-slate-700 text-slate-200" title="${escapeHtml(`Its daily moves had a ${v.toFixed(2).replace('-', '−')} correlation with SPY's over 60 sessions (last close). Tested on the Top 30 without drug and biotech stocks, 2018–26, under 0.2: prior-day-high breaks ${_rcR(H.brk)} a trade (${n(H.nBrk)}), the rest ${_rcR(H.brkRest)}; undercuts ${_rcR(H.und)} (${n(H.nUnd)}), the rest ${_rcR(H.undRest)}.`)}">Moves on its own ${v.toFixed(2).replace('-', '−')}</span>`;
+    }
+    // ── STACKED-EDGES (owner ask 2026-12-24) ─────────────────────────────────────────────────
+    // Tonight's Top RS list on the map the study tested: rows = place in its industry, columns = how closely it follows SPY
+    // (radar `stack`, scripts/theme_radar.py stack(); a file without it draws nothing). R figures are the backtest,
+    // [R a trade, trades], from knowledge/entries_exits/stacked_edges.md § B and § G: rerun scripts/analyze_stacked_edges.py and
+    // paste its STACK_GRID line. tests/test_stacked_edges.py recomputes them from the saved trades and fails when they differ.
+    const STACK_GRID = {
+      breaks: { lead10: { own: [-0.01, 748], mid: [0.47, 2815], with: [1.19, 804] }, lead: { own: [-0.05, 880], mid: [-0.05, 3565], with: [0.61, 1905] }, rest: { own: [-0.5, 1503], mid: [-0.13, 5848], with: [0.47, 2754] } },
+      undercuts: { lead10: { own: [0.17, 487], mid: [1.09, 1669], with: [3.1, 442] }, lead: { own: [0.14, 524], mid: [0.18, 1995], with: [0.75, 946] }, rest: { own: [-0.53, 879], mid: [-0.08, 3487], with: [0.24, 1489] } },
+    };
+    const STACK_ALL = { breaks: 0.14, undercuts: 0.34 };
+    // 21EMA undercuts, #1 in industry or not: [after a close under the 9EMA the evening before, straight down from above it]. Not split at
+    // top 10: before 2022 that half went the other way.
+    const STACK_DIP = { first: [1.35, 0.25], rest: [-0.03, -0.32] };
+    // The best box ('lead10|with') by itself: R before 2022 / since, its biggest stock, R without it, the list's R without it.
+    const STACK_BEST = { undercuts: { old: 1.31, now: 4.79, sym: 'AXTI', without: 1.43, listWithout: 0.24 }, breaks: { old: 0.3, now: 2, sym: 'AXTI', without: 0.48, listWithout: 0.11 } };
+    // Payoff shape by place (§ A): [% won, average win, average loss].
+    const STACK_SHAPE = { breaks: { lead10: [17, 7.4, -0.93], lead: [16, 5.6, -0.92], rest: [15, 5.0, -0.94] }, undercuts: { lead10: [12, 18.1, -1.03], lead: [10, 12.9, -1.05], rest: [10, 9.1, -1.03] } };
+    const STACK_P = { lead10: '#1, RS top 10', lead: '#1, RS 11–30', rest: 'Not #1' };
+    const STACK_L = { own: 'On its own', mid: 'In between', with: 'With SPY' };
+    const STACK_LSUB = { own: 'under 0.2', mid: '0.2–0.5', with: '0.5+' };
+    const STACK_MODES = { undercuts: 'Undercuts', breaks: 'Breaks' };
+    let _stackMode = 'undercuts', _stackCell = null;
+    function stackData(data) { return data && data.stack && data.stack.names ? data.stack : null; }
+    function stackRadar() { return stackData(state.radarWaves) || stackData(state.radarData); }   // Themes loads the full file only
+    function stackItem(rd, ticker) { return (rd && rd.names[String(ticker || '').toUpperCase().replace(/\./g, '-')]) || null; }
+    // Pure: the tested [R, trades] of a [p, l] pair, or null when a read is missing.
+    function stackR(mode, p, l) { return (p && l && STACK_GRID[mode][p][l]) || null; }
+    function stackTested(rd, it) { return it.ext <= rd.rules.ext_max_atr; }
+    // Pure: names inside the tested gate, best tested box first, then by RS place.
+    function stackSorted(rd, mode) {
+      return Object.entries(rd.names).filter(([, it]) => stackR(mode, it.p, it.l) && stackTested(rd, it))
+        .sort((a, b) => stackR(mode, b[1].p, b[1].l)[0] - stackR(mode, a[1].p, a[1].l)[0] || a[1].k - b[1].k);
+    }
+    // Pure: the prices the tested entries hang on next session, nearest first → [{p, label, how, atr}].
+    // Break = over tonight's high. Undercut = low under a line, close above it; a line already over the close needs only the close.
+    function stackLines(it, mode) {
+      const d = p => Math.abs(p - it.c) / it.atr;
+      if (mode === 'breaks') return [{ p: it.hi, label: 'the day\'s high', how: 'over', atr: d(it.hi) }];
+      if (!it.up) return [];
+      return [['lo', 'the day\'s low'], ['e9', '9EMA'], ['e21', '21EMA'], ['s50', '50-day']].filter(([k]) => Number.isFinite(it[k]))
+        .map(([k, label]) => ({ p: it[k], label, how: it[k] > it.c ? 'close over' : 'dip under', atr: d(it[k]), key: k })).sort((a, b) => a.atr - b.atr);
+    }
+    function stackLineText(l) { return l.how === 'dip under' ? `dip under ${_rcP(l.p)}, close above` : `${l.how} ${_rcP(l.p)}`; }
+    // Pure: how it moved since last session → {t, cls} or null.
+    function stackMove(it, mode) {
+      const now = stackR(mode, it.p, it.l), was = it.was && stackR(mode, it.was[0], it.was[1]);
+      if (!it.was) return { t: 'new on the list', cls: 'text-sky-300' };
+      if (!now || !was || now[0] === was[0]) return null;
+      return now[0] > was[0] ? { t: `▲ from ${_rcR(was[0])}`, cls: 'text-emerald-300' } : { t: `▼ from ${_rcR(was[0])}`, cls: 'text-slate-400' };
+    }
+    function _stackBg(r) { const a = r >= 0 ? Math.min(0.75, 0.08 + r * 0.22) : Math.min(0.5, -r * 0.7); return `background:rgba(${r >= 0 ? '5,150,105' : '190,60,80'},${a.toFixed(2)})`; }
+    // Pure: the 3 × 3 map. `sel` = 'p|l' outlined; counts = names in each box ({'p|l': n}) or null for a one-stock map; tap = boxes are buttons.
+    function stackGridHtml(mode, sel, counts, tap) {
+      const cell = (p, l) => {
+        const [r, n] = STACK_GRID[mode][p][l], id = `${p}|${l}`, k = counts ? counts[id] || 0 : null, on = id === sel;
+        const body = `<span class="block text-xs font-bold text-white tabular-nums">${_rcR(r)}</span><span class="block text-[0.6rem] ${k ? 'text-white' : 'text-slate-300'}">${counts ? (k ? `${k} tonight` : '–') : `${n.toLocaleString('en-US')} trades`}</span>`;
+        const cls = `stack-cell rounded-md text-center py-1 min-h-[44px] ${on ? 'ring-2 ring-white' : ''} ${counts && !k ? 'opacity-60' : ''}`;
+        return tap ? `<button class="${cls}" data-cell="${id}" aria-pressed="${on}" aria-label="${STACK_P[p]}, ${STACK_L[l]}: ${_rcR(r)}, ${k} tonight" style="${_stackBg(r)}">${body}</button>` : `<div class="${cls}" style="${_stackBg(r)}">${body}</div>`;
+      };
+      return `<div class="stack-grid grid gap-1 items-center" style="grid-template-columns:4.6rem repeat(3,minmax(0,1fr))">
+          <span></span>${Object.keys(STACK_L).map(l => `<span class="text-center text-[0.6rem] text-slate-300 leading-tight">${STACK_L[l]}<span class="block text-slate-500">${STACK_LSUB[l]}</span></span>`).join('')}
+          ${Object.keys(STACK_P).map(p => `<span class="text-[0.65rem] text-slate-300 leading-tight">${STACK_P[p]}</span>${Object.keys(STACK_L).map(l => cell(p, l)).join('')}`).join('')}</div>`;
+    }
+    function _stackWho(it) { return `${it.pl ? `#${it.pl} of ${it.n} in ${it.ind}` : 'no industry rank'} · RS place ${it.k} · ${it.corr == null ? 'no SPY read' : `${it.corr.toFixed(2).replace('-', '−')} with SPY${it.l === 'mid' && it.corr < 0.2 ? ' (drug stock)' : ''}`}`; }
+    // Pure: the 21EMA dip read for one stock → text or ''.
+    function stackDipText(it) {
+      const v = it.up && it.e21 < it.c && it.p ? STACK_DIP[it.p === 'rest' ? 'rest' : 'first'] : null;
+      if (!v) return '';
+      return it.u9 ? `Closed under its 9EMA ${it.u9} session${it.u9 === 1 ? '' : 's'}: 21EMA undercuts after that made ${_rcR(v[0])}, straight down ${_rcR(v[1])}` : '';
+    }
+    function stackBestText(mode) { const b = STACK_BEST[mode]; return `Before 2022 ${_rcR(b.old)}, since ${_rcR(b.now)}. Without ${b.sym}, its biggest: ${_rcR(b.without)}, list ${_rcR(b.listWithout)}.`; }
+    // Pure: Today's card, or '' without the radar's `stack`.
+    function stackTodayHtml(rd, mode, cell, behind) {
+      if (!rd) return '';
+      const all = stackSorted(rd, mode), counts = {};
+      if (!Object.keys(rd.names).length) return '';
+      all.forEach(([, it]) => { const id = `${it.p}|${it.l}`; counts[id] = (counts[id] || 0) + 1; });
+      const sel = cell && STACK_GRID[mode][cell.split('|')[0]] ? cell : all.length ? `${all[0][1].p}|${all[0][1].l}` : 'lead10|with';
+      const [sp, sl] = sel.split('|'), [r, n] = STACK_GRID[mode][sp][sl], here = all.filter(([, it]) => `${it.p}|${it.l}` === sel);
+      const up = all.filter(([, it]) => { const m = stackMove(it, mode); return m && m.t[0] === '▲'; }).map(([t]) => t);
+      const row = ([t, it]) => {
+        const lines = stackLines(it, mode), l = lines[0], m = stackMove(it, mode), dip = mode === 'undercuts' ? stackDipText(it) : '';
+        return `<button class="stack-name block w-full text-left rounded-lg active:bg-slate-700 border border-slate-600 bg-slate-900/40 px-2 py-1.5 min-h-[44px]" data-sym="${escapeHtml(t)}">
+            <div class="flex items-baseline justify-between gap-2 text-xs"><b class="text-slate-100">${escapeHtml(t)}</b><span class="text-right text-slate-100">${l ? `${escapeHtml(stackLineText(l))} <span class="text-slate-400">${l.label} · ${l.atr.toFixed(1)} ATR</span>` : '<span class="text-slate-400">21EMA not rising: no undercut tested</span>'}</span></div>
+            <div class="text-[0.65rem] text-slate-400 leading-snug mt-0.5">${escapeHtml(_stackWho(it))}${m ? ` · <span class="${m.cls}">${m.t}</span>` : ''}</div>
+            ${dip ? `<div class="text-[0.65rem] ${it.p === 'rest' ? 'text-slate-400' : 'text-emerald-300'} leading-snug">${dip}</div>` : ''}</button>`;
+      };
+      const left = Object.keys(rd.names).length - all.length;
+      return `<div class="today-stack rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 mb-3">
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-200">▦ RS Top 30, where the R was ${guideInfoBtn('stack')}</span><span class="text-[0.6rem] text-slate-500 whitespace-nowrap">${_rlDay(rd.date)} close</span></div>
+          ${behind ? `<div class="stack-behind text-[0.65rem] text-amber-300 mt-1">Prices end ${_rlDay(rd.date)}, behind the newest group data.</div>` : ''}
+          <div class="flex gap-1 my-1.5" role="group" aria-label="Entry">${Object.entries(STACK_MODES).map(([k, v]) => `<button class="stack-mode flex-1 rounded-md text-xs min-h-[44px] ${k === mode ? 'bg-slate-600 text-white font-semibold' : 'bg-slate-900/50 text-slate-400'}" data-mode="${k}" aria-pressed="${k === mode}">${v}</button>`).join('')}</div>
+          ${stackGridHtml(mode, sel, counts, true)}
+          ${up.length ? `<div class="stack-up text-[0.65rem] text-emerald-300 mt-1.5">Moved to a better box tonight: ${up.map(escapeHtml).join(', ')}</div>` : ''}
+          <div class="text-[0.7rem] text-slate-300 mt-2"><b>${STACK_P[sp]} · ${STACK_L[sl]}</b>: ${_rcR(r)} a trade over ${n.toLocaleString('en-US')} trades, whole list ${_rcR(STACK_ALL[mode])}. ${STACK_P[sp]} row: ${STACK_SHAPE[mode][sp][0]}% won, winners ${_rcR(STACK_SHAPE[mode][sp][1]).replace(/0R$/, 'R')}, losers ${_rcR(STACK_SHAPE[mode][sp][2])}.${sel === 'lead10|with' ? ` ${stackBestText(mode)}` : ''}</div>
+          <div class="stack-names space-y-1.5 mt-1">${here.length ? here.map(row).join('') : '<div class="text-[0.7rem] text-slate-400 py-1">No stock in this box tonight.</div>'}</div>
+          <div class="text-[0.6rem] text-slate-500 leading-snug mt-1.5">Backtest 2018–26, the app's exits. ${mode === 'breaks' ? "Break = over the prior day's high, stop at its low." : 'Undercut = low under the line, close back above, 21EMA rising, stop at that low within 1 ATR.'}${left ? ` ${left} of ${Object.keys(rd.names).length} not placed: over ${rd.rules.ext_max_atr} ATR above the 50-day, or no industry rank.` : ''}</div>
+          <div class="flex gap-4 text-[0.7rem]">${all.length ? `<button class="stack-flip text-sky-400 min-h-[44px]">▶ Flip ${all.length} chart${all.length === 1 ? '' : 's'}, best box first</button>` : ''}<button class="stack-lab text-slate-400 underline min-h-[44px]" onclick="openLab('stacked-edges')">How it was tested → Lab</button></div>
+        </div>`;
+    }
+    // Pure: chart deck in the card's order, with the nearest entry line (and a break's stop) drawn.
+    function stackDeck(rd, mode) {
+      return stackSorted(rd, mode).map(([t, it]) => {
+        const l = stackLines(it, mode)[0], r = stackR(mode, it.p, it.l);
+        return { ticker: t, badge: `${STACK_P[it.p]} · ${STACK_L[it.l]}`, sub: `${STACK_MODES[mode]} in this box made ${_rcR(r[0])}${l ? `. Next: ${stackLineText(l)} (${l.atr.toFixed(1)} ATR)` : ''}`,
+          levels: !l ? [] : [{ p: l.p, label: mode === 'breaks' ? 'Break' : 'Undercut line', cls: 'text-emerald-300' }, ...(mode === 'breaks' ? [{ p: it.lo, label: 'Tested stop', cls: 'text-rose-300' }] : [])] };
+      });
+    }
+    function renderTodayStack() {
+      const el = document.getElementById('today-stack');
+      if (!el) return;
+      if (state.radarWaves === null) { el.innerHTML = ''; loadRadarWaves().then(() => { if (state.tab === 'today' && state.radarWaves !== null) renderTodayStack(); }); return; }
+      const rd = stackData(state.radarWaves), fr = radarFreshness(state.radarWaves, state.latestSnapshotDate);
+      el.innerHTML = stackTodayHtml(rd, _stackMode, _stackCell, !!(fr && fr.behind));
+      el.querySelectorAll('.stack-name').forEach(b => b.addEventListener('click', () => window.__lookupSym(b.dataset.sym)));
+      el.querySelectorAll('.stack-mode').forEach(b => b.addEventListener('click', () => { _stackMode = b.dataset.mode; _stackCell = null; renderTodayStack(); }));
+      el.querySelectorAll('.stack-cell').forEach(b => b.addEventListener('click', () => { _stackCell = b.dataset.cell; renderTodayStack(); }));
+      const fb = el.querySelector('.stack-flip');
+      if (fb) fb.addEventListener('click', () => { chartFlipRegister('stack', stackDeck(rd, _stackMode), 'RS Top 30, best box first'); window.__openChartFlip('stack', 0); });
+    }
+    // Pure: one stock's place on both maps, with its next entry prices: expanded Picks row, Lookup, and the chip's pop-up.
+    function stackCardBody(rd, ticker) {
+      const it = stackItem(rd, ticker);
+      if (!it) return '';
+      const placed = stackR('breaks', it.p, it.l), ok = stackTested(rd, it);
+      const block = mode => { const [r, n] = stackR(mode, it.p, it.l), ls = ok ? stackLines(it, mode).slice(0, 3) : [];
+        return `<div class="mt-2"><div class="text-slate-200 font-semibold mb-1">${STACK_MODES[mode]}: ${_rcR(r)} <span class="text-slate-400 font-normal">(${n.toLocaleString('en-US')} trades, whole list ${_rcR(STACK_ALL[mode])})</span></div>${stackGridHtml(mode, `${it.p}|${it.l}`, null, false)}
+          ${ls.length ? `<div class="mt-1 text-slate-300">Next session: ${ls.map(l => `${escapeHtml(stackLineText(l))} <span class="text-slate-500">(${l.label}, ${l.atr.toFixed(1)} ATR)</span>`).join(' · ')}</div>` : ''}</div>`; };
+      const dip = stackDipText(it), best = it.p === 'lead10' && it.l === 'with' ? Object.keys(STACK_MODES).map(m => `<div class="text-slate-400 mt-1">${STACK_MODES[m]}: ${stackBestText(m)}</div>`).join('') : '';
+      return `<div class="text-slate-300">${escapeHtml(_stackWho(it))}</div>
+          ${ok ? '' : `<div class="text-amber-300 mt-1">${it.ext.toFixed(1)} ATR above its 50-day: the test only took stocks within ${rd.rules.ext_max_atr}.</div>`}
+          ${placed ? block('undercuts') + block('breaks') : '<div class="text-slate-400 mt-1">Not placed: its industry has under 5 rated stocks here, or it has no SPY read.</div>'}
+          ${best}${dip ? `<div class="${it.p === 'rest' ? 'text-slate-400' : 'text-emerald-300'} mt-1">${dip}</div>` : ''}
+          <div class="text-[0.6rem] text-slate-500 mt-1">Backtest 2018–26, the app's exits; past results, not a forecast. ${_rlDay(rd.date)} close. <button class="tap underline" onclick="event.stopPropagation();__stackLab()">Full study → Lab</button></div>`;
+    }
+    function stackCardHtml(ticker) {
+      const b = stackCardBody(stackRadar(), ticker);
+      return b ? `<div class="stack-card mt-2 pt-2 border-t border-slate-700/50"><div class="font-semibold text-slate-200 mb-1">▦ Where it sits in the RS Top 30 ${guideInfoBtn('stack')}</div>${b}</div>` : '';
+    }
+    // The one chip for all three reads (it replaces "#1 in industry" and "Moves on its own" once the radar has `stack`); tap = the map.
+    // Shown when at least one read is out of the ordinary: #1 in its industry, or on its own / with SPY.
+    function stackChipHtml(ticker) {
+      const rd = stackRadar(), it = stackItem(rd, ticker);
+      if (!it) return rd ? '' : indFirstChipHtml(ticker) + ownMovesChipHtml(ticker);
+      const parts = [it.p === 'lead10' ? '#1 in industry · RS top 10' : it.p === 'lead' ? '#1 in industry' : '', it.l === 'with' ? 'with SPY' : it.l === 'own' ? 'on its own' : ''].filter(Boolean);
+      if (!parts.length) return '';
+      const best = it.p === 'lead10' && it.l === 'with';
+      return `<span role="button" tabindex="0" class="pick-stack-chip tap cursor-pointer text-[0.6rem] px-1.5 py-0.5 rounded font-bold ml-1 ${best ? 'bg-emerald-700 text-white' : 'bg-slate-700 text-slate-200'}" onclick="event.stopPropagation();__stackPeek('${escapeHtml(String(ticker))}')" onkeydown="if(event.key==='Enter'){event.stopPropagation();__stackPeek('${escapeHtml(String(ticker))}')}">▦ ${parts.join(' · ')} ›</span>`;
     }
     // The "M40 #k" chip for one ticker (Picks rows): '' above MOM40_CHIP_MAX_RANK or without a read.
     function mom40ChipHtml(ticker) {
@@ -24564,7 +24765,7 @@
 
       const header = `
         <div class="flex justify-between items-center">
-          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)}${restedChipHtml(ticker)} ${grp}</span>${pill}
+          <span><span class="font-bold text-sm tracking-wide">${escapeHtml(ticker)}</span>${lrChip}${lrPos}${rsLineChipHtml(ticker)}${restedChipHtml(ticker)}${stackData(state.radarWaves) ? stackChipHtml(ticker) : ''} ${grp}</span>${pill}
         </div>`;
 
       const sessionsLeft = parseInt(entry.sessions_remaining, 10);
@@ -24990,7 +25191,7 @@
       return `
         <div class="bg-slate-800 border border-slate-700 border-l-4 ${meta.stripe} rounded-lg px-3.5 py-3">
           <div class="flex justify-between items-center">
-            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${restedChipHtml(r.ticker)}${deltaChip(r0)} ${grp}</span>
+            <span><span class="font-bold text-sm tracking-wide">${r.ticker}</span>${launchReadyChip}${posChips || ''}${focusChip}${rsLineChipHtml(r.ticker)}${restedChipHtml(r.ticker)}${stackData(state.radarWaves) ? stackChipHtml(r.ticker) : ''}${deltaChip(r0)} ${grp}</span>
             <span class="text-[10.5px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${meta.pill}">${meta.label}</span>
           </div>
           ${morningCardBody(r)}
@@ -26107,6 +26308,16 @@
       sheet.classList.add('translate-y-full');
       setTimeout(() => overlay.classList.add('hidden'), 300);
     }
+    // STACKED-EDGES: the ▦ chip's pop-up.
+    window.__stackLab = function () { closeGroupPeek(); window.openLab('stacked-edges'); };
+    window.__stackPeek = function (ticker) {
+      const overlay = document.getElementById('peek-overlay'), b = stackCardBody(stackRadar(), ticker);
+      if (!overlay || !b) return;
+      document.getElementById('peek-title').textContent = `${ticker} in the RS Top 30`;
+      document.getElementById('peek-body').innerHTML = `<div class="stack-peek text-[0.7rem]">${b}</div>`;
+      overlay.classList.remove('hidden');
+      requestAnimationFrame(() => document.getElementById('peek-sheet').classList.remove('translate-y-full'));
+    };
 
     // Picks tie-in: surfaces today's Picks-selected stocks from this group, if any.
     // state.picksData is already the max-date slice (picks_latest.csv) — no date

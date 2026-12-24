@@ -10,7 +10,7 @@ import pytest
 INDEX = Path(__file__).resolve().parent.parent / "docs" / "index.html"
 _HARNESS = r"""
 const s = require('fs').readFileSync(process.argv[1], 'utf8');
-const a = s.indexOf('    // ── RECLAIM-CARD (owner yes'), b = s.indexOf('    // The "M40 #k" chip for one ticker');
+const a = s.indexOf('    // ── RECLAIM-CARD (owner yes'), b = s.indexOf('    // ── STACKED-EDGES (owner ask');
 const grab = f => { const i = s.indexOf('\n    function ' + f + '('); return s.slice(i, s.indexOf('\n    }\n', i) + 7); };
 const oneLine = f => { const i = s.indexOf('    function ' + f + '('); return s.slice(i, s.indexOf('\n', i) + 1); };
 const [fn, args, waves] = JSON.parse(process.argv[2]);
