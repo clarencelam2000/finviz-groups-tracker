@@ -51,6 +51,13 @@ def test_lab_link_lands_under_the_header_and_stays_while_data_loads():
             page.evaluate("document.body.style.paddingBottom = '500px'")
             page.wait_for_timeout(150)
             assert abs(page.evaluate(GAP, "lab-target") + 292) <= 2
+            # So does a scroll with no touch on the page (iPhone status-bar tap).
+            page.evaluate("window.openLab('target')")
+            page.evaluate("window.scrollTo(0, 0)")
+            page.wait_for_timeout(150)
+            page.evaluate("document.body.style.paddingBottom = '700px'")
+            page.wait_for_timeout(150)
+            assert page.evaluate("window.scrollY") == 0
             # A jump still held when you leave doesn't follow you to the next tab, and Back returns to its spot.
             page.evaluate("window.openLab('target')")
             at = page.evaluate("window.scrollY")
@@ -113,8 +120,8 @@ def test_lab_flippers():
 
 def test_scan_and_recent_flippers():
     radar = {"schema": 6, "dates": DAYS[-2:], "baskets": {}, "name_fields": ["rs", "tt", "h52", "c", "atr", "e21"],
-             "names": {"LOW": [90, 8, -3, 50, 2, 49], "TOP": [99, 8, 0, 80, 2, 79], "OUT": [40, 2, -40, 9, 1, 10]}}
-    scans = [{"id": "s1", "name": "Mine", "scr": {"rs": 85}, "seen": None}]
+             "names": {"LOW": [90, 8, -3, 50, 2, 49], "TOP": [99, 8, 0, 80, 2, 79], "OUT": [40, 2, -40, 9, 1, 10], "AMD": [97, 2, -40, 9, 1, 10]}}
+    scans = [{"id": "s1", "name": "Mine", "scr": {"rs": 85, "tt": 7}, "seen": None}]
     recent = [{"type": "ticker", "name": "AMD"}, {"type": "group", "name": "Energy", "groupKey": "sectors"}, {"type": "ticker", "name": "MU"}]
     server = start_static_server(ROOT / "docs")
     try:
@@ -131,6 +138,17 @@ def test_scan_and_recent_flippers():
             page.evaluate("window.__closeChartFlip()")
             page.click("[data-tab='lookup']")
             assert page.locator("[data-deck='lookup-Recent']").inner_text() == "▶ Flip 2 charts"           # groups left out
+            # Chips drawn before the radar file arrived: the facts still show once it's here.
+            held = []
+            page.route("**/radar_recent.json*", lambda r: held.append(r))
+            page.reload()
+            page.wait_for_selector("[data-deck='lookup-Recent']")
+            page.click("[data-deck='lookup-Recent']")
+            wait_until(page, lambda: held)
+            assert "RS 97" not in page.inner_text("#chart-flip")
+            for r in held:
+                r.fulfill(body=json.dumps(radar), content_type="application/json")
+            wait_until(page, lambda: "RS 97" in page.inner_text("#chart-flip"))
             assert not errors, errors
             b.close()
     finally:

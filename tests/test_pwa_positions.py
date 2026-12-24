@@ -1103,6 +1103,46 @@ def test_closed_section_excludes_grace_rows_no_dupes(server):
         browser.close()
 
 
+def test_two_closed_trades_in_one_stock_count_once_when_marked(server):
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page()
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[_closed_row(trade_id=t, ticker=s, sessions_since_close=10)
+                                           for t, s in (("a", "AAA"), ("b", "AAA"), ("c", "BBB"))])
+        _boot(page, signed_in=True)
+        page.click("[data-tab='positions']")
+        page.click("[onclick='posToggleClosed()']")
+        page.wait_for_selector("[data-deck=positions-closed]", state="attached")
+        page.evaluate("document.querySelector('[data-deck=positions-closed]').click()")
+        page.keyboard.press("m")          # marks AAA and moves on
+        page.evaluate("window.__chartFlipGrid(true)")
+        grid = page.inner_text("#chart-flip .flip-marked")
+        assert "in this list · 1" in grid and "Flip 2" not in grid
+        browser.close()
+
+
+def test_trade_form_opens_with_its_ticker_in_view(server):
+    # JUMP-TO: links land on the form's top, not on its price box with the ticker behind the header.
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 390, "height": 700})
+        _base_routes(page)
+        _mock_worker(page, positions_rows=[_pos_row()])
+        _boot(page, signed_in=True)
+        page.add_style_tag(content=".sticky{position:sticky}.top-0{top:0}#positions-content{padding:900px 0}")
+        for call in ("tookOpen('')", "tookOpen('AMD')", "manualOpenFromLookup('AMD')"):
+            page.evaluate("window.switchTab('today', true)")
+            page.evaluate(f"window.{call}")
+            gap = """() => { const f = document.getElementById('manual-form'); return f ? Math.round(f.getBoundingClientRect().top
+                      - document.getElementById('top-bar').getBoundingClientRect().bottom) : null; }"""
+            wait_until(page, lambda: page.evaluate(gap) in (7, 8, 9))
+            assert page.evaluate("document.getElementById('manual-ticker').getBoundingClientRect().bottom") < 700
+        browser.close()
+
+
 def test_closed_card_outcome_math_and_auto_cue(server):
     # Case 4: posClosedCardHtml's realized $/R math and the "auto" confirmation-status cue.
     from playwright.sync_api import sync_playwright

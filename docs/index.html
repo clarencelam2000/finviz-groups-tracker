@@ -868,13 +868,21 @@
     let _jumpGo = null;   // re-applies the held jump; render() uses it instead of the tab's saved position
     function jumpTo(find, { under = null } = {}) {
       if (_navScrollStop) _navScrollStop();
-      let y = null;
+      let y = null, at = null, tall = null;   // wanted spot; where the page ended up; page height then
       const go = () => {
         const el = find();
         if (!el || !el.getClientRects().length) return;
         const bar = document.getElementById('top-bar').offsetHeight + (under ? under() : 0);
         y = Math.max(0, Math.round(window.scrollY + el.getBoundingClientRect().top - bar - JUMP_GAP_PX));
         window.scrollTo(0, y);
+        at = window.scrollY;
+        tall = document.documentElement.scrollHeight;
+      };
+      // A scroll with no touch on the page (iPhone status-bar tap, scrollbar drag): moved, though nothing grew.
+      const moved = () => {
+        if (at === null || document.documentElement.scrollHeight !== tall || Math.abs(window.scrollY - at) <= JUMP_GAP_PX) return;
+        y = window.scrollY;
+        stop();
       };
       go();
       const ends = ['touchstart', 'wheel', 'keydown', 'pointerdown'];
@@ -883,11 +891,13 @@
       function stop() {
         obs.disconnect(); clearTimeout(timer);
         ends.forEach(t => window.removeEventListener(t, stop, true));
+        window.removeEventListener('scroll', moved);
         _navScrollStop = _jumpGo = null;
         if (y !== null) _navScroll[_navIndex] = y;
       }
       _navScrollStop = stop;
       _jumpGo = go;
+      window.addEventListener('scroll', moved, { passive: true });
       ends.forEach(t => window.addEventListener(t, stop, { capture: true, passive: true }));
       obs.observe(document.body);
     }
@@ -9204,7 +9214,10 @@
 
     // The saved tickers as a chart flipper (groups in the list are left out).
     function savedFlipHtml(label, list) {
-      return chartFlipDeckButton('lookup-' + label, list.filter(x => x.type === 'ticker').map(x => chartFlipStockItem(String(x.name).toUpperCase())), label);
+      const items = () => chartFlipDedupe(list.filter(x => x.type === 'ticker').map(x => chartFlipStockItem(String(x.name).toUpperCase())));
+      const html = chartFlipDeckButton('lookup-' + label, items(), label);
+      _flipDecks['lookup-' + label].live = items;   // the chips draw before the radar file is here
+      return html;
     }
 
     // Render empty-state chips: pinned > recents > top-momentum data chips.
@@ -14235,7 +14248,7 @@
     // Grid of the deck: tap a ticker to jump; marked names on top with their actions.
     function chartFlipGridHtml(deck) {
       const marks = chartFlipMarks();
-      const inDeck = deck.items.filter(it => marks.includes(it.ticker)).map(it => it.ticker);
+      const inDeck = [...new Set(deck.items.map(it => it.ticker))].filter(t => marks.includes(t));   // closed trades can repeat a ticker
       const cell = (it, i) => {
         const on = i === _flipIdx, mk = marks.includes(it.ticker);
         return `<button class="flip-cell font-mono text-xs px-2 py-1.5 rounded border ${on ? 'bg-sky-600 text-white border-sky-500' : mk ? 'bg-amber-500/15 text-amber-200 border-amber-500/50' : 'bg-slate-800 text-slate-300 border-slate-700'}" onclick="__chartFlipJump(${i})">${mk ? '★' : ''}${escapeHtml(it.ticker)}</button>`;
@@ -14313,6 +14326,11 @@
       _flipDeck = deckId;
       _flipGrid = false;
       _watchMarkedMsg = '';
+      if (deck.live) {   // facts as of the tap, and again once the radar file lands
+        const waiting = state.radarData === null;
+        deck.items = deck.live();
+        if (waiting) loadRadar().then(() => { deck.items = deck.live(); if (_flipDeck === deckId) renderChartFlip(); });
+      }
       // The list row needs the watchlist to light the name's current list (and list taps load it
       // before saving anyway); ask once if it isn't here yet.
       ensureWatchlistLoaded(() => { if (_flipDeck) renderChartFlip(); });
@@ -23329,8 +23347,8 @@
       switchTab('positions', true);
       setTimeout(() => {
         const f = document.getElementById(sym ? 'manual-entry' : 'manual-ticker');
-        if (f) f.focus();
-        jumpTo(() => document.getElementById('manual-entry'));
+        if (f) f.focus({ preventScroll: true });
+        jumpTo(() => document.getElementById('manual-form'));
       }, 50);
     };
 
@@ -23343,7 +23361,7 @@
         state.manualEntry.resolved = { company_name: data.company_name, finviz_sector: data.finviz_sector };
       }
       switchTab('positions', true);
-      jumpTo(() => document.getElementById('manual-entry'));
+      jumpTo(() => document.getElementById('manual-form'));
     };
 
     function manualEntryHtml() {
@@ -23422,7 +23440,7 @@
       const errRow = m.error ? `<div class="text-center text-[11px] text-red-400 mb-1.5">${escapeHtml(manualErrorText(m.error))}</div>` : '';
 
       return `
-        <div class="mb-3 bg-slate-900/60 border border-sky-900/50 rounded-lg px-3 py-3 space-y-2.5">
+        <div id="manual-form" class="mb-3 bg-slate-900/60 border border-sky-900/50 rounded-lg px-3 py-3 space-y-2.5">
           <div class="flex justify-between items-center">
             <div class="text-xs font-semibold text-slate-300">Log a position manually</div>
             <button onclick="manualCloseForm()" class="text-[11px] text-slate-500 hover:text-slate-300">Cancel</button>
@@ -23716,7 +23734,7 @@
       const deck = _flipDecks[_flipDeck];
       if (!deck || !posIsSignedIn()) return;
       const marks = chartFlipMarks();
-      const names = deck.items.map(it => it.ticker).filter(t => marks.includes(t));
+      const names = [...new Set(deck.items.map(it => it.ticker))].filter(t => marks.includes(t));
       if (!names.length) return;
       if (_watchMarkedBusy) return;
       const tm = watchTierMeta(tier);
@@ -24143,7 +24161,7 @@
       state.manualEntry.ticker = ticker;
       state.manualEntry.graduateWatchId = id;
       switchTab('positions', true);
-      jumpTo(() => document.getElementById('manual-entry'));
+      jumpTo(() => document.getElementById('manual-form'));
     };
 
     window.__toggleWatchMenu = function (key) {
