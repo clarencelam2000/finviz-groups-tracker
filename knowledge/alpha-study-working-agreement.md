@@ -331,16 +331,18 @@ measure for its first option, the leader pullback health check.
 > how good these are. Restate my intents, and then I’d want you to also write my thoughts into the codebase and
 > anywhere else for future Claude’s to know my opinions and thoughts."*
 
-The quote above is the owner's. Everything below in this rule is ours.
+The quote above is the owner's. Everything below in this rule is ours, except his quoted reply.
 
-**Claude's restatement of his intent (ours, posted 2026-12-24; he has not confirmed or corrected it yet):**
+**Claude's restatement of his intent (ours, posted 2026-12-24; his reply is below):**
 - What we test are heuristics for what shows up on charts. A "no edge" result can only be as good as the measure behind it.
 - He doesn't want a real edge marked as a false negative because our criteria were narrow, too few, or limited by what we understand.
 - So metrics and success criteria come first, in this study and in every study after it.
 - He wants this written where every future Claude will read it.
 
-**Starting metric kit:** `knowledge/eval-metrics-harness.md` § 7 (ours, not owner rules; the owner has not
-confirmed it). Owner-question pattern 24 is the checklist line for it.
+**His reply (2026-12-24)**, to the question whether to merge this with the rewording so path results can count too:
+*"Yes merge it"* and *"And also, the rest LGTM."*
+
+**Metric kit:** `knowledge/eval-metrics-harness.md` § 7 (ours, not his words; its item 8 is applied on that yes). Owner-question pattern 24 is the checklist line for it.
 
 **Earlier cases where a narrow yardstick gave a false negative (ours, for future sessions):**
 - THEME-RADAR (2026-12-14, rule 8): the article's scan tested as a pp buy-and-hold looked mixed; a managed R

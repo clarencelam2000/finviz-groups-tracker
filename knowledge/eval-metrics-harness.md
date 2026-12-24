@@ -5,7 +5,8 @@ before any setup, list, scan or feature study.** It is the standard set of measu
 rule 16 has the owner's view on evaluation and success criteria (his words, 2026-12-24); § 7 is our proposed kit. The working
 agreement still decides how results are read and reported. Where the two differ, § 5 says which wins.
 
-**The decision rule:** managed R with the EV notes decides (working agreement rules 7, 8, 10, 11; pattern 18).
+**The decision rule:** managed R with the EV notes is the main read (working agreement rules 7, 8, 10, 11; pattern 18),
+and a "no edge" verdict needs every family in § 7 that applies to the study type flat (owner's yes, 2026-12-24; rule 16).
 Lists are tested through entries (rule 10). Everything else in this file describes the path, the market
 and the running costs. Pillars 2–3 (MFE / MAE, ATR races) never rank setups whose edge comes from long holds:
 the rested leg's winners held a median 52 sessions, past any 20-session window.
@@ -219,13 +220,12 @@ whether past values are rewritten (compare an early copy with today's, or its gi
 member list built them. DeanFi's advance-decline history is rebuilt from today's S&P 500 every run and 17%
 of dates moved more than 2 points; the study rebuilt the measures from point-in-time members instead.
 
-## 7. Claude's proposed default metric kit (ours, not owner rules; owner has not confirmed)
+## 7. Claude's default metric kit (ours, not the owner's words; item 8 applied on his yes, 2026-12-24)
 
 Why it exists: the owner's view (working agreement rule 16, his words, 2026-12-24) that our results are only as
 good as our evaluations and success criteria, and that a real edge must not be marked a false negative
 because of our own criteria. This menu was proposed in chat on 2026-12-24 for the leader pullback health check
-and as the default kit for studies after it. It is ours. Every line below is a proposal the owner has not
-confirmed; don't quote any of it as his.
+and as the default kit for studies after it. It is ours: don't quote any item as his words. His reply on 2026-12-24 is in working agreement rule 16.
 
 1. **Path:** a new high within 20, 60 or 120 sessions; half or all of the pullback won back; up X ATR before down Y ATR.
 2. **R outcomes:** the 0.1 ATR stop, a wider stop under the pullback low, and exits on the 21EMA, the 50MA or a trailing stop.
@@ -234,13 +234,12 @@ confirmed; don't quote any of it as his.
 5. **Leadership itself:** whether it is still in the top RS ranks 4, 8 and 13 weeks later, and whether the RS line makes a new high before price.
 6. **Trader-side:** how many good entries it gives after the flag, and what a false alarm costs compared with a missed exit.
 7. **Ranking quality:** lift in the top decile, precision in the top 10 and 20, and calibration, split by market regime and tested walk-forward.
-8. **Proposed rule:** no "no edge" claim unless every family is flat, plus a table of what was tested and what wasn't.
+8. **Rule (applied on his yes, 2026-12-24):** no "no edge" claim unless every family is flat, plus a table of what was tested and what wasn't.
 
-**Open for the owner (conflict, not resolved here):** item 8 sits against this file's decision rule at the top
-("managed R with the EV notes decides"; pillars 2–3 never rank long-hold setups) and the same line in root
-`CLAUDE.md`, and against § 4's "Leave out" column and § 5 row 2 (rule 10: a list is tested through entries, never
-as "buy every name at the close"; the fixed-horizon read is never the main one). Item 8 would let a path,
-leadership or ranking family carry a finding when managed R is flat (the divergence follow-up's index result, a
-path read the mean return missed, is that case). Until he decides, managed R stays the decision rule, and the
-other families are run and reported beside it. For a market-wide gate, family 7's within-day lift can't be
-computed (§ 4), so "every family" means every family that applies to the study type.
+**Settled (2026-12-24):** item 8 sat against this file's old decision rule ("managed R with the EV notes decides").
+Asked whether to merge the rewording so path results can count too, the owner answered "Yes merge it". So managed R
+is the main read, but a "no edge" verdict needs every family that applies flat: a path, leadership or ranking result
+counts even when managed R is flat (the divergence follow-up's index result, a path read the mean return missed, is
+that case). Rule 10 still stands: a list is tested through entries, and § 4's "Leave out" column still says which
+read is never the main one. For a market-wide gate, family 7's within-day lift can't be computed (§ 4), so "every
+family" means every family that applies to the study type.
