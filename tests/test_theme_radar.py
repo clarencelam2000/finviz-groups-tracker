@@ -923,6 +923,9 @@ def test_own_moves_matches_the_study_feature():
     assert want < tr.RC_OWN_CORR and got == {"OWN": round(want, 2)}
     assert tr.own_moves(C, None, C.columns, idx[-1]) is None and tr.own_moves(C, b.iloc[:-1], C.columns, idx[-1]) is None
     assert tr.own_moves(C.iloc[-40:], b, C.columns, idx[-1]) == {}
+    odd = C.copy()
+    odd.loc[idx[-5] + pd.Timedelta(hours=12)] = [np.nan, np.nan, 50.0]     # a date only one stock has
+    assert tr.own_moves(odd.sort_index(), b, C.columns, idx[-1]) == got
 
 
 def test_reclaims_carries_own_only_with_the_benchmark():

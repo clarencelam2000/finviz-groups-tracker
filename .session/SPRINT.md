@@ -1059,9 +1059,10 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ **BIG-VOLUME-BREAKOUT** (2026-12-24): fails off the Top 30 (0.00 vs −0.03R); `knowledge/big-volume-breakout-2026-12.md`.
   - ✅ **SPY-LINKED** (2026-12-24): passed on ranks 51–100, clearly on undercuts, narrowly on breakouts; `knowledge/spy-linked-study-2026-12.md`.
   - ✅ **OWN-MOVES-MARK** (2026-12-24): Picks mark for Top 30 stocks with a correlation to SPY under 0.2, without drug industries (−0.27 vs +0.23R on breaks).
-  - ⬜ **SPY-LINKED-WHEN** (from SPY-LINKED): is it which stock, or when many leaders move with SPY? Decides between a Picks mark and a market line on Today.
+  - ✅ **SPY-LINKED-WHEN** (2026-12-24): both which stock and when; study § Which stock, or when.
+  - ⬜ **LEADERS-LINKED** (from SPY-LINKED-WHEN): share of the Top 30 that follows SPY as a market sign on Today's Billboard (breaks −0.07R fewest → +0.46R most). Needs luck by quarter and a comparison with the existing signs.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
-  - ⬜ **CHART-LINKED-FLIP** (from CHART-DAILY-WEEKLY): the same in the chart flipper, if the owner uses it in full screen.
+  - ✅ **CHART-LINKED-FLIP** (2026-12-24): full screen opened from the chart flipper has Prev / Mark / Next and keeps + Weekly, range and view.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.
   - **CHART-KEEP**: keep one chart picture per logged trade. Needs new Cloudflare storage: ask the owner first.
   - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.

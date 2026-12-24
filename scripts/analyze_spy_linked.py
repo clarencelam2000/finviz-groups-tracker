@@ -176,6 +176,18 @@ def main(argv=None) -> int:
     low = D[brk & (D.c60 < .2)]
     top = low.drop_duplicates(["sym", "date"]).industry.replace("", "no industry on file").value_counts(normalize=True).head(5)
     out += ["", "Industries of the low breakouts: " + ", ".join(f"{k} {v:.0%}" for k, v in top.items()) + f". Win {(low[APP] > 0).mean():.0%}, 5R+ {(low[APP] >= 5).mean():.1%}, 10R+ {(low[APP] >= 10).mean():.1%}."]
+    lst = app_list(F).fillna(False).astype(bool)
+    wide = ((R.rolling(60).corr(q["SPY"]).where(lst) >= LINKED).sum(axis=1) / lst.sum(axis=1).replace(0, np.nan)).to_numpy()[row - 1]     # share of the Top 30 that is linked
+    rel = (D.c60 - D.groupby("date").c60.transform("mean")).to_numpy()
+    out += ["", "## K. Which stock, or when? (SPY-LINKED-WHEN)", "", "Fifths by trades, lowest first. *When* = share of the Top 30 that was linked the evening before. *Which* = the stock's correlation minus the average of that day's trades here.", "",
+            "| Set | Read | 1 | 2 | 3 | 4 | 5 | Fifth minus first, before 2022 / since |", "|---|---|---|---|---|---|---|---|"]
+    for n, m in (("Prior-day-high breaks", brk), ("Undercuts", und)):
+        for lab, z in (("Top 30", D.who == "top30"), ("31-100", D.who != "top30")):
+            k = (m & z).to_numpy()
+            r, e = D[APP].to_numpy(float)[k], (D.year >= 2022).to_numpy()[k]
+            for name, x in (("When", wide[k]), ("Which", rel[k])):
+                g = pd.qcut(x, 5, labels=False, duplicates="drop")
+                out.append(f"| {n}, {lab} | {name} | " + " | ".join(f"{r[g == i].mean():+.2f} ({int((g == i).sum()):,})" for i in range(5)) + " | " + " / ".join(f(r[(g == 4) & (e == h)].mean() - r[(g == 0) & (e == h)].mean()) for h in (False, True)) + " |")
     last = D.date.max()
     share = R.rolling(60).corr(q["SPY"]).where(app_list(F).fillna(False).astype(bool))
     out += ["", f"On the Top 30, {(share >= LINKED).sum(axis=1).iloc[-250:].mean():.0f} of 30 were linked on an average evening of the last year, {int((share.loc[last] >= LINKED).sum())} on {last:%Y-%m-%d}; under 0.2: {(share < .2).sum(axis=1).iloc[-250:].mean():.0f}, and {int((share.loc[last] < .2).sum())}."]

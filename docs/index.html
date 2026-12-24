@@ -1814,7 +1814,7 @@
           detail: ["RS top 10 = also among the 10 strongest of that Top 30, by the unrounded 3/6/9/12-month score that breaks ties at 99.", "Top 30 21EMA undercuts, 2018–26 (21EMA rising, within 4 ATR of the 50MA, stop ≤ 1 ATR): #1 +0.91R a trade, the rest −0.15R. With RS top 10 +1.27R; top 10 but not #1 −0.38R; #1 ranked 11–30 +0.64R.", "Not shown off the list: it didn't beat the same day's others there."] },
         { id: 'own_moves', label: 'Moves on its own', tabs: ['picks'],
           oneLiner: "The stock's daily moves had a correlation under 0.2 with SPY's over the last 60 sessions, marked on stocks in the radar's RS Top 30.",
-          detail: ["The number: 1 = moves with SPY, 0 = no link. Not on drug, biotech and diagnostics stocks (the opposite) or over 4 ATR above the 50-day (untested).", "Top 30, 2018–26, app's exits: prior-day-high breaks −0.27R a trade, the rest +0.23R; undercuts (21EMA rising, stop ≤ 1 ATR) −0.21R, the rest +0.52R.", "Same result on ranks 31–50 and 51–100, in both halves, and against the same day's other trades. Lab → #1 in its industry."] },
+          detail: ["The number: 1 = moves with SPY, 0 = no link. Not on drug, biotech and diagnostics stocks (the opposite) or over 4 ATR above the 50-day (untested).", "Top 30, 2018–26, app's exits: prior-day-high breaks −0.27R a trade, the rest +0.23R; undercuts (21EMA rising, stop ≤ 1 ATR) −0.21R, the rest +0.52R.", "Same direction on ranks 31–50 and 51–100, in both halves, and against the same day's other trades. Lab → #1 in its industry."] },
         { id: 'rs_dvol', label: 'RS rating and $ volume', tabs: ['picks', 'morning'],
           oneLiner: "RS 98 · $312M/day: the stock's RS rating (1–99, prior session) and its 20-day average dollar volume, shown as plain facts on every pick.",
           detail: ["RS rating = the radar's 1–99 rank of the stock's 3/6/9/12-month returns (3-month counts double) vs the ~2,300 radar stocks; as of the prior session.", "$ volume = 20-day average of close × volume. If that is missing, Price × Avg Volume from the scrape. Each half is hidden when unknown."] },
@@ -1832,7 +1832,7 @@
           detail: ["The average is the 20 sessions before the day, so a spike doesn't count in its own average; on W it is 10 weeks. Up or down = the close against the prior close. While the market is open the day's volume is so far, against full days."] },
         { id: 'chart_linked', label: 'Two charts, linked', tabs: ['lookup', 'picks'],
           oneLiner: "Full screen, + Weekly: a small weekly chart over the daily one. On 1D and 5D it is + Daily. Slide on either and the other marks the same time.",
-          detail: ["Shaded on the small chart = what the big one shows. Lift your finger on an earlier week and the daily chart goes there, as far back as its year of prices; Zoom out returns. It stays put while Measure or Entry & stop is open.", "Weekly lines: 21-week EMA, 10 and 40-week averages. Daily: 21EMA, 50MA, 200MA. vol = against the 10 bars before. All other tools stay on the big chart."] },
+          detail: ["Shaded = what the big chart shows. Lift your finger on an earlier week and the daily chart goes there, up to a year back; Zoom out returns. Not while Measure or Entry & stop is open.", "Weekly lines: 21-week EMA, 10 and 40-week averages. Daily: 21EMA, 50MA, 200MA. vol = against the 10 bars before. Tools stay on the big chart.", "Opened from ▶ Flip charts, full screen has Prev, Mark and Next; range and view stay as set."] },
         { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
           oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
           detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
@@ -12266,6 +12266,7 @@
         if (at !== last || _pcPin[pcToolKey(chartId)]) pcShowDay(el.querySelector('.pc-plot'), m, at); else pcReadHold(read, m, last);
         if (chartId === PC_FULL_ID) {
           pcReplayBar();
+          pcFlipBar();
           pcCtxPaint();
           pcFullFit();   // sets the plot's height, which decides which Fib lines and labels fit
           if (_pcPin[pcToolKey(chartId)] && el.isConnected) pcShowDay(el.querySelector('.pc-plot'), m, at);
@@ -13106,14 +13107,67 @@
           <label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="__pcReplayPick(this)" onchange="__pcReplayDate(this.value)"></label>
           <span class="ml-auto"></span><button type="button" class="tap touch-manipulation pc-ctx-btn hidden mr-2 px-2 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm whitespace-nowrap" onclick="__pcCtxToggle()"></button>
           <button type="button" class="tap pc-replay-btn mr-2 px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
-          <button type="button" class="tap pc-full-close px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-ctx"></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
+          <button type="button" class="tap pc-full-close px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-ctx"></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div><div class="pc-flip-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       document.body.appendChild(el);
       // Held as "already open" so a day read on the card is kept.
       el.querySelector('.pc-full-chart').innerHTML = `<div id="${PC_FULL_ID}" data-key="${escapeHtml(pcToolKey(PC_FULL_ID))}"></div>`;
       document.getElementById(PC_FULL_ID).outerHTML = priceChartHtml(PC_FULL_ID, daily, o);
+      if (chartId === 'pc-flip') el._flipKey = pcFlipKey();
     };
+    // CHART-LINKED-FLIP (2026-12-24): full screen opened in the chart flipper keeps the flipper's own ‹ Prev / Mark / Next › at the
+    // bottom and steps in place, so + Weekly, 1D / 5D / W and the range stay as set from name to name. The flipper under it stays the
+    // one source: every button is its own, and renderChartFlip() calls pcFlipSync() after it has moved.
+    function pcFlipItem() {
+      const deck = _pcFullFrom === 'pc-flip' && document.getElementById('chart-flip') && document.getElementById('chart-full') ? _flipDecks[_flipDeck] : null;
+      return (deck && deck.items[_flipIdx]) || null;
+    }
+    // What the full screen shows; a deck that re-registers (a watchlist or radar load) keeps the same key, so a redraw never drops a measurement.
+    function pcFlipKey() { const it = pcFlipItem(); return it ? `${it.ticker}|${(it.story && it.story.d0) || ''}|${JSON.stringify((it.levels || []).map(l => l.p))}` : ''; }
+    function pcFlipBar() {
+      const el = document.getElementById('chart-full'), box = el && el.querySelector('.pc-flip-bar');
+      if (!box) return;
+      const it = _pcReplay ? null : pcFlipItem(), n = it ? _flipDecks[_flipDeck].items.length : 0;
+      box.innerHTML = it ? chartFlipNavHtml(n, chartFlipMarks().includes(it.ticker), true) : '';
+    }
+    function pcFlipSync() {
+      const el = document.getElementById('chart-full'), it = pcFlipItem();
+      if (!it) { if (el && _pcFullFrom === 'pc-flip') __pcFullClose(); return; }   // the list emptied
+      if (_flipGrid) { __pcFullClose(); return; }   // Done ▦: the list, with the marked names on top
+      const key = pcFlipKey(), t = it.ticker, tools = [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, ...Object.values(_pcPicksAside).flat()];
+      if (el._flipKey !== key) {
+        if (_pcReplay) pcReplayEnd();
+        const k = pcToolKey(PC_FULL_ID);
+        if (_priceCharts[PC_FULL_ID]) pcCopyTools(k, k.replace(PC_FULL_ID, 'pc-flip'));   // back to that name's card, as closing does
+        tools.forEach(x => { delete x[k]; });
+        el._flipKey = key; el._flipDrawn = false;   // the scroll stays: someone reading RSI down the list keeps it in view
+      } else if (el._flipDrawn !== false) { pcFlipBar(); return; }
+      const o = _priceChartOpts['pc-flip'] || {}, e = _barsCache[t], ok = e && e.status === 'ok' && o.symbol === t && !!_priceCharts['pc-flip'];
+      const box = el.querySelector('.pc-full-chart');
+      el.querySelector('.pc-replay-btn').disabled = !ok;
+      _priceChartOpts[PC_FULL_ID] = ok ? o : { symbol: t };
+      if (ok) {
+        pcCopyTools(pcToolKey('pc-flip'), pcToolKey(PC_FULL_ID));
+        el._flipDrawn = true;
+        _priceCharts[PC_FULL_ID] = _priceCharts['pc-flip'];
+        box.innerHTML = `<div id="${PC_FULL_ID}"></div>`;
+        pcRerender(PC_FULL_ID);
+        box.style.minHeight = '';
+      } else {
+        // Nothing of the last name may stay on screen under the new one's title.
+        delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
+        const bad = e && e.status === 'error';
+        box.style.minHeight = `${box.offsetHeight}px`;   // keeps the scroll while it loads
+        box.innerHTML = `<div class="pc-flip-wait text-sm text-slate-400 text-center" style="padding:5rem 0">${bad ? `${e.error === 'ticker_not_found' ? 'No price history for this symbol.' : "Chart didn't load."} <button type="button" class="tap px-2 text-sky-400" onclick="__pcFlipRetry()">Retry</button>` : 'Loading chart…'}</div>`;
+        if (!e || e.status === 'loading' || !_barsCache.SPY || _barsCache.SPY.status === 'loading') pcFlipWait(t);
+        pcCtxPaint();
+      }
+      pcFullNote();
+      pcFlipBar();
+    }
+    function pcFlipWait(t) { Promise.all([loadBars(t), loadBars('SPY')]).then(() => { const it = pcFlipItem(); if (it && it.ticker === t) renderChartFlip(); }); }
+    window.__pcFlipRetry = function () { const it = pcFlipItem(); if (it) { pcFlipWait(it.ticker); renderChartFlip(); } };
     // LAB-LIVE: a title of its own and a note under the chart (opts.title / opts.note). A followed trade's note
     // gives its ending away, so Replay hides it; a practice setup's holds only what was known that evening.
     function pcFullNote() {
@@ -13134,7 +13188,7 @@
       if (_pcReplay) pcReplayEnd();   // the card gets its own tools and view back
       el.remove();
       document.body.style.overflow = _pcFullOverflow;
-      if (_priceCharts[from]) { pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
+      if (_priceCharts[from]) { if (_priceCharts[PC_FULL_ID]) pcCopyTools(pcToolKey(PC_FULL_ID), pcToolKey(from)); rerenderPriceCharts(); }
       [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, ...Object.values(_pcPicksAside).flat()].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
     };
@@ -13741,6 +13795,7 @@
       if (onHandle && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown')) return;   // moves that line
       ev.stopImmediatePropagation();
       if (onHandle) return;
+      if ((ev.key === 'm' || ev.key === 'M') && !_pcReplay && pcFlipItem()) { __chartFlipMark(); return; }
       if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { ev.preventDefault(); if (_pcReplay) __pcReplayStep(ev.key === 'ArrowLeft' ? -1 : 1); else __pcNudge(PC_FULL_ID, ev.key === 'ArrowLeft' ? -1 : 1); }
     }, true);
     // PC-NUDGE: step the day being read by one session (a day is 2-3 px wide on 6M, too narrow to
@@ -14388,14 +14443,16 @@
       if (!_flipUndo || _flipUndo.deck !== _flipDeck) return '';
       return `<div class="flip-undo ${pos} flex justify-center pointer-events-none z-30"><div class="pointer-events-auto flex items-center gap-2 rounded-lg bg-slate-700 border border-slate-600 pl-3 pr-1 text-xs text-slate-100 shadow-lg" role="status">★ ${escapeHtml(_flipUndo.t)} marked<button class="tap px-3 py-2 text-sky-300 font-semibold" onclick="__chartFlipUndo()">Undo</button></div></div>`;
     }
-    function chartFlipNavHtml(n, marked) {
+    // count: the place in the list on the last button (full screen, whose header has no room for it).
+    function chartFlipNavHtml(n, marked, count) {
+      const at = count ? ` <span class="pc-flip-n text-xs font-normal opacity-70 tabular-nums">${_flipIdx + 1}/${n}</span>` : '';
       const last = _flipIdx >= n - 1, b = 'touch-manipulation py-3 rounded-lg font-semibold';
       const undo = chartFlipUndoHtml('absolute left-0 right-0 bottom-full mb-2');
       return `<div class="flip-bar sticky bottom-0 mt-auto -mx-3 px-3 pt-2 bg-slate-950 border-t border-slate-800 z-30" style="padding-bottom:max(0.5rem, env(safe-area-inset-bottom))">${undo}<div class="flex gap-2">
           <button class="${b} w-1/4 text-base ${_flipIdx === 0 ? 'bg-slate-800/50 text-slate-600' : 'bg-slate-800 text-slate-200 active:bg-slate-700'}" ${_flipIdx === 0 ? 'disabled' : ''} onclick="__chartFlipStep(-1)" aria-label="Previous chart">‹ Prev</button>
           <button class="flip-mark ${b} flex-1 text-base border ${marked ? 'bg-amber-500/20 text-amber-200 border-amber-500/60' : 'bg-slate-800 text-slate-200 border-slate-600 active:bg-amber-500/20'}" aria-pressed="${marked}" onclick="__chartFlipMark()">${marked ? '★ Marked' : '☆ Mark'}</button>
-          ${last ? `<button class="${b} flex-1 text-base bg-sky-700/60 text-sky-100" onclick="__chartFlipGrid(true)" aria-label="End of list">Done ▦</button>`
-        : `<button class="${b} flex-1 text-base bg-slate-800 text-slate-200 active:bg-slate-700" onclick="__chartFlipStep(1)" aria-label="Next chart">Next ›</button>`}
+          ${last ? `<button class="${b} flex-1 text-base bg-sky-700/60 text-sky-100" onclick="__chartFlipGrid(true)" aria-label="End of list">Done ▦${at}</button>`
+        : `<button class="${b} flex-1 text-base bg-slate-800 text-slate-200 active:bg-slate-700" onclick="__chartFlipStep(1)" aria-label="Next chart">Next ›${at}</button>`}
         </div></div>`;
     }
     window.__chartFlipUndo = function () {
@@ -14448,7 +14505,7 @@
       if (_flipGrid) return `<div class="max-w-xl mx-auto px-3 pb-6" style="padding-top:max(0.75rem, env(safe-area-inset-top))">${chartFlipTopHtml(deck, n)}${chartFlipGridHtml(deck)}${chartFlipUndoHtml('fixed left-0 right-0 bottom-6')}</div>`;
       const t = it.ticker, r = it.r;
       cardChartRegister(t, 'pc-flip', it.levels || [], it.story);
-      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) { loadBars(nx.ticker); if (_pcWeek.on) loadWeekBars(nx.ticker); if (_pcDay.on) loadDayBars(nx.ticker); } }
+      for (let k = 1; k <= CHART_FLIP_PRELOAD; k++) { const nx = deck.items[_flipIdx + k]; if (nx) { loadBars(nx.ticker); if (_pcWeek.on || (_pcCtxOn && pcFlipItem())) loadWeekBars(nx.ticker); if (_pcDay.on) loadDayBars(nx.ticker); } }
       const tEnc = encodeURIComponent(t), qw = 'qw_flip_' + t;
       const company = it.company !== undefined ? it.company : (r && r.Company) || '';
       let sub = it.sub, facts = it.facts, badge = it.badge || '';
@@ -14487,7 +14544,7 @@
     }
     function renderChartFlip() {
       const el = document.getElementById('chart-flip');
-      if (el) { el.innerHTML = chartFlipHtml(); el.scrollTop = 0; }
+      if (el) { el.innerHTML = chartFlipHtml(); el.scrollTop = 0; pcFlipSync(); }
     }
     window.__openChartFlip = function (deckId, i) {
       const deck = _flipDecks[deckId];

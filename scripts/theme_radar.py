@@ -935,10 +935,10 @@ def own_moves(C: pd.DataFrame, bench: pd.Series | None, names, d) -> dict[str, f
     """PURE. {ticker: correlation} of the names under RC_OWN_CORR on session d (each needs all RC_OWN_SESSIONS moves). None without the benchmark."""
     if bench is None or not np.isfinite(bench.reindex(C.index).get(d, np.nan)):
         return None
-    r = C[sorted(names)].loc[:d].iloc[-RC_OWN_SESSIONS - 1:].pct_change(fill_method=None).iloc[1:]
-    b = bench.reindex(C.index).ffill().pct_change().reindex(r.index)
+    b = bench.reindex(C.index).loc[:d].dropna().iloc[-RC_OWN_SESSIONS - 1:]     # the benchmark's dates: a day only some stocks have can't blank the rest
+    r, b = C.loc[b.index, sorted(names)].pct_change(fill_method=None).iloc[1:], b.pct_change().iloc[1:]
     v = r.loc[:, r.notna().all()].corrwith(b) if len(r) == RC_OWN_SESSIONS else pd.Series(dtype=float)
-    return {t: round(float(x), 2) for t, x in v.items() if x < RC_OWN_CORR}
+    return {t: round(float(x), 2) for t, x in v.items() if round(float(x), 2) < RC_OWN_CORR}
 
 
 def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, industries: dict[str, list[str]], d,
