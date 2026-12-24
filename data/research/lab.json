@@ -2800,7 +2800,7 @@
     {
      "label": "Tested entry",
      "value": "+0.96R vs +0.27R",
-     "sub": "a trade; typical trade −1R"
+     "sub": "a trade; medians −1.00R vs −0.20R"
     },
     {
      "label": "3+ green, stop ≤ 0.5 ATR",
@@ -2910,35 +2910,35 @@
    "title": "Leader health score: a leader's 15% pullback, re-read every close",
    "added": "2026-12-24",
    "batch": "Leader green flags",
-   "callout": "Five chart facts, added up each night (−2 to +3), split a leader's pullback days far better than the break-day flags: at +3 77% made a new high within 120 sessions, at −2 19% (all 43%).",
+   "callout": "Five chart facts, added up each night (−2 to +3), split a leader's pullback days far better than the break-day flags: at +3 76% made a new high within 120 sessions, at −2 18% (all 42%).",
    "kpis": [
     {
      "label": "New high ≤ 120 sessions",
-     "value": "77% vs 19%",
+     "value": "76% vs 18%",
      "sub": "score +3 vs −2, any pullback session"
     },
     {
      "label": "Final top",
-     "value": "13% vs 63%",
+     "value": "17% vs 64%",
      "sub": "no new high within 250"
     },
     {
      "label": "Next-session tested entry",
      "value": "+1.09R vs +0.35R",
-     "sub": "a trade; typical trade −1R"
+     "sub": "a trade; medians −1.00R vs −0.40R"
     },
     {
      "label": "Ranking (AUC)",
-     "value": "0.72 vs 0.56",
+     "value": "0.72 vs 0.55",
      "sub": "score vs green count from the break"
     }
    ],
    "paras": [
     "**The score** (ours, round thresholds), read at any session's close from the break to 126 sessions on: +1 close 10%+ above the 200-day; +1 the median RS of the other stocks in its industry 75+; +1 close above the 50-day; −1 close under the 200-day; −1 RS rating under 80. The same rules at the break and every later night.",
-    "**Why it can work:** a leader's pullback ends with institutions defending it (holds the long average, takes back the 50-day, keeps RS, its group stays strong) or distributing it (loses the 200-day, RS fades). Those footprints show up during the pullback, not only on the break day, so tonight's state says more than the break-day snapshot: the green count carried from the break ranks new highs at AUC 0.56, the score at 0.72.",
+    "**Why it can work:** a leader's pullback ends with institutions defending it (holds the long average, takes back the 50-day, keeps RS, its group stays strong) or distributing it (loses the 200-day, RS fades). Those footprints show up during the pullback, not only on the break day, so tonight's state says more than the break-day snapshot: the green count carried from the break ranks new highs at AUC 0.55, the score at 0.72.",
     "**The tested entry:** the U&R of the prior day's low the next session (tonight's score, tomorrow's order), filled at that low, stop 0.1 ATR under that session's low, exit a close under the 50-day, 0.02 ATR slippage a side. At +3: +1.09R a trade over 7,940 trades, 15% won at +13.17R on average, 4.7% at 10R+; without the best 3 +0.74R. The money is in the tail.",
-    "**At the break** the score ties the green count on new highs (AUC 0.610 vs 0.612) and ranks 2× legs and RS 90+ three months later better; its top level made +1.29R a trade (523 trades) vs +0.96R for 4 of 4 green. New high / tested R by score at the break: −2 30% / +0.43R, −1 48% / +0.23R, 0 55% / +0.34R, +1 60% / +0.43R, +2 64% / +0.67R, +3 73% / +1.29R.",
-    "**Five rules vs a model on everything:** walk-forward LightGBM on 700+ features at the break ranked new highs at 0.549 against the score's 0.603 (it overfit 4,989 breaks); during the pullback 0.715 vs 0.724. Fitted year by year on earlier years only, the score's level rates held within 1–4 points (Brier skill +15%)."
+    "**At the break** the score ties the green count on new highs (AUC 0.606 vs 0.607) and ranks 2× legs and RS 90+ three months later better; its top level made +1.29R a trade (523 trades) vs +0.96R for 4 of 4 green. New high / tested R by score at the break: −2 30% / +0.43R, −1 48% / +0.23R, 0 54% / +0.34R, +1 58% / +0.43R, +2 63% / +0.67R, +3 72% / +1.29R.",
+    "**Five rules vs a model on everything:** walk-forward LightGBM on 700+ features at the break ranked new highs at 0.549 against the score's 0.600 (it overfit 4,989 breaks); during the pullback 0.711 vs 0.720. Fitted year by year on earlier years only, the score's level rates held within 4 points (Brier skill +15%)."
    ],
    "table": {
     "cols": [
@@ -2957,8 +2957,8 @@
      [
       "+3",
       "20,114",
-      "77%",
-      "13%",
+      "76%",
+      "17%",
       "45%",
       "+1.09",
       "15%",
@@ -2969,8 +2969,8 @@
      [
       "+2",
       "60,954",
-      "67%",
-      "22%",
+      "66%",
+      "25%",
       "41%",
       "+0.90",
       "21%",
@@ -2981,8 +2981,8 @@
      [
       "+1",
       "61,419",
-      "57%",
-      "31%",
+      "56%",
+      "33%",
       "31%",
       "+0.57",
       "32%",
@@ -2993,8 +2993,8 @@
      [
       "0",
       "53,800",
-      "50%",
-      "36%",
+      "49%",
+      "37%",
       "13%",
       "+0.56",
       "28%",
@@ -3006,7 +3006,7 @@
       "−1",
       "68,523",
       "33%",
-      "48%",
+      "50%",
       "9%",
       "+0.57",
       "32%",
@@ -3017,8 +3017,8 @@
      [
       "−2",
       "114,253",
-      "19%",
-      "63%",
+      "18%",
+      "64%",
       "5%",
       "+0.35",
       "42%",
@@ -3029,8 +3029,8 @@
      [
       "All",
       "379,063",
-      "43%",
       "42%",
+      "44%",
       "19%",
       "+0.57",
       "32%",
@@ -3039,14 +3039,14 @@
       "8/9"
      ]
     ],
-    "caption": "Every pullback session of 4,989 breaks, 2018–2026 (15% depth). R = the next session's tested entry, each trade once. Halves 2018–21 / 2022–26.",
+    "caption": "Every pullback session of 4,989 breaks, 2018–2026 (15% depth). New high and final top counted only on sessions with the whole 120 / 250 sessions after them. R = the next session's tested entry, each trade once. Halves 2018–21 / 2022–26.",
     "bold_rows": [
      0
     ]
    },
    "notes": [
     "Weak spots: with QQQ under its 200-day, +3 sessions made +0.03R a trade (1,690) vs +1.37R above it; the new-high ranking held in both tapes (AUC 0.71 / 0.72). +3 made less R than −2 in 2022, 2024, 2026. At the break, R by score isn't in order below +3.",
-    "The score was picked on the same 2018–26 sample (only its level rates were fitted walk-forward); every threshold moved a notch either way kept the sign and the order. The live record (every break from Dec 24 on, with its score at the break and at the tested entry) is its first fresh test.",
+    "The score was picked on the same 2018–26 sample (only its level rates were fitted walk-forward); every threshold moved a notch either way kept the sign and the order. The live record (every break from Dec 21 on, the first session after the backtest's last bar, with its score at the break and at the tested entry) is its first fresh test.",
     "Survivorship: today's member lists, so names that died are missing; rates lean high. Daily bars: hourly checks read U&R results about 15–30% lower.",
     "On the app: the leader-health card on Lookup and the expanded Picks row (score now and at the break, the five inputs, this score's results), the Picks chip, Today's counts. Study: knowledge/leader-greens-2026-12.md § The leader-health score."
    ]

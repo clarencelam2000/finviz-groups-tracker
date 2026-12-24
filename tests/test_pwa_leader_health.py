@@ -30,7 +30,7 @@ const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { radarWaves: ctx.waves || null, radarData: ctx.full || null, tab: 'x' };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, leaderHealthGoneHtml, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE})');
+const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, leaderHealthGoneHtml, leaderHealthHistoryHtml, leaderHealthFlagsHtml, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -59,6 +59,8 @@ def test_history_constant_equals_the_study_numbers():
     for k in range(5):
         b, n = H["by"][k], NUMBERS["by_greens"][str(k)]
         assert (b["n"], b["nh"], b["fin"], b["r"], b["win"], b["tr"]) == (n["n"], n["nh120"], n["final250"], n["e5"]["r"], n["e5"]["win"], n["e5_tight"]["r"])
+        assert b["md"] == n["e5"]["median"]
+    assert H["all"]["md"] == NUMBERS["all"]["e5"]["median"]
     assert H["tight3"]["r"] == NUMBERS["three_plus"]["e5_tight"]["r"] == 1.63 and H["hourly"]["r"] == 1.36
 
 
@@ -111,9 +113,14 @@ def test_score_constant_equals_the_study_card_table():
     card = json.loads((ROOT / "knowledge" / "leader_greens" / "lh_score_card_table.json").read_text())
     p3 = card["moments"]["depth15_during_pullback"]["levels"]["3"]
     assert S["pull"]["lv"]["3"]["r"]["m"] == round(p3["R"]["mean"], 2) == 1.09 and S["pull"]["lv"]["-2"]["r"]["m"] == 0.35
-    assert round(S["pull"]["lv"]["3"]["nh"], 2) == 0.77 and round(S["pull"]["lv"]["-2"]["nh"], 2) == 0.19
+    # full-window labels (review fix 2026-12-24): rates read only on rows with the whole window after them
+    assert round(S["pull"]["lv"]["3"]["nh"], 2) == 0.76 and round(S["pull"]["lv"]["-2"]["nh"], 2) == 0.18
+    assert round(S["pull"]["lv"]["3"]["fin"], 3) == 0.167 and round(S["brk"]["lv"]["3"]["fin"], 3) == 0.179
     assert S["brk"]["lv"]["3"]["r"]["m"] == 1.29 and S["tape"]["down"]["r3"] == 0.03 and S["tape"]["up"]["r3"] == 1.37
-    assert S["pull"]["neg"] == ["2022", "2024", "2026"] and S["auc"]["pull"] == 0.725 and S["auc"]["pullG"] == 0.56
+    assert S["pull"]["neg"] == ["2022", "2024", "2026"] and S["auc"]["pull"] == 0.722 and S["auc"]["pullG"] == 0.552
+    # the card's two "all breaks" reads (green-flag table and score table) now count the same way and agree
+    H = _js("LEADER_HEALTH_HISTORY")
+    assert round(S["brk"]["base"]["nh"], 3) == H["all"]["nh"] and round(S["brk"]["base"]["fin"], 3) == H["all"]["fin"]
 
 
 def test_score_block_on_the_card():
@@ -163,16 +170,23 @@ def test_score_on_chip_today_and_gone():
 
 def test_live_line_says_when_the_count_is_small():
     none = _js("leaderHealthLiveHtml", None, BLOCK["rules"])
-    assert "Live record" in none and "Dec 24" in none and "None yet" in none
-    live = {"from": "2026-12-24", "breaks": 3, "by": {"4": {"n": 2, "hit": 1, "miss": 0, "open": 1, "final": 0, "not_final": 1},
-                                                      "1": {"n": 1, "hit": 0, "miss": 1, "open": 0, "final": 0, "not_final": 0}},
+    assert "Live record" in none and "from Dec 21 (sessions after the backtest's last bar, Dec 18)" in none and "None yet" in none
+    live = {"from": "2026-12-21", "breaks": 3,
+            "by": {"4": {"n": 2, "hit": 1, "miss": 0, "open": 1, "final": 0, "not_final": 1, "n_full": 0, "hit_full": 0},
+                   "1": {"n": 1, "hit": 0, "miss": 1, "open": 0, "final": 0, "not_final": 0, "n_full": 1, "hit_full": 0}},
             "trades": {"closed": {"n": 2, "mean": 0.4, "win": 0.5}, "open": 1, "open_r": [0.3]}}
     h = _js("leaderHealthLiveHtml", live, BLOCK["rules"])
-    assert "Live since Dec 24" in h and "1 of 2 decided" in h and "backtest 57%" in h and "Too few to read yet" in h
+    t = _text(h)
+    assert "Live record from Dec 21" in t and "1 made a new high so far (1 still inside their 120 sessions)" in t
+    # the rate beside the backtest counts only breaks with 120 sessions behind them (a hit comes early, a miss late)
+    assert "of the 1 with 120 sessions behind them, 0 made a new high in time (0%; backtest 57%)" in t and "Too few to read yet" in t
+    assert "1 of 2" not in t and "decided" not in t
     assert "1 open" in h and "+0.40R" in h and "0 at 10R+" in h and "35% won" in h
-    live["by_lh"] = {"2": {"n": 2, "hit": 1, "miss": 1, "open": 0, "final": 0, "not_final": 1}}
-    g = _js("leaderHealthLiveHtml", live, BLOCK["rules"], 2)
-    assert "Breaks that scored +2 at the break: 2" in g and "1 of 2 decided (50%" in g
+    young = {**live, "by": {"4": {**live["by"]["4"]}}}
+    assert "none has 120 sessions behind it yet" in _text(_js("leaderHealthLiveHtml", young, BLOCK["rules"]))
+    live["by_lh"] = {"2": {"n": 2, "hit": 1, "miss": 1, "open": 0, "final": 0, "not_final": 1, "n_full": 2, "hit_full": 1}}
+    g = _text(_js("leaderHealthLiveHtml", live, BLOCK["rules"], 2))
+    assert "Breaks that scored +2 at the break: 2; 1 made a new high so far; of the 2 with 120 sessions behind them, 1 in time (50%" in g
     assert "scored" not in _js("leaderHealthLiveHtml", live, BLOCK["rules"], 3)
 
 
@@ -199,3 +213,54 @@ def test_deck_and_levels():
 def test_leaders_mark():
     assert "↘4" in _js("leaderHealthMark", "SMMT", full=WAVES)
     assert _js("leaderHealthMark", "NOPE", full=WAVES) == ""
+
+
+def test_median_is_printed_and_lost_1r_only_where_the_median_says_so():
+    H = _js("LEADER_HEALTH_HISTORY")
+    assert H["by"][0]["md"] == -0.2 and H["by"][1]["md"] == -0.54 and H["by"][4]["md"] == -1.0
+    h0 = _text(_js("leaderHealthHistoryHtml", 0))
+    assert "median −0.20R" in h0 and "lost about 1R" not in h0
+    h1 = _text(_js("leaderHealthHistoryHtml", 1))
+    assert "median −0.54R" in h1 and "lost about 1R" not in h1
+    h4 = _text(_js("leaderHealthHistoryHtml", 4))
+    assert "median −1.00R, so the typical trade lost about 1R" in h4
+    S = _js("LEADER_HEALTH_SCORE")
+    low = _text(_js("leaderHealthScoreHtml", {**ITEMS["ACLS"], "sc": -2}))
+    assert f"median −{abs(S['pull']['lv']['-2']['r']['md']):.2f}R" in low and "lost about 1R" not in low
+    top = _text(_js("leaderHealthScoreHtml", ITEMS["SMMT"]))
+    assert "median −1.00R, so the typical trade lost about 1R" in top
+    today = _text(_js("leaderHealthTodayHtml", BLOCK, False))
+    assert "medians −1.00R and −0.20R" in today and "typical trade" not in today
+
+
+def test_flag_and_input_values_read_with_one_decimal_and_follow_the_mark():
+    it = {**ITEMS["AIR"], "v": [-5.04, -12.0, 1.96, 74.5], "g": [0, 0, 1, 0]}
+    f = re.sub(r"\s+", " ", _text(_js("leaderHealthFlagsHtml", it)))
+    assert "5.0% below the 200-day" in f and "−5" not in f and "1.96× the 50-day average" in f and "median RS 74.5" in f
+    it = {**ITEMS["AIR"], "sv": [9.6, 75.0, 0.0], "si": [0, 1, 1, 0, 0], "rs": 85}
+    sc = re.sub(r"\s+", " ", _text(_js("leaderHealthScoreHtml", {**it, "sc": 2})))
+    assert "9.6% above the 200-day" in sc and "10% above the 200-day (" not in sc
+    assert "0.0% above the 50-day" in sc and "median RS 75 (+1 when 75 or more)" in sc and "not under the 200-day" in sc
+
+
+def test_card_header_says_at_the_last_close_on_the_break_day():
+    w = copy.deepcopy(WAVES)
+    w["leader_health"]["items"]["SMMT"]["ses"] = 0
+    h = _text(_js("leaderHealthCardHtml", "SMMT", waves=w))
+    assert "(at the last close)" in h and "0 sessions ago" not in h
+
+
+def test_tops_study_final_is_labelled_where_its_rates_show():
+    h = _text(_js("leaderHealthCardHtml", "AMN", waves=WAVES))
+    assert "no new high within 252 sessions and a fall to 65% of the peak or lower" in h
+
+
+def test_a_value_on_its_threshold_says_which_side():
+    it = {**ITEMS["AIR"], "v": [10.04, 29.96, 1.996, 74.96], "g": [1, 0, 1, 0]}
+    f = re.sub(r"\s+", " ", _text(_js("leaderHealthFlagsHtml", it)))
+    assert "10.0% above the 200-day (just over)" in f and "+30.0% over 126 sessions (just under)" in f
+    assert "2.00× the 50-day average (just under)" in f and "median RS 75.0 (just under)" in f
+    it = {**ITEMS["AIR"], "v": [12.0, 31.0, 1.5, 80.0], "g": [1, 1, 1, 1]}
+    assert "just" not in _text(_js("leaderHealthFlagsHtml", it))
+    sc = _text(_js("leaderHealthScoreHtml", {**ITEMS["AIR"], "sv": [9.96, 74.96, 1.0], "si": [0, 0, 1, 0, 0], "rs": 85, "sc": 1}))
+    assert "10.0% above the 200-day (just under)" in sc and "median RS 75.0 (just under)" in sc
