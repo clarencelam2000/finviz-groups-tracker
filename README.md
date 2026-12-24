@@ -1,0 +1,27 @@
+# research-data: frozen inputs for the research studies
+
+This branch holds the raw inputs our studies were run on, so a study can be rerun byte for byte after the chat
+folder that made it is gone. It has no history in common with the app branch; nothing here is served or deployed.
+Made 2026-12-24 (FINDINGS-AUDIT, knowledge/findings-index.md on the default branch). Research only.
+
+Fetch without checking it out:
+
+    git fetch origin research-data
+    git archive origin/research-data bars10y | tar x -C /tmp          # or: git show origin/research-data:<path> > file
+
+| Path | What it is | Used by |
+|---|---|---|
+| `bars10y/bars10y.tar.gz.part-00..02` | The 10-year Yahoo daily chart cache (2,308 symbols: radar industry + theme members as of 2026-12-20, plus SPY, QQQ, IWM; 2016-12 to 2026-12-18; Yahoo chart JSON, one file per ticker). Split in 45 MB parts for GitHub's file limit. Copied from the quant channel's `stockbee/cache/bars10y.tar.gz`. | Every 10-year study: setup ledger, stockbee, rested leg, divergence, entries/exits, reclaim, leader tops, leader greens, SPY-linked, rank-volume, ... |
+| `bottom_timer/data/*.pkl` | Bottom-timer inputs: `yahoo_adj.pkl` (37 Yahoo series 1990 to 2026-12-18, pandas MultiIndex field x ticker), `yahoo_raw.pkl`, `spy_unadj.pkl`, `setup_events.pkl` (30,248 ETF U&R setups for the switch test). | `scripts/bottom_timer/`, `knowledge/bottom-timer-2026-12.md` |
+| `bottom_timer/screenshots/` | The owner's three X-post screenshots the marker dates were read from. | same |
+
+Join and check the bar cache:
+
+    cat bars10y.tar.gz.part-* > bars10y.tar.gz
+    sha256sum bars10y.tar.gz      # ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8
+    tar xzf bars10y.tar.gz -C /tmp    # -> /tmp/bars10y/<TICKER>.json (and an empty bars_video/)
+
+The pickles are pandas pickles written by our own scripts; load them only from this branch (a pickle runs code on load).
+
+Add a new frozen input here when a study's only copy of its input would otherwise live in a chat folder, with a row
+in this table and its sha256.
