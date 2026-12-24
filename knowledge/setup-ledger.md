@@ -278,6 +278,8 @@ low, list membership and market state decided at the prior close, max hold 120 s
 | 244 | The app's Top 30 (same-close RS), 2018–26 | U&R prior low / 9EMA / 21EMA / 50SMA | 21 rising, #1 by RS in its industry, top 10 on the list, 60-session correlation with SPY ≥ 0.5 (whole list +0.34) | ≤ 1 ATR | app rules (no two-close) | any | 442 | +3.10 | | | | | +1.31 / +4.79 | [se] |
 | 245 | The app's Top 30 (same-close RS), 2018–26 | Prior-day-high break | as row 244 (whole list +0.14) | none | app rules (no two-close) | any | 804 | +1.19 | | | | | +0.30 / +2.00 | [se] |
 | 246 | The app's Top 30 (same-close RS), 2018–26 | U&R 21EMA | 21 rising, #1 by RS in its industry, last close under the 9EMA (from above it: +0.25) | ≤ 1 ATR | app rules (no two-close) | any | 1,013 | +1.35 | | | | | +0.89 / +1.66 | [se] |
+| 261 | same as 238, any session of the 15% pullback (break to 126 sessions, no new high yet) whose close scores +3 on the leader-health score (+1 close ≥ 10% over the 200SMA, +1 industry peers' median RS ≥ 75, +1 close over the 50SMA, −1 under the 200SMA, −1 RS < 80; all sessions +0.57) | U&R of the prior-day low the next session only, "p" fill | in the score | none | close < 50SMA | any (QQQ under its 200SMA: +0.03, n 1,690) | 7,940 | +1.09 (−2: +0.35, n 51,746) | 15 | 13.17 | −1.12 | 4.7% | +1.26 / +1.02 | [lhs] |
+| 262 | same as 238, leader-health score +3 at the break close | first U&R of the prior-day low within 40 sessions, "p" fill | in the score | none | close < 50SMA | any | 523 | +1.29 (4 of 4 green +0.96) | 23 | 9.01 | −1.03 | 4.8% | +0.88 / +1.44 | [lhs] |
 
 Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-sources/tune.py`,
 `tune_results.csv`). [b] same doc § Round 2 (`knowledge/picks-sources/exits.py` + `cuts*.py`,
@@ -286,6 +288,7 @@ Sources: [a] `knowledge/rs-entry-conditions-2026-12.md` § 3 (`knowledge/picks-s
 [dv3] same doc, Rounds 2–3 (rows 185–186 `scripts/analyze_divergence_streaks.py bar`; 187–188 `usebuild`, then `sell` / `dip`).
 [p] `knowledge/market-breadth-study-2026-12.md` § 4d (`scripts/analyze_billboard_signs.py`; noise band, neighbours and years in `knowledge/market_breadth/billboard_signs.md`).
 [lg] `knowledge/leader-greens-2026-12.md` option 1 (`scripts/leader_greens/build_opt1.py`, `addon_opt1_fills.py`, `opt1_green_flags.py`). [lg2] / [lg4] / [lg5] same doc, options 2 / 4 / 5 (`knowledge/leader_greens/optN_REPORT.md`, `scripts/leader_greens/optN/`).
+[lhs] same doc, § The leader-health score (rows 261–262; `scripts/leader_greens/score/build_states.py`, `analyze_score.py`; numbers `knowledge/leader_greens/lh_score_card_table.json`). The score was picked on the same 2018–26 sample (not out of sample); the live record `data/themes/leader_health_signals.csv` is its fresh test.
 
 ## Definitions
 

@@ -10,6 +10,10 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 
 | Finding | R | Beside | Study | Script | In the app |
 |---|---|---|---|---|---|
+| Leader-health score +3 in a leader's 15% pullback, re-read every close | +1.09R next-session U&R; new high within 120 sessions 76% vs 18% at −2 | all pullback sessions +0.57R, 42% | `leader-greens-2026-12.md` | `leader_greens` | Leader-health card, Picks chip, Today counts `leaderHealthScoreHtml` |
+| 3+ green flags on a leader's 15% pullback, tight stop | +1.36R (width seen at the fill, 2024-26) | all pullbacks +0.56R (daily) | `leader-greens-2026-12.md` | `leader_greens` | Leader-health card, by green count and stop width `leaderHealthHistoryHtml` |
+| A leader's 15% break on heavy volume | final top 41% vs 31% (2022-25), 42% vs 24% (2017-20) | any 15% break | `leader-tops-2026-12.md` | `leader_tops` | Red flag and dose on the leader-health card `leaderHealthAfterHtml` |
+| A failed 50-day retest after a leader's peak | +14 points over plain drawdown, both periods | drawdown alone | `leader-tops-2026-12.md` | `leader_tops` | Since-the-break line on the leader-health card `leaderHealthAfterHtml` |
 | Top 30, undercut: #1 in industry, RS top 10, moves with SPY | +3.10R | whole list +0.34R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Today map `stackTodayHtml` |
 | Top 30, prior-day-high break: the same three | +1.19R | whole list +0.14R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Chart deck `stackDeck` |
 | #1 in industry and RS top 10, 21EMA undercut | +1.27R | whole list +0.40R | `rank-volume-study-2026-12.md` | `analyze_rank_volume.py` | Picks / Morning / Watch `stackChipHtml` |
@@ -35,7 +39,6 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |
 | Prior-low undercut with the 9EMA falling | −0.12R | rising +0.31R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | "9EMA ↓", no result | UAR-9EMA-RESULT |
 | 21EMA undercut 2+ ATR off the 20-day high | +0.59R | +0.23R | `entries-exits-study-2026-12.md` | `analyze_uar21_pullback.py` | Nothing | UAR-DEPTH |
-| 3+ green flags on a leader's 15% pullback, tight stop | +1.36R (width seen at the fill, 2024-26) | all pullbacks +0.56R (daily) | `leader-greens-2026-12.md` | `leader_greens` | Nothing | LEADER-GREENS-CARD |
 | Undercut stop up to 0.5 ATR, filled during the day | +1.26R (daily bars, width known only at the close) | wider −0.23R | `leader-greens-2026-12.md` | `leader_greens` | Stop width, no result | STOP-WIDTH-FILL |
 | Early-emergence flag before RS 90 | +0.51R | same RS +0.29R | `leader-greens-2026-12.md` | `leader_greens` | Nothing; needs a nightly score | EARLY-EMERGENCE |
 | Fallen leader closing back over its 200-day | +0.45R | never-leaders −0.11 to +0.10R | `leader-greens-2026-12.md` | `leader_greens` | Nothing | SECOND-WAVE |
@@ -43,8 +46,6 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Leaders follow SPY while QQQ is under its 200-day, breaks | +0.33R | −0.39R | `leaders-linked-study-2026-12.md` | `analyze_leaders_linked.py` | The sign, not split | LEADERS-LINKED-RECOVERY |
 | Breakout that closes back under the entry: held to the stop | −0.14R | sold that close −0.34R | `big-volume-breakout-2026-12.md` | `analyze_big_volume.py` | No rule sells there; no result | BREAK-HOLD |
 | MACD-line divergence before a Top 20 pullback buy | −0.07R | +0.66R | `divergence-study-2026-12.md` | `analyze_divergence.py` | Divergence lines on charts | DIVERGENCE-RS-CARD |
-| A leader's 15% break on heavy volume | final top 41% vs 31% (2022-25), 42% vs 24% (2017-20) | any 15% break | `leader-tops-2026-12.md` | `leader_tops` | Nothing; red flag on the leader health card in the works | LEADER-GREENS-CARD |
-| A failed 50-day retest after a leader's peak | +14 points over plain drawdown, both periods | drawdown alone | `leader-tops-2026-12.md` | `leader_tops` | Nothing | LEADER-RETEST-LINE |
 | Price-only dip-and-bounce rule for market bottoms | F1 0.74, 10 of 11 markers, found after the fact | credit/VIX timer F1 0.64, random weights the same | `bottom-timer-2026-12.md` | `bottom_timer` | Nothing; needs a holdout test first | BOTTOM-PRICE-RULE |
 
 ## Tested, nothing here to act on
