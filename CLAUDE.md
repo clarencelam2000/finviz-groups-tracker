@@ -787,6 +787,10 @@ these are."* His full words: working agreement rule 16. Our metric kit (ours, no
 with `scripts/eval_harness.py`: what its § 4 lists for the study type. Managed R with the EV notes is the main read; a
 "no edge" verdict needs every family in its § 7 that applies to the study type flat (owner's yes, 2026-12-24); lists are tested through entries (working agreement rule 10).
 
+**Be optimistic, not by the book, and pitch every finding (owner, 2026-12-24):** for every study, *"Talk about your
+findings and also the concept behind each one and logically how each one might be producing more alpha - in more
+detail. Pitch me and convince me and talk about the evals as well"*. Working agreement rule 18 (his words, our wording of how).
+
 **A long tail is the payoff shape, not a caution (owner, 2026-12-23: "stop framing long tails as some big issue").** Keep the data (top-3 / top-5 rows in the tables); never headline it as a weakness or write "a few winners carry it". Working agreement rule 7.
 
 **Tuning is the job (owner, 2026-12-17):** finding the market conditions, entries, stops and

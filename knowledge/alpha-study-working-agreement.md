@@ -375,8 +375,9 @@ The quotes above are the owner's. Everything below in this rule is ours.
   done until its rows are there.
 - **Nothing only in a chat folder.** A study's code, write-up and the case for each finding (what it is, why it should
   pay, how it was judged) go into the repo in the same session, even when the study ran in a channel without the repo.
-  An input that can't be refetched byte for byte (a bar cache, a pickle) goes on the `research-data` branch with its
-  sha256 (findings-index § Data).
+  An input that can't be refetched byte for byte (a bar cache, a pickle) is kept with its sha256 and the exact fetch
+  recipe (findings-index § Data). Where the frozen copy lives is open: the owner asked on PR #718 (2026-12-24) whether
+  keeping data in the repo is needed; until he decides, nothing new goes on the `research-data` branch.
 - **"Alpha" here, our reading:** any finding with a tested edge, whether or not it passed rule 15's floors (those floors
   are ours, and rule 16 says he doesn't want false negatives from our own criteria). Each gets a place on a trading screen
   (card, marker, billboard sign, alert), built or on the sprint board with an owner-tier PR, in the same study or the
@@ -387,6 +388,31 @@ The quotes above are the owner's. Everything below in this rule is ours.
   failure, since that keeps the decision with him.
 - **"Prompt me to act or help me make better or earlier decisions", our reading:** the app shows the result at the moment
   the decision comes up (on the row, the card or the push where he would act), not only in Lab or a doc.
+
+### 18. Be optimistic, not by the book; pitch every finding (owner, 2026-12-24)
+
+**Owner's guidance (his words, PR #718 review, 2026-12-24):**
+
+> *"Do also add the guidance to be optimistic and to not be too "by the book""*
+
+> *"I also encourage all engineers and agents and sessions to always "Talk about your findings and also the concept
+> behind each one and logically how each one might be producing more alpha - in more detail. Pitch me and convince me
+> and talk about the evals as well""*
+
+He said we could paraphrase or improve the wording. The quotes above are his; the wording below is ours.
+
+**In practice (our wording of his guidance):**
+- **Start from "this might work".** A tested pattern is a heuristic of what shows on charts (rule 16). When a first test
+  is flat, try the variations a trader would (another entry, stop, exit, market filter, list, horizon) before calling it
+  dead, and say which were tried. A textbook threshold or a convention from papers is a starting point, not the bar.
+- **Our floors are tools, not verdicts.** A result that fails one of rule 15's floors is "not proven yet", shown with
+  that failure (rule 17), not dropped.
+- **Pitch every finding.** For each one: what it is, the concept behind it, the logic of why it should make money
+  (marked as our hypothesis), and the evals (what it was measured against, how it held across years and halves, what
+  failed). Write it to convince him, with the numbers that would change his mind either way, in the study doc's "case
+  for each finding" section and in the post that tells him.
+- **Optimistic is not loose.** The honesty rules still hold: no look-ahead, real fills, the losing years and the payoff
+  shape shown. Optimism is about how hard we look for the edge and how we present it, not about the numbers.
 
 ### Where findings go: the setup ledger
 
