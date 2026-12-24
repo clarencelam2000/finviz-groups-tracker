@@ -884,6 +884,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   an RMVP column and Copy levels a line. Display only, never a Focus input.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
+## Two charts, linked (CHART-DAILY-WEEKLY, 2026-12-24, client-side)
+- **What:** `pcCtxPaint()` draws `PC_CTX_N` weeks (over daily) or sessions (over 1D / 5D) above the full-screen chart; `pcCtxAt()` finds the week or day a main bar is in. Read only.
+- **User one-liner:** "Full screen, + Weekly: a small weekly chart over the daily one. On 1D and 5D it is + Daily. Slide on either and the other marks the same time."
+
 ## Volume vs its average on the price chart (CHART-VOL, 2026-12-24, client-side)
 - **Source:** the chart's own bars (`GET /bars`). **Formula:** `pcVolume()`: the day's volume ÷ the mean of the 20 sessions before it (10 weeks on
   W), needing three quarters of them. Solid bars: the most volume among visible closes above, and below, the prior close.

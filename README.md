@@ -761,6 +761,7 @@ These constants control when visual indicators appear or change state. All are n
 | `SALES_MAX` | `30` | Most early sales one position can carry (TRADE-FILLS, `worker-positions/src/sales.js`). Only a payload bound. |
 | `PC_STORY_FIT_X` | `1.15` | Your trade on a chart (TRADE-REPLAY, `docs/index.html`): how far the recorded buy may sit outside the buy day's range before the chart counts as split-adjusted (or the date as wrong) and the trade isn't drawn; keep under 1.25, a 5-for-4 split. |
 | `PC_ZOOM_MIN` / `PC_ZOOM_PAD` | `5` / `0.05` | Chart zoom (CHART-ZOOM, `docs/index.html`): fewest bars a zoom may show; extra bars each side as a share of the picked days (at least 1). |
+| `PC_CTX_N` / `PC_CTX_PX` | `{ w: 104, d: 63 }` / `104` | Linked chart above the full-screen one (CHART-DAILY-WEEKLY, `docs/index.html`): weeks shown over daily, sessions shown over 1D / 5D; its height in px. |
 | `PC_IMG_SCALE` / `PC_IMG_PAD` | `3` / `12` | ⇩ Image on charts (CHART-SHARE, `docs/index.html`): picture pixels per screen pixel, and its margin. |
 | `PC_VOL_AVG` / `PC_VOL_AVG_WEEKS` | `20` / `10` | Charts, volume against its average (CHART-VOL, `docs/index.html` `pcVolume`): sessions (weeks on W) before the bar that make the average. Display only. |
 | `PC_NEXT_MAX` | `120` | Charts, "what this undercut did next" (PAST-SIGNALS, `docs/index.html`): sessions followed; keep equal to `MAX_HOLD` in `scripts/analyze_radar_stages.py`. |

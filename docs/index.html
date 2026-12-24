@@ -1827,6 +1827,9 @@
         { id: 'chart_volume', label: 'Volume vs its average', tabs: ['lookup', 'picks'],
           oneLiner: "Under the candles: volume as a multiple of its 20-day average (the line). The two solid bars had the most volume of the up days and of the down days shown.",
           detail: ["The average is the 20 sessions before the day, so a spike doesn't count in its own average; on W it is 10 weeks. Up or down = the close against the prior close. While the market is open the day's volume is so far, against full days."] },
+        { id: 'chart_linked', label: 'Two charts, linked', tabs: ['lookup', 'picks'],
+          oneLiner: "Full screen, + Weekly: a small weekly chart over the daily one. On 1D and 5D it is + Daily. Slide on either and the other marks the same time.",
+          detail: ["Shaded on the small chart = what the big one shows. Lift your finger on an earlier week and the daily chart goes there, as far back as its year of prices; Zoom out returns.", "Weekly lines: 21-week EMA, 10 and 40-week averages. Daily: 21EMA, 50MA, 200MA. vol = against its last 10 bars. All other tools stay on the big chart."] },
         { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
           oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
           detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
@@ -12260,6 +12263,7 @@
         if (at !== last || _pcPin[pcToolKey(chartId)]) pcShowDay(el.querySelector('.pc-plot'), m, at); else pcReadHold(read, m, last);
         if (chartId === PC_FULL_ID) {
           pcReplayBar();
+          pcCtxPaint();
           pcFullFit();   // sets the plot's height, which decides which Fib lines and labels fit
           if (_pcPin[pcToolKey(chartId)] && el.isConnected) pcShowDay(el.querySelector('.pc-plot'), m, at);
         }
@@ -13095,10 +13099,11 @@
       el.style.cssText = 'overscroll-behavior:contain;padding:max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left))';
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', 'Full-screen chart');
-      el.innerHTML = `<div class="pc-full-body"><div class="flex items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
+      el.innerHTML = `<div class="pc-full-body"><div class="flex flex-wrap gap-y-1 items-center justify-between mb-1"><span class="pc-full-title font-mono ${o.title ? 'text-sm' : 'text-lg'} font-bold text-white whitespace-nowrap">${escapeHtml(o.title || o.symbol || '')}</span>
           <label class="pc-replay-date relative ml-2 inline-flex items-center"><span class="pc-replay-read text-xs text-amber-200"></span><input type="date" class="pc-replay-day hidden absolute left-0 w-full opacity-0" style="top:-10px;height:44px" aria-label="Replay from a day" onclick="__pcReplayPick(this)" onchange="__pcReplayDate(this.value)"></label>
-          <button type="button" class="tap pc-replay-btn ml-auto mr-2 px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
-          <button type="button" class="tap pc-full-close px-3 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
+          <span class="ml-auto"></span><button type="button" class="tap touch-manipulation pc-ctx-btn hidden mr-2 px-2 rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm whitespace-nowrap" onclick="__pcCtxToggle()"></button>
+          <button type="button" class="tap pc-replay-btn mr-2 px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" title="Hide what came after a day, then step forward" onclick="__pcReplay()">↺ Replay</button>
+          <button type="button" class="tap pc-full-close px-2 whitespace-nowrap rounded-lg border border-slate-600 bg-slate-800 text-slate-200 text-sm" onclick="__pcFullClose()">✕ Close</button></div><div class="pc-ctx"></div><div class="pc-full-chart"></div><div class="pc-full-note mt-2"></div><div class="pc-replay-bar sticky z-20 bg-slate-950" style="bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));margin-bottom:calc(-1 * max(0.5rem, env(safe-area-inset-bottom)));padding-bottom:max(0.5rem, env(safe-area-inset-bottom))"></div></div>`;
       _pcFullOverflow = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
       document.body.appendChild(el);
@@ -13130,6 +13135,154 @@
       [_pcSel, _pcPin, _pcArm, _pcRuler, _pcZoom, ...Object.values(_pcPicksAside).flat()].forEach(t => { delete t[pcToolKey(PC_FULL_ID)]; });
       delete _priceCharts[PC_FULL_ID]; delete _pcDrawn[PC_FULL_ID];
     };
+    // CHART-DAILY-WEEKLY (owner ask, 2026-12-24): in full screen, + Weekly puts a small weekly chart over the daily one, and + Daily
+    // a daily chart over 1D / 5D. Slide on either and the other marks the same time. It only reads: every tool stays on the main
+    // chart. Its class is .pc-ctx-plot, not .pc-plot, so none of the main chart's touch handlers (measure, double tap, ruler) see it.
+    // PC_CTX_N — bars shown: 104 weeks, or 63 sessions; more when the main chart starts earlier. PC_CTX_PX — its height.
+    // PC_CTX_KEY — on or off, kept on the device.
+    const PC_CTX_N = { w: 104, d: 63 };
+    const PC_CTX_PX = 104;
+    const PC_CTX_KEY = 'fvt_chart_ctx_v1';
+    let _pcCtxOn = false, _pcCtx = null, _pcCtxPick = null;   // _pcCtx = { m, bars, at } as drawn: at[i] = the context bar main bar i is in
+    try { _pcCtxOn = localStorage.getItem(PC_CTX_KEY) === '1'; } catch (_) {}
+    // pure: the index of the context bar (week or day) that holds date d; -1 = none.
+    function pcCtxAt(d, wk, day) {
+      const k = wk ? weekMonday(day.slice(0, 10)) : day.slice(0, 10);
+      for (let i = d.length - 1; i >= 0; i--) { const x = wk ? weekMonday(d[i]) : d[i]; if (x === k) return i; if (x < k) return -1; }
+      return -1;
+    }
+    // pure: weekly bars plus the week that daily bars reach past them (a replay day mid-week).
+    function pcCtxWeeks(w, daily) {
+      const N = daily.d.length, mon = N ? weekMonday(daily.d[N - 1]) : '';
+      if (!N || !w.d.length || weekMonday(w.d[w.d.length - 1]) >= mon) return w;
+      const s = daily.d.findIndex(x => x >= mon), of = (a, f) => f(a.slice(s)), hl = _barsHLC(daily), add = (a, v) => [...a, v];
+      return { ...w, d: add(w.d, daily.d[N - 1]), o: add(w.o, daily.o[s]), h: add(w.h, of(hl.h, a => Math.max(...a))), l: add(w.l, of(hl.l, a => Math.min(...a))),
+        c: add(w.c, daily.c[N - 1]), v: add(w.v, of(daily.v, a => a.reduce((x, y) => x + (y || 0), 0))) };
+    }
+    // What goes above the main chart now: { wk, bars } | { wk, wait: 'loading' | 'error' } | null (W is on, or a past setup's own window).
+    function pcCtxSource() {
+      const o = _priceChartOpts[PC_FULL_ID] || {}, dr = _pcDrawn[PC_FULL_ID], daily = _priceCharts[PC_FULL_ID];
+      if (!dr || !daily || !o.symbol || o.lab || dr.bars.tf === 'w' || _pcWeek.on) return null;
+      if (dr.bars.tf) return { wk: false, bars: daily };
+      if (!_pcCtxOn) return { wk: true };
+      loadWeekBars(o.symbol);
+      const e = _weekCache[o.symbol];
+      if (e.status !== 'ok') return { wk: true, wait: e.status };
+      const cut = o.replay ? pcCut(e.bars, o.replay.d) : e.bars;
+      return cut.d.length ? { wk: true, bars: pcCtxWeeks(cut, daily) } : { wk: true, wait: 'none' };
+    }
+    function pcCtxPaint() {
+      const el = document.getElementById('chart-full'), box = el && el.querySelector('.pc-ctx'), btn = el && el.querySelector('.pc-ctx-btn');
+      if (!box) return;
+      const src = pcCtxSource(), name = src && src.wk ? 'Weekly' : 'Daily';
+      btn.classList.toggle('hidden', !src);
+      btn.textContent = `${_pcCtxOn ? '✕' : '+'} ${name}`;
+      btn.title = `${name} chart above, linked to this one`;
+      btn.setAttribute('aria-pressed', String(_pcCtxOn));
+      _pcCtx = null;
+      if (!src || !_pcCtxOn) { box.innerHTML = ''; return; }
+      if (!src.bars) {
+        const txt = { loading: 'Loading weekly bars…', error: "Weekly bars didn't load. Turn it off and on to retry.", none: 'No weekly bars this far back.' }[src.wait];
+        box.innerHTML = `<div class="pc-ctx-wait text-xs text-slate-500 flex items-center justify-center" style="height:${PC_CTX_PX}px">${txt}</div>`;
+        return;
+      }
+      const dr = _pcDrawn[PC_FULL_ID], main = pcModel(PC_FULL_ID), b = src.bars, N = b.d.length;
+      const s = pcCtxAt(b.d, src.wk, main.d[0]), m = priceChartModel(b, Math.max(PC_CTX_N[src.wk ? 'w' : 'd'], s < 0 ? 0 : N - s));
+      if (!m) { box.innerHTML = ''; return; }
+      const at = main.d.map(d => pcCtxAt(m.d, src.wk, d)), seen = at.filter(x => x >= 0);
+      _pcCtx = { m, at, all: dr.bars.d };
+      const W = m.n * 10, span = m.hi - m.lo || 1, y = p => (3 + (1 - (p - m.lo) / span) * 94).toFixed(2);
+      const line = (a, cls) => { const p = a.map((v, i) => (v === null || v === undefined ? '' : `${i * 10 + 5},${y(v)}`)).filter(Boolean); return p.length > 1 ? `<polyline points="${p.join(' ')}" fill="none" class="${cls}" stroke="currentColor" stroke-width="1.2" vector-effect="non-scaling-stroke"/>` : ''; };
+      const bars = m.c.map((c, i) => {
+        const up = c >= m.o[i], top = Math.min(+y(m.o[i]), +y(c)), x = i * 10 + 5;
+        return `<g class="${up ? 'text-emerald-400' : 'text-red-400'}"><line x1="${x}" x2="${x}" y1="${y(m.h[i])}" y2="${y(m.l[i])}" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/><rect x="${x - 3}" y="${top.toFixed(2)}" width="6" height="${Math.max(0.8, Math.abs(+y(m.o[i]) - +y(c))).toFixed(2)}" fill="currentColor"/></g>`;
+      }).join('');
+      const vols = m.v.map((v, i) => (v > 0 ? `<rect x="${i * 10 + 2}" y="${(20 - v / m.vmax * 19).toFixed(2)}" width="6" height="${(v / m.vmax * 19).toFixed(2)}" fill="currentColor" class="${m.c[i] >= m.o[i] ? 'text-emerald-500/40' : 'text-red-500/40'}"/>` : '')).join('');
+      const pc = v => `calc((100% - ${PC_GUTTER_REM}rem) * ${(v / m.n).toFixed(4)})`, tag = (v, at0) => `<span class="absolute right-0 text-[0.55rem] text-slate-500 pointer-events-none tabular-nums" style="${at0}">${pcTag(v)}</span>`;
+      box.innerHTML = `<div class="pc-ctx-read text-[0.7rem] leading-tight tabular-nums whitespace-nowrap overflow-hidden text-ellipsis" aria-live="polite"></div>
+        <div class="pc-ctx-plot relative select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem">
+          <svg viewBox="0 0 ${W} 100" preserveAspectRatio="none" class="w-full block" style="height:${PC_CTX_PX}px" aria-label="${name} price chart above">${line(m.sma200, 'text-violet-400/80')}${line(m.sma50, 'text-amber-400/80')}${line(m.ema21, 'text-sky-400/80')}${bars}</svg>
+          <svg viewBox="0 0 ${W} 20" preserveAspectRatio="none" class="w-full h-4 block" aria-hidden="true">${vols}</svg>
+          ${seen.length ? `<div class="pc-ctx-win absolute top-0 bottom-0 bg-slate-300/10 border-x border-slate-500/60 pointer-events-none" style="left:${pc(seen[0])};width:${pc(seen[seen.length - 1] + 1 - seen[0])}"></div>` : ''}
+          <div class="pc-ctx-cur hidden absolute top-0 bottom-0 bg-teal-300/30 pointer-events-none"></div>
+          ${tag(m.hi, 'top:0')}${tag(m.lo, `top:calc(${PC_CTX_PX}px - 0.75rem)`)}
+        </div>`;
+      pcCtxFollow(main, pcHeldDay(PC_FULL_ID, main));
+    }
+    // One line about context bar j. The newest bar can still be trading, so its volume isn't compared.
+    function pcCtxReadHtml(m, j, note) {
+      const wk = m.wk, w = j >= 9 ? m.v.slice(j - 9, j + 1) : [], avg = w.length ? w.reduce((a, b) => a + b, 0) / w.length : 0, ma = m.sma50[j];
+      const p = v => `<span class="${perfColor(v)}">${pcSigned(v, 1)}%</span>`;
+      return `<span class="text-slate-400">${wk ? 'Week to' : 'Day'} ${pcDay(m, j)}:</span> <span class="text-slate-100">${m.c[j].toFixed(2)}</span>${m.pct[j] === null ? '' : ` ${p(m.pct[j])}`}`
+        + (note ? ` <span class="pc-ctx-off text-slate-500">· ${note}</span>` : (ma > 0 ? ` <span class="text-slate-500">· ${p((m.c[j] / ma - 1) * 100)} vs ${wk ? '10-week' : '50MA'}</span>` : '')
+          + (avg > 0 && j < m.n - 1 ? ` <span class="text-slate-500">· vol ${pcVolX(m.v[j] / avg)}</span>` : ''));
+    }
+    // Mark context bar j above, and the main chart's bars inside it below.
+    function pcCtxMark(j, note) {
+      const el = document.getElementById('chart-full'), x = _pcCtx, plot = el && el.querySelector('.pc-plot'), cur = el && el.querySelector('.pc-ctx-cur');
+      if (!x || !plot || !cur) return;
+      cur.classList.toggle('hidden', j < 0);
+      if (j >= 0) {
+        cur.style.left = `calc((100% - ${PC_GUTTER_REM}rem) * ${(j / x.m.n).toFixed(4)})`;
+        cur.style.width = `calc((100% - ${PC_GUTTER_REM}rem) * ${(1 / x.m.n).toFixed(4)})`;
+        el.querySelector('.pc-ctx-read').innerHTML = pcCtxReadHtml(x.m, j, note);
+      } else el.querySelector('.pc-ctx-read').innerHTML = '&nbsp;';   // e.g. pre-market: no daily bar yet
+      let band = plot.querySelector('.pc-ctx-band');
+      if (!band) { band = document.createElement('div'); band.className = 'pc-ctx-band absolute top-0 bottom-0 bg-teal-300/10 pointer-events-none'; plot.appendChild(band); }
+      const a = j < 0 ? -1 : x.at.indexOf(j), z = x.at.lastIndexOf(j), n = x.at.length;
+      band.classList.toggle('hidden', a < 0 || z - a + 1 === n);   // on 1D the day is the whole chart
+      if (a >= 0) { band.style.left = `calc((100% - ${PC_GUTTER_REM}rem) * ${(a / n).toFixed(4)})`; band.style.width = `calc((100% - ${PC_GUTTER_REM}rem) * ${((z - a + 1) / n).toFixed(4)})`; }
+    }
+    function pcCtxFollow(m, i) { if (_pcCtx && _pcCtx.at.length === m.n) pcCtxMark(_pcCtx.at[i]); }
+    window.__pcCtxToggle = function () {
+      _pcCtxOn = !_pcCtxOn;
+      try { localStorage.setItem(PC_CTX_KEY, _pcCtxOn ? '1' : '0'); } catch (_) {}
+      const sym = (_priceChartOpts[PC_FULL_ID] || {}).symbol;
+      if (_pcCtxOn && _weekCache[sym] && _weekCache[sym].status === 'error') delete _weekCache[sym];
+      pcRerender(PC_FULL_ID);
+    };
+    // Can lifting on context bar j move the daily chart there? Not while a measurement or Entry & stop is open: they'd leave the view.
+    function pcCtxGo(j) {
+      const k = pcToolKey(PC_FULL_ID), x = _pcCtx;
+      if (!x || !x.m.wk || x.at.includes(j) || _pcPin[k] || _pcArm[k] || _pcRuler[k]) return null;
+      const mon = weekMonday(x.m.d[j]), all = x.all, a = all.findIndex(d => weekMonday(d) === mon), n = x.at.length;
+      if (a < 0) return null;
+      let z = a;
+      while (z + 1 < all.length && weekMonday(all[z + 1]) === mon) z++;
+      const to = Math.max(Math.min(n, all.length), Math.min(all.length, Math.round((a + z) / 2 + n / 2)));
+      return { from: Math.max(0, to - n), to, day: all[z] };
+    }
+    function pcCtxSlide(ev) {
+      const plot = ev.target && ev.target.closest ? ev.target.closest('.pc-ctx-plot') : null, x = _pcCtx;
+      if (!plot || !x || (ev.type === 'pointermove' && ev.pointerType !== 'mouse' && !_pcCtxPick)) return;
+      const box = plot.getBoundingClientRect(), gut = parseFloat(getComputedStyle(plot).paddingRight) || 0;
+      const j = Math.max(0, Math.min(x.m.n - 1, Math.floor((ev.clientX - box.left) / Math.max(1, box.width - gut) * x.m.n)));
+      const press = ev.type === 'pointerdown' || !!_pcCtxPick;
+      if (press) _pcCtxPick = { j, id: ev.pointerId };
+      const i = x.at.lastIndexOf(j);
+      if (i < 0) {
+        const wk = x.m.wk, mon = wk && weekMonday(x.m.d[j]);
+        pcCtxMark(j, !wk ? `not in the ${_pcDay.five ? 'five days' : 'day'} below` : pcCtxGo(j) ? 'lift to show it below' : x.all.some(d => weekMonday(d) === mon) ? 'outside the days below' : mon < x.all[0] ? `daily bars start ${_setupFmtD(x.all[0])}/${x.all[0].slice(2, 4)}` : 'no daily bars');
+        return;
+      }
+      const m = pcModel(PC_FULL_ID);
+      if (press && _pcSel[pcToolKey(PC_FULL_ID)] !== m.d[i]) { _pcSel[pcToolKey(PC_FULL_ID)] = m.d[i]; pcMeasureSync(PC_FULL_ID); }
+      pcShowDay(document.querySelector(`#${PC_FULL_ID} .pc-plot`), m, i);
+    }
+    ['pointerdown', 'pointermove'].forEach(t => document.addEventListener(t, pcCtxSlide));
+    document.addEventListener('pointercancel', () => { _pcCtxPick = null; });   // the page scrolled: nothing moves
+    document.addEventListener('pointerup', ev => {
+      const p = _pcCtxPick, go = p && p.id === ev.pointerId ? pcCtxGo(p.j) : null;
+      _pcCtxPick = null;
+      // After the finger's click, like every other redraw a touch causes.
+      if (go) setTimeout(() => { if (pcBusy() || !document.getElementById(PC_FULL_ID)) return; _pcSel[pcToolKey(PC_FULL_ID)] = go.day; pcZoomSet(PC_FULL_ID, go); }, 70);
+    });
+    document.addEventListener('pointerout', ev => {
+      const plot = ev.pointerType === 'mouse' && ev.target && ev.target.closest ? ev.target.closest('.pc-ctx-plot') : null;
+      if (!plot || plot.contains(ev.relatedTarget)) return;
+      const m = pcModel(PC_FULL_ID);
+      if (m) pcShowDay(document.querySelector(`#${PC_FULL_ID} .pc-plot`), m, pcHeldDay(PC_FULL_ID, m));
+    });
     // CHART-REPLAY (2026-12-22): ↺ in full screen cuts every bar after a day, so the averages, gaps,
     // tags, RMVP and RS are what they were then; Next day adds one bar. What isn't known from bars
     // (your trade, watchlist star, live setup lines) is left out, and prices never reach the trade ticket.
@@ -13754,7 +13907,7 @@
       _pcPtrDown = true;
       // A finger reading days: late bars wait for it to lift, so the chart never changes under it.
       const t = ev.target;
-      _pcSliding = !!(t && t.closest && t.closest('.pc-plot') && !t.closest('button,.pc-rl-h'));
+      _pcSliding = !!(t && t.closest && t.closest('.pc-plot,.pc-ctx-plot') && !t.closest('button,.pc-rl-h'));
     }, true);
     // The click follows pointerup, so "down" ends a moment later.
     ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => setTimeout(() => { _pcPtrDown = _pcSliding = false; }, 60), true));
@@ -14486,6 +14639,7 @@
         cp.classList.remove('hidden');
       }
       if (cur) { cur.classList.remove('hidden'); cur.style.left = `calc((100% - ${PC_GUTTER_REM}rem) * ${((i + 0.5) / m.n).toFixed(4)})`; }
+      if (id === PC_FULL_ID) pcCtxFollow(m, i);
       // RS-STRIP-NEXT: a dot on the RS line at the cursor's session (hidden on a day with no value).
       const rdot = plot.querySelector('.pc-rs-cur');
       if (rdot) {
