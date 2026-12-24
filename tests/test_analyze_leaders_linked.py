@@ -2,7 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from scripts.analyze_leaders_linked import read, runs, share_linked
+from scripts import market_state as ms
+from scripts.analyze_leaders_linked import by_stretch, pullback, read, runs, share_linked
 
 
 def test_share_counts_only_names_on_the_list_that_day():
@@ -28,3 +29,20 @@ def test_read_compares_on_with_off():
     g = read(d, np.tile([True, False], n // 2), 50)
     assert (g["n"], g["on"], g["off"], g["g0"], g["g1"], g["y"]) == (100, 2, -1, 3, 3, "2/2")
     assert np.isnan(read(d, np.arange(n) < 5, 50)["on"])        # under 20 trades: no number
+
+
+def test_pullback_matches_the_billboard():
+    c = pd.Series(100 * np.exp(np.cumsum(np.random.default_rng(3).normal(.001, .015, 420))))
+    p = pullback(c)
+    want = [ms.pullback_read(c.tolist()[:i + 1])["on"] for i in range(200, 420)]
+    assert p.iloc[200:].tolist() == want
+    assert 0 < sum(want) < len(want)
+
+
+def test_by_stretch_takes_out_whole_stretches():
+    flag = np.array([0, 1, 1, 0, 1, 0, 1, 0, 1, 0], bool)
+    r = np.array([0, 5, 5, 0, 1, 0, 1, 0, -1, 0], float)
+    x = by_stretch(r, np.arange(10), flag)
+    assert (x["n"], x["ahead"], x["starts"][0]) == (4, 3, 1)
+    assert round(x["gap"], 2) == 2.2
+    assert round(x["b1"], 2) == .33

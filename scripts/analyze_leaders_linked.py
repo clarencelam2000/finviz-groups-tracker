@@ -52,6 +52,23 @@ def runs(flag: np.ndarray) -> int:
     return int((f & ~np.r_[False, f[:-1]]).sum())
 
 
+def pullback(close: pd.Series) -> pd.Series:
+    """PURE. The Billboard's QQQ pullback sign on every bar (same rule as market_state.pullback_read)."""
+    since = pd.Series([np.nan if v is None else v for v in ms.sessions_since_drop(close.tolist())], close.index, dtype=float)
+    return (since <= ms.PB_WINDOW) & (close > close.rolling(ms.MS_SMA200_LEN).mean())
+
+
+def by_stretch(r: np.ndarray, day: np.ndarray, flag: np.ndarray) -> dict:
+    """PURE. The gap with whole stretches of the sign taken out. day = each trade's place in flag (the evening before)."""
+    f = np.asarray(flag, bool)
+    no = np.cumsum(f & ~np.r_[False, f[:-1]])
+    on = f[day]
+    off, g = r[~on].mean(), pd.Series(r[on]).groupby(no[day][on])
+    best = (g.sum() - g.size() * r[~on].mean()).sort_values(ascending=False).index
+    gap = lambda drop: float(r[on][~np.isin(no[day][on], list(drop))].mean() - off)  # noqa: E731
+    return {"gap": gap([]), "b1": gap(best[:1]), "b3": gap(best[:3]), "bw3": gap([*best[:3], *best[-3:]]), "ahead": int((g.mean() > off).sum()), "n": len(best), "starts": [int(np.argmax(no == k)) for k in best[:3]]}
+
+
 def read(d: pd.DataFrame, m: np.ndarray, luck_runs: int = RUNS, col: str = APP) -> dict:
     """PURE. On against off: R, eras, years ahead, luck by quarter."""
     r, e, y = d[col].to_numpy(float), (d.year >= 2022).to_numpy(), d.year.to_numpy()
@@ -81,9 +98,7 @@ def main(argv=None) -> int:
     lists = {n: app_list(F, n).fillna(False).astype(bool) for n in (30, 100)}
     S = {f"{w}s": share_linked(R, b, lists[30], w) for w in (40, 60, 120)} | {"100": share_linked(R, b, lists[100])}
     q = qqq["close"].reindex(C.index).ffill()
-    off = q / q.rolling(252, min_periods=60).max() - 1
-    pull = (off <= -ms.OB_DROP).astype(float).rolling(ms.PB_WINDOW, min_periods=1).max().eq(1)
-    M = pd.DataFrame({"s": S["60s"], "s40": S["40s"], "s120": S["120s"], "s100": S["100"], "vol": b.rolling(20).std() * 252 ** .5 * 100, "pull": pull, "a200": q > q.rolling(200).mean()})
+    M = pd.DataFrame({"s": S["60s"], "s40": S["40s"], "s120": S["120s"], "s100": S["100"], "vol": b.rolling(20).std() * 252 ** .5 * 100, "pull": pullback(q), "a200": q > q.rolling(200).mean()})
     T = pd.read_pickle(a.app / "trades.pkl")
     T = T[T.now]
     names = {k: (g, n) for g, v in GROUPS.items() for k, n in v.items()}
@@ -148,7 +163,7 @@ def main(argv=None) -> int:
                 d = D[k & z & w]
                 out.append(f"| {n}, {lab} | {t} | " + " | ".join(f"{f(d[APP][x].mean())} ({int(x.sum()):,})" for x in (d.c60 >= .5, (d.c60 >= .2) & (d.c60 < .5), d.c60 < .2)) + " |")
     out += ["", "## E. Is it one of the market reads we already have? On against off inside each", "", head, "|---|" + "---|" * 7]
-    cut = {"Market up (owner's rule)": D.m_my_up.astype(bool), "Market not up": ~D.m_my_up.astype(bool), "QQQ pullback sign on": (D["pull"] & D.a200).astype(bool), "QQQ pullback sign off": ~(D["pull"] & D.a200).astype(bool), "QQQ above its 200-day": D.a200.astype(bool), "QQQ under its 200-day": ~D.a200.astype(bool),
+    cut = {"Market up (owner's rule)": D.m_my_up.astype(bool), "Market not up": ~D.m_my_up.astype(bool), "QQQ pullback sign on": D["pull"].astype(bool), "QQQ pullback sign off": ~D["pull"].astype(bool), "QQQ above its 200-day": D.a200.astype(bool), "QQQ under its 200-day": ~D.a200.astype(bool),
            "Calm market (SPY 20-day volatility under 13)": D.vol < 13, "Volatility 13-20": (D.vol >= 13) & (D.vol < 20), "Volatility 20+": D.vol >= 20, "Without 2020": D.year != 2020}
     for n, k in list(kinds.items())[:2]:
         for lab, z in bands:
@@ -174,6 +189,31 @@ def main(argv=None) -> int:
                 d = D[k & z & w & ~D.industry.isin(DRUG)]
                 r = d[APP]
                 out.append(f"| {n}, {lab} | {t} | {len(d):,} | {r.mean():+.2f} | {(r > 0).mean():.0%} | {(r >= 5).mean():.1%} | {r[r > 0].mean():+.1f} / {r[r <= 0].mean():+.2f} | {d.race.mean():.0%} | {d.f20.mean():+.1f}% / {d.f20.median():+.1f}% | {(d.f20 - d.beta * d.m20).mean():+.1f}% | {d.jump.mean():.0f}% | {d.stop_atr.median():.2f} |")
+    out += ["", "In thirds by biggest day (calmest, middle, jumpiest), R of trades under 0.2:", ""]
+    for n, k in list(kinds.items())[:2]:
+        for lab, z in bands:
+            d = D[k & z & ~D.industry.isin(DRUG)]
+            t = pd.qcut(d.jump, 3, labels=False)
+            out.append(f"- {n}, {lab}: " + " / ".join(f(d[APP][(t == i) & (d.c60 < .2)].mean()) for i in range(3)))
+    flag = (M.s >= LEVEL).to_numpy()
+    out += ["", "## H. By stretch: does it rest on a few of them?", "", "Gap = on minus off, in R. A stretch = evenings in a row with it on.", "", "| Set | All | Without the best stretch | Without the best 3 | Without the best 3 and worst 3 | Stretches ahead of off | The best 3 started |", "|---|---|---|---|---|---|---|"]
+    for n, k in kinds.items():
+        for lab, z in bands:
+            d = D[k & z]
+            x = by_stretch(d[APP].to_numpy(float), d.j.to_numpy() - 1, flag)
+            out.append(f"| {n}, {lab} | {f(x['gap'])} | {f(x['b1'])} | {f(x['b3'])} | {f(x['bw3'])} | {x['ahead']} of {x['n']} | " + ", ".join(f"{C.index[i]:%Y-%m-%d}" for i in x["starts"]) + " |")
+    past = ((spy["close"] / spy["close"].shift(60) - 1) * 100).reindex(days.index)
+    out += ["", f"SPY's 60 sessions before an evening with it on: {past[on].mean():+.1f}% on average; with it off {past[~on].mean():+.1f}%.",
+            "", "## I. How much of the gap is SPY's? (50-day exit)", "", "Hedged = each trade's R less its beta times SPY's move over the same hold. Beta is fixed at entry, so this is approximate. Median = the middle trade's 20-session move beyond beta.", "",
+            "| Set | Gap | Hedged gap | Median beyond beta: on / off |", "|---|---|---|---|"]
+    px = spy["close"].to_numpy()
+    for n, k in kinds.items():
+        for lab, z in bands:
+            d = D[k & z].dropna(subset=["hold_s50", "beta", "r_s50"])
+            j, m = d.j.to_numpy(), (d.s >= LEVEL).to_numpy()
+            part = d.beta.to_numpy() * (px[j + d.hold_s50.to_numpy(int)] / px[j] - 1) * d.entry.to_numpy() / (d.entry - d.stop + .02 * d.atr).to_numpy()
+            r, bb = d.r_s50.to_numpy(float), (d.f20 - d.beta * d.m20).to_numpy()
+            out.append(f"| {n}, {lab} | {f(r[m].mean() - r[~m].mean())} | {f((r - part)[m].mean() - (r - part)[~m].mean())} | {np.nanmedian(bb[m]):+.2f}% / {np.nanmedian(bb[~m]):+.2f}% |")
     out += ["", "Without the three best stocks, on / off: " + "; ".join(f"{n}, {lab} {f(drop_top(D[k & z & (D.s >= LEVEL)], 3, APP))} / {f(drop_top(D[k & z & (D.s < LEVEL)], 3, APP))}" for n, k in list(kinds.items())[:2] for lab, z in bands) + "."]
     body = "\n".join(out) + "\n"
     if a.md:

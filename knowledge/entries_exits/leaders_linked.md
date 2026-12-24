@@ -147,8 +147,8 @@ Stock follows SPY = 0.5 or more; on its own = under 0.2.
 |---|---|---|---|---|---|---|---|
 | Prior-day-high breaks, Top 30: Market up (owner's rule) | 3,090 | +0.62 | +0.02 | +0.73 / +0.42 | 7/9 | 6.0% | +0.70 / +0.03 |
 | Prior-day-high breaks, Top 30: Market not up | 1,805 | +0.22 | -0.00 | +0.61 / -0.14 | 5/5 | 23.5% | +0.24 / +0.02 |
-| Prior-day-high breaks, Top 30: QQQ pullback sign on | 1,556 | +1.16 | +0.26 | +1.03 / +0.60 | 6/7 | 1.8% | +1.38 / +0.32 |
-| Prior-day-high breaks, Top 30: QQQ pullback sign off | 3,339 | +0.15 | -0.05 | +0.31 / +0.10 | 6/9 | 18.0% | +0.13 / -0.05 |
+| Prior-day-high breaks, Top 30: QQQ pullback sign on | 1,605 | +1.12 | +0.27 | +0.98 / +0.54 | 7/8 | 3.2% | +1.34 / +0.33 |
+| Prior-day-high breaks, Top 30: QQQ pullback sign off | 3,290 | +0.15 | -0.06 | +0.33 / +0.10 | 6/9 | 17.2% | +0.14 / -0.06 |
 | Prior-day-high breaks, Top 30: QQQ above its 200-day | 2,986 | +0.56 | +0.11 | +0.72 / +0.10 | 6/9 | 14.0% | +0.67 / +0.13 |
 | Prior-day-high breaks, Top 30: QQQ under its 200-day | 1,909 | +0.33 | -0.39 | +1.06 / +0.52 | 4/5 | <0.1% | +0.31 / -0.42 |
 | Prior-day-high breaks, Top 30: Calm market (SPY 20-day volatility under 13) | 984 | +0.29 | +0.06 | -0.01 / +0.47 | 4/7 | 19.8% | +0.30 / +0.07 |
@@ -157,8 +157,8 @@ Stock follows SPY = 0.5 or more; on its own = under 0.2.
 | Prior-day-high breaks, Top 30: Without 2020 | 4,203 | +0.21 | -0.07 | +0.43 / +0.20 | 6/8 | 7.5% | +0.25 / -0.07 |
 | Prior-day-high breaks, Ranks 31-100: Market up (owner's rule) | 7,505 | +0.52 | -0.08 | +0.40 / +0.81 | 7/9 | 2.8% | +0.60 / -0.10 |
 | Prior-day-high breaks, Ranks 31-100: Market not up | 3,745 | +0.14 | -0.17 | +0.38 / +0.16 | 4/6 | 7.0% | +0.20 / -0.19 |
-| Prior-day-high breaks, Ranks 31-100: QQQ pullback sign on | 3,943 | +0.76 | +0.28 | -0.12 / +1.57 | 4/8 | 13.0% | +0.87 / +0.29 |
-| Prior-day-high breaks, Ranks 31-100: QQQ pullback sign off | 7,307 | +0.19 | -0.22 | +0.54 / +0.31 | 6/9 | 6.5% | +0.26 / -0.25 |
+| Prior-day-high breaks, Ranks 31-100: QQQ pullback sign on | 4,053 | +0.74 | +0.28 | -0.14 / +1.51 | 5/8 | 14.0% | +0.84 / +0.29 |
+| Prior-day-high breaks, Ranks 31-100: QQQ pullback sign off | 7,197 | +0.19 | -0.22 | +0.55 / +0.30 | 6/9 | 6.5% | +0.26 / -0.26 |
 | Prior-day-high breaks, Ranks 31-100: QQQ above its 200-day | 7,158 | +0.38 | -0.02 | +0.15 / +0.74 | 7/9 | 5.8% | +0.45 / -0.04 |
 | Prior-day-high breaks, Ranks 31-100: QQQ under its 200-day | 4,092 | +0.42 | -0.54 | +1.44 / +0.61 | 3/4 | <0.1% | +0.51 / -0.59 |
 | Prior-day-high breaks, Ranks 31-100: Calm market (SPY 20-day volatility under 13) | 2,213 | +0.26 | -0.13 | +0.16 / +0.65 | 5/7 | 11.0% | +0.34 / -0.16 |
@@ -167,8 +167,8 @@ Stock follows SPY = 0.5 or more; on its own = under 0.2.
 | Prior-day-high breaks, Ranks 31-100: Without 2020 | 9,846 | +0.36 | -0.22 | +0.60 / +0.60 | 6/8 | 0.8% | +0.43 / -0.25 |
 | Undercuts, all four, Top 30: Market up (owner's rule) | 1,704 | +1.03 | +0.21 | +0.81 / +0.81 | 5/9 | 10.8% | +1.34 / +0.18 |
 | Undercuts, all four, Top 30: Market not up | 957 | -0.32 | +0.29 | -0.42 / -0.77 | 1/5 | 98.0% | -0.29 / +0.32 |
-| Undercuts, all four, Top 30: QQQ pullback sign on | 864 | +1.59 | +0.58 | +0.64 / +1.46 | 2/5 | 16.5% | +1.98 / +0.82 |
-| Undercuts, all four, Top 30: QQQ pullback sign off | 1,797 | +0.04 | +0.16 | -0.10 / -0.13 | 3/9 | 65.0% | +0.16 / +0.09 |
+| Undercuts, all four, Top 30: QQQ pullback sign on | 893 | +1.64 | +0.56 | +0.66 / +1.62 | 3/6 | 14.8% | +2.06 / +0.79 |
+| Undercuts, all four, Top 30: QQQ pullback sign off | 1,768 | -0.01 | +0.16 | -0.10 / -0.22 | 2/8 | 71.2% | +0.10 / +0.09 |
 | Undercuts, all four, Top 30: QQQ above its 200-day | 1,687 | +0.82 | +0.38 | +0.47 / +0.41 | 3/8 | 24.8% | +1.03 / +0.40 |
 | Undercuts, all four, Top 30: QQQ under its 200-day | 974 | +0.07 | -0.37 | +0.46 / +0.25 | 1/4 | 11.2% | +0.27 / -0.47 |
 | Undercuts, all four, Top 30: Calm market (SPY 20-day volatility under 13) | 599 | +0.67 | +0.23 | -0.24 / +1.06 | 2/5 | 17.0% | +0.61 / +0.20 |
@@ -177,8 +177,8 @@ Stock follows SPY = 0.5 or more; on its own = under 0.2.
 | Undercuts, all four, Top 30: Without 2020 | 2,265 | +0.16 | +0.08 | -0.06 / +0.26 | 3/8 | 43.8% | +0.28 / +0.06 |
 | Undercuts, all four, Ranks 31-100: Market up (owner's rule) | 4,068 | +0.82 | +0.04 | +0.47 / +1.14 | 5/9 | 1.8% | +0.96 / +0.01 |
 | Undercuts, all four, Ranks 31-100: Market not up | 1,858 | +0.11 | -0.03 | +0.44 / -0.25 | 3/5 | 40.2% | +0.15 / -0.03 |
-| Undercuts, all four, Ranks 31-100: QQQ pullback sign on | 2,008 | +1.27 | +0.50 | -0.26 / +2.21 | 5/8 | 8.8% | +1.50 / +0.52 |
-| Undercuts, all four, Ranks 31-100: QQQ pullback sign off | 3,918 | +0.25 | -0.10 | +0.50 / +0.23 | 6/9 | 9.8% | +0.30 / -0.13 |
+| Undercuts, all four, Ranks 31-100: QQQ pullback sign on | 2,074 | +1.32 | +0.49 | -0.26 / +2.31 | 5/8 | 9.2% | +1.55 / +0.51 |
+| Undercuts, all four, Ranks 31-100: QQQ pullback sign off | 3,852 | +0.21 | -0.10 | +0.51 / +0.15 | 6/9 | 11.0% | +0.25 / -0.13 |
 | Undercuts, all four, Ranks 31-100: QQQ above its 200-day | 3,929 | +0.71 | +0.13 | +0.29 / +0.99 | 6/9 | 4.2% | +0.83 / +0.12 |
 | Undercuts, all four, Ranks 31-100: QQQ under its 200-day | 1,997 | +0.37 | -0.50 | +1.42 / +0.45 | 2/4 | 0.2% | +0.46 / -0.60 |
 | Undercuts, all four, Ranks 31-100: Calm market (SPY 20-day volatility under 13) | 1,328 | +0.49 | -0.02 | +0.18 / +0.88 | 5/7 | 18.5% | +0.50 / -0.03 |
@@ -218,5 +218,40 @@ Biggest day = the largest single move's share of all the movement in the 60 sess
 | Undercuts, all four, Ranks 31-100 | Under 0.2 | 4,687 | -0.24 | 9% | 3.8% | +8.5 / -1.05 | 34% | +1.4% / +0.6% | +1.3% | 10% | 0.47 |
 | Undercuts, all four, Ranks 31-100 | 0.2-0.5 | 15,388 | +0.14 | 10% | 4.8% | +11.3 / -1.05 | 35% | +0.9% / +0.2% | +0.1% | 9% | 0.47 |
 | Undercuts, all four, Ranks 31-100 | 0.5+ | 9,885 | +0.33 | 12% | 6.7% | +10.9 / -1.09 | 36% | +1.5% / +1.3% | -0.3% | 7% | 0.48 |
+
+In thirds by biggest day (calmest, middle, jumpiest), R of trades under 0.2:
+
+- Prior-day-high breaks, Top 30: -0.25 / -0.29 / -0.28
+- Prior-day-high breaks, Ranks 31-100: -0.52 / -0.44 / -0.12
+- Undercuts, all four, Top 30: -0.15 / -0.22 / -0.25
+- Undercuts, all four, Ranks 31-100: -0.50 / -0.27 / -0.00
+
+## H. By stretch: does it rest on a few of them?
+
+Gap = on minus off, in R. A stretch = evenings in a row with it on.
+
+| Set | All | Without the best stretch | Without the best 3 | Without the best 3 and worst 3 | Stretches ahead of off | The best 3 started |
+|---|---|---|---|---|---|---|
+| Prior-day-high breaks, Top 30 | +0.46 | +0.20 | -0.01 | +0.21 | 20 of 51 | 2020-03-26, 2018-12-26, 2025-04-11 |
+| Prior-day-high breaks, Ranks 31-100 | +0.50 | +0.38 | +0.09 | +0.27 | 26 of 51 | 2018-12-26, 2023-11-03, 2025-04-11 |
+| Undercuts, all four, Top 30 | +0.31 | -0.10 | -0.49 | -0.28 | 14 of 51 | 2020-03-26, 2023-11-03, 2025-04-11 |
+| Undercuts, all four, Ranks 31-100 | +0.58 | +0.43 | +0.14 | +0.37 | 20 of 51 | 2023-11-03, 2025-04-11, 2018-12-26 |
+| Every close, Top 30 | +0.62 | +0.27 | -0.04 | +0.32 | 19 of 51 | 2020-03-26, 2018-03-23, 2018-12-26 |
+| Every close, Ranks 31-100 | +0.78 | +0.50 | +0.21 | +0.50 | 24 of 51 | 2023-11-03, 2018-12-26, 2025-04-11 |
+
+SPY's 60 sessions before an evening with it on: -1.4% on average; with it off +4.2%.
+
+## I. How much of the gap is SPY's? (50-day exit)
+
+Hedged = each trade's R less its beta times SPY's move over the same hold. Beta is fixed at entry, so this is approximate. Median = the middle trade's 20-session move beyond beta.
+
+| Set | Gap | Hedged gap | Median beyond beta: on / off |
+|---|---|---|---|
+| Prior-day-high breaks, Top 30 | +0.51 | +0.23 | -0.45% / -0.76% |
+| Prior-day-high breaks, Ranks 31-100 | +0.61 | +0.24 | -0.37% / -0.90% |
+| Undercuts, all four, Top 30 | +0.52 | +0.22 | -0.16% / -0.69% |
+| Undercuts, all four, Ranks 31-100 | +0.71 | +0.30 | -0.32% / -0.57% |
+| Every close, Top 30 | +0.78 | +0.34 | -0.17% / -0.84% |
+| Every close, Ranks 31-100 | +0.96 | +0.47 | -0.28% / -0.67% |
 
 Without the three best stocks, on / off: Prior-day-high breaks, Top 30 +0.32 / -0.08; Prior-day-high breaks, Ranks 31-100 +0.29 / -0.15; Undercuts, all four, Top 30 +0.17 / +0.03; Undercuts, all four, Ranks 31-100 +0.43 / -0.07.

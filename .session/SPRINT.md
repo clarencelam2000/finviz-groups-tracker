@@ -1060,8 +1060,9 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ **SPY-LINKED** (2026-12-24): passed on ranks 51–100, clearly on undercuts, narrowly on breakouts; `knowledge/spy-linked-study-2026-12.md`.
   - ✅ **OWN-MOVES-MARK** (2026-12-24): Picks mark for Top 30 stocks with a correlation to SPY under 0.2, without drug industries (−0.27 vs +0.23R on breaks).
   - ✅ **SPY-LINKED-WHEN** (2026-12-24): both which stock and when; study § Which stock, or when.
-  - ✅ **LEADERS-LINKED** (2026-12-24): a market read that lifts nearly every entry, not breakouts only; `knowledge/leaders-linked-study-2026-12.md`.
-  - ⬜ **LEADERS-LINKED-SIGN**: put it on Today's Billboard (nightly share in the radar file, on at 40%, results by entry with the 21EMA / 50-day U&R exception; contract in `docs/CLAUDE.md` § Billboard signs).
+  - ✅ **LEADERS-LINKED** (2026-12-24): lifts nearly every entry, but rests on three recoveries: Lab, not the Billboard; `knowledge/leaders-linked-study-2026-12.md`.
+  - ⬜ **LEADERS-LINKED-RECOVERY**: with QQQ under its 200-day, breaks did far better when many leaders follow SPY (+0.33 vs −0.39R Top 30). Few years, found by slicing: test as a recovery read next to the follow-through day, by stretch.
+  - ⬜ **BILLBOARD-BY-STRETCH**: run `by_stretch` on the two signs already on the Billboard.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
   - ✅ **CHART-LINKED-FLIP** (2026-12-24): full screen opened from the chart flipper has Prev / Mark / Next and keeps + Weekly, range and view.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.
