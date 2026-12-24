@@ -1052,6 +1052,9 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 **CHART-AVWAP** (owner approved): ⚓ VWAP in Measure's row, average price paid since a picked day, kept per stock on the device.
   - ✅ Done 2026-12-23 **PAST-SIGNALS** (owner approved): reading an undercut day says what it did next in R, by the studies' exit rule.
   - ✅ Done 2026-12-23 **CHART-SHARE** (owner approved): ⇩ Image in the legend saves or shares the chart.
+  - ✅ Done 2026-12-24 **RECLAIM-LINE** + **CHART-VOL** (owner yes): charts of stocks on the coming-back card draw its price; volume against its 20-day average.
+  - ⬜ **CHART-DAILY-WEEKLY** (offered 2026-12-24, no answer yet): weekly above daily in full screen, sliding on one moves the other. Needs careful touch testing.
+  - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.
   - **CHART-KEEP**: keep one chart picture per logged trade. Needs new Cloudflare storage: ask the owner first.
   - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
   - ✅ Done 2026-12-23 (#671) **TRADE-FILLS** (owner yes, #670): ✎ My sales records real early sales and the sale date; $ and R use them.

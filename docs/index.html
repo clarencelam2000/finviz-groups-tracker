@@ -1780,6 +1780,9 @@
         { id: 'ext50_dot', label: 'ATR from 50MA (yellow dots)', tabs: ['lookup', 'picks'],
           oneLiner: "Price chart: a yellow dot over a bar that closed at least 7 ATR above its 50-day average. The tap read gives every day's distance from the 50MA in ATR.",
           detail: ["Distance = (close − 50-day simple average) ÷ ATR (Wilder, 14 days) on that day. Today's still-trading bar uses the live price, so a dot can show before the close.", "☰ Lines under the chart turns on a 9EMA line; RSI (14) and MACD (12, 26, 9) add panels. Each choice is saved on this device."] },
+        { id: 'chart_volume', label: 'Volume vs its average', tabs: ['lookup', 'picks'],
+          oneLiner: "Under the candles: volume as a multiple of its 20-day average (the line). The two solid bars had the most volume of the up days and of the down days shown.",
+          detail: ["The average is the 20 sessions before the day, so a spike doesn't count in its own average; on W it is 10 weeks. Up or down = the close against the prior close. While the market is open the day's volume is so far, against full days."] },
         { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
           oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
           detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
@@ -11745,6 +11748,37 @@
       return m;
     }
 
+    // ── CHART-VOL (2026-12-24): volume against its own average ────────────────────────────────────
+    // PC_VOL_AVG — sessions in the average (the ones before the day, so a spike doesn't dilute itself); PC_VOL_AVG_WEEKS the
+    // same on W. Display only. A bar with under three quarters of them (a new listing, blank days) has no average.
+    const PC_VOL_AVG = 20, PC_VOL_AVG_WEEKS = 10;
+    // pure: per visible bar the average before it and the multiple of it; up / down = the visible bar with the most volume
+    // among closes above / below the prior close (-1 = none). null on 1D and 5D, where the open and the close are always busiest.
+    function pcVolume(bars, m) {
+      if (m.m5) return null;
+      const k = m.wk ? PC_VOL_AVG_WEEKS : PC_VOL_AVG, v = bars.v || [], avg = [], x = [];
+      let up = -1, down = -1;
+      for (let i = 0; i < m.n; i++) {
+        const at = m.from + i, before = v.slice(Math.max(0, at - k), at).filter(q => q > 0);
+        const a = before.length >= k * 0.75 ? before.reduce((p, q) => p + q, 0) / before.length : null;
+        avg.push(a); x.push(a && m.v[i] > 0 ? m.v[i] / a : null);
+        if (x[i] === null || !m.pct[i]) continue;
+        if (m.pct[i] > 0 && (up < 0 || m.v[i] > m.v[up])) up = i;
+        if (m.pct[i] < 0 && (down < 0 || m.v[i] > m.v[down])) down = i;
+      }
+      return { k, avg, x, up, down };
+    }
+    // '1.8×', and '14×' from ten up.
+    function pcVolX(x) { return `${x >= 10 ? x.toFixed(0) : x.toFixed(1)}×`; }
+    function pcVolReadHtml(m, i) {
+      const V = m.vol, x = V ? V.x[i] : null;
+      return x === null ? '' : ` <span class="pc-vol-read ${x >= 1 ? 'text-slate-200' : 'text-slate-400'}">${pcVolX(x)} avg${m.volOpen && i === m.n - 1 ? ' so far' : ''}</span>`;
+    }
+    function pcVolLegendHtml(m) {
+      const V = m.vol, one = (i, t, cls) => i < 0 ? '' : ` <span class="${cls}">▮ ${t} ${pcDay(m, i)} ${pcVolX(V.x[i])}</span>`;
+      return !V || (V.up < 0 && V.down < 0) ? '' : `<span class="pc-vol-leg text-slate-400">Most volume${guideInfoBtn('chart_volume')}${one(V.up, 'up', 'text-emerald-300')}${one(V.down, 'down', 'text-red-300')}</span>`;
+    }
+
     // Zoomed into the past, the gaps, pivots and tags are the ones known on the view's last day (as in Replay): a gap
     // closed since was still open then.
     function pcOverlaysAt(m, bars) { return chartOverlays(m.past ? pcCut(bars, bars.d[m.to - 1]) : bars); }
@@ -11754,6 +11788,8 @@
       const m = priceChartModel(bars, n, to);
       if (!m) return m;
       const ip = chartOverlayPrefs(); m.showRsi = ip.rsi && !m.m5; m.showMacd = ip.macd && !m.m5; m.fibOn = ip.fib;
+      m.vol = pcVolume(bars, m);
+      m.volOpen = !m.past && !bars.cut && (m.wk ? weekMonday(m.d[m.n - 1]) === weekMonday(etClock().date) && etClock().dow % 6 !== 0 && !(etClock().dow === 5 && etClock().mins >= 960) : barsLastIsOpen(m.d[m.n - 1]));
       m.tagsAt = {};
       const ov = pcOverlaysAt(m, bars);
       ov.tags.forEach(t => { if (t.i >= m.from && t.i < m.to) (m.tagsAt[t.i - m.from] = m.tagsAt[t.i - m.from] || []).push(t); });
@@ -11858,12 +11894,14 @@
         const box = document.createElement('div');
         box.style.cssText = `position:absolute;visibility:hidden;left:-9999px;top:0;width:${read.clientWidth}px`;
         box.className = read.className;
+        // The text wraps around the range buttons (a float beside it), so each row gets a blank of their size.
+        const pl = read.previousElementSibling, gap = pl && pl.offsetWidth ? `<i style="float:right;width:${pl.offsetWidth + 8}px;height:${pl.offsetHeight + 4}px"></i>` : '';
         let html = '';
         const id = (read.closest('.price-chart') || { dataset: {} }).dataset.chart, pin = id && _pcPin[pcToolKey(id)];
         const from = Math.max(0, pin ? pcDayIx(m, pin) : 0);
         for (let k = 0; k < m.n; k++) {
           const x = pcMeasure(m, from, k);
-          html += `<div>${priceChartReadHtml(m, k)}</div>${x ? `<div>${pcMeasureHtml(m, x)}</div>` : ''}`;
+          html += `<div>${gap}${priceChartReadHtml(m, k)}</div>${x ? `<div>${gap}${pcMeasureHtml(m, x)}</div>` : ''}`;
         }
         box.innerHTML = html;
         read.parentNode.appendChild(box);
@@ -11893,7 +11931,7 @@
         + (p === null ? '' : ` <span class="${perfColor(p)}">${p > 0 ? '+' : ''}${p.toFixed(2)}%${m.m5 ? ' vs prior close' : ''}</span>`)
         + (m.m5 && m.rel[i] !== null ? ` <span class="pc-rel-read text-slate-400">· <span class="${perfColor(+m.rel[i].toFixed(1))}">${pcSigned(m.rel[i], 1)} pts</span> vs SPY</span>` : '')
         + (m.m5 && m.vwap[i] !== null ? ` <span class="pc-vwap-read text-orange-300">· VWAP ${f(m.vwap[i])}</span>` : '')
-        + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}` : ''}</span>`
+        + ` <span class="text-slate-500">H ${f(m.h[i])} L ${f(m.l[i])}${m.v[i] ? ` · Vol ${fmtVol(m.v[i])}${pcVolReadHtml(m, i)}` : ''}</span>`
         + (m.ext50 && m.ext50[i] !== null && m.ext50[i] !== undefined ? ` <span class="pc-ext-read ${m.ext50[i] >= EXT50_DOT_ATR ? 'text-yellow-300' : 'text-slate-400'}">· ${m.ext50[i] > 0 ? '+' : ''}${m.ext50[i].toFixed(1)} ATR from 50MA</span>` : '')
         + (m.showRsi && m.rsi[i] !== null ? ` <span class="pc-rsi-read text-fuchsia-300">· RSI ${m.rsi[i].toFixed(0)}</span>` : '')
         + (m.showMacd && m.macd[i] !== null ? ` <span class="pc-macd-read text-slate-400">· MACD ${m.macd[i].toFixed(2)}${m.macdSig[i] !== null ? ` / sig ${m.macdSig[i].toFixed(2)}` : ''}</span>` : '')
@@ -11975,6 +12013,11 @@
       // passed its own levels (a position's entry and stop), the trigger / exit lines.
       const rlItem = opts.symbol && !rp ? (restedItemFor(state.radarWaves, opts.symbol) || restedItemFor(state.radarData, opts.symbol)) : null;
       const lv = (opts.levels && opts.levels.length ? opts.levels : restedChartLevels(rlItem)).filter(l => l && Number.isFinite(l.p) && l.p > 0);
+      // RECLAIM-LINE: a name on Today's "coming back" card gets that card's price on every daily and intraday chart. Not on W
+      // (another average there), in a replay, on a past trade, or on a trade you hold, whose entry and stop own the chart.
+      const rc = !opts.symbol || rp || wk || opts.lab || opts.story || m.past || lv.some(l => l.label === 'Entry') ? null
+        : reclaimChart(reclaimData(state.radarWaves) || reclaimData(state.radarData), opts.symbol, _priceCharts[chartId].d, barsLastIsOpen);
+      if (rc && !lv.some(l => l.label === rc.level.label)) lv.push(rc.level);
       const ovp = chartOverlayPrefs(), htf = m5 ? bars.htf : null, plotPx = m5 ? PC_DAY_PLOT_PX : PC_PLOT_PX;
       // CHART-WATCH-MARK: the day a name on your watchlist was added (not on 1D, which is one day; on 5D that day's last bar).
       const wEntry = opts.symbol && !rp ? quickWatchEntry(opts.symbol) : null, wAt = pcWatchAtFor(m, opts.symbol);
@@ -12037,9 +12080,12 @@
         candles += `<g class="${cls}"><line x1="${x}" x2="${x}" y1="${y(m.h[i])}" y2="${y(m.l[i])}" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>`
           + `<rect x="${x - bw / 2}" y="${top.toFixed(2)}" width="${bw}" height="${bh.toFixed(2)}" fill="currentColor"${up ? ' fill-opacity="0.85"' : ''}/></g>`;
         const vh = m.v[i] / m.vmax * 18;
+        const most = m.vol && (i === m.vol.up ? 'pc-vol-up text-emerald-300' : i === m.vol.down ? 'pc-vol-down text-red-400' : '');
         const inRest = _rlRestFrom !== null && i >= _rlRestFrom;
-        if (vh > 0) vols += `<rect x="${x - bw / 2}" y="${(20 - vh).toFixed(2)}" width="${bw}" height="${vh.toFixed(2)}" fill="currentColor" class="${inRest ? 'pc-rested-vol text-sky-400/70' : up ? 'text-emerald-500/40' : 'text-red-500/40'}"/>`;
+        if (vh > 0) vols += `<rect x="${x - bw / 2}" y="${(20 - vh).toFixed(2)}" width="${bw}" height="${vh.toFixed(2)}" fill="currentColor" class="${most ? most : inRest ? 'pc-rested-vol text-sky-400/70' : up ? 'text-emerald-500/40' : 'text-red-500/40'}"/>`;
       }
+      // The average as a thin line over the bars; above the strip's top it is cut there.
+      if (m.vol) vols += `<polyline class="pc-vol-avg text-slate-300/70" points="${m.vol.avg.map((a, i) => a === null ? '' : `${i * 10 + 5},${Math.max(1, 20 - a / m.vmax * 18).toFixed(2)}`).filter(Boolean).join(' ')}" fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
       const line = (arr, cls) => {
         const pts = [];
         arr.forEach((v, i) => { if (v !== null && v !== undefined) pts.push(`${i * 10 + 5},${y(v)}`); });
@@ -12147,6 +12193,7 @@
             <div class="pc-read text-[0.7rem] min-w-0 leading-tight tabular-nums" style="min-height:${PC_READ_MIN_LINES * 1.25}em" aria-live="polite">${pcReadHtml(chartId, m, held)}</div>
           </div>
           ${wEntry && ovp.watch ? `<div class="pc-watch-since text-[0.65rem] text-slate-400"><span class="text-white">★</span> On your watchlist: ${watchSinceHtml(wEntry)}</div>` : ''}
+          ${rc ? `<div class="pc-reclaim text-[0.65rem] text-slate-300">↩ ${rc.text}</div>` : ''}
           <div class="pc-plot relative mt-1 select-none" style="touch-action:pan-y;padding-right:${PC_GUTTER_REM}rem" data-chart="${escapeHtml(chartId)}">
             <div class="relative">
               <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" class="pc-svg w-full block" style="height:var(--pc-h,${plotPx}px)" aria-label="${m.d5 ? '15-minute' : m5 ? '5-minute' : wk ? 'Weekly' : 'Daily'} price chart">
@@ -12176,6 +12223,7 @@
             ${(!wk && !m5) || htf || wEntry || earn || has(m.ema9) ? `<button type="button" class="pc-lines rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" aria-expanded="${ovp.open}" title="${ovp.open ? 'Hide the line switches' : 'Turn lines on or off'}" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__chartOverlay(this.dataset.chart,'open')">☰ Lines ${ovp.open ? '▴' : '▾'}</button>` : ''}
             ${pcAvwapLegendHtml(chartId, m)}
             ${rs ? ovToggle(chartId, 'rsTall', ovp.rsTall, 'text-teal-300', '▤ Tall RS') : ''}${m5 ? '' : ovToggle(chartId, 'rsi', ovp.rsi, 'text-fuchsia-300', `▤ RSI`) + ovToggle(chartId, 'macd', ovp.macd, 'text-sky-300', `▤ MACD`)}
+            ${pcVolLegendHtml(m)}
             <button type="button" class="pc-img-btn tap rounded border px-1 border-slate-500 bg-slate-800/70 text-slate-200" title="Save or share this chart as a picture" data-chart="${escapeHtml(chartId)}" onclick="event.stopPropagation();__pcImage(this.dataset.chart)">⇩ Image</button>
             <span class="ml-auto">${wkNote ? `<span class="pc-week-note text-amber-300">${wkNote}</span> · ` : ''}${m.d5 ? `${m.days.length} sessions, 15-min bars, ET` : m5 ? `${_setupFmtD(bars.day)}, 5-min bars, ET` : `${m.n} ${wk ? 'weeks' : 'sessions'}`}${m.chg === null ? '' : ` · <span class="${perfColor(m.chg)}">${m.chg > 0 ? '+' : ''}${m.chg.toFixed(1)}%</span>`} <span class="pc-hint">· slide to read ${pcUnitDay(m)}s${_pcRuler[toolKey] || _pcArm[toolKey] ? '' : ` · double-tap: ${pcDoubleTapKey(chartId)}`}</span></span>
           </div>
@@ -17855,12 +17903,23 @@
           <div class="flex gap-4 text-[0.65rem]">${n ? `<button class="today-reclaim-flip text-sky-400 min-h-[44px]">▶ Flip ${n} chart${n === 1 ? '' : 's'}</button>` : ''}<button class="today-reclaim-lab text-slate-400 underline min-h-[44px]" onclick="openLab('reclaim-watch')">How it was tested → Lab</button></div>
         </div>`;
     }
-    // Pure: chart deck, reclaims first, then the watch list in the card's order, each with its line drawn.
+    // Pure: what any chart of this stock shows while it is on the card → { level, text }, or null. The price to close
+    // over is for the one session after the radar's date: gone once that session has closed (`isOpen` of its date). The
+    // tested stop stays through that session; bars further on (tonight's file missing) draw nothing.
+    function reclaimChart(rd, ticker, dates, isOpen) {
+      const k = String(ticker || '').toUpperCase().replace(/\./g, '-');
+      if (!rd || !(dates || []).length || dates.filter(d => d > rd.date).length > 1) return null;
+      const end = dates[dates.length - 1], it = rd.items[k], w = end > rd.date && !isOpen(end) ? null : rd.watch[k], l = w && reclaimLevel(w), day = _rlDay(rd.date);
+      if (it) return { level: { p: it.stop, label: 'Tested stop', cls: 'text-rose-300' },
+        text: `Off the RS Top 30, closed back above the ${RECLAIM_MA[it.ma] || it.ma} on ${day} after ${_rcDays(it.n)}. Tested stop: that day's low, ${_rcP(it.stop)}` };
+      return l ? { level: { p: l.p, label: `Close over ${l.label}`, cls: 'text-emerald-300' },
+        text: `Off the RS Top 30, ${_rcDays(l.n)} the ${l.label} on ${day}. Back above it: next close over ${_rcP(l.p)}${w.cap ? `, under ${_rcP(w.cap)}` : ''}` } : null;
+    }
+    // Pure: chart deck, reclaims first, then the watch list in the card's order. The chart draws each line itself (reclaimChart).
     function reclaimDeck(rd) {
       return reclaimItems(rd).map(([t, it]) => ({ ticker: t, badge: `Back above ${RECLAIM_MA[it.ma] || it.ma}`, sub: `${_rcDays(it.n)}, off the Top 30 for ${it.left} session${it.left === 1 ? '' : 's'}`,
-        levels: [{ p: it.stop, label: 'Tested stop', cls: 'text-rose-300' }] }))
-        .concat(reclaimWatch(rd).map(([t, it]) => { const l = reclaimLevel(it); return { ticker: t, badge: `Under ${l.label}`, sub: `${_rcDays(l.n)}, ${it.gap.toFixed(1)} ATR away`,
-          levels: [{ p: l.p, label: l.label + ' now', cls: 'text-emerald-300' }] }; }));
+        levels: [] }))
+        .concat(reclaimWatch(rd).map(([t, it]) => { const l = reclaimLevel(it); return { ticker: t, badge: `Under ${l.label}`, sub: `${_rcDays(l.n)}, ${it.gap.toFixed(1)} ATR away`, levels: [] }; }));
     }
     function renderTodayReclaim() {
       const el = document.getElementById('today-reclaim');

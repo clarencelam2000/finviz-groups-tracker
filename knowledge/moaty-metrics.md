@@ -884,6 +884,12 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   an RMVP column and Copy levels a line. Display only, never a Focus input.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
+## Volume vs its average on the price chart (CHART-VOL, 2026-12-24, client-side)
+- **Source:** the chart's own bars (`GET /bars`). **Formula:** `pcVolume()`: the day's volume ÷ the mean of the 20 sessions before it (10 weeks on
+  W), needing three quarters of them. Solid bars: the most volume among visible closes above, and below, the prior close.
+- **Limits:** none on 1D / 5D. The stock card's "relative volume" uses 50 days, so the two can differ.
+- **User one-liner:** "Under the candles: volume as a multiple of its 20-day average (the line). The two solid bars had the most volume of the up days and of the down days shown."
+
 ## MA tag / daily U&R on the price chart (RMVP-CHART, 2026-12-15; MA-TAG-UNDERCUT, client-side)
 - **Source:** the owner's MA tag spec (locked 2026-10-05) and daily U&R episode math, from their
   DM Charts Pine scripts. `scripts/ma_tags.py` (`rule="app"`; `rule="locked"` keeps the original)
