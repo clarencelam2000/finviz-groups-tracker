@@ -1,6 +1,20 @@
 {
-  "current": "2026.12.24.5",
+  "current": "2026.12.24.6",
   "releases": [
+    {
+      "version": "2026.12.24.6",
+      "date": "2026-12-24",
+      "title": "Picks: moves on its own, #1 in industry, checks result",
+      "tag": "feature",
+      "tab": "picks",
+      "why": "Two marks that sorted Top 30 trades since 2018, one for the better, one for the worse.",
+      "notes": [
+        "Picks: Moves on its own = barely follows SPY; Top 30 breaks −0.27R a trade vs +0.23R, drug stocks aside (from the next evening)",
+        "Picks: the #1 in industry chip adds RS top 10 when the stock is also one of the Top 30's ten strongest (from the next evening's data)",
+        "Lab: #1 vs #2 and #3 in the industry, against plain RS, $1B+ stocks on breakouts, and 27 weekly facts",
+        "Picks: the n/6 checks chip and Checklist show the tested result: 5 or 6 met +1.44R a trade vs −0.06R for 4 or fewer, 2018–26"
+      ]
+    },
     {
       "version": "2026.12.24.5",
       "date": "2026-12-24",
@@ -22,19 +36,6 @@
         "Charts: in full screen (⛶), + Weekly adds a small weekly chart over the daily one; slide on either and the other marks that week",
         "Charts: on 1D and 5D the button is + Daily; slide the intraday chart and its day lights up on the daily one",
         "Charts: lift your finger on an earlier week and the daily chart goes there; Zoom out returns"
-      ]
-    },
-    {
-      "version": "2026.12.24.4",
-      "date": "2026-12-24",
-      "title": "Picks: moves on its own, #1 in industry",
-      "tag": "feature",
-      "tab": "picks",
-      "why": "Two marks that sorted Top 30 trades since 2018, one for the better, one for the worse.",
-      "notes": [
-        "Picks: Moves on its own = barely follows SPY; Top 30 breaks −0.27R a trade vs +0.23R, drug stocks aside (from the next evening)",
-        "Picks: the #1 in industry chip adds RS top 10 when the stock is also one of the Top 30's ten strongest (from the next evening's data)",
-        "Lab: #1 vs #2 and #3 in the industry, against plain RS, $1B+ stocks on breakouts, and 27 weekly facts"
       ]
     },
     {
