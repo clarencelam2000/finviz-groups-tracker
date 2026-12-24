@@ -11,7 +11,8 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Finding | R | Beside | Study | Script | In the app |
 |---|---|---|---|---|---|
 | Leader-health score +3 in a leader's 15% pullback, re-read every close | +1.09R next-session U&R; new high within 120 sessions 76% vs 18% at −2 | all pullback sessions +0.57R, 42% | `leader-greens-2026-12.md` | `leader_greens` | Leader-health card, Picks chip, Today counts `leaderHealthScoreHtml` |
-| 3+ green flags on a leader's 15% pullback, tight stop | +1.36R (width seen at the fill, 2024-26) | all pullbacks +0.56R (daily) | `leader-greens-2026-12.md` | `leader_greens` | Leader-health card, by green count and stop width `leaderHealthHistoryHtml` |
+| 3+ green flags on a leader's 15% pullback, tight stop | +1.36R (width seen at the fill, 2024-26) | all pullbacks +0.56R (daily) | `leader-greens-2026-12.md` | `leader_greens` | Leader-health card: per green count `leaderHealthHistoryHtml`, and in the stop-width block under the tested entry `leaderHealthStopWidthHtml` |
+| Undercut stop up to 0.5 ATR, filled during the day (first U&R after a leader's 15% break) | +1.26R (daily bars, width known only at the close); by width 0.1–0.25 ATR +2.40R to 1+ ATR −0.49R | wider −0.23R | `leader-greens-2026-12.md` | `leader_greens` | Leader-health card, under the tested entry: this fill's width and its group beside every width, with the caveat (the hourly +1.36R is the read with the width known at the fill; on the Lab's Top 30 it reverses) and that it doesn't pass rule 15 (issue #716) `leaderHealthStopWidthHtml` `LEADER_HEALTH_STOP_WIDTH` |
 | A leader's 15% break on heavy volume | final top 41% vs 31% (2022-25), 42% vs 24% (2017-20) | any 15% break | `leader-tops-2026-12.md` | `leader_tops` | Red flag and dose on the leader-health card `leaderHealthAfterHtml` |
 | A failed 50-day retest after a leader's peak | +14 points over plain drawdown, both periods | drawdown alone | `leader-tops-2026-12.md` | `leader_tops` | Since-the-break line on the leader-health card `leaderHealthAfterHtml` |
 | Top 30, undercut: #1 in industry, RS top 10, moves with SPY | +3.10R | whole list +0.34R | `stacked-edges-study-2026-12.md` | `analyze_stacked_edges.py` | Today map `stackTodayHtml` |
@@ -39,7 +40,6 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Also top 20 by close ÷ 40-day average | +1.18R | +0.26R | `stockbee-momentum-rank-2026-12.md` | `analyze_momentum_rank.py` | The M40 chip, no result | M40-RESULT |
 | Prior-low undercut with the 9EMA falling | −0.12R | rising +0.31R | `entries-exits-study-2026-12.md` | `analyze_entries_exits.py` | "9EMA ↓", no result | UAR-9EMA-RESULT |
 | 21EMA undercut 2+ ATR off the 20-day high | +0.59R | +0.23R | `entries-exits-study-2026-12.md` | `analyze_uar21_pullback.py` | Nothing | UAR-DEPTH |
-| Undercut stop up to 0.5 ATR, filled during the day | +1.26R (daily bars, width known only at the close) | wider −0.23R | `leader-greens-2026-12.md` | `leader_greens` | Stop width, no result | STOP-WIDTH-FILL |
 | Early-emergence flag before RS 90 | +0.51R | same RS +0.29R | `leader-greens-2026-12.md` | `leader_greens` | Nothing; needs a nightly score | EARLY-EMERGENCE |
 | Fallen leader closing back over its 200-day | +0.45R | never-leaders −0.11 to +0.10R | `leader-greens-2026-12.md` | `leader_greens` | Nothing | SECOND-WAVE |
 | 10 groups furthest above their 21EMA, SPY up | +0.17R | any group +0.03R | `theme-radar-study-2026-12.md` | `analyze_group_ev.py` | Themes → Ranks, no result | GROUP-EV-FLOORS |

@@ -2,7 +2,8 @@
 signs, the tested entry's state, the backtest by green count with its payoff shape and the hourly correction, the live
 line), Today's card and the chart deck, and the leader-health score (LEADER_HEALTH_SCORE from the score study's card
 table, the score block on the card, the chip, Today's counts). Items come from scripts/leader_health.py on the study's bars
-(tests/fixtures/leader_health_block.json, scripts/leader_greens/make_lh_block_fixture.py)."""
+(tests/fixtures/leader_health_block.json, scripts/leader_greens/make_lh_block_fixture.py). The stop-width block under the
+tested entry (issue #716): LEADER_HEALTH_STOP_WIDTH from knowledge/leader_greens/stop_width.json."""
 import copy
 import json
 import re
@@ -19,6 +20,7 @@ BLOCK = json.loads((ROOT / "tests" / "fixtures" / "leader_health_block.json").re
 NUMBERS = json.loads((ROOT / "knowledge" / "leader_greens" / "card_numbers.json").read_text())
 sys.path.insert(0, str(ROOT / "scripts" / "leader_greens"))
 import lh_score_constant  # noqa: E402
+import stop_width_numbers  # noqa: E402
 
 _HARNESS = r"""
 const fs = require('fs');
@@ -30,7 +32,7 @@ const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { radarWaves: ctx.waves || null, radarData: ctx.full || null, tab: 'x' };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, leaderHealthGoneHtml, leaderHealthHistoryHtml, leaderHealthFlagsHtml, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE})');
+const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, leaderHealthGoneHtml, leaderHealthHistoryHtml, leaderHealthFlagsHtml, leaderHealthStopWidthHtml, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE, LEADER_HEALTH_STOP_WIDTH})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -264,3 +266,62 @@ def test_a_value_on_its_threshold_says_which_side():
     assert "just" not in _text(_js("leaderHealthFlagsHtml", it))
     sc = _text(_js("leaderHealthScoreHtml", {**ITEMS["AIR"], "sv": [9.96, 74.96, 1.0], "si": [0, 0, 1, 0, 0], "rs": 85, "sc": 1}))
     assert "10.0% above the 200-day (just under)" in sc and "median RS 75.0 (just under)" in sc
+
+
+def test_stop_width_constant_equals_the_json_and_the_study():
+    W = _js("LEADER_HEALTH_STOP_WIDTH")
+    assert W == stop_width_numbers.compact()
+    assert [(g["lo"], g["hi"], g["r"], g["n"]) for g in W["b"]] == [
+        (0.1, 0.25, 2.4, 1020), (0.25, 0.5, 0.54, 1611), (0.5, 1, -0.14, 1756), (1, None, -0.49, 599)]   # doc headline 2
+    t, w, t3 = NUMBERS["all"]["e5_tight"], NUMBERS["all"]["e5_wide"], NUMBERS["three_plus"]["e5_tight"]
+    assert (W["tight"]["r"], W["tight"]["n"], W["wide"]["r"], W["wide"]["n"]) == (t["r"], t["n"], w["r"], w["n"]) == (1.26, 2631, -0.23, 2355)
+    assert (W["t3"]["r"], W["t3"]["n"]) == (t3["r"], t3["n"]) == (1.63, 1346)
+    assert sum(g["n"] for g in W["b"]) == W["all"]["n"] == NUMBERS["all"]["e5"]["n"]
+    H = _js("LEADER_HEALTH_HISTORY")
+    assert (W["hourly"]["r"], W["hourly"]["n"], W["hourly"]["daily"]) == (H["hourly"]["r"], H["hourly"]["n"], H["hourly"]["daily"])
+
+
+def test_stop_width_block_puts_this_fill_in_its_group():
+    h = _js("leaderHealthStopWidthHtml", ITEMS["AMN"])                       # sa 0.19
+    t = _text(h)
+    assert 'data-group="0"' in h and "0.19 ATR" in t and "0.1–0.25 ATR group" in t and "+2.40R a trade" in t
+    assert h.count("lh-sw-on") == 1 and 'class="lh-sw-on' in h.split('data-sw="0"')[0][-80:]
+    for lab in ("0.1–0.25 ATR", "0.25–0.5 ATR", "0.5–1 ATR", "1+ ATR"):        # every width beside it
+        assert lab in t
+    assert "+0.54R" in t and "−0.14R" in t and "−0.49R" in t and "1,020" in t and "1,611" in t and "1,756" in t
+    assert "+1.26R" in t and "−0.23R" in t and "+1.63R" in t and "9 of 9 years" in t
+    assert _js("leaderHealthStopWidthHtml", ITEMS["AAMI"]).count('data-group="1"') == 1     # 0.37 → 0.25–0.5
+    assert 'data-group="2"' in _js("leaderHealthStopWidthHtml", ITEMS["SMMT"])            # 0.74 → 0.5–1
+    edge = copy.deepcopy(ITEMS["AMN"])
+    edge["ur"]["sa"] = 0.25                                                      # lo inclusive, hi exclusive
+    assert 'data-group="1"' in _js("leaderHealthStopWidthHtml", edge)
+    edge["ur"]["sa"] = 1.0
+    assert 'data-group="3"' in _js("leaderHealthStopWidthHtml", edge)
+
+
+def test_stop_width_block_states_the_caveat_and_the_bar_without_advice():
+    t = _text(_js("leaderHealthStopWidthHtml", ITEMS["AIR"]))
+    assert "72% of fills" in t and "flatters tight stops" in t
+    assert "The figure with the width known at the fill is the hourly one" in t and "+1.36R" in t and "+1.98R" in t
+    assert "+0.27R (≤ 0.3 ATR, 815)" in t and "+0.08R (over 0.7 ATR, 115)" in t
+    assert "+0.33R" in t and "+0.62R" in t and "Top 30" in t
+    assert "Not past the app's bar for study results (rule 15)" in t and "noise floor" in t and "look-ahead" in t
+    assert "MAR +0.00 all years, +0.02 since 2022" in t
+    advice = re.compile(r"\b(skip|wait|avoid|tighter stop|wider stop|size|sizing down|use a)\b", re.I)
+    assert not advice.search(t.replace("sized on the width", "")), advice.search(t)
+    h = _js("leaderHealthStopWidthHtml", ITEMS["AIR"])
+    assert not re.search(r"emerald|rose|red-|green-|amber", h)                  # no good / bad colouring
+
+
+def test_stop_width_block_states_on_watch_none_and_the_card():
+    w = _text(_js("leaderHealthStopWidthHtml", ITEMS["NET"]))
+    assert "known once it fills" in w and "+2.40R" in w and "lh-sw-on" not in _js("leaderHealthStopWidthHtml", ITEMS["NET"])
+    none = copy.deepcopy(ITEMS["AAMI"])
+    none["ur"] = {"st": "none"}
+    assert _js("leaderHealthStopWidthHtml", none) == ""
+    nosa = copy.deepcopy(ITEMS["AAMI"])
+    del nosa["ur"]["sa"]
+    assert "No stop width was read" in _text(_js("leaderHealthStopWidthHtml", nosa))
+    card = _js("leaderHealthCardHtml", "AMN", waves=WAVES)
+    assert card.index('class="lh-entry') < card.index('class="lh-sw ') < card.index('class="lh-hist')
+    assert _text(card).count("+1.36R") == 1                                    # the hourly cell once, in the stop-width block
