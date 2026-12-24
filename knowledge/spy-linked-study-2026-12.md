@@ -79,8 +79,7 @@ Both. Fifths by trades, lowest to highest:
 
 - On Top 30 breaks *when* climbs at every step (−0.07, −0.02, +0.05, +0.20, +0.46R), more before 2022 (+0.69R) than since (+0.34R).
 - On Top 30 undercuts it had nothing before 2022 (−0.04R).
-- *When* is a lead, not a result: days next to each other share the reading, so it needs the luck test by quarter and a comparison with the signs Today already has
-  (sprint LEADERS-LINKED).
+- *When* was followed up in `knowledge/leaders-linked-study-2026-12.md` (luck by quarter, every entry, the signs Today already has).
 
 
 ## Limits
@@ -98,7 +97,7 @@ Both. Fifths by trades, lowest to highest:
 | Linked and #1 in industry | Top 30 undercuts +1.50R; neither −0.17R | Failed on ranks 31-50 and 51-100 (#1 linked no better) | Lab | 2026-12-24, chat |
 | Moves on its own (under 0.2) | Breaks −0.29 vs +0.08R, undercuts −0.19 vs +0.26R | Passed: six of six cuts, both halves, same day's others, neighbours, luck ≤ 0.1%. Level drawn after the dose table | Mark on Picks rows (Top 30, drug industries left out), Lab | 2026-12-24, chat |
 | Drug and biotech stocks, under 0.2 | Top 30 breaks +0.09 vs −0.24R, undercuts +0.35 vs −0.50R | Failed as its own rule: loses money without its top three stocks, not on 31-50 | Left out of the mark | 2026-12-24, chat |
-| How many leaders follow SPY | Top 30 breaks −0.07R (fewest) to +0.46R (most) | Not run: luck by quarter, against Today's other signs. Weak: undercuts before 2022 | Sprint LEADERS-LINKED | 2026-12-24, chat |
+| How many leaders follow SPY | Top 30 breaks −0.07R (fewest) to +0.46R (most) | Tested in `leaders-linked-study-2026-12.md`: rests on three recoveries | Lab | 2026-12-24, chat |
 
 ## Rerun
 
