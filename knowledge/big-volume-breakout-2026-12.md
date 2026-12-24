@@ -11,7 +11,7 @@ Follow-up to `rank-volume-study-2026-12.md`, where Top 30 prior-day-high breaks 
    separate check is on the list against off it. Followed up on ranks 51-100 in `spy-linked-study-2026-12.md`. Top 30 prior-day-high breaks: **+0.61R against −0.02R**. Off it: +0.11 against −0.06R.
 3. **A breakout that closes back under your entry: holding to the stop beat selling that close**, −0.14R against −0.34R on the Top 30 (8,981 trades), and on all 8 cuts.
 4. **Waiting for the close doesn't beat buying the break.** Per trade the close makes about +0.20R and the break +0.13 to +0.27R, depending on how days that touch both the
-   entry and the stop are counted. Over all Top 30 trades the break makes more in total either way (+3,029 to +6,383R against +2,543R).
+   entry and the stop are counted. Over all Top 30 prior-day-high trades the break makes more in total either way (+3,029 to +6,383R against +2,543R).
 
 Tables: `entries_exits/big_volume.md`. The app's current exits, 2018-26, facts read the evening before. "Fresh" = the stock-days off the Top 30: ranked 31-50, or in the
 top 50 within 25 sessions. The bar was written in the script before the first run; sections H to K were added after it, so they are leads.
@@ -59,7 +59,7 @@ breaks, and nothing on Top 30 stocks under $1B (+0.06 vs +0.04R).
 
 ## Features
 
-All 194 were run on Top 30 prior-day-high breaks, on all $1B+ ones, and on the $1B+ ones off the list. Three new: `dvol_yr`, `dvol_rank_chg60`, `dvol_new1b`
+All 196 were run where there was data on Top 30 prior-day-high breaks, on all $1B+ ones, and on the $1B+ ones off the list. Three new: `dvol_yr`, `dvol_rank_chg60`, `dvol_new1b`
 (sessions of the last year at $1B+). The last one splits Top 30 breaks by +0.54R where plain dollar volume fifths give +0.10R, but not steadily from fifth to fifth: a lead, not tested further. The widest splits are the entry day's own close (`d_*`), which nobody knows when a buy stop fills.
 
 ## Limits

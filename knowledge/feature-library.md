@@ -36,7 +36,7 @@ The table below is redrawn from both.
 | Feature | Where | Result | Not yet |
 |---|---|---|---|
 | Moves with SPY (`corr60`), 0.5 or more | Top 30, every entry tried; ranks 51-100 | Top 30 breaks +0.58 vs −0.05R, 21EMA U&Rs +0.80 vs +0.20R; ranks 51-100 undercuts +0.32 vs −0.02R | Level with the same day's others on 51-100 breaks; 21EMA U&Rs on 31-50 reversed |
-| **Moves on its own** (`corr60` under 0.2) | Ranks 1-100, breaks and undercuts | Breaks −0.29 vs +0.08R, undercuts −0.19 vs +0.26R; behind the same day's others in all six cuts | Biotech and drug stocks: doesn't sort them |
+| **Moves on its own** (`corr60` under 0.2) | Ranks 1-100, breaks and undercuts | Breaks −0.29 vs +0.08R, undercuts −0.19 vs +0.26R; behind the same day's others in all six cuts | Biotech, drug and diagnostics stocks on the Top 30: the other way round |
 | $1B+ a day (`dvol`) | Top 30 breakouts only | +0.69 vs +0.05R | Failed off the Top 30: 0.00 vs −0.03R |
 | **#1 RS in its own industry** (`ind_first`) | Top 30 entries and off-list 21EMA U&Rs, also against the same day's others | Top 30 21EMA U&R +0.91 vs −0.17R; off-list reclaims +0.42 vs +0.11R | Off-list reclaims and ranks 31-50, against the same day's others |
 | #1 in its industry **and top 10 by RS** | Top 30, three entries | +1.27R vs −0.38R for top 10 but not #1 (21EMA U&R) | Fresh trades |
