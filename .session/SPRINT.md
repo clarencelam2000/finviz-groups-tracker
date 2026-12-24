@@ -1053,6 +1053,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 **PAST-SIGNALS** (owner approved): reading an undercut day says what it did next in R, by the studies' exit rule.
   - ✅ Done 2026-12-23 **CHART-SHARE** (owner approved): ⇩ Image in the legend saves or shares the chart.
   - ✅ Done 2026-12-24 **RECLAIM-LINE** + **CHART-VOL** (owner yes): charts of stocks on the coming-back card draw its price; volume against its 20-day average.
+  - ⬜ **REVISIT-LIST** (owner ask 2026-12-24): test the leads in `knowledge/noise-line-recheck-2026-12.md` § Worth another look, in that order; first $1B+ a day on Top 30 21EMA undercuts.
   - ⬜ **CHART-DAILY-WEEKLY** (offered 2026-12-24, no answer yet): weekly above daily in full screen, sliding on one moves the other. Needs careful touch testing.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.
   - **CHART-KEEP**: keep one chart picture per logged trade. Needs new Cloudflare storage: ask the owner first.
