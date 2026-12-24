@@ -229,7 +229,7 @@ def test_picks_row_save_level_is_a_separate_post(server):
         wait_until(page, lambda: len(capture) == 1)
         assert len(capture) == 1
 
-        above = page.locator("button:has-text('Above')").first
+        above = page.locator("button:text-is('Above')").first
         above.wait_for()
         above.dispatch_event("click")
         page.locator("input[placeholder='Price']").first.fill("175.5")
