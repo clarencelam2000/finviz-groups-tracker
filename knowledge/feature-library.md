@@ -37,9 +37,11 @@ The table below is redrawn from both.
 |---|---|---|---|
 | Moves with SPY (`corr60`) | Top 30, every entry tried | Closest fifth +1.40R, least-linked −0.38R on 21EMA U&Rs | Nothing on off-list stocks or ranks 31-50; Top 30 gap inside luck against the same day's others |
 | **#1 RS in its own industry** (`ind_first`) | Top 30 entries and off-list 21EMA U&Rs, also against the same day's others | Top 30 21EMA U&R +0.91 vs −0.17R; off-list reclaims +0.42 vs +0.11R | Off-list reclaims and ranks 31-50, against the same day's others |
+| #1 in its industry **and top 10 by RS** | Top 30, three entries | +1.27R vs −0.38R for top 10 but not #1 (21EMA U&R) | Fresh trades |
+| Quiet last week (`w_vol10`), volume in up weeks (`w_updown_vol10`) | Off-list stocks | Quietest fifth +0.90 vs +0.25R; most up-week volume +1.11 vs +0.23R | Reversed or flat on some Top 30 sets |
 | QQQ stretched (`qqq_rsi`, `qqq_ext21`) | Both Top 30 sets | Most stretched fifth loses, −0.18 to −0.51R | Weak on off-list stocks |
 
-Sources: `winners-losers-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
+Sources: `winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`. Earlier feature studies: `rs-winners-losers-features-2026-12.md` (Top 20),
 `rested-leg-features-2026-12.md`, `app-feature-inventory.md` (everything the app shows).
 
 ## Ideas, not tested yet
@@ -54,7 +56,6 @@ Add freely; one line each. "Needs" = data we don't have over 10 years.
 | Holds the VWAP anchored at the leg's low / the last earnings gap | Where the average buyer sits; the chart draws it | - |
 | Sits on a gap zone or an RMVP coil | Already drawn on the chart; confluence of levels | - |
 | How the stock's own last 3 undercuts did | Some names respect the 21EMA, some don't | - |
-| Weekly chart: weeks up in a row, close vs the 10-week, weekly inside bars | A cleaner read of the same trend | - |
 | Volume on the undercut's low vs the reclaim | Sellers done? | 5-minute bars (since 2026-09-11) |
 | Time of day of the low; share of the day's volume in the last hour | Late buying | 30- and 5-minute bars |
 | RS vs its own theme, not only vs SPY | Leader inside the theme | - |
@@ -67,7 +68,8 @@ Add freely; one line each. "Needs" = data we don't have over 10 years.
 ## The list
 
 Gap = R/trade with the app's exits, top fifth of the feature minus bottom fifth. "Own luck" ignores how many features were
-tried; treat a single 1-5% as nothing. Sets: `off` off-list reclaims, `on` Top 30 reclaims, `uar21` Top 30 21EMA U&Rs.
+tried; treat a single 1-5% as nothing. Sets: `off` and `rec` off-list reclaims, `on` Top 30 reclaims, `uar21` and `u21` Top 30 21EMA U&Rs, `uar` other Top 30 U&Rs, `pdh` Top 30
+prior-day-high breaks, `off21` off-list 21EMA U&Rs. (`rec`, `u21`: ranked as the app ranks.)
 
 <!-- table:start -->
 
@@ -147,11 +149,12 @@ tried; treat a single 1-5% as nothing. Sets: `off` off-list reclaims, `on` Top 3
 | `down_up_vol` | Volume on down days / up days, 20 sessions | 3 | off -0.41 (1.4%) | yes |
 | `orderly` | Orderliness score, 0-1 (radar_measures) | 3 | on +0.41 (14.5%) | no |
 
-### Volume (12)
+### Volume (13)
 
 | Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
 |---|---|---|---|---|
 | `dvol` | 20-session average dollar volume, $M | 3 | off -0.21 (21.0%) | no |
+| `dvol_rank` | Dollar volume against all stocks that day, 0 to 1 (1 = most traded) | 5 | off21 -1.26 (0.8%) | no |
 | `dvol_growth` | Dollar volume, 20 sessions / 120 sessions | 3 | off -0.13 (48.5%) | no |
 | `price` | Share price on the screen that day, $ (later splits undone) | 3 | off -0.47 (0.7%) | yes |
 | `vdry3` | 3-day volume / 50-day average | 3 | on -0.40 (16.4%) | yes |
@@ -196,7 +199,7 @@ tried; treat a single 1-5% as nothing. Sets: `off` off-list reclaims, `on` Top 3
 | `d_range` | Entry day's range, ATR | 3 | off +0.22 (20.4%) | no |
 | `d_close_pos` | Where it closed in the day's range, 0-1 | 3 | uar21 +0.73 (10.7%) | no |
 | `d_body` | Close minus open, ATR | 3 | off +0.29 (8.8%) | yes |
-| `d_rvol` | Entry day's volume / 50-day average | 3 | uar21 +0.25 (59.0%) | yes |
+| `d_rvol` | Entry day's volume / 50-day average | 3 | uar21 +0.24 (59.0%) | yes |
 | `d_vol_vs_prior` | Entry day's volume / the day before's | 3 | off +0.29 (8.2%) | yes |
 | `d_over_pdh` | Closed over the prior day's high (1/0) | 3 | off +0.20 (7.1%) | no |
 | `d_over_hi5` | Closed over the 5-day high (1/0) | 3 | uar21 +0.11 (23.1%) | yes |
@@ -206,7 +209,7 @@ tried; treat a single 1-5% as nothing. Sets: `off` off-list reclaims, `on` Top 3
 | `d_mas_won` | Averages it closed above that it was under the day before | 3 | on -0.24 (25.5%) | no |
 | `d_ext21` | Entry close above the 21EMA, ATR | 3 | off +0.29 (12.4%) | yes |
 | `d_ext50` | Entry close above the 50-day, ATR | 3 | off +0.14 (47.9%) | yes |
-| `d_spy` | SPY's change that day, % | 3 | uar21 +1.37 (0.3%) | no |
+| `d_spy` | SPY's change that day, % | 3 | uar21 +1.36 (0.3%) | no |
 | `d_breadth` | Share of all stocks up that day | 3 | uar21 +0.89 (5.7%) | yes |
 | `d_weekday` | Day of the week, Monday 0 | 3 | uar21 +0.60 (7.1%) | no |
 
@@ -275,6 +278,38 @@ tried; treat a single 1-5% as nothing. Sets: `off` off-list reclaims, `on` Top 3
 | `list_first` | Sessions since it first joined within the last 250 | 3 | uar21 -0.50 (28.7%) | yes |
 | `rs_off_best25` | RS rating below its best of 25 sessions | 3 | on -0.58 (0.3%) | yes |
 | `vs_last_list` | Price vs its last close on the Top 30, ATR | 3 | off +0.11 (51.3%) | yes |
+
+### Weekly (27)
+
+| Feature | What it is | Sets tested | Best showing: gap in R (own luck) | Same sign on every set |
+|---|---|---|---|---|
+| `w_vol10` | Last week's volume / its 10-week average (per session) | 5 | uar -0.67 (0.6%) | no |
+| `w_vol3_10` | Last 3 weeks' volume / 10-week average | 5 | uar -0.30 (25.6%) | no |
+| `w_vol_low10` | Last week's volume was the lowest of 10 weeks (1/0) | 5 | pdh +0.21 (3.9%) | no |
+| `w_updown_vol10` | Share of 10 weeks' volume traded in up weeks | 5 | off21 +1.18 (1.8%) | no |
+| `w_accum10` | Up weeks minus down weeks on above-average volume, last 10 | 5 | off21 +0.96 (1.6%) | yes |
+| `w_heaviest_up` | The heaviest week of the last 26 closed up (1/0) | 5 | pdh -0.12 (8.4%) | no |
+| `w_since_heaviest` | Weeks since the heaviest week of the last 26 | 5 | off21 -0.73 (11.8%) | no |
+| `w_dvol4_26` | Dollar volume, last 4 weeks / 26 weeks | 5 | pdh -0.14 (22.8%) | no |
+| `w_down_vol` | Volume in the last down week / the last up week | 5 | rec -0.24 (19.9%) | no |
+| `wtd_vol` | This week so far: volume per session / 10-week average | 5 | uar -0.55 (2.9%) | yes |
+| `wtd_ret` | This week so far, % (for a Monday entry, the full week before) | 5 | uar -0.42 (10.0%) | no |
+| `w_run_up` | Weeks up in a row | 5 | uar +0.11 (58.0%) | no |
+| `w_run_down` | Weeks down in a row | 5 | pdh +0.06 (35.6%) | yes |
+| `w_up13` | Up weeks in the last 13 | 5 | rec -0.15 (36.1%) | no |
+| `w_ext10` | Close vs the 10-week average, weekly ATRs | 5 | uar +0.47 (9.4%) | no |
+| `w_slope10` | 10-week average, % change over 4 weeks | 5 | pdh -0.36 (4.6%) | no |
+| `w_ext40` | Close vs the 40-week average, % | 5 | uar +0.58 (7.3%) | no |
+| `w_above10_run` | Weeks in a row closing above the 10-week average | 5 | uar -0.41 (10.6%) | no |
+| `w_test10` | Weeks of the last 10 that touched the 10-week average and closed above it | 5 | off21 -0.58 (13.5%) | no |
+| `w_inside` | Last week traded inside the week before (1/0) | 5 | uar +0.16 (49.2%) | no |
+| `w_tight3` | Spread of the last 3 weekly closes, weekly ATRs | 5 | u21 +0.40 (39.8%) | no |
+| `w_range` | Last week's range / its 10-week average | 5 | rec -0.33 (11.2%) | no |
+| `w_close_pos` | Where last week closed in its range, 0 low to 1 high | 5 | u21 -1.23 (0.9%) | no |
+| `w_body` | Last week's close vs its open, weekly ATRs | 5 | u21 -0.61 (20.9%) | no |
+| `w_since_hi52` | Weeks since the highest weekly close of 52 | 5 | pdh +0.27 (0.7%) | no |
+| `w_rsi14` | Weekly RSI(14) | 5 | pdh -0.26 (8.7%) | no |
+| `w_rsl_hi26` | RS line vs SPY at a 26-week weekly high (1/0) | 5 | uar +0.25 (14.7%) | no |
 
 ### Trade (5)
 

@@ -908,6 +908,15 @@ def test_industry_firsts_needs_five_scored_members():
     r, _ = _rc(1.0)
     assert "S39" in r["first"] or "SLIP" in r["first"]
     assert not {"S35", "S34"} & set(r["first"])
+    assert set(r["first_top"]) <= set(r["first"]) and len(r["first_top"]) <= tr.RC_FIRST_TOP
+
+
+def test_first_top_is_the_list_s_strongest_by_unrounded_score(monkeypatch):
+    base, _ = _rc(1.0)
+    monkeypatch.setattr(tr, "RC_FIRST_TOP", tr.RC_LIST_N)
+    assert _rc(1.0)[0]["first_top"] == list(base["first"])       # every #1 is on the list
+    monkeypatch.setattr(tr, "RC_FIRST_TOP", 1)
+    assert _rc(1.0)[0]["first_top"] in ([], [next(iter(base["first"]))])
 
 
 def test_list_ranks_tie_goes_to_dollar_volume():

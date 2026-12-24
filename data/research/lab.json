@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "title": "Lab: backtest findings",
  "intro": [
   "Ten years of daily bars (2017–2026, ~1,600 stocks with full history in today's radar lists), each trade measured in **R** after 0.02 ATR slippage per side.",
@@ -2616,6 +2616,65 @@
    "notes": [
     "Stocks in the Top 30 RS at any of the last 25 closes for reclaims, on the list that day for U&Rs. Bought at the close, stop at the day's low, sold on a close under the 50-day (reclaims: once it has closed above it). Filled at the next open, the 1–10 day reclaim made +0.12R. Today's member lists, so failed stocks are missing.",
     "44 entries and 22 exits were tried, so the best single cells are flattered. 2021, 2022 and 2026 lost money on nearly every entry."
+   ]
+  },
+  {
+   "id": "rank-volume",
+   "added": "2026-12-24",
+   "batch": "Entries and exits",
+   "title": "#1 in its industry, RS rank and dollar volume",
+   "callout": "On the Top 30, stocks that were **#1 by RS in their industry and top 10 on the list** made **+1.27R** a trade on 21EMA undercuts. Top 10 but not #1 in their industry: **−0.38R**. #2 and #3 in the industry lost too: it is a step, not a ladder.",
+   "kpis": [
+    {
+     "label": "#1 in industry and top 10 by RS",
+     "value": "+1.27R",
+     "sub": "726 trades, 21EMA undercuts, 2018–26"
+    },
+    {
+     "label": "Top 10 by RS, not #1",
+     "value": "−0.38R",
+     "sub": "334 trades"
+    },
+    {
+     "label": "#1 in industry, ranked 11–30",
+     "value": "+0.64R",
+     "sub": "961 trades"
+    },
+    {
+     "label": "Breakouts, $1B+ a day",
+     "value": "+0.69R",
+     "sub": "2,202 trades; the rest +0.05R"
+    }
+   ],
+   "chart": {
+    "type": "bar",
+    "title": "21EMA undercuts by place in the industry",
+    "labels": [
+     "#1",
+     "#2",
+     "#3",
+     "#4–5",
+     "#6–10"
+    ],
+    "values": [
+     0.91,
+     -0.19,
+     -0.12,
+     0.32,
+     -0.87
+    ],
+    "unit": "R"
+   },
+   "paras": [
+    "**The two add up on every entry tried.** Undercuts of the prior low, 9EMA and 50-day: +1.25R with both, 0.00R for top 10 but not #1, +0.21R for #1 but ranked 11–30. Breaks of the prior day's high: +0.52R, −0.09R and +0.15R. Both together was best before 2022 and since.",
+    "**A 99 RS rating alone wasn't enough.** Rated 99 but not #1 in the industry: −0.55R on 21EMA undercuts, −0.23R on breakouts.",
+    "**Big dollar volume helped breakouts.** Stocks trading $1B+ a day made +0.69R on prior-day-high breaks, and the climb was steady: top 400 by dollar volume +0.31R, top 200 +0.39R, top 100 +0.53R, top 50 +0.66R. Behind the rest in 2019, 2021 and 2022.",
+    "**On 21EMA undercuts dollar volume isn't settled.** $1B+ made +1.06R against +0.25R, but since 2022 the gap was only +0.17R.",
+    "**27 weekly facts were tried** (weekly volume, runs, tight closes, distance from the 10-week, weekly RSI). None sorted trades on every set. The best two are volume reads on stocks that slipped off the list: a very quiet last week, and most of 10 weeks' volume in up weeks."
+   ],
+   "notes": [
+    "The app's own Top 30, ranked on the last close; the app's exit rules; undercuts with the 21EMA rising and a stop within 1 ATR. Trades only while within 4 ATR of the 50-day. Facts read the evening before. Industries of 5+ stocks.",
+    "Industry lists are today's, so leaders that delisted are missing, which flatters #1. AXTI made the most R: without it the top figure is +0.68R."
    ]
   }
  ]

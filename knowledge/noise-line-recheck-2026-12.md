@@ -66,7 +66,10 @@ the bar in the searched trades (+0.09 vs +0.03R, 5 of 10 years). 504 of the 564 
 +1.17 vs +0.33R. One trade per stock per week +0.42 vs +0.13R; without SMCI (7 trades, +137R) +0.36R. More volume isn't steadily better:
 $500M to $1B +0.10R, $1B to $2B +1.03R, $2B+ +0.23R. Off the list it adds nothing.
 
-Next test for 1: other entries, the cutoff (the steps above are uneven), and beside #1 in its industry.
+**Correction, same day:** the app's exits here still had the two-close rule dropped on 2026-12-23; live rules give +0.90 vs +0.20R. The follow-up
+(`rank-volume-study-2026-12.md`) leaves idea 1 unproven on undercuts and finds $1B+ works on breakouts.
+
+Next test for 1 (done, see there): other entries, the cutoff (the steps above are uneven), and beside #1 in its industry.
 
 ## Where each finding goes
 
@@ -74,7 +77,7 @@ Next test for 1: other entries, the cutoff (the steps above are uneven), and bes
 |---|---|---|---|---|
 | 50-day undercut and rally beats the same days' other trades, +0.08 vs −0.02R | Yes, luck under 1% | Ledger 218; already an app setup | Confirms it | 2026-12-24 |
 | Wide movers, industry rank and frequent bursts add nothing sure | No | `knowledge/` only | Inside luck once months count together | 2026-12-24 |
-| $1B+ a day on Top 30 21EMA undercuts, +0.60 vs +0.14R | Not yet: 564 trades, mostly seen in the search, no luck test | SPRINT REVISIT-LIST | First in line to test | 2026-12-24 |
+| $1B+ a day on Top 30 21EMA undercuts, +0.60 vs +0.14R | Not yet: 564 trades, mostly seen in the search, no luck test | `rank-volume-study-2026-12.md` | Tested: not proven on undercuts, holds on breakouts | 2026-12-24 |
 | Picks filters | No | `knowledge/` only | 48 dates | 2026-12-24 |
 | Off-list reclaims and #1 in industry pass the stricter test | Yes | Already on Today and Picks | Confirms them | 2026-12-24 |
 

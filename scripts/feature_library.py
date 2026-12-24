@@ -165,6 +165,7 @@ def volume(x):
     C, V, H, L = x.C, x.V, x.H, x.L
     v50 = _sma(V, 50)
     yield "dvol", "20-session average dollar volume, $M", _sma(C * V, 20) / 1e6
+    yield "dvol_rank", "Dollar volume against all stocks that day, 0 to 1 (1 = most traded)", _sma(C * V, 20).rank(axis=1, pct=True)
     yield "dvol_growth", "Dollar volume, 20 sessions / 120 sessions", _sma(C * V, 20) / _sma(C * V, 120)
     # NOT the chart's price: Yahoo rewrites old prices for later splits, so a stock that soared and split looks cheap years
     # before. That alone made "cheap stocks win" (stocks that split later: +0.71R against +0.16R).
@@ -316,8 +317,52 @@ def listing(x):
     yield "vs_last_list", "Price vs its last close on the Top 30, ATR", (x.C - was) / x.A
 
 
+def weekly(x):
+    """Read on finished weeks only (the last session of each calendar week), so a value stands until the next week closes.
+    The two `wtd_` facts are the running week up to the close before the entry."""
+    C, V = x.C, x.V
+    wk = C.index.to_period("W-SUN")
+    end = np.r_[wk[1:] != wk[:-1], C.index[-1].dayofweek == 4]        # the newest week counts once it reached Friday
+    days = C.index[end]
+    W = lambda d, how: getattr(d.groupby(wk), how)().set_axis(C.index[~wk.duplicated(keep="last")]).loc[days]  # noqa: E731
+    wc, wh, wl, wo, wv = W(C, "last"), W(x.H, "max"), W(x.L, "min"), W(x.O, "first"), W(V.fillna(0), "mean").where(W(V, "count") > 0)
+    daily = lambda w: w.astype(float).reindex(C.index).ffill()        # noqa: E731
+    up, rng = wc > wc.shift(1), wh - wl
+    tr = np.maximum(wh, wc.shift(1)) - np.minimum(wl, wc.shift(1))
+    atr, s10, s40, v10 = _sma(tr, 10), _sma(wc, 10), _sma(wc, 40), _sma(wv, 10)
+    big = wv > v10
+    yield "w_vol10", "Last week's volume / its 10-week average (per session)", daily(wv / v10.shift(1))
+    yield "w_vol3_10", "Last 3 weeks' volume / 10-week average", daily(_sma(wv, 3) / v10)
+    yield "w_vol_low10", "Last week's volume was the lowest of 10 weeks (1/0)", daily((wv <= wv.rolling(10).min()).where(v10.notna()))
+    yield "w_updown_vol10", "Share of 10 weeks' volume traded in up weeks", daily(_sma(wv.where(up, 0), 10) / v10)
+    yield "w_accum10", "Up weeks minus down weeks on above-average volume, last 10", daily(((up & big).astype(float) - (~up & big).astype(float)).rolling(10).sum())
+    yield "w_heaviest_up", "The heaviest week of the last 26 closed up (1/0)", daily(at_heaviest(up.astype(float), wv, 26, 20))
+    yield "w_since_heaviest", "Weeks since the heaviest week of the last 26", daily(wv.rolling(26).apply(lambda a: len(a) - 1 - a.argmax(), raw=True))
+    yield "w_dvol4_26", "Dollar volume, last 4 weeks / 26 weeks", daily(_sma(wc * wv, 4) / _sma(wc * wv, 26))
+    yield "w_down_vol", "Volume in the last down week / the last up week", daily(wv.where(~up).ffill() / wv.where(up).ffill())
+    yield "wtd_vol", "This week so far: volume per session / 10-week average", V.groupby(wk).cumsum() / V.notna().groupby(wk).cumsum() / daily(v10)
+    yield "wtd_ret", "This week so far, % (for a Monday entry, the full week before)", (C / daily(wc).shift(1) - 1) * 100
+    yield "w_run_up", "Weeks up in a row", daily(streak(up))
+    yield "w_run_down", "Weeks down in a row", daily(streak(wc < wc.shift(1)))
+    yield "w_up13", "Up weeks in the last 13", daily(up.astype(float).rolling(13).sum())
+    yield "w_ext10", "Close vs the 10-week average, weekly ATRs", daily((wc - s10) / atr)
+    yield "w_slope10", "10-week average, % change over 4 weeks", daily(_ret(s10, 4))
+    yield "w_ext40", "Close vs the 40-week average, %", daily((wc / s40 - 1) * 100)
+    yield "w_above10_run", "Weeks in a row closing above the 10-week average", daily(streak(wc > s10))
+    yield "w_test10", "Weeks of the last 10 that touched the 10-week average and closed above it", daily(((wl <= s10) & (wc > s10)).astype(float).rolling(10).sum())
+    yield "w_inside", "Last week traded inside the week before (1/0)", daily((wh <= wh.shift(1)) & (wl >= wl.shift(1)))
+    yield "w_tight3", "Spread of the last 3 weekly closes, weekly ATRs", daily((wc.rolling(3).max() - wc.rolling(3).min()) / atr)
+    yield "w_range", "Last week's range / its 10-week average", daily(rng / _sma(rng, 10))
+    yield "w_close_pos", "Where last week closed in its range, 0 low to 1 high", daily((wc - wl) / rng.where(rng > 0))
+    yield "w_body", "Last week's close vs its open, weekly ATRs", daily((wc - wo) / atr)
+    yield "w_since_hi52", "Weeks since the highest weekly close of 52", daily(wc.rolling(52, min_periods=40).apply(lambda a: len(a) - 1 - a.argmax(), raw=True))
+    yield "w_rsi14", "Weekly RSI(14)", daily(_rsi(wc, 14))
+    line = wc.div(x.spy["close"].loc[days], axis=0)
+    yield "w_rsl_hi26", "RS line vs SPY at a 26-week weekly high (1/0)", daily(line >= line.rolling(26).max())
+
+
 FAMILIES = {"strength": strength, "trend": trend, "volatility": volatility, "volume": volume, "pullback": pullback,
-            "entry day": entry_day, "group": group, "market": market, "list": listing}
+            "entry day": entry_day, "group": group, "market": market, "list": listing, "weekly": weekly}
 
 
 def catalog(x, families=None):

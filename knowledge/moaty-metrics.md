@@ -1009,7 +1009,7 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## #1 in industry (RECLAIM-CARD, 2026-12-23)
 - **Source:** `reclaims.first`: tonight's Top RS list members with the highest `rs_score` (unrounded RS) of their Finviz industry, `RC_MIN_INDUSTRY` 5+ scored members.
-- **Display:** a neutral chip on Picks rows. Not on the off-list card: there it didn't beat the same day's other names. Research: `knowledge/winners-losers-2026-12.md`.
+- **Display:** a neutral chip on Picks rows. Not on the off-list card: there it didn't beat the same day's other names. `reclaims.first_top` (RANK-VOLUME) adds "RS top 10". Research: `knowledge/winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`.
 - **User one-liner:** "The highest RS score among its Finviz industry's largest stocks ($1B+, up to 40), marked on stocks in the radar's RS Top 30."
 
 ## Rested leg (RESTED-LEG, 2026-12-20)
