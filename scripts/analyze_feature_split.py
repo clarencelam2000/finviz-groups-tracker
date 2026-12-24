@@ -46,6 +46,8 @@ SETS = {"off": "Off-list reclaims", "on": "Top 30 reclaims", "uar21": "Top 30 21
 REPO = Path(__file__).resolve().parent.parent
 RESULTS, LIBRARY = REPO / "knowledge/features/results.csv", REPO / "knowledge/feature-library.md"
 STUDY = "WINNERS-LOSERS 2026-12-23"
+TRADE_FACTS = {"stop_atr": "Stop width, ATR", "stop_pct": "Stop width, % of price", "days_under": "Closes under the average before the reclaim",
+               "is_e21": "Reclaimed the 21EMA, not only the 9EMA (1/0)", "same_day": "Trades of this set that day"}
 _X = None
 
 
@@ -93,12 +95,12 @@ def read(cache: Path, out: Path) -> None:
     meta = [(fam, n, t) for fam in fl.FAMILIES for f, v, tx in got if f == fam for n, t in tx.items()]
     vals = {n: a for _, v, _ in got for n, a in v.items()}
     # facts about the trade itself
-    extra = {"stop_atr": ("Stop width, ATR", A.stop_atr), "stop_pct": ("Stop width, % of price", A.stop_pct),
-             "days_under": ("Closes under the average before the reclaim", A.days.where(A.set != "uar21")),
-             "is_e21": ("Reclaimed the 21EMA, not only the 9EMA (1/0)", (A.setup == "rec_e21_lod").astype(float).where(A.set != "uar21")),
-             "same_day": ("Trades of this set that day", A.groupby(["set", "date"]).sym.transform("size"))}
-    for n, (t, v) in extra.items():
-        meta.append(("trade", n, t))
+    extra = {"stop_atr": (A.stop_atr), "stop_pct": (A.stop_pct),
+             "days_under": (A.days.where(A.set != "uar21")),
+             "is_e21": ((A.setup == "rec_e21_lod").astype(float).where(A.set != "uar21")),
+             "same_day": (A.groupby(["set", "date"]).sym.transform("size"))}
+    for n, v in extra.items():
+        meta.append(("trade", n, TRADE_FACTS[n]))
         vals[n] = v.to_numpy(float)
     X = pd.DataFrame({n: vals[n] for _, n, _ in meta}).replace([np.inf, -np.inf], np.nan)
     pd.to_pickle({"A": A, "X": X, "meta": pd.DataFrame(meta, columns=["family", "name", "text"])}, out / "features.pkl")
@@ -263,6 +265,7 @@ def log(Q: pd.DataFrame, meta: pd.DataFrame, results: Path = RESULTS, library: P
     if results.exists():
         old = pd.read_csv(results)
         new = pd.concat([old[~old.study.isin(Q.study.unique())], new], ignore_index=True)
+    new = new.round(4)              # after the join: float32 leftovers would rewrite every old row
     results.parent.mkdir(parents=True, exist_ok=True)
     new.to_csv(results, index=False)
     s = library.read_text()

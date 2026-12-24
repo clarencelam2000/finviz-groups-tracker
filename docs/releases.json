@@ -1,6 +1,18 @@
 {
-  "current": "2026.12.23.24",
+  "current": "2026.12.24",
   "releases": [
+    {
+      "version": "2026.12.24",
+      "date": "2026-12-24",
+      "title": "Picks: #1 in industry, and top 10 by RS",
+      "tag": "feature",
+      "tab": "picks",
+      "why": "Both together made far more than either alone on Top 30 entries since 2018.",
+      "notes": [
+        "Picks: the #1 in industry chip adds RS top 10 when the stock is also one of the Top 30's ten strongest (from the next evening's data)",
+        "Lab: #1 vs #2 and #3 in the industry, against plain RS, $1B+ stocks on breakouts, and 27 weekly facts"
+      ]
+    },
     {
       "version": "2026.12.23.24",
       "date": "2026-12-22",

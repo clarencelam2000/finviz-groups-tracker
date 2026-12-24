@@ -81,6 +81,9 @@ def test_chart_draws_nothing_for_other_stocks_or_an_old_radar():
 def test_industry_chip_only_for_tonights_list_leaders():
     h = _js("indFirstChipHtml", "brk.b", waves={"reclaims": RD})
     assert "#1 in industry" in h and "Insurance - Diversified" in h and "+0.91R" in h and "−0.15R" in h
+    assert "RS top 10</span>" not in h and "+1.28R" in h                # a file from before first_top
+    assert "#1 in industry · RS top 10</span>" in _js("indFirstChipHtml", "brk.b", waves={"reclaims": {**RD, "first_top": ["BRK-B"]}})
+    assert "RS top 10</span>" not in _js("indFirstChipHtml", "brk.b", waves={"reclaims": {**RD, "first_top": []}})
     assert _js("indFirstChipHtml", "ANF", waves={"reclaims": RD}) == "" and _js("indFirstChipHtml", "ANF", waves=False) == ""
 
 

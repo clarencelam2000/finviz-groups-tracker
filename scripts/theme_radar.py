@@ -904,6 +904,7 @@ RC_LIST_N = 30
 RC_LIST_SESSIONS = 25
 RC_MAX_UNDER = 10
 RC_MIN_INDUSTRY = 5        # an industry needs this many scored members to have a #1 (study: 5+)
+RC_FIRST_TOP = 10        # RANK-VOLUME: `first_top` = industry #1s also this high on the list by unrounded RS (knowledge/rank-volume-study-2026-12.md)
 RC_MAS = (("e21", BURST_EMA_SPAN), ("e9", LEVEL_EMA_FAST))   # 21EMA first: it names the item when both are crossed
 
 
@@ -930,7 +931,7 @@ def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, ind
     items: closed back above the 21 or 9EMA on d after 1..RC_MAX_UNDER closes under it; gates read the evening before (p).
     watch: closed under one on d with 1..RC_MAX_UNDER closes under so far, same gates read on d: the next session's
     candidates, with the average's value now (`lv`). first: tonight's list members with the highest rs_score of their
-    industry (the Picks "#1 in industry" chip; not on items: it failed the same-day check there). None with too little history."""
+    industry (the Picks "#1 in industry" chip; first_top = those among the list's RC_FIRST_TOP strongest; not on items: it failed the same-day check there). None with too little history."""
     k = C.index.get_loc(d)
     if k < RC_LIST_SESSIONS + 1:
         return None
@@ -980,7 +981,6 @@ def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, ind
             continue
         items[t] = {**item(t, left), "ma": got[0][0], "n": got[0][1], "both": int(len(got) > 1),
                     "stop": _sig(lo), "sa": round(float((c - lo) / a), 2), "on": int(t in on[k])}
-    first = industry_firsts(rs_score(C).iloc[k], industries)
     for t, left in off_list(k).items():
         got = [(name, under(t, name, k)) for name, _ in RC_MAS]
         got = [(name, n) for name, n in got if 1 <= n <= RC_MAX_UNDER]
@@ -992,8 +992,11 @@ def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, ind
         watch[t] = {**item(t, left), "lv": {name: [_sig(ema[name][t].iloc[k]), n] for name, n in got},
                     "gap": round(float(min(ema[name][t].iloc[k] for name, _ in got) - C.iloc[k][t]) / float(a), 2),
                     **({"cap": _sig(ema["e21"][t].iloc[k])} if long21 else {})}
+    score = rs_score(C).iloc[k]
+    first = industry_firsts(score, industries)
     tonight = {t: g for t, g in sorted(first.items()) if t in on[k]}   # the Top RS list's industry leaders
-    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items, "watch": watch, "first": tonight,
+    top = set(score.reindex(sorted(on[k])).nlargest(RC_FIRST_TOP).index)        # RANK-VOLUME: and which are its RC_FIRST_TOP strongest
+    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items, "watch": watch, "first": tonight, "first_top": [t for t in tonight if t in top],
             "rules": {"list_n": RC_LIST_N, "list_sessions": RC_LIST_SESSIONS, "max_under": RC_MAX_UNDER,
                       "ext_max_atr": RL_EXT_MAX_ATR}}
 
