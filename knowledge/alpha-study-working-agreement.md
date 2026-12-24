@@ -233,13 +233,15 @@ that, mixes several stats that look random, or leaves it unclear what is good an
 slapped onto the app as a fact line". Its opposite is RS: "High RS generally good, low RS generally not good."
 "Either it makes it as more than fact line or it doesn't go on the app at all."
 
+**Read rule 17 first (2026-12-24): it relaxes this bar.**
+
 **The bar (the floors, checklist and display levels are ours; on 2026-12-21 he called the restatement's inferences
 "mostly good" but has not reviewed these thresholds).** A finding earns more than a fact
 line when it passes all the floors and most of the checklist:
 - Floors: both halves (2017–21 / 2022–26 or the study's own split) point the same way; it clears the
   shuffled-noise line (or the study's own noise test); it does not rest on one or two trades (drop the top
   1 and top 3 and say what's left).
-  For a market-wide sign, drop its best 1 and best 3 *stretches* too (`by_stretch` in `scripts/analyze_leaders_linked.py`): it is one decision per stretch (LEADERS-LINKED, 2026-12-24).
+  For a market-wide sign, also read it by *stretch* (`by_stretch` in `scripts/analyze_leaders_linked.py`): how many stretches were ahead, and the gap with the best 3 **and** worst 3 out. Show it; it is not a veto (rule 17).
   When several cuts were tried, rank each cut against its **own** shuffles and let the best rank count (`luck(fair=True)` in
   `scripts/analyze_reclaim_watch.py`). Comparing raw R gaps lets a cut with a few trades on one side set the line for all: it
   turned a 3% into a 47% (2026-12-23). A share of 10% means luck gets this far one time in ten, not a 10% chance it's luck.
@@ -353,6 +355,43 @@ The quote above is the owner's. Everything below in this rule is ours, except hi
   whether the full evals were run. The MACD path effect found next was later corrected away (2026-12-23), but the
   follow-up found that the inherited 5-day wait hid an index effect: read at the close of the new high, index
   divergences went down 3 ATR before up 3 ATR more often (matched +10 to +12 points).
+
+### 17. Don't be too "by the book" (owner, 2026-12-24)
+
+**His words:**
+
+> *"I'm concerned that we are trying to be too "by the book " statisticians."*
+
+> *"any and all alpha should be surfaced in the app … Since hidden alpha (that doesn’t prompt me to act or help me make better or earlier decisions or surface top options for me to enter) is no alpha. This is a requirement."*
+
+> *"Do not be shy and also do not just slap chips on there. You can get creative and surprise me with many things that are cool."*
+
+> *"document into codebase these "too by the book" issues to ensure that future sessions do not make these same decisions - and that its clear to all Claude and engineers of my opinion and guidances."*
+
+Earlier the same day, on shuffle tests: *"Is the shuffling really right? Do we need to do that or is that just obsession with statistics?"*
+
+**What we got wrong (ours, so nobody repeats it):**
+
+| What we did | Why it was wrong | Do this instead |
+|---|---|---|
+| Kept the leaders-with-SPY sign off the Billboard: no gap left without its best 3 of 51 stretches | It removed only winners. A tail strategy always fails that. The QQQ pullback sign, already live, does no better on it | Take out as many worst as best, and hold a new finding to the standard live ones met |
+| Kept "stocks that move with SPY" in the Lab: level with the same day's others on ranks 51-100 | He trades the Top 30, where it climbed from −0.36R to +0.71R in seven steps | Judge on the list he trades; other lists are extra evidence |
+| Kept the 21EMA undercut after a close under the 9EMA in the Lab: a shuffle test read 10-32% | It was ahead in 9 of 9 years on four list sizes, and it stacks with #1 in industry | A steady climb, both eras and most years outrank a shuffle share |
+| Said the market sign was "breakouts only" from one weak cell | 23 of 25 entries said otherwise | Run every entry before narrowing a claim |
+| Put real findings in small chips and Lab paragraphs | He can't act on what he doesn't see | Show the names, the price that triggers, and the tested R together |
+
+**How to judge a finding now.** This order replaces the floors in rule 15 where they disagree:
+1. How big is it, in R, next to the plain list?
+2. Does it climb in steps, or hold across entries?
+3. Is it there before 2022 and since, and in most years?
+4. Does it make sense to a trader?
+5. Shuffles, trims and same-day gaps: report them as footnotes. One failed footnote never keeps a finding off the app.
+
+**It goes on a trading screen when 1 to 4 are mostly yes**, with its weak spot in one plain line. What still keeps one off: it loses money or adds nothing next to the plain list, the two eras disagree in sign, it rests on one or two trades,
+a look-ahead or fill error made it, or it fails the Thaddeus Young test (rule 15). Being honest about weak spots stays; burying the finding because of them goes. The app still shows tested results, never advice.
+
+**Surface it in the same PR as the study.** Best form first: tonight's names with trigger prices, then a sort, map or alert, then a results card, then a chip. **`knowledge/alpha-register.md`** lists every finding with its script,
+study and place in the app. Add a row in each study; `tests/test_alpha_register.py` fails when a row's script, study or app code is gone, or a new study isn't in it.
 
 ### Where findings go: the setup ledger
 

@@ -1062,7 +1062,17 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ **SPY-LINKED-WHEN** (2026-12-24): both which stock and when; study § Which stock, or when.
   - ✅ **LEADERS-LINKED** (2026-12-24): lifts nearly every entry, but rests on three recoveries: Lab, not the Billboard; `knowledge/leaders-linked-study-2026-12.md`.
   - ⬜ **LEADERS-LINKED-RECOVERY**: with QQQ under its 200-day, breaks did far better when many leaders follow SPY (+0.33 vs −0.39R Top 30). Few years, found by slicing: test as a recovery read next to the follow-through day, by stretch.
-  - ⬜ **BILLBOARD-BY-STRETCH**: run `by_stretch` on the two signs already on the Billboard.
+  - ✅ **BILLBOARD-BY-STRETCH** (2026-12-24): stacked-edges study § H; pullback sign similar to the new one, overbought worse in 13 of 13.
+  - ✅ **STACKED-EDGES** (owner ask 2026-12-24): RS Top 30 map on Today, ▦ chip, Lookup card, chart deck, Billboard sign; `knowledge/stacked-edges-study-2026-12.md`.
+  - **ALPHA-REGISTER** (owner 2026-12-24: "hidden alpha … is no alpha. This is a requirement"): `knowledge/alpha-register.md`. Open rows, in order; the owner's words are the go-ahead, app PRs follow the usual process:
+    - ⬜ **CHECKS-RESULT**, **GAP-NEAR-CARD**, **BILLBOARD-FTD-ONLY** (see BURIED-FINDINGS above).
+    - ⬜ **M40-RESULT** (Top 30 name also top 20 by close ÷ 40-day average: +1.18 vs +0.27R) and **UAR-9EMA-RESULT** (prior-low undercut with the 9EMA falling: −0.12 vs +0.31R): the result where the chip is.
+    - ⬜ **UAR-DEPTH**: 21EMA undercut 2+ ATR off the 20-day high (+0.59 vs +0.23R): stack it on the map first.
+    - ⬜ **LEADER-GREENS-CARD** (3+ green flags on a leader's 15% pullback), **STOP-WIDTH-FILL** (stop up to 0.5 ATR: good on intraday fills, level on close fills), **EARLY-EMERGENCE** (needs a nightly score), **SECOND-WAVE** (200-day reclaim of a fallen leader).
+    - ⬜ **BREAK-HOLD**: a breakout that closed back under the entry, held vs sold that close.
+  - ⬜ **STACK-ALERT**: evening push when a Top 30 stock moves into the best box (`scan_alerts.js`).
+  - ⬜ **STACK-LIVE**: score each night's map from git history of `radar_waves.json` once there are ~40 trades.
+  - ⬜ **REPLICATE-OLD**: paths in `knowledge/picks-sources/` round 3-5 scripts as arguments; scripts for `atrp-run20` and `rank-chart-radar-waves`.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
   - ✅ **CHART-LINKED-FLIP** (2026-12-24): full screen opened from the chart flipper has Prev / Mark / Next and keeps + Weekly, range and view.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.

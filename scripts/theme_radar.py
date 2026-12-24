@@ -911,6 +911,13 @@ RC_OWN_CORR = 0.2
 RC_OWN_SESSIONS = 60
 # Left out of the mark: on the Top 30 their low-correlation stocks did better than the rest, not worse.
 RC_OWN_SKIP = ("Biotechnology", "Drug Manufacturers - Specialty & Generic", "Drug Manufacturers - General", "Diagnostics & Research")
+# STACKED-EDGES (2026-12-24; study knowledge/stacked-edges-study-2026-12.md): `stack` = every stock of tonight's list with its place in its industry, its
+# correlation with RS_BENCH_SYMBOL and the prices tomorrow's entries hang on, plus the market sign. The app's R figures (STACK_GRID in docs/index.html)
+# are a backtest of exactly these: change one and rerun scripts/analyze_stacked_edges.py.
+RC_WITH_CORR = 0.5       # follows SPY from here up (= analyze_spy_linked.LINKED)
+RC_SIGN_SHARE = 0.4      # market sign: on when this share of the list follows SPY (= analyze_leaders_linked.LEVEL)
+RC_SIGN_SESSIONS = 130   # sessions of that share kept for the Billboard's line and "last on"
+RC_RISING_SESSIONS = 5   # 21EMA rising = above its value this many sessions ago (the undercut entries' own gate)
 RC_MAS = (("e21", BURST_EMA_SPAN), ("e9", LEVEL_EMA_FAST))   # 21EMA first: it names the item when both are crossed
 
 
@@ -1019,6 +1026,90 @@ def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, ind
             **({} if own is None else {"own": own}),
             "rules": {"list_n": RC_LIST_N, "list_sessions": RC_LIST_SESSIONS, "max_under": RC_MAX_UNDER,
                       "ext_max_atr": RL_EXT_MAX_ATR}}
+
+
+def stack_cell(place: float | None, top: bool, corr: float | None, drug: bool) -> tuple[str | None, str | None]:
+    """PURE. The study's two reads: (lead10 / lead / rest, own / mid / with). None where a read is missing."""
+    p = None if place is None else "rest" if place != 1 else "lead10" if top else "lead"
+    link = None if corr is None else "with" if corr >= RC_WITH_CORR else "own" if corr < RC_OWN_CORR and not drug else "mid"
+    return p, link
+
+
+def stack(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, industries: dict[str, list[str]], d, bench: pd.Series | None) -> dict | None:
+    """PURE. {date, names, sign, rules}: tonight's RC_LIST_N list read the way the stacked-edges study read it.
+
+    names: k = place on the list by unrounded RS, ind, pl of n = place among its industry's scored members (None under
+    RC_MIN_INDUSTRY), corr with the benchmark, p / l = stack_cell, was = last session's [p, l] (None = not on the list),
+    c, atr, ext (ATR over the 50-day), hi / lo of the session, e9 / e21 / s50, up = 21EMA rising, u9 = closes in a row under the 9EMA.
+    sign: share of the list with corr >= RC_WITH_CORR, newest last. None without the benchmark or enough history."""
+    k = C.index.get_loc(d)
+    if bench is None or k < RC_OWN_SESSIONS + RC_LIST_SESSIONS or not np.isfinite(bench.reindex(C.index).get(d, np.nan)):
+        return None
+    F = C.ffill()
+    s50 = C.rolling(LEVEL_SMA_MID, min_periods=LEVEL_SMA_MID).mean()
+    rs, dv, h52 = flags["_rs"], flags["_dv"], flags["_h52"]
+    pre = (C > s50) & (dv >= MOM_RANK_MIN_DOLLAR_VOL_M) & (h52 >= -MOM_RANK_NEAR_HIGH_PCT)
+    first = max(RC_OWN_SESSIONS, k - RC_SIGN_SESSIONS + 1)
+    lists = {}
+    for i in range(first, k + 1):
+        r = _list_ranks(rs.iloc[i], dv.iloc[i], pre.iloc[i])
+        lists[i] = list(r.index[r <= RC_LIST_N])
+    cols = sorted({t for v in lists.values() for t in v})
+    if not lists.get(k) or not cols:
+        return None
+    start = max(0, first - RC_OWN_SESSIONS - 1)
+    R = F[cols].iloc[start:].pct_change(fill_method=None)
+    corr = R.rolling(RC_OWN_SESSIONS).corr(bench.reindex(C.index).ffill().iloc[start:].pct_change())
+    share = {i: float(np.mean([corr[t].loc[C.index[i]] >= RC_WITH_CORR for t in v])) if len(v) == RC_LIST_N else None for i, v in lists.items()}
+    score = rs_score(C)
+    ind_of = {yahoo_symbol(t): g for g, v in industries.items() for t in v}
+    sym = {g: list(dict.fromkeys(yahoo_symbol(t) for t in v)) for g, v in industries.items()}
+
+    def read(i):
+        """{ticker: (rank on the list, place, members, corr, p, l)} for session i."""
+        sc, out = score.iloc[i], {}
+        order = sc.reindex(lists[i]).rank(ascending=False, method="first")
+        for t in lists[i]:
+            g = ind_of.get(t)
+            v = sc.reindex(sym[g]).dropna() if g else pd.Series(dtype=float)
+            place = int((v > sc[t]).sum()) + 1 if len(v) >= RC_MIN_INDUSTRY else None
+            x = corr[t].loc[C.index[i]]
+            x = float(x) if np.isfinite(x) else None
+            out[t] = (int(order[t]), place, len(v), x, *stack_cell(place, order[t] <= RC_FIRST_TOP, x, g in RC_OWN_SKIP))
+        return out
+
+    now, prev = read(k), read(k - 1) if k - 1 in lists else {}
+    pc = C.shift(1)
+    tr_ = np.fmax(np.fmax((H - L)[cols].to_numpy(), (H - pc)[cols].abs().to_numpy()), (L - pc)[cols].abs().to_numpy())
+    atr = pd.DataFrame(tr_[max(0, k - 40):k + 1], columns=cols).rolling(LEVEL_ATR_PERIOD, min_periods=LEVEL_ATR_PERIOD).mean().iloc[-1]
+    e9, e21 = (F[cols].ewm(span=n, adjust=False).mean() for n in (LEVEL_EMA_FAST, BURST_EMA_SPAN))
+    under = (F[cols] < e9).to_numpy()[:k + 1]
+    names = {}
+    for t, (rank, place, members, x, p, link) in sorted(now.items(), key=lambda v: v[1][0]):
+        a, j = atr[t], cols.index(t)
+        if not a > 0:
+            continue
+        names[t] = {"k": rank, "ind": ind_of.get(t), "pl": place, "n": members, "corr": None if x is None else round(x, 3), "p": p, "l": link,
+                    "was": list(prev[t][4:]) if t in prev else None, "c": _sig(C.iloc[k][t]), "atr": _sig(a),
+                    "ext": round(float((C.iloc[k][t] - s50.iloc[k][t]) / a), 2), "hi": _sig(H.iloc[k][t]), "lo": _sig(L.iloc[k][t]),
+                    "e9": _sig(e9[t].iloc[k]), "e21": _sig(e21[t].iloc[k]), "s50": _sig(s50.iloc[k][t]),
+                    "up": int(e21[t].iloc[k] > e21[t].iloc[k - RC_RISING_SESSIONS]),
+                    "u9": int(np.argmin(under[::-1, j])) if not under[:, j].all() else k + 1}
+    on = [i for i in share if share[i] is not None and share[i] >= RC_SIGN_SHARE]
+    run = 0
+    while k - run in on:
+        run += 1
+    last = [i for i in on if i <= k - run]
+    end = last[-1] if last else None
+    begin = end
+    while begin is not None and begin - 1 in on:
+        begin -= 1
+    day = lambda i: C.index[i].strftime("%Y-%m-%d")  # noqa: E731
+    return {"date": day(k), "names": names,
+            "sign": {"share": [None if v is None else round(v, 3) for v in share.values()], "on": k in on, "on_sessions": run,
+                     "last_on": None if end is None else {"start": day(begin), "end": day(end)}},
+            "rules": {"list_n": RC_LIST_N, "top": RC_FIRST_TOP, "with": RC_WITH_CORR, "own": RC_OWN_CORR, "sessions": RC_OWN_SESSIONS,
+                      "share": RC_SIGN_SHARE, "ext_max_atr": RL_EXT_MAX_ATR}}
 
 
 def drop_picks(block: dict | None, picks: pd.DataFrame) -> dict | None:
@@ -1155,6 +1246,10 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
             payload["reclaims"] = reclaims(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d, bclose)
         except Exception as e:  # noqa: BLE001  (one card must never cost the night's radar)
             print(f"::warning::theme_radar: reclaim list failed, left out this run: {e!r}")
+        try:
+            payload["stack"] = stack(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d, bclose)
+        except Exception as e:  # noqa: BLE001
+            print(f"::warning::theme_radar: stacked list failed, left out this run: {e!r}")
     return payload
 
 
@@ -1204,6 +1299,8 @@ def waves_payload(payload: dict) -> dict:
         out["rested"] = payload["rested"]
     if payload.get("reclaims") is not None:
         out["reclaims"] = payload["reclaims"]
+    if payload.get("stack") is not None:
+        out["stack"] = payload["stack"]
     return out
 
 

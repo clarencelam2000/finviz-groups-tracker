@@ -1,6 +1,31 @@
 {
-  "current": "2026.12.24.5",
+  "current": "2026.12.24.6",
   "releases": [
+    {
+      "version": "2026.12.24.6",
+      "date": "2026-12-24",
+      "title": "RS Top 30 map: the stacked leaders",
+      "tag": "feature",
+      "tab": "today",
+      "why": "See which leaders sit where trades paid most, with tonight's price for each entry.",
+      "notes": [
+        "Today: RS Top 30 map, nine boxes by industry place and link to SPY, each with its R since 2018. Tap a box for tonight's names",
+        "Today: each name shows the next price to watch, for undercuts or breaks, and who moved to a better box. ▶ Flip them best box first",
+        "Today: new Billboard sign, Leaders are moving with the market; breaks +0.47R while on, +0.11R for the whole list",
+        "Picks, Morning: one ▦ chip for #1 in industry, RS top 10, with SPY or on its own; tap it for the map. On Watch cards too",
+        "Picks, Lookup: open a stock to see its box, its R for undercuts and breaks, and next session's prices",
+        "Lab: Stacked edges, #1 vs #2 and #3, $1B+ stocks on breakouts, 27 weekly facts. New data from the next evening"
+      ],
+      "go": "#today",
+      "shots": [
+        {
+          "src": "whatsnew/2026-12-24-rs-map.webp",
+          "w": 780,
+          "h": 1055,
+          "cap": "RS Top 30 map: tap a box for tonight's names and their next price"
+        }
+      ]
+    },
     {
       "version": "2026.12.24.5",
       "date": "2026-12-24",
@@ -22,19 +47,6 @@
         "Charts: in full screen (⛶), + Weekly adds a small weekly chart over the daily one; slide on either and the other marks that week",
         "Charts: on 1D and 5D the button is + Daily; slide the intraday chart and its day lights up on the daily one",
         "Charts: lift your finger on an earlier week and the daily chart goes there; Zoom out returns"
-      ]
-    },
-    {
-      "version": "2026.12.24.4",
-      "date": "2026-12-24",
-      "title": "Picks: moves on its own, #1 in industry",
-      "tag": "feature",
-      "tab": "picks",
-      "why": "Two marks that sorted Top 30 trades since 2018, one for the better, one for the worse.",
-      "notes": [
-        "Picks: Moves on its own = barely follows SPY; Top 30 breaks −0.27R a trade vs +0.23R, drug stocks aside (from the next evening)",
-        "Picks: the #1 in industry chip adds RS top 10 when the stock is also one of the Top 30's ten strongest (from the next evening's data)",
-        "Lab: #1 vs #2 and #3 in the industry, against plain RS, $1B+ stocks on breakouts, and 27 weekly facts"
       ]
     },
     {
