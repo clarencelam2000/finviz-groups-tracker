@@ -8,7 +8,7 @@ earlier decisions) is no alpha"*. This file is how we keep the first half (the m
 each finding goes` table, at least the ones with an edge). `tests/test_repo_guards.py` fails if a study doc in
 `knowledge/` isn't named here. Columns:
 
-- **Reruns from the repo**: yes = code, run order and inputs are in the repo or on the `research-data` branch; partly =
+- **Reruns from the repo**: yes = code, run order and inputs are in the repo or frozen in a channel folder with a sha256 (§ Data); partly =
   the code is here but something (run order, an input, a path) is missing, said in the row; refetch = the inputs are
   refetched from Yahoo, so a rerun is close but not byte-identical.
 - **In the app**: where it shows as something that prompts a decision (card, chip, billboard sign, banner), or why not.
@@ -19,16 +19,17 @@ each finding goes` table, at least the ones with an edge). `tests/test_repo_guar
 
 | Input | Where | Used by |
 |---|---|---|
-| 10-year Yahoo daily bar cache (2,308 symbols, 2016-12-21 → 2026-12-18) | `research-data` branch, `bars10y/` (3 parts, sha256 in `SHA256SUMS`; joined `ec18998…84e8`). Same file as the quant channel's `stockbee/cache/bars10y.tar.gz`. | setup ledger, stockbee, rested leg, divergence, entries/exits, reclaim, winners/losers, rank-volume, SPY-linked, leaders-linked, big-volume, leader tops, leader greens, lab trades |
-| Bottom-timer series and screenshots | `research-data` branch, `bottom_timer/` | bottom timer |
+| 10-year Yahoo daily bar cache (2,308 symbols, 2016-12-21 → 2026-12-18) | claude-is-my-quant channel folder, `stockbee/cache/bars10y.tar.gz` (129,722,349 bytes, sha256 `ec1899815b86f5d5cc82d15ee8c449d50d30692cbdc25cd5e3c851319ff684e8`). Not in the repo (owner's call, 2026-12-25; our reason: the repo is public and Yahoo's data isn't ours to share). | setup ledger, stockbee, rested leg, divergence, entries/exits, reclaim, winners/losers, rank-volume, SPY-linked, leaders-linked, big-volume, leader tops, leader greens, lab trades |
+| Bottom-timer series and screenshots | claude-is-my-quant-3 channel folder, `frozen-research-data/bottom_timer/` (sha256 in its `SHA256SUMS`); also the main channel's `bottom-timer-handoff.zip` | bottom timer |
 | 30-minute / 5-minute bar archive | `bars` branch (app archive, weekly) | bars-entry, reclaim (5-minute) |
 | App history (picks, snapshots, deltas, themes) | default branch `data/` | picks-sources, r-expectancy, ATRP, theme radar, rotation |
 | Dated index members | `data/market/ndx_membership.csv`, `sp500_membership.csv` | market breadth |
 | Breadth bar cache 2000–2026 | refetched by `scripts/breadth_bars.py`; only copy in the finviz-app-development folder (`breadth-study/cache/`) | market breadth (sprint FREEZE-BREADTH-CACHE) |
 | Derived trade tables (momrank, triage, rested-leg pickles) | rebuilt by the committed scripts from the bar cache (minutes); copies in the quant channel folder | stockbee, rested leg, divergence |
 
-Fetch the bar cache: `git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp &&
-cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICKER>.json`.
+Get the bar cache: `tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp` from the claude-is-my-quant channel (check the sha256 first), → `/tmp/bars10y/<TICKER>.json`.
+Without that folder, refetch it: `python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch` (today's
+basket symbols, 10 years from Yahoo; close to the frozen copy but not byte-identical, since Yahoo revises adjusted prices and drops delisted names).
 
 ## Market-wide reads
 
@@ -46,8 +47,8 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Leaders-linked | Same, with QQQ under its 200-day | +0.33R vs −0.39R; found by slicing | yes | Sprint LEADERS-LINKED-RECOVERY |
 | Divergence follow-up (`divergence-followup-2026-12.md`) | SPY daily divergence before Top 30 breakouts | −0.01R vs +0.23R; fails 2003–17 | yes | Not on the billboard (failed) |
 | Divergence follow-up | Selling stretched winners with QQQ under its 200-day | +4.02R vs +3.68R held (334); checks not run | yes | Sprint SELL-WEAK-TAPE |
-| Bottom timer (`bottom-timer-2026-12.md`) | Credit / VIX / breadth bottom timer | 20-day +2.3% vs +1.6% on any 5% dip day; random weights score the same | partly (rerun works with the doc's path rewrite; `read_markers_chart2.py` reads an upload path, the image is `omega_chart_fullres.jpeg` on `research-data`) | Nowhere (failed). Corrects the round-1 note used by #637 |
-| Bottom timer | Price-only dip-and-bounce rule | F1 0.74, 10 of 11 Omega markers; found after the fact | partly (rerun works with the doc's path rewrite; `read_markers_chart2.py` reads an upload path, the image is `omega_chart_fullres.jpeg` on `research-data`) | Sprint BOTTOM-PRICE-RULE (locked 2023–26 holdout first) |
+| Bottom timer (`bottom-timer-2026-12.md`) | Credit / VIX / breadth bottom timer | 20-day +2.3% vs +1.6% on any 5% dip day; random weights score the same | partly (rerun works with the doc's path rewrite; `read_markers_chart2.py` reads an upload path, the image is in `frozen-research-data/bottom_timer/screenshots/` (§ Data)) | Nowhere (failed). Corrects the round-1 note used by #637 |
+| Bottom timer | Price-only dip-and-bounce rule | F1 0.74, 10 of 11 Omega markers; found after the fact | partly (rerun works with the doc's path rewrite; `read_markers_chart2.py` reads an upload path, the image is in `frozen-research-data/bottom_timer/screenshots/` (§ Data)) | Sprint BOTTOM-PRICE-RULE (locked 2023–26 holdout first) |
 | Theme breadth overheat (`theme-breadth-overheat-2026-12.md`) | The Setup Factory's breadth tops | No top edge 2015–26 in 5 themes | refetch | Nowhere (failed) |
 | Rank chart / radar waves (`rank-chart-radar-waves-2026-12.md`) | Group rank waves | Facts only, few months | yes (app data) | Radar view facts |
 | Rotation depth (`rotation-depth-recheck-2026-12-11.md`) | Top 10 groups by regime_short_long | +1.25pp over 10 sessions (103 dates) | yes (app data) | The rotation ranking itself (built) |

@@ -303,8 +303,8 @@ Working agreement rule 15. Nothing here goes on a trading screen; the bar's thre
 ## Rerun
 
 ```bash
-git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp && cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp   # frozen copy in the repo (knowledge/findings-index.md § Data); same file as the quant channel's cache
-# or, from the quant channel folder: tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp            # -> /tmp/bars10y
+tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
+# no channel folder: python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch   # refetch from Yahoo: close, not byte-identical
 python3 scripts/analyze_divergence.py build --bars-cache /tmp/bars10y --out /tmp/div    # ~5 min on 4 cores
 python3 scripts/analyze_divergence.py report --in /tmp/div \
     --momrank /mnt/project-files/stockbee/momrank/momrank_trades.pkl \

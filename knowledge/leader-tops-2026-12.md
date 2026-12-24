@@ -39,7 +39,7 @@ is `knowledge/leader-greens-2026-12.md`; its four green flags are this study's f
 
 | Item | Definition (ours) |
 |---|---|
-| Bars | Frozen 10-year Yahoo chart cache (`research-data` branch, `bars10y/`; 2,308 symbols, adjusted OHLCV, 2016-12-21 → 2026-12-18). `load.py` adjusts OHLC by adjclose/close. |
+| Bars | Frozen 10-year Yahoo chart cache (claude-is-my-quant channel folder, `stockbee/cache/bars10y.tar.gz`; 2,308 symbols, adjusted OHLCV, 2016-12-21 → 2026-12-18). `load.py` adjusts OHLC by adjclose/close. |
 | RS | 0.4 / 0.2 / 0.2 / 0.2 on 3 / 6 / 9 / 12-month returns, percentile among stocks with $5M+ 50-day $ volume. Not the app's formula (the Top 30 check uses the app's 2/1/1/1). |
 | Leader | RS ≥ 95, $20M+ 50-day $ volume, close within 15% of the 252-day high (no price floor: split-adjusted prices leak splits). |
 | Break | First close 15% under the running peak close, leader within 21 days of the peak, within 252 days of it. |
@@ -68,8 +68,8 @@ is `knowledge/leader-greens-2026-12.md`; its four green flags are this study's f
 From the repo root (needs pandas, pyarrow, scikit-learn, lightgbm; ~10 minutes on 4 cores):
 
 ```bash
-git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp
-cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp          # -> /tmp/bars10y/<TICKER>.json (2,308 files)
+tar xzf /mnt/project-files/stockbee/cache/bars10y.tar.gz -C /tmp   # frozen copy (claude-is-my-quant channel folder; sha256 in knowledge/findings-index.md § Data) -> /tmp/bars10y
+# no channel folder: python3 scripts/analyze_momentum_rank.py --bars-cache /tmp/bars10y --out /tmp/momrank --prefetch   # refetch from Yahoo: close, not byte-identical
 S=scripts/leader_tops; P=/tmp/lt/panel; D=/tmp/lt/data; R=/tmp/lt/results; mkdir -p $D $R
 python3 -I $S/load.py /tmp/bars10y $P                              # panels + etfs.txt
 python3 -I $S/features.py $P $D/rows.parquet                       # 324 features, 72,282 rows, episodes.csv (~3 min)
