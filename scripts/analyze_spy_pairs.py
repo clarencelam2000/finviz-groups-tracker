@@ -1,0 +1,549 @@
+"""analyze_spy_pairs.py — a stock holds a higher low while SPY makes a lower one: does that change a trade? (RS-PAIR-STUDY, 2026-12-24)
+
+The chart's Tall RS mark (`rsPairs()` in docs/index.html, twin `spy_pairs.py`) on ten years of trades. Also RS-PAIR-SCREEN: is it a list?
+
+  BREAK    SPY made a lower closing low (swing of 2 bars each side), known within the last WINDOW sessions at the close before the entry.
+  HELD     the stock's pair for a break is known within WINDOW sessions and no close is back at its first low.   REST = BREAK, not held.
+  LISTS    the app's Top 30 by RS the evening before; 31-100; 101-300 (all within 4 ATR of the 50-day); off = left the Top 30 within 25 evenings.
+  ENTRIES  uar = undercut and rally of the prior low / 9EMA / 21EMA / 50-day, 21EMA rising, stop <= 1 ATR, one row per stock-day.
+           pdh = prior-day-high break, stop = prior low (a bar that touches both counts as stopped).  rec = off-list 9/21EMA reclaim.
+MAIN TEST, written before any result was read: Top 30, uar, HELD against the REST of the same days, the app's exits.
+PASS = held ahead of the rest AND of the same day's rest; both halves (to 2021 / from 2022) agree; ahead without its top three stocks; still ahead
+inside each side of two simpler rules (RS line up over 20 sessions; fell less than SPY from SPY's first low to its second); more margin does better.
+A "no edge" verdict also needs the path, leadership and list reads flat (working agreement rule 16).
+VARIANTS (owner ask): swings of 2 / 3 / 5 / 10 bars, closes or wicks, weekly bars, no 2-session wait, 10 / 40 session windows. Luck pays for all of them.
+
+Rerun (bars ~25 min once, build ~10 min, read ~3 min, report ~2 min, features ~6 min):
+    python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y
+    python3 scripts/analyze_spy_pairs.py build    --cache /tmp/bars10y --out /tmp/pairs
+    python3 scripts/analyze_spy_pairs.py read     --cache /tmp/bars10y --out /tmp/pairs
+    python3 scripts/analyze_spy_pairs.py report   --cache /tmp/bars10y --out /tmp/pairs --md knowledge/entries_exits/spy_pairs.md
+    python3 scripts/analyze_spy_pairs.py features --cache /tmp/bars10y --out /tmp/pairs --md knowledge/entries_exits/spy_pairs_features.md --log
+Study: knowledge/spy-pairs-study-2026-12.md. Research only.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from multiprocessing import Pool
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import analyze_entries_exits as aee  # noqa: E402
+import eval_harness as eh  # noqa: E402
+import spy_pairs as sp  # noqa: E402
+from analyze_big_volume import APP, pair  # noqa: E402
+from analyze_rank_volume import app_list  # noqa: E402
+from analyze_spy_linked import undercuts  # noqa: E402
+from recheck_rule_search import flip_luck, ids, pct  # noqa: E402
+
+TOP = 300               # deepest RS rank traded
+WINDOW = 20             # sessions a break and its answer stay current
+RUNS = 2000             # block flips per luck number
+KEEP = ("uar_pdl", "uar_e9", "uar_e21", "uar_s50", "pdh", "rec_e9_lod", "rec_e21_lod")
+WHO = {"top30": "Top 30", "r31": "31-100", "r101": "101-300"}
+KIND = {"uar": "Undercuts", "pdh": "Prior-day-high breaks"}
+# name: (label, bars, swing, prices, wait for the swing, window in sessions)
+VAR = {"main": ("Daily closes, 2 bars each side (the app)", "d", 2, "close", True, 20),
+       "c3": ("Daily closes, 3 bars", "d", 3, "close", True, 20), "c5": ("Daily closes, 5 bars", "d", 5, "close", True, 20), "c10": ("Daily closes, 10 bars", "d", 10, "close", True, 20),
+       "w2": ("Daily wicks, 2 bars", "d", 2, "wick", True, 20), "w3": ("Daily wicks, 3 bars", "d", 3, "wick", True, 20), "w5": ("Daily wicks, 5 bars", "d", 5, "wick", True, 20), "w10": ("Daily wicks, 10 bars", "d", 10, "wick", True, 20),
+       "now": ("Daily closes, no wait", "d", 2, "close", False, 20), "noww": ("Daily wicks, no wait", "d", 2, "wick", False, 20),
+       "t10": ("Daily closes, 2 bars, last 10 sessions", "d", 2, "close", True, 10), "t40": ("Daily closes, 2 bars, last 40 sessions", "d", 2, "close", True, 40),
+       "wk1c": ("Weekly closes, 1 bar", "w", 1, "close", True, 40), "wk1w": ("Weekly wicks, 1 bar", "w", 1, "wick", True, 40),
+       "wk2c": ("Weekly closes, 2 bars", "w", 2, "close", True, 40), "wk2w": ("Weekly wicks, 2 bars", "w", 2, "wick", True, 40)}
+G: dict = {}
+f = lambda v, p="{:+.2f}": p.format(v) if v is not None and np.isfinite(v) else "–"  # noqa: E731
+
+
+def load(cache: Path):
+    from analyze_radar_stages import load_bars
+    from analyze_radar_tails import ohlc_from_chart
+    from theme_radar import fetch_one
+    ix = {s: ohlc_from_chart(fetch_one(s, rng="10y", cache_dir=cache)) for s in ("SPY", "QQQ")}
+    F = {k: v.reindex(ix["SPY"].index) for k, v in load_bars(cache, [s for s in aee.symbols() if s not in ix], "10y").items()}
+    return F, ix
+
+
+def build(cache: Path, out: Path) -> None:
+    """analyze_entries_exits' own table, only the entries used here (the other 37 would not fit in memory at this list size)."""
+    whole = aee.find_entries
+
+    def some(*a):
+        E, sig = whole(*a)
+        return {k: v for k, v in E.items() if k in KEEP}, sig
+    aee.find_entries = some
+    aee.build(cache, out, TOP, True)
+
+
+# ── readings ─────────────────────────────────────────────────────────────
+def week_ends(days: pd.DatetimeIndex) -> np.ndarray:
+    """PURE. Position of each finished week's last session (the newest week only once it reached Friday)."""
+    wk = days.to_period("W-SUN")
+    return np.nonzero(np.r_[wk[1:] != wk[:-1], days[-1].dayofweek == 4])[0]
+
+
+def series(o: dict, key: tuple, ends: np.ndarray) -> np.ndarray:
+    """PURE. The bars a variant reads: (d|w, close|wick, up) from {"close", "low", "high"}, negated for highs."""
+    bars, price, up = key
+    x = o["close"] if price == "close" else o["low"] if up == 1 else o["high"]
+    if bars == "w":
+        if price == "close":
+            x = x[ends]
+        else:
+            st = np.r_[0, ends[:-1] + 1]
+            x = (np.minimum if up == 1 else np.maximum).reduceat(x[:ends[-1] + 1], st)
+    return x * up
+
+
+def reading(o: dict, var: tuple, up: int, ev: list, ends: np.ndarray, n: int) -> tuple[list[dict], np.ndarray]:
+    """PURE. One stock's pairs under a variant with k and end as SESSION numbers, and per session the newest one still holding (-1 none)."""
+    _, bars, s, price, wait, _ = var
+    ps = sp.pairs(series(o, (bars, price, up), ends), ev, s, up, wait)
+    if bars == "w":
+        ps = [{**p, **{k: int(ends[p[k]]) if p[k] is not None else None for k in ("a", "y", "sa", "sb", "k", "end")}} for p in ps]
+    return ps, sp.held(ps, n)
+
+
+def stock(i: int):
+    """One stock's readings at the closes before its trades, plus the main pair's facts and the later sell signals."""
+    o, n = {k: G[k][:, i] for k in ("close", "low", "high")}, G["n"]
+    p, out = G["rows"][i], {}
+    c, atr = o["close"], G["A"][:, i]
+    for up, side in ((1, "lo"), (-1, "hi")):
+        for v, var in VAR.items():
+            if up == -1 and v not in ("main", "now", "w2", "c5", "wk1c"):
+                continue
+            ps, h = reading(o, var, up, G["ev"][v, up], G["ends"], n)
+            k = np.array([q["k"] for q in ps] + [-10**6])
+            out[f"{side}_{v}"] = (h[p] >= 0) & (p - k[h[p]] < var[5])
+            if v != "main":
+                continue
+            if up == 1:
+                q = h[p]
+                g = lambda key: np.array([float(z[key]) for z in ps] + [np.nan])[q]  # noqa: E731
+                sa = np.array([c[z["sa"]] for z in ps] + [np.nan])[q]
+                out["first_low"], out["age"] = sa, p - g("k")
+                out["margin"] = (c[p] - sa) / atr[p]
+                out["higher"] = np.array([(c[z["sb"]] - c[z["sa"]]) / atr[z["sb"]] for z in ps] + [np.nan])[q]
+                out["depth"] = np.array([(G["spy"][z["y"]] / G["spy"][z["a"]] - 1) * 100 for z in ps] + [np.nan])[q]
+                ys = np.array([z["y"] for z in ps] or [-1])
+                evs = G["ev"]["main", 1]
+                ek = np.array([y + sp.SWING for _, y in evs])
+                last = np.searchsorted(ek, p, side="right") - 1
+                run = np.zeros(len(p), int)
+                for t, m in enumerate(last):
+                    while m - run[t] >= 0 and evs[m - run[t]][1] in ys:
+                        run[t] += 1
+                out["run"] = run
+            else:
+                ks = sorted({z["k"] for z in ps})
+                j = np.searchsorted(ks, p + 1, side="right")          # first bearish pair known after the entry session
+                out["bear_next"] = np.array([*ks, n + 999])[j]
+    return i, out
+
+
+def read(cache: Path, out: Path) -> None:
+    F, ix = load(cache)
+    T = pd.read_pickle(out / "trades.pkl")
+    C = F["close"].ffill()
+    n, days = len(C), C.index
+    u = undercuts(T[T.now]).assign(kind="uar")
+    r = T[T.setup.isin(["rec_e9_lod", "rec_e21_lod"]) & (T.days <= 10)].sort_values("setup").drop_duplicates(["sym", "date"])
+    D = pd.concat([u, T[T.now & (T.setup == "pdh")].assign(kind="pdh"), r.assign(kind="rec")]).sort_values(["date", "sym", "kind"], kind="stable").reset_index(drop=True)
+    row, col = D.j.to_numpy(), C.columns.get_indexer(D.sym)
+    assert (days.get_indexer(D.date) == row).all(), "trades.pkl was built on other bars"
+    on30, on100 = (app_list(F, k).fillna(False).astype(bool) for k in (30, 100))
+    was30 = on30.rolling(25, min_periods=1).max().astype(bool)
+    at = lambda X: X.to_numpy()[row - 1, col]  # noqa: E731
+    D["who"] = np.select([at(on30), at(on100)], ["top30", "r31"], "r101")
+    D = D[(D.kind != "rec") | (at(was30) & ~at(on30))]
+    row, col = D.j.to_numpy(), C.columns.get_indexer(D.sym)
+    S = {k: ix["SPY"][k].reindex(days).ffill().to_numpy(float) for k in ("close", "low", "high")}
+    tr = np.maximum(F["high"], C.shift(1)) - np.minimum(F["low"], C.shift(1))
+    A = tr.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    ends = week_ends(days)
+    ev = {}
+    for v, (_, bars, s, price, wait, w) in VAR.items():
+        for up in (1, -1):
+            ev[v, up] = sp.events(series(S, (bars, price, up), ends), s, up, wait)
+            k = [y + (s if wait else 0) for _, y in ev[v, up]]
+            k = [int(ends[x]) if bars == "w" else x for x in k if x < (len(ends) if bars == "w" else n)]
+            last = sp.last_known(k, n)
+            D[f"brk_{'lo' if up == 1 else 'hi'}_{v}"] = ((last >= 0) & (np.arange(n) - last < w))[row - 1]
+    G.update({k: F[k].fillna(C).to_numpy(float) for k in ("low", "high")}, close=C.to_numpy(float), A=A.to_numpy(float), spy=S["close"], ends=ends, ev=ev, n=n,
+             rows={int(i): row[col == i] - 1 for i in np.unique(col)})
+    with Pool(4) as pool:
+        got = dict(pool.imap_unordered(stock, sorted(G["rows"]), chunksize=8))
+    for k in next(iter(got.values())):
+        x = np.full(len(D), np.nan if got[int(col[0])][k].dtype.kind == "f" else 0, dtype=got[int(col[0])][k].dtype)
+        for i, z in got.items():
+            x[col == i] = z[k]
+        D[k] = x
+    for v in VAR:       # a pair only counts beside a break that is still current
+        for side in ("lo", "hi"):
+            if f"{side}_{v}" in D:
+                D[f"{side}_{v}"] &= D[f"brk_{side}_{v}"]
+    # the two simpler rules
+    line = C.div(S["close"], axis=0)
+    D["rsl_up"] = at2(line / line.shift(20) - 1, row, col) > 0
+    a_, y_ = np.full(n, -1), np.full(n, -1)
+    for a, y in ev["main", 1]:
+        if y + sp.SWING < n:
+            a_[y + sp.SWING:], y_[y + sp.SWING:] = a, y
+    c, q = C.to_numpy(float), S["close"]
+    a, y = a_[row - 1], y_[row - 1]
+    D["fell_less"] = (c[y, col] / c[a, col] - 1) > (q[y] / q[a] - 1)
+    R = C.pct_change(fill_method=None)
+    D["c60"] = at2(R.rolling(60).corr(pd.Series(q, days).pct_change()), row, col)
+    # path and leadership
+    H, L = F["high"].to_numpy(float), F["low"].to_numpy(float)
+    Hw, Lw = eh.fwd_window(H, row, col, 120), eh.fwd_window(L, row, col, 120)
+    hi = F["high"].rolling(252, min_periods=60).max().to_numpy()[row - 1, col]
+    for k in (20, 60, 120):
+        D[f"newhi{k}"] = np.where(row + k < n, np.nanmax(np.where(np.isfinite(Hw[:, :k]), Hw[:, :k], -np.inf), 1) > hi, np.nan)
+    D["race31"] = np.where(row + 60 < n, eh.barrier_race(Hw[:, :60], Lw[:, :60], D.entry, D.atr, 3, 1) == 1, np.nan)
+    D["race22"] = np.where(row + 20 < n, eh.barrier_race(Hw[:, :20], Lw[:, :20], D.entry, D.atr, 2, 2) == 1, np.nan)
+    up = np.fmax.accumulate(Hw[:, :20], 1)[:, 19] - D.entry
+    dn = D.entry - np.fmin.accumulate(Lw[:, :20], 1)[:, 19]
+    D["mfe20"], D["mae20"] = np.maximum(up, 0) / D.atr, np.maximum(dn, 0) / D.atr
+    pad = np.vstack([on30.to_numpy(float), np.full((65, C.shape[1]), np.nan)])
+    for k in (20, 40, 65):
+        D[f"lead{k}"] = pad[row + k, col]
+    cp, qp = np.vstack([c, np.full((60, c.shape[1]), np.nan)]), np.append(q, [np.nan] * 60)
+    for k in (20, 60):
+        D[f"x{k}"] = (cp[row + k, col] / D.entry - qp[row + k] / qp[row]) * 100
+    ind = D.groupby(["date", "industry"]).lo_main
+    D["mates"] = (ind.transform("sum") - D.lo_main) / (ind.transform("size") - 1).replace(0, np.nan)
+    D.reset_index(drop=True).to_pickle(out / "pairs.pkl")
+    print(f"{len(D):,} trades; SPY lower lows {len(ev['main', 1])}, higher highs {len(ev['main', -1])}; " + ", ".join(f"{k} {int(v)}" for k, v in D.groupby("kind").lo_main.sum().items()) + " held")
+
+
+def at2(X: pd.DataFrame, row, col) -> np.ndarray:
+    return X.to_numpy(float)[row - 1, col]
+
+
+# ── report ───────────────────────────────────────────────────────────────
+COLS = "| {} | Held trades | Held | The rest | Gap before 2022 / since | Gap to same day (years ahead) | Without top 3 stocks: held / rest | 50-day exit: held / rest |"
+
+
+def head(name: str) -> list[str]:
+    return ["", COLS.format(name), "|---|" + "---|" * 7]
+
+
+def row_(name: str, d: pd.DataFrame, m) -> str:
+    m = np.asarray(m, bool)
+    if not 1 < m.sum() < len(m) - 1:
+        return f"| {name} | {int(m.sum())} | – | – | – | – | – | – |"
+    g, x = pair(d, m), pair(d, m, "r_s50a")
+    return f"| {name} | {g['n']:,} | {f(g['yes'])} | {f(g['no'])} | {f(g['gap0'])} / {f(g['gap1'])} | {f(g['same_day'])} ({g['years']}) | {f(g['top3_yes'])} / {f(g['top3_no'])} | {f(x['yes'])} / {f(x['no'])} |"
+
+
+def variant_luck(d: pd.DataFrame, runs=RUNS) -> dict[str, tuple[float, float, float]]:
+    """{variant: (gap to the same day's rest, luck alone, luck paid for every variant)}: worst of flips by stock, month and quarter."""
+    out, names = {}, [v for v in VAR if d[f"lo_{v}"].sum() >= 60]
+    E, M = [], []
+    for v in names:
+        b, h = d[f"brk_lo_{v}"].to_numpy(bool), d[f"lo_{v}"].to_numpy(bool)
+        g = d[APP].where(b & ~h).groupby(d.date).transform("mean").to_numpy()
+        use = h & np.isfinite(g)
+        e = np.where(use, d[APP].to_numpy(float) - np.nan_to_num(g), 0.0)
+        E.append(e)
+        M.append(use)
+    real = np.array([e[m].mean() for e, m in zip(E, M)])
+    X = np.stack([np.where(m, e - r, 0) / m.sum() for e, m, r in zip(E, M, real)])
+    own, all_ = np.zeros(len(names)), np.zeros(len(names))
+    for c in (ids(d.sym), ids(d.date.dt.to_period("M").astype(str)), ids(d.date.dt.to_period("Q").astype(str))):
+        S = np.stack([np.bincount(c, x) for x in X])
+        rng = np.random.default_rng(3)
+        Z = S @ rng.choice([-1.0, 1.0], (S.shape[1], runs))
+        sd = Z.std(1)
+        best = (Z / sd[:, None]).max(0)
+        own = np.maximum(own, (Z >= real[:, None]).mean(1))
+        all_ = np.maximum(all_, (best[None] >= (real / sd)[:, None]).mean(1))
+    return {v: (real[i], own[i], all_[i]) for i, v in enumerate(names)}
+
+
+def exit_test(D: pd.DataFrame, F: dict) -> pd.DataFrame:
+    """Top 30 trades again with one more way out: a close at or under the first low, or the close a bearish pair is known; and the first low as the stop."""
+    C = F["close"]
+    out = {}
+    for s, g in D.groupby("sym"):
+        first = int(np.argmax(np.isfinite(C[s].to_numpy())))
+        o, h, l, c = (F[k][s].iloc[first:].ffill().to_numpy(float) for k in ("open", "high", "low", "close"))
+        lists = [x.tolist() for x in (o, h, l, c, aee.sma(c, 20), aee.sma(c, 50), aee.rmvp.wilder_atr(h, l, c))]
+        for t in g.itertuples():
+            j, slip = t.j - first, aee.SLIPPAGE_ATR * t.atr
+            risk = t.entry + slip - t.stop
+            if t.kind == "pdh" and l[j] <= t.stop:
+                out[t.Index] = (np.nan,) * 7
+                continue
+
+            def go(stop, cut=None, base=risk):
+                v, x, _ = aee.engine(j, t.entry, stop, *lists, aee.ENGINES["eng_no2c"], aee.MAX_HOLD if cut is None else max(1, cut - j))
+                return (v - t.entry - 2 * slip) / base, x - j
+            r0, h0 = go(t.stop)
+            low = np.nonzero(c[j + 1:] <= t.first_low)[0] if np.isfinite(t.first_low) else []
+            r1, h1 = go(t.stop, j + 1 + int(low[0])) if len(low) and low[0] + 1 < aee.MAX_HOLD else (r0, h0)
+            r2, h2 = go(t.stop, t.bear_next - first) if t.bear_next - first - j < aee.MAX_HOLD else (r0, h0)
+            fl = t.first_low
+            r3 = go(fl, None, t.entry + slip - fl)[0] if np.isfinite(fl) and fl < t.entry - 1e-9 else np.nan
+            out[t.Index] = (r0, h0, r1, h1, r2, h2, r3)
+    return pd.DataFrame.from_dict(out, orient="index", columns=["r0", "h0", "r_low", "h_low", "r_bear", "h_bear", "r_wide"])
+
+
+def early(F: dict, ix: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Every liquid stock outside the Top 30 on the evening each SPY break is answered (4 sessions after its low): (one row per stock and break, held by day)."""
+    from theme_radar import trend_template
+    C = F["close"].ffill()
+    n, days, cols = len(C), C.index, C.columns
+    q = ix["SPY"]["close"].reindex(days).ffill().to_numpy(float)
+    c, rs = C.to_numpy(float), trend_template(F["close"])["rs"].to_numpy(float)
+    dv = ((F["close"] * F["volume"]).rolling(20, min_periods=20).mean() / 1e6).to_numpy(float)
+    on = app_list(F, 30).fillna(False).to_numpy(bool)
+    line = (C.div(q, axis=0) / C.div(q, axis=0).shift(20)).to_numpy(float) > 1
+    ev = sp.events(q)
+    H = np.zeros(c.shape, bool)
+    for i in range(len(cols)):
+        if np.isfinite(c[:, i]).sum() > 260:
+            ps = sp.pairs(c[:, i], ev)
+            h = sp.held(ps, n)
+            H[:, i] = (h >= 0) & (np.arange(n) - np.array([p["k"] for p in ps] + [-10**6])[h] < WINDOW)
+    rows, last = [], -99
+    for a, y in ev:
+        t = y + 2 * sp.SWING
+        if t < aee.aps.WARMUP or t + 65 >= n or t - last < 1:
+            continue
+        last = t
+        ok = np.nonzero((dv[t] >= aee.aps.MIN_DOLLAR_VOL_M) & np.isfinite(rs[t]) & ~on[t])[0]
+        fut = on[t + 1:t + 66, ok]
+        first = np.where(fut.any(0), fut.argmax(0) + 1, 999)
+        rows.append(pd.DataFrame({"t": t, "year": days[t].year, "i": ok, "held": H[t, ok], "rs": rs[t, ok], "up": line[t, ok], "less": c[y, ok] / c[a, ok] > q[y] / q[a], "first": first,
+                                  "was": on[max(0, t - 65):t, :][:, ok].any(0), "x20": (c[t + 20, ok] / c[t, ok] - q[t + 20] / q[t]) * 100, "x60": (c[t + 60, ok] / c[t, ok] - q[t + 60] / q[t]) * 100}))
+    ok = (dv >= aee.aps.MIN_DOLLAR_VOL_M) & np.isfinite(rs)
+    return pd.concat(rows, ignore_index=True), pd.DataFrame(H & ok, days, cols)
+
+
+def report(cache: Path, out_dir: Path, md: Path | None) -> None:
+    D = pd.read_pickle(out_dir / "pairs.pkl")
+    F, ix = load(cache)
+    B = D[D.brk_lo_main].reset_index(drop=True)
+    pick = lambda k, w="top30", d=B: d[(d.kind == k) & (d.who == w)] if k != "rec" else d[d.kind == "rec"]  # noqa: E731
+    out = ["# Stocks that hold a higher low while SPY makes a lower one", "", "Generated by `scripts/analyze_spy_pairs.py`. Held and the rest are both trades within 20 sessions of a SPY lower closing low, read the evening before. "
+           "App's exits unless named. Same day = against that day's trades in the rest.", "", "## A. The main test and the other entries"]
+    out += head("Trades")
+    sets = [("**Top 30 undercuts (main)**", pick("uar")), ("Top 30 prior-day-high breaks", pick("pdh")), ("Off-list 9/21EMA reclaims", pick("rec"))]
+    sets += [(f"{KIND[k]}, {WHO[w]}", pick(k, w)) for w in ("r31", "r101") for k in KIND]
+    out += [row_(n, d, d.lo_main) for n, d in sets]
+    out += ["", "All trades of each set, SPY break or not: " + "; ".join(f"{n.strip('*')} {pick(k, w, D)[APP].mean():+.2f}R on {len(pick(k, w, D)):,}" for n, k, w in (("Top 30 undercuts", "uar", "top30"), ("Top 30 breaks", "pdh", "top30"), ("off-list reclaims", "rec", ""))) + "."]
+    out += ["", "## B. Shape of the trades", "", "| Trades | | n | R | Median | Win | Average win / loss | 5R+ | 10R+ | Longest losing run | Years up | Worst year | Stops 0.1 ATR+ |", "|---|" + "---|" * 12]
+    for n, d in sets[:3]:
+        for lab, m in (("Held", d.lo_main), ("Rest", ~d.lo_main)):
+            z = d[m]
+            e = eh.distribution(z[APP], z.year, z.date)
+            out.append(f"| {n.strip('*')} | {lab} | {e['n']:,} | {f(e['mean'])} | {f(e['median'])} | {e['win']:.0%} | {f(e['avg_win'], '{:+.1f}')} / {f(e['avg_loss'])} | {e['share_5r']:.1%} | {e['share_10r']:.1%} | {e['streak']} | {e['years_pos']} | {f(e['worst_year'])} ({e['worst_year_at']}) | {f(z[APP][z.stop_atr >= .1].mean())} |")
+    out += ["", "## C. By year: held / the rest (held trades)", "", "| Year | " + " | ".join(n.strip("*") for n, _ in sets[:3]) + " |", "|---|---|---|---|"]
+    for y in sorted(B.year.unique()):
+        out.append(f"| {y} | " + " | ".join(f"{f(d[APP][(d.year == y) & d.lo_main].mean())} / {f(d[APP][(d.year == y) & ~d.lo_main].mean())} ({int(((d.year == y) & d.lo_main).sum())})" for _, d in sets[:3]) + " |")
+    out += ["", "## D. Against the simpler rules", "", "The rule named, on the same trades; then held against the rest inside each side of it."]
+    for n, d in sets[:3]:
+        out += head(n.strip("*"))
+        for lab, z in (("RS line up over 20 sessions", d.rsl_up), ("Fell less than SPY", d.fell_less), ("Moves with SPY (0.5+)", d.c60 >= .5)):
+            out.append(row_(f"*{lab}* itself", d, z))
+            out += [row_(f"Held, where {lab.lower() if k else 'NOT: ' + lab.lower()}", d[z == k], d.lo_main[z == k]) for k in (True, False)]
+        for a, b in ((97, 101), (0, 97)):
+            z = (d.rs >= a) & (d.rs < b)
+            out.append(row_(f"Held, RS rating {'97+' if a else 'under 97'}", d[z], d.lo_main[z]))
+        up = d.m_my_up.astype(bool)
+        out += [row_("Held, market up (owner's rule)", d[up], d.lo_main[up]), row_("Held, market not up", d[~up], d.lo_main[~up])]
+    out += ["", "## E. The dose: R a trade (trades), held ones only, thirds low to high", "", "| Fact | " + " | ".join(n.strip("*") for n, _ in sets[:3]) + " |", "|---|---|---|---|"]
+    for lab, k in (("Close above the stock's first low, ATR", "margin"), ("Second low above the first, ATR", "higher"), ("How far SPY broke, % (deepest first)", "depth"), ("Sessions since the pair was known", "age")):
+        cell = []
+        for _, d in sets[:3]:
+            z = d[d.lo_main]
+            g = pd.qcut(z[k], 3, labels=False, duplicates="drop")
+            cell.append(", ".join(f"{f(z[APP][g == i].mean())} ({z[k][g == i].min():.1f} to {z[k][g == i].max():.1f})" for i in range(3)))
+        out.append(f"| {lab} | " + " | ".join(cell) + " |")
+    out.append("| SPY lower lows in a row held through: 1 / 2 / 3+ | " + " | ".join(" / ".join(f"{f(d[APP][d.lo_main & m].mean())} ({int((d.lo_main & m).sum())})" for m in (d.run <= 1, d.run == 2, d.run >= 3)) for _, d in sets[:3]) + " |")
+    out.append("| Others of its industry trading that day held too: none / some | " + " | ".join(" / ".join(f"{f(d[APP][d.lo_main & m].mean())} ({int((d.lo_main & m).sum())})" for m in (d.mates == 0, d.mates > 0)) for _, d in sets[:3]) + " |")
+    out += ["", "## F. Swing size, closes or wicks, daily or weekly", "", "Each version against its own rest (its own SPY breaks). Luck = share of runs with results flipped in blocks (worst of stock, month, quarter) that match the same-day gap, alone / paid for all versions."]
+    for k in ("uar", "pdh"):
+        d0 = pick(k, d=D).reset_index(drop=True)
+        lk = variant_luck(d0)
+        out += ["", COLS.format(f"{KIND[k]}, Top 30") + " Luck alone / all |", "|---|" + "---|" * 8]
+        for v, var in VAR.items():
+            d = d0[d0[f"brk_lo_{v}"]]
+            out.append(row_(var[0], d, d[f"lo_{v}"]) + (f" {pct(lk[v][1], RUNS)} / {pct(lk[v][2], RUNS)} |" if v in lk else " – |"))
+        out += ["", "Closes against wicks on the same trades (2 bars, both SPY breaks current):", ""]
+        d = d0[d0.brk_lo_main & d0.brk_lo_w2]
+        out.append("; ".join(f"{n} {f(d[APP][m].mean())}R ({int(m.sum()):,})" for n, m in (("held on both", d.lo_main & d.lo_w2), ("on closes only", d.lo_main & ~d.lo_w2), ("on wicks only", ~d.lo_main & d.lo_w2), ("on neither", ~d.lo_main & ~d.lo_w2))) + ".")
+    out += ["", "## G. Beyond R", "", "| Trades | | New 252-day high in 20 / 60 / 120 | +3 ATR before -1 (60 sessions) | +2 before -2 (20) | Best / worst move in 20, ATR | vs SPY after 20 / 60, median | On the Top 30 after 20 / 40 / 65 |", "|---|" + "---|" * 7]
+    for n, d in sets[:3]:
+        for lab, m in (("Held", d.lo_main), ("Rest", ~d.lo_main), ("Held minus the same day's rest", None)):
+            if m is None:
+                cs = ["newhi20", "newhi60", "newhi120", "race31", "race22", "mfe20", "mae20", "x20", "x60", "lead20", "lead40", "lead65"]
+                v = {}
+                for c_ in cs:
+                    g = d[c_].where(~d.lo_main).groupby(d.date).transform("mean")
+                    v[c_] = (d[c_] - g)[d.lo_main].mean()
+                p = lambda x: f"{x * 100:+.0f}"  # noqa: E731
+                out.append(f"| {n.strip('*')} | {lab}, points | {p(v['newhi20'])} / {p(v['newhi60'])} / {p(v['newhi120'])} | {p(v['race31'])} | {p(v['race22'])} | {v['mfe20']:+.1f} / {-v['mae20']:+.1f} | mean {v['x20']:+.1f}% / {v['x60']:+.1f}% | {p(v['lead20'])} / {p(v['lead40'])} / {p(v['lead65'])} |")
+                continue
+            z = d[m]
+            s = lambda *k: " / ".join(f"{z[c_].mean():.0%}" for c_ in k)  # noqa: E731
+            out.append(f"| {n.strip('*')} | {lab} | {s('newhi20', 'newhi60', 'newhi120')} | {s('race31')} | {s('race22')} | {z.mfe20.mean():+.1f} / {-z.mae20.mean():+.1f} | {z.x20.median():+.1f}% / {z.x60.median():+.1f}% | {s('lead20', 'lead40', 'lead65')} |")
+    # exits
+    X = pd.concat([pick("uar", d=D), pick("pdh", d=D)])
+    parts = [g for _, g in X.groupby(ids(X.sym) % 4)]
+    with Pool(4) as pool:
+        E = pd.concat(pool.starmap(exit_test, [(p, {k: F[k][sorted(set(p.sym))] for k in ("open", "high", "low", "close")}) for p in parts]))
+    X = X.join(E)
+    chk = (X.r0 - X[APP]).abs().max()
+    out += ["", "## H. As a stop or an exit (Top 30)", "", f"The app's exits rerun here match the table to {chk:.0e}R.", "", "| Trades | Rule | Trades it changes | R without | R with | On the changed trades: without / with | Before 2022 / since, on all |", "|---|---|---|---|---|---|---|"]
+    for k in KIND:
+        z = X[(X.kind == k) & X.r0.notna()]
+        for lab, q, c_ in (("Sell at the first close at or under the stock's first low (held trades)", z[z.lo_main], "r_low"), ("Sell the close a lower high beside a SPY higher high is known (all trades)", z, "r_bear")):
+            ch = (q[c_] - q.r0).abs() > 1e-9
+            e = q.year >= 2022
+            dd = q[c_] - q.r0
+            out.append(f"| {KIND[k]} | {lab} | {int(ch.sum()):,} of {len(q):,} | {f(q.r0.mean())} | {f(q[c_].mean())} | {f(q.r0[ch].mean())} / {f(q[c_][ch].mean())} | {f(dd[~e].mean())} / {f(dd[e].mean())} |")
+        q = z[z.lo_main & z.r_wide.notna()]
+        out.append(f"| {KIND[k]} | Stop at the first low in place of the entry's own ({((q.entry - q.first_low) / q.atr).median():.1f} against {q.stop_atr.median():.2f} ATR wide, medians) | {len(q):,} | {f(q.r0.mean())} | {f(q.r_wide.mean())} | win {(q.r0 > 0).mean():.0%} / {(q.r_wide > 0).mean():.0%} | {f((q.r_wide - q.r0)[q.year < 2022].mean())} / {f((q.r_wide - q.r0)[q.year >= 2022].mean())} |")
+    out += ["", "## I. The other side: lower high while SPY makes a higher one"]
+    out += head("Trades within 20 sessions of a SPY higher high")
+    for n, k, w in (("Top 30 undercuts", "uar", "top30"), ("Top 30 breaks", "pdh", "top30"), ("Off-list reclaims", "rec", ""), ("Undercuts, 31-300", "uar", None), ("Breaks, 31-300", "pdh", None)):
+        d = D[(D.kind == k) & D.brk_hi_main]
+        d = d[d.who == w] if w else d[d.who != "top30"] if w is None else d
+        out.append(row_(n, d, d.hi_main))
+        if k != "rec" and w == "top30":
+            for v in ("now", "c5", "w2", "wk1c"):
+                q = D[(D.kind == k) & (D.who == w) & D[f"brk_hi_{v}"]]
+                out.append(row_(f"{n}: {VAR[v][0].lower()}", q, q[f"hi_{v}"]))
+    # list
+    W, held = early(F, ix)
+    out += ["", "## J. As a list (RS-PAIR-SCREEN): stocks outside the Top 30 when SPY breaks", "", f"{W.t.nunique()} SPY lower lows, {len(W):,} stock readings ($15M+ a day). Share that joined the Top 30 within 20 / 40 / 65 sessions; and the return over SPY.", "",
+            "| RS rating | Held: stocks | Joined | Rest: stocks | Joined | Held, over SPY after 20 / 60 (mean) | Rest | Breaks where held joined more often (65) |", "|---|" + "---|" * 7]
+    j = lambda z: " / ".join(f"{(z['first'] <= k).mean():.1%}" for k in (20, 40, 65))  # noqa: E731
+
+    def lrow(lab, w, m):
+        a, b = w[m], w[~m]
+        t = pd.concat([a.groupby("t")["first"].apply(lambda s: (s <= 65).mean()), b.groupby("t")["first"].apply(lambda s: (s <= 65).mean())], axis=1).dropna()
+        return f"| {lab} | {len(a):,} | {j(a)} | {len(b):,} | {j(b)} | {a.x20.mean():+.1f}% / {a.x60.mean():+.1f}% | {b.x20.mean():+.1f}% / {b.x60.mean():+.1f}% | {(t.iloc[:, 0] > t.iloc[:, 1]).mean():.0%} |"
+    out.append(lrow("All", W, W.held))
+    for a, b in ((0, 50), (50, 70), (70, 80), (80, 90), (90, 95), (95, 100)):
+        w = W[(W.rs >= a) & (W.rs < b)]
+        out.append(lrow(f"{a}-{b - 1 if b < 100 else 99}", w, w.held))
+    w = W[W.rs >= 80]
+    out += [lrow("80+, not on the Top 30 in the 65 sessions before", w[~w.was], w.held[~w.was]), lrow("80+, *RS line up over 20 sessions* in place of held", w, w.up), lrow("80+, *fell less than SPY* in place of held", w, w.less),
+            lrow("80+, RS line up: held against not", w[w.up], w.held[w.up]), lrow("80+, to 2021", w[w.year < 2022], w.held[w.year < 2022]), lrow("80+, since 2022", w[w.year >= 2022], w.held[w.year >= 2022])]
+    a = W[W.held & (W["first"] <= 65)]
+    ind = {aee.yahoo_symbol(t): g for g, v in aee.load_baskets()["industry"].items() for t in v}
+    H = held.iloc[aee.aps.WARMUP:]
+    ops = eh.operations(H, ind)
+    brk = W.groupby("t").held.agg(["sum", "mean"])
+    out += ["", f"- Of the held stocks that joined, half did so {a['first'].median():.0f} or more sessions later.",
+            f"- Names: {brk['sum'].median():.0f} held on a typical break ({brk['mean'].median():.0%} of the liquid stocks outside the Top 30); {ops['zero_days']:.0%} of evenings have none. Largest industry's share {ops['max_group_share_mean']:.0%} on average.",
+            f"- Newest session {held.index[-1]:%Y-%m-%d}: {int(held.iloc[-1].sum())} held."]
+    # luck on the main numbers
+    out += ["", "## K. Luck on one comparison (held minus the rest)", "", f"{RUNS:,} runs, results flipped in whole blocks. The main test was named beforehand, so no payment for others.", "", "| Set | Gap | By stock | By month | By quarter |", "|---|---|---|---|---|"]
+    for n, d in sets:
+        L, r = d.lo_main.to_numpy(), d[APP].to_numpy(float)
+        e = r - np.where(L, r[L].mean(), r[~L].mean())
+        gap = lambda x, L=L: x[L].mean() - x[~L].mean()  # noqa: E731
+        s = 1 if gap(r) >= 0 else -1
+        lk = flip_luck(lambda x, gap=gap, s=s: s * gap(x), e, abs(gap(r)), {"s": ids(d.sym), "m": ids(d.date.dt.to_period("M").astype(str)), "q": ids(d.date.dt.to_period("Q").astype(str))}, RUNS)
+        out.append(f"| {n.strip('*')} | {gap(r):+.2f} | " + " | ".join(pct(lk[k], RUNS) for k in "smq") + " |")
+    out += ["", "## L. Stop width, Top 30 undercuts: held / the rest", "", "| Stop, ATR | Held | Rest |", "|---|---|---|"]
+    d = pick("uar")
+    for a, b in ((0, .05), (.05, .1), (.1, .25), (.25, .5), (.5, 1.01)):
+        z = d[(d.stop_atr >= a) & (d.stop_atr < b)]
+        out.append(f"| {a:g}-{min(b, 1):g} | " + " | ".join(f"{f(z[APP][m].mean())}R, win {(z[APP][m] > 0).mean():.0%} ({int(m.sum()):,})" for m in (z.lo_main, ~z.lo_main)) + " |")
+    out += ["", "Biggest held trades: " + "; ".join(f"{t.sym} {t.date:%Y-%m-%d} {t.r_eng_no2c:+.0f}R ({t.r_eng_no2c * t.stop_atr:.0f} ATR)" for t in d[d.lo_main].nlargest(6, APP).itertuples()) + "."]
+    body = "\n".join(out) + "\n"
+    if md:
+        md.write_text(body)
+    print(body)
+
+
+# ── the shared feature list on these trades ──────────────────────────────
+def _family(fam):
+    import feature_library as fl
+    return fam, *fl.read(G["x"], fam, G["row"], G["col"])
+
+
+def features(cache: Path, out_dir: Path, md: Path | None, log: bool) -> None:
+    import analyze_feature_split as fs
+    import feature_library as fl
+    from theme_radar import fetch_one
+    F, ix = load(cache)
+    C = F["close"]
+    D = pd.read_pickle(out_dir / "pairs.pkl")
+    P = D[D.brk_lo_main]
+    A = pd.concat([P[P.lo_main & (P.kind == "uar") & (P.who == "top30")].assign(set="held_uar"), P[P.lo_main & (P.kind == "pdh") & (P.who == "top30")].assign(set="held_pdh"),
+                   D[(D.kind == "uar") & (D.who == "top30")].assign(set="top30_uar")]).sort_values(["set", "date", "sym"], kind="stable").reset_index(drop=True)
+    splits = {}
+    for s in C.columns:
+        ev = fetch_one(s, rng="10y", cache_dir=cache)["chart"]["result"][0].get("events", {}).get("splits", {})
+        splits[s] = [(pd.Timestamp(v["date"], unit="s").normalize(), v["numerator"] / v["denominator"]) for v in ev.values()]
+    B = {k: {g: list(dict.fromkeys(aee.yahoo_symbol(t) for t in v)) for g, v in b.items()} for k, b in aee.load_baskets().items()}
+    x = fl.context(F, ix["SPY"], ix["QQQ"], B["industry"], B.get("theme", {}), on_list=app_list(F, 30).fillna(False).astype(bool), splits=splits)
+    G.update(x=x, row=A.j.to_numpy(), col=C.columns.get_indexer(A.sym))
+    with Pool(4) as pool:
+        got = list(pool.imap_unordered(_family, sorted(fl.FAMILIES, key=lambda g: g not in ("group", "spy pair"))))
+    meta = [(fam, n, t) for fam in fl.FAMILIES for g, _, tx in got if g == fam for n, t in tx.items()]
+    vals = {n: a for _, v, _ in got for n, a in v.items()}
+    extra = {"stop_atr": A.stop_atr, "stop_pct": A.stop_pct, "days_under": A.days * np.nan, "is_e21": (A.setup == "uar_e21").astype(float).where(A.kind == "uar"), "same_day": A.groupby(["set", "date"]).sym.transform("size")}
+    for n, v in extra.items():
+        meta.append(("trade", n, fs.TRADE_FACTS[n]))
+        vals[n] = v.to_numpy(float)
+    M = pd.DataFrame(meta, columns=["family", "name", "text"])
+    X = pd.DataFrame({n: vals[n] for _, n, _ in meta}).replace([np.inf, -np.inf], np.nan)
+    SETS = {"held_uar": "Top 30 undercuts, held SPY's low", "held_pdh": "Top 30 breaks, held SPY's low", "top30_uar": "Top 30 undercuts, all"}
+    jobs, rows, S = [], [], {}
+    for s in SETS:
+        m = (A.set == s).to_numpy()
+        a, z, y = A[m], X[m].to_numpy(float), A.year[m].to_numpy()
+        HL = [fs.sides(z[:, i], y) for i in range(z.shape[1])]
+        S[s] = (a, y, np.stack([h for h, _ in HL]), np.stack([v for _, v in HL]))
+        jobs += [(s, ex, a[f"r_{ex}"].to_numpy(), y, S[s][2], S[s][3]) for ex in fs.EXITS]
+    with Pool(3) as pool:
+        res = {(k, ex): v for k, ex, v in pool.imap_unordered(fs._one, jobs)}
+    for (s, ex), (g, own, al) in res.items():
+        a, y, hi, lo = S[s]
+        r = a[f"r_{ex}"].to_numpy()
+        for i, n in enumerate(M.name):
+            h = [float(r[hi[i] & p].mean() - r[lo[i] & p].mean()) if min((hi[i] & p).sum(), (lo[i] & p).sum()) >= 20 else np.nan for p in (y < 2022, y >= 2022)]
+            rows.append({"study": "RS-PAIR-STUDY 2026-12-24", "trades": s, "exit": ex, "family": M.family[i], "feature": n, "n": int(hi[i].sum() + lo[i].sum()), "gap": g[i], "gap_before": h[0], "gap_since": h[1],
+                         "luck_own": own[i], "luck_all": al[i], "auc_big": np.nan, "auc_win": np.nan})
+    Q = pd.DataFrame(rows)
+    text = dict(zip(M.name, M.text))
+    out = ["# The shared feature list on SPY-pair trades", "", f"{len(M)} features, {fs.RUNS:,} shuffles. Gap = R a trade, top fifth minus bottom fifth (yes minus no). `scripts/analyze_spy_pairs.py features`."]
+    for s, lab in SETS.items():
+        q = Q[(Q.trades == s) & (Q.exit == "eng_no2c")].sort_values("luck_own")
+        out += ["", f"## {lab} ({len(S[s][0]):,} trades, {S[s][0][APP].mean():+.2f}R)", "", "| Feature | Gap | Before 2022 / since | Own luck | Luck over all |", "|---|---|---|---|---|"]
+        show = pd.concat([q.head(12), q[q.family == "spy pair"]]).drop_duplicates("feature")
+        out += [f"| {text[t.feature]} (`{t.feature}`) | {f(t.gap)} | {f(t.gap_before)} / {f(t.gap_since)} | {t.luck_own:.1%} | {t.luck_all:.0%} |" for t in show.itertuples()]
+    body = "\n".join(out) + "\n"
+    if md:
+        md.write_text(body)
+    if log:
+        fs.log(Q, M)
+    print(body)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("cmd", choices=("build", "read", "report", "features"))
+    ap.add_argument("--cache", type=Path, required=True)
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--md", type=Path)
+    ap.add_argument("--log", action="store_true")
+    a = ap.parse_args(argv)
+    {"build": lambda: build(a.cache, a.out), "read": lambda: read(a.cache, a.out), "report": lambda: report(a.cache, a.out, a.md), "features": lambda: features(a.cache, a.out, a.md, a.log)}[a.cmd]()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

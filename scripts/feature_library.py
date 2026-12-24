@@ -23,6 +23,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import radar_measures as rm  # noqa: E402
+import spy_pairs as sp  # noqa: E402
 from theme_radar import rs_line_flags, rs_score, trend_template  # noqa: E402
 
 RS_LIST_N = 30      # the Top RS list the `list` family refers to
@@ -364,7 +365,48 @@ def weekly(x):
     yield "w_rsl_hi26", "RS line vs SPY at a 26-week weekly high (1/0)", daily(line >= line.rolling(26).max())
 
 
-FAMILIES = {"strength": strength, "trend": trend, "volatility": volatility, "volume": volume, "pullback": pullback,
+PAIR_WINDOW = 20    # sessions a SPY break and the stock's answer to it stay current (RS-PAIR-STUDY)
+
+
+def spy_pair(x):
+    """SPY made a lower closing low, the stock a higher one (the chart's Tall RS mark, spy_pairs.py), and the reverse for highs."""
+    b, n = x.spy["close"].to_numpy(float), len(x.C)
+    X = {k: np.full(x.C.shape, np.nan) for k in ("low", "margin", "share", "high", "now")}
+    E = {(up, w): sp.events(b * up, up=up, wait=w) for up, w in ((1, True), (-1, True), (1, False))}
+    K = {q: sp.last_known([y + (sp.SWING if q[1] else 0) for _, y in ev], n) for q, ev in E.items()}
+    day = np.arange(n)
+    live = {q: (k >= 0) & (day - k < PAIR_WINDOW) for q, k in K.items()}
+    for i, s in enumerate(x.C.columns):
+        c, atr = x.C[s].to_numpy(float), x.A[s].to_numpy(float)
+        ok = np.isfinite(c)
+        if ok.sum() < 60:
+            continue
+        for q, name in (((1, True), "low"), ((-1, True), "high"), ((1, False), "now")):
+            ps = sp.pairs(c * q[0], E[q], up=q[0], wait=q[1])
+            h = sp.held(ps, n)
+            k = np.array([p["k"] for p in ps] + [-999])[h]
+            on = live[q] & (h >= 0) & (day - k < PAIR_WINDOW)
+            X[name][:, i] = np.where(live[q] & ok, on, np.nan)
+            if name == "low":
+                first = np.array([c[p["sa"]] for p in ps] + [np.nan])[h]
+                X["margin"][:, i] = np.where(on, (c - first) / atr, np.nan)
+                got = {p["y"]: p["k"] for p in ps}
+                seen = [(y + sp.SWING, got.get(y)) for _, y in E[q] if ok[max(0, y - 60)]]
+                # an answer can come up to a swing after SPY's low is known: it counts from the day it is known
+                for j, (t, _) in enumerate(seen):
+                    last = seen[max(0, j - 4):j + 1]
+                    stop = seen[j + 1][0] if j + 1 < len(seen) else n
+                    for d in range(t, min(stop, n)):
+                        X["share"][d, i] = np.mean([z is not None and z <= d for _, z in last]) if len(last) == 5 else np.nan
+    F = lambda k: pd.DataFrame(X[k], x.C.index, x.C.columns)  # noqa: E731
+    yield "pair_low", "Held a higher closing low when SPY closed at a lower one, last 20 sessions (1/0; blank when SPY made none)", F("low")
+    yield "pair_margin", "While that holds: close above the stock's first low, ATR", F("margin")
+    yield "pair_share5", "Share of SPY's last 5 lower closing lows it held through", F("share")
+    yield "pair_now", "Same as pair_low without the 2-session wait: SPY under its earlier low, the stock over its own (1/0)", F("now")
+    yield "pair_high", "Lower closing high when SPY closed at a higher one, last 20 sessions (1/0)", F("high")
+
+
+FAMILIES = {"strength": strength, "spy pair": spy_pair, "trend": trend, "volatility": volatility, "volume": volume, "pullback": pullback,
             "entry day": entry_day, "group": group, "market": market, "list": listing, "weekly": weekly}
 
 
