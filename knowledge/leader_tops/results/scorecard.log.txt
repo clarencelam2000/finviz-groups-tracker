@@ -1,0 +1,164 @@
+/home/claude/finviz-groups-tracker/scripts/leader_tops/scorecard.py:69: UserWarning: obj.round has no effect with datetime, timedelta, or period dtypes. Use obj.dt.round(...) instead.
+  print(cs[["ticker", "peak_date", "break_date", "outcome", "trough_vs_peak", "card", "dist_sma200_pct", "peer_med_rs", "vol_v50", "ret_126"]].round(2).to_string())
+combos tried 12435
+                                                                                 flags  train_gap  test_final_if_2plus  test_final_if_0_1  test_cov_2plus
+0   (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.289313             0.386503           0.315271        0.286467
+1   (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.288604             0.403509           0.306533        0.300527
+2   (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.286376             0.375000           0.315650        0.337434
+3   (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.284186             0.380435           0.314286        0.323374
+4   (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.283067             0.385000           0.308943        0.351494
+5   (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.280960             0.392405           0.313869        0.277680
+6             (weak_peers, heavy_volume_break, rs_score_near_1yr_low, rsl_near_150day)   0.277934             0.401070           0.303665        0.328647
+7             (weak_peers, heavy_volume_break, rs_score_near_1yr_low, rsl_near_150day)   0.274199             0.398990           0.301887        0.347979
+8                                       (thin_cushion_200, fast_drop, rsl_near_150day)   0.274011             0.400000           0.321121        0.184534
+9   (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.272222             0.390625           0.307692        0.337434
+10  (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.271750             0.402439           0.308642        0.288225
+11                        (heavy_volume_break, rs_score_near_1yr_low, rsl_near_150day)   0.271742             0.421875           0.310658        0.224956
+12            (weak_peers, heavy_volume_break, rs_score_near_1yr_low, rsl_near_150day)   0.269656             0.386364           0.303725        0.386643
+13  (heavy_volume_break, rs_score_near_1yr_low, rs_rank_falling_fast, rsl_near_150day)   0.269656             0.378855           0.307018        0.398946
+14                                   (weak_peers, heavy_volume_break, rsl_near_150day)   0.269444             0.358209           0.328736        0.235501
+2017-2020 base 0.286
+        n  final_rate
+card                 
+0     124       0.137
+1     139       0.302
+2      98       0.286
+3      93       0.462
+   Thin cushion: close under 10% above the 200-day: on 115 final 0.426 | off final 0.239
+   Weak group: 10 closest peers' median RS under 75: on 219 final 0.347 | off final 0.230
+   Heavy break: volume 2x+ its 50-day average on the break day: on 109 final 0.422 | off final 0.243
+   Faded trend: 6-month return under 30%: on 193 final 0.368 | off final 0.226
+2022-2025 base 0.336
+        n  final_rate
+card                 
+0     160       0.300
+1     195       0.323
+2     108       0.361
+3     106       0.387
+   Thin cushion: close under 10% above the 200-day: on 113 final 0.398 | off final 0.320
+   Weak group: 10 closest peers' median RS under 75: on 294 final 0.337 | off final 0.335
+   Heavy break: volume 2x+ its 50-day average on the break day: on 145 final 0.414 | off final 0.309
+   Faded trend: 6-month return under 30%: on 205 final 0.361 | off final 0.321
+        n  med_maxdd126  med_maxgain126  xr126
+card                                          
+0     458        -0.236           0.442 -0.034
+1     584        -0.239           0.351  0.011
+2     318        -0.199           0.275 -0.022
+3     291        -0.178           0.219 -0.026
+     ticker  peak_date break_date    outcome  trough_vs_peak  card  dist_sma200_pct  peer_med_rs  vol_v50  ret_126
+135     ANF 2021-03-17 2021-03-24  recovered            0.85     1             0.73    69.419998     0.96     1.14
+136     ANF 2021-06-30 2021-07-19  recovered            0.73     0             0.30    85.629997     1.47     0.58
+137     ANF 2024-03-05 2024-03-08  recovered            0.78     1             0.77    83.830002     2.41     1.17
+138     ANF 2024-06-12 2024-07-17      final            0.35     0             0.37    88.120003     1.85     0.58
+152     APP 2024-12-06 2024-12-10  recovered            0.78     0             1.70    90.760002     1.53     3.15
+153     APP 2025-02-14 2025-02-21      mixed            0.43     0             1.19    84.970001     1.41     3.80
+154     APP 2025-09-30 2025-10-06  recovered            0.72     1             0.54    66.339996     1.75     1.68
+362    CELH 2021-01-19 2021-01-27      mixed            0.61     0             1.52    91.660004     1.43     2.88
+363    CELH 2021-06-07 2021-06-10  recovered            0.75     2             0.41    45.630001     6.82     0.65
+364    CELH 2021-11-05 2021-11-12      mixed            0.37     2             0.18    54.900002     3.74     0.52
+365    CELH 2022-08-25 2022-09-02      mixed            0.68     1             0.46    17.290001     0.64     0.76
+366    CELH 2022-12-08 2023-01-03      mixed            0.69     1             0.22    18.590000     1.20     0.34
+367    CELH 2023-09-07 2023-09-21  recovered            0.72     1             0.36    57.939999     1.97     0.92
+368    CELH 2024-03-13 2024-04-02      final            0.22     1             0.34    49.320000     0.88     0.38
+572    DELL 2024-05-29 2024-05-31      final            0.40     1             0.56    87.230003     6.61     0.87
+573    DELL 2026-06-01 2026-06-05       open            0.79     1             1.45    70.150002     1.25     1.97
+574    DELL 2026-09-17 2026-10-15       open            0.47     1             0.52    77.760002     2.05     1.46
+886     HPE 2026-06-02 2026-06-10       open            0.74     0             0.79    95.220001     1.37     0.93
+887     HPE 2026-10-09 2026-10-15       open            0.55     0             0.51    91.970001     1.59     1.28
+1185     MU 2024-04-03 2024-04-19  recovered            0.83     0             0.33    84.769997     1.39     0.55
+1186     MU 2024-06-18 2024-07-11      final            0.42     0             0.34    92.830002     1.19     0.57
+1187     MU 2025-11-10 2025-11-20  recovered            0.79     0             0.59    87.459999     1.75     1.13
+1188     MU 2026-02-02 2026-03-06       open            0.85     0             0.72    94.790001     1.01     1.98
+1189     MU 2026-03-18 2026-03-25       open            0.70     0             0.62    96.570000     1.42     1.30
+1190     MU 2026-05-13 2026-05-18       open            0.85     0             1.20    91.879997     1.25     1.88
+1191     MU 2026-06-03 2026-06-05       open            0.80     0             1.40    95.709999     1.54     2.69
+1192     MU 2026-06-25 2026-07-02       open            0.49     0             1.20    96.930000     1.13     2.34
+1277   NVDA 2021-11-29 2021-12-13      final            0.34     0             0.41    89.620003     1.47     0.58
+1278   NVDA 2023-08-31 2023-09-21  recovered            0.82     1             0.31    67.690002     0.87     0.55
+1279   NVDA 2024-03-25 2024-04-19  recovered            0.80     0             0.34    86.730003     1.60     0.81
+1280   NVDA 2024-06-18 2024-07-24  recovered            0.73     0             0.46    86.080002     0.89     0.91
+1427   PLTR 2024-12-24 2025-01-07  recovered            0.79     0             0.86    87.040001     1.09     1.56
+1428   PLTR 2025-02-18 2025-02-21      mixed            0.59     1             1.12    72.849998     1.38     2.14
+1429   PLTR 2025-08-12 2025-08-19  recovered            0.82     1             0.51    80.570000     1.99     0.27
+1430   PLTR 2025-11-03 2025-11-06      mixed            0.52     0             0.30    91.290001     1.42     0.47
+1653   SMCI 2022-08-25 2022-09-06  recovered            0.70     1             0.33    40.299999     0.97     0.52
+1654   SMCI 2022-11-25 2022-12-19  recovered            0.75     1             0.37    39.830002     1.29     0.74
+1655   SMCI 2023-04-18 2023-04-25  recovered            0.80     1             0.20    64.160004     1.42     0.45
+1656   SMCI 2023-06-09 2023-06-20  recovered            0.83     0             1.20    88.669998     1.36     1.76
+1657   SMCI 2023-08-07 2023-08-09      mixed            0.66     1             0.89    78.910004     3.62     2.25
+1658   SMCI 2024-02-15 2024-02-16  recovered            0.73     2             1.67    54.570000     4.07     2.29
+1659   SMCI 2024-03-13 2024-03-18      final            0.15     1             1.61    71.550003     0.95     3.01
+1677   SNDK 2026-03-19 2026-03-26       open            0.74     0             1.42    97.570000     0.94     5.04
+1678   SNDK 2026-06-22 2026-06-24       open            0.84     0             1.98    96.860001     0.78     7.06
+1679   SNDK 2026-06-25 2026-07-02       open            0.25     0             1.48    97.129997     1.33     6.26
+1968    VST 2022-06-07 2022-06-14      mixed            0.78     3             0.06    69.339996     1.46     0.12
+1969    VST 2024-05-28 2024-06-04      mixed            0.65     0             0.81    92.300003     1.33     1.49
+1970    VST 2024-10-04 2024-11-04  recovered            0.84     0             0.42    89.449997     1.41     0.40
+1971    VST 2024-11-21 2024-12-10  recovered            0.80     0             0.49    85.459999     1.03     0.56
+1972    VST 2025-01-23 2025-01-27      mixed            0.51     1             0.26    80.440002     5.16     0.96/home/claude/finviz-groups-tracker/scripts/leader_tops/scorecard.py:76: UserWarning: obj.round has no effect with datetime, timedelta, or period dtypes. Use obj.dt.round(...) instead.
+  print(fin[["ticker", "peak_date", "peak_close", "run_gain", "trough_vs_peak"]].round(2).head(30).to_string())
+/home/claude/finviz-groups-tracker/scripts/leader_tops/scorecard.py:78: UserWarning: obj.round has no effect with datetime, timedelta, or period dtypes. Use obj.dt.round(...) instead.
+  print(op[["ticker", "peak_date", "break_date", "run_gain", "trough_vs_peak"]].round(2).to_string())
+
+     ticker  peak_date  peak_close  run_gain  trough_vs_peak
+1508    RGC 2025-06-17       78.00    924.09            0.13
+821     GME 2021-01-27       86.88    123.11            0.12
+1520   RIOT 2021-02-17       77.90    118.85            0.17
+1516   RGTI 2025-10-15       56.34     68.47            0.21
+989    KOPN 2021-02-16       13.56     63.57            0.20
+1489   QUBT 2024-12-18       25.68     60.00            0.18
+234    AXSM 2019-12-26      106.24     52.12            0.39
+126    AMTX 2021-04-08       26.19     46.70            0.32
+301    BLNK 2021-01-26     1821.60     45.35            0.31
+1479   QBTS 2025-10-15       44.78     45.16            0.26
+1075   MARA 2021-11-09       76.09     33.74            0.07
+1886   UAMY 2025-10-14       17.47     32.60            0.16
+89      AMC 2021-06-02      625.50     30.59            0.17
+1399   PENN 2021-03-15      136.47     29.19            0.30
+1239    NIO 2021-02-09       62.84     25.51            0.33
+1436   PLUG 2021-01-26       73.18     25.51            0.25
+710    FCEL 2021-02-09      838.80     24.65            0.13
+1087   MDGL 2018-06-06      313.90     22.94            0.27
+777    FUTU 2021-02-16      183.65     21.90            0.19
+841    GRWG 2021-02-09       64.58     21.50            0.11
+484    CRML 2025-10-14       29.97     20.88            0.17
+1341   PACB 2021-02-11       51.15     20.67            0.18
+34     AEHR 2021-11-05       25.72     20.08            0.27
+1978   VUZI 2021-04-08       30.57     19.52            0.16
+1304   OKLO 2025-10-14      174.14     18.03            0.16
+1756   TBCH 2018-08-03       32.33     17.80            0.26
+205    ATOM 2021-02-08       46.45     17.22            0.26
+903     HUT 2021-11-08       79.50     16.95            0.08
+420    CLNE 2021-02-09       18.64     16.26            0.28
+271    BEEM 2020-12-31       73.78     15.90            0.25
+     ticker  peak_date break_date  run_gain  trough_vs_peak
+241    AXTI 2026-05-11 2026-05-18     99.65            0.83
+242    AXTI 2026-05-22 2026-05-28     98.88            0.22
+240    AXTI 2026-04-22 2026-04-27     72.06            0.79
+239    AXTI 2026-03-24 2026-03-30     58.00            0.61
+1679   SNDK 2026-06-25 2026-07-02     56.39            0.25
+1678   SNDK 2026-06-22 2026-06-24     54.88            0.84
+238    AXTI 2026-03-02 2026-03-04     38.93            0.70
+16     ABVX 2025-12-24 2026-01-05     27.11            0.49
+1677   SNDK 2026-03-19 2026-03-26     25.07            0.74
+1813   TNGX 2026-04-21 2026-04-29     24.25            0.71
+237    AXTI 2026-02-09 2026-02-17     22.94            0.84
+236    AXTI 2026-01-08 2026-01-13     21.27            0.63
+267      BE 2026-05-21 2026-06-08     15.91            0.76
+5      AAOI 2026-04-20 2026-04-23     15.27            0.84
+1028   LITE 2026-05-11 2026-05-18     15.23            0.57
+1027   LITE 2026-03-24 2026-03-30     15.18            0.82
+268      BE 2026-06-22 2026-06-26     15.09            0.41
+1026   LITE 2026-03-02 2026-03-05     14.80            0.71
+7      AAOI 2026-05-13 2026-05-18     13.47            0.14
+6      AAOI 2026-05-01 2026-05-08     13.35            0.81
+1416     PL 2026-05-28 2026-06-03     12.56            0.20
+1996    WDC 2026-06-18 2026-06-26     11.78            0.35
+4      AAOI 2026-03-11 2026-03-12     11.64            0.67
+40     AEHR 2026-05-14 2026-05-18     11.55            0.76
+41     AEHR 2026-05-26 2026-05-29     11.45            0.84
+39     AEHR 2026-04-22 2026-04-28     11.23            0.84
+1285   NVTS 2026-05-11 2026-05-12     11.05            0.85
+147    APLD 2026-01-27 2026-01-30     11.02            0.50
+1415     PL 2026-03-25 2026-03-30     10.95            0.79
+1192     MU 2026-06-25 2026-07-02     10.59            0.49

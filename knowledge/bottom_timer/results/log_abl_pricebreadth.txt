@@ -1,0 +1,10 @@
+done 104 s -> /mnt/project-files/bottom-timer/results/tune_major_pricebreadth_s9.json
+obj 0.792 | truth tr 0.84 te 0.58 | omega tr 0.47 te 0.43 | nsig_te 13
+obj 0.779 | truth tr 0.75 te 0.47 | omega tr 0.46 te 0.20 | nsig_te 9
+obj 0.774 | truth tr 0.77 te 0.52 | omega tr 0.47 te 0.15 | nsig_te 13
+obj 0.773 | truth tr 0.73 te 0.45 | omega tr 0.33 te 0.17 | nsig_te 10
+obj 0.773 | truth tr 0.80 te 0.52 | omega tr 0.51 te 0.27 | nsig_te 12
+obj 0.769 | truth tr 0.78 te 0.50 | omega tr 0.51 te 0.17 | nsig_te 10
+obj 0.769 | truth tr 0.77 te 0.52 | omega tr 0.51 te 0.15 | nsig_te 12
+obj 0.768 | truth tr 0.78 te 0.55 | omega tr 0.44 te 0.00 | nsig_te 13
+all restarts: truth test median 0.51  omega test median 0.17

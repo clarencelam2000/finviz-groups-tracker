@@ -1,0 +1,150 @@
+# Findings index: every study, every finding, where it lives and whether it reaches the app (FINDINGS-AUDIT, 2026-12-24)
+
+Owner, 2026-12-24 (working agreement rules 17 and 18, his words): *"We must ensure that any and all alpha is never lost and that
+our good work is well documented end to end"* and *"hidden alpha (that doesn’t prompt me to act or help me make better or
+earlier decisions) is no alpha"*. This file is how we keep the first half (the method is ours, rule 18 § How we carry it out): every finding of every study, flat ones too, where its evidence lives and whether it reruns from the repo alone. **Where a finding is in the app, the authority is `alpha-register.md`** (rule 17, guarded by `tests/test_alpha_register.py`); the "In the app" column below was checked 2026-12-24 and updated for PR #719.
+
+**Keep it current.** A study adds its rows here in the same PR as its doc (one row per finding in the doc's `## Where
+each finding goes` table, at least the ones with an edge). `tests/test_repo_guards.py` fails if a study doc in
+`knowledge/` isn't named here. Columns:
+
+- **Reruns from the repo**: yes = code, run order and inputs are in the repo or on the `research-data` branch; partly =
+  the code is here but something (run order, an input, a path) is missing, said in the row; refetch = the inputs are
+  refetched from Yahoo, so a rerun is close but not byte-identical.
+- **In the app**: where it shows as something that prompts a decision (card, chip, billboard sign, banner), or why not.
+  "Lab" means the Lab tab only. "In progress" names the open PR, issue or thread.
+- Numbers are copied from the study doc. Read the doc before quoting one; this index is a map, not the source.
+
+## Data (frozen inputs)
+
+| Input | Where | Used by |
+|---|---|---|
+| 10-year Yahoo daily bar cache (2,308 symbols, 2016-12-21 → 2026-12-18) | `research-data` branch, `bars10y/` (3 parts, sha256 in `SHA256SUMS`; joined `ec18998…84e8`). Same file as the quant channel's `stockbee/cache/bars10y.tar.gz`. | setup ledger, stockbee, rested leg, divergence, entries/exits, reclaim, winners/losers, rank-volume, SPY-linked, leaders-linked, big-volume, leader tops, leader greens, lab trades |
+| Bottom-timer series and screenshots | `research-data` branch, `bottom_timer/` | bottom timer |
+| 30-minute / 5-minute bar archive | `bars` branch (app archive, weekly) | bars-entry, reclaim (5-minute) |
+| App history (picks, snapshots, deltas, themes) | default branch `data/` | picks-sources, r-expectancy, ATRP, theme radar, rotation |
+| Dated index members | `data/market/ndx_membership.csv`, `sp500_membership.csv` | market breadth |
+| Breadth bar cache 2000–2026 | refetched by `scripts/breadth_bars.py`; only copy in the finviz-app-development folder (`breadth-study/cache/`) | market breadth (sprint FREEZE-BREADTH-CACHE) |
+| Derived trade tables (momrank, triage, rested-leg pickles) | rebuilt by the committed scripts from the bar cache (minutes); copies in the quant channel folder | stockbee, rested leg, divergence |
+
+Fetch the bar cache: `git fetch origin research-data:refs/remotes/origin/research-data && git archive origin/research-data bars10y | tar x -C /tmp &&
+cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICKER>.json`.
+
+## Market-wide reads
+
+| Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
+|---|---|---|---|---|
+| Market breadth (`market-breadth-study-2026-12.md`) | QQQ overbought after a long calm run | Breakouts −0.57R vs +0.09R | refetch | Billboard sign + Picks banner (built) |
+| Market breadth | QQQ pullback above its 200-day | Breakouts +0.56R vs +0.09R; U&R +0.63R vs +0.22R | refetch | Billboard "Signs we watch" (built) |
+| Market breadth | Breadth thrust | QQQ up 75–76% vs 64% any day; no edge on the list | refetch | Lab; Today's "last thrust" line on FACT-AUDIT |
+| Market breadth | Washout under 20% | Breakouts +0.22R vs +0.09R; failed noise | refetch | Lab; washout line on FACT-AUDIT |
+| Market breadth | "Under 15%, back over 20%" QQQ | +0.40R vs +0.23R (51); noise not run | refetch | Sprint THRUST-SIBLINGS |
+| Market breadth | Late overheat (80%+, no washout 120) | Mixed | refetch | Lab; 80%+ streak on FACT-AUDIT |
+| Buried findings (`buried-findings-2026-12.md`; floors table `buried-findings-checks.md`, written by `scripts/check_buried_findings.py`) | Follow-through window with no uptrend | −0.27R vs +0.54R (972); noise borderline | yes (`lab_trades.json` committed) | Amber line on Picks / Morning with no result; sprint BILLBOARD-FTD-ONLY (dose curve first) |
+| Rs-lab round 3 (`rs-lab-round3-2026-12.md`) | "Both" market (my_up and up-or-FTD) | "Both" +0.61R (6,110) vs "any" +0.39R (10,799), Top 20 RS U&R; prior-low U&R alone +0.66R vs +0.41R is ledger row 6 (`rs-entry-conditions`) | partly (scripts in `knowledge/picks-sources/` hard-code an old scratch path, no run order; sprint RERUN-RS-LAB) | Market state line (built, with the amber states) |
+| Leaders-linked (`leaders-linked-study-2026-12.md`) | 40%+ of the Top 30 follow SPY | Breaks +0.47R vs +0.01R; fails without the best 3 stretches | yes | Billboard `linkedRead` (built, PR #719) |
+| Leaders-linked | Same, with QQQ under its 200-day | +0.33R vs −0.39R; found by slicing | yes | Sprint LEADERS-LINKED-RECOVERY |
+| Divergence follow-up (`divergence-followup-2026-12.md`) | SPY daily divergence before Top 30 breakouts | −0.01R vs +0.23R; fails 2003–17 | yes | Not on the billboard (failed) |
+| Divergence follow-up | Selling stretched winners with QQQ under its 200-day | +4.02R vs +3.68R held (334); checks not run | yes | Sprint SELL-WEAK-TAPE |
+| Bottom timer (`bottom-timer-2026-12.md`) | Credit / VIX / breadth bottom timer | 20-day +2.3% vs +1.6% on any 5% dip day; random weights score the same | partly (rerun works with the doc's path rewrite; `read_markers_chart2.py` reads an upload path, the image is `omega_chart_fullres.jpeg` on `research-data`) | Nowhere (failed). Corrects the round-1 note used by #637 |
+| Bottom timer | Price-only dip-and-bounce rule | F1 0.74, 10 of 11 Omega markers; found after the fact | partly (rerun works with the doc's path rewrite; `read_markers_chart2.py` reads an upload path, the image is `omega_chart_fullres.jpeg` on `research-data`) | Sprint BOTTOM-PRICE-RULE (locked 2023–26 holdout first) |
+| Theme breadth overheat (`theme-breadth-overheat-2026-12.md`) | The Setup Factory's breadth tops | No top edge 2015–26 in 5 themes | refetch | Nowhere (failed) |
+| Rank chart / radar waves (`rank-chart-radar-waves-2026-12.md`) | Group rank waves | Facts only, few months | yes (app data) | Radar view facts |
+| Rotation depth (`rotation-depth-recheck-2026-12-11.md`) | Top 10 groups by regime_short_long | +1.25pp over 10 sessions (103 dates) | yes (app data) | The rotation ranking itself (built) |
+| Divergence follow-up | Back at the 50-day within 20 sessions after 2+ divergences in a row | 52% vs 34% (any new high) | yes | Lab (divergence) |
+| Divergence follow-up | Weekly divergence before an 8% drop in 13 weeks | SPY 24% vs 19%, QQQ 32% vs 27% | yes | Lab (divergence); not on the billboard |
+| Winners vs losers | QQQ stretched above its 21EMA | Top 30 −0.35R vs +0.82R | yes | Not shown: doc only; issue #716 |
+
+## Which stocks (lists and stock-level facts)
+
+| Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
+|---|---|---|---|---|
+| Picks sources (`picks-sources-study-2026-12.md`) | Top 20 by RS beats the picks list | +0.19R vs −0.04R universe, 8/9 years | partly (old scratch path; sprint RERUN-RS-LAB) | Top RS list (built, selector v7) |
+| Stockbee momentum rank (`stockbee-momentum-rank-2026-12.md`) | Momentum rank ≈ RS; rested-leg triage | Top 20 RS label +3.27R (522) | yes | Rested legs card (built) |
+| Rested leg features / robustness (`rested-leg-features-2026-12.md`, `rested-leg-robustness-2026-12.md`; other entries: `rested-leg-alt-entries-replication.md`) | Volume dry-up during the rest | +5.93R vs +3.27R (252), blind threshold | yes | Rested card's "quiet rest" state (built) |
+| Rested leg features / robustness | Hill climbs over 76–105 features | Walk-forward −0.43R / −0.23R vs +1.69R plain label | yes | Nowhere (overfit) |
+| Stockbee v2 harness (`stockbee-v2-harness-2026-12.md`) | Next session above the trigger day's high | +11.0R vs +0.57R (rested leg, quiet, QQQ above 200-day) | yes | Rested card fact (built); buy-stop over the high tested worse, also on the card |
+| Stockbee v2 harness | Stockbee ranking alone, v2's 16 features, "don't chase" | About zero; no feature reaches t 2 | yes | Nowhere (failed) |
+| Rested leg entries (`rested-leg-entries-2026-12.md`) | Breakout line for top 10 by RS | +2.0R (436); ranks 11–20 +0.3R | yes | Top 10 built; top 20 waits on PR #642 (owner merge) |
+| Rested leg price vs R (`rested-leg-price-vs-r-2026-12.md`) | Stop is hit before the move most of the time | 65% of rising trades stopped first | yes | Lab |
+| RS winners vs losers (`rs-winners-losers-features-2026-12.md`) | RS 98–99; $125M+/day; not crowded / not stale; rising breadth | +1.00R vs −0.19R; +1.55R vs −0.02R; +0.99R; +1.09R | partly (sprint RERUN-RS-LAB) | Parts of the 6-point checklist chip (built, no result shown) |
+| Buried findings | 5 or 6 of the 6 Top RS checks | +1.44R vs −0.06R (3,108), 7/9 years | yes | In progress: PR #717 puts the result on the "n/6" chip and Checklist, waits on owner merge |
+| Buried findings | Low near a gap zone without testing it | −0.01R vs +0.54R (1,413), 0/9 years better | yes | In progress: PR #684 (second pass + mock), waits on owner |
+| Buried findings | Also top 20 by close ÷ 40-day average | +1.18R vs +0.27R | yes | Lab; the rested card carries the stronger form |
+| Winners vs losers (`winners-losers-2026-12.md`) | #1 RS stock of its industry | +0.91R vs −0.17R (Top 30 21EMA U&R) | yes | Picks "#1 in industry" chip (built) |
+| Rank-volume (`rank-volume-study-2026-12.md`) | #1 in industry and top 10 by RS | +1.27R vs +0.15R | yes | Picks mark "RS top 10" (built) |
+| SPY-linked (`spy-linked-study-2026-12.md`) | Moves on its own (correlation under 0.2) | Breaks −0.29R vs +0.08R, undercuts −0.19R vs +0.26R | yes | Picks "Moves on its own" chip (built) |
+| Big-volume breakout (`big-volume-breakout-2026-12.md`) | $1B+ a day on breakouts | Top 30 +0.69R vs +0.05R; fails on fresh stock-days | yes | Lab (corrected) |
+| Big-volume breakout | Breakout closes back under the entry: hold | −0.14R held vs −0.34R sold | yes | Lab (the app has no rule that sells there) |
+| Leader greens (`leader-greens-2026-12.md`) | Four green flags at a leader's 15% break | New high in 120: 72% vs 37%; first U&R +0.96R vs +0.27R; rule 15 floors (drop top 1 / top 3, noise) not run: sprint LEADER-GREENS-FLOORS | partly (scripts read `/mnt/project-files/leader-greens/` paths; sprint LEADER-GREENS-RERUN) | In progress: leader health card, thread "Build on the leader green-flag study" |
+| Leader greens | Early-emergence flag | Flags future 2x leaders a median 64 sessions early; entries +0.51R vs +0.29R | partly (scripts read `/mnt/project-files/leader-greens/` paths; sprint LEADER-GREENS-RERUN) | Needs a live score pipeline (issue #716 (FINDINGS-SURFACE)) |
+| Leader greens | Second-wave ex-leaders | 47.6% vs 36.1% lead again; 200SMA reclaim +0.45R; noise not run | partly (scripts read `/mnt/project-files/leader-greens/` paths; sprint LEADER-GREENS-RERUN) | Not shown: doc only, not in the Lab yet; sprint SECOND-WAVE-FLOORS, issue #716 |
+| Leader greens | Group breadth thrust | Entry lift gone on honest fills (+0.06R) | partly (scripts read `/mnt/project-files/leader-greens/` paths; sprint LEADER-GREENS-RERUN) | Group fact only |
+| Leader greens | Model-book list (3,176 runs, 797 core) | — | partly (scripts read `/mnt/project-files/leader-greens/` paths; sprint LEADER-GREENS-RERUN) | In progress: model-book Lab tab (same thread) |
+| Leader tops (`leader-tops-2026-12.md`) | Heavy-volume 15% break | Final 41% vs 31% (2022–25), 42% vs 24% (2017–20) | yes (rerun 2026-12-24, all check figures match) | In progress: red flag on the leader health card |
+| Leader tops | Failed 50-day retest after the peak | +14 points above plain drawdown, both periods | yes, except the halves table's script (sprint LEADER-TOPS-HALVES) | Not shown: issue #716 (FINDINGS-SURFACE) (health card "since the break" line, Positions) |
+| Leader tops | Classic topping candles and divergences | Lift 0.87x to 1.09x | yes | Nowhere (failed) |
+| Leader tops | Sell only heavy-volume breaks (holder) | −5 / −9 points of mean return, median drop halved | yes | Not shown: doc only, not in the Lab; exit rules are the owner's; issue #716 |
+| Leaders bottom-up (`leaders-bottom-up-2026-12.md`) | Leading / mediocre / lagging maps | Facts; outcome study `analyze_leaders.py` | yes | Radar view (built) |
+| Theme radar (`theme-radar-study-2026-12.md`) | Top 10 groups by g_ext21, up tape, U&R | +0.17R vs +0.03R (55,913); noise not run | yes | Lab; sprint GROUP-EV-FLOORS |
+| Theme radar | Group new burst wave | +2.06pp over 10 sessions but +0.02 to −0.21R as trades | yes | ⚡ chip on FACT-AUDIT |
+| Theme ranks (`theme-ranks-2026-12.md`) | Theme ranking from the radar basket | Facts (and a bad-bar fix) | yes (app data) | Themes table (built) |
+| Divergence (`divergence-study-2026-12.md`) | RSI / MACD-histogram divergence at a 60-day high with the RS line down | −0.54R vs +0.53R (302); dose curve not run | yes | Sprint DIVERGENCE-RS-CARD |
+| Divergence | MACD-line divergence before a Top 20 RS pullback buy | −0.07R vs +0.66R; fails on breakouts | yes | Lab |
+| Divergence | Any divergence alone | Same as other new highs | yes | Nowhere |
+| SPY lower low, stock higher low (PR #714, not merged) | The chart's "Tall RS" mark as trades | +0.13R vs +0.21R; no version beats luck | yes, on its branch | Waits on PR #714 merge |
+| Enhanced volume (PR #666, not merged) | Heavy volume with a weak close the day before | Cuts breakouts and U&R (numbers in the PR) | yes, on its branch | Waits on PR #666 merge, then sprint ENHANCED-VOL |
+| Divergence pivots (PR #582, not merged) | PeopleWish's divergence pivot | Break-even alone; works when many converge after a market low | yes, on its branch | Waits on PR #582 merge |
+| SPY-linked | Moves with SPY and #1 in its industry | Top 30 undercuts +1.50R vs neither −0.17R | yes | Today map `stackTodayHtml` (built, PR #719: with RS top 10, +3.10R) |
+| SPY-linked | Moves with SPY (linked) on Top 30 undercuts | +0.80R vs +0.14 to +0.20R | yes | Map columns `STACK_LSUB` (built, PR #719) |
+| Winners vs losers | Top 30 stocks that move with SPY, 21EMA undercuts | +1.40R closest fifth vs −0.38R least linked | yes | Map columns `STACK_LSUB` (built, PR #719) |
+| Big-volume breakout | Calm $1B+ stocks on breakouts | +1.94R vs +0.25R | yes | Not shown: doc only; issue #716 |
+| Big-volume breakout | Moves with SPY, on breakouts | +0.61R vs −0.02R | yes | Not shown: doc only; issue #716 |
+| Rank-volume | $1B+ a day on 21EMA undercuts | +1.06R vs +0.25R; "not settled" in the doc | yes | Lab (rank-volume) |
+| Buried findings | RS 98+ on Top 30 U&R | +0.89R vs +0.13R | yes | Part of the checklist chip (one check); the split alone isn't shown |
+| Buried findings | Low tested a gap zone | +0.86R vs +0.39R | yes | Lab (gap zones); the Picks ▭ chip shows the zone, not this result (sprint GAP-NEAR-CARD) |
+| Picks alpha assessment (`investigations/picks-alpha-assessment-2026-07-14.md`) | Group-selection alpha, Jun–Jul 2026 | No edge; point estimates negative at tiny N | no (code ran in a session scratchpad, not committed) | Nowhere (no edge) |
+| Picks alpha audit (`investigations/picks-alpha-2026-09-05-significance-audit.md`) | What `evaluate_picks.py` measures; three corrections | Raw "negative at every horizon" overstated | yes (`scripts/evaluate_picks.py`) | Nowhere (method note) |
+| RS alpha retrospective (`investigations/rs-alpha-retrospective-2026-12-17.md`) | Top 20 RS prior-low U&R, "both" market | +0.66R (2,002), both halves; ledger row 6 | partly (sprint RERUN-RS-LAB) | Top RS list and checklist (built) |
+| Stacked edges (`stacked-edges-study-2026-12.md`) | Top 30 undercut that is #1 in industry, RS top 10 and moves with SPY | +3.10R vs whole list +0.34R | yes | Today map (built, PR #719) |
+| Stacked edges | Prior-day-high break with the same three | +1.19R vs +0.14R | yes | Chart deck (built, PR #719) |
+| Stacked edges | Correlation with SPY, breaks, in steps | −0.36R to +0.71R; flat from 0.2 to 0.5 | yes | Map columns (built, PR #719) |
+
+## Entries, stops and exits
+
+| Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
+|---|---|---|---|---|
+| Leader greens option 5 | Stop ≤ 0.5 ATR at the first U&R after a leader's 15% break, with 3+ green flags (width known at the fill) | +1.36R hourly (462); daily +1.63R (1,346), 9/9 years. Tested only on leaders after a 15% break; any flag count there: stop ≤ 0.5 ATR +1.26R vs −0.23R | partly (scripts read `/mnt/project-files/leader-greens/` paths; sprint LEADER-GREENS-RERUN) | Not shown: issue #716 (FINDINGS-SURFACE): stop-width fact on the leader health card's U&R line, not on every U&R row; owner's call on wording |
+| Reclaim (`reclaim-study-2026-12.md`) | Off-list reclaims after 1–10 closes under | +0.20R vs +0.04R same day (10,279) | yes | Today reclaim card (built) |
+| Reclaim | Buy the 21EMA cross vs the close | −0.02R vs +0.36R at the close | yes | Lab; the app's rule buys the close |
+| Entries / exits (`entries-exits-study-2026-12.md`) | 21EMA U&R after a close under the 9EMA | +0.71R vs −0.21R; failed noise | yes | Today map names `stackDipText` (built, PR #719, in a #1 of its industry +1.35R) |
+| Entries / exits | Prior-low U&R while the 9EMA is falling | −0.12R vs +0.31R | yes | Picks "9EMA ↓" chip as a fact (built) |
+| Entries / exits | Drop the two-close exit | +0.23R vs +0.11R | yes | Done: owner dropped it (TWO-CLOSE-RULE) |
+| Noise-line recheck (`noise-line-recheck-2026-12.md`) | 50-day U&R beats the same days' trades | +0.08R vs −0.02R, luck < 1% | yes | App setup (built) |
+| Bars entry (`bars-entry-study-2026-12.md`) | U&R at the prior-day low on 30-minute bars | Race 60% vs 55% | yes (`bars` branch) | Briefs' U&R rule (owner's) |
+| R expectancy (`r-expectancy-2026-12.md`) | On the picks list no entry pays with fixed MA exits; RSI(3) ≥ 70 PDH −0.37R | 38–89 dates | yes (app data) | Superseded by the 10-year ledger; RSI(3) not rechecked there (sprint RSI3-RECHECK) |
+| RS entry conditions (`rs-entry-conditions-2026-12.md`) | Engine exit over 10 years; owner's uptrend + FTD | Ledger rows 1–9 | partly (sprint RERUN-RS-LAB) | Positions engine and market state (built) |
+| RS-lab rounds 4–5 (`rs-lab-round4-2026-12.md`, `rs-lab-round5-3r-2026-12.md`) | 6/6 checklist double count fixed; 3R+ hill climbs overfit | 6/6 +2.64R one position per stock | partly (sprint RERUN-RS-LAB) | Checklist chip (built) |
+| RMVP (`rmvp-study-2026-12.md`, `rmvp-tune-study-2026-12.md`) | RMVP pivot breaks | No better than a random prior-high break | yes | Chart lines as facts (owner's spec) |
+| Gap zones (`gap-zones-study-2026-12.md`) | Gap zones as entries | Facts; no entry edge | yes | Chart boxes (built) |
+| ATRP (`atrp-regime-study-2026-12.md`, `atrp-sensitivity-2026-12.md`, `atrp-run20-2026-12.md`) | ATRP above its 50-day for 21+ sessions; top-20% 20-day runners | −1.2pp per date, about zero since September; runners −1.55pp | partly (`knowledge/investigations/atrp-sensitivity/README.md`) | Raw ATRP facts only (owner: facts) |
+| Lab trades (PR #685, not merged) | Second entry and other exits for every Lab finding | — | yes, on its branch | Waits on PR #685 merge |
+| Entries / exits | 21EMA U&R 2+ ATR below the 20-day high | +0.59R vs +0.23R | yes | Not shown: doc only; issue #716 |
+| Entries / exits | Sell all at 7 ATR over the 50-day | +0.35R vs +0.25R | yes | Lab (entries-exits); exit rules are the owner's |
+| Entries / exits | First close back over the 9EMA after 1–10 closes under | +0.13R vs −0.01R since 2022 | yes | Lab (entries-exits) |
+
+## Studies outside `knowledge/` before this audit
+
+| Study | Was | Now |
+|---|---|---|
+| Leader tops (quant-2, 2026-12-23/24) | chat folder + claude.ai page only | `scripts/leader_tops/`, `knowledge/leader-tops-2026-12.md`, rerun verified |
+| Bottom timer (main chat, 2026-12-19) | chat folder + zip + two claude.ai pages | `scripts/bottom_timer/`, `knowledge/bottom_timer/`, `knowledge/bottom-timer-2026-12.md`, round 1 tables rerun |
+| Setup Factory breadth replication (main chat, 2026-12-10, `breadth/breadth.py`) | chat folder | Same question as `theme-breadth-overheat-2026-12.md` (in the repo, same result); the main-chat script stays there |
+| Focus-list check of a trader's names (main chat, 2026-12-16) | chat folder | A one-day read of one trader's list, no finding to keep |
+
+## Who ran this audit
+
+FINDINGS-AUDIT, 2026-12-24, one thread session (Claude, default effort), no subagents. It read every study doc's
+headline and findings table, the sprint board and the open PRs; it did not reread every number in every doc, so a row's
+numbers are as the doc states them. Grandfathered docs (no `## Where each finding goes` table) got their rows here instead
+of a new table in each doc.

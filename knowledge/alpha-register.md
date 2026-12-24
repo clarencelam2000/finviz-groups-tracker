@@ -43,6 +43,9 @@ and that every dated study is listed. R = a trade under the study's exits, next 
 | Leaders follow SPY while QQQ is under its 200-day, breaks | +0.33R | −0.39R | `leaders-linked-study-2026-12.md` | `analyze_leaders_linked.py` | The sign, not split | LEADERS-LINKED-RECOVERY |
 | Breakout that closes back under the entry: held to the stop | −0.14R | sold that close −0.34R | `big-volume-breakout-2026-12.md` | `analyze_big_volume.py` | No rule sells there; no result | BREAK-HOLD |
 | MACD-line divergence before a Top 20 pullback buy | −0.07R | +0.66R | `divergence-study-2026-12.md` | `analyze_divergence.py` | Divergence lines on charts | DIVERGENCE-RS-CARD |
+| A leader's 15% break on heavy volume | final top 41% vs 31% (2022-25), 42% vs 24% (2017-20) | any 15% break | `leader-tops-2026-12.md` | `leader_tops` | Nothing; red flag on the leader health card in the works | LEADER-GREENS-CARD |
+| A failed 50-day retest after a leader's peak | +14 points over plain drawdown, both periods | drawdown alone | `leader-tops-2026-12.md` | `leader_tops` | Nothing | LEADER-RETEST-LINE |
+| Price-only dip-and-bounce rule for market bottoms | F1 0.74, 10 of 11 markers, found after the fact | credit/VIX timer F1 0.64, random weights the same | `bottom-timer-2026-12.md` | `bottom_timer` | Nothing; needs a holdout test first | BOTTOM-PRICE-RULE |
 
 ## Tested, nothing here to act on
 

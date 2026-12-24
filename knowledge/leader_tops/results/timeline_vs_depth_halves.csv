@@ -1,0 +1,47 @@
+signal,half,P_final_if_fires,P_same_depth,edge,n,depth
+First close under 21EMA,17-21,0.396,0.378,1.8,667,-0.109
+First close under 50-day,17-21,0.443,0.378,6.5,596,-0.15
+2nd straight close under 50-day,17-21,0.464,0.426,3.7,569,-0.16
+21EMA under 50-day,17-21,0.496,0.455,4.1,532,-0.173
+50-day turns down (vs 5 days ago),17-21,0.517,0.476,4.1,511,-0.177
+RS line 10% off its 63d high,17-21,0.385,0.378,0.7,686,-0.125
+RS line 15% off its 63d high,17-21,0.42,0.439,-1.8,628,-0.167
+RS line under its 50-day,17-21,0.444,0.378,6.6,594,-0.14
+RS rank under 90,17-21,0.558,0.507,5.2,471,-0.186
+RS rank under 80,17-21,0.66,0.663,-0.3,397,-0.231
+RS rank under 70,17-21,0.749,0.833,-8.4,350,-0.268
+3+ heavy distribution days in 10,17-21,0.655,0.603,5.3,357,-0.214
+Gap down 4%+ on 2.5x volume,17-21,0.726,0.807,-8.1,274,-0.265
+Down 7%+ week on 1.3x volume,17-21,0.521,0.444,7.6,505,-0.17
+Under 50-day AND RS line under its 50-day,17-21,0.462,0.386,7.6,571,-0.152
+"Lower high, then undercut of post-peak low",17-21,0.636,0.642,-0.6,412,-0.227
+"Failed retest: high reaches the 50-day, close stays under (after 5+ days under)",17-21,0.553,0.41,14.3,474,-0.156
+10 straight closes under the 50-day,17-21,0.563,0.489,7.4,469,-0.182
+15 of the last 20 closes under the 50-day,17-21,0.575,0.528,4.7,459,-0.192
+5 straight closes under the 200-day,17-21,0.857,1.0,-14.3,308,-0.315
+50-day crosses under the 200-day,17-21,0.871,1.0,-12.9,303,-0.335
+RS line at a 3-month low,17-21,0.652,0.607,4.5,405,-0.217
+RS rank under 50,17-21,0.865,1.0,-13.5,303,-0.333
+First close under 21EMA,22+,0.33,0.32,1.0,536,-0.101
+First close under 50-day,22+,0.366,0.32,4.6,484,-0.145
+2nd straight close under 50-day,22+,0.374,0.34,3.4,473,-0.157
+21EMA under 50-day,22+,0.41,0.358,5.2,432,-0.163
+50-day turns down (vs 5 days ago),22+,0.457,0.396,6.1,387,-0.177
+RS line 10% off its 63d high,22+,0.324,0.32,0.4,547,-0.127
+RS line 15% off its 63d high,22+,0.366,0.373,-0.8,484,-0.168
+RS line under its 50-day,22+,0.368,0.32,4.8,481,-0.143
+RS rank under 90,22+,0.496,0.342,15.4,355,-0.157
+RS rank under 80,22+,0.601,0.504,9.6,293,-0.209
+RS rank under 70,22+,0.645,0.606,3.9,273,-0.231
+3+ heavy distribution days in 10,22+,0.639,0.628,1.2,244,-0.238
+Gap down 4%+ on 2.5x volume,22+,0.646,0.644,0.2,209,-0.242
+Down 7%+ week on 1.3x volume,22+,0.448,0.389,5.9,395,-0.173
+Under 50-day AND RS line under its 50-day,22+,0.375,0.331,4.4,472,-0.153
+"Lower high, then undercut of post-peak low",22+,0.571,0.56,1.1,303,-0.223
+"Failed retest: high reaches the 50-day, close stays under (after 5+ days under)",22+,0.459,0.32,13.9,381,-0.146
+10 straight closes under the 50-day,22+,0.466,0.402,6.4,380,-0.179
+15 of the last 20 closes under the 50-day,22+,0.484,0.41,7.4,366,-0.182
+5 straight closes under the 200-day,22+,0.794,0.962,-16.8,223,-0.294
+50-day crosses under the 200-day,22+,0.826,1.0,-17.4,213,-0.307
+RS line at a 3-month low,22+,0.567,0.518,5.0,312,-0.214
+RS rank under 50,22+,0.807,0.947,-13.5,218,-0.292

@@ -1,0 +1,51 @@
+                                n  sold_share  ret_min  ret_med  ret_mean  ret_max  dd_held_med  dd_held_worst  vs_hold_mean  vs_hold_med  better_than_hold  worst_giveup  best_save  missed_up_med_when_sold  acct_mean_pct  acct_min_pct  size_med
+period  rule                                                                                                                                                                                                                                        
+2017–21 heavy_then_retest   899.0       0.772   -0.838    0.000     0.068    4.388       -0.046         -0.842        -0.162        0.000             0.378        -9.590      0.984                    0.379          0.826        -9.123     0.120
+        hold                899.0       0.000   -0.984    0.050     0.230    9.385       -0.297         -0.985         0.000        0.000             0.000         0.000      0.000                      NaN          3.117       -12.226     0.120
+        sell_every_break    899.0       1.000    0.000    0.000     0.000    0.000        0.000          0.000        -0.230       -0.050             0.463        -9.385      0.984                    0.443          0.000         0.000     0.120
+        sell_failed_retest  899.0       0.706   -0.979    0.015     0.079    4.785       -0.114         -0.985        -0.151        0.000             0.344        -9.590      1.404                    0.353          0.975        -9.188     0.120
+        sell_heavy_break    899.0       0.277   -0.906    0.000     0.183    9.385       -0.142         -0.906        -0.047        0.000             0.140        -6.121      0.984                    0.399          2.447       -11.456     0.120
+2022–25 heavy_then_retest   752.0       0.783   -0.759    0.000     0.087    7.441       -0.051         -0.836        -0.161        0.000             0.362        -6.510      0.922                    0.363          0.998       -11.879     0.126
+        hold                752.0       0.000   -0.922    0.046     0.247    7.441       -0.244         -0.948         0.000        0.000             0.000         0.000      0.000                      NaN          2.971       -11.700     0.126
+        sell_every_break    752.0       1.000    0.000    0.000     0.000    0.000        0.000          0.000        -0.247       -0.046             0.451        -7.441      0.922                    0.428          0.000         0.000     0.126
+        sell_failed_retest  752.0       0.719   -0.922    0.020     0.132    7.441       -0.117         -0.948        -0.116        0.000             0.330        -4.505      0.756                    0.345          1.497       -11.879     0.126
+        sell_heavy_break    752.0       0.273   -0.874    0.000     0.162    7.441       -0.152         -0.874        -0.086        0.000             0.129        -6.510      0.922                    0.400          1.903       -11.700     0.126
+                                          n  ret_med  ret_mean  vs_hold_mean
+period  outcome   rule                                                      
+2017–21 final     heavy_then_retest   250.0    0.000    -0.087         0.300
+                  hold                250.0   -0.392    -0.387         0.000
+                  sell_every_break    250.0    0.000     0.000         0.387
+                  sell_failed_retest  250.0   -0.081    -0.142         0.245
+                  sell_heavy_break    250.0   -0.212    -0.267         0.120
+        mixed     heavy_then_retest   217.0    0.000     0.017        -0.530
+                  hold                217.0    0.330     0.547         0.000
+                  sell_every_break    217.0    0.000     0.000        -0.547
+                  sell_failed_retest  217.0   -0.034     0.032        -0.515
+                  sell_heavy_break    217.0    0.000     0.392        -0.156
+        recovered heavy_then_retest   432.0    0.035     0.183        -0.245
+                  hold                432.0    0.274     0.428         0.000
+                  sell_every_break    432.0    0.000     0.000        -0.428
+                  sell_failed_retest  432.0    0.054     0.230        -0.198
+                  sell_heavy_break    432.0    0.151     0.339        -0.090
+2022–25 final     heavy_then_retest   191.0    0.000    -0.088         0.242
+                  hold                191.0   -0.332    -0.330         0.000
+                  sell_every_break    191.0    0.000     0.000         0.330
+                  sell_failed_retest  191.0   -0.090    -0.133         0.198
+                  sell_heavy_break    191.0   -0.152    -0.215         0.115
+        mixed     heavy_then_retest   183.0    0.000     0.005        -0.411
+                  hold                183.0    0.165     0.416         0.000
+                  sell_every_break    183.0    0.000     0.000        -0.416
+                  sell_failed_retest  183.0   -0.038     0.071        -0.345
+                  sell_heavy_break    183.0    0.000     0.212        -0.204
+        recovered heavy_then_retest   378.0    0.021     0.214        -0.244
+                  hold                378.0    0.247     0.458         0.000
+                  sell_every_break    378.0    0.000     0.000        -0.458
+                  sell_failed_retest  378.0    0.055     0.295        -0.163
+                  sell_heavy_break    378.0    0.056     0.328        -0.130
+                         n  sold_share  ret_min  ret_med  ret_mean  ret_max  dd_held_med  dd_held_worst  vs_hold_mean  vs_hold_med  better_than_hold  worst_giveup  best_save  missed_up_med_when_sold  acct_mean_pct  acct_min_pct  size_med
+rule                                                                                                                                                                                                                                         
+heavy_then_retest   1651.0       0.777   -0.838    0.000     0.077    7.441       -0.048         -0.842        -0.162        0.000             0.371        -9.590      0.984                    0.373          0.905       -11.879     0.123
+hold                1651.0       0.000   -0.984    0.047     0.238    9.385       -0.269         -0.985         0.000        0.000             0.000         0.000      0.000                      NaN          3.051       -12.226     0.123
+sell_every_break    1651.0       1.000    0.000    0.000     0.000    0.000        0.000          0.000        -0.238       -0.047             0.457        -9.385      0.984                    0.439          0.000         0.000     0.123
+sell_failed_retest  1651.0       0.712   -0.979    0.018     0.103    7.441       -0.115         -0.985        -0.135        0.000             0.337        -9.590      1.404                    0.348          1.212       -11.879     0.123
+sell_heavy_break    1651.0       0.275   -0.906    0.000     0.173    9.385       -0.147         -0.906        -0.065        0.000             0.135        -6.510      0.984                    0.399          2.199       -11.700     0.123
