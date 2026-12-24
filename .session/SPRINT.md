@@ -1058,7 +1058,7 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ⬜ **REVISIT-LIST** (owner ask 2026-12-24): leads in `knowledge/noise-line-recheck-2026-12.md` § Worth another look. Idea 1 done (RANK-VOLUME: not proven on undercuts); ideas 2–5 open.
   - ✅ **BIG-VOLUME-BREAKOUT** (2026-12-24): fails off the Top 30 (0.00 vs −0.03R); `knowledge/big-volume-breakout-2026-12.md`.
   - ✅ **SPY-LINKED** (2026-12-24): passed on ranks 51–100, clearly on undercuts, narrowly on breakouts; `knowledge/spy-linked-study-2026-12.md`.
-  - 🔄 **OWN-MOVES-MARK** (from SPY-LINKED): Picks mark for Top 30 stocks with a correlation to SPY under 0.2 (−0.29 vs +0.08R on breaks).
+  - ✅ **OWN-MOVES-MARK** (2026-12-24): Picks mark for Top 30 stocks with a correlation to SPY under 0.2, without drug industries (−0.27 vs +0.23R on breaks).
   - ⬜ **SPY-LINKED-WHEN** (from SPY-LINKED): is it which stock, or when many leaders move with SPY? Decides between a Picks mark and a market line on Today.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
   - ⬜ **CHART-LINKED-FLIP** (from CHART-DAILY-WEEKLY): the same in the chart flipper, if the owner uses it in full screen.

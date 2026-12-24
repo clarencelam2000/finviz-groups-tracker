@@ -28,8 +28,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import eval_harness as eh  # noqa: E402
 from analyze_big_volume import APP, breakouts, pair  # noqa: E402
 from analyze_rank_volume import app_list, industry_place  # noqa: E402
+from recheck_rule_search import flip_luck, ids, pct  # noqa: E402
 
 LINKED = 0.5
+RUNS = 2000       # flips a luck share is read from
+DRUG = ["Biotechnology", "Drug Manufacturers - Specialty & Generic", "Drug Manufacturers - General", "Diagnostics & Research"]   # = RC_OWN_SKIP in theme_radar.py
 LEVELS = [-1, .1, .2, .3, .4, .5, .6, .7, 1.01]
 WHO = {"top30": "Top 30", "r31": "31-50", "r51": "51-100"}
 ENTRY = {"pdh": "Prior-day-high break", "hh20": "20-day-high break", "base": "Base break", "coil": "RMVP coil break", "u21": "21EMA undercut", "uar": "Other undercuts"}
@@ -143,11 +146,13 @@ def main(argv=None) -> int:
         t = d.groupby("sym")[APP].agg(["sum", "size"]).sort_values("sum", ascending=False)
         out.append(f"- {n}, 51-100, linked: {len(t)} stocks. " + ", ".join(f"{s} {z['sum']:+.0f}R ({int(z['size'])})" for s, z in t.head(6).iterrows()) + ".")
     out += ["", "## J. The weak end: stocks that move on their own (added after the first read)", "", cols.replace("Linked trades", "Low trades").replace("| Linked |", "| Low |").replace("linked / rest", "low / rest"), "|---|" + "---|" * 8]
-    bio = D.industry.isin(["Biotechnology", "Drug Manufacturers - Specialty & Generic", "Drug Manufacturers - General", "Diagnostics & Research"])
+    bio = D.industry.isin(DRUG)
     for n, m in (("Prior-day-high break", brk), ("Undercuts", und)):
         for w, lab in WHO.items():
             d = D[m & (D.who == w)]
             add(n, f"{lab}, under 0.2", d, d.c60 < .2)
+            for t, z in (("without drug industries (the mark)" if w == "top30" else "without drug industries", ~bio), ("only those", bio)):
+                add(n, f"{lab}, under 0.2, {t}", D[m & (D.who == w) & z], (D.c60 < .2)[m & (D.who == w) & z])
         d = D[m]
         for t in (.1, .2, .3):
             add(n, f"1-100, under {t}", d, d.c60 < t)
@@ -158,8 +163,18 @@ def main(argv=None) -> int:
         d = D[m]
         add(n, "1-100, QQQ under 0.2", d, d.q60 < .2)
         add(n, "1-100, 40 sessions under 0.2", d, d.c40 < .2)
+    out += ["", "### Luck", "", f"Share of {RUNS:,} runs where chance alone makes a gap this big: results flipped in whole blocks (`recheck_rule_search.flip_luck`), one comparison, no payment for the cutoffs tried.", "",
+            "| Set (without drug industries, under 0.2) | Gap, the rest minus low | By stock | By month | By quarter |", "|---|---|---|---|---|"]
+    for n, m in (("Prior-day-high break", brk), ("Undercuts", und)):
+        for lab, z in (("Top 30", D.who == "top30"), ("31-100", D.who != "top30")):
+            d = D[m & z & ~bio]
+            L, r = (d.c60 < .2).to_numpy(), d[APP].to_numpy(float)
+            e = r - np.where(L, r[L].mean(), r[~L].mean())
+            gap = lambda x, L=L: x[~L].mean() - x[L].mean()  # noqa: E731
+            luck = flip_luck(gap, e, gap(r), {"s": ids(d.sym), "m": ids(d.date.dt.year * 100 + d.date.dt.month), "q": ids(d.date.dt.year * 10 + d.date.dt.quarter)}, RUNS)
+            out.append(f"| {n}, {lab} | {gap(r):+.2f} | " + " | ".join(pct(luck[k], RUNS) for k in "smq") + " |")
     low = D[brk & (D.c60 < .2)]
-    top = low.drop_duplicates(["sym", "date"]).industry.value_counts(normalize=True).head(5)
+    top = low.drop_duplicates(["sym", "date"]).industry.replace("", "no industry on file").value_counts(normalize=True).head(5)
     out += ["", "Industries of the low breakouts: " + ", ".join(f"{k} {v:.0%}" for k, v in top.items()) + f". Win {(low[APP] > 0).mean():.0%}, 5R+ {(low[APP] >= 5).mean():.1%}, 10R+ {(low[APP] >= 10).mean():.1%}."]
     last = D.date.max()
     share = R.rolling(60).corr(q["SPY"]).where(app_list(F).fillna(False).astype(bool))
