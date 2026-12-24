@@ -65,7 +65,7 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Rested leg entries (`rested-leg-entries-2026-12.md`) | Breakout line for top 10 by RS | +2.0R (436); ranks 11–20 +0.3R | yes | Top 10 built; top 20 waits on PR #642 (owner merge) |
 | Rested leg price vs R (`rested-leg-price-vs-r-2026-12.md`) | Stop is hit before the move most of the time | 65% of rising trades stopped first | yes | Lab |
 | RS winners vs losers (`rs-winners-losers-features-2026-12.md`) | RS 98–99; $125M+/day; not crowded / not stale; rising breadth | +1.00R vs −0.19R; +1.55R vs −0.02R; +0.99R; +1.09R | partly (sprint RERUN-RS-LAB) | Parts of the 6-point checklist chip (built, no result shown) |
-| Buried findings | 5 or 6 of the 6 Top RS checks | +1.44R vs −0.06R (3,108), 7/9 years | yes | "n/6" chip shows the count, not the result: sprint CHECKS-RESULT (issue FINDINGS-SURFACE) |
+| Buried findings | 5 or 6 of the 6 Top RS checks | +1.44R vs −0.06R (3,108), 7/9 years | yes | "n/6" chip shows the count, not the result: sprint CHECKS-RESULT, issue #716 |
 | Buried findings | Low near a gap zone without testing it | −0.01R vs +0.54R (1,413), 0/9 years better | yes | In progress: PR #684 (second pass + mock), waits on owner |
 | Buried findings | Also top 20 by close ÷ 40-day average | +1.18R vs +0.27R | yes | Lab; the rested card carries the stronger form |
 | Winners vs losers (`winners-losers-2026-12.md`) | #1 RS stock of its industry | +0.91R vs −0.17R (Top 30 21EMA U&R) | yes | Picks "#1 in industry" chip (built) |
@@ -74,12 +74,12 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 | Big-volume breakout (`big-volume-breakout-2026-12.md`) | $1B+ a day on breakouts | Top 30 +0.69R vs +0.05R; fails on fresh stock-days | yes | Lab (corrected) |
 | Big-volume breakout | Breakout closes back under the entry: hold | −0.14R held vs −0.34R sold | yes | Lab (the app has no rule that sells there) |
 | Leader greens (`leader-greens-2026-12.md`) | Four green flags at a leader's 15% break | New high in 120: 72% vs 37%; first U&R +0.96R vs +0.27R | yes | In progress: leader health card, thread "Build on the leader green-flag study" |
-| Leader greens | Early-emergence flag | Flags future 2x leaders a median 64 sessions early; entries +0.51R vs +0.29R | yes | Needs a live score pipeline (issue FINDINGS-SURFACE) |
+| Leader greens | Early-emergence flag | Flags future 2x leaders a median 64 sessions early; entries +0.51R vs +0.29R | yes | Needs a live score pipeline (issue #716 (FINDINGS-SURFACE)) |
 | Leader greens | Second-wave ex-leaders | 47.6% vs 36.1% lead again; 200SMA reclaim +0.45R; noise not run | yes | Lab; sprint SECOND-WAVE-FLOORS |
 | Leader greens | Group breadth thrust | Entry lift gone on honest fills (+0.06R) | yes | Group fact only |
 | Leader greens | Model-book list (3,176 runs, 797 core) | — | yes | In progress: model-book Lab tab (same thread) |
 | Leader tops (`leader-tops-2026-12.md`) | Heavy-volume 15% break | Final 41% vs 31% (2022–25), 42% vs 24% (2017–20) | yes (rerun 2026-12-24, all check figures match) | In progress: red flag on the leader health card |
-| Leader tops | Failed 50-day retest after the peak | +14 points above plain drawdown, both periods | yes, except the halves table's script (sprint LEADER-TOPS-HALVES) | Not shown: issue FINDINGS-SURFACE (health card "since the break" line, Positions) |
+| Leader tops | Failed 50-day retest after the peak | +14 points above plain drawdown, both periods | yes, except the halves table's script (sprint LEADER-TOPS-HALVES) | Not shown: issue #716 (FINDINGS-SURFACE) (health card "since the break" line, Positions) |
 | Leader tops | Classic topping candles and divergences | Lift 0.87x to 1.09x | yes | Nowhere (failed) |
 | Leader tops | Sell only heavy-volume breaks (holder) | −5 / −9 points of mean return, median drop halved | yes | Lab; exit rules are the owner's |
 | Leaders bottom-up (`leaders-bottom-up-2026-12.md`) | Leading / mediocre / lagging maps | Facts; outcome study `analyze_leaders.py` | yes | Radar view (built) |
@@ -97,7 +97,7 @@ cat /tmp/bars10y/bars10y.tar.gz.part-* | tar xz -C /tmp` → `/tmp/bars10y/<TICK
 
 | Study (doc) | Finding | Result vs baseline | Reruns from the repo | In the app |
 |---|---|---|---|---|
-| Leader greens option 5 | Stop ≤ 0.5 ATR at a level entry (width known at the fill) | +1.36R hourly (462); daily +1.63R (1,346), 9/9 years | yes | Not shown: issue FINDINGS-SURFACE (stop-width fact on U&R rows; owner's call on wording) |
+| Leader greens option 5 | Stop ≤ 0.5 ATR at a level entry (width known at the fill) | +1.36R hourly (462); daily +1.63R (1,346), 9/9 years | yes | Not shown: issue #716 (FINDINGS-SURFACE) (stop-width fact on U&R rows; owner's call on wording) |
 | Reclaim (`reclaim-study-2026-12.md`) | Off-list reclaims after 1–10 closes under | +0.20R vs +0.04R same day (10,279) | yes | Today reclaim card (built) |
 | Reclaim | Buy the 21EMA cross vs the close | −0.02R vs +0.36R at the close | yes | Lab; the app's rule buys the close |
 | Entries / exits (`entries-exits-study-2026-12.md`) | 21EMA U&R after a close under the 9EMA | +0.71R vs −0.21R; failed noise | yes | Lab |
