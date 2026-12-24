@@ -8,3 +8,5 @@ Status: study merged (#699); card PR open.
 - Traps: Yahoo's split-adjusted price is hindsight (older docs noted); too few shuffles can't pass anything.
 - RECLAIM-CARD: `theme_radar.reclaims` → Today card + Picks chip. The study's list differed from the app's (alphabetical ties, a session late), so it was rebuilt with `--app-list` before quoting numbers.
 - Next: NOISE-LINE-FAIR, then charts.
+
+- RECLAIM-CARD merged (#701). NOISE-LINE-FAIR done: `recheck_rule_search.py`. Two versions passed far too many rules (sliding, then weekly blocks); blocks must be as long as the trades. Next: charts.
