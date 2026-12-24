@@ -10,14 +10,19 @@ The chart's Tall RS mark (`rsPairs()` in docs/index.html, twin `spy_pairs.py`) o
 MAIN TEST, written before any result was read: Top 30, uar, HELD against the REST of the same days, the app's exits.
 PASS = held ahead of the rest AND of the same day's rest; both halves (to 2021 / from 2022) agree; ahead without its top three stocks; still ahead
 inside each side of two simpler rules (RS line up over 20 sessions; fell less than SPY from SPY's first low to its second); more margin does better.
+OLD LOW, found in the follow-ups on 2018-26 and written down here BEFORE any earlier bar was downloaded: the low SPY went under is more than OLD_LOW (20) sessions
+older than the new one, and the stock holds its pair and closed 6+ ATR above its first low. Against the rest of the trades in the same SPY state, on 2008 to
+Feb 2018 (`early-*` commands). PASS = ahead of the rest and of the same day's rest on Top 30 undercuts, Top 30 breaks and both of 31-100 (3 of 4 needed),
+both halves (to 2012 / from 2013) ahead on all four pooled by entry, ahead without the top three stocks, and 4+ to 8+ ATR all on the same side.
 A "no edge" verdict also needs the path, leadership and list reads flat (working agreement rule 16).
 VARIANTS (owner ask): swings of 2 / 3 / 5 / 10 bars, closes or wicks, weekly bars, no 2-session wait, 10 / 40 session windows. Luck pays for all of them.
 
-Rerun (bars ~25 min once, build ~10 min, read ~3 min, report ~2 min, features ~6 min):
+Rerun (bars ~25 min once, build ~6 min, read, report and follow ~1-2 min each, features ~3 min):
     python3 scripts/analyze_entries_exits.py fetch --cache /tmp/bars10y
     python3 scripts/analyze_spy_pairs.py build    --cache /tmp/bars10y --out /tmp/pairs
     python3 scripts/analyze_spy_pairs.py read     --cache /tmp/bars10y --out /tmp/pairs
     python3 scripts/analyze_spy_pairs.py report   --cache /tmp/bars10y --out /tmp/pairs --md knowledge/entries_exits/spy_pairs.md
+    python3 scripts/analyze_spy_pairs.py follow   --cache /tmp/bars10y --out /tmp/pairs --md knowledge/entries_exits/spy_pairs_followups.md
     python3 scripts/analyze_spy_pairs.py features --cache /tmp/bars10y --out /tmp/pairs --md knowledge/entries_exits/spy_pairs_features.md --log
 Study: knowledge/spy-pairs-study-2026-12.md. Research only.
 """
@@ -42,6 +47,8 @@ from recheck_rule_search import flip_luck, ids, pct  # noqa: E402
 
 TOP = 300               # deepest RS rank traded
 WINDOW = 20             # sessions a break and its answer stay current
+OLD_LOW, FAR = 20, 6    # the follow-up rule: SPY's earlier low is this many sessions older; ATR above the stock's first low
+EARLY_END = "2018-02-07"  # first trade of the main table; the earlier-years check stops before it
 RUNS = 2000             # block flips per luck number
 KEEP = ("uar_pdl", "uar_e9", "uar_e21", "uar_s50", "pdh", "rec_e9_lod", "rec_e21_lod")
 WHO = {"top30": "Top 30", "r31": "31-100", "r101": "101-300"}
@@ -65,6 +72,38 @@ def load(cache: Path):
     ix = {s: ohlc_from_chart(fetch_one(s, rng="10y", cache_dir=cache)) for s in ("SPY", "QQQ")}
     F = {k: v.reindex(ix["SPY"].index) for k, v in load_bars(cache, [s for s in aee.symbols() if s not in ix], "10y").items()}
     return F, ix
+
+
+def early_fetch(cache: Path) -> None:
+    """20 years of bars cut at Aug 2018 (exits need the months after the last entry)."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+    from theme_radar import Throttle, fetch_one
+    th, cut = Throttle(), pd.Timestamp("2018-08-31").timestamp()
+    cache.mkdir(parents=True, exist_ok=True)
+
+    def one(s):
+        p = cache / f"{s}.json"
+        if p.exists():
+            return
+        z = fetch_one(s, rng="20y", throttle=th)
+        if not z:
+            return
+        r = z["chart"]["result"][0]
+        ts = r.get("timestamp") or []
+        n = sum(t < cut for t in ts)
+        if n < 300:         # never enough history for a list before the cut
+            p.with_suffix(".short").write_text("")
+            return
+        r["timestamp"] = ts[:n]
+        for q in r["indicators"]["quote"]:
+            for k in q:
+                q[k] = q[k][:n] if q[k] else q[k]
+        r["indicators"].pop("adjclose", None)
+        p.write_text(json.dumps(z))
+    with ThreadPoolExecutor(4) as ex:
+        list(ex.map(one, [s for s in ["SPY", "QQQ", *aee.symbols()] if not (cache / f"{s}.short").exists()]))
+    print(f"{len(list(cache.glob('*.json')))} files, aborted={th.aborted}")
 
 
 def build(cache: Path, out: Path) -> None:
@@ -326,6 +365,83 @@ def early(F: dict, ix: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     return pd.concat(rows, ignore_index=True), pd.DataFrame(H & ok, days, cols)
 
 
+def one_luck(d: pd.DataFrame, m) -> str:
+    """Worst of flips by stock, month and quarter: the plain gap / the gap to the same day's others."""
+    m = np.asarray(m, bool)
+    r = d[APP].to_numpy(float)
+    ks = {"s": ids(d.sym), "m": ids(d.date.dt.to_period("M").astype(str)), "q": ids(d.date.dt.to_period("Q").astype(str))}
+    gap = lambda x: x[m].mean() - x[~m].mean()  # noqa: E731
+    s = 1 if gap(r) >= 0 else -1
+    a = max(flip_luck(lambda x: s * gap(x), r - np.where(m, r[m].mean(), r[~m].mean()), abs(gap(r)), ks, 1000).values())
+    g = r - pd.Series(np.where(m, np.nan, r)).groupby(d.date.to_numpy()).transform("mean").to_numpy()
+    use = m & np.isfinite(g)
+    if use.sum() < 30:
+        return f" {pct(a, 1000)} / – |"
+    t = g[use].mean()
+    b = max(flip_luck(lambda x: np.sign(t) * x.mean(), g[use] - t, abs(t), {k: ids(v[use]) for k, v in ks.items()}, 1000).values())
+    return f" {pct(a, 1000)} / {pct(b, 1000)} |"
+
+
+def follow(cache: Path, out_dir: Path, md: Path | None) -> None:
+    """Cuts chosen AFTER the first read: where held looked different, and what else could explain it."""
+    D = pd.read_pickle(out_dir / "pairs.pkl")
+    F, ix = load(cache)
+    C = F["close"].ffill()
+    row, col = D.j.to_numpy(), C.columns.get_indexer(D.sym)
+    c, q, n = C.to_numpy(float), ix["SPY"]["close"].reindex(C.index).ffill().to_numpy(float), len(C)
+    tr = np.maximum(F["high"], C.shift(1)) - np.minimum(F["low"], C.shift(1))
+    A = tr.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    a_, span = np.full(n, -1), np.full(n, 0)
+    for a, y in sp.events(q):
+        if y + sp.SWING < n:
+            a_[y + sp.SWING:], span[y + sp.SWING:] = a, y - a
+    D = D.assign(off40=at2((C - C.rolling(40).min()) / A, row, col), span=span[row - 1], gain=(c[row - 1, col] - c[a_[row - 1], col]) / A.to_numpy()[row - 1, col])
+    B = D[D.brk_lo_main]
+    out = ["# SPY pairs: follow-ups, chosen after reading the main tables", "", "Generated by `scripts/analyze_spy_pairs.py follow`. \"Held\" in the header = the cut named in the first cell. Luck = worst of flips by stock, month, quarter: plain gap / gap to the same day. One comparison each; it does not pay for having looked at about forty cuts."]
+    top = lambda t: ["", COLS.format(t) + " Luck |", "|---|" + "---|" * 8]  # noqa: E731
+    sets = [(k, w, f"{KIND[k]}, {WHO[w]}") for k in KIND for w in WHO]
+    each = lambda X, k, w: X[(X.kind == k) & (X.who == w)]  # noqa: E731
+
+    jobs: list = []
+
+    def block(title, X, m):
+        o = top(title)
+        for k, w, lab in sets:
+            d = each(X, k, w)
+            jobs.append((len(out) + len(o), lab, d, np.asarray(m(d), bool)))
+            o.append("")
+        return o
+    for r in (2, 3):
+        out += block(f"Held {r}+ SPY lower lows in a row", B, lambda d, r=r: d.lo_main & (d.run >= r))
+    for a in (4, 5, 6, 7, 8):
+        out += block(f"Held, now {a}+ ATR above its first low", B, lambda d, a=a: d.lo_main & (d.margin >= a))
+    out += block("Simpler: 6+ ATR above its 40-session closing low (all trades)", D, lambda d: d.off40 >= 6)
+    out += block("Simpler: up 6+ ATR since the day of SPY's first low", B, lambda d: d.gain >= 6)
+    out += block("Held by 6+ ATR, among stocks up 6+ ATR since that day", B[B.gain >= 6], lambda d: d.lo_main & (d.margin >= 6))
+    out += block("Held by 6+ ATR, SPY's first low 20 sessions old or less", B[B.span <= 20], lambda d: d.lo_main & (d.margin >= 6))
+    out += block("Held by 6+ ATR, SPY's first low older than 20 sessions", B[B.span > 20], lambda d: d.lo_main & (d.margin >= 6))
+    out += block("NO SPY lower low in 20 sessions, against after one (all trades)", D, lambda d: ~d.brk_lo_main)
+    o = ["", "Held against the rest by RS rating (all ranks 1-300):", ""] + top("RS rating")
+    for k in KIND:
+        for a, b in ((99, 101), (98, 99), (97, 98), (95, 97), (93, 95), (90, 93), (85, 90), (0, 85)):
+            d = B[(B.kind == k) & (B.rs >= a) & (B.rs < b)]
+            jobs.append((len(out) + len(o), f"{KIND[k]}, {a}{'-' + str(b) if b < 100 else ''}", d, d.lo_main.to_numpy(bool)))
+            o.append("")
+    out += o
+    small = [(i, lab, d[["sym", "date", "j", "year", APP, "r_s50a"]], z) for i, lab, d, z in jobs]
+    with Pool(3) as pool:
+        for i, line in pool.starmap(_line, small, chunksize=2):
+            out[i] = line
+    body = "\n".join(out) + "\n"
+    if md:
+        md.write_text(body)
+    print(body)
+
+
+def _line(i, lab, d, z):
+    return i, row_(lab, d, z) + (one_luck(d, z) if 30 < z.sum() < len(z) - 30 else " – |")
+
+
 def report(cache: Path, out_dir: Path, md: Path | None) -> None:
     D = pd.read_pickle(out_dir / "pairs.pkl")
     F, ix = load(cache)
@@ -535,13 +651,13 @@ def features(cache: Path, out_dir: Path, md: Path | None, log: bool) -> None:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("cmd", choices=("build", "read", "report", "features"))
+    ap.add_argument("cmd", choices=("build", "read", "report", "follow", "features", "early-fetch"))
     ap.add_argument("--cache", type=Path, required=True)
-    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--out", type=Path)
     ap.add_argument("--md", type=Path)
     ap.add_argument("--log", action="store_true")
     a = ap.parse_args(argv)
-    {"build": lambda: build(a.cache, a.out), "read": lambda: read(a.cache, a.out), "report": lambda: report(a.cache, a.out, a.md), "features": lambda: features(a.cache, a.out, a.md, a.log)}[a.cmd]()
+    {"early-fetch": lambda: early_fetch(a.cache), "build": lambda: build(a.cache, a.out), "read": lambda: read(a.cache, a.out), "report": lambda: report(a.cache, a.out, a.md), "follow": lambda: follow(a.cache, a.out, a.md), "features": lambda: features(a.cache, a.out, a.md, a.log)}[a.cmd]()
     return 0
 
 

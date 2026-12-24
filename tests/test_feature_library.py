@@ -62,7 +62,8 @@ def test_weekly_features_read_finished_weeks_only(full):
 
 
 def test_features_are_not_empty(full):
-    assert [n for n, (_, _, v) in full.items() if not np.isfinite(np.asarray(v.iloc[-1], float)).any()] == []
+    last = lambda fam: 100 if fam == "spy pair" else 1      # noqa: E731  a pair is blank by design while SPY hasn't broken a low
+    assert [n for n, (fam, _, v) in full.items() if not np.isfinite(np.asarray(v.iloc[-last(fam):], float)).any()] == []
 
 
 def test_read_uses_the_day_before_except_for_entry_day_facts():
