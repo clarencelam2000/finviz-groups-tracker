@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Low just above a gap: Picks mock</title>
+<meta name="claude:search" content="Mock for a stock-tracking phone app: a chip on the picks list that shows a tested result for stocks whose low stopped just above an unfilled gap, and the pop-up behind it with the result by entry, by year, and its weak spots.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#0f172a;color:#e2e8f0;font:16px/1.5 system-ui,-apple-system,sans-serif;overflow-x:clip}
+main{max-width:940px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;line-height:1.1;margin:0 0 6px}.lead{color:#94a3b8;margin:0 0 20px;max-width:60ch}
+h2{font-size:18px;margin:0 0 2px}h3{font-size:15px;margin:18px 0 4px}.dim{color:#94a3b8;font-size:13px}p{margin:4px 0}
+.wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px;align-items:start}
+@media(max-width:760px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:#1e293b;border:1px solid #334155;border-radius:14px;margin-top:10px;overflow:hidden}.pad{padding:14px}
+.row{padding:10px 14px;border-top:1px solid #334155}.row:first-child{border:0}
+.t{display:flex;justify-content:space-between;gap:8px;font-size:15px}.t b{color:#fff}.t span{color:#94a3b8;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:inline-flex;align-items:center;background:#334155;color:#cbd5e1;border-radius:6px;padding:2px 7px;font-size:13px;font-weight:600;text-decoration:none}
+a.chip{min-height:44px;border:1px solid #64748b;color:#f1f5f9}a:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+.g{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px 8px;font-size:14px;align-items:baseline}
+.g>*{font-variant-numeric:tabular-nums}.g>:not(.l){text-align:right}.g i{font-style:normal;color:#94a3b8;font-size:13px}.g small{display:block;color:#94a3b8;font-size:13px}
+svg{display:block;width:100%;height:auto;margin:8px 0}text{font:13px system-ui,sans-serif;fill:#cbd5e1}
+.key{display:flex;gap:14px;font-size:13px;color:#cbd5e1}.key u{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+ul{margin:4px 0;padding-left:18px;font-size:14px}li{margin:4px 0}.s{font-size:14px;color:#cbd5e1}
+</style></head><body><main>
+<h1>Low just above a gap: result on Picks</h1>
+<p class="lead">A mock with the Dec 22 list. Nothing here is in the app yet.</p>
+<div class="wrap"><section><h2>1. On the row</h2><p class="dim">6 of the 30 Top RS names have it. The chip now carries the result. Tap it for the card.</p>
+<div class="card" id="rows"></div></section>
+<section id="card"><h2>2. The card behind the chip</h2><p class="dim">Slides up over Picks.</p>
+<div class="card pad"><b>OKTA: low just above an unfilled gap</b>
+<p class="s">Tuesday's low, 218.34, stopped 1.43 above the gap at 212.77–216.91. That is 0.10 ATR. It never traded into the gap.</p>
+<svg viewBox="0 0 340 128" role="img" aria-label="Daily bar with its low just above the gap zone"><rect x="0" y="86" width="340" height="30" fill="#0369a1" opacity=".45"/><text x="10" y="106">Unfilled gap</text><path d="M170 14V78M170 34h12M158 58h12" stroke="#e2e8f0" stroke-width="4" fill="none"/><path d="M196 78h12M196 86h12M202 78v8" stroke="#38bdf8" stroke-width="2" fill="none"/><text x="216" y="80">within 0.25 ATR</text><text x="188" y="38">close</text></svg>
+<h3>What happened after, R per trade</h3><div class="g" id="res"></div>
+<p class="s">About as many winners (11% vs 12%), but fewer big ones: 2.8% of trades made 10R or more, against 3.7%. The middle trade lost about 1R either way.</p>
+<h3>By year, undercut &amp; rally the same day</h3><div class="key"><span><u style="background:#38bdf8"></u>low just above a gap</span><span><u style="background:#64748b"></u>rest of the list</span></div>
+<svg id="yr" viewBox="0 0 340 170" role="img" aria-label="R per trade by year: behind the rest of the list in all nine years"></svg>
+<p class="s">Behind the rest of the list in all 9 years. It still made money in 2020, 2023, 2024 and 2025. The next-session version was behind in 7 of 9.</p>
+<h3>Weak spots</h3><ul><li>Top 30 only. On names ranked 31 to 50 there was no real difference (+0.13R vs +0.20R).</li>
+<li>On the Top 10 alone (475 trades), and with stops of 0.25 ATR or wider, the difference could be luck (wider stops: +0.20R vs +0.49R).</li>
+<li>It comes from undercuts of the prior low and the 9 and 10 EMA. On undercuts of the 21 EMA (+0.24R vs +0.12R) and 50 SMA (+0.17R vs +0.15R) it wasn't worse.</li>
+<li>0.25 ATR is not a magic line. Anything from 0.15 to 0.5 ATR gave the same answer.</li>
+<li>It was found on these same years, using today's stocks.</li></ul>
+<h3>How it was tested</h3><p class="s">Top 30 RS list, 2018–26, 9 and 21 EMA rising, stop at the day's low (the prior day's low for a prior-day-high break), at most 1 ATR away, sold on a close under the 50-day. 9,816 undercut &amp; rally trades: 1,514 had the low just above a gap that day, 1,419 the day before. A backtest, not a forecast.</p>
+</div></section></div>
+</main><script>{
+const rows=[['OKTA','Software','225.95',1],['PANW','Software','492.88',1],['GMAB','Biotechnology','52.56',0,'▭ tested gap, closed above 51.60–52.32'],['MRNA','Biotechnology','249.31',1],['RBRK','Software','140.37',0]];
+document.getElementById('rows').innerHTML=rows.map(r=>`<div class="row"><div class="t"><b>${r[0]}</b><span>${r[1]} · ${r[2]}</span></div><div class="chips">${r[3]?'<a class="chip" href="#card">▭ low just above gap · U&amp;R −0.13R vs +0.45R ›</a>':''}${r[4]&&!r[3]?`<span class="chip">${r[4]}</span>`:''}</div></div>`).join('');
+const res=[['Undercut & rally the next session','what the chip can tell you tonight','−0.13','+0.45'],['Undercut & rally the same day','bought at that close','−0.08','+0.45'],['Prior-day-high break the next session','small enough to be luck','−0.07','+0.07']];
+document.getElementById('res').innerHTML='<i class="l"></i><i>just above gap</i><i>rest of list</i>'+res.map(r=>`<span class="l">${r[0]}<small>${r[1]}</small></span><b>${r[2]}</b><span>${r[3]}</span>`).join('');
+const y=[[18,-.92,-.41],[19,-.65,.35],[20,1.93,2.47],[21,-1.01,-.51],[22,-.76,-.38],[23,.33,.89],[24,.97,1.09],[25,.11,1.36],[26,-.70,-.31]];
+const Y=v=>108-v*36,bar=(x,v,f)=>`<rect x="${x}" y="${Math.min(Y(v),108)}" width="12" height="${Math.max(1,Math.abs(v)*36)}" fill="${f}"/>`;
+document.getElementById('yr').innerHTML=[2,1,-1].map(v=>`<path d="M30 ${Y(v)}H340" stroke="#334155"/><text x="0" y="${Y(v)+4}">${v>0?'+':'−'}${Math.abs(v)}R</text>`).join('')+'<path d="M30 108H340" stroke="#94a3b8"/>'+y.map((d,i)=>bar(36+i*34,d[1],'#38bdf8')+bar(49+i*34,d[2],'#64748b')+`<text x="${41+i*34}" y="166">${d[0]}</text>`).join('');
+}</script></body></html>
