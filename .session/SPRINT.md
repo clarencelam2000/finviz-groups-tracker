@@ -1057,7 +1057,8 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-24 **RECLAIM-LINE** + **CHART-VOL** (owner yes): charts of stocks on the coming-back card draw its price; volume against its 20-day average.
   - ⬜ **REVISIT-LIST** (owner ask 2026-12-24): leads in `knowledge/noise-line-recheck-2026-12.md` § Worth another look. Idea 1 done (RANK-VOLUME: not proven on undercuts); ideas 2–5 open.
   - ⬜ **BIG-VOLUME-BREAKOUT** (from RANK-VOLUME): $1B+ a day on Top 30 prior-day-high breaks, +0.69 vs +0.05R; try other breakout entries (20-day high, base high) and stocks ranked 31–50 before it goes near the app.
-  - ⬜ **CHART-DAILY-WEEKLY** (offered 2026-12-24, no answer yet): weekly above daily in full screen, sliding on one moves the other. Needs careful touch testing.
+  - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
+  - ⬜ **CHART-LINKED-FLIP** (from CHART-DAILY-WEEKLY): the same in the chart flipper, if the owner uses it in full screen.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.
   - **CHART-KEEP**: keep one chart picture per logged trade. Needs new Cloudflare storage: ask the owner first.
   - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.
