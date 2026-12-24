@@ -17,7 +17,7 @@ const [fn, args, waves] = JSON.parse(process.argv[2]);
 if (fn === 'reclaimChart') args[3] = new Date(args[3] || '2026-12-23T15:00:00Z');
 const state = { radarWaves: waves };
 const guideInfoBtn = id => '<i data-guide="' + id + '"></i>';
-const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b) + ';({reclaimTodayHtml, reclaimDeck, reclaimChart, reclaimData, indFirstChipHtml, reclaimLevel, RECLAIM_WATCH_SHOWN})');
+const api = eval(grab('escapeHtml') + oneLine('_rlDay') + s.slice(s.indexOf('    const NYSE_HOLIDAYS = '), s.indexOf('    // Local-calendar date ->')) + grab('barsLastIsOpen') + grab('nyseNextSession') + grab('nyseSessionOver') + s.slice(a, b) + ';({reclaimTodayHtml, reclaimDeck, reclaimChart, reclaimData, indFirstChipHtml, ownMovesChipHtml, reclaimLevel, RECLAIM_WATCH_SHOWN})');
 console.log(JSON.stringify(typeof api[fn] === 'function' ? api[fn](...args) : api[fn]));
 """
 ITEM = {"rs": 96, "left": 2, "ind": "Apparel Retail", "c": 179.5, "dv": 268, "ma": "e9", "n": 1, "both": 0, "stop": 177.08, "sa": .31, "on": 0}
@@ -81,7 +81,18 @@ def test_chart_draws_nothing_for_other_stocks_or_an_old_radar():
 def test_industry_chip_only_for_tonights_list_leaders():
     h = _js("indFirstChipHtml", "brk.b", waves={"reclaims": RD})
     assert "#1 in industry" in h and "Insurance - Diversified" in h and "+0.91R" in h and "−0.15R" in h
+    assert "RS top 10</span>" not in h and "+1.27R" in h                # a file from before first_top
+    assert "#1 in industry · RS top 10</span>" in _js("indFirstChipHtml", "brk.b", waves={"reclaims": {**RD, "first_top": ["BRK-B"]}})
+    assert "RS top 10</span>" not in _js("indFirstChipHtml", "brk.b", waves={"reclaims": {**RD, "first_top": []}})
     assert _js("indFirstChipHtml", "ANF", waves={"reclaims": RD}) == "" and _js("indFirstChipHtml", "ANF", waves=False) == ""
+
+
+def test_own_moves_chip_shows_the_number_and_both_results():
+    h = _js("ownMovesChipHtml", "brk.b", waves={"reclaims": {**RD, "own": {"BRK-B": -0.04}}})
+    assert ">Moves on its own −0.04</span>" in h and "−0.04 correlation" in h and "−0.27R a trade (4,070), the rest +0.23R" in h
+    assert "NaN" not in h and "0.00 correlation" in _js("ownMovesChipHtml", "A", waves={"reclaims": {**RD, "own": {"A": 0}}})
+    assert _js("ownMovesChipHtml", "ANF", waves={"reclaims": {**RD, "own": {"BRK-B": .1}}}) == ""
+    assert _js("ownMovesChipHtml", "ANF", waves={"reclaims": RD}) == "" and _js("ownMovesChipHtml", "ANF", waves=False) == ""
 
 
 def test_card_says_when_prices_are_behind_and_shows_the_upper_limit():

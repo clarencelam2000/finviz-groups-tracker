@@ -1055,8 +1055,14 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 **PAST-SIGNALS** (owner approved): reading an undercut day says what it did next in R, by the studies' exit rule.
   - ✅ Done 2026-12-23 **CHART-SHARE** (owner approved): ⇩ Image in the legend saves or shares the chart.
   - ✅ Done 2026-12-24 **RECLAIM-LINE** + **CHART-VOL** (owner yes): charts of stocks on the coming-back card draw its price; volume against its 20-day average.
-  - ⬜ **REVISIT-LIST** (owner ask 2026-12-24): test the leads in `knowledge/noise-line-recheck-2026-12.md` § Worth another look, in that order; first $1B+ a day on Top 30 21EMA undercuts.
-  - ⬜ **CHART-DAILY-WEEKLY** (offered 2026-12-24, no answer yet): weekly above daily in full screen, sliding on one moves the other. Needs careful touch testing.
+  - ⬜ **REVISIT-LIST** (owner ask 2026-12-24): leads in `knowledge/noise-line-recheck-2026-12.md` § Worth another look. Idea 1 done (RANK-VOLUME: not proven on undercuts); ideas 2–5 open.
+  - ✅ **BIG-VOLUME-BREAKOUT** (2026-12-24): fails off the Top 30 (0.00 vs −0.03R); `knowledge/big-volume-breakout-2026-12.md`.
+  - ✅ **SPY-LINKED** (2026-12-24): passed on ranks 51–100, clearly on undercuts, narrowly on breakouts; `knowledge/spy-linked-study-2026-12.md`.
+  - ✅ **OWN-MOVES-MARK** (2026-12-24): Picks mark for Top 30 stocks with a correlation to SPY under 0.2, without drug industries (−0.27 vs +0.23R on breaks).
+  - ✅ **SPY-LINKED-WHEN** (2026-12-24): both which stock and when; study § Which stock, or when.
+  - ⬜ **LEADERS-LINKED** (from SPY-LINKED-WHEN): share of the Top 30 that follows SPY as a market sign on Today's Billboard (breaks −0.07R fewest → +0.46R most). Needs luck by quarter and a comparison with the existing signs.
+  - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
+  - ✅ **CHART-LINKED-FLIP** (2026-12-24): full screen opened from the chart flipper has Prev / Mark / Next and keeps + Weekly, range and view.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.
   - **CHART-KEEP**: keep one chart picture per logged trade. Needs new Cloudflare storage: ask the owner first.
   - ✅ Done 2026-12-23 (#669) **TRADE-REPLAY** (owner idea 2026-12-23): from a Positions card, open or closed, replay the chart from the buy day: hide the days after it, step forward with the real buy, trims and stop moves appearing on their days and R at each close. The `story` data is already there.

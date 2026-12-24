@@ -45,6 +45,22 @@ def test_no_feature_sees_later_bars(full):
         assert np.allclose(a, b, equal_nan=True, rtol=1e-6, atol=1e-6), n
 
 
+def test_weekly_features_read_finished_weeks_only(full):
+    for end in range(CUT, CUT + 5):                     # every weekday as the last bar
+        x = bars(end)
+        for _, n, _, v in fl.catalog(x, ["weekly"]):
+            assert np.allclose(np.asarray(v.iloc[-1], float), np.asarray(full[n][2].iloc[end - 1], float), equal_nan=True), (n, end)
+    x, c = bars(), "A"
+    v = {n: z[c] for _, n, _, z in fl.catalog(x, ["weekly"])}
+    wed = np.nonzero(x.C.index.dayofweek == 2)[0][-3]
+    wk = x.V[c].iloc[wed - 7:wed - 2]                   # Monday to Friday of the week before
+    assert wk.index[0].dayofweek == 0 and wk.index[-1].dayofweek == 4
+    ten = np.mean([x.V[c].iloc[wed - 2 - 5 * k:wed + 3 - 5 * k].mean() for k in range(1, 11)])
+    assert v["wtd_vol"].iloc[wed] == pytest.approx(x.V[c].iloc[wed - 2:wed + 1].mean() / ten)
+    assert v["wtd_ret"].iloc[wed] == pytest.approx((x.C[c].iloc[wed] / x.C[c].iloc[wed - 3] - 1) * 100)
+    assert v["w_vol10"].iloc[wed] == v["w_vol10"].iloc[wed - 3] != v["w_vol10"].iloc[wed - 4]
+
+
 def test_features_are_not_empty(full):
     assert [n for n, (_, _, v) in full.items() if not np.isfinite(np.asarray(v.iloc[-1], float)).any()] == []
 

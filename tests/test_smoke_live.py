@@ -40,3 +40,8 @@ def test_smoke_tabs_cover_the_legacy_row_and_open_it_first():
     assert len(legacy) == 4 and set(legacy) <= set(sl.TABS)
     src = (root / "scripts" / "smoke_live.py").read_text(encoding="utf-8")
     assert src.index('"#legacy-tab"') < src.index("page.locator(sel).first.click()")
+
+
+def test_browser_check_blocks_the_service_worker():
+    # #709: the app's own reload for a new version destroyed the page mid-check.
+    assert 'service_workers="block"' in Path(sl.__file__).read_text(encoding="utf-8")

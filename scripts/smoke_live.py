@@ -111,7 +111,8 @@ def check_browser() -> list[str]:
     page_errors: list[str] = []
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
+        # Right after a deploy the app reloads itself for the new service worker, which broke a run mid-check (#709).
+        page = browser.new_page(service_workers="block")
         page.on("pageerror", lambda e: page_errors.append(str(e)))
         # Mark the first-run carousel seen, or it covers the tabs. Key read from the app.
         page.add_init_script(f"try {{ localStorage.setItem('{intro_key()}','true'); }} catch(e){{}}")

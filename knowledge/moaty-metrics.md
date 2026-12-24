@@ -884,6 +884,10 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
   an RMVP column and Copy levels a line. Display only, never a Focus input.
 - **User one-liner:** "A blue line at the high of a tight run of daily bars (a coil): a short-term breakout level. The dotted line under it is the coil's low."
 
+## Two charts, linked (CHART-DAILY-WEEKLY, 2026-12-24, client-side)
+- **What:** `pcCtxPaint()` draws `PC_CTX_N` weeks (over daily) or sessions (over 1D / 5D) above the full-screen chart; `pcCtxAt()` finds the week or day a main bar is in. Read only.
+- **User one-liner:** "Full screen, + Weekly: a small weekly chart over the daily one. On 1D and 5D it is + Daily. Slide on either and the other marks the same time."
+
 ## Volume vs its average on the price chart (CHART-VOL, 2026-12-24, client-side)
 - **Source:** the chart's own bars (`GET /bars`). **Formula:** `pcVolume()`: the day's volume ÷ the mean of the 20 sessions before it (10 weeks on
   W), needing three quarters of them. Solid bars: the most volume among visible closes above, and below, the prior close.
@@ -1009,8 +1013,13 @@ All derived metrics live in `data/*/deltas.csv` and are produced by
 
 ## #1 in industry (RECLAIM-CARD, 2026-12-23)
 - **Source:** `reclaims.first`: tonight's Top RS list members with the highest `rs_score` (unrounded RS) of their Finviz industry, `RC_MIN_INDUSTRY` 5+ scored members.
-- **Display:** a neutral chip on Picks rows. Not on the off-list card: there it didn't beat the same day's other names. Research: `knowledge/winners-losers-2026-12.md`.
+- **Display:** a neutral chip on Picks rows. Not on the off-list card: there it didn't beat the same day's other names. `reclaims.first_top` (RANK-VOLUME) adds "RS top 10". Research: `knowledge/winners-losers-2026-12.md`, `rank-volume-study-2026-12.md`.
 - **User one-liner:** "The highest RS score among its Finviz industry's largest stocks ($1B+, up to 40), marked on stocks in the radar's RS Top 30."
+
+## Moves on its own (OWN-MOVES-MARK, 2026-12-24)
+- **Source:** `reclaims.own` {ticker: correlation}: tonight's Top RS list members whose daily moves had a correlation under `RC_OWN_CORR` 0.2 with SPY's over `RC_OWN_SESSIONS` 60 sessions (`own_moves()`; every one of the 60 moves needed; not `RC_OWN_SKIP` drug industries, which did the opposite, nor names over 4 ATR from the 50-day, not tested; key left out when SPY didn't load).
+- **Display:** a neutral chip on Picks rows; with the correlation; tested results in the Guide and tooltip. Passed the bar in all six cuts of `knowledge/spy-linked-study-2026-12.md` § The weak end. The linked end (0.5+) has no mark.
+- **User one-liner:** "The stock's daily moves had a correlation under 0.2 with SPY's over the last 60 sessions, marked on stocks in the radar's RS Top 30."
 
 ## Rested leg (RESTED-LEG, 2026-12-20)
 - **Source:** `scripts/theme_radar.py` (radar schema 8): top-level `rested` {date, items, rules} in `radar_recent.json`, copied to `radar_waves.json`. Per Top RS name (RS rank ≤ `RL_RS_RANK_MAX` 20 in the m40r pre-filter, 0 < (close − 50SMA) ÷ ATR ≤ `RL_EXT_MAX_ATR` 4, 9 and 21 EMA rising): 40-session high ÷ low ≥ `RL_LEG_MIN` 1.9, ≥ `RL_REST_MIN` 3 sessions since the 10-session high, no day ≥ `RL_SPIKE_MAX` 60% of the 40-session log move; `vdu` = 5-session ÷ prior 15-session volume, quiet ≤ `RL_QUIET_MAX` 0.8. States running / forming / triggered (undercut-and-reclaim of the prior low, 9/10/21 EMA or 50 SMA, low within 1 ATR). Triggered rows go to `data/themes/rested_signals.csv` (append-only). QQQ vs its 200-day: `market_state.json` `above_sma200`.

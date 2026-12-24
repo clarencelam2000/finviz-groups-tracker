@@ -904,6 +904,13 @@ RC_LIST_N = 30
 RC_LIST_SESSIONS = 25
 RC_MAX_UNDER = 10
 RC_MIN_INDUSTRY = 5        # an industry needs this many scored members to have a #1 (study: 5+)
+RC_FIRST_TOP = 10        # RANK-VOLUME: `first_top` = industry #1s also this high on the list by unrounded RS (knowledge/rank-volume-study-2026-12.md)
+# OWN-MOVES-MARK: `own` = list stocks whose daily moves correlate under RC_OWN_CORR with RS_BENCH_SYMBOL's over RC_OWN_SESSIONS sessions.
+# The Picks chip quotes a backtest of exactly these (knowledge/spy-linked-study-2026-12.md): change one, rerun it and update OWN_MOVES_HISTORY.
+RC_OWN_CORR = 0.2
+RC_OWN_SESSIONS = 60
+# Left out of the mark: on the Top 30 their low-correlation stocks did better than the rest, not worse.
+RC_OWN_SKIP = ("Biotechnology", "Drug Manufacturers - Specialty & Generic", "Drug Manufacturers - General", "Diagnostics & Research")
 RC_MAS = (("e21", BURST_EMA_SPAN), ("e9", LEVEL_EMA_FAST))   # 21EMA first: it names the item when both are crossed
 
 
@@ -924,13 +931,24 @@ def industry_firsts(score: pd.Series, industries: dict[str, list[str]]) -> dict[
     return out
 
 
-def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, industries: dict[str, list[str]], d) -> dict | None:
+def own_moves(C: pd.DataFrame, bench: pd.Series | None, names, d) -> dict[str, float] | None:
+    """PURE. {ticker: correlation} of the names under RC_OWN_CORR on session d (each needs all RC_OWN_SESSIONS moves). None without the benchmark."""
+    if bench is None or not np.isfinite(bench.reindex(C.index).get(d, np.nan)):
+        return None
+    b = bench.reindex(C.index).loc[:d].dropna().iloc[-RC_OWN_SESSIONS - 1:]     # the benchmark's dates: a day only some stocks have can't blank the rest
+    r, b = C.loc[b.index, sorted(names)].pct_change(fill_method=None).iloc[1:], b.pct_change().iloc[1:]
+    v = r.loc[:, r.notna().all()].corrwith(b) if len(r) == RC_OWN_SESSIONS else pd.Series(dtype=float)
+    return {t: round(float(x), 2) for t, x in v.items() if round(float(x), 2) < RC_OWN_CORR}
+
+
+def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, industries: dict[str, list[str]], d,
+             bench: pd.Series | None = None) -> dict | None:
     """PURE. {date, items, watch, rules}: off-list stocks on session d.
 
     items: closed back above the 21 or 9EMA on d after 1..RC_MAX_UNDER closes under it; gates read the evening before (p).
     watch: closed under one on d with 1..RC_MAX_UNDER closes under so far, same gates read on d: the next session's
     candidates, with the average's value now (`lv`). first: tonight's list members with the highest rs_score of their
-    industry (the Picks "#1 in industry" chip; not on items: it failed the same-day check there). None with too little history."""
+    industry (the Picks "#1 in industry" chip; first_top = those among the list's RC_FIRST_TOP strongest; not on items: it failed the same-day check there). own: own_moves() of tonight's list without RC_OWN_SKIP industries and names over RL_EXT_MAX_ATR (key left out without the benchmark). None with too little history."""
     k = C.index.get_loc(d)
     if k < RC_LIST_SESSIONS + 1:
         return None
@@ -980,7 +998,6 @@ def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, ind
             continue
         items[t] = {**item(t, left), "ma": got[0][0], "n": got[0][1], "both": int(len(got) > 1),
                     "stop": _sig(lo), "sa": round(float((c - lo) / a), 2), "on": int(t in on[k])}
-    first = industry_firsts(rs_score(C).iloc[k], industries)
     for t, left in off_list(k).items():
         got = [(name, under(t, name, k)) for name, _ in RC_MAS]
         got = [(name, n) for name, n in got if 1 <= n <= RC_MAX_UNDER]
@@ -992,8 +1009,14 @@ def reclaims(C: pd.DataFrame, H: pd.DataFrame, L: pd.DataFrame, flags: dict, ind
         watch[t] = {**item(t, left), "lv": {name: [_sig(ema[name][t].iloc[k]), n] for name, n in got},
                     "gap": round(float(min(ema[name][t].iloc[k] for name, _ in got) - C.iloc[k][t]) / float(a), 2),
                     **({"cap": _sig(ema["e21"][t].iloc[k])} if long21 else {})}
+    score = rs_score(C).iloc[k]
+    first = industry_firsts(score, industries)
     tonight = {t: g for t, g in sorted(first.items()) if t in on[k]}   # the Top RS list's industry leaders
-    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items, "watch": watch, "first": tonight,
+    top = set(score.reindex(sorted(on[k])).nlargest(RC_FIRST_TOP).index)        # RANK-VOLUME: and which are its RC_FIRST_TOP strongest
+    ext = (C.iloc[k] - s50.iloc[k]) / atr.loc[d]
+    own = own_moves(C, bench, [t for t in on[k] if ind_of.get(t) not in RC_OWN_SKIP and ext[t] <= RL_EXT_MAX_ATR], d)
+    return {"date": pd.Timestamp(d).strftime("%Y-%m-%d"), "items": items, "watch": watch, "first": tonight, "first_top": [t for t in tonight if t in top],
+            **({} if own is None else {"own": own}),
             "rules": {"list_n": RC_LIST_N, "list_sessions": RC_LIST_SESSIONS, "max_under": RC_MAX_UNDER,
                       "ext_max_atr": RL_EXT_MAX_ATR}}
 
@@ -1129,7 +1152,7 @@ def build_payload(baskets: dict[str, dict[str, list[str]]], bars: dict[str, pd.D
         try:
             H, L = (pd.DataFrame({s: b[f] for s, b in bars.items() if f in b}).reindex(index=C.index, columns=C.columns)
                     for f in ("high", "low"))
-            payload["reclaims"] = reclaims(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d)
+            payload["reclaims"] = reclaims(C, H, L, flags, baskets.get(BASKET_TYPE_INDUSTRY, {}), d, bclose)
         except Exception as e:  # noqa: BLE001  (one card must never cost the night's radar)
             print(f"::warning::theme_radar: reclaim list failed, left out this run: {e!r}")
     return payload

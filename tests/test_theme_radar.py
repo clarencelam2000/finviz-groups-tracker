@@ -863,7 +863,7 @@ def _rc(last, **kw):
     if "off" in kw:                                     # force SLIP's rating down for the last sessions
         flags["_rs"].loc[C.index[-kw["off"]:], "SLIP"] = 1
     ind = {"Chips": ["SLIP", "S39", "S38", "S37", "S36"], "Tiny": ["S35", "S34"]}
-    return tr.reclaims(C, H, L, flags, ind, C.index[-1]), C
+    return tr.reclaims(C, H, L, flags, ind, C.index[-1], kw.get("bench")), C
 
 
 def test_reclaims_lists_a_slipped_stock_that_closed_back_above():
@@ -908,6 +908,54 @@ def test_industry_firsts_needs_five_scored_members():
     r, _ = _rc(1.0)
     assert "S39" in r["first"] or "SLIP" in r["first"]
     assert not {"S35", "S34"} & set(r["first"])
+    assert set(r["first_top"]) <= set(r["first"]) and len(r["first_top"]) <= tr.RC_FIRST_TOP
+
+
+def test_own_moves_matches_the_study_feature():
+    rng = np.random.default_rng(1)
+    idx = pd.bdate_range("2026-01-01", periods=90)
+    m = pd.Series(rng.normal(0, .01, 90), index=idx)
+    R = pd.DataFrame({"WITH": m * 1.5, "OWN": rng.normal(0, .02, 90) - m * .5, "GAP": rng.normal(0, .02, 90)}, index=idx)
+    C, b = 50 * (1 + R).cumprod(), 100 * (1 + m).cumprod()
+    C.iloc[-20, 2] = np.nan                             # a missing close: no reading, not a wrong one
+    got = tr.own_moves(C, b, C.columns, idx[-1])
+    want = R["OWN"].iloc[-tr.RC_OWN_SESSIONS:].corr(m.iloc[-tr.RC_OWN_SESSIONS:])
+    assert want < tr.RC_OWN_CORR and got == {"OWN": round(want, 2)}
+    assert tr.own_moves(C, None, C.columns, idx[-1]) is None and tr.own_moves(C, b.iloc[:-1], C.columns, idx[-1]) is None
+    assert tr.own_moves(C.iloc[-40:], b, C.columns, idx[-1]) == {}
+    odd = C.copy()
+    odd.loc[idx[-5] + pd.Timedelta(hours=12)] = [np.nan, np.nan, 50.0]     # a date only one stock has
+    assert tr.own_moves(odd.sort_index(), b, C.columns, idx[-1]) == got
+
+
+def test_reclaims_carries_own_only_with_the_benchmark():
+    assert "own" not in _rc(1.0)[0]
+    C = _rc_frames(1.0)[0]
+    b = pd.Series(100 + np.cumsum(np.random.default_rng(2).normal(0, 1, len(C))), index=C.index)
+    r = _rc(1.0, bench=b)[0]
+    assert all(v < tr.RC_OWN_CORR for v in r["own"].values()) and json.loads(json.dumps(r)) == r
+
+
+def test_own_skips_drug_industries_and_stretched_names(monkeypatch):
+    C, H, L, V = _rc_frames(1.0)
+    monkeypatch.setattr(tr, "own_moves", lambda C, b, names, d: {t: .1 for t in names})
+    run = lambda ind: set(tr.reclaims(C, H, L, tr.name_flags(C, V), {ind: ["S39", "S38"]}, C.index[-1], C["S00"])["own"])  # noqa: E731
+    assert {"S39", "S38"} <= run("Gold") and not {"S39", "S38"} & run(tr.RC_OWN_SKIP[0])
+    monkeypatch.setattr(tr, "RL_EXT_MAX_ATR", -1)
+    assert run("Gold") == set()
+
+
+def test_study_and_radar_skip_the_same_industries():
+    import analyze_spy_linked as sl
+    assert list(tr.RC_OWN_SKIP) == sl.DRUG
+
+
+def test_first_top_is_the_list_s_strongest_by_unrounded_score(monkeypatch):
+    base, _ = _rc(1.0)
+    monkeypatch.setattr(tr, "RC_FIRST_TOP", tr.RC_LIST_N)
+    assert _rc(1.0)[0]["first_top"] == list(base["first"])       # every #1 is on the list
+    monkeypatch.setattr(tr, "RC_FIRST_TOP", 1)
+    assert _rc(1.0)[0]["first_top"] in ([], [next(iter(base["first"]))])
 
 
 def test_list_ranks_tie_goes_to_dollar_volume():
