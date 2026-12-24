@@ -1056,7 +1056,8 @@ After 7d data arrives: consider adding `rank_day_delta_7d` to the delta schema (
   - ✅ Done 2026-12-23 **CHART-SHARE** (owner approved): ⇩ Image in the legend saves or shares the chart.
   - ✅ Done 2026-12-24 **RECLAIM-LINE** + **CHART-VOL** (owner yes): charts of stocks on the coming-back card draw its price; volume against its 20-day average.
   - ⬜ **REVISIT-LIST** (owner ask 2026-12-24): leads in `knowledge/noise-line-recheck-2026-12.md` § Worth another look. Idea 1 done (RANK-VOLUME: not proven on undercuts); ideas 2–5 open.
-  - ⬜ **BIG-VOLUME-BREAKOUT** (from RANK-VOLUME): $1B+ a day on Top 30 prior-day-high breaks, +0.69 vs +0.05R; try other breakout entries (20-day high, base high) and stocks ranked 31–50 before it goes near the app.
+  - ✅ **BIG-VOLUME-BREAKOUT** (2026-12-24): fails off the Top 30 (0.00 vs −0.03R); `knowledge/big-volume-breakout-2026-12.md`.
+  - ⬜ **SPY-LINKED** (from BIG-VOLUME-BREAKOUT): stocks that move with SPY led on 8 of 8 breakout cuts. Next: ranks 51–100, a level instead of a fifth, together with #1 in industry, then a Picks mark if it passes.
   - ✅ **CHART-DAILY-WEEKLY** (2026-12-24): + Weekly over daily, + Daily over 1D / 5D in full screen, linked both ways.
   - ⬜ **CHART-LINKED-FLIP** (from CHART-DAILY-WEEKLY): the same in the chart flipper, if the owner uses it in full screen.
   - ⬜ **CHART-COMPARE** (offered 2026-12-24, lowest of the four): a second ticker's line behind the price.

@@ -167,6 +167,9 @@ def volume(x):
     yield "dvol", "20-session average dollar volume, $M", _sma(C * V, 20) / 1e6
     yield "dvol_rank", "Dollar volume against all stocks that day, 0 to 1 (1 = most traded)", _sma(C * V, 20).rank(axis=1, pct=True)
     yield "dvol_growth", "Dollar volume, 20 sessions / 120 sessions", _sma(C * V, 20) / _sma(C * V, 120)
+    yield "dvol_yr", "Dollar volume, 20 sessions / the 20 a year (252 sessions) earlier", _sma(C * V, 20) / _sma(C * V, 20).shift(252)
+    yield "dvol_rank_chg60", "Change in dollar volume rank over 60 sessions, 0 to 1 scale (+ = climbing)", (lambda q: q - q.shift(60))(_sma(C * V, 20).rank(axis=1, pct=True))
+    yield "dvol_new1b", "Sessions of the last 252 at $1B or more a day (20-session average)", (_sma(C * V, 20) >= 1e9).astype(float).rolling(252, min_periods=60).sum()
     # NOT the chart's price: Yahoo rewrites old prices for later splits, so a stock that soared and split looks cheap years
     # before. That alone made "cheap stocks win" (stocks that split later: +0.71R against +0.16R).
     yield "price", "Share price on the screen that day, $ (later splits undone)", C * x.unsplit

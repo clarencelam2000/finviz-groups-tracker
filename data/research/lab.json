@@ -2641,9 +2641,9 @@
      "sub": "961 trades"
     },
     {
-     "label": "Breakouts, $1B+ a day",
-     "value": "+0.69R",
-     "sub": "2,202 trades; the rest +0.05R"
+     "label": "Breakouts, moves most with SPY",
+     "value": "+0.61R",
+     "sub": "4,796 trades; the rest −0.02R"
     }
    ],
    "chart": {
@@ -2668,7 +2668,9 @@
    "paras": [
     "**The two add up on every entry tried.** Undercuts of the prior low, 9EMA and 50-day: +1.25R with both, 0.00R for top 10 but not #1, +0.21R for #1 but ranked 11–30. Breaks of the prior day's high: +0.52R, −0.09R and +0.15R. Both together was best before 2022 and since.",
     "**A 99 RS rating alone wasn't enough.** Rated 99 but not #1 in the industry: −0.55R on 21EMA undercuts, −0.23R on breakouts.",
-    "**Big dollar volume helped breakouts.** Stocks trading $1B+ a day made +0.69R on prior-day-high breaks, and the climb was steady: top 400 by dollar volume +0.31R, top 200 +0.39R, top 100 +0.53R, top 50 +0.66R. Behind the rest in 2019, 2021 and 2022.",
+    "**Big dollar volume didn't hold up on breakouts.** On the Top 30, stocks trading $1B+ a day made +0.69R on prior-day-high breaks against +0.05R. The same break on stocks just off the list: 0.00R against −0.03R. So it isn't a rule about big stocks.",
+    "**Breakouts in stocks that move with SPY did better, on and off the list.** The fifth with the closest 60-day correlation to SPY made +0.61R on Top 30 prior-day-high breaks (the rest −0.02R) and +0.11R off the list (the rest −0.06R). It led on all four breakout entries tried; before 2022 the gap off the list was about zero.",
+    "**When a breakout closed back under the entry, holding to the stop lost less than selling that close:** −0.14R against −0.34R (8,981 Top 30 trades). Waiting to buy the close instead of the break came out about even.",
     "**On 21EMA undercuts dollar volume isn't settled.** $1B+ made +1.06R against +0.25R, but since 2022 the gap was only +0.17R.",
     "**27 weekly facts were tried** (weekly volume, runs, tight closes, distance from the 10-week, weekly RSI). None sorted trades on every set. The best two are volume reads on stocks that slipped off the list: a very quiet last week, and most of 10 weeks' volume in up weeks."
    ],
