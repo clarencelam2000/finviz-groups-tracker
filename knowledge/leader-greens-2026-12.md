@@ -284,23 +284,27 @@ final top and don't flip R; picked the fewest inputs with a monotone dose on the
 rows whose label window closed before the test year), a walk-forward LightGBM ceiling (700+ features at the break, 42 state
 features in the pullback).
 
-**Evals and results.**
+**Evals and results.** Labels are read only on rows with their whole window of bars after them, hit or miss
+(correction 2026-12-24 after review: the first run kept late rows' hits and dropped their misses, so new-high rates read
+about a point high and final-top rates 2–6 points low; old → new and the reason: `knowledge/leader_greens/score/REPORT.md`
+top. R never depended on the labels and is unchanged. At the break the "all" rates now equal option 1's corrected
+57.1% / 31.6%.)
 
 | Read | During the pullback (any session) | At the break |
 |---|---|---|
-| New high ≤ 120 by level −2 → +3 | 19% → 33% → 50% → 57% → 67% → 77% (all 43%) | 30% … 73% (all 58%) |
-| Final top (none within 250) | 63% → 13% (all 42%) | 48% … 12% (all 28%) |
+| New high ≤ 120 by level −2 → +3 | 18% → 33% → 49% → 56% → 66% → 76% (all 42%) | 30% … 72% (all 57%) |
+| Final top (none within 250) | 64% → 17% (all 44%) | 49% … 18% (all 32%) |
 | RS ≥ 90 three months on | 5% → 45% (all 19%) | 5% → 63% |
-| New-high AUC, LH vs the 4-green count | 0.725 vs 0.56 (halves 0.717 / 0.730; every year 0.71–0.82 walk-forward) | 0.610 vs 0.612 (tie); 2x leg 0.694 vs 0.663; RS 90+ later 0.750 vs 0.717 |
+| New-high AUC, LH vs the 4-green count | 0.722 vs 0.55 (halves 0.717 / 0.725; every year 0.71–0.76 walk-forward) | 0.606 vs 0.607 (tie); 2x leg 0.679 vs 0.649; RS 90+ later 0.750 vs 0.717 |
 | Tested R, top vs bottom level | next-session E5: +3 **+1.09R** (n 7,940, win 15%, avg win +13.2R, 10R+ 4.7%, without the best 3 +0.74R, halves +1.26 / +1.02, 6/9 years) vs −2 +0.35R (n 51,746); all +0.57R | first E5: +3 **+1.29R** (n 523, halves +0.88 / +1.44, without the best 3 +0.72R) vs 4 of 4 green +0.96R |
-| Calibration (walk-forward) | new high Brier skill +15%, slope 0.78, levels within 1–4 points | new high skill +5%, slope 0.33 (weak); RS 90+ later skill +18%, slope 0.91 |
-| LightGBM ceiling | new high 0.715 vs LH 0.724; final top 0.645 vs 0.689 | new high 0.549 vs LH 0.603 (model overfits); RS 90+ later 0.801 vs 0.745 (model wins) |
+| Calibration (walk-forward) | new high Brier skill +15%, slope 0.76, levels within 0–4 points | new high skill +4%, slope 0.31 (weak); RS 90+ later skill +18%, slope 0.91 |
+| LightGBM ceiling | new high 0.711 vs LH 0.720; final top 0.634 vs 0.676 | new high 0.549 vs LH 0.600 (model overfits); RS 90+ later 0.801 vs 0.745 (model wins) |
 
 Notch tests: every threshold moved a notch either side (200SMA 5 / 15%, peers 70 / 80, the 50SMA ±2%, the 200SMA ±2%,
 RS 75 / 85) keeps the sign, the monotone dose and the AUC within 0.005. The split by days since the break holds at every age.
 
 **What failed (weak spots, shown on the card).** With QQQ under its 200SMA, +3 pullback sessions made +0.03R (n 1,690) vs
-+1.37R above it; the path ranking held in both tapes (AUC 0.711 / 0.724). R top-minus-bottom was negative in 3 of 9 years
++1.37R above it; the path ranking held in both tapes (AUC 0.708 / 0.721). R top-minus-bottom was negative in 3 of 9 years
 during the pullback (2022 −0.95, 2024 −0.51, 2026 −0.26R) and at the break (2019, 2021, 2022). At the break R by level is
 not monotone below +3 (−2 +0.43, −1 +0.23, 0 +0.34, +1 +0.43, +2 +0.67, +3 +1.29R): the bottom level's U&R trades win
 often on small moves. The 2x-leg label barely ranks in the pullback. Pullback rows of one break are correlated (the
@@ -322,8 +326,10 @@ table and the weak spots above; the Picks chip and card badge show `health n`; T
 
 **Rerun.** From the study folder with the panel and option 1's events (step 2 below):
 `python3 -I score/build_states.py && python3 -I score/analyze_score.py && python3 -I score/score_rules.py` (about 15 min;
-score_rules' self-check reproduces 20 / 20 sampled rows). Then copy `card_table.json` to
-`knowledge/leader_greens/lh_score_card_table.json` and `regimes.csv` to `lh_score_regimes.csv`, run
+score_rules' self-check reproduces 20 / 20 sampled rows; the 2026-12-24 full-window rerun rebuilt the states and gave
+byte-identical outputs to `analyze_score.full_window` on the earlier states). Then copy `card_table.json` to
+`knowledge/leader_greens/lh_score_card_table.json`, `regimes.csv` to `lh_score_regimes.csv` and `summary.json`,
+`calibration.json`, `robustness.json` to `knowledge/leader_greens/score/` (REPORT.md there is the hand write-up), run
 `python3 -I lh_score_constant.py` and paste its line over `LEADER_HEALTH_SCORE` in `docs/index.html`, and run
 `python3 -I parity_score.py` (the app's code against the new state rows).
 
@@ -418,7 +424,7 @@ so it waits on the owner (dropped from the list on 2026-12-24 15:12 UTC with ite
 | Finding | Baseline | Checks passed | Where it goes | Told the owner |
 |---|---|---|---|---|
 | Option 1 green-flag count at a 15% break | all breaks +0.56R / 57% new high (corrected) | halves, years, two overlapping depths, thresholds from the tops study (same data); hourly check on 2024–26; without the best 3 trades 4 flags +0.56R, 0 flags +0.18R | Results card + Picks chip (level 3), owner yes 2026-12-24: LEADER-HEALTH (`scripts/leader_health.py`, Today / Lookup / Picks, live record `data/themes/leader_health_signals.csv`), Lab `leader-greens` | 2026-12-24 |
-| Leader-health score (LH −2..+3, re-read every close) | all pullback sessions 43% new high, +0.57R next-session U&R; 4-green count AUC 0.56 | halves, years (AUC 0.71–0.82 walk-forward), notch tests, tapes, walk-forward calibration (skill +15%), LightGBM ceiling; fails: QQQ-down tape R, top < bottom R in 3 of 9 years, break R not monotone below +3 | Score on the leader-health card, Picks chip, Today counts (level 3; built 2026-12-24 with the card, owner merge), live tally by level, Guide `leader_health_score`, Lab `leader-health-score` | with this branch's report (main session) |
+| Leader-health score (LH −2..+3, re-read every close) | all pullback sessions 42% new high, +0.57R next-session U&R; 4-green count AUC 0.55 | halves, years (AUC 0.71–0.76 walk-forward), notch tests, tapes, walk-forward calibration (skill +15%), LightGBM ceiling; fails: QQQ-down tape R, top < bottom R in 3 of 9 years, break R not monotone below +3 | Score on the leader-health card, Picks chip, Today counts (level 3; built 2026-12-24 with the card, owner merge), live tally by level, Guide `leader_health_score`, Lab `leader-health-score` | with this branch's report (main session) |
 | Stop ≤ 0.5 ATR on level entries (width at the fill) | same entry, all stops | halves, 9 / 9 years, tapes; hourly size about 15–30% under daily | Lab finding; maybe a stop-width fact on the U&R card; owner's call | 2026-12-24 |
 | Published U&R figures and the hindsight fill | Lab rebuild | issue #710 recheck | nowhere: nothing published was inflated; level-vs-close needs 5-minute or owner fills | 2026-12-24 |
 | Early-emergence flag | same RS bucket | halves, tapes, every entry; 4 of 7 years | Lab; needs a live score pipeline first | 2026-12-24 |
@@ -441,7 +447,11 @@ point there; change `PANEL` in `lg_core.py` to your copy). Inputs: extract the 1
    `knowledge/leader_greens/card_numbers.json` (per green count: corrected new-high and final-top rates, the E5 trade's
    full EV notes, without the best 1 / 3, halves, years, the ≤ 0.5 ATR cell; copied into the PWA's `LEADER_HEALTH_HISTORY`).
    `python3 -I parity_live.py` runs `scripts/leader_health.py` on the panel: all 4,989 breaks, their four flags and their
-   E5 entry day, stop width and R equal the study's (2026-12-24 run: 4,989 / 4,989, every column 1.0000).
+   E5 entry day, stop width and R equal the study's (2026-12-24 run: 4,989 / 4,989, every column 1.0000). It ranks RS
+   with `theme_radar.rs_rating` over the panel's universe and full history; the nightly job uses the radar's own `_rs`
+   (`trend_template`'s RS over the radar's ~2,300 $1B+ names and its 2 years of bars), so a name's RS, and with it the RS
+   90+ high that starts a run, its peers' median RS (G4) and the score's RS-under-80 input, can differ by a point or two
+   live. Parity checks the code, not the universe: a break near a threshold can land on the other side of it nightly.
    `make_lh_fixture.py` writes the real-break test fixture; `make_lh_block_fixture.py` the PWA tests' block.
 7. The leader-health score: see § The leader-health score, Rerun (`score/`, `lh_score_constant.py`, `parity_score.py`).
 Options 2–5: each `optN/` folder's scripts carry their own Rerun block (see the copied REPORTs).

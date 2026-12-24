@@ -51,8 +51,29 @@ def add_score(S, g1=10.0, peer=75.0, ma50=0.0, ma200=0.0, rsc=80.0):
     return s
 
 
+_N = []
+
+
+def panel_sessions():
+    """Sessions in the study's panel (build_states indexes rows by d into it)."""
+    if not _N:
+        _N.append(len(g.load()["C"].index))
+    return _N[0]
+
+
+def full_window(S):
+    """Each label only on rows with its whole window of bars after them, hit or miss (FULL-WINDOW, review 2026-12-24).
+    States built before the fix set a hit as soon as it came but a miss only once the window had passed, so rows near the
+    end of the data counted their hits and dropped their misses (new-high rates read high, final-top rates low). Same
+    rule as card_numbers.py (fwd_avail >= horizon). Uses build_states' `rem` when present, else the panel's length."""
+    rem = S["rem"].to_numpy(float) if "rem" in S else (panel_sessions() - 1 - S.d).to_numpy(float)
+    for lb, hz in HZ.items():
+        S.loc[rem < hz, lb] = np.nan
+    return S
+
+
 def prep(depth):
-    S = pd.read_parquet(HERE / f"states_{depth}.parquet")
+    S = full_window(pd.read_parquet(HERE / f"states_{depth}.parquet"))
     S["year"] = pd.to_datetime(S.date).dt.year
     S["half"] = np.where(S.year <= 2021, "2017-21", "2022-26")
     S["LH"] = add_score(S)

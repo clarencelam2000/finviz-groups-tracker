@@ -15,6 +15,8 @@ State inputs at d's close (no look-ahead: rows <= d only):
     252-session closing high.
 Labels from d: nh120/nh250 (a close above the peak within 120/250 sessions), final250, q2final (no new high within 252
   and a close <= 65% of the peak within 252: the quant-2 'final'), leg2x (high >= 2x d's close within 250), rs90_at63.
+  Each label only on rows with its whole window of bars after them (rem = sessions after d >= the horizon), hit or miss
+  (FULL-WINDOW, fixed 2026-12-24 after review; analyze_score.prep applies the same mask to states built before the fix).
 R: E5 (owner stop 0.1 ATR under the fill day's low, prior-day-low U&R, "p" fill = L < prior low and H >= prior low, filled at
   the prior low; 50SMA exit; 0.02 ATR slippage a side, lg_core.sim2):
   Rn_* = the fill on d+1 only (tonight's state -> tomorrow's order; each trade counted once per event);
@@ -180,18 +182,21 @@ def main():
                            qqq_up=float(q[d] > q200[d]), vix=vix[d], vix_hi=vix_hi[d], lead_hi=lead_hi[d],
                            b_vol_ratio=e.vol_ratio, b_retrace=e.ev_retrace_of_run, b_d_s200=e.d_s200_pct,
                            b_ret126=e.ret126, b_peer=e.g_peer_med_rs, b_rs=e.rs, liq=float(liq[d, j]))
+                # Full-window labels (FULL-WINDOW, review 2026-12-24): a label is read only on rows with its whole window
+                # of bars after them, hit or miss. The first run set a hit as soon as it came but a miss only once the
+                # window had passed, so rows near the end of the data counted their hits and dropped their misses.
+                row["rem"] = rem
                 for hz in (120, 250):
-                    row[f"nh{hz}"] = 1.0 if dnh <= hz else (0.0 if rem >= hz else np.nan)
+                    row[f"nh{hz}"] = float(dnh <= hz) if rem >= hz else np.nan
                 row["final250"] = 1 - row["nh250"] if np.isfinite(row["nh250"]) else np.nan
-                if dnh <= 252:
-                    row["q2final"] = 0.0
-                elif rem >= 252:
-                    row["q2final"] = float(np.nanmin(c[d + 1:d + 253]) <= 0.65 * pk)
-                else:
+                if rem < 252:
                     row["q2final"] = np.nan
-                if rem >= 1:
-                    mx = np.nanmax(h[d + 1:d + 251])
-                    row["leg2x"] = 1.0 if mx >= 2 * c[d] else (0.0 if rem >= 250 else np.nan)
+                elif dnh <= 252:
+                    row["q2final"] = 0.0
+                else:
+                    row["q2final"] = float(np.nanmin(c[d + 1:d + 253]) <= 0.65 * pk)
+                if rem >= 250:
+                    row["leg2x"] = float(np.nanmax(h[d + 1:d + 251]) >= 2 * c[d])
                 row["rs90_at63"] = float(RS[d + 63, j] >= 90) if rem >= 63 else np.nan
                 if d + 1 < n and fill[d + 1, j]:
                     tr = trade(d + 1, j)
