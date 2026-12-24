@@ -1,7 +1,8 @@
 # Evaluation metrics harness: what every study records (2026-12-20)
 
 **Read this with `knowledge/alpha-study-working-agreement.md` and `knowledge/owner-question-patterns.md`
-before any setup, list, scan or feature study.** It is the standard set of measurements. The working
+before any setup, list, scan or feature study.** It is the standard set of measurements. Working agreement
+rule 16 has the owner's view on evaluation and success criteria (his words, 2026-12-24); § 7 is our proposed kit. The working
 agreement still decides how results are read and reported. Where the two differ, § 5 says which wins.
 
 **The decision rule:** managed R with the EV notes decides (working agreement rules 7, 8, 10, 11; pattern 18).
@@ -217,3 +218,26 @@ main read; the other is the sibling (pattern 8). Say the base list's own R next 
 whether past values are rewritten (compare an early copy with today's, or its git history) and whose
 member list built them. DeanFi's advance-decline history is rebuilt from today's S&P 500 every run and 17%
 of dates moved more than 2 points; the study rebuilt the measures from point-in-time members instead.
+
+## 7. Claude's proposed default metric kit (ours, not owner rules; owner has not confirmed)
+
+Why it exists: the owner's view (working agreement rule 16, his words, 2026-12-24) that our results are only as
+good as our evaluations and success criteria, and that a real edge must not be marked a false negative
+because of our own criteria. This menu was proposed in chat on 2026-12-24 for the leader pullback health check
+and as the default kit for studies after it. It is ours. Every line below is a proposal the owner has not
+confirmed; don't quote any of it as his.
+
+1. **Path:** a new high within 20, 60 or 120 sessions; half or all of the pullback won back; up X ATR before down Y ATR.
+2. **R outcomes:** the 0.1 ATR stop, a wider stop under the pullback low, and exits on the 21EMA, the 50MA or a trailing stop.
+3. **Distribution:** min, median, mean and max, plus skew, the odds of a 2x leg, and the worst drawdown before the win.
+4. **Time and opportunity cost:** days to a new high, return per day held, and the result against QQQ, the stock's group and the next-best leader.
+5. **Leadership itself:** whether it is still in the top RS ranks 4, 8 and 13 weeks later, and whether the RS line makes a new high before price.
+6. **Trader-side:** how many good entries it gives after the flag, and what a false alarm costs compared with a missed exit.
+7. **Ranking quality:** lift in the top decile, precision in the top 10 and 20, and calibration, split by market regime and tested walk-forward.
+8. **The rule:** no "no edge" claim unless every family is flat, plus a table of what was tested and what wasn't.
+
+**Open for the owner (conflict, not resolved here):** item 8 sits against this file's decision rule at the top
+("managed R with the EV notes decides"; pillars 2–3 never rank long-hold setups) and the same line in root
+`CLAUDE.md`. Item 8 would let a path, leadership or ranking family carry a finding when managed R is flat (the
+divergence study's MACD path result is that case). Until he decides, managed R stays the decision rule, and the
+other families are run and reported beside it.

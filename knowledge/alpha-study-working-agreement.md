@@ -316,6 +316,37 @@ of overbought complacency?")
 
 A new study doc without the table fails `tests/test_repo_guards.py`.
 
+### 16. Evaluation and success criteria: the owner's view (2026-12-24)
+
+**Owner's view (his words, 2026-12-24)**, said while scoping the bullish twin of the leader-tops study
+("Success for 1" is the success measure for its first option, the leader pullback health check):
+
+> *"Success for 1 - come up with more? Both here and in general for any studies, experiments, hypotheses
+> testing, feature explorations we do - I don’t want our results to be affected / marked as false negative
+> because of our own criteria / lack of creativity / our own understanding or limitations. Cause these that we
+> test or evaluate for are kind of only heuristics of what appears on charts / alpha, in some sense. So our
+> evaluations and metrics and success criteria are very very important - our results are heavily dependent on
+> how good these are. Restate my intents, and then I’d want you to also write my thoughts into the codebase and
+> anywhere else for future Claude’s to know my opinions and thoughts."*
+
+The quote above is the owner's. Everything below in this rule is ours.
+
+**Claude's restatement of his intent (ours, posted 2026-12-24; he has not confirmed or corrected it yet):**
+- What we test are heuristics for what shows up on charts. A "no edge" result can only be as good as the measure behind it.
+- He doesn't want a real edge marked as a false negative because our criteria were narrow, too few, or limited by what we understand.
+- So metrics and success criteria come first, in this study and in every study after it.
+- He wants this written where every future Claude will read it.
+
+**Starting metric kit:** `knowledge/eval-metrics-harness.md` § 7 (ours, not owner rules; the owner has not
+confirmed it). Owner-question pattern 24 is the checklist line for it.
+
+**Earlier cases where a narrow yardstick gave a false negative (ours, for future sessions):**
+- THEME-RADAR (2026-12-14, rule 8): the article's scan tested as a pp buy-and-hold looked mixed; a managed R
+  test ranked the same triggers differently.
+- Divergences (2026-12-22, `knowledge/divergence-study-2026-12.md`): first reported as predicting nothing on a
+  20/40-session mean return; the owner asked what "predict" meant, and a path read showed MACD divergences
+  lower the odds of a new high and raise the odds of a 10% pullback first.
+
 ### Where findings go: the setup ledger
 
 Every tested entry/exit/market combination goes into **`knowledge/setup-ledger.md`**: one row,
