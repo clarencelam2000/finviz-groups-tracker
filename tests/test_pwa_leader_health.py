@@ -1,12 +1,14 @@
 """LEADER-HEALTH (2026-12-24) PWA helpers in Node, no browser: the Picks chip, the card (flags, the tops study's later
 signs, the tested entry's state, the backtest by green count with its payoff shape and the hourly correction, the live
-line), Today's card and the chart deck. Items come from scripts/leader_health.py on the study's bars
-(tests/fixtures/leader_health_block.json)."""
+line), Today's card and the chart deck, and the leader-health score (LEADER_HEALTH_SCORE from the score study's card
+table, the score block on the card, the chip, Today's counts). Items come from scripts/leader_health.py on the study's bars
+(tests/fixtures/leader_health_block.json, scripts/leader_greens/make_lh_block_fixture.py)."""
 import copy
 import json
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,6 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "docs" / "index.html"
 BLOCK = json.loads((ROOT / "tests" / "fixtures" / "leader_health_block.json").read_text())["block"]
 NUMBERS = json.loads((ROOT / "knowledge" / "leader_greens" / "card_numbers.json").read_text())
+sys.path.insert(0, str(ROOT / "scripts" / "leader_greens"))
+import lh_score_constant  # noqa: E402
 
 _HARNESS = r"""
 const fs = require('fs');
@@ -26,7 +30,7 @@ const [fn, args, ctx] = JSON.parse(process.argv[2]);
 const state = { radarWaves: ctx.waves || null, radarData: ctx.full || null, tab: 'x' };
 function guideInfoBtn(id) { return '<i data-guide="' + id + '"></i>'; }
 function loadRadarWaves() { return Promise.resolve(); }
-const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE})');
+const api = eval(grabFn('escapeHtml') + grabFn('_rlPx') + grabFn('_rlDay') + s.slice(a, b) + ';({leaderHealthChipHtml, leaderHealthCardHtml, leaderHealthTodayHtml, leaderHealthLiveHtml, leaderHealthDeck, leaderHealthChartLevels, leaderHealthMark, leaderHealthScoreHtml, leaderHealthEntryHtml, leaderHealthGoneHtml, LEADER_HEALTH_HISTORY, LEADER_HEALTH_SCORE})');
 const v = api[fn];
 console.log(JSON.stringify(typeof v === 'function' ? v(...args) : v));
 """
@@ -60,7 +64,7 @@ def test_history_constant_equals_the_study_numbers():
 
 def test_chip_on_listed_names_only_and_neutral():
     h = _js("leaderHealthChipHtml", "SMMT", waves=WAVES)
-    assert "15% pullback · 4/4 green" in h and "bg-slate-800" in h and "emerald" not in h and "rose" not in h
+    assert "15% pullback · health +3 · 4/4 green" in h and "bg-slate-800" in h and "emerald" not in h and "rose" not in h
     assert "nmmt" not in h and _js("leaderHealthChipHtml", "smmt", waves=WAVES) == h       # case-insensitive
     assert _js("leaderHealthChipHtml", "NOPE", waves=WAVES) == ""
     assert _js("leaderHealthChipHtml", "SMMT", waves={**WAVES, "schema": 8}) == ""        # older radar: nothing
@@ -101,10 +105,60 @@ def test_card_without_signs_says_so_and_gone_line():
     assert _js("leaderHealthCardHtml", "NOPE", waves=WAVES) == ""
 
 
-def test_score_slot_is_empty_until_the_score_lands():
-    assert _js("LEADER_HEALTH_SCORE") is None
-    assert _js("leaderHealthScoreHtml", {**ITEMS["SMMT"], "score": 80}) == ""
-    assert "lh-score" not in _js("leaderHealthCardHtml", "SMMT", waves=WAVES)
+def test_score_constant_equals_the_study_card_table():
+    S = _js("LEADER_HEALTH_SCORE")
+    assert S == lh_score_constant.compact()
+    card = json.loads((ROOT / "knowledge" / "leader_greens" / "lh_score_card_table.json").read_text())
+    p3 = card["moments"]["depth15_during_pullback"]["levels"]["3"]
+    assert S["pull"]["lv"]["3"]["r"]["m"] == round(p3["R"]["mean"], 2) == 1.09 and S["pull"]["lv"]["-2"]["r"]["m"] == 0.35
+    assert round(S["pull"]["lv"]["3"]["nh"], 2) == 0.77 and round(S["pull"]["lv"]["-2"]["nh"], 2) == 0.19
+    assert S["brk"]["lv"]["3"]["r"]["m"] == 1.29 and S["tape"]["down"]["r3"] == 0.03 and S["tape"]["up"]["r3"] == 1.37
+    assert S["pull"]["neg"] == ["2022", "2024", "2026"] and S["auc"]["pull"] == 0.725 and S["auc"]["pullG"] == 0.56
+
+
+def test_score_block_on_the_card():
+    it = ITEMS["SMMT"]
+    h = _js("leaderHealthCardHtml", "SMMT", waves=WAVES)
+    t = _text(h)
+    S = _js("LEADER_HEALTH_SCORE")
+    L = S["pull"]["lv"][str(it["sc"])]
+    assert "Health score now" in t and f"(at the break +{it['sb']})" in t and f'data-score="{it["sc"]}"' in h
+    assert h.count('class="lh-in ') == 5
+    assert f"{round(L['nh'] * 100)}%" in t and f"all sessions {round(S['pull']['base']['nh'] * 100)}%" in t
+    assert "+1.09R a trade" in t and "typical trade lost about 1R" in t and "Without the best 3 trades +0.74R" in t
+    assert "Halves +1.26R (2018–21) / +1.02R (2022–26)" in t and "6 of 9 years positive" in t and "60-session exit" in t
+    assert "with QQQ under its 200-day, sessions at +3 made +0.03R" in t and "3 of 9 years (2022, 2024 and 2026)" in t
+    assert "R by score is not in order below +3" in t and "picked on these same years" in t
+    assert "lh-sc-on" in h and "15–30% lower" in t
+    assert "emerald" not in h.split("lh-flags")[0] and "rose" not in h.split("lh-flags")[0]   # no good/bad colours
+    assert not BANNED.search(t), BANNED.search(t)
+
+
+def test_score_inputs_follow_the_item():
+    it = {**ITEMS["ACLS"]}
+    h = _js("leaderHealthScoreHtml", it)
+    assert it["si"] == [0, 0, 1, 1, 1] and it["sc"] == -1
+    assert "under the 200-day" in _text(h) and f"RS {it['rs']}" in _text(h)
+    marks = re.findall(r'data-in="(\d)" data-on="(\w+)"', h)
+    assert [int(on) for _, on in marks] == it["si"]
+    assert _js("leaderHealthScoreHtml", {k: v for k, v in it.items() if k != "sc"}) == ""   # an older radar file
+    assert _js("leaderHealthScoreHtml", {**it, "sc": 80}) == ""                             # not a level
+
+
+def test_score_on_chip_today_and_gone():
+    it = ITEMS["NET"]
+    c = _js("leaderHealthChipHtml", "NET", waves=WAVES)
+    assert f"health +{it['sc']}" in c and f'data-score="{it["sc"]}"' in c and "bg-slate-800" in c
+    old = copy.deepcopy(WAVES)
+    for x in old["leader_health"]["items"].values():
+        for k in ("sc", "sb", "si", "sv"):
+            x.pop(k, None)
+    assert "health" not in _js("leaderHealthChipHtml", "NET", waves=old)                     # no score: as before
+    h = _js("leaderHealthTodayHtml", BLOCK, False)
+    assert "By health score" in h and "chips show score · green flags" in _text(h) and "+1.09R" in h
+    assert "By health score" not in _js("leaderHealthTodayHtml", old["leader_health"], False)
+    g = _js("leaderHealthGoneHtml", BLOCK["gone"]["ARCB"])
+    assert "health score +3 at the break, −2 when last listed" in g
 
 
 def test_live_line_says_when_the_count_is_small():
@@ -116,6 +170,10 @@ def test_live_line_says_when_the_count_is_small():
     h = _js("leaderHealthLiveHtml", live, BLOCK["rules"])
     assert "Live since Dec 24" in h and "1 of 2 decided" in h and "backtest 57%" in h and "Too few to read yet" in h
     assert "1 open" in h and "+0.40R" in h and "0 at 10R+" in h and "35% won" in h
+    live["by_lh"] = {"2": {"n": 2, "hit": 1, "miss": 1, "open": 0, "final": 0, "not_final": 1}}
+    g = _js("leaderHealthLiveHtml", live, BLOCK["rules"], 2)
+    assert "Breaks that scored +2 at the break: 2" in g and "1 of 2 decided (50%" in g
+    assert "scored" not in _js("leaderHealthLiveHtml", live, BLOCK["rules"], 3)
 
 
 def test_today_card_groups_and_counts():
