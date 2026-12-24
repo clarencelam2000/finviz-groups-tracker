@@ -101,7 +101,7 @@ def test_lifting_on_an_earlier_week_moves_the_daily_chart_there():
         # A week from before the daily prices only reads.
         was = _ev(page, "pcModel('pc-full').d[0]")
         slide(CTX, .3, .05)
-        assert "daily bars start" in page.locator(".pc-ctx-read").inner_text() and _ev(page, "pcModel('pc-full').d[0]") == was
+        assert "daily starts" in page.locator(".pc-ctx-read").inner_text() and _ev(page, "pcModel('pc-full').d[0]") == was
         page.evaluate("__pcZoomOut('pc-full')")
         page.wait_for_timeout(150)
         # With a measurement open the view stays, so its start day isn't lost.
@@ -125,7 +125,18 @@ def test_two_taps_above_are_not_a_double_tap_and_a_cancel_moves_nothing():
             slide(CTX, .9, .9)
         assert _ev(page, "pcRangeNow('pc-full').key") == "3M"
         slide(CTX, .7, .7, end="touchCancel")
-        assert not _ev(page, "pcModel('pc-full').zoom") and _ev(page, "_pcCtxPick") is None
+        still = lambda: not _ev(page, "pcModel('pc-full').zoom") and _ev(page, "_pcCtxPick") is None and _same_week(page) and "lift" not in page.locator(".pc-ctx-read").inner_text()  # noqa: E731
+        assert still()                                                                         # and the text about lifting is gone
+        slide(CTX, .9, .7, dy=250)                                                             # slid off the small chart, then lifted
+        assert still()
+        cdp = slide(CTX, .9, .7, end=None)
+        cdp.send("Emulation.setTouchEmulationEnabled", {"enabled": True, "maxTouchPoints": 2})
+        b, c = page.locator(PLOT).bounding_box(), page.locator(CTX).bounding_box()
+        one = {"x": c["x"] + (c["width"] - 33.6) * .7, "y": c["y"] + 40, "id": 0}
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [one, {"x": b["x"] + 100, "y": b["y"] + 60, "id": 1}]})
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.wait_for_timeout(250)
+        assert still()
     _run(check, _lookup_any)
 
 
@@ -192,4 +203,24 @@ def test_5d_gets_the_daily_chart_and_slides_mark_the_day():
         assert day == above == _ev(page, "pcModel('pc-full').d[0].slice(0, 10)") and last.endswith("10:45")    # that day's last bar
         slide(CTX, .9, .5)
         assert "not in the five days below" in page.locator(".pc-ctx-read").inner_text() and _ev(page, pair)[2] == last
+    _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_volume_is_against_the_bars_before():
+    def check(page, _):
+        _expose(page)
+        got = _ev(page, "pcCtxReadHtml({wk: true, n: 12, d: Array(12).fill('2026-12-04'), c: Array(12).fill(5), pct: Array(12).fill(1), sma50: Array(12).fill(null), v: [...Array(10).fill(10), 30, 10]}, 10)")
+        assert "vol 3.0×" in got
+    _run(check, _lookup_any)
+
+
+@pytest.mark.functional
+def test_a_waiting_measure_starts_from_the_small_chart():
+    def check(page, _):
+        slide = _open(page)
+        _on(page)
+        page.locator("#pc-full .pc-tool-measure").dispatch_event("click")                      # nothing read yet: it waits for a day
+        slide(CTX, .97, _ev(page, "(_pcCtx.at.at(-8) + .5) / _pcCtx.m.n"))
+        assert _ev(page, "!!_pcPin[pcToolKey('pc-full')] && !_pcArm[pcToolKey('pc-full')]")
     _run(check, _lookup_any)

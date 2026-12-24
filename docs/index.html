@@ -1829,7 +1829,7 @@
           detail: ["The average is the 20 sessions before the day, so a spike doesn't count in its own average; on W it is 10 weeks. Up or down = the close against the prior close. While the market is open the day's volume is so far, against full days."] },
         { id: 'chart_linked', label: 'Two charts, linked', tabs: ['lookup', 'picks'],
           oneLiner: "Full screen, + Weekly: a small weekly chart over the daily one. On 1D and 5D it is + Daily. Slide on either and the other marks the same time.",
-          detail: ["Shaded on the small chart = what the big one shows. Lift your finger on an earlier week and the daily chart goes there, as far back as its year of prices; Zoom out returns.", "Weekly lines: 21-week EMA, 10 and 40-week averages. Daily: 21EMA, 50MA, 200MA. vol = against its last 10 bars. All other tools stay on the big chart."] },
+          detail: ["Shaded on the small chart = what the big one shows. Lift your finger on an earlier week and the daily chart goes there, as far back as its year of prices; Zoom out returns. It stays put while Measure or Entry & stop is open.", "Weekly lines: 21-week EMA, 10 and 40-week averages. Daily: 21EMA, 50MA, 200MA. vol = against the 10 bars before. All other tools stay on the big chart."] },
         { id: 'gap_zones', label: 'Gap zones (unfilled gaps)', tabs: ['lookup', 'picks'],
           oneLiner: "Shaded boxes on the chart: price ranges a stock gapped over and hasn't closed back through. Green = it held there as support, red = it turned price back, grey = untested.",
           detail: ["Gap = a day whose whole range is above the prior close (up) or below it (down). Only daily closes change it: a close inside shrinks the box to that close; a close past the prior close ends it. A wick through doesn't.", "Picks ▭ chip: how the last session met an up gap: undercut its base and closed back over, tested it and closed above, closed inside, closed below, or low near it. Down gap above = ATRs to the nearest one."] },
@@ -13183,7 +13183,7 @@
       if (!src || !_pcCtxOn) { box.innerHTML = ''; return; }
       if (!src.bars) {
         const txt = { loading: 'Loading weekly bars…', error: "Weekly bars didn't load. Turn it off and on to retry.", none: 'No weekly bars this far back.' }[src.wait];
-        box.innerHTML = `<div class="pc-ctx-wait text-xs text-slate-500 flex items-center justify-center" style="height:${PC_CTX_PX}px">${txt}</div>`;
+        box.innerHTML = `<div class="pc-ctx-wait text-xs text-slate-500 flex items-center justify-center" style="height:calc(${PC_CTX_PX}px + 1rem + 0.875rem)">${txt}</div>`;
         return;
       }
       const dr = _pcDrawn[PC_FULL_ID], main = pcModel(PC_FULL_ID), b = src.bars, N = b.d.length;
@@ -13211,7 +13211,7 @@
     }
     // One line about context bar j. The newest bar can still be trading, so its volume isn't compared.
     function pcCtxReadHtml(m, j, note) {
-      const wk = m.wk, w = j >= 9 ? m.v.slice(j - 9, j + 1) : [], avg = w.length ? w.reduce((a, b) => a + b, 0) / w.length : 0, ma = m.sma50[j];
+      const wk = m.wk, w = j >= 10 ? m.v.slice(j - 10, j) : [], avg = w.length ? w.reduce((a, b) => a + b, 0) / w.length : 0, ma = m.sma50[j];
       const p = v => `<span class="${perfColor(v)}">${pcSigned(v, 1)}%</span>`;
       return `<span class="text-slate-400">${wk ? 'Week to' : 'Day'} ${pcDay(m, j)}:</span> <span class="text-slate-100">${m.c[j].toFixed(2)}</span>${m.pct[j] === null ? '' : ` ${p(m.pct[j])}`}`
         + (note ? ` <span class="pc-ctx-off text-slate-500">· ${note}</span>` : (ma > 0 ? ` <span class="text-slate-500">· ${p((m.c[j] / ma - 1) * 100)} vs ${wk ? '10-week' : '50MA'}</span>` : '')
@@ -13257,23 +13257,36 @@
       if (!plot || !x || (ev.type === 'pointermove' && ev.pointerType !== 'mouse' && !_pcCtxPick)) return;
       const box = plot.getBoundingClientRect(), gut = parseFloat(getComputedStyle(plot).paddingRight) || 0;
       const j = Math.max(0, Math.min(x.m.n - 1, Math.floor((ev.clientX - box.left) / Math.max(1, box.width - gut) * x.m.n)));
+      if (ev.type === 'pointerdown' && ev.button) return;
       const press = ev.type === 'pointerdown' || !!_pcCtxPick;
       if (press) _pcCtxPick = { j, id: ev.pointerId };
       const i = x.at.lastIndexOf(j);
       if (i < 0) {
         const wk = x.m.wk, mon = wk && weekMonday(x.m.d[j]);
-        pcCtxMark(j, !wk ? `not in the ${_pcDay.five ? 'five days' : 'day'} below` : pcCtxGo(j) ? 'lift to show it below' : x.all.some(d => weekMonday(d) === mon) ? 'outside the days below' : mon < x.all[0] ? `daily bars start ${_setupFmtD(x.all[0])}/${x.all[0].slice(2, 4)}` : 'no daily bars');
+        pcCtxMark(j, !wk ? `not in the ${_pcDay.five ? 'five days' : 'day'} below` : pcCtxGo(j) ? `${ev.pointerType === 'mouse' ? 'click' : 'lift'} to show it below` : x.all.some(d => weekMonday(d) === mon) ? 'outside the days below' : mon < x.all[0] ? `daily starts ${_setupFmtD(x.all[0])}/${x.all[0].slice(2, 4)}` : 'no daily bars');
         return;
       }
       const m = pcModel(PC_FULL_ID);
       if (press && _pcSel[pcToolKey(PC_FULL_ID)] !== m.d[i]) { _pcSel[pcToolKey(PC_FULL_ID)] = m.d[i]; pcMeasureSync(PC_FULL_ID); }
       pcShowDay(document.querySelector(`#${PC_FULL_ID} .pc-plot`), m, i);
     }
-    ['pointerdown', 'pointermove'].forEach(t => document.addEventListener(t, pcCtxSlide));
-    document.addEventListener('pointercancel', () => { _pcCtxPick = null; });   // the page scrolled: nothing moves
-    document.addEventListener('pointerup', ev => {
-      const p = _pcCtxPick, go = p && p.id === ev.pointerId ? pcCtxGo(p.j) : null;
+    ['pointerdown', 'pointermove'].forEach(t => document.addEventListener(t, ev => { if (ev.isPrimary !== false) pcCtxSlide(ev); }));
+    // The page scrolled, a second finger came down, or the finger lifted off the small chart: nothing moves, and the marks go back to the day read.
+    function pcCtxCancel() {
+      if (!_pcCtxPick) return;
       _pcCtxPick = null;
+      const m = pcModel(PC_FULL_ID);
+      if (m) pcCtxFollow(m, pcHeldDay(PC_FULL_ID, m));
+    }
+    document.addEventListener('pointercancel', pcCtxCancel);
+    document.addEventListener('pointerdown', ev => { if (ev.isPrimary === false) pcCtxCancel(); }, true);
+    document.addEventListener('pointerup', ev => {
+      const p = _pcCtxPick, plot = p && document.querySelector('.pc-ctx-plot'), b = plot && plot.getBoundingClientRect(), k = pcToolKey(PC_FULL_ID);
+      if (!p || p.id !== ev.pointerId) return;
+      if (!b || ev.clientX < b.left || ev.clientX > b.right || ev.clientY < b.top || ev.clientY > b.bottom) { pcCtxCancel(); return; }
+      const go = pcCtxGo(p.j);
+      _pcCtxPick = null;
+      if (_pcArm[k] && _pcSel[k] && _pcCtx.at.includes(p.j)) { delete _pcArm[k]; __pcMeasure(PC_FULL_ID); return; }   // Measure was waiting for its first day, as on the main chart
       // After the finger's click, like every other redraw a touch causes.
       if (go) setTimeout(() => { if (pcBusy() || !document.getElementById(PC_FULL_ID)) return; _pcSel[pcToolKey(PC_FULL_ID)] = go.day; pcZoomSet(PC_FULL_ID, go); }, 70);
     });
